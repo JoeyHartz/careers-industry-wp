@@ -10,18 +10,17 @@ Industry Relations & Careers, School of Art & Design, University of Illinois Urb
 
 ## Releasing an update
 
-1. Commit the changes to `main`.
-2. Tag a new version and push the tag:
-   ```
-   git tag v1.1.1
-   git push origin v1.1.1
-   ```
+1. Make the changes.
+2. Put the new version number in `VERSION`, e.g. `1.1.1`.
+3. Push to `main`.
 
 The **Release** GitHub Action then does the rest:
-- stamps the version into the theme and plugin
+- stamps that version into the theme and plugin
 - checks the PHP
 - builds the two zips
-- publishes a GitHub release
+- publishes release `v1.1.1`
+
+Pushes that don't change `VERSION` don't release anything.
 
 The site sees the release within an hour. To see it right away, click **Dashboard › Updates › Check again**. Update with one click there, or turn on **Enable auto-updates** for the theme and plugin.
 

@@ -1,10 +1,11 @@
 name: Release
-# Push a tag like v1.1.1 → stamps that version into the theme and plugin, checks PHP syntax,
-# builds careers-industry.zip and careers-industry-core.zip, and publishes a GitHub release.
-# The site's update checker (inc/updater.php) picks up the new release.
+# Change VERSION (e.g. 1.1.1) and push to main → stamps that version into the theme and plugin, checks PHP,
+# builds careers-industry.zip and careers-industry-core.zip, and publishes release v1.1.1.
+# Pushes that don't change the version build nothing. The site's update checker (inc/updater.php) picks up new releases.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -12,21 +13,33 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Stamp version from tag
+      - name: Read version
+        id: v
         run: |
-          V="${GITHUB_REF_NAME#v}"
+          V="$(tr -d ' \n\r' < VERSION)"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; echo "v$V is already released; nothing to do."; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Stamp version
+        if: steps.v.outputs.exists == 'false'
+        run: |
+          V="${{ steps.v.outputs.version }}"
           sed -i -E "s/^Version: .*/Version: $V/" careers-industry/style.css
           sed -i -E "s/define\( 'CI_THEME_VERSION', '[^']*' \)/define( 'CI_THEME_VERSION', '$V' )/" careers-industry/functions.php
           sed -i -E "s/^( \* Version: +).*/\1$V/" careers-industry-core/careers-industry-core.php
           sed -i -E "s/define\( 'CIC_VERSION', '[^']*' \)/define( 'CIC_VERSION', '$V' )/" careers-industry-core/careers-industry-core.php
           grep -H "Version" careers-industry/style.css careers-industry-core/careers-industry-core.php | head -4
       - name: Check PHP syntax
+        if: steps.v.outputs.exists == 'false'
         run: find careers-industry careers-industry-core -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Build zips
+        if: steps.v.outputs.exists == 'false'
         run: |
           zip -qr careers-industry.zip careers-industry -x '*.DS_Store'
           zip -qr careers-industry-core.zip careers-industry-core -x '*.DS_Store'
       - name: Publish release
+        if: steps.v.outputs.exists == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" careers-industry.zip careers-industry-core.zip --title "$GITHUB_REF_NAME" --generate-notes
+        run: gh release create "v${{ steps.v.outputs.version }}" careers-industry.zip careers-industry-core.zip --target "$GITHUB_SHA" --title "v${{ steps.v.outputs.version }}" --generate-notes
