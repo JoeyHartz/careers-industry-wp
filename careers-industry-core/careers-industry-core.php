@@ -1,0 +1,79 @@
+<?php
+/**
+ * Plugin Name:       Careers & Industry Core
+ * Description:       Content collections, the job board and events feeds, the advising scheduler and the inquiry form for the Careers & Industry site (Illinois School of Art & Design). Pairs with the Careers & Industry theme.
+ * Version:           1.1.0
+ * Requires at least: 6.6
+ * Requires PHP:      8.0
+ * Author:            Industry Relations & Careers, School of Art & Design
+ * License:           GPL-2.0-or-later
+ * Text Domain:       careers-industry-core
+ */
+
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+define( 'CIC_VERSION', '1.1.0' );
+define( 'CIC_FILE', __FILE__ );
+define( 'CIC_DIR', plugin_dir_path( __FILE__ ) );
+define( 'CIC_URL', plugin_dir_url( __FILE__ ) );
+
+require_once CIC_DIR . 'inc/helpers.php';
+require_once CIC_DIR . 'inc/ics.php';
+require_once CIC_DIR . 'inc/collections.php';
+require_once CIC_DIR . 'inc/jobs.php';
+require_once CIC_DIR . 'inc/events.php';
+require_once CIC_DIR . 'inc/advising.php';
+require_once CIC_DIR . 'inc/contact.php';
+require_once CIC_DIR . 'inc/site-data.php';
+require_once CIC_DIR . 'inc/seed.php';
+require_once CIC_DIR . 'inc/admin.php';
+require_once CIC_DIR . 'inc/updater.php';
+CI_GitHub_Updater::register( 'plugin', plugin_basename( __FILE__ ), 'careers-industry-core.zip', CIC_VERSION, 'Careers & Industry Core' );
+
+register_activation_hook( __FILE__, 'cic_activate' );
+register_deactivation_hook( __FILE__, 'cic_deactivate' );
+
+/**
+ * Activation: register collections, seed content once, schedule cron, warm every feed.
+ */
+function cic_activate() {
+	cic_register_collections();
+	cic_seed_all();
+	cic_schedule_cron();
+	flush_rewrite_rules();
+	// Warm the feeds so the site works the moment it loads. Failures are logged on each settings page.
+	cic_jobs_fetch( true );
+	cic_ev_fetch( true );
+	cic_adv_fetch( true );
+	update_option( 'cic_activated_at', time(), false );
+}
+
+function cic_deactivate() {
+	foreach ( [ 'cic_cron_feeds', 'cic_cron_advising' ] as $hook ) {
+		wp_clear_scheduled_hook( $hook );
+	}
+}
+
+function cic_schedule_cron() {
+	if ( ! wp_next_scheduled( 'cic_cron_feeds' ) ) wp_schedule_event( time() + 60, 'cic_10min', 'cic_cron_feeds' );
+	if ( ! wp_next_scheduled( 'cic_cron_advising' ) ) wp_schedule_event( time() + 90, 'cic_5min', 'cic_cron_advising' );
+}
+
+add_filter( 'cron_schedules', function ( $s ) {
+	$s['cic_5min']  = [ 'interval' => 5 * MINUTE_IN_SECONDS, 'display' => 'Every 5 minutes (Careers & Industry)' ];
+	$s['cic_10min'] = [ 'interval' => 10 * MINUTE_IN_SECONDS, 'display' => 'Every 10 minutes (Careers & Industry)' ];
+	return $s;
+} );
+
+/* Cron keeps every feed warm in the background so visitors never wait on GitHub, the calendar or Outlook. */
+add_action( 'cic_cron_feeds', function () {
+	cic_jobs_fetch( true );
+	cic_ev_fetch( true );
+} );
+add_action( 'cic_cron_advising', function () {
+	cic_adv_fetch( true );
+	cic_adv_expire_pending();
+} );
+
+/* Re-schedule if cron entries went missing (e.g. after a migration). */
+add_action( 'admin_init', 'cic_schedule_cron' );

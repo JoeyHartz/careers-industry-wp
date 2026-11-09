@@ -1,0 +1,8 @@
+/* Block editor: brand fonts and colours for ordinary pages. */
+.editor-styles-wrapper { background: #F8F6F2; color: #13294B; font: 17px/1.55 "Inter Tight", "Helvetica Neue", Arial, sans-serif; }
+.editor-styles-wrapper h1, .editor-styles-wrapper h2, .editor-styles-wrapper h3 { font-family: Fraunces, Georgia, serif; letter-spacing: -.02em; }
+.editor-styles-wrapper a { color: #C84500; }
+.ci-ed-card { border: 2px solid #13294B; border-radius: 16px; padding: 22px 24px; background: #fff; font-family: "Inter Tight", Arial, sans-serif; color: #13294B; }
+.ci-ed-card .k { font: 700 12px/1 "Inter Tight", Arial, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #C84500; }
+.ci-ed-card h3 { margin: 8px 0 6px; font: 700 26px/1.1 Fraunces, Georgia, serif; }
+.ci-ed-card p { margin: 0 0 12px; color: #34476A; }

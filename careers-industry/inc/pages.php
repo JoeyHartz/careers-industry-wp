@@ -1,0 +1,98 @@
+<?php
+/**
+ * Every page on the site: its view (the coded section the theme renders), title, lede (the page excerpt),
+ * slug and parent. ci_create_pages() makes any that are missing when the theme is activated; it never
+ * overwrites a page you have edited.
+ */
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+function ci_page_defs() {
+	return [
+		'home'        => [ 'Home', '', 'home', '' ],
+		'jobs'        => [ 'Jobs & Internships', 'Internships, co-ops and entry-level roles for Industrial Design and Graphic Design students, including UI/UX and digital product roles, in the US and abroad. Checked every weekday morning; each listing links straight to the employer or the board it came from.', 'jobs', '' ],
+		'credit'      => [ 'Internships for Credit', 'Earn academic credit for learning outside the curriculum through an external partner or sponsor, such as an internship, commission, fellowship or exhibition. Your program’s faculty decide whether an activity qualifies.', 'internship-credit', '' ],
+		'portfolio'   => [ 'Portfolio', 'Build a portfolio project by project, with guidance for your program, then bring it in for review.', 'portfolio', '' ],
+		'resume'      => [ 'Resume', 'Build a design resume section by section with the workshop template, then bring it in for feedback.', 'resume', '' ],
+		'advising'    => [ 'Career Advising', 'Book a one-on-one with Industry Relations & Careers: resumes, portfolios, internship credit, job searches and offers.', 'advising', '' ],
+		'pathways'    => [ 'Pathways', 'Where a Graphic Design or Industrial Design degree can take you. Titles vary by company, so search for every version of the role you want.', 'pathways', '' ],
+		'partners'    => [ 'Partner With Us', 'From a single job posting to a multi-year program partnership, there’s a way to engage at every scale.', 'partners', '' ],
+		'employers'   => [ 'Employers', 'Recruit Illinois designers, bring a real brief to a studio course, and meet students at our fairs.', 'employers', '' ],
+		'community'   => [ 'Community', 'Nonprofits and public organizations in Champaign-Urbana and across Champaign County, working with students on real community needs.', 'community', '' ],
+		'alumni'      => [ 'Alumni', 'Stay connected to the School of Art & Design, and help the next class of designers find their way in.', 'alumni', '' ],
+		'contact'     => [ 'Start an Inquiry', 'Tell us what you’re looking for. Industry Relations follows up within three business days.', 'contact', '' ],
+		'events'      => [ 'Fairs & Events', 'Career fairs, industry days, portfolio nights and the Illinois Design Expo in Chicago.', 'events', '' ],
+		'workshops'   => [ 'Workshops', 'Short, hands-on sessions on resumes, LinkedIn, internship credit and job offers. Bring a draft and leave with a better one.', 'workshops', 'events' ],
+		'speakers'    => [ 'Guest Speakers', 'Designers, alumni and industry leaders talk about their work, their paths, and what they look for in new designers.', 'guest-speakers', 'events' ],
+		'exhibitions' => [ 'Exhibitions', 'Showcases, open studios and senior shows where students present their work, and where partners meet them before they graduate.', 'exhibitions', 'events' ],
+		'reviews'     => [ 'Portfolio Reviews', 'Get feedback on your portfolio from faculty and visiting designers, at review nights and in one-on-one appointments.', 'portfolio-reviews', 'events' ],
+		'field-trips' => [ 'Field Trips', 'Visits to design studios and companies, to see how design work happens day to day and who does it.', 'field-trips', 'events' ],
+		'expo'        => [ 'Illinois Design Expo', 'Our Chicago employer fair and networking event for Industrial Design and Graphic Design students: a fair by day, portfolio reviews throughout, and a reception by evening.', 'illinois-design-expo', 'events' ],
+	];
+}
+
+/** URL of a view's page (falls back to the expected path before pages exist). */
+function ci_page_url( $view ) {
+	static $cache = [];
+	if ( isset( $cache[ $view ] ) ) return $cache[ $view ];
+	$ids = (array) get_option( 'ci_pages', [] );
+	if ( ! empty( $ids[ $view ] ) && get_post_status( $ids[ $view ] ) === 'publish' ) return $cache[ $view ] = get_permalink( $ids[ $view ] );
+	$d = ci_page_defs()[ $view ] ?? null;
+	if ( ! $d ) return home_url( '/' );
+	if ( $view === 'home' ) return $cache[ $view ] = home_url( '/' );
+	return $cache[ $view ] = home_url( '/' . ( $d[3] ? ci_page_defs()[ $d[3] ][2] . '/' : '' ) . $d[2] . '/' );
+}
+
+/** Which view the current page renders (from its ci/view block), or ''. */
+function ci_current_view() {
+	if ( is_front_page() ) return 'home';
+	if ( ! is_singular() ) return '';
+	$post = get_queried_object();
+	if ( $post && preg_match( '/<!--\s*wp:ci\/view\s+(\{[^}]*\})/', (string) $post->post_content, $m ) ) {
+		$a = json_decode( $m[1], true );
+		return is_array( $a ) ? (string) ( $a['view'] ?? '' ) : '';
+	}
+	return '';
+}
+
+function ci_create_pages() {
+	$ids  = (array) get_option( 'ci_pages', [] );
+	$defs = ci_page_defs();
+	// parents first
+	uksort( $defs, fn( $a, $b ) => ( $defs[ $a ][3] ? 1 : 0 ) <=> ( $defs[ $b ][3] ? 1 : 0 ) );
+	$order = 0;
+	foreach ( $defs as $view => [ $title, $lede, $slug, $parent ] ) {
+		$order++;
+		if ( ! empty( $ids[ $view ] ) && get_post( $ids[ $view ] ) && get_post_status( $ids[ $view ] ) !== 'trash' ) continue;
+		$parent_id = $parent ? (int) ( $ids[ $parent ] ?? 0 ) : 0;
+		$existing  = get_page_by_path( ( $parent ? $defs[ $parent ][2] . '/' : '' ) . $slug );
+		if ( $existing ) { $ids[ $view ] = $existing->ID; continue; }
+		$id = wp_insert_post( [
+			'post_type'    => 'page',
+			'post_status'  => 'publish',
+			'post_title'   => $title,
+			'post_name'    => $slug,
+			'post_parent'  => $parent_id,
+			'post_excerpt' => $lede,
+			'menu_order'   => $order,
+			'post_content' => '<!-- wp:ci/view {"view":"' . $view . '"} /-->',
+		] );
+		if ( $id && ! is_wp_error( $id ) ) $ids[ $view ] = $id;
+	}
+	update_option( 'ci_pages', $ids );
+	if ( ! empty( $ids['home'] ) ) {
+		update_option( 'show_on_front', 'page' );
+		update_option( 'page_on_front', $ids['home'] );
+	}
+	if ( ! get_option( 'permalink_structure' ) ) update_option( 'permalink_structure', '/%postname%/' );
+	if ( get_option( 'blogname' ) === 'My WordPress Website' || get_option( 'blogname' ) === '' ) update_option( 'blogname', 'Careers & Industry' );
+	if ( in_array( get_option( 'blogdescription' ), [ '', 'Just another WordPress site' ], true ) ) update_option( 'blogdescription', 'Industry Relations & Careers · School of Art & Design · Illinois' );
+	if ( get_option( 'timezone_string' ) === '' ) update_option( 'timezone_string', 'America/Chicago' );
+	// Remove the default "Sample Page" on a fresh install.
+	$sample = get_page_by_path( 'sample-page' );
+	if ( $sample && strpos( $sample->post_content, 'wp:ci/' ) === false && (int) $sample->post_author === 1 && $sample->post_modified === $sample->post_date ) wp_trash_post( $sample->ID );
+	flush_rewrite_rules();
+}
+add_action( 'after_switch_theme', 'ci_create_pages' );
+
+/* Pages need excerpts (the lede under each page title). */
+add_action( 'init', function () { add_post_type_support( 'page', 'excerpt' ); } );

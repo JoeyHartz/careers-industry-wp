@@ -1,0 +1,32 @@
+name: Release
+# Push a tag like v1.1.1 → stamps that version into the theme and plugin, checks PHP syntax,
+# builds careers-industry.zip and careers-industry-core.zip, and publishes a GitHub release.
+# The site's update checker (inc/updater.php) picks up the new release.
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stamp version from tag
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          sed -i -E "s/^Version: .*/Version: $V/" careers-industry/style.css
+          sed -i -E "s/define\( 'CI_THEME_VERSION', '[^']*' \)/define( 'CI_THEME_VERSION', '$V' )/" careers-industry/functions.php
+          sed -i -E "s/^( \* Version: +).*/\1$V/" careers-industry-core/careers-industry-core.php
+          sed -i -E "s/define\( 'CIC_VERSION', '[^']*' \)/define( 'CIC_VERSION', '$V' )/" careers-industry-core/careers-industry-core.php
+          grep -H "Version" careers-industry/style.css careers-industry-core/careers-industry-core.php | head -4
+      - name: Check PHP syntax
+        run: find careers-industry careers-industry-core -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Build zips
+        run: |
+          zip -qr careers-industry.zip careers-industry -x '*.DS_Store'
+          zip -qr careers-industry-core.zip careers-industry-core -x '*.DS_Store'
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" careers-industry.zip careers-industry-core.zip --title "$GITHUB_REF_NAME" --generate-notes

@@ -1,0 +1,6 @@
+.DS_Store
+*.zip
+dev/pages/
+dev/shots/
+dev/*.log
+node_modules/

@@ -1,0 +1,111 @@
+<?php
+/**
+ * Shared helpers: HTTP, time zone, signed links, small admin UI pieces.
+ */
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+/** The site's display time zone for events and advising (Central by default, independent of the WP site zone). */
+function cic_tz( $name = '' ) {
+	static $cache = [];
+	$name = $name ?: 'America/Chicago';
+	if ( isset( $cache[ $name ] ) ) return $cache[ $name ];
+	try { $tz = new DateTimeZone( $name ); } catch ( Exception $e ) { $tz = new DateTimeZone( 'America/Chicago' ); }
+	return $cache[ $name ] = $tz;
+}
+
+/** GET a remote URL with sane defaults. */
+function cic_http_get( $url, $accept = '*/*', $timeout = 15 ) {
+	return wp_remote_get( $url, [
+		'timeout'     => $timeout,
+		'redirection' => 5,
+		'user-agent'  => 'Mozilla/5.0 (compatible; CareersIndustry/' . CIC_VERSION . '; +' . home_url( '/' ) . ')',
+		'headers'     => [ 'Accept' => $accept ],
+	] );
+}
+
+/** HMAC-signed token for single-purpose links (advising confirm/decline/cancel). */
+function cic_sign( $data ) {
+	return hash_hmac( 'sha256', $data, wp_salt( 'auth' ) . '|cic' );
+}
+function cic_verify( $data, $sig ) {
+	return is_string( $sig ) && hash_equals( cic_sign( $data ), $sig );
+}
+
+/** Status line used on every feed settings page. */
+function cic_status_line( $ok, $text ) {
+	$color = $ok ? '#1e7d32' : '#b3261e';
+	$mark  = $ok ? '✓' : '✕';
+	return '<span style="color:' . $color . '">' . $mark . ' ' . esc_html( $text ) . '</span>';
+}
+
+/** A short-lived per-IP rate limit. Returns false when the limit is hit. */
+function cic_rate_ok( $bucket, $limit, $window ) {
+	$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'x';
+	$key = 'cic_rl_' . $bucket . '_' . md5( $ip );
+	$n   = (int) get_transient( $key );
+	if ( $n >= $limit ) return false;
+	set_transient( $key, $n + 1, $window );
+	return true;
+}
+
+/** Plain email wrapper that respects the site's From settings and sends HTML. */
+function cic_mail( $to, $subject, $html, $args = [] ) {
+	$headers = [ 'Content-Type: text/html; charset=UTF-8' ];
+	$from    = get_option( 'cic_mail_from', [] );
+	if ( ! empty( $from['email'] ) && is_email( $from['email'] ) ) {
+		$headers[] = 'From: ' . ( $from['name'] ?: 'Careers & Industry' ) . ' <' . $from['email'] . '>';
+	}
+	if ( ! empty( $args['reply_to'] ) && is_email( $args['reply_to'] ) ) $headers[] = 'Reply-To: ' . $args['reply_to'];
+	// Send as the From address itself (envelope sender too), so mail clients don't show "on behalf of".
+	$from_email = ! empty( $from['email'] ) && is_email( $from['email'] ) ? $from['email'] : '';
+	if ( ! empty( $args['from'] ) && is_email( $args['from']['email'] ?? '' ) ) {
+		$headers = array_values( array_filter( $headers, fn( $h ) => stripos( $h, 'From:' ) !== 0 ) );
+		$headers[] = 'From: ' . ( $args['from']['name'] ?: 'Careers & Industry' ) . ' <' . $args['from']['email'] . '>';
+		$from_email = $args['from']['email'];
+	}
+	$sender = function ( $phpmailer ) use ( $from_email ) { if ( $from_email ) { $phpmailer->Sender = $from_email; } };
+	add_action( 'phpmailer_init', $sender, 99 );
+	if ( ! empty( $args['ical'] ) ) {
+		// PHPMailer adds the invite as a text/calendar alternative part, so Outlook shows Accept / Decline.
+		$ics    = $args['ical'];
+		$method = $args['ical_method'] ?? 'REQUEST';
+		$cb     = function ( $phpmailer ) use ( $ics, $method ) {
+			$phpmailer->Ical = $ics;
+			// Also attach the file for clients that ignore the alternative part.
+			$phpmailer->addStringAttachment( $ics, 'invite.ics', 'base64', 'text/calendar; charset=utf-8; method=' . $method );
+		};
+		add_action( 'phpmailer_init', $cb );
+		$ok = wp_mail( $to, $subject, cic_mail_wrap( $html ), $headers );
+		remove_action( 'phpmailer_init', $cb );
+		remove_action( 'phpmailer_init', $sender, 99 );
+		return $ok;
+	}
+	$ok = wp_mail( $to, $subject, cic_mail_wrap( $html ), $headers );
+	remove_action( 'phpmailer_init', $sender, 99 );
+	return $ok;
+}
+
+/** Minimal branded HTML email wrapper (Careers & Industry colours, email-safe). */
+function cic_mail_wrap( $inner ) {
+	return '<!doctype html><html><body style="margin:0;background:#F8F6F2;font-family:Arial,Helvetica,sans-serif;color:#13294B;">'
+		. '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F8F6F2;"><tr><td align="center" style="padding:24px 12px;">'
+		. '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FFFFFF;border-top:6px solid #FF5F05;">'
+		. '<tr><td style="padding:24px 28px 8px;font-family:Georgia,serif;font-size:22px;font-weight:bold;color:#13294B;">Careers <em style="color:#C84500;">&amp;</em> Industry</td></tr>'
+		. '<tr><td style="padding:8px 28px 28px;font-size:16px;line-height:24px;">' . $inner . '</td></tr>'
+		. '<tr><td style="padding:16px 28px;background:#131F36;color:#D5DBE5;font-size:12px;line-height:18px;">Industry Relations &amp; Careers · School of Art &amp; Design · University of Illinois Urbana-Champaign</td></tr>'
+		. '</table></td></tr></table></body></html>';
+}
+
+/** Email button (bulletproof enough for Outlook: a bordered table cell). */
+function cic_mail_button( $url, $label, $hot = false ) {
+	$bg = $hot ? '#FF5F05' : '#13294B';
+	$fg = $hot ? '#13294B' : '#FFFFFF';
+	return '<table role="presentation" cellpadding="0" cellspacing="0" style="display:inline-table;margin:4px 8px 4px 0;"><tr><td style="background:' . $bg . ';border-radius:999px;">'
+		. '<a href="' . esc_url( $url ) . '" style="display:inline-block;padding:11px 20px;font-weight:bold;color:' . $fg . ';text-decoration:none;font-size:15px;">' . esc_html( $label ) . '</a></td></tr></table>';
+}
+
+/** Whether the request is a REST call from our own front end (nonce check). */
+function cic_rest_nonce_ok( WP_REST_Request $r ) {
+	$n = $r->get_header( 'X-WP-Nonce' );
+	return $n && wp_verify_nonce( $n, 'wp_rest' );
+}

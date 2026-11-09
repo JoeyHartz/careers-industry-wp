@@ -1,0 +1,58 @@
+/* Careers & Industry theme: WordPress adjustments and components added for live data. */
+body { margin: 0; }
+.wp-site-blocks { padding: 0 !important; }
+.wp-site-blocks > * + * { margin-block-start: 0 !important; }
+.screen-reader-text { border: 0; clip: rect(1px, 1px, 1px, 1px); clip-path: inset(50%); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute !important; width: 1px; word-wrap: normal !important; }
+.skip-link:focus { clip: auto; clip-path: none; height: auto; width: auto; z-index: 100; top: 8px; left: 8px; padding: 12px 18px; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); font-weight: 700; }
+
+/* Honeypot fields (spam protection) */
+.hp { position: absolute !important; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+/* Busy state on submit buttons */
+.btn.busy { opacity: .6; pointer-events: none; }
+.btn.busy .arr { animation: ci-nudge .8s ease-in-out infinite alternate; }
+@keyframes ci-nudge { to { transform: translateX(6px); } }
+
+/* Portfolio cards that link out */
+a.sp-card { color: inherit; text-decoration: none; }
+a.sp-card:hover h3 { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Partner, community and alumni cards (from the Core plugin collections) */
+.pt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.pt-card { display: flex; flex-direction: column; gap: 6px; padding: 18px; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-md); color: var(--ink); text-decoration: none; transition: transform .25s var(--ease), border-color .2s; }
+a.pt-card:hover { transform: translateY(-3px); border-color: var(--ink); }
+.pt-card b { font: 700 19px/1.15 var(--serif); letter-spacing: -.01em; }
+.pt-logo { display: flex; align-items: center; height: 56px; margin-bottom: 6px; }
+.pt-logo img { max-height: 56px; max-width: 160px; object-fit: contain; }
+:root[data-theme="dark"] .pt-logo img { filter: brightness(0) invert(1); opacity: .9; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pt-logo img { filter: brightness(0) invert(1); opacity: .9; } }
+.pt-mono { width: 56px; height: 56px; border-radius: 50%; background: var(--navy); color: var(--on-navy); justify-content: center; font: 700 18px/1 var(--sans); letter-spacing: .04em; }
+.al-photo { display: block; width: 72px; height: 72px; border-radius: 50%; overflow: hidden; margin-bottom: 6px; }
+.al-photo img { width: 100%; height: 100%; object-fit: cover; }
+.al-photo.pt-mono { display: flex; align-items: center; width: 72px; height: 72px; }
+.pt-ways { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pt-ways span { font: 600 12px/1 var(--sans); padding: 6px 10px; border-radius: 999px; background: var(--tint); color: var(--on-bright); }
+
+/* Ordinary WordPress pages (privacy notice, news) in the site's style */
+.ci-prose { max-width: 760px; padding-block: 8px 96px; }
+.ci-prose > * + * { margin-top: 1em; }
+.ci-prose h2 { font: 800 clamp(30px, 3.2vw, 44px)/1.02 var(--serif); letter-spacing: -.03em; margin-top: 1.6em; }
+.ci-prose h3 { font: 700 24px/1.15 var(--serif); margin-top: 1.4em; }
+.ci-prose a { color: var(--orange-ink); font-weight: 600; text-underline-offset: 3px; }
+.ci-prose img { max-width: 100%; height: auto; }
+.ci-prose blockquote { margin: 1.4em 0; padding-left: 20px; border-left: 4px solid var(--orange); font: italic 400 24px/1.35 var(--serif); }
+.ci-prose ul, .ci-prose ol { padding-left: 1.2em; }
+.ci-post { padding: 22px 0; border-top: 1px solid var(--rule); }
+.ci-post h2 { margin: 0 0 4px; font-size: 30px; }
+.ci-post h2 a { color: inherit; text-decoration: none; }
+.ci-generic { min-height: 50vh; }
+
+/* Selects in forms, matching the text fields */
+.field select { min-height: 52px; border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; background: var(--card); padding: 0 40px 0 12px; font: 500 17px var(--sans); color: var(--ink); -webkit-appearance: none; appearance: none; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%; background-size: 6px 6px; background-repeat: no-repeat; }
+.field select:focus { box-shadow: 0 3px 0 var(--orange); outline: none; }
+.field select:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 3px; }
+
+/* Event "Details" links (open the event on the Illinois calendar, where it can be added to a calendar) */
+a.remind { display: inline-flex; align-items: center; justify-content: center; gap: 6px; align-self: start; text-decoration: none; color: var(--ink); line-height: 1; }
+a.remind:hover { background: var(--ink); color: var(--paper); }
+.nextup a.btn { align-self: flex-start; text-decoration: none; }

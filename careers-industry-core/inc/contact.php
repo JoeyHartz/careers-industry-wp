@@ -1,0 +1,160 @@
+<?php
+/**
+ * "Start an inquiry" form: posts to /wp-json/ci/v1/inquiry, emails Industry Relations,
+ * and keeps a private copy in Careers & Industry › Inquiries in case an email goes missing.
+ */
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+/** Inquiry settings (stored as "cic_site"; edited on Careers & Industry › Inquiries). */
+function cic_inquiry_defaults() {
+	return [
+		'inquiry_to'      => '',
+		'public_email'    => '',
+		'interests'       => "Recruiting | Role title, location, start date, and which programs you’d like to reach.\nSponsored studio project | A sentence or two about the challenge and your preferred semester.\nCareer fair | Which fair, and how many representatives you plan to bring.\nSponsorship / giving | The level you’re considering, or what you’d like to support.\nMentoring (alumni) | Your program, graduation year, and how you’d like to help.\nOther | Tell us anything. We’ll route it to the right person.",
+		'followup'        => 'within three business days',
+		'confirm'         => 1,
+		'confirm_subject' => 'We got your note: {topic}',
+		'confirm_body'    => "Thanks, {first_name}.\n\nWe received your note about {topic} and will follow up {followup}. Reply to this email if you want to add anything.",
+		'confirm_copy'    => 1,
+		'retention'       => 730,
+	];
+}
+function cic_site_opts() {
+	$o = wp_parse_args( (array) get_option( 'cic_site', [] ), cic_inquiry_defaults() );
+	if ( ! $o['inquiry_to'] ) $o['inquiry_to'] = get_option( 'admin_email' );
+	return $o;
+}
+/** Topics as [ name => hint ] from lines like "Recruiting | Role title, location…". */
+function cic_interest_map() {
+	$out = [];
+	foreach ( preg_split( '/\R/', (string) cic_site_opts()['interests'] ) as $line ) {
+		$p = array_map( 'trim', explode( '|', $line, 2 ) );
+		if ( $p[0] !== '' ) $out[ $p[0] ] = $p[1] ?? '';
+	}
+	return $out ?: [ 'Other' => '' ];
+}
+function cic_interests() { return array_keys( cic_interest_map() ); }
+/** Recipients: one or more addresses, separated by commas or new lines. */
+function cic_inquiry_recipients() {
+	$list = array_filter( array_map( 'trim', preg_split( '/[\s,;]+/', (string) cic_site_opts()['inquiry_to'] ) ), 'is_email' );
+	return $list ? array_values( $list ) : [ get_option( 'admin_email' ) ];
+}
+
+add_action( 'init', function () {
+	register_post_type( 'ci_inquiry', [
+		'labels'       => [ 'name' => 'Inquiries', 'singular_name' => 'Inquiry', 'menu_name' => 'Inquiries', 'all_items' => 'Inquiries' ],
+		'public'       => false,
+		'show_ui'      => true,
+		'show_in_menu' => 'cic-collections',
+		'supports'     => [ 'title', 'editor' ],
+		'capabilities' => [ 'create_posts' => 'do_not_allow' ],
+		'map_meta_cap' => true,
+		'rewrite'      => false,
+	] );
+} );
+
+add_action( 'rest_api_init', function () {
+	register_rest_route( 'ci/v1', '/inquiry', [
+		'methods'             => 'POST',
+		'permission_callback' => '__return_true',
+		'callback'            => function ( WP_REST_Request $q ) {
+			if ( trim( (string) $q->get_param( 'website' ) ) !== '' ) return new WP_REST_Response( [ 'ok' => true ], 200 );
+			if ( ! cic_rate_ok( 'inq', 5, HOUR_IN_SECONDS ) ) return new WP_Error( 'cic_rate', 'Too many messages from this connection. Please try again later.', [ 'status' => 429 ] );
+			$name     = sanitize_text_field( (string) $q->get_param( 'name' ) );
+			$email    = sanitize_email( (string) $q->get_param( 'email' ) );
+			$org      = sanitize_text_field( (string) $q->get_param( 'org' ) );
+			$msg      = sanitize_textarea_field( (string) $q->get_param( 'msg' ) );
+			$interest = sanitize_text_field( (string) $q->get_param( 'interest' ) );
+			if ( ! in_array( $interest, cic_interests(), true ) ) $interest = 'Other';
+			$errs = [];
+			if ( $name === '' ) $errs['name'] = 'Add your name so we know who to reply to.';
+			if ( ! is_email( $email ) ) $errs['email'] = 'Add an email address like name@company.com.';
+			if ( $errs ) return new WP_Error( 'cic_invalid', 'Check the highlighted fields.', [ 'status' => 400, 'fields' => $errs ] );
+
+			$body = "Interest: {$interest}\nName: {$name}\nOrganization: {$org}\nEmail: {$email}\n\n{$msg}";
+			wp_insert_post( [ 'post_type' => 'ci_inquiry', 'post_status' => 'private', 'post_title' => $interest . ': ' . $name . ( $org ? ' (' . $org . ')' : '' ), 'post_content' => $body ] );
+			$rows = '';
+			foreach ( [ 'Interest' => $interest, 'Name' => $name, 'Organization' => $org, 'Email' => $email ] as $k => $v ) if ( $v !== '' ) $rows .= '<tr><td style="padding:6px 12px 6px 0;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#C84500;font-weight:bold;">' . esc_html( $k ) . '</td><td style="padding:6px 0;">' . esc_html( $v ) . '</td></tr>';
+			cic_mail( cic_inquiry_recipients(), 'Inquiry: ' . $interest . ' from ' . $name,
+				'<p style="margin:0 0 8px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">New inquiry</p><table role="presentation" cellpadding="0" cellspacing="0">' . $rows . '</table>'
+				. ( $msg ? '<p style="margin:14px 0 0;padding:14px;background:#F8F6F2;white-space:pre-wrap;">' . esc_html( $msg ) . '</p>' : '' )
+				. '<p style="margin:14px 0 0;font-size:13px;color:#34476A;">Reply to this email to answer ' . esc_html( $name ) . ' directly.</p>',
+				[ 'reply_to' => $email ] );
+			// Confirmation to the person who wrote in, from the "Personal emails come from" address; replies reach Industry Relations.
+			$o = cic_site_opts();
+			if ( $o['confirm'] ) {
+				$vars = [ '{first_name}' => strtok( $name, ' ' ), '{name}' => $name, '{topic}' => $interest, '{followup}' => $o['followup'], '{organization}' => $org ];
+				$subj = strtr( $o['confirm_subject'] ?: 'We got your note', $vars );
+				$body = '';
+				foreach ( preg_split( '/\R{2,}/', trim( strtr( $o['confirm_body'], $vars ) ) ) as $i => $para ) {
+					$body .= $i === 0 && mb_strlen( $para ) < 60
+						? '<p style="margin:0 0 10px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">' . esc_html( $para ) . '</p>'
+						: '<p style="margin:0 0 12px;">' . nl2br( esc_html( $para ) ) . '</p>';
+				}
+				if ( $o['confirm_copy'] && $msg ) $body .= '<p style="margin:4px 0 0;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#C84500;font-weight:bold;">Your message</p><p style="margin:6px 0 0;padding:14px;background:#F8F6F2;white-space:pre-wrap;color:#34476A;">' . esc_html( $msg ) . '</p>';
+				cic_mail( $email, $subj, $body, [ 'reply_to' => cic_inquiry_recipients()[0] ] );
+			}
+			return new WP_REST_Response( [ 'ok' => true, 'first' => strtok( $name, ' ' ), 'interest' => $interest, 'email' => $email ], 201 );
+		},
+	] );
+} );
+
+/* ---------- Settings on the Inquiries screen ---------- */
+add_action( 'admin_init', function () {
+	register_setting( 'cic_inquiries', 'cic_site', [
+		'type' => 'array', 'default' => [],
+		'sanitize_callback' => function ( $v ) {
+			$v = (array) $v; $d = cic_inquiry_defaults();
+			$to = array_filter( array_map( 'trim', preg_split( '/[\s,;]+/', (string) ( $v['inquiry_to'] ?? '' ) ) ), 'is_email' );
+			if ( function_exists( 'cic_bust_site_data' ) ) cic_bust_site_data();
+			return [
+				'inquiry_to'      => implode( ', ', array_map( 'sanitize_email', $to ) ),
+				'public_email'    => sanitize_email( $v['public_email'] ?? '' ),
+				'interests'       => sanitize_textarea_field( $v['interests'] ?? $d['interests'] ),
+				'followup'        => sanitize_text_field( $v['followup'] ?? $d['followup'] ) ?: $d['followup'],
+				'confirm'         => empty( $v['confirm'] ) ? 0 : 1,
+				'confirm_subject' => sanitize_text_field( $v['confirm_subject'] ?? $d['confirm_subject'] ),
+				'confirm_body'    => sanitize_textarea_field( $v['confirm_body'] ?? $d['confirm_body'] ),
+				'confirm_copy'    => empty( $v['confirm_copy'] ) ? 0 : 1,
+				'retention'       => min( 3650, max( 0, (int) ( $v['retention'] ?? $d['retention'] ) ) ),
+			];
+		},
+	] );
+} );
+
+add_action( 'all_admin_notices', function () {
+	$sc = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	if ( ! $sc || $sc->id !== 'edit-ci_inquiry' || ! current_user_can( 'manage_options' ) ) return;
+	$o = cic_site_opts(); $n = (int) ( wp_count_posts( 'ci_inquiry' )->private ?? 0 );
+	if ( ! empty( $_GET['settings-updated'] ) ) echo '<div class="notice notice-success is-dismissible"><p>Inquiry settings saved.</p></div>';
+	?>
+	<details class="cic-inq-settings"<?php echo ( $n === 0 || ! empty( $_GET['settings-updated'] ) ) ? ' open' : ''; ?>>
+		<summary><span class="dashicons dashicons-admin-generic" aria-hidden="true"></span> Inquiry settings <span class="description">· sent to <?php echo esc_html( implode( ', ', cic_inquiry_recipients() ) ); ?> · confirmation <?php echo $o['confirm'] ? 'on' : 'off'; ?></span></summary>
+		<form method="post" action="options.php"><?php settings_fields( 'cic_inquiries' ); ?>
+		<table class="form-table" role="presentation">
+			<tr><th scope="row"><label for="cic-it">Send inquiries to</label></th><td><input id="cic-it" type="text" name="cic_site[inquiry_to]" value="<?php echo esc_attr( $o['inquiry_to'] ); ?>" class="large-text"><p class="description">One or more addresses, separated by commas. Each inquiry is emailed here and saved in the list below. Replying to that email answers the person directly.</p></td></tr>
+			<tr><th scope="row"><label for="cic-pe">Public contact email</label></th><td><input id="cic-pe" type="email" name="cic_site[public_email]" value="<?php echo esc_attr( $o['public_email'] ); ?>" class="regular-text"><p class="description">Shown on the Start an Inquiry page with a Copy button. Leave empty to hide it.</p></td></tr>
+			<tr><th scope="row"><label for="cic-int">Topics</label></th><td><textarea id="cic-int" name="cic_site[interests]" rows="7" class="large-text code"><?php echo esc_textarea( $o['interests'] ); ?></textarea><p class="description">One per line, as <code>Topic | hint shown under the message box</code>. Buttons across the site link to these topic names (Recruiting, Sponsored studio project, Career fair, Sponsorship / giving, Mentoring (alumni), Other), so keep those names to keep the links pre-selecting the right topic.</p></td></tr>
+			<tr><th scope="row"><label for="cic-fu">Follow-up time</label></th><td><input id="cic-fu" type="text" name="cic_site[followup]" value="<?php echo esc_attr( $o['followup'] ); ?>" class="regular-text"><p class="description">Finishes the sentence "We'll follow up …". Used on the thank-you screen and in the confirmation email.</p></td></tr>
+			<tr><th scope="row">Confirmation email</th><td>
+				<label><input type="checkbox" name="cic_site[confirm]" value="1"<?php checked( $o['confirm'] ); ?>> Email the person a confirmation</label><br><br>
+				<label for="cic-cs" style="display:block;font-weight:600;margin-bottom:4px">Subject</label><input id="cic-cs" type="text" name="cic_site[confirm_subject]" value="<?php echo esc_attr( $o['confirm_subject'] ); ?>" class="large-text">
+				<label for="cic-cb" style="display:block;font-weight:600;margin:12px 0 4px">Message</label><textarea id="cic-cb" name="cic_site[confirm_body]" rows="6" class="large-text"><?php echo esc_textarea( $o['confirm_body'] ); ?></textarea>
+				<p class="description">Placeholders: <code>{first_name}</code> <code>{name}</code> <code>{organization}</code> <code>{topic}</code> <code>{followup}</code>. A blank line starts a new paragraph; a short first line becomes the heading. Sent from Site Settings › Personal emails come from.</p>
+				<label style="display:block;margin-top:10px"><input type="checkbox" name="cic_site[confirm_copy]" value="1"<?php checked( $o['confirm_copy'] ); ?>> Include a copy of their message</label></td></tr>
+			<tr><th scope="row"><label for="cic-ret">Keep inquiries for</label></th><td><input id="cic-ret" type="number" min="0" max="3650" name="cic_site[retention]" value="<?php echo (int) $o['retention']; ?>" style="width:90px"> days <span class="description">(0 = keep forever). Older inquiries are deleted automatically.</span></td></tr>
+		</table>
+		<?php submit_button( 'Save inquiry settings' ); ?></form>
+	</details>
+	<style>.cic-inq-settings{margin:16px 20px 8px 2px;background:#fff;border:1px solid #c3c4c7;border-radius:6px;padding:0 16px}.cic-inq-settings summary{cursor:pointer;padding:14px 0;font-weight:600;font-size:14px}.cic-inq-settings summary .description{font-weight:400}.cic-inq-settings .form-table{margin-top:0}</style>
+	<?php
+} );
+
+/* Delete old inquiries (daily, piggybacking on the advising cron). */
+add_action( 'cic_cron_advising', function () {
+	$days = (int) cic_site_opts()['retention'];
+	if ( $days <= 0 || get_transient( 'cic_inq_purged' ) ) return;
+	set_transient( 'cic_inq_purged', 1, DAY_IN_SECONDS );
+	$old = get_posts( [ 'post_type' => 'ci_inquiry', 'post_status' => 'any', 'numberposts' => 200, 'fields' => 'ids', 'date_query' => [ [ 'before' => gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS ), 'column' => 'post_date_gmt' ] ] ] );
+	foreach ( $old as $id ) wp_delete_post( $id, true );
+} );

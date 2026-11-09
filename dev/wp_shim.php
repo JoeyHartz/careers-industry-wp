@@ -1,0 +1,75 @@
+<?php
+/* Minimal WordPress stand-in for running the plugin/theme logic in PHP CLI. Not a full WP. */
+define( 'ABSPATH', __DIR__ . '/' );
+foreach ( [ 'MINUTE_IN_SECONDS' => 60, 'HOUR_IN_SECONDS' => 3600, 'DAY_IN_SECONDS' => 86400, 'WEEK_IN_SECONDS' => 604800 ] as $k => $v ) define( $k, $v );
+$GLOBALS['__opt'] = []; $GLOBALS['__tr'] = []; $GLOBALS['__hooks'] = []; $GLOBALS['__http'] = []; $GLOBALS['__mail'] = [];
+class WP_Error { public $c, $m, $d; function __construct( $c = '', $m = '', $d = null ) { $this->c = $c; $this->m = $m; $this->d = $d; } function get_error_message() { return $this->m; } }
+class WP_REST_Response { public $data, $status; function __construct( $d = null, $s = 200 ) { $this->data = $d; $this->status = $s; } function header() {} }
+class WP_REST_Request {}
+function is_wp_error( $x ) { return $x instanceof WP_Error; }
+function add_action( $h, $cb, $p = 10, $n = 1 ) { $GLOBALS['__hooks'][ $h ][] = $cb; }
+function add_filter( $h, $cb, $p = 10, $n = 1 ) { $GLOBALS['__hooks'][ $h ][] = $cb; }
+function do_action( $h, ...$a ) { foreach ( $GLOBALS['__hooks'][ $h ] ?? [] as $cb ) $cb( ...$a ); }
+function apply_filters( $h, $v ) { return $v; }
+function has_action() { return false; }
+function remove_action() {}
+function get_option( $k, $d = false ) { return array_key_exists( $k, $GLOBALS['__opt'] ) ? $GLOBALS['__opt'][ $k ] : $d; }
+function update_option( $k, $v ) { $GLOBALS['__opt'][ $k ] = $v; return true; }
+function delete_option( $k ) { unset( $GLOBALS['__opt'][ $k ] ); }
+function get_transient( $k ) { return $GLOBALS['__tr'][ $k ] ?? false; }
+function set_transient( $k, $v ) { $GLOBALS['__tr'][ $k ] = $v; }
+function delete_transient( $k ) { unset( $GLOBALS['__tr'][ $k ] ); }
+function wp_parse_args( $a, $d ) { return array_merge( $d, (array) $a ); }
+function esc_html( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
+function esc_attr( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
+function esc_url( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
+function esc_url_raw( $s ) { return (string) $s; }
+function esc_textarea( $s ) { return htmlspecialchars( (string) $s ); }
+function sanitize_text_field( $s ) { return trim( strip_tags( (string) $s ) ); }
+function sanitize_textarea_field( $s ) { return trim( strip_tags( (string) $s ) ); }
+function sanitize_email( $s ) { return filter_var( trim( (string) $s ), FILTER_VALIDATE_EMAIL ) ?: ''; }
+function sanitize_key( $s ) { return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $s ) ); }
+function is_email( $s ) { return (bool) filter_var( $s, FILTER_VALIDATE_EMAIL ); }
+function absint( $n ) { return abs( (int) $n ); }
+function wp_unslash( $s ) { return $s; }
+function wp_json_encode( $d, $f = 0 ) { return json_encode( $d, $f ); }
+function wp_date( $fmt, $ts = null, $tz = null ) { $d = new DateTime( '@' . ( $ts ?? time() ) ); $d->setTimezone( $tz ?: new DateTimeZone( 'America/Chicago' ) ); return $d->format( $fmt ); }
+function wp_timezone_string() { return 'America/Chicago'; }
+function current_time( $t, $gmt = 0 ) { return time(); }
+function home_url( $p = '/' ) { return 'http://localhost:8099' . $p; }
+function admin_url( $p = '' ) { return 'http://localhost:8099/wp-admin/' . $p; }
+function rest_url( $p = '' ) { return 'http://localhost:8099/wp-json/' . $p; }
+function add_query_arg( $args, $url ) { return $url . ( strpos( $url, '?' ) === false ? '?' : '&' ) . http_build_query( $args ); }
+function wp_salt() { return 'test-salt'; }
+function wp_create_nonce() { return 'nonce'; }
+function wp_remote_get( $url ) { return $GLOBALS['__http'][ $url ] ?? new WP_Error( 'http', 'No fixture for ' . $url ); }
+function wp_remote_retrieve_response_code( $r ) { return $r['code']; }
+function wp_remote_retrieve_body( $r ) { return $r['body']; }
+function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }
+function wp_mail( $to, $subj, $body, $h = [] ) { $GLOBALS['__mail'][] = compact( 'to', 'subj', 'body', 'h' ); return true; }
+function get_posts( $a = [] ) { return []; }
+function get_post( $id ) { return null; }
+function get_post_meta() { return ''; }
+function get_post_status() { return false; }
+function get_permalink() { return ''; }
+function wp_list_pluck( $l, $k ) { return array_column( $l, $k ); }
+function wp_trim_words( $t, $n = 55, $m = '…' ) { $w = preg_split( '/\s+/', trim( $t ) ); return count( $w ) > $n ? implode( ' ', array_slice( $w, 0, $n ) ) . $m : implode( ' ', $w ); }
+function wp_strip_all_tags( $s ) { return trim( strip_tags( (string) $s ) ); }
+function size_format( $b ) { return round( $b / 1024 ) . ' KB'; }
+function plugin_dir_path( $f ) { return dirname( $f ) . '/'; }
+function plugin_dir_url( $f ) { return 'http://localhost:8099/plugin/'; }
+function get_template_directory() { return realpath( __DIR__ . '/../careers-industry' ); }
+function get_template_directory_uri() { return 'http://localhost:8099/theme'; }
+function register_activation_hook() {} function register_deactivation_hook() {}
+function wp_next_scheduled() { return true; } function wp_schedule_event() {} function wp_clear_scheduled_hook() {}
+function nocache_headers() {} function status_header() {}
+function is_front_page() { return $GLOBALS['__view'] === 'home'; }
+function is_singular() { return true; }
+function get_queried_object() { $v = $GLOBALS['__view']; return (object) [ 'post_content' => '<!-- wp:ci/view {"view":"' . $v . '"} /-->', 'post_parent' => 0 ]; }
+function get_the_title() { $d = ci_page_defs()[ $GLOBALS['__view'] ]; return str_replace( '&', '&#038;', $d[0] ); }
+function has_excerpt() { return $GLOBALS['__view'] !== 'home'; }
+function get_the_excerpt() { return ci_page_defs()[ $GLOBALS['__view'] ][1]; }
+function wp_register_script() {} function wp_add_inline_script() {} function register_block_type() {} function register_post_type() {} function register_taxonomy() {} function register_post_meta() {} function register_rest_route( $ns = '', $r = '', $a = [] ) { $GLOBALS['__routes'][ $r ] = $a['callback'] ?? null; }
+function add_post_type_support() {} function current_user_can() { return true; } function is_admin() { return false; }
+function cic_site_data_fixture() { return null; }
+function add_theme_support() {} function add_editor_style() {} function is_admin_bar_showing() { return false; }

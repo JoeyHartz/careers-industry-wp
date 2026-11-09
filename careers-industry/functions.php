@@ -1,0 +1,18 @@
+<?php
+/**
+ * Careers & Industry theme.
+ * Design + templates + the coded page sections. Data (jobs, events, advising, collections) comes from
+ * the Careers & Industry Core plugin.
+ */
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+define( 'CI_THEME_VERSION', '1.1.0' );
+define( 'CI_THEME_DIR', get_template_directory() . '/' );
+define( 'CI_THEME_URI', get_template_directory_uri() . '/' );
+
+require_once CI_THEME_DIR . 'inc/pages.php';
+require_once CI_THEME_DIR . 'inc/chrome.php';
+require_once CI_THEME_DIR . 'inc/blocks.php';
+require_once CI_THEME_DIR . 'inc/setup.php';
+require_once CI_THEME_DIR . 'inc/updater.php';
+CI_GitHub_Updater::register( 'theme', get_stylesheet(), 'careers-industry.zip', wp_get_theme( get_template() )->get( 'Version' ), 'Careers & Industry' );

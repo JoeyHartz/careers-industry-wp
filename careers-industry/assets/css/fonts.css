@@ -1,0 +1,4 @@
+/* Fraunces (SIL Open Font License, see assets/fonts/Fraunces-OFL.txt). Variable: weight 100–900, optical size, soft, wonk. */
+@font-face { font-family: "Fraunces"; src: url("../fonts/Fraunces-Variable.ttf") format("truetype"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Fraunces"; src: url("../fonts/Fraunces-Italic-Variable.ttf") format("truetype"); font-weight: 100 900; font-style: italic; font-display: swap; }
+/* Inter Tight is loaded from Google Fonts, or self-hosted when its files are in assets/fonts (see inc/setup.php and the README). */

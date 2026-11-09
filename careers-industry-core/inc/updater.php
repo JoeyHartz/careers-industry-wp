@@ -1,0 +1,125 @@
+<?php
+/**
+ * Updates from a private GitHub repository's releases, through WordPress's normal update screens
+ * (Dashboard › Updates, one-click update, optional auto-updates).
+ *
+ * Setup, once, in wp-config.php (a fine-grained GitHub token with read-only "Contents" access to the one repository):
+ *   define( 'CI_GITHUB_TOKEN', 'github_pat_…' );
+ * Optional: define( 'CI_GITHUB_REPO', 'owner/repo' ); (default JoeyHartz/careers-industry-wp)
+ *
+ * Each release (tag v1.2.3) carries two assets, careers-industry.zip (theme) and careers-industry-core.zip (plugin),
+ * built by the repository's GitHub Action. The same file ships in the theme and the plugin; whichever loads first
+ * defines the class, and each registers its own component.
+ */
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+if ( ! class_exists( 'CI_GitHub_Updater' ) ) {
+	class CI_GitHub_Updater {
+		const DEFAULT_REPO = 'JoeyHartz/careers-industry-wp';
+		private static $registered = [];
+
+		/** $type 'plugin' (id = plugin basename) or 'theme' (id = stylesheet); $asset = zip file name in the release. */
+		public static function register( $type, $id, $asset, $version, $name ) {
+			self::$registered[ $type . ':' . $id ] = compact( 'type', 'id', 'asset', 'version', 'name' );
+			if ( count( self::$registered ) > 1 ) return; // hooks once
+			add_filter( 'pre_set_site_transient_update_plugins', [ __CLASS__, 'inject_plugins' ] );
+			add_filter( 'pre_set_site_transient_update_themes', [ __CLASS__, 'inject_themes' ] );
+			add_filter( 'upgrader_pre_download', [ __CLASS__, 'download' ], 10, 3 );
+			add_filter( 'plugins_api', [ __CLASS__, 'plugin_info' ], 20, 3 );
+			add_action( 'upgrader_process_complete', function () { delete_site_transient( 'ci_gh_release' ); } );
+			add_action( 'load-update-core.php', function () { if ( ! empty( $_GET['force-check'] ) ) delete_site_transient( 'ci_gh_release' ); } );
+		}
+
+		public static function repo() { return defined( 'CI_GITHUB_REPO' ) ? CI_GITHUB_REPO : self::DEFAULT_REPO; }
+		public static function token() { return defined( 'CI_GITHUB_TOKEN' ) ? (string) CI_GITHUB_TOKEN : ''; }
+
+		/** Latest release (cached 1 hour; "Check again" on Dashboard › Updates clears it). Returns array or WP_Error. */
+		public static function release( $force = false ) {
+			if ( ! $force && ( $c = get_site_transient( 'ci_gh_release' ) ) !== false ) return $c;
+			if ( ! self::token() ) return new WP_Error( 'ci_gh_token', 'Add CI_GITHUB_TOKEN to wp-config.php to turn on updates.' );
+			$r = wp_remote_get( 'https://api.github.com/repos/' . self::repo() . '/releases/latest', [
+				'timeout' => 12,
+				'headers' => [ 'Authorization' => 'Bearer ' . self::token(), 'Accept' => 'application/vnd.github+json', 'X-GitHub-Api-Version' => '2022-11-28', 'User-Agent' => 'CareersIndustry-Updater' ],
+			] );
+			if ( is_wp_error( $r ) ) $out = $r;
+			elseif ( ( $code = wp_remote_retrieve_response_code( $r ) ) !== 200 ) $out = new WP_Error( 'ci_gh_http', $code === 404 ? 'No release found, or the token can\'t read ' . self::repo() . '.' : 'GitHub returned HTTP ' . $code . '.' );
+			else {
+				$d = json_decode( wp_remote_retrieve_body( $r ), true );
+				$assets = [];
+				foreach ( (array) ( $d['assets'] ?? [] ) as $a ) $assets[ $a['name'] ] = $a['url']; // API url (works for private repos)
+				$out = [ 'version' => ltrim( (string) ( $d['tag_name'] ?? '' ), 'vV' ), 'notes' => (string) ( $d['body'] ?? '' ), 'url' => (string) ( $d['html_url'] ?? '' ), 'date' => (string) ( $d['published_at'] ?? '' ), 'assets' => $assets ];
+			}
+			set_site_transient( 'ci_gh_release', $out, is_wp_error( $out ) ? 15 * MINUTE_IN_SECONDS : HOUR_IN_SECONDS );
+			return $out;
+		}
+
+		private static function update_for( $c ) {
+			$rel = self::release();
+			if ( is_wp_error( $rel ) || ! $rel['version'] || empty( $rel['assets'][ $c['asset'] ] ) ) return null;
+			if ( version_compare( $rel['version'], $c['version'], '<=' ) ) return null;
+			return [ 'new_version' => $rel['version'], 'package' => $rel['assets'][ $c['asset'] ], 'url' => $rel['url'] ];
+		}
+
+		public static function inject_plugins( $t ) {
+			if ( ! is_object( $t ) ) return $t;
+			foreach ( self::$registered as $c ) {
+				if ( $c['type'] !== 'plugin' ) continue;
+				$u = self::update_for( $c );
+				$item = (object) [ 'id' => $c['id'], 'slug' => dirname( $c['id'] ), 'plugin' => $c['id'], 'new_version' => $u ? $u['new_version'] : $c['version'], 'url' => $u ? $u['url'] : '', 'package' => $u ? $u['package'] : '', 'icons' => [], 'banners' => [], 'tested' => '', 'requires_php' => '8.0' ];
+				if ( $u ) { $t->response[ $c['id'] ] = $item; unset( $t->no_update[ $c['id'] ] ); }
+				else { $t->no_update[ $c['id'] ] = $item; } // lets WordPress offer the auto-update toggle
+			}
+			return $t;
+		}
+
+		public static function inject_themes( $t ) {
+			if ( ! is_object( $t ) ) return $t;
+			foreach ( self::$registered as $c ) {
+				if ( $c['type'] !== 'theme' ) continue;
+				$u = self::update_for( $c );
+				$item = [ 'theme' => $c['id'], 'new_version' => $u ? $u['new_version'] : $c['version'], 'url' => $u ? $u['url'] : '', 'package' => $u ? $u['package'] : '', 'requires_php' => '8.0' ];
+				if ( $u ) { $t->response[ $c['id'] ] = $item; unset( $t->no_update[ $c['id'] ] ); }
+				else { $t->no_update[ $c['id'] ] = $item; }
+			}
+			return $t;
+		}
+
+		/** Private release assets need the token; GitHub then redirects to a signed download URL (fetched without it). */
+		public static function download( $reply, $package, $upgrader ) {
+			if ( $reply !== false || strpos( (string) $package, 'https://api.github.com/repos/' . self::repo() . '/releases/assets/' ) !== 0 ) return $reply;
+			$r = wp_remote_get( $package, [ 'timeout' => 30, 'redirection' => 0, 'headers' => [ 'Authorization' => 'Bearer ' . self::token(), 'Accept' => 'application/octet-stream', 'User-Agent' => 'CareersIndustry-Updater' ] ] );
+			if ( is_wp_error( $r ) ) return $r;
+			$code = wp_remote_retrieve_response_code( $r );
+			if ( in_array( $code, [ 301, 302, 303, 307, 308 ], true ) ) {
+				$loc = wp_remote_retrieve_header( $r, 'location' );
+				if ( ! $loc ) return new WP_Error( 'ci_gh_dl', 'GitHub didn\'t return a download link.' );
+				return download_url( $loc, 300 );
+			}
+			if ( $code === 200 ) { // served directly
+				$tmp = wp_tempnam( 'ci-update.zip' );
+				file_put_contents( $tmp, wp_remote_retrieve_body( $r ) );
+				return $tmp;
+			}
+			return new WP_Error( 'ci_gh_dl', 'Download from GitHub failed (HTTP ' . $code . ').' );
+		}
+
+		/** "View details" popup for the plugin. */
+		public static function plugin_info( $res, $action, $args ) {
+			if ( $action !== 'plugin_information' ) return $res;
+			foreach ( self::$registered as $c ) {
+				if ( $c['type'] !== 'plugin' || ( $args->slug ?? '' ) !== dirname( $c['id'] ) ) continue;
+				$rel = self::release();
+				if ( is_wp_error( $rel ) ) return $res;
+				return (object) [ 'name' => $c['name'], 'slug' => dirname( $c['id'] ), 'version' => $rel['version'], 'last_updated' => $rel['date'], 'requires_php' => '8.0', 'sections' => [ 'changelog' => wpautop( esc_html( $rel['notes'] ?: 'See the release on GitHub.' ) ) ], 'download_link' => $rel['assets'][ $c['asset'] ] ?? '' ];
+			}
+			return $res;
+		}
+
+		/** One-line status for admin pages. */
+		public static function status() {
+			$rel = self::release();
+			if ( is_wp_error( $rel ) ) return [ false, $rel->get_error_message() ];
+			return [ true, 'Connected to ' . self::repo() . ' · latest release ' . $rel['version'] ];
+		}
+	}
+}

@@ -1,0 +1,20 @@
+.cic-admin .title{font-size:1.3em}
+.cic-ph{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cic-ph img{width:88px;height:56px;object-fit:cover;border-radius:6px;background:#13294B}
+.cic-ph__none{width:88px;height:56px;border-radius:6px;background:#13294B;color:#fff;display:flex;align-items:center;justify-content:center;font:600 11px/1.2 sans-serif;text-align:center}
+.cic-src{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:#f0f0f1}
+.cic-src--override{background:#13294B;color:#fff}.cic-src--feed,.cic-src--page{background:#d7f0dd;color:#14532d}.cic-src--default{background:#ffe3d2;color:#8a2f00}.cic-src--none{background:#fbe3e1;color:#8a1c12}
+.cic-photos td{vertical-align:middle}
+.cic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-width:1200px}
+.cic-day{background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:4px}
+.cic-day b{display:block;margin-bottom:4px}
+.cic-slot{display:inline-block;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:600;background:#f0f0f1;color:#3c434a}
+.cic-legend span{display:inline-block;margin:0 6px 6px 0;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.s-open{background:#d7f0dd!important;color:#14532d!important}
+.s-busy{background:#e5e7eb!important;color:#4b5563!important;text-decoration:line-through}
+.s-pending{background:#ffe3d2!important;color:#8a2f00!important}
+.s-confirmed{background:#13294B!important;color:#fff!important}
+.s-soon,.s-full{background:#f6f7f7!important;color:#8c8f94!important}
+.s-blocked{background:#fbe3e1!important;color:#8a1c12!important}
+.s-declined,.s-expired,.s-cancelled{background:#f0f0f1!important;color:#646970!important}
+.cic-act button{margin:2px 4px 2px 0}
