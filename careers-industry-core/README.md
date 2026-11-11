@@ -94,10 +94,26 @@ Each collection uses a simple form, not the block editor.
   - the "From" name and address for all email
 - **Overview:** status of every feed, a check that email (SMTP) is set up, and collection counts.
 
+## Accounts (Illinois NetID)
+
+Students and faculty sign in with their NetID through the **Shibboleth** plugin. Settings: **Careers & Industry › Accounts › Settings**.
+
+- **Shibboleth plugin settings:** username and email = `eppn`; **User › Automatically Create Accounts** on; **Update User Roles** off. The setup check on the Settings tab confirms these.
+- **New accounts:** anyone with a NetID can sign in. Their account starts as **Pending**; they choose Student (with major and graduation year) or Faculty and agree to the privacy notice and terms of use. Industry Relations gets an email, and approves or declines on the **Review queue** tab. People are emailed either way.
+- **Roles:** `ci_pending`, `ci_student`, `ci_faculty`, plus WordPress Administrator. Only Administrators can open the WordPress dashboard; everyone else goes to **Your Account**.
+- **Preview mode:** until **Accounts** is switched on in Settings, visitors don't see Sign in. Anyone already signed in sees everything, so you can test.
+- **Students:** profile, resume and portfolio PDFs, sharing consent (recorded with date and wording version), saved jobs, application tracker, event sign-ups, their advising requests and inquiries, and deleting their account.
+- **Private files:** stored outside the web folder (`cic-private` next to the WordPress folder; set `CIC_PRIVATE_DIR` in `wp-config.php` to choose another place). Links last 10 minutes, work only for the owner and Administrators, and every opening by someone else is logged.
+- **Event sign-ups:** set a limit or turn sign-up off per event on the **Events Calendar** screen. Full events take a waitlist; when someone cancels, the next person moves up and is emailed. Reminders go out the day before. **Event Sign-ups** lists people, check-in and a CSV.
+- **Seniors** (graduating this year) are asked to add a personal email: a banner, and an email in March, April and May.
+- **Privacy notice and terms of use** are the pages `/privacy-notice/` and `/terms-of-use/`. After changing them, use **Ask everyone to agree again** in Settings.
+- **Activity:** sign-ups, approvals, file views and changes are logged; logs and declined accounts are deleted after 90 days.
+
 ## Background tasks (WordPress Cron)
 
 - **Every 10 minutes:** the job and event feeds refresh.
-- **Every 5 minutes:** the advising calendar refreshes, and unanswered requests are released.
+- **Every 5 minutes:** the advising calendar refreshes, unanswered requests are released, and queued account emails go out in batches.
+- **Daily at 7 am:** event reminders, senior reminders, and clearing out old logs.
 
 These run through WordPress Cron, which needs no server setup but only runs when the site gets a visit. The site doesn't rely on it alone:
 - **Feeds:** each feed refreshes itself when its cached copy runs out.

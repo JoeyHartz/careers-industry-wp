@@ -26,6 +26,8 @@ function ci_page_defs() {
 		'exhibitions' => [ 'Exhibitions', 'Showcases, open studios and senior shows where students present their work, and where partners meet them before they graduate.', 'exhibitions', 'events' ],
 		'reviews'     => [ 'Portfolio Reviews', 'Get feedback on your portfolio from faculty and visiting designers, at review nights and in one-on-one appointments.', 'portfolio-reviews', 'events' ],
 		'field-trips' => [ 'Field Trips', 'Visits to design studios and companies, to see how design work happens day to day and who does it.', 'field-trips', 'events' ],
+		'account'     => [ 'Your Account', 'Your saved jobs, applications, events and profile, in one place.', 'account', '' ],
+		'signin'      => [ 'Sign In', 'Students and faculty sign in with their Illinois NetID.', 'sign-in', '' ],
 		'expo'        => [ 'Illinois Design Expo', 'Our Chicago employer fair and networking event for Industrial Design and Graphic Design students: a fair by day, portfolio reviews throughout, and a reception by evening.', 'illinois-design-expo', 'events' ],
 	];
 }
@@ -93,6 +95,13 @@ function ci_create_pages() {
 	flush_rewrite_rules();
 }
 add_action( 'after_switch_theme', 'ci_create_pages' );
+/* Pages added in a later theme version (e.g. Your Account, Sign In) are created after an update. */
+add_action( 'init', function () {
+	if ( get_option( 'ci_pages_v' ) === CI_THEME_VERSION ) return;
+	$ids = (array) get_option( 'ci_pages', [] );
+	if ( $ids && array_diff( array_keys( ci_page_defs() ), array_keys( $ids ) ) ) ci_create_pages();
+	update_option( 'ci_pages_v', CI_THEME_VERSION );
+}, 30 );
 
 /* Pages need excerpts (the lede under each page title). */
 add_action( 'init', function () { add_post_type_support( 'page', 'excerpt' ); } );

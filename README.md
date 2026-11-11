@@ -5,7 +5,7 @@ Industry Relations & Careers, School of Art & Design, University of Illinois Urb
 | Folder | What it is |
 |---|---|
 | `careers-industry/` | Block theme: design, page sections, header and footer. See its README. |
-| `careers-industry-core/` | Plugin: collections, jobs feed, events calendar, advising scheduler, inquiries. See its README. |
+| `careers-industry-core/` | Plugin: collections, jobs feed, events calendar, advising scheduler, inquiries, NetID accounts. See its README. |
 | `dev/` | Local test harness (a WordPress stand-in, mock data, browser checks). Not shipped. |
 
 ## Releasing an update

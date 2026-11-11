@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       Careers & Industry Core
- * Description:       Content collections, the job board and events feeds, the advising scheduler and the inquiry form for the Careers & Industry site (Illinois School of Art & Design). Pairs with the Careers & Industry theme.
- * Version:           1.1.0
+ * Description:       Accounts, content collections, the job board and events feeds, the advising scheduler and the inquiry form for the Careers & Industry site (Illinois School of Art & Design). Pairs with the Careers & Industry theme.
+ * Version:           1.2.0
  * Requires at least: 6.6
  * Requires PHP:      8.0
  * Author:            Industry Relations & Careers, School of Art & Design
@@ -12,7 +12,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'CIC_VERSION', '1.1.0' );
+define( 'CIC_VERSION', '1.2.0' );
 define( 'CIC_FILE', __FILE__ );
 define( 'CIC_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CIC_URL', plugin_dir_url( __FILE__ ) );
@@ -28,6 +28,7 @@ require_once CIC_DIR . 'inc/site-data.php';
 require_once CIC_DIR . 'inc/seed.php';
 require_once CIC_DIR . 'inc/admin.php';
 require_once CIC_DIR . 'inc/updater.php';
+foreach ( [ 'core', 'policies', 'signin', 'files', 'signups', 'seniors', 'rest', 'admin' ] as $cic_part ) require_once CIC_DIR . 'inc/accounts/' . $cic_part . '.php';
 CI_GitHub_Updater::register( 'plugin', plugin_basename( __FILE__ ), 'careers-industry-core.zip', CIC_VERSION, 'Careers & Industry Core' );
 
 register_activation_hook( __FILE__, 'cic_activate' );
@@ -40,6 +41,9 @@ function cic_activate() {
 	cic_register_collections();
 	cic_seed_all();
 	cic_schedule_cron();
+	cic_acct_install_tables();
+	cic_acct_install_roles();
+	cic_policy_pages_install();
 	flush_rewrite_rules();
 	// Warm the feeds so the site works the moment it loads. Failures are logged on each settings page.
 	cic_jobs_fetch( true );
@@ -49,7 +53,7 @@ function cic_activate() {
 }
 
 function cic_deactivate() {
-	foreach ( [ 'cic_cron_feeds', 'cic_cron_advising' ] as $hook ) {
+	foreach ( [ 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_mailq', 'cic_acct_daily' ] as $hook ) {
 		wp_clear_scheduled_hook( $hook );
 	}
 }

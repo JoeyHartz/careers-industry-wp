@@ -1,0 +1,176 @@
+<?php
+/**
+ * Event sign-ups: any approved account can sign up for an upcoming event from the Illinois calendar.
+ * Each event (or recurring series) can have a sign-up limit, set on the Events Calendar screen. When it's full,
+ * people join a waitlist and move up automatically when a spot opens. Confirmations go out right away; reminders
+ * go out the day before through the mail queue; check-in happens on the Event Sign-ups screen.
+ */
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+/** Sign-up limit for an event key (0 = no limit). */
+function cic_signup_cap( $key ) {
+	$ov = (array) get_option( 'cic_ev_over', [] );
+	return max( 0, (int) ( $ov[ $key ]['cap'] ?? 0 ) );
+}
+
+/** Whether sign-ups are open for an event key ('off' hides the button). */
+function cic_signup_enabled( $key ) {
+	$ov = (array) get_option( 'cic_ev_over', [] );
+	return ( $ov[ $key ]['signup'] ?? '' ) !== 'off';
+}
+
+/** Find an upcoming site event by key + start time. */
+function cic_signup_event( $key, $ts ) {
+	foreach ( (array) cic_events_for_site() as $e ) if ( $e['id'] === $key && (int) $e['ts'] === (int) $ts ) return $e;
+	return null;
+}
+
+function cic_signup_counts( $key, $ts ) {
+	global $wpdb; $t = cic_acct_tables()['signups'];
+	$rows = $wpdb->get_results( $wpdb->prepare( "SELECT status, COUNT(*) n FROM $t WHERE event_key = %s AND event_ts = %d GROUP BY status", $key, $ts ) );
+	$out = [ 'confirmed' => 0, 'waitlist' => 0 ];
+	foreach ( (array) $rows as $r ) if ( isset( $out[ $r->status ] ) ) $out[ $r->status ] = (int) $r->n;
+	return $out;
+}
+
+function cic_signup_get( $key, $ts, $uid ) {
+	global $wpdb; $t = cic_acct_tables()['signups'];
+	return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE event_key = %s AND event_ts = %d AND user_id = %d", $key, $ts, $uid ) );
+}
+
+/** The user's live sign-ups as { "key:ts": "confirmed"|"waitlist" } for the site script. */
+function cic_signup_map( $uid ) {
+	global $wpdb; $t = cic_acct_tables()['signups'];
+	$rows = $wpdb->get_results( $wpdb->prepare( "SELECT event_key, event_ts, status FROM $t WHERE user_id = %d AND status IN ('confirmed','waitlist') AND event_ts > %d", $uid, time() - DAY_IN_SECONDS ) );
+	$out = [];
+	foreach ( (array) $rows as $r ) $out[ $r->event_key . ':' . $r->event_ts ] = $r->status;
+	return (object) $out;
+}
+
+/** The user's sign-ups for the dashboard, soonest first. */
+function cic_signup_list( $uid ) {
+	global $wpdb; $t = cic_acct_tables()['signups'];
+	$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE user_id = %d AND status IN ('confirmed','waitlist') ORDER BY event_ts ASC", $uid ) );
+	$out = [];
+	foreach ( (array) $rows as $r ) {
+		$pos = 0;
+		if ( $r->status === 'waitlist' ) $pos = 1 + (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t WHERE event_key = %s AND event_ts = %d AND status = 'waitlist' AND id < %d", $r->event_key, $r->event_ts, $r->id ) );
+		$out[] = [ 'key' => $r->event_key, 'ts' => (int) $r->event_ts, 'title' => $r->event_title, 'when' => $r->event_when, 'loc' => $r->event_loc, 'status' => $r->status, 'position' => $pos, 'past' => (int) $r->event_ts < time() - 6 * HOUR_IN_SECONDS, 'checkedIn' => ! empty( $r->checked_in ) ];
+	}
+	return $out;
+}
+
+function cic_signup_when( $e ) {
+	return wp_date( 'l, F j', (int) $e['ts'], cic_ev_tz() ) . ( $e['time'] ? ' · ' . $e['time'] : '' );
+}
+
+/** Sign up. Returns ['status' => confirmed|waitlist, 'position' => n] or WP_Error. */
+function cic_signup_add( $uid, $key, $ts ) {
+	global $wpdb; $t = cic_acct_tables()['signups'];
+	if ( cic_user_status( $uid ) !== 'approved' ) return new WP_Error( 'cic_signup', 'Your account needs approval before you can sign up for events.', [ 'status' => 403 ] );
+	$e = cic_signup_event( $key, $ts );
+	if ( ! $e ) return new WP_Error( 'cic_signup', 'That event isn’t open for sign-up.', [ 'status' => 404 ] );
+	if ( (int) $e['ts'] < time() ) return new WP_Error( 'cic_signup', 'That event has already started.', [ 'status' => 409 ] );
+	if ( ! cic_signup_enabled( $key ) ) return new WP_Error( 'cic_signup', 'Sign-ups aren’t open for this event.', [ 'status' => 409 ] );
+	$cur = cic_signup_get( $key, $ts, $uid );
+	if ( $cur && in_array( $cur->status, [ 'confirmed', 'waitlist' ], true ) ) return [ 'status' => $cur->status, 'position' => 0 ];
+	$cap = cic_signup_cap( $key ); $c = cic_signup_counts( $key, $ts );
+	$status = ( $cap && $c['confirmed'] >= $cap ) ? 'waitlist' : 'confirmed';
+	$now = current_time( 'mysql', true );
+	$row = [ 'event_key' => $key, 'event_ts' => (int) $ts, 'event_title' => mb_substr( $e['t'], 0, 255 ), 'event_when' => mb_substr( cic_signup_when( $e ), 0, 120 ), 'event_loc' => mb_substr( (string) $e['loc'], 0, 255 ), 'user_id' => $uid, 'status' => $status, 'reminded' => 0, 'updated' => $now ];
+	if ( $cur ) $wpdb->update( $t, $row + [ 'created' => $now, 'checked_in' => null ], [ 'id' => $cur->id ] );
+	else $wpdb->insert( $t, $row + [ 'created' => $now ] );
+	cic_log( 'signup', $uid, $e['t'] . ' (' . cic_signup_when( $e ) . ')' . ( $status === 'waitlist' ? ', waitlist' : '' ) );
+	$pos = $status === 'waitlist' ? $c['waitlist'] + 1 : 0;
+	cic_signup_mail( $uid, $row, $status === 'confirmed' ? 'confirmed' : 'waitlist', $pos );
+	return [ 'status' => $status, 'position' => $pos ];
+}
+
+/** Cancel a sign-up; the first person on the waitlist moves up. */
+function cic_signup_cancel( $uid, $key, $ts ) {
+	global $wpdb; $t = cic_acct_tables()['signups'];
+	$cur = cic_signup_get( $key, $ts, $uid );
+	if ( ! $cur || ! in_array( $cur->status, [ 'confirmed', 'waitlist' ], true ) ) return true;
+	$wpdb->update( $t, [ 'status' => 'cancelled', 'updated' => current_time( 'mysql', true ) ], [ 'id' => $cur->id ] );
+	cic_log( 'signup_cancel', $uid, $cur->event_title );
+	if ( $cur->status === 'confirmed' ) cic_signup_promote( $key, $ts );
+	return true;
+}
+
+function cic_signup_promote( $key, $ts ) {
+	global $wpdb; $t = cic_acct_tables()['signups'];
+	if ( (int) $ts < time() ) return;
+	$cap = cic_signup_cap( $key ); $c = cic_signup_counts( $key, $ts );
+	while ( ( ! $cap || $c['confirmed'] < $cap ) && $c['waitlist'] > 0 ) {
+		$next = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE event_key = %s AND event_ts = %d AND status = 'waitlist' ORDER BY id ASC LIMIT 1", $key, $ts ) );
+		if ( ! $next ) break;
+		$wpdb->update( $t, [ 'status' => 'confirmed', 'updated' => current_time( 'mysql', true ) ], [ 'id' => $next->id ] );
+		cic_log( 'waitlist_promoted', $next->user_id, $next->event_title );
+		cic_signup_mail( $next->user_id, (array) $next, 'promoted' );
+		$c['confirmed']++; $c['waitlist']--;
+	}
+}
+
+/** Emails about a sign-up. $kind = confirmed | waitlist | promoted | reminder. */
+function cic_signup_mail_html( $uid, $row, $kind, $pos = 0 ) {
+	$u = get_userdata( $uid ); if ( ! $u ) return null;
+	$first = $u->first_name ?: ( explode( ' ', (string) $u->display_name )[0] ?: 'there' );
+	$head = [
+		'confirmed' => 'You’re signed up.',
+		'waitlist'  => 'You’re on the waitlist.',
+		'promoted'  => 'A spot opened up. You’re in.',
+		'reminder'  => 'See you tomorrow.',
+	][ $kind ];
+	$lead = [
+		'confirmed' => 'Hi ' . esc_html( $first ) . ', your spot is saved.',
+		'waitlist'  => 'Hi ' . esc_html( $first ) . ', this event is full, so you’re number ' . (int) $pos . ' on the waitlist. If a spot opens, you’ll move up automatically and we’ll email you.',
+		'promoted'  => 'Hi ' . esc_html( $first ) . ', someone cancelled, so you’ve moved off the waitlist and your spot is saved.',
+		'reminder'  => 'Hi ' . esc_html( $first ) . ', a reminder about tomorrow.',
+	][ $kind ];
+	$subject = [
+		'confirmed' => 'You’re signed up: ' . $row['event_title'],
+		'waitlist'  => 'Waitlist: ' . $row['event_title'],
+		'promoted'  => 'You’re in: ' . $row['event_title'],
+		'reminder'  => 'Tomorrow: ' . $row['event_title'],
+	][ $kind ];
+	$html = '<p style="margin:0 0 10px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">' . $head . '</p>'
+		. '<p style="margin:0 0 14px;">' . $lead . '</p>'
+		. '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px;border-left:4px solid #FF5F05;"><tr><td style="padding:4px 0 4px 14px;">'
+		. '<b style="font-size:17px;">' . esc_html( $row['event_title'] ) . '</b><br><span>' . esc_html( $row['event_when'] ) . '</span>' . ( $row['event_loc'] ? '<br><span style="color:#34476A;">' . esc_html( $row['event_loc'] ) . '</span>' : '' )
+		. '</td></tr></table>'
+		. '<p style="margin:0 0 12px;">' . ( $kind === 'waitlist' ? 'You can leave the waitlist from your account.' : 'Can’t make it? Cancel from your account so someone else can have your spot.' ) . '</p>'
+		. cic_mail_button( cic_account_url() . '#events', 'Your sign-ups', false );
+	return [ $subject, $html, $u->user_email ];
+}
+
+function cic_signup_mail( $uid, $row, $kind, $pos = 0 ) {
+	$m = cic_signup_mail_html( $uid, $row, $kind, $pos );
+	if ( $m && is_email( $m[2] ) ) cic_mail( $m[2], $m[0], $m[1] );
+}
+
+/** Daily: queue reminders for confirmed sign-ups whose event is tomorrow (Central time). */
+function cic_signup_queue_reminders() {
+	if ( empty( cic_acct_opts()['reminders'] ) ) return;
+	global $wpdb; $t = cic_acct_tables()['signups'];
+	$tz = cic_ev_tz(); $start = new DateTime( 'tomorrow', $tz ); $end = clone $start; $end->modify( '+1 day' );
+	$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE status = 'confirmed' AND reminded = 0 AND event_ts >= %d AND event_ts < %d", $start->getTimestamp(), $end->getTimestamp() ) );
+	foreach ( (array) $rows as $r ) {
+		$m = cic_signup_mail_html( $r->user_id, (array) $r, 'reminder' );
+		if ( $m && is_email( $m[2] ) ) cic_mailq_add( $m[2], $m[0], $m[1] );
+		$wpdb->update( $t, [ 'reminded' => 1 ], [ 'id' => $r->id ] );
+	}
+}
+
+/** Everyone signed up for an event (Event Sign-ups screen, CSV). */
+function cic_signup_people( $key, $ts ) {
+	global $wpdb; $t = cic_acct_tables()['signups'];
+	// 'confirmed' sorts before 'waitlist', then first come, first served.
+	return (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE event_key = %s AND event_ts = %d AND status IN ('confirmed','waitlist') ORDER BY status ASC, id ASC", $key, $ts ) );
+}
+
+function cic_signup_checkin( $id, $on = true ) {
+	global $wpdb; $t = cic_acct_tables()['signups'];
+	$r = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE id = %d", $id ) ); if ( ! $r ) return;
+	$wpdb->update( $t, [ 'checked_in' => $on ? current_time( 'mysql', true ) : null ], [ 'id' => $id ] );
+	if ( $on ) cic_log( 'checked_in', $r->user_id, $r->event_title );
+}

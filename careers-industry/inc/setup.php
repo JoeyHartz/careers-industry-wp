@@ -37,6 +37,10 @@ add_action( 'wp_enqueue_scripts', function () {
 	wp_enqueue_style( 'ci-wp', CI_THEME_URI . 'assets/css/wp.css', [ 'ci-site' ], $fv( 'assets/css/wp.css' ) );
 	wp_enqueue_script( 'ci-site', CI_THEME_URI . 'assets/js/site.js', [], $fv( 'assets/js/site.js' ), [ 'in_footer' => true, 'strategy' => 'defer' ] );
 	wp_add_inline_script( 'ci-site', 'window.CI = ' . wp_json_encode( ci_front_data(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';', 'before' );
+	wp_enqueue_style( 'ci-account', CI_THEME_URI . 'assets/css/account.css', [ 'ci-wp' ], $fv( 'assets/css/account.css' ) );
+	if ( in_array( ci_current_view(), [ 'account', 'signin' ], true ) ) {
+		wp_enqueue_script( 'ci-account', CI_THEME_URI . 'assets/js/account.js', [ 'ci-site' ], $fv( 'assets/js/account.js' ), [ 'in_footer' => true, 'strategy' => 'defer' ] );
+	}
 } );
 
 /* Only our own styles: drop WordPress's global block CSS on the front end (pages are drawn by the theme). */
@@ -76,6 +80,7 @@ function ci_front_data() {
 		$data['site']    = cic_site_data();
 		$data['feedRaw'] = cic_jobs_feed_url();
 		if ( function_exists( 'cic_adv_opts' ) ) $data['advisingBackup'] = cic_adv_opts()['backup'];
+		if ( function_exists( 'cic_acct_front' ) ) { $data['acct'] = cic_acct_front(); $data['me'] = cic_me_front(); }
 		$view = ci_current_view();
 		// Events are only printed on pages that show them.
 		if ( in_array( $view, [ 'home', 'events', 'workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips', 'expo', 'alumni' ], true ) ) $data['events'] = cic_events_for_site();
@@ -84,6 +89,9 @@ function ci_front_data() {
 	}
 	return $data;
 }
+
+/* Account pages are personal: never cache them. */
+add_action( 'template_redirect', function () { if ( in_array( ci_current_view(), [ 'account', 'signin' ], true ) ) nocache_headers(); } );
 
 /* Remind admins to activate the companion plugin. */
 add_action( 'admin_notices', function () {

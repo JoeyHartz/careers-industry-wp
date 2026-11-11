@@ -91,7 +91,7 @@
   var TAGL = { ID: 'ID', GD: 'GD', UX: 'UI/UX', Both: 'ID+GD' };
 
   var PAGE_KIND = { workshops: 'workshop', speakers: 'speaker', exhibitions: 'exhibition', reviews: 'review', 'field-trips': 'trip', expo: 'expo' };
-  var EVENTS = (CI.events ? CI.events.map(function (x) { return [x.date, x.time, x.t, x.loc, x.aud || 'SP', x.desc, PAGE_KIND[x.page] || '', x.url || '', x.type || '']; }) : [
+  var EVENTS = (CI.events ? CI.events.map(function (x) { return [x.date, x.time, x.t, x.loc, x.aud || 'SP', x.desc, PAGE_KIND[x.page] || '', x.url || '', x.type || '', x.id || '', x.ts || 0, !!x.signup]; }) : [
     ['2026-11-12', '4–5:30 pm', 'Resume & LinkedIn Lab', 'Online', 'S', 'A hands-on session with FAA Career Services. Bring a draft resume.', 'workshop'],
     ['2026-11-18', '5–6 pm', 'Alumni Panel: Life in a Product Studio', 'Art & Design Building, Room 145', 'S', 'Recent ID and GD alumni talk about their first two years in industry.', 'speaker'],
     ['2026-12-02', '12–1 pm', 'Sponsored Project Showcase', 'Art & Design Building Atrium', 'SP', 'Final presentations from this semester’s sponsored studio projects.', 'exhibition'],
@@ -104,7 +104,7 @@
     ['2027-04-21', '4–5 pm', 'Negotiating Your First Offer', 'Online', 'S', 'Salary data, benefits and how to respond to an offer.', 'workshop']
   ]).map(function (r, i) {
     var dt = new Date(r[0] + 'T12:00:00');
-    return { id: i, dt: dt, time: r[1], t: r[2], loc: r[3], aud: r[4], desc: r[5], kind: r[6] || '', url: r[7] || '', type: r[8] || '',
+    return { id: i, dt: dt, time: r[1], t: r[2], loc: r[3], aud: r[4], desc: r[5], kind: r[6] || '', url: r[7] || '', type: r[8] || '', ekey: r[9] || '', ts: r[10] || 0, signup: !!r[11],
       mon: dt.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(), day: dt.getDate(),
       monthLong: dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
       dow: dt.toLocaleDateString('en-US', { weekday: 'long' }) };
@@ -190,6 +190,55 @@
     evAud: 'All', fairTab: 'students', pfTab: 0, faq: 0, elig: [false, false, false],
     advisor: 0, week: 0, slot: null, booked: null, interest: 'Recruiting', sent: null
   };
+  /* Accounts (Core plugin): signed-in people keep saved roles, tracked applications and event sign-ups on their account. */
+  var ME = CI.me || null, ACCT = CI.acct || {};
+  if (ME) {
+    if (ME.saved && ME.saved.length) S.saved = ME.saved.slice();
+    else if (S.saved.length) syncSaved(); // first sign-in: bring this browser's saved roles into the account
+    store.set('ci-saved-roles-v2', S.saved);
+    ME.signups = ME.signups || {}; ME.tracked = ME.tracked || [];
+  }
+  function syncSaved() { if (ME) api('me/saved', { method: 'POST', body: { saved: S.saved } }).catch(function () { toast('Couldn’t save to your account. Try again.'); }); }
+  function signinHref() { return (ACCT.signin || '#') + ((ACCT.signin || '').indexOf('?') > -1 ? '&' : '?') + 'to=' + encodeURIComponent(location.href); }
+  function trackBtn(j, id) { var on = ME && ME.tracked.indexOf(j.key) > -1; return '<button class="btn" type="button" data-action="track" data-id="' + id + '"' + (on ? ' disabled' : '') + '>' + (on ? 'Tracking ✓' : 'Track application') + '</button>'; }
+  function trackJob(j, btn) {
+    if (!ME) return;
+    if (btn) btn.disabled = true;
+    api('me').then(function (d) {
+      var apps = d.apps || [];
+      if (apps.some(function (a) { return a.key === j.key; })) { toast('Already in your tracker.'); return; }
+      apps.unshift({ id: 'a' + Date.now().toString(36), key: j.key, title: j.title, company: j.company, link: j.link || '', stage: 'applied', date: isoDay(0), notes: '' });
+      return api('me/apps', { method: 'POST', body: { apps: apps } }).then(function () {
+        ME.tracked.push(j.key); if (btn) btn.textContent = 'Tracking ✓';
+        toast('<b>Added to your tracker.</b> <a href="' + esc((ACCT.account || '') + '#apps') + '">See it</a>');
+      });
+    }).catch(function (e) { if (btn) btn.disabled = false; toast(esc(e.message || 'Couldn’t add it. Try again.')); });
+  }
+  function evSignupKey(e) { return e.ekey + ':' + e.ts; }
+  function evSignup(e, cls) {
+    if (!e.signup || !e.ekey || !e.ts || e.ts * 1000 < Date.now() || !ACCT.visible) return '';
+    var small = cls.indexOf('btn') < 0;
+    if (!ME) return '<a class="' + (small ? 'remind' : cls) + '" href="' + esc(signinHref()) + '">Sign in to sign up</a>';
+    if (!ME.canEvents) return '';
+    var st = ME.signups[evSignupKey(e)] || '';
+    var label = st === 'confirmed' ? '✓ Signed up' : st === 'waitlist' ? '✓ On the waitlist' : 'Sign up';
+    return '<button class="' + (small ? 'remind' : cls) + '" type="button" data-action="ev-signup" data-key="' + esc(e.ekey) + '" data-ts="' + e.ts + '" aria-pressed="' + (!!st) + '"' + (st ? ' title="Cancel your sign-up"' : '') + '>' + label + '</button>';
+  }
+  function evSignupClick(a) {
+    var key = a.dataset.key, ts = +a.dataset.ts, k = key + ':' + ts, st = ME && ME.signups[k];
+    var ev = EVENTS.filter(function (x) { return x.ekey === key && +x.ts === ts; })[0] || { t: 'this event' };
+    if (st && !window.confirm('Cancel your sign-up for ' + ev.t + '?')) return;
+    $$('[data-action=ev-signup][data-key="' + key + '"][data-ts="' + ts + '"]').forEach(function (b) { b.disabled = true; });
+    api('signups', { method: 'POST', body: { key: key, ts: ts, cancel: !!st } }).then(function (d) {
+      ME.signups = d.signups || {};
+      var now = ME.signups[k];
+      toast(st ? 'Sign-up cancelled.' : now === 'waitlist' ? '<b>You’re on the waitlist.</b> We’ll email you if a spot opens.' : '<b>You’re signed up.</b> A confirmation is on its way to your email.');
+      $$('[data-action=ev-signup][data-key="' + key + '"][data-ts="' + ts + '"]').forEach(function (b) { b.disabled = false; b.setAttribute('aria-pressed', String(!!now)); b.textContent = now === 'confirmed' ? '✓ Signed up' : now === 'waitlist' ? '✓ On the waitlist' : 'Sign up'; if (now) b.title = 'Cancel your sign-up'; else b.removeAttribute('title'); });
+    }).catch(function (e) {
+      $$('[data-action=ev-signup][data-key="' + key + '"][data-ts="' + ts + '"]').forEach(function (b) { b.disabled = false; });
+      toast(esc(e.message || 'Couldn’t sign you up. Try again.'));
+    });
+  }
 
   /* ================= HELPERS ================= */
   function tag(d) { return '<span class="tag t-' + d + '">' + TAGL[d] + '</span>'; }
@@ -509,8 +558,8 @@
     return head +
       split('Step 1', 'Pick a <i>time</i>', '<div id="bk-times" aria-live="polite"></div>') +
       split('Step 2', 'About <i>you</i>', '<form id="bk-form" novalidate style="display:flex;flex-direction:column;gap:22px">' +
-        '<div class="form-grid"><div class="field" id="bf-name"><label for="bk-name">Name *</label><input id="bk-name" type="text" autocomplete="name"><span class="err" aria-live="polite"></span></div>' +
-        '<div class="field" id="bf-email"><label for="bk-email">illinois.edu email *</label><input id="bk-email" type="email" autocomplete="email" placeholder="netid@illinois.edu"><span class="err" aria-live="polite"></span></div></div>' +
+        '<div class="form-grid"><div class="field" id="bf-name"><label for="bk-name">Name *</label><input id="bk-name" type="text" autocomplete="name" value="' + esc(ME ? ME.name : '') + '"><span class="err" aria-live="polite"></span></div>' +
+        '<div class="field" id="bf-email"><label for="bk-email">illinois.edu email *</label><input id="bk-email" type="email" autocomplete="email" placeholder="netid@illinois.edu" value="' + esc(ME && /@illinois\.edu$/i.test(ME.email) ? ME.email : '') + '"><span class="err" aria-live="polite"></span></div></div>' +
         '<div class="form-grid"><div class="field"><label for="bk-major">Major</label><select id="bk-major"><option>Industrial Design</option><option>Graphic Design</option><option>Other or undecided</option></select><span class="err"></span></div>' +
         '<div class="field"><label for="bk-year">Year</label><select id="bk-year"><option>First year</option><option>Second year</option><option>Third year</option><option>Fourth year</option><option>Fifth year or more</option><option>Graduate student</option><option>Alum</option></select><span class="err"></span></div></div>' +
         '<div id="bf-topic"><span class="eyebrow" style="color:var(--ink);display:block;margin-bottom:10px">What do you want to talk about? *</span><div class="int" id="bk-topics" role="group" aria-label="Topic"></div><span class="err small" style="color:var(--orange-ink)" aria-live="polite"></span></div>' +
@@ -641,8 +690,8 @@
       '<div class="wrap"><div class="split last"><aside><p class="eyebrow">9.1</p><h2>Write <i>to us</i></h2><p class="muted" style="margin:0">Students, partners and alumni all start here.</p>' + (SITE && SITE.email ? '<div class="copy"><code id="email-text">' + esc(SITE.email) + '</code><button class="chip" type="button" data-action="copy">Copy</button></div>' : '') + '</aside>' +
       '<form class="body" id="inq" novalidate style="display:flex;flex-direction:column;gap:22px">' +
       '<div><span class="eyebrow" style="color:var(--ink);display:block;margin-bottom:10px">I’m interested in</span><div class="int" role="group" aria-label="Interest">' + chips + '</div></div>' +
-      '<div class="form-grid"><div class="field" id="f-name"><label for="in-name">Name *</label><input id="in-name" name="name" type="text" autocomplete="name"><span class="err" aria-live="polite"></span></div><div class="field"><label for="in-org">Organization</label><input id="in-org" name="org" type="text" autocomplete="organization"><span class="err"></span></div></div>' +
-      '<div class="field" id="f-email"><label for="in-email">Email *</label><input id="in-email" name="email" type="email" autocomplete="email"><span class="err" aria-live="polite"></span></div>' +
+      '<div class="form-grid"><div class="field" id="f-name"><label for="in-name">Name *</label><input id="in-name" name="name" type="text" autocomplete="name" value="' + esc(ME ? ME.name : '') + '"><span class="err" aria-live="polite"></span></div><div class="field"><label for="in-org">Organization</label><input id="in-org" name="org" type="text" autocomplete="organization"><span class="err"></span></div></div>' +
+      '<div class="field" id="f-email"><label for="in-email">Email *</label><input id="in-email" name="email" type="email" autocomplete="email" value="' + esc(ME ? ME.email : '') + '"><span class="err" aria-live="polite"></span></div>' +
       '<div class="field"><label for="in-msg">Message <span class="hint" id="hint">' + esc(HINTS[S.interest] || '') + '</span></label><textarea id="in-msg" name="msg" rows="5"></textarea></div>' +
       '<div class="hp" aria-hidden="true"><label for="in-web">Leave this empty</label><input id="in-web" name="website" type="text" tabindex="-1" autocomplete="off"></div>' +
       '<button class="btn hot big magnetic" type="submit" style="align-self:flex-start;min-height:60px">Send inquiry ' + ARR + '</button></form></div></div>';
@@ -677,6 +726,11 @@
       evLink(nx, 'btn light') + '</div></div>';
   }
   function evLink(e, cls) {
+    var su = evSignup(e, cls), d = evDetails(e, cls);
+    if (!su) return d;
+    return cls.indexOf('btn') > -1 ? '<div class="ev-acts big">' + su + d + '</div>' : '<span class="ev-acts">' + su + d + '</span>';
+  }
+  function evDetails(e, cls) {
     var u = e.url || CAL_URL;
     var big = cls.indexOf('btn') > -1;
     return '<a class="' + cls + '" href="' + esc(u) + '" target="_blank" rel="noopener" aria-label="' + esc((e.t || 'Event') + ': details and add to calendar (opens the Illinois calendar)') + '">' + (big ? 'Event details' : 'Details') + ' <span aria-hidden="true">↗</span></a>';
@@ -2128,13 +2182,15 @@
         var id = +a.dataset.id, j = JOBS[id]; if (!j) break;
         var ix = S.saved.indexOf(j.key);
         if (ix > -1) { S.saved.splice(ix, 1); toast('Removed from saved'); } else { S.saved.push(j.key); toast('<b>Saved.</b> ' + esc(j.title)); }
-        store.set('ci-saved-roles-v2', S.saved);
+        store.set('ci-saved-roles-v2', S.saved); syncSaved();
         $$('[data-action=save][data-id="' + id + '"]').forEach(function (b) { var on = S.saved.indexOf(j.key) > -1; b.setAttribute('aria-pressed', String(on)); if (b.classList.contains('btn')) b.textContent = on ? 'Saved' : 'Save role'; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); });
         var n = $('#saved-n'); if (n) n.textContent = S.saved.length;
         if (S.savedOnly) renderJobs();
         break;
       }
       case 'job': openDrawer(+a.dataset.id, a); break;
+      case 'track': { var tj = JOBS[+a.dataset.id]; if (tj) trackJob(tj, a); break; }
+      case 'ev-signup': evSignupClick(a); break;
       case 'close-drawer': closeDrawer(); break;
       case 'faq': {
         var i = +a.dataset.i; S.faq = S.faq === i ? -1 : i;
@@ -2242,7 +2298,7 @@
       (j.note ? '<p style="margin:0;padding:14px;background:var(--tint);color:var(--on-bright)"><b>Note:</b> ' + esc(j.note) + '</p>' : '') +
       (intern ? '<p class="muted" style="margin:0">Internships may count for course credit: up to 4 credit hours, graded S/U, with a faculty supervisor. Submit your proposal before you start.</p>' : '') +
       '<p class="small muted" style="margin:0">Listings can close without notice. Confirm dates, pay and eligibility on the employer’s site.</p>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:auto">' + (j.link ? '<a class="btn hot" href="' + esc(j.link) + '" target="_blank" rel="noopener">View posting ↗</a>' : '') + '<button class="btn" type="button" data-action="save" data-id="' + id + '" aria-pressed="' + saved + '">' + (saved ? 'Saved' : 'Save role') + '</button>' + (intern ? '<a class="btn" href="#credit" data-action="close-drawer">Credit steps ' + ARR + '</a>' : '') + '</div>';
+      '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:auto">' + (j.link ? '<a class="btn hot" href="' + esc(j.link) + '" target="_blank" rel="noopener">View posting ↗</a>' : '') + '<button class="btn" type="button" data-action="save" data-id="' + id + '" aria-pressed="' + saved + '">' + (saved ? 'Saved' : 'Save role') + '</button>' + (ME && ME.canTrack ? trackBtn(j, id) : '') + (intern ? '<a class="btn" href="#credit" data-action="close-drawer">Credit steps ' + ARR + '</a>' : '') + '</div>';
     var d = $('#drawer'); d.hidden = false; document.body.style.overflow = 'hidden';
     setTimeout(function () { var x = $('.x', d); if (x) x.focus(); }, 30);
   }
@@ -2287,7 +2343,7 @@
   });
   $('#menu-btn').addEventListener('click', function () { var n = $('#nav'), o = !n.classList.contains('open'); n.classList.toggle('open', o); this.setAttribute('aria-expanded', String(o)); this.textContent = o ? 'Close' : 'Menu'; });
 
-  if (window.console) console.info('[Careers & Industry] site.js 1.0.6');
+  if (window.console) console.info('[Careers & Industry] site.js 1.2.0');
   mount();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { moveInd($('#fair-tabs')); moveInd($('#pf-tabs')); });
 })();

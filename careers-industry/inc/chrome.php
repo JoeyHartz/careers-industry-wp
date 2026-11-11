@@ -56,12 +56,32 @@ function ci_render_header() {
 		if ( $all ) $o .= '<a class="ng-all" href="' . esc_url( ci_page_url( $all[0] ) ) . '" data-r="' . esc_attr( $all[0] ) . '"' . ( $cur === $all[0] ? ' aria-current="page"' : '' ) . '>' . esc_html( $all[1] ) . ' <span aria-hidden="true">→</span></a>';
 		$o .= '</div></div>';
 	}
-	$o .= '</nav>';
+	$o .= ci_account_button( 'nav' );
+	$o .= '</nav>' . ci_account_button( 'bar' );
 	$o .= '<button class="theme-btn" type="button" id="theme-btn" data-action="theme" aria-label="Switch to dark mode"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>';
 	$o .= '<button class="find-btn" type="button" data-action="palette" aria-label="Quick find"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="lbl">Quick find</span><kbd>⌘K</kbd></button>';
 	$o .= '<button class="menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="nav">Menu</button>';
 	$o .= '</div><span class="progress" id="progress" aria-hidden="true"></span></header>';
 	return $o;
+}
+
+/** Header sign-in / account button. $where = 'bar' (desktop header) or 'nav' (inside the mobile menu). */
+function ci_account_button( $where ) {
+	if ( ! function_exists( 'cic_acct_visible' ) || ! cic_acct_visible() ) return '';
+	$cur = in_array( ci_current_view(), [ 'account', 'signin' ], true ) ? ' aria-current="page"' : '';
+	if ( is_user_logged_in() ) {
+		$u = wp_get_current_user();
+		$parts = preg_split( '/\s+/', trim( (string) $u->display_name ) ) ?: [ '?' ];
+		$ini = strtoupper( mb_substr( $parts[0], 0, 1 ) . ( count( $parts ) > 1 ? mb_substr( end( $parts ), 0, 1 ) : '' ) );
+		$first = $u->first_name ?: $parts[0];
+		$av = '<span class="ac-av" aria-hidden="true">' . esc_html( $ini ) . '</span>';
+		$url = ci_page_url( 'account' );
+		return $where === 'bar'
+			? '<a class="acct-btn in" href="' . esc_url( $url ) . '"' . $cur . ' aria-label="Your account: ' . esc_attr( $u->display_name ) . '">' . $av . '<span class="acct-n">' . esc_html( mb_strimwidth( $first, 0, 18, '…' ) ) . '</span></a>'
+			: '<a class="nav-acct" href="' . esc_url( $url ) . '"' . $cur . '>' . $av . 'Your account</a>';
+	}
+	$url = ci_page_url( 'signin' );
+	return $where === 'bar' ? '<a class="acct-btn" href="' . esc_url( $url ) . '"' . $cur . '>Sign in</a>' : '<a class="nav-acct" href="' . esc_url( $url ) . '"' . $cur . '>Sign in</a>';
 }
 
 function ci_render_footer() {
@@ -81,7 +101,7 @@ function ci_render_footer() {
 		$o .= '</div>';
 	}
 	$o .= '<div><h4>Elsewhere</h4><a href="https://art.illinois.edu" target="_blank" rel="noopener">School of Art &amp; Design ↗</a><a href="https://faa.illinois.edu" target="_blank" rel="noopener">College of Fine &amp; Applied Arts ↗</a><a href="https://illinois.joinhandshake.com" target="_blank" rel="noopener">Handshake ↗</a></div>';
-	$o .= '</div><div class="legal"><span>Industry Relations &amp; Careers · School of Art &amp; Design</span><span>© ' . esc_html( wp_date( 'Y' ) ) . ' University of Illinois Board of Trustees</span></div></div></footer>';
+	$o .= '</div><div class="legal"><span>Industry Relations &amp; Careers · School of Art &amp; Design' . ( function_exists( 'cic_policy_url' ) ? ' · <a href="' . esc_url( cic_policy_url( 'privacy' ) ) . '">Privacy notice</a> · <a href="' . esc_url( cic_policy_url( 'terms' ) ) . '">Terms of use</a>' : '' ) . '</span><span>© ' . esc_html( wp_date( 'Y' ) ) . ' University of Illinois Board of Trustees</span></div></div></footer>';
 	// Overlays used by the site script
 	$o .= '<div class="drawer" id="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="dr-title"><div class="scrim" data-action="close-drawer"></div><div class="panel" id="drawer-panel"></div></div>';
 	$o .= '<div class="pal" id="pal" hidden role="dialog" aria-modal="true" aria-label="Quick find"><div class="scrim" data-action="close-pal"></div><div class="box"><div class="in"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><label class="sr" for="pal-q">Search pages, roles and events</label><input id="pal-q" type="text" autocomplete="off" placeholder="Search pages, roles, events…"></div><ul id="pal-list" role="listbox" aria-label="Results"></ul><div class="ft"><span>↑ ↓ to move</span><span>Enter to open</span><span>Esc to close</span></div></div></div>';

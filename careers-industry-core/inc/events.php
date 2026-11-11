@@ -386,6 +386,7 @@ function cic_events_for_site() {
 			'url'    => $e['url'],
 			'img'    => cic_ev_photo( $e, false )[0],
 			'series' => ! empty( $e['series'] ),
+			'signup' => function_exists( 'cic_signup_enabled' ) ? cic_signup_enabled( cic_ev_key( $e ) ) : false,
 		];
 	}
 	return $out;
@@ -440,7 +441,9 @@ add_action( 'admin_init', function () {
 				if ( ! preg_match( '/^[a-f0-9]{32}$/', $k ) ) continue;
 				$p = in_array( $row['page'] ?? '', $pages, true ) ? $row['page'] : '';
 				$a = in_array( $row['aud'] ?? '', [ 'S', 'P', 'SP' ], true ) ? $row['aud'] : '';
-				if ( $p || $a ) $out[ $k ] = [ 'page' => $p, 'aud' => $a ];
+				$cap = max( 0, min( 10000, (int) ( $row['cap'] ?? 0 ) ) );
+				$su  = ( $row['signup'] ?? '' ) === 'off' ? 'off' : '';
+				if ( $p || $a || $cap || $su ) $out[ $k ] = [ 'page' => $p, 'aud' => $a, 'cap' => $cap, 'signup' => $su ];
 			}
 			cic_bust_site_data();
 			return $out;
@@ -537,7 +540,7 @@ function cic_ev_settings_page() {
 		echo esc_html( count( $up ) . ' upcoming events. Photos: ' . implode( ', ', $sum ) . '.' );
 	?> Choices here apply to every date of a recurring series.<?php if ( ! empty( $counts['unchecked'] ) ) echo ' Reload this page to check the rest of the photos.'; ?></p>
 	<table class="widefat striped cic-photos">
-		<thead><tr><th style="width:110px">Date</th><th>Event</th><th style="width:150px">Calendar type</th><th style="width:200px">Page</th><th style="width:170px">Audience</th><th style="width:260px">Photo</th></tr></thead>
+		<thead><tr><th style="width:110px">Date</th><th>Event</th><th style="width:150px">Calendar type</th><th style="width:200px">Page</th><th style="width:170px">Audience</th><th style="width:150px">Sign-up</th><th style="width:260px">Photo</th></tr></thead>
 		<tbody>
 		<?php foreach ( $rws as [ $ev, $u, $src ] ) :
 			$k = cic_ev_key( $ev ); $has = ! empty( $ph[ $k ] ); $cur = $ov[ $k ]['page'] ?? ''; $aud = $ov[ $k ]['aud'] ?? '';
@@ -555,6 +558,9 @@ function cic_ev_settings_page() {
 					<option value="hide"<?php selected( $cur, 'hide' ); ?>>Hide from site</option>
 				</select></td>
 				<td><select name="cic_ev_over[<?php echo esc_attr( $k ); ?>][aud]"><?php foreach ( [ '' => 'Students & partners', 'S' => 'Students', 'P' => 'Partners' ] as $ak => $al ) echo '<option value="' . esc_attr( $ak ) . '"' . selected( $aud, $ak, false ) . '>' . esc_html( $al ) . '</option>'; ?></select></td>
+				<td><?php $cap = (int) ( $ov[ $k ]['cap'] ?? 0 ); $suoff = ( $ov[ $k ]['signup'] ?? '' ) === 'off'; ?>
+					<label><input type="checkbox" name="cic_ev_over[<?php echo esc_attr( $k ); ?>][signup]" value="off"<?php checked( $suoff ); ?>> Off</label><br>
+					<label>Limit <input type="number" min="0" max="10000" name="cic_ev_over[<?php echo esc_attr( $k ); ?>][cap]" value="<?php echo $cap ?: ''; ?>" placeholder="None" style="width:70px"></label></td>
 				<td><div class="cic-ph" data-cic-photo>
 					<input type="hidden" name="cic_ev_photos[<?php echo esc_attr( $k ); ?>]" value="<?php echo $has ? (int) $ph[ $k ] : ''; ?>">
 					<?php if ( $u ) : ?><img src="<?php echo esc_url( $u ); ?>" alt="" data-fallback="<?php echo esc_url( $has ? '' : $u ); ?>"><?php else : ?><img src="" alt="" hidden data-fallback=""><span class="cic-ph__none" aria-hidden="true">Date panel</span><?php endif; ?>
@@ -570,7 +576,7 @@ function cic_ev_settings_page() {
 		// keep choices for events not currently listed
 		$listed = array_map( fn( $r ) => cic_ev_key( $r[0] ), $rws );
 		foreach ( $ph as $k => $id ) if ( ! in_array( $k, $listed, true ) ) echo '<input type="hidden" name="cic_ev_photos[' . esc_attr( $k ) . ']" value="' . (int) $id . '">';
-		foreach ( $ov as $k => $row ) if ( ! in_array( $k, $listed, true ) ) echo '<input type="hidden" name="cic_ev_over[' . esc_attr( $k ) . '][page]" value="' . esc_attr( $row['page'] ) . '"><input type="hidden" name="cic_ev_over[' . esc_attr( $k ) . '][aud]" value="' . esc_attr( $row['aud'] ) . '">';
+		foreach ( $ov as $k => $row ) if ( ! in_array( $k, $listed, true ) ) echo '<input type="hidden" name="cic_ev_over[' . esc_attr( $k ) . '][page]" value="' . esc_attr( $row['page'] ?? '' ) . '"><input type="hidden" name="cic_ev_over[' . esc_attr( $k ) . '][aud]" value="' . esc_attr( $row['aud'] ?? '' ) . '"><input type="hidden" name="cic_ev_over[' . esc_attr( $k ) . '][cap]" value="' . (int) ( $row['cap'] ?? 0 ) . '"><input type="hidden" name="cic_ev_over[' . esc_attr( $k ) . '][signup]" value="' . esc_attr( $row['signup'] ?? '' ) . '">';
 	endif; ?>
 	<?php submit_button( 'Save settings' ); ?></form>
 	<form method="post"><?php wp_nonce_field( 'cic_ev_refresh' ); ?><input type="hidden" name="cic_ev_refresh" value="1"><?php submit_button( 'Refresh calendar now', 'secondary', 'submit', false ); ?></form></div>

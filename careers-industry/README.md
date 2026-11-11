@@ -44,6 +44,7 @@ Every page holds one *Careers & Industry section* block that draws that page.
 | Employers / Community / Alumni | `/employers/`, `/community/`, `/alumni/` | collections + events |
 | Start an Inquiry | `/contact/` | inquiry form |
 | Fairs & Events | `/events/` | Illinois calendar |
+| Sign In / Your Account | `/sign-in/`, `/account/` | Core plugin accounts (never cached) |
 | Workshops, Guest Speakers, Exhibitions, Portfolio Reviews, Field Trips, Illinois Design Expo | `/events/…/` | Illinois calendar, by event type |
 
 ## Editing coded copy

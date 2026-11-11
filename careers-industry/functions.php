@@ -6,7 +6,7 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'CI_THEME_VERSION', '1.1.0' );
+define( 'CI_THEME_VERSION', '1.2.0' );
 define( 'CI_THEME_DIR', get_template_directory() . '/' );
 define( 'CI_THEME_URI', get_template_directory_uri() . '/' );
 
