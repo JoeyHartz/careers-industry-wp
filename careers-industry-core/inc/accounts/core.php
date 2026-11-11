@@ -106,7 +106,13 @@ const CIC_ACCT_DEFAULTS = [
 	'reminders' => 1,   // event reminder emails the day before
 	'seniors'   => 1,   // personal-email reminders to graduating students
 	'batch'     => 20,  // emails sent per run of the mail queue (every 5 minutes)
+	'test'      => 0,   // show a test event to Administrators and site (non-NetID) test accounts
+	'test_cap'  => 1,   // its sign-up limit
+	'test_off'  => 0,   // its sign-up switched off
 ];
+/** A user meta value that should be an array (get_user_meta returns '' when it's missing, and (array) '' is [''] ). */
+function cic_umeta_arr( $uid, $key ) { $v = get_user_meta( $uid, $key, true ); return is_array( $v ) ? $v : []; }
+
 function cic_acct_opts() { return wp_parse_args( (array) get_option( 'cic_acct', [] ), CIC_ACCT_DEFAULTS ); }
 
 /** Whether visitors see sign-in and account features. Signed-in people always do. */
@@ -160,7 +166,7 @@ function cic_is_senior( $uid ) {
 }
 
 function cic_profile( $uid ) {
-	return wp_parse_args( (array) get_user_meta( $uid, 'cic_profile', true ), [ 'about' => '', 'experience' => '', 'education' => '', 'portfolio' => '', 'phone' => '', 'personal_email' => '' ] );
+	return wp_parse_args( cic_umeta_arr( $uid, 'cic_profile' ), [ 'about' => '', 'experience' => '', 'education' => '', 'portfolio' => '', 'phone' => '', 'personal_email' => '' ] );
 }
 
 /* ---------- Audit log ---------- */

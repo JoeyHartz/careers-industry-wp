@@ -7,14 +7,43 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
+/* ---------- Test event: lets Administrators and site test accounts try sign-ups when the real calendar is quiet ---------- */
+const CIC_TEST_EVENT_TITLE = 'Test event (only you can see this)';
+function cic_test_event_key() { return md5( 'cic-test-event' ); }
+function cic_test_event_ts( $renew = false ) {
+	$ts = (int) get_option( 'cic_test_event_ts', 0 );
+	if ( $renew && $ts > time() + DAY_IN_SECONDS ) return $ts;
+	if ( $renew || $ts < time() ) {
+		$d = new DateTime( 'now', function_exists( 'cic_ev_tz' ) ? cic_ev_tz() : wp_timezone() ); $d->modify( '+3 days' )->setTime( 16, 0 );
+		$ts = $d->getTimestamp(); update_option( 'cic_test_event_ts', $ts, false );
+	}
+	return $ts;
+}
+function cic_test_event_visible() {
+	if ( empty( cic_acct_opts()['test'] ) || ! is_user_logged_in() ) return false;
+	$uid = get_current_user_id();
+	return cic_is_admin_user( get_userdata( $uid ) ) || ! get_user_meta( $uid, 'shibboleth_account', true );
+}
+add_filter( 'cic_events_for_site', function ( $out ) {
+	if ( ! cic_test_event_visible() ) return $out;
+	$ts = cic_test_event_ts(); $tz = function_exists( 'cic_ev_tz' ) ? cic_ev_tz() : wp_timezone();
+	$out[] = [ 'id' => cic_test_event_key(), 'date' => wp_date( 'Y-m-d', $ts, $tz ), 'ts' => $ts, 'time' => '4 pm–5 pm', 't' => CIC_TEST_EVENT_TITLE,
+		'loc' => 'Art & Design Building', 'desc' => 'A pretend event for trying sign-ups, the waitlist, reminders and check-in. Students with a NetID don’t see it.',
+		'aud' => 'SP', 'page' => 'workshops', 'type' => 'workshop', 'url' => '', 'img' => '', 'series' => false, 'signup' => cic_signup_enabled( cic_test_event_key() ) ];
+	usort( $out, fn( $a, $b ) => $a['ts'] <=> $b['ts'] );
+	return $out;
+} );
+
 /** Sign-up limit for an event key (0 = no limit). */
 function cic_signup_cap( $key ) {
+	if ( $key === cic_test_event_key() ) return max( 0, (int) cic_acct_opts()['test_cap'] );
 	$ov = (array) get_option( 'cic_ev_over', [] );
 	return max( 0, (int) ( $ov[ $key ]['cap'] ?? 0 ) );
 }
 
 /** Whether sign-ups are open for an event key ('off' hides the button). */
 function cic_signup_enabled( $key ) {
+	if ( $key === cic_test_event_key() ) return empty( cic_acct_opts()['test_off'] );
 	$ov = (array) get_option( 'cic_ev_over', [] );
 	return ( $ov[ $key ]['signup'] ?? '' ) !== 'off';
 }

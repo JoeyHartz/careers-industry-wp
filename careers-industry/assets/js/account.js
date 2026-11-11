@@ -94,12 +94,13 @@
     if (k === 'admin') return [['overview', 'Overview'], ['saved', 'Saved jobs'], ['apps', 'Applications'], ['events', 'Events'], ['advising', 'Advising & inquiries']];
     return [['overview', 'Overview'], ['events', 'Events'], ['advising', 'Inquiries']];
   }
-  function tabFromHash() { var h = (location.hash || '').slice(1); return h || 'overview'; }
+  var FOCUS_APP = '';
+  function tabFromHash() { var h = (location.hash || '').slice(1); if (h.indexOf('app-') === 0) { FOCUS_APP = h.slice(4); return 'apps'; } return h || 'overview'; }
 
   function loadAccount() {
     if (!CI.me) { location.replace(ACCT.signin + (ACCT.signin && ACCT.signin.indexOf('?') > -1 ? '&' : '?') + 'to=' + encodeURIComponent(location.href)); return; }
     view.innerHTML = phead('Your account', 'Your account', '') + '<div class="wrap ac-load"><p>Loading your account…</p></div>';
-    api('me').then(function (d) { D = d; renderAccount(); }).catch(function (e) {
+    api('me').then(function (d) { D = d; D.saved = (D.saved || []).filter(Boolean); renderAccount(); }).catch(function (e) {
       view.innerHTML = phead('Your account', 'Your account', '') + '<div class="wrap ac-wrap"><div class="ac-banner" role="alert"><div><b>Your account didn’t load.</b><span>' + esc(e.message) + '</span></div><button class="btn" type="button" data-ac="reload">Try again</button></div></div>';
     });
   }
@@ -122,7 +123,7 @@
   }
   function tabCount(t) {
     var n = 0;
-    if (t === 'saved') n = D.saved.length;
+    if (t === 'saved') n = JOBS_LOADED && JOBS && JOBS.length ? D.saved.filter(jobByKey).length : D.saved.length;
     if (t === 'apps') n = D.apps.filter(function (a) { return a.stage !== 'closed'; }).length;
     if (t === 'events') n = D.signups.filter(function (s) { return !s.past; }).length;
     return n ? ' <span class="ac-n">' + n + '</span>' : '';
@@ -140,6 +141,7 @@
     else html += overviewTab();
     body.innerHTML = html;
     refreshTabs();
+    if (TAB === 'apps' && FOCUS_APP) { var it = document.getElementById('app-' + FOCUS_APP); FOCUS_APP = ''; if (it) { it.classList.add('ac-flash'); it.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); var sel = $('select', it); if (sel) sel.focus({ preventScroll: true }); } }
     if ((TAB === 'saved' || TAB === 'apps' || TAB === 'overview') && JOBS === null) loadJobs();
   }
   window.addEventListener('hashchange', function () {
@@ -229,23 +231,27 @@
     var done = steps.filter(function (s) { return s[0]; }).length;
     var progs = u.major === 'id' ? ['Industrial Design', 'ID + GD'] : u.major === 'gd' ? ['Graphic Design', 'ID + GD', 'UI/UX & Digital Product'] : null;
     var rec = (JOBS || []).filter(function (j) { return (!progs || progs.indexOf(j.program) > -1) && D.saved.indexOf(j.key) < 0; }).sort(function (a, b) { return (b.found || 0) - (a.found || 0); }).slice(0, 3);
-    return '<div class="ac-stats">' + stat(D.saved.length, 'Saved jobs', '', '#saved') + stat(active.length, 'Active applications', ints ? ints + ' interviewing' : '', '#apps') + stat(up.length, 'Event sign-ups', '', '#events') + stat(adv.length, 'Advising', adv.length ? 'upcoming' : 'none booked', '#advising') + '</div>' +
+    return '<div class="ac-stats">' + stat(JOBS_LOADED && JOBS && JOBS.length ? D.saved.filter(jobByKey).length : D.saved.length, 'Saved jobs', '', '#saved') + stat(active.length, 'Active applications', ints ? ints + ' interviewing' : '', '#apps') + stat(up.length, 'Event sign-ups', '', '#events') + stat(adv.length, 'Advising', adv.length ? 'upcoming' : 'none booked', '#advising') + '</div>' +
       '<div class="ac-two">' + (steps.length ? sec('Next <i>steps</i>', done + ' of ' + steps.length + ' done.', '<ol class="ac-steps">' + steps.map(function (s, i) { return '<li class="' + (s[0] ? 'is-done' : '') + '"><span><span class="ac-dot">' + (s[0] ? '✓' : i + 1) + '</span>' + esc(s[1]) + '</span>' + (s[0] ? '' : s[2]) + '</li>'; }).join('') + '</ol>') : sec('Administrator <i>tools</i>', 'Approve accounts, see sign-ups and check people in from the WordPress dashboard.', '<p style="margin:0;display:flex;flex-wrap:wrap;gap:10px"><a class="btn solid" href="' + esc(ACCT.admin) + '">Accounts ' + ARR + '</a><a class="btn" href="' + esc(String(ACCT.admin || '').replace('cic-accounts', 'cic-signups')) + '">Event sign-ups</a></p>')) +
       sec('New <i>roles</i>', progs ? 'Recent roles for ' + esc(u.majorLabel) + ' students that you haven’t saved.' : 'Recent roles you haven’t saved.', !JOBS_LOADED ? '<p class="muted">Loading roles…</p>' : rec.length ? '<div class="ac-list">' + rec.map(function (j) { return jobRow(j, true); }).join('') + '</div><p style="margin:16px 0 0"><a class="link" href="' + esc(ROUTES.jobs || '#') + '">All open roles ' + ARR + '</a></p>' : empty('Nothing new right now.', 'Check the job board for everything that’s open.', '<a class="btn" href="' + esc(ROUTES.jobs || '#') + '">Open roles</a>')) + '</div>';
   }
   function jobRow(j, rec) {
-    var saved = D.saved.indexOf(j.key) > -1, tracked = D.apps.some(function (a) { return a.key === j.key; });
+    var saved = D.saved.indexOf(j.key) > -1, tracked = D.apps.filter(function (a) { return a.key === j.key; })[0];
     return '<div class="ac-item"><div><div class="meta">' + tag(j) + '<b>' + esc(j.type) + '</b><span class="muted">' + (j.applyBy ? 'Apply by ' + esc(fmtDate(isoDay(j.applyBy))) : 'Rolling') + '</span></div><h3>' + esc(j.title) + '</h3><p class="muted">' + esc([j.company, j.location].filter(Boolean).join(' · ')) + '</p></div>' +
       '<div class="ac-acts">' + (j.link ? '<a class="chip" href="' + esc(j.link) + '" target="_blank" rel="noopener">Posting ↗</a>' : '') +
       (rec ? '<button class="chip" type="button" data-ac="save" data-key="' + esc(j.key) + '" aria-pressed="' + saved + '">' + (saved ? 'Saved' : 'Save') + '</button>' :
-        '<button class="chip" type="button" data-ac="track" data-key="' + esc(j.key) + '"' + (tracked ? ' disabled' : '') + '>' + (tracked ? 'Tracking ✓' : 'Track application') + '</button><button class="chip" type="button" data-ac="unsave" data-key="' + esc(j.key) + '">Remove</button>') + '</div></div>';
+        (tracked ? '<a class="chip" href="#app-' + esc(tracked.id) + '" title="See it in your application tracker">Tracking ✓</a>' : '<button class="chip" type="button" data-ac="track" data-key="' + esc(j.key) + '">Track application</button>') + '<button class="chip" type="button" data-ac="unsave" data-key="' + esc(j.key) + '">Remove</button>') + '</div></div>';
   }
   function savedTab() {
-    var live = D.saved.map(jobByKey).filter(Boolean), gone = D.saved.length - live.length;
+    var live = D.saved.map(jobByKey).filter(Boolean), goneKeys = D.saved.filter(function (k) { return !jobByKey(k); }), gone = goneKeys.length;
     var loading = !JOBS_LOADED && D.saved.length > 0;
     return sec('Saved <i>jobs</i>', 'Roles you bookmarked on the job board. They’re saved to your account, so they follow you to any device.',
       loading ? '<p class="muted">Loading roles…</p>' : live.length ? '<div class="ac-list">' + live.map(function (j) { return jobRow(j, false); }).join('') + '</div>' : empty('No saved jobs yet.', 'Tap the bookmark on any role to keep it here.', '<a class="btn" href="' + esc(ROUTES.jobs || '#') + '">Browse roles ' + ARR + '</a>')) +
-      (!loading && gone ? '<p class="small muted">' + gone + (gone === 1 ? ' saved role is' : ' saved roles are') + ' no longer listed. <button class="link small" type="button" data-ac="clear-gone">Clear ' + (gone === 1 ? 'it' : 'them') + '</button></p>' : '');
+      (!loading && gone ? sec('No longer <i>listed</i>', 'These roles have closed or were taken down from the job board.', '<div class="ac-list">' + goneKeys.map(function (k) {
+        var p = String(k).split('|'), tr = D.apps.filter(function (a) { return a.key === k; })[0];
+        return '<div class="ac-item"><div><div class="meta"><span class="ac-pill declined">Closed</span></div><h3>' + esc(p[1] || 'Saved role') + '</h3><p class="muted">' + esc([p[2], p[3]].filter(Boolean).join(' · ')) + '</p></div>' +
+          '<div class="ac-acts">' + (tr ? '<a class="chip" href="#app-' + esc(tr.id) + '">Tracking ✓</a>' : '') + '<button class="chip" type="button" data-ac="unsave" data-key="' + esc(k) + '">Remove</button></div></div>';
+      }).join('') + '</div><p style="margin:16px 0 0"><button class="btn" type="button" data-ac="clear-gone">Remove all closed roles</button></p>') : '');
   }
   var JOBS_LOADED = false;
   function appsTab() {
@@ -257,7 +263,7 @@
       '<div class="ac-pipe" aria-label="Applications by stage">' + STAGES.map(function (s) { return '<div class="' + (counts[s[0]] ? 'on' : '') + '"><b class="tabnum">' + counts[s[0]] + '</b><span>' + s[1] + '</span></div>'; }).join('') + '</div>' +
       '<form class="ac-inline" id="ac-app-f" novalidate>' + field('ap-title', 'Role', { req: 1, ph: 'e.g. Design Intern' }) + field('ap-co', 'Company', { req: 1 }) + field('ap-stage', 'Stage', { options: STAGES, value: 'applied' }) + field('ap-date', 'Date', { type: 'date', value: isoDay() }) + '<button class="btn solid" type="submit">Add</button></form>' +
       (sorted.length ? '<div class="ac-list">' + sorted.map(function (a) {
-        return '<div class="ac-item"><div><div class="meta"><span class="muted">' + esc(fmtDate(a.date)) + '</span>' + (a.link ? '<a class="link small" href="' + esc(a.link) + '" target="_blank" rel="noopener">Posting ↗</a>' : '') + '</div><h3>' + esc(a.title) + '</h3><p class="muted">' + esc(a.company) + '</p>' +
+        return '<div class="ac-item" id="app-' + esc(a.id) + '"><div><div class="meta"><span class="muted">' + esc(fmtDate(a.date)) + '</span>' + (a.link ? '<a class="link small" href="' + esc(a.link) + '" target="_blank" rel="noopener">Posting ↗</a>' : '') + '</div><h3>' + esc(a.title) + '</h3><p class="muted">' + esc(a.company) + '</p>' +
           '<div class="field" style="margin-top:10px"><label class="sr" for="n-' + esc(a.id) + '">Notes for ' + esc(a.title) + '</label><input id="n-' + esc(a.id) + '" data-note="' + esc(a.id) + '" type="text" value="' + esc(a.notes || '') + '" placeholder="Add a note: contact, next step, follow-up date…" style="min-height:44px;font-size:15px"></div></div>' +
           '<div class="ac-acts"><label class="sr" for="s-' + esc(a.id) + '">Stage</label><select class="ac-stage" id="s-' + esc(a.id) + '" data-stage="' + esc(a.id) + '">' + STAGES.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === a.stage ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select>' +
           '<button class="chip" type="button" data-ac="app-del" data-id="' + esc(a.id) + '" aria-label="Remove ' + esc(a.title) + '">Remove</button></div></div>';

@@ -389,7 +389,7 @@ function cic_events_for_site() {
 			'signup' => function_exists( 'cic_signup_enabled' ) ? cic_signup_enabled( cic_ev_key( $e ) ) : false,
 		];
 	}
-	return $out;
+	return apply_filters( 'cic_events_for_site', $out );
 }
 
 /** Public calendar link for "Full calendar" buttons. */

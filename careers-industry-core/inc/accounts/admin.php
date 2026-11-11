@@ -20,7 +20,9 @@ add_action( 'admin_init', function () {
 		'type' => 'array', 'default' => [],
 		'sanitize_callback' => function ( $v ) {
 			$v = (array) $v;
-			$out = [ 'live' => empty( $v['live'] ) ? 0 : 1, 'reminders' => empty( $v['reminders'] ) ? 0 : 1, 'seniors' => empty( $v['seniors'] ) ? 0 : 1, 'batch' => max( 1, min( 100, (int) ( $v['batch'] ?? 20 ) ) ) ];
+			$out = [ 'live' => empty( $v['live'] ) ? 0 : 1, 'reminders' => empty( $v['reminders'] ) ? 0 : 1, 'seniors' => empty( $v['seniors'] ) ? 0 : 1, 'batch' => max( 1, min( 100, (int) ( $v['batch'] ?? 20 ) ) ),
+				'test' => empty( $v['test'] ) ? 0 : 1, 'test_cap' => max( 0, min( 10000, (int) ( $v['test_cap'] ?? 1 ) ) ), 'test_off' => empty( $v['test_off'] ) ? 0 : 1 ];
+			if ( $out['test'] ) cic_test_event_ts( true );
 			cic_log( 'settings', 0, wp_json_encode( $out ) );
 			return $out;
 		},
@@ -199,7 +201,7 @@ function cic_accounts_one( $uid ) {
 	echo '</table>'; submit_button( 'Save details' ); echo '</form>';
 
 	if ( $k === 'student' ) {
-		$files = cic_files( $uid ); $share = (array) get_user_meta( $uid, 'cic_share', true );
+		$files = cic_files( $uid ); $share = cic_umeta_arr( $uid, 'cic_share' );
 		echo '<h2 class="title">Profile and files</h2><table class="form-table" role="presentation">';
 		foreach ( [ 'about' => 'About', 'experience' => 'Experience', 'education' => 'Education' ] as $fk => $fl ) if ( $p[ $fk ] ) echo '<tr><th>' . esc_html( $fl ) . '</th><td style="white-space:pre-wrap">' . esc_html( $p[ $fk ] ) . '</td></tr>';
 		if ( $p['portfolio'] ) echo '<tr><th>Portfolio link</th><td><a href="' . esc_url( $p['portfolio'] ) . '" target="_blank" rel="noopener">' . esc_html( $p['portfolio'] ) . '</a></td></tr>';
@@ -269,6 +271,9 @@ function cic_accounts_settings() {
 	echo '<tr><th scope="row">Event reminders</th><td><label><input type="checkbox" name="cic_acct[reminders]" value="1"' . checked( ! empty( $o['reminders'] ), true, false ) . '> Email people the day before an event they signed up for</label></td></tr>';
 	echo '<tr><th scope="row">Graduating students</th><td><label><input type="checkbox" name="cic_acct[seniors]" value="1"' . checked( ! empty( $o['seniors'] ), true, false ) . '> Email seniors without a personal email in March, April and May</label><p class="description">They also see a reminder on their account page from January, and every time they sign in.</p></td></tr>';
 	echo '<tr><th scope="row"><label for="cic-batch">Emails per batch</label></th><td><input id="cic-batch" type="number" min="1" max="100" name="cic_acct[batch]" value="' . (int) $o['batch'] . '" style="width:80px"> every 5 minutes <p class="description">Bulk emails (reminders) are sent in small batches so they stay within the campus mail relay’s limits.</p></td></tr>';
+	echo '<tr><th scope="row">Test event</th><td><label><input type="checkbox" name="cic_acct[test]" value="1"' . checked( ! empty( $o['test'] ), true, false ) . '> Show a test event so you can try sign-ups</label>'
+		. '<p style="margin:8px 0"><label>Limit <input type="number" min="0" max="10000" name="cic_acct[test_cap]" value="' . (int) $o['test_cap'] . '" style="width:70px"></label> &nbsp; <label><input type="checkbox" name="cic_acct[test_off]" value="1"' . checked( ! empty( $o['test_off'] ), true, false ) . '> Sign-up off</label></p>'
+		. '<p class="description">“' . esc_html( CIC_TEST_EVENT_TITLE ) . '” appears on Fairs &amp; Events three days from when you turn this on, only for Administrators and accounts made under Users › Add New. NetID students and visitors never see it. These two settings work like Limit and Off on the Events Calendar screen. Turn it off when you’re done; its sign-ups stay on the Event Sign-ups screen until the date passes.</p></td></tr>';
 	echo '</table>'; submit_button(); echo '</form>';
 
 	echo '<h2 class="title">Privacy notice and terms changed?</h2><p>After you edit either page, ask everyone to agree again. They’ll see the request the next time they open their account.</p><form method="post">'; wp_nonce_field( 'cic_acct_do' );

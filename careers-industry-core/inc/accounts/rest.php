@@ -8,7 +8,7 @@ function cic_me_data( $uid ) {
 	$u = get_userdata( $uid ); $kind = cic_user_kind( $u ); $status = cic_user_status( $u );
 	$files = [];
 	foreach ( cic_files( $uid ) as $slot => $f ) if ( isset( CIC_FILE_SLOTS[ $slot ] ) ) $files[ $slot ] = [ 'name' => $f['name'], 'size' => (int) $f['size'], 'at' => (int) $f['at'], 'url' => cic_file_url( $uid, $slot ) ];
-	$share = (array) get_user_meta( $uid, 'cic_share', true );
+	$share = cic_umeta_arr( $uid, 'cic_share' );
 	return [
 		'user' => [
 			'id' => $uid, 'name' => $u->display_name, 'first' => $u->first_name ?: explode( ' ', (string) $u->display_name )[0], 'last' => $u->last_name,
@@ -22,8 +22,8 @@ function cic_me_data( $uid ) {
 		'profile'  => cic_profile( $uid ),
 		'files'    => (object) $files,
 		'share'    => [ 'items' => array_values( (array) ( $share['items'] ?? [] ) ), 'at' => (int) ( $share['at'] ?? 0 ) ],
-		'saved'    => array_values( (array) get_user_meta( $uid, 'cic_saved', true ) ?: [] ),
-		'apps'     => array_values( (array) get_user_meta( $uid, 'cic_apps', true ) ?: [] ),
+		'saved'    => array_values( cic_umeta_arr( $uid, 'cic_saved' ) ),
+		'apps'     => array_values( cic_umeta_arr( $uid, 'cic_apps' ) ),
 		'signups'  => cic_signup_list( $uid ),
 		'advising' => cic_me_advising( $u ),
 		'inquiries'=> cic_me_inquiries( $u ),

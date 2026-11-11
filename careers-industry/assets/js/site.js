@@ -193,24 +193,28 @@
   /* Accounts (Core plugin): signed-in people keep saved roles, tracked applications and event sign-ups on their account. */
   var ME = CI.me || null, ACCT = CI.acct || {};
   if (ME) {
-    if (ME.saved && ME.saved.length) S.saved = ME.saved.slice();
+    ME.saved = (ME.saved || []).filter(Boolean); S.saved = S.saved.filter(Boolean);
+    if (ME.saved.length) S.saved = ME.saved.slice();
     else if (S.saved.length) syncSaved(); // first sign-in: bring this browser's saved roles into the account
     store.set('ci-saved-roles-v2', S.saved);
     ME.signups = ME.signups || {}; ME.tracked = ME.tracked || [];
   }
   function syncSaved() { if (ME) api('me/saved', { method: 'POST', body: { saved: S.saved } }).catch(function () { toast('Couldn’t save to your account. Try again.'); }); }
   function signinHref() { return (ACCT.signin || '#') + ((ACCT.signin || '').indexOf('?') > -1 ? '&' : '?') + 'to=' + encodeURIComponent(location.href); }
-  function trackBtn(j, id) { var on = ME && ME.tracked.indexOf(j.key) > -1; return '<button class="btn" type="button" data-action="track" data-id="' + id + '"' + (on ? ' disabled' : '') + '>' + (on ? 'Tracking ✓' : 'Track application') + '</button>'; }
+  function trackHref(key) { var id = ME && ME.trackedIds ? ME.trackedIds[key] : ''; return (ACCT.account || '') + (id ? '#app-' + id : '#apps'); }
+  function trackBtn(j, id) { var on = ME && ME.tracked.indexOf(j.key) > -1; return on ? '<a class="btn" href="' + esc(trackHref(j.key)) + '" title="See it in your application tracker">Tracking ✓</a>' : '<button class="btn" type="button" data-action="track" data-id="' + id + '">Track application</button>'; }
   function trackJob(j, btn) {
     if (!ME) return;
     if (btn) btn.disabled = true;
     api('me').then(function (d) {
       var apps = d.apps || [];
       if (apps.some(function (a) { return a.key === j.key; })) { toast('Already in your tracker.'); return; }
-      apps.unshift({ id: 'a' + Date.now().toString(36), key: j.key, title: j.title, company: j.company, link: j.link || '', stage: 'applied', date: isoDay(0), notes: '' });
+      var nid = 'a' + Date.now().toString(36);
+      apps.unshift({ id: nid, key: j.key, title: j.title, company: j.company, link: j.link || '', stage: 'applied', date: isoDay(0), notes: '' });
       return api('me/apps', { method: 'POST', body: { apps: apps } }).then(function () {
-        ME.tracked.push(j.key); if (btn) btn.textContent = 'Tracking ✓';
-        toast('<b>Added to your tracker.</b> <a href="' + esc((ACCT.account || '') + '#apps') + '">See it</a>');
+        ME.tracked.push(j.key); ME.trackedIds = ME.trackedIds || {}; ME.trackedIds[j.key] = nid;
+        if (btn) btn.outerHTML = trackBtn(j, btn.dataset.id);
+        toast('<b>Added to your tracker.</b> <a href="' + esc(trackHref(j.key)) + '">See it</a>');
       });
     }).catch(function (e) { if (btn) btn.disabled = false; toast(esc(e.message || 'Couldn’t add it. Try again.')); });
   }
@@ -553,7 +557,7 @@
     var head = pageHead('06', 'For students', 'Career advising', ADV_LEDE);
     if (ADV_DONE) {
       return head + '<div class="wrap done"><h2>Request <i>sent.</i></h2><p style="font-size:21px;max-width:760px" class="muted">' + esc(ADV_DONE.when) + ' is held for you, ' + esc(ADV_DONE.first) + '. <b style="color:var(--ink)">It isn’t confirmed yet.</b> You’ll get a calendar invite at your illinois.edu email once it is, usually within a business day.</p>' +
-        '<div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn solid" href="#portfolio">Prep your portfolio ' + ARR + '</a><a class="btn" href="#resume">Resume guide ' + ARR + '</a></div></div>';
+        '<div style="display:flex;flex-wrap:wrap;gap:10px">' + (ME ? '<a class="btn hot" href="' + esc((ACCT.account || '') + '#advising') + '">See it in your account ' + ARR + '</a>' : '') + '<a class="btn solid" href="#portfolio">Prep your portfolio ' + ARR + '</a><a class="btn" href="#resume">Resume guide ' + ARR + '</a></div></div>';
     }
     return head +
       split('Step 1', 'Pick a <i>time</i>', '<div id="bk-times" aria-live="polite"></div>') +
@@ -683,7 +687,7 @@
   V.contact = function () {
     if (S.sent) {
       return pageHead('09', 'Everyone', 'Start an inquiry', 'Tell us what you’re looking for. Industry Relations follows up within three business days.') +
-        '<div class="wrap done"><h2>Thanks, <i>' + esc(S.sent.first) + '.</i></h2><p style="font-size:21px;max-width:720px" class="muted">We received your note about <b style="color:var(--ink)">' + esc(S.sent.interest) + '</b>. Industry Relations will follow up ' + esc(FOLLOWUP) + ' at ' + esc(S.sent.email) + '.</p><button class="btn solid" type="button" data-action="new-inquiry">Send another</button></div>';
+        '<div class="wrap done"><h2>Thanks, <i>' + esc(S.sent.first) + '.</i></h2><p style="font-size:21px;max-width:720px" class="muted">We received your note about <b style="color:var(--ink)">' + esc(S.sent.interest) + '</b>. Industry Relations will follow up ' + esc(FOLLOWUP) + ' at ' + esc(S.sent.email) + '.</p><div style="display:flex;flex-wrap:wrap;gap:10px">' + (ME ? '<a class="btn hot" href="' + esc((ACCT.account || '') + '#advising') + '">See it in your account ' + ARR + '</a>' : '') + '<button class="btn solid" type="button" data-action="new-inquiry">Send another</button></div></div>';
     }
     var chips = INTERESTS.map(function (t) { return '<button class="chip" type="button" data-action="interest" data-v="' + esc(t) + '" aria-pressed="' + (S.interest === t) + '">' + esc(t) + '</button>'; }).join('');
     return pageHead('09', 'Everyone', 'Start an inquiry', 'Tell us what you’re looking for. Industry Relations follows up within three business days.') +
@@ -2343,7 +2347,7 @@
   });
   $('#menu-btn').addEventListener('click', function () { var n = $('#nav'), o = !n.classList.contains('open'); n.classList.toggle('open', o); this.setAttribute('aria-expanded', String(o)); this.textContent = o ? 'Close' : 'Menu'; });
 
-  if (window.console) console.info('[Careers & Industry] site.js 1.2.0');
+  if (window.console) console.info('[Careers & Industry] site.js 1.2.1');
   mount();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { moveInd($('#fair-tabs')); moveInd($('#pf-tabs')); });
 })();

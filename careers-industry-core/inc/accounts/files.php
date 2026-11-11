@@ -42,7 +42,7 @@ function cic_private_dir_outside_web() {
 	return strpos( wp_normalize_path( $d ), wp_normalize_path( untrailingslashit( ABSPATH ) ) . '/' ) !== 0;
 }
 
-function cic_files( $uid ) { return (array) get_user_meta( $uid, 'cic_files', true ) ?: []; }
+function cic_files( $uid ) { return cic_umeta_arr( $uid, 'cic_files' ); }
 
 /** Save an uploaded file ($_FILES entry) into a slot. Returns the file record or WP_Error. */
 function cic_file_store( $uid, $slot, $f ) {
@@ -102,7 +102,7 @@ add_action( 'template_redirect', function () {
 	$owner = absint( $_GET['cic_file'] ); $slot = sanitize_key( $_GET['slot'] ?? '' ); $exp = absint( $_GET['e'] ?? 0 ); $sig = (string) ( $_GET['s'] ?? '' );
 	nocache_headers();
 	$deny = function ( $code, $msg ) { status_header( $code ); wp_die( esc_html( $msg ), 'Careers & Industry', [ 'response' => $code ] ); };
-	if ( ! is_user_logged_in() ) { wp_safe_redirect( wp_login_url( home_url( add_query_arg( [] ) ) ) ); exit; }
+	if ( ! is_user_logged_in() ) { wp_safe_redirect( add_query_arg( 'to', rawurlencode( home_url( add_query_arg( [] ) ) ), cic_signin_url() ) ); exit; }
 	if ( ! isset( CIC_FILE_SLOTS[ $slot ] ) || ! cic_verify( 'file|' . $owner . '|' . $slot . '|' . $exp, $sig ) ) $deny( 403, 'This link isn’t valid.' );
 	if ( $exp < time() ) $deny( 403, 'This link has expired. Go back and open the file again.' );
 	if ( ! cic_file_can_view( get_current_user_id(), $owner, $slot ) ) $deny( 403, 'You don’t have access to this file.' );

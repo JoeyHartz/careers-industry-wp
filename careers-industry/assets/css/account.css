@@ -148,3 +148,7 @@
 .foot .legal a { display: inline; min-height: 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .foot .legal a:hover { color: var(--on-navy); }
 a.chip { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; white-space: nowrap; }
+/* The tracker item you jumped to from "Tracking ✓" */
+.ac-item.ac-flash { animation: acFlash 2.4s var(--ease) 1; border-radius: var(--radius-md); }
+@keyframes acFlash { 0%, 40% { box-shadow: 0 0 0 3px var(--orange); background: var(--tint); } 100% { box-shadow: 0 0 0 3px transparent; background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .ac-item.ac-flash { animation: none; box-shadow: 0 0 0 3px var(--orange); } }
