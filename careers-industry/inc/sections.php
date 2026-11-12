@@ -118,7 +118,8 @@ add_action( 'enqueue_block_editor_assets', function () {
 	$base = [ 'routes' => $routes, 'rest' => esc_url_raw( rest_url( 'ci/v1/' ) ), 'home' => home_url( '/' ) ];
 	if ( function_exists( 'cic_site_data' ) ) { $base['site'] = cic_site_data(); if ( function_exists( 'cic_events_for_site' ) ) $base['events'] = cic_events_for_site(); }
 	$skip = [ 'Resume guide|Steps', 'Portfolio guide|Opening steps', 'Portfolio guide|Closing steps' ]; // these are Guide step blocks now
-	$fields = []; foreach ( ci_text_fields() as $k => $f ) if ( strpos( $k, 'Header & footer|' ) !== 0 && ! in_array( $k, $skip, true ) ) $fields[] = [ 'k' => $k, 'd' => $f['d'], 'm' => $f['m'], 'html' => $f['html'] ];
+	// eyebrow labels above headings aren't shown (1.7.1), so they aren't offered for editing
+	$fields = []; foreach ( ci_text_fields() as $k => $f ) if ( strpos( $k, 'Header & footer|' ) !== 0 && ! in_array( $k, $skip, true ) && ! preg_match( '/(Eyebrow|Page label)$/', $k ) && $k !== 'Pathways|Partner names strip label' ) $fields[] = [ 'k' => $k, 'd' => $f['d'], 'm' => $f['m'], 'html' => $f['html'] ];
 	$pages = []; foreach ( ci_page_defs() as $v => $d ) $pages[ $v ] = $d[0];
 	wp_add_inline_script( 'ci-editor', 'window.CI_ED = ' . wp_json_encode( [ 'base' => $base, 'fields' => $fields, 'views' => (object) $views, 'pages' => $pages ], JSON_UNESCAPED_UNICODE ) . ';', 'before' );
 } );

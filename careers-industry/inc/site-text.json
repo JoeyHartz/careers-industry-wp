@@ -1683,12 +1683,12 @@
    "d": "Scroll: each option stacks on the last, smallest commitment first."
   },
   {
-   "k": "Partner with us|Sponsored studios › Eyebrow (dates)",
-   "d": "Proposals due Apr 1 / Nov 1"
-  },
-  {
    "k": "Partner with us|Sponsored studios › Heading",
    "d": "Sponsored <i>studios</i>"
+  },
+  {
+   "k": "Partner with us|Sponsored studios › Eyebrow (dates)",
+   "d": "Proposals due Apr 1 / Nov 1"
   },
   {
    "k": "Partner with us|Partnership levels › Heading",
@@ -1782,7 +1782,8 @@
    "m": {
     "hide": [
      "kind",
-     "title"
+     "title",
+     "aud"
     ],
     "aud": "Page label",
     "lede": "Intro",
@@ -1835,7 +1836,8 @@
    "m": {
     "hide": [
      "kind",
-     "title"
+     "title",
+     "aud"
     ],
     "aud": "Page label",
     "lede": "Intro",
@@ -1886,6 +1888,7 @@
     "hide": [
      "kind",
      "title",
+     "aud",
      "gallery"
     ],
     "aud": "Page label",
@@ -1937,6 +1940,7 @@
     "hide": [
      "kind",
      "title",
+     "aud",
      "oneOnOne"
     ],
     "aud": "Page label",
@@ -1986,7 +1990,8 @@
    "m": {
     "hide": [
      "kind",
-     "title"
+     "title",
+     "aud"
     ],
     "aud": "Page label",
     "lede": "Intro",
