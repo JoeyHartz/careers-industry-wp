@@ -40,6 +40,16 @@ add_action( 'admin_init', function () {
 	] );
 } );
 
+/**
+ * Roles an account can be given on its page: NetID accounts are Students or Faculty; partner and alumni logins are
+ * Employer Partners, Community Partners or Alumni; local site accounts (Users › Add New, e.g. for testing) can be any.
+ */
+function cic_role_choices( $u ) {
+	$netid = [ 'student' => 'Student', 'faculty' => 'Faculty' ];
+	if ( cic_is_external( $u ) ) return CIC_EXT_ROLES;
+	if ( preg_match( '/@illinois\.edu$/i', (string) $u->user_login ) ) return $netid;
+	return $netid + CIC_EXT_ROLES;
+}
 function cic_acct_url( $args = [] ) { return add_query_arg( $args, admin_url( 'admin.php?page=cic-accounts' ) ); }
 function cic_fmt_time( $ts ) { return $ts ? wp_date( 'M j, Y g:i a', (int) $ts ) : ''; }
 function cic_fmt_mysql( $dt ) { return $dt ? wp_date( 'M j, Y g:i a', strtotime( $dt . ' UTC' ) ) : ''; }
@@ -67,7 +77,7 @@ function cic_accounts_actions() {
 		if ( $u && ! cic_is_admin_user( $u ) ) {
 			$changes = [];
 			$role = sanitize_key( $_POST['role'] ?? '' );
-			$ok_roles = cic_is_external( $u ) ? [ 'employer', 'community', 'alumni', 'pending' ] : [ 'student', 'faculty', 'pending' ];
+			$ok_roles = array_merge( array_keys( cic_role_choices( $u ) ), [ 'pending' ] );
 			if ( in_array( $role, $ok_roles, true ) && cic_user_kind( $u ) !== $role ) {
 				if ( $role === 'pending' ) { $u->set_role( 'ci_pending' ); update_user_meta( $uid, 'cic_status', 'pending' ); }
 				else { $u->set_role( 'ci_' . $role ); update_user_meta( $uid, 'cic_status', 'approved' ); }
@@ -344,9 +354,9 @@ function cic_accounts_one( $uid ) {
 	echo '<h2 class="title">Edit details</h2><form method="post">'; wp_nonce_field( 'cic_acct_do' );
 	echo '<input type="hidden" name="cic_acct_do" value="edit"><input type="hidden" name="user" value="' . (int) $uid . '"><table class="form-table" role="presentation">';
 	echo '<tr><th><label for="cr">Role</label></th><td><select id="cr" name="role">';
-	foreach ( ( $ext ? CIC_EXT_ROLES : [ 'student' => 'Student', 'faculty' => 'Faculty' ] ) + [ 'pending' => 'Pending (no access)' ] as $rk => $rl ) echo '<option value="' . esc_attr( $rk ) . '"' . selected( $k, $rk, false ) . '>' . esc_html( $rl ) . '</option>';
+	foreach ( cic_role_choices( $u ) + [ 'pending' => 'Pending (no access)' ] as $rk => $rl ) echo '<option value="' . esc_attr( $rk ) . '"' . selected( $k, $rk, false ) . '>' . esc_html( $rl ) . '</option>';
 	echo '</select><p class="description">Changing the role here doesn’t send an email.</p></td></tr>';
-	if ( $ext ) {
+	if ( $ext || in_array( $k, [ 'employer', 'community', 'alumni' ], true ) ) {
 		echo '<tr><th><label for="co">Organization</label></th><td><select id="co" name="org"><option value="0">—</option>';
 		foreach ( cic_orgs_all() as $o ) echo '<option value="' . (int) $o['id'] . '"' . selected( cic_user_org( $uid ), $o['id'], false ) . '>' . esc_html( $o['name'] ) . '</option>';
 		echo '</select></td></tr><tr><th><label for="ct">Title</label></th><td><input id="ct" class="regular-text" name="title" value="' . esc_attr( get_user_meta( $uid, 'cic_title', true ) ) . '"></td></tr>';
