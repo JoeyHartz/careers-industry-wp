@@ -2165,6 +2165,17 @@
     if (e.key !== 'Escape') return;
     var g = $('#nav .ng.open'); if (g) { closeNav(); g.querySelector('.ng-btn').focus(); }
   });
+  /* Header account menu (signed in): click to open; Escape, outside click or leaving it closes. */
+  (function () {
+    var m = $('.acct-menu'); if (!m) return;
+    var btn = $('.acct-btn', m), pop = $('.acct-pop', m);
+    function set(open) { pop.hidden = !open; btn.setAttribute('aria-expanded', String(open)); }
+    btn.addEventListener('click', function () { set(pop.hidden); if (!pop.hidden) { var f = $('a', pop); if (f) f.focus(); } });
+    document.addEventListener('click', function (e) { if (!pop.hidden && !m.contains(e.target)) set(false); });
+    pop.addEventListener('click', function (e) { if (e.target.closest('a')) set(false); });
+    m.addEventListener('focusout', function (e) { if (e.relatedTarget && !m.contains(e.relatedTarget)) set(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { set(false); btn.focus(); } });
+  })();
   var hoverMQ = window.matchMedia ? matchMedia('(min-width: 1081px) and (hover: hover)') : null, ngTimer = null;
   $$('#nav .ng').forEach(function (g) {
     g.addEventListener('mouseenter', function () { if (!hoverMQ || !hoverMQ.matches) return; clearTimeout(ngTimer); if (!g.classList.contains('open')) g._hoverAt = Date.now(); openGroup(g); });
@@ -2349,7 +2360,7 @@
   });
   $('#menu-btn').addEventListener('click', function () { var n = $('#nav'), o = !n.classList.contains('open'); n.classList.toggle('open', o); this.setAttribute('aria-expanded', String(o)); this.textContent = o ? 'Close' : 'Menu'; });
 
-  if (window.console) console.info('[Careers & Industry] site.js 1.2.3');
+  if (window.console) console.info('[Careers & Industry] site.js 1.2.4');
   mount();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { moveInd($('#fair-tabs')); moveInd($('#pf-tabs')); });
 })();

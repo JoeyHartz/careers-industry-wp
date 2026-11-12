@@ -10,7 +10,8 @@
 .ac-av.lg { width: 56px; height: 56px; font-size: 18px; }
 .nav .nav-acct { display: none !important; }
 @media (max-width: 600px) {
-  .acct-btn { display: none; }
+  .acct-btn, .acct-menu { display: none; }
+  .nav .nav-acct.nav-out { color: var(--orange-ink); }
   .nav .nav-acct { display: flex !important; align-items: center; gap: 10px; min-height: 56px; padding: 0 8px; font: 700 18px/1 var(--sans); text-decoration: none; border-bottom: var(--rule-hair) solid var(--rule); }
 }
 
@@ -157,3 +158,17 @@ a.chip { display: inline-flex; align-items: center; gap: 4px; text-decoration: n
 .ac-move { margin-top: 14px; padding: 16px 18px; border-radius: var(--radius-md); background: var(--tint); }
 .ac-move .ac-err { color: var(--error, #B3261E); font-weight: 600; margin: 10px 0 0; }
 .ac-fu { margin-top: 12px; padding: 10px 0 0 14px; border-left: 3px solid var(--orange); }
+
+/* Account menu in the header (signed in): Your account sections + Sign out */
+.acct-menu { position: relative; flex: none; }
+.acct-btn .chev { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .3s var(--ease); }
+.acct-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.acct-pop { position: absolute; right: 0; top: calc(100% + 12px); z-index: 60; width: 260px; padding: 8px; background: var(--card); border: var(--rule-strong) solid var(--ink); border-radius: var(--radius-lg); box-shadow: var(--shadow-toast); animation: drop .25s var(--ease); }
+.acct-pop[hidden] { display: none; }
+.acct-who { display: flex; flex-direction: column; gap: 2px; margin: 0 0 6px; padding: 8px 12px 12px; border-bottom: var(--rule-hair) solid var(--rule); }
+.acct-who b { font: 700 15px/1.2 var(--sans); color: var(--ink); }
+.acct-who span { font-size: 13px; color: var(--slate); overflow-wrap: anywhere; }
+.acct-pop a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: var(--radius-md); color: var(--ink); font: 600 15px/1.2 var(--sans); text-decoration: none; }
+.acct-pop a:hover, .acct-pop a:focus-visible { background: var(--paper-2); }
+.acct-pop a.acct-out { margin-top: 6px; border-top: var(--rule-hair) solid var(--rule); border-radius: 0 0 var(--radius-md) var(--radius-md); color: var(--orange-ink); }
+@media (prefers-reduced-motion: reduce) { .acct-pop { animation: none; } }
