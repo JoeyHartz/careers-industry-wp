@@ -213,3 +213,18 @@ a.chip { display: inline-flex; align-items: center; gap: 4px; text-decoration: n
 .ax-photo input[type=file] { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .ax-photo input[type=file]:focus-visible + label { outline: var(--focus-width) solid var(--focus); outline-offset: 3px; }
 .ax-photo label.btn { cursor: pointer; }
+
+/* Administrator dashboard */
+.ac-tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); border-top: var(--rule-strong) solid var(--ink); }
+.ac-tools a { display: flex; flex-direction: column; gap: 4px; padding: 16px 16px 18px 0; border-bottom: var(--rule-hair) solid var(--ink); color: inherit; text-decoration: none; }
+.ac-tools a b { font-size: 16px; }
+.ac-tools a span { color: var(--slate); font-size: 14px; }
+.ac-tools a:hover b { color: var(--orange-ink); }
+.ac-sec dl.ac-dl { display: block; margin: 0; border-top: var(--rule-strong) solid var(--ink); }
+.ac-sec dl.ac-dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; border: 0; border-bottom: var(--rule-hair) solid var(--ink); }
+.ac-sec dl.ac-dl dt { font: 400 15px/1.4 var(--sans); letter-spacing: normal; text-transform: none; color: var(--slate); margin: 0; }
+.ac-sec dl.ac-dl dd { margin: 0; font: 600 15px/1.4 var(--sans); text-align: right; }
+/* weights: big numbers light, titles medium */
+.ac-stat .v { font-weight: 300 !important; }
+.ac-item h3, .ac-sec h2 { font-weight: 500 !important; }
+.ac-empty b { font-weight: 500 !important; }

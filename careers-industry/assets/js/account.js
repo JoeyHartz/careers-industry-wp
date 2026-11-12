@@ -96,7 +96,7 @@
   function tabsFor(k) {
     var c0 = D.can || {};
     if (k === 'student') return [['overview', 'Overview'], ['profile', 'Profile']].concat(c0.track ? [['saved', 'Saved jobs'], ['apps', 'Applications']] : [], c0.job ? [['jobs', 'Jobs']] : [], (c0.event || c0.idea || c0.project) ? [['proposals', 'Proposals']] : [], c0.events ? [['events', 'Events']] : [], (c0.invite || []).length ? [['invite', 'Invite']] : [], [['advising', 'Advising & inquiries']]);
-    if (k === 'admin') return [['overview', 'Overview'], ['students', 'Students'], ['saved', 'Saved jobs'], ['apps', 'Applications'], ['events', 'Events'], ['advising', 'Advising & inquiries']];
+    if (k === 'admin') return [['overview', 'Overview'], ['review', 'To review'], ['advising', 'Advising & inquiries'], ['events', 'Event sign-ups'], ['students', 'Students'], ['tools', 'Shortcuts']];
     return tabsFor2(k);
   }
   var FOCUS_APP = '';
@@ -122,7 +122,7 @@
     if (!tabs.some(function (t) { return t[0] === TAB; })) TAB = 'overview';
     var sub = heroSub(u);
     var hero = '<div class="ac-hero" style="margin-top:4px"><div class="who"><span class="ac-av lg" aria-hidden="true">' + esc(initials(u.name)) + '</span><div><b style="display:block">' + esc(u.name) + '</b><span class="small muted">' + esc(sub) + ' · ' + esc(u.netid || u.email) + '</span><a class="link small" href="' + esc(ACCT.logout) + '">Sign out</a></div></div>' +
-      (u.kind === 'admin' ? '<a class="btn solid" href="' + esc(ACCT.admin) + '">Review accounts ' + ARR + '</a>' : '') + '</div>';
+      (u.kind === 'admin' ? '<span style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn solid" href="' + esc(ACCT.admin) + '">Accounts ' + ARR + '</a><a class="btn" href="' + esc(String(ACCT.admin || '').replace(/admin\.php.*$/, '')) + '">WordPress dashboard</a></span>' : '') + '</div>';
     view.innerHTML = phead(KIND_LABEL[u.kind] || 'Your account', 'Hi, ' + (u.first || u.name) + '.', '', hero +
       '<nav class="ac-tabs" aria-label="Account sections">' + tabs.map(function (t) { return '<a href="#' + t[0] + '"' + (t[0] === TAB ? ' aria-current="true"' : '') + '>' + esc(t[1]) + tabCount(t[0]) + '</a>'; }).join('') + '</nav>') +
       '<div class="wrap"><div class="ac-body" id="ac-body"></div></div>';
@@ -130,6 +130,12 @@
   }
   function tabCount(t) {
     var n = 0;
+    if (D.user.kind === 'admin') {
+      if (!A) return '';
+      if (t === 'review') n = A.queue.length;
+      if (t === 'advising') n = A.advising.pending.length;
+      return n ? ' <span class="ac-n">' + n + '</span>' : '';
+    }
     if (t === 'saved') n = JOBS_LOADED && JOBS && JOBS.length ? D.saved.filter(jobByKey).length : D.saved.length;
     if (t === 'apps') n = D.apps.filter(function (a) { return a.stage !== 'closed'; }).length;
     if (t === 'events') n = D.signups.filter(function (s) { return !s.past; }).length;
@@ -143,6 +149,7 @@
     var u = D.user, html = '';
     if (u.seniorBanner && !D.profile.personal_email && TAB !== 'profile') html += '<div class="ac-banner"><div><b>Add a personal email to keep your account.</b><span>Your NetID stops working about a year after you graduate. With a personal email, your account becomes an Alumni account in June.</span></div><a class="btn" href="#profile">Add it now</a></div>';
     var k2 = u.kind, std = k2 === 'student' || k2 === 'admin';
+    if (k2 === 'admin' && TAB !== 'students') { body.innerHTML = html + adminTab(TAB); refreshTabs(); if (!A) loadAdmin(); return; }
     if (TAB === 'profile') html += std ? profileTab() : profile2();
     else if (TAB === 'students') html += studentsTab();
     else if (TAB === 'jobs') html += jobsTab();
@@ -166,6 +173,7 @@
     if (document.visibilityState !== 'visible' || page !== 'account' || !D || Date.now() - LOADED_AT < 20000 || MOVE.id || FU_OPEN || $('#ac-modal')) return;
     if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
     LOADED_AT = Date.now();
+    if (D.user.kind === 'admin') loadAdmin(true); // the queue and sign-ups change while you're away
     api('me').then(function (d) { d.saved = (d.saved || []).filter(Boolean); D = d; if (D.user.kind !== 'pending' && !D.user.needsAgreement && $('#ac-body')) renderTab(); else renderAccount(); }).catch(function () {});
   });
   window.addEventListener('hashchange', function () {
@@ -258,6 +266,75 @@
     return '<div class="ac-stats">' + stat(JOBS_LOADED && JOBS && JOBS.length ? D.saved.filter(jobByKey).length : D.saved.length, 'Saved jobs', '', '#saved') + stat(active.length, 'Active applications', ints ? ints + ' interviewing' : '', '#apps') + stat(up.length, 'Event sign-ups', '', '#events') + stat(adv.length, 'Advising', adv.length ? 'upcoming' : 'none booked', '#advising') + '</div>' +
       '<div class="ac-two">' + (steps.length ? sec('Next <i>steps</i>', done + ' of ' + steps.length + ' done.', '<ol class="ac-steps">' + steps.map(function (s, i) { return '<li class="' + (s[0] ? 'is-done' : '') + '"><span><span class="ac-dot">' + (s[0] ? '✓' : i + 1) + '</span>' + esc(s[1]) + '</span>' + (s[0] ? '' : s[2]) + '</li>'; }).join('') + '</ol>') : sec('Administrator <i>tools</i>', 'Approve accounts, see sign-ups and check people in from the WordPress dashboard.', '<p style="margin:0;display:flex;flex-wrap:wrap;gap:10px"><a class="btn solid" href="' + esc(ACCT.admin) + '">Accounts ' + ARR + '</a><a class="btn" href="' + esc(String(ACCT.admin || '').replace('cic-accounts', 'cic-signups')) + '">Event sign-ups</a></p>')) +
       sec('New <i>roles</i>', progs ? 'Recent roles for ' + esc(u.majorLabel) + ' students that you haven’t saved.' : 'Recent roles you haven’t saved.', !JOBS_LOADED ? '<p class="muted">Loading roles…</p>' : rec.length ? '<div class="ac-list">' + rec.map(function (j) { return jobRow(j, true); }).join('') + '</div><p style="margin:16px 0 0"><a class="link" href="' + esc(ROUTES.jobs || '#') + '">All open roles ' + ARR + '</a></p>' : empty('Nothing new right now.', 'Check the job board for everything that’s open.', '<a class="btn" href="' + esc(ROUTES.jobs || '#') + '">Open roles</a>')) + '</div>';
+  }
+  /* ---------- Administrator dashboard ---------- */
+  var A = null, A_LOADING = false;
+  function loadAdmin(force) {
+    if (A_LOADING || (A && !force)) return; A_LOADING = true;
+    api('me/admin').then(function (d) { A = d; A_LOADING = false; if (D && D.user.kind === 'admin' && TAB !== 'students') renderTab(); else refreshTabs(); })
+      .catch(function (e) { A_LOADING = false; var b = $('#ac-body'); if (b) b.innerHTML = '<div class="ac-banner" role="alert"><div><b>The dashboard didn’t load.</b><span>' + esc(e.message) + '</span></div><button class="btn" type="button" data-ac="admin-reload">Try again</button></div>'; });
+  }
+  function ago(ts) {
+    if (!ts) return ''; var d = Math.floor((Date.now() / 1000 - ts) / 86400);
+    return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d < 14 ? d + ' days ago' : fmtDate(ts);
+  }
+  function waitClass(ts) { var d = (Date.now() / 1000 - ts) / 86400; return d >= 3 ? ' style="color:var(--orange-ink);font-weight:600"' : ''; }
+  function qRow(q) {
+    return '<div class="ac-item"><div><div class="meta"><b>' + esc(q.type) + '</b><span' + waitClass(q.since) + '>Waiting since ' + esc(ago(q.since)) + '</span></div><h3>' + esc(q.name) + '</h3>' + (q.detail ? '<p class="muted">' + esc(q.detail) + '</p>' : '') + '</div>' +
+      '<div class="ac-acts"><a class="btn" href="' + esc(q.url) + '">Review ' + ARR + '</a></div></div>';
+  }
+  function advRow(a, pending) {
+    return '<div class="ac-item"><div><div class="meta"><b>' + esc(a.when) + '</b>' + (a.format ? '<span class="muted">' + esc(a.format) + '</span>' : '') + '</div><h3>' + esc(a.name) + '</h3><p class="muted">' + esc(a.topic) + (a.email ? ' · <a class="link" href="mailto:' + esc(a.email) + '">' + esc(a.email) + '</a>' : '') + '</p></div>' +
+      '<div class="ac-acts">' + (pending ? '<a class="btn solid" href="' + esc(a.confirm) + '" target="_blank" rel="noopener">Confirm</a><a class="chip" href="' + esc(a.decline) + '" target="_blank" rel="noopener">Decline</a>' : '<span class="small muted">Confirmed</span>') + '</div></div>';
+  }
+  function evRow(e) {
+    var full = e.cap && e.confirmed >= e.cap;
+    return '<div class="ac-item"><div><div class="meta"><b>' + esc(e.when) + '</b>' + (e.loc ? '<span class="muted">' + esc(e.loc) + '</span>' : '') + '</div><h3>' + esc(e.title) + '</h3><p class="muted">' + e.confirmed + (e.cap ? ' of ' + e.cap : '') + ' signed up' + (e.waitlist ? ' · ' + e.waitlist + ' on the waitlist' : '') + (full ? ' · full' : '') + '</p></div>' +
+      '<div class="ac-acts"><a class="btn" href="' + esc(e.url) + '">People &amp; check-in ' + ARR + '</a></div></div>';
+  }
+  function inqRow(q) { return '<div class="ac-item"><div><div class="meta"><span class="muted">' + esc(ago(q.at)) + '</span></div><h3>' + esc(q.title) + '</h3></div><div class="ac-acts"><a class="chip" href="' + esc(q.url) + '">Open</a></div></div>'; }
+  function adminTab(t) {
+    if (!A) return '<p class="muted">Loading the dashboard…</p>';
+    var q = A.queue, adv = A.advising, ev = A.events, links = A.links;
+    var allAcc = '<a class="link" href="' + esc(ACCT.admin) + '">Everything in Accounts ' + ARR + '</a>';
+    if (t === 'review') {
+      return sec('To <i>review</i>', 'New accounts, Employer Partner requests, jobs and proposals waiting for your decision, oldest first. Review opens the decision in WordPress.',
+        q.length ? '<div class="ac-list">' + q.map(qRow).join('') + '</div><p style="margin:16px 0 0">' + allAcc + '</p>' : empty('All caught up.', 'New requests appear here when they need a decision.', '<a class="btn" href="' + esc(ACCT.admin) + '">Accounts ' + ARR + '</a>'));
+    }
+    if (t === 'advising') {
+      return sec('Waiting for <i>confirmation</i>', 'Times students requested. Confirm sends them a calendar invite; decline lets them know and frees the time.',
+        adv.pending.length ? '<div class="ac-list">' + adv.pending.map(function (a) { return advRow(a, true); }).join('') + '</div>' : empty('No requests waiting.', '', '')) +
+        sec('Coming <i>up</i>', 'Confirmed appointments in the next three weeks.', adv.upcoming.length ? '<div class="ac-list">' + adv.upcoming.map(function (a) { return advRow(a, false); }).join('') + '</div>' : empty('Nothing booked yet.', '', '')) +
+        sec('Recent <i>inquiries</i>', A.inquiries.month + ' in the last 30 days. Replies go by email; these open the full message.',
+          A.inquiries.recent.length ? '<div class="ac-list">' + A.inquiries.recent.map(inqRow).join('') + '</div>' : empty('No inquiries yet.', '', '')) +
+        '<p style="margin:0"><a class="link" href="' + esc(links[4][2]) + '">Advising requests and settings ' + ARR + '</a></p>';
+    }
+    if (t === 'events') {
+      return sec('Event <i>sign-ups</i>', 'Upcoming events people have signed up for. Open one to see who’s coming, manage the waitlist and check people in.',
+        ev.length ? '<div class="ac-list">' + ev.map(evRow).join('') + '</div>' : empty('No sign-ups for upcoming events.', 'Sign-ups open on any event that allows them; set limits in Events Calendar.', '<a class="btn" href="' + esc(links[3][2]) + '">Event sign-ups ' + ARR + '</a>'));
+    }
+    if (t === 'tools') {
+      return sec('<i>Shortcuts</i>', 'The WordPress screens you use most.', '<div class="ac-tools">' + links.map(function (l) { return '<a href="' + esc(l[2]) + '"><b>' + esc(l[0]) + ' ' + ARR + '</b><span>' + esc(l[1]) + '</span></a>'; }).join('') + '</div>');
+    }
+    // overview
+    var ac = A.accounts, m = A.measures;
+    var oldest = q[0] ? 'oldest ' + ago(q[0].since) : 'all caught up';
+    var signups = ev.reduce(function (s, e) { return s + e.confirmed; }, 0);
+    return '<div class="ac-stats">' + stat(q.length, 'To review', oldest, '#review') + stat(adv.pending.length, 'Advising requests', adv.pending.length ? 'waiting to confirm' : adv.upcoming.length + ' booked ahead', '#advising') +
+      stat(A.inquiries.month, 'Inquiries', 'last 30 days', '#advising') + stat(signups, 'Event sign-ups', ev.length + (ev.length === 1 ? ' upcoming event' : ' upcoming events'), '#events') + '</div>' +
+      '<div class="ac-two">' +
+        sec('Needs your <i>decision</i>', q.length ? 'Oldest first.' : '', q.length ? '<div class="ac-list">' + q.slice(0, 5).map(qRow).join('') + '</div>' + (q.length > 5 ? '<p style="margin:16px 0 0"><a class="link" href="#review">All ' + q.length + ' ' + ARR + '</a></p>' : '') : empty('All caught up.', 'Nothing is waiting for a decision.', '')) +
+        sec('This <i>week</i>', '', (adv.pending.length || adv.upcoming.length ? '<div class="ac-list">' + adv.pending.slice(0, 3).map(function (a) { return advRow(a, true); }).join('') + adv.upcoming.filter(function (a) { return a.start < Date.now() / 1000 + 7 * 86400; }).slice(0, 3).map(function (a) { return advRow(a, false); }).join('') + '</div>' : '') +
+          (ev.length ? '<div class="ac-list" style="margin-top:20px">' + ev.slice(0, 3).map(evRow).join('') + '</div>' : '') + (!adv.pending.length && !adv.upcoming.length && !ev.length ? empty('A quiet week.', 'No advising or event sign-ups coming up.', '') : '')) +
+      '</div>' +
+      '<div class="ac-two">' +
+        sec('<i>Accounts</i>', ac.new + ' approved in the last 30 days.', '<dl class="ac-dl">' + [['Students', ac.students], ['Faculty', ac.faculty], ['Partners', ac.partners], ['Alumni', ac.alumni]].map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl><p style="margin:16px 0 0"><a class="link" href="' + esc(links[0][2]) + '">Accounts ' + ARR + '</a></p>') +
+        sec('Measures of <i>success</i>', 'Since ' + esc(m.since || 'August 1') + '.', '<dl class="ac-dl">' + (m.rows || []).map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + esc(String(x[1])) + '</dd></div>'; }).join('') + '</dl><p style="margin:16px 0 0"><a class="link" href="' + esc(links[1][2]) + '">Reports ' + ARR + '</a></p>') +
+      '</div>' +
+      sec('Recent <i>activity</i>', 'The latest account activity (sign-ins and views left out).', A.activity.length ? '<div class="ac-list">' + A.activity.map(function (x) {
+        return '<div class="ac-item"><div><div class="meta"><b>' + esc(x.what) + '</b><span class="muted">' + esc(ago(x.at)) + (x.by ? ' · by ' + esc(x.by) : '') + '</span></div>' + (x.who ? '<p style="margin:2px 0 0">' + (x.url ? '<a class="link" href="' + esc(x.url) + '">' + esc(x.who) + '</a>' : esc(x.who)) + (x.detail ? ' · <span class="muted">' + esc(x.detail) + '</span>' : '') + '</p>' : (x.detail ? '<p class="muted" style="margin:2px 0 0">' + esc(x.detail) + '</p>' : '')) + '</div></div>';
+      }).join('') + '</div>' : empty('Nothing yet.', '', '')) +
+      sec('<i>Shortcuts</i>', '', '<div class="ac-tools">' + links.slice(0, 6).map(function (l) { return '<a href="' + esc(l[2]) + '"><b>' + esc(l[0]) + ' ' + ARR + '</b><span>' + esc(l[1]) + '</span></a>'; }).join('') + '</div><p style="margin:16px 0 0"><a class="link" href="#tools">All shortcuts ' + ARR + '</a></p>');
   }
   function jobRow(j, rec) {
     var saved = D.saved.indexOf(j.key) > -1, tracked = D.apps.filter(function (a) { return a.key === j.key; })[0];
@@ -408,6 +485,7 @@
     var a = e.target.closest('[data-ac]'); if (!a) return;
     var act = a.dataset.ac;
     if (act === 'reload') { loadAccount(); return; }
+    if (act === 'admin-reload') { A = null; loadAdmin(true); return; }
     if (act === 'edit-setup') { EDIT_SETUP = true; renderAccount(); return; }
     if (act === 'cancel-edit') { EDIT_SETUP = false; renderAccount(); return; }
     if (act === 'save' || act === 'unsave') {
