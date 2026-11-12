@@ -101,8 +101,10 @@ function ci_text_save( array $changes ) {
 
 /* ---------- Appearance › Footer ---------- */
 add_action( 'admin_menu', function () {
-	add_theme_page( 'Footer', 'Footer', 'edit_theme_options', 'ci-footer', 'ci_footer_page' );
-} );
+	// With the Core plugin, the footer sits in Site Content next to Menus; otherwise under Appearance.
+	if ( ! empty( $GLOBALS['admin_page_hooks']['cic-content'] ) ) add_submenu_page( 'cic-content', 'Footer', 'Footer', 'edit_theme_options', 'ci-footer', 'ci_footer_page' );
+	else add_theme_page( 'Footer', 'Footer', 'edit_theme_options', 'ci-footer', 'ci_footer_page' );
+}, 20 );
 add_action( 'admin_init', function () {
 	if ( empty( $_POST['ci_footer_save'] ) || ! current_user_can( 'edit_theme_options' ) ) return;
 	check_admin_referer( 'ci_footer_save' );
@@ -113,7 +115,7 @@ add_action( 'admin_init', function () {
 		$changes[ $k ] = ( ! empty( $_POST['ci_reset'] ) && $_POST['ci_reset'] === md5( $k ) ) || trim( $v ) === '' ? null : ( $f['html'] ? str_replace( '&', '&amp;', str_replace( '&amp;', '&', $v ) ) : $v );
 	}
 	$n = ci_text_save( $changes );
-	wp_safe_redirect( add_query_arg( [ 'page' => 'ci-footer', 'saved' => $n ], admin_url( 'themes.php' ) ) ); exit;
+	wp_safe_redirect( add_query_arg( [ 'page' => 'ci-footer', 'saved' => $n ], admin_url( 'admin.php' ) ) ); exit;
 } );
 function ci_footer_page() {
 	$saved = ci_text_saved();

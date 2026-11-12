@@ -62,7 +62,7 @@ function cic_register_collections() {
 		'public'             => false,
 		'show_ui'            => true,
 		'show_in_rest'       => true,
-		'show_in_menu'       => 'cic-collections',
+		'show_in_menu'       => 'cic-content',
 		'publicly_queryable' => false,
 		'has_archive'        => false,
 		'rewrite'            => false,
@@ -123,12 +123,6 @@ add_filter( 'enter_title_here', function ( $text, $post ) {
 	return ( $o && ! empty( $o->cic_title_placeholder ) ) ? $o->cic_title_placeholder : $text;
 }, 10, 2 );
 
-/* Admin menu group: "Careers & Industry" with every collection + settings pages beneath. */
-add_action( 'admin_menu', function () {
-	add_menu_page( 'Careers & Industry', 'Careers & Industry', 'edit_posts', 'cic-collections', 'cic_dashboard_page', 'dashicons-portfolio', 25 );
-	add_submenu_page( 'cic-collections', 'Overview', 'Overview', 'edit_posts', 'cic-collections', 'cic_dashboard_page' );
-	add_submenu_page( 'cic-collections', 'Majors', 'Majors', 'manage_categories', 'edit-tags.php?taxonomy=ci_major' );
-}, 9 );
 
 /* Meta boxes */
 add_action( 'add_meta_boxes', function ( $pt ) {

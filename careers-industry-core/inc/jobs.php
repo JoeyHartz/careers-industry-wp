@@ -110,9 +110,6 @@ add_action( 'admin_init', function () {
 	] );
 } );
 
-add_action( 'admin_menu', function () {
-	add_submenu_page( 'cic-collections', 'Job Board', 'Job Board', 'manage_options', 'cic-jobs', 'cic_jobs_settings_page' );
-} );
 
 function cic_jobs_settings_page() {
 	if ( ! current_user_can( 'manage_options' ) ) return;

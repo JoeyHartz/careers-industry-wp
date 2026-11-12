@@ -3,6 +3,21 @@
 This plugin holds the data and logic for the Careers & Industry site. Pair it with the **Careers & Industry** theme.
 Everything is under **Careers & Industry** in the WordPress admin menu.
 
+## Where things are in WordPress
+
+**Careers & Industry** (running the program)
+- **Dashboard**: what needs attention (review queue, advising requests, inquiries, sign-ups) and whether the feeds, email and updates are working.
+- **Accounts**: Review queue · All accounts · Organizations · Jobs and proposals · Invitations · Graduating · Administrators.
+- **Advising**: requests waiting to confirm, upcoming appointments and open times.
+- **Inquiries**: messages from the contact form.
+- **Events**: Sign-ups and check-in · Calendar and event pages (the feed, event type → page, per-event photos and limits).
+- **Reports**: Reports (with CSV) · Activity log.
+- **Settings**: Accounts and sign-in · Permissions · Advising (hours, calendar link, booking rules) · Inquiries (recipients, topics, confirmation email) · Email · Job board feed.
+
+**Site Content** (what the pages show): Overview · Pages · Student Portfolios · Employers · Community Partners · Alumni · Roles · Industries · Majors · Menus · Footer.
+
+Menus are registered in `inc/admin-menu.php`. Old addresses (`page=cic-jobs`, `cic-signups`, `cic-site`, and the Accounts tabs that moved) redirect to the new ones. The header's account menu on the site lists the same tabs as the person's account page (`cic_account_tabs()` in `inc/accounts/rest.php`).
+
 ## Feeds
 
 | Settings page | What it reads | Notes |

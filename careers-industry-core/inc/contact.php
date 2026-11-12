@@ -122,14 +122,12 @@ add_action( 'admin_init', function () {
 	] );
 } );
 
-add_action( 'all_admin_notices', function () {
-	$sc = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-	if ( ! $sc || $sc->id !== 'edit-ci_inquiry' || ! current_user_can( 'manage_options' ) ) return;
+/** Settings › Inquiries: where inquiries go, the topics, and the confirmation email. */
+function cic_inquiry_settings_form() {
+	if ( ! current_user_can( 'manage_options' ) ) return;
 	$o = cic_site_opts(); $n = (int) ( wp_count_posts( 'ci_inquiry' )->private ?? 0 );
-	if ( ! empty( $_GET['settings-updated'] ) ) echo '<div class="notice notice-success is-dismissible"><p>Inquiry settings saved.</p></div>';
 	?>
-	<details class="cic-inq-settings"<?php echo ( $n === 0 || ! empty( $_GET['settings-updated'] ) ) ? ' open' : ''; ?>>
-		<summary><span class="dashicons dashicons-admin-generic" aria-hidden="true"></span> Inquiry settings <span class="description">· sent to <?php echo esc_html( implode( ', ', cic_inquiry_recipients() ) ); ?> · confirmation <?php echo $o['confirm'] ? 'on' : 'off'; ?></span></summary>
+	<div class="wrap"><p>Sent to <b><?php echo esc_html( implode( ', ', cic_inquiry_recipients() ) ); ?></b>. <?php echo (int) $n; ?> inquiries saved; read them in <a href="<?php echo esc_url( admin_url( 'edit.php?post_type=ci_inquiry' ) ); ?>">Inquiries</a>.</p>
 		<form method="post" action="options.php"><?php settings_fields( 'cic_inquiries' ); ?>
 		<table class="form-table" role="presentation">
 			<tr><th scope="row"><label for="cic-it">Send inquiries to</label></th><td><input id="cic-it" type="text" name="cic_site[inquiry_to]" value="<?php echo esc_attr( $o['inquiry_to'] ); ?>" class="large-text"><p class="description">One or more addresses, separated by commas. Each inquiry is emailed here and saved in the list below. Replying to that email answers the person directly.</p></td></tr>
@@ -145,9 +143,14 @@ add_action( 'all_admin_notices', function () {
 			<tr><th scope="row"><label for="cic-ret">Keep inquiries for</label></th><td><input id="cic-ret" type="number" min="0" max="3650" name="cic_site[retention]" value="<?php echo (int) $o['retention']; ?>" style="width:90px"> days <span class="description">(0 = keep forever). Older inquiries are deleted automatically.</span></td></tr>
 		</table>
 		<?php submit_button( 'Save inquiry settings' ); ?></form>
-	</details>
-	<style>.cic-inq-settings{margin:16px 20px 8px 2px;background:#fff;border:1px solid #c3c4c7;border-radius:6px;padding:0 16px}.cic-inq-settings summary{cursor:pointer;padding:14px 0;font-weight:600;font-size:14px}.cic-inq-settings summary .description{font-weight:400}.cic-inq-settings .form-table{margin-top:0}</style>
+	</div>
 	<?php
+}
+/* The Inquiries list links to its settings. */
+add_action( 'all_admin_notices', function () {
+	$sc = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	if ( ! $sc || $sc->id !== 'edit-ci_inquiry' || ! current_user_can( 'manage_options' ) ) return;
+	echo '<div class="notice notice-info inline" style="margin:16px 20px 0 2px"><p>Sent to <b>' . esc_html( implode( ', ', cic_inquiry_recipients() ) ) . '</b>. Change where inquiries go, the topics and the confirmation email in <a href="' . esc_url( cic_admin_url( 'cic-settings', 'inquiries' ) ) . '">Settings › Inquiries</a>.</p></div>';
 } );
 
 /* Delete old inquiries (daily, piggybacking on the advising cron). */

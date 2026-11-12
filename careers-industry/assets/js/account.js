@@ -94,6 +94,7 @@
   /* ================= ACCOUNT ================= */
   var D = null, JOBS = null, TAB = 'overview';
   function tabsFor(k) {
+    if (Array.isArray(D.tabs) && D.tabs.length) return D.tabs; // the same list the header's account menu shows
     var c0 = D.can || {};
     if (k === 'student') return [['overview', 'Overview'], ['profile', 'Profile']].concat(c0.track ? [['saved', 'Saved jobs'], ['apps', 'Applications']] : [], c0.job ? [['jobs', 'Jobs']] : [], (c0.event || c0.idea || c0.project) ? [['proposals', 'Proposals']] : [], c0.events ? [['events', 'Events']] : [], (c0.invite || []).length ? [['invite', 'Invite']] : [], [['advising', 'Advising & inquiries']]);
     if (k === 'admin') return [['overview', 'Overview'], ['review', 'To review'], ['advising', 'Advising & inquiries'], ['events', 'Event sign-ups'], ['students', 'Students'], ['tools', 'Shortcuts']];

@@ -82,16 +82,13 @@ function ci_account_button( $where ) {
 		$out = wp_logout_url( home_url( '/' ) );
 		if ( $where !== 'bar' ) return '<a class="nav-acct" href="' . esc_url( $url ) . '"' . $cur . '>' . $av . 'Your account</a><a class="nav-acct nav-out" href="' . esc_url( $out ) . '">Sign out</a>';
 		$kind = function_exists( 'cic_user_kind' ) ? cic_user_kind( $u ) : 'admin';
-		$links = [ [ '', 'Overview' ] ];
-		if ( $kind === 'student' ) array_push( $links, [ 'profile', 'Profile' ], [ 'saved', 'Saved jobs' ], [ 'apps', 'Applications' ] );
-		if ( $kind === 'admin' ) array_push( $links, [ 'saved', 'Saved jobs' ], [ 'apps', 'Applications' ] );
-		if ( $kind !== 'pending' ) array_push( $links, [ 'events', 'Events' ], [ 'advising', $kind === 'faculty' ? 'Inquiries' : 'Advising & inquiries' ] );
-		else $links = [ [ '', 'Your account' ] ];
+		// Same tabs as the account page (Core plugin's cic_account_tabs), so the menu matches what they can see.
+		$links = function_exists( 'cic_account_tabs' ) ? cic_account_tabs( $u->ID ) : [ [ '', 'Your account' ] ];
 		$chev = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 		$h  = '<div class="acct-menu"><button class="acct-btn in" type="button" aria-expanded="false" aria-controls="acct-pop"' . $cur . ' aria-label="Account menu: ' . esc_attr( $u->display_name ) . '">' . $av . '<span class="acct-n">' . esc_html( mb_strimwidth( $first, 0, 18, '…' ) ) . '</span>' . $chev . '</button>';
 		$h .= '<div class="acct-pop" id="acct-pop" hidden><p class="acct-who"><b>' . esc_html( $u->display_name ) . '</b><span>' . esc_html( $u->user_email ) . '</span></p>';
 		foreach ( $links as [ $hash, $label ] ) $h .= '<a href="' . esc_url( $url . ( $hash ? '#' . $hash : '' ) ) . '">' . esc_html( $label ) . '</a>';
-		if ( $kind === 'admin' ) $h .= '<a href="' . esc_url( admin_url( 'admin.php?page=cic-accounts' ) ) . '">Review accounts</a>';
+		if ( $kind === 'admin' ) $h .= '<a href="' . esc_url( admin_url( 'admin.php?page=cic-collections' ) ) . '">WordPress dashboard</a>';
 		$h .= '<a class="acct-out" href="' . esc_url( $out ) . '">Sign out</a></div></div>';
 		return $h;
 	}

@@ -4,12 +4,50 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
+/**
+ * The account page's tabs for a person, in order: [ hash, label ]. The header's account menu and the account page
+ * both use this list, so they always match what the person can see.
+ */
+function cic_account_tabs( $uid ) {
+	$u = get_userdata( $uid ); if ( ! $u ) return [];
+	$k = cic_user_kind( $u ); $st = cic_user_status( $u );
+	if ( $k === 'pending' ) return [ [ '', 'Your account' ] ];
+	if ( $k === 'admin' ) return [ [ '', 'Overview' ], [ 'review', 'To review' ], [ 'advising', 'Advising & inquiries' ], [ 'events', 'Event sign-ups' ], [ 'students', 'Students' ], [ 'tools', 'Shortcuts' ] ];
+	$can = fn( $f ) => function_exists( 'cic_can' ) && cic_can( $uid, $f );
+	$inv = function_exists( 'cic_invite_roles_for' ) ? cic_invite_roles_for( $uid ) : [];
+	$prop = $can( 'event' ) || $can( 'idea' ) || $can( 'project' );
+	$t = [ [ '', 'Overview' ] ];
+	if ( $k === 'student' ) {
+		$t[] = [ 'profile', 'Profile' ];
+		if ( $can( 'track' ) ) array_push( $t, [ 'saved', 'Saved jobs' ], [ 'apps', 'Applications' ] );
+		if ( $can( 'job' ) ) $t[] = [ 'jobs', 'Jobs' ];
+		if ( $prop ) $t[] = [ 'proposals', 'Proposals' ];
+		if ( $can( 'events' ) ) $t[] = [ 'events', 'Events' ];
+		if ( $inv ) $t[] = [ 'invite', 'Invite' ];
+		$t[] = [ 'advising', 'Advising & inquiries' ];
+		return $t;
+	}
+	if ( $k === 'alumni' ) $t[] = [ 'profile', 'Profile' ];
+	if ( $k === 'employer' || $k === 'community' || ( $k === 'alumni' && function_exists( 'cic_user_org' ) && cic_user_org( $uid ) ) ) $t[] = [ 'org', 'Organization' ];
+	if ( $st === 'approved' && user_can( $uid, 'cic_directory' ) ) $t[] = [ 'students', 'Students' ];
+	if ( $can( 'track' ) ) array_push( $t, [ 'saved', 'Saved jobs' ], [ 'apps', 'Applications' ] );
+	if ( $can( 'job' ) ) $t[] = [ 'jobs', 'Jobs' ];
+	if ( $prop ) $t[] = [ 'proposals', $k === 'faculty' ? 'Submit events' : 'Proposals' ];
+	if ( $can( 'events' ) ) $t[] = [ 'events', 'Events' ];
+	if ( $inv ) $t[] = [ 'invite', 'Invite' ];
+	$t[] = [ 'advising', 'Inquiries' ];
+	if ( $k !== 'alumni' ) $t[] = [ 'profile', $k === 'faculty' ? 'Profile' : 'Your details' ];
+	if ( function_exists( 'cic_is_external' ) && cic_is_external( $u ) ) $t[] = [ 'security', 'Security' ];
+	return $t;
+}
+
 function cic_me_data( $uid ) {
 	$u = get_userdata( $uid ); $kind = cic_user_kind( $u ); $status = cic_user_status( $u );
 	$files = [];
 	foreach ( cic_files( $uid ) as $slot => $f ) if ( isset( CIC_FILE_SLOTS[ $slot ] ) ) $files[ $slot ] = [ 'name' => $f['name'], 'size' => (int) $f['size'], 'at' => (int) $f['at'], 'url' => cic_file_url( $uid, $slot ) ];
 	$share = cic_umeta_arr( $uid, 'cic_share' );
 	return [
+		'tabs' => array_map( fn( $x ) => [ $x[0] === '' ? 'overview' : $x[0], $x[1] ], cic_account_tabs( $uid ) ),
 		'user' => [
 			'id' => $uid, 'name' => $u->display_name, 'first' => $u->first_name ?: explode( ' ', (string) $u->display_name )[0], 'last' => $u->last_name,
 			'email' => $u->user_email, 'netid' => cic_user_netid( $u ), 'kind' => $kind, 'status' => $status,

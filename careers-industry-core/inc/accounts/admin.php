@@ -19,11 +19,6 @@ function cic_pending_count() {
 	return count( cic_pending_users() ) + count( cic_emp_requests() ) + count( cic_pending_subs( 'ci_job_sub' ) ) + count( cic_pending_subs( 'ci_proposal' ) );
 }
 
-add_action( 'admin_menu', function () {
-	$n = cic_pending_count();
-	add_submenu_page( 'cic-collections', 'Accounts', 'Accounts' . ( $n ? ' <span class="awaiting-mod">' . $n . '</span>' : '' ), 'manage_options', 'cic-accounts', 'cic_accounts_page' );
-	add_submenu_page( 'cic-collections', 'Event Sign-ups', 'Event Sign-ups', 'manage_options', 'cic-signups', 'cic_signups_page' );
-}, 15 );
 
 add_action( 'admin_init', function () {
 	register_setting( 'cic_acct', 'cic_acct', [
@@ -142,24 +137,20 @@ function cic_accounts_page() {
 	$tab = sanitize_key( $_GET['tab'] ?? 'pending' ); $uid = absint( $_GET['user'] ?? 0 );
 	$n = cic_pending_count();
 	echo '<div class="wrap cic-admin cic-accts"><h1>Accounts</h1>';
-	if ( empty( cic_acct_opts()['live'] ) ) echo '<div class="notice notice-info inline"><p><strong>Preview mode.</strong> Visitors don’t see Sign in yet; people who are signed in see everything. Switch accounts on for everyone in <a href="' . esc_url( cic_acct_url( [ 'tab' => 'settings' ] ) ) . '">Settings</a>.</p></div>';
+	if ( empty( cic_acct_opts()['live'] ) ) echo '<div class="notice notice-info inline"><p><strong>Preview mode.</strong> Visitors don’t see Sign in yet; people who are signed in see everything. Switch accounts on for everyone in <a href="' . esc_url( cic_admin_url( 'cic-settings', 'accounts' ) ) . '">Settings › Accounts and sign-in</a>.</p></div>';
 	if ( $msg ) echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $msg ) . '</p></div>';
 	echo '<nav class="nav-tab-wrapper">';
-	foreach ( [ 'pending' => 'Review queue' . ( $n ? ' (' . $n . ')' : '' ), 'all' => 'All accounts', 'orgs' => 'Organizations', 'subs' => 'Jobs and proposals', 'invites' => 'Invitations', 'perms' => 'Permissions', 'graduating' => 'Graduating', 'admins' => 'Administrators', 'reports' => 'Reports', 'activity' => 'Activity', 'settings' => 'Settings' ] as $k => $l ) {
+	foreach ( [ 'pending' => 'Review queue' . ( $n ? ' (' . $n . ')' : '' ), 'all' => 'All accounts', 'orgs' => 'Organizations', 'subs' => 'Jobs and proposals', 'invites' => 'Invitations', 'graduating' => 'Graduating', 'admins' => 'Administrators' ] as $k => $l ) {
 		echo '<a class="nav-tab' . ( ( $tab === $k && ! $uid ) ? ' nav-tab-active' : '' ) . '" href="' . esc_url( cic_acct_url( [ 'tab' => $k ] ) ) . '">' . esc_html( $l ) . '</a>';
 	}
 	echo '</nav>';
 	if ( $uid ) cic_accounts_one( $uid );
 	elseif ( $tab === 'all' ) cic_accounts_all();
-	elseif ( $tab === 'activity' ) cic_accounts_activity();
 	elseif ( $tab === 'orgs' ) cic_accounts_orgs();
 	elseif ( $tab === 'subs' ) cic_accounts_subs();
 	elseif ( $tab === 'invites' ) cic_accounts_invites();
-	elseif ( $tab === 'perms' ) cic_accounts_perms();
 	elseif ( $tab === 'graduating' ) cic_accounts_graduating();
 	elseif ( $tab === 'admins' ) cic_accounts_admins();
-	elseif ( $tab === 'reports' ) cic_accounts_reports();
-	elseif ( $tab === 'settings' ) cic_accounts_settings();
 	else cic_accounts_queue();
 	echo '</div>';
 }
@@ -429,7 +420,7 @@ function cic_accounts_activity() {
 	global $wpdb; $t = cic_acct_tables()['log'];
 	$act = sanitize_key( $_GET['act'] ?? '' );
 	$rows = $act ? $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE action = %s ORDER BY id DESC LIMIT 300", $act ) ) : $wpdb->get_results( "SELECT * FROM $t ORDER BY id DESC LIMIT 300" );
-	echo '<p>Everything that happened to accounts in the last 90 days (older entries are deleted automatically).</p><form method="get"><input type="hidden" name="page" value="cic-accounts"><input type="hidden" name="tab" value="activity"><select name="act"><option value="">All activity</option>';
+	echo '<p>Everything that happened to accounts in the last 90 days (older entries are deleted automatically).</p><form method="get"><input type="hidden" name="page" value="cic-reports"><input type="hidden" name="tab" value="activity"><select name="act"><option value="">All activity</option>';
 	foreach ( [ 'account_created', 'onboarded', 'email_confirmed', 'approved', 'declined', 'role_changed', 'sharing', 'file_uploaded', 'file_viewed', 'profile_viewed', 'student_terms', 'signup', 'signup_cancel', 'checked_in', 'job_submitted', 'job_decided', 'proposal_submitted', 'proposal_decided', 'invite_sent', 'invite_accepted', 'emp_request', 'signed_in', 'locked', '2fa_setup', '2fa_reset', 'password_changed', 'suspended', 'permissions', 'permissions_user', 'acting_start', 'acting_end', 'converted', 'conversion_run', 'public_on', 'public_off', 'admin_created', 'admin_removed', 'report_export', 'deleted', 'settings' ] as $a ) echo '<option value="' . esc_attr( $a ) . '"' . selected( $act, $a, false ) . '>' . esc_html( cic_log_label( $a ) ) . '</option>';
 	echo '</select> <button class="button">Filter</button></form><br>';
 	cic_log_table( $rows );
@@ -550,7 +541,7 @@ function cic_signups_page() {
 	$t = cic_acct_tables()['signups'];
 	if ( ! empty( $_POST['cic_checkin'] ) && check_admin_referer( 'cic_checkin' ) ) cic_signup_checkin( absint( $_POST['cic_checkin'] ), empty( $_POST['undo'] ) );
 	$key = preg_replace( '/[^a-f0-9]/', '', (string) ( $_GET['key'] ?? '' ) ); $ts = (int) ( $_GET['ts'] ?? 0 );
-	$base = admin_url( 'admin.php?page=cic-signups' );
+	$base = cic_admin_url( 'cic-events', 'signups' );
 	echo '<div class="wrap cic-admin"><h1>Event Sign-ups</h1>';
 	if ( $key && $ts ) {
 		$e = cic_signup_event( $key, $ts );

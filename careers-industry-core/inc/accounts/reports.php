@@ -173,9 +173,9 @@ const CIC_REPORTS = [ 'measures' => 'Measures of success', 'accounts' => 'New ac
 
 function cic_accounts_reports() {
 	[ $from, $to, $a, $b ] = cic_report_range(); $r = sanitize_key( $_GET['r'] ?? 'measures' ); if ( ! isset( CIC_REPORTS[ $r ] ) ) $r = 'measures';
-	echo '<form method="get" class="cic-filter"><input type="hidden" name="page" value="cic-accounts"><input type="hidden" name="tab" value="reports"><input type="hidden" name="r" value="' . esc_attr( $r ) . '">';
+	echo '<form method="get" class="cic-filter"><input type="hidden" name="page" value="cic-reports"><input type="hidden" name="tab" value="reports"><input type="hidden" name="r" value="' . esc_attr( $r ) . '">';
 	echo '<label>From <input type="date" name="from" value="' . esc_attr( $from ) . '"></label> <label>to <input type="date" name="to" value="' . esc_attr( $to ) . '"></label> <button class="button">Update</button></form>';
-	echo '<p>'; foreach ( CIC_REPORTS as $k => $l ) echo '<a class="button' . ( $k === $r ? ' button-primary' : '' ) . '" href="' . esc_url( cic_acct_url( [ 'tab' => 'reports', 'r' => $k, 'from' => $from, 'to' => $to ] ) ) . '">' . esc_html( $l ) . '</a> '; echo '</p>';
+	echo '<p>'; foreach ( CIC_REPORTS as $k => $l ) echo '<a class="button' . ( $k === $r ? ' button-primary' : '' ) . '" href="' . esc_url( cic_admin_url( 'cic-reports', 'reports', [ 'r' => $k, 'from' => $from, 'to' => $to ] ) ) . '">' . esc_html( $l ) . '</a> '; echo '</p>';
 	[ $title, $desc, $head, $rows ] = cic_report( $r, $a, $b );
 	echo '<h2>' . esc_html( $title ) . '</h2><p class="description">' . esc_html( $desc ) . '</p>';
 	echo '<p><a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=cic_report_csv&r=' . $r . '&from=' . $from . '&to=' . $to ), 'cic_report_csv' ) ) . '">Download CSV</a></p>';

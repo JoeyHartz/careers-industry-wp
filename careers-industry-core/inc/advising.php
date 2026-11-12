@@ -537,12 +537,9 @@ add_action( 'admin_init', function () {
 	] );
 } );
 
-add_action( 'admin_menu', function () {
-	$n = count( get_posts( [ 'post_type' => 'ci_adv_request', 'post_status' => 'private', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'ci_status', 'meta_value' => 'pending' ] ) );
-	add_submenu_page( 'cic-collections', 'Advising', 'Advising' . ( $n ? ' <span class="awaiting-mod">' . $n . '</span>' : '' ), 'manage_options', 'cic-advising', 'cic_adv_admin_page' );
-} );
 
-function cic_adv_admin_page() {
+/** $part: 'requests' (open times and requests), 'settings' (hours and booking rules), or '' for both. */
+function cic_adv_admin_page( $part = '' ) {
 	if ( ! current_user_can( 'manage_options' ) ) return;
 	if ( isset( $_POST['cic_adv_act'], $_POST['req'] ) && check_admin_referer( 'cic_adv_act' ) ) {
 		$act = sanitize_key( wp_unslash( $_POST['cic_adv_act'] ) );
@@ -567,6 +564,7 @@ function cic_adv_admin_page() {
 	<?php $og = cic_adv_org(); echo '<p class="description">Emails and invites come from <b>' . esc_html( $og['name'] . ' <' . $og['email'] . '>' ) . '</b>' . ( cic_adv_self() ? '. Because that\'s you, students get a normal invite from you, and you get an "add to calendar" copy.' : '.' ) . '</p>'; ?>
 	<p>Students see open times for the next <?php echo (int) $o['window']; ?> days, built from your published Outlook calendar (busy times only) and the hours below. A request holds the time as pending until you confirm or decline it.</p>
 
+	<?php if ( $part !== 'settings' ) : ?>
 	<h2 class="title">Next <?php echo (int) $o['window']; ?> days</h2>
 	<p class="cic-legend"><span class="s-open">Open</span><span class="s-busy">Busy (calendar)</span><span class="s-pending">Pending</span><span class="s-confirmed">Confirmed</span><span class="s-soon">Inside lead time</span><span class="s-full">Day limit reached</span><span class="s-blocked">Blocked date</span></p>
 	<?php if ( ! $sl['feed_ok'] ) echo '<div class="notice notice-warning inline"><p>The calendar couldn\'t be read, so busy times aren\'t shown. Students see the backup Bookings link instead until it works.</p></div>'; ?>
@@ -600,6 +598,7 @@ function cic_adv_admin_page() {
 	<?php endforeach; ?></tbody></table>
 	<?php endif; ?>
 
+	<?php endif; if ( $part !== 'requests' ) : ?>
 	<h2 class="title" style="margin-top:32px">Settings</h2>
 	<form method="post" action="options.php"><?php settings_fields( 'cic_adv' ); ?>
 	<table class="form-table" role="presentation">
@@ -644,6 +643,7 @@ function cic_adv_admin_page() {
 		<form method="post" style="display:inline"><?php wp_nonce_field( 'cic_adv_refresh' ); ?><input type="hidden" name="cic_adv_refresh" value="1"><?php submit_button( 'Refresh calendar now', 'secondary', 'submit', false ); ?></form>
 		<form method="post" style="display:inline"><?php wp_nonce_field( 'cic_adv_test' ); ?><input type="hidden" name="cic_adv_test" value="1"><?php submit_button( 'Send me a test invite', 'secondary', 'submit', false ); ?></form>
 	</p>
+	<?php endif; ?>
 	</div>
 	<?php
 }

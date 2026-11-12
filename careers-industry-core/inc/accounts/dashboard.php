@@ -98,17 +98,17 @@ function cic_dash_links() {
 	$a = fn( $p ) => admin_url( $p );
 	return [
 		[ 'Accounts', 'Approve, edit and act on behalf of accounts', cic_acct_url() ],
-		[ 'Reports', 'Measures, sign-ups, jobs and advising, with CSV', cic_acct_url( [ 'tab' => 'reports' ] ) ],
+		[ 'Reports', 'Measures, sign-ups, jobs and advising, with CSV', cic_admin_url( 'cic-reports' ) ],
 		[ 'Invitations', 'Invite partners, alumni and students', cic_acct_url( [ 'tab' => 'invites' ] ) ],
-		[ 'Event sign-ups', 'Who’s coming, waitlists and check-in', $a( 'admin.php?page=cic-signups' ) ],
-		[ 'Advising', 'Requests, hours and booking settings', $a( 'admin.php?page=cic-advising' ) ],
+		[ 'Event sign-ups', 'Who’s coming, waitlists and check-in', cic_admin_url( 'cic-events', 'signups' ) ],
+		[ 'Advising', 'Requests waiting to confirm and open times', $a( 'admin.php?page=cic-advising' ) ],
 		[ 'Inquiries', 'Everything sent through the contact form', $a( 'edit.php?post_type=ci_inquiry' ) ],
-		[ 'Job board', 'The feed and partner-submitted jobs', $a( 'admin.php?page=cic-jobs' ) ],
-		[ 'Events calendar', 'The Illinois calendar feed and event pages', $a( 'admin.php?page=cic-events' ) ],
+		[ 'Job board feed', 'Where the job board reads its postings', cic_admin_url( 'cic-settings', 'jobs' ) ],
+		[ 'Events calendar', 'The Illinois calendar feed and event pages', cic_admin_url( 'cic-events', 'calendar' ) ],
 		[ 'Pages', 'Edit any page’s sections and wording', $a( 'edit.php?post_type=page' ) ],
-		[ 'Employers, alumni and more', 'Partner logos, alumni cards, portfolios, pathways', $a( 'admin.php?page=cic-collections' ) ],
+		[ 'Site Content', 'Partner logos, alumni cards, portfolios, pathways', $a( 'admin.php?page=cic-content' ) ],
 		[ 'Menus and footer', 'Header and footer links and wording', $a( 'nav-menus.php' ) ],
-		[ 'Account settings', 'Sign-up switches, June conversion, permissions', cic_acct_url( [ 'tab' => 'settings' ] ) ],
+		[ 'Settings', 'Sign-in, permissions, advising hours, inquiries, email', cic_admin_url( 'cic-settings' ) ],
 	];
 }
 

@@ -465,9 +465,6 @@ add_action( 'admin_init', function () {
 	] );
 } );
 
-add_action( 'admin_menu', function () {
-	add_submenu_page( 'cic-collections', 'Events Calendar', 'Events Calendar', 'manage_options', 'cic-events', 'cic_ev_settings_page' );
-} );
 
 function cic_ev_settings_page() {
 	if ( ! current_user_can( 'manage_options' ) ) return;
