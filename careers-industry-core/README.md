@@ -102,7 +102,10 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 - **New accounts:** anyone with a NetID can sign in. Their account starts as **Pending**; they choose Student (with major and graduation year) or Faculty and agree to the privacy notice and terms of use. Industry Relations gets an email, and approves or declines on the **Review queue** tab. People are emailed either way.
 - **Roles:** `ci_pending`, `ci_student`, `ci_faculty`, plus WordPress Administrator. Only Administrators can open the WordPress dashboard; everyone else goes to **Your Account**.
 - **Preview mode:** until **Accounts** is switched on in Settings, visitors don't see Sign in. Anyone already signed in sees everything, so you can test.
-- **Students:** profile, resume and portfolio PDFs, sharing consent (recorded with date and wording version), saved jobs, application tracker, event sign-ups, their advising requests and inquiries, and deleting their account.
+- **Students:** profile, resume and portfolio PDFs, sharing consent (recorded with date and wording version), saved jobs, application tracker, deleting their account, and managing what they've sent:
+  - **Events:** sign up, join a waitlist, or cancel, right on the Events tab.
+  - **Advising:** change the time (the old time is cancelled and the new one waits for your confirmation) or cancel.
+  - **Inquiries:** read what they sent and add a follow-up, which is emailed to the inquiry address with Reply-To set to them.
 - **Private files:** stored outside the web folder (`cic-private` next to the WordPress folder; set `CIC_PRIVATE_DIR` in `wp-config.php` to choose another place). Links last 10 minutes, work only for the owner and Administrators, and every opening by someone else is logged.
 - **Event sign-ups:** set a limit or turn sign-up off per event on the **Events Calendar** screen. Full events take a waitlist; when someone cancels, the next person moves up and is emailed. Reminders go out the day before. **Event Sign-ups** lists people, check-in and a CSV.
 - **Seniors** (graduating this year) are asked to add a personal email: a banner, and an email in March, April and May.

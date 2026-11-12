@@ -144,6 +144,14 @@
     if (TAB === 'apps' && FOCUS_APP) { var it = document.getElementById('app-' + FOCUS_APP); FOCUS_APP = ''; if (it) { it.classList.add('ac-flash'); it.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); var sel = $('select', it); if (sel) sel.focus({ preventScroll: true }); } }
     if ((TAB === 'saved' || TAB === 'apps' || TAB === 'overview') && JOBS === null) loadJobs();
   }
+  // Coming back to this tab after booking or signing up elsewhere: refresh quietly (not while a form is open).
+  var LOADED_AT = Date.now();
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible' || page !== 'account' || !D || Date.now() - LOADED_AT < 20000 || MOVE.id || FU_OPEN || $('#ac-modal')) return;
+    if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    LOADED_AT = Date.now();
+    api('me').then(function (d) { d.saved = (d.saved || []).filter(Boolean); D = d; if (D.user.kind !== 'pending' && !D.user.needsAgreement && $('#ac-body')) renderTab(); else renderAccount(); }).catch(function () {});
+  });
   window.addEventListener('hashchange', function () {
     if (page !== 'account' || !D || D.user.kind === 'pending' || D.user.needsAgreement) return;
     TAB = tabFromHash(); renderTab();
@@ -271,27 +279,67 @@
   }
   function eventsTab() {
     var up = D.signups.filter(function (s) { return !s.past; }), past = D.signups.filter(function (s) { return s.past; });
-    return sec('Your <i>events</i>', 'Events you signed up for. Can’t make it? Cancel so someone on the waitlist can have your spot.',
+    var open = (D.events || []).filter(function (e) { return !e.mine; });
+    var out = sec('Your <i>sign-ups</i>', 'Can’t make it? Cancel so someone on the waitlist can have your spot. You’ll get a reminder email the day before.',
       up.length ? '<div class="ac-list">' + up.map(function (s) {
-        return '<div class="ac-item"><div><div class="meta"><span class="ac-pill ' + s.status + '">' + (s.status === 'waitlist' ? 'Waitlist #' + s.position : 'Signed up') + '</span><span class="eyebrow">' + esc(s.when) + '</span></div><h3>' + esc(s.title) + '</h3>' + (s.loc ? '<p class="muted">' + esc(s.loc) + '</p>' : '') + '</div>' +
-          '<div class="ac-acts"><button class="chip" type="button" data-ac="ev-cancel" data-key="' + esc(s.key) + '" data-ts="' + s.ts + '">' + (s.status === 'waitlist' ? 'Leave waitlist' : 'Cancel') + '</button></div></div>';
-      }).join('') + '</div>' : empty('No upcoming sign-ups.', 'Choose “Sign up” on any event.', '<a class="btn" href="' + esc(ROUTES.events || '#') + '">See events ' + ARR + '</a>')) +
-      (past.length ? sec('Past', '', '<div class="ac-list">' + past.map(function (s) { return '<div class="ac-item"><div><div class="meta"><span class="eyebrow">' + esc(s.when) + '</span>' + (s.checkedIn ? '<span class="ac-pill confirmed">Attended</span>' : '') + '</div><h3>' + esc(s.title) + '</h3></div></div>'; }).join('') + '</div>') : '');
+        return '<div class="ac-item"><div><div class="meta"><span class="ac-pill ' + s.status + '">' + (s.status === 'waitlist' ? 'Waitlist #' + s.position : 'Signed up') + '</span><span class="eyebrow">' + esc(s.when) + '</span></div><h3>' + esc(s.title) + '</h3>' + (s.loc ? '<p class="muted">' + esc(s.loc) + '</p>' : '') +
+          (s.status === 'waitlist' ? '<p class="small muted" style="margin:6px 0 0">If a spot opens, you’re moved up automatically and emailed.</p>' : '') + '</div>' +
+          '<div class="ac-acts"><button class="chip" type="button" data-ac="ev-cancel" data-key="' + esc(s.key) + '" data-ts="' + s.ts + '">' + (s.status === 'waitlist' ? 'Leave waitlist' : 'Cancel sign-up') + '</button></div></div>';
+      }).join('') + '</div>' : empty('No upcoming sign-ups.', open.length ? 'Pick an event below.' : ''));
+    out += sec('Open for <i>sign-up</i>', 'Upcoming events you can sign up for.',
+      open.length ? '<div class="ac-list">' + open.map(function (e) {
+        return '<div class="ac-item"><div><div class="meta"><span class="eyebrow">' + esc(e.when) + '</span>' + (e.full ? '<span class="ac-pill waitlist">Full · waitlist open</span>' : e.spots != null ? '<span class="muted small">' + e.spots + (e.spots === 1 ? ' spot' : ' spots') + ' left</span>' : '') + '</div><h3>' + esc(e.title) + '</h3>' + (e.loc ? '<p class="muted">' + esc(e.loc) + '</p>' : '') + (e.desc ? '<p class="small muted" style="margin:6px 0 0">' + esc(e.desc) + '</p>' : '') + '</div>' +
+          '<div class="ac-acts"><button class="chip" type="button" data-ac="ev-join" data-key="' + esc(e.key) + '" data-ts="' + e.ts + '">' + (e.full ? 'Join waitlist' : 'Sign up') + '</button></div></div>';
+      }).join('') + '</div>' : empty('Nothing open for sign-up right now.', 'New events show up here as they’re added.', '<a class="btn" href="' + esc(ROUTES.events || '#') + '">All events ' + ARR + '</a>'));
+    if (past.length) out += sec('Past', '', '<div class="ac-list">' + past.map(function (s) { return '<div class="ac-item"><div><div class="meta"><span class="eyebrow">' + esc(s.when) + '</span>' + (s.checkedIn ? '<span class="ac-pill confirmed">Attended</span>' : '') + '</div><h3>' + esc(s.title) + '</h3></div></div>'; }).join('') + '</div>');
+    return out;
+  }
+  var ADV_LABEL = { pending: 'Waiting for confirmation', confirmed: 'Confirmed', declined: 'Declined', expired: 'Not confirmed in time', cancelled: 'Cancelled' };
+  var MOVE = { id: 0, slots: null, err: '' };
+  function advItem(a) {
+    var fmt = a.format === 'virtual' ? 'Virtual' : a.format ? 'In person' : '';
+    var h = '<div class="ac-item" id="adv-' + a.id + '"><div><div class="meta"><span class="ac-pill ' + esc(a.status) + '">' + esc(ADV_LABEL[a.status] || a.status) + '</span><span class="muted">' + esc([a.topic, fmt].filter(Boolean).join(' · ')) + '</span></div><h3>' + esc(a.when) + '</h3>' +
+      (a.notes ? '<p class="small muted" style="margin:6px 0 0;white-space:pre-wrap"><b>Your notes:</b> ' + esc(a.notes) + '</p>' : '') +
+      (a.reply ? '<p class="ac-reply"><b>Industry Relations:</b> ' + esc(a.reply) + '</p>' : '') +
+      (a.status === 'pending' && a.future ? '<p class="small muted" style="margin:6px 0 0">This time is held for you. You’ll get a calendar invite when it’s confirmed, usually within a business day.</p>' : '');
+    if (a.canChange && MOVE.id === a.id) h += movePanel(a);
+    h += '</div>';
+    if (a.canChange && MOVE.id !== a.id) h += '<div class="ac-acts"><button class="chip" type="button" data-ac="adv-move" data-id="' + a.id + '">Change time</button><button class="chip" type="button" data-ac="adv-cancel" data-id="' + a.id + '">Cancel</button></div>';
+    return h + '</div>';
+  }
+  function movePanel(a) {
+    if (MOVE.slots === null) return '<div class="ac-move"><p class="muted" style="margin:0">Loading open times…</p></div>';
+    var days = MOVE.slots.filter(function (d) { return d.slots.some(function (s) { return s.ts * 1000 !== a.start * 1000; }); });
+    if (!days.length) return '<div class="ac-move"><p style="margin:0 0 10px">No other times are open right now.</p><button class="btn" type="button" data-ac="adv-move-close">Keep this time</button></div>';
+    var d0 = MOVE.day || days[0].date, day = days.filter(function (d) { return d.date === d0; })[0] || days[0];
+    return '<form class="ac-move" id="ac-move-f" data-id="' + a.id + '" novalidate><p style="margin:0 0 10px"><b>Pick a new time.</b> Your current time is released and the new one goes to Industry Relations to confirm.</p><div class="form-grid">' +
+      field('mv-day', 'Day', { options: days.map(function (d) { return [d.date, d.label]; }), value: day.date }) +
+      field('mv-ts', 'Time', { options: day.slots.filter(function (s) { return s.ts !== a.start; }).map(function (s) { return [s.ts, s.label]; }) }) + '</div>' +
+      (MOVE.err ? '<p class="ac-err" role="alert">' + esc(MOVE.err) + '</p>' : '') +
+      '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px"><button class="btn solid" type="submit">Move my appointment</button><button class="btn" type="button" data-ac="adv-move-close">Keep this time</button></div></form>';
+  }
+  var FU_OPEN = 0;
+  function inqItem(q) {
+    var h = '<div class="ac-item" id="inq-' + q.id + '"><div style="flex:1"><div class="meta"><span class="muted">Sent ' + esc(fmtDate(q.date)) + '</span></div><h3>' + esc(q.interest) + '</h3>' +
+      (q.message ? '<p class="muted" style="white-space:pre-wrap;margin:6px 0 0">' + esc(q.message) + '</p>' : '') +
+      (q.followups || []).map(function (f) { return '<div class="ac-fu"><span class="small muted">Your follow-up · ' + esc(fmtDate(f.at)) + '</span><p style="white-space:pre-wrap;margin:4px 0 0">' + esc(f.msg) + '</p></div>'; }).join('');
+    if (FU_OPEN === q.id) h += '<form class="ac-move" id="ac-fu-f" data-id="' + q.id + '" novalidate>' + field('fu-msg', 'Add to this inquiry', { rows: 3, ph: 'More details, a question, or an update. Industry Relations replies by email.' }) + '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px"><button class="btn solid" type="submit">Send follow-up</button><button class="btn" type="button" data-ac="fu-close">Cancel</button></div></form>';
+    h += '</div>';
+    if (FU_OPEN !== q.id) h += '<div class="ac-acts"><button class="chip" type="button" data-ac="fu-open" data-id="' + q.id + '">Add a follow-up</button></div>';
+    return h + '</div>';
   }
   function advisingTab() {
     var k = D.user.kind, out = '';
     if (k !== 'faculty') {
-      out += sec('Career <i>advising</i>', 'Appointments you requested, and their status. You’ll get a calendar invite when one is confirmed.',
-        (D.advising.length ? '<div class="ac-list">' + D.advising.map(function (a) {
-          var label = { pending: 'Waiting for confirmation', confirmed: 'Confirmed', declined: 'Declined', expired: 'Expired', cancelled: 'Cancelled' }[a.status] || a.status;
-          return '<div class="ac-item"><div><div class="meta"><span class="ac-pill ' + esc(a.status) + '">' + esc(label) + '</span><span class="muted">' + esc([a.topic, a.format].filter(Boolean).join(' · ')) + '</span></div><h3>' + esc(a.when) + '</h3>' + (a.reply ? '<p class="ac-reply"><b>Industry Relations:</b> ' + esc(a.reply) + '</p>' : '') + '</div>' +
-            '<div class="ac-acts">' + (a.cancel ? '<a class="chip" href="' + esc(a.cancel) + '">Cancel</a>' : '') + '</div></div>';
-        }).join('') + '</div>' : empty('No appointments yet.', 'Book a one-on-one for resumes, portfolios, internship credit or offers.')) +
+      var cur = D.advising.filter(function (a) { return a.canChange; }), old = D.advising.filter(function (a) { return !a.canChange; });
+      out += sec('Career <i>advising</i>', 'Your upcoming appointments. Change the time or cancel here; Industry Relations is told either way.',
+        (cur.length ? '<div class="ac-list">' + cur.map(advItem).join('') + '</div>' : empty('No upcoming appointments.', 'Book a one-on-one for resumes, portfolios, internship credit or offers.')) +
         '<p style="margin:16px 0 0"><a class="btn solid" href="' + esc(ROUTES.advising || '#') + '">Book a time ' + ARR + '</a></p>');
+      if (old.length) out += sec('Past and <i>cancelled</i>', '', '<div class="ac-list">' + old.map(advItem).join('') + '</div>');
     }
-    out += sec('Your <i>inquiries</i>', 'Messages you sent through the Contact form. Industry Relations replies by email.',
-      (D.inquiries.length ? '<div class="ac-list">' + D.inquiries.map(function (q) { return '<div class="ac-item"><div><div class="meta"><span class="muted">' + esc(fmtDate(q.date)) + '</span></div><h3>' + esc(q.interest) + '</h3>' + (q.message ? '<p class="muted">' + esc(q.message) + '</p>' : '') + '</div></div>'; }).join('') + '</div>' : empty('No inquiries yet.', '')) +
-      '<p style="margin:16px 0 0"><a class="btn" href="' + esc(ROUTES.contact || '#') + '">Start an inquiry ' + ARR + '</a></p>');
+    out += sec('Your <i>inquiries</i>', 'Messages you sent through Start an Inquiry. Industry Relations replies by email; add a follow-up here any time.',
+      (D.inquiries.length ? '<div class="ac-list">' + D.inquiries.map(inqItem).join('') + '</div>' : empty('No inquiries yet.', '')) +
+      '<p style="margin:16px 0 0"><a class="btn" href="' + esc(ROUTES.contact || '#') + '">Start a new inquiry ' + ARR + '</a></p>');
     return out;
   }
   function profileTab() {
@@ -374,6 +422,25 @@
       api('me/share', { body: { items: [] } }).then(function (d) { D = d; toast('<b>You’ve stopped sharing.</b> Your profile is private.'); renderTab(); });
       return;
     }
+    if (act === 'ev-join') {
+      a.disabled = true;
+      api('signups', { body: { key: a.dataset.key, ts: +a.dataset.ts } }).then(function () { return api('me'); }).then(function (d) { D = d; var s2 = D.signups.filter(function (x) { return x.key === a.dataset.key && x.ts === +a.dataset.ts; })[0]; toast(s2 && s2.status === 'waitlist' ? '<b>You’re on the waitlist.</b> We’ll email you if a spot opens.' : '<b>You’re signed up.</b> Check your email for details.'); renderTab(); }).catch(function (er) { a.disabled = false; toast(esc(er.message)); });
+      return;
+    }
+    if (act === 'adv-cancel') {
+      if (!window.confirm('Cancel this advising appointment? Industry Relations will be told.')) return;
+      a.disabled = true;
+      api('me/advising/cancel', { body: { id: +a.dataset.id } }).then(function (d) { D = d; toast('Appointment cancelled.'); renderTab(); }).catch(function (er) { a.disabled = false; toast(esc(er.message)); });
+      return;
+    }
+    if (act === 'adv-move') {
+      MOVE = { id: +a.dataset.id, slots: MOVE.slots, err: '', day: '' }; renderTab();
+      api('advising').then(function (d) { MOVE.slots = d.days || []; if (MOVE.id) { renderTab(); var f = $('#f-mv-day'); if (f) f.focus(); } }).catch(function () { MOVE.slots = []; renderTab(); });
+      return;
+    }
+    if (act === 'adv-move-close') { MOVE = { id: 0, slots: MOVE.slots, err: '' }; renderTab(); return; }
+    if (act === 'fu-open') { FU_OPEN = +a.dataset.id; renderTab(); var t = $('#f-fu-msg'); if (t) t.focus(); return; }
+    if (act === 'fu-close') { FU_OPEN = 0; renderTab(); return; }
     if (act === 'delete') { openDelete(); return; }
     if (act === 'close-modal') { closeModal(); return; }
   });
@@ -381,6 +448,7 @@
   document.addEventListener('change', function (e) {
     var t = e.target;
     if (t.name === 'role' && t.closest('#ac-setup')) { var st = $('#ac-stu'); if (st) st.hidden = t.value !== 'student'; var fr = $('#ff-role'); if (fr) { fr.classList.remove('bad'); $('.err', fr).textContent = ''; } }
+    if (t.id === 'f-mv-day') { MOVE.day = t.value; MOVE.err = ''; renderTab(); var tt = $('#f-mv-ts'); if (tt) tt.focus(); return; }
     if (t.id === 'f-major') { var mo = $('#ff-majorOther'); if (mo) { mo.hidden = t.value !== 'other'; if (t.value === 'other') $('#f-majorOther').focus(); } }
     if (t.dataset && t.dataset.stage) {
       var apps = D.apps.map(function (x) { if (x.id === t.dataset.stage) x.stage = t.value; return x; });
@@ -444,6 +512,19 @@
       if (!t) er2['ap-title'] = 'Add the role.'; if (!c) er2['ap-co'] = 'Add the company.';
       if (Object.keys(er2).length) { showBad(f, er2); return; }
       saveApps([{ id: 'a' + Date.now().toString(36), key: '', title: t, company: c, link: '', stage: val('ap-stage') || 'applied', date: val('ap-date') || isoDay(), notes: '' }].concat(D.apps), '<b>Added.</b> ' + esc(t)).then(renderTab);
+      return;
+    }
+    if (f.id === 'ac-move-f') {
+      var ts = +val('mv-ts'); if (!ts) return;
+      busy(btn, true, 'Moving…');
+      api('me/advising/move', { body: { id: +f.dataset.id, ts: ts } }).then(function (d) { D = d; MOVE = { id: 0, slots: null, err: '' }; toast('<b>Moved.</b> The new time is held for you until Industry Relations confirms it.'); renderTab(); })
+        .catch(function (er) { MOVE.err = er.message; MOVE.slots = null; renderTab(); api('advising').then(function (d) { MOVE.slots = d.days || []; renderTab(); }); });
+      return;
+    }
+    if (f.id === 'ac-fu-f') {
+      var m = val('fu-msg'); if (!m) { showBad(f, { 'fu-msg': 'Write your follow-up first.' }); return; }
+      busy(btn, true, 'Sending…');
+      api('me/inquiry/followup', { body: { id: +f.dataset.id, msg: m } }).then(function (d) { D = d; FU_OPEN = 0; toast('<b>Sent.</b> Industry Relations will reply by email.'); renderTab(); }).catch(function (er) { busy(btn, false); showBad(f, { 'fu-msg': er.message }); });
       return;
     }
     if (f.id === 'ac-del') {

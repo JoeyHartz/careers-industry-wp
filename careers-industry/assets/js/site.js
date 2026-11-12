@@ -2347,7 +2347,7 @@
   });
   $('#menu-btn').addEventListener('click', function () { var n = $('#nav'), o = !n.classList.contains('open'); n.classList.toggle('open', o); this.setAttribute('aria-expanded', String(o)); this.textContent = o ? 'Close' : 'Menu'; });
 
-  if (window.console) console.info('[Careers & Industry] site.js 1.2.1');
+  if (window.console) console.info('[Careers & Industry] site.js 1.2.2');
   mount();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { moveInd($('#fair-tabs')); moveInd($('#pf-tabs')); });
 })();

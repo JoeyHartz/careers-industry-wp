@@ -180,7 +180,7 @@ function cic_log( $action, $subject_id = 0, $detail = '', $actor_id = null ) {
 
 function cic_log_label( $action ) {
 	return [
-		'account_created' => 'Account created', 'onboarded' => 'Chose role and details', 'approved' => 'Approved', 'declined' => 'Declined',
+		'account_created' => 'Account created', 'advising_cancelled' => 'Cancelled advising', 'advising_moved' => 'Moved advising', 'inquiry_followup' => 'Inquiry follow-up', 'onboarded' => 'Chose role and details', 'approved' => 'Approved', 'declined' => 'Declined',
 		'role_changed' => 'Role changed', 'details_changed' => 'Details changed by an Administrator', 'agreed' => 'Agreed to the privacy notice and terms',
 		'sharing' => 'Sharing changed', 'file_uploaded' => 'File uploaded', 'file_removed' => 'File removed', 'file_viewed' => 'File opened',
 		'signup' => 'Event sign-up', 'signup_cancel' => 'Event sign-up cancelled', 'waitlist_promoted' => 'Moved off the waitlist', 'checked_in' => 'Checked in',

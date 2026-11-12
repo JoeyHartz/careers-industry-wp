@@ -27,6 +27,8 @@ function cic_me_data( $uid ) {
 		'signups'  => cic_signup_list( $uid ),
 		'advising' => cic_me_advising( $u ),
 		'inquiries'=> cic_me_inquiries( $u ),
+		'events'   => user_can( $uid, 'cic_events' ) || $kind === 'admin' ? cic_me_open_events( $uid ) : [],
+		'advTopics'=> function_exists( 'cic_adv_topics' ) ? cic_adv_topics() : [],
 		'shareItems' => CIC_SHARE_ITEMS,
 		'fileSlots'  => array_map( fn( $s ) => [ 'label' => $s['label'], 'max' => $s['max'] ], CIC_FILE_SLOTS ),
 		'privacy' => cic_policy_url( 'privacy' ), 'terms' => cic_policy_url( 'terms' ),
@@ -41,8 +43,9 @@ function cic_me_advising( $u ) {
 	foreach ( $ids as $id ) {
 		$r = cic_adv_req( $id ); if ( ! $r ) continue;
 		$future = $r['start'] > time();
+		$open = $future && in_array( $r['status'], [ 'pending', 'confirmed' ], true );
 		$out[] = [ 'id' => $id, 'when' => cic_adv_when( $r ), 'start' => $r['start'], 'status' => $r['status'], 'topic' => $r['topic'], 'format' => $r['format'], 'reply' => $r['reply'],
-			'cancel' => $future && in_array( $r['status'], [ 'pending', 'confirmed' ], true ) ? cic_adv_link( $id, 'cancel' ) : '' ];
+			'notes' => $r['notes'], 'future' => $future, 'canChange' => $open ];
 	}
 	usort( $out, fn( $a, $b ) => $b['start'] <=> $a['start'] );
 	return $out;
@@ -55,7 +58,9 @@ function cic_me_inquiries( $u ) {
 	foreach ( $ids as $id ) {
 		$p = get_post( $id );
 		$msg = trim( (string) preg_replace( '/^.*?\n\n/s', '', (string) $p->post_content, 1 ) );
-		$out[] = [ 'id' => $id, 'interest' => get_post_meta( $id, 'ci_interest', true ) ?: strtok( $p->post_title, ':' ), 'date' => get_post_time( 'U', true, $p ), 'message' => wp_trim_words( $msg, 40, '…' ) ];
+		$msg = trim( (string) preg_replace( '/\n*-{3} Follow-up .*$/s', '', $msg ) ); // follow-ups are listed separately
+		$out[] = [ 'id' => $id, 'interest' => get_post_meta( $id, 'ci_interest', true ) ?: strtok( $p->post_title, ':' ), 'date' => get_post_time( 'U', true, $p ), 'message' => $msg,
+			'followups' => array_values( array_map( fn( $f ) => [ 'at' => (int) ( $f['at'] ?? 0 ), 'msg' => (string) ( $f['msg'] ?? '' ) ], (array) ( get_post_meta( $id, 'ci_followups', true ) ?: [] ) ) ) ];
 	}
 	usort( $out, fn( $a, $b ) => $b['date'] <=> $a['date'] );
 	return $out;

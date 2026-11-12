@@ -152,3 +152,8 @@ a.chip { display: inline-flex; align-items: center; gap: 4px; text-decoration: n
 .ac-item.ac-flash { animation: acFlash 2.4s var(--ease) 1; border-radius: var(--radius-md); }
 @keyframes acFlash { 0%, 40% { box-shadow: 0 0 0 3px var(--orange); background: var(--tint); } 100% { box-shadow: 0 0 0 3px transparent; background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .ac-item.ac-flash { animation: none; box-shadow: 0 0 0 3px var(--orange); } }
+
+/* Inline panels on the account tabs: change an advising time, add an inquiry follow-up */
+.ac-move { margin-top: 14px; padding: 16px 18px; border-radius: var(--radius-md); background: var(--tint); }
+.ac-move .ac-err { color: var(--error, #B3261E); font-weight: 600; margin: 10px 0 0; }
+.ac-fu { margin-top: 12px; padding: 10px 0 0 14px; border-left: 3px solid var(--orange); }
