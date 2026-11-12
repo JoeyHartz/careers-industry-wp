@@ -1,0 +1,35 @@
+/* Careers & Industry: the editor canvas. Sections use the site's own styles (site.css); this only turns off
+   entrance animations and shows what can be edited. */
+:root { --hdr: 0px; --rgtop: 0px; }
+.editor-styles-wrapper { background: var(--paper, #F8F6F2); color: var(--ink, #13294B); font-family: var(--sans); }
+.is-root-container > .ci-sec, .is-root-container > .wp-block[data-type="ci/section"] { max-width: none !important; margin-left: 0 !important; margin-right: 0 !important; margin-block: 0 !important; }
+[data-reveal].pending, [data-reveal] { opacity: 1 !important; transform: none !important; }
+.ln > span, .phead .ovf > span, .scard, .chapter { animation: none !important; opacity: 1 !important; transform: none !important; }
+.ci-sec .stack { display: grid; gap: 16px; }
+.ci-sec .stack .scard { position: relative !important; top: auto !important; }
+.ci-sec .path-list .chapter { opacity: 1 !important; }
+.ci-slot { display: none; }
+/* what you can click to edit */
+.ci-edit { outline: 1px dashed transparent; outline-offset: 3px; border-radius: 2px; cursor: text; transition: outline-color .15s; }
+.ci-sec:hover .ci-edit { outline-color: rgba(200, 69, 0, .45); }
+.ci-edit:focus { outline: 2px solid #C84500; outline-offset: 3px; }
+div.ci-edit { display: block; }
+.ci-edit-off { cursor: help; }
+.ci-sec { position: relative; }
+.ci-sec.is-selected::after, .ci-sec.is-hovered::after { content: attr(data-title); }
+/* guides: steps on the left, the example on the right */
+.ci-ed-guide { display: grid; grid-template-columns: minmax(300px, .8fr) minmax(0, 1.2fr); gap: 32px; align-items: start; padding-bottom: 48px; }
+.ci-ed-steps > .rg-step, .ci-ed-steps .ci-step { min-height: 0 !important; opacity: 1 !important; padding-block: 28px !important; border-top: 1px solid var(--mist, #D5DBE5); }
+.ci-ed-doc { position: sticky; top: 16px; }
+.ci-ed-doc .rd-page { position: relative; transform: none !important; max-height: 82vh; overflow: auto; }
+.ci-ed-doc-k { font: 600 12px/1.3 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--slate, #34476A); margin: 0 0 8px; }
+.ci-step-proc { padding: 22px; margin: 8px 0; border: 2px dashed var(--orange, #FF5F05); border-radius: 10px; background: var(--tint, #FFE3D2); color: var(--on-bright, #13294B); }
+.ci-step-proc p { margin: 6px 0 0; font-size: 15px; }
+.ci-ed-err { padding: 20px; background: #fff0e6; }
+.ci-ed-card { padding: 20px 24px; border: 1px dashed var(--mist, #D5DBE5); border-radius: 10px; background: #fff; }
+.ci-ed-card .k { font: 600 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--slate); }
+.ci-ed-card h3 { margin: 6px 0; }
+/* The page title is edited in the section's big heading, so the editor's own title box is hidden on section pages. */
+.editor-styles-wrapper:has(.ci-sec) .editor-visual-editor__post-title-wrapper, .editor-styles-wrapper:has(.ci-sec) .edit-post-visual-editor__post-title-wrapper { display: none; }
+.ci-ed-doc .rd-sec, .ci-ed-doc .rd-page * { opacity: 1 !important; filter: none !important; }
+.ci-step > div { display: flex; flex-direction: column; gap: 12px; }

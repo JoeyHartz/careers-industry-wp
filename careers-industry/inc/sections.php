@@ -1,0 +1,190 @@
+<?php
+/**
+ * Pages built from sections, edited in the block editor.
+ *
+ *  ci/section     one section of a page (attributes: s = section id, t = its wording, only what was changed).
+ *                 Drawn on the site by site.js, and in the editor by the same code so it looks the same.
+ *  ci/guide-step  one step of the resume or portfolio guide, inside that guide's section.
+ *
+ * The list of sections and the default wording come from inc/site-text.json (built by tools/site-text.js).
+ * Pages made before sections existed (one ci/view block) are switched to sections once, keeping any wording that
+ * was edited on the old Site Text screen and each page's excerpt as its intro.
+ */
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+const CI_STEP_DEFAULT = [ 'n' => 'New step', 'h' => 'A new <i>step</i>', 'body' => [ '<p>Write this step’s advice here.</p>' ], 'secs' => [] ];
+const CI_EVENT_VIEWS  = [ 'workshops' => 'Workshops', 'speakers' => 'Guest speakers', 'exhibitions' => 'Exhibitions', 'reviews' => 'Portfolio reviews', 'field-trips' => 'Field trips' ];
+
+function ci_sections_json() {
+	static $j = null;
+	if ( $j === null ) $j = (array) json_decode( (string) @file_get_contents( CI_THEME_DIR . 'inc/site-text.json' ), true );
+	return $j;
+}
+/** Section ids in each page's default order: [ view => [ ids ] ]. */
+function ci_page_sections() {
+	$out = [];
+	foreach ( (array) ( ci_sections_json()['sections'] ?? [] ) as [ $id ] ) { $p = strstr( $id, '.', true ); if ( $p !== 'any' ) $out[ $p ][] = $id; }
+	foreach ( array_keys( CI_EVENT_VIEWS ) as $v ) $out[ $v ] = array_map( fn( $s ) => $v . '.' . $s, [ 'head', 'next', 'expect', 'dates', 'involved' ] );
+	return $out;
+}
+/** Wording key prefixes each section uses. */
+function ci_section_keys() {
+	$k = (array) ( ci_sections_json()['sectionKeys'] ?? [] );
+	foreach ( CI_EVENT_VIEWS as $v => $name ) {
+		$g = 'Event pages|' . $name;
+		$k[ "$v.head" ] = [ $g ]; $k[ "$v.next" ] = [ $g, 'Event pages|Shared › Next', 'Event pages|Shared › No next', 'Event pages|Shared › Full calendar' ];
+		$k[ "$v.expect" ] = array_values( array_filter( [ $g, 'Event pages|Shared › What to expect', $v === 'reviews' ? 'Event pages|Portfolio reviews ›' : '', $v === 'exhibitions' ? 'Partner with us|Sponsored studios › Example projects=' : '' ] ) );
+		$k[ "$v.dates" ] = [ 'Event pages|Shared › This season', 'Event pages|Shared › See every', 'Event pages|Shared › No more', 'Event pages|Shared › Past' ];
+		$k[ "$v.involved" ] = [ $g ];
+	}
+	return $k;
+}
+
+/* ---------- Blocks ---------- */
+add_action( 'init', function () {
+	$fv = fn( $rel ) => CI_THEME_VERSION . '.' . ( @filemtime( CI_THEME_DIR . $rel ) ?: 0 );
+	wp_register_script( 'ci-site-lib', CI_THEME_URI . 'assets/js/site.js', [], $fv( 'assets/js/site.js' ), true );
+	wp_add_inline_script( 'ci-site-lib', 'window.CI_EDITOR = true;', 'before' );
+	wp_register_script( 'ci-fields', CI_THEME_URI . 'assets/js/field-editor.js', [], $fv( 'assets/js/field-editor.js' ), true );
+	register_block_type( 'ci/section', [
+		'api_version' => 3, 'title' => 'Careers & Industry section', 'category' => 'careers-industry', 'editor_script' => 'ci-editor',
+		'attributes'  => [ 's' => [ 'type' => 'string', 'default' => 'any.text' ], 't' => [ 'type' => 'object', 'default' => [] ] ],
+		'supports'    => [ 'html' => false, 'reusable' => false, 'className' => false, 'customClassName' => false ],
+		'render_callback' => '__return_empty_string', // the page area draws <main>; site.js fills it from the blocks
+	] );
+	register_block_type( 'ci/guide-step', [
+		'api_version' => 3, 'title' => 'Guide step', 'category' => 'careers-industry', 'editor_script' => 'ci-editor', 'parent' => [ 'ci/section' ],
+		'attributes'  => [ 'kind' => [ 'type' => 'string', 'default' => 'resume' ], 'step' => [ 'type' => 'object', 'default' => CI_STEP_DEFAULT ] ],
+		'supports'    => [ 'html' => false, 'reusable' => false, 'className' => false, 'customClassName' => false ],
+		'render_callback' => '__return_empty_string',
+	] );
+}, 20 );
+
+/** Cleaned wording for a section: only known keys, HTML limited to simple tags. */
+function ci_clean_t( $t ) {
+	$f = ci_text_fields(); $out = [];
+	foreach ( (array) $t as $k => $v ) {
+		if ( ! isset( $f[ $k ] ) ) continue;
+		if ( $k === 'Text section|Button link' ) { $u = esc_url_raw( (string) $v ); if ( $u !== '' ) $out[ $k ] = $u; continue; }
+		$c = ci_text_clean( $v, $f[ $k ]['html'], $f[ $k ]['d'] );
+		if ( $c !== null && gettype( $c ) === gettype( $f[ $k ]['d'] ) ) $out[ $k ] = $c;
+	}
+	return $out;
+}
+/** A guide step: the step name, lead and highlight labels are shown as plain text; the rest takes simple HTML. */
+function ci_clean_step( $st ) {
+	$c = [];
+	foreach ( (array) $st as $k => $v ) {
+		if ( ! preg_match( '/^[a-z][a-z0-9_]{0,20}$/i', (string) $k ) ) continue;
+		$plain = in_array( $k, [ 'n', 'lead', 'k' ], true ) || ( $k === 'ann' );
+		$x = ci_text_clean( $v, ! $plain, null );
+		if ( $x !== null ) $c[ $k ] = $x;
+	}
+	return $c;
+}
+/** The page's sections, for site.js: [ [ s, t, steps? ] ]. */
+function ci_page_blocks( $post = null ) {
+	$post = get_post( $post );
+	if ( ! $post || ! has_block( 'ci/section', $post ) ) return [];
+	$out = [];
+	foreach ( parse_blocks( $post->post_content ) as $b ) {
+		if ( ( $b['blockName'] ?? '' ) !== 'ci/section' ) continue;
+		$s = preg_replace( '/[^a-z0-9.\-]/', '', (string) ( $b['attrs']['s'] ?? 'any.text' ) );
+		$x = [ 's' => $s, 't' => (object) ci_clean_t( $b['attrs']['t'] ?? [] ) ];
+		$steps = [];
+		foreach ( (array) $b['innerBlocks'] as $ib ) {
+			if ( ( $ib['blockName'] ?? '' ) !== 'ci/guide-step' ) continue;
+			$st = is_array( $ib['attrs']['step'] ?? null ) ? $ib['attrs']['step'] : CI_STEP_DEFAULT;
+			$c = ci_clean_step( $st );
+			if ( is_array( $c ) ) { if ( ! empty( $st['process'] ) ) $c['process'] = true; $steps[] = $c; }
+		}
+		if ( $steps ) $x['steps'] = $steps;
+		$out[] = $x;
+	}
+	return $out;
+}
+add_filter( 'ci_front_data', function ( $data ) {
+	$data['view'] = ci_current_view();
+	$data['version'] = CI_THEME_VERSION;
+	if ( is_singular() ) { $b = ci_page_blocks( get_queried_object() ); if ( $b ) $data['blocks'] = $b; }
+	return $data;
+} );
+
+/* ---------- Editor ---------- */
+add_action( 'enqueue_block_editor_assets', function () {
+	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	$views = []; foreach ( (array) get_option( 'ci_pages', [] ) as $v => $id ) $views[ (int) $id ] = $v;
+	$routes = []; foreach ( array_keys( ci_page_defs() ) as $v ) $routes[ $v ] = ci_page_url( $v );
+	$base = [ 'routes' => $routes, 'rest' => esc_url_raw( rest_url( 'ci/v1/' ) ), 'home' => home_url( '/' ) ];
+	if ( function_exists( 'cic_site_data' ) ) { $base['site'] = cic_site_data(); if ( function_exists( 'cic_events_for_site' ) ) $base['events'] = cic_events_for_site(); }
+	$skip = [ 'Resume guide|Steps', 'Portfolio guide|Opening steps', 'Portfolio guide|Closing steps' ]; // these are Guide step blocks now
+	$fields = []; foreach ( ci_text_fields() as $k => $f ) if ( strpos( $k, 'Header & footer|' ) !== 0 && ! in_array( $k, $skip, true ) ) $fields[] = [ 'k' => $k, 'd' => $f['d'], 'm' => $f['m'], 'html' => $f['html'] ];
+	$pages = []; foreach ( ci_page_defs() as $v => $d ) $pages[ $v ] = $d[0];
+	wp_add_inline_script( 'ci-editor', 'window.CI_ED = ' . wp_json_encode( [ 'base' => $base, 'fields' => $fields, 'views' => (object) $views, 'pages' => $pages ], JSON_UNESCAPED_UNICODE ) . ';', 'before' );
+} );
+/* The site's styles inside the editor canvas, so sections look as they do on the site. */
+add_action( 'enqueue_block_assets', function () {
+	if ( ! is_admin() ) return;
+	$fv = fn( $rel ) => CI_THEME_VERSION . '.' . ( @filemtime( CI_THEME_DIR . $rel ) ?: 0 );
+	if ( ! ci_has_local_inter() ) wp_enqueue_style( 'ci-inter', 'https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap', [], null );
+	wp_enqueue_style( 'ci-fonts', CI_THEME_URI . 'assets/css/fonts.css', [], $fv( 'assets/css/fonts.css' ) );
+	wp_enqueue_style( 'ci-site', CI_THEME_URI . 'assets/css/site.css', [ 'ci-fonts' ], $fv( 'assets/css/site.css' ) );
+	wp_enqueue_style( 'ci-editor-canvas', CI_THEME_URI . 'assets/css/editor-canvas.css', [ 'ci-site' ], $fv( 'assets/css/editor-canvas.css' ) );
+} );
+/* Side-panel styles live outside the canvas. */
+add_action( 'enqueue_block_editor_assets', function () {
+	wp_enqueue_style( 'ci-editor-panel', CI_THEME_URI . 'assets/css/editor-panel.css', [], CI_THEME_VERSION . '.' . ( @filemtime( CI_THEME_DIR . 'assets/css/editor-panel.css' ) ?: 0 ) );
+} );
+
+/* ---------- Switching old pages to sections ---------- */
+function ci_section_block( $id, $t, $steps = null ) {
+	$b = [ 'blockName' => 'ci/section', 'attrs' => [ 's' => $id ] + ( $t ? [ 't' => $t ] : [] ), 'innerBlocks' => [], 'innerHTML' => '', 'innerContent' => [] ];
+	if ( $steps !== null ) {
+		foreach ( $steps as $st ) $b['innerBlocks'][] = [ 'blockName' => 'ci/guide-step', 'attrs' => [ 'kind' => strstr( $id, '.', true ), 'step' => $st ], 'innerBlocks' => [], 'innerHTML' => '', 'innerContent' => [] ];
+		$b['innerContent'] = array_fill( 0, count( $b['innerBlocks'] ), null );
+	}
+	return $b;
+}
+function ci_view_to_sections( $view, $post ) {
+	$secs = ci_page_sections()[ $view ] ?? null; if ( ! $secs ) return '';
+	$keys = ci_section_keys(); $saved = (array) get_option( CI_TEXT_OPT, [] ); $f = ci_text_fields();
+	$val = fn( $k ) => array_key_exists( $k, $saved ) ? $saved[ $k ] : ( $f[ $k ]['d'] ?? null );
+	$blocks = [];
+	foreach ( $secs as $id ) {
+		$t = [];
+		foreach ( $saved as $k => $v ) foreach ( (array) ( $keys[ $id ] ?? [] ) as $p ) if ( $p !== '' && $p !== '-' && ( substr( $p, -1 ) === '=' ? $k === substr( $p, 0, -1 ) : strpos( $k, $p ) === 0 ) ) $t[ $k ] = $v;
+		if ( substr( $id, -5 ) === '.head' && $post && has_excerpt( $post ) ) {
+			// the page excerpt was the intro; keep it if it differs from the built-in one
+			foreach ( (array) ( $keys[ $id ] ?? [] ) as $p ) if ( substr( $p, -6 ) === '|Intro' || ( strpos( $p, 'Event pages|' ) === 0 ) ) {
+				$ex = ci_plain( $post->post_excerpt );
+				if ( substr( $p, -6 ) === '|Intro' && isset( $f[ $p ] ) && $ex !== ci_plain( $f[ $p ]['d'] ) ) $t[ $p ] = $ex;
+				if ( strpos( $p, 'Event pages|' ) === 0 && isset( $f[ $p ] ) ) { $o = $t[ $p ] ?? $f[ $p ]['d']; if ( is_array( $o ) && $ex !== ci_plain( $o['lede'] ?? '' ) ) { $o['lede'] = $ex; $t[ $p ] = $o; } }
+			}
+		}
+		$steps = null;
+		if ( $id === 'resume.guide' ) $steps = $val( 'Resume guide|Steps' );
+		if ( $id === 'portfolio.guide' ) $steps = array_merge( (array) $val( 'Portfolio guide|Opening steps' ), [ [ 'process' => true ] ], (array) $val( 'Portfolio guide|Closing steps' ) );
+		$blocks[] = ci_section_block( $id, $t, $steps );
+	}
+	return serialize_blocks( $blocks );
+}
+function ci_migrate_sections() {
+	foreach ( (array) get_option( 'ci_pages', [] ) as $view => $id ) {
+		$post = get_post( (int) $id );
+		if ( ! $post || has_block( 'ci/section', $post ) || ! preg_match( '/^\s*<!--\s*wp:ci\/view\s+\{[^}]*\}\s*\/-->\s*$/', $post->post_content ) ) continue;
+		$c = ci_view_to_sections( $view, $post );
+		if ( ! $c ) continue;
+		$had = has_filter( 'content_save_pre', 'wp_filter_post_kses' );
+		kses_remove_filters(); // the wording is cleaned when it's shown; don't let the save re-encode it
+		wp_update_post( [ 'ID' => $post->ID, 'post_content' => wp_slash( $c ) ] );
+		if ( $had ) kses_init_filters();
+	}
+	// Page wording now lives in the pages; only the footer stays in the option.
+	$saved = (array) get_option( CI_TEXT_OPT, [] );
+	update_option( CI_TEXT_OPT, array_filter( $saved, fn( $k ) => strpos( $k, 'Header & footer|' ) === 0, ARRAY_FILTER_USE_KEY ), true );
+}
+add_action( 'init', function () {
+	if ( get_option( 'ci_sections_v' ) === '1' || ! get_option( 'ci_pages' ) ) return;
+	update_option( 'ci_sections_v', '1', true );
+	ci_migrate_sections();
+}, 40 );

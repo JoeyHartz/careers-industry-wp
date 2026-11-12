@@ -1,0 +1,26 @@
+/* Careers & Industry: block side panel (wording fields). */
+.ci-pf-list { display: flex; flex-direction: column; gap: 14px; }
+.ci-pf { border-top: 1px solid #e0e0e0; padding-top: 10px; }
+.ci-pf-h { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; font-size: 12px; margin-bottom: 6px; }
+.ci-pf-d { font-size: 12px; color: #757575; margin: 0 0 8px; }
+.ci-pf-list .ci-in { width: 100%; max-width: 100%; box-sizing: border-box; min-width: 0; }
+.ci-pf-list, .ci-pf-list * { box-sizing: border-box; }
+.ci-pf-list textarea.ci-in { font-family: inherit; line-height: 1.4; resize: vertical; }
+.ci-pf-list .ci-num { width: 90px; }
+.ci-pf-list .ci-obj { display: flex; flex-direction: column; gap: 6px; }
+.ci-pf-list .ci-row { display: flex; flex-direction: column; gap: 2px; }
+.ci-pf-list .ci-lbl { font-size: 11px; color: #757575; }
+.ci-pf-list .ci-list { display: flex; flex-direction: column; gap: 6px; }
+.ci-pf-list .ci-item { border: 1px solid #e0e0e0; border-radius: 3px; padding: 6px 8px; background: #fafafa; }
+.ci-pf-list .ci-list.flat > .ci-item { display: flex; gap: 6px; align-items: center; padding: 3px 4px; background: #fff; }
+.ci-pf-list .ci-item-h { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+.ci-pf-list details.ci-item > summary { cursor: pointer; list-style: none; }
+.ci-pf-list details.ci-item > summary::-webkit-details-marker { display: none; }
+.ci-pf-list details.ci-item > summary b::before { content: '▸ '; color: #757575; }
+.ci-pf-list details.ci-item[open] > summary { margin-bottom: 6px; }
+.ci-pf-list details.ci-item[open] > summary b::before { content: '▾ '; }
+.ci-pf-list .ci-ctl { display: inline-flex; gap: 4px; flex: 0 0 auto; }
+.ci-pf-list .ci-ctl .button-link { background: none; border: 0; cursor: pointer; color: #2271b1; font-size: 13px; padding: 0 3px; }
+.ci-pf-list .ci-ctl .button-link:disabled { opacity: .3; }
+.ci-pf-list .ci-del { color: #b32d2e !important; }
+.ci-pf-list .ci-add { align-self: flex-start; }

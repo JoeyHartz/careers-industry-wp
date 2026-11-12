@@ -4,7 +4,8 @@
  *  - ci/header, ci/footer: site header and footer (server-rendered from inc/chrome.php)
  *  - ci/page: the main area of every template. Pages with a coded view render it; any other page
  *             (e.g. a privacy notice you add later) gets the site's page heading + your content.
- *  - ci/view: one coded section of the site (jobs board, guides, pathways, events…), drawn by assets/js/site.js.
+ *  - ci/section, ci/guide-step: a page's sections (see sections.php), drawn by assets/js/site.js.
+ *  - ci/view: the older one-piece page format, still drawn for pages that haven't been switched to sections.
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
@@ -20,20 +21,19 @@ add_filter( 'block_categories_all', function ( $cats ) {
 } );
 
 add_action( 'init', function () {
-	wp_register_script( 'ci-editor', CI_THEME_URI . 'assets/js/editor.js', [ 'wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor' ], CI_THEME_VERSION, true );
-	wp_add_inline_script( 'ci-editor', 'window.CI_VIEWS = ' . wp_json_encode( ci_views() ) . ';', 'before' );
+	wp_register_script( 'ci-editor', CI_THEME_URI . 'assets/js/editor.js', [ 'wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-data', 'wp-editor', 'ci-site-lib', 'ci-fields' ], CI_THEME_VERSION . '.' . ( @filemtime( CI_THEME_DIR . 'assets/js/editor.js' ) ?: 0 ), true );
 
 	register_block_type( 'ci/header', [ 'api_version' => 3, 'title' => 'Site header', 'category' => 'careers-industry', 'editor_script' => 'ci-editor', 'supports' => [ 'html' => false, 'inserter' => false ], 'render_callback' => fn() => ci_render_header() ] );
 	register_block_type( 'ci/footer', [ 'api_version' => 3, 'title' => 'Site footer', 'category' => 'careers-industry', 'editor_script' => 'ci-editor', 'supports' => [ 'html' => false, 'inserter' => false ], 'render_callback' => fn() => ci_render_footer() ] );
 	register_block_type( 'ci/page', [ 'api_version' => 3, 'title' => 'Page content', 'category' => 'careers-industry', 'editor_script' => 'ci-editor', 'supports' => [ 'html' => false, 'inserter' => false ], 'render_callback' => 'ci_render_page_area' ] );
 	register_block_type( 'ci/view', [
 		'api_version'     => 3,
-		'title'           => 'Careers & Industry section',
-		'description'     => 'A coded section of the site, such as the job board, a guide or the events calendar.',
+		'title'           => 'Careers & Industry page (old format)',
+		'description'     => 'A whole page drawn as one piece. Pages now use sections instead.',
 		'category'        => 'careers-industry',
 		'editor_script'   => 'ci-editor',
 		'attributes'      => [ 'view' => [ 'type' => 'string', 'default' => 'home' ] ],
-		'supports'        => [ 'html' => false, 'multiple' => false, 'reusable' => false ],
+		'supports'        => [ 'html' => false, 'multiple' => false, 'reusable' => false, 'inserter' => false ],
 		'render_callback' => 'ci_render_view',
 	] );
 } );
@@ -61,6 +61,7 @@ function ci_render_page_area() {
 	}
 	if ( is_singular() ) {
 		$post = get_queried_object();
+		if ( has_block( 'ci/section', $post ) ) return ci_render_view( [ 'view' => ci_current_view() ?: 'home' ] );
 		$content = apply_filters( 'the_content', get_post_field( 'post_content', $post ) );
 		if ( ! empty( $GLOBALS['ci_view_rendered'] ) ) return $content;
 		$lede = has_excerpt( $post ) ? ci_plain( get_the_excerpt( $post ) ) : '';

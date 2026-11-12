@@ -2,7 +2,7 @@
 /**
  * Site header, footer and overlays (job drawer, Quick find, toast).
  * Menus are edited in Appearance › Menus (see menus.php); ci_nav() below is the built-in navigation they start from.
- * Footer wording is edited in Careers & Industry › Site Text (ci_t()).
+ * Footer wording is edited in Appearance › Footer (ci_t()).
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 

@@ -50,6 +50,7 @@ function ci_current_view() {
 	if ( is_front_page() ) return 'home';
 	if ( ! is_singular() ) return '';
 	$post = get_queried_object();
+	if ( $post && function_exists( 'ci_view_for_page' ) && ( $v = ci_view_for_page( $post->ID ) ) ) return $v;
 	if ( $post && preg_match( '/<!--\s*wp:ci\/view\s+(\{[^}]*\})/', (string) $post->post_content, $m ) ) {
 		$a = json_decode( $m[1], true );
 		return is_array( $a ) ? (string) ( $a['view'] ?? '' ) : '';
@@ -77,7 +78,7 @@ function ci_create_pages() {
 			'post_parent'  => $parent_id,
 			'post_excerpt' => $lede,
 			'menu_order'   => $order,
-			'post_content' => '<!-- wp:ci/view {"view":"' . $view . '"} /-->',
+			'post_content' => ( function_exists( 'ci_view_to_sections' ) ? ci_view_to_sections( $view, null ) : '' ) ?: '<!-- wp:ci/view {"view":"' . $view . '"} /-->',
 		] );
 		if ( $id && ! is_wp_error( $id ) ) $ids[ $view ] = $id;
 	}

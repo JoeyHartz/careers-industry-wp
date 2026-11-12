@@ -1,13 +1,7 @@
-/*! Careers & Industry: Site Text editor (Careers & Industry › Site Text). Builds forms from each field's default wording. */
+/*! Careers & Industry: form fields built from a value's shape (text, lists, groups). Used by the block editor's side panel. */
 (function () {
   'use strict';
-  var DATA = JSON.parse(document.getElementById('ci-text-data').textContent);
-  var app = document.getElementById('ci-text-app'), form = document.getElementById('ci-text-form');
-  var F = {}; DATA.fields.forEach(function (f) { F[f.k] = f; });
-  var edits = {};
-  var OPEN = new Set(), SHUT = new Set();          // key -> working value (null = back to the original)
-  var group = DATA.group, query = '';
-
+  var OPEN = new Set(), SHUT = new Set();
   /* Labels for keys used in the guides and lists, when a field doesn't name its own. */
   var DICT = {
     role: 'Role', co: 'Company', dates: 'Dates', b: 'Bullet points', name: 'Name', sponsor: 'Sponsor or course', date: 'Date', pubT: 'Publications heading', pub: 'Publication or exhibition',
@@ -45,9 +39,6 @@
   var grp = function (k) { return k.split('|')[0]; };
   var lab = function (k) { return k.slice(k.indexOf('|') + 1); };
   var human = function (k) { return DICT[k] || String(k).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, function (c) { return c.toUpperCase(); }); };
-  function current(k) { var f = F[k]; return Object.prototype.hasOwnProperty.call(edits, k) ? (edits[k] === null ? f.d : edits[k]) : (f.v != null ? f.v : f.d); }
-  function isEdited(k) { var f = F[k]; return Object.prototype.hasOwnProperty.call(edits, k) ? edits[k] !== null && !same(edits[k], f.d) : f.v != null; }
-  function dirty() { return Object.keys(edits).filter(function (k) { var f = F[k], saved = f.v != null ? f.v : f.d; return !same(edits[k] === null ? f.d : edits[k], saved); }); }
   /* Entities read more easily as characters; saving turns & back into &amp; for fields that take HTML. */
   var show = function (s, html) { return html ? String(s).replace(/&amp;/g, '&') : String(s); };
 
@@ -121,84 +112,5 @@
   }
   function row(label, ed) { return el('div', { class: 'ci-row' }, [el('span', { class: 'ci-lbl', text: label }), ed]); }
 
-  function fieldCard(k) {
-    var f = F[k], card = el('div', { class: 'ci-field', 'data-k': k });
-    function draw() {
-      card.innerHTML = '';
-      var v = clone(current(k)), meta = f.m, help = typeof meta === 'string' ? meta : null, labels = partsLabels(meta);
-      var name = lab(k).split(' › ');
-      var status = Object.prototype.hasOwnProperty.call(edits, k) && dirty().indexOf(k) > -1 ? el('span', { class: 'ci-badge unsaved', text: 'Not saved yet' }) : (isEdited(k) ? el('span', { class: 'ci-badge', text: 'Edited' }) : null);
-      var acts = el('div', { class: 'ci-acts' });
-      if (isEdited(k)) acts.appendChild(el('button', { type: 'button', class: 'button-link', onclick: function () { edits[k] = null; draw(); refresh(); } }, ['Back to the original']));
-      if (f.h && f.h.length) {
-        var sel = el('select', { 'aria-label': 'Earlier versions' }, [el('option', { value: '', text: 'Earlier versions (' + f.h.length + ')' })].concat(f.h.map(function (h, i) { return el('option', { value: i, text: h.when + (h.u ? ' · ' + h.u : '') }); })));
-        sel.addEventListener('change', function () { if (sel.value === '') return; edits[k] = clone(f.h[+sel.value].v); draw(); refresh(); });
-        acts.appendChild(sel);
-      }
-      card.appendChild(el('div', { class: 'ci-field-h' }, [el('h3', {}, [name.length > 1 ? el('span', { class: 'ci-sub', text: name.slice(0, -1).join(' › ') + ' › ' }) : null, name[name.length - 1]]), status, acts]));
-      if (query) card.appendChild(el('p', { class: 'ci-where' }, ['On: ', el('a', { href: '#', onclick: function (e) { e.preventDefault(); query = ''; document.getElementById('ci-q').value = ''; group = grp(k); render(); } }, [grp(k)])]));
-      if (help) card.appendChild(el('p', { class: 'description', text: help }));
-      if (f.html && typeof v === 'string' && /<[a-z]/i.test(f.d)) card.appendChild(el('p', { class: 'description', text: 'Basic HTML is fine here: <i>italic</i>, <b>bold</b>, <br> for a line break.' }));
-      var setv = function (nv) { edits[k] = nv; mark(); };
-      function mark() { var b = card.querySelector('.ci-badge'); var d = dirty().indexOf(k) > -1; if (d && (!b || !b.classList.contains('unsaved'))) { var nb = el('span', { class: 'ci-badge unsaved', text: 'Not saved yet' }); if (b) b.replaceWith(nb); else card.querySelector('.ci-field-h h3').after(nb); } refresh(); }
-      card.appendChild(editor(v, labels, f.html, setv, function () { draw(); refresh(); }, null, k));
-    }
-    draw();
-    return card;
-  }
-
-  function matches(f) {
-    if (!query) return grp(f.k) === group;
-    var q = query.toLowerCase(), hay = f.k + ' ' + JSON.stringify(current(f.k)).replace(/&amp;/g, '&');
-    return hay.toLowerCase().indexOf(q) > -1;
-  }
-
-  function refresh() {
-    var n = dirty().length, b = document.getElementById('ci-save');
-    if (b) { b.disabled = !n; b.textContent = n ? 'Save ' + n + ' change' + (n === 1 ? '' : 's') : 'Saved'; }
-    DATA.groups.forEach(function (g) {
-      var a = app.querySelector('[data-g="' + g.replace(/"/g, '\\"') + '"] .ci-n'); if (!a) return;
-      var e = DATA.fields.filter(function (f) { return grp(f.k) === g && (isEdited(f.k) || dirty().indexOf(f.k) > -1); }).length;
-      a.textContent = e ? e + ' edited' : '';
-    });
-  }
-
-  function render() {
-    app.innerHTML = '';
-    var q = el('input', { type: 'search', id: 'ci-q', class: 'ci-q', placeholder: 'Find wording on any page…', value: query, 'aria-label': 'Find wording' });
-    q.addEventListener('input', function () { query = q.value.trim(); drawMain(); });
-    var save = el('button', { type: 'submit', class: 'button button-primary', id: 'ci-save' }, ['Saved']);
-    var nav = el('nav', { class: 'ci-nav', 'aria-label': 'Pages' }, DATA.groups.map(function (g) {
-      return el('a', { href: '#', 'data-g': g, class: g === group && !query ? 'cur' : '', onclick: function (e) { e.preventDefault(); group = g; query = ''; q.value = ''; document.getElementById('ci-text-g').value = g; render(); window.scrollTo(0, 0); } }, [g, el('span', { class: 'ci-n' })]);
-    }));
-    var main = el('div', { class: 'ci-main', id: 'ci-main' });
-    app.appendChild(el('div', { class: 'ci-bar' }, [q, save]));
-    app.appendChild(el('div', { class: 'ci-cols' }, [nav, main]));
-    drawMain(); refresh();
-  }
-  function drawMain() {
-    var main = document.getElementById('ci-main'); main.innerHTML = '';
-    app.querySelectorAll('.ci-nav a').forEach(function (a) { a.classList.toggle('cur', !query && a.dataset.g === group); });
-    var list = DATA.fields.filter(matches);
-    // Keep each section's fields together (lists are declared apart from the headings that introduce them).
-    var sec = function (f) { var p = lab(f.k).split(' › '); return p.length > 1 ? p.slice(0, -1).join(' › ') : '\u0000' + f.k; }, first = {};
-    list.forEach(function (f, i) { if (!(sec(f) in first)) first[sec(f)] = i; });
-    list = list.map(function (f, i) { return [first[sec(f)], i, f]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; });
-    if (query) main.appendChild(el('h2', { text: list.length + (list.length === 1 ? ' field mentions' : ' fields mention') + ' “' + query + '”' }));
-    else {
-      main.appendChild(el('div', { class: 'ci-gh' }, [el('h2', { text: group }), DATA.views[group] ? el('a', { href: DATA.views[group], target: '_blank', rel: 'noopener', class: 'button' }, ['View on the site ↗']) : null]));
-      if (GROUP_HELP[group]) main.appendChild(el('p', { class: 'ci-help', text: GROUP_HELP[group] }));
-    }
-    (query ? list.slice(0, 60) : list).forEach(function (f) { main.appendChild(fieldCard(f.k)); });
-    if (query && !list.length) main.appendChild(el('p', { text: 'No wording matches. Page titles and intros are edited in Pages; menus in Appearance › Menus.' }));
-  }
-
-  form.addEventListener('submit', function () {
-    var out = {}; dirty().forEach(function (k) { out[k] = edits[k]; });
-    document.getElementById('ci-text-changes').value = JSON.stringify(out);
-    document.getElementById('ci-text-g').value = group;
-    window.onbeforeunload = null;
-  });
-  window.onbeforeunload = function () { if (dirty().length) return 'You have unsaved changes.'; };
-  render();
+  window.CIFields = { editor: editor, el: el, labels: partsLabels, show: show, clone: clone, same: same, lab: lab };
 })();

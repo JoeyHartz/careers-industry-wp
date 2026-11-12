@@ -1,6 +1,6 @@
 /*! Careers & Industry theme: site script. Adapted from the Careers & Industry site prototype. */
 
-(function () {
+window.CI_SITE = function (CI_IN) {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -13,7 +13,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var ARR = '<span class="arr" aria-hidden="true">→</span>';
   /* WordPress bridge: page URLs, REST endpoints and live data, printed by the theme (inc/data.php). */
-  var CI = window.CI || {}, ROUTES = CI.routes || {}, SITE = CI.site || null, REST = CI.rest || '';
+  var CI = CI_IN || window.CI || {}, ROUTES = CI.routes || {}, SITE = CI.site || null, REST = CI.rest || '';
   var QS = (function () { try { return new URLSearchParams(location.search); } catch (e) { return { get: function () { return null; } }; } })();
   function routeUrl(r) {
     var p = String(r || 'home').split('/'), base = ROUTES[p[0]];
@@ -28,12 +28,29 @@
     return fetch(REST + path, { method: opts.method || 'GET', headers: h, body: opts.body ? JSON.stringify(opts.body) : undefined, cache: 'no-store', credentials: 'same-origin' })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.message || ('HTTP ' + r.status)); e.data = d; e.status = r.status; throw e; } return d; }); });
   }
-  /* Site text: wording edited in WordPress (Careers & Industry › Site Text). T(key, default) for text,
+  /* Site text: wording edited in the block editor (each section block keeps its own edits). T(key, default) for text,
      TD(key, default) for lists. The defaults below are the wording until someone edits it; tools/site-text.js
      reads them to build the editing screen, so keep each default a plain value. */
-  var TXO = CI.text || {};
-  function T(k, d) { return Object.prototype.hasOwnProperty.call(TXO, k) && TXO[k] != null ? TXO[k] : d; }
-  function TD(k, d) { var v = T(k, d); return (Array.isArray(d) ? Array.isArray(v) : typeof v === typeof d) ? v : d; }
+  var EDIT = !!CI.editor, VIEW = CI.view || '';
+  var BLOCKS = Array.isArray(CI.blocks) && CI.blocks.length ? CI.blocks : null;
+  var TXO = {};
+  if (BLOCKS) BLOCKS.forEach(function (b) { if (b && b.t) Object.keys(b.t).forEach(function (k) { TXO[k] = b.t[k]; }); });
+  if (CI.text) Object.keys(CI.text).forEach(function (k) { TXO[k] = CI.text[k]; });
+  function on(t, e, f, o) { if (!EDIT && t) t.addEventListener(e, f, o); }
+  function raw(k, d) { return Object.prototype.hasOwnProperty.call(TXO, k) && TXO[k] != null ? TXO[k] : d; }
+  /* In the editor, text comes back wrapped in invisible markers so the block can make it editable in place. */
+  var KEYLOG = [], MK = '\uE000', MM = '\uE001', ME_ = '\uE002';
+  function mark(s, k, path, d) { if (!EDIT || !CI.mark) return s; KEYLOG.push({ k: k, path: path, d: d }); return MK + (KEYLOG.length - 1) + MM + s + ME_; }
+  var isCode = function (s) { return /^[a-z0-9_#.\-]{0,14}$/.test(s); };
+  function markDeep(v, k, path, d) {
+    if (typeof v === 'string') return isCode(v) ? v : mark(v, k, path, d);
+    if (Array.isArray(v)) return v.map(function (x, i) { return markDeep(x, k, path.concat(i), d); });
+    if (v && typeof v === 'object') { var o = {}; Object.keys(v).forEach(function (x) { o[x] = markDeep(v[x], k, path.concat(x), d); }); return o; }
+    return v;
+  }
+  function T(k, d) { var v = raw(k, d); return typeof v === 'string' ? mark(v, k, null, d) : d; }
+  function TR(k, d) { var v = raw(k, d); return typeof v === 'string' ? v : d; }
+  function TD(k, d) { var v = raw(k, d); v = (Array.isArray(d) ? Array.isArray(v) : typeof v === typeof d) ? v : d; return EDIT && CI.mark ? markDeep(v, k, [], d) : v; }
   var DAY = 86400000;
   var today = new Date(); today.setHours(0, 0, 0, 0);
 
@@ -196,7 +213,7 @@
     var dst = (md > a && md < b) || (md === a && h >= 2) || (md === b && h < 2);
     return Date.UTC(y, mo, d, h + (dst ? 5 : 6), mi);
   }
-  var FAIR_AT = T('Fairs & events|The spring fair › Date and start time (Central, YYYY-MM-DD HH:MM)', '2027-02-10 10:00');
+  var FAIR_AT = TR('Fairs & events|The spring fair › Date and start time (Central, YYYY-MM-DD HH:MM)', '2027-02-10 10:00');
   var FAIR_TS = centralTs(FAIR_AT) || Date.UTC(2027, 1, 10, 16, 0, 0);
 
   /* ================= STATE ================= */
@@ -265,7 +282,8 @@
   function dlText(j) { return j.applyBy ? 'Apply by ' + fmtD(j.applyBy) : 'Rolling'; }
   function urgent(j) { return j.daysLeft != null && j.daysLeft <= 14; }
   function pageHead(num, aud, title, lede) {
-    if (CI.page) { if (CI.page.title) title = CI.page.title; if (CI.page.lede) lede = CI.page.lede; }
+    if (/^\d+$/.test(num)) { PAGE_NUM = num; SEC_N = 0; }
+    if (CI.page) { if (CI.page.title) title = CI.page.title; if (CI.page.lede && !BLOCKS) lede = CI.page.lede; }
     return '<section class="wrap phead"><div class="crumbs"><a href="#home">Home</a><span aria-hidden="true">/</span><span>' + esc(title) + '</span></div>' +
       '<p class="eyebrow">' + num + ' — ' + esc(aud) + '</p><h1><span class="ovf"><span>' + esc(title) + '</span></span></h1><p class="lede">' + esc(lede) + '</p></section>';
   }
@@ -304,9 +322,39 @@
     return '<div class="art" style="background:' + sets[0] + '">' + sets[1] + '<em style="color:' + sets[2] + '">IMAGE PLACEHOLDER</em></div>';
   }
 
-  /* ================= VIEWS ================= */
+  /* ================= VIEWS =================
+     Each page is a list of sections. In WordPress every section is a block (Careers & Industry section), so the
+     page's blocks decide which sections show, in what order, with what wording. Without blocks a page shows its
+     sections in the order they're registered here. */
   var V = {};
-  V.home = function () {
+  var SEC = {}, SEC_LIST = [], PAGE_NUM = '', SEC_N = 0, HOME_N = 0;
+  var PAGE_NUMS = { jobs: '01', credit: '02', events: '03', portfolio: '04', resume: '05', advising: '06', pathways: '07', partners: '08', contact: '09' };
+  function SECTION(id, title, fn, o) {
+    if (SEC[id]) return;
+    SEC[id] = { id: id, title: title, fn: fn, page: id.split('.')[0], multiple: !!(o && o.multiple), extra: !!(o && o.extra) };
+    SEC_LIST.push(SEC[id]);
+  }
+  function SN() { return PAGE_NUM ? String(+PAGE_NUM) + '.' + (++SEC_N) : ''; }
+  function HN() { return String(++HOME_N).padStart(2, '0'); }
+  function renderSection(b) {
+    var s = SEC[b.s]; if (!s) return '';
+    var save = TXO;
+    if (b.t && s.multiple) { TXO = Object.assign({}, TXO, b.t); }
+    try { return s.fn(b).replace(/^(\s*<[a-z]+)/i, '$1 data-sec="' + b.s + '"'); } finally { TXO = save; }
+  }
+  function pageHtml(page) {
+    PAGE_NUM = PAGE_NUMS[page] || ''; SEC_N = 0; HOME_N = 0;
+    var list = BLOCKS && VIEW === page ? BLOCKS : SEC_LIST.filter(function (x) { return x.page === page && !x.extra; }).map(function (x) { return { s: x.id }; });
+    return list.map(renderSection).join('');
+  }
+  function blockSteps(id) { var b = BLOCKS && BLOCKS.filter(function (x) { return x.s === id; })[0]; return b && Array.isArray(b.steps) && b.steps.length ? b.steps : null; }
+  SECTION('any.text', 'Text section', function () {
+    var bl = T('Text section|Button label', ''), bh = TR('Text section|Button link', '');
+    return split(T('Text section|Eyebrow', 'Section'), T('Text section|Heading', 'A new <i>section</i>'),
+      '<div class="lead-p">' + T('Text section|Text', '<p>Write the section’s text here.</p>') + '</div>' +
+      (bl ? '<a class="btn solid magnetic" href="' + esc(bh || '#contact') + '">' + bl + ' ' + ARR + '</a>' : ''));
+  }, { multiple: true, extra: true });
+  SECTION('home.hero', 'Hero', function () {
     var nx = upcoming[0];
     var track = PARTNERS.concat(PARTNERS).map(function (p) { return '<span>' + esc(p) + '</span><b aria-hidden="true">✺</b>'; }).join('');
     var chapters = PATH.map(function (p, i) {
@@ -320,26 +368,175 @@
       if (!e) return '';
       return '<a class="dcard c' + (i % 4) + '" href="#events" draggable="false"><span class="eyebrow" style="color:inherit">' + e.mon + ' · ' + esc(e.dow.toUpperCase()) + '</span><span class="d">' + e.day + '</span><h3>' + esc(e.t) + '</h3><span class="small">' + esc(e.time) + ' · ' + esc(e.loc) + '</span></a>';
     }).join('');
-    return '' +
-      '<section class="wrap hero"><p class="eyebrow">' + T('Home|Hero › Eyebrow', 'Industry Relations &amp; Careers · School of Art &amp; Design · Illinois') + '</p>' +
-      '<h1><span class="ln" style="--k:0"><span>' + T('Home|Hero › Headline, line 1', 'Getting hired') + '</span></span><span class="ln b" style="--k:1"><span>' + T('Home|Hero › Headline, line 2', 'in design,') + '</span></span><span class="ln i" style="--k:2"><span class="swash-wrap">' + T('Home|Hero › Headline, line 3', 'demystified.') + '<svg class="swash" viewBox="0 0 600 40" preserveAspectRatio="none" aria-hidden="true"><path d="M6 28 C 120 8, 260 36, 380 18 S 560 10, 594 22"/></svg></span></span></span></h1>' +
-      '<div class="hero-foot"><p class="lede">' + T('Home|Hero › Intro', 'Portfolios, resumes, internships and interviews, explained step by step. Know what employers look for, what to do next, and be ready when the right opportunity opens.') + '</p>' +
-      '<div class="finder"><label for="home-find">' + T('Home|Hero › Finder label', 'What are you working on?') + '</label><div class="find-field"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="home-find" type="text" autocomplete="off" placeholder="' + T('Home|Hero › Finder placeholder', 'Try “credit”') + '"></div><div class="find-chips" id="home-chips"></div></div></div></section>' +
-      '<section class="wrap" aria-label="This week"><div class="now" data-reveal>' +
-      '<a class="tile" href="#jobs"><span class="k" id="hj-k">Open roles · loading feed</span><span class="num tabnum" id="hj-n">…</span><div id="hj-list"><div class="skel" style="border:0;padding:6px 0"><span></span><span style="height:14px"></span></div></div><span class="go">' + T('Home|This week › Jobs tile link', 'Browse the board') + ' ' + ARR + '</span></a>' +
+    return '<section class="wrap hero"><p class="eyebrow">' +
+      T('Home|Hero › Eyebrow', 'Industry Relations &amp; Careers · School of Art &amp; Design · Illinois') +
+      '</p>' +
+      '<h1><span class="ln" style="--k:0"><span>' +
+      T('Home|Hero › Headline, line 1', 'Getting hired') +
+      '</span></span><span class="ln b" style="--k:1"><span>' +
+      T('Home|Hero › Headline, line 2', 'in design,') +
+      '</span></span><span class="ln i" style="--k:2"><span class="swash-wrap">' +
+      T('Home|Hero › Headline, line 3', 'demystified.') +
+      '<svg class="swash" viewBox="0 0 600 40" preserveAspectRatio="none" aria-hidden="true"><path d="M6 28 C 120 8, 260 36, 380 18 S 560 10, 594 22"/></svg></span></span></span></h1>' +
+      '<div class="hero-foot"><p class="lede">' +
+      T('Home|Hero › Intro', 'Portfolios, resumes, internships and interviews, explained step by step. Know what employers look for, what to do next, and be ready when the right opportunity opens.') +
+      '</p>' +
+      '<div class="finder"><label for="home-find">' +
+      T('Home|Hero › Finder label', 'What are you working on?') +
+      '</label><div class="find-field"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="home-find" type="text" autocomplete="off" placeholder="' +
+      T('Home|Hero › Finder placeholder', 'Try “credit”') +
+      '"></div><div class="find-chips" id="home-chips"></div></div></div></section>';
+  });
+  SECTION('home.week', 'This week', function () {
+    var nx = upcoming[0];
+    var track = PARTNERS.concat(PARTNERS).map(function (p) { return '<span>' + esc(p) + '</span><b aria-hidden="true">✺</b>'; }).join('');
+    var chapters = PATH.map(function (p, i) {
+      return '<li class="chapter" data-i="' + i + '"><span class="ch-num outline">' + String(i + 1).padStart(2, '0') + '</span><span class="when">' + esc(p[0]) + '</span><h3>' + esc(p[1]) + '</h3><p>' + esc(p[2]) + '</p><a class="btn magnetic" href="#' + p[4] + '" style="align-self:flex-start">' + esc(p[3]) + ' ' + ARR + '</a></li>';
+    }).join('');
+    var cards = WAYS.map(function (w, i) {
+      var meter = [1, 2, 3, 4, 5].map(function (x) { return '<span class="' + (x <= w[0] ? 'on' : '') + '"></span>'; }).join('');
+      return '<article class="scard s' + i + '" style="--i:' + i + '"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3>' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
+    }).join('');
+    var dcards = upcoming.slice(0, 7).map(function (e, i) {
+      if (!e) return '';
+      return '<a class="dcard c' + (i % 4) + '" href="#events" draggable="false"><span class="eyebrow" style="color:inherit">' + e.mon + ' · ' + esc(e.dow.toUpperCase()) + '</span><span class="d">' + e.day + '</span><h3>' + esc(e.t) + '</h3><span class="small">' + esc(e.time) + ' · ' + esc(e.loc) + '</span></a>';
+    }).join('');
+    return '<section class="wrap" aria-label="This week"><div class="now" data-reveal>' +
+      '<a class="tile" href="#jobs"><span class="k" id="hj-k">Open roles · loading feed</span><span class="num tabnum" id="hj-n">…</span><div id="hj-list"><div class="skel" style="border:0;padding:6px 0"><span></span><span style="height:14px"></span></div></div><span class="go">' +
+      T('Home|This week › Jobs tile link', 'Browse the board') +
+      ' ' +
+      ARR +
+      '</span></a>' +
       (nx ? '<a class="tile dark" href="#events"><span class="k">' + T('Home|This week › Calendar tile label', 'Next on the calendar') + '</span><span style="font:800 54px/.9 var(--serif);letter-spacing:-.04em">' + countdownDays(nx.dt) + '</span><b style="font:700 22px/1.15 var(--serif)">' + esc(nx.t) + '</b><span class="small" style="color:var(--mist)">' + nx.dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' · ' + esc(nx.time) + (nx.loc ? ' · ' + esc(nx.loc) : '') + '</span><span class="go">' + T('Home|This week › Calendar tile link', 'Full calendar') + ' ' + ARR + '</span></a>'
         : '<a class="tile dark" href="#events"><span class="k">' + T('Home|This week › Calendar tile label', 'Next on the calendar') + '</span><b style="font:700 30px/1.1 var(--serif)">' + T('Home|This week › Calendar tile when empty', 'New dates coming soon.') + '</b><span class="small" style="color:var(--mist)">' + T('Home|This week › Calendar tile when empty, detail', 'Workshops, reviews and fairs are added through the year.') + '</span><span class="go">' + T('Home|This week › Calendar tile link', 'Full calendar') + ' ' + ARR + '</span></a>') +
-      '<a class="tile hot" href="#expo"><span class="k">' + T('Home|This week › Expo tile label', 'Spring 2027 · Chicago') + '</span><span style="font:800 46px/.92 var(--serif);letter-spacing:-.04em">' + T('Home|This week › Expo tile headline', 'Illinois Design Expo') + '</span><span>' + T('Home|This week › Expo tile text', 'Employer fair by day, reception by evening. Date [TBA].') + '</span><span class="go">' + T('Home|This week › Expo tile link', 'Get involved') + ' ' + ARR + '</span></a>' +
-      '</div></section>' +
-      marquee('', T('Home|Partner names strip label', 'Students and alumni have joined') + ' ') +
-      '<section class="wrap path" aria-labelledby="path-h"><div class="path-aside"><p class="eyebrow">01 — ' + T('Home|The path, year by year › Eyebrow', 'For students') + '</p><h2 id="path-h">' + T('Home|The path, year by year › Heading', 'The path,<br><i>year by year.</i>') + '</h2>' +
-      '<div class="meter"><span class="pnum" id="pnum" aria-hidden="true">01</span><span class="pwhen" id="pwhen" aria-hidden="true">FIRST YEAR</span><div class="rail" aria-hidden="true"><span id="rail"></span></div><nav class="ticks" aria-label="Jump to a year">' + PATH.map(function (p, i) { return '<button type="button" data-action="path-go" data-i="' + i + '" aria-label="' + esc(p[0]) + '">' + esc(p[5] || p[0]) + '</button>'; }).join('') + '</nav></div></div>' +
-      '<ol class="path-list" id="path-list">' + chapters + '</ol></section>' +
-      '<section class="band" aria-labelledby="band-h"><div class="wrap"><p class="eyebrow">02 — ' + T('Home|For partners › Eyebrow', 'For industry partners') + '</p><h2 id="band-h">' + T('Home|For partners › Heading', 'Start small.<br><b>Stay for years.</b>') + '</h2><div class="stack" id="stack">' + cards + '</div></div></section>' +
-      '<section class="dates" aria-labelledby="dates-h"><div class="wrap dates-head"><div><p class="eyebrow">03 — Dates</p><h2 id="dates-h">' + T('Home|Dates › Heading', 'Mark the <i>dates.</i>') + '</h2></div><div class="arrows"><button type="button" data-action="scroll-dates" data-dir="-1" aria-label="Earlier dates">←</button><button type="button" data-action="scroll-dates" data-dir="1" aria-label="Later dates">→</button></div></div><div class="scroller" id="scroller">' + (dcards || '<p class="muted" style="padding:24px clamp(16px,4vw,56px)">' + T('Home|Dates › When there are no dates', 'New dates are added through the year.') + ' <a class="link" href="#events">' + T('Home|Dates › Calendar link', 'See the calendar') + '</a></p>') + '</div></section>' +
-      '<section class="wrap start" aria-labelledby="start-h"><h2 id="start-h" data-reveal>' + T('Home|Start here › Heading', 'Start <i>here.</i>') + '</h2><div class="start-grid" data-reveal style="--d:120ms">' +
-      '<a class="btn hot big magnetic" href="#jobs">' + T('Home|Start here › Button 1', 'Browse open roles') + ' ' + ARR + '</a><a class="btn solid big magnetic" href="#partners">' + T('Home|Start here › Button 2', 'Partner with us') + ' ' + ARR + '</a><a class="btn big magnetic" href="#contact">' + T('Home|Start here › Button 3', 'Ask a question') + ' ' + ARR + '</a></div></section>';
-  };
+      '<a class="tile hot" href="#expo"><span class="k">' +
+      T('Home|This week › Expo tile label', 'Spring 2027 · Chicago') +
+      '</span><span style="font:800 46px/.92 var(--serif);letter-spacing:-.04em">' +
+      T('Home|This week › Expo tile headline', 'Illinois Design Expo') +
+      '</span><span>' +
+      T('Home|This week › Expo tile text', 'Employer fair by day, reception by evening. Date [TBA].') +
+      '</span><span class="go">' +
+      T('Home|This week › Expo tile link', 'Get involved') +
+      ' ' +
+      ARR +
+      '</span></a>' +
+      '</div></section>';
+  });
+  SECTION('home.strip', 'Partner names strip', function () {
+    var nx = upcoming[0];
+    var track = PARTNERS.concat(PARTNERS).map(function (p) { return '<span>' + esc(p) + '</span><b aria-hidden="true">✺</b>'; }).join('');
+    var chapters = PATH.map(function (p, i) {
+      return '<li class="chapter" data-i="' + i + '"><span class="ch-num outline">' + String(i + 1).padStart(2, '0') + '</span><span class="when">' + esc(p[0]) + '</span><h3>' + esc(p[1]) + '</h3><p>' + esc(p[2]) + '</p><a class="btn magnetic" href="#' + p[4] + '" style="align-self:flex-start">' + esc(p[3]) + ' ' + ARR + '</a></li>';
+    }).join('');
+    var cards = WAYS.map(function (w, i) {
+      var meter = [1, 2, 3, 4, 5].map(function (x) { return '<span class="' + (x <= w[0] ? 'on' : '') + '"></span>'; }).join('');
+      return '<article class="scard s' + i + '" style="--i:' + i + '"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3>' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
+    }).join('');
+    var dcards = upcoming.slice(0, 7).map(function (e, i) {
+      if (!e) return '';
+      return '<a class="dcard c' + (i % 4) + '" href="#events" draggable="false"><span class="eyebrow" style="color:inherit">' + e.mon + ' · ' + esc(e.dow.toUpperCase()) + '</span><span class="d">' + e.day + '</span><h3>' + esc(e.t) + '</h3><span class="small">' + esc(e.time) + ' · ' + esc(e.loc) + '</span></a>';
+    }).join('');
+    return marquee('', T('Home|Partner names strip label', 'Students and alumni have joined') + ' ');
+  });
+  SECTION('home.path', 'The path, year by year', function () {
+    var nx = upcoming[0];
+    var track = PARTNERS.concat(PARTNERS).map(function (p) { return '<span>' + esc(p) + '</span><b aria-hidden="true">✺</b>'; }).join('');
+    var chapters = PATH.map(function (p, i) {
+      return '<li class="chapter" data-i="' + i + '"><span class="ch-num outline">' + String(i + 1).padStart(2, '0') + '</span><span class="when">' + esc(p[0]) + '</span><h3>' + esc(p[1]) + '</h3><p>' + esc(p[2]) + '</p><a class="btn magnetic" href="#' + p[4] + '" style="align-self:flex-start">' + esc(p[3]) + ' ' + ARR + '</a></li>';
+    }).join('');
+    var cards = WAYS.map(function (w, i) {
+      var meter = [1, 2, 3, 4, 5].map(function (x) { return '<span class="' + (x <= w[0] ? 'on' : '') + '"></span>'; }).join('');
+      return '<article class="scard s' + i + '" style="--i:' + i + '"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3>' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
+    }).join('');
+    var dcards = upcoming.slice(0, 7).map(function (e, i) {
+      if (!e) return '';
+      return '<a class="dcard c' + (i % 4) + '" href="#events" draggable="false"><span class="eyebrow" style="color:inherit">' + e.mon + ' · ' + esc(e.dow.toUpperCase()) + '</span><span class="d">' + e.day + '</span><h3>' + esc(e.t) + '</h3><span class="small">' + esc(e.time) + ' · ' + esc(e.loc) + '</span></a>';
+    }).join('');
+    return '<section class="wrap path" aria-labelledby="path-h"><div class="path-aside"><p class="eyebrow">' + HN() + ' — ' +
+      T('Home|The path, year by year › Eyebrow', 'For students') +
+      '</p><h2 id="path-h">' +
+      T('Home|The path, year by year › Heading', 'The path,<br><i>year by year.</i>') +
+      '</h2>' +
+      '<div class="meter"><span class="pnum" id="pnum" aria-hidden="true">01</span><span class="pwhen" id="pwhen" aria-hidden="true">FIRST YEAR</span><div class="rail" aria-hidden="true"><span id="rail"></span></div><nav class="ticks" aria-label="Jump to a year">' +
+      PATH.map(function (p, i) { return '<button type="button" data-action="path-go" data-i="' + i + '" aria-label="' + esc(p[0]) + '">' + esc(p[5] || p[0]) + '</button>'; }).join('') +
+      '</nav></div></div>' +
+      '<ol class="path-list" id="path-list">' +
+      chapters +
+      '</ol></section>';
+  });
+  SECTION('home.partners', 'For partners: ways in', function () {
+    var nx = upcoming[0];
+    var track = PARTNERS.concat(PARTNERS).map(function (p) { return '<span>' + esc(p) + '</span><b aria-hidden="true">✺</b>'; }).join('');
+    var chapters = PATH.map(function (p, i) {
+      return '<li class="chapter" data-i="' + i + '"><span class="ch-num outline">' + String(i + 1).padStart(2, '0') + '</span><span class="when">' + esc(p[0]) + '</span><h3>' + esc(p[1]) + '</h3><p>' + esc(p[2]) + '</p><a class="btn magnetic" href="#' + p[4] + '" style="align-self:flex-start">' + esc(p[3]) + ' ' + ARR + '</a></li>';
+    }).join('');
+    var cards = WAYS.map(function (w, i) {
+      var meter = [1, 2, 3, 4, 5].map(function (x) { return '<span class="' + (x <= w[0] ? 'on' : '') + '"></span>'; }).join('');
+      return '<article class="scard s' + i + '" style="--i:' + i + '"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3>' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
+    }).join('');
+    var dcards = upcoming.slice(0, 7).map(function (e, i) {
+      if (!e) return '';
+      return '<a class="dcard c' + (i % 4) + '" href="#events" draggable="false"><span class="eyebrow" style="color:inherit">' + e.mon + ' · ' + esc(e.dow.toUpperCase()) + '</span><span class="d">' + e.day + '</span><h3>' + esc(e.t) + '</h3><span class="small">' + esc(e.time) + ' · ' + esc(e.loc) + '</span></a>';
+    }).join('');
+    return '<section class="band" aria-labelledby="band-h"><div class="wrap"><p class="eyebrow">' + HN() + ' — ' +
+      T('Home|For partners › Eyebrow', 'For industry partners') +
+      '</p><h2 id="band-h">' +
+      T('Home|For partners › Heading', 'Start small.<br><b>Stay for years.</b>') +
+      '</h2><div class="stack" id="stack">' +
+      cards +
+      '</div></div></section>';
+  });
+  SECTION('home.dates', 'Dates', function () {
+    var nx = upcoming[0];
+    var track = PARTNERS.concat(PARTNERS).map(function (p) { return '<span>' + esc(p) + '</span><b aria-hidden="true">✺</b>'; }).join('');
+    var chapters = PATH.map(function (p, i) {
+      return '<li class="chapter" data-i="' + i + '"><span class="ch-num outline">' + String(i + 1).padStart(2, '0') + '</span><span class="when">' + esc(p[0]) + '</span><h3>' + esc(p[1]) + '</h3><p>' + esc(p[2]) + '</p><a class="btn magnetic" href="#' + p[4] + '" style="align-self:flex-start">' + esc(p[3]) + ' ' + ARR + '</a></li>';
+    }).join('');
+    var cards = WAYS.map(function (w, i) {
+      var meter = [1, 2, 3, 4, 5].map(function (x) { return '<span class="' + (x <= w[0] ? 'on' : '') + '"></span>'; }).join('');
+      return '<article class="scard s' + i + '" style="--i:' + i + '"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3>' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
+    }).join('');
+    var dcards = upcoming.slice(0, 7).map(function (e, i) {
+      if (!e) return '';
+      return '<a class="dcard c' + (i % 4) + '" href="#events" draggable="false"><span class="eyebrow" style="color:inherit">' + e.mon + ' · ' + esc(e.dow.toUpperCase()) + '</span><span class="d">' + e.day + '</span><h3>' + esc(e.t) + '</h3><span class="small">' + esc(e.time) + ' · ' + esc(e.loc) + '</span></a>';
+    }).join('');
+    return '<section class="dates" aria-labelledby="dates-h"><div class="wrap dates-head"><div><p class="eyebrow">' + HN() + ' — ' + T('Home|Dates › Eyebrow', 'Dates') + '</p><h2 id="dates-h">' +
+      T('Home|Dates › Heading', 'Mark the <i>dates.</i>') +
+      '</h2></div><div class="arrows"><button type="button" data-action="scroll-dates" data-dir="-1" aria-label="Earlier dates">←</button><button type="button" data-action="scroll-dates" data-dir="1" aria-label="Later dates">→</button></div></div><div class="scroller" id="scroller">' +
+      (dcards || '<p class="muted" style="padding:24px clamp(16px,4vw,56px)">' + T('Home|Dates › When there are no dates', 'New dates are added through the year.') + ' <a class="link" href="#events">' + T('Home|Dates › Calendar link', 'See the calendar') + '</a></p>') +
+      '</div></section>';
+  });
+  SECTION('home.start', 'Start here', function () {
+    var nx = upcoming[0];
+    var track = PARTNERS.concat(PARTNERS).map(function (p) { return '<span>' + esc(p) + '</span><b aria-hidden="true">✺</b>'; }).join('');
+    var chapters = PATH.map(function (p, i) {
+      return '<li class="chapter" data-i="' + i + '"><span class="ch-num outline">' + String(i + 1).padStart(2, '0') + '</span><span class="when">' + esc(p[0]) + '</span><h3>' + esc(p[1]) + '</h3><p>' + esc(p[2]) + '</p><a class="btn magnetic" href="#' + p[4] + '" style="align-self:flex-start">' + esc(p[3]) + ' ' + ARR + '</a></li>';
+    }).join('');
+    var cards = WAYS.map(function (w, i) {
+      var meter = [1, 2, 3, 4, 5].map(function (x) { return '<span class="' + (x <= w[0] ? 'on' : '') + '"></span>'; }).join('');
+      return '<article class="scard s' + i + '" style="--i:' + i + '"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3>' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
+    }).join('');
+    var dcards = upcoming.slice(0, 7).map(function (e, i) {
+      if (!e) return '';
+      return '<a class="dcard c' + (i % 4) + '" href="#events" draggable="false"><span class="eyebrow" style="color:inherit">' + e.mon + ' · ' + esc(e.dow.toUpperCase()) + '</span><span class="d">' + e.day + '</span><h3>' + esc(e.t) + '</h3><span class="small">' + esc(e.time) + ' · ' + esc(e.loc) + '</span></a>';
+    }).join('');
+    return '<section class="wrap start" aria-labelledby="start-h"><h2 id="start-h" data-reveal>' +
+      T('Home|Start here › Heading', 'Start <i>here.</i>') +
+      '</h2><div class="start-grid" data-reveal style="--d:120ms">' +
+      '<a class="btn hot big magnetic" href="#jobs">' +
+      T('Home|Start here › Button 1', 'Browse open roles') +
+      ' ' +
+      ARR +
+      '</a><a class="btn solid big magnetic" href="#partners">' +
+      T('Home|Start here › Button 2', 'Partner with us') +
+      ' ' +
+      ARR +
+      '</a><a class="btn big magnetic" href="#contact">' +
+      T('Home|Start here › Button 3', 'Ask a question') +
+      ' ' +
+      ARR +
+      '</a></div></section>';
+  });
 
   var JF = {
     prog: [['all', 'All'], ['Industrial Design', 'Industrial'], ['Graphic Design', 'Graphic'], ['UI/UX & Digital Product', 'UI/UX']],
@@ -352,16 +549,34 @@
   function chipRow(k, label) {
     return '<div class="fgroup"><span>' + label + '</span><div class="row" role="group" aria-label="' + label + '">' + JF[k].map(function (o) { return '<button class="chip" type="button" data-action="jf" data-k="' + k + '" data-v="' + esc(o[0]) + '" aria-pressed="' + (S[k] === o[0]) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div></div>';
   }
-  V.jobs = function () {
-    return pageHead('01', T('Open roles|Page label', 'For students'), 'Open roles', 'Internships, co-ops and entry-level roles for Industrial Design and Graphic Design students, including UI/UX and digital product roles, in the US and abroad. Checked every weekday morning; each listing links straight to the employer or the board it came from.') +
-      '<div class="wrap"><div class="split last"><aside class="filters" aria-label="Filters">' +
+  SECTION('jobs.head', 'Page heading', function () {
+    return pageHead('01', T('Open roles|Page label', 'For students'), 'Open roles', T('Open roles|Intro', 'Internships, co-ops and entry-level roles for Industrial Design and Graphic Design students, including UI/UX and digital product roles, in the US and abroad. Checked every weekday morning; each listing links straight to the employer or the board it came from.'));
+  });
+  SECTION('jobs.board', 'Job board', function () {
+    return '<div class="wrap"><div class="split"><aside class="filters" aria-label="Filters">' +
       '<div><span class="big-count tabnum" id="job-count">…</span><span style="display:block;font-weight:600" id="job-count-l">open positions</span></div>' +
-      chipRow('prog', T('Open roles|Filters › Program', 'PROGRAM')) + chipRow('level', T('Open roles|Filters › Type', 'TYPE')) + chipRow('region', T('Open roles|Filters › Where', 'WHERE')) +
-      '<div class="fgroup"><label for="job-q" style="display:block;font:700 12px/1 var(--sans);letter-spacing:.12em;margin-bottom:8px">' + T('Open roles|Filters › Search', 'SEARCH') + '</label><input class="search-in" id="job-q" type="search" placeholder="' + T('Open roles|Filters › Search placeholder', 'Company, title or city') + '" value="' + esc(S.jq) + '"></div>' +
-      '<label class="toggle"><input type="checkbox" id="t-saved" ' + (S.savedOnly ? 'checked' : '') + '><span class="sw" aria-hidden="true"></span>' + T('Open roles|Filters › Saved roles', 'Saved roles') + ' (<span id="saved-n">' + S.saved.length + '</span>)</label>' +
-      '<p class="small muted" style="margin:0">' + T('Open roles|Disclaimer', 'Listings are gathered by an automated search and can close without notice. Confirm dates, pay and eligibility on the employer’s site. For roles outside the US, check visa and work-authorization requirements with the employer and with Illinois International before applying.') + '</p>' +
+      chipRow('prog', T('Open roles|Filters › Program', 'PROGRAM')) +
+      chipRow('level', T('Open roles|Filters › Type', 'TYPE')) +
+      chipRow('region', T('Open roles|Filters › Where', 'WHERE')) +
+      '<div class="fgroup"><label for="job-q" style="display:block;font:700 12px/1 var(--sans);letter-spacing:.12em;margin-bottom:8px">' +
+      T('Open roles|Filters › Search', 'SEARCH') +
+      '</label><input class="search-in" id="job-q" type="search" placeholder="' +
+      T('Open roles|Filters › Search placeholder', 'Company, title or city') +
+      '" value="' +
+      esc(S.jq) +
+      '"></div>' +
+      '<label class="toggle"><input type="checkbox" id="t-saved" ' +
+      (S.savedOnly ? 'checked' : '') +
+      '><span class="sw" aria-hidden="true"></span>' +
+      T('Open roles|Filters › Saved roles', 'Saved roles') +
+      ' (<span id="saved-n">' +
+      S.saved.length +
+      '</span>)</label>' +
+      '<p class="small muted" style="margin:0">' +
+      T('Open roles|Disclaimer', 'Listings are gathered by an automated search and can close without notice. Confirm dates, pay and eligibility on the employer’s site. For roles outside the US, check visa and work-authorization requirements with the employer and with Illinois International before applying.') +
+      '</p>' +
       '</aside><div class="body"><div id="feed-status" role="status"></div><div id="job-list" aria-live="polite"></div><nav class="pager" id="job-pager" aria-label="Positions pages" hidden></nav></div></div></div>';
-  };
+  });
   function matchJob(j, q) {
     if (S.prog !== 'all' && !(j.program === S.prog || (j.program === 'ID + GD' && S.prog !== 'UI/UX & Digital Product'))) return false;
     if (S.level === 'Internship' && !(j.type === 'Internship' || j.type === 'Co-op')) return false;
@@ -421,11 +636,11 @@
     $('#hj-list').innerHTML = JOBS.slice(0, 3).map(function (j) { return '<div class="mini-job">' + tag(j.disc) + '<span style="min-width:0"><b style="display:block">' + esc(j.title) + '</b><span class="muted small">' + esc(j.company) + '</span></span><span class="small muted">' + (j.isNew ? 'New' : fmtD(j.found)) + '</span></div>'; }).join('');
   }
   function onFeed() {
-    if (current === 'jobs') renderJobs();
-    if (current === 'home') updateHomeJobs();
+    if ($('#job-list')) renderJobs();
+    if ($('#hj-n')) updateHomeJobs();
   }
 
-  V.credit = function () {
+  SECTION('credit.head', 'Page heading', function () {
     var facts = CREDIT_FACTS.map(function (f) {
       var attr = f.c != null ? ' data-count="' + f.c + '"' + (f.dec ? ' data-dec="' + f.dec + '"' : '') + (f.suf ? ' data-suf="' + esc(f.suf) + '"' : '') : '';
       return '<div class="fact"><span class="v tabnum"' + attr + '>' + esc(f.v) + '</span><b>' + esc(f.t) + '</b><span class="muted small">' + esc(f.d) + '</span></div>';
@@ -439,13 +654,88 @@
       var open = S.faq === i;
       return '<div class="faq-item' + (open ? ' open' : '') + '"><button class="faq-q" type="button" data-action="faq" data-i="' + i + '" aria-expanded="' + open + '" aria-controls="faq-' + i + '">' + esc(f[0]) + '<span class="pm" aria-hidden="true"></span></button><div class="faq-a" id="faq-' + i + '" role="region"><div><p>' + esc(f[1]) + '</p></div></div></div>';
     }).join('');
-    return pageHead('02', T('Internship credit|Page label', 'For students'), 'Internship credit', 'Earn academic credit for learning outside the curriculum through an external partner or sponsor, such as an internship, commission, fellowship or exhibition. Your program’s faculty decide whether an activity qualifies.') +
-      split('2.1', T('Internship credit|At a glance › Heading', 'At a <i>glance</i>'), '<div class="facts">' + facts + '</div>') +
-      split('2.2', T('Internship credit|Can I apply? › Heading', 'Can I <i>apply?</i>'), '<div class="elig"><div class="checks">' + checks + '</div><div class="result" id="elig-result" aria-live="polite"></div></div>') +
-      split('2.3', T('Internship credit|How to apply › Heading', 'How to <i>apply</i>'), '<ol class="steps" id="steps"><li class="line" aria-hidden="true"><span id="steps-line"></span></li>' + steps + '</ol><div class="forms"><span style="flex:999 1 260px">' + T('Internship credit|How to apply › Forms text', 'Submit your approved proposal on the Internship Study Form for your level.') + '</span><a class="btn hot" href="' + T('Internship credit|How to apply › Undergraduate form link', 'https://faa.illinois.edu') + '" target="_blank" rel="noopener">' + T('Internship credit|How to apply › Undergraduate form button', 'Undergraduate form') + ' ↗</a><a class="btn light" href="' + T('Internship credit|How to apply › Graduate form link', 'https://faa.illinois.edu') + '" target="_blank" rel="noopener">' + T('Internship credit|How to apply › Graduate form button', 'Graduate form') + ' ↗</a></div>') +
-      split('2.4', T('Internship credit|What can count › Heading', 'What can <i>count</i>'), '<div class="modes">' + modes + '</div>') +
-      split('2.5', T('Internship credit|Questions › Heading', 'Questions'), '<div class="faq">' + faqs + '</div>', ' last');
-  };
+    return pageHead('02', T('Internship credit|Page label', 'For students'), 'Internship credit', T('Internship credit|Intro', 'Earn academic credit for learning outside the curriculum through an external partner or sponsor, such as an internship, commission, fellowship or exhibition. Your program’s faculty decide whether an activity qualifies.'));
+  });
+  SECTION('credit.glance', 'At a glance', function () {
+    var facts = CREDIT_FACTS.map(function (f) {
+      var attr = f.c != null ? ' data-count="' + f.c + '"' + (f.dec ? ' data-dec="' + f.dec + '"' : '') + (f.suf ? ' data-suf="' + esc(f.suf) + '"' : '') : '';
+      return '<div class="fact"><span class="v tabnum"' + attr + '>' + esc(f.v) + '</span><b>' + esc(f.t) + '</b><span class="muted small">' + esc(f.d) + '</span></div>';
+    }).join('');
+    var checks = [T('Internship credit|Can I apply? › Checkbox 1', 'I’ve earned 30 or more credits toward my degree'), T('Internship credit|Can I apply? › Checkbox 2', 'I kept a 3.3 GPA or higher last semester'), T('Internship credit|Can I apply? › Checkbox 3', 'I’ll finish before my final semester')].map(function (t, i) {
+      return '<label class="toggle"><input type="checkbox" data-elig="' + i + '" ' + (S.elig[i] ? 'checked' : '') + '><span class="sw" aria-hidden="true"></span>' + esc(t) + '</label>';
+    }).join('');
+    var steps = CREDIT_STEPS.map(function (s, i) { return '<li class="step"><span class="n">' + (i + 1) + '</span><span><b>' + esc(s[0]) + '</b><span class="muted">' + esc(s[1]) + '</span></span></li>'; }).join('');
+    var modes = MODES.map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('');
+    var faqs = FAQS.map(function (f, i) {
+      var open = S.faq === i;
+      return '<div class="faq-item' + (open ? ' open' : '') + '"><button class="faq-q" type="button" data-action="faq" data-i="' + i + '" aria-expanded="' + open + '" aria-controls="faq-' + i + '">' + esc(f[0]) + '<span class="pm" aria-hidden="true"></span></button><div class="faq-a" id="faq-' + i + '" role="region"><div><p>' + esc(f[1]) + '</p></div></div></div>';
+    }).join('');
+    return split(SN(), T('Internship credit|At a glance › Heading', 'At a <i>glance</i>'), '<div class="facts">' + facts + '</div>');
+  });
+  SECTION('credit.apply', 'Can I apply?', function () {
+    var facts = CREDIT_FACTS.map(function (f) {
+      var attr = f.c != null ? ' data-count="' + f.c + '"' + (f.dec ? ' data-dec="' + f.dec + '"' : '') + (f.suf ? ' data-suf="' + esc(f.suf) + '"' : '') : '';
+      return '<div class="fact"><span class="v tabnum"' + attr + '>' + esc(f.v) + '</span><b>' + esc(f.t) + '</b><span class="muted small">' + esc(f.d) + '</span></div>';
+    }).join('');
+    var checks = [T('Internship credit|Can I apply? › Checkbox 1', 'I’ve earned 30 or more credits toward my degree'), T('Internship credit|Can I apply? › Checkbox 2', 'I kept a 3.3 GPA or higher last semester'), T('Internship credit|Can I apply? › Checkbox 3', 'I’ll finish before my final semester')].map(function (t, i) {
+      return '<label class="toggle"><input type="checkbox" data-elig="' + i + '" ' + (S.elig[i] ? 'checked' : '') + '><span class="sw" aria-hidden="true"></span>' + esc(t) + '</label>';
+    }).join('');
+    var steps = CREDIT_STEPS.map(function (s, i) { return '<li class="step"><span class="n">' + (i + 1) + '</span><span><b>' + esc(s[0]) + '</b><span class="muted">' + esc(s[1]) + '</span></span></li>'; }).join('');
+    var modes = MODES.map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('');
+    var faqs = FAQS.map(function (f, i) {
+      var open = S.faq === i;
+      return '<div class="faq-item' + (open ? ' open' : '') + '"><button class="faq-q" type="button" data-action="faq" data-i="' + i + '" aria-expanded="' + open + '" aria-controls="faq-' + i + '">' + esc(f[0]) + '<span class="pm" aria-hidden="true"></span></button><div class="faq-a" id="faq-' + i + '" role="region"><div><p>' + esc(f[1]) + '</p></div></div></div>';
+    }).join('');
+    return split(SN(), T('Internship credit|Can I apply? › Heading', 'Can I <i>apply?</i>'), '<div class="elig"><div class="checks">' + checks + '</div><div class="result" id="elig-result" aria-live="polite"></div></div>');
+  });
+  SECTION('credit.steps', 'How to apply', function () {
+    var facts = CREDIT_FACTS.map(function (f) {
+      var attr = f.c != null ? ' data-count="' + f.c + '"' + (f.dec ? ' data-dec="' + f.dec + '"' : '') + (f.suf ? ' data-suf="' + esc(f.suf) + '"' : '') : '';
+      return '<div class="fact"><span class="v tabnum"' + attr + '>' + esc(f.v) + '</span><b>' + esc(f.t) + '</b><span class="muted small">' + esc(f.d) + '</span></div>';
+    }).join('');
+    var checks = [T('Internship credit|Can I apply? › Checkbox 1', 'I’ve earned 30 or more credits toward my degree'), T('Internship credit|Can I apply? › Checkbox 2', 'I kept a 3.3 GPA or higher last semester'), T('Internship credit|Can I apply? › Checkbox 3', 'I’ll finish before my final semester')].map(function (t, i) {
+      return '<label class="toggle"><input type="checkbox" data-elig="' + i + '" ' + (S.elig[i] ? 'checked' : '') + '><span class="sw" aria-hidden="true"></span>' + esc(t) + '</label>';
+    }).join('');
+    var steps = CREDIT_STEPS.map(function (s, i) { return '<li class="step"><span class="n">' + (i + 1) + '</span><span><b>' + esc(s[0]) + '</b><span class="muted">' + esc(s[1]) + '</span></span></li>'; }).join('');
+    var modes = MODES.map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('');
+    var faqs = FAQS.map(function (f, i) {
+      var open = S.faq === i;
+      return '<div class="faq-item' + (open ? ' open' : '') + '"><button class="faq-q" type="button" data-action="faq" data-i="' + i + '" aria-expanded="' + open + '" aria-controls="faq-' + i + '">' + esc(f[0]) + '<span class="pm" aria-hidden="true"></span></button><div class="faq-a" id="faq-' + i + '" role="region"><div><p>' + esc(f[1]) + '</p></div></div></div>';
+    }).join('');
+    return split(SN(), T('Internship credit|How to apply › Heading', 'How to <i>apply</i>'), '<ol class="steps" id="steps"><li class="line" aria-hidden="true"><span id="steps-line"></span></li>' + steps + '</ol><div class="forms"><span style="flex:999 1 260px">' + T('Internship credit|How to apply › Forms text', 'Submit your approved proposal on the Internship Study Form for your level.') + '</span><a class="btn hot" href="' + T('Internship credit|How to apply › Undergraduate form link', 'https://faa.illinois.edu') + '" target="_blank" rel="noopener">' + T('Internship credit|How to apply › Undergraduate form button', 'Undergraduate form') + ' ↗</a><a class="btn light" href="' + T('Internship credit|How to apply › Graduate form link', 'https://faa.illinois.edu') + '" target="_blank" rel="noopener">' + T('Internship credit|How to apply › Graduate form button', 'Graduate form') + ' ↗</a></div>');
+  });
+  SECTION('credit.count', 'What can count', function () {
+    var facts = CREDIT_FACTS.map(function (f) {
+      var attr = f.c != null ? ' data-count="' + f.c + '"' + (f.dec ? ' data-dec="' + f.dec + '"' : '') + (f.suf ? ' data-suf="' + esc(f.suf) + '"' : '') : '';
+      return '<div class="fact"><span class="v tabnum"' + attr + '>' + esc(f.v) + '</span><b>' + esc(f.t) + '</b><span class="muted small">' + esc(f.d) + '</span></div>';
+    }).join('');
+    var checks = [T('Internship credit|Can I apply? › Checkbox 1', 'I’ve earned 30 or more credits toward my degree'), T('Internship credit|Can I apply? › Checkbox 2', 'I kept a 3.3 GPA or higher last semester'), T('Internship credit|Can I apply? › Checkbox 3', 'I’ll finish before my final semester')].map(function (t, i) {
+      return '<label class="toggle"><input type="checkbox" data-elig="' + i + '" ' + (S.elig[i] ? 'checked' : '') + '><span class="sw" aria-hidden="true"></span>' + esc(t) + '</label>';
+    }).join('');
+    var steps = CREDIT_STEPS.map(function (s, i) { return '<li class="step"><span class="n">' + (i + 1) + '</span><span><b>' + esc(s[0]) + '</b><span class="muted">' + esc(s[1]) + '</span></span></li>'; }).join('');
+    var modes = MODES.map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('');
+    var faqs = FAQS.map(function (f, i) {
+      var open = S.faq === i;
+      return '<div class="faq-item' + (open ? ' open' : '') + '"><button class="faq-q" type="button" data-action="faq" data-i="' + i + '" aria-expanded="' + open + '" aria-controls="faq-' + i + '">' + esc(f[0]) + '<span class="pm" aria-hidden="true"></span></button><div class="faq-a" id="faq-' + i + '" role="region"><div><p>' + esc(f[1]) + '</p></div></div></div>';
+    }).join('');
+    return split(SN(), T('Internship credit|What can count › Heading', 'What can <i>count</i>'), '<div class="modes">' + modes + '</div>');
+  });
+  SECTION('credit.faq', 'Questions', function () {
+    var facts = CREDIT_FACTS.map(function (f) {
+      var attr = f.c != null ? ' data-count="' + f.c + '"' + (f.dec ? ' data-dec="' + f.dec + '"' : '') + (f.suf ? ' data-suf="' + esc(f.suf) + '"' : '') : '';
+      return '<div class="fact"><span class="v tabnum"' + attr + '>' + esc(f.v) + '</span><b>' + esc(f.t) + '</b><span class="muted small">' + esc(f.d) + '</span></div>';
+    }).join('');
+    var checks = [T('Internship credit|Can I apply? › Checkbox 1', 'I’ve earned 30 or more credits toward my degree'), T('Internship credit|Can I apply? › Checkbox 2', 'I kept a 3.3 GPA or higher last semester'), T('Internship credit|Can I apply? › Checkbox 3', 'I’ll finish before my final semester')].map(function (t, i) {
+      return '<label class="toggle"><input type="checkbox" data-elig="' + i + '" ' + (S.elig[i] ? 'checked' : '') + '><span class="sw" aria-hidden="true"></span>' + esc(t) + '</label>';
+    }).join('');
+    var steps = CREDIT_STEPS.map(function (s, i) { return '<li class="step"><span class="n">' + (i + 1) + '</span><span><b>' + esc(s[0]) + '</b><span class="muted">' + esc(s[1]) + '</span></span></li>'; }).join('');
+    var modes = MODES.map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('');
+    var faqs = FAQS.map(function (f, i) {
+      var open = S.faq === i;
+      return '<div class="faq-item' + (open ? ' open' : '') + '"><button class="faq-q" type="button" data-action="faq" data-i="' + i + '" aria-expanded="' + open + '" aria-controls="faq-' + i + '">' + esc(f[0]) + '<span class="pm" aria-hidden="true"></span></button><div class="faq-a" id="faq-' + i + '" role="region"><div><p>' + esc(f[1]) + '</p></div></div></div>';
+    }).join('');
+    return split(SN(), T('Internship credit|Questions › Heading', 'Questions'), '<div class="faq">' + faqs + '</div>');
+  });
   function renderElig() {
     var r = $('#elig-result'); if (!r) return;
     var labels = [T('Internship credit|Can I apply? › Missing item 1', '30+ credits'), T('Internship credit|Can I apply? › Missing item 2', 'a 3.3 GPA'), T('Internship credit|Can I apply? › Missing item 3', 'time before your final semester')];
@@ -454,15 +744,34 @@
     else { r.className = 'result no'; r.innerHTML = '<span class="eyebrow" style="color:var(--accent-on-navy)">' + T('Internship credit|Can I apply? › Result: not yet, label', 'Not yet') + '</span><strong>' + T('Internship credit|Can I apply? › Result: not yet, heading start', 'Still needed:') + ' ' + esc(miss.join(', ')) + '.</strong><span style="color:var(--mist)">' + T('Internship credit|Can I apply? › Result: not yet, help', 'Not sure? An advisor can check your record with you.') + '</span>'; }
   }
 
-  V.events = function () {
+  SECTION('events.head', 'Page heading', function () {
     var chips = ['All', 'Students', 'Partners'].map(function (a) { return '<button class="chip" type="button" data-action="ev-aud" data-v="' + a + '" aria-pressed="' + (S.evAud === a) + '">' + a + '</button>'; }).join('');
-    return pageHead('03', T('Fairs & events|Page label', 'Students & partners'), 'Fairs & events', 'Career fairs, industry days, portfolio nights and the Illinois Design Expo in Chicago.') +
-      split('3.1 · ' + new Date(FAIR_TS).toLocaleDateString('en-US', { timeZone: 'America/Chicago', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).replace(/^(\w+), /, '$1 · '), T('Fairs & events|The spring fair › Heading', 'The spring <i>fair</i>'), '<div class="fair"><h3>' + T('Fairs & events|The spring fair › Name', 'FAA Spring Career &amp; Internship Fair') + '</h3><b>' + T('Fairs & events|The spring fair › Time and place', '10 am – 3 pm · Illini Union, Rooms A–C · Open to all FAA students') + '</b>' +
+    return pageHead('03', T('Fairs & events|Page label', 'Students & partners'), 'Fairs & events', T('Fairs & events|Intro', 'Career fairs, industry days, portfolio nights and the Illinois Design Expo in Chicago.'));
+  });
+  SECTION('events.fair', 'The spring fair', function () {
+    var chips = ['All', 'Students', 'Partners'].map(function (a) { return '<button class="chip" type="button" data-action="ev-aud" data-v="' + a + '" aria-pressed="' + (S.evAud === a) + '">' + a + '</button>'; }).join('');
+    return split(SN() + ' · ' + new Date(FAIR_TS).toLocaleDateString('en-US', { timeZone: 'America/Chicago', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).replace(/^(\w+), /, '$1 · '), T('Fairs & events|The spring fair › Heading', 'The spring <i>fair</i>'), '<div class="fair"><h3>' + T('Fairs & events|The spring fair › Name', 'FAA Spring Career &amp; Internship Fair') + '</h3><b>' + T('Fairs & events|The spring fair › Time and place', '10 am – 3 pm · Illini Union, Rooms A–C · Open to all FAA students') + '</b>' +
         '<div class="cd" id="cd" aria-label="Time until the fair"><div><b id="cd-d">0</b><span>DAYS</span></div><div><b id="cd-h">0</b><span>HOURS</span></div><div><b id="cd-m">0</b><span>MINUTES</span></div><div><b id="cd-s">0</b><span>SECONDS</span></div></div>' +
-        '<div class="tabs" role="tablist" id="fair-tabs"><button role="tab" type="button" data-action="fair-tab" data-v="students" aria-selected="' + (S.fairTab === 'students') + '">' + T('Fairs & events|The spring fair › Students tab', 'For students') + '</button><button role="tab" type="button" data-action="fair-tab" data-v="partners" aria-selected="' + (S.fairTab === 'partners') + '">' + T('Fairs & events|The spring fair › Partners tab', 'For partners') + '</button><span class="ind" aria-hidden="true"></span></div><div id="fair-panel"></div></div>') +
-      split('3.2 · ' + T('Fairs & events|Chicago Expo › Eyebrow', 'Spring 2027'), T('Fairs & events|Chicago Expo › Heading', 'Chicago <i>Expo</i>'), '<div class="expo"><span class="orb" aria-hidden="true"></span><span class="q" aria-hidden="true"></span><div style="flex:999 1 320px"><h3 style="margin:0 0 8px;font:700 40px/1 var(--serif)">' + T('Fairs & events|Chicago Expo › Name', 'Illinois Design Expo') + '</h3><span style="color:var(--mist)">' + T('Fairs & events|Chicago Expo › Text', 'A daytime employer fair and evening reception for Industrial Design and Graphic Design students, with portfolio reviews from visiting designers. Date [TBA].') + '</span></div><a class="btn hot magnetic" href="#expo">' + T('Fairs & events|Chicago Expo › Button', 'About the Expo') + ' ' + ARR + '</a></div>') +
-      '<div class="wrap"><div class="split last"><aside><p class="eyebrow">3.3</p><h2>' + T('Fairs & events|The season › Heading', 'The <i>season</i>') + '</h2><div class="row" role="group" aria-label="Audience" style="display:flex;flex-wrap:wrap;gap:6px">' + chips + '</div><p class="small muted" style="margin:0">' + T('Fairs & events|The season › Help', 'Open any event for details and to add it to your calendar.') + '</p><a class="link" href="' + esc(CAL_URL) + '" target="_blank" rel="noopener">' + T('Fairs & events|The season › Calendar link', 'Full Illinois calendar ↗') + '</a></aside><div class="body" id="ev-list" aria-live="polite"></div></div></div>';
-  };
+        '<div class="tabs" role="tablist" id="fair-tabs"><button role="tab" type="button" data-action="fair-tab" data-v="students" aria-selected="' + (S.fairTab === 'students') + '">' + T('Fairs & events|The spring fair › Students tab', 'For students') + '</button><button role="tab" type="button" data-action="fair-tab" data-v="partners" aria-selected="' + (S.fairTab === 'partners') + '">' + T('Fairs & events|The spring fair › Partners tab', 'For partners') + '</button><span class="ind" aria-hidden="true"></span></div><div id="fair-panel"></div></div>');
+  });
+  SECTION('events.expo', 'Chicago Expo', function () {
+    var chips = ['All', 'Students', 'Partners'].map(function (a) { return '<button class="chip" type="button" data-action="ev-aud" data-v="' + a + '" aria-pressed="' + (S.evAud === a) + '">' + a + '</button>'; }).join('');
+    return split(SN() + ' · ' + T('Fairs & events|Chicago Expo › Eyebrow', 'Spring 2027'), T('Fairs & events|Chicago Expo › Heading', 'Chicago <i>Expo</i>'), '<div class="expo"><span class="orb" aria-hidden="true"></span><span class="q" aria-hidden="true"></span><div style="flex:999 1 320px"><h3 style="margin:0 0 8px;font:700 40px/1 var(--serif)">' + T('Fairs & events|Chicago Expo › Name', 'Illinois Design Expo') + '</h3><span style="color:var(--mist)">' + T('Fairs & events|Chicago Expo › Text', 'A daytime employer fair and evening reception for Industrial Design and Graphic Design students, with portfolio reviews from visiting designers. Date [TBA].') + '</span></div><a class="btn hot magnetic" href="#expo">' + T('Fairs & events|Chicago Expo › Button', 'About the Expo') + ' ' + ARR + '</a></div>');
+  });
+  SECTION('events.season', 'The season (calendar)', function () {
+    var chips = ['All', 'Students', 'Partners'].map(function (a) { return '<button class="chip" type="button" data-action="ev-aud" data-v="' + a + '" aria-pressed="' + (S.evAud === a) + '">' + a + '</button>'; }).join('');
+    return '<div class="wrap"><div class="split"><aside><p class="eyebrow">' + SN() + '</p><h2>' +
+      T('Fairs & events|The season › Heading', 'The <i>season</i>') +
+      '</h2><div class="row" role="group" aria-label="Audience" style="display:flex;flex-wrap:wrap;gap:6px">' +
+      chips +
+      '</div><p class="small muted" style="margin:0">' +
+      T('Fairs & events|The season › Help', 'Open any event for details and to add it to your calendar.') +
+      '</p><a class="link" href="' +
+      esc(CAL_URL) +
+      '" target="_blank" rel="noopener">' +
+      T('Fairs & events|The season › Calendar link', 'Full Illinois calendar ↗') +
+      '</a></aside><div class="body" id="ev-list" aria-live="polite"></div></div></div>';
+  });
   function renderFairPanel() {
     var p = $('#fair-panel'); if (!p) return;
     var stu = TD('Fairs & events|The spring fair › Student checklist', [['Before', ['RSVP in Handshake to see the employer list', 'Update your resume and a one-page portfolio PDF', 'Attend a Portfolio Review Night']], ['At the fair', ['Bring a tablet or printed work samples', 'Prepare a 30-second introduction', 'Ask about credit-eligible internships']]], {_: ['Group heading', 'Items']});
@@ -493,17 +802,29 @@
     el.textContent = d; $('#cd-h').textContent = String(h).padStart(2, '0'); $('#cd-m').textContent = String(m).padStart(2, '0'); $('#cd-s').textContent = String(s).padStart(2, '0');
   }
 
-  V.portfolio = function () {
-    return pageHead('04', T('Portfolio|Page label', 'For students'), 'Portfolio', 'Build a portfolio project by project, with guidance for your program, then bring it in for review.') +
-      '<div class="wrap"><div class="rg-wrap"><div class="rg-head"><div><p class="eyebrow">4.1</p><h2>' + T('Portfolio|Page by page › Heading', 'Page by <i>page</i>') + '</h2></div><p class="muted">' + T('Portfolio|Page by page › Intro', 'Pick a design type, then scroll through an example portfolio as it comes together, from choosing your work to sending it out.') + '</p></div>' + pgSection() + '</div></div>' +
-      split('4.2', T('Portfolio|Student portfolios › Heading', 'Student <i>portfolios</i>'), '<p class="muted" style="margin:0 0 16px;max-width:60ch">' + T('Portfolio|Student portfolios › Intro', 'Portfolios from recent graduates, shared with their permission. Filter by major, then open one to see how they told the story of their work.') + '</p>' +
+  SECTION('portfolio.head', 'Page heading', function () {
+    return pageHead('04', T('Portfolio|Page label', 'For students'), 'Portfolio', T('Portfolio|Intro', 'Build a portfolio project by project, with guidance for your program, then bring it in for review.'));
+  });
+  SECTION('portfolio.guide', 'Portfolio guide', function () {
+    return '<div class="wrap"><div class="rg-wrap"><div class="rg-head"><div><p class="eyebrow">' + SN() + '</p><h2>' +
+      T('Portfolio|Page by page › Heading', 'Page by <i>page</i>') +
+      '</h2></div><p class="muted">' +
+      T('Portfolio|Page by page › Intro', 'Pick a design type, then scroll through an example portfolio as it comes together, from choosing your work to sending it out.') +
+      '</p></div>' +
+      pgSection() +
+      '</div></div>';
+  });
+  SECTION('portfolio.students', 'Student portfolios', function () {
+    return split(SN(), T('Portfolio|Student portfolios › Heading', 'Student <i>portfolios</i>'), '<p class="muted" style="margin:0 0 16px;max-width:60ch">' + T('Portfolio|Student portfolios › Intro', 'Portfolios from recent graduates, shared with their permission. Filter by major, then open one to see how they told the story of their work.') + '</p>' +
         '<div class="sp-f" role="group" aria-label="Filter portfolios by major">' + [['all', T('Portfolio|Student portfolios › All filter', 'All majors')]].concat(Object.keys(RGP).map(function (k) { return [k, RGP[k].label]; })).map(function (o) { return '<button class="chip" type="button" data-action="sp-f" data-f="' + o[0] + '" aria-pressed="' + ((RGP[S.spF] ? S.spF : 'all') === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
         '<p class="sp-count" id="sp-count" aria-live="polite"></p><div class="sp-grid" id="sp-grid"></div>' +
-        (SITE ? '' : '<div class="feed-status sample" style="margin-top:18px"><span class="dot" aria-hidden="true"></span><span><b>Sample layout.</b> Names, programs and covers are placeholders. Student portfolios are added here with each graduate’s permission.</span></div>')) +
-      split('4.3', T('Portfolio|Get feedback › Heading', 'Get <i>feedback</i>'), '<div style="display:flex;flex-wrap:wrap;gap:28px">' +
+        (SITE ? '' : '<div class="feed-status sample" style="margin-top:18px"><span class="dot" aria-hidden="true"></span><span><b>Sample layout.</b> Names, programs and covers are placeholders. Student portfolios are added here with each graduate’s permission.</span></div>'));
+  });
+  SECTION('portfolio.feedback', 'Get feedback', function () {
+    return split(SN(), T('Portfolio|Get feedback › Heading', 'Get <i>feedback</i>'), '<div style="display:flex;flex-wrap:wrap;gap:28px">' +
         '<div class="promo"><strong>' + T('Portfolio|Get feedback › Promo heading', 'Get eyes on <i>your work.</i>') + '</strong><span>' + T('Portfolio|Get feedback › Promo text', 'Next Portfolio Review Night: Wednesday, Jan 27, 6–8 pm, Art &amp; Design Building Room 302. Or book a 30-minute one-on-one.') + '</span><a class="btn solid magnetic" href="#advising" style="align-self:flex-start">' + T('Portfolio|Get feedback › Promo button', 'Book a review') + ' ' + ARR + '</a></div></div>' +
-        '<p class="muted" style="margin:22px 0 0">' + T('Portfolio|Get feedback › Resume note', 'Your resume travels with your portfolio.') + ' <a class="link" href="#resume">' + T('Portfolio|Get feedback › Resume link', 'Build it with the resume guide') + ' ' + ARR + '</a></p>', ' last');
-  };
+        '<p class="muted" style="margin:22px 0 0">' + T('Portfolio|Get feedback › Resume note', 'Your resume travels with your portfolio.') + ' <a class="link" href="#resume">' + T('Portfolio|Get feedback › Resume link', 'Build it with the resume guide') + ' ' + ARR + '</a></p>');
+  });
   // past student portfolios: placeholders until graduates give permission to share their work
   var SP = [
     ['id', 'BFA Industrial Design', '2025', 'PDF · 28 pages', 'Product design, sketching'],
@@ -541,13 +862,23 @@
         '<div class="sp-body"><h3>[Student name]</h3><p>' + p[1] + ' · ' + p[2] + '</p><p class="sp-k">' + p[4] + '</p><div class="sp-foot"><span>' + p[3] + '</span><span class="sp-tba">[Link TBA]</span></div></div></article>';
     }).join('') : '<p class="muted">No portfolios in this major yet.</p>';
   }
-  V.resume = function () {
-    return pageHead('05', T('Resume|Page label', 'For students'), 'Resume', 'Build a design resume section by section with the workshop template, then bring it in for feedback.') +
-      '<div class="wrap"><div class="rg-wrap"><div class="rg-head"><div><p class="eyebrow">5.1</p><h2>' + T('Resume|Section by section › Heading', 'Section by <i>section</i>') + '</h2></div><p class="muted">' + T('Resume|Section by section › Intro', 'Get a start on your resume before you bring it in for feedback. Pick your program, then scroll through each section of the workshop template and watch the example fill in.') + '</p></div>' + rgSection() + '</div></div>' +
-      split('5.2', T('Resume|Get feedback › Heading', 'Get <i>feedback</i>'), '<div style="display:flex;flex-wrap:wrap;gap:28px">' +
+  SECTION('resume.head', 'Page heading', function () {
+    return pageHead('05', T('Resume|Page label', 'For students'), 'Resume', T('Resume|Intro', 'Build a design resume section by section with the workshop template, then bring it in for feedback.'));
+  });
+  SECTION('resume.guide', 'Resume guide', function () {
+    return '<div class="wrap"><div class="rg-wrap"><div class="rg-head"><div><p class="eyebrow">' + SN() + '</p><h2>' +
+      T('Resume|Section by section › Heading', 'Section by <i>section</i>') +
+      '</h2></div><p class="muted">' +
+      T('Resume|Section by section › Intro', 'Get a start on your resume before you bring it in for feedback. Pick your program, then scroll through each section of the workshop template and watch the example fill in.') +
+      '</p></div>' +
+      rgSection() +
+      '</div></div>';
+  });
+  SECTION('resume.feedback', 'Get feedback', function () {
+    return split(SN(), T('Resume|Get feedback › Heading', 'Get <i>feedback</i>'), '<div style="display:flex;flex-wrap:wrap;gap:28px">' +
         '<div class="promo"><strong>' + T('Resume|Get feedback › Promo heading', 'Get a <i>second look.</i>') + '</strong><span>' + T('Resume|Get feedback › Promo text', 'Bring your resume and portfolio to the next Portfolio Review Night: Wednesday, Jan 27, 6–8 pm, Art &amp; Design Building Room 302. Or book a 30-minute one-on-one.') + '</span><a class="btn solid magnetic" href="#advising" style="align-self:flex-start">' + T('Resume|Get feedback › Promo button', 'Book a review') + ' ' + ARR + '</a></div></div>' +
-        '<p class="muted" style="margin:22px 0 0">' + T('Resume|Get feedback › Portfolio note', 'Your resume points to your portfolio.') + ' <a class="link" href="#portfolio">' + T('Resume|Get feedback › Portfolio link', 'See the portfolio guide') + ' ' + ARR + '</a></p>', ' last');
-  };
+        '<p class="muted" style="margin:22px 0 0">' + T('Resume|Get feedback › Portfolio note', 'Your resume points to your portfolio.') + ' <a class="link" href="#portfolio">' + T('Resume|Get feedback › Portfolio link', 'See the portfolio guide') + ' ' + ARR + '</a></p>');
+  });
   function renderPf() {
     var g = GUIDES[S.pfTab], p = $('#pf-panel'); if (!p) return;
     p.innerHTML = '<div class="guide" role="tabpanel"><span class="gl outline" aria-hidden="true">' + g[1] + '</span><ol>' + g[2].map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ol></div>';
@@ -569,15 +900,17 @@
     api('advising').then(function (d) { if (done) return; done = true; clearTimeout(slow); ADV = d; ADV_STATE = d && d.feedOk ? 'ok' : 'nofeed'; if (!ADV_SEL.format && d.formats && d.formats.length) ADV_SEL.format = d.formats[0].key; renderAdv(); })
       .catch(function (err) { if (done) return; done = true; clearTimeout(slow); if (window.console) console.warn('[Careers & Industry] Advising times failed to load:', err && err.message); ADV_STATE = 'error'; renderAdv(); });
   }
-  V.advising = function () {
-    var head = pageHead('06', T('Career advising|Page label', 'For students'), 'Career advising', ADV_LEDE);
-    if (ADV_DONE) {
-      return head + '<div class="wrap done"><h2>' + T('Career advising|Request sent › Heading', 'Request <i>sent.</i>') + '</h2><p style="font-size:21px;max-width:760px" class="muted">' + esc(ADV_DONE.when) + ' is held for you, ' + esc(ADV_DONE.first) + '. <b style="color:var(--ink)">' + T('Career advising|Request sent › Not confirmed yet', 'It isn’t confirmed yet.') + '</b> ' + T('Career advising|Request sent › What happens next', 'You’ll get a calendar invite at your illinois.edu email once it is, usually within a business day.') + '</p>' +
+  SECTION('advising.head', 'Page heading', function () {
+    return pageHead('06', T('Career advising|Page label', 'For students'), 'Career advising', T('Career advising|Intro', 'Book a one-on-one with Industry Relations & Careers: resumes, portfolios, internship credit, job searches and offers.'));
+  });
+  SECTION('advising.times', 'Step 1: pick a time', function () {
+    if (ADV_DONE) return '<div class="wrap done"><h2>' + T('Career advising|Request sent › Heading', 'Request <i>sent.</i>') + '</h2><p style="font-size:21px;max-width:760px" class="muted">' + esc(ADV_DONE.when) + ' is held for you, ' + esc(ADV_DONE.first) + '. <b style="color:var(--ink)">' + T('Career advising|Request sent › Not confirmed yet', 'It isn’t confirmed yet.') + '</b> ' + T('Career advising|Request sent › What happens next', 'You’ll get a calendar invite at your illinois.edu email once it is, usually within a business day.') + '</p>' +
         '<div style="display:flex;flex-wrap:wrap;gap:10px">' + (ME ? '<a class="btn hot" href="' + esc((ACCT.account || '') + '#advising') + '">See it in your account ' + ARR + '</a>' : '') + '<a class="btn solid" href="#portfolio">Prep your portfolio ' + ARR + '</a><a class="btn" href="#resume">Resume guide ' + ARR + '</a></div></div>';
-    }
-    return head +
-      split(T('Career advising|Step 1 › Eyebrow', 'Step 1'), T('Career advising|Step 1 › Heading', 'Pick a <i>time</i>'), '<div id="bk-times" aria-live="polite"></div>') +
-      split(T('Career advising|Step 2 › Eyebrow', 'Step 2'), T('Career advising|Step 2 › Heading', 'About <i>you</i>'), '<form id="bk-form" novalidate style="display:flex;flex-direction:column;gap:22px">' +
+    return split(T('Career advising|Step 1 › Eyebrow', 'Step 1'), T('Career advising|Step 1 › Heading', 'Pick a <i>time</i>'), '<div id="bk-times" aria-live="polite"></div>');
+  });
+  SECTION('advising.form', 'Step 2: about you', function () {
+    if (ADV_DONE) return '';
+    return split(T('Career advising|Step 2 › Eyebrow', 'Step 2'), T('Career advising|Step 2 › Heading', 'About <i>you</i>'), '<form id="bk-form" novalidate style="display:flex;flex-direction:column;gap:22px">' +
         '<div class="form-grid"><div class="field" id="bf-name"><label for="bk-name">Name *</label><input id="bk-name" type="text" autocomplete="name" value="' + esc(ME ? ME.name : '') + '"><span class="err" aria-live="polite"></span></div>' +
         '<div class="field" id="bf-email"><label for="bk-email">illinois.edu email *</label><input id="bk-email" type="email" autocomplete="email" placeholder="netid@illinois.edu" value="' + esc(ME && /@illinois\.edu$/i.test(ME.email) ? ME.email : '') + '"><span class="err" aria-live="polite"></span></div></div>' +
         '<div class="form-grid"><div class="field"><label for="bk-major">Major</label><select id="bk-major">' + opts(TD('Career advising|Form › Major choices', ['Industrial Design', 'Graphic Design', 'Other or undecided'], 'One per line')) + '</select><span class="err"></span></div>' +
@@ -588,8 +921,8 @@
         '<div class="hp" aria-hidden="true"><label for="bk-web">Leave this empty</label><input id="bk-web" type="text" tabindex="-1" autocomplete="off"></div>' +
         '<div class="confirm-bar"><button class="btn hot magnetic" type="submit" id="confirm" disabled>' + T('Career advising|Form › Button', 'Request this time') + ' ' + ARR + '</button><span id="slot-sum" style="font-weight:600">Pick a time to continue</span></div>' +
         '<p class="small muted" style="margin:0">' + T('Career advising|Form › Note under the button', 'Your time is held while it’s confirmed. You’ll get an email right away, then a calendar invite once it’s confirmed.') + '</p>' +
-        '</form>', ' last');
-  };
+        '</form>');
+  });
   function opts(list) { return list.map(function (o) { return '<option>' + esc(o) + '</option>'; }).join(''); }
   function advDays() { return ADV && ADV.days ? ADV.days.map(function (d) { return { date: d.date, label: d.label, dow: d.dow, slots: d.slots.filter(function (s) { return s.open; }) }; }).filter(function (d) { return d.slots.length; }) : []; }
   function renderAdv() {
@@ -628,7 +961,7 @@
     return s ? d0.dow + ', ' + d0.label.replace(/^\w+, /, '') + ' at ' + s.label : '';
   }
   function updateSlotSum() { var s = $('#slot-sum'); if (s) s.textContent = ADV_SEL.ts ? slotLabel() : 'Pick a time to continue'; var c = $('#confirm'); if (c) c.disabled = !ADV_SEL.ts; }
-  document.addEventListener('submit', function (e) {
+  on(document, 'submit', function (e) {
     if (e.target.id !== 'bk-form') return;
     e.preventDefault();
     var f = e.target, name = $('#bk-name').value.trim(), email = $('#bk-email').value.trim(), ok = true;
@@ -652,7 +985,7 @@
       });
   });
 
-  V.pathways = function () {
+  SECTION('pathways.head', 'Page heading', function () {
     var count = {}; OUTCOMES.forEach(function (o) { o[3].forEach(function (g) { g[1].forEach(function (r) { count[r] = (count[r] || 0) + 1; }); }); });
     var progs = OUTCOMES.map(function (o, i) {
       var n = 0; o[3].forEach(function (g) { n += g[1].length; });
@@ -662,13 +995,81 @@
     }).join('');
     var ladder = TD('Pathways|How titles grow', ['Intern or co-op', 'Junior or associate designer', 'Designer', 'Senior designer', 'Lead or principal designer', 'Design manager', 'Design director', 'Head or VP of design'], 'One per line');
     var track = PARTNERS.concat(PARTNERS).map(function (p) { return '<span>' + esc(p) + '</span><b aria-hidden="true">✺</b>'; }).join('');
-    return pageHead('07', T('Pathways|Page label', 'Everyone'), 'Pathways', 'Where a Graphic Design or Industrial Design degree can take you. Titles vary by company, so search for every version of the role you want.') +
-      '<div class="wrap" style="padding-top:28px"><p class="eyebrow">' + T('Pathways|How titles grow › Eyebrow', 'How titles grow') + '</p><ol class="pw-ladder" aria-label="A typical design career ladder">' + ladder.map(function (l, i) { return '<li><span>' + String(i + 1).padStart(2, '0') + '</span>' + esc(l) + '</li>'; }).join('') + '</ol>' +
-      '<div class="pw-find"><label for="pw-q">' + T('Pathways|Search › Label', 'Find a role or industry') + '</label><div class="find-field"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="pw-q" type="search" autocomplete="off" placeholder="' + T('Pathways|Search › Placeholder', 'Try “packaging”, “medical” or “director”') + '"></div><p class="muted small" id="pw-count" aria-live="polite"></p></div></div>' +
-      '<div class="wrap" style="padding-block:8px 24px">' + progs + '<p class="muted pw-empty" id="pw-empty" hidden>' + T('Pathways|Search › Nothing found', 'Nothing matches that search. Try a broader word, like “designer”, “brand” or “products”.') + '</p></div>' +
-      (PARTNERS.length ? '<div class="wrap" style="padding-top:32px"><p class="eyebrow" style="color:var(--ink)">' + T('Pathways|Partner names strip label', 'Students and alumni have joined') + '</p></div>' + marquee('margin-top:16px', '') : '') +
-      '<div class="wrap" style="padding-block:40px 96px;display:flex;flex-wrap:wrap;gap:10px"><a class="btn hot magnetic" href="#jobs">' + T('Pathways|Buttons › Students', 'Students: open roles') + ' ' + ARR + '</a><a class="btn magnetic" href="#advising">' + T('Pathways|Buttons › Advising', 'Talk through your options') + ' ' + ARR + '</a><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="Recruiting">' + T('Pathways|Buttons › Employers', 'Employers: recruit') + ' ' + ARR + '</button></div>';
-  };
+    return pageHead('07', T('Pathways|Page label', 'Everyone'), 'Pathways', T('Pathways|Intro', 'Where a Graphic Design or Industrial Design degree can take you. Titles vary by company, so search for every version of the role you want.'));
+  });
+  SECTION('pathways.ladder', 'How titles grow', function () {
+    var count = {}; OUTCOMES.forEach(function (o) { o[3].forEach(function (g) { g[1].forEach(function (r) { count[r] = (count[r] || 0) + 1; }); }); });
+    var progs = OUTCOMES.map(function (o, i) {
+      var n = 0; o[3].forEach(function (g) { n += g[1].length; });
+      return '<section class="pw" data-reveal aria-labelledby="pw-h' + i + '"><div class="pw-h"><p class="eyebrow">' + esc(o[1]) + '</p><h2 id="pw-h' + i + '">' + esc(o[0]) + '</h2><p class="muted pw-n" data-n="' + n + '" data-g="' + o[3].length + '">' + n + ' roles across ' + o[3].length + ' areas</p></div>' +
+        '<div class="pw-grid">' + o[3].map(function (g) { return '<div class="pw-g"><h3>' + esc(g[0]) + '</h3><ul>' + g[1].map(function (r) { return '<li data-r="' + esc(r.toLowerCase()) + '">' + esc(r) + (count[r] > 1 ? ' <span class="pw-both" title="Open to both majors">ID + GD</span>' : '') + '</li>'; }).join('') + '</ul></div>'; }).join('') + '</div>' +
+        '<div class="pw-ind"><h3>Industries <span>' + o[4].length + '</span></h3><p class="muted">' + esc(o[0]) + T('Pathways|Industries › Text after the program name', ' graduates work across almost every industry. A few of the places your work could live:') + '</p><ul>' + o[4].map(function (x) { return '<li data-r="' + esc(x.toLowerCase()) + '">' + esc(x) + '</li>'; }).join('') + '</ul></div></section>';
+    }).join('');
+    var ladder = TD('Pathways|How titles grow', ['Intern or co-op', 'Junior or associate designer', 'Designer', 'Senior designer', 'Lead or principal designer', 'Design manager', 'Design director', 'Head or VP of design'], 'One per line');
+    var track = PARTNERS.concat(PARTNERS).map(function (p) { return '<span>' + esc(p) + '</span><b aria-hidden="true">✺</b>'; }).join('');
+    return '<div class="wrap" style="padding-top:28px"><p class="eyebrow">' +
+      T('Pathways|How titles grow › Eyebrow', 'How titles grow') +
+      '</p><ol class="pw-ladder" aria-label="A typical design career ladder">' +
+      ladder.map(function (l, i) { return '<li><span>' + String(i + 1).padStart(2, '0') + '</span>' + esc(l) + '</li>'; }).join('') +
+      '</ol>' +
+      '<div class="pw-find"><label for="pw-q">' +
+      T('Pathways|Search › Label', 'Find a role or industry') +
+      '</label><div class="find-field"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="pw-q" type="search" autocomplete="off" placeholder="' +
+      T('Pathways|Search › Placeholder', 'Try “packaging”, “medical” or “director”') +
+      '"></div><p class="muted small" id="pw-count" aria-live="polite"></p></div></div>';
+  });
+  SECTION('pathways.programs', 'Programs: roles and industries', function () {
+    var count = {}; OUTCOMES.forEach(function (o) { o[3].forEach(function (g) { g[1].forEach(function (r) { count[r] = (count[r] || 0) + 1; }); }); });
+    var progs = OUTCOMES.map(function (o, i) {
+      var n = 0; o[3].forEach(function (g) { n += g[1].length; });
+      return '<section class="pw" data-reveal aria-labelledby="pw-h' + i + '"><div class="pw-h"><p class="eyebrow">' + esc(o[1]) + '</p><h2 id="pw-h' + i + '">' + esc(o[0]) + '</h2><p class="muted pw-n" data-n="' + n + '" data-g="' + o[3].length + '">' + n + ' roles across ' + o[3].length + ' areas</p></div>' +
+        '<div class="pw-grid">' + o[3].map(function (g) { return '<div class="pw-g"><h3>' + esc(g[0]) + '</h3><ul>' + g[1].map(function (r) { return '<li data-r="' + esc(r.toLowerCase()) + '">' + esc(r) + (count[r] > 1 ? ' <span class="pw-both" title="Open to both majors">ID + GD</span>' : '') + '</li>'; }).join('') + '</ul></div>'; }).join('') + '</div>' +
+        '<div class="pw-ind"><h3>Industries <span>' + o[4].length + '</span></h3><p class="muted">' + esc(o[0]) + T('Pathways|Industries › Text after the program name', ' graduates work across almost every industry. A few of the places your work could live:') + '</p><ul>' + o[4].map(function (x) { return '<li data-r="' + esc(x.toLowerCase()) + '">' + esc(x) + '</li>'; }).join('') + '</ul></div></section>';
+    }).join('');
+    var ladder = TD('Pathways|How titles grow', ['Intern or co-op', 'Junior or associate designer', 'Designer', 'Senior designer', 'Lead or principal designer', 'Design manager', 'Design director', 'Head or VP of design'], 'One per line');
+    var track = PARTNERS.concat(PARTNERS).map(function (p) { return '<span>' + esc(p) + '</span><b aria-hidden="true">✺</b>'; }).join('');
+    return '<div class="wrap" style="padding-block:8px 24px">' +
+      progs +
+      '<p class="muted pw-empty" id="pw-empty" hidden>' +
+      T('Pathways|Search › Nothing found', 'Nothing matches that search. Try a broader word, like “designer”, “brand” or “products”.') +
+      '</p></div>';
+  });
+  SECTION('pathways.strip', 'Partner names strip', function () {
+    var count = {}; OUTCOMES.forEach(function (o) { o[3].forEach(function (g) { g[1].forEach(function (r) { count[r] = (count[r] || 0) + 1; }); }); });
+    var progs = OUTCOMES.map(function (o, i) {
+      var n = 0; o[3].forEach(function (g) { n += g[1].length; });
+      return '<section class="pw" data-reveal aria-labelledby="pw-h' + i + '"><div class="pw-h"><p class="eyebrow">' + esc(o[1]) + '</p><h2 id="pw-h' + i + '">' + esc(o[0]) + '</h2><p class="muted pw-n" data-n="' + n + '" data-g="' + o[3].length + '">' + n + ' roles across ' + o[3].length + ' areas</p></div>' +
+        '<div class="pw-grid">' + o[3].map(function (g) { return '<div class="pw-g"><h3>' + esc(g[0]) + '</h3><ul>' + g[1].map(function (r) { return '<li data-r="' + esc(r.toLowerCase()) + '">' + esc(r) + (count[r] > 1 ? ' <span class="pw-both" title="Open to both majors">ID + GD</span>' : '') + '</li>'; }).join('') + '</ul></div>'; }).join('') + '</div>' +
+        '<div class="pw-ind"><h3>Industries <span>' + o[4].length + '</span></h3><p class="muted">' + esc(o[0]) + T('Pathways|Industries › Text after the program name', ' graduates work across almost every industry. A few of the places your work could live:') + '</p><ul>' + o[4].map(function (x) { return '<li data-r="' + esc(x.toLowerCase()) + '">' + esc(x) + '</li>'; }).join('') + '</ul></div></section>';
+    }).join('');
+    var ladder = TD('Pathways|How titles grow', ['Intern or co-op', 'Junior or associate designer', 'Designer', 'Senior designer', 'Lead or principal designer', 'Design manager', 'Design director', 'Head or VP of design'], 'One per line');
+    var track = PARTNERS.concat(PARTNERS).map(function (p) { return '<span>' + esc(p) + '</span><b aria-hidden="true">✺</b>'; }).join('');
+    return (PARTNERS.length ? '<div class="wrap" style="padding-top:32px"><p class="eyebrow" style="color:var(--ink)">' + T('Pathways|Partner names strip label', 'Students and alumni have joined') + '</p></div>' + marquee('margin-top:16px', '') : '');
+  });
+  SECTION('pathways.buttons', 'Buttons', function () {
+    var count = {}; OUTCOMES.forEach(function (o) { o[3].forEach(function (g) { g[1].forEach(function (r) { count[r] = (count[r] || 0) + 1; }); }); });
+    var progs = OUTCOMES.map(function (o, i) {
+      var n = 0; o[3].forEach(function (g) { n += g[1].length; });
+      return '<section class="pw" data-reveal aria-labelledby="pw-h' + i + '"><div class="pw-h"><p class="eyebrow">' + esc(o[1]) + '</p><h2 id="pw-h' + i + '">' + esc(o[0]) + '</h2><p class="muted pw-n" data-n="' + n + '" data-g="' + o[3].length + '">' + n + ' roles across ' + o[3].length + ' areas</p></div>' +
+        '<div class="pw-grid">' + o[3].map(function (g) { return '<div class="pw-g"><h3>' + esc(g[0]) + '</h3><ul>' + g[1].map(function (r) { return '<li data-r="' + esc(r.toLowerCase()) + '">' + esc(r) + (count[r] > 1 ? ' <span class="pw-both" title="Open to both majors">ID + GD</span>' : '') + '</li>'; }).join('') + '</ul></div>'; }).join('') + '</div>' +
+        '<div class="pw-ind"><h3>Industries <span>' + o[4].length + '</span></h3><p class="muted">' + esc(o[0]) + T('Pathways|Industries › Text after the program name', ' graduates work across almost every industry. A few of the places your work could live:') + '</p><ul>' + o[4].map(function (x) { return '<li data-r="' + esc(x.toLowerCase()) + '">' + esc(x) + '</li>'; }).join('') + '</ul></div></section>';
+    }).join('');
+    var ladder = TD('Pathways|How titles grow', ['Intern or co-op', 'Junior or associate designer', 'Designer', 'Senior designer', 'Lead or principal designer', 'Design manager', 'Design director', 'Head or VP of design'], 'One per line');
+    var track = PARTNERS.concat(PARTNERS).map(function (p) { return '<span>' + esc(p) + '</span><b aria-hidden="true">✺</b>'; }).join('');
+    return '<div class="wrap" style="padding-block:40px 96px;display:flex;flex-wrap:wrap;gap:10px"><a class="btn hot magnetic" href="#jobs">' +
+      T('Pathways|Buttons › Students', 'Students: open roles') +
+      ' ' +
+      ARR +
+      '</a><a class="btn magnetic" href="#advising">' +
+      T('Pathways|Buttons › Advising', 'Talk through your options') +
+      ' ' +
+      ARR +
+      '</a><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="Recruiting">' +
+      T('Pathways|Buttons › Employers', 'Employers: recruit') +
+      ' ' +
+      ARR +
+      '</button></div>';
+  });
   function filterPW() {
     var q = (($('#pw-q') || {}).value || '').trim().toLowerCase(), total = 0;
     $$('.pw').forEach(function (sec) {
@@ -682,9 +1083,9 @@
     $('#pw-count').textContent = q ? total + (total === 1 ? ' role or industry matches' : ' roles and industries match') + ' “' + q + '”' : '';
     $('#pw-empty').hidden = total > 0;
   }
-  document.addEventListener('input', function (e) { if (e.target && e.target.id === 'pw-q') filterPW(); });
+  on(document, 'input', function (e) { if (e.target && e.target.id === 'pw-q') filterPW(); });
 
-  V.partners = function () {
+  SECTION('partners.head', 'Page heading', function () {
     var cards = WAYS.map(function (w, i) {
       var meter = [1, 2, 3, 4, 5].map(function (x) { return '<span class="' + (x <= w[0] ? 'on' : '') + '"></span>'; }).join('');
       return '<article class="scard s' + i + '" style="--i:' + i + ';min-height:230px;border:1px solid var(--ink);box-shadow:0 -10px 28px rgba(19,41,75,.16)"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3 style="font-size:clamp(32px,3.4vw,48px)">' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
@@ -695,28 +1096,62 @@
       '<div><b class="eyebrow" style="color:var(--ink)">' + T('Partner with us|Sponsored studios › Partners receive, heading', 'Partners receive') + '</b>' + TD('Partner with us|Sponsored studios › Partners receive', ['10–16 student concepts with research documentation', 'Final presentation and process book', 'Early access to students for recruiting'], 'One per line').map(function (x) { return '<div style="padding:10px 0;border-top:1px solid var(--ink)">' + x + '</div>'; }).join('') + '</div></div>';
     var projs = PROJECTS.map(function (p) { return '<figure class="proj" style="margin:0">' + art(p[2]) + '<figcaption style="padding-top:10px"><b class="serif" style="display:block;font-size:20px">' + esc(p[0]) + '</b><span class="small muted">' + esc(p[1]) + '</span></figcaption></figure>'; }).join('');
     var tiers = TIERS.map(function (t) { return '<div class="tier ' + t[4] + '"><span class="eyebrow" style="color:inherit">' + esc(t[1]) + '</span><strong>' + esc(t[0]) + '</strong><span>' + esc(t[2]) + '</span>' + t[3].map(function (b) { return '<div class="li">' + esc(b) + '</div>'; }).join('') + '<button class="btn" type="button" data-action="inquire" data-interest="Sponsorship / giving" style="margin-top:auto;align-self:flex-start">' + T('Partner with us|Partnership levels › Button', 'Discuss this level') + ' ' + ARR + '</button></div>'; }).join('');
-    return pageHead('08', T('Partner with us|Page label', 'For industry partners'), 'Partner with us', 'From a single job posting to a multi-year program partnership, there’s a way to engage at every scale.') +
-      '<div class="wrap"><div class="split"><aside><p class="eyebrow">8.1</p><h2>' + T('Partner with us|Every way in, by time › Heading', 'Every way in, <i>by time</i>') + '</h2><p class="muted small" style="margin:0">' + T('Partner with us|Every way in, by time › Help', 'Scroll: each option stacks on the last, smallest commitment first.') + '</p></aside><div class="body"><div class="stack" id="stack">' + cards + '</div></div></div></div>' +
-      split('8.2 · ' + T('Partner with us|Sponsored studios › Eyebrow (dates)', 'Proposals due Apr 1 / Nov 1'), T('Partner with us|Sponsored studios › Heading', 'Sponsored <i>studios</i>'), '<div class="timeline" id="timeline"><span class="tl" aria-hidden="true"><span></span></span>' + tl + '</div>' + lists + '<div class="projects">' + projs + '</div>') +
-      split('8.3', T('Partner with us|Partnership levels › Heading', 'Partnership <i>levels</i>'), '<div class="tiers">' + tiers + '</div>', ' last');
-  };
+    return pageHead('08', T('Partner with us|Page label', 'For industry partners'), 'Partner with us', T('Partner with us|Intro', 'From a single job posting to a multi-year program partnership, there’s a way to engage at every scale.'));
+  });
+  SECTION('partners.ways', 'Every way in, by time', function () {
+    var cards = WAYS.map(function (w, i) {
+      var meter = [1, 2, 3, 4, 5].map(function (x) { return '<span class="' + (x <= w[0] ? 'on' : '') + '"></span>'; }).join('');
+      return '<article class="scard s' + i + '" style="--i:' + i + ';min-height:230px;border:1px solid var(--ink);box-shadow:0 -10px 28px rgba(19,41,75,.16)"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3 style="font-size:clamp(32px,3.4vw,48px)">' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
+    }).join('');
+    var tl = PROJ_STEPS.map(function (s, i) { return '<div class="tstep" style="--i:' + i + '"><span class="eyebrow">' + esc(s[0]) + '</span><b>' + esc(s[1]) + '</b><span class="muted small">' + esc(s[2]) + '</span></div>'; }).join('');
+    var lists = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;margin-top:32px">' +
+      '<div><b class="eyebrow" style="color:var(--ink)">' + T('Partner with us|Sponsored studios › Partners provide, heading', 'Partners provide') + '</b>' + TD('Partner with us|Sponsored studios › Partners provide', ['A design brief and point of contact', 'Kickoff, midterm, and final review participation', 'A project gift supporting materials and prototyping'], 'One per line').map(function (x) { return '<div style="padding:10px 0;border-top:1px solid var(--ink)">' + x + '</div>'; }).join('') + '</div>' +
+      '<div><b class="eyebrow" style="color:var(--ink)">' + T('Partner with us|Sponsored studios › Partners receive, heading', 'Partners receive') + '</b>' + TD('Partner with us|Sponsored studios › Partners receive', ['10–16 student concepts with research documentation', 'Final presentation and process book', 'Early access to students for recruiting'], 'One per line').map(function (x) { return '<div style="padding:10px 0;border-top:1px solid var(--ink)">' + x + '</div>'; }).join('') + '</div></div>';
+    var projs = PROJECTS.map(function (p) { return '<figure class="proj" style="margin:0">' + art(p[2]) + '<figcaption style="padding-top:10px"><b class="serif" style="display:block;font-size:20px">' + esc(p[0]) + '</b><span class="small muted">' + esc(p[1]) + '</span></figcaption></figure>'; }).join('');
+    var tiers = TIERS.map(function (t) { return '<div class="tier ' + t[4] + '"><span class="eyebrow" style="color:inherit">' + esc(t[1]) + '</span><strong>' + esc(t[0]) + '</strong><span>' + esc(t[2]) + '</span>' + t[3].map(function (b) { return '<div class="li">' + esc(b) + '</div>'; }).join('') + '<button class="btn" type="button" data-action="inquire" data-interest="Sponsorship / giving" style="margin-top:auto;align-self:flex-start">' + T('Partner with us|Partnership levels › Button', 'Discuss this level') + ' ' + ARR + '</button></div>'; }).join('');
+    return '<div class="wrap"><div class="split"><aside><p class="eyebrow">' + SN() + '</p><h2>' +
+      T('Partner with us|Every way in, by time › Heading', 'Every way in, <i>by time</i>') +
+      '</h2><p class="muted small" style="margin:0">' +
+      T('Partner with us|Every way in, by time › Help', 'Scroll: each option stacks on the last, smallest commitment first.') +
+      '</p></aside><div class="body"><div class="stack" id="stack">' +
+      cards +
+      '</div></div></div></div>';
+  });
+  SECTION('partners.studios', 'Sponsored studios', function () {
+    var cards = WAYS.map(function (w, i) {
+      var meter = [1, 2, 3, 4, 5].map(function (x) { return '<span class="' + (x <= w[0] ? 'on' : '') + '"></span>'; }).join('');
+      return '<article class="scard s' + i + '" style="--i:' + i + ';min-height:230px;border:1px solid var(--ink);box-shadow:0 -10px 28px rgba(19,41,75,.16)"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3 style="font-size:clamp(32px,3.4vw,48px)">' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
+    }).join('');
+    var tl = PROJ_STEPS.map(function (s, i) { return '<div class="tstep" style="--i:' + i + '"><span class="eyebrow">' + esc(s[0]) + '</span><b>' + esc(s[1]) + '</b><span class="muted small">' + esc(s[2]) + '</span></div>'; }).join('');
+    var lists = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;margin-top:32px">' +
+      '<div><b class="eyebrow" style="color:var(--ink)">' + T('Partner with us|Sponsored studios › Partners provide, heading', 'Partners provide') + '</b>' + TD('Partner with us|Sponsored studios › Partners provide', ['A design brief and point of contact', 'Kickoff, midterm, and final review participation', 'A project gift supporting materials and prototyping'], 'One per line').map(function (x) { return '<div style="padding:10px 0;border-top:1px solid var(--ink)">' + x + '</div>'; }).join('') + '</div>' +
+      '<div><b class="eyebrow" style="color:var(--ink)">' + T('Partner with us|Sponsored studios › Partners receive, heading', 'Partners receive') + '</b>' + TD('Partner with us|Sponsored studios › Partners receive', ['10–16 student concepts with research documentation', 'Final presentation and process book', 'Early access to students for recruiting'], 'One per line').map(function (x) { return '<div style="padding:10px 0;border-top:1px solid var(--ink)">' + x + '</div>'; }).join('') + '</div></div>';
+    var projs = PROJECTS.map(function (p) { return '<figure class="proj" style="margin:0">' + art(p[2]) + '<figcaption style="padding-top:10px"><b class="serif" style="display:block;font-size:20px">' + esc(p[0]) + '</b><span class="small muted">' + esc(p[1]) + '</span></figcaption></figure>'; }).join('');
+    var tiers = TIERS.map(function (t) { return '<div class="tier ' + t[4] + '"><span class="eyebrow" style="color:inherit">' + esc(t[1]) + '</span><strong>' + esc(t[0]) + '</strong><span>' + esc(t[2]) + '</span>' + t[3].map(function (b) { return '<div class="li">' + esc(b) + '</div>'; }).join('') + '<button class="btn" type="button" data-action="inquire" data-interest="Sponsorship / giving" style="margin-top:auto;align-self:flex-start">' + T('Partner with us|Partnership levels › Button', 'Discuss this level') + ' ' + ARR + '</button></div>'; }).join('');
+    return split(SN() + ' · ' + T('Partner with us|Sponsored studios › Eyebrow (dates)', 'Proposals due Apr 1 / Nov 1'), T('Partner with us|Sponsored studios › Heading', 'Sponsored <i>studios</i>'), '<div class="timeline" id="timeline"><span class="tl" aria-hidden="true"><span></span></span>' + tl + '</div>' + lists + '<div class="projects">' + projs + '</div>');
+  });
+  SECTION('partners.levels', 'Partnership levels', function () {
+    var cards = WAYS.map(function (w, i) {
+      var meter = [1, 2, 3, 4, 5].map(function (x) { return '<span class="' + (x <= w[0] ? 'on' : '') + '"></span>'; }).join('');
+      return '<article class="scard s' + i + '" style="--i:' + i + ';min-height:230px;border:1px solid var(--ink);box-shadow:0 -10px 28px rgba(19,41,75,.16)"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3 style="font-size:clamp(32px,3.4vw,48px)">' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
+    }).join('');
+    var tl = PROJ_STEPS.map(function (s, i) { return '<div class="tstep" style="--i:' + i + '"><span class="eyebrow">' + esc(s[0]) + '</span><b>' + esc(s[1]) + '</b><span class="muted small">' + esc(s[2]) + '</span></div>'; }).join('');
+    var lists = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;margin-top:32px">' +
+      '<div><b class="eyebrow" style="color:var(--ink)">' + T('Partner with us|Sponsored studios › Partners provide, heading', 'Partners provide') + '</b>' + TD('Partner with us|Sponsored studios › Partners provide', ['A design brief and point of contact', 'Kickoff, midterm, and final review participation', 'A project gift supporting materials and prototyping'], 'One per line').map(function (x) { return '<div style="padding:10px 0;border-top:1px solid var(--ink)">' + x + '</div>'; }).join('') + '</div>' +
+      '<div><b class="eyebrow" style="color:var(--ink)">' + T('Partner with us|Sponsored studios › Partners receive, heading', 'Partners receive') + '</b>' + TD('Partner with us|Sponsored studios › Partners receive', ['10–16 student concepts with research documentation', 'Final presentation and process book', 'Early access to students for recruiting'], 'One per line').map(function (x) { return '<div style="padding:10px 0;border-top:1px solid var(--ink)">' + x + '</div>'; }).join('') + '</div></div>';
+    var projs = PROJECTS.map(function (p) { return '<figure class="proj" style="margin:0">' + art(p[2]) + '<figcaption style="padding-top:10px"><b class="serif" style="display:block;font-size:20px">' + esc(p[0]) + '</b><span class="small muted">' + esc(p[1]) + '</span></figcaption></figure>'; }).join('');
+    var tiers = TIERS.map(function (t) { return '<div class="tier ' + t[4] + '"><span class="eyebrow" style="color:inherit">' + esc(t[1]) + '</span><strong>' + esc(t[0]) + '</strong><span>' + esc(t[2]) + '</span>' + t[3].map(function (b) { return '<div class="li">' + esc(b) + '</div>'; }).join('') + '<button class="btn" type="button" data-action="inquire" data-interest="Sponsorship / giving" style="margin-top:auto;align-self:flex-start">' + T('Partner with us|Partnership levels › Button', 'Discuss this level') + ' ' + ARR + '</button></div>'; }).join('');
+    return split(SN(), T('Partner with us|Partnership levels › Heading', 'Partnership <i>levels</i>'), '<div class="tiers">' + tiers + '</div>');
+  });
 
-  V.contact = function () {
-    if (S.sent) {
-      return pageHead('09', T('Contact|Page label', 'Everyone'), 'Start an inquiry', 'Tell us what you’re looking for. Industry Relations follows up within three business days.') +
-        '<div class="wrap done"><h2>' + T('Contact|Sent › Heading start', 'Thanks,') + ' <i>' + esc(S.sent.first) + '.</i></h2><p style="font-size:21px;max-width:720px" class="muted">' + T('Contact|Sent › Text start', 'We received your note about') + ' <b style="color:var(--ink)">' + esc(S.sent.interest) + '</b>. Industry Relations will follow up ' + esc(FOLLOWUP) + ' at ' + esc(S.sent.email) + '.</p><div style="display:flex;flex-wrap:wrap;gap:10px">' + (ME ? '<a class="btn hot" href="' + esc((ACCT.account || '') + '#advising') + '">See it in your account ' + ARR + '</a>' : '') + '<button class="btn solid" type="button" data-action="new-inquiry">' + T('Contact|Sent › Send another', 'Send another') + '</button></div></div>';
-    }
+  SECTION('contact.head', 'Page heading', function () {
+    return pageHead('09', T('Contact|Page label', 'Everyone'), 'Start an inquiry', T('Contact|Intro', 'Tell us what you’re looking for. Industry Relations follows up within three business days.'));
+  });
+  SECTION('contact.form', 'Inquiry form', function () {
+    if (S.sent) return '<div class="wrap done"><h2>' + T('Contact|Sent › Heading start', 'Thanks,') + ' <i>' + esc(S.sent.first) + '.</i></h2><p style="font-size:21px;max-width:720px" class="muted">' + T('Contact|Sent › Text start', 'We received your note about') + ' <b style="color:var(--ink)">' + esc(S.sent.interest) + '</b>. Industry Relations will follow up ' + esc(FOLLOWUP) + ' at ' + esc(S.sent.email) + '.</p><div style="display:flex;flex-wrap:wrap;gap:10px">' + (ME ? '<a class="btn hot" href="' + esc((ACCT.account || '') + '#advising') + '">See it in your account ' + ARR + '</a>' : '') + '<button class="btn solid" type="button" data-action="new-inquiry">' + T('Contact|Sent › Send another', 'Send another') + '</button></div></div>';
     var chips = INTERESTS.map(function (t) { return '<button class="chip" type="button" data-action="interest" data-v="' + esc(t) + '" aria-pressed="' + (S.interest === t) + '">' + esc(t) + '</button>'; }).join('');
-    return pageHead('09', T('Contact|Page label', 'Everyone'), 'Start an inquiry', 'Tell us what you’re looking for. Industry Relations follows up within three business days.') +
-      '<div class="wrap"><div class="split last"><aside><p class="eyebrow">9.1</p><h2>' + T('Contact|Write to us › Heading', 'Write <i>to us</i>') + '</h2><p class="muted" style="margin:0">' + T('Contact|Write to us › Text', 'Students, partners and alumni all start here.') + '</p>' + (SITE && SITE.email ? '<div class="copy"><code id="email-text">' + esc(SITE.email) + '</code><button class="chip" type="button" data-action="copy">Copy</button></div>' : '') + '</aside>' +
-      '<form class="body" id="inq" novalidate style="display:flex;flex-direction:column;gap:22px">' +
-      '<div><span class="eyebrow" style="color:var(--ink);display:block;margin-bottom:10px">' + T('Contact|Form › Interest question', 'I’m interested in') + '</span><div class="int" role="group" aria-label="Interest">' + chips + '</div></div>' +
-      '<div class="form-grid"><div class="field" id="f-name"><label for="in-name">Name *</label><input id="in-name" name="name" type="text" autocomplete="name" value="' + esc(ME ? ME.name : '') + '"><span class="err" aria-live="polite"></span></div><div class="field"><label for="in-org">Organization</label><input id="in-org" name="org" type="text" autocomplete="organization"><span class="err"></span></div></div>' +
-      '<div class="field" id="f-email"><label for="in-email">Email *</label><input id="in-email" name="email" type="email" autocomplete="email" value="' + esc(ME ? ME.email : '') + '"><span class="err" aria-live="polite"></span></div>' +
-      '<div class="field"><label for="in-msg">Message <span class="hint" id="hint">' + esc(HINTS[S.interest] || '') + '</span></label><textarea id="in-msg" name="msg" rows="5"></textarea></div>' +
-      '<div class="hp" aria-hidden="true"><label for="in-web">Leave this empty</label><input id="in-web" name="website" type="text" tabindex="-1" autocomplete="off"></div>' +
-      '<button class="btn hot big magnetic" type="submit" style="align-self:flex-start;min-height:60px">' + T('Contact|Form › Button', 'Send inquiry') + ' ' + ARR + '</button></form></div></div>';
-  };
+    return '<div class="wrap"><div class="split"><aside><p class="eyebrow">' + SN() + '</p><h2>' + T('Contact|Write to us › Heading', 'Write <i>to us</i>') + '</h2><p class="muted" style="margin:0">' + T('Contact|Write to us › Text', 'Students, partners and alumni all start here.') + '</p>' + (SITE && SITE.email ? '<div class="copy"><code id="email-text">' + esc(SITE.email) + '</code><button class="chip" type="button" data-action="copy">Copy</button></div>' : '') + '</aside>' + '<form class="body" id="inq" novalidate style="display:flex;flex-direction:column;gap:22px">' + '<div><span class="eyebrow" style="color:var(--ink);display:block;margin-bottom:10px">' + T('Contact|Form › Interest question', 'I’m interested in') + '</span><div class="int" role="group" aria-label="Interest">' + chips + '</div></div>' + '<div class="form-grid"><div class="field" id="f-name"><label for="in-name">Name *</label><input id="in-name" name="name" type="text" autocomplete="name" value="' + esc(ME ? ME.name : '') + '"><span class="err" aria-live="polite"></span></div><div class="field"><label for="in-org">Organization</label><input id="in-org" name="org" type="text" autocomplete="organization"><span class="err"></span></div></div>' + '<div class="field" id="f-email"><label for="in-email">Email *</label><input id="in-email" name="email" type="email" autocomplete="email" value="' + esc(ME ? ME.email : '') + '"><span class="err" aria-live="polite"></span></div>' + '<div class="field"><label for="in-msg">Message <span class="hint" id="hint">' + esc(HINTS[S.interest] || '') + '</span></label><textarea id="in-msg" name="msg" rows="5"></textarea></div>' + '<div class="hp" aria-hidden="true"><label for="in-web">Leave this empty</label><input id="in-web" name="website" type="text" tabindex="-1" autocomplete="off"></div>' + '<button class="btn hot big magnetic" type="submit" style="align-self:flex-start;min-height:60px">' + T('Contact|Form › Button', 'Send inquiry') + ' ' + ARR + '</button></form></div></div>';
+  });
 
 
   /* ================= NEW PAGES: partners & events ================= */
@@ -764,103 +1199,196 @@
     workshops: TD('Event pages|Workshops', { kind: 'workshop', title: 'Workshops', aud: 'For students', lede: 'Short, hands-on sessions on resumes, LinkedIn, internship credit and job offers. Bring a draft and leave with a better one.',
       none: 'No workshop on the calendar yet',
       expect: [['Format', 'Hands-on and practical. Bring your resume, portfolio or questions.'], ['Where', 'In person or online. Each listing says which.'], ['Topics', 'Resumes and LinkedIn, internship credit, negotiating your first offer.'], ['Sign-up', '[TBA]']],
-      host: ['Industry partners and alumni can teach a session on a skill students need: interviewing, pricing freelance work, presenting a portfolio.', 'Offer a workshop', 'Other'], hostH: 'Teach a <i>workshop</i>' }, {hide: ['kind', 'title', 'lede'], aud: 'Page label', none: 'When nothing is scheduled', expect: ['Topic', 'Detail'], host: ['Get involved text', 'Button label', 'Contact form topic'], hostH: 'Get involved heading'}),
+      host: ['Industry partners and alumni can teach a session on a skill students need: interviewing, pricing freelance work, presenting a portfolio.', 'Offer a workshop', 'Other'], hostH: 'Teach a <i>workshop</i>' }, {hide: ['kind', 'title'], aud: 'Page label', lede: 'Intro', none: 'When nothing is scheduled', expect: ['Topic', 'Detail'], host: ['Get involved text', 'Button label', 'Contact form topic'], hostH: 'Get involved heading'}),
     speakers: TD('Event pages|Guest speakers', { kind: 'speaker', title: 'Guest Speakers', aud: 'For students', lede: 'Designers, alumni and industry leaders talk about their work, their paths, and what they look for in new designers.',
       none: 'No talk on the calendar yet',
       expect: [['Format', 'A talk or panel, with time for questions.'], ['Speakers', 'Alumni, industry partners and visiting designers.'], ['Open to', 'Graphic Design and Industrial Design students.'], ['Recordings', '[TBA]']],
-      host: ['Alumni and partners: tell students what your work is really like. In person or online.', 'Offer a talk', 'Mentoring (alumni)'], hostH: 'Give a <i>talk</i>' }, {hide: ['kind', 'title', 'lede'], aud: 'Page label', none: 'When nothing is scheduled', expect: ['Topic', 'Detail'], host: ['Get involved text', 'Button label', 'Contact form topic'], hostH: 'Get involved heading'}),
+      host: ['Alumni and partners: tell students what your work is really like. In person or online.', 'Offer a talk', 'Mentoring (alumni)'], hostH: 'Give a <i>talk</i>' }, {hide: ['kind', 'title'], aud: 'Page label', lede: 'Intro', none: 'When nothing is scheduled', expect: ['Topic', 'Detail'], host: ['Get involved text', 'Button label', 'Contact form topic'], hostH: 'Get involved heading'}),
     exhibitions: TD('Event pages|Exhibitions', { kind: 'exhibition', title: 'Exhibitions', aud: 'Students & partners', lede: 'Showcases, open studios and senior shows where students present their work, and where partners meet them before they graduate.',
       none: 'No exhibition on the calendar yet',
       expect: [['For students', 'Show finished and in-progress work to faculty, classmates and industry guests.'], ['For partners', 'See student work first-hand and meet the people who made it.'], ['Where', 'On campus: studios, the Art & Design Building and Krannert Art Museum.']],
       gallery: true,
-      host: ['Sponsor a show, host work in your space, or bring your team to an opening.', 'Support an exhibition', 'Sponsorship / giving'], hostH: 'Show <i>with us</i>' }, {hide: ['kind', 'title', 'lede', 'gallery'], aud: 'Page label', none: 'When nothing is scheduled', expect: ['Topic', 'Detail'], host: ['Get involved text', 'Button label', 'Contact form topic'], hostH: 'Get involved heading'}),
+      host: ['Sponsor a show, host work in your space, or bring your team to an opening.', 'Support an exhibition', 'Sponsorship / giving'], hostH: 'Show <i>with us</i>' }, {hide: ['kind', 'title', 'gallery'], aud: 'Page label', lede: 'Intro', none: 'When nothing is scheduled', expect: ['Topic', 'Detail'], host: ['Get involved text', 'Button label', 'Contact form topic'], hostH: 'Get involved heading'}),
     reviews: TD('Event pages|Portfolio reviews', { kind: 'review', title: 'Portfolio Reviews', aud: 'For students', lede: 'Get feedback on your portfolio from faculty and visiting designers, at review nights and in one-on-one appointments.',
       none: 'No review night on the calendar yet',
       expect: [['Format', 'Short one-on-one slots with a reviewer. Sign up for a time.'], ['Bring', 'Your portfolio on a laptop or tablet, or printed, plus your resume.'], ['Before', 'Work through the guide for your program and the resume guide.']],
       oneOnOne: true,
-      host: ['Alumni and industry designers: join a review night and give students honest, specific feedback before they meet employers.', 'Volunteer as a reviewer', 'Mentoring (alumni)'], hostH: 'Be a <i>reviewer</i>' }, {hide: ['kind', 'title', 'lede', 'oneOnOne'], aud: 'Page label', none: 'When nothing is scheduled', expect: ['Topic', 'Detail'], host: ['Get involved text', 'Button label', 'Contact form topic'], hostH: 'Get involved heading'}),
+      host: ['Alumni and industry designers: join a review night and give students honest, specific feedback before they meet employers.', 'Volunteer as a reviewer', 'Mentoring (alumni)'], hostH: 'Be a <i>reviewer</i>' }, {hide: ['kind', 'title', 'oneOnOne'], aud: 'Page label', lede: 'Intro', none: 'When nothing is scheduled', expect: ['Topic', 'Detail'], host: ['Get involved text', 'Button label', 'Contact form topic'], hostH: 'Get involved heading'}),
     'field-trips': TD('Event pages|Field trips', { kind: 'trip', title: 'Field Trips', aud: 'For students', lede: 'Visits to design studios and companies, to see how design work happens day to day and who does it.',
       none: 'No trip on the calendar yet',
       expect: [['How', 'Travel together with faculty. Each listing gives the departure time and place.'], ['Where', 'Design studios and companies, starting with Chicago. More destinations [TBA].'], ['Cost', '[TBA]']],
-      host: ['Open your studio or office for an afternoon: a short tour, a look at real projects, and time for students to ask questions.', 'Host a visit', 'Recruiting'], hostH: 'Host a <i>visit</i>' }, {hide: ['kind', 'title', 'lede'], aud: 'Page label', none: 'When nothing is scheduled', expect: ['Topic', 'Detail'], host: ['Get involved text', 'Button label', 'Contact form topic'], hostH: 'Get involved heading'})
+      host: ['Open your studio or office for an afternoon: a short tour, a look at real projects, and time for students to ask questions.', 'Host a visit', 'Recruiting'], hostH: 'Host a <i>visit</i>' }, {hide: ['kind', 'title'], aud: 'Page label', lede: 'Intro', none: 'When nothing is scheduled', expect: ['Topic', 'Detail'], host: ['Get involved text', 'Button label', 'Contact form topic'], hostH: 'Get involved heading'})
   };
-  function eventPage(key) {
-    var c = EVENT_PAGES[key], list = EVENTS.filter(function (e) { return e.kind === c.kind; });
-    var extra = '';
-    if (c.gallery) extra = '<div class="projects" style="margin-top:28px">' + PROJECTS.map(function (p) { return '<figure class="proj" style="margin:0">' + art(p[2]) + '<figcaption style="padding-top:10px"><b class="serif" style="display:block;font-size:20px">' + esc(p[0]) + '</b><span class="small muted">' + esc(p[1]) + '</span></figcaption></figure>'; }).join('') + '</div>';
-    if (c.oneOnOne) extra = '<div class="callout"><div><span class="eyebrow">' + T('Event pages|Portfolio reviews › One-on-one box, eyebrow', 'Can’t make a review night?') + '</span><b>' + T('Event pages|Portfolio reviews › One-on-one box, heading', 'Book a one-on-one review') + '</b><span class="muted">' + T('Event pages|Portfolio reviews › One-on-one box, text', 'Pick a reviewer type and a time on Career Advising.') + '</span></div><a class="btn" href="#advising">' + T('Event pages|Portfolio reviews › One-on-one box, button', 'Book a review') + ' ' + ARR + '</a></div>';
-    return pageHead('Events', c.aud, c.title, c.lede) +
-      split('Next date', T('Event pages|Shared › Next up heading', 'Next <i>up</i>'), nextUp(list, c.none)) +
-      split('Format', T('Event pages|Shared › What to expect heading', 'What to <i>expect</i>'), rows(c.expect) + extra) +
-      split('All dates', T('Event pages|Shared › This season heading', 'This <i>season</i>'), '<div class="ev-list">' + evRows(list) + '</div><a class="link see-all" href="#events">' + T('Event pages|Shared › See every event link', 'See every event on the calendar') + '</a>') +
-      split('Get involved', c.hostH, hostBlock(c.host[0], c.host[1], c.host[2]), ' last');
-  }
-  V.workshops = function () { return eventPage('workshops'); };
-  V.speakers = function () { return eventPage('speakers'); };
-  V.exhibitions = function () { return eventPage('exhibitions'); };
-  V.reviews = function () { return eventPage('reviews'); };
-  V['field-trips'] = function () { return eventPage('field-trips'); };
+  ['workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips'].forEach(function (key) {
+    SECTION(key + '.head', 'Page heading', function () {
+      var c = EVENT_PAGES[key], list = EVENTS.filter(function (e) { return e.kind === c.kind; });
+      var extra = '';
+      if (c.gallery) extra = '<div class="projects" style="margin-top:28px">' + PROJECTS.map(function (p) { return '<figure class="proj" style="margin:0">' + art(p[2]) + '<figcaption style="padding-top:10px"><b class="serif" style="display:block;font-size:20px">' + esc(p[0]) + '</b><span class="small muted">' + esc(p[1]) + '</span></figcaption></figure>'; }).join('') + '</div>';
+      if (c.oneOnOne) extra = '<div class="callout"><div><span class="eyebrow">' + T('Event pages|Portfolio reviews › One-on-one box, eyebrow', 'Can’t make a review night?') + '</span><b>' + T('Event pages|Portfolio reviews › One-on-one box, heading', 'Book a one-on-one review') + '</b><span class="muted">' + T('Event pages|Portfolio reviews › One-on-one box, text', 'Pick a reviewer type and a time on Career Advising.') + '</span></div><a class="btn" href="#advising">' + T('Event pages|Portfolio reviews › One-on-one box, button', 'Book a review') + ' ' + ARR + '</a></div>';
+    return pageHead('Events', c.aud, c.title, c.lede);
+    });
+    SECTION(key + '.next', 'Next up', function () {
+      var c = EVENT_PAGES[key], list = EVENTS.filter(function (e) { return e.kind === c.kind; });
+      var extra = '';
+      if (c.gallery) extra = '<div class="projects" style="margin-top:28px">' + PROJECTS.map(function (p) { return '<figure class="proj" style="margin:0">' + art(p[2]) + '<figcaption style="padding-top:10px"><b class="serif" style="display:block;font-size:20px">' + esc(p[0]) + '</b><span class="small muted">' + esc(p[1]) + '</span></figcaption></figure>'; }).join('') + '</div>';
+      if (c.oneOnOne) extra = '<div class="callout"><div><span class="eyebrow">' + T('Event pages|Portfolio reviews › One-on-one box, eyebrow', 'Can’t make a review night?') + '</span><b>' + T('Event pages|Portfolio reviews › One-on-one box, heading', 'Book a one-on-one review') + '</b><span class="muted">' + T('Event pages|Portfolio reviews › One-on-one box, text', 'Pick a reviewer type and a time on Career Advising.') + '</span></div><a class="btn" href="#advising">' + T('Event pages|Portfolio reviews › One-on-one box, button', 'Book a review') + ' ' + ARR + '</a></div>';
+    return split('Next date', T('Event pages|Shared › Next up heading', 'Next <i>up</i>'), nextUp(list, c.none));
+    });
+    SECTION(key + '.expect', 'What to expect', function () {
+      var c = EVENT_PAGES[key], list = EVENTS.filter(function (e) { return e.kind === c.kind; });
+      var extra = '';
+      if (c.gallery) extra = '<div class="projects" style="margin-top:28px">' + PROJECTS.map(function (p) { return '<figure class="proj" style="margin:0">' + art(p[2]) + '<figcaption style="padding-top:10px"><b class="serif" style="display:block;font-size:20px">' + esc(p[0]) + '</b><span class="small muted">' + esc(p[1]) + '</span></figcaption></figure>'; }).join('') + '</div>';
+      if (c.oneOnOne) extra = '<div class="callout"><div><span class="eyebrow">' + T('Event pages|Portfolio reviews › One-on-one box, eyebrow', 'Can’t make a review night?') + '</span><b>' + T('Event pages|Portfolio reviews › One-on-one box, heading', 'Book a one-on-one review') + '</b><span class="muted">' + T('Event pages|Portfolio reviews › One-on-one box, text', 'Pick a reviewer type and a time on Career Advising.') + '</span></div><a class="btn" href="#advising">' + T('Event pages|Portfolio reviews › One-on-one box, button', 'Book a review') + ' ' + ARR + '</a></div>';
+    return split('Format', T('Event pages|Shared › What to expect heading', 'What to <i>expect</i>'), rows(c.expect) + extra);
+    });
+    SECTION(key + '.dates', 'This season (dates)', function () {
+      var c = EVENT_PAGES[key], list = EVENTS.filter(function (e) { return e.kind === c.kind; });
+      var extra = '';
+      if (c.gallery) extra = '<div class="projects" style="margin-top:28px">' + PROJECTS.map(function (p) { return '<figure class="proj" style="margin:0">' + art(p[2]) + '<figcaption style="padding-top:10px"><b class="serif" style="display:block;font-size:20px">' + esc(p[0]) + '</b><span class="small muted">' + esc(p[1]) + '</span></figcaption></figure>'; }).join('') + '</div>';
+      if (c.oneOnOne) extra = '<div class="callout"><div><span class="eyebrow">' + T('Event pages|Portfolio reviews › One-on-one box, eyebrow', 'Can’t make a review night?') + '</span><b>' + T('Event pages|Portfolio reviews › One-on-one box, heading', 'Book a one-on-one review') + '</b><span class="muted">' + T('Event pages|Portfolio reviews › One-on-one box, text', 'Pick a reviewer type and a time on Career Advising.') + '</span></div><a class="btn" href="#advising">' + T('Event pages|Portfolio reviews › One-on-one box, button', 'Book a review') + ' ' + ARR + '</a></div>';
+    return split('All dates', T('Event pages|Shared › This season heading', 'This <i>season</i>'), '<div class="ev-list">' + evRows(list) + '</div><a class="link see-all" href="#events">' + T('Event pages|Shared › See every event link', 'See every event on the calendar') + '</a>');
+    });
+    SECTION(key + '.involved', 'Get involved', function () {
+      var c = EVENT_PAGES[key], list = EVENTS.filter(function (e) { return e.kind === c.kind; });
+      var extra = '';
+      if (c.gallery) extra = '<div class="projects" style="margin-top:28px">' + PROJECTS.map(function (p) { return '<figure class="proj" style="margin:0">' + art(p[2]) + '<figcaption style="padding-top:10px"><b class="serif" style="display:block;font-size:20px">' + esc(p[0]) + '</b><span class="small muted">' + esc(p[1]) + '</span></figcaption></figure>'; }).join('') + '</div>';
+      if (c.oneOnOne) extra = '<div class="callout"><div><span class="eyebrow">' + T('Event pages|Portfolio reviews › One-on-one box, eyebrow', 'Can’t make a review night?') + '</span><b>' + T('Event pages|Portfolio reviews › One-on-one box, heading', 'Book a one-on-one review') + '</b><span class="muted">' + T('Event pages|Portfolio reviews › One-on-one box, text', 'Pick a reviewer type and a time on Career Advising.') + '</span></div><a class="btn" href="#advising">' + T('Event pages|Portfolio reviews › One-on-one box, button', 'Book a review') + ' ' + ARR + '</a></div>';
+    return split('Get involved', c.hostH, hostBlock(c.host[0], c.host[1], c.host[2]));
+    });
+  });
 
 
-  V.expo = function () {
+  SECTION('expo.head', 'Page heading', function () {
     var facts = TD('Illinois Design Expo|At a glance', [['When', 'Spring 2027', 'Date [TBA]'], ['Where', 'Chicago', 'Venue [TBA]'], ['Employers', '20–35', 'Studios, brands and companies'], ['Students', 'ID + GD', 'Industrial Design and Graphic Design']], ['Label', 'Big text', 'Detail']);
     var factHtml = '<div class="xfacts">' + facts.map(function (x) { return '<div><span class="eyebrow">' + x[0] + '</span><b>' + x[1] + '</b><span>' + x[2] + '</span></div>'; }).join('') + '</div>';
     var day = TD('Illinois Design Expo|How it runs › Parts of the day', [['By day', 'Employer fair', 'Employers host tables to meet and recruit students for internships and full-time roles.'], ['Through the day', 'Portfolio reviews', 'Visiting designers review student portfolios and give feedback on the spot.'], ['By evening', 'Reception', 'A relaxed evening of conversation between students, alumni and employers.']], ['When', 'Part', 'Detail']);
     var dayHtml = '<ol class="xday">' + day.map(function (d, i) { return '<li style="--i:' + i + '"><span class="xn">' + String(i + 1).padStart(2, '0') + '</span><div><span class="eyebrow">' + d[0] + T('Illinois Design Expo|How it runs › Times note', ' · Times [TBA]') + '</span><b>' + d[1] + '</b><p>' + d[2] + '</p></div></li>'; }).join('') + '</ol>';
-    return pageHead('Events', T('Illinois Design Expo|Page label', 'Students & employers'), 'Illinois Design Expo', 'Our Chicago employer fair and networking event for Industrial Design and Graphic Design students: a fair by day, portfolio reviews throughout, and a reception by evening.') +
-      '<section class="wrap" style="padding-top:44px"><div class="expo xhero" data-reveal><span class="orb" aria-hidden="true"></span><span class="q" aria-hidden="true"></span>' +
-        '<div class="xh-tx"><span class="eyebrow">' + T('Illinois Design Expo|Banner › Eyebrow', 'Spring 2027 · Chicago') + '</span><b class="xh-t">' + T('Illinois Design Expo|Banner › Headline', 'One day in Chicago. <i>Every door.</i>') + '</b>' + factHtml + '</div></div></section>' +
-      split('The day', T('Illinois Design Expo|How it runs › Heading', 'How it <i>runs</i>'), dayHtml) +
-      split(T('Illinois Design Expo|Students › Eyebrow', 'Students'), T('Illinois Design Expo|Students › Heading', 'Come <i>ready</i>'), '<p class="lead-p">' + T('Illinois Design Expo|Students › Text', 'Bring a portfolio you’re proud of and a resume that fits on one page. Registration details for students are [TBA].') + '</p>' +
+    return pageHead('Events', T('Illinois Design Expo|Page label', 'Students & employers'), 'Illinois Design Expo', T('Illinois Design Expo|Intro', 'Our Chicago employer fair and networking event for Industrial Design and Graphic Design students: a fair by day, portfolio reviews throughout, and a reception by evening.'));
+  });
+  SECTION('expo.banner', 'Banner', function () {
+    var facts = TD('Illinois Design Expo|At a glance', [['When', 'Spring 2027', 'Date [TBA]'], ['Where', 'Chicago', 'Venue [TBA]'], ['Employers', '20–35', 'Studios, brands and companies'], ['Students', 'ID + GD', 'Industrial Design and Graphic Design']], ['Label', 'Big text', 'Detail']);
+    var factHtml = '<div class="xfacts">' + facts.map(function (x) { return '<div><span class="eyebrow">' + x[0] + '</span><b>' + x[1] + '</b><span>' + x[2] + '</span></div>'; }).join('') + '</div>';
+    var day = TD('Illinois Design Expo|How it runs › Parts of the day', [['By day', 'Employer fair', 'Employers host tables to meet and recruit students for internships and full-time roles.'], ['Through the day', 'Portfolio reviews', 'Visiting designers review student portfolios and give feedback on the spot.'], ['By evening', 'Reception', 'A relaxed evening of conversation between students, alumni and employers.']], ['When', 'Part', 'Detail']);
+    var dayHtml = '<ol class="xday">' + day.map(function (d, i) { return '<li style="--i:' + i + '"><span class="xn">' + String(i + 1).padStart(2, '0') + '</span><div><span class="eyebrow">' + d[0] + T('Illinois Design Expo|How it runs › Times note', ' · Times [TBA]') + '</span><b>' + d[1] + '</b><p>' + d[2] + '</p></div></li>'; }).join('') + '</ol>';
+    return '<section class="wrap" style="padding-top:44px"><div class="expo xhero" data-reveal><span class="orb" aria-hidden="true"></span><span class="q" aria-hidden="true"></span>' +
+      '<div class="xh-tx"><span class="eyebrow">' +
+      T('Illinois Design Expo|Banner › Eyebrow', 'Spring 2027 · Chicago') +
+      '</span><b class="xh-t">' +
+      T('Illinois Design Expo|Banner › Headline', 'One day in Chicago. <i>Every door.</i>') +
+      '</b>' +
+      factHtml +
+      '</div></div></section>';
+  });
+  SECTION('expo.day', 'How it runs', function () {
+    var facts = TD('Illinois Design Expo|At a glance', [['When', 'Spring 2027', 'Date [TBA]'], ['Where', 'Chicago', 'Venue [TBA]'], ['Employers', '20–35', 'Studios, brands and companies'], ['Students', 'ID + GD', 'Industrial Design and Graphic Design']], ['Label', 'Big text', 'Detail']);
+    var factHtml = '<div class="xfacts">' + facts.map(function (x) { return '<div><span class="eyebrow">' + x[0] + '</span><b>' + x[1] + '</b><span>' + x[2] + '</span></div>'; }).join('') + '</div>';
+    var day = TD('Illinois Design Expo|How it runs › Parts of the day', [['By day', 'Employer fair', 'Employers host tables to meet and recruit students for internships and full-time roles.'], ['Through the day', 'Portfolio reviews', 'Visiting designers review student portfolios and give feedback on the spot.'], ['By evening', 'Reception', 'A relaxed evening of conversation between students, alumni and employers.']], ['When', 'Part', 'Detail']);
+    var dayHtml = '<ol class="xday">' + day.map(function (d, i) { return '<li style="--i:' + i + '"><span class="xn">' + String(i + 1).padStart(2, '0') + '</span><div><span class="eyebrow">' + d[0] + T('Illinois Design Expo|How it runs › Times note', ' · Times [TBA]') + '</span><b>' + d[1] + '</b><p>' + d[2] + '</p></div></li>'; }).join('') + '</ol>';
+    return split('The day', T('Illinois Design Expo|How it runs › Heading', 'How it <i>runs</i>'), dayHtml);
+  });
+  SECTION('expo.students', 'Students', function () {
+    var facts = TD('Illinois Design Expo|At a glance', [['When', 'Spring 2027', 'Date [TBA]'], ['Where', 'Chicago', 'Venue [TBA]'], ['Employers', '20–35', 'Studios, brands and companies'], ['Students', 'ID + GD', 'Industrial Design and Graphic Design']], ['Label', 'Big text', 'Detail']);
+    var factHtml = '<div class="xfacts">' + facts.map(function (x) { return '<div><span class="eyebrow">' + x[0] + '</span><b>' + x[1] + '</b><span>' + x[2] + '</span></div>'; }).join('') + '</div>';
+    var day = TD('Illinois Design Expo|How it runs › Parts of the day', [['By day', 'Employer fair', 'Employers host tables to meet and recruit students for internships and full-time roles.'], ['Through the day', 'Portfolio reviews', 'Visiting designers review student portfolios and give feedback on the spot.'], ['By evening', 'Reception', 'A relaxed evening of conversation between students, alumni and employers.']], ['When', 'Part', 'Detail']);
+    var dayHtml = '<ol class="xday">' + day.map(function (d, i) { return '<li style="--i:' + i + '"><span class="xn">' + String(i + 1).padStart(2, '0') + '</span><div><span class="eyebrow">' + d[0] + T('Illinois Design Expo|How it runs › Times note', ' · Times [TBA]') + '</span><b>' + d[1] + '</b><p>' + d[2] + '</p></div></li>'; }).join('') + '</ol>';
+    return split(T('Illinois Design Expo|Students › Eyebrow', 'Students'), T('Illinois Design Expo|Students › Heading', 'Come <i>ready</i>'), '<p class="lead-p">' + T('Illinois Design Expo|Students › Text', 'Bring a portfolio you’re proud of and a resume that fits on one page. Registration details for students are [TBA].') + '</p>' +
         rows(TD('Illinois Design Expo|Students › Details', [['Portfolio', 'Tighten it with the guide for your program. <a class="link" href="#portfolio">Portfolio</a>'], ['Feedback first', 'Get a review before the Expo. <a class="link" href="#reviews">Portfolio Reviews</a>'], ['Getting there', 'Travel details [TBA].']], ['Topic', 'Detail'])) +
-        '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:22px"><a class="btn hot magnetic" href="#portfolio">' + T('Illinois Design Expo|Students › Button 1', 'Prep my portfolio') + ' ' + ARR + '</a><a class="btn" href="#reviews">' + T('Illinois Design Expo|Students › Button 2', 'Book a review') + ' ' + ARR + '</a></div>') +
-      split(T('Illinois Design Expo|Employers › Eyebrow', 'Employers'), T('Illinois Design Expo|Employers › Heading', 'Meet Illinois <i>designers</i>'), '<p class="lead-p">' + T('Illinois Design Expo|Employers › Text', 'Host a table, recruit for internships and full-time roles, and review student portfolios. Space is limited to 20–35 employers. Pricing and registration [TBA].') + '</p>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:22px"><a class="btn hot magnetic" href="#portfolio">' + T('Illinois Design Expo|Students › Button 1', 'Prep my portfolio') + ' ' + ARR + '</a><a class="btn" href="#reviews">' + T('Illinois Design Expo|Students › Button 2', 'Book a review') + ' ' + ARR + '</a></div>');
+  });
+  SECTION('expo.employers', 'Employers', function () {
+    var facts = TD('Illinois Design Expo|At a glance', [['When', 'Spring 2027', 'Date [TBA]'], ['Where', 'Chicago', 'Venue [TBA]'], ['Employers', '20–35', 'Studios, brands and companies'], ['Students', 'ID + GD', 'Industrial Design and Graphic Design']], ['Label', 'Big text', 'Detail']);
+    var factHtml = '<div class="xfacts">' + facts.map(function (x) { return '<div><span class="eyebrow">' + x[0] + '</span><b>' + x[1] + '</b><span>' + x[2] + '</span></div>'; }).join('') + '</div>';
+    var day = TD('Illinois Design Expo|How it runs › Parts of the day', [['By day', 'Employer fair', 'Employers host tables to meet and recruit students for internships and full-time roles.'], ['Through the day', 'Portfolio reviews', 'Visiting designers review student portfolios and give feedback on the spot.'], ['By evening', 'Reception', 'A relaxed evening of conversation between students, alumni and employers.']], ['When', 'Part', 'Detail']);
+    var dayHtml = '<ol class="xday">' + day.map(function (d, i) { return '<li style="--i:' + i + '"><span class="xn">' + String(i + 1).padStart(2, '0') + '</span><div><span class="eyebrow">' + d[0] + T('Illinois Design Expo|How it runs › Times note', ' · Times [TBA]') + '</span><b>' + d[1] + '</b><p>' + d[2] + '</p></div></li>'; }).join('') + '</ol>';
+    return split(T('Illinois Design Expo|Employers › Eyebrow', 'Employers'), T('Illinois Design Expo|Employers › Heading', 'Meet Illinois <i>designers</i>'), '<p class="lead-p">' + T('Illinois Design Expo|Employers › Text', 'Host a table, recruit for internships and full-time roles, and review student portfolios. Space is limited to 20–35 employers. Pricing and registration [TBA].') + '</p>' +
         rows(TD('Illinois Design Expo|Employers › Details', [['Recruit', 'Meet Industrial Design and Graphic Design students in one place.'], ['Review', 'Join the portfolio reviews and see work first-hand.'], ['Connect', 'Stay for the evening reception with students and alumni.']], ['Topic', 'Detail'])) +
-        '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:22px"><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="Career fair">' + T('Illinois Design Expo|Employers › Button 1', 'Request a table') + ' ' + ARR + '</button><a class="btn" href="#partners/levels">' + T('Illinois Design Expo|Employers › Button 2', 'Partnership levels') + ' ' + ARR + '</a></div>') +
-      split(T('Illinois Design Expo|Stay posted › Eyebrow', 'Stay posted'), T('Illinois Design Expo|Stay posted › Heading', 'Save the <i>season</i>'), '<p class="lead-p">' + T('Illinois Design Expo|Stay posted › Text', 'The date and venue will be announced here first. Questions in the meantime? Industry Relations replies within three business days.') + '</p><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="Career fair">' + T('Illinois Design Expo|Stay posted › Button', 'Ask about the Expo') + ' ' + ARR + '</button>', ' last');
-  };
+        '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:22px"><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="Career fair">' + T('Illinois Design Expo|Employers › Button 1', 'Request a table') + ' ' + ARR + '</button><a class="btn" href="#partners/levels">' + T('Illinois Design Expo|Employers › Button 2', 'Partnership levels') + ' ' + ARR + '</a></div>');
+  });
+  SECTION('expo.posted', 'Stay posted', function () {
+    var facts = TD('Illinois Design Expo|At a glance', [['When', 'Spring 2027', 'Date [TBA]'], ['Where', 'Chicago', 'Venue [TBA]'], ['Employers', '20–35', 'Studios, brands and companies'], ['Students', 'ID + GD', 'Industrial Design and Graphic Design']], ['Label', 'Big text', 'Detail']);
+    var factHtml = '<div class="xfacts">' + facts.map(function (x) { return '<div><span class="eyebrow">' + x[0] + '</span><b>' + x[1] + '</b><span>' + x[2] + '</span></div>'; }).join('') + '</div>';
+    var day = TD('Illinois Design Expo|How it runs › Parts of the day', [['By day', 'Employer fair', 'Employers host tables to meet and recruit students for internships and full-time roles.'], ['Through the day', 'Portfolio reviews', 'Visiting designers review student portfolios and give feedback on the spot.'], ['By evening', 'Reception', 'A relaxed evening of conversation between students, alumni and employers.']], ['When', 'Part', 'Detail']);
+    var dayHtml = '<ol class="xday">' + day.map(function (d, i) { return '<li style="--i:' + i + '"><span class="xn">' + String(i + 1).padStart(2, '0') + '</span><div><span class="eyebrow">' + d[0] + T('Illinois Design Expo|How it runs › Times note', ' · Times [TBA]') + '</span><b>' + d[1] + '</b><p>' + d[2] + '</p></div></li>'; }).join('') + '</ol>';
+    return split(T('Illinois Design Expo|Stay posted › Eyebrow', 'Stay posted'), T('Illinois Design Expo|Stay posted › Heading', 'Save the <i>season</i>'), '<p class="lead-p">' + T('Illinois Design Expo|Stay posted › Text', 'The date and venue will be announced here first. Questions in the meantime? Industry Relations replies within three business days.') + '</p><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="Career fair">' + T('Illinois Design Expo|Stay posted › Button', 'Ask about the Expo') + ' ' + ARR + '</button>');
+  });
 
-  V.employers = function () {
+  SECTION('employers.head', 'Page heading', function () {
     var progs = OUTCOMES.map(function (o) { return '<div class="prog-mini"><span class="eyebrow">' + esc(o[1]) + '</span><b>' + esc(o[0]) + '</b><span class="muted">' + o[2].map(esc).join(' · ') + '</span></div>'; }).join('');
-    return pageHead('Partners', T('Employers|Page label', 'For employers'), 'Employers', 'Recruit Illinois designers, bring a real brief to a studio course, and meet students at our fairs.') +
-      split(T('Employers|Ways to hire › Eyebrow', 'Recruit'), T('Employers|Ways to hire › Heading', 'Ways to <i>hire</i>'), waysGrid(TD('Employers|Ways to hire › Tiles', [
+    return pageHead('Partners', T('Employers|Page label', 'For employers'), 'Employers', T('Employers|Intro', 'Recruit Illinois designers, bring a real brief to a studio course, and meet students at our fairs.'));
+  });
+  SECTION('employers.hire', 'Ways to hire', function () {
+    var progs = OUTCOMES.map(function (o) { return '<div class="prog-mini"><span class="eyebrow">' + esc(o[1]) + '</span><b>' + esc(o[0]) + '</b><span class="muted">' + o[2].map(esc).join(' · ') + '</span></div>'; }).join('');
+    return split(T('Employers|Ways to hire › Eyebrow', 'Recruit'), T('Employers|Ways to hire › Heading', 'Ways to <i>hire</i>'), waysGrid(TD('Employers|Ways to hire › Tiles', [
         { k: 'Any time', t: 'Share a role', d: 'Send a job or internship and we’ll get it in front of Graphic Design and Industrial Design students.', go: 'Share a role', action: 'Recruiting' },
         { k: 'Feb 10, 2027 · Campus', t: 'Spring career fair', d: 'Table at the FAA Spring Career & Internship Fair. Nonprofit and public-sector rates available.', go: 'Fair details', href: '#events' },
         { k: 'Spring 2027 · Chicago', t: 'Illinois Design Expo', d: 'An employer fair by day and a reception by evening, for 20–35 employers. Date [TBA].', go: 'About the Expo', href: '#expo', tone: 'hot' },
         { k: 'Proposals due Apr 1 / Nov 1', t: 'Sponsor a studio', d: 'Bring a real brief to a semester-long studio and work alongside students start to finish.', go: 'How studios work', href: '#partners/studios', tone: 'dark' }
-      ], {_: {k: 'Small label', t: 'Headline', d: 'Text', go: 'Link label', action: 'Opens the contact form with this topic (leave blank to use “Goes to”)', href: 'Goes to (#page)', tone: 'Color (blank, hot or dark)'}}))) +
-      split(T('Employers|Who you’ll meet › Eyebrow', 'Programs'), T('Employers|Who you’ll meet › Heading', 'Who you’ll <i>meet</i>'), '<div class="prog-grid">' + progs + '</div><p class="muted small" style="margin:16px 0 0">' + T('Employers|Who you’ll meet › Note', 'Typical roles graduates move into. See <a href="#pathways">Pathways</a> for more.') + '</p>') +
-      (EMPLOYERS.length ? split('Partners', T('Employers|Partners › Heading', 'Who we <i>work with</i>'), partnerCards(EMPLOYERS, 'employer')) : '') +
-      split(T('Employers|Go further › Eyebrow', 'Partnership'), T('Employers|Go further › Heading', 'Go <i>further</i>'), '<p class="lead-p">' + T('Employers|Go further › Text', 'Recruit every year, reserve fair tables first, and support the programs with an annual partnership.') + '</p><div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn" href="#partners/levels">' + T('Employers|Go further › Button 1', 'Partnership levels') + ' ' + ARR + '</a><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="Recruiting">' + T('Employers|Go further › Button 2', 'Talk to Industry Relations') + ' ' + ARR + '</button></div>', ' last');
-  };
+      ], {_: {k: 'Small label', t: 'Headline', d: 'Text', go: 'Link label', action: 'Opens the contact form with this topic (leave blank to use “Goes to”)', href: 'Goes to (#page)', tone: 'Color (blank, hot or dark)'}})));
+  });
+  SECTION('employers.meet', 'Who you’ll meet', function () {
+    var progs = OUTCOMES.map(function (o) { return '<div class="prog-mini"><span class="eyebrow">' + esc(o[1]) + '</span><b>' + esc(o[0]) + '</b><span class="muted">' + o[2].map(esc).join(' · ') + '</span></div>'; }).join('');
+    return split(T('Employers|Who you’ll meet › Eyebrow', 'Programs'), T('Employers|Who you’ll meet › Heading', 'Who you’ll <i>meet</i>'), '<div class="prog-grid">' + progs + '</div><p class="muted small" style="margin:16px 0 0">' + T('Employers|Who you’ll meet › Note', 'Typical roles graduates move into. See <a href="#pathways">Pathways</a> for more.') + '</p>');
+  });
+  SECTION('employers.partners', 'Partner logos', function () {
+    var progs = OUTCOMES.map(function (o) { return '<div class="prog-mini"><span class="eyebrow">' + esc(o[1]) + '</span><b>' + esc(o[0]) + '</b><span class="muted">' + o[2].map(esc).join(' · ') + '</span></div>'; }).join('');
+    return (EMPLOYERS.length ? split('Partners', T('Employers|Partners › Heading', 'Who we <i>work with</i>'), partnerCards(EMPLOYERS, 'employer')) : '');
+  });
+  SECTION('employers.further', 'Go further', function () {
+    var progs = OUTCOMES.map(function (o) { return '<div class="prog-mini"><span class="eyebrow">' + esc(o[1]) + '</span><b>' + esc(o[0]) + '</b><span class="muted">' + o[2].map(esc).join(' · ') + '</span></div>'; }).join('');
+    return split(T('Employers|Go further › Eyebrow', 'Partnership'), T('Employers|Go further › Heading', 'Go <i>further</i>'), '<p class="lead-p">' + T('Employers|Go further › Text', 'Recruit every year, reserve fair tables first, and support the programs with an annual partnership.') + '</p><div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn" href="#partners/levels">' + T('Employers|Go further › Button 1', 'Partnership levels') + ' ' + ARR + '</a><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="Recruiting">' + T('Employers|Go further › Button 2', 'Talk to Industry Relations') + ' ' + ARR + '</button></div>');
+  });
 
-  V.community = function () {
+  SECTION('community.head', 'Page heading', function () {
     var ex = PROJECTS.filter(function (p) { return /Community/.test(p[0] + p[1]); })[0] || PROJECTS[0];
-    return pageHead('Partners', T('Community|Page label', 'For community partners'), 'Community', 'Nonprofits and public organizations in Champaign-Urbana and across Champaign County, working with students on real community needs.') +
-      split(T('Community|Good for both sides › Eyebrow', 'Why'), T('Community|Good for both sides › Heading', 'Good for <i>both sides</i>'), '<div class="two-col"><div><span class="eyebrow">' + T('Community|Good for both sides › For your organization, heading', 'For your organization') + '</span>' + rows(TD('Community|Good for both sides › For your organization', [['Fresh thinking', 'Design students take on a real need: a campaign, a wayfinding system, a service, a product.'], ['Local talent', 'Get to know designers who study and live in the community.']], ['Topic', 'Detail'])) + '</div><div><span class="eyebrow">' + T('Community|Good for both sides › For students, heading', 'For students') + '</span>' + rows(TD('Community|Good for both sides › For students', [['Real clients', 'Work with people who will use what they make.'], ['Community impact', 'See design change something close to home.']], ['Topic', 'Detail'])) + '</div></div>') +
-      split(T('Community|Work together › Eyebrow', 'Ways in'), T('Community|Work together › Heading', 'Work <i>together</i>'), waysGrid(TD('Community|Work together › Tiles', [
+    return pageHead('Partners', T('Community|Page label', 'For community partners'), 'Community', T('Community|Intro', 'Nonprofits and public organizations in Champaign-Urbana and across Champaign County, working with students on real community needs.'));
+  });
+  SECTION('community.why', 'Good for both sides', function () {
+    var ex = PROJECTS.filter(function (p) { return /Community/.test(p[0] + p[1]); })[0] || PROJECTS[0];
+    return split(T('Community|Good for both sides › Eyebrow', 'Why'), T('Community|Good for both sides › Heading', 'Good for <i>both sides</i>'), '<div class="two-col"><div><span class="eyebrow">' + T('Community|Good for both sides › For your organization, heading', 'For your organization') + '</span>' + rows(TD('Community|Good for both sides › For your organization', [['Fresh thinking', 'Design students take on a real need: a campaign, a wayfinding system, a service, a product.'], ['Local talent', 'Get to know designers who study and live in the community.']], ['Topic', 'Detail'])) + '</div><div><span class="eyebrow">' + T('Community|Good for both sides › For students, heading', 'For students') + '</span>' + rows(TD('Community|Good for both sides › For students', [['Real clients', 'Work with people who will use what they make.'], ['Community impact', 'See design change something close to home.']], ['Topic', 'Detail'])) + '</div></div>');
+  });
+  SECTION('community.ways', 'Work together', function () {
+    var ex = PROJECTS.filter(function (p) { return /Community/.test(p[0] + p[1]); })[0] || PROJECTS[0];
+    return split(T('Community|Work together › Eyebrow', 'Ways in'), T('Community|Work together › Heading', 'Work <i>together</i>'), waysGrid(TD('Community|Work together › Tiles', [
         { k: 'Studio course', t: 'Bring a project', d: 'Propose a community challenge for a studio course. Fall proposals due April 1, spring proposals due November 1.', go: 'How studios work', href: '#partners/studios', tone: 'hot' },
         { k: 'Internships', t: 'Host an intern', d: 'Students can earn course credit for internships with nonprofits and public organizations.', go: 'Internships for credit', href: '#credit' },
         { k: 'Feb 10, 2027', t: 'Meet students', d: 'Table at the spring career fair. Nonprofit and public-sector rates available.', go: 'Fair details', href: '#events' },
         { k: 'Any time', t: 'Start a conversation', d: 'Not sure what fits yet? Tell us about your organization and what you need.', go: 'Get in touch', action: 'Other', tone: 'dark' }
-      ], {_: {k: 'Small label', t: 'Headline', d: 'Text', go: 'Link label', action: 'Opens the contact form with this topic (leave blank to use “Goes to”)', href: 'Goes to (#page)', tone: 'Color (blank, hot or dark)'}}))) +
-      (COMMUNITY.length ? split('Partners', T('Community|Partners › Heading', 'Who we <i>work with</i>'), partnerCards(COMMUNITY, 'community')) : '') +
-      split(T('Community|Recent work › Eyebrow', 'Example'), T('Community|Recent work › Heading', 'Recent <i>work</i>'), '<figure class="proj feature" style="margin:0">' + art(ex[2]) + '<figcaption><b class="serif">' + esc(ex[0]) + '</b><span class="muted">' + esc(ex[1]) + '</span></figcaption></figure>', ' last');
-  };
+      ], {_: {k: 'Small label', t: 'Headline', d: 'Text', go: 'Link label', action: 'Opens the contact form with this topic (leave blank to use “Goes to”)', href: 'Goes to (#page)', tone: 'Color (blank, hot or dark)'}})));
+  });
+  SECTION('community.partners', 'Partner logos', function () {
+    var ex = PROJECTS.filter(function (p) { return /Community/.test(p[0] + p[1]); })[0] || PROJECTS[0];
+    return (COMMUNITY.length ? split('Partners', T('Community|Partners › Heading', 'Who we <i>work with</i>'), partnerCards(COMMUNITY, 'community')) : '');
+  });
+  SECTION('community.example', 'Recent work', function () {
+    var ex = PROJECTS.filter(function (p) { return /Community/.test(p[0] + p[1]); })[0] || PROJECTS[0];
+    return split(T('Community|Recent work › Eyebrow', 'Example'), T('Community|Recent work › Heading', 'Recent <i>work</i>'), '<figure class="proj feature" style="margin:0">' + art(ex[2]) + '<figcaption><b class="serif">' + esc(ex[0]) + '</b><span class="muted">' + esc(ex[1]) + '</span></figcaption></figure>');
+  });
 
-  V.alumni = function () {
+  SECTION('alumni.head', 'Page heading', function () {
     var alumEv = EVENTS.filter(function (e) { return /alumni/i.test(e.t + ' ' + e.desc) || e.kind === 'review'; });
-    return pageHead('Partners', T('Alumni|Page label', 'For alumni'), 'Alumni', 'Stay connected to the School of Art & Design, and help the next class of designers find their way in.') +
-      split(T('Alumni|Ways to help › Eyebrow', 'Give back'), T('Alumni|Ways to help › Heading', 'Ways to <i>help</i>'), waysGrid(TD('Alumni|Ways to help › Tiles', [
+    return pageHead('Partners', T('Alumni|Page label', 'For alumni'), 'Alumni', T('Alumni|Intro', 'Stay connected to the School of Art & Design, and help the next class of designers find their way in.'));
+  });
+  SECTION('alumni.help', 'Ways to help', function () {
+    var alumEv = EVENTS.filter(function (e) { return /alumni/i.test(e.t + ' ' + e.desc) || e.kind === 'review'; });
+    return split(T('Alumni|Ways to help › Eyebrow', 'Give back'), T('Alumni|Ways to help › Heading', 'Ways to <i>help</i>'), waysGrid(TD('Alumni|Ways to help › Tiles', [
         { k: 'Mentoring', t: 'Mentor a student', d: 'Answer questions, look at work, and share how you got where you are.', go: 'Offer to mentor', action: 'Mentoring (alumni)', tone: 'hot' },
         { k: 'Review nights', t: 'Review portfolios', d: 'Join a review night and give students feedback before the career fair.', go: 'Portfolio reviews', href: '#reviews' },
         { k: 'Talks & panels', t: 'Speak to students', d: 'Talk about your work on a panel or as a guest speaker, in person or online.', go: 'Guest speakers', href: '#speakers' },
         { k: 'Hiring', t: 'Hire Illinois designers', d: 'Share roles with current students and recent graduates.', go: 'For employers', href: '#employers', tone: 'dark' }
-      ], {_: {k: 'Small label', t: 'Headline', d: 'Text', go: 'Link label', action: 'Opens the contact form with this topic (leave blank to use “Goes to”)', href: 'Goes to (#page)', tone: 'Color (blank, hot or dark)'}}))) +
-      (ALUMNI.length ? split('Alumni', T('Alumni|Where they are now › Heading', 'Where they <i>are now</i>'), alumniCards(ALUMNI)) : '') +
-      split(T('Alumni|Come back › Eyebrow', 'Alumni events'), T('Alumni|Come back › Heading', 'Come <i>back</i>'), '<div class="ev-list">' + evRows(alumEv) + '</div>') +
-      split(T('Alumni|Stay in touch › Eyebrow', 'Stay in touch'), T('Alumni|Stay in touch › Heading', 'Tell us where <i>you are</i>'), '<p class="lead-p">' + T('Alumni|Stay in touch › Text', 'Changed jobs, started a studio, moved cities? We’d love to know, and it helps students see where an Illinois design degree can lead. Alumni newsletter and LinkedIn group: [TBA].') + '</p><div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="Mentoring (alumni)">' + T('Alumni|Stay in touch › Button 1', 'Send an update') + ' ' + ARR + '</button><a class="btn" href="#pathways">' + T('Alumni|Stay in touch › Button 2', 'See Pathways') + ' ' + ARR + '</a></div>', ' last');
-  };
+      ], {_: {k: 'Small label', t: 'Headline', d: 'Text', go: 'Link label', action: 'Opens the contact form with this topic (leave blank to use “Goes to”)', href: 'Goes to (#page)', tone: 'Color (blank, hot or dark)'}})));
+  });
+  SECTION('alumni.now', 'Where they are now', function () {
+    var alumEv = EVENTS.filter(function (e) { return /alumni/i.test(e.t + ' ' + e.desc) || e.kind === 'review'; });
+    return (ALUMNI.length ? split('Alumni', T('Alumni|Where they are now › Heading', 'Where they <i>are now</i>'), alumniCards(ALUMNI)) : '');
+  });
+  SECTION('alumni.events', 'Come back (events)', function () {
+    var alumEv = EVENTS.filter(function (e) { return /alumni/i.test(e.t + ' ' + e.desc) || e.kind === 'review'; });
+    return split(T('Alumni|Come back › Eyebrow', 'Alumni events'), T('Alumni|Come back › Heading', 'Come <i>back</i>'), '<div class="ev-list">' + evRows(alumEv) + '</div>');
+  });
+  SECTION('alumni.touch', 'Stay in touch', function () {
+    var alumEv = EVENTS.filter(function (e) { return /alumni/i.test(e.t + ' ' + e.desc) || e.kind === 'review'; });
+    return split(T('Alumni|Stay in touch › Eyebrow', 'Stay in touch'), T('Alumni|Stay in touch › Heading', 'Tell us where <i>you are</i>'), '<p class="lead-p">' + T('Alumni|Stay in touch › Text', 'Changed jobs, started a studio, moved cities? We’d love to know, and it helps students see where an Illinois design degree can lead. Alumni newsletter and LinkedIn group: [TBA].') + '</p><div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="Mentoring (alumni)">' + T('Alumni|Stay in touch › Button 1', 'Send an update') + ' ' + ARR + '</button><a class="btn" href="#pathways">' + T('Alumni|Stay in touch › Button 2', 'See Pathways') + ' ' + ARR + '</a></div>');
+  });
 
 
   /* ================= RESUME GUIDE (click-through, built from the resume workshop) ================= */
@@ -924,6 +1452,7 @@
      [pdf: …] / [web: …] show only for that portfolio format; [degrees: …] when the example lists several degrees;
      [exhibitions: …] when it lists exhibitions instead of publications. */
   function tpl(t, P, F) {
+    if (EDIT) return String(t == null ? '' : t); // the editor shows {tokens} and [pdf: …] as written, so they can be edited
     var c = { pdf: F === 'pdf', web: F !== 'pdf', degrees: !!(P && P.edu && P.edu.length > 1), exhibitions: !!(P && P.pubT === 'Exhibitions') };
     return String(t == null ? '' : t).replace(/(.?)\[(pdf|web|degrees|exhibitions):\s?([^\]]*)\]/g, function (m, pre, k, x) {
       if (!c[k]) return pre;
@@ -961,10 +1490,11 @@
     { n: 'Leadership & volunteer', h: 'Leadership &amp; <i>volunteer</i>', secs: ['involvement'], body: ['<p>Leadership and volunteering show you care about more than yourself, and that you’ve sought out opportunities to broaden your knowledge and transferable skills.</p>', '<p>For {label} students, that might be {invTip}.</p>'], ann: [['start', 'Section start'], ['role', 'Role'], ['org', 'Organization'], ['dates', 'Dates'], ['resp', 'Responsibilities and knowledge gained']] },
     { n: 'Get feedback', h: 'Get a <i>second look</i>', secs: ['all'], done: true, body: ['<p>Before you send it:</p>', '<ul class="rg-check"><li>Save it as a PDF named <b>Firstname-Lastname-Resume.pdf</b></li><li>Keep it to one page</li><li>Tailor a version to each posting</li></ul>', '<p>Want help? Bring it to a Portfolio Review Night, or email <a class="link" href="mailto:jhartz4@illinois.edu">jhartz4@illinois.edu</a> to set up a meeting.</p>'] }
   ], {_: {hide: ['secs', 'focus', 'obb', 'done'], n: 'Step name', h: 'Heading', lead: 'Lead (optional)', body: 'Paragraphs', ann: ['Highlight (code)', 'Label']}});  var RG_ORDER = ['header', 'education', 'experience', 'projects', 'publications', 'research', 'awards', 'skills', 'involvement'];
+  var RG_B = blockSteps('resume.guide'); if (RG_B) RG = RG_B;
   function exHtml(k) { return rgP().ex[k][1].map(function (p) { return p[0] ? '<span class="seg s' + p[0] + '">' + esc(p[1]) + '</span>' : esc(p[1]); }).join(''); }
 
   function rgStepHtml(s, i, P) {
-    var html = '<p class="eyebrow">' + (i ? T('Resume guide|Step counter', 'Step') + ' ' + i + T('Resume guide|Step counter, “of”', ' of ') + (RG.length - 1) : T('Resume guide|First step eyebrow', 'Resume guide')) + '</p><h3 class="rg-h" id="rg-h' + i + '">' + s.h + '</h3>' + (s.lead ? '<p class="rg-lead">' + esc(s.lead) + '</p>' : '') + s.body.map(function (t) { return tpl(t, P); }).join('');
+    var html = '<p class="eyebrow">' + (i ? T('Resume guide|Step counter', 'Step') + ' ' + i + T('Resume guide|Step counter, “of”', ' of ') + ((STEP_TOTAL || RG.length) - 1) : T('Resume guide|First step eyebrow', 'Resume guide')) + '</p><h3 class="rg-h" id="rg-h' + i + '">' + s.h + '</h3>' + (s.lead ? '<p class="rg-lead">' + esc(s.lead) + '</p>' : '') + s.body.map(function (t) { return tpl(t, P); }).join('');
     if (s.ann) html += '<ol class="rg-ann" aria-label="Parts of this section">' + s.ann.map(function (a, k) { return '<li><button type="button" data-ann="' + a[0] + '" data-step="' + i + '"><span class="pin">' + (k + 1) + '</span>' + esc(tpl(a[1], P)) + '</button></li>'; }).join('') + '</ol>';
     if (s.obb) html += '<div class="obb" role="group" aria-label="Example bullet strength">' + P.ex.map(function (e, k) { return '<button type="button" class="chip" data-action="rg-ex" data-k="' + k + '" aria-pressed="' + (S.rgEx === k) + '">' + e[0] + '</button>'; }).join('') + '</div><p class="obb-note" id="obb-note" aria-live="polite"><b>' + P.ex[S.rgEx][0] + ':</b> ' + esc(P.ex[S.rgEx][2]) + '</p>' +
       '<p class="muted small">' + T('Resume guide|Quantify impact › Source note', 'Based on Google’s “X by Y by Z” resume formula.') + '</p>';
@@ -972,6 +1502,7 @@
     return html;
   }
   function rgSection() {
+    if (GUIDE_SLOT) return '<div class="ci-slot"></div>';
     var P = rgP();
     return '<div class="rg" id="rg">' +
       '<div class="rg-top" id="rg-top"><div class="rg-count"><span class="eyebrow" id="rg-count" aria-live="polite"></span><div class="rg-bar" aria-hidden="true"><span id="rg-bar"></span></div>' +
@@ -1013,7 +1544,7 @@
     if (i === rgPrev && !force) return;
     S.rg = i;
     var P = rgP(), s = RG[i];
-    $('#rg-count').textContent = i === 0 ? 'Start · ' + (RG.length - 1) + ' steps' : 'Step ' + i + ' of ' + (RG.length - 1);
+    $('#rg-count').textContent = i === 0 ? 'Start · ' + (RG.length - 1) + ' steps' : 'Step ' + i + ' of ' + ((STEP_TOTAL || RG.length) - 1);
     $('#rg-bar').style.transform = 'scaleX(' + (i / (RG.length - 1)) + ')';
     $$('#rg .rg-prog button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.p === (S.rgProg || 'id'))); });
     $$('#rg-steps button').forEach(function (b) { var k = +b.dataset.i; if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); b.classList.toggle('seen', k < i); });
@@ -1039,11 +1570,11 @@
     rgPrev = i;
     requestAnimationFrame(rgCamera);
   }
-  window.addEventListener('scroll', function () {
+  on(window, 'scroll', function () {
     if (rgTick || !$('#rg')) return; rgTick = true;
     requestAnimationFrame(function () { rgTick = false; if ($('#rg')) rgApply(rgActive()); });
   }, { passive: true });
-  window.addEventListener('resize', function () { if ($('#rg')) rgApply(rgActive()); });
+  on(window, 'resize', function () { if ($('#rg')) rgApply(rgActive()); });
   function rgSetProg(k) {
     if (!RGP[k] || k === S.rgProg) return;
     S.rgProg = k; store.set('ci-rg-prog', k);
@@ -1098,8 +1629,8 @@
     try { if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).catch(fb); } catch (e) {}
     fb(); return Promise.resolve();
   }
-  document.addEventListener('mouseover', function (e) { annHl(e.target.closest('.rg-ann button')); });
-  document.addEventListener('focusin', function (e) { annHl(e.target.closest('.rg-ann button')); });
+  on(document, 'mouseover', function (e) { annHl(e.target.closest('.rg-ann button')); });
+  on(document, 'focusin', function (e) { annHl(e.target.closest('.rg-ann button')); });
   function annHl(b) {
     $$('.rd-page .hl').forEach(function (el) { el.classList.remove('hl'); });
     if (!b) return;
@@ -1751,6 +2282,8 @@
     var mid = P.stages.map(function (st) {
       return { k: st[0], n: st[1], h: st[2], secs: [st[0]], body: st[3].map(function (t) { return '<p>' + t + '</p>'; }), ann: st[5] };
     });
+    var bs = blockSteps('portfolio.guide');
+    if (bs) { var out = []; bs.forEach(function (st) { if (st.process) out = out.concat(mid); else out.push(st); }); return out; }
     return PG_OPEN.concat(mid, PG_CLOSE);
   }
   var PG = pgSteps(PGP.id);
@@ -1758,12 +2291,13 @@
 
   function pgStepHtml(s, i, P, F) {
     var ann = s.ann;
-    var html = '<p class="eyebrow">' + (i ? T('Resume guide|Step counter', 'Step') + ' ' + i + T('Resume guide|Step counter, “of”', ' of ') + (PG.length - 1) : T('Portfolio guide|First step eyebrow', 'Portfolio guide')) + '</p><h3 class="rg-h" id="pg-h' + i + '">' + s.h + '</h3>' + (s.lead ? '<p class="rg-lead">' + esc(s.lead) + '</p>' : '') + s.body.map(function (t) { return tpl(t, P, F); }).join('');
+    var html = '<p class="eyebrow">' + (i ? T('Resume guide|Step counter', 'Step') + ' ' + i + T('Resume guide|Step counter, “of”', ' of ') + ((STEP_TOTAL || PG.length) - 1) : T('Portfolio guide|First step eyebrow', 'Portfolio guide')) + '</p><h3 class="rg-h" id="pg-h' + i + '">' + s.h + '</h3>' + (s.lead ? '<p class="rg-lead">' + esc(s.lead) + '</p>' : '') + s.body.map(function (t) { return tpl(t, P, F); }).join('');
     if (ann) html += '<ol class="rg-ann" aria-label="Parts of this page">' + ann.map(function (a, k) { return '<li><button type="button" data-ann="' + a[0] + '" data-step="' + i + '"><span class="pin">' + (k + 1) + '</span>' + esc(tpl(a[1], P, F)) + '</button></li>'; }).join('') + '</ol>';
     if (s.done) html += '<div class="rg-done"><a class="btn hot magnetic" href="#reviews">' + T('Portfolio guide|Last step › Button 1', 'Portfolio reviews') + ' ' + ARR + '</a><a class="btn" href="#advising">' + T('Portfolio guide|Last step › Button 2', 'Book career advising') + ' ' + ARR + '</a><a class="btn" href="#resume">' + T('Portfolio guide|Last step › Button 3', 'Resume guide') + ' ' + ARR + '</a></div>';
     return html;
   }
   function pgSection() {
+    if (GUIDE_SLOT) return '<div class="ci-slot"></div>';
     var P = pgP(), F = pgF();
     PG = pgSteps(P);
     return '<div class="rg" id="pg">' +
@@ -1885,11 +2419,11 @@
     if (i === 0) y = $('#pg').getBoundingClientRect().top + scrollY - $('.hdr').getBoundingClientRect().bottom - 16;
     scrollTo({ top: Math.max(0, y), behavior: RM || instant ? 'auto' : 'smooth' });
   }
-  window.addEventListener('scroll', function () {
+  on(window, 'scroll', function () {
     if (pgTick || !$('#pg')) return; pgTick = true;
     requestAnimationFrame(function () { pgTick = false; if ($('#pg')) pgApply(pgActive()); });
   }, { passive: true });
-  window.addEventListener('resize', function () { if ($('#pg')) pgApply(pgActive()); });
+  on(window, 'resize', function () { if ($('#pg')) pgApply(pgActive()); });
 
   /* ================= MOTION ================= */
   function countTo(el, to, dec, suf) {
@@ -2010,8 +2544,8 @@
     var sc = $('#scroller'); if (!sc) return;
     var down = false, sx = 0, sl = 0, moved = false;
     sc.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') return; down = true; moved = false; sx = e.clientX; sl = sc.scrollLeft; });
-    window.addEventListener('pointermove', function (e) { if (!down) return; var dx = e.clientX - sx; if (Math.abs(dx) > 4) { moved = true; sc.classList.add('drag'); } sc.scrollLeft = sl - dx; });
-    window.addEventListener('pointerup', function () { if (!down) return; down = false; sc.classList.remove('drag'); });
+    on(window, 'pointermove', function (e) { if (!down) return; var dx = e.clientX - sx; if (Math.abs(dx) > 4) { moved = true; sc.classList.add('drag'); } sc.scrollLeft = sl - dx; });
+    on(window, 'pointerup', function () { if (!down) return; down = false; sc.classList.remove('drag'); });
     sc.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
   }
 
@@ -2023,7 +2557,7 @@
       ticking = false;
       var max = document.documentElement.scrollHeight - innerHeight;
       $('#progress').style.transform = 'scaleX(' + (max > 0 ? scrollY / max : 0) + ')';
-      if (current === 'home') updatePath();
+      if ($('#path-list')) updatePath();
       if (RM) return;
       var cards = $$('#stack .scard');
       cards.forEach(function (c, i) {
@@ -2042,12 +2576,12 @@
       }
     });
   }
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', function () { moveInd($('#fair-tabs')); moveInd($('#pf-tabs')); onScroll(); });
+  on(window, 'scroll', onScroll, { passive: true });
+  on(window, 'resize', function () { moveInd($('#fair-tabs')); moveInd($('#pf-tabs')); onScroll(); });
 
   /* ================= THEME ================= */
   var ROOT = document.documentElement, DARKQ = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
-  (function () { var t = store.get('ci-theme', null); if (t === 'dark' || t === 'light') ROOT.setAttribute('data-theme', t); })();
+  if (!EDIT) (function () { var t = store.get('ci-theme', null); if (t === 'dark' || t === 'light') ROOT.setAttribute('data-theme', t); })();
   function effTheme() { var t = ROOT.getAttribute('data-theme'); if (t === 'dark' || t === 'light') return t; return DARKQ && DARKQ.matches ? 'dark' : 'light'; }
   function syncThemeBtn() {
     var b = $('#theme-btn'); if (!b) return; var dark = effTheme() === 'dark';
@@ -2068,17 +2602,17 @@
     } else apply();
     toast(next === 'dark' ? '<b>Dark mode</b> on' : '<b>Light mode</b> on');
   }
-  if (DARKQ) { var onSys = function () { syncThemeBtn(); }; if (DARKQ.addEventListener) DARKQ.addEventListener('change', onSys); else if (DARKQ.addListener) DARKQ.addListener(onSys); }
-  syncThemeBtn();
+  if (DARKQ && !EDIT) { var onSys = function () { syncThemeBtn(); }; if (DARKQ.addEventListener) DARKQ.addEventListener('change', onSys); else if (DARKQ.addListener) DARKQ.addListener(onSys); }
+  if (!EDIT) syncThemeBtn();
 
   /* ================= ROUTER ================= */
   var current = null, first = true, pendingAnchor = null;
-  var ANCHORS = { expo: '3.2', studios: '8.2', levels: '8.3' };
+  var ANCHORS = { expo: 'events.expo', studios: 'partners.studios', levels: 'partners.levels' };
   function scrollToAnchor() {
     if (!pendingAnchor) return;
     var key = pendingAnchor; pendingAnchor = null;
     var el = document.getElementById('sec-' + key);
-    if (!el && ANCHORS[key]) { var p = $$('.split > aside .eyebrow').filter(function (x) { return x.textContent.indexOf(ANCHORS[key]) === 0; })[0]; el = p && p.closest('.wrap'); }
+    if (!el && ANCHORS[key]) el = $('[data-sec="' + ANCHORS[key] + '"]');
     if (el) setTimeout(function () { el.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); }, 80);
   }
   function closeNav(except) {
@@ -2106,23 +2640,28 @@
     closeNav();
     $('#nav').classList.remove('open'); $('#menu-btn').setAttribute('aria-expanded', 'false'); $('#menu-btn').textContent = 'Menu';
     if (!first) { window.scrollTo({ top: Math.max(0, view.getBoundingClientRect().top + scrollY - 120), behavior: 'instant' }); try { view.focus({ preventScroll: true }); } catch (e) {} }
-    if (r === 'home') { renderHomeChips(); typewriter(); setupPath(); setupScroller(); if (FEED_STATE !== 'loading') updateHomeJobs(); }
-    else { if (pathIO) { pathIO.disconnect(); pathIO = null; } }
-    if (r === 'jobs') renderJobs();
-    if (r === 'credit') renderElig();
-    if (r === 'events') { renderFairPanel(); renderEvents(); tickCountdown(); if (!cdTimer) cdTimer = setInterval(tickCountdown, 1000); }
-    if (r === 'portfolio') { renderPG(); renderSP(); }
-    if (r === 'resume') { renderRG(); var jmp = store.get('ci-rg-jump', null); if (jmp != null) { store.set('ci-rg-jump', null); setTimeout(function () { rgGo(+jmp); }, RM ? 50 : 650); } }
-    if (r === 'advising' && !ADV_DONE) { if (ADV) renderAdv(); else loadAdvising(); }
+    if ($('#home-chips')) { renderHomeChips(); typewriter(); }
+    if ($('#path-list')) setupPath(); else if (pathIO) { pathIO.disconnect(); pathIO = null; }
+    if ($('#scroller')) setupScroller();
+    if ($('#hj-n') && FEED_STATE !== 'loading') updateHomeJobs();
+    if ($('#job-list')) renderJobs();
+    if ($('#elig-result')) renderElig();
+    if ($('#fair-panel')) renderFairPanel();
+    if ($('#ev-list')) renderEvents();
+    if ($('#cd-d')) { tickCountdown(); if (!cdTimer) cdTimer = setInterval(tickCountdown, 1000); }
+    if ($('#pg')) renderPG();
+    if ($('#sp-grid')) renderSP();
+    if ($('#rg')) { renderRG(); var jmp = store.get('ci-rg-jump', null); if (jmp != null) { store.set('ci-rg-jump', null); setTimeout(function () { rgGo(+jmp); }, RM ? 50 : 650); } }
+    if ($('#bk-times') && !ADV_DONE) { if (ADV) renderAdv(); else loadAdvising(); }
     setupReveals(view);
     setupMagnetic(view);
     onScroll();
     first = false;
     scrollToAnchor();
   }
-  window.addEventListener('hashchange', function () { pendingAnchor = (location.hash || '').slice(1) || null; scrollToAnchor(); });
+  on(window, 'hashchange', function () { pendingAnchor = (location.hash || '').slice(1) || null; scrollToAnchor(); });
   /* Old-style #view links inside page content go to the real page. */
-  document.addEventListener('click', function (e) {
+  on(document, 'click', function (e) {
     var a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a || e.defaultPrevented) return;
     // The account page uses #events, #advising… for its own tabs; leave those to account.js.
     if (a.closest('#view[data-view="account"], #ac-modal')) return;
@@ -2146,15 +2685,15 @@
     if (QS.get('q') && r === 'jobs') S.jq = QS.get('q');
     pendingAnchor = (location.hash || '').slice(1) || null;
     render(r);
-    if (r === 'home' || r === 'jobs') loadFeed();
+    if ($('#hj-n, #job-list')) loadFeed();
   }
   /* menu groups: click to open, hover on desktop, Escape or outside click to close */
-  document.addEventListener('click', function (e) {
+  on(document, 'click', function (e) {
     var b = e.target.closest('.ng-btn');
     if (b) { var g = b.parentElement; if (g.classList.contains('open') && Date.now() - (g._hoverAt || 0) > 500) closeNav(); else openGroup(g); return; }
     if (e.target.closest('.ng-panel a') || !e.target.closest('.ng')) closeNav();
   });
-  document.addEventListener('keydown', function (e) {
+  on(document, 'keydown', function (e) {
     if (e.key !== 'Escape') return;
     var g = $('#nav .ng.open'); if (g) { closeNav(); g.querySelector('.ng-btn').focus(); }
   });
@@ -2164,10 +2703,10 @@
     var btn = $('.acct-btn', m), pop = $('.acct-pop', m);
     function set(open) { pop.hidden = !open; btn.setAttribute('aria-expanded', String(open)); }
     btn.addEventListener('click', function () { set(pop.hidden); if (!pop.hidden) { var f = $('a', pop); if (f) f.focus(); } });
-    document.addEventListener('click', function (e) { if (!pop.hidden && !m.contains(e.target)) set(false); });
+    on(document, 'click', function (e) { if (!pop.hidden && !m.contains(e.target)) set(false); });
     pop.addEventListener('click', function (e) { if (e.target.closest('a')) set(false); });
     m.addEventListener('focusout', function (e) { if (e.relatedTarget && !m.contains(e.relatedTarget)) set(false); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { set(false); btn.focus(); } });
+    on(document, 'keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { set(false); btn.focus(); } });
   })();
   var hoverMQ = window.matchMedia ? matchMedia('(min-width: 1081px) and (hover: hover)') : null, ngTimer = null;
   $$('#nav .ng').forEach(function (g) {
@@ -2178,7 +2717,7 @@
   function go(r, interest) { var u = routeUrl(r); if (!u) return; if (interest) u += (u.indexOf('?') > -1 ? '&' : '?') + 'interest=' + encodeURIComponent(interest); if (r === current && !interest) { window.scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); return; } location.href = u; }
 
   /* ================= EVENTS ================= */
-  document.addEventListener('click', function (e) {
+  on(document, 'click', function (e) {
     var a = e.target.closest('[data-action]'); if (!a) return;
     var act = a.dataset.action;
     switch (act) {
@@ -2249,14 +2788,14 @@
     }
   });
   function selectText(el) { try { var r = document.createRange(); r.selectNodeContents(el); var s = getSelection(); s.removeAllRanges(); s.addRange(r); toast('Selected. Press Ctrl+C to copy.'); } catch (e) {} }
-  document.addEventListener('input', function (e) {
+  on(document, 'input', function (e) {
     var t = e.target;
     if (t.id === 'job-q') { S.jq = t.value; S.page = 1; renderJobs(); }
     else if (t.id === 'home-find') renderHomeChips();
     else if (t.id === 'pal-q') renderPal();
     else if (t.closest && t.closest('.field')) { t.closest('.field').classList.remove('bad'); var er = $('.err', t.closest('.field')); if (er) er.textContent = ''; }
   });
-  document.addEventListener('change', function (e) {
+  on(document, 'change', function (e) {
     var t = e.target;
     if (t.id === 't-saved') { S.savedOnly = t.checked; S.page = 1; renderJobs(); }
     else if (t.id === 'job-per') { S.per = PERS.indexOf(+t.value) > -1 ? +t.value : 25; S.page = 1; saveFilters(); renderJobs(); }
@@ -2268,10 +2807,10 @@
       if (S.resume.length === RESUME.length) { var rr = $('#ring').getBoundingClientRect(); burst(rr.left + rr.width / 2, rr.top + rr.height / 2); toast('<b>Resume ready.</b> Nice work.'); }
     }
   });
-  document.addEventListener('keydown', function (e) {
+  on(document, 'keydown', function (e) {
     if (e.key === 'Enter' && e.target.id === 'home-find') { var m = matchIntents(e.target.value)[0]; if (m) go(m[1], m[3] || ''); }
   });
-  document.addEventListener('submit', function (e) {
+  on(document, 'submit', function (e) {
     if (e.target.id !== 'inq') return;
     e.preventDefault();
     var f = e.target, name = $('#in-name').value.trim(), email = $('#in-email').value.trim(), ok = true;
@@ -2339,9 +2878,9 @@
     palIdx = 0; markPal();
   }
   function markPal() { $$('#pal-list [data-pi]').forEach(function (b) { var on = +b.dataset.pi === palIdx; b.classList.toggle('act', on); b.setAttribute('aria-selected', String(on)); if (on) b.scrollIntoView({ block: 'nearest' }); }); }
-  $('#pal-list').addEventListener('click', function (e) { var b = e.target.closest('[data-pi]'); if (!b) return; var it = palItems[+b.dataset.pi]; closePal(); it.go(); });
-  $('#pal-list').addEventListener('mousemove', function (e) { var b = e.target.closest('[data-pi]'); if (b && +b.dataset.pi !== palIdx) { palIdx = +b.dataset.pi; markPal(); } });
-  document.addEventListener('keydown', function (e) {
+  on($('#pal-list'), 'click', function (e) { var b = e.target.closest('[data-pi]'); if (!b) return; var it = palItems[+b.dataset.pi]; closePal(); it.go(); });
+  on($('#pal-list'), 'mousemove', function (e) { var b = e.target.closest('[data-pi]'); if (b && +b.dataset.pi !== palIdx) { palIdx = +b.dataset.pi; markPal(); } });
+  on(document, 'keydown', function (e) {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if ($('#pal').hidden) openPal(); else closePal(); return; }
     if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && $('#pal').hidden) { e.preventDefault(); openPal(); return; }
     if (e.key === 'Escape') { closePal(); closeDrawer(); return; }
@@ -2351,9 +2890,71 @@
       else if (e.key === 'Enter' && palItems[palIdx]) { e.preventDefault(); var it = palItems[palIdx]; closePal(); it.go(); }
     }
   });
-  $('#menu-btn').addEventListener('click', function () { var n = $('#nav'), o = !n.classList.contains('open'); n.classList.toggle('open', o); this.setAttribute('aria-expanded', String(o)); this.textContent = o ? 'Close' : 'Menu'; });
+  on($('#menu-btn'), 'click', function () { var n = $('#nav'), o = !n.classList.contains('open'); n.classList.toggle('open', o); this.setAttribute('aria-expanded', String(o)); this.textContent = o ? 'Close' : 'Menu'; });
 
-  if (window.console) console.info('[Careers & Industry] site.js 1.5.1');
+
+  /* Which wording each section uses (key prefixes), for the block's side panel. */
+  var SEC_KEYS = {
+    'any.text': ['Text section|'],
+    'home.hero': ['Home|Hero', 'Quick find|'], 'home.week': ['Home|This week'], 'home.strip': ['Home|Partner names strip'], 'home.path': ['Home|The path'],
+    'home.partners': ['Home|For partners', 'Partner with us|Every way in, by time='], 'home.dates': ['Home|Dates'], 'home.start': ['Home|Start here'],
+    'jobs.head': ['Open roles|Page label', 'Open roles|Intro'], 'jobs.board': ['Open roles|Filters', 'Open roles|Disclaimer', 'Open roles|No ', 'Open roles|Job details'],
+    'credit.head': ['Internship credit|Page label', 'Internship credit|Intro'], 'credit.glance': ['Internship credit|At a glance'], 'credit.apply': ['Internship credit|Can I apply?'],
+    'credit.steps': ['Internship credit|How to apply'], 'credit.count': ['Internship credit|What can count'], 'credit.faq': ['Internship credit|Questions'],
+    'events.head': ['Fairs & events|Page label', 'Fairs & events|Intro'], 'events.fair': ['Fairs & events|The spring fair'], 'events.expo': ['Fairs & events|Chicago Expo'], 'events.season': ['Fairs & events|The season'],
+    'portfolio.head': ['Portfolio|Page label', 'Portfolio|Intro'], 'portfolio.guide': ['Portfolio|Page by page', 'Portfolio guide|'], 'portfolio.students': ['Portfolio|Student portfolios'], 'portfolio.feedback': ['Portfolio|Get feedback'],
+    'resume.head': ['Resume|Page label', 'Resume|Intro'], 'resume.guide': ['Resume|Section by section', 'Resume guide|'], 'resume.feedback': ['Resume|Get feedback'],
+    'advising.head': ['Career advising|Page label', 'Career advising|Intro'], 'advising.times': ['Career advising|Step 1', 'Career advising|Request sent', 'Career advising|Times unavailable'], 'advising.form': ['Career advising|Step 2', 'Career advising|Form'],
+    'pathways.head': ['Pathways|Page label', 'Pathways|Intro'], 'pathways.ladder': ['Pathways|How titles grow', 'Pathways|Search'], 'pathways.programs': ['Pathways|Industries', 'Pathways|Search › Nothing'], 'pathways.strip': ['Pathways|Partner names strip'], 'pathways.buttons': ['Pathways|Buttons'],
+    'partners.head': ['Partner with us|Page label', 'Partner with us|Intro'], 'partners.ways': ['Partner with us|Every way in, by time'], 'partners.studios': ['Partner with us|Sponsored studios'], 'partners.levels': ['Partner with us|Partnership levels'],
+    'contact.head': ['Contact|Page label', 'Contact|Intro'], 'contact.form': ['Contact|Sent', 'Contact|Write to us', 'Contact|Form'],
+    'expo.head': ['Illinois Design Expo|Page label', 'Illinois Design Expo|Intro'], 'expo.banner': ['Illinois Design Expo|Banner', 'Illinois Design Expo|At a glance'], 'expo.day': ['Illinois Design Expo|How it runs'],
+    'expo.students': ['Illinois Design Expo|Students'], 'expo.employers': ['Illinois Design Expo|Employers'], 'expo.posted': ['Illinois Design Expo|Stay posted'],
+    'employers.head': ['Employers|Page label', 'Employers|Intro'], 'employers.hire': ['Employers|Ways to hire'], 'employers.meet': ['Employers|Who you’ll meet'], 'employers.partners': ['Employers|Partners'], 'employers.further': ['Employers|Go further'],
+    'community.head': ['Community|Page label', 'Community|Intro'], 'community.why': ['Community|Good for both sides'], 'community.ways': ['Community|Work together'], 'community.partners': ['Community|Partners'], 'community.example': ['Community|Recent work', 'Partner with us|Sponsored studios › Example projects='],
+    'alumni.head': ['Alumni|Page label', 'Alumni|Intro'], 'alumni.help': ['Alumni|Ways to help'], 'alumni.now': ['Alumni|Where they are now'], 'alumni.events': ['Alumni|Come back', 'Event pages|Shared › No more'], 'alumni.touch': ['Alumni|Stay in touch']
+  };
+  var EV_NAMES = { workshops: 'Workshops', speakers: 'Guest speakers', exhibitions: 'Exhibitions', reviews: 'Portfolio reviews', 'field-trips': 'Field trips' };
+  Object.keys(EV_NAMES).forEach(function (p) {
+    var g = 'Event pages|' + EV_NAMES[p];
+    SEC_KEYS[p + '.head'] = [g]; SEC_KEYS[p + '.next'] = [g, 'Event pages|Shared › Next', 'Event pages|Shared › No next', 'Event pages|Shared › Full calendar'];
+    SEC_KEYS[p + '.expect'] = [g, 'Event pages|Shared › What to expect', p === 'reviews' ? 'Event pages|Portfolio reviews ›' : '-', p === 'exhibitions' ? 'Partner with us|Sponsored studios › Example projects=' : '-'];
+    SEC_KEYS[p + '.dates'] = ['Event pages|Shared › This season', 'Event pages|Shared › See every', 'Event pages|Shared › No more', 'Event pages|Shared › Past'];
+    SEC_KEYS[p + '.involved'] = [g];
+  });
+  var GUIDE_SLOT = false, STEP_TOTAL = 0;
+  function editorApi() {
+    return {
+      sections: SEC_LIST.map(function (x) { return { id: x.id, title: x.title, page: x.page, multiple: x.multiple, extra: x.extra }; }),
+      keys: SEC_KEYS,
+      render: function (id, o) {
+        o = o || {}; KEYLOG = [];
+        if (CI.page && CI.page.raw != null) CI.page.title = mark(CI.page.raw, '@title', null, CI.page.raw);
+        PAGE_NUM = PAGE_NUMS[o.page] || ''; SEC_N = (o.num || 1) - 1; HOME_N = SEC_N; GUIDE_SLOT = !!o.slot;
+        var html = SEC[id] ? SEC[id].fn({ s: id, t: CI.text || {} }) : '';
+        return { html: html, log: KEYLOG };
+      },
+      guideDoc: function (kind, prog, fmt) {
+        KEYLOG = [];
+        var html = kind === 'resume' ? rgDoc(RGP[prog] || RGP.id) : pgDoc(PGP[prog] || PGP.id, fmt === 'pdf' ? 'pdf' : 'web');
+        return { html: html, log: KEYLOG };
+      },
+      progs: function (kind) { return kind === 'resume' ? Object.keys(RGP).map(function (k) { return [k, RGP[k].label]; }) : PG_TYPES.map(function (t) { return [t[0], t[1]]; }); },
+      step: function (kind, st, i, total, prog, fmt) {
+        KEYLOG = []; STEP_TOTAL = total || 0;
+        var m = CI.mark ? markDeep(st, '@step', [], st) : st;
+        var html = kind === 'resume' ? rgStepHtml(m, i, RGP[prog] || RGP.id) : pgStepHtml(m, i, PGP[prog] || PGP.id, fmt === 'pdf' ? 'pdf' : 'web');
+        return { html: html, log: KEYLOG };
+      },
+      processSteps: function (prog) { return (PGP[prog] || PGP.id).stages.map(function (s) { return s[1]; }); },
+      defaults: { resume: RG, portfolio: PG_OPEN.concat([{ process: true }], PG_CLOSE) }
+    };
+  }
+  ['home'].concat(SEC_LIST.map(function (x) { return x.page; })).forEach(function (p) { if (p !== 'any' && !V[p]) V[p] = function () { return pageHtml(p); }; });
+  if (EDIT) return editorApi();
+  if (window.console) console.info('[Careers & Industry] site.js ' + (CI.version || ''));
   mount();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { moveInd($('#fair-tabs')); moveInd($('#pf-tabs')); });
-})();
+  return null;
+};
+if (!window.CI_EDITOR) window.CI_SITE(window.CI);

@@ -37,10 +37,10 @@ Every page holds one *Careers & Industry section* block that draws that page.
 | Jobs & Internships | `/jobs/` | GitHub job feed |
 | Internships for Credit | `/internship-credit/` | coded |
 | Portfolio | `/portfolio/` | coded guide + Student Portfolios |
-| Resume | `/resume/` | guide (Site Text) |
+| Resume | `/resume/` | sections + guide steps |
 | Career Advising | `/advising/` | advising scheduler |
 | Pathways | `/pathways/` | Roles + Industries |
-| Partner With Us | `/partners/` | Site Text |
+| Partner With Us | `/partners/` | sections |
 | Employers / Community / Alumni | `/employers/`, `/community/`, `/alumni/` | collections + events |
 | Start an Inquiry | `/contact/` | inquiry form |
 | Fairs & Events | `/events/` | Illinois calendar |
@@ -49,16 +49,19 @@ Every page holds one *Careers & Industry section* block that draws that page.
 
 ## Editing the site's wording
 
-Everything is edited in WordPress:
+Every page is edited in the block editor (Pages › the page):
 
-- **Site Text** (Careers & Industry › Site Text): every heading, paragraph, list, button and date the theme draws, grouped by page, including the FAQs, credit steps, partnership levels, the year-by-year path, the spring fair date and both guides. Lists can be added to, reordered and removed. Only edits are saved, so anything left alone keeps the theme's wording, even after a theme update changes it. Each field keeps its last five versions, and **Back to the original** undoes an edit. Search finds which field holds a sentence.
-- **Page titles and intro paragraphs:** each page's title and Excerpt.
-- **Header and footer menus:** Appearance › Menus. Three locations: *Main navigation* (top-level items are the menu buttons, their Description is the panel heading, child Descriptions are the line under each link, and the CSS class `see-all` marks the "see everything" link), *Footer columns*, and *Footer: Elsewhere*. They were created from the built-in navigation (`ci_nav()` in `inc/chrome.php`), which is still used for any location left empty.
+- **Each page is a list of sections** ("Careers & Industry section" blocks) that look the way they do on the site. Click any heading, paragraph, button or list item to change it in place. Select a section to see its side panel: lists (add, reorder, remove), links, and text that only shows sometimes (empty states, confirmation messages). **Original** puts a field back to the theme's wording.
+- **Sections** can be moved, removed or added from the block inserter: any page's sections, plus a plain **Text section** (eyebrow, heading, text, optional button) that can be used as often as you like. Numbered eyebrows (2.1, 2.2…) renumber themselves.
+- **The big page heading is the page title**; type in it. The intro under it is part of the heading section.
+- **Guides:** each resume and portfolio step is a **Guide step** block inside the guide section: edit it in place, reorder, add or remove steps. In the portfolio guide, the "design type's own process steps" block marks where each type's process goes. The example resume or portfolio beside the steps is editable in place too; choose which program or design type to show (and Website or PDF) in the guide section's side panel.
+- **Header and footer menus:** Appearance › Menus (*Main navigation*: top-level items are the menu buttons, their Description is the panel heading, child Descriptions are the line under each link, and the CSS class `see-all` marks the "see everything" link; *Footer columns*; *Footer: Elsewhere*).
+- **Footer wording:** Appearance › Footer.
 - Collections, events, advising and the job board have their own screens in the Core plugin.
 
-**Dated copy to update each year** (all in Site Text; search "2027"): the spring fair date and time (Fairs & events), the Expo season, the Portfolio Review Night line on the Resume and Portfolio pages, the "Proposals due" labels, and the fair dates on the Employers and Community tiles.
+**Dated copy to update each year:** the spring fair date and time (Fairs & Events page, the fair section's side panel), the Expo season, the Portfolio Review Night line on the Resume and Portfolio pages, the "Proposals due" labels, and the fair dates on the Employers and Community tiles.
 
-**For developers.** The default wording stays in the code next to where it's used: `T('Group|Label', 'Text')` and `TD('Group|Label', [list], labels)` in `site.js`, and `ci_t( 'Group|Label', 'Text' )` in PHP. The key is also what editors see ("Group" is the tab; "A › B" makes a subheading), so renaming a key loses any edit saved under it. After changing any of them, run `node tools/site-text.js` to rebuild `inc/site-text.json` (the release workflow fails if it's out of date). Defaults must be plain values. In the guides, `{label}`-style tokens fill in from the program's example and `[pdf: …]`, `[web: …]`, `[degrees: …]`, `[exhibitions: …]` show text conditionally (`tpl()` in `site.js`).
+**For developers.** `site.js` draws every section (`SECTION('page.id', 'Title', fn)`), on the site from the page's blocks (`CI.blocks`, from `ci_page_blocks()` in `inc/sections.php`) and in the editor through `assets/js/editor.js`, which runs the same code. Default wording stays next to where it's used: `T('Group|Label', 'Text')`, `TD('Group|Label', [list], labels)` and `TR()` (never marked for editing) in `site.js`, and `ci_t()` in PHP. A block stores only the wording that was changed, keyed by those keys, so renaming a key loses edits saved under it. `SEC_KEYS` lists which keys each section's side panel shows. After changing any of these, run `node tools/site-text.js` to rebuild `inc/site-text.json` (the release workflow fails if it's out of date). In the guides, `{label}`-style tokens fill in from the program's example and `[pdf: …]`, `[web: …]`, `[degrees: …]`, `[exhibitions: …]` show text conditionally (`tpl()`). Pages from before 1.7 (one `ci/view` block) were switched to sections once, carrying over any Site Text edits and custom excerpts; the editor offers "Switch to sections" for any page still in the old format.
 
 The sample events and job listings in `site.js` are only used when the plugin is off.
 
