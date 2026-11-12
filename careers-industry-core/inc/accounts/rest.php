@@ -18,6 +18,10 @@ function cic_me_data( $uid ) {
 			'gradYear' => (int) get_user_meta( $uid, 'cic_grad_year', true ) ?: null, 'onboarded' => (bool) get_user_meta( $uid, 'cic_onboarded', true ),
 			'needsAgreement' => $kind !== 'admin' && cic_user_needs_agreement( $uid ), 'note' => (string) get_user_meta( $uid, 'cic_decision_note', true ),
 			'senior' => cic_is_senior( $uid ), 'seniorBanner' => cic_is_senior( $uid ) && (int) wp_date( 'n' ) >= 1,
+			'external' => function_exists( 'cic_is_external' ) && cic_is_external( $u ), 'twofa' => function_exists( 'cic_2fa_method' ) ? cic_2fa_method( $uid ) : '',
+			'title' => (string) get_user_meta( $uid, 'cic_title', true ), 'company' => (string) get_user_meta( $uid, 'cic_alum_company', true ),
+			'program' => (string) get_user_meta( $uid, 'cic_alum_program', true ), 'alumYear' => (int) get_user_meta( $uid, 'cic_alum_year', true ) ?: null,
+			'orgName' => (string) get_user_meta( $uid, 'cic_org_name', true ), 'requestedLabel' => defined( 'CIC_EXT_ROLES' ) ? ( CIC_EXT_ROLES[ get_user_meta( $uid, 'cic_req_role', true ) ] ?? '' ) : '',
 		],
 		'profile'  => cic_profile( $uid ),
 		'files'    => (object) $files,
@@ -29,6 +33,15 @@ function cic_me_data( $uid ) {
 		'inquiries'=> cic_me_inquiries( $u ),
 		'events'   => user_can( $uid, 'cic_events' ) || $kind === 'admin' ? cic_me_open_events( $uid ) : [],
 		'advTopics'=> function_exists( 'cic_adv_topics' ) ? cic_adv_topics() : [],
+		'can'      => function_exists( 'cic_can_submit' ) ? [ 'job' => cic_can_submit( $uid, 'job' ), 'event' => cic_can_submit( $uid, 'event' ), 'idea' => cic_can_submit( $uid, 'idea' ), 'project' => cic_can_submit( $uid, 'project' ),
+			'directory' => $status === 'approved' && user_can( $uid, 'cic_directory' ), 'invite' => function_exists( 'cic_invite_roles_for' ) ? cic_invite_roles_for( $uid ) : [] ] : [],
+		'org'      => function_exists( 'cic_org_front' ) ? cic_org_front( $uid ) : null,
+		'jobs'     => function_exists( 'cic_subs_for' ) && ( cic_can_submit( $uid, 'job' ) || cic_user_org( $uid ) ) ? cic_subs_for( $uid, 'ci_job_sub' ) : [],
+		'proposals'=> function_exists( 'cic_subs_for' ) && user_can( $uid, 'cic_propose' ) ? cic_subs_for( $uid, 'ci_proposal' ) : [],
+		'invites'  => function_exists( 'cic_invites_by' ) && user_can( $uid, 'cic_invite' ) ? cic_invites_by( $uid ) : [],
+		'empReq'   => function_exists( 'cic_emp_req' ) && $kind === 'alumni' ? ( cic_emp_req( $uid ) ?: null ) : null,
+		'studentTerms' => function_exists( 'cic_student_terms_ok' ) ? [ 'agreed' => cic_student_terms_ok( $uid ), 'html' => cic_student_terms_html() ] : null,
+		'opts'     => defined( 'CIC_JOB_PROGRAMS' ) ? [ 'programs' => CIC_JOB_PROGRAMS, 'types' => CIC_JOB_TYPES, 'regions' => CIC_JOB_REGIONS, 'kinds' => CIC_PROP_KINDS, 'subLabels' => CIC_SUB_LABELS, 'majors' => CIC_ACCT_MAJORS ] : null,
 		'shareItems' => CIC_SHARE_ITEMS,
 		'fileSlots'  => array_map( fn( $s ) => [ 'label' => $s['label'], 'max' => $s['max'] ], CIC_FILE_SLOTS ),
 		'privacy' => cic_policy_url( 'privacy' ), 'terms' => cic_policy_url( 'terms' ),
@@ -114,7 +127,17 @@ add_action( 'rest_api_init', function () {
 
 	register_rest_route( $ns, '/me/profile', [ 'methods' => 'POST', 'permission_callback' => cic_rest_user(), 'callback' => function ( WP_REST_Request $q ) {
 		$uid = get_current_user_id(); $kind = cic_user_kind( $uid );
-		if ( ! in_array( $kind, [ 'student', 'admin' ], true ) ) return cic_bad( 'Profiles are for approved student accounts.' );
+		if ( ! in_array( $kind, [ 'student', 'admin', 'alumni', 'faculty', 'employer', 'community' ], true ) ) return cic_bad( 'Your account needs approval first.' );
+		if ( in_array( $kind, [ 'faculty', 'employer', 'community', 'alumni' ], true ) && $q->has_param( 'title' ) ) update_user_meta( $uid, 'cic_title', mb_substr( sanitize_text_field( (string) $q->get_param( 'title' ) ), 0, 150 ) );
+		if ( $kind === 'alumni' ) {
+			if ( $q->has_param( 'company' ) ) update_user_meta( $uid, 'cic_alum_company', mb_substr( sanitize_text_field( (string) $q->get_param( 'company' ) ), 0, 150 ) );
+			if ( $q->has_param( 'program' ) && isset( CIC_ACCT_MAJORS[ (string) $q->get_param( 'program' ) ] ) ) update_user_meta( $uid, 'cic_alum_program', (string) $q->get_param( 'program' ) );
+			if ( $q->has_param( 'year' ) ) { $y = (int) $q->get_param( 'year' ); if ( $y >= 1950 && $y <= (int) wp_date( 'Y' ) ) update_user_meta( $uid, 'cic_alum_year', $y ); }
+		}
+		if ( in_array( $kind, [ 'faculty', 'employer', 'community' ], true ) ) {
+			$p = cic_profile( $uid ); if ( $q->has_param( 'phone' ) ) $p['phone'] = mb_substr( preg_replace( '/[^0-9+()\-.\s x]/i', '', (string) $q->get_param( 'phone' ) ), 0, 30 );
+			update_user_meta( $uid, 'cic_profile', $p ); return cic_ok( $uid );
+		}
 		$p = cic_profile( $uid ); $errs = [];
 		foreach ( [ 'about' => 2000, 'experience' => 4000, 'education' => 2000 ] as $k => $max ) if ( $q->has_param( $k ) ) $p[ $k ] = mb_substr( sanitize_textarea_field( (string) $q->get_param( $k ) ), 0, $max );
 		if ( $q->has_param( 'portfolio' ) ) {

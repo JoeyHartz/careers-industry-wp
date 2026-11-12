@@ -5,8 +5,18 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
+function cic_pending_users() {
+	return get_users( [ 'role' => 'ci_pending', 'number' => 500, 'orderby' => 'registered', 'order' => 'ASC', 'meta_query' => [ 'relation' => 'OR', [ 'key' => 'cic_status', 'value' => 'pending' ], [ 'key' => 'cic_status', 'compare' => 'NOT EXISTS' ] ] ] );
+}
+function cic_emp_requests() {
+	return array_values( array_filter( get_users( [ 'role' => 'ci_alumni', 'meta_key' => 'cic_emp_req', 'meta_compare' => 'EXISTS', 'number' => 500 ] ), fn( $u ) => ( cic_emp_req( $u->ID )['status'] ?? '' ) === 'pending' ) );
+}
+function cic_pending_subs( $type ) {
+	return get_posts( [ 'post_type' => $type, 'post_status' => 'any', 'numberposts' => 200, 'fields' => 'ids', 'meta_key' => 'cic_status', 'meta_value' => 'pending', 'orderby' => 'date', 'order' => 'ASC' ] );
+}
+/** Everything waiting for a decision: accounts, Employer Partner requests, jobs and proposals. */
 function cic_pending_count() {
-	return count( get_users( [ 'role' => 'ci_pending', 'fields' => 'ID', 'number' => 500, 'meta_query' => [ 'relation' => 'OR', [ 'key' => 'cic_status', 'value' => 'pending' ], [ 'key' => 'cic_status', 'compare' => 'NOT EXISTS' ] ] ] ) );
+	return count( cic_pending_users() ) + count( cic_emp_requests() ) + count( cic_pending_subs( 'ci_job_sub' ) ) + count( cic_pending_subs( 'ci_proposal' ) );
 }
 
 add_action( 'admin_menu', function () {
@@ -21,7 +31,8 @@ add_action( 'admin_init', function () {
 		'sanitize_callback' => function ( $v ) {
 			$v = (array) $v;
 			$out = [ 'live' => empty( $v['live'] ) ? 0 : 1, 'reminders' => empty( $v['reminders'] ) ? 0 : 1, 'seniors' => empty( $v['seniors'] ) ? 0 : 1, 'batch' => max( 1, min( 100, (int) ( $v['batch'] ?? 20 ) ) ),
-				'test' => empty( $v['test'] ) ? 0 : 1, 'test_cap' => max( 0, min( 10000, (int) ( $v['test_cap'] ?? 1 ) ) ), 'test_off' => empty( $v['test_off'] ) ? 0 : 1 ];
+				'test' => empty( $v['test'] ) ? 0 : 1, 'test_cap' => max( 0, min( 10000, (int) ( $v['test_cap'] ?? 1 ) ) ), 'test_off' => empty( $v['test_off'] ) ? 0 : 1,
+				'external' => empty( $v['external'] ) ? 0 : 1 ];
 			if ( $out['test'] ) cic_test_event_ts( true );
 			cic_log( 'settings', 0, wp_json_encode( $out ) );
 			return $out;
@@ -41,12 +52,13 @@ function cic_accounts_actions() {
 	$note = sanitize_textarea_field( wp_unslash( $_POST['note'] ?? '' ) );
 	if ( $do === 'approve' || $do === 'decline' ) {
 		$uid = absint( $_POST['user'] ?? 0 ); $role = sanitize_key( $_POST['role'] ?? '' );
-		$res = cic_acct_decide( $uid, $do === 'approve', $role, $note );
+		$org = ( $_POST['org'] ?? '' ) === 'new' ? 'new' : absint( $_POST['org'] ?? 0 );
+		$res = cic_acct_decide( $uid, $do === 'approve', $role, $note, $org );
 		$msg = is_wp_error( $res ) ? $res->get_error_message() : ( $do === 'approve' ? 'Approved. They’ve been emailed.' : 'Declined. They’ve been emailed.' );
 	} elseif ( $do === 'bulk' ) {
 		$n = 0;
 		foreach ( array_map( 'absint', (array) ( $_POST['users'] ?? [] ) ) as $uid ) {
-			if ( ! get_user_meta( $uid, 'cic_req_role', true ) ) continue; // only people who finished setup
+			if ( ! get_user_meta( $uid, 'cic_req_role', true ) || cic_is_external( $uid ) ) continue; // only NetID people who finished setup
 			if ( ! is_wp_error( cic_acct_decide( $uid, true ) ) ) $n++;
 		}
 		$msg = $n ? $n . ( $n === 1 ? ' account' : ' accounts' ) . ' approved as chosen. They’ve been emailed.' : 'Nothing approved. Select people who finished setting up their account.';
@@ -55,7 +67,8 @@ function cic_accounts_actions() {
 		if ( $u && ! cic_is_admin_user( $u ) ) {
 			$changes = [];
 			$role = sanitize_key( $_POST['role'] ?? '' );
-			if ( in_array( $role, [ 'student', 'faculty', 'pending' ], true ) && cic_user_kind( $u ) !== $role ) {
+			$ok_roles = cic_is_external( $u ) ? [ 'employer', 'community', 'alumni', 'pending' ] : [ 'student', 'faculty', 'pending' ];
+			if ( in_array( $role, $ok_roles, true ) && cic_user_kind( $u ) !== $role ) {
 				if ( $role === 'pending' ) { $u->set_role( 'ci_pending' ); update_user_meta( $uid, 'cic_status', 'pending' ); }
 				else { $u->set_role( 'ci_' . $role ); update_user_meta( $uid, 'cic_status', 'approved' ); }
 				cic_log( 'role_changed', $uid, 'To ' . ucfirst( $role ) ); $changes[] = 'role';
@@ -63,7 +76,12 @@ function cic_accounts_actions() {
 			$major = sanitize_key( $_POST['major'] ?? '' );
 			if ( isset( CIC_ACCT_MAJORS[ $major ] ) ) { update_user_meta( $uid, 'cic_major', $major ); update_user_meta( $uid, 'cic_major_other', $major === 'other' ? sanitize_text_field( wp_unslash( $_POST['major_other'] ?? '' ) ) : '' ); }
 			$y = (int) ( $_POST['grad_year'] ?? 0 ); if ( $y ) update_user_meta( $uid, 'cic_grad_year', $y );
-			cic_log( 'details_changed', $uid, 'Major ' . cic_user_major_label( $uid ) . ( $y ? ', ' . $y : '' ) );
+			if ( isset( $_POST['org'] ) ) {
+				$org = absint( $_POST['org'] );
+				if ( $org && $org !== cic_user_org( $uid ) && get_post_type( $org ) === 'ci_org' ) cic_org_link( $uid, $org );
+			}
+			if ( isset( $_POST['title'] ) ) update_user_meta( $uid, 'cic_title', sanitize_text_field( wp_unslash( $_POST['title'] ) ) );
+			cic_log( 'details_changed', $uid, cic_is_external( $u ) ? 'Role, organization or title' : 'Major ' . cic_user_major_label( $uid ) . ( $y ? ', ' . $y : '' ) );
 			$msg = 'Saved.';
 		}
 	} elseif ( $do === 'delete' ) {
@@ -80,6 +98,29 @@ function cic_accounts_actions() {
 		$msg = 'Done. Everyone will be asked to agree again at their next visit to their account.';
 	} elseif ( $do === 'mailq' ) {
 		cic_mailq_run(); $msg = 'Sent the next batch of queued emails.';
+	} elseif ( $do === 'emp_approve' || $do === 'emp_decline' ) {
+		$org = ( $_POST['org'] ?? '' ) === 'new' ? 'new' : absint( $_POST['org'] ?? 0 );
+		$res = cic_emp_decide( absint( $_POST['user'] ?? 0 ), $do === 'emp_approve', $org, $note );
+		$msg = is_wp_error( $res ) ? $res->get_error_message() : ( $do === 'emp_approve' ? 'Approved as an Employer Partner. They’ve been emailed.' : 'Declined. They’ve been emailed.' );
+	} elseif ( $do === 'sub_approve' || $do === 'sub_decline' ) {
+		$edits = [];
+		foreach ( [ 'title', 'company', 'location', 'term', 'pay', 'note' ] as $k ) if ( isset( $_POST[ 'e_' . $k ] ) ) $edits[ $k ] = wp_unslash( $_POST[ 'e_' . $k ] );
+		$res = cic_sub_decide( absint( $_POST['sub'] ?? 0 ), $do === 'sub_approve', $note, $edits );
+		$msg = is_wp_error( $res ) ? $res->get_error_message() : ( $do === 'sub_approve' ? 'Approved. The person who submitted it has been emailed.' : 'Done. The person who submitted it has been emailed.' );
+	} elseif ( $do === 'sub_close' ) {
+		$pid = absint( $_POST['sub'] ?? 0 );
+		if ( get_post_type( $pid ) === 'ci_job_sub' ) { update_post_meta( $pid, 'cic_status', 'closed' ); cic_log( 'job_closed', (int) get_post_meta( $pid, 'cic_by', true ), cic_ptitle( $pid ) . ' (by an Administrator)' ); $msg = 'Job closed. It’s off the job board.'; }
+	} elseif ( $do === 'suspend' || $do === 'reactivate' ) {
+		$res = cic_acct_suspend( absint( $_POST['user'] ?? 0 ), $do === 'suspend', $note );
+		$msg = is_wp_error( $res ) ? $res->get_error_message() : ( $do === 'suspend' ? 'Suspended. They’re signed out and can’t use the account until you reactivate it.' : 'Reactivated.' );
+	} elseif ( $do === 'org_remove' ) {
+		cic_org_remove_member( absint( $_POST['user'] ?? 0 ) ); $msg = 'Removed from the organization. They no longer have access; what the organization submitted stays.';
+	} elseif ( $do === 'reset_2fa' ) {
+		$uid = absint( $_POST['user'] ?? 0 );
+		if ( cic_is_external( $uid ) ) { delete_user_meta( $uid, 'cic_2fa' ); delete_user_meta( $uid, 'cic_2fa_secret' ); delete_user_meta( $uid, 'cic_2fa_step' ); cic_log( '2fa_reset', $uid, 'By an Administrator' ); $msg = 'Two-step verification reset. They’ll set it up again at their next sign-in.'; }
+	} elseif ( $do === 'invite' ) {
+		$res = cic_invite_send( get_current_user_id(), sanitize_email( wp_unslash( $_POST['email'] ?? '' ) ), sanitize_key( $_POST['role'] ?? '' ), wp_unslash( $_POST['note'] ?? '' ) );
+		$msg = is_wp_error( $res ) ? implode( ' ', array_filter( array_merge( [ $res->get_error_message() ], array_values( (array) ( $res->get_error_data()['fields'] ?? [] ) ) ) ) ) : 'Invitation sent.';
 	}
 	return $msg;
 }
@@ -94,13 +135,16 @@ function cic_accounts_page() {
 	if ( empty( cic_acct_opts()['live'] ) ) echo '<div class="notice notice-info inline"><p><strong>Preview mode.</strong> Visitors don’t see Sign in yet; people who are signed in see everything. Switch accounts on for everyone in <a href="' . esc_url( cic_acct_url( [ 'tab' => 'settings' ] ) ) . '">Settings</a>.</p></div>';
 	if ( $msg ) echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $msg ) . '</p></div>';
 	echo '<nav class="nav-tab-wrapper">';
-	foreach ( [ 'pending' => 'Review queue' . ( $n ? ' (' . $n . ')' : '' ), 'all' => 'All accounts', 'activity' => 'Activity', 'settings' => 'Settings' ] as $k => $l ) {
+	foreach ( [ 'pending' => 'Review queue' . ( $n ? ' (' . $n . ')' : '' ), 'all' => 'All accounts', 'orgs' => 'Organizations', 'subs' => 'Jobs and proposals', 'invites' => 'Invitations', 'activity' => 'Activity', 'settings' => 'Settings' ] as $k => $l ) {
 		echo '<a class="nav-tab' . ( ( $tab === $k && ! $uid ) ? ' nav-tab-active' : '' ) . '" href="' . esc_url( cic_acct_url( [ 'tab' => $k ] ) ) . '">' . esc_html( $l ) . '</a>';
 	}
 	echo '</nav>';
 	if ( $uid ) cic_accounts_one( $uid );
 	elseif ( $tab === 'all' ) cic_accounts_all();
 	elseif ( $tab === 'activity' ) cic_accounts_activity();
+	elseif ( $tab === 'orgs' ) cic_accounts_orgs();
+	elseif ( $tab === 'subs' ) cic_accounts_subs();
+	elseif ( $tab === 'invites' ) cic_accounts_invites();
 	elseif ( $tab === 'settings' ) cic_accounts_settings();
 	else cic_accounts_queue();
 	echo '</div>';
@@ -109,15 +153,100 @@ function cic_accounts_page() {
 function cic_acct_row_meta( $u ) {
 	$req = get_user_meta( $u->ID, 'cic_req_role', true );
 	if ( ! $req ) return '<span class="description">Hasn’t finished setup</span>';
+	if ( cic_is_external( $u ) ) {
+		$bits = [ CIC_EXT_ROLES[ $req ] ?? $req ];
+		if ( $req === 'alumni' ) $bits[] = ( CIC_ACCT_MAJORS[ get_user_meta( $u->ID, 'cic_alum_program', true ) ] ?? '—' ) . ' ' . get_user_meta( $u->ID, 'cic_alum_year', true );
+		else $bits[] = get_user_meta( $u->ID, 'cic_title', true ) . ' at ' . get_user_meta( $u->ID, 'cic_org_name', true );
+		return esc_html( implode( ' · ', array_filter( $bits ) ) ) . ( get_user_meta( $u->ID, 'cic_personal_email', true ) ? ' <span class="cic-st cic-st--pending">Personal email</span>' : '' );
+	}
 	$bits = [ ucfirst( $req ) ];
 	if ( $req === 'student' ) { $bits[] = cic_user_major_label( $u->ID ) ?: '—'; $bits[] = 'Class of ' . ( get_user_meta( $u->ID, 'cic_grad_year', true ) ?: '—' ); }
 	return esc_html( implode( ' · ', $bits ) );
 }
 
 function cic_accounts_queue() {
-	$pending = get_users( [ 'role' => 'ci_pending', 'number' => 500, 'orderby' => 'registered', 'order' => 'ASC', 'meta_query' => [ 'relation' => 'OR', [ 'key' => 'cic_status', 'value' => 'pending' ], [ 'key' => 'cic_status', 'compare' => 'NOT EXISTS' ] ] ] );
-	echo '<p>New NetID accounts wait here. Check the role, major and graduation year each person chose, then approve or decline. People get an email either way, with your note if you add one.</p>';
-	if ( ! $pending ) { echo '<div class="cic-empty"><p><strong>All caught up.</strong> New accounts appear here after someone signs in with their NetID.</p></div>'; return; }
+	$all = cic_pending_users();
+	$pending = array_values( array_filter( $all, fn( $u ) => ! cic_is_external( $u ) ) );
+	$ext = array_values( array_filter( $all, fn( $u ) => cic_is_external( $u ) ) );
+	$emp = cic_emp_requests(); $jobs = cic_pending_subs( 'ci_job_sub' ); $props = cic_pending_subs( 'ci_proposal' );
+	if ( ! $all && ! $emp && ! $jobs && ! $props ) echo '<div class="cic-empty"><p><strong>All caught up.</strong> New accounts, jobs and proposals appear here when they need a decision.</p></div>';
+	if ( $ext ) cic_queue_external( $ext );
+	if ( $emp ) cic_queue_emp( $emp );
+	if ( $jobs ) cic_queue_jobs( $jobs );
+	if ( $props ) cic_queue_props( $props );
+	if ( $pending ) cic_queue_netid( $pending );
+	cic_queue_declined();
+}
+
+function cic_org_select( $name, $selected = 0, $typed = '', $domain = '' ) {
+	$h = '<select name="' . esc_attr( $name ) . '"><option value="">Organization…</option>';
+	if ( $typed !== '' ) $h .= '<option value="new"' . ( ! $selected ? ' selected' : '' ) . '>Create “' . esc_html( $typed ) . '”' . ( $domain ? ' (' . esc_html( $domain ) . ')' : '' ) . '</option>';
+	foreach ( cic_orgs_all() as $o ) $h .= '<option value="' . (int) $o['id'] . '"' . selected( $selected, $o['id'], false ) . '>' . esc_html( $o['name'] ) . ( $o['domains'] ? ' (' . esc_html( implode( ', ', $o['domains'] ) ) . ')' : '' ) . '</option>';
+	return $h . '</select>';
+}
+
+function cic_queue_external( $list ) {
+	echo '<h2>Partner and alumni accounts</h2><p class="description">These people confirmed their email and set up two-step verification. Choose the role and, for partners, the organization. An organization is suggested when their email domain or invitation matches one.</p>';
+	echo '<table class="widefat striped cic-queue"><thead><tr><th>Person</th><th>Asked for</th><th>Signed up</th><th style="width:48%">Decision</th></tr></thead><tbody>';
+	foreach ( $list as $u ) {
+		$req = get_user_meta( $u->ID, 'cic_req_role', true ); $personal = get_user_meta( $u->ID, 'cic_personal_email', true );
+		$sug = (int) get_user_meta( $u->ID, 'cic_invite_org', true ) ?: cic_org_for_email( $u->user_email );
+		$by = (int) get_user_meta( $u->ID, 'cic_invited_by', true ); $byu = $by ? get_userdata( $by ) : null;
+		echo '<tr><td><strong><a href="' . esc_url( cic_acct_url( [ 'user' => $u->ID ] ) ) . '">' . esc_html( $u->display_name ) . '</a></strong><br><span class="description">' . esc_html( $u->user_email ) . '</span>' . ( $byu ? '<br><span class="description">Invited by ' . esc_html( $byu->display_name ) . '</span>' : '' ) . '</td>';
+		echo '<td>' . cic_acct_row_meta( $u ) . '</td><td>' . esc_html( cic_fmt_mysql( $u->user_registered ) ) . '</td><td>';
+		echo '<form method="post" class="cic-decide">'; wp_nonce_field( 'cic_acct_do' );
+		echo '<input type="hidden" name="user" value="' . (int) $u->ID . '"><select name="role" aria-label="Role">';
+		foreach ( CIC_EXT_ROLES as $rk => $rl ) echo '<option value="' . esc_attr( $rk ) . '"' . selected( $req, $rk, false ) . '>' . esc_html( $rl ) . '</option>';
+		echo '</select> ';
+		if ( $req !== 'alumni' ) echo cic_org_select( 'org', $sug, (string) get_user_meta( $u->ID, 'cic_org_name', true ), $personal ? '' : cic_email_domain( $u->user_email ) ) . ' ';
+		echo '<input type="text" name="note" placeholder="Optional note to them" class="regular-text"> <button class="button button-primary" name="cic_acct_do" value="approve">Approve</button> <button class="button" name="cic_acct_do" value="decline" onclick="return confirm(\'Decline this account? They will be emailed.\')">Decline</button>';
+		if ( $personal ) echo '<p class="description" style="margin:6px 0 0">Signed up with a personal email: pick their organization. A new organization made from this request gets no email domain; add one on the Organizations tab.</p>';
+		echo '</form></td></tr>';
+	}
+	echo '</tbody></table>';
+}
+
+function cic_queue_emp( $list ) {
+	echo '<h2 style="margin-top:28px">Alumni asking to be Employer Partners</h2><p class="description">They confirmed their work email. Approving lets them post jobs and propose sponsored projects for that organization.</p><table class="widefat striped cic-queue"><tbody>';
+	foreach ( $list as $u ) {
+		$r = cic_emp_req( $u->ID );
+		echo '<tr><td><strong><a href="' . esc_url( cic_acct_url( [ 'user' => $u->ID ] ) ) . '">' . esc_html( $u->display_name ) . '</a></strong><br><span class="description">' . esc_html( ( $r['title'] ?? '' ) . ' at ' . $r['company'] . ' · ' . $r['email'] ) . '</span></td><td style="width:60%">';
+		echo '<form method="post" class="cic-decide">'; wp_nonce_field( 'cic_acct_do' );
+		echo '<input type="hidden" name="user" value="' . (int) $u->ID . '">' . cic_org_select( 'org', cic_org_for_email( $r['email'] ), $r['company'], cic_email_domain( $r['email'] ) ) . ' <input type="text" name="note" placeholder="Optional note" class="regular-text"> <button class="button button-primary" name="cic_acct_do" value="emp_approve">Approve</button> <button class="button" name="cic_acct_do" value="emp_decline">Decline</button></form></td></tr>';
+	}
+	echo '</tbody></table>';
+}
+
+function cic_queue_jobs( $ids ) {
+	echo '<h2 style="margin-top:28px">Jobs</h2><p class="description">Approved jobs go on the job board right away and stay until their apply-by date or until someone closes them. You can tidy the wording before approving.</p>';
+	foreach ( $ids as $pid ) {
+		$j = cic_job_data( $pid );
+		echo '<form method="post" class="cic-sub card" style="max-width:1000px;padding:12px 16px;margin:10px 0">'; wp_nonce_field( 'cic_acct_do' );
+		echo '<input type="hidden" name="sub" value="' . (int) $pid . '"><p style="margin:0 0 8px"><b>' . esc_html( $j['program'] . ' · ' . $j['type'] . ' · ' . $j['region'] ) . '</b> <span class="description">from ' . esc_html( $j['by'] . ( $j['org'] ? ' (' . $j['org'] . ')' : '' ) ) . ', ' . esc_html( cic_fmt_time( $j['submitted'] ) ) . '</span></p>';
+		echo '<p><input class="large-text" name="e_title" value="' . esc_attr( $j['title'] ) . '" aria-label="Role"></p><p><input class="regular-text" name="e_company" value="' . esc_attr( $j['company'] ) . '" aria-label="Company"> <input class="regular-text" name="e_location" value="' . esc_attr( $j['location'] ) . '" aria-label="Location"></p>';
+		echo '<p><input class="regular-text" name="e_term" value="' . esc_attr( $j['term'] ) . '" placeholder="Term" aria-label="Term"> <input class="regular-text" name="e_pay" value="' . esc_attr( $j['pay'] ) . '" placeholder="Pay" aria-label="Pay"></p>';
+		echo '<p><textarea class="large-text" rows="2" name="e_note" aria-label="Note">' . esc_textarea( $j['note'] ) . '</textarea></p>';
+		echo '<p>Apply: <a href="' . esc_url( $j['link'] ) . '" target="_blank" rel="noopener">' . esc_html( $j['link'] ) . '</a>' . ( $j['applyBy'] ? ' · by ' . esc_html( $j['applyBy'] ) : ' · no deadline' ) . '</p>';
+		echo '<p><input type="text" name="note" class="regular-text" placeholder="Optional note to them"> <button class="button button-primary" name="cic_acct_do" value="sub_approve">Approve and post</button> <button class="button" name="cic_acct_do" value="sub_decline" onclick="return confirm(\'Decline this job? They will be emailed.\')">Decline</button></p></form>';
+	}
+}
+
+function cic_queue_props( $ids ) {
+	echo '<h2 style="margin-top:28px">Events and proposals</h2><p class="description">Accepting tells them you’ll be in touch. Events you accept still need adding to the Illinois calendar, which feeds the site.</p>';
+	foreach ( $ids as $pid ) {
+		$p = cic_prop_data( $pid );
+		echo '<form method="post" class="card" style="max-width:1000px;padding:12px 16px;margin:10px 0">'; wp_nonce_field( 'cic_acct_do' );
+		echo '<input type="hidden" name="sub" value="' . (int) $pid . '"><p style="margin:0 0 6px"><b>' . esc_html( $p['kindLabel'] ) . ':</b> ' . esc_html( $p['title'] ) . ' <span class="description">from ' . esc_html( $p['by'] . ( $p['org'] ? ' (' . $p['org'] . ')' : '' ) ) . ', ' . esc_html( cic_fmt_time( $p['submitted'] ) ) . '</span></p>';
+		$bits = array_filter( [ $p['when'] ? 'When: ' . $p['when'] : '', $p['where'] ? 'Where: ' . $p['where'] : '', $p['format'] ? 'Format: ' . $p['format'] : '', $p['program'] ? 'For: ' . $p['program'] : '' ] );
+		if ( $bits ) echo '<p class="description">' . esc_html( implode( ' · ', $bits ) ) . '</p>';
+		echo '<div style="white-space:pre-wrap;margin:8px 0;padding:10px;background:#f6f7f7">' . esc_html( $p['details'] ) . '</div>';
+		echo '<p><input type="text" name="note" class="regular-text" placeholder="Optional note to them"> <button class="button button-primary" name="cic_acct_do" value="sub_approve">Accept</button> <button class="button" name="cic_acct_do" value="sub_decline">Decline</button></p></form>';
+	}
+}
+
+function cic_queue_netid( $pending ) {
+	echo '<h2 style="margin-top:28px">NetID accounts</h2><p>Check the role, major and graduation year each person chose, then approve or decline. People get an email either way, with your note if you add one.</p>';
+
 	$done = array_filter( $pending, fn( $u ) => (bool) get_user_meta( $u->ID, 'cic_req_role', true ) );
 	echo '<form method="post" id="cic-bulk">'; wp_nonce_field( 'cic_acct_do' );
 	echo '<input type="hidden" name="cic_acct_do" value="bulk">';
@@ -137,6 +266,9 @@ function cic_accounts_queue() {
 		echo '</form></td></tr>';
 	}
 	echo '</tbody></table>';
+}
+
+function cic_queue_declined() {
 	$declined = get_users( [ 'role' => 'ci_pending', 'meta_key' => 'cic_status', 'meta_value' => 'declined', 'number' => 100 ] );
 	if ( $declined ) {
 		echo '<h2 style="margin-top:28px">Declined</h2><p class="description">Declined requests are deleted automatically 90 days after the decision. You can still approve one from its page.</p><ul>';
@@ -147,22 +279,24 @@ function cic_accounts_queue() {
 
 function cic_accounts_all() {
 	$f = sanitize_key( $_GET['f'] ?? 'all' ); $s = sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) );
-	$args = [ 'number' => 500, 'orderby' => 'display_name', 'role__in' => [ 'ci_student', 'ci_faculty', 'ci_pending', 'administrator' ] ];
-	if ( $f === 'student' ) $args['role__in'] = [ 'ci_student' ];
-	if ( $f === 'faculty' ) $args['role__in'] = [ 'ci_faculty' ];
+	$args = [ 'number' => 500, 'orderby' => 'display_name', 'role__in' => [ 'ci_student', 'ci_faculty', 'ci_employer', 'ci_community', 'ci_alumni', 'ci_pending', 'administrator' ] ];
+	if ( in_array( $f, [ 'student', 'faculty', 'employer', 'community', 'alumni' ], true ) ) $args['role__in'] = [ 'ci_' . $f ];
 	if ( $f === 'pending' ) $args['role__in'] = [ 'ci_pending' ];
 	if ( $f === 'admin' ) $args['role__in'] = [ 'administrator' ];
 	if ( $s !== '' ) { $args['search'] = '*' . $s . '*'; $args['search_columns'] = [ 'user_login', 'user_email', 'display_name' ]; }
 	$users = get_users( $args );
 	echo '<form method="get" class="cic-filter"><input type="hidden" name="page" value="cic-accounts"><input type="hidden" name="tab" value="all">';
-	foreach ( [ 'all' => 'All', 'student' => 'Students', 'faculty' => 'Faculty', 'pending' => 'Pending or declined', 'admin' => 'Administrators' ] as $k => $l ) echo '<a class="button' . ( $f === $k ? ' button-primary' : '' ) . '" href="' . esc_url( cic_acct_url( [ 'tab' => 'all', 'f' => $k ] ) ) . '">' . esc_html( $l ) . '</a> ';
+	foreach ( [ 'all' => 'All', 'student' => 'Students', 'faculty' => 'Faculty', 'employer' => 'Employer Partners', 'community' => 'Community Partners', 'alumni' => 'Alumni', 'pending' => 'Pending, declined or suspended', 'admin' => 'Administrators' ] as $k => $l ) echo '<a class="button' . ( $f === $k ? ' button-primary' : '' ) . '" href="' . esc_url( cic_acct_url( [ 'tab' => 'all', 'f' => $k ] ) ) . '">' . esc_html( $l ) . '</a> ';
 	echo ' <input type="hidden" name="f" value="' . esc_attr( $f ) . '"><input type="search" name="s" value="' . esc_attr( $s ) . '" placeholder="Name, NetID or email"> <button class="button">Search</button></form>';
 	echo '<p class="description">' . count( $users ) . ( count( $users ) === 1 ? ' account' : ' accounts' ) . '. Administrators are managed under Users; to make someone an Administrator, change their role there.</p>';
-	echo '<table class="widefat striped"><thead><tr><th>Person</th><th>Role</th><th>Major</th><th>Class of</th><th>Status</th><th>Joined</th></tr></thead><tbody>';
+	echo '<table class="widefat striped"><thead><tr><th>Person</th><th>Role</th><th>Major, program or organization</th><th>Class of</th><th>Status</th><th>Joined</th></tr></thead><tbody>';
 	foreach ( $users as $u ) {
 		$k = cic_user_kind( $u ); $st = cic_user_status( $u );
-		echo '<tr><td><strong><a href="' . esc_url( cic_acct_url( [ 'user' => $u->ID ] ) ) . '">' . esc_html( $u->display_name ) . '</a></strong><br><span class="description">' . esc_html( cic_user_netid( $u ) ) . ' · ' . esc_html( $u->user_email ) . '</span></td>';
-		echo '<td>' . esc_html( [ 'admin' => 'Administrator', 'student' => 'Student', 'faculty' => 'Faculty', 'pending' => 'Pending' ][ $k ] ?? '—' ) . '</td><td>' . esc_html( cic_user_major_label( $u->ID ) ?: '—' ) . '</td><td>' . esc_html( get_user_meta( $u->ID, 'cic_grad_year', true ) ?: '—' ) . '</td>';
+		$ext = cic_is_external( $u ); $org = cic_user_org( $u->ID );
+		$what = $ext ? ( $k === 'alumni' ? ( CIC_ACCT_MAJORS[ get_user_meta( $u->ID, 'cic_alum_program', true ) ] ?? '' ) : '' ) : cic_user_major_label( $u->ID );
+		if ( $org ) $what = trim( $what . ( $what ? ' · ' : '' ) . cic_ptitle( $org ) );
+		echo '<tr><td><strong><a href="' . esc_url( cic_acct_url( [ 'user' => $u->ID ] ) ) . '">' . esc_html( $u->display_name ) . '</a></strong><br><span class="description">' . ( $ext ? '' : esc_html( cic_user_netid( $u ) ) . ' · ' ) . esc_html( $u->user_email ) . '</span></td>';
+		echo '<td>' . esc_html( [ 'admin' => 'Administrator', 'student' => 'Student', 'faculty' => 'Faculty', 'employer' => 'Employer Partner', 'community' => 'Community Partner', 'alumni' => 'Alumni', 'pending' => 'Pending' ][ $k ] ?? '—' ) . '</td><td>' . esc_html( $what ?: '—' ) . '</td><td>' . esc_html( ( $ext ? get_user_meta( $u->ID, 'cic_alum_year', true ) : get_user_meta( $u->ID, 'cic_grad_year', true ) ) ?: '—' ) . '</td>';
 		echo '<td><span class="cic-st cic-st--' . esc_attr( $st ) . '">' . esc_html( ucfirst( $st ) ) . '</span></td><td>' . esc_html( wp_date( 'M j, Y', strtotime( $u->user_registered . ' UTC' ) ) ) . '</td></tr>';
 	}
 	echo '</tbody></table>';
@@ -175,14 +309,29 @@ function cic_accounts_one( $uid ) {
 	echo '<p><a href="' . esc_url( cic_acct_url( [ 'tab' => $st === 'approved' ? 'all' : 'pending' ] ) ) . '">← Back</a></p>';
 	echo '<h2>' . esc_html( $u->display_name ) . ' <span class="cic-st cic-st--' . esc_attr( $st ) . '">' . esc_html( ucfirst( $st ) ) . '</span></h2>';
 	echo '<table class="form-table" role="presentation">';
-	echo '<tr><th>NetID and email</th><td>' . esc_html( cic_user_netid( $u ) ) . ' · <a href="mailto:' . esc_attr( $u->user_email ) . '">' . esc_html( $u->user_email ) . '</a>' . ( $p['personal_email'] ? '<br>Personal email: ' . esc_html( $p['personal_email'] ) : '' ) . '</td></tr>';
+	$ext = cic_is_external( $u );
+	if ( $ext ) {
+		$oid = cic_user_org( $uid ); $m2 = cic_2fa_method( $uid );
+		echo '<tr><th>Email</th><td><a href="mailto:' . esc_attr( $u->user_email ) . '">' . esc_html( $u->user_email ) . '</a> · ' . ( get_user_meta( $uid, 'cic_email_ok', true ) ? 'confirmed ' . esc_html( cic_fmt_time( get_user_meta( $uid, 'cic_email_ok', true ) ) ) : '<b>not confirmed yet</b>' ) . '</td></tr>';
+		echo '<tr><th>Two-step verification</th><td>' . ( $m2 ? ( $m2 === 'app' ? 'Authenticator app' : 'Code by email' ) . ' <form method="post" style="display:inline">' . wp_nonce_field( 'cic_acct_do', '_wpnonce', true, false ) . '<input type="hidden" name="user" value="' . (int) $uid . '"><button class="button-link" name="cic_acct_do" value="reset_2fa" onclick="return confirm(\'Reset two-step verification? They will set it up again at their next sign-in. Only do this after confirming who they are.\')">Reset</button></form>' : 'Not set up yet' ) . '</td></tr>';
+		if ( in_array( $k, [ 'employer', 'community' ], true ) || $oid ) echo '<tr><th>Organization</th><td>' . ( $oid ? '<a href="' . esc_url( get_edit_post_link( $oid ) ) . '">' . esc_html( cic_ptitle( $oid ) ) . '</a>' : '—' ) . ( get_user_meta( $uid, 'cic_title', true ) ? ' · ' . esc_html( get_user_meta( $uid, 'cic_title', true ) ) : '' ) . '</td></tr>';
+		if ( $k === 'alumni' || get_user_meta( $uid, 'cic_req_role', true ) === 'alumni' ) echo '<tr><th>Program</th><td>' . esc_html( ( CIC_ACCT_MAJORS[ get_user_meta( $uid, 'cic_alum_program', true ) ] ?? '—' ) . ', ' . get_user_meta( $uid, 'cic_alum_year', true ) ) . '</td></tr>';
+		$er = $k === 'alumni' ? cic_emp_req( $uid ) : [];
+		if ( $er ) echo '<tr><th>Employer Partner request</th><td>' . esc_html( ucfirst( $er['status'] ) . ': ' . $er['company'] . ' · ' . $er['email'] ) . '</td></tr>';
+		if ( get_user_meta( $uid, 'cic_last_signin', true ) ) echo '<tr><th>Last sign-in</th><td>' . esc_html( cic_fmt_time( get_user_meta( $uid, 'cic_last_signin', true ) ) ) . '</td></tr>';
+	} else echo '<tr><th>NetID and email</th><td>' . esc_html( cic_user_netid( $u ) ) . ' · <a href="mailto:' . esc_attr( $u->user_email ) . '">' . esc_html( $u->user_email ) . '</a>' . ( $p['personal_email'] ? '<br>Personal email: ' . esc_html( $p['personal_email'] ) : '' ) . '</td></tr>';
 	echo '<tr><th>Chose at setup</th><td>' . cic_acct_row_meta( $u ) . '</td></tr>';
 	echo '<tr><th>Joined</th><td>' . esc_html( cic_fmt_mysql( $u->user_registered ) ) . ( get_user_meta( $uid, 'cic_agreed_at', true ) ? ' · agreed to the privacy notice and terms ' . esc_html( cic_fmt_time( get_user_meta( $uid, 'cic_agreed_at', true ) ) ) : '' ) . '</td></tr>';
 	if ( $k === 'admin' ) { echo '</table><p>Administrators are managed under <a href="' . esc_url( admin_url( 'users.php' ) ) . '">Users</a>.</p>'; return; }
-	if ( $st !== 'approved' ) {
+	if ( in_array( $st, [ 'suspended', 'removed' ], true ) ) {
+		echo '<tr><th>Access</th><td>' . ( $st === 'suspended' ? 'Suspended' : 'Removed from their organization' ) . '. <form method="post" style="display:inline">'; wp_nonce_field( 'cic_acct_do' );
+		echo '<input type="hidden" name="user" value="' . (int) $uid . '"><button class="button" name="cic_acct_do" value="reactivate">Reactivate</button></form></td></tr>';
+	} elseif ( $st !== 'approved' && $st !== 'unverified' ) {
 		$req = get_user_meta( $uid, 'cic_req_role', true );
 		echo '<tr><th>Decision</th><td><form method="post">'; wp_nonce_field( 'cic_acct_do' );
-		echo '<input type="hidden" name="user" value="' . (int) $uid . '"><select name="role"><option value="student"' . selected( $req ?: 'student', 'student', false ) . '>Student</option><option value="faculty"' . selected( $req, 'faculty', false ) . '>Faculty</option></select> <input type="text" name="note" class="regular-text" placeholder="Optional note to them"> <button class="button button-primary" name="cic_acct_do" value="approve">Approve</button>' . ( $st !== 'declined' ? ' <button class="button" name="cic_acct_do" value="decline">Decline</button>' : '' ) . '</form>';
+		echo '<input type="hidden" name="user" value="' . (int) $uid . '"><select name="role">';
+		foreach ( $ext ? CIC_EXT_ROLES : [ 'student' => 'Student', 'faculty' => 'Faculty' ] as $rk => $rl ) echo '<option value="' . esc_attr( $rk ) . '"' . selected( $req ?: 'student', $rk, false ) . '>' . esc_html( $rl ) . '</option>';
+		echo '</select> ' . ( $ext && $req !== 'alumni' ? cic_org_select( 'org', (int) get_user_meta( $uid, 'cic_invite_org', true ) ?: cic_org_for_email( $u->user_email ), (string) get_user_meta( $uid, 'cic_org_name', true ), get_user_meta( $uid, 'cic_personal_email', true ) ? '' : cic_email_domain( $u->user_email ) ) . ' ' : '' ) . '<input type="text" name="note" class="regular-text" placeholder="Optional note to them"> <button class="button button-primary" name="cic_acct_do" value="approve">Approve</button>' . ( $st !== 'declined' ? ' <button class="button" name="cic_acct_do" value="decline">Decline</button>' : '' ) . '</form>';
 		if ( $st === 'declined' && get_user_meta( $uid, 'cic_decision_note', true ) ) echo '<p class="description">Note sent: ' . esc_html( get_user_meta( $uid, 'cic_decision_note', true ) ) . '</p>';
 		echo '</td></tr>';
 	}
@@ -191,14 +340,27 @@ function cic_accounts_one( $uid ) {
 	echo '<h2 class="title">Edit details</h2><form method="post">'; wp_nonce_field( 'cic_acct_do' );
 	echo '<input type="hidden" name="cic_acct_do" value="edit"><input type="hidden" name="user" value="' . (int) $uid . '"><table class="form-table" role="presentation">';
 	echo '<tr><th><label for="cr">Role</label></th><td><select id="cr" name="role">';
-	foreach ( [ 'student' => 'Student', 'faculty' => 'Faculty', 'pending' => 'Pending (no access)' ] as $rk => $rl ) echo '<option value="' . esc_attr( $rk ) . '"' . selected( $k, $rk, false ) . '>' . esc_html( $rl ) . '</option>';
+	foreach ( ( $ext ? CIC_EXT_ROLES : [ 'student' => 'Student', 'faculty' => 'Faculty' ] ) + [ 'pending' => 'Pending (no access)' ] as $rk => $rl ) echo '<option value="' . esc_attr( $rk ) . '"' . selected( $k, $rk, false ) . '>' . esc_html( $rl ) . '</option>';
 	echo '</select><p class="description">Changing the role here doesn’t send an email.</p></td></tr>';
+	if ( $ext ) {
+		echo '<tr><th><label for="co">Organization</label></th><td><select id="co" name="org"><option value="0">—</option>';
+		foreach ( cic_orgs_all() as $o ) echo '<option value="' . (int) $o['id'] . '"' . selected( cic_user_org( $uid ), $o['id'], false ) . '>' . esc_html( $o['name'] ) . '</option>';
+		echo '</select></td></tr><tr><th><label for="ct">Title</label></th><td><input id="ct" class="regular-text" name="title" value="' . esc_attr( get_user_meta( $uid, 'cic_title', true ) ) . '"></td></tr>';
+		echo '</table>'; submit_button( 'Save details' ); echo '</form>';
+	} else {
 	$m = get_user_meta( $uid, 'cic_major', true );
 	echo '<tr><th><label for="cm">Major</label></th><td><select id="cm" name="major"><option value="">—</option>';
 	foreach ( CIC_ACCT_MAJORS as $mk => $ml ) echo '<option value="' . esc_attr( $mk ) . '"' . selected( $m, $mk, false ) . '>' . esc_html( $ml ) . '</option>';
 	echo '</select> <input type="text" name="major_other" value="' . esc_attr( get_user_meta( $uid, 'cic_major_other', true ) ) . '" placeholder="If Other"></td></tr>';
 	echo '<tr><th><label for="cy">Expected graduation year</label></th><td><input id="cy" type="number" name="grad_year" value="' . esc_attr( get_user_meta( $uid, 'cic_grad_year', true ) ) . '" min="2000" max="2100" style="width:100px"></td></tr>';
 	echo '</table>'; submit_button( 'Save details' ); echo '</form>';
+	}
+	if ( $st === 'approved' ) {
+		echo '<h2 class="title">Access</h2><form method="post">'; wp_nonce_field( 'cic_acct_do' );
+		echo '<input type="hidden" name="user" value="' . (int) $uid . '"><p><input type="text" name="note" class="regular-text" placeholder="Reason (kept in the activity log)"> <button class="button" name="cic_acct_do" value="suspend" onclick="return confirm(\'Suspend this account? They are signed out and cannot use it until you reactivate it. Nothing is deleted.\')">Suspend</button>';
+		if ( cic_user_org( $uid ) ) echo ' <button class="button" name="cic_acct_do" value="org_remove" onclick="return confirm(\'Remove them from their organization? They lose access; what the organization submitted stays.\')">Left the organization</button>';
+		echo '</p></form>';
+	}
 
 	if ( $k === 'student' ) {
 		$files = cic_files( $uid ); $share = cic_umeta_arr( $uid, 'cic_share' );
@@ -247,7 +409,7 @@ function cic_accounts_activity() {
 	$act = sanitize_key( $_GET['act'] ?? '' );
 	$rows = $act ? $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE action = %s ORDER BY id DESC LIMIT 300", $act ) ) : $wpdb->get_results( "SELECT * FROM $t ORDER BY id DESC LIMIT 300" );
 	echo '<p>Everything that happened to accounts in the last 90 days (older entries are deleted automatically).</p><form method="get"><input type="hidden" name="page" value="cic-accounts"><input type="hidden" name="tab" value="activity"><select name="act"><option value="">All activity</option>';
-	foreach ( [ 'account_created', 'onboarded', 'approved', 'declined', 'role_changed', 'sharing', 'file_uploaded', 'file_viewed', 'signup', 'signup_cancel', 'checked_in', 'deleted', 'settings' ] as $a ) echo '<option value="' . esc_attr( $a ) . '"' . selected( $act, $a, false ) . '>' . esc_html( cic_log_label( $a ) ) . '</option>';
+	foreach ( [ 'account_created', 'onboarded', 'email_confirmed', 'approved', 'declined', 'role_changed', 'sharing', 'file_uploaded', 'file_viewed', 'profile_viewed', 'student_terms', 'signup', 'signup_cancel', 'checked_in', 'job_submitted', 'job_decided', 'proposal_submitted', 'proposal_decided', 'invite_sent', 'invite_accepted', 'emp_request', 'signed_in', 'locked', '2fa_setup', '2fa_reset', 'password_changed', 'suspended', 'deleted', 'settings' ] as $a ) echo '<option value="' . esc_attr( $a ) . '"' . selected( $act, $a, false ) . '>' . esc_html( cic_log_label( $a ) ) . '</option>';
 	echo '</select> <button class="button">Filter</button></form><br>';
 	cic_log_table( $rows );
 }
@@ -262,12 +424,14 @@ function cic_accounts_settings() {
 	echo '<tr><td><b>Create accounts</b></td><td>' . ( $create ? cic_status_line( true, 'Shibboleth › User › Automatically Create Accounts is on; new NetIDs start as Pending' ) : cic_status_line( false, 'Turn on Settings › Shibboleth › User › Automatically Create Accounts, so new NetIDs can sign in (they start as Pending)' ) ) . '</td></tr>';
 	echo '<tr><td><b>Private file storage</b></td><td>' . ( ! $dir ? cic_status_line( false, 'No writable folder found. Create one next to public_html named cic-private, or define CIC_PRIVATE_DIR in wp-config.php.' ) : ( cic_private_dir_outside_web() ? cic_status_line( true, 'Outside the web root: ' . $dir ) : cic_status_line( true, 'Inside the web root, blocked by the server: ' . $dir ) ) ) . '</td></tr>';
 	echo '<tr><td><b>Email queue</b></td><td>' . esc_html( $q ? $q . ' waiting to send (up to ' . $o['batch'] . ' every 5 minutes)' : 'Nothing waiting' ) . ( $q ? ' <form method="post" style="display:inline">' . wp_nonce_field( 'cic_acct_do', '_wpnonce', true, false ) . '<button class="button button-small" name="cic_acct_do" value="mailq">Send next batch now</button></form>' : '' ) . '</td></tr>';
+	echo '<tr><td><b>Bot check (Turnstile)</b></td><td>' . ( cic_turnstile_ready() ? cic_status_line( true, 'Secret key found in wp-config.php; sign-up, sign-in and reset forms are checked' ) : cic_status_line( false, 'Add define( \'CI_TURNSTILE_SECRET\', \'…\' ); to wp-config.php. Until then the hidden trap field and attempt limits still apply' ) ) . '</td></tr>';
 	echo '<tr><td><b>Privacy notice and terms</b></td><td><a href="' . esc_url( cic_policy_url( 'privacy' ) ) . '" target="_blank">Privacy notice</a> · <a href="' . esc_url( cic_policy_url( 'terms' ) ) . '" target="_blank">Terms of use</a> <span class="description">(edit them under Pages)</span></td></tr>';
 	echo '</tbody></table>';
 
 	echo '<form method="post" action="options.php">'; settings_fields( 'cic_acct' );
 	echo '<table class="form-table" role="presentation">';
 	echo '<tr><th scope="row">Accounts</th><td><label><input type="checkbox" name="cic_acct[live]" value="1"' . checked( ! empty( $o['live'] ), true, false ) . '> On for everyone</label><p class="description">Off (preview): visitors don’t see Sign in, the account page or event sign-up buttons. Signed-in people and Administrators see everything, so you can test first.</p></td></tr>';
+	echo '<tr><th scope="row">Partner and alumni sign-up</th><td><label><input type="checkbox" name="cic_acct[external]" value="1"' . checked( ! empty( $o['external'] ), true, false ) . '> Open to anyone</label><p class="description">Off: the Join page works only from an invitation link, so you can run a pilot. Every account still needs your approval either way.</p></td></tr>';
 	echo '<tr><th scope="row">Event reminders</th><td><label><input type="checkbox" name="cic_acct[reminders]" value="1"' . checked( ! empty( $o['reminders'] ), true, false ) . '> Email people the day before an event they signed up for</label></td></tr>';
 	echo '<tr><th scope="row">Graduating students</th><td><label><input type="checkbox" name="cic_acct[seniors]" value="1"' . checked( ! empty( $o['seniors'] ), true, false ) . '> Email seniors without a personal email in March, April and May</label><p class="description">They also see a reminder on their account page from January, and every time they sign in.</p></td></tr>';
 	echo '<tr><th scope="row"><label for="cic-batch">Emails per batch</label></th><td><input id="cic-batch" type="number" min="1" max="100" name="cic_acct[batch]" value="' . (int) $o['batch'] . '" style="width:80px"> every 5 minutes <p class="description">Bulk emails (reminders) are sent in small batches so they stay within the campus mail relay’s limits.</p></td></tr>';
@@ -278,6 +442,66 @@ function cic_accounts_settings() {
 
 	echo '<h2 class="title">Privacy notice and terms changed?</h2><p>After you edit either page, ask everyone to agree again. They’ll see the request the next time they open their account.</p><form method="post">'; wp_nonce_field( 'cic_acct_do' );
 	echo '<button class="button" name="cic_acct_do" value="reagree" onclick="return confirm(\'Ask everyone to agree to the privacy notice and terms again?\')">Ask everyone to agree again</button></form>';
+}
+
+/* ---------- Organizations, jobs and proposals, invitations ---------- */
+function cic_accounts_orgs() {
+	echo '<p>Employer and community partners belong to an organization. Colleagues can join only with an email at one of its domains, and everything the organization submits stays with it when someone leaves. <a class="button" href="' . esc_url( admin_url( 'post-new.php?post_type=ci_org' ) ) . '">Add organization</a></p>';
+	$orgs = cic_orgs_all();
+	if ( ! $orgs ) { echo '<div class="cic-empty"><p>No organizations yet. They’re created when you approve a partner’s account.</p></div>'; return; }
+	echo '<table class="widefat striped" style="max-width:1100px"><thead><tr><th>Organization</th><th>Type</th><th>Domains</th><th>Members</th><th>Jobs</th><th>Proposals</th></tr></thead><tbody>';
+	foreach ( $orgs as $o ) {
+		$m = cic_org_members( $o['id'] );
+		$jobs = count( get_posts( [ 'post_type' => 'ci_job_sub', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'cic_org', 'meta_value' => $o['id'] ] ) );
+		$props = count( get_posts( [ 'post_type' => 'ci_proposal', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'cic_org', 'meta_value' => $o['id'] ] ) );
+		echo '<tr><td><strong><a href="' . esc_url( get_edit_post_link( $o['id'] ) ) . '">' . esc_html( $o['name'] ) . '</a></strong></td><td>' . ( $o['type'] === 'community' ? 'Community' : 'Employer' ) . '</td><td>' . esc_html( $o['domains'] ? implode( ', ', $o['domains'] ) : '— (add one so colleagues can join)' ) . '</td>';
+		echo '<td>' . implode( ', ', array_map( fn( $u ) => '<a href="' . esc_url( cic_acct_url( [ 'user' => $u->ID ] ) ) . '">' . esc_html( $u->display_name ) . '</a>', $m ) ) . '</td><td>' . (int) $jobs . '</td><td>' . (int) $props . '</td></tr>';
+	}
+	echo '</tbody></table>';
+}
+
+function cic_accounts_subs() {
+	$jobs = get_posts( [ 'post_type' => 'ci_job_sub', 'post_status' => 'any', 'numberposts' => 200, 'fields' => 'ids' ] );
+	echo '<h2>Jobs</h2><p class="description">Everything submitted for the job board. Pending jobs are reviewed on the Review queue tab.</p>';
+	if ( ! $jobs ) echo '<p>None yet.</p>';
+	else {
+		echo '<table class="widefat striped" style="max-width:1200px"><thead><tr><th>Job</th><th>From</th><th>Status</th><th>Apply by</th><th></th></tr></thead><tbody>';
+		foreach ( $jobs as $pid ) {
+			$j = cic_job_data( $pid );
+			echo '<tr><td><strong>' . esc_html( $j['title'] ) . '</strong><br><span class="description">' . esc_html( $j['company'] . ' · ' . $j['location'] ) . '</span></td><td>' . esc_html( $j['by'] . ( $j['org'] ? ' (' . $j['org'] . ')' : '' ) ) . '</td><td>' . esc_html( CIC_SUB_LABELS[ $j['status'] ] ?? $j['status'] ) . '</td><td>' . esc_html( $j['applyBy'] ?: '—' ) . '</td><td>';
+			if ( $j['status'] === 'live' ) { echo '<form method="post">'; wp_nonce_field( 'cic_acct_do' ); echo '<input type="hidden" name="sub" value="' . (int) $pid . '"><button class="button button-small" name="cic_acct_do" value="sub_close">Close</button></form>'; }
+			echo '</td></tr>';
+		}
+		echo '</tbody></table>';
+	}
+	$props = get_posts( [ 'post_type' => 'ci_proposal', 'post_status' => 'any', 'numberposts' => 200, 'fields' => 'ids' ] );
+	echo '<h2 style="margin-top:28px">Events and proposals</h2>';
+	if ( ! $props ) { echo '<p>None yet.</p>'; return; }
+	echo '<table class="widefat striped" style="max-width:1200px"><thead><tr><th>Proposal</th><th>Kind</th><th>From</th><th>Status</th><th>Submitted</th></tr></thead><tbody>';
+	foreach ( $props as $pid ) {
+		$p = cic_prop_data( $pid );
+		echo '<tr><td><strong>' . esc_html( $p['title'] ) . '</strong><details><summary>Details</summary><div style="white-space:pre-wrap">' . esc_html( $p['details'] ) . '</div>' . ( $p['when'] ? '<p>When: ' . esc_html( $p['when'] ) . '</p>' : '' ) . '</details></td><td>' . esc_html( $p['kindLabel'] ) . '</td><td>' . esc_html( $p['by'] . ( $p['org'] ? ' (' . $p['org'] . ')' : '' ) ) . '</td><td>' . esc_html( CIC_SUB_LABELS[ $p['status'] ] ?? $p['status'] ) . '</td><td>' . esc_html( cic_fmt_time( $p['submitted'] ) ) . '</td></tr>';
+	}
+	echo '</tbody></table>';
+}
+
+function cic_accounts_invites() {
+	global $wpdb; $t = cic_acct_tables()['invites'];
+	echo '<h2>Invite someone</h2><p class="description">They get an email with a link to create their account (students get a link to sign in with NetID). It pre-fills the sign-up but never skips email confirmation or your approval. Invitations work even while partner and alumni sign-up is closed, so use them for a pilot.</p>';
+	echo '<form method="post" style="max-width:900px">'; wp_nonce_field( 'cic_acct_do' );
+	echo '<p><select name="role" aria-label="Kind of account">';
+	foreach ( CIC_INVITE_ROLE_LABELS as $k => $l ) echo '<option value="' . esc_attr( $k ) . '">' . esc_html( $l ) . '</option>';
+	echo '</select> <input type="email" name="email" class="regular-text" placeholder="name@company.com" required aria-label="Email"></p><p><textarea name="note" class="large-text" rows="2" placeholder="Optional personal note, included in the email"></textarea></p><p><button class="button button-primary" name="cic_acct_do" value="invite">Send invitation</button></p></form>';
+	$rows = $wpdb->get_results( "SELECT * FROM $t ORDER BY id DESC LIMIT 300" );
+	echo '<h2 style="margin-top:28px">All invitations</h2>';
+	if ( ! $rows ) { echo '<p>None yet.</p>'; return; }
+	$label = [ 'sent' => 'Sent', 'student' => 'Sent (student)', 'joined' => 'Signed up, confirming email', 'accepted' => 'Accepted, waiting for approval', 'approved' => 'Approved', 'declined' => 'Declined' ];
+	echo '<table class="widefat striped" style="max-width:1100px"><thead><tr><th>Sent</th><th>To</th><th>As</th><th>By</th><th>Status</th></tr></thead><tbody>';
+	foreach ( $rows as $r ) {
+		$by = get_userdata( $r->inviter_id ); $exp = $r->status === 'sent' && strtotime( $r->created . ' UTC' ) < time() - CIC_INVITE_DAYS * DAY_IN_SECONDS;
+		echo '<tr><td>' . esc_html( cic_fmt_mysql( $r->created ) ) . '</td><td>' . esc_html( $r->email ) . ( $r->user_id ? ' · <a href="' . esc_url( cic_acct_url( [ 'user' => $r->user_id ] ) ) . '">account</a>' : '' ) . '</td><td>' . esc_html( CIC_INVITE_ROLE_LABELS[ $r->role ] ?? $r->role ) . ( $r->org_id ? ' · ' . esc_html( cic_ptitle( $r->org_id ) ) : '' ) . '</td><td>' . esc_html( $by ? $by->display_name : '—' ) . '</td><td>' . esc_html( $exp ? 'Expired' : ( $label[ $r->status ] ?? $r->status ) ) . '</td></tr>';
+	}
+	echo '</tbody></table>';
 }
 
 /* ---------- Event Sign-ups screen ---------- */

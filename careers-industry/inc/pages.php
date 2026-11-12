@@ -28,6 +28,7 @@ function ci_page_defs() {
 		'field-trips' => [ 'Field Trips', 'Visits to design studios and companies, to see how design work happens day to day and who does it.', 'field-trips', 'events' ],
 		'account'     => [ 'Your Account', 'Your saved jobs, applications, events and profile, in one place.', 'account', '' ],
 		'signin'      => [ 'Sign In', 'Students and faculty sign in with their Illinois NetID.', 'sign-in', '' ],
+		'join'        => [ 'Create an Account', 'Accounts for employer partners, community partners and School of Art & Design alumni.', 'join', '' ],
 		'expo'        => [ 'Illinois Design Expo', 'Our Chicago employer fair and networking event for Industrial Design and Graphic Design students: a fair by day, portfolio reviews throughout, and a reception by evening.', 'illinois-design-expo', 'events' ],
 	];
 }

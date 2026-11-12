@@ -34,6 +34,7 @@ add_filter( 'shibboleth_user_role', function ( $role ) {
 /** Mark new accounts and log them. */
 add_action( 'user_register', function ( $uid ) {
 	$u = get_userdata( $uid );
+	if ( ! empty( $GLOBALS['cic_ext_creating'] ) ) return; // partner and alumni sign-ups are logged by external.php
 	if ( $u && in_array( 'ci_pending', (array) $u->roles, true ) ) {
 		update_user_meta( $uid, 'cic_status', 'pending' );
 		cic_log( 'account_created', $uid, 'NetID ' . cic_user_netid( $u ), $uid );
@@ -41,7 +42,7 @@ add_action( 'user_register', function ( $uid ) {
 }, 20 );
 /* Shibboleth sets the role after creating the user, so catch that too. */
 add_action( 'set_user_role', function ( $uid, $role, $old ) {
-	if ( $role === 'ci_pending' && ! $old && ! get_user_meta( $uid, 'cic_status', true ) ) {
+	if ( $role === 'ci_pending' && ! $old && empty( $GLOBALS['cic_ext_creating'] ) && ! get_user_meta( $uid, 'cic_status', true ) ) {
 		update_user_meta( $uid, 'cic_status', 'pending' );
 		cic_log( 'account_created', $uid, 'NetID ' . cic_user_netid( $uid ), $uid );
 	}
@@ -101,7 +102,7 @@ function cic_me_front() {
 		'tracked' => array_values( array_filter( array_map( fn( $a ) => $a['key'] ?? '', cic_umeta_arr( $uid, 'cic_apps' ) ) ) ),
 		'trackedIds' => (object) array_column( array_filter( cic_umeta_arr( $uid, 'cic_apps' ), fn( $a ) => ! empty( $a['key'] ) ), 'id', 'key' ),
 		'signups' => function_exists( 'cic_signup_map' ) ? cic_signup_map( $uid ) : (object) [],
-		'canTrack'  => $kind === 'student' || $kind === 'admin',
+		'canTrack'  => in_array( $kind, [ 'student', 'alumni', 'admin' ], true ),
 		'canEvents' => cic_user_status( $u ) === 'approved',
 	];
 }
@@ -112,6 +113,11 @@ function cic_acct_front() {
 		'visible'  => cic_acct_visible(),
 		'live'     => ! empty( cic_acct_opts()['live'] ),
 		'netid'    => cic_netid_login_url(),
+		'join'     => function_exists( 'cic_join_url' ) ? cic_join_url() : '',
+		'extOpen'  => function_exists( 'cic_ext_open' ) && cic_ext_open(),
+		'tsKey'    => function_exists( 'cic_turnstile_ready' ) && cic_turnstile_ready() ? CIC_TS_SITEKEY : '',
+		'pwRules'  => function_exists( 'cic_password_rules' ) ? cic_password_rules() : null,
+		'extRoles' => defined( 'CIC_EXT_ROLES' ) ? CIC_EXT_ROLES : [],
 		'local'    => wp_login_url( cic_account_url() ),
 		'logout'   => wp_logout_url( home_url( '/' ) ),
 		'account'  => cic_account_url(),

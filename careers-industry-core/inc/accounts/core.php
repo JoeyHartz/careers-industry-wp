@@ -8,8 +8,8 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-const CIC_ACCT_DB = 3;           // bump when a table changes
-const CIC_ACCT_ROLES = 2;        // bump when a role or capability changes
+const CIC_ACCT_DB = 4;           // bump when a table changes
+const CIC_ACCT_ROLES = 3;        // bump when a role or capability changes
 
 /* ---------- Tables ---------- */
 function cic_acct_tables() {
@@ -19,6 +19,7 @@ function cic_acct_tables() {
 		'consent' => $wpdb->prefix . 'cic_consent',
 		'signups' => $wpdb->prefix . 'cic_signups',
 		'mailq'   => $wpdb->prefix . 'cic_mailq',
+		'invites' => $wpdb->prefix . 'cic_invites',
 	];
 }
 
@@ -75,6 +76,23 @@ function cic_acct_install_tables() {
 		PRIMARY KEY  (id),
 		KEY sent_at (sent_at)
 	) $c;" );
+	dbDelta( "CREATE TABLE {$t['invites']} (
+		id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+		token char(64) NOT NULL,
+		email varchar(190) NOT NULL,
+		role varchar(20) NOT NULL,
+		org_id bigint(20) unsigned NOT NULL DEFAULT 0,
+		inviter_id bigint(20) unsigned NOT NULL DEFAULT 0,
+		note text NOT NULL,
+		status varchar(12) NOT NULL DEFAULT 'sent',
+		user_id bigint(20) unsigned NOT NULL DEFAULT 0,
+		created datetime NOT NULL,
+		updated datetime NOT NULL,
+		PRIMARY KEY  (id),
+		KEY token (token),
+		KEY inviter_id (inviter_id),
+		KEY user_id (user_id)
+	) $c;" );
 	update_option( 'cic_acct_db', CIC_ACCT_DB, false );
 }
 
@@ -84,13 +102,16 @@ function cic_acct_install_roles() {
 	foreach ( [
 		'ci_pending' => [ 'Pending', [ 'read' => true ] ],
 		'ci_student' => [ 'Student', $caps + [ 'cic_student' => true, 'cic_events' => true, 'cic_track_jobs' => true ] ],
-		'ci_faculty' => [ 'Faculty', $caps + [ 'cic_faculty' => true, 'cic_events' => true ] ],
+		'ci_faculty' => [ 'Faculty', $caps + [ 'cic_faculty' => true, 'cic_events' => true, 'cic_submit_jobs' => true, 'cic_propose' => true, 'cic_directory' => true, 'cic_invite' => true ] ],
+		'ci_employer' => [ 'Employer Partner', $caps + [ 'cic_partner' => true, 'cic_events' => true, 'cic_submit_jobs' => true, 'cic_propose' => true, 'cic_directory' => true, 'cic_invite' => true ] ],
+		'ci_community' => [ 'Community Partner', $caps + [ 'cic_partner' => true, 'cic_events' => true, 'cic_submit_jobs' => true, 'cic_propose' => true, 'cic_directory' => true, 'cic_invite' => true ] ],
+		'ci_alumni' => [ 'Alumni', $caps + [ 'cic_alumni' => true, 'cic_events' => true, 'cic_track_jobs' => true, 'cic_propose' => true, 'cic_directory' => true, 'cic_invite' => true ] ],
 	] as $role => [ $name, $c ] ) {
 		remove_role( $role );
 		add_role( $role, $name, $c );
 	}
 	$admin = get_role( 'administrator' );
-	if ( $admin ) foreach ( [ 'cic_manage_accounts', 'cic_events', 'cic_track_jobs' ] as $cap ) $admin->add_cap( $cap );
+	if ( $admin ) foreach ( [ 'cic_manage_accounts', 'cic_events', 'cic_track_jobs', 'cic_submit_jobs', 'cic_propose', 'cic_directory', 'cic_invite' ] as $cap ) $admin->add_cap( $cap );
 	update_option( 'cic_acct_roles', CIC_ACCT_ROLES, false );
 }
 
@@ -109,9 +130,13 @@ const CIC_ACCT_DEFAULTS = [
 	'test'      => 0,   // show a test event to Administrators and site (non-NetID) test accounts
 	'test_cap'  => 1,   // its sign-up limit
 	'test_off'  => 0,   // its sign-up switched off
+	'external'  => 0,   // partner and alumni sign-up open to anyone (otherwise invitation only)
 ];
 /** A user meta value that should be an array (get_user_meta returns '' when it's missing, and (array) '' is [''] ). */
 function cic_umeta_arr( $uid, $key ) { $v = get_user_meta( $uid, $key, true ); return is_array( $v ) ? $v : []; }
+
+/** A post's title without WordPress's "Private:" prefix (our records are private posts). */
+function cic_ptitle( $id ) { return (string) get_post_field( 'post_title', $id ); }
 
 function cic_acct_opts() { return wp_parse_args( (array) get_option( 'cic_acct', [] ), CIC_ACCT_DEFAULTS ); }
 
@@ -131,6 +156,9 @@ function cic_user_kind( $u ) {
 	$roles = (array) $u->roles;
 	if ( in_array( 'ci_student', $roles, true ) ) return 'student';
 	if ( in_array( 'ci_faculty', $roles, true ) ) return 'faculty';
+	if ( in_array( 'ci_employer', $roles, true ) ) return 'employer';
+	if ( in_array( 'ci_community', $roles, true ) ) return 'community';
+	if ( in_array( 'ci_alumni', $roles, true ) ) return 'alumni';
 	if ( in_array( 'ci_pending', $roles, true ) ) return 'pending';
 	return '';
 }
@@ -140,8 +168,10 @@ function cic_user_status( $u ) {
 	$u = is_numeric( $u ) ? get_userdata( $u ) : $u;
 	if ( ! $u ) return '';
 	$k = cic_user_kind( $u );
-	if ( $k === 'admin' || $k === 'student' || $k === 'faculty' ) return 'approved';
-	return get_user_meta( $u->ID, 'cic_status', true ) === 'declined' ? 'declined' : 'pending';
+	if ( in_array( $k, [ 'admin', 'student', 'faculty', 'employer', 'community', 'alumni' ], true ) ) return 'approved';
+	$s = get_user_meta( $u->ID, 'cic_status', true );
+	// suspended and removed accounts are moved to the Pending role (no capabilities) until reactivated
+	return in_array( $s, [ 'declined', 'unverified', 'suspended', 'removed' ], true ) ? $s : 'pending';
 }
 
 function cic_user_netid( $u ) {
@@ -184,7 +214,13 @@ function cic_log_label( $action ) {
 		'role_changed' => 'Role changed', 'details_changed' => 'Details changed by an Administrator', 'agreed' => 'Agreed to the privacy notice and terms',
 		'sharing' => 'Sharing changed', 'file_uploaded' => 'File uploaded', 'file_removed' => 'File removed', 'file_viewed' => 'File opened',
 		'signup' => 'Event sign-up', 'signup_cancel' => 'Event sign-up cancelled', 'waitlist_promoted' => 'Moved off the waitlist', 'checked_in' => 'Checked in',
-		'deleted' => 'Account deleted', 'settings' => 'Account settings changed',
+		'deleted' => 'Account deleted', 'settings' => 'Account settings changed', 'org_created' => 'Organization created',
+		'email_confirmed' => 'Confirmed email', 'ready_for_review' => 'Ready for review', 'signed_in' => 'Signed in', 'locked' => 'Locked after failed sign-ins',
+		'2fa_setup' => 'Two-step verification set up', '2fa_reset' => 'Two-step verification reset', '2fa_reset_sent' => '2FA reset link sent',
+		'password_changed' => 'Password changed', 'password_reset_sent' => 'Password reset link sent', 'org_linked' => 'Linked to organization', 'org_left' => 'Removed from organization',
+		'invite_sent' => 'Invitation sent', 'invite_accepted' => 'Invitation accepted', 'job_submitted' => 'Job submitted', 'job_decided' => 'Job reviewed', 'job_closed' => 'Job closed',
+		'proposal_submitted' => 'Proposal submitted', 'proposal_decided' => 'Proposal reviewed', 'proposal_withdrawn' => 'Proposal withdrawn', 'profile_viewed' => 'Student profile viewed',
+		'student_terms' => 'Agreed to the student information terms', 'emp_request' => 'Asked to be an Employer Partner', 'emp_decided' => 'Employer Partner request reviewed', 'suspended' => 'Suspended', 'reactivated' => 'Reactivated',
 	][ $action ] ?? $action;
 }
 
@@ -257,10 +293,17 @@ function cic_acct_mail_decision( $uid, $approved, $note = '' ) {
 	$u = get_userdata( $uid ); if ( ! $u || ! is_email( $u->user_email ) ) return;
 	$first = $u->first_name ?: ( explode( ' ', (string) $u->display_name )[0] ?: 'there' );
 	$acct = function_exists( 'ci_page_url' ) ? ci_page_url( 'account' ) : home_url( '/account/' );
+	$kind = cic_user_kind( $u );
+	$what = [
+		'student'   => [ 'student', 'Save and track jobs, sign up for events, and set up your profile.' ],
+		'faculty'   => [ 'faculty', 'Submit jobs and events, invite partners and alumni, see students who share their profiles, and sign up for events.' ],
+		'employer'  => [ 'employer partner', 'Post jobs, propose events and sponsored projects, invite colleagues, and see students who share their profiles.' ],
+		'community' => [ 'community partner', 'Post jobs, propose events and sponsored projects, invite colleagues, and see students who share their profiles.' ],
+		'alumni'    => [ 'alumni', 'Set up your profile, save and track jobs, propose events, and see students who share their profiles.' ],
+	][ $kind ] ?? [ '', '' ];
 	if ( $approved ) {
-		$role = cic_user_kind( $u ) === 'faculty' ? 'faculty' : 'student';
 		$html = '<p style="margin:0 0 10px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">You’re approved, ' . esc_html( $first ) . '.</p>'
-			. '<p style="margin:0 0 12px;">Your Careers &amp; Industry ' . $role . ' account is ready. ' . ( $role === 'student' ? 'Save and track jobs, sign up for events, and set up your profile.' : 'You can now sign up for events from your account.' ) . '</p>'
+			. '<p style="margin:0 0 12px;">Your Careers &amp; Industry ' . $what[0] . ' account is ready. ' . $what[1] . '</p>'
 			. ( $note ? '<p style="margin:0 0 12px;padding:12px;background:#F8F6F2;">' . nl2br( esc_html( $note ) ) . '</p>' : '' )
 			. cic_mail_button( $acct, 'Go to your account', true );
 		cic_mail( $u->user_email, 'Your Careers & Industry account is approved', $html );
@@ -273,17 +316,29 @@ function cic_acct_mail_decision( $uid, $approved, $note = '' ) {
 	}
 }
 
-/** Approve or decline an account. $role = student|faculty (approve), $note shown to the person. */
-function cic_acct_decide( $uid, $approve, $role = '', $note = '' ) {
+/**
+ * Approve or decline an account. $role = student|faculty for NetID accounts, employer|community|alumni for partners
+ * and alumni. Partners also need $org: an organization id, or 'new' to create one from what they typed.
+ */
+function cic_acct_decide( $uid, $approve, $role = '', $note = '', $org = 0 ) {
 	$u = get_userdata( $uid ); if ( ! $u || cic_is_admin_user( $u ) ) return new WP_Error( 'cic_acct', 'That account can’t be changed here.' );
+	$ext = function_exists( 'cic_is_external' ) && cic_is_external( $u );
 	if ( $approve ) {
 		$role = $role ?: ( get_user_meta( $uid, 'cic_req_role', true ) ?: 'student' );
-		if ( ! in_array( $role, [ 'student', 'faculty' ], true ) ) return new WP_Error( 'cic_acct', 'Choose Student or Faculty.' );
+		$allowed = $ext ? [ 'employer', 'community', 'alumni' ] : [ 'student', 'faculty' ];
+		if ( ! in_array( $role, $allowed, true ) ) return new WP_Error( 'cic_acct', $ext ? 'Choose Employer Partner, Community Partner or Alumni.' : 'Choose Student or Faculty.' );
+		if ( $ext && get_user_meta( $uid, 'cic_status', true ) === 'unverified' ) return new WP_Error( 'cic_acct', 'They haven’t confirmed their email and set up two-step verification yet.' );
+		if ( in_array( $role, [ 'employer', 'community' ], true ) ) {
+			$oid = $org === 'new' ? cic_org_create( (string) get_user_meta( $uid, 'cic_org_name', true ) ?: $u->display_name, $role, get_user_meta( $uid, 'cic_personal_email', true ) ? '' : cic_email_domain( $u->user_email ) ) : (int) $org;
+			if ( is_wp_error( $oid ) ) return $oid;
+			if ( ! $oid || get_post_type( $oid ) !== 'ci_org' ) return new WP_Error( 'cic_acct', 'Choose the organization they belong to.' );
+			cic_org_link( $uid, $oid );
+		}
 		$u->set_role( 'ci_' . $role );
 		update_user_meta( $uid, 'cic_status', 'approved' );
 		update_user_meta( $uid, 'cic_approved_at', time() );
 		delete_user_meta( $uid, 'cic_declined_at' );
-		cic_log( 'approved', $uid, 'As ' . ucfirst( $role ) . ( $note ? '. Note: ' . $note : '' ) );
+		cic_log( 'approved', $uid, 'As ' . ( $ext ? CIC_EXT_ROLES[ $role ] : ucfirst( $role ) ) . ( $note ? '. Note: ' . $note : '' ) );
 	} else {
 		$u->set_role( 'ci_pending' );
 		update_user_meta( $uid, 'cic_status', 'declined' );
@@ -292,6 +347,25 @@ function cic_acct_decide( $uid, $approve, $role = '', $note = '' ) {
 	}
 	update_user_meta( $uid, 'cic_decision_note', $note );
 	cic_acct_mail_decision( $uid, $approve, $note );
+	if ( function_exists( 'cic_invite_event' ) ) cic_invite_event( $uid, $approve ? 'approved' : 'declined' );
+	return true;
+}
+
+/** Suspend (no access, nothing deleted) or reactivate an account. */
+function cic_acct_suspend( $uid, $on, $note = '' ) {
+	$u = get_userdata( $uid ); if ( ! $u || cic_is_admin_user( $u ) ) return new WP_Error( 'cic_acct', 'That account can’t be changed here.' );
+	if ( $on ) {
+		$prev = reset( $u->roles ); if ( $prev && $prev !== 'ci_pending' ) update_user_meta( $uid, 'cic_prev_role', $prev );
+		$u->set_role( 'ci_pending' ); update_user_meta( $uid, 'cic_status', 'suspended' );
+		if ( class_exists( 'WP_Session_Tokens' ) ) WP_Session_Tokens::get_instance( $uid )->destroy_all();
+		cic_log( 'suspended', $uid, $note );
+	} else {
+		$prev = (string) get_user_meta( $uid, 'cic_prev_role', true );
+		if ( ! $prev || ! get_role( $prev ) ) return new WP_Error( 'cic_acct', 'Approve this account from the review queue instead.' );
+		$u->set_role( $prev ); update_user_meta( $uid, 'cic_status', 'approved' ); delete_user_meta( $uid, 'cic_prev_role' );
+		cic_log( 'reactivated', $uid, $note );
+	}
+	update_user_meta( $uid, 'cic_decision_note', $note );
 	return true;
 }
 

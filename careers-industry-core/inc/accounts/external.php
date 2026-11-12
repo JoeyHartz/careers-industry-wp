@@ -1,0 +1,517 @@
+<?php
+/**
+ * Accounts, stage 2: partner and alumni logins.
+ *
+ * Employer Partners, Community Partners and Alumni create their own login (email + password) on the Join page,
+ * confirm their email, set up two-step verification (an authenticator app, or a code by email), and then wait
+ * for an Administrator to approve them. They always sign in on the site's Sign in page, never wp-login.php, so
+ * 2FA can't be skipped.
+ *
+ * Until "Partner and alumni sign-up" is switched on in Accounts › Settings, the Join page only works with an
+ * invitation link.
+ */
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+const CIC_EXT_ROLES = [ 'employer' => 'Employer Partner', 'community' => 'Community Partner', 'alumni' => 'Alumni' ];
+const CIC_TS_SITEKEY = '0x4AAAAAAF9ZeBIKiJlKgqEo'; // Cloudflare Turnstile site key (public). The secret lives in wp-config.php as CI_TURNSTILE_SECRET.
+
+/** An external (partner or alumni) account: email + password + 2FA, never NetID. */
+function cic_is_external( $u ) {
+	$u = is_numeric( $u ) ? get_userdata( $u ) : $u;
+	return $u && get_user_meta( $u->ID, 'cic_ext', true );
+}
+
+function cic_join_url( $args = [] ) { return add_query_arg( $args, function_exists( 'ci_page_url' ) ? ci_page_url( 'join' ) : home_url( '/join/' ) ); }
+
+/** Whether anyone can open the Join page (otherwise only with an invitation). */
+function cic_ext_open() { return ! empty( cic_acct_opts()['external'] ); }
+
+/* ---------- System email: from the site's own address (not the "Personal emails come from" address) ---------- */
+function cic_mail_system( $to, $subject, $html ) {
+	return wp_mail( $to, $subject, cic_mail_wrap( $html ), [ 'Content-Type: text/html; charset=UTF-8' ] );
+}
+function cic_mail_h( $t ) { return '<p style="margin:0 0 10px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">' . $t . '</p>'; }
+function cic_mail_p( $t ) { return '<p style="margin:0 0 12px;">' . $t . '</p>'; }
+
+/* ---------- Bot check: Cloudflare Turnstile + hidden trap field + attempt limits ---------- */
+function cic_turnstile_ready() { return defined( 'CI_TURNSTILE_SECRET' ) && CI_TURNSTILE_SECRET; }
+
+/** Returns true, or WP_Error. Without a secret key the check is skipped (the settings screen warns about it). */
+function cic_bot_check( WP_REST_Request $q, $bucket, $limit = 10, $turnstile = true ) {
+	if ( trim( (string) $q->get_param( 'website' ) ) !== '' ) return new WP_Error( 'cic_bot', 'Something went wrong. Please try again.', [ 'status' => 400 ] );
+	if ( ! cic_rate_ok( $bucket, $limit, HOUR_IN_SECONDS ) ) return new WP_Error( 'cic_rate', 'Too many attempts from this connection. Try again in an hour.', [ 'status' => 429 ] );
+	if ( ! $turnstile || ! cic_turnstile_ready() ) return true;
+	$token = (string) $q->get_param( 'turnstile' );
+	if ( $token === '' ) return new WP_Error( 'cic_bot', 'Please complete the check that you’re not a robot.', [ 'status' => 400, 'fields' => (object) [ 'turnstile' => 'Complete the check.' ] ] );
+	$r = wp_remote_post( 'https://challenges.cloudflare.com/turnstile/v0/siteverify', [ 'timeout' => 10, 'body' => [
+		'secret' => CI_TURNSTILE_SECRET, 'response' => $token, 'remoteip' => sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' ) ),
+	] ] );
+	if ( is_wp_error( $r ) ) return true; // Cloudflare unreachable: don't lock everyone out; the trap field and limits still apply
+	$d = json_decode( wp_remote_retrieve_body( $r ), true );
+	return ! empty( $d['success'] ) ? true : new WP_Error( 'cic_bot', 'The robot check didn’t pass. Please try again.', [ 'status' => 400 ] );
+}
+
+/* ---------- Password rules (kept in line with Password Policy Manager's defaults) ---------- */
+function cic_password_rules() {
+	return apply_filters( 'cic_password_rules', [ 'min' => 12, 'upper' => true, 'lower' => true, 'digit' => true, 'special' => true ] );
+}
+/** Returns '' when the password is fine, or a message. */
+function cic_password_problem( $pw, $email = '' ) {
+	$r = cic_password_rules(); $miss = [];
+	if ( mb_strlen( $pw ) < $r['min'] ) $miss[] = 'at least ' . $r['min'] . ' characters';
+	if ( $r['upper'] && ! preg_match( '/\p{Lu}/u', $pw ) ) $miss[] = 'a capital letter';
+	if ( $r['lower'] && ! preg_match( '/\p{Ll}/u', $pw ) ) $miss[] = 'a lowercase letter';
+	if ( $r['digit'] && ! preg_match( '/\d/', $pw ) ) $miss[] = 'a number';
+	if ( $r['special'] && ! preg_match( '/[^\p{L}\d]/u', $pw ) ) $miss[] = 'a symbol';
+	if ( $miss ) return 'Use ' . implode( ', ', $miss ) . '.';
+	$local = strtolower( (string) strtok( $email, '@' ) );
+	if ( $local && strlen( $local ) >= 4 && stripos( $pw, $local ) !== false ) return 'Don’t use your email address in your password.';
+	return '';
+}
+
+/* ---------- Secrets at rest (2FA keys) ---------- */
+function cic_seal( $plain ) {
+	if ( ! function_exists( 'openssl_encrypt' ) ) return 'p:' . base64_encode( $plain );
+	$key = hash( 'sha256', wp_salt( 'secure_auth' ) . '|cic-2fa', true ); $iv = random_bytes( 12 ); $tag = '';
+	$ct = openssl_encrypt( $plain, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag );
+	return 'g:' . base64_encode( $iv . $tag . $ct );
+}
+function cic_unseal( $sealed ) {
+	$sealed = (string) $sealed;
+	if ( strpos( $sealed, 'p:' ) === 0 ) return base64_decode( substr( $sealed, 2 ) );
+	if ( strpos( $sealed, 'g:' ) !== 0 ) return '';
+	$raw = base64_decode( substr( $sealed, 2 ) ); if ( strlen( $raw ) < 29 ) return '';
+	$key = hash( 'sha256', wp_salt( 'secure_auth' ) . '|cic-2fa', true );
+	return (string) openssl_decrypt( substr( $raw, 28 ), 'aes-256-gcm', $key, OPENSSL_RAW_DATA, substr( $raw, 0, 12 ), substr( $raw, 12, 16 ) );
+}
+
+/* ---------- TOTP (RFC 6238): 30-second, 6-digit codes, as authenticator apps use ---------- */
+function cic_b32_encode( $bin ) {
+	$a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; $bits = ''; $out = '';
+	foreach ( str_split( $bin ) as $c ) $bits .= str_pad( decbin( ord( $c ) ), 8, '0', STR_PAD_LEFT );
+	foreach ( str_split( $bits, 5 ) as $chunk ) $out .= $a[ bindec( str_pad( $chunk, 5, '0' ) ) ];
+	return $out;
+}
+function cic_b32_decode( $s ) {
+	$a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; $bits = ''; $out = '';
+	foreach ( str_split( strtoupper( preg_replace( '/[^A-Za-z2-7]/', '', $s ) ) ) as $c ) $bits .= str_pad( decbin( strpos( $a, $c ) ), 5, '0', STR_PAD_LEFT );
+	foreach ( str_split( $bits, 8 ) as $b ) if ( strlen( $b ) === 8 ) $out .= chr( bindec( $b ) );
+	return $out;
+}
+function cic_totp_code( $secret_b32, $step ) {
+	$h = hash_hmac( 'sha1', pack( 'N*', 0 ) . pack( 'N*', $step ), cic_b32_decode( $secret_b32 ), true );
+	$o = ord( $h[19] ) & 0xf;
+	$n = ( ( ord( $h[ $o ] ) & 0x7f ) << 24 ) | ( ord( $h[ $o + 1 ] ) << 16 ) | ( ord( $h[ $o + 2 ] ) << 8 ) | ord( $h[ $o + 3 ] );
+	return str_pad( (string) ( $n % 1000000 ), 6, '0', STR_PAD_LEFT );
+}
+/** Checks a code against the current 30-second step and one on either side. Returns the matched step, or false. */
+function cic_totp_check( $secret_b32, $code, $after_step = 0 ) {
+	$code = preg_replace( '/\D/', '', (string) $code ); if ( strlen( $code ) !== 6 ) return false;
+	$now = (int) floor( time() / 30 );
+	for ( $s = $now - 1; $s <= $now + 1; $s++ ) if ( $s > $after_step && hash_equals( cic_totp_code( $secret_b32, $s ), $code ) ) return $s;
+	return false;
+}
+function cic_totp_uri( $secret_b32, $email ) {
+	$issuer = 'Careers & Industry';
+	return 'otpauth://totp/' . rawurlencode( $issuer . ':' . $email ) . '?secret=' . $secret_b32 . '&issuer=' . rawurlencode( $issuer ) . '&algorithm=SHA1&digits=6&period=30';
+}
+
+/* ---------- 2FA state on the user ---------- */
+// cic_2fa: 'app' | 'email' | '' (not set up). cic_2fa_secret: sealed base32 key. cic_2fa_step: last accepted TOTP step (no replays).
+function cic_2fa_method( $uid ) { $m = get_user_meta( $uid, 'cic_2fa', true ); return in_array( $m, [ 'app', 'email' ], true ) ? $m : ''; }
+
+/** Email a 6-digit code (10 minutes, 5 tries). */
+function cic_email_code_send( $uid, $why = 'sign in' ) {
+	$u = get_userdata( $uid ); if ( ! $u ) return false;
+	$code = str_pad( (string) random_int( 0, 999999 ), 6, '0', STR_PAD_LEFT );
+	update_user_meta( $uid, 'cic_ecode', [ 'h' => wp_hash_password( $code ), 'exp' => time() + 10 * MINUTE_IN_SECONDS, 'tries' => 0 ] );
+	return cic_mail_system( $u->user_email, $code . ' is your Careers & Industry code',
+		cic_mail_h( 'Your code: <span style="letter-spacing:.12em;">' . $code . '</span>' )
+		. cic_mail_p( 'Enter this code to ' . esc_html( $why ) . '. It works for 10 minutes.' )
+		. cic_mail_p( '<span style="color:#34476A;font-size:14px;">If you didn’t try to sign in, someone may know your password. Change it from your account’s Security tab.</span>' ) );
+}
+function cic_email_code_check( $uid, $code ) {
+	$c = cic_umeta_arr( $uid, 'cic_ecode' );
+	if ( ! $c || $c['exp'] < time() || $c['tries'] >= 5 ) return false;
+	$c['tries']++; update_user_meta( $uid, 'cic_ecode', $c );
+	$code = preg_replace( '/\D/', '', (string) $code );
+	if ( strlen( $code ) !== 6 || ! wp_check_password( $code, $c['h'] ) ) return false;
+	delete_user_meta( $uid, 'cic_ecode' );
+	return true;
+}
+
+/* ---------- One-time links (email verification 24 h, 2FA reset 30 min, password reset 30 min) ---------- */
+function cic_link_make( $uid, $purpose, $ttl ) {
+	$t = wp_generate_password( 32, false );
+	update_user_meta( $uid, 'cic_link_' . $purpose, [ 'h' => hash_hmac( 'sha256', $t, wp_salt( 'auth' ) ), 'exp' => time() + $ttl ] );
+	return $t;
+}
+function cic_link_use( $uid, $purpose, $t, $consume = true ) {
+	$l = cic_umeta_arr( $uid, 'cic_link_' . $purpose );
+	if ( ! $l || $l['exp'] < time() || ! hash_equals( $l['h'], hash_hmac( 'sha256', (string) $t, wp_salt( 'auth' ) ) ) ) return false;
+	if ( $consume ) delete_user_meta( $uid, 'cic_link_' . $purpose );
+	return true;
+}
+
+function cic_send_verify_email( $uid ) {
+	$u = get_userdata( $uid ); $t = cic_link_make( $uid, 'verify', DAY_IN_SECONDS );
+	$url = add_query_arg( [ 'cic_verify' => $uid, 't' => $t ], home_url( '/' ) );
+	cic_mail_system( $u->user_email, 'Confirm your email for Careers & Industry',
+		cic_mail_h( 'Confirm your email' )
+		. cic_mail_p( 'Hi ' . esc_html( $u->first_name ?: $u->display_name ) . ', confirm this is your email to finish creating your Careers &amp; Industry account. The link works once, for 24 hours.' )
+		. cic_mail_button( $url, 'Confirm my email', true )
+		. cic_mail_p( '<span style="color:#34476A;font-size:14px;">If you didn’t sign up, ignore this email and no account will be created.</span>' ) );
+}
+
+/* ---------- Joining (creating an account) ---------- */
+const CIC_FREE_DOMAINS = [ 'gmail.com', 'googlemail.com', 'yahoo.com', 'ymail.com', 'rocketmail.com', 'outlook.com', 'hotmail.com', 'live.com', 'msn.com', 'icloud.com', 'me.com', 'mac.com', 'aol.com', 'proton.me', 'protonmail.com', 'pm.me', 'gmx.com', 'gmx.net', 'mail.com', 'yandex.com', 'zoho.com', 'fastmail.com', 'hey.com', 'comcast.net', 'att.net', 'sbcglobal.net', 'verizon.net', 'charter.net', 'cox.net', 'bellsouth.net', 'earthlink.net', 'qq.com', '163.com', '126.com', 'naver.com' ];
+function cic_email_domain( $email ) { return strtolower( trim( (string) substr( strrchr( (string) $email, '@' ), 1 ) ) ); }
+function cic_is_free_email( $email ) { return in_array( cic_email_domain( $email ), apply_filters( 'cic_free_domains', CIC_FREE_DOMAINS ), true ); }
+
+/** Create an external account (Pending, email not yet confirmed). Returns user id or WP_Error. */
+function cic_ext_create( $d ) {
+	$email = sanitize_email( $d['email'] );
+	$GLOBALS['cic_ext_creating'] = true;
+	$uid = wp_insert_user( [
+		'user_login' => $email, 'user_email' => $email, 'user_pass' => $d['password'], 'role' => 'ci_pending',
+		'first_name' => $d['first'], 'last_name' => $d['last'], 'display_name' => trim( $d['first'] . ' ' . $d['last'] ), 'nickname' => $d['first'],
+	] );
+	unset( $GLOBALS['cic_ext_creating'] );
+	if ( is_wp_error( $uid ) ) return $uid;
+	foreach ( [
+		'cic_ext' => 1, 'cic_req_role' => $d['role'], 'cic_status' => 'unverified', 'cic_title' => $d['title'] ?? '', 'cic_org_name' => $d['org'] ?? '',
+		'cic_alum_program' => $d['program'] ?? '', 'cic_alum_year' => $d['year'] ?? '', 'cic_personal_email' => ( $d['role'] !== 'alumni' && cic_is_free_email( $email ) ) ? 1 : 0,
+	] as $k => $v ) update_user_meta( $uid, $k, $v );
+	if ( function_exists( 'cic_record_agreement' ) ) cic_record_agreement( $uid );
+	if ( ! empty( $d['invite'] ) && function_exists( 'cic_invite_attach' ) ) cic_invite_attach( $d['invite'], $uid );
+	cic_log( 'account_created', $uid, CIC_EXT_ROLES[ $d['role'] ] . ' sign-up' . ( ! empty( $d['invite'] ) ? ' (invited)' : '' ), $uid );
+	cic_send_verify_email( $uid );
+	return $uid;
+}
+
+/** After email is confirmed and 2FA is set up, the account joins the review queue and Industry Relations is told. */
+function cic_ext_ready_for_review( $uid ) {
+	if ( get_user_meta( $uid, 'cic_status', true ) !== 'unverified' || ! get_user_meta( $uid, 'cic_email_ok', true ) || ! cic_2fa_method( $uid ) ) return;
+	update_user_meta( $uid, 'cic_status', 'pending' );
+	update_user_meta( $uid, 'cic_onboarded', time() );
+	$u = get_userdata( $uid ); $role = CIC_EXT_ROLES[ get_user_meta( $uid, 'cic_req_role', true ) ] ?? 'Partner';
+	$org = (string) get_user_meta( $uid, 'cic_org_name', true );
+	$to = function_exists( 'cic_adv_opts' ) ? cic_adv_opts()['notify'] : get_option( 'admin_email' );
+	cic_mail( $to, 'New account to approve: ' . $u->display_name . ( $org ? ' (' . $org . ')' : '' ),
+		cic_mail_h( 'New account waiting for approval' )
+		. cic_mail_p( esc_html( $u->display_name ) . ' (' . esc_html( $u->user_email ) . ') confirmed their email and set up two-step verification. They asked for a <b>' . esc_html( $role ) . '</b> account' . ( $org ? ' for ' . esc_html( $org ) : '' ) . '.' )
+		. ( get_user_meta( $uid, 'cic_personal_email', true ) ? cic_mail_p( '<b>Personal email:</b> link them to an organization when you approve.' ) : '' )
+		. cic_mail_button( admin_url( 'admin.php?page=cic-accounts' ), 'Review accounts', true ) );
+	if ( function_exists( 'cic_invite_event' ) ) cic_invite_event( $uid, 'accepted' );
+	cic_log( 'ready_for_review', $uid, 'Email confirmed and 2FA set up', $uid );
+}
+
+/* Email confirmation link */
+add_action( 'template_redirect', function () {
+	if ( empty( $_GET['cic_verify'] ) ) return;
+	$uid = absint( $_GET['cic_verify'] ); $t = sanitize_text_field( wp_unslash( $_GET['t'] ?? '' ) );
+	nocache_headers();
+	$signin = function_exists( 'cic_signin_url' ) ? cic_signin_url() : wp_login_url();
+	if ( ! $uid || ! cic_is_external( $uid ) || ! cic_link_use( $uid, 'verify', $t ) ) {
+		if ( $uid && get_user_meta( $uid, 'cic_email_ok', true ) ) { wp_safe_redirect( add_query_arg( 'm', 'verified', $signin ) ); exit; }
+		wp_safe_redirect( add_query_arg( 'm', 'link-expired', $signin ) ); exit;
+	}
+	update_user_meta( $uid, 'cic_email_ok', time() );
+	cic_log( 'email_confirmed', $uid, '', $uid );
+	cic_ext_ready_for_review( $uid );
+	wp_safe_redirect( add_query_arg( [ 'm' => 'verified', 'email' => rawurlencode( get_userdata( $uid )->user_email ) ], $signin ) );
+	exit;
+} );
+
+/* 2FA reset link (lost device): clears 2FA so it's set up again at the next sign-in, and tells the owner. */
+add_action( 'template_redirect', function () {
+	if ( empty( $_GET['cic_2fa_reset'] ) ) return;
+	$uid = absint( $_GET['cic_2fa_reset'] ); $t = sanitize_text_field( wp_unslash( $_GET['t'] ?? '' ) );
+	nocache_headers();
+	$signin = cic_signin_url();
+	if ( ! $uid || ! cic_is_external( $uid ) || ! cic_link_use( $uid, '2fa', $t ) ) { wp_safe_redirect( add_query_arg( 'm', 'link-expired', $signin ) ); exit; }
+	delete_user_meta( $uid, 'cic_2fa' ); delete_user_meta( $uid, 'cic_2fa_secret' ); delete_user_meta( $uid, 'cic_2fa_step' );
+	$u = get_userdata( $uid );
+	cic_mail_system( $u->user_email, 'Two-step verification was reset on your Careers & Industry account',
+		cic_mail_h( 'Two-step verification was reset' )
+		. cic_mail_p( 'Two-step verification was just reset on your account (' . esc_html( $u->user_email ) . '). You’ll set it up again the next time you sign in.' )
+		. cic_mail_p( 'If you didn’t do this, contact Industry Relations right away by replying to this email or writing to ' . esc_html( function_exists( 'cic_adv_opts' ) ? cic_adv_opts()['notify'] : get_option( 'admin_email' ) ) . '.' ) );
+	cic_log( '2fa_reset', $uid, 'Reset by email link', $uid );
+	wp_safe_redirect( add_query_arg( [ 'm' => '2fa-reset', 'email' => rawurlencode( $u->user_email ) ], $signin ) );
+	exit;
+} );
+
+/* ---------- Keep partners and alumni off wp-login.php and other password-only doors ---------- */
+add_filter( 'authenticate', function ( $user ) {
+	if ( $user instanceof WP_User && cic_is_external( $user ) && ! defined( 'CIC_EXT_LOGIN' ) ) {
+		return new WP_Error( 'cic_use_signin', 'Partners and alumni sign in on the <a href="' . esc_url( cic_signin_url() ) . '">Careers &amp; Industry sign-in page</a>.' );
+	}
+	return $user;
+}, 100 );
+add_filter( 'wp_is_application_passwords_available_for_user', function ( $ok, $user ) { return cic_is_external( $user ) ? false : $ok; }, 10, 2 );
+/* WordPress's own "lost password" sends partners and alumni to the site's reset flow. */
+add_filter( 'lostpassword_errors', function ( $errors, $user ) {
+	if ( $user && cic_is_external( $user ) ) $errors->add( 'cic_use_signin', 'Partners and alumni reset their password on the <a href="' . esc_url( add_query_arg( 'm', 'forgot', cic_signin_url() ) ) . '">sign-in page</a>.' );
+	return $errors;
+}, 10, 2 );
+/* Password Policy Manager (or WordPress) asking for a new password sends partners and alumni through the site's own reset flow. */
+add_action( 'login_form_rp', 'cic_ext_wp_reset_redirect' );
+add_action( 'login_form_resetpass', 'cic_ext_wp_reset_redirect' );
+function cic_ext_wp_reset_redirect() {
+	$login = sanitize_text_field( wp_unslash( $_GET['login'] ?? '' ) ); $u = $login ? get_user_by( 'login', $login ) : null;
+	if ( $u && cic_is_external( $u ) ) { wp_safe_redirect( add_query_arg( [ 'm' => 'forgot', 'email' => rawurlencode( $u->user_email ) ], cic_signin_url() ) ); exit; }
+}
+
+/* ---------- Sign-in challenge (password checked, waiting for the second factor) ---------- */
+const CIC_LC_COOKIE = 'cic_lc';
+function cic_lc_get() {
+	$t = (string) ( $_COOKIE[ CIC_LC_COOKIE ] ?? '' ); if ( ! preg_match( '/^[A-Za-z0-9]{40}$/', $t ) ) return null;
+	$c = get_transient( 'cic_lc_' . hash( 'sha256', $t ) );
+	return is_array( $c ) && $c['exp'] > time() ? $c + [ 'token' => $t ] : null;
+}
+function cic_lc_put( $c ) {
+	$t = $c['token'] ?? wp_generate_password( 40, false ); unset( $c['token'] );
+	$c['exp'] = $c['exp'] ?? time() + 15 * MINUTE_IN_SECONDS;
+	set_transient( 'cic_lc_' . hash( 'sha256', $t ), $c, 15 * MINUTE_IN_SECONDS );
+	setcookie( CIC_LC_COOKIE, $t, [ 'expires' => time() + 15 * MINUTE_IN_SECONDS, 'path' => COOKIEPATH ?: '/', 'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax' ] );
+	return $t;
+}
+function cic_lc_end() {
+	$c = cic_lc_get(); if ( $c ) delete_transient( 'cic_lc_' . hash( 'sha256', $c['token'] ) );
+	setcookie( CIC_LC_COOKIE, '', [ 'expires' => time() - 3600, 'path' => COOKIEPATH ?: '/', 'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax' ] );
+}
+
+/** Account lockout after repeated failed passwords or codes: 5 tries, then 15 minutes. */
+function cic_lock_hit( $uid ) {
+	$f = cic_umeta_arr( $uid, 'cic_fails' ); $f = ( $f && $f['until'] < time() && $f['n'] >= 5 ) ? [] : $f;
+	$n = (int) ( $f['n'] ?? 0 ) + 1;
+	update_user_meta( $uid, 'cic_fails', [ 'n' => $n, 'until' => $n >= 5 ? time() + 15 * MINUTE_IN_SECONDS : 0 ] );
+	if ( $n === 5 ) cic_log( 'locked', $uid, 'Too many failed sign-in attempts', $uid );
+}
+function cic_lock_active( $uid ) { $f = cic_umeta_arr( $uid, 'cic_fails' ); return $f && (int) $f['n'] >= 5 && $f['until'] > time(); }
+function cic_lock_clear( $uid ) { delete_user_meta( $uid, 'cic_fails' ); }
+
+function cic_ext_signin_done( $uid, $remember ) {
+	cic_lc_end(); cic_lock_clear( $uid );
+	if ( ! defined( 'CIC_EXT_LOGIN' ) ) define( 'CIC_EXT_LOGIN', true );
+	wp_set_current_user( $uid ); wp_set_auth_cookie( $uid, (bool) $remember, is_ssl() );
+	update_user_meta( $uid, 'cic_last_signin', time() );
+	cic_log( 'signed_in', $uid, '', $uid );
+	if ( get_user_meta( $uid, 'cic_status', true ) === 'unverified' ) cic_ext_ready_for_review( $uid );
+	return new WP_REST_Response( [ 'ok' => true, 'to' => cic_account_url() ], 200 );
+}
+
+/* ---------- REST: join, sign in, 2FA, password ---------- */
+add_action( 'rest_api_init', function () {
+	$ns = 'ci/v1'; $pub = '__return_true';
+
+	/* Create an account. */
+	register_rest_route( $ns, '/auth/join', [ 'methods' => 'POST', 'permission_callback' => $pub, 'callback' => function ( WP_REST_Request $q ) {
+		$bot = cic_bot_check( $q, 'join', 8 ); if ( is_wp_error( $bot ) ) return $bot;
+		$invite = function_exists( 'cic_invite_find' ) ? cic_invite_find( (string) $q->get_param( 'invite' ) ) : null;
+		if ( ! cic_ext_open() && ! $invite ) return new WP_Error( 'cic_closed', 'Partner and alumni accounts open soon. For now, you need an invitation.', [ 'status' => 403 ] );
+		$d = [
+			'role' => sanitize_key( (string) $q->get_param( 'role' ) ), 'first' => sanitize_text_field( (string) $q->get_param( 'first' ) ), 'last' => sanitize_text_field( (string) $q->get_param( 'last' ) ),
+			'email' => strtolower( sanitize_email( (string) $q->get_param( 'email' ) ) ), 'title' => sanitize_text_field( (string) $q->get_param( 'title' ) ), 'org' => sanitize_text_field( (string) $q->get_param( 'org' ) ),
+			'program' => sanitize_key( (string) $q->get_param( 'program' ) ), 'year' => (int) $q->get_param( 'year' ), 'password' => (string) $q->get_param( 'password' ), 'invite' => $invite ? $invite->id : 0,
+		];
+		$e = [];
+		if ( ! isset( CIC_EXT_ROLES[ $d['role'] ] ) ) $e['role'] = 'Choose the kind of account you need.';
+		if ( $d['first'] === '' ) $e['first'] = 'Add your first name.';
+		if ( $d['last'] === '' ) $e['last'] = 'Add your last name.';
+		if ( ! is_email( $d['email'] ) ) $e['email'] = 'Add a valid email address.';
+		elseif ( preg_match( '/@([\w-]+\.)*illinois\.edu$/i', $d['email'] ) ) $e['email'] = $d['role'] === 'alumni' ? 'Use a personal email. Your illinois.edu address stops working after you graduate.' : 'University staff and faculty sign in with their Illinois NetID instead.';
+		if ( in_array( $d['role'], [ 'employer', 'community' ], true ) ) {
+			if ( $d['org'] === '' ) $e['org'] = $d['role'] === 'employer' ? 'Add your company.' : 'Add your organization.';
+			if ( $d['title'] === '' ) $e['title'] = 'Add your job title.';
+		}
+		if ( $d['role'] === 'alumni' ) {
+			if ( ! isset( CIC_ACCT_MAJORS[ $d['program'] ] ) ) $e['program'] = 'Choose your program.';
+			$y = (int) wp_date( 'Y' ); if ( $d['year'] < 1950 || $d['year'] > $y ) $e['year'] = 'Choose your graduation year.';
+		}
+		if ( ( $pp = cic_password_problem( $d['password'], $d['email'] ) ) !== '' ) $e['password'] = $pp;
+		if ( ! $q->get_param( 'agree' ) ) $e['agree'] = 'Agree to the privacy notice and terms of use to continue.';
+		if ( $invite && function_exists( 'cic_invite_allows' ) && ( $why = cic_invite_allows( $invite, $d ) ) !== '' ) $e['email'] = $why;
+		if ( $e ) return cic_bad( 'Check the highlighted fields.', $e );
+		$existing = get_user_by( 'email', $d['email'] );
+		if ( $existing ) {
+			// Don't reveal whether an address has an account; tell the owner instead.
+			cic_mail_system( $d['email'], 'You already have a Careers & Industry account',
+				cic_mail_h( 'You already have an account' ) . cic_mail_p( 'Someone (probably you) tried to create a Careers &amp; Industry account with this email. You already have one, so nothing changed.' )
+				. cic_mail_button( cic_signin_url(), 'Sign in', true ) . cic_mail_p( '<span style="color:#34476A;font-size:14px;">Forgot your password? Use “Forgot password” on the sign-in page.</span>' ) );
+			return new WP_REST_Response( [ 'ok' => true, 'email' => $d['email'] ], 201 );
+		}
+		$uid = cic_ext_create( $d );
+		if ( is_wp_error( $uid ) ) return cic_bad( 'Your account couldn’t be created. ' . $uid->get_error_message() );
+		return new WP_REST_Response( [ 'ok' => true, 'email' => $d['email'] ], 201 );
+	} ] );
+
+	/* Resend the confirmation email. */
+	register_rest_route( $ns, '/auth/resend', [ 'methods' => 'POST', 'permission_callback' => $pub, 'callback' => function ( WP_REST_Request $q ) {
+		$bot = cic_bot_check( $q, 'resend', 6, false ); // a resend only ever goes to the address that signed up if ( is_wp_error( $bot ) ) return $bot;
+		$u = get_user_by( 'email', sanitize_email( (string) $q->get_param( 'email' ) ) );
+		if ( $u && cic_is_external( $u ) && ! get_user_meta( $u->ID, 'cic_email_ok', true ) ) cic_send_verify_email( $u->ID );
+		return new WP_REST_Response( [ 'ok' => true ], 200 );
+	} ] );
+
+	/* Step 1: email + password. */
+	register_rest_route( $ns, '/auth/signin', [ 'methods' => 'POST', 'permission_callback' => $pub, 'callback' => function ( WP_REST_Request $q ) {
+		$bot = cic_bot_check( $q, 'signin', 30 ); if ( is_wp_error( $bot ) ) return $bot;
+		$email = sanitize_email( (string) $q->get_param( 'email' ) ); $pw = (string) $q->get_param( 'password' );
+		$bad = new WP_Error( 'cic_signin', 'That email and password don’t match.', [ 'status' => 401 ] );
+		$u = $email ? get_user_by( 'email', $email ) : null;
+		if ( ! $u ) { wp_check_password( $pw, '$P$BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' ); return $bad; } // similar timing either way
+		if ( ! cic_is_external( $u ) ) {
+			return new WP_Error( 'cic_signin', preg_match( '/@illinois\.edu$/i', $u->user_login ) ? 'This is a NetID account. Use “Sign in with Illinois NetID”.' : 'Use “Sign in with a site account” at the bottom of this page.', [ 'status' => 400 ] );
+		}
+		if ( cic_lock_active( $u->ID ) ) return new WP_Error( 'cic_locked', 'Too many tries. Wait 15 minutes, or reset your password.', [ 'status' => 429 ] );
+		if ( ! wp_check_password( $pw, $u->user_pass, $u->ID ) ) { cic_lock_hit( $u->ID ); return $bad; }
+		if ( ! get_user_meta( $u->ID, 'cic_email_ok', true ) ) return new WP_Error( 'cic_unverified', 'Confirm your email first. We sent you a link when you signed up.', [ 'status' => 403, 'unverified' => true ] );
+		$m = cic_2fa_method( $u->ID );
+		cic_lc_put( [ 'uid' => $u->ID, 'remember' => (bool) $q->get_param( 'remember' ), 'step' => $m ? 'verify' : 'setup' ] );
+		if ( $m === 'email' ) cic_email_code_send( $u->ID );
+		return new WP_REST_Response( [ 'ok' => true, 'step' => $m ? 'verify' : 'setup', 'method' => $m, 'email' => preg_replace( '/(?<=.).(?=[^@]*@)/', '•', $u->user_email ) ], 200 );
+	} ] );
+
+	/* Step 2: the code (authenticator app or email). */
+	register_rest_route( $ns, '/auth/verify', [ 'methods' => 'POST', 'permission_callback' => $pub, 'callback' => function ( WP_REST_Request $q ) {
+		$c = cic_lc_get(); if ( ! $c || $c['step'] !== 'verify' ) return new WP_Error( 'cic_expired', 'Your sign-in timed out. Start again.', [ 'status' => 401, 'restart' => true ] );
+		$uid = (int) $c['uid']; if ( cic_lock_active( $uid ) ) return new WP_Error( 'cic_locked', 'Too many tries. Wait 15 minutes and start again.', [ 'status' => 429, 'restart' => true ] );
+		$code = (string) $q->get_param( 'code' ); $use = (string) $q->get_param( 'method' ) === 'email' ? 'email' : cic_2fa_method( $uid );
+		$ok = false;
+		if ( $use === 'app' ) {
+			$s = cic_totp_check( cic_unseal( get_user_meta( $uid, 'cic_2fa_secret', true ) ), $code, (int) get_user_meta( $uid, 'cic_2fa_step', true ) );
+			if ( $s !== false ) { update_user_meta( $uid, 'cic_2fa_step', $s ); $ok = true; }
+		} else $ok = cic_email_code_check( $uid, $code );
+		if ( ! $ok ) { cic_lock_hit( $uid ); return cic_bad( 'That code didn’t work. Check it and try again.', [ 'code' => 'That code didn’t work.' ] ); }
+		return cic_ext_signin_done( $uid, ! empty( $c['remember'] ) );
+	} ] );
+
+	/* Use an emailed code instead (the authenticator app's fallback), or send a new one. */
+	register_rest_route( $ns, '/auth/email-code', [ 'methods' => 'POST', 'permission_callback' => $pub, 'callback' => function ( WP_REST_Request $q ) {
+		$c = cic_lc_get(); if ( ! $c ) return new WP_Error( 'cic_expired', 'Your sign-in timed out. Start again.', [ 'status' => 401, 'restart' => true ] );
+		if ( ! cic_rate_ok( 'ecode' . $c['uid'], 5, HOUR_IN_SECONDS ) ) return new WP_Error( 'cic_rate', 'Too many codes sent. Try again in an hour.', [ 'status' => 429 ] );
+		cic_email_code_send( (int) $c['uid'], $c['step'] === 'setup' ? 'set up two-step verification' : 'sign in' );
+		return new WP_REST_Response( [ 'ok' => true ], 200 );
+	} ] );
+
+	/* First sign-in: set up 2FA. method=app returns a key and QR; method=email sends a code. */
+	register_rest_route( $ns, '/auth/setup', [ 'methods' => 'POST', 'permission_callback' => $pub, 'callback' => function ( WP_REST_Request $q ) {
+		$c = cic_lc_get(); if ( ! $c || $c['step'] !== 'setup' ) return new WP_Error( 'cic_expired', 'Your sign-in timed out. Start again.', [ 'status' => 401, 'restart' => true ] );
+		$uid = (int) $c['uid']; $u = get_userdata( $uid );
+		if ( (string) $q->get_param( 'method' ) === 'email' ) {
+			if ( ! cic_rate_ok( 'ecode' . $uid, 5, HOUR_IN_SECONDS ) ) return new WP_Error( 'cic_rate', 'Too many codes sent. Try again in an hour.', [ 'status' => 429 ] );
+			$c['pending'] = 'email'; cic_lc_put( $c ); cic_email_code_send( $uid, 'set up two-step verification' );
+			return new WP_REST_Response( [ 'ok' => true, 'method' => 'email' ], 200 );
+		}
+		$secret = cic_b32_encode( random_bytes( 20 ) );
+		$c['pending'] = 'app'; $c['secret'] = cic_seal( $secret ); cic_lc_put( $c );
+		return new WP_REST_Response( [ 'ok' => true, 'method' => 'app', 'secret' => trim( chunk_split( $secret, 4, ' ' ) ), 'uri' => cic_totp_uri( $secret, $u->user_email ) ], 200 );
+	} ] );
+	register_rest_route( $ns, '/auth/setup/confirm', [ 'methods' => 'POST', 'permission_callback' => $pub, 'callback' => function ( WP_REST_Request $q ) {
+		$c = cic_lc_get(); if ( ! $c || $c['step'] !== 'setup' || empty( $c['pending'] ) ) return new WP_Error( 'cic_expired', 'Your sign-in timed out. Start again.', [ 'status' => 401, 'restart' => true ] );
+		$uid = (int) $c['uid']; $code = (string) $q->get_param( 'code' );
+		if ( $c['pending'] === 'app' ) {
+			$secret = cic_unseal( $c['secret'] ); $s = cic_totp_check( $secret, $code );
+			if ( $s === false ) return cic_bad( 'That code didn’t match. Check the time on your phone is set automatically, then try the newest code.', [ 'code' => 'That code didn’t match.' ] );
+			update_user_meta( $uid, 'cic_2fa_secret', cic_seal( $secret ) ); update_user_meta( $uid, 'cic_2fa_step', $s ); update_user_meta( $uid, 'cic_2fa', 'app' );
+		} else {
+			if ( ! cic_email_code_check( $uid, $code ) ) return cic_bad( 'That code didn’t work. Check it, or send a new one.', [ 'code' => 'That code didn’t work.' ] );
+			update_user_meta( $uid, 'cic_2fa', 'email' ); delete_user_meta( $uid, 'cic_2fa_secret' );
+		}
+		cic_log( '2fa_setup', $uid, $c['pending'] === 'app' ? 'Authenticator app' : 'Email codes', $uid );
+		return cic_ext_signin_done( $uid, ! empty( $c['remember'] ) );
+	} ] );
+
+	/* Lost 2FA device: email a reset link (30 minutes, works once). */
+	register_rest_route( $ns, '/auth/lost-2fa', [ 'methods' => 'POST', 'permission_callback' => $pub, 'callback' => function ( WP_REST_Request $q ) {
+		$c = cic_lc_get(); if ( ! $c ) return new WP_Error( 'cic_expired', 'Sign in with your password first, then choose “Lost your phone?”.', [ 'status' => 401, 'restart' => true ] );
+		if ( ! cic_rate_ok( 'lost2fa' . $c['uid'], 3, HOUR_IN_SECONDS ) ) return new WP_Error( 'cic_rate', 'A reset link was already sent. Check your email.', [ 'status' => 429 ] );
+		$u = get_userdata( (int) $c['uid'] ); $t = cic_link_make( $u->ID, '2fa', 30 * MINUTE_IN_SECONDS );
+		cic_mail_system( $u->user_email, 'Reset two-step verification for Careers & Industry',
+			cic_mail_h( 'Reset two-step verification' )
+			. cic_mail_p( 'Use this link to turn off two-step verification on your account so you can set it up again with a new phone. It works once, for 30 minutes.' )
+			. cic_mail_button( add_query_arg( [ 'cic_2fa_reset' => $u->ID, 't' => $t ], home_url( '/' ) ), 'Reset two-step verification', true )
+			. cic_mail_p( '<span style="color:#34476A;font-size:14px;">If you didn’t ask for this, ignore this email; nothing changes. Someone may know your password, so consider changing it.</span>' ) );
+		cic_log( '2fa_reset_sent', $u->ID, '', $u->ID ); cic_lc_end();
+		return new WP_REST_Response( [ 'ok' => true ], 200 );
+	} ] );
+
+	/* Forgot password: email a reset link (30 minutes, works once). Same answer whether or not the email has an account. */
+	register_rest_route( $ns, '/auth/forgot', [ 'methods' => 'POST', 'permission_callback' => $pub, 'callback' => function ( WP_REST_Request $q ) {
+		$bot = cic_bot_check( $q, 'forgot', 6 ); if ( is_wp_error( $bot ) ) return $bot;
+		$u = get_user_by( 'email', sanitize_email( (string) $q->get_param( 'email' ) ) );
+		if ( $u && cic_is_external( $u ) ) {
+			$t = cic_link_make( $u->ID, 'pw', 30 * MINUTE_IN_SECONDS );
+			cic_mail_system( $u->user_email, 'Reset your Careers & Industry password',
+				cic_mail_h( 'Reset your password' ) . cic_mail_p( 'Choose a new password for ' . esc_html( $u->user_email ) . '. The link works once, for 30 minutes.' )
+				. cic_mail_button( add_query_arg( [ 'm' => 'reset', 'u' => $u->ID, 't' => $t ], cic_signin_url() ), 'Choose a new password', true )
+				. cic_mail_p( '<span style="color:#34476A;font-size:14px;">If you didn’t ask for this, ignore this email; your password stays the same.</span>' ) );
+			cic_log( 'password_reset_sent', $u->ID, '', $u->ID );
+		}
+		return new WP_REST_Response( [ 'ok' => true ], 200 );
+	} ] );
+	register_rest_route( $ns, '/auth/reset', [ 'methods' => 'POST', 'permission_callback' => $pub, 'callback' => function ( WP_REST_Request $q ) {
+		$bot = cic_bot_check( $q, 'reset', 10 ); if ( is_wp_error( $bot ) ) return $bot;
+		$uid = absint( $q->get_param( 'u' ) ); $t = (string) $q->get_param( 't' ); $pw = (string) $q->get_param( 'password' );
+		if ( ! $uid || ! cic_is_external( $uid ) || ! cic_link_use( $uid, 'pw', $t, false ) ) return cic_bad( 'This reset link has expired. Ask for a new one.' );
+		$u = get_userdata( $uid );
+		if ( ( $pp = cic_password_problem( $pw, $u->user_email ) ) !== '' ) return cic_bad( $pp, [ 'password' => $pp ] );
+		cic_link_use( $uid, 'pw', $t ); wp_set_password( $pw, $uid ); cic_lock_clear( $uid );
+		cic_mail_system( $u->user_email, 'Your Careers & Industry password was changed', cic_mail_h( 'Your password was changed' ) . cic_mail_p( 'The password for ' . esc_html( $u->user_email ) . ' was just changed. If this wasn’t you, reply to this email right away.' ) );
+		cic_log( 'password_changed', $uid, 'By reset link', $uid );
+		return new WP_REST_Response( [ 'ok' => true ], 200 );
+	} ] );
+
+	/* Signed in: change password, or switch 2FA method. */
+	register_rest_route( $ns, '/me/password', [ 'methods' => 'POST', 'permission_callback' => fn() => is_user_logged_in(), 'callback' => function ( WP_REST_Request $q ) {
+		$u = wp_get_current_user(); if ( ! cic_is_external( $u ) ) return cic_bad( 'NetID passwords are changed through Illinois.' );
+		if ( ! wp_check_password( (string) $q->get_param( 'current' ), $u->user_pass, $u->ID ) ) return cic_bad( 'Your current password isn’t right.', [ 'current' => 'That isn’t your current password.' ] );
+		$pw = (string) $q->get_param( 'password' );
+		if ( ( $pp = cic_password_problem( $pw, $u->user_email ) ) !== '' ) return cic_bad( $pp, [ 'password' => $pp ] );
+		wp_set_password( $pw, $u->ID );
+		if ( ! defined( 'CIC_EXT_LOGIN' ) ) define( 'CIC_EXT_LOGIN', true );
+		// wp_set_password signs out every session; sign this one back in, and give the page a nonce for the new session.
+		add_action( 'set_logged_in_cookie', function ( $c ) { $_COOKIE[ LOGGED_IN_COOKIE ] = $c; } );
+		wp_set_current_user( $u->ID ); wp_set_auth_cookie( $u->ID, false, is_ssl() );
+		cic_mail_system( $u->user_email, 'Your Careers & Industry password was changed', cic_mail_h( 'Your password was changed' ) . cic_mail_p( 'If this wasn’t you, reply to this email right away.' ) );
+		cic_log( 'password_changed', $u->ID );
+		return new WP_REST_Response( [ 'ok' => true, 'nonce' => wp_create_nonce( 'wp_rest' ) ], 200 );
+	} ] );
+	register_rest_route( $ns, '/me/2fa', [ 'methods' => 'POST', 'permission_callback' => fn() => is_user_logged_in(), 'callback' => function ( WP_REST_Request $q ) {
+		$u = wp_get_current_user(); if ( ! cic_is_external( $u ) ) return cic_bad( 'NetID accounts use Illinois two-factor (Duo).' );
+		$step = (string) $q->get_param( 'step' );
+		if ( $step === 'start' ) {
+			if ( ! wp_check_password( (string) $q->get_param( 'current' ), $u->user_pass, $u->ID ) ) return cic_bad( 'Your password isn’t right.', [ 'current' => 'That isn’t your password.' ] );
+			$m = (string) $q->get_param( 'method' ) === 'email' ? 'email' : 'app';
+			if ( $m === 'email' ) { update_user_meta( $u->ID, 'cic_2fa_new', [ 'm' => 'email', 'exp' => time() + 900 ] ); cic_email_code_send( $u->ID, 'switch to email codes' ); return new WP_REST_Response( [ 'ok' => true, 'method' => 'email' ], 200 ); }
+			$secret = cic_b32_encode( random_bytes( 20 ) );
+			update_user_meta( $u->ID, 'cic_2fa_new', [ 'm' => 'app', 's' => cic_seal( $secret ), 'exp' => time() + 900 ] );
+			return new WP_REST_Response( [ 'ok' => true, 'method' => 'app', 'secret' => trim( chunk_split( $secret, 4, ' ' ) ), 'uri' => cic_totp_uri( $secret, $u->user_email ) ], 200 );
+		}
+		$n = cic_umeta_arr( $u->ID, 'cic_2fa_new' ); if ( ! $n || $n['exp'] < time() ) return cic_bad( 'That took too long. Start again.' );
+		$code = (string) $q->get_param( 'code' );
+		if ( $n['m'] === 'app' ) {
+			$secret = cic_unseal( $n['s'] ); $s = cic_totp_check( $secret, $code ); if ( $s === false ) return cic_bad( 'That code didn’t match.', [ 'code' => 'That code didn’t match.' ] );
+			update_user_meta( $u->ID, 'cic_2fa_secret', cic_seal( $secret ) ); update_user_meta( $u->ID, 'cic_2fa_step', $s ); update_user_meta( $u->ID, 'cic_2fa', 'app' );
+		} else {
+			if ( ! cic_email_code_check( $u->ID, $code ) ) return cic_bad( 'That code didn’t work.', [ 'code' => 'That code didn’t work.' ] );
+			update_user_meta( $u->ID, 'cic_2fa', 'email' ); delete_user_meta( $u->ID, 'cic_2fa_secret' );
+		}
+		delete_user_meta( $u->ID, 'cic_2fa_new' );
+		cic_mail_system( $u->user_email, 'Two-step verification changed on your Careers & Industry account', cic_mail_h( 'Two-step verification changed' ) . cic_mail_p( 'You now sign in with ' . ( $n['m'] === 'app' ? 'an authenticator app' : 'a code sent by email' ) . '. If this wasn’t you, reply to this email right away.' ) );
+		cic_log( '2fa_setup', $u->ID, $n['m'] === 'app' ? 'Switched to authenticator app' : 'Switched to email codes' );
+		return cic_ok( $u->ID );
+	} ] );
+} );
+
+/* Unconfirmed sign-ups older than 7 days are removed (bots and abandoned forms never reach the queue). */
+add_action( 'cic_acct_daily', function () {
+	$ids = get_users( [ 'role' => 'ci_pending', 'meta_key' => 'cic_status', 'meta_value' => 'unverified', 'fields' => 'ID', 'number' => 200 ] );
+	if ( ! $ids ) return;
+	require_once ABSPATH . 'wp-admin/includes/user.php';
+	foreach ( $ids as $uid ) {
+		$u = get_userdata( $uid );
+		if ( $u && ! get_user_meta( $uid, 'cic_email_ok', true ) && strtotime( $u->user_registered . ' UTC' ) < time() - 7 * DAY_IN_SECONDS ) wp_delete_user( $uid );
+	}
+} );

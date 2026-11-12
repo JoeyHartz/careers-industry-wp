@@ -68,7 +68,7 @@ function ci_render_header() {
 /** Header sign-in / account button. $where = 'bar' (desktop header) or 'nav' (inside the mobile menu). */
 function ci_account_button( $where ) {
 	if ( ! function_exists( 'cic_acct_visible' ) || ! cic_acct_visible() ) return '';
-	$cur = in_array( ci_current_view(), [ 'account', 'signin' ], true ) ? ' aria-current="page"' : '';
+	$cur = in_array( ci_current_view(), [ 'account', 'signin', 'join' ], true ) ? ' aria-current="page"' : '';
 	if ( is_user_logged_in() ) {
 		$u = wp_get_current_user();
 		$parts = preg_split( '/\s+/', trim( (string) $u->display_name ) ) ?: [ '?' ];

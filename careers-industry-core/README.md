@@ -112,6 +112,20 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 - **Privacy notice and terms of use** are the pages `/privacy-notice/` and `/terms-of-use/`. After changing them, use **Ask everyone to agree again** in Settings.
 - **Activity:** sign-ups, approvals, file views and changes are logged; logs and declined accounts are deleted after 90 days.
 
+## Partners, alumni and faculty tools (stage 2)
+
+- **Partner and alumni sign-up** (Join page, `/join/`): email and password, then they confirm their email (link works 24 hours), set up two-step verification (an authenticator app, or a code by email), and wait for approval. They always sign in on the Sign in page; wp-login.php refuses them, so 2FA can't be skipped.
+- **Invitation only until you switch it on:** Accounts › Settings › Partner and alumni sign-up. While it's off, the Join page works only from an invitation link.
+- **Bot check:** sign-up, sign-in and password reset use Cloudflare Turnstile once `define( 'CI_TURNSTILE_SECRET', '…' );` is in wp-config.php, plus a hidden trap field and attempt limits. Five wrong passwords or codes lock an account for 15 minutes.
+- **Passwords:** 12+ characters with a capital, a lowercase letter, a number and a symbol (shown as people type). Reset links last 30 minutes; a lost 2FA device is reset by an emailed link (30 minutes, once), and the owner is told.
+- **Organizations** (Accounts › Organizations): partners belong to one; colleagues must use one of its email domains; every member manages its jobs and proposals; "Left the organization" removes access and keeps what it submitted. Sign-ups with a personal email (Gmail and so on) are linked to an organization by you.
+- **Alumni → Employer Partner:** alumni confirm a work email and you approve it a second time; then they can post jobs and propose sponsored projects.
+- **Invitations:** faculty invite employers, community partners, alumni and students; partners invite colleagues at their domain; alumni invite alumni. The inviter is emailed when the person joins and when they're approved.
+- **Jobs:** faculty and partners submit jobs; once approved they join the job board feed until their apply-by date or until closed.
+- **Proposals:** upcoming events (faculty), event ideas (everyone but students) and sponsored project ideas (partners). Accepted events still need adding to the Illinois calendar.
+- **Student directory:** faculty, partners and alumni see only students who chose to share, after agreeing to the student information terms. Opening a profile is logged (Activity › Student profile viewed).
+- **Review queue:** one screen for new accounts, Employer Partner requests, jobs and proposals; the Accounts menu shows how many are waiting.
+
 ## Background tasks (WordPress Cron)
 
 - **Every 10 minutes:** the job and event feeds refresh.

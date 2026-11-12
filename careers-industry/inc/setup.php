@@ -38,8 +38,11 @@ add_action( 'wp_enqueue_scripts', function () {
 	wp_enqueue_script( 'ci-site', CI_THEME_URI . 'assets/js/site.js', [], $fv( 'assets/js/site.js' ), [ 'in_footer' => true, 'strategy' => 'defer' ] );
 	wp_add_inline_script( 'ci-site', 'window.CI = ' . wp_json_encode( ci_front_data(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';', 'before' );
 	wp_enqueue_style( 'ci-account', CI_THEME_URI . 'assets/css/account.css', [ 'ci-wp' ], $fv( 'assets/css/account.css' ) );
-	if ( in_array( ci_current_view(), [ 'account', 'signin' ], true ) ) {
-		wp_enqueue_script( 'ci-account', CI_THEME_URI . 'assets/js/account.js', [ 'ci-site' ], $fv( 'assets/js/account.js' ), [ 'in_footer' => true, 'strategy' => 'defer' ] );
+	if ( in_array( ci_current_view(), [ 'account', 'signin', 'join' ], true ) ) {
+		wp_enqueue_script( 'ci-qr', CI_THEME_URI . 'assets/js/qr.js', [], $fv( 'assets/js/qr.js' ), [ 'in_footer' => true, 'strategy' => 'defer' ] );
+		wp_enqueue_script( 'ci-account', CI_THEME_URI . 'assets/js/account.js', [ 'ci-site', 'ci-qr' ], $fv( 'assets/js/account.js' ), [ 'in_footer' => true, 'strategy' => 'defer' ] );
+		// Cloudflare Turnstile (bot check) on the sign-in and join pages, once its secret key is in wp-config.php.
+		if ( ci_current_view() !== 'account' && function_exists( 'cic_turnstile_ready' ) && cic_turnstile_ready() ) wp_enqueue_script( 'cf-turnstile', 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit', [], null, [ 'in_footer' => true, 'strategy' => 'defer' ] );
 	}
 } );
 
@@ -91,7 +94,7 @@ function ci_front_data() {
 }
 
 /* Account pages are personal: never cache them. */
-add_action( 'template_redirect', function () { if ( in_array( ci_current_view(), [ 'account', 'signin' ], true ) ) nocache_headers(); } );
+add_action( 'template_redirect', function () { if ( in_array( ci_current_view(), [ 'account', 'signin', 'join' ], true ) ) nocache_headers(); } );
 
 /* Remind admins to activate the companion plugin. */
 add_action( 'admin_notices', function () {

@@ -4,7 +4,7 @@
   var view = document.getElementById('view');
   if (!view) return;
   var page = view.getAttribute('data-view');
-  if (page !== 'account' && page !== 'signin') return;
+  if (page !== 'account' && page !== 'signin' && page !== 'join') return;
 
   var CI = window.CI || {}, ACCT = CI.acct || {}, REST = CI.rest || '', ROUTES = CI.routes || {};
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -69,7 +69,11 @@
   }
   function renderSignin() {
     var me = CI.me;
-    var head = phead('Accounts', 'Sign in', 'Students and faculty sign in with their Illinois NetID. Accounts for alumni and partners are coming soon.');
+    var head = phead('Accounts', 'Sign in', 'Students and faculty sign in with their Illinois NetID. Employer partners, community partners and alumni sign in with their email.');
+    var m = QS.get('m');
+    if (m === 'reset' && QS.get('u') && QS.get('t')) SI.step = 'reset';
+    else if (m === 'forgot') { SI.step = 'forgot'; SI.email = QS.get('email') || ''; }
+    else if (MSGS[m]) { SI.msg = '<b>' + MSGS[m][0] + '</b> ' + MSGS[m][1]; SI.email = QS.get('email') || ''; }
     if (me) {
       view.innerHTML = head + '<div class="wrap done"><h2>Signed in, <i>' + esc(me.first || me.name) + '.</i></h2><div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn solid" href="' + esc(signinTo()) + '">Continue ' + ARR + '</a><a class="btn" href="' + esc(ACCT.logout) + '">Sign out</a></div></div>';
       return;
@@ -81,18 +85,18 @@
       '<div class="ac-card dark"><span class="eyebrow">Students &amp; faculty</span><h2>Illinois <i>NetID</i></h2><p class="muted">Industrial Design and Graphic Design students, and faculty. You’ll sign in on the university’s Illinois Login page, then come back here.</p>' +
       '<a class="btn hot big" href="' + esc(netidUrl(to)) + '" style="align-self:stretch;min-height:64px">Sign in with Illinois NetID ' + ARR + '</a>' +
       '<p class="small">New here? Signing in creates your account. Tell us your role, and Industry Relations approves it, usually within two business days.</p></div>' +
-      '<div class="ac-card"><span class="eyebrow">Alumni &amp; partners</span><h2>Coming <i>soon</i></h2><p class="muted">Accounts for alumni, employers and community partners open soon. Until then, Industry Relations is happy to help directly.</p>' +
-      '<a class="btn" href="' + esc(ROUTES.contact || '#') + '">Start an inquiry ' + ARR + '</a></div>' +
+      partnerCard() +
       '</div>' +
       '<p class="small muted" style="margin:28px 0 0">By signing in you agree to the <a class="link" href="' + esc(ACCT.privacy) + '">privacy notice</a> and <a class="link" href="' + esc(ACCT.terms) + '">terms of use</a>. Site administrators and test accounts: <a class="link" href="' + esc(ACCT.local) + '">sign in with a site account</a>.</p></div>';
+    tsMount('si'); tsMount('fg'); tsMount('rs');
   }
 
   /* ================= ACCOUNT ================= */
   var D = null, JOBS = null, TAB = 'overview';
   function tabsFor(k) {
     if (k === 'student') return [['overview', 'Overview'], ['profile', 'Profile'], ['saved', 'Saved jobs'], ['apps', 'Applications'], ['events', 'Events'], ['advising', 'Advising & inquiries']];
-    if (k === 'admin') return [['overview', 'Overview'], ['saved', 'Saved jobs'], ['apps', 'Applications'], ['events', 'Events'], ['advising', 'Advising & inquiries']];
-    return [['overview', 'Overview'], ['events', 'Events'], ['advising', 'Inquiries']];
+    if (k === 'admin') return [['overview', 'Overview'], ['students', 'Students'], ['saved', 'Saved jobs'], ['apps', 'Applications'], ['events', 'Events'], ['advising', 'Advising & inquiries']];
+    return tabsFor2(k);
   }
   var FOCUS_APP = '';
   function tabFromHash() { var h = (location.hash || '').slice(1); if (h.indexOf('app-') === 0) { FOCUS_APP = h.slice(4); return 'apps'; } return h || 'overview'; }
@@ -100,23 +104,25 @@
   function loadAccount() {
     if (!CI.me) { location.replace(ACCT.signin + (ACCT.signin && ACCT.signin.indexOf('?') > -1 ? '&' : '?') + 'to=' + encodeURIComponent(location.href)); return; }
     view.innerHTML = phead('Your account', 'Your account', '') + '<div class="wrap ac-load"><p>Loading your account…</p></div>';
-    api('me').then(function (d) { D = d; D.saved = (D.saved || []).filter(Boolean); renderAccount(); }).catch(function (e) {
+    api('me').then(function (d) { D = d; D.saved = (D.saved || []).filter(Boolean); renderAccount(); var mm = QS.get('m'); if (MSGS[mm]) toast('<b>' + MSGS[mm][0] + '</b> ' + MSGS[mm][1]); }).catch(function (e) {
       view.innerHTML = phead('Your account', 'Your account', '') + '<div class="wrap ac-wrap"><div class="ac-banner" role="alert"><div><b>Your account didn’t load.</b><span>' + esc(e.message) + '</span></div><button class="btn" type="button" data-ac="reload">Try again</button></div></div>';
     });
   }
 
   function renderAccount() {
     var u = D.user;
+    if (u.kind === 'pending' && ['suspended', 'removed', 'unverified'].indexOf(u.status) > -1) return renderBlocked();
+    if (u.kind === 'pending' && u.external) return renderWaiting();
     if (u.kind === 'pending' && (!u.onboarded || EDIT_SETUP)) return renderSetup();
     if (u.kind === 'pending') return renderWaiting();
     if (u.needsAgreement) return renderAgree();
     var tabs = tabsFor(u.kind);
     TAB = tabFromHash();
     if (!tabs.some(function (t) { return t[0] === TAB; })) TAB = 'overview';
-    var sub = u.kind === 'student' ? [u.majorLabel, u.gradYear ? 'Class of ' + u.gradYear : ''].filter(Boolean).join(' · ') : u.kind === 'faculty' ? 'Faculty' : 'Administrator';
+    var sub = heroSub(u);
     var hero = '<div class="ac-hero" style="margin-top:4px"><div class="who"><span class="ac-av lg" aria-hidden="true">' + esc(initials(u.name)) + '</span><div><b style="display:block">' + esc(u.name) + '</b><span class="small muted">' + esc(sub) + ' · ' + esc(u.netid || u.email) + '</span><a class="link small" href="' + esc(ACCT.logout) + '">Sign out</a></div></div>' +
       (u.kind === 'admin' ? '<a class="btn solid" href="' + esc(ACCT.admin) + '">Review accounts ' + ARR + '</a>' : '') + '</div>';
-    view.innerHTML = phead(u.kind === 'admin' ? 'Industry Relations' : u.kind === 'faculty' ? 'Faculty account' : 'Student account', 'Hi, ' + (u.first || u.name) + '.', '', hero +
+    view.innerHTML = phead(KIND_LABEL[u.kind] || 'Your account', 'Hi, ' + (u.first || u.name) + '.', '', hero +
       '<nav class="ac-tabs" aria-label="Account sections">' + tabs.map(function (t) { return '<a href="#' + t[0] + '"' + (t[0] === TAB ? ' aria-current="true"' : '') + '>' + esc(t[1]) + tabCount(t[0]) + '</a>'; }).join('') + '</nav>') +
       '<div class="wrap"><div class="ac-body" id="ac-body"></div></div>';
     renderTab();
@@ -126,6 +132,8 @@
     if (t === 'saved') n = JOBS_LOADED && JOBS && JOBS.length ? D.saved.filter(jobByKey).length : D.saved.length;
     if (t === 'apps') n = D.apps.filter(function (a) { return a.stage !== 'closed'; }).length;
     if (t === 'events') n = D.signups.filter(function (s) { return !s.past; }).length;
+    if (t === 'jobs') n = (D.jobs || []).filter(function (j) { return j.status === 'live' || j.status === 'pending'; }).length;
+    if (t === 'proposals') n = (D.proposals || []).filter(function (p) { return p.status === 'pending'; }).length;
     return n ? ' <span class="ac-n">' + n + '</span>' : '';
   }
   function refreshTabs() { var nav = $('.ac-tabs'); if (!nav) return; $$('a', nav).forEach(function (a) { var t = a.getAttribute('href').slice(1); a.setAttribute('aria-current', String(t === TAB)); var lbl = a.textContent.replace(/\s*\d+$/, ''); a.innerHTML = esc(lbl) + tabCount(t); }); var on = $('[aria-current=true]', nav); if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2; }
@@ -133,12 +141,19 @@
     var body = $('#ac-body'); if (!body) return;
     var u = D.user, html = '';
     if (u.seniorBanner && !D.profile.personal_email && TAB !== 'profile') html += '<div class="ac-banner"><div><b>Add a personal email to keep your account.</b><span>Your NetID stops working about a year after you graduate. With a personal email, your account becomes an Alumni account in June.</span></div><a class="btn" href="#profile">Add it now</a></div>';
-    if (TAB === 'profile') html += profileTab();
+    var k2 = u.kind, std = k2 === 'student' || k2 === 'admin';
+    if (TAB === 'profile') html += std ? profileTab() : profile2();
+    else if (TAB === 'students') html += studentsTab();
+    else if (TAB === 'jobs') html += jobsTab();
+    else if (TAB === 'proposals') html += propsTab();
+    else if (TAB === 'invite') html += inviteTab();
+    else if (TAB === 'org') html += orgTab();
+    else if (TAB === 'security') html += securityTab();
     else if (TAB === 'saved') html += savedTab();
     else if (TAB === 'apps') html += appsTab();
     else if (TAB === 'events') html += eventsTab();
     else if (TAB === 'advising') html += advisingTab();
-    else html += overviewTab();
+    else html += std ? overviewTab() : overview2();
     body.innerHTML = html;
     refreshTabs();
     if (TAB === 'apps' && FOCUS_APP) { var it = document.getElementById('app-' + FOCUS_APP); FOCUS_APP = ''; if (it) { it.classList.add('ac-flash'); it.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); var sel = $('select', it); if (sel) sel.focus({ preventScroll: true }); } }
@@ -178,12 +193,12 @@
   }
   function renderWaiting() {
     var u = D.user, declined = u.status === 'declined';
-    var chose = u.requestedRole === 'student' ? 'Student · ' + [u.majorLabel, u.gradYear ? 'Class of ' + u.gradYear : ''].filter(Boolean).join(' · ') : 'Faculty';
+    var chose = u.external ? [u.requestedLabel, u.orgName].filter(Boolean).join(' · ') : u.requestedRole === 'student' ? 'Student · ' + [u.majorLabel, u.gradYear ? 'Class of ' + u.gradYear : ''].filter(Boolean).join(' · ') : 'Faculty';
     view.innerHTML = phead('Your account', declined ? 'Not approved' : 'Thanks, ' + (u.first || u.name) + '.', declined ? 'Industry Relations wasn’t able to approve this account.' : 'Your account is waiting for approval from Industry Relations, usually within two business days. We’ll email ' + u.email + ' when it’s ready.') +
       '<div class="wrap ac-wrap">' +
       (declined ? '<div class="ac-banner"><div><b>About your request</b><span>' + esc(u.note || 'If you think this is a mistake, contact Industry Relations.') + '</span></div><a class="btn" href="' + esc(ROUTES.contact || '#') + '">Contact us</a></div>' : '') +
       '<div class="ac-two"><section class="ac-sec"><h2>What you <i>told us</i></h2><dl class="ac-dl"><dt>Role</dt><dd>' + esc(chose) + '</dd><dt>Name</dt><dd>' + esc(u.name) + '</dd><dt>NetID</dt><dd>' + esc(u.netid) + '</dd></dl>' +
-      (!declined ? '<p style="margin:18px 0 0"><button class="btn" type="button" data-ac="edit-setup">Change my answers</button></p>' : '') + '</section>' +
+      (!declined && !u.external ? '<p style="margin:18px 0 0"><button class="btn" type="button" data-ac="edit-setup">Change my answers</button></p>' : '') + '</section>' +
       '<section class="ac-sec"><h2>While you <i>wait</i></h2><ul class="ac-steps"><li><span><span class="ac-dot">1</span>Browse open roles</span><a class="btn" href="' + esc(ROUTES.jobs || '#') + '">Jobs</a></li><li><span><span class="ac-dot">2</span>Work through the resume guide</span><a class="btn" href="' + esc(ROUTES.resume || '#') + '">Resume</a></li><li><span><span class="ac-dot">3</span>See what’s coming up</span><a class="btn" href="' + esc(ROUTES.events || '#') + '">Events</a></li></ul></section></div>' +
       '<p class="small muted"><a class="link" href="' + esc(ACCT.logout) + '">Sign out</a></p></div>';
   }
@@ -546,5 +561,538 @@
   function closeModal() { var m = $('#ac-modal'); if (m) m.remove(); document.body.style.overflow = ''; if (lastFocus) lastFocus.focus(); }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('#ac-modal')) closeModal(); });
 
-  if (page === 'signin') renderSignin(); else loadAccount();
+  /* ================= STAGE 2: partners, alumni, faculty tools ================= */
+  var QS = (function () { try { return new URLSearchParams(location.search); } catch (e) { return { get: function () { return null; } }; } })();
+  var EXT_ROLES = ACCT.extRoles || { employer: 'Employer Partner', community: 'Community Partner', alumni: 'Alumni' };
+  var KIND_LABEL = { admin: 'Industry Relations', student: 'Student account', faculty: 'Faculty account', employer: 'Employer partner', community: 'Community partner', alumni: 'Alumni account' };
+
+  /* ---- Turnstile (bot check) ---- */
+  var TS = {};
+  function tsBox(id) { return ACCT.tsKey ? '<div class="ax-ts" id="ts-' + id + '"></div><span class="ac-err" data-err="turnstile" aria-live="polite"></span>' : ''; }
+  function tsMount(id) {
+    if (!ACCT.tsKey) return;
+    var el = document.getElementById('ts-' + id); if (!el) return;
+    var go = function () {
+      if (!window.turnstile) return setTimeout(go, 250);
+      try { TS[id] = { w: window.turnstile.render(el, { sitekey: ACCT.tsKey, theme: document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light', callback: function (t) { TS[id].token = t; }, 'expired-callback': function () { TS[id].token = ''; } }), token: '' }; } catch (e) {}
+    };
+    go();
+  }
+  function tsToken(id) { return (TS[id] && TS[id].token) || ''; }
+  function tsReset(id) { if (TS[id] && window.turnstile) { try { window.turnstile.reset(TS[id].w); } catch (e) {} TS[id].token = ''; } }
+  function trap() { return '<div class="ax-trap" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>'; }
+
+  /* ---- password rules, shown as people type ---- */
+  var PW = ACCT.pwRules || { min: 12, upper: true, lower: true, digit: true, special: true };
+  function pwChecks(pw) {
+    return [[pw.length >= PW.min, PW.min + '+ characters'], [!PW.upper || /[A-ZÀ-Þ]/.test(pw), 'A capital letter'], [!PW.lower || /[a-zß-ÿ]/.test(pw), 'A lowercase letter'], [!PW.digit || /\d/.test(pw), 'A number'], [!PW.special || /[^A-Za-z0-9À-ÿ]/.test(pw), 'A symbol']];
+  }
+  function pwField(id, label) {
+    return '<div class="field" id="ff-' + id + '"><label for="f-' + id + '">' + esc(label) + ' *</label><div class="ax-pw"><input id="f-' + id + '" name="' + id + '" type="password" autocomplete="new-password" data-pw-rules="' + id + '"><button type="button" class="chip" data-ax="pw-show" data-for="f-' + id + '" aria-pressed="false">Show</button></div>' +
+      '<ul class="ax-rules" id="rules-' + id + '" aria-live="polite">' + pwChecks('').map(function (c) { return '<li>' + esc(c[1]) + '</li>'; }).join('') + '</ul><span class="err" aria-live="polite"></span></div>';
+  }
+  document.addEventListener('input', function (e) {
+    var t = e.target; if (!t.dataset || !t.dataset.pwRules) return;
+    var ul = document.getElementById('rules-' + t.dataset.pwRules); if (!ul) return;
+    ul.innerHTML = pwChecks(t.value).map(function (c) { return '<li class="' + (c[0] ? 'ok' : '') + '">' + (c[0] ? '✓ ' : '') + esc(c[1]) + '</li>'; }).join('');
+  });
+
+  /* ================= SIGN IN (partners and alumni) ================= */
+  var SI = { step: 'form', email: '', method: '', setup: null, msg: '' };
+  var MSGS = {
+    verified: ['Email confirmed.', 'Sign in to set up two-step verification. Then Industry Relations reviews your account.'],
+    'link-expired': ['That link has expired or was already used.', 'Sign in to continue, or ask for a new link.'],
+    '2fa-reset': ['Two-step verification was reset.', 'Sign in with your password to set it up again.'],
+    'emp-confirmed': ['Work email confirmed.', 'Industry Relations will review your request.']
+  };
+  function partnerCard() {
+    var s = SI.step, body = '';
+    var note = SI.msg ? '<div class="ac-note" role="status"><span aria-hidden="true">✓</span><span>' + SI.msg + '</span></div>' : '';
+    if (s === 'form') {
+      body = '<form class="ac-form ax-tight" id="ax-signin" novalidate>' + note +
+        field('si-email', 'Email', { type: 'email', ac: 'username', value: SI.email }) +
+        '<div class="field" id="ff-si-pw"><label for="f-si-pw">Password</label><div class="ax-pw"><input id="f-si-pw" type="password" autocomplete="current-password"><button type="button" class="chip" data-ax="pw-show" data-for="f-si-pw" aria-pressed="false">Show</button></div><span class="err" aria-live="polite"></span></div>' +
+        '<label class="ac-check"><input type="checkbox" id="f-si-remember"><span>Keep me signed in on this device</span></label>' + tsBox('si') + trap() +
+        '<div class="ax-row"><button class="btn solid" type="submit">Sign in ' + ARR + '</button><button class="link small" type="button" data-ax="si-forgot">Forgot password?</button></div>' +
+        '<p class="small muted" style="margin:6px 0 0">New here? <a class="link" href="' + esc(ACCT.join) + '">Create an account</a>' + (ACCT.extOpen ? '' : ' (by invitation for now)') + '</p></form>';
+    } else if (s === 'verify') {
+      var app = SI.method === 'app';
+      body = '<form class="ac-form ax-tight" id="ax-verify" novalidate>' + note + '<p style="margin:0">' + (app ? 'Enter the 6-digit code from your authenticator app.' : 'We emailed a 6-digit code to <b>' + esc(SI.email) + '</b>. It works for 10 minutes.') + '</p>' +
+        field('code', app ? 'Code from your app' : 'Code from your email', { ac: 'one-time-code', extra: ' inputmode="numeric" maxlength="7" pattern="[0-9 ]*"' }) +
+        '<div class="ax-row"><button class="btn solid" type="submit">Verify ' + ARR + '</button>' + (app ? '<button class="link small" type="button" data-ax="si-emailcode">Email me a code instead</button>' : '<button class="link small" type="button" data-ax="si-emailcode">Send a new code</button>') + '</div>' +
+        '<p class="small muted" style="margin:6px 0 0">' + (app ? 'Lost your phone? ' : 'Can’t get the email? ') + '<button class="link small" type="button" data-ax="si-lost">Reset two-step verification</button> · <button class="link small" type="button" data-ax="si-restart">Start over</button></p></form>';
+    } else if (s === 'setup') {
+      body = '<div class="ax-tight">' + note + '<p style="margin:0 0 12px"><b>Set up two-step verification.</b> Every sign-in asks for your password and a code, so nobody else can use your account.</p>' +
+        '<div class="ax-choice"><button class="ac-role" type="button" data-ax="setup-app"><span class="eyebrow">Recommended</span><b>Authenticator app</b><span class="muted">Google Authenticator, Microsoft Authenticator, 1Password, Duo Mobile or similar.</span></button>' +
+        '<button class="ac-role" type="button" data-ax="setup-email"><span class="eyebrow">Fallback</span><b>Code by email</b><span class="muted">We email you a code each time you sign in.</span></button></div>' +
+        '<p class="small muted" style="margin:12px 0 0"><button class="link small" type="button" data-ax="si-restart">Start over</button></p></div>';
+    } else if (s === 'setup-app') {
+      var st = SI.setup || {};
+      body = '<form class="ac-form ax-tight" id="ax-setup" novalidate><ol class="ax-steps"><li>Open your authenticator app and add an account.</li><li>Scan this code' + (window.CIQR ? '' : ' (or type the key below)') + ':</li></ol>' +
+        '<div class="ax-qr">' + (window.CIQR && st.uri ? window.CIQR(st.uri, { label: 'QR code for your authenticator app' }) : '') + '</div>' +
+        '<p class="small" style="margin:0">Can’t scan? Enter this key: <code class="ax-key">' + esc(st.secret || '') + '</code></p>' +
+        '<p class="small muted" style="margin:0">On a phone? <a class="link" href="' + esc(st.uri || '#') + '">Open in your authenticator app</a></p>' +
+        field('code', 'Then enter the 6-digit code it shows', { ac: 'one-time-code', extra: ' inputmode="numeric" maxlength="7"' }) +
+        '<div class="ax-row"><button class="btn solid" type="submit">Turn on two-step verification ' + ARR + '</button><button class="link small" type="button" data-ax="si-setupback">Back</button></div></form>';
+    } else if (s === 'setup-email') {
+      body = '<form class="ac-form ax-tight" id="ax-setup" novalidate><p style="margin:0">We emailed a 6-digit code to <b>' + esc(SI.email) + '</b>. Enter it to finish.</p>' +
+        field('code', 'Code from your email', { ac: 'one-time-code', extra: ' inputmode="numeric" maxlength="7"' }) +
+        '<div class="ax-row"><button class="btn solid" type="submit">Turn on email codes ' + ARR + '</button><button class="link small" type="button" data-ax="si-emailcode">Send a new code</button><button class="link small" type="button" data-ax="si-setupback">Back</button></div></form>';
+    } else if (s === 'forgot') {
+      body = '<form class="ac-form ax-tight" id="ax-forgot" novalidate><p style="margin:0">Enter your email and we’ll send a link to choose a new password.</p>' + field('fg-email', 'Email', { type: 'email', ac: 'username', value: SI.email }) + tsBox('fg') + trap() +
+        '<div class="ax-row"><button class="btn solid" type="submit">Send the link</button><button class="link small" type="button" data-ax="si-restart">Back to sign in</button></div></form>';
+    } else if (s === 'reset') {
+      body = '<form class="ac-form ax-tight" id="ax-reset" novalidate><p style="margin:0"><b>Choose a new password.</b></p>' + pwField('rs-pw', 'New password') + tsBox('rs') + trap() +
+        '<div class="ax-row"><button class="btn solid" type="submit">Save new password</button></div></form>';
+    } else if (s === 'sent') {
+      body = '<div class="ax-tight">' + note + '<div class="ax-row"><button class="btn" type="button" data-ax="si-restart">Back to sign in</button></div></div>';
+    }
+    return '<div class="ac-card" id="ax-partner"><span class="eyebrow">Partners &amp; alumni</span><h2>Email <i>and password</i></h2>' + body + '</div>';
+  }
+  function siRender(focus) {
+    var c = $('#ax-partner'); if (!c) return;
+    var tmp = document.createElement('div'); tmp.innerHTML = partnerCard(); c.replaceWith(tmp.firstChild);
+    tsMount('si'); tsMount('fg'); tsMount('rs');
+    var f = $(focus || '#ax-partner input:not([type=hidden]):not([name=website]), #ax-partner button.ac-role'); if (f && SI.step !== 'form') f.focus();
+  }
+  function siRestart(msg) { SI.step = 'form'; SI.msg = msg || ''; siRender(); }
+  function siErr(er, f) {
+    if (er.data && er.data.restart) { siRestart(esc(er.message)); return; }
+    if (er.data && er.data.fields && Object.keys(er.data.fields).length) showBad(f, er.data.fields); else { var e2 = $('.ax-formerr', f); if (!e2) { e2 = document.createElement('p'); e2.className = 'ax-formerr ac-err'; e2.setAttribute('role', 'alert'); f.insertBefore(e2, f.firstChild); } e2.textContent = er.message; }
+  }
+
+  /* ================= JOIN (create a partner or alumni account) ================= */
+  var JN = { invite: null, done: '' };
+  function renderJoin() {
+    var me = CI.me, t = QS.get('invite') || '';
+    var head = phead('Accounts', 'Create an account', 'For employer partners, community partners and School of Art & Design alumni. Students and faculty sign in with their NetID instead.');
+    if (me) { view.innerHTML = head + '<div class="wrap done"><h2>You’re signed in, <i>' + esc(me.first || me.name) + '.</i></h2><div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn solid" href="' + esc(ACCT.account) + '">Your account ' + ARR + '</a><a class="btn" href="' + esc(ACCT.logout) + '">Sign out</a></div></div>'; return; }
+    if (JN.done) {
+      view.innerHTML = head + '<div class="wrap ac-wrap"><section class="ac-sec"><h2>Check your <i>email</i></h2><p>We sent a link to <b>' + esc(JN.done) + '</b>. Open it to confirm your email (it works for 24 hours), then sign in to set up two-step verification. After that, Industry Relations reviews your account, usually within two business days.</p>' +
+        '<form class="ac-form ax-tight" id="ax-resend" novalidate>' + tsBox('rsd') + trap() + '<div class="ax-row"><button class="btn" type="submit">Send the link again</button><a class="link small" href="' + esc(ACCT.signin) + '">Go to sign in</a></div></form></section></div>';
+      tsMount('rsd'); return;
+    }
+    if (t && JN.invite === null) {
+      view.innerHTML = head + '<div class="wrap ac-load"><p>Checking your invitation…</p></div>';
+      api('auth/invite?t=' + encodeURIComponent(t)).then(function (d) { JN.invite = d; JN.token = t; renderJoin(); }).catch(function (er) { JN.invite = false; JN.inviteErr = er.message; renderJoin(); });
+      return;
+    }
+    var inv = JN.invite || null;
+    if (!ACCT.extOpen && !inv) {
+      view.innerHTML = head + '<div class="wrap ac-wrap">' + (JN.inviteErr ? '<div class="ac-banner" role="alert"><div><b>Invitation not found</b><span>' + esc(JN.inviteErr) + '</span></div></div>' : '') +
+        '<section class="ac-sec"><h2>Opening <i>soon</i></h2><p>Accounts for employer partners, community partners and alumni are opening soon. Right now they’re by invitation only: if you got an invitation email, use the link in it.</p>' +
+        '<p style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 0"><a class="btn solid" href="' + esc(ROUTES.contact || '#') + '">Ask Industry Relations ' + ARR + '</a><a class="btn" href="' + esc(ACCT.signin) + '">I have an account</a></p></section></div>';
+      return;
+    }
+    var role = inv ? inv.role : (QS.get('role') || '');
+    var roleCard = function (k, eyebrow, desc) { return '<label class="ac-role"><input type="radio" name="role" value="' + k + '"' + (role === k ? ' checked' : '') + (inv && inv.role !== k ? ' disabled' : '') + '><span class="eyebrow">' + eyebrow + '</span><b>' + esc(EXT_ROLES[k]) + '</b><span class="muted">' + desc + '</span></label>'; };
+    view.innerHTML = head + '<div class="wrap ac-wrap">' +
+      (inv ? '<div class="ac-note"><span aria-hidden="true">✉</span><span><b>' + esc(inv.from) + '</b> invited you to join as ' + (inv.role === 'alumni' ? 'an alum' : inv.role === 'employer' ? 'an employer partner' : 'a community partner') + (inv.org ? ' with <b>' + esc(inv.org) + '</b>' : '') + '.</span></div>' : '') +
+      '<form class="ac-form" id="ax-join" novalidate>' +
+      '<fieldset class="ac-grp" id="ff-role"><legend>I’m… *</legend><div class="ac-roles ax-roles3">' +
+      roleCard('employer', 'Company', 'Hire students and alumni, post jobs, propose sponsored projects.') +
+      roleCard('community', 'Nonprofit or community group', 'Work with students on projects, events and jobs.') +
+      roleCard('alumni', 'School of Art & Design', 'Stay connected, mentor students, save and track jobs.') +
+      '</div><span class="err" aria-live="polite"></span></fieldset>' +
+      '<div class="form-grid">' + field('first', 'First name', { req: 1, ac: 'given-name' }) + field('last', 'Last name', { req: 1, ac: 'family-name' }) + '</div>' +
+      field('email', 'Email', { req: 1, type: 'email', ac: 'email', value: inv ? inv.email : '', hint: role === 'alumni' ? 'A personal email you’ll keep' : 'Your work email, at your organization’s own domain' }) +
+      '<div id="ax-pf"' + (role === 'alumni' ? ' hidden' : '') + '><div class="form-grid">' + field('org', role === 'community' ? 'Organization' : 'Company', { req: 1, ac: 'organization', value: inv ? inv.org : '' }) + field('title', 'Job title', { req: 1, ac: 'organization-title' }) + '</div></div>' +
+      '<div id="ax-af"' + (role === 'alumni' ? '' : ' hidden') + '><div class="form-grid">' + field('program', 'Program', { req: 1, options: [['id', 'Industrial Design'], ['gd', 'Graphic Design'], ['other', 'Other School of Art & Design program']], blank: 'Choose' }) + field('year', 'Graduation year', { req: 1, options: years(1960, THIS_YEAR).reverse(), blank: 'Choose' }) + '</div></div>' +
+      pwField('password', 'Password') +
+      '<div><label class="ac-check"><input type="checkbox" id="f-agree"><span>I agree to the <a class="link" href="' + esc(ACCT.privacy) + '" target="_blank" rel="noopener">privacy notice</a> and <a class="link" href="' + esc(ACCT.terms) + '" target="_blank" rel="noopener">terms of use</a>. *</span></label><span class="ac-err" data-err="agree" aria-live="polite"></span></div>' +
+      tsBox('jn') + trap() +
+      '<p class="small muted" style="margin:0">Next: confirm your email, set up two-step verification, then Industry Relations reviews your account. ' + (role !== 'alumni' ? 'Signing up with a personal email (like Gmail) takes longer to review.' : '') + '</p>' +
+      '<div class="ax-row"><button class="btn hot big" type="submit">Create my account ' + ARR + '</button><a class="link small" href="' + esc(ACCT.signin) + '">I already have an account</a></div></form></div>';
+    tsMount('jn');
+  }
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.name === 'role' && t.closest('#ax-join')) {
+      var al = t.value === 'alumni'; $('#ax-pf').hidden = al; $('#ax-af').hidden = !al;
+      var lab = $('#ff-org label'); if (lab) lab.firstChild.textContent = t.value === 'community' ? 'Organization' : 'Company';
+      var h = $('#ff-email .hint'); if (h) h.textContent = al ? 'A personal email you’ll keep' : 'Your work email, at your organization’s own domain';
+      var fr = $('#ff-role'); if (fr) { fr.classList.remove('bad'); $('.err', fr).textContent = ''; }
+    }
+    if (t.id === 'f-pk' && $('#ax-prop')) { PROP_KIND = t.value; renderTab(); var k = $('#f-pk'); if (k) k.focus(); }
+    if (t.id === 'f-dir-major' || t.id === 'f-dir-year') { DIR.major = val('dir-major'); DIR.year = val('dir-year'); drawDir(); }
+  });
+  document.addEventListener('input', function (e) { if (e.target.id === 'f-dir-q') { DIR.q = e.target.value; drawDir(); } });
+
+  /* ================= ACCOUNT: tabs for faculty, partners, alumni ================= */
+  function tabsFor2(k) {
+    var c = D.can || {}, t = [['overview', 'Overview']];
+    if (k === 'alumni') t.push(['profile', 'Profile']);
+    if (k === 'employer' || k === 'community' || (k === 'alumni' && D.org)) t.push(['org', 'Organization']);
+    if (c.directory) t.push(['students', 'Students']);
+    if (k === 'alumni') t.push(['saved', 'Saved jobs'], ['apps', 'Applications']);
+    if (c.job) t.push(['jobs', 'Jobs']);
+    if (c.event || c.idea || c.project) t.push(['proposals', k === 'faculty' ? 'Submit events' : 'Proposals']);
+    t.push(['events', 'Events']);
+    if (c.invite && c.invite.length) t.push(['invite', 'Invite']);
+    t.push(['advising', 'Inquiries']);
+    if (k !== 'alumni') t.push(['profile', k === 'faculty' ? 'Profile' : 'Your details']);
+    if (D.user.external) t.push(['security', 'Security']);
+    return t;
+  }
+  function heroSub(u) {
+    if (u.kind === 'student') return [u.majorLabel, u.gradYear ? 'Class of ' + u.gradYear : ''].filter(Boolean).join(' · ');
+    if (u.kind === 'alumni') return ['Alumni', MAJORS[u.program] || '', u.alumYear || ''].filter(Boolean).join(' · ');
+    if (u.kind === 'employer' || u.kind === 'community') return [u.title, D.org ? D.org.name : ''].filter(Boolean).join(' · ') || EXT_ROLES[u.kind];
+    return u.kind === 'faculty' ? 'Faculty' : 'Administrator';
+  }
+  function renderBlocked() {
+    var u = D.user, s = u.status;
+    var t = { suspended: ['Account suspended', 'Industry Relations has paused this account. Contact them if you have questions.'], removed: ['No longer with your organization', 'Your account was removed from its organization, so it no longer has access. If you’ve joined another organization, create a new account with that email.'], unverified: ['Confirm your email', 'Open the link we emailed you to finish setting up your account.'] }[s];
+    view.innerHTML = phead('Your account', t[0], t[1]) + '<div class="wrap ac-wrap">' + (u.note ? '<div class="ac-banner"><div><b>From Industry Relations</b><span>' + esc(u.note) + '</span></div></div>' : '') +
+      '<p style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="' + esc(ROUTES.contact || '#') + '">Contact Industry Relations</a><a class="btn" href="' + esc(ACCT.logout) + '">Sign out</a></p></div>';
+  }
+
+  /* ---- Overview for faculty, partners and alumni ---- */
+  function overview2() {
+    var u = D.user, k = u.kind, c = D.can || {};
+    var up = D.signups.filter(function (s) { return !s.past; });
+    var liveJobs = (D.jobs || []).filter(function (j) { return j.status === 'live'; }).length, pendJobs = (D.jobs || []).filter(function (j) { return j.status === 'pending'; }).length;
+    var openProps = (D.proposals || []).filter(function (p) { return p.status === 'pending'; }).length;
+    var stats = '';
+    if (c.directory) stats += stat('<span data-dirn>…</span>', 'Students sharing', '', '#students');
+    if (c.job) stats += stat(liveJobs, 'Jobs live', pendJobs ? pendJobs + ' waiting for review' : '', '#jobs');
+    if (k === 'alumni') stats += stat(D.saved.length, 'Saved jobs', '', '#saved');
+    if (c.event || c.idea || c.project) stats += stat((D.proposals || []).length, k === 'faculty' ? 'Events & ideas' : 'Proposals', openProps ? openProps + ' waiting' : '', '#proposals');
+    stats += stat(up.length, 'Event sign-ups', '', '#events');
+    var steps = [];
+    if (k === 'alumni') steps.push([!!(D.profile.about || D.profile.experience), 'Fill in your profile', '<a class="btn" href="#profile">Profile</a>']);
+    if (c.directory) steps.push([!!(D.studentTerms && D.studentTerms.agreed), 'Agree to the student information terms to see shared profiles', '<a class="btn" href="#students">Students</a>']);
+    if (c.job) steps.push([(D.jobs || []).length > 0, 'Post a job or internship', '<a class="btn" href="#jobs">Post a job</a>']);
+    if (c.project) steps.push([(D.proposals || []).some(function (p) { return p.kind === 'project'; }), 'Propose a sponsored project', '<a class="btn" href="#proposals">Propose</a>']);
+    else if (c.event) steps.push([(D.proposals || []).length > 0, 'Submit an upcoming event or idea', '<a class="btn" href="#proposals">Submit</a>']);
+    else if (c.idea) steps.push([(D.proposals || []).length > 0, 'Suggest an event', '<a class="btn" href="#proposals">Suggest</a>']);
+    if (c.invite && c.invite.length) steps.push([(D.invites || []).length > 0, k === 'faculty' ? 'Invite a partner or alum' : k === 'alumni' ? 'Invite a fellow alum' : 'Invite a colleague', '<a class="btn" href="#invite">Invite</a>']);
+    steps.push([up.length > 0, 'Sign up for an event', '<a class="btn" href="#events">Events</a>']);
+    if (u.external && !u.twofa) steps.unshift([false, 'Set up two-step verification', '<a class="btn" href="#security">Security</a>']);
+    var done = steps.filter(function (s) { return s[0]; }).length;
+    var emp = '';
+    if (k === 'alumni') {
+      var r = D.empReq;
+      emp = sec('Hiring at your <i>company?</i>', r && r.status === 'approved' ? 'You’re an Employer Partner for ' + esc(r.company) + ': post jobs and propose sponsored projects.' : 'Ask to be an Employer Partner to post jobs and propose sponsored projects. It takes your work email and a second approval from Industry Relations.',
+        r && r.status === 'pending' ? '<p class="muted" style="margin:0"><span class="ac-pill pending">Waiting for review</span> ' + esc(r.company) + ' · ' + esc(r.email) + '</p>' :
+        r && r.status === 'confirm' ? '<p class="muted" style="margin:0"><span class="ac-pill pending">Confirm your email</span> We sent a link to ' + esc(r.email) + '. <button class="link small" type="button" data-ax="emp-again">Use a different email</button></p>' :
+        r && r.status === 'approved' ? '' :
+        (r && r.status === 'declined' ? '<p class="small muted" style="margin:0 0 10px">Your last request wasn’t approved' + (r.note ? ': ' + esc(r.note) : '.') + '</p>' : '') +
+        '<form class="ac-form ax-tight" id="ax-emp" novalidate><div class="form-grid">' + field('emp-company', 'Company', { req: 1, value: u.company }) + field('emp-title', 'Your job title', { req: 1, value: u.title }) + '</div>' + field('emp-email', 'Work email', { req: 1, type: 'email', ph: 'you@company.com' }) + '<button class="btn" type="submit">Ask to be an Employer Partner</button></form>');
+    }
+    setTimeout(dirCount, 0);
+    return '<div class="ac-stats">' + stats + '</div><div class="ac-two">' + sec('Next <i>steps</i>', done + ' of ' + steps.length + ' done.', '<ol class="ac-steps">' + steps.map(function (s, i) { return '<li class="' + (s[0] ? 'is-done' : '') + '"><span><span class="ac-dot">' + (s[0] ? '✓' : i + 1) + '</span>' + esc(s[1]) + '</span>' + (s[0] ? '' : s[2]) + '</li>'; }).join('') + '</ol>') +
+      (emp || sec('What’s <i>new</i>', '', '<p class="muted" style="margin:0 0 12px">See what’s coming up and who’s hiring.</p><p style="display:flex;gap:10px;flex-wrap:wrap;margin:0"><a class="btn" href="' + esc(ROUTES.events || '#') + '">Events ' + ARR + '</a><a class="btn" href="' + esc(ROUTES.jobs || '#') + '">Job board ' + ARR + '</a></p>')) + '</div>';
+  }
+
+  /* ---- Students (directory) ---- */
+  var DIR = { list: null, q: '', major: '', year: '', err: '' };
+  function dirCount() { var el = $('[data-dirn]'); if (!el) return; if (!(D.studentTerms && D.studentTerms.agreed) && D.user.kind !== 'admin') { el.textContent = '—'; return; } loadDir(function () { el.textContent = DIR.list ? DIR.list.length : '—'; }); }
+  function loadDir(cb) { if (DIR.list) { if (cb) cb(); return; } api('directory').then(function (d) { DIR.list = d; DIR.err = ''; if (cb) cb(); }).catch(function (er) { DIR.err = er.message; DIR.list = null; if (cb) cb(); }); }
+  function studentsTab() {
+    var agreed = (D.studentTerms && D.studentTerms.agreed) || D.user.kind === 'admin';
+    if (!agreed) {
+      return sec('Using student <i>information</i>', 'Agree to these terms to see students who chose to share their profiles. You’ll be asked again if they change.',
+        '<div class="ax-terms">' + (D.studentTerms ? D.studentTerms.html : '') + '</div><form class="ac-form ax-tight" id="ax-terms" novalidate><div><label class="ac-check"><input type="checkbox" id="f-agree"><span><b>I agree to the student information terms.</b></span></label><span class="ac-err" data-err="agree" aria-live="polite"></span></div><button class="btn solid" type="submit">Agree and see students ' + ARR + '</button></form>');
+    }
+    setTimeout(function () { loadDir(drawDir); }, 0);
+    return sec('Students <i>sharing</i>', 'Only students who chose to share appear here, with only what they chose. Opening a profile is recorded.',
+      '<div class="ax-filters">' + field('dir-q', 'Search', { type: 'search', ph: 'Name or words in their profile', value: DIR.q }) + field('dir-major', 'Major', { options: [['', 'Any']].concat(MAJOR_OPTS), value: DIR.major }) + field('dir-year', 'Class of', { options: [['', 'Any']].concat(years(THIS_YEAR - 1, THIS_YEAR + 5)), value: DIR.year }) + '</div>' +
+      '<div id="ax-dir"><p class="muted">Loading students…</p></div>');
+  }
+  var SHARE_LABEL = { resume: 'Resume', portfolio: 'Portfolio', contact: 'Contact', profile: 'Profile' };
+  function drawDir() {
+    var box = $('#ax-dir'); if (!box) return;
+    if (DIR.err) { box.innerHTML = '<p class="ac-err">' + esc(DIR.err) + '</p>'; return; }
+    if (!DIR.list) return;
+    var q = DIR.q.toLowerCase();
+    var l = DIR.list.filter(function (s) { return (!DIR.major || s.majorKey === DIR.major) && (!DIR.year || String(s.year) === String(DIR.year)) && (!q || (s.name + ' ' + (s.about || '') + ' ' + s.major).toLowerCase().indexOf(q) > -1); });
+    box.innerHTML = '<p class="small muted" style="margin:0 0 10px">' + l.length + ' of ' + DIR.list.length + (DIR.list.length === 1 ? ' student' : ' students') + '</p>' +
+      (l.length ? '<div class="ac-list">' + l.map(function (s) {
+        return '<div class="ac-item"><div><div class="meta"><b>' + esc(s.major || '—') + '</b>' + (s.year ? '<span class="muted">Class of ' + s.year + '</span>' : '') + '</div><h3>' + esc(s.name) + '</h3>' + (s.about ? '<p class="muted">' + esc(s.about) + '</p>' : '') +
+          '<p class="small" style="margin:6px 0 0">' + s.shares.map(function (x) { return '<span class="ac-pill confirmed" style="margin-right:6px">' + esc(SHARE_LABEL[x] || x) + '</span>'; }).join('') + '</p></div>' +
+          '<div class="ac-acts"><button class="chip" type="button" data-ax="dir-open" data-id="' + s.id + '">Open profile</button></div></div>';
+      }).join('') + '</div>' : empty(DIR.list.length ? 'No students match.' : 'No students are sharing yet.', DIR.list.length ? 'Try fewer filters.' : 'As students choose to share, they appear here.'));
+  }
+  function openStudent(id) {
+    openModal('<p class="muted">Loading…</p>');
+    api('directory/' + id).then(function (s) {
+      var rows = [];
+      if (s.email) rows.push(['Email', '<a class="link" href="mailto:' + esc(s.email) + '">' + esc(s.email) + '</a>' + (s.personalEmail ? '<br><a class="link" href="mailto:' + esc(s.personalEmail) + '">' + esc(s.personalEmail) + '</a> <span class="small muted">(personal)</span>' : '')]);
+      if (s.phone) rows.push(['Phone', esc(s.phone)]);
+      if (s.portfolio) rows.push(['Portfolio', '<a class="link" href="' + esc(s.portfolio) + '" target="_blank" rel="noopener">' + esc(s.portfolio.replace(/^https?:\/\//, '')) + ' ↗</a>']);
+      var files = (s.resume ? '<a class="btn solid" href="' + esc(s.resume) + '" target="_blank" rel="noopener">Resume (PDF) ↗</a>' : '') + (s.portfolioFile ? '<a class="btn" href="' + esc(s.portfolioFile) + '" target="_blank" rel="noopener">Portfolio (PDF) ↗</a>' : '');
+      modalBody('<p class="eyebrow" style="margin:0">' + esc([s.major, s.year ? 'Class of ' + s.year : ''].filter(Boolean).join(' · ')) + '</p><h2 id="ax-m-h" style="margin:4px 0 14px">' + esc(s.name) + '</h2>' +
+        (files ? '<p style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px">' + files + '</p>' : '') +
+        (rows.length ? '<dl class="ac-dl">' + rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>'; }).join('') + '</dl>' : '') +
+        ['about', 'experience', 'education'].filter(function (k) { return s[k]; }).map(function (k) { return '<h3 style="margin:16px 0 4px;font-size:15px">' + { about: 'About', experience: 'Experience', education: 'Education' }[k] + '</h3><p style="white-space:pre-wrap;margin:0">' + esc(s[k]) + '</p>'; }).join('') +
+        '<p class="small muted" style="margin:18px 0 0">Shared under the student information terms. File links work for 10 minutes. Please don’t download or pass on student information in bulk.</p>');
+    }).catch(function (er) { modalBody('<p class="ac-err">' + esc(er.message) + '</p>'); });
+  }
+
+  /* ---- Jobs (submit and manage) ---- */
+  var JOB_OPEN = false;
+  function jobsTab() {
+    var o = D.opts || {}, mine = D.jobs || [], org = D.org;
+    var form = JOB_OPEN || !mine.length ? '<form class="ac-form" id="ax-job" novalidate>' +
+      '<div class="form-grid">' + field('jb-title', 'Role', { req: 1, ph: 'e.g. Industrial Design Intern, Summer 2027' }) + field('jb-company', 'Company or organization', { req: 1, value: org ? org.name : '' }) + '</div>' +
+      '<div class="form-grid">' + field('jb-program', 'Best for', { req: 1, options: (o.programs || []).map(function (p) { return [p, p === 'ID + GD' ? 'Industrial and Graphic Design' : p]; }), blank: 'Choose' }) + field('jb-type', 'Kind of job', { req: 1, options: o.types || [], blank: 'Choose' }) + '</div>' +
+      '<div class="form-grid">' + field('jb-location', 'Location', { req: 1, ph: 'City, ST, or Remote' }) + field('jb-region', 'Region', { req: 1, options: o.regions || [], blank: 'Choose' }) + '</div>' +
+      '<div class="form-grid">' + field('jb-term', 'When', { ph: 'e.g. Summer 2027 · 12 weeks', hint: 'Optional' }) + field('jb-pay', 'Pay', { ph: 'e.g. $24–28/hr', hint: 'Optional, but students look for it' }) + '</div>' +
+      '<div class="form-grid">' + field('jb-link', 'Where students apply', { req: 1, ph: 'https://… or an email address' }) + field('jb-applyBy', 'Apply by', { type: 'date', hint: 'Optional' }) + '</div>' +
+      field('jb-note', 'Anything students should know', { rows: 2, ph: 'Portfolio required? Work authorization? Keep it short.', hint: 'Optional' }) +
+      '<div class="ax-row"><button class="btn hot" type="submit">Send for review ' + ARR + '</button>' + (mine.length ? '<button class="link small" type="button" data-ax="job-cancel">Cancel</button>' : '') + '</div>' +
+      '<p class="small muted" style="margin:0">Industry Relations reviews every job before it goes on the board, usually within two business days. Jobs must follow the <a class="link" href="' + esc(ACCT.terms) + '" target="_blank" rel="noopener">terms of use</a>.</p></form>'
+      : '<p style="margin:0"><button class="btn hot" type="button" data-ax="job-new">Post a job ' + ARR + '</button></p>';
+    var list = mine.length ? '<div class="ac-list">' + mine.map(function (j) {
+      var lab = (D.opts.subLabels || {})[j.status] || j.status;
+      return '<div class="ac-item"><div><div class="meta"><span class="ac-pill ' + (j.status === 'live' ? 'confirmed' : j.status === 'pending' ? 'pending' : 'closed') + '">' + esc(lab) + '</span><span class="muted">' + esc([j.type, j.program].join(' · ')) + '</span></div><h3>' + esc(j.title) + '</h3><p class="muted">' + esc([j.company, j.location].filter(Boolean).join(' · ')) + (j.applyBy ? ' · apply by ' + esc(fmtDate(j.applyBy)) : '') + '</p>' +
+        (j.reply ? '<p class="ac-reply"><b>Industry Relations:</b> ' + esc(j.reply) + '</p>' : '') + '<p class="small muted" style="margin:6px 0 0">Submitted ' + esc(fmtDate(j.submitted)) + (j.by && j.by !== D.user.name ? ' by ' + esc(j.by) : '') + '</p></div>' +
+        '<div class="ac-acts">' + (j.status === 'live' ? '<a class="chip" href="' + esc(ROUTES.jobs || '#') + '">On the board ↗</a>' : '') + (j.status === 'live' || j.status === 'pending' ? '<button class="chip" type="button" data-ax="job-close" data-id="' + j.id + '">' + (j.status === 'live' ? 'Close' : 'Withdraw') + '</button>' : '') + '</div></div>';
+    }).join('') + '</div>' : '';
+    return sec('Post a <i>job</i>', 'Internships, co-ops and entry-level roles for Industrial Design and Graphic Design students. Approved jobs appear on the job board until their apply-by date or until you close them.', form) +
+      (mine.length ? sec(org ? esc(org.name) + '’s <i>jobs</i>' : 'Your <i>jobs</i>', org ? 'Everyone in your organization can see and close these.' : '', list) : '');
+  }
+
+  /* ---- Proposals: events (faculty), event ideas, sponsored projects ---- */
+  var PROP_KIND = '';
+  function propsTab() {
+    var c = D.can || {}, k = D.user.kind, kinds = [];
+    if (c.event) kinds.push(['event', 'An upcoming event for the calendar']);
+    if (c.idea) kinds.push(['idea', k === 'faculty' ? 'An event idea' : 'An event idea or proposal (a talk, workshop, studio visit, portfolio review…)']);
+    if (c.project) kinds.push(['project', 'A sponsored project idea (students work on a brief from your organization)']);
+    if (!PROP_KIND || !kinds.some(function (x) { return x[0] === PROP_KIND; })) PROP_KIND = kinds[0][0];
+    var pk = PROP_KIND;
+    var mine = D.proposals || [];
+    var form = '<form class="ac-form" id="ax-prop" novalidate>' + field('pk', 'What are you submitting?', { options: kinds, value: pk }) +
+      field('pp-title', pk === 'project' ? 'Project title' : 'Title', { req: 1, ph: pk === 'event' ? 'e.g. Portfolio Review Night' : pk === 'project' ? 'e.g. Sustainable packaging for a home-goods line' : 'e.g. Studio visit for ID juniors' }) +
+      (pk === 'event' ? '<div class="form-grid">' + field('pp-when', 'Date and time', { req: 1, ph: 'e.g. Thu, Feb 4, 5–7 pm' }) + field('pp-where', 'Location', { ph: 'Room, building, or Online' }) + '</div>' :
+        '<div class="form-grid">' + field('pp-when', pk === 'project' ? 'Which semester?' : 'Preferred timing', { ph: pk === 'project' ? 'e.g. Fall 2027' : 'e.g. Spring 2027, a weekday afternoon', hint: 'Optional' }) + field('pp-format', 'Format', { options: [['', 'Either'], ['In person', 'In person'], ['Virtual', 'Virtual']] }) + '</div>') +
+      field('pp-program', 'For', { options: [['Both', 'Industrial and Graphic Design'], ['Industrial Design', 'Industrial Design'], ['Graphic Design', 'Graphic Design']] }) +
+      field('pp-details', pk === 'project' ? 'The brief' : 'Tell us about it', { req: 1, rows: 5, ph: pk === 'project' ? 'The problem, what students would make, what you’d provide (mentors, materials, funding), and how you’d like to be involved.' : 'What it is, who it’s for, and what you need from Industry Relations.' }) +
+      '<div class="ax-row"><button class="btn hot" type="submit">Submit ' + ARR + '</button></div><p class="small muted" style="margin:0">Industry Relations reviews everything and gets back to you. Submitting doesn’t create an agreement or commitment by the University.</p></form>';
+    var list = mine.length ? '<div class="ac-list">' + mine.map(function (p) {
+      var lab = (D.opts.subLabels || {})[p.status] || p.status;
+      return '<div class="ac-item"><div><div class="meta"><span class="ac-pill ' + (p.status === 'accepted' ? 'confirmed' : p.status === 'pending' ? 'pending' : 'closed') + '">' + esc(lab) + '</span><span class="muted">' + esc(p.kindLabel) + '</span></div><h3>' + esc(p.title) + '</h3>' + (p.when ? '<p class="muted">' + esc(p.when) + '</p>' : '') +
+        (p.reply ? '<p class="ac-reply"><b>Industry Relations:</b> ' + esc(p.reply) + '</p>' : '') + '<p class="small muted" style="margin:6px 0 0">Submitted ' + esc(fmtDate(p.submitted)) + (p.by && p.by !== D.user.name ? ' by ' + esc(p.by) : '') + '</p></div>' +
+        '<div class="ac-acts">' + (p.status === 'pending' ? '<button class="chip" type="button" data-ax="prop-withdraw" data-id="' + p.id + '">Withdraw</button>' : '') + '</div></div>';
+    }).join('') + '</div>' : '';
+    return sec(k === 'faculty' ? 'Events and <i>ideas</i>' : 'Propose an event or <i>project</i>', k === 'faculty' ? 'Send an upcoming event for the Careers & Industry calendar, or an idea for one.' : 'Share an idea for a talk, workshop, studio visit or sponsored project with ID and GD students.', form) +
+      (mine.length ? sec('What you’ve <i>submitted</i>', D.org ? 'Including your organization’s.' : '', list) : '');
+  }
+
+  /* ---- Invite ---- */
+  var INV_LABEL = { employer: 'Employer Partner', community: 'Community Partner', alumni: 'Alum', student: 'Student' };
+  var INV_STATUS = { sent: 'Sent', student: 'Sent', joined: 'Signed up', accepted: 'Waiting for approval', approved: 'Approved', declined: 'Not approved', expired: 'Expired' };
+  function inviteTab() {
+    var roles = (D.can && D.can.invite) || [], k = D.user.kind, org = D.org;
+    var intro = k === 'faculty' ? 'Invite employers, community partners, alumni and students. They’ll get an email with a link to create an account.' :
+      k === 'alumni' ? 'Invite fellow School of Art & Design alumni.' : 'Invite colleagues at ' + esc(org ? org.name : 'your organization') + (org && org.domains.length ? ' (they need an email at ' + org.domains.map(function (d) { return '@' + d; }).join(' or ') + ')' : '') + '.';
+    var form = '<form class="ac-form" id="ax-invite" novalidate>' + (roles.length > 1 ? field('iv-role', 'Invite as', { options: roles.map(function (r) { return [r, INV_LABEL[r]]; }) }) : '<input type="hidden" id="f-iv-role" value="' + esc(roles[0]) + '">') +
+      field('iv-email', 'Their email', { req: 1, type: 'email', ph: roles[0] === 'student' ? 'netid@illinois.edu' : 'name@company.com' }) +
+      field('iv-note', 'A note from you', { rows: 2, hint: 'Optional, included in the email' }) +
+      '<div class="ax-row"><button class="btn solid" type="submit">Send invitation</button></div><p class="small muted" style="margin:0">An invitation fills in the sign-up for them. They still confirm their email, and Industry Relations approves every account. We’ll email you when they join and when they’re approved.</p></form>';
+    var list = (D.invites || []).length ? '<div class="ac-list">' + D.invites.map(function (i) { return '<div class="ac-item"><div><div class="meta"><span class="ac-pill ' + (i.status === 'approved' ? 'confirmed' : i.status === 'expired' || i.status === 'declined' ? 'closed' : 'pending') + '">' + esc(INV_STATUS[i.status] || i.status) + '</span><span class="muted">' + esc(i.role) + '</span></div><h3>' + esc(i.email) + '</h3><p class="small muted" style="margin:0">Sent ' + esc(fmtDate(i.at)) + '</p></div></div>'; }).join('') + '</div>' : '';
+    return sec('Invite <i>someone</i>', intro, form) + (list ? sec('Your <i>invitations</i>', '', list) : '');
+  }
+
+  /* ---- Organization ---- */
+  function orgTab() {
+    var o = D.org;
+    if (!o) return sec('Your <i>organization</i>', '', empty('Not linked yet.', 'Industry Relations links your account to your organization when it’s approved.'));
+    return sec(esc(o.name), (o.type === 'community' ? 'Community partner' : 'Employer partner') + (o.domains.length ? ' · ' + o.domains.map(function (d) { return '@' + d; }).join(', ') : ''),
+      '<p class="muted" style="margin:0 0 14px">Everyone here manages your organization’s jobs and proposals equally. If someone leaves, Industry Relations removes their access; everything they submitted stays with the organization.</p>' +
+      '<div class="ac-list">' + o.members.map(function (m) { return '<div class="ac-item"><div><h3>' + esc(m.name) + (m.you ? ' <span class="small muted">(you)</span>' : '') + '</h3><p class="muted">' + esc([m.title, m.email].filter(Boolean).join(' · ')) + '</p></div>' + (m.status !== 'approved' ? '<div class="ac-acts"><span class="ac-pill closed">' + esc(m.status) + '</span></div>' : '') + '</div>'; }).join('') + '</div>' +
+      ((D.can.invite || []).length ? '<p style="margin:16px 0 0"><a class="btn" href="#invite">Invite a colleague</a></p>' : '') +
+      '<p class="small muted" style="margin:12px 0 0">Someone left? <a class="link" href="' + esc(ROUTES.contact || '#') + '">Tell Industry Relations</a>.</p>');
+  }
+
+  /* ---- Profile for faculty, partners, alumni ---- */
+  function profile2() {
+    var u = D.user, p = D.profile, k = u.kind;
+    var who = '<dl class="ac-dl"><dt>Name</dt><dd>' + esc(u.name) + '</dd><dt>Email</dt><dd>' + esc(u.email) + '</dd>' + (D.org ? '<dt>Organization</dt><dd>' + esc(D.org.name) + '</dd>' : '') + '</dl>';
+    if (k !== 'alumni') {
+      return sec(k === 'faculty' ? 'Your <i>profile</i>' : 'Your <i>details</i>', k === 'faculty' ? '' : 'Seen by Industry Relations and your colleagues. Partner profiles are never public.',
+        '<form class="ac-form" id="ax-prof" novalidate>' + who + '<div class="form-grid">' + field('pf-title', 'Job title', { value: u.title }) + field('pf-phone', 'Phone', { type: 'tel', value: p.phone, hint: 'Optional' }) + '</div><button class="btn solid" type="submit">Save</button></form>') + deleteSec();
+    }
+    return sec('Your <i>profile</i>', 'Private for now: only Industry Relations can see it. Public alumni profiles on the Alumni page come next, and you’ll choose which details to show.',
+      '<form class="ac-form" id="ax-prof" novalidate>' + who +
+      '<div class="form-grid">' + field('pf-program', 'Program', { options: [['id', 'Industrial Design'], ['gd', 'Graphic Design'], ['other', 'Other']], value: u.program }) + field('pf-year', 'Graduation year', { options: years(1960, THIS_YEAR).reverse(), value: u.alumYear || '' }) + '</div>' +
+      '<div class="form-grid">' + field('pf-title', 'Job title', { value: u.title }) + field('pf-company', 'Company', { value: u.company }) + '</div>' +
+      field('pf-about', 'About you', { rows: 3, value: p.about }) + field('pf-experience', 'Experience', { rows: 4, value: p.experience }) + field('pf-education', 'Education', { rows: 2, value: p.education }) +
+      '<div class="form-grid">' + field('pf-portfolio', 'Portfolio or website', { type: 'url', value: p.portfolio, ph: 'https://' }) + field('pf-phone', 'Phone', { type: 'tel', value: p.phone, hint: 'Optional' }) + '</div>' +
+      '<button class="btn solid" type="submit">Save profile</button></form>') + deleteSec();
+  }
+  function deleteSec() { return sec('Delete <i>account</i>', '', '<p class="muted" style="margin:0 0 12px">Deletes your account and sign-ups. ' + (D.org ? 'Your organization keeps what it submitted.' : '') + ' This can’t be undone.</p><button class="btn ac-danger" type="button" data-ac="delete">Delete my account</button>'); }
+
+  /* ---- Security (partners and alumni) ---- */
+  var SEC = { setup: null };
+  function securityTab() {
+    var u = D.user, s2 = SEC.setup;
+    var tfa = s2 ? (s2.method === 'app' ? '<form class="ac-form" id="ax-2fa-confirm" novalidate><p style="margin:0">Scan this with your authenticator app, then enter the code it shows.</p><div class="ax-qr">' + (window.CIQR ? window.CIQR(s2.uri, { label: 'QR code for your authenticator app' }) : '') + '</div><p class="small" style="margin:0">Key: <code class="ax-key">' + esc(s2.secret) + '</code></p>' + field('tf-code', 'Code', { ac: 'one-time-code', extra: ' inputmode="numeric" maxlength="7"' }) + '<div class="ax-row"><button class="btn solid" type="submit">Switch to this app</button><button class="link small" type="button" data-ax="2fa-cancel">Cancel</button></div></form>'
+        : '<form class="ac-form" id="ax-2fa-confirm" novalidate><p style="margin:0">We emailed a code to ' + esc(u.email) + '.</p>' + field('tf-code', 'Code', { ac: 'one-time-code', extra: ' inputmode="numeric" maxlength="7"' }) + '<div class="ax-row"><button class="btn solid" type="submit">Switch to email codes</button><button class="link small" type="button" data-ax="2fa-cancel">Cancel</button></div></form>')
+      : '<p style="margin:0 0 12px">You sign in with <b>' + (u.twofa === 'app' ? 'an authenticator app' : u.twofa === 'email' ? 'a code sent by email' : 'no second step yet') + '</b>.</p><form class="ac-form ax-tight" id="ax-2fa-start" novalidate>' +
+        field('tf-method', 'Switch to', { options: u.twofa === 'app' ? [['app', 'A new authenticator app or phone'], ['email', 'Codes by email']] : [['app', 'An authenticator app (recommended)'], ['email', 'Codes by email']] }) +
+        '<div class="field" id="ff-tf-current"><label for="f-tf-current">Your password</label><input id="f-tf-current" type="password" autocomplete="current-password"><span class="err" aria-live="polite"></span></div><button class="btn" type="submit">Continue</button></form>';
+    return sec('Two-step <i>verification</i>', 'Every sign-in asks for your password and a code.', tfa) +
+      sec('Change <i>password</i>', '', '<form class="ac-form" id="ax-pw" novalidate><div class="field" id="ff-pw-current"><label for="f-pw-current">Current password *</label><input id="f-pw-current" type="password" autocomplete="current-password"><span class="err" aria-live="polite"></span></div>' + pwField('pw-new', 'New password') + '<button class="btn solid" type="submit">Change password</button></form>');
+  }
+
+  /* ---- generic modal ---- */
+  function openModal(inner) {
+    closeModal(); lastFocus = document.activeElement;
+    var m = document.createElement('div'); m.className = 'ac-modal'; m.id = 'ac-modal';
+    m.innerHTML = '<div class="scrim" data-ac="close-modal"></div><div class="box ax-box" role="dialog" aria-modal="true" aria-labelledby="ax-m-h"><button class="chip ax-x" type="button" data-ac="close-modal" aria-label="Close">✕</button><div id="ax-m-body">' + inner + '</div></div>';
+    document.body.appendChild(m); document.body.style.overflow = 'hidden'; setTimeout(function () { var x = $('.ax-x', m); if (x) x.focus(); }, 30);
+  }
+  function modalBody(html) { var b = $('#ax-m-body'); if (b) b.innerHTML = html; }
+
+  /* ---- clicks ---- */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('[data-ax]'); if (!a) return;
+    var act = a.dataset.ax;
+    if (act === 'pw-show') { var inp = document.getElementById(a.dataset.for); if (inp) { var show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; a.textContent = show ? 'Hide' : 'Show'; a.setAttribute('aria-pressed', String(show)); } return; }
+    if (act === 'si-forgot') { SI.email = val('si-email') || SI.email; SI.step = 'forgot'; SI.msg = ''; siRender(); return; }
+    if (act === 'si-restart') { siRestart(''); return; }
+    if (act === 'si-setupback') { SI.step = 'setup'; siRender(); return; }
+    if (act === 'si-emailcode') { a.disabled = true; api('auth/email-code', { body: {} }).then(function () { if (SI.step === 'verify') SI.method = 'email'; SI.msg = 'We emailed you a new code.'; siRender(); }).catch(function (er) { a.disabled = false; siErr(er, a.closest('form') || $('#ax-partner')); }); return; }
+    if (act === 'si-lost') { if (!window.confirm('Email yourself a link to reset two-step verification?')) return; api('auth/lost-2fa', { body: {} }).then(function () { SI.step = 'sent'; SI.msg = 'Check your email for a link to reset two-step verification. It works once, for 30 minutes.'; siRender(); }).catch(function (er) { siErr(er, a.closest('form')); }); return; }
+    if (act === 'setup-app' || act === 'setup-email') {
+      a.disabled = true;
+      api('auth/setup', { body: { method: act === 'setup-app' ? 'app' : 'email' } }).then(function (d) { SI.setup = d; SI.step = act; SI.msg = ''; siRender(); }).catch(function (er) { a.disabled = false; siErr(er, $('#ax-partner')); });
+      return;
+    }
+    if (act === 'dir-open') { openStudent(a.dataset.id); return; }
+    if (act === 'job-new') { JOB_OPEN = true; renderTab(); var f1 = $('#f-jb-title'); if (f1) f1.focus(); return; }
+    if (act === 'job-cancel') { JOB_OPEN = false; renderTab(); return; }
+    if (act === 'job-close' || act === 'prop-withdraw') {
+      if (!window.confirm(act === 'job-close' ? 'Take this job down (or withdraw it)?' : 'Withdraw this proposal?')) return;
+      a.disabled = true;
+      api(act === 'job-close' ? 'me/jobs/close' : 'me/proposals/withdraw', { body: { id: +a.dataset.id } }).then(function (d) { D = d; toast('Done.'); renderTab(); }).catch(function (er) { a.disabled = false; toast(esc(er.message)); });
+      return;
+    }
+    if (act === '2fa-cancel') { SEC.setup = null; renderTab(); return; }
+    if (act === 'emp-again') { D.empReq = null; renderTab(); return; }
+  });
+
+  /* ---- forms ---- */
+  document.addEventListener('submit', function (e) {
+    var f = e.target; if (!f.id || f.id.indexOf('ax-') !== 0) return;
+    e.preventDefault(); clearBad(f); var old = $('.ax-formerr', f); if (old) old.remove();
+    var btn = $('[type=submit]', f), w = ($('input[name=website]', f) || {}).value || '';
+    var fail = function (er) { busy(btn, false); siErr(er, f); };
+    if (f.id === 'ax-signin') {
+      var em = val('si-email'), pw = ($('#f-si-pw') || {}).value || '';
+      if (!em || !pw) { showBad(f, em ? { 'si-pw': 'Enter your password.' } : { 'si-email': 'Enter your email.' }); return; }
+      SI.email = em; busy(btn, true, 'Signing in…');
+      api('auth/signin', { body: { email: em, password: pw, remember: $('#f-si-remember').checked, turnstile: tsToken('si'), website: w } }).then(function (d) {
+        SI.step = d.step; SI.method = d.method; SI.email = d.email || em; SI.msg = ''; siRender();
+      }).catch(function (er) {
+        tsReset('si'); busy(btn, false);
+        if (er.data && er.data.unverified) { SI.msg = esc(er.message) + ' <button class="link small" type="button" data-ax="resend-verify">Send it again</button>'; siRender(); return; }
+        siErr(er, f);
+      });
+      return;
+    }
+    if (f.id === 'ax-verify' || f.id === 'ax-setup') {
+      var code = val('code').replace(/\s/g, ''); if (!/^\d{6}$/.test(code)) { showBad(f, { code: 'Enter the 6-digit code.' }); return; }
+      busy(btn, true, 'Checking…');
+      api(f.id === 'ax-verify' ? 'auth/verify' : 'auth/setup/confirm', { body: { code: code, method: SI.method } }).then(function (d) { location.href = signinTo() || d.to; }).catch(fail);
+      return;
+    }
+    if (f.id === 'ax-forgot') {
+      var fe = val('fg-email'); if (!fe) { showBad(f, { 'fg-email': 'Enter your email.' }); return; }
+      busy(btn, true, 'Sending…');
+      api('auth/forgot', { body: { email: fe, turnstile: tsToken('fg'), website: w } }).then(function () { SI.step = 'sent'; SI.msg = 'If <b>' + esc(fe) + '</b> has a partner or alumni account, we’ve emailed it a link to choose a new password. It works for 30 minutes.'; siRender(); }).catch(function (er) { tsReset('fg'); fail(er); });
+      return;
+    }
+    if (f.id === 'ax-reset') {
+      var np = ($('#f-rs-pw') || {}).value || ''; busy(btn, true, 'Saving…');
+      api('auth/reset', { body: { u: QS.get('u'), t: QS.get('t'), password: np, turnstile: tsToken('rs'), website: w } }).then(function () { history.replaceState(null, '', ACCT.signin); SI.step = 'form'; SI.msg = 'Password changed. Sign in with your new password.'; siRender(); }).catch(function (er) { tsReset('rs'); fail(er); });
+      return;
+    }
+    if (f.id === 'ax-join') {
+      var role = ($('input[name=role]:checked', f) || {}).value || '';
+      var b = { role: role, first: val('first'), last: val('last'), email: val('email'), org: val('org'), title: val('title'), program: val('program'), year: +val('year') || 0, password: ($('#f-password') || {}).value || '', agree: $('#f-agree').checked, invite: JN.token || '', turnstile: tsToken('jn'), website: w };
+      var er0 = {};
+      if (!role) er0.role = 'Choose the kind of account you need.';
+      if (!b.first) er0.first = 'Add your first name.'; if (!b.last) er0.last = 'Add your last name.'; if (!b.email) er0.email = 'Add your email.';
+      if (role && role !== 'alumni') { if (!b.org) er0.org = 'Add your ' + (role === 'community' ? 'organization' : 'company') + '.'; if (!b.title) er0.title = 'Add your job title.'; }
+      if (role === 'alumni') { if (!b.program) er0.program = 'Choose your program.'; if (!b.year) er0.year = 'Choose your graduation year.'; }
+      if (pwChecks(b.password).some(function (c) { return !c[0]; })) er0.password = 'Your password needs everything in the list.';
+      if (!b.agree) er0.agree = 'Agree to the privacy notice and terms of use to continue.';
+      if (Object.keys(er0).length) { var fr = $('#ff-role'); if (er0.role && fr) { fr.classList.add('bad'); $('.err', fr).textContent = er0.role; } showBad(f, er0); return; }
+      busy(btn, true, 'Creating your account…');
+      api('auth/join', { body: b }).then(function (d) { JN.done = d.email || b.email; renderJoin(); window.scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); }).catch(function (er) { tsReset('jn'); fail(er); if (er.data && er.data.fields && er.data.fields.role) { var fr2 = $('#ff-role'); fr2.classList.add('bad'); $('.err', fr2).textContent = er.data.fields.role; } });
+      return;
+    }
+    if (f.id === 'ax-resend') {
+      busy(btn, true, 'Sending…');
+      api('auth/resend', { body: { email: JN.done, turnstile: tsToken('rsd'), website: w } }).then(function () { busy(btn, false); toast('<b>Sent.</b> Check your email (and spam folder).'); tsReset('rsd'); }).catch(function (er) { tsReset('rsd'); fail(er); });
+      return;
+    }
+    /* signed-in forms */
+    var done = function (msg) { return function (d) { D = d; busy(btn, false); toast(msg); renderTab(); refreshTabs(); }; };
+    if (f.id === 'ax-terms') {
+      if (!$('#f-agree', f).checked) { showBad(f, { agree: 'Tick the box to agree.' }); return; }
+      busy(btn, true); api('directory/terms', { body: { agree: true } }).then(done('<b>Thanks.</b> Here are the students sharing their profiles.')).catch(fail); return;
+    }
+    if (f.id === 'ax-job') {
+      var jb = {}; ['title', 'company', 'program', 'type', 'location', 'region', 'term', 'pay', 'link', 'applyBy', 'note'].forEach(function (k) { jb[k] = val('jb-' + k); });
+      var je = {}; ['title', 'company', 'program', 'type', 'location', 'region', 'link'].forEach(function (k) { if (!jb[k]) je['jb-' + k] = 'Required.'; });
+      if (Object.keys(je).length) { showBad(f, je); return; }
+      busy(btn, true, 'Sending…');
+      api('me/jobs', { body: jb }).then(function (d) { JOB_OPEN = false; done('<b>Sent for review.</b> We’ll email you when it’s live.')(d); }).catch(function (er) { busy(btn, false); var fx = {}; Object.keys((er.data && er.data.fields) || {}).forEach(function (k) { fx['jb-' + k] = er.data.fields[k]; }); if (Object.keys(fx).length) showBad(f, fx); else siErr(er, f); });
+      return;
+    }
+    if (f.id === 'ax-prop') {
+      var pb = { kind: PROP_KIND, title: val('pp-title'), details: val('pp-details'), when: val('pp-when'), where: val('pp-where'), program: val('pp-program'), format: val('pp-format') };
+      var pe = {}; if (!pb.title) pe['pp-title'] = 'Add a title.'; if (pb.details.length < 20) pe['pp-details'] = 'Tell us a little more (a few sentences).'; if (PROP_KIND === 'event' && !pb.when) pe['pp-when'] = 'Add the date and time.';
+      if (Object.keys(pe).length) { showBad(f, pe); return; }
+      busy(btn, true, 'Sending…');
+      api('me/proposals', { body: pb }).then(done('<b>Submitted.</b> Industry Relations will get back to you.')).catch(fail);
+      return;
+    }
+    if (f.id === 'ax-invite') {
+      var ib = { role: val('iv-role') || ($('#f-iv-role') || {}).value, email: val('iv-email'), note: val('iv-note') };
+      if (!ib.email) { showBad(f, { 'iv-email': 'Add their email.' }); return; }
+      busy(btn, true, 'Sending…');
+      api('me/invite', { body: ib }).then(done('<b>Invitation sent</b> to ' + esc(ib.email) + '.')).catch(function (er) { busy(btn, false); if (er.data && er.data.fields && er.data.fields.email) showBad(f, { 'iv-email': er.data.fields.email }); else siErr(er, f); });
+      return;
+    }
+    if (f.id === 'ax-prof') {
+      var pr = { title: val('pf-title'), phone: val('pf-phone') };
+      if (D.user.kind === 'alumni') ['program', 'year', 'company', 'about', 'experience', 'education', 'portfolio'].forEach(function (k) { pr[k] = val('pf-' + k); });
+      busy(btn, true, 'Saving…');
+      api('me/profile', { body: pr }).then(done('<b>Saved.</b>')).catch(function (er) { busy(btn, false); var fx = {}; Object.keys((er.data && er.data.fields) || {}).forEach(function (k) { fx['pf-' + k] = er.data.fields[k]; }); if (Object.keys(fx).length) showBad(f, fx); else siErr(er, f); });
+      return;
+    }
+    if (f.id === 'ax-emp') {
+      var eb = { company: val('emp-company'), title: val('emp-title'), email: val('emp-email') };
+      busy(btn, true, 'Sending…');
+      api('me/emp-request', { body: eb }).then(done('<b>Check your work email</b> for a link to confirm it.')).catch(function (er) { busy(btn, false); var fx = {}; Object.keys((er.data && er.data.fields) || {}).forEach(function (k) { fx['emp-' + k] = er.data.fields[k]; }); if (Object.keys(fx).length) showBad(f, fx); else siErr(er, f); });
+      return;
+    }
+    if (f.id === 'ax-pw') {
+      busy(btn, true, 'Saving…');
+      api('me/password', { body: { current: ($('#f-pw-current') || {}).value, password: ($('#f-pw-new') || {}).value } }).then(function (d) { if (d.nonce) CI.nonce = d.nonce; busy(btn, false); f.reset(); toast('<b>Password changed.</b>'); }).catch(function (er) { busy(btn, false); var fx = {}; var fl = (er.data && er.data.fields) || {}; if (fl.current) fx['pw-current'] = fl.current; if (fl.password) fx['pw-new'] = fl.password; if (Object.keys(fx).length) showBad(f, fx); else siErr(er, f); });
+      return;
+    }
+    if (f.id === 'ax-2fa-start') {
+      busy(btn, true);
+      api('me/2fa', { body: { step: 'start', method: val('tf-method'), current: ($('#f-tf-current') || {}).value } }).then(function (d) { SEC.setup = d; busy(btn, false); renderTab(); var c2 = $('#f-tf-code'); if (c2) c2.focus(); }).catch(function (er) { busy(btn, false); if (er.data && er.data.fields && er.data.fields.current) showBad(f, { 'tf-current': er.data.fields.current }); else siErr(er, f); });
+      return;
+    }
+    if (f.id === 'ax-2fa-confirm') {
+      busy(btn, true, 'Checking…');
+      api('me/2fa', { body: { step: 'confirm', code: val('tf-code') } }).then(function (d) { SEC.setup = null; done('<b>Two-step verification updated.</b>')(d); }).catch(function (er) { busy(btn, false); showBad(f, { 'tf-code': er.message }); });
+      return;
+    }
+  });
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('[data-ax="resend-verify"]'); if (!a) return;
+    a.disabled = true; api('auth/resend', { body: { email: SI.email, turnstile: tsToken('si') } }).then(function () { SI.msg = 'We sent the confirmation link again. Check your email (and spam folder).'; siRender(); }).catch(function (er) { toast(esc(er.message)); });
+  });
+
+  if (page === 'signin') renderSignin(); else if (page === 'join') renderJoin(); else loadAccount();
 })();

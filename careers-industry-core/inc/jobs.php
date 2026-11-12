@@ -78,7 +78,10 @@ add_action( 'rest_api_init', function () {
 		'permission_callback' => '__return_true',
 		'callback'            => function () {
 			$d = cic_jobs_fetch();
-			if ( is_wp_error( $d ) ) return new WP_REST_Response( [ 'error' => $d->get_error_message() ], 502 );
+			// Jobs that faculty and partners submitted, once approved, sit beside the automated feed.
+			$subs = function_exists( 'cic_jobsub_public' ) ? cic_jobsub_public() : [];
+			if ( is_wp_error( $d ) && ! $subs ) return new WP_REST_Response( [ 'error' => $d->get_error_message() ], 502 );
+			$d = array_merge( $subs, is_wp_error( $d ) ? [] : (array) $d );
 			$res = new WP_REST_Response( $d );
 			$res->header( 'Cache-Control', 'public, max-age=300' );
 			return $res;
