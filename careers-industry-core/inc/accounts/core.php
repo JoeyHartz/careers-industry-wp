@@ -220,7 +220,7 @@ function cic_log_label( $action ) {
 		'password_changed' => 'Password changed', 'password_reset_sent' => 'Password reset link sent', 'org_linked' => 'Linked to organization', 'org_left' => 'Removed from organization',
 		'invite_sent' => 'Invitation sent', 'invite_accepted' => 'Invitation accepted', 'job_submitted' => 'Job submitted', 'job_decided' => 'Job reviewed', 'job_closed' => 'Job closed',
 		'proposal_submitted' => 'Proposal submitted', 'proposal_decided' => 'Proposal reviewed', 'proposal_withdrawn' => 'Proposal withdrawn', 'profile_viewed' => 'Student profile viewed',
-		'student_terms' => 'Agreed to the student information terms', 'emp_request' => 'Asked to be an Employer Partner', 'emp_decided' => 'Employer Partner request reviewed', 'suspended' => 'Suspended', 'reactivated' => 'Reactivated',
+		'student_terms' => 'Agreed to the student information terms', 'emp_request' => 'Asked to be an Employer Partner', 'emp_decided' => 'Employer Partner request reviewed', 'suspended' => 'Suspended', 'reactivated' => 'Reactivated', 'permissions' => 'Group permissions changed', 'permissions_user' => 'Permissions changed for this person',
 	][ $action ] ?? $action;
 }
 

@@ -107,17 +107,7 @@ function cic_emp_req( $uid ) { return cic_umeta_arr( $uid, 'cic_emp_req' ); }
 function cic_is_alum_employer( $uid ) { $r = cic_emp_req( $uid ); return cic_user_kind( $uid ) === 'alumni' && ( $r['status'] ?? '' ) === 'approved'; }
 
 /** Who may submit what. $what = job | event | idea | project. */
-function cic_can_submit( $uid, $what ) {
-	$k = cic_user_kind( $uid ); if ( cic_user_status( $uid ) !== 'approved' ) return false;
-	$map = [
-		'admin'     => [ 'job', 'event', 'idea', 'project' ],
-		'faculty'   => [ 'job', 'event', 'idea' ],
-		'employer'  => [ 'job', 'idea', 'project' ],
-		'community' => [ 'job', 'idea', 'project' ],
-		'alumni'    => cic_is_alum_employer( $uid ) ? [ 'job', 'idea', 'project' ] : [ 'idea' ],
-	];
-	return in_array( $what, $map[ $k ] ?? [], true );
-}
+function cic_can_submit( $uid, $what ) { return cic_can( $uid, $what ); }
 
 add_action( 'rest_api_init', function () {
 	register_rest_route( 'ci/v1', '/me/emp-request', [ 'methods' => 'POST', 'permission_callback' => fn() => is_user_logged_in(), 'callback' => function ( WP_REST_Request $q ) {

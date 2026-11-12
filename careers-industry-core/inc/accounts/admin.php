@@ -127,7 +127,7 @@ function cic_accounts_actions() {
 
 function cic_accounts_page() {
 	if ( ! current_user_can( 'manage_options' ) ) return;
-	$msg = cic_accounts_actions();
+	$msg = cic_accounts_actions() ?: cic_perms_actions();
 	if ( ( $_GET['msg'] ?? '' ) === 'deleted' ) $msg = 'Account deleted.';
 	$tab = sanitize_key( $_GET['tab'] ?? 'pending' ); $uid = absint( $_GET['user'] ?? 0 );
 	$n = cic_pending_count();
@@ -135,7 +135,7 @@ function cic_accounts_page() {
 	if ( empty( cic_acct_opts()['live'] ) ) echo '<div class="notice notice-info inline"><p><strong>Preview mode.</strong> Visitors don’t see Sign in yet; people who are signed in see everything. Switch accounts on for everyone in <a href="' . esc_url( cic_acct_url( [ 'tab' => 'settings' ] ) ) . '">Settings</a>.</p></div>';
 	if ( $msg ) echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $msg ) . '</p></div>';
 	echo '<nav class="nav-tab-wrapper">';
-	foreach ( [ 'pending' => 'Review queue' . ( $n ? ' (' . $n . ')' : '' ), 'all' => 'All accounts', 'orgs' => 'Organizations', 'subs' => 'Jobs and proposals', 'invites' => 'Invitations', 'activity' => 'Activity', 'settings' => 'Settings' ] as $k => $l ) {
+	foreach ( [ 'pending' => 'Review queue' . ( $n ? ' (' . $n . ')' : '' ), 'all' => 'All accounts', 'orgs' => 'Organizations', 'subs' => 'Jobs and proposals', 'invites' => 'Invitations', 'perms' => 'Permissions', 'activity' => 'Activity', 'settings' => 'Settings' ] as $k => $l ) {
 		echo '<a class="nav-tab' . ( ( $tab === $k && ! $uid ) ? ' nav-tab-active' : '' ) . '" href="' . esc_url( cic_acct_url( [ 'tab' => $k ] ) ) . '">' . esc_html( $l ) . '</a>';
 	}
 	echo '</nav>';
@@ -145,6 +145,7 @@ function cic_accounts_page() {
 	elseif ( $tab === 'orgs' ) cic_accounts_orgs();
 	elseif ( $tab === 'subs' ) cic_accounts_subs();
 	elseif ( $tab === 'invites' ) cic_accounts_invites();
+	elseif ( $tab === 'perms' ) cic_accounts_perms();
 	elseif ( $tab === 'settings' ) cic_accounts_settings();
 	else cic_accounts_queue();
 	echo '</div>';
@@ -379,6 +380,7 @@ function cic_accounts_one( $uid ) {
 		echo '</table>';
 	}
 
+	cic_account_perms_section( $uid );
 	$sign = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$t['signups']} WHERE user_id = %d ORDER BY event_ts DESC LIMIT 50", $uid ) );
 	if ( $sign ) {
 		echo '<h2 class="title">Event sign-ups</h2><table class="widefat striped" style="max-width:900px"><tbody>';
@@ -409,7 +411,7 @@ function cic_accounts_activity() {
 	$act = sanitize_key( $_GET['act'] ?? '' );
 	$rows = $act ? $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE action = %s ORDER BY id DESC LIMIT 300", $act ) ) : $wpdb->get_results( "SELECT * FROM $t ORDER BY id DESC LIMIT 300" );
 	echo '<p>Everything that happened to accounts in the last 90 days (older entries are deleted automatically).</p><form method="get"><input type="hidden" name="page" value="cic-accounts"><input type="hidden" name="tab" value="activity"><select name="act"><option value="">All activity</option>';
-	foreach ( [ 'account_created', 'onboarded', 'email_confirmed', 'approved', 'declined', 'role_changed', 'sharing', 'file_uploaded', 'file_viewed', 'profile_viewed', 'student_terms', 'signup', 'signup_cancel', 'checked_in', 'job_submitted', 'job_decided', 'proposal_submitted', 'proposal_decided', 'invite_sent', 'invite_accepted', 'emp_request', 'signed_in', 'locked', '2fa_setup', '2fa_reset', 'password_changed', 'suspended', 'deleted', 'settings' ] as $a ) echo '<option value="' . esc_attr( $a ) . '"' . selected( $act, $a, false ) . '>' . esc_html( cic_log_label( $a ) ) . '</option>';
+	foreach ( [ 'account_created', 'onboarded', 'email_confirmed', 'approved', 'declined', 'role_changed', 'sharing', 'file_uploaded', 'file_viewed', 'profile_viewed', 'student_terms', 'signup', 'signup_cancel', 'checked_in', 'job_submitted', 'job_decided', 'proposal_submitted', 'proposal_decided', 'invite_sent', 'invite_accepted', 'emp_request', 'signed_in', 'locked', '2fa_setup', '2fa_reset', 'password_changed', 'suspended', 'permissions', 'permissions_user', 'deleted', 'settings' ] as $a ) echo '<option value="' . esc_attr( $a ) . '"' . selected( $act, $a, false ) . '>' . esc_html( cic_log_label( $a ) ) . '</option>';
 	echo '</select> <button class="button">Filter</button></form><br>';
 	cic_log_table( $rows );
 }

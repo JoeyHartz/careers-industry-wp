@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Careers & Industry Core
  * Description:       Accounts, content collections, the job board and events feeds, the advising scheduler and the inquiry form for the Careers & Industry site (Illinois School of Art & Design). Pairs with the Careers & Industry theme.
- * Version:           1.3.0
+ * Version:           1.4.0
  * Requires at least: 6.6
  * Requires PHP:      8.0
  * Author:            Industry Relations & Careers, School of Art & Design
@@ -12,7 +12,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'CIC_VERSION', '1.3.0' );
+define( 'CIC_VERSION', '1.4.0' );
 define( 'CIC_FILE', __FILE__ );
 define( 'CIC_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CIC_URL', plugin_dir_url( __FILE__ ) );
@@ -28,7 +28,7 @@ require_once CIC_DIR . 'inc/site-data.php';
 require_once CIC_DIR . 'inc/seed.php';
 require_once CIC_DIR . 'inc/admin.php';
 require_once CIC_DIR . 'inc/updater.php';
-foreach ( [ 'core', 'policies', 'signin', 'files', 'signups', 'seniors', 'external', 'orgs', 'invites', 'submissions', 'directory', 'rest', 'manage', 'admin' ] as $cic_part ) require_once CIC_DIR . 'inc/accounts/' . $cic_part . '.php';
+foreach ( [ 'core', 'policies', 'signin', 'files', 'signups', 'seniors', 'external', 'orgs', 'perms', 'invites', 'submissions', 'directory', 'rest', 'manage', 'admin' ] as $cic_part ) require_once CIC_DIR . 'inc/accounts/' . $cic_part . '.php';
 CI_GitHub_Updater::register( 'plugin', plugin_basename( __FILE__ ), 'careers-industry-core.zip', CIC_VERSION, 'Careers & Industry Core' );
 
 register_activation_hook( __FILE__, 'cic_activate' );

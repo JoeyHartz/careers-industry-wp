@@ -126,6 +126,10 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 - **Student directory:** faculty, partners and alumni see only students who chose to share, after agreeing to the student information terms. Opening a profile is logged (Activity › Student profile viewed).
 - **Review queue:** one screen for new accounts, Employer Partner requests, jobs and proposals; the Accounts menu shows how many are waiting.
 
+## Permissions
+
+**Accounts › Permissions** sets what each group (Faculty, Employer Partners, Community Partners, Alumni, Students) can do: sign up for events, save and track jobs, post jobs, submit events, propose event ideas and sponsored projects, see the student directory, and whom they can invite. Each account page has a Permissions section to allow or block a feature for one person. Every change is logged. Fixed in code and not switchable: only Administrators reach the dashboard; student information needs the student's opt-in and the viewer's agreement to the terms, and views are logged; students can't be given the directory; partners and alumni use 2FA; every account and submission needs approval.
+
 ## Background tasks (WordPress Cron)
 
 - **Every 10 minutes:** the job and event feeds refresh.

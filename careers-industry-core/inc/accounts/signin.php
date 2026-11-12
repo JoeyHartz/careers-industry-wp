@@ -102,8 +102,8 @@ function cic_me_front() {
 		'tracked' => array_values( array_filter( array_map( fn( $a ) => $a['key'] ?? '', cic_umeta_arr( $uid, 'cic_apps' ) ) ) ),
 		'trackedIds' => (object) array_column( array_filter( cic_umeta_arr( $uid, 'cic_apps' ), fn( $a ) => ! empty( $a['key'] ) ), 'id', 'key' ),
 		'signups' => function_exists( 'cic_signup_map' ) ? cic_signup_map( $uid ) : (object) [],
-		'canTrack'  => in_array( $kind, [ 'student', 'alumni', 'admin' ], true ),
-		'canEvents' => cic_user_status( $u ) === 'approved',
+		'canTrack'  => function_exists( 'cic_can' ) ? cic_can( $u, 'track' ) : in_array( $kind, [ 'student', 'alumni', 'admin' ], true ),
+		'canEvents' => function_exists( 'cic_can' ) ? cic_can( $u, 'events' ) : cic_user_status( $u ) === 'approved',
 	];
 }
 

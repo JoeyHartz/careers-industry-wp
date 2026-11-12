@@ -12,11 +12,7 @@ const CIC_INVITE_ROLE_LABELS = [ 'employer' => 'Employer Partner', 'community' =
 
 /** Which kinds of account this person can invite. */
 function cic_invite_roles_for( $uid ) {
-	if ( cic_user_status( $uid ) !== 'approved' ) return [];
-	return [
-		'admin' => [ 'employer', 'community', 'alumni', 'student' ], 'faculty' => [ 'employer', 'community', 'alumni', 'student' ],
-		'employer' => [ 'employer' ], 'community' => [ 'community' ], 'alumni' => cic_is_alum_employer( $uid ) ? [ 'alumni', 'employer' ] : [ 'alumni' ],
-	][ cic_user_kind( $uid ) ] ?? [];
+	return array_values( array_filter( [ 'employer', 'community', 'alumni', 'student' ], fn( $r ) => cic_can( $uid, 'invite_' . $r ) ) );
 }
 
 function cic_invite_hash( $t ) { return hash_hmac( 'sha256', (string) $t, wp_salt( 'auth' ) . '|invite' ); }

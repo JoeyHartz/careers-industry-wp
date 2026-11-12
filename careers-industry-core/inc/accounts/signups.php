@@ -97,6 +97,7 @@ function cic_signup_when( $e ) {
 function cic_signup_add( $uid, $key, $ts ) {
 	global $wpdb; $t = cic_acct_tables()['signups'];
 	if ( cic_user_status( $uid ) !== 'approved' ) return new WP_Error( 'cic_signup', 'Your account needs approval before you can sign up for events.', [ 'status' => 403 ] );
+	if ( function_exists( 'cic_can' ) && ! cic_can( $uid, 'events' ) ) return new WP_Error( 'cic_signup', 'Your account can’t sign up for events. Contact Industry Relations.', [ 'status' => 403 ] );
 	$e = cic_signup_event( $key, $ts );
 	if ( ! $e ) return new WP_Error( 'cic_signup', 'That event isn’t open for sign-up.', [ 'status' => 404 ] );
 	if ( (int) $e['ts'] < time() ) return new WP_Error( 'cic_signup', 'That event has already started.', [ 'status' => 409 ] );

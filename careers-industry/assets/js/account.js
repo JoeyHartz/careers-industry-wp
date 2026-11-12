@@ -94,7 +94,8 @@
   /* ================= ACCOUNT ================= */
   var D = null, JOBS = null, TAB = 'overview';
   function tabsFor(k) {
-    if (k === 'student') return [['overview', 'Overview'], ['profile', 'Profile'], ['saved', 'Saved jobs'], ['apps', 'Applications'], ['events', 'Events'], ['advising', 'Advising & inquiries']];
+    var c0 = D.can || {};
+    if (k === 'student') return [['overview', 'Overview'], ['profile', 'Profile']].concat(c0.track ? [['saved', 'Saved jobs'], ['apps', 'Applications']] : [], c0.job ? [['jobs', 'Jobs']] : [], (c0.event || c0.idea || c0.project) ? [['proposals', 'Proposals']] : [], c0.events ? [['events', 'Events']] : [], (c0.invite || []).length ? [['invite', 'Invite']] : [], [['advising', 'Advising & inquiries']]);
     if (k === 'admin') return [['overview', 'Overview'], ['students', 'Students'], ['saved', 'Saved jobs'], ['apps', 'Applications'], ['events', 'Events'], ['advising', 'Advising & inquiries']];
     return tabsFor2(k);
   }
@@ -724,10 +725,10 @@
     if (k === 'alumni') t.push(['profile', 'Profile']);
     if (k === 'employer' || k === 'community' || (k === 'alumni' && D.org)) t.push(['org', 'Organization']);
     if (c.directory) t.push(['students', 'Students']);
-    if (k === 'alumni') t.push(['saved', 'Saved jobs'], ['apps', 'Applications']);
+    if (c.track) t.push(['saved', 'Saved jobs'], ['apps', 'Applications']);
     if (c.job) t.push(['jobs', 'Jobs']);
     if (c.event || c.idea || c.project) t.push(['proposals', k === 'faculty' ? 'Submit events' : 'Proposals']);
-    t.push(['events', 'Events']);
+    if (c.events) t.push(['events', 'Events']);
     if (c.invite && c.invite.length) t.push(['invite', 'Invite']);
     t.push(['advising', 'Inquiries']);
     if (k !== 'alumni') t.push(['profile', k === 'faculty' ? 'Profile' : 'Your details']);

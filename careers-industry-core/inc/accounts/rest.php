@@ -33,7 +33,7 @@ function cic_me_data( $uid ) {
 		'inquiries'=> cic_me_inquiries( $u ),
 		'events'   => user_can( $uid, 'cic_events' ) || $kind === 'admin' ? cic_me_open_events( $uid ) : [],
 		'advTopics'=> function_exists( 'cic_adv_topics' ) ? cic_adv_topics() : [],
-		'can'      => function_exists( 'cic_can_submit' ) ? [ 'job' => cic_can_submit( $uid, 'job' ), 'event' => cic_can_submit( $uid, 'event' ), 'idea' => cic_can_submit( $uid, 'idea' ), 'project' => cic_can_submit( $uid, 'project' ),
+		'can'      => function_exists( 'cic_can_submit' ) ? [ 'job' => cic_can_submit( $uid, 'job' ), 'event' => cic_can_submit( $uid, 'event' ), 'idea' => cic_can_submit( $uid, 'idea' ), 'project' => cic_can_submit( $uid, 'project' ), 'track' => cic_can( $uid, 'track' ), 'events' => cic_can( $uid, 'events' ),
 			'directory' => $status === 'approved' && user_can( $uid, 'cic_directory' ), 'invite' => function_exists( 'cic_invite_roles_for' ) ? cic_invite_roles_for( $uid ) : [] ] : [],
 		'org'      => function_exists( 'cic_org_front' ) ? cic_org_front( $uid ) : null,
 		'jobs'     => function_exists( 'cic_subs_for' ) && ( cic_can_submit( $uid, 'job' ) || cic_user_org( $uid ) ) ? cic_subs_for( $uid, 'ci_job_sub' ) : [],
