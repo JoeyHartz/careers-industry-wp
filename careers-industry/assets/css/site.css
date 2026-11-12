@@ -1234,3 +1234,8 @@ i, em { font-style: italic; }
 .phead h1 { margin-top: 0; }
 .path-aside h2, .dates-head h2, .school h2, .rg-head h2 { margin-top: 0; }
 .rg-step > .eyebrow { display: none; }
+/* Room for ascenders and descenders in the big titles: the clipping boxes used by the entrance animation grow
+   by the same amount their margins pull back in, so line spacing is unchanged and no letters are cut off (1.9.2). */
+.ln { padding: .2em 0 .26em; margin: -.2em 0 -.22em; }
+.ln.i { padding-bottom: .4em; margin-bottom: -.2em; }
+.phead .ovf { padding: .2em 0 .26em; margin: -.2em 0 -.26em; }
