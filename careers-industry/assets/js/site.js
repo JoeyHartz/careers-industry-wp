@@ -275,7 +275,7 @@
     return '<div class="pt-grid al">' + list.map(function (a) {
       var img = a.photo ? '<span class="al-photo"><img src="' + esc(a.photo) + '" alt="" loading="lazy"></span>' : '<span class="al-photo pt-mono" aria-hidden="true">' + esc(initials(a.name)) + '</span>';
       var maj = (a.majors || []).map(function (m) { return (SITE && SITE.majors[m] ? SITE.majors[m].short : m.toUpperCase()); }).join(' + ');
-      return '<div class="pt-card">' + img + '<b>' + esc(a.name) + '</b><span class="small">' + esc([a.title, a.company].filter(Boolean).join(', ')) + '</span><span class="small muted">' + esc([maj, a.year ? "’" + String(a.year).slice(-2) : ''].filter(Boolean).join(' · ')) + '</span>' + ((a.ways || []).length ? '<span class="pt-ways">' + a.ways.map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('') + '</span>' : '') + '</div>';
+      return '<div class="pt-card">' + img + '<b>' + esc(a.name) + '</b><span class="small">' + esc([a.title, a.company].filter(Boolean).join(', ')) + '</span><span class="small muted">' + esc([maj, a.year ? "’" + String(a.year).slice(-2) : ''].filter(Boolean).join(' · ')) + '</span>' + (a.about ? '<span class="small al-about">' + esc(a.about) + '</span>' : '') + (a.url && /^https?:\/\//.test(a.url) ? '<a class="link small" href="' + esc(a.url) + '" target="_blank" rel="noopener nofollow">Portfolio ↗</a>' : '') + ((a.ways || []).length ? '<span class="pt-ways">' + a.ways.map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('') + '</span>' : '') + '</div>';
     }).join('') + '</div>';
   }
   function countdownDays(dt) { var d = Math.max(0, Math.round((new Date(dt).setHours(0, 0, 0, 0) - today) / DAY)); return d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : 'In ' + d + ' days'; }
@@ -2360,7 +2360,7 @@
   });
   $('#menu-btn').addEventListener('click', function () { var n = $('#nav'), o = !n.classList.contains('open'); n.classList.toggle('open', o); this.setAttribute('aria-expanded', String(o)); this.textContent = o ? 'Close' : 'Menu'; });
 
-  if (window.console) console.info('[Careers & Industry] site.js 1.4.0');
+  if (window.console) console.info('[Careers & Industry] site.js 1.5.0');
   mount();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { moveInd($('#fair-tabs')); moveInd($('#pf-tabs')); });
 })();

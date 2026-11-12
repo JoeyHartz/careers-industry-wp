@@ -39,6 +39,8 @@ function cic_me_data( $uid ) {
 		'jobs'     => function_exists( 'cic_subs_for' ) && ( cic_can_submit( $uid, 'job' ) || cic_user_org( $uid ) ) ? cic_subs_for( $uid, 'ci_job_sub' ) : [],
 		'proposals'=> function_exists( 'cic_subs_for' ) && user_can( $uid, 'cic_propose' ) ? cic_subs_for( $uid, 'ci_proposal' ) : [],
 		'invites'  => function_exists( 'cic_invites_by' ) && user_can( $uid, 'cic_invite' ) ? cic_invites_by( $uid ) : [],
+		'alumni'   => $kind === 'alumni' && function_exists( 'cic_public_prefs' ) ? [ 'photo' => cic_photo_url( $uid ), 'public' => cic_public_prefs( $uid ), 'missing' => cic_alum_missing( $uid ), 'isPublic' => cic_alum_is_public( $uid ),
+			'fields' => CIC_PUBLIC_FIELDS, 'ways' => CIC_ALUM_WAYS, 'page' => function_exists( 'ci_page_url' ) ? ci_page_url( 'alumni' ) : home_url( '/alumni/' ), 'converted' => (bool) get_user_meta( $uid, 'cic_converted', true ) ] : null,
 		'empReq'   => function_exists( 'cic_emp_req' ) && $kind === 'alumni' ? ( cic_emp_req( $uid ) ?: null ) : null,
 		'studentTerms' => function_exists( 'cic_student_terms_ok' ) ? [ 'agreed' => cic_student_terms_ok( $uid ), 'html' => cic_student_terms_html() ] : null,
 		'opts'     => defined( 'CIC_JOB_PROGRAMS' ) ? [ 'programs' => CIC_JOB_PROGRAMS, 'types' => CIC_JOB_TYPES, 'regions' => CIC_JOB_REGIONS, 'kinds' => CIC_PROP_KINDS, 'subLabels' => CIC_SUB_LABELS, 'majors' => CIC_ACCT_MAJORS ] : null,

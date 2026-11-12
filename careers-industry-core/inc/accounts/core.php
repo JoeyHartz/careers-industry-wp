@@ -130,6 +130,8 @@ const CIC_ACCT_DEFAULTS = [
 	'test'      => 0,   // show a test event to Administrators and site (non-NetID) test accounts
 	'test_cap'  => 1,   // its sign-up limit
 	'test_off'  => 0,   // its sign-up switched off
+	'convert'   => 1,   // June Student to Alumni conversion runs automatically
+	'convert_day' => 1, // on or after this day in June
 	'external'  => 0,   // partner and alumni sign-up open to anyone (otherwise invitation only)
 ];
 /** A user meta value that should be an array (get_user_meta returns '' when it's missing, and (array) '' is [''] ). */
@@ -202,6 +204,11 @@ function cic_profile( $uid ) {
 /* ---------- Audit log ---------- */
 function cic_log( $action, $subject_id = 0, $detail = '', $actor_id = null ) {
 	global $wpdb;
+	// Acting on someone's behalf: record the Administrator as the one who did it, and say so.
+	$detail = is_string( $detail ) ? $detail : wp_json_encode( $detail );
+	if ( function_exists( 'cic_acting_admin' ) && ! in_array( $action, [ 'acting_start', 'acting_end' ], true ) && ( $a = cic_acting_admin() ) && ( $actor_id === null || (int) $actor_id === get_current_user_id() ) ) {
+		$detail = trim( $detail . ' (done by ' . get_userdata( $a )->display_name . ' on behalf of ' . wp_get_current_user()->display_name . ')' ); $actor_id = $a;
+	}
 	$wpdb->insert( cic_acct_tables()['log'], [
 		'at' => current_time( 'mysql', true ), 'actor_id' => $actor_id === null ? get_current_user_id() : (int) $actor_id,
 		'subject_id' => (int) $subject_id, 'action' => substr( (string) $action, 0, 40 ), 'detail' => is_string( $detail ) ? $detail : wp_json_encode( $detail ),
@@ -221,6 +228,8 @@ function cic_log_label( $action ) {
 		'invite_sent' => 'Invitation sent', 'invite_accepted' => 'Invitation accepted', 'job_submitted' => 'Job submitted', 'job_decided' => 'Job reviewed', 'job_closed' => 'Job closed',
 		'proposal_submitted' => 'Proposal submitted', 'proposal_decided' => 'Proposal reviewed', 'proposal_withdrawn' => 'Proposal withdrawn', 'profile_viewed' => 'Student profile viewed',
 		'student_terms' => 'Agreed to the student information terms', 'emp_request' => 'Asked to be an Employer Partner', 'emp_decided' => 'Employer Partner request reviewed', 'suspended' => 'Suspended', 'reactivated' => 'Reactivated', 'permissions' => 'Group permissions changed', 'permissions_user' => 'Permissions changed for this person',
+		'acting_start' => 'Administrator started acting for them', 'acting_end' => 'Administrator stopped acting for them', 'converted' => 'Became an Alumni account', 'conversion_run' => 'June conversion ran', 'conversion_reminder' => 'Personal-email reminders sent',
+		'photo_uploaded' => 'Photo uploaded', 'public_on' => 'Made alumni profile public', 'public_off' => 'Made alumni profile private', 'admin_created' => 'Made an Administrator', 'admin_removed' => 'No longer an Administrator', 'report_export' => 'Report downloaded',
 	][ $action ] ?? $action;
 }
 

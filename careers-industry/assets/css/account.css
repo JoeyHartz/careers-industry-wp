@@ -204,3 +204,12 @@ a.chip { display: inline-flex; align-items: center; gap: 4px; text-decoration: n
 .ac-modal .ax-box { max-width: 720px; }
 .ax-x { position: absolute; top: 14px; right: 14px; }
 .ac-modal .ax-box h3 { font-family: var(--sans); }
+
+/* Alumni photo + public profile */
+.ax-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 20px; }
+.ax-photo img { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: var(--rule-strong) solid var(--ink); }
+.ax-photo .ac-av.lg { width: 120px; height: 120px; font-size: 34px; }
+.ax-photo .acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ax-photo input[type=file] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.ax-photo input[type=file]:focus-visible + label { outline: var(--focus-width) solid var(--focus); outline-offset: 3px; }
+.ax-photo label.btn { cursor: pointer; }

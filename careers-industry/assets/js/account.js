@@ -71,7 +71,7 @@
     var me = CI.me;
     var head = phead('Accounts', 'Sign in', 'Students and faculty sign in with their Illinois NetID. Employer partners, community partners and alumni sign in with their email.');
     var m = QS.get('m');
-    if (m === 'reset' && QS.get('u') && QS.get('t')) SI.step = 'reset';
+    if ((m === 'reset' || m === 'welcome') && QS.get('u') && QS.get('t')) { SI.step = 'reset'; SI.welcome = m === 'welcome'; }
     else if (m === 'forgot') { SI.step = 'forgot'; SI.email = QS.get('email') || ''; }
     else if (MSGS[m]) { SI.msg = '<b>' + MSGS[m][0] + '</b> ' + MSGS[m][1]; SI.email = QS.get('email') || ''; }
     if (me) {
@@ -643,7 +643,7 @@
       body = '<form class="ac-form ax-tight" id="ax-forgot" novalidate><p style="margin:0">Enter your email and we’ll send a link to choose a new password.</p>' + field('fg-email', 'Email', { type: 'email', ac: 'username', value: SI.email }) + tsBox('fg') + trap() +
         '<div class="ax-row"><button class="btn solid" type="submit">Send the link</button><button class="link small" type="button" data-ax="si-restart">Back to sign in</button></div></form>';
     } else if (s === 'reset') {
-      body = '<form class="ac-form ax-tight" id="ax-reset" novalidate><p style="margin:0"><b>Choose a new password.</b></p>' + pwField('rs-pw', 'New password') + tsBox('rs') + trap() +
+      body = '<form class="ac-form ax-tight" id="ax-reset" novalidate><p style="margin:0">' + (SI.welcome ? '<b>Welcome back as an alum.</b> Choose a password for your account. Next, you’ll sign in and set up two-step verification.' : '<b>Choose a new password.</b>') + '</p>' + pwField('rs-pw', 'New password') + tsBox('rs') + trap() +
         '<div class="ax-row"><button class="btn solid" type="submit">Save new password</button></div></form>';
     } else if (s === 'sent') {
       body = '<div class="ax-tight">' + note + '<div class="ax-row"><button class="btn" type="button" data-ax="si-restart">Back to sign in</button></div></div>';
@@ -718,6 +718,14 @@
     if (t.id === 'f-dir-major' || t.id === 'f-dir-year') { DIR.major = val('dir-major'); DIR.year = val('dir-year'); drawDir(); }
   });
   document.addEventListener('input', function (e) { if (e.target.id === 'f-dir-q') { DIR.q = e.target.value; drawDir(); } });
+  document.addEventListener('change', function (e) {
+    var t = e.target; if (!t.dataset || !t.dataset.axPhoto) return;
+    var file = t.files && t.files[0]; if (!file) return;
+    var err = $('#photo-err'); if (err) err.textContent = '';
+    var lbl = t.nextElementSibling; busy(lbl, true, 'Uploading…');
+    var fd = new FormData(); fd.append('file', file);
+    api('me/photo', { form: fd }).then(function (d) { D = d; toast('<b>Photo saved.</b>'); renderTab(); }).catch(function (er) { busy(lbl, false); t.value = ''; if (err) err.textContent = er.message; });
+  });
 
   /* ================= ACCOUNT: tabs for faculty, partners, alumni ================= */
   function tabsFor2(k) {
@@ -761,7 +769,7 @@
     if (c.event || c.idea || c.project) stats += stat((D.proposals || []).length, k === 'faculty' ? 'Events & ideas' : 'Proposals', openProps ? openProps + ' waiting' : '', '#proposals');
     stats += stat(up.length, 'Event sign-ups', '', '#events');
     var steps = [];
-    if (k === 'alumni') steps.push([!!(D.profile.about || D.profile.experience), 'Fill in your profile', '<a class="btn" href="#profile">Profile</a>']);
+    if (k === 'alumni') steps.push([!!(D.profile.about || D.profile.experience), 'Fill in your profile', '<a class="btn" href="#profile">Profile</a>'], [!!(D.alumni && D.alumni.isPublic), 'Show your profile on the Alumni page', '<a class="btn" href="#profile">Go public</a>']);
     if (c.directory) steps.push([!!(D.studentTerms && D.studentTerms.agreed), 'Agree to the student information terms to see shared profiles', '<a class="btn" href="#students">Students</a>']);
     if (c.job) steps.push([(D.jobs || []).length > 0, 'Post a job or internship', '<a class="btn" href="#jobs">Post a job</a>']);
     if (c.project) steps.push([(D.proposals || []).some(function (p) { return p.kind === 'project'; }), 'Propose a sponsored project', '<a class="btn" href="#proposals">Propose</a>']);
@@ -916,13 +924,25 @@
       return sec(k === 'faculty' ? 'Your <i>profile</i>' : 'Your <i>details</i>', k === 'faculty' ? '' : 'Seen by Industry Relations and your colleagues. Partner profiles are never public.',
         '<form class="ac-form" id="ax-prof" novalidate>' + who + '<div class="form-grid">' + field('pf-title', 'Job title', { value: u.title }) + field('pf-phone', 'Phone', { type: 'tel', value: p.phone, hint: 'Optional' }) + '</div><button class="btn solid" type="submit">Save</button></form>') + deleteSec();
     }
-    return sec('Your <i>profile</i>', 'Private for now: only Industry Relations can see it. Public alumni profiles on the Alumni page come next, and you’ll choose which details to show.',
+    var al = D.alumni || {}, pub = al.public || {};
+    var photo = sec('Your <i>photo</i>', 'Needed for a public profile. A clear, friendly head-and-shoulders photo works best; we crop it square.',
+      '<div class="ax-photo">' + (al.photo ? '<img src="' + esc(al.photo) + '" alt="Your photo" width="120" height="120">' : '<span class="ac-av lg" aria-hidden="true">' + esc(initials(u.name)) + '</span>') +
+      '<div class="acts"><input type="file" id="up-photo" accept="image/jpeg,image/png,image/webp" data-ax-photo="1"><label class="btn' + (al.photo ? '' : ' solid') + '" for="up-photo">' + (al.photo ? 'Replace photo' : 'Upload photo') + '</label>' + (al.photo ? '<button class="chip" type="button" data-ax="photo-del">Remove</button>' : '') + '</div></div><span class="ac-err" id="photo-err" aria-live="polite"></span>');
+    var miss = al.missing || [];
+    var pubSec = sec('Public <i>profile</i>', 'Show your profile on the <a class="link" href="' + esc(al.page || '#') + '" target="_blank" rel="noopener">Alumni page</a> so students can see where an Illinois design degree leads. It needs your name, program, graduation year and a photo. Nobody reviews it, and you can turn it off any time.',
+      '<form class="ac-form" id="ax-public" novalidate>' +
+      (miss.length ? '<p class="ac-note" style="margin:0"><span aria-hidden="true">⚑</span><span>Add your <b>' + esc(miss.join(', ')) + '</b> to go public.</span></p>' : al.isPublic ? '<p class="ac-note" style="margin:0"><span aria-hidden="true">✓</span><span>Your profile is on the Alumni page.</span></p>' : '') +
+      '<label class="ac-check"><input type="checkbox" id="f-pub-on"' + (pub.on ? ' checked' : '') + (miss.length && !pub.on ? ' disabled' : '') + '><span><b>Show my profile on the Alumni page</b></span></label>' +
+      '<fieldset class="ac-grp"><legend>Also show (name, program, year and photo always show)</legend>' + Object.keys(al.fields || {}).map(function (k) { return '<label class="ac-check"><input type="checkbox" name="pubf" value="' + k + '"' + (pub[k] ? ' checked' : '') + '><span>' + esc(al.fields[k]) + '</span></label>'; }).join('') + '</fieldset>' +
+      '<fieldset class="ac-grp"><legend>Ways I can help students</legend>' + Object.keys(al.ways || {}).map(function (k) { return '<label class="ac-check"><input type="checkbox" name="pubw" value="' + esc(k) + '"' + ((pub.ways || []).indexOf(k) > -1 ? ' checked' : '') + '><span>' + esc(al.ways[k]) + '</span></label>'; }).join('') + '</fieldset>' +
+      '<button class="btn solid" type="submit">Save public profile</button></form>');
+    return photo + sec('Your <i>profile</i>', 'Only Industry Relations sees what you don’t choose to make public below.',
       '<form class="ac-form" id="ax-prof" novalidate>' + who +
       '<div class="form-grid">' + field('pf-program', 'Program', { options: [['id', 'Industrial Design'], ['gd', 'Graphic Design'], ['other', 'Other']], value: u.program }) + field('pf-year', 'Graduation year', { options: years(1960, THIS_YEAR).reverse(), value: u.alumYear || '' }) + '</div>' +
       '<div class="form-grid">' + field('pf-title', 'Job title', { value: u.title }) + field('pf-company', 'Company', { value: u.company }) + '</div>' +
       field('pf-about', 'About you', { rows: 3, value: p.about }) + field('pf-experience', 'Experience', { rows: 4, value: p.experience }) + field('pf-education', 'Education', { rows: 2, value: p.education }) +
       '<div class="form-grid">' + field('pf-portfolio', 'Portfolio or website', { type: 'url', value: p.portfolio, ph: 'https://' }) + field('pf-phone', 'Phone', { type: 'tel', value: p.phone, hint: 'Optional' }) + '</div>' +
-      '<button class="btn solid" type="submit">Save profile</button></form>') + deleteSec();
+      '<button class="btn solid" type="submit">Save profile</button></form>') + pubSec + deleteSec();
   }
   function deleteSec() { return sec('Delete <i>account</i>', '', '<p class="muted" style="margin:0 0 12px">Deletes your account and sign-ups. ' + (D.org ? 'Your organization keeps what it submitted.' : '') + ' This can’t be undone.</p><button class="btn ac-danger" type="button" data-ac="delete">Delete my account</button>'); }
 
@@ -974,6 +994,7 @@
     }
     if (act === '2fa-cancel') { SEC.setup = null; renderTab(); return; }
     if (act === 'emp-again') { D.empReq = null; renderTab(); return; }
+    if (act === 'photo-del') { if (!window.confirm('Remove your photo? Your public profile will be hidden until you add another.')) return; api('me/photo', { body: { remove: 1 } }).then(function (d) { D = d; toast('Photo removed.'); renderTab(); }); return; }
   });
 
   /* ---- forms ---- */
@@ -1009,7 +1030,7 @@
     }
     if (f.id === 'ax-reset') {
       var np = ($('#f-rs-pw') || {}).value || ''; busy(btn, true, 'Saving…');
-      api('auth/reset', { body: { u: QS.get('u'), t: QS.get('t'), password: np, turnstile: tsToken('rs'), website: w } }).then(function () { history.replaceState(null, '', ACCT.signin); SI.step = 'form'; SI.msg = 'Password changed. Sign in with your new password.'; siRender(); }).catch(function (er) { tsReset('rs'); fail(er); });
+      api('auth/reset', { body: { u: QS.get('u'), t: QS.get('t'), p: SI.welcome ? 'welcome' : 'pw', password: np, turnstile: tsToken('rs'), website: w } }).then(function () { history.replaceState(null, '', ACCT.signin); SI.step = 'form'; SI.msg = SI.welcome ? 'Password set. Sign in to set up two-step verification.' : 'Password changed. Sign in with your new password.'; siRender(); }).catch(function (er) { tsReset('rs'); fail(er); });
       return;
     }
     if (f.id === 'ax-join') {
@@ -1077,6 +1098,13 @@
     if (f.id === 'ax-pw') {
       busy(btn, true, 'Saving…');
       api('me/password', { body: { current: ($('#f-pw-current') || {}).value, password: ($('#f-pw-new') || {}).value } }).then(function (d) { if (d.nonce) CI.nonce = d.nonce; busy(btn, false); f.reset(); toast('<b>Password changed.</b>'); }).catch(function (er) { busy(btn, false); var fx = {}; var fl = (er.data && er.data.fields) || {}; if (fl.current) fx['pw-current'] = fl.current; if (fl.password) fx['pw-new'] = fl.password; if (Object.keys(fx).length) showBad(f, fx); else siErr(er, f); });
+      return;
+    }
+    if (f.id === 'ax-public') {
+      var pb2 = { on: $('#f-pub-on').checked, ways: $$('input[name=pubw]:checked', f).map(function (c) { return c.value; }) };
+      $$('input[name=pubf]', f).forEach(function (c) { pb2[c.value] = c.checked; });
+      busy(btn, true, 'Saving…');
+      api('me/public', { body: pb2 }).then(done(pb2.on ? '<b>Saved.</b> Your profile is on the Alumni page.' : '<b>Saved.</b> Your profile is private.')).catch(fail);
       return;
     }
     if (f.id === 'ax-2fa-start') {

@@ -243,7 +243,9 @@ add_action( 'template_redirect', function () {
 
 /* ---------- Keep partners and alumni off wp-login.php and other password-only doors ---------- */
 add_filter( 'authenticate', function ( $user ) {
-	if ( $user instanceof WP_User && cic_is_external( $user ) && ! defined( 'CIC_EXT_LOGIN' ) ) {
+	// A converted alum's NetID keeps working through Illinois Login (with Duo) until it expires.
+	$netid = $user instanceof WP_User && get_user_meta( $user->ID, 'cic_converted', true ) && ( $_GET['action'] ?? '' ) === 'shibboleth' && function_exists( 'shibboleth_session_active' ) && shibboleth_session_active();
+	if ( $user instanceof WP_User && cic_is_external( $user ) && ! defined( 'CIC_EXT_LOGIN' ) && ! $netid ) {
 		return new WP_Error( 'cic_use_signin', 'Partners and alumni sign in on the <a href="' . esc_url( cic_signin_url() ) . '">Careers &amp; Industry sign-in page</a>.' );
 	}
 	return $user;
@@ -454,10 +456,13 @@ add_action( 'rest_api_init', function () {
 	register_rest_route( $ns, '/auth/reset', [ 'methods' => 'POST', 'permission_callback' => $pub, 'callback' => function ( WP_REST_Request $q ) {
 		$bot = cic_bot_check( $q, 'reset', 10 ); if ( is_wp_error( $bot ) ) return $bot;
 		$uid = absint( $q->get_param( 'u' ) ); $t = (string) $q->get_param( 't' ); $pw = (string) $q->get_param( 'password' );
-		if ( ! $uid || ! cic_is_external( $uid ) || ! cic_link_use( $uid, 'pw', $t, false ) ) return cic_bad( 'This reset link has expired. Ask for a new one.' );
+		// 'welcome' = the link a converted alum gets in June (14 days); it also confirms their email.
+		$purpose = (string) $q->get_param( 'p' ) === 'welcome' ? 'welcome' : 'pw';
+		if ( ! $uid || ! cic_is_external( $uid ) || ! cic_link_use( $uid, $purpose, $t, false ) ) return cic_bad( 'This link has expired. Use “Forgot password” to get a new one.' );
 		$u = get_userdata( $uid );
 		if ( ( $pp = cic_password_problem( $pw, $u->user_email ) ) !== '' ) return cic_bad( $pp, [ 'password' => $pp ] );
-		cic_link_use( $uid, 'pw', $t ); wp_set_password( $pw, $uid ); cic_lock_clear( $uid );
+		cic_link_use( $uid, $purpose, $t ); wp_set_password( $pw, $uid ); cic_lock_clear( $uid );
+		if ( $purpose === 'welcome' && ! get_user_meta( $uid, 'cic_email_ok', true ) ) { update_user_meta( $uid, 'cic_email_ok', time() ); cic_log( 'email_confirmed', $uid, 'By the alumni welcome link', $uid ); }
 		cic_mail_system( $u->user_email, 'Your Careers & Industry password was changed', cic_mail_h( 'Your password was changed' ) . cic_mail_p( 'The password for ' . esc_html( $u->user_email ) . ' was just changed. If this wasn’t you, reply to this email right away.' ) );
 		cic_log( 'password_changed', $uid, 'By reset link', $uid );
 		return new WP_REST_Response( [ 'ok' => true ], 200 );

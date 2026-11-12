@@ -32,7 +32,7 @@ add_action( 'admin_init', function () {
 			$v = (array) $v;
 			$out = [ 'live' => empty( $v['live'] ) ? 0 : 1, 'reminders' => empty( $v['reminders'] ) ? 0 : 1, 'seniors' => empty( $v['seniors'] ) ? 0 : 1, 'batch' => max( 1, min( 100, (int) ( $v['batch'] ?? 20 ) ) ),
 				'test' => empty( $v['test'] ) ? 0 : 1, 'test_cap' => max( 0, min( 10000, (int) ( $v['test_cap'] ?? 1 ) ) ), 'test_off' => empty( $v['test_off'] ) ? 0 : 1,
-				'external' => empty( $v['external'] ) ? 0 : 1 ];
+				'external' => empty( $v['external'] ) ? 0 : 1, 'convert' => empty( $v['convert'] ) ? 0 : 1, 'convert_day' => max( 1, min( 28, (int) ( $v['convert_day'] ?? 1 ) ) ) ];
 			if ( $out['test'] ) cic_test_event_ts( true );
 			cic_log( 'settings', 0, wp_json_encode( $out ) );
 			return $out;
@@ -127,7 +127,7 @@ function cic_accounts_actions() {
 
 function cic_accounts_page() {
 	if ( ! current_user_can( 'manage_options' ) ) return;
-	$msg = cic_accounts_actions() ?: cic_perms_actions();
+	$msg = cic_accounts_actions() ?: cic_perms_actions() ?: cic_convert_actions() ?: cic_admins_actions();
 	if ( ( $_GET['msg'] ?? '' ) === 'deleted' ) $msg = 'Account deleted.';
 	$tab = sanitize_key( $_GET['tab'] ?? 'pending' ); $uid = absint( $_GET['user'] ?? 0 );
 	$n = cic_pending_count();
@@ -135,7 +135,7 @@ function cic_accounts_page() {
 	if ( empty( cic_acct_opts()['live'] ) ) echo '<div class="notice notice-info inline"><p><strong>Preview mode.</strong> Visitors don’t see Sign in yet; people who are signed in see everything. Switch accounts on for everyone in <a href="' . esc_url( cic_acct_url( [ 'tab' => 'settings' ] ) ) . '">Settings</a>.</p></div>';
 	if ( $msg ) echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $msg ) . '</p></div>';
 	echo '<nav class="nav-tab-wrapper">';
-	foreach ( [ 'pending' => 'Review queue' . ( $n ? ' (' . $n . ')' : '' ), 'all' => 'All accounts', 'orgs' => 'Organizations', 'subs' => 'Jobs and proposals', 'invites' => 'Invitations', 'perms' => 'Permissions', 'activity' => 'Activity', 'settings' => 'Settings' ] as $k => $l ) {
+	foreach ( [ 'pending' => 'Review queue' . ( $n ? ' (' . $n . ')' : '' ), 'all' => 'All accounts', 'orgs' => 'Organizations', 'subs' => 'Jobs and proposals', 'invites' => 'Invitations', 'perms' => 'Permissions', 'graduating' => 'Graduating', 'admins' => 'Administrators', 'reports' => 'Reports', 'activity' => 'Activity', 'settings' => 'Settings' ] as $k => $l ) {
 		echo '<a class="nav-tab' . ( ( $tab === $k && ! $uid ) ? ' nav-tab-active' : '' ) . '" href="' . esc_url( cic_acct_url( [ 'tab' => $k ] ) ) . '">' . esc_html( $l ) . '</a>';
 	}
 	echo '</nav>';
@@ -146,6 +146,9 @@ function cic_accounts_page() {
 	elseif ( $tab === 'subs' ) cic_accounts_subs();
 	elseif ( $tab === 'invites' ) cic_accounts_invites();
 	elseif ( $tab === 'perms' ) cic_accounts_perms();
+	elseif ( $tab === 'graduating' ) cic_accounts_graduating();
+	elseif ( $tab === 'admins' ) cic_accounts_admins();
+	elseif ( $tab === 'reports' ) cic_accounts_reports();
 	elseif ( $tab === 'settings' ) cic_accounts_settings();
 	else cic_accounts_queue();
 	echo '</div>';
@@ -381,6 +384,12 @@ function cic_accounts_one( $uid ) {
 	}
 
 	cic_account_perms_section( $uid );
+	if ( $st === 'approved' || $st === 'pending' ) cic_actas_button( $uid );
+	if ( $k === 'student' && is_email( $p['personal_email'] ) ) {
+		echo '<h2 class="title">Alumni conversion</h2><p class="description">Graduating ' . esc_html( get_user_meta( $uid, 'cic_grad_year', true ) ?: '—' ) . '. With a personal email on file, they become an Alumni account in the June of their graduation year.</p><form method="post">'; wp_nonce_field( 'cic_conv_do' );
+		echo '<input type="hidden" name="user" value="' . (int) $uid . '"><button class="button" name="cic_conv_do" value="one" onclick="return confirm(\'Convert to an Alumni account now?\')">Convert to Alumni now</button></form>';
+	}
+	if ( $k === 'alumni' && function_exists( 'cic_alum_is_public' ) ) echo '<h2 class="title">Public profile</h2><p>' . ( cic_alum_is_public( $uid ) ? 'Shown on the Alumni page.' : ( cic_public_prefs( $uid )['on'] ? 'Switched on, but not complete yet (missing ' . esc_html( implode( ', ', cic_alum_missing( $uid ) ) ) . ').' : 'Private.' ) ) . '</p>';
 	$sign = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$t['signups']} WHERE user_id = %d ORDER BY event_ts DESC LIMIT 50", $uid ) );
 	if ( $sign ) {
 		echo '<h2 class="title">Event sign-ups</h2><table class="widefat striped" style="max-width:900px"><tbody>';
@@ -411,7 +420,7 @@ function cic_accounts_activity() {
 	$act = sanitize_key( $_GET['act'] ?? '' );
 	$rows = $act ? $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE action = %s ORDER BY id DESC LIMIT 300", $act ) ) : $wpdb->get_results( "SELECT * FROM $t ORDER BY id DESC LIMIT 300" );
 	echo '<p>Everything that happened to accounts in the last 90 days (older entries are deleted automatically).</p><form method="get"><input type="hidden" name="page" value="cic-accounts"><input type="hidden" name="tab" value="activity"><select name="act"><option value="">All activity</option>';
-	foreach ( [ 'account_created', 'onboarded', 'email_confirmed', 'approved', 'declined', 'role_changed', 'sharing', 'file_uploaded', 'file_viewed', 'profile_viewed', 'student_terms', 'signup', 'signup_cancel', 'checked_in', 'job_submitted', 'job_decided', 'proposal_submitted', 'proposal_decided', 'invite_sent', 'invite_accepted', 'emp_request', 'signed_in', 'locked', '2fa_setup', '2fa_reset', 'password_changed', 'suspended', 'permissions', 'permissions_user', 'deleted', 'settings' ] as $a ) echo '<option value="' . esc_attr( $a ) . '"' . selected( $act, $a, false ) . '>' . esc_html( cic_log_label( $a ) ) . '</option>';
+	foreach ( [ 'account_created', 'onboarded', 'email_confirmed', 'approved', 'declined', 'role_changed', 'sharing', 'file_uploaded', 'file_viewed', 'profile_viewed', 'student_terms', 'signup', 'signup_cancel', 'checked_in', 'job_submitted', 'job_decided', 'proposal_submitted', 'proposal_decided', 'invite_sent', 'invite_accepted', 'emp_request', 'signed_in', 'locked', '2fa_setup', '2fa_reset', 'password_changed', 'suspended', 'permissions', 'permissions_user', 'acting_start', 'acting_end', 'converted', 'conversion_run', 'public_on', 'public_off', 'admin_created', 'admin_removed', 'report_export', 'deleted', 'settings' ] as $a ) echo '<option value="' . esc_attr( $a ) . '"' . selected( $act, $a, false ) . '>' . esc_html( cic_log_label( $a ) ) . '</option>';
 	echo '</select> <button class="button">Filter</button></form><br>';
 	cic_log_table( $rows );
 }
@@ -434,6 +443,7 @@ function cic_accounts_settings() {
 	echo '<table class="form-table" role="presentation">';
 	echo '<tr><th scope="row">Accounts</th><td><label><input type="checkbox" name="cic_acct[live]" value="1"' . checked( ! empty( $o['live'] ), true, false ) . '> On for everyone</label><p class="description">Off (preview): visitors don’t see Sign in, the account page or event sign-up buttons. Signed-in people and Administrators see everything, so you can test first.</p></td></tr>';
 	echo '<tr><th scope="row">Partner and alumni sign-up</th><td><label><input type="checkbox" name="cic_acct[external]" value="1"' . checked( ! empty( $o['external'] ), true, false ) . '> Open to anyone</label><p class="description">Off: the Join page works only from an invitation link, so you can run a pilot. Every account still needs your approval either way.</p></td></tr>';
+	echo '<tr><th scope="row">June alumni conversion</th><td><label><input type="checkbox" name="cic_acct[convert]" value="1"' . checked( ! empty( $o['convert'] ), true, false ) . '> Convert graduating seniors with a personal email to Alumni accounts</label> on June <input type="number" min="1" max="28" name="cic_acct[convert_day]" value="' . (int) $o['convert_day'] . '" style="width:60px"><p class="description">Preview who will convert on the Graduating tab.</p></td></tr>';
 	echo '<tr><th scope="row">Event reminders</th><td><label><input type="checkbox" name="cic_acct[reminders]" value="1"' . checked( ! empty( $o['reminders'] ), true, false ) . '> Email people the day before an event they signed up for</label></td></tr>';
 	echo '<tr><th scope="row">Graduating students</th><td><label><input type="checkbox" name="cic_acct[seniors]" value="1"' . checked( ! empty( $o['seniors'] ), true, false ) . '> Email seniors without a personal email in March, April and May</label><p class="description">They also see a reminder on their account page from January, and every time they sign in.</p></td></tr>';
 	echo '<tr><th scope="row"><label for="cic-batch">Emails per batch</label></th><td><input id="cic-batch" type="number" min="1" max="100" name="cic_acct[batch]" value="' . (int) $o['batch'] . '" style="width:80px"> every 5 minutes <p class="description">Bulk emails (reminders) are sent in small batches so they stay within the campus mail relay’s limits.</p></td></tr>';

@@ -80,7 +80,7 @@ function cic_site_data() {
 		'pathways'   => $pathways,
 		'employers'  => $employers,
 		'community'  => $community,
-		'alumni'     => $alumni,
+		'alumni'     => array_merge( $alumni, function_exists( 'cic_alumni_public' ) ? cic_alumni_public() : [] ), // collection entries, then alumni who made their account profile public
 		'portfolios' => $portfolios,
 		'interests'  => cic_interests(),
 		'hints'      => cic_interest_map(),

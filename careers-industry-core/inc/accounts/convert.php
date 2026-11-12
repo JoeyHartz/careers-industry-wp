@@ -1,0 +1,122 @@
+<?php
+/**
+ * The June Student to Alumni conversion.
+ *
+ * Seniors are students whose expected graduation year is this year (Administrators can correct it before June).
+ * In June, every senior with a personal email becomes an Alumni account: their profile, files, saved jobs and
+ * application tracker carry over, their sharing with partners stops (the student directory is for students), and
+ * we email the personal address a link (good for 14 days) to set a password. They set up two-step verification at
+ * their first sign-in. No new approval: their NetID already confirmed who they are. Seniors without a personal
+ * email stay as students, so an Administrator can reconnect them later.
+ */
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+/** Seniors for a year (default: this year), split into ready (personal email) and missing. */
+function cic_seniors( $year = 0 ) {
+	$year = $year ?: (int) wp_date( 'Y' ); $ready = []; $missing = [];
+	foreach ( get_users( [ 'role' => 'ci_student', 'meta_key' => 'cic_grad_year', 'meta_value' => (string) $year, 'number' => -1, 'orderby' => 'display_name' ] ) as $u ) {
+		if ( is_email( cic_profile( $u->ID )['personal_email'] ) ) $ready[] = $u; else $missing[] = $u;
+	}
+	return [ 'ready' => $ready, 'missing' => $missing, 'year' => $year ];
+}
+
+/** Convert one student. Returns true or WP_Error. */
+function cic_convert_to_alumni( $uid, $by = 'June conversion' ) {
+	$u = get_userdata( $uid ); if ( ! $u || cic_user_kind( $u ) !== 'student' ) return new WP_Error( 'cic_convert', 'Only student accounts can be converted.' );
+	$p = cic_profile( $uid ); $email = strtolower( (string) $p['personal_email'] );
+	if ( ! is_email( $email ) ) return new WP_Error( 'cic_convert', 'They haven’t added a personal email.' );
+	$other = get_user_by( 'email', $email ); if ( $other && $other->ID !== $uid ) return new WP_Error( 'cic_convert', 'Another account already uses ' . $email . '.' );
+	$netid_email = $u->user_email;
+	$r = wp_update_user( [ 'ID' => $uid, 'user_email' => $email ] ); if ( is_wp_error( $r ) ) return $r;
+	$u = get_userdata( $uid ); $u->set_role( 'ci_alumni' );
+	$major = get_user_meta( $uid, 'cic_major', true );
+	foreach ( [ 'cic_ext' => 1, 'cic_status' => 'approved', 'cic_req_role' => 'alumni', 'cic_alum_program' => isset( CIC_ACCT_MAJORS[ $major ] ) ? $major : 'other', 'cic_alum_year' => (int) get_user_meta( $uid, 'cic_grad_year', true ),
+		'cic_netid_email' => $netid_email, 'cic_converted' => time(), 'cic_approved_at' => time() ] as $k => $v ) update_user_meta( $uid, $k, $v );
+	delete_user_meta( $uid, 'cic_email_ok' ); // confirmed when they use the set-password link
+	delete_user_meta( $uid, 'cic_2fa' ); delete_user_meta( $uid, 'cic_2fa_secret' );
+	// Sharing was a student's consent to be seen as a student; it ends with the conversion.
+	if ( cic_umeta_arr( $uid, 'cic_share' ) ) update_user_meta( $uid, 'cic_share', [ 'items' => [], 'at' => time(), 'version' => defined( 'CIC_CONSENT_VERSION' ) ? CIC_CONSENT_VERSION : '' ] );
+	$p['personal_email'] = ''; update_user_meta( $uid, 'cic_profile', $p );
+	wp_set_password( wp_generate_password( 32, true, true ), $uid ); // they choose their own from the emailed link
+	$t = cic_link_make( $uid, 'welcome', 14 * DAY_IN_SECONDS );
+	$link = add_query_arg( [ 'm' => 'welcome', 'u' => $uid, 't' => $t ], cic_signin_url() );
+	$first = $u->first_name ?: $u->display_name;
+	cic_mailq_add( $email, 'Congratulations, ' . $first . ': your Careers & Industry alumni account is ready',
+		'<p style="margin:0 0 10px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">Congratulations, ' . esc_html( $first ) . '.</p>'
+		. '<p style="margin:0 0 12px;">Your Careers &amp; Industry account is now an Alumni account, with your profile, saved jobs and application tracker. From now on you sign in with this email, not your NetID.</p>'
+		. '<p style="margin:0 0 12px;">Choose a password to finish. The link works for 14 days; after that, use “Forgot password” on the sign-in page.</p>'
+		. cic_mail_button( $link, 'Choose my password', true )
+		. '<p style="margin:12px 0 0;font-size:14px;color:#34476A;">As an alum you can mentor students, review portfolios, keep tracking jobs, and show a profile on the Alumni page if you’d like.</p>' );
+	cic_log( 'converted', $uid, $by . '. Now signs in with ' . $email );
+	return true;
+}
+
+/** Run the conversion for this year's seniors. Returns [converted, skipped(with reasons)]. */
+function cic_convert_run( $by = 'June conversion' ) {
+	$s = cic_seniors(); $done = 0; $skip = [];
+	foreach ( $s['ready'] as $u ) { $r = cic_convert_to_alumni( $u->ID, $by ); if ( is_wp_error( $r ) ) $skip[] = $u->display_name . ': ' . $r->get_error_message(); else $done++; }
+	update_option( 'cic_convert_last', [ 'year' => $s['year'], 'at' => time(), 'done' => $done, 'skipped' => $skip, 'missing' => count( $s['missing'] ) ], false );
+	cic_log( 'conversion_run', 0, $done . ' converted, ' . count( $skip ) . ' skipped, ' . count( $s['missing'] ) . ' without a personal email' );
+	if ( function_exists( 'cic_bust_site_data' ) ) cic_bust_site_data();
+	return [ $done, $skip ];
+}
+
+/* Daily check: on or after the conversion day in June (default the 1st), run once a year if switched on. */
+add_action( 'cic_acct_daily', function () {
+	$o = cic_acct_opts(); if ( empty( $o['convert'] ) ) return;
+	$y = (int) wp_date( 'Y' ); $m = (int) wp_date( 'n' ); $d = (int) wp_date( 'j' );
+	if ( $m !== 6 || $d < max( 1, min( 28, (int) $o['convert_day'] ) ) ) return;
+	$last = (array) get_option( 'cic_convert_last', [] ); if ( (int) ( $last['year'] ?? 0 ) === $y ) return;
+	cic_convert_run();
+}, 20 );
+
+
+/* ---------- Admin: Accounts › Graduating ---------- */
+function cic_convert_actions() {
+	if ( empty( $_POST['cic_conv_do'] ) || ! current_user_can( 'manage_options' ) ) return '';
+	check_admin_referer( 'cic_conv_do' );
+	$do = sanitize_key( $_POST['cic_conv_do'] );
+	if ( $do === 'one' ) { $r = cic_convert_to_alumni( absint( $_POST['user'] ?? 0 ), 'Converted early by an Administrator' ); return is_wp_error( $r ) ? $r->get_error_message() : 'Converted. They’ve been emailed a link to choose a password (queued; it goes out within 5 minutes).'; }
+	if ( $do === 'all' ) { [ $n, $skip ] = cic_convert_run( 'Run by an Administrator' ); return $n . ' converted.' . ( $skip ? ' Skipped: ' . implode( '; ', $skip ) : '' ) . ' Welcome emails go out in batches.'; }
+	if ( $do === 'remind' ) {
+		$n = 0;
+		foreach ( cic_seniors()['missing'] as $u ) {
+			$first = $u->first_name ?: $u->display_name;
+			cic_mailq_add( $u->user_email, 'Add a personal email to keep your Careers & Industry account', '<p style="margin:0 0 10px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">Keep your account after you graduate</p><p style="margin:0 0 12px;">Hi ' . esc_html( $first ) . ', your illinois.edu email and NetID stop working about a year after graduation. Add a personal email so your account becomes an Alumni account in June, with your profile, saved jobs and application tracker.</p>' . cic_mail_button( cic_account_url() . '#profile', 'Add a personal email', true ) );
+			$n++;
+		}
+		cic_log( 'conversion_reminder', 0, $n . ' reminders queued' );
+		return $n . ' reminders queued.';
+	}
+	return '';
+}
+function cic_accounts_graduating() {
+	$s = cic_seniors(); $o = cic_acct_opts(); $last = (array) get_option( 'cic_convert_last', [] );
+	echo '<p>Students whose expected graduation year is <b>' . (int) $s['year'] . '</b>. In June, everyone with a personal email becomes an Alumni account automatically (' . ( empty( $o['convert'] ) ? '<b>switched off</b> in Settings' : 'on June ' . (int) $o['convert_day'] ) . '). Their profile, files, saved jobs and tracker carry over; sharing with partners ends; they get an email to choose a password and then set up two-step verification. Wrong year? Fix it on their account page.</p>';
+	if ( ! empty( $last['year'] ) ) echo '<div class="notice notice-info inline"><p>Last run: ' . esc_html( cic_fmt_time( $last['at'] ) ) . ' — ' . (int) $last['done'] . ' converted' . ( ! empty( $last['skipped'] ) ? ', skipped: ' . esc_html( implode( '; ', $last['skipped'] ) ) : '' ) . '.</p></div>';
+	echo '<h2>Ready to convert (' . count( $s['ready'] ) . ')</h2>';
+	if ( $s['ready'] ) {
+		echo '<table class="widefat striped" style="max-width:1000px"><thead><tr><th>Student</th><th>Major</th><th>Personal email</th><th></th></tr></thead><tbody>';
+		foreach ( $s['ready'] as $u ) {
+			echo '<tr><td><a href="' . esc_url( cic_acct_url( [ 'user' => $u->ID ] ) ) . '">' . esc_html( $u->display_name ) . '</a><br><span class="description">' . esc_html( cic_user_netid( $u ) ) . '</span></td><td>' . esc_html( cic_user_major_label( $u->ID ) ) . '</td><td>' . esc_html( cic_profile( $u->ID )['personal_email'] ) . '</td><td>';
+			echo '<form method="post">'; wp_nonce_field( 'cic_conv_do' ); echo '<input type="hidden" name="user" value="' . (int) $u->ID . '"><button class="button button-small" name="cic_conv_do" value="one" onclick="return confirm(\'Convert ' . esc_js( $u->display_name ) . ' to an Alumni account now? Use this for a test run on a volunteer.\')">Convert now</button></form></td></tr>';
+		}
+		echo '</tbody></table>';
+	} else echo '<p>None yet.</p>';
+	echo '<h2 style="margin-top:28px">No personal email yet (' . count( $s['missing'] ) . ')</h2><p class="description">They stay student accounts after June. They see a reminder on their account page, at every sign-in, and by email in March, April and May.</p>';
+	if ( $s['missing'] ) {
+		echo '<ul>'; foreach ( $s['missing'] as $u ) echo '<li><a href="' . esc_url( cic_acct_url( [ 'user' => $u->ID ] ) ) . '">' . esc_html( $u->display_name ) . '</a> · ' . esc_html( $u->user_email ) . '</li>'; echo '</ul>';
+		echo '<form method="post">'; wp_nonce_field( 'cic_conv_do' ); echo '<button class="button" name="cic_conv_do" value="remind">Email them a reminder now</button></form>';
+	}
+	if ( $s['ready'] ) {
+		echo '<h2 style="margin-top:28px">Run the conversion now</h2><p class="description">Normally this runs by itself in June. Run it early only if you’re sure: it converts everyone listed under “Ready to convert”.</p><form method="post">'; wp_nonce_field( 'cic_conv_do' );
+		echo '<button class="button" name="cic_conv_do" value="all" onclick="return confirm(\'Convert all ' . count( $s['ready'] ) . ' ready seniors to Alumni accounts now? This can’t be undone automatically.\')">Convert all ' . count( $s['ready'] ) . ' now</button></form>';
+	}
+}
+
+/* A converted alum can still sign in with their NetID until it expires. Keep the Shibboleth plugin from putting
+   their old illinois.edu address back over the personal email they now use. */
+add_filter( 'shibboleth_user_email', function ( $email ) {
+	$u = get_user_by( 'login', $email );
+	return ( $u && get_user_meta( $u->ID, 'cic_converted', true ) ) ? $u->user_email : $email;
+} );

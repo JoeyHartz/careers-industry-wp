@@ -130,11 +130,19 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 
 **Accounts › Permissions** sets what each group (Faculty, Employer Partners, Community Partners, Alumni, Students) can do: sign up for events, save and track jobs, post jobs, submit events, propose event ideas and sponsored projects, see the student directory, and whom they can invite. Each account page has a Permissions section to allow or block a feature for one person. Every change is logged. Fixed in code and not switchable: only Administrators reach the dashboard; student information needs the student's opt-in and the viewer's agreement to the terms, and views are logged; students can't be given the directory; partners and alumni use 2FA; every account and submission needs approval.
 
+## Alumni, conversion and reporting (stage 3)
+
+- **Public alumni profiles:** alumni upload a photo (cropped square, stored privately) and switch on "Show my profile on the Alumni page" once name, program, graduation year and photo are in. They choose whether to show job title and company, about, and a portfolio link, plus ways they can help. Public profiles appear with the Alumni collection on the Alumni page; the photo is served only while the profile is public.
+- **June conversion** (Accounts › Graduating, Settings › June alumni conversion): on or after June 1 (configurable), every student whose graduation year is this year and who has a personal email becomes an Alumni account. Profile, files, saved jobs and tracker carry over; sharing with partners ends; they're emailed a 14-day link to choose a password, then set up 2FA at first sign-in. Their NetID keeps working through Illinois Login until it expires. Seniors without a personal email stay students. The Graduating tab previews both lists and can convert one person early (for a test) or everyone.
+- **Act on behalf:** "Act as" on any non-Administrator account. A banner shows throughout; the log records the Administrator and the person; password, 2FA, deleting the account and agreeing to the student information terms are blocked; "Switch back" returns to the account page. Sessions end after 4 hours.
+- **Administrators** (Accounts › Administrators): make someone an Administrator by NetID (promotes an existing account or pre-creates one that links at first NetID sign-in), or remove one. You can't remove yourself or the last Administrator.
+- **Reports** (Accounts › Reports): measures of success, new accounts and approval time, profiles and sharing by major and year, events and attendance, jobs, proposals, who viewed student profiles (last 90 days), invitations and advising, for any date range, each with a CSV download.
+
 ## Background tasks (WordPress Cron)
 
 - **Every 10 minutes:** the job and event feeds refresh.
 - **Every 5 minutes:** the advising calendar refreshes, unanswered requests are released, and queued account emails go out in batches.
-- **Daily at 7 am:** event reminders, senior reminders, and clearing out old logs.
+- **Daily at 7 am:** event reminders, senior reminders, the June alumni conversion (once a year), and clearing out old logs.
 
 These run through WordPress Cron, which needs no server setup but only runs when the site gets a visit. The site doesn't rely on it alone:
 - **Feeds:** each feed refreshes itself when its cached copy runs out.
