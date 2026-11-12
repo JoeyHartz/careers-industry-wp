@@ -1,0 +1,141 @@
+<?php
+/**
+ * Header and footer menus, edited in Appearance › Menus.
+ *
+ *  Main navigation (header): each top-level item is a menu button. Its Description is the small heading inside
+ *    the panel. The items under it are the panel's links, with their Description as the line under each link.
+ *    Give one item the CSS class "see-all" to make it the "see everything" link at the bottom of the panel.
+ *  Footer columns: each top-level item is a column heading; the items under it are its links.
+ *  Footer "Elsewhere": links to other sites (an arrow is added to links that leave the site).
+ *
+ * The first time this version runs, the three menus are created from the theme's built-in navigation (ci_nav() in
+ * chrome.php) and assigned. If a location has no menu, the built-in navigation is used.
+ */
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+add_action( 'after_setup_theme', function () {
+	register_nav_menus( [ 'ci-main' => 'Main navigation (header)', 'ci-footer' => 'Footer columns', 'ci-elsewhere' => 'Footer: Elsewhere links' ] );
+} );
+
+/* Show the Description and CSS Classes boxes on menu items: the header uses both. */
+add_filter( 'hidden_columns', function ( $hidden, $screen ) {
+	return ( $screen && $screen->id === 'nav-menus' ) ? array_values( array_diff( (array) $hidden, [ 'description', 'css-classes' ] ) ) : $hidden;
+}, 10, 2 );
+
+function ci_view_for_page( $id ) {
+	static $map = null;
+	if ( $map === null ) $map = array_flip( array_map( 'intval', array_filter( (array) get_option( 'ci_pages', [] ) ) ) );
+	return $map[ (int) $id ] ?? '';
+}
+
+/** Menu items for a location as a tree, or null if no menu is assigned. */
+function ci_menu_tree( $loc ) {
+	$locs = get_nav_menu_locations();
+	if ( empty( $locs[ $loc ] ) ) return null;
+	$items = wp_get_nav_menu_items( $locs[ $loc ] );
+	if ( ! $items ) return null;
+	$by = []; $top = [];
+	foreach ( $items as $it ) {
+		$n = [ 'url' => (string) $it->url, 'label' => (string) $it->title, 'sub' => trim( (string) $it->description ), 'view' => $it->object === 'page' ? ci_view_for_page( $it->object_id ) : '',
+			'all' => in_array( 'see-all', (array) $it->classes, true ), 'kids' => [] ];
+		if ( ! $n['view'] && $it->object === 'custom' && ( $n['url'] === home_url( '/' ) || $n['url'] === '/' ) ) $n['view'] = 'home';
+		$by[ $it->ID ] = $n; $by[ $it->ID ]['parent'] = (int) $it->menu_item_parent;
+	}
+	foreach ( array_reverse( array_keys( $by ), true ) as $id ) {
+		$p = $by[ $id ]['parent'];
+		if ( $p && isset( $by[ $p ] ) ) array_unshift( $by[ $p ]['kids'], $by[ $id ] );
+	}
+	foreach ( $by as $n ) if ( ! $n['parent'] || ! isset( $by[ $n['parent'] ] ) ) $top[] = $n;
+	return $top;
+}
+
+/** Header groups: [ g, label, heading, items[ [url, label, sub, view] ], all [url, label, view] | null ]. */
+function ci_header_groups() {
+	$tree = ci_menu_tree( 'ci-main' );
+	$out = [];
+	if ( $tree ) {
+		foreach ( $tree as $t ) {
+			$items = []; $all = null;
+			foreach ( $t['kids'] as $k ) {
+				if ( $k['all'] ) $all = [ $k['url'], $k['label'], $k['view'] ];
+				else $items[] = [ $k['url'], $k['label'], $k['sub'], $k['view'] ];
+			}
+			$out[] = [ sanitize_title( $t['label'] ) ?: 'g' . count( $out ), $t['label'], $t['sub'] ?: $t['label'], $items, $all ];
+		}
+		return $out;
+	}
+	foreach ( ci_nav() as [ $g, $label, $head, $items, $all ] ) {
+		$out[] = [ $g, $label, $head, array_map( fn( $i ) => [ ci_page_url( $i[0] ), $i[1], $i[2], $i[0] ], $items ), $all ? [ ci_page_url( $all[0] ), $all[1], $all[0] ] : null ];
+	}
+	return $out;
+}
+
+/** The built-in footer columns: [ heading, [ [view, label] ] ]. */
+function ci_footer_default() {
+	$cols = [];
+	foreach ( ci_nav() as [ $g, $label, $k, $items, $all ] ) {
+		$links = array_map( fn( $i ) => [ $i[0], $i[1] ], $items );
+		if ( $g === 'partners' ) array_splice( $links, 3, 0, [ [ 'partners', 'Ways to partner' ] ] );
+		$cols[] = [ $label, $links ];
+	}
+	return $cols;
+}
+function ci_elsewhere_default() {
+	return [ [ 'https://art.illinois.edu', 'School of Art & Design' ], [ 'https://faa.illinois.edu', 'College of Fine & Applied Arts' ], [ 'https://illinois.joinhandshake.com', 'Handshake' ] ];
+}
+
+/** Footer columns: [ heading, [ [url, label] ] ]. */
+function ci_footer_columns() {
+	$tree = ci_menu_tree( 'ci-footer' );
+	if ( $tree ) return array_map( fn( $t ) => [ $t['label'], array_map( fn( $k ) => [ $k['url'], $k['label'] ], $t['kids'] ) ], $tree );
+	return array_map( fn( $c ) => [ $c[0], array_map( fn( $l ) => [ ci_page_url( $l[0] ), $l[1] ], $c[1] ) ], ci_footer_default() );
+}
+/** Footer "Elsewhere" links: [ [url, label] ]. */
+function ci_footer_elsewhere() {
+	$tree = ci_menu_tree( 'ci-elsewhere' );
+	return $tree ? array_map( fn( $t ) => [ $t['url'], $t['label'] ], $tree ) : ci_elsewhere_default();
+}
+function ci_is_external( $url ) {
+	$h = wp_parse_url( $url, PHP_URL_HOST );
+	return $h && strcasecmp( $h, (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) !== 0;
+}
+
+/* ---------- Create the menus once, from the built-in navigation ---------- */
+function ci_menu_add_page_item( $menu, $view, $label, $desc = '', $parent = 0, $classes = '' ) {
+	$ids = (array) get_option( 'ci_pages', [] ); $pid = (int) ( $ids[ $view ] ?? 0 );
+	$args = [ 'menu-item-title' => $label, 'menu-item-description' => $desc, 'menu-item-status' => 'publish', 'menu-item-parent-id' => $parent, 'menu-item-classes' => $classes ];
+	if ( $pid && get_post_status( $pid ) === 'publish' ) $args += [ 'menu-item-object' => 'page', 'menu-item-object-id' => $pid, 'menu-item-type' => 'post_type' ];
+	else $args += [ 'menu-item-type' => 'custom', 'menu-item-url' => ci_page_url( $view ) ];
+	return wp_update_nav_menu_item( $menu, 0, $args );
+}
+function ci_menus_seed() {
+	$locs = get_nav_menu_locations(); $made = false;
+	$mk = function ( $name ) { $m = wp_get_nav_menu_object( $name ); if ( $m ) return 0; $id = wp_create_nav_menu( $name ); return is_wp_error( $id ) ? 0 : (int) $id; };
+	if ( empty( $locs['ci-main'] ) && ( $m = $mk( 'Main navigation' ) ) ) {
+		foreach ( ci_nav() as [ $g, $label, $head, $items, $all ] ) {
+			$top = wp_update_nav_menu_item( $m, 0, [ 'menu-item-title' => $label, 'menu-item-description' => $head, 'menu-item-type' => 'custom', 'menu-item-url' => '#', 'menu-item-status' => 'publish' ] );
+			if ( is_wp_error( $top ) ) continue;
+			foreach ( $items as [ $v, $l, $sub ] ) ci_menu_add_page_item( $m, $v, $l, $sub, $top );
+			if ( $all ) ci_menu_add_page_item( $m, $all[0], $all[1], '', $top, 'see-all' );
+		}
+		$locs['ci-main'] = $m; $made = true;
+	}
+	if ( empty( $locs['ci-footer'] ) && ( $m = $mk( 'Footer columns' ) ) ) {
+		foreach ( ci_footer_default() as [ $h, $links ] ) {
+			$top = wp_update_nav_menu_item( $m, 0, [ 'menu-item-title' => $h, 'menu-item-type' => 'custom', 'menu-item-url' => '#', 'menu-item-status' => 'publish' ] );
+			if ( is_wp_error( $top ) ) continue;
+			foreach ( $links as [ $v, $l ] ) ci_menu_add_page_item( $m, $v, $l, '', $top );
+		}
+		$locs['ci-footer'] = $m; $made = true;
+	}
+	if ( empty( $locs['ci-elsewhere'] ) && ( $m = $mk( 'Footer: Elsewhere' ) ) ) {
+		foreach ( ci_elsewhere_default() as [ $u, $l ] ) wp_update_nav_menu_item( $m, 0, [ 'menu-item-title' => $l, 'menu-item-type' => 'custom', 'menu-item-url' => $u, 'menu-item-status' => 'publish' ] );
+		$locs['ci-elsewhere'] = $m; $made = true;
+	}
+	if ( $made ) set_theme_mod( 'nav_menu_locations', $locs );
+}
+add_action( 'admin_init', function () {
+	if ( get_option( 'ci_menus_seeded' ) || ! current_user_can( 'edit_theme_options' ) || ! get_option( 'ci_pages' ) ) return;
+	update_option( 'ci_menus_seeded', 1, false );
+	ci_menus_seed();
+} );

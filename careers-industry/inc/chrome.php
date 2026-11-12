@@ -1,11 +1,12 @@
 <?php
 /**
- * Site header, footer and overlays (job drawer, Quick find, toast), rendered from one navigation definition.
- * Edit the menus here: ci_nav().
+ * Site header, footer and overlays (job drawer, Quick find, toast).
+ * Menus are edited in Appearance › Menus (see menus.php); ci_nav() below is the built-in navigation they start from.
+ * Footer wording is edited in Careers & Industry › Site Text (ci_t()).
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-/** Main navigation: [group key, button label, panel heading, items[view, label, sub-line], "see all" [view, label] or null]. */
+/** Built-in navigation: [group key, button label, panel heading, items[view, label, sub-line], "see all" [view, label] or null]. */
 function ci_nav() {
 	return [
 		[ 'students', 'Students', 'For students', [
@@ -46,14 +47,16 @@ function ci_render_header() {
 	$o  = '<header class="hdr" id="hdr"><div class="wrap hdr-in">';
 	$o .= '<a class="logo" href="' . esc_url( home_url( '/' ) ) . '" aria-label="Careers &amp; Industry, home">' . ci_lockup() . '</a>';
 	$o .= '<nav class="nav" id="nav" aria-label="Main">';
-	foreach ( ci_nav() as [ $g, $label, $k, $items, $all ] ) {
-		$is_cur = in_array( $cur, array_column( $items, 0 ), true ) || ( $all && $cur === $all[0] );
+	$here = trailingslashit( strtok( (string) ( ( is_ssl() ? 'https://' : 'http://' ) . ( $_SERVER['HTTP_HOST'] ?? '' ) . ( $_SERVER['REQUEST_URI'] ?? '' ) ), '?#' ) );
+	$is = fn( $url, $view ) => ( $view && $view === $cur ) || ( $url && trailingslashit( strtok( $url, '?#' ) ) === $here );
+	foreach ( ci_header_groups() as [ $g, $label, $k, $items, $all ] ) {
+		$is_cur = (bool) array_filter( $items, fn( $i ) => $is( $i[0], $i[3] ) ) || ( $all && $is( $all[0], $all[2] ) );
 		$o .= '<div class="ng' . ( $is_cur ? ' cur' : '' ) . '" data-g="' . esc_attr( $g ) . '"><button class="ng-btn" type="button" aria-expanded="false" aria-controls="ng-' . esc_attr( $g ) . '">' . esc_html( $label ) . $chev . '</button>';
 		$o .= '<div class="ng-panel" id="ng-' . esc_attr( $g ) . '"><p class="ng-k">' . esc_html( $k ) . '</p>';
-		foreach ( $items as [ $v, $l, $sub ] ) {
-			$o .= '<a href="' . esc_url( ci_page_url( $v ) ) . '" data-r="' . esc_attr( $v ) . '"' . ( $cur === $v ? ' aria-current="page"' : '' ) . '><b>' . esc_html( $l ) . '</b><span>' . esc_html( $sub ) . '</span></a>';
+		foreach ( $items as [ $u, $l, $sub, $v ] ) {
+			$o .= '<a href="' . esc_url( $u ) . '"' . ( $v ? ' data-r="' . esc_attr( $v ) . '"' : '' ) . ( $is( $u, $v ) ? ' aria-current="page"' : '' ) . ( ci_is_external( $u ) ? ' target="_blank" rel="noopener"' : '' ) . '><b>' . esc_html( $l ) . '</b>' . ( $sub !== '' ? '<span>' . esc_html( $sub ) . '</span>' : '' ) . '</a>';
 		}
-		if ( $all ) $o .= '<a class="ng-all" href="' . esc_url( ci_page_url( $all[0] ) ) . '" data-r="' . esc_attr( $all[0] ) . '"' . ( $cur === $all[0] ? ' aria-current="page"' : '' ) . '>' . esc_html( $all[1] ) . ' <span aria-hidden="true">→</span></a>';
+		if ( $all ) $o .= '<a class="ng-all" href="' . esc_url( $all[0] ) . '"' . ( $all[2] ? ' data-r="' . esc_attr( $all[2] ) . '"' : '' ) . ( $is( $all[0], $all[2] ) ? ' aria-current="page"' : '' ) . '>' . esc_html( $all[1] ) . ' <span aria-hidden="true">→</span></a>';
 		$o .= '</div></div>';
 	}
 	$o .= ci_account_button( 'nav' );
@@ -97,23 +100,23 @@ function ci_account_button( $where ) {
 }
 
 function ci_render_footer() {
-	$cols = [];
-	foreach ( ci_nav() as [ $g, $label, $k, $items, $all ] ) {
-		$links = array_map( fn( $i ) => [ $i[0], $i[1] ], $items );
-		if ( $g === 'partners' ) array_splice( $links, 3, 0, [ [ 'partners', 'Ways to partner' ] ] );
-		$cols[] = [ $label, $links ];
-	}
-	$o  = '<section class="wrap school" aria-labelledby="school-h"><div class="school-in"><div class="school-tx"><p class="eyebrow">Part of the School of Art &amp; Design</p><h2 id="school-h">Programs, resources, and more live on the <i>School of Art &amp; Design website.</i></h2></div>';
-	$o .= '<div class="school-acts"><a class="btn hot" href="https://art.illinois.edu/" target="_blank" rel="noopener">Visit art.illinois.edu <span aria-hidden="true">↗</span></a><a class="btn light" href="https://art.illinois.edu/about/" target="_blank" rel="noopener">About Us <span aria-hidden="true">↗</span></a></div></div></section>';
+	$k = fn( $html ) => wp_kses( $html, [ 'i' => [], 'b' => [], 'em' => [], 'strong' => [], 'br' => [] ] );
+	$o  = '<section class="wrap school" aria-labelledby="school-h"><div class="school-in"><div class="school-tx"><p class="eyebrow">' . $k( ci_t( 'Header & footer|School band › Eyebrow', 'Part of the School of Art &amp; Design' ) ) . '</p><h2 id="school-h">' . $k( ci_t( 'Header & footer|School band › Heading', 'Programs, resources, and more live on the <i>School of Art &amp; Design website.</i>' ) ) . '</h2></div>';
+	$o .= '<div class="school-acts"><a class="btn hot" href="' . esc_url( ci_t( 'Header & footer|School band › Button 1 link', 'https://art.illinois.edu/' ) ) . '" target="_blank" rel="noopener">' . esc_html( ci_t( 'Header & footer|School band › Button 1', 'Visit art.illinois.edu' ) ) . ' <span aria-hidden="true">↗</span></a><a class="btn light" href="' . esc_url( ci_t( 'Header & footer|School band › Button 2 link', 'https://art.illinois.edu/about/' ) ) . '" target="_blank" rel="noopener">' . esc_html( ci_t( 'Header & footer|School band › Button 2', 'About Us' ) ) . ' <span aria-hidden="true">↗</span></a></div></div></section>';
 	$o .= '<footer class="foot"><div class="wrap"><div class="foot-grid">';
-	$o .= '<div><div class="big" role="img" aria-label="Careers &amp; Industry">' . ci_lockup( 'lockup on-navy', 56 ) . '</div><p style="margin:0;color:var(--mist)">Industry Relations &amp; Careers, School of Art &amp; Design, University of Illinois Urbana-Champaign.</p></div>';
-	foreach ( $cols as [ $h, $links ] ) {
+	$o .= '<div><div class="big" role="img" aria-label="Careers &amp; Industry">' . ci_lockup( 'lockup on-navy', 56 ) . '</div><p style="margin:0;color:var(--mist)">' . $k( ci_t( 'Header & footer|Footer › About line', 'Industry Relations &amp; Careers, School of Art &amp; Design, University of Illinois Urbana-Champaign.' ) ) . '</p></div>';
+	foreach ( ci_footer_columns() as [ $h, $links ] ) {
 		$o .= '<div><h4>' . esc_html( $h ) . '</h4>';
-		foreach ( $links as [ $v, $l ] ) $o .= '<a href="' . esc_url( ci_page_url( $v ) ) . '">' . esc_html( $l ) . '</a>';
+		foreach ( $links as [ $u, $l ] ) $o .= '<a href="' . esc_url( $u ) . '"' . ( ci_is_external( $u ) ? ' target="_blank" rel="noopener"' : '' ) . '>' . esc_html( $l ) . ( ci_is_external( $u ) ? ' ↗' : '' ) . '</a>';
 		$o .= '</div>';
 	}
-	$o .= '<div><h4>Elsewhere</h4><a href="https://art.illinois.edu" target="_blank" rel="noopener">School of Art &amp; Design ↗</a><a href="https://faa.illinois.edu" target="_blank" rel="noopener">College of Fine &amp; Applied Arts ↗</a><a href="https://illinois.joinhandshake.com" target="_blank" rel="noopener">Handshake ↗</a></div>';
-	$o .= '</div><div class="legal"><span>Industry Relations &amp; Careers · School of Art &amp; Design' . ( function_exists( 'cic_policy_url' ) ? ' · <a href="' . esc_url( cic_policy_url( 'privacy' ) ) . '">Privacy notice</a> · <a href="' . esc_url( cic_policy_url( 'terms' ) ) . '">Terms of use</a>' : '' ) . '</span><span>© ' . esc_html( wp_date( 'Y' ) ) . ' University of Illinois Board of Trustees</span></div></div></footer>';
+	$else = ci_footer_elsewhere();
+	if ( $else ) {
+		$o .= '<div><h4>' . esc_html( ci_t( 'Header & footer|Footer › Elsewhere heading', 'Elsewhere' ) ) . '</h4>';
+		foreach ( $else as [ $u, $l ] ) $o .= '<a href="' . esc_url( $u ) . '"' . ( ci_is_external( $u ) ? ' target="_blank" rel="noopener"' : '' ) . '>' . esc_html( $l ) . ( ci_is_external( $u ) ? ' ↗' : '' ) . '</a>';
+		$o .= '</div>';
+	}
+	$o .= '</div><div class="legal"><span>' . $k( ci_t( 'Header & footer|Footer › Bottom line', 'Industry Relations &amp; Careers · School of Art &amp; Design' ) ) . ( function_exists( 'cic_policy_url' ) ? ' · <a href="' . esc_url( cic_policy_url( 'privacy' ) ) . '">Privacy notice</a> · <a href="' . esc_url( cic_policy_url( 'terms' ) ) . '">Terms of use</a>' : '' ) . '</span><span>© ' . esc_html( wp_date( 'Y' ) ) . ' ' . esc_html( ci_t( 'Header & footer|Footer › Copyright holder', 'University of Illinois Board of Trustees' ) ) . '</span></div></div></footer>';
 	// Overlays used by the site script
 	$o .= '<div class="drawer" id="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="dr-title"><div class="scrim" data-action="close-drawer"></div><div class="panel" id="drawer-panel"></div></div>';
 	$o .= '<div class="pal" id="pal" hidden role="dialog" aria-modal="true" aria-label="Quick find"><div class="scrim" data-action="close-pal"></div><div class="box"><div class="in"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><label class="sr" for="pal-q">Search pages, roles and events</label><input id="pal-q" type="text" autocomplete="off" placeholder="Search pages, roles, events…"></div><ul id="pal-list" role="listbox" aria-label="Results"></ul><div class="ft"><span>↑ ↓ to move</span><span>Enter to open</span><span>Esc to close</span></div></div></div>';

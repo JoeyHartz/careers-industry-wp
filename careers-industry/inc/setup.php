@@ -90,7 +90,7 @@ function ci_front_data() {
 	} else {
 		unset( $data['rest'] );
 	}
-	return $data;
+	return apply_filters( 'ci_front_data', $data );
 }
 
 /* Account pages are personal: never cache them. */

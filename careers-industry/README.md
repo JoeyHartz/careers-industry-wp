@@ -37,36 +37,30 @@ Every page holds one *Careers & Industry section* block that draws that page.
 | Jobs & Internships | `/jobs/` | GitHub job feed |
 | Internships for Credit | `/internship-credit/` | coded |
 | Portfolio | `/portfolio/` | coded guide + Student Portfolios |
-| Resume | `/resume/` | coded guide |
+| Resume | `/resume/` | guide (Site Text) |
 | Career Advising | `/advising/` | advising scheduler |
 | Pathways | `/pathways/` | Roles + Industries |
-| Partner With Us | `/partners/` | coded |
+| Partner With Us | `/partners/` | Site Text |
 | Employers / Community / Alumni | `/employers/`, `/community/`, `/alumni/` | collections + events |
 | Start an Inquiry | `/contact/` | inquiry form |
 | Fairs & Events | `/events/` | Illinois calendar |
 | Sign In / Your Account / Create an Account | `/sign-in/`, `/account/`, `/join/` | Core plugin accounts (never cached) |
 | Workshops, Guest Speakers, Exhibitions, Portfolio Reviews, Field Trips, Illinois Design Expo | `/events/…/` | Illinois calendar, by event type |
 
-## Editing coded copy
+## Editing the site's wording
 
-Text that isn't a page title, excerpt or collection entry lives in `assets/js/site.js`, in the **DATA** section near the top and in each `V.<page>` function. This includes:
+Everything is edited in WordPress:
 
-- FAQs
-- credit steps
-- partnership levels
-- the year-by-year path
-- the guides
+- **Site Text** (Careers & Industry › Site Text): every heading, paragraph, list, button and date the theme draws, grouped by page, including the FAQs, credit steps, partnership levels, the year-by-year path, the spring fair date and both guides. Lists can be added to, reordered and removed. Only edits are saved, so anything left alone keeps the theme's wording, even after a theme update changes it. Each field keeps its last five versions, and **Back to the original** undoes an edit. Search finds which field holds a sentence.
+- **Page titles and intro paragraphs:** each page's title and Excerpt.
+- **Header and footer menus:** Appearance › Menus. Three locations: *Main navigation* (top-level items are the menu buttons, their Description is the panel heading, child Descriptions are the line under each link, and the CSS class `see-all` marks the "see everything" link), *Footer columns*, and *Footer: Elsewhere*. They were created from the built-in navigation (`ci_nav()` in `inc/chrome.php`), which is still used for any location left empty.
+- Collections, events, advising and the job board have their own screens in the Core plugin.
 
-**Dated copy to update each year.** Search `site.js` for `2027`:
+**Dated copy to update each year** (all in Site Text; search "2027"): the spring fair date and time (Fairs & events), the Expo season, the Portfolio Review Night line on the Resume and Portfolio pages, the "Proposals due" labels, and the fair dates on the Employers and Community tiles.
 
-- the spring fair countdown: `FAIR_TS`, plus "Feb 10, 2027" in the events and employers sections
-- the Expo season ("Spring 2027")
-- the Portfolio Review Night line on the Resume and Portfolio pages
-- the "Proposals due Apr 1 / Nov 1" labels
+**For developers.** The default wording stays in the code next to where it's used: `T('Group|Label', 'Text')` and `TD('Group|Label', [list], labels)` in `site.js`, and `ci_t( 'Group|Label', 'Text' )` in PHP. The key is also what editors see ("Group" is the tab; "A › B" makes a subheading), so renaming a key loses any edit saved under it. After changing any of them, run `node tools/site-text.js` to rebuild `inc/site-text.json` (the release workflow fails if it's out of date). Defaults must be plain values. In the guides, `{label}`-style tokens fill in from the program's example and `[pdf: …]`, `[web: …]`, `[degrees: …]`, `[exhibitions: …]` show text conditionally (`tpl()` in `site.js`).
 
-The sample events and job listings in that file are only used when the plugin is off.
-
-**Header and footer menus** are defined in `inc/chrome.php` → `ci_nav()`.
+The sample events and job listings in `site.js` are only used when the plugin is off.
 
 ## Fonts
 

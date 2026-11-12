@@ -30,6 +30,9 @@ jobs:
           sed -i -E "s/^( \* Version: +).*/\1$V/" careers-industry-core/careers-industry-core.php
           sed -i -E "s/define\( 'CIC_VERSION', '[^']*' \)/define( 'CIC_VERSION', '$V' )/" careers-industry-core/careers-industry-core.php
           grep -H "Version" careers-industry/style.css careers-industry-core/careers-industry-core.php | head -4
+      - name: Check site text list is current
+        if: steps.v.outputs.exists == 'false'
+        run: node tools/site-text.js --check
       - name: Check PHP syntax
         if: steps.v.outputs.exists == 'false'
         run: find careers-industry careers-industry-core -name '*.php' -print0 | xargs -0 -n1 php -l
