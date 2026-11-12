@@ -1221,7 +1221,12 @@ i, em { font-style: italic; }
 }
 
 /* ---------- Titles: one weight throughout; no eyebrow labels above headings (1.7.1) ---------- */
-.hero h1, .band h2 { font-weight: 800; }
+/* Weights (1.7.2): large titles and big numbers light, midsize and small titles medium. The example resume and
+   portfolio pages in the guides keep their own type. */
+#view :is(h1, h2, h3):not(.rd-page *), .school h2, .drawer :is(h2, h3),
+:is(.wt, .nu-t, .callout b, .prog-mini b, .xfacts b, .xyz-f, .elig .result strong, .cd b, .ring b, .promo strong, .adv b, .tier strong, .fact .v):not(.rd-page *) { font-weight: 500 !important; }
+:is(.hero h1, .phead h1, .done h2, .xh-t, .band h2, .path-aside h2, .dates-head h2, .start h2, .pw-h h2, .prog h2,
+  .nu-d, .meter .pnum, .chapter .ch-num, .dcard .d, .filters .big-count, .step .n, .ev .day, .tile .num, .xn, .marquee span) { font-weight: 300 !important; }
 .ln.b, .ln.i { font-weight: inherit !important; }
 :is(h1, h2, h3, .xh-t, .nu-t, .wt, .pd-title) :is(i, b, em, strong) { font-weight: inherit !important; }
 .hero > .eyebrow, .phead .eyebrow, .split > aside > .eyebrow, .path-aside > .eyebrow, .band .wrap > .eyebrow,
