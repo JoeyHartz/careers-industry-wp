@@ -60,10 +60,13 @@ function cic_dash_inquiries() {
 function cic_dash_events() {
 	global $wpdb; $t = cic_acct_tables()['signups'];
 	$rows = $wpdb->get_results( $wpdb->prepare( "SELECT event_key, event_ts, MAX(event_title) title, MAX(event_loc) loc, SUM(status='confirmed') c, SUM(status='waitlist') w FROM $t WHERE event_ts >= %d GROUP BY event_key, event_ts ORDER BY event_ts ASC LIMIT 12", time() - 6 * HOUR_IN_SECONDS ) );
-	return array_map( function ( $r ) {
+	// The test event only counts while it's switched on with sign-ups open (Settings › Accounts and sign-in › Test event).
+	$o = cic_acct_opts(); $test = cic_test_event_key();
+	$rows = array_filter( (array) $rows, fn( $r ) => $r->event_key !== $test || ( ! empty( $o['test'] ) && empty( $o['test_off'] ) ) );
+	return array_values( array_map( function ( $r ) {
 		return [ 'title' => $r->title, 'loc' => $r->loc, 'when' => wp_date( 'D, M j · g:i a', (int) $r->event_ts, function_exists( 'cic_ev_tz' ) ? cic_ev_tz() : null ), 'ts' => (int) $r->event_ts,
-			'confirmed' => (int) $r->c, 'waitlist' => (int) $r->w, 'cap' => cic_signup_cap( $r->event_key ), 'url' => add_query_arg( [ 'page' => 'cic-signups', 'key' => $r->event_key, 'ts' => (int) $r->event_ts ], admin_url( 'admin.php' ) ) ];
-	}, (array) $rows );
+			'confirmed' => (int) $r->c, 'waitlist' => (int) $r->w, 'cap' => cic_signup_cap( $r->event_key ), 'url' => cic_admin_url( 'cic-events', 'signups', [ 'key' => $r->event_key, 'ts' => (int) $r->event_ts ] ) ];
+	}, $rows ) );
 }
 
 /** Account totals by kind, and how many joined in the last 30 days. */
