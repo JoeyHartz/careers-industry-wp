@@ -93,3 +93,26 @@
 .ci-rt-bar button { border: 0; background: none; color: #fff; font: 500 12px/1 inherit; padding: 6px 8px; border-radius: 3px; cursor: pointer; }
 .ci-rt-bar button:hover, .ci-rt-bar button:focus-visible { background: #3c3c3c; }
 .ci-rt-bar input { width: 190px; border: 0; border-radius: 3px; padding: 4px 6px; font-size: 12px; }
+/* portfolio layout editor */
+.ge-modal .components-modal__content > div:last-child { display: flex; flex-direction: column; }
+.ge-top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; padding: 10px 20px; border-bottom: 1px solid #ddd; background: #fff; }
+.ge-top .components-base-control { min-width: 150px; }
+.ge-undo { display: flex; gap: 2px; }
+.ge-stat { margin-left: auto; color: #757575; font-size: 12px; padding-bottom: 8px; }
+.ge-win { flex: 1; min-height: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr) 320px; }
+.ge-thumbs { border-right: 1px solid #ddd; min-height: 0; }
+.ge-tframe, .ge-frame { display: block; width: 100%; height: 100%; border: 0; }
+.ge-canvas { min-height: 0; background: #E9E6E0; }
+.ge-side { min-height: 0; }
+.ge-pg { margin: 0 0 8px; color: #555; }
+.ge-panel { border-top: 1px solid #e0e0e0; padding: 12px 0; }
+.ge-panel h3 { margin: 0 0 8px; font-size: 13px; }
+.ge-xywh { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.ge-row { display: flex; gap: 6px; margin: 8px 0; }
+.ge-layers { list-style: none; margin: 0 0 12px; padding: 0; border: 1px solid #ddd; border-radius: 4px; max-height: 340px; overflow: auto; }
+.ge-layers li { display: flex; align-items: center; gap: 2px; padding: 2px 4px 2px 0; border-top: 1px solid #eee; }
+.ge-layers li:first-child { border-top: 0; }
+.ge-layers li.sel { background: #eef1fe; box-shadow: inset 3px 0 0 #3858e9; }
+.ge-layers li.hid .ge-ln { color: #999; }
+.ge-ln { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 6px 8px; font: inherit; font-size: 13px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1100px) { .ge-win { grid-template-columns: 130px minmax(0, 1fr) 280px; } }

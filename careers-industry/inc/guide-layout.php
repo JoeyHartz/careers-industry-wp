@@ -39,7 +39,7 @@ function ci_gl_clean_page( $p ) {
 			'role' => substr( preg_replace( '/[^a-z0-9_-]/i', '', (string) ( $f['role'] ?? '' ) ), 0, 30 ),
 			'x' => $num( $f['x'] ?? 0, -100, 200 ), 'y' => $num( $f['y'] ?? 0, -100, 200 ), 'w' => $num( $f['w'] ?? 0, 0, 300 ), 'h' => $num( $f['h'] ?? 0, 0, 300 ),
 			'z' => max( 0, min( 99, (int) ( $f['z'] ?? 0 ) ) ),
-		] + ( in_array( $f['g'] ?? '', [ 'up', 'mid' ], true ) ? [ 'g' => $f['g'] ] : [] ) + ( ! empty( $f['fit'] ) ? [ 'fit' => 1 ] : [] );
+		] + ( in_array( $f['g'] ?? '', [ 'up', 'mid' ], true ) ? [ 'g' => $f['g'] ] : [] ) + ( ! empty( $f['fit'] ) ? [ 'fit' => 1 ] : [] ) + ( ! empty( $f['lock'] ) ? [ 'lock' => 1 ] : [] ) + ( ! empty( $f['hide'] ) ? [ 'hide' => 1 ] : [] );
 	}
 	return $out['frames'] ? $out : null;
 }

@@ -22,6 +22,12 @@
   var META = (function () { try { return lib({}, { mark: false }); } catch (e) { if (window.console) console.error('[Careers & Industry] editor:', e); return null; } })();
   if (!META) return;
   var SECS = {}; META.sections.forEach(function (s) { SECS[s.id] = s; });
+  // for the portfolio layout editor (guide-editor.js), which loads only when it's opened
+  window.CI_ED_API = { lib: lib, META: META };
+  function loadGuideEditor(done, fail) {
+    if (window.CIGuideEditor) return done();
+    var sc = document.createElement('script'); sc.src = ED.guideEditor; sc.onload = function () { if (window.CIGuideEditor) done(); else fail(); }; sc.onerror = fail; document.head.appendChild(sc);
+  }
   var NUMBERED = {};
   function isNumbered(id) {
     if (!(id in NUMBERED)) { try { var h = META.render(id, { page: SECS[id] ? SECS[id].page : '', num: 1 }).html; NUMBERED[id] = /class="eyebrow">(\d+\.1|01 — )/.test(h) || /<aside><p class="eyebrow">\d+\.1</.test(h); } catch (e) { NUMBERED[id] = false; } }
@@ -160,6 +166,15 @@
     var a = p.attributes, s = a.s, t = a.t || {}, info = useEditorInfo(p.clientId), ref = useRef(), docRef = useRef();
     var self = useRef(null), selfTitle = useRef(null), st = useState(0), tick = st[0], bump = function () { st[1](tick + 1); };
     var guide = GUIDES[s], ps = useState(''), prog = ps[0], fs = useState('web'), fmt = fs[0], ws = useState(false), wst = useState(0), RO = guide === 'resume';
+    // portfolio: the layout draft lives in the page's _ci_guide_layout meta until the page is updated
+    var gl = data.useSelect(function (select) {
+      if (guide !== 'portfolio') return { now: '{}', saved: '{}' };
+      var ed = select('core/editor'), m = (ed.getEditedPostAttribute && ed.getEditedPostAttribute('meta')) || {}, c = (ed.getCurrentPostAttribute && ed.getCurrentPostAttribute('meta')) || {};
+      var j = function (v) { return JSON.stringify(v && !Array.isArray(v) ? v : {}); };
+      return { now: j(m._ci_guide_layout), saved: j(c._ci_guide_layout) };
+    }, [guide]);
+    var ge = useState(false), geErr = useState(false), PGLB = (ED.base || {}).pgLayout;
+    var openGE = function () { loadGuideEditor(function () { geErr[1](false); ge[1](true); }, function () { geErr[1](true); }); };
     var page = SECS[s] ? (SECS[s].page === 'any' ? info.view : SECS[s].page) : info.view;
     var out = useMemo(function () {
       try { return lib(t, { view: page, page: { raw: info.title || '' }, mark: !RO }).render(s, { page: page, num: info.num, slot: !!guide }); }
@@ -184,7 +199,11 @@
       return guide === 'resume' ? JSON.stringify(select('core/block-editor').getBlocks(p.clientId).filter(function (b) { return b.name === 'ci/guide-step' && b.attributes.step && !b.attributes.step.process; }).map(function (b) { return { id: b.clientId, step: b.attributes.step }; })) : '[]';
     }, [p.clientId, guide]);
     var steps = useMemo(function () { return JSON.parse(stepsJson); }, [stepsJson]);
-    var doc = useMemo(function () { return guide ? lib(t, { resumeLayout: lay, mark: !RO }).guideDoc(guide, P, fmt) : { html: '', log: [] }; }, [guide, P, fmt, JSON.stringify(t), JSON.stringify(lay)]);
+    var doc = useMemo(function () {
+      if (!guide) return { html: '', log: [] };
+      var x = { resumeLayout: lay, mark: !RO }; if (guide === 'portfolio' && PGLB) x.pgLayout = Object.assign({}, PGLB, { saved: JSON.parse(gl.now) });
+      return lib(t, x).guideDoc(guide, P, fmt);
+    }, [guide, P, fmt, JSON.stringify(t), JSON.stringify(lay), gl.now]);
     // a resume step's side panel opens the window on that step
     useEffect(function () {
       if (!RO) return;
@@ -203,6 +222,12 @@
       RO ? el(C.PanelBody, { title: 'Resume guide', initialOpen: true },
         el('p', { className: 'ci-pf-d' }, layoutSummary(lay, progs)),
         el(C.Button, { variant: 'primary', onClick: function () { wst[1](0); ws[1](true); } }, 'Edit the resume guide')) : null,
+      guide === 'portfolio' ? el(C.PanelBody, { title: 'Example layouts', initialOpen: true },
+        !PGLB || PGLB.mode === 'classic' ? el(C.Notice, { status: 'warning', isDismissible: false }, 'Guide layouts are set to Classic (Careers & Industry › Settings › Guides), so the site ignores layout changes until that’s switched back.') : null,
+        el('p', { className: 'ci-pf-d' }, glSummary(JSON.parse(gl.now))),
+        gl.now !== gl.saved ? el(C.Notice, { status: 'info', isDismissible: false }, 'Changes not published: update the page to make them live.') : null,
+        el(C.Button, { variant: 'primary', onClick: openGE }, 'Edit layouts'),
+        geErr[0] ? el('p', { className: 'ci-pf-d' }, 'The layout editor couldn’t load. Reload the page and try again.') : null) : null,
       RO ? null : el(C.PanelBody, { title: 'Wording (' + fields.length + ')', initialOpen: !guide },
         fields.length ? el(FieldsPanel, { fields: fields, t: t, set: set, reset: reset, tick: tick, bump: bump }) : el('p', null, 'All of this section’s text is edited on the page.')));
 
@@ -214,6 +239,9 @@
     });
     return el('div', props, inspector, el('div', { ref: ref, className: 'ci-sec-body' }),
       RO ? el('div', { className: 'ci-rg-bar' }, el(C.Button, { variant: 'primary', onClick: function () { wst[1](0); ws[1](true); } }, 'Edit the resume guide'), el('span', null, 'Its wording, example resume, steps, callouts and layout are all edited there.')) : null,
+      guide === 'portfolio' ? el('div', { className: 'ci-rg-bar' }, el(C.Button, { variant: 'primary', onClick: openGE }, 'Edit layouts'), el('span', null, gl.now !== gl.saved ? 'Layout changes not published: update the page to make them live.' : 'Move and resize what’s on the example pages.')) : null,
+      ge[0] && window.CIGuideEditor ? el(window.CIGuideEditor.Window, { saved: JSON.parse(gl.now), defaults: (PGLB && PGLB.ex) || {}, types: progs, fmt: fmt, onClose: function () { ge[1](false); },
+        onDone: function (d) { data.dispatch('core/editor').editPost({ meta: { _ci_guide_layout: d } }); ge[1](false); } }) : null,
       ws[0] ? el(ResumeGuideWindow, { l: lay, t: t, steps: steps.map(function (x) { return x.step; }), prog: P, progs: progs, num: info.num, step: wst[0], onClose: function () { ws[1](false); }, onDone: function (dr) {
         var ch = {}; if (!same(dr.l, lay)) ch.l = dr.l; if (!same(dr.t, t)) ch.t = dr.t; if (Object.keys(ch).length) p.setAttributes(ch);
         if (!same(dr.steps, steps.map(function (x) { return x.step; }))) data.dispatch('core/block-editor').replaceInnerBlocks(p.clientId, dr.steps.map(function (st) { return wp.blocks.createBlock('ci/guide-step', { kind: 'resume', step: st }); }), false);
@@ -263,6 +291,12 @@
       changed ? el(C.Button, { variant: 'link', onClick: function () { var all = Object.assign({}, p.all); delete all[p.prog]; p.onChange(all); } }, 'Back to the original layout') : null);
   }
 
+  /* The portfolio's layout changes, in a line. */
+  function glSummary(d) {
+    var n = 0, types = 0;
+    Object.keys(d || {}).forEach(function (t) { var k = 0; ['web', 'pdf'].forEach(function (F) { k += Object.keys((d[t] && d[t][F] && d[t][F].pages) || {}).length; }); if (k) types++; n += k; });
+    return n ? n + ' page' + (n > 1 ? 's' : '') + ' changed from the original layout' + (types > 1 ? ', in ' + types + ' design types' : '') + '.' : 'All pages have their original layout.';
+  }
   /* One line per example for the sidebar: what's changed from the original. */
   function layoutSummary(all, progs) {
     return progs.map(function (x) {

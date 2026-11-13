@@ -50,10 +50,16 @@ all types are included. Add `?pglayout=classic` to the page address to see the c
 | `z` | Stacking: 0 for blocks that were in the normal flow, 1 or more for blocks that were positioned (and so drawn above) |
 | `fit` | 1 if the frame's height follows its content: it gets no fixed height, so a pin or a longer word can grow it |
 | `g` | With `fit`, which way it grows: absent (down), `up` (it was anchored to the bottom of its page) or `mid` (centered) |
+| `lock` | 1: the layout editor won't move or resize it (no effect on the site) |
+| `hide` | 1: not shown on this page |
 
 Each frame's element is drawn by `pgDoc()` as before (wording, drawings, the generators, part tags for pins), then
 given `position:absolute` with these values. Containers between the page and a frame (a split, a grid, the sketch
 progression…) get the class `lay-x` and stop being positioned.
+
+## The layout editor
+
+`assets/js/guide-editor.js` (1.13.0) loads when **Edit layouts** is pressed on the Portfolio guide section. It edits a copy of the `_ci_guide_layout` value; **Done** puts it in the page (`editPost`), and it's saved, with a revision, when the page is updated. A changed page is stored whole under its id, so the site uses it instead of the default (and skips the `tx` check).
 
 ## Changing the code
 

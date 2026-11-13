@@ -146,7 +146,7 @@ add_action( 'enqueue_block_editor_assets', function () {
 	// the site's styles, for previews drawn outside the canvas (the resume layout window)
 	$css = []; foreach ( [ 'assets/css/fonts.css', 'assets/css/site.css' ] as $rel ) { $x = ci_asset( $rel ); $css[] = add_query_arg( 'ver', $x[1], $x[0] ); }
 	if ( ! ci_has_local_inter() ) array_unshift( $css, 'https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap' );
-	wp_add_inline_script( 'ci-editor', 'window.CI_ED = ' . wp_json_encode( [ 'base' => $base, 'fields' => $fields, 'views' => (object) $views, 'pages' => $pages, 'css' => $css ], JSON_UNESCAPED_UNICODE ) . ';', 'before' );
+	wp_add_inline_script( 'ci-editor', 'window.CI_ED = ' . wp_json_encode( [ 'base' => $base, 'fields' => $fields, 'views' => (object) $views, 'pages' => $pages, 'css' => $css, 'guideEditor' => add_query_arg( 'ver', ci_asset( 'assets/js/guide-editor.js' )[1], ci_asset( 'assets/js/guide-editor.js' )[0] ) ], JSON_UNESCAPED_UNICODE ) . ';', 'before' );
 } );
 /* The site's styles inside the editor canvas, so sections look as they do on the site. */
 add_action( 'enqueue_block_assets', function () {
