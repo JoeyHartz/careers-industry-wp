@@ -133,6 +133,7 @@ function cic_reports_hub() {
 	] );
 }
 function cic_settings_hub() {
+	$guides = function_exists( 'ci_guide_settings_form' ) ? [ 'guides' => [ 'Guides', 'ci_guide_settings_form' ] ] : []; // from the theme
 	cic_hub( 'cic-settings', 'Settings', [
 		'accounts'  => [ 'Accounts and sign-in', 'cic_accounts_settings' ],
 		'perms'     => [ 'Permissions', 'cic_accounts_perms' ],
@@ -140,7 +141,7 @@ function cic_settings_hub() {
 		'inquiries' => [ 'Inquiries', 'cic_inquiry_settings_form' ],
 		'email'     => [ 'Email', 'cic_site_settings_page' ],
 		'jobs'      => [ 'Job board feed', 'cic_jobs_settings_page' ],
-	], 'Everything that changes how the site works. The events calendar’s settings are with the events, in <a href="' . esc_url( cic_admin_url( 'cic-events', 'calendar' ) ) . '">Events › Calendar and event pages</a>.' );
+	] + $guides, 'Everything that changes how the site works. The events calendar’s settings are with the events, in <a href="' . esc_url( cic_admin_url( 'cic-events', 'calendar' ) ) . '">Events › Calendar and event pages</a>.' );
 }
 
 /* ---------- Dashboard ---------- */

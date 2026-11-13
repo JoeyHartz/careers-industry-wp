@@ -2361,6 +2361,60 @@ window.CI_SITE = function (CI_IN) {
       '</div>';
   }
 
+  /* ---------- Layout data (1.12.0) ----------
+     Each example page can be drawn from saved layout data: a list of frames with a position and size as percentages
+     of the page. The frames' content still comes from pgDoc() above (so wording, drawings and pins work as before);
+     the data says where each block sits. The defaults (assets/data/pg-layout-<type>.json) are measured from this code
+     by tools/guide-capture.js, so they draw the same pages. A page whose wording or blocks differ from what was
+     measured, or a type whose data hasn't loaded yet, is drawn by the code alone. ?pglayout=classic turns it off. */
+  var PGL = CI.pgLayout || null, PGL_DATA = (PGL && PGL.ex) || {}, PGL_WAIT = {};
+  var PGL_ON = !!(PGL && PGL.mode !== 'classic' && QS.get('pglayout') !== 'classic');
+  function pgKeyOf(P) { for (var k in PGP) if (PGP[k] === P) return k; return 'id'; }
+  function pgTextSig(el) { var t = el.textContent.replace(/\uE000\d+\uE001|\uE002/g, '').replace(/\s+/g, ' ').trim(), h = 5381; for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); }
+  function pgLayData(k, F) {
+    if (!PGL_ON) return null;
+    var d = PGL_DATA[k]; if (!d) { pgLayLoad(k); return null; }
+    var base = d[F]; if (!base || !Array.isArray(base.pages)) return null;
+    var sv = PGL.saved && PGL.saved[k] && PGL.saved[k][F] && PGL.saved[k][F].pages;
+    return sv ? base.pages.map(function (p) { return sv[p.id] ? Object.assign({ saved: true }, sv[p.id]) : p; }) : base.pages;
+  }
+  function pgLayLoad(k) {
+    if (PGL_WAIT[k] || !PGL || !PGL.url || !window.fetch) return; PGL_WAIT[k] = 1;
+    fetch(PGL.url + 'pg-layout-' + encodeURIComponent(k) + '.json' + (PGL.v ? '?ver=' + encodeURIComponent(PGL.v) : ''), { credentials: 'same-origin' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) { PGL_DATA[k] = d; if (!EDIT && pgK() === k) pgRedraw(); }).catch(function () {});
+  }
+  // the example drawn by the code, then each measured page given its frames' positions
+  function pgDocL(P, F) {
+    var html = pgDoc(P, F), pages = pgLayData(pgKeyOf(P), F);
+    if (!pages || typeof document === 'undefined') return html;
+    var tp = document.createElement('template'); tp.innerHTML = html;
+    var at = function (sec, src) { var el = sec; String(src).split('.').forEach(function (i) { el = el && el.children[+i]; }); return el || null; };
+    pages.forEach(function (pg) {
+      var sec = tp.content.querySelector('.rd-sec[data-sec="' + String(pg.id).replace(/[^\w-]/g, '') + '"]'); if (!sec || !Array.isArray(pg.frames) || !pg.frames.length) return;
+      // the blocks must be the ones that were measured: same wording, same structure
+      if (!pg.saved && pg.tx && pgTextSig(sec) !== pg.tx) return;
+      var kids = pg.kids || {}, ok = Object.keys(kids).every(function (p) { var c = p === '' ? sec : at(sec, p); return c && c.children.length === kids[p]; });
+      var els = pg.frames.map(function (f) { return at(sec, f.src); });
+      if (!ok || els.some(function (e) { return !e; })) return;
+      sec.classList.add('lay'); sec.style.height = (+pg.h).toFixed(2) + 'px';
+      Object.keys(kids).forEach(function (p) { if (p !== '') at(sec, p).classList.add('lay-x'); });
+      pg.frames.forEach(function (f, n) {
+        var e = els[n], n4 = function (v) { return (+v || 0).toFixed(4).replace(/\.?0+$/, ''); };
+        e.classList.add('lay-f');
+        // a frame whose height follows its text grows the way it did in the flow: down, up from its bottom, or both ways
+        var v = f.fit && f.g === 'up' ? 'bottom:' + n4(100 - f.y - f.h) + '%' : f.fit && f.g === 'mid' ? 'top:' + n4(+f.y + f.h / 2) + '%;translate:0 -50%' : 'top:' + n4(f.y) + '%';
+        e.style.cssText += ';position:absolute;left:' + n4(f.x) + '%;' + v + ';width:' + n4(f.w) + '%;' + (f.fit ? '' : 'height:' + n4(f.h) + '%;') + 'margin:0;box-sizing:border-box' + (f.z ? ';z-index:' + (+f.z | 0) : '');
+      });
+    });
+    return tp.innerHTML;
+  }
+  // a type's layout arrived after its pages were drawn: draw them again in place (they look the same)
+  function pgRedraw() {
+    var page = $('#pd-page'); if (!page) return;
+    page.innerHTML = pgDocL(pgP(), pgF()); pgPrev = null; pgApply(S.pg || 0, true);
+  }
+
   // the steps: fixed opening and closing steps around the program's own process
   var PG_OPEN = TD('Portfolio guide|Opening steps', [
     { k: 'start', n: 'Start', h: 'Building your <i>portfolio</i>', secs: [], lead: 'Your best work, organized so a reviewer can see how you think.', body: ['<p>Your resume gets someone to open your portfolio. Your portfolio is what gets you the interview: reviewers want to see your best work, and the whole process behind it.</p>', '<p>Each project is a case study that walks from the problem to the finished result, so expect each one to run many pages or screens.</p>', '<p class="muted">Pick a design type and a format above. The example and the tips change to match.</p>'] },
@@ -2401,7 +2455,7 @@ window.CI_SITE = function (CI_IN) {
       '<div class="rg-prog rg-fmt" role="group" aria-label="Portfolio format">' + [['web', 'Website', 'Web'], ['pdf', 'PDF', 'PDF']].map(function (f) { return '<button type="button" data-action="pg-fmt" data-f="' + f[0] + '" aria-pressed="' + (F === f[0]) + '"><span class="pl-l">' + f[1] + '</span><span class="pl-s">' + f[2] + '</span></button>'; }).join('') + '</div></div>' +
       '<ol class="rg-steps" id="pg-steps" aria-label="Jump to a step">' + PG.map(function (s, i) { return '<li><button type="button" data-action="pg-go" data-i="' + i + '"><span class="rg-num">' + String(i).padStart(2, '0') + '</span><span class="rg-lbl">' + esc(s.n) + '</span></button></li>'; }).join('') + '</ol></div>' +
       '<div class="rg-body"><div class="rg-flow" id="pg-flow">' + PG.map(function (s, i) { return '<section class="rg-step" id="pg-s' + i + '" data-i="' + i + '" aria-labelledby="pg-h' + i + '">' + pgStepHtml(s, i, P, F) + '</section>'; }).join('') + '</div>' +
-      '<div class="rg-stage" id="pg-stage" aria-hidden="true"><div class="rd-page pd-page fmt-' + F + '" id="pd-page">' + pgDoc(P, F) + '</div></div></div>' +
+      '<div class="rg-stage" id="pg-stage" aria-hidden="true"><div class="rd-page pd-page fmt-' + F + '" id="pd-page">' + pgDocL(P, F) + '</div></div></div>' +
       '</div>';
   }
 
@@ -3030,7 +3084,7 @@ window.CI_SITE = function (CI_IN) {
         return { html: html, log: KEYLOG };
       },
       guideDoc: function (kind, prog, fmt) {
-        var html = kind === 'resume' ? rgDoc(RGP[prog] || RGP.id) : pgDoc(PGP[prog] || PGP.id, fmt === 'pdf' ? 'pdf' : 'web');
+        var html = kind === 'resume' ? rgDoc(RGP[prog] || RGP.id) : pgDocL(PGP[prog] || PGP.id, fmt === 'pdf' ? 'pdf' : 'web');
         return { html: html, log: KEYLOG };
       },
       progs: function (kind) { return kind === 'resume' ? Object.keys(RGP).map(function (k) { return [k, RGP[k].label]; }) : PG_TYPES.map(function (t) { return [t[0], t[1]]; }); },

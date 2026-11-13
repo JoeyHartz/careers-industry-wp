@@ -1,0 +1,69 @@
+# Portfolio guide layout data
+
+Since 1.12.0 the portfolio guide's example pages are drawn from layout data: for each design type and format, a list
+of pages, each with frames that say where its blocks sit. This file describes the format. The code that reads it is
+`pgDocL()` in `assets/js/site.js`; the code that writes the defaults is `tools/guide-capture.js`; saved changes are
+cleaned by `ci_gl_clean_page()` in `inc/guide-layout.php`.
+
+## Where it lives
+
+| What | Where |
+| --- | --- |
+| Defaults, one file per design type | `assets/data/pg-layout-<type>.json` (`id`, `cmf`, `gd`, `mkt`, `svc`, `uiux`) |
+| Saved changes | post meta `_ci_guide_layout` on the Portfolio page (revisions on; only Administrators can write it, through the REST API) |
+| On or off | option `ci_guide_layouts`: `layout` (default) or `classic`, in Careers & Industry › Settings › Guides |
+
+The Portfolio page includes the `id` (Product Design) defaults inline; the other types' files load when a visitor
+picks that type. Until a file has loaded, those pages are drawn by the code, which looks the same. In the block editor,
+all types are included. Add `?pglayout=classic` to the page address to see the code drawing.
+
+## A default file
+
+```json
+{
+  "v": 1,
+  "type": "id",
+  "web": { "pages": [ PAGE, … ] },
+  "pdf": { "pages": [ PAGE, … ] }
+}
+```
+
+## A page
+
+| Key | Meaning |
+| --- | --- |
+| `id` | The page's section name (`data-sec`): `head`, `grid`, `cover`, a stage's key, `outcome`, `about`, `end` |
+| `w`, `h` | The page's padding box when measured, in px (web pages are 548 or 564 wide; PDF pages are 610 × 471). The page is given height `h`. |
+| `tx` | A short signature of the page's text when measured. If the page's wording has been changed since (in the side panel), the page is drawn by the code instead, so longer text can't overlap. Saved pages skip this check. |
+| `kids` | How many child elements the page and each container between it and its frames had (`""` is the page itself, `"2"` its third child). If the code draws a different structure, the page is drawn by the code instead. |
+| `frames` | The frames, in drawing order |
+
+## A frame
+
+| Key | Meaning |
+| --- | --- |
+| `id` | `<page>-<n>`, unique in the file |
+| `src` | Which element of the page as the code draws it: child indexes from the page, dot-separated (`"3"`, `"2.1"`) |
+| `type` | `image`, `drawing`, `text`, `list`, `quote`, `stat`, `color`, `smart`, `table` or `group` (for the editor; drawing doesn't depend on it) |
+| `role` | The part tag (`data-k`) steps pin, if the element has one |
+| `x`, `y`, `w`, `h` | Position and size, as percentages of the page's padding box (x and w of its width, y and h of its height) |
+| `z` | Stacking: 0 for blocks that were in the normal flow, 1 or more for blocks that were positioned (and so drawn above) |
+| `fit` | 1 if the frame's height follows its content: it gets no fixed height, so a pin or a longer word can grow it |
+| `g` | With `fit`, which way it grows: absent (down), `up` (it was anchored to the bottom of its page) or `mid` (centered) |
+
+Each frame's element is drawn by `pgDoc()` as before (wording, drawings, the generators, part tags for pins), then
+given `position:absolute` with these values. Containers between the page and a frame (a split, a grid, the sketch
+progression…) get the class `lay-x` and stop being positioned.
+
+## Changing the code
+
+After changing how the portfolio examples are drawn, measure them again with the site running locally:
+
+```
+node tools/guide-capture.js http://localhost:8099           # rewrite the files
+node tools/guide-capture.js http://localhost:8099 --check   # only compare
+```
+
+Frame sizes follow the text, so measure with the same fonts as the live site: Inter Tight self-hosted in
+`assets/fonts` (`InterTight-Variable.ttf`), or reachable from Google Fonts. The release workflow runs
+`node tools/guide-capture.js --validate`, which checks that every design type has a well-formed file but can't measure.

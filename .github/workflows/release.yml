@@ -33,6 +33,9 @@ jobs:
       - name: Check site text list is current
         if: steps.v.outputs.exists == 'false'
         run: node tools/site-text.js --check
+      - name: Check portfolio guide layouts
+        if: steps.v.outputs.exists == 'false'
+        run: node tools/guide-capture.js --validate
       - name: Check PHP syntax
         if: steps.v.outputs.exists == 'false'
         run: find careers-industry careers-industry-core -name '*.php' -print0 | xargs -0 -n1 php -l

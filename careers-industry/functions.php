@@ -14,6 +14,7 @@ require_once CI_THEME_DIR . 'inc/pages.php';
 require_once CI_THEME_DIR . 'inc/site-text.php';
 require_once CI_THEME_DIR . 'inc/menus.php';
 require_once CI_THEME_DIR . 'inc/sections.php';
+require_once CI_THEME_DIR . 'inc/guide-layout.php';
 require_once CI_THEME_DIR . 'inc/chrome.php';
 require_once CI_THEME_DIR . 'inc/blocks.php';
 require_once CI_THEME_DIR . 'inc/setup.php';

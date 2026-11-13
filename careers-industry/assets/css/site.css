@@ -413,6 +413,8 @@ i, em { font-style: italic; }
 .pd-bar span { margin-left: 12px; width: 200px; height: 16px; border-radius: 8px; background: #fff; padding-left: 9px; font: 500 8.5px/16px var(--sans); color: #777; }
 .pd-body { padding: 18px 32px 0; }
 .pd-page .rd-sec { margin-bottom: 12px; }
+/* pages drawn from layout data: each frame is placed by its own inline position; containers between a page and its frames stand aside */
+.pd-page .rd-sec.lay .lay-x { position: static !important; }
 .pd-nav { display: flex; justify-content: space-between; align-items: baseline; font: 700 11px/1 var(--sans); color: #111; }
 .pd-nav span { font-weight: 500; color: #555; font-size: 10px; }
 .pd-intro { margin: 20px 0 4px; max-width: 24ch; font: 700 21px/1.12 var(--sans); letter-spacing: -.025em; color: #111; }

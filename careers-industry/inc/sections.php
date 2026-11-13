@@ -140,6 +140,9 @@ add_action( 'enqueue_block_editor_assets', function () {
 	// eyebrow labels above headings aren't shown (1.7.1), so they aren't offered for editing
 	$fields = []; foreach ( ci_text_fields() as $k => $f ) if ( strpos( $k, 'Header & footer|' ) !== 0 && ! in_array( $k, $skip, true ) && ! preg_match( '/(Eyebrow|Page label)$/', $k ) && $k !== 'Pathways|Partner names strip label' ) $fields[] = [ 'k' => $k, 'd' => $f['d'], 'm' => $f['m'], 'html' => $f['html'] ];
 	$pages = []; foreach ( ci_page_defs() as $v => $d ) $pages[ $v ] = $d[0];
+	// the portfolio guide's layouts, all of them, when the Portfolio page is open
+	$pid = (int) ( $GLOBALS['post']->ID ?? 0 );
+	if ( $pid && function_exists( 'ci_gl_front' ) && ( $views[ $pid ] ?? '' ) === 'portfolio' ) $base['pgLayout'] = ci_gl_front( $pid, true );
 	// the site's styles, for previews drawn outside the canvas (the resume layout window)
 	$css = []; foreach ( [ 'assets/css/fonts.css', 'assets/css/site.css' ] as $rel ) { $x = ci_asset( $rel ); $css[] = add_query_arg( 'ver', $x[1], $x[0] ); }
 	if ( ! ci_has_local_inter() ) array_unshift( $css, 'https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap' );
