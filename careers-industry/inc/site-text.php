@@ -19,7 +19,9 @@ function ci_text_fields() {
 	$j = json_decode( (string) @file_get_contents( CI_THEME_DIR . 'inc/site-text.json' ), true );
 	foreach ( (array) ( $j['fields'] ?? [] ) as $x ) {
 		if ( empty( $x['k'] ) ) continue;
-		$f[ $x['k'] ] = [ 'd' => $x['d'], 'm' => $x['m'] ?? null, 'html' => ci_text_is_html( $x['d'] ) ];
+		// the resume guide's wording is all edited with bold, italic and links in its window
+		$rich = strpos( $x['k'], 'Resume guide|' ) === 0 || strpos( $x['k'], 'Resume|Section by section' ) === 0;
+		$f[ $x['k'] ] = [ 'd' => $x['d'], 'm' => $x['m'] ?? null, 'html' => $rich || ci_text_is_html( $x['d'] ) ];
 	}
 	return $f;
 }

@@ -304,6 +304,34 @@
       onKeyDown: function (e) { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } },
       onClick: function (e) { if (!p.passClick) e.stopPropagation(); } });
   }
+  /* Rich text in the side panel: bold, italic, underline and links, from a small bar while it has focus. */
+  var cleanHtml = function (h) { return String(h).replace(/&nbsp;/g, ' ').replace(/ style="[^"]*"/g, '').replace(/<br>$/, '').replace(/<\/?(div|p)[^>]*>/g, ''); };
+  function RichText(p) {
+    var r = useRef(), fs = useState(false), foc = fs[0], lk = useState(null), link = lk[0], keep = useRef(null);
+    useEffect(function () { var n = r.current; if (n && n !== document.activeElement && cleanHtml(n.innerHTML) !== String(p.value == null ? '' : p.value)) n.innerHTML = p.value == null ? '' : p.value; });
+    var cmd = function (c, v) { r.current.focus(); document.execCommand(c, false, v); p.onChange(cleanHtml(r.current.innerHTML)); };
+    var b = function (label, title, fn, style) { return el('button', { type: 'button', title: title, 'aria-label': title, style: style, onMouseDown: function (e) { e.preventDefault(); }, onClick: fn }, label); };
+    var apply = function () {
+      var u = (link || '').trim(), s = window.getSelection(); r.current.focus(); if (keep.current) { s.removeAllRanges(); s.addRange(keep.current); }
+      if (!u) cmd('unlink'); else if (/^(https?:\/\/|mailto:|tel:|#|\/)/i.test(u)) cmd('createLink', u); lk[1](null);
+    };
+    return el('div', { className: 'ci-rt' + (foc || link !== null ? ' on' : '') },
+      p.label ? el('span', { className: 'ci-rt-l' }, p.label) : null,
+      foc || link !== null ? el('div', { className: 'ci-rt-bar' }, link !== null ? [
+          el('input', { key: 'u', type: 'url', value: link, placeholder: 'https://… or #section', 'aria-label': 'Link address', autoFocus: true, onChange: function (e) { lk[1](e.target.value); }, onKeyDown: function (e) { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); apply(); } if (e.key === 'Escape') { e.preventDefault(); lk[1](null); } } }),
+          el('span', { key: 'a' }, b('Apply', 'Apply the link', apply)), el('span', { key: 'c' }, b('Cancel', 'Cancel', function () { lk[1](null); }))
+        ] : [
+          el('span', { key: 'b' }, b('B', 'Bold (Ctrl+B)', function () { cmd('bold'); }, { fontWeight: 800 })),
+          el('span', { key: 'i' }, b('I', 'Italic (Ctrl+I)', function () { cmd('italic'); }, { fontStyle: 'italic' })),
+          el('span', { key: 'n' }, b('U', 'Underline (Ctrl+U)', function () { cmd('underline'); }, { textDecoration: 'underline' })),
+          el('span', { key: 'l' }, b('Link', 'Add or change a link (select words first)', function () { var s = window.getSelection(); keep.current = s.rangeCount ? s.getRangeAt(0).cloneRange() : null; var a = keep.current && (keep.current.startContainer.nodeType === 1 ? keep.current.startContainer : keep.current.startContainer.parentElement).closest('a'); lk[1](a ? a.getAttribute('href') || '' : ''); })),
+          el('span', { key: 'x' }, b('Clear', 'Clear formatting and links', function () { cmd('removeFormat'); cmd('unlink'); }))
+        ]) : null,
+      el('div', { ref: r, className: 'ci-rt-f', contentEditable: true, suppressContentEditableWarning: true, role: 'textbox', 'aria-label': p.label || 'Text', spellCheck: true,
+        onFocus: function () { fs[1](true); }, onBlur: function () { fs[1](false); },
+        onInput: function (e) { p.onChange(cleanHtml(e.currentTarget.innerHTML)); },
+        onKeyDown: function (e) { e.stopPropagation(); if (e.key === 'Enter') e.preventDefault(); } }));
+  }
   var deent = function (x) { var a = document.createElement('textarea'); a.innerHTML = String(x == null ? '' : x); return a.value; };
 
   function ResumeGuideWindow(p) {
@@ -335,7 +363,7 @@
     // ---- the preview page ----
     useEffect(function () {
       var f = frame.current, d = f.contentDocument;
-      d.open(); d.write('<!doctype html><html><head><meta charset="utf-8">' + (ED.css || []).map(function (u) { return '<link rel="stylesheet" href="' + u.replace(/"/g, '&quot;') + '">'; }).join('') +
+      d.open(); d.write('<!doctype html><html data-theme="light" style="color-scheme:light"><head><meta charset="utf-8"><meta name="color-scheme" content="light">' + (ED.css || []).map(function (u) { return '<link rel="stylesheet" href="' + u.replace(/"/g, '&quot;') + '">'; }).join('') +
         '<style>html,body{margin:0;min-height:100%}.ci-pv{position:relative;padding:4px 0 80px}.ci-pv #head{zoom:.8}.ci-pv .rg-head{margin-bottom:24px}' +
         '.ci-g{display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:28px;padding:0 28px;align-items:start}' +
         '.ci-gs .rg-step{opacity:1!important;min-height:0!important;padding:0!important;transform:none!important}.ci-gp{position:relative;padding-right:96px}' +
@@ -348,7 +376,7 @@
         '.rg-ann li{display:flex;align-items:center;gap:4px}.rg-ann .pin{cursor:pointer}.rg-ann .pin:hover{outline:2px solid #1e1e1e;outline-offset:1px}' +
         '.rg-ann .ci-x{border:0!important;min-height:0!important;box-shadow:none!important}.ci-x{flex:none;width:24px;height:24px;border:0;border-radius:4px;background:none;color:#757575;font:400 18px/22px sans-serif;cursor:pointer;padding:0}.ci-x:hover,.ci-x:focus-visible{background:#f0f0f0;color:#cc1818}' +
         '.ci-l{position:absolute;inset:0;pointer-events:none}.ci-tb{position:absolute;display:flex;gap:2px;padding:2px;background:#1e1e1e;border-radius:6px;pointer-events:auto;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.2)}' +
-        '.ci-tb button{border:0;background:none;color:#fff;font:500 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:6px 8px;border-radius:4px;cursor:pointer;white-space:nowrap}.ci-tb button:hover,.ci-tb button:focus-visible{background:#3c3c3c}.ci-tb button:disabled{opacity:.35;cursor:default}.ci-tb .lbl{color:#bbb;font:500 11px/24px sans-serif;padding:0 4px 0 6px}' +
+        '.ci-tb button{border:0;background:none;color:#fff;font:500 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:6px 8px;border-radius:4px;cursor:pointer;white-space:nowrap}.ci-tb button:hover,.ci-tb button:focus-visible{background:#3c3c3c}.ci-tb button:disabled{opacity:.35;cursor:default}.ci-tb .lbl{color:#bbb;font:500 11px/24px sans-serif;padding:0 4px 0 6px}.ci-tb-url{width:220px;border:0;border-radius:4px;padding:5px 8px;font:13px sans-serif}' +
         '.ci-tag{position:absolute;padding:3px 7px;border-radius:4px;background:#1e1e1e;color:#fff;font:500 11px/1.3 sans-serif;pointer-events:none;white-space:nowrap;z-index:6}' +
         '.ci-ghost{position:absolute;z-index:7;pointer-events:none;translate:-50% -50%;width:18px;height:18px;font-size:10px}.ci-it-hl{box-shadow:0 0 0 1px #FF5F05;border-radius:2px}</style></head>' +
         '<body><div class="ci-pv" id="wrap"><div id="head"></div><div class="ci-g"><div class="rg ci-gs"><div class="rg-flow"><section class="rg-step is-on" id="gs"></section></div></div>' +
@@ -373,11 +401,11 @@
       r.log = L.log();
       CUR.t = t; CUR.step = st; process(r.wrap, r.log);
       // step names, leads and callout labels are plain text
-      Array.prototype.forEach.call(r.wrap.querySelectorAll('.ci-edit'), function (w) { var en = r.log[+w.dataset.i]; if (en && en.k === '@step' && en.path && /^(n|lead|ann)$/.test(en.path[0])) w.contentEditable = 'plaintext-only'; });
+      Array.prototype.forEach.call(r.wrap.querySelectorAll('.ci-edit'), function (w) { var en = r.log[+w.dataset.i]; if (en && en.k === '@step' && en.path && /^(n|ann)$/.test(en.path[0])) w.contentEditable = 'plaintext-only'; });
       // {label}-style words in the step's text show the example's own wording, editable in place
       var ex = exGet();
       Array.prototype.forEach.call(r.gs.querySelectorAll('.ci-edit'), function (w) {
-        var en = r.log[+w.dataset.i]; if (!en || en.k !== '@step' || (en.path && /^(n|lead|ann)$/.test(en.path[0]))) return;
+        var en = r.log[+w.dataset.i]; if (!en || en.k !== '@step' || (en.path && /^(n|ann)$/.test(en.path[0]))) return;
         var tw = r.d.createTreeWalker(w, 4), nodes = [], n; while ((n = tw.nextNode())) if (/\{\w+\}/.test(n.nodeValue)) nodes.push(n);
         nodes.forEach(function (n) {
           var frag = r.d.createDocumentFragment();
@@ -451,7 +479,7 @@
       // toolbars live in the overlay layer
       var bar = function (cls) { var b = d.createElement('div'); b.className = 'ci-tb ' + cls; b.style.display = 'none'; r.ly.appendChild(b); return b; };
       var itBar = bar('ci-tb-it'), bBar = bar('ci-tb-b'), sBar = bar('ci-tb-sel'), hot = { it: null, b: null };
-      var btn = function (b, label, title, act, off) { var x = d.createElement('button'); x.type = 'button'; x.textContent = label; x.title = title; x.setAttribute('aria-label', title); x.disabled = !!off; x.addEventListener('mousedown', function (e) { e.preventDefault(); }); x.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); act(); }); b.appendChild(x); };
+      var btn = function (b, label, title, act, off) { var x = d.createElement('button'); x.type = 'button'; x.textContent = label; x.title = title; x.setAttribute('aria-label', title); x.disabled = !!off; x.addEventListener('mousedown', function (e) { e.preventDefault(); }); x.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); act(); }); b.appendChild(x); return x; };
       var listOf = function (it) { var m = /^(\w+)\.(\d+)$/.exec(it.dataset.it); return m ? { k: m[1], n: +m[2] } : null; };
       var editList = function (k, fn) { var ex = exGet(); ex[k] = Array.isArray(ex[k]) ? ex[k].slice() : []; fn(ex[k], ex); exSet(ex); bumpEdit(); redraw(); };
       var showIt = function (it) {
@@ -463,7 +491,7 @@
         btn(itBar, '+ ' + nm[0].toUpperCase() + nm.slice(1), 'Add a ' + nm + ' below this one', function () { editList(L.k, function (a) { a.splice(L.n + 1, 0, clone(RS_TPL[L.k])); }); });
         btn(itBar, '×', len > 1 ? 'Remove this ' + nm : 'The last ' + nm + ' can’t be removed (hide the section in Layout instead)', function () { editList(L.k, function (a) { a.splice(L.n, 1); }); }, len < 2);
         it.classList.add('ci-it-hl'); var q = rel(it), pg = rel(r.page);
-        itBar.style.display = ''; itBar.style.left = (pg.r + 8) + 'px'; itBar.style.top = q.t + 'px'; itBar.style.flexDirection = 'column';
+        itBar.style.display = ''; itBar.style.left = Math.min(q.r + 2, pg.r - 2) + 'px'; itBar.style.top = q.t + 'px'; itBar.style.flexDirection = 'column';
       };
       var showB = function (li) {
         hot.b = li; if (!li) { bBar.style.display = 'none'; return; }
@@ -485,29 +513,54 @@
         var box = rg.getBoundingClientRect(), wb = r.wrap.getBoundingClientRect();
         return { code: '~' + sa.dataset.sec + ':' + words, words: words, l: box.left - wb.left, t: box.top - wb.top };
       };
+      var richHost = function () { var sl = W.getSelection(); if (!sl.rangeCount || sl.isCollapsed) return null; var n = sl.anchorNode, e = n && (n.nodeType === 1 ? n : n.parentElement), w = e && e.closest('.ci-edit'); return w && w.contentEditable === 'true' ? w : null; };
+      var fmt = function (c, v) { d.execCommand(c, false, v); setTimeout(showSel, 0); };
+      var linking = false;
+      var linkUi = function () {
+        linking = true;
+        var sl = W.getSelection(), keep = sl.rangeCount ? sl.getRangeAt(0).cloneRange() : null, a = keep && (keep.startContainer.nodeType === 1 ? keep.startContainer : keep.startContainer.parentElement).closest('a');
+        sBar.innerHTML = ''; var inp = d.createElement('input'); inp.type = 'url'; inp.placeholder = 'https://… or #section'; inp.value = a ? a.getAttribute('href') || '' : ''; inp.setAttribute('aria-label', 'Link address'); inp.className = 'ci-tb-url'; sBar.appendChild(inp);
+        var apply = function () { var u = inp.value.trim(); if (keep) { var s2 = W.getSelection(); s2.removeAllRanges(); s2.addRange(keep); } if (!u) d.execCommand('unlink'); else if (/^(https?:\/\/|mailto:|tel:|#|\/)/i.test(u)) d.execCommand('createLink', false, u); linking = false; sBar.style.display = 'none'; };
+        btn(sBar, 'Apply', 'Apply the link', apply); btn(sBar, 'Cancel', 'Cancel', function () { linking = false; sBar.style.display = 'none'; });
+        inp.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); apply(); } if (e.key === 'Escape') { e.preventDefault(); linking = false; sBar.style.display = 'none'; } });
+        setTimeout(function () { inp.focus(); }, 0);
+      };
       var showSel = function () {
-        var s = canPin && !pickRef.current ? selInfo() : null; if (!s) { sBar.style.display = 'none'; return; }
+        if (linking) return;
+        var s = canPin && !pickRef.current ? selInfo() : null, w = !pickRef.current && richHost(); if (!s && !w) { sBar.style.display = 'none'; return; }
         var ann = annGet(); sBar.innerHTML = '';
+        if (w) {
+          btn(sBar, 'B', 'Bold (Ctrl+B)', function () { fmt('bold'); }).style.fontWeight = '800'; btn(sBar, 'I', 'Italic (Ctrl+I)', function () { fmt('italic'); }).style.fontStyle = 'italic'; btn(sBar, 'U', 'Underline (Ctrl+U)', function () { fmt('underline'); }).style.textDecoration = 'underline';
+          btn(sBar, 'Link', 'Add or change a link', linkUi); btn(sBar, 'Clear', 'Clear formatting and links', function () { fmt('removeFormat'); fmt('unlink'); });
+        }
+        if (!s) { var rg0 = W.getSelection().getRangeAt(0).getBoundingClientRect(), wb0 = r.wrap.getBoundingClientRect(); sBar.style.display = ''; sBar.style.left = Math.max(0, rg0.left - wb0.left) + 'px'; sBar.style.top = Math.max(0, rg0.top - wb0.top - 34) + 'px'; return; }
+        if (w) { var sp = d.createElement('span'); sp.className = 'lbl'; sp.textContent = '|'; sBar.appendChild(sp); }
         btn(sBar, '+ Callout on this text', 'Add a callout on the selected words', function () { var a = annGet(); a.push([s.code, s.words.length > 40 ? s.words.slice(0, 40) + '…' : s.words]); W.getSelection().removeAllRanges(); annSet(a, a.length - 1); });
         if (ann.length) { var lb = d.createElement('span'); lb.className = 'lbl'; lb.textContent = 'Move'; sBar.appendChild(lb); ann.forEach(function (x, i) { btn(sBar, String(i + 1), 'Move callout ' + (i + 1) + ' to the selected words', function () { var a = annGet(); a[i][0] = s.code; W.getSelection().removeAllRanges(); annSet(a); }); }); }
         sBar.style.display = ''; sBar.style.left = Math.max(0, s.l) + 'px'; sBar.style.top = Math.max(0, s.t - 34) + 'px';
       };
+      // the toolbars stay up for half a second after the mouse leaves an entry, so it can reach them
+      var hideT = null, last = { it: null, li: null };
       var move = function (e) {
         if (drag) return;
-        if (e.target.closest && e.target.closest('.ci-tb')) return;
+        if (e.target.closest && e.target.closest('.ci-tb')) { clearTimeout(hideT); return; }
         if (pickRef.current) { showIt(null); showB(null); return; }
-        var it = e.target.closest && e.target.closest('.rd-page .rd-it'); if (it !== hot.it) showIt(it);
-        var li = e.target.closest && e.target.closest('.rd-page li[data-b]'); if (li !== hot.b) showB(li);
+        var it = e.target.closest && e.target.closest('.rd-page .rd-it'), li = e.target.closest && e.target.closest('.rd-page li[data-b]');
+        last = { it: it, li: li };
+        if (it && it !== hot.it) showIt(it);
+        if (li && li !== hot.b) showB(li);
+        if ((!it && hot.it) || (!li && hot.b)) { clearTimeout(hideT); hideT = setTimeout(function () { if (!last.it) showIt(null); if (!last.li) showB(null); }, 500); }
+        else if (it || li) clearTimeout(hideT);
       };
-      var leave = function (e) { if (!e.relatedTarget) { showIt(null); showB(null); } };
+      var leave = function (e) { if (!e.relatedTarget) { clearTimeout(hideT); hideT = setTimeout(function () { showIt(null); showB(null); }, 500); } };
       // clicks: callout numbers and ×, bullet-strength chips, sections (Layout tab)
       var click = function (e) {
         var t = e.target;
         var rm = t.closest && t.closest('[data-rm]'); if (rm) { e.preventDefault(); var a = annGet(); a.splice(+rm.dataset.rm, 1); annSet(a); return; }
         var re = t.closest && t.closest('.rg-ann .pin'); if (re) { e.preventDefault(); pk[1]({ move: +re.dataset.re }); return; }
         var chip = t.closest && t.closest('.obb .chip'); if (chip && +chip.dataset.k !== exK) { xs[1](+chip.dataset.k); return; }
-        if (t.closest && (t.closest('.ci-edit') || t.closest('.ci-tb'))) return;
-        var sec = t.closest && t.closest('.rd-page .rd-sec'); if (sec && sec.dataset.sec !== 'header') ls[1](sec.dataset.sec);
+        if (t.closest && t.closest('.ci-tb')) return;
+        var sec = t.closest && t.closest('.rd-page .rd-sec'); if (sec) ls[1](sec.dataset.sec);
       };
       var up = function () { setTimeout(showSel, 0); };
       // dragging a pin anywhere in a lit section
@@ -574,9 +627,9 @@
     // Layout tab: hovering a row outlines its section
     useEffect(function () {
       var r = R.current; if (!ready) return;
-      Array.prototype.forEach.call(r.page.querySelectorAll('.rd-sec'), function (x) { x.classList.toggle('ci-pv-hl', tab === 'layout' && x.dataset.sec === (hov || sel)); });
+      Array.prototype.forEach.call(r.page.querySelectorAll('.rd-sec'), function (x) { x.classList.toggle('ci-pv-hl', tab !== 'steps' && x.dataset.sec === (hov || sel)); });
     }, [hov, sel, tab, ready, redraws, prog, si, JSON.stringify(D.current.l)]);
-    useEffect(function () { var row = sel && document.querySelector('.ci-rl-modal .ci-rl-row[data-sec="' + sel + '"]'); if (row) row.scrollIntoView({ block: 'nearest' }); }, [sel]);
+    useEffect(function () { var row = tab === 'layout' && sel && document.querySelector('.ci-rl-modal .ci-rl-row[data-sec="' + sel + '"]'); if (row) row.scrollIntoView({ block: 'nearest' }); }, [sel, tab]);
 
     // ---- closing ----
     var askClose = function () { if (pickRef.current) { pk[1](null); return; } if (JSON.stringify(D.current) !== init.current) cs[1](true); else p.onClose(); };
@@ -617,6 +670,48 @@
     var layoutTab = el('div', { className: 'ci-rg-tab' },
       el('p', { className: 'ci-pf-d' }, 'Click a section in the preview to find it in the list.'),
       el(ResumeLayoutPanel, { all: D.current.l, prog: prog, label: strip(String(ex.label || '')), onChange: function (nl) { D.current.l = nl; bumpEdit(); }, hover: hs[1], sel: sel }));
+    // ---- Section tab: everything in the selected section, as fields ----
+    var softT = useRef(null), soft = function () { clearTimeout(softT.current); softT.current = setTimeout(redraw, 250); };
+    var SEC_LIST = { experience: 'jobs', projects: 'projs', publications: 'pubs', research: 'ress', awards: 'awards', involvement: 'invs', skills: 'skills', education: 'edu' };
+    var SEC_FIELDS = { jobs: [['role', 'Job title'], ['co', 'Company'], ['dates', 'Dates']], projs: [['name', 'Project'], ['sponsor', 'Sponsor or course'], ['date', 'Date']], pubs: [[null, 'Entry']],
+      ress: [['name', 'Title'], ['link', 'Link'], ['year', 'Year']], awards: [[0, 'Given by'], [1, 'Award'], [2, 'Year']], invs: [['role', 'Role'], ['org', 'Organization'], ['dates', 'Dates']],
+      skills: [[0, 'Group'], [1, 'Skills (separate with commas)']], edu: [['uni', 'School'], ['deg', 'Degree'], ['dates', 'Dates'], ['gpa', 'GPA line (empty hides it)'], ['courses', 'Courses line (empty hides it)']] };
+    var HEAD_KEY = { experience: 'Experience', projects: 'Projects', research: 'Research', awards: 'Awards', involvement: 'Involvement', skills: 'Skills', education: 'Education' };
+    var HEADER_KEYS = [['Name', 'Name'], ['Website', 'Website'], ['Phone', 'Phone'], ['Email', 'Email'], ['LinkedIn', 'LinkedIn']];
+    var exEdit = function (fn, now) { var e = exGet(); fn(e); exSet(e); bumpEdit(); if (now) redraw(); else soft(); };
+    var tEdit = function (k, v) { tSet(k, null, v); bumpEdit(); soft(); };
+    var sectionTab = function () {
+      var sec = sel || 'experience', e = exGet(), list = SEC_LIST[sec], items = list ? (e[list] || []) : [], nm = RS_LIST_NAMES[list] || 'entry', NM = nm[0].toUpperCase() + nm.slice(1);
+      var L = META.resumeLayout(prog, D.current.l), lay = function (k, on) { var n = { order: L.order.slice(1), hidden: L.hidden, side: L.side, cols: L.cols, spacing: L.spacing, scale: L.scale }; n[k] = n[k].filter(function (x) { return x !== sec; }); if (on) n[k].push(sec); var all = Object.assign({}, D.current.l); all[prog] = n; D.current.l = all; bumpEdit(); };
+      var getF = function (it, f) { return f == null ? it : it[f]; }, setF = function (n, f, v) { exEdit(function (x) { if (f == null) x[list][n] = v; else { x[list][n] = Array.isArray(x[list][n]) ? x[list][n].slice() : Object.assign({}, x[list][n]); x[list][n][f] = v; } }); };
+      var mv = function (n, to) { exEdit(function (x) { x[list].splice(to, 0, x[list].splice(n, 1)[0]); }, true); };
+      return el('div', { className: 'ci-rg-tab ci-sx' },
+        el(C.SelectControl, { label: 'Section', value: sec, options: META.resumeSections().map(function (x) { return { label: x[1], value: x[0] }; }), onChange: function (v) { ls[1](v); }, __nextHasNoMarginBottom: true }),
+        el('p', { className: 'ci-pf-d' }, 'Or click a section in the preview. Everything here is also editable on the preview itself.'),
+        sec === 'header' ? null : el('div', { className: 'ci-rl-opts ci-sx-opts' },
+          el(C.CheckboxControl, { label: 'Show in this example', checked: L.hidden.indexOf(sec) < 0, onChange: function (v) { lay('hidden', !v); }, __nextHasNoMarginBottom: true }),
+          L.cols === 2 ? el(C.CheckboxControl, { label: 'Side column', checked: L.side.indexOf(sec) > -1, onChange: function (v) { lay('side', v); }, __nextHasNoMarginBottom: true }) : null),
+        sec === 'header' ? HEADER_KEYS.map(function (x) { var k = 'Resume guide|Example resume › ' + x[0]; return el(RichText, { key: prog + k, label: x[1] + ' (both examples)', value: tGet(k), onChange: function (v) { tEdit(k, v); } }); })
+          : sec === 'publications' ? el(RichText, { key: prog + 'pubT', label: 'Heading (this example)', value: e.pubT, onChange: function (v) { exEdit(function (x) { x.pubT = v; }); } })
+          : el(RichText, { key: prog + sec + 'h', label: 'Heading (both examples)', value: tGet('Resume guide|Example resume › ' + HEAD_KEY[sec] + ' heading'), onChange: function (v) { tEdit('Resume guide|Example resume › ' + HEAD_KEY[sec] + ' heading', v); } }),
+        list ? items.map(function (it, n) {
+          return el('div', { key: prog + list + n + ':' + items.length, className: 'ci-sx-card' },
+            el('div', { className: 'ci-sx-h' }, el('b', null, NM + ' ' + (n + 1)),
+              el(C.Button, { icon: 'arrow-up-alt2', size: 'small', label: 'Move ' + nm + ' ' + (n + 1) + ' up', disabled: n === 0, onClick: function () { mv(n, n - 1); } }),
+              el(C.Button, { icon: 'arrow-down-alt2', size: 'small', label: 'Move ' + nm + ' ' + (n + 1) + ' down', disabled: n === items.length - 1, onClick: function () { mv(n, n + 1); } }),
+              el(C.Button, { icon: 'trash', size: 'small', label: 'Remove ' + nm + ' ' + (n + 1), disabled: items.length < 2, onClick: function () { exEdit(function (x) { x[list].splice(n, 1); }, true); } })),
+            SEC_FIELDS[list].map(function (f) { return el(RichText, { key: String(f[0]), label: f[1], value: getF(it, f[0]) || '', onChange: function (v) { setF(n, f[0], v); } }); }),
+            it && Array.isArray(it.b) ? el('div', { className: 'ci-sx-bl' }, el('span', { className: 'ci-rt-l' }, 'Bullets'),
+              it.b.map(function (bt, j) {
+                return el('div', { key: j + ':' + it.b.length, className: 'ci-sx-b' },
+                  el(RichText, { value: bt, label: 'Bullet ' + (j + 1), onChange: function (v) { exEdit(function (x) { x[list][n] = Object.assign({}, x[list][n]); x[list][n].b = x[list][n].b.slice(); x[list][n].b[j] = v; }); } }),
+                  el(C.Button, { icon: 'no-alt', size: 'small', label: 'Remove bullet ' + (j + 1), disabled: it.b.length < 2, onClick: function () { exEdit(function (x) { x[list][n] = Object.assign({}, x[list][n]); x[list][n].b = x[list][n].b.slice(); x[list][n].b.splice(j, 1); }, true); } }));
+              }),
+              el(C.Button, { variant: 'link', onClick: function () { exEdit(function (x) { x[list][n] = Object.assign({}, x[list][n]); x[list][n].b = x[list][n].b.concat(['New bullet']); }, true); } }, '+ Add a bullet')) : null);
+        }) : null,
+        list ? el(C.Button, { variant: 'secondary', icon: 'plus', onClick: function () { exEdit(function (x) { x[list] = (x[list] || []).concat([clone(RS_TPL[list])]); }, true); } }, 'Add a ' + nm) : null,
+        sec === 'education' ? el(RichText, { key: prog + 'cert', label: 'Certification line (empty hides it)', value: e.cert || '', onChange: function (v) { exEdit(function (x) { x.cert = v; }); } }) : null);
+    };
     var progLabel = function (k) { var x = p.progs.filter(function (y) { return y[0] === k; })[0]; return strip(x ? x[1] : k); };
     return el(C.Modal, { title: 'Resume guide', isFullScreen: true, isDismissible: false, shouldCloseOnEsc: false, shouldCloseOnClickOutside: false, onRequestClose: function () {}, className: 'ci-rl-modal',
         headerActions: el(C.Button, { icon: 'no-alt', label: 'Close', onClick: askClose }) },
@@ -628,10 +723,10 @@
           })),
           el('p', { className: 'ci-pf-d ci-rg-names' }, 'This example is called ', el(EditableText, { key: prog + 'l', value: deent(strip(String(ex.label || ''))), label: 'Example name', onChange: function (v) { var e = exGet(); e.label = v; exSet(e); bumpEdit(); } }),
             ' (on phones: ', el(EditableText, { key: prog + 's', value: deent(strip(String(ex.short || ''))), label: 'Short name', onChange: function (v) { var e = exGet(); e.short = v; exSet(e); bumpEdit(); } }), ').'),
-          el('div', { className: 'ci-rg-tabs', role: 'tablist' }, [['steps', 'Steps and callouts'], ['layout', 'Layout']].map(function (x) {
+          el('div', { className: 'ci-rg-tabs', role: 'tablist' }, [['steps', 'Steps and callouts'], ['section', 'Section'], ['layout', 'Layout']].map(function (x) {
             return el('button', { key: x[0], type: 'button', role: 'tab', 'aria-selected': tab === x[0], className: 'ci-rg-tabb' + (tab === x[0] ? ' on' : ''), onClick: function () { tb[1](x[0]); } }, x[1]);
           })),
-          tab === 'steps' ? stepsTab : layoutTab,
+          tab === 'steps' ? stepsTab : tab === 'section' ? sectionTab() : layoutTab,
           el('div', { className: 'ci-rl-foot' },
             el(C.Button, { variant: 'tertiary', onClick: askClose }, 'Cancel'),
             el(C.Button, { variant: 'primary', onClick: function () { p.onDone(D.current); } }, changed ? 'Done' : 'Close')))),

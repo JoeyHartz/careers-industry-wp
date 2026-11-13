@@ -72,12 +72,12 @@ function ci_clean_t( $t ) {
 	}
 	return $out;
 }
-/** A guide step: the step name, lead and highlight labels are shown as plain text; the rest takes simple HTML. */
+/** A guide step: the step name and callout labels are shown as plain text; the rest (lead included, since 1.11.4) takes simple HTML. */
 function ci_clean_step( $st ) {
 	$c = [];
 	foreach ( (array) $st as $k => $v ) {
 		if ( ! preg_match( '/^[a-z][a-z0-9_]{0,20}$/i', (string) $k ) ) continue;
-		$plain = in_array( $k, [ 'n', 'lead', 'k' ], true ) || ( $k === 'ann' );
+		$plain = in_array( $k, [ 'n', 'k' ], true ) || ( $k === 'ann' );
 		$x = ci_text_clean( $v, ! $plain, null );
 		if ( $x !== null ) $c[ $k ] = $x;
 	}
