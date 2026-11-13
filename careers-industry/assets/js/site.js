@@ -43,7 +43,7 @@ window.CI_SITE = function (CI_IN) {
   /* In the editor, text comes back wrapped in invisible markers so the block can make it editable in place. */
   var KEYLOG = [], MK = '\uE000', MM = '\uE001', ME_ = '\uE002';
   function mark(s, k, path, d) { if (!EDIT || !CI.mark) return s; KEYLOG.push({ k: k, path: path, d: d }); return MK + (KEYLOG.length - 1) + MM + s + ME_; }
-  var isCode = function (s) { return /^[a-z0-9_#.\-]{0,14}$/.test(s); };
+  var isCode = function (s) { return /^[a-z0-9_#.\-]{0,14}$/.test(s) && !/^\d{2,}$/.test(s); }; // years and other numbers are wording
   function markDeep(v, k, path, d) {
     if (typeof v === 'string') return isCode(v) ? v : mark(v, k, path, d);
     if (Array.isArray(v)) return v.map(function (x, i) { return markDeep(x, k, path.concat(i), d); });
@@ -1396,16 +1396,16 @@ window.CI_SITE = function (CI_IN) {
   /* ================= RESUME GUIDE (click-through, built from the resume workshop) ================= */
   // Example resumes per program. Names, numbers and companies are illustrative.
   var RGP = {
-    id: TD('Resume guide|Industrial Design example', {
+    id: rsNorm(TD('Resume guide|Industrial Design example', {
       label: 'Industrial Design', short: 'ID', guide: 1,
-      exp: { role: 'Industrial Design Intern,', co: 'Fathom Product Studio', dates: 'June 2024 - August 2024',
+      jobs: [{ role: 'Industrial Design Intern,', co: 'Fathom Product Studio', dates: 'June 2024 - August 2024',
         b: ['Sketched 60+ thumbnails and refined 3 concepts for a countertop blender refresh, presented at two client reviews', 'Built SolidWorks models and KeyShot renderings to explore 8 color and finish options', 'Made foam and 3D-printed appearance models with the model shop to test grip and button placement'] },
-      exp2: { role: 'Shop Assistant,', co: 'School of Art &amp; Design Wood &amp; Metal Shop', dates: 'August 2023 - Present', b: ['Train 100+ students a semester on band saws, lathes and laser cutters, and keep the shop running safely during open hours'] },
-      proj: { name: 'Wearables for First Responders,', sponsor: 'sponsored by [Company]', date: 'December 2024', b: 'Led research with 8 firefighters and developed a heat-alert armband through 4 rounds of foam and 3D-printed prototypes; case study at yourname.com/wearables' },
-      pubT: 'Publications', pub: 'Flood Heaton, R., &amp; McDonagh, D. (2017). Can Timelessness through Prototypicality support sustainability? A strategy for product designers. The Design Journal, 20(sup1), S110–S121.',
-      res: { name: 'Independent Study: Recycled Plastics for Small Appliances,', link: 'yourname.com/materials,', year: '2025', b: 'Tested 5 recycled resins for strength and finish, and documented a material guide for future studio projects' },
+      { role: 'Shop Assistant,', co: 'School of Art &amp; Design Wood &amp; Metal Shop', dates: 'August 2023 - Present', b: ['Train 100+ students a semester on band saws, lathes and laser cutters, and keep the shop running safely during open hours'] }],
+      projs: [{ name: 'Wearables for First Responders,', sponsor: 'sponsored by [Company]', date: 'December 2024', b: ['Led research with 8 firefighters and developed a heat-alert armband through 4 rounds of foam and 3D-printed prototypes; case study at yourname.com/wearables'] }],
+      pubT: 'Publications', pubs: ['Flood Heaton, R., &amp; McDonagh, D. (2017). Can Timelessness through Prototypicality support sustainability? A strategy for product designers. The Design Journal, 20(sup1), S110–S121.'],
+      ress: [{ name: 'Independent Study: Recycled Plastics for Small Appliances,', link: 'yourname.com/materials,', year: '2025', b: ['Tested 5 recycled resins for strength and finish, and documented a material guide for future studio projects'] }],
       awards: [['Industrial Designers Society of America,', 'Student Merit Award,', '2025'], ['Core77 Design Awards,', 'Student Notable,', '2024']],
-      inv: { role: 'Vice President,', org: 'IDSA Student Chapter, University of Illinois', dates: 'September 2023 - May 2025', b: ['Organized 4 portfolio nights that connected 60+ students with visiting designers', 'Ran weekly sketch sessions for first-year students'] },
+      invs: [{ role: 'Vice President,', org: 'IDSA Student Chapter, University of Illinois', dates: 'September 2023 - May 2025', b: ['Organized 4 portfolio nights that connected 60+ students with visiting designers', 'Ran weekly sketch sessions for first-year students'] }],
       skills: [['Design', 'Sketching, Ideation, Human-Centered Design, Prototyping, Model Making, CMF, User Research, Storyboards'], ['Technical', 'SolidWorks, Rhino, KeyShot, Adobe Illustrator, Adobe Photoshop, Woodworking, Metalworking'], ['Leadership', 'Communication, Collaboration, Public Presentation, Project Management']],
       edu: [{ uni: 'University of Illinois Urbana-Champaign', deg: 'Bachelor of Fine Arts in Industrial Design', dates: 'August 2021 - May 2025', gpa: 'GPA: 3.91/4.0 · Minor in Business', courses: 'Relevant Courses: Industrial Design I–VI, Design Drawing, Sustainability &amp; Manufacturing, Human-Centered Product Design, Design Thinking/Need-Finding, CAD, Product Innovation' }],
       cert: 'Certification: Certified SolidWorks Associate (CSWA), 2024',
@@ -1422,17 +1422,17 @@ window.CI_SITE = function (CI_IN) {
         ['Best', [['x', 'Designed and manufactured a modular desk caddy for dorm rooms'], ['', ', '], ['y', 'selling 38 of 40 units at a studio sale day'], ['', ', '], ['z', 'by surveying 30 students, prototyping 3 versions and thermoforming trays for CNC-milled birch bases'], ['', '.']], 'Adds how you did it, so the reader sees your process and skills.']
       ],
       pdf: true
-    }),
-    gd: TD('Resume guide|Graphic Design example', {
+    })),
+    gd: rsNorm(TD('Resume guide|Graphic Design example', {
       label: 'Graphic Design', short: 'GD', guide: 0,
-      exp: { role: 'Graphic Design Intern,', co: 'Kettle &amp; Pine Creative', dates: 'May 2024 - August 2024',
+      jobs: [{ role: 'Graphic Design Intern,', co: 'Kettle &amp; Pine Creative', dates: 'May 2024 - August 2024',
         b: ['Designed 40+ social posts and 2 email campaigns for a regional coffee roaster, working within its brand guidelines', 'Built print-ready files for 3 seasonal coffee bags and checked press proofs with the printer', 'Pitched concepts in weekly creative reviews and revised layouts based on art director feedback'] },
-      exp2: { role: 'Student Graphic Designer,', co: 'Campus Recreation', dates: 'August 2023 - Present', b: ['Design posters, digital signage and Instagram graphics for 15+ fitness and intramural programs each semester'] },
-      proj: { name: 'Wayfinding for a Public Library,', sponsor: 'Senior studio', date: 'December 2024', b: 'Designed a bilingual system of 40+ signs and tested it with 12 library visitors; case study at yourname.com/wayfinding' },
-      pubT: 'Exhibitions', pub: 'BFA Senior Exhibition, Krannert Art Museum, Champaign, IL, 2025 · Juried Student Show, [Gallery], 2024',
-      res: { name: 'Independent Study: Type and Readability on Transit Signs,', link: 'yourname.com/type-study,', year: '2024', b: 'Compared 6 typefaces at distance and speed with 20 riders, and summarized findings in a printed specimen' },
+      { role: 'Student Graphic Designer,', co: 'Campus Recreation', dates: 'August 2023 - Present', b: ['Design posters, digital signage and Instagram graphics for 15+ fitness and intramural programs each semester'] }],
+      projs: [{ name: 'Wayfinding for a Public Library,', sponsor: 'Senior studio', date: 'December 2024', b: ['Designed a bilingual system of 40+ signs and tested it with 12 library visitors; case study at yourname.com/wayfinding'] }],
+      pubT: 'Exhibitions', pubs: ['BFA Senior Exhibition, Krannert Art Museum, Champaign, IL, 2025 · Juried Student Show, [Gallery], 2024'],
+      ress: [{ name: 'Independent Study: Type and Readability on Transit Signs,', link: 'yourname.com/type-study,', year: '2024', b: ['Compared 6 typefaces at distance and speed with 20 riders, and summarized findings in a printed specimen'] }],
       awards: [['Type Directors Club,', 'Certificate of Typographic Excellence (Student),', '2024'], ['AIGA Student Show,', 'Selected Work,', '2025']],
-      inv: { role: 'President,', org: 'AIGA Student Group, University of Illinois', dates: 'September 2023 - May 2025', b: ['Led a team of 6 to plan talks, studio visits and a zine that reached 200+ students', 'Coordinated pro bono design for 2 campus nonprofits'] },
+      invs: [{ role: 'President,', org: 'AIGA Student Group, University of Illinois', dates: 'September 2023 - May 2025', b: ['Led a team of 6 to plan talks, studio visits and a zine that reached 200+ students', 'Coordinated pro bono design for 2 campus nonprofits'] }],
       skills: [['Design', 'Typography, Branding &amp; Identity, Layout, Illustration, Packaging, Motion Graphics, Print Production'], ['Technical', 'Adobe InDesign, Adobe Illustrator, Adobe Photoshop, Adobe After Effects, Figma'], ['Leadership', 'Art Direction, Client Communication, Collaboration, Public Presentation']],
       edu: [{ uni: 'University of Illinois Urbana-Champaign', deg: 'Bachelor of Fine Arts in Graphic Design', dates: 'August 2021 - May 2025', gpa: 'GPA: 3.78/4.0 · Minor in Marketing', courses: 'Relevant Courses: Typography I–II, Visual Communication, Branding Systems, Interaction Design, Print Production, Motion Design' }],
       cert: 'Certification: Adobe Certified Professional in Print &amp; Digital Media Publication (InDesign), 2024',
@@ -1448,7 +1448,7 @@ window.CI_SITE = function (CI_IN) {
         ['Better', [['x', 'Designed the identity and packaging for a local bakery'], ['', ', '], ['y', 'helping lift weekend sales of packaged loaves 25%'], ['', '.']], 'Adds the result, so the reader knows it mattered.'],
         ['Best', [['x', 'Designed the identity and packaging for a local bakery'], ['', ', '], ['y', 'helping lift weekend sales of packaged loaves 25%'], ['', ', '], ['z', 'by surveying 60 shoppers, testing 3 label systems and building print-ready dielines the staff use in-house'], ['', '.']], 'Adds how you did it, so the reader sees your process and skills.']
       ]
-    })
+    }))
   };
   /* Guide text templates: {label}, {verbs} etc. fill in from the program's example; {arrow} is an arrow;
      [pdf: …] / [web: …] show only for that portfolio format; [degrees: …] when the example lists several degrees;
@@ -1484,23 +1484,87 @@ window.CI_SITE = function (CI_IN) {
       cols: L.cols === 2 ? 2 : 1, spacing: RS_SP.indexOf(L.spacing) > -1 ? L.spacing : 'standard', scale: RS_TY.indexOf(L.scale) > -1 ? L.scale : 'standard' };
   }
   function rsClass(L) { return 'rl rl-sp-' + L.spacing + ' rl-ty-' + L.scale + (L.cols === 2 && L.side.some(function (k) { return L.hidden.indexOf(k) < 0; }) ? ' rl-c2' : ''); }
+  /* Callouts (pins) on the example. A pin points at a tagged part ("role"), a point in a section ("@experience:40:62",
+     percent of the section's width and height) or a phrase in it ("~experience:Fathom Product Studio"). Returns, per pin,
+     the elements it marks. Drawn the same way on the live site and in the editor. */
+  function rgPinClear(page) {
+    $$('.pin', page).forEach(function (p) { p.remove(); });
+    $$('.rd-tx', page).forEach(function (w) { var p = w.parentNode; while (w.firstChild) p.insertBefore(w.firstChild, w); p.removeChild(w); p.normalize(); });
+    $$('[data-ai]', page).forEach(function (el) { el.removeAttribute('data-ai'); });
+    $$('.mk, .hl', page).forEach(function (el) { el.classList.remove('mk', 'hl'); });
+  }
+  function rgFind(sec, words) {
+    var d = sec.ownerDocument, tw = d.createTreeWalker(sec, 4), n;
+    while ((n = tw.nextNode())) {
+      if (n.parentNode.closest('.pin')) continue;
+      var i = n.nodeValue.indexOf(words); if (i < 0) continue;
+      var mid = n.splitText(i); mid.splitText(words.length);
+      var w = d.createElement('span'); w.className = 'rd-tx'; mid.parentNode.insertBefore(w, mid); w.appendChild(mid); return w;
+    }
+    // words that cross tags (bold into plain): the smallest element holding them all
+    var best = null;
+    $$('*', sec).forEach(function (el) { if (!el.closest('.pin') && el.textContent.indexOf(words) > -1) best = el; });
+    return best;
+  }
+  function rgPins(page, ann, anim) {
+    var d = page.ownerDocument, out = [];
+    (Array.isArray(ann) ? ann : []).forEach(function (a, k) {
+      var code = String((a && a[0]) || ''), els = [], m, sec;
+      var pin = function (host, extra) { var p = d.createElement('span'); p.className = 'pin' + (extra || ''); p.setAttribute('data-ai', k); p.setAttribute('contenteditable', 'false'); if (anim) p.style.animationDelay = (250 + k * 70) + 'ms'; p.textContent = k + 1; host.insertBefore(p, extra ? null : host.firstChild); return p; };
+      var mark = function (el) { el.classList.add('mk'); el.setAttribute('data-ai', ((el.getAttribute('data-ai') || '') + ' ' + k).trim()); els.push(el); pin(el); };
+      if ((m = /^@([a-z]+):(-?[\d.]+):(-?[\d.]+)$/.exec(code))) {
+        sec = page.querySelector('.rd-sec.on[data-sec="' + m[1] + '"]');
+        if (sec) { var p = pin(sec, ' rd-fp'); p.style.left = Math.max(0, Math.min(100, +m[2])) + '%'; p.style.top = Math.max(0, Math.min(100, +m[3])) + '%'; els.push(p); }
+      } else if ((m = /^~([a-z]+):([\s\S]+)$/.exec(code))) {
+        sec = page.querySelector('.rd-sec.on[data-sec="' + m[1] + '"]');
+        var w = sec && rgFind(sec, m[2]); if (w) mark(w);
+      } else if (/^[a-z0-9_-]+$/i.test(code)) $$('.rd-sec.on [data-k="' + code + '"]', page).forEach(mark);
+      out.push(els);
+    });
+    return out;
+  }
+  /* Saved examples from before 1.11.3 had one project, two jobs and so on; every section is a list now. */
+  function rsNorm(o) {
+    if (!o || typeof o !== 'object') return o;
+    var c = {}, arr = function (v) { return Array.isArray(v) ? v : (v == null || v === '' ? [] : [v]); };
+    Object.keys(o).forEach(function (k) { c[k] = o[k]; });
+    if (!c.jobs && (c.exp || c.exp2)) c.jobs = [c.exp, c.exp2].filter(Boolean);
+    if (!c.projs && c.proj) c.projs = [c.proj];
+    if (!c.pubs && c.pub != null) c.pubs = arr(c.pub);
+    if (!c.ress && c.res) c.ress = [c.res];
+    if (!c.invs && c.inv) c.invs = [c.inv];
+    ['exp', 'exp2', 'proj', 'pub', 'res', 'inv'].forEach(function (k) { delete c[k]; });
+    ['jobs', 'projs', 'ress', 'invs'].forEach(function (k) { c[k] = arr(c[k]).map(function (x) { if (!x || typeof x !== 'object' || Array.isArray(x)) return x; var y = {}; Object.keys(x).forEach(function (q) { y[q] = x[q]; }); y.b = arr(y.b); return y; }); });
+    ['pubs', 'awards', 'skills', 'edu'].forEach(function (k) { c[k] = arr(c[k]); });
+    return c;
+  }
+  /* Each entry is wrapped in .rd-it (data-it="list.n") and each bullet carries data-b="list.n.m", so the editor can add,
+     move and remove them. The first entry of a section keeps the part tags (data-k) that steps pin. */
   function rgDoc(P) {
-    var bl = function (arr, k, firstId) { return '<ul' + (k ? ' data-k="' + k + '"' : '') + '>' + arr.map(function (t, n) { return n === 0 && firstId ? '<li id="rd-b1"><span class="b1t">' + t + '</span></li>' : '<li>' + t + '</li>'; }).join('') + '</ul>'; };
-    var edu = P.edu.map(function (e, n) {
-      return '<p class="rd-h"' + (n ? ' style="margin-top:6px"' : '') + '><b' + (n ? '' : ' data-k="uni"') + '>' + e.uni + '</b> — <i' + (n ? '' : ' data-k="degree"') + '>' + e.deg + '</i></p><p class="rd-d"' + (n ? '' : ' data-k="grad"') + '>' + e.dates + '</p>' +
-        (e.gpa ? '<p class="rd-g" data-k="gpa">' + e.gpa + '</p>' : '') + (e.courses ? '<p class="rd-p" data-k="courses">' + e.courses + '</p>' : '');
-    }).join('');
+    var it = function (list, n, html) { return '<div class="rd-it" data-it="' + list + '.' + n + '">' + html + '</div>'; };
+    var bl = function (arr, k, list, n, firstId) { return '<ul' + (k ? ' data-k="' + k + '"' : '') + '>' + (arr || []).map(function (t, m) { var d = ' data-b="' + list + '.' + n + '.' + m + '"'; return m === 0 && firstId ? '<li id="rd-b1"' + d + '><span class="b1t">' + t + '</span></li>' : '<li' + d + '>' + t + '</li>'; }).join('') + '</ul>'; };
+    var mt = function (n) { return n ? ' style="margin-top:6px"' : ''; }, k0 = function (n, k) { return n ? '' : ' data-k="' + k + '"'; };
     var parts = {};
     parts.header = '<header class="rd-sec" data-sec="header"><div class="rd-name" data-k="name">' + T('Resume guide|Example resume › Name', 'Your Name') + '</div><div class="rd-contact"><b data-k="site">' + T('Resume guide|Example resume › Website', 'yourname.com') + '</b> | <span data-k="phone">' + T('Resume guide|Example resume › Phone', '(123) 456-7890') + '</span> | <span data-k="email">' + T('Resume guide|Example resume › Email', 'yourname@illinois.edu') + '</span> | <span data-k="linkedin">' + T('Resume guide|Example resume › LinkedIn', 'linkedin.com/in/your-name/') + '</span></div></header>';
-    parts.experience = '<section class="rd-sec" data-sec="experience"><h4 data-k="start">' + T('Resume guide|Example resume › Experience heading', 'Experience') + '</h4><p class="rd-h"><b data-k="role">' + P.exp.role + '</b> <span data-k="company">' + P.exp.co + '</span></p><p class="rd-d" data-k="dates">' + P.exp.dates + '</p>' + bl(P.exp.b, 'resp', true) +
-        '<p class="rd-h" style="margin-top:6px"><b data-k="other">' + P.exp2.role + '</b> <span>' + P.exp2.co + '</span></p><p class="rd-d">' + P.exp2.dates + '</p>' + bl(P.exp2.b) + '</section>';
-    parts.projects = '<section class="rd-sec" data-sec="projects"><h4>' + T('Resume guide|Example resume › Projects heading', 'Projects') + '</h4><p class="rd-h"><b data-k="pname">' + P.proj.name + '</b> <span data-k="sponsor">' + P.proj.sponsor + '</span></p><p class="rd-d" data-k="pdate">' + P.proj.date + '</p><ul data-k="pdesc"><li>' + P.proj.b + '</li></ul></section>';
-    parts.publications = '<section class="rd-sec" data-sec="publications"><h4>' + P.pubT + '</h4><p class="rd-p" data-k="cite">' + P.pub + '</p></section>';
-    parts.research = '<section class="rd-sec" data-sec="research"><h4>' + T('Resume guide|Example resume › Research heading', 'Research') + '</h4><p class="rd-h"><b data-k="rname">' + P.res.name + '</b> <span data-k="rlink">' + P.res.link + '</span> <i>' + P.res.year + '</i></p><ul><li>' + P.res.b + '</li></ul></section>';
-    parts.awards = '<section class="rd-sec" data-sec="awards"><h4 data-k="start">' + T('Resume guide|Example resume › Awards heading', 'Awards') + '</h4>' + P.awards.map(function (a, n) { return '<p class="rd-h"><b' + (n ? '' : ' data-k="awarder"') + '>' + a[0] + '</b> <span' + (n ? '' : ' data-k="award"') + '>' + a[1] + '</span> <i' + (n ? '' : ' data-k="year"') + '>' + a[2] + '</i></p>'; }).join('') + '</section>';
-    parts.involvement = '<section class="rd-sec" data-sec="involvement"><h4 data-k="start">' + T('Resume guide|Example resume › Involvement heading', 'Involvement') + '</h4><p class="rd-h"><b data-k="role">' + P.inv.role + '</b> <span data-k="org">' + P.inv.org + '</span></p><p class="rd-d" data-k="dates">' + P.inv.dates + '</p>' + bl(P.inv.b, 'resp') + '</section>';
-    parts.skills = '<section class="rd-sec" data-sec="skills"><h4 data-k="start">' + T('Resume guide|Example resume › Skills heading', 'Skills') + '</h4><div data-k="cats">' + P.skills.map(function (k) { return '<p class="rd-s"><b>' + k[0] + '</b> — ' + k[1] + '</p>'; }).join('') + '</div></section>';
-    parts.education = '<section class="rd-sec" data-sec="education"><h4 data-k="start">' + T('Resume guide|Example resume › Education heading', 'Education') + '</h4>' + edu + '<p class="rd-p" data-k="cert">' + P.cert + '</p></section>';
+    parts.experience = '<section class="rd-sec" data-sec="experience"><h4 data-k="start">' + T('Resume guide|Example resume › Experience heading', 'Experience') + '</h4>' + P.jobs.map(function (j, n) {
+      return it('jobs', n, '<p class="rd-h"' + mt(n) + '><b' + (n === 0 ? ' data-k="role"' : n === 1 ? ' data-k="other"' : '') + '>' + j.role + '</b> <span' + k0(n, 'company') + '>' + j.co + '</span></p><p class="rd-d"' + k0(n, 'dates') + '>' + j.dates + '</p>' + bl(j.b, n ? '' : 'resp', 'jobs', n, !n));
+    }).join('') + '</section>';
+    parts.projects = '<section class="rd-sec" data-sec="projects"><h4>' + T('Resume guide|Example resume › Projects heading', 'Projects') + '</h4>' + P.projs.map(function (j, n) {
+      return it('projs', n, '<p class="rd-h"' + mt(n) + '><b' + k0(n, 'pname') + '>' + j.name + '</b> <span' + k0(n, 'sponsor') + '>' + j.sponsor + '</span></p><p class="rd-d"' + k0(n, 'pdate') + '>' + j.date + '</p>' + bl(j.b, n ? '' : 'pdesc', 'projs', n));
+    }).join('') + '</section>';
+    parts.publications = '<section class="rd-sec" data-sec="publications"><h4>' + P.pubT + '</h4>' + P.pubs.map(function (x, n) { return it('pubs', n, '<p class="rd-p"' + k0(n, 'cite') + '>' + x + '</p>'); }).join('') + '</section>';
+    parts.research = '<section class="rd-sec" data-sec="research"><h4>' + T('Resume guide|Example resume › Research heading', 'Research') + '</h4>' + P.ress.map(function (j, n) {
+      return it('ress', n, '<p class="rd-h"' + mt(n) + '><b' + k0(n, 'rname') + '>' + j.name + '</b> <span' + k0(n, 'rlink') + '>' + j.link + '</span> <i>' + j.year + '</i></p>' + bl(j.b, '', 'ress', n));
+    }).join('') + '</section>';
+    parts.awards = '<section class="rd-sec" data-sec="awards"><h4 data-k="start">' + T('Resume guide|Example resume › Awards heading', 'Awards') + '</h4>' + P.awards.map(function (a, n) { return it('awards', n, '<p class="rd-h"><b' + k0(n, 'awarder') + '>' + a[0] + '</b> <span' + k0(n, 'award') + '>' + a[1] + '</span> <i' + k0(n, 'year') + '>' + a[2] + '</i></p>'); }).join('') + '</section>';
+    parts.involvement = '<section class="rd-sec" data-sec="involvement"><h4 data-k="start">' + T('Resume guide|Example resume › Involvement heading', 'Involvement') + '</h4>' + P.invs.map(function (j, n) {
+      return it('invs', n, '<p class="rd-h"' + mt(n) + '><b' + k0(n, 'role') + '>' + j.role + '</b> <span' + k0(n, 'org') + '>' + j.org + '</span></p><p class="rd-d"' + k0(n, 'dates') + '>' + j.dates + '</p>' + bl(j.b, n ? '' : 'resp', 'invs', n));
+    }).join('') + '</section>';
+    parts.skills = '<section class="rd-sec" data-sec="skills"><h4 data-k="start">' + T('Resume guide|Example resume › Skills heading', 'Skills') + '</h4><div data-k="cats">' + P.skills.map(function (k, n) { return it('skills', n, '<p class="rd-s"><b>' + k[0] + '</b> — ' + k[1] + '</p>'); }).join('') + '</div></section>';
+    parts.education = '<section class="rd-sec" data-sec="education"><h4 data-k="start">' + T('Resume guide|Example resume › Education heading', 'Education') + '</h4>' + P.edu.map(function (e, n) {
+      return it('edu', n, '<p class="rd-h"' + mt(n) + '><b' + k0(n, 'uni') + '>' + e.uni + '</b> — <i' + k0(n, 'degree') + '>' + e.deg + '</i></p><p class="rd-d"' + k0(n, 'grad') + '>' + e.dates + '</p>' +
+        (e.gpa ? '<p class="rd-g" data-k="gpa">' + e.gpa + '</p>' : '') + (e.courses ? '<p class="rd-p" data-k="courses">' + e.courses + '</p>' : ''));
+    }).join('') + (P.cert ? '<p class="rd-p" data-k="cert">' + P.cert + '</p>' : '') + '</section>';
     var L = rsLayout(rsKey(P)), main = '', side = '';
     L.order.forEach(function (k) { if (k === 'header' || L.hidden.indexOf(k) > -1) return; if (L.cols === 2 && L.side.indexOf(k) > -1) side += parts[k]; else main += parts[k]; });
     return '<div class="' + rsClass(L) + '">' + parts.header + (side ? '<div class="rl-cols"><div class="rl-main">' + main + '</div><div class="rl-side">' + side + '</div></div>' : main) + '</div>';
@@ -1523,7 +1587,7 @@ window.CI_SITE = function (CI_IN) {
 
   function rgStepHtml(s, i, P) {
     var html = '<p class="eyebrow">' + (i ? T('Resume guide|Step counter', 'Step') + ' ' + i + T('Resume guide|Step counter, “of”', ' of ') + ((STEP_TOTAL || RG.length) - 1) : T('Resume guide|First step eyebrow', 'Resume guide')) + '</p><h3 class="rg-h" id="rg-h' + i + '">' + s.h + '</h3>' + (s.lead ? '<p class="rg-lead">' + esc(s.lead) + '</p>' : '') + s.body.map(function (t) { return tpl(t, P); }).join('');
-    if (s.ann) html += '<ol class="rg-ann" aria-label="Parts of this section">' + s.ann.map(function (a, k) { return '<li><button type="button" data-ann="' + a[0] + '" data-step="' + i + '"><span class="pin">' + (k + 1) + '</span>' + esc(tpl(a[1], P)) + '</button></li>'; }).join('') + '</ol>';
+    if (s.ann) html += '<ol class="rg-ann" aria-label="Parts of this section">' + s.ann.map(function (a, k) { return '<li><button type="button" data-ai="' + k + '" data-step="' + i + '"><span class="pin">' + (k + 1) + '</span>' + esc(tpl(a[1], P)) + '</button></li>'; }).join('') + '</ol>';
     if (s.obb) html += '<div class="obb" role="group" aria-label="Example bullet strength">' + P.ex.map(function (e, k) { return '<button type="button" class="chip" data-action="rg-ex" data-k="' + k + '" aria-pressed="' + (S.rgEx === k) + '">' + e[0] + '</button>'; }).join('') + '</div><p class="obb-note" id="obb-note" aria-live="polite"><b>' + P.ex[S.rgEx][0] + ':</b> ' + esc(P.ex[S.rgEx][2]) + '</p>' +
       '<p class="muted small">' + T('Resume guide|Quantify impact › Source note', 'Based on Google’s “X by Y by Z” resume formula.') + '</p>';
     if (s.done) html += '<div class="rg-done">' + (P.pdf ? '<a class="btn" href="resume-template-industrial-design.pdf" target="_blank" rel="noopener">' + T('Resume guide|Last step › Template button', 'Industrial Design template (PDF)') + ' <span aria-hidden="true">↗</span></a>' : '') + '<a class="btn hot magnetic" href="#reviews">' + T('Resume guide|Last step › Button 1', 'Portfolio reviews') + ' ' + ARR + '</a><a class="btn" href="#advising">' + T('Resume guide|Last step › Button 2', 'Book career advising') + ' ' + ARR + '</a><a class="btn" href="#jobs">' + T('Resume guide|Last step › Button 3', 'Browse open roles') + ' ' + ARR + '</a></div>';
@@ -1590,11 +1654,9 @@ window.CI_SITE = function (CI_IN) {
       sec.classList.toggle('on', on);
       if (on && wasTodo) { sec.classList.remove('write'); void sec.offsetWidth; sec.classList.add('write'); }
     });
-    $$('#rd-page [data-k]').forEach(function (el) { el.classList.remove('mk', 'hl'); var p = el.querySelector(':scope > .pin'); if (p) p.remove(); });
+    rgPinClear(page);
     $$('#rd-page .focus').forEach(function (el) { el.classList.remove('focus'); });
-    if (s.ann) s.ann.forEach(function (a, k) {
-      $$('#rd-page .rd-sec.on [data-k="' + a[0] + '"]').forEach(function (el) { el.classList.add('mk'); var p = document.createElement('span'); p.className = 'pin'; p.style.animationDelay = (250 + k * 70) + 'ms'; p.textContent = k + 1; el.insertBefore(p, el.firstChild); });
-    });
+    rgPins(page, s.ann, true);
     if (s.focus && $('#rd-b1')) $('#rd-b1').classList.add('focus');
     rgBullet();
     rgPrev = i;
@@ -1643,7 +1705,7 @@ window.CI_SITE = function (CI_IN) {
   }
   function rgBullet() {
     var P = rgP(), s = RG[S.rg || 0], el = $('#rd-b1 .b1t'); if (!el) return;
-    var t = P.exp.b[0], h = null;
+    var t = (P.jobs[0] && P.jobs[0].b[0]) || '', h = null;
     if (s.obb) { t = P.ex[S.rgEx][1].map(function (p) { return p[1]; }).join(''); h = exHtml(S.rgEx); }
     if (el.textContent === t) return;
     el.classList.remove('swap'); void el.offsetWidth; if (h) el.innerHTML = h; else el.innerHTML = t; el.classList.add('swap');
@@ -1667,6 +1729,7 @@ window.CI_SITE = function (CI_IN) {
     $$('.rd-page .hl').forEach(function (el) { el.classList.remove('hl'); });
     if (!b) return;
     var g = b.closest('.rg'), pg = g && g.id === 'pg';
+    if (!pg && b.dataset.ai != null) { if (+b.dataset.step === S.rg) $$('#rd-page .rd-sec.on [data-ai~="' + b.dataset.ai + '"]').forEach(function (el) { el.classList.add('hl'); }); return; }
     if (+b.dataset.step === (pg ? S.pg : S.rg)) $$((pg ? '#pd-page' : '#rd-page') + ' .rd-sec.on [data-k="' + b.dataset.ann + '"]').forEach(function (el) { el.classList.add('hl'); });
   }
 
@@ -2971,14 +3034,16 @@ window.CI_SITE = function (CI_IN) {
         return { html: html, log: KEYLOG };
       },
       progs: function (kind) { return kind === 'resume' ? Object.keys(RGP).map(function (k) { return [k, RGP[k].label]; }) : PG_TYPES.map(function (t) { return [t[0], t[1]]; }); },
-      step: function (kind, st, i, total, prog, fmt) {
-        STEP_TOTAL = total || 0;
+      step: function (kind, st, i, total, prog, fmt, exK) {
+        STEP_TOTAL = total || 0; if (exK != null) S.rgEx = exK;
         var m = CI.mark ? markDeep(st, '@step', [], st) : st;
         var html = kind === 'resume' ? rgStepHtml(m, i, RGP[prog] || RGP.id) : pgStepHtml(m, i, PGP[prog] || PGP.id, fmt === 'pdf' ? 'pdf' : 'web');
         return { html: html, log: KEYLOG };
       },
       resumeSections: function () { return RS_KEYS.map(function (k) { return [k, RS_NAMES[k]]; }); },
       resumeParts: RS_PARTS,
+      rgPins: rgPins, rgPinClear: rgPinClear, rsNorm: rsNorm, log: function () { return KEYLOG; },
+      exHtml: function (prog, k) { var P = RGP[prog] || RGP.id, e = P.ex[k] || P.ex[0]; return e[1].map(function (p) { return p[0] ? '<span class="seg s' + p[0] + '">' + esc(p[1]) + '</span>' : esc(p[1]); }).join(''); },
       resumeLayout: function (prog, all) { var keep = CI.resumeLayout; CI.resumeLayout = all || {}; var L = rsLayout(prog); CI.resumeLayout = keep; return L; },
       processSteps: function (prog) { return (PGP[prog] || PGP.id).stages.map(function (s) { return s[1]; }); },
       defaults: { resume: RG, portfolio: PG_OPEN.concat([{ process: true }], PG_CLOSE) }

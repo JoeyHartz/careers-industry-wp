@@ -362,8 +362,11 @@ i, em { font-style: italic; }
 .rd-sec [data-k], #rd-b1 { position: relative; border-radius: 3px; transition: background .3s, box-shadow .3s; }
 .rd-sec [data-k].mk > .pin { position: relative; top: -1px; width: 16px; height: 16px; font-size: 9px; margin-right: 4px; vertical-align: middle; animation: pinIn .45s cubic-bezier(.2, .8, .2, 1) both; }
 .rd-sec ul[data-k].mk > .pin, .rd-sec div[data-k].mk > .pin { position: absolute; left: -22px; top: 2px; margin: 0; }
+.rd-sec .rd-tx { border-radius: 3px; }
+.rd-sec .rd-tx.mk > .pin { position: relative; top: -1px; width: 16px; height: 16px; font-size: 9px; margin-right: 3px; vertical-align: middle; animation: pinIn .45s cubic-bezier(.2, .8, .2, 1) both; }
+.rd-sec > .pin.rd-fp { position: absolute; width: 16px; height: 16px; font-size: 9px; margin: 0; translate: -50% -50%; z-index: 2; animation: pinIn .45s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes pinIn { from { opacity: 0; transform: scale(.2); } }
-.rd-sec [data-k].hl, #rd-b1.focus { background: #FFE3D2; box-shadow: 0 0 0 3px #FFE3D2; }
+.rd-sec [data-k].hl, .rd-sec .mk.hl, .rd-sec .pin.rd-fp.hl, #rd-b1.focus { background: #FFE3D2; box-shadow: 0 0 0 3px #FFE3D2; }
 .b1t { display: inline; }
 .b1t.swap { animation: b1In .5s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes b1In { from { opacity: 0; filter: blur(3px); } }

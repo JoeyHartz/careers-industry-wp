@@ -33,3 +33,4 @@ div.ci-edit { display: block; }
 .editor-styles-wrapper:has(.ci-sec) .editor-visual-editor__post-title-wrapper, .editor-styles-wrapper:has(.ci-sec) .edit-post-visual-editor__post-title-wrapper { display: none; }
 .ci-ed-doc .rd-sec, .ci-ed-doc .rd-page * { opacity: 1 !important; filter: none !important; }
 .ci-step > div { display: flex; flex-direction: column; gap: 12px; }
+.ci-rg-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; max-width: var(--max, 1200px); margin: 0 auto 16px; padding: 12px 16px; border: 1px solid #FFB48A; border-radius: 8px; background: #FFF6F0; font: 400 13px/1.4 var(--sans, sans-serif); color: #1e1e1e; }

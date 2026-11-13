@@ -2539,38 +2539,50 @@
     "label": "Industrial Design",
     "short": "ID",
     "guide": 1,
-    "exp": {
-     "role": "Industrial Design Intern,",
-     "co": "Fathom Product Studio",
-     "dates": "June 2024 - August 2024",
-     "b": [
-      "Sketched 60+ thumbnails and refined 3 concepts for a countertop blender refresh, presented at two client reviews",
-      "Built SolidWorks models and KeyShot renderings to explore 8 color and finish options",
-      "Made foam and 3D-printed appearance models with the model shop to test grip and button placement"
-     ]
-    },
-    "exp2": {
-     "role": "Shop Assistant,",
-     "co": "School of Art &amp; Design Wood &amp; Metal Shop",
-     "dates": "August 2023 - Present",
-     "b": [
-      "Train 100+ students a semester on band saws, lathes and laser cutters, and keep the shop running safely during open hours"
-     ]
-    },
-    "proj": {
-     "name": "Wearables for First Responders,",
-     "sponsor": "sponsored by [Company]",
-     "date": "December 2024",
-     "b": "Led research with 8 firefighters and developed a heat-alert armband through 4 rounds of foam and 3D-printed prototypes; case study at yourname.com/wearables"
-    },
+    "jobs": [
+     {
+      "role": "Industrial Design Intern,",
+      "co": "Fathom Product Studio",
+      "dates": "June 2024 - August 2024",
+      "b": [
+       "Sketched 60+ thumbnails and refined 3 concepts for a countertop blender refresh, presented at two client reviews",
+       "Built SolidWorks models and KeyShot renderings to explore 8 color and finish options",
+       "Made foam and 3D-printed appearance models with the model shop to test grip and button placement"
+      ]
+     },
+     {
+      "role": "Shop Assistant,",
+      "co": "School of Art &amp; Design Wood &amp; Metal Shop",
+      "dates": "August 2023 - Present",
+      "b": [
+       "Train 100+ students a semester on band saws, lathes and laser cutters, and keep the shop running safely during open hours"
+      ]
+     }
+    ],
+    "projs": [
+     {
+      "name": "Wearables for First Responders,",
+      "sponsor": "sponsored by [Company]",
+      "date": "December 2024",
+      "b": [
+       "Led research with 8 firefighters and developed a heat-alert armband through 4 rounds of foam and 3D-printed prototypes; case study at yourname.com/wearables"
+      ]
+     }
+    ],
     "pubT": "Publications",
-    "pub": "Flood Heaton, R., &amp; McDonagh, D. (2017). Can Timelessness through Prototypicality support sustainability? A strategy for product designers. The Design Journal, 20(sup1), S110–S121.",
-    "res": {
-     "name": "Independent Study: Recycled Plastics for Small Appliances,",
-     "link": "yourname.com/materials,",
-     "year": "2025",
-     "b": "Tested 5 recycled resins for strength and finish, and documented a material guide for future studio projects"
-    },
+    "pubs": [
+     "Flood Heaton, R., &amp; McDonagh, D. (2017). Can Timelessness through Prototypicality support sustainability? A strategy for product designers. The Design Journal, 20(sup1), S110–S121."
+    ],
+    "ress": [
+     {
+      "name": "Independent Study: Recycled Plastics for Small Appliances,",
+      "link": "yourname.com/materials,",
+      "year": "2025",
+      "b": [
+       "Tested 5 recycled resins for strength and finish, and documented a material guide for future studio projects"
+      ]
+     }
+    ],
     "awards": [
      [
       "Industrial Designers Society of America,",
@@ -2583,15 +2595,17 @@
       "2024"
      ]
     ],
-    "inv": {
-     "role": "Vice President,",
-     "org": "IDSA Student Chapter, University of Illinois",
-     "dates": "September 2023 - May 2025",
-     "b": [
-      "Organized 4 portfolio nights that connected 60+ students with visiting designers",
-      "Ran weekly sketch sessions for first-year students"
-     ]
-    },
+    "invs": [
+     {
+      "role": "Vice President,",
+      "org": "IDSA Student Chapter, University of Illinois",
+      "dates": "September 2023 - May 2025",
+      "b": [
+       "Organized 4 portfolio nights that connected 60+ students with visiting designers",
+       "Ran weekly sketch sessions for first-year students"
+      ]
+     }
+    ],
     "skills": [
      [
       "Design",
@@ -2700,38 +2714,50 @@
     "label": "Graphic Design",
     "short": "GD",
     "guide": 0,
-    "exp": {
-     "role": "Graphic Design Intern,",
-     "co": "Kettle &amp; Pine Creative",
-     "dates": "May 2024 - August 2024",
-     "b": [
-      "Designed 40+ social posts and 2 email campaigns for a regional coffee roaster, working within its brand guidelines",
-      "Built print-ready files for 3 seasonal coffee bags and checked press proofs with the printer",
-      "Pitched concepts in weekly creative reviews and revised layouts based on art director feedback"
-     ]
-    },
-    "exp2": {
-     "role": "Student Graphic Designer,",
-     "co": "Campus Recreation",
-     "dates": "August 2023 - Present",
-     "b": [
-      "Design posters, digital signage and Instagram graphics for 15+ fitness and intramural programs each semester"
-     ]
-    },
-    "proj": {
-     "name": "Wayfinding for a Public Library,",
-     "sponsor": "Senior studio",
-     "date": "December 2024",
-     "b": "Designed a bilingual system of 40+ signs and tested it with 12 library visitors; case study at yourname.com/wayfinding"
-    },
+    "jobs": [
+     {
+      "role": "Graphic Design Intern,",
+      "co": "Kettle &amp; Pine Creative",
+      "dates": "May 2024 - August 2024",
+      "b": [
+       "Designed 40+ social posts and 2 email campaigns for a regional coffee roaster, working within its brand guidelines",
+       "Built print-ready files for 3 seasonal coffee bags and checked press proofs with the printer",
+       "Pitched concepts in weekly creative reviews and revised layouts based on art director feedback"
+      ]
+     },
+     {
+      "role": "Student Graphic Designer,",
+      "co": "Campus Recreation",
+      "dates": "August 2023 - Present",
+      "b": [
+       "Design posters, digital signage and Instagram graphics for 15+ fitness and intramural programs each semester"
+      ]
+     }
+    ],
+    "projs": [
+     {
+      "name": "Wayfinding for a Public Library,",
+      "sponsor": "Senior studio",
+      "date": "December 2024",
+      "b": [
+       "Designed a bilingual system of 40+ signs and tested it with 12 library visitors; case study at yourname.com/wayfinding"
+      ]
+     }
+    ],
     "pubT": "Exhibitions",
-    "pub": "BFA Senior Exhibition, Krannert Art Museum, Champaign, IL, 2025 · Juried Student Show, [Gallery], 2024",
-    "res": {
-     "name": "Independent Study: Type and Readability on Transit Signs,",
-     "link": "yourname.com/type-study,",
-     "year": "2024",
-     "b": "Compared 6 typefaces at distance and speed with 20 riders, and summarized findings in a printed specimen"
-    },
+    "pubs": [
+     "BFA Senior Exhibition, Krannert Art Museum, Champaign, IL, 2025 · Juried Student Show, [Gallery], 2024"
+    ],
+    "ress": [
+     {
+      "name": "Independent Study: Type and Readability on Transit Signs,",
+      "link": "yourname.com/type-study,",
+      "year": "2024",
+      "b": [
+       "Compared 6 typefaces at distance and speed with 20 riders, and summarized findings in a printed specimen"
+      ]
+     }
+    ],
     "awards": [
      [
       "Type Directors Club,",
@@ -2744,15 +2770,17 @@
       "2025"
      ]
     ],
-    "inv": {
-     "role": "President,",
-     "org": "AIGA Student Group, University of Illinois",
-     "dates": "September 2023 - May 2025",
-     "b": [
-      "Led a team of 6 to plan talks, studio visits and a zine that reached 200+ students",
-      "Coordinated pro bono design for 2 campus nonprofits"
-     ]
-    },
+    "invs": [
+     {
+      "role": "President,",
+      "org": "AIGA Student Group, University of Illinois",
+      "dates": "September 2023 - May 2025",
+      "b": [
+       "Led a team of 6 to plan talks, studio visits and a zine that reached 200+ students",
+       "Coordinated pro bono design for 2 campus nonprofits"
+      ]
+     }
+    ],
     "skills": [
      [
       "Design",
