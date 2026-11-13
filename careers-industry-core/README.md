@@ -109,6 +109,19 @@ Each collection uses a simple form, not the block editor.
   - the "From" name and address for all email
 - **Overview:** status of every feed, a check that email (SMTP) is set up, and collection counts.
 
+## Security
+
+- **Headers** on every page: no framing by other sites, no content-type guessing, a strict referrer policy, camera, microphone and location off, and HSTS on https.
+- **XML-RPC is off**, and anonymous visitors can't list user names (`/wp-json/wp/v2/users`, `?author=`, the user sitemap and oEmbed author fields).
+- **wp-login.php:** after 10 wrong passwords from one connection, sign-in pauses for 15 minutes; a wrong user name and a wrong password get the same message.
+- **Site sign-in** (partners and alumni) doesn't reveal which emails have accounts: Illinois addresses are sent to NetID from the address alone, and other staff accounts are only told to use the site-account sign-in after the right password.
+- **Public forms** can't be used to flood someone's inbox: the inquiry confirmation goes to one address at most 2 times a day (100 a day site-wide), and advising requests 3 times a day per address (60 site-wide), on top of the per-connection limits.
+- **Advising email links:** Confirm, Decline and Cancel each open a page with a button, so a mail scanner opening the link can't act on it.
+- **Links from feeds and saved content** are drawn only if they're web, email, phone or same-site addresses (never `javascript:`). Feeds are fetched with `wp_safe_remote_get`, which refuses local and private addresses.
+- **Compression and caching (.htaccess):** on Apache and LiteSpeed the plugin adds a marked block (gzip, browser caching for fonts, images, scripts and styles, and `xmlrpc.php` denied) the first time an Administrator opens the dashboard after an update. It checks that the home page still loads and takes the block out if not. **Settings › Accounts and sign-in › Setup check** shows its state and turns it on or off.
+- **Setup check** also flags `DISALLOW_FILE_EDIT`; add `define( 'DISALLOW_FILE_EDIT', true );` to wp-config.php.
+- Secrets (GitHub token, Turnstile secret) live only in wp-config.php.
+
 ## Accounts (Illinois NetID)
 
 Students and faculty sign in with their NetID through the **Shibboleth** plugin. Settings: **Careers & Industry › Accounts › Settings**.

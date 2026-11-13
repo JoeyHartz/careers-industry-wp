@@ -36,6 +36,9 @@ jobs:
       - name: Check PHP syntax
         if: steps.v.outputs.exists == 'false'
         run: find careers-industry careers-industry-core -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Minify scripts and styles
+        if: steps.v.outputs.exists == 'false'
+        run: bash tools/build-assets.sh
       - name: Build zips
         if: steps.v.outputs.exists == 'false'
         run: |

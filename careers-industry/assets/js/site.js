@@ -11,6 +11,8 @@ window.CI_SITE = function (CI_IN) {
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  /* Links from feeds and saved content: only web, mail, phone, in-page and same-site addresses (never javascript: or data:). */
+  function safeUrl(u) { u = String(u == null ? '' : u).trim(); return /^(https?:\/\/|mailto:|tel:|#|\/(?!\/)|\?)/i.test(u) || (u && !/^[a-z][a-z0-9+.-]*:/i.test(u) && u.indexOf('//') !== 0) ? u : ''; }
   var ARR = '<span class="arr" aria-hidden="true">→</span>';
   /* WordPress bridge: page URLs, REST endpoints and live data, printed by the theme (inc/data.php). */
   var CI = CI_IN || window.CI || {}, ROUTES = CI.routes || {}, SITE = CI.site || null, REST = CI.rest || '';
@@ -86,7 +88,7 @@ window.CI_SITE = function (CI_IN) {
       var f = parseD(p.found), d = parseD(p.apply_by);
       return { key: [p.link || '', p.title || '', p.company || '', p.location || ''].join('|'), title: p.title || '', company: p.company || '', location: p.location || '',
         program: p.program || 'ID + GD', disc: PROG_KEY[p.program] || 'Both', type: p.type || 'Position', region: p.region || '',
-        term: p.term || '', pay: p.pay || '', note: p.note || '', link: p.link || '', found: f, applyBy: d,
+        term: p.term || '', pay: p.pay || '', note: p.note || '', link: safeUrl(p.link), found: f, applyBy: d,
         isNew: !!(f && (today - f) <= 7 * DAY), daysLeft: d ? Math.round((d - today) / DAY) : null };
     }).filter(function (j) { return !(j.applyBy && j.applyBy < today); })
       .sort(function (a, b) { return ((b.found || 0) - (a.found || 0)) || a.company.localeCompare(b.company); })
@@ -299,10 +301,10 @@ window.CI_SITE = function (CI_IN) {
   function initials(n) { return String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); }
   function partnerCards(list, kind) {
     return '<div class="pt-grid">' + list.map(function (p) {
-      var tagN = p.url ? 'a' : 'div', at = p.url ? ' href="' + esc(p.url) + '" target="_blank" rel="noopener"' : '';
-      var img = p.logo ? '<span class="pt-logo"><img src="' + esc(p.logo) + '" alt="" loading="lazy"></span>' : '<span class="pt-logo pt-mono" aria-hidden="true">' + esc(initials(p.name)) + '</span>';
+      var pu = safeUrl(p.url), tagN = pu ? 'a' : 'div', at = pu ? ' href="' + esc(pu) + '" target="_blank" rel="noopener"' : '';
+      var img = safeUrl(p.logo) ? '<span class="pt-logo"><img src="' + esc(safeUrl(p.logo)) + '" alt="" loading="lazy"></span>' : '<span class="pt-logo pt-mono" aria-hidden="true">' + esc(initials(p.name)) + '</span>';
       var sub = kind === 'community' ? [p.focus, p.loc].filter(Boolean).join(' · ') : [p.level, p.loc].filter(Boolean).join(' · ');
-      return '<' + tagN + ' class="pt-card"' + at + '>' + img + '<b>' + esc(p.name) + (p.url ? ' <span aria-hidden="true">↗</span>' : '') + '</b>' + (sub ? '<span class="small muted">' + esc(sub) + '</span>' : '') + (kind === 'community' && p.summary ? '<span class="small">' + esc(p.summary) + '</span>' : '') + '</' + tagN + '>';
+      return '<' + tagN + ' class="pt-card"' + at + '>' + img + '<b>' + esc(p.name) + (pu ? ' <span aria-hidden="true">↗</span>' : '') + '</b>' + (sub ? '<span class="small muted">' + esc(sub) + '</span>' : '') + (kind === 'community' && p.summary ? '<span class="small">' + esc(p.summary) + '</span>' : '') + '</' + tagN + '>';
     }).join('') + '</div>';
   }
   function alumniCards(list) {
@@ -615,7 +617,7 @@ window.CI_SITE = function (CI_IN) {
         '<div class="jfoot"><span>' + esc([j.company, j.location].filter(Boolean).join(' · ')) + '</span><span class="acts"><b class="small" style="color:' + (urgent(j) ? 'var(--orange-ink)' : 'var(--slate)') + '">' + dlText(j) + '</b>' +
         '<button class="save" type="button" data-action="save" data-id="' + j.id + '" aria-pressed="' + saved + '" aria-label="' + (saved ? 'Remove from saved: ' : 'Save: ') + esc(j.title) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>' +
         '<button class="btn" type="button" data-action="job" data-id="' + j.id + '" style="min-height:44px">Details</button>' +
-        (j.link ? '<a class="btn solid" href="' + esc(j.link) + '" target="_blank" rel="noopener" style="min-height:44px">View posting ↗</a>' : '') + '</span></div></article>';
+        (j.link ? '<a class="btn solid" href="' + esc(safeUrl(j.link)) + '" target="_blank" rel="noopener" style="min-height:44px">View posting ↗</a>' : '') + '</span></div></article>';
     }).join('') : (S.savedOnly && !S.saved.length) ? '<div class="empty"><b class="serif" style="font-size:28px">' + T('Open roles|No saved roles › Heading', 'No saved roles yet.') + '</b><p class="muted">' + T('Open roles|No saved roles › Text', 'Tap the bookmark on any role to keep it here.') + '</p></div>' : '<div class="empty"><b class="serif" style="font-size:28px">' + T('Open roles|No matches › Heading', 'No positions match these filters right now.') + '</b><p class="muted">' + T('Open roles|No matches › Text', 'Try another program, type or location, or clear the search.') + '</p><button class="btn" type="button" data-action="clear-filters">Clear filters</button></div>';
     var pg = $('#job-pager'); if (!pg) return;
     pg.hidden = !rows.length;
@@ -848,10 +850,10 @@ window.CI_SITE = function (CI_IN) {
       $('#sp-count').textContent = list.length + (list.length === 1 ? ' portfolio' : ' portfolios') + (f === 'all' ? '' : ' in ' + label[f]);
       g.innerHTML = list.length ? list.map(function (p, i) {
         var cover = p.cover ? '<img src="' + esc(p.cover) + '" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">' : pgArt('shapes', i);
-        var tagN = p.url ? 'a' : 'article', at = p.url ? ' href="' + esc(p.url) + '" target="_blank" rel="noopener"' : '';
+        var pu = safeUrl(p.url), tagN = pu ? 'a' : 'article', at = pu ? ' href="' + esc(pu) + '" target="_blank" rel="noopener"' : '';
         return '<' + tagN + ' class="sp-card"' + at + '><div class="sp-cover">' + cover + (RGP[p.major] ? '<span class="sp-tag">' + RGP[p.major].short + '</span>' : '') + '</div>' +
           '<div class="sp-body"><h3>' + esc(p.name) + '</h3><p>' + esc([RGP[p.major] ? 'BFA ' + RGP[p.major].label : '', p.year].filter(Boolean).join(' · ')) + '</p>' + (p.focus ? '<p class="sp-k">' + esc(p.focus) + '</p>' : '') +
-          '<div class="sp-foot"><span>' + esc(p.format || '') + '</span>' + (p.url ? '<span class="sp-tba" style="color:var(--orange-ink)">View ↗</span>' : '') + '</div></div></' + tagN + '>';
+          '<div class="sp-foot"><span>' + esc(p.format || '') + '</span>' + (pu ? '<span class="sp-tba" style="color:var(--orange-ink)">View ↗</span>' : '') + '</div></div></' + tagN + '>';
       }).join('') : '<p class="muted">' + T('Portfolio|Student portfolios › None yet', 'Portfolios from recent graduates will appear here.') + '</p>';
       return;
     }
@@ -1158,7 +1160,7 @@ window.CI_SITE = function (CI_IN) {
   function waysGrid(items) {
     return '<div class="now ways">' + items.map(function (w) {
       var tagName = w.action ? 'button' : 'a';
-      var attrs = w.action ? ' type="button" data-action="inquire" data-interest="' + esc(w.action) + '"' : ' href="' + w.href + '"';
+      var attrs = w.action ? ' type="button" data-action="inquire" data-interest="' + esc(w.action) + '"' : ' href="' + esc(safeUrl(w.href) || '#') + '"';
       return '<' + tagName + ' class="tile' + (w.tone ? ' ' + w.tone : '') + '"' + attrs + '><span class="k">' + esc(w.k) + '</span><b class="wt">' + w.t + '</b><span class="wd">' + esc(w.d) + '</span><span class="go">' + esc(w.go) + ' ' + ARR + '</span></' + tagName + '>';
     }).join('') + '</div>';
   }
@@ -1187,7 +1189,7 @@ window.CI_SITE = function (CI_IN) {
     return cls.indexOf('btn') > -1 ? '<div class="ev-acts big">' + su + d + '</div>' : '<span class="ev-acts">' + su + d + '</span>';
   }
   function evDetails(e, cls) {
-    var u = e.url || CAL_URL;
+    var u = safeUrl(e.url) || CAL_URL;
     var big = cls.indexOf('btn') > -1;
     return '<a class="' + cls + '" href="' + esc(u) + '" target="_blank" rel="noopener" aria-label="' + esc((e.t || 'Event') + ': details and add to calendar (opens the Illinois calendar)') + '">' + (big ? 'Event details' : 'Details') + ' <span aria-hidden="true">↗</span></a>';
   }
@@ -2847,7 +2849,7 @@ window.CI_SITE = function (CI_IN) {
       (j.note ? '<p style="margin:0;padding:14px;background:var(--tint);color:var(--on-bright)"><b>Note:</b> ' + esc(j.note) + '</p>' : '') +
       (intern ? '<p class="muted" style="margin:0">' + T('Open roles|Job details › Internship credit note', 'Internships may count for course credit: up to 4 credit hours, graded S/U, with a faculty supervisor. Submit your proposal before you start.') + '</p>' : '') +
       '<p class="small muted" style="margin:0">' + T('Open roles|Job details › Disclaimer', 'Listings can close without notice. Confirm dates, pay and eligibility on the employer’s site.') + '</p>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:auto">' + (j.link ? '<a class="btn hot" href="' + esc(j.link) + '" target="_blank" rel="noopener">View posting ↗</a>' : '') + '<button class="btn" type="button" data-action="save" data-id="' + id + '" aria-pressed="' + saved + '">' + (saved ? 'Saved' : 'Save role') + '</button>' + (ME && ME.canTrack ? trackBtn(j, id) : '') + (intern ? '<a class="btn" href="#credit" data-action="close-drawer">Credit steps ' + ARR + '</a>' : '') + '</div>';
+      '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:auto">' + (j.link ? '<a class="btn hot" href="' + esc(safeUrl(j.link)) + '" target="_blank" rel="noopener">View posting ↗</a>' : '') + '<button class="btn" type="button" data-action="save" data-id="' + id + '" aria-pressed="' + saved + '">' + (saved ? 'Saved' : 'Save role') + '</button>' + (ME && ME.canTrack ? trackBtn(j, id) : '') + (intern ? '<a class="btn" href="#credit" data-action="close-drawer">Credit steps ' + ARR + '</a>' : '') + '</div>';
     var d = $('#drawer'); d.hidden = false; document.body.style.overflow = 'hidden';
     setTimeout(function () { var x = $('.x', d); if (x) x.focus(); }, 30);
   }

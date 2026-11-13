@@ -111,7 +111,9 @@ add_action( 'template_redirect', function () {
 	if ( ! $rec || ! is_file( $path ) ) $deny( 404, 'This file is no longer available.' );
 	if ( get_current_user_id() !== $owner ) cic_log( 'file_viewed', $owner, CIC_FILE_SLOTS[ $slot ]['label'] );
 	header( 'Content-Type: application/pdf' );
-	header( 'Content-Disposition: inline; filename="' . str_replace( '"', '', $rec['name'] ?: $slot . '.pdf' ) . '"' );
+	$fn = preg_replace( '/[\x00-\x1F\x7F"\\\\]/', '', (string) ( $rec['name'] ?: $slot . '.pdf' ) ); // no control characters, quotes or backslashes in the header
+	$ascii = preg_replace( '/[^\x20-\x7E]/', '_', $fn );
+	header( 'Content-Disposition: inline; filename="' . $ascii . '"; filename*=UTF-8\'\'' . rawurlencode( $fn ) );
 	header( 'Content-Length: ' . filesize( $path ) );
 	header( 'X-Content-Type-Options: nosniff' );
 	header( 'Cache-Control: private, no-store' );

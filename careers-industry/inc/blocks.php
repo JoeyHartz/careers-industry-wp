@@ -21,7 +21,7 @@ add_filter( 'block_categories_all', function ( $cats ) {
 } );
 
 add_action( 'init', function () {
-	wp_register_script( 'ci-editor', CI_THEME_URI . 'assets/js/editor.js', [ 'wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-data', 'wp-editor', 'ci-site-lib', 'ci-fields' ], CI_THEME_VERSION . '.' . ( @filemtime( CI_THEME_DIR . 'assets/js/editor.js' ) ?: 0 ), true );
+	wp_register_script( 'ci-editor', ci_asset( 'assets/js/editor.js' )[0], [ 'wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-data', 'wp-editor', 'ci-site-lib', 'ci-fields' ], ci_asset( 'assets/js/editor.js' )[1], true );
 
 	register_block_type( 'ci/header', [ 'api_version' => 3, 'title' => 'Site header', 'category' => 'careers-industry', 'editor_script' => 'ci-editor', 'supports' => [ 'html' => false, 'inserter' => false ], 'render_callback' => fn() => ci_render_header() ] );
 	register_block_type( 'ci/footer', [ 'api_version' => 3, 'title' => 'Site footer', 'category' => 'careers-industry', 'editor_script' => 'ci-editor', 'supports' => [ 'html' => false, 'inserter' => false ], 'render_callback' => fn() => ci_render_footer() ] );

@@ -15,7 +15,7 @@ function cic_tz( $name = '' ) {
 
 /** GET a remote URL with sane defaults. */
 function cic_http_get( $url, $accept = '*/*', $timeout = 15 ) {
-	return wp_remote_get( $url, [
+	return wp_safe_remote_get( $url, [ // refuses local and private addresses
 		'timeout'     => $timeout,
 		'redirection' => 5,
 		'user-agent'  => 'Mozilla/5.0 (compatible; CareersIndustry/' . CIC_VERSION . '; +' . home_url( '/' ) . ')',
@@ -45,6 +45,21 @@ function cic_rate_ok( $bucket, $limit, $window ) {
 	$n   = (int) get_transient( $key );
 	if ( $n >= $limit ) return false;
 	set_transient( $key, $n + 1, $window );
+	return true;
+}
+
+/**
+ * Caps on email that a public form sends to an address the visitor typed (a confirmation, a request receipt), so the
+ * forms can't be used to flood someone's inbox: $per emails a day to one address and $site a day across the site.
+ * Counts only when it returns true.
+ */
+function cic_send_cap( $email, $bucket, $per = 3, $site = 150 ) {
+	$day = wp_date( 'Ymd' );
+	$k1  = 'cic_sc_' . $bucket . '_' . md5( strtolower( trim( (string) $email ) ) . $day );
+	$k2  = 'cic_sc_' . $bucket . '_all_' . $day;
+	$n1  = (int) get_transient( $k1 ); $n2 = (int) get_transient( $k2 );
+	if ( $n1 >= $per || $n2 >= $site ) return false;
+	set_transient( $k1, $n1 + 1, DAY_IN_SECONDS ); set_transient( $k2, $n2 + 1, DAY_IN_SECONDS );
 	return true;
 }
 

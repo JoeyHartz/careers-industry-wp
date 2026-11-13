@@ -17,13 +17,23 @@ function ci_has_local_inter() {
 	return file_exists( CI_THEME_DIR . 'assets/fonts/InterTight-Variable.woff2' ) || file_exists( CI_THEME_DIR . 'assets/fonts/InterTight-Variable.ttf' );
 }
 
+/**
+ * An asset's address and version. Uses the minified copy (name.min.js / name.min.css, built for each release by
+ * tools/build-assets.sh) when it's there, unless SCRIPT_DEBUG is on.
+ */
+function ci_asset( $rel ) {
+	$min = preg_replace( '/\.(js|css)$/', '.min.$1', $rel );
+	if ( ! ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) && file_exists( CI_THEME_DIR . $min ) ) $rel = $min;
+	return [ CI_THEME_URI . $rel, CI_THEME_VERSION . '.' . ( @filemtime( CI_THEME_DIR . $rel ) ?: 0 ) ];
+}
+
 add_action( 'wp_enqueue_scripts', function () {
 	$v  = CI_THEME_VERSION;
 	$fv = fn( $rel ) => CI_THEME_VERSION . '.' . ( @filemtime( CI_THEME_DIR . $rel ) ?: 0 );
 	if ( ! ci_has_local_inter() ) {
 		wp_enqueue_style( 'ci-inter', 'https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap', [], null );
 	}
-	wp_enqueue_style( 'ci-fonts', CI_THEME_URI . 'assets/css/fonts.css', [], $fv( 'assets/css/fonts.css' ) );
+	wp_enqueue_style( 'ci-fonts', ci_asset( 'assets/css/fonts.css' )[0], [], ci_asset( 'assets/css/fonts.css' )[1] );
 	if ( ci_has_local_inter() ) {
 		$css = '';
 		foreach ( [ '' => 'normal', '-Italic' => 'italic' ] as $suf => $style ) {
@@ -33,14 +43,14 @@ add_action( 'wp_enqueue_scripts', function () {
 		}
 		wp_add_inline_style( 'ci-fonts', $css );
 	}
-	wp_enqueue_style( 'ci-site', CI_THEME_URI . 'assets/css/site.css', [ 'ci-fonts' ], $fv( 'assets/css/site.css' ) );
-	wp_enqueue_style( 'ci-wp', CI_THEME_URI . 'assets/css/wp.css', [ 'ci-site' ], $fv( 'assets/css/wp.css' ) );
-	wp_enqueue_script( 'ci-site', CI_THEME_URI . 'assets/js/site.js', [], $fv( 'assets/js/site.js' ), [ 'in_footer' => true, 'strategy' => 'defer' ] );
+	wp_enqueue_style( 'ci-site', ci_asset( 'assets/css/site.css' )[0], [ 'ci-fonts' ], ci_asset( 'assets/css/site.css' )[1] );
+	wp_enqueue_style( 'ci-wp', ci_asset( 'assets/css/wp.css' )[0], [ 'ci-site' ], ci_asset( 'assets/css/wp.css' )[1] );
+	wp_enqueue_script( 'ci-site', ci_asset( 'assets/js/site.js' )[0], [], ci_asset( 'assets/js/site.js' )[1], [ 'in_footer' => true, 'strategy' => 'defer' ] );
 	wp_add_inline_script( 'ci-site', 'window.CI = ' . wp_json_encode( ci_front_data(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';', 'before' );
-	wp_enqueue_style( 'ci-account', CI_THEME_URI . 'assets/css/account.css', [ 'ci-wp' ], $fv( 'assets/css/account.css' ) );
+	wp_enqueue_style( 'ci-account', ci_asset( 'assets/css/account.css' )[0], [ 'ci-wp' ], ci_asset( 'assets/css/account.css' )[1] );
 	if ( in_array( ci_current_view(), [ 'account', 'signin', 'join' ], true ) ) {
-		wp_enqueue_script( 'ci-qr', CI_THEME_URI . 'assets/js/qr.js', [], $fv( 'assets/js/qr.js' ), [ 'in_footer' => true, 'strategy' => 'defer' ] );
-		wp_enqueue_script( 'ci-account', CI_THEME_URI . 'assets/js/account.js', [ 'ci-site', 'ci-qr' ], $fv( 'assets/js/account.js' ), [ 'in_footer' => true, 'strategy' => 'defer' ] );
+		wp_enqueue_script( 'ci-qr', ci_asset( 'assets/js/qr.js' )[0], [], ci_asset( 'assets/js/qr.js' )[1], [ 'in_footer' => true, 'strategy' => 'defer' ] );
+		wp_enqueue_script( 'ci-account', ci_asset( 'assets/js/account.js' )[0], [ 'ci-site', 'ci-qr' ], ci_asset( 'assets/js/account.js' )[1], [ 'in_footer' => true, 'strategy' => 'defer' ] );
 		// Cloudflare Turnstile (bot check) on the sign-in and join pages, once its secret key is in wp-config.php.
 		if ( ci_current_view() !== 'account' && function_exists( 'cic_turnstile_ready' ) && cic_turnstile_ready() ) wp_enqueue_script( 'cf-turnstile', 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit', [], null, [ 'in_footer' => true, 'strategy' => 'defer' ] );
 	}
@@ -61,7 +71,8 @@ add_action( 'wp_head', function () {
 
 /* Preload the display font. */
 add_action( 'wp_head', function () {
-	echo '<link rel="preload" href="' . esc_url( CI_THEME_URI . 'assets/fonts/Fraunces-Variable.ttf' ) . '" as="font" type="font/ttf" crossorigin>' . "\n";
+	echo '<link rel="preload" href="' . esc_url( CI_THEME_URI . 'assets/fonts/Fraunces-Variable.woff2' ) . '" as="font" type="font/woff2" crossorigin>' . "\n";
+	if ( ! ci_has_local_inter() ) echo '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' . "\n";
 }, 2 );
 
 /** Everything the site script needs: page URLs, REST base, live data from the Core plugin. */
@@ -111,3 +122,25 @@ add_action( 'wp_head', function () {
 function ci_plain( $s ) {
 	return html_entity_decode( wp_strip_all_tags( (string) $s ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 }
+
+/* Leaner <head>: no emoji script, editor discovery links, shortlink, embeds of our pages, comment feeds or
+   WordPress version (the site has no comments or blog). */
+add_action( 'init', function () {
+	remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
+	remove_action( 'wp_print_styles', 'print_emoji_styles' );
+	remove_action( 'admin_print_scripts', 'print_emoji_detection_script' );
+	remove_action( 'admin_print_styles', 'print_emoji_styles' );
+	remove_filter( 'the_content_feed', 'wp_staticize_emoji' );
+	remove_filter( 'wp_mail', 'wp_staticize_emoji_for_email' );
+	add_filter( 'emoji_svg_url', '__return_false' );
+	remove_action( 'wp_head', 'rsd_link' );
+	remove_action( 'wp_head', 'wlwmanifest_link' );
+	remove_action( 'wp_head', 'wp_shortlink_wp_head' );
+	remove_action( 'wp_head', 'wp_generator' );
+	remove_action( 'wp_head', 'wp_oembed_add_discovery_links' );
+	remove_action( 'wp_head', 'rest_output_link_wp_head' );
+	remove_action( 'template_redirect', 'rest_output_link_header', 11 );
+	remove_action( 'template_redirect', 'wp_shortlink_header', 11 );
+	remove_action( 'wp_head', 'feed_links_extra', 3 );
+	add_filter( 'feed_links_show_comments_feed', '__return_false' );
+} );

@@ -361,13 +361,14 @@ add_action( 'rest_api_init', function () {
 		$bot = cic_bot_check( $q, 'signin', 30 ); if ( is_wp_error( $bot ) ) return $bot;
 		$email = sanitize_email( (string) $q->get_param( 'email' ) ); $pw = (string) $q->get_param( 'password' );
 		$bad = new WP_Error( 'cic_signin', 'That email and password don’t match.', [ 'status' => 401 ] );
+		// Illinois addresses always use NetID; that's said from the address alone, so it doesn't reveal who has an account.
+		if ( preg_match( '/@illinois\.edu$/i', $email ) ) return new WP_Error( 'cic_signin', 'Illinois addresses sign in with NetID. Use “Sign in with Illinois NetID”.', [ 'status' => 400 ] );
 		$u = $email ? get_user_by( 'email', $email ) : null;
 		if ( ! $u ) { wp_check_password( $pw, '$P$BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' ); return $bad; } // similar timing either way
-		if ( ! cic_is_external( $u ) ) {
-			return new WP_Error( 'cic_signin', preg_match( '/@illinois\.edu$/i', $u->user_login ) ? 'This is a NetID account. Use “Sign in with Illinois NetID”.' : 'Use “Sign in with a site account” at the bottom of this page.', [ 'status' => 400 ] );
-		}
 		if ( cic_lock_active( $u->ID ) ) return new WP_Error( 'cic_locked', 'Too many tries. Wait 15 minutes, or reset your password.', [ 'status' => 429 ] );
 		if ( ! wp_check_password( $pw, $u->user_pass, $u->ID ) ) { cic_lock_hit( $u->ID ); return $bad; }
+		// Staff and NetID accounts don't sign in here. Only said after the right password, so it doesn't reveal that the account exists.
+		if ( ! cic_is_external( $u ) ) return new WP_Error( 'cic_signin', 'Use “Sign in with a site account” at the bottom of this page.', [ 'status' => 400 ] );
 		if ( ! get_user_meta( $u->ID, 'cic_email_ok', true ) ) return new WP_Error( 'cic_unverified', 'Confirm your email first. We sent you a link when you signed up.', [ 'status' => 403, 'unverified' => true ] );
 		$m = cic_2fa_method( $u->ID );
 		cic_lc_put( [ 'uid' => $u->ID, 'remember' => (bool) $q->get_param( 'remember' ), 'step' => $m ? 'verify' : 'setup' ] );

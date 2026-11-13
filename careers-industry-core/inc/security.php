@@ -1,0 +1,136 @@
+<?php
+/**
+ * Site-wide hardening: browser security headers, no XML-RPC, no public list of user names, a limit on wrong
+ * passwords at wp-login.php, and (on Apache/LiteSpeed hosts) compression and caching rules in .htaccess.
+ * The Setup check in Settings › Accounts and sign-in shows whether the .htaccess rules are in place.
+ */
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+/* ---------- Headers on every page ---------- */
+function cic_security_headers() {
+	if ( headers_sent() ) return;
+	header( 'X-Content-Type-Options: nosniff' );
+	header( 'X-Frame-Options: SAMEORIGIN' ); // the site can't be framed by another site (clickjacking)
+	header( 'Referrer-Policy: strict-origin-when-cross-origin' );
+	header( 'Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()' );
+	if ( is_ssl() ) header( 'Strict-Transport-Security: max-age=31536000' );
+}
+add_action( 'send_headers', 'cic_security_headers' );
+add_action( 'login_init', 'cic_security_headers' );
+add_action( 'admin_init', 'cic_security_headers' );
+add_filter( 'rest_pre_serve_request', function ( $served ) { cic_security_headers(); return $served; } );
+
+/* ---------- XML-RPC off (an old door that allows password guessing in bulk; the site doesn't use it) ---------- */
+add_filter( 'xmlrpc_enabled', '__return_false' );
+add_action( 'plugins_loaded', function () { if ( defined( 'XMLRPC_REQUEST' ) && XMLRPC_REQUEST ) { status_header( 403 ); header( 'Content-Type: text/plain' ); exit( 'XML-RPC is turned off on this site.' ); } }, 1 );
+add_filter( 'xmlrpc_methods', fn() => [] );
+add_filter( 'wp_headers', function ( $h ) { unset( $h['X-Pingback'] ); return $h; } );
+add_filter( 'pings_open', '__return_false', 20 );
+
+/* ---------- Don't publish user names ---------- */
+// /wp-json/wp/v2/users lists every author's login slug; only signed-in editors need it (the block editor uses it).
+add_filter( 'rest_endpoints', function ( $e ) {
+	if ( is_user_logged_in() ) return $e;
+	foreach ( array_keys( $e ) as $route ) if ( strpos( $route, '/wp/v2/users' ) === 0 ) unset( $e[ $route ] );
+	return $e;
+} );
+// ?author=1 and /author/name/ would reveal login names too; the site has no author pages.
+add_action( 'template_redirect', function () {
+	if ( is_author() || ( isset( $_GET['author'] ) && ! is_admin() ) ) { wp_safe_redirect( home_url( '/' ), 301 ); exit; }
+}, 1 );
+add_filter( 'wp_sitemaps_add_provider', fn( $p, $name ) => $name === 'users' ? false : $p, 10, 2 );
+add_filter( 'oembed_response_data', function ( $d ) { unset( $d['author_name'], $d['author_url'] ); return $d; } );
+// A wrong user name and a wrong password get the same message at wp-login.php.
+add_filter( 'login_errors', function ( $msg ) {
+	global $errors;
+	$codes = is_wp_error( $errors ) ? $errors->get_error_codes() : [];
+	return array_intersect( $codes, [ 'invalid_username', 'invalid_email', 'incorrect_password' ] ) ? '<strong>Error:</strong> That user name or password is incorrect.' : $msg;
+} );
+
+/* ---------- Limit wrong passwords at wp-login.php: 10 from one connection in 15 minutes ---------- */
+function cic_login_key() {
+	$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'x';
+	return 'cic_lf_' . md5( $ip );
+}
+add_action( 'wp_login_failed', function () {
+	$k = cic_login_key(); set_transient( $k, (int) get_transient( $k ) + 1, 15 * MINUTE_IN_SECONDS );
+} );
+add_filter( 'authenticate', function ( $user, $username = '', $password = '' ) {
+	if ( $password === '' || (int) get_transient( cic_login_key() ) < 10 ) return $user;
+	return new WP_Error( 'cic_too_many', '<strong>Error:</strong> Too many wrong passwords from this connection. Wait 15 minutes and try again.' );
+}, 99, 3 ); // after WordPress checks the password, so its answer can't replace this one
+add_action( 'wp_login', function () { delete_transient( cic_login_key() ); } );
+
+/* ---------- .htaccess: compression, caching and xmlrpc.php blocked (Apache and LiteSpeed) ---------- */
+const CIC_HTACCESS_REV = 1;
+function cic_htaccess_rules() {
+	return [
+		'# Written by Careers & Industry Core. Turn off in Settings › Accounts and sign-in › Setup check.',
+		'<IfModule mod_deflate.c>',
+		'AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml application/xml application/rss+xml application/javascript text/javascript application/json image/svg+xml',
+		'</IfModule>',
+		'<IfModule mod_expires.c>',
+		'ExpiresActive On',
+		'ExpiresByType font/woff2 "access plus 1 year"',
+		'ExpiresByType font/ttf "access plus 1 year"',
+		'ExpiresByType text/css "access plus 1 month"',
+		'ExpiresByType application/javascript "access plus 1 month"',
+		'ExpiresByType text/javascript "access plus 1 month"',
+		'ExpiresByType image/svg+xml "access plus 1 month"',
+		'ExpiresByType image/png "access plus 1 month"',
+		'ExpiresByType image/jpeg "access plus 1 month"',
+		'ExpiresByType image/webp "access plus 1 month"',
+		'ExpiresByType image/avif "access plus 1 month"',
+		'</IfModule>',
+		'<IfModule mod_authz_core.c>',
+		'<Files "xmlrpc.php">',
+		'Require all denied',
+		'</Files>',
+		'</IfModule>',
+	];
+}
+function cic_htaccess_path() { return ABSPATH . '.htaccess'; }
+function cic_htaccess_ok_server() {
+	$s = strtolower( (string) ( $_SERVER['SERVER_SOFTWARE'] ?? '' ) );
+	return strpos( $s, 'apache' ) !== false || strpos( $s, 'litespeed' ) !== false;
+}
+/** Write (or remove) the block, then check the home page still loads; if it doesn't, take the block back out. */
+function cic_htaccess_apply( $on = true ) {
+	if ( ! function_exists( 'insert_with_markers' ) ) require_once ABSPATH . 'wp-admin/includes/misc.php';
+	$f = cic_htaccess_path();
+	if ( ! cic_htaccess_ok_server() || ! ( file_exists( $f ) ? is_writable( $f ) : is_writable( ABSPATH ) ) ) return false;
+	insert_with_markers( $f, 'Careers & Industry', $on ? cic_htaccess_rules() : [] );
+	if ( $on ) {
+		$r = wp_remote_get( home_url( '/' ), [ 'timeout' => 10, 'sslverify' => false, 'redirection' => 3 ] );
+		if ( ! is_wp_error( $r ) && (int) wp_remote_retrieve_response_code( $r ) >= 500 ) {
+			insert_with_markers( $f, 'Careers & Industry', [] );
+			update_option( 'cic_htaccess', [ 'rev' => CIC_HTACCESS_REV, 'state' => 'failed' ], false );
+			return false;
+		}
+	}
+	update_option( 'cic_htaccess', [ 'rev' => CIC_HTACCESS_REV, 'state' => $on ? 'on' : 'off' ], false );
+	return true;
+}
+// Once per rules revision, the first time an Administrator opens the dashboard after an update.
+add_action( 'admin_init', function () {
+	if ( wp_doing_ajax() || ! current_user_can( 'manage_options' ) ) return;
+	$s = (array) get_option( 'cic_htaccess', [] );
+	if ( (int) ( $s['rev'] ?? 0 ) === CIC_HTACCESS_REV ) return;
+	if ( ( $s['state'] ?? '' ) === 'off' ) { update_option( 'cic_htaccess', [ 'rev' => CIC_HTACCESS_REV, 'state' => 'off' ], false ); return; }
+	cic_htaccess_apply( true );
+} );
+add_action( 'admin_post_cic_htaccess', function () {
+	if ( ! current_user_can( 'manage_options' ) ) wp_die( 'Not allowed.' );
+	check_admin_referer( 'cic_htaccess' );
+	cic_htaccess_apply( ! empty( $_POST['on'] ) );
+	wp_safe_redirect( wp_get_referer() ?: admin_url() ); exit;
+} );
+/** One line for the Setup check. */
+function cic_htaccess_status_html() {
+	$s = (array) get_option( 'cic_htaccess', [] ); $state = $s['state'] ?? '';
+	$txt = [ 'on' => 'On: pages, scripts and styles are compressed, and fonts and images are cached by browsers.', 'off' => 'Off.', 'failed' => 'Couldn’t be turned on: the server returned an error with them, so they were taken back out.' ][ $state ]
+		?? ( cic_htaccess_ok_server() ? 'Not written yet (the .htaccess file may not be writable).' : 'This server isn’t Apache or LiteSpeed; ask the host to turn on compression.' );
+	$btn = '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline">' . wp_nonce_field( 'cic_htaccess', '_wpnonce', true, false )
+		. '<input type="hidden" name="action" value="cic_htaccess"><input type="hidden" name="on" value="' . ( $state === 'on' ? '' : '1' ) . '"> <button class="button-link">' . ( $state === 'on' ? 'Turn off' : 'Turn on' ) . '</button></form>';
+	return esc_html( $txt ) . ( cic_htaccess_ok_server() ? $btn : '' );
+}

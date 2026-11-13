@@ -12,6 +12,7 @@
   var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var ARR = '<span class="arr" aria-hidden="true">→</span>';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function safeUrl(u) { u = String(u == null ? '' : u).trim(); return /^(https?:\/\/|mailto:|tel:|#|\/(?!\/)|\?)/i.test(u) || (u && !/^[a-z][a-z0-9+.-]*:/i.test(u) && u.indexOf('//') !== 0) ? u : ''; }
   function api(path, opts) {
     opts = opts || {};
     var h = { 'Accept': 'application/json' }, body;
@@ -228,7 +229,7 @@
       var today = new Date(); today.setHours(0, 0, 0, 0);
       JOBS = (Array.isArray(list) ? list : []).map(function (p) {
         var d = p.apply_by ? new Date(String(p.apply_by).slice(0, 10) + 'T00:00:00') : null, f = p.found ? new Date(String(p.found).slice(0, 10) + 'T00:00:00') : null;
-        return { key: [p.link || '', p.title || '', p.company || '', p.location || ''].join('|'), title: p.title || '', company: p.company || '', location: p.location || '', program: p.program || 'ID + GD', type: p.type || 'Position', link: p.link || '', applyBy: d && !isNaN(d) ? d : null, found: f && !isNaN(f) ? f : null };
+        return { key: [p.link || '', p.title || '', p.company || '', p.location || ''].join('|'), title: p.title || '', company: p.company || '', location: p.location || '', program: p.program || 'ID + GD', type: p.type || 'Position', link: safeUrl(p.link), applyBy: d && !isNaN(d) ? d : null, found: f && !isNaN(f) ? f : null };
       }).filter(function (j) { return !(j.applyBy && j.applyBy < today); });
       JOBS_LOADED = true;
       if (TAB === 'saved' || TAB === 'apps' || TAB === 'overview') renderTab();
@@ -340,7 +341,7 @@
   function jobRow(j, rec) {
     var saved = D.saved.indexOf(j.key) > -1, tracked = D.apps.filter(function (a) { return a.key === j.key; })[0];
     return '<div class="ac-item"><div><div class="meta">' + tag(j) + '<b>' + esc(j.type) + '</b><span class="muted">' + (j.applyBy ? 'Apply by ' + esc(fmtDate(isoDay(j.applyBy))) : 'Rolling') + '</span></div><h3>' + esc(j.title) + '</h3><p class="muted">' + esc([j.company, j.location].filter(Boolean).join(' · ')) + '</p></div>' +
-      '<div class="ac-acts">' + (j.link ? '<a class="chip" href="' + esc(j.link) + '" target="_blank" rel="noopener">Posting ↗</a>' : '') +
+      '<div class="ac-acts">' + (safeUrl(j.link) ? '<a class="chip" href="' + esc(safeUrl(j.link)) + '" target="_blank" rel="noopener">Posting ↗</a>' : '') +
       (rec ? '<button class="chip" type="button" data-ac="save" data-key="' + esc(j.key) + '" aria-pressed="' + saved + '">' + (saved ? 'Saved' : 'Save') + '</button>' :
         (tracked ? '<a class="chip" href="#app-' + esc(tracked.id) + '" title="See it in your application tracker">Tracking ✓</a>' : '<button class="chip" type="button" data-ac="track" data-key="' + esc(j.key) + '">Track application</button>') + '<button class="chip" type="button" data-ac="unsave" data-key="' + esc(j.key) + '">Remove</button>') + '</div></div>';
   }
@@ -365,7 +366,7 @@
       '<div class="ac-pipe" aria-label="Applications by stage">' + STAGES.map(function (s) { return '<div class="' + (counts[s[0]] ? 'on' : '') + '"><b class="tabnum">' + counts[s[0]] + '</b><span>' + s[1] + '</span></div>'; }).join('') + '</div>' +
       '<form class="ac-inline" id="ac-app-f" novalidate>' + field('ap-title', 'Role', { req: 1, ph: 'e.g. Design Intern' }) + field('ap-co', 'Company', { req: 1 }) + field('ap-stage', 'Stage', { options: STAGES, value: 'applied' }) + field('ap-date', 'Date', { type: 'date', value: isoDay() }) + '<button class="btn solid" type="submit">Add</button></form>' +
       (sorted.length ? '<div class="ac-list">' + sorted.map(function (a) {
-        return '<div class="ac-item" id="app-' + esc(a.id) + '"><div><div class="meta"><span class="muted">' + esc(fmtDate(a.date)) + '</span>' + (a.link ? '<a class="link small" href="' + esc(a.link) + '" target="_blank" rel="noopener">Posting ↗</a>' : '') + '</div><h3>' + esc(a.title) + '</h3><p class="muted">' + esc(a.company) + '</p>' +
+        return '<div class="ac-item" id="app-' + esc(a.id) + '"><div><div class="meta"><span class="muted">' + esc(fmtDate(a.date)) + '</span>' + (safeUrl(a.link) ? '<a class="link small" href="' + esc(safeUrl(a.link)) + '" target="_blank" rel="noopener">Posting ↗</a>' : '') + '</div><h3>' + esc(a.title) + '</h3><p class="muted">' + esc(a.company) + '</p>' +
           '<div class="field" style="margin-top:10px"><label class="sr" for="n-' + esc(a.id) + '">Notes for ' + esc(a.title) + '</label><input id="n-' + esc(a.id) + '" data-note="' + esc(a.id) + '" type="text" value="' + esc(a.notes || '') + '" placeholder="Add a note: contact, next step, follow-up date…" style="min-height:44px;font-size:15px"></div></div>' +
           '<div class="ac-acts"><label class="sr" for="s-' + esc(a.id) + '">Stage</label><select class="ac-stage" id="s-' + esc(a.id) + '" data-stage="' + esc(a.id) + '">' + STAGES.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === a.stage ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select>' +
           '<button class="chip" type="button" data-ac="app-del" data-id="' + esc(a.id) + '" aria-label="Remove ' + esc(a.title) + '">Remove</button></div></div>';

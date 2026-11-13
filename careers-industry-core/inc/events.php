@@ -42,7 +42,7 @@ function cic_ev_ids( $o = null ) {
 }
 
 function cic_ev_get( $url ) {
-	return wp_remote_get( $url, [
+	return wp_safe_remote_get( $url, [ // refuses local and private addresses
 		'timeout'     => 15,
 		'redirection' => 5,
 		'user-agent'  => 'Mozilla/5.0 (compatible; CareersIndustry/1.0; +' . home_url( '/' ) . ')',

@@ -67,9 +67,16 @@ The sample events and job listings in `site.js` are only used when the plugin is
 
 ## Fonts
 
-- **Fraunces** is self-hosted (`assets/fonts`, SIL Open Font License).
+- **Fraunces** is self-hosted (`assets/fonts`, SIL Open Font License) as trimmed `.woff2` files (Latin letters and punctuation, the weight and size axes), about a quarter of the size of the `.ttf` files, which stay as a fallback. Rebuild them with `python3 tools/fonts/build.py` if the font is updated.
 - **Inter Tight** loads from Google Fonts. To self-host it, add these files to `assets/fonts/` and the theme switches automatically:
   - `InterTight-Variable.woff2` and `InterTight-Italic-Variable.woff2` (or `.ttf`)
+
+## Speed
+
+- **Minified files:** the release workflow runs `tools/build-assets.sh`, which writes `*.min.js` and `*.min.css` next to each script and stylesheet. The theme loads the `.min` file when it exists, and the original when `SCRIPT_DEBUG` is on. The `.min` files aren't kept in Git.
+- **Logo:** the lockup's drawing is printed once per page and reused (`<use href="#ci-lockup">`) by the header, footer and menu.
+- **Leaner head:** the emoji script, feed links, shortlink, oEmbed and API discovery links and the generator tag are removed.
+- **Compression and caching** are written into `.htaccess` by the Core plugin (see its README).
 
 ## Notes
 

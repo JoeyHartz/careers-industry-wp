@@ -34,11 +34,23 @@ function ci_nav() {
 	];
 }
 
+/**
+ * The Careers & Industry lockup. Its shapes are written into the page once (as a symbol, with the first lockup) and
+ * every lockup reuses them, which keeps each page about 20 KB lighter. Colors come from the lockup's CSS
+ * (--lk-disc, --lk-amp and the text color), so the same shapes work on light and navy backgrounds.
+ */
 function ci_lockup( $class = 'lockup', $h = 30 ) {
-	static $inner = null;
-	if ( $inner === null ) $inner = (string) file_get_contents( CI_THEME_DIR . 'assets/lockup-inner.svg' );
+	static $sent = false;
+	$def = '';
+	if ( ! $sent ) {
+		$sent = true;
+		$inner = (string) file_get_contents( CI_THEME_DIR . 'assets/lockup-inner.svg' );
+		$inner = str_replace( [ 'class="lk-disc"', 'class="lk-amp"' ], [ 'class="lk-disc" style="fill:var(--lk-disc)"', 'class="lk-amp" style="fill:var(--lk-amp)"' ], $inner );
+		$inner = str_replace( [ 'class="lk-q"', 'class="lk-word"' ], [ 'class="lk-q" fill="currentColor"', 'class="lk-word" fill="currentColor"' ], $inner );
+		$def = '<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false"><symbol id="ci-lockup" viewBox="0 0 247.038 30">' . $inner . '</symbol></svg>';
+	}
 	$w = round( $h * 247.038 / 30, 1 );
-	return '<svg class="' . esc_attr( $class ) . '" viewBox="0 0 247.038 30" height="' . $h . '" width="' . $w . '" aria-hidden="true" focusable="false">' . $inner . '</svg>';
+	return $def . '<svg class="' . esc_attr( $class ) . '" viewBox="0 0 247.038 30" height="' . $h . '" width="' . $w . '" aria-hidden="true" focusable="false"><use href="#ci-lockup"/></svg>';
 }
 
 function ci_render_header() {

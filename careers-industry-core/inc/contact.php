@@ -82,7 +82,7 @@ add_action( 'rest_api_init', function () {
 				[ 'reply_to' => $email ] );
 			// Confirmation to the person who wrote in, from the "Personal emails come from" address; replies reach Industry Relations.
 			$o = cic_site_opts();
-			if ( $o['confirm'] ) {
+			if ( $o['confirm'] && cic_send_cap( $email, 'inq', 2, 100 ) ) { // capped so the form can't be used to send mail to someone else again and again
 				$vars = [ '{first_name}' => strtok( $name, ' ' ), '{name}' => $name, '{topic}' => $interest, '{followup}' => $o['followup'], '{organization}' => $org ];
 				$subj = strtr( $o['confirm_subject'] ?: 'We got your note', $vars );
 				$body = '';

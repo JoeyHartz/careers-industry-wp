@@ -122,10 +122,11 @@ i, em { font-style: italic; }
 .hdr-in { display: flex; align-items: center; gap: 16px 24px; min-height: var(--hdr); }
 .logo { display: flex; align-items: center; min-height: var(--touch); text-decoration: none; color: var(--ink); flex: none; }
 .lockup { display: block; max-width: 100%; height: auto; }
+.lockup { --lk-disc: var(--orange); --lk-amp: var(--orange-ink); }
 .lockup .lk-disc { fill: var(--orange); }
 .lockup .lk-q, .lockup .lk-word { fill: currentColor; }
 .lockup .lk-amp { fill: var(--orange-ink); }
-.lockup.on-navy { color: var(--on-navy); }
+.lockup.on-navy { color: var(--on-navy); --lk-amp: var(--orange); }
 .lockup.on-navy .lk-amp { fill: var(--orange); }
 .logo .lk-disc, .logo .lk-q { transform-box: fill-box; transform-origin: center; transition: transform .5s var(--ease); }
 .logo:hover .lk-disc { transform: translate(10px, 0); }

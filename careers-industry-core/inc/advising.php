@@ -463,6 +463,7 @@ add_action( 'rest_api_init', function () {
 			$fmts = wp_list_pluck( cic_adv_formats(), 'key' );
 			if ( ! in_array( (string) $q->get_param( 'format' ), $fmts, true ) ) $errs['format'] = 'Pick in person or virtual.';
 			if ( $errs ) return new WP_Error( 'cic_invalid', 'Check the highlighted fields.', [ 'status' => 400, 'fields' => $errs ] );
+			if ( ! cic_send_cap( $email, 'adv', 3, 60 ) ) return new WP_Error( 'cic_rate', 'That’s a lot of requests for this email today. Please try again tomorrow, or write to us.', [ 'status' => 429 ] );
 			// one open request per email at a time
 			$dupe = get_posts( [ 'post_type' => 'ci_adv_request', 'post_status' => 'private', 'numberposts' => 1, 'fields' => 'ids', 'meta_query' => [ 'relation' => 'AND', [ 'key' => 'ci_email', 'value' => $email ], [ 'key' => 'ci_status', 'value' => 'pending' ] ] ] );
 			if ( $dupe ) return new WP_Error( 'cic_dupe', 'You already have a request waiting for confirmation. Check your email, or cancel it there first.', [ 'status' => 409 ] );
@@ -485,6 +486,11 @@ add_action( 'template_redirect', function () {
 	if ( $action === 'decline' && ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) !== 'POST' ) {
 		if ( $r['status'] !== 'pending' ) cic_adv_page( 'Already ' . $r['status'], '<p>This request is already ' . esc_html( $r['status'] ) . '.</p>' );
 		cic_adv_page( 'Decline this request?', cic_adv_details_html( $r ) . '<form method="post"><label for="m" style="display:block;font-weight:bold;margin:12px 0 6px">Optional note to ' . esc_html( $r['name'] ) . '</label><textarea id="m" name="m" rows="4" style="width:100%;font:inherit;padding:10px;border:2px solid #13294B"></textarea><p><button style="margin-top:12px;padding:12px 22px;border-radius:999px;border:2px solid #13294B;background:#13294B;color:#fff;font:700 15px/1 inherit;cursor:pointer">Decline and tell the student</button></p></form>' );
+	}
+	// Confirming also waits for a button press, so a mail scanner that opens the link can't confirm on its own.
+	if ( $action === 'confirm' && ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) !== 'POST' ) {
+		if ( $r['status'] !== 'pending' ) cic_adv_page( 'Already ' . $r['status'], '<p>This request is already ' . esc_html( $r['status'] ) . '.</p>' );
+		cic_adv_page( 'Confirm this request?', cic_adv_details_html( $r ) . '<form method="post"><button style="padding:12px 22px;border-radius:999px;border:2px solid #C84500;background:#C84500;color:#fff;font:700 15px/1 inherit;cursor:pointer">Confirm and send invites</button></form>' );
 	}
 	if ( $action === 'cancel' && ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) !== 'POST' ) {
 		if ( ! in_array( $r['status'], [ 'pending', 'confirmed' ], true ) ) cic_adv_page( 'Already ' . $r['status'], '<p>This appointment is already ' . esc_html( $r['status'] ) . '.</p>' );
