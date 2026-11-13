@@ -2960,20 +2960,19 @@ window.CI_SITE = function (CI_IN) {
       sections: SEC_LIST.map(function (x) { return { id: x.id, title: x.title, page: x.page, multiple: x.multiple, extra: x.extra }; }),
       keys: SEC_KEYS,
       render: function (id, o) {
-        o = o || {}; KEYLOG = [];
+        o = o || {}; // KEYLOG keeps the entries made while this copy loaded (examples, step lists): their markers point at them
         if (CI.page && CI.page.raw != null) CI.page.title = mark(CI.page.raw, '@title', null, CI.page.raw);
         PAGE_NUM = PAGE_NUMS[o.page] || ''; SEC_N = (o.num || 1) - 1; HOME_N = SEC_N; GUIDE_SLOT = !!o.slot;
         var html = SEC[id] ? SEC[id].fn({ s: id, t: CI.text || {} }) : '';
         return { html: html, log: KEYLOG };
       },
       guideDoc: function (kind, prog, fmt) {
-        KEYLOG = [];
         var html = kind === 'resume' ? rgDoc(RGP[prog] || RGP.id) : pgDoc(PGP[prog] || PGP.id, fmt === 'pdf' ? 'pdf' : 'web');
         return { html: html, log: KEYLOG };
       },
       progs: function (kind) { return kind === 'resume' ? Object.keys(RGP).map(function (k) { return [k, RGP[k].label]; }) : PG_TYPES.map(function (t) { return [t[0], t[1]]; }); },
       step: function (kind, st, i, total, prog, fmt) {
-        KEYLOG = []; STEP_TOTAL = total || 0;
+        STEP_TOTAL = total || 0;
         var m = CI.mark ? markDeep(st, '@step', [], st) : st;
         var html = kind === 'resume' ? rgStepHtml(m, i, RGP[prog] || RGP.id) : pgStepHtml(m, i, PGP[prog] || PGP.id, fmt === 'pdf' ? 'pdf' : 'web');
         return { html: html, log: KEYLOG };

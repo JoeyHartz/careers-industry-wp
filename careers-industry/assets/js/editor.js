@@ -179,6 +179,11 @@
     // guide: the example document beside the steps
     var progs = guide ? META.progs(guide) : [], P = prog || (progs[0] && progs[0][0]) || 'id';
     var lay = a.l || {};
+    // the resume's steps, for the example window's callouts
+    var stepsJson = data.useSelect(function (select) {
+      return guide === 'resume' ? JSON.stringify(select('core/block-editor').getBlocks(p.clientId).filter(function (b) { return b.name === 'ci/guide-step' && b.attributes.step && !b.attributes.step.process; }).map(function (b) { return { id: b.clientId, step: b.attributes.step }; })) : '[]';
+    }, [p.clientId, guide]);
+    var steps = useMemo(function () { return JSON.parse(stepsJson); }, [stepsJson]);
     var doc = useMemo(function () { return guide ? lib(t, { resumeLayout: lay }).guideDoc(guide, P, fmt) : { html: '', log: [] }; }, [guide, P, fmt, JSON.stringify(t), JSON.stringify(lay)]);
     var k2 = useKey(doc.html + P + fmt + JSON.stringify(lay), skip);
     useLive(docRef, doc.html, doc.log, { t: t }, onEdit, [k2]);
@@ -189,9 +194,10 @@
         el('p', { className: 'ci-pf-d' }, secTitle(s) + '. Click any text on the page to change it. Lists, links and text that only shows sometimes are below.'),
         guide ? el(C.SelectControl, { label: 'Example shown', value: P, options: progs.map(function (x) { return { label: strip(x[1]), value: x[0] }; }), onChange: function (v) { ps[1](v); }, __nextHasNoMarginBottom: true }) : null,
         guide === 'portfolio' ? el(C.SelectControl, { label: 'Format', value: fmt, options: [{ label: 'Website', value: 'web' }, { label: 'PDF', value: 'pdf' }], onChange: function (v) { fs[1](v); }, __nextHasNoMarginBottom: true }) : null),
-      guide === 'resume' ? el(C.PanelBody, { title: 'Example layout', initialOpen: true },
+      guide === 'resume' ? el(C.PanelBody, { title: 'Example resume', initialOpen: true },
+        el('p', { className: 'ci-pf-d' }, 'Edit the example’s text, layout and each step’s callouts in a large window.'),
         el('p', { className: 'ci-pf-d' }, layoutSummary(lay, progs)),
-        el(C.Button, { variant: 'secondary', onClick: function () { ws[1](true); } }, 'Edit resume layout')) : null,
+        el(C.Button, { variant: 'secondary', onClick: function () { ws[1](true); } }, 'Edit the example')) : null,
       el(C.PanelBody, { title: 'Wording (' + fields.length + ')', initialOpen: !guide },
         fields.length ? el(FieldsPanel, { fields: fields, t: t, set: set, reset: reset, tick: tick, bump: bump }) : el('p', null, 'All of this section’s text is edited on the page.')));
 
@@ -202,7 +208,10 @@
       template: (META.defaults[guide] || []).map(function (stp) { return ['ci/guide-step', { kind: guide, step: stp }]; })
     });
     return el('div', props, inspector, el('div', { ref: ref, className: 'ci-sec-body' }),
-      ws[0] ? el(ResumeLayoutWindow, { all: lay, prog: P, progs: progs, t: t, onClose: function () { ws[1](false); }, onDone: function (nl) { p.setAttributes({ l: nl }); ws[1](false); } }) : null,
+      ws[0] ? el(ResumeLayoutWindow, { all: lay, prog: P, progs: progs, t: t, steps: steps, onClose: function () { ws[1](false); }, onDone: function (nl, nt, anns) {
+        var ch = {}; if (!same(nl, lay)) ch.l = nl; if (!same(nt, t)) ch.t = nt; if (Object.keys(ch).length) p.setAttributes(ch);
+        steps.forEach(function (x) { if (anns[x.id]) data.dispatch('core/block-editor').updateBlockAttributes(x.id, { step: Object.assign(clone(x.step), { ann: anns[x.id] }) }); });
+        ws[1](false); } }) : null,
       el('div', { className: 'wrap' }, el('div', { className: 'ci-ed-guide' },
         el('div', inner),
         el('div', { className: 'ci-ed-doc' }, el('p', { className: 'ci-ed-doc-k' }, 'Example: ' + strip((progs.filter(function (x) { return x[0] === P; })[0] || ['', ''])[1]) + ' (change it in the side panel)'),
@@ -262,50 +271,191 @@
     }).join(' ');
   }
 
-  /* The full-screen resume layout window: a large preview beside the section list and settings. Changes apply on Done. */
+  /* The full-screen resume example window: a large preview beside the section list and settings. The example's text is
+     edited by clicking it in the preview; pick a step to see its callouts beside the page, where they're added, pointed
+     at another part, relabelled and removed. Nothing changes on the page until Done. */
   function ResumeLayoutWindow(p) {
     var ds = useState(function () { return clone(p.all || {}); }), draft = ds[0], ps = useState(p.prog), prog = ps[0];
     var hs = useState(null), hov = hs[0], ss = useState(null), sel = ss[0], cs = useState(false), asking = cs[0], rs = useState(false), ready = rs[0];
-    var frame = useRef(), pv = useRef(null), changed = !same(draft, p.all || {});
+    // the example's wording (typing doesn't redraw the preview, so the caret stays put) and each step's callouts
+    var tRef = useRef(null); if (tRef.current === null) tRef.current = clone(p.t || {});
+    var tv = useState(function () { return JSON.stringify(p.t || {}); }), tJson = tv[0];
+    var a0 = useMemo(function () { var m = {}; (p.steps || []).forEach(function (x) { m[x.id] = clone(Array.isArray(x.step.ann) ? x.step.ann : []); }); return m; }, []);
+    var aRef = useRef(null); if (aRef.current === null) aRef.current = clone(a0);
+    var av = useState(function () { return JSON.stringify(a0); }), aJson = av[0];
+    var sts = useState(''), stepId = sts[0], pk = useState(null), pick = pk[0], ct = useState(0), ctick = ct[0];
+    var frame = useRef(), pv = useRef(null), wrap = useRef(null), layer = useRef(null), fitRef = useRef(null), focusNew = useRef(-1), pickRef = useRef(null);
+    pickRef.current = pick;
+    var changed = !same(draft, p.all || {}) || tJson !== JSON.stringify(p.t || {}) || aJson !== JSON.stringify(a0);
     var label = strip((p.progs.filter(function (x) { return x[0] === prog; })[0] || ['', ''])[1]);
-    var html = useMemo(function () { try { return lib(p.t, { resumeLayout: draft, mark: false }).guideDoc('resume', prog, 'web').html; } catch (e) { return '<p>' + String(e.message).replace(/</g, '&lt;') + '</p>'; } }, [JSON.stringify(draft), prog, JSON.stringify(p.t)]);
+    var step = (p.steps || []).filter(function (x) { return x.id === stepId; })[0] || null;
+    var secs = step && Array.isArray(step.step.secs) ? step.step.secs : [], wholeStep = !!step && (!secs.length || secs[0] === 'all');
+    var names = {}, partName = {};
+    META.resumeSections().forEach(function (x) { names[x[0]] = x[1]; (META.resumeParts[x[0]] || []).forEach(function (pt) { partName[x[0] + '|' + pt[0]] = pt[1]; }); });
+    var out = useMemo(function () {
+      try { return lib(tRef.current, { resumeLayout: draft }).guideDoc('resume', prog, 'web'); } catch (e) { return { html: '<p>' + String(e.message).replace(/</g, '&lt;') + '</p>', log: [] }; }
+    }, [JSON.stringify(draft), prog]);
+    var setAnn = function (id, list, redraw) { aRef.current[id] = list; av[1](JSON.stringify(aRef.current)); if (redraw) ct[1](function (n) { return n + 1; }); };
+
     // the preview is its own page with the site's styles, so it looks exactly like the live resume
     useEffect(function () {
       var f = frame.current, d = f.contentDocument;
       d.open(); d.write('<!doctype html><html><head><meta charset="utf-8">' + (ED.css || []).map(function (u) { return '<link rel="stylesheet" href="' + u.replace(/"/g, '&quot;') + '">'; }).join('') +
-        '<style>html,body{margin:0;background:#E9E6E0;min-height:100%}.ci-pv{padding:32px 0 56px}.rd-page{position:relative!important;margin:0 auto;transform:none!important;transition:none!important}' +
-        '.rd-page .rd-sec{opacity:1!important;cursor:pointer;transition:box-shadow .15s,background .15s}.rd-page .rd-sec:hover{box-shadow:0 0 0 1px #FF5F05}.rd-page .rd-sec.ci-pv-hl{box-shadow:0 0 0 2px #FF5F05!important;background:#fffaf6}.rd-sec.write>*{animation:none!important}</style></head>' +
-        '<body><div class="ci-pv"><div class="rd-page overview" id="pv"></div></div></body></html>');
+        '<style>html,body{margin:0;background:#E9E6E0;min-height:100%}.ci-pv{position:relative;padding:32px 0 56px}.ci-pv.co-on{padding-right:260px}.rd-page{position:relative!important;margin:0 auto;transform:none!important;transition:none!important}' +
+        '.rd-page.overview .rd-sec{opacity:1!important}.rd-page:not(.overview) .rd-sec{opacity:.45}.rd-page:not(.overview) .rd-sec.on{opacity:1}.rd-page .rd-sec{transition:box-shadow .15s,background .15s}.rd-page.overview .rd-sec:hover{box-shadow:0 0 0 1px #FF5F05}.rd-page .rd-sec.ci-pv-hl{box-shadow:0 0 0 2px #FF5F05!important;background:#fffaf6}.rd-sec.write>*{animation:none!important}' +
+        '.rd-sec [data-k].mk>.pin{animation:none}.ci-edit{outline:1px dashed transparent;outline-offset:2px;border-radius:2px;cursor:text}.rd-page:hover .ci-edit{outline-color:rgba(200,69,0,.35)}.ci-edit:focus{outline:2px solid #C84500}div.ci-edit{display:block}' +
+        '.pick .rd-page,.pick .rd-page *{cursor:crosshair!important}.pick .ci-edit{outline-color:transparent!important}.rd-sec [data-k].co-hl{background:#FFE3D2;box-shadow:0 0 0 3px #FFE3D2}.pick .rd-sec.on [data-k]:hover{box-shadow:0 0 0 2px #FF5F05}' +
+        '.co-l{position:absolute;inset:0;pointer-events:none}.co{position:absolute;width:224px;display:flex;align-items:flex-start;gap:6px;padding:6px 6px 6px 6px;background:#fff;border:1px solid #d6d2ca;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.06);font:500 13px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1e1e1e;pointer-events:auto}' +
+        '.co::before{content:"";position:absolute;right:100%;top:15px;width:18px;border-top:1px dashed #FF5F05;pointer-events:none}.co.lost::before{display:none}.co.lost{border-color:#e0a100;background:#fffbea}.co:hover,.co.on{border-color:#FF5F05}' +
+        '.co-n{flex:none;width:22px;height:22px;border:0;border-radius:50%;background:#FF5F05;color:#fff;font:800 11px/22px sans-serif;text-align:center;padding:0;cursor:pointer}.co-n:hover,.co-n:focus-visible{outline:2px solid #1e1e1e;outline-offset:1px}' +
+        '.co-b{flex:1;min-width:0}.co-t{display:block;min-height:18px;outline:0;border-radius:2px;cursor:text;word-wrap:break-word}.co-t:focus{box-shadow:0 0 0 2px #C84500}.co-t:empty::before{content:"Label";color:#999}.co-k{display:block;margin-top:2px;font:400 11px/1.3 sans-serif;color:#757575}' +
+        '.co-x{flex:none;width:22px;height:22px;border:0;background:none;color:#757575;font:400 18px/20px sans-serif;cursor:pointer;border-radius:3px;padding:0}.co-x:hover,.co-x:focus-visible{background:#f0f0f0;color:#cc1818}' +
+        '.co-tag{position:absolute;padding:3px 7px;border-radius:4px;background:#1e1e1e;color:#fff;font:500 11px/1.3 sans-serif;pointer-events:none;white-space:nowrap;z-index:3}</style></head>' +
+        '<body><div class="ci-pv" id="wrap"><div class="rd-page overview" id="pv"></div><div class="co-l" id="co"></div></div></body></html>');
       d.close();
-      pv.current = d.getElementById('pv');
-      var fit = function () { if (pv.current) pv.current.style.zoom = Math.max(0.5, Math.min(1.5, (f.clientWidth - 64) / 612)).toFixed(3); };
-      var click = function (e) { var sec = e.target.closest && e.target.closest('.rd-sec'); if (sec && sec.dataset.sec !== 'header') ss[1](sec.dataset.sec); };
-      d.addEventListener('click', click); fit();
+      pv.current = d.getElementById('pv'); wrap.current = d.getElementById('wrap'); layer.current = d.getElementById('co');
+      var fit = function () { if (!pv.current) return; var room = f.clientWidth - 64 - (wrap.current.classList.contains('co-on') ? 260 : 0); pv.current.style.zoom = Math.max(0.5, Math.min(1.5, room / 612)).toFixed(3); place(); };
+      fitRef.current = fit;
+      var stop = function (e) { if (e.target.closest && e.target.closest('a, button:not(.co-n):not(.co-x), label')) e.preventDefault(); };
+      var click = function (e) { if (pickRef.current || (e.target.closest && e.target.closest('.ci-edit'))) return; var sec = e.target.closest && e.target.closest('.rd-page .rd-sec'); if (sec && sec.dataset.sec !== 'header') ss[1](sec.dataset.sec); };
+      d.addEventListener('click', stop, true); d.addEventListener('click', click); fit();
       var ro = window.ResizeObserver ? new ResizeObserver(fit) : null; if (ro) ro.observe(f);
+      var W = d.defaultView, ro2 = W.ResizeObserver ? new W.ResizeObserver(function () { place(); }) : null; if (ro2) ro2.observe(pv.current);
+      if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { place(); });
       rs[1](true);
-      return function () { d.removeEventListener('click', click); if (ro) ro.disconnect(); };
+      return function () { d.removeEventListener('click', stop, true); d.removeEventListener('click', click); if (ro) ro.disconnect(); if (ro2) ro2.disconnect(); };
     }, []);
-    useEffect(function () { if (pv.current) pv.current.innerHTML = html; }, [html, ready]);
+
+    // typing in the preview: the example's wording
+    useEffect(function () {
+      var d = frame.current.contentDocument, log = out.log;
+      var input = function (e) {
+        var w = e.target.closest && e.target.closest('.ci-edit'); if (!w) return;
+        var en = log[+w.dataset.i]; if (!en || en.k.charAt(0) === '@') return;
+        var cur = Object.prototype.hasOwnProperty.call(tRef.current, en.k) ? tRef.current[en.k] : en.d;
+        tRef.current = Object.assign({}, tRef.current); tRef.current[en.k] = en.path ? setIn(cur, en.path, readBack(w, isHtml(en.k))) : readBack(w, isHtml(en.k));
+        tv[1](JSON.stringify(tRef.current));
+      };
+      var key = function (e) {
+        if (e.key === 'Escape') { if (pickRef.current) { e.preventDefault(); pk[1](null); } else if (d.activeElement) d.activeElement.blur(); return; }
+        var w = e.target.closest && e.target.closest('.ci-edit, .co-t'); if (!w) return;
+        if ((e.ctrlKey || e.metaKey) && (e.key === 'a' || e.key === 'A')) { e.preventDefault(); var rg = d.createRange(); rg.selectNodeContents(w); var s = d.defaultView.getSelection(); s.removeAllRanges(); s.addRange(rg); return; }
+        if (e.key === 'Enter' && (w.classList.contains('co-t') || !isHtml((log[+w.dataset.i] || {}).k) || w.tagName === 'SPAN')) e.preventDefault();
+      };
+      d.addEventListener('input', input); d.addEventListener('keydown', key, true);
+      return function () { d.removeEventListener('input', input); d.removeEventListener('keydown', key, true); };
+    }, [out]);
+
+    // draw the example, then the step's sections and callouts
+    useEffect(function () {
+      var page = pv.current; if (!page) return;
+      CUR.t = tRef.current; CUR.step = null;
+      page.innerHTML = out.html; process(page, out.log);
+    }, [out, ready]);
+    useEffect(function () {
+      var page = pv.current, d = frame.current.contentDocument; if (!page) return;
+      var here = function (x) { return !!page.querySelector('.rd-sec[data-sec="' + x + '"]'); };
+      var whole = !step || wholeStep || !secs.some(here);
+      page.classList.toggle('overview', whole);
+      Array.prototype.forEach.call(page.querySelectorAll('.rd-sec'), function (x) { x.classList.toggle('on', !whole && secs.indexOf(x.dataset.sec) > -1); });
+      Array.prototype.forEach.call(page.querySelectorAll('[data-k]'), function (x) { x.classList.remove('mk', 'co-hl'); var pin = x.querySelector(':scope > .pin'); if (pin) pin.remove(); });
+      wrap.current.classList.toggle('co-on', !!step && !wholeStep);
+      var L = layer.current; L.innerHTML = '';
+      if (step && !wholeStep) {
+        (aRef.current[step.id] || []).forEach(function (a, i) {
+          var els = a[0] ? Array.prototype.slice.call(page.querySelectorAll('.rd-sec.on [data-k="' + a[0] + '"]')) : [];
+          els.forEach(function (x) { x.classList.add('mk'); var pin = d.createElement('span'); pin.className = 'pin'; pin.contentEditable = 'false'; pin.textContent = i + 1; x.insertBefore(pin, x.firstChild); });
+          var sec = els[0] && els[0].closest('.rd-sec'), where = sec ? (partName[sec.dataset.sec + '|' + a[0]] || a[0]) : (a[0] ? 'Not on this example (' + (a[0]) + ')' : 'Not pointed at a part yet');
+          var c = d.createElement('div'); c.className = 'co' + (els.length ? '' : ' lost'); c.dataset.i = i;
+          c.innerHTML = '<button type="button" class="co-n" title="Point this callout at another part">' + (i + 1) + '</button><div class="co-b"><span class="co-t" role="textbox" aria-label="Callout ' + (i + 1) + ' label"></span><span class="co-k"></span></div><button type="button" class="co-x" aria-label="Remove callout ' + (i + 1) + '" title="Remove">×</button>';
+          var t = c.querySelector('.co-t'); t.textContent = a[1] || ''; t.contentEditable = 'plaintext-only'; t.spellcheck = true;
+          c.querySelector('.co-k').textContent = where;
+          t.addEventListener('input', function () { var list = clone(aRef.current[step.id]); list[i][1] = t.textContent.replace(/ /g, ' '); setAnn(step.id, list); place(); });
+          c.querySelector('.co-x').addEventListener('click', function () { var list = clone(aRef.current[step.id]); list.splice(i, 1); setAnn(step.id, list, true); });
+          c.querySelector('.co-n').addEventListener('click', function () { pk[1]({ move: i }); });
+          c.addEventListener('mouseenter', function () { els.forEach(function (x) { x.classList.add('co-hl'); }); });
+          c.addEventListener('mouseleave', function () { els.forEach(function (x) { x.classList.remove('co-hl'); }); });
+          c._els = els; L.appendChild(c);
+        });
+      }
+      if (fitRef.current) fitRef.current(); else place();
+      if (focusNew.current > -1) { var nt = L.querySelector('.co[data-i="' + focusNew.current + '"] .co-t'); focusNew.current = -1; if (nt) { nt.focus(); var rg = d.createRange(); rg.selectNodeContents(nt); var s = d.defaultView.getSelection(); s.removeAllRanges(); s.addRange(rg); } }
+    }, [out, ready, stepId, ctick]);
+    // callouts sit beside the page, level with their pins, and never overlap
+    function place() {
+      var L = layer.current, page = pv.current; if (!L || !page) return;
+      var w = wrap.current.getBoundingClientRect(), pr = page.getBoundingClientRect(), left = pr.right - w.left + 18, y = pr.top - w.top, list = [];
+      Array.prototype.forEach.call(L.querySelectorAll('.co'), function (c) {
+        var pin = c._els && c._els[0] && c._els[0].querySelector(':scope > .pin');
+        list.push({ c: c, want: pin ? pin.getBoundingClientRect().top - w.top - 4 : -1 });
+      });
+      var lost = list.filter(function (x) { return x.want < 0; }), found = list.filter(function (x) { return x.want >= 0; });
+      lost.forEach(function (x) { x.c.style.left = left + 'px'; x.c.style.top = y + 'px'; y += x.c.offsetHeight + 8; });
+      found.sort(function (a, b) { return a.want - b.want; }).forEach(function (x) {
+        var top = Math.max(x.want, y); x.c.style.left = left + 'px'; x.c.style.top = top + 'px'; y = top + x.c.offsetHeight + 8;
+      });
+    }
+    // picking a part: add a callout there, or point an existing one at it
+    useEffect(function () {
+      var d = frame.current.contentDocument, page = pv.current; if (!page || !step) return;
+      wrap.current.classList.toggle('pick', !!pick);
+      if (!pick) return;
+      var tag = d.createElement('div'); tag.className = 'co-tag'; tag.style.display = 'none'; wrap.current.appendChild(tag);
+      var target = function (e) { var x = e.target.closest && e.target.closest('.rd-sec.on [data-k]'); return x && page.contains(x) ? x : null; };
+      var move = function (e) {
+        var x = target(e); if (!x) { tag.style.display = 'none'; return; }
+        var w = wrap.current.getBoundingClientRect(), r = x.getBoundingClientRect();
+        tag.textContent = (pick.move != null ? 'Point callout ' + (pick.move + 1) + ' at: ' : 'Add a callout to: ') + (partName[x.closest('.rd-sec').dataset.sec + '|' + x.dataset.k] || x.dataset.k);
+        tag.style.display = ''; tag.style.left = (r.left - w.left) + 'px'; tag.style.top = (r.top - w.top - 24) + 'px';
+      };
+      var down = function (e) { if (target(e) || (e.target.closest && e.target.closest('.rd-page'))) e.preventDefault(); };
+      var click = function (e) {
+        var x = target(e); if (!x) { if (e.target.closest && e.target.closest('.rd-page')) e.preventDefault(); return; }
+        e.preventDefault(); e.stopPropagation();
+        var k = x.dataset.k, sec = x.closest('.rd-sec').dataset.sec, list = clone(aRef.current[step.id] || []);
+        if (pick.move != null) { list[pick.move][0] = k; }
+        else {
+          // in reading order: before the first callout whose part comes later on the page
+          var at = list.length;
+          for (var i = 0; i < list.length; i++) { var o = page.querySelector('.rd-sec.on [data-k="' + list[i][0] + '"]'); if (o && (x.compareDocumentPosition(o) & 4)) { at = i; break; } }
+          list.splice(at, 0, [k, partName[sec + '|' + k] || '']); focusNew.current = at;
+        }
+        pk[1](null); setAnn(step.id, list, true);
+      };
+      d.addEventListener('mousemove', move); d.addEventListener('mousedown', down, true); d.addEventListener('click', click, true);
+      return function () { tag.remove(); d.removeEventListener('mousemove', move); d.removeEventListener('mousedown', down, true); d.removeEventListener('click', click, true); };
+    }, [pick, stepId, out]);
     useEffect(function () {
       if (!pv.current) return;
-      Array.prototype.forEach.call(pv.current.querySelectorAll('.rd-sec'), function (x) { x.classList.toggle('ci-pv-hl', x.dataset.sec === (hov || sel)); });
-    }, [hov, sel, html, ready]);
+      Array.prototype.forEach.call(pv.current.querySelectorAll('.rd-sec'), function (x) { x.classList.toggle('ci-pv-hl', x.dataset.sec === (hov || sel) && !step); });
+    }, [hov, sel, out, ready, stepId]);
     useEffect(function () { var row = sel && document.querySelector('.ci-rl-modal .ci-rl-row[data-sec="' + sel + '"]'); if (row) row.scrollIntoView({ block: 'nearest' }); }, [sel]);
-    var close = function () { if (changed) cs[1](true); else p.onClose(); };
-    return el(C.Modal, { title: 'Resume layout', isFullScreen: true, onRequestClose: close, shouldCloseOnClickOutside: false, className: 'ci-rl-modal' },
+    var close = function () { if (pick) { pk[1](null); return; } if (changed) cs[1](true); else p.onClose(); };
+    var count = step ? (aRef.current[step.id] || []).length : 0;
+    return el(C.Modal, { title: 'Resume example', isFullScreen: true, onRequestClose: close, shouldCloseOnClickOutside: false, className: 'ci-rl-modal' },
       el('div', { className: 'ci-rl-win' },
-        el('div', { className: 'ci-rl-pv' }, el('iframe', { ref: frame, title: 'Example resume preview', className: 'ci-rl-frame', tabIndex: -1 })),
+        el('div', { className: 'ci-rl-pv' }, el('iframe', { ref: frame, title: 'Example resume. Click its text to edit it.', className: 'ci-rl-frame' })),
         el('div', { className: 'ci-rl-side' },
           el('div', { className: 'ci-rl-ex', role: 'group', 'aria-label': 'Example' }, p.progs.map(function (x) {
-            return el(C.Button, { key: x[0], variant: x[0] === prog ? 'primary' : 'secondary', 'aria-pressed': x[0] === prog, onClick: function () { ps[1](x[0]); ss[1](null); } }, strip(x[1]));
+            return el(C.Button, { key: x[0], variant: x[0] === prog ? 'primary' : 'secondary', 'aria-pressed': x[0] === prog, onClick: function () { ps[1](x[0]); ss[1](null); pk[1](null); } }, strip(x[1]));
           })),
-          el('p', { className: 'ci-pf-d' }, 'Click a section in the preview to find it in the list.'),
+          el('p', { className: 'ci-pf-d' }, 'Click any text on the example to change it. Name, contact and section headings are shared by both examples; everything else is this example’s own.'),
+          el(C.SelectControl, { label: 'Step', value: stepId, __nextHasNoMarginBottom: true, onChange: function (v) { sts[1](v); pk[1](null); },
+            options: [{ label: 'None (whole resume)', value: '' }].concat((p.steps || []).map(function (x, i) { var n = strip(String(x.step.n || '')).replace(/<[^>]+>/g, ''); return { label: i ? 'Step ' + i + ': ' + n : n, value: x.id }; })) }),
+          step ? el('div', { className: 'ci-rl-co' },
+            wholeStep ? el('p', { className: 'ci-pf-d' }, 'This step shows the whole resume, so it has no callouts. Choose the sections it shows in the step’s own side panel to give it some.') : [
+              el('p', { key: 'h', className: 'ci-pf-d' }, count ? 'This step’s ' + count + ' callout' + (count > 1 ? 's are' : ' is') + ' beside the page. Click a label to change it, its number to point it at another part, or × to remove it.' : 'This step has no callouts yet.'),
+              pick ? el(C.Notice, { key: 'p', status: 'info', isDismissible: false, className: 'ci-rl-pick' }, el('p', null, pick.move != null ? 'Click the part callout ' + (pick.move + 1) + ' should point at.' : 'Click a part of the highlighted sections to add a callout there.'), el(C.Button, { variant: 'secondary', size: 'small', onClick: function () { pk[1](null); } }, 'Cancel'))
+                : el(C.Button, { key: 'a', variant: 'secondary', icon: 'plus', onClick: function () { pk[1]({}); } }, 'Add a callout')
+            ]) : null,
+          el('h3', { className: 'ci-rl-h' }, 'Layout'),
+          el('p', { className: 'ci-pf-d' }, step ? 'Choose “None” above, then click a section in the preview to find it in the list.' : 'Click a section in the preview to find it in the list.'),
           el(ResumeLayoutPanel, { all: draft, prog: prog, label: label, onChange: ds[1], hover: hs[1], sel: sel }),
-          asking ? el(C.Notice, { status: 'warning', isDismissible: false, className: 'ci-rl-ask' }, el('p', null, 'Discard your layout changes?'),
+          asking ? el(C.Notice, { status: 'warning', isDismissible: false, className: 'ci-rl-ask' }, el('p', null, 'Discard your changes to the example?'),
             el('div', { className: 'ci-rl-foot' }, el(C.Button, { variant: 'secondary', onClick: function () { cs[1](false); } }, 'Keep editing'), el(C.Button, { variant: 'primary', isDestructive: true, onClick: p.onClose }, 'Discard'))) : null,
           el('div', { className: 'ci-rl-foot' },
             el(C.Button, { variant: 'tertiary', onClick: close }, 'Cancel'),
-            el(C.Button, { variant: 'primary', onClick: function () { p.onDone(draft); } }, changed ? 'Done' : 'Close')))));
+            el(C.Button, { variant: 'primary', onClick: function () { var ch = {}; Object.keys(aRef.current).forEach(function (id) { if (!same(aRef.current[id], a0[id])) ch[id] = aRef.current[id]; }); p.onDone(draft, tRef.current, ch); } }, changed ? 'Done' : 'Close')))));
   }
 
   /* Resume steps: which sections a step shows, and its pins, picked from lists. */

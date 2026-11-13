@@ -55,3 +55,9 @@
 .ci-rl-ask { margin: 12px 0 0; }
 .ci-rl-ask p { margin: 0; }
 @media (max-width: 782px) { .ci-rl-win { grid-template-columns: 1fr; grid-template-rows: 50vh auto; } .ci-rl-side { border-left: 0; border-top: 1px solid #ddd; } }
+.ci-rl-h { margin: 18px 0 4px; padding-top: 14px; border-top: 1px solid #e0e0e0; font-size: 13px; font-weight: 600; }
+.ci-rl-co { margin: 10px 0 0; }
+.ci-rl-co > .components-button { margin-top: 2px; }
+.ci-rl-pick { margin: 4px 0 0; }
+.ci-rl-pick p { margin: 0 0 6px; }
+.ci-rl-side > .components-base-control { margin-top: 6px; }
