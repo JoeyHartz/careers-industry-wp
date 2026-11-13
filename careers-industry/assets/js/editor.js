@@ -159,7 +159,7 @@
   function SectionEdit(p) {
     var a = p.attributes, s = a.s, t = a.t || {}, info = useEditorInfo(p.clientId), ref = useRef(), docRef = useRef();
     var self = useRef(null), selfTitle = useRef(null), st = useState(0), tick = st[0], bump = function () { st[1](tick + 1); };
-    var guide = GUIDES[s], ps = useState(''), prog = ps[0], fs = useState('web'), fmt = fs[0];
+    var guide = GUIDES[s], ps = useState(''), prog = ps[0], fs = useState('web'), fmt = fs[0], ws = useState(false);
     var page = SECS[s] ? (SECS[s].page === 'any' ? info.view : SECS[s].page) : info.view;
     var out = useMemo(function () {
       try { return lib(t, { view: page, page: { raw: info.title || '' } }).render(s, { page: page, num: info.num, slot: !!guide }); }
@@ -190,7 +190,8 @@
         guide ? el(C.SelectControl, { label: 'Example shown', value: P, options: progs.map(function (x) { return { label: strip(x[1]), value: x[0] }; }), onChange: function (v) { ps[1](v); }, __nextHasNoMarginBottom: true }) : null,
         guide === 'portfolio' ? el(C.SelectControl, { label: 'Format', value: fmt, options: [{ label: 'Website', value: 'web' }, { label: 'PDF', value: 'pdf' }], onChange: function (v) { fs[1](v); }, __nextHasNoMarginBottom: true }) : null),
       guide === 'resume' ? el(C.PanelBody, { title: 'Example layout', initialOpen: true },
-        el(ResumeLayoutPanel, { all: lay, prog: P, label: strip((progs.filter(function (x) { return x[0] === P; })[0] || ['', ''])[1]), onChange: function (nl) { p.setAttributes({ l: nl }); } })) : null,
+        el('p', { className: 'ci-pf-d' }, layoutSummary(lay, progs)),
+        el(C.Button, { variant: 'secondary', onClick: function () { ws[1](true); } }, 'Edit resume layout')) : null,
       el(C.PanelBody, { title: 'Wording (' + fields.length + ')', initialOpen: !guide },
         fields.length ? el(FieldsPanel, { fields: fields, t: t, set: set, reset: reset, tick: tick, bump: bump }) : el('p', null, 'All of this section’s text is edited on the page.')));
 
@@ -201,6 +202,7 @@
       template: (META.defaults[guide] || []).map(function (stp) { return ['ci/guide-step', { kind: guide, step: stp }]; })
     });
     return el('div', props, inspector, el('div', { ref: ref, className: 'ci-sec-body' }),
+      ws[0] ? el(ResumeLayoutWindow, { all: lay, prog: P, progs: progs, t: t, onClose: function () { ws[1](false); }, onDone: function (nl) { p.setAttributes({ l: nl }); ws[1](false); } }) : null,
       el('div', { className: 'wrap' }, el('div', { className: 'ci-ed-guide' },
         el('div', inner),
         el('div', { className: 'ci-ed-doc' }, el('p', { className: 'ci-ed-doc-k' }, 'Example: ' + strip((progs.filter(function (x) { return x[0] === P; })[0] || ['', ''])[1]) + ' (change it in the side panel)'),
@@ -221,7 +223,8 @@
     var toggle = function (list, k, on) { var a = (L[list] || []).filter(function (x) { return x !== k; }); if (on) a.push(k); var c = {}; c[list] = a; save(c); };
     var row = function (k, i) {
       var shown = L.hidden.indexOf(k) < 0, side = L.side.indexOf(k) > -1;
-      return el('li', { key: k, className: 'ci-rl-row' + (shown ? '' : ' off') + (over === i ? ' over' : ''), draggable: true,
+      return el('li', { key: k, 'data-sec': k, className: 'ci-rl-row' + (shown ? '' : ' off') + (over === i ? ' over' : '') + (p.sel === k ? ' sel' : ''), draggable: true,
+          onMouseEnter: function () { if (p.hover) p.hover(k); }, onMouseLeave: function () { if (p.hover) p.hover(null); }, onFocus: function () { if (p.hover) p.hover(k); },
           onDragStart: function (e) { drag.current = k; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', k); } catch (x) {} },
           onDragOver: function (e) { e.preventDefault(); if (over !== i) ds[1](i); }, onDragLeave: function () { ds[1](null); },
           onDrop: function (e) { e.preventDefault(); ds[1](null); if (drag.current && drag.current !== k) move(drag.current, i); drag.current = null; },
@@ -243,6 +246,66 @@
       el(C.SelectControl, { label: 'Spacing', value: L.spacing, options: RS_SPACING.map(function (x) { return { label: x[1], value: x[0] }; }), onChange: function (v) { save({ spacing: v }); }, __nextHasNoMarginBottom: true }),
       el(C.SelectControl, { label: 'Type size', value: L.scale, options: RS_SCALE.map(function (x) { return { label: x[1], value: x[0] }; }), onChange: function (v) { save({ scale: v }); }, __nextHasNoMarginBottom: true }),
       changed ? el(C.Button, { variant: 'link', onClick: function () { var all = Object.assign({}, p.all); delete all[p.prog]; p.onChange(all); } }, 'Back to the original layout') : null);
+  }
+
+  /* One line per example for the sidebar: what's changed from the original. */
+  function layoutSummary(all, progs) {
+    return progs.map(function (x) {
+      var k = x[0], L = META.resumeLayout(k, all), bits = [], d = META.resumeLayout(k, {});
+      if (!all || !all[k]) return strip(x[1]) + ': original layout.';
+      if (L.order.join() !== d.order.join()) bits.push('reordered');
+      if (L.hidden.length) bits.push(L.hidden.length + ' hidden');
+      if (L.cols === 2 && L.side.length) bits.push('two columns');
+      if (L.spacing !== 'standard') bits.push(L.spacing + ' spacing');
+      if (L.scale !== 'standard') bits.push(L.scale + ' type');
+      return strip(x[1]) + ': ' + (bits.join(', ') || 'original layout') + '.';
+    }).join(' ');
+  }
+
+  /* The full-screen resume layout window: a large preview beside the section list and settings. Changes apply on Done. */
+  function ResumeLayoutWindow(p) {
+    var ds = useState(function () { return clone(p.all || {}); }), draft = ds[0], ps = useState(p.prog), prog = ps[0];
+    var hs = useState(null), hov = hs[0], ss = useState(null), sel = ss[0], cs = useState(false), asking = cs[0], rs = useState(false), ready = rs[0];
+    var frame = useRef(), pv = useRef(null), changed = !same(draft, p.all || {});
+    var label = strip((p.progs.filter(function (x) { return x[0] === prog; })[0] || ['', ''])[1]);
+    var html = useMemo(function () { try { return lib(p.t, { resumeLayout: draft, mark: false }).guideDoc('resume', prog, 'web').html; } catch (e) { return '<p>' + String(e.message).replace(/</g, '&lt;') + '</p>'; } }, [JSON.stringify(draft), prog, JSON.stringify(p.t)]);
+    // the preview is its own page with the site's styles, so it looks exactly like the live resume
+    useEffect(function () {
+      var f = frame.current, d = f.contentDocument;
+      d.open(); d.write('<!doctype html><html><head><meta charset="utf-8">' + (ED.css || []).map(function (u) { return '<link rel="stylesheet" href="' + u.replace(/"/g, '&quot;') + '">'; }).join('') +
+        '<style>html,body{margin:0;background:#E9E6E0;min-height:100%}.ci-pv{padding:32px 0 56px}.rd-page{position:relative!important;margin:0 auto;transform:none!important;transition:none!important}' +
+        '.rd-page .rd-sec{opacity:1!important;cursor:pointer;transition:box-shadow .15s,background .15s}.rd-page .rd-sec:hover{box-shadow:0 0 0 1px #FF5F05}.rd-page .rd-sec.ci-pv-hl{box-shadow:0 0 0 2px #FF5F05!important;background:#fffaf6}.rd-sec.write>*{animation:none!important}</style></head>' +
+        '<body><div class="ci-pv"><div class="rd-page overview" id="pv"></div></div></body></html>');
+      d.close();
+      pv.current = d.getElementById('pv');
+      var fit = function () { if (pv.current) pv.current.style.zoom = Math.max(0.5, Math.min(1.5, (f.clientWidth - 64) / 612)).toFixed(3); };
+      var click = function (e) { var sec = e.target.closest && e.target.closest('.rd-sec'); if (sec && sec.dataset.sec !== 'header') ss[1](sec.dataset.sec); };
+      d.addEventListener('click', click); fit();
+      var ro = window.ResizeObserver ? new ResizeObserver(fit) : null; if (ro) ro.observe(f);
+      rs[1](true);
+      return function () { d.removeEventListener('click', click); if (ro) ro.disconnect(); };
+    }, []);
+    useEffect(function () { if (pv.current) pv.current.innerHTML = html; }, [html, ready]);
+    useEffect(function () {
+      if (!pv.current) return;
+      Array.prototype.forEach.call(pv.current.querySelectorAll('.rd-sec'), function (x) { x.classList.toggle('ci-pv-hl', x.dataset.sec === (hov || sel)); });
+    }, [hov, sel, html, ready]);
+    useEffect(function () { var row = sel && document.querySelector('.ci-rl-modal .ci-rl-row[data-sec="' + sel + '"]'); if (row) row.scrollIntoView({ block: 'nearest' }); }, [sel]);
+    var close = function () { if (changed) cs[1](true); else p.onClose(); };
+    return el(C.Modal, { title: 'Resume layout', isFullScreen: true, onRequestClose: close, shouldCloseOnClickOutside: false, className: 'ci-rl-modal' },
+      el('div', { className: 'ci-rl-win' },
+        el('div', { className: 'ci-rl-pv' }, el('iframe', { ref: frame, title: 'Example resume preview', className: 'ci-rl-frame', tabIndex: -1 })),
+        el('div', { className: 'ci-rl-side' },
+          el('div', { className: 'ci-rl-ex', role: 'group', 'aria-label': 'Example' }, p.progs.map(function (x) {
+            return el(C.Button, { key: x[0], variant: x[0] === prog ? 'primary' : 'secondary', 'aria-pressed': x[0] === prog, onClick: function () { ps[1](x[0]); ss[1](null); } }, strip(x[1]));
+          })),
+          el('p', { className: 'ci-pf-d' }, 'Click a section in the preview to find it in the list.'),
+          el(ResumeLayoutPanel, { all: draft, prog: prog, label: label, onChange: ds[1], hover: hs[1], sel: sel }),
+          asking ? el(C.Notice, { status: 'warning', isDismissible: false, className: 'ci-rl-ask' }, el('p', null, 'Discard your layout changes?'),
+            el('div', { className: 'ci-rl-foot' }, el(C.Button, { variant: 'secondary', onClick: function () { cs[1](false); } }, 'Keep editing'), el(C.Button, { variant: 'primary', isDestructive: true, onClick: p.onClose }, 'Discard'))) : null,
+          el('div', { className: 'ci-rl-foot' },
+            el(C.Button, { variant: 'tertiary', onClick: close }, 'Cancel'),
+            el(C.Button, { variant: 'primary', onClick: function () { p.onDone(draft); } }, changed ? 'Done' : 'Close')))));
   }
 
   /* Resume steps: which sections a step shows, and its pins, picked from lists. */

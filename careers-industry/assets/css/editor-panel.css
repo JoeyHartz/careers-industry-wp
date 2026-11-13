@@ -41,3 +41,17 @@
 .ci-rl-pin > .components-base-control:nth-of-type(2), .ci-rl-pin > .components-button { grid-column: 2; }
 .ci-rl-pin > .components-button { justify-self: start; }
 .ci-rl-num { width: 20px; height: 20px; border-radius: 50%; background: #FF5F05; color: #fff; font: 700 11px/20px sans-serif; text-align: center; }
+/* the resume layout window */
+.ci-rl-modal .components-modal__content { padding: 0; display: flex; flex-direction: column; }
+.ci-rl-modal .components-modal__content > div:last-child { flex: 1; min-height: 0; }
+.ci-rl-win { display: grid; grid-template-columns: minmax(0, 1fr) 360px; height: 100%; min-height: 0; }
+.ci-rl-pv { min-height: 0; background: #E9E6E0; }
+.ci-rl-frame { display: block; width: 100%; height: 100%; border: 0; }
+.ci-rl-side { overflow: auto; padding: 16px 20px 0; border-left: 1px solid #ddd; background: #fff; display: flex; flex-direction: column; }
+.ci-rl-side > .ci-rl-foot { position: sticky; bottom: 0; margin: auto -20px 0; padding: 12px 20px; background: #fff; border-top: 1px solid #e0e0e0; }
+.ci-rl-ex { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.ci-rl-row.sel { background: #fff4ec; box-shadow: inset 3px 0 0 #FF5F05; }
+.ci-rl-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.ci-rl-ask { margin: 12px 0 0; }
+.ci-rl-ask p { margin: 0; }
+@media (max-width: 782px) { .ci-rl-win { grid-template-columns: 1fr; grid-template-rows: 50vh auto; } .ci-rl-side { border-left: 0; border-top: 1px solid #ddd; } }
