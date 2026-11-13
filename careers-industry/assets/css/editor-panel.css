@@ -24,3 +24,20 @@
 .ci-pf-list .ci-ctl .button-link:disabled { opacity: .3; }
 .ci-pf-list .ci-del { color: #b32d2e !important; }
 .ci-pf-list .ci-add { align-self: flex-start; }
+/* Resume guide › Example layout */
+.ci-rl-list { list-style: none; margin: 8px 0 16px; padding: 0; border: 1px solid #ddd; border-radius: 4px; }
+.ci-rl-row { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto auto; align-items: center; column-gap: 2px; padding: 6px 4px 6px 6px; border-top: 1px solid #eee; background: #fff; cursor: grab; }
+.ci-rl-row:first-child { border-top: 0; }
+.ci-rl-row.over { box-shadow: inset 0 2px 0 var(--wp-admin-theme-color, #3858e9); }
+.ci-rl-row.off .ci-rl-name { color: #8a8a8a; text-decoration: line-through; }
+.ci-rl-grip { color: #999; letter-spacing: -2px; padding-right: 2px; }
+.ci-rl-name { min-width: 0; font-weight: 500; line-height: 1.3; }
+.ci-rl-opts { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 2px; }
+.ci-rl-chk { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; cursor: pointer; color: #1e1e1e; }
+.ci-rl-chk input { margin: 0; }
+.ci-rl .components-radio-control, .ci-rl .components-select-control { margin-bottom: 14px; }
+.ci-rl-secs { margin: 6px 0 0 4px; display: grid; gap: 6px; }
+.ci-rl-pin { display: grid; grid-template-columns: 22px 1fr; gap: 6px; align-items: center; margin-bottom: 10px; }
+.ci-rl-pin > .components-base-control:nth-of-type(2), .ci-rl-pin > .components-button { grid-column: 2; }
+.ci-rl-pin > .components-button { justify-self: start; }
+.ci-rl-num { width: 20px; height: 20px; border-radius: 50%; background: #FF5F05; color: #fff; font: 700 11px/20px sans-serif; text-align: center; }

@@ -367,6 +367,16 @@ i, em { font-style: italic; }
 .b1t { display: inline; }
 .b1t.swap { animation: b1In .5s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes b1In { from { opacity: 0; filter: blur(3px); } }
+/* example resume layout (Resume guide › Example layout): spacing, type size, two columns; "standard" is the original look */
+.rl { --rs: 1; --rgap: 8px; --rpad: 6px; font-size: calc(11.5px * var(--rs)); }
+.rl-ty-small { --rs: .92; } .rl-ty-large { --rs: 1.08; }
+.rl-sp-compact { --rgap: 3px; --rpad: 3px; } .rl-sp-roomy { --rgap: 14px; --rpad: 9px; }
+.rl .rd-sec { padding-top: var(--rpad); padding-bottom: var(--rpad); margin-bottom: var(--rgap); }
+.rl .rd-name { font-size: calc(22px * var(--rs)); }
+.rl .rd-contact, .rl .rd-sec h4, .rl .rd-g { font-size: calc(10.5px * var(--rs)); }
+.rl .rd-d { font-size: calc(9.5px * var(--rs)); }
+.rl-c2 .rl-cols { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); column-gap: 24px; align-items: start; }
+@media (max-width: 700px) { .rl-c2 .rl-cols { display: block; } }
 /* step content */
 .xyz-f { font: 700 clamp(22px, 2.1vw, 28px)/1.2 var(--serif) !important; letter-spacing: -.02em; max-width: 24ch !important; }
 .xyz-f span { color: var(--orange-ink); }

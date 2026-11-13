@@ -1462,22 +1462,48 @@ window.CI_SITE = function (CI_IN) {
     }).replace(/\{(\w+)\}/g, function (m, k) { return k === 'arrow' ? ARR : (P && (typeof P[k] === 'string' || typeof P[k] === 'number') ? P[k] : m); });
   }
   function rgP() { return RGP[S.rgProg] || RGP.id; }
+  /* The example resume's layout, saved per example on the Resume guide block (Phase 0 editor): section order,
+     hidden sections, one or two columns, spacing and type size. With nothing saved it's today's resume. */
+  var RS_KEYS = ['header', 'experience', 'projects', 'publications', 'research', 'awards', 'involvement', 'skills', 'education'];
+  var RS_NAMES = { header: 'Name and contact', experience: 'Experience', projects: 'Projects', publications: 'Publications or exhibitions', research: 'Research', awards: 'Awards', involvement: 'Involvement', skills: 'Skills', education: 'Education' };
+  // the parts of each section a step can pin (data-k codes in rgDoc)
+  var RS_PARTS = { header: [['name', 'Name'], ['site', 'Website'], ['phone', 'Phone'], ['email', 'Email'], ['linkedin', 'LinkedIn']],
+    experience: [['start', 'Heading'], ['role', 'Job title'], ['company', 'Company'], ['dates', 'Dates'], ['resp', 'Bullets'], ['other', 'Second job']],
+    projects: [['pname', 'Project name'], ['sponsor', 'Sponsor'], ['pdate', 'Date'], ['pdesc', 'Description']], publications: [['cite', 'Citation']],
+    research: [['rname', 'Name'], ['rlink', 'Link']], awards: [['start', 'Heading'], ['awarder', 'Who gave it'], ['award', 'Award'], ['year', 'Year']],
+    involvement: [['start', 'Heading'], ['role', 'Role'], ['org', 'Organization'], ['dates', 'Dates'], ['resp', 'Bullets']], skills: [['start', 'Heading'], ['cats', 'Categories']],
+    education: [['start', 'Heading'], ['uni', 'University'], ['degree', 'Degree'], ['grad', 'Graduation date'], ['gpa', 'GPA'], ['courses', 'Courses'], ['cert', 'Certification']] };
+  var RS_SP = ['compact', 'standard', 'roomy'], RS_TY = ['small', 'standard', 'large'];
+  function rsKey(P) { for (var k in RGP) if (RGP[k] === P) return k; return 'id'; }
+  function rsAll() { if (CI.resumeLayout) return CI.resumeLayout; var b = BLOCKS && BLOCKS.filter(function (x) { return x.s === 'resume.guide'; })[0]; return (b && b.l) || {}; }
+  function rsLayout(k) {
+    var L = rsAll()[k] || {}, known = function (x) { return RS_KEYS.indexOf(x) > 0; }, uniq = function (a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); };
+    var order = uniq((Array.isArray(L.order) ? L.order : []).filter(known));
+    RS_KEYS.slice(1).forEach(function (x) { if (order.indexOf(x) < 0) order.push(x); });
+    return { order: ['header'].concat(order), hidden: uniq((Array.isArray(L.hidden) ? L.hidden : []).filter(known)), side: uniq((Array.isArray(L.side) ? L.side : []).filter(known)),
+      cols: L.cols === 2 ? 2 : 1, spacing: RS_SP.indexOf(L.spacing) > -1 ? L.spacing : 'standard', scale: RS_TY.indexOf(L.scale) > -1 ? L.scale : 'standard' };
+  }
+  function rsClass(L) { return 'rl rl-sp-' + L.spacing + ' rl-ty-' + L.scale + (L.cols === 2 && L.side.some(function (k) { return L.hidden.indexOf(k) < 0; }) ? ' rl-c2' : ''); }
   function rgDoc(P) {
     var bl = function (arr, k, firstId) { return '<ul' + (k ? ' data-k="' + k + '"' : '') + '>' + arr.map(function (t, n) { return n === 0 && firstId ? '<li id="rd-b1"><span class="b1t">' + t + '</span></li>' : '<li>' + t + '</li>'; }).join('') + '</ul>'; };
     var edu = P.edu.map(function (e, n) {
       return '<p class="rd-h"' + (n ? ' style="margin-top:6px"' : '') + '><b' + (n ? '' : ' data-k="uni"') + '>' + e.uni + '</b> — <i' + (n ? '' : ' data-k="degree"') + '>' + e.deg + '</i></p><p class="rd-d"' + (n ? '' : ' data-k="grad"') + '>' + e.dates + '</p>' +
         (e.gpa ? '<p class="rd-g" data-k="gpa">' + e.gpa + '</p>' : '') + (e.courses ? '<p class="rd-p" data-k="courses">' + e.courses + '</p>' : '');
     }).join('');
-    return '<header class="rd-sec" data-sec="header"><div class="rd-name" data-k="name">' + T('Resume guide|Example resume › Name', 'Your Name') + '</div><div class="rd-contact"><b data-k="site">' + T('Resume guide|Example resume › Website', 'yourname.com') + '</b> | <span data-k="phone">' + T('Resume guide|Example resume › Phone', '(123) 456-7890') + '</span> | <span data-k="email">' + T('Resume guide|Example resume › Email', 'yourname@illinois.edu') + '</span> | <span data-k="linkedin">' + T('Resume guide|Example resume › LinkedIn', 'linkedin.com/in/your-name/') + '</span></div></header>' +
-      '<section class="rd-sec" data-sec="experience"><h4 data-k="start">' + T('Resume guide|Example resume › Experience heading', 'Experience') + '</h4><p class="rd-h"><b data-k="role">' + P.exp.role + '</b> <span data-k="company">' + P.exp.co + '</span></p><p class="rd-d" data-k="dates">' + P.exp.dates + '</p>' + bl(P.exp.b, 'resp', true) +
-        '<p class="rd-h" style="margin-top:6px"><b data-k="other">' + P.exp2.role + '</b> <span>' + P.exp2.co + '</span></p><p class="rd-d">' + P.exp2.dates + '</p>' + bl(P.exp2.b) + '</section>' +
-      '<section class="rd-sec" data-sec="projects"><h4>' + T('Resume guide|Example resume › Projects heading', 'Projects') + '</h4><p class="rd-h"><b data-k="pname">' + P.proj.name + '</b> <span data-k="sponsor">' + P.proj.sponsor + '</span></p><p class="rd-d" data-k="pdate">' + P.proj.date + '</p><ul data-k="pdesc"><li>' + P.proj.b + '</li></ul></section>' +
-      '<section class="rd-sec" data-sec="publications"><h4>' + P.pubT + '</h4><p class="rd-p" data-k="cite">' + P.pub + '</p></section>' +
-      '<section class="rd-sec" data-sec="research"><h4>' + T('Resume guide|Example resume › Research heading', 'Research') + '</h4><p class="rd-h"><b data-k="rname">' + P.res.name + '</b> <span data-k="rlink">' + P.res.link + '</span> <i>' + P.res.year + '</i></p><ul><li>' + P.res.b + '</li></ul></section>' +
-      '<section class="rd-sec" data-sec="awards"><h4 data-k="start">' + T('Resume guide|Example resume › Awards heading', 'Awards') + '</h4>' + P.awards.map(function (a, n) { return '<p class="rd-h"><b' + (n ? '' : ' data-k="awarder"') + '>' + a[0] + '</b> <span' + (n ? '' : ' data-k="award"') + '>' + a[1] + '</span> <i' + (n ? '' : ' data-k="year"') + '>' + a[2] + '</i></p>'; }).join('') + '</section>' +
-      '<section class="rd-sec" data-sec="involvement"><h4 data-k="start">' + T('Resume guide|Example resume › Involvement heading', 'Involvement') + '</h4><p class="rd-h"><b data-k="role">' + P.inv.role + '</b> <span data-k="org">' + P.inv.org + '</span></p><p class="rd-d" data-k="dates">' + P.inv.dates + '</p>' + bl(P.inv.b, 'resp') + '</section>' +
-      '<section class="rd-sec" data-sec="skills"><h4 data-k="start">' + T('Resume guide|Example resume › Skills heading', 'Skills') + '</h4><div data-k="cats">' + P.skills.map(function (k) { return '<p class="rd-s"><b>' + k[0] + '</b> — ' + k[1] + '</p>'; }).join('') + '</div></section>' +
-      '<section class="rd-sec" data-sec="education"><h4 data-k="start">' + T('Resume guide|Example resume › Education heading', 'Education') + '</h4>' + edu + '<p class="rd-p" data-k="cert">' + P.cert + '</p></section>';
+    var parts = {};
+    parts.header = '<header class="rd-sec" data-sec="header"><div class="rd-name" data-k="name">' + T('Resume guide|Example resume › Name', 'Your Name') + '</div><div class="rd-contact"><b data-k="site">' + T('Resume guide|Example resume › Website', 'yourname.com') + '</b> | <span data-k="phone">' + T('Resume guide|Example resume › Phone', '(123) 456-7890') + '</span> | <span data-k="email">' + T('Resume guide|Example resume › Email', 'yourname@illinois.edu') + '</span> | <span data-k="linkedin">' + T('Resume guide|Example resume › LinkedIn', 'linkedin.com/in/your-name/') + '</span></div></header>';
+    parts.experience = '<section class="rd-sec" data-sec="experience"><h4 data-k="start">' + T('Resume guide|Example resume › Experience heading', 'Experience') + '</h4><p class="rd-h"><b data-k="role">' + P.exp.role + '</b> <span data-k="company">' + P.exp.co + '</span></p><p class="rd-d" data-k="dates">' + P.exp.dates + '</p>' + bl(P.exp.b, 'resp', true) +
+        '<p class="rd-h" style="margin-top:6px"><b data-k="other">' + P.exp2.role + '</b> <span>' + P.exp2.co + '</span></p><p class="rd-d">' + P.exp2.dates + '</p>' + bl(P.exp2.b) + '</section>';
+    parts.projects = '<section class="rd-sec" data-sec="projects"><h4>' + T('Resume guide|Example resume › Projects heading', 'Projects') + '</h4><p class="rd-h"><b data-k="pname">' + P.proj.name + '</b> <span data-k="sponsor">' + P.proj.sponsor + '</span></p><p class="rd-d" data-k="pdate">' + P.proj.date + '</p><ul data-k="pdesc"><li>' + P.proj.b + '</li></ul></section>';
+    parts.publications = '<section class="rd-sec" data-sec="publications"><h4>' + P.pubT + '</h4><p class="rd-p" data-k="cite">' + P.pub + '</p></section>';
+    parts.research = '<section class="rd-sec" data-sec="research"><h4>' + T('Resume guide|Example resume › Research heading', 'Research') + '</h4><p class="rd-h"><b data-k="rname">' + P.res.name + '</b> <span data-k="rlink">' + P.res.link + '</span> <i>' + P.res.year + '</i></p><ul><li>' + P.res.b + '</li></ul></section>';
+    parts.awards = '<section class="rd-sec" data-sec="awards"><h4 data-k="start">' + T('Resume guide|Example resume › Awards heading', 'Awards') + '</h4>' + P.awards.map(function (a, n) { return '<p class="rd-h"><b' + (n ? '' : ' data-k="awarder"') + '>' + a[0] + '</b> <span' + (n ? '' : ' data-k="award"') + '>' + a[1] + '</span> <i' + (n ? '' : ' data-k="year"') + '>' + a[2] + '</i></p>'; }).join('') + '</section>';
+    parts.involvement = '<section class="rd-sec" data-sec="involvement"><h4 data-k="start">' + T('Resume guide|Example resume › Involvement heading', 'Involvement') + '</h4><p class="rd-h"><b data-k="role">' + P.inv.role + '</b> <span data-k="org">' + P.inv.org + '</span></p><p class="rd-d" data-k="dates">' + P.inv.dates + '</p>' + bl(P.inv.b, 'resp') + '</section>';
+    parts.skills = '<section class="rd-sec" data-sec="skills"><h4 data-k="start">' + T('Resume guide|Example resume › Skills heading', 'Skills') + '</h4><div data-k="cats">' + P.skills.map(function (k) { return '<p class="rd-s"><b>' + k[0] + '</b> — ' + k[1] + '</p>'; }).join('') + '</div></section>';
+    parts.education = '<section class="rd-sec" data-sec="education"><h4 data-k="start">' + T('Resume guide|Example resume › Education heading', 'Education') + '</h4>' + edu + '<p class="rd-p" data-k="cert">' + P.cert + '</p></section>';
+    var L = rsLayout(rsKey(P)), main = '', side = '';
+    L.order.forEach(function (k) { if (k === 'header' || L.hidden.indexOf(k) > -1) return; if (L.cols === 2 && L.side.indexOf(k) > -1) side += parts[k]; else main += parts[k]; });
+    return '<div class="' + rsClass(L) + '">' + parts.header + (side ? '<div class="rl-cols"><div class="rl-main">' + main + '</div><div class="rl-side">' + side + '</div></div>' : main) + '</div>';
   }
 
   var RG = TD('Resume guide|Steps', [
@@ -1554,7 +1580,9 @@ window.CI_SITE = function (CI_IN) {
     var cur = $('#rg-steps [aria-current]'), bar = $('#rg-steps');
     if (cur) { var want = cur.offsetLeft - bar.clientWidth / 2 + cur.offsetWidth / 2; bar.scrollTo({ left: Math.max(0, want), behavior: RM ? 'auto' : 'smooth' }); }
 
-    var all = s.secs[0] === 'all', seen = rgVisited(i), page = $('#rd-page');
+    var page = $('#rd-page'), here = function (x) { return !!page.querySelector('.rd-sec[data-sec="' + x + '"]'); };
+    // a step whose sections are all hidden in this example shows the whole resume instead
+    var all = s.secs[0] === 'all' || (s.secs.length > 0 && !s.secs.some(here)), seen = rgVisited(i);
     page.classList.toggle('overview', i === 0 || all);
     $$('#rd-page .rd-sec').forEach(function (sec) {
       var id = sec.dataset.sec, on = !all && s.secs.indexOf(id) > -1, wasTodo = sec.classList.contains('todo');
@@ -1567,7 +1595,7 @@ window.CI_SITE = function (CI_IN) {
     if (s.ann) s.ann.forEach(function (a, k) {
       $$('#rd-page .rd-sec.on [data-k="' + a[0] + '"]').forEach(function (el) { el.classList.add('mk'); var p = document.createElement('span'); p.className = 'pin'; p.style.animationDelay = (250 + k * 70) + 'ms'; p.textContent = k + 1; el.insertBefore(p, el.firstChild); });
     });
-    if (s.focus) $('#rd-b1').classList.add('focus');
+    if (s.focus && $('#rd-b1')) $('#rd-b1').classList.add('focus');
     rgBullet();
     rgPrev = i;
     requestAnimationFrame(rgCamera);
@@ -1600,10 +1628,12 @@ window.CI_SITE = function (CI_IN) {
     var fit = Math.min(W / pw, H / ph) * 0.92, scale = fit, cx = pw / 2, cy = ph / 2, padX = 34;
     var on = $$('#rd-page .rd-sec.on');
     if (on.length && !page.classList.contains('overview')) {
-      var top = on[0].offsetTop, bottom = on[on.length - 1].offsetTop + on[on.length - 1].offsetHeight;
-      var hh = bottom - top + 48;
-      scale = Math.max(fit, Math.min(W * 0.97 / (pw - 2 * padX), H * 0.84 / hh, 1.45));
+      var top = Infinity, bottom = -Infinity, lft = Infinity, rgt = -Infinity;
+      on.forEach(function (el) { top = Math.min(top, el.offsetTop); bottom = Math.max(bottom, el.offsetTop + el.offsetHeight); lft = Math.min(lft, el.offsetLeft); rgt = Math.max(rgt, el.offsetLeft + el.offsetWidth); });
+      var hh = bottom - top + 48, cols = !!page.querySelector('.rl-c2 .rl-cols') && rgt - lft < pw * 0.75; // inside one column of a two-column resume
+      scale = Math.max(fit, Math.min(W * 0.97 / (cols ? rgt - lft + 48 : pw - 2 * padX), H * 0.84 / hh, 1.45));
       cy = top + (bottom - top) / 2;
+      if (cols) { var halfW = W / 2 / scale; cx = Math.max(halfW - 20 / scale, Math.min(pw - halfW + 20 / scale, (lft + rgt) / 2)); if (pw * scale <= W) cx = pw / 2; }
       var halfH = H / 2 / scale; cy = Math.max(halfH - 20 / scale, Math.min(ph - halfH + 20 / scale, cy));
       if (ph * scale <= H) cy = ph / 2;
     }
@@ -2948,6 +2978,9 @@ window.CI_SITE = function (CI_IN) {
         var html = kind === 'resume' ? rgStepHtml(m, i, RGP[prog] || RGP.id) : pgStepHtml(m, i, PGP[prog] || PGP.id, fmt === 'pdf' ? 'pdf' : 'web');
         return { html: html, log: KEYLOG };
       },
+      resumeSections: function () { return RS_KEYS.map(function (k) { return [k, RS_NAMES[k]]; }); },
+      resumeParts: RS_PARTS,
+      resumeLayout: function (prog, all) { var keep = CI.resumeLayout; CI.resumeLayout = all || {}; var L = rsLayout(prog); CI.resumeLayout = keep; return L; },
       processSteps: function (prog) { return (PGP[prog] || PGP.id).stages.map(function (s) { return s[1]; }); },
       defaults: { resume: RG, portfolio: PG_OPEN.concat([{ process: true }], PG_CLOSE) }
     };

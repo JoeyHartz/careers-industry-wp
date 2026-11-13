@@ -178,8 +178,9 @@
     useLive(ref, out.html.replace('<div class="ci-slot"></div>', ''), out.log, { t: t, title: info.title }, onEdit, [k1]);
     // guide: the example document beside the steps
     var progs = guide ? META.progs(guide) : [], P = prog || (progs[0] && progs[0][0]) || 'id';
-    var doc = useMemo(function () { return guide ? lib(t).guideDoc(guide, P, fmt) : { html: '', log: [] }; }, [guide, P, fmt, JSON.stringify(t)]);
-    var k2 = useKey(doc.html + P + fmt, skip);
+    var lay = a.l || {};
+    var doc = useMemo(function () { return guide ? lib(t, { resumeLayout: lay }).guideDoc(guide, P, fmt) : { html: '', log: [] }; }, [guide, P, fmt, JSON.stringify(t), JSON.stringify(lay)]);
+    var k2 = useKey(doc.html + P + fmt + JSON.stringify(lay), skip);
     useLive(docRef, doc.html, doc.log, { t: t }, onEdit, [k2]);
 
     var fields = useMemo(function () { return keysFor(s); }, [s]);
@@ -188,6 +189,8 @@
         el('p', { className: 'ci-pf-d' }, secTitle(s) + '. Click any text on the page to change it. Lists, links and text that only shows sometimes are below.'),
         guide ? el(C.SelectControl, { label: 'Example shown', value: P, options: progs.map(function (x) { return { label: strip(x[1]), value: x[0] }; }), onChange: function (v) { ps[1](v); }, __nextHasNoMarginBottom: true }) : null,
         guide === 'portfolio' ? el(C.SelectControl, { label: 'Format', value: fmt, options: [{ label: 'Website', value: 'web' }, { label: 'PDF', value: 'pdf' }], onChange: function (v) { fs[1](v); }, __nextHasNoMarginBottom: true }) : null),
+      guide === 'resume' ? el(C.PanelBody, { title: 'Example layout', initialOpen: true },
+        el(ResumeLayoutPanel, { all: lay, prog: P, label: strip((progs.filter(function (x) { return x[0] === P; })[0] || ['', ''])[1]), onChange: function (nl) { p.setAttributes({ l: nl }); } })) : null,
       el(C.PanelBody, { title: 'Wording (' + fields.length + ')', initialOpen: !guide },
         fields.length ? el(FieldsPanel, { fields: fields, t: t, set: set, reset: reset, tick: tick, bump: bump }) : el('p', null, 'All of this section’s text is edited on the page.')));
 
@@ -204,8 +207,90 @@
           el('div', { ref: docRef, className: 'rd-page' + (guide === 'portfolio' ? ' pd-page fmt-' + fmt : '') })))));
   }
 
+  /* ---------- Resume guide: the example's layout (order, show/hide, columns, spacing, type size) ---------- */
+  var RS_SPACING = [['compact', 'Compact'], ['standard', 'Standard'], ['roomy', 'Roomy']], RS_SCALE = [['small', 'Small'], ['standard', 'Standard'], ['large', 'Large']];
+  function ResumeLayoutPanel(p) {
+    var L = META.resumeLayout(p.prog, p.all), names = {}, drag = useRef(null), ds = useState(null), over = ds[0];
+    META.resumeSections().forEach(function (x) { names[x[0]] = x[1]; });
+    var save = function (ch) {
+      var n = Object.assign({ order: L.order.slice(1), hidden: L.hidden, side: L.side, cols: L.cols, spacing: L.spacing, scale: L.scale }, ch), all = Object.assign({}, p.all || {});
+      all[p.prog] = n; p.onChange(all);
+    };
+    var body = L.order.slice(1);
+    var move = function (k, to) { var o = body.filter(function (x) { return x !== k; }); o.splice(Math.max(0, Math.min(o.length, to)), 0, k); save({ order: o }); };
+    var toggle = function (list, k, on) { var a = (L[list] || []).filter(function (x) { return x !== k; }); if (on) a.push(k); var c = {}; c[list] = a; save(c); };
+    var row = function (k, i) {
+      var shown = L.hidden.indexOf(k) < 0, side = L.side.indexOf(k) > -1;
+      return el('li', { key: k, className: 'ci-rl-row' + (shown ? '' : ' off') + (over === i ? ' over' : ''), draggable: true,
+          onDragStart: function (e) { drag.current = k; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', k); } catch (x) {} },
+          onDragOver: function (e) { e.preventDefault(); if (over !== i) ds[1](i); }, onDragLeave: function () { ds[1](null); },
+          onDrop: function (e) { e.preventDefault(); ds[1](null); if (drag.current && drag.current !== k) move(drag.current, i); drag.current = null; },
+          onDragEnd: function () { ds[1](null); drag.current = null; } },
+        el('span', { className: 'ci-rl-grip', 'aria-hidden': 'true' }, '⋮⋮'),
+        el('span', { className: 'ci-rl-name' }, names[k]),
+        el(C.Button, { icon: 'arrow-up-alt2', size: 'small', label: 'Move ' + names[k] + ' up', disabled: i === 0, onClick: function () { move(k, i - 1); } }),
+        el(C.Button, { icon: 'arrow-down-alt2', size: 'small', label: 'Move ' + names[k] + ' down', disabled: i === body.length - 1, onClick: function () { move(k, i + 1); } }),
+        el('div', { className: 'ci-rl-opts' },
+          el('label', { className: 'ci-rl-chk' }, el('input', { type: 'checkbox', checked: shown, onChange: function (e) { toggle('hidden', k, !e.target.checked); } }), 'Show'),
+          L.cols === 2 ? el('label', { className: 'ci-rl-chk' }, el('input', { type: 'checkbox', checked: side, onChange: function (e) { toggle('side', k, e.target.checked); } }), 'Side column') : null));
+    };
+    var changed = !!(p.all && p.all[p.prog]);
+    return el('div', { className: 'ci-rl' },
+      el('p', { className: 'ci-pf-d' }, 'For the ' + p.label + ' example. Drag sections (or use the arrows) to reorder them. Name and contact always come first.'),
+      el('ol', { className: 'ci-rl-list' }, body.map(row)),
+      el(C.RadioControl, { label: 'Columns', selected: String(L.cols), options: [{ label: 'One column', value: '1' }, { label: 'Two columns (choose the side-column sections above)', value: '2' }], onChange: function (v) { save({ cols: +v }); } }),
+      L.cols === 2 && !L.side.some(function (k) { return L.hidden.indexOf(k) < 0; }) ? el(C.Notice, { status: 'info', isDismissible: false }, 'Tick “Side” on the sections that go in the side column. Until then it stays one column.') : null,
+      el(C.SelectControl, { label: 'Spacing', value: L.spacing, options: RS_SPACING.map(function (x) { return { label: x[1], value: x[0] }; }), onChange: function (v) { save({ spacing: v }); }, __nextHasNoMarginBottom: true }),
+      el(C.SelectControl, { label: 'Type size', value: L.scale, options: RS_SCALE.map(function (x) { return { label: x[1], value: x[0] }; }), onChange: function (v) { save({ scale: v }); }, __nextHasNoMarginBottom: true }),
+      changed ? el(C.Button, { variant: 'link', onClick: function () { var all = Object.assign({}, p.all); delete all[p.prog]; p.onChange(all); } }, 'Back to the original layout') : null);
+  }
+
+  /* Resume steps: which sections a step shows, and its pins, picked from lists. */
+  function ResumeStepPanels(p) {
+    var step = p.step, secs = Array.isArray(step.secs) ? step.secs : [], all = secs[0] === 'all', names = {};
+    var list = META.resumeSections(); list.forEach(function (x) { names[x[0]] = x[1]; });
+    var setStep = function (ch) { p.set(Object.assign(clone(step), ch)); };
+    var setSecs = function (k, on) { var a = secs.filter(function (x) { return x !== k && x !== 'all'; }); if (on) a.push(k); a.sort(function (x, y) { return list.findIndex(function (z) { return z[0] === x; }) - list.findIndex(function (z) { return z[0] === y; }); }); setStep({ secs: a }); };
+    // pins can point at parts of the sections this step shows (or any section when it shows the whole resume)
+    var opts = [], seen = {};
+    (all || !secs.length ? list.map(function (x) { return x[0]; }) : secs).forEach(function (k) {
+      (META.resumeParts[k] || []).forEach(function (pt) {
+        if (seen[pt[0]] != null) { opts[seen[pt[0]]].label += ', ' + names[k]; return; }
+        seen[pt[0]] = opts.length; opts.push({ value: pt[0], label: pt[1] + ' (' + names[k] });
+      });
+    });
+    opts.forEach(function (o) { o.label += ')'; });
+    var ann = Array.isArray(step.ann) ? step.ann : [];
+    var setAnn = function (i, k, v) { var a = clone(ann); a[i][k] = v; setStep({ ann: a }); };
+    // warnings: a step that shows only sections hidden in an example shows the whole resume there instead
+    var warn = [];
+    if (secs.length && !all) META.progs('resume').forEach(function (x) { var L = META.resumeLayout(x[0], p.layout); if (secs.every(function (k) { return L.hidden.indexOf(k) > -1; })) warn.push(strip(x[1])); });
+    var missing = ann.filter(function (a) { return a[0] && !opts.some(function (o) { return o.value === a[0]; }); });
+    return [
+      el(C.PanelBody, { key: 'shows', title: 'Shows on the example', initialOpen: true },
+        step.focus ? el('p', { className: 'ci-pf-d' }, 'This step rewrites the first Experience bullet as the reader picks a strength, so it always needs Experience.') : null,
+        el(C.CheckboxControl, { label: 'The whole resume', checked: all, onChange: function (v) { setStep({ secs: v ? ['all'] : [] }); }, __nextHasNoMarginBottom: true }),
+        all ? null : el('div', { className: 'ci-rl-secs' }, list.map(function (x) { return el(C.CheckboxControl, { key: x[0], label: x[1], checked: secs.indexOf(x[0]) > -1, onChange: function (v) { setSecs(x[0], v); }, __nextHasNoMarginBottom: true }); })),
+        !all && !secs.length ? el('p', { className: 'ci-pf-d' }, 'Nothing ticked: the example shows the whole resume, zoomed out.') : null,
+        warn.length ? el(C.Notice, { status: 'warning', isDismissible: false }, 'Hidden in the ' + warn.join(' and ') + ' example' + (warn.length > 1 ? 's' : '') + ', so this step shows the whole resume there.') : null),
+      el(C.PanelBody, { key: 'pins', title: 'Pins (' + ann.length + ')', initialOpen: true },
+        el('p', { className: 'ci-pf-d' }, 'Numbered pins on parts of the example, with the label shown beside each number in the step.'),
+        ann.map(function (a, i) {
+          return el('div', { key: i, className: 'ci-rl-pin' },
+            el('span', { className: 'ci-rl-num' }, i + 1),
+            el(C.SelectControl, { label: 'Part', hideLabelFromVision: true, value: a[0], options: [{ label: 'Choose a part…', value: '' }].concat(opts, missing.indexOf(a) > -1 ? [{ label: 'Not in the sections shown (' + a[0] + ')', value: a[0] }] : []), onChange: function (v) { setAnn(i, 0, v); }, __nextHasNoMarginBottom: true }),
+            el(C.TextControl, { label: 'Label', hideLabelFromVision: true, value: a[1] || '', placeholder: 'Label', onChange: function (v) { setAnn(i, 1, v); }, __nextHasNoMarginBottom: true }),
+            el(C.Button, { icon: 'no-alt', size: 'small', label: 'Remove pin ' + (i + 1), onClick: function () { var n = clone(ann); n.splice(i, 1); setStep({ ann: n }); } }));
+        }),
+        missing.length ? el(C.Notice, { status: 'warning', isDismissible: false }, 'Some pins point at parts that aren’t in the sections this step shows, so they won’t appear.') : null,
+        el(C.Button, { variant: 'secondary', onClick: function () { setStep({ ann: ann.concat([['', '']]) }); } }, 'Add a pin'))
+    ];
+  }
+
   /* ---------- Guide steps ---------- */
   var STEP_LABELS = { _: { hide: ['k', 'secs', 'done', 'focus', 'obb', 'process'], n: 'Step name (in the step list)', h: 'Heading', lead: 'Lead (optional)', body: 'Paragraphs', ann: ['Highlight on the example (code)', 'Label'] } };
+  // resume steps pick their sections and pins in their own panels
+  var STEP_LABELS_RS = { _: Object.assign({}, STEP_LABELS._, { hide: STEP_LABELS._.hide.concat(['ann']) }) };
   function StepEdit(p) {
     var a = p.attributes, step = a.step || {}, ref = useRef(), self = useRef(null);
     var info = data.useSelect(function (select) {
@@ -213,8 +298,9 @@
       var steps = order.map(function (id) { return be.getBlock(id); }), i = order.indexOf(p.clientId), total = 0, idx = 0;
       var proc = (META.processSteps('id') || []).length;
       steps.forEach(function (b, k) { var n = b && b.attributes.step && b.attributes.step.process ? proc : 1; if (k < i) idx += n; total += n; });
-      return { i: idx, total: total };
+      return { i: idx, total: total, layout: (be.getBlockAttributes(parent) || {}).l || {} };
     }, [p.clientId]);
+    var resume = (a.kind || 'resume') === 'resume';
     if (step.process) {
       return el('div', BE.useBlockProps({ className: 'ci-step-proc' }),
         el('b', null, 'The design type’s own process steps go here'),
@@ -223,16 +309,18 @@
     var out = useMemo(function () { return lib({}).step(a.kind || 'resume', step, info.i, info.total, '', 'web'); }, [JSON.stringify(step), info.i, info.total, a.kind]);
     var onEdit = function (en, val) { var ns = setIn(step, en.path, val); self.current = JSON.stringify(ns); p.setAttributes({ step: ns }); };
     var skip = self.current === JSON.stringify(step);
-    var pref = useRef();
+    // the side panel is drawn in a slot after this block, so fill it once its box exists
+    var pn = useState(null), pbox = pn[0], pref = function (n) { if (n && n !== pbox) pn[1](n); };
     var k3 = useKey(out.html, skip);
     useLive(ref, out.html, out.log, { step: step }, onEdit, [k3]);
     useEffect(function () {
-      var box = pref.current; if (!box || box.contains(box.ownerDocument.activeElement)) return;
+      var box = pbox; if (!box || box.contains(box.ownerDocument.activeElement)) return;
       box.innerHTML = ''; var v = clone(step);
-      box.appendChild(window.CIFields.editor(v, STEP_LABELS._, true, function (nv) { p.setAttributes({ step: clone(nv) }); }, function () { p.setAttributes({ step: clone(v) }); }, null, 'step'));
-    }, [JSON.stringify(step)]);
+      box.appendChild(window.CIFields.editor(v, (resume ? STEP_LABELS_RS : STEP_LABELS)._, true, function (nv) { p.setAttributes({ step: clone(nv) }); }, function () { p.setAttributes({ step: clone(v) }); }, null, 'step'));
+    }, [JSON.stringify(step), pbox]);
     return el('div', BE.useBlockProps({ className: 'rg-step ci-step' }),
-      el(BE.InspectorControls, null, el(C.PanelBody, { title: 'Step', initialOpen: true }, el('p', { className: 'ci-pf-d' }, 'Click the heading or paragraphs to edit them. {label}-style words fill in from the example, and [web: …] / [pdf: …] show only for that format.'), el('div', { ref: pref, className: 'ci-pf-list' }))),
+      el(BE.InspectorControls, null, el(C.PanelBody, { title: 'Step', initialOpen: true }, el('p', { className: 'ci-pf-d' }, 'Click the heading or paragraphs to edit them. {label}-style words fill in from the example, and [web: …] / [pdf: …] show only for that format.'), el('div', { ref: pref, className: 'ci-pf-list' })),
+        resume ? el(ResumeStepPanels, { step: step, layout: info.layout, set: function (ns) { p.setAttributes({ step: ns }); } }) : null),
       el('div', { ref: ref }));
   }
 
@@ -247,7 +335,7 @@
   reg('ci/section', {
     apiVersion: 3, title: 'Careers & Industry section', category: 'careers-industry', icon: 'layout',
     description: 'A section of the site, drawn with the site’s design. Click its text to edit it.',
-    attributes: { s: { type: 'string', default: 'any.text' }, t: { type: 'object', default: {} } },
+    attributes: { s: { type: 'string', default: 'any.text' }, t: { type: 'object', default: {} }, l: { type: 'object', default: {} } },
     supports: { html: false, reusable: false, customClassName: false, className: false },
     variations: META.sections.map(function (x) {
       return { name: x.id, title: secTitle(x.id), description: x.page === 'any' ? 'Eyebrow, heading, text and an optional button.' : 'From the ' + (PAGE_NAMES[x.page] || x.page) + ' page.', attributes: { s: x.id }, isActive: ['s'], scope: ['inserter'], isDefault: x.id === 'any.text', keywords: [x.page, PAGE_NAMES[x.page] || ''] };

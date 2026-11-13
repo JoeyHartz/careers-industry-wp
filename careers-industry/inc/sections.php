@@ -2,7 +2,8 @@
 /**
  * Pages built from sections, edited in the block editor.
  *
- *  ci/section     one section of a page (attributes: s = section id, t = its wording, only what was changed).
+ *  ci/section     one section of a page (attributes: s = section id, t = its wording, only what was changed;
+ *                 l = the Resume guide's example layouts, per example).
  *                 Drawn on the site by site.js, and in the editor by the same code so it looks the same.
  *  ci/guide-step  one step of the resume or portfolio guide, inside that guide's section.
  *
@@ -48,7 +49,7 @@ add_action( 'init', function () {
 	wp_register_script( 'ci-fields', ci_asset( 'assets/js/field-editor.js' )[0], [], ci_asset( 'assets/js/field-editor.js' )[1], true );
 	register_block_type( 'ci/section', [
 		'api_version' => 3, 'title' => 'Careers & Industry section', 'category' => 'careers-industry', 'editor_script' => 'ci-editor',
-		'attributes'  => [ 's' => [ 'type' => 'string', 'default' => 'any.text' ], 't' => [ 'type' => 'object', 'default' => [] ] ],
+		'attributes'  => [ 's' => [ 'type' => 'string', 'default' => 'any.text' ], 't' => [ 'type' => 'object', 'default' => [] ], 'l' => [ 'type' => 'object', 'default' => [] ] ],
 		'supports'    => [ 'html' => false, 'reusable' => false, 'className' => false, 'customClassName' => false ],
 		'render_callback' => '__return_empty_string', // the page area draws <main>; site.js fills it from the blocks
 	] );
@@ -82,7 +83,24 @@ function ci_clean_step( $st ) {
 	}
 	return $c;
 }
-/** The page's sections, for site.js: [ [ s, t, steps? ] ]. */
+/**
+ * The Resume guide's example layouts: [ example => [ order, hidden, side, cols, spacing, scale ] ]. Only known section
+ * names and presets are kept; anything else is dropped (site.js fills in the rest from the defaults).
+ */
+const CI_RESUME_SECS = [ 'experience', 'projects', 'publications', 'research', 'awards', 'involvement', 'skills', 'education' ];
+function ci_clean_rlayout( $l ) {
+	$out = [];
+	foreach ( (array) $l as $ex => $v ) {
+		if ( ! preg_match( '/^[a-z]{1,12}$/', (string) $ex ) || ! is_array( $v ) ) continue;
+		$list = fn( $k ) => array_values( array_unique( array_intersect( array_map( 'strval', (array) ( $v[ $k ] ?? [] ) ), CI_RESUME_SECS ) ) );
+		$c = [ 'order' => $list( 'order' ), 'hidden' => $list( 'hidden' ), 'side' => $list( 'side' ), 'cols' => ( (int) ( $v['cols'] ?? 1 ) ) === 2 ? 2 : 1 ];
+		if ( in_array( $v['spacing'] ?? '', [ 'compact', 'standard', 'roomy' ], true ) ) $c['spacing'] = $v['spacing'];
+		if ( in_array( $v['scale'] ?? '', [ 'small', 'standard', 'large' ], true ) ) $c['scale'] = $v['scale'];
+		$out[ $ex ] = $c;
+	}
+	return $out;
+}
+/** The page's sections, for site.js: [ [ s, t, l?, steps? ] ]. */
 function ci_page_blocks( $post = null ) {
 	$post = get_post( $post );
 	if ( ! $post || ! has_block( 'ci/section', $post ) ) return [];
@@ -91,6 +109,7 @@ function ci_page_blocks( $post = null ) {
 		if ( ( $b['blockName'] ?? '' ) !== 'ci/section' ) continue;
 		$s = preg_replace( '/[^a-z0-9.\-]/', '', (string) ( $b['attrs']['s'] ?? 'any.text' ) );
 		$x = [ 's' => $s, 't' => (object) ci_clean_t( $b['attrs']['t'] ?? [] ) ];
+		if ( $s === 'resume.guide' && ! empty( $b['attrs']['l'] ) ) { $l = ci_clean_rlayout( $b['attrs']['l'] ); if ( $l ) $x['l'] = $l; }
 		$steps = [];
 		foreach ( (array) $b['innerBlocks'] as $ib ) {
 			if ( ( $ib['blockName'] ?? '' ) !== 'ci/guide-step' ) continue;
