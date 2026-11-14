@@ -10,22 +10,24 @@
   var C = wp.components, API = window.CI_ED_API || {}, ED = window.CI_ED || {};
   var clone = function (v) { return v == null ? v : JSON.parse(JSON.stringify(v)); };
   var GRID = 8, SNAP = 5, HIST = 100;
-  var TYPES_NOW = ['id']; // the design types editable now; the rest come in 1.15.0
+  var TYPES_NOW = null; // every design type is editable since 1.15.0
   var ZOOMS = [['fit', 'Fit'], ['0.5', '50%'], ['0.75', '75%'], ['1', '100%'], ['1.5', '150%'], ['2', '200%']];
   var TYPE_NAMES = { image: 'Image', drawing: 'Drawing', text: 'Text', list: 'List', quote: 'Quote', stat: 'Stat', color: 'Color block', smart: 'Smart', table: 'Table', group: 'Group' };
-  var KIND_NAMES = { text: 'Text', list: 'List', quote: 'Quote', stat: 'Stat', color: 'Color block', art: 'Drawing', image: 'Image', html: 'Block' };
+  var KIND_NAMES = { text: 'Text', list: 'List', quote: 'Quote', stat: 'Stat', color: 'Color block', art: 'Drawing', image: 'Image', html: 'Block', smart: 'Smart block' };
+  var SMART_NAMES = { prog: 'Sketch progression', tl: 'Timeline', qr: 'QR code' };
   var ROLE_NAMES = { intro: 'Intro', name: 'Name', nav: 'Menu', hero: 'Hero image', title: 'Title', sum: 'Summary', meta: 'Project details', tools: 'Tools', frames: 'Images', gal: 'Gallery', text: 'Text', quote: 'Quote', list: 'List', note: 'Note', final: 'Final image', tag: 'Tagline', stat: 'Result', reflect: 'Reflection', photo: 'Portrait', bio: 'Bio', look: 'Looking for', cv: 'CV', qr: 'QR code', lead: 'Lead project', range: 'Range', relevant: 'Relevant work', ongoing: 'Ongoing work', rough: 'Rough sketches', mid: 'Refined sketches', pal: 'Palette', type: 'Typography', spec: 'Spec table', bom: 'Parts list', stat2: 'Stat' };
   var STYLES = [['heading', 'Heading'], ['label', 'Small label'], ['lead', 'Lead'], ['body', 'Body'], ['caption', 'Caption']];
   var COLORS = [['navy', '#13294B', 'Navy'], ['orange', '#FF5F05', 'Orange'], ['rust', '#C84500', 'Dark orange'], ['tint', '#FFE3D2', 'Peach'], ['mist', '#D5DBE5', 'Mist'], ['paper', '#F8F6F2', 'Paper'], ['white', '#FFFFFF', 'White']];
   var NEW = {
     text: function () { return { k: 'text', st: 'body', html: 'New text' }; }, list: function () { return { k: 'list', st: 'body', items: ['First point', 'Second point'] }; },
     quote: function () { return { k: 'quote', html: '“A quote, in their words.”' }; }, stat: function () { return { k: 'stat', num: '23 of 30', html: 'What the number means' }; },
-    color: function () { return { k: 'color', col: 'tint' }; }, art: function () { return { k: 'art', art: 'render', n: 0 }; }, image: function () { return { k: 'image', fit: 'cover', fx: 50, fy: 50, z: 1 }; }
+    color: function () { return { k: 'color', col: 'tint' }; }, art: function () { return { k: 'art', art: 'render', n: 0 }; }, journey: function () { return { k: 'art', art: 'journey', n: 0 }; },
+    prog: function () { return { k: 'smart', s: 'prog' }; }, tl: function () { return { k: 'smart', s: 'tl' }; }, qr: function () { return { k: 'smart', s: 'qr' }; }, image: function () { return { k: 'image', fit: 'cover', fx: 50, fy: 50, z: 1 }; }
   };
   var TEXTY = { text: 1, list: 1, quote: 1, stat: 1 };
 
   function frameName(f, n) {
-    var nm = f.c && f.c.k !== 'html' ? KIND_NAMES[f.c.k] : (ROLE_NAMES[f.role] || TYPE_NAMES[f.type] || 'Block') + (f.role && !ROLE_NAMES[f.role] ? ' (' + f.role + ')' : '');
+    var nm = f.c && f.c.k === 'smart' ? SMART_NAMES[f.c.s] || 'Smart block' : f.c && f.c.k !== 'html' ? KIND_NAMES[f.c.k] : (ROLE_NAMES[f.role] || TYPE_NAMES[f.type] || 'Block') + (f.role && !ROLE_NAMES[f.role] ? ' (' + f.role + ')' : '');
     return nm + ' · ' + (n + 1);
   }
   function r4(v) { return Math.round(v * 10000) / 10000; }
@@ -72,12 +74,13 @@
   /* The drawing picker: thumbnails of the drawing library. */
   function ArtPicker(p) {
     var kinds = useState(function () { try { return API.META.artKinds(); } catch (e) { return []; } })[0];
-    return el('div', { className: 'ge-arts', role: 'listbox', 'aria-label': 'Drawings' }, kinds.map(function (k) {
-      return el('button', { key: k, type: 'button', role: 'option', 'aria-selected': p.value === k, className: 'ge-art' + (p.value === k ? ' on' : ''), title: k, onClick: function () { p.onPick(k); },
+    return el('div', { className: 'ge-arts', role: 'group', 'aria-label': 'Drawings' }, kinds.map(function (k) {
+      return el('button', { key: k, type: 'button', 'aria-pressed': p.value === k, 'aria-label': 'Drawing: ' + k, className: 'ge-art' + (p.value === k ? ' on' : ''), title: k, onClick: function () { p.onPick(k); },
         dangerouslySetInnerHTML: { __html: API.META.art(k, 0) } });
     }));
   }
 
+  var PERF = { draw: 0, moves: 0, moveMs: 0 }; // how long a redraw and a drag step take (read by the tests)
   function GuideLayoutEditor(p) {
     // the draft: the whole _ci_guide_layout value; history holds earlier drafts for undo
     var D = useRef(null), init = useRef(''), H = useRef({ past: [], future: [] }), CLIP = useRef(null);
@@ -119,8 +122,12 @@
     var live = function (f) { return !f.del; }; // removed blocks stay in the list only as "removed"
 
     // ---- drawing: the whole example with the draft, one page shown ----
-    var lib = function (classic) { return API.lib(p.t || {}, { mark: false, pgLayout: { mode: classic ? 'classic' : 'layout', ex: p.defaults, saved: D.current } }); };
-    var drawHtml = function () { return lib().guideDoc('portfolio', type, fmt).html; };
+    // one copy of the site's code, reused for every redraw (building it is the slow part); it reads the draft through cfg
+    var LIB = useRef(null);
+    var drawHtml = function () {
+      if (!LIB.current) { var cfg = { mode: 'layout', ex: p.defaults, saved: {} }; LIB.current = { cfg: cfg, L: API.lib(p.t || {}, { mark: false, pgLayout: cfg }) }; }
+      LIB.current.cfg.saved = D.current; return LIB.current.L.guideDoc('portfolio', type, fmt).html;
+    };
     var head = function () {
       return '<!doctype html><html data-theme="light" style="color-scheme:light"><head><meta charset="utf-8"><meta name="color-scheme" content="light">' + (ED.css || []).map(function (u) { return '<link rel="stylesheet" href="' + u.replace(/"/g, '&quot;') + '">'; }).join('') + (ED.fontCss ? '<style>' + ED.fontCss + '</style>' : '');
     };
@@ -136,7 +143,7 @@
         '.ge-tag{position:absolute;padding:2px 6px;background:#3858e9;color:#fff;font:500 11px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;border-radius:3px;white-space:nowrap;pointer-events:none;transform:translateY(-100%)}.ge-b.hid{outline:1px dashed #999!important;background:repeating-linear-gradient(45deg,rgba(0,0,0,.04) 0 6px,transparent 6px 12px)}' +
         '.ge-editing{outline:2px solid #C84500!important;outline-offset:2px;cursor:text}.ge-editing svg,.ge-editing .pf-empty{cursor:default}.ge-tb{position:absolute;display:flex;gap:2px;padding:2px;background:#1e1e1e;border-radius:6px;pointer-events:auto;transform:translateY(calc(-100% - 6px));z-index:2}' +
         '.ge-tb button{border:0;background:none;color:#fff;font:600 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:6px 9px;border-radius:4px;cursor:pointer}.ge-tb button:hover{background:#3c3c3c}</style></head>' +
-        '<body tabindex="0"><div class="ge-wrap" id="wrap"><div class="rd-page pd-page" id="pv"></div><div class="ge-l" id="ly"></div></div></body></html>');
+        '<body tabindex="0" aria-label="Page canvas. Tab and Shift+Tab move between blocks, arrow keys nudge the selected block (Shift: 8 units), Enter edits its text, Delete removes it, Escape clears the selection."><div class="ge-wrap" id="wrap"><div class="rd-page pd-page" id="pv"></div><div class="ge-l" id="ly"></div></div></body></html>');
       d.close();
       var t = thumbs.current, td = t.contentDocument;
       td.open(); td.write(head() + '<style>html,body{margin:0;background:#f0f0f0}.rd-page{position:relative!important;transform:none!important;margin:0;zoom:.24;box-shadow:none!important;padding:0!important;background:none!important}.pd-bar{display:none!important}.pd-body{display:block!important;padding:30px!important}' +
@@ -162,11 +169,16 @@
     // redraw on any change
     useEffect(function () {
       var r = R.current; if (!ready) return;
-      var html = drawHtml();
+      var t0 = performance.now(), html = drawHtml();
       r.page.className = 'rd-page pd-page fmt-' + fmt; r.page.innerHTML = html;
-      r.tv.className = 'rd-page pd-page fmt-' + fmt; r.tv.innerHTML = html;
-      Array.prototype.forEach.call(r.tv.querySelectorAll('.rd-sec'), function (s) { var id = s.dataset.pg || s.dataset.sec; s.classList.toggle('ge-cur', id === pid); s.setAttribute('title', names[s.dataset.sec] || id); });
-      var cur = r.tv.querySelector('.rd-sec.ge-cur'); if (cur && r.lastPid !== pid) { cur.scrollIntoView({ block: 'nearest' }); r.lastPid = pid; }
+      // the thumbnails follow a moment later, so a run of changes (nudging, typing numbers) redraws them once
+      var thumbsNow = function () {
+        r.tv.className = 'rd-page pd-page fmt-' + fmt; r.tv.innerHTML = r.pending || html; r.pending = null;
+        Array.prototype.forEach.call(r.tv.querySelectorAll('.rd-sec'), function (s) { var id = s.dataset.pg || s.dataset.sec; s.classList.toggle('ge-cur', id === pid); s.setAttribute('title', names[s.dataset.sec] || id); });
+        var cur = r.tv.querySelector('.rd-sec.ge-cur'); if (cur && r.lastPid !== pid) { cur.scrollIntoView({ block: 'nearest' }); r.lastPid = pid; }
+      };
+      clearTimeout(r.thumbT); r.pending = html;
+      if (r.lastKey !== type + fmt + pid) { r.lastKey = type + fmt + pid; thumbsNow(); } else r.thumbT = setTimeout(thumbsNow, 350);
       var sec = r.page.querySelector(secSel(pid)); r.sec = sec;
       if (sec) sec.classList.add('ge-cur');
       // scaled with a transform, like the live guide's camera, so text wraps exactly as it does on the site (zoom re-wraps it)
@@ -177,6 +189,7 @@
       r.z = z;
       drawOverlay();
       if (editRef.current > -1) startEdit(editRef.current, true);
+      PERF.draw = Math.round(performance.now() - t0);
     }, [ready, ver, type, fmt, pid, zoom]);
 
     // ---- the overlay: a box per frame, handles on the selection, guides while dragging ----
@@ -195,7 +208,9 @@
         var e = elOf(f); if (!e || f.hide || f.del) return;
         var texty = /text|list|quote|stat|group/.test(f.c ? (TEXTY[f.c.k] || f.c.k === 'html' ? 'text' : '') : f.type); if (!texty) return;
         var b = e.getBoundingClientRect(), rg = r.d.createRange(); rg.selectNodeContents(e); var tb = rg.getBoundingClientRect(); // where its text actually ends
-        if (tb.height && ((!f.fit && (tb.bottom > b.bottom + tol || tb.right > b.right + tol)) || tb.bottom > sb.bottom + tol)) bad.push(i);
+        // an original block at its original size is as designed; edited, resized and added blocks are checked against their box
+        var dp = defPage(pid), d0 = !f.c && dp && dp.frames.filter(function (x) { return x.id === f.id; })[0], asIs = d0 && d0.w === f.w && d0.h === f.h;
+        if (tb.height && ((!f.fit && !asIs && (tb.bottom > b.bottom + tol || tb.right > b.right + tol)) || (!asIs && tb.bottom > sb.bottom + tol))) bad.push(i);
       });
       return bad;
     }
@@ -324,8 +339,9 @@
       setPage(pg);
     };
     var addFrame = function (k) {
-      var pg = getPage(pid), c = NEW[k](), n0 = pg.frames.filter(function (x) { return x.c && !x.src; }).length % 6, f = { id: uid(), type: k === 'art' ? 'drawing' : k, role: '', c: c, x: 24 + n0 * 4, y: 24 + n0 * 5, w: 40, h: TEXTY[k] ? 12 : 30, z: zMax(pg) + 1 }; // each new block a step down and right of the last
+      var pg = getPage(pid), c = NEW[k](), sz = { prog: [70, 45], tl: [80, 22], qr: [16, 22], journey: [60, 40] }[k], n0 = pg.frames.filter(function (x) { return x.c && !x.src; }).length % 6, f = { id: uid(), type: k === 'art' ? 'drawing' : k, role: '', c: c, x: 24 + n0 * 4, y: 24 + n0 * 5, w: 40, h: TEXTY[k] ? 12 : 30, z: zMax(pg) + 1 }; // each new block a step down and right of the last
       if (k === 'color') { f.w = 30; f.h = 30; }
+      if (sz) { f.w = sz[0]; f.h = sz[1]; f.type = 'smart'; if (k === 'qr') { var hw = sz[1] * PH / W; f.w = r4(hw); } }
       if (TEXTY[k]) f.fit = 1;
       pg.frames.push(f); setPage(pg); ss[1]([pg.frames.length - 1]);
     };
@@ -387,7 +403,7 @@
         drag = { h: h ? h.dataset.h : null, x: e.clientX, y: e.clientY, pg: pg, items: moving.map(function (i) { var q = px(pg.frames[i]); return { i: i, f: pg.frames[i], l0: q.l, t0: q.t, w0: q.w, h0: q.h, l: q.l, t: q.t, w: q.w, h: q.h }; }), moved: false, tg: targets(pg, moving) };
       };
       var move = function (e) {
-        if (!drag) return;
+        if (!drag) return; var t1 = performance.now();
         var dx = (e.clientX - drag.x) / r.scale, dy = (e.clientY - drag.y) / r.scale;
         if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 2 / r.scale) return; drag.moved = true;
         var thr = SNAP / r.scale, free = e.altKey;
@@ -408,6 +424,7 @@
           x.l = l; x.t = t; x.w = rr - l; x.h = bb - t; x.sizeH = /[ns]/.test(hh); guides(gx, gy);
         }
         place(drag.items);
+        PERF.moves++; PERF.moveMs += performance.now() - t1;
       };
       var up = function () {
         if (!drag) return; var dr = drag; drag = null; guides(null, null);
@@ -527,7 +544,7 @@
       TEXTY[k1] && k1 !== 'quote' && k1 !== 'stat' ? el(C.SelectControl, { label: 'Style', value: one.c.st || 'body', options: (k1 === 'list' ? STYLES.filter(function (x) { return x[0] === 'lead' || x[0] === 'body'; }) : STYLES).map(function (x) { return { value: x[0], label: x[1] }; }), onChange: function (v) { setC(function (c) { c.st = v; }); }, __nextHasNoMarginBottom: true }) : null,
       k1 === 'text' ? el(C.SelectControl, { label: 'Align', value: one.c.al || 'left', options: [{ value: 'left', label: 'Left' }, { value: 'center', label: 'Center' }, { value: 'right', label: 'Right' }], onChange: function (v) { setC(function (c) { c.al = v; }); }, __nextHasNoMarginBottom: true }) : null,
       TEXTY[k1] ? el(C.CheckboxControl, { label: 'Light text (on a dark picture)', checked: !!one.c.inv, onChange: function (v) { setC(function (c) { if (v) c.inv = 1; else delete c.inv; }); }, __nextHasNoMarginBottom: true }) : null,
-      k1 === 'color' ? el('div', { className: 'ge-swatches', role: 'radiogroup', 'aria-label': 'Color' }, COLORS.map(function (x) { return el('button', { key: x[0], type: 'button', role: 'radio', 'aria-checked': one.c.col === x[0], 'aria-label': x[2], title: x[2], className: 'ge-sw' + (one.c.col === x[0] ? ' on' : ''), style: { background: x[1] }, onClick: function () { setC(function (c) { c.col = x[0]; }); } }); })) : null,
+      k1 === 'color' ? el('div', { className: 'ge-swatches', role: 'group', 'aria-label': 'Color' }, COLORS.map(function (x) { return el('button', { key: x[0], type: 'button', 'aria-pressed': one.c.col === x[0], 'aria-label': x[2], title: x[2], className: 'ge-sw' + (one.c.col === x[0] ? ' on' : ''), style: { background: x[1] }, onClick: function () { setC(function (c) { c.col = x[0]; }); } }); })) : null,
       k1 === 'art' ? el('div', null,
         el('p', { className: 'ci-pf-d' }, 'Drawing: ', el('b', null, one.c.art), ' · variation ' + (one.c.n || 0)),
         el('div', { className: 'ge-row' }, el(C.Button, { variant: 'secondary', size: 'compact', onClick: function () { ap[1](!artOpen); } }, artOpen ? 'Close the drawings' : 'Choose a drawing'),
@@ -539,6 +556,7 @@
           el('p', { className: 'ci-pf-d' }, 'Click the picture to set its focal point: the part that stays in view when it’s cropped.'),
           el('div', { className: 'ge-focal', onClick: function (ev) { var b = ev.currentTarget.getBoundingClientRect(), fx = Math.round((ev.clientX - b.left) / b.width * 100), fy = Math.round((ev.clientY - b.top) / b.height * 100); setC(function (c) { c.fx = fx; c.fy = fy; }); } },
             el('img', { src: one.c.url, alt: '' }), el('span', { className: 'ge-fp', style: { left: (one.c.fx == null ? 50 : one.c.fx) + '%', top: (one.c.fy == null ? 50 : one.c.fy) + '%' } })),
+          el('div', { className: 'ge-xywh' }, num('Focal point across', one.c.fx == null ? 50 : +one.c.fx, function (v) { setC(function (c) { c.fx = Math.max(0, Math.min(100, v)); }); }, '%'), num('Focal point down', one.c.fy == null ? 50 : +one.c.fy, function (v) { setC(function (c) { c.fy = Math.max(0, Math.min(100, v)); }); }, '%')),
           el(C.RadioControl, { label: 'Fit', selected: one.c.fit || 'cover', options: [{ value: 'cover', label: 'Fill the block (crop)' }, { value: 'contain', label: 'Show all of it' }], onChange: function (v) { setC(function (c) { c.fit = v; }); } }),
           one.c.fit !== 'contain' ? el(C.RangeControl, { label: 'Zoom', value: +one.c.z || 1, min: 1, max: 3, step: 0.05, onChange: function (v) { setC(function (c) { c.z = v; }); }, __nextHasNoMarginBottom: true }) : null,
           el(C.TextControl, { label: 'Alt text (what it shows)', value: one.c.alt || '', onChange: function (v) { setC(function (c) { c.alt = v; }); }, __nextHasNoMarginBottom: true })) : null) : null,
@@ -578,7 +596,7 @@
       el('ol', { className: 'ge-layers' }, page.frames.map(function (f, i) {
         if (!live(f)) return null;
         return el('li', { key: i, className: (sel.indexOf(i) > -1 ? 'sel' : '') + (f.hide ? ' hid' : '') + (over.indexOf(i) > -1 ? ' over' : '') },
-          el('button', { type: 'button', className: 'ge-ln', onClick: function (e) { es[1](-1); ss[1](e.shiftKey ? (sel.indexOf(i) > -1 ? sel.filter(function (x) { return x !== i; }) : sel.concat([i])) : [i]); } }, frameName(f, i) + (over.indexOf(i) > -1 ? ' — doesn’t fit' : '')),
+          el('button', { type: 'button', className: 'ge-ln', 'aria-pressed': sel.indexOf(i) > -1, onClick: function (e) { es[1](-1); ss[1](e.shiftKey ? (sel.indexOf(i) > -1 ? sel.filter(function (x) { return x !== i; }) : sel.concat([i])) : [i]); } }, frameName(f, i) + (over.indexOf(i) > -1 ? ' — doesn’t fit' : '')),
           el(C.Button, { icon: f.lock ? 'lock' : 'unlock', size: 'small', label: (f.lock ? 'Unlock ' : 'Lock ') + frameName(f, i), isPressed: !!f.lock, onClick: function () { var pg = getPage(pid); if (pg.frames[i].lock) delete pg.frames[i].lock; else pg.frames[i].lock = 1; setPage(pg); } }),
           el(C.Button, { icon: f.hide ? 'hidden' : 'visibility', size: 'small', label: (f.hide ? 'Show ' : 'Hide ') + frameName(f, i), isPressed: !!f.hide, onClick: function () { var pg = getPage(pid); if (pg.frames[i].hide) delete pg.frames[i].hide; else pg.frames[i].hide = 1; setPage(pg); } }));
       })),
@@ -605,12 +623,14 @@
         headerActions: el(C.Button, { icon: 'no-alt', label: 'Close', onClick: askClose }) },
       el('div', { className: 'ge-top' },
         el(C.SelectControl, { label: 'Example', value: type, __nextHasNoMarginBottom: true, onChange: function (v) { ts[1](v); ss[1]([]); es[1](-1); var dp = (p.defaults[v] && p.defaults[v][fmt] && p.defaults[v][fmt].pages) || []; pgs[1](dp[0] ? dp[0].id : ''); },
-          options: (p.types || []).map(function (t) { var on = TYPES_NOW.indexOf(t[0]) > -1; return { value: t[0], label: t[1] + (on ? '' : ' (coming in 1.15)'), disabled: !on }; }) }),
+          options: (p.types || []).map(function (t) { return { value: t[0], label: t[1] }; }) }),
         el(C.SelectControl, { label: 'Format', value: fmt, __nextHasNoMarginBottom: true, options: [{ value: 'web', label: 'Website' }, { value: 'pdf', label: 'PDF' }], onChange: function (v) {
           fs[1](v); ss[1]([]); es[1](-1); var dp = (p.defaults[type] && p.defaults[type][v] && p.defaults[type][v].pages) || []; if (!dp.some(function (x) { return x.id === pid; })) pgs[1](dp[0] ? dp[0].id : ''); } }),
+        el(C.SelectControl, { label: 'Page', value: pid, __nextHasNoMarginBottom: true, onChange: function (v) { pgs[1](v); ss[1]([]); es[1](-1); },
+          options: ids.map(function (x, n) { return { value: x, label: (n + 1) + '. ' + (names[secOf(x)] || x) + (x !== secOf(x) ? ' (added)' : '') }; }) }),
         el(C.SelectControl, { label: 'Zoom', value: zoom, __nextHasNoMarginBottom: true, options: ZOOMS.map(function (z) { return { value: z[0], label: z[1] }; }), onChange: zs[1] }),
         el(C.DropdownMenu, { icon: 'plus', label: 'Add a block', text: 'Add', toggleProps: { variant: 'secondary' },
-          controls: [['text', 'Text'], ['list', 'List'], ['quote', 'Quote'], ['stat', 'Stat'], ['image', 'Image'], ['art', 'Drawing'], ['color', 'Color block']].map(function (x) { return { title: x[1], onClick: function () { addFrame(x[0]); } }; }).concat(CLIP.current && CLIP.current.length ? [{ title: 'Paste (' + CLIP.current.length + ')', onClick: paste }] : []) }),
+          controls: [['text', 'Text'], ['list', 'List'], ['quote', 'Quote'], ['stat', 'Stat'], ['image', 'Image'], ['art', 'Drawing'], ['color', 'Color block'], ['prog', 'Sketch progression'], ['tl', 'Timeline'], ['journey', 'Journey map'], ['qr', 'QR code']].map(function (x) { return { title: x[1], onClick: function () { addFrame(x[0]); } }; }).concat(CLIP.current && CLIP.current.length ? [{ title: 'Paste (' + CLIP.current.length + ')', onClick: paste }] : []) }),
         el('div', { className: 'ge-undo' },
           el(C.Button, { icon: 'undo', label: 'Undo (Ctrl+Z)', disabled: !H.current.past.length, onClick: undo }),
           el(C.Button, { icon: 'redo', label: 'Redo (Ctrl+Shift+Z)', disabled: !H.current.future.length, onClick: redo })),
@@ -622,6 +642,7 @@
         el('div', { className: 'ge-thumbs' }, el('iframe', { ref: thumbs, title: 'Pages', className: 'ge-tframe', tabIndex: -1 })),
         el('div', { className: 'ge-canvas' }, el('iframe', { ref: frame, title: 'Page ' + pid + '. Click a block to select it.', className: 'ge-frame' })),
         el('div', { className: 'ci-rl-side ge-side' },
+          el('div', { className: 'screen-reader-text', role: 'status', 'aria-live': 'polite' }, sel.length === 1 && one ? frameName(one, sel[0]) + ' selected. X ' + Math.round(P1.l) + ', Y ' + Math.round(P1.t) + ', ' + Math.round(P1.w) + ' by ' + Math.round(P1.h) + (over.indexOf(sel[0]) > -1 ? '. Its text doesn’t fit.' : '.') : sel.length ? sel.length + ' blocks selected.' : 'Page ' + (names[secOf(pid)] || pid) + '. ' + page.frames.filter(live).length + ' blocks.'),
           el('p', { className: 'ge-pg' }, 'Page: ', el('b', null, names[secOf(pid)] || pid), pid !== secOf(pid) ? ' (added)' : '', ' · ', Math.round(W) + ' × ' + Math.round(PH)),
           selPanel, sel.length ? null : pagePanel, layers,
           el('div', { className: 'ci-rl-foot' },
@@ -632,8 +653,8 @@
           el('p', null, el('b', null, 'Discard your layout changes?')),
           el('p', null, 'Nothing you changed in this window has been applied yet.'),
           el('div', { className: 'ci-rl-foot' },
-            el(C.Button, { variant: 'secondary', onClick: function () { cs[1](false); } }, 'Keep editing'),
+            el(C.Button, { variant: 'secondary', ref: function (n) { if (n && !n.dataset.f) { n.dataset.f = 1; n.focus(); } }, onClick: function () { cs[1](false); } }, 'Keep editing'),
             el(C.Button, { variant: 'primary', isDestructive: true, onClick: p.onClose }, 'Discard')))) : null);
   }
-  window.CIGuideEditor = { Window: GuideLayoutEditor };
+  window.CIGuideEditor = { Window: GuideLayoutEditor, perf: PERF };
 })(window.wp);

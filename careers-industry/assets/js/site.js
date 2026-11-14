@@ -2399,6 +2399,19 @@ window.CI_SITE = function (CI_IN) {
     var fx = Math.max(0, Math.min(100, c.fx == null ? 50 : +c.fx)), fy = Math.max(0, Math.min(100, c.fy == null ? 50 : +c.fy)), z = Math.max(1, Math.min(4, +c.z || 1));
     return '<img data-ci="' + esc(encodeURIComponent(JSON.stringify(c))) + '" src="' + esc(src) + '"' + (set ? ' srcset="' + esc(set) + '" sizes="' + Math.max(80, Math.round(wpx * 1.5)) + 'px"' : '') + ' alt="' + esc(c.alt || '') + '" loading="lazy" decoding="async" style="object-fit:' + (c.fit === 'contain' ? 'contain' : 'cover') + ';object-position:' + fx + '% ' + fy + '%' + (z > 1 && c.fit !== 'contain' ? ';transform:scale(' + z + ');transform-origin:' + fx + '% ' + fy + '%' : '') + '">';
   }
+  /* Smart blocks (1.15.0): the sketch progression, a timeline or the QR code, as the code draws them for this design
+     type (or, if it has none, the first type that does). Their own settings come later (phase 4). */
+  var PF_SMART_SEL = { prog: '.pd-sk', tl: '.pd-tl', qr: '[data-k="qr"]' }, PF_SMART = {}, PF_CUR = { P: null, F: 'web' };
+  function pfSmart(kind) {
+    var sel = PF_SMART_SEL[kind]; if (!sel || typeof document === 'undefined') return '<div class="pf"></div>';
+    var k0 = PF_CUR.P ? pgKeyOf(PF_CUR.P) : 'id', ks = [k0].concat(Object.keys(PGP).filter(function (k) { return k !== k0; }));
+    for (var i = 0; i < ks.length; i++) {
+      var key = kind + '|' + ks[i] + '|' + PF_CUR.F;
+      if (!(key in PF_SMART)) { var t = document.createElement('template'); t.innerHTML = pgDoc(PGP[ks[i]], PF_CUR.F); var e = t.content.querySelector(sel); PF_SMART[key] = e ? e.outerHTML : ''; }
+      if (PF_SMART[key]) return PF_SMART[key].replace(/^<(\w+)/, '<$1 data-smart="' + kind + '"').replace(/ data-k="[^"]*"/, '');
+    }
+    return '<div class="pf"></div>';
+  }
   function pfArt(html) { return String(html).replace(/<i data-art="([a-z0-9]+):(-?\d*)"(?: [^>]*)?><\/i>/g, function (m, kd, n) { return pgArt(kd, n === '' ? undefined : +n); }); }
   function pfHtml(c, wpx) {
     var cap = c.cap ? '<figcaption>' + c.cap + '</figcaption>' : '', st = PF_TEXT[c.st] || PF_TEXT.body, inv = c.inv ? ' pf-inv' : '', al = /^(center|right)$/.test(c.al) ? ' pf-' + c.al : '';
@@ -2408,6 +2421,7 @@ window.CI_SITE = function (CI_IN) {
       case 'quote': return '<blockquote class="pf pd-quote' + inv + '">' + (c.html || '') + '</blockquote>';
       case 'stat': return '<div class="pf pd-stat pf-stat' + inv + '"><b>' + (c.num || '') + '</b><span>' + (c.html || '') + '</span></div>';
       case 'color': return '<div class="pf pf-color" style="background:' + (PF_COLORS[c.col] || PF_COLORS.tint) + '"></div>';
+      case 'smart': return pfSmart(String(c.s || ''));
       case 'art': return '<figure class="pf pf-art">' + pgArt(String(c.art || 'render'), c.n == null ? undefined : +c.n) + cap + '</figure>';
       case 'image': return '<figure class="pf pf-img">' + (c.url ? pfImg(c, wpx) : '<span class="pf-empty">Image</span>') + cap + '</figure>';
       case 'html': return pfArt(c.html || '<div></div>').replace(/<img data-ci="([^"]*)"\s*\/?>/g, function (m, a) { try { return pfImg(JSON.parse(decodeURIComponent(a)), wpx); } catch (e) { return ''; } });
@@ -2416,7 +2430,7 @@ window.CI_SITE = function (CI_IN) {
   }
   // the example drawn by the code, then each page laid out from its frames
   function pgDocL(P, F) {
-    var html = pgDoc(P, F), L = pgLayData(pgKeyOf(P), F);
+    var html = pgDoc(P, F), L = pgLayData(pgKeyOf(P), F); PF_CUR = { P: P, F: F };
     if (!L || typeof document === 'undefined') return html;
     var tp = document.createElement('template'); tp.innerHTML = html;
     var body = tp.content.querySelector('.pd-body'); if (!body) return html;

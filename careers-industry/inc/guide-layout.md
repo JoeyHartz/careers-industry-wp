@@ -67,6 +67,7 @@ all types are included. Add `?pglayout=classic` to the page address to see the c
 | `color` | `col`: `navy`, `orange`, `rust`, `tint`, `mist`, `paper` or `white` |
 | `art` | A drawing from the library: `art` (its name, as in `pgArt()`), `n` (variation), `cap` (caption) |
 | `image` | From the Media Library: `id`, `url`, `sizes` (`[{u, w}]`, so the browser loads the size the block needs), `alt`, `fit` (`cover` or `contain`), `fx`, `fy` (focal point, %), `z` (zoom, 1–4), `cap` |
+| `smart` | A smart block, as the code draws it for this design type (or the first type that has one): `s` is `prog` (sketch progression), `tl` (timeline) or `qr` (QR code). Its own settings come later |
 | `html` | A block copied from the code drawing when its text was edited (or it was copied): its HTML, with drawings as `<i data-art="name:n">` and images as `<img data-ci="…">` (the image's settings, URL-encoded JSON). Copied with its surroundings, it's wrapped in `<div class="… pf-ctx" style="display:contents">` and the block itself is marked `data-pf` |
 
 The server keeps only these keys and cleans the HTML (`ci_gl_clean_content()`).

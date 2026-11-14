@@ -53,6 +53,7 @@ function ci_gl_clean_content( $c ) {
 		case 'stat': $o['html'] = $h( $c['html'] ?? '' ); $o['num'] = $h( $c['num'] ?? '' ); break;
 		case 'list': $o['items'] = array_values( array_map( $h, array_slice( (array) ( $c['items'] ?? [] ), 0, 40 ) ) ); break;
 		case 'color': break;
+		case 'smart': if ( ! in_array( $c['s'] ?? '', [ 'prog', 'tl', 'qr' ], true ) ) return null; $o['s'] = $c['s']; break;
 		case 'art': $o['art'] = preg_replace( '/[^a-z0-9]/', '', (string) ( $c['art'] ?? '' ) ); if ( isset( $c['n'] ) && $c['n'] !== '' && $c['n'] !== null ) $o['n'] = (int) $c['n']; break;
 		case 'image': $o = ci_gl_clean_img( $c ) + $o; break;
 		case 'html':
