@@ -133,3 +133,25 @@
 .ge-artrow span { flex: 1; font-size: 12px; }
 .ge-layers li.over .ge-ln { color: #cc1818; }
 .ge-panel .components-select-control, .ge-panel .components-checkbox-control, .ge-panel .components-radio-control { margin: 6px 0; }
+/* layout editor: Steps (1.16.0) */
+.ge-mode { display: flex; gap: 0; align-self: flex-end; }
+.ge-mode .components-button { border-radius: 0; }
+.ge-mode .components-button:first-child { border-radius: 2px 0 0 2px; }
+.ge-mode .components-button:last-child { border-radius: 0 2px 2px 0; }
+.ge-panel h3 + h3, .ge-panel .components-base-control + h3, .ge-panel div + h3, .ge-panel p + h3, .ge-panel ol + h3 { margin-top: 16px; }
+.ge-panel .components-base-control { margin-bottom: 10px; }
+.ge-steps { max-height: 300px; }
+.ge-steps li.ge-sgh { display: block; padding: 8px 8px 3px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #757575; background: #fafafa; }
+.ge-steps .ge-ln { white-space: pre; }
+.ge-pglist { max-height: 220px; overflow: auto; margin: 0 0 10px; padding: 6px 8px; border: 1px solid #ddd; border-radius: 4px; }
+.ge-pglist .components-base-control { margin-bottom: 4px; }
+.ge-pins { list-style: none; margin: 0 0 10px; padding: 0; }
+.ge-pins li { display: flex; gap: 8px; padding: 8px 0; border-top: 1px solid #eee; }
+.ge-pnum { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #FF5F05; color: #fff; font: 700 12px/22px -apple-system, BlinkMacSystemFont, sans-serif; text-align: center; }
+.ge-pf { flex: 1; min-width: 0; }
+.ge-check ul { list-style: none; margin: 0; padding: 0; }
+.ge-check li { padding: 6px 8px; margin: 0 0 6px; border-radius: 3px; font-size: 12px; line-height: 1.45; }
+.ge-check li .components-button { display: block; height: auto; padding: 2px 0 0; }
+.ge-check .ge-warn { background: #fcf9e8; box-shadow: inset 3px 0 0 #dba617; }
+.ge-check .ge-info { background: #f0f6fc; box-shadow: inset 3px 0 0 #72aee6; }
+.ge-play { margin-bottom: 8px; }

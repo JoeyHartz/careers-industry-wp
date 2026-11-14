@@ -80,54 +80,84 @@
     }));
   }
 
+  function LazyText(p) {
+    var v = useState(p.value), cur = v[0];
+    useEffect(function () { v[1](p.value); }, [p.value]);
+    var save = function () { if (cur !== p.value) p.onSave(cur); };
+    return el(C.TextControl, { label: p.label, help: p.help, value: cur, __nextHasNoMarginBottom: true, onChange: v[1], onBlur: save, onKeyDown: function (e) { if (e.key === 'Enter') { e.preventDefault(); save(); } } });
+  }
   var PERF = { draw: 0, moves: 0, moveMs: 0 }; // how long a redraw and a drag step take (read by the tests)
   function GuideLayoutEditor(p) {
     // the draft: the whole _ci_guide_layout value; history holds earlier drafts for undo
-    var D = useRef(null), init = useRef(''), H = useRef({ past: [], future: [] }), CLIP = useRef(null);
-    if (D.current === null) { D.current = clone(p.saved || {}) || {}; if (Array.isArray(D.current)) D.current = {}; init.current = JSON.stringify(D.current); }
+    // (1.16.0) with the wording (t: the examples' stages) and the shared steps, undone together
+    var D = useRef(null), TT = useRef(null), SH = useRef(null), init = useRef({}), H = useRef({ past: [], future: [] }), CLIP = useRef(null), LIB = useRef(null);
+    if (D.current === null) {
+      D.current = clone(p.saved || {}) || {}; if (Array.isArray(D.current)) D.current = {};
+      TT.current = clone(p.t || {}) || {}; if (Array.isArray(TT.current)) TT.current = {};
+      SH.current = Array.isArray(p.steps) && p.steps.length ? clone(p.steps) : clone(API.lib(TT.current, { mark: false }).defaults.portfolio);
+      init.current = { all: JSON.stringify([D.current, TT.current, SH.current]), t: JSON.stringify(TT.current), s: JSON.stringify(SH.current) };
+    }
+    var snapAll = function () { return JSON.stringify([D.current, TT.current, SH.current]); };
     var vs = useState(0), ver = vs[0], bump = function () { vs[1](function (n) { return n + 1; }); };
     var ts = useState('id'), type = ts[0], fs = useState(p.fmt === 'pdf' ? 'pdf' : 'web'), fmt = fs[0];
-    var defs = (p.defaults || {})[type] || {}, defPages = (defs[fmt] && defs[fmt].pages) || [];
+    var defsF = function (F, T) { return (((p.defaults || {})[T || type] || {})[F || fmt] || {}).pages || []; }, defPages = defsF();
     var pgs = useState(defPages[0] ? defPages[0].id : ''), pid = pgs[0];
+    var mds = useState('layout'), md = mds[0], sts = useState(1), stp = sts[0], pks = useState(false), picking = pks[0], pls = useState(false), playing = pls[0], rms = useState(false), rmAsk = rms[0];
+    var nst = useState(''), newName = nst[0], nsa = useState(false), toAll = nsa[0], smu = useState({}), sameUI = smu[0];
+    var mdRef = useRef(md); mdRef.current = md; var stpRef = useRef(stp); stpRef.current = stp; var pickRef = useRef(picking); pickRef.current = picking;
     var ss = useState([]), sel = ss[0], zs = useState('fit'), zoom = zs[0], cs = useState(false), asking = cs[0], rs = useState(false), ready = rs[0];
     var es = useState(-1), editing = es[0], ap = useState(false), artOpen = ap[0], tpl = useState(''), ds = useState(false), delAsk = ds[0], ov = useState([]), over = ov[0], mg = useState([]), stale = mg[0];
-    var frame = useRef(), thumbs = useRef(), R = useRef({}), selRef = useRef(sel); selRef.current = sel;
+    var frame = useRef(), thumbs = useRef(), R = useRef({}), selRef = useRef(sel), PICK = useRef(null), GO = useRef(null), CHK = useRef({}); selRef.current = sel;
     var editRef = useRef(editing); editRef.current = editing;
-    var changed = JSON.stringify(D.current) !== init.current;
-    var names = (API.META.pgPages && API.META.pgPages(type)) || {};
+    var changed = snapAll() !== init.current.all;
 
     // ---- the draft ----
-    var store = function () { var d = D.current; d[type] = d[type] || {}; d[type][fmt] = d[type][fmt] || {}; d[type][fmt].pages = d[type][fmt].pages || {}; return d[type][fmt]; };
-    var peek = function () { return (D.current[type] && D.current[type][fmt]) || {}; };
-    var defPage = function (id) { return defPages.filter(function (x) { return x.id === id; })[0] || null; };
-    var getPage = function (id) { var sv = (peek().pages || {})[id]; return clone(sv || defPage(id)); };
+    // one copy of the site's code, reused for every redraw (building it is the slow part); it reads the draft through cfg,
+    // and is built again when the wording changes (a stage added, renamed or moved)
+    var lib = function () {
+      if (!LIB.current) { var cfg = { mode: 'layout', ex: p.defaults, saved: {} }; LIB.current = { cfg: cfg, L: API.lib(TT.current, { mark: false, pgLayout: cfg }), stg: {} }; }
+      LIB.current.cfg.saved = D.current; return LIB.current.L;
+    };
+    var exOf = function (T) { return lib().pgEx(T || type); }; // { key: its field, v: a copy to change }
+    var stagesNow = function (T) { T = T || type; var L = lib(), c = LIB.current.stg; if (!c[T]) c[T] = L.pgEx(T).v.stages || []; return c[T]; };
+    var codeIds = function (T) { return ['head', 'grid', 'cover'].concat(stagesNow(T).map(function (x) { return x[0]; }), ['outcome', 'about', 'end']); };
+    var names = lib().pgPages(type) || {};
+    var store = function (F, T) { T = T || type; F = F || fmt; var d = D.current; d[T] = d[T] || {}; d[T][F] = d[T][F] || {}; d[T][F].pages = d[T][F].pages || {}; return d[T][F]; };
+    var peek = function (F) { return (D.current[type] && D.current[type][F || fmt]) || {}; };
+    var defPage = function (id, F) { return defsF(F).filter(function (x) { return x.id === id; })[0] || null; };
+    var stdPage = function (F, T) { // the size of a stage's page in this format
+      F = F || fmt; var dp = defsF(F, T), st = dp.filter(function (x) { return ['head', 'grid', 'cover', 'outcome', 'about', 'end'].indexOf(x.id) < 0; })[0] || dp[0];
+      return { w: st ? +st.w : (F === 'pdf' ? 610 : 548), h: F === 'pdf' ? (st ? +st.h : 471) : 360 };
+    };
+    var getPage = function (id, F) {
+      var sv = (peek(F).pages || {})[id], dp = defPage(id, F); if (sv || dp) return clone(sv || dp);
+      return codeIds().indexOf(id) > -1 ? Object.assign({ id: id, frames: [], code: 1 }, stdPage(F)) : null; // drawn by the code, with no layout yet
+    };
     var isSaved = function (id) { return !!(peek().pages || {})[id]; };
-    var order = function () { // page ids in drawing order, as the site lays them out
-      var sv = peek(), svp = sv.pages || {}, ids = defPages.map(function (x) { return x.id; });
-      Object.keys(svp).forEach(function (id) { if (ids.indexOf(id) < 0 && svp[id].add) ids.push(id); });
-      var o = Array.isArray(sv.order) ? sv.order.filter(function (id) { return ids.indexOf(id) > -1; }) : [];
+    var order = function (F) { // page ids in drawing order, as the site lays them out (a stage added since goes after the one before it)
+      var sv = peek(F), svp = sv.pages || {}, ids = defsF(F).map(function (x) { return x.id; }), code = codeIds();
+      Object.keys(svp).forEach(function (id) { if (ids.indexOf(id) < 0 && svp[id].add) ids.push(id); }); // a step's own page is placed with the code's pages, below
+      var o = Array.isArray(sv.order) ? sv.order.filter(function (id) { return ids.indexOf(id) > -1 || (code.indexOf(id) > -1 && svp[id]); }) : [];
       ids.forEach(function (id) { if (o.indexOf(id) < 0) o.push(id); });
-      return o.filter(function (id) { var pg = svp[id]; return !(pg && pg.del); });
+      var prev = null; code.forEach(function (id) { if (o.indexOf(id) < 0) o.splice(prev ? o.indexOf(prev) + 1 : 0, 0, id); prev = id; });
+      return o.filter(function (id) { var pg = svp[id]; if (pg && pg.del) return false; return (pg && pg.add) || code.indexOf(id) > -1; });
     };
-    var secOf = function (id) { var pg = getPage(id); return pg ? (pg.add ? pg.sec : id) : id; };
+    var secOf = function (id, F) { var pg = getPage(id, F); return pg ? (pg.add ? pg.sec : id) : id; };
     var commit = function (fn) {
-      H.current.past.push(JSON.stringify(D.current)); if (H.current.past.length > HIST) H.current.past.shift(); H.current.future = [];
-      fn(D.current); bump();
+      H.current.past.push(snapAll()); if (H.current.past.length > HIST) H.current.past.shift(); H.current.future = [];
+      var t0 = JSON.stringify(TT.current); fn(D.current); if (JSON.stringify(TT.current) !== t0) LIB.current = null; bump();
     };
-    var setPage = function (pg) { commit(function () { store().pages[pg.id] = pg; }); };
-    var undo = function () { if (!H.current.past.length) return; H.current.future.push(JSON.stringify(D.current)); D.current = JSON.parse(H.current.past.pop()); es[1](-1); bump(); };
-    var redo = function () { if (!H.current.future.length) return; H.current.past.push(JSON.stringify(D.current)); D.current = JSON.parse(H.current.future.pop()); es[1](-1); bump(); };
+    var restore = function (str) { var a = JSON.parse(str), t0 = JSON.stringify(TT.current); D.current = a[0]; TT.current = a[1]; SH.current = a[2]; if (JSON.stringify(TT.current) !== t0) LIB.current = null; };
+    var setPage = function (pg) { commit(function () { delete pg.code; store().pages[pg.id] = pg; }); };
+    var undo = function () { if (!H.current.past.length) return; H.current.future.push(snapAll()); restore(H.current.past.pop()); es[1](-1); bump(); };
+    var redo = function () { if (!H.current.future.length) return; H.current.past.push(snapAll()); restore(H.current.future.pop()); es[1](-1); bump(); };
     var page = getPage(pid) || { frames: [], w: 1, h: 1 }, W = +page.w || 1, PH = +page.h || 1;
     var px = function (f) { return { l: f.x * W / 100, t: f.y * PH / 100, w: f.w * W / 100, h: f.h * PH / 100 }; };
     var live = function (f) { return !f.del; }; // removed blocks stay in the list only as "removed"
 
     // ---- drawing: the whole example with the draft, one page shown ----
     // one copy of the site's code, reused for every redraw (building it is the slow part); it reads the draft through cfg
-    var LIB = useRef(null);
-    var drawHtml = function () {
-      if (!LIB.current) { var cfg = { mode: 'layout', ex: p.defaults, saved: {} }; LIB.current = { cfg: cfg, L: API.lib(p.t || {}, { mark: false, pgLayout: cfg }) }; }
-      LIB.current.cfg.saved = D.current; return LIB.current.L.guideDoc('portfolio', type, fmt).html;
-    };
+    var drawHtml = function (F) { return lib().guideDoc('portfolio', type, F || fmt).html; };
     var head = function () {
       return '<!doctype html><html data-theme="light" style="color-scheme:light"><head><meta charset="utf-8"><meta name="color-scheme" content="light">' + (ED.css || []).map(function (u) { return '<link rel="stylesheet" href="' + u.replace(/"/g, '&quot;') + '">'; }).join('') + (ED.fontCss ? '<style>' + ED.fontCss + '</style>' : '');
     };
@@ -142,12 +172,12 @@
         '.ge-h{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;background:#fff;border:2px solid #3858e9;border-radius:2px;box-sizing:border-box;pointer-events:auto}.ge-g{position:absolute;background:#FF3D8B;pointer-events:none}.ge-g.v{width:1px}.ge-g.h{height:1px}' +
         '.ge-tag{position:absolute;padding:2px 6px;background:#3858e9;color:#fff;font:500 11px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;border-radius:3px;white-space:nowrap;pointer-events:none;transform:translateY(-100%)}.ge-b.hid{outline:1px dashed #999!important;background:repeating-linear-gradient(45deg,rgba(0,0,0,.04) 0 6px,transparent 6px 12px)}' +
         '.ge-editing{outline:2px solid #C84500!important;outline-offset:2px;cursor:text}.ge-editing svg,.ge-editing .pf-empty{cursor:default}.ge-tb{position:absolute;display:flex;gap:2px;padding:2px;background:#1e1e1e;border-radius:6px;pointer-events:auto;transform:translateY(calc(-100% - 6px));z-index:2}' +
-        '.ge-tb button{border:0;background:none;color:#fff;font:600 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:6px 9px;border-radius:4px;cursor:pointer}.ge-tb button:hover{background:#3c3c3c}</style></head>' +
+        '.ge-tb button{border:0;background:none;color:#fff;font:600 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:6px 9px;border-radius:4px;cursor:pointer}.ge-tb button:hover{background:#3c3c3c}.ge-pt{position:absolute;outline:2px dashed #FF5F05;outline-offset:1px;pointer-events:none}.ge-pin{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#FF5F05;color:#fff;font:700 12px/22px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.25);z-index:3}.picking .ge-b{cursor:crosshair}.picking .ge-b:hover{outline:2px solid #FF5F05}</style></head>' +
         '<body tabindex="0" aria-label="Page canvas. Tab and Shift+Tab move between blocks, arrow keys nudge the selected block (Shift: 8 units), Enter edits its text, Delete removes it, Escape clears the selection."><div class="ge-wrap" id="wrap"><div class="rd-page pd-page" id="pv"></div><div class="ge-l" id="ly"></div></div></body></html>');
       d.close();
       var t = thumbs.current, td = t.contentDocument;
       td.open(); td.write(head() + '<style>html,body{margin:0;background:#f0f0f0}.rd-page{position:relative!important;transform:none!important;margin:0;zoom:.24;box-shadow:none!important;padding:0!important;background:none!important}.pd-bar{display:none!important}.pd-body{display:block!important;padding:30px!important}' +
-        '.rd-page.fmt-web{width:612px!important}.rd-page.fmt-pdf{width:670px!important}.rd-sec{opacity:1!important;margin:0 0 56px!important;cursor:pointer;background:#fff;outline:6px solid transparent;outline-offset:8px}.rd-sec.todo>*{opacity:1!important}.rd-sec.todo::after{display:none!important}.rd-sec.ge-cur{outline-color:#3858e9}.rd-sec:hover{outline-color:#b6c3f5}*{animation:none!important;transition:none!important}' +
+        '.rd-page.fmt-web{width:612px!important}.rd-page.fmt-pdf{width:670px!important}.rd-sec{opacity:1!important;margin:0 0 56px!important;cursor:pointer;background:#fff;outline:6px solid transparent;outline-offset:8px}.rd-sec.todo>*{opacity:1!important}.rd-sec.todo::after{display:none!important}.rd-sec.ge-cur{outline-color:#3858e9}.rd-sec.ge-step{box-shadow:0 0 0 18px #FF5F05}.rd-sec:hover{outline-color:#b6c3f5}*{animation:none!important;transition:none!important}' +
         '.rd-sec[data-pg]::before{content:"Added";position:absolute;right:8px;top:8px;z-index:9;padding:6px 14px;background:#3858e9;color:#fff;font:600 30px/1 sans-serif;border-radius:8px}</style></head><body><div class="rd-page pd-page" id="tv"></div></body></html>');
       td.close();
       var r = R.current; r.d = d; r.page = d.getElementById('pv'); r.ly = d.getElementById('ly'); r.wrap = d.getElementById('wrap'); r.td = td; r.tv = td.getElementById('tv');
@@ -161,7 +191,7 @@
       var out = [];
       ['web', 'pdf'].forEach(function (F) {
         var dp = ((p.defaults[type] || {})[F] || {}).pages || [], svp = ((D.current[type] || {})[F] || {}).pages || {};
-        var tmp = R.current.d.createElement('div'); tmp.innerHTML = API.lib(p.t || {}, { mark: false, pgLayout: { mode: 'classic' } }).guideDoc('portfolio', type, F).html;
+        var tmp = R.current.d.createElement('div'); tmp.innerHTML = API.lib(TT.current, { mark: false, pgLayout: { mode: 'classic' } }).guideDoc('portfolio', type, F).html;
         dp.forEach(function (pg) { if (svp[pg.id] || !pg.tx) return; var s = tmp.querySelector('.rd-sec[data-sec="' + pg.id + '"]'); if (s && sig(s) !== pg.tx) out.push(F + ':' + pg.id); });
       });
       mg[1](out);
@@ -174,7 +204,7 @@
       // the thumbnails follow a moment later, so a run of changes (nudging, typing numbers) redraws them once
       var thumbsNow = function () {
         r.tv.className = 'rd-page pd-page fmt-' + fmt; r.tv.innerHTML = r.pending || html; r.pending = null;
-        Array.prototype.forEach.call(r.tv.querySelectorAll('.rd-sec'), function (s) { var id = s.dataset.pg || s.dataset.sec; s.classList.toggle('ge-cur', id === pid); s.setAttribute('title', names[s.dataset.sec] || id); });
+        Array.prototype.forEach.call(r.tv.querySelectorAll('.rd-sec'), function (s) { var id = s.dataset.pg || s.dataset.sec; s.classList.toggle('ge-cur', id === pid); s.classList.toggle('ge-step', (r.stepIds || []).indexOf(id) > -1 || r.stepIds === 'all'); s.setAttribute('title', names[s.dataset.sec] || id); });
         var cur = r.tv.querySelector('.rd-sec.ge-cur'); if (cur && r.lastPid !== pid) { cur.scrollIntoView({ block: 'nearest' }); r.lastPid = pid; }
       };
       clearTimeout(r.thumbT); r.pending = html;
@@ -190,7 +220,7 @@
       drawOverlay();
       if (editRef.current > -1) startEdit(editRef.current, true);
       PERF.draw = Math.round(performance.now() - t0);
-    }, [ready, ver, type, fmt, pid, zoom]);
+    }, [ready, ver, type, fmt, pid, zoom, md, stp]);
 
     // ---- the overlay: a box per frame, handles on the selection, guides while dragging ----
     function rel(e) { var a = e.getBoundingClientRect(), b = R.current.wrap.getBoundingClientRect(); return { l: a.left - b.left, t: a.top - b.top, w: a.width, h: a.height }; }
@@ -228,6 +258,15 @@
         else { b.style.left = (r.ox + P.l * r.scale) + 'px'; b.style.top = (r.oy + P.t * r.scale) + 'px'; b.style.width = Math.max(8, P.w * r.scale) + 'px'; b.style.height = Math.max(8, P.h * r.scale) + 'px'; }
         b.title = frameName(f, i) + (f.lock ? ' (locked)' : '') + (f.hide ? ' (hidden)' : '') + (bad.indexOf(i) > -1 ? ' (doesn’t fit)' : '');
         ly.appendChild(b);
+      });
+      // Steps: the step's pins, numbered, on the parts they point to
+      r.wrap.classList.toggle('picking', !!pickRef.current);
+      if (mdRef.current === 'steps' && r.pins) r.pins.forEach(function (a, k) {
+        Array.prototype.forEach.call(r.sec.querySelectorAll('[data-k="' + String(a[0]).replace(/[^\w-]/g, '') + '"]'), function (t) {
+          var q = rel(t); if (!q.w) return;
+          var o = r.d.createElement('div'); o.className = 'ge-pt'; o.style.cssText = 'left:' + q.l + 'px;top:' + q.t + 'px;width:' + q.w + 'px;height:' + q.h + 'px'; ly.appendChild(o);
+          var n = r.d.createElement('div'); n.className = 'ge-pin'; n.textContent = k + 1; n.style.left = q.l + 'px'; n.style.top = q.t + 'px'; ly.appendChild(n);
+        });
       });
       if (selRef.current.length === 1 && editRef.current < 0) {
         var i = selRef.current[0], f = pg.frames[i], box = ly.querySelector('.ge-b[data-i="' + i + '"]'); if (!f || !box) return;
@@ -317,7 +356,7 @@
     var copy = function () { var pg = getPage(pid); CLIP.current = sel.map(function (i) { return copyOf(pg, i, true); }).filter(Boolean); };
     var paste = function () {
       if (!CLIP.current || !CLIP.current.length) return;
-      var pg = getPage(pid), start = pg.frames.length, add = CLIP.current.map(function (f) { var x = clone(f); x.id = uid(); delete x.near; x.z = zMax(pg) + 1; return x; });
+      var pg = adopt(getPage(pid)), start = pg.frames.length, add = CLIP.current.map(function (f) { var x = clone(f); x.id = uid(); delete x.near; x.z = zMax(pg) + 1; return x; });
       pg.frames = pg.frames.concat(add); setPage(pg); ss[1](add.map(function (x, k) { return start + k; }));
     };
     var remove = function () {
@@ -338,8 +377,21 @@
       });
       setPage(pg);
     };
+    // a page the code draws with no layout (a stage added in the side panel): its blocks measured into frames of their own
+    var adopt = function (pg) {
+      var sec = R.current.sec; if (!pg || !pg.code || !sec) return pg;
+      var cs2 = sec.ownerDocument.defaultView.getComputedStyle(sec), pl = parseFloat(cs2.paddingLeft) || 0, pt = parseFloat(cs2.paddingTop) || 0;
+      var w = sec.clientWidth - pl - (parseFloat(cs2.paddingRight) || 0), h = sec.clientHeight - pt - (parseFloat(cs2.paddingBottom) || 0), sb = sec.getBoundingClientRect(), k = sb.width / (sec.offsetWidth || 1);
+      var out = { id: pg.id, w: r4(w), h: fmt === 'pdf' ? pg.h : r4(h), cls: String(sec.className).replace(/\b(rd-sec|lay|ge-cur|on|todo|write)\b/g, '').trim(), frames: [] };
+      Array.prototype.forEach.call(sec.children, function (e) {
+        var b = e.getBoundingClientRect(); if (!b.width) return;
+        var x = (b.left - sb.left) / k - sec.clientLeft - pl, y = (b.top - sb.top) / k - sec.clientTop - pt;
+        out.frames.push({ id: uid(), type: 'group', role: e.getAttribute('data-k') || '', c: snapshot(e, null), x: r4(x / w * 100), y: r4(y / out.h * 100), w: r4(b.width / k / w * 100), h: r4(b.height / k / out.h * 100), z: 0, fit: 1 });
+      });
+      return out;
+    };
     var addFrame = function (k) {
-      var pg = getPage(pid), c = NEW[k](), sz = { prog: [70, 45], tl: [80, 22], qr: [16, 22], journey: [60, 40] }[k], n0 = pg.frames.filter(function (x) { return x.c && !x.src; }).length % 6, f = { id: uid(), type: k === 'art' ? 'drawing' : k, role: '', c: c, x: 24 + n0 * 4, y: 24 + n0 * 5, w: 40, h: TEXTY[k] ? 12 : 30, z: zMax(pg) + 1 }; // each new block a step down and right of the last
+      var pg = adopt(getPage(pid)), c = NEW[k](), sz = { prog: [70, 45], tl: [80, 22], qr: [16, 22], journey: [60, 40] }[k], n0 = pg.frames.filter(function (x) { return x.c && !x.src; }).length % 6, f = { id: uid(), type: k === 'art' ? 'drawing' : k, role: '', c: c, x: 24 + n0 * 4, y: 24 + n0 * 5, w: 40, h: TEXTY[k] ? 12 : 30, z: zMax(pg) + 1 }; // each new block a step down and right of the last
       if (k === 'color') { f.w = 30; f.h = 30; }
       if (sz) { f.w = sz[0]; f.h = sz[1]; f.type = 'smart'; if (k === 'qr') { var hw = sz[1] * PH / W; f.w = r4(hw); } }
       if (TEXTY[k]) f.fit = 1;
@@ -391,6 +443,7 @@
         if (!b && !h) { if (e.target.closest && e.target.closest('.ge-wrap')) ss[1]([]); return; }
         e.preventDefault(); d.body.focus();
         var cur = selRef.current.slice();
+        if (b && pickRef.current) { e.preventDefault(); PICK.current(+b.dataset.i); return; }
         if (b) {
           var i = +b.dataset.i, now = Date.now();
           // a second press on the same block: edit its text (the boxes are redrawn between presses, so dblclick can't be used)
@@ -454,7 +507,7 @@
         if ((e.key === 'Delete' || e.key === 'Backspace') && cur.length) { e.preventDefault(); remove(); return; }
         if (e.key === 'Enter' && cur.length === 1) { e.preventDefault(); startEdit(cur[0]); return; }
         if (e.key === 'Tab' && n) { e.preventDefault(); var at = cur.length ? cur[cur.length - 1] : -1, nx = at; for (var k = 0; k < n; k++) { nx = ((nx + (e.shiftKey ? -1 : 1)) % n + n) % n; if (live(pg.frames[nx])) break; } ss[1]([nx]); return; }
-        if (e.key === 'Escape') { e.preventDefault(); if (cur.length) ss[1]([]); else askClose(); return; }
+        if (e.key === 'Escape') { e.preventDefault(); if (pickRef.current) pks[1](false); else if (cur.length) ss[1]([]); else askClose(); return; }
         var step = e.shiftKey ? GRID : 1;
         if (e.key === 'ArrowLeft') { e.preventDefault(); nudge(-step, 0); } else if (e.key === 'ArrowRight') { e.preventDefault(); nudge(step, 0); }
         else if (e.key === 'ArrowUp') { e.preventDefault(); nudge(0, -step); } else if (e.key === 'ArrowDown') { e.preventDefault(); nudge(0, step); }
@@ -469,11 +522,11 @@
         var mod = e.ctrlKey || e.metaKey;
         if (mod && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); e.stopPropagation(); if (e.shiftKey) redo(); else undo(); }
         else if (mod && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); e.stopPropagation(); redo(); }
-        else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (asking) cs[1](false); else askClose(); }
+        else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (asking) cs[1](false); else if (pickRef.current) pks[1](false); else askClose(); }
       };
       document.addEventListener('keydown', k, true); return function () { document.removeEventListener('keydown', k, true); };
     }, [asking, ver]);
-    var askClose = function () { if (editRef.current > -1) stopEdit(); if (JSON.stringify(D.current) !== init.current) cs[1](true); else p.onClose(); };
+    var askClose = function () { if (editRef.current > -1) stopEdit(); if (snapAll() !== init.current.all) cs[1](true); else p.onClose(); };
 
     // ---- pages ----
     var ids = order(), pos = ids.indexOf(pid);
@@ -511,13 +564,185 @@
       commit(function (d) {
         stale.forEach(function (x) {
           var F = x.split(':')[0], id = x.split(':')[1], dp = (((p.defaults[type] || {})[F] || {}).pages || []).filter(function (q) { return q.id === id; })[0]; if (!dp) return;
-          var tmp = R.current.d.createElement('div'); tmp.innerHTML = API.lib(p.t || {}, { mark: false, pgLayout: { mode: 'classic' } }).guideDoc('portfolio', type, F).html;
+          var tmp = R.current.d.createElement('div'); tmp.innerHTML = API.lib(TT.current, { mark: false, pgLayout: { mode: 'classic' } }).guideDoc('portfolio', type, F).html;
           var sec = tmp.querySelector('.rd-sec[data-sec="' + id + '"]'); if (!sec) return;
           var pg = clone(dp); delete pg.tx;
           pg.frames.forEach(function (f) { var e = sec; String(f.src).split('.').forEach(function (i) { e = e && e.children[+i]; }); if (e) f.c = snapshot(e, null); });
           d[type] = d[type] || {}; d[type][F] = d[type][F] || {}; d[type][F].pages = d[type][F].pages || {}; d[type][F].pages[id] = pg;
         });
       });
+    };
+
+    // ---- steps (1.16.0): which pages each step shows, its pins, and the steps themselves ----
+    var plain = function (h) { return String(h == null ? '' : h).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' '); };
+    var FMT_NAMES = { web: 'Website', pdf: 'PDF' };
+    var stepList = function () { // the shared opening steps, this example's own stages, the shared closing steps
+      var out = [], st = stagesNow();
+      SH.current.forEach(function (x, i) {
+        if (x && x.process) st.forEach(function (y, j) { out.push({ kind: 'stage', i: j, s: { k: y[0], n: y[1], h: y[2], secs: [y[0]], ann: Array.isArray(y[5]) ? y[5] : [], pg: y[6] && typeof y[6] === 'object' && !Array.isArray(y[6]) ? y[6] : null } }); });
+        else if (x) out.push({ kind: 'shared', i: i, s: x });
+      });
+      return out;
+    };
+    var shownIn = function (s, F, pairs) { // the page ids a step shows in a format, or ['all']
+      var list = s.pg && Array.isArray(s.pg[F]) ? s.pg[F] : null, secs = s.secs || [];
+      if ((list || secs)[0] === 'all') return ['all'];
+      return pairs.filter(function (x) { return list ? list.indexOf(x.id) > -1 : secs.indexOf(x.sec) > -1; }).map(function (x) { return x.id; });
+    };
+    var pairsOf = function (F) { return order(F).map(function (id) { return { id: id, sec: secOf(id, F) }; }); };
+    var writeStep = function (it, fn) { // inside a commit
+      if (it.kind === 'stage') {
+        var ex = exOf(), st = ex.v.stages[it.i]; if (!st) return;
+        var v = { n: st[1], h: st[2], ann: clone(Array.isArray(st[5]) ? st[5] : []), pg: st[6] && typeof st[6] === 'object' && !Array.isArray(st[6]) ? clone(st[6]) : null };
+        fn(v); st[1] = v.n; st[2] = v.h; st[5] = v.ann; if (v.pg) st[6] = v.pg; else st.splice(6);
+        TT.current[ex.key] = ex.v; LIB.current = null;
+      } else { var x = SH.current[it.i]; if (!x) return; if (!Array.isArray(x.ann)) x.ann = []; fn(x); if (!x.pg) delete x.pg; }
+    };
+    var editStep = function (it, fn) { commit(function () { writeStep(it, fn); }); };
+    var steps = stepList(), stI = Math.max(0, Math.min(steps.length - 1, stp)), it = steps[stI] || null;
+    var pairs = pairsOf(fmt), shown = it ? shownIn(it.s, fmt, pairs) : [], whole = shown[0] === 'all';
+    var hasPg = !!(it && it.s.pg && (Array.isArray(it.s.pg.web) || Array.isArray(it.s.pg.pdf)));
+    var sameNow = it && sameUI[it.s.k] != null ? sameUI[it.s.k] : !hasPg || JSON.stringify(it.s.pg.web) === JSON.stringify(it.s.pg.pdf);
+    R.current.stepIds = md === 'steps' && it && stI > 0 ? (whole ? 'all' : shown) : [];
+    R.current.pins = md === 'steps' && it && stI > 0 && !whole && shown.indexOf(pid) > -1 ? it.s.ann || [] : null;
+    var setShown = function (list) {
+      editStep(it, function (v) {
+        var other = fmt === 'web' ? 'pdf' : 'web', base = v.pg || {}, pg = { web: base.web, pdf: base.pdf };
+        if (!Array.isArray(pg[other])) pg[other] = shownIn(it.s, other, pairsOf(other)); // the other format keeps what it shows now
+        pg[fmt] = list; if (sameNow) pg[other] = list.slice(); v.pg = pg;
+      });
+    };
+    var togglePage = function (id, on) { var cur = whole ? [] : shown.slice(); if (on && cur.indexOf(id) < 0) cur.push(id); if (!on) cur = cur.filter(function (x) { return x !== id; }); setShown(pairs.map(function (x) { return x.id; }).filter(function (x) { return cur.indexOf(x) > -1; })); };
+    var goStep = function (n, F) {
+      var L = stepList(); n = Math.max(0, Math.min(L.length - 1, n)); F = F || fmt;
+      sts[1](n); pks[1](false); ss[1]([]); es[1](-1); rms[1](false);
+      var sh = shownIn(L[n].s, F, pairsOf(F)); if (sh.length && sh[0] !== 'all') pgs[1](sh[0]);
+    };
+    GO.current = goStep;
+    useEffect(function () { // Play: the steps one after another
+      if (!playing) return;
+      var tm = setInterval(function () { var n = stpRef.current + 1; if (n >= stepList().length) { pls[1](false); return; } GO.current(n); }, 2200);
+      return function () { clearInterval(tm); };
+    }, [playing]);
+    // a pin on a block: its part name (data-k), given one if it has none
+    var pinFrame = function (i) {
+      var pg = getPage(pid), f = pg && pg.frames[i]; if (!f || !it) return;
+      var e = elOf(f), role = f.role || (e && e.getAttribute('data-k')) || '';
+      commit(function () {
+        if (!role) { role = 'p' + uid('').slice(0, 4); var pg2 = getPage(pid); delete pg2.code; pg2.frames[i].role = role; store().pages[pid] = pg2; }
+        writeStep(it, function (v) { v.ann = (v.ann || []).concat([[role, ROLE_NAMES[role] || 'What this part shows']]); });
+      });
+      pks[1](false);
+    };
+    PICK.current = pinFrame;
+    var rolesHere = function () { // the parts pins can point to on the step's pages in this format
+      var out = {}, sec0 = R.current.page; if (!sec0) return out;
+      (whole ? [] : shown).forEach(function (id) { var sc = sec0.querySelector(secSel(id)); if (sc) Array.prototype.forEach.call(sc.querySelectorAll('[data-k]'), function (x) { out[x.getAttribute('data-k')] = 1; }); });
+      return out;
+    };
+    // stages: this example's own steps (a step and its page each)
+    var stagePage = function (F, T, key, name) { // a new stage's page, its own from the start
+      var sz = stdPage(F, T);
+      return { id: key, w: sz.w, h: sz.h, cls: '', frames: [
+        { id: uid(), type: 'text', role: 'label', c: { k: 'text', st: 'label', html: plain(name) }, x: 0, y: 2, w: 60, h: 6, z: 1, fit: 1 },
+        { id: uid(), type: 'text', role: 'text', c: { k: 'text', st: 'lead', html: 'What happened at this step, in a sentence or two.' }, x: 0, y: 14, w: 62, h: 18, z: 1, fit: 1 },
+        { id: uid(), type: 'drawing', role: 'frames', c: { k: 'art', art: 'sketch2', n: 0 }, x: 0, y: 40, w: 100, h: 55, z: 0 }] };
+    };
+    var addStage = function (name, all) {
+      name = String(name || '').trim() || 'New step';
+      var key = 's' + uid('').slice(0, 5), anchor = it && it.kind === 'stage' ? stagesNow()[it.i][0] : null, at0 = it && it.kind === 'stage' ? it.i + 1 : stagesNow().length;
+      commit(function () {
+        (all ? (p.types || []).map(function (x) { return x[0]; }) : [type]).forEach(function (T) {
+          var ex = lib().pgEx(T), list = ex.v.stages || (ex.v.stages = []), j = -1;
+          list.forEach(function (x, k) { if (anchor && x[0] === anchor) j = k + 1; });
+          if (T === type) j = at0; else if (j < 0) j = Math.min(at0, list.length);
+          list.splice(j, 0, [key, plain(name), plain(name), ['What to show at this step, and how.'], { label: plain(name), blocks: [{ t: 'note', text: 'What happened at this step.' }] }, [['text', 'What happened, in a sentence'], ['frames', 'The work itself']]]);
+          TT.current[ex.key] = ex.v;
+          ['web', 'pdf'].forEach(function (F) { store(F, T).pages[key] = stagePage(F, T, key, name); });
+        });
+      });
+      nst[1](''); nsa[1](false);
+      setTimeout(function () { var L = stepList(), n = -1; L.forEach(function (x, k) { if (x.s.k === key) n = k; }); if (n > -1) { sts[1](n); pgs[1](key); } }, 0);
+    };
+    var regroup = function (F, a, b) { // a saved page order with two stages' pages swapped
+      var sv = peek(F); if (!Array.isArray(sv.order)) return;
+      var o = order(F), groups = [];
+      o.forEach(function (id) { var sc = secOf(id, F), g = groups[groups.length - 1]; if (g && g.sec === sc) g.ids.push(id); else groups.push({ sec: sc, ids: [id] }); });
+      var ia = -1, ib = -1; groups.forEach(function (g, k) { if (g.sec === a && ia < 0) ia = k; if (g.sec === b && ib < 0) ib = k; });
+      if (ia < 0 || ib < 0) return; var t = groups[ia]; groups[ia] = groups[ib]; groups[ib] = t;
+      store(F).order = [].concat.apply([], groups.map(function (g) { return g.ids; }));
+    };
+    var moveStep = function (dir) {
+      if (!it) return; var key = it.s.k;
+      if (it.kind === 'stage') {
+        var j = it.i + dir, st = stagesNow(); if (j < 0 || j >= st.length) return;
+        commit(function () { ['web', 'pdf'].forEach(function (F) { regroup(F, st[it.i][0], st[j][0]); }); var ex = exOf(), l = ex.v.stages, t = l[it.i]; l[it.i] = l[j]; l[j] = t; TT.current[ex.key] = ex.v; });
+      } else { var k = it.i + dir; if (k < 0 || k >= SH.current.length) return; commit(function () { var l = SH.current, t = l[it.i]; l[it.i] = l[k]; l[k] = t; }); }
+      setTimeout(function () { stepList().forEach(function (x, n) { if (x.s.k === key && x.kind === it.kind) sts[1](n); }); }, 0);
+    };
+    var canMove = function (dir) { if (!it) return false; if (it.kind === 'stage') { var j = it.i + dir; return j >= 0 && j < stagesNow().length; } var k = it.i + dir; return stI > 0 && stI + dir > 0 && k >= 0 && k < SH.current.length; };
+    var removeStep = function () {
+      if (!it) return;
+      commit(function () {
+        if (it.kind === 'stage') {
+          var ex = exOf(), key = ex.v.stages[it.i][0]; ex.v.stages.splice(it.i, 1); TT.current[ex.key] = ex.v;
+          ['web', 'pdf'].forEach(function (F) { var s2 = store(F); delete s2.pages[key]; Object.keys(s2.pages).forEach(function (id) { if (s2.pages[id].add && s2.pages[id].sec === key) delete s2.pages[id]; }); if (Array.isArray(s2.order)) s2.order = s2.order.filter(function (id) { return s2.pages[id] || defPage(id, F); }); });
+        } else SH.current.splice(it.i, 1);
+      });
+      rms[1](false); sts[1](Math.max(1, stI - 1));
+    };
+    var addShared = function () {
+      var key = 's' + uid('').slice(0, 5), at = it && it.kind === 'shared' ? it.i + 1 : SH.current.length;
+      commit(function () { SH.current.splice(at, 0, { k: key, n: 'New step', h: 'A new <i>step</i>', body: ['<p>What this step is about.</p>'], secs: [], ann: [] }); });
+      setTimeout(function () { stepList().forEach(function (x, n) { if (x.s.k === key) sts[1](n); }); }, 0);
+    };
+    var newPageForStep = function () { // a blank page after the step's last page, shown by this step
+      if (!it || whole) return;
+      var sec = it.kind === 'stage' ? it.s.k : (shown.length ? secOf(shown[shown.length - 1]) : 'cover'), nid = sec + '~' + uid('').slice(0, 4);
+      commit(function () {
+        (sameNow ? ['web', 'pdf'] : [fmt]).forEach(function (F) {
+          var sz = stdPage(F), o = order(F), sh = shownIn(it.s, F, pairsOf(F)), last = sh.length && sh[0] !== 'all' ? sh[sh.length - 1] : null;
+          store(F).pages[nid] = { id: nid, add: 1, sec: sec, w: sz.w, h: sz.h, frames: [{ id: uid(), type: 'text', role: '', c: { k: 'text', st: 'label', html: plain(it.s.n) }, x: 0, y: 2, w: 60, h: 6, z: 1, fit: 1 }] };
+          o.splice(last ? o.indexOf(last) + 1 : o.length, 0, nid); store(F).order = o;
+        });
+        writeStep(it, function (v) {
+          var base = v.pg || {}, pg = {};
+          ['web', 'pdf'].forEach(function (F) { pg[F] = Array.isArray(base[F]) ? base[F].slice() : shownIn(it.s, F, pairsOf(F)); if (pg[F][0] === 'all') pg[F] = []; if (sameNow || F === fmt) pg[F].push(nid); });
+          v.pg = pg;
+        });
+      });
+      pgs[1](nid); ss[1]([]);
+    };
+    // the guide check: what would show oddly on the site, each with a way to get there
+    var checks = function () {
+      var key = ver + '|' + type; if (CHK.current.key === key) return CHK.current.v;
+      var out = [], L = stepList(), docs = {};
+      ['web', 'pdf'].forEach(function (F) {
+        var tp = document.createElement('template'); tp.innerHTML = drawHtml(F);
+        docs[F] = Array.prototype.map.call(tp.content.querySelectorAll('.rd-sec'), function (s2) { return { id: s2.dataset.pg || s2.dataset.sec, sec: s2.dataset.sec, node: s2 }; });
+      });
+      var seen = { web: {}, pdf: {} };
+      L.forEach(function (x, n) {
+        if (!n) return;
+        ['web', 'pdf'].forEach(function (F) {
+          var list = shownIn(x.s, F, docs[F]), nm = plain(x.s.n), ann = x.s.ann || [];
+          if (list[0] === 'all') { docs[F].forEach(function (d) { seen[F][d.id] = 1; }); if (ann.length) out.push({ lvl: 'warn', n: n, F: F, msg: nm + ': it shows the whole example in the ' + FMT_NAMES[F] + ', where its pins don’t show.' }); return; }
+          if (!list.length) { out.push({ lvl: 'warn', n: n, F: F, msg: nm + ': it shows no pages in the ' + FMT_NAMES[F] + ', so the whole example shows instead.' }); return; }
+          list.forEach(function (id) { seen[F][id] = 1; });
+          ann.forEach(function (a, k) {
+            var hit = docs[F].some(function (d) { return list.indexOf(d.id) > -1 && d.node.querySelector('[data-k="' + String(a[0]).replace(/[^\w-]/g, '') + '"]'); });
+            if (!hit) out.push({ lvl: 'warn', n: n, F: F, page: list[0], msg: nm + ': pin ' + (k + 1) + ' (“' + plain(a[1]) + '”) has nothing to point to on its pages in the ' + FMT_NAMES[F] + '.' });
+          });
+        });
+      });
+      ['web', 'pdf'].forEach(function (F) { docs[F].forEach(function (d) { if (!seen[F][d.id]) out.push({ lvl: 'info', F: F, page: d.id, msg: 'The ' + FMT_NAMES[F] + ' page “' + (names[d.sec] || d.sec) + (d.id !== d.sec ? ' (added)' : '') + '” isn’t shown by any step, only at the start.' }); }); });
+      CHK.current = { key: key, v: out }; return out;
+    };
+    var goTo = function (x) {
+      if (x.F !== fmt) fs[1](x.F);
+      if (x.n != null) { sts[1](x.n); var sh = shownIn(stepList()[x.n].s, x.F, pairsOf(x.F)); var pg0 = x.page || (sh[0] !== 'all' && sh[0]); if (pg0) pgs[1](pg0); }
+      else if (x.page) pgs[1](x.page);
+      ss[1]([]); pks[1](false);
     };
 
     // ---- side panel ----
@@ -574,6 +799,12 @@
         num('X', P1.l, function (v) { setPx('l', v); }, 'px'), num('Y', P1.t, function (v) { setPx('t', v); }, 'px'),
         num('Width', P1.w, function (v) { setPx('w', v); }, 'px'), num('Height', P1.h, function (v) { setPx('h', v); }, 'px')) : null,
       one && one.fit ? el('p', { className: 'ci-pf-d' }, 'Its height follows its content. Set a height to fix it.') : null,
+      one ? (function () {
+        var e1r = R.current.sec && elOf(one), now = one.role || (e1r && e1r.getAttribute('data-k')) || '', opts = Object.keys(ROLE_NAMES).map(function (r2) { return { value: r2, label: ROLE_NAMES[r2] }; });
+        if (now && !ROLE_NAMES[now]) opts.unshift({ value: now, label: 'Its own (' + now + ')' });
+        return el(C.SelectControl, { label: 'Part name (what pins point to)', value: now, __nextHasNoMarginBottom: true, options: [{ value: '', label: 'None' }].concat(opts, [{ value: '+', label: 'A new name of its own' }]),
+          onChange: function (v) { editFrames(function (f) { f.role = v === '+' ? 'p' + uid('').slice(0, 4) : v; }); } });
+      })() : null,
       sel.length > 1 ? el('div', { className: 'ge-align', role: 'group', 'aria-label': 'Align' },
         [['l', 'justify-left', 'Align left edges'], ['c', 'align-center', 'Align centers'], ['r', 'justify-right', 'Align right edges'], ['t', 'arrow-up-alt', 'Align tops'], ['m', 'minus', 'Align middles'], ['b', 'arrow-down-alt', 'Align bottoms']].map(function (x) { return el(C.Button, { key: x[0], icon: x[1], label: x[2], size: 'small', onClick: function () { align(x[0]); } }); }),
         sel.length > 2 ? el(C.Button, { size: 'small', variant: 'secondary', onClick: function () { align('dh'); } }, 'Space evenly across') : null,
@@ -617,24 +848,102 @@
       lastOfSec ? el('p', { className: 'ci-pf-d' }, 'This is the only page for its step, so it can’t be deleted.') :
         delAsk ? el('div', { className: 'ge-row' }, el('span', null, 'Delete this page?'), el(C.Button, { variant: 'primary', isDestructive: true, size: 'compact', onClick: deletePage }, 'Delete'), el(C.Button, { variant: 'tertiary', size: 'compact', onClick: function () { ds[1](false); } }, 'Keep it'))
           : el(C.Button, { variant: 'link', isDestructive: true, onClick: function () { ds[1](true); } }, 'Delete this page'));
+    // ---- the Steps panel ----
+    var issues = md === 'steps' ? checks() : [], warns = issues.filter(function (x) { return x.lvl === 'warn'; });
+    var probOf = function (n) { return warns.filter(function (x) { return x.n === n; }).length; };
+    var groupOf = function (x) { if (x.kind === 'stage') return 'stage'; var pi = -1; SH.current.forEach(function (y, k) { if (y && y.process) pi = k; }); return pi < 0 || x.i < pi ? 'open' : 'close'; };
+    var GROUPS = { open: 'Opening steps (every design type)', stage: 'This example’s steps', close: 'Closing steps (every design type)' };
+    var roles = md === 'steps' ? rolesHere() : {};
+    var roleOpts = function (cur) { var o = Object.keys(roles); if (cur && o.indexOf(cur) < 0) o.push(cur); return o.map(function (r2) { return { value: r2, label: (ROLE_NAMES[r2] || r2) + (roles[r2] ? '' : ' (not on these pages)') }; }); };
+    var stepRows = [], lastG = '';
+    steps.forEach(function (x, n) {
+      var g = groupOf(x); if (g !== lastG) { stepRows.push(el('li', { key: 'g' + n, className: 'ge-sgh', 'aria-hidden': 'true' }, GROUPS[g])); lastG = g; }
+      var pr = probOf(n);
+      stepRows.push(el('li', { key: x.kind + x.s.k + n, className: n === stI ? 'sel' : '' },
+        el('button', { type: 'button', className: 'ge-ln', 'aria-pressed': n === stI, onClick: function () { goStep(n); } },
+          String(n).padStart(2, '0') + '  ' + plain(x.s.n) + (pr ? ' — ' + pr + ' problem' + (pr > 1 ? 's' : '') : ''))));
+    });
+    var stepPanel = !it ? null : el('div', { className: 'ge-panel' },
+      el('h3', null, 'Step ' + stI + ': ' + plain(it.s.n)),
+      el(LazyText, { key: 'n' + it.kind + it.s.k, label: 'Step name', value: plain(it.s.n), onSave: function (v) { editStep(it, function (x) { x.n = v; }); } }),
+      el(LazyText, { key: 'h' + it.kind + it.s.k, label: 'Heading', help: 'Put a word in <i>…</i> for the orange italic.', value: it.s.h || '', onSave: function (v) { editStep(it, function (x) { x.h = v; }); } }),
+      it.kind === 'shared' ? el('p', { className: 'ci-pf-d' }, 'Its paragraphs are edited in the side panel (Steps). This step is shared by every design type.') : el('p', { className: 'ci-pf-d' }, 'Its tips are edited in the side panel (Examples). This step belongs to this design type’s example.'),
+      el('h3', null, 'Pages it shows (' + FMT_NAMES[fmt] + ')'),
+      stI === 0 ? el('p', { className: 'ci-pf-d' }, 'The first step always shows the whole example.') : el('div', null,
+        el(C.CheckboxControl, { label: 'All the pages', checked: whole, __nextHasNoMarginBottom: true, onChange: function (v) { setShown(v ? ['all'] : [pid]); } }),
+        whole ? null : el('div', { className: 'ge-pglist', role: 'group', 'aria-label': 'Pages this step shows' }, pairs.map(function (x, k) {
+          return el(C.CheckboxControl, { key: x.id, label: (k + 1) + '. ' + (names[x.sec] || x.sec) + (x.id !== x.sec ? ' (added)' : ''), checked: shown.indexOf(x.id) > -1, __nextHasNoMarginBottom: true, onChange: function (v) { togglePage(x.id, v); } });
+        })),
+        el(C.CheckboxControl, { label: 'The same pages in the Website and the PDF', checked: !!sameNow, __nextHasNoMarginBottom: true, onChange: function (v) { var o = Object.assign({}, sameUI); o[it.s.k] = v; smu[1](o); } }),
+        hasPg ? el(C.Button, { variant: 'link', onClick: function () { editStep(it, function (x) { x.pg = null; }); } }, 'Go back to its usual pages') : null,
+        whole ? null : el(C.Button, { variant: 'secondary', icon: 'plus', onClick: newPageForStep }, 'New page for this step')),
+      stI === 0 ? null : el('div', null,
+        el('h3', null, 'Pins'),
+        whole ? el('p', { className: 'ci-pf-d' }, 'Pins show only when a step shows some of the pages, not the whole example.') : null,
+        el('ol', { className: 'ge-pins' }, (it.s.ann || []).map(function (a, k) {
+          var list = it.s.ann;
+          return el('li', { key: k + ':' + a[0] },
+            el('span', { className: 'ge-pnum', 'aria-hidden': 'true' }, k + 1),
+            el('div', { className: 'ge-pf' },
+              el(LazyText, { key: 'a' + it.s.k + k + a[1], label: 'Pin ' + (k + 1) + ' label', value: a[1] || '', onSave: function (v) { editStep(it, function (x) { x.ann[k] = [x.ann[k][0], v]; }); } }),
+              el(C.SelectControl, { label: 'Points to', value: a[0], options: roleOpts(a[0]), __nextHasNoMarginBottom: true, onChange: function (v) { editStep(it, function (x) { x.ann[k] = [v, x.ann[k][1]]; }); } }),
+              el('div', { className: 'ge-row' },
+                el(C.Button, { size: 'small', icon: 'arrow-up-alt2', label: 'Move pin ' + (k + 1) + ' up', disabled: !k, onClick: function () { editStep(it, function (x) { var t = x.ann[k]; x.ann[k] = x.ann[k - 1]; x.ann[k - 1] = t; }); } }),
+                el(C.Button, { size: 'small', icon: 'arrow-down-alt2', label: 'Move pin ' + (k + 1) + ' down', disabled: k === list.length - 1, onClick: function () { editStep(it, function (x) { var t = x.ann[k]; x.ann[k] = x.ann[k + 1]; x.ann[k + 1] = t; }); } }),
+                el(C.Button, { size: 'small', isDestructive: true, icon: 'trash', label: 'Remove pin ' + (k + 1), onClick: function () { editStep(it, function (x) { x.ann.splice(k, 1); }); } }))));
+        })),
+        whole ? null : el('div', { className: 'ge-row' },
+          el(C.Button, { variant: picking ? 'primary' : 'secondary', icon: 'location', isPressed: picking, onClick: function () { pks[1](!picking); ss[1]([]); } }, picking ? 'Click a block on the page… (Esc)' : 'Add a pin'),
+          sel.length === 1 && page.frames[sel[0]] ? el(C.Button, { variant: 'secondary', onClick: function () { pinFrame(sel[0]); } }, 'Pin the selected block') : null),
+        shown.indexOf(pid) < 0 && !whole ? el('p', { className: 'ci-pf-d' }, 'This page isn’t shown at this step, so its pins aren’t drawn here.') : null),
+      el('h3', null, 'This step'),
+      el('div', { className: 'ge-row' },
+        el(C.Button, { variant: 'secondary', size: 'compact', icon: 'arrow-up-alt2', disabled: !canMove(-1), onClick: function () { moveStep(-1); } }, 'Earlier'),
+        el(C.Button, { variant: 'secondary', size: 'compact', icon: 'arrow-down-alt2', disabled: !canMove(1), onClick: function () { moveStep(1); } }, 'Later')),
+      stI === 0 || steps.length < 3 ? null : rmAsk ? el('div', { className: 'ge-row' }, el('span', null, it.kind === 'stage' ? 'Remove this step and its pages?' : 'Remove this step from every design type?'),
+        el(C.Button, { variant: 'primary', isDestructive: true, size: 'compact', onClick: removeStep }, 'Remove'), el(C.Button, { variant: 'tertiary', size: 'compact', onClick: function () { rms[1](false); } }, 'Keep it'))
+        : el(C.Button, { variant: 'link', isDestructive: true, onClick: function () { rms[1](true); } }, 'Remove this step'),
+      el('h3', null, 'Add a step after this one'),
+      el(C.TextControl, { label: 'New step’s name', value: newName, onChange: nst[1], __nextHasNoMarginBottom: true }),
+      it.kind === 'stage' ? el(C.CheckboxControl, { label: 'Add it to every design type’s example', checked: toAll, onChange: nsa[1], __nextHasNoMarginBottom: true }) : null,
+      el('div', { className: 'ge-row' },
+        it.kind === 'stage' ? el(C.Button, { variant: 'secondary', icon: 'plus', onClick: function () { addStage(newName, toAll); } }, 'Add a step to this example') : el(C.Button, { variant: 'secondary', icon: 'plus', onClick: function () { addShared(); } }, 'Add a shared step')),
+      it.kind === 'stage' ? el('p', { className: 'ci-pf-d' }, 'A new step gets a page of its own in both formats, with a label, a line of text and a drawing to start from.') : el('p', { className: 'ci-pf-d' }, 'A shared step shows in every design type. Pick its pages after adding it.'));
+    var checkPanel = el('div', { className: 'ge-panel ge-check' },
+      el('h3', null, 'Guide check'),
+      issues.length ? el('ul', null, issues.map(function (x, k) {
+        return el('li', { key: k, className: 'ge-' + x.lvl }, el('span', null, x.msg), el(C.Button, { variant: 'link', onClick: function () { goTo(x); } }, 'Go there'));
+      })) : el('p', { className: 'ci-pf-d' }, 'No problems: every step shows its pages in both formats, every pin has something to point to, and every page is shown.'));
+    var stepsSide = el('div', null,
+      el('div', { className: 'ge-panel' },
+        el('h3', null, 'Steps (' + (steps.length - 1) + ' after the start)'),
+        el('div', { className: 'ge-row ge-play' },
+          el(C.Button, { variant: 'secondary', size: 'compact', icon: 'arrow-left-alt2', disabled: stI <= 0, onClick: function () { goStep(stI - 1); } }, 'Previous'),
+          el(C.Button, { variant: 'secondary', size: 'compact', icon: playing ? 'controls-pause' : 'controls-play', isPressed: playing, onClick: function () { if (!playing && stI >= steps.length - 1) goStep(0); pls[1](!playing); } }, playing ? 'Pause' : 'Play'),
+          el(C.Button, { variant: 'secondary', size: 'compact', icon: 'arrow-right-alt2', iconPosition: 'right', disabled: stI >= steps.length - 1, onClick: function () { goStep(stI + 1); } }, 'Next')),
+        el('ol', { className: 'ge-layers ge-steps' }, stepRows)),
+      stepPanel, checkPanel);
+
     var nChanged = 0; Object.keys(D.current).forEach(function (t) { ['web', 'pdf'].forEach(function (F) { nChanged += Object.keys((D.current[t] && D.current[t][F] && D.current[t][F].pages) || {}).length; }); });
 
     return el(C.Modal, { title: 'Portfolio guide layouts', isFullScreen: true, isDismissible: false, shouldCloseOnEsc: false, shouldCloseOnClickOutside: false, onRequestClose: function () {}, className: 'ci-rl-modal ge-modal',
         headerActions: el(C.Button, { icon: 'no-alt', label: 'Close', onClick: askClose }) },
       el('div', { className: 'ge-top' },
+        el('div', { className: 'ge-mode', role: 'group', 'aria-label': 'Edit' },
+          [['layout', 'Layout'], ['steps', 'Steps']].map(function (x) { return el(C.Button, { key: x[0], variant: md === x[0] ? 'primary' : 'secondary', 'aria-pressed': md === x[0], onClick: function () { mds[1](x[0]); pks[1](false); pls[1](false); if (x[0] === 'steps') goStep(stI); } }, x[1]); })),
         el(C.SelectControl, { label: 'Example', value: type, __nextHasNoMarginBottom: true, onChange: function (v) { ts[1](v); ss[1]([]); es[1](-1); var dp = (p.defaults[v] && p.defaults[v][fmt] && p.defaults[v][fmt].pages) || []; pgs[1](dp[0] ? dp[0].id : ''); },
           options: (p.types || []).map(function (t) { return { value: t[0], label: t[1] }; }) }),
         el(C.SelectControl, { label: 'Format', value: fmt, __nextHasNoMarginBottom: true, options: [{ value: 'web', label: 'Website' }, { value: 'pdf', label: 'PDF' }], onChange: function (v) {
           fs[1](v); ss[1]([]); es[1](-1); var dp = (p.defaults[type] && p.defaults[type][v] && p.defaults[type][v].pages) || []; if (!dp.some(function (x) { return x.id === pid; })) pgs[1](dp[0] ? dp[0].id : ''); } }),
         el(C.SelectControl, { label: 'Page', value: pid, __nextHasNoMarginBottom: true, onChange: function (v) { pgs[1](v); ss[1]([]); es[1](-1); },
-          options: ids.map(function (x, n) { return { value: x, label: (n + 1) + '. ' + (names[secOf(x)] || x) + (x !== secOf(x) ? ' (added)' : '') }; }) }),
+          options: ids.map(function (x, n) { return { value: x, label: (n + 1) + '. ' + (names[secOf(x)] || x) + (x !== secOf(x) ? ' (added)' : '') + (md === 'steps' && (whole || shown.indexOf(x) > -1) && stI > 0 ? ' ●' : '') }; }) }),
         el(C.SelectControl, { label: 'Zoom', value: zoom, __nextHasNoMarginBottom: true, options: ZOOMS.map(function (z) { return { value: z[0], label: z[1] }; }), onChange: zs[1] }),
         el(C.DropdownMenu, { icon: 'plus', label: 'Add a block', text: 'Add', toggleProps: { variant: 'secondary' },
           controls: [['text', 'Text'], ['list', 'List'], ['quote', 'Quote'], ['stat', 'Stat'], ['image', 'Image'], ['art', 'Drawing'], ['color', 'Color block'], ['prog', 'Sketch progression'], ['tl', 'Timeline'], ['journey', 'Journey map'], ['qr', 'QR code']].map(function (x) { return { title: x[1], onClick: function () { addFrame(x[0]); } }; }).concat(CLIP.current && CLIP.current.length ? [{ title: 'Paste (' + CLIP.current.length + ')', onClick: paste }] : []) }),
         el('div', { className: 'ge-undo' },
           el(C.Button, { icon: 'undo', label: 'Undo (Ctrl+Z)', disabled: !H.current.past.length, onClick: undo }),
           el(C.Button, { icon: 'redo', label: 'Redo (Ctrl+Shift+Z)', disabled: !H.current.future.length, onClick: redo })),
-        el('span', { className: 'ge-stat' }, nChanged ? nChanged + ' page' + (nChanged > 1 ? 's' : '') + ' changed' : 'No changes yet')),
+        el('span', { className: 'ge-stat' }, (nChanged ? nChanged + ' page' + (nChanged > 1 ? 's' : '') + ' changed' : '') + (JSON.stringify(TT.current) !== init.current.t || JSON.stringify(SH.current) !== init.current.s ? (nChanged ? ' · ' : '') + 'steps changed' : '') || 'No changes yet')),
       stale.length ? el(C.Notice, { status: 'warning', isDismissible: false, className: 'ge-stale' },
         el('p', null, stale.length + ' page' + (stale.length > 1 ? 's use' : ' uses') + ' wording you changed in the side panel, so ' + (stale.length > 1 ? 'they’re' : 'it’s') + ' drawn without ' + (stale.length > 1 ? 'their' : 'its') + ' layout. Text on the example pages is edited here now; move that wording into the pages to edit it here.'),
         el(C.Button, { variant: 'primary', onClick: migrate }, 'Move the wording into the pages')) : null,
@@ -644,13 +953,18 @@
         el('div', { className: 'ci-rl-side ge-side' },
           el('div', { className: 'screen-reader-text', role: 'status', 'aria-live': 'polite' }, sel.length === 1 && one ? frameName(one, sel[0]) + ' selected. X ' + Math.round(P1.l) + ', Y ' + Math.round(P1.t) + ', ' + Math.round(P1.w) + ' by ' + Math.round(P1.h) + (over.indexOf(sel[0]) > -1 ? '. Its text doesn’t fit.' : '.') : sel.length ? sel.length + ' blocks selected.' : 'Page ' + (names[secOf(pid)] || pid) + '. ' + page.frames.filter(live).length + ' blocks.'),
           el('p', { className: 'ge-pg' }, 'Page: ', el('b', null, names[secOf(pid)] || pid), pid !== secOf(pid) ? ' (added)' : '', ' · ', Math.round(W) + ' × ' + Math.round(PH)),
-          selPanel, sel.length ? null : pagePanel, layers,
+          md === 'steps' ? stepsSide : null,
+          md === 'steps' && !sel.length ? null : selPanel, sel.length || md === 'steps' ? null : pagePanel, md === 'steps' ? null : layers,
+          page.code && md === 'layout' ? el(C.Notice, { status: 'info', isDismissible: false }, 'This page is drawn by the code and has no layout yet. Add a block, or lay it out, to edit it here.', el(C.Button, { variant: 'secondary', onClick: function () { setPage(adopt(getPage(pid))); } }, 'Lay out this page')) : null,
           el('div', { className: 'ci-rl-foot' },
             el(C.Button, { variant: 'tertiary', onClick: askClose }, 'Cancel'),
-            el(C.Button, { variant: 'primary', onClick: function () { if (editRef.current > -1) stopEdit(); setTimeout(function () { p.onDone(D.current); }, 0); } }, changed ? 'Done' : 'Close')))),
+            el(C.Button, { variant: 'primary', onClick: function () {
+              if (editRef.current > -1) stopEdit();
+              setTimeout(function () { var tj = JSON.stringify(TT.current), sj = JSON.stringify(SH.current); p.onDone(D.current, { t: tj !== init.current.t ? TT.current : null, steps: sj !== init.current.s ? SH.current : null }); }, 0);
+            } }, changed ? 'Done' : 'Close')))),
       asking ? el('div', { className: 'ci-rg-ask', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': 'Discard changes' },
         el('div', { className: 'ci-rg-askc' },
-          el('p', null, el('b', null, 'Discard your layout changes?')),
+          el('p', null, el('b', null, 'Discard your changes?')),
           el('p', null, 'Nothing you changed in this window has been applied yet.'),
           el('div', { className: 'ci-rl-foot' },
             el(C.Button, { variant: 'secondary', ref: function (n) { if (n && !n.dataset.f) { n.dataset.f = 1; n.focus(); } }, onClick: function () { cs[1](false); } }, 'Keep editing'),

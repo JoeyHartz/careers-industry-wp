@@ -73,7 +73,8 @@ function ci_gl_clean_page( $p ) {
 	if ( ! is_array( $p['frames'] ?? null ) ) return null;
 	$out = [ 'id' => $id, 'h' => $num( $p['h'] ?? 0, 0, 20000 ), 'frames' => [] ];
 	if ( isset( $p['w'] ) ) $out['w'] = $num( $p['w'], 0, 5000 );
-	if ( ! empty( $p['add'] ) ) { $out['add'] = 1; $out['sec'] = preg_replace( '/[^a-z0-9_-]/i', '', (string) ( $p['sec'] ?? '' ) ); if ( ! empty( $p['cls'] ) ) $out['cls'] = preg_replace( '/[^a-z0-9 _-]/i', '', (string) $p['cls'] ); }
+	if ( ! empty( $p['add'] ) ) { $out['add'] = 1; $out['sec'] = preg_replace( '/[^a-z0-9_-]/i', '', (string) ( $p['sec'] ?? '' ) ); }
+	if ( isset( $p['cls'] ) && is_string( $p['cls'] ) ) $out['cls'] = preg_replace( '/[^a-z0-9 _-]/i', '', $p['cls'] ); // an added page's classes, or a step's own page's
 	if ( isset( $p['kids'] ) && is_array( $p['kids'] ) ) foreach ( $p['kids'] as $k => $n ) if ( preg_match( '/^[0-9.]{0,40}$/', (string) $k ) ) $out['kids'][ (string) $k ] = (int) $n;
 	foreach ( array_slice( $p['frames'], 0, 200 ) as $f ) {
 		if ( ! is_array( $f ) ) continue;

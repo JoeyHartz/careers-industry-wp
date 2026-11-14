@@ -3414,7 +3414,7 @@
         "An insight, in their words"
        ],
        [
-        "gal",
+        "frames",
         "Observation and benchmarking"
        ]
       ]
@@ -3993,7 +3993,7 @@
         "The key finding, big"
        ],
        [
-        "gal",
+        "frames",
         "Moodboards and audit"
        ]
       ]
@@ -5204,7 +5204,7 @@
     "meta": [
      [
       "Role",
-      "UX/UI designer"
+      "UX/UI designer, team of 3"
      ],
      [
       "Timeline",
@@ -5215,8 +5215,8 @@
       "Interaction design studio"
      ],
      [
-      "Team",
-      "3 designers"
+      "Tools",
+      "Figma, FigJam, Maze"
      ]
     ],
     "stages": [
@@ -5268,7 +5268,7 @@
         "In their words"
        ],
        [
-        "gal",
+        "frames",
         "Audit and synthesis"
        ]
       ]

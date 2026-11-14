@@ -146,7 +146,7 @@
         var v = clone(has ? t[f.k] : f.d);
         var redraw = function () { box.innerHTML = ''; props.bump(); };
         var labs = window.CIFields.labels(f.m);
-        if (/^Portfolio guide\|.* example$/.test(f.k)) labs = Object.assign({}, labs || {}, { hide: ((labs && labs.hide) || []).concat(PG_PAGE_KEYS), stages: { _: ['Code (don’t change)', 'Step name', 'Heading', 'Tips', '-', 'Highlights'] } });
+        if (/^Portfolio guide\|.* example$/.test(f.k)) labs = Object.assign({}, labs || {}, { hide: ((labs && labs.hide) || []).concat(PG_PAGE_KEYS), stages: { _: ['Code (don’t change)', 'Step name', 'Heading', 'Tips', '-', 'Highlights', '-'] } });
         card.appendChild(window.CIFields.editor(v, labs, f.html, function (nv) { props.set(f.k, nv); }, redraw, null, f.k));
         box.appendChild(card);
       });
@@ -199,6 +199,9 @@
     var progs = guide ? META.progs(guide) : [], P = prog || (progs[0] && progs[0][0]) || 'id';
     var lay = a.l || {};
     // the resume's steps, for the example window's callouts
+    var pstepsJson = data.useSelect(function (select) { // the portfolio's shared steps and where the design type's own go
+      return guide === 'portfolio' ? JSON.stringify(select('core/block-editor').getBlocks(p.clientId).filter(function (b) { return b.name === 'ci/guide-step'; }).map(function (b) { return b.attributes.step || {}; })) : '[]';
+    }, [p.clientId, guide]);
     var stepsJson = data.useSelect(function (select) {
       return guide === 'resume' ? JSON.stringify(select('core/block-editor').getBlocks(p.clientId).filter(function (b) { return b.name === 'ci/guide-step' && b.attributes.step && !b.attributes.step.process; }).map(function (b) { return { id: b.clientId, step: b.attributes.step }; })) : '[]';
     }, [p.clientId, guide]);
@@ -244,8 +247,13 @@
     return el('div', props, inspector, el('div', { ref: ref, className: 'ci-sec-body' }),
       RO ? el('div', { className: 'ci-rg-bar' }, el(C.Button, { variant: 'primary', onClick: function () { wst[1](0); ws[1](true); } }, 'Edit the resume guide'), el('span', null, 'Its wording, example resume, steps, callouts and layout are all edited there.')) : null,
       guide === 'portfolio' ? el('div', { className: 'ci-rg-bar' }, el(C.Button, { variant: 'primary', onClick: openGE }, 'Edit layouts'), el('span', null, gl.now !== gl.saved ? 'Layout changes not published: update the page to make them live.' : 'Move and resize what’s on the example pages.')) : null,
-      ge[0] && window.CIGuideEditor ? el(window.CIGuideEditor.Window, { saved: JSON.parse(gl.now), t: t, defaults: (PGLB && PGLB.ex) || {}, types: progs, fmt: fmt, onClose: function () { ge[1](false); },
-        onDone: function (d) { data.dispatch('core/editor').editPost({ meta: { _ci_guide_layout: d } }); ge[1](false); } }) : null,
+      ge[0] && window.CIGuideEditor ? el(window.CIGuideEditor.Window, { saved: JSON.parse(gl.now), t: t, steps: JSON.parse(pstepsJson), fields: FIELD_LIST, defaults: (PGLB && PGLB.ex) || {}, types: progs, fmt: fmt, onClose: function () { ge[1](false); },
+        onDone: function (d, more) {
+          data.dispatch('core/editor').editPost({ meta: { _ci_guide_layout: d } });
+          if (more && more.t && !same(more.t, t)) p.setAttributes({ t: more.t });
+          if (more && more.steps && more.steps.length && JSON.stringify(more.steps) !== pstepsJson) data.dispatch('core/block-editor').replaceInnerBlocks(p.clientId, more.steps.map(function (st) { return wp.blocks.createBlock('ci/guide-step', { kind: 'portfolio', step: st }); }), false);
+          ge[1](false);
+        } }) : null,
       ws[0] ? el(ResumeGuideWindow, { l: lay, t: t, steps: steps.map(function (x) { return x.step; }), prog: P, progs: progs, num: info.num, step: wst[0], onClose: function () { ws[1](false); }, onDone: function (dr) {
         var ch = {}; if (!same(dr.l, lay)) ch.l = dr.l; if (!same(dr.t, t)) ch.t = dr.t; if (Object.keys(ch).length) p.setAttributes(ch);
         if (!same(dr.steps, steps.map(function (x) { return x.step; }))) data.dispatch('core/block-editor').replaceInnerBlocks(p.clientId, dr.steps.map(function (st) { return wp.blocks.createBlock('ci/guide-step', { kind: 'resume', step: st }); }), false);

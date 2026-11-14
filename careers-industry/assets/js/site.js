@@ -1752,7 +1752,7 @@ window.CI_SITE = function (CI_IN) {
         ['research', 'Research', 'Show your <i>research</i>',
           ['Show how you learned about the people and the product: observation, interviews, surveys and benchmarking existing products.', 'Lead with your key finding in large type, then the photos and comparisons behind it.'],
           { label: 'Research', blocks: [{ t: 'stat', num: '23 of 30', pct: 77, text: 'students said their desk is too small for what they keep on it', src: 'Survey and desk photos from 30 students in 4 residence halls', quote: '“My charger lives on the floor because there’s nowhere else for it.”' }, { t: 'gal', eq: true, items: [['clutter', 'Desk photos from 30 students'], ['bench', 'Benchmarking 10 organizers'], ['context', 'Observing desks in use']] }] },
-          [['stat2', 'The key finding, big'], ['quote', 'An insight, in their words'], ['gal', 'Observation and benchmarking']]],
+          [['stat2', 'The key finding, big'], ['quote', 'An insight, in their words'], ['frames', 'Observation and benchmarking']]],
         ['ideate', 'Ideation & sketching', 'Show the <i>range</i> of ideas',
           ['Digitize your sketches and lay them out across the page to show progression. Small, rough thumbnails flow into larger, more finished sketches of the idea you chose.', 'Use size and placement to show what matters: the refined sketch is the biggest thing on the page, and it leads into your first prototypes.', 'Your sketching is part of what reviewers are evaluating, so include your best drawings, not only quick ones.'],
           { label: 'Ideation', blocks: [{ t: 'prog', rough: 'rough', mid: 'sketch2', fin: 'refined', caps: ['80 thumbnails', '3 concepts', 'Final concept'] }, { t: 'note', text: 'Scored concepts on footprint, flexibility and cost to make, then refined the modular tray.' }] },
@@ -1808,7 +1808,7 @@ window.CI_SITE = function (CI_IN) {
         ['research', 'Research', 'Show your <i>research</i>',
           ['Show what informed the work: audience research, a competitive audit, references and moodboards.', 'Lead with your key finding in large type, then a gallery of references. Say what you took from it, so the research connects to the design.'],
           { label: 'Research', blocks: [{ t: 'stat', num: '7 of 10', pct: 70, text: 'shoppers said packaging helps them choose a bakery item', src: 'Intercept survey of 60 shoppers at 2 farmers markets' }, { t: 'gal', eq: true, items: [['mood', 'Moodboard: hearth, flour, kraft paper'], ['shapes', 'Audit of 15 bakery brands'], ['type', 'Type references']] }] },
-          [['stat2', 'The key finding, big'], ['gal', 'Moodboards and audit']]],
+          [['stat2', 'The key finding, big'], ['frames', 'Moodboards and audit']]],
         ['concept', 'Concept & sketches', 'Find the <i>idea</i>',
           ['Digitize your sketches and lay them out to show progression: quick thumbnails and word lists flowing into larger, more resolved sketches of the idea. Setting sketches beside the final mark or letterforms shows how far the idea traveled.', 'State the concept in one sentence. It gives every later decision something to answer to.'],
           { label: 'Concept', blocks: [{ t: 'prog', rough: 'msketch', mid: 'msketch', fin: 'msketch', caps: ['Thumbnails', 'Mark sketches', 'Refined mark'] }, { t: 'note', text: 'Concept: the arch of a hearth oven, which doubles as a loaf.' }] },
@@ -1931,12 +1931,12 @@ window.CI_SITE = function (CI_IN) {
       hero: 'screen', openSplit: true, cat: 'UX research · Interaction · UI · Prototyping', title: 'Plate', tag: 'Know what’s for dinner.', tools: ['Figma', 'FigJam', 'Maze', 'Illustrator'],
       edu: 'BFA Graphic Design, University of Illinois Urbana-Champaign, 2026', exp: 'Product Design Intern, Lumen Software · Student Web Assistant, University Library', skl: 'User research, wireframing, prototyping, Figma, usability testing, accessibility',
       sum: 'A redesign of the campus dining app, so students can check menus, wait times and allergens before they walk over.',
-      meta: [['Role', 'UX/UI designer'], ['Timeline', '12 weeks, fall 2025'], ['Course', 'Interaction design studio'], ['Team', '3 designers']],
+      meta: [['Role', 'UX/UI designer, team of 3'], ['Timeline', '12 weeks, fall 2025'], ['Course', 'Interaction design studio'], ['Tools', 'Figma, FigJam, Maze']],
       stages: [
         ['research', 'Problem & research', 'Find the <i>problem</i>',
           ['Show what you learned before designing: interviews, surveys and a review of the current product, with the key finding in large type.'],
           { label: 'Problem & research', blocks: [{ t: 'stat', num: '8 of 12', pct: 67, text: 'students had walked to a dining hall and left because of the menu or the line', src: 'Interviews with 12 students and a survey of 140', quote: '“I check three places and still guess what’s for dinner.”' }, { t: 'gal', eq: true, items: [['wire', 'Audit of the current app'], ['map', 'Affinity map'], ['journey', 'Current journey']] }] },
-          [['stat2', 'The key finding, big'], ['quote', 'In their words'], ['gal', 'Audit and synthesis']]],
+          [['stat2', 'The key finding, big'], ['quote', 'In their words'], ['frames', 'Audit and synthesis']]],
         ['personas', 'Personas & journeys', 'Map the <i>experience</i>',
           ['Turn research into personas and a journey map that shows where the experience breaks down.'],
           { label: 'Personas & journeys', blocks: [{ t: 'personas', items: [['The planner', 'Checks menus every morning', 'Needs the week at a glance'], ['The athlete', 'Eats 4 times a day', 'Needs protein and late hours'], ['The careful eater', 'Avoids nuts and dairy', 'Needs allergen labels she trusts']] }, { t: 'gal', items: [['journey', 'Journey map: deciding where to eat']] }] },
@@ -2287,7 +2287,7 @@ window.CI_SITE = function (CI_IN) {
       var seen = 0, out = '', first = bl[0] && bl[0].t, inner = first === 'bleed' || first === 'split' || first === 'state';
       if (!inner) out += '<h5>' + label + '</h5>';
       bl.forEach(function (b, bi) {
-        var vk = (b.t === 'bleed' || b.t === 'gal' || b.t === 'split') ? (seen++ ? 'gal' : 'frames') : '';
+        var at0 = out.length, vk = (b.t === 'bleed' || b.t === 'gal' || b.t === 'split') ? (seen++ ? 'gal' : 'frames') : '';
         if (b.t === 'bleed') {
           var ov = (bi === 0 ? '<h5>' + label + '</h5>' : '') + (b.text ? '<p class="pd-ov-t" data-k="text">' + b.text + '</p>' : '') + (b.quote ? '<blockquote class="pd-quote" data-k="quote">' + b.quote + '</blockquote>' : '') + (b.list ? ul(b.list) : '') + (b.cap ? '<p class="pd-ov-c">' + b.cap + '</p>' : '');
           out += '<div class="pd-bleed' + (bi === 0 ? ' first' : '') + '" data-k="' + vk + '">' + pgArt(b.art, bi) + '<div class="pd-ov' + (b.text || b.list ? '' : ' slim') + '">' + ov + '</div></div>';
@@ -2345,6 +2345,7 @@ window.CI_SITE = function (CI_IN) {
         } else if (b.t === 'list') {
           out += ul(b.list);
         }
+        if (!vk && out.slice(at0).indexOf('data-k="frames"') > -1) seen++; // a timeline, personas…: the page's first pictures, so a gallery after it is the next
       });
       return out;
     };
@@ -2369,6 +2370,7 @@ window.CI_SITE = function (CI_IN) {
      measured, or a type whose data hasn't loaded yet, is drawn by the code alone. ?pglayout=classic turns it off. */
   var PGL = CI.pgLayout || null, PGL_DATA = (PGL && PGL.ex) || {}, PGL_WAIT = {};
   var PGL_ON = !!(PGL && PGL.mode !== 'classic' && QS.get('pglayout') !== 'classic');
+  var PGP_KEY = { id: 'Portfolio guide|Product Design example', gd: 'Portfolio guide|Branding example', cmf: 'Portfolio guide|CMF example', mkt: 'Portfolio guide|Marketing example', uiux: 'Portfolio guide|UI/UX example', svc: 'Portfolio guide|Service Design example' };
   function pgKeyOf(P) { for (var k in PGP) if (PGP[k] === P) return k; return 'id'; }
   function pgTextSig(el) { var t = el.textContent.replace(/\uE000\d+\uE001|\uE002/g, '').replace(/\s+/g, ' ').trim(), h = 5381; for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); }
   // the layout for a type and format: its pages by id (defaults, then saved changes and added pages) and their order
@@ -2378,7 +2380,8 @@ window.CI_SITE = function (CI_IN) {
     var base = d[F]; if (!base || !Array.isArray(base.pages)) return null;
     var sv = (PGL.saved && PGL.saved[k] && PGL.saved[k][F]) || {}, svp = sv.pages || {}, pages = {}, ids = [];
     base.pages.forEach(function (p) { pages[p.id] = svp[p.id] ? Object.assign({ saved: true }, svp[p.id]) : p; ids.push(p.id); });
-    Object.keys(svp).forEach(function (id) { if (!pages[id] && svp[id].add) { pages[id] = Object.assign({ saved: true }, svp[id]); ids.push(id); } });
+    // added pages, and a page of its own for a step with no default layout (a stage added since: drawn instead of the code's page)
+    Object.keys(svp).forEach(function (id) { if (!pages[id] && !svp[id].del) { pages[id] = Object.assign({ saved: true, own: !svp[id].add }, svp[id]); if (svp[id].add) ids.push(id); } });
     var order = Array.isArray(sv.order) ? sv.order.filter(function (id) { return pages[id]; }) : [];
     ids.forEach(function (id) { if (order.indexOf(id) < 0) order.push(id); });
     return { pages: pages, order: order };
@@ -2438,7 +2441,10 @@ window.CI_SITE = function (CI_IN) {
     var n4 = function (v) { return (+v || 0).toFixed(4).replace(/\.?0+$/, ''); };
     var code = {}; Array.prototype.forEach.call(body.querySelectorAll(':scope > .rd-sec'), function (s) { code[s.dataset.sec] = s; });
     var make = function (h) { var t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild || document.createElement('div'); };
-    L.order.forEach(function (id) {
+    var ord = L.order.slice(), prev = null;
+    Object.keys(code).forEach(function (id) { if (ord.indexOf(id) < 0) ord.splice(prev ? ord.indexOf(prev) + 1 : 0, 0, id); prev = id; }); // e.g. a stage added since
+    ord.forEach(function (id) {
+      if (!L.pages[id]) { if (code[id]) body.appendChild(code[id]); return; }
       var pg = L.pages[id]; if (!pg) return;
       var sec = code[id];
       if (pg.del) { if (sec) sec.remove(); return; }
@@ -2448,8 +2454,9 @@ window.CI_SITE = function (CI_IN) {
       }
       body.appendChild(sec); // in the saved order
       if (!Array.isArray(pg.frames) || !pg.frames.length) return;
+      if (pg.own) { if (pg.cls != null) sec.className = 'rd-sec' + (pg.cls ? ' ' + String(pg.cls).replace(/[^\w -]/g, '') : ''); sec.innerHTML = ''; }
       if (!pg.saved && pg.tx && pgTextSig(sec) !== pg.tx) return; // edited wording: the code drawing
-      var kids = pg.kids || {}, ok = pg.add || Object.keys(kids).every(function (p) { var c = p === '' ? sec : at(sec, p); return c && c.children.length === kids[p]; });
+      var kids = pg.kids || {}, ok = pg.add || pg.own || Object.keys(kids).every(function (p) { var c = p === '' ? sec : at(sec, p); return c && c.children.length === kids[p]; });
       var els = pg.frames.map(function (f) { return f.c || f.del ? (f.src ? at(sec, f.src) : true) : at(sec, f.src); });
       var nears = pg.frames.map(function (f) { return f.c && !f.src && f.near ? at(sec, f.near) : null; }); // copies sit beside their original
       if (!ok || els.some(function (e, n) { return !e && !(pg.frames[n].c && !pg.frames[n].src); })) return;
@@ -2467,6 +2474,7 @@ window.CI_SITE = function (CI_IN) {
           if (f.role) e.setAttribute('data-k', String(f.role).replace(/[^\w-]/g, ''));
         }
         e.classList.add('lay-f'); if (f.id) e.setAttribute('data-fid', String(f.id).replace(/[^\w~-]/g, ''));
+        if (f.role && e.getAttribute('data-k') !== f.role) e.setAttribute('data-k', String(f.role).replace(/[^\w-]/g, ''));
         // a frame whose height follows its text grows the way it did in the flow: down, up from its bottom, or both ways
         var v = f.fit && f.g === 'up' ? 'bottom:' + n4(100 - f.y - f.h) + '%' : f.fit && f.g === 'mid' ? 'top:' + n4(+f.y + f.h / 2) + '%;translate:0 -50%' : 'top:' + n4(f.y) + '%';
         e.style.cssText += ';position:absolute;left:' + n4(f.x) + '%;' + v + ';width:' + n4(f.w) + '%;' + (f.fit ? '' : 'height:' + n4(f.h) + '%;') + 'margin:0;box-sizing:border-box' + (f.z ? ';z-index:' + (+f.z | 0) : '') + (f.hide ? ';display:none' : '');
@@ -2499,9 +2507,10 @@ window.CI_SITE = function (CI_IN) {
     { k: 'about', n: 'About & contact', h: 'Tell them who’s <i>behind it</i>', secs: ['about', 'end'], body: ['<p>Write a short bio in your own voice: what you design, what you care about and what you’re looking for next.</p>', '<p>A friendly photo is welcome here, even though it doesn’t belong on your resume. Add a short version of your education, experience and skills.</p>', '[web: <p>Link your resume PDF, email and LinkedIn, so a reviewer can reach you from any page.</p>][pdf: <p>Close with a final page: your contact details and a QR code to your website, so a printed copy still leads somewhere.</p>]'], ann: [['photo', 'A friendly photo'], ['bio', 'Short bio'], ['cv', 'Education, experience, skills'], ['qr', 'Closing page and QR code']] },
     { k: 'share', n: 'Share it', h: 'Get it <i>ready</i> to send', secs: ['all'], done: true, body: ['<p>Before you send it:</p>', '<ul class="rg-check">[web: <li>{webTip}</li><li>Check it on a phone and in a private browser window</li><li>Test every link, and add alt text to images</li><li>If it’s password-protected, include the password in your application</li>][pdf: <li>Export a compressed PDF under 10 MB for email, and keep a high-resolution version</li><li>Make sure links are clickable and fonts are embedded</li><li>Most student portfolios run 20 to 40 pages; make a shorter version with 2 or 3 projects for applications with a page limit</li><li>Name it <b>Firstname-Lastname-Portfolio.pdf</b></li>]</ul>', '<p>Want feedback? Bring it to a Portfolio Review Night, or email <a class="link" href="mailto:jhartz4@illinois.edu">jhartz4@illinois.edu</a> to set up a meeting.</p>'] }
   ], {_: {hide: ['k', 'secs', 'done'], n: 'Step name', h: 'Heading', lead: 'Lead (optional)', body: 'Paragraphs', ann: ['Highlight (code)', 'Label']}});
+  function plainName(v) { return String(v == null ? '' : v).replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&'); }
   function pgSteps(P) {
     var mid = P.stages.map(function (st) {
-      return { k: st[0], n: st[1], h: st[2], secs: [st[0]], body: st[3].map(function (t) { return '<p>' + t + '</p>'; }), ann: st[5] };
+      return { k: st[0], n: plainName(st[1]), h: st[2], secs: [st[0]], body: st[3].map(function (t) { return '<p>' + t + '</p>'; }), ann: st[5], pg: st[6] && typeof st[6] === 'object' ? st[6] : null };
     });
     var bs = blockSteps('portfolio.guide');
     if (bs) { var out = []; bs.forEach(function (st) { if (st.process) out = out.concat(mid); else out.push(st); }); return out; }
@@ -2525,16 +2534,23 @@ window.CI_SITE = function (CI_IN) {
       '<div class="rg-top" id="pg-top"><div class="rg-count"><span class="eyebrow" id="pg-count" aria-live="polite"></span><div class="rg-bar" aria-hidden="true"><span id="pg-bar"></span></div>' +
       '<div class="rg-prog pg-types" role="group" aria-label="Design type">' + PG_TYPES.map(function (t) { return '<button type="button" data-action="pg-prog" data-p="' + t[0] + '" aria-pressed="' + (pgK() === t[0]) + '" title="' + t[1] + '"><span class="pl-l">' + t[1] + '</span><span class="pl-s">' + t[2] + '</span></button>'; }).join('') + '</div>' +
       '<div class="rg-prog rg-fmt" role="group" aria-label="Portfolio format">' + [['web', 'Website', 'Web'], ['pdf', 'PDF', 'PDF']].map(function (f) { return '<button type="button" data-action="pg-fmt" data-f="' + f[0] + '" aria-pressed="' + (F === f[0]) + '"><span class="pl-l">' + f[1] + '</span><span class="pl-s">' + f[2] + '</span></button>'; }).join('') + '</div></div>' +
-      '<ol class="rg-steps" id="pg-steps" aria-label="Jump to a step">' + PG.map(function (s, i) { return '<li><button type="button" data-action="pg-go" data-i="' + i + '"><span class="rg-num">' + String(i).padStart(2, '0') + '</span><span class="rg-lbl">' + esc(s.n) + '</span></button></li>'; }).join('') + '</ol></div>' +
+      '<ol class="rg-steps" id="pg-steps" aria-label="Jump to a step">' + PG.map(function (s, i) { return '<li><button type="button" data-action="pg-go" data-i="' + i + '"><span class="rg-num">' + String(i).padStart(2, '0') + '</span><span class="rg-lbl">' + esc(plainName(s.n)) + '</span></button></li>'; }).join('') + '</ol></div>' +
       '<div class="rg-body"><div class="rg-flow" id="pg-flow">' + PG.map(function (s, i) { return '<section class="rg-step" id="pg-s' + i + '" data-i="' + i + '" aria-labelledby="pg-h' + i + '">' + pgStepHtml(s, i, P, F) + '</section>'; }).join('') + '</div>' +
       '<div class="rg-stage" id="pg-stage" aria-hidden="true"><div class="rd-page pd-page fmt-' + F + '" id="pd-page">' + pgDocL(P, F) + '</div></div></div>' +
       '</div>';
   }
 
   var pgPrev = null, pgRO = null, pgTick = false;
+  // the pages a step shows, by page id (an added page's own id, or its section): its own list for this format, or its sections
+  function pgIdOf(sec) { return sec.dataset.pg || sec.dataset.sec; }
+  function pgShows(s, sec, F) {
+    var list = s.pg && Array.isArray(s.pg[F || pgF()]) ? s.pg[F || pgF()] : null;
+    return list ? list.indexOf(pgIdOf(sec)) > -1 : (s.secs || []).indexOf(sec.dataset.sec) > -1;
+  }
+  function pgAll(s) { var F = pgF(), list = s.pg && Array.isArray(s.pg[F]) ? s.pg[F] : s.secs || []; return list[0] === 'all'; }
   function pgVisited(i) {
-    var seen = {}, order = pgOrder();
-    for (var k = 0; k <= i; k++) PG[k].secs.forEach(function (x) { if (x === 'all') order.forEach(function (y) { seen[y] = 1; }); else seen[x] = 1; });
+    var seen = {}, secs = $$('#pd-page .rd-sec');
+    for (var k = 0; k <= i; k++) secs.forEach(function (sec) { if (pgAll(PG[k]) || pgShows(PG[k], sec)) seen[pgIdOf(sec)] = 1; });
     return seen;
   }
   function pgActive() {
@@ -2568,10 +2584,12 @@ window.CI_SITE = function (CI_IN) {
     $$('#pg .rg-step').forEach(function (el) { el.classList.toggle('is-on', +el.dataset.i === i); });
     var cur = $('#pg-steps [aria-current]'), bar = $('#pg-steps');
     if (cur) { var want = cur.offsetLeft - bar.clientWidth / 2 + cur.offsetWidth / 2; bar.scrollTo({ left: Math.max(0, want), behavior: RM ? 'auto' : 'smooth' }); }
-    var all = s.secs[0] === 'all', seen = pgVisited(i), page = $('#pd-page');
+    var all = pgAll(s), seen = pgVisited(i), page = $('#pd-page');
+    // a step whose pages can't be found (removed, or only in the other format) shows the whole document
+    if (!all && i > 0 && !$$('#pd-page .rd-sec').some(function (sec) { return pgShows(s, sec); })) all = true;
     page.classList.toggle('overview', i === 0 || all);
     $$('#pd-page .rd-sec').forEach(function (sec) {
-      var id = sec.dataset.sec, on = !all && s.secs.indexOf(id) > -1, wasTodo = sec.classList.contains('todo');
+      var id = pgIdOf(sec), on = !all && pgShows(s, sec), wasTodo = sec.classList.contains('todo');
       sec.classList.toggle('todo', !seen[id]);
       sec.classList.toggle('on', on);
       if (on && wasTodo) { sec.classList.remove('write'); void sec.offsetWidth; sec.classList.add('write'); }
@@ -3171,9 +3189,10 @@ window.CI_SITE = function (CI_IN) {
       rgPins: rgPins, rgPinClear: rgPinClear, rsNorm: rsNorm, log: function () { return KEYLOG; },
       art: function (kind, n) { return pgArt(kind, n); },
       artKinds: function () { var seen = {}; return (pgArt.toString().match(/case ?["']([a-z0-9]+)["']/g) || []).map(function (m) { return m.replace(/^case ?["']|["']$/g, ''); }).filter(function (k) { if (seen[k]) return false; seen[k] = 1; return true; }); },
-      pgPages: function (prog) { var P = PGP[prog] || PGP.id, n = { head: 'Opening page', grid: 'Contents', cover: 'Project cover', outcome: 'Outcome', about: 'About', end: 'Closing page' }; P.stages.forEach(function (st) { n[st[0]] = String(st[1]).replace(/<[^>]+>/g, ''); }); return n; },
+      pgPages: function (prog) { var P = PGP[prog] || PGP.id, n = { head: 'Opening page', grid: 'Contents', cover: 'Project cover', outcome: 'Outcome', about: 'About', end: 'Closing page' }; P.stages.forEach(function (st) { n[st[0]] = plainName(st[1]); }); return n; },
       exHtml: function (prog, k) { var P = RGP[prog] || RGP.id, e = P.ex[k] || P.ex[0]; return e[1].map(function (p) { return p[0] ? '<span class="seg s' + p[0] + '">' + esc(p[1]) + '</span>' : esc(p[1]); }).join(''); },
       resumeLayout: function (prog, all) { var keep = CI.resumeLayout; CI.resumeLayout = all || {}; var L = rsLayout(prog); CI.resumeLayout = keep; return L; },
+      pgEx: function (prog) { var k = PGP[prog] ? prog : 'id'; return { key: PGP_KEY[k], v: JSON.parse(JSON.stringify(PGP[k])) }; },
       processSteps: function (prog) { return (PGP[prog] || PGP.id).stages.map(function (s) { return s[1]; }); },
       defaults: { resume: RG, portfolio: PG_OPEN.concat([{ process: true }], PG_CLOSE) }
     };

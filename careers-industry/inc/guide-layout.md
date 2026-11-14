@@ -80,7 +80,21 @@ A saved format can also hold:
 - removed pages: `pages[id] = { id, del: 1 }`
 - `order`: every page id in the order they're drawn (the editor only moves pages within their step)
 
+- a step's own page (1.16.0): `pages[key]` for a stage with no default page (one added in the layout editor), like an
+  added page but without `add`: it's drawn instead of the code's page for that stage (its own frames, all with `c`;
+  `cls` its classes) and placed where the code puts that stage, unless `order` says otherwise
+
 The PDF footers' page numbers follow the drawn order.
+
+## Steps and the pages they show (1.16.0)
+
+A step shows pages by section name (`secs`, as before: a stage shows its own key, `['all']` the whole example). Picked
+in the layout editor, a step also has `pg`: `{ "web": [page ids], "pdf": [page ids] }` (an added page's own id, such as
+`research~a1b2`; `["all"]` for the whole example). With `pg` for the format, `secs` is ignored there (`pgShows()` in
+`site.js`). Shared steps keep it in their Guide step block (`step.pg`); a design type's own steps keep it as the 7th
+part of the stage in its example (`[key, name, heading, tips, page, ann, pg]`). Pins (`ann`) point to part names
+(`data-k`); a frame's `role` sets or overrides its block's part name. A step showing no page that exists in the
+format shows the whole example.
 
 Each frame's element is drawn by `pgDoc()` as before (wording, drawings, the generators, part tags for pins), then
 given `position:absolute` with these values. Containers between the page and a frame (a split, a grid, the sketch
@@ -88,7 +102,7 @@ progression…) get the class `lay-x` and stop being positioned.
 
 ## The layout editor
 
-`assets/js/guide-editor.js` (1.13.0; content, blocks and pages since 1.14.0) loads when **Edit layouts** is pressed on the Portfolio guide section. It edits a copy of the `_ci_guide_layout` value; **Done** puts it in the page (`editPost`), and it's saved, with a revision, when the page is updated. A changed page is stored whole under its id, so the site uses it instead of the default (and skips the `tx` check).
+`assets/js/guide-editor.js` (1.13.0; content, blocks and pages since 1.14.0) loads when **Edit layouts** is pressed on the Portfolio guide section. It edits a copy of the `_ci_guide_layout` value; **Done** puts it in the page (`editPost`), and it's saved, with a revision, when the page is updated. Its Steps mode (1.16.0) also changes the section's `t` (the examples' stages) and its Guide step blocks, through `onDone(layout, { t, steps })`. A changed page is stored whole under its id, so the site uses it instead of the default (and skips the `tx` check).
 
 ## Changing the code
 
