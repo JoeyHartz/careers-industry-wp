@@ -2030,7 +2030,7 @@ window.CI_SITE = function (CI_IN) {
   function pgArt(kind, n) {
     var C = { navy: '#13294B', or: '#FF5F05', tint: '#FFE3D2', mist: '#D5DBE5', paper: '#F8F6F2', oi: '#C84500' };
     var sk = /^(sketch|sketch2|refined|psketch|msketch|rough|cw|kcw)$/.test(kind) || (kind === 'wire' && n !== undefined && n >= 100);
-    var o = '<svg class="pd-art' + (sk ? ' pd-sketch' : '') + '" viewBox="0 0 300 200" preserveAspectRatio="xMidYMid ' + (sk ? 'meet' : 'slice') + '" aria-hidden="true">', c = '</svg>', s = '', k;
+    var o = '<svg class="pd-art' + (sk ? ' pd-sketch' : '') + '" data-art="' + String(kind).replace(/[^a-z0-9]/g, '') + ':' + (n == null ? '' : n) + '" viewBox="0 0 300 200" preserveAspectRatio="xMidYMid ' + (sk ? 'meet' : 'slice') + '" aria-hidden="true">', c = '</svg>', s = '', k;
     var bg = function (f) { return '<rect width="300" height="200" fill="' + f + '"/>'; };
     var spat = function (t, sc, hc) { return '<g transform="' + String(t).replace(/rotate\([^)]*\)/g, '') + '"><rect x="58" y="146" width="184" height="14" rx="3" fill="' + C.tint + '"/><rect x="84" y="46" width="7" height="44" rx="3" fill="' + (sc || C.or) + '"/><rect x="97" y="54" width="7" height="36" rx="3" fill="' + C.mist + '"/><rect x="110" y="40" width="5" height="50" rx="2" fill="' + (sc || C.or) + '"/><rect x="184" y="30" width="34" height="62" rx="6" fill="' + C.navy + '" stroke="' + (sc || C.or) + '" stroke-width="3"/><rect x="66" y="84" width="168" height="64" rx="12" fill="' + (hc || C.navy) + '"/><rect x="128" y="70" width="38" height="30" rx="8" fill="' + (sc || C.or) + '"/><path d="M122 96v44M176 96v44" stroke="#fff" stroke-opacity=".25" stroke-width="2"/></g>'; };
     switch (kind) {
@@ -2371,12 +2371,17 @@ window.CI_SITE = function (CI_IN) {
   var PGL_ON = !!(PGL && PGL.mode !== 'classic' && QS.get('pglayout') !== 'classic');
   function pgKeyOf(P) { for (var k in PGP) if (PGP[k] === P) return k; return 'id'; }
   function pgTextSig(el) { var t = el.textContent.replace(/\uE000\d+\uE001|\uE002/g, '').replace(/\s+/g, ' ').trim(), h = 5381; for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); }
+  // the layout for a type and format: its pages by id (defaults, then saved changes and added pages) and their order
   function pgLayData(k, F) {
     if (!PGL_ON) return null;
     var d = PGL_DATA[k]; if (!d) { pgLayLoad(k); return null; }
     var base = d[F]; if (!base || !Array.isArray(base.pages)) return null;
-    var sv = PGL.saved && PGL.saved[k] && PGL.saved[k][F] && PGL.saved[k][F].pages;
-    return sv ? base.pages.map(function (p) { return sv[p.id] ? Object.assign({ saved: true }, sv[p.id]) : p; }) : base.pages;
+    var sv = (PGL.saved && PGL.saved[k] && PGL.saved[k][F]) || {}, svp = sv.pages || {}, pages = {}, ids = [];
+    base.pages.forEach(function (p) { pages[p.id] = svp[p.id] ? Object.assign({ saved: true }, svp[p.id]) : p; ids.push(p.id); });
+    Object.keys(svp).forEach(function (id) { if (!pages[id] && svp[id].add) { pages[id] = Object.assign({ saved: true }, svp[id]); ids.push(id); } });
+    var order = Array.isArray(sv.order) ? sv.order.filter(function (id) { return pages[id]; }) : [];
+    ids.forEach(function (id) { if (order.indexOf(id) < 0) order.push(id); });
+    return { pages: pages, order: order };
   }
   function pgLayLoad(k) {
     if (PGL_WAIT[k] || !PGL || !PGL.url || !window.fetch) return; PGL_WAIT[k] = 1;
@@ -2384,28 +2389,81 @@ window.CI_SITE = function (CI_IN) {
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (d) { PGL_DATA[k] = d; if (!EDIT && pgK() === k) pgRedraw(); }).catch(function () {});
   }
-  // the example drawn by the code, then each measured page given its frames' positions
+  /* A frame's own content (1.14.0), when it has one instead of a block the code draws (c.k):
+     text, list, quote, stat, color, art (a drawing from pgArt), image (from the Media Library) or html (a block copied
+     from the code drawing, with its drawings as <i data-art="kind:n"> placeholders). */
+  var PF_TEXT = { heading: ['h3', 'pd-title'], label: ['h5', ''], lead: ['p', 'pd-lede'], body: ['p', 'pf-body'], caption: ['p', 'pf-cap'] };
+  var PF_COLORS = { navy: '#13294B', orange: '#FF5F05', tint: '#FFE3D2', mist: '#D5DBE5', paper: '#F8F6F2', white: '#FFFFFF', rust: '#C84500' };
+  function pfImg(c, wpx) {
+    var src = safeUrl(c.url || ''), set = (Array.isArray(c.sizes) ? c.sizes : []).filter(function (x) { return x && safeUrl(x.u) && +x.w > 0; }).map(function (x) { return safeUrl(x.u) + ' ' + (+x.w | 0) + 'w'; }).join(', ');
+    var fx = Math.max(0, Math.min(100, c.fx == null ? 50 : +c.fx)), fy = Math.max(0, Math.min(100, c.fy == null ? 50 : +c.fy)), z = Math.max(1, Math.min(4, +c.z || 1));
+    return '<img data-ci="' + esc(encodeURIComponent(JSON.stringify(c))) + '" src="' + esc(src) + '"' + (set ? ' srcset="' + esc(set) + '" sizes="' + Math.max(80, Math.round(wpx * 1.5)) + 'px"' : '') + ' alt="' + esc(c.alt || '') + '" loading="lazy" decoding="async" style="object-fit:' + (c.fit === 'contain' ? 'contain' : 'cover') + ';object-position:' + fx + '% ' + fy + '%' + (z > 1 && c.fit !== 'contain' ? ';transform:scale(' + z + ');transform-origin:' + fx + '% ' + fy + '%' : '') + '">';
+  }
+  function pfArt(html) { return String(html).replace(/<i data-art="([a-z0-9]+):(-?\d*)"(?: [^>]*)?><\/i>/g, function (m, kd, n) { return pgArt(kd, n === '' ? undefined : +n); }); }
+  function pfHtml(c, wpx) {
+    var cap = c.cap ? '<figcaption>' + c.cap + '</figcaption>' : '', st = PF_TEXT[c.st] || PF_TEXT.body, inv = c.inv ? ' pf-inv' : '', al = /^(center|right)$/.test(c.al) ? ' pf-' + c.al : '';
+    switch (c.k) {
+      case 'text': return '<' + st[0] + ' class="pf pf-text ' + st[1] + inv + al + '">' + (c.html || '') + '</' + st[0] + '>';
+      case 'list': return '<ul class="pf pf-list ' + (c.st === 'lead' ? 'pd-lede' : '') + inv + '">' + (Array.isArray(c.items) ? c.items : []).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
+      case 'quote': return '<blockquote class="pf pd-quote' + inv + '">' + (c.html || '') + '</blockquote>';
+      case 'stat': return '<div class="pf pd-stat pf-stat' + inv + '"><b>' + (c.num || '') + '</b><span>' + (c.html || '') + '</span></div>';
+      case 'color': return '<div class="pf pf-color" style="background:' + (PF_COLORS[c.col] || PF_COLORS.tint) + '"></div>';
+      case 'art': return '<figure class="pf pf-art">' + pgArt(String(c.art || 'render'), c.n == null ? undefined : +c.n) + cap + '</figure>';
+      case 'image': return '<figure class="pf pf-img">' + (c.url ? pfImg(c, wpx) : '<span class="pf-empty">Image</span>') + cap + '</figure>';
+      case 'html': return pfArt(c.html || '<div></div>').replace(/<img data-ci="([^"]*)"\s*\/?>/g, function (m, a) { try { return pfImg(JSON.parse(decodeURIComponent(a)), wpx); } catch (e) { return ''; } });
+    }
+    return '<div class="pf"></div>';
+  }
+  // the example drawn by the code, then each page laid out from its frames
   function pgDocL(P, F) {
-    var html = pgDoc(P, F), pages = pgLayData(pgKeyOf(P), F);
-    if (!pages || typeof document === 'undefined') return html;
+    var html = pgDoc(P, F), L = pgLayData(pgKeyOf(P), F);
+    if (!L || typeof document === 'undefined') return html;
     var tp = document.createElement('template'); tp.innerHTML = html;
+    var body = tp.content.querySelector('.pd-body'); if (!body) return html;
     var at = function (sec, src) { var el = sec; String(src).split('.').forEach(function (i) { el = el && el.children[+i]; }); return el || null; };
-    pages.forEach(function (pg) {
-      var sec = tp.content.querySelector('.rd-sec[data-sec="' + String(pg.id).replace(/[^\w-]/g, '') + '"]'); if (!sec || !Array.isArray(pg.frames) || !pg.frames.length) return;
-      // the blocks must be the ones that were measured: same wording, same structure
-      if (!pg.saved && pg.tx && pgTextSig(sec) !== pg.tx) return;
-      var kids = pg.kids || {}, ok = Object.keys(kids).every(function (p) { var c = p === '' ? sec : at(sec, p); return c && c.children.length === kids[p]; });
-      var els = pg.frames.map(function (f) { return at(sec, f.src); });
-      if (!ok || els.some(function (e) { return !e; })) return;
+    var n4 = function (v) { return (+v || 0).toFixed(4).replace(/\.?0+$/, ''); };
+    var code = {}; Array.prototype.forEach.call(body.querySelectorAll(':scope > .rd-sec'), function (s) { code[s.dataset.sec] = s; });
+    var make = function (h) { var t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild || document.createElement('div'); };
+    L.order.forEach(function (id) {
+      var pg = L.pages[id]; if (!pg) return;
+      var sec = code[id];
+      if (pg.del) { if (sec) sec.remove(); return; }
+      if (!sec) { // an added page
+        if (!pg.add) return;
+        sec = document.createElement('section'); sec.className = 'rd-sec' + (pg.cls ? ' ' + String(pg.cls).replace(/[^\w -]/g, '') : ''); sec.dataset.sec = String(pg.sec || id).replace(/[^\w-]/g, ''); sec.dataset.pg = String(id).replace(/[^\w~-]/g, ''); sec.dataset.folio = 'x';
+      }
+      body.appendChild(sec); // in the saved order
+      if (!Array.isArray(pg.frames) || !pg.frames.length) return;
+      if (!pg.saved && pg.tx && pgTextSig(sec) !== pg.tx) return; // edited wording: the code drawing
+      var kids = pg.kids || {}, ok = pg.add || Object.keys(kids).every(function (p) { var c = p === '' ? sec : at(sec, p); return c && c.children.length === kids[p]; });
+      var els = pg.frames.map(function (f) { return f.c || f.del ? (f.src ? at(sec, f.src) : true) : at(sec, f.src); });
+      var nears = pg.frames.map(function (f) { return f.c && !f.src && f.near ? at(sec, f.near) : null; }); // copies sit beside their original
+      if (!ok || els.some(function (e, n) { return !e && !(pg.frames[n].c && !pg.frames[n].src); })) return;
       sec.classList.add('lay'); sec.style.height = (+pg.h).toFixed(2) + 'px';
-      Object.keys(kids).forEach(function (p) { if (p !== '') at(sec, p).classList.add('lay-x'); });
+      Object.keys(kids).forEach(function (p) { if (p !== '' && !pg.add) { var x = at(sec, p); if (x) x.classList.add('lay-x'); } });
+      var pw = F === 'pdf' ? 610 : 612;
       pg.frames.forEach(function (f, n) {
-        var e = els[n], n4 = function (v) { return (+v || 0).toFixed(4).replace(/\.?0+$/, ''); };
-        e.classList.add('lay-f');
+        var e = els[n];
+        if (f.del) { if (e && e !== true) e.remove(); return; }
+        if (f.c) {
+          var ne = make(pfHtml(f.c, (+f.w || 0) / 100 * pw));
+          if (e && e !== true) e.replaceWith(ne); else if (nears[n] && nears[n].parentNode) nears[n].parentNode.insertBefore(ne, nears[n].nextSibling); else sec.appendChild(ne);
+          // a block copied with its surroundings (display:contents wrappers keep the styles it had) is placed by its inner element
+          e = ne.classList.contains('pf-ctx') ? ne.querySelector('[data-pf]') || ne : ne;
+          if (f.role) e.setAttribute('data-k', String(f.role).replace(/[^\w-]/g, ''));
+        }
+        e.classList.add('lay-f'); if (f.id) e.setAttribute('data-fid', String(f.id).replace(/[^\w~-]/g, ''));
         // a frame whose height follows its text grows the way it did in the flow: down, up from its bottom, or both ways
         var v = f.fit && f.g === 'up' ? 'bottom:' + n4(100 - f.y - f.h) + '%' : f.fit && f.g === 'mid' ? 'top:' + n4(+f.y + f.h / 2) + '%;translate:0 -50%' : 'top:' + n4(f.y) + '%';
         e.style.cssText += ';position:absolute;left:' + n4(f.x) + '%;' + v + ';width:' + n4(f.w) + '%;' + (f.fit ? '' : 'height:' + n4(f.h) + '%;') + 'margin:0;box-sizing:border-box' + (f.z ? ';z-index:' + (+f.z | 0) : '') + (f.hide ? ';display:none' : '');
       });
+    });
+    // PDF page numbers follow the pages as laid out
+    var num = 0;
+    Array.prototype.forEach.call(body.querySelectorAll(':scope > .rd-sec'), function (s) {
+      num++; var fo = s.dataset.folio || ''; if (!fo) return;
+      if (fo === 'x') { var prev = s.previousElementSibling; fo = prev && prev.dataset.folio ? prev.dataset.folio : T('Portfolio guide|Example pages › Your name in page footers', 'Your Name · ') + 'Portfolio · 00'; }
+      s.dataset.folio = fo.replace(/\d+$/, String(num).padStart(2, '0'));
     });
     return tp.innerHTML;
   }
@@ -3097,6 +3155,9 @@ window.CI_SITE = function (CI_IN) {
       resumeSections: function () { return RS_KEYS.map(function (k) { return [k, RS_NAMES[k]]; }); },
       resumeParts: RS_PARTS,
       rgPins: rgPins, rgPinClear: rgPinClear, rsNorm: rsNorm, log: function () { return KEYLOG; },
+      art: function (kind, n) { return pgArt(kind, n); },
+      artKinds: function () { var seen = {}; return (pgArt.toString().match(/case ?["']([a-z0-9]+)["']/g) || []).map(function (m) { return m.replace(/^case ?["']|["']$/g, ''); }).filter(function (k) { if (seen[k]) return false; seen[k] = 1; return true; }); },
+      pgPages: function (prog) { var P = PGP[prog] || PGP.id, n = { head: 'Opening page', grid: 'Contents', cover: 'Project cover', outcome: 'Outcome', about: 'About', end: 'Closing page' }; P.stages.forEach(function (st) { n[st[0]] = String(st[1]).replace(/<[^>]+>/g, ''); }); return n; },
       exHtml: function (prog, k) { var P = RGP[prog] || RGP.id, e = P.ex[k] || P.ex[0]; return e[1].map(function (p) { return p[0] ? '<span class="seg s' + p[0] + '">' + esc(p[1]) + '</span>' : esc(p[1]); }).join(''); },
       resumeLayout: function (prog, all) { var keep = CI.resumeLayout; CI.resumeLayout = all || {}; var L = rsLayout(prog); CI.resumeLayout = keep; return L; },
       processSteps: function (prog) { return (PGP[prog] || PGP.id).stages.map(function (s) { return s[1]; }); },

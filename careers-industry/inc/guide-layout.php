@@ -23,33 +23,86 @@ function ci_gl_default( $type ) {
 	return is_array( $d ) ? $d : null;
 }
 
+/** HTML a frame may hold: the site's simple tags, plus figures, images, tables and drawing placeholders. */
+function ci_gl_allowed_html( $rich = true ) {
+	if ( ! $rich ) return [ 'b' => [], 'strong' => [], 'i' => [], 'em' => [], 'br' => [] ];
+	$a = ci_text_allowed_html(); $c = [ 'class' => true, 'style' => true, 'data-k' => true ];
+	foreach ( [ 'div', 'span', 'p', 'h3', 'h4', 'h5', 'figure', 'figcaption', 'ul', 'ol', 'li', 'dl', 'dt', 'dd', 'blockquote', 'b', 'i', 'small', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td' ] as $t ) $a[ $t ] = ( $a[ $t ] ?? [] ) + $c;
+	$a['i']['data-art'] = true; $a['td']['colspan'] = true; $a['th']['colspan'] = true;
+	$a['img'] = [ 'data-ci' => true ]; $a['div']['data-pf'] = true; foreach ( [ 'p', 'h3', 'h5', 'figure', 'ul', 'blockquote', 'dl', 'table' ] as $t ) $a[ $t ]['data-pf'] = true;
+	return $a;
+}
+function ci_gl_url( $u ) { $u = esc_url_raw( (string) $u, [ 'http', 'https' ] ); return $u; }
+/** An image: an attachment's address, its sizes, focal point, zoom and fit. */
+function ci_gl_clean_img( $c ) {
+	$sizes = [];
+	foreach ( array_slice( (array) ( $c['sizes'] ?? [] ), 0, 12 ) as $x ) { $u = ci_gl_url( $x['u'] ?? '' ); if ( $u && (int) ( $x['w'] ?? 0 ) > 0 ) $sizes[] = [ 'u' => $u, 'w' => (int) $x['w'] ]; }
+	return [ 'k' => 'image', 'id' => (int) ( $c['id'] ?? 0 ), 'url' => ci_gl_url( $c['url'] ?? '' ), 'sizes' => $sizes, 'alt' => sanitize_text_field( (string) ( $c['alt'] ?? '' ) ),
+		'fit' => ( $c['fit'] ?? '' ) === 'contain' ? 'contain' : 'cover', 'fx' => max( 0, min( 100, round( (float) ( $c['fx'] ?? 50 ), 2 ) ) ), 'fy' => max( 0, min( 100, round( (float) ( $c['fy'] ?? 50 ), 2 ) ) ), 'z' => max( 1, min( 4, round( (float) ( $c['z'] ?? 1 ), 3 ) ) ) ];
+}
+/** A frame's own content (c), cleaned by kind. */
+function ci_gl_clean_content( $c ) {
+	if ( ! is_array( $c ) ) return null;
+	$k = (string) ( $c['k'] ?? '' ); $h = fn( $v, $rich = false ) => wp_kses( (string) $v, ci_gl_allowed_html( $rich ) );
+	$o = [ 'k' => $k ];
+	foreach ( [ 'st' => [ 'heading', 'label', 'lead', 'body', 'caption' ], 'al' => [ 'left', 'center', 'right' ], 'col' => [ 'navy', 'orange', 'tint', 'mist', 'paper', 'white', 'rust' ] ] as $key => $ok ) if ( in_array( $c[ $key ] ?? '', $ok, true ) ) $o[ $key ] = $c[ $key ];
+	if ( ! empty( $c['inv'] ) ) $o['inv'] = 1;
+	if ( isset( $c['cap'] ) && $c['cap'] !== '' ) $o['cap'] = $h( $c['cap'] );
+	switch ( $k ) {
+		case 'text': case 'quote': $o['html'] = $h( $c['html'] ?? '' ); break;
+		case 'stat': $o['html'] = $h( $c['html'] ?? '' ); $o['num'] = $h( $c['num'] ?? '' ); break;
+		case 'list': $o['items'] = array_values( array_map( $h, array_slice( (array) ( $c['items'] ?? [] ), 0, 40 ) ) ); break;
+		case 'color': break;
+		case 'art': $o['art'] = preg_replace( '/[^a-z0-9]/', '', (string) ( $c['art'] ?? '' ) ); if ( isset( $c['n'] ) && $c['n'] !== '' && $c['n'] !== null ) $o['n'] = (int) $c['n']; break;
+		case 'image': $o = ci_gl_clean_img( $c ) + $o; break;
+		case 'html':
+			// images inside a copied block are kept as <img data-ci="…">, their settings as URL-encoded JSON
+			$html = preg_replace_callback( '/<img data-ci="([^"]*)"\s*\/?>/', function ( $m ) { $j = json_decode( rawurldecode( $m[1] ), true ); return is_array( $j ) ? '<img data-ci="' . rawurlencode( wp_json_encode( ci_gl_clean_img( $j ) ) ) . '">' : ''; }, (string) ( $c['html'] ?? '' ) );
+			$o['html'] = wp_kses( $html, ci_gl_allowed_html( true ) ); break;
+		default: return null;
+	}
+	return $o;
+}
 /** One page of frames, cleaned: known keys, numbers in range, short ids. Returns null if it isn't a page. */
 function ci_gl_clean_page( $p ) {
-	if ( ! is_array( $p ) || empty( $p['id'] ) || ! is_array( $p['frames'] ?? null ) ) return null;
+	if ( ! is_array( $p ) || empty( $p['id'] ) ) return null;
 	$num = fn( $v, $lo, $hi ) => max( $lo, min( $hi, round( (float) $v, 4 ) ) );
-	$out = [ 'id' => preg_replace( '/[^a-z0-9_-]/i', '', (string) $p['id'] ), 'h' => $num( $p['h'] ?? 0, 0, 20000 ), 'frames' => [] ];
+	$id = preg_replace( '/[^a-z0-9_~-]/i', '', (string) $p['id'] );
+	if ( ! empty( $p['del'] ) ) return [ 'id' => $id, 'del' => 1 ];
+	if ( ! is_array( $p['frames'] ?? null ) ) return null;
+	$out = [ 'id' => $id, 'h' => $num( $p['h'] ?? 0, 0, 20000 ), 'frames' => [] ];
 	if ( isset( $p['w'] ) ) $out['w'] = $num( $p['w'], 0, 5000 );
+	if ( ! empty( $p['add'] ) ) { $out['add'] = 1; $out['sec'] = preg_replace( '/[^a-z0-9_-]/i', '', (string) ( $p['sec'] ?? '' ) ); if ( ! empty( $p['cls'] ) ) $out['cls'] = preg_replace( '/[^a-z0-9 _-]/i', '', (string) $p['cls'] ); }
 	if ( isset( $p['kids'] ) && is_array( $p['kids'] ) ) foreach ( $p['kids'] as $k => $n ) if ( preg_match( '/^[0-9.]{0,40}$/', (string) $k ) ) $out['kids'][ (string) $k ] = (int) $n;
 	foreach ( array_slice( $p['frames'], 0, 200 ) as $f ) {
-		if ( ! is_array( $f ) || ! preg_match( '/^\d+(\.\d+){0,8}$/', (string) ( $f['src'] ?? '' ) ) ) continue;
-		$out['frames'][] = [
-			'id'   => substr( preg_replace( '/[^a-z0-9_-]/i', '', (string) ( $f['id'] ?? '' ) ), 0, 40 ),
-			'src'  => (string) $f['src'],
+		if ( ! is_array( $f ) ) continue;
+		$src = (string) ( $f['src'] ?? '' ); $c = isset( $f['c'] ) ? ci_gl_clean_content( $f['c'] ) : null;
+		if ( $src !== '' && ! preg_match( '/^\d+(\.\d+){0,8}$/', $src ) ) continue;
+		if ( $src === '' && ! $c ) continue;
+		$x = [
+			'id'   => substr( preg_replace( '/[^a-z0-9_~-]/i', '', (string) ( $f['id'] ?? '' ) ), 0, 40 ),
 			'type' => in_array( $f['type'] ?? '', CI_GL_TYPES, true ) ? $f['type'] : 'group',
 			'role' => substr( preg_replace( '/[^a-z0-9_-]/i', '', (string) ( $f['role'] ?? '' ) ), 0, 30 ),
 			'x' => $num( $f['x'] ?? 0, -100, 200 ), 'y' => $num( $f['y'] ?? 0, -100, 200 ), 'w' => $num( $f['w'] ?? 0, 0, 300 ), 'h' => $num( $f['h'] ?? 0, 0, 300 ),
 			'z' => max( 0, min( 99, (int) ( $f['z'] ?? 0 ) ) ),
-		] + ( in_array( $f['g'] ?? '', [ 'up', 'mid' ], true ) ? [ 'g' => $f['g'] ] : [] ) + ( ! empty( $f['fit'] ) ? [ 'fit' => 1 ] : [] ) + ( ! empty( $f['lock'] ) ? [ 'lock' => 1 ] : [] ) + ( ! empty( $f['hide'] ) ? [ 'hide' => 1 ] : [] );
+		];
+		if ( $src !== '' ) $x = [ 'src' => $src ] + $x;
+		if ( $src === '' && preg_match( '/^\d+(\.\d+){0,8}$/', (string) ( $f['near'] ?? '' ) ) ) $x['near'] = (string) $f['near'];
+		if ( $c ) $x['c'] = $c;
+		if ( in_array( $f['g'] ?? '', [ 'up', 'mid' ], true ) ) $x['g'] = $f['g'];
+		foreach ( [ 'fit', 'lock', 'hide', 'del' ] as $b ) if ( ! empty( $f[ $b ] ) ) $x[ $b ] = 1;
+		$out['frames'][] = $x;
 	}
-	return $out['frames'] ? $out : null;
+	return $out['frames'] || ! empty( $out['add'] ) ? $out : null;
 }
-/** Saved changes: [ type => [ web|pdf => [ pages => [ page id => page ] ] ] ]. */
+/** Saved changes: [ type => [ web|pdf => [ pages => [ page id => page ], order => [ page ids ] ] ] ]. */
 function ci_gl_clean_saved( $v ) {
 	$out = [];
 	foreach ( (array) $v as $type => $fmts ) {
 		if ( ! preg_match( '/^[a-z0-9]{1,12}$/', (string) $type ) || ! is_array( $fmts ) ) continue;
 		foreach ( [ 'web', 'pdf' ] as $fmt ) {
 			foreach ( (array) ( $fmts[ $fmt ]['pages'] ?? [] ) as $id => $p ) { $c = ci_gl_clean_page( $p ); if ( $c && $c['id'] === (string) $id ) $out[ $type ][ $fmt ]['pages'][ $c['id'] ] = $c; }
+			if ( ! empty( $fmts[ $fmt ]['order'] ) && is_array( $fmts[ $fmt ]['order'] ) ) $out[ $type ][ $fmt ]['order'] = array_values( array_filter( array_map( fn( $id ) => preg_replace( '/[^a-z0-9_~-]/i', '', (string) $id ), array_slice( $fmts[ $fmt ]['order'], 0, 80 ) ) ) );
 		}
 	}
 	return $out;

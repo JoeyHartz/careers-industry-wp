@@ -415,6 +415,21 @@ i, em { font-style: italic; }
 .pd-page .rd-sec { margin-bottom: 12px; }
 /* pages drawn from layout data: each frame is placed by its own inline position; containers between a page and its frames stand aside */
 .pd-page .rd-sec.lay .lay-x { position: static !important; }
+/* blocks with their own content (layout editor, 1.14.0) */
+.pd-page .pf { margin: 0; max-width: none !important; }
+.pd-page .pf-stat { display: block; }
+.pd-page .pf-body { color: #333; }
+.pd-page .pf-cap { font-size: 9px; color: #666; }
+.pd-page .pf-inv, .pd-page .pf-inv * { color: #fff !important; }
+.pd-page .pf-center { text-align: center; } .pd-page .pf-right { text-align: right; }
+.pd-page .pf-list { padding-left: 14px; }
+.pd-page .pf-color { border-radius: 2px; }
+.pd-page .pf-art, .pd-page .pf-img { display: flex; flex-direction: column; overflow: hidden; }
+.pd-page .pf-art > svg, .pd-page .pf-img > img { display: block; flex: 1 1 auto; min-height: 0; width: 100%; height: 100%; }
+.pd-page .pf-img { background: #E9E4DC; }
+.pd-page .pf-empty { flex: 1; display: grid; place-items: center; color: #8a8a8a; font: 600 10px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; }
+.pd-page .pf-stat b { display: block; font: 800 34px/1 var(--sans); letter-spacing: -.03em; color: #C84500; }
+.pd-page .pf-stat span { display: block; margin-top: 4px; color: #333; }
 .pd-nav { display: flex; justify-content: space-between; align-items: baseline; font: 700 11px/1 var(--sans); color: #111; }
 .pd-nav span { font-weight: 500; color: #555; font-size: 10px; }
 .pd-intro { margin: 20px 0 4px; max-width: 24ch; font: 700 21px/1.12 var(--sans); letter-spacing: -.025em; color: #111; }

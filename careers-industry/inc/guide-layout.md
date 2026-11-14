@@ -52,6 +52,34 @@ all types are included. Add `?pglayout=classic` to the page address to see the c
 | `g` | With `fit`, which way it grows: absent (down), `up` (it was anchored to the bottom of its page) or `mid` (centered) |
 | `lock` | 1: the layout editor won't move or resize it (no effect on the site) |
 | `hide` | 1: not shown on this page |
+| `del` | 1: removed (a block the code draws stays listed, so it can be brought back) |
+| `c` | Its own content (1.14.0), drawn instead of the code's block: see below. With `src`, it replaces that block in place; without, it's added to the page |
+| `near` | For an added block with no `src`: the block it was copied from, so it's placed beside it (and keeps that block's surroundings for styling) |
+
+## A frame's own content (`c`)
+
+| `c.k` | Holds |
+| --- | --- |
+| `text` | `html` (bold and italic only), `st` (style: `heading`, `label`, `lead`, `body`, `caption`), `al` (`left`, `center`, `right`), `inv` (light text) |
+| `list` | `items` (each bold and italic only), `st` (`lead` or `body`), `inv` |
+| `quote` | `html` |
+| `stat` | `num` and `html` |
+| `color` | `col`: `navy`, `orange`, `rust`, `tint`, `mist`, `paper` or `white` |
+| `art` | A drawing from the library: `art` (its name, as in `pgArt()`), `n` (variation), `cap` (caption) |
+| `image` | From the Media Library: `id`, `url`, `sizes` (`[{u, w}]`, so the browser loads the size the block needs), `alt`, `fit` (`cover` or `contain`), `fx`, `fy` (focal point, %), `z` (zoom, 1–4), `cap` |
+| `html` | A block copied from the code drawing when its text was edited (or it was copied): its HTML, with drawings as `<i data-art="name:n">` and images as `<img data-ci="…">` (the image's settings, URL-encoded JSON). Copied with its surroundings, it's wrapped in `<div class="… pf-ctx" style="display:contents">` and the block itself is marked `data-pf` |
+
+The server keeps only these keys and cleans the HTML (`ci_gl_clean_content()`).
+
+## Pages added, removed and reordered
+
+A saved format can also hold:
+
+- added pages: `pages[id]` with `add: 1`, `sec` (the step's section name, so steps that show it show this page too), `cls` (the page's classes) and its own frames (all with `c`); ids look like `research~a1b2`
+- removed pages: `pages[id] = { id, del: 1 }`
+- `order`: every page id in the order they're drawn (the editor only moves pages within their step)
+
+The PDF footers' page numbers follow the drawn order.
 
 Each frame's element is drawn by `pgDoc()` as before (wording, drawings, the generators, part tags for pins), then
 given `position:absolute` with these values. Containers between the page and a frame (a split, a grid, the sketch
@@ -59,7 +87,7 @@ progression…) get the class `lay-x` and stop being positioned.
 
 ## The layout editor
 
-`assets/js/guide-editor.js` (1.13.0) loads when **Edit layouts** is pressed on the Portfolio guide section. It edits a copy of the `_ci_guide_layout` value; **Done** puts it in the page (`editPost`), and it's saved, with a revision, when the page is updated. A changed page is stored whole under its id, so the site uses it instead of the default (and skips the `tx` check).
+`assets/js/guide-editor.js` (1.13.0; content, blocks and pages since 1.14.0) loads when **Edit layouts** is pressed on the Portfolio guide section. It edits a copy of the `_ci_guide_layout` value; **Done** puts it in the page (`editPost`), and it's saved, with a revision, when the page is updated. A changed page is stored whole under its id, so the site uses it instead of the default (and skips the `tx` check).
 
 ## Changing the code
 

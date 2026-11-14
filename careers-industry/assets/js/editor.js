@@ -123,6 +123,8 @@
   }
 
   /* ---------- Side panel: every bit of wording the section uses ---------- */
+  // the parts of a portfolio example shown only on its example pages, which are edited in the layout editor since 1.14.0
+  var PG_PAGE_KEYS = ['tiles', 'hero', 'title', 'tag', 'tools', 'edu', 'exp', 'skl', 'sum', 'meta', 'fin', 'finCap', 'stat', 'statL', 'reflect', 'bio', 'look', 'cat', 'tiles'];
   function keysFor(id) {
     var pre = META.keys[id] || [];
     // a prefix ending in "=" means that key exactly
@@ -143,7 +145,9 @@
         if (typeof f.m === 'string') { var d = document.createElement('p'); d.className = 'ci-pf-d'; d.textContent = f.m; card.appendChild(d); }
         var v = clone(has ? t[f.k] : f.d);
         var redraw = function () { box.innerHTML = ''; props.bump(); };
-        card.appendChild(window.CIFields.editor(v, window.CIFields.labels(f.m), f.html, function (nv) { props.set(f.k, nv); }, redraw, null, f.k));
+        var labs = window.CIFields.labels(f.m);
+        if (/^Portfolio guide\|.* example$/.test(f.k)) labs = Object.assign({}, labs || {}, { hide: ((labs && labs.hide) || []).concat(PG_PAGE_KEYS), stages: { _: ['Code (don’t change)', 'Step name', 'Heading', 'Tips', '-', 'Highlights'] } });
+        card.appendChild(window.CIFields.editor(v, labs, f.html, function (nv) { props.set(f.k, nv); }, redraw, null, f.k));
         box.appendChild(card);
       });
     }, [JSON.stringify(t), props.fields.length, props.tick]);
@@ -201,7 +205,7 @@
     var steps = useMemo(function () { return JSON.parse(stepsJson); }, [stepsJson]);
     var doc = useMemo(function () {
       if (!guide) return { html: '', log: [] };
-      var x = { resumeLayout: lay, mark: !RO }; if (guide === 'portfolio' && PGLB) x.pgLayout = Object.assign({}, PGLB, { saved: JSON.parse(gl.now) });
+      var x = { resumeLayout: lay, mark: !RO && guide !== 'portfolio' }; if (guide === 'portfolio' && PGLB) x.pgLayout = Object.assign({}, PGLB, { saved: JSON.parse(gl.now) });
       return lib(t, x).guideDoc(guide, P, fmt);
     }, [guide, P, fmt, JSON.stringify(t), JSON.stringify(lay), gl.now]);
     // a resume step's side panel opens the window on that step
@@ -213,10 +217,10 @@
     var k2 = useKey(doc.html + P + fmt + JSON.stringify(lay), skip);
     useLive(docRef, doc.html, doc.log, { t: t }, onEdit, [k2]);
 
-    var fields = useMemo(function () { return RO ? [] : keysFor(s); }, [s]);
+    var fields = useMemo(function () { return RO ? [] : keysFor(s).filter(function (f) { return guide !== 'portfolio' || f.k.indexOf('Portfolio guide|Example pages') !== 0; }); }, [s]);
     var inspector = el(BE.InspectorControls, null,
       el(C.PanelBody, { title: 'Section', initialOpen: true },
-        el('p', { className: 'ci-pf-d' }, RO ? secTitle(s) + '. Everything in it (wording, the example resume, steps, callouts and layout) is edited in one window.' : secTitle(s) + '. Click any text on the page to change it. Lists, links and text that only shows sometimes are below.'),
+        el('p', { className: 'ci-pf-d' }, RO ? secTitle(s) + '. Everything in it (wording, the example resume, steps, callouts and layout) is edited in one window.' : guide === 'portfolio' ? secTitle(s) + '. Edit the steps here and on the page; the example pages’ text, pictures and layout are edited in Edit layouts.' : secTitle(s) + '. Click any text on the page to change it. Lists, links and text that only shows sometimes are below.'),
         guide ? el(C.SelectControl, { label: 'Example shown', value: P, options: progs.map(function (x) { return { label: strip(x[1]), value: x[0] }; }), onChange: function (v) { ps[1](v); }, __nextHasNoMarginBottom: true }) : null,
         guide === 'portfolio' ? el(C.SelectControl, { label: 'Format', value: fmt, options: [{ label: 'Website', value: 'web' }, { label: 'PDF', value: 'pdf' }], onChange: function (v) { fs[1](v); }, __nextHasNoMarginBottom: true }) : null),
       RO ? el(C.PanelBody, { title: 'Resume guide', initialOpen: true },
@@ -240,7 +244,7 @@
     return el('div', props, inspector, el('div', { ref: ref, className: 'ci-sec-body' }),
       RO ? el('div', { className: 'ci-rg-bar' }, el(C.Button, { variant: 'primary', onClick: function () { wst[1](0); ws[1](true); } }, 'Edit the resume guide'), el('span', null, 'Its wording, example resume, steps, callouts and layout are all edited there.')) : null,
       guide === 'portfolio' ? el('div', { className: 'ci-rg-bar' }, el(C.Button, { variant: 'primary', onClick: openGE }, 'Edit layouts'), el('span', null, gl.now !== gl.saved ? 'Layout changes not published: update the page to make them live.' : 'Move and resize what’s on the example pages.')) : null,
-      ge[0] && window.CIGuideEditor ? el(window.CIGuideEditor.Window, { saved: JSON.parse(gl.now), defaults: (PGLB && PGLB.ex) || {}, types: progs, fmt: fmt, onClose: function () { ge[1](false); },
+      ge[0] && window.CIGuideEditor ? el(window.CIGuideEditor.Window, { saved: JSON.parse(gl.now), t: t, defaults: (PGLB && PGLB.ex) || {}, types: progs, fmt: fmt, onClose: function () { ge[1](false); },
         onDone: function (d) { data.dispatch('core/editor').editPost({ meta: { _ci_guide_layout: d } }); ge[1](false); } }) : null,
       ws[0] ? el(ResumeGuideWindow, { l: lay, t: t, steps: steps.map(function (x) { return x.step; }), prog: P, progs: progs, num: info.num, step: wst[0], onClose: function () { ws[1](false); }, onDone: function (dr) {
         var ch = {}; if (!same(dr.l, lay)) ch.l = dr.l; if (!same(dr.t, t)) ch.t = dr.t; if (Object.keys(ch).length) p.setAttributes(ch);
@@ -397,7 +401,7 @@
     // ---- the preview page ----
     useEffect(function () {
       var f = frame.current, d = f.contentDocument;
-      d.open(); d.write('<!doctype html><html data-theme="light" style="color-scheme:light"><head><meta charset="utf-8"><meta name="color-scheme" content="light">' + (ED.css || []).map(function (u) { return '<link rel="stylesheet" href="' + u.replace(/"/g, '&quot;') + '">'; }).join('') +
+      d.open(); d.write('<!doctype html><html data-theme="light" style="color-scheme:light"><head><meta charset="utf-8"><meta name="color-scheme" content="light">' + (ED.css || []).map(function (u) { return '<link rel="stylesheet" href="' + u.replace(/"/g, '&quot;') + '">'; }).join('') + (ED.fontCss ? '<style>' + ED.fontCss + '</style>' : '') +
         '<style>html,body{margin:0;min-height:100%}.ci-pv{position:relative;padding:4px 0 80px}.ci-pv #head{zoom:.8}.ci-pv .rg-head{margin-bottom:24px}' +
         '.ci-g{display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:28px;padding:0 28px;align-items:start}' +
         '.ci-gs .rg-step{opacity:1!important;min-height:0!important;padding:0!important;transform:none!important}.ci-gp{position:relative;padding-right:96px}' +

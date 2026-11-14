@@ -13,6 +13,16 @@ add_action( 'after_setup_theme', function () {
 } );
 
 /** Inter Tight: self-hosted if you add the files to assets/fonts/ (see README), otherwise Google Fonts. */
+/** The @font-face rules for self-hosted Inter Tight (also given to the editor's previews). */
+function ci_local_inter_css() {
+	$css = '';
+	foreach ( [ '' => 'normal', '-Italic' => 'italic' ] as $suf => $style ) {
+		$src = [];
+		foreach ( [ 'woff2' => 'woff2', 'ttf' => 'truetype' ] as $ext => $fmt ) if ( file_exists( CI_THEME_DIR . "assets/fonts/InterTight{$suf}-Variable.{$ext}" ) ) $src[] = 'url("' . esc_url( CI_THEME_URI . "assets/fonts/InterTight{$suf}-Variable.{$ext}" ) . '") format("' . $fmt . '")';
+		if ( $src ) $css .= '@font-face{font-family:"Inter Tight";src:' . implode( ',', $src ) . ';font-weight:100 900;font-style:' . $style . ';font-display:swap}';
+	}
+	return $css;
+}
 function ci_has_local_inter() {
 	return file_exists( CI_THEME_DIR . 'assets/fonts/InterTight-Variable.woff2' ) || file_exists( CI_THEME_DIR . 'assets/fonts/InterTight-Variable.ttf' );
 }
@@ -34,15 +44,7 @@ add_action( 'wp_enqueue_scripts', function () {
 		wp_enqueue_style( 'ci-inter', 'https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap', [], null );
 	}
 	wp_enqueue_style( 'ci-fonts', ci_asset( 'assets/css/fonts.css' )[0], [], ci_asset( 'assets/css/fonts.css' )[1] );
-	if ( ci_has_local_inter() ) {
-		$css = '';
-		foreach ( [ '' => 'normal', '-Italic' => 'italic' ] as $suf => $style ) {
-			$src = [];
-			foreach ( [ 'woff2' => 'woff2', 'ttf' => 'truetype' ] as $ext => $fmt ) if ( file_exists( CI_THEME_DIR . "assets/fonts/InterTight{$suf}-Variable.{$ext}" ) ) $src[] = 'url("' . esc_url( CI_THEME_URI . "assets/fonts/InterTight{$suf}-Variable.{$ext}" ) . '") format("' . $fmt . '")';
-			if ( $src ) $css .= '@font-face{font-family:"Inter Tight";src:' . implode( ',', $src ) . ';font-weight:100 900;font-style:' . $style . ';font-display:swap}';
-		}
-		wp_add_inline_style( 'ci-fonts', $css );
-	}
+	if ( ci_has_local_inter() ) wp_add_inline_style( 'ci-fonts', ci_local_inter_css() );
 	wp_enqueue_style( 'ci-site', ci_asset( 'assets/css/site.css' )[0], [ 'ci-fonts' ], ci_asset( 'assets/css/site.css' )[1] );
 	wp_enqueue_style( 'ci-wp', ci_asset( 'assets/css/wp.css' )[0], [ 'ci-site' ], ci_asset( 'assets/css/wp.css' )[1] );
 	wp_enqueue_script( 'ci-site', ci_asset( 'assets/js/site.js' )[0], [], ci_asset( 'assets/js/site.js' )[1], [ 'in_footer' => true, 'strategy' => 'defer' ] );

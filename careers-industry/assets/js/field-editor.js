@@ -71,6 +71,7 @@
       // A fixed set of named parts (a "tuple"): one row per part, no add/remove.
       if (!allArrays && Array.isArray(labels) && labels.length >= v.length && v.length) {
         return el('div', { class: 'ci-obj' }, v.map(function (x, i) {
+          if (labels[i] === '-') return null; // a part edited elsewhere (the portfolio's example pages, in the layout editor)
           var kn = (keyName || '') + '.' + i;
           return row(labels[i] || 'Part ' + (i + 1), editor(x, TUPLES[kn] ? { _: TUPLES[kn] } : null, html, function (nv) { v[i] = nv; set(v); }, redraw, kn, path + '.' + i));
         }));
