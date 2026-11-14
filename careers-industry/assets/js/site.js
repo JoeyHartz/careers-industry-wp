@@ -1792,233 +1792,24 @@ window.CI_SITE = function (CI_IN) {
       count: '4 to 6 projects', rangeTip: 'a studio project you made and sold, a reverse-engineering or CMF study, and your sketchbook',
       finalTip: 'your best renders, photos of the final product, and the result',
       webTip: 'Use a site you can update easily, like Cargo, Squarespace or Adobe Portfolio'
-    }),
-    gd: TD('Portfolio guide|Branding example', {
-      intro: 'Graphic designer working in identity, packaging and editorial design.',
-      tiles: [['Hearth &amp; Grain bakery', 'Identity &amp; packaging · 2025', 'pack'], ['Field guide magazine', 'Editorial design · 2025', 'spread'], ['Display typeface', 'Type design · 2024', 'type'], ['Arboretum wayfinding', 'Environmental design · 2024', 'mood'], ['Library awareness campaign', 'Campaign · 2025', 'phone']],
-      hero: 'pack', openSplit: true, cat: 'Identity · Packaging · Signage · Social', title: 'Hearth &amp; Grain', tag: 'Baked here. Bagged beautifully.', tools: ['Illustrator', 'InDesign', 'Photoshop', 'Dielines'],
-      edu: 'BFA Graphic Design, University of Illinois Urbana-Champaign, 2026', exp: 'Graphic Design Intern, Kettle & Pine Creative · Student Graphic Designer, Campus Recreation', skl: 'Identity, packaging, typography, editorial layout, print production',
-      sum: 'Identity and packaging for a neighborhood bakery, designed so its small team can print labels in-house.',
-      meta: [['Role', 'Designer'], ['Timeline', '10 weeks, fall 2025'], ['Client', 'Local bakery, 6 staff'], ['Tools', 'Illustrator, InDesign, Photoshop']],
-      stages: [
-        ['brief', 'The brief', 'Start with the <i>brief</i>',
-          ['Explain the brief: the client, the audience, what they needed and what wasn’t working before.', 'List the goals, constraints and deliverables, so the reader can judge the work against them. A big, simple statement page works well here.'],
-          { label: 'The brief', blocks: [{ t: 'state', art: 'before', cap: 'Before: handwritten labels and stock bags', text: 'Great bread, forgettable bags.', list: ['Shoppers couldn’t tell products apart on the shelf', 'Labels printed in-house on a desktop printer', '$500 for printing and supplies'] }] },
-          [['frames', 'What wasn’t working'], ['text', 'Client and problem'], ['list', 'Goals and constraints']]],
-        ['research', 'Research', 'Show your <i>research</i>',
-          ['Show what informed the work: audience research, a competitive audit, references and moodboards.', 'Lead with your key finding in large type, then a gallery of references. Say what you took from it, so the research connects to the design.'],
-          { label: 'Research', blocks: [{ t: 'stat', num: '7 of 10', pct: 70, text: 'shoppers said packaging helps them choose a bakery item', src: 'Intercept survey of 60 shoppers at 2 farmers markets' }, { t: 'gal', eq: true, items: [['mood', 'Moodboard: hearth, flour, kraft paper'], ['shapes', 'Audit of 15 bakery brands'], ['type', 'Type references']] }] },
-          [['stat2', 'The key finding, big'], ['frames', 'Moodboards and audit']]],
-        ['concept', 'Concept & sketches', 'Find the <i>idea</i>',
-          ['Digitize your sketches and lay them out to show progression: quick thumbnails and word lists flowing into larger, more resolved sketches of the idea. Setting sketches beside the final mark or letterforms shows how far the idea traveled.', 'State the concept in one sentence. It gives every later decision something to answer to.'],
-          { label: 'Concept', blocks: [{ t: 'prog', rough: 'msketch', mid: 'msketch', fin: 'msketch', caps: ['Thumbnails', 'Mark sketches', 'Refined mark'] }, { t: 'note', text: 'Concept: the arch of a hearth oven, which doubles as a loaf.' }] },
-          [['rough', 'Thumbnails'], ['mid', 'Developing the idea'], ['final', 'Refined concept'], ['note', 'The concept, in one line']]],
-        ['explore', 'Explorations', 'Show the <i>directions</i>',
-          ['Show 2 or 3 directions you developed, side by side, with type, color and mark explorations.', 'Say why one was chosen, including client or critique feedback, and what you learned from the ones you didn’t pick.'],
-          { label: 'Explorations', blocks: [{ t: 'gal', eq: true, items: [['shapes', 'A: Wheat sheaf'], ['type', 'B: Typographic'], ['mark', 'C: Hearth arch (chosen)']] }, { t: 'note', text: 'The wheat direction was cut: it looked like every other bakery in the audit.' }] },
-          [['frames', 'Directions, side by side'], ['note', 'Why this one']]],
-        ['system', 'The system', 'Build the <i>system</i>',
-          ['Show the identity as guideline boards: the mark and its construction, lockups and color variations, a palette with color codes, and type specimens.', 'Boards like these, or a few spreads from your brand guidelines, show you can hand a system to someone else.'],
-          { label: 'The system', blocks: [{ t: 'brand', pal: [['#13294B', 'Cast iron', '#fff'], ['#FF5F05', 'Ember', '#13294B'], ['#FFE3D2', 'Crumb', '#13294B'], ['#F8F6F2', 'Flour', '#13294B']], type: ['Fraunces Black · Display', 'Inter Tight · Labels, 7 to 12 pt'] }, { t: 'note', text: 'An arch mark, 2 typefaces, 4 colors and a label template for 18 products, documented in a 16-page guide.' }] },
-          [['frames', 'Mark and construction'], ['pal', 'Palette with color codes'], ['type', 'Type specimens'], ['note', 'What’s in the system']]],
-        ['apps', 'Applications', 'Show it <i>in use</i>',
-          ['Show the system across real touchpoints: packaging, signage, print, social and digital, arranged as a grid of tiles in different sizes.', 'Use realistic mockups at true scale, like a storefront sign next to a person, and photos of produced work when you have them.'],
-          { label: 'Applications', blocks: [{ t: 'bento', items: [['wall', 'Storefront sign and window, at true scale', 'w2'], ['phone', 'Instagram templates', 'h2'], ['label', 'Labels and stickers'], ['pack', 'Bread bags and boxes']] }] },
-          [['frames', 'Touchpoints, at true scale']]],
-        ['prod', 'Production', 'Show it got <i>made</i>',
-          ['Show how the work was produced: print specs, paper, press checks, dielines, and templates or handoff to the client.', 'Production shows employers you can take work all the way to the finish.'],
-          { label: 'Production', blocks: [{ t: 'split', flip: true, art: 'label', cap: 'Label proofs and dielines', list: ['Built dielines for 3 bag and box sizes', 'Set up label templates the staff print in-house'] }] },
-          [['frames', 'Printed pieces'], ['list', 'Specs and handoff']]]
-      ],
-      fin: 'pack', finCap: 'Bags, boxes and labels for 18 products', stat: '+25%', statL: 'weekend sales of packaged loaves in the first 2 months', reflect: 'Next: a seasonal label series and a wholesale box.',
-      bio: 'I design identities, packaging and editorial work with a strong typographic voice.',
-      look: 'Looking for graphic design roles at studios and in-house brand teams.',
-      count: '3 to 5 deep case studies', rangeTip: 'an identity and packaging project, an editorial piece and a type or campaign project',
-      finalTip: 'the finished work in context, and the result',
-      webTip: 'Use a site you can update easily, like Cargo, Squarespace, Webflow or Framer'
-    }),
-    cmf: TD('Portfolio guide|CMF example', {
-      intro: 'CMF designer exploring color, material and finish for everyday products.',
-      tiles: [['Kettle CMF refresh', 'Sponsored CMF study · 2025', 'kcw'], ['Citrus juicer teardown', 'Reverse engineering · 2024', 'teardown'], ['2026 trend forecast', 'Trend research · 2025', 'mood'], ['Footwear colorways', 'CMF exploration · 2025', 'shapes'], ['Material library', 'Samples · ongoing', 'swatch']],
-      hero: 'kdark', title: 'Kettle CMF Refresh', tag: 'Warm metal, soft touch.', tools: ['Teardown', 'Trend research', 'Material sampling', 'Illustrator', 'KeyShot'],
-      edu: 'BFA Industrial Design, University of Illinois Urbana-Champaign, 2026', exp: 'CMF Design Intern, Larkspur Home · Shop Assistant, Wood & Metal Shop', skl: 'Trend research, color matching, material sampling, KeyShot, Illustrator',
-      sum: 'A CMF refresh of an electric kettle for a home appliance sponsor, from teardown and trend research to a spec sheet ready for production.',
-      meta: [['Role', 'CMF designer'], ['Timeline', '8 weeks, fall 2025'], ['Sponsor', 'Home appliance brand'], ['Team', 'Solo']],
-      stages: [
-        ['teardown', 'Reverse engineering', 'Take it <i>apart</i>',
-          ['Start by understanding the product: take it apart, photograph every part laid out, and note how each one is made and finished.', 'A labeled teardown shows a reviewer you understand materials and processes, not only color.'],
-          { label: 'Reverse engineering', blocks: [{ t: 'bleed', art: 'teardown', text: '14 parts, 4 materials, 3 finishes.', list: ['Body: injection-molded polypropylene', 'Lid and handle: ABS, high gloss', 'Base: PP with a printed water scale'] }] },
-          [['frames', 'Every part, laid out'], ['text', 'What you found'], ['list', 'Materials and processes']]],
-        ['trends', 'Trend research', 'Read the <i>trends</i>',
-          ['Show the trends that shaped your direction: cultural shifts, materials in fashion and interiors, and what competitors are doing.', 'Group references into 2 or 3 named directions, with a few words each, then say which one you chose and why.'],
-          { label: 'Trend research', blocks: [{ t: 'gal', eq: true, items: [['mood', 'Direction 1 · Warm minimalism'], ['mood', 'Direction 2 · Soft industrial'], ['mood', 'Direction 3 · Playful utility']] }, { t: 'note', text: 'Chose warm minimalism: it fit the sponsor’s 2026 kitchen line and tested best with 20 shoppers.' }] },
-          [['frames', 'Named trend directions'], ['note', 'The direction you chose, and why']]],
-        ['palette', 'Palette', 'Build the <i>palette</i>',
-          ['Pull colors from your trend imagery, then name them and give each a code you can match, like Pantone, RAL or hex.', 'Showing where each color came from makes the palette feel earned.'],
-          { label: 'Palette development', blocks: [{ t: 'paldev', items: [['mood', 'Kitchen interiors', [['#E9E4DC', 'Oat'], ['#C84500', 'Rust'], ['#13294B', 'Midnight']]], ['shapes', 'Ceramics and glaze', [['#FFE3D2', 'Peach'], ['#FF5F05', 'Ember'], ['#D5DBE5', 'Fog']]], ['mood', 'Brushed metal', [['#D5DBE5', 'Steel'], ['#13294B', 'Ink'], ['#F8F6F2', 'Chalk']]]] }, { t: 'note', text: 'Final palette: Oat, Ember and Midnight, each matched to a Pantone and a RAL reference for the supplier.' }] },
-          [['frames', 'Where each color came from'], ['note', 'The final palette']]],
-        ['materials', 'Materials & finishes', 'Choose <i>materials</i>',
-          ['Show physical samples: materials, textures and finishes, with what each is, how it’s made and why it fits.', 'Photograph real samples when you can. Touch and sheen are hard to render.'],
-          { label: 'Materials & finishes', blocks: [{ t: 'mats', items: [['brushed', 'Brushed stainless', 'Body · brushed, clear coat'], ['soft', 'Soft-touch PP', 'Handle · matte, textured'], ['gloss', 'Glazed coating', 'Lid · satin gloss'], ['wood', 'Ash wood', 'Knob · oiled'], ['speckle', 'Recycled PP', 'Base · speckled'], ['matte', 'Powder coat', 'Body option · matte']] }] },
-          [['frames', 'Samples, labeled']]],
-        ['colorways', 'Colorways', 'Show the <i>colorways</i>',
-          ['Apply the palette to the product in a grid of colorways, then narrow to the 2 or 3 you recommend.', 'Keep the views identical, so the only thing changing is color and finish.'],
-          { label: 'Colorways', blocks: [{ t: 'cw', art: 'kcw', n: 8, pal: [['#E9E4DC', 'Oat', 'Body'], ['#FF5F05', 'Ember', 'Body, handle'], ['#13294B', 'Midnight', 'Body'], ['#D5DBE5', 'Steel', 'Handle'], ['#C84500', 'Rust', 'Accent']], note: 'Recommended: Oat, Ember and Midnight, chosen in a review with the sponsor’s design team.' }] },
-          [['frames', 'Colorways, side by side'], ['pal', 'Palette with codes'], ['note', 'Your recommendation']]],
-        ['final', 'Final CMF', 'Show the <i>final</i> design',
-          ['Render the final colorways in KeyShot with accurate materials, then add callouts that name the color, material and finish of each part.'],
-          { label: 'Final CMF', blocks: [{ t: 'call', art: 'kettle', pts: [[199, 64, 'l', 40, 'Lid · Ember', 'Glazed coating, satin'], [178, 140, 'l', 160, 'Body · Oat', 'Brushed stainless, clear coat'], [263, 120, 'r', 40, 'Handle · Midnight', 'Soft-touch PP, textured'], [230, 172, 'r', 160, 'Base · Oat', 'Recycled PP, speckled']] }] },
-          [['frames', 'Each part, called out']]],
-        ['spec', 'Spec sheet', 'Hand off a <i>spec sheet</i>',
-          ['A CMF spec sheet lists every part with its color code, material, finish and process, ready for a manufacturer.', 'It’s the page that shows you can take CMF all the way to production.'],
-          { label: 'CMF spec sheet', blocks: [{ t: 'spec', rows: [['#E9E4DC', 'Body', 'Stainless steel', 'Brushed, clear coat', 'Deep drawn'], ['#FF5F05', 'Lid', 'ABS', 'Glazed coating, satin', 'Injection molded'], ['#13294B', 'Handle', 'Polypropylene', 'Soft-touch, MT-11020 texture', 'Injection molded'], ['#E9E4DC', 'Base', 'Recycled PP', 'Speckled, matte', 'Injection molded'], ['#C84500', 'Knob', 'Ash wood', 'Oiled', 'Turned']] }] },
-          [['spec', 'Every part: color, material, finish, process']]]
-      ],
-      fin: 'kcontext', finCap: 'Final colorways: Oat, Ember and Midnight', stat: 'Top 3 of 18', statL: 'in the sponsor’s final review', reflect: 'Next: test the soft-touch handle for wear after a year of daily use.',
-      bio: 'I design color, material and finish for everyday products, from trend research to spec sheets.',
-      look: 'Looking for CMF design roles in consumer products.',
-      count: '4 to 6 projects', rangeTip: 'a sponsored CMF study, a teardown and a trend forecast',
-      finalTip: 'final renders in your recommended colorways, and the result',
-      webTip: 'Use a site you can update easily, like Cargo, Squarespace or Adobe Portfolio'
-    }),
-    mkt: TD('Portfolio guide|Marketing example', {
-      intro: 'Designer working in campaigns, social and brand marketing.',
-      tiles: [['Refill campaign', 'Campaign · 2025', 'campaign'], ['Desk caddy launch', 'Launch marketing · 2025', 'phone'], ['Bookstore social series', 'Social · 2024', 'grid'], ['Concert series posters', 'Print · 2024', 'ooh'], ['Newsletter redesign', 'Email · 2025', 'email']],
-      hero: 'campaign', openSplit: true, cat: 'Campaign · Social · Out of home · Video · Email', title: 'Refill', tag: 'Fill up, not out.', tools: ['Illustrator', 'Photoshop', 'After Effects', 'Figma', 'Meta Ads'],
-      edu: 'BFA Graphic Design, University of Illinois Urbana-Champaign, 2026', exp: 'Marketing Design Intern, Northfield Outfitters · Student Graphic Designer, Campus Recreation', skl: 'Campaign design, social, motion, email, analytics',
-      sum: 'A campaign to get students using campus water refill stations, across social, posters, video and email.',
-      meta: [['Role', 'Designer, campaign lead'], ['Timeline', '8 weeks, spring 2025'], ['Client', 'Campus sustainability office'], ['Tools', 'Illustrator, After Effects, Figma']],
-      stages: [
-        ['brief', 'Brief & goals', 'Set the <i>goals</i>',
-          ['Start with the problem and what success looks like: goals with measurable targets, the budget and the timeline.', 'Clear goals up front make your results page mean something.'],
-          { label: 'Brief & goals', blocks: [{ t: 'state', art: 'bottles', cap: 'Before: plastic bottles beside a refill station', text: 'Refill stations everywhere. Plastic bottles anyway.', list: ['Goal: double refill station use in 6 weeks', 'Reach 10,000 students on a $1,200 budget', 'Measured by station counters and social reach'] }] },
-          [['frames', 'The problem'], ['text', 'The challenge, in a line'], ['list', 'Goals, budget and measures']]],
-        ['audience', 'Audience & insight', 'Know the <i>audience</i>',
-          ['Show who you’re talking to: personas or audience segments built from research.', 'Then state the insight the campaign is built on, in one sentence.'],
-          { label: 'Audience & insight', blocks: [{ t: 'personas', items: [['The commuter', 'Refills between classes', 'Needs stations on her route'], ['The athlete', 'Drinks 3 bottles a day', 'Needs cold water, fast'], ['The skeptic', 'Buys bottled water', 'Doubts the tap is clean']] }, { t: 'note', text: 'Insight: students already believed refilling was better. They just didn’t know where the stations were.' }] },
-          [['frames', 'Audience personas'], ['note', 'The insight']]],
-        ['idea', 'Big idea', 'Find the <i>big idea</i>',
-          ['State the campaign idea in one line, with the tagline and the key visual that carry it.', 'Show the sketches and alternate lines you tried, so the reader sees how you got there.'],
-          { label: 'Big idea', blocks: [{ t: 'prog', rough: 'psketch', mid: 'psketch', fin: 'campaign', caps: ['Thumbnails', 'Key visual sketches', 'Key visual'] }, { t: 'note', text: 'Big idea: put the stations on the map. Every poster doubles as a map pin to the nearest one.' }] },
-          [['rough', 'Thumbnails'], ['mid', 'Developing the idea'], ['final', 'The key visual'], ['note', 'The idea, in one line']]],
-        ['creative', 'Creative system', 'Build the <i>creative</i>',
-          ['Show the campaign look as a system: key visual, headline variations, color and type, and templates that flex across channels.'],
-          { label: 'Creative system', blocks: [{ t: 'gal', eq: true, items: [['campaign', 'Key visual'], ['grid', 'Headline series'], ['type', 'Type and color']] }, { t: 'note', text: '6 headlines, one map-pin graphic and templates for 4 formats, so the office can keep posting after launch.' }] },
-          [['frames', 'The campaign system'], ['note', 'What’s in it']]],
-        ['channels', 'Channels', 'Show it <i>everywhere</i>',
-          ['Show the campaign across channels in a grid of mockups at real scale: social, posters, video, email and web.', 'Photos of the real posters on campus beat any mockup.'],
-          { label: 'Channels', blocks: [{ t: 'bento', items: [['ooh', 'Posters near stations, at true scale', 'w2'], ['phone', 'Instagram stories', 'h2'], ['video', '15-second video'], ['email', 'Email to residence halls']] }] },
-          [['frames', 'Every channel, in context']]],
-        ['rollout', 'Rollout', 'Plan the <i>rollout</i>',
-          ['A timeline shows how the campaign unfolded: teasers, launch, reminders and wrap-up, by channel.'],
-          { label: 'Rollout', blocks: [{ t: 'timeline', items: [['Weeks 1–2', 'Tease', 'Stickers on stations, mystery posts'], ['Week 3', 'Launch', 'Posters, video, email, ads'], ['Weeks 4–5', 'Remind', 'Stories and station check-ins'], ['Week 6', 'Wrap', 'Results post, thank-you email']] }, { t: 'gal', eq: true, items: [['phone', 'Teaser post'], ['ooh', 'Launch posters'], ['video', 'Wrap-up video']] }] },
-          [['frames', 'Phases, by week'], ['gal', 'What ran in each']]],
-        ['results', 'Results', 'Measure the <i>results</i>',
-          ['Report against the goals you set: reach, engagement and the behavior you wanted to change, with a simple chart.', 'Be honest about what didn’t work. It shows you can read data.'],
-          { label: 'Results', blocks: [{ t: 'kpi', items: [['2.1×', 'refill station use'], ['14,800', 'students reached'], ['6.2%', 'Instagram engagement'], ['$0.08', 'per student reached']], bars: [28, 31, 49, 60, 57, 66], lab: 'Station refills per day, weeks 1 to 6' }, { t: 'note', text: 'Email underperformed, with a 9% open rate. Next time, residence hall boards instead.' }] },
-          [['frames', 'Results against the goals'], ['note', 'What didn’t work']]]
-      ],
-      fin: 'campaign', finCap: 'Key visual, spring 2025', stat: '2.1×', statL: 'refill station use in 6 weeks', reflect: 'Next: a fall version for new students, and stations added to the campus map app.',
-      bio: 'I design campaigns that change what people do, and measure whether they worked.',
-      look: 'Looking for marketing design roles at brands and agencies.',
-      count: '3 to 5 campaigns or projects', rangeTip: 'a full campaign, a social series and a product launch',
-      finalTip: 'the campaign in the world, and the results against your goals',
-      webTip: 'Use a site you can update easily, like Cargo, Squarespace, Webflow or Framer'
-    }),
-    uiux: TD('Portfolio guide|UI/UX example', {
-      intro: 'UI/UX designer making everyday services easier to use.',
-      tiles: [['Plate, a dining app', 'UI/UX · 2025', 'screen'], ['Library room booking', 'UX research · 2024', 'flow'], ['Clinic check-in flow', 'Internship · 2025', 'wire'], ['Campus design system', 'UI kit · 2025', 'uikit'], ['Accessibility audit', 'Research · 2024', 'map']],
-      hero: 'screen', openSplit: true, cat: 'UX research · Interaction · UI · Prototyping', title: 'Plate', tag: 'Know what’s for dinner.', tools: ['Figma', 'FigJam', 'Maze', 'Illustrator'],
-      edu: 'BFA Graphic Design, University of Illinois Urbana-Champaign, 2026', exp: 'Product Design Intern, Lumen Software · Student Web Assistant, University Library', skl: 'User research, wireframing, prototyping, Figma, usability testing, accessibility',
-      sum: 'A redesign of the campus dining app, so students can check menus, wait times and allergens before they walk over.',
-      meta: [['Role', 'UX/UI designer, team of 3'], ['Timeline', '12 weeks, fall 2025'], ['Course', 'Interaction design studio'], ['Tools', 'Figma, FigJam, Maze']],
-      stages: [
-        ['research', 'Problem & research', 'Find the <i>problem</i>',
-          ['Show what you learned before designing: interviews, surveys and a review of the current product, with the key finding in large type.'],
-          { label: 'Problem & research', blocks: [{ t: 'stat', num: '8 of 12', pct: 67, text: 'students had walked to a dining hall and left because of the menu or the line', src: 'Interviews with 12 students and a survey of 140', quote: '“I check three places and still guess what’s for dinner.”' }, { t: 'gal', eq: true, items: [['wire', 'Audit of the current app'], ['map', 'Affinity map'], ['journey', 'Current journey']] }] },
-          [['stat2', 'The key finding, big'], ['quote', 'In their words'], ['frames', 'Audit and synthesis']]],
-        ['personas', 'Personas & journeys', 'Map the <i>experience</i>',
-          ['Turn research into personas and a journey map that shows where the experience breaks down.'],
-          { label: 'Personas & journeys', blocks: [{ t: 'personas', items: [['The planner', 'Checks menus every morning', 'Needs the week at a glance'], ['The athlete', 'Eats 4 times a day', 'Needs protein and late hours'], ['The careful eater', 'Avoids nuts and dairy', 'Needs allergen labels she trusts']] }, { t: 'gal', items: [['journey', 'Journey map: deciding where to eat']] }] },
-          [['frames', 'Personas'], ['gal', 'Journey map']]],
-        ['flows', 'Flows & structure', 'Plan the <i>structure</i>',
-          ['Show the information architecture and key user flows before any screens: what goes where, and the steps to finish a task.'],
-          { label: 'Flows & structure', blocks: [{ t: 'split', art: 'flow', cap: 'User flow: check a menu and the line', text: 'Cut the steps to see tonight’s menu from 6 taps to 2.', list: ['3 core tasks: menus, wait times, allergens', 'Card sorting with 10 students'] }] },
-          [['frames', 'User flow'], ['text', 'What it changed'], ['list', 'How you decided']]],
-        ['wire', 'Wireframes', 'Sketch the <i>screens</i>',
-          ['Show low-fidelity work, from paper sketches to gray-box wireframes, and the layouts you tested and changed.', 'Arrange them to show progression, like sketches in a product portfolio.'],
-          { label: 'Wireframes', blocks: [{ t: 'prog', rough: 'wire', mid: 'wire', fin: 'wire', caps: ['Paper sketches', 'Wireframes', 'Tested layout'] }, { t: 'note', text: 'Testers missed the wait time in the list, so it moved into each dining hall’s card.' }] },
-          [['rough', 'Paper sketches'], ['mid', 'Wireframes'], ['final', 'The tested layout'], ['note', 'What testing changed']]],
-        ['ui', 'Visual design', 'Design the <i>interface</i>',
-          ['Show the UI system: color, type, components and states, built so screens stay consistent and accessible.', 'Note contrast and tap-target checks. Reviewers look for them.'],
-          { label: 'Visual design', blocks: [{ t: 'gal', items: [['uikit', 'Components and states'], ['type', 'Type scale'], ['shapes', 'Color, checked for contrast']] }, { t: 'note', text: 'Every text color passes WCAG AA contrast, and every tap target is at least 44 px.' }] },
-          [['frames', 'Components, type and color'], ['note', 'Accessibility checks']]],
-        ['hifi', 'Final screens', 'Show the <i>final screens</i>',
-          ['Show the key screens in device mockups, in a grid, with a short label on what each one solves.'],
-          { label: 'Final screens', blocks: [{ t: 'bento', items: [['screen', 'Tonight’s menus', 'h2'], ['screen', 'Live wait times'], ['screen', 'Allergen filters'], ['screen', 'Dish details', 'w2']] }] },
-          [['frames', 'Key screens, labeled']]],
-        ['test', 'Usability testing', 'Test it with <i>people</i>',
-          ['Show how you tested the prototype: the tasks, the participants, what failed and what you changed.', 'Report before-and-after numbers when you have them.'],
-          { label: 'Usability testing', blocks: [{ t: 'kpi', items: [['8 of 8', 'finished the main task (was 5)'], ['40 s', 'to find tonight’s menu (was 2 min)'], ['4.5 / 5', 'ease-of-use score'], ['3', 'rounds of testing']], bars: [120, 96, 64, 40], lab: 'Seconds to find tonight’s menu, by round' }, { t: 'note', text: 'Round 2 found the allergen filter hidden in a menu. It moved to the top of every list.' }] },
-          [['frames', 'Before and after'], ['note', 'What testing changed']]]
-      ],
-      fin: 'screen', finCap: 'Final app, 14 screens', stat: '40 s', statL: 'to find tonight’s menu, down from 2 minutes', reflect: 'Next: test with dining staff, who update the menus.',
-      bio: 'I design digital products by testing them early and often with the people who use them.',
-      look: 'Looking for UX/UI and product design roles.',
-      count: '3 or 4 case studies', rangeTip: 'an app or site redesign, a research-heavy project and a design system',
-      finalTip: 'the final screens and the measured improvement',
-      webTip: 'Use a site you can update easily, like Framer, Webflow or Squarespace, and link live prototypes'
-    }),
-    svc: TD('Portfolio guide|Service Design example', {
-      intro: 'Service designer working on public spaces and community systems.',
-      tiles: [['Bike parking, rethought', 'Service design · 2025', 'plan'], ['Community energy literacy', 'Nonprofit partner · 2025', 'workshop'], ['Clinic text check-in', 'Internship · 2025', 'map'], ['Home energy decisions', 'Senior studio · 2025', 'shapes'], ['Volunteer handbook', 'Pro bono · 2025', 'story']],
-      hero: 'plan', title: 'Bike parking, rethought', tag: 'The right spot, made the easy spot.', tools: ['Field observation', 'Co-design', 'Miro', 'Figma'],
-      edu: 'BFA Graphic Design, University of Illinois Urbana-Champaign, 2026', exp: 'Service Design Intern, Prairie Line Health · Student Graphic Designer, Campus Recreation', skl: 'Design research, service design, systems mapping, facilitation', sum: 'Rethinking bike parking outside three busy campus buildings, with the people who use and maintain it.',
-      meta: [['Role', 'Lead researcher, designer'], ['Timeline', '10 weeks, fall 2025'], ['Team', '2 classmates, facilities staff'], ['Methods', 'Fieldwork, co-design, pilots']],
-      stages: [
-        ['context', 'Context & question', 'Frame the <i>question</i>',
-          ['Set up the context: what’s happening, who it affects and why it matters. A full-page photo of the situation, with your question on top, is a strong opener.', 'State your research question. It shows the project was driven by inquiry, not a solution you had in mind.'],
-          { label: 'Context', blocks: [{ t: 'bleed', art: 'plan', text: 'Bikes blocked ramps and doorways at three buildings, putting wheelchair users and delivery staff at risk.', quote: 'What makes people park where they shouldn’t?' }] },
-          [['frames', 'The situation'], ['text', 'Context'], ['quote', 'Research question']]],
-        ['stake', 'Stakeholders', 'Map who’s <i>involved</i>',
-          ['Show everyone who has a stake: the people affected, the people who decide and the partners you worked with.', 'Note how you handled consent and ethics, especially when working with vulnerable groups.'],
-          { label: 'Stakeholders', blocks: [{ t: 'split', art: 'stake', cap: 'Stakeholder map', list: ['Riders, facilities staff, disability services and delivery drivers', 'Consent for every interview; no faces in photos'] }] },
-          [['frames', 'Stakeholder map'], ['list', 'Partners and ethics']]],
-        ['field', 'Fieldwork', 'Show your <i>methods</i>',
-          ['Say what you did, where and with how many people: observation, interviews, surveys, diary studies.', 'A gallery of photos and artifacts from the field makes research tangible. Blur faces and leave out names.'],
-          { label: 'Fieldwork', blocks: [{ t: 'gal', items: [['map', 'Parking behavior, 2 weeks'], ['plan', 'Counts at 3 sites'], ['workshop', 'Interviews with staff']] }, { t: 'list', list: ['Interviewed 18 riders and 6 staff', 'Counted bikes 4 times a day'] }] },
-          [['frames', 'From the field'], ['list', 'Methods and numbers']]],
-        ['synth', 'Synthesis', 'Make <i>sense</i> of it',
-          ['Show how you got from data to insight: affinity mapping, journey maps and systems maps.', 'Lead with 2 to 4 clear insights, supported by quotes and evidence.'],
-          { label: 'Synthesis', blocks: [{ t: 'split', art: 'journey', cap: 'Rider journey map', quote: '“The racks are full by 9, so I lock to the railing.”', text: '3 insights: racks fill early, they’re out of sight, and the railing is closest to the door.' }] },
-          [['frames', 'Maps'], ['quote', 'Evidence'], ['text', 'Key insights']]],
-        ['frame', 'Opportunities', 'Frame the <i>opportunity</i>',
-          ['Turn insights into opportunities, like “how might we” questions, design principles or criteria.', 'This is where your thinking shows. A big, simple statement page keeps it short and specific.'],
-          { label: 'Opportunity', blocks: [{ t: 'state', flip: true, art: 'hmw', cap: 'The right spot, made the easiest spot', text: 'How might we make the right spot the easiest spot, without adding more racks?', list: ['Closer than the railing', 'Visible from the path', 'Clear for wheelchairs and carts'] }] },
-          [['text', 'How might we'], ['list', 'Design principles'], ['frames', 'The opportunity, sketched']]],
-        ['codesign', 'Co-design & ideation', 'Design <i>with</i> people',
-          ['Show how the people affected shaped the ideas: workshops, concept testing and storyboards.', 'Say who took part and what changed because of their input.'],
-          { label: 'Co-design', blocks: [{ t: 'gal', items: [['workshop', '5 co-design sessions'], ['story', 'Storyboard: arriving at 8:55'], ['map', 'Sorting concepts']] }] },
-          [['frames', 'Sessions and concepts']]],
-        ['pilot', 'Prototypes & pilots', 'Test it in the <i>real world</i>',
-          ['Show how you tested ideas in context: service prototypes, pilots, and what you measured.', 'Include what didn’t work. Changing course based on evidence is a strength.'],
-          { label: 'Pilots', blocks: [{ t: 'bleed', art: 'plan', cap: 'Pilot layout at the Art & Design Building', text: 'A 3-week pilot moved existing racks closer to doors and painted keep-clear zones.' }, { t: 'note', text: 'The first idea, more racks, only moved the problem. Placement mattered more than count.' }] },
-          [['frames', 'The pilot'], ['note', 'What changed course']]],
-        ['impl', 'Implementation', 'Plan what <i>comes next</i>',
-          ['Show how the work lives on: who adopted it, the handoff, a roadmap or recommendations.', 'Good service design thinks past launch: who maintains it, and who might be left out.'],
-          { label: 'Implementation', blocks: [{ t: 'split', flip: true, art: 'road', cap: 'Rollout roadmap', text: 'Facilities adopted the layout for 5 more buildings, with a one-page guide for crews.' }] },
-          [['frames', 'Roadmap'], ['text', 'Adoption and handoff']]]
-      ],
-      fin: 'plan', finCap: 'New rack layouts and signs at 3 buildings', stat: '70%', statL: 'fewer reports of bikes blocking ramps and doorways', reflect: 'Next: check winter behavior, when fewer, different riders park.',
-      bio: 'I research and design services with the communities they affect, and measure whether they work.',
-      look: 'Looking for service design and design research roles.',
-      count: '3 or 4 projects shown in depth', rangeTip: 'a community partnership, a research project and a pilot you ran',
-      finalTip: 'what changed for people, the evidence for it',
-      webTip: 'Use a site you can update easily, like Cargo, Squarespace, Webflow or Framer'
     })
   };
   var PG_TYPES = TD('Portfolio guide|Design types', [['id', 'Product Design', 'Product'], ['cmf', 'CMF', 'CMF'], ['gd', 'Branding', 'Branding'], ['mkt', 'Marketing', 'Marketing'], ['svc', 'Service Design', 'Service'], ['uiux', 'UI/UX', 'UI/UX']], ['Code (don’t change)', 'Name', 'Short name']);
-  function pgK() { return PGP[S.pgType] ? S.pgType : (PGP[S.rgProg] ? S.rgProg : 'id'); }
+  /* Design types (1.17.0). The Product Design example is above; the others ship in assets/data/pg-examples.json and come
+     with the page (CI.pgWords). A type added in the layout editor is a row in the list above, [code, name, short name,
+     hidden ('1'), the type whose default layouts it starts from], with its example saved as 'Portfolio guide|Example: code'. */
+  var PGP_KEY = { id: 'Portfolio guide|Product Design example' }, PGT_BASE = {}, PGT_HIDE = {};
+  (Array.isArray(CI.pgWords) ? CI.pgWords : []).forEach(function (x) { if (x && /^[a-z0-9]{1,12}$/.test(x.k) && !PGP[x.k] && x.ex && Array.isArray(x.ex.stages)) { PGP_KEY[x.k] = x.key; PGP[x.k] = TD(x.key, x.ex); } });
+  PG_TYPES = PG_TYPES.filter(function (t) {
+    if (!Array.isArray(t) || !/^[a-z0-9]{1,12}$/.test(t[0])) return false;
+    if (!PGP[t[0]]) { var key = 'Portfolio guide|Example: ' + t[0], v = raw(key, null); if (v && typeof v === 'object' && Array.isArray(v.stages)) { PGP_KEY[t[0]] = key; PGP[t[0]] = TD(key, v); PGT_BASE[t[0]] = /^[a-z0-9]{1,12}$/.test(t[4] || '') ? t[4] : 'id'; } }
+    if (t[3] === '1' || t[3] === 1 || t[3] === true) PGT_HIDE[t[0]] = 1;
+    return !!PGP[t[0]];
+  });
+  var PG_SHOW = PG_TYPES.filter(function (t) { return !PGT_HIDE[t[0]]; });
+  if (!PG_SHOW.length) PG_SHOW = PG_TYPES.slice(0, 1);
+  function pgOk(k) { return !!PGP[k] && !PGT_HIDE[k]; }
+  function pgK() { return pgOk(S.pgType) ? S.pgType : (pgOk(S.rgProg) ? S.rgProg : PG_SHOW[0] ? PG_SHOW[0][0] : 'id'); }
   function pgP() { return PGP[pgK()]; }
   // a kettle drawn in the 300 x 200 art space: body, lid, handle, spout and base
   function kettleG(body, acc, base, hand) {
@@ -2273,13 +2064,39 @@ window.CI_SITE = function (CI_IN) {
     }
   }
 
+  /* Generators shared by the examples and the smart blocks (1.17.0: smart blocks have their own settings) */
+  function pgDonut(pct) { var r = 15.9, c = 2 * Math.PI * r; return '<svg class="st-donut" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="' + r + '" fill="none" stroke="#D5DBE5" stroke-width="6"/><circle cx="20" cy="20" r="' + r + '" fill="none" stroke="#FF5F05" stroke-width="6" stroke-dasharray="' + (c * pct / 100).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 20 20)"/></svg>'; }
+  // a sketch progression: rough thumbnails (nr), developed concepts (nm) and the refined one, with a caption each
+  function pgProg(b) {
+    var wn = function (kd, q) { return kd === 'wire' ? q + 100 : q; }, nr = Math.max(1, Math.min(24, +b.nr || 12)), nm = Math.max(1, Math.min(6, +b.nm || 3)), caps = b.caps || [];
+    var own = nr !== 12 || nm !== 3, cols = Math.ceil(Math.sqrt(nr * 4 / 3)), r = '', m = '';
+    for (var k = 0; k < nr; k++) r += '<span class="sk-r">' + pgArt(b.rough, wn(b.rough, k)) + '</span>';
+    for (k = 1; k <= nm; k++) m += '<span class="sk-m"' + (own ? ' style="left:' + ((k - 1) % 2 * 24) + '%;top:' + (nm > 1 ? (k - 1) * 50 / (nm - 1) : 25).toFixed(1) + '%"' : '') + '>' + pgArt(b.mid, wn(b.mid, k)) + '</span>';
+    return '<div class="pd-sk' + (own ? ' sk-n" style="--sk-c:' + cols + ';--sk-rr:' + Math.ceil(nr / cols) : '') + '"><svg class="sk-flow" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M30 36C36 44 30 52 26 58M40 70C46 64 48 56 52 50" fill="none" stroke="#FF5F05" stroke-width=".6" stroke-dasharray="1.6 1.6" vector-effect="non-scaling-stroke"/></svg>' +
+      '<div class="sk-g sk-rough" data-k="rough">' + r + '<p>' + (caps[0] || '') + '</p></div>' +
+      '<div class="sk-g sk-mid" data-k="mid">' + m + '<p>' + (caps[1] || '') + '</p></div>' +
+      '<div class="sk-g sk-final" data-k="final">' + pgArt(b.fin, wn(b.fin, 0)) + '<p>' + (caps[2] || '') + '</p></div></div>';
+  }
+  function pgTl(items) { items = items || []; return '<div class="pd-tl" data-k="frames"' + (items.length !== 4 ? ' style="grid-template-columns:repeat(' + Math.max(1, items.length) + ',1fr)"' : '') + '>' + items.map(function (p, q) { return '<div><i style="background:' + ['#D5DBE5', '#FF5F05', '#FFE3D2', '#13294B'][q % 4] + '"></i><small>' + (p[0] || '') + '</small><b>' + (p[1] || '') + '</b><p>' + (p[2] || '') + '</p></div>'; }).join('') + '</div>'; }
+  // a journey map with its own stages, labeled under the line
+  function pgJourney(items) {
+    var n = Math.max(2, Math.min(8, items.length)), st = 220 / (n - 1), s = '<rect width="300" height="200" fill="#fff"/><path d="M24 150h252" stroke="#13294B" stroke-width="2"/>';
+    for (var k = 0; k < n; k++) { var x = 40 + k * st; s += '<circle cx="' + x.toFixed(1) + '" cy="150" r="6" fill="#13294B"/><text x="' + x.toFixed(1) + '" y="172" text-anchor="middle" font-family="Inter Tight, sans-serif" font-size="' + (n > 6 ? 8 : 9) + '" font-weight="600" fill="#13294B">' + esc(plainName(items[k] || '')).slice(0, 40) + '</text>'; }
+    return '<svg class="pd-art" data-art="journey:" viewBox="0 0 300 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + s + '<path d="M40 70C80 40 110 120 150 110s70-70 125-50" fill="none" stroke="#FF5F05" stroke-width="4"/></svg>';
+  }
+  // a QR code: a real one for an address (when the QR script is on the page), or the drawn placeholder
+  function pgQr(url) {
+    if (url && window.CIQR) { try { return '<span class="pd-qrc pd-qrr">' + window.CIQR(String(url), { label: 'QR code: ' + esc(url) }).replace('fill="#000"', 'fill="#13294B"') + '</span>'; } catch (e) {} }
+    return null;
+  }
+
   // the example portfolio, laid out like a product booklet or an editorial magazine:
   // full-bleed images with text on top, galleries of versions, sketch progressions, splits and statement pages
   function pgDoc(P, F) {
     var keys = ['lead', 'range', 'relevant', '', 'ongoing'], pg = 0;
-    var sec = function (key, inner, cls, proj) { pg++; return '<section class="rd-sec' + (cls ? ' ' + cls : '') + '" data-sec="' + key + '" data-folio="' + (pg > 1 ? T('Portfolio guide|Example pages › Your name in page footers', 'Your Name · ') + (proj ? '01 ' + P.title : 'Portfolio') + ' · ' + String(pg).padStart(2, '0') : '') + '">' + inner + '</section>'; };
+    var sec = function (key, inner, cls, proj) { pg++; return '<section class="rd-sec' + (cls ? ' ' + cls : '') + '" data-sec="' + key + '" data-folio="' + (pg > 1 ? T('Portfolio guide|Example pages › Your name in page footers', 'Your Name · ') + (proj ? '01 ' + P.title : 'Portfolio') + ' · ' + String(pg).padStart(2, '0') : '') + '"' + (pg > 1 ? ' data-proj="' + (proj ? '01 ' + P.title : 'Portfolio') + '"' : '') + '>' + inner + '</section>'; };
     var last = String(4 + P.stages.length).padStart(2, '0');
-    var donut = function (pct) { var r = 15.9, c = 2 * Math.PI * r; return '<svg class="st-donut" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="' + r + '" fill="none" stroke="#D5DBE5" stroke-width="6"/><circle cx="20" cy="20" r="' + r + '" fill="none" stroke="#FF5F05" stroke-width="6" stroke-dasharray="' + (c * pct / 100).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 20 20)"/></svg>'; };
+    var donut = pgDonut;
     var qr = function () { var q = '', k, x, y; for (y = 0; y < 21; y++) for (x = 0; x < 21; x++) { var fin = (x < 7 && y < 7) || (x > 13 && y < 7) || (x < 7 && y > 13); if (fin) { var lx = x % 14, ly = y % 14; lx = x > 13 ? x - 14 : x; ly = y > 13 ? y - 14 : y; if (lx === 0 || lx === 6 || ly === 0 || ly === 6 || (lx > 1 && lx < 5 && ly > 1 && ly < 5)) q += '<rect x="' + x + '" y="' + y + '" width="1" height="1"/>'; } else if (((x * 7 + y * 13 + x * y) % 5) < 2) q += '<rect x="' + x + '" y="' + y + '" width="1" height="1"/>'; } return '<svg class="pd-qrc" viewBox="-1 -1 23 23" aria-hidden="true"><rect x="-1" y="-1" width="23" height="23" fill="#fff"/><g fill="#13294B">' + q + '</g></svg>'; };
     var ul = function (l, k) { return '<ul data-k="' + (k || 'list') + '">' + l.map(function (r) { return '<li>' + r + '</li>'; }).join('') + '</ul>'; };
     var fig = function (a, n, cap, cls) { return '<figure' + (cls ? ' class="' + cls + '"' : '') + '>' + pgArt(a, n) + (cap ? '<figcaption>' + cap + '</figcaption>' : '') + '</figure>'; };
@@ -2296,12 +2113,7 @@ window.CI_SITE = function (CI_IN) {
         } else if (b.t === 'gal') {
           out += '<div class="pd-gal ' + (b.eq ? 'eq' : 'g' + b.items.length) + '" data-k="' + vk + '">' + b.items.map(function (it, n) { return fig(it[0], n + bi, it[1]); }).join('') + '</div>';
         } else if (b.t === 'prog') {
-          var wn = function (kd, q) { return kd === 'wire' ? q + 100 : q; };
-          var r = ''; for (var k = 0; k < 12; k++) r += '<span class="sk-r">' + pgArt(b.rough, wn(b.rough, k)) + '</span>';
-          out += '<div class="pd-sk"><svg class="sk-flow" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M30 36C36 44 30 52 26 58M40 70C46 64 48 56 52 50" fill="none" stroke="#FF5F05" stroke-width=".6" stroke-dasharray="1.6 1.6" vector-effect="non-scaling-stroke"/></svg>' +
-            '<div class="sk-g sk-rough" data-k="rough">' + r + '<p>' + b.caps[0] + '</p></div>' +
-            '<div class="sk-g sk-mid" data-k="mid"><span class="sk-m">' + pgArt(b.mid, wn(b.mid, 1)) + '</span><span class="sk-m">' + pgArt(b.mid, wn(b.mid, 2)) + '</span><span class="sk-m">' + pgArt(b.mid, wn(b.mid, 3)) + '</span><p>' + b.caps[1] + '</p></div>' +
-            '<div class="sk-g sk-final" data-k="final">' + pgArt(b.fin, wn(b.fin, 0)) + '<p>' + b.caps[2] + '</p></div></div>';
+          out += pgProg(b);
         } else if (b.t === 'state') {
           out += '<div class="pd-split pd-stsplit' + (b.flip ? ' flip' : '') + '"><div data-k="frames">' + fig(b.art, bi, b.cap) + '</div><div class="pd-split-t">' + (bi === 0 ? '<h5>' + label + '</h5>' : '') + '<p class="pd-state" data-k="text">' + b.text + '</p>' + (b.list ? ul(b.list) : '') + '</div></div>';
         } else if (b.t === 'stat') {
@@ -2328,7 +2140,7 @@ window.CI_SITE = function (CI_IN) {
         } else if (b.t === 'personas') {
           out += '<div class="pd-pers" data-k="frames">' + b.items.map(function (p, q) { return '<div class="ps-c"><span class="ps-a" style="background:' + ['#FF5F05', '#13294B', '#D5DBE5'][q % 3] + '"></span><b>' + p[0] + '</b><p>' + p[1] + '</p><p class="ps-n">' + p[2] + '</p></div>'; }).join('') + '</div>';
         } else if (b.t === 'timeline') {
-          out += '<div class="pd-tl" data-k="frames">' + b.items.map(function (p, q) { return '<div><i style="background:' + ['#D5DBE5', '#FF5F05', '#FFE3D2', '#13294B'][q % 4] + '"></i><small>' + p[0] + '</small><b>' + p[1] + '</b><p>' + p[2] + '</p></div>'; }).join('') + '</div>';
+          out += pgTl(b.items);
         } else if (b.t === 'kpi') {
           var mx = Math.max.apply(null, b.bars), bw = 100 / b.bars.length;
           out += '<div class="pd-kpi" data-k="frames"><div class="kp-n">' + b.items.map(function (p) { return '<div><b>' + p[0] + '</b><span>' + p[1] + '</span></div>'; }).join('') + '</div><figure class="kp-c"><svg viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true">' + b.bars.map(function (v, q) { var h = v / mx * 44; return '<rect x="' + (q * bw + bw * .18).toFixed(1) + '" y="' + (48 - h).toFixed(1) + '" width="' + (bw * .64).toFixed(1) + '" height="' + h.toFixed(1) + '" fill="' + (q === b.bars.length - 1 ? '#FF5F05' : '#13294B') + '"/>'; }).join('') + '<path d="M0 48h100" stroke="#13294B" stroke-width=".4"/></svg><figcaption>' + b.lab + '</figcaption></figure></div>';
@@ -2370,13 +2182,12 @@ window.CI_SITE = function (CI_IN) {
      measured, or a type whose data hasn't loaded yet, is drawn by the code alone. ?pglayout=classic turns it off. */
   var PGL = CI.pgLayout || null, PGL_DATA = (PGL && PGL.ex) || {}, PGL_WAIT = {};
   var PGL_ON = !!(PGL && PGL.mode !== 'classic' && QS.get('pglayout') !== 'classic');
-  var PGP_KEY = { id: 'Portfolio guide|Product Design example', gd: 'Portfolio guide|Branding example', cmf: 'Portfolio guide|CMF example', mkt: 'Portfolio guide|Marketing example', uiux: 'Portfolio guide|UI/UX example', svc: 'Portfolio guide|Service Design example' };
   function pgKeyOf(P) { for (var k in PGP) if (PGP[k] === P) return k; return 'id'; }
   function pgTextSig(el) { var t = el.textContent.replace(/\uE000\d+\uE001|\uE002/g, '').replace(/\s+/g, ' ').trim(), h = 5381; for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); }
   // the layout for a type and format: its pages by id (defaults, then saved changes and added pages) and their order
   function pgLayData(k, F) {
     if (!PGL_ON) return null;
-    var d = PGL_DATA[k]; if (!d) { pgLayLoad(k); return null; }
+    var bk = PGT_BASE[k] || k, d = PGL_DATA[bk]; if (!d) { pgLayLoad(bk); return null; }
     var base = d[F]; if (!base || !Array.isArray(base.pages)) return null;
     var sv = (PGL.saved && PGL.saved[k] && PGL.saved[k][F]) || {}, svp = sv.pages || {}, pages = {}, ids = [];
     base.pages.forEach(function (p) { pages[p.id] = svp[p.id] ? Object.assign({ saved: true }, svp[p.id]) : p; ids.push(p.id); });
@@ -2390,7 +2201,7 @@ window.CI_SITE = function (CI_IN) {
     if (PGL_WAIT[k] || !PGL || !PGL.url || !window.fetch) return; PGL_WAIT[k] = 1;
     fetch(PGL.url + 'pg-layout-' + encodeURIComponent(k) + '.json' + (PGL.v ? '?ver=' + encodeURIComponent(PGL.v) : ''), { credentials: 'same-origin' })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function (d) { PGL_DATA[k] = d; if (!EDIT && pgK() === k) pgRedraw(); }).catch(function () {});
+      .then(function (d) { PGL_DATA[k] = d; if (!EDIT && (pgK() === k || PGT_BASE[pgK()] === k)) pgRedraw(); }).catch(function () {});
   }
   /* A frame's own content (1.14.0), when it has one instead of a block the code draws (c.k):
      text, list, quote, stat, color, art (a drawing from pgArt), image (from the Media Library) or html (a block copied
@@ -2403,7 +2214,7 @@ window.CI_SITE = function (CI_IN) {
     return '<img data-ci="' + esc(encodeURIComponent(JSON.stringify(c))) + '" src="' + esc(src) + '"' + (set ? ' srcset="' + esc(set) + '" sizes="' + Math.max(80, Math.round(wpx * 1.5)) + 'px"' : '') + ' alt="' + esc(c.alt || '') + '" loading="lazy" decoding="async" style="object-fit:' + (c.fit === 'contain' ? 'contain' : 'cover') + ';object-position:' + fx + '% ' + fy + '%' + (z > 1 && c.fit !== 'contain' ? ';transform:scale(' + z + ');transform-origin:' + fx + '% ' + fy + '%' : '') + '">';
   }
   /* Smart blocks (1.15.0): the sketch progression, a timeline or the QR code, as the code draws them for this design
-     type (or, if it has none, the first type that does). Their own settings come later (phase 4). */
+     type (or, if it has none, the first type that does). With settings of their own (1.17.0), pfSmartC() below. */
   var PF_SMART_SEL = { prog: '.pd-sk', tl: '.pd-tl', qr: '[data-k="qr"]' }, PF_SMART = {}, PF_CUR = { P: null, F: 'web' };
   function pfSmart(kind) {
     var sel = PF_SMART_SEL[kind]; if (!sel || typeof document === 'undefined') return '<div class="pf"></div>';
@@ -2415,6 +2226,25 @@ window.CI_SITE = function (CI_IN) {
     }
     return '<div class="pf"></div>';
   }
+  // a smart block with its own settings (1.17.0): counts and captions, timeline items, the address a QR code points to
+  function pgBlockOf(t) {
+    var k0 = PF_CUR.P ? pgKeyOf(PF_CUR.P) : 'id', ks = [k0].concat(Object.keys(PGP).filter(function (k) { return k !== k0; })), hit = null;
+    ks.some(function (k) { return (PGP[k].stages || []).some(function (st) { return ((st[4] || {}).blocks || []).some(function (b) { if (b && b.t === t) { hit = b; return true; } return false; }); }); });
+    return hit;
+  }
+  function pfSmartDef(kind) {
+    var b = pgBlockOf(kind === 'tl' ? 'timeline' : kind);
+    if (kind === 'prog') return { caps: (b && b.caps || ['', '', '']).slice(0, 3), nr: 12, nm: 3 };
+    if (kind === 'tl') return { items: JSON.parse(JSON.stringify(b ? b.items : [['Week 1', 'First', 'What happened'], ['Week 2', 'Next', 'What happened']])) };
+    return { url: '' };
+  }
+  function pfSmartC(c) {
+    var s = String(c.s || ''), tag = function (h) { return h.replace(/^<(\w+)/, '<$1 data-smart="' + s + '"').replace(/ data-k="[^"]*"/, ''); };
+    if (s === 'prog' && (Array.isArray(c.caps) || c.nr || c.nm)) { var b = pgBlockOf('prog') || { rough: 'rough', mid: 'sketch2', fin: 'refined', caps: [] }; return tag(pgProg({ rough: b.rough, mid: b.mid, fin: b.fin, caps: Array.isArray(c.caps) ? c.caps : b.caps, nr: c.nr, nm: c.nm })); }
+    if (s === 'tl' && Array.isArray(c.items)) return tag(pgTl(c.items));
+    if (s === 'qr' && c.url) { var q = pgQr(c.url); if (q) return '<div data-smart="qr">' + q + '</div>'; }
+    return pfSmart(s);
+  }
   function pfArt(html) { return String(html).replace(/<i data-art="([a-z0-9]+):(-?\d*)"(?: [^>]*)?><\/i>/g, function (m, kd, n) { return pgArt(kd, n === '' ? undefined : +n); }); }
   function pfHtml(c, wpx) {
     var cap = c.cap ? '<figcaption>' + c.cap + '</figcaption>' : '', st = PF_TEXT[c.st] || PF_TEXT.body, inv = c.inv ? ' pf-inv' : '', al = /^(center|right)$/.test(c.al) ? ' pf-' + c.al : '';
@@ -2422,10 +2252,10 @@ window.CI_SITE = function (CI_IN) {
       case 'text': return '<' + st[0] + ' class="pf pf-text ' + st[1] + inv + al + '">' + (c.html || '') + '</' + st[0] + '>';
       case 'list': return '<ul class="pf pf-list ' + (c.st === 'lead' ? 'pd-lede' : '') + inv + '">' + (Array.isArray(c.items) ? c.items : []).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
       case 'quote': return '<blockquote class="pf pd-quote' + inv + '">' + (c.html || '') + '</blockquote>';
-      case 'stat': return '<div class="pf pd-stat pf-stat' + inv + '"><b>' + (c.num || '') + '</b><span>' + (c.html || '') + '</span></div>';
+      case 'stat': return '<div class="pf pd-stat pf-stat' + inv + (c.pct != null && c.pct !== '' ? ' pf-pct' : '') + '"><b>' + (c.num || '') + '</b><span>' + (c.html || '') + '</span>' + (c.pct != null && c.pct !== '' ? pgDonut(Math.max(0, Math.min(100, +c.pct || 0))) : '') + '</div>';
       case 'color': return '<div class="pf pf-color" style="background:' + (PF_COLORS[c.col] || PF_COLORS.tint) + '"></div>';
-      case 'smart': return pfSmart(String(c.s || ''));
-      case 'art': return '<figure class="pf pf-art">' + pgArt(String(c.art || 'render'), c.n == null ? undefined : +c.n) + cap + '</figure>';
+      case 'smart': return pfSmartC(c);
+      case 'art': return '<figure class="pf pf-art">' + (c.art === 'journey' && Array.isArray(c.items) && c.items.length ? pgJourney(c.items) : pgArt(String(c.art || 'render'), c.n == null ? undefined : +c.n)) + cap + '</figure>';
       case 'image': return '<figure class="pf pf-img">' + (c.url ? pfImg(c, wpx) : '<span class="pf-empty">Image</span>') + cap + '</figure>';
       case 'html': return pfArt(c.html || '<div></div>').replace(/<img data-ci="([^"]*)"\s*\/?>/g, function (m, a) { try { return pfImg(JSON.parse(decodeURIComponent(a)), wpx); } catch (e) { return ''; } });
     }
@@ -2454,14 +2284,14 @@ window.CI_SITE = function (CI_IN) {
       }
       body.appendChild(sec); // in the saved order
       if (!Array.isArray(pg.frames) || !pg.frames.length) return;
-      if (pg.own) { if (pg.cls != null) sec.className = 'rd-sec' + (pg.cls ? ' ' + String(pg.cls).replace(/[^\w -]/g, '') : ''); sec.innerHTML = ''; }
+      if (pg.own || pg.rep) { if (pg.cls != null) sec.className = 'rd-sec' + (pg.cls ? ' ' + String(pg.cls).replace(/[^\w -]/g, '') : ''); sec.innerHTML = ''; }
       if (!pg.saved && pg.tx && pgTextSig(sec) !== pg.tx) return; // edited wording: the code drawing
-      var kids = pg.kids || {}, ok = pg.add || pg.own || Object.keys(kids).every(function (p) { var c = p === '' ? sec : at(sec, p); return c && c.children.length === kids[p]; });
+      var kids = pg.kids || {}, ok = pg.add || pg.own || pg.rep || Object.keys(kids).every(function (p) { var c = p === '' ? sec : at(sec, p); return c && c.children.length === kids[p]; });
       var els = pg.frames.map(function (f) { return f.c || f.del ? (f.src ? at(sec, f.src) : true) : at(sec, f.src); });
       var nears = pg.frames.map(function (f) { return f.c && !f.src && f.near ? at(sec, f.near) : null; }); // copies sit beside their original
       if (!ok || els.some(function (e, n) { return !e && !(pg.frames[n].c && !pg.frames[n].src); })) return;
       sec.classList.add('lay'); sec.style.height = (+pg.h).toFixed(2) + 'px';
-      Object.keys(kids).forEach(function (p) { if (p !== '' && !pg.add) { var x = at(sec, p); if (x) x.classList.add('lay-x'); } });
+      Object.keys(kids).forEach(function (p) { if (p !== '' && !pg.add && !pg.rep) { var x = at(sec, p); if (x) x.classList.add('lay-x'); } });
       var pw = F === 'pdf' ? 610 : 612;
       pg.frames.forEach(function (f, n) {
         var e = els[n];
@@ -2480,14 +2310,28 @@ window.CI_SITE = function (CI_IN) {
         e.style.cssText += ';position:absolute;left:' + n4(f.x) + '%;' + v + ';width:' + n4(f.w) + '%;' + (f.fit ? '' : 'height:' + n4(f.h) + '%;') + 'margin:0;box-sizing:border-box' + (f.z ? ';z-index:' + (+f.z | 0) : '') + (f.hide ? ';display:none' : '');
       });
     });
-    // PDF page numbers follow the pages as laid out
-    var num = 0;
+    // the master (1.17.0): each page's footer line (name, project, page number), numbered as the pages are laid out;
+    // a page can turn it off (nm: 1), or on (nm: 0) where the code leaves it off (the opening page)
+    var M = pgMaster(F), num = 0, last = '';
     Array.prototype.forEach.call(body.querySelectorAll(':scope > .rd-sec'), function (s) {
-      num++; var fo = s.dataset.folio || ''; if (!fo) return;
-      if (fo === 'x') { var prev = s.previousElementSibling; fo = prev && prev.dataset.folio ? prev.dataset.folio : T('Portfolio guide|Example pages › Your name in page footers', 'Your Name · ') + 'Portfolio · 00'; }
-      s.dataset.folio = fo.replace(/\d+$/, String(num).padStart(2, '0'));
+      num++; var fo = s.dataset.folio || '', lp = L.pages[s.dataset.pg || s.dataset.sec] || {}, proj = s.dataset.proj;
+      if (proj) last = proj; else proj = last || 'Portfolio';
+      var off = lp.nm === 1 || lp.nm === '1' ? true : lp.nm === 0 || lp.nm === '0' ? false : !fo;
+      if (!M.on || off) { s.dataset.folio = ''; return; }
+      var n2 = String(num).padStart(2, '0');
+      s.dataset.folio = M.std && M.nm && M.pj && M.pn ? M.raw + proj + ' · ' + n2 : [M.nm ? M.name : '', M.pj ? proj : '', M.pn ? n2 : ''].filter(Boolean).join(' · ');
+      if (F === 'web' || M.pos !== 'bl') s.dataset.mpos = M.pos;
     });
     return tp.innerHTML;
+  }
+  // the master for a format: saved settings over the defaults (the PDF's footer as it was; none on the website)
+  function pgMaster(F) {
+    var sv = (PGL && PGL.saved && PGL.saved._master && PGL.saved._master[F]) || {}, raw = TR('Portfolio guide|Example pages › Your name in page footers', 'Your Name · ');
+    var m = { on: F === 'pdf', name: raw.replace(/\s*[·|•–-]?\s*$/, ''), raw: raw, std: typeof sv.name !== 'string', nm: true, pj: true, pn: true, pos: 'bl' };
+    ['on', 'nm', 'pj', 'pn'].forEach(function (k) { if (sv[k] != null) m[k] = !!+sv[k]; });
+    if (typeof sv.name === 'string') m.name = sv.name;
+    if (/^(bl|bc|br|tl|tc|tr)$/.test(sv.pos || '')) m.pos = sv.pos;
+    return m;
   }
   // a type's layout arrived after its pages were drawn: draw them again in place (they look the same)
   function pgRedraw() {
@@ -2532,7 +2376,7 @@ window.CI_SITE = function (CI_IN) {
     PG = pgSteps(P);
     return '<div class="rg" id="pg">' +
       '<div class="rg-top" id="pg-top"><div class="rg-count"><span class="eyebrow" id="pg-count" aria-live="polite"></span><div class="rg-bar" aria-hidden="true"><span id="pg-bar"></span></div>' +
-      '<div class="rg-prog pg-types" role="group" aria-label="Design type">' + PG_TYPES.map(function (t) { return '<button type="button" data-action="pg-prog" data-p="' + t[0] + '" aria-pressed="' + (pgK() === t[0]) + '" title="' + t[1] + '"><span class="pl-l">' + t[1] + '</span><span class="pl-s">' + t[2] + '</span></button>'; }).join('') + '</div>' +
+      '<div class="rg-prog pg-types" role="group" aria-label="Design type">' + PG_SHOW.map(function (t) { return '<button type="button" data-action="pg-prog" data-p="' + t[0] + '" aria-pressed="' + (pgK() === t[0]) + '" title="' + t[1] + '"><span class="pl-l">' + t[1] + '</span><span class="pl-s">' + t[2] + '</span></button>'; }).join('') + '</div>' +
       '<div class="rg-prog rg-fmt" role="group" aria-label="Portfolio format">' + [['web', 'Website', 'Web'], ['pdf', 'PDF', 'PDF']].map(function (f) { return '<button type="button" data-action="pg-fmt" data-f="' + f[0] + '" aria-pressed="' + (F === f[0]) + '"><span class="pl-l">' + f[1] + '</span><span class="pl-s">' + f[2] + '</span></button>'; }).join('') + '</div></div>' +
       '<ol class="rg-steps" id="pg-steps" aria-label="Jump to a step">' + PG.map(function (s, i) { return '<li><button type="button" data-action="pg-go" data-i="' + i + '"><span class="rg-num">' + String(i).padStart(2, '0') + '</span><span class="rg-lbl">' + esc(plainName(s.n)) + '</span></button></li>'; }).join('') + '</ol></div>' +
       '<div class="rg-body"><div class="rg-flow" id="pg-flow">' + PG.map(function (s, i) { return '<section class="rg-step" id="pg-s' + i + '" data-i="' + i + '" aria-labelledby="pg-h' + i + '">' + pgStepHtml(s, i, P, F) + '</section>'; }).join('') + '</div>' +
@@ -2643,7 +2487,7 @@ window.CI_SITE = function (CI_IN) {
     }, RM ? 0 : 220);
   }
   function pgSetProg(k) {
-    if (!PGP[k] || k === pgK()) return;
+    if (!pgOk(k) || k === pgK()) return;
     S.pgType = k; store.set('ci-pg-type', k); pgRebuild();
   }
   function pgSetFmt(f) {
@@ -3178,6 +3022,7 @@ window.CI_SITE = function (CI_IN) {
         return { html: html, log: KEYLOG };
       },
       progs: function (kind) { return kind === 'resume' ? Object.keys(RGP).map(function (k) { return [k, RGP[k].label]; }) : PG_TYPES.map(function (t) { return [t[0], t[1]]; }); },
+      pgTypes: function () { return PG_TYPES.map(function (t) { return { k: t[0], name: plainName(t[1]), short: plainName(t[2]), hide: !!PGT_HIDE[t[0]], base: PGT_BASE[t[0]] || t[0], added: !!PGT_BASE[t[0]], key: PGP_KEY[t[0]] }; }); },
       step: function (kind, st, i, total, prog, fmt, exK) {
         STEP_TOTAL = total || 0; if (exK != null) S.rgEx = exK;
         var m = CI.mark ? markDeep(st, '@step', [], st) : st;
@@ -3192,6 +3037,8 @@ window.CI_SITE = function (CI_IN) {
       pgPages: function (prog) { var P = PGP[prog] || PGP.id, n = { head: 'Opening page', grid: 'Contents', cover: 'Project cover', outcome: 'Outcome', about: 'About', end: 'Closing page' }; P.stages.forEach(function (st) { n[st[0]] = plainName(st[1]); }); return n; },
       exHtml: function (prog, k) { var P = RGP[prog] || RGP.id, e = P.ex[k] || P.ex[0]; return e[1].map(function (p) { return p[0] ? '<span class="seg s' + p[0] + '">' + esc(p[1]) + '</span>' : esc(p[1]); }).join(''); },
       resumeLayout: function (prog, all) { var keep = CI.resumeLayout; CI.resumeLayout = all || {}; var L = rsLayout(prog); CI.resumeLayout = keep; return L; },
+      pgMaster: function (F) { return pgMaster(F === 'pdf' ? 'pdf' : 'web'); },
+      pgSmartDef: function (kind, prog) { var keep = PF_CUR; PF_CUR = { P: PGP[prog] || PGP.id, F: 'web' }; var d = pfSmartDef(kind); PF_CUR = keep; return d; },
       pgEx: function (prog) { var k = PGP[prog] ? prog : 'id'; return { key: PGP_KEY[k], v: JSON.parse(JSON.stringify(PGP[k])) }; },
       processSteps: function (prog) { return (PGP[prog] || PGP.id).stages.map(function (s) { return s[1]; }); },
       defaults: { resume: RG, portfolio: PG_OPEN.concat([{ process: true }], PG_CLOSE) }

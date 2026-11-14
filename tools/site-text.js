@@ -6,6 +6,7 @@
  * The defaults live in the code, next to where they're used:
  *   site.js:  T('Group|Label', 'Default text')   and   TD('Group|Label', [ ...list or object... ], meta)
  *   PHP:      ci_t( 'Group|Label', 'Default text' )
+ *   assets/data/pg-examples.json: the portfolio guide's other design types' examples (listed after the Product Design one)
  * The key is also the label people see in the side panel.
  * Renaming a key orphans any edit saved under the old one, so rename with care.
  *
@@ -55,6 +56,14 @@ for (const rel of JS) {
     if (m[2] !== 'TD' && typeof d !== 'string') throw new Error(where + ': T() default must be text');
     add(k, d, meta, where);
   }
+}
+// the portfolio guide's other examples (1.17.0), in the list right after the Product Design one, where they used to be
+{
+  const ex = JSON.parse(fs.readFileSync(path.join(ROOT, 'careers-industry/assets/data/pg-examples.json'), 'utf8')).types || [];
+  const at = fields.findIndex((f) => f.k === 'Portfolio guide|Product Design example');
+  const more = [];
+  ex.forEach((x) => { if (seen.has(x.key)) throw new Error('pg-examples.json: "' + x.key + '" is also in the code'); seen.set(x.key, x.ex); more.push({ k: x.key, d: x.ex }); });
+  fields.splice(at < 0 ? fields.length : at + 1, 0, ...more);
 }
 const unq = (x) => x.replace(/\\(['\\])/g, '$1');
 for (const rel of PHP) {

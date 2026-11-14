@@ -65,7 +65,11 @@ add_action( 'init', function () {
 function ci_clean_t( $t ) {
 	$f = ci_text_fields(); $out = [];
 	foreach ( (array) $t as $k => $v ) {
-		if ( ! isset( $f[ $k ] ) ) continue;
+		if ( ! isset( $f[ $k ] ) ) {
+			// a design type added in the layout editor (1.17.0): its example, shaped like the Product Design one
+			if ( function_exists( 'ci_pg_added_key' ) && ci_pg_added_key( $k ) && isset( $f['Portfolio guide|Product Design example'] ) && is_array( $v ) ) { $c = ci_text_clean( $v, true, $f['Portfolio guide|Product Design example']['d'] ); if ( is_array( $c ) && isset( $c['stages'] ) ) $out[ $k ] = $c; }
+			continue;
+		}
 		if ( $k === 'Text section|Button link' ) { $u = esc_url_raw( (string) $v ); if ( $u !== '' ) $out[ $k ] = $u; continue; }
 		$c = ci_text_clean( $v, $f[ $k ]['html'], $f[ $k ]['d'] );
 		if ( $c !== null && gettype( $c ) === gettype( $f[ $k ]['d'] ) ) $out[ $k ] = $c;
@@ -143,6 +147,7 @@ add_action( 'enqueue_block_editor_assets', function () {
 	// the portfolio guide's layouts, all of them, when the Portfolio page is open
 	$pid = (int) ( $GLOBALS['post']->ID ?? 0 );
 	if ( $pid && function_exists( 'ci_gl_front' ) && ( $views[ $pid ] ?? '' ) === 'portfolio' ) $base['pgLayout'] = ci_gl_front( $pid, true );
+	if ( function_exists( 'ci_pg_words' ) ) $base['pgWords'] = ci_pg_words();
 	// the site's styles, for previews drawn outside the canvas (the resume layout window)
 	$css = []; foreach ( [ 'assets/css/fonts.css', 'assets/css/site.css' ] as $rel ) { $x = ci_asset( $rel ); $css[] = add_query_arg( 'ver', $x[1], $x[0] ); }
 	if ( ! ci_has_local_inter() ) array_unshift( $css, 'https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap' );

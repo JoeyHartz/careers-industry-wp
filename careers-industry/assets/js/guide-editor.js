@@ -1,4 +1,4 @@
-/*! Careers & Industry: portfolio guide layout editor (phase 2a 1.13.0, phase 2b 1.14.0).
+/*! Careers & Industry: portfolio guide layout editor (1.13.0; content 1.14.0; steps 1.16.0; design types, masters, history 1.17.0).
  * Loaded only when "Edit layouts" is pressed on the Portfolio guide section. Shows one example page at a time, drawn by
  * the site's own code from layout data (inc/guide-layout.md): its blocks can be moved, resized, edited, added, copied
  * and removed, and pages added, copied, reordered and removed. Changes are a draft of the Portfolio page's
@@ -100,10 +100,16 @@
     var snapAll = function () { return JSON.stringify([D.current, TT.current, SH.current]); };
     var vs = useState(0), ver = vs[0], bump = function () { vs[1](function (n) { return n + 1; }); };
     var ts = useState('id'), type = ts[0], fs = useState(p.fmt === 'pdf' ? 'pdf' : 'web'), fmt = fs[0];
-    var defsF = function (F, T) { return (((p.defaults || {})[T || type] || {})[F || fmt] || {}).pages || []; }, defPages = defsF();
+    // design types (1.17.0): a type added here starts from another type's default layouts (the 5th part of its row)
+    var TKEY = 'Portfolio guide|Design types', exKey = function (k) { return 'Portfolio guide|Example: ' + k; };
+    var baseOf = function (T) { var rows = TT.current && TT.current[TKEY], r = Array.isArray(rows) ? rows.filter(function (x) { return x && x[0] === T; })[0] : null; return r && r[4] ? r[4] : T; };
+    var defsF = function (F, T) { return (((p.defaults || {})[baseOf(T || type)] || {})[F || fmt] || {}).pages || []; }, defPages = defsF();
     var pgs = useState(defPages[0] ? defPages[0].id : ''), pid = pgs[0];
     var mds = useState('layout'), md = mds[0], sts = useState(1), stp = sts[0], pks = useState(false), picking = pks[0], pls = useState(false), playing = pls[0], rms = useState(false), rmAsk = rms[0];
     var nst = useState(''), newName = nst[0], nsa = useState(false), toAll = nsa[0], smu = useState({}), sameUI = smu[0];
+    // 1.17.0: the side panel can show design types, the master or the history instead; copying a page from another example
+    var sps = useState(''), side = sps[0], cps = useState(''), cpFrom = cps[0], ntn = useState(''), ntName = ntn[0], nts = useState(''), ntShort = nts[0], ntf = useState(''), ntFrom = ntf[0];
+    var tds = useState(''), tDel = tds[0], hss = useState(null), hist = hss[0], hns = useState(''), histNote = hns[0];
     var mdRef = useRef(md); mdRef.current = md; var stpRef = useRef(stp); stpRef.current = stp; var pickRef = useRef(picking); pickRef.current = picking;
     var ss = useState([]), sel = ss[0], zs = useState('fit'), zoom = zs[0], cs = useState(false), asking = cs[0], rs = useState(false), ready = rs[0];
     var es = useState(-1), editing = es[0], ap = useState(false), artOpen = ap[0], tpl = useState(''), ds = useState(false), delAsk = ds[0], ov = useState([]), over = ov[0], mg = useState([]), stale = mg[0];
@@ -122,27 +128,29 @@
     var stagesNow = function (T) { T = T || type; var L = lib(), c = LIB.current.stg; if (!c[T]) c[T] = L.pgEx(T).v.stages || []; return c[T]; };
     var codeIds = function (T) { return ['head', 'grid', 'cover'].concat(stagesNow(T).map(function (x) { return x[0]; }), ['outcome', 'about', 'end']); };
     var names = lib().pgPages(type) || {};
+    var typesNow = function () { return lib().pgTypes(); };
+    var pickType = function (v) { ts[1](v); ss[1]([]); es[1](-1); cps[1](''); var o = order(fmt, v); pgs[1](o[0] || ''); };
     var store = function (F, T) { T = T || type; F = F || fmt; var d = D.current; d[T] = d[T] || {}; d[T][F] = d[T][F] || {}; d[T][F].pages = d[T][F].pages || {}; return d[T][F]; };
-    var peek = function (F) { return (D.current[type] && D.current[type][F || fmt]) || {}; };
-    var defPage = function (id, F) { return defsF(F).filter(function (x) { return x.id === id; })[0] || null; };
+    var peek = function (F, T) { T = T || type; return (D.current[T] && D.current[T][F || fmt]) || {}; };
+    var defPage = function (id, F, T) { return defsF(F, T).filter(function (x) { return x.id === id; })[0] || null; };
     var stdPage = function (F, T) { // the size of a stage's page in this format
       F = F || fmt; var dp = defsF(F, T), st = dp.filter(function (x) { return ['head', 'grid', 'cover', 'outcome', 'about', 'end'].indexOf(x.id) < 0; })[0] || dp[0];
       return { w: st ? +st.w : (F === 'pdf' ? 610 : 548), h: F === 'pdf' ? (st ? +st.h : 471) : 360 };
     };
-    var getPage = function (id, F) {
-      var sv = (peek(F).pages || {})[id], dp = defPage(id, F); if (sv || dp) return clone(sv || dp);
-      return codeIds().indexOf(id) > -1 ? Object.assign({ id: id, frames: [], code: 1 }, stdPage(F)) : null; // drawn by the code, with no layout yet
+    var getPage = function (id, F, T) {
+      var sv = (peek(F, T).pages || {})[id], dp = defPage(id, F, T); if (sv || dp) return clone(sv || dp);
+      return codeIds(T).indexOf(id) > -1 ? Object.assign({ id: id, frames: [], code: 1 }, stdPage(F, T)) : null; // drawn by the code, with no layout yet
     };
     var isSaved = function (id) { return !!(peek().pages || {})[id]; };
-    var order = function (F) { // page ids in drawing order, as the site lays them out (a stage added since goes after the one before it)
-      var sv = peek(F), svp = sv.pages || {}, ids = defsF(F).map(function (x) { return x.id; }), code = codeIds();
+    var order = function (F, T) { // page ids in drawing order, as the site lays them out (a stage added since goes after the one before it)
+      var sv = peek(F, T), svp = sv.pages || {}, ids = defsF(F, T).map(function (x) { return x.id; }), code = codeIds(T);
       Object.keys(svp).forEach(function (id) { if (ids.indexOf(id) < 0 && svp[id].add) ids.push(id); }); // a step's own page is placed with the code's pages, below
       var o = Array.isArray(sv.order) ? sv.order.filter(function (id) { return ids.indexOf(id) > -1 || (code.indexOf(id) > -1 && svp[id]); }) : [];
       ids.forEach(function (id) { if (o.indexOf(id) < 0) o.push(id); });
       var prev = null; code.forEach(function (id) { if (o.indexOf(id) < 0) o.splice(prev ? o.indexOf(prev) + 1 : 0, 0, id); prev = id; });
       return o.filter(function (id) { var pg = svp[id]; if (pg && pg.del) return false; return (pg && pg.add) || code.indexOf(id) > -1; });
     };
-    var secOf = function (id, F) { var pg = getPage(id, F); return pg ? (pg.add ? pg.sec : id) : id; };
+    var secOf = function (id, F, T) { var pg = getPage(id, F, T); return pg ? (pg.add ? pg.sec : id) : id; };
     var commit = function (fn) {
       H.current.past.push(snapAll()); if (H.current.past.length > HIST) H.current.past.shift(); H.current.future = [];
       var t0 = JSON.stringify(TT.current); fn(D.current); if (JSON.stringify(TT.current) !== t0) LIB.current = null; bump();
@@ -190,7 +198,7 @@
       if (!ready) return;
       var out = [];
       ['web', 'pdf'].forEach(function (F) {
-        var dp = ((p.defaults[type] || {})[F] || {}).pages || [], svp = ((D.current[type] || {})[F] || {}).pages || {};
+        var dp = defsF(F), svp = ((D.current[type] || {})[F] || {}).pages || {};
         var tmp = R.current.d.createElement('div'); tmp.innerHTML = API.lib(TT.current, { mark: false, pgLayout: { mode: 'classic' } }).guideDoc('portfolio', type, F).html;
         dp.forEach(function (pg) { if (svp[pg.id] || !pg.tx) return; var s = tmp.querySelector('.rd-sec[data-sec="' + pg.id + '"]'); if (s && sig(s) !== pg.tx) out.push(F + ':' + pg.id); });
       });
@@ -563,7 +571,7 @@
     var migrate = function () {
       commit(function (d) {
         stale.forEach(function (x) {
-          var F = x.split(':')[0], id = x.split(':')[1], dp = (((p.defaults[type] || {})[F] || {}).pages || []).filter(function (q) { return q.id === id; })[0]; if (!dp) return;
+          var F = x.split(':')[0], id = x.split(':')[1], dp = defsF(F).filter(function (q) { return q.id === id; })[0]; if (!dp) return;
           var tmp = R.current.d.createElement('div'); tmp.innerHTML = API.lib(TT.current, { mark: false, pgLayout: { mode: 'classic' } }).guideDoc('portfolio', type, F).html;
           var sec = tmp.querySelector('.rd-sec[data-sec="' + id + '"]'); if (!sec) return;
           var pg = clone(dp); delete pg.tx;
@@ -652,7 +660,7 @@
       name = String(name || '').trim() || 'New step';
       var key = 's' + uid('').slice(0, 5), anchor = it && it.kind === 'stage' ? stagesNow()[it.i][0] : null, at0 = it && it.kind === 'stage' ? it.i + 1 : stagesNow().length;
       commit(function () {
-        (all ? (p.types || []).map(function (x) { return x[0]; }) : [type]).forEach(function (T) {
+        (all ? typesNow().map(function (x) { return x.k; }) : [type]).forEach(function (T) {
           var ex = lib().pgEx(T), list = ex.v.stages || (ex.v.stages = []), j = -1;
           list.forEach(function (x, k) { if (anchor && x[0] === anchor) j = k + 1; });
           if (T === type) j = at0; else if (j < 0) j = Math.min(at0, list.length);
@@ -745,6 +753,69 @@
       ss[1]([]); pks[1](false);
     };
 
+    // ---- design types (1.17.0): add (a copy of another example), rename, hide and delete ----
+    var rowsNow = function () { var cur = TT.current[TKEY]; return Array.isArray(cur) ? clone(cur) : typesNow().map(function (x) { return [x.k, x.name, x.short]; }); };
+    var slugOf = function (nm) {
+      var b = String(nm).toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^[0-9]+/, '').slice(0, 8) || 'type', used = typesNow().map(function (x) { return x.k; }).concat(['id', 'gd', 'cmf', 'mkt', 'uiux', 'svc', 'all']);
+      var c = b, n = 2; while (used.indexOf(c) > -1 || Object.prototype.hasOwnProperty.call(D.current, c)) c = b + n++; return c;
+    };
+    var addType = function () {
+      var nm = String(ntName).trim(); if (!nm) return;
+      var from = ntFrom || type, src = typesNow().filter(function (x) { return x.k === from; })[0] || typesNow()[0], code = slugOf(nm), ex = lib().pgEx(src.k).v;
+      commit(function (d) {
+        var rows = rowsNow(); rows.push([code, nm, String(ntShort).trim() || nm, '', src.base]); TT.current[TKEY] = rows;
+        TT.current[exKey(code)] = ex; // the example's wording and stages, copied
+        if (d[src.k]) { d[code] = clone(d[src.k]); delete d[code]._master; } // and its layouts in both formats
+      });
+      ntn[1](''); nts[1](''); setTimeout(function () { pickType(code); }, 0);
+    };
+    var editRow = function (k, fn) { commit(function () { var rows = rowsNow(); rows.forEach(function (r) { if (r[0] === k) { while (r.length < 4) r.push(''); fn(r); } }); TT.current[TKEY] = rows; }); };
+    var deleteType = function (k) {
+      commit(function (d) { TT.current[TKEY] = rowsNow().filter(function (r) { return r[0] !== k; }); delete TT.current[exKey(k)]; delete d[k]; });
+      tds[1](''); if (type === k) setTimeout(function () { var t0 = typesNow()[0]; if (t0) pickType(t0.k); }, 0);
+    };
+    // ---- copying a page from another example: the matching page (the same page, or the stage in the same place) ----
+    var matchIn = function (T) {
+      if (!T || T === type) return null;
+      var o = order(fmt, T); if (o.indexOf(pid) > -1) return pid;
+      var mine = stagesNow().map(function (x) { return x[0]; }), theirs = stagesNow(T).map(function (x) { return x[0]; }), si = mine.indexOf(secOf(pid));
+      if (si > -1 && theirs[si]) { var hit = o.filter(function (id) { return secOf(id, fmt, T) === theirs[si]; })[0]; if (hit) return hit; }
+      return null;
+    };
+    var copyFrom = function (T) {
+      var sid = matchIn(T), sp = sid && getPage(sid, fmt, T); if (!sp || !(sp.frames || []).length) return;
+      var cur = R.current, tmp = cur.d.createElement('div'); tmp.className = 'rd-page pd-page fmt-' + fmt; tmp.style.cssText = 'position:absolute;left:-99999px;top:0'; tmp.innerHTML = lib().guideDoc('portfolio', T, fmt).html; cur.d.body.appendChild(tmp);
+      var sec = tmp.querySelector(secSel(sid)), np = getPage(pid) || { id: pid };
+      np.frames = []; delete np.code; delete np.tx; delete np.kids; if (!np.add) np.rep = 1;
+      np.cls = sec ? String(sec.className).replace(/\b(rd-sec|lay|ge-cur|on|todo|write)\b/g, '').replace(/\s+/g, ' ').trim() : '';
+      np.w = W; np.h = fmt === 'pdf' ? PH : +sp.h || PH;
+      sp.frames.forEach(function (f) {
+        if (f.del) return;
+        var e = null; if (sec) { e = f.id ? sec.querySelector('[data-fid="' + f.id + '"]') : null; if (!e && f.src && !f.c) { e = sec; String(f.src).split('.').forEach(function (i) { e = e && e.children[+i]; }); } }
+        var c = f.c && !f.src ? clone(f.c) : (e ? snapshot(e, sec) : null); if (!c) return;
+        var x = clone(f); delete x.src; delete x.near; delete x.lock; x.id = uid(); x.c = c; np.frames.push(x);
+      });
+      tmp.remove(); setPage(np); ss[1]([]); cps[1]('');
+    };
+    // ---- the master (1.17.0): the footer line on every page of a format ----
+    var masterNow = function () { return lib().pgMaster(fmt); };
+    var setMaster = function (fn) { commit(function (d) { d._master = d._master || {}; d._master[fmt] = d._master[fmt] || {}; fn(d._master[fmt]); }); };
+    var usesMaster = function (pg) { return pg && pg.nm != null ? !+pg.nm : secOf(pid) !== 'head'; };
+    // ---- history (1.17.0): the published versions, from the page's revisions ----
+    var loadHist = function () {
+      hss[1]('loading'); var pidN = wp.data && wp.data.select('core/editor') ? wp.data.select('core/editor').getCurrentPostId() : 0;
+      (wp.apiFetch ? wp.apiFetch({ path: '/ci/v1/guide-history/' + pidN }) : Promise.reject(new Error('no apiFetch'))).then(function (l) { hss[1](Array.isArray(l) ? l : []); }, function () { hss[1]('error'); });
+    };
+    var restoreVer = function (v) {
+      commit(function () {
+        D.current = clone(v.layout && !Array.isArray(v.layout) ? v.layout : {}) || {};
+        TT.current = clone(v.t && !Array.isArray(v.t) ? v.t : {}) || {};
+        SH.current = Array.isArray(v.steps) && v.steps.length ? clone(v.steps) : clone(API.lib(TT.current, { mark: false }).defaults.portfolio);
+      });
+      hns[1]('Restored the version from ' + new Date(v.date).toLocaleString() + '. Press Done, then update the page, to publish it.');
+      setTimeout(function () { var L = typesNow(); if (!L.some(function (x) { return x.k === type; })) pickType(L[0].k); }, 0);
+    };
+
     // ---- side panel ----
     var num = function (label, val, set, unit) {
       return el(C.__experimentalNumberControl || C.TextControl, { label: label, value: Math.round(val * 10) / 10, type: 'number', step: 1, suffix: unit, __nextHasNoMarginBottom: true,
@@ -792,7 +863,45 @@
           el(C.Button, { variant: 'secondary', size: 'small', onClick: function () { replaceArt(sel[0], n, 'image'); } }, 'Image…'),
           el(C.Button, { variant: 'secondary', size: 'small', onClick: function () { ap[1](n); } }, 'Drawing…'));
       }), typeof artOpen === 'number' ? el(ArtPicker, { onPick: function (kd) { replaceArt(sel[0], artOpen, kd); ap[1](false); } }) : null) : null,
-      one.c && k1 === 'html' ? el('p', { className: 'ci-pf-d' }, 'This block is its own copy now: changes to the example in the code won’t reach it.') : null);
+      one.c && k1 === 'html' ? el('p', { className: 'ci-pf-d' }, 'This block is its own copy now: changes to the example in the code won’t reach it.') : null,
+      k1 === 'stat' ? el(C.TextControl, { label: 'Percentage (a ring beside the number)', help: 'Leave it empty for no ring.', type: 'number', min: 0, max: 100, value: one.c.pct == null ? '' : String(one.c.pct), __nextHasNoMarginBottom: true, onChange: function (v) { setC(function (c) { if (v === '' || !isFinite(+v)) delete c.pct; else c.pct = Math.max(0, Math.min(100, +v)); }); } }) : null,
+      smartPanel(one));
+    // a smart block's own settings (1.17.0), and a journey map's stages
+    function smartPanel(f) {
+      var c = f && f.c; if (!c) return null;
+      var items = function (list, n, labels, make, set) {
+        return el('div', null, list.map(function (it, i) {
+          return el('div', { key: i + ':' + list.length, className: 'ge-item' },
+            labels.map(function (lb, j) { return el(LazyText, { key: j + ':' + (n ? it[j] : it), label: lb + ' ' + (i + 1), value: n ? it[j] || '' : it || '', onSave: function (v) { set(function (l) { if (n) l[i][j] = v; else l[i] = v; }); } }); }),
+            el(C.Button, { size: 'small', isDestructive: true, icon: 'trash', label: 'Remove ' + labels[0].toLowerCase() + ' ' + (i + 1), disabled: list.length < 3, onClick: function () { set(function (l) { l.splice(i, 1); }); } }));
+        }), list.length < 8 ? el(C.Button, { variant: 'secondary', size: 'compact', icon: 'plus', onClick: function () { set(function (l) { l.push(make()); }); } }, 'Add one') : null);
+      };
+      if (c.k === 'art' && c.art === 'journey') {
+        if (!Array.isArray(c.items)) return el(C.Button, { variant: 'secondary', onClick: function () { setC(function (x) { x.items = ['Discover', 'Decide', 'Arrive', 'Use', 'Return']; }); } }, 'Name the journey’s stages');
+        return el('div', null, el('h3', null, 'Journey stages'), items(c.items, 0, ['Stage'], function () { return 'New stage'; }, function (fn) { setC(function (x) { fn(x.items); }); }),
+          el(C.Button, { variant: 'link', onClick: function () { setC(function (x) { delete x.items; }); } }, 'Back to the plain drawing'));
+      }
+      if (c.k !== 'smart') return null;
+      var def = API.META.pgSmartDef ? lib().pgSmartDef(c.s, type) : {}, back = el(C.Button, { variant: 'link', onClick: function () { setC(function (x) { ['caps', 'nr', 'nm', 'items', 'url'].forEach(function (k) { delete x[k]; }); }); } }, 'Back to the example’s own');
+      if (c.s === 'prog') {
+        var caps = Array.isArray(c.caps) ? c.caps : def.caps || ['', '', ''];
+        return el('div', null, el('h3', null, 'Sketch progression'),
+          el('div', { className: 'ge-xywh' },
+            num('Rough sketches', c.nr || 12, function (v) { setC(function (x) { x.nr = Math.max(1, Math.min(24, Math.round(v))); }); }),
+            num('Developed', c.nm || 3, function (v) { setC(function (x) { x.nm = Math.max(1, Math.min(6, Math.round(v))); }); })),
+          ['Rough sketches caption', 'Developed caption', 'Final caption'].map(function (lb, i) { return el(LazyText, { key: 'cap' + i + caps[i], label: lb, value: caps[i] || '', onSave: function (v) { setC(function (x) { var l = Array.isArray(x.caps) ? x.caps : caps.slice(); l[i] = v; x.caps = l; }); } }); }),
+          c.caps || c.nr || c.nm ? back : null);
+      }
+      if (c.s === 'tl') {
+        var tl = Array.isArray(c.items) ? c.items : def.items || [];
+        return el('div', null, el('h3', null, 'Timeline'),
+          items(tl, 3, ['When', 'Phase', 'What happened'], function () { return ['Next', 'Phase', 'What happened']; }, function (fn) { setC(function (x) { if (!Array.isArray(x.items)) x.items = clone(tl); fn(x.items); }); }),
+          c.items ? back : null);
+      }
+      if (c.s === 'qr') return el('div', null, el('h3', null, 'QR code'),
+        el(LazyText, { key: 'qr' + (c.url || ''), label: 'Where it points (a web address)', help: 'With an address, it’s a real QR code for it. Empty: a placeholder.', value: c.url || '', onSave: function (v) { setC(function (x) { v = v.trim(); if (v && !/^(https?:\/\/|mailto:)/i.test(v)) v = 'https://' + v; if (v) x.url = v; else delete x.url; }); } }));
+      return null;
+    }
     var selPanel = sel.length ? el('div', { className: 'ge-panel' },
       el('h3', null, sel.length > 1 ? sel.length + ' blocks' : frameName(one, sel[0])),
       one ? el('div', { className: 'ge-xywh' },
@@ -844,6 +953,14 @@
       el(C.SelectControl, { label: 'Add a page after this one', value: tpl[0], __nextHasNoMarginBottom: true, onChange: tpl[1],
         options: [{ value: '', label: 'Blank page' }].concat(ids.map(function (x) { return { value: x, label: 'Copy the layout of: ' + (names[secOf(x)] || x) + (x !== secOf(x) ? ' (added page)' : '') + (x === pid ? ' (this page)' : '') }; })) }),
       el(C.Button, { variant: 'secondary', icon: 'plus', onClick: function () { copyPage(tpl[0] || pid, !tpl[0]); } }, 'Add the page'),
+      (function () { // 1.17.0: the matching page from another example, in place of this one
+        var others = typesNow().filter(function (x) { return x.k !== type; }), T = cpFrom, sid = T ? matchIn(T) : null, sp = sid ? getPage(sid, fmt, T) : null;
+        return el('div', { className: 'ge-copyfrom' },
+          el(C.SelectControl, { label: 'Copy this page from', value: T, __nextHasNoMarginBottom: true, onChange: cps[1], options: [{ value: '', label: 'Another design type…' }].concat(others.map(function (x) { return { value: x.k, label: x.name }; })) }),
+          T ? (sp && (sp.frames || []).length ? el('div', null, el('p', { className: 'ci-pf-d' }, 'Its matching page: ', el('b', null, (lib().pgPages(T) || {})[secOf(sid, fmt, T)] || sid), '. It replaces this page’s blocks (Undo brings them back).'),
+            el(C.Button, { variant: 'secondary', icon: 'download', onClick: function () { copyFrom(T); } }, 'Replace this page with it')) : el('p', { className: 'ci-pf-d' }, 'That example has no matching page with a layout.')) : null);
+      })(),
+      masterNow().on ? el(C.CheckboxControl, { label: 'Footer line from the master', checked: usesMaster(getPage(pid)), __nextHasNoMarginBottom: true, onChange: function (v) { var pg = getPage(pid) || { id: pid, frames: [] }; pg.nm = v ? 0 : 1; setPage(pg); } }) : null,
       isSaved(pid) && !getPage(pid).add ? el(C.Button, { variant: 'link', isDestructive: true, onClick: function () { commit(function () { delete store().pages[pid]; }); ss[1]([]); } }, 'Reset this page to the original') : null,
       lastOfSec ? el('p', { className: 'ci-pf-d' }, 'This is the only page for its step, so it can’t be deleted.') :
         delAsk ? el('div', { className: 'ge-row' }, el('span', null, 'Delete this page?'), el(C.Button, { variant: 'primary', isDestructive: true, size: 'compact', onClick: deletePage }, 'Delete'), el(C.Button, { variant: 'tertiary', size: 'compact', onClick: function () { ds[1](false); } }, 'Keep it'))
@@ -924,6 +1041,55 @@
         el('ol', { className: 'ge-layers ge-steps' }, stepRows)),
       stepPanel, checkPanel);
 
+    // ---- 1.17.0 panels: design types, the master, history ----
+    var TL = side === 'types' ? typesNow() : [], nShown = TL.filter(function (x) { return !x.hide; }).length;
+    var typesPanel = side !== 'types' ? null : el('div', null,
+      el('div', { className: 'ge-panel' },
+        el('h3', null, 'Design types'),
+        el('p', { className: 'ci-pf-d' }, 'The buttons above the portfolio guide, in this order. A hidden type is kept, with its example, but left out of the guide. Changes go live when the page is updated.'),
+        el('ol', { className: 'ge-types' }, TL.map(function (x, i) {
+          return el('li', { key: x.k, className: x.k === type ? 'sel' : '' },
+            el(LazyText, { key: 'tn' + x.k + x.name, label: 'Name', value: x.name, onSave: function (v) { v = v.trim(); if (v) editRow(x.k, function (r) { r[1] = v; }); } }),
+            el(LazyText, { key: 'ts' + x.k + x.short, label: 'Short name (on phones)', value: x.short, onSave: function (v) { v = v.trim(); if (v) editRow(x.k, function (r) { r[2] = v; }); } }),
+            el(C.CheckboxControl, { label: 'Hide it in the guide', checked: x.hide, disabled: !x.hide && nShown < 2, __nextHasNoMarginBottom: true, onChange: function (v) { editRow(x.k, function (r) { r[3] = v ? '1' : ''; }); } }),
+            el('div', { className: 'ge-row' },
+              x.k !== type ? el(C.Button, { variant: 'secondary', size: 'compact', onClick: function () { pickType(x.k); } }, 'Edit its example') : el('span', { className: 'ci-pf-d' }, 'Its example is open.'),
+              el(C.Button, { size: 'small', icon: 'arrow-up-alt2', label: 'Move ' + x.name + ' up', disabled: !i, onClick: function () { commit(function () { var r = rowsNow(), t = r[i]; r[i] = r[i - 1]; r[i - 1] = t; TT.current[TKEY] = r; }); } }),
+              el(C.Button, { size: 'small', icon: 'arrow-down-alt2', label: 'Move ' + x.name + ' down', disabled: i === TL.length - 1, onClick: function () { commit(function () { var r = rowsNow(), t = r[i]; r[i] = r[i + 1]; r[i + 1] = t; TT.current[TKEY] = r; }); } })),
+            !x.added ? el('p', { className: 'ci-pf-d' }, 'A design type that comes with the theme: it can be hidden, not deleted.') :
+              tDel === x.k ? el('div', { className: 'ge-row' }, el('span', null, 'Delete ' + x.name + ', its example and its layouts?'),
+                el(C.Button, { variant: 'primary', isDestructive: true, size: 'compact', onClick: function () { deleteType(x.k); } }, 'Delete'), el(C.Button, { variant: 'tertiary', size: 'compact', onClick: function () { tds[1](''); } }, 'Keep it'))
+                : el(C.Button, { variant: 'link', isDestructive: true, onClick: function () { tds[1](x.k); } }, 'Delete this design type'));
+        }))),
+      el('div', { className: 'ge-panel' },
+        el('h3', null, 'Add a design type'),
+        el(C.TextControl, { label: 'Name', value: ntName, onChange: ntn[1], __nextHasNoMarginBottom: true }),
+        el(C.TextControl, { label: 'Short name (on phones)', help: 'Leave it empty to use the name.', value: ntShort, onChange: nts[1], __nextHasNoMarginBottom: true }),
+        el(C.SelectControl, { label: 'Start from a copy of', value: ntFrom || type, __nextHasNoMarginBottom: true, options: typesNow().map(function (x) { return { value: x.k, label: x.name + ' example' }; }), onChange: ntf[1] }),
+        el(C.Button, { variant: 'primary', icon: 'plus', disabled: !String(ntName).trim(), onClick: addType }, 'Add design type'),
+        el('p', { className: 'ci-pf-d' }, 'It gets a copy of that example: its wording, its steps and its pages in both formats, to change here.')));
+    var M = side === 'master' ? masterNow() : null, POS = [['bl', 'Bottom left'], ['bc', 'Bottom center'], ['br', 'Bottom right'], ['tl', 'Top left'], ['tc', 'Top center'], ['tr', 'Top right']];
+    var masterPanel = !M ? null : el('div', { className: 'ge-panel' },
+      el('h3', null, 'Master: ' + FMT_NAMES[fmt]),
+      el('p', { className: 'ci-pf-d' }, 'The footer line on every ' + FMT_NAMES[fmt] + ' page, in every example: the name, the project and the page number. A page can turn it off under This page.'),
+      el(C.CheckboxControl, { label: 'Show the footer line', checked: M.on, __nextHasNoMarginBottom: true, onChange: function (v) { setMaster(function (m) { m.on = v ? 1 : 0; }); } }),
+      M.on ? el('div', null,
+        el(LazyText, { key: 'mn' + fmt + M.name, label: 'Name', value: M.name, onSave: function (v) { setMaster(function (m) { m.name = v; }); } }),
+        el(C.CheckboxControl, { label: 'The name', checked: M.nm, __nextHasNoMarginBottom: true, onChange: function (v) { setMaster(function (m) { m.nm = v ? 1 : 0; }); } }),
+        el(C.CheckboxControl, { label: 'The project’s number and name', checked: M.pj, __nextHasNoMarginBottom: true, onChange: function (v) { setMaster(function (m) { m.pj = v ? 1 : 0; }); } }),
+        el(C.CheckboxControl, { label: 'The page number', checked: M.pn, __nextHasNoMarginBottom: true, onChange: function (v) { setMaster(function (m) { m.pn = v ? 1 : 0; }); } }),
+        el(C.SelectControl, { label: 'Where', value: M.pos, __nextHasNoMarginBottom: true, options: POS.map(function (x) { return { value: x[0], label: x[1] }; }), onChange: function (v) { setMaster(function (m) { m.pos = v; }); } })) : null,
+      D.current._master && D.current._master[fmt] ? el(C.Button, { variant: 'link', onClick: function () { commit(function (d) { delete d._master[fmt]; if (!Object.keys(d._master).length) delete d._master; }); } }, 'Back to the original footer') : null);
+    var histPanel = side !== 'history' ? null : el('div', { className: 'ge-panel' },
+      el('h3', null, 'History'),
+      el('p', { className: 'ci-pf-d' }, 'Each time the page was updated with a change to the guide: its layouts, steps and examples’ wording. Restoring one brings all of it back here, to check before you publish it.'),
+      histNote ? el(C.Notice, { status: 'success', isDismissible: false }, histNote) : null,
+      hist === 'loading' || hist === null ? el('p', null, el(C.Spinner), ' Loading…') : hist === 'error' ? el(C.Notice, { status: 'error', isDismissible: false }, 'The history couldn’t be loaded. ', el(C.Button, { variant: 'link', onClick: loadHist }, 'Try again')) :
+        !hist.length ? el('p', { className: 'ci-pf-d' }, 'No published versions yet.') :
+          el('ol', { className: 'ge-hist' }, hist.map(function (v, i) {
+            return el('li', { key: v.id }, el('div', null, el('b', null, new Date(v.date).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })), i === 0 ? ' (published now)' : '', el('br'), el('span', { className: 'ci-pf-d' }, v.who + ' · ' + (v.pages ? v.pages + ' page' + (v.pages > 1 ? 's' : '') + ' changed' : 'the original pages'))),
+              el(C.Button, { variant: 'secondary', size: 'compact', onClick: function () { restoreVer(v); } }, 'Restore'));
+          })));
     var nChanged = 0; Object.keys(D.current).forEach(function (t) { ['web', 'pdf'].forEach(function (F) { nChanged += Object.keys((D.current[t] && D.current[t][F] && D.current[t][F].pages) || {}).length; }); });
 
     return el(C.Modal, { title: 'Portfolio guide layouts', isFullScreen: true, isDismissible: false, shouldCloseOnEsc: false, shouldCloseOnClickOutside: false, onRequestClose: function () {}, className: 'ci-rl-modal ge-modal',
@@ -931,15 +1097,17 @@
       el('div', { className: 'ge-top' },
         el('div', { className: 'ge-mode', role: 'group', 'aria-label': 'Edit' },
           [['layout', 'Layout'], ['steps', 'Steps']].map(function (x) { return el(C.Button, { key: x[0], variant: md === x[0] ? 'primary' : 'secondary', 'aria-pressed': md === x[0], onClick: function () { mds[1](x[0]); pks[1](false); pls[1](false); if (x[0] === 'steps') goStep(stI); } }, x[1]); })),
-        el(C.SelectControl, { label: 'Example', value: type, __nextHasNoMarginBottom: true, onChange: function (v) { ts[1](v); ss[1]([]); es[1](-1); var dp = (p.defaults[v] && p.defaults[v][fmt] && p.defaults[v][fmt].pages) || []; pgs[1](dp[0] ? dp[0].id : ''); },
-          options: (p.types || []).map(function (t) { return { value: t[0], label: t[1] }; }) }),
+        el(C.SelectControl, { label: 'Example', value: type, __nextHasNoMarginBottom: true, onChange: function (v) { pickType(v); },
+          options: typesNow().map(function (t) { return { value: t.k, label: t.name + (t.hide ? ' (hidden)' : '') }; }) }),
         el(C.SelectControl, { label: 'Format', value: fmt, __nextHasNoMarginBottom: true, options: [{ value: 'web', label: 'Website' }, { value: 'pdf', label: 'PDF' }], onChange: function (v) {
-          fs[1](v); ss[1]([]); es[1](-1); var dp = (p.defaults[type] && p.defaults[type][v] && p.defaults[type][v].pages) || []; if (!dp.some(function (x) { return x.id === pid; })) pgs[1](dp[0] ? dp[0].id : ''); } }),
+          fs[1](v); ss[1]([]); es[1](-1); var dp = order(v); if (dp.indexOf(pid) < 0) pgs[1](dp[0] || ''); } }),
         el(C.SelectControl, { label: 'Page', value: pid, __nextHasNoMarginBottom: true, onChange: function (v) { pgs[1](v); ss[1]([]); es[1](-1); },
           options: ids.map(function (x, n) { return { value: x, label: (n + 1) + '. ' + (names[secOf(x)] || x) + (x !== secOf(x) ? ' (added)' : '') + (md === 'steps' && (whole || shown.indexOf(x) > -1) && stI > 0 ? ' ●' : '') }; }) }),
         el(C.SelectControl, { label: 'Zoom', value: zoom, __nextHasNoMarginBottom: true, options: ZOOMS.map(function (z) { return { value: z[0], label: z[1] }; }), onChange: zs[1] }),
         el(C.DropdownMenu, { icon: 'plus', label: 'Add a block', text: 'Add', toggleProps: { variant: 'secondary' },
           controls: [['text', 'Text'], ['list', 'List'], ['quote', 'Quote'], ['stat', 'Stat'], ['image', 'Image'], ['art', 'Drawing'], ['color', 'Color block'], ['prog', 'Sketch progression'], ['tl', 'Timeline'], ['journey', 'Journey map'], ['qr', 'QR code']].map(function (x) { return { title: x[1], onClick: function () { addFrame(x[0]); } }; }).concat(CLIP.current && CLIP.current.length ? [{ title: 'Paste (' + CLIP.current.length + ')', onClick: paste }] : []) }),
+        el('div', { className: 'ge-mode ge-sides', role: 'group', 'aria-label': 'Panels' },
+          [['types', 'Design types'], ['master', 'Master'], ['history', 'History']].map(function (x) { return el(C.Button, { key: x[0], variant: side === x[0] ? 'primary' : 'tertiary', 'aria-pressed': side === x[0], onClick: function () { var v = side === x[0] ? '' : x[0]; sps[1](v); hns[1](''); if (v === 'history') loadHist(); if (v === 'master' && secOf(pid) === 'head' && ids[1]) pgs[1](ids[1]); } }, x[1]); })),
         el('div', { className: 'ge-undo' },
           el(C.Button, { icon: 'undo', label: 'Undo (Ctrl+Z)', disabled: !H.current.past.length, onClick: undo }),
           el(C.Button, { icon: 'redo', label: 'Redo (Ctrl+Shift+Z)', disabled: !H.current.future.length, onClick: redo })),
@@ -953,8 +1121,10 @@
         el('div', { className: 'ci-rl-side ge-side' },
           el('div', { className: 'screen-reader-text', role: 'status', 'aria-live': 'polite' }, sel.length === 1 && one ? frameName(one, sel[0]) + ' selected. X ' + Math.round(P1.l) + ', Y ' + Math.round(P1.t) + ', ' + Math.round(P1.w) + ' by ' + Math.round(P1.h) + (over.indexOf(sel[0]) > -1 ? '. Its text doesn’t fit.' : '.') : sel.length ? sel.length + ' blocks selected.' : 'Page ' + (names[secOf(pid)] || pid) + '. ' + page.frames.filter(live).length + ' blocks.'),
           el('p', { className: 'ge-pg' }, 'Page: ', el('b', null, names[secOf(pid)] || pid), pid !== secOf(pid) ? ' (added)' : '', ' · ', Math.round(W) + ' × ' + Math.round(PH)),
-          md === 'steps' ? stepsSide : null,
-          md === 'steps' && !sel.length ? null : selPanel, sel.length || md === 'steps' ? null : pagePanel, md === 'steps' ? null : layers,
+          side ? el('div', { className: 'ge-row' }, el(C.Button, { variant: 'link', icon: 'arrow-left-alt2', onClick: function () { sps[1](''); } }, 'Back to the page')) : null,
+          typesPanel, masterPanel, histPanel,
+          side ? null : md === 'steps' ? stepsSide : null,
+          side || (md === 'steps' && !sel.length) ? null : selPanel, side || sel.length || md === 'steps' ? null : pagePanel, side || md === 'steps' ? null : layers,
           page.code && md === 'layout' ? el(C.Notice, { status: 'info', isDismissible: false }, 'This page is drawn by the code and has no layout yet. Add a block, or lay it out, to edit it here.', el(C.Button, { variant: 'secondary', onClick: function () { setPage(adopt(getPage(pid))); } }, 'Lay out this page')) : null,
           el('div', { className: 'ci-rl-foot' },
             el(C.Button, { variant: 'tertiary', onClick: askClose }, 'Cancel'),

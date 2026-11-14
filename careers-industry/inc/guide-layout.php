@@ -50,11 +50,24 @@ function ci_gl_clean_content( $c ) {
 	if ( isset( $c['cap'] ) && $c['cap'] !== '' ) $o['cap'] = $h( $c['cap'] );
 	switch ( $k ) {
 		case 'text': case 'quote': $o['html'] = $h( $c['html'] ?? '' ); break;
-		case 'stat': $o['html'] = $h( $c['html'] ?? '' ); $o['num'] = $h( $c['num'] ?? '' ); break;
+		case 'stat': $o['html'] = $h( $c['html'] ?? '' ); $o['num'] = $h( $c['num'] ?? '' ); if ( isset( $c['pct'] ) && $c['pct'] !== '' && is_numeric( $c['pct'] ) ) $o['pct'] = max( 0, min( 100, round( (float) $c['pct'], 1 ) ) ); break;
 		case 'list': $o['items'] = array_values( array_map( $h, array_slice( (array) ( $c['items'] ?? [] ), 0, 40 ) ) ); break;
 		case 'color': break;
-		case 'smart': if ( ! in_array( $c['s'] ?? '', [ 'prog', 'tl', 'qr' ], true ) ) return null; $o['s'] = $c['s']; break;
-		case 'art': $o['art'] = preg_replace( '/[^a-z0-9]/', '', (string) ( $c['art'] ?? '' ) ); if ( isset( $c['n'] ) && $c['n'] !== '' && $c['n'] !== null ) $o['n'] = (int) $c['n']; break;
+		case 'smart':
+			if ( ! in_array( $c['s'] ?? '', [ 'prog', 'tl', 'qr' ], true ) ) return null; $o['s'] = $c['s'];
+			// its own settings (1.17.0): a sketch progression's counts and captions, a timeline's items, a QR code's address
+			if ( $c['s'] === 'prog' ) {
+				if ( isset( $c['caps'] ) && is_array( $c['caps'] ) ) $o['caps'] = array_map( $h, array_slice( array_values( $c['caps'] ), 0, 3 ) );
+				if ( ! empty( $c['nr'] ) ) $o['nr'] = max( 1, min( 24, (int) $c['nr'] ) );
+				if ( ! empty( $c['nm'] ) ) $o['nm'] = max( 1, min( 6, (int) $c['nm'] ) );
+			}
+			if ( $c['s'] === 'tl' && isset( $c['items'] ) && is_array( $c['items'] ) ) foreach ( array_slice( $c['items'], 0, 8 ) as $it ) $o['items'][] = array_map( $h, array_slice( array_pad( array_values( (array) $it ), 3, '' ), 0, 3 ) );
+			if ( $c['s'] === 'qr' && ! empty( $c['url'] ) ) { $u = esc_url_raw( (string) $c['url'], [ 'http', 'https', 'mailto' ] ); if ( $u ) $o['url'] = $u; }
+			break;
+		case 'art':
+			$o['art'] = preg_replace( '/[^a-z0-9]/', '', (string) ( $c['art'] ?? '' ) ); if ( isset( $c['n'] ) && $c['n'] !== '' && $c['n'] !== null ) $o['n'] = (int) $c['n'];
+			if ( isset( $c['items'] ) && is_array( $c['items'] ) ) $o['items'] = array_map( fn( $x ) => sanitize_text_field( (string) $x ), array_slice( array_values( $c['items'] ), 0, 8 ) ); // a journey map's stages
+			break;
 		case 'image': $o = ci_gl_clean_img( $c ) + $o; break;
 		case 'html':
 			// images inside a copied block are kept as <img data-ci="…">, their settings as URL-encoded JSON
@@ -74,6 +87,8 @@ function ci_gl_clean_page( $p ) {
 	$out = [ 'id' => $id, 'h' => $num( $p['h'] ?? 0, 0, 20000 ), 'frames' => [] ];
 	if ( isset( $p['w'] ) ) $out['w'] = $num( $p['w'], 0, 5000 );
 	if ( ! empty( $p['add'] ) ) { $out['add'] = 1; $out['sec'] = preg_replace( '/[^a-z0-9_-]/i', '', (string) ( $p['sec'] ?? '' ) ); }
+	if ( ! empty( $p['rep'] ) ) $out['rep'] = 1; // replaced with a page copied from another example (1.17.0): only its own frames are drawn
+	if ( isset( $p['nm'] ) && in_array( (string) $p['nm'], [ '0', '1' ], true ) ) $out['nm'] = (int) $p['nm']; // the master's footer: 1 off, 0 on
 	if ( isset( $p['cls'] ) && is_string( $p['cls'] ) ) $out['cls'] = preg_replace( '/[^a-z0-9 _-]/i', '', $p['cls'] ); // an added page's classes, or a step's own page's
 	if ( isset( $p['kids'] ) && is_array( $p['kids'] ) ) foreach ( $p['kids'] as $k => $n ) if ( preg_match( '/^[0-9.]{0,40}$/', (string) $k ) ) $out['kids'][ (string) $k ] = (int) $n;
 	foreach ( array_slice( $p['frames'], 0, 200 ) as $f ) {
@@ -95,11 +110,20 @@ function ci_gl_clean_page( $p ) {
 		foreach ( [ 'fit', 'lock', 'hide', 'del' ] as $b ) if ( ! empty( $f[ $b ] ) ) $x[ $b ] = 1;
 		$out['frames'][] = $x;
 	}
-	return $out['frames'] || ! empty( $out['add'] ) ? $out : null;
+	return $out['frames'] || ! empty( $out['add'] ) || isset( $out['nm'] ) ? $out : null;
 }
-/** Saved changes: [ type => [ web|pdf => [ pages => [ page id => page ], order => [ page ids ] ] ] ]. */
+/** A master (1.17.0): the footer line on every page of a format. */
+function ci_gl_clean_master( $m ) {
+	$o = [];
+	foreach ( [ 'on', 'nm', 'pj', 'pn' ] as $k ) if ( isset( $m[ $k ] ) ) $o[ $k ] = empty( $m[ $k ] ) ? 0 : 1;
+	if ( isset( $m['name'] ) && is_string( $m['name'] ) ) $o['name'] = substr( sanitize_text_field( $m['name'] ), 0, 80 );
+	if ( in_array( $m['pos'] ?? '', [ 'bl', 'bc', 'br', 'tl', 'tc', 'tr' ], true ) ) $o['pos'] = $m['pos'];
+	return $o;
+}
+/** Saved changes: [ type => [ web|pdf => [ pages => [ page id => page ], order => [ page ids ] ] ], _master => [ web|pdf => master ] ]. */
 function ci_gl_clean_saved( $v ) {
 	$out = [];
+	if ( is_array( $v ) && isset( $v['_master'] ) && is_array( $v['_master'] ) ) foreach ( [ 'web', 'pdf' ] as $fmt ) if ( isset( $v['_master'][ $fmt ] ) && is_array( $v['_master'][ $fmt ] ) ) { $m = ci_gl_clean_master( $v['_master'][ $fmt ] ); if ( $m ) $out['_master'][ $fmt ] = $m; }
 	foreach ( (array) $v as $type => $fmts ) {
 		if ( ! preg_match( '/^[a-z0-9]{1,12}$/', (string) $type ) || ! is_array( $fmts ) ) continue;
 		foreach ( [ 'web', 'pdf' ] as $fmt ) {
@@ -119,6 +143,16 @@ add_action( 'init', function () {
 	] );
 } );
 
+/** The other design types' examples (1.17.0): [ [ k, key, ex ] ], from assets/data/pg-examples.json. */
+function ci_pg_words() {
+	static $w = null; if ( $w !== null ) return $w;
+	$j = json_decode( (string) @file_get_contents( CI_THEME_DIR . 'assets/data/pg-examples.json' ), true ); $w = [];
+	foreach ( (array) ( $j['types'] ?? [] ) as $x ) if ( isset( $x['k'], $x['key'], $x['ex'] ) && preg_match( '/^[a-z0-9]{1,12}$/', $x['k'] ) ) $w[] = [ 'k' => $x['k'], 'key' => $x['key'], 'ex' => $x['ex'] ];
+	return $w;
+}
+/** A design type added in the layout editor keeps its example in the section's wording under this key. */
+function ci_pg_added_key( $k ) { return preg_match( '/^Portfolio guide\|Example: ([a-z][a-z0-9]{0,11})$/', (string) $k ) ? true : false; }
+
 /** What site.js gets: the mode, where the files are, the first type's layout inline, and any saved changes. */
 function ci_gl_front( $post_id, $all = false ) {
 	$d = [ 'mode' => ci_gl_mode(), 'url' => trailingslashit( CI_THEME_URI . 'assets/data' ), 'v' => CI_THEME_VERSION, 'ex' => (object) [] ];
@@ -131,9 +165,37 @@ function ci_gl_front( $post_id, $all = false ) {
 	return $d;
 }
 add_filter( 'ci_front_data', function ( $data ) {
-	if ( ( $data['view'] ?? '' ) === 'portfolio' && is_singular() ) $data['pgLayout'] = ci_gl_front( get_queried_object_id() );
+	if ( ! is_singular() ) return $data;
+	$portfolio = ( $data['view'] ?? '' ) === 'portfolio';
+	if ( $portfolio ) $data['pgLayout'] = ci_gl_front( get_queried_object_id() );
+	// the design types' examples, wherever the portfolio guide is shown
+	if ( $portfolio || strpos( (string) get_post_field( 'post_content', get_queried_object_id() ), 'portfolio.guide' ) !== false ) $data['pgWords'] = ci_pg_words();
 	return $data;
 }, 20 );
+
+/* ---------- History (1.17.0): the published versions of the Portfolio guide ---------- */
+/** The page's revisions, newest first, each where the guide changed: its layouts, the section's wording and its steps. */
+function ci_gl_history( WP_REST_Request $r ) {
+	$id = (int) $r['id']; $post = get_post( $id );
+	if ( ! $post || $post->post_type !== 'page' ) return new WP_Error( 'ci_not_found', 'No such page.', [ 'status' => 404 ] );
+	$revs = array_filter( wp_get_post_revisions( $id, [ 'order' => 'ASC', 'orderby' => 'date ID', 'posts_per_page' => 200 ] ), fn( $x ) => ! wp_is_post_autosave( $x ) );
+	$out = []; $prev = null;
+	foreach ( $revs as $rv ) {
+		$lay = ci_gl_clean_saved( get_metadata( 'post', $rv->ID, CI_GL_META, true ) ); $t = (object) []; $steps = [];
+		foreach ( ci_page_blocks( $rv ) as $b ) if ( $b['s'] === 'portfolio.guide' ) { $t = $b['t']; $steps = $b['steps'] ?? []; break; }
+		$sig = md5( wp_json_encode( [ $lay, $t, $steps ] ) );
+		if ( $sig === $prev ) continue; $prev = $sig;
+		$n = 0; foreach ( $lay as $k => $fm ) if ( $k !== '_master' ) foreach ( [ 'web', 'pdf' ] as $f ) $n += count( $fm[ $f ]['pages'] ?? [] );
+		$out[] = [ 'id' => $rv->ID, 'date' => get_post_time( 'c', true, $rv ), 'who' => get_the_author_meta( 'display_name', $rv->post_author ) ?: 'Someone', 'pages' => $n, 'layout' => $lay ?: (object) [], 't' => $t, 'steps' => $steps ];
+	}
+	return array_slice( array_reverse( $out ), 0, 40 );
+}
+add_action( 'rest_api_init', function () {
+	register_rest_route( 'ci/v1', '/guide-history/(?P<id>\d+)', [
+		'methods' => 'GET', 'callback' => 'ci_gl_history',
+		'permission_callback' => fn( $r ) => current_user_can( 'manage_options' ) && current_user_can( 'edit_post', (int) $r['id'] ),
+	] );
+} );
 
 /* ---------- Settings › Guides ---------- */
 function ci_guide_settings_form() {
@@ -142,7 +204,7 @@ function ci_guide_settings_form() {
 	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="max-width:760px">';
 	wp_nonce_field( 'ci_guide_layouts' );
 	echo '<input type="hidden" name="action" value="ci_guide_layouts"><h2>Portfolio guide layouts</h2>';
-	echo '<p>The portfolio guide’s example pages are drawn from layout data, which the upcoming layout editor will change. If something on those pages ever looks wrong, switch back to the original drawing while it’s fixed.</p><fieldset>';
+	echo '<p>The portfolio guide’s example pages are drawn from layout data, which Edit layouts on the Portfolio page changes. If something on those pages ever looks wrong, switch back to the original drawing while it’s fixed.</p><fieldset>';
 	foreach ( [ 'layout' => [ 'Layout data', 'Draw the example pages from their layouts (recommended).' ], 'classic' => [ 'Classic', 'Draw them the way the theme did before 1.12.0. Saved layout changes are ignored, not lost.' ] ] as $k => [ $l, $h ] )
 		echo '<p><label><input type="radio" name="mode" value="' . esc_attr( $k ) . '"' . checked( $m, $k, false ) . '> <b>' . esc_html( $l ) . '</b> — ' . esc_html( $h ) . '</label></p>';
 	echo '</fieldset>';

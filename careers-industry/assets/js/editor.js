@@ -196,7 +196,9 @@
     var k1 = useKey(out.html, skip);
     useLive(ref, out.html.replace('<div class="ci-slot"></div>', ''), out.log, { t: t, title: info.title }, onEdit, [k1]);
     // guide: the example document beside the steps
-    var progs = guide ? META.progs(guide) : [], P = prog || (progs[0] && progs[0][0]) || 'id';
+    // the portfolio's design types come from the block's own wording (1.17.0: types can be added, renamed and hidden)
+    var progs = useMemo(function () { if (!guide) return []; if (guide !== 'portfolio') return META.progs(guide); try { return lib(t, { mark: false }).pgTypes().map(function (x) { return [x.k, x.name + (x.hide ? ' (hidden)' : '')]; }); } catch (e) { return META.progs(guide); } }, [guide, JSON.stringify(t['Portfolio guide|Design types'] || null)]);
+    var P = prog && progs.some(function (x) { return x[0] === prog; }) ? prog : (progs[0] && progs[0][0]) || 'id';
     var lay = a.l || {};
     // the resume's steps, for the example window's callouts
     var pstepsJson = data.useSelect(function (select) { // the portfolio's shared steps and where the design type's own go

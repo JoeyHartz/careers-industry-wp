@@ -155,3 +155,12 @@
 .ge-check .ge-warn { background: #fcf9e8; box-shadow: inset 3px 0 0 #dba617; }
 .ge-check .ge-info { background: #f0f6fc; box-shadow: inset 3px 0 0 #72aee6; }
 .ge-play { margin-bottom: 8px; }
+/* 1.17.0: design types, master, history, smart-block items */
+.ge-modal .ge-sides { margin-left: 4px; }
+.ge-modal .ge-types, .ge-modal .ge-hist { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+.ge-modal .ge-types > li { display: grid; gap: 8px; padding: 10px; border: 1px solid #ddd; border-radius: 4px; }
+.ge-modal .ge-types > li.sel { border-color: #3858e9; box-shadow: inset 3px 0 0 #3858e9; }
+.ge-modal .ge-hist > li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid #eee; }
+.ge-modal .ge-item { display: grid; gap: 6px; padding: 8px 0; border-bottom: 1px solid #eee; }
+.ge-modal .ge-item > .components-button { justify-self: end; }
+.ge-modal .ge-copyfrom { display: grid; gap: 6px; margin: 8px 0; }

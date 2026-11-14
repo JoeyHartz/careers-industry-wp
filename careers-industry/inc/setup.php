@@ -47,7 +47,10 @@ add_action( 'wp_enqueue_scripts', function () {
 	if ( ci_has_local_inter() ) wp_add_inline_style( 'ci-fonts', ci_local_inter_css() );
 	wp_enqueue_style( 'ci-site', ci_asset( 'assets/css/site.css' )[0], [ 'ci-fonts' ], ci_asset( 'assets/css/site.css' )[1] );
 	wp_enqueue_style( 'ci-wp', ci_asset( 'assets/css/wp.css' )[0], [ 'ci-site' ], ci_asset( 'assets/css/wp.css' )[1] );
-	wp_enqueue_script( 'ci-site', ci_asset( 'assets/js/site.js' )[0], [], ci_asset( 'assets/js/site.js' )[1], [ 'in_footer' => true, 'strategy' => 'defer' ] );
+	// the portfolio guide draws real QR codes for the addresses set on its QR blocks (1.17.0), so the QR script comes first there
+	$qr = ci_current_view() === 'portfolio' && is_singular() && defined( 'CI_GL_META' ) && preg_match( '/"s":"qr"[^}]*"url"/', (string) wp_json_encode( get_post_meta( get_queried_object_id(), CI_GL_META, true ) ) );
+	if ( $qr ) wp_register_script( 'ci-qr', ci_asset( 'assets/js/qr.js' )[0], [], ci_asset( 'assets/js/qr.js' )[1], [ 'in_footer' => true, 'strategy' => 'defer' ] );
+	wp_enqueue_script( 'ci-site', ci_asset( 'assets/js/site.js' )[0], $qr ? [ 'ci-qr' ] : [], ci_asset( 'assets/js/site.js' )[1], [ 'in_footer' => true, 'strategy' => 'defer' ] );
 	wp_add_inline_script( 'ci-site', 'window.CI = ' . wp_json_encode( ci_front_data(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';', 'before' );
 	wp_enqueue_style( 'ci-account', ci_asset( 'assets/css/account.css' )[0], [ 'ci-wp' ], ci_asset( 'assets/css/account.css' )[1] );
 	if ( in_array( ci_current_view(), [ 'account', 'signin', 'join' ], true ) ) {

@@ -10,6 +10,7 @@ cleaned by `ci_gl_clean_page()` in `inc/guide-layout.php`.
 | What | Where |
 | --- | --- |
 | Defaults, one file per design type | `assets/data/pg-layout-<type>.json` (`id`, `cmf`, `gd`, `mkt`, `svc`, `uiux`) |
+| The examples' wording (but Product Design's) | `assets/data/pg-examples.json`, given to the page as `CI.pgWords` |
 | Saved changes | post meta `_ci_guide_layout` on the Portfolio page (revisions on; only Administrators can write it, through the REST API) |
 | On or off | option `ci_guide_layouts`: `layout` (default) or `classic`, in Careers & Industry › Settings › Guides |
 
@@ -63,11 +64,11 @@ all types are included. Add `?pglayout=classic` to the page address to see the c
 | `text` | `html` (bold and italic only), `st` (style: `heading`, `label`, `lead`, `body`, `caption`), `al` (`left`, `center`, `right`), `inv` (light text) |
 | `list` | `items` (each bold and italic only), `st` (`lead` or `body`), `inv` |
 | `quote` | `html` |
-| `stat` | `num` and `html` |
+| `stat` | `num` and `html`; `pct` (0–100) adds a ring |
 | `color` | `col`: `navy`, `orange`, `rust`, `tint`, `mist`, `paper` or `white` |
-| `art` | A drawing from the library: `art` (its name, as in `pgArt()`), `n` (variation), `cap` (caption) |
+| `art` | A drawing from the library: `art` (its name, as in `pgArt()`), `n` (variation), `cap` (caption); a journey map (`art: journey`) can have `items`, its stages' labels (up to 8) |
 | `image` | From the Media Library: `id`, `url`, `sizes` (`[{u, w}]`, so the browser loads the size the block needs), `alt`, `fit` (`cover` or `contain`), `fx`, `fy` (focal point, %), `z` (zoom, 1–4), `cap` |
-| `smart` | A smart block, as the code draws it for this design type (or the first type that has one): `s` is `prog` (sketch progression), `tl` (timeline) or `qr` (QR code). Its own settings come later |
+| `smart` | A smart block, as the code draws it for this design type (or the first type that has one): `s` is `prog` (sketch progression), `tl` (timeline) or `qr` (QR code). Its own settings (1.17.0), each optional: `prog` takes `caps` (three captions), `nr` (rough sketches, 1–24) and `nm` (developed ones, 1–6); `tl` takes `items` (`[when, phase, text]`, up to 8); `qr` takes `url` (a real QR code for it, when `assets/js/qr.js` is on the page) |
 | `html` | A block copied from the code drawing when its text was edited (or it was copied): its HTML, with drawings as `<i data-art="name:n">` and images as `<img data-ci="…">` (the image's settings, URL-encoded JSON). Copied with its surroundings, it's wrapped in `<div class="… pf-ctx" style="display:contents">` and the block itself is marked `data-pf` |
 
 The server keeps only these keys and cleans the HTML (`ci_gl_clean_content()`).
@@ -84,7 +85,33 @@ A saved format can also hold:
   added page but without `add`: it's drawn instead of the code's page for that stage (its own frames, all with `c`;
   `cls` its classes) and placed where the code puts that stage, unless `order` says otherwise
 
-The PDF footers' page numbers follow the drawn order.
+- a page replaced with a copy of another example's page (1.17.0): `rep: 1`, its own frames (all with `c`) and `cls`; the
+  code's blocks for that page aren't drawn
+- `nm` on any page: `1` leaves the master's footer line off it, `0` puts it on (the opening page has it off to start)
+
+## Masters (1.17.0)
+
+`_master` at the top of the saved value: `{ "web": MASTER, "pdf": MASTER }`, the footer line on every page of that format
+in every design type. A MASTER has `on`, `nm` (the name), `pj` (the project's number and name), `pn` (the page number),
+each `0` or `1`, `name` (text) and `pos` (`bl`, `bc`, `br`, `tl`, `tc`, `tr`). Without one, the PDF shows the footer as
+before (the name from the wording "Your name in page footers", the project, the page number, bottom left) and the
+website none. The page numbers follow the drawn order. `pgMaster()` and the end of `pgDocL()` in `site.js` draw it.
+
+## Design types (1.17.0)
+
+The guide's buttons are the wording list `Portfolio guide|Design types`: rows of `[code, name, short name, hidden, base]`
+(`hidden` is `'1'` or empty; `base` only on types added in the editor). The theme's six have their examples in the
+code (Product Design, in `site.js`) and in `assets/data/pg-examples.json` (the other five). A type added in the layout
+editor keeps its example in the guide section's wording as `Portfolio guide|Example: <code>` (cleaned like the Product
+Design example), its saved pages under its code here, and starts from its `base` type's default layout files, so it
+needs no file of its own. Hidden types stay in the editor and out of the guide.
+
+## History (1.17.0)
+
+`GET /wp-json/ci/v1/guide-history/<page id>` (Administrators): the page's revisions, newest first, one for each change
+to the guide: `layout` (this value, from the revision's meta), `t` and `steps` (the Portfolio guide section's wording and
+Guide step blocks), `who`, `date` and `pages` (how many pages had saved changes). The layout editor's History restores
+one into its draft.
 
 ## Steps and the pages they show (1.16.0)
 
