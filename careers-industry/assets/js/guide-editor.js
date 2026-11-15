@@ -174,7 +174,7 @@
       var f = frame.current, d = f.contentDocument;
       d.open(); d.write(head() + '<style>html,body{margin:0;background:#E9E6E0;min-height:100%}body{overflow:auto}.ge-wrap{position:relative;display:inline-block;min-width:100%;box-sizing:border-box;padding:40px}' +
         '.rd-page{position:relative!important;transition:none!important;box-shadow:none!important}.rd-page#pv{z-index:0;transform-origin:0 0}.rd-page .rd-sec{opacity:1!important}.rd-sec.todo>*{opacity:1!important}.rd-sec.todo::after{display:none!important}.pd-bar{display:none!important}' +
-        '.rd-page .rd-sec:not(.ge-cur){display:none!important}.rd-page.fmt-pdf{width:610px!important}.fmt-pdf .pd-body{grid-template-columns:1fr!important}.fmt-web .rd-sec.ge-cur{background:#fff;box-shadow:0 2px 0 rgba(0,0,0,.03),0 18px 50px rgba(8,14,28,.16)}' +
+        '.rd-page .rd-sec:not(.ge-cur){display:none!important}.rd-page.fmt-pdf{width:610px!important}.fmt-pdf .pd-body{grid-template-columns:1fr!important}.fmt-web .rd-sec.ge-cur:not(.pd-endpg){background:#fff;box-shadow:0 2px 0 rgba(0,0,0,.03),0 18px 50px rgba(8,14,28,.16)}' +
         '*{animation:none!important;transition:none!important}.ge-l{position:absolute;inset:0;pointer-events:none;z-index:1000}.ge-b{position:absolute;box-sizing:border-box;pointer-events:auto;cursor:move;outline:1px dashed rgba(56,88,233,.0)}.ge-b:hover{outline-color:rgba(56,88,233,.6)}.ge-b.lock{cursor:default}.ge-b.sel{outline:2px solid #3858e9;outline-offset:0}' +
         '.ge-b.over{outline:2px solid #cc1818!important}.ge-b.over::after{content:"Doesn’t fit";position:absolute;right:0;bottom:-18px;padding:1px 5px;background:#cc1818;color:#fff;font:600 10px/1.4 sans-serif;border-radius:3px;white-space:nowrap}.ge-b.edit{display:none}' +
         '.ge-h{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;background:#fff;border:2px solid #3858e9;border-radius:2px;box-sizing:border-box;pointer-events:auto}.ge-g{position:absolute;background:#FF3D8B;pointer-events:none}.ge-g.v{width:1px}.ge-g.h{height:1px}' +
@@ -211,7 +211,7 @@
       r.page.className = 'rd-page pd-page fmt-' + fmt; r.page.innerHTML = html;
       // the thumbnails follow a moment later, so a run of changes (nudging, typing numbers) redraws them once
       var thumbsNow = function () {
-        r.tv.className = 'rd-page pd-page fmt-' + fmt; r.tv.innerHTML = r.pending || html; r.pending = null;
+        r.tv.className = 'rd-page pd-page fmt-' + fmt; r.tv.innerHTML = r.pending || html; r.pending = null; lib().pgFit(r.tv);
         Array.prototype.forEach.call(r.tv.querySelectorAll('.rd-sec'), function (s) { var id = s.dataset.pg || s.dataset.sec; s.classList.toggle('ge-cur', id === pid); s.classList.toggle('ge-step', (r.stepIds || []).indexOf(id) > -1 || r.stepIds === 'all'); s.setAttribute('title', names[s.dataset.sec] || id); });
         var cur = r.tv.querySelector('.rd-sec.ge-cur'); if (cur && r.lastPid !== pid) { cur.scrollIntoView({ block: 'nearest' }); r.lastPid = pid; }
       };
@@ -219,6 +219,7 @@
       if (r.lastKey !== type + fmt + pid) { r.lastKey = type + fmt + pid; thumbsNow(); } else r.thumbT = setTimeout(thumbsNow, 350);
       var sec = r.page.querySelector(secSel(pid)); r.sec = sec;
       if (sec) sec.classList.add('ge-cur');
+      lib().pgFit(r.page); // drawings fit their frames, once the page is showing
       // scaled with a transform, like the live guide's camera, so text wraps exactly as it does on the site (zoom re-wraps it)
       r.page.style.transform = 'none'; r.page.style.margin = '0';
       var pw = r.page.offsetWidth || W, ph = r.page.offsetHeight || PH, avail = frame.current.clientWidth - 80, availH = frame.current.clientHeight - 80, z = zoom === 'fit' ? Math.max(0.25, Math.min(2, avail / pw, fmt === 'pdf' ? availH / (PH + 60) : 9)) : +zoom;

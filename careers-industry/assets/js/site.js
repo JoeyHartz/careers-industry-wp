@@ -1818,7 +1818,27 @@ window.CI_SITE = function (CI_IN) {
   function pgF() { return S.pgFmt === 'pdf' ? 'pdf' : 'web'; }
 
   // image placeholders drawn from the brand shapes, until real work is photographed
+  /* Drawings fit their frames (1.17.1). A drawing fills its box (slice) unless that crops more than a quarter of it, or it
+     carries labels (a dimensioned drawing, a positioning map, a type specimen): then it's shown whole (meet), and its
+     full-width bands (backgrounds, floors, desks, skies) are carried out to the box's edges so it still reads as one picture. */
   function pgArt(kind, n) {
+    return pgArt0(kind, n).replace(/<rect ([^>]*?)\/>/g, function (m, a) {
+      if (!/(^|\s)width="300"/.test(a) || /(^|\s)x="(?!0")/.test(a)) return m;
+      var y = +((a.match(/(^|\s)y="([\d.]+)"/) || [])[2] || 0), h = +((a.match(/(^|\s)height="([\d.]+)"/) || [])[2] || 0);
+      var y2 = y === 0 ? -400 : y, h2 = (y === 0 ? 400 : 0) + h + (y + h >= 200 ? 400 : 0);
+      return '<rect ' + a.replace(/(^|\s)x="0"/, '$1').replace(/(^|\s)width="300"/, '$1x="-600" width="1500"').replace(/(^|\s)y="[\d.]+"/, '').replace(/(^|\s)height="[\d.]+"/, '$1y="' + y2 + '" height="' + h2 + '"') + '/>';
+    });
+  }
+  function pgFit(root) {
+    if (!root) return;
+    Array.prototype.forEach.call(root.querySelectorAll('svg.pd-art:not(.pd-sketch)'), function (s) {
+      var w = s.clientWidth, h = s.clientHeight; if (!w || !h) return;
+      var r = w / h, crop = 1 - Math.min(r, 1.5) / Math.max(r, 1.5), lab = /^(ortho|mfg|posmap|lockup|type|before):/.test(s.getAttribute('data-art') || '') && s.querySelector('text');
+      // a portrait stands on the bottom edge, so a head and shoulders never float
+      s.setAttribute('preserveAspectRatio', (/^portrait:/.test(s.getAttribute('data-art') || '') ? 'xMidYMax ' : 'xMidYMid ') + (crop > 0.25 || lab ? 'meet' : 'slice'));
+    });
+  }
+  function pgArt0(kind, n) {
     var C = { navy: '#13294B', or: '#FF5F05', tint: '#FFE3D2', mist: '#D5DBE5', paper: '#F8F6F2', oi: '#C84500' };
     var sk = /^(sketch|sketch2|refined|psketch|msketch|rough|cw|kcw)$/.test(kind) || (kind === 'wire' && n !== undefined && n >= 100);
     var o = '<svg class="pd-art' + (sk ? ' pd-sketch' : '') + '" data-art="' + String(kind).replace(/[^a-z0-9]/g, '') + ':' + (n == null ? '' : n) + '" viewBox="0 0 300 200" preserveAspectRatio="xMidYMid ' + (sk ? 'meet' : 'slice') + '" aria-hidden="true">', c = '</svg>', s = '', k;
@@ -2126,7 +2146,7 @@ window.CI_SITE = function (CI_IN) {
             return '<path d="M' + x + ' ' + y + 'L' + lx + ' ' + (p[3] - 3) + '" stroke="#13294B" stroke-width=".6" fill="none"/><circle cx="' + x + '" cy="' + y + '" r="2.4" fill="#fff" stroke="#FF5F05" stroke-width="1.2"/>' +
               '<text x="' + (l ? 92 : 308) + '" y="' + (p[3] - 4) + '" text-anchor="' + (l ? 'end' : 'start') + '" class="cl-t">' + p[4] + '</text><text x="' + (l ? 92 : 308) + '" y="' + (p[3] + 5) + '" text-anchor="' + (l ? 'end' : 'start') + '" class="cl-d">' + p[5] + '</text>';
           }).join('');
-          out += '<div class="pd-call" data-k="frames"><svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + g + ln + '</svg></div>';
+          out += '<div class="pd-call" data-k="frames"><svg viewBox="-34 0 468 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + g + ln + '</svg></div>';
         } else if (b.t === 'cw') {
           var cw = ''; for (var q = 0; q < b.n; q++) cw += '<span class="cw-i">' + pgArt(b.art || 'cw', q) + '</span>';
           out += '<div class="pd-cw"><div class="cw-grid" data-k="frames">' + cw + '</div><div class="cw-pal" data-k="pal">' + b.pal.map(function (p) { return '<div><i style="background:' + p[0] + '"></i><b>' + p[1] + '</b><span>' + p[0] + ' · ' + p[2] + '</span></div>'; }).join('') + '</div></div>' + (b.note ? '<p class="pd-note" data-k="note">' + b.note + '</p>' : '');
@@ -2417,6 +2437,7 @@ window.CI_SITE = function (CI_IN) {
     pgApply(pgActive(), true);
   }
   function pgApply(i, force) {
+    if (force) pgFit($('#pd-page'));
     if (!$('#pg')) return;
     i = Math.max(0, Math.min(PG.length - 1, i));
     if (i === pgPrev && !force) return;
@@ -3033,10 +3054,11 @@ window.CI_SITE = function (CI_IN) {
       resumeParts: RS_PARTS,
       rgPins: rgPins, rgPinClear: rgPinClear, rsNorm: rsNorm, log: function () { return KEYLOG; },
       art: function (kind, n) { return pgArt(kind, n); },
-      artKinds: function () { var seen = {}; return (pgArt.toString().match(/case ?["']([a-z0-9]+)["']/g) || []).map(function (m) { return m.replace(/^case ?["']|["']$/g, ''); }).filter(function (k) { if (seen[k]) return false; seen[k] = 1; return true; }); },
+      artKinds: function () { var seen = {}; return (pgArt0.toString().match(/case ?["']([a-z0-9]+)["']/g) || []).map(function (m) { return m.replace(/^case ?["']|["']$/g, ''); }).filter(function (k) { if (seen[k]) return false; seen[k] = 1; return true; }); },
       pgPages: function (prog) { var P = PGP[prog] || PGP.id, n = { head: 'Opening page', grid: 'Contents', cover: 'Project cover', outcome: 'Outcome', about: 'About', end: 'Closing page' }; P.stages.forEach(function (st) { n[st[0]] = plainName(st[1]); }); return n; },
       exHtml: function (prog, k) { var P = RGP[prog] || RGP.id, e = P.ex[k] || P.ex[0]; return e[1].map(function (p) { return p[0] ? '<span class="seg s' + p[0] + '">' + esc(p[1]) + '</span>' : esc(p[1]); }).join(''); },
       resumeLayout: function (prog, all) { var keep = CI.resumeLayout; CI.resumeLayout = all || {}; var L = rsLayout(prog); CI.resumeLayout = keep; return L; },
+      pgFit: pgFit,
       pgMaster: function (F) { return pgMaster(F === 'pdf' ? 'pdf' : 'web'); },
       pgSmartDef: function (kind, prog) { var keep = PF_CUR; PF_CUR = { P: PGP[prog] || PGP.id, F: 'web' }; var d = pfSmartDef(kind); PF_CUR = keep; return d; },
       pgEx: function (prog) { var k = PGP[prog] ? prog : 'id'; return { key: PGP_KEY[k], v: JSON.parse(JSON.stringify(PGP[k])) }; },
