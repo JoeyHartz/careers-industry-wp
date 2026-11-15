@@ -415,8 +415,9 @@ i, em { font-style: italic; }
 .pd-page .rd-sec { margin-bottom: 12px; }
 /* pages drawn from layout data: each frame is placed by its own inline position; containers between a page and its frames stand aside */
 /* the containers between a page and its blocks step aside: plain boxes, so every block is placed from the page itself
-   (Safari placed blocks inside a grid or flex container from that container, which has no height here) */
-.pd-page .rd-sec.lay .lay-x { position: static !important; display: block !important; transform: none !important; }
+   (a reveal animation's blur or slide on one of them makes it the box its blocks are placed from, and it has no height;
+   Safari can keep that blur once the animation ends) */
+.pd-page .rd-sec.lay .lay-x { position: static !important; display: block !important; transform: none !important; translate: none !important; filter: none !important; animation: none !important; will-change: auto !important; }
 /* blocks with their own content (layout editor, 1.14.0) */
 .pd-page .pf { margin: 0; max-width: none !important; }
 .pd-page .pf-stat { display: block; }
@@ -1282,3 +1283,7 @@ i, em { font-style: italic; }
 .ln { padding: .2em 0 .26em; margin: -.2em 0 -.22em; }
 .ln.i { padding-bottom: .4em; margin-bottom: -.2em; }
 .phead .ovf { padding: .2em 0 .26em; margin: -.2em 0 -.26em; }
+.pd-page .rd-sec.lay.write .lay-x > .lay-f { animation: rdIn .7s cubic-bezier(.2, .8, .2, 1) both; } /* the blocks inside them still fade in */
+/* drawings shrink to the cell they're given (Safari otherwise keeps a drawing in a grid or flex cell at its natural height, so it overflows into the next row) */
+.pd-page .pd-art { min-width: 0; min-height: 0; }
+.br-lock > div, .br-pal > div { overflow: hidden; }
