@@ -84,7 +84,7 @@ html.vt-theme::view-transition-old(root), html.vt-theme::view-transition-new(roo
 .theme-btn.is-dark .moon { display: block; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* iPhones don't enlarge small text on their own (it pushed the example pages' text out of its frames) */
 body { background: var(--paper); color: var(--ink); font: 17px/1.55 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 60; background: var(--paper); }
 a { color: inherit; }
@@ -414,7 +414,9 @@ i, em { font-style: italic; }
 .pd-body { padding: 18px 32px 0; }
 .pd-page .rd-sec { margin-bottom: 12px; }
 /* pages drawn from layout data: each frame is placed by its own inline position; containers between a page and its frames stand aside */
-.pd-page .rd-sec.lay .lay-x { position: static !important; }
+/* the containers between a page and its blocks step aside: plain boxes, so every block is placed from the page itself
+   (Safari placed blocks inside a grid or flex container from that container, which has no height here) */
+.pd-page .rd-sec.lay .lay-x { position: static !important; display: block !important; transform: none !important; }
 /* blocks with their own content (layout editor, 1.14.0) */
 .pd-page .pf { margin: 0; max-width: none !important; }
 .pd-page .pf-stat { display: block; }
@@ -702,7 +704,7 @@ i, em { font-style: italic; }
 .pd-page.fmt-pdf .rd-sec.pd-endpg { background: #13294B !important; padding: 34px 36px; }
 .fmt-pdf .pd-end-t { font-size: 64px; }
 .fmt-pdf .pd-qrc { width: 96px; height: 96px; }
-.pd-page .rd-sec.pd-endpg.on { box-shadow: 0 0 0 2px #FF5F05; }
+.pd-page .rd-sec.pd-endpg.on, .rd-page:not(.overview) .rd-sec.pd-endpg.on { box-shadow: 0 0 0 2px #FF5F05; background: #13294B; } /* stays dark while its step is showing */
 .pd-call svg { display: block; width: 100%; height: 100%; }
 .pd-call .cl-t { font: 700 9px var(--sans); fill: #111; }
 .pd-call .cl-d { font: 400 7px var(--sans); fill: #555; }
