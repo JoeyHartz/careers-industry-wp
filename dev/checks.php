@@ -94,6 +94,13 @@ check( 'admin-only caps: reading private posts needs manage_options', $caps['rea
 check( 'admin-only caps: nothing maps to an Editor capability', ! array_diff( array_values( array_diff_key( $caps, [ 'create_posts' => 1 ] ) ), [ 'manage_options' ] ) );
 check( 'admin-only caps: create can be refused outright', $caps['create_posts'] === 'do_not_allow' );
 
+/* Page snapshots: only people trusted with raw HTML may store one, and a capture renders without account data. */
+$snap = file_get_contents( "$theme/snapshot.php" );
+check( 'snapshots: storing needs unfiltered_html', (bool) preg_match( "/function ci_snapshot_can\\([^)]*\\)\\s*\\{\\s*return current_user_can\\( 'unfiltered_html' \\) &&/", $snap ) );
+check( 'snapshots: the REST route checks ci_snapshot_can', (bool) preg_match( "/'permission_callback'\\s*=>\\s*function[^{]*\\{\\s*return ci_snapshot_can\\(/", $snap ) );
+check( 'snapshots: a capture drops the signed-in person', strpos( $snap, "unset( \$data['me'] );" ) !== false );
+check( 'snapshots: a stale snapshot is never printed', (bool) preg_match( "/\\\$s\\['sig'\\] === ci_snapshot_sig\\( \\\$post \\)/", $snap ) );
+
 /* The booking lock: MySQL's GET_LOCK when there is one, otherwise a unique option row. */
 if ( ! function_exists( 'add_option' ) ) { function add_option( $k, $v ) { if ( array_key_exists( $k, $GLOBALS['__opt'] ) ) return false; $GLOBALS['__opt'][ $k ] = $v; return true; } }
 foreach ( [ 'cic_lock', 'cic_unlock', 'cic_lock_name' ] as $fn ) lift( "$core/helpers.php", $fn );

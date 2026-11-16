@@ -2,7 +2,7 @@
 require __DIR__ . '/wp_shim.php';
 $T = realpath( __DIR__ . '/../careers-industry' ) . '/';
 define( 'CI_THEME_VERSION', 't' ); define( 'CI_THEME_DIR', $T ); define( 'CI_THEME_URI', '/theme/' );
-require $T . 'inc/pages.php'; require $T . 'inc/site-text.php'; require $T . 'inc/menus.php'; require $T . 'inc/sections.php'; require $T . 'inc/guide-layout.php'; require $T . 'inc/chrome.php'; require $T . 'inc/blocks.php'; require $T . 'inc/setup.php';
+require $T . 'inc/pages.php'; require $T . 'inc/site-text.php'; require $T . 'inc/menus.php'; require $T . 'inc/sections.php'; require $T . 'inc/guide-layout.php'; require $T . 'inc/chrome.php'; require $T . 'inc/blocks.php'; require $T . 'inc/setup.php'; require $T . 'inc/snapshot.php';
 // fixture site data in the plugin's shape
 $pw = json_decode( file_get_contents( __DIR__ . '/../careers-industry-core/data/pathways.json' ), true );
 $pathways = array_map( fn( $m ) => [ $m['name'], $m['degree'], $m['summary'], array_map( fn( $g ) => [ $g['area'], $g['roles'] ], $m['groups'] ), $m['industries'], $m['major'] ], $pw );

@@ -110,6 +110,11 @@ function ci_render_view( $a ) {
 	$title                       = ci_plain( get_the_title() );
 	$lede                        = has_excerpt() ? ci_plain( get_the_excerpt() ) : '';
 	$fallback                    = '<section class="wrap phead"><h1>' . esc_html( $view === 'home' ? 'Careers & Industry' : $title ) . '</h1>' . ( $lede ? '<p class="lede">' . esc_html( $lede ) . '</p>' : '' ) . '<p>This page needs JavaScript turned on.</p></section>';
+	// The page's snapshot (inc/snapshot.php) when there is one: real content before site.js runs, which then redraws it.
+	$snap = is_singular() ? ci_snapshot_html( get_queried_object() ) : '';
+	if ( '' !== $snap ) {
+		return '<main id="view" class="ci-view" data-view="' . esc_attr( $view ) . '" data-snapshot="1" tabindex="-1">' . $snap . '</main>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- stored only by users with unfiltered_html, see inc/snapshot.php
+	}
 	return '<main id="view" class="ci-view" data-view="' . esc_attr( $view ) . '" tabindex="-1"><noscript>' . $fallback . '</noscript></main>';
 }
 

@@ -7,7 +7,8 @@ window.CI_SITE = function (CI_IN) {
   var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var FINE = window.matchMedia && matchMedia('(pointer: fine)').matches;
   var store = {
-    get: function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    // a page snapshot draws the page as a first-time visitor sees it, so nothing saved in this browser is read
+    get: function (k, d) { if ((CI_IN || window.CI || {}).snapshot) return d; try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -1959,11 +1960,20 @@ window.CI_SITE = function (CI_IN) {
     var doRender = function () { render(r); };
     if (!first && document.startViewTransition && !RM) document.startViewTransition(doRender); else doRender();
   }
+  /* Page snapshots (inc/snapshot.php): when the page was opened to take one, post the HTML just drawn and tell the
+     window that opened it (the editor, or Appearance › Page snapshots) how it went. */
+  var snapSent = false;
+  function sendSnapshot(html) {
+    snapSent = true;
+    var tell = function (state) { try { if (window.parent !== window) window.parent.postMessage({ ciSnapshot: state, id: CI.snapshot.id }, location.origin); } catch (e) {} };
+    api('snapshot', { method: 'POST', body: { id: CI.snapshot.id, html: html } }).then(function () { tell('ok'); }).catch(function () { tell('fail'); });
+  }
   function render(r) {
     current = r;
     var view = $('#view');
     view.innerHTML = V[r]();
     rewriteLinks(view);
+    if (CI.snapshot && !snapSent) sendSnapshot(view.innerHTML); // the page as first drawn, before any animation touches it
     tsMount(view);
     view.classList.remove('enter'); void view.offsetWidth; if (!first) view.classList.add('enter');
     $$('#nav a').forEach(function (a) { if (a.dataset.r === r) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });

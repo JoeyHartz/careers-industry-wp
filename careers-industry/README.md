@@ -100,6 +100,16 @@ Both fonts are self-hosted from `assets/fonts` (SIL Open Font License) as trimme
 
 The source `.ttf` files live in `tools/fonts/src`, outside the theme, so they aren't shipped in the release zip. Rebuild the `.woff2` files with `python3 tools/fonts/build.py` (needs `pip install fonttools`) if a font is updated.
 
+## Page snapshots (server-rendered content)
+
+Pages are drawn by `site.js`, so on their own they arrive with an empty `<main>`. A snapshot is the HTML `site.js` drew for a page, stored with the page and printed by the server. Search engines, link previews, screen readers and visitors whose script fails then get the real content, and `site.js` redraws it as soon as it runs.
+
+- **Taken automatically** whenever a page is saved and published in the block editor. The editor opens the page in a hidden frame; the page draws itself as a first-time anonymous visitor would see it and stores the result.
+- **After a theme update**, rebuild them at **Appearance › Page snapshots**. A reminder appears on the Dashboard and the Pages list while any are missing or out of date.
+- **Live lists** (jobs, events, open advising times) show what they were when the snapshot was taken, until the script refreshes them.
+- **Only when current.** A snapshot is printed only while it matches the page's current content, so an edit made outside the editor never shows old text.
+- **Who can store one:** only people WordPress lets post unfiltered HTML (Administrators on a single site). The code is in `inc/snapshot.php`.
+
 ## Speed
 
 - **Minified files:** the release workflow runs `tools/build-assets.sh`, which writes `*.min.js` and `*.min.css` next to each script and stylesheet. The theme loads the `.min` file when it exists, and the original when `SCRIPT_DEBUG` is on. The `.min` files aren't kept in Git.
