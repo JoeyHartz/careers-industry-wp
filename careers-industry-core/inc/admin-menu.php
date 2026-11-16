@@ -27,8 +27,13 @@ function cic_admin_url( $page, $tab = '', $args = [] ) {
 add_action( 'admin_menu', function () {
 	// the counts only show to people who can act on them, so skip the queries for everyone else
 	$mgr = current_user_can( 'manage_options' );
-	$adv = $mgr ? count( get_posts( [ 'post_type' => 'ci_adv_request', 'post_status' => 'private', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'ci_status', 'meta_value' => 'pending' ] ) ) : 0;
-	$acc = $mgr && function_exists( 'cic_pending_count' ) ? cic_pending_count() : 0;
+	// recounted at most once a minute: these queries otherwise run on every admin page
+	$counts = $mgr ? get_transient( 'cic_menu_counts' ) : [ 0, 0 ];
+	if ( ! is_array( $counts ) ) {
+		$counts = [ count( get_posts( [ 'post_type' => 'ci_adv_request', 'post_status' => 'private', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'ci_status', 'meta_value' => 'pending' ] ) ), function_exists( 'cic_pending_count' ) ? cic_pending_count() : 0 ];
+		set_transient( 'cic_menu_counts', $counts, MINUTE_IN_SECONDS );
+	}
+	[ $adv, $acc ] = $counts;
 	$all = $adv + $acc;
 	$b = fn( $n ) => $n ? ' <span class="awaiting-mod">' . (int) $n . '</span>' : '';
 	add_menu_page( 'Careers & Industry', 'Careers & Industry' . $b( $all ), 'edit_posts', 'cic-collections', 'cic_dashboard_page', 'dashicons-portfolio', 25 );

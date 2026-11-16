@@ -35,10 +35,14 @@ function cic_jobs_feed_url( $o = null ) {
  * Fetch + cache. On failure, returns the last good copy (if any) so the board survives a GitHub outage.
  * Returns array of postings or WP_Error.
  */
+function cic_jobs_key() { return 'cic_jobs_' . md5( cic_jobs_feed_url( cic_jobs_opts() ) ); }
+/** Whether the cached copy is still within its "Refresh every" time. */
+function cic_jobs_fresh() { return get_transient( cic_jobs_key() ) !== false && ! get_transient( 'cic_jobs_fail' ); }
+
 function cic_jobs_fetch( $force = false ) {
 	$o   = cic_jobs_opts();
 	$url = cic_jobs_feed_url( $o );
-	$key = 'cic_jobs_' . md5( $url );
+	$key = cic_jobs_key();
 	if ( ! $force ) {
 		if ( ( $c = get_transient( $key ) ) !== false ) return $c;
 		$stale = get_option( 'cic_jobs_stale' );
@@ -147,7 +151,7 @@ function cic_jobs_settings_page() {
 					<p class="description">Used only for repository links. Default <code>postings.json</code>.</p></td></tr>
 				<tr><th scope="row"><label for="cic-cache">Refresh every</label></th>
 					<td><input id="cic-cache" type="number" min="1" max="1440" name="cic_jobs[cache]" value="<?php echo (int) $o['cache']; ?>" style="width:80px"> minutes
-					<p class="description">How long the site keeps a copy before checking the feed again. A background task also refreshes it every 10 minutes.</p></td></tr>
+					<p class="description">How long the site keeps a copy before checking the feed again. A background task fetches the new copy, so visitors don’t wait on it.</p></td></tr>
 				<tr><th scope="row">Feed being read</th>
 					<td><code style="word-break:break-all"><?php echo esc_html( $feed ); ?></code><br>
 					<?php

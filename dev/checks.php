@@ -63,5 +63,28 @@ $tz = new DateTimeZone( 'America/Chicago' );
 $occ = cic_ics_expand( cic_ics_parse( $ics ), ( new DateTime( '2026-11-01', $tz ) )->getTimestamp(), ( new DateTime( '2026-12-31', $tz ) )->getTimestamp() );
 check( 'weekly event expands to 4 occurrences', count( $occ ) === 4 );
 
+/* The booking lock: MySQL's GET_LOCK when there is one, otherwise a unique option row. */
+if ( ! function_exists( 'add_option' ) ) { function add_option( $k, $v ) { if ( array_key_exists( $k, $GLOBALS['__opt'] ) ) return false; $GLOBALS['__opt'][ $k ] = $v; return true; } }
+foreach ( [ 'cic_lock', 'cic_unlock', 'cic_lock_name' ] as $fn ) lift( "$core/helpers.php", $fn );
+$GLOBALS['wpdb'] = new class {
+	public $prefix = 'wp_'; public $held = []; public $mysql = true;
+	function suppress_errors( $s = true ) { return false; }
+	function prepare( $q, ...$a ) { return [ $q, $a ]; }
+	function get_var( $q ) { if ( ! $this->mysql ) return null; $n = $q[1][0]; if ( isset( $this->held[ $n ] ) ) return '0'; $this->held[ $n ] = 1; return '1'; }
+	function query( $q ) { if ( $this->mysql ) unset( $this->held[ $q[1][0] ] ); }
+};
+check( 'GET_LOCK: first lock', cic_lock( 'x', 0 ) === true );
+check( 'GET_LOCK: second lock waits and fails', cic_lock( 'x', 0 ) === false );
+cic_unlock( 'x' );
+check( 'GET_LOCK: lock again after unlock', cic_lock( 'x', 0 ) === true );
+cic_unlock( 'x' );
+$GLOBALS['wpdb']->mysql = false;
+check( 'fallback: first lock', cic_lock( 'y', 0 ) === true );
+check( 'fallback: second lock fails', cic_lock( 'y', 0 ) === false );
+cic_unlock( 'y' );
+check( 'fallback: lock again after unlock', cic_lock( 'y', 0 ) === true );
+$GLOBALS['__opt'][ 'cic_lock_' . md5( 'y' ) ] = time() - 5; // left behind by a request that died
+check( 'fallback: a stale lock is taken over', cic_lock( 'y', 0.3 ) === true );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

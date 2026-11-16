@@ -154,13 +154,25 @@ function ci_pg_words() {
 function ci_pg_added_key( $k ) { return preg_match( '/^Portfolio guide\|Example: ([a-z][a-z0-9]{0,11})$/', (string) $k ) ? true : false; }
 
 /** What site.js gets: the mode, where the files are, the first type's layout inline, and any saved changes. */
+/** The saved layouts, cleaned. Cleaning runs wp_kses over every frame, so the result is kept until the layouts change. */
+function ci_gl_saved_clean_cached( $post_id ) {
+	$raw = get_post_meta( $post_id, CI_GL_META, true );
+	if ( ! $raw ) return [];
+	$sig = md5( serialize( $raw ) . '|' . CI_THEME_VERSION );
+	$c = get_post_meta( $post_id, '_ci_gl_clean_cache', true );
+	if ( is_array( $c ) && ( $c['sig'] ?? '' ) === $sig && isset( $c['v'] ) ) return $c['v'];
+	$v = ci_gl_clean_saved( $raw );
+	update_post_meta( $post_id, '_ci_gl_clean_cache', [ 'sig' => $sig, 'v' => $v ] );
+	return $v;
+}
+
 function ci_gl_front( $post_id, $all = false ) {
 	$d = [ 'mode' => ci_gl_mode(), 'url' => trailingslashit( CI_THEME_URI . 'assets/data' ), 'v' => CI_THEME_VERSION, 'ex' => (object) [] ];
 	if ( $d['mode'] === 'classic' ) return $d;
 	$types = $all ? array_map( fn( $f ) => preg_replace( '/^pg-layout-|\.json$/', '', basename( $f ) ), (array) glob( CI_THEME_DIR . 'assets/data/pg-layout-*.json' ) ) : [ 'id' ];
 	$ex = []; foreach ( $types as $t ) { $x = ci_gl_default( $t ); if ( $x ) $ex[ $t ] = $x; }
 	$d['ex'] = (object) $ex;
-	$saved = $post_id ? ci_gl_clean_saved( get_post_meta( $post_id, CI_GL_META, true ) ) : [];
+	$saved = $post_id ? ci_gl_saved_clean_cached( $post_id ) : [];
 	if ( $saved ) $d['saved'] = $saved;
 	return $d;
 }

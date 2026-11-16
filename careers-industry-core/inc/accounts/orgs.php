@@ -21,7 +21,8 @@ function cic_org_get( $id ) {
 	return [ 'id' => (int) $p->ID, 'name' => $p->post_title, 'type' => get_post_meta( $p->ID, 'cic_type', true ) ?: 'employer', 'domains' => array_values( (array) ( get_post_meta( $p->ID, 'cic_domains', true ) ?: [] ) ) ];
 }
 function cic_orgs_all() {
-	return array_map( 'cic_org_get', get_posts( [ 'post_type' => 'ci_org', 'post_status' => 'any', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC', 'fields' => 'ids' ] ) );
+	// full posts, so every organization's meta loads in one query
+	return array_map( 'cic_org_get', get_posts( [ 'post_type' => 'ci_org', 'post_status' => 'any', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC', 'no_found_rows' => true ] ) );
 }
 function cic_clean_domains( $list ) {
 	$out = [];

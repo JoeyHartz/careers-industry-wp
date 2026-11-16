@@ -140,11 +140,25 @@ function cic_csv_safe( $c ) {
  */
 function cic_lock( $name, $wait = 5 ) {
 	global $wpdb;
-	return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', cic_lock_name( $name ), $wait ) ) === 1;
+	$suppress = $wpdb->suppress_errors( true );
+	$got = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', cic_lock_name( $name ), $wait ) );
+	$wpdb->suppress_errors( $suppress );
+	if ( $got !== null ) return (int) $got === 1;
+	// a database without GET_LOCK: add_option only succeeds for the first request (the option name is unique)
+	$key = 'cic_lock_' . md5( $name ); $until = microtime( true ) + $wait;
+	do {
+		if ( add_option( $key, time() + 60, '', false ) ) return true;
+		if ( (int) get_option( $key ) < time() ) delete_option( $key ); // a lock left behind by a request that died
+		usleep( 100000 );
+	} while ( microtime( true ) < $until );
+	return false;
 }
 function cic_unlock( $name ) {
 	global $wpdb;
+	$suppress = $wpdb->suppress_errors( true );
 	$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', cic_lock_name( $name ) ) );
+	$wpdb->suppress_errors( $suppress );
+	delete_option( 'cic_lock_' . md5( $name ) );
 }
 function cic_lock_name( $name ) {
 	global $wpdb;

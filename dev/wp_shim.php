@@ -73,3 +73,6 @@ function wp_register_script() {} function wp_add_inline_script() {} function reg
 function add_post_type_support() {} function current_user_can() { return true; } function is_admin() { return false; }
 function cic_site_data_fixture() { return null; }
 function add_theme_support() {} function add_editor_style() {} function is_admin_bar_showing() { return false; }
+function _prime_post_caches() {} function update_meta_cache() {} function cache_users() {} function update_post_thumbnail_cache() {}
+function post_type_supports() { return false; } function is_preview() { return false; } function update_post_meta() { return true; }
+function get_the_terms() { return false; } function get_post_type() { return false; }

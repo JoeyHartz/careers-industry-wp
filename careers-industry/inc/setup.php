@@ -83,6 +83,8 @@ add_action( 'wp_head', function () {
 /** Everything the site script needs: page URLs, REST base, live data from the Core plugin. */
 function ci_front_data() {
 	$routes = [];
+	$ids = array_filter( array_map( 'intval', (array) get_option( 'ci_pages', [] ) ) );
+	if ( $ids ) _prime_post_caches( array_values( $ids ), false, false ); // every page's link from one query, not one each
 	foreach ( array_keys( ci_page_defs() ) as $view ) $routes[ $view ] = ci_page_url( $view );
 	$routes['outcomes'] = $routes['pathways'];
 	$data = [

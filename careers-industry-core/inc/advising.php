@@ -325,6 +325,7 @@ function cic_adv_expire_pending_throttled() {
 function cic_adv_expire_pending() {
 	$o   = cic_adv_opts();
 	$ids = get_posts( [ 'post_type' => 'ci_adv_request', 'post_status' => 'private', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'ci_status', 'meta_value' => 'pending' ] );
+	if ( $ids ) update_meta_cache( 'post', $ids );
 	foreach ( $ids as $id ) {
 		$r = cic_adv_req( $id );
 		if ( time() > $r['created'] + (int) $o['expiry'] * HOUR_IN_SECONDS || time() > $r['start'] - (int) $o['release'] * HOUR_IN_SECONDS ) cic_adv_set_status( $id, 'expired' );

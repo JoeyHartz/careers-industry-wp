@@ -119,8 +119,12 @@ function cic_ev_parse_rss( $raw ) {
 	return $out;
 }
 
+function cic_ev_key_for( $ids ) { return 'cic_ev_' . md5( 'v3|' . implode( '|', $ids['try'] ) ); }
+/** Whether the cached copy is still within its "Refresh every" time. */
+function cic_ev_fresh() { return get_transient( cic_ev_key_for( cic_ev_ids( cic_ev_opts() ) ) ) !== false; }
+
 function cic_ev_fetch( $force = false ) {
-	$o = cic_ev_opts(); $ids = cic_ev_ids( $o ); $key = 'cic_ev_' . md5( 'v3|' . implode( '|', $ids['try'] ) );
+	$o = cic_ev_opts(); $ids = cic_ev_ids( $o ); $key = cic_ev_key_for( $ids );
 	if ( ! $force && ( $c = get_transient( $key ) ) !== false ) return $c;
 	if ( ! $force ) {
 		$stale = get_option( 'cic_ev_stale' );
@@ -367,8 +371,28 @@ function cic_ev_aud_for( $e ) {
  * Each: id, date (Y-m-d local), ts, time, t, loc, desc, aud, page, type, url, img, series.
  */
 function cic_events_for_site() {
+	// Built once and kept for 10 minutes (or until the feed, an event override, a photo or the type map changes),
+	// not on every page view; the filter runs after, since sign-up details depend on who is looking.
+	$out = get_transient( 'cic_ev_site' );
+	if ( ! is_array( $out ) ) {
+		$out = cic_events_for_site_build();
+		if ( $out !== null ) set_transient( 'cic_ev_site', $out, 10 * MINUTE_IN_SECONDS );
+	}
+	return apply_filters( 'cic_events_for_site', (array) $out );
+}
+
+function cic_ev_site_bust() { delete_transient( 'cic_ev_site' ); }
+foreach ( [ 'added_option', 'updated_option', 'deleted_option' ] as $hook ) {
+	add_action( $hook, function ( $name ) {
+		if ( in_array( $name, [ 'cic_ev_over', 'cic_ev_photos', 'cic_ev_map', 'cic_events', 'cic_ev_stale' ], true ) ) cic_ev_site_bust();
+	} );
+}
+add_action( 'setted_transient', function ( $name ) { if ( strpos( (string) $name, 'cic_evimg_' ) === 0 ) cic_ev_site_bust(); } );
+
+/** The events list before the cic_events_for_site filter. null when the feed can't be read (so nothing is cached). */
+function cic_events_for_site_build() {
 	$up = cic_ev_upcoming( 0 );
-	if ( is_wp_error( $up ) ) return [];
+	if ( is_wp_error( $up ) ) return null;
 	$tz  = cic_ev_tz();
 	$out = [];
 	foreach ( $up as $e ) {
@@ -397,7 +421,7 @@ function cic_events_for_site() {
 			'signup' => function_exists( 'cic_signup_enabled' ) ? cic_signup_enabled( cic_ev_key( $e ) ) : false,
 		];
 	}
-	return apply_filters( 'cic_events_for_site', $out );
+	return $out;
 }
 
 /** Public calendar link for "Full calendar" buttons. */
@@ -504,7 +528,7 @@ function cic_ev_settings_page() {
 				<button class="button-link button-link-delete" data-cic-clear<?php echo $def ? '' : ' hidden'; ?>>Remove</button>
 			</div>
 			<p class="description">Used when an event has no photo of its own. Leave empty to show the navy date panel.</p></td></tr>
-		<tr><th scope="row"><label for="cic-evc">Refresh every</label></th><td><input id="cic-evc" type="number" min="5" max="1440" name="cic_events[cache]" value="<?php echo (int) $o['cache']; ?>" style="width:80px"> minutes <p class="description">A background task also refreshes the calendar every 10 minutes.</p></td></tr>
+		<tr><th scope="row"><label for="cic-evc">Refresh every</label></th><td><input id="cic-evc" type="number" min="5" max="1440" name="cic_events[cache]" value="<?php echo (int) $o['cache']; ?>" style="width:80px"> minutes <p class="description">A background task fetches the new copy, so visitors don’t wait on it.</p></td></tr>
 		<tr><th scope="row">Feed being read</th><td><code style="word-break:break-all"><?php echo esc_html( ( get_option( 'cic_ev_log' )['used'] ?? '' ) ?: $ids['ics'] ); ?></code><br>
 			<?php echo is_wp_error( $up ) ? cic_status_line( false, $up->get_error_message() ) : cic_status_line( true, count( $up ) . ' upcoming events' ); ?></td></tr>
 		<?php $lg = get_option( 'cic_ev_log' ); if ( $lg ) : ?>

@@ -18,6 +18,13 @@ function cic_pending_subs( $type ) {
 function cic_pending_count() {
 	return count( cic_pending_users() ) + count( cic_emp_requests() ) + count( cic_pending_subs( 'ci_job_sub' ) ) + count( cic_pending_subs( 'ci_proposal' ) );
 }
+/** How many posts of a type each organization has: [ org id => n ]. */
+function cic_count_by_org( $type ) {
+	global $wpdb;
+	$rows = $wpdb->get_results( $wpdb->prepare( "SELECT pm.meta_value AS org, COUNT(*) AS n FROM {$wpdb->postmeta} pm JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE pm.meta_key = 'cic_org' AND p.post_type = %s AND p.post_status NOT IN ('trash','auto-draft') GROUP BY pm.meta_value", $type ) );
+	$out = []; foreach ( (array) $rows as $r ) $out[ (int) $r->org ] = (int) $r->n;
+	return $out;
+}
 
 
 add_action( 'admin_init', function () {
@@ -468,10 +475,11 @@ function cic_accounts_orgs() {
 	$orgs = cic_orgs_all();
 	if ( ! $orgs ) { echo '<div class="cic-empty"><p>No organizations yet. They’re created when you approve a partner’s account.</p></div>'; return; }
 	echo '<table class="widefat striped" style="max-width:1100px"><thead><tr><th>Organization</th><th>Type</th><th>Domains</th><th>Members</th><th>Jobs</th><th>Proposals</th></tr></thead><tbody>';
+	$jobs_by = cic_count_by_org( 'ci_job_sub' ); $props_by = cic_count_by_org( 'ci_proposal' ); // two queries for the whole table
 	foreach ( $orgs as $o ) {
 		$m = cic_org_members( $o['id'] );
-		$jobs = count( get_posts( [ 'post_type' => 'ci_job_sub', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'cic_org', 'meta_value' => $o['id'] ] ) );
-		$props = count( get_posts( [ 'post_type' => 'ci_proposal', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'cic_org', 'meta_value' => $o['id'] ] ) );
+		$jobs = $jobs_by[ $o['id'] ] ?? 0;
+		$props = $props_by[ $o['id'] ] ?? 0;
 		echo '<tr><td><strong><a href="' . esc_url( get_edit_post_link( $o['id'] ) ) . '">' . esc_html( $o['name'] ) . '</a></strong></td><td>' . ( $o['type'] === 'community' ? 'Community' : 'Employer' ) . '</td><td>' . esc_html( $o['domains'] ? implode( ', ', $o['domains'] ) : '— (add one so colleagues can join)' ) . '</td>';
 		echo '<td>' . implode( ', ', array_map( fn( $u ) => '<a href="' . esc_url( cic_acct_url( [ 'user' => $u->ID ] ) ) . '">' . esc_html( $u->display_name ) . '</a>', $m ) ) . '</td><td>' . (int) $jobs . '</td><td>' . (int) $props . '</td></tr>';
 	}

@@ -74,8 +74,9 @@ add_filter( 'cron_schedules', function ( $s ) {
 
 /* Cron keeps every feed warm in the background so visitors never wait on GitHub, the calendar or Outlook. */
 add_action( 'cic_cron_feeds', function () {
-	cic_jobs_fetch( true );
-	cic_ev_fetch( true );
+	// each feed is fetched once its "Refresh every" time has passed, not on every run
+	if ( ! cic_jobs_fresh() ) cic_jobs_fetch( true );
+	if ( ! cic_ev_fresh() ) cic_ev_fetch( true );
 } );
 add_action( 'cic_cron_advising', function () {
 	cic_adv_fetch( true );
