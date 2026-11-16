@@ -1,0 +1,13 @@
+// After the specs: any PHP notice, warning or error from the theme or plugin fails the run.
+const { request } = require('@playwright/test');
+
+module.exports = async () => {
+  const ctx = await request.newContext({ baseURL: process.env.E2E_URL || 'http://localhost:8888' });
+  const { log } = await (await ctx.get('/wp-json/ci-e2e/v1/debug-log')).json();
+  await ctx.dispose();
+  const ours = log.split('\n').filter((l) => /careers-industry|ci-e2e|PHP (Fatal|Parse)/.test(l));
+  if (ours.length) {
+    console.error('\nPHP problems from the theme or plugin during the tests:\n' + ours.join('\n'));
+    process.exitCode = 1;
+  }
+};

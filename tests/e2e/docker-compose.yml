@@ -1,0 +1,62 @@
+# The end-to-end test site: real WordPress, MariaDB and WP-CLI, with the theme and plugin mounted from this repo.
+# Started by `npm run e2e:start` (and by the e2e workflow); see tests/e2e/README.md.
+name: ci-e2e
+
+x-wp-env: &wp-env
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_USER: wp
+  WORDPRESS_DB_PASSWORD: wp
+  WORDPRESS_DB_NAME: wordpress
+  WORDPRESS_DEBUG: "1"
+  WORDPRESS_CONFIG_EXTRA: |
+    define( 'CI_E2E', true );
+    define( 'WP_DEBUG_LOG', true );
+    define( 'WP_DEBUG_DISPLAY', false );
+    define( 'DISABLE_WP_CRON', true );
+    define( 'WP_ENVIRONMENT_TYPE', 'local' );
+
+x-wp-volumes: &wp-volumes
+  - wp:/var/www/html
+  - ../../careers-industry:/var/www/html/wp-content/themes/careers-industry
+  - ../../careers-industry-core:/var/www/html/wp-content/plugins/careers-industry-core
+  - ./mu-plugins:/var/www/html/wp-content/mu-plugins:ro # the test helpers (a folder, so edits show up without a restart)
+  - ./fixtures:/var/www/html/wp-content/ci-e2e-fixtures:ro
+
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wp
+      MARIADB_PASSWORD: wp
+      MARIADB_ROOT_PASSWORD: root
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    tmpfs:
+      - /var/lib/mysql
+
+  wordpress:
+    image: wordpress:6.8-php8.1-apache
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8888:80"
+    environment: *wp-env
+    volumes: *wp-volumes
+
+  # One-off WP-CLI commands: docker compose -f tests/e2e/docker-compose.yml run --rm cli <command>
+  cli:
+    image: wordpress:cli-php8.1
+    profiles: ["cli"]
+    user: "33:33" # the web server's www-data, so files WP-CLI writes are the site's own
+    depends_on:
+      - wordpress
+    environment: *wp-env
+    volumes: *wp-volumes
+
+volumes:
+  wp:

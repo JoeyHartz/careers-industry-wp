@@ -1,0 +1,48 @@
+name: End-to-end
+# The theme and plugin in a real WordPress (tests/e2e): every page, page snapshots, the public forms, accounts,
+# permissions and the admin screens, in Chromium. The Release workflow runs this first and won't publish if it fails.
+on:
+  push:
+    branches-ignore: [main] # main runs it through the Release workflow
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install the test tools (versions from package-lock.json)
+        run: npm ci
+      - name: Minify, as the release does (the site serves the .min files)
+        run: npm run build
+      - name: Start WordPress, MariaDB and WP-CLI
+        run: docker compose -f tests/e2e/docker-compose.yml up -d --wait
+      - name: Set up the test site
+        run: bash tests/e2e/setup.sh
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run the tests
+        run: npm run e2e
+      - name: Save the WordPress log
+        if: failure()
+        run: |
+          docker compose -f tests/e2e/docker-compose.yml logs wordpress > wordpress.log 2>&1 || true
+          docker compose -f tests/e2e/docker-compose.yml exec -T wordpress cat /var/www/html/wp-content/debug.log > debug.log 2>/dev/null || true
+      - name: Keep the report, screenshots and traces
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-report
+          path: |
+            e2e-report
+            e2e-results
+            wordpress.log
+            debug.log
+          retention-days: 14
