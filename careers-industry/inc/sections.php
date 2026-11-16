@@ -43,7 +43,6 @@ function ci_section_keys() {
 
 /* ---------- Blocks ---------- */
 add_action( 'init', function () {
-	$fv = fn( $rel ) => CI_THEME_VERSION . '.' . ( @filemtime( CI_THEME_DIR . $rel ) ?: 0 );
 	wp_register_script( 'ci-guides', ci_asset( 'assets/js/guides.js' )[0], [], ci_asset( 'assets/js/guides.js' )[1], true ); // the editor shows every section, guides included
 	wp_register_script( 'ci-site-lib', ci_asset( 'assets/js/site.js' )[0], [ 'ci-guides' ], ci_asset( 'assets/js/site.js' )[1], true );
 	wp_add_inline_script( 'ci-site-lib', 'window.CI_EDITOR = true;', 'before' );
@@ -166,7 +165,6 @@ add_action( 'enqueue_block_editor_assets', function () {
 /* The site's styles inside the editor canvas, so sections look as they do on the site. */
 add_action( 'enqueue_block_assets', function () {
 	if ( ! is_admin() ) return;
-	$fv = fn( $rel ) => CI_THEME_VERSION . '.' . ( @filemtime( CI_THEME_DIR . $rel ) ?: 0 );
 	if ( ! ci_has_local_inter() ) wp_enqueue_style( 'ci-inter', 'https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap', [], null );
 	wp_enqueue_style( 'ci-fonts', ci_asset( 'assets/css/fonts.css' )[0], [], ci_asset( 'assets/css/fonts.css' )[1] );
 	wp_enqueue_style( 'ci-site', ci_asset( 'assets/css/site.css' )[0], [ 'ci-fonts' ], ci_asset( 'assets/css/site.css' )[1] );

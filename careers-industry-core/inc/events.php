@@ -253,20 +253,6 @@ function cic_ev_time( $e ) {
 	return str_replace( ':00', '', $t );
 }
 
-function cic_ev_meta( $e ) {
-	$tz = cic_ev_tz();
-	if ( ! empty( $e['series'] ) ) {
-		$s = $e['series'];
-		$bits = [ cic_ev_range( $s ) ];
-		if ( $s['pattern'] ) $bits[] = $s['pattern'];
-		if ( ! isset( $s['sametime'] ) || $s['sametime'] ) $bits[] = cic_ev_time( $e );
-		$bits[] = $e['location'];
-		return implode( ' · ', array_filter( $bits ) );
-	}
-	$when = wp_date( $e['allday'] ? 'l' : 'D', $e['start'], $tz ) . ' · ' . cic_ev_time( $e );
-	return implode( ' · ', array_filter( [ $when, $e['location'] ] ) );
-}
-
 /* Featured photo: feed image → og:image on the event's page (cached 1 day) → none (navy date panel). */
 /*
  * Featured photo, in order: manual override → image in the feed → photo on the event's

@@ -120,12 +120,6 @@ function cic_mail_button( $url, $label, $hot = false ) {
 		. '<a href="' . esc_url( $url ) . '" style="display:inline-block;padding:11px 20px;font-weight:bold;color:' . $fg . ';text-decoration:none;font-size:15px;">' . esc_html( $label ) . '</a></td></tr></table>';
 }
 
-/** Whether the request is a REST call from our own front end (nonce check). */
-function cic_rest_nonce_ok( WP_REST_Request $r ) {
-	$n = $r->get_header( 'X-WP-Nonce' );
-	return $n && wp_verify_nonce( $n, 'wp_rest' );
-}
-
 /** One CSV cell that a spreadsheet won't run as a formula (leading = + - @, tab or CR gets a ' in front). Plain numbers pass through. */
 function cic_csv_safe( $c ) {
 	if ( is_int( $c ) || is_float( $c ) || $c === null || $c === '' ) return $c;

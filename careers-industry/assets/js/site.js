@@ -14,7 +14,7 @@ window.CI_SITE = function (CI_IN) {
   /* Links from feeds and saved content: only web, mail, phone, in-page and same-site addresses (never javascript: or data:). */
   function safeUrl(u) { u = String(u == null ? '' : u).trim(); return /^(https?:\/\/|mailto:|tel:|#|\/(?!\/)|\?)/i.test(u) || (u && !/^[a-z][a-z0-9+.-]*:/i.test(u) && u.indexOf('//') !== 0) ? u : ''; }
   var ARR = '<span class="arr" aria-hidden="true">→</span>';
-  /* WordPress bridge: page URLs, REST endpoints and live data, printed by the theme (inc/data.php). */
+  /* WordPress bridge: page URLs, REST endpoints and live data, printed by the theme (ci_front_data() in inc/setup.php). */
   var CI = CI_IN || window.CI || {}, ROUTES = CI.routes || {}, SITE = CI.site || null, REST = CI.rest || '';
   var QS = (function () { try { return new URLSearchParams(location.search); } catch (e) { return { get: function () { return null; } }; } })();
   function routeUrl(r) {
@@ -755,7 +755,7 @@ window.CI_SITE = function (CI_IN) {
   SECTION('events.fair', 'The spring fair', function () {
     var chips = ['All', 'Students', 'Partners'].map(function (a) { return '<button class="chip" type="button" data-action="ev-aud" data-v="' + a + '" aria-pressed="' + (S.evAud === a) + '">' + a + '</button>'; }).join('');
     return split(SN() + ' · ' + new Date(FAIR_TS).toLocaleDateString('en-US', { timeZone: 'America/Chicago', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).replace(/^(\w+), /, '$1 · '), T('Fairs & events|The spring fair › Heading', 'The spring <i>fair</i>'), '<div class="fair"><h3>' + T('Fairs & events|The spring fair › Name', 'FAA Spring Career &amp; Internship Fair') + '</h3><b>' + new Date(FAIR_TS).toLocaleDateString('en-US', { timeZone: 'America/Chicago', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + ' · ' + T('Fairs & events|The spring fair › Time and place', '10 am – 3 pm · Illini Union, Rooms A–C · Open to all FAA students') + '</b>' +
-        '<div class="cd" id="cd" aria-label="Time until the fair"><div><b id="cd-d">0</b><span>DAYS</span></div><div><b id="cd-h">0</b><span>HOURS</span></div><div><b id="cd-m">0</b><span>MINUTES</span></div><div><b id="cd-s">0</b><span>SECONDS</span></div></div>' +
+        '<div class="cd" id="cd" role="timer" aria-label="Time until the fair"><div><b id="cd-d">0</b><span>DAYS</span></div><div><b id="cd-h">0</b><span>HOURS</span></div><div><b id="cd-m">0</b><span>MINUTES</span></div><div><b id="cd-s">0</b><span>SECONDS</span></div></div>' +
         '<div class="tabs" role="tablist" id="fair-tabs"><button role="tab" type="button" data-action="fair-tab" data-v="students" aria-selected="' + (S.fairTab === 'students') + '">' + T('Fairs & events|The spring fair › Students tab', 'For students') + '</button><button role="tab" type="button" data-action="fair-tab" data-v="partners" aria-selected="' + (S.fairTab === 'partners') + '">' + T('Fairs & events|The spring fair › Partners tab', 'For partners') + '</button><span class="ind" aria-hidden="true"></span></div><div id="fair-panel"></div></div>');
   });
   SECTION('events.expo', 'Chicago Expo', function () {
@@ -2216,8 +2216,9 @@ window.CI_SITE = function (CI_IN) {
 
   /* palette */
   var palIdx = 0, palItems = [];
-  function openPal() { loadFeed(); var p = $('#pal'); p.hidden = false; document.body.style.overflow = 'hidden'; var i = $('#pal-q'); i.value = ''; renderPal(); setTimeout(function () { i.focus(); }, 20); }
-  function closePal() { var p = $('#pal'); if (p.hidden) return; p.hidden = true; document.body.style.overflow = ''; }
+  var palFrom = null;
+  function openPal() { palFrom = document.activeElement; loadFeed(); var p = $('#pal'); p.hidden = false; document.body.style.overflow = 'hidden'; var i = $('#pal-q'); i.value = ''; renderPal(); setTimeout(function () { i.focus(); }, 20); }
+  function closePal() { var p = $('#pal'); if (p.hidden) return; p.hidden = true; document.body.style.overflow = ''; if (palFrom && palFrom !== document.body && document.body.contains(palFrom)) palFrom.focus(); } // back where the person was
   function renderPal() {
     var q = $('#pal-q').value.trim().toLowerCase();
     var pages = [['Home', 'home'], ['Open roles', 'jobs'], ['Internship credit', 'credit'], ['Fairs & events', 'events'], ['Portfolio', 'portfolio'], ['Resume', 'resume'], ['Career advising', 'advising'], ['Pathways', 'pathways'], ['Employers', 'employers'], ['Community partners', 'community'], ['Alumni', 'alumni'], ['Workshops', 'workshops'], ['Guest speakers', 'speakers'], ['Exhibitions', 'exhibitions'], ['Portfolio reviews', 'reviews'], ['Field trips', 'field-trips'], ['Illinois Design Expo', 'expo'], ['Partner with us', 'partners'], ['Contact', 'contact']];
@@ -2233,18 +2234,35 @@ window.CI_SITE = function (CI_IN) {
     groups.forEach(function (g) {
       if (!g[1].length) return;
       html += '<li class="grp" role="presentation">' + g[0].toUpperCase() + '</li>';
-      g[1].forEach(function (it) { var i = palItems.length; palItems.push(it); html += '<li role="presentation"><button type="button" role="option" data-pi="' + i + '"><span>' + esc(it.t) + '</span><span class="kind">' + esc(it.k) + '</span></button></li>'; });
+      g[1].forEach(function (it) { var i = palItems.length; palItems.push(it); html += '<li role="presentation"><button type="button" role="option" tabindex="-1" id="pal-o-' + i + '" data-pi="' + i + '"><span>' + esc(it.t) + '</span><span class="kind">' + esc(it.k) + '</span></button></li>'; });
     });
     $('#pal-list').innerHTML = html || '<li class="grp" style="color:var(--slate)">No results. Try “credit”, “fair” or a company name.</li>';
     palIdx = 0; markPal();
   }
-  function markPal() { $$('#pal-list [data-pi]').forEach(function (b) { var on = +b.dataset.pi === palIdx; b.classList.toggle('act', on); b.setAttribute('aria-selected', String(on)); if (on) b.scrollIntoView({ block: 'nearest' }); }); }
+  function markPal() {
+    var q = $('#pal-q'), cur = '';
+    $$('#pal-list [data-pi]').forEach(function (b) { var on = +b.dataset.pi === palIdx; b.classList.toggle('act', on); b.setAttribute('aria-selected', String(on)); if (on) { cur = b.id; b.scrollIntoView({ block: 'nearest' }); } });
+    // focus stays in the search box; screen readers follow the highlighted result through aria-activedescendant
+    if (cur) q.setAttribute('aria-activedescendant', cur); else q.removeAttribute('aria-activedescendant');
+  }
+  /* Tab and Shift+Tab stay inside an open dialog (job details, quick find) until it's closed. */
+  function trapTab(e) {
+    var box = !$('#pal').hidden ? $('#pal .box') : (!$('#drawer').hidden ? $('#drawer-panel') : null);
+    if (!box) return;
+    var f = $$('a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]', box).filter(function (x) { return x.tabIndex >= 0 && x.offsetParent !== null; });
+    if (!f.length) return;
+    var first = f[0], last = f[f.length - 1];
+    if (!box.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
   on($('#pal-list'), 'click', function (e) { var b = e.target.closest('[data-pi]'); if (!b) return; var it = palItems[+b.dataset.pi]; closePal(); it.go(); });
   on($('#pal-list'), 'mousemove', function (e) { var b = e.target.closest('[data-pi]'); if (b && +b.dataset.pi !== palIdx) { palIdx = +b.dataset.pi; markPal(); } });
   on(document, 'keydown', function (e) {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if ($('#pal').hidden) openPal(); else closePal(); return; }
     if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && $('#pal').hidden) { e.preventDefault(); openPal(); return; }
     if (e.key === 'Escape') { closePal(); closeDrawer(); return; }
+    if (e.key === 'Tab') { trapTab(e); return; }
     if (!$('#pal').hidden) {
       if (e.key === 'ArrowDown') { e.preventDefault(); palIdx = Math.min(palItems.length - 1, palIdx + 1); markPal(); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); palIdx = Math.max(0, palIdx - 1); markPal(); }

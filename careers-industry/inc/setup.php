@@ -39,8 +39,6 @@ function ci_asset( $rel ) {
 }
 
 add_action( 'wp_enqueue_scripts', function () {
-	$v  = CI_THEME_VERSION;
-	$fv = fn( $rel ) => CI_THEME_VERSION . '.' . ( @filemtime( CI_THEME_DIR . $rel ) ?: 0 );
 	if ( ! ci_has_local_inter() ) {
 		wp_enqueue_style( 'ci-inter', 'https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap', [], null );
 	}
