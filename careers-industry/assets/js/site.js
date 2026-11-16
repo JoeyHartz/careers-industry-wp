@@ -2021,7 +2021,12 @@ window.CI_SITE = function (CI_IN) {
     if (!el) { first = false; return; }
     var r = el.getAttribute('data-view');
     if (r === 'outcomes') r = 'pathways';
-    if (!V[r]) { first = false; return; }
+    if (!V[r]) {
+      first = false;
+      // a page site.js doesn't draw (the account pages): nothing to snapshot, so say so instead of leaving the capture waiting
+      if (CI.snapshot) { try { if (window.parent !== window) window.parent.postMessage({ ciSnapshot: 'skip', id: CI.snapshot.id }, location.origin); } catch (e) {} }
+      return;
+    }
     if (QS.get('interest')) S.interest = QS.get('interest');
     if (QS.get('q') && r === 'jobs') S.jq = QS.get('q');
     pendingAnchor = (location.hash || '').slice(1) || null;

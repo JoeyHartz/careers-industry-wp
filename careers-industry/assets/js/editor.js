@@ -858,7 +858,7 @@
   data.subscribe(function () {
     var ed = data.select('core/editor'); if (!ed || !ED.snapNonce) return;
     var saving = ed.isSavingPost() && !ed.isAutosavingPost();
-    if (snapWasSaving && !saving && ed.didPostSaveRequestSucceed() && ed.getCurrentPostType() === 'page' && ed.getEditedPostAttribute('status') === 'publish') {
+    if (snapWasSaving && !saving && ed.didPostSaveRequestSucceed() && ed.getCurrentPostType() === 'page' && ed.getEditedPostAttribute('status') === 'publish' && (ED.snapSkip || []).indexOf(ed.getCurrentPostId()) < 0) {
       var be = data.select('core/block-editor'), url = ed.getPermalink();
       if (url && be && be.getBlocks().some(function (b) { return b.name === 'ci/section' || b.name === 'ci/view'; })) {
         if (snapFrame) snapFrame.remove();

@@ -54,7 +54,7 @@ function ci_snapshot_state( $post_id ) {
 /** The HTML to print inside <main> for this page, or '' when there's no usable snapshot. */
 function ci_snapshot_html( $post ) {
 	$post = get_post( $post );
-	if ( ! $post || is_preview() || ci_snapshot_request() ) {
+	if ( ! $post || is_preview() || ci_snapshot_request() || in_array( (int) $post->ID, ci_snapshot_skip_ids(), true ) ) {
 		return '';
 	}
 	$s = ci_snapshot_get( $post->ID );
@@ -75,7 +75,7 @@ function ci_snapshot_request() {
 		return $id;
 	}
 	$pid = get_queried_object_id();
-	if ( wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['ci_snapshot'] ) ), 'ci_snapshot' ) && ci_snapshot_can( $pid ) ) {
+	if ( ! in_array( (int) $pid, ci_snapshot_skip_ids(), true ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['ci_snapshot'] ) ), 'ci_snapshot' ) && ci_snapshot_can( $pid ) ) {
 		$id = $pid;
 	}
 	return $id;
@@ -153,10 +153,24 @@ add_action(
 	}
 );
 
+/**
+ * Pages that never get a snapshot: Your Account, Sign In and Create an Account are drawn by account.js for the person
+ * using them, so there's nothing site.js draws to save, and nothing on them for search engines.
+ */
+const CI_SNAP_SKIP_VIEWS = [ 'account', 'signin', 'join' ];
+function ci_snapshot_skip_ids() {
+	$ids = (array) get_option( 'ci_pages', [] );
+	return array_values( array_filter( array_map( fn( $v ) => (int) ( $ids[ $v ] ?? 0 ), CI_SNAP_SKIP_VIEWS ) ) );
+}
+
 /** The pages that can have a snapshot: published pages drawn from sections (or the old single-view block). */
 function ci_snapshot_pages() {
-	$out = [];
+	$out  = [];
+	$skip = ci_snapshot_skip_ids();
 	foreach ( get_pages( [ 'post_status' => 'publish' ] ) as $p ) {
+		if ( in_array( (int) $p->ID, $skip, true ) ) {
+			continue;
+		}
 		if ( has_block( 'ci/section', $p ) || has_block( 'ci/view', $p ) ) {
 			$out[] = $p;
 		}
@@ -231,7 +245,7 @@ function ci_snapshots_page() {
 					var row = document.querySelector('tr[data-id="' + job.id + '"] .st'); if (row) row.textContent = good ? 'Up to date' : 'Couldn’t take one: open the page to check it';
 					if (good) ok++; next();
 				}
-				function onMsg(e) { if (e.origin === location.origin && e.data && e.data.ciSnapshot && e.data.id === job.id) finish(e.data.ciSnapshot === 'ok'); }
+				function onMsg(e) { if (e.origin === location.origin && e.data && e.data.ciSnapshot && e.data.id === job.id) finish(e.data.ciSnapshot === 'ok' || e.data.ciSnapshot === 'skip'); }
 				window.addEventListener('message', onMsg);
 				setTimeout(function () { finish(false); }, 30000);
 				f.src = job.url; document.body.appendChild(f);

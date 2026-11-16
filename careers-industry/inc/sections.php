@@ -349,6 +349,7 @@ add_action(
 					'guideEditor' => add_query_arg( 'ver', ci_asset( 'assets/js/guide-editor.js' )[1], ci_asset( 'assets/js/guide-editor.js' )[0] ),
 					// after a save, the editor takes the page's snapshot (inc/snapshot.php) with this, if the user may store one
 					'snapNonce'   => current_user_can( 'unfiltered_html' ) ? wp_create_nonce( 'ci_snapshot' ) : '',
+					'snapSkip'    => function_exists( 'ci_snapshot_skip_ids' ) ? ci_snapshot_skip_ids() : [], // account pages: no snapshot
 				],
 				JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE
 			) . ';',
