@@ -7,24 +7,28 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # publishing the release is the only write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Read version
         id: v
         run: |
           V="$(tr -d ' \n\r' < VERSION)"
+          if ! [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "::error::VERSION must look like 1.2.3 (got '$V')"; exit 1; fi
           echo "version=$V" >> "$GITHUB_OUTPUT"
           if gh release view "v$V" >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; echo "v$V is already released; nothing to do."; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Stamp version
         if: steps.v.outputs.exists == 'false'
+        env:
+          V: ${{ steps.v.outputs.version }}
         run: |
-          V="${{ steps.v.outputs.version }}"
           sed -i -E "s/^Version: .*/Version: $V/" careers-industry/style.css
           sed -i -E "s/define\( 'CI_THEME_VERSION', '[^']*' \)/define( 'CI_THEME_VERSION', '$V' )/" careers-industry/functions.php
           sed -i -E "s/^( \* Version: +).*/\1$V/" careers-industry-core/careers-industry-core.php
@@ -36,6 +40,9 @@ jobs:
       - name: Check portfolio guide layouts
         if: steps.v.outputs.exists == 'false'
         run: node tools/guide-capture.js --validate
+      - name: Check the theme and plugin carry the same updater
+        if: steps.v.outputs.exists == 'false'
+        run: diff careers-industry/inc/updater.php careers-industry-core/inc/updater.php
       - name: Check PHP syntax
         if: steps.v.outputs.exists == 'false'
         run: find careers-industry careers-industry-core -name '*.php' -print0 | xargs -0 -n1 php -l
@@ -47,8 +54,11 @@ jobs:
         run: |
           zip -qr careers-industry.zip careers-industry -x '*.DS_Store'
           zip -qr careers-industry-core.zip careers-industry-core -x '*.DS_Store'
+          sha256sum careers-industry.zip careers-industry-core.zip | tee SHA256SUMS
       - name: Publish release
         if: steps.v.outputs.exists == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v${{ steps.v.outputs.version }}" careers-industry.zip careers-industry-core.zip --target "$GITHUB_SHA" --title "v${{ steps.v.outputs.version }}" --generate-notes
+          V: ${{ steps.v.outputs.version }}
+        # sites check each zip against the SHA-256 GitHub records for the asset (inc/updater.php); SHA256SUMS is for people
+        run: gh release create "v$V" careers-industry.zip careers-industry-core.zip SHA256SUMS --target "$GITHUB_SHA" --title "v$V" --generate-notes
