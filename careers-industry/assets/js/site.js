@@ -299,7 +299,7 @@ window.CI_SITE = function (CI_IN) {
     if (!PARTNERS.length) return '';
     var list = PARTNERS.length < 4 ? PARTNERS.concat(PARTNERS, PARTNERS) : PARTNERS;
     var track = list.concat(list).map(function (p) { return '<span>' + esc(p) + '</span><b aria-hidden="true">✺</b>'; }).join('');
-    return '<div class="marquee"' + (style ? ' style="' + style + '"' : '') + ' aria-label="' + esc(label + PARTNERS.join(', ')) + '"><div class="marquee-track" aria-hidden="true">' + track + '</div></div>';
+    return '<div class="marquee" role="marquee"' + (style ? ' style="' + style + '"' : '') + ' aria-label="' + esc(label + PARTNERS.join(', ')) + '"><div class="marquee-track" aria-hidden="true">' + track + '</div></div>';
   }
   function initials(n) { return String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); }
   function partnerCards(list, kind) {
@@ -367,7 +367,7 @@ window.CI_SITE = function (CI_IN) {
     }).join('');
     var cards = WAYS.map(function (w, i) {
       var meter = [1, 2, 3, 4, 5].map(function (x) { return '<span class="' + (x <= w[0] ? 'on' : '') + '"></span>'; }).join('');
-      return '<article class="scard s' + i + '" style="--i:' + i + '"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3>' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
+      return '<article class="scard s' + i + '" style="--i:' + i + '"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" role="img" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3>' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
     }).join('');
     var dcards = upcoming.slice(0, 7).map(function (e, i) {
       if (!e) return '';
@@ -400,7 +400,7 @@ window.CI_SITE = function (CI_IN) {
     }).join('');
     var cards = WAYS.map(function (w, i) {
       var meter = [1, 2, 3, 4, 5].map(function (x) { return '<span class="' + (x <= w[0] ? 'on' : '') + '"></span>'; }).join('');
-      return '<article class="scard s' + i + '" style="--i:' + i + '"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3>' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
+      return '<article class="scard s' + i + '" style="--i:' + i + '"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" role="img" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3>' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
     }).join('');
     var dcards = upcoming.slice(0, 7).map(function (e, i) {
       if (!e) return '';
@@ -435,7 +435,7 @@ window.CI_SITE = function (CI_IN) {
     }).join('');
     var cards = WAYS.map(function (w, i) {
       var meter = [1, 2, 3, 4, 5].map(function (x) { return '<span class="' + (x <= w[0] ? 'on' : '') + '"></span>'; }).join('');
-      return '<article class="scard s' + i + '" style="--i:' + i + '"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3>' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
+      return '<article class="scard s' + i + '" style="--i:' + i + '"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" role="img" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3>' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
     }).join('');
     var dcards = upcoming.slice(0, 7).map(function (e, i) {
       if (!e) return '';
@@ -451,7 +451,7 @@ window.CI_SITE = function (CI_IN) {
     }).join('');
     var cards = WAYS.map(function (w, i) {
       var meter = [1, 2, 3, 4, 5].map(function (x) { return '<span class="' + (x <= w[0] ? 'on' : '') + '"></span>'; }).join('');
-      return '<article class="scard s' + i + '" style="--i:' + i + '"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3>' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
+      return '<article class="scard s' + i + '" style="--i:' + i + '"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" role="img" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3>' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
     }).join('');
     var dcards = upcoming.slice(0, 7).map(function (e, i) {
       if (!e) return '';
@@ -477,7 +477,7 @@ window.CI_SITE = function (CI_IN) {
     }).join('');
     var cards = WAYS.map(function (w, i) {
       var meter = [1, 2, 3, 4, 5].map(function (x) { return '<span class="' + (x <= w[0] ? 'on' : '') + '"></span>'; }).join('');
-      return '<article class="scard s' + i + '" style="--i:' + i + '"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3>' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
+      return '<article class="scard s' + i + '" style="--i:' + i + '"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" role="img" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3>' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
     }).join('');
     var dcards = upcoming.slice(0, 7).map(function (e, i) {
       if (!e) return '';
@@ -499,7 +499,7 @@ window.CI_SITE = function (CI_IN) {
     }).join('');
     var cards = WAYS.map(function (w, i) {
       var meter = [1, 2, 3, 4, 5].map(function (x) { return '<span class="' + (x <= w[0] ? 'on' : '') + '"></span>'; }).join('');
-      return '<article class="scard s' + i + '" style="--i:' + i + '"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3>' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
+      return '<article class="scard s' + i + '" style="--i:' + i + '"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" role="img" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3>' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
     }).join('');
     var dcards = upcoming.slice(0, 7).map(function (e, i) {
       if (!e) return '';
@@ -519,7 +519,7 @@ window.CI_SITE = function (CI_IN) {
     }).join('');
     var cards = WAYS.map(function (w, i) {
       var meter = [1, 2, 3, 4, 5].map(function (x) { return '<span class="' + (x <= w[0] ? 'on' : '') + '"></span>'; }).join('');
-      return '<article class="scard s' + i + '" style="--i:' + i + '"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3>' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
+      return '<article class="scard s' + i + '" style="--i:' + i + '"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" role="img" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3>' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
     }).join('');
     var dcards = upcoming.slice(0, 7).map(function (e, i) {
       if (!e) return '';
@@ -1098,7 +1098,7 @@ window.CI_SITE = function (CI_IN) {
   SECTION('partners.head', 'Page heading', function () {
     var cards = WAYS.map(function (w, i) {
       var meter = [1, 2, 3, 4, 5].map(function (x) { return '<span class="' + (x <= w[0] ? 'on' : '') + '"></span>'; }).join('');
-      return '<article class="scard s' + i + '" style="--i:' + i + ';min-height:230px;border:1px solid var(--ink);box-shadow:0 -10px 28px rgba(19,41,75,.16)"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3 style="font-size:clamp(32px,3.4vw,48px)">' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
+      return '<article class="scard s' + i + '" style="--i:' + i + ';min-height:230px;border:1px solid var(--ink);box-shadow:0 -10px 28px rgba(19,41,75,.16)"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" role="img" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3 style="font-size:clamp(32px,3.4vw,48px)">' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
     }).join('');
     var tl = PROJ_STEPS.map(function (s, i) { return '<div class="tstep" style="--i:' + i + '"><span class="eyebrow">' + esc(s[0]) + '</span><b>' + esc(s[1]) + '</b><span class="muted small">' + esc(s[2]) + '</span></div>'; }).join('');
     var lists = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;margin-top:32px">' +
@@ -1111,7 +1111,7 @@ window.CI_SITE = function (CI_IN) {
   SECTION('partners.ways', 'Every way in, by time', function () {
     var cards = WAYS.map(function (w, i) {
       var meter = [1, 2, 3, 4, 5].map(function (x) { return '<span class="' + (x <= w[0] ? 'on' : '') + '"></span>'; }).join('');
-      return '<article class="scard s' + i + '" style="--i:' + i + ';min-height:230px;border:1px solid var(--ink);box-shadow:0 -10px 28px rgba(19,41,75,.16)"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3 style="font-size:clamp(32px,3.4vw,48px)">' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
+      return '<article class="scard s' + i + '" style="--i:' + i + ';min-height:230px;border:1px solid var(--ink);box-shadow:0 -10px 28px rgba(19,41,75,.16)"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" role="img" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3 style="font-size:clamp(32px,3.4vw,48px)">' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
     }).join('');
     var tl = PROJ_STEPS.map(function (s, i) { return '<div class="tstep" style="--i:' + i + '"><span class="eyebrow">' + esc(s[0]) + '</span><b>' + esc(s[1]) + '</b><span class="muted small">' + esc(s[2]) + '</span></div>'; }).join('');
     var lists = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;margin-top:32px">' +
@@ -1130,7 +1130,7 @@ window.CI_SITE = function (CI_IN) {
   SECTION('partners.studios', 'Sponsored studios', function () {
     var cards = WAYS.map(function (w, i) {
       var meter = [1, 2, 3, 4, 5].map(function (x) { return '<span class="' + (x <= w[0] ? 'on' : '') + '"></span>'; }).join('');
-      return '<article class="scard s' + i + '" style="--i:' + i + ';min-height:230px;border:1px solid var(--ink);box-shadow:0 -10px 28px rgba(19,41,75,.16)"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3 style="font-size:clamp(32px,3.4vw,48px)">' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
+      return '<article class="scard s' + i + '" style="--i:' + i + ';min-height:230px;border:1px solid var(--ink);box-shadow:0 -10px 28px rgba(19,41,75,.16)"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" role="img" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3 style="font-size:clamp(32px,3.4vw,48px)">' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
     }).join('');
     var tl = PROJ_STEPS.map(function (s, i) { return '<div class="tstep" style="--i:' + i + '"><span class="eyebrow">' + esc(s[0]) + '</span><b>' + esc(s[1]) + '</b><span class="muted small">' + esc(s[2]) + '</span></div>'; }).join('');
     var lists = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;margin-top:32px">' +
@@ -1143,7 +1143,7 @@ window.CI_SITE = function (CI_IN) {
   SECTION('partners.levels', 'Partnership levels', function () {
     var cards = WAYS.map(function (w, i) {
       var meter = [1, 2, 3, 4, 5].map(function (x) { return '<span class="' + (x <= w[0] ? 'on' : '') + '"></span>'; }).join('');
-      return '<article class="scard s' + i + '" style="--i:' + i + ';min-height:230px;border:1px solid var(--ink);box-shadow:0 -10px 28px rgba(19,41,75,.16)"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3 style="font-size:clamp(32px,3.4vw,48px)">' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
+      return '<article class="scard s' + i + '" style="--i:' + i + ';min-height:230px;border:1px solid var(--ink);box-shadow:0 -10px 28px rgba(19,41,75,.16)"><div class="tx"><span class="tm">' + esc(w[1].toUpperCase()) + '</span><div class="meterbar" role="img" aria-label="Commitment ' + w[0] + ' of 5">' + meter + '</div><h3 style="font-size:clamp(32px,3.4vw,48px)">' + esc(w[2]) + '</h3><p>' + esc(w[3]) + '</p></div><button class="btn solid" type="button" data-action="inquire" data-interest="' + esc(w[5]) + '">' + esc(w[4]) + ' ' + ARR + '</button></article>';
     }).join('');
     var tl = PROJ_STEPS.map(function (s, i) { return '<div class="tstep" style="--i:' + i + '"><span class="eyebrow">' + esc(s[0]) + '</span><b>' + esc(s[1]) + '</b><span class="muted small">' + esc(s[2]) + '</span></div>'; }).join('');
     var lists = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;margin-top:32px">' +

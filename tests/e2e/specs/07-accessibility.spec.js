@@ -1,0 +1,26 @@
+// WCAG 2 A and AA checks (axe-core, the engine behind Lighthouse's accessibility audit) on the main pages, in both
+// colour themes, after each page has drawn itself and its scroll effects have run.
+const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+
+const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const PAGES = ['/', '/jobs/', '/events/', '/internship-credit/', '/employers/', '/advising/', '/contact/', '/resume/', '/portfolio/', '/pathways/', '/sign-in/'];
+
+for (const theme of ['light', 'dark']) {
+  test(`main pages meet WCAG 2 AA (${theme} theme)`, async ({ page }) => {
+    await page.addInitScript((t) => { try { localStorage.setItem('ci-theme', JSON.stringify(t)); } catch (e) {} }, theme);
+    const problems = [];
+    for (const path of PAGES) {
+      await page.goto(path);
+      await page.waitForTimeout(1200);
+      // scroll through, so effects that reveal or dim content as it scrolls have run, then back to the top
+      await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 700) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } window.scrollTo(0, 0); });
+      await page.waitForTimeout(900);
+      await page.addScriptTag({ content: AXE });
+      const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations
+        .map((x) => x.id + ': ' + x.nodes.slice(0, 3).map((n) => n.target.join(' ') + ' (' + ((n.any[0] || n.all[0] || {}).message || '').slice(0, 110) + ')').join('; ')));
+      for (const x of v) problems.push(path + ' ' + x);
+    }
+    expect(problems, problems.join('\n')).toEqual([]);
+  });
+}

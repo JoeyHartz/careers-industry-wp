@@ -12,6 +12,7 @@ The theme and plugin running in a real WordPress, tested in Chromium. The **End-
 | `04-accounts` | A student's personal email counts only after the link sent to it is used, and the link works once. |
 | `05-permissions` | Editors can't read inquiries or partner organizations. A Contributor can't store a `javascript:` link. Only people who may post raw HTML can store a snapshot. |
 | `06-admin` | Every Careers & Industry admin screen and tab opens. |
+| `07-accessibility` | The main pages meet WCAG 2 A and AA (axe-core, the engine behind Lighthouse's accessibility score), in the light and dark themes. |
 
 After every run, any PHP notice, warning or error from the theme or plugin in WordPress's debug log fails the run.
 

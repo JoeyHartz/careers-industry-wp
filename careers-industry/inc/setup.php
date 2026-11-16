@@ -243,6 +243,39 @@ add_action(
 	}
 );
 
+/*
+ * Meta description for search results and link previews: the page's lede (its excerpt), or the site's tagline on the
+ * home page. Left to an SEO plugin when one is active, so there's never two.
+ */
+function ci_meta_description() {
+	if ( is_singular() && ! is_front_page() && has_excerpt() ) {
+		$d = ci_plain( get_the_excerpt() );
+	} elseif ( is_front_page() ) {
+		// the home page's excerpt is often just its eyebrow line; a short one makes a poor search snippet
+		$d = has_excerpt( get_queried_object_id() ) ? ci_plain( get_the_excerpt( get_queried_object_id() ) ) : '';
+		if ( mb_strlen( $d ) < 70 ) {
+			$d = '';
+		}
+	} else {
+		$d = get_bloginfo( 'description' );
+	}
+	$d = trim( preg_replace( '/\s+/', ' ', (string) $d ) );
+	if ( '' === $d ) {
+		$d = 'Internships, jobs, portfolios, resumes, career advising and events for School of Art & Design students at the University of Illinois Urbana-Champaign.';
+	}
+	return mb_strlen( $d ) > 160 ? rtrim( mb_substr( $d, 0, 157 ) ) . '…' : $d;
+}
+add_action(
+	'wp_head',
+	function () {
+		if ( defined( 'WPSEO_VERSION' ) || defined( 'RANK_MATH_VERSION' ) || defined( 'AIOSEO_VERSION' ) || defined( 'SEOPRESS_VERSION' ) || defined( 'THE_SEO_FRAMEWORK_VERSION' ) ) {
+			return;
+		}
+		echo '<meta name="description" content="' . esc_attr( ci_meta_description() ) . '">' . "\n";
+	},
+	1
+);
+
 /* Admin bar: keep the sticky header below it. */
 add_action(
 	'wp_head',
