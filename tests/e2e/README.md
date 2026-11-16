@@ -13,6 +13,7 @@ The theme and plugin running in a real WordPress, tested in Chromium. The **End-
 | `05-permissions` | Editors can't read inquiries or partner organizations. A Contributor can't store a `javascript:` link. Only people who may post raw HTML can store a snapshot. |
 | `06-admin` | Every Careers & Industry admin screen and tab opens. |
 | `07-accessibility` | The main pages meet WCAG 2 A and AA (axe-core, the engine behind Lighthouse's accessibility score), in the light and dark themes. |
+| `08-security` | Anonymous visitors are refused on every non-public REST route, and a signed-in browser without the REST nonce is treated as signed out (no cross-site requests). Students can't reach Administrator routes or another person's advising request. A resume opens only for its owner and Administrators, through a signed, expiring link; a tampered link or a fake PDF is refused. A partner must confirm their email and set up two-step verification before signing in; wrong passwords lock an account after five tries, and an unknown email gets the same answers. An Administrator acting as someone can't change their password, two-step, sharing or delete them (in any letter case). Hostile markup in a calendar event or an inquiry shows as text and never runs. |
 
 After every run, any PHP notice, warning or error from the theme or plugin in WordPress's debug log fails the run.
 
@@ -31,9 +32,10 @@ After every run, any PHP notice, warning or error from the theme or plugin in Wo
 
 - **Outside requests** (the Illinois calendar, the job feed, Outlook) are answered from `fixtures/` and from events dated relative to today. Every other outside host is refused.
 - **Email** is captured instead of sent.
-- **Test-only REST routes** let the tests read the mail and the debug log and run background tasks.
+- **Test-only REST routes** let the tests read the mail and the debug log, clear rate limits, look up ids and run background tasks.
+- **A hostile calendar event** (a `</script><script>` title and markup in its location) comes through the real feed, for the security tests.
 
-**What it can't cover:** NetID/Duo sign-in (the student signs in with a password here), real email delivery, and Cloudflare Turnstile.
+**What it can't cover:** NetID/Duo sign-in (the student signs in with a password here), real email delivery, Cloudflare Turnstile, and host-level protections (HTTPS, security headers, the web server's handling of the private-files folder).
 
 ## Running them on your computer
 

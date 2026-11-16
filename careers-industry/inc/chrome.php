@@ -79,7 +79,7 @@ function ci_render_header() {
 	$o    = '<header class="hdr" id="hdr"><div class="wrap hdr-in">';
 	$o   .= '<a class="logo" href="' . esc_url( home_url( '/' ) ) . '" aria-label="Careers &amp; Industry, home">' . ci_lockup() . '</a>';
 	$o   .= '<nav class="nav" id="nav" aria-label="Main">';
-	$here = trailingslashit( strtok( (string) ( ( is_ssl() ? 'https://' : 'http://' ) . ( $_SERVER['HTTP_HOST'] ?? '' ) . ( $_SERVER['REQUEST_URI'] ?? '' ) ), '?#' ) );
+	$here = trailingslashit( strtok( (string) ( ( is_ssl() ? 'https://' : 'http://' ) . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ?? '' ) ) . esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ) ), '?#' ) );
 	$is   = fn( $url, $view ) => ( $view && $view === $cur ) || ( $url && trailingslashit( strtok( $url, '?#' ) ) === $here );
 	foreach ( ci_header_groups() as [ $g, $label, $k, $items, $all ] ) {
 		$is_cur = (bool) array_filter( $items, fn( $i ) => $is( $i[0], $i[3] ) ) || ( $all && $is( $all[0], $all[2] ) );

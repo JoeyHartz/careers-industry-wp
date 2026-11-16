@@ -23,6 +23,7 @@ wp theme activate careers-industry
 wp eval 'ci_create_pages();'
 wp plugin activate careers-industry-core
 wp eval '$o = get_option( "cic_adv", [] ); $o["feed"] = "https://outlook.e2e.test/calendar.ics"; update_option( "cic_adv", $o );'
+wp eval '$o = get_option( "cic_acct", [] ); $o["external"] = 1; update_option( "cic_acct", $o );' # partner and alumni sign-up open (the security tests sign up)
 wp eval 'cic_jobs_fetch( true ); cic_ev_fetch( true ); cic_adv_fetch( true );'
 
 # one account of each kind (NetID people sign in with a password here: Shibboleth can't run in CI)

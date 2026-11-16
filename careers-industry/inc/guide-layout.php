@@ -528,7 +528,7 @@ add_action(
 			wp_die( 'Not allowed.' );
 		}
 		check_admin_referer( 'ci_guide_layouts' );
-		update_option( CI_GL_OPT, ( $_POST['mode'] ?? '' ) === 'classic' ? 'classic' : 'layout', false );
+		update_option( CI_GL_OPT, sanitize_key( wp_unslash( $_POST['mode'] ?? '' ) ) === 'classic' ? 'classic' : 'layout', false );
 		wp_safe_redirect( add_query_arg( 'settings-updated', 1, wp_get_referer() ?: admin_url() ) );
 		exit;
 	}

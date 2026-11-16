@@ -30,6 +30,8 @@ function ci_e2e_events_ics() {
 		[ 'Resume Workshop', 5, 12, 'Art and Design Building, Room 222', 'Build a design resume section by section.', 'e2e-resume' ],
 		[ 'Industry Speaker: Product Design at Scale', 9, 16, 'Krannert Art Museum', 'A talk from an alum about shipping products.', 'e2e-speaker' ],
 		[ 'Career Fair', 20, 10, 'Illini Union Ballroom', 'Meet employers hiring designers.', 'e2e-fair' ],
+		// a hostile title from the calendar: the security tests check it shows as text and never runs
+		[ 'Open studio </script><script>window.__ciXss=1</script><img src=x id=ci-xss onerror=window.__ciXss=2>', 12, 15, 'Room <b id=ci-xss-b>101</b>', 'Drop in.', 'e2e-xss' ],
 	];
 	$o = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//ci-e2e//EN\r\n";
 	foreach ( $ev as [ $t, $d, $h, $loc, $desc, $uid ] ) {
@@ -139,6 +141,31 @@ add_action(
 						return new WP_REST_Response( [ 'ok' => true ] );
 					},
 				],
+			]
+		);
+		// Look-ups the tests need: the newest post of a type, a user's id.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/latest/(?P<type>[a-z_]+)',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$p = get_posts( [ 'post_type' => $r['type'], 'post_status' => 'any', 'numberposts' => 1, 'orderby' => 'ID', 'order' => 'DESC', 'fields' => 'ids' ] );
+					return new WP_REST_Response( [ 'id' => (int) ( $p[0] ?? 0 ) ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/user/(?P<login>[a-z0-9_.-]+)',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$u = get_user_by( 'login', $r['login'] );
+					return new WP_REST_Response( [ 'id' => $u ? (int) $u->ID : 0 ] );
+				},
 			]
 		);
 		// Clear the per-connection and per-address rate limits, so test runs can be repeated within the hour.

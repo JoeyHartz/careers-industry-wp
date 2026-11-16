@@ -154,7 +154,7 @@ function cic_perms_actions() {
 		return 'Permissions reset to the defaults.';
 	}
 	if ( $do === 'save' ) {
-		$in  = (array) ( $_POST['perm'] ?? [] );
+		$in  = (array) wp_unslash( $_POST['perm'] ?? [] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only read as true/false below
 		$new = [];
 		foreach ( CIC_PERM_GROUPS as $g => $l ) {
 			foreach ( cic_perm_features() as $f => $d ) {
@@ -176,7 +176,7 @@ function cic_perms_actions() {
 		if ( ! $u || cic_is_admin_user( $u ) ) {
 			return '';
 		}
-		$in   = (array) ( $_POST['over'] ?? [] );
+		$in   = (array) wp_unslash( $_POST['over'] ?? [] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each value goes through sanitize_key() and must be allow or deny
 		$o    = [];
 		$bits = [];
 		$old  = cic_perm_overrides( $uid );

@@ -837,7 +837,7 @@ $pages   = cic_ev_pages();
 $defu              = $def ? wp_get_attachment_image_url( $def, 'medium' ) : ''; ?>
 		<tr><th scope="row">Default photo</th><td>
 			<div class="cic-ph" data-cic-photo>
-				<input type="hidden" name="cic_events[default_img]" value="<?php echo $def ?: ''; ?>">
+				<input type="hidden" name="cic_events[default_img]" value="<?php echo $def ? (int) $def : ''; ?>">
 				<img src="<?php echo esc_url( $defu ); ?>" alt=""<?php echo $defu ? '' : ' hidden'; ?>>
 				<button class="button" data-cic-pick>Choose photo</button>
 				<button class="button-link button-link-delete" data-cic-clear<?php echo $def ? '' : ' hidden'; ?>>Remove</button>
@@ -949,7 +949,7 @@ echo '<option value="' . esc_attr( $ak ) . '"' . selected( $aud, $ak, false ) . 
 				<td><?php $cap = (int) ( $ov[ $k ]['cap'] ?? 0 );
 $suoff                         = ( $ov[ $k ]['signup'] ?? '' ) === 'off'; ?>
 					<label><input type="checkbox" name="cic_ev_over[<?php echo esc_attr( $k ); ?>][signup]" value="off"<?php checked( $suoff ); ?>> Off</label><br>
-					<label>Limit <input type="number" min="0" max="10000" name="cic_ev_over[<?php echo esc_attr( $k ); ?>][cap]" value="<?php echo $cap ?: ''; ?>" placeholder="None" style="width:70px"></label></td>
+					<label>Limit <input type="number" min="0" max="10000" name="cic_ev_over[<?php echo esc_attr( $k ); ?>][cap]" value="<?php echo $cap ? (int) $cap : ''; ?>" placeholder="None" style="width:70px"></label></td>
 				<td><div class="cic-ph" data-cic-photo>
 					<input type="hidden" name="cic_ev_photos[<?php echo esc_attr( $k ); ?>]" value="<?php echo $has ? (int) $ph[ $k ] : ''; ?>">
 					<?php if ( $u ) :

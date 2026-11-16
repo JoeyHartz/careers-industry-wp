@@ -14,7 +14,7 @@ const CIC_ACTAS_HOURS  = 4;
 
 /** The Administrator acting right now (user id), or 0. Verified against a token stored on the Administrator. */
 function cic_acting_admin() {
-	$c = (string) ( $_COOKIE[ CIC_ACTAS_COOKIE ] ?? '' );
+	$c = sanitize_text_field( wp_unslash( $_COOKIE[ CIC_ACTAS_COOKIE ] ?? '' ) );
 	if ( ! preg_match( '/^(\d+)\|([A-Za-z0-9]{40})$/', $c, $m ) ) {
 		return 0;
 	}

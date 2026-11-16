@@ -211,7 +211,7 @@ add_action(
 			return;
 		}
 		check_admin_referer( 'ci_footer_save' );
-		$in      = (array) wp_unslash( $_POST['ci_f'] ?? [] );
+		$in      = (array) wp_unslash( $_POST['ci_f'] ?? [] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each value goes through ci_text_clean() for its field
 		$changes = [];
 		foreach ( ci_text_fields() as $k => $f ) {
 			if ( strpos( $k, 'Header & footer|' ) !== 0 || ! isset( $in[ md5( $k ) ] ) ) {
@@ -250,13 +250,13 @@ function ci_footer_page() {
 		$v     = isset( $saved[ $k ] ) ? $saved[ $k ] : $f['d'];
 		$id    = md5( $k );
 		$shown = $f['html'] ? str_replace( '&amp;', '&', $v ) : $v;
-		echo '<tr><th scope="row"><label for="f-' . $id . '">' . esc_html( str_replace( ' › ', ': ', substr( $k, strlen( 'Header & footer|' ) ) ) ) . '</label></th><td>';
-		echo '<input class="large-text" id="f-' . $id . '" name="ci_f[' . $id . ']" value="' . esc_attr( $shown ) . '">';
+		echo '<tr><th scope="row"><label for="f-' . esc_attr( $id ) . '">' . esc_html( str_replace( ' › ', ': ', substr( $k, strlen( 'Header & footer|' ) ) ) ) . '</label></th><td>';
+		echo '<input class="large-text" id="f-' . esc_attr( $id ) . '" name="ci_f[' . esc_attr( $id ) . ']" value="' . esc_attr( $shown ) . '">';
 		if ( $f['html'] ) {
 			echo '<p class="description">&lt;i&gt;italic&lt;/i&gt; and &lt;b&gt;bold&lt;/b&gt; work here.</p>';
 		}
 		if ( isset( $saved[ $k ] ) ) {
-			echo ' <button class="button-link" name="ci_reset" value="' . $id . '">Back to the original</button>';
+			echo ' <button class="button-link" name="ci_reset" value="' . esc_attr( $id ) . '">Back to the original</button>';
 		}
 		echo '</td></tr>';
 	}

@@ -428,7 +428,7 @@ add_action(
 		nocache_headers();
 		$signin = cic_signin_url();
 		// Opening the link only asks; the reset needs the button (a POST), so an email scanner that follows links can't trigger it.
-		if ( ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) !== 'POST' ) {
+		if ( ! cic_is_post() ) {
 			if ( ! $uid || ! cic_is_external( $uid ) || ! cic_link_use( $uid, '2fa', $t, false ) ) {
 				wp_safe_redirect( add_query_arg( 'm', 'link-expired', $signin ) );
 				exit; }
@@ -479,7 +479,7 @@ add_filter(
 	'authenticate',
 	function ( $user ) {
 		// A converted alum's NetID keeps working through Illinois Login (with Duo) until it expires.
-		$netid = $user instanceof WP_User && get_user_meta( $user->ID, 'cic_converted', true ) && ( $_GET['action'] ?? '' ) === 'shibboleth' && function_exists( 'shibboleth_session_active' ) && shibboleth_session_active();
+		$netid = $user instanceof WP_User && get_user_meta( $user->ID, 'cic_converted', true ) && sanitize_key( wp_unslash( $_GET['action'] ?? '' ) ) === 'shibboleth' && function_exists( 'shibboleth_session_active' ) && shibboleth_session_active();
 		if ( $user instanceof WP_User && cic_is_external( $user ) && ! defined( 'CIC_EXT_LOGIN' ) && ! $netid ) {
 			return new WP_Error( 'cic_use_signin', 'Partners and alumni sign in on the <a href="' . esc_url( cic_signin_url() ) . '">Careers &amp; Industry sign-in page</a>.' );
 		}
@@ -531,7 +531,7 @@ function cic_ext_wp_reset_redirect() {
 /* ---------- Sign-in challenge (password checked, waiting for the second factor) ---------- */
 const CIC_LC_COOKIE = 'cic_lc';
 function cic_lc_get() {
-	$t = (string) ( $_COOKIE[ CIC_LC_COOKIE ] ?? '' );
+	$t = sanitize_text_field( wp_unslash( $_COOKIE[ CIC_LC_COOKIE ] ?? '' ) );
 	if ( ! preg_match( '/^[A-Za-z0-9]{40}$/', $t ) ) {
 		return null;
 	}

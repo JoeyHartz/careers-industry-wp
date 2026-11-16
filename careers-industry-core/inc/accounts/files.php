@@ -176,11 +176,11 @@ add_action(
 		$owner = absint( $_GET['cic_file'] );
 		$slot  = sanitize_key( $_GET['slot'] ?? '' );
 		$exp   = absint( $_GET['e'] ?? 0 );
-		$sig   = (string) ( $_GET['s'] ?? '' );
+		$sig   = sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) );
 		nocache_headers();
 		$deny = function ( $code, $msg ) {
 			status_header( $code );
-			wp_die( esc_html( $msg ), 'Careers & Industry', [ 'response' => $code ] );
+			wp_die( esc_html( $msg ), esc_html( 'Careers & Industry' ), [ 'response' => (int) $code ] );
 		};
 		if ( ! is_user_logged_in() ) {
 			wp_safe_redirect( add_query_arg( 'to', rawurlencode( home_url( add_query_arg( [] ) ) ), cic_signin_url() ) );

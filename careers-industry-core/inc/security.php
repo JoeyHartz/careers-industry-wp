@@ -159,7 +159,7 @@ function cic_htaccess_rules() {
 function cic_htaccess_path() {
 	return ABSPATH . '.htaccess'; }
 function cic_htaccess_ok_server() {
-	$s = strtolower( (string) ( $_SERVER['SERVER_SOFTWARE'] ?? '' ) );
+	$s = strtolower( sanitize_text_field( wp_unslash( $_SERVER['SERVER_SOFTWARE'] ?? '' ) ) );
 	return strpos( $s, 'apache' ) !== false || strpos( $s, 'litespeed' ) !== false;
 }
 /** Write (or remove) the block, then check the home page still loads; if it doesn't, take the block back out. */
