@@ -128,7 +128,7 @@ add_action(
 		if ( ! is_user_logged_in() || current_user_can( 'manage_options' ) || current_user_can( 'edit_posts' ) ) {
 			return;
 		}
-		$page = basename( $_SERVER['SCRIPT_NAME'] ?? '' );
+		$page = basename( sanitize_text_field( wp_unslash( $_SERVER['SCRIPT_NAME'] ?? '' ) ) );
 		if ( in_array( $page, [ 'admin-post.php', 'async-upload.php' ], true ) ) {
 			return;
 		}
@@ -157,7 +157,7 @@ add_filter(
 add_action(
 	'login_message',
 	function ( $m ) {
-		if ( ( $_GET['action'] ?? '' ) !== '' ) {
+		if ( sanitize_key( wp_unslash( $_GET['action'] ?? '' ) ) !== '' ) {
 			return $m;
 		}
 		return $m . '<p class="message">Students and faculty: <a href="' . esc_url( cic_netid_login_url() ) . '">sign in with your Illinois NetID</a>. This form is for site administrators and test accounts.</p>';

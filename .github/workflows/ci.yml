@@ -1,8 +1,9 @@
 name: Checks
-# Runs on every push and pull request (the Release workflow only runs when VERSION changes on main).
+# Runs on every push and pull request. The Release workflow runs it too: if any check fails, nothing is published.
 on:
   push:
   pull_request:
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -47,3 +48,16 @@ jobs:
         run: node tools/guide-capture.js --validate
       - name: Minify builds
         run: bash tools/build-assets.sh
+  audit:
+    # known vulnerabilities in the build and test tools (npm) and the coding standards (Composer)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: shivammathur/setup-php@4424c9aab975b57bd706ee5a39c6b4334d6e4f60 # 2.40.0
+        with:
+          php-version: '8.3'
+          tools: composer
+      - name: npm audit (high and critical)
+        run: npm audit --audit-level=high
+      - name: composer audit
+        run: composer audit --no-interaction --locked

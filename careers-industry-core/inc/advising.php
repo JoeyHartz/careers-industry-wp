@@ -938,31 +938,32 @@ add_action(
 	if ( $r['start'] && $r['start'] < time() ) {
 	cic_adv_page( 'This time has passed', '<p>The appointment time has already passed, so this link no longer changes anything.</p>' . cic_adv_details_html( $r ) );
 	}
-	if ( $action === 'decline' && ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) !== 'POST' ) {
+	if ( $action === 'decline' && ! cic_is_post() ) {
 		if ( $r['status'] !== 'pending' ) {
 	cic_adv_page( 'Already ' . $r['status'], '<p>This request is already ' . esc_html( $r['status'] ) . '.</p>' );
 		}
 		cic_adv_page( 'Decline this request?', cic_adv_details_html( $r ) . '<form method="post"><label for="m" style="display:block;font-weight:bold;margin:12px 0 6px">Optional note to ' . esc_html( $r['name'] ) . '</label><textarea id="m" name="m" rows="4" style="width:100%;font:inherit;padding:10px;border:2px solid #13294B"></textarea><p><button style="margin-top:12px;padding:12px 22px;border-radius:999px;border:2px solid #13294B;background:#13294B;color:#fff;font:700 15px/1 inherit;cursor:pointer">Decline and tell the student</button></p></form>' );
 	}
 	// Confirming also waits for a button press, so a mail scanner that opens the link can't confirm on its own.
-	if ( $action === 'confirm' && ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) !== 'POST' ) {
+	if ( $action === 'confirm' && ! cic_is_post() ) {
 		if ( $r['status'] !== 'pending' ) {
 	cic_adv_page( 'Already ' . $r['status'], '<p>This request is already ' . esc_html( $r['status'] ) . '.</p>' );
 		}
 		cic_adv_page( 'Confirm this request?', cic_adv_details_html( $r ) . '<form method="post"><button style="padding:12px 22px;border-radius:999px;border:2px solid #C84500;background:#C84500;color:#fff;font:700 15px/1 inherit;cursor:pointer">Confirm and send invites</button></form>' );
 	}
-	if ( $action === 'cancel' && ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) !== 'POST' ) {
+	if ( $action === 'cancel' && ! cic_is_post() ) {
 		if ( ! in_array( $r['status'], [ 'pending', 'confirmed' ], true ) ) {
 	cic_adv_page( 'Already ' . $r['status'], '<p>This appointment is already ' . esc_html( $r['status'] ) . '.</p>' );
 		}
 		cic_adv_page( 'Cancel this appointment?', cic_adv_details_html( $r ) . '<form method="post"><button style="padding:12px 22px;border-radius:999px;border:2px solid #13294B;background:#13294B;color:#fff;font:700 15px/1 inherit;cursor:pointer">Yes, cancel it</button></form>' );
 	}
-	$map = [
+	$map  = [
 		'confirm' => 'confirmed',
 		'decline' => 'declined',
 		'cancel'  => 'cancelled',
 	];
-	$res = cic_adv_set_status( $id, $map[ $action ], isset( $_POST['m'] ) ? sanitize_textarea_field( wp_unslash( $_POST['m'] ) ) : '' );
+	$note = isset( $_POST['m'] ) ? sanitize_textarea_field( wp_unslash( $_POST['m'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- authorised by the link's signature, checked above
+	$res  = cic_adv_set_status( $id, $map[ $action ], $note );
 	if ( is_wp_error( $res ) ) {
 	cic_adv_page( 'Nothing changed', '<p>' . esc_html( $res->get_error_message() ) . '</p>' );
 	}
@@ -976,6 +977,8 @@ add_action(
 );
 
 /** Small standalone branded page for the email links. */
+// $body is HTML each caller builds from escaped parts (cic_adv_details_html, esc_html), never raw input.
+// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped
 function cic_adv_page( $title, $body, $code = 200 ) {
 	nocache_headers();
 	status_header( $code );
@@ -986,6 +989,7 @@ function cic_adv_page( $title, $body, $code = 200 ) {
 		. '<p style="margin-top:28px"><a href="' . esc_url( home_url( '/' ) ) . '" style="color:#C84500;font-weight:bold">Back to the site</a></p></main></body></html>';
 	exit;
 }
+// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
 
 /* ---------- Admin: settings, 14-day grid, requests ---------- */
 add_action(
@@ -1193,7 +1197,7 @@ echo '<span class="description">Not checked yet.</span>';
 echo '<label style="margin-right:16px"><input type="checkbox" name="cic_adv[block][]" value="' . esc_attr( $k ) . '"' . checked( in_array( $k, (array) $o['block'], true ), true, false ) . '> ' . esc_html( $l ) . '</label>';} ?><p class="description">Free time on your calendar never blocks.</p></td></tr>
 		<tr><th scope="row">Weekly hours</th><td><table class="cic-hours">
 			<?php foreach ( $days as $n => $label ) {
-echo '<tr><td style="padding:3px 12px 3px 0">' . esc_html( $label ) . '</td><td style="padding:3px 0"><input type="text" name="cic_adv[hours][' . $n . ']" value="' . esc_attr( $o['hours'][ $n ] ?? '' ) . '" placeholder="Not bookable" style="width:280px"></td></tr>';} ?>
+echo '<tr><td style="padding:3px 12px 3px 0">' . esc_html( $label ) . '</td><td style="padding:3px 0"><input type="text" name="cic_adv[hours][' . (int) $n . ']" value="' . esc_attr( $o['hours'][ $n ] ?? '' ) . '" placeholder="Not bookable" style="width:280px"></td></tr>';} ?>
 			</table><p class="description">One or more ranges per day, e.g. <code>9:00-12:00, 1pm-4pm</code>. Leave a day empty to close it.</p></td></tr>
 		<tr><th scope="row"><label for="cic-blocked">Blocked dates</label></th><td><textarea id="cic-blocked" name="cic_adv[blocked]" rows="4" cols="40" placeholder="2026-11-25 to 2026-11-29"><?php echo esc_textarea( $o['blocked'] ); ?></textarea><p class="description">Holidays, breaks, travel. One per line: a date (<code>2026-12-24</code>) or a range (<code>2026-12-21 to 2027-01-04</code>).</p></td></tr>
 		<tr><th scope="row">Appointments</th><td>

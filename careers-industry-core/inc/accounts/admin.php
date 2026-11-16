@@ -143,7 +143,7 @@ function cic_accounts_actions() {
 	if ( $do === 'approve' || $do === 'decline' ) {
 		$uid  = absint( $_POST['user'] ?? 0 );
 		$role = sanitize_key( $_POST['role'] ?? '' );
-		$org  = ( $_POST['org'] ?? '' ) === 'new' ? 'new' : absint( $_POST['org'] ?? 0 );
+		$org  = sanitize_key( wp_unslash( $_POST['org'] ?? '' ) ) === 'new' ? 'new' : absint( $_POST['org'] ?? 0 );
 		$res  = cic_acct_decide( $uid, $do === 'approve', $role, $note, $org );
 		$msg  = is_wp_error( $res ) ? $res->get_error_message() : ( $do === 'approve' ? 'Approved. They’ve been emailed.' : 'Declined. They’ve been emailed.' );
 	} elseif ( $do === 'bulk' ) {
@@ -187,7 +187,7 @@ function cic_accounts_actions() {
 			if ( isset( CIC_ACCT_MAJORS[ $major ] ) ) {
 				update_user_meta( $uid, 'cic_major', $major );
 				update_user_meta( $uid, 'cic_major_other', $major === 'other' ? sanitize_text_field( wp_unslash( $_POST['major_other'] ?? '' ) ) : '' ); }
-			$y = (int) ( $_POST['grad_year'] ?? 0 );
+			$y = absint( $_POST['grad_year'] ?? 0 );
 			if ( $y ) {
 				update_user_meta( $uid, 'cic_grad_year', $y );
 			}
@@ -228,14 +228,14 @@ function cic_accounts_actions() {
 		cic_mailq_run();
 		$msg = 'Sent the next batch of queued emails.';
 	} elseif ( $do === 'emp_approve' || $do === 'emp_decline' ) {
-		$org = ( $_POST['org'] ?? '' ) === 'new' ? 'new' : absint( $_POST['org'] ?? 0 );
+		$org = sanitize_key( wp_unslash( $_POST['org'] ?? '' ) ) === 'new' ? 'new' : absint( $_POST['org'] ?? 0 );
 		$res = cic_emp_decide( absint( $_POST['user'] ?? 0 ), $do === 'emp_approve', $org, $note );
 		$msg = is_wp_error( $res ) ? $res->get_error_message() : ( $do === 'emp_approve' ? 'Approved as an Employer Partner. They’ve been emailed.' : 'Declined. They’ve been emailed.' );
 	} elseif ( $do === 'sub_approve' || $do === 'sub_decline' ) {
 		$edits = [];
 		foreach ( [ 'title', 'company', 'location', 'term', 'pay', 'note' ] as $k ) {
 			if ( isset( $_POST[ 'e_' . $k ] ) ) {
-				$edits[ $k ] = wp_unslash( $_POST[ 'e_' . $k ] );
+				$edits[ $k ] = 'note' === $k ? sanitize_textarea_field( wp_unslash( $_POST[ 'e_' . $k ] ) ) : sanitize_text_field( wp_unslash( $_POST[ 'e_' . $k ] ) );
 			}
 		}
 		$res = cic_sub_decide( absint( $_POST['sub'] ?? 0 ), $do === 'sub_approve', $note, $edits );
@@ -261,7 +261,7 @@ function cic_accounts_actions() {
 			cic_log( '2fa_reset', $uid, 'By an Administrator' );
 			$msg = 'Two-step verification reset. They’ll set it up again at their next sign-in.'; }
 	} elseif ( $do === 'invite' ) {
-		$res = cic_invite_send( get_current_user_id(), sanitize_email( wp_unslash( $_POST['email'] ?? '' ) ), sanitize_key( $_POST['role'] ?? '' ), wp_unslash( $_POST['note'] ?? '' ) );
+		$res = cic_invite_send( get_current_user_id(), sanitize_email( wp_unslash( $_POST['email'] ?? '' ) ), sanitize_key( wp_unslash( $_POST['role'] ?? '' ) ), sanitize_textarea_field( wp_unslash( $_POST['note'] ?? '' ) ) );
 		$msg = is_wp_error( $res ) ? implode( ' ', array_filter( array_merge( [ $res->get_error_message() ], array_values( (array) ( $res->get_error_data()['fields'] ?? [] ) ) ) ) ) : 'Invitation sent.';
 	}
 	return $msg;
@@ -272,7 +272,7 @@ function cic_accounts_page() {
 		return;
 	}
 	$msg = cic_accounts_actions() ?: cic_perms_actions() ?: cic_convert_actions() ?: cic_admins_actions();
-	if ( ( $_GET['msg'] ?? '' ) === 'deleted' ) {
+	if ( sanitize_key( wp_unslash( $_GET['msg'] ?? '' ) ) === 'deleted' ) {
 		$msg = 'Account deleted.';
 	}
 	$tab = sanitize_key( $_GET['tab'] ?? 'pending' );
@@ -813,6 +813,7 @@ function cic_accounts_orgs() {
 		$jobs  = $jobs_by[ $o['id'] ] ?? 0;
 		$props = $props_by[ $o['id'] ] ?? 0;
 		echo '<tr><td><strong><a href="' . esc_url( get_edit_post_link( $o['id'] ) ) . '">' . esc_html( $o['name'] ) . '</a></strong></td><td>' . ( $o['type'] === 'community' ? 'Community' : 'Employer' ) . '</td><td>' . esc_html( $o['domains'] ? implode( ', ', $o['domains'] ) : '— (add one so colleagues can join)' ) . '</td>';
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- every link and name is escaped inside the map
 		echo '<td>' . implode( ', ', array_map( fn( $u ) => '<a href="' . esc_url( cic_acct_url( [ 'user' => $u->ID ] ) ) . '">' . esc_html( $u->display_name ) . '</a>', $m ) ) . '</td><td>' . (int) $jobs . '</td><td>' . (int) $props . '</td></tr>';
 	}
 	echo '</tbody></table>';
@@ -904,8 +905,8 @@ add_action(
 			wp_die( 'Not allowed.', 'Careers &amp; Industry', [ 'response' => 403 ] );
 		}
 		check_admin_referer( 'cic_signups_csv' );
-		$key  = preg_replace( '/[^a-f0-9]/', '', (string) ( $_GET['key'] ?? '' ) );
-		$ts   = (int) ( $_GET['ts'] ?? 0 );
+		$key  = preg_replace( '/[^a-f0-9]/', '', sanitize_key( wp_unslash( $_GET['key'] ?? '' ) ) );
+		$ts   = absint( $_GET['ts'] ?? 0 );
 		$rows = cic_signup_people( $key, $ts );
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
@@ -933,8 +934,8 @@ function cic_signups_page() {
 	if ( ! empty( $_POST['cic_checkin'] ) && check_admin_referer( 'cic_checkin' ) ) {
 		cic_signup_checkin( absint( $_POST['cic_checkin'] ), empty( $_POST['undo'] ) );
 	}
-	$key  = preg_replace( '/[^a-f0-9]/', '', (string) ( $_GET['key'] ?? '' ) );
-	$ts   = (int) ( $_GET['ts'] ?? 0 );
+	$key  = preg_replace( '/[^a-f0-9]/', '', sanitize_key( wp_unslash( $_GET['key'] ?? '' ) ) );
+	$ts   = absint( $_GET['ts'] ?? 0 );
 	$base = cic_admin_url( 'cic-events', 'signups' );
 	echo '<div class="wrap cic-admin"><h1>Event Sign-ups</h1>';
 	if ( $key && $ts ) {
@@ -945,7 +946,7 @@ function cic_signups_page() {
 		$c     = cic_signup_counts( $key, $ts );
 		$in    = count( array_filter( $rows, fn( $r ) => $r->checked_in ) );
 		echo '<p><a href="' . esc_url( $base ) . '">← All events</a></p><h2>' . esc_html( $title ) . '</h2><p>' . esc_html( wp_date( 'l, F j, Y · g:i a', $ts, cic_ev_tz() ) ) . '</p>';
-		echo '<p><strong>' . (int) $c['confirmed'] . ( $cap ? ' of ' . $cap : '' ) . '</strong> signed up · ' . (int) $c['waitlist'] . ' on the waitlist · ' . $in . ' checked in. <a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=cic_signups_csv&key=' . $key . '&ts=' . $ts ), 'cic_signups_csv' ) ) . '">Download CSV</a></p>';
+		echo '<p><strong>' . (int) $c['confirmed'] . ( $cap ? ' of ' . (int) $cap : '' ) . '</strong> signed up · ' . (int) $c['waitlist'] . ' on the waitlist · ' . (int) $in . ' checked in. <a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=cic_signups_csv&key=' . $key . '&ts=' . $ts ), 'cic_signups_csv' ) ) . '">Download CSV</a></p>';
 		echo '<p><label for="cic-find" class="screen-reader-text">Find a person</label><input id="cic-find" type="search" placeholder="Find a name or NetID to check in" style="width:100%;max-width:420px;font-size:16px;padding:6px 10px" oninput="var q=this.value.toLowerCase();document.querySelectorAll(\'.cic-people tbody tr\').forEach(function(r){r.hidden=q&&r.textContent.toLowerCase().indexOf(q)<0})"></p>';
 		echo '<table class="widefat striped cic-people"><thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Check-in</th></tr></thead><tbody>';
 		foreach ( $rows as $r ) {

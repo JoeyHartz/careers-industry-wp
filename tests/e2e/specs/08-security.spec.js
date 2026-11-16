@@ -1,0 +1,229 @@
+// Security: who can reach which route, cross-site requests, private files, sign-in and two-step verification,
+// lockouts, acting on someone's behalf, and hostile text from the calendar and the contact form.
+const { test, expect, request: pwRequest } = require('@playwright/test');
+const { login, clearMail, waitForMail, linkIn } = require('../helpers');
+
+const BASE = process.env.E2E_URL || 'http://localhost:8888';
+const json = async (r) => { try { return await r.json(); } catch (e) { return {}; } };
+
+/** A signed-in browser's REST nonce (what the site's own scripts send). */
+async function nonceFor(page) {
+  await page.goto('/wp-admin/');
+  return (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+}
+
+test.describe('who can reach which route', () => {
+  // routes anyone may call (each still validates what it's sent)
+  const PUBLIC = new Set(['/ci/v1', '/ci/v1/jobs', '/ci/v1/events', '/ci/v1/advising', '/ci/v1/advising/request', '/ci/v1/inquiry', '/ci/v1/auth/invite']);
+  const isPublic = (r) => PUBLIC.has(r) || r.startsWith('/ci/v1/auth/');
+
+  test('anonymous visitors are refused everywhere but the public routes', async ({ request }) => {
+    const index = await (await request.get('/wp-json/ci/v1')).json();
+    const open = [];
+    let checked = 0;
+    for (const [route, def] of Object.entries(index.routes)) {
+      if (isPublic(route)) continue;
+      const path = route.replace(/\(\?P<\w+>[^)]+\)/g, '1');
+      for (const m of new Set(def.endpoints.flatMap((e) => e.methods))) {
+        const r = await request.fetch('/wp-json' + path, { method: m, data: m === 'GET' ? undefined : {} });
+        checked++;
+        if (![401, 403].includes(r.status())) open.push(m + ' ' + route + ' → ' + r.status());
+      }
+    }
+    expect(checked, 'routes checked').toBeGreaterThanOrEqual(25);
+    expect(open, 'routes an anonymous visitor reached').toEqual([]);
+  });
+
+  test('a signed-in browser without the nonce is treated as signed out (no cross-site requests)', async ({ page }) => {
+    await login(page, 'student');
+    const nonce = await nonceFor(page);
+    // the same browser, cookies and all, but without the nonce a cross-site form or script can't read
+    for (const [m, path] of [['POST', '/ci/v1/me/profile'], ['POST', '/ci/v1/me/saved'], ['POST', '/ci/v1/me/delete'], ['GET', '/ci/v1/me']]) {
+      const r = await page.request.fetch('/wp-json' + path, { method: m, data: m === 'GET' ? undefined : { about: 'csrf' } });
+      expect([401, 403], m + ' ' + path + ' without a nonce').toContain(r.status());
+    }
+    // control: with the nonce it works
+    const ok = await page.request.get('/wp-json/ci/v1/me', { headers: { 'X-WP-Nonce': nonce } });
+    expect(ok.status()).toBe(200);
+  });
+
+  test('students can’t reach the Administrator, directory, guide-history or snapshot routes', async ({ page, request }) => {
+    await login(page, 'student');
+    const nonce = await nonceFor(page);
+    const h = { 'X-WP-Nonce': nonce };
+    const [pf] = await (await request.get('/wp-json/wp/v2/pages?slug=portfolio&_fields=id')).json();
+    const checks = [
+      ['GET', '/ci/v1/me/admin'],
+      ['GET', '/ci/v1/directory'],
+      ['GET', '/ci/v1/directory/1'],
+      ['GET', '/ci/v1/guide-history/' + pf.id],
+      ['POST', '/ci/v1/snapshot', { id: pf.id, html: '<p>x</p>' }],
+    ];
+    for (const [m, path, data] of checks) {
+      const r = await page.request.fetch('/wp-json' + path, { method: m, headers: h, data });
+      expect([401, 403], m + ' ' + path).toContain(r.status());
+    }
+  });
+
+  test('a student can’t cancel or move someone else’s advising request', async ({ page, request }) => {
+    await request.delete('/wp-json/ci-e2e/v1/limits');
+    const adv = await (await request.get('/wp-json/ci/v1/advising')).json();
+    const slot = adv.days.flatMap((d) => d.slots).filter((s) => s.open)[3];
+    const made = await request.post('/wp-json/ci/v1/advising/request', { data: { ts: slot.ts, name: 'Someone Else', email: 'someone.else.' + Date.now() + '@illinois.edu', topic: adv.topics ? adv.topics[0] : 'Resume', format: 'in-person' } });
+    expect(made.status(), JSON.stringify(await json(made))).toBe(201);
+    const { id } = await (await request.get('/wp-json/ci-e2e/v1/latest/ci_adv_request')).json();
+    expect(id).toBeGreaterThan(0);
+
+    await login(page, 'student');
+    const h = { 'X-WP-Nonce': await nonceFor(page) };
+    for (const path of ['/ci/v1/me/advising/cancel', '/ci/v1/me/advising/move']) {
+      const r = await page.request.post('/wp-json' + path, { headers: h, data: { id, ts: slot.ts } });
+      expect(r.status(), path + ' ' + JSON.stringify(await json(r))).toBeGreaterThanOrEqual(400);
+    }
+    // and it's still held for its owner
+    const after = await (await request.get('/wp-json/ci/v1/advising')).json();
+    const same = after.days.flatMap((d) => d.slots).find((s) => s.ts === slot.ts);
+    expect(same && same.open).toBeFalsy();
+  });
+});
+
+test.describe('private files', () => {
+  test('a resume opens only for its owner, through a signed link, and must be a real PDF', async ({ page }) => {
+    await login(page, 'student');
+    const h = { 'X-WP-Nonce': await nonceFor(page) };
+    const pdf = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
+
+    // an HTML file dressed up as a PDF is refused
+    const fake = await page.request.post('/wp-json/ci/v1/me/file', { headers: h, multipart: { slot: 'resume', file: { name: 'resume.pdf', mimeType: 'application/pdf', buffer: Buffer.from('<html><script>alert(1)</script></html>') } } });
+    expect(fake.status()).toBeGreaterThanOrEqual(400);
+
+    const up = await page.request.post('/wp-json/ci/v1/me/file', { headers: h, multipart: { slot: 'resume', file: { name: 'resume.pdf', mimeType: 'application/pdf', buffer: pdf } } });
+    expect(up.status(), JSON.stringify(await json(up))).toBe(200);
+    const me = await (await page.request.get('/wp-json/ci/v1/me', { headers: h })).json();
+    const url = me.files && me.files.resume && me.files.resume.url;
+    expect(url, 'a signed link to the resume').toBeTruthy();
+
+    // the owner can open it, served as a download-safe PDF
+    const own = await page.request.get(url);
+    expect(own.status()).toBe(200);
+    expect(own.headers()['content-type']).toContain('application/pdf');
+    expect(own.headers()['x-content-type-options']).toBe('nosniff');
+
+    // nobody else can, even with the link; and a tampered or stretched link fails
+    const anon = await pwRequest.newContext({ baseURL: BASE });
+    // signed out: sent to sign in, never the file
+    const a = await anon.get(url, { maxRedirects: 0 });
+    expect(a.status(), 'anonymous with the link').toBe(302);
+    expect(a.headers()['location']).toContain('/sign-in/');
+    expect(a.headers()['content-type'] || '').not.toContain('pdf');
+    // signed in as someone else: refused
+    const other = await pwRequest.newContext({ baseURL: BASE });
+    await other.post('/wp-login.php', { form: { log: 'contributor', pwd: 'contrib-e2e-Pass1!', testcookie: '1' }, headers: { Cookie: 'wordpress_test_cookie=WP+Cookie+check' } });
+    expect((await other.get(url)).status(), 'another signed-in person with the link').toBe(403);
+    await other.dispose();
+    // tampered signature
+    expect((await page.request.get(url.replace(/([?&]s=)([0-9a-zA-Z_-]{4})/, (m, a2, s4) => a2 + (s4 === 'AAAA' ? 'BBBB' : 'AAAA')))).status(), 'a tampered link').toBe(403);
+    expect((await page.request.get(url.replace(/([?&]e=)(\d+)/, (m, a, e) => a + (+e + 86400)))).status(), 'a link with a later expiry').toBe(403);
+    await anon.dispose();
+  });
+});
+
+test.describe('sign-in', () => {
+  const PASS = 'Partner-e2e-Pass1!';
+
+  test('a partner signs up, confirms their email and sets up two-step verification', async ({ request }) => {
+    await request.delete('/wp-json/ci-e2e/v1/limits');
+    await clearMail(request);
+    const email = 'pat.' + Date.now() + '@acme-e2e.example';
+    const join = await request.post('/wp-json/ci/v1/auth/join', { data: { role: 'employer', first: 'Pat', last: 'Partner', email, title: 'Design Lead', org: 'Acme', password: PASS, agree: true } });
+    expect(join.status(), JSON.stringify(await json(join))).toBe(201);
+
+    // can't sign in before confirming the email
+    let r = await request.post('/wp-json/ci/v1/auth/signin', { data: { email, password: PASS } });
+    expect(r.status()).toBe(403);
+
+    const verify = await waitForMail(request, (x) => x.to.includes(email) && /cic_verify=/.test(x.message));
+    await request.get(linkIn(verify, /cic_verify=/));
+
+    r = await request.post('/wp-json/ci/v1/auth/signin', { data: { email, password: PASS } });
+    expect(r.status(), JSON.stringify(await json(r))).toBe(200);
+    expect((await r.json()).step).toBe('setup');
+
+    // two-step by email: a wrong code fails, the emailed one works
+    r = await request.post('/wp-json/ci/v1/auth/setup', { data: { method: 'email' } });
+    expect(r.status()).toBe(200);
+    const codeMail = await waitForMail(request, (x) => x.to.includes(email) && /\b\d{6}\b/.test(x.message.replace(/<[^>]+>/g, ' ')) && !/cic_verify=/.test(x.message));
+    const code = codeMail.message.replace(/<[^>]+>/g, ' ').match(/\b(\d{6})\b/)[1];
+    r = await request.post('/wp-json/ci/v1/auth/setup/confirm', { data: { code: code === '000000' ? '111111' : '000000' } });
+    expect(r.status()).toBeGreaterThanOrEqual(400);
+    r = await request.post('/wp-json/ci/v1/auth/setup/confirm', { data: { code } });
+    expect(r.status(), JSON.stringify(await json(r))).toBe(200);
+
+    // signed in, but waiting for review: none of a partner's tools yet
+    const me = await (await request.get('/wp-json/ci/v1/me')).json().catch(() => ({}));
+    expect(JSON.stringify(me)).not.toMatch(/"kind":"employer"/);
+  });
+
+  test('wrong passwords lock an account, and an unknown email gets the same answers', async ({ request }) => {
+    await request.delete('/wp-json/ci-e2e/v1/limits');
+    const email = 'lock.' + Date.now() + '@acme-e2e.example';
+    const join = await request.post('/wp-json/ci/v1/auth/join', { data: { role: 'employer', first: 'Lou', last: 'Lock', email, title: 'Designer', org: 'Acme', password: PASS, agree: true } });
+    expect(join.status()).toBe(201);
+    const ghost = 'nobody.' + Date.now() + '@acme-e2e.example';
+    const tries = async (e) => { const out = []; for (let i = 0; i < 6; i++) out.push((await request.post('/wp-json/ci/v1/auth/signin', { data: { email: e, password: 'Wrong-pass-123!' } })).status()); return out; };
+    const real = await tries(email);
+    await request.delete('/wp-json/ci-e2e/v1/limits'); // per-connection limit, so the second run isn't cut short by it
+    const none = await tries(ghost);
+    // unconfirmed accounts answer like wrong passwords until the lock, so both sequences match
+    expect(real[5], 'locked after five wrong tries').toBe(429);
+    expect(none, 'an unknown email answers exactly like an account').toEqual(real);
+  });
+});
+
+test.describe('acting on someone’s behalf', () => {
+  test('an Administrator acting as a student can’t change their password, two-step, sharing or delete them', async ({ page, request }) => {
+    const { id } = await (await request.get('/wp-json/ci-e2e/v1/user/student')).json();
+    await login(page, 'admin');
+    await page.goto('/wp-admin/admin.php?page=cic-accounts&user=' + id);
+    await page.locator('button[name=cic_actas_start]').click();
+    await page.waitForURL(/account/);
+    await expect(page.locator('.cic-actas')).toBeVisible();
+    const h = { 'X-WP-Nonce': (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+    for (const path of ['/ci/v1/me/password', '/ci/v1/ME/Password', '/ci/v1/me/2fa', '/ci/v1/me/delete', '/ci/v1/me/share']) {
+      const r = await page.request.post('/wp-json' + path, { headers: h, data: { current: 'x', password: 'New-pass-123!!', confirm: true } });
+      expect(r.status(), path).toBe(403);
+    }
+    // switching back returns to the Administrator
+    await page.goto('/?cic_switch_back=1');
+    await page.goto('/wp-admin/');
+    await expect(page.locator('#wpadminbar')).toContainText('admin');
+  });
+});
+
+test.describe('hostile text', () => {
+  test('a script in a calendar event title shows as text and never runs', async ({ page }) => {
+    for (const path of ['/', '/events/', '/workshops/']) {
+      await page.goto(path);
+      await page.waitForTimeout(800);
+      expect(await page.evaluate(() => window.__ciXss), path).toBeUndefined();
+      expect(await page.locator('#ci-xss, #ci-xss-b').count(), path + ': markup from the calendar became elements').toBe(0);
+    }
+    // and the title still shows, as text
+    await page.goto('/events/');
+    await expect(page.locator('body')).toContainText('Open studio </script><script>window.__ciXss=1</script>');
+  });
+
+  test('a script in an inquiry never runs when an Administrator reads it', async ({ page, request }) => {
+    await request.delete('/wp-json/ci-e2e/v1/limits');
+    const name = '<img src=x onerror=window.__inqXss=1>Mal';
+    const r = await request.post('/wp-json/ci/v1/inquiry', { data: { name, email: 'mal@evil-e2e.example', org: '<script>window.__inqXss=2</script>', msg: '</textarea><script>window.__inqXss=3</script>', interest: 'Other' } });
+    expect(r.status()).toBe(201);
+    const { id } = await (await request.get('/wp-json/ci-e2e/v1/latest/ci_inquiry')).json();
+    await login(page, 'admin');
+    for (const url of ['/wp-admin/edit.php?post_type=ci_inquiry', '/wp-admin/post.php?post=' + id + '&action=edit', '/wp-admin/admin.php?page=cic-collections']) {
+      await page.goto(url);
+      await page.waitForTimeout(500);
+      expect(await page.evaluate(() => window.__inqXss), url).toBeUndefined();
+    }
+  });
+});

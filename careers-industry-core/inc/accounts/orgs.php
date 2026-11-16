@@ -205,7 +205,7 @@ add_action(
 		if ( ! isset( $_POST['cic_org_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['cic_org_nonce'] ) ), 'cic_org_save' ) || ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
-		update_post_meta( $id, 'cic_type', ( $_POST['cic_type'] ?? '' ) === 'community' ? 'community' : 'employer' );
+		update_post_meta( $id, 'cic_type', sanitize_key( wp_unslash( $_POST['cic_type'] ?? '' ) ) === 'community' ? 'community' : 'employer' );
 		update_post_meta( $id, 'cic_domains', cic_clean_domains( explode( ',', sanitize_text_field( wp_unslash( $_POST['cic_domains'] ?? '' ) ) ) ) );
 		if ( ! empty( $_POST['cic_remove_member'] ) ) {
 			$uid = absint( $_POST['cic_remove_member'] );

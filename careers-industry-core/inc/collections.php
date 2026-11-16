@@ -362,7 +362,7 @@ function cic_render_field( $post, $key, $f ) {
 			break;
 		default:
 			$type = $f['type'] === 'number' ? 'number' : ( $f['type'] === 'url' ? 'url' : 'text' );
-			echo '<input id="' . esc_attr( $id ) . '" type="' . $type . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( $val ) . '" class="regular-text">';
+			echo '<input id="' . esc_attr( $id ) . '" type="' . esc_attr( $type ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( $val ) . '" class="regular-text">';
 	}
 	if ( ! empty( $f['help'] ) ) {
 		echo '<p class="description">' . esc_html( $f['help'] ) . '</p>';
@@ -405,7 +405,7 @@ add_action(
 		if ( ! current_user_can( 'edit_post', $post_id ) ) {
 			return;
 		}
-		$in = isset( $_POST['cic'] ) ? (array) wp_unslash( $_POST['cic'] ) : [];
+		$in = isset( $_POST['cic'] ) ? (array) wp_unslash( $_POST['cic'] ) : []; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- every field goes through cic_clean_field() for its type
 		foreach ( $fields as $key => $f ) {
 			if ( $f['type'] === 'note' ) {
 				continue;

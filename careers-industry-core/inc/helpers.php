@@ -203,3 +203,8 @@ function cic_admin_only_caps( $create = 'manage_options' ) {
 	$c['create_posts'] = $create;
 	return $c;
 }
+
+/** Whether this request is a POST (the signed-link pages only act on a button press, never on opening the link). */
+function cic_is_post() {
+	return 'POST' === strtoupper( sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) ) );
+}

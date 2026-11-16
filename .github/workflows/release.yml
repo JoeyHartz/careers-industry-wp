@@ -1,7 +1,7 @@
 name: Release
 # Change VERSION (e.g. 1.1.1) and push to main → stamps that version into the theme and plugin, checks PHP,
 # builds careers-industry.zip and careers-industry-core.zip, and publishes release v1.1.1.
-# Pushes that don't change the version build nothing. The end-to-end tests run first; a failure stops the release. The site's update checker (inc/updater.php) picks up new releases.
+# Pushes that don't change the version build nothing. The checks and end-to-end tests run first; a failure stops the release. The site's update checker (inc/updater.php) picks up new releases.
 on:
   push:
     branches: [main]
@@ -9,11 +9,14 @@ on:
 permissions:
   contents: read
 jobs:
-  # the theme and plugin in a real WordPress first (.github/workflows/e2e.yml); nothing is published if it fails
+  # first the checks (.github/workflows/ci.yml: PHP syntax, harness checks, coding and security standards, dependency
+  # audits) and the theme and plugin in a real WordPress (.github/workflows/e2e.yml); nothing is published if either fails
+  checks:
+    uses: ./.github/workflows/ci.yml
   e2e:
     uses: ./.github/workflows/e2e.yml
   release:
-    needs: e2e
+    needs: [checks, e2e]
     runs-on: ubuntu-latest
     permissions:
       contents: write # publishing the release is the only write

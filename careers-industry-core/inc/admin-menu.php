@@ -128,7 +128,7 @@ add_filter(
 add_action(
 	'admin_init',
 	function () {
-		if ( wp_doing_ajax() || $_SERVER['REQUEST_METHOD'] !== 'GET' || empty( $_GET['page'] ) ) {
+		if ( wp_doing_ajax() || cic_is_post() || empty( $_GET['page'] ) ) {
 			return;
 		}
 		$p    = sanitize_key( $_GET['page'] );
@@ -193,7 +193,7 @@ function cic_hub( $page, $title, $tabs, $intro = '' ) {
 	}
 	echo '<div class="wrap cic-admin"><h1>' . esc_html( $title ) . '</h1>';
 	if ( $intro ) {
-		echo '<p class="description" style="max-width:820px">' . $intro . '</p>';
+		echo '<p class="description" style="max-width:820px">' . wp_kses_post( $intro ) . '</p>';
 	}
 	if ( $msg ) {
 		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $msg ) . '</p></div>';
@@ -341,7 +341,7 @@ function cic_content_page() {
 		if ( ! $o ) {
 			continue;
 		} [ $pub, $dr ] = $cnt( $pt );
-		echo '<tr><td><a href="' . esc_url( admin_url( 'edit.php?post_type=' . $pt ) ) . '"><b>' . esc_html( $o->labels->name ) . '</b></a></td><td>' . $pub . '</td><td>' . $dr . '</td><td>' . esc_html( $where ) . '</td></tr>';
+		echo '<tr><td><a href="' . esc_url( admin_url( 'edit.php?post_type=' . $pt ) ) . '"><b>' . esc_html( $o->labels->name ) . '</b></a></td><td>' . (int) $pub . '</td><td>' . (int) $dr . '</td><td>' . esc_html( $where ) . '</td></tr>';
 	}
 	echo '<tr><td><a href="' . esc_url( admin_url( 'edit-tags.php?taxonomy=ci_major' ) ) . '"><b>Majors</b></a></td><td colspan="2">' . (int) wp_count_terms(
 		[
@@ -367,6 +367,8 @@ function cic_dashboard_health() {
 	$adv  = cic_adv_fetch();
 	echo '<table class="widefat striped" style="max-width:1000px"><tbody>';
 	$row = fn( $label, $url, $line ) => '<tr><td style="width:170px;white-space:nowrap"><a href="' . esc_url( $url ) . '"><b>' . esc_html( $label ) . '</b></a></td><td>' . $line . '</td></tr>';
+	// $row() escapes its label and link; every status comes from cic_status_line(), which escapes its text
+	// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped
 	echo $row( 'Job board feed', cic_admin_url( 'cic-settings', 'jobs' ), is_wp_error( $jobs ) ? cic_status_line( false, $jobs->get_error_message() ) : cic_status_line( true, count( $jobs ) . ' postings' ) );
 	echo $row( 'Events calendar', cic_admin_url( 'cic-events', 'calendar' ), is_wp_error( $ev ) ? cic_status_line( false, $ev->get_error_message() ) : cic_status_line( true, count( $ev ) . ' events read' ) );
 	echo $row( 'Advising calendar', cic_admin_url( 'cic-settings', 'advising' ), is_wp_error( $adv ) ? cic_status_line( false, $adv->get_error_message() ) : cic_status_line( true, 'Busy times are being read' ) );
@@ -374,5 +376,6 @@ function cic_dashboard_health() {
 	if ( class_exists( 'CI_GitHub_Updater' ) ) {
 		[ $uok, $umsg ] = CI_GitHub_Updater::status();
 		echo $row( 'Updates', admin_url( 'update-core.php' ), cic_status_line( $uok, $umsg ) ); }
+	// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
 	echo '</tbody></table>';
 }

@@ -298,7 +298,7 @@ add_action(
 		$t   = sanitize_text_field( wp_unslash( $_GET['t'] ?? '' ) );
 		nocache_headers();
 		// opening the link only asks; confirming takes the button, so a mail scanner can't confirm on its own
-		if ( ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) !== 'POST' ) {
+		if ( ! cic_is_post() ) {
 			if ( ! $uid || ! cic_link_use( $uid, 'pemail', $t, false ) ) {
 				wp_die( '<h1>Link not valid</h1><p>This link is incomplete or has expired. Add the email again on your account page to get a new one.</p>', 'Careers & Industry', [ 'response' => 403 ] );
 			}

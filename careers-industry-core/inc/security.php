@@ -17,6 +17,7 @@ function cic_security_headers() {
 	header( 'X-Frame-Options: SAMEORIGIN' ); // the site can't be framed by another site (clickjacking)
 	header( 'Referrer-Policy: strict-origin-when-cross-origin' );
 	header( 'Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()' );
+	header( 'Cross-Origin-Opener-Policy: same-origin' ); // pages another site opens can't reach back into this one (the site opens no pop-ups)
 	if ( is_ssl() ) {
 		header( 'Strict-Transport-Security: max-age=31536000' );
 	}
@@ -159,7 +160,7 @@ function cic_htaccess_rules() {
 function cic_htaccess_path() {
 	return ABSPATH . '.htaccess'; }
 function cic_htaccess_ok_server() {
-	$s = strtolower( (string) ( $_SERVER['SERVER_SOFTWARE'] ?? '' ) );
+	$s = strtolower( sanitize_text_field( wp_unslash( $_SERVER['SERVER_SOFTWARE'] ?? '' ) ) );
 	return strpos( $s, 'apache' ) !== false || strpos( $s, 'litespeed' ) !== false;
 }
 /** Write (or remove) the block, then check the home page still loads; if it doesn't, take the block back out. */

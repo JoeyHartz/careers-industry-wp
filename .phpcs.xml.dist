@@ -38,6 +38,35 @@
 		<exclude name="WordPress.Files.FileName"/>
 	</rule>
 
+	<!--
+	Security (1.18.6): output escaping, nonces on form handling, sanitized input and safe redirects.
+	The helpers listed below build their HTML from escaped parts (checked when this was added), so their return value
+	counts as escaped. Anything added later is checked like the rest of the code.
+	-->
+	<rule ref="WordPress.Security.EscapeOutput">
+		<properties>
+			<property name="customAutoEscapedFunctions" type="array">
+				<element value="cic_status_line"/>
+				<element value="cic_dash_card"/>
+				<element value="cic_org_select"/>
+				<element value="cic_acct_row_meta"/>
+				<element value="cic_htaccess_status_html"/>
+				<element value="cic_adv_details_html"/>
+				<element value="wp_nonce_field"/>
+			</property>
+		</properties>
+	</rule>
+	<rule ref="WordPress.Security.NonceVerification">
+		<!--
+		"Recommended" flags reading $_GET without a nonce. Here those reads only choose what to show (an admin tab, a
+		filter, a "saved" notice) or belong to email links, which are authorised by signed, expiring tokens instead,
+		because the person opening them may not be signed in. "Missing" (handling a POST without a nonce) stays on.
+		-->
+		<exclude name="WordPress.Security.NonceVerification.Recommended"/>
+	</rule>
+	<rule ref="WordPress.Security.ValidatedSanitizedInput"/>
+	<rule ref="WordPress.Security.SafeRedirect"/>
+
 	<!-- These two hold long admin-screen templates (HTML between PHP tags); re-indenting them would change the HTML they print. -->
 	<rule ref="Generic.WhiteSpace.ScopeIndent">
 		<exclude-pattern>careers-industry-core/inc/advising\.php</exclude-pattern>
