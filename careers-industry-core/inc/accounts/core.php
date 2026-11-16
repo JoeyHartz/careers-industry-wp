@@ -8,7 +8,7 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-const CIC_ACCT_DB = 4;           // bump when a table changes
+const CIC_ACCT_DB = 5;           // bump when a table changes
 const CIC_ACCT_ROLES = 3;        // bump when a role or capability changes
 
 /* ---------- Tables ---------- */
@@ -36,7 +36,8 @@ function cic_acct_install_tables() {
 		detail text NOT NULL,
 		PRIMARY KEY  (id),
 		KEY at (at),
-		KEY subject_id (subject_id)
+		KEY subject_id (subject_id),
+		KEY action_at (action,at)
 	) $c;" );
 	dbDelta( "CREATE TABLE {$t['consent']} (
 		id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -62,7 +63,8 @@ function cic_acct_install_tables() {
 		updated datetime NOT NULL,
 		PRIMARY KEY  (id),
 		UNIQUE KEY one_per_user (event_key,event_ts,user_id),
-		KEY user_id (user_id)
+		KEY user_id (user_id),
+		KEY event_ts (event_ts)
 	) $c;" );
 	dbDelta( "CREATE TABLE {$t['mailq']} (
 		id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -91,9 +93,10 @@ function cic_acct_install_tables() {
 		PRIMARY KEY  (id),
 		KEY token (token),
 		KEY inviter_id (inviter_id),
-		KEY user_id (user_id)
+		KEY user_id (user_id),
+		KEY email (email)
 	) $c;" );
-	update_option( 'cic_acct_db', CIC_ACCT_DB, false );
+	update_option( 'cic_acct_db', CIC_ACCT_DB, true ); // autoloaded: it's checked on every request
 }
 
 /* ---------- Roles ---------- */

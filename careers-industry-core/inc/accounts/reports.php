@@ -192,6 +192,6 @@ add_action( 'admin_post_cic_report_csv', function () {
 	cic_log( 'report_export', 0, $title . ', ' . $from . ' to ' . $to );
 	nocache_headers(); header( 'Content-Type: text/csv; charset=utf-8' ); header( 'Content-Disposition: attachment; filename="careers-industry-' . $r . '-' . $from . '-to-' . $to . '.csv"' );
 	$o = fopen( 'php://output', 'w' ); fwrite( $o, "\xEF\xBB\xBF" ); fputcsv( $o, $head );
-	foreach ( $rows as $row ) fputcsv( $o, array_map( fn( $c ) => preg_match( '/^[=+\-@]/', (string) $c ) ? "'" . $c : $c, $row ) ); // no spreadsheet formulas
+	foreach ( $rows as $row ) fputcsv( $o, array_map( 'cic_csv_safe', $row ) ); // no spreadsheet formulas
 	fclose( $o ); exit;
 } );

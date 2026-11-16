@@ -25,8 +25,10 @@ function cic_admin_url( $page, $tab = '', $args = [] ) {
 
 /* ---------- Menus ---------- */
 add_action( 'admin_menu', function () {
-	$adv = count( get_posts( [ 'post_type' => 'ci_adv_request', 'post_status' => 'private', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'ci_status', 'meta_value' => 'pending' ] ) );
-	$acc = function_exists( 'cic_pending_count' ) ? cic_pending_count() : 0;
+	// the counts only show to people who can act on them, so skip the queries for everyone else
+	$mgr = current_user_can( 'manage_options' );
+	$adv = $mgr ? count( get_posts( [ 'post_type' => 'ci_adv_request', 'post_status' => 'private', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'ci_status', 'meta_value' => 'pending' ] ) ) : 0;
+	$acc = $mgr && function_exists( 'cic_pending_count' ) ? cic_pending_count() : 0;
 	$all = $adv + $acc;
 	$b = fn( $n ) => $n ? ' <span class="awaiting-mod">' . (int) $n . '</span>' : '';
 	add_menu_page( 'Careers & Industry', 'Careers & Industry' . $b( $all ), 'edit_posts', 'cic-collections', 'cic_dashboard_page', 'dashicons-portfolio', 25 );
@@ -166,16 +168,7 @@ function cic_dashboard_page() {
 			echo '</tbody></table>';
 		}
 	}
-	echo '<h2 class="title" style="margin-top:28px">Is everything working?</h2>';
-	$jobs = cic_jobs_fetch(); $ev = cic_ev_fetch(); $adv = cic_adv_fetch();
-	echo '<table class="widefat striped" style="max-width:1000px"><tbody>';
-	$row = fn( $label, $url, $line ) => '<tr><td style="width:170px;white-space:nowrap"><a href="' . esc_url( $url ) . '"><b>' . esc_html( $label ) . '</b></a></td><td>' . $line . '</td></tr>';
-	echo $row( 'Job board feed', cic_admin_url( 'cic-settings', 'jobs' ), is_wp_error( $jobs ) ? cic_status_line( false, $jobs->get_error_message() ) : cic_status_line( true, count( $jobs ) . ' postings' ) );
-	echo $row( 'Events calendar', cic_admin_url( 'cic-events', 'calendar' ), is_wp_error( $ev ) ? cic_status_line( false, $ev->get_error_message() ) : cic_status_line( true, count( $ev ) . ' events read' ) );
-	echo $row( 'Advising calendar', cic_admin_url( 'cic-settings', 'advising' ), is_wp_error( $adv ) ? cic_status_line( false, $adv->get_error_message() ) : cic_status_line( true, 'Busy times are being read' ) );
-	echo $row( 'Email', cic_admin_url( 'cic-settings', 'email' ), cic_smtp_ready() ? cic_status_line( true, 'An SMTP mailer is active' ) : cic_status_line( false, 'No SMTP plugin found; email may not arrive. Install WP Mail SMTP or similar.' ) );
-	if ( class_exists( 'CI_GitHub_Updater' ) ) { [ $uok, $umsg ] = CI_GitHub_Updater::status(); echo $row( 'Updates', admin_url( 'update-core.php' ), cic_status_line( $uok, $umsg ) ); }
-	echo '</tbody></table>';
+	if ( $admin ) cic_dashboard_health(); // feed errors, mail and update status are for Administrators only
 	echo '<h2 class="title" style="margin-top:28px">Where things are</h2><div class="cic-map">';
 	$map = [
 		[ 'Accounts', 'Review queue, all accounts, organizations, jobs and proposals, invitations, graduating seniors, Administrators.', cic_acct_url() ],
@@ -211,3 +204,16 @@ add_action( 'admin_head', function () {
 	echo '<style>.cic-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;max-width:1000px}.cic-card{display:flex;flex-direction:column;gap:2px;padding:14px 16px;background:#fff;border:1px solid #dcdcde;border-radius:6px;text-decoration:none;color:#1d2327}.cic-card .n{font-size:30px;line-height:1.1;font-weight:400}.cic-card.is-due{border-left:4px solid #C84500}.cic-card span:last-child{color:#646970;font-size:12px}.cic-card:hover b{color:#2271b1}'
 		. '.cic-map{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;max-width:1000px}.cic-map a{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:#fff;border:1px solid #dcdcde;border-radius:6px;text-decoration:none;color:#1d2327}.cic-map a span{color:#646970}.cic-map a:hover b{color:#2271b1}.cic-hub-body{margin-top:16px}.cic-tabbody>.nav-tab-wrapper{margin-top:0}</style>';
 } );
+
+function cic_dashboard_health() {
+	echo '<h2 class="title" style="margin-top:28px">Is everything working?</h2>';
+	$jobs = cic_jobs_fetch(); $ev = cic_ev_fetch(); $adv = cic_adv_fetch();
+	echo '<table class="widefat striped" style="max-width:1000px"><tbody>';
+	$row = fn( $label, $url, $line ) => '<tr><td style="width:170px;white-space:nowrap"><a href="' . esc_url( $url ) . '"><b>' . esc_html( $label ) . '</b></a></td><td>' . $line . '</td></tr>';
+	echo $row( 'Job board feed', cic_admin_url( 'cic-settings', 'jobs' ), is_wp_error( $jobs ) ? cic_status_line( false, $jobs->get_error_message() ) : cic_status_line( true, count( $jobs ) . ' postings' ) );
+	echo $row( 'Events calendar', cic_admin_url( 'cic-events', 'calendar' ), is_wp_error( $ev ) ? cic_status_line( false, $ev->get_error_message() ) : cic_status_line( true, count( $ev ) . ' events read' ) );
+	echo $row( 'Advising calendar', cic_admin_url( 'cic-settings', 'advising' ), is_wp_error( $adv ) ? cic_status_line( false, $adv->get_error_message() ) : cic_status_line( true, 'Busy times are being read' ) );
+	echo $row( 'Email', cic_admin_url( 'cic-settings', 'email' ), cic_smtp_ready() ? cic_status_line( true, 'An SMTP mailer is active' ) : cic_status_line( false, 'No SMTP plugin found; email may not arrive. Install WP Mail SMTP or similar.' ) );
+	if ( class_exists( 'CI_GitHub_Updater' ) ) { [ $uok, $umsg ] = CI_GitHub_Updater::status(); echo $row( 'Updates', admin_url( 'update-core.php' ), cic_status_line( $uok, $umsg ) ); }
+	echo '</tbody></table>';
+}

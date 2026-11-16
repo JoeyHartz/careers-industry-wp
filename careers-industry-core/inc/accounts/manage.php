@@ -10,7 +10,19 @@ function cic_me_owns( $id, $uid, $type ) {
 	$p = get_post( $id ); $u = get_userdata( $uid );
 	if ( ! $p || $p->post_type !== $type || ! $u ) return false;
 	if ( (int) get_post_meta( $id, 'ci_user', true ) === (int) $uid ) return true;
-	return strtolower( (string) get_post_meta( $id, 'ci_email', true ) ) === strtolower( $u->user_email );
+	return cic_email_verified( $u ) && strtolower( (string) get_post_meta( $id, 'ci_email', true ) ) === strtolower( $u->user_email );
+}
+
+/**
+ * Whether the account's email is proven to belong to them, so records sent from that address can be shown as theirs.
+ * NetID emails come from campus sign-in. Partner and alumni emails count once confirmed by link; a converted alum's
+ * new address (typed in as a student) only counts after they use the welcome link sent to it.
+ */
+function cic_email_verified( $u ) {
+	$u = is_numeric( $u ) ? get_userdata( $u ) : $u;
+	if ( ! $u ) return false;
+	if ( function_exists( 'cic_is_external' ) && cic_is_external( $u ) ) return (bool) get_user_meta( $u->ID, 'cic_email_ok', true );
+	return true;
 }
 
 /** Upcoming events with sign-up open, for the Events tab. */

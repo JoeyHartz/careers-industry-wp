@@ -15,7 +15,7 @@ function cic_inquiry_defaults() {
 		'confirm'         => 1,
 		'confirm_subject' => 'We got your note: {topic}',
 		'confirm_body'    => "Thanks, {first_name}.\n\nWe received your note about {topic} and will follow up {followup}. Reply to this email if you want to add anything.",
-		'confirm_copy'    => 1,
+		'confirm_copy'    => 0, // off by default: a copy of the message would let the form send anyone text of a stranger's choosing
 		'retention'       => 730,
 	];
 }
@@ -60,10 +60,10 @@ add_action( 'rest_api_init', function () {
 		'callback'            => function ( WP_REST_Request $q ) {
 			if ( trim( (string) $q->get_param( 'website' ) ) !== '' ) return new WP_REST_Response( [ 'ok' => true ], 200 );
 			if ( ! cic_rate_ok( 'inq', 5, HOUR_IN_SECONDS ) ) return new WP_Error( 'cic_rate', 'Too many messages from this connection. Please try again later.', [ 'status' => 429 ] );
-			$name     = sanitize_text_field( (string) $q->get_param( 'name' ) );
+			$name     = mb_substr( sanitize_text_field( (string) $q->get_param( 'name' ) ), 0, 120 );
 			$email    = sanitize_email( (string) $q->get_param( 'email' ) );
-			$org      = sanitize_text_field( (string) $q->get_param( 'org' ) );
-			$msg      = sanitize_textarea_field( (string) $q->get_param( 'msg' ) );
+			$org      = mb_substr( sanitize_text_field( (string) $q->get_param( 'org' ) ), 0, 160 );
+			$msg      = mb_substr( sanitize_textarea_field( (string) $q->get_param( 'msg' ) ), 0, 5000 );
 			$interest = sanitize_text_field( (string) $q->get_param( 'interest' ) );
 			if ( ! in_array( $interest, cic_interests(), true ) ) $interest = 'Other';
 			$errs = [];

@@ -47,6 +47,7 @@ function cic_ev_get( $url ) {
 		'redirection' => 5,
 		'user-agent'  => 'Mozilla/5.0 (compatible; CareersIndustry/1.0; +' . home_url( '/' ) . ')',
 		'headers'     => [ 'Accept' => 'text/calendar, application/rss+xml, text/xml, */*' ],
+		'limit_response_size' => 8 * 1024 * 1024, // a runaway feed can't exhaust memory while it's parsed
 	] );
 }
 
@@ -127,6 +128,8 @@ function cic_ev_fetch( $force = false ) {
 			if ( ! wp_next_scheduled( 'cic_ev_refresh' ) ) wp_schedule_single_event( time(), 'cic_ev_refresh' );
 			return $stale;
 		}
+		// the calendar failed a moment ago and there's nothing saved: don't make this visitor wait on it again
+		if ( get_transient( 'cic_ev_fail' ) ) return new WP_Error( 'cic_ev', 'No events could be read from the calendar. See "Last check" below for details.' );
 	}
 	$events = []; $log = []; $used = '';
 	foreach ( array_merge( $ids['try'], $ids['rss'] ? [ $ids['rss'] ] : [] ) as $url ) {
@@ -141,10 +144,15 @@ function cic_ev_fetch( $force = false ) {
 	update_option( 'cic_ev_log', [ 'time' => time(), 'used' => $used, 'log' => $log ], false );
 	if ( ! $events ) {
 		$stale = get_option( 'cic_ev_stale' );
-		if ( is_array( $stale ) && $stale ) return $stale;
+		if ( is_array( $stale ) && $stale ) {
+			set_transient( $key, $stale, 5 * MINUTE_IN_SECONDS ); // retry soon, not on every view
+			return $stale;
+		}
+		set_transient( 'cic_ev_fail', 1, 5 * MINUTE_IN_SECONDS );
 		return new WP_Error( 'cic_ev', 'No events could be read from the calendar. See "Last check" below for details.' );
 	}
 	usort( $events, fn( $a, $b ) => $a['start'] <=> $b['start'] );
+	delete_transient( 'cic_ev_fail' );
 	set_transient( $key, $events, max( 5, (int) $o['cache'] ) * MINUTE_IN_SECONDS );
 	update_option( 'cic_ev_stale', $events, false );
 	return $events;

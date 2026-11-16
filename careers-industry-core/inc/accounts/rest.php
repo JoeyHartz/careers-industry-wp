@@ -91,7 +91,7 @@ function cic_me_data( $uid ) {
 /** Advising requests made while signed in, or with the account's email. */
 function cic_me_advising( $u ) {
 	if ( ! post_type_exists( 'ci_adv_request' ) ) return [];
-	$ids = get_posts( [ 'post_type' => 'ci_adv_request', 'post_status' => 'any', 'numberposts' => 50, 'fields' => 'ids', 'meta_query' => [ 'relation' => 'OR', [ 'key' => 'ci_user', 'value' => $u->ID ], [ 'key' => 'ci_email', 'value' => $u->user_email ] ] ] );
+	$ids = get_posts( [ 'post_type' => 'ci_adv_request', 'post_status' => 'any', 'numberposts' => 50, 'fields' => 'ids', 'meta_query' => cic_email_verified( $u ) ? [ 'relation' => 'OR', [ 'key' => 'ci_user', 'value' => $u->ID ], [ 'key' => 'ci_email', 'value' => $u->user_email ] ] : [ [ 'key' => 'ci_user', 'value' => $u->ID ] ] ] );
 	$out = [];
 	foreach ( $ids as $id ) {
 		$r = cic_adv_req( $id ); if ( ! $r ) continue;
@@ -106,7 +106,7 @@ function cic_me_advising( $u ) {
 
 /** Contact form inquiries sent while signed in, or from the account's email. */
 function cic_me_inquiries( $u ) {
-	$ids = get_posts( [ 'post_type' => 'ci_inquiry', 'post_status' => 'any', 'numberposts' => 50, 'fields' => 'ids', 'meta_query' => [ 'relation' => 'OR', [ 'key' => 'ci_user', 'value' => $u->ID ], [ 'key' => 'ci_email', 'value' => $u->user_email ] ] ] );
+	$ids = get_posts( [ 'post_type' => 'ci_inquiry', 'post_status' => 'any', 'numberposts' => 50, 'fields' => 'ids', 'meta_query' => cic_email_verified( $u ) ? [ 'relation' => 'OR', [ 'key' => 'ci_user', 'value' => $u->ID ], [ 'key' => 'ci_email', 'value' => $u->user_email ] ] : [ [ 'key' => 'ci_user', 'value' => $u->ID ] ] ] );
 	$out = [];
 	foreach ( $ids as $id ) {
 		$p = get_post( $id );
@@ -135,6 +135,8 @@ add_action( 'rest_api_init', function () {
 	register_rest_route( $ns, '/me/onboard', [ 'methods' => 'POST', 'permission_callback' => cic_rest_user(), 'callback' => function ( WP_REST_Request $q ) {
 		$uid = get_current_user_id(); $kind = cic_user_kind( $uid );
 		if ( $kind !== 'pending' ) return cic_bad( 'Your account is already set up.' );
+		// suspended and removed accounts also sit in the Pending role; they can't put themselves back in the queue
+		if ( ! in_array( (string) get_user_meta( $uid, 'cic_status', true ), [ '', 'pending', 'declined' ], true ) ) return cic_bad( 'Your account is on hold. Contact the Careers & Industry office.' );
 		$role = sanitize_key( (string) $q->get_param( 'role' ) );
 		$major = sanitize_key( (string) $q->get_param( 'major' ) );
 		$other = sanitize_text_field( (string) $q->get_param( 'majorOther' ) );

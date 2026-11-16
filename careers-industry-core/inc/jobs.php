@@ -46,6 +46,9 @@ function cic_jobs_fetch( $force = false ) {
 			if ( ! wp_next_scheduled( 'cic_jobs_refresh' ) ) wp_schedule_single_event( time(), 'cic_jobs_refresh' );
 			return $stale;
 		}
+		// the feed failed a moment ago and there's nothing saved: answer with that error instead of waiting on it again
+		$fail = get_transient( 'cic_jobs_fail' );
+		if ( $fail ) return new WP_Error( 'cic_jobs_http', (string) $fail );
 	}
 	$r   = cic_http_get( $url, 'application/json', 12 );
 	$err = null;
@@ -62,8 +65,10 @@ function cic_jobs_fetch( $force = false ) {
 			set_transient( $key, $stale, 5 * MINUTE_IN_SECONDS ); // retry soon
 			return $stale;
 		}
+		set_transient( 'cic_jobs_fail', $err->get_error_message(), 5 * MINUTE_IN_SECONDS );
 		return $err;
 	}
+	delete_transient( 'cic_jobs_fail' );
 	$data = array_values( array_filter( $data, 'is_array' ) );
 	set_transient( $key, $data, max( 1, (int) $o['cache'] ) * MINUTE_IN_SECONDS );
 	update_option( 'cic_jobs_stale', $data, false );
@@ -104,7 +109,7 @@ add_action( 'admin_init', function () {
 				'path'   => ltrim( sanitize_text_field( $v['path'] ?? '' ), '/' ) ?: 'postings.json',
 				'cache'  => min( 1440, max( 1, (int) ( $v['cache'] ?? 15 ) ) ),
 			];
-			delete_transient( 'cic_jobs_' . md5( cic_jobs_feed_url( $out ) ) );
+			delete_transient( 'cic_jobs_' . md5( cic_jobs_feed_url( $out ) ) ); delete_transient( 'cic_jobs_fail' );
 			return $out;
 		},
 	] );

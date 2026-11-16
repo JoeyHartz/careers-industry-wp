@@ -106,7 +106,8 @@ function cic_register_collections() {
 				'type'          => $type,
 				'single'        => true,
 				'show_in_rest'  => $type === 'array' ? [ 'schema' => [ 'type' => 'array', 'items' => [ 'type' => $f['type'] === 'relation' ? 'integer' : 'string' ] ] ] : true,
-				'auth_callback' => fn() => current_user_can( 'edit_posts' ),
+				'sanitize_callback' => fn( $v ) => cic_clean_field( $f, $v ), // REST saves skip the edit screen's save_post cleaning
+				'auth_callback' => fn( $allowed, $meta_key, $post_id ) => current_user_can( 'edit_post', $post_id ),
 			] );
 		}
 	}
@@ -177,6 +178,20 @@ function cic_render_field( $post, $key, $f ) {
 	echo '</td></tr>';
 }
 
+/** Clean one collection field value by its type. Used by the edit screen and by the REST API. */
+function cic_clean_field( $f, $v ) {
+	switch ( $f['type'] ) {
+		case 'url':      return esc_url_raw( (string) $v ); // http(s) and mailto only; javascript: and data: come back empty
+		case 'number':   return $v === '' || $v === null ? '' : (int) $v;
+		case 'bool':     return $v ? 1 : 0;
+		case 'textarea': return sanitize_textarea_field( (string) $v );
+		case 'checks':   return array_values( array_intersect( (array) $v, $f['options'] ) );
+		case 'relation': return array_values( array_filter( array_map( 'intval', (array) $v ) ) );
+		case 'select':   return in_array( (string) $v, $f['options'], true ) ? (string) $v : '';
+		default:         return sanitize_text_field( (string) $v );
+	}
+}
+
 add_action( 'save_post', function ( $post_id, $post ) {
 	$fields = cic_fields()[ $post->post_type ] ?? null;
 	if ( ! $fields || ! isset( $_POST['cic_fields_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['cic_fields_nonce'] ) ), 'cic_save_fields' ) ) return;
@@ -185,17 +200,7 @@ add_action( 'save_post', function ( $post_id, $post ) {
 	$in = isset( $_POST['cic'] ) ? (array) wp_unslash( $_POST['cic'] ) : [];
 	foreach ( $fields as $key => $f ) {
 		if ( $f['type'] === 'note' ) continue;
-		$v = $in[ $key ] ?? null;
-		switch ( $f['type'] ) {
-			case 'url':      $v = esc_url_raw( (string) $v ); break;
-			case 'number':   $v = $v === '' || $v === null ? '' : (int) $v; break;
-			case 'bool':     $v = $v ? 1 : 0; break;
-			case 'textarea': $v = sanitize_textarea_field( (string) $v ); break;
-			case 'checks':   $v = array_values( array_intersect( (array) $v, $f['options'] ) ); break;
-			case 'relation': $v = array_values( array_filter( array_map( 'intval', (array) $v ) ) ); break;
-			case 'select':   $v = in_array( (string) $v, $f['options'], true ) ? (string) $v : ''; break;
-			default:         $v = sanitize_text_field( (string) $v );
-		}
+		$v = cic_clean_field( $f, $in[ $key ] ?? null );
 		update_post_meta( $post_id, 'ci_' . $key, $v );
 	}
 	if ( $post->post_type === 'ci_role' ) cic_role_sync_majors( $post_id );
@@ -209,10 +214,20 @@ function cic_role_sync_majors( $post_id ) {
 	wp_set_object_terms( $post_id, $terms, 'ci_major' );
 }
 
-/* Any change to a collection clears the cached site data. */
-foreach ( [ 'deleted_post', 'trashed_post', 'untrashed_post', 'transition_post_status', 'edited_ci_major' ] as $hook ) {
-	add_action( $hook, function () { cic_bust_site_data(); } );
+/* Any change to a collection clears the cached site data. Other post types (pages, revisions, autosaves, advising
+   requests, inquiries, job submissions) don't feed it, so saving them leaves the cache alone. */
+function cic_is_collection_post( $post ) {
+	$post = get_post( $post );
+	return $post && ( isset( cic_fields()[ $post->post_type ] ) || $post->post_type === 'ci_industry' || $post->post_type === 'ci_role' );
 }
+add_action( 'transition_post_status', function ( $new, $old, $post ) {
+	if ( ( $new === 'publish' || $old === 'publish' ) && cic_is_collection_post( $post ) ) cic_bust_site_data();
+}, 10, 3 );
+foreach ( [ 'trashed_post', 'untrashed_post' ] as $hook ) {
+	add_action( $hook, function ( $post_id ) { if ( cic_is_collection_post( $post_id ) ) cic_bust_site_data(); } );
+}
+add_action( 'deleted_post', function ( $post_id, $post = null ) { if ( cic_is_collection_post( $post ?: $post_id ) ) cic_bust_site_data(); }, 10, 2 );
+add_action( 'edited_ci_major', 'cic_bust_site_data' );
 
 /** Make sure both Major terms exist, with degree + typical roles as term meta. */
 function cic_ensure_majors() {

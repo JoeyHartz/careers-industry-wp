@@ -8,6 +8,7 @@
  * Author:            Industry Relations & Careers, School of Art & Design
  * License:           GPL-2.0-or-later
  * Text Domain:       careers-industry-core
+ * Update URI:        https://github.com/JoeyHartz/careers-industry-wp
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;

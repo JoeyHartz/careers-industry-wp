@@ -19,4 +19,4 @@ require_once CI_THEME_DIR . 'inc/chrome.php';
 require_once CI_THEME_DIR . 'inc/blocks.php';
 require_once CI_THEME_DIR . 'inc/setup.php';
 require_once CI_THEME_DIR . 'inc/updater.php';
-CI_GitHub_Updater::register( 'theme', get_stylesheet(), 'careers-industry.zip', wp_get_theme( get_template() )->get( 'Version' ), 'Careers & Industry' );
+CI_GitHub_Updater::register( 'theme', get_template(), 'careers-industry.zip', wp_get_theme( get_template() )->get( 'Version' ), 'Careers & Industry' );

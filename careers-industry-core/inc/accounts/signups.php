@@ -95,6 +95,17 @@ function cic_signup_when( $e ) {
 
 /** Sign up. Returns ['status' => confirmed|waitlist, 'position' => n] or WP_Error. */
 function cic_signup_add( $uid, $key, $ts ) {
+	// the capacity count and the write (or the waitlist move-up) must not interleave with another sign-up for the same event
+	$lock = 'signup_' . md5( $key . '|' . (int) $ts );
+	if ( ! cic_lock( $lock, 10 ) ) return new WP_Error( 'cic_signup', 'Lots of sign-ups right now. Please try again in a moment.', [ 'status' => 503 ] );
+	try {
+		return cic_signup_add_locked( $uid, $key, $ts );
+	} finally {
+		cic_unlock( $lock );
+	}
+}
+
+function cic_signup_add_locked( $uid, $key, $ts ) {
 	global $wpdb; $t = cic_acct_tables()['signups'];
 	if ( cic_user_status( $uid ) !== 'approved' ) return new WP_Error( 'cic_signup', 'Your account needs approval before you can sign up for events.', [ 'status' => 403 ] );
 	if ( function_exists( 'cic_can' ) && ! cic_can( $uid, 'events' ) ) return new WP_Error( 'cic_signup', 'Your account can’t sign up for events. Contact Industry Relations.', [ 'status' => 403 ] );
@@ -118,6 +129,17 @@ function cic_signup_add( $uid, $key, $ts ) {
 
 /** Cancel a sign-up; the first person on the waitlist moves up. */
 function cic_signup_cancel( $uid, $key, $ts ) {
+	// the capacity count and the write (or the waitlist move-up) must not interleave with another sign-up for the same event
+	$lock = 'signup_' . md5( $key . '|' . (int) $ts );
+	if ( ! cic_lock( $lock, 10 ) ) return new WP_Error( 'cic_signup', 'Lots of sign-ups right now. Please try again in a moment.', [ 'status' => 503 ] );
+	try {
+		return cic_signup_cancel_locked( $uid, $key, $ts );
+	} finally {
+		cic_unlock( $lock );
+	}
+}
+
+function cic_signup_cancel_locked( $uid, $key, $ts ) {
 	global $wpdb; $t = cic_acct_tables()['signups'];
 	$cur = cic_signup_get( $key, $ts, $uid );
 	if ( ! $cur || ! in_array( $cur->status, [ 'confirmed', 'waitlist' ], true ) ) return true;
