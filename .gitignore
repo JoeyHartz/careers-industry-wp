@@ -7,3 +7,4 @@ node_modules/
 # Built for releases by tools/build-assets.sh
 *.min.js
 *.min.css
+__pycache__/

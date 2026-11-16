@@ -2,7 +2,7 @@
 require __DIR__ . '/wp_shim.php';
 $T = realpath( __DIR__ . '/../careers-industry' ) . '/';
 define( 'CI_THEME_VERSION', 't' ); define( 'CI_THEME_DIR', $T ); define( 'CI_THEME_URI', '/theme/' );
-require $T . 'inc/pages.php'; require $T . 'inc/chrome.php'; require $T . 'inc/blocks.php'; require $T . 'inc/setup.php';
+require $T . 'inc/pages.php'; require $T . 'inc/site-text.php'; require $T . 'inc/menus.php'; require $T . 'inc/sections.php'; require $T . 'inc/guide-layout.php'; require $T . 'inc/chrome.php'; require $T . 'inc/blocks.php'; require $T . 'inc/setup.php';
 // fixture site data in the plugin's shape
 $pw = json_decode( file_get_contents( __DIR__ . '/../careers-industry-core/data/pathways.json' ), true );
 $pathways = array_map( fn( $m ) => [ $m['name'], $m['degree'], $m['summary'], array_map( fn( $g ) => [ $g['area'], $g['roles'] ], $m['groups'] ), $m['industries'], $m['major'] ], $pw );
@@ -29,9 +29,9 @@ foreach ( array_keys( ci_page_defs() ) as $view ) {
 	$data = [ 'routes' => $routes, 'rest' => '/wp-json/ci/v1/', 'nonce' => 'n', 'site' => $site, 'feedRaw' => '/feed/postings.json', 'events' => $ev, 'advisingBackup' => 'https://bookings.cloud.microsoft/bookwithme/example' ];
 	if ( $view !== 'home' ) $data['page'] = [ 'title' => ci_plain( get_the_title() ), 'lede' => ci_plain( get_the_excerpt() ) ];
 	$html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . esc_html( get_the_title() ) . ' – Careers & Industry</title>'
-		. '<link rel="stylesheet" href="/theme/assets/css/fonts.css"><link rel="stylesheet" href="/theme/assets/css/site.css"><link rel="stylesheet" href="/theme/assets/css/wp.css"></head><body><div class="wp-site-blocks">'
+		. '<link rel="stylesheet" href="/theme/assets/css/fonts.css"><style>' . ci_local_inter_css() . '</style><link rel="stylesheet" href="/theme/assets/css/site.css">' . ( in_array( $view, [ 'resume', 'portfolio' ], true ) ? '<link rel="stylesheet" href="/theme/assets/css/guide.css">' : '' ) . '<link rel="stylesheet" href="/theme/assets/css/wp.css"></head><body><div class="wp-site-blocks">'
 		. ci_render_header() . ci_render_view( [ 'view' => $view ] ) . ci_render_footer()
-		. '</div><script>window.CI=' . json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';</script><script src="/theme/assets/js/site.js" defer></script></body></html>';
+		. '</div><script>window.CI=' . json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';</script>' . ( in_array( $view, [ 'resume', 'portfolio' ], true ) ? '<script src="/theme/assets/js/guides.js" defer></script>' : '' ) . '<script src="/theme/assets/js/site.js" defer></script></body></html>';
 	// header/footer links point at real permalinks in WP; map to the test pages
 	$html = preg_replace( '#http://localhost:8099/(?:events/)?([a-z-]+)/#', '/p/$1.html', $html );
 	file_put_contents( __DIR__ . "/pages/$view.html", $html );

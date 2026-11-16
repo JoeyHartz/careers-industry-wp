@@ -1,7 +1,7 @@
 const http=require('http'),fs=require('fs'),path=require('path');
 const T=path.resolve(__dirname,'../careers-industry'), P=path.join(__dirname,'pages');
 const slug={'internship-credit':'credit','guest-speakers':'speakers','portfolio-reviews':'reviews','illinois-design-expo':'expo'};
-const types={'.css':'text/css','.js':'application/javascript','.ttf':'font/ttf','.html':'text/html','.json':'application/json','.svg':'image/svg+xml'};
+const types={'.woff2':'font/woff2','.css':'text/css','.js':'application/javascript','.ttf':'font/ttf','.html':'text/html','.json':'application/json','.svg':'image/svg+xml'};
 let fail = process.env.FAILJOBS === '1';
 http.createServer((q,r)=>{
   const u=new URL(q.url,'http://x'); let p=u.pathname;

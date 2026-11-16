@@ -19,7 +19,8 @@ function ci_local_inter_css() {
 	foreach ( [ '' => 'normal', '-Italic' => 'italic' ] as $suf => $style ) {
 		$src = [];
 		foreach ( [ 'woff2' => 'woff2', 'ttf' => 'truetype' ] as $ext => $fmt ) if ( file_exists( CI_THEME_DIR . "assets/fonts/InterTight{$suf}-Variable.{$ext}" ) ) $src[] = 'url("' . esc_url( CI_THEME_URI . "assets/fonts/InterTight{$suf}-Variable.{$ext}" ) . '") format("' . $fmt . '")';
-		if ( $src ) $css .= '@font-face{font-family:"Inter Tight";src:' . implode( ',', $src ) . ';font-weight:100 900;font-style:' . $style . ';font-display:swap}';
+		// the files carry weights 400-800 (tools/fonts/build.py), the ones the site used from Google Fonts
+		if ( $src ) $css .= '@font-face{font-family:"Inter Tight";src:' . implode( ',', $src ) . ';font-weight:400 800;font-style:' . $style . ';font-display:swap}';
 	}
 	return $css;
 }
@@ -46,11 +47,15 @@ add_action( 'wp_enqueue_scripts', function () {
 	wp_enqueue_style( 'ci-fonts', ci_asset( 'assets/css/fonts.css' )[0], [], ci_asset( 'assets/css/fonts.css' )[1] );
 	if ( ci_has_local_inter() ) wp_add_inline_style( 'ci-fonts', ci_local_inter_css() );
 	wp_enqueue_style( 'ci-site', ci_asset( 'assets/css/site.css' )[0], [ 'ci-fonts' ], ci_asset( 'assets/css/site.css' )[1] );
+	if ( ci_needs_guides() ) wp_enqueue_style( 'ci-guide', ci_asset( 'assets/css/guide.css' )[0], [ 'ci-site' ], ci_asset( 'assets/css/guide.css' )[1] ); // only where a guide is shown
 	wp_enqueue_style( 'ci-wp', ci_asset( 'assets/css/wp.css' )[0], [ 'ci-site' ], ci_asset( 'assets/css/wp.css' )[1] );
 	// the portfolio guide draws real QR codes for the addresses set on its QR blocks (1.17.0), so the QR script comes first there
 	$qr = ci_current_view() === 'portfolio' && is_singular() && defined( 'CI_GL_META' ) && preg_match( '/"s":"qr"[^}]*"url"/', (string) wp_json_encode( get_post_meta( get_queried_object_id(), CI_GL_META, true ) ) );
 	if ( $qr ) wp_register_script( 'ci-qr', ci_asset( 'assets/js/qr.js' )[0], [], ci_asset( 'assets/js/qr.js' )[1], [ 'in_footer' => true, 'strategy' => 'defer' ] );
-	wp_enqueue_script( 'ci-site', ci_asset( 'assets/js/site.js' )[0], $qr ? [ 'ci-qr' ] : [], ci_asset( 'assets/js/site.js' )[1], [ 'in_footer' => true, 'strategy' => 'defer' ] );
+	// the resume and portfolio guides are a quarter of the site script; only pages that show one load them
+	$deps = $qr ? [ 'ci-qr' ] : [];
+	if ( ci_needs_guides() ) { wp_script_add_data( 'ci-guides', 'strategy', 'defer' ); $deps[] = 'ci-guides'; } // registered with the blocks (inc/sections.php)
+	wp_enqueue_script( 'ci-site', ci_asset( 'assets/js/site.js' )[0], $deps, ci_asset( 'assets/js/site.js' )[1], [ 'in_footer' => true, 'strategy' => 'defer' ] );
 	wp_add_inline_script( 'ci-site', 'window.CI = ' . wp_json_encode( ci_front_data(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';', 'before' );
 	wp_enqueue_style( 'ci-account', ci_asset( 'assets/css/account.css' )[0], [ 'ci-wp' ], ci_asset( 'assets/css/account.css' )[1] );
 	if ( in_array( ci_current_view(), [ 'account', 'signin', 'join' ], true ) ) {
@@ -77,6 +82,7 @@ add_action( 'wp_head', function () {
 /* Preload the display font. */
 add_action( 'wp_head', function () {
 	echo '<link rel="preload" href="' . esc_url( CI_THEME_URI . 'assets/fonts/Fraunces-Variable.woff2' ) . '" as="font" type="font/woff2" crossorigin>' . "\n";
+	if ( ci_has_local_inter() ) echo '<link rel="preload" href="' . esc_url( CI_THEME_URI . 'assets/fonts/InterTight-Variable.woff2' ) . '" as="font" type="font/woff2" crossorigin>' . "\n"; // the text font
 	if ( ! ci_has_local_inter() ) echo '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' . "\n";
 }, 2 );
 
@@ -126,6 +132,14 @@ add_action( 'wp_head', function () {
 }, 20 );
 
 /** Plain text from a WordPress title/excerpt: strip tags and decode entities like &#038; and &#8217;. */
+/** Whether this page shows the resume or portfolio guide (its own page, or a guide section placed on another page). */
+function ci_needs_guides() {
+	if ( in_array( ci_current_view(), [ 'resume', 'portfolio' ], true ) ) return true;
+	if ( ! is_singular() ) return false;
+	$c = (string) get_post_field( 'post_content', get_queried_object_id() );
+	return strpos( $c, 'resume.guide' ) !== false || strpos( $c, 'portfolio.guide' ) !== false;
+}
+
 function ci_plain( $s ) {
 	return html_entity_decode( wp_strip_all_tags( (string) $s ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 }
