@@ -45,9 +45,13 @@ if ( ! class_exists( 'CI_GitHub_Updater' ) ) {
 			elseif ( ( $code = wp_remote_retrieve_response_code( $r ) ) !== 200 ) $out = new WP_Error( 'ci_gh_http', $code === 404 ? 'No release found, or the token can\'t read ' . self::repo() . '.' : 'GitHub returned HTTP ' . $code . '.' );
 			else {
 				$d = json_decode( wp_remote_retrieve_body( $r ), true );
-				$assets = [];
-				foreach ( (array) ( $d['assets'] ?? [] ) as $a ) $assets[ $a['name'] ] = $a['url']; // API url (works for private repos)
-				$out = [ 'version' => ltrim( (string) ( $d['tag_name'] ?? '' ), 'vV' ), 'notes' => (string) ( $d['body'] ?? '' ), 'url' => (string) ( $d['html_url'] ?? '' ), 'date' => (string) ( $d['published_at'] ?? '' ), 'assets' => $assets ];
+				$assets = []; $digests = [];
+				foreach ( (array) ( $d['assets'] ?? [] ) as $a ) {
+					$assets[ $a['name'] ] = $a['url']; // API url (works for private repos)
+					// GitHub records each asset's SHA-256 ("sha256:…"); the download is checked against it before installing
+					if ( preg_match( '/^sha256:([0-9a-f]{64})$/i', (string) ( $a['digest'] ?? '' ), $m ) ) $digests[ $a['url'] ] = strtolower( $m[1] );
+				}
+				$out = [ 'version' => ltrim( (string) ( $d['tag_name'] ?? '' ), 'vV' ), 'notes' => (string) ( $d['body'] ?? '' ), 'url' => (string) ( $d['html_url'] ?? '' ), 'date' => (string) ( $d['published_at'] ?? '' ), 'assets' => $assets, 'digests' => $digests ];
 			}
 			set_site_transient( 'ci_gh_release', $out, is_wp_error( $out ) ? 15 * MINUTE_IN_SECONDS : HOUR_IN_SECONDS );
 			return $out;
@@ -95,14 +99,27 @@ if ( ! class_exists( 'CI_GitHub_Updater' ) ) {
 				if ( ! $loc ) return new WP_Error( 'ci_gh_dl', 'GitHub didn\'t return a download link.' );
 				$host = strtolower( (string) wp_parse_url( $loc, PHP_URL_HOST ) );
 				if ( wp_parse_url( $loc, PHP_URL_SCHEME ) !== 'https' || ! preg_match( '/(^|\.)(githubusercontent\.com|github\.com)$/', $host ) ) return new WP_Error( 'ci_gh_dl', 'GitHub sent the download to an unexpected address (' . $host . ').' );
-				return download_url( $loc, 300 );
+				return self::verified( download_url( $loc, 300 ), $package );
 			}
 			if ( $code === 200 ) { // served directly
 				$tmp = wp_tempnam( 'ci-update.zip' );
 				file_put_contents( $tmp, wp_remote_retrieve_body( $r ) );
-				return $tmp;
+				return self::verified( $tmp, $package );
 			}
 			return new WP_Error( 'ci_gh_dl', 'Download from GitHub failed (HTTP ' . $code . ').' );
+		}
+
+		/** The downloaded zip, if its SHA-256 matches what GitHub recorded for the asset; otherwise it's deleted and an error returned. */
+		private static function verified( $file, $package ) {
+			if ( is_wp_error( $file ) ) return $file;
+			$rel = self::release();
+			$want = is_array( $rel ) ? ( $rel['digests'][ $package ] ?? '' ) : '';
+			if ( $want === '' ) return $file; // releases from before GitHub recorded digests
+			if ( ! hash_equals( $want, (string) hash_file( 'sha256', $file ) ) ) {
+				wp_delete_file( $file );
+				return new WP_Error( 'ci_gh_dl', 'The downloaded update didn\'t match its checksum, so it wasn\'t installed. Try again in a few minutes.' );
+			}
+			return $file;
 		}
 
 		/** "View details" popup for the plugin. */

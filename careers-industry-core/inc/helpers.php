@@ -120,12 +120,6 @@ function cic_mail_button( $url, $label, $hot = false ) {
 		. '<a href="' . esc_url( $url ) . '" style="display:inline-block;padding:11px 20px;font-weight:bold;color:' . $fg . ';text-decoration:none;font-size:15px;">' . esc_html( $label ) . '</a></td></tr></table>';
 }
 
-/** Whether the request is a REST call from our own front end (nonce check). */
-function cic_rest_nonce_ok( WP_REST_Request $r ) {
-	$n = $r->get_header( 'X-WP-Nonce' );
-	return $n && wp_verify_nonce( $n, 'wp_rest' );
-}
-
 /** One CSV cell that a spreadsheet won't run as a formula (leading = + - @, tab or CR gets a ' in front). Plain numbers pass through. */
 function cic_csv_safe( $c ) {
 	if ( is_int( $c ) || is_float( $c ) || $c === null || $c === '' ) return $c;
@@ -140,13 +134,38 @@ function cic_csv_safe( $c ) {
  */
 function cic_lock( $name, $wait = 5 ) {
 	global $wpdb;
-	return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', cic_lock_name( $name ), $wait ) ) === 1;
+	$suppress = $wpdb->suppress_errors( true );
+	$got = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', cic_lock_name( $name ), $wait ) );
+	$wpdb->suppress_errors( $suppress );
+	if ( $got !== null ) return (int) $got === 1;
+	// a database without GET_LOCK: add_option only succeeds for the first request (the option name is unique)
+	$key = 'cic_lock_' . md5( $name ); $until = microtime( true ) + $wait;
+	do {
+		if ( add_option( $key, time() + 60, '', false ) ) return true;
+		if ( (int) get_option( $key ) < time() ) delete_option( $key ); // a lock left behind by a request that died
+		usleep( 100000 );
+	} while ( microtime( true ) < $until );
+	return false;
 }
 function cic_unlock( $name ) {
 	global $wpdb;
+	$suppress = $wpdb->suppress_errors( true );
 	$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', cic_lock_name( $name ) ) );
+	$wpdb->suppress_errors( $suppress );
+	delete_option( 'cic_lock_' . md5( $name ) );
 }
 function cic_lock_name( $name ) {
 	global $wpdb;
 	return substr( $wpdb->prefix . 'cic_' . $name, 0, 64 ); // MySQL lock names max out at 64 characters
+}
+
+/**
+ * Capabilities for a private post type only Administrators may see or change (inquiries, partner organizations):
+ * every capability maps to manage_options, so Editors and Authors can't read them in the admin or through the API.
+ */
+function cic_admin_only_caps( $create = 'manage_options' ) {
+	$c = [];
+	foreach ( [ 'edit_posts', 'edit_others_posts', 'edit_private_posts', 'edit_published_posts', 'publish_posts', 'read_private_posts', 'delete_posts', 'delete_others_posts', 'delete_private_posts', 'delete_published_posts' ] as $k ) $c[ $k ] = 'manage_options';
+	$c['create_posts'] = $create;
+	return $c;
 }

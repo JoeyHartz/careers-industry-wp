@@ -43,8 +43,8 @@ function ci_section_keys() {
 
 /* ---------- Blocks ---------- */
 add_action( 'init', function () {
-	$fv = fn( $rel ) => CI_THEME_VERSION . '.' . ( @filemtime( CI_THEME_DIR . $rel ) ?: 0 );
-	wp_register_script( 'ci-site-lib', ci_asset( 'assets/js/site.js' )[0], [], ci_asset( 'assets/js/site.js' )[1], true );
+	wp_register_script( 'ci-guides', ci_asset( 'assets/js/guides.js' )[0], [], ci_asset( 'assets/js/guides.js' )[1], true ); // the editor shows every section, guides included
+	wp_register_script( 'ci-site-lib', ci_asset( 'assets/js/site.js' )[0], [ 'ci-guides' ], ci_asset( 'assets/js/site.js' )[1], true );
 	wp_add_inline_script( 'ci-site-lib', 'window.CI_EDITOR = true;', 'before' );
 	wp_register_script( 'ci-fields', ci_asset( 'assets/js/field-editor.js' )[0], [], ci_asset( 'assets/js/field-editor.js' )[1], true );
 	register_block_type( 'ci/section', [
@@ -108,6 +108,16 @@ function ci_clean_rlayout( $l ) {
 function ci_page_blocks( $post = null ) {
 	$post = get_post( $post );
 	if ( ! $post || ! has_block( 'ci/section', $post ) ) return [];
+	// Cleaning every section's wording is the costly part of a page view, so the result is kept with the page and
+	// rebuilt only when the page, the theme or its field list changes. Post meta comes with the page's own query.
+	$sig = md5( $post->post_modified_gmt . '|' . md5( $post->post_content ) . '|' . CI_THEME_VERSION . '|' . (int) @filemtime( CI_THEME_DIR . 'inc/site-text.json' ) );
+	$c = get_post_meta( $post->ID, '_ci_blocks_cache', true );
+	if ( is_array( $c ) && ( $c['sig'] ?? '' ) === $sig && isset( $c['blocks'] ) ) return $c['blocks'];
+	$out = ci_page_blocks_build( $post );
+	if ( ! is_preview() ) update_post_meta( $post->ID, '_ci_blocks_cache', [ 'sig' => $sig, 'blocks' => $out ] );
+	return $out;
+}
+function ci_page_blocks_build( $post ) {
 	$out = [];
 	foreach ( parse_blocks( $post->post_content ) as $b ) {
 		if ( ( $b['blockName'] ?? '' ) !== 'ci/section' ) continue;
@@ -148,18 +158,18 @@ add_action( 'enqueue_block_editor_assets', function () {
 	if ( $pid && function_exists( 'ci_gl_front' ) && ( $views[ $pid ] ?? '' ) === 'portfolio' ) $base['pgLayout'] = ci_gl_front( $pid, true );
 	if ( function_exists( 'ci_pg_words' ) ) $base['pgWords'] = ci_pg_words();
 	// the site's styles, for previews drawn outside the canvas (the resume layout window)
-	$css = []; foreach ( [ 'assets/css/fonts.css', 'assets/css/site.css' ] as $rel ) { $x = ci_asset( $rel ); $css[] = add_query_arg( 'ver', $x[1], $x[0] ); }
+	$css = []; foreach ( [ 'assets/css/fonts.css', 'assets/css/site.css', 'assets/css/guide.css' ] as $rel ) { $x = ci_asset( $rel ); $css[] = add_query_arg( 'ver', $x[1], $x[0] ); }
 	if ( ! ci_has_local_inter() ) array_unshift( $css, 'https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap' );
 	wp_add_inline_script( 'ci-editor', 'window.CI_ED = ' . wp_json_encode( [ 'base' => $base, 'fields' => $fields, 'views' => (object) $views, 'pages' => $pages, 'css' => $css, 'fontCss' => ci_has_local_inter() ? ci_local_inter_css() : '', 'guideEditor' => add_query_arg( 'ver', ci_asset( 'assets/js/guide-editor.js' )[1], ci_asset( 'assets/js/guide-editor.js' )[0] ) ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE ) . ';', 'before' );
 } );
 /* The site's styles inside the editor canvas, so sections look as they do on the site. */
 add_action( 'enqueue_block_assets', function () {
 	if ( ! is_admin() ) return;
-	$fv = fn( $rel ) => CI_THEME_VERSION . '.' . ( @filemtime( CI_THEME_DIR . $rel ) ?: 0 );
 	if ( ! ci_has_local_inter() ) wp_enqueue_style( 'ci-inter', 'https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap', [], null );
 	wp_enqueue_style( 'ci-fonts', ci_asset( 'assets/css/fonts.css' )[0], [], ci_asset( 'assets/css/fonts.css' )[1] );
 	wp_enqueue_style( 'ci-site', ci_asset( 'assets/css/site.css' )[0], [ 'ci-fonts' ], ci_asset( 'assets/css/site.css' )[1] );
-	wp_enqueue_style( 'ci-editor-canvas', ci_asset( 'assets/css/editor-canvas.css' )[0], [ 'ci-site' ], ci_asset( 'assets/css/editor-canvas.css' )[1] );
+	wp_enqueue_style( 'ci-guide', ci_asset( 'assets/css/guide.css' )[0], [ 'ci-site' ], ci_asset( 'assets/css/guide.css' )[1] );
+	wp_enqueue_style( 'ci-editor-canvas', ci_asset( 'assets/css/editor-canvas.css' )[0], [ 'ci-guide' ], ci_asset( 'assets/css/editor-canvas.css' )[1] );
 } );
 /* Side-panel styles live outside the canvas. */
 add_action( 'enqueue_block_editor_assets', function () {

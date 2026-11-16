@@ -47,7 +47,8 @@ add_action( 'init', function () {
 		'show_ui'      => true,
 		'show_in_menu' => 'cic-collections',
 		'supports'     => [ 'title', 'editor' ],
-		'capabilities' => [ 'create_posts' => 'do_not_allow' ],
+		'capability_type' => [ 'cic_inquiry', 'cic_inquiries' ],
+		'capabilities' => cic_admin_only_caps( 'do_not_allow' ), // they hold people's contact details: Administrators only
 		'map_meta_cap' => true,
 		'rewrite'      => false,
 	] );
@@ -60,6 +61,8 @@ add_action( 'rest_api_init', function () {
 		'callback'            => function ( WP_REST_Request $q ) {
 			if ( trim( (string) $q->get_param( 'website' ) ) !== '' ) return new WP_REST_Response( [ 'ok' => true ], 200 );
 			if ( ! cic_rate_ok( 'inq', 5, HOUR_IN_SECONDS ) ) return new WP_Error( 'cic_rate', 'Too many messages from this connection. Please try again later.', [ 'status' => 429 ] );
+			// the robot check (once its keys are set), except for people signed in to their account
+			if ( ! is_user_logged_in() && function_exists( 'cic_turnstile_check' ) && is_wp_error( $ts = cic_turnstile_check( $q ) ) ) return $ts;
 			$name     = mb_substr( sanitize_text_field( (string) $q->get_param( 'name' ) ), 0, 120 );
 			$email    = sanitize_email( (string) $q->get_param( 'email' ) );
 			$org      = mb_substr( sanitize_text_field( (string) $q->get_param( 'org' ) ), 0, 160 );

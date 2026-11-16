@@ -115,20 +115,20 @@ function ci_render_footer() {
 	$o .= '<footer class="foot"><div class="wrap"><div class="foot-grid">';
 	$o .= '<div><div class="big" role="img" aria-label="Careers &amp; Industry">' . ci_lockup( 'lockup on-navy', 56 ) . '</div><p style="margin:0;color:var(--mist)">' . $k( ci_t( 'Header & footer|Footer › About line', 'Industry Relations &amp; Careers, School of Art &amp; Design, University of Illinois Urbana-Champaign.' ) ) . '</p></div>';
 	foreach ( ci_footer_columns() as [ $h, $links ] ) {
-		$o .= '<div><h4>' . esc_html( $h ) . '</h4>';
+		$o .= '<div><h3>' . esc_html( $h ) . '</h3>';
 		foreach ( $links as [ $u, $l ] ) $o .= '<a href="' . esc_url( $u ) . '"' . ( ci_is_external( $u ) ? ' target="_blank" rel="noopener"' : '' ) . '>' . esc_html( $l ) . ( ci_is_external( $u ) ? ' ↗' : '' ) . '</a>';
 		$o .= '</div>';
 	}
 	$else = ci_footer_elsewhere();
 	if ( $else ) {
-		$o .= '<div><h4>' . esc_html( ci_t( 'Header & footer|Footer › Elsewhere heading', 'Elsewhere' ) ) . '</h4>';
+		$o .= '<div><h3>' . esc_html( ci_t( 'Header & footer|Footer › Elsewhere heading', 'Elsewhere' ) ) . '</h3>';
 		foreach ( $else as [ $u, $l ] ) $o .= '<a href="' . esc_url( $u ) . '"' . ( ci_is_external( $u ) ? ' target="_blank" rel="noopener"' : '' ) . '>' . esc_html( $l ) . ( ci_is_external( $u ) ? ' ↗' : '' ) . '</a>';
 		$o .= '</div>';
 	}
 	$o .= '</div><div class="legal"><span>' . $k( ci_t( 'Header & footer|Footer › Bottom line', 'Industry Relations &amp; Careers · School of Art &amp; Design' ) ) . ( function_exists( 'cic_policy_url' ) ? ' · <a href="' . esc_url( cic_policy_url( 'privacy' ) ) . '">Privacy notice</a> · <a href="' . esc_url( cic_policy_url( 'terms' ) ) . '">Terms of use</a>' : '' ) . '</span><span>© ' . esc_html( wp_date( 'Y' ) ) . ' ' . esc_html( ci_t( 'Header & footer|Footer › Copyright holder', 'University of Illinois Board of Trustees' ) ) . '</span></div></div></footer>';
 	// Overlays used by the site script
 	$o .= '<div class="drawer" id="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="dr-title"><div class="scrim" data-action="close-drawer"></div><div class="panel" id="drawer-panel"></div></div>';
-	$o .= '<div class="pal" id="pal" hidden role="dialog" aria-modal="true" aria-label="Quick find"><div class="scrim" data-action="close-pal"></div><div class="box"><div class="in"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><label class="sr" for="pal-q">Search pages, roles and events</label><input id="pal-q" type="text" autocomplete="off" placeholder="Search pages, roles, events…"></div><ul id="pal-list" role="listbox" aria-label="Results"></ul><div class="ft"><span>↑ ↓ to move</span><span>Enter to open</span><span>Esc to close</span></div></div></div>';
+	$o .= '<div class="pal" id="pal" hidden role="dialog" aria-modal="true" aria-label="Quick find"><div class="scrim" data-action="close-pal"></div><div class="box"><div class="in"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><label class="sr" for="pal-q">Search pages, roles and events</label><input id="pal-q" type="text" autocomplete="off" placeholder="Search pages, roles, events…" role="combobox" aria-label="Quick find" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list"></div><ul id="pal-list" role="listbox" aria-label="Results"></ul><div class="ft"><span>↑ ↓ to move</span><span>Enter to open</span><span>Esc to close</span></div></div></div>';
 	$o .= '<div class="toast" id="toast" role="status" aria-live="polite"></div>';
 	return $o;
 }

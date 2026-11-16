@@ -1,0 +1,37 @@
+name: Checks
+# Runs on every push and pull request (the Release workflow only runs when VERSION changes on main).
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.0', '8.3'] # the lowest version the theme and plugin declare, and a current one
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: shivammathur/setup-php@4424c9aab975b57bd706ee5a39c6b4334d6e4f60 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          tools: none
+      - name: PHP syntax
+        run: find careers-industry careers-industry-core -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Harness checks
+        run: php dev/checks.php
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: The theme and plugin carry the same updater
+        run: diff careers-industry/inc/updater.php careers-industry-core/inc/updater.php
+      - name: JavaScript syntax
+        run: for f in careers-industry/assets/js/*.js careers-industry-core/assets/*.js tools/*.js; do node --check "$f"; done
+      - name: Site text list is current
+        run: node tools/site-text.js --check
+      - name: Portfolio guide layouts
+        run: node tools/guide-capture.js --validate
+      - name: Minify builds
+        run: bash tools/build-assets.sh

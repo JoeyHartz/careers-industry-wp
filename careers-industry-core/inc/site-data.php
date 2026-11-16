@@ -15,12 +15,14 @@ function cic_thumb( $id, $size = 'medium_large' ) {
 }
 
 function cic_majors_of( $id ) {
-	$t = wp_get_object_terms( $id, 'ci_major', [ 'fields' => 'slugs' ] );
-	return is_wp_error( $t ) ? [] : array_values( array_intersect( $t, array_keys( CIC_MAJORS ) ) );
+	$t = get_the_terms( $id, 'ci_major' ); // cached: cic_q() loads every entry's terms in one query
+	return ( ! $t || is_wp_error( $t ) ) ? [] : array_values( array_intersect( wp_list_pluck( $t, 'slug' ), array_keys( CIC_MAJORS ) ) );
 }
 
 function cic_q( $pt ) {
-	return get_posts( [ 'post_type' => $pt, 'post_status' => 'publish', 'numberposts' => -1, 'orderby' => [ 'menu_order' => 'ASC', 'title' => 'ASC' ] ] );
+	$posts = get_posts( [ 'post_type' => $pt, 'post_status' => 'publish', 'numberposts' => -1, 'no_found_rows' => true, 'orderby' => [ 'menu_order' => 'ASC', 'title' => 'ASC' ] ] );
+	if ( $posts && post_type_supports( $pt, 'thumbnail' ) ) { $q = new WP_Query(); $q->posts = $posts; update_post_thumbnail_cache( $q ); } // logos and photos in one query, not one each
+	return $posts;
 }
 
 function cic_site_data() {
@@ -41,6 +43,7 @@ function cic_site_data() {
 
 	/* Pathways: roles grouped by area per major, industries per major (prototype OUTCOMES shape) */
 	$roles = cic_q( 'ci_role' ); $inds = cic_q( 'ci_industry' );
+	$ind_majors = []; foreach ( $inds as $p ) $ind_majors[ $p->ID ] = cic_majors_of( $p->ID );
 	$pathways = [];
 	foreach ( CIC_MAJORS as $slug => $name ) {
 		$groups = [];
@@ -50,7 +53,7 @@ function cic_site_data() {
 			$groups[ $area ][] = $p->post_title;
 		}
 		$ind = [];
-		foreach ( $inds as $p ) if ( in_array( $slug, cic_majors_of( $p->ID ), true ) ) $ind[] = $p->post_title;
+		foreach ( $inds as $p ) if ( in_array( $slug, $ind_majors[ $p->ID ], true ) ) $ind[] = $p->post_title;
 		$pathways[] = [ $name, $majors[ $slug ]['degree'], $majors[ $slug ]['summary'], array_map( null, array_keys( $groups ), array_values( $groups ) ), $ind, $slug ];
 	}
 

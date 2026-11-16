@@ -60,6 +60,8 @@ function cic_photo_store( $uid, $f ) {
 	if ( (int) $f['size'] > 8 * MB_IN_BYTES ) return new WP_Error( 'cic_photo', 'Photos can be up to 8 MB.' );
 	$info = @getimagesize( $f['tmp_name'] );
 	if ( ! $info || ! in_array( $info[2], [ IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP ], true ) ) return new WP_Error( 'cic_photo', 'Upload a JPG, PNG or WebP image.' );
+	// a small file can still unpack to a huge image; the editor would need gigabytes of memory to open it
+	if ( (int) $info[0] * (int) $info[1] > 40000000 ) return new WP_Error( 'cic_photo', 'That image is too large. Use one under about 40 megapixels.' );
 	$ed = wp_get_image_editor( $f['tmp_name'] ); if ( is_wp_error( $ed ) ) return new WP_Error( 'cic_photo', 'That image couldn’t be read.' );
 	$s = $ed->get_size(); $side = min( $s['width'], $s['height'] );
 	$ed->crop( (int) ( ( $s['width'] - $side ) / 2 ), (int) ( ( $s['height'] - $side ) / 2 ), $side, $side, 600, 600 );

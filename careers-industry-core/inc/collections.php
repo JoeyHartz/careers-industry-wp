@@ -231,11 +231,16 @@ add_action( 'edited_ci_major', 'cic_bust_site_data' );
 
 /** Make sure both Major terms exist, with degree + typical roles as term meta. */
 function cic_ensure_majors() {
+	// checked once per change to the list of majors, not on every request (term_exists is a query each)
+	$sig = md5( implode( '|', array_keys( CIC_MAJORS ) ) );
+	if ( get_option( 'cic_majors_v' ) === $sig ) return;
 	foreach ( CIC_MAJORS as $slug => $name ) {
 		if ( ! term_exists( $slug, 'ci_major' ) ) wp_insert_term( $name, 'ci_major', [ 'slug' => $slug ] );
 	}
+	update_option( 'cic_majors_v', $sig, true );
 }
 add_action( 'init', 'cic_ensure_majors', 20 );
+add_action( 'delete_ci_major', function () { delete_option( 'cic_majors_v' ); } ); // a deleted major comes back on the next request
 
 /* Admin list columns: show the key fields at a glance. */
 foreach ( [ 'ci_portfolio', 'ci_employer', 'ci_alumni', 'ci_role', 'ci_industry', 'ci_community' ] as $pt ) {

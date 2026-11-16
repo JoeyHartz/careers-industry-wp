@@ -16,8 +16,7 @@ function ci_text_fields() {
 	static $f = null;
 	if ( $f !== null ) return $f;
 	$f = [];
-	$j = json_decode( (string) @file_get_contents( CI_THEME_DIR . 'inc/site-text.json' ), true );
-	foreach ( (array) ( $j['fields'] ?? [] ) as $x ) {
+	foreach ( (array) ( ci_sections_json()['fields'] ?? [] ) as $x ) { // one read of site-text.json per request, shared with the sections code
 		if ( empty( $x['k'] ) ) continue;
 		// the resume guide's wording is all edited with bold, italic and links in its window
 		$rich = strpos( $x['k'], 'Resume guide|' ) === 0 || strpos( $x['k'], 'Resume|Section by section' ) === 0;
@@ -40,7 +39,8 @@ function ci_text_saved() {
 
 /** PHP-side wording: ci_t( 'Group|Label', 'Default' ). */
 function ci_t( $key, $default ) {
-	static $s = null; if ( $s === null ) $s = ci_text_saved();
+	// reads the saved edits directly: keys come from the code, so there's no need to load the 150 KB field list here
+	static $s = null; if ( $s === null ) { $s = get_option( CI_TEXT_OPT, [] ); if ( ! is_array( $s ) ) $s = []; }
 	return isset( $s[ $key ] ) && is_string( $s[ $key ] ) ? $s[ $key ] : $default;
 }
 

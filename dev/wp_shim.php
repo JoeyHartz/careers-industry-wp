@@ -65,7 +65,7 @@ function wp_next_scheduled() { return true; } function wp_schedule_event() {} fu
 function nocache_headers() {} function status_header() {}
 function is_front_page() { return $GLOBALS['__view'] === 'home'; }
 function is_singular() { return true; }
-function get_queried_object() { $v = $GLOBALS['__view']; return (object) [ 'post_content' => '<!-- wp:ci/view {"view":"' . $v . '"} /-->', 'post_parent' => 0 ]; }
+function get_queried_object() { $v = $GLOBALS['__view']; return (object) [ 'ID' => 0, 'post_content' => '<!-- wp:ci/view {"view":"' . $v . '"} /-->', 'post_parent' => 0 ]; }
 function get_the_title() { $d = ci_page_defs()[ $GLOBALS['__view'] ]; return str_replace( '&', '&#038;', $d[0] ); }
 function has_excerpt() { return $GLOBALS['__view'] !== 'home'; }
 function get_the_excerpt() { return ci_page_defs()[ $GLOBALS['__view'] ][1]; }
@@ -73,3 +73,10 @@ function wp_register_script() {} function wp_add_inline_script() {} function reg
 function add_post_type_support() {} function current_user_can() { return true; } function is_admin() { return false; }
 function cic_site_data_fixture() { return null; }
 function add_theme_support() {} function add_editor_style() {} function is_admin_bar_showing() { return false; }
+function _prime_post_caches() {} function update_meta_cache() {} function cache_users() {} function update_post_thumbnail_cache() {}
+function post_type_supports() { return false; } function is_preview() { return false; } function update_post_meta() { return true; }
+function get_the_terms() { return false; } function get_post_type() { return false; }
+function trailingslashit( $s ) { return rtrim( (string) $s, '/\\' ) . '/'; }
+function is_ssl() { return false; } function wp_unique_id( $p = '' ) { static $n = 0; return $p . ++$n; } function is_user_logged_in() { return false; } function wp_get_current_user() { return (object) [ 'ID' => 0, 'display_name' => '' ]; } function get_current_user_id() { return 0; } function wp_logout_url( $r = '' ) { return '/logout'; } function wp_login_url( $r = '' ) { return '/login'; }
+function get_nav_menu_locations() { return []; }
+function wp_kses( $s ) { return (string) $s; }

@@ -67,6 +67,7 @@ add_action( 'rest_api_init', function () {
 	register_rest_route( 'ci/v1', '/directory', [ 'methods' => 'GET', 'permission_callback' => $user, 'callback' => function ( WP_REST_Request $q ) {
 		$uid = get_current_user_id(); if ( ! cic_dir_viewer( $uid ) ) return new WP_Error( 'cic_dir', 'Agree to the student information terms first.', [ 'status' => 403 ] );
 		$ids = get_users( [ 'role' => 'ci_student', 'meta_key' => 'cic_share', 'meta_compare' => 'EXISTS', 'fields' => 'ID', 'number' => 2000 ] );
+		if ( $ids ) cache_users( array_map( 'intval', $ids ) ); // every student's account and meta in two queries, not two each
 		$out = [];
 		foreach ( $ids as $sid ) if ( cic_student_shares( $sid ) ) $out[] = cic_dir_card( (int) $sid );
 		usort( $out, fn( $a, $b ) => strcasecmp( $a['name'], $b['name'] ) );

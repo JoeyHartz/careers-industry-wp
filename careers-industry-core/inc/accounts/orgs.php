@@ -12,7 +12,7 @@ add_action( 'init', function () {
 	register_post_type( 'ci_org', [
 		'labels' => [ 'name' => 'Partner Organizations', 'singular_name' => 'Partner Organization', 'add_new_item' => 'Add organization', 'edit_item' => 'Edit organization', 'search_items' => 'Search organizations', 'not_found' => 'No organizations yet' ],
 		'public' => false, 'show_ui' => true, 'show_in_menu' => false, 'show_in_rest' => false, 'supports' => [ 'title' ], 'delete_with_user' => false,
-		'capability_type' => 'post', 'capabilities' => [ 'create_posts' => 'manage_options' ], 'map_meta_cap' => true,
+		'capability_type' => [ 'cic_org', 'cic_orgs' ], 'capabilities' => cic_admin_only_caps(), 'map_meta_cap' => true, // Administrators only
 	] );
 } );
 
@@ -21,7 +21,8 @@ function cic_org_get( $id ) {
 	return [ 'id' => (int) $p->ID, 'name' => $p->post_title, 'type' => get_post_meta( $p->ID, 'cic_type', true ) ?: 'employer', 'domains' => array_values( (array) ( get_post_meta( $p->ID, 'cic_domains', true ) ?: [] ) ) ];
 }
 function cic_orgs_all() {
-	return array_map( 'cic_org_get', get_posts( [ 'post_type' => 'ci_org', 'post_status' => 'any', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC', 'fields' => 'ids' ] ) );
+	// full posts, so every organization's meta loads in one query
+	return array_map( 'cic_org_get', get_posts( [ 'post_type' => 'ci_org', 'post_status' => 'any', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC', 'no_found_rows' => true ] ) );
 }
 function cic_clean_domains( $list ) {
 	$out = [];

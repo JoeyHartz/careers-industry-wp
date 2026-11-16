@@ -93,8 +93,13 @@ function cic_dash_measures() {
 	if ( ! function_exists( 'cic_report' ) ) return [];
 	$y = (int) wp_date( 'Y' ); if ( (int) wp_date( 'n' ) < 8 ) $y--;
 	$a = ( new DateTime( $y . '-08-01 00:00', wp_timezone() ) )->getTimestamp();
+	// the report walks every account and submission, so it's kept for an hour rather than rebuilt on each dashboard load
+	$c = get_transient( 'cic_dash_measures' );
+	if ( is_array( $c ) && ( $c['a'] ?? 0 ) === $a ) return $c['v'];
 	$r = cic_report( 'measures', $a, time() );
-	return [ 'since' => wp_date( 'F j, Y', $a ), 'rows' => $r ? $r[3] : [] ];
+	$v = [ 'since' => wp_date( 'F j, Y', $a ), 'rows' => $r ? $r[3] : [], 'asOf' => time() ];
+	set_transient( 'cic_dash_measures', [ 'a' => $a, 'v' => $v ], HOUR_IN_SECONDS );
+	return $v;
 }
 
 function cic_dash_links() {

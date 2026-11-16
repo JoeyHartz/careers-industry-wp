@@ -17,7 +17,7 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'careers-industry/inc/site-text.json');
-const JS = ['careers-industry/assets/js/site.js'];
+const JS = ['careers-industry/assets/js/site.js', 'careers-industry/assets/js/guides.js'];
 const PHP = ['careers-industry/inc/chrome.php', 'careers-industry/inc/pages.php'];
 
 /* Read one JS expression starting at i; returns end index (exclusive) at the next top-level ',' or ')'. */
@@ -45,12 +45,19 @@ function add(k, d, m, where) {
   const f = { k, d }; if (m !== undefined) f.m = m; fields.push(f);
 }
 
-for (const rel of JS) {
-  const s = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+/* guides.js is read where the guides used to sit in site.js (its GUIDES note), so the fields keep their order. */
+const SOURCES = [];
+{
+  const site = fs.readFileSync(path.join(ROOT, JS[0]), 'utf8'), guides = fs.readFileSync(path.join(ROOT, JS[1]), 'utf8');
+  const at = site.indexOf('/* ================= GUIDES');
+  if (at < 0) throw new Error(JS[0] + ': the GUIDES note is missing');
+  SOURCES.push([JS[0], site.slice(0, at), 0], [JS[1], guides, 0], [JS[0], site.slice(at), site.slice(0, at).split('\n').length - 1]);
+}
+for (const [rel, s, off] of SOURCES) {
   const re = /(^|[^\w$.])(T[DR]?)\(\s*'/g; let m;
   while ((m = re.exec(s))) {
     let i = m.index + m[0].length - 1; const args = [];
-    const line = s.slice(0, i).split('\n').length, where = rel + ':' + line;
+    const line = off + s.slice(0, i).split('\n').length, where = rel + ':' + line;
     while (true) { const e = exprEnd(s, i); args.push(s.slice(i, e).trim()); if (s[e] === ')') { re.lastIndex = e; break; } i = e + 1; }
     const k = evalLit(args[0], where), d = evalLit(args[1], where), meta = args[2] ? evalLit(args[2], where) : undefined;
     if (m[2] !== 'TD' && typeof d !== 'string') throw new Error(where + ': T() default must be text');

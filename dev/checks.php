@@ -1,0 +1,102 @@
+<?php
+/**
+ * Pass/fail checks for logic that can run without WordPress. CI runs this (php dev/checks.php); exit code 1 on any failure.
+ * Functions are lifted out of the plugin files by name, so a check doesn't have to load a whole module and its dependencies.
+ */
+require __DIR__ . '/wp_shim.php';
+define( 'CIC_TESTING', 1 );
+$ROOT = dirname( __DIR__ );
+$fails = 0; $n = 0;
+function check( $label, $ok ) { global $fails, $n; $n++; if ( ! $ok ) { $fails++; echo "FAIL  $label\n"; } }
+
+/** Load one top-level function from a PHP file (brace-matched), unless it already exists. */
+function lift( $file, $fn ) {
+	if ( function_exists( $fn ) ) return;
+	$src = file_get_contents( $file );
+	if ( ! preg_match( '/^function ' . preg_quote( $fn, '/' ) . '\s*\(/m', $src, $m, PREG_OFFSET_CAPTURE ) ) throw new RuntimeException( "$fn not found in $file" );
+	$start = $m[0][1]; $i = strpos( $src, '{', $start ); $depth = 0;
+	for ( $len = strlen( $src ); $i < $len; $i++ ) {
+		if ( $src[ $i ] === '{' ) $depth++;
+		elseif ( $src[ $i ] === '}' && --$depth === 0 ) break;
+	}
+	eval( substr( $src, $start, $i - $start + 1 ) );
+}
+$core = "$ROOT/careers-industry-core/inc";
+$theme = "$ROOT/careers-industry/inc";
+
+/* CSV cells can't start a spreadsheet formula. */
+lift( "$core/helpers.php", 'cic_csv_safe' );
+foreach ( [ '=1+1', '+A1', '-x', '@SUM(A1)', "\tx", "\rx" ] as $c ) check( "csv guards " . json_encode( $c ), cic_csv_safe( $c ) === "'" . $c );
+foreach ( [ 'Ann', '-5', '3.25', '', 42 ] as $c ) check( "csv leaves " . json_encode( $c ), cic_csv_safe( $c ) === $c );
+
+/* Calendar invite text can't start a new line (and so a new property). */
+lift( "$core/advising.php", 'cic_ics_escape' );
+$e = cic_ics_escape( "a\rATTENDEE:x;y,z\\w\r\nq\x01" );
+check( 'ics escape has no raw CR or LF', strpbrk( $e, "\r\n" ) === false );
+check( 'ics escape output', $e === 'a\\nATTENDEE:x\\;y\\,z\\\\w\\nq' );
+
+/* Every inline script built from JSON escapes "<" so a "</script>" in the data can't end the tag. */
+foreach ( glob( "$theme/*.php" ) as $f ) {
+	foreach ( file( $f ) as $i => $line ) {
+		if ( strpos( $line, 'wp_add_inline_script' ) !== false && strpos( $line, 'wp_json_encode' ) !== false ) check( basename( $f ) . ':' . ( $i + 1 ) . ' inline JSON uses JSON_HEX_TAG', strpos( $line, 'JSON_HEX_TAG' ) !== false );
+	}
+}
+$json = json_encode( [ 't' => '</script><script>x</script>' ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+check( 'JSON_HEX_TAG output has no </script', stripos( $json, '</script' ) === false );
+
+/* No statement hiding inside a // comment (the /auth/resend rate limit once did). */
+$it = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( "$ROOT/careers-industry-core/inc" ) );
+foreach ( array_merge( iterator_to_array( $it ), array_map( fn( $f ) => new SplFileInfo( $f ), glob( "$theme/*.php" ) ) ) as $f ) {
+	if ( $f->getExtension() !== 'php' ) continue;
+	foreach ( file( $f->getPathname() ) as $i => $line ) {
+		if ( preg_match( '#//[^\'"]*\bif \( .*\) return \$#', $line ) ) check( basename( $f->getPathname() ) . ':' . ( $i + 1 ) . ' has code inside a comment', false );
+	}
+}
+
+/* The theme and the plugin ship the same updater. */
+check( 'updater copies match', md5_file( "$theme/updater.php" ) === md5_file( "$core/updater.php" ) );
+
+/* The calendar reader still reads a recurring Outlook event. */
+require_once "$core/ics.php";
+$ics = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:w\r\nSUMMARY:Busy\r\nDTSTART;TZID=Central Standard Time:20261103T100000\r\nDTEND;TZID=Central Standard Time:20261103T113000\r\nRRULE:FREQ=WEEKLY;COUNT=4;BYDAY=TU\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+$tz = new DateTimeZone( 'America/Chicago' );
+$occ = cic_ics_expand( cic_ics_parse( $ics ), ( new DateTime( '2026-11-01', $tz ) )->getTimestamp(), ( new DateTime( '2026-12-31', $tz ) )->getTimestamp() );
+check( 'weekly event expands to 4 occurrences', count( $occ ) === 4 );
+
+/* Event photos from feeds and pages: plain https links only. */
+lift( "$core/events.php", 'cic_ev_img_ok' );
+check( 'event image: https ok', cic_ev_img_ok( 'https://calendars.illinois.edu/a.jpg' ) );
+foreach ( [ 'http://x.test/a.jpg', 'javascript:alert(1)', 'data:image/png;base64,AA', '//x.test/a.jpg', 'https://x.test/a b.jpg', 'https://x.test/"onerror=' ] as $u ) check( 'event image refused: ' . $u, ! cic_ev_img_ok( $u ) );
+
+/* Inquiries and partner organizations: every capability is an Administrator's. */
+lift( "$core/helpers.php", 'cic_admin_only_caps' );
+$caps = cic_admin_only_caps( 'do_not_allow' );
+check( 'admin-only caps: reading private posts needs manage_options', $caps['read_private_posts'] === 'manage_options' );
+check( 'admin-only caps: nothing maps to an Editor capability', ! array_diff( array_values( array_diff_key( $caps, [ 'create_posts' => 1 ] ) ), [ 'manage_options' ] ) );
+check( 'admin-only caps: create can be refused outright', $caps['create_posts'] === 'do_not_allow' );
+
+/* The booking lock: MySQL's GET_LOCK when there is one, otherwise a unique option row. */
+if ( ! function_exists( 'add_option' ) ) { function add_option( $k, $v ) { if ( array_key_exists( $k, $GLOBALS['__opt'] ) ) return false; $GLOBALS['__opt'][ $k ] = $v; return true; } }
+foreach ( [ 'cic_lock', 'cic_unlock', 'cic_lock_name' ] as $fn ) lift( "$core/helpers.php", $fn );
+$GLOBALS['wpdb'] = new class {
+	public $prefix = 'wp_'; public $held = []; public $mysql = true;
+	function suppress_errors( $s = true ) { return false; }
+	function prepare( $q, ...$a ) { return [ $q, $a ]; }
+	function get_var( $q ) { if ( ! $this->mysql ) return null; $n = $q[1][0]; if ( isset( $this->held[ $n ] ) ) return '0'; $this->held[ $n ] = 1; return '1'; }
+	function query( $q ) { if ( $this->mysql ) unset( $this->held[ $q[1][0] ] ); }
+};
+check( 'GET_LOCK: first lock', cic_lock( 'x', 0 ) === true );
+check( 'GET_LOCK: second lock waits and fails', cic_lock( 'x', 0 ) === false );
+cic_unlock( 'x' );
+check( 'GET_LOCK: lock again after unlock', cic_lock( 'x', 0 ) === true );
+cic_unlock( 'x' );
+$GLOBALS['wpdb']->mysql = false;
+check( 'fallback: first lock', cic_lock( 'y', 0 ) === true );
+check( 'fallback: second lock fails', cic_lock( 'y', 0 ) === false );
+cic_unlock( 'y' );
+check( 'fallback: lock again after unlock', cic_lock( 'y', 0 ) === true );
+$GLOBALS['__opt'][ 'cic_lock_' . md5( 'y' ) ] = time() - 5; // left behind by a request that died
+check( 'fallback: a stale lock is taken over', cic_lock( 'y', 0.3 ) === true );
+
+echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
+exit( $fails ? 1 : 0 );

@@ -9,12 +9,6 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-function ci_views() {
-	$out = [];
-	foreach ( ci_page_defs() as $k => $d ) $out[ $k ] = $d[0];
-	return $out;
-}
-
 add_filter( 'block_categories_all', function ( $cats ) {
 	array_unshift( $cats, [ 'slug' => 'careers-industry', 'title' => 'Careers & Industry' ] );
 	return $cats;

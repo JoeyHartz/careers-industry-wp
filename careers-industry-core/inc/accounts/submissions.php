@@ -55,16 +55,27 @@ function cic_subs_for( $uid, $type ) {
 
 /** Approved jobs in the job board's feed format (merged with the automated feed). */
 function cic_jobsub_public() {
+	// kept for an hour, or until a submission changes (see below), instead of rebuilt on every job board request
+	$c = get_transient( 'cic_jobsub_public' );
+	if ( is_array( $c ) ) return $c;
 	$out = [];
-	foreach ( get_posts( [ 'post_type' => 'ci_job_sub', 'post_status' => 'any', 'numberposts' => 300, 'fields' => 'ids', 'meta_key' => 'cic_status', 'meta_value' => 'live' ] ) as $pid ) {
+	$posts = get_posts( [ 'post_type' => 'ci_job_sub', 'post_status' => 'any', 'numberposts' => 300, 'meta_key' => 'cic_status', 'meta_value' => 'live' ] ); // full posts: meta comes in one query
+	if ( $posts ) cache_users( array_filter( array_map( fn( $p ) => (int) get_post_meta( $p->ID, 'cic_by', true ), $posts ) ) );
+	foreach ( wp_list_pluck( $posts, 'ID' ) as $pid ) {
 		if ( cic_job_status( $pid ) !== 'live' ) continue;
 		$j = cic_job_data( $pid );
 		$out[] = [ 'id' => 'sub-' . $pid, 'program' => $j['program'], 'title' => $j['title'], 'company' => $j['company'], 'type' => $j['type'], 'term' => $j['term'], 'location' => $j['location'],
 			'region' => $j['region'], 'pay' => $j['pay'], 'apply_by' => $j['applyBy'], 'found' => wp_date( 'Y-m-d', (int) get_post_meta( $pid, 'cic_live_at', true ) ?: time() ), 'note' => $j['note'],
 			'link' => $j['link'], 'source' => 'partner' ];
 	}
+	set_transient( 'cic_jobsub_public', $out, HOUR_IN_SECONDS ); // an hour also catches "apply by" dates passing
 	return $out;
 }
+foreach ( [ 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ] as $hook ) {
+	add_action( $hook, function ( $meta_id, $pid ) { if ( get_post_type( $pid ) === 'ci_job_sub' ) delete_transient( 'cic_jobsub_public' ); }, 10, 2 );
+}
+add_action( 'save_post_ci_job_sub', function () { delete_transient( 'cic_jobsub_public' ); } );
+add_action( 'deleted_post', function ( $pid, $post = null ) { if ( $post && $post->post_type === 'ci_job_sub' ) delete_transient( 'cic_jobsub_public' ); }, 10, 2 );
 
 /* ---------- Writing ---------- */
 function cic_job_fields( WP_REST_Request $q ) {

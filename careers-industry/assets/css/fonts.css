@@ -1,4 +1,5 @@
 /* Fraunces (SIL Open Font License, see assets/fonts/Fraunces-OFL.txt). Variable weight and optical size; the .woff2 files are a Latin subset built by tools/fonts/build.py (about a quarter of the .ttf size). */
-@font-face { font-family: "Fraunces"; src: url("../fonts/Fraunces-Variable.woff2") format("woff2"), url("../fonts/Fraunces-Variable.ttf") format("truetype"); font-weight: 100 900; font-style: normal; font-display: swap; }
-@font-face { font-family: "Fraunces"; src: url("../fonts/Fraunces-Italic-Variable.woff2") format("woff2"), url("../fonts/Fraunces-Italic-Variable.ttf") format("truetype"); font-weight: 100 900; font-style: italic; font-display: swap; }
-/* Inter Tight is loaded from Google Fonts, or self-hosted when its files are in assets/fonts (see inc/setup.php and the README). */
+@font-face { font-family: "Fraunces"; src: url("../fonts/Fraunces-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Fraunces"; src: url("../fonts/Fraunces-Italic-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: italic; font-display: swap; }
+/* Inter Tight (SIL Open Font License, see assets/fonts/InterTight-OFL.txt) is self-hosted from assets/fonts; its @font-face
+   rules are printed by inc/setup.php (ci_local_inter_css). The source TTFs for both fonts are in tools/fonts/src. */

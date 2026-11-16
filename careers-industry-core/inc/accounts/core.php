@@ -226,7 +226,7 @@ function cic_log_label( $action ) {
 		'signup' => 'Event sign-up', 'signup_cancel' => 'Event sign-up cancelled', 'waitlist_promoted' => 'Moved off the waitlist', 'checked_in' => 'Checked in',
 		'deleted' => 'Account deleted', 'settings' => 'Account settings changed', 'org_created' => 'Organization created',
 		'email_confirmed' => 'Confirmed email', 'ready_for_review' => 'Ready for review', 'signed_in' => 'Signed in', 'locked' => 'Locked after failed sign-ins',
-		'2fa_setup' => 'Two-step verification set up', '2fa_reset' => 'Two-step verification reset', '2fa_reset_sent' => '2FA reset link sent',
+		'2fa_setup' => 'Two-step verification set up', '2fa_reset' => 'Two-step verification reset', '2fa_reset_sent' => '2FA reset link sent', 'pemail_sent' => 'Personal email confirmation sent', 'pemail_confirmed' => 'Personal email confirmed',
 		'password_changed' => 'Password changed', 'password_reset_sent' => 'Password reset link sent', 'org_linked' => 'Linked to organization', 'org_left' => 'Removed from organization',
 		'invite_sent' => 'Invitation sent', 'invite_accepted' => 'Invitation accepted', 'job_submitted' => 'Job submitted', 'job_decided' => 'Job reviewed', 'job_closed' => 'Job closed',
 		'proposal_submitted' => 'Proposal submitted', 'proposal_decided' => 'Proposal reviewed', 'proposal_withdrawn' => 'Proposal withdrawn', 'profile_viewed' => 'Student profile viewed',
