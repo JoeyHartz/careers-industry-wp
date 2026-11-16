@@ -4,7 +4,9 @@
  * Design + templates + the coded page sections. Data (jobs, events, advising, collections) comes from
  * the Careers & Industry Core plugin.
  */
-if ( ! defined( 'ABSPATH' ) ) exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 define( 'CI_THEME_VERSION', '1.5.1' );
 define( 'CI_THEME_DIR', get_template_directory() . '/' );

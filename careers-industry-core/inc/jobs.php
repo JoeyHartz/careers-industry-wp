@@ -4,7 +4,9 @@
  * Ported from the illinois-ad-careers theme, plus a last-good copy on the server.
  * Settings › Careers & Industry › Job Board. Served at /wp-json/ci/v1/jobs.
  */
-if ( ! defined( 'ABSPATH' ) ) exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 const CIC_JOBS_DEFAULTS = [
 	'repo'   => 'https://github.com/JoeyHartz/design-job-board-feed',
@@ -21,9 +23,15 @@ function cic_jobs_opts() {
 function cic_jobs_feed_url( $o = null ) {
 	$o    = $o ?: cic_jobs_opts();
 	$repo = trim( (string) $o['repo'] );
-	if ( preg_match( '#^https?://raw\.githubusercontent\.com/#i', $repo ) ) return $repo;
-	if ( preg_match( '#github\.com/([^/]+)/([^/]+)/blob/([^/]+)/(.+)$#i', $repo, $m ) ) return "https://raw.githubusercontent.com/{$m[1]}/{$m[2]}/{$m[3]}/{$m[4]}";
-	if ( preg_match( '#\.json(\?.*)?$#i', $repo ) ) return $repo;
+	if ( preg_match( '#^https?://raw\.githubusercontent\.com/#i', $repo ) ) {
+		return $repo;
+	}
+	if ( preg_match( '#github\.com/([^/]+)/([^/]+)/blob/([^/]+)/(.+)$#i', $repo, $m ) ) {
+		return "https://raw.githubusercontent.com/{$m[1]}/{$m[2]}/{$m[3]}/{$m[4]}";
+	}
+	if ( preg_match( '#\.json(\?.*)?$#i', $repo ) ) {
+		return $repo;
+	}
 	if ( preg_match( '~github\.com/([^/]+)/([^/#?]+)~i', $repo, $m ) ) {
 		$name = preg_replace( '#\.git$#', '', $m[2] );
 		return 'https://raw.githubusercontent.com/' . $m[1] . '/' . $name . '/' . rawurlencode( $o['branch'] ?: 'main' ) . '/' . ltrim( $o['path'] ?: 'postings.json', '/' );
@@ -35,35 +43,54 @@ function cic_jobs_feed_url( $o = null ) {
  * Fetch + cache. On failure, returns the last good copy (if any) so the board survives a GitHub outage.
  * Returns array of postings or WP_Error.
  */
-function cic_jobs_key() { return 'cic_jobs_' . md5( cic_jobs_feed_url( cic_jobs_opts() ) ); }
+function cic_jobs_key() {
+	return 'cic_jobs_' . md5( cic_jobs_feed_url( cic_jobs_opts() ) ); }
 /** Whether the cached copy is still within its "Refresh every" time. */
-function cic_jobs_fresh() { return get_transient( cic_jobs_key() ) !== false && ! get_transient( 'cic_jobs_fail' ); }
+function cic_jobs_fresh() {
+	return get_transient( cic_jobs_key() ) !== false && ! get_transient( 'cic_jobs_fail' ); }
 
 function cic_jobs_fetch( $force = false ) {
 	$o   = cic_jobs_opts();
 	$url = cic_jobs_feed_url( $o );
 	$key = cic_jobs_key();
 	if ( ! $force ) {
-		if ( ( $c = get_transient( $key ) ) !== false ) return $c;
+		if ( ( $c = get_transient( $key ) ) !== false ) {
+			return $c;
+		}
 		$stale = get_option( 'cic_jobs_stale' );
 		if ( is_array( $stale ) && $stale ) {
-			if ( ! wp_next_scheduled( 'cic_jobs_refresh' ) ) wp_schedule_single_event( time(), 'cic_jobs_refresh' );
+			if ( ! wp_next_scheduled( 'cic_jobs_refresh' ) ) {
+				wp_schedule_single_event( time(), 'cic_jobs_refresh' );
+			}
 			return $stale;
 		}
 		// the feed failed a moment ago and there's nothing saved: answer with that error instead of waiting on it again
 		$fail = get_transient( 'cic_jobs_fail' );
-		if ( $fail ) return new WP_Error( 'cic_jobs_http', (string) $fail );
+		if ( $fail ) {
+			return new WP_Error( 'cic_jobs_http', (string) $fail );
+		}
 	}
 	$r   = cic_http_get( $url, 'application/json', 12 );
 	$err = null;
-	if ( is_wp_error( $r ) ) $err = $r;
-	elseif ( ( $code = wp_remote_retrieve_response_code( $r ) ) !== 200 ) $err = new WP_Error( 'cic_jobs_http', 'The feed returned HTTP ' . $code . '.' );
-	else {
+	if ( is_wp_error( $r ) ) {
+		$err = $r;
+	} elseif ( ( $code = wp_remote_retrieve_response_code( $r ) ) !== 200 ) {
+		$err = new WP_Error( 'cic_jobs_http', 'The feed returned HTTP ' . $code . '.' );
+	} else {
 		$data = json_decode( wp_remote_retrieve_body( $r ), true );
-		if ( ! is_array( $data ) ) $err = new WP_Error( 'cic_jobs_json', 'The feed isn\'t a JSON list of postings.' );
+		if ( ! is_array( $data ) ) {
+			$err = new WP_Error( 'cic_jobs_json', 'The feed isn\'t a JSON list of postings.' );
+		}
 	}
 	if ( $err ) {
-		update_option( 'cic_jobs_last_error', [ 'time' => time(), 'msg' => $err->get_error_message() ], false );
+		update_option(
+			'cic_jobs_last_error',
+			[
+				'time' => time(),
+				'msg'  => $err->get_error_message(),
+			],
+			false
+		);
 		$stale = get_option( 'cic_jobs_stale' );
 		if ( is_array( $stale ) && $stale ) {
 			set_transient( $key, $stale, 5 * MINUTE_IN_SECONDS ); // retry soon
@@ -81,47 +108,71 @@ function cic_jobs_fetch( $force = false ) {
 	return $data;
 }
 
-add_action( 'rest_api_init', function () {
-	register_rest_route( 'ci/v1', '/jobs', [
-		'methods'             => 'GET',
-		'permission_callback' => '__return_true',
-		'callback'            => function () {
-			$d = cic_jobs_fetch();
-			// Jobs that faculty and partners submitted, once approved, sit beside the automated feed.
-			$subs = function_exists( 'cic_jobsub_public' ) ? cic_jobsub_public() : [];
-			if ( is_wp_error( $d ) && ! $subs ) return new WP_REST_Response( [ 'error' => $d->get_error_message() ], 502 );
-			$d = array_merge( $subs, is_wp_error( $d ) ? [] : (array) $d );
-			$res = new WP_REST_Response( $d );
-			$res->header( 'Cache-Control', 'public, max-age=300' );
-			return $res;
-		},
-	] );
-} );
+add_action(
+	'rest_api_init',
+	function () {
+		register_rest_route(
+			'ci/v1',
+			'/jobs',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => '__return_true',
+				'callback'            => function () {
+					$d = cic_jobs_fetch();
+					// Jobs that faculty and partners submitted, once approved, sit beside the automated feed.
+					$subs = function_exists( 'cic_jobsub_public' ) ? cic_jobsub_public() : [];
+					if ( is_wp_error( $d ) && ! $subs ) {
+						return new WP_REST_Response( [ 'error' => $d->get_error_message() ], 502 );
+					}
+					$d   = array_merge( $subs, is_wp_error( $d ) ? [] : (array) $d );
+					$res = new WP_REST_Response( $d );
+					$res->header( 'Cache-Control', 'public, max-age=300' );
+					return $res;
+				},
+			]
+		);
+	}
+);
 
-add_action( 'cic_jobs_refresh', function () { cic_jobs_fetch( true ); } );
+add_action(
+	'cic_jobs_refresh',
+	function () {
+		cic_jobs_fetch( true );
+	}
+);
 
 /* ---------- Settings ---------- */
-add_action( 'admin_init', function () {
-	register_setting( 'cic_jobs', 'cic_jobs', [
-		'type'              => 'array',
-		'default'           => CIC_JOBS_DEFAULTS,
-		'sanitize_callback' => function ( $v ) {
-			$v   = (array) $v;
-			$out = [
-				'repo'   => esc_url_raw( trim( $v['repo'] ?? '' ) ) ?: CIC_JOBS_DEFAULTS['repo'],
-				'branch' => sanitize_text_field( $v['branch'] ?? '' ) ?: 'main',
-				'path'   => ltrim( sanitize_text_field( $v['path'] ?? '' ), '/' ) ?: 'postings.json',
-				'cache'  => min( 1440, max( 1, (int) ( $v['cache'] ?? 15 ) ) ),
-			];
-			delete_transient( 'cic_jobs_' . md5( cic_jobs_feed_url( $out ) ) ); delete_transient( 'cic_jobs_fail' );
-			return $out;
-		},
-	] );
-} );
+add_action(
+	'admin_init',
+	function () {
+		register_setting(
+			'cic_jobs',
+			'cic_jobs',
+			[
+				'type'              => 'array',
+				'default'           => CIC_JOBS_DEFAULTS,
+				'sanitize_callback' => function ( $v ) {
+					$v   = (array) $v;
+					$out = [
+						'repo'   => esc_url_raw( trim( $v['repo'] ?? '' ) ) ?: CIC_JOBS_DEFAULTS['repo'],
+						'branch' => sanitize_text_field( $v['branch'] ?? '' ) ?: 'main',
+						'path'   => ltrim( sanitize_text_field( $v['path'] ?? '' ), '/' ) ?: 'postings.json',
+						'cache'  => min( 1440, max( 1, (int) ( $v['cache'] ?? 15 ) ) ),
+					];
+					delete_transient( 'cic_jobs_' . md5( cic_jobs_feed_url( $out ) ) );
+					delete_transient( 'cic_jobs_fail' );
+					return $out;
+				},
+			]
+		);
+	}
+);
 
 
 function cic_jobs_settings_page() {
-	if ( ! current_user_can( 'manage_options' ) ) return;
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
 	if ( isset( $_POST['cic_jobs_refresh'] ) && check_admin_referer( 'cic_jobs_refresh' ) ) {
 		$t = cic_jobs_fetch( true );
 		echo is_wp_error( $t )
@@ -155,10 +206,17 @@ function cic_jobs_settings_page() {
 				<tr><th scope="row">Feed being read</th>
 					<td><code style="word-break:break-all"><?php echo esc_html( $feed ); ?></code><br>
 					<?php
-					if ( is_wp_error( $test ) ) echo cic_status_line( false, $test->get_error_message() );
-					else echo cic_status_line( true, count( $test ) . ' postings' . ( $err ? ' (showing the last good copy)' : '' ) );
-					if ( $ok ) echo '<br><span class="description">Last successful load: ' . esc_html( wp_date( 'M j, g:i a', $ok ) ) . '</span>';
-					if ( $err ) echo '<br><span class="description" style="color:#b3261e">Last error ' . esc_html( wp_date( 'M j, g:i a', $err['time'] ) ) . ': ' . esc_html( $err['msg'] ) . '</span>';
+					if ( is_wp_error( $test ) ) {
+						echo cic_status_line( false, $test->get_error_message() );
+					} else {
+						echo cic_status_line( true, count( $test ) . ' postings' . ( $err ? ' (showing the last good copy)' : '' ) );
+					}
+					if ( $ok ) {
+						echo '<br><span class="description">Last successful load: ' . esc_html( wp_date( 'M j, g:i a', $ok ) ) . '</span>';
+					}
+					if ( $err ) {
+						echo '<br><span class="description" style="color:#b3261e">Last error ' . esc_html( wp_date( 'M j, g:i a', $err['time'] ) ) . ': ' . esc_html( $err['msg'] ) . '</span>';
+					}
 					?></td></tr>
 			</table>
 			<?php submit_button( 'Save settings' ); ?>

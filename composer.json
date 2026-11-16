@@ -1,0 +1,18 @@
+{
+    "name": "joeyhartz/careers-industry-wp",
+    "description": "Development tools for the Careers & Industry theme and plugin (not shipped in the release zips).",
+    "type": "project",
+    "license": "GPL-2.0-or-later",
+    "require-dev": {
+        "wp-coding-standards/wpcs": "^3.1"
+    },
+    "scripts": {
+        "lint": "phpcs",
+        "format": "phpcbf"
+    },
+    "config": {
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        }
+    }
+}

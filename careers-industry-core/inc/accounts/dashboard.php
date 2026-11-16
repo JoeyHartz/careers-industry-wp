@@ -4,30 +4,57 @@
  * advising requests waiting for confirmation, recent inquiries, upcoming event sign-ups, the measures of success,
  * recent activity and shortcuts to the WordPress screens. REST: GET ci/v1/me/admin (Administrators only).
  */
-if ( ! defined( 'ABSPATH' ) ) exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 function cic_dash_role_label( $r ) {
-	return [ 'student' => 'Student', 'faculty' => 'Faculty', 'employer' => 'Employer partner', 'community' => 'Community partner', 'alumni' => 'Alumni' ][ $r ] ?? 'Account';
+	return [
+		'student'   => 'Student',
+		'faculty'   => 'Faculty',
+		'employer'  => 'Employer partner',
+		'community' => 'Community partner',
+		'alumni'    => 'Alumni',
+	][ $r ] ?? 'Account';
 }
 
 /** Everything waiting for a decision, oldest first. */
 function cic_dash_queue() {
 	$out = [];
 	foreach ( cic_pending_users() as $u ) {
-		$ext = cic_is_external( $u );
-		$org = (string) get_user_meta( $u->ID, 'cic_company', true );
-		$out[] = [ 'type' => $ext ? 'New partner account' : 'New NetID account', 'name' => $u->display_name,
+		$ext   = cic_is_external( $u );
+		$org   = (string) get_user_meta( $u->ID, 'cic_company', true );
+		$out[] = [
+			'type'   => $ext ? 'New partner account' : 'New NetID account',
+			'name'   => $u->display_name,
 			'detail' => implode( ' · ', array_filter( [ cic_dash_role_label( (string) get_user_meta( $u->ID, 'cic_req_role', true ) ), $org, $u->user_email ] ) ),
-			'since' => (int) ( get_user_meta( $u->ID, 'cic_onboarded', true ) ?: strtotime( $u->user_registered . ' UTC' ) ), 'url' => cic_acct_url( [ 'user' => $u->ID ] ) ];
+			'since'  => (int) ( get_user_meta( $u->ID, 'cic_onboarded', true ) ?: strtotime( $u->user_registered . ' UTC' ) ),
+			'url'    => cic_acct_url( [ 'user' => $u->ID ] ),
+		];
 	}
 	foreach ( cic_emp_requests() as $u ) {
-		$r = cic_emp_req( $u->ID );
-		$out[] = [ 'type' => 'Employer Partner request', 'name' => $u->display_name, 'detail' => trim( ( $r['company'] ?? '' ) . ' · alum', ' ·' ), 'since' => (int) ( $r['at'] ?? 0 ), 'url' => cic_acct_url( [ 'user' => $u->ID ] ) ];
+		$r     = cic_emp_req( $u->ID );
+		$out[] = [
+			'type'   => 'Employer Partner request',
+			'name'   => $u->display_name,
+			'detail' => trim( ( $r['company'] ?? '' ) . ' · alum', ' ·' ),
+			'since'  => (int) ( $r['at'] ?? 0 ),
+			'url'    => cic_acct_url( [ 'user' => $u->ID ] ),
+		];
 	}
-	foreach ( [ 'ci_job_sub' => 'Job to approve', 'ci_proposal' => 'Proposal to review' ] as $type => $label ) {
+	foreach ( [
+		'ci_job_sub'  => 'Job to approve',
+		'ci_proposal' => 'Proposal to review',
+	] as $type => $label ) {
 		foreach ( cic_pending_subs( $type ) as $id ) {
-			$a = get_userdata( (int) get_post_field( 'post_author', $id ) );
-			$out[] = [ 'type' => $label, 'name' => cic_ptitle( $id ), 'detail' => $a ? 'From ' . $a->display_name : '', 'since' => (int) get_post_time( 'U', true, $id ), 'url' => cic_acct_url() ];
+			$a     = get_userdata( (int) get_post_field( 'post_author', $id ) );
+			$out[] = [
+				'type'   => $label,
+				'name'   => cic_ptitle( $id ),
+				'detail' => $a ? 'From ' . $a->display_name : '',
+				'since'  => (int) get_post_time( 'U', true, $id ),
+				'url'    => cic_acct_url(),
+			];
 		}
 	}
 	usort( $out, fn( $a, $b ) => $a['since'] <=> $b['since'] );
@@ -36,69 +63,209 @@ function cic_dash_queue() {
 
 /** Advising requests waiting for confirmation, and confirmed ones in the next three weeks. */
 function cic_dash_advising() {
-	$out = [ 'pending' => [], 'upcoming' => [] ];
-	if ( ! function_exists( 'cic_adv_req' ) ) return $out;
-	$ids = get_posts( [ 'post_type' => 'ci_adv_request', 'post_status' => 'private', 'numberposts' => 60, 'fields' => 'ids', 'meta_key' => 'ci_start', 'orderby' => 'meta_value_num', 'order' => 'ASC',
-		'meta_query' => [ [ 'key' => 'ci_start', 'value' => time(), 'compare' => '>=', 'type' => 'NUMERIC' ], [ 'key' => 'ci_status', 'value' => [ 'pending', 'confirmed' ], 'compare' => 'IN' ] ] ] );
+	$out = [
+		'pending'  => [],
+		'upcoming' => [],
+	];
+	if ( ! function_exists( 'cic_adv_req' ) ) {
+		return $out;
+	}
+	$ids = get_posts(
+		[
+			'post_type'   => 'ci_adv_request',
+			'post_status' => 'private',
+			'numberposts' => 60,
+			'fields'      => 'ids',
+			'meta_key'    => 'ci_start',
+			'orderby'     => 'meta_value_num',
+			'order'       => 'ASC',
+			'meta_query'  => [
+				[
+					'key'     => 'ci_start',
+					'value'   => time(),
+					'compare' => '>=',
+					'type'    => 'NUMERIC',
+				],
+				[
+					'key'     => 'ci_status',
+					'value'   => [ 'pending', 'confirmed' ],
+					'compare' => 'IN',
+				],
+			],
+		]
+	);
 	foreach ( $ids as $id ) {
-		$r = cic_adv_req( $id ); if ( ! $r ) continue;
-		$row = [ 'name' => $r['name'], 'topic' => $r['topic'], 'when' => cic_adv_when( $r ), 'start' => $r['start'], 'format' => $r['format'], 'email' => $r['email'] ];
-		if ( $r['status'] === 'pending' ) { $row['confirm'] = cic_adv_link( $id, 'confirm' ); $row['decline'] = cic_adv_link( $id, 'decline' ); $out['pending'][] = $row; }
-		elseif ( $r['start'] < time() + 21 * DAY_IN_SECONDS ) $out['upcoming'][] = $row;
+		$r = cic_adv_req( $id );
+		if ( ! $r ) {
+			continue;
+		}
+		$row = [
+			'name'   => $r['name'],
+			'topic'  => $r['topic'],
+			'when'   => cic_adv_when( $r ),
+			'start'  => $r['start'],
+			'format' => $r['format'],
+			'email'  => $r['email'],
+		];
+		if ( $r['status'] === 'pending' ) {
+			$row['confirm']   = cic_adv_link( $id, 'confirm' );
+			$row['decline']   = cic_adv_link( $id, 'decline' );
+			$out['pending'][] = $row;
+		} elseif ( $r['start'] < time() + 21 * DAY_IN_SECONDS ) {
+			$out['upcoming'][] = $row;
+		}
 	}
 	return $out;
 }
 
 /** Recent inquiries (newest first) and how many came in over the last 30 days. */
 function cic_dash_inquiries() {
-	$ids = get_posts( [ 'post_type' => 'ci_inquiry', 'post_status' => 'any', 'numberposts' => 8, 'fields' => 'ids', 'orderby' => 'date', 'order' => 'DESC' ] );
-	$n = count( get_posts( [ 'post_type' => 'ci_inquiry', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'date_query' => [ [ 'after' => '30 days ago' ] ] ] ) );
-	return [ 'recent' => array_map( fn( $id ) => [ 'title' => cic_ptitle( $id ), 'at' => (int) get_post_time( 'U', true, $id ), 'url' => get_edit_post_link( $id, 'raw' ) ], $ids ), 'month' => $n ];
+	$ids = get_posts(
+		[
+			'post_type'   => 'ci_inquiry',
+			'post_status' => 'any',
+			'numberposts' => 8,
+			'fields'      => 'ids',
+			'orderby'     => 'date',
+			'order'       => 'DESC',
+		]
+	);
+	$n   = count(
+		get_posts(
+			[
+				'post_type'   => 'ci_inquiry',
+				'post_status' => 'any',
+				'numberposts' => -1,
+				'fields'      => 'ids',
+				'date_query'  => [ [ 'after' => '30 days ago' ] ],
+			]
+		)
+	);
+	return [
+		'recent' => array_map(
+			fn( $id ) => [
+				'title' => cic_ptitle( $id ),
+				'at'    => (int) get_post_time( 'U', true, $id ),
+				'url'   => get_edit_post_link( $id, 'raw' ),
+			],
+			$ids
+		),
+		'month'  => $n,
+	];
 }
 
 /** Upcoming events that have sign-ups, with counts. */
 function cic_dash_events() {
-	global $wpdb; $t = cic_acct_tables()['signups'];
+	global $wpdb;
+	$t    = cic_acct_tables()['signups'];
 	$rows = $wpdb->get_results( $wpdb->prepare( "SELECT event_key, event_ts, MAX(event_title) title, MAX(event_loc) loc, SUM(status='confirmed') c, SUM(status='waitlist') w FROM $t WHERE event_ts >= %d GROUP BY event_key, event_ts ORDER BY event_ts ASC LIMIT 12", time() - 6 * HOUR_IN_SECONDS ) );
 	// The test event only counts while it's switched on with sign-ups open (Settings › Accounts and sign-in › Test event).
-	$o = cic_acct_opts(); $test = cic_test_event_key();
+	$o    = cic_acct_opts();
+	$test = cic_test_event_key();
 	$rows = array_filter( (array) $rows, fn( $r ) => $r->event_key !== $test || ( ! empty( $o['test'] ) && empty( $o['test_off'] ) ) );
-	return array_values( array_map( function ( $r ) {
-		return [ 'title' => $r->title, 'loc' => $r->loc, 'when' => wp_date( 'D, M j · g:i a', (int) $r->event_ts, function_exists( 'cic_ev_tz' ) ? cic_ev_tz() : null ), 'ts' => (int) $r->event_ts,
-			'confirmed' => (int) $r->c, 'waitlist' => (int) $r->w, 'cap' => cic_signup_cap( $r->event_key ), 'url' => cic_admin_url( 'cic-events', 'signups', [ 'key' => $r->event_key, 'ts' => (int) $r->event_ts ] ) ];
-	}, $rows ) );
+	return array_values(
+		array_map(
+			function ( $r ) {
+				return [
+					'title'     => $r->title,
+					'loc'       => $r->loc,
+					'when'      => wp_date( 'D, M j · g:i a', (int) $r->event_ts, function_exists( 'cic_ev_tz' ) ? cic_ev_tz() : null ),
+					'ts'        => (int) $r->event_ts,
+					'confirmed' => (int) $r->c,
+					'waitlist'  => (int) $r->w,
+					'cap'       => cic_signup_cap( $r->event_key ),
+					'url'       => cic_admin_url(
+						'cic-events',
+						'signups',
+						[
+							'key' => $r->event_key,
+							'ts'  => (int) $r->event_ts,
+						]
+					),
+				];
+			},
+			$rows
+		)
+	);
 }
 
 /** Account totals by kind, and how many joined in the last 30 days. */
 function cic_dash_accounts() {
-	$c = count_users(); $r = $c['avail_roles'] ?? [];
-	$since = time() - 30 * DAY_IN_SECONDS; $new = 0;
-	foreach ( get_users( [ 'meta_key' => 'cic_approved_at', 'meta_value' => $since, 'meta_compare' => '>=', 'meta_type' => 'NUMERIC', 'fields' => 'ID', 'number' => -1 ] ) as $id ) $new++;
-	return [ 'students' => (int) ( $r['ci_student'] ?? 0 ), 'faculty' => (int) ( $r['ci_faculty'] ?? 0 ), 'partners' => (int) ( $r['ci_employer'] ?? 0 ) + (int) ( $r['ci_community'] ?? 0 ),
-		'alumni' => (int) ( $r['ci_alumni'] ?? 0 ), 'new' => $new ];
+	$c     = count_users();
+	$r     = $c['avail_roles'] ?? [];
+	$since = time() - 30 * DAY_IN_SECONDS;
+	$new   = 0;
+	foreach ( get_users(
+		[
+			'meta_key'     => 'cic_approved_at',
+			'meta_value'   => $since,
+			'meta_compare' => '>=',
+			'meta_type'    => 'NUMERIC',
+			'fields'       => 'ID',
+			'number'       => -1,
+		]
+	) as $id ) {
+		$new++;
+	}
+	return [
+		'students' => (int) ( $r['ci_student'] ?? 0 ),
+		'faculty'  => (int) ( $r['ci_faculty'] ?? 0 ),
+		'partners' => (int) ( $r['ci_employer'] ?? 0 ) + (int) ( $r['ci_community'] ?? 0 ),
+		'alumni'   => (int) ( $r['ci_alumni'] ?? 0 ),
+		'new'      => $new,
+	];
 }
 
 function cic_dash_activity() {
-	global $wpdb; $t = cic_acct_tables()['log'];
+	global $wpdb;
+	$t    = cic_acct_tables()['log'];
 	$rows = $wpdb->get_results( "SELECT * FROM $t WHERE action NOT IN ('signed_in','file_viewed','profile_viewed') ORDER BY id DESC LIMIT 10" );
-	return array_map( function ( $r ) {
-		$s = $r->subject_id ? get_userdata( $r->subject_id ) : null; $a = $r->actor_id ? get_userdata( $r->actor_id ) : null;
-		return [ 'what' => cic_log_label( $r->action ), 'who' => $s ? $s->display_name : '', 'detail' => (string) $r->detail, 'by' => $a && ( ! $s || $a->ID !== $s->ID ) ? $a->display_name : '',
-			'at' => strtotime( $r->at . ' UTC' ), 'url' => $s ? cic_acct_url( [ 'user' => $s->ID ] ) : '' ];
-	}, (array) $rows );
+	return array_map(
+		function ( $r ) {
+			$s = $r->subject_id ? get_userdata( $r->subject_id ) : null;
+			$a = $r->actor_id ? get_userdata( $r->actor_id ) : null;
+			return [
+				'what'   => cic_log_label( $r->action ),
+				'who'    => $s ? $s->display_name : '',
+				'detail' => (string) $r->detail,
+				'by'     => $a && ( ! $s || $a->ID !== $s->ID ) ? $a->display_name : '',
+				'at'     => strtotime( $r->at . ' UTC' ),
+				'url'    => $s ? cic_acct_url( [ 'user' => $s->ID ] ) : '',
+			];
+		},
+		(array) $rows
+	);
 }
 
 /** The measures of success, for this academic year (since August 1). */
 function cic_dash_measures() {
-	if ( ! function_exists( 'cic_report' ) ) return [];
-	$y = (int) wp_date( 'Y' ); if ( (int) wp_date( 'n' ) < 8 ) $y--;
+	if ( ! function_exists( 'cic_report' ) ) {
+		return [];
+	}
+	$y = (int) wp_date( 'Y' );
+	if ( (int) wp_date( 'n' ) < 8 ) {
+		$y--;
+	}
 	$a = ( new DateTime( $y . '-08-01 00:00', wp_timezone() ) )->getTimestamp();
 	// the report walks every account and submission, so it's kept for an hour rather than rebuilt on each dashboard load
 	$c = get_transient( 'cic_dash_measures' );
-	if ( is_array( $c ) && ( $c['a'] ?? 0 ) === $a ) return $c['v'];
+	if ( is_array( $c ) && ( $c['a'] ?? 0 ) === $a ) {
+		return $c['v'];
+	}
 	$r = cic_report( 'measures', $a, time() );
-	$v = [ 'since' => wp_date( 'F j, Y', $a ), 'rows' => $r ? $r[3] : [], 'asOf' => time() ];
-	set_transient( 'cic_dash_measures', [ 'a' => $a, 'v' => $v ], HOUR_IN_SECONDS );
+	$v = [
+		'since' => wp_date( 'F j, Y', $a ),
+		'rows'  => $r ? $r[3] : [],
+		'asOf'  => time(),
+	];
+	set_transient(
+		'cic_dash_measures',
+		[
+			'a' => $a,
+			'v' => $v,
+		],
+		HOUR_IN_SECONDS
+	);
 	return $v;
 }
 
@@ -120,9 +287,29 @@ function cic_dash_links() {
 	];
 }
 
-add_action( 'rest_api_init', function () {
-	register_rest_route( 'ci/v1', '/me/admin', [ 'methods' => 'GET', 'permission_callback' => fn() => current_user_can( 'manage_options' ), 'callback' => function () {
-		return [ 'queue' => cic_dash_queue(), 'advising' => cic_dash_advising(), 'inquiries' => cic_dash_inquiries(), 'events' => cic_dash_events(), 'accounts' => cic_dash_accounts(),
-			'activity' => cic_dash_activity(), 'measures' => cic_dash_measures(), 'links' => cic_dash_links(), 'pendingCount' => cic_pending_count() ];
-	} ] );
-} );
+add_action(
+	'rest_api_init',
+	function () {
+		register_rest_route(
+			'ci/v1',
+			'/me/admin',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => fn() => current_user_can( 'manage_options' ),
+				'callback'            => function () {
+					return [
+						'queue'        => cic_dash_queue(),
+						'advising'     => cic_dash_advising(),
+						'inquiries'    => cic_dash_inquiries(),
+						'events'       => cic_dash_events(),
+						'accounts'     => cic_dash_accounts(),
+						'activity'     => cic_dash_activity(),
+						'measures'     => cic_dash_measures(),
+						'links'        => cic_dash_links(),
+						'pendingCount' => cic_pending_count(),
+					];
+				},
+			]
+		);
+	}
+);

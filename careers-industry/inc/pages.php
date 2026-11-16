@@ -4,7 +4,9 @@
  * slug and parent. ci_create_pages() makes any that are missing when the theme is activated; it never
  * overwrites a page you have edited.
  */
-if ( ! defined( 'ABSPATH' ) ) exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 function ci_page_defs() {
 	return [
@@ -36,21 +38,35 @@ function ci_page_defs() {
 /** URL of a view's page (falls back to the expected path before pages exist). */
 function ci_page_url( $view ) {
 	static $cache = [];
-	if ( isset( $cache[ $view ] ) ) return $cache[ $view ];
+	if ( isset( $cache[ $view ] ) ) {
+		return $cache[ $view ];
+	}
 	$ids = (array) get_option( 'ci_pages', [] );
-	if ( ! empty( $ids[ $view ] ) && get_post_status( $ids[ $view ] ) === 'publish' ) return $cache[ $view ] = get_permalink( $ids[ $view ] );
+	if ( ! empty( $ids[ $view ] ) && get_post_status( $ids[ $view ] ) === 'publish' ) {
+		return $cache[ $view ] = get_permalink( $ids[ $view ] );
+	}
 	$d = ci_page_defs()[ $view ] ?? null;
-	if ( ! $d ) return home_url( '/' );
-	if ( $view === 'home' ) return $cache[ $view ] = home_url( '/' );
+	if ( ! $d ) {
+		return home_url( '/' );
+	}
+	if ( $view === 'home' ) {
+		return $cache[ $view ] = home_url( '/' );
+	}
 	return $cache[ $view ] = home_url( '/' . ( $d[3] ? ci_page_defs()[ $d[3] ][2] . '/' : '' ) . $d[2] . '/' );
 }
 
 /** Which view the current page renders (from its ci/view block), or ''. */
 function ci_current_view() {
-	if ( is_front_page() ) return 'home';
-	if ( ! is_singular() ) return '';
+	if ( is_front_page() ) {
+		return 'home';
+	}
+	if ( ! is_singular() ) {
+		return '';
+	}
 	$post = get_queried_object();
-	if ( $post && function_exists( 'ci_view_for_page' ) && ( $v = ci_view_for_page( $post->ID ) ) ) return $v;
+	if ( $post && function_exists( 'ci_view_for_page' ) && ( $v = ci_view_for_page( $post->ID ) ) ) {
+		return $v;
+	}
 	if ( $post && preg_match( '/<!--\s*wp:ci\/view\s+(\{[^}]*\})/', (string) $post->post_content, $m ) ) {
 		$a = json_decode( $m[1], true );
 		return is_array( $a ) ? (string) ( $a['view'] ?? '' ) : '';
@@ -66,44 +82,75 @@ function ci_create_pages() {
 	$order = 0;
 	foreach ( $defs as $view => [ $title, $lede, $slug, $parent ] ) {
 		$order++;
-		if ( ! empty( $ids[ $view ] ) && get_post( $ids[ $view ] ) && get_post_status( $ids[ $view ] ) !== 'trash' ) continue;
+		if ( ! empty( $ids[ $view ] ) && get_post( $ids[ $view ] ) && get_post_status( $ids[ $view ] ) !== 'trash' ) {
+			continue;
+		}
 		$parent_id = $parent ? (int) ( $ids[ $parent ] ?? 0 ) : 0;
 		$existing  = get_page_by_path( ( $parent ? $defs[ $parent ][2] . '/' : '' ) . $slug );
-		if ( $existing ) { $ids[ $view ] = $existing->ID; continue; }
-		$id = wp_insert_post( [
-			'post_type'    => 'page',
-			'post_status'  => 'publish',
-			'post_title'   => $title,
-			'post_name'    => $slug,
-			'post_parent'  => $parent_id,
-			'post_excerpt' => $lede,
-			'menu_order'   => $order,
-			'post_content' => ( function_exists( 'ci_view_to_sections' ) ? ci_view_to_sections( $view, null ) : '' ) ?: '<!-- wp:ci/view {"view":"' . $view . '"} /-->',
-		] );
-		if ( $id && ! is_wp_error( $id ) ) $ids[ $view ] = $id;
+		if ( $existing ) {
+			$ids[ $view ] = $existing->ID;
+			continue; }
+		$id = wp_insert_post(
+			[
+				'post_type'    => 'page',
+				'post_status'  => 'publish',
+				'post_title'   => $title,
+				'post_name'    => $slug,
+				'post_parent'  => $parent_id,
+				'post_excerpt' => $lede,
+				'menu_order'   => $order,
+				'post_content' => ( function_exists( 'ci_view_to_sections' ) ? ci_view_to_sections( $view, null ) : '' ) ?: '<!-- wp:ci/view {"view":"' . $view . '"} /-->',
+			]
+		);
+		if ( $id && ! is_wp_error( $id ) ) {
+			$ids[ $view ] = $id;
+		}
 	}
 	update_option( 'ci_pages', $ids );
 	if ( ! empty( $ids['home'] ) ) {
 		update_option( 'show_on_front', 'page' );
 		update_option( 'page_on_front', $ids['home'] );
 	}
-	if ( ! get_option( 'permalink_structure' ) ) update_option( 'permalink_structure', '/%postname%/' );
-	if ( get_option( 'blogname' ) === 'My WordPress Website' || get_option( 'blogname' ) === '' ) update_option( 'blogname', 'Careers & Industry' );
-	if ( in_array( get_option( 'blogdescription' ), [ '', 'Just another WordPress site' ], true ) ) update_option( 'blogdescription', 'Industry Relations & Careers · School of Art & Design · Illinois' );
-	if ( get_option( 'timezone_string' ) === '' ) update_option( 'timezone_string', 'America/Chicago' );
+	if ( ! get_option( 'permalink_structure' ) ) {
+		update_option( 'permalink_structure', '/%postname%/' );
+	}
+	if ( get_option( 'blogname' ) === 'My WordPress Website' || get_option( 'blogname' ) === '' ) {
+		update_option( 'blogname', 'Careers & Industry' );
+	}
+	if ( in_array( get_option( 'blogdescription' ), [ '', 'Just another WordPress site' ], true ) ) {
+		update_option( 'blogdescription', 'Industry Relations & Careers · School of Art & Design · Illinois' );
+	}
+	if ( get_option( 'timezone_string' ) === '' ) {
+		update_option( 'timezone_string', 'America/Chicago' );
+	}
 	// Remove the default "Sample Page" on a fresh install.
 	$sample = get_page_by_path( 'sample-page' );
-	if ( $sample && strpos( $sample->post_content, 'wp:ci/' ) === false && (int) $sample->post_author === 1 && $sample->post_modified === $sample->post_date ) wp_trash_post( $sample->ID );
+	if ( $sample && strpos( $sample->post_content, 'wp:ci/' ) === false && (int) $sample->post_author === 1 && $sample->post_modified === $sample->post_date ) {
+		wp_trash_post( $sample->ID );
+	}
 	flush_rewrite_rules();
 }
 add_action( 'after_switch_theme', 'ci_create_pages' );
 /* Pages added in a later theme version (e.g. Your Account, Sign In) are created after an update. */
-add_action( 'init', function () {
-	if ( get_option( 'ci_pages_v' ) === CI_THEME_VERSION ) return;
-	$ids = (array) get_option( 'ci_pages', [] );
-	if ( $ids && array_diff( array_keys( ci_page_defs() ), array_keys( $ids ) ) ) ci_create_pages();
-	update_option( 'ci_pages_v', CI_THEME_VERSION );
-}, 30 );
+add_action(
+	'init',
+	function () {
+		if ( get_option( 'ci_pages_v' ) === CI_THEME_VERSION ) {
+			return;
+		}
+		$ids = (array) get_option( 'ci_pages', [] );
+		if ( $ids && array_diff( array_keys( ci_page_defs() ), array_keys( $ids ) ) ) {
+			ci_create_pages();
+		}
+		update_option( 'ci_pages_v', CI_THEME_VERSION );
+	},
+	30
+);
 
 /* Pages need excerpts (the lede under each page title). */
-add_action( 'init', function () { add_post_type_support( 'page', 'excerpt' ); } );
+add_action(
+	'init',
+	function () {
+		add_post_type_support( 'page', 'excerpt' );
+	}
+);

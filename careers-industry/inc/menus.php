@@ -11,54 +11,96 @@
  * The first time this version runs, the three menus are created from the theme's built-in navigation (ci_nav() in
  * chrome.php) and assigned. If a location has no menu, the built-in navigation is used.
  */
-if ( ! defined( 'ABSPATH' ) ) exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
-add_action( 'after_setup_theme', function () {
-	register_nav_menus( [ 'ci-main' => 'Main navigation (header)', 'ci-footer' => 'Footer columns', 'ci-elsewhere' => 'Footer: Elsewhere links' ] );
-} );
+add_action(
+	'after_setup_theme',
+	function () {
+		register_nav_menus(
+			[
+				'ci-main'      => 'Main navigation (header)',
+				'ci-footer'    => 'Footer columns',
+				'ci-elsewhere' => 'Footer: Elsewhere links',
+			]
+		);
+	}
+);
 
 /* Show the Description and CSS Classes boxes on menu items: the header uses both. */
-add_filter( 'hidden_columns', function ( $hidden, $screen ) {
-	return ( $screen && $screen->id === 'nav-menus' ) ? array_values( array_diff( (array) $hidden, [ 'description', 'css-classes' ] ) ) : $hidden;
-}, 10, 2 );
+add_filter(
+	'hidden_columns',
+	function ( $hidden, $screen ) {
+		return ( $screen && $screen->id === 'nav-menus' ) ? array_values( array_diff( (array) $hidden, [ 'description', 'css-classes' ] ) ) : $hidden;
+	},
+	10,
+	2
+);
 
 function ci_view_for_page( $id ) {
 	static $map = null;
-	if ( $map === null ) $map = array_flip( array_map( 'intval', array_filter( (array) get_option( 'ci_pages', [] ) ) ) );
+	if ( $map === null ) {
+		$map = array_flip( array_map( 'intval', array_filter( (array) get_option( 'ci_pages', [] ) ) ) );
+	}
 	return $map[ (int) $id ] ?? '';
 }
 
 /** Menu items for a location as a tree, or null if no menu is assigned. */
 function ci_menu_tree( $loc ) {
 	$locs = get_nav_menu_locations();
-	if ( empty( $locs[ $loc ] ) ) return null;
+	if ( empty( $locs[ $loc ] ) ) {
+		return null;
+	}
 	$items = wp_get_nav_menu_items( $locs[ $loc ] );
-	if ( ! $items ) return null;
-	$by = []; $top = [];
+	if ( ! $items ) {
+		return null;
+	}
+	$by  = [];
+	$top = [];
 	foreach ( $items as $it ) {
-		$n = [ 'url' => (string) $it->url, 'label' => (string) $it->title, 'sub' => trim( (string) $it->description ), 'view' => $it->object === 'page' ? ci_view_for_page( $it->object_id ) : '',
-			'all' => in_array( 'see-all', (array) $it->classes, true ), 'kids' => [] ];
-		if ( ! $n['view'] && $it->object === 'custom' && ( $n['url'] === home_url( '/' ) || $n['url'] === '/' ) ) $n['view'] = 'home';
-		$by[ $it->ID ] = $n; $by[ $it->ID ]['parent'] = (int) $it->menu_item_parent;
+		$n = [
+			'url'   => (string) $it->url,
+			'label' => (string) $it->title,
+			'sub'   => trim( (string) $it->description ),
+			'view'  => $it->object === 'page' ? ci_view_for_page( $it->object_id ) : '',
+			'all'   => in_array( 'see-all', (array) $it->classes, true ),
+			'kids'  => [],
+		];
+		if ( ! $n['view'] && $it->object === 'custom' && ( $n['url'] === home_url( '/' ) || $n['url'] === '/' ) ) {
+			$n['view'] = 'home';
+		}
+		$by[ $it->ID ]           = $n;
+		$by[ $it->ID ]['parent'] = (int) $it->menu_item_parent;
 	}
 	foreach ( array_reverse( array_keys( $by ), true ) as $id ) {
 		$p = $by[ $id ]['parent'];
-		if ( $p && isset( $by[ $p ] ) ) array_unshift( $by[ $p ]['kids'], $by[ $id ] );
+		if ( $p && isset( $by[ $p ] ) ) {
+			array_unshift( $by[ $p ]['kids'], $by[ $id ] );
+		}
 	}
-	foreach ( $by as $n ) if ( ! $n['parent'] || ! isset( $by[ $n['parent'] ] ) ) $top[] = $n;
+	foreach ( $by as $n ) {
+		if ( ! $n['parent'] || ! isset( $by[ $n['parent'] ] ) ) {
+			$top[] = $n;
+		}
+	}
 	return $top;
 }
 
 /** Header groups: [ g, label, heading, items[ [url, label, sub, view] ], all [url, label, view] | null ]. */
 function ci_header_groups() {
 	$tree = ci_menu_tree( 'ci-main' );
-	$out = [];
+	$out  = [];
 	if ( $tree ) {
 		foreach ( $tree as $t ) {
-			$items = []; $all = null;
+			$items = [];
+			$all   = null;
 			foreach ( $t['kids'] as $k ) {
-				if ( $k['all'] ) $all = [ $k['url'], $k['label'], $k['view'] ];
-				else $items[] = [ $k['url'], $k['label'], $k['sub'], $k['view'] ];
+				if ( $k['all'] ) {
+					$all = [ $k['url'], $k['label'], $k['view'] ];
+				} else {
+					$items[] = [ $k['url'], $k['label'], $k['sub'], $k['view'] ];
+				}
 			}
 			$out[] = [ sanitize_title( $t['label'] ) ?: 'g' . count( $out ), $t['label'], $t['sub'] ?: $t['label'], $items, $all ];
 		}
@@ -75,7 +117,9 @@ function ci_footer_default() {
 	$cols = [];
 	foreach ( ci_nav() as [ $g, $label, $k, $items, $all ] ) {
 		$links = array_map( fn( $i ) => [ $i[0], $i[1] ], $items );
-		if ( $g === 'partners' ) array_splice( $links, 3, 0, [ [ 'partners', 'Ways to partner' ] ] );
+		if ( $g === 'partners' ) {
+			array_splice( $links, 3, 0, [ [ 'partners', 'Ways to partner' ] ] );
+		}
 		$cols[] = [ $label, $links ];
 	}
 	return $cols;
@@ -87,7 +131,9 @@ function ci_elsewhere_default() {
 /** Footer columns: [ heading, [ [url, label] ] ]. */
 function ci_footer_columns() {
 	$tree = ci_menu_tree( 'ci-footer' );
-	if ( $tree ) return array_map( fn( $t ) => [ $t['label'], array_map( fn( $k ) => [ $k['url'], $k['label'] ], $t['kids'] ) ], $tree );
+	if ( $tree ) {
+		return array_map( fn( $t ) => [ $t['label'], array_map( fn( $k ) => [ $k['url'], $k['label'] ], $t['kids'] ) ], $tree );
+	}
 	return array_map( fn( $c ) => [ $c[0], array_map( fn( $l ) => [ ci_page_url( $l[0] ), $l[1] ], $c[1] ) ], ci_footer_default() );
 }
 /** Footer "Elsewhere" links: [ [url, label] ]. */
@@ -102,40 +148,114 @@ function ci_is_external( $url ) {
 
 /* ---------- Create the menus once, from the built-in navigation ---------- */
 function ci_menu_add_page_item( $menu, $view, $label, $desc = '', $parent = 0, $classes = '' ) {
-	$ids = (array) get_option( 'ci_pages', [] ); $pid = (int) ( $ids[ $view ] ?? 0 );
-	$args = [ 'menu-item-title' => $label, 'menu-item-description' => $desc, 'menu-item-status' => 'publish', 'menu-item-parent-id' => $parent, 'menu-item-classes' => $classes ];
-	if ( $pid && get_post_status( $pid ) === 'publish' ) $args += [ 'menu-item-object' => 'page', 'menu-item-object-id' => $pid, 'menu-item-type' => 'post_type' ];
-	else $args += [ 'menu-item-type' => 'custom', 'menu-item-url' => ci_page_url( $view ) ];
+	$ids  = (array) get_option( 'ci_pages', [] );
+	$pid  = (int) ( $ids[ $view ] ?? 0 );
+	$args = [
+		'menu-item-title'       => $label,
+		'menu-item-description' => $desc,
+		'menu-item-status'      => 'publish',
+		'menu-item-parent-id'   => $parent,
+		'menu-item-classes'     => $classes,
+	];
+	if ( $pid && get_post_status( $pid ) === 'publish' ) {
+		$args += [
+			'menu-item-object'    => 'page',
+			'menu-item-object-id' => $pid,
+			'menu-item-type'      => 'post_type',
+		];
+	} else {
+		$args += [
+			'menu-item-type' => 'custom',
+			'menu-item-url'  => ci_page_url( $view ),
+		];
+	}
 	return wp_update_nav_menu_item( $menu, 0, $args );
 }
 function ci_menus_seed() {
-	$locs = get_nav_menu_locations(); $made = false;
-	$mk = function ( $name ) { $m = wp_get_nav_menu_object( $name ); if ( $m ) return 0; $id = wp_create_nav_menu( $name ); return is_wp_error( $id ) ? 0 : (int) $id; };
+	$locs = get_nav_menu_locations();
+	$made = false;
+	$mk   = function ( $name ) {
+		$m = wp_get_nav_menu_object( $name );
+		if ( $m ) {
+			return 0;
+		} $id = wp_create_nav_menu( $name );
+		return is_wp_error( $id ) ? 0 : (int) $id;
+	};
 	if ( empty( $locs['ci-main'] ) && ( $m = $mk( 'Main navigation' ) ) ) {
 		foreach ( ci_nav() as [ $g, $label, $head, $items, $all ] ) {
-			$top = wp_update_nav_menu_item( $m, 0, [ 'menu-item-title' => $label, 'menu-item-description' => $head, 'menu-item-type' => 'custom', 'menu-item-url' => '#', 'menu-item-status' => 'publish' ] );
-			if ( is_wp_error( $top ) ) continue;
-			foreach ( $items as [ $v, $l, $sub ] ) ci_menu_add_page_item( $m, $v, $l, $sub, $top );
-			if ( $all ) ci_menu_add_page_item( $m, $all[0], $all[1], '', $top, 'see-all' );
+			$top = wp_update_nav_menu_item(
+				$m,
+				0,
+				[
+					'menu-item-title'       => $label,
+					'menu-item-description' => $head,
+					'menu-item-type'        => 'custom',
+					'menu-item-url'         => '#',
+					'menu-item-status'      => 'publish',
+				]
+			);
+			if ( is_wp_error( $top ) ) {
+				continue;
+			}
+			foreach ( $items as [ $v, $l, $sub ] ) {
+				ci_menu_add_page_item( $m, $v, $l, $sub, $top );
+			}
+			if ( $all ) {
+				ci_menu_add_page_item( $m, $all[0], $all[1], '', $top, 'see-all' );
+			}
 		}
-		$locs['ci-main'] = $m; $made = true;
+		$locs['ci-main'] = $m;
+		$made            = true;
 	}
 	if ( empty( $locs['ci-footer'] ) && ( $m = $mk( 'Footer columns' ) ) ) {
 		foreach ( ci_footer_default() as [ $h, $links ] ) {
-			$top = wp_update_nav_menu_item( $m, 0, [ 'menu-item-title' => $h, 'menu-item-type' => 'custom', 'menu-item-url' => '#', 'menu-item-status' => 'publish' ] );
-			if ( is_wp_error( $top ) ) continue;
-			foreach ( $links as [ $v, $l ] ) ci_menu_add_page_item( $m, $v, $l, '', $top );
+			$top = wp_update_nav_menu_item(
+				$m,
+				0,
+				[
+					'menu-item-title'  => $h,
+					'menu-item-type'   => 'custom',
+					'menu-item-url'    => '#',
+					'menu-item-status' => 'publish',
+				]
+			);
+			if ( is_wp_error( $top ) ) {
+				continue;
+			}
+			foreach ( $links as [ $v, $l ] ) {
+				ci_menu_add_page_item( $m, $v, $l, '', $top );
+			}
 		}
-		$locs['ci-footer'] = $m; $made = true;
+		$locs['ci-footer'] = $m;
+		$made              = true;
 	}
 	if ( empty( $locs['ci-elsewhere'] ) && ( $m = $mk( 'Footer: Elsewhere' ) ) ) {
-		foreach ( ci_elsewhere_default() as [ $u, $l ] ) wp_update_nav_menu_item( $m, 0, [ 'menu-item-title' => $l, 'menu-item-type' => 'custom', 'menu-item-url' => $u, 'menu-item-status' => 'publish' ] );
-		$locs['ci-elsewhere'] = $m; $made = true;
+		foreach ( ci_elsewhere_default() as [ $u, $l ] ) {
+			wp_update_nav_menu_item(
+				$m,
+				0,
+				[
+					'menu-item-title'  => $l,
+					'menu-item-type'   => 'custom',
+					'menu-item-url'    => $u,
+					'menu-item-status' => 'publish',
+				]
+			);
+		}
+		$locs['ci-elsewhere'] = $m;
+		$made                 = true;
 	}
-	if ( $made ) set_theme_mod( 'nav_menu_locations', $locs );
+	if ( $made ) {
+		set_theme_mod( 'nav_menu_locations', $locs );
+	}
 }
-add_action( 'admin_init', function () {
-	if ( get_option( 'ci_menus_seeded' ) || ! current_user_can( 'edit_theme_options' ) || ! get_option( 'ci_pages' ) ) return;
-	update_option( 'ci_menus_seeded', 1, false );
-	ci_menus_seed();
-} );
+add_action(
+	'admin_init',
+	function () {
+		if ( get_option( 'ci_menus_seeded' ) || ! current_user_can( 'edit_theme_options' ) || ! get_option( 'ci_pages' ) ) {
+			return;
+		}
+		update_option( 'ci_menus_seeded', 1, false );
+		ci_menus_seed();
+	}
+);

@@ -1,0 +1,46 @@
+<?xml version="1.0"?>
+<ruleset name="Careers &amp; Industry">
+	<description>WordPress-Core formatting for the theme and plugin. Run: phpcs (check) or phpcbf (fix).</description>
+
+	<file>careers-industry</file>
+	<file>careers-industry-core</file>
+	<arg name="extensions" value="php"/>
+	<arg value="sp"/>
+	<arg name="parallel" value="8"/>
+
+	<!-- The minimum PHP version both packages declare. -->
+	<config name="testVersion" value="8.0-"/>
+	<config name="minimum_wp_version" value="6.6"/>
+
+	<rule ref="WordPress-Core">
+		<!-- Short array syntax ([]) is kept: it's what the code uses throughout, and modern WordPress code allows it. -->
+		<exclude name="Universal.Arrays.DisallowShortArraySyntax"/>
+		<!-- Moving PHP tags inside HTML templates changes the whitespace the page prints, so templates keep their layout. -->
+		<exclude name="Squiz.PHP.EmbeddedPhp"/>
+
+		<!--
+		The rules below are about what the code does, not how it's laid out. The formatting pass (1.18.3) left the code's
+		behaviour unchanged on purpose, so these are deferred to a separate, reviewed pass rather than auto-fixed.
+		-->
+		<exclude name="WordPress.PHP.YodaConditions"/>
+		<exclude name="Universal.Operators.DisallowShortTernary"/>
+		<exclude name="Universal.Operators.DisallowStandalonePostIncrementDecrement"/>
+		<exclude name="Generic.CodeAnalysis.AssignmentInCondition"/>
+		<exclude name="Squiz.PHP.DisallowMultipleAssignments"/>
+		<exclude name="WordPress.PHP.NoSilencedErrors"/>
+		<exclude name="WordPress.DateTime.CurrentTimeTimestamp"/>
+		<!-- Table names are interpolated from $wpdb->prefix; every value goes through $wpdb->prepare(). -->
+		<exclude name="WordPress.DB.PreparedSQL"/>
+		<exclude name="WordPress.DB.PreparedSQLPlaceholders"/>
+		<!-- Names are part of the code's public surface (functions other code calls, REST params). -->
+		<exclude name="WordPress.NamingConventions.ValidVariableName"/>
+		<exclude name="Universal.NamingConventions.NoReservedKeywordParameterNames"/>
+		<exclude name="WordPress.Files.FileName"/>
+	</rule>
+
+	<!-- These two hold long admin-screen templates (HTML between PHP tags); re-indenting them would change the HTML they print. -->
+	<rule ref="Generic.WhiteSpace.ScopeIndent">
+		<exclude-pattern>careers-industry-core/inc/advising\.php</exclude-pattern>
+		<exclude-pattern>careers-industry-core/inc/events\.php</exclude-pattern>
+	</rule>
+</ruleset>

@@ -36,11 +36,30 @@ check( 'ics escape has no raw CR or LF', strpbrk( $e, "\r\n" ) === false );
 check( 'ics escape output', $e === 'a\\nATTENDEE:x\\;y\\,z\\\\w\\nq' );
 
 /* Every inline script built from JSON escapes "<" so a "</script>" in the data can't end the tag. */
+/** Each wp_add_inline_script( … ) call in a file, whole (it may span lines), with the line it starts on. */
+function inline_script_calls( $file ) {
+	$t = token_get_all( file_get_contents( $file ) ); $out = [];
+	for ( $i = 0, $n = count( $t ); $i < $n; $i++ ) {
+		if ( ! is_array( $t[ $i ] ) || $t[ $i ][0] !== T_STRING || $t[ $i ][1] !== 'wp_add_inline_script' ) continue;
+		$line = $t[ $i ][2]; $src = ''; $depth = 0;
+		for ( $j = $i + 1; $j < $n; $j++ ) {
+			$x = is_array( $t[ $j ] ) ? $t[ $j ][1] : $t[ $j ]; $src .= $x;
+			if ( $x === '(' ) $depth++;
+			elseif ( $x === ')' && --$depth === 0 ) break;
+		}
+		$out[] = [ $line, $src ];
+	}
+	return $out;
+}
+$found = 0;
 foreach ( glob( "$theme/*.php" ) as $f ) {
-	foreach ( file( $f ) as $i => $line ) {
-		if ( strpos( $line, 'wp_add_inline_script' ) !== false && strpos( $line, 'wp_json_encode' ) !== false ) check( basename( $f ) . ':' . ( $i + 1 ) . ' inline JSON uses JSON_HEX_TAG', strpos( $line, 'JSON_HEX_TAG' ) !== false );
+	foreach ( inline_script_calls( $f ) as [ $line, $call ] ) {
+		if ( strpos( $call, 'wp_json_encode' ) === false ) continue;
+		$found++;
+		check( basename( $f ) . ':' . $line . ' inline JSON uses JSON_HEX_TAG', strpos( $call, 'JSON_HEX_TAG' ) !== false );
 	}
 }
+check( 'found the inline JSON scripts (window.CI and the editor\'s CI_ED)', $found >= 2 );
 $json = json_encode( [ 't' => '</script><script>x</script>' ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 check( 'JSON_HEX_TAG output has no </script', stripos( $json, '</script' ) === false );
 

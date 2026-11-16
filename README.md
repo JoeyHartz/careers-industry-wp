@@ -37,3 +37,17 @@ The site needs read access to this private repository.
    define( 'CI_GITHUB_TOKEN', 'github_pat_…' );
    ```
 3. Check **Careers & Industry › Overview › Updates**. It should say "Connected".
+
+## Code style
+
+PHP follows the WordPress coding standards (formatting), set in `.phpcs.xml.dist`. The Checks workflow runs it on every push.
+
+```bash
+composer install
+```
+
+```bash
+composer lint
+```
+
+`composer format` fixes what can be fixed automatically. `.git-blame-ignore-revs` lists the commit that reformatted everything, so `git blame` (and GitHub's blame view) skips it: run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once.

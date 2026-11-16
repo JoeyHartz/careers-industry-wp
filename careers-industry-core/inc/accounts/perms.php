@@ -8,9 +8,17 @@
  *  - partners and alumni sign in with two-step verification;
  *  - every new account and every submission needs an Administrator's approval.
  */
-if ( ! defined( 'ABSPATH' ) ) exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
-const CIC_PERM_GROUPS = [ 'faculty' => 'Faculty', 'employer' => 'Employer Partners', 'community' => 'Community Partners', 'alumni' => 'Alumni', 'student' => 'Students' ];
+const CIC_PERM_GROUPS = [
+	'faculty'   => 'Faculty',
+	'employer'  => 'Employer Partners',
+	'community' => 'Community Partners',
+	'alumni'    => 'Alumni',
+	'student'   => 'Students',
+];
 
 /** Feature key => [ label, description, defaults (groups that have it), groups it can never be given to ]. */
 function cic_perm_features() {
@@ -33,91 +41,178 @@ const CIC_ALUM_EMPLOYER_FEATURES = [ 'job', 'project', 'invite_employer' ];
 
 function cic_perm_defaults() {
 	$out = [];
-	foreach ( CIC_PERM_GROUPS as $g => $l ) foreach ( cic_perm_features() as $f => $d ) $out[ $g ][ $f ] = in_array( $g, $d[2], true );
-	return $out;
-}
-function cic_perm_locked( $group, $feature ) { $d = cic_perm_features()[ $feature ] ?? null; return ! $d || in_array( $group, $d[3], true ); }
-function cic_perms() {
-	$saved = get_option( 'cic_perms', [] ); $out = cic_perm_defaults();
-	foreach ( $out as $g => $fs ) foreach ( $fs as $f => $v ) {
-		if ( cic_perm_locked( $g, $f ) ) { $out[ $g ][ $f ] = false; continue; }
-		if ( isset( $saved[ $g ][ $f ] ) ) $out[ $g ][ $f ] = (bool) $saved[ $g ][ $f ];
+	foreach ( CIC_PERM_GROUPS as $g => $l ) {
+		foreach ( cic_perm_features() as $f => $d ) {
+			$out[ $g ][ $f ] = in_array( $g, $d[2], true );
+		}
 	}
 	return $out;
 }
-function cic_perm_overrides( $uid ) { return cic_umeta_arr( $uid, 'cic_perm_over' ); }
+function cic_perm_locked( $group, $feature ) {
+	$d = cic_perm_features()[ $feature ] ?? null;
+	return ! $d || in_array( $group, $d[3], true ); }
+function cic_perms() {
+	$saved = get_option( 'cic_perms', [] );
+	$out   = cic_perm_defaults();
+	foreach ( $out as $g => $fs ) {
+		foreach ( $fs as $f => $v ) {
+			if ( cic_perm_locked( $g, $f ) ) {
+				$out[ $g ][ $f ] = false;
+				continue; }
+			if ( isset( $saved[ $g ][ $f ] ) ) {
+				$out[ $g ][ $f ] = (bool) $saved[ $g ][ $f ];
+			}
+		}
+	}
+	return $out;
+}
+function cic_perm_overrides( $uid ) {
+	return cic_umeta_arr( $uid, 'cic_perm_over' ); }
 
 /** Can this person use this feature right now? Administrators always can; nobody can before approval. */
 function cic_can( $uid, $feature ) {
-	$u = is_object( $uid ) ? $uid : get_userdata( $uid ); if ( ! $u ) return false;
-	if ( cic_is_admin_user( $u ) ) return true;
-	if ( cic_user_status( $u ) !== 'approved' ) return false;
-	$g = cic_user_kind( $u ); if ( ! isset( CIC_PERM_GROUPS[ $g ] ) || cic_perm_locked( $g, $feature ) ) return false;
+	$u = is_object( $uid ) ? $uid : get_userdata( $uid );
+	if ( ! $u ) {
+		return false;
+	}
+	if ( cic_is_admin_user( $u ) ) {
+		return true;
+	}
+	if ( cic_user_status( $u ) !== 'approved' ) {
+		return false;
+	}
+	$g = cic_user_kind( $u );
+	if ( ! isset( CIC_PERM_GROUPS[ $g ] ) || cic_perm_locked( $g, $feature ) ) {
+		return false;
+	}
 	$o = cic_perm_overrides( $u->ID );
-	if ( isset( $o[ $feature ] ) ) return (bool) $o[ $feature ];
+	if ( isset( $o[ $feature ] ) ) {
+		return (bool) $o[ $feature ];
+	}
 	$p = cic_perms();
-	if ( $g === 'alumni' && in_array( $feature, CIC_ALUM_EMPLOYER_FEATURES, true ) && function_exists( 'cic_is_alum_employer' ) && cic_is_alum_employer( $u->ID ) ) return ! empty( $p['employer'][ $feature ] );
+	if ( $g === 'alumni' && in_array( $feature, CIC_ALUM_EMPLOYER_FEATURES, true ) && function_exists( 'cic_is_alum_employer' ) && cic_is_alum_employer( $u->ID ) ) {
+		return ! empty( $p['employer'][ $feature ] );
+	}
 	return ! empty( $p[ $g ][ $feature ] );
 }
 
 /* The capabilities the rest of the code checks follow the permissions above. */
-const CIC_CAP_FEATURES = [ 'cic_events' => [ 'events' ], 'cic_track_jobs' => [ 'track' ], 'cic_submit_jobs' => [ 'job' ], 'cic_propose' => [ 'event', 'idea', 'project' ], 'cic_directory' => [ 'directory' ], 'cic_invite' => [ 'invite_employer', 'invite_community', 'invite_alumni', 'invite_student' ] ];
-add_filter( 'user_has_cap', function ( $all, $caps, $args, $user ) {
-	foreach ( (array) $caps as $cap ) {
-		if ( ! isset( CIC_CAP_FEATURES[ $cap ] ) || ! empty( $all['manage_options'] ) ) continue;
-		$all[ $cap ] = false;
-		foreach ( CIC_CAP_FEATURES[ $cap ] as $f ) if ( cic_can( $user, $f ) ) { $all[ $cap ] = true; break; }
-	}
-	return $all;
-}, 20, 4 );
+const CIC_CAP_FEATURES = [
+	'cic_events'      => [ 'events' ],
+	'cic_track_jobs'  => [ 'track' ],
+	'cic_submit_jobs' => [ 'job' ],
+	'cic_propose'     => [ 'event', 'idea', 'project' ],
+	'cic_directory'   => [ 'directory' ],
+	'cic_invite'      => [ 'invite_employer', 'invite_community', 'invite_alumni', 'invite_student' ],
+];
+add_filter(
+	'user_has_cap',
+	function ( $all, $caps, $args, $user ) {
+		foreach ( (array) $caps as $cap ) {
+			if ( ! isset( CIC_CAP_FEATURES[ $cap ] ) || ! empty( $all['manage_options'] ) ) {
+				continue;
+			}
+			$all[ $cap ] = false;
+			foreach ( CIC_CAP_FEATURES[ $cap ] as $f ) {
+				if ( cic_can( $user, $f ) ) {
+					$all[ $cap ] = true;
+					break; }
+			}
+		}
+		return $all;
+	},
+	20,
+	4
+);
 
 /** Plain-language summary of a change, for the activity log. */
 function cic_perm_diff( $before, $after ) {
-	$f = cic_perm_features(); $bits = [];
-	foreach ( $after as $g => $fs ) foreach ( $fs as $k => $v ) if ( ( $before[ $g ][ $k ] ?? null ) !== $v ) $bits[] = ( CIC_PERM_GROUPS[ $g ] ?? $g ) . ': ' . $f[ $k ][0] . ( $v ? ' on' : ' off' );
+	$f    = cic_perm_features();
+	$bits = [];
+	foreach ( $after as $g => $fs ) {
+		foreach ( $fs as $k => $v ) {
+			if ( ( $before[ $g ][ $k ] ?? null ) !== $v ) {
+						$bits[] = ( CIC_PERM_GROUPS[ $g ] ?? $g ) . ': ' . $f[ $k ][0] . ( $v ? ' on' : ' off' );
+			}
+		}
+	}
 	return implode( '; ', $bits );
 }
 
 /* ---------- Admin: Accounts › Permissions, and the per-account section ---------- */
 function cic_perms_actions() {
-	if ( empty( $_POST['cic_perms_do'] ) || ! current_user_can( 'manage_options' ) ) return '';
+	if ( empty( $_POST['cic_perms_do'] ) || ! current_user_can( 'manage_options' ) ) {
+		return '';
+	}
 	check_admin_referer( 'cic_perms_do' );
-	$do = sanitize_key( $_POST['cic_perms_do'] ); $before = cic_perms();
+	$do     = sanitize_key( $_POST['cic_perms_do'] );
+	$before = cic_perms();
 	if ( $do === 'reset' ) {
-		delete_option( 'cic_perms' ); $d = cic_perm_diff( $before, cic_perms() );
+		delete_option( 'cic_perms' );
+		$d = cic_perm_diff( $before, cic_perms() );
 		cic_log( 'permissions', 0, 'Reset to defaults' . ( $d ? ': ' . $d : '' ) );
 		return 'Permissions reset to the defaults.';
 	}
 	if ( $do === 'save' ) {
-		$in = (array) ( $_POST['perm'] ?? [] ); $new = [];
-		foreach ( CIC_PERM_GROUPS as $g => $l ) foreach ( cic_perm_features() as $f => $d ) if ( ! cic_perm_locked( $g, $f ) ) $new[ $g ][ $f ] = ! empty( $in[ $g ][ $f ] );
+		$in  = (array) ( $_POST['perm'] ?? [] );
+		$new = [];
+		foreach ( CIC_PERM_GROUPS as $g => $l ) {
+			foreach ( cic_perm_features() as $f => $d ) {
+				if ( ! cic_perm_locked( $g, $f ) ) {
+								$new[ $g ][ $f ] = ! empty( $in[ $g ][ $f ] );
+				}
+			}
+		}
 		update_option( 'cic_perms', $new, false );
 		$d = cic_perm_diff( $before, cic_perms() );
-		if ( $d ) cic_log( 'permissions', 0, $d );
+		if ( $d ) {
+			cic_log( 'permissions', 0, $d );
+		}
 		return $d ? 'Saved. Changes take effect right away.' : 'No changes.';
 	}
 	if ( $do === 'user' ) {
-		$uid = absint( $_POST['user'] ?? 0 ); $u = get_userdata( $uid ); if ( ! $u || cic_is_admin_user( $u ) ) return '';
-		$in = (array) ( $_POST['over'] ?? [] ); $o = []; $bits = []; $old = cic_perm_overrides( $uid ); $f = cic_perm_features();
+		$uid = absint( $_POST['user'] ?? 0 );
+		$u   = get_userdata( $uid );
+		if ( ! $u || cic_is_admin_user( $u ) ) {
+			return '';
+		}
+		$in   = (array) ( $_POST['over'] ?? [] );
+		$o    = [];
+		$bits = [];
+		$old  = cic_perm_overrides( $uid );
+		$f    = cic_perm_features();
 		foreach ( $f as $k => $d ) {
 			$v = sanitize_key( $in[ $k ] ?? '' );
-			if ( $v === 'allow' ) $o[ $k ] = 1; elseif ( $v === 'deny' ) $o[ $k ] = 0;
-			$was = isset( $old[ $k ] ) ? ( $old[ $k ] ? 'allow' : 'deny' ) : ''; $now = isset( $o[ $k ] ) ? ( $o[ $k ] ? 'allow' : 'deny' ) : '';
-			if ( $was !== $now ) $bits[] = $d[0] . ': ' . ( $now === 'allow' ? 'allowed' : ( $now === 'deny' ? 'not allowed' : 'group default' ) );
+			if ( $v === 'allow' ) {
+				$o[ $k ] = 1;
+			} elseif ( $v === 'deny' ) {
+				$o[ $k ] = 0;
+			}
+			$was = isset( $old[ $k ] ) ? ( $old[ $k ] ? 'allow' : 'deny' ) : '';
+			$now = isset( $o[ $k ] ) ? ( $o[ $k ] ? 'allow' : 'deny' ) : '';
+			if ( $was !== $now ) {
+				$bits[] = $d[0] . ': ' . ( $now === 'allow' ? 'allowed' : ( $now === 'deny' ? 'not allowed' : 'group default' ) );
+			}
 		}
 		update_user_meta( $uid, 'cic_perm_over', $o );
-		if ( $bits ) cic_log( 'permissions_user', $uid, implode( '; ', $bits ) );
+		if ( $bits ) {
+			cic_log( 'permissions_user', $uid, implode( '; ', $bits ) );
+		}
 		return $bits ? 'Saved this person’s permissions.' : 'No changes.';
 	}
 	return '';
 }
 
 function cic_accounts_perms() {
-	$p = cic_perms(); $f = cic_perm_features();
+	$p = cic_perms();
+	$f = cic_perm_features();
 	echo '<p>Choose what each group can do. Changes take effect right away, and every change is recorded on the Activity tab. To give one person more or less than their group, use the Permissions section on their account page.</p>';
-	echo '<form method="post">'; wp_nonce_field( 'cic_perms_do' );
+	echo '<form method="post">';
+	wp_nonce_field( 'cic_perms_do' );
 	echo '<table class="widefat striped cic-perms" style="max-width:1150px"><thead><tr><th>Feature</th>';
-	foreach ( CIC_PERM_GROUPS as $l ) echo '<th style="text-align:center">' . esc_html( $l ) . '</th>';
+	foreach ( CIC_PERM_GROUPS as $l ) {
+		echo '<th style="text-align:center">' . esc_html( $l ) . '</th>';
+	}
 	echo '</tr></thead><tbody>';
 	foreach ( $f as $k => $d ) {
 		echo '<tr><td><strong>' . esc_html( $d[0] ) . '</strong>' . ( $d[1] ? '<br><span class="description">' . esc_html( $d[1] ) . '</span>' : '' ) . '</td>';
@@ -136,12 +231,21 @@ function cic_accounts_perms() {
 		. '<li>Students’ information is shown only to people they chose to share with, after those people agree to the student information terms, and every profile view is logged. Students never see other students’ information.</li>'
 		. '<li>Partners and alumni sign in with two-step verification.</li>'
 		. '<li>Every new account, job and proposal needs your approval.</li></ul>';
-	$over = get_users( [ 'meta_key' => 'cic_perm_over', 'meta_compare' => 'EXISTS', 'number' => 200 ] );
+	$over = get_users(
+		[
+			'meta_key'     => 'cic_perm_over',
+			'meta_compare' => 'EXISTS',
+			'number'       => 200,
+		]
+	);
 	$over = array_filter( $over, fn( $u ) => (bool) cic_perm_overrides( $u->ID ) );
 	if ( $over ) {
 		echo '<h2 class="title">People with their own permissions</h2><ul>';
 		foreach ( $over as $u ) {
-			$bits = []; foreach ( cic_perm_overrides( $u->ID ) as $k => $v ) $bits[] = ( $f[ $k ][0] ?? $k ) . ( $v ? ': allowed' : ': not allowed' );
+			$bits = [];
+			foreach ( cic_perm_overrides( $u->ID ) as $k => $v ) {
+				$bits[] = ( $f[ $k ][0] ?? $k ) . ( $v ? ': allowed' : ': not allowed' );
+			}
 			echo '<li><a href="' . esc_url( cic_acct_url( [ 'user' => $u->ID ] ) ) . '">' . esc_html( $u->display_name ) . '</a> · ' . esc_html( implode( ', ', $bits ) ) . '</li>';
 		}
 		echo '</ul>';
@@ -150,13 +254,21 @@ function cic_accounts_perms() {
 
 /** Section on one account's admin page. */
 function cic_account_perms_section( $uid ) {
-	$u = get_userdata( $uid ); $g = cic_user_kind( $u );
-	if ( ! isset( CIC_PERM_GROUPS[ $g ] ) ) return;
-	$o = cic_perm_overrides( $uid ); $p = cic_perms();
+	$u = get_userdata( $uid );
+	$g = cic_user_kind( $u );
+	if ( ! isset( CIC_PERM_GROUPS[ $g ] ) ) {
+		return;
+	}
+	$o = cic_perm_overrides( $uid );
+	$p = cic_perms();
 	echo '<h2 class="title">Permissions</h2><p class="description">“Group default” follows Accounts › Permissions for ' . esc_html( CIC_PERM_GROUPS[ $g ] ) . '. Changes are logged.</p>';
-	echo '<form method="post">'; wp_nonce_field( 'cic_perms_do' ); echo '<input type="hidden" name="user" value="' . (int) $uid . '"><table class="widefat striped" style="max-width:820px"><tbody>';
+	echo '<form method="post">';
+	wp_nonce_field( 'cic_perms_do' );
+	echo '<input type="hidden" name="user" value="' . (int) $uid . '"><table class="widefat striped" style="max-width:820px"><tbody>';
 	foreach ( cic_perm_features() as $k => $d ) {
-		if ( cic_perm_locked( $g, $k ) ) continue;
+		if ( cic_perm_locked( $g, $k ) ) {
+			continue;
+		}
 		$cur = isset( $o[ $k ] ) ? ( $o[ $k ] ? 'allow' : 'deny' ) : '';
 		$eff = cic_can( $u, $k );
 		echo '<tr><td><strong>' . esc_html( $d[0] ) . '</strong></td><td><select name="over[' . esc_attr( $k ) . ']" aria-label="' . esc_attr( $d[0] ) . '"><option value="">Group default (' . ( $p[ $g ][ $k ] ? 'on' : 'off' ) . ')</option><option value="allow"' . selected( $cur, 'allow', false ) . '>Allow</option><option value="deny"' . selected( $cur, 'deny', false ) . '>Don’t allow</option></select></td><td>' . ( $eff ? '✓ Can' : '— Can’t' ) . ( cic_user_status( $u ) !== 'approved' ? ' <span class="description">(once approved)</span>' : '' ) . '</td></tr>';

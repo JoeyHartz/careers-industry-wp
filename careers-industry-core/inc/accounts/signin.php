@@ -3,107 +3,188 @@
  * Signing in: Illinois Login (the WordPress Shibboleth plugin) creates a Pending account for every new NetID,
  * people land on their account page after signing in, and only Administrators reach the WordPress dashboard.
  */
-if ( ! defined( 'ABSPATH' ) ) exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /** URL that starts Illinois Login and returns to $to (defaults to the account page). */
 function cic_netid_login_url( $to = '' ) {
 	$to = $to ?: cic_account_url();
-	return add_query_arg( [ 'action' => 'shibboleth', 'redirect_to' => rawurlencode( $to ) ], wp_login_url() );
+	return add_query_arg(
+		[
+			'action'      => 'shibboleth',
+			'redirect_to' => rawurlencode( $to ),
+		],
+		wp_login_url()
+	);
 }
-function cic_account_url() { return function_exists( 'ci_page_url' ) ? ci_page_url( 'account' ) : home_url( '/account/' ); }
-function cic_signin_url() { return function_exists( 'ci_page_url' ) ? ci_page_url( 'signin' ) : home_url( '/sign-in/' ); }
+function cic_account_url() {
+	return function_exists( 'ci_page_url' ) ? ci_page_url( 'account' ) : home_url( '/account/' ); }
+function cic_signin_url() {
+	return function_exists( 'ci_page_url' ) ? ci_page_url( 'signin' ) : home_url( '/sign-in/' ); }
 
 /** Whether the Shibboleth plugin is active. */
-function cic_shib_active() { return function_exists( 'shibboleth_authenticate_user' ) || function_exists( 'shibboleth_session_active' ); }
+function cic_shib_active() {
+	return function_exists( 'shibboleth_authenticate_user' ) || function_exists( 'shibboleth_session_active' ); }
 
 /**
  * New NetID accounts start as Pending. Existing accounts keep their role, even if the Shibboleth plugin's
  * "Update User Roles" setting is on, so approvals made here are never undone at sign-in.
  */
-add_filter( 'shibboleth_user_role', function ( $role ) {
-	$login = '';
-	if ( function_exists( 'shibboleth_getoption' ) && function_exists( 'shibboleth_getenv' ) ) {
-		$h = (array) shibboleth_getoption( 'shibboleth_headers', [] );
-		$login = (string) shibboleth_getenv( $h['username']['name'] ?? 'eppn' );
-	}
-	$u = $login ? get_user_by( 'login', $login ) : null;
-	if ( $u && ! empty( $u->roles ) ) return reset( $u->roles );
-	return 'ci_pending';
-}, 99 );
+add_filter(
+	'shibboleth_user_role',
+	function ( $role ) {
+		$login = '';
+		if ( function_exists( 'shibboleth_getoption' ) && function_exists( 'shibboleth_getenv' ) ) {
+			$h     = (array) shibboleth_getoption( 'shibboleth_headers', [] );
+			$login = (string) shibboleth_getenv( $h['username']['name'] ?? 'eppn' );
+		}
+		$u = $login ? get_user_by( 'login', $login ) : null;
+		if ( $u && ! empty( $u->roles ) ) {
+			return reset( $u->roles );
+		}
+		return 'ci_pending';
+	},
+	99
+);
 
 /** Mark new accounts and log them. */
-add_action( 'user_register', function ( $uid ) {
-	$u = get_userdata( $uid );
-	if ( ! empty( $GLOBALS['cic_ext_creating'] ) ) return; // partner and alumni sign-ups are logged by external.php
-	if ( $u && in_array( 'ci_pending', (array) $u->roles, true ) ) {
-		update_user_meta( $uid, 'cic_status', 'pending' );
-		cic_log( 'account_created', $uid, 'NetID ' . cic_user_netid( $u ), $uid );
-	}
-}, 20 );
+add_action(
+	'user_register',
+	function ( $uid ) {
+		$u = get_userdata( $uid );
+		if ( ! empty( $GLOBALS['cic_ext_creating'] ) ) {
+			return; // partner and alumni sign-ups are logged by external.php
+		}
+		if ( $u && in_array( 'ci_pending', (array) $u->roles, true ) ) {
+			update_user_meta( $uid, 'cic_status', 'pending' );
+			cic_log( 'account_created', $uid, 'NetID ' . cic_user_netid( $u ), $uid );
+		}
+	},
+	20
+);
 /* Shibboleth sets the role after creating the user, so catch that too. */
-add_action( 'set_user_role', function ( $uid, $role, $old ) {
-	if ( $role === 'ci_pending' && ! $old && empty( $GLOBALS['cic_ext_creating'] ) && ! get_user_meta( $uid, 'cic_status', true ) ) {
-		update_user_meta( $uid, 'cic_status', 'pending' );
-		cic_log( 'account_created', $uid, 'NetID ' . cic_user_netid( $uid ), $uid );
-	}
-}, 10, 3 );
+add_action(
+	'set_user_role',
+	function ( $uid, $role, $old ) {
+		if ( $role === 'ci_pending' && ! $old && empty( $GLOBALS['cic_ext_creating'] ) && ! get_user_meta( $uid, 'cic_status', true ) ) {
+			update_user_meta( $uid, 'cic_status', 'pending' );
+			cic_log( 'account_created', $uid, 'NetID ' . cic_user_netid( $uid ), $uid );
+		}
+	},
+	10,
+	3
+);
 
 /** Don't email the Administrator a WordPress "new user" notice for every NetID; the review queue covers it. */
 function cic_is_netid_signup( $user ) {
 	// The Shibboleth plugin sends the notice before it sets the role, so also match the NetID username (netid@illinois.edu).
 	return in_array( 'ci_pending', (array) $user->roles, true ) || ( ! in_array( 'administrator', (array) $user->roles, true ) && preg_match( '/@illinois\.edu$/i', (string) $user->user_login ) );
 }
-add_filter( 'wp_send_new_user_notification_to_admin', function ( $send, $user ) { return cic_is_netid_signup( $user ) ? false : $send; }, 10, 2 );
-add_filter( 'wp_send_new_user_notification_to_user', function ( $send, $user ) { return cic_is_netid_signup( $user ) ? false : $send; }, 10, 2 );
+add_filter(
+	'wp_send_new_user_notification_to_admin',
+	function ( $send, $user ) {
+		return cic_is_netid_signup( $user ) ? false : $send;
+	},
+	10,
+	2
+);
+add_filter(
+	'wp_send_new_user_notification_to_user',
+	function ( $send, $user ) {
+		return cic_is_netid_signup( $user ) ? false : $send;
+	},
+	10,
+	2
+);
 
 /** After signing in, everyone but Administrators goes to their account page. */
-add_filter( 'login_redirect', function ( $to, $requested, $user ) {
-	if ( ! $user || is_wp_error( $user ) ) return $to;
-	if ( cic_is_admin_user( $user ) ) return $to;
-	$acct = cic_account_url();
-	if ( ! $requested || strpos( $requested, '/wp-admin' ) !== false ) return $acct;
-	return wp_validate_redirect( $requested, $acct );
-}, 20, 3 );
+add_filter(
+	'login_redirect',
+	function ( $to, $requested, $user ) {
+		if ( ! $user || is_wp_error( $user ) ) {
+			return $to;
+		}
+		if ( cic_is_admin_user( $user ) ) {
+			return $to;
+		}
+		$acct = cic_account_url();
+		if ( ! $requested || strpos( $requested, '/wp-admin' ) !== false ) {
+			return $acct;
+		}
+		return wp_validate_redirect( $requested, $acct );
+	},
+	20,
+	3
+);
 
 /** Only Administrators reach the WordPress dashboard; everyone else is sent to their account page. */
-add_action( 'admin_init', function () {
-	if ( wp_doing_ajax() || ( defined( 'DOING_CRON' ) && DOING_CRON ) ) return;
-	if ( ! is_user_logged_in() || current_user_can( 'manage_options' ) || current_user_can( 'edit_posts' ) ) return;
-	$page = basename( $_SERVER['SCRIPT_NAME'] ?? '' );
-	if ( in_array( $page, [ 'admin-post.php', 'async-upload.php' ], true ) ) return;
-	wp_safe_redirect( cic_account_url() );
-	exit;
-} );
-add_filter( 'show_admin_bar', function ( $show ) { return current_user_can( 'manage_options' ) || current_user_can( 'edit_posts' ) ? $show : false; } );
+add_action(
+	'admin_init',
+	function () {
+		if ( wp_doing_ajax() || ( defined( 'DOING_CRON' ) && DOING_CRON ) ) {
+			return;
+		}
+		if ( ! is_user_logged_in() || current_user_can( 'manage_options' ) || current_user_can( 'edit_posts' ) ) {
+			return;
+		}
+		$page = basename( $_SERVER['SCRIPT_NAME'] ?? '' );
+		if ( in_array( $page, [ 'admin-post.php', 'async-upload.php' ], true ) ) {
+			return;
+		}
+		wp_safe_redirect( cic_account_url() );
+		exit;
+	}
+);
+add_filter(
+	'show_admin_bar',
+	function ( $show ) {
+		return current_user_can( 'manage_options' ) || current_user_can( 'edit_posts' ) ? $show : false;
+	}
+);
 
 /** Signing out from the site returns to the home page. */
-add_filter( 'logout_redirect', function ( $to, $requested, $user ) {
-	return ( $user && ! is_wp_error( $user ) && ! cic_is_admin_user( $user ) ) ? home_url( '/' ) : $to;
-}, 20, 3 );
+add_filter(
+	'logout_redirect',
+	function ( $to, $requested, $user ) {
+		return ( $user && ! is_wp_error( $user ) && ! cic_is_admin_user( $user ) ) ? home_url( '/' ) : $to;
+	},
+	20,
+	3
+);
 
 /** The WordPress login screen offers the site's sign-in page to people who land on it. */
-add_action( 'login_message', function ( $m ) {
-	if ( ( $_GET['action'] ?? '' ) !== '' ) return $m;
-	return $m . '<p class="message">Students and faculty: <a href="' . esc_url( cic_netid_login_url() ) . '">sign in with your Illinois NetID</a>. This form is for site administrators and test accounts.</p>';
-} );
+add_action(
+	'login_message',
+	function ( $m ) {
+		if ( ( $_GET['action'] ?? '' ) !== '' ) {
+			return $m;
+		}
+		return $m . '<p class="message">Students and faculty: <a href="' . esc_url( cic_netid_login_url() ) . '">sign in with your Illinois NetID</a>. This form is for site administrators and test accounts.</p>';
+	}
+);
 
 /** Data about the signed-in person for the theme's script (window.CI.me). */
 function cic_me_front() {
-	if ( ! is_user_logged_in() ) return null;
-	$u = wp_get_current_user(); $uid = $u->ID; $kind = cic_user_kind( $u );
+	if ( ! is_user_logged_in() ) {
+		return null;
+	}
+	$u    = wp_get_current_user();
+	$uid  = $u->ID;
+	$kind = cic_user_kind( $u );
 	return [
-		'id'      => $uid,
-		'name'    => $u->display_name,
-		'first'   => $u->first_name ?: explode( ' ', (string) $u->display_name )[0],
-		'kind'    => $kind,
-		'status'  => cic_user_status( $u ),
-		'email'   => $u->user_email,
-		'saved'   => array_values( cic_umeta_arr( $uid, 'cic_saved' ) ),
-		'tracked' => array_values( array_filter( array_map( fn( $a ) => $a['key'] ?? '', cic_umeta_arr( $uid, 'cic_apps' ) ) ) ),
+		'id'         => $uid,
+		'name'       => $u->display_name,
+		'first'      => $u->first_name ?: explode( ' ', (string) $u->display_name )[0],
+		'kind'       => $kind,
+		'status'     => cic_user_status( $u ),
+		'email'      => $u->user_email,
+		'saved'      => array_values( cic_umeta_arr( $uid, 'cic_saved' ) ),
+		'tracked'    => array_values( array_filter( array_map( fn( $a ) => $a['key'] ?? '', cic_umeta_arr( $uid, 'cic_apps' ) ) ) ),
 		'trackedIds' => (object) array_column( array_filter( cic_umeta_arr( $uid, 'cic_apps' ), fn( $a ) => ! empty( $a['key'] ) ), 'id', 'key' ),
-		'signups' => function_exists( 'cic_signup_map' ) ? cic_signup_map( $uid ) : (object) [],
-		'canTrack'  => function_exists( 'cic_can' ) ? cic_can( $u, 'track' ) : in_array( $kind, [ 'student', 'alumni', 'admin' ], true ),
-		'canEvents' => function_exists( 'cic_can' ) ? cic_can( $u, 'events' ) : cic_user_status( $u ) === 'approved',
+		'signups'    => function_exists( 'cic_signup_map' ) ? cic_signup_map( $uid ) : (object) [],
+		'canTrack'   => function_exists( 'cic_can' ) ? cic_can( $u, 'track' ) : in_array( $kind, [ 'student', 'alumni', 'admin' ], true ),
+		'canEvents'  => function_exists( 'cic_can' ) ? cic_can( $u, 'events' ) : cic_user_status( $u ) === 'approved',
 	];
 }
 

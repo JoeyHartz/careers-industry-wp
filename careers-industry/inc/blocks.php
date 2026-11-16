@@ -7,38 +7,109 @@
  *  - ci/section, ci/guide-step: a page's sections (see sections.php), drawn by assets/js/site.js.
  *  - ci/view: the older one-piece page format, still drawn for pages that haven't been switched to sections.
  */
-if ( ! defined( 'ABSPATH' ) ) exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
-add_filter( 'block_categories_all', function ( $cats ) {
-	array_unshift( $cats, [ 'slug' => 'careers-industry', 'title' => 'Careers & Industry' ] );
-	return $cats;
-} );
+add_filter(
+	'block_categories_all',
+	function ( $cats ) {
+		array_unshift(
+			$cats,
+			[
+				'slug'  => 'careers-industry',
+				'title' => 'Careers & Industry',
+			]
+		);
+		return $cats;
+	}
+);
 
-add_action( 'init', function () {
-	if ( is_admin() && ! wp_script_is( 'ci-qr', 'registered' ) ) wp_register_script( 'ci-qr', ci_asset( 'assets/js/qr.js' )[0], [], ci_asset( 'assets/js/qr.js' )[1], true ); // QR blocks in the portfolio guide
-	wp_register_script( 'ci-editor', ci_asset( 'assets/js/editor.js' )[0], [ 'wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-data', 'wp-editor', 'ci-site-lib', 'ci-fields' ] + ( is_admin() ? [ 8 => 'ci-qr' ] : [] ), ci_asset( 'assets/js/editor.js' )[1], true );
+add_action(
+	'init',
+	function () {
+		if ( is_admin() && ! wp_script_is( 'ci-qr', 'registered' ) ) {
+			wp_register_script( 'ci-qr', ci_asset( 'assets/js/qr.js' )[0], [], ci_asset( 'assets/js/qr.js' )[1], true ); // QR blocks in the portfolio guide
+		}
+		wp_register_script( 'ci-editor', ci_asset( 'assets/js/editor.js' )[0], [ 'wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-data', 'wp-editor', 'ci-site-lib', 'ci-fields' ] + ( is_admin() ? [ 8 => 'ci-qr' ] : [] ), ci_asset( 'assets/js/editor.js' )[1], true );
 
-	register_block_type( 'ci/header', [ 'api_version' => 3, 'title' => 'Site header', 'category' => 'careers-industry', 'editor_script' => 'ci-editor', 'supports' => [ 'html' => false, 'inserter' => false ], 'render_callback' => fn() => ci_render_header() ] );
-	register_block_type( 'ci/footer', [ 'api_version' => 3, 'title' => 'Site footer', 'category' => 'careers-industry', 'editor_script' => 'ci-editor', 'supports' => [ 'html' => false, 'inserter' => false ], 'render_callback' => fn() => ci_render_footer() ] );
-	register_block_type( 'ci/page', [ 'api_version' => 3, 'title' => 'Page content', 'category' => 'careers-industry', 'editor_script' => 'ci-editor', 'supports' => [ 'html' => false, 'inserter' => false ], 'render_callback' => 'ci_render_page_area' ] );
-	register_block_type( 'ci/view', [
-		'api_version'     => 3,
-		'title'           => 'Careers & Industry page (old format)',
-		'description'     => 'A whole page drawn as one piece. Pages now use sections instead.',
-		'category'        => 'careers-industry',
-		'editor_script'   => 'ci-editor',
-		'attributes'      => [ 'view' => [ 'type' => 'string', 'default' => 'home' ] ],
-		'supports'        => [ 'html' => false, 'multiple' => false, 'reusable' => false, 'inserter' => false ],
-		'render_callback' => 'ci_render_view',
-	] );
-} );
+		register_block_type(
+			'ci/header',
+			[
+				'api_version'     => 3,
+				'title'           => 'Site header',
+				'category'        => 'careers-industry',
+				'editor_script'   => 'ci-editor',
+				'supports'        => [
+					'html'     => false,
+					'inserter' => false,
+				],
+				'render_callback' => fn() => ci_render_header(),
+			]
+		);
+		register_block_type(
+			'ci/footer',
+			[
+				'api_version'     => 3,
+				'title'           => 'Site footer',
+				'category'        => 'careers-industry',
+				'editor_script'   => 'ci-editor',
+				'supports'        => [
+					'html'     => false,
+					'inserter' => false,
+				],
+				'render_callback' => fn() => ci_render_footer(),
+			]
+		);
+		register_block_type(
+			'ci/page',
+			[
+				'api_version'     => 3,
+				'title'           => 'Page content',
+				'category'        => 'careers-industry',
+				'editor_script'   => 'ci-editor',
+				'supports'        => [
+					'html'     => false,
+					'inserter' => false,
+				],
+				'render_callback' => 'ci_render_page_area',
+			]
+		);
+		register_block_type(
+			'ci/view',
+			[
+				'api_version'     => 3,
+				'title'           => 'Careers & Industry page (old format)',
+				'description'     => 'A whole page drawn as one piece. Pages now use sections instead.',
+				'category'        => 'careers-industry',
+				'editor_script'   => 'ci-editor',
+				'attributes'      => [
+					'view' => [
+						'type'    => 'string',
+						'default' => 'home',
+					],
+				],
+				'supports'        => [
+					'html'     => false,
+					'multiple' => false,
+					'reusable' => false,
+					'inserter' => false,
+				],
+				'render_callback' => 'ci_render_view',
+			]
+		);
+	}
+);
 
 function ci_render_view( $a ) {
 	$view = sanitize_key( $a['view'] ?? 'home' );
-	if ( $view === '' ) $view = 'home';
+	if ( $view === '' ) {
+		$view = 'home';
+	}
 	$GLOBALS['ci_view_rendered'] = $view;
-	$title = ci_plain( get_the_title() ); $lede = has_excerpt() ? ci_plain( get_the_excerpt() ) : '';
-	$fallback = '<section class="wrap phead"><h1>' . esc_html( $view === 'home' ? 'Careers & Industry' : $title ) . '</h1>' . ( $lede ? '<p class="lede">' . esc_html( $lede ) . '</p>' : '' ) . '<p>This page needs JavaScript turned on.</p></section>';
+	$title                       = ci_plain( get_the_title() );
+	$lede                        = has_excerpt() ? ci_plain( get_the_excerpt() ) : '';
+	$fallback                    = '<section class="wrap phead"><h1>' . esc_html( $view === 'home' ? 'Careers & Industry' : $title ) . '</h1>' . ( $lede ? '<p class="lede">' . esc_html( $lede ) . '</p>' : '' ) . '<p>This page needs JavaScript turned on.</p></section>';
 	return '<main id="view" class="ci-view" data-view="' . esc_attr( $view ) . '" tabindex="-1"><noscript>' . $fallback . '</noscript></main>';
 }
 
@@ -56,17 +127,23 @@ function ci_render_page_area() {
 	}
 	if ( is_singular() ) {
 		$post = get_queried_object();
-		if ( has_block( 'ci/section', $post ) ) return ci_render_view( [ 'view' => ci_current_view() ?: 'home' ] );
+		if ( has_block( 'ci/section', $post ) ) {
+			return ci_render_view( [ 'view' => ci_current_view() ?: 'home' ] );
+		}
 		$content = apply_filters( 'the_content', get_post_field( 'post_content', $post ) );
-		if ( ! empty( $GLOBALS['ci_view_rendered'] ) ) return $content;
-		$lede = has_excerpt( $post ) ? ci_plain( get_the_excerpt( $post ) ) : '';
+		if ( ! empty( $GLOBALS['ci_view_rendered'] ) ) {
+			return $content;
+		}
+		$lede    = has_excerpt( $post ) ? ci_plain( get_the_excerpt( $post ) ) : '';
 		$eyebrow = is_page() && $post->post_parent ? ci_plain( get_the_title( $post->post_parent ) ) : ( is_singular( 'post' ) ? get_the_date() : '' );
 		return '<main id="view" class="ci-generic" tabindex="-1">' . ci_phead( $eyebrow, ci_plain( get_the_title( $post ) ), $lede ) . '<div class="wrap ci-prose">' . $content . '</div></main>';
 	}
 	// Archives / blog index
 	$o = '<main id="view" class="ci-generic" tabindex="-1">' . ci_phead( '', is_home() ? 'News' : wp_strip_all_tags( get_the_archive_title() ) ) . '<div class="wrap ci-prose">';
 	if ( have_posts() ) {
-		while ( have_posts() ) { the_post(); $o .= '<article class="ci-post"><h2><a href="' . esc_url( get_permalink() ) . '">' . esc_html( ci_plain( get_the_title() ) ) . '</a></h2><p class="small muted">' . esc_html( get_the_date() ) . '</p><p>' . esc_html( get_the_excerpt() ) . '</p></article>'; }
+		while ( have_posts() ) {
+			the_post();
+			$o .= '<article class="ci-post"><h2><a href="' . esc_url( get_permalink() ) . '">' . esc_html( ci_plain( get_the_title() ) ) . '</a></h2><p class="small muted">' . esc_html( get_the_date() ) . '</p><p>' . esc_html( get_the_excerpt() ) . '</p></article>'; }
 		$o .= '<nav class="ci-pager">' . get_the_posts_pagination() . '</nav>';
 	} else {
 		$o .= '<p>Nothing here yet.</p>';
