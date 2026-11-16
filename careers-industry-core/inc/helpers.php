@@ -20,6 +20,7 @@ function cic_http_get( $url, $accept = '*/*', $timeout = 15 ) {
 		'redirection' => 5,
 		'user-agent'  => 'Mozilla/5.0 (compatible; CareersIndustry/' . CIC_VERSION . '; +' . home_url( '/' ) . ')',
 		'headers'     => [ 'Accept' => $accept ],
+		'limit_response_size' => 8 * 1024 * 1024, // a runaway feed can't exhaust memory while it's parsed
 	] );
 }
 
@@ -123,4 +124,29 @@ function cic_mail_button( $url, $label, $hot = false ) {
 function cic_rest_nonce_ok( WP_REST_Request $r ) {
 	$n = $r->get_header( 'X-WP-Nonce' );
 	return $n && wp_verify_nonce( $n, 'wp_rest' );
+}
+
+/** One CSV cell that a spreadsheet won't run as a formula (leading = + - @, tab or CR gets a ' in front). Plain numbers pass through. */
+function cic_csv_safe( $c ) {
+	if ( is_int( $c ) || is_float( $c ) || $c === null || $c === '' ) return $c;
+	$c = (string) $c;
+	if ( is_numeric( $c ) ) return $c;
+	return preg_match( '/^[=+\-@\t\r]/', $c ) ? "'" . $c : $c;
+}
+
+/**
+ * A short database lock (MySQL GET_LOCK) so two requests can't both pass a "still free?" check and then both write.
+ * Returns true when held. Waits up to $wait seconds. Always pair with cic_unlock().
+ */
+function cic_lock( $name, $wait = 5 ) {
+	global $wpdb;
+	return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', cic_lock_name( $name ), $wait ) ) === 1;
+}
+function cic_unlock( $name ) {
+	global $wpdb;
+	$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', cic_lock_name( $name ) ) );
+}
+function cic_lock_name( $name ) {
+	global $wpdb;
+	return substr( $wpdb->prefix . 'cic_' . $name, 0, 64 ); // MySQL lock names max out at 64 characters
 }

@@ -61,12 +61,15 @@ function cic_accounts_actions() {
 		$res = cic_acct_decide( $uid, $do === 'approve', $role, $note, $org );
 		$msg = is_wp_error( $res ) ? $res->get_error_message() : ( $do === 'approve' ? 'Approved. They’ve been emailed.' : 'Declined. They’ve been emailed.' );
 	} elseif ( $do === 'bulk' ) {
-		$n = 0;
+		$n = 0; $skip = 0;
 		foreach ( array_map( 'absint', (array) ( $_POST['users'] ?? [] ) ) as $uid ) {
 			if ( ! get_user_meta( $uid, 'cic_req_role', true ) || cic_is_external( $uid ) ) continue; // only NetID people who finished setup
+			if ( get_user_meta( $uid, 'cic_req_role', true ) === 'faculty' ) { $skip++; continue; } // faculty see the student directory: approve one at a time
+			if ( get_user_meta( $uid, 'cic_status', true ) !== 'pending' ) continue; // never bulk-restore a suspended or removed account
 			if ( ! is_wp_error( cic_acct_decide( $uid, true ) ) ) $n++;
 		}
 		$msg = $n ? $n . ( $n === 1 ? ' account' : ' accounts' ) . ' approved as chosen. They’ve been emailed.' : 'Nothing approved. Select people who finished setting up their account.';
+		if ( $skip ) $msg .= ' ' . $skip . ( $skip === 1 ? ' faculty request was' : ' faculty requests were' ) . ' left for you to approve one at a time.';
 	} elseif ( $do === 'edit' ) {
 		$uid = absint( $_POST['user'] ?? 0 ); $u = get_userdata( $uid );
 		if ( $u && ! cic_is_admin_user( $u ) ) {
@@ -532,7 +535,7 @@ add_action( 'admin_post_cic_signups_csv', function () {
 	fputcsv( $out, [ 'Name', 'Email', 'NetID', 'Role', 'Major', 'Class of', 'Status', 'Signed up', 'Checked in' ] );
 	foreach ( $rows as $r ) {
 		$u = get_userdata( $r->user_id ); if ( ! $u ) continue;
-		fputcsv( $out, [ $u->display_name, $u->user_email, cic_user_netid( $u ), ucfirst( cic_user_kind( $u ) ), cic_user_major_label( $u->ID ), get_user_meta( $u->ID, 'cic_grad_year', true ), $r->status === 'waitlist' ? 'Waitlist' : 'Confirmed', cic_fmt_mysql( $r->created ), $r->checked_in ? cic_fmt_mysql( $r->checked_in ) : '' ] );
+		fputcsv( $out, array_map( 'cic_csv_safe', [ $u->display_name, $u->user_email, cic_user_netid( $u ), ucfirst( cic_user_kind( $u ) ), cic_user_major_label( $u->ID ), get_user_meta( $u->ID, 'cic_grad_year', true ), $r->status === 'waitlist' ? 'Waitlist' : 'Confirmed', cic_fmt_mysql( $r->created ), $r->checked_in ? cic_fmt_mysql( $r->checked_in ) : '' ] ) );
 	}
 	fclose( $out ); exit;
 } );

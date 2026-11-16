@@ -350,9 +350,12 @@ add_action( 'rest_api_init', function () {
 
 	/* Resend the confirmation email. */
 	register_rest_route( $ns, '/auth/resend', [ 'methods' => 'POST', 'permission_callback' => $pub, 'callback' => function ( WP_REST_Request $q ) {
-		$bot = cic_bot_check( $q, 'resend', 6, false ); // a resend only ever goes to the address that signed up if ( is_wp_error( $bot ) ) return $bot;
-		$u = get_user_by( 'email', sanitize_email( (string) $q->get_param( 'email' ) ) );
-		if ( $u && cic_is_external( $u ) && ! get_user_meta( $u->ID, 'cic_email_ok', true ) ) cic_send_verify_email( $u->ID );
+		$bot = cic_bot_check( $q, 'resend', 6, false ); // a resend only ever goes to the address that signed up
+		if ( is_wp_error( $bot ) ) return $bot;
+		$email = sanitize_email( (string) $q->get_param( 'email' ) );
+		$u = get_user_by( 'email', $email );
+		// same answer either way, but at most 3 resends a day to one address
+		if ( $u && cic_is_external( $u ) && ! get_user_meta( $u->ID, 'cic_email_ok', true ) && cic_send_cap( $email, 'resend' ) ) cic_send_verify_email( $u->ID );
 		return new WP_REST_Response( [ 'ok' => true ], 200 );
 	} ] );
 

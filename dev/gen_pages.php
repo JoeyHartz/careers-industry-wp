@@ -31,7 +31,7 @@ foreach ( array_keys( ci_page_defs() ) as $view ) {
 	$html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . esc_html( get_the_title() ) . ' – Careers & Industry</title>'
 		. '<link rel="stylesheet" href="/theme/assets/css/fonts.css"><link rel="stylesheet" href="/theme/assets/css/site.css"><link rel="stylesheet" href="/theme/assets/css/wp.css"></head><body><div class="wp-site-blocks">'
 		. ci_render_header() . ci_render_view( [ 'view' => $view ] ) . ci_render_footer()
-		. '</div><script>window.CI=' . json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';</script><script src="/theme/assets/js/site.js" defer></script></body></html>';
+		. '</div><script>window.CI=' . json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';</script><script src="/theme/assets/js/site.js" defer></script></body></html>';
 	// header/footer links point at real permalinks in WP; map to the test pages
 	$html = preg_replace( '#http://localhost:8099/(?:events/)?([a-z-]+)/#', '/p/$1.html', $html );
 	file_put_contents( __DIR__ . "/pages/$view.html", $html );

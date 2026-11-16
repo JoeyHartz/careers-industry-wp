@@ -67,7 +67,7 @@ if ( ! class_exists( 'CI_GitHub_Updater' ) ) {
 				$u = self::update_for( $c );
 				$item = (object) [ 'id' => $c['id'], 'slug' => dirname( $c['id'] ), 'plugin' => $c['id'], 'new_version' => $u ? $u['new_version'] : $c['version'], 'url' => $u ? $u['url'] : '', 'package' => $u ? $u['package'] : '', 'icons' => [], 'banners' => [], 'tested' => '', 'requires_php' => '8.0' ];
 				if ( $u ) { $t->response[ $c['id'] ] = $item; unset( $t->no_update[ $c['id'] ] ); }
-				else { $t->no_update[ $c['id'] ] = $item; } // lets WordPress offer the auto-update toggle
+				else { unset( $t->response[ $c['id'] ] ); $t->no_update[ $c['id'] ] = $item; } // never let a same-named wordpress.org plugin's update through; no_update lets WordPress offer the auto-update toggle
 			}
 			return $t;
 		}
@@ -79,7 +79,7 @@ if ( ! class_exists( 'CI_GitHub_Updater' ) ) {
 				$u = self::update_for( $c );
 				$item = [ 'theme' => $c['id'], 'new_version' => $u ? $u['new_version'] : $c['version'], 'url' => $u ? $u['url'] : '', 'package' => $u ? $u['package'] : '', 'requires_php' => '8.0' ];
 				if ( $u ) { $t->response[ $c['id'] ] = $item; unset( $t->no_update[ $c['id'] ] ); }
-				else { $t->no_update[ $c['id'] ] = $item; }
+				else { unset( $t->response[ $c['id'] ] ); $t->no_update[ $c['id'] ] = $item; }
 			}
 			return $t;
 		}
@@ -93,6 +93,8 @@ if ( ! class_exists( 'CI_GitHub_Updater' ) ) {
 			if ( in_array( $code, [ 301, 302, 303, 307, 308 ], true ) ) {
 				$loc = wp_remote_retrieve_header( $r, 'location' );
 				if ( ! $loc ) return new WP_Error( 'ci_gh_dl', 'GitHub didn\'t return a download link.' );
+				$host = strtolower( (string) wp_parse_url( $loc, PHP_URL_HOST ) );
+				if ( wp_parse_url( $loc, PHP_URL_SCHEME ) !== 'https' || ! preg_match( '/(^|\.)(githubusercontent\.com|github\.com)$/', $host ) ) return new WP_Error( 'ci_gh_dl', 'GitHub sent the download to an unexpected address (' . $host . ').' );
 				return download_url( $loc, 300 );
 			}
 			if ( $code === 200 ) { // served directly

@@ -133,7 +133,11 @@ function cic_adv_blocked_dates() {
 
 /** Pending + confirmed requests, as [start, end, status, id]. */
 function cic_adv_holds() {
-	$q = get_posts( [ 'post_type' => 'ci_adv_request', 'post_status' => 'private', 'numberposts' => -1, 'meta_query' => [ [ 'key' => 'ci_status', 'value' => [ 'pending', 'confirmed' ], 'compare' => 'IN' ] ], 'fields' => 'ids' ] );
+	// only holds that can still block a slot (past appointments don't), with their meta loaded in one query
+	$q = get_posts( [ 'post_type' => 'ci_adv_request', 'post_status' => 'private', 'numberposts' => -1, 'fields' => 'ids', 'no_found_rows' => true, 'meta_query' => [ 'relation' => 'AND',
+		[ 'key' => 'ci_status', 'value' => [ 'pending', 'confirmed' ], 'compare' => 'IN' ],
+		[ 'key' => 'ci_start', 'value' => time() - DAY_IN_SECONDS, 'compare' => '>=', 'type' => 'NUMERIC' ] ] ] );
+	if ( $q ) update_meta_cache( 'post', $q );
 	$out = [];
 	foreach ( $q as $id ) $out[] = [ (int) get_post_meta( $id, 'ci_start', true ), (int) get_post_meta( $id, 'ci_end', true ), get_post_meta( $id, 'ci_status', true ), $id ];
 	return $out;
@@ -245,6 +249,16 @@ function cic_adv_link( $id, $action ) {
 
 /** Create a pending request after re-checking the slot. Returns request id or WP_Error. */
 function cic_adv_create( $in ) {
+	// one booking at a time: the slot check and the insert must not interleave with another request's
+	if ( ! cic_lock( 'adv_book', 10 ) ) return new WP_Error( 'cic_busy', 'Lots of requests right now. Please try again in a moment.', [ 'status' => 503 ] );
+	try {
+		return cic_adv_create_locked( $in );
+	} finally {
+		cic_unlock( 'adv_book' );
+	}
+}
+
+function cic_adv_create_locked( $in ) {
 	$o  = cic_adv_opts();
 	$ts = (int) ( $in['ts'] ?? 0 );
 	$slot = null;
@@ -260,7 +274,7 @@ function cic_adv_create( $in ) {
 		'start' => $ts, 'end' => $slot['end'], 'status' => 'pending', 'created' => time(), 'seq' => 0,
 		'name' => sanitize_text_field( $in['name'] ), 'email' => sanitize_email( $in['email'] ), 'major' => sanitize_text_field( $in['major'] ?? '' ),
 		'year' => sanitize_text_field( $in['year'] ?? '' ), 'topic' => sanitize_text_field( $in['topic'] ?? '' ), 'format' => sanitize_text_field( $in['format'] ?? '' ),
-		'notes' => sanitize_textarea_field( $in['notes'] ?? '' ),
+		'notes' => mb_substr( sanitize_textarea_field( (string) ( $in['notes'] ?? '' ) ), 0, 2000 ),
 	];
 	foreach ( $meta as $k => $v ) update_post_meta( $id, 'ci_' . $k, $v );
 	cic_adv_mail_new( $id );
@@ -268,6 +282,17 @@ function cic_adv_create( $in ) {
 }
 
 function cic_adv_set_status( $id, $status, $reply = '' ) {
+	// an adviser confirming while the student cancels (or expiry runs) must not both pass the check below
+	if ( ! cic_lock( 'adv_req_' . (int) $id, 10 ) ) return new WP_Error( 'cic_busy', 'This request is being updated. Please try again in a moment.' );
+	try {
+		wp_cache_delete( (int) $id, 'post_meta' ); // read the status as it is now, not as this request first saw it
+		return cic_adv_set_status_locked( $id, $status, $reply );
+	} finally {
+		cic_unlock( 'adv_req_' . (int) $id );
+	}
+}
+
+function cic_adv_set_status_locked( $id, $status, $reply = '' ) {
 	$r = cic_adv_req( $id );
 	if ( ! $r ) return new WP_Error( 'cic_none', 'Request not found.' );
 	$allowed = [
@@ -313,7 +338,11 @@ function cic_adv_expire_pending() {
 
 /* ---------- Calendar invite ---------- */
 
-function cic_ics_escape( $s ) { return str_replace( [ '\\', ';', ',', "\r\n", "\n" ], [ '\\\\', '\;', '\,', '\n', '\n' ], (string) $s ); }
+function cic_ics_escape( $s ) {
+	$s = preg_replace( '/\r\n?|\n/', "\n", (string) $s ); // a lone CR counts as a line break too, so it can't start a new property
+	$s = preg_replace( '/[\x00-\x08\x0B-\x1F\x7F]/', '', $s );
+	return str_replace( [ '\\', ';', ',', "\n" ], [ '\\\\', '\;', '\,', '\n' ], $s );
+}
 /** Parameter values (CN=…) are quoted, not backslash-escaped. */
 function cic_ics_param( $s ) { return '"' . str_replace( [ '"', "\r", "\n" ], [ "'", ' ', ' ' ], (string) $s ) . '"'; }
 function cic_ics_fold( $line ) {
