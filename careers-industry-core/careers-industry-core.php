@@ -11,7 +11,9 @@
  * Update URI:        https://github.com/JoeyHartz/careers-industry-wp
  */
 
-if ( ! defined( 'ABSPATH' ) ) exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 define( 'CIC_VERSION', '1.5.1' );
 define( 'CIC_FILE', __FILE__ );
@@ -31,7 +33,9 @@ require_once CIC_DIR . 'inc/admin.php';
 require_once CIC_DIR . 'inc/admin-menu.php';
 require_once CIC_DIR . 'inc/updater.php';
 require_once CIC_DIR . 'inc/security.php';
-foreach ( [ 'core', 'policies', 'signin', 'files', 'signups', 'seniors', 'external', 'orgs', 'perms', 'invites', 'submissions', 'directory', 'alumni', 'convert', 'actas', 'reports', 'rest', 'manage', 'admin', 'dashboard' ] as $cic_part ) require_once CIC_DIR . 'inc/accounts/' . $cic_part . '.php';
+foreach ( [ 'core', 'policies', 'signin', 'files', 'signups', 'seniors', 'external', 'orgs', 'perms', 'invites', 'submissions', 'directory', 'alumni', 'convert', 'actas', 'reports', 'rest', 'manage', 'admin', 'dashboard' ] as $cic_part ) {
+	require_once CIC_DIR . 'inc/accounts/' . $cic_part . '.php';
+}
 CI_GitHub_Updater::register( 'plugin', plugin_basename( __FILE__ ), 'careers-industry-core.zip', CIC_VERSION, 'Careers & Industry Core' );
 
 register_activation_hook( __FILE__, 'cic_activate' );
@@ -62,26 +66,49 @@ function cic_deactivate() {
 }
 
 function cic_schedule_cron() {
-	if ( ! wp_next_scheduled( 'cic_cron_feeds' ) ) wp_schedule_event( time() + 60, 'cic_10min', 'cic_cron_feeds' );
-	if ( ! wp_next_scheduled( 'cic_cron_advising' ) ) wp_schedule_event( time() + 90, 'cic_5min', 'cic_cron_advising' );
+	if ( ! wp_next_scheduled( 'cic_cron_feeds' ) ) {
+		wp_schedule_event( time() + 60, 'cic_10min', 'cic_cron_feeds' );
+	}
+	if ( ! wp_next_scheduled( 'cic_cron_advising' ) ) {
+		wp_schedule_event( time() + 90, 'cic_5min', 'cic_cron_advising' );
+	}
 }
 
-add_filter( 'cron_schedules', function ( $s ) {
-	$s['cic_5min']  = [ 'interval' => 5 * MINUTE_IN_SECONDS, 'display' => 'Every 5 minutes (Careers & Industry)' ];
-	$s['cic_10min'] = [ 'interval' => 10 * MINUTE_IN_SECONDS, 'display' => 'Every 10 minutes (Careers & Industry)' ];
-	return $s;
-} );
+add_filter(
+	'cron_schedules',
+	function ( $s ) {
+		$s['cic_5min']  = [
+			'interval' => 5 * MINUTE_IN_SECONDS,
+			'display'  => 'Every 5 minutes (Careers & Industry)',
+		];
+		$s['cic_10min'] = [
+			'interval' => 10 * MINUTE_IN_SECONDS,
+			'display'  => 'Every 10 minutes (Careers & Industry)',
+		];
+		return $s;
+	}
+);
 
 /* Cron keeps every feed warm in the background so visitors never wait on GitHub, the calendar or Outlook. */
-add_action( 'cic_cron_feeds', function () {
-	// each feed is fetched once its "Refresh every" time has passed, not on every run
-	if ( ! cic_jobs_fresh() ) cic_jobs_fetch( true );
-	if ( ! cic_ev_fresh() ) cic_ev_fetch( true );
-} );
-add_action( 'cic_cron_advising', function () {
-	cic_adv_fetch( true );
-	cic_adv_expire_pending();
-} );
+add_action(
+	'cic_cron_feeds',
+	function () {
+		// each feed is fetched once its "Refresh every" time has passed, not on every run
+		if ( ! cic_jobs_fresh() ) {
+			cic_jobs_fetch( true );
+		}
+		if ( ! cic_ev_fresh() ) {
+			cic_ev_fetch( true );
+		}
+	}
+);
+add_action(
+	'cic_cron_advising',
+	function () {
+		cic_adv_fetch( true );
+		cic_adv_expire_pending();
+	}
+);
 
 /* Re-schedule if cron entries went missing (e.g. after a migration). */
 add_action( 'admin_init', 'cic_schedule_cron' );

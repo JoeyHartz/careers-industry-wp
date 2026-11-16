@@ -5,13 +5,23 @@
  * holds a student's request as pending, emails the adviser Confirm / Decline links, and sends calendar
  * invites once confirmed. No Microsoft login is stored. Settings › Careers & Industry › Advising.
  */
-if ( ! defined( 'ABSPATH' ) ) exit;
+if ( ! defined( 'ABSPATH' ) ) {
+exit;
+}
 
 const CIC_ADV_DEFAULTS = [
 	'feed'       => 'https://outlook.office365.com/owa/calendar/45091681ffd74b07aa7d33ba985a43e4@illinois.edu/8caaa2f611a245ce8d0b9be7d5b8221515312832283081024741/calendar.ics',
 	'cache'      => 10,
 	'block'      => [ 'BUSY', 'OOF', 'TENTATIVE' ],
-	'hours'      => [ 1 => '09:00-12:00, 13:00-16:00', 2 => '09:00-12:00, 13:00-16:00', 3 => '09:00-12:00, 13:00-16:00', 4 => '09:00-12:00, 13:00-16:00', 5 => '09:00-12:00', 6 => '', 7 => '' ],
+	'hours'      => [
+		1 => '09:00-12:00, 13:00-16:00',
+		2 => '09:00-12:00, 13:00-16:00',
+		3 => '09:00-12:00, 13:00-16:00',
+		4 => '09:00-12:00, 13:00-16:00',
+		5 => '09:00-12:00',
+		6 => '',
+		7 => '',
+	],
 	'blocked'    => '',
 	'length'     => 30,
 	'step'       => 30,
@@ -38,53 +48,92 @@ const CIC_ADV_DEFAULTS = [
 
 function cic_adv_opts() {
 	$o = wp_parse_args( (array) get_option( 'cic_adv', [] ), CIC_ADV_DEFAULTS );
-	if ( ! $o['notify'] ) $o['notify'] = get_option( 'admin_email' );
+	if ( ! $o['notify'] ) {
+$o['notify'] = get_option( 'admin_email' );
+	}
 	return $o;
 }
-function cic_adv_tz() { return cic_tz( cic_adv_opts()['tz'] ); }
+function cic_adv_tz() {
+return cic_tz( cic_adv_opts()['tz'] ); }
 
 /* ---------- Private collection for requests ---------- */
-add_action( 'init', function () {
-	register_post_type( 'ci_adv_request', [
-		'labels'       => [ 'name' => 'Advising Requests', 'singular_name' => 'Advising Request' ],
-		'public'       => false,
-		'show_ui'      => false,
-		'show_in_rest' => false,
-		'supports'     => [ 'title' ],
-		'rewrite'      => false,
-	] );
-} );
+add_action(
+	'init',
+	function () {
+	register_post_type(
+		'ci_adv_request',
+		[
+			'labels'       => [
+				'name'          => 'Advising Requests',
+				'singular_name' => 'Advising Request',
+			],
+			'public'       => false,
+			'show_ui'      => false,
+			'show_in_rest' => false,
+			'supports'     => [ 'title' ],
+			'rewrite'      => false,
+		]
+	);
+	}
+);
 
 /* ---------- Calendar feed ---------- */
-add_action( 'cic_adv_refresh', function () { cic_adv_fetch( true ); } );
+add_action(
+	'cic_adv_refresh',
+	function () {
+	cic_adv_fetch( true );
+	}
+);
 
 /** Fetch and parse the published calendar. Returns list of busy intervals [start, end, status] or WP_Error. */
 function cic_adv_fetch( $force = false ) {
 	$o   = cic_adv_opts();
 	$url = trim( $o['feed'] );
-	if ( ! $url ) return new WP_Error( 'cic_adv_nofeed', 'No calendar link is set.' );
+	if ( ! $url ) {
+return new WP_Error( 'cic_adv_nofeed', 'No calendar link is set.' );
+	}
 	$url = preg_replace( '#^webcal://#i', 'https://', $url );
 	$key = 'cic_adv_' . md5( $url . '|' . $o['window'] );
 	if ( ! $force ) {
-		if ( ( $c = get_transient( $key ) ) !== false ) return $c;
+		if ( ( $c = get_transient( $key ) ) !== false ) {
+return $c;
+		}
 		// Never make a student wait on Outlook: serve the last copy and refresh in the background.
 		$stale = get_option( 'cic_adv_stale' );
 		if ( is_array( $stale ) ) {
-			if ( ! wp_next_scheduled( 'cic_adv_refresh' ) ) wp_schedule_single_event( time(), 'cic_adv_refresh' );
+			if ( ! wp_next_scheduled( 'cic_adv_refresh' ) ) {
+wp_schedule_single_event( time(), 'cic_adv_refresh' );
+			}
 			return $stale;
 		}
 		// No copy yet and the last try failed: don't retry on every page load.
-		if ( ( $e = get_transient( 'cic_adv_err' ) ) !== false ) return new WP_Error( 'cic_adv_feed', $e );
+		if ( ( $e = get_transient( 'cic_adv_err' ) ) !== false ) {
+return new WP_Error( 'cic_adv_feed', $e );
+		}
 	}
 	$r   = cic_http_get( $url, 'text/calendar, */*', 12 );
 	$err = null;
-	if ( is_wp_error( $r ) ) $err = $r->get_error_message();
-	elseif ( ( $code = wp_remote_retrieve_response_code( $r ) ) !== 200 ) $err = 'The calendar returned HTTP ' . $code . '.';
-	elseif ( strpos( $body = wp_remote_retrieve_body( $r ), 'BEGIN:VCALENDAR' ) === false ) $err = 'The link didn\'t return a calendar file.';
+	if ( is_wp_error( $r ) ) {
+$err = $r->get_error_message();
+	} elseif ( ( $code = wp_remote_retrieve_response_code( $r ) ) !== 200 ) {
+$err = 'The calendar returned HTTP ' . $code . '.';
+	} elseif ( strpos( $body = wp_remote_retrieve_body( $r ), 'BEGIN:VCALENDAR' ) === false ) {
+$err = 'The link didn\'t return a calendar file.';
+	}
 	if ( $err ) {
-		update_option( 'cic_adv_log', [ 'time' => time(), 'ok' => false, 'msg' => $err ], false );
+		update_option(
+			'cic_adv_log',
+			[
+				'time' => time(),
+				'ok'   => false,
+				'msg'  => $err,
+			],
+			false
+		);
 		$stale = get_option( 'cic_adv_stale' );
-		if ( is_array( $stale ) ) { set_transient( $key, $stale, 3 * MINUTE_IN_SECONDS ); return $stale; }
+		if ( is_array( $stale ) ) {
+set_transient( $key, $stale, 3 * MINUTE_IN_SECONDS );
+return $stale; }
 		set_transient( 'cic_adv_err', $err, 5 * MINUTE_IN_SECONDS );
 		return new WP_Error( 'cic_adv_feed', $err );
 	}
@@ -92,11 +141,22 @@ function cic_adv_fetch( $force = false ) {
 	$from   = time() - DAY_IN_SECONDS;
 	$to     = time() + ( (int) $o['window'] + 2 ) * DAY_IN_SECONDS;
 	$busy   = [];
-	foreach ( cic_ics_expand( $events, $from, $to ) as $x ) $busy[] = [ $x['start'], $x['end'], $x['busy'] ];
+	foreach ( cic_ics_expand( $events, $from, $to ) as $x ) {
+$busy[] = [ $x['start'], $x['end'], $x['busy'] ];
+	}
 	set_transient( $key, $busy, max( 2, (int) $o['cache'] ) * MINUTE_IN_SECONDS );
 	update_option( 'cic_adv_stale', $busy, false );
 	delete_transient( 'cic_adv_err' );
-	update_option( 'cic_adv_log', [ 'time' => time(), 'ok' => true, 'msg' => count( $events ) . ' calendar entries read, ' . count( $busy ) . ' in the next ' . (int) $o['window'] . ' days', 'bytes' => strlen( $body ) ], false );
+	update_option(
+		'cic_adv_log',
+		[
+			'time'  => time(),
+			'ok'    => true,
+			'msg'   => count( $events ) . ' calendar entries read, ' . count( $busy ) . ' in the next ' . (int) $o['window'] . ' days',
+			'bytes' => strlen( $body ),
+		],
+		false
+	);
 	return $busy;
 }
 
@@ -107,15 +167,23 @@ function cic_adv_ranges( $s ) {
 		if ( preg_match( '/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*[-–—to ]+\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i', trim( $part ), $m ) ) {
 			$a = cic_adv_min( $m[1], $m[2] ?? 0, $m[3] ?? '' );
 			$b = cic_adv_min( $m[4], $m[5] ?? 0, $m[6] ?? '' );
-			if ( $b > $a ) $out[] = [ $a, $b ];
+			if ( $b > $a ) {
+$out[] = [ $a, $b ];
+			}
 		}
 	}
 	return $out;
 }
 function cic_adv_min( $h, $m, $ap ) {
-	$h = (int) $h; $m = (int) $m; $ap = strtolower( (string) $ap );
-	if ( $ap === 'pm' && $h < 12 ) $h += 12;
-	if ( $ap === 'am' && $h === 12 ) $h = 0;
+	$h = (int) $h;
+$m     = (int) $m;
+$ap    = strtolower( (string) $ap );
+	if ( $ap === 'pm' && $h < 12 ) {
+$h += 12;
+	}
+	if ( $ap === 'am' && $h === 12 ) {
+$h = 0;
+	}
 	return $h * 60 + $m;
 }
 
@@ -123,10 +191,14 @@ function cic_adv_min( $h, $m, $ap ) {
 function cic_adv_blocked_dates() {
 	$set = [];
 	foreach ( preg_split( '/\R/', (string) cic_adv_opts()['blocked'] ) as $line ) {
-		if ( ! preg_match_all( '/\d{4}-\d{2}-\d{2}/', $line, $m ) || ! $m[0] ) continue;
+		if ( ! preg_match_all( '/\d{4}-\d{2}-\d{2}/', $line, $m ) || ! $m[0] ) {
+continue;
+		}
 		$a = new DateTimeImmutable( $m[0][0], cic_adv_tz() );
 		$b = isset( $m[0][1] ) ? new DateTimeImmutable( $m[0][1], cic_adv_tz() ) : $a;
-		for ( $d = $a, $g = 0; $d <= $b && $g < 400; $d = $d->modify( '+1 day' ), $g++ ) $set[ $d->format( 'Y-m-d' ) ] = true;
+		for ( $d = $a, $g = 0; $d <= $b && $g < 400; $d = $d->modify( '+1 day' ), $g++ ) {
+$set[ $d->format( 'Y-m-d' ) ] = true;
+		}
 	}
 	return $set;
 }
@@ -134,12 +206,36 @@ function cic_adv_blocked_dates() {
 /** Pending + confirmed requests, as [start, end, status, id]. */
 function cic_adv_holds() {
 	// only holds that can still block a slot (past appointments don't), with their meta loaded in one query
-	$q = get_posts( [ 'post_type' => 'ci_adv_request', 'post_status' => 'private', 'numberposts' => -1, 'fields' => 'ids', 'no_found_rows' => true, 'meta_query' => [ 'relation' => 'AND',
-		[ 'key' => 'ci_status', 'value' => [ 'pending', 'confirmed' ], 'compare' => 'IN' ],
-		[ 'key' => 'ci_start', 'value' => time() - DAY_IN_SECONDS, 'compare' => '>=', 'type' => 'NUMERIC' ] ] ] );
-	if ( $q ) update_meta_cache( 'post', $q );
+	$q = get_posts(
+		[
+			'post_type'     => 'ci_adv_request',
+			'post_status'   => 'private',
+			'numberposts'   => -1,
+			'fields'        => 'ids',
+			'no_found_rows' => true,
+			'meta_query'    => [
+				'relation' => 'AND',
+				[
+					'key'     => 'ci_status',
+					'value'   => [ 'pending', 'confirmed' ],
+					'compare' => 'IN',
+				],
+				[
+					'key'     => 'ci_start',
+					'value'   => time() - DAY_IN_SECONDS,
+					'compare' => '>=',
+					'type'    => 'NUMERIC',
+				],
+			],
+		]
+	);
+	if ( $q ) {
+update_meta_cache( 'post', $q );
+	}
 	$out = [];
-	foreach ( $q as $id ) $out[] = [ (int) get_post_meta( $id, 'ci_start', true ), (int) get_post_meta( $id, 'ci_end', true ), get_post_meta( $id, 'ci_status', true ), $id ];
+	foreach ( $q as $id ) {
+$out[] = [ (int) get_post_meta( $id, 'ci_start', true ), (int) get_post_meta( $id, 'ci_end', true ), get_post_meta( $id, 'ci_status', true ), $id ];
+	}
 	return $out;
 }
 
@@ -149,76 +245,138 @@ function cic_adv_holds() {
  */
 function cic_adv_slots( $for_admin = false ) {
 	cic_adv_expire_pending_throttled();
-	$o      = cic_adv_opts();
-	$tz     = cic_adv_tz();
-	$busy   = cic_adv_fetch();
-	$feedok = ! is_wp_error( $busy );
-	$busy   = $feedok ? $busy : [];
-	$block  = array_map( 'strtoupper', (array) $o['block'] );
-	$busy   = array_values( array_filter( $busy, fn( $b ) => in_array( $b[2], $block, true ) ) );
-	$holds  = cic_adv_holds();
-	$bdates = cic_adv_blocked_dates();
-	$len    = max( 10, (int) $o['length'] ) * 60;
-	$step   = max( 5, (int) $o['step'] ) * 60;
-	$buf    = max( 0, (int) $o['buffer'] ) * 60;
+	$o        = cic_adv_opts();
+	$tz       = cic_adv_tz();
+	$busy     = cic_adv_fetch();
+	$feedok   = ! is_wp_error( $busy );
+	$busy     = $feedok ? $busy : [];
+	$block    = array_map( 'strtoupper', (array) $o['block'] );
+	$busy     = array_values( array_filter( $busy, fn( $b ) => in_array( $b[2], $block, true ) ) );
+	$holds    = cic_adv_holds();
+	$bdates   = cic_adv_blocked_dates();
+	$len      = max( 10, (int) $o['length'] ) * 60;
+	$step     = max( 5, (int) $o['step'] ) * 60;
+	$buf      = max( 0, (int) $o['buffer'] ) * 60;
 	$earliest = time() + max( 0, (int) $o['lead'] ) * HOUR_IN_SECONDS;
-	$today  = new DateTimeImmutable( 'today', $tz );
-	$days   = [];
+	$today    = new DateTimeImmutable( 'today', $tz );
+	$days     = [];
 	for ( $i = 0; $i < max( 1, (int) $o['window'] ); $i++ ) {
 		$d      = $today->modify( '+' . $i . ' day' );
 		$ranges = cic_adv_ranges( $o['hours'][ (int) $d->format( 'N' ) ] ?? '' );
-		if ( ! $ranges ) continue;
-		$ymd    = $d->format( 'Y-m-d' );
-		$dayStart = $d->getTimestamp(); $dayEnd = $d->modify( '+1 day' )->getTimestamp();
-		$taken  = count( array_filter( $holds, fn( $h ) => $h[0] >= $dayStart && $h[0] < $dayEnd ) );
-		$full   = (int) $o['daily'] > 0 && $taken >= (int) $o['daily'];
-		$slots  = [];
+		if ( ! $ranges ) {
+continue;
+		}
+		$ymd      = $d->format( 'Y-m-d' );
+		$dayStart = $d->getTimestamp();
+$dayEnd           = $d->modify( '+1 day' )->getTimestamp();
+		$taken    = count( array_filter( $holds, fn( $h ) => $h[0] >= $dayStart && $h[0] < $dayEnd ) );
+		$full     = (int) $o['daily'] > 0 && $taken >= (int) $o['daily'];
+		$slots    = [];
 		foreach ( $ranges as [ $a, $b ] ) {
 			for ( $m = $a; $m + $len / 60 <= $b; $m += $step / 60 ) {
-				$s = $d->setTime( intdiv( $m, 60 ), $m % 60 )->getTimestamp();
-				$e = $s + $len;
+				$s      = $d->setTime( intdiv( $m, 60 ), $m % 60 )->getTimestamp();
+				$e      = $s + $len;
 				$status = 'open';
-				if ( isset( $bdates[ $ymd ] ) ) $status = 'blocked';
-				elseif ( $s < $earliest ) $status = 'soon';
-				else {
-					foreach ( $holds as $h ) if ( $s < $h[1] + $buf && $e > $h[0] - $buf ) { $status = $h[2]; break; }
-					if ( $status === 'open' ) foreach ( $busy as $bz ) if ( $s < $bz[1] + $buf && $e > $bz[0] - $buf ) { $status = 'busy'; break; }
-					if ( $status === 'open' && $full ) $status = 'full';
+				if ( isset( $bdates[ $ymd ] ) ) {
+$status = 'blocked';
+				} elseif ( $s < $earliest ) {
+$status = 'soon';
+				} else {
+					foreach ( $holds as $h ) {
+if ( $s < $h[1] + $buf && $e > $h[0] - $buf ) {
+$status = $h[2];
+break; }
+					}
+					if ( $status === 'open' ) {
+foreach ( $busy as $bz ) {
+if ( $s < $bz[1] + $buf && $e > $bz[0] - $buf ) {
+$status = 'busy';
+break; }
+					}
+					}
+					if ( $status === 'open' && $full ) {
+$status = 'full';
+					}
 				}
-				$slots[] = [ 'ts' => $s, 'end' => $e, 'label' => str_replace( ':00', '', wp_date( 'g:i a', $s, $tz ) ), 'status' => $status ];
+				$slots[] = [
+					'ts'     => $s,
+					'end'    => $e,
+					'label'  => str_replace( ':00', '', wp_date( 'g:i a', $s, $tz ) ),
+					'status' => $status,
+				];
 			}
 		}
-		if ( ! $for_admin && isset( $bdates[ $ymd ] ) ) continue;
-		$days[] = [ 'date' => $ymd, 'label' => wp_date( 'D, M j', $d->getTimestamp(), $tz ), 'dow' => wp_date( 'l', $d->getTimestamp(), $tz ), 'slots' => $slots ];
+		if ( ! $for_admin && isset( $bdates[ $ymd ] ) ) {
+continue;
+		}
+		$days[] = [
+			'date'  => $ymd,
+			'label' => wp_date( 'D, M j', $d->getTimestamp(), $tz ),
+			'dow'   => wp_date( 'l', $d->getTimestamp(), $tz ),
+			'slots' => $slots,
+		];
 	}
-	return [ 'days' => $days, 'feed_ok' => $feedok ];
+	return [
+		'days'    => $days,
+		'feed_ok' => $feedok,
+	];
 }
 
 function cic_adv_topics() {
 	return array_values( array_filter( array_map( 'trim', preg_split( '/\R/', (string) cic_adv_opts()['topics'] ) ) ) );
 }
 function cic_adv_formats() {
-	$o = cic_adv_opts(); $f = [];
-	if ( $o['in_person'] ) $f[] = [ 'key' => 'in-person', 'label' => 'In person', 'detail' => $o['room'] ];
-	if ( $o['virtual'] ) $f[] = [ 'key' => 'virtual', 'label' => 'Virtual', 'detail' => 'Video call link sent with the invite' ];
+	$o = cic_adv_opts();
+$f     = [];
+	if ( $o['in_person'] ) {
+$f[] = [
+	'key'    => 'in-person',
+	'label'  => 'In person',
+	'detail' => $o['room'],
+];
+	}
+	if ( $o['virtual'] ) {
+$f[] = [
+	'key'    => 'virtual',
+	'label'  => 'Virtual',
+	'detail' => 'Video call link sent with the invite',
+];
+	}
 	return $f;
 }
 
 /** Data for the front end (slots without internal statuses). */
 function cic_adv_public() {
-	$o = cic_adv_opts(); $sl = cic_adv_slots();
+	$o = cic_adv_opts();
+$sl    = cic_adv_slots();
 	// Only open times leave the server: busy, held and too-soon slots (and days with none open) aren't shown or sent.
 	$days = [];
 	foreach ( $sl['days'] as $d ) {
 		$open = array_values( array_filter( $d['slots'], fn( $s ) => $s['status'] === 'open' ) );
-		if ( ! $open ) continue;
-		$d['slots'] = array_map( fn( $s ) => [ 'ts' => $s['ts'], 'label' => $s['label'], 'open' => true ], $open );
-		$days[] = $d;
+		if ( ! $open ) {
+continue;
+		}
+		$d['slots'] = array_map(
+			fn( $s ) => [
+				'ts'    => $s['ts'],
+				'label' => $s['label'],
+				'open'  => true,
+			],
+			$open
+		);
+		$days[]     = $d;
 	}
 	return [
-		'days' => $days, 'feedOk' => $sl['feed_ok'], 'length' => (int) $o['length'], 'adviser' => $o['adviser'],
-		'topics' => cic_adv_topics(), 'formats' => cic_adv_formats(), 'illinoisOnly' => (bool) $o['illinois'],
-		'backup' => $o['backup'], 'lead' => (int) $o['lead'], 'window' => (int) $o['window'],
+		'days'         => $days,
+		'feedOk'       => $sl['feed_ok'],
+		'length'       => (int) $o['length'],
+		'adviser'      => $o['adviser'],
+		'topics'       => cic_adv_topics(),
+		'formats'      => cic_adv_formats(),
+		'illinoisOnly' => (bool) $o['illinois'],
+		'backup'       => $o['backup'],
+		'lead'         => (int) $o['lead'],
+		'window'       => (int) $o['window'],
 	];
 }
 
@@ -226,12 +384,25 @@ function cic_adv_public() {
 
 function cic_adv_req( $id ) {
 	$p = get_post( $id );
-	if ( ! $p || $p->post_type !== 'ci_adv_request' ) return null;
+	if ( ! $p || $p->post_type !== 'ci_adv_request' ) {
+return null;
+	}
 	$g = fn( $k ) => get_post_meta( $id, 'ci_' . $k, true );
 	return [
-		'id' => (int) $id, 'start' => (int) $g( 'start' ), 'end' => (int) $g( 'end' ), 'status' => $g( 'status' ), 'name' => $g( 'name' ),
-		'email' => $g( 'email' ), 'major' => $g( 'major' ), 'year' => $g( 'year' ), 'topic' => $g( 'topic' ), 'format' => $g( 'format' ),
-		'notes' => $g( 'notes' ), 'created' => (int) $g( 'created' ), 'seq' => (int) $g( 'seq' ), 'reply' => $g( 'reply' ),
+		'id'      => (int) $id,
+		'start'   => (int) $g( 'start' ),
+		'end'     => (int) $g( 'end' ),
+		'status'  => $g( 'status' ),
+		'name'    => $g( 'name' ),
+		'email'   => $g( 'email' ),
+		'major'   => $g( 'major' ),
+		'year'    => $g( 'year' ),
+		'topic'   => $g( 'topic' ),
+		'format'  => $g( 'format' ),
+		'notes'   => $g( 'notes' ),
+		'created' => (int) $g( 'created' ),
+		'seq'     => (int) $g( 'seq' ),
+		'reply'   => $g( 'reply' ),
 	];
 }
 
@@ -244,13 +415,22 @@ function cic_adv_when( $r ) {
 function cic_adv_link( $id, $action ) {
 	$r   = cic_adv_req( $id );
 	$sig = cic_sign( $action . '|' . $id . '|' . ( $r['created'] ?? 0 ) );
-	return add_query_arg( [ 'cic_adv' => $action, 'r' => $id, 's' => $sig ], home_url( '/' ) );
+	return add_query_arg(
+		[
+			'cic_adv' => $action,
+			'r'       => $id,
+			's'       => $sig,
+		],
+		home_url( '/' )
+	);
 }
 
 /** Create a pending request after re-checking the slot. Returns request id or WP_Error. */
 function cic_adv_create( $in ) {
 	// one booking at a time: the slot check and the insert must not interleave with another request's
-	if ( ! cic_lock( 'adv_book', 10 ) ) return new WP_Error( 'cic_busy', 'Lots of requests right now. Please try again in a moment.', [ 'status' => 503 ] );
+	if ( ! cic_lock( 'adv_book', 10 ) ) {
+return new WP_Error( 'cic_busy', 'Lots of requests right now. Please try again in a moment.', [ 'status' => 503 ] );
+	}
 	try {
 		return cic_adv_create_locked( $in );
 	} finally {
@@ -259,31 +439,59 @@ function cic_adv_create( $in ) {
 }
 
 function cic_adv_create_locked( $in ) {
-	$o  = cic_adv_opts();
-	$ts = (int) ( $in['ts'] ?? 0 );
+	$o    = cic_adv_opts();
+	$ts   = (int) ( $in['ts'] ?? 0 );
 	$slot = null;
-	foreach ( cic_adv_slots()['days'] as $d ) foreach ( $d['slots'] as $s ) if ( $s['ts'] === $ts ) $slot = $s;
-	if ( ! $slot ) return new WP_Error( 'cic_slot', 'That time isn\'t offered. Please pick another.', [ 'status' => 409 ] );
-	if ( $slot['status'] !== 'open' ) return new WP_Error( 'cic_slot', 'Someone just requested that time, or it\'s no longer free. Please pick another.', [ 'status' => 409 ] );
-	$id = wp_insert_post( [
-		'post_type' => 'ci_adv_request', 'post_status' => 'private',
-		'post_title' => sanitize_text_field( $in['name'] ) . ' · ' . wp_date( 'M j, g:i a', $ts, cic_adv_tz() ),
-	], true );
-	if ( is_wp_error( $id ) ) return $id;
+	foreach ( cic_adv_slots()['days'] as $d ) {
+foreach ( $d['slots'] as $s ) {
+if ( $s['ts'] === $ts ) {
+$slot = $s;
+	}
+	}
+	}
+	if ( ! $slot ) {
+return new WP_Error( 'cic_slot', 'That time isn\'t offered. Please pick another.', [ 'status' => 409 ] );
+	}
+	if ( $slot['status'] !== 'open' ) {
+return new WP_Error( 'cic_slot', 'Someone just requested that time, or it\'s no longer free. Please pick another.', [ 'status' => 409 ] );
+	}
+	$id = wp_insert_post(
+		[
+			'post_type'   => 'ci_adv_request',
+			'post_status' => 'private',
+			'post_title'  => sanitize_text_field( $in['name'] ) . ' · ' . wp_date( 'M j, g:i a', $ts, cic_adv_tz() ),
+		],
+		true
+	);
+	if ( is_wp_error( $id ) ) {
+return $id;
+	}
 	$meta = [
-		'start' => $ts, 'end' => $slot['end'], 'status' => 'pending', 'created' => time(), 'seq' => 0,
-		'name' => sanitize_text_field( $in['name'] ), 'email' => sanitize_email( $in['email'] ), 'major' => sanitize_text_field( $in['major'] ?? '' ),
-		'year' => sanitize_text_field( $in['year'] ?? '' ), 'topic' => sanitize_text_field( $in['topic'] ?? '' ), 'format' => sanitize_text_field( $in['format'] ?? '' ),
-		'notes' => mb_substr( sanitize_textarea_field( (string) ( $in['notes'] ?? '' ) ), 0, 2000 ),
+		'start'   => $ts,
+		'end'     => $slot['end'],
+		'status'  => 'pending',
+		'created' => time(),
+		'seq'     => 0,
+		'name'    => sanitize_text_field( $in['name'] ),
+		'email'   => sanitize_email( $in['email'] ),
+		'major'   => sanitize_text_field( $in['major'] ?? '' ),
+		'year'    => sanitize_text_field( $in['year'] ?? '' ),
+		'topic'   => sanitize_text_field( $in['topic'] ?? '' ),
+		'format'  => sanitize_text_field( $in['format'] ?? '' ),
+		'notes'   => mb_substr( sanitize_textarea_field( (string) ( $in['notes'] ?? '' ) ), 0, 2000 ),
 	];
-	foreach ( $meta as $k => $v ) update_post_meta( $id, 'ci_' . $k, $v );
+	foreach ( $meta as $k => $v ) {
+update_post_meta( $id, 'ci_' . $k, $v );
+	}
 	cic_adv_mail_new( $id );
 	return $id;
 }
 
 function cic_adv_set_status( $id, $status, $reply = '' ) {
 	// an adviser confirming while the student cancels (or expiry runs) must not both pass the check below
-	if ( ! cic_lock( 'adv_req_' . (int) $id, 10 ) ) return new WP_Error( 'cic_busy', 'This request is being updated. Please try again in a moment.' );
+	if ( ! cic_lock( 'adv_req_' . (int) $id, 10 ) ) {
+return new WP_Error( 'cic_busy', 'This request is being updated. Please try again in a moment.' );
+	}
 	try {
 		wp_cache_delete( (int) $id, 'post_meta' ); // read the status as it is now, not as this request first saw it
 		return cic_adv_set_status_locked( $id, $status, $reply );
@@ -294,29 +502,45 @@ function cic_adv_set_status( $id, $status, $reply = '' ) {
 
 function cic_adv_set_status_locked( $id, $status, $reply = '' ) {
 	$r = cic_adv_req( $id );
-	if ( ! $r ) return new WP_Error( 'cic_none', 'Request not found.' );
+	if ( ! $r ) {
+return new WP_Error( 'cic_none', 'Request not found.' );
+	}
 	$allowed = [
 		'confirmed' => [ 'pending' ],
 		'declined'  => [ 'pending' ],
 		'expired'   => [ 'pending' ],
 		'cancelled' => [ 'pending', 'confirmed' ],
 	];
-	if ( ! in_array( $r['status'], $allowed[ $status ] ?? [], true ) ) return new WP_Error( 'cic_state', 'This request is already ' . $r['status'] . '.' );
+	if ( ! in_array( $r['status'], $allowed[ $status ] ?? [], true ) ) {
+return new WP_Error( 'cic_state', 'This request is already ' . $r['status'] . '.' );
+	}
 	update_post_meta( $id, 'ci_status', $status );
 	update_post_meta( $id, 'ci_decided', time() );
-	if ( $reply !== '' ) update_post_meta( $id, 'ci_reply', sanitize_textarea_field( $reply ) );
+	if ( $reply !== '' ) {
+update_post_meta( $id, 'ci_reply', sanitize_textarea_field( $reply ) );
+	}
 	$was = $r['status'];
 	$r   = cic_adv_req( $id );
-	if ( $status === 'confirmed' ) cic_adv_mail_confirmed( $r );
-	if ( $status === 'declined' ) cic_adv_mail_declined( $r );
-	if ( $status === 'expired' ) cic_adv_mail_expired( $r );
-	if ( $status === 'cancelled' ) cic_adv_mail_cancelled( $r, $was );
+	if ( $status === 'confirmed' ) {
+cic_adv_mail_confirmed( $r );
+	}
+	if ( $status === 'declined' ) {
+cic_adv_mail_declined( $r );
+	}
+	if ( $status === 'expired' ) {
+cic_adv_mail_expired( $r );
+	}
+	if ( $status === 'cancelled' ) {
+cic_adv_mail_cancelled( $r, $was );
+	}
 	return true;
 }
 
 /** Run the release check at most once a minute outside cron (WordPress Cron only runs on visits). */
 function cic_adv_expire_pending_throttled() {
-	if ( get_transient( 'cic_adv_expiry_ran' ) ) return;
+	if ( get_transient( 'cic_adv_expiry_ran' ) ) {
+return;
+	}
 	set_transient( 'cic_adv_expiry_ran', 1, MINUTE_IN_SECONDS );
 	cic_adv_expire_pending();
 }
@@ -324,16 +548,46 @@ function cic_adv_expire_pending_throttled() {
 /** Cron: release pending requests nobody answered. Also deletes old requests after the retention period. */
 function cic_adv_expire_pending() {
 	$o   = cic_adv_opts();
-	$ids = get_posts( [ 'post_type' => 'ci_adv_request', 'post_status' => 'private', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'ci_status', 'meta_value' => 'pending' ] );
-	if ( $ids ) update_meta_cache( 'post', $ids );
+	$ids = get_posts(
+		[
+			'post_type'   => 'ci_adv_request',
+			'post_status' => 'private',
+			'numberposts' => -1,
+			'fields'      => 'ids',
+			'meta_key'    => 'ci_status',
+			'meta_value'  => 'pending',
+		]
+	);
+	if ( $ids ) {
+update_meta_cache( 'post', $ids );
+	}
 	foreach ( $ids as $id ) {
 		$r = cic_adv_req( $id );
-		if ( time() > $r['created'] + (int) $o['expiry'] * HOUR_IN_SECONDS || time() > $r['start'] - (int) $o['release'] * HOUR_IN_SECONDS ) cic_adv_set_status( $id, 'expired' );
+		if ( time() > $r['created'] + (int) $o['expiry'] * HOUR_IN_SECONDS || time() > $r['start'] - (int) $o['release'] * HOUR_IN_SECONDS ) {
+cic_adv_set_status( $id, 'expired' );
+		}
 	}
 	if ( (int) $o['retention'] > 0 && ! get_transient( 'cic_adv_purged' ) ) {
 		set_transient( 'cic_adv_purged', 1, DAY_IN_SECONDS );
-		$old = get_posts( [ 'post_type' => 'ci_adv_request', 'post_status' => 'private', 'numberposts' => 200, 'fields' => 'ids', 'meta_query' => [ [ 'key' => 'ci_start', 'value' => time() - (int) $o['retention'] * DAY_IN_SECONDS, 'compare' => '<', 'type' => 'NUMERIC' ] ] ] );
-		foreach ( $old as $id ) wp_delete_post( $id, true );
+		$old = get_posts(
+			[
+				'post_type'   => 'ci_adv_request',
+				'post_status' => 'private',
+				'numberposts' => 200,
+				'fields'      => 'ids',
+				'meta_query'  => [
+					[
+						'key'     => 'ci_start',
+						'value'   => time() - (int) $o['retention'] * DAY_IN_SECONDS,
+						'compare' => '<',
+						'type'    => 'NUMERIC',
+					],
+				],
+			]
+		);
+		foreach ( $old as $id ) {
+wp_delete_post( $id, true );
+		}
 	}
 }
 
@@ -345,16 +599,27 @@ function cic_ics_escape( $s ) {
 	return str_replace( [ '\\', ';', ',', "\n" ], [ '\\\\', '\;', '\,', '\n' ], $s );
 }
 /** Parameter values (CN=…) are quoted, not backslash-escaped. */
-function cic_ics_param( $s ) { return '"' . str_replace( [ '"', "\r", "\n" ], [ "'", ' ', ' ' ], (string) $s ) . '"'; }
+function cic_ics_param( $s ) {
+return '"' . str_replace( [ '"', "\r", "\n" ], [ "'", ' ', ' ' ], (string) $s ) . '"'; }
 function cic_ics_fold( $line ) {
-	$out = ''; while ( strlen( $line ) > 74 ) { $cut = 74; while ( $cut > 0 && ( ord( $line[ $cut ] ) & 0xC0 ) === 0x80 ) $cut--; $out .= substr( $line, 0, $cut ) . "\r\n "; $line = substr( $line, $cut ); }
+	$out = '';
+while ( strlen( $line ) > 74 ) {
+$cut = 74;
+while ( $cut > 0 && ( ord( $line[ $cut ] ) & 0xC0 ) === 0x80 ) {
+$cut--;
+	} $out .= substr( $line, 0, $cut ) . "\r\n ";
+$line       = substr( $line, $cut ); }
 	return $out . $line;
 }
 
 /** Who invites come from: Advising "Invites come from", else Site Settings "Emails come from", else the adviser. */
 function cic_adv_org() {
-	$o = cic_adv_opts(); $f = (array) get_option( 'cic_mail_from', [] );
-	return [ 'email' => $o['from_email'] ?: ( $f['email'] ?? '' ) ?: $o['notify'], 'name' => $o['from_name'] ?: ( $f['name'] ?? '' ) ?: $o['adviser'] ];
+	$o = cic_adv_opts();
+$f     = (array) get_option( 'cic_mail_from', [] );
+	return [
+		'email' => $o['from_email'] ?: ( $f['email'] ?? '' ) ?: $o['notify'],
+		'name'  => $o['from_name'] ?: ( $f['name'] ?? '' ) ?: $o['adviser'],
+	];
 }
 /** True when the adviser is also the organizer (invites come from the adviser's own address). */
 function cic_adv_self() {
@@ -375,7 +640,11 @@ function cic_adv_ics( $r, $method = 'REQUEST' ) {
 	$desc  = "Career advising with {$o['adviser']}\nStudent: {$r['name']} ({$r['email']})\nMajor: {$r['major']}  Year: {$r['year']}\nTopic: {$r['topic']}\nFormat: {$fmt}" . ( $r['notes'] ? "\nNotes: {$r['notes']}" : '' ) . ( $r['format'] === 'virtual' && $o['vlink'] ? "\nJoin: {$o['vlink']}" : '' );
 	$u     = fn( $ts ) => gmdate( 'Ymd\THis\Z', $ts );
 	$lines = [
-		'BEGIN:VCALENDAR', 'PRODID:-//Careers & Industry//Advising//EN', 'VERSION:2.0', 'CALSCALE:GREGORIAN', 'METHOD:' . $method,
+		'BEGIN:VCALENDAR',
+		'PRODID:-//Careers & Industry//Advising//EN',
+		'VERSION:2.0',
+		'CALSCALE:GREGORIAN',
+		'METHOD:' . $method,
 		'BEGIN:VEVENT',
 		'UID:advising-' . $r['id'] . '-' . $r['created'] . '@' . $host,
 		'SEQUENCE:' . (int) $r['seq'],
@@ -389,12 +658,19 @@ function cic_adv_ics( $r, $method = 'REQUEST' ) {
 		'@@ATTENDEES@@',
 		'STATUS:' . ( $method === 'CANCEL' ? 'CANCELLED' : 'CONFIRMED' ),
 		'TRANSP:OPAQUE',
-		'BEGIN:VALARM', 'TRIGGER:-PT30M', 'ACTION:DISPLAY', 'DESCRIPTION:Career advising', 'END:VALARM',
-		'END:VEVENT', 'END:VCALENDAR',
+		'BEGIN:VALARM',
+		'TRIGGER:-PT30M',
+		'ACTION:DISPLAY',
+		'DESCRIPTION:Career advising',
+		'END:VALARM',
+		'END:VEVENT',
+		'END:VCALENDAR',
 	];
-	$att = [];
+	$att   = [];
 	if ( $method !== 'PUBLISH' ) {
-		if ( ! cic_adv_self() ) $att[] = 'ATTENDEE;CN=' . cic_ics_param( $o['adviser'] ) . ';ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:' . $o['notify'];
+		if ( ! cic_adv_self() ) {
+$att[] = 'ATTENDEE;CN=' . cic_ics_param( $o['adviser'] ) . ';ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:' . $o['notify'];
+		}
 		$att[] = 'ATTENDEE;CN=' . cic_ics_param( $r['name'] ) . ';ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:' . $r['email'];
 	}
 	$i = array_search( '@@ATTENDEES@@', $lines, true );
@@ -405,141 +681,299 @@ function cic_adv_ics( $r, $method = 'REQUEST' ) {
 /* ---------- Emails ---------- */
 
 function cic_adv_details_html( $r ) {
-	$fmt = $r['format'] === 'virtual' ? 'Virtual' : 'In person';
-	$rows = [ 'When' => cic_adv_when( $r ), 'Student' => $r['name'] . ' · ' . $r['email'], 'Major / year' => trim( $r['major'] . ' · ' . $r['year'], ' ·' ), 'Topic' => $r['topic'], 'Format' => $fmt, 'Notes' => $r['notes'] ];
-	$h = '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:12px 0 16px;border-top:2px solid #13294B;">';
-	foreach ( $rows as $k => $v ) if ( $v !== '' ) $h .= '<tr><td style="padding:8px 12px 8px 0;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#C84500;font-weight:bold;vertical-align:top;white-space:nowrap;">' . esc_html( $k ) . '</td><td style="padding:8px 0;border-bottom:1px solid #CDD2DA;">' . nl2br( esc_html( $v ) ) . '</td></tr>';
+	$fmt  = $r['format'] === 'virtual' ? 'Virtual' : 'In person';
+	$rows = [
+		'When'         => cic_adv_when( $r ),
+		'Student'      => $r['name'] . ' · ' . $r['email'],
+		'Major / year' => trim( $r['major'] . ' · ' . $r['year'], ' ·' ),
+		'Topic'        => $r['topic'],
+		'Format'       => $fmt,
+		'Notes'        => $r['notes'],
+	];
+	$h    = '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:12px 0 16px;border-top:2px solid #13294B;">';
+	foreach ( $rows as $k => $v ) {
+if ( $v !== '' ) {
+$h .= '<tr><td style="padding:8px 12px 8px 0;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#C84500;font-weight:bold;vertical-align:top;white-space:nowrap;">' . esc_html( $k ) . '</td><td style="padding:8px 0;border-bottom:1px solid #CDD2DA;">' . nl2br( esc_html( $v ) ) . '</td></tr>';
+	}
+	}
 	return $h . '</table>';
 }
 
 function cic_adv_mail_new( $id ) {
-	$r = cic_adv_req( $id ); $o = cic_adv_opts();
+	$r     = cic_adv_req( $id );
+$o         = cic_adv_opts();
 	$admin = admin_url( 'admin.php?page=cic-advising#requests' );
-	cic_mail( $o['notify'], 'Advising request: ' . $r['name'] . ', ' . wp_date( 'D M j, g:i a', $r['start'], cic_adv_tz() ),
+	cic_mail(
+		$o['notify'],
+		'Advising request: ' . $r['name'] . ', ' . wp_date( 'D M j, g:i a', $r['start'], cic_adv_tz() ),
 		'<p style="margin:0 0 6px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">New advising request</p><p style="margin:0;">The time is held as pending until you answer. It\'s released automatically after ' . (int) $o['expiry'] . ' hours.</p>'
 		. cic_adv_details_html( $r )
 		. cic_mail_button( cic_adv_link( $id, 'confirm' ), 'Confirm and send invite', true ) . cic_mail_button( cic_adv_link( $id, 'decline' ), 'Decline' )
 		. '<p style="margin:16px 0 0;font-size:13px;color:#34476A;">Or manage it in <a href="' . esc_url( $admin ) . '" style="color:#C84500;">Advising requests</a>.</p>',
-		[ 'reply_to' => $r['email'] ] );
-	cic_mail( $r['email'], 'We got your advising request',
+		[ 'reply_to' => $r['email'] ]
+	);
+	cic_mail(
+		$r['email'],
+		'We got your advising request',
 		'<p style="margin:0 0 6px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">Request received, ' . esc_html( strtok( $r['name'], ' ' ) ) . '.</p><p style="margin:0;">Your time is held while ' . esc_html( $o['adviser'] ) . ' confirms it. <b>It isn\'t confirmed yet.</b> You\'ll get a calendar invite once it is.</p>'
 		. cic_adv_details_html( $r )
-		. '<p style="margin:0;font-size:13px;color:#34476A;">Can\'t make it? <a href="' . esc_url( cic_adv_link( $id, 'cancel' ) ) . '" style="color:#C84500;">Cancel this request</a>.</p>' );
+		. '<p style="margin:0;font-size:13px;color:#34476A;">Can\'t make it? <a href="' . esc_url( cic_adv_link( $id, 'cancel' ) ) . '" style="color:#C84500;">Cancel this request</a>.</p>'
+	);
 }
 
 function cic_adv_mail_confirmed( $r ) {
-	$o = cic_adv_opts(); $ics = cic_adv_ics( $r, 'REQUEST' );
+	$o    = cic_adv_opts();
+$ics      = cic_adv_ics( $r, 'REQUEST' );
 	$join = $r['format'] === 'virtual' && $o['vlink'] ? '<p style="margin:0 0 12px;">Join: <a href="' . esc_url( $o['vlink'] ) . '" style="color:#C84500;">' . esc_html( $o['vlink'] ) . '</a></p>' : '';
-	cic_mail( $r['email'], 'Confirmed: career advising ' . wp_date( 'D M j, g:i a', $r['start'], cic_adv_tz() ),
+	cic_mail(
+		$r['email'],
+		'Confirmed: career advising ' . wp_date( 'D M j, g:i a', $r['start'], cic_adv_tz() ),
 		'<p style="margin:0 0 6px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">You\'re booked.</p><p style="margin:0;">Accept the attached invite to add it to your calendar.</p>' . cic_adv_details_html( $r ) . $join
 		. '<p style="margin:0;font-size:13px;color:#34476A;">Need to cancel? <a href="' . esc_url( cic_adv_link( $r['id'], 'cancel' ) ) . '" style="color:#C84500;">Cancel this appointment</a>.</p>',
-		[ 'ical' => $ics, 'ical_method' => 'REQUEST' ] );
+		[
+			'ical'        => $ics,
+			'ical_method' => 'REQUEST',
+		]
+	);
 	if ( cic_adv_self() ) {
 		// You're the organizer: an invite to yourself is unreliable in Outlook, so you get an "add to calendar" event.
-		cic_mail( $o['notify'], 'Add to calendar: ' . $r['name'] . ', ' . wp_date( 'D M j, g:i a', $r['start'], cic_adv_tz() ),
+		cic_mail(
+			$o['notify'],
+			'Add to calendar: ' . $r['name'] . ', ' . wp_date( 'D M j, g:i a', $r['start'], cic_adv_tz() ),
 			'<p style="margin:0 0 6px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">Confirmed</p><p style="margin:0;">The invite went to ' . esc_html( $r['name'] ) . ' from you. Open the attached event and add it to your calendar so the time shows as busy.</p>' . cic_adv_details_html( $r ),
-			[ 'ical' => cic_adv_ics( $r, 'PUBLISH' ), 'ical_method' => 'PUBLISH', 'reply_to' => $r['email'] ] );
+			[
+				'ical'        => cic_adv_ics( $r, 'PUBLISH' ),
+				'ical_method' => 'PUBLISH',
+				'reply_to'    => $r['email'],
+			]
+		);
 	} else {
-		cic_mail( $o['notify'], 'Invite: ' . $r['name'] . ', ' . wp_date( 'D M j, g:i a', $r['start'], cic_adv_tz() ),
+		cic_mail(
+			$o['notify'],
+			'Invite: ' . $r['name'] . ', ' . wp_date( 'D M j, g:i a', $r['start'], cic_adv_tz() ),
 			'<p style="margin:0 0 6px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">Confirmed</p><p style="margin:0;">Accept the attached invite so the time shows as busy on your calendar.</p>' . cic_adv_details_html( $r ),
-			[ 'ical' => $ics, 'ical_method' => 'REQUEST', 'reply_to' => $r['email'] ] );
+			[
+				'ical'        => $ics,
+				'ical_method' => 'REQUEST',
+				'reply_to'    => $r['email'],
+			]
+		);
 	}
 }
 
 function cic_adv_mail_declined( $r ) {
 	$url = function_exists( 'ci_page_url' ) ? ci_page_url( 'advising' ) : home_url( '/' );
-	cic_mail( $r['email'], 'About your advising request',
+	cic_mail(
+		$r['email'],
+		'About your advising request',
 		'<p style="margin:0 0 6px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">That time didn\'t work.</p><p style="margin:0 0 12px;">Sorry, ' . esc_html( cic_adv_opts()['adviser'] ) . ' can\'t meet at ' . esc_html( cic_adv_when( $r ) ) . '.</p>'
 		. ( $r['reply'] ? '<p style="margin:0 0 12px;padding:12px 14px;background:#FFE3D2;">' . nl2br( esc_html( $r['reply'] ) ) . '</p>' : '' )
-		. cic_mail_button( $url, 'Pick another time', true ) );
+		. cic_mail_button( $url, 'Pick another time', true )
+	);
 }
 
 function cic_adv_mail_expired( $r ) {
 	$url = function_exists( 'ci_page_url' ) ? ci_page_url( 'advising' ) : home_url( '/' );
-	cic_mail( $r['email'], 'Your advising request expired',
-		'<p style="margin:0 0 12px;">We couldn\'t confirm ' . esc_html( cic_adv_when( $r ) ) . ' in time, so the hold was released.</p>' . cic_mail_button( $url, 'Pick another time', true ) );
-	cic_mail( cic_adv_opts()['notify'], 'Expired: ' . $r['name'] . ', ' . wp_date( 'D M j, g:i a', $r['start'], cic_adv_tz() ),
-		'<p style="margin:0;">This request wasn\'t answered in time and was released. The student was told to pick another time.</p>' . cic_adv_details_html( $r ) );
+	cic_mail(
+		$r['email'],
+		'Your advising request expired',
+		'<p style="margin:0 0 12px;">We couldn\'t confirm ' . esc_html( cic_adv_when( $r ) ) . ' in time, so the hold was released.</p>' . cic_mail_button( $url, 'Pick another time', true )
+	);
+	cic_mail(
+		cic_adv_opts()['notify'],
+		'Expired: ' . $r['name'] . ', ' . wp_date( 'D M j, g:i a', $r['start'], cic_adv_tz() ),
+		'<p style="margin:0;">This request wasn\'t answered in time and was released. The student was told to pick another time.</p>' . cic_adv_details_html( $r )
+	);
 }
 
 function cic_adv_mail_cancelled( $r, $was ) {
-	$o = cic_adv_opts();
-	$args = $was === 'confirmed' ? [ 'ical' => cic_adv_ics( array_merge( $r, [ 'seq' => $r['seq'] + 1 ] ), 'CANCEL' ), 'ical_method' => 'CANCEL' ] : [];
-	cic_mail( $r['email'], 'Cancelled: career advising ' . wp_date( 'D M j', $r['start'], cic_adv_tz() ),
-		'<p style="margin:0 0 12px;">Your advising appointment for ' . esc_html( cic_adv_when( $r ) ) . ' is cancelled.</p>' . ( $r['reply'] ? '<p style="margin:0 0 12px;padding:12px 14px;background:#FFE3D2;">' . nl2br( esc_html( $r['reply'] ) ) . '</p>' : '' ), $args );
+	$o    = cic_adv_opts();
+	$args = $was === 'confirmed' ? [
+		'ical'        => cic_adv_ics( array_merge( $r, [ 'seq' => $r['seq'] + 1 ] ), 'CANCEL' ),
+		'ical_method' => 'CANCEL',
+	] : [];
+	cic_mail(
+		$r['email'],
+		'Cancelled: career advising ' . wp_date( 'D M j', $r['start'], cic_adv_tz() ),
+		'<p style="margin:0 0 12px;">Your advising appointment for ' . esc_html( cic_adv_when( $r ) ) . ' is cancelled.</p>' . ( $r['reply'] ? '<p style="margin:0 0 12px;padding:12px 14px;background:#FFE3D2;">' . nl2br( esc_html( $r['reply'] ) ) . '</p>' : '' ),
+		$args
+	);
 	$mine = ( $was === 'confirmed' && cic_adv_self() ) ? '<p style="margin:0;">This appointment was cancelled, and ' . esc_html( $r['name'] ) . ' got a cancellation. Delete it from your calendar.</p>' : '<p style="margin:0;">This appointment was cancelled.</p>';
 	cic_mail( $o['notify'], 'Cancelled: ' . $r['name'] . ', ' . wp_date( 'D M j, g:i a', $r['start'], cic_adv_tz() ), $mine . cic_adv_details_html( $r ), cic_adv_self() ? [] : $args );
 }
 
 /* ---------- REST: slots + request ---------- */
-add_action( 'rest_api_init', function () {
-	register_rest_route( 'ci/v1', '/advising', [
-		'methods' => 'GET', 'permission_callback' => '__return_true',
-		'callback' => function () { $r = new WP_REST_Response( cic_adv_public() ); $r->header( 'Cache-Control', 'no-store' ); return $r; },
-	] );
-	register_rest_route( 'ci/v1', '/advising/request', [
-		'methods' => 'POST', 'permission_callback' => '__return_true',
-		'callback' => function ( WP_REST_Request $q ) {
+add_action(
+	'rest_api_init',
+	function () {
+	register_rest_route(
+		'ci/v1',
+		'/advising',
+		[
+			'methods'             => 'GET',
+			'permission_callback' => '__return_true',
+			'callback'            => function () {
+			$r = new WP_REST_Response( cic_adv_public() );
+			$r->header( 'Cache-Control', 'no-store' );
+			return $r; },
+		]
+	);
+	register_rest_route(
+		'ci/v1',
+		'/advising/request',
+		[
+			'methods'             => 'POST',
+			'permission_callback' => '__return_true',
+			'callback'            => function ( WP_REST_Request $q ) {
 			$o = cic_adv_opts();
-			if ( trim( (string) $q->get_param( 'website' ) ) !== '' ) return new WP_REST_Response( [ 'ok' => true ], 200 ); // honeypot: pretend success
-			if ( ! cic_rate_ok( 'adv', 6, HOUR_IN_SECONDS ) ) return new WP_Error( 'cic_rate', 'Too many requests from this connection. Please try again later.', [ 'status' => 429 ] );
+			if ( trim( (string) $q->get_param( 'website' ) ) !== '' ) {
+		return new WP_REST_Response( [ 'ok' => true ], 200 ); // honeypot: pretend success
+			}
+			if ( ! cic_rate_ok( 'adv', 6, HOUR_IN_SECONDS ) ) {
+		return new WP_Error( 'cic_rate', 'Too many requests from this connection. Please try again later.', [ 'status' => 429 ] );
+			}
 			// the robot check (once its keys are set), so made-up requests can't hold every open time; signed-in people skip it
-			if ( ! is_user_logged_in() && function_exists( 'cic_turnstile_check' ) && is_wp_error( $ts = cic_turnstile_check( $q ) ) ) return $ts;
+			if ( ! is_user_logged_in() && function_exists( 'cic_turnstile_check' ) && is_wp_error( $ts = cic_turnstile_check( $q ) ) ) {
+		return $ts;
+			}
 			$name  = trim( (string) $q->get_param( 'name' ) );
 			$email = trim( (string) $q->get_param( 'email' ) );
 			$errs  = [];
-			if ( $name === '' ) $errs['name'] = 'Add your name.';
-			if ( ! is_email( $email ) ) $errs['email'] = 'Add a valid email address.';
-			elseif ( $o['illinois'] && ! preg_match( '/@illinois\.edu$/i', $email ) ) $errs['email'] = 'Use your @illinois.edu email.';
-			if ( ! in_array( (string) $q->get_param( 'topic' ), cic_adv_topics(), true ) ) $errs['topic'] = 'Pick a topic.';
+			if ( $name === '' ) {
+		$errs['name'] = 'Add your name.';
+			}
+			if ( ! is_email( $email ) ) {
+		$errs['email'] = 'Add a valid email address.';
+			} elseif ( $o['illinois'] && ! preg_match( '/@illinois\.edu$/i', $email ) ) {
+		$errs['email'] = 'Use your @illinois.edu email.';
+			}
+			if ( ! in_array( (string) $q->get_param( 'topic' ), cic_adv_topics(), true ) ) {
+		$errs['topic'] = 'Pick a topic.';
+			}
 			$fmts = wp_list_pluck( cic_adv_formats(), 'key' );
-			if ( ! in_array( (string) $q->get_param( 'format' ), $fmts, true ) ) $errs['format'] = 'Pick in person or virtual.';
-			if ( $errs ) return new WP_Error( 'cic_invalid', 'Check the highlighted fields.', [ 'status' => 400, 'fields' => $errs ] );
-			if ( ! cic_send_cap( $email, 'adv', 3, 60 ) ) return new WP_Error( 'cic_rate', 'That’s a lot of requests for this email today. Please try again tomorrow, or write to us.', [ 'status' => 429 ] );
+			if ( ! in_array( (string) $q->get_param( 'format' ), $fmts, true ) ) {
+		$errs['format'] = 'Pick in person or virtual.';
+			}
+			if ( $errs ) {
+		return new WP_Error(
+			'cic_invalid',
+			'Check the highlighted fields.',
+			[
+				'status' => 400,
+				'fields' => $errs,
+			]
+		);
+			}
+			if ( ! cic_send_cap( $email, 'adv', 3, 60 ) ) {
+		return new WP_Error( 'cic_rate', 'That’s a lot of requests for this email today. Please try again tomorrow, or write to us.', [ 'status' => 429 ] );
+			}
 			// one open request per email at a time
-			$dupe = get_posts( [ 'post_type' => 'ci_adv_request', 'post_status' => 'private', 'numberposts' => 1, 'fields' => 'ids', 'meta_query' => [ 'relation' => 'AND', [ 'key' => 'ci_email', 'value' => $email ], [ 'key' => 'ci_status', 'value' => 'pending' ] ] ] );
-			if ( $dupe ) return new WP_Error( 'cic_dupe', 'You already have a request waiting for confirmation. Check your email, or cancel it there first.', [ 'status' => 409 ] );
-			$id = cic_adv_create( [ 'ts' => (int) $q->get_param( 'ts' ), 'name' => $name, 'email' => $email, 'major' => $q->get_param( 'major' ), 'year' => $q->get_param( 'year' ), 'topic' => $q->get_param( 'topic' ), 'format' => $q->get_param( 'format' ), 'notes' => $q->get_param( 'notes' ) ] );
-			if ( is_wp_error( $id ) ) return $id;
+			$dupe = get_posts(
+				[
+					'post_type'   => 'ci_adv_request',
+					'post_status' => 'private',
+					'numberposts' => 1,
+					'fields'      => 'ids',
+					'meta_query'  => [
+						'relation' => 'AND',
+						[
+							'key'   => 'ci_email',
+							'value' => $email,
+						],
+						[
+							'key'   => 'ci_status',
+							'value' => 'pending',
+						],
+					],
+				]
+			);
+			if ( $dupe ) {
+		return new WP_Error( 'cic_dupe', 'You already have a request waiting for confirmation. Check your email, or cancel it there first.', [ 'status' => 409 ] );
+			}
+			$id = cic_adv_create(
+				[
+					'ts'     => (int) $q->get_param( 'ts' ),
+					'name'   => $name,
+					'email'  => $email,
+					'major'  => $q->get_param( 'major' ),
+					'year'   => $q->get_param( 'year' ),
+					'topic'  => $q->get_param( 'topic' ),
+					'format' => $q->get_param( 'format' ),
+					'notes'  => $q->get_param( 'notes' ),
+				]
+			);
+			if ( is_wp_error( $id ) ) {
+		return $id;
+			}
 			$r = cic_adv_req( $id );
-			return new WP_REST_Response( [ 'ok' => true, 'when' => cic_adv_when( $r ), 'first' => strtok( $r['name'], ' ' ) ], 201 );
+			return new WP_REST_Response(
+				[
+					'ok'    => true,
+					'when'  => cic_adv_when( $r ),
+					'first' => strtok( $r['name'], ' ' ),
+				],
+				201
+			);
 		},
-	] );
-} );
+		]
+	);
+	}
+);
 
 /* ---------- Signed links from email: confirm / decline (adviser), cancel (student) ---------- */
-add_action( 'template_redirect', function () {
-	if ( empty( $_GET['cic_adv'] ) ) return;
+add_action(
+	'template_redirect',
+	function () {
+	if ( empty( $_GET['cic_adv'] ) ) {
+	return;
+	}
 	$action = sanitize_key( wp_unslash( $_GET['cic_adv'] ) );
 	$id     = absint( $_GET['r'] ?? 0 );
 	$sig    = sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) );
 	$r      = cic_adv_req( $id );
-	if ( ! $r || ! in_array( $action, [ 'confirm', 'decline', 'cancel' ], true ) || ! cic_verify( $action . '|' . $id . '|' . $r['created'], $sig ) ) cic_adv_page( 'Link not valid', '<p>This link is incomplete or has expired.</p>', 403 );
+	if ( ! $r || ! in_array( $action, [ 'confirm', 'decline', 'cancel' ], true ) || ! cic_verify( $action . '|' . $id . '|' . $r['created'], $sig ) ) {
+	cic_adv_page( 'Link not valid', '<p>This link is incomplete or has expired.</p>', 403 );
+	}
 	// the links stop working once the appointment time has passed
-	if ( $r['start'] && $r['start'] < time() ) cic_adv_page( 'This time has passed', '<p>The appointment time has already passed, so this link no longer changes anything.</p>' . cic_adv_details_html( $r ) );
+	if ( $r['start'] && $r['start'] < time() ) {
+	cic_adv_page( 'This time has passed', '<p>The appointment time has already passed, so this link no longer changes anything.</p>' . cic_adv_details_html( $r ) );
+	}
 	if ( $action === 'decline' && ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) !== 'POST' ) {
-		if ( $r['status'] !== 'pending' ) cic_adv_page( 'Already ' . $r['status'], '<p>This request is already ' . esc_html( $r['status'] ) . '.</p>' );
+		if ( $r['status'] !== 'pending' ) {
+	cic_adv_page( 'Already ' . $r['status'], '<p>This request is already ' . esc_html( $r['status'] ) . '.</p>' );
+		}
 		cic_adv_page( 'Decline this request?', cic_adv_details_html( $r ) . '<form method="post"><label for="m" style="display:block;font-weight:bold;margin:12px 0 6px">Optional note to ' . esc_html( $r['name'] ) . '</label><textarea id="m" name="m" rows="4" style="width:100%;font:inherit;padding:10px;border:2px solid #13294B"></textarea><p><button style="margin-top:12px;padding:12px 22px;border-radius:999px;border:2px solid #13294B;background:#13294B;color:#fff;font:700 15px/1 inherit;cursor:pointer">Decline and tell the student</button></p></form>' );
 	}
 	// Confirming also waits for a button press, so a mail scanner that opens the link can't confirm on its own.
 	if ( $action === 'confirm' && ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) !== 'POST' ) {
-		if ( $r['status'] !== 'pending' ) cic_adv_page( 'Already ' . $r['status'], '<p>This request is already ' . esc_html( $r['status'] ) . '.</p>' );
+		if ( $r['status'] !== 'pending' ) {
+	cic_adv_page( 'Already ' . $r['status'], '<p>This request is already ' . esc_html( $r['status'] ) . '.</p>' );
+		}
 		cic_adv_page( 'Confirm this request?', cic_adv_details_html( $r ) . '<form method="post"><button style="padding:12px 22px;border-radius:999px;border:2px solid #C84500;background:#C84500;color:#fff;font:700 15px/1 inherit;cursor:pointer">Confirm and send invites</button></form>' );
 	}
 	if ( $action === 'cancel' && ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) !== 'POST' ) {
-		if ( ! in_array( $r['status'], [ 'pending', 'confirmed' ], true ) ) cic_adv_page( 'Already ' . $r['status'], '<p>This appointment is already ' . esc_html( $r['status'] ) . '.</p>' );
+		if ( ! in_array( $r['status'], [ 'pending', 'confirmed' ], true ) ) {
+	cic_adv_page( 'Already ' . $r['status'], '<p>This appointment is already ' . esc_html( $r['status'] ) . '.</p>' );
+		}
 		cic_adv_page( 'Cancel this appointment?', cic_adv_details_html( $r ) . '<form method="post"><button style="padding:12px 22px;border-radius:999px;border:2px solid #13294B;background:#13294B;color:#fff;font:700 15px/1 inherit;cursor:pointer">Yes, cancel it</button></form>' );
 	}
-	$map = [ 'confirm' => 'confirmed', 'decline' => 'declined', 'cancel' => 'cancelled' ];
+	$map = [
+		'confirm' => 'confirmed',
+		'decline' => 'declined',
+		'cancel'  => 'cancelled',
+	];
 	$res = cic_adv_set_status( $id, $map[ $action ], isset( $_POST['m'] ) ? sanitize_textarea_field( wp_unslash( $_POST['m'] ) ) : '' );
-	if ( is_wp_error( $res ) ) cic_adv_page( 'Nothing changed', '<p>' . esc_html( $res->get_error_message() ) . '</p>' );
+	if ( is_wp_error( $res ) ) {
+	cic_adv_page( 'Nothing changed', '<p>' . esc_html( $res->get_error_message() ) . '</p>' );
+	}
 	$msg = [
 		'confirm' => '<p>Confirmed. Calendar invites are on their way to you and ' . esc_html( $r['name'] ) . '. Accept yours so the time shows as busy.</p>',
 		'decline' => '<p>Declined. ' . esc_html( $r['name'] ) . ' has been told and can pick another time.</p>',
 		'cancel'  => '<p>Cancelled. Both of you have been notified.</p>',
 	][ $action ];
 	cic_adv_page( ucfirst( $map[ $action ] ), $msg . cic_adv_details_html( cic_adv_req( $id ) ) );
-} );
+	}
+);
 
 /** Small standalone branded page for the email links. */
 function cic_adv_page( $title, $body, $code = 200 ) {
@@ -554,36 +988,78 @@ function cic_adv_page( $title, $body, $code = 200 ) {
 }
 
 /* ---------- Admin: settings, 14-day grid, requests ---------- */
-add_action( 'admin_init', function () {
-	register_setting( 'cic_adv', 'cic_adv', [
-		'type' => 'array', 'default' => CIC_ADV_DEFAULTS,
-		'sanitize_callback' => function ( $v ) {
-			$v = (array) $v; $d = CIC_ADV_DEFAULTS; $out = [];
-			$out['feed']       = esc_url_raw( trim( $v['feed'] ?? '' ), [ 'http', 'https', 'webcal' ] );
-			foreach ( [ 'cache' => [ 2, 1440 ], 'length' => [ 10, 240 ], 'step' => [ 5, 240 ], 'buffer' => [ 0, 120 ], 'lead' => [ 0, 336 ], 'window' => [ 1, 60 ], 'daily' => [ 0, 50 ], 'expiry' => [ 1, 336 ], 'release' => [ 0, 72 ], 'retention' => [ 0, 3650 ] ] as $k => [ $lo, $hi ] ) $out[ $k ] = min( $hi, max( $lo, (int) ( $v[ $k ] ?? $d[ $k ] ) ) );
-			$out['block']      = array_values( array_intersect( (array) ( $v['block'] ?? [] ), [ 'BUSY', 'OOF', 'TENTATIVE', 'WORKINGELSEWHERE' ] ) );
-			$out['hours']      = [];
-			for ( $i = 1; $i <= 7; $i++ ) $out['hours'][ $i ] = sanitize_text_field( $v['hours'][ $i ] ?? '' );
-			$out['blocked']    = sanitize_textarea_field( $v['blocked'] ?? '' );
-			$out['topics']     = sanitize_textarea_field( $v['topics'] ?? $d['topics'] );
-			foreach ( [ 'in_person', 'virtual', 'illinois' ] as $k ) $out[ $k ] = empty( $v[ $k ] ) ? 0 : 1;
-			foreach ( [ 'room', 'adviser', 'from_name', 'tz' ] as $k ) $out[ $k ] = sanitize_text_field( $v[ $k ] ?? $d[ $k ] );
-			if ( ! in_array( $out['tz'], timezone_identifiers_list(), true ) ) $out['tz'] = 'America/Chicago';
-			foreach ( [ 'vlink', 'backup' ] as $k ) $out[ $k ] = esc_url_raw( trim( $v[ $k ] ?? '' ) );
-			foreach ( [ 'notify', 'from_email' ] as $k ) $out[ $k ] = sanitize_email( $v[ $k ] ?? '' );
-			global $wpdb; $wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_cic\\_adv\\_%' OR option_name LIKE '\\_transient\\_timeout\\_cic\\_adv\\_%'" );
+add_action(
+	'admin_init',
+	function () {
+	register_setting(
+		'cic_adv',
+		'cic_adv',
+		[
+			'type'              => 'array',
+			'default'           => CIC_ADV_DEFAULTS,
+			'sanitize_callback' => function ( $v ) {
+			$v           = (array) $v;
+		$d               = CIC_ADV_DEFAULTS;
+		$out             = [];
+			$out['feed'] = esc_url_raw( trim( $v['feed'] ?? '' ), [ 'http', 'https', 'webcal' ] );
+			foreach ( [
+				'cache'     => [ 2, 1440 ],
+				'length'    => [ 10, 240 ],
+				'step'      => [ 5, 240 ],
+				'buffer'    => [ 0, 120 ],
+				'lead'      => [ 0, 336 ],
+				'window'    => [ 1, 60 ],
+				'daily'     => [ 0, 50 ],
+				'expiry'    => [ 1, 336 ],
+				'release'   => [ 0, 72 ],
+				'retention' => [ 0, 3650 ],
+			] as $k => [ $lo, $hi ] ) {
+		$out[ $k ] = min( $hi, max( $lo, (int) ( $v[ $k ] ?? $d[ $k ] ) ) );
+			}
+			$out['block'] = array_values( array_intersect( (array) ( $v['block'] ?? [] ), [ 'BUSY', 'OOF', 'TENTATIVE', 'WORKINGELSEWHERE' ] ) );
+			$out['hours'] = [];
+			for ( $i = 1; $i <= 7; $i++ ) {
+		$out['hours'][ $i ] = sanitize_text_field( $v['hours'][ $i ] ?? '' );
+			}
+			$out['blocked'] = sanitize_textarea_field( $v['blocked'] ?? '' );
+			$out['topics']  = sanitize_textarea_field( $v['topics'] ?? $d['topics'] );
+			foreach ( [ 'in_person', 'virtual', 'illinois' ] as $k ) {
+		$out[ $k ] = empty( $v[ $k ] ) ? 0 : 1;
+			}
+			foreach ( [ 'room', 'adviser', 'from_name', 'tz' ] as $k ) {
+		$out[ $k ] = sanitize_text_field( $v[ $k ] ?? $d[ $k ] );
+			}
+			if ( ! in_array( $out['tz'], timezone_identifiers_list(), true ) ) {
+		$out['tz'] = 'America/Chicago';
+			}
+			foreach ( [ 'vlink', 'backup' ] as $k ) {
+		$out[ $k ] = esc_url_raw( trim( $v[ $k ] ?? '' ) );
+			}
+			foreach ( [ 'notify', 'from_email' ] as $k ) {
+		$out[ $k ] = sanitize_email( $v[ $k ] ?? '' );
+			}
+			global $wpdb;
+		$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_cic\\_adv\\_%' OR option_name LIKE '\\_transient\\_timeout\\_cic\\_adv\\_%'" );
 			return $out;
 		},
-	] );
-} );
+		]
+	);
+	}
+);
 
 
 /** $part: 'requests' (open times and requests), 'settings' (hours and booking rules), or '' for both. */
 function cic_adv_admin_page( $part = '' ) {
-	if ( ! current_user_can( 'manage_options' ) ) return;
+	if ( ! current_user_can( 'manage_options' ) ) {
+return;
+	}
 	if ( isset( $_POST['cic_adv_act'], $_POST['req'] ) && check_admin_referer( 'cic_adv_act' ) ) {
 		$act = sanitize_key( wp_unslash( $_POST['cic_adv_act'] ) );
-		$map = [ 'confirm' => 'confirmed', 'decline' => 'declined', 'cancel' => 'cancelled' ];
+		$map = [
+			'confirm' => 'confirmed',
+			'decline' => 'declined',
+			'cancel'  => 'cancelled',
+		];
 		$res = isset( $map[ $act ] ) ? cic_adv_set_status( absint( $_POST['req'] ), $map[ $act ], sanitize_textarea_field( wp_unslash( $_POST['reply'] ?? '' ) ) ) : new WP_Error( 'x', 'Unknown action.' );
 		echo is_wp_error( $res ) ? '<div class="notice notice-error"><p>' . esc_html( $res->get_error_message() ) . '</p></div>' : '<div class="notice notice-success"><p>Request ' . esc_html( $map[ $act ] ) . '. Emails sent.</p></div>';
 	}
@@ -592,49 +1068,104 @@ function cic_adv_admin_page( $part = '' ) {
 		echo is_wp_error( $t ) ? '<div class="notice notice-error"><p>' . esc_html( $t->get_error_message() ) . '</p></div>' : '<div class="notice notice-success"><p>Calendar refreshed.</p></div>';
 	}
 	if ( isset( $_POST['cic_adv_test'] ) && check_admin_referer( 'cic_adv_test' ) ) {
-		$o  = cic_adv_opts();
-		$fake = [ 'id' => 0, 'start' => time() + DAY_IN_SECONDS, 'end' => time() + DAY_IN_SECONDS + 1800, 'status' => 'confirmed', 'name' => 'Test Student', 'email' => $o['notify'], 'major' => 'Industrial Design', 'year' => 'Junior', 'topic' => 'Portfolio', 'format' => 'in-person', 'notes' => 'This is a test invite from the Advising settings page.', 'created' => time(), 'seq' => 0, 'reply' => '' ];
-		$ok = cic_mail( $o['notify'], 'Test invite from Careers & Industry', '<p>If you can see Accept / Decline on this message, invites are working.</p>' . cic_adv_details_html( $fake ), [ 'ical' => cic_adv_ics( $fake ), 'ical_method' => 'REQUEST' ] );
+		$o    = cic_adv_opts();
+		$fake = [
+			'id'      => 0,
+			'start'   => time() + DAY_IN_SECONDS,
+			'end'     => time() + DAY_IN_SECONDS + 1800,
+			'status'  => 'confirmed',
+			'name'    => 'Test Student',
+			'email'   => $o['notify'],
+			'major'   => 'Industrial Design',
+			'year'    => 'Junior',
+			'topic'   => 'Portfolio',
+			'format'  => 'in-person',
+			'notes'   => 'This is a test invite from the Advising settings page.',
+			'created' => time(),
+			'seq'     => 0,
+			'reply'   => '',
+		];
+		$ok   = cic_mail(
+			$o['notify'],
+			'Test invite from Careers & Industry',
+			'<p>If you can see Accept / Decline on this message, invites are working.</p>' . cic_adv_details_html( $fake ),
+			[
+				'ical'        => cic_adv_ics( $fake ),
+				'ical_method' => 'REQUEST',
+			]
+		);
 		echo $ok ? '<div class="notice notice-success"><p>Test invite sent to ' . esc_html( $o['notify'] ) . '.</p></div>' : '<div class="notice notice-error"><p>WordPress couldn\'t send email. Set up SMTP (see the note below).</p></div>';
 	}
-	$o = cic_adv_opts(); $log = get_option( 'cic_adv_log' ); $sl = cic_adv_slots( true ); $tz = cic_adv_tz();
-	$days = [ 1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday' ];
+	$o    = cic_adv_opts();
+$log      = get_option( 'cic_adv_log' );
+$sl       = cic_adv_slots( true );
+$tz       = cic_adv_tz();
+	$days = [
+		1 => 'Monday',
+		2 => 'Tuesday',
+		3 => 'Wednesday',
+		4 => 'Thursday',
+		5 => 'Friday',
+		6 => 'Saturday',
+		7 => 'Sunday',
+	];
 	?>
 	<div class="wrap cic-admin"><h1>Career Advising</h1>
-	<?php $og = cic_adv_org(); echo '<p class="description">Emails and invites come from <b>' . esc_html( $og['name'] . ' <' . $og['email'] . '>' ) . '</b>' . ( cic_adv_self() ? '. Because that\'s you, students get a normal invite from you, and you get an "add to calendar" copy.' : '.' ) . '</p>'; ?>
+	<?php $og = cic_adv_org();
+echo '<p class="description">Emails and invites come from <b>' . esc_html( $og['name'] . ' <' . $og['email'] . '>' ) . '</b>' . ( cic_adv_self() ? '. Because that\'s you, students get a normal invite from you, and you get an "add to calendar" copy.' : '.' ) . '</p>'; ?>
 	<p>Students see open times for the next <?php echo (int) $o['window']; ?> days, built from your published Outlook calendar (busy times only) and the hours below. A request holds the time as pending until you confirm or decline it.</p>
 
 	<?php if ( $part !== 'settings' ) : ?>
 	<h2 class="title">Next <?php echo (int) $o['window']; ?> days</h2>
 	<p class="cic-legend"><span class="s-open">Open</span><span class="s-busy">Busy (calendar)</span><span class="s-pending">Pending</span><span class="s-confirmed">Confirmed</span><span class="s-soon">Inside lead time</span><span class="s-full">Day limit reached</span><span class="s-blocked">Blocked date</span></p>
-	<?php if ( ! $sl['feed_ok'] ) echo '<div class="notice notice-warning inline"><p>The calendar couldn\'t be read, so busy times aren\'t shown. Students see the backup Bookings link instead until it works.</p></div>'; ?>
+	<?php if ( ! $sl['feed_ok'] ) {
+echo '<div class="notice notice-warning inline"><p>The calendar couldn\'t be read, so busy times aren\'t shown. Students see the backup Bookings link instead until it works.</p></div>';} ?>
 	<div class="cic-grid">
 		<?php foreach ( $sl['days'] as $d ) : ?>
 			<div class="cic-day"><b><?php echo esc_html( $d['label'] ); ?></b>
-				<?php foreach ( $d['slots'] as $s ) echo '<span class="cic-slot s-' . esc_attr( $s['status'] ) . '" title="' . esc_attr( ucfirst( $s['status'] ) ) . '">' . esc_html( $s['label'] ) . '</span>'; ?>
+				<?php foreach ( $d['slots'] as $s ) {
+echo '<span class="cic-slot s-' . esc_attr( $s['status'] ) . '" title="' . esc_attr( ucfirst( $s['status'] ) ) . '">' . esc_html( $s['label'] ) . '</span>';} ?>
 			</div>
-		<?php endforeach; if ( ! $sl['days'] ) echo '<p>No bookable hours in the window. Set weekly hours below.</p>'; ?>
+		<?php endforeach;
+if ( ! $sl['days'] ) {
+echo '<p>No bookable hours in the window. Set weekly hours below.</p>';} ?>
 	</div>
 
 	<h2 class="title" id="requests" style="margin-top:28px">Requests</h2>
 	<?php
-	$reqs = get_posts( [ 'post_type' => 'ci_adv_request', 'post_status' => 'private', 'numberposts' => 60, 'meta_key' => 'ci_start', 'orderby' => 'meta_value_num', 'order' => 'DESC' ] );
-	if ( ! $reqs ) : echo '<p>No requests yet.</p>';
+	$reqs = get_posts(
+		[
+			'post_type'   => 'ci_adv_request',
+			'post_status' => 'private',
+			'numberposts' => 60,
+			'meta_key'    => 'ci_start',
+			'orderby'     => 'meta_value_num',
+			'order'       => 'DESC',
+		]
+	);
+	if ( ! $reqs ) :
+echo '<p>No requests yet.</p>';
 	else : ?>
 	<table class="widefat striped"><thead><tr><th>When</th><th>Student</th><th>Topic</th><th>Format</th><th>Status</th><th style="width:330px">Actions</th></tr></thead><tbody>
-	<?php foreach ( $reqs as $p ) : $r = cic_adv_req( $p->ID ); ?>
+	<?php foreach ( $reqs as $p ) :
+$r = cic_adv_req( $p->ID ); ?>
 		<tr><td><?php echo esc_html( wp_date( 'D M j, g:i a', $r['start'], $tz ) ); ?></td>
 		<td><strong><?php echo esc_html( $r['name'] ); ?></strong><br><a href="mailto:<?php echo esc_attr( $r['email'] ); ?>"><?php echo esc_html( $r['email'] ); ?></a><br><span class="description"><?php echo esc_html( trim( $r['major'] . ' · ' . $r['year'], ' ·' ) ); ?></span></td>
-		<td><?php echo esc_html( $r['topic'] ); ?><?php if ( $r['notes'] ) echo '<br><span class="description">' . esc_html( wp_trim_words( $r['notes'], 18 ) ) . '</span>'; ?></td>
+		<td><?php echo esc_html( $r['topic'] ); ?><?php if ( $r['notes'] ) {
+echo '<br><span class="description">' . esc_html( wp_trim_words( $r['notes'], 18 ) ) . '</span>';} ?></td>
 		<td><?php echo esc_html( $r['format'] === 'virtual' ? 'Virtual' : 'In person' ); ?></td>
 		<td><span class="cic-slot s-<?php echo esc_attr( $r['status'] ); ?>"><?php echo esc_html( ucfirst( $r['status'] ) ); ?></span></td>
 		<td><?php if ( in_array( $r['status'], [ 'pending', 'confirmed' ], true ) ) : ?>
 			<form method="post" class="cic-act"><?php wp_nonce_field( 'cic_adv_act' ); ?><input type="hidden" name="req" value="<?php echo (int) $r['id']; ?>">
 				<input type="text" name="reply" placeholder="Optional note to the student" style="width:100%;margin-bottom:6px">
-				<?php if ( $r['status'] === 'pending' ) : ?><button class="button button-primary" name="cic_adv_act" value="confirm">Confirm + send invite</button> <button class="button" name="cic_adv_act" value="decline">Decline</button><?php endif; ?>
-				<?php if ( $r['status'] === 'confirmed' ) : ?><button class="button" name="cic_adv_act" value="cancel">Cancel appointment</button><?php endif; ?>
+				<?php if ( $r['status'] === 'pending' ) :
+?><button class="button button-primary" name="cic_adv_act" value="confirm">Confirm + send invite</button> <button class="button" name="cic_adv_act" value="decline">Decline</button><?php endif; ?>
+				<?php if ( $r['status'] === 'confirmed' ) :
+?><button class="button" name="cic_adv_act" value="cancel">Cancel appointment</button><?php endif; ?>
 			</form>
-		<?php else : echo '—'; endif; ?></td></tr>
+		<?php else :
+echo '—';
+endif; ?></td></tr>
 	<?php endforeach; ?></tbody></table>
 	<?php endif; ?>
 
@@ -646,13 +1177,23 @@ function cic_adv_admin_page( $part = '' ) {
 			<input id="cic-feed" type="url" class="code" style="width:100%;max-width:720px" name="cic_adv[feed]" value="<?php echo esc_attr( $o['feed'] ); ?>">
 			<p class="description">Your published Outlook calendar's ICS link (Outlook › Settings › Calendar › Shared calendars › Publish, "Can view when I'm busy").</p>
 			<p><?php
-				if ( $log ) echo cic_status_line( ! empty( $log['ok'] ), $log['msg'] ) . ' <span class="description">· checked ' . esc_html( wp_date( 'M j, g:i a', $log['time'] ) ) . '</span>';
-				else echo '<span class="description">Not checked yet.</span>';
+				if ( $log ) {
+echo cic_status_line( ! empty( $log['ok'] ), $log['msg'] ) . ' <span class="description">· checked ' . esc_html( wp_date( 'M j, g:i a', $log['time'] ) ) . '</span>';
+				} else {
+echo '<span class="description">Not checked yet.</span>';
+				}
 			?></p></td></tr>
 		<tr><th scope="row"><label for="cic-cache">Refresh every</label></th><td><input id="cic-cache" type="number" min="2" max="1440" name="cic_adv[cache]" value="<?php echo (int) $o['cache']; ?>" style="width:80px"> minutes <span class="description">A background task also refreshes it every 5 minutes.</span></td></tr>
-		<tr><th scope="row">Statuses that block time</th><td><?php foreach ( [ 'BUSY' => 'Busy', 'OOF' => 'Away (out of office)', 'TENTATIVE' => 'Tentative', 'WORKINGELSEWHERE' => 'Working elsewhere' ] as $k => $l ) echo '<label style="margin-right:16px"><input type="checkbox" name="cic_adv[block][]" value="' . esc_attr( $k ) . '"' . checked( in_array( $k, (array) $o['block'], true ), true, false ) . '> ' . esc_html( $l ) . '</label>'; ?><p class="description">Free time on your calendar never blocks.</p></td></tr>
+		<tr><th scope="row">Statuses that block time</th><td><?php foreach ( [
+	'BUSY'             => 'Busy',
+	'OOF'              => 'Away (out of office)',
+	'TENTATIVE'        => 'Tentative',
+	'WORKINGELSEWHERE' => 'Working elsewhere',
+] as $k => $l ) {
+echo '<label style="margin-right:16px"><input type="checkbox" name="cic_adv[block][]" value="' . esc_attr( $k ) . '"' . checked( in_array( $k, (array) $o['block'], true ), true, false ) . '> ' . esc_html( $l ) . '</label>';} ?><p class="description">Free time on your calendar never blocks.</p></td></tr>
 		<tr><th scope="row">Weekly hours</th><td><table class="cic-hours">
-			<?php foreach ( $days as $n => $label ) echo '<tr><td style="padding:3px 12px 3px 0">' . esc_html( $label ) . '</td><td style="padding:3px 0"><input type="text" name="cic_adv[hours][' . $n . ']" value="' . esc_attr( $o['hours'][ $n ] ?? '' ) . '" placeholder="Not bookable" style="width:280px"></td></tr>'; ?>
+			<?php foreach ( $days as $n => $label ) {
+echo '<tr><td style="padding:3px 12px 3px 0">' . esc_html( $label ) . '</td><td style="padding:3px 0"><input type="text" name="cic_adv[hours][' . $n . ']" value="' . esc_attr( $o['hours'][ $n ] ?? '' ) . '" placeholder="Not bookable" style="width:280px"></td></tr>';} ?>
 			</table><p class="description">One or more ranges per day, e.g. <code>9:00-12:00, 1pm-4pm</code>. Leave a day empty to close it.</p></td></tr>
 		<tr><th scope="row"><label for="cic-blocked">Blocked dates</label></th><td><textarea id="cic-blocked" name="cic_adv[blocked]" rows="4" cols="40" placeholder="2026-11-25 to 2026-11-29"><?php echo esc_textarea( $o['blocked'] ); ?></textarea><p class="description">Holidays, breaks, travel. One per line: a date (<code>2026-12-24</code>) or a range (<code>2026-12-21 to 2027-01-04</code>).</p></td></tr>
 		<tr><th scope="row">Appointments</th><td>

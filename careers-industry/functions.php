@@ -4,7 +4,9 @@
  * Design + templates + the coded page sections. Data (jobs, events, advising, collections) comes from
  * the Careers & Industry Core plugin.
  */
-if ( ! defined( 'ABSPATH' ) ) exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 define( 'CI_THEME_VERSION', '1.5.1' );
 define( 'CI_THEME_DIR', get_template_directory() . '/' );
@@ -18,5 +20,6 @@ require_once CI_THEME_DIR . 'inc/guide-layout.php';
 require_once CI_THEME_DIR . 'inc/chrome.php';
 require_once CI_THEME_DIR . 'inc/blocks.php';
 require_once CI_THEME_DIR . 'inc/setup.php';
+require_once CI_THEME_DIR . 'inc/snapshot.php';
 require_once CI_THEME_DIR . 'inc/updater.php';
 CI_GitHub_Updater::register( 'theme', get_template(), 'careers-industry.zip', wp_get_theme( get_template() )->get( 'Version' ), 'Careers & Industry' );

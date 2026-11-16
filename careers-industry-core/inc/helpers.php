@@ -2,26 +2,36 @@
 /**
  * Shared helpers: HTTP, time zone, signed links, small admin UI pieces.
  */
-if ( ! defined( 'ABSPATH' ) ) exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /** The site's display time zone for events and advising (Central by default, independent of the WP site zone). */
 function cic_tz( $name = '' ) {
 	static $cache = [];
-	$name = $name ?: 'America/Chicago';
-	if ( isset( $cache[ $name ] ) ) return $cache[ $name ];
-	try { $tz = new DateTimeZone( $name ); } catch ( Exception $e ) { $tz = new DateTimeZone( 'America/Chicago' ); }
+	$name         = $name ?: 'America/Chicago';
+	if ( isset( $cache[ $name ] ) ) {
+		return $cache[ $name ];
+	}
+	try {
+		$tz = new DateTimeZone( $name );
+	} catch ( Exception $e ) {
+		$tz = new DateTimeZone( 'America/Chicago' ); }
 	return $cache[ $name ] = $tz;
 }
 
 /** GET a remote URL with sane defaults. */
 function cic_http_get( $url, $accept = '*/*', $timeout = 15 ) {
-	return wp_safe_remote_get( $url, [ // refuses local and private addresses
-		'timeout'     => $timeout,
-		'redirection' => 5,
-		'user-agent'  => 'Mozilla/5.0 (compatible; CareersIndustry/' . CIC_VERSION . '; +' . home_url( '/' ) . ')',
-		'headers'     => [ 'Accept' => $accept ],
-		'limit_response_size' => 8 * 1024 * 1024, // a runaway feed can't exhaust memory while it's parsed
-	] );
+	return wp_safe_remote_get(
+		$url,
+		[ // refuses local and private addresses
+			'timeout'             => $timeout,
+			'redirection'         => 5,
+			'user-agent'          => 'Mozilla/5.0 (compatible; CareersIndustry/' . CIC_VERSION . '; +' . home_url( '/' ) . ')',
+			'headers'             => [ 'Accept' => $accept ],
+			'limit_response_size' => 8 * 1024 * 1024, // a runaway feed can't exhaust memory while it's parsed
+		]
+	);
 }
 
 /** HMAC-signed token for single-purpose links (advising confirm/decline/cancel). */
@@ -44,7 +54,9 @@ function cic_rate_ok( $bucket, $limit, $window ) {
 	$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'x';
 	$key = 'cic_rl_' . $bucket . '_' . md5( $ip );
 	$n   = (int) get_transient( $key );
-	if ( $n >= $limit ) return false;
+	if ( $n >= $limit ) {
+		return false;
+	}
 	set_transient( $key, $n + 1, $window );
 	return true;
 }
@@ -58,9 +70,13 @@ function cic_send_cap( $email, $bucket, $per = 3, $site = 150 ) {
 	$day = wp_date( 'Ymd' );
 	$k1  = 'cic_sc_' . $bucket . '_' . md5( strtolower( trim( (string) $email ) ) . $day );
 	$k2  = 'cic_sc_' . $bucket . '_all_' . $day;
-	$n1  = (int) get_transient( $k1 ); $n2 = (int) get_transient( $k2 );
-	if ( $n1 >= $per || $n2 >= $site ) return false;
-	set_transient( $k1, $n1 + 1, DAY_IN_SECONDS ); set_transient( $k2, $n2 + 1, DAY_IN_SECONDS );
+	$n1  = (int) get_transient( $k1 );
+	$n2  = (int) get_transient( $k2 );
+	if ( $n1 >= $per || $n2 >= $site ) {
+		return false;
+	}
+	set_transient( $k1, $n1 + 1, DAY_IN_SECONDS );
+	set_transient( $k2, $n2 + 1, DAY_IN_SECONDS );
 	return true;
 }
 
@@ -71,15 +87,20 @@ function cic_mail( $to, $subject, $html, $args = [] ) {
 	if ( ! empty( $from['email'] ) && is_email( $from['email'] ) ) {
 		$headers[] = 'From: ' . ( $from['name'] ?: 'Careers & Industry' ) . ' <' . $from['email'] . '>';
 	}
-	if ( ! empty( $args['reply_to'] ) && is_email( $args['reply_to'] ) ) $headers[] = 'Reply-To: ' . $args['reply_to'];
+	if ( ! empty( $args['reply_to'] ) && is_email( $args['reply_to'] ) ) {
+		$headers[] = 'Reply-To: ' . $args['reply_to'];
+	}
 	// Send as the From address itself (envelope sender too), so mail clients don't show "on behalf of".
 	$from_email = ! empty( $from['email'] ) && is_email( $from['email'] ) ? $from['email'] : '';
 	if ( ! empty( $args['from'] ) && is_email( $args['from']['email'] ?? '' ) ) {
-		$headers = array_values( array_filter( $headers, fn( $h ) => stripos( $h, 'From:' ) !== 0 ) );
-		$headers[] = 'From: ' . ( $args['from']['name'] ?: 'Careers & Industry' ) . ' <' . $args['from']['email'] . '>';
+		$headers    = array_values( array_filter( $headers, fn( $h ) => stripos( $h, 'From:' ) !== 0 ) );
+		$headers[]  = 'From: ' . ( $args['from']['name'] ?: 'Careers & Industry' ) . ' <' . $args['from']['email'] . '>';
 		$from_email = $args['from']['email'];
 	}
-	$sender = function ( $phpmailer ) use ( $from_email ) { if ( $from_email ) { $phpmailer->Sender = $from_email; } };
+	$sender = function ( $phpmailer ) use ( $from_email ) {
+		if ( $from_email ) {
+			$phpmailer->Sender = $from_email;
+		} };
 	add_action( 'phpmailer_init', $sender, 99 );
 	if ( ! empty( $args['ical'] ) ) {
 		// PHPMailer adds the invite as a text/calendar alternative part, so Outlook shows Accept / Decline.
@@ -122,9 +143,13 @@ function cic_mail_button( $url, $label, $hot = false ) {
 
 /** One CSV cell that a spreadsheet won't run as a formula (leading = + - @, tab or CR gets a ' in front). Plain numbers pass through. */
 function cic_csv_safe( $c ) {
-	if ( is_int( $c ) || is_float( $c ) || $c === null || $c === '' ) return $c;
+	if ( is_int( $c ) || is_float( $c ) || $c === null || $c === '' ) {
+		return $c;
+	}
 	$c = (string) $c;
-	if ( is_numeric( $c ) ) return $c;
+	if ( is_numeric( $c ) ) {
+		return $c;
+	}
 	return preg_match( '/^[=+\-@\t\r]/', $c ) ? "'" . $c : $c;
 }
 
@@ -135,14 +160,21 @@ function cic_csv_safe( $c ) {
 function cic_lock( $name, $wait = 5 ) {
 	global $wpdb;
 	$suppress = $wpdb->suppress_errors( true );
-	$got = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', cic_lock_name( $name ), $wait ) );
+	$got      = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', cic_lock_name( $name ), $wait ) );
 	$wpdb->suppress_errors( $suppress );
-	if ( $got !== null ) return (int) $got === 1;
+	if ( $got !== null ) {
+		return (int) $got === 1;
+	}
 	// a database without GET_LOCK: add_option only succeeds for the first request (the option name is unique)
-	$key = 'cic_lock_' . md5( $name ); $until = microtime( true ) + $wait;
+	$key   = 'cic_lock_' . md5( $name );
+	$until = microtime( true ) + $wait;
 	do {
-		if ( add_option( $key, time() + 60, '', false ) ) return true;
-		if ( (int) get_option( $key ) < time() ) delete_option( $key ); // a lock left behind by a request that died
+		if ( add_option( $key, time() + 60, '', false ) ) {
+			return true;
+		}
+		if ( (int) get_option( $key ) < time() ) {
+			delete_option( $key ); // a lock left behind by a request that died
+		}
 		usleep( 100000 );
 	} while ( microtime( true ) < $until );
 	return false;
@@ -165,7 +197,9 @@ function cic_lock_name( $name ) {
  */
 function cic_admin_only_caps( $create = 'manage_options' ) {
 	$c = [];
-	foreach ( [ 'edit_posts', 'edit_others_posts', 'edit_private_posts', 'edit_published_posts', 'publish_posts', 'read_private_posts', 'delete_posts', 'delete_others_posts', 'delete_private_posts', 'delete_published_posts' ] as $k ) $c[ $k ] = 'manage_options';
+	foreach ( [ 'edit_posts', 'edit_others_posts', 'edit_private_posts', 'edit_published_posts', 'publish_posts', 'read_private_posts', 'delete_posts', 'delete_others_posts', 'delete_private_posts', 'delete_published_posts' ] as $k ) {
+		$c[ $k ] = 'manage_options';
+	}
 	$c['create_posts'] = $create;
 	return $c;
 }

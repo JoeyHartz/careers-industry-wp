@@ -3,13 +3,20 @@
  * Managing what you've sent from your account page: advising appointments (cancel, move to another time),
  * inquiries (add a follow-up), and events open for sign-up (listed on the Events tab).
  */
-if ( ! defined( 'ABSPATH' ) ) exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /** Whether a request or inquiry belongs to this user (made while signed in, or with their email). */
 function cic_me_owns( $id, $uid, $type ) {
-	$p = get_post( $id ); $u = get_userdata( $uid );
-	if ( ! $p || $p->post_type !== $type || ! $u ) return false;
-	if ( (int) get_post_meta( $id, 'ci_user', true ) === (int) $uid ) return true;
+	$p = get_post( $id );
+	$u = get_userdata( $uid );
+	if ( ! $p || $p->post_type !== $type || ! $u ) {
+		return false;
+	}
+	if ( (int) get_post_meta( $id, 'ci_user', true ) === (int) $uid ) {
+		return true;
+	}
 	return cic_email_verified( $u ) && strtolower( (string) get_post_meta( $id, 'ci_email', true ) ) === strtolower( $u->user_email );
 }
 
@@ -20,77 +27,178 @@ function cic_me_owns( $id, $uid, $type ) {
  */
 function cic_email_verified( $u ) {
 	$u = is_numeric( $u ) ? get_userdata( $u ) : $u;
-	if ( ! $u ) return false;
-	if ( function_exists( 'cic_is_external' ) && cic_is_external( $u ) ) return (bool) get_user_meta( $u->ID, 'cic_email_ok', true );
+	if ( ! $u ) {
+		return false;
+	}
+	if ( function_exists( 'cic_is_external' ) && cic_is_external( $u ) ) {
+		return (bool) get_user_meta( $u->ID, 'cic_email_ok', true );
+	}
 	return true;
 }
 
 /** Upcoming events with sign-up open, for the Events tab. */
 function cic_me_open_events( $uid ) {
-	$mine = (array) cic_signup_map( $uid ); $out = [];
+	$mine = (array) cic_signup_map( $uid );
+	$out  = [];
 	foreach ( (array) cic_events_for_site() as $e ) {
-		if ( empty( $e['signup'] ) || (int) $e['ts'] < time() ) continue;
-		$cap = cic_signup_cap( $e['id'] ); $c = cic_signup_counts( $e['id'], $e['ts'] );
-		$out[] = [ 'key' => $e['id'], 'ts' => (int) $e['ts'], 'title' => $e['t'], 'when' => cic_signup_when( $e ), 'loc' => (string) $e['loc'], 'desc' => (string) $e['desc'],
-			'mine' => $mine[ $e['id'] . ':' . $e['ts'] ] ?? '', 'full' => $cap > 0 && $c['confirmed'] >= $cap, 'spots' => $cap > 0 ? max( 0, $cap - $c['confirmed'] ) : null ];
+		if ( empty( $e['signup'] ) || (int) $e['ts'] < time() ) {
+			continue;
+		}
+		$cap   = cic_signup_cap( $e['id'] );
+		$c     = cic_signup_counts( $e['id'], $e['ts'] );
+		$out[] = [
+			'key'   => $e['id'],
+			'ts'    => (int) $e['ts'],
+			'title' => $e['t'],
+			'when'  => cic_signup_when( $e ),
+			'loc'   => (string) $e['loc'],
+			'desc'  => (string) $e['desc'],
+			'mine'  => $mine[ $e['id'] . ':' . $e['ts'] ] ?? '',
+			'full'  => $cap > 0 && $c['confirmed'] >= $cap,
+			'spots' => $cap > 0 ? max( 0, $cap - $c['confirmed'] ) : null,
+		];
 	}
 	return array_slice( $out, 0, 30 );
 }
 
-add_action( 'rest_api_init', function () {
-	$ns = 'ci/v1';
-	$user = function () { return is_user_logged_in() ? true : new WP_Error( 'rest_forbidden', 'Sign in first.', [ 'status' => 401 ] ); };
+add_action(
+	'rest_api_init',
+	function () {
+		$ns   = 'ci/v1';
+		$user = function () {
+			return is_user_logged_in() ? true : new WP_Error( 'rest_forbidden', 'Sign in first.', [ 'status' => 401 ] );
+		};
 
-	/* Cancel an advising appointment. */
-	register_rest_route( $ns, '/me/advising/cancel', [ 'methods' => 'POST', 'permission_callback' => $user, 'callback' => function ( WP_REST_Request $q ) {
-		$uid = get_current_user_id(); $id = absint( $q->get_param( 'id' ) );
-		if ( ! function_exists( 'cic_adv_set_status' ) || ! cic_me_owns( $id, $uid, 'ci_adv_request' ) ) return new WP_Error( 'cic_none', 'That appointment wasn’t found.', [ 'status' => 404 ] );
-		$r = cic_adv_req( $id );
-		if ( $r['start'] < time() ) return cic_bad( 'That appointment has already started.' );
-		$res = cic_adv_set_status( $id, 'cancelled' );
-		if ( is_wp_error( $res ) ) return cic_bad( $res->get_error_message() );
-		cic_log( 'advising_cancelled', $uid, cic_adv_when( $r ) );
-		return cic_ok( $uid );
-	} ] );
+		/* Cancel an advising appointment. */
+		register_rest_route(
+			$ns,
+			'/me/advising/cancel',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $user,
+				'callback'            => function ( WP_REST_Request $q ) {
+					$uid = get_current_user_id();
+					$id  = absint( $q->get_param( 'id' ) );
+					if ( ! function_exists( 'cic_adv_set_status' ) || ! cic_me_owns( $id, $uid, 'ci_adv_request' ) ) {
+						return new WP_Error( 'cic_none', 'That appointment wasn’t found.', [ 'status' => 404 ] );
+					}
+					$r = cic_adv_req( $id );
+					if ( $r['start'] < time() ) {
+						return cic_bad( 'That appointment has already started.' );
+					}
+					$res = cic_adv_set_status( $id, 'cancelled' );
+					if ( is_wp_error( $res ) ) {
+						return cic_bad( $res->get_error_message() );
+					}
+					cic_log( 'advising_cancelled', $uid, cic_adv_when( $r ) );
+					return cic_ok( $uid );
+				},
+			]
+		);
 
-	/* Move an advising appointment to another open time: the old one is cancelled and a new request is sent. */
-	register_rest_route( $ns, '/me/advising/move', [ 'methods' => 'POST', 'permission_callback' => $user, 'callback' => function ( WP_REST_Request $q ) {
-		$uid = get_current_user_id(); $id = absint( $q->get_param( 'id' ) ); $ts = (int) $q->get_param( 'ts' );
-		if ( ! function_exists( 'cic_adv_create' ) || ! cic_me_owns( $id, $uid, 'ci_adv_request' ) ) return new WP_Error( 'cic_none', 'That appointment wasn’t found.', [ 'status' => 404 ] );
-		$r = cic_adv_req( $id );
-		if ( $r['start'] < time() || ! in_array( $r['status'], [ 'pending', 'confirmed' ], true ) ) return cic_bad( 'This appointment can’t be changed any more.' );
-		if ( $ts === $r['start'] ) return cic_bad( 'Pick a different time.', [ 'ts' => 'Pick a different time.' ] );
-		$open = false;
-		foreach ( cic_adv_slots()['days'] as $d ) foreach ( $d['slots'] as $s ) if ( $s['ts'] === $ts && $s['status'] === 'open' ) $open = true;
-		if ( ! $open ) return cic_bad( 'That time was just taken. Pick another.', [ 'ts' => 'That time was just taken. Pick another.' ] );
-		$tz = cic_adv_tz();
-		$res = cic_adv_set_status( $id, 'cancelled', 'Moved to ' . wp_date( 'l, F j, g:i a', $ts, $tz ) . ' at your request. You’ll get a separate email about the new time.' );
-		if ( is_wp_error( $res ) ) return cic_bad( $res->get_error_message() );
-		$new = cic_adv_create( [ 'ts' => $ts, 'name' => $r['name'], 'email' => $r['email'], 'major' => $r['major'], 'year' => $r['year'], 'topic' => $r['topic'], 'format' => $r['format'], 'notes' => $r['notes'] ] );
-		if ( is_wp_error( $new ) ) return cic_bad( 'Your old time was cancelled, but the new time couldn’t be held: ' . $new->get_error_message() . ' Book again on the Career Advising page.' );
-		update_post_meta( $new, 'ci_user', $uid );
-		cic_log( 'advising_moved', $uid, cic_adv_when( $r ) . ' → ' . cic_adv_when( cic_adv_req( $new ) ) );
-		return cic_ok( $uid );
-	} ] );
+		/* Move an advising appointment to another open time: the old one is cancelled and a new request is sent. */
+		register_rest_route(
+			$ns,
+			'/me/advising/move',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $user,
+				'callback'            => function ( WP_REST_Request $q ) {
+					$uid = get_current_user_id();
+					$id  = absint( $q->get_param( 'id' ) );
+					$ts  = (int) $q->get_param( 'ts' );
+					if ( ! function_exists( 'cic_adv_create' ) || ! cic_me_owns( $id, $uid, 'ci_adv_request' ) ) {
+						return new WP_Error( 'cic_none', 'That appointment wasn’t found.', [ 'status' => 404 ] );
+					}
+					$r = cic_adv_req( $id );
+					if ( $r['start'] < time() || ! in_array( $r['status'], [ 'pending', 'confirmed' ], true ) ) {
+						return cic_bad( 'This appointment can’t be changed any more.' );
+					}
+					if ( $ts === $r['start'] ) {
+						return cic_bad( 'Pick a different time.', [ 'ts' => 'Pick a different time.' ] );
+					}
+					$open = false;
+					foreach ( cic_adv_slots()['days'] as $d ) {
+						foreach ( $d['slots'] as $s ) {
+							if ( $s['ts'] === $ts && $s['status'] === 'open' ) {
+											$open = true;
+							}
+						}
+					}
+					if ( ! $open ) {
+						return cic_bad( 'That time was just taken. Pick another.', [ 'ts' => 'That time was just taken. Pick another.' ] );
+					}
+					$tz  = cic_adv_tz();
+					$res = cic_adv_set_status( $id, 'cancelled', 'Moved to ' . wp_date( 'l, F j, g:i a', $ts, $tz ) . ' at your request. You’ll get a separate email about the new time.' );
+					if ( is_wp_error( $res ) ) {
+						return cic_bad( $res->get_error_message() );
+					}
+					$new = cic_adv_create(
+						[
+							'ts'     => $ts,
+							'name'   => $r['name'],
+							'email'  => $r['email'],
+							'major'  => $r['major'],
+							'year'   => $r['year'],
+							'topic'  => $r['topic'],
+							'format' => $r['format'],
+							'notes'  => $r['notes'],
+						]
+					);
+					if ( is_wp_error( $new ) ) {
+						return cic_bad( 'Your old time was cancelled, but the new time couldn’t be held: ' . $new->get_error_message() . ' Book again on the Career Advising page.' );
+					}
+					update_post_meta( $new, 'ci_user', $uid );
+					cic_log( 'advising_moved', $uid, cic_adv_when( $r ) . ' → ' . cic_adv_when( cic_adv_req( $new ) ) );
+					return cic_ok( $uid );
+				},
+			]
+		);
 
-	/* Add a follow-up to an inquiry: emailed to Industry Relations (replies go to the person) and kept with the inquiry. */
-	register_rest_route( $ns, '/me/inquiry/followup', [ 'methods' => 'POST', 'permission_callback' => $user, 'callback' => function ( WP_REST_Request $q ) {
-		$uid = get_current_user_id(); $id = absint( $q->get_param( 'id' ) ); $u = get_userdata( $uid );
-		if ( ! cic_me_owns( $id, $uid, 'ci_inquiry' ) ) return new WP_Error( 'cic_none', 'That inquiry wasn’t found.', [ 'status' => 404 ] );
-		$msg = trim( sanitize_textarea_field( (string) $q->get_param( 'msg' ) ) );
-		if ( $msg === '' ) return cic_bad( 'Write your follow-up first.', [ 'msg' => 'Write your follow-up first.' ] );
-		if ( mb_strlen( $msg ) > 3000 ) return cic_bad( 'Keep it under 3,000 characters.', [ 'msg' => 'Keep it under 3,000 characters.' ] );
-		if ( ! cic_rate_ok( 'fu' . $uid, 10, HOUR_IN_SECONDS ) ) return new WP_Error( 'cic_rate', 'Too many follow-ups. Try again later.', [ 'status' => 429 ] );
-		$f = (array) ( get_post_meta( $id, 'ci_followups', true ) ?: [] ); $f[] = [ 'at' => time(), 'msg' => $msg ];
-		update_post_meta( $id, 'ci_followups', $f );
-		$interest = get_post_meta( $id, 'ci_interest', true ) ?: strtok( get_the_title( $id ), ':' );
-		cic_mail( cic_inquiry_recipients(), 'Follow-up: ' . $interest . ' from ' . $u->display_name,
-			'<p style="margin:0 0 8px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">Follow-up to an inquiry</p>'
-			. '<p style="margin:0 0 10px;">' . esc_html( $u->display_name ) . ' (' . esc_html( $u->user_email ) . ') added this to their <b>' . esc_html( $interest ) . '</b> inquiry from ' . esc_html( get_the_date( 'M j', $id ) ) . ':</p>'
-			. '<p style="margin:0;padding:14px;background:#F8F6F2;white-space:pre-wrap;">' . esc_html( $msg ) . '</p>'
-			. '<p style="margin:14px 0 0;font-size:13px;color:#34476A;">Reply to this email to answer them directly. <a href="' . esc_url( admin_url( 'post.php?post=' . $id . '&action=edit' ) ) . '">Open the inquiry</a></p>',
-			[ 'reply_to' => $u->user_email ] );
-		cic_log( 'inquiry_followup', $uid, $interest );
-		return cic_ok( $uid );
-	} ] );
-} );
+		/* Add a follow-up to an inquiry: emailed to Industry Relations (replies go to the person) and kept with the inquiry. */
+		register_rest_route(
+			$ns,
+			'/me/inquiry/followup',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $user,
+				'callback'            => function ( WP_REST_Request $q ) {
+					$uid = get_current_user_id();
+					$id  = absint( $q->get_param( 'id' ) );
+					$u   = get_userdata( $uid );
+					if ( ! cic_me_owns( $id, $uid, 'ci_inquiry' ) ) {
+						return new WP_Error( 'cic_none', 'That inquiry wasn’t found.', [ 'status' => 404 ] );
+					}
+					$msg = trim( sanitize_textarea_field( (string) $q->get_param( 'msg' ) ) );
+					if ( $msg === '' ) {
+						return cic_bad( 'Write your follow-up first.', [ 'msg' => 'Write your follow-up first.' ] );
+					}
+					if ( mb_strlen( $msg ) > 3000 ) {
+						return cic_bad( 'Keep it under 3,000 characters.', [ 'msg' => 'Keep it under 3,000 characters.' ] );
+					}
+					if ( ! cic_rate_ok( 'fu' . $uid, 10, HOUR_IN_SECONDS ) ) {
+						return new WP_Error( 'cic_rate', 'Too many follow-ups. Try again later.', [ 'status' => 429 ] );
+					}
+					$f   = (array) ( get_post_meta( $id, 'ci_followups', true ) ?: [] );
+					$f[] = [
+						'at'  => time(),
+						'msg' => $msg,
+					];
+					update_post_meta( $id, 'ci_followups', $f );
+					$interest = get_post_meta( $id, 'ci_interest', true ) ?: strtok( get_the_title( $id ), ':' );
+					cic_mail(
+						cic_inquiry_recipients(),
+						'Follow-up: ' . $interest . ' from ' . $u->display_name,
+						'<p style="margin:0 0 8px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">Follow-up to an inquiry</p>'
+						. '<p style="margin:0 0 10px;">' . esc_html( $u->display_name ) . ' (' . esc_html( $u->user_email ) . ') added this to their <b>' . esc_html( $interest ) . '</b> inquiry from ' . esc_html( get_the_date( 'M j', $id ) ) . ':</p>'
+						. '<p style="margin:0;padding:14px;background:#F8F6F2;white-space:pre-wrap;">' . esc_html( $msg ) . '</p>'
+						. '<p style="margin:14px 0 0;font-size:13px;color:#34476A;">Reply to this email to answer them directly. <a href="' . esc_url( admin_url( 'post.php?post=' . $id . '&action=edit' ) ) . '">Open the inquiry</a></p>',
+						[ 'reply_to' => $u->user_email ]
+					);
+					cic_log( 'inquiry_followup', $uid, $interest );
+					return cic_ok( $uid );
+				},
+			]
+		);
+	}
+);

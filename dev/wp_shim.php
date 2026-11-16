@@ -1,7 +1,7 @@
 <?php
 /* Minimal WordPress stand-in for running the plugin/theme logic in PHP CLI. Not a full WP. */
 define( 'ABSPATH', __DIR__ . '/' );
-foreach ( [ 'MINUTE_IN_SECONDS' => 60, 'HOUR_IN_SECONDS' => 3600, 'DAY_IN_SECONDS' => 86400, 'WEEK_IN_SECONDS' => 604800 ] as $k => $v ) define( $k, $v );
+foreach ( [ 'MINUTE_IN_SECONDS' => 60, 'HOUR_IN_SECONDS' => 3600, 'DAY_IN_SECONDS' => 86400, 'WEEK_IN_SECONDS' => 604800, 'MB_IN_BYTES' => 1048576 ] as $k => $v ) define( $k, $v );
 $GLOBALS['__opt'] = []; $GLOBALS['__tr'] = []; $GLOBALS['__hooks'] = []; $GLOBALS['__http'] = []; $GLOBALS['__mail'] = [];
 class WP_Error { public $c, $m, $d; function __construct( $c = '', $m = '', $d = null ) { $this->c = $c; $this->m = $m; $this->d = $d; } function get_error_message() { return $this->m; } }
 class WP_REST_Response { public $data, $status; function __construct( $d = null, $s = 200 ) { $this->data = $d; $this->status = $s; } function header() {} }

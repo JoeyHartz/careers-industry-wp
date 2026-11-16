@@ -2,25 +2,42 @@
 /**
  * Theme setup: assets, fonts, dark-mode boot script, data handed to the site script, plugin check.
  */
-if ( ! defined( 'ABSPATH' ) ) exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
-add_action( 'after_setup_theme', function () {
-	add_theme_support( 'wp-block-styles' );
-	add_theme_support( 'editor-styles' );
-	add_editor_style( [ 'assets/css/fonts.css', 'assets/css/editor.css' ] );
-	add_theme_support( 'responsive-embeds' );
-	add_theme_support( 'html5', [ 'style', 'script', 'navigation-widgets' ] );
-} );
+add_action(
+	'after_setup_theme',
+	function () {
+		add_theme_support( 'wp-block-styles' );
+		add_theme_support( 'editor-styles' );
+		add_editor_style( [ 'assets/css/fonts.css', 'assets/css/editor.css' ] );
+		add_theme_support( 'responsive-embeds' );
+		add_theme_support( 'html5', [ 'style', 'script', 'navigation-widgets' ] );
+	}
+);
 
 /** Inter Tight: self-hosted if you add the files to assets/fonts/ (see README), otherwise Google Fonts. */
 /** The @font-face rules for self-hosted Inter Tight (also given to the editor's previews). */
 function ci_local_inter_css() {
 	$css = '';
-	foreach ( [ '' => 'normal', '-Italic' => 'italic' ] as $suf => $style ) {
+	foreach ( [
+		''        => 'normal',
+		'-Italic' => 'italic',
+	] as $suf => $style ) {
 		$src = [];
-		foreach ( [ 'woff2' => 'woff2', 'ttf' => 'truetype' ] as $ext => $fmt ) if ( file_exists( CI_THEME_DIR . "assets/fonts/InterTight{$suf}-Variable.{$ext}" ) ) $src[] = 'url("' . esc_url( CI_THEME_URI . "assets/fonts/InterTight{$suf}-Variable.{$ext}" ) . '") format("' . $fmt . '")';
+		foreach ( [
+			'woff2' => 'woff2',
+			'ttf'   => 'truetype',
+		] as $ext => $fmt ) {
+			if ( file_exists( CI_THEME_DIR . "assets/fonts/InterTight{$suf}-Variable.{$ext}" ) ) {
+				$src[] = 'url("' . esc_url( CI_THEME_URI . "assets/fonts/InterTight{$suf}-Variable.{$ext}" ) . '") format("' . $fmt . '")';
+			}
+		}
 		// the files carry weights 400-800 (tools/fonts/build.py), the ones the site used from Google Fonts
-		if ( $src ) $css .= '@font-face{font-family:"Inter Tight";src:' . implode( ',', $src ) . ';font-weight:400 800;font-style:' . $style . ';font-display:swap}';
+		if ( $src ) {
+			$css .= '@font-face{font-family:"Inter Tight";src:' . implode( ',', $src ) . ';font-weight:400 800;font-style:' . $style . ';font-display:swap}';
+		}
 	}
 	return $css;
 }
@@ -34,81 +51,172 @@ function ci_has_local_inter() {
  */
 function ci_asset( $rel ) {
 	$min = preg_replace( '/\.(js|css)$/', '.min.$1', $rel );
-	if ( ! ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) && file_exists( CI_THEME_DIR . $min ) ) $rel = $min;
+	if ( ! ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) && file_exists( CI_THEME_DIR . $min ) ) {
+		$rel = $min;
+	}
 	return [ CI_THEME_URI . $rel, CI_THEME_VERSION . '.' . ( @filemtime( CI_THEME_DIR . $rel ) ?: 0 ) ];
 }
 
-add_action( 'wp_enqueue_scripts', function () {
-	if ( ! ci_has_local_inter() ) {
-		wp_enqueue_style( 'ci-inter', 'https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap', [], null );
+add_action(
+	'wp_enqueue_scripts',
+	function () {
+		if ( ! ci_has_local_inter() ) {
+			wp_enqueue_style( 'ci-inter', 'https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap', [], null );
+		}
+		wp_enqueue_style( 'ci-fonts', ci_asset( 'assets/css/fonts.css' )[0], [], ci_asset( 'assets/css/fonts.css' )[1] );
+		if ( ci_has_local_inter() ) {
+			wp_add_inline_style( 'ci-fonts', ci_local_inter_css() );
+		}
+		wp_enqueue_style( 'ci-site', ci_asset( 'assets/css/site.css' )[0], [ 'ci-fonts' ], ci_asset( 'assets/css/site.css' )[1] );
+		if ( ci_needs_guides() ) {
+			wp_enqueue_style( 'ci-guide', ci_asset( 'assets/css/guide.css' )[0], [ 'ci-site' ], ci_asset( 'assets/css/guide.css' )[1] ); // only where a guide is shown
+		}
+		wp_enqueue_style( 'ci-wp', ci_asset( 'assets/css/wp.css' )[0], [ 'ci-site' ], ci_asset( 'assets/css/wp.css' )[1] );
+		// the portfolio guide draws real QR codes for the addresses set on its QR blocks (1.17.0), so the QR script comes first there
+		$qr = ci_current_view() === 'portfolio' && is_singular() && defined( 'CI_GL_META' ) && preg_match( '/"s":"qr"[^}]*"url"/', (string) wp_json_encode( get_post_meta( get_queried_object_id(), CI_GL_META, true ) ) );
+		if ( $qr ) {
+			wp_register_script(
+				'ci-qr',
+				ci_asset( 'assets/js/qr.js' )[0],
+				[],
+				ci_asset( 'assets/js/qr.js' )[1],
+				[
+					'in_footer' => true,
+					'strategy'  => 'defer',
+				]
+			);
+		}
+		// the resume and portfolio guides are a quarter of the site script; only pages that show one load them
+		$deps = $qr ? [ 'ci-qr' ] : [];
+		if ( ci_needs_guides() ) {
+			wp_script_add_data( 'ci-guides', 'strategy', 'defer' );
+			$deps[] = 'ci-guides'; } // registered with the blocks (inc/sections.php)
+		wp_enqueue_script(
+			'ci-site',
+			ci_asset( 'assets/js/site.js' )[0],
+			$deps,
+			ci_asset( 'assets/js/site.js' )[1],
+			[
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			]
+		);
+		wp_add_inline_script( 'ci-site', 'window.CI = ' . wp_json_encode( ci_front_data(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';', 'before' );
+		wp_enqueue_style( 'ci-account', ci_asset( 'assets/css/account.css' )[0], [ 'ci-wp' ], ci_asset( 'assets/css/account.css' )[1] );
+		if ( in_array( ci_current_view(), [ 'account', 'signin', 'join' ], true ) ) {
+			wp_enqueue_script(
+				'ci-qr',
+				ci_asset( 'assets/js/qr.js' )[0],
+				[],
+				ci_asset( 'assets/js/qr.js' )[1],
+				[
+					'in_footer' => true,
+					'strategy'  => 'defer',
+				]
+			);
+			wp_enqueue_script(
+				'ci-account',
+				ci_asset( 'assets/js/account.js' )[0],
+				[ 'ci-site', 'ci-qr' ],
+				ci_asset( 'assets/js/account.js' )[1],
+				[
+					'in_footer' => true,
+					'strategy'  => 'defer',
+				]
+			);
+			// Cloudflare Turnstile (bot check) on the sign-in and join pages, once its secret key is in wp-config.php.
+			if ( ci_current_view() !== 'account' && function_exists( 'cic_turnstile_ready' ) && cic_turnstile_ready() ) {
+				wp_enqueue_script(
+					'cf-turnstile',
+					'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit',
+					[],
+					null,
+					[
+						'in_footer' => true,
+						'strategy'  => 'defer',
+					]
+				);
+			}
+		}
 	}
-	wp_enqueue_style( 'ci-fonts', ci_asset( 'assets/css/fonts.css' )[0], [], ci_asset( 'assets/css/fonts.css' )[1] );
-	if ( ci_has_local_inter() ) wp_add_inline_style( 'ci-fonts', ci_local_inter_css() );
-	wp_enqueue_style( 'ci-site', ci_asset( 'assets/css/site.css' )[0], [ 'ci-fonts' ], ci_asset( 'assets/css/site.css' )[1] );
-	if ( ci_needs_guides() ) wp_enqueue_style( 'ci-guide', ci_asset( 'assets/css/guide.css' )[0], [ 'ci-site' ], ci_asset( 'assets/css/guide.css' )[1] ); // only where a guide is shown
-	wp_enqueue_style( 'ci-wp', ci_asset( 'assets/css/wp.css' )[0], [ 'ci-site' ], ci_asset( 'assets/css/wp.css' )[1] );
-	// the portfolio guide draws real QR codes for the addresses set on its QR blocks (1.17.0), so the QR script comes first there
-	$qr = ci_current_view() === 'portfolio' && is_singular() && defined( 'CI_GL_META' ) && preg_match( '/"s":"qr"[^}]*"url"/', (string) wp_json_encode( get_post_meta( get_queried_object_id(), CI_GL_META, true ) ) );
-	if ( $qr ) wp_register_script( 'ci-qr', ci_asset( 'assets/js/qr.js' )[0], [], ci_asset( 'assets/js/qr.js' )[1], [ 'in_footer' => true, 'strategy' => 'defer' ] );
-	// the resume and portfolio guides are a quarter of the site script; only pages that show one load them
-	$deps = $qr ? [ 'ci-qr' ] : [];
-	if ( ci_needs_guides() ) { wp_script_add_data( 'ci-guides', 'strategy', 'defer' ); $deps[] = 'ci-guides'; } // registered with the blocks (inc/sections.php)
-	wp_enqueue_script( 'ci-site', ci_asset( 'assets/js/site.js' )[0], $deps, ci_asset( 'assets/js/site.js' )[1], [ 'in_footer' => true, 'strategy' => 'defer' ] );
-	wp_add_inline_script( 'ci-site', 'window.CI = ' . wp_json_encode( ci_front_data(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . ';', 'before' );
-	wp_enqueue_style( 'ci-account', ci_asset( 'assets/css/account.css' )[0], [ 'ci-wp' ], ci_asset( 'assets/css/account.css' )[1] );
-	if ( in_array( ci_current_view(), [ 'account', 'signin', 'join' ], true ) ) {
-		wp_enqueue_script( 'ci-qr', ci_asset( 'assets/js/qr.js' )[0], [], ci_asset( 'assets/js/qr.js' )[1], [ 'in_footer' => true, 'strategy' => 'defer' ] );
-		wp_enqueue_script( 'ci-account', ci_asset( 'assets/js/account.js' )[0], [ 'ci-site', 'ci-qr' ], ci_asset( 'assets/js/account.js' )[1], [ 'in_footer' => true, 'strategy' => 'defer' ] );
-		// Cloudflare Turnstile (bot check) on the sign-in and join pages, once its secret key is in wp-config.php.
-		if ( ci_current_view() !== 'account' && function_exists( 'cic_turnstile_ready' ) && cic_turnstile_ready() ) wp_enqueue_script( 'cf-turnstile', 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit', [], null, [ 'in_footer' => true, 'strategy' => 'defer' ] );
-	}
-} );
+);
 
 /* Only our own styles: drop WordPress's global block CSS on the front end (pages are drawn by the theme). */
-add_action( 'wp_enqueue_scripts', function () {
-	if ( is_admin() ) return;
-	wp_dequeue_style( 'global-styles' );
-	wp_dequeue_style( 'classic-theme-styles' );
-}, 100 );
+add_action(
+	'wp_enqueue_scripts',
+	function () {
+		if ( is_admin() ) {
+			return;
+		}
+		wp_dequeue_style( 'global-styles' );
+		wp_dequeue_style( 'classic-theme-styles' );
+	},
+	100
+);
 
 /* Set light/dark before first paint so there's no flash. */
-add_action( 'wp_head', function () {
-	echo "<script>(function(){try{var t=JSON.parse(localStorage.getItem('ci-theme'));if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>\n";
-	echo '<meta name="theme-color" content="#13294B">' . "\n";
-}, 1 );
+add_action(
+	'wp_head',
+	function () {
+		echo "<script>(function(){try{var t=JSON.parse(localStorage.getItem('ci-theme'));if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>\n";
+		echo '<meta name="theme-color" content="#13294B">' . "\n";
+	},
+	1
+);
 
 /* Preload the display font. */
-add_action( 'wp_head', function () {
-	echo '<link rel="preload" href="' . esc_url( CI_THEME_URI . 'assets/fonts/Fraunces-Variable.woff2' ) . '" as="font" type="font/woff2" crossorigin>' . "\n";
-	if ( ci_has_local_inter() ) echo '<link rel="preload" href="' . esc_url( CI_THEME_URI . 'assets/fonts/InterTight-Variable.woff2' ) . '" as="font" type="font/woff2" crossorigin>' . "\n"; // the text font
-	if ( ! ci_has_local_inter() ) echo '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' . "\n";
-}, 2 );
+add_action(
+	'wp_head',
+	function () {
+		echo '<link rel="preload" href="' . esc_url( CI_THEME_URI . 'assets/fonts/Fraunces-Variable.woff2' ) . '" as="font" type="font/woff2" crossorigin>' . "\n";
+		if ( ci_has_local_inter() ) {
+			echo '<link rel="preload" href="' . esc_url( CI_THEME_URI . 'assets/fonts/InterTight-Variable.woff2' ) . '" as="font" type="font/woff2" crossorigin>' . "\n"; // the text font
+		}
+		if ( ! ci_has_local_inter() ) {
+			echo '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' . "\n";
+		}
+	},
+	2
+);
 
 /** Everything the site script needs: page URLs, REST base, live data from the Core plugin. */
 function ci_front_data() {
 	$routes = [];
-	$ids = array_filter( array_map( 'intval', (array) get_option( 'ci_pages', [] ) ) );
-	if ( $ids ) _prime_post_caches( array_values( $ids ), false, false ); // every page's link from one query, not one each
-	foreach ( array_keys( ci_page_defs() ) as $view ) $routes[ $view ] = ci_page_url( $view );
+	$ids    = array_filter( array_map( 'intval', (array) get_option( 'ci_pages', [] ) ) );
+	if ( $ids ) {
+		_prime_post_caches( array_values( $ids ), false, false ); // every page's link from one query, not one each
+	}
+	foreach ( array_keys( ci_page_defs() ) as $view ) {
+		$routes[ $view ] = ci_page_url( $view );
+	}
 	$routes['outcomes'] = $routes['pathways'];
-	$data = [
+	$data               = [
 		'routes' => $routes,
 		'rest'   => esc_url_raw( rest_url( 'ci/v1/' ) ),
 		'nonce'  => wp_create_nonce( 'wp_rest' ),
 		'home'   => home_url( '/' ),
 	];
 	if ( is_singular() && ! is_front_page() ) {
-		$p = get_queried_object();
-		$data['page'] = [ 'title' => ci_plain( get_the_title( $p ) ), 'lede' => has_excerpt( $p ) ? ci_plain( get_the_excerpt( $p ) ) : '' ];
+		$p            = get_queried_object();
+		$data['page'] = [
+			'title' => ci_plain( get_the_title( $p ) ),
+			'lede'  => has_excerpt( $p ) ? ci_plain( get_the_excerpt( $p ) ) : '',
+		];
 	}
 	if ( function_exists( 'cic_site_data' ) ) {
 		$data['site']    = cic_site_data();
 		$data['feedRaw'] = cic_jobs_feed_url();
-		if ( function_exists( 'cic_adv_opts' ) ) $data['advisingBackup'] = cic_adv_opts()['backup'];
-		if ( function_exists( 'cic_acct_front' ) ) { $data['acct'] = cic_acct_front(); $data['me'] = cic_me_front(); }
+		if ( function_exists( 'cic_adv_opts' ) ) {
+			$data['advisingBackup'] = cic_adv_opts()['backup'];
+		}
+		if ( function_exists( 'cic_acct_front' ) ) {
+			$data['acct'] = cic_acct_front();
+			$data['me']   = cic_me_front(); }
 		$view = ci_current_view();
 		// Events are only printed on pages that show them.
-		if ( in_array( $view, [ 'home', 'events', 'workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips', 'expo', 'alumni' ], true ) ) $data['events'] = cic_events_for_site();
+		if ( in_array( $view, [ 'home', 'events', 'workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips', 'expo', 'alumni' ], true ) ) {
+			$data['events'] = cic_events_for_site();
+		}
 	} else {
 		unset( $data['rest'] );
 	}
@@ -116,24 +224,45 @@ function ci_front_data() {
 }
 
 /* Account pages are personal: never cache them. */
-add_action( 'template_redirect', function () { if ( in_array( ci_current_view(), [ 'account', 'signin', 'join' ], true ) ) nocache_headers(); } );
+add_action(
+	'template_redirect',
+	function () {
+		if ( in_array( ci_current_view(), [ 'account', 'signin', 'join' ], true ) ) {
+			nocache_headers();
+		} }
+);
 
 /* Remind admins to activate the companion plugin. */
-add_action( 'admin_notices', function () {
-	if ( function_exists( 'cic_site_data' ) || ! current_user_can( 'activate_plugins' ) ) return;
-	echo '<div class="notice notice-warning"><p><strong>Careers &amp; Industry:</strong> activate the <em>Careers &amp; Industry Core</em> plugin to turn on the job board, events, advising scheduler, inquiry form and content collections. Until then, pages show sample content.</p></div>';
-} );
+add_action(
+	'admin_notices',
+	function () {
+		if ( function_exists( 'cic_site_data' ) || ! current_user_can( 'activate_plugins' ) ) {
+			return;
+		}
+		echo '<div class="notice notice-warning"><p><strong>Careers &amp; Industry:</strong> activate the <em>Careers &amp; Industry Core</em> plugin to turn on the job board, events, advising scheduler, inquiry form and content collections. Until then, pages show sample content.</p></div>';
+	}
+);
 
 /* Admin bar: keep the sticky header below it. */
-add_action( 'wp_head', function () {
-	if ( is_admin_bar_showing() ) echo '<style>.admin-bar{--hdr:calc(var(--header-height) + 32px)}.admin-bar .hdr{top:32px}@media (max-width:782px){.admin-bar{--hdr:calc(var(--header-height) + 46px)}.admin-bar .hdr{top:46px}}@media (max-width:600px){.admin-bar{--hdr:var(--header-height)}.admin-bar .hdr{top:0}}</style>' . "\n";
-}, 20 );
+add_action(
+	'wp_head',
+	function () {
+		if ( is_admin_bar_showing() ) {
+			echo '<style>.admin-bar{--hdr:calc(var(--header-height) + 32px)}.admin-bar .hdr{top:32px}@media (max-width:782px){.admin-bar{--hdr:calc(var(--header-height) + 46px)}.admin-bar .hdr{top:46px}}@media (max-width:600px){.admin-bar{--hdr:var(--header-height)}.admin-bar .hdr{top:0}}</style>' . "\n";
+		}
+	},
+	20
+);
 
 /** Plain text from a WordPress title/excerpt: strip tags and decode entities like &#038; and &#8217;. */
 /** Whether this page shows the resume or portfolio guide (its own page, or a guide section placed on another page). */
 function ci_needs_guides() {
-	if ( in_array( ci_current_view(), [ 'resume', 'portfolio' ], true ) ) return true;
-	if ( ! is_singular() ) return false;
+	if ( in_array( ci_current_view(), [ 'resume', 'portfolio' ], true ) ) {
+		return true;
+	}
+	if ( ! is_singular() ) {
+		return false;
+	}
 	$c = (string) get_post_field( 'post_content', get_queried_object_id() );
 	return strpos( $c, 'resume.guide' ) !== false || strpos( $c, 'portfolio.guide' ) !== false;
 }
@@ -143,23 +272,26 @@ function ci_plain( $s ) {
 }
 
 /* Leaner <head>: no emoji script, editor discovery links, shortlink, embeds of our pages, comment feeds or
-   WordPress version (the site has no comments or blog). */
-add_action( 'init', function () {
-	remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
-	remove_action( 'wp_print_styles', 'print_emoji_styles' );
-	remove_action( 'admin_print_scripts', 'print_emoji_detection_script' );
-	remove_action( 'admin_print_styles', 'print_emoji_styles' );
-	remove_filter( 'the_content_feed', 'wp_staticize_emoji' );
-	remove_filter( 'wp_mail', 'wp_staticize_emoji_for_email' );
-	add_filter( 'emoji_svg_url', '__return_false' );
-	remove_action( 'wp_head', 'rsd_link' );
-	remove_action( 'wp_head', 'wlwmanifest_link' );
-	remove_action( 'wp_head', 'wp_shortlink_wp_head' );
-	remove_action( 'wp_head', 'wp_generator' );
-	remove_action( 'wp_head', 'wp_oembed_add_discovery_links' );
-	remove_action( 'wp_head', 'rest_output_link_wp_head' );
-	remove_action( 'template_redirect', 'rest_output_link_header', 11 );
-	remove_action( 'template_redirect', 'wp_shortlink_header', 11 );
-	remove_action( 'wp_head', 'feed_links_extra', 3 );
-	add_filter( 'feed_links_show_comments_feed', '__return_false' );
-} );
+	WordPress version (the site has no comments or blog). */
+add_action(
+	'init',
+	function () {
+		remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
+		remove_action( 'wp_print_styles', 'print_emoji_styles' );
+		remove_action( 'admin_print_scripts', 'print_emoji_detection_script' );
+		remove_action( 'admin_print_styles', 'print_emoji_styles' );
+		remove_filter( 'the_content_feed', 'wp_staticize_emoji' );
+		remove_filter( 'wp_mail', 'wp_staticize_emoji_for_email' );
+		add_filter( 'emoji_svg_url', '__return_false' );
+		remove_action( 'wp_head', 'rsd_link' );
+		remove_action( 'wp_head', 'wlwmanifest_link' );
+		remove_action( 'wp_head', 'wp_shortlink_wp_head' );
+		remove_action( 'wp_head', 'wp_generator' );
+		remove_action( 'wp_head', 'wp_oembed_add_discovery_links' );
+		remove_action( 'wp_head', 'rest_output_link_wp_head' );
+		remove_action( 'template_redirect', 'rest_output_link_header', 11 );
+		remove_action( 'template_redirect', 'wp_shortlink_header', 11 );
+		remove_action( 'wp_head', 'feed_links_extra', 3 );
+		add_filter( 'feed_links_show_comments_feed', '__return_false' );
+	}
+);

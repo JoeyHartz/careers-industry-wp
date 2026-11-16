@@ -21,6 +21,18 @@ jobs:
         run: find careers-industry careers-industry-core -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Harness checks
         run: php dev/checks.php
+  phpcs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: shivammathur/setup-php@4424c9aab975b57bd706ee5a39c6b4334d6e4f60 # 2.40.0
+        with:
+          php-version: '8.3'
+          tools: composer
+      - name: Install the coding standards (versions from composer.lock)
+        run: composer install --no-interaction --no-progress
+      - name: WordPress coding standards (.phpcs.xml.dist)
+        run: vendor/bin/phpcs
   site:
     runs-on: ubuntu-latest
     steps:

@@ -6,35 +6,88 @@
  *
  * Also here: alumni asking to be considered an Employer Partner (a company email, confirmed, then a second approval).
  */
-if ( ! defined( 'ABSPATH' ) ) exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
-add_action( 'init', function () {
-	register_post_type( 'ci_org', [
-		'labels' => [ 'name' => 'Partner Organizations', 'singular_name' => 'Partner Organization', 'add_new_item' => 'Add organization', 'edit_item' => 'Edit organization', 'search_items' => 'Search organizations', 'not_found' => 'No organizations yet' ],
-		'public' => false, 'show_ui' => true, 'show_in_menu' => false, 'show_in_rest' => false, 'supports' => [ 'title' ], 'delete_with_user' => false,
-		'capability_type' => [ 'cic_org', 'cic_orgs' ], 'capabilities' => cic_admin_only_caps(), 'map_meta_cap' => true, // Administrators only
-	] );
-} );
+add_action(
+	'init',
+	function () {
+		register_post_type(
+			'ci_org',
+			[
+				'labels'           => [
+					'name'          => 'Partner Organizations',
+					'singular_name' => 'Partner Organization',
+					'add_new_item'  => 'Add organization',
+					'edit_item'     => 'Edit organization',
+					'search_items'  => 'Search organizations',
+					'not_found'     => 'No organizations yet',
+				],
+				'public'           => false,
+				'show_ui'          => true,
+				'show_in_menu'     => false,
+				'show_in_rest'     => false,
+				'supports'         => [ 'title' ],
+				'delete_with_user' => false,
+				'capability_type'  => [ 'cic_org', 'cic_orgs' ],
+				'capabilities'     => cic_admin_only_caps(),
+				'map_meta_cap'     => true, // Administrators only
+			]
+		);
+	}
+);
 
 function cic_org_get( $id ) {
-	$p = get_post( $id ); if ( ! $p || $p->post_type !== 'ci_org' ) return null;
-	return [ 'id' => (int) $p->ID, 'name' => $p->post_title, 'type' => get_post_meta( $p->ID, 'cic_type', true ) ?: 'employer', 'domains' => array_values( (array) ( get_post_meta( $p->ID, 'cic_domains', true ) ?: [] ) ) ];
+	$p = get_post( $id );
+	if ( ! $p || $p->post_type !== 'ci_org' ) {
+		return null;
+	}
+	return [
+		'id'      => (int) $p->ID,
+		'name'    => $p->post_title,
+		'type'    => get_post_meta( $p->ID, 'cic_type', true ) ?: 'employer',
+		'domains' => array_values( (array) ( get_post_meta( $p->ID, 'cic_domains', true ) ?: [] ) ),
+	];
 }
 function cic_orgs_all() {
 	// full posts, so every organization's meta loads in one query
-	return array_map( 'cic_org_get', get_posts( [ 'post_type' => 'ci_org', 'post_status' => 'any', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC', 'no_found_rows' => true ] ) );
+	return array_map(
+		'cic_org_get',
+		get_posts(
+			[
+				'post_type'     => 'ci_org',
+				'post_status'   => 'any',
+				'numberposts'   => -1,
+				'orderby'       => 'title',
+				'order'         => 'ASC',
+				'no_found_rows' => true,
+			]
+		)
+	);
 }
 function cic_clean_domains( $list ) {
 	$out = [];
 	foreach ( (array) $list as $d ) {
 		$d = strtolower( trim( preg_replace( '#^(https?://)?(www\.)?|/.*$|^@#', '', (string) $d ) ) );
-		if ( preg_match( '/^[a-z0-9-]+(\.[a-z0-9-]+)+$/', $d ) && ! cic_is_free_email( 'x@' . $d ) ) $out[] = $d;
+		if ( preg_match( '/^[a-z0-9-]+(\.[a-z0-9-]+)+$/', $d ) && ! cic_is_free_email( 'x@' . $d ) ) {
+			$out[] = $d;
+		}
 	}
 	return array_values( array_unique( $out ) );
 }
 function cic_org_create( $name, $type, $domain = '' ) {
-	$id = wp_insert_post( [ 'post_type' => 'ci_org', 'post_status' => 'publish', 'post_title' => sanitize_text_field( $name ) ], true );
-	if ( is_wp_error( $id ) ) return $id;
+	$id = wp_insert_post(
+		[
+			'post_type'   => 'ci_org',
+			'post_status' => 'publish',
+			'post_title'  => sanitize_text_field( $name ),
+		],
+		true
+	);
+	if ( is_wp_error( $id ) ) {
+		return $id;
+	}
 	update_post_meta( $id, 'cic_type', $type === 'community' ? 'community' : 'employer' );
 	update_post_meta( $id, 'cic_domains', cic_clean_domains( [ $domain ] ) );
 	cic_log( 'org_created', 0, sanitize_text_field( $name ) );
@@ -42,13 +95,29 @@ function cic_org_create( $name, $type, $domain = '' ) {
 }
 /** The organization whose domains include this email's domain. */
 function cic_org_for_email( $email ) {
-	$dom = cic_email_domain( $email ); if ( ! $dom || cic_is_free_email( $email ) ) return 0;
-	foreach ( cic_orgs_all() as $o ) if ( in_array( $dom, $o['domains'], true ) ) return $o['id'];
+	$dom = cic_email_domain( $email );
+	if ( ! $dom || cic_is_free_email( $email ) ) {
+		return 0;
+	}
+	foreach ( cic_orgs_all() as $o ) {
+		if ( in_array( $dom, $o['domains'], true ) ) {
+			return $o['id'];
+		}
+	}
 	return 0;
 }
-function cic_user_org( $uid ) { $o = (int) get_user_meta( $uid, 'cic_org', true ); return $o && get_post_type( $o ) === 'ci_org' ? $o : 0; }
+function cic_user_org( $uid ) {
+	$o = (int) get_user_meta( $uid, 'cic_org', true );
+	return $o && get_post_type( $o ) === 'ci_org' ? $o : 0; }
 function cic_org_members( $oid ) {
-	return get_users( [ 'meta_key' => 'cic_org', 'meta_value' => (int) $oid, 'number' => 500, 'orderby' => 'display_name' ] );
+	return get_users(
+		[
+			'meta_key'   => 'cic_org',
+			'meta_value' => (int) $oid,
+			'number'     => 500,
+			'orderby'    => 'display_name',
+		]
+	);
 }
 function cic_org_link( $uid, $oid ) {
 	update_user_meta( $uid, 'cic_org', (int) $oid );
@@ -56,117 +125,261 @@ function cic_org_link( $uid, $oid ) {
 }
 /** Someone left: they lose access (role → Pending, status "removed"). The organization keeps everything it submitted. */
 function cic_org_remove_member( $uid ) {
-	$u = get_userdata( $uid ); if ( ! $u ) return;
+	$u = get_userdata( $uid );
+	if ( ! $u ) {
+		return;
+	}
 	$oid = cic_user_org( $uid );
 	delete_user_meta( $uid, 'cic_org' );
 	if ( ! cic_is_admin_user( $u ) ) {
-		$prev = reset( $u->roles ); if ( $prev && $prev !== 'ci_pending' ) update_user_meta( $uid, 'cic_prev_role', $prev );
-		$u->set_role( 'ci_pending' ); update_user_meta( $uid, 'cic_status', 'removed' );
-		if ( class_exists( 'WP_Session_Tokens' ) ) WP_Session_Tokens::get_instance( $uid )->destroy_all();
+		$prev = reset( $u->roles );
+		if ( $prev && $prev !== 'ci_pending' ) {
+			update_user_meta( $uid, 'cic_prev_role', $prev );
+		}
+		$u->set_role( 'ci_pending' );
+		update_user_meta( $uid, 'cic_status', 'removed' );
+		if ( class_exists( 'WP_Session_Tokens' ) ) {
+			WP_Session_Tokens::get_instance( $uid )->destroy_all();
+		}
 	}
 	cic_log( 'org_left', $uid, $oid ? cic_ptitle( $oid ) : '' );
 }
 
 /** Data for an organization's members (shown on their account page). */
 function cic_org_front( $uid ) {
-	$oid = cic_user_org( $uid ); if ( ! $oid ) return null;
-	$o = cic_org_get( $oid );
-	$o['members'] = array_map( fn( $m ) => [ 'id' => $m->ID, 'name' => $m->display_name, 'email' => $m->user_email, 'title' => (string) get_user_meta( $m->ID, 'cic_title', true ), 'you' => $m->ID === $uid, 'status' => cic_user_status( $m ) ], cic_org_members( $oid ) );
+	$oid = cic_user_org( $uid );
+	if ( ! $oid ) {
+		return null;
+	}
+	$o            = cic_org_get( $oid );
+	$o['members'] = array_map(
+		fn( $m ) => [
+			'id'     => $m->ID,
+			'name'   => $m->display_name,
+			'email'  => $m->user_email,
+			'title'  => (string) get_user_meta( $m->ID, 'cic_title', true ),
+			'you'    => $m->ID === $uid,
+			'status' => cic_user_status( $m ),
+		],
+		cic_org_members( $oid )
+	);
 	return $o;
 }
 
 /* ---------- Admin: organization screen (name, type, domains, members) ---------- */
-add_action( 'add_meta_boxes_ci_org', function () {
-	add_meta_box( 'cic-org', 'Organization', function ( $p ) {
-		$o = cic_org_get( $p->ID ) ?: [ 'type' => 'employer', 'domains' => [] ];
-		wp_nonce_field( 'cic_org_save', 'cic_org_nonce' );
-		echo '<p><label><b>Type</b><br><select name="cic_type"><option value="employer"' . selected( $o['type'], 'employer', false ) . '>Employer</option><option value="community"' . selected( $o['type'], 'community', false ) . '>Community organization</option></select></label></p>';
-		echo '<p><label><b>Email domains</b><br><input type="text" class="large-text" name="cic_domains" value="' . esc_attr( implode( ', ', $o['domains'] ) ) . '" placeholder="example.com, example.org"></label><br><span class="description">Colleagues can be invited, and are matched at sign-up, only with an email at one of these domains. Personal domains such as gmail.com can’t be added.</span></p>';
-		$m = $p->ID ? cic_org_members( $p->ID ) : [];
-		echo '<h3>Members</h3>';
-		if ( ! $m ) { echo '<p>No members yet.</p>'; return; }
-		echo '<table class="widefat striped"><thead><tr><th>Name</th><th>Email</th><th>Status</th><th></th></tr></thead><tbody>';
-		foreach ( $m as $u ) {
-			echo '<tr><td><a href="' . esc_url( admin_url( 'admin.php?page=cic-accounts&user=' . $u->ID ) ) . '">' . esc_html( $u->display_name ) . '</a></td><td>' . esc_html( $u->user_email ) . '</td><td>' . esc_html( ucfirst( cic_user_status( $u ) ) ) . '</td>';
-			echo '<td><button class="button-link-delete" name="cic_remove_member" value="' . (int) $u->ID . '" onclick="return confirm(\'Remove ' . esc_js( $u->display_name ) . ' from this organization? They lose access; what the organization submitted stays.\')">Remove (left the organization)</button></td></tr>';
+add_action(
+	'add_meta_boxes_ci_org',
+	function () {
+		add_meta_box(
+			'cic-org',
+			'Organization',
+			function ( $p ) {
+				$o = cic_org_get( $p->ID ) ?: [
+					'type'    => 'employer',
+					'domains' => [],
+				];
+				wp_nonce_field( 'cic_org_save', 'cic_org_nonce' );
+				echo '<p><label><b>Type</b><br><select name="cic_type"><option value="employer"' . selected( $o['type'], 'employer', false ) . '>Employer</option><option value="community"' . selected( $o['type'], 'community', false ) . '>Community organization</option></select></label></p>';
+				echo '<p><label><b>Email domains</b><br><input type="text" class="large-text" name="cic_domains" value="' . esc_attr( implode( ', ', $o['domains'] ) ) . '" placeholder="example.com, example.org"></label><br><span class="description">Colleagues can be invited, and are matched at sign-up, only with an email at one of these domains. Personal domains such as gmail.com can’t be added.</span></p>';
+				$m = $p->ID ? cic_org_members( $p->ID ) : [];
+				echo '<h3>Members</h3>';
+				if ( ! $m ) {
+					echo '<p>No members yet.</p>';
+					return; }
+				echo '<table class="widefat striped"><thead><tr><th>Name</th><th>Email</th><th>Status</th><th></th></tr></thead><tbody>';
+				foreach ( $m as $u ) {
+					echo '<tr><td><a href="' . esc_url( admin_url( 'admin.php?page=cic-accounts&user=' . $u->ID ) ) . '">' . esc_html( $u->display_name ) . '</a></td><td>' . esc_html( $u->user_email ) . '</td><td>' . esc_html( ucfirst( cic_user_status( $u ) ) ) . '</td>';
+					echo '<td><button class="button-link-delete" name="cic_remove_member" value="' . (int) $u->ID . '" onclick="return confirm(\'Remove ' . esc_js( $u->display_name ) . ' from this organization? They lose access; what the organization submitted stays.\')">Remove (left the organization)</button></td></tr>';
+				}
+				echo '</tbody></table>';
+			},
+			'ci_org',
+			'normal',
+			'high'
+		);
+	}
+);
+add_action(
+	'save_post_ci_org',
+	function ( $id ) {
+		if ( ! isset( $_POST['cic_org_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['cic_org_nonce'] ) ), 'cic_org_save' ) || ! current_user_can( 'manage_options' ) ) {
+			return;
 		}
-		echo '</tbody></table>';
-	}, 'ci_org', 'normal', 'high' );
-} );
-add_action( 'save_post_ci_org', function ( $id ) {
-	if ( ! isset( $_POST['cic_org_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['cic_org_nonce'] ) ), 'cic_org_save' ) || ! current_user_can( 'manage_options' ) ) return;
-	update_post_meta( $id, 'cic_type', ( $_POST['cic_type'] ?? '' ) === 'community' ? 'community' : 'employer' );
-	update_post_meta( $id, 'cic_domains', cic_clean_domains( explode( ',', sanitize_text_field( wp_unslash( $_POST['cic_domains'] ?? '' ) ) ) ) );
-	if ( ! empty( $_POST['cic_remove_member'] ) ) { $uid = absint( $_POST['cic_remove_member'] ); if ( cic_user_org( $uid ) === $id ) cic_org_remove_member( $uid ); }
-} );
-add_filter( 'parent_file', function ( $f ) { global $current_screen; return ( $current_screen && $current_screen->post_type === 'ci_org' ) ? 'cic-collections' : $f; } );
-add_filter( 'submenu_file', function ( $f ) { global $current_screen; return ( $current_screen && $current_screen->post_type === 'ci_org' ) ? 'cic-accounts' : $f; } );
+		update_post_meta( $id, 'cic_type', ( $_POST['cic_type'] ?? '' ) === 'community' ? 'community' : 'employer' );
+		update_post_meta( $id, 'cic_domains', cic_clean_domains( explode( ',', sanitize_text_field( wp_unslash( $_POST['cic_domains'] ?? '' ) ) ) ) );
+		if ( ! empty( $_POST['cic_remove_member'] ) ) {
+			$uid = absint( $_POST['cic_remove_member'] );
+			if ( cic_user_org( $uid ) === $id ) {
+				cic_org_remove_member( $uid );
+			}
+		}
+	}
+);
+add_filter(
+	'parent_file',
+	function ( $f ) {
+		global $current_screen;
+		return ( $current_screen && $current_screen->post_type === 'ci_org' ) ? 'cic-collections' : $f;
+	}
+);
+add_filter(
+	'submenu_file',
+	function ( $f ) {
+		global $current_screen;
+		return ( $current_screen && $current_screen->post_type === 'ci_org' ) ? 'cic-accounts' : $f;
+	}
+);
 
 /* ---------- Alumni asking to be an Employer Partner ---------- */
 // cic_emp_req: [ company, email, status: confirm|pending|approved|declined, at, note ]
-function cic_emp_req( $uid ) { return cic_umeta_arr( $uid, 'cic_emp_req' ); }
-function cic_is_alum_employer( $uid ) { $r = cic_emp_req( $uid ); return cic_user_kind( $uid ) === 'alumni' && ( $r['status'] ?? '' ) === 'approved'; }
+function cic_emp_req( $uid ) {
+	return cic_umeta_arr( $uid, 'cic_emp_req' ); }
+function cic_is_alum_employer( $uid ) {
+	$r = cic_emp_req( $uid );
+	return cic_user_kind( $uid ) === 'alumni' && ( $r['status'] ?? '' ) === 'approved'; }
 
 /** Who may submit what. $what = job | event | idea | project. */
-function cic_can_submit( $uid, $what ) { return cic_can( $uid, $what ); }
+function cic_can_submit( $uid, $what ) {
+	return cic_can( $uid, $what ); }
 
-add_action( 'rest_api_init', function () {
-	register_rest_route( 'ci/v1', '/me/emp-request', [ 'methods' => 'POST', 'permission_callback' => fn() => is_user_logged_in(), 'callback' => function ( WP_REST_Request $q ) {
-		$uid = get_current_user_id();
-		if ( cic_user_kind( $uid ) !== 'alumni' ) return cic_bad( 'Only alumni accounts can ask for this.' );
-		$cur = cic_emp_req( $uid ); if ( in_array( $cur['status'] ?? '', [ 'pending', 'approved' ], true ) ) return cic_bad( 'You’ve already asked.' );
-		$company = sanitize_text_field( (string) $q->get_param( 'company' ) ); $email = strtolower( sanitize_email( (string) $q->get_param( 'email' ) ) ); $title = sanitize_text_field( (string) $q->get_param( 'title' ) );
-		$e = [];
-		if ( $company === '' ) $e['company'] = 'Add your company.';
-		if ( $title === '' ) $e['title'] = 'Add your job title.';
-		if ( ! is_email( $email ) ) $e['email'] = 'Add your work email.';
-		elseif ( cic_is_free_email( $email ) ) $e['email'] = 'Use your company email, not a personal one.';
-		if ( $e ) return cic_bad( 'Check the highlighted fields.', $e );
-		if ( ! cic_rate_ok( 'empreq' . $uid, 5, DAY_IN_SECONDS ) ) return new WP_Error( 'cic_rate', 'Too many requests today. Try again tomorrow.', [ 'status' => 429 ] );
-		$t = cic_link_make( $uid, 'empmail', DAY_IN_SECONDS );
-		update_user_meta( $uid, 'cic_emp_req', [ 'company' => $company, 'title' => $title, 'email' => $email, 'status' => 'confirm', 'at' => time(), 'note' => '' ] );
-		cic_mail_system( $email, 'Confirm your work email for Careers & Industry',
-			cic_mail_h( 'Confirm your work email' )
-			. cic_mail_p( 'To be considered an Employer Partner on Careers &amp; Industry, confirm this is your work email. The link works once, for 24 hours.' )
-			. cic_mail_button( add_query_arg( [ 'cic_empmail' => $uid, 't' => $t ], home_url( '/' ) ), 'Confirm my work email', true ) );
-		cic_log( 'emp_request', $uid, $company . ' · ' . $email . ' (confirming email)' );
-		return cic_ok( $uid );
-	} ] );
-} );
-add_action( 'template_redirect', function () {
-	if ( empty( $_GET['cic_empmail'] ) ) return;
-	$uid = absint( $_GET['cic_empmail'] ); $t = sanitize_text_field( wp_unslash( $_GET['t'] ?? '' ) );
-	nocache_headers();
-	$r = cic_emp_req( $uid );
-	if ( ! $uid || ( $r['status'] ?? '' ) !== 'confirm' || ! cic_link_use( $uid, 'empmail', $t ) ) { wp_safe_redirect( add_query_arg( 'm', 'link-expired', cic_account_url() ) ); exit; }
-	$r['status'] = 'pending'; $r['at'] = time(); update_user_meta( $uid, 'cic_emp_req', $r );
-	$u = get_userdata( $uid );
-	$to = function_exists( 'cic_adv_opts' ) ? cic_adv_opts()['notify'] : get_option( 'admin_email' );
-	cic_mail( $to, 'Employer Partner request: ' . $u->display_name . ' (' . $r['company'] . ')',
-		cic_mail_h( 'An alum asked to be an Employer Partner' )
-		. cic_mail_p( esc_html( $u->display_name ) . ' confirmed their work email, ' . esc_html( $r['email'] ) . ', at <b>' . esc_html( $r['company'] ) . '</b>.' )
-		. cic_mail_button( admin_url( 'admin.php?page=cic-accounts' ), 'Review it', true ) );
-	cic_log( 'emp_request', $uid, $r['company'] . ' · email confirmed', $uid );
-	wp_safe_redirect( add_query_arg( 'm', 'emp-confirmed', cic_account_url() ) ); exit;
-} );
+add_action(
+	'rest_api_init',
+	function () {
+		register_rest_route(
+			'ci/v1',
+			'/me/emp-request',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => fn() => is_user_logged_in(),
+				'callback'            => function ( WP_REST_Request $q ) {
+					$uid = get_current_user_id();
+					if ( cic_user_kind( $uid ) !== 'alumni' ) {
+						return cic_bad( 'Only alumni accounts can ask for this.' );
+					}
+					$cur = cic_emp_req( $uid );
+					if ( in_array( $cur['status'] ?? '', [ 'pending', 'approved' ], true ) ) {
+						return cic_bad( 'You’ve already asked.' );
+					}
+					$company = sanitize_text_field( (string) $q->get_param( 'company' ) );
+					$email   = strtolower( sanitize_email( (string) $q->get_param( 'email' ) ) );
+					$title   = sanitize_text_field( (string) $q->get_param( 'title' ) );
+					$e       = [];
+					if ( $company === '' ) {
+						$e['company'] = 'Add your company.';
+					}
+					if ( $title === '' ) {
+						$e['title'] = 'Add your job title.';
+					}
+					if ( ! is_email( $email ) ) {
+						$e['email'] = 'Add your work email.';
+					} elseif ( cic_is_free_email( $email ) ) {
+						$e['email'] = 'Use your company email, not a personal one.';
+					}
+					if ( $e ) {
+						return cic_bad( 'Check the highlighted fields.', $e );
+					}
+					if ( ! cic_rate_ok( 'empreq' . $uid, 5, DAY_IN_SECONDS ) ) {
+						return new WP_Error( 'cic_rate', 'Too many requests today. Try again tomorrow.', [ 'status' => 429 ] );
+					}
+					$t = cic_link_make( $uid, 'empmail', DAY_IN_SECONDS );
+					update_user_meta(
+						$uid,
+						'cic_emp_req',
+						[
+							'company' => $company,
+							'title'   => $title,
+							'email'   => $email,
+							'status'  => 'confirm',
+							'at'      => time(),
+							'note'    => '',
+						]
+					);
+					cic_mail_system(
+						$email,
+						'Confirm your work email for Careers & Industry',
+						cic_mail_h( 'Confirm your work email' )
+						. cic_mail_p( 'To be considered an Employer Partner on Careers &amp; Industry, confirm this is your work email. The link works once, for 24 hours.' )
+						. cic_mail_button(
+							add_query_arg(
+								[
+									'cic_empmail' => $uid,
+									't'           => $t,
+								],
+								home_url( '/' )
+							),
+							'Confirm my work email',
+							true
+						)
+					);
+					cic_log( 'emp_request', $uid, $company . ' · ' . $email . ' (confirming email)' );
+					return cic_ok( $uid );
+				},
+			]
+		);
+	}
+);
+add_action(
+	'template_redirect',
+	function () {
+		if ( empty( $_GET['cic_empmail'] ) ) {
+			return;
+		}
+		$uid = absint( $_GET['cic_empmail'] );
+		$t   = sanitize_text_field( wp_unslash( $_GET['t'] ?? '' ) );
+		nocache_headers();
+		$r = cic_emp_req( $uid );
+		if ( ! $uid || ( $r['status'] ?? '' ) !== 'confirm' || ! cic_link_use( $uid, 'empmail', $t ) ) {
+			wp_safe_redirect( add_query_arg( 'm', 'link-expired', cic_account_url() ) );
+			exit; }
+		$r['status'] = 'pending';
+		$r['at']     = time();
+		update_user_meta( $uid, 'cic_emp_req', $r );
+		$u  = get_userdata( $uid );
+		$to = function_exists( 'cic_adv_opts' ) ? cic_adv_opts()['notify'] : get_option( 'admin_email' );
+		cic_mail(
+			$to,
+			'Employer Partner request: ' . $u->display_name . ' (' . $r['company'] . ')',
+			cic_mail_h( 'An alum asked to be an Employer Partner' )
+			. cic_mail_p( esc_html( $u->display_name ) . ' confirmed their work email, ' . esc_html( $r['email'] ) . ', at <b>' . esc_html( $r['company'] ) . '</b>.' )
+			. cic_mail_button( admin_url( 'admin.php?page=cic-accounts' ), 'Review it', true )
+		);
+		cic_log( 'emp_request', $uid, $r['company'] . ' · email confirmed', $uid );
+		wp_safe_redirect( add_query_arg( 'm', 'emp-confirmed', cic_account_url() ) );
+		exit;
+	}
+);
 
 /** Administrator decision on an alum's Employer Partner request. */
 function cic_emp_decide( $uid, $approve, $org = 0, $note = '' ) {
-	$r = cic_emp_req( $uid ); if ( ( $r['status'] ?? '' ) !== 'pending' ) return new WP_Error( 'cic_acct', 'There’s no request waiting.' );
+	$r = cic_emp_req( $uid );
+	if ( ( $r['status'] ?? '' ) !== 'pending' ) {
+		return new WP_Error( 'cic_acct', 'There’s no request waiting.' );
+	}
 	$u = get_userdata( $uid );
 	if ( $approve ) {
 		$oid = $org === 'new' ? cic_org_create( $r['company'], 'employer', cic_email_domain( $r['email'] ) ) : (int) $org;
-		if ( is_wp_error( $oid ) ) return $oid;
-		if ( ! $oid || get_post_type( $oid ) !== 'ci_org' ) return new WP_Error( 'cic_acct', 'Choose their organization.' );
-		cic_org_link( $uid, $oid ); update_user_meta( $uid, 'cic_title', $r['title'] ?? '' );
+		if ( is_wp_error( $oid ) ) {
+			return $oid;
+		}
+		if ( ! $oid || get_post_type( $oid ) !== 'ci_org' ) {
+			return new WP_Error( 'cic_acct', 'Choose their organization.' );
+		}
+		cic_org_link( $uid, $oid );
+		update_user_meta( $uid, 'cic_title', $r['title'] ?? '' );
 	}
-	$r['status'] = $approve ? 'approved' : 'declined'; $r['note'] = $note; $r['decided'] = time(); update_user_meta( $uid, 'cic_emp_req', $r );
+	$r['status']  = $approve ? 'approved' : 'declined';
+	$r['note']    = $note;
+	$r['decided'] = time();
+	update_user_meta( $uid, 'cic_emp_req', $r );
 	cic_log( 'emp_decided', $uid, ( $approve ? 'Approved' : 'Declined' ) . ( $note ? '. Note: ' . $note : '' ) );
 	$first = $u->first_name ?: $u->display_name;
-	cic_mail( $u->user_email, $approve ? 'You’re now an Employer Partner on Careers & Industry' : 'About your Employer Partner request',
+	cic_mail(
+		$u->user_email,
+		$approve ? 'You’re now an Employer Partner on Careers & Industry' : 'About your Employer Partner request',
 		cic_mail_h( $approve ? 'You’re an Employer Partner, ' . esc_html( $first ) . '.' : 'About your Employer Partner request' )
 		. cic_mail_p( $approve ? 'You can now post jobs and propose sponsored projects for ' . esc_html( $r['company'] ) . ' from your account, as well as everything you could do before.' : 'We weren’t able to approve your request to be an Employer Partner. Your alumni account is unchanged.' )
 		. ( $note ? '<p style="margin:0 0 12px;padding:12px;background:#F8F6F2;">' . nl2br( esc_html( $note ) ) . '</p>' : '' )
-		. cic_mail_button( cic_account_url(), 'Go to your account', true ) );
+		. cic_mail_button( cic_account_url(), 'Go to your account', true )
+	);
 	return true;
 }

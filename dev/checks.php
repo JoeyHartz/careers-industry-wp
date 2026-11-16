@@ -36,11 +36,30 @@ check( 'ics escape has no raw CR or LF', strpbrk( $e, "\r\n" ) === false );
 check( 'ics escape output', $e === 'a\\nATTENDEE:x\\;y\\,z\\\\w\\nq' );
 
 /* Every inline script built from JSON escapes "<" so a "</script>" in the data can't end the tag. */
+/** Each wp_add_inline_script( … ) call in a file, whole (it may span lines), with the line it starts on. */
+function inline_script_calls( $file ) {
+	$t = token_get_all( file_get_contents( $file ) ); $out = [];
+	for ( $i = 0, $n = count( $t ); $i < $n; $i++ ) {
+		if ( ! is_array( $t[ $i ] ) || $t[ $i ][0] !== T_STRING || $t[ $i ][1] !== 'wp_add_inline_script' ) continue;
+		$line = $t[ $i ][2]; $src = ''; $depth = 0;
+		for ( $j = $i + 1; $j < $n; $j++ ) {
+			$x = is_array( $t[ $j ] ) ? $t[ $j ][1] : $t[ $j ]; $src .= $x;
+			if ( $x === '(' ) $depth++;
+			elseif ( $x === ')' && --$depth === 0 ) break;
+		}
+		$out[] = [ $line, $src ];
+	}
+	return $out;
+}
+$found = 0;
 foreach ( glob( "$theme/*.php" ) as $f ) {
-	foreach ( file( $f ) as $i => $line ) {
-		if ( strpos( $line, 'wp_add_inline_script' ) !== false && strpos( $line, 'wp_json_encode' ) !== false ) check( basename( $f ) . ':' . ( $i + 1 ) . ' inline JSON uses JSON_HEX_TAG', strpos( $line, 'JSON_HEX_TAG' ) !== false );
+	foreach ( inline_script_calls( $f ) as [ $line, $call ] ) {
+		if ( strpos( $call, 'wp_json_encode' ) === false ) continue;
+		$found++;
+		check( basename( $f ) . ':' . $line . ' inline JSON uses JSON_HEX_TAG', strpos( $call, 'JSON_HEX_TAG' ) !== false );
 	}
 }
+check( 'found the inline JSON scripts (window.CI and the editor\'s CI_ED)', $found >= 2 );
 $json = json_encode( [ 't' => '</script><script>x</script>' ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 check( 'JSON_HEX_TAG output has no </script', stripos( $json, '</script' ) === false );
 
@@ -74,6 +93,13 @@ $caps = cic_admin_only_caps( 'do_not_allow' );
 check( 'admin-only caps: reading private posts needs manage_options', $caps['read_private_posts'] === 'manage_options' );
 check( 'admin-only caps: nothing maps to an Editor capability', ! array_diff( array_values( array_diff_key( $caps, [ 'create_posts' => 1 ] ) ), [ 'manage_options' ] ) );
 check( 'admin-only caps: create can be refused outright', $caps['create_posts'] === 'do_not_allow' );
+
+/* Page snapshots: only people trusted with raw HTML may store one, and a capture renders without account data. */
+$snap = file_get_contents( "$theme/snapshot.php" );
+check( 'snapshots: storing needs unfiltered_html', (bool) preg_match( "/function ci_snapshot_can\\([^)]*\\)\\s*\\{\\s*return current_user_can\\( 'unfiltered_html' \\) &&/", $snap ) );
+check( 'snapshots: the REST route checks ci_snapshot_can', (bool) preg_match( "/'permission_callback'\\s*=>\\s*function[^{]*\\{\\s*return ci_snapshot_can\\(/", $snap ) );
+check( 'snapshots: a capture drops the signed-in person', strpos( $snap, "unset( \$data['me'] );" ) !== false );
+check( 'snapshots: a stale snapshot is never printed', (bool) preg_match( "/\\\$s\\['sig'\\] === ci_snapshot_sig\\( \\\$post \\)/", $snap ) );
 
 /* The booking lock: MySQL's GET_LOCK when there is one, otherwise a unique option row. */
 if ( ! function_exists( 'add_option' ) ) { function add_option( $k, $v ) { if ( array_key_exists( $k, $GLOBALS['__opt'] ) ) return false; $GLOBALS['__opt'][ $k ] = $v; return true; } }

@@ -852,6 +852,30 @@
     if (be.getBlocks().some(function (b) { return b.name === 'ci/section'; })) d.removeEditorPanel('post-excerpt');
   });
 
+  /* After a page made of sections is saved (and published), take its snapshot (inc/snapshot.php): the published page opens
+     in a hidden frame, draws itself as a visitor would see it, and stores that HTML so the server can print it. */
+  var snapWasSaving = false, snapFrame = null;
+  data.subscribe(function () {
+    var ed = data.select('core/editor'); if (!ed || !ED.snapNonce) return;
+    var saving = ed.isSavingPost() && !ed.isAutosavingPost();
+    if (snapWasSaving && !saving && ed.didPostSaveRequestSucceed() && ed.getCurrentPostType() === 'page' && ed.getEditedPostAttribute('status') === 'publish') {
+      var be = data.select('core/block-editor'), url = ed.getPermalink();
+      if (url && be && be.getBlocks().some(function (b) { return b.name === 'ci/section' || b.name === 'ci/view'; })) {
+        if (snapFrame) snapFrame.remove();
+        var f = snapFrame = document.createElement('iframe');
+        f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+        f.style.cssText = 'position:absolute;left:-9999px;top:0;width:1280px;height:900px;border:0';
+        var done = function () { window.removeEventListener('message', onMsg); if (f.parentNode) f.remove(); if (snapFrame === f) snapFrame = null; };
+        var onMsg = function (e) { if (e.origin === location.origin && e.data && e.data.ciSnapshot) done(); };
+        window.addEventListener('message', onMsg);
+        setTimeout(done, 30000);
+        f.src = url + (url.indexOf('?') > -1 ? '&' : '?') + 'ci_snapshot=' + encodeURIComponent(ED.snapNonce);
+        document.body.appendChild(f);
+      }
+    }
+    snapWasSaving = saving;
+  });
+
   /* ---------- Register ---------- */
   reg('ci/section', {
     apiVersion: 3, title: 'Careers & Industry section', category: 'careers-industry', icon: 'layout',
