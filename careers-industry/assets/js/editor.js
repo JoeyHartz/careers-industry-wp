@@ -99,12 +99,23 @@
 
   /* Wire a rendered box: clicks don't navigate, typing updates the block. */
   /* Redraw only when the drawing changed for a reason other than typing in it (typing keeps the caret). */
-  function useKey(html, skip) { var last = useRef(null); if (!skip || last.current === null) last.current = html; return last.current; }
+  var LAST_EDIT = { w: null };
+  // After typing, the box shows text the last drawing didn't have, so the next change from elsewhere (undo, the side
+  // panel) redraws it even when its drawing matches that last one (1.17.4).
+  function useKey(html, skip) {
+    var last = useRef(null), n = useRef(0), typed = useRef(false);
+    if (last.current === null || (!skip && (last.current !== html || typed.current))) { last.current = html; typed.current = false; n.current++; }
+    else if (skip) typed.current = true;
+    return n.current;
+  }
   function useLive(ref, html, log, ctx, onEdit, deps) {
     useEffect(function () {
       var box = ref.current; if (!box) return;
       CUR.t = ctx.t; CUR.step = ctx.step; CUR.title = ctx.title;
       box.innerHTML = html; process(box, log);
+      // A guide step's box also shows wording that belongs to its section (the "Portfolio guide" label): only the
+      // step's own text is typed in here; the rest is edited in the section's side panel (1.17.4).
+      if (ctx.only) Array.prototype.forEach.call(box.querySelectorAll('.ci-edit'), function (w) { var en = log[+w.dataset.i]; if (!en || en.k !== ctx.only) { w.removeAttribute('contenteditable'); w.classList.remove('ci-edit'); } });
       var stop = function (e) { if (e.target.closest && e.target.closest('a, button, label, summary')) e.preventDefault(); };
       var key = function (e) {
         var w = e.target.closest && e.target.closest('.ci-edit'); if (!w) return;
@@ -114,6 +125,10 @@
       var input = function (e) {
         var w = e.target.closest && e.target.closest('.ci-edit'); if (!w) return;
         var en = log[+w.dataset.i]; if (!en) return;
+        // Each text gets its own undo step: WordPress folds every change to a block's wording into one, so a single
+        // Undo would otherwise take back everything typed in the section (1.17.4).
+        if (LAST_EDIT.w && LAST_EDIT.w !== w) { var bd = data.dispatch('core/block-editor'); if (bd && bd.__unstableMarkLastChangeAsPersistent) bd.__unstableMarkLastChangeAsPersistent(); }
+        LAST_EDIT.w = w;
         onEdit(en, readBack(w, isHtml(en.k)));
       };
       var win = box.ownerDocument.defaultView, keyCap = function (e) { if (box.contains(e.target)) key(e); };
@@ -184,12 +199,16 @@
       try { return lib(t, { view: page, page: { raw: info.title || '' }, mark: !RO }).render(s, { page: page, num: info.num, slot: !!guide }); }
       catch (e) { return { html: '<p class="ci-ed-err">This section couldn’t be drawn: ' + String(e.message).replace(/</g, '&lt;') + '</p>', log: [] }; }
     }, [s, JSON.stringify(t), info.num, info.title, page]);
-    var set = function (k, v, inline) { var nt = Object.assign({}, a.t || {}); nt[k] = v; self.current = inline ? JSON.stringify(nt) : null; p.setAttributes({ t: nt }); };
-    var reset = function (k) { var nt = Object.assign({}, a.t || {}); delete nt[k]; p.setAttributes({ t: nt }); };
+    // The newest wording, read at the moment of each change. Typing on the page doesn't redraw the section (that keeps
+    // the caret), so its handlers can outlive the render they were made in; building a change from that render's
+    // wording would quietly undo every other change made since (1.17.4).
+    var tNow = useRef(t); tNow.current = a.t || {};
+    var set = function (k, v, inline) { var nt = Object.assign({}, tNow.current); nt[k] = v; tNow.current = nt; self.current = inline ? JSON.stringify(nt) : null; p.setAttributes({ t: nt }); };
+    var reset = function (k) { var nt = Object.assign({}, tNow.current); delete nt[k]; tNow.current = nt; p.setAttributes({ t: nt }); };
     var onEdit = function (en, val) {
       if (en.k === '@step') return;
       if (en.k === '@title') { selfTitle.current = val; data.dispatch('core/editor').editPost({ title: val }); return; }
-      var cur = Object.prototype.hasOwnProperty.call(a.t || {}, en.k) ? a.t[en.k] : en.d;
+      var T = tNow.current, cur = Object.prototype.hasOwnProperty.call(T, en.k) ? T[en.k] : en.d;
       set(en.k, en.path ? setIn(cur, en.path, val) : val, true);
     };
     var skip = self.current === JSON.stringify(t) && (selfTitle.current === null || selfTitle.current === info.title);
@@ -805,12 +824,13 @@
         el('p', null, 'Each design type has its own (Product Design: ' + META.processSteps('id').map(strip).join(', ') + '). Edit them in the Portfolio guide section’s side panel, under that type’s example.'));
     }
     var out = useMemo(function () { return lib({}, { mark: !resume }).step(a.kind || 'resume', step, info.i, info.total, '', 'web'); }, [JSON.stringify(step), info.i, info.total, a.kind]);
-    var onEdit = function (en, val) { var ns = setIn(step, en.path, val); self.current = JSON.stringify(ns); p.setAttributes({ step: ns }); };
+    var stepNow = useRef(step); stepNow.current = a.step || {}; // the newest step, as in SectionEdit (1.17.4)
+    var onEdit = function (en, val) { if (en.k !== '@step') return; var ns = setIn(stepNow.current, en.path, val); stepNow.current = ns; self.current = JSON.stringify(ns); p.setAttributes({ step: ns }); };
     var skip = self.current === JSON.stringify(step);
     // the side panel is drawn in a slot after this block, so fill it once its box exists
     var pn = useState(null), pbox = pn[0], pref = function (n) { if (n && n !== pbox) pn[1](n); };
     var k3 = useKey(out.html, skip);
-    useLive(ref, out.html, out.log, { step: step }, onEdit, [k3]);
+    useLive(ref, out.html, out.log, { step: step, only: '@step' }, onEdit, [k3]);
     useEffect(function () {
       var box = pbox; if (resume || !box || box.contains(box.ownerDocument.activeElement)) return;
       box.innerHTML = ''; var v = clone(step);
