@@ -12,7 +12,7 @@ add_action( 'init', function () {
 	register_post_type( 'ci_org', [
 		'labels' => [ 'name' => 'Partner Organizations', 'singular_name' => 'Partner Organization', 'add_new_item' => 'Add organization', 'edit_item' => 'Edit organization', 'search_items' => 'Search organizations', 'not_found' => 'No organizations yet' ],
 		'public' => false, 'show_ui' => true, 'show_in_menu' => false, 'show_in_rest' => false, 'supports' => [ 'title' ], 'delete_with_user' => false,
-		'capability_type' => 'post', 'capabilities' => [ 'create_posts' => 'manage_options' ], 'map_meta_cap' => true,
+		'capability_type' => [ 'cic_org', 'cic_orgs' ], 'capabilities' => cic_admin_only_caps(), 'map_meta_cap' => true, // Administrators only
 	] );
 } );
 

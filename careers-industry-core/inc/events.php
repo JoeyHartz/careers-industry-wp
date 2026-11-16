@@ -277,7 +277,7 @@ function cic_ev_photo( $e, $fetch = true ) {
 	$ov = (array) get_option( 'cic_ev_photos', [] );
 	$k  = cic_ev_key( $e );
 	if ( ! empty( $ov[ $k ] ) && ( $u = wp_get_attachment_image_url( (int) $ov[ $k ], 'large' ) ) ) return [ $u, 'override' ];
-	if ( ! empty( $e['img'] ) ) return [ $e['img'], 'feed' ];
+	if ( ! empty( $e['img'] ) && cic_ev_img_ok( $e['img'] ) ) return [ $e['img'], 'feed' ];
 	$page = cic_ev_image( $e, $fetch );
 	if ( $page === null ) return [ '', 'unchecked' ];
 	if ( $page ) return [ $page, 'page' ];
@@ -285,6 +285,9 @@ function cic_ev_photo( $e, $fetch = true ) {
 	if ( $def && ( $u = wp_get_attachment_image_url( $def, 'large' ) ) ) return [ $u, 'default' ];
 	return [ '', 'none' ];
 }
+
+/** An image address from a feed or a page is used only as a plain https:// link (never javascript:, data: or http). */
+function cic_ev_img_ok( $u ) { return (bool) preg_match( '#^https://[^\s"\'<>]+$#i', (string) $u ); }
 
 /* Photo from the event's page. Returns null when not cached and $fetch is false. */
 function cic_ev_image( $e, $fetch = true ) {
@@ -302,6 +305,7 @@ function cic_ev_image( $e, $fetch = true ) {
 		if ( $img && strpos( $img, '//' ) === 0 ) $img = 'https:' . $img;
 		elseif ( $img && strpos( $img, '/' ) === 0 ) $img = 'https://calendars.illinois.edu' . $img;
 		if ( $img && preg_match( '#(logo|placeholder|default)[^/]*\.(png|svg)#i', $img ) ) $img = ''; // skip site logos
+		if ( $img && ! cic_ev_img_ok( $img ) ) $img = '';
 	}
 	set_transient( $k, $img, DAY_IN_SECONDS );
 	return $img;

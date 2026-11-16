@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 function cic_seniors( $year = 0 ) {
 	$year = $year ?: (int) wp_date( 'Y' ); $ready = []; $missing = [];
 	foreach ( get_users( [ 'role' => 'ci_student', 'meta_key' => 'cic_grad_year', 'meta_value' => (string) $year, 'number' => -1, 'orderby' => 'display_name' ] ) as $u ) {
-		if ( is_email( cic_profile( $u->ID )['personal_email'] ) ) $ready[] = $u; else $missing[] = $u;
+		if ( is_email( cic_profile( $u->ID )['personal_email'] ) && cic_pemail_confirmed( $u->ID ) ) $ready[] = $u; else $missing[] = $u;
 	}
 	return [ 'ready' => $ready, 'missing' => $missing, 'year' => $year ];
 }
@@ -25,6 +25,7 @@ function cic_convert_to_alumni( $uid, $by = 'June conversion' ) {
 	$u = get_userdata( $uid ); if ( ! $u || cic_user_kind( $u ) !== 'student' ) return new WP_Error( 'cic_convert', 'Only student accounts can be converted.' );
 	$p = cic_profile( $uid ); $email = strtolower( (string) $p['personal_email'] );
 	if ( ! is_email( $email ) ) return new WP_Error( 'cic_convert', 'They haven’t added a personal email.' );
+	if ( ! cic_pemail_confirmed( $uid ) ) return new WP_Error( 'cic_convert', 'They haven’t confirmed their personal email yet (the link went to ' . $email . ').' );
 	$other = get_user_by( 'email', $email ); if ( $other && $other->ID !== $uid ) return new WP_Error( 'cic_convert', 'Another account already uses ' . $email . '.' );
 	$netid_email = $u->user_email;
 	$r = wp_update_user( [ 'ID' => $uid, 'user_email' => $email ] ); if ( is_wp_error( $r ) ) return $r;
@@ -119,4 +120,42 @@ function cic_accounts_graduating() {
 add_filter( 'shibboleth_user_email', function ( $email ) {
 	$u = get_user_by( 'login', $email );
 	return ( $u && get_user_meta( $u->ID, 'cic_converted', true ) ) ? $u->user_email : $email;
+} );
+
+/* ---------- Personal email confirmation ----------
+   A student's personal email becomes their sign-in at graduation, so it has to be theirs: a new address counts once
+   the link sent to it is used. Addresses saved before confirmation existed (no cic_pemail_ok meta) still count. */
+function cic_pemail_confirmed( $uid ) {
+	$e = strtolower( (string) cic_profile( $uid )['personal_email'] );
+	if ( $e === '' ) return false;
+	if ( ! metadata_exists( 'user', $uid, 'cic_pemail_ok' ) ) return true; // saved before 1.18.2
+	return strtolower( (string) get_user_meta( $uid, 'cic_pemail_ok', true ) ) === $e;
+}
+function cic_pemail_request( $uid, $email ) {
+	update_user_meta( $uid, 'cic_pemail_ok', '' );
+	if ( ! cic_send_cap( $email, 'pemail', 3, 300 ) ) return;
+	$t = cic_link_make( $uid, 'pemail', 7 * DAY_IN_SECONDS );
+	$u = get_userdata( $uid );
+	$url = add_query_arg( [ 'cic_pemail' => $uid, 't' => $t ], home_url( '/' ) );
+	cic_mailq_add( $email, 'Confirm your personal email for Careers & Industry',
+		'<p style="margin:0 0 12px;">' . esc_html( $u->display_name ) . ' added this address as their personal email on their Careers &amp; Industry account. After graduation it becomes how they sign in.</p>'
+		. '<p style="margin:0 0 12px;">If that’s you, confirm it. The link works for 7 days. If it isn’t you, ignore this email: nothing changes.</p>'
+		. cic_mail_button( $url, 'Confirm my email', true ) );
+	cic_log( 'pemail_sent', $uid, $email, $uid );
+}
+add_action( 'template_redirect', function () {
+	if ( empty( $_GET['cic_pemail'] ) ) return;
+	$uid = absint( $_GET['cic_pemail'] ); $t = sanitize_text_field( wp_unslash( $_GET['t'] ?? '' ) );
+	nocache_headers();
+	// opening the link only asks; confirming takes the button, so a mail scanner can't confirm on its own
+	if ( ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) !== 'POST' ) {
+		if ( ! $uid || ! cic_link_use( $uid, 'pemail', $t, false ) ) wp_die( '<h1>Link not valid</h1><p>This link is incomplete or has expired. Add the email again on your account page to get a new one.</p>', 'Careers & Industry', [ 'response' => 403 ] );
+		$e = cic_profile( $uid )['personal_email'];
+		wp_die( '<h1>Confirm your personal email?</h1><p>Confirm <b>' . esc_html( $e ) . '</b> as the personal email on this Careers &amp; Industry account.</p><form method="post"><p><button type="submit" class="button button-primary">Confirm</button></p></form>', 'Careers & Industry', [ 'response' => 200 ] );
+	}
+	if ( ! $uid || ! cic_link_use( $uid, 'pemail', $t ) ) wp_die( '<h1>Link not valid</h1><p>This link is incomplete or has expired.</p>', 'Careers & Industry', [ 'response' => 403 ] );
+	$e = strtolower( (string) cic_profile( $uid )['personal_email'] );
+	update_user_meta( $uid, 'cic_pemail_ok', $e );
+	cic_log( 'pemail_confirmed', $uid, $e, $uid );
+	wp_safe_redirect( add_query_arg( 'm', 'pemail-ok', function_exists( 'cic_account_url' ) ? cic_account_url() : home_url( '/' ) ) ); exit;
 } );

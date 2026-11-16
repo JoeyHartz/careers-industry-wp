@@ -261,7 +261,7 @@
       [D.advising.length > 0, 'Book career advising or a portfolio review', '<a class="btn" href="' + esc(ROUTES.advising || '#') + '">Book a time</a>'],
       [up.length > 0, 'Sign up for an event', '<a class="btn" href="' + esc(ROUTES.events || '#') + '">Events</a>']
     ];
-    if (u.senior) steps.unshift([!!p.personal_email, 'Add a personal email before you graduate', '<a class="btn" href="#profile">Add it</a>']);
+    if (u.senior) steps.unshift([!!p.personal_email && p.personal_email_ok !== false, p.personal_email ? 'Confirm your personal email (we emailed it a link)' : 'Add a personal email before you graduate', '<a class="btn" href="#profile">' + (p.personal_email ? 'Check it' : 'Add it') + '</a>']);
     var done = steps.filter(function (s) { return s[0]; }).length;
     var progs = u.major === 'id' ? ['Industrial Design', 'ID + GD'] : u.major === 'gd' ? ['Graphic Design', 'ID + GD', 'UI/UX & Digital Product'] : null;
     var rec = (JOBS || []).filter(function (j) { return (!progs || progs.indexOf(j.program) > -1) && D.saved.indexOf(j.key) < 0; }).sort(function (a, b) { return (b.found || 0) - (a.found || 0); }).slice(0, 3);
@@ -455,7 +455,7 @@
       field('experience', 'Experience', { rows: 4, value: p.experience, ph: 'Internships, jobs, studio projects, sponsored work…' }) +
       field('education', 'Education', { rows: 2, value: p.education, ph: 'e.g. BFA Industrial Design, University of Illinois Urbana-Champaign, 2027' }) +
       '<div class="form-grid">' + field('portfolio', 'Portfolio website', { type: 'url', value: p.portfolio, ph: 'https://' }) + field('phone', 'Phone', { type: 'tel', value: p.phone, hint: 'Optional', ac: 'tel' }) + '</div>' +
-      field('personal_email', 'Personal email', { type: 'email', value: p.personal_email, ac: 'email', hint: u.senior ? 'Add one before you graduate' : 'Keeps your account after graduation', ph: 'name@gmail.com' }) +
+      field('personal_email', 'Personal email', { type: 'email', value: p.personal_email, ac: 'email', hint: p.personal_email && p.personal_email_ok === false ? 'Not confirmed yet: use the link we emailed to it' : (u.senior ? 'Add one before you graduate' : 'Keeps your account after graduation'), ph: 'name@gmail.com' }) +
       '<button class="btn solid" type="submit">Save profile</button></form>') +
       sec('Resume and <i>portfolio</i>', 'Stored privately. Only you and Industry Relations can open them, unless you share them below.', '<div style="display:flex;flex-direction:column;gap:12px">' + fileRow('resume') + fileRow('portfolio') + '</div><span class="ac-err" id="file-err" aria-live="polite"></span>') +
       sec('Share your <i>profile</i>', '',
@@ -684,7 +684,8 @@
     verified: ['Email confirmed.', 'Sign in to set up two-step verification. Then Industry Relations reviews your account.'],
     'link-expired': ['That link has expired or was already used.', 'Sign in to continue, or ask for a new link.'],
     '2fa-reset': ['Two-step verification was reset.', 'Sign in with your password to set it up again.'],
-    'emp-confirmed': ['Work email confirmed.', 'Industry Relations will review your request.']
+    'emp-confirmed': ['Work email confirmed.', 'Industry Relations will review your request.'],
+    'pemail-ok': ['Personal email confirmed.', 'It’s how you’ll sign in after you graduate.']
   };
   function partnerCard() {
     var s = SI.step, body = '';

@@ -925,6 +925,7 @@ window.CI_SITE = function (CI_IN) {
         '<div id="bf-format"><span class="eyebrow" style="color:var(--ink);display:block;margin-bottom:10px">Meeting format</span><div class="int" id="bk-formats" role="group" aria-label="Meeting format"></div></div>' +
         '<div class="field"><label for="bk-notes">' + T('Career advising|Form › Notes question', 'Anything to share ahead of time?') + ' <span class="hint">' + T('Career advising|Form › Notes hint', 'Links to your portfolio or resume are welcome.') + '</span></label><textarea id="bk-notes" rows="4"></textarea></div>' +
         '<div class="hp" aria-hidden="true"><label for="bk-web">Leave this empty</label><input id="bk-web" type="text" tabindex="-1" autocomplete="off"></div>' +
+        tsBox('adv') +
         '<div class="confirm-bar"><button class="btn hot magnetic" type="submit" id="confirm" disabled>' + T('Career advising|Form › Button', 'Request this time') + ' ' + ARR + '</button><span id="slot-sum" style="font-weight:600">Pick a time to continue</span></div>' +
         '<p class="small muted" style="margin:0">' + T('Career advising|Form › Note under the button', 'Your time is held while it’s confirmed. You’ll get an email right away, then a calendar invite once it’s confirmed.') + '</p>' +
         '</form>');
@@ -978,15 +979,17 @@ window.CI_SITE = function (CI_IN) {
     var te = $('#bf-topic .err'); if (te) te.textContent = '';
     if (!ADV_SEL.topic) { if (te) te.textContent = 'Pick a topic.'; ok = false; }
     if (!ADV_SEL.ts) ok = false;
+    if (ok && tsMissing('adv')) return;
     if (!ok) { var b = $('.field.bad input', f); if (b) b.focus(); return; }
     var sb = $('#confirm'), rc = sb.getBoundingClientRect();
     sb.disabled = true; sb.classList.add('busy');
-    api('advising/request', { method: 'POST', body: { ts: ADV_SEL.ts, name: name, email: email, major: $('#bk-major').value, year: $('#bk-year').value, topic: ADV_SEL.topic, format: ADV_SEL.format, notes: $('#bk-notes').value, website: $('#bk-web').value } })
+    api('advising/request', { method: 'POST', body: { ts: ADV_SEL.ts, name: name, email: email, major: $('#bk-major').value, year: $('#bk-year').value, topic: ADV_SEL.topic, format: ADV_SEL.format, notes: $('#bk-notes').value, website: $('#bk-web').value, turnstile: tsToken('adv') } })
       .then(function (d) { ADV_DONE = { when: d.when || slotLabel(), first: d.first || name.split(/\s+/)[0] }; render('advising'); burst(rc.left + rc.width / 2, Math.min(rc.top, innerHeight * .4)); toast('<b>Request sent.</b> Check your email.'); })
       .catch(function (err) {
         sb.disabled = false; sb.classList.remove('busy');
         var fl = err.data && err.data.data && err.data.data.fields;
-        if (fl) { if (fl.name) bad('bf-name', fl.name); if (fl.email) bad('bf-email', fl.email); if (fl.topic && te) te.textContent = fl.topic; }
+        tsReset('adv'); // an answer works once
+        if (fl) { if (fl.name) bad('bf-name', fl.name); if (fl.email) bad('bf-email', fl.email); if (fl.topic && te) te.textContent = fl.topic; if (fl.turnstile && TSK) bad('tsf-adv', fl.turnstile); }
         else { toast('<b>Not sent.</b> ' + esc(err.message || 'Please try again.')); if (err.status === 409) { ADV_SEL.ts = null; loadAdvising(); } }
       });
   });
@@ -1156,7 +1159,7 @@ window.CI_SITE = function (CI_IN) {
   SECTION('contact.form', 'Inquiry form', function () {
     if (S.sent) return '<div class="wrap done"><h2>' + T('Contact|Sent › Heading start', 'Thanks,') + ' <i>' + esc(S.sent.first) + '.</i></h2><p style="font-size:21px;max-width:720px" class="muted">' + T('Contact|Sent › Text start', 'We received your note about') + ' <b style="color:var(--ink)">' + esc(S.sent.interest) + '</b>. Industry Relations will follow up ' + esc(FOLLOWUP) + ' at ' + esc(S.sent.email) + '.</p><div style="display:flex;flex-wrap:wrap;gap:10px">' + (ME ? '<a class="btn hot" href="' + esc((ACCT.account || '') + '#advising') + '">See it in your account ' + ARR + '</a>' : '') + '<button class="btn solid" type="button" data-action="new-inquiry">' + T('Contact|Sent › Send another', 'Send another') + '</button></div></div>';
     var chips = INTERESTS.map(function (t) { return '<button class="chip" type="button" data-action="interest" data-v="' + esc(t) + '" aria-pressed="' + (S.interest === t) + '">' + esc(t) + '</button>'; }).join('');
-    return '<div class="wrap"><div class="split"><aside><p class="eyebrow">' + SN() + '</p><h2>' + T('Contact|Write to us › Heading', 'Write <i>to us</i>') + '</h2><p class="muted" style="margin:0">' + T('Contact|Write to us › Text', 'Students, partners and alumni all start here.') + '</p>' + (SITE && SITE.email ? '<div class="copy"><code id="email-text">' + esc(SITE.email) + '</code><button class="chip" type="button" data-action="copy">Copy</button></div>' : '') + '</aside>' + '<form class="body" id="inq" novalidate style="display:flex;flex-direction:column;gap:22px">' + '<div><span class="eyebrow" style="color:var(--ink);display:block;margin-bottom:10px">' + T('Contact|Form › Interest question', 'I’m interested in') + '</span><div class="int" role="group" aria-label="Interest">' + chips + '</div></div>' + '<div class="form-grid"><div class="field" id="f-name"><label for="in-name">Name *</label><input id="in-name" name="name" type="text" autocomplete="name" value="' + esc(ME ? ME.name : '') + '"><span class="err" aria-live="polite"></span></div><div class="field"><label for="in-org">Organization</label><input id="in-org" name="org" type="text" autocomplete="organization"><span class="err"></span></div></div>' + '<div class="field" id="f-email"><label for="in-email">Email *</label><input id="in-email" name="email" type="email" autocomplete="email" value="' + esc(ME ? ME.email : '') + '"><span class="err" aria-live="polite"></span></div>' + '<div class="field"><label for="in-msg">Message <span class="hint" id="hint">' + esc(HINTS[S.interest] || '') + '</span></label><textarea id="in-msg" name="msg" rows="5"></textarea></div>' + '<div class="hp" aria-hidden="true"><label for="in-web">Leave this empty</label><input id="in-web" name="website" type="text" tabindex="-1" autocomplete="off"></div>' + '<button class="btn hot big magnetic" type="submit" style="align-self:flex-start;min-height:60px">' + T('Contact|Form › Button', 'Send inquiry') + ' ' + ARR + '</button></form></div></div>';
+    return '<div class="wrap"><div class="split"><aside><p class="eyebrow">' + SN() + '</p><h2>' + T('Contact|Write to us › Heading', 'Write <i>to us</i>') + '</h2><p class="muted" style="margin:0">' + T('Contact|Write to us › Text', 'Students, partners and alumni all start here.') + '</p>' + (SITE && SITE.email ? '<div class="copy"><code id="email-text">' + esc(SITE.email) + '</code><button class="chip" type="button" data-action="copy">Copy</button></div>' : '') + '</aside>' + '<form class="body" id="inq" novalidate style="display:flex;flex-direction:column;gap:22px">' + '<div><span class="eyebrow" style="color:var(--ink);display:block;margin-bottom:10px">' + T('Contact|Form › Interest question', 'I’m interested in') + '</span><div class="int" role="group" aria-label="Interest">' + chips + '</div></div>' + '<div class="form-grid"><div class="field" id="f-name"><label for="in-name">Name *</label><input id="in-name" name="name" type="text" autocomplete="name" value="' + esc(ME ? ME.name : '') + '"><span class="err" aria-live="polite"></span></div><div class="field"><label for="in-org">Organization</label><input id="in-org" name="org" type="text" autocomplete="organization"><span class="err"></span></div></div>' + '<div class="field" id="f-email"><label for="in-email">Email *</label><input id="in-email" name="email" type="email" autocomplete="email" value="' + esc(ME ? ME.email : '') + '"><span class="err" aria-live="polite"></span></div>' + '<div class="field"><label for="in-msg">Message <span class="hint" id="hint">' + esc(HINTS[S.interest] || '') + '</span></label><textarea id="in-msg" name="msg" rows="5"></textarea></div>' + '<div class="hp" aria-hidden="true"><label for="in-web">Leave this empty</label><input id="in-web" name="website" type="text" tabindex="-1" autocomplete="off"></div>' + tsBox('inq') + '<button class="btn hot big magnetic" type="submit" style="align-self:flex-start;min-height:60px">' + T('Contact|Form › Button', 'Send inquiry') + ' ' + ARR + '</button></form></div></div>';
   });
 
 
@@ -1961,6 +1964,7 @@ window.CI_SITE = function (CI_IN) {
     var view = $('#view');
     view.innerHTML = V[r]();
     rewriteLinks(view);
+    tsMount(view);
     view.classList.remove('enter'); void view.offsetWidth; if (!first) view.classList.add('enter');
     $$('#nav a').forEach(function (a) { if (a.dataset.r === r) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     $$('#nav .ng').forEach(function (g) { g.classList.toggle('cur', !!g.querySelector('a[data-r="' + r + '"]')); });
@@ -2143,10 +2147,11 @@ window.CI_SITE = function (CI_IN) {
     var f = e.target, name = $('#in-name').value.trim(), email = $('#in-email').value.trim(), ok = true;
     if (!name) { bad('f-name', 'Add your name so we know who to reply to.'); ok = false; }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { bad('f-email', 'Add an email address like name@company.com.'); ok = false; }
+    if (ok && tsMissing('inq')) return;
     if (!ok) { var b = $('.field.bad input', f); if (b) b.focus(); return; }
     var sb = $('[type=submit]', f), btn = sb.getBoundingClientRect();
     sb.disabled = true; sb.classList.add('busy');
-    api('inquiry', { method: 'POST', body: { interest: S.interest, name: name, org: $('#in-org').value.trim(), email: email, msg: $('#in-msg').value, website: $('#in-web').value } })
+    api('inquiry', { method: 'POST', body: { interest: S.interest, name: name, org: $('#in-org').value.trim(), email: email, msg: $('#in-msg').value, website: $('#in-web').value, turnstile: tsToken('inq') } })
       .then(function (d) {
         S.sent = { first: d.first || name.split(/\s+/)[0], interest: d.interest || S.interest, email: email };
         render('contact');
@@ -2155,11 +2160,40 @@ window.CI_SITE = function (CI_IN) {
       .catch(function (err) {
         sb.disabled = false; sb.classList.remove('busy');
         var fl = err.data && err.data.data && err.data.data.fields;
-        if (fl) { if (fl.name) bad('f-name', fl.name); if (fl.email) bad('f-email', fl.email); }
+        tsReset('inq'); // an answer works once
+        if (fl) { if (fl.name) bad('f-name', fl.name); if (fl.email) bad('f-email', fl.email); if (fl.turnstile && TSK) bad('tsf-inq', fl.turnstile); }
         else toast('<b>Not sent.</b> ' + esc(err.message || 'Please try again.'));
       });
   });
   function bad(id, msg) { var fld = document.getElementById(id); fld.classList.add('bad'); $('.err', fld).textContent = msg; }
+
+  /* Robot check (Cloudflare Turnstile) on the advising and inquiry forms, once the site has its keys (the sign-in pages
+     use the same one). Cloudflare's script loads only when one of these forms is on the page; signed-in people skip it. */
+  var TSK = (!EDIT && !ME && CI.acct && CI.acct.tsKey) || '', TSW = {};
+  function tsBox(id) { return TSK ? '<div class="field ts-field" id="tsf-' + id + '"><div class="ts-box" id="ts-' + id + '"></div><span class="err" aria-live="polite"></span></div>' : ''; }
+  function tsLoad(cb, n) {
+    if (window.turnstile) return cb();
+    if (!document.getElementById('cf-ts')) { var s = document.createElement('script'); s.id = 'cf-ts'; s.async = true; s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; document.head.appendChild(s); }
+    if ((n || 0) < 80) setTimeout(function () { tsLoad(cb, (n || 0) + 1); }, 250); // up to 20 seconds; the server lets the form through if Cloudflare is down
+  }
+  function tsMount(root) {
+    if (!TSK) return;
+    $$('.ts-box', root).forEach(function (el) {
+      var id = el.id.slice(3);
+      tsLoad(function () {
+        if (el.dataset.on || !document.body.contains(el)) return; el.dataset.on = '1';
+        try {
+          TSW[id] = { token: '' };
+          TSW[id].w = window.turnstile.render(el, { sitekey: TSK, theme: document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light',
+            callback: function (t) { TSW[id].token = t; var f = document.getElementById('tsf-' + id); if (f) { f.classList.remove('bad'); $('.err', f).textContent = ''; } },
+            'expired-callback': function () { TSW[id].token = ''; } });
+        } catch (e) {}
+      });
+    });
+  }
+  function tsToken(id) { return (TSW[id] && TSW[id].token) || ''; }
+  function tsReset(id) { if (TSW[id] && window.turnstile) { try { window.turnstile.reset(TSW[id].w); } catch (e) {} TSW[id].token = ''; } }
+  function tsMissing(id) { if (!TSK || tsToken(id)) return false; bad('tsf-' + id, 'Complete the check that you’re not a robot.'); return true; }
 
   /* drawer */
   var lastFocus = null;

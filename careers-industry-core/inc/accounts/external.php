@@ -40,7 +40,12 @@ function cic_turnstile_ready() { return defined( 'CI_TURNSTILE_SECRET' ) && CI_T
 function cic_bot_check( WP_REST_Request $q, $bucket, $limit = 10, $turnstile = true ) {
 	if ( trim( (string) $q->get_param( 'website' ) ) !== '' ) return new WP_Error( 'cic_bot', 'Something went wrong. Please try again.', [ 'status' => 400 ] );
 	if ( ! cic_rate_ok( $bucket, $limit, HOUR_IN_SECONDS ) ) return new WP_Error( 'cic_rate', 'Too many attempts from this connection. Try again in an hour.', [ 'status' => 429 ] );
-	if ( ! $turnstile || ! cic_turnstile_ready() ) return true;
+	return $turnstile ? cic_turnstile_check( $q ) : true;
+}
+
+/** The Turnstile answer sent with a form (param "turnstile"): true, or WP_Error. Skipped (true) until the keys are set. */
+function cic_turnstile_check( WP_REST_Request $q ) {
+	if ( ! cic_turnstile_ready() ) return true;
 	$token = (string) $q->get_param( 'turnstile' );
 	if ( $token === '' ) return new WP_Error( 'cic_bot', 'Please complete the check that you’re not a robot.', [ 'status' => 400, 'fields' => (object) [ 'turnstile' => 'Complete the check.' ] ] );
 	$r = wp_remote_post( 'https://challenges.cloudflare.com/turnstile/v0/siteverify', [ 'timeout' => 10, 'body' => [
@@ -48,6 +53,9 @@ function cic_bot_check( WP_REST_Request $q, $bucket, $limit = 10, $turnstile = t
 	] ] );
 	if ( is_wp_error( $r ) ) return true; // Cloudflare unreachable: don't lock everyone out; the trap field and limits still apply
 	$d = json_decode( wp_remote_retrieve_body( $r ), true );
+	// an answer solved on another site (same site key, different host) doesn't count
+	$host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+	if ( ! empty( $d['success'] ) && ! empty( $d['hostname'] ) && strtolower( (string) $d['hostname'] ) !== $host ) $d['success'] = false;
 	return ! empty( $d['success'] ) ? true : new WP_Error( 'cic_bot', 'The robot check didn’t pass. Please try again.', [ 'status' => 400 ] );
 }
 
@@ -229,6 +237,14 @@ add_action( 'template_redirect', function () {
 	$uid = absint( $_GET['cic_2fa_reset'] ); $t = sanitize_text_field( wp_unslash( $_GET['t'] ?? '' ) );
 	nocache_headers();
 	$signin = cic_signin_url();
+	// Opening the link only asks; the reset needs the button (a POST), so an email scanner that follows links can't trigger it.
+	if ( ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) !== 'POST' ) {
+		if ( ! $uid || ! cic_is_external( $uid ) || ! cic_link_use( $uid, '2fa', $t, false ) ) { wp_safe_redirect( add_query_arg( 'm', 'link-expired', $signin ) ); exit; }
+		$action = add_query_arg( [ 'cic_2fa_reset' => $uid, 't' => $t ], home_url( '/' ) );
+		wp_die( '<h1>Reset two-step verification?</h1><p>You’ll set it up again the next time you sign in. If you didn’t ask for this, close this page: nothing changes.</p>'
+			. '<form method="post" action="' . esc_url( $action ) . '"><p><button type="submit" class="button button-primary">Reset two-step verification</button></p></form>',
+			'Reset two-step verification', [ 'response' => 200 ] );
+	}
 	if ( ! $uid || ! cic_is_external( $uid ) || ! cic_link_use( $uid, '2fa', $t ) ) { wp_safe_redirect( add_query_arg( 'm', 'link-expired', $signin ) ); exit; }
 	delete_user_meta( $uid, 'cic_2fa' ); delete_user_meta( $uid, 'cic_2fa_secret' ); delete_user_meta( $uid, 'cic_2fa_step' );
 	$u = get_userdata( $uid );
@@ -261,7 +277,9 @@ add_action( 'login_form_rp', 'cic_ext_wp_reset_redirect' );
 add_action( 'login_form_resetpass', 'cic_ext_wp_reset_redirect' );
 function cic_ext_wp_reset_redirect() {
 	$login = sanitize_text_field( wp_unslash( $_GET['login'] ?? '' ) ); $u = $login ? get_user_by( 'login', $login ) : null;
-	if ( $u && cic_is_external( $u ) ) { wp_safe_redirect( add_query_arg( [ 'm' => 'forgot', 'email' => rawurlencode( $u->user_email ) ], cic_signin_url() ) ); exit; }
+	// only with a working reset key, so the redirect can't be used to find out which emails have partner or alumni accounts
+	$key = sanitize_text_field( wp_unslash( $_GET['key'] ?? '' ) );
+	if ( $u && cic_is_external( $u ) && $key !== '' && ! is_wp_error( check_password_reset_key( $key, $u->user_login ) ) ) { wp_safe_redirect( add_query_arg( [ 'm' => 'forgot', 'email' => rawurlencode( $u->user_email ) ], cic_signin_url() ) ); exit; }
 }
 
 /* ---------- Sign-in challenge (password checked, waiting for the second factor) ---------- */
@@ -289,6 +307,12 @@ function cic_lock_hit( $uid ) {
 	$n = (int) ( $f['n'] ?? 0 ) + 1;
 	update_user_meta( $uid, 'cic_fails', [ 'n' => $n, 'until' => $n >= 5 ? time() + 15 * MINUTE_IN_SECONDS : 0 ] );
 	if ( $n === 5 ) cic_log( 'locked', $uid, 'Too many failed sign-in attempts', $uid );
+}
+/** A hash made the way this site hashes passwords now, for checking against when there's no account (so it takes as long). */
+function cic_dummy_hash() {
+	$h = get_option( 'cic_dummy_hash' );
+	if ( ! $h || ( function_exists( 'wp_password_needs_rehash' ) && wp_password_needs_rehash( $h ) ) ) { $h = wp_hash_password( wp_generate_password( 24 ) ); update_option( 'cic_dummy_hash', $h, false ); }
+	return $h;
 }
 function cic_lock_active( $uid ) { $f = cic_umeta_arr( $uid, 'cic_fails' ); return $f && (int) $f['n'] >= 5 && $f['until'] > time(); }
 function cic_lock_clear( $uid ) { delete_user_meta( $uid, 'cic_fails' ); }
@@ -367,7 +391,14 @@ add_action( 'rest_api_init', function () {
 		// Illinois addresses always use NetID; that's said from the address alone, so it doesn't reveal who has an account.
 		if ( preg_match( '/@illinois\.edu$/i', $email ) ) return new WP_Error( 'cic_signin', 'Illinois addresses sign in with NetID. Use “Sign in with Illinois NetID”.', [ 'status' => 400 ] );
 		$u = $email ? get_user_by( 'email', $email ) : null;
-		if ( ! $u ) { wp_check_password( $pw, '$P$BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' ); return $bad; } // similar timing either way
+		if ( ! $u ) {
+			// An unknown email gets exactly what an account would: the same password check (so the same timing) and,
+			// after five tries, the same "too many tries", so neither answer tells anyone whether the account exists.
+			$k = 'cic_nf_' . md5( strtolower( $email ) ); $n = (int) get_transient( $k );
+			if ( $n >= 5 ) return new WP_Error( 'cic_locked', 'Too many tries. Wait 15 minutes, or reset your password.', [ 'status' => 429 ] );
+			wp_check_password( $pw, cic_dummy_hash() ); set_transient( $k, $n + 1, 15 * MINUTE_IN_SECONDS );
+			return $bad;
+		}
 		if ( cic_lock_active( $u->ID ) ) return new WP_Error( 'cic_locked', 'Too many tries. Wait 15 minutes, or reset your password.', [ 'status' => 429 ] );
 		if ( ! wp_check_password( $pw, $u->user_pass, $u->ID ) ) { cic_lock_hit( $u->ID ); return $bad; }
 		// Staff and NetID accounts don't sign in here. Only said after the right password, so it doesn't reveal that the account exists.

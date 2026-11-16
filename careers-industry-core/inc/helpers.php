@@ -164,3 +164,14 @@ function cic_lock_name( $name ) {
 	global $wpdb;
 	return substr( $wpdb->prefix . 'cic_' . $name, 0, 64 ); // MySQL lock names max out at 64 characters
 }
+
+/**
+ * Capabilities for a private post type only Administrators may see or change (inquiries, partner organizations):
+ * every capability maps to manage_options, so Editors and Authors can't read them in the admin or through the API.
+ */
+function cic_admin_only_caps( $create = 'manage_options' ) {
+	$c = [];
+	foreach ( [ 'edit_posts', 'edit_others_posts', 'edit_private_posts', 'edit_published_posts', 'publish_posts', 'read_private_posts', 'delete_posts', 'delete_others_posts', 'delete_private_posts', 'delete_published_posts' ] as $k ) $c[ $k ] = 'manage_options';
+	$c['create_posts'] = $create;
+	return $c;
+}

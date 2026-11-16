@@ -483,6 +483,8 @@ add_action( 'rest_api_init', function () {
 			$o = cic_adv_opts();
 			if ( trim( (string) $q->get_param( 'website' ) ) !== '' ) return new WP_REST_Response( [ 'ok' => true ], 200 ); // honeypot: pretend success
 			if ( ! cic_rate_ok( 'adv', 6, HOUR_IN_SECONDS ) ) return new WP_Error( 'cic_rate', 'Too many requests from this connection. Please try again later.', [ 'status' => 429 ] );
+			// the robot check (once its keys are set), so made-up requests can't hold every open time; signed-in people skip it
+			if ( ! is_user_logged_in() && function_exists( 'cic_turnstile_check' ) && is_wp_error( $ts = cic_turnstile_check( $q ) ) ) return $ts;
 			$name  = trim( (string) $q->get_param( 'name' ) );
 			$email = trim( (string) $q->get_param( 'email' ) );
 			$errs  = [];
@@ -512,7 +514,9 @@ add_action( 'template_redirect', function () {
 	$id     = absint( $_GET['r'] ?? 0 );
 	$sig    = sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) );
 	$r      = cic_adv_req( $id );
-	if ( ! $r || ! in_array( $action, [ 'confirm', 'decline', 'cancel' ], true ) || ! cic_verify( $action . '|' . $id . '|' . $r['created'], $sig ) ) cic_adv_page( 'Link not valid', '<p>This link is incomplete or has expired.</p>' );
+	if ( ! $r || ! in_array( $action, [ 'confirm', 'decline', 'cancel' ], true ) || ! cic_verify( $action . '|' . $id . '|' . $r['created'], $sig ) ) cic_adv_page( 'Link not valid', '<p>This link is incomplete or has expired.</p>', 403 );
+	// the links stop working once the appointment time has passed
+	if ( $r['start'] && $r['start'] < time() ) cic_adv_page( 'This time has passed', '<p>The appointment time has already passed, so this link no longer changes anything.</p>' . cic_adv_details_html( $r ) );
 	if ( $action === 'decline' && ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) !== 'POST' ) {
 		if ( $r['status'] !== 'pending' ) cic_adv_page( 'Already ' . $r['status'], '<p>This request is already ' . esc_html( $r['status'] ) . '.</p>' );
 		cic_adv_page( 'Decline this request?', cic_adv_details_html( $r ) . '<form method="post"><label for="m" style="display:block;font-weight:bold;margin:12px 0 6px">Optional note to ' . esc_html( $r['name'] ) . '</label><textarea id="m" name="m" rows="4" style="width:100%;font:inherit;padding:10px;border:2px solid #13294B"></textarea><p><button style="margin-top:12px;padding:12px 22px;border-radius:999px;border:2px solid #13294B;background:#13294B;color:#fff;font:700 15px/1 inherit;cursor:pointer">Decline and tell the student</button></p></form>' );
@@ -538,9 +542,9 @@ add_action( 'template_redirect', function () {
 } );
 
 /** Small standalone branded page for the email links. */
-function cic_adv_page( $title, $body ) {
+function cic_adv_page( $title, $body, $code = 200 ) {
 	nocache_headers();
-	status_header( 200 );
+	status_header( $code );
 	echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . esc_html( $title ) . ' · Careers & Industry</title></head>'
 		. '<body style="margin:0;background:#F8F6F2;color:#13294B;font:17px/1.55 Arial,Helvetica,sans-serif"><main style="max-width:620px;margin:0 auto;padding:48px 20px">'
 		. '<p style="margin:0 0 28px;font:700 22px Georgia,serif">Careers <em style="color:#C84500">&amp;</em> Industry</p>'

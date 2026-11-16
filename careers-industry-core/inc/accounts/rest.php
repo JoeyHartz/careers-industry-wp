@@ -61,7 +61,7 @@ function cic_me_data( $uid ) {
 			'program' => (string) get_user_meta( $uid, 'cic_alum_program', true ), 'alumYear' => (int) get_user_meta( $uid, 'cic_alum_year', true ) ?: null,
 			'orgName' => (string) get_user_meta( $uid, 'cic_org_name', true ), 'requestedLabel' => defined( 'CIC_EXT_ROLES' ) ? ( CIC_EXT_ROLES[ get_user_meta( $uid, 'cic_req_role', true ) ] ?? '' ) : '',
 		],
-		'profile'  => cic_profile( $uid ),
+		'profile'  => cic_profile( $uid ) + [ 'personal_email_ok' => cic_pemail_confirmed( $uid ) ],
 		'files'    => (object) $files,
 		'share'    => [ 'items' => array_values( (array) ( $share['items'] ?? [] ) ), 'at' => (int) ( $share['at'] ?? 0 ) ],
 		'saved'    => array_values( cic_umeta_arr( $uid, 'cic_saved' ) ),
@@ -192,7 +192,7 @@ add_action( 'rest_api_init', function () {
 			$e = trim( (string) $q->get_param( 'personal_email' ) );
 			if ( $e !== '' && ! is_email( $e ) ) $errs['personal_email'] = 'Add an email address like name@gmail.com.';
 			elseif ( $e !== '' && preg_match( '/@(?:[a-z0-9-]+\.)*illinois\.edu$/i', $e ) ) $errs['personal_email'] = 'Use an email you’ll keep after graduating, not an illinois.edu address.';
-			else $p['personal_email'] = sanitize_email( $e );
+			else { $was = strtolower( (string) $p['personal_email'] ); $p['personal_email'] = sanitize_email( $e ); $pemail_new = strtolower( $p['personal_email'] ) !== $was ? $p['personal_email'] : null; }
 		}
 		if ( $kind === 'student' ) {
 			if ( $q->has_param( 'major' ) ) {
@@ -208,6 +208,8 @@ add_action( 'rest_api_init', function () {
 		}
 		if ( $errs ) return cic_bad( 'Check the highlighted fields.', $errs );
 		update_user_meta( $uid, 'cic_profile', $p );
+		if ( ! empty( $pemail_new ) ) cic_pemail_request( $uid, $pemail_new ); // a new personal email counts once its owner confirms it
+		elseif ( isset( $pemail_new ) && $p['personal_email'] === '' ) update_user_meta( $uid, 'cic_pemail_ok', '' );
 		return cic_ok( $uid );
 	} ] );
 

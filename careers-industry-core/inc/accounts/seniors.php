@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 function cic_seniors_missing_email() {
 	$out = [];
 	foreach ( get_users( [ 'role' => 'ci_student', 'meta_key' => 'cic_grad_year', 'meta_value' => (string) wp_date( 'Y' ), 'number' => -1 ] ) as $u ) {
-		if ( ! is_email( cic_profile( $u->ID )['personal_email'] ) ) $out[] = $u;
+		if ( ! is_email( cic_profile( $u->ID )['personal_email'] ) || ! cic_pemail_confirmed( $u->ID ) ) $out[] = $u;
 	}
 	return $out;
 }

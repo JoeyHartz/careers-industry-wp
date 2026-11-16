@@ -63,6 +63,18 @@ $tz = new DateTimeZone( 'America/Chicago' );
 $occ = cic_ics_expand( cic_ics_parse( $ics ), ( new DateTime( '2026-11-01', $tz ) )->getTimestamp(), ( new DateTime( '2026-12-31', $tz ) )->getTimestamp() );
 check( 'weekly event expands to 4 occurrences', count( $occ ) === 4 );
 
+/* Event photos from feeds and pages: plain https links only. */
+lift( "$core/events.php", 'cic_ev_img_ok' );
+check( 'event image: https ok', cic_ev_img_ok( 'https://calendars.illinois.edu/a.jpg' ) );
+foreach ( [ 'http://x.test/a.jpg', 'javascript:alert(1)', 'data:image/png;base64,AA', '//x.test/a.jpg', 'https://x.test/a b.jpg', 'https://x.test/"onerror=' ] as $u ) check( 'event image refused: ' . $u, ! cic_ev_img_ok( $u ) );
+
+/* Inquiries and partner organizations: every capability is an Administrator's. */
+lift( "$core/helpers.php", 'cic_admin_only_caps' );
+$caps = cic_admin_only_caps( 'do_not_allow' );
+check( 'admin-only caps: reading private posts needs manage_options', $caps['read_private_posts'] === 'manage_options' );
+check( 'admin-only caps: nothing maps to an Editor capability', ! array_diff( array_values( array_diff_key( $caps, [ 'create_posts' => 1 ] ) ), [ 'manage_options' ] ) );
+check( 'admin-only caps: create can be refused outright', $caps['create_posts'] === 'do_not_allow' );
+
 /* The booking lock: MySQL's GET_LOCK when there is one, otherwise a unique option row. */
 if ( ! function_exists( 'add_option' ) ) { function add_option( $k, $v ) { if ( array_key_exists( $k, $GLOBALS['__opt'] ) ) return false; $GLOBALS['__opt'][ $k ] = $v; return true; } }
 foreach ( [ 'cic_lock', 'cic_unlock', 'cic_lock_name' ] as $fn ) lift( "$core/helpers.php", $fn );
