@@ -1618,21 +1618,6 @@ window.CI_SITE = function (CI_IN) {
         return o + '<ellipse cx="150" cy="150" rx="118" ry="7" fill="' + C.navy + '" fill-opacity=".12"/>' + spat('rotate(-10 150 100)', CW[1], CW[0]) + c;
       case 'dark':
         return o + bg('#0e1728') + '<circle cx="190" cy="80" r="140" fill="#1e3a68" fill-opacity=".55"/><ellipse cx="150" cy="168" rx="120" ry="9" fill="#000" fill-opacity=".35"/>' + spat('rotate(-14 150 100)') + c;
-      case 'ortho':
-        s = bg('#ffffff') + '<g fill="none" stroke="' + C.navy + '" stroke-width="1.4"><path d="M24 54c0-6 4-9 10-9h66c5 0 7 3 13 3h12v12h-12c-6 0-8 3-13 3H34c-6 0-10-3-10-9z"/><path d="M125 42h30a12 12 0 0 1 0 24h-30z"/><path d="M24 120c0-4 4-6 10-6h66c5 0 7 2 13 2h12v8h-12c-6 0-8 2-13 2H34c-6 0-10-2-10-6z"/><path d="M125 112h30a8 8 0 0 1 0 16h-30z"/><ellipse cx="226" cy="54" rx="14" ry="10"/><rect x="206" y="40" width="40" height="28" rx="12"/></g>';
-        s += '<g stroke="' + C.or + '" stroke-width=".9" fill="' + C.or + '" font-family="Inter Tight, sans-serif" font-size="7"><path d="M24 82h143M24 78v8M167 78v8"/><text x="84" y="94" stroke="none">228</text><path d="M180 45v18M176 45h8M176 63h8"/><text x="186" y="57" stroke="none">34</text><path d="M206 88h40M206 84v8M246 84v8"/><text x="220" y="100" stroke="none">40</text></g>';
-        return o + s + '<rect x="196" y="150" width="92" height="38" fill="none" stroke="' + C.navy + '" stroke-width="1"/><path d="M196 162h92M240 150v38" stroke="' + C.navy + '" stroke-width=".6"/><text x="200" y="159" font-family="Inter Tight, sans-serif" font-size="6" fill="' + C.navy + '">GRIP · SCALE 1:2</text>' + c;
-      case 'posmap':
-        s = bg(C.paper) + '<path d="M150 18v164M30 100h240" stroke="' + C.navy + '" stroke-width="1.6"/><g font-family="Inter Tight, sans-serif" font-size="9" fill="' + C.navy + '" fill-opacity=".7"><text x="154" y="28">Comfortable</text><text x="154" y="178">Basic</text><text x="34" y="94">$</text><text x="250" y="94">$$$</text></g>';
-        [[70, 140], [96, 128], [120, 150], [196, 62], [226, 52], [214, 130], [84, 70]].forEach(function (p) { s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="7" fill="' + C.navy + '" fill-opacity=".45"/>'; });
-        return o + s + '<circle cx="118" cy="50" r="12" fill="' + C.or + '"/><circle cx="118" cy="50" r="20" fill="none" stroke="' + C.or + '" stroke-width="2"/>' + c;
-      case 'mark':
-        return o + bg('#ffffff') + '<g fill="none" stroke="' + C.or + '" stroke-width=".7" stroke-opacity=".7"><path d="M150 10v180M60 100h180M86 36l128 128M214 36L86 164"/><circle cx="150" cy="100" r="74"/><circle cx="150" cy="100" r="52"/><circle cx="150" cy="100" r="30"/></g><circle cx="150" cy="100" r="52" fill="' + C.or + '"/><circle cx="150" cy="100" r="66" fill="none" stroke="' + C.navy + '" stroke-width="6"/><path d="M150 100V30" stroke="' + C.navy + '" stroke-width="6"/>' + c;
-      case 'lockup':
-        var LK = [[C.navy, C.or, C.paper], [C.or, C.navy, C.navy], [C.paper, C.or, C.navy], [C.tint, C.oi, C.navy]][(n || 0) % 4];
-        return o + bg(LK[0]) + '<circle cx="92" cy="100" r="30" fill="' + LK[1] + '"/><circle cx="92" cy="100" r="40" fill="none" stroke="' + LK[2] + '" stroke-width="4"/><path d="M92 100V54" stroke="' + LK[2] + '" stroke-width="4"/><text x="146" y="96" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="34" fill="' + LK[2] + '">Reel</text><text x="146" y="128" font-family="Fraunces, Georgia, serif" font-weight="400" font-style="italic" font-size="30" fill="' + LK[2] + '">Fest</text>' + c;
-      case 'wall':
-        return o + bg('#e9e4dc') + '<rect y="164" width="300" height="36" fill="#d8d1c6"/>' + [0, 1, 2].map(function (i) { var x = 30 + i * 62; return '<rect x="' + x + '" y="34" width="52" height="78" fill="' + [C.navy, C.or, C.navy][i] + '"/><circle cx="' + (x + 26) + '" cy="62" r="14" fill="' + [C.or, C.navy, C.tint][i] + '"/><rect x="' + (x + 8) + '" y="88" width="36" height="5" fill="' + C.paper + '"/>'; }).join('') + '<circle cx="246" cy="74" r="11" fill="' + C.navy + '" fill-opacity=".85"/><path d="M233 92h26l4 52h-8l-3 46h-12l-3-46h-8z" fill="' + C.navy + '" fill-opacity=".85"/>' + c;
       case 'phone':
         return o + bg(C.mist) + '<rect x="104" y="12" width="92" height="186" rx="14" fill="' + C.navy + '"/><rect x="110" y="30" width="80" height="80" fill="' + C.navy + '" stroke="' + C.paper + '" stroke-opacity=".2"/><circle cx="150" cy="70" r="22" fill="' + C.or + '"/><circle cx="150" cy="70" r="30" fill="none" stroke="' + C.paper + '" stroke-width="2"/><rect x="110" y="118" width="58" height="6" fill="' + C.paper + '"/><rect x="110" y="130" width="40" height="5" fill="' + C.paper + '" fill-opacity=".5"/><rect x="110" y="150" width="80" height="34" fill="' + C.or + '"/>' + c;
       case 'ticket':
@@ -1643,8 +1628,6 @@ window.CI_SITE = function (CI_IN) {
         return o + bg(C.tint) + '<ellipse cx="150" cy="170" rx="118" ry="9" fill="#efc7ad"/>' + spat('rotate(-16 150 100)') + c;
       case 'render':
         return o + bg((n || 0) % 2 ? C.paper : C.mist) + '<circle cx="150" cy="100" r="120" fill="' + ((n || 0) % 2 ? '#ffffff' : '#e6eaf0') + '"/><ellipse cx="150" cy="168" rx="110" ry="8" fill="#b9c2d0"/>' + spat('rotate(' + (-12 + ((n || 0) % 3) * 14) + ' 150 100)', [C.or, C.navy, C.tint][(n || 0) % 3]) + c;
-      case 'before':
-        return o + bg(C.mist) + '<g transform="rotate(-6 70 100)"><rect x="24" y="30" width="80" height="128" fill="' + C.or + '"/><text x="34" y="80" font-family="Georgia, serif" font-size="30" font-style="italic" fill="#fff">Reel</text></g><g transform="rotate(4 150 100)"><rect x="112" y="24" width="80" height="128" fill="#fff"/><circle cx="152" cy="64" r="22" fill="' + C.navy + '" fill-opacity=".25"/><rect x="122" y="104" width="60" height="16" fill="' + C.navy + '"/></g><g transform="rotate(-3 240 100)"><rect x="200" y="40" width="80" height="128" fill="' + C.navy + '"/><path d="M210 60h60M210 74h40M210 140l60-50" stroke="' + C.tint + '" stroke-width="5"/></g>' + c;
       case 'hmw':
         return o + bg(C.paper) + '<rect x="40" y="20" width="220" height="70" fill="' + C.mist + '" stroke="' + C.navy + '" stroke-width="3"/><path d="M130 90v18h40v-18" fill="none" stroke="' + C.navy + '" stroke-width="3"/><path d="M60 150h60M180 150h60" stroke="' + C.or + '" stroke-width="10" stroke-linecap="round"/><path d="M150 112v60" stroke="' + C.navy + '" stroke-width="2" stroke-dasharray="5 5"/><circle cx="90" cy="150" r="30" fill="none" stroke="' + C.or + '" stroke-width="2.5" stroke-dasharray="4 4"/><path d="M100 120l22-14" stroke="' + C.or + '" stroke-width="2.5"/>' + c;
       case 'portrait':
@@ -1652,28 +1635,15 @@ window.CI_SITE = function (CI_IN) {
       case 'psketch':
         var q = n || 0;
         return o + '<g transform="rotate(' + (-3 + q * 3) + ' 150 100)"><rect x="96" y="14" width="108" height="172" fill="none" stroke="' + C.navy + '" stroke-width="2" stroke-opacity=".75"/><circle cx="' + (150 + (q - 2) * 8) + '" cy="72" r="34" fill="' + C.or + '" fill-opacity=".35"/><circle cx="' + (150 + (q - 2) * 8) + '" cy="72" r="34" fill="none" stroke="' + C.navy + '" stroke-width="2"/><path d="M' + (150 + (q - 2) * 8) + ' 72V30M110 132h70M110 146h50M110 158h40" stroke="' + C.navy + '" stroke-width="2" stroke-opacity=".7"/></g>' + c;
-      case 'rough':
-        var v = n || 0, rr = -30 + (v * 23) % 60, hw = 14 + (v * 7) % 12, hl = 30 + (v * 13) % 22;
-        return o + '<g transform="rotate(' + rr + ' 150 100)" fill="none" stroke="' + C.navy + '" stroke-width="5" stroke-linecap="round" stroke-opacity=".7"><path d="M40 ' + (100 - hw / 2) + 'Q120 ' + (96 - hw / 2 - v % 3 * 3) + ' 190 98M42 ' + (100 + hw / 2) + 'Q120 ' + (104 + hw / 2 + v % 2 * 4) + ' 190 104M40 ' + (100 - hw / 2) + 'q-12 ' + hw / 2 + ' 2 ' + hw + '"/><path d="M190 ' + (100 - hl / 2) + 'h' + (40 + v % 3 * 8) + 'a' + hl / 2 + ' ' + hl / 2 + ' 0 0 1 0 ' + hl + 'h-' + (40 + v % 3 * 8) + 'z"/><path d="M' + (60 + v % 4 * 12) + ' ' + (100 - hw / 2 + 2) + 'l-6 ' + (hw - 4) + 'M' + (90 + v % 4 * 10) + ' ' + (100 - hw / 2 + 1) + 'l-6 ' + (hw - 2) + '" stroke-width="3" stroke-opacity=".45"/></g>' + (v % 4 === 1 ? '<circle cx="150" cy="100" r="88" fill="none" stroke="' + C.or + '" stroke-width="5"/>' : '') + c;
-      case 'refined':
-        return o + '<path d="M10 150h280M60 10v180" stroke="' + C.navy + '" stroke-opacity=".12" stroke-dasharray="2 4"/><g transform="rotate(-14 150 100)"><path d="M30 100c0-11 8-16 18-16h112c8 0 12 5 22 6h20v20h-20c-10 1-14 6-22 6H48c-10 0-18-5-18-16z" fill="' + C.navy + '" fill-opacity=".1"/><path d="M200 76h50a22 22 0 0 1 22 22v4a22 22 0 0 1-22 22h-50z" fill="' + C.or + '" fill-opacity=".55"/><path d="M30 100c0-11 8-16 18-16h112c8 0 12 5 22 6h20v20h-20c-10 1-14 6-22 6H48c-10 0-18-5-18-16zM200 76h50a22 22 0 0 1 22 22v4a22 22 0 0 1-22 22h-50z" fill="none" stroke="' + C.navy + '" stroke-width="2.6"/><path d="M60 86v28M110 85v30" stroke="' + C.navy + '" stroke-opacity=".4" stroke-dasharray="3 3"/></g><path d="M78 40l22 34M78 40h-30" stroke="' + C.or + '" stroke-width="1.6"/><circle cx="104" cy="80" r="4" fill="' + C.or + '"/>' + c;
-      case 'hand':
-        return o + bg(C.tint) + '<g transform="rotate(-24 150 100)"><rect x="20" y="92" width="270" height="18" rx="9" fill="' + C.navy + '"/>' + [0, 1, 2, 3].map(function (i) { return '<rect x="' + (104 + i * 30) + '" y="' + (58 - (i % 2) * 6) + '" width="26" height="84" rx="13" fill="' + C.mist + '" stroke="' + C.navy + '" stroke-width="2"/>'; }).join('') + '<rect x="60" y="104" width="70" height="26" rx="13" fill="' + C.mist + '" stroke="' + C.navy + '" stroke-width="2"/></g>' + c;
-      case 'context':
-        return o + bg(C.paper) + '<path d="M0 0h300v120H0z" fill="' + C.tint + '"/>' + [0, 1, 2, 3, 4, 5].map(function (i) { return '<path d="M' + i * 50 + ' 0v120" stroke="#f3cdb5" stroke-width="2"/>'; }).join('') + '<rect y="120" width="300" height="80" fill="' + C.navy + '"/><path d="M90 150a60 46 0 0 0 120 0z" fill="' + C.mist + '"/><path d="M84 150h132" stroke="' + C.paper + '" stroke-width="4"/>' + spat('translate(60 -10) rotate(52 150 100) scale(.62)') + c;
       case 'poster':
         return o + bg(C.navy) + '<circle cx="196" cy="82" r="54" fill="' + C.or + '"/><circle cx="196" cy="82" r="72" fill="none" stroke="' + C.paper + '" stroke-width="3"/><path d="M196 82V10" stroke="' + C.paper + '" stroke-width="3"/><rect x="26" y="128" width="128" height="16" fill="' + C.paper + '"/><rect x="26" y="152" width="84" height="8" fill="' + C.mist + '"/><rect x="26" y="166" width="60" height="8" fill="' + C.mist + '"/>' + c;
       case 'plan':
         s = bg(C.paper) + '<rect x="36" y="24" width="228" height="76" fill="' + C.mist + '" stroke="' + C.navy + '" stroke-width="3"/><path d="M128 100v18h44v-18" fill="none" stroke="' + C.navy + '" stroke-width="3"/><path d="M180 100l40 26" stroke="' + C.navy + '" stroke-width="3"/>';
         for (k = 0; k < 6; k++) s += '<rect x="' + (30 + k * 13) + '" y="146" width="5" height="32" rx="2" fill="' + C.or + '"/><rect x="' + (196 + k * 13) + '" y="146" width="5" height="32" rx="2" fill="' + C.or + '"/>';
         return o + s + '<path d="M150 124v60" stroke="' + C.navy + '" stroke-width="2" stroke-dasharray="5 5"/>' + c;
-      case 'sketch': case 'sketch2':
+      case 'sketch':
         s = '';
         var m = n || 0;
-        if (kind === 'sketch2') {
-          // a developed concept: one larger sketch with marker shading and construction lines
-          return o + s + '<path d="M20 ' + (150 - m * 6) + 'L280 ' + (40 + m * 8) + '" stroke="' + C.navy + '" stroke-opacity=".15"/><g transform="rotate(' + (-18 + m * 9) + ' 150 100)"><path d="M40 100c0-9 7-13 15-13h100c7 0 11 4 19 5h18v16h-18c-8 1-12 5-19 5H55c-8 0-15-4-15-13z" fill="' + C.or + '" fill-opacity=".28"/><path d="M40 100c0-9 7-13 15-13h100c7 0 11 4 19 5h18v16h-18c-8 1-12 5-19 5H55c-8 0-15-4-15-13zM192 80h44a20 20 0 0 1 20 20a20 20 0 0 1-20 20h-44z" fill="none" stroke="' + C.navy + '" stroke-width="2.2" stroke-opacity=".8"/></g>' + c;
-        }
         for (k = 0; k < 6; k++) { var x = 56 + (k % 3) * 94, y = 58 + Math.floor(k / 3) * 84, rot = -14 + ((k + m * 3) * 11) % 28; s += '<ellipse cx="' + x + '" cy="' + y + '" rx="' + (30 + ((k + m) % 3) * 4) + '" ry="' + (12 + ((k * 3 + m) % 5) * 3) + '" fill="none" stroke="' + C.navy + '" stroke-opacity=".55" stroke-width="1.6" transform="rotate(' + rot + ' ' + x + ' ' + y + ')"/><path d="M' + (x - 40) + ' ' + (y + 4) + 'l80 -' + (4 + (k + m) % 4 * 3) + '" stroke="' + C.navy + '" stroke-opacity=".35" stroke-width="1.2"/>'; }
         return o + s + (m % 4 === 0 ? '<circle cx="' + (56 + (m % 3) * 94) + '" cy="58" r="44" fill="none" stroke="' + C.or + '" stroke-width="3"/>' : '') + c;
       case 'model':
@@ -1684,19 +1654,8 @@ window.CI_SITE = function (CI_IN) {
         s = bg(C.paper);
         for (k = 0; k < 3; k++) { var px = 30 + k * 90; s += '<rect x="' + px + '" y="50" width="62" height="110" rx="20" fill="' + (k === 1 ? C.or : C.mist) + '"/>'; for (var l = 0; l < 10; l++) s += '<path d="M' + px + ' ' + (60 + l * 10) + 'h62" stroke="#fff" stroke-opacity=".5"/>'; }
         return o + s + c;
-      case 'cad': case 'cad2':
-        s = bg(C.navy);
-        for (k = 1; k < 10; k++) s += '<path d="M' + k * 30 + ' 0v200M0 ' + k * 20 + 'h300" stroke="' + C.mist + '" stroke-opacity=".14"/>';
-        if (kind === 'cad2') { s += '<defs><pattern id="hx' + n + '" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v6" stroke="' + C.or + '" stroke-width="1.5"/></pattern></defs><path d="M50 70h200v60H50z" fill="url(#hx' + n + ')" stroke="' + C.or + '" stroke-width="3"/><path d="M62 82h176v36H62z" fill="' + C.navy + '" stroke="' + C.or + '" stroke-width="1.5"/><path d="M50 150h200M50 146v8M250 146v8" stroke="' + C.mist + '" stroke-width="1.5"/>'; return o + s + c; }
-        return o + s + '<path d="M50 120c0-20 30-30 60-30h80c30 0 60 10 60 30s-30 30-60 30h-80c-30 0-60-10-60-30z" fill="none" stroke="' + C.or + '" stroke-width="3"/><path d="M110 90v60M190 90v60M50 120h200" stroke="' + C.or + '" stroke-opacity=".6" stroke-width="1.5"/>' + c;
-      case 'bench':
-        s = bg(C.paper);
-        [10, 14, 8, 18, 12, 22].forEach(function (h, i) { s += '<rect x="40" y="' + (24 + i * 28) + '" width="' + (150 + (i * 37) % 70) + '" height="' + h + '" rx="' + h / 2 + '" fill="' + (i === 5 ? C.or : C.navy) + '" fill-opacity="' + (i === 5 ? 1 : .75) + '"/><path d="M250 ' + (24 + i * 28 + h / 2) + 'h30" stroke="' + C.navy + '" stroke-width="2"/>'; });
-        return o + s + c;
       case 'cmf':
         return o + bg('#ffffff') + [[C.navy, 70], [C.or, 150], [C.mist, 230]].map(function (p) { return '<circle cx="' + p[1] + '" cy="88" r="36" fill="' + p[0] + '"/><rect x="' + (p[1] - 30) + '" y="140" width="60" height="26" rx="13" fill="' + p[0] + '"/>'; }).join('') + '<path d="M40 182h220" stroke="' + C.navy + '" stroke-opacity=".2"/>' + c;
-      case 'mfg':
-        return o + bg(C.paper) + '<rect x="40" y="56" width="220" height="16" rx="8" fill="' + C.navy + '"/><path d="M40 128c0-10 8-16 18-16h150c10 0 18 6 18 16s-8 16-18 16H58c-10 0-18-6-18-16z" fill="none" stroke="' + C.or + '" stroke-width="4"/><path d="M150 80v24M140 94l10 10 10-10" fill="none" stroke="' + C.navy + '" stroke-width="2" stroke-dasharray="4 3"/><circle cx="262" cy="64" r="10" fill="' + C.tint + '"/><circle cx="244" cy="128" r="10" fill="' + C.tint + '"/>' + c;
       case 'market':
         return o + bg(C.mist) + '<rect x="34" y="34" width="120" height="140" fill="' + C.tint + '"/><rect x="50" y="58" width="88" height="70" rx="6" fill="#fff"/>' + spat('translate(46 52) scale(.31)') + '<rect x="50" y="140" width="60" height="9" fill="' + C.navy + '"/><rect x="182" y="40" width="88" height="140" rx="12" fill="' + C.navy + '"/><rect x="192" y="58" width="68" height="60" fill="' + C.paper + '"/><rect x="192" y="128" width="50" height="8" fill="' + C.paper + '"/><rect x="192" y="144" width="40" height="14" rx="7" fill="' + C.or + '"/>' + c;
       case 'type':
