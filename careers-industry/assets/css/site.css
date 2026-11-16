@@ -1264,7 +1264,7 @@ i, em { font-style: italic; }
   [data-reveal].pending { opacity: 1; transform: none; }
 }
 
-/* ---------- Titles: one weight throughout; no eyebrow labels above headings (1.7.1) ---------- */
+/* ---------- Titles: one weight throughout (1.7.1). The eyebrow labels above headings, hidden in 1.7.1, are back (1.18.0). ---------- */
 /* Weights (1.7.2): large titles and big numbers light, midsize and small titles medium. The example resume and
    portfolio pages in the guides keep their own type. */
 #view :is(h1, h2, h3):not(.rd-page *), .school h2, .drawer :is(h2, h3),
@@ -1273,11 +1273,6 @@ i, em { font-style: italic; }
   .nu-d, .meter .pnum, .chapter .ch-num, .dcard .d, .filters .big-count, .step .n, .ev .day, .tile .num, .xn, .marquee span) { font-weight: 300 !important; }
 .ln.b, .ln.i { font-weight: inherit !important; }
 :is(h1, h2, h3, .xh-t, .nu-t, .wt, .pd-title) :is(i, b, em, strong) { font-weight: inherit !important; }
-.hero > .eyebrow, .phead .eyebrow, .split > aside > .eyebrow, .path-aside > .eyebrow, .band .wrap > .eyebrow,
-.dates-head .eyebrow, .rg-head .eyebrow, .xh-tx > .eyebrow, .school .eyebrow, .wrap > p.eyebrow { display: none; }
-.phead h1 { margin-top: 0; }
-.path-aside h2, .dates-head h2, .school h2, .rg-head h2 { margin-top: 0; }
-.rg-step > .eyebrow { display: none; }
 /* Room for ascenders and descenders in the big titles: the clipping boxes used by the entrance animation grow
    by the same amount their margins pull back in, so line spacing is unchanged and no letters are cut off (1.9.2). */
 .ln { padding: .2em 0 .26em; margin: -.2em 0 -.22em; }
