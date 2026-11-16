@@ -17,6 +17,7 @@ function cic_security_headers() {
 	header( 'X-Frame-Options: SAMEORIGIN' ); // the site can't be framed by another site (clickjacking)
 	header( 'Referrer-Policy: strict-origin-when-cross-origin' );
 	header( 'Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()' );
+	header( 'Cross-Origin-Opener-Policy: same-origin' ); // pages another site opens can't reach back into this one (the site opens no pop-ups)
 	if ( is_ssl() ) {
 		header( 'Strict-Transport-Security: max-age=31536000' );
 	}
