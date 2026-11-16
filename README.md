@@ -7,6 +7,7 @@ Industry Relations & Careers, School of Art & Design, University of Illinois Urb
 | `careers-industry/` | Block theme: design, page sections, header and footer. See its README. |
 | `careers-industry-core/` | Plugin: collections, jobs feed, events calendar, advising scheduler, inquiries, NetID accounts. See its README. |
 | `dev/` | Local test harness (a WordPress stand-in, mock data, browser checks). Not shipped. |
+| `tests/e2e/` | End-to-end tests in a real WordPress (Docker + Playwright). Required before every release. See its README. |
 
 ## Releasing an update
 
@@ -14,7 +15,7 @@ Industry Relations & Careers, School of Art & Design, University of Illinois Urb
 2. Put the new version number in `VERSION`, e.g. `1.1.1`.
 3. Push to `main`.
 
-The **Release** GitHub Action then does the rest:
+The **Release** GitHub Action then does the rest. It first runs the end-to-end tests (`tests/e2e`: the theme and plugin in a real WordPress); if any fail, nothing is released:
 - stamps that version into the theme and plugin
 - checks the PHP
 - builds the two zips

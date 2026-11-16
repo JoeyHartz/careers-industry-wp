@@ -1,7 +1,7 @@
 name: Release
 # Change VERSION (e.g. 1.1.1) and push to main → stamps that version into the theme and plugin, checks PHP,
 # builds careers-industry.zip and careers-industry-core.zip, and publishes release v1.1.1.
-# Pushes that don't change the version build nothing. The site's update checker (inc/updater.php) picks up new releases.
+# Pushes that don't change the version build nothing. The end-to-end tests run first; a failure stops the release. The site's update checker (inc/updater.php) picks up new releases.
 on:
   push:
     branches: [main]
@@ -9,7 +9,11 @@ on:
 permissions:
   contents: read
 jobs:
+  # the theme and plugin in a real WordPress first (.github/workflows/e2e.yml); nothing is published if it fails
+  e2e:
+    uses: ./.github/workflows/e2e.yml
   release:
+    needs: e2e
     runs-on: ubuntu-latest
     permissions:
       contents: write # publishing the release is the only write
@@ -46,6 +50,14 @@ jobs:
       - name: Check PHP syntax
         if: steps.v.outputs.exists == 'false'
         run: find careers-industry careers-industry-core -name '*.php' -print0 | xargs -0 -n1 php -l
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: steps.v.outputs.exists == 'false'
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install the build tools (versions from package-lock.json)
+        if: steps.v.outputs.exists == 'false'
+        run: npm ci
       - name: Minify scripts and styles
         if: steps.v.outputs.exists == 'false'
         run: bash tools/build-assets.sh

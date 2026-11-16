@@ -411,7 +411,8 @@ i, em { font-style: italic; }
 .ticks button:hover { color: var(--ink); }
 .path-list { flex: 2 1 560px; min-width: 0; list-style: none; margin: 0; padding: 88px 0 22vh; }
 .chapter { min-height: 62vh; display: flex; flex-direction: column; justify-content: center; gap: 14px; border-top: 1px solid var(--ink); padding-block: 40px; transition: opacity .45s var(--ease), transform .45s var(--ease); }
-.chapter.dim { opacity: .3; transform: translateX(12px); }
+.chapter.dim { opacity: .78; transform: translateX(12px); } /* .78 keeps every line at WCAG AA contrast, in both themes */
+.chapter.dim .when { color: var(--slate); } /* the orange label is already at the AA minimum, so inactive steps use slate instead */
 .chapter .when { font: 700 13px/1 var(--sans); letter-spacing: .14em; color: var(--orange-ink); }
 .chapter h3 { margin: 0; font: 700 clamp(36px, 3.8vw, 58px)/1 var(--serif); letter-spacing: -.03em; }
 .chapter p { margin: 0; max-width: 540px; font-size: 19px; color: var(--slate); }

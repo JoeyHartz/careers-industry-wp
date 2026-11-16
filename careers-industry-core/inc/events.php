@@ -617,12 +617,14 @@ foreach ( [ 'added_option', 'updated_option', 'deleted_option' ] as $hook ) {
 		}
 	);
 }
+// WordPress 6.8 renamed the hook that fires after a transient is saved (setted_transient is deprecated there).
 add_action(
-	'setted_transient',
+	version_compare( get_bloginfo( 'version' ), '6.8', '>=' ) ? 'set_transient' : 'setted_transient',
 	function ( $name ) {
-	if ( strpos( (string) $name, 'cic_evimg_' ) === 0 ) {
-	cic_ev_site_bust();
-	} }
+		if ( strpos( (string) $name, 'cic_evimg_' ) === 0 ) {
+			cic_ev_site_bust();
+		}
+	}
 );
 
 /** The events list before the cic_events_for_site filter. null when the feed can't be read (so nothing is cached). */

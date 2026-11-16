@@ -1,0 +1,64 @@
+# End-to-end tests
+
+The theme and plugin running in a real WordPress, tested in Chromium. The **End-to-end** workflow runs these on every pull request and branch push, and the **Release** workflow runs them first: if any fail, nothing is published.
+
+## What's covered
+
+| Spec | What it checks |
+|---|---|
+| `01-public` | Every page loads and draws its content with no script errors. The feeds come through. The guide script loads only on guide pages. |
+| `02-snapshots` | Appearance › Page snapshots rebuilds every page. Visitors get real content without JavaScript, with nothing personal in it. Saving a page in the editor takes a new snapshot. The account pages get none. |
+| `03-forms` | An inquiry reaches Industry Relations. An advising request is held, then confirmed from the adviser's email link (with the button press). A forged link is refused. |
+| `04-accounts` | A student's personal email counts only after the link sent to it is used, and the link works once. |
+| `05-permissions` | Editors can't read inquiries or partner organizations. A Contributor can't store a `javascript:` link. Only people who may post raw HTML can store a snapshot. |
+| `06-admin` | Every Careers & Industry admin screen and tab opens. |
+| `07-accessibility` | The main pages meet WCAG 2 A and AA (axe-core, the engine behind Lighthouse's accessibility score), in the light and dark themes. |
+
+After every run, any PHP notice, warning or error from the theme or plugin in WordPress's debug log fails the run.
+
+## The test site
+
+`docker-compose.yml` runs the official WordPress (6.8, PHP 8.1), MariaDB and WP-CLI images, with the theme and plugin mounted from this repo. `setup.sh` installs WordPress fresh, activates both, and adds test users:
+
+| User | Role | Password |
+|---|---|---|
+| `admin` | Administrator | `admin-e2e-Pass1!` |
+| `editor` | Editor | `editor-e2e-Pass1!` |
+| `contributor` | Contributor | `contrib-e2e-Pass1!` |
+| `student` | Student | `student-e2e-Pass1!` |
+
+`mu-plugins/ci-e2e.php` exists only in the test site and makes it self-contained:
+
+- **Outside requests** (the Illinois calendar, the job feed, Outlook) are answered from `fixtures/` and from events dated relative to today. Every other outside host is refused.
+- **Email** is captured instead of sent.
+- **Test-only REST routes** let the tests read the mail and the debug log and run background tasks.
+
+**What it can't cover:** NetID/Duo sign-in (the student signs in with a password here), real email delivery, and Cloudflare Turnstile.
+
+## Running them on your computer
+
+You need Docker and Node 22.
+
+```bash
+npm ci
+```
+
+```bash
+npm run build
+```
+
+```bash
+npm run e2e:start
+```
+
+```bash
+npm run e2e
+```
+
+`npm run e2e:start` starts the site at http://localhost:8888 and sets it up from scratch. Run it again any time for a clean site. `npm run e2e:stop` removes it.
+
+When a test fails, the report, screenshots and a trace are in `e2e-report/` and `e2e-results/`. In CI they're attached to the run as the `e2e-report` artifact. Open a trace with:
+
+```bash
+npx playwright show-trace e2e-results/<test>/trace.zip
+```

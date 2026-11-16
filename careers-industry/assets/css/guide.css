@@ -52,9 +52,11 @@
 .rg-steps button:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -3px; }
 .rg-body { display: grid; grid-template-columns: minmax(300px, .8fr) minmax(0, 1.2fr); }
 .rg-flow { padding: 0 clamp(24px, 4vw, 64px) 0 0; }
-.rg-step { min-height: calc((100svh - var(--hdr) - var(--rgtop)) * .78); padding-block: clamp(40px, 9svh, 96px); display: flex; flex-direction: column; justify-content: center; gap: 12px; scroll-margin-top: calc(var(--hdr) + var(--rgtop)); opacity: .32; transition: opacity .5s var(--ease); }
+.rg-step { min-height: calc((100svh - var(--hdr) - var(--rgtop)) * .78); padding-block: clamp(40px, 9svh, 96px); display: flex; flex-direction: column; justify-content: center; gap: 12px; scroll-margin-top: calc(var(--hdr) + var(--rgtop)); opacity: .78; transition: opacity .5s var(--ease); } /* .78 keeps inactive steps at WCAG AA contrast, in both themes */
 
 .rg-step.is-on { opacity: 1; }
+.rg-step:not(.is-on) .eyebrow { color: var(--slate); } /* the orange label is already at the AA minimum */
+.rg-step:not(.is-on) .btn.hot { background: transparent; border-color: var(--ink); color: var(--ink); } /* faded orange buttons fall below AA; only the active step's is orange */
 .rg-step:first-child { min-height: calc((100svh - var(--hdr) - var(--rgtop)) * .62); }
 .rg-step:last-child { min-height: calc(100svh - var(--hdr) - var(--rgtop)); justify-content: flex-start; }
 .rg-step > .eyebrow { margin: 0; }
@@ -140,7 +142,7 @@
 .rd-page.pd-page { padding: 0 0 22px; font: 400 10.5px/1.45 var(--sans); color: #222; }
 .pd-bar { display: flex; align-items: center; gap: 5px; height: 26px; padding: 0 12px; background: #eeebe5; border-bottom: 1px solid #ddd8cf; border-radius: 2px 2px 0 0; }
 .pd-bar i { width: 7px; height: 7px; border-radius: 50%; background: #cfc9be; }
-.pd-bar span { margin-left: 12px; width: 200px; height: 16px; border-radius: 8px; background: #fff; padding-left: 9px; font: 500 8.5px/16px var(--sans); color: #777; }
+.pd-bar span { margin-left: 12px; width: 200px; height: 16px; border-radius: 8px; background: #fff; padding-left: 9px; font: 500 8.5px/16px var(--sans); color: #757575; } /* #777 was just under AA (4.47:1) */
 .pd-body { padding: 18px 32px 0; }
 .pd-page .rd-sec { margin-bottom: 12px; }
 /* pages drawn from layout data: each frame is placed by its own inline position; containers between a page and its frames stand aside */
