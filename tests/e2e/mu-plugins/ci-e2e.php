@@ -193,6 +193,26 @@ add_action(
 				},
 			]
 		);
+		// The one-time move of old "Header & footer" wording into the template parts: run it again with this saved wording.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/parts-migrate',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					update_option( CI_TEXT_OPT, array_merge( (array) get_option( CI_TEXT_OPT, [] ), (array) $r->get_json_params() ), true );
+					delete_option( 'ci_parts_v' );
+					ci_parts_migrate();
+					return new WP_REST_Response(
+						[
+							'v'    => (int) get_option( 'ci_parts_v' ),
+							'left' => array_values( array_filter( array_keys( (array) get_option( CI_TEXT_OPT, [] ) ), fn( $k ) => strpos( $k, 'Header & footer|' ) === 0 ) ),
+						]
+					);
+				},
+			]
+		);
 		// Run a background task now (the mail queue, the feed refresh) instead of waiting for WP-Cron.
 		register_rest_route(
 			'ci-e2e/v1',

@@ -158,3 +158,14 @@ ul.is-style-checklist { list-style: none; padding: 0; }
 /* "Show its heading" off: every section's left-hand label and heading are left out, whatever its layout */
 .ci-h-off .split > aside { display: none; }
 .ci-h-off .split > :not(aside) { flex-basis: 100% !important; }
+
+/* ---------- The header and footer template parts (1.24.0) ---------- */
+/* a part's wrapper adds no box, so the sticky header sticks to the page as before */
+.wp-block-template-part.ci-part { display: contents; }
+/* buttons that open another site show ↗ */
+.wp-block-button:not(.ci-no-arrow) .wp-block-button__link[target="_blank"]::after { content: "↗"; }
+.wp-block-button:not(.ci-no-arrow) .wp-block-button__link[target="_blank"]:hover::after { transform: none; }
+/* the school band above the footer, made of blocks */
+.school-in > * { margin-block: 0; }
+.school-acts.wp-block-buttons { gap: 12px; }
+.school h2 em { font-weight: 400; }

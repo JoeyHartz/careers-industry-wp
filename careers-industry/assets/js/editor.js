@@ -901,7 +901,7 @@
           el(C.TextControl, { type: 'search', label: 'Words or a field name', value: qs[0], onChange: qs[1], __nextHasNoMarginBottom: true }),
           q.length > 1 ? (hits.length ? el('ul', { className: 'ci-find-list' }, hits.slice(0, 40).map(function (h, i) {
             return el('li', { key: i }, el(C.Button, { variant: 'link', onClick: function () { data.dispatch('core/block-editor').selectBlock(h.id); var n = document.querySelector('[data-block="' + h.id + '"]') || (document.querySelector('iframe[name="editor-canvas"]') && document.querySelector('iframe[name="editor-canvas"]').contentDocument.querySelector('[data-block="' + h.id + '"]')); if (n) n.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, h.sec), h.f ? el('span', { className: 'ci-pf-d' }, ' › ' + h.f) : null);
-          })) : el('p', { className: 'ci-pf-d' }, 'Nothing on this page matches. Header, footer and message wording is in Site Content › Header & footer.')) : el('p', { className: 'ci-pf-d' }, 'Finds the section that holds some wording, then opens it so you can edit it there or in its Wording panel.'));
+          })) : el('p', { className: 'ci-pf-d' }, 'Nothing on this page matches. The header and footer are edited in Appearance › Editor; message wording is in Site Content › Site messages.')) : el('p', { className: 'ci-pf-d' }, 'Finds the section that holds some wording, then opens it so you can edit it there or in its Wording panel.'));
       }
     });
   })();
@@ -993,11 +993,10 @@
     },
     save: function () { return null; }
   });
-  ['header', 'footer', 'page'].forEach(function (k) {
-    reg('ci/' + k, {
-      apiVersion: 3, title: k === 'page' ? 'Page content' : 'Site ' + k, category: 'careers-industry', icon: k === 'page' ? 'media-document' : 'admin-site', supports: { inserter: false, html: false },
-      edit: function () { return el('div', BE.useBlockProps({ className: 'ci-ed-card' }), el('span', { className: 'k' }, 'Theme'), el('h3', null, k === 'page' ? 'Page content' : 'Site ' + k), el('p', null, k === 'page' ? 'Each page’s sections appear here.' : 'Menus are in Site Content › Menus; header, footer and message wording in Site Content › Header & footer.')); },
-      save: function () { return null; }
-    });
+  // (the site header and footer blocks are registered in block-options.js, with their settings)
+  reg('ci/page', {
+    apiVersion: 3, title: 'Page content', category: 'careers-industry', icon: 'media-document', supports: { inserter: false, html: false },
+    edit: function () { return el('div', BE.useBlockProps({ className: 'ci-ed-card' }), el('span', { className: 'k' }, 'Theme'), el('h3', null, 'Page content'), el('p', null, 'Each page’s sections appear here.')); },
+    save: function () { return null; }
   });
 })(window.wp);

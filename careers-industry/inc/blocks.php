@@ -1,7 +1,8 @@
 <?php
 /**
  * Theme blocks (category "Careers & Industry"):
- *  - ci/header, ci/footer: site header and footer (server-rendered from inc/chrome.php)
+ *  - ci/header, ci/footer: site header and footer (server-rendered from inc/chrome.php), in the template parts
+ *    parts/header.html and parts/footer.html (see parts.php)
  *  - ci/page: the main area of every template. Pages with a coded view render it; any other page
  *             (e.g. a privacy notice you add later) gets the site's page heading + your content.
  *  - ci/section, ci/guide-step: a page's sections (see sections.php), drawn by assets/js/site.js.
@@ -44,7 +45,8 @@ add_action(
 					'html'     => false,
 					'inserter' => false,
 				],
-				'render_callback' => fn() => ci_render_header(),
+				'attributes'      => ci_part_attributes( 'ci/header' ),
+				'render_callback' => fn( $a ) => ci_render_header( (array) $a ),
 			]
 		);
 		register_block_type(
@@ -58,7 +60,8 @@ add_action(
 					'html'     => false,
 					'inserter' => false,
 				],
-				'render_callback' => fn() => ci_render_footer(),
+				'attributes'      => ci_part_attributes( 'ci/footer' ),
+				'render_callback' => fn( $a ) => ( empty( $GLOBALS['ci_in_part'] ) && ! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ? do_blocks( ci_part_footer_markup( [], [], true ) ) : '' ) . ci_render_footer( (array) $a ),
 			]
 		);
 		register_block_type(

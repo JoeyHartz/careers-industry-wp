@@ -2214,12 +2214,13 @@ window.CI_SITE = function (CI_IN) {
   function closePal() { var p = $('#pal'); if (p.hidden) return; p.hidden = true; document.body.style.overflow = ''; if (palFrom && palFrom !== document.body && document.body.contains(palFrom)) palFrom.focus(); } // back where the person was
   function renderPal() {
     var q = $('#pal-q').value.trim().toLowerCase();
-    var pages = [['Home', 'home'], ['Open roles', 'jobs'], ['Internship credit', 'credit'], ['Fairs & events', 'events'], ['Portfolio', 'portfolio'], ['Resume', 'resume'], ['Career advising', 'advising'], ['Pathways', 'pathways'], ['Employers', 'employers'], ['Community partners', 'community'], ['Alumni', 'alumni'], ['Workshops', 'workshops'], ['Guest speakers', 'speakers'], ['Exhibitions', 'exhibitions'], ['Portfolio reviews', 'reviews'], ['Field trips', 'field-trips'], ['Illinois Design Expo', 'expo'], ['Partner with us', 'partners'], ['Contact', 'contact']];
+    // the main navigation menu's links (CI.palPages: [label, view, url]), or the built-in list
+    var pages = CI.palPages || [['Home', 'home'], ['Open roles', 'jobs'], ['Internship credit', 'credit'], ['Fairs & events', 'events'], ['Portfolio', 'portfolio'], ['Resume', 'resume'], ['Career advising', 'advising'], ['Pathways', 'pathways'], ['Employers', 'employers'], ['Community partners', 'community'], ['Alumni', 'alumni'], ['Workshops', 'workshops'], ['Guest speakers', 'speakers'], ['Exhibitions', 'exhibitions'], ['Portfolio reviews', 'reviews'], ['Field trips', 'field-trips'], ['Illinois Design Expo', 'expo'], ['Partner with us', 'partners'], ['Contact', 'contact']];
     var has = function (s) { return !q || q.split(/\s+/).every(function (w) { return s.toLowerCase().indexOf(w) > -1; }); };
     palItems = [];
     var groups = [
       ['Do something', matchIntents(q).slice(0, q ? 6 : 5).map(function (it) { return { t: it[0], k: it[2].toUpperCase(), go: function () { go(it[1], it[3] || ''); } }; })],
-      ['Pages', pages.filter(function (p) { return has(p[0]); }).slice(0, q ? 5 : 0).map(function (p) { return { t: p[0], k: 'PAGE', go: function () { go(p[1]); } }; })],
+      ['Pages', pages.filter(function (p) { return has(p[0]); }).slice(0, q ? 5 : 0).map(function (p) { return { t: p[0], k: 'PAGE', go: function () { if (p[1]) go(p[1]); else location.href = p[2]; } }; })],
       ['Open roles', q ? JOBS.filter(function (j) { return has(j.title + ' ' + j.company + ' ' + j.location); }).slice(0, 4).map(function (j) { return { t: j.title + ' · ' + j.company, k: TAGL[j.disc], go: function () { if (current === 'jobs') openDrawer(j.id); else location.href = routeUrl('jobs') + '?q=' + encodeURIComponent(j.title); } }; }) : []],
       ['Events', q ? EVENTS.filter(function (e) { return has(e.t + ' ' + e.loc); }).slice(0, 3).map(function (e) { return { t: e.t, k: e.mon + ' ' + e.day, go: function () { go('events'); } }; }) : []]
     ];

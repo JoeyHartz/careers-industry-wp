@@ -1,4 +1,4 @@
-// Editing: header, footer and message wording; wording one page owns and others show; the page intro and search
+// Editing: page-not-found and message wording; wording one page owns and others show; the page intro and search
 // snippet; finding wording in the block editor.
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
@@ -32,16 +32,17 @@ async function setWording(page, h, id, section, t) {
 test.beforeEach(async ({ request }) => { await request.delete('/wp-json/ci-e2e/v1/limits'); });
 const restore = (page, h, id, content, extra) => page.request.post('/wp-json/wp/v2/pages/' + id, { headers: h, data: Object.assign({ content }, extra || {}) });
 
-test('header, footer, page-not-found and message wording is edited on one screen and shows on the site', async ({ page }) => {
+test('page-not-found and message wording is edited on one screen and shows on the site', async ({ page }) => {
   await admin(page);
   await page.goto('/wp-admin/admin.php?page=ci-footer');
-  await expect(page.locator('h1')).toHaveText('Header, footer & messages');
+  await expect(page.locator('h1')).toHaveText('Site messages');
+  // the header and footer are edited in the Site Editor; the screen links there
+  await expect(page.locator('a', { hasText: /^Header$/ })).toHaveAttribute('href', /site-editor\.php\?postType=wp_template_part&postId=careers-industry%2F%2Fheader/);
   // the search box narrows the list
-  await page.fill('#ci-sw-q', 'quick find button');
+  await page.fill('#ci-sw-q', 'saved jobs: removed');
   await expect(page.locator('.ci-sw-row:not([hidden])')).toHaveCount(1);
   await page.fill('#ci-sw-q', '');
   const field = (label) => page.locator('.ci-sw-row', { has: page.locator('th', { hasText: new RegExp('^' + label + '$') }) }).locator('input');
-  await field('Header: Quick find button').fill('Search the site');
   await field('Heading').first().fill('Lost your way?'); // Page not found › Heading
   await field('Saved jobs: Removed').fill('Taken off your list');
   await page.click('#submit');
@@ -50,7 +51,6 @@ test('header, footer, page-not-found and message wording is edited on one screen
   const anon = await page.context().browser().newContext({ baseURL: page.url().split('/wp-admin')[0] });
   const v = await anon.newPage();
   await v.goto('/');
-  await expect(v.locator('header .find-btn .lbl')).toHaveText('Search the site');
   expect(await v.evaluate(() => (window.CI.text || {})['Messages|Saved jobs › Removed'])).toBe('Taken off your list');
   await v.goto('/no-such-page-' + Date.now() + '/');
   await expect(v.locator('main h1')).toHaveText('Lost your way?');
@@ -58,11 +58,10 @@ test('header, footer, page-not-found and message wording is edited on one screen
 
   // back to the original: each box empty
   await page.goto('/wp-admin/admin.php?page=ci-footer');
-  for (const l of ['Header: Quick find button', 'Saved jobs: Removed']) await field(l).fill('');
+  await field('Saved jobs: Removed').fill('');
   await field('Heading').first().fill('');
   await page.click('#submit');
-  await page.goto('/');
-  await expect(page.locator('header .find-btn .lbl')).toHaveText('Quick find');
+  await expect(page.locator('.notice-success')).toContainText('Saved');
 });
 
 test('wording shared between pages is edited on its owner page and shows on the others', async ({ page }) => {
