@@ -80,6 +80,10 @@ function ci_part_attributes( $block ) {
 /** A header/footer block's wording: what's set on the block, or the original. */
 function ci_part_text( $block, $attrs, $k ) {
 	$v = isset( $attrs[ $k ] ) && is_string( $attrs[ $k ] ) ? trim( $attrs[ $k ] ) : '';
+	if ( $v === '' && empty( $GLOBALS['ci_in_part'] ) && function_exists( 'ci_t' ) ) {
+		// a header or footer block placed straight in a template customized before 1.24: the wording saved then
+		return ci_t( 'Header & footer|' . CI_PART_TEXT[ $block ][ $k ][0], CI_PART_TEXT[ $block ][ $k ][1] );
+	}
 	return $v !== '' ? $v : CI_PART_TEXT[ $block ][ $k ][1];
 }
 function ci_part_on( $block, $attrs, $k ) {
@@ -160,11 +164,8 @@ function ci_parts_migrate() {
 		$done = ci_parts_save( 'footer', 'Footer', ci_part_footer_markup( $school, $foot ) ) && $done;
 	}
 	if ( $done ) {
-		// the moved wording now lives in the parts; the old screen no longer shows it
-		$left = array_filter( $saved, fn( $k ) => strpos( (string) $k, 'Header & footer|' ) !== 0, ARRAY_FILTER_USE_KEY );
-		if ( count( $left ) !== count( $saved ) ) {
-			update_option( CI_TEXT_OPT, $left, true );
-		}
+		// The moved wording now lives in the parts. It also stays in the option (the old screen no longer shows it), for
+		// header and footer blocks placed straight in a template customized before 1.24 (ci_part_text()).
 		update_option( 'ci_parts_v', 1, true );
 	}
 }

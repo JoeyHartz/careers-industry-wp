@@ -106,6 +106,22 @@ function ci_text_allowed_html() {
 		],
 	];
 }
+/**
+ * Plain wording: text only. Entities are decoded before tags are stripped, again until nothing changes, so an encoded
+ * tag (&lt;img …&gt;) can't come back as a real one; any angle bracket left is dropped. site.js draws wording as HTML,
+ * so plain wording must never be able to form a tag.
+ */
+function ci_text_plain( $v ) {
+	$v = preg_replace( '@<(script|style)[^>]*?>.*?</\\1>@si', '', (string) $v );
+	for ( $i = 0; $i < 5; $i++ ) {
+		$was = $v;
+		$v   = strip_tags( html_entity_decode( $v, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+		if ( $v === $was ) {
+			break;
+		}
+	}
+	return str_replace( [ '<', '>' ], '', $v );
+}
 /** Clean one value the way its field takes it. Returns null if it isn't a usable value. */
 function ci_text_clean( $v, $html, $default, $depth = 0 ) {
 	if ( $depth > 12 ) {
@@ -116,7 +132,7 @@ function ci_text_clean( $v, $html, $default, $depth = 0 ) {
 		if ( is_string( $default ) && preg_match( '#^(https?://|mailto:)#', $default ) ) {
 			$u = esc_url_raw( trim( $v ) );
 			return $u === '' && trim( $v ) !== '' ? null : $u; } // a link that isn't safe keeps the old one
-		return $html ? wp_kses( $v, ci_text_allowed_html() ) : html_entity_decode( strip_tags( preg_replace( '@<(script|style)[^>]*?>.*?</\\1>@si', '', $v ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ); // no trimming: some fields start or end with a space
+		return $html ? wp_kses( $v, ci_text_allowed_html() ) : ci_text_plain( $v ); // no trimming: some fields start or end with a space
 	}
 	if ( is_bool( $v ) || is_int( $v ) || is_float( $v ) ) {
 		return $v;

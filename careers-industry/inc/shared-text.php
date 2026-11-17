@@ -44,17 +44,19 @@ function ci_shared_text() {
 		if ( ! $pid || get_post_status( $pid ) !== 'publish' ) {
 			continue;
 		}
-		if ( array_key_exists( $k, $frozen ) ) {
-			$out[ $k ] = $frozen[ $k ]; // its owner page was converted to blocks (convert-admin.php): its wording as it was then
-		}
+		$owner = null;
 		foreach ( ci_page_blocks( $pid ) as $b ) {
 			if ( $b['s'] === $sec ) {
-				$t = (array) $b['t'];
-				if ( array_key_exists( $k, $t ) ) {
-					$out[ $k ] = $t[ $k ];
-				}
+				$owner = (array) $b['t'];
 				break;
 			}
+		}
+		if ( null !== $owner ) { // the owner section is on its page: its wording (or the original) is the one shown
+			if ( array_key_exists( $k, $owner ) ) {
+				$out[ $k ] = $owner[ $k ];
+			}
+		} elseif ( array_key_exists( $k, $frozen ) ) {
+			$out[ $k ] = $frozen[ $k ]; // its owner page was converted to blocks (convert-admin.php): its wording as it was then
 		}
 	}
 	return $out;
@@ -78,15 +80,23 @@ function ci_shared_freeze( $post ) {
 			}
 		}
 	}
-	update_option( 'ci_shared_frozen', $keep, false );
+	update_option( 'ci_shared_frozen', $keep, true ); // small, and read on pages that show shared wording
 }
 
 /** The shared wording a page shows but doesn't own: [ key => owner section ]. */
 function ci_shared_borrowed( $post ) {
-	$post = get_post( $post );
+	static $memo = [];
+	$post        = get_post( $post );
 	if ( ! $post ) {
 		return [];
 	}
+	$key = $post->ID . ':' . md5( $post->post_content );
+	if ( ! isset( $memo[ $key ] ) ) {
+		$memo[ $key ] = ci_shared_borrowed_check( $post );
+	}
+	return $memo[ $key ];
+}
+function ci_shared_borrowed_check( $post ) {
 	$view = function_exists( 'ci_view_for_page' ) ? ci_view_for_page( $post->ID ) : '';
 	$secs = [];
 	foreach ( parse_blocks( $post->post_content ) as $b ) {
@@ -111,7 +121,8 @@ function ci_shared_borrowed( $post ) {
 
 /** The owner's edits of the shared wording a page shows: [ key => value ]. */
 function ci_shared_text_for( $post ) {
-	return array_intersect_key( ci_shared_text(), ci_shared_borrowed( $post ) );
+	$borrowed = ci_shared_borrowed( $post );
+	return $borrowed ? array_intersect_key( ci_shared_text(), $borrowed ) : []; // most pages borrow nothing: no need to read the owner page
 }
 
 /* The site: a page that shows shared wording gets the owner's edits (site.js applies them over the page's own). */

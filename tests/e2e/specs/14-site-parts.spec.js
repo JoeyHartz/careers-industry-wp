@@ -103,7 +103,8 @@ test('wording saved on the old Header & footer screen moves into the parts once'
       },
     })).json();
     expect(r.v).toBe(1);
-    expect(r.left).toEqual([]); // the old screen no longer holds them
+    // the old wording also stays where it was (for a header or footer placed straight in an old customized template)
+    expect(r.left).toEqual(expect.arrayContaining(['Header & footer|Header › Menu button']));
     const head = (await (await page.request.get(PART('header') + '?context=edit', { headers: h })).json()).content.raw;
     expect(head).toContain('"menu":"Browse"');
     await fresh(page, async (v) => {
@@ -131,8 +132,29 @@ test('a page template customized before the parts still shows the whole footer',
       await expect(v.locator('section.school')).toHaveCount(1);
       await expect(v.locator('footer.foot')).toHaveCount(1);
       await expect(v.locator('#pal')).toHaveCount(1);
+      // the header placed straight in that template shows the wording saved before 1.24 (the previous test saved it)
+      await expect(v.locator('#menu-btn')).toHaveText('Browse');
     });
   } finally {
     await page.request.delete(T + '?force=true', { headers: h });
+  }
+});
+
+test('pages keep working when the header block is removed from its part', async ({ page }) => {
+  const h = await admin(page);
+  try {
+    expect((await page.request.post(PART('header'), { headers: h, data: { content: '<!-- wp:paragraph -->\n<p>No header here</p>\n<!-- /wp:paragraph -->' } })).status()).toBe(200);
+    await fresh(page, async (v) => {
+      const errs = [];
+      v.on('pageerror', (e) => errs.push(e.message));
+      await v.goto('/jobs/');
+      await expect(v.locator('#job-list')).toBeVisible();
+      await expect(v.locator('header.hdr')).toHaveCount(0);
+      await v.mouse.wheel(0, 1200);
+      await v.waitForTimeout(400);
+      expect(errs).toEqual([]);
+    });
+  } finally {
+    await revert(page, h, 'header');
   }
 });

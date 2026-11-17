@@ -20,16 +20,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 const CI_SNAP_META = '_ci_snapshot';
+const CI_SNAP_INFO = '_ci_snapshot_info'; // [ sig, v, at ]: what the checks need, without the snapshot's HTML
 const CI_SNAP_MAX  = 2 * MB_IN_BYTES;
 
 /** What a snapshot must match to be printed: the page's content, title and excerpt, and wording it shows from another page. */
 function ci_snapshot_sig( $post ) {
-	$post = get_post( $post );
+	static $memo = [];
+	$post        = get_post( $post );
 	if ( ! $post ) {
 		return '';
 	}
-	$shared = function_exists( 'ci_shared_text_for' ) ? ci_shared_text_for( $post ) : [];
-	return md5( $post->post_content . '|' . $post->post_title . '|' . $post->post_excerpt . ( $shared ? '|' . wp_json_encode( $shared ) : '' ) );
+	$key = $post->ID . ':' . md5( $post->post_content . '|' . $post->post_title . '|' . $post->post_excerpt ); // each section's place asks
+	if ( isset( $memo[ $key ] ) ) {
+		return $memo[ $key ];
+	}
+	$shared              = function_exists( 'ci_shared_text_for' ) ? ci_shared_text_for( $post ) : [];
+	return $memo[ $key ] = md5( $post->post_content . '|' . $post->post_title . '|' . $post->post_excerpt . ( $shared ? '|' . wp_json_encode( $shared ) : '' ) );
 }
 
 /** Who may take snapshots. */
@@ -44,8 +50,8 @@ function ci_snapshot_get( $post_id ) {
 }
 
 /** fresh, outdated (made by an older theme version: still printed), stale (the page changed since: not printed) or missing. */
-function ci_snapshot_state( $post_id ) {
-	$s = ci_snapshot_get( $post_id );
+function ci_snapshot_state( $post_id, $info = null ) {
+	$s = is_array( $info ) ? $info : ci_snapshot_get( $post_id );
 	if ( ! $s ) {
 		return 'missing';
 	}
@@ -163,6 +169,16 @@ add_action(
 							]
 						)
 					);
+					update_post_meta(
+						$id,
+						CI_SNAP_INFO,
+						[
+							'sig' => ci_snapshot_sig( $post ),
+							'v'   => CI_THEME_VERSION,
+							'at'  => time(),
+						]
+					);
+					delete_transient( 'ci_snap_due' );
 					return new WP_REST_Response(
 						[
 							'ok'    => true,
@@ -289,14 +305,60 @@ add_action(
 		if ( ! $screen || ! in_array( $screen->id, [ 'dashboard', 'edit-page' ], true ) || ! current_user_can( 'unfiltered_html' ) ) {
 			return;
 		}
-		$n = 0;
-		foreach ( ci_snapshot_pages() as $p ) {
-			if ( 'fresh' !== ci_snapshot_state( $p->ID ) ) {
-				++$n;
+		$n = get_transient( 'ci_snap_due' );
+		if ( false === $n || ! is_array( $n ) || ( $n['v'] ?? '' ) !== CI_THEME_VERSION ) {
+			$pages = ci_snapshot_pages();
+			$info  = ci_snapshot_infos( wp_list_pluck( $pages, 'ID' ) );
+			$due   = 0;
+			foreach ( $pages as $p ) {
+				if ( 'fresh' !== ci_snapshot_state( $p->ID, $info[ $p->ID ] ?? null ) ) {
+					++$due;
+				}
 			}
+			$n = [
+				'n' => $due,
+				'v' => CI_THEME_VERSION,
+			];
+			set_transient( 'ci_snap_due', $n, HOUR_IN_SECONDS );
 		}
+		$n = (int) $n['n'];
 		if ( $n ) {
 			echo '<div class="notice notice-info"><p>' . esc_html( $n . ( 1 === $n ? ' page needs' : ' pages need' ) . ' a new snapshot, so search engines and visitors without JavaScript see its current content.' ) . ' <a href="' . esc_url( admin_url( 'themes.php?page=ci-snapshots' ) ) . '">Rebuild page snapshots</a></p></div>';
 		}
 	}
 );
+
+/**
+ * The small snapshot records of several pages, in one query (reading post meta the usual way would load each page's
+ * snapshot HTML too). Pages whose snapshot is older than this record are looked up the usual way.
+ */
+function ci_snapshot_infos( $ids ) {
+	global $wpdb;
+	$ids = array_filter( array_map( 'intval', (array) $ids ) );
+	if ( ! $ids ) {
+		return [];
+	}
+	$in   = implode( ',', $ids );
+	$rows = $wpdb->get_results( $wpdb->prepare( "SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s AND post_id IN ($in)", CI_SNAP_INFO ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integer ids
+	$out  = [];
+	foreach ( (array) $rows as $r ) {
+		$v = maybe_unserialize( $r->meta_value );
+		if ( is_array( $v ) && isset( $v['sig'] ) ) {
+			$out[ (int) $r->post_id ] = $v;
+		}
+	}
+	foreach ( array_diff( $ids, array_keys( $out ) ) as $id ) {
+		$s = ci_snapshot_get( $id );
+		if ( $s ) {
+			$out[ $id ] = [
+				'sig' => $s['sig'],
+				'v'   => $s['v'] ?? '',
+			];
+		}
+	}
+	return $out;
+}
+/* The "pages need a new snapshot" count is worked out again when a page or the theme changes. */
+foreach ( [ 'save_post_page', 'deleted_post', 'switch_theme', 'upgrader_process_complete', 'update_option_ci_shared_frozen' ] as $ci_hook ) {
+	add_action( $ci_hook, fn() => delete_transient( 'ci_snap_due' ) );
+}

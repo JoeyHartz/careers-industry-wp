@@ -227,3 +227,41 @@ test.describe('hostile text', () => {
     }
   });
 });
+
+test.describe('section wording', () => {
+  // plain wording (its original has no markup) can never become markup, however it's encoded; and sections belong on pages
+  const payloads = ['&lt;img src=x onerror="window.__ciXss=1"&gt;', '&amp;lt;svg onload="window.__ciXss=2"&amp;gt;', '<img src=x onerror="window.__ciXss=3">'];
+  test('encoded markup in plain wording is drawn as text, on pages made of sections and among blocks', async ({ page, browser }) => {
+    await login(page, 'admin');
+    const h = { 'X-WP-Nonce': await nonceFor(page) };
+    const attrs = (t) => JSON.stringify({ s: 'any.text', t }).replace(/--/g, '\\u002d\\u002d').replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
+    const sec = (t) => '<!-- wp:ci/section ' + attrs(t) + ' /-->';
+    const t = { 'Text section|Eyebrow': payloads[0], 'Text section|Heading': payloads[1], 'Text section|Button label': payloads[2] };
+    const made = [];
+    try {
+      for (const content of [sec(t), '<!-- wp:paragraph -->\n<p>Before</p>\n<!-- /wp:paragraph -->\n\n' + sec(t)]) {
+        const r = await page.request.post('/wp-json/wp/v2/pages', { headers: h, data: { title: 'Wording check ' + Date.now(), status: 'publish', content } });
+        expect(r.status()).toBe(201);
+        made.push(await r.json());
+      }
+      // a post can't use sections: nothing is drawn from it
+      const r = await page.request.post('/wp-json/wp/v2/posts', { headers: h, data: { title: 'Post check ' + Date.now(), status: 'publish', content: '<!-- wp:paragraph -->\n<p>Hi</p>\n<!-- /wp:paragraph -->\n\n' + sec(t) } });
+      made.push(Object.assign(await r.json(), { post: true }));
+      const ctx = await browser.newContext();
+      const v = await ctx.newPage();
+      const errors = [];
+      v.on('pageerror', (e) => errors.push(e.message));
+      for (const p of made) {
+        await v.goto(p.link);
+        await v.waitForTimeout(600);
+        expect(await v.evaluate(() => window.__ciXss || 0), p.link).toBe(0);
+        expect(await v.locator('main img[src="x"], main svg[onload]').count(), p.link).toBe(0);
+        if (p.post) expect(await v.locator('main .ci-mount').count(), 'no section on a post').toBe(0);
+      }
+      expect(errors).toEqual([]);
+      await ctx.close();
+    } finally {
+      for (const p of made) await page.request.delete('/wp-json/wp/v2/' + (p.post ? 'posts/' : 'pages/') + p.id + '?force=true', { headers: h });
+    }
+  });
+});

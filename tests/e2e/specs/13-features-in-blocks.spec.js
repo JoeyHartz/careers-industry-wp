@@ -45,12 +45,17 @@ test('features fill their places among blocks and work', async ({ page, browser,
     await v.locator('[data-action=bk-topic]').first().click();
     await v.locator('#bk-form [type=submit]').click();
     await expect(v.locator('.toast, #toast')).toContainText(/Request sent/i);
-    // inquiry form sends
+    // inquiry form sends, and the section keeps its number when it's drawn again
+    const num = async () => v.locator('[data-ci-sec="contact.form"] .eyebrow').first().textContent();
+    const before = await num();
     await v.fill('#in-name', 'Ivy Blocks');
     await v.fill('#in-email', 'ivy.blocks@acme-e2e.example');
     await v.fill('#in-msg', 'Sent from a page built from blocks.');
     await v.locator('#inq [type=submit]').click();
     await waitForMail(v.request, (m) => /Ivy Blocks/.test(m.subject + m.message));
+    await v.locator('[data-action=new-inquiry]').first().click();
+    await expect(v.locator('#in-name')).toBeVisible();
+    expect(await num()).toBe(before);
     expect(errs).toEqual([]);
   } finally {
     await ctx.close();

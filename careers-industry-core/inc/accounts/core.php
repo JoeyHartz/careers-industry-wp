@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const CIC_ACCT_DB    = 5;           // bump when a table changes
+const CIC_ACCT_DB    = 6;           // bump when a table changes
 const CIC_ACCT_ROLES = 3;        // bump when a role or capability changes
 
 /* ---------- Tables ---------- */
@@ -41,6 +41,7 @@ function cic_acct_install_tables() {
 		PRIMARY KEY  (id),
 		KEY at (at),
 		KEY subject_id (subject_id),
+		KEY actor_id (actor_id),
 		KEY action_at (action,at)
 	) $c;"
 	);
@@ -86,7 +87,8 @@ function cic_acct_install_tables() {
 		sent_at datetime NULL DEFAULT NULL,
 		tries tinyint(3) unsigned NOT NULL DEFAULT 0,
 		PRIMARY KEY  (id),
-		KEY sent_at (sent_at)
+		KEY sent_at (sent_at),
+		KEY to_addr (to_addr(191))
 	) $c;"
 	);
 	dbDelta(
