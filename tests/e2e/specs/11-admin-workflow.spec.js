@@ -1,6 +1,6 @@
 // Admin workflow: inquiries have a status, columns and a details box.
 const { test, expect } = require('@playwright/test');
-const { login } = require('../helpers');
+const { login, clearMail, waitForMail, linkIn } = require('../helpers');
 
 test.beforeEach(async ({ request }) => { await request.delete('/wp-json/ci-e2e/v1/limits'); });
 
@@ -67,4 +67,55 @@ test('weekly advising hours are set with time pickers and saved in the same form
   await day(6).locator('.cic-hr button', { hasText: 'Remove' }).click();
   await page.locator('form:has(input[name="cic_adv[hours][6]"]) [type=submit]').first().click();
   await expect(page.locator('input[name="cic_adv[hours][6]"]')).toHaveValue('');
+});
+
+/** A partner who signed up, confirmed their email and set up two-step verification: waiting for review. */
+async function readyPartner(request, first, org) {
+  const pass = 'Partner-e2e-Pass1!', email = first.toLowerCase() + '.' + Date.now() + '@' + org.toLowerCase() + '-e2e.example';
+  expect((await request.post('/wp-json/ci/v1/auth/join', { data: { role: 'employer', first, last: 'Bulk', email, title: 'Lead', org, password: pass, agree: true } })).status()).toBe(201);
+  await request.get(linkIn(await waitForMail(request, (x) => x.to.includes(email) && /cic_verify=/.test(x.message)), /cic_verify=/));
+  await request.post('/wp-json/ci/v1/auth/signin', { data: { email, password: pass } });
+  await request.post('/wp-json/ci/v1/auth/setup', { data: { method: 'email' } });
+  const m = await waitForMail(request, (x) => x.to.includes(email) && /\b\d{6}\b/.test(x.subject) && !/cic_verify=/.test(x.message));
+  expect((await request.post('/wp-json/ci/v1/auth/setup/confirm', { data: { code: m.subject.match(/\b(\d{6})\b/)[1] } })).status()).toBe(200);
+  await request.post('/wp-json/ci/v1/auth/signout').catch(() => {});
+  return email;
+}
+
+test('several partners are approved at once, each with the choices on their row', async ({ page, browser, baseURL }) => {
+  await clearMail(page.request);
+  const emails = [];
+  for (const [first, org] of [['Bea', 'Bulkco'], ['Cy', 'Batchworks']]) {
+    const ctx = await browser.newContext({ baseURL });
+    emails.push(await readyPartner(ctx.request, first, org));
+    await ctx.close();
+  }
+  await login(page, 'admin');
+  await page.goto('/wp-admin/admin.php?page=cic-accounts');
+  for (const e of emails) await page.locator('tr', { hasText: e }).locator('.cic-pick-ext').check();
+  page.once('dialog', (d) => d.accept());
+  await page.locator('#cic-bulk-ext button[value=approve]').click();
+  await expect(page.locator('.notice-success')).toContainText('2 accounts approved');
+  for (const e of emails) {
+    const m = await waitForMail(page.request, (x) => x.to.includes(e) && /approved/i.test(x.subject));
+    expect(m.message).toContain('employer partner');
+  }
+});
+
+test('advising requests can be filtered and searched', async ({ page, request }) => {
+  const adv = await (await request.get('/wp-json/ci/v1/advising')).json();
+  const slot = adv.days.flatMap((d) => d.slots).filter((s) => s.open)[9];
+  const name = 'Sol Search ' + Date.now();
+  expect((await request.post('/wp-json/ci/v1/advising/request', { data: { ts: slot.ts, name, email: 'sol.' + Date.now() + '@illinois.edu', topic: 'Resume', format: 'in-person' } })).status()).toBe(201);
+  await login(page, 'admin');
+  await page.goto('/wp-admin/admin.php?page=cic-advising');
+  await page.locator('.cic-filters a', { hasText: 'Waiting for you' }).click();
+  await expect(page.locator('tr', { hasText: name })).toHaveCount(1);
+  await page.fill('#cic-ls', 'Sol Search');
+  await page.locator('.cic-list-search button').click();
+  await expect(page.locator('tr', { hasText: name })).toHaveCount(1);
+  expect(await page.locator('table.widefat tbody tr').count()).toBeLessThanOrEqual(2);
+  await page.fill('#cic-ls', 'nobody-matches-this');
+  await page.locator('.cic-list-search button').click();
+  await expect(page.locator('text=No requests match.')).toBeVisible();
 });

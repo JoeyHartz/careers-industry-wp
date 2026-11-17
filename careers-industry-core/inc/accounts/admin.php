@@ -167,6 +167,31 @@ function cic_accounts_actions() {
 		if ( $skip ) {
 			$msg .= ' ' . $skip . ( $skip === 1 ? ' faculty request was' : ' faculty requests were' ) . ' left for you to approve one at a time.';
 		}
+	} elseif ( $do === 'bulk_ext' ) {
+		// partners and alumni: each with the role, organization and note chosen on their row (1.21.0)
+		$approve = sanitize_key( wp_unslash( $_POST['bulk_decision'] ?? '' ) ) === 'approve';
+		$n       = 0;
+		$fail    = [];
+		$rows    = (array) wp_unslash( $_POST['ext'] ?? [] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each field is sanitized below
+		foreach ( $rows as $uid => $row ) {
+			$uid = absint( $uid );
+			if ( ! $uid || ! cic_is_external( $uid ) || get_user_meta( $uid, 'cic_status', true ) !== 'pending' ) {
+				continue;
+			}
+			$row  = (array) $row;
+			$role = sanitize_key( $row['role'] ?? '' );
+			$org  = sanitize_key( $row['org'] ?? '' ) === 'new' ? 'new' : absint( $row['org'] ?? 0 );
+			$res  = cic_acct_decide( $uid, $approve, $role, sanitize_textarea_field( $row['note'] ?? '' ), $org );
+			if ( is_wp_error( $res ) ) {
+				$fail[] = get_userdata( $uid )->display_name . ': ' . $res->get_error_message();
+			} else {
+				$n++;
+			}
+		}
+		$msg = $n ? $n . ( $n === 1 ? ' account ' : ' accounts ' ) . ( $approve ? 'approved' : 'declined' ) . '. They’ve been emailed.' : 'Nothing changed. Tick the people to decide on.';
+		if ( $fail ) {
+			$msg .= ' Not done: ' . implode( '; ', $fail );
+		}
 	} elseif ( $do === 'edit' ) {
 		$uid = absint( $_POST['user'] ?? 0 );
 		$u   = get_userdata( $uid );
@@ -380,14 +405,21 @@ function cic_org_select( $name, $selected = 0, $typed = '', $domain = '' ) {
 
 function cic_queue_external( $list ) {
 	echo '<h2>Partner and alumni accounts</h2><p class="description">These people confirmed their email and set up two-step verification. Choose the role and, for partners, the organization. An organization is suggested when their email domain or invitation matches one.</p>';
-	echo '<table class="widefat striped cic-queue"><thead><tr><th>Person</th><th>Asked for</th><th>Signed up</th><th style="width:48%">Decision</th></tr></thead><tbody>';
+	if ( count( $list ) > 1 ) {
+		echo '<form method="post" id="cic-bulk-ext" class="cic-bulk-ext">';
+		wp_nonce_field( 'cic_acct_do' );
+		echo '<input type="hidden" name="cic_acct_do" value="bulk_ext"><p><button class="button button-primary" name="bulk_decision" value="approve" onclick="return confirm(\'Approve the selected people with the role and organization chosen on each row?\')">Approve selected</button> <button class="button" name="bulk_decision" value="decline" onclick="return confirm(\'Decline the selected people? They will be emailed.\')">Decline selected</button> <span class="description">Each person gets the role, organization and note chosen on their row.</span></p></form>';
+		// the ticked rows' choices go with the bulk form
+		echo "<script>document.getElementById('cic-bulk-ext').addEventListener('submit',function(e){var f=e.target;f.querySelectorAll('.cic-x').forEach(function(x){x.remove();});document.querySelectorAll('.cic-pick-ext:checked').forEach(function(c){var row=c.closest('tr'),id=c.value;['role','org','note'].forEach(function(k){var el=row.querySelector('[name='+k+']');if(!el)return;var h=document.createElement('input');h.type='hidden';h.className='cic-x';h.name='ext['+id+']['+k+']';h.value=el.value;f.appendChild(h);});});});</script>";
+	}
+	echo '<table class="widefat striped cic-queue"><thead><tr>' . ( count( $list ) > 1 ? '<td class="check-column"><input type="checkbox" aria-label="Select all" onclick="document.querySelectorAll(\'.cic-pick-ext\').forEach(function(c){c.checked=this.checked}.bind(this))"></td>' : '' ) . '<th>Person</th><th>Asked for</th><th>Signed up</th><th style="width:48%">Decision</th></tr></thead><tbody>';
 	foreach ( $list as $u ) {
 		$req      = get_user_meta( $u->ID, 'cic_req_role', true );
 		$personal = get_user_meta( $u->ID, 'cic_personal_email', true );
 		$sug      = (int) get_user_meta( $u->ID, 'cic_invite_org', true ) ?: cic_org_for_email( $u->user_email );
 		$by       = (int) get_user_meta( $u->ID, 'cic_invited_by', true );
 		$byu      = $by ? get_userdata( $by ) : null;
-		echo '<tr><td><strong><a href="' . esc_url( cic_acct_url( [ 'user' => $u->ID ] ) ) . '">' . esc_html( $u->display_name ) . '</a></strong><br><span class="description">' . esc_html( $u->user_email ) . '</span>' . ( $byu ? '<br><span class="description">Invited by ' . esc_html( $byu->display_name ) . '</span>' : '' ) . '</td>';
+		echo '<tr>' . ( count( $list ) > 1 ? '<th class="check-column"><input class="cic-pick-ext" type="checkbox" value="' . (int) $u->ID . '" aria-label="Select ' . esc_attr( $u->display_name ) . '"></th>' : '' ) . '<td><strong><a href="' . esc_url( cic_acct_url( [ 'user' => $u->ID ] ) ) . '">' . esc_html( $u->display_name ) . '</a></strong><br><span class="description">' . esc_html( $u->user_email ) . '</span>' . ( $byu ? '<br><span class="description">Invited by ' . esc_html( $byu->display_name ) . '</span>' : '' ) . '</td>';
 		echo '<td>' . cic_acct_row_meta( $u ) . '</td><td>' . esc_html( cic_fmt_mysql( $u->user_registered ) ) . '</td><td>';
 		echo '<form method="post" class="cic-decide">';
 		wp_nonce_field( 'cic_acct_do' );

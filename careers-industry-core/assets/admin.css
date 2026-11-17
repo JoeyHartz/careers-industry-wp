@@ -31,3 +31,10 @@
 .cic-hours-grid .cic-hr { margin: 0 0 6px; }
 .cic-hours-grid input[type=time] { width: 120px; }
 .cic-hours-grid > .button-link { margin-top: 2px; }
+
+/* Long lists: search and pages */
+.cic-filters { float: none; margin: 8px 0; }
+.cic-list-top { margin: 6px 0; }
+.cic-list-search input[type=search] { width: 280px; max-width: 100%; }
+.cic-pager { margin: 8px 0; }
+.cic-pager .button { margin-left: 6px; }

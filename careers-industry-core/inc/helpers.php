@@ -230,3 +230,40 @@ add_action(
 		}
 	}
 );
+
+/* ---------- Long lists in wp-admin: a search box and pages (1.21.0) ---------- */
+/** The list's page number and search words, from the address. */
+function cic_list_q() {
+	return [
+		max( 1, absint( $_GET['paged'] ?? 1 ) ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- reading which page of a list to show
+		trim( sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) ) ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	];
+}
+/** A search box that keeps the screen's other settings (page, tab, filter). */
+function cic_list_search( $placeholder, $anchor = '' ) {
+	[ , $s ] = cic_list_q();
+	$h       = '<form method="get" class="cic-list-search" action="' . esc_url( admin_url( 'admin.php' ) . ( $anchor ? '#' . $anchor : '' ) ) . '">';
+	foreach ( $_GET as $k => $v ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- carried over as they are
+		if ( is_string( $v ) && ! in_array( $k, [ 's', 'paged', 'msg' ], true ) ) {
+			$h .= '<input type="hidden" name="' . esc_attr( sanitize_key( $k ) ) . '" value="' . esc_attr( sanitize_text_field( wp_unslash( $v ) ) ) . '">';
+		}
+	}
+	return $h . '<label class="screen-reader-text" for="cic-ls">' . esc_html( $placeholder ) . '</label><input type="search" id="cic-ls" name="s" value="' . esc_attr( $s ) . '" placeholder="' . esc_attr( $placeholder ) . '"> <button class="button">Search</button>' . ( $s !== '' ? ' <a href="' . esc_url( remove_query_arg( [ 's', 'paged' ] ) ) . '">Clear</a>' : '' ) . '</form>';
+}
+/** "Page 2 of 5" with previous and next links, or nothing when everything fits on one page. */
+function cic_list_pager( $total, $per, $anchor = '' ) {
+	[ $paged ] = cic_list_q();
+	$pages     = (int) ceil( $total / max( 1, $per ) );
+	if ( $pages <= 1 ) {
+		return '<p class="cic-pager description">' . (int) $total . ( $total === 1 ? ' item' : ' items' ) . '</p>';
+	}
+	$a   = $anchor ? '#' . $anchor : '';
+	$out = '<p class="cic-pager"><span class="description">' . (int) $total . ' items · page ' . min( $paged, $pages ) . ' of ' . $pages . '</span> ';
+	if ( $paged > 1 ) {
+		$out .= '<a class="button" href="' . esc_url( add_query_arg( 'paged', $paged - 1 ) . $a ) . '">‹ Previous</a> ';
+	}
+	if ( $paged < $pages ) {
+		$out .= '<a class="button" href="' . esc_url( add_query_arg( 'paged', $paged + 1 ) . $a ) . '">Next ›</a>';
+	}
+	return $out . '</p>';
+}

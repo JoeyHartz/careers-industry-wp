@@ -1476,18 +1476,76 @@ echo '<p>No bookable hours in the window. Set the weekly hours in <a href="' . e
 
 	<h2 class="title" id="requests" style="margin-top:28px">Requests</h2>
 	<?php
-	$reqs = get_posts(
+	// which requests: a status filter, a search by name or email, 25 a page (1.21.0)
+	[ $paged, $q ] = cic_list_q();
+	$show          = sanitize_key( wp_unslash( $_GET['show'] ?? 'upcoming' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a list filter
+	$filters       = [
+		'upcoming'  => 'Upcoming',
+		'pending'   => 'Waiting for you',
+		'past'      => 'Past',
+		'declined'  => 'Declined',
+		'cancelled' => 'Cancelled',
+		'all'       => 'All',
+	];
+	$show          = isset( $filters[ $show ] ) ? $show : 'upcoming';
+	$meta          = [];
+	if ( $show === 'upcoming' ) {
+		$meta[] = [
+			'key'     => 'ci_start',
+			'value'   => time(),
+			'compare' => '>=',
+			'type'    => 'NUMERIC',
+		];
+	} elseif ( $show === 'past' ) {
+		$meta[] = [
+			'key'     => 'ci_start',
+			'value'   => time(),
+			'compare' => '<',
+			'type'    => 'NUMERIC',
+		];
+	} elseif ( $show !== 'all' ) {
+		$meta[] = [
+			'key'   => 'ci_status',
+			'value' => $show,
+		];
+	}
+	if ( $q !== '' ) {
+		$meta[] = [
+			'relation' => 'OR',
+			[
+				'key'     => 'ci_name',
+				'value'   => $q,
+				'compare' => 'LIKE',
+			],
+			[
+				'key'     => 'ci_email',
+				'value'   => $q,
+				'compare' => 'LIKE',
+			],
+		];
+	}
+	$wq   = new WP_Query(
 		[
-			'post_type'   => 'ci_adv_request',
-			'post_status' => 'private',
-			'numberposts' => 60,
-			'meta_key'    => 'ci_start',
-			'orderby'     => 'meta_value_num',
-			'order'       => 'DESC',
+			'post_type'      => 'ci_adv_request',
+			'post_status'    => 'private',
+			'posts_per_page' => 25,
+			'paged'          => $paged,
+			'meta_query'     => $meta ? array_merge( [ 'relation' => 'AND' ], $meta ) : [], // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- a small private list
+			'meta_key'       => 'ci_start', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			'orderby'        => 'meta_value_num',
+			'order'          => $show === 'upcoming' || $show === 'pending' ? 'ASC' : 'DESC',
 		]
 	);
+	$reqs = $wq->posts;
+	echo '<ul class="subsubsub cic-filters">';
+	$i = 0;
+	foreach ( $filters as $k => $l ) {
+		echo '<li><a href="' . esc_url( add_query_arg( 'show', $k, remove_query_arg( [ 'paged', 's', 'msg' ] ) ) . '#requests' ) . '"' . ( $k === $show ? ' class="current"' : '' ) . '>' . esc_html( $l ) . '</a>' . ( ++$i < count( $filters ) ? ' |' : '' ) . '</li>';
+	}
+	echo '</ul><div class="cic-list-top">' . cic_list_search( 'Find a student by name or email', 'requests' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped
+	echo cic_list_pager( (int) $wq->found_posts, 25, 'requests' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped
 	if ( ! $reqs ) :
-echo '<p>No requests yet.</p>';
+echo '<p>' . ( $q !== '' ? 'No requests match.' : 'No requests here.' ) . '</p>';
 	else : ?>
 	<table class="widefat striped"><thead><tr><th>When</th><th>Student</th><th>Topic</th><th>Format</th><th>Status</th><th style="width:330px">Actions</th></tr></thead><tbody>
 	<?php foreach ( $reqs as $p ) :
