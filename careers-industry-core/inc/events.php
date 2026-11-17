@@ -799,14 +799,20 @@ add_action(
 );
 
 
+add_action(
+	'admin_init',
+	function () {
+		if ( isset( $_POST['cic_ev_refresh'] ) && current_user_can( 'manage_options' ) && check_admin_referer( 'cic_ev_refresh' ) ) {
+			$t = cic_ev_fetch( true );
+			cic_bust_site_data();
+			cic_flash( ! is_wp_error( $t ), is_wp_error( $t ) ? $t->get_error_message() : 'Calendar refreshed: ' . count( $t ) . ' events loaded.' );
+			cic_flash_back();
+		}
+	}
+);
 function cic_ev_settings_page() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 return;
-	}
-	if ( isset( $_POST['cic_ev_refresh'] ) && check_admin_referer( 'cic_ev_refresh' ) ) {
-		$t = cic_ev_fetch( true );
-		cic_bust_site_data();
-		echo is_wp_error( $t ) ? '<div class="notice notice-error"><p>' . esc_html( $t->get_error_message() ) . '</p></div>' : '<div class="notice notice-success"><p>Calendar refreshed: ' . count( $t ) . ' events loaded.</p></div>';
 	}
 	$o   = cic_ev_opts();
 $ids     = cic_ev_ids( $o );
@@ -910,6 +916,28 @@ $sum[] = $counts[ $k ] . ' ' . strtolower( $l );
 	?> Choices here apply to every date of a recurring series.<?php if ( ! empty( $counts['unchecked'] ) ) {
 echo ' Reload this page to check the rest of the photos.';
 	} ?></p>
+	<p class="cic-ev-filter">
+		<label class="screen-reader-text" for="cic-ev-q">Find an event</label><input type="search" id="cic-ev-q" placeholder="Find an event…">
+		<label for="cic-ev-m" class="screen-reader-text">Month</label><select id="cic-ev-m"><option value="">Every month</option><?php
+		foreach ( array_unique( array_map( fn( $r ) => wp_date( 'Y-m', $r[0]['start'], cic_ev_tz() ), $rws ) ) as $m ) {
+			echo '<option value="' . esc_attr( $m ) . '">' . esc_html( wp_date( 'F Y', strtotime( $m . '-15' ) ) ) . '</option>';
+		}
+		?></select>
+		<label><input type="checkbox" id="cic-ev-c"> Only events I’ve changed</label>
+		<span class="description" id="cic-ev-n"></span>
+	</p>
+	<script>
+	/* Narrow the list without leaving the page: hidden rows still save with the form. */
+	(function () {
+		var q = document.getElementById('cic-ev-q'), m = document.getElementById('cic-ev-m'), c = document.getElementById('cic-ev-c'), n = document.getElementById('cic-ev-n');
+		function run() {
+			var v = q.value.trim().toLowerCase(), shown = 0, rows = document.querySelectorAll('.cic-ev-row');
+			rows.forEach(function (r) { var on = (!v || r.dataset.q.indexOf(v) > -1) && (!m.value || r.dataset.month === m.value) && (!c.checked || r.dataset.changed === '1'); r.hidden = !on; if (on) shown++; });
+			n.textContent = shown === rows.length ? '' : shown + ' of ' + rows.length + ' shown';
+		}
+		[q, m, c].forEach(function (x) { x.addEventListener('input', run); x.addEventListener('change', run); });
+	})();
+	</script>
 	<table class="widefat striped cic-photos">
 		<thead><tr><th style="width:110px">Date</th><th>Event</th><th style="width:150px">Calendar type</th><th style="width:200px">Page</th><th style="width:170px">Audience</th><th style="width:150px">Sign-up</th><th style="width:260px">Photo</th></tr></thead>
 		<tbody>
@@ -925,8 +953,9 @@ if ( strtolower( $t ) === $type ) {
 $auto = $p;
 			}
 			}
-			$auto_l = $auto ? $pages[ $auto ] : 'Full calendar only'; ?>
-			<tr>
+			$auto_l = $auto ? $pages[ $auto ] : 'Full calendar only';
+			$chg    = ! empty( array_filter( (array) ( $ov[ $k ] ?? [] ) ) ); ?>
+			<tr class="cic-ev-row" data-month="<?php echo esc_attr( wp_date( 'Y-m', $ev['start'], cic_ev_tz() ) ); ?>" data-changed="<?php echo $chg ? '1' : '0'; ?>" data-q="<?php echo esc_attr( strtolower( $ev['title'] . ' ' . $ev['location'] . ' ' . $type ) ); ?>">
 				<td><?php echo esc_html( wp_date( 'D, M j', $ev['start'], cic_ev_tz() ) ); ?><?php if ( ! empty( $ev['series'] ) ) {
 echo '<br><span class="description">Recurring</span>';} ?></td>
 				<td><strong><?php echo esc_html( $ev['title'] ); ?></strong><?php if ( $ev['location'] ) {

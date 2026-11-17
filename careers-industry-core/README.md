@@ -102,12 +102,11 @@ Each collection uses a simple form, not the block editor.
 
 ## Other
 
-- **Inquiries:** the "Start an inquiry" form emails the address in **Site Settings** and saves a copy under **Inquiries**. It has spam protection (a hidden field and a rate limit).
-- **Site Settings:**
-  - the public contact email
-  - where inquiries go and the inquiry topics
-  - the "From" name and address for all email
-- **Overview:** status of every feed, a check that email (SMTP) is set up, and collection counts.
+- **Inquiries:** the "Start an inquiry" form emails the address in **Settings › Inquiries** and saves a copy under **Careers & Industry › Inquiries**. It has spam protection (a hidden field and a rate limit).
+  - Each inquiry has a status (**New**, **Replied**, **Closed**). The menu shows how many are New. The list shows who wrote and about what, filters by status, and has **Reply by email** and **Mark replied/closed** on each row (and as bulk actions). Opening one shows its details and message.
+- **Settings › Inquiries:** the public contact email, where inquiries go, the inquiry topics, and the confirmation email.
+- **Settings › Email:** the "From" name and address, who gets notified, and every email's wording (see Emails below).
+- **Dashboard:** what needs attention, the status of every feed, and a check that email (SMTP) is set up.
 
 ## Security
 
@@ -156,7 +155,7 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 
 ## Permissions
 
-**Accounts › Permissions** sets what each group (Faculty, Employer Partners, Community Partners, Alumni, Students) can do: sign up for events, save and track jobs, post jobs, submit events, propose event ideas and sponsored projects, see the student directory, and whom they can invite. Each account page has a Permissions section to allow or block a feature for one person. Every change is logged. Fixed in code and not switchable: only Administrators reach the dashboard; student information needs the student's opt-in and the viewer's agreement to the terms, and views are logged; students can't be given the directory; partners and alumni use 2FA; every account and submission needs approval.
+**Settings › Permissions** sets what each group (Faculty, Employer Partners, Community Partners, Alumni, Students) can do: sign up for events, save and track jobs, post jobs, submit events, propose event ideas and sponsored projects, see the student directory, and whom they can invite. Each account page has a Permissions section to allow or block a feature for one person. Every change is logged. Fixed in code and not switchable: only Administrators reach the dashboard; student information needs the student's opt-in and the viewer's agreement to the terms, and views are logged; students can't be given the directory; partners and alumni use 2FA; every account and submission needs approval.
 
 ## Alumni, conversion and reporting (stage 3)
 
@@ -165,6 +164,17 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 - **Act on behalf:** "Act as" on any non-Administrator account. A banner shows throughout; the log records the Administrator and the person; password, 2FA, deleting the account and agreeing to the student information terms are blocked; "Switch back" returns to the account page. Sessions end after 4 hours.
 - **Administrators** (Accounts › Administrators): make someone an Administrator by NetID (promotes an existing account or pre-creates one that links at first NetID sign-in), or remove one. You can't remove yourself or the last Administrator.
 - **Reports** (Accounts › Reports): measures of success, new accounts and approval time, profiles and sharing by major and year, events and attendance, jobs, proposals, who viewed student profiles (last 90 days), invitations and advising, for any date range, each with a CSV download.
+
+## Working in wp-admin
+
+- **Help:** every Careers & Industry screen has a **Help** tab (top right) that explains what it's for and how to do the common things.
+- **Dashboard:** what needs attention (accounts to review, advising requests, new inquiries, event sign-ups), whether everything's working, a link to every page's editor (and the header, footer and messages, menus and emails), and what was changed recently.
+- **Buttons that do something** (approve, confirm, refresh a feed, send a test) come back to the same screen with a one-time notice; refreshing the page doesn't do it again.
+- **Advising requests** can be filtered (Upcoming, Waiting for you, Past, Declined, Cancelled, All), searched by name or email, and are shown 25 a page.
+- **Partner and alumni requests** can be approved or declined together: tick them and use **Approve selected** or **Decline selected**. Each person gets the role, organization and note chosen on their row. NetID students have **Approve selected as chosen**.
+- **Weekly advising hours** (Settings › Advising) are time pickers: **Add a range** for each block you're available, a second for a break.
+- **Upcoming events** (Events › Calendar and event pages) can be narrowed by words, month, or only the ones you've changed; hidden rows still save.
+- **Activity log** (Reports) shows 100 entries a page.
 
 ## Emails
 

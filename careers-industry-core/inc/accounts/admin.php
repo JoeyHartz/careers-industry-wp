@@ -167,6 +167,31 @@ function cic_accounts_actions() {
 		if ( $skip ) {
 			$msg .= ' ' . $skip . ( $skip === 1 ? ' faculty request was' : ' faculty requests were' ) . ' left for you to approve one at a time.';
 		}
+	} elseif ( $do === 'bulk_ext' ) {
+		// partners and alumni: each with the role, organization and note chosen on their row (1.21.0)
+		$approve = sanitize_key( wp_unslash( $_POST['bulk_decision'] ?? '' ) ) === 'approve';
+		$n       = 0;
+		$fail    = [];
+		$rows    = (array) wp_unslash( $_POST['ext'] ?? [] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each field is sanitized below
+		foreach ( $rows as $uid => $row ) {
+			$uid = absint( $uid );
+			if ( ! $uid || ! cic_is_external( $uid ) || get_user_meta( $uid, 'cic_status', true ) !== 'pending' ) {
+				continue;
+			}
+			$row  = (array) $row;
+			$role = sanitize_key( $row['role'] ?? '' );
+			$org  = sanitize_key( $row['org'] ?? '' ) === 'new' ? 'new' : absint( $row['org'] ?? 0 );
+			$res  = cic_acct_decide( $uid, $approve, $role, sanitize_textarea_field( $row['note'] ?? '' ), $org );
+			if ( is_wp_error( $res ) ) {
+				$fail[] = get_userdata( $uid )->display_name . ': ' . $res->get_error_message();
+			} else {
+				$n++;
+			}
+		}
+		$msg = $n ? $n . ( $n === 1 ? ' account ' : ' accounts ' ) . ( $approve ? 'approved' : 'declined' ) . '. They’ve been emailed.' : 'Nothing changed. Tick the people to decide on.';
+		if ( $fail ) {
+			$msg .= ' Not done: ' . implode( '; ', $fail );
+		}
 	} elseif ( $do === 'edit' ) {
 		$uid = absint( $_POST['user'] ?? 0 );
 		$u   = get_userdata( $uid );
@@ -380,14 +405,21 @@ function cic_org_select( $name, $selected = 0, $typed = '', $domain = '' ) {
 
 function cic_queue_external( $list ) {
 	echo '<h2>Partner and alumni accounts</h2><p class="description">These people confirmed their email and set up two-step verification. Choose the role and, for partners, the organization. An organization is suggested when their email domain or invitation matches one.</p>';
-	echo '<table class="widefat striped cic-queue"><thead><tr><th>Person</th><th>Asked for</th><th>Signed up</th><th style="width:48%">Decision</th></tr></thead><tbody>';
+	if ( count( $list ) > 1 ) {
+		echo '<form method="post" id="cic-bulk-ext" class="cic-bulk-ext">';
+		wp_nonce_field( 'cic_acct_do' );
+		echo '<input type="hidden" name="cic_acct_do" value="bulk_ext"><p><button class="button button-primary" name="bulk_decision" value="approve" onclick="return confirm(\'Approve the selected people with the role and organization chosen on each row?\')">Approve selected</button> <button class="button" name="bulk_decision" value="decline" onclick="return confirm(\'Decline the selected people? They will be emailed.\')">Decline selected</button> <span class="description">Each person gets the role, organization and note chosen on their row.</span></p></form>';
+		// the ticked rows' choices go with the bulk form
+		echo "<script>document.getElementById('cic-bulk-ext').addEventListener('submit',function(e){var f=e.target;f.querySelectorAll('.cic-x').forEach(function(x){x.remove();});document.querySelectorAll('.cic-pick-ext:checked').forEach(function(c){var row=c.closest('tr'),id=c.value;['role','org','note'].forEach(function(k){var el=row.querySelector('[name='+k+']');if(!el)return;var h=document.createElement('input');h.type='hidden';h.className='cic-x';h.name='ext['+id+']['+k+']';h.value=el.value;f.appendChild(h);});});});</script>";
+	}
+	echo '<table class="widefat striped cic-queue"><thead><tr>' . ( count( $list ) > 1 ? '<td class="check-column"><input type="checkbox" aria-label="Select all" onclick="document.querySelectorAll(\'.cic-pick-ext\').forEach(function(c){c.checked=this.checked}.bind(this))"></td>' : '' ) . '<th>Person</th><th>Asked for</th><th>Signed up</th><th style="width:48%">Decision</th></tr></thead><tbody>';
 	foreach ( $list as $u ) {
 		$req      = get_user_meta( $u->ID, 'cic_req_role', true );
 		$personal = get_user_meta( $u->ID, 'cic_personal_email', true );
 		$sug      = (int) get_user_meta( $u->ID, 'cic_invite_org', true ) ?: cic_org_for_email( $u->user_email );
 		$by       = (int) get_user_meta( $u->ID, 'cic_invited_by', true );
 		$byu      = $by ? get_userdata( $by ) : null;
-		echo '<tr><td><strong><a href="' . esc_url( cic_acct_url( [ 'user' => $u->ID ] ) ) . '">' . esc_html( $u->display_name ) . '</a></strong><br><span class="description">' . esc_html( $u->user_email ) . '</span>' . ( $byu ? '<br><span class="description">Invited by ' . esc_html( $byu->display_name ) . '</span>' : '' ) . '</td>';
+		echo '<tr>' . ( count( $list ) > 1 ? '<th class="check-column"><input class="cic-pick-ext" type="checkbox" value="' . (int) $u->ID . '" aria-label="Select ' . esc_attr( $u->display_name ) . '"></th>' : '' ) . '<td><strong><a href="' . esc_url( cic_acct_url( [ 'user' => $u->ID ] ) ) . '">' . esc_html( $u->display_name ) . '</a></strong><br><span class="description">' . esc_html( $u->user_email ) . '</span>' . ( $byu ? '<br><span class="description">Invited by ' . esc_html( $byu->display_name ) . '</span>' : '' ) . '</td>';
 		echo '<td>' . cic_acct_row_meta( $u ) . '</td><td>' . esc_html( cic_fmt_mysql( $u->user_registered ) ) . '</td><td>';
 		echo '<form method="post" class="cic-decide">';
 		wp_nonce_field( 'cic_acct_do' );
@@ -747,15 +779,22 @@ function cic_log_table( $rows ) {
 
 function cic_accounts_activity() {
 	global $wpdb;
-	$t    = cic_acct_tables()['log'];
-	$act  = sanitize_key( $_GET['act'] ?? '' );
-	$rows = $act ? $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE action = %s ORDER BY id DESC LIMIT 300", $act ) ) : $wpdb->get_results( "SELECT * FROM $t ORDER BY id DESC LIMIT 300" );
+	$t   = cic_acct_tables()['log'];
+	$act = sanitize_key( $_GET['act'] ?? '' );
+	// 100 a page (1.21.0; the newest 300 before)
+	[ $paged ] = cic_list_q();
+	$per       = 100;
+	$off       = ( $paged - 1 ) * $per;
+	$total     = (int) ( $act ? $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t WHERE action = %s", $act ) ) : $wpdb->get_var( "SELECT COUNT(*) FROM $t" ) );
+	$rows      = $act ? $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE action = %s ORDER BY id DESC LIMIT %d OFFSET %d", $act, $per, $off ) ) : $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t ORDER BY id DESC LIMIT %d OFFSET %d", $per, $off ) );
 	echo '<p>Everything that happened to accounts in the last 90 days (older entries are deleted automatically).</p><form method="get"><input type="hidden" name="page" value="cic-reports"><input type="hidden" name="tab" value="activity"><select name="act"><option value="">All activity</option>';
 	foreach ( [ 'account_created', 'onboarded', 'email_confirmed', 'approved', 'declined', 'role_changed', 'sharing', 'file_uploaded', 'file_viewed', 'profile_viewed', 'student_terms', 'signup', 'signup_cancel', 'checked_in', 'job_submitted', 'job_decided', 'proposal_submitted', 'proposal_decided', 'invite_sent', 'invite_accepted', 'emp_request', 'signed_in', 'locked', '2fa_setup', '2fa_reset', 'password_changed', 'suspended', 'permissions', 'permissions_user', 'acting_start', 'acting_end', 'converted', 'conversion_run', 'public_on', 'public_off', 'admin_created', 'admin_removed', 'report_export', 'deleted', 'settings' ] as $a ) {
 		echo '<option value="' . esc_attr( $a ) . '"' . selected( $act, $a, false ) . '>' . esc_html( cic_log_label( $a ) ) . '</option>';
 	}
-	echo '</select> <button class="button">Filter</button></form><br>';
+	echo '</select> <button class="button">Filter</button></form>';
+	echo cic_list_pager( $total, $per ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped
 	cic_log_table( $rows );
+	echo cic_list_pager( $total, $per ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped
 }
 
 function cic_accounts_settings() {
@@ -788,7 +827,7 @@ function cic_accounts_settings() {
 	echo '<tr><th scope="row"><label for="cic-batch">Emails per batch</label></th><td><input id="cic-batch" type="number" min="1" max="100" name="cic_acct[batch]" value="' . (int) $o['batch'] . '" style="width:80px"> every 5 minutes <p class="description">Bulk emails (reminders) are sent in small batches so they stay within the campus mail relay’s limits.</p></td></tr>';
 	echo '<tr><th scope="row">Test event</th><td><label><input type="checkbox" name="cic_acct[test]" value="1"' . checked( ! empty( $o['test'] ), true, false ) . '> Show a test event so you can try sign-ups</label>'
 		. '<p style="margin:8px 0"><label>Limit <input type="number" min="0" max="10000" name="cic_acct[test_cap]" value="' . (int) $o['test_cap'] . '" style="width:70px"></label> &nbsp; <label><input type="checkbox" name="cic_acct[test_off]" value="1"' . checked( ! empty( $o['test_off'] ), true, false ) . '> Sign-up off</label></p>'
-		. '<p class="description">“' . esc_html( CIC_TEST_EVENT_TITLE ) . '” appears on Fairs &amp; Events three days from when you turn this on, only for Administrators and accounts made under Users › Add New. NetID students and visitors never see it. These two settings work like Limit and Off on the Events Calendar screen. Turn it off when you’re done; its sign-ups stay on the Event Sign-ups screen until the date passes.</p></td></tr>';
+		. '<p class="description">“' . esc_html( CIC_TEST_EVENT_TITLE ) . '” appears on Fairs &amp; Events three days from when you turn this on, only for Administrators and accounts made under Users › Add New. NetID students and visitors never see it. These two settings work like Limit and Off in Events › Calendar and event pages. Turn it off when you’re done; its sign-ups stay in Events › Sign-ups and check-in until the date passes.</p></td></tr>';
 	echo '</table>';
 	submit_button();
 	echo '</form>';
@@ -897,7 +936,7 @@ function cic_accounts_invites() {
 	echo '</tbody></table>';
 }
 
-/* ---------- Event Sign-ups screen ---------- */
+/* ---------- Events › Sign-ups and check-in ---------- */
 add_action(
 	'admin_post_cic_signups_csv',
 	function () {

@@ -29,10 +29,12 @@ require_once CIC_DIR . 'inc/jobs.php';
 require_once CIC_DIR . 'inc/events.php';
 require_once CIC_DIR . 'inc/advising.php';
 require_once CIC_DIR . 'inc/contact.php';
+require_once CIC_DIR . 'inc/inquiries-admin.php';
 require_once CIC_DIR . 'inc/site-data.php';
 require_once CIC_DIR . 'inc/seed.php';
 require_once CIC_DIR . 'inc/admin.php';
 require_once CIC_DIR . 'inc/admin-menu.php';
+require_once CIC_DIR . 'inc/admin-help.php';
 require_once CIC_DIR . 'inc/updater.php';
 require_once CIC_DIR . 'inc/security.php';
 foreach ( [ 'core', 'policies', 'signin', 'files', 'signups', 'seniors', 'external', 'orgs', 'perms', 'invites', 'submissions', 'directory', 'alumni', 'convert', 'actas', 'reports', 'rest', 'manage', 'admin', 'dashboard' ] as $cic_part ) {

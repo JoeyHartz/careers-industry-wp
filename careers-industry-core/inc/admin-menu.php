@@ -252,6 +252,25 @@ function cic_reports_hub() {
 		]
 	);
 }
+/*
+ * The account screens' forms (approve, permissions, conversion, administrators) run before the page is drawn, then
+ * come back to it with the result as a one-time notice, so refreshing the page can't send the form again (1.21.0).
+ */
+add_action(
+	'admin_init',
+	function () {
+		if ( empty( $_POST ) || ! current_user_can( 'manage_options' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only checks for a form; each handler verifies its own nonce
+			return;
+		}
+		foreach ( [ 'cic_accounts_actions', 'cic_perms_actions', 'cic_convert_actions', 'cic_admins_actions' ] as $f ) {
+			$msg = function_exists( $f ) ? $f() : '';
+			if ( $msg ) {
+				cic_flash( true, wp_strip_all_tags( html_entity_decode( $msg, ENT_QUOTES, 'UTF-8' ) ) );
+				cic_flash_back();
+			}
+		}
+	}
+);
 function cic_settings_hub() {
 	$guides = function_exists( 'ci_guide_settings_form' ) ? [ 'guides' => [ 'Guides', 'ci_guide_settings_form' ] ] : []; // from the theme
 	cic_hub(
@@ -285,7 +304,8 @@ function cic_dashboard_page() {
 		echo '<h2 class="title">Needs attention</h2><div class="cic-cards">';
 		echo cic_dash_card( count( $q ), 'To review', $q ? 'Oldest waiting since ' . wp_date( 'M j', $q[0]['since'] ) : 'All caught up', cic_acct_url() );
 		echo cic_dash_card( count( $adv['pending'] ), 'Advising requests', count( $adv['pending'] ) ? 'Waiting to confirm' : count( $adv['upcoming'] ) . ' booked in the next 3 weeks', cic_admin_url( 'cic-advising' ) );
-		echo cic_dash_card( $inq['month'], 'Inquiries', 'In the last 30 days', admin_url( 'edit.php?post_type=ci_inquiry' ), false );
+		$new_inq = function_exists( 'cic_inq_new_count' ) ? cic_inq_new_count() : 0;
+		echo cic_dash_card( $new_inq, 'New inquiries', $new_inq ? 'Not answered yet' : $inq['month'] . ' in the last 30 days', admin_url( 'edit.php?post_type=ci_inquiry&inq_status=new' ) );
 		echo cic_dash_card( $su, 'Event sign-ups', count( $ev ) . ' upcoming events', cic_admin_url( 'cic-events', 'signups' ), false );
 		echo '</div>';
 		if ( $q ) {
@@ -299,20 +319,80 @@ function cic_dashboard_page() {
 	if ( $admin ) {
 		cic_dashboard_health(); // feed errors, mail and update status are for Administrators only
 	}
+	cic_dashboard_edit();
 	echo '<h2 class="title" style="margin-top:28px">Where things are</h2><div class="cic-map">';
 	$map = [
 		[ 'Accounts', 'Review queue, all accounts, organizations, jobs and proposals, invitations, graduating seniors, Administrators.', cic_acct_url() ],
 		[ 'Advising', 'Requests waiting to confirm, upcoming appointments and open times.', cic_admin_url( 'cic-advising' ) ],
-		[ 'Inquiries', 'Messages from the contact form.', admin_url( 'edit.php?post_type=ci_inquiry' ) ],
+		[ 'Inquiries', 'Messages from the contact form, with their status (New, Replied, Closed).', admin_url( 'edit.php?post_type=ci_inquiry' ) ],
 		[ 'Events', 'Sign-ups and check-in; the calendar feed and which page each event appears on.', cic_admin_url( 'cic-events' ) ],
 		[ 'Reports', 'Measures of success and other reports (with CSV), and the activity log.', cic_admin_url( 'cic-reports' ) ],
 		[ 'Settings', 'Accounts and sign-in, permissions, advising hours, inquiries, email, job board feed.', cic_admin_url( 'cic-settings' ) ],
-		[ 'Site Content', 'Pages and their wording, partner logos, alumni, portfolios, pathways, menus, footer.', admin_url( 'admin.php?page=cic-content' ) ],
+		[ 'Site Content', 'Pages and their wording, partner logos, alumni, portfolios, pathways, menus, and the header, footer and messages.', admin_url( 'admin.php?page=cic-content' ) ],
 	];
 	foreach ( $map as [ $t, $d, $u ] ) {
 		echo '<a href="' . esc_url( $u ) . '"><b>' . esc_html( $t ) . '</b><span>' . esc_html( $d ) . '</span></a>';
 	}
 	echo '</div></div>';
+}
+
+/** Dashboard: a link to every page's editor, the site-wide wording and the emails; then what was changed lately (1.21.0). */
+function cic_dashboard_edit() {
+	if ( ! current_user_can( 'edit_pages' ) ) {
+		return;
+	}
+	echo '<h2 class="title" style="margin-top:28px">Edit the site</h2><p class="description">Each page’s wording is edited on the page itself: click any text, or select a section and use its Wording panel.</p><div class="cic-edit-links">';
+	$ids = array_filter( array_map( 'intval', (array) get_option( 'ci_pages', [] ) ) );
+	if ( $ids ) {
+		_prime_post_caches( array_values( $ids ), false, false );
+	}
+	foreach ( $ids as $view => $id ) {
+		if ( in_array( $view, [ 'account', 'signin', 'join' ], true ) || get_post_status( $id ) !== 'publish' ) {
+			continue;
+		}
+		echo '<a href="' . esc_url( get_edit_post_link( $id, 'raw' ) ) . '">' . esc_html( get_the_title( $id ) ) . '</a>';
+	}
+	if ( current_user_can( 'edit_theme_options' ) ) {
+		echo '<a class="is-other" href="' . esc_url( admin_url( 'admin.php?page=ci-footer' ) ) . '">Header, footer &amp; messages</a><a class="is-other" href="' . esc_url( admin_url( 'nav-menus.php' ) ) . '">Menus</a>';
+	}
+	if ( current_user_can( 'manage_options' ) ) {
+		echo '<a class="is-other" href="' . esc_url( cic_admin_url( 'cic-settings', 'email' ) ) . '">Emails</a>';
+	}
+	echo '</div>';
+	// recent changes: pages and the site's posts, and edited emails
+	$items = [];
+	foreach ( get_posts(
+		[
+			'post_type'   => array_values( array_unique( array_merge( [ 'page', 'ci_role', 'ci_industry' ], array_keys( cic_fields() ) ) ) ), // pages and the collections
+			'post_status' => [ 'publish', 'draft', 'pending' ],
+			'numberposts' => 8,
+			'orderby'     => 'modified',
+			'order'       => 'DESC',
+		]
+	) as $p ) {
+		$at = (int) get_post_modified_time( 'U', true, $p );
+		if ( $at <= 0 ) {
+			continue; // drafts WordPress hasn't dated
+		}
+		$items[] = [ $at, get_the_title( $p ) ?: '(no title)', get_edit_post_link( $p->ID, 'raw' ), get_post_type_object( $p->post_type )->labels->singular_name ?? 'Page', (int) get_post_meta( $p->ID, '_edit_last', true ) ];
+	}
+	if ( function_exists( 'cic_email_saved' ) && current_user_can( 'manage_options' ) ) {
+		foreach ( cic_email_saved() as $id => $e ) {
+			$d = cic_email_defs()[ $id ] ?? null;
+			if ( $d ) {
+				$items[] = [ (int) ( $e['at'] ?? 0 ), $d['label'], add_query_arg( 'email', $id, cic_admin_url( 'cic-settings', 'email' ) ), 'Email', (int) ( $e['by'] ?? 0 ) ];
+			}
+		}
+	}
+	usort( $items, fn( $a, $b ) => $b[0] <=> $a[0] );
+	if ( $items ) {
+		echo '<h3 style="margin:20px 0 6px">Recently changed</h3><table class="widefat striped cic-recent"><tbody>';
+		foreach ( array_slice( $items, 0, 8 ) as [ $at, $title, $url, $kind, $by ] ) {
+			$who = $by ? get_userdata( $by ) : null;
+			echo '<tr><td class="w">' . esc_html( human_time_diff( $at ) ) . ' ago</td><td><a href="' . esc_url( $url ) . '">' . esc_html( $title ) . '</a> <span class="description">' . esc_html( $kind ) . '</span></td><td class="description">' . esc_html( $who ? $who->display_name : '' ) . '</td></tr>';
+		}
+		echo '</tbody></table>';
+	}
 }
 
 /* ---------- Site Content overview ---------- */
@@ -352,13 +432,6 @@ function cic_content_page() {
 	echo '</tbody></table><p class="description" style="margin-top:12px">Sample drafts are never shown on the site. Replace their details, add a featured image, then publish.</p></div>';
 }
 
-add_action(
-	'admin_head',
-	function () {
-		echo '<style>.cic-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;max-width:1000px}.cic-card{display:flex;flex-direction:column;gap:2px;padding:14px 16px;background:#fff;border:1px solid #dcdcde;border-radius:6px;text-decoration:none;color:#1d2327}.cic-card .n{font-size:30px;line-height:1.1;font-weight:400}.cic-card.is-due{border-left:4px solid #C84500}.cic-card span:last-child{color:#646970;font-size:12px}.cic-card:hover b{color:#2271b1}'
-		. '.cic-map{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;max-width:1000px}.cic-map a{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:#fff;border:1px solid #dcdcde;border-radius:6px;text-decoration:none;color:#1d2327}.cic-map a span{color:#646970}.cic-map a:hover b{color:#2271b1}.cic-hub-body{margin-top:16px}.cic-tabbody>.nav-tab-wrapper{margin-top:0}</style>';
-	}
-);
 
 function cic_dashboard_health() {
 	echo '<h2 class="title" style="margin-top:28px">Is everything working?</h2>';

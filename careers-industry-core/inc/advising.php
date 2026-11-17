@@ -642,7 +642,7 @@ $line       = substr( $line, $cut ); }
 	return $out . $line;
 }
 
-/** Who invites come from: Advising "Invites come from", else Site Settings "Emails come from", else the adviser. */
+/** Who invites come from: Advising "Invites come from", else Settings › Email "Emails come from", else the adviser. */
 function cic_adv_org() {
 	$o = cic_adv_opts();
 $f     = (array) get_option( 'cic_mail_from', [] );
@@ -1378,11 +1378,13 @@ add_action(
 );
 
 
-/** $part: 'requests' (open times and requests), 'settings' (hours and booking rules), or '' for both. */
-function cic_adv_admin_page( $part = '' ) {
-	if ( ! current_user_can( 'manage_options' ) ) {
-return;
-	}
+/* The Advising screens' buttons (confirm, decline or cancel a request; refresh the calendar; send a test invite). */
+add_action(
+	'admin_init',
+	function () {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
 	if ( isset( $_POST['cic_adv_act'], $_POST['req'] ) && check_admin_referer( 'cic_adv_act' ) ) {
 		$act = sanitize_key( wp_unslash( $_POST['cic_adv_act'] ) );
 		$map = [
@@ -1391,11 +1393,13 @@ return;
 			'cancel'  => 'cancelled',
 		];
 		$res = isset( $map[ $act ] ) ? cic_adv_set_status( absint( $_POST['req'] ), $map[ $act ], sanitize_textarea_field( wp_unslash( $_POST['reply'] ?? '' ) ) ) : new WP_Error( 'x', 'Unknown action.' );
-		echo is_wp_error( $res ) ? '<div class="notice notice-error"><p>' . esc_html( $res->get_error_message() ) . '</p></div>' : '<div class="notice notice-success"><p>Request ' . esc_html( $map[ $act ] ) . '. Emails sent.</p></div>';
+		cic_flash( ! is_wp_error( $res ), is_wp_error( $res ) ? $res->get_error_message() : 'Request ' . $map[ $act ] . '. Emails sent.' );
+		cic_flash_back();
 	}
 	if ( isset( $_POST['cic_adv_refresh'] ) && check_admin_referer( 'cic_adv_refresh' ) ) {
 		$t = cic_adv_fetch( true );
-		echo is_wp_error( $t ) ? '<div class="notice notice-error"><p>' . esc_html( $t->get_error_message() ) . '</p></div>' : '<div class="notice notice-success"><p>Calendar refreshed.</p></div>';
+		cic_flash( ! is_wp_error( $t ), is_wp_error( $t ) ? $t->get_error_message() : 'Calendar refreshed.' );
+		cic_flash_back();
 	}
 	if ( isset( $_POST['cic_adv_test'] ) && check_admin_referer( 'cic_adv_test' ) ) {
 		$o    = cic_adv_opts();
@@ -1424,7 +1428,16 @@ return;
 				'ical_method' => 'REQUEST',
 			]
 		);
-		echo $ok ? '<div class="notice notice-success"><p>Test invite sent to ' . esc_html( $o['notify'] ) . '.</p></div>' : '<div class="notice notice-error"><p>WordPress couldn\'t send email. Set up SMTP (see the note below).</p></div>';
+		cic_flash( $ok, $ok ? 'Test invite sent to ' . $o['notify'] . '.' : 'WordPress couldn’t send email. Set up SMTP (see the note below).' );
+		cic_flash_back();
+	}
+	}
+);
+
+/** $part: 'requests' (open times and requests), 'settings' (hours and booking rules), or '' for both. */
+function cic_adv_admin_page( $part = '' ) {
+	if ( ! current_user_can( 'manage_options' ) ) {
+return;
 	}
 	$o    = cic_adv_opts();
 $log      = get_option( 'cic_adv_log' );
@@ -1458,23 +1471,81 @@ echo '<span class="cic-slot s-' . esc_attr( $s['status'] ) . '" title="' . esc_a
 			</div>
 		<?php endforeach;
 if ( ! $sl['days'] ) {
-echo '<p>No bookable hours in the window. Set weekly hours below.</p>';} ?>
+echo '<p>No bookable hours in the window. Set the weekly hours in <a href="' . esc_url( cic_admin_url( 'cic-settings', 'advising' ) ) . '">Settings › Advising</a>.</p>';} ?>
 	</div>
 
 	<h2 class="title" id="requests" style="margin-top:28px">Requests</h2>
 	<?php
-	$reqs = get_posts(
+	// which requests: a status filter, a search by name or email, 25 a page (1.21.0)
+	[ $paged, $q ] = cic_list_q();
+	$show          = sanitize_key( wp_unslash( $_GET['show'] ?? 'upcoming' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a list filter
+	$filters       = [
+		'upcoming'  => 'Upcoming',
+		'pending'   => 'Waiting for you',
+		'past'      => 'Past',
+		'declined'  => 'Declined',
+		'cancelled' => 'Cancelled',
+		'all'       => 'All',
+	];
+	$show          = isset( $filters[ $show ] ) ? $show : 'upcoming';
+	$meta          = [];
+	if ( $show === 'upcoming' ) {
+		$meta[] = [
+			'key'     => 'ci_start',
+			'value'   => time(),
+			'compare' => '>=',
+			'type'    => 'NUMERIC',
+		];
+	} elseif ( $show === 'past' ) {
+		$meta[] = [
+			'key'     => 'ci_start',
+			'value'   => time(),
+			'compare' => '<',
+			'type'    => 'NUMERIC',
+		];
+	} elseif ( $show !== 'all' ) {
+		$meta[] = [
+			'key'   => 'ci_status',
+			'value' => $show,
+		];
+	}
+	if ( $q !== '' ) {
+		$meta[] = [
+			'relation' => 'OR',
+			[
+				'key'     => 'ci_name',
+				'value'   => $q,
+				'compare' => 'LIKE',
+			],
+			[
+				'key'     => 'ci_email',
+				'value'   => $q,
+				'compare' => 'LIKE',
+			],
+		];
+	}
+	$wq   = new WP_Query(
 		[
-			'post_type'   => 'ci_adv_request',
-			'post_status' => 'private',
-			'numberposts' => 60,
-			'meta_key'    => 'ci_start',
-			'orderby'     => 'meta_value_num',
-			'order'       => 'DESC',
+			'post_type'      => 'ci_adv_request',
+			'post_status'    => 'private',
+			'posts_per_page' => 25,
+			'paged'          => $paged,
+			'meta_query'     => $meta ? array_merge( [ 'relation' => 'AND' ], $meta ) : [], // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- a small private list
+			'meta_key'       => 'ci_start', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			'orderby'        => 'meta_value_num',
+			'order'          => $show === 'upcoming' || $show === 'pending' ? 'ASC' : 'DESC',
 		]
 	);
+	$reqs = $wq->posts;
+	echo '<ul class="subsubsub cic-filters">';
+	$i = 0;
+	foreach ( $filters as $k => $l ) {
+		echo '<li><a href="' . esc_url( add_query_arg( 'show', $k, remove_query_arg( [ 'paged', 's', 'msg' ] ) ) . '#requests' ) . '"' . ( $k === $show ? ' class="current"' : '' ) . '>' . esc_html( $l ) . '</a>' . ( ++$i < count( $filters ) ? ' |' : '' ) . '</li>';
+	}
+	echo '</ul><div class="cic-list-top">' . cic_list_search( 'Find a student by name or email', 'requests' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped
+	echo cic_list_pager( (int) $wq->found_posts, 25, 'requests' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped
 	if ( ! $reqs ) :
-echo '<p>No requests yet.</p>';
+echo '<p>' . ( $q !== '' ? 'No requests match.' : 'No requests here.' ) . '</p>';
 	else : ?>
 	<table class="widefat striped"><thead><tr><th>When</th><th>Student</th><th>Topic</th><th>Format</th><th>Status</th><th style="width:330px">Actions</th></tr></thead><tbody>
 	<?php foreach ( $reqs as $p ) :
@@ -1526,8 +1597,41 @@ echo '<span class="description">Not checked yet.</span>';
 echo '<label style="margin-right:16px"><input type="checkbox" name="cic_adv[block][]" value="' . esc_attr( $k ) . '"' . checked( in_array( $k, (array) $o['block'], true ), true, false ) . '> ' . esc_html( $l ) . '</label>';} ?><p class="description">Free time on your calendar never blocks.</p></td></tr>
 		<tr><th scope="row">Weekly hours</th><td><table class="cic-hours">
 			<?php foreach ( $days as $n => $label ) {
-echo '<tr><td style="padding:3px 12px 3px 0">' . esc_html( $label ) . '</td><td style="padding:3px 0"><input type="text" name="cic_adv[hours][' . (int) $n . ']" value="' . esc_attr( $o['hours'][ $n ] ?? '' ) . '" placeholder="Not bookable" style="width:280px"></td></tr>';} ?>
-			</table><p class="description">One or more ranges per day, e.g. <code>9:00-12:00, 1pm-4pm</code>. Leave a day empty to close it.</p></td></tr>
+echo '<tr><td style="padding:3px 12px 3px 0;vertical-align:top">' . esc_html( $label ) . '</td><td style="padding:3px 0"><input type="text" class="cic-hours-text" name="cic_adv[hours][' . (int) $n . ']" value="' . esc_attr( $o['hours'][ $n ] ?? '' ) . '" placeholder="Not bookable" style="width:280px" aria-label="' . esc_attr( $label . ' hours' ) . '"></td></tr>';} ?>
+			</table><p class="description cic-hours-help">One or more ranges per day, e.g. <code>9:00-12:00, 1pm-4pm</code>. Leave a day empty to close it.</p>
+			<script>
+			/* The hours as time pickers: each day's ranges, with Add a range / Remove; they write the same text the box above holds. */
+			(function () {
+				var ranges = window.cicAdvRanges || function (s) {
+					return String(s || '').split(/[,;]+/).map(function (p) {
+						var m = p.trim().match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*[-–—to ]+\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
+						if (!m) return null;
+						var t = function (h, mi, ap) { h = +h; mi = +(mi || 0); ap = (ap || '').toLowerCase(); if (ap === 'pm' && h < 12) h += 12; if (ap === 'am' && h === 12) h = 0; return ('0' + h).slice(-2) + ':' + ('0' + mi).slice(-2); };
+						return [t(m[1], m[2], m[3]), t(m[4], m[5], m[6])];
+					}).filter(Boolean);
+				};
+				document.querySelectorAll('.cic-hours-text').forEach(function (inp) {
+					var box = document.createElement('div'); box.className = 'cic-hours-grid';
+					var write = function () {
+						inp.value = Array.prototype.map.call(box.querySelectorAll('.cic-hr'), function (r) { var a = r.querySelector('.a').value, b = r.querySelector('.b').value; return a && b ? a + '-' + b : ''; }).filter(Boolean).join(', ');
+					};
+					var add = function (a, b) {
+						var r = document.createElement('div'); r.className = 'cic-hr';
+						r.innerHTML = '<input type="time" class="a" step="900"> to <input type="time" class="b" step="900"> <button type="button" class="button-link">Remove</button>';
+						r.querySelector('.a').value = a || '09:00'; r.querySelector('.b').value = b || '12:00';
+						r.querySelectorAll('input').forEach(function (x) { x.setAttribute('aria-label', inp.getAttribute('aria-label') + (x.className === 'a' ? ' from' : ' to')); x.addEventListener('change', write); });
+						r.querySelector('button').addEventListener('click', function () { r.remove(); write(); });
+						box.insertBefore(r, more);
+					};
+					var more = document.createElement('button'); more.type = 'button'; more.className = 'button-link'; more.textContent = 'Add a range';
+					more.addEventListener('click', function () { add(); write(); });
+					box.appendChild(more);
+					ranges(inp.value).forEach(function (x) { add(x[0], x[1]); });
+					inp.type = 'hidden'; inp.parentNode.appendChild(box);
+				});
+				var h = document.querySelector('.cic-hours-help'); if (h) h.textContent = 'Add a range for each block of time you’re available that day; add a second one for a break. A day with no ranges is closed.';
+			})();
+			</script></td></tr>
 		<tr><th scope="row"><label for="cic-blocked">Blocked dates</label></th><td><textarea id="cic-blocked" name="cic_adv[blocked]" rows="4" cols="40" placeholder="2026-11-25 to 2026-11-29"><?php echo esc_textarea( $o['blocked'] ); ?></textarea><p class="description">Holidays, breaks, travel. One per line: a date (<code>2026-12-24</code>) or a range (<code>2026-12-21 to 2027-01-04</code>).</p></td></tr>
 		<tr><th scope="row">Appointments</th><td>
 			<label>Length <input type="number" name="cic_adv[length]" value="<?php echo (int) $o['length']; ?>" min="10" max="240" style="width:70px"> min</label> &nbsp;
@@ -1548,7 +1652,7 @@ echo '<tr><td style="padding:3px 12px 3px 0">' . esc_html( $label ) . '</td><td 
 			<label>Send requests to <input type="email" name="cic_adv[notify]" value="<?php echo esc_attr( $o['notify'] ); ?>" style="width:300px"></label><br><br>
 			<label>Invites come from <input type="text" name="cic_adv[from_name]" value="<?php echo esc_attr( $o['from_name'] ); ?>" style="width:220px"></label>
 			<input type="email" name="cic_adv[from_email]" value="<?php echo esc_attr( $o['from_email'] ); ?>" placeholder="shared or site mailbox, e.g. careers@illinois.edu" style="width:320px">
-			<p class="description">Leave empty to use Site Settings › Emails come from. It can be your own address: students then get the invite from you, and you get an "add to calendar" copy. Your mail relay must be allowed to send as this address.</p></td></tr>
+			<p class="description">Leave empty to use Settings › Email › Emails come from. It can be your own address: students then get the invite from you, and you get an "add to calendar" copy. Your mail relay must be allowed to send as this address.</p></td></tr>
 		<tr><th scope="row"><label for="cic-backup">Backup link</label></th><td><input id="cic-backup" type="url" class="code" style="width:100%;max-width:720px" name="cic_adv[backup]" value="<?php echo esc_attr( $o['backup'] ); ?>"><p class="description">Shown to students if the calendar can't be read: your Bookings page.</p></td></tr>
 		<tr><th scope="row">Privacy</th><td><label>Delete requests <input type="number" name="cic_adv[retention]" value="<?php echo (int) $o['retention']; ?>" min="0" max="3650" style="width:80px"> days after the appointment</label> <span class="description">(0 = keep)</span></td></tr>
 	</table>

@@ -26,3 +26,37 @@
 .cic-em-vars li { margin: 0 0 8px; }
 .cic-em-t { max-width: 1100px; margin-bottom: 16px; }
 .cic-em-g { margin: 24px 0 8px; }
+
+/* Settings › Advising: weekly hours */
+.cic-hours-grid .cic-hr { margin: 0 0 6px; }
+.cic-hours-grid input[type=time] { width: 120px; }
+.cic-hours-grid > .button-link { margin-top: 2px; }
+
+/* Long lists: search and pages */
+.cic-filters { float: none; margin: 8px 0; }
+.cic-list-top { margin: 6px 0; }
+.cic-list-search input[type=search] { width: 280px; max-width: 100%; }
+.cic-pager { margin: 8px 0; }
+.cic-pager .button { margin-left: 6px; }
+
+/* Dashboard cards and the "where things are" map (moved from an inline <style>, 1.21.0) */
+.cic-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;max-width:1000px}
+.cic-card{display:flex;flex-direction:column;gap:2px;padding:14px 16px;background:#fff;border:1px solid #dcdcde;border-radius:6px;text-decoration:none;color:#1d2327}
+.cic-card .n{font-size:30px;line-height:1.1;font-weight:400}
+.cic-card.is-due{border-left:4px solid #C84500}
+.cic-card span:last-child{color:#646970;font-size:12px}
+.cic-card:hover b{color:#2271b1}
+.cic-map{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;max-width:1000px}
+.cic-map a{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:#fff;border:1px solid #dcdcde;border-radius:6px;text-decoration:none;color:#1d2327}
+.cic-map a span{color:#646970}
+.cic-map a:hover b{color:#2271b1}
+.cic-hub-body{margin-top:16px}
+.cic-tabbody>.nav-tab-wrapper{margin-top:0}
+
+
+/* Dashboard: edit the site */
+.cic-edit-links { display: flex; flex-wrap: wrap; gap: 8px; max-width: 1000px; margin: 8px 0 0; }
+.cic-edit-links a { padding: 6px 12px; background: #fff; border: 1px solid #dcdcde; border-radius: 999px; text-decoration: none; }
+.cic-edit-links a.is-other { background: #f6f7f7; }
+.cic-recent { max-width: 1000px; }
+.cic-recent td.w { width: 150px; color: #50575e; }

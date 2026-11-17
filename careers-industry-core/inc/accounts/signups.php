@@ -1,9 +1,9 @@
 <?php
 /**
  * Event sign-ups: any approved account can sign up for an upcoming event from the Illinois calendar.
- * Each event (or recurring series) can have a sign-up limit, set on the Events Calendar screen. When it's full,
+ * Each event (or recurring series) can have a sign-up limit, set in Events › Calendar and event pages. When it's full,
  * people join a waitlist and move up automatically when a spot opens. Confirmations go out right away; reminders
- * go out the day before through the mail queue; check-in happens on the Event Sign-ups screen.
+ * go out the day before through the mail queue; check-in happens in Events › Sign-ups and check-in.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -452,7 +452,7 @@ function cic_signup_queue_reminders() {
 	}
 }
 
-/** Everyone signed up for an event (Event Sign-ups screen, CSV). */
+/** Everyone signed up for an event (Events › Sign-ups and check-in, CSV). */
 function cic_signup_people( $key, $ts ) {
 	global $wpdb;
 	$t = cic_acct_tables()['signups'];
