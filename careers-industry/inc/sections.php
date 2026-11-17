@@ -59,7 +59,7 @@ function ci_section_keys() {
 		$k[ "$v.next" ]     = [ $g, 'Event pages|Shared › Next', 'Event pages|Shared › No next', 'Event pages|Shared › Full calendar' ];
 		$k[ "$v.expect" ]   = array_values( array_filter( [ $g, 'Event pages|Shared › What to expect', $v === 'reviews' ? 'Event pages|Portfolio reviews ›' : '', $v === 'exhibitions' ? 'Partner with us|Sponsored studios › Example projects=' : '' ] ) );
 		$k[ "$v.dates" ]    = [ 'Event pages|Shared › This season', 'Event pages|Shared › See every', 'Event pages|Shared › No more', 'Event pages|Shared › Past' ];
-		$k[ "$v.involved" ] = [ $g ];
+		$k[ "$v.involved" ] = [ $g, 'Event pages|Shared › Get involved' ];
 	}
 	return $k;
 }
@@ -270,6 +270,11 @@ add_filter(
 	function ( $data ) {
 		$data['view']    = ci_current_view();
 		$data['version'] = CI_THEME_VERSION;
+		// edited messages (Site Content › Header & footer): the pop-ups and status lines site.js shows
+		$msg = array_filter( ci_text_saved(), fn( $k ) => strpos( $k, 'Messages|' ) === 0, ARRAY_FILTER_USE_KEY );
+		if ( $msg ) {
+			$data['text'] = (object) array_merge( (array) ( $data['text'] ?? [] ), $msg );
+		}
 		if ( is_singular() ) {
 			$b = ci_page_blocks( get_queried_object() );
 			if ( $b ) {
@@ -307,7 +312,7 @@ add_action(
 		$skip   = [ 'Resume guide|Steps', 'Portfolio guide|Opening steps', 'Portfolio guide|Closing steps' ]; // these are Guide step blocks now
 		$fields = [];
 		foreach ( ci_text_fields() as $k => $f ) {
-			if ( strpos( $k, 'Header & footer|' ) !== 0 && ! in_array( $k, $skip, true ) ) {
+			if ( ! ci_text_sitewide( $k ) && ! in_array( $k, $skip, true ) ) {
 				$fields[] = [
 					'k'    => $k,
 					'd'    => $f['d'],
@@ -339,18 +344,22 @@ add_action(
 		wp_add_inline_script(
 			'ci-editor',
 			'window.CI_ED = ' . wp_json_encode(
-				[
-					'base'        => $base,
-					'fields'      => $fields,
-					'views'       => (object) $views,
-					'pages'       => $pages,
-					'css'         => $css,
-					'fontCss'     => ci_has_local_inter() ? ci_local_inter_css() : '',
-					'guideEditor' => add_query_arg( 'ver', ci_asset( 'assets/js/guide-editor.js' )[1], ci_asset( 'assets/js/guide-editor.js' )[0] ),
-					// after a save, the editor takes the page's snapshot (inc/snapshot.php) with this, if the user may store one
-					'snapNonce'   => current_user_can( 'unfiltered_html' ) ? wp_create_nonce( 'ci_snapshot' ) : '',
-					'snapSkip'    => function_exists( 'ci_snapshot_skip_ids' ) ? ci_snapshot_skip_ids() : [], // account pages: no snapshot
-				],
+				apply_filters(
+					'ci_editor_data',
+					[
+						'base'        => $base,
+						'fields'      => $fields,
+						'views'       => (object) $views,
+						'pages'       => $pages,
+						'css'         => $css,
+						'fontCss'     => ci_has_local_inter() ? ci_local_inter_css() : '',
+						'guideEditor' => add_query_arg( 'ver', ci_asset( 'assets/js/guide-editor.js' )[1], ci_asset( 'assets/js/guide-editor.js' )[0] ),
+						// after a save, the editor takes the page's snapshot (inc/snapshot.php) with this, if the user may store one
+						'snapNonce'   => current_user_can( 'unfiltered_html' ) ? wp_create_nonce( 'ci_snapshot' ) : '',
+						'snapSkip'    => function_exists( 'ci_snapshot_skip_ids' ) ? ci_snapshot_skip_ids() : [], // account pages: no snapshot
+					],
+					$pid
+				),
 				JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE
 			) . ';',
 			'before'
@@ -490,4 +499,70 @@ add_action(
 		ci_migrate_sections();
 	},
 	40
+);
+
+/*
+ * One intro, one search snippet (1.19.0). A page's visible intro is the "…|Intro" wording of its first section; the
+ * excerpt (used for search results, link previews and snapshots) follows it on every save, unless a search snippet
+ * is set in the editor's "Search snippet" panel, which then wins. WordPress's own Excerpt panel is hidden on these
+ * pages, so there's only one place for each.
+ */
+const CI_SNIPPET_META = '_ci_snippet';
+add_action(
+	'init',
+	function () {
+		register_post_meta(
+			'page',
+			CI_SNIPPET_META,
+			[
+				'type'              => 'string',
+				'single'            => true,
+				'default'           => '',
+				'show_in_rest'      => true,
+				'sanitize_callback' => fn( $v ) => sanitize_textarea_field( (string) $v ),
+				'auth_callback'     => fn( $allowed, $key, $post_id ) => current_user_can( 'edit_post', $post_id ),
+			]
+		);
+	}
+);
+/** The page's visible intro as plain text, or null when its sections have no intro. */
+function ci_page_intro( $post ) {
+	$post = get_post( $post );
+	if ( ! $post || ! has_block( 'ci/section', $post ) ) {
+		return null;
+	}
+	$fields = ci_text_fields();
+	foreach ( parse_blocks( $post->post_content ) as $b ) {
+		if ( ( $b['blockName'] ?? '' ) !== 'ci/section' ) {
+			continue;
+		}
+		foreach ( (array) ( ci_section_keys()[ (string) ( $b['attrs']['s'] ?? '' ) ] ?? [] ) as $p ) {
+			$k = rtrim( (string) $p, '=' );
+			if ( substr( $k, -6 ) === '|Intro' && isset( $fields[ $k ] ) ) {
+				$t = (array) ( $b['attrs']['t'] ?? [] );
+				$v = is_string( $t[ $k ] ?? null ) ? $t[ $k ] : (string) $fields[ $k ]['d'];
+				return trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( html_entity_decode( $v, ENT_QUOTES, 'UTF-8' ) ) ) );
+			}
+		}
+		return null; // only the first section is the page's head
+	}
+	return null;
+}
+add_action(
+	'wp_after_insert_post',
+	function ( $post_id, $post ) {
+		if ( $post->post_type !== 'page' || wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
+			return;
+		}
+		$snippet = trim( (string) get_post_meta( $post_id, CI_SNIPPET_META, true ) );
+		$want    = $snippet !== '' ? $snippet : ci_page_intro( $post );
+		if ( $want === null || $want === $post->post_excerpt ) {
+			return;
+		}
+		global $wpdb;
+		$wpdb->update( $wpdb->posts, [ 'post_excerpt' => $want ], [ 'ID' => $post_id ] ); // no new revision or save hooks for this
+		clean_post_cache( $post_id );
+	},
+	10,
+	2
 );

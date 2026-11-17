@@ -608,27 +608,6 @@
    ]
   },
   {
-   "k": "Career advising|Advisers (not shown)",
-   "d": [
-    [
-     "FAA Career Services",
-     "Resumes, job search strategy, offers and negotiation"
-    ],
-    [
-     "Design career liaison",
-     "Discipline-specific advice from program faculty"
-    ],
-    [
-     "Portfolio review",
-     "30-minute review with faculty or a visiting designer"
-    ]
-   ],
-   "m": [
-    "Name",
-    "Topics"
-   ]
-  },
-  {
    "k": "Partner with us|Every way in, by time",
    "d": [
     [
@@ -975,6 +954,42 @@
    "d": "2027-02-10 10:00"
   },
   {
+   "k": "Messages|Saved jobs › Couldn’t save",
+   "d": "Couldn’t save to your account. Try again."
+  },
+  {
+   "k": "Messages|Tracker › Already there",
+   "d": "Already in your tracker."
+  },
+  {
+   "k": "Messages|Tracker › Added",
+   "d": "<b>Added to your tracker.</b>"
+  },
+  {
+   "k": "Messages|Tracker › See it",
+   "d": "See it"
+  },
+  {
+   "k": "Messages|Tracker › Couldn’t add",
+   "d": "Couldn’t add it. Try again."
+  },
+  {
+   "k": "Messages|Event sign-up › Cancelled",
+   "d": "Sign-up cancelled."
+  },
+  {
+   "k": "Messages|Event sign-up › Waitlist",
+   "d": "<b>You’re on the waitlist.</b> We’ll email you if a spot opens."
+  },
+  {
+   "k": "Messages|Event sign-up › Signed up",
+   "d": "<b>You’re signed up.</b> A confirmation is on its way to your email."
+  },
+  {
+   "k": "Messages|Event sign-up › Couldn’t sign up",
+   "d": "Couldn’t sign you up. Try again."
+  },
+  {
    "k": "Text section|Button label",
    "d": ""
   },
@@ -1145,6 +1160,26 @@
   {
    "k": "Open roles|Disclaimer",
    "d": "Listings are gathered by an automated search and can close without notice. Confirm dates, pay and eligibility on the employer’s site. For roles outside the US, check visa and work-authorization requirements with the employer and with Illinois International before applying."
+  },
+  {
+   "k": "Messages|Job feed › Loading",
+   "d": "Loading the live job feed…"
+  },
+  {
+   "k": "Messages|Job feed › Live",
+   "d": "<b>Live feed.</b> {count} open positions{new} · updated every weekday"
+  },
+  {
+   "k": "Messages|Job feed › New this week",
+   "d": " · {count} new this week"
+  },
+  {
+   "k": "Messages|Job feed › Couldn’t load",
+   "d": "<b>The job feed couldn’t load right now.</b> Refresh the page or try again in a few minutes."
+  },
+  {
+   "k": "Messages|Job feed › Sample listings",
+   "d": "<b>Preview: sample listings.</b> The live feed couldn’t be reached, so sample listings are shown."
   },
   {
    "k": "Open roles|No saved roles › Heading",
@@ -1567,6 +1602,10 @@
    "d": "Your time is held while it’s confirmed. You’ll get an email right away, then a calendar invite once it’s confirmed."
   },
   {
+   "k": "Messages|Advising › Loading times",
+   "d": "Loading open times…"
+  },
+  {
    "k": "Career advising|Times unavailable › Label",
    "d": "Live times unavailable"
   },
@@ -1577,6 +1616,34 @@
   {
    "k": "Career advising|Times unavailable › Text",
    "d": "Open times couldn’t load here right now."
+  },
+  {
+   "k": "Career advising|Times unavailable › Button",
+   "d": "Open Bookings ↗"
+  },
+  {
+   "k": "Career advising|Step 1 › No open times",
+   "d": "No open times in the next {days} days. Check back soon."
+  },
+  {
+   "k": "Career advising|Step 1 › No open times, Bookings link",
+   "d": "Try Microsoft Bookings ↗"
+  },
+  {
+   "k": "Messages|Advising › Pick a topic",
+   "d": "Pick a topic."
+  },
+  {
+   "k": "Messages|Advising › Request sent",
+   "d": "<b>Request sent.</b> Check your email."
+  },
+  {
+   "k": "Messages|Forms › Not sent",
+   "d": "<b>Not sent.</b>"
+  },
+  {
+   "k": "Messages|Forms › Try again",
+   "d": "Please try again."
   },
   {
    "k": "Pathways|Industries › Text after the program name",
@@ -2020,12 +2087,24 @@
    "d": "Book a review"
   },
   {
+   "k": "Event pages|Shared › Next up eyebrow",
+   "d": "Next date"
+  },
+  {
    "k": "Event pages|Shared › Next up heading",
    "d": "Next <i>up</i>"
   },
   {
+   "k": "Event pages|Shared › What to expect eyebrow",
+   "d": "Format"
+  },
+  {
    "k": "Event pages|Shared › What to expect heading",
    "d": "What to <i>expect</i>"
+  },
+  {
+   "k": "Event pages|Shared › This season eyebrow",
+   "d": "All dates"
   },
   {
    "k": "Event pages|Shared › This season heading",
@@ -2034,6 +2113,10 @@
   {
    "k": "Event pages|Shared › See every event link",
    "d": "See every event on the calendar"
+  },
+  {
+   "k": "Event pages|Shared › Get involved eyebrow",
+   "d": "Get involved"
   },
   {
    "k": "Illinois Design Expo|At a glance",
@@ -2109,6 +2192,10 @@
   {
    "k": "Illinois Design Expo|Banner › Headline",
    "d": "One day in Chicago. <i>Every door.</i>"
+  },
+  {
+   "k": "Illinois Design Expo|How it runs › Eyebrow",
+   "d": "The day"
   },
   {
    "k": "Illinois Design Expo|How it runs › Heading",
@@ -2213,6 +2300,10 @@
    "d": "Ask about the Expo"
   },
   {
+   "k": "Employers|Page label › Group",
+   "d": "Partners"
+  },
+  {
    "k": "Employers|Page label",
    "d": "For employers"
   },
@@ -2287,6 +2378,10 @@
    "d": "Typical roles graduates move into. See <a href=\"#pathways\">Pathways</a> for more."
   },
   {
+   "k": "Employers|Partners › Eyebrow",
+   "d": "Partners"
+  },
+  {
    "k": "Employers|Partners › Heading",
    "d": "Who we <i>work with</i>"
   },
@@ -2309,6 +2404,10 @@
   {
    "k": "Employers|Go further › Button 2",
    "d": "Talk to Industry Relations"
+  },
+  {
+   "k": "Community|Page label › Group",
+   "d": "Partners"
   },
   {
    "k": "Community|Page label",
@@ -2423,6 +2522,10 @@
    }
   },
   {
+   "k": "Community|Partners › Eyebrow",
+   "d": "Partners"
+  },
+  {
    "k": "Community|Partners › Heading",
    "d": "Who we <i>work with</i>"
   },
@@ -2433,6 +2536,10 @@
   {
    "k": "Community|Recent work › Heading",
    "d": "Recent <i>work</i>"
+  },
+  {
+   "k": "Alumni|Page label › Group",
+   "d": "Partners"
   },
   {
    "k": "Alumni|Page label",
@@ -2495,6 +2602,10 @@
      "tone": "Color (blank, hot or dark)"
     }
    }
+  },
+  {
+   "k": "Alumni|Where they are now › Eyebrow",
+   "d": "Alumni"
   },
   {
    "k": "Alumni|Where they are now › Heading",
@@ -2878,6 +2989,10 @@
    }
   },
   {
+   "k": "Portfolio guide|Contact link when there’s no email",
+   "d": "Industry Relations"
+  },
+  {
    "k": "Resume guide|Example resume › Name",
    "d": "Your Name"
   },
@@ -3201,7 +3316,7 @@
      "body": [
       "<p>Before you send it:</p>",
       "<ul class=\"rg-check\"><li>Save it as a PDF named <b>Firstname-Lastname-Resume.pdf</b></li><li>Keep it to one page</li><li>Tailor a version to each posting</li></ul>",
-      "<p>Want help? Bring it to a Portfolio Review Night, or email <a class=\"link\" href=\"mailto:jhartz4@illinois.edu\">jhartz4@illinois.edu</a> to set up a meeting.</p>"
+      "<p>Want help? Bring it to a Portfolio Review Night, or email {contactEmail} to set up a meeting.</p>"
      ]
     }
    ],
@@ -3239,6 +3354,10 @@
   {
    "k": "Resume guide|Quantify impact › Source note",
    "d": "Based on Google’s “X by Y by Z” resume formula."
+  },
+  {
+   "k": "Resume guide|Last step › Template link (a PDF’s address, e.g. from the Media Library; empty hides the button)",
+   "d": ""
   },
   {
    "k": "Resume guide|Last step › Template button",
@@ -6231,7 +6350,7 @@
      "body": [
       "<p>Before you send it:</p>",
       "<ul class=\"rg-check\">[web: <li>{webTip}</li><li>Check it on a phone and in a private browser window</li><li>Test every link, and add alt text to images</li><li>If it’s password-protected, include the password in your application</li>][pdf: <li>Export a compressed PDF under 10 MB for email, and keep a high-resolution version</li><li>Make sure links are clickable and fonts are embedded</li><li>Most student portfolios run 20 to 40 pages; make a shorter version with 2 or 3 projects for applications with a page limit</li><li>Name it <b>Firstname-Lastname-Portfolio.pdf</b></li>]</ul>",
-      "<p>Want feedback? Bring it to a Portfolio Review Night, or email <a class=\"link\" href=\"mailto:jhartz4@illinois.edu\">jhartz4@illinois.edu</a> to set up a meeting.</p>"
+      "<p>Want feedback? Bring it to a Portfolio Review Night, or email {contactEmail} to set up a meeting.</p>"
      ]
     }
    ],
@@ -6270,12 +6389,60 @@
    "d": "Resume guide"
   },
   {
+   "k": "Messages|Saved jobs › Removed",
+   "d": "Removed from saved"
+  },
+  {
+   "k": "Messages|Saved jobs › Saved",
+   "d": "<b>Saved.</b>"
+  },
+  {
+   "k": "Messages|Events › Reminder set",
+   "d": "<b>Reminder set.</b>"
+  },
+  {
+   "k": "Messages|Copy › Resume line copied",
+   "d": "<b>Copied.</b> Paste it into your resume."
+  },
+  {
+   "k": "Messages|Copy › Copied",
+   "d": "<b>Copied.</b>"
+  },
+  {
+   "k": "Messages|Copy › Selected",
+   "d": "Selected. Press Ctrl+C to copy."
+  },
+  {
    "k": "Open roles|Job details › Internship credit note",
    "d": "Internships may count for course credit: up to 4 credit hours, graded S/U, with a faculty supervisor. Submit your proposal before you start."
   },
   {
    "k": "Open roles|Job details › Disclaimer",
    "d": "Listings can close without notice. Confirm dates, pay and eligibility on the employer’s site."
+  },
+  {
+   "k": "Header & footer|Header › Quick find button",
+   "d": "Quick find"
+  },
+  {
+   "k": "Header & footer|Header › Menu button",
+   "d": "Menu"
+  },
+  {
+   "k": "Header & footer|Header › Close menu button",
+   "d": "Close"
+  },
+  {
+   "k": "Header & footer|Header › Your account",
+   "d": "Your account"
+  },
+  {
+   "k": "Header & footer|Header › Sign out",
+   "d": "Sign out"
+  },
+  {
+   "k": "Header & footer|Header › Sign in",
+   "d": "Sign in"
   },
   {
    "k": "Header & footer|School band › Eyebrow",
@@ -6316,6 +6483,46 @@
   {
    "k": "Header & footer|Footer › Copyright holder",
    "d": "University of Illinois Board of Trustees"
+  },
+  {
+   "k": "Header & footer|Quick find › Placeholder",
+   "d": "Search pages, roles, events…"
+  },
+  {
+   "k": "Header & footer|Quick find › Keys: move",
+   "d": "↑ ↓ to move"
+  },
+  {
+   "k": "Header & footer|Quick find › Keys: open",
+   "d": "Enter to open"
+  },
+  {
+   "k": "Header & footer|Quick find › Keys: close",
+   "d": "Esc to close"
+  },
+  {
+   "k": "Not found|Eyebrow",
+   "d": "Not found"
+  },
+  {
+   "k": "Not found|Heading",
+   "d": "Page not found"
+  },
+  {
+   "k": "Not found|Text",
+   "d": "That page moved or never existed. Try one of these instead."
+  },
+  {
+   "k": "Not found|Button 1",
+   "d": "Jobs & Internships"
+  },
+  {
+   "k": "Not found|Button 2",
+   "d": "Events"
+  },
+  {
+   "k": "Not found|Button 3",
+   "d": "Home"
   }
  ]
 }

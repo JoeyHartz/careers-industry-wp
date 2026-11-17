@@ -326,7 +326,7 @@ function cic_content_page() {
 	echo '<a href="' . esc_url( admin_url( 'edit.php?post_type=page' ) ) . '"><b>Pages</b><span>Each page’s sections and wording, in the block editor.</span></a>';
 	echo '<a href="' . esc_url( admin_url( 'nav-menus.php?ci=1' ) ) . '"><b>Menus</b><span>Header navigation and footer links.</span></a>';
 	if ( function_exists( 'ci_footer_page' ) ) {
-		echo '<a href="' . esc_url( admin_url( 'admin.php?page=ci-footer' ) ) . '"><b>Footer</b><span>The wording in and above the footer.</span></a>';
+		echo '<a href="' . esc_url( admin_url( 'admin.php?page=ci-footer' ) ) . '"><b>Header &amp; footer</b><span>Header buttons, the footer, the page-not-found page and the site’s messages.</span></a>';
 	}
 	echo '</div><h2 class="title" style="margin-top:28px">Collections</h2><table class="widefat striped" style="max-width:1000px"><thead><tr><th>Collection</th><th>Published</th><th>Drafts</th><th>Shows on</th></tr></thead><tbody>';
 	foreach ( [

@@ -16,6 +16,7 @@ They run twice, on the newest WordPress and on the oldest the theme and plugin s
 | `06-admin` | Every Careers & Industry admin screen and tab opens. |
 | `07-accessibility` | The main pages meet WCAG 2 A and AA (axe-core, the engine behind Lighthouse's accessibility score), in the light and dark themes. |
 | `08-security` | Anonymous visitors are refused on every non-public REST route, and a signed-in browser without the REST nonce is treated as signed out (no cross-site requests). Students can't reach Administrator routes or another person's advising request. A resume opens only for its owner and Administrators, through a signed, expiring link; a tampered link or a fake PDF is refused. A partner must confirm their email and set up two-step verification before signing in; wrong passwords lock an account after five tries, and an unknown email gets the same answers. An Administrator acting as someone can't change their password, two-step, sharing or delete them (in any letter case). Hostile markup in a calendar event or an inquiry shows as text and never runs. |
+| `09-editing` | Header, footer, page-not-found and message wording edited on its screen shows on the site. Wording shared between pages is edited on its owner page and shows on the others. A page's intro is its search snippet unless one is set. The block editor's Find wording panel and a section's field filter work. |
 
 After every run, any PHP notice, warning or error from the theme or plugin in WordPress's debug log fails the run.
 

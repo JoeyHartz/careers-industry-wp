@@ -2,7 +2,7 @@
 /**
  * Site header, footer and overlays (job drawer, Quick find, toast).
  * Menus are edited in Appearance › Menus (see menus.php); ci_nav() below is the built-in navigation they start from.
- * Footer wording is edited in Appearance › Footer (ci_t()).
+ * Header, footer and Quick find wording is edited in Site Content › Header & footer (ci_t()).
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -96,8 +96,8 @@ function ci_render_header() {
 	$o .= ci_account_button( 'nav' );
 	$o .= '</nav>' . ci_account_button( 'bar' );
 	$o .= '<button class="theme-btn" type="button" id="theme-btn" data-action="theme" aria-label="Switch to dark mode"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>';
-	$o .= '<button class="find-btn" type="button" data-action="palette" aria-label="Quick find"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="lbl">Quick find</span><kbd>⌘K</kbd></button>';
-	$o .= '<button class="menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="nav">Menu</button>';
+	$o .= '<button class="find-btn" type="button" data-action="palette" aria-label="Quick find"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="lbl">' . esc_html( ci_t( 'Header & footer|Header › Quick find button', 'Quick find' ) ) . '</span><kbd>⌘K</kbd></button>';
+	$o .= '<button class="menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="nav" data-label="' . esc_attr( ci_t( 'Header & footer|Header › Menu button', 'Menu' ) ) . '" data-close="' . esc_attr( ci_t( 'Header & footer|Header › Close menu button', 'Close' ) ) . '">' . esc_html( ci_t( 'Header & footer|Header › Menu button', 'Menu' ) ) . '</button>';
 	$o .= '</div><span class="progress" id="progress" aria-hidden="true"></span></header>';
 	return $o;
 }
@@ -117,7 +117,7 @@ function ci_account_button( $where ) {
 		$url   = ci_page_url( 'account' );
 		$out   = wp_logout_url( home_url( '/' ) );
 		if ( $where !== 'bar' ) {
-			return '<a class="nav-acct" href="' . esc_url( $url ) . '"' . $cur . '>' . $av . 'Your account</a><a class="nav-acct nav-out" href="' . esc_url( $out ) . '">Sign out</a>';
+			return '<a class="nav-acct" href="' . esc_url( $url ) . '"' . $cur . '>' . $av . esc_html( ci_t( 'Header & footer|Header › Your account', 'Your account' ) ) . '</a><a class="nav-acct nav-out" href="' . esc_url( $out ) . '">' . esc_html( ci_t( 'Header & footer|Header › Sign out', 'Sign out' ) ) . '</a>';
 		}
 		$kind = function_exists( 'cic_user_kind' ) ? cic_user_kind( $u ) : 'admin';
 		// Same tabs as the account page (Core plugin's cic_account_tabs), so the menu matches what they can see.
@@ -131,11 +131,12 @@ function ci_account_button( $where ) {
 		if ( $kind === 'admin' ) {
 			$h .= '<a href="' . esc_url( admin_url( 'admin.php?page=cic-collections' ) ) . '">WordPress dashboard</a>';
 		}
-		$h .= '<a class="acct-out" href="' . esc_url( $out ) . '">Sign out</a></div></div>';
+		$h .= '<a class="acct-out" href="' . esc_url( $out ) . '">' . esc_html( ci_t( 'Header & footer|Header › Sign out', 'Sign out' ) ) . '</a></div></div>';
 		return $h;
 	}
 	$url = ci_page_url( 'signin' );
-	return $where === 'bar' ? '<a class="acct-btn" href="' . esc_url( $url ) . '"' . $cur . '>Sign in</a>' : '<a class="nav-acct" href="' . esc_url( $url ) . '"' . $cur . '>Sign in</a>';
+	$lbl = esc_html( ci_t( 'Header & footer|Header › Sign in', 'Sign in' ) );
+	return $where === 'bar' ? '<a class="acct-btn" href="' . esc_url( $url ) . '"' . $cur . '>' . $lbl . '</a>' : '<a class="nav-acct" href="' . esc_url( $url ) . '"' . $cur . '>' . $lbl . '</a>';
 }
 
 function ci_render_footer() {
@@ -171,7 +172,7 @@ function ci_render_footer() {
 	$o .= '</div><div class="legal"><span>' . $k( ci_t( 'Header & footer|Footer › Bottom line', 'Industry Relations &amp; Careers · School of Art &amp; Design' ) ) . ( function_exists( 'cic_policy_url' ) ? ' · <a href="' . esc_url( cic_policy_url( 'privacy' ) ) . '">Privacy notice</a> · <a href="' . esc_url( cic_policy_url( 'terms' ) ) . '">Terms of use</a>' : '' ) . '</span><span>© ' . esc_html( wp_date( 'Y' ) ) . ' ' . esc_html( ci_t( 'Header & footer|Footer › Copyright holder', 'University of Illinois Board of Trustees' ) ) . '</span></div></div></footer>';
 	// Overlays used by the site script
 	$o .= '<div class="drawer" id="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="dr-title"><div class="scrim" data-action="close-drawer"></div><div class="panel" id="drawer-panel"></div></div>';
-	$o .= '<div class="pal" id="pal" hidden role="dialog" aria-modal="true" aria-label="Quick find"><div class="scrim" data-action="close-pal"></div><div class="box"><div class="in"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><label class="sr" for="pal-q">Search pages, roles and events</label><input id="pal-q" type="text" autocomplete="off" placeholder="Search pages, roles, events…" role="combobox" aria-label="Quick find" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list"></div><ul id="pal-list" role="listbox" aria-label="Results"></ul><div class="ft"><span>↑ ↓ to move</span><span>Enter to open</span><span>Esc to close</span></div></div></div>';
+	$o .= '<div class="pal" id="pal" hidden role="dialog" aria-modal="true" aria-label="Quick find"><div class="scrim" data-action="close-pal"></div><div class="box"><div class="in"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><label class="sr" for="pal-q">Search pages, roles and events</label><input id="pal-q" type="text" autocomplete="off" placeholder="' . esc_attr( ci_t( 'Header & footer|Quick find › Placeholder', 'Search pages, roles, events…' ) ) . '" role="combobox" aria-label="Quick find" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list"></div><ul id="pal-list" role="listbox" aria-label="Results"></ul><div class="ft"><span>' . esc_html( ci_t( 'Header & footer|Quick find › Keys: move', '↑ ↓ to move' ) ) . '</span><span>' . esc_html( ci_t( 'Header & footer|Quick find › Keys: open', 'Enter to open' ) ) . '</span><span>' . esc_html( ci_t( 'Header & footer|Quick find › Keys: close', 'Esc to close' ) ) . '</span></div></div></div>';
 	$o .= '<div class="toast" id="toast" role="status" aria-live="polite"></div>';
 	return $o;
 }

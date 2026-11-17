@@ -15,9 +15,11 @@
   var same = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
 
   /* One copy of the site's code per render: it reads the block's own wording. */
+  // Wording this page shows from another page (inc/shared-text.php): drawn with that page's text and edited there.
+  var SHARED = ED.shared || {}, SHARED_FROM = ED.sharedFrom || {};
   function lib(text, extra) {
     window.CI_EDITOR = true;
-    return window.CI_SITE(Object.assign({}, ED.base || {}, { editor: true, mark: true, text: text || {} }, extra || {}));
+    return window.CI_SITE(Object.assign({}, ED.base || {}, { editor: true, mark: true, text: Object.assign({}, text || {}, SHARED), lock: SHARED_FROM }, extra || {}));
   }
   var META = (function () { try { return lib({}, { mark: false }); } catch (e) { if (window.console) console.error('[Careers & Industry] editor:', e); return null; } })();
   if (!META) return;
@@ -145,28 +147,52 @@
     // a prefix ending in "=" means that key exactly
     return FIELD_LIST.filter(function (f) { return pre.some(function (p) { return p && p !== '-' && (p.slice(-1) === '=' ? f.k === p.slice(0, -1) : f.k.indexOf(p) === 0); }); });
   }
+  // what a field is found by: its label and its words (tags and list structure dropped)
+  function fieldText(f, v) { return (f.k.slice(f.k.indexOf('|') + 1) + ' ' + (typeof v === 'string' ? v : JSON.stringify(v))).replace(/<[^>]*>/g, ' ').replace(/[\[\]{}"]/g, ' ').toLowerCase(); }
   function FieldsPanel(props) {
-    var ref = useRef(), t = props.t || {};
+    var ref = useRef(), t = props.t || {}, qs = useState(''), q = qs[0];
+    // the filter box (sections with many fields): hides the cards that don't match, without redrawing them
+    useEffect(function () {
+      var box = ref.current; if (!box) return;
+      var v = q.trim().toLowerCase();
+      Array.prototype.forEach.call(box.children, function (c) { c.hidden = !!v && (c.getAttribute('data-q') || '').indexOf(v) < 0; });
+    });
+    var list = el('div', { ref: ref, className: 'ci-pf-list' });
+    if (props.fields.length < 6) return el(FieldsCards, { list: list, refB: ref, props: props, t: t });
+    return el('div', null,
+      el(C.TextControl, { type: 'search', label: 'Filter this section’s wording', hideLabelFromVision: true, placeholder: 'Filter ' + props.fields.length + ' fields…', value: q, onChange: qs[1], __nextHasNoMarginBottom: true }),
+      el(FieldsCards, { list: list, refB: ref, props: props, t: t }));
+  }
+  function FieldsCards(o) {
+    var ref = o.refB, props = o.props, t = o.t;
     useEffect(function () {
       var box = ref.current; if (!box || box.contains(box.ownerDocument.activeElement)) return;
       box.innerHTML = '';
       props.fields.forEach(function (f) {
         var card = document.createElement('div'); card.className = 'ci-pf';
+        if (SHARED_FROM[f.k]) { // shown here from another page: say where it's edited
+          var sh = document.createElement('div'); sh.className = 'ci-pf-h'; sh.textContent = f.k.slice(f.k.indexOf('|') + 1); card.appendChild(sh);
+          var sp = document.createElement('p'); sp.className = 'ci-pf-d'; sp.appendChild(document.createTextNode('Shared with the ' + SHARED_FROM[f.k].page + ' page, and edited there so both stay the same. '));
+          if (SHARED_FROM[f.k].edit) { var sa = document.createElement('a'); sa.href = SHARED_FROM[f.k].edit; sa.target = '_blank'; sa.rel = 'noopener'; sa.textContent = 'Edit it on ' + SHARED_FROM[f.k].page; sp.appendChild(sa); }
+          card.appendChild(sp); card.setAttribute('data-q', fieldText(f, '')); box.appendChild(card); return;
+        }
         var has = Object.prototype.hasOwnProperty.call(t, f.k);
         var name = f.k.slice(f.k.indexOf('|') + 1);
         var h = document.createElement('div'); h.className = 'ci-pf-h'; h.textContent = name;
         if (has) { var b = document.createElement('button'); b.type = 'button'; b.className = 'components-button is-link'; b.textContent = 'Original'; b.title = 'Go back to the theme’s wording'; b.onclick = function () { props.reset(f.k); }; h.appendChild(b); }
         card.appendChild(h);
         if (typeof f.m === 'string') { var d = document.createElement('p'); d.className = 'ci-pf-d'; d.textContent = f.m; card.appendChild(d); }
+        if ((ED.sharedTo || {})[f.k]) { var so = document.createElement('p'); so.className = 'ci-pf-d'; so.textContent = 'Also shown on: ' + ED.sharedTo[f.k].join(', ') + '. Changes here show there too.'; card.appendChild(so); }
         var v = clone(has ? t[f.k] : f.d);
         var redraw = function () { box.innerHTML = ''; props.bump(); };
         var labs = window.CIFields.labels(f.m);
         if (/^Portfolio guide\|.* example$/.test(f.k)) labs = Object.assign({}, labs || {}, { hide: ((labs && labs.hide) || []).concat(PG_PAGE_KEYS), stages: { _: ['Code (don’t change)', 'Step name', 'Heading', 'Tips', '-', 'Highlights', '-'] } });
         card.appendChild(window.CIFields.editor(v, labs, f.html, function (nv) { props.set(f.k, nv); }, redraw, null, f.k));
+        card.setAttribute('data-q', fieldText(f, v));
         box.appendChild(card);
       });
     }, [JSON.stringify(t), props.fields.length, props.tick]);
-    return el('div', { ref: ref, className: 'ci-pf-list' });
+    return o.list;
   }
 
   /* ---------- The section block ---------- */
@@ -852,6 +878,57 @@
     if (be.getBlocks().some(function (b) { return b.name === 'ci/section'; })) d.removeEditorPanel('post-excerpt');
   });
 
+  /* Find wording (1.19.0): search every section on the page by label or words, and jump to the one that has it. */
+  (function () {
+    var PDSP = (wp.editor && wp.editor.PluginDocumentSettingPanel) || (wp.editPost && wp.editPost.PluginDocumentSettingPanel);
+    if (!wp.plugins || !PDSP) return;
+    wp.plugins.registerPlugin('ci-find-wording', {
+      render: function () {
+        var qs = useState(''), q = qs[0].trim().toLowerCase();
+        var blocks = data.useSelect(function (select) { return select('core/block-editor').getBlocks().filter(function (b) { return b.name === 'ci/section'; }); }, []);
+        if (!blocks.length) return null;
+        var hits = [];
+        if (q.length > 1) blocks.forEach(function (b) {
+          var t = b.attributes.t || {}, title = secTitle(b.attributes.s);
+          if (title.toLowerCase().indexOf(q) > -1) hits.push({ id: b.clientId, sec: title, f: '' });
+          keysFor(b.attributes.s).forEach(function (f) {
+            var v = Object.prototype.hasOwnProperty.call(t, f.k) ? t[f.k] : f.d;
+            if (fieldText(f, v).indexOf(q) > -1) hits.push({ id: b.clientId, sec: title, f: f.k.slice(f.k.indexOf('|') + 1) });
+          });
+        });
+        return el(PDSP, { name: 'ci-find-wording', title: 'Find wording' },
+          el(C.TextControl, { type: 'search', label: 'Words or a field name', value: qs[0], onChange: qs[1], __nextHasNoMarginBottom: true }),
+          q.length > 1 ? (hits.length ? el('ul', { className: 'ci-find-list' }, hits.slice(0, 40).map(function (h, i) {
+            return el('li', { key: i }, el(C.Button, { variant: 'link', onClick: function () { data.dispatch('core/block-editor').selectBlock(h.id); var n = document.querySelector('[data-block="' + h.id + '"]') || (document.querySelector('iframe[name="editor-canvas"]') && document.querySelector('iframe[name="editor-canvas"]').contentDocument.querySelector('[data-block="' + h.id + '"]')); if (n) n.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, h.sec), h.f ? el('span', { className: 'ci-pf-d' }, ' › ' + h.f) : null);
+          })) : el('p', { className: 'ci-pf-d' }, 'Nothing on this page matches. Header, footer and message wording is in Site Content › Header & footer.')) : el('p', { className: 'ci-pf-d' }, 'Finds the section that holds some wording, then opens it so you can edit it there or in its Wording panel.'));
+      }
+    });
+  })();
+
+  /* Search snippet (1.19.0): what search results and link previews show. Empty: the page's intro (its first section). */
+  (function () {
+    var PDSP = (wp.editor && wp.editor.PluginDocumentSettingPanel) || (wp.editPost && wp.editPost.PluginDocumentSettingPanel);
+    if (!wp.plugins || !PDSP) return;
+    wp.plugins.registerPlugin('ci-snippet', {
+      render: function () {
+        var info = data.useSelect(function (select) {
+          var ed = select('core/editor'), be = select('core/block-editor');
+          return {
+            page: ed.getCurrentPostType() === 'page' && be.getBlocks().some(function (b) { return b.name === 'ci/section'; }),
+            v: ((ed.getEditedPostAttribute('meta') || {})._ci_snippet) || ''
+          };
+        }, []);
+        if (!info.page) return null;
+        return el(PDSP, { name: 'ci-snippet', title: 'Search snippet' },
+          el(C.TextareaControl, {
+            label: 'Shown in search results and link previews', value: info.v, rows: 3, __nextHasNoMarginBottom: true,
+            help: info.v ? (info.v.length > 160 ? 'Search engines show about 160 characters; this is ' + info.v.length + '.' : 'Clear it to use the page’s intro again.') : 'Empty: the page’s intro (the text under its title) is used, and follows it when you change it.',
+            onChange: function (v) { data.dispatch('core/editor').editPost({ meta: { _ci_snippet: v } }); }
+          }));
+      }
+    });
+  })();
+
   /* After a page made of sections is saved (and published), take its snapshot (inc/snapshot.php): the published page opens
      in a hidden frame, draws itself as a visitor would see it, and stores that HTML so the server can print it. */
   var snapWasSaving = false, snapFrame = null;
@@ -918,7 +995,7 @@
   ['header', 'footer', 'page'].forEach(function (k) {
     reg('ci/' + k, {
       apiVersion: 3, title: k === 'page' ? 'Page content' : 'Site ' + k, category: 'careers-industry', icon: k === 'page' ? 'media-document' : 'admin-site', supports: { inserter: false, html: false },
-      edit: function () { return el('div', BE.useBlockProps({ className: 'ci-ed-card' }), el('span', { className: 'k' }, 'Theme'), el('h3', null, k === 'page' ? 'Page content' : 'Site ' + k), el('p', null, k === 'page' ? 'Each page’s sections appear here.' : 'Menus are in Appearance › Menus; footer wording in Appearance › Footer.')); },
+      edit: function () { return el('div', BE.useBlockProps({ className: 'ci-ed-card' }), el('span', { className: 'k' }, 'Theme'), el('h3', null, k === 'page' ? 'Page content' : 'Site ' + k), el('p', null, k === 'page' ? 'Each page’s sections appear here.' : 'Menus are in Site Content › Menus; header, footer and message wording in Site Content › Header & footer.')); },
       save: function () { return null; }
     });
   });

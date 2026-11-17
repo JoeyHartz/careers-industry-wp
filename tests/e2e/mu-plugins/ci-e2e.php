@@ -168,6 +168,16 @@ add_action(
 				},
 			]
 		);
+		// A site page's id by its view name (home, partners, contact…).
+		register_rest_route(
+			'ci-e2e/v1',
+			'/page/(?P<view>[a-z-]+)',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => fn( WP_REST_Request $r ) => new WP_REST_Response( [ 'id' => (int) ( ( (array) get_option( 'ci_pages', [] ) )[ $r['view'] ] ?? 0 ) ] ),
+			]
+		);
 		// Clear the per-connection and per-address rate limits, so test runs can be repeated within the hour.
 		register_rest_route(
 			'ci-e2e/v1',

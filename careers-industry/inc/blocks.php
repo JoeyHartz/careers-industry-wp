@@ -31,7 +31,7 @@ add_action(
 		if ( is_admin() && ! wp_script_is( 'ci-qr', 'registered' ) ) {
 			wp_register_script( 'ci-qr', ci_asset( 'assets/js/qr.js' )[0], [], ci_asset( 'assets/js/qr.js' )[1], true ); // QR blocks in the portfolio guide
 		}
-		wp_register_script( 'ci-editor', ci_asset( 'assets/js/editor.js' )[0], [ 'wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-data', 'wp-editor', 'ci-site-lib', 'ci-fields' ] + ( is_admin() ? [ 8 => 'ci-qr' ] : [] ), ci_asset( 'assets/js/editor.js' )[1], true );
+		wp_register_script( 'ci-editor', ci_asset( 'assets/js/editor.js' )[0], [ 'wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-data', 'wp-editor', 'wp-plugins', 'ci-site-lib', 'ci-fields' ] + ( is_admin() ? [ 9 => 'ci-qr' ] : [] ), ci_asset( 'assets/js/editor.js' )[1], true );
 
 		register_block_type(
 			'ci/header',
@@ -127,8 +127,8 @@ function ci_phead( $eyebrow, $title, $lede = '' ) {
 
 function ci_render_page_area() {
 	if ( is_404() ) {
-		return '<main id="view" class="ci-generic" tabindex="-1">' . ci_phead( 'Not found', 'Page not found', 'That page moved or never existed. Try one of these instead.' )
-			. '<div class="wrap" style="padding-bottom:96px;display:flex;flex-wrap:wrap;gap:10px"><a class="btn hot" href="' . esc_url( ci_page_url( 'jobs' ) ) . '">Jobs &amp; Internships <span class="arr" aria-hidden="true">→</span></a><a class="btn" href="' . esc_url( ci_page_url( 'events' ) ) . '">Events <span class="arr" aria-hidden="true">→</span></a><a class="btn solid" href="' . esc_url( home_url( '/' ) ) . '">Home</a></div></main>';
+		return '<main id="view" class="ci-generic" tabindex="-1">' . ci_phead( ci_t( 'Not found|Eyebrow', 'Not found' ), ci_t( 'Not found|Heading', 'Page not found' ), ci_t( 'Not found|Text', 'That page moved or never existed. Try one of these instead.' ) )
+			. '<div class="wrap" style="padding-bottom:96px;display:flex;flex-wrap:wrap;gap:10px"><a class="btn hot" href="' . esc_url( ci_page_url( 'jobs' ) ) . '">' . esc_html( ci_t( 'Not found|Button 1', 'Jobs & Internships' ) ) . ' <span class="arr" aria-hidden="true">→</span></a><a class="btn" href="' . esc_url( ci_page_url( 'events' ) ) . '">' . esc_html( ci_t( 'Not found|Button 2', 'Events' ) ) . ' <span class="arr" aria-hidden="true">→</span></a><a class="btn solid" href="' . esc_url( home_url( '/' ) ) . '">' . esc_html( ci_t( 'Not found|Button 3', 'Home' ) ) . '</a></div></main>';
 	}
 	if ( is_singular() ) {
 		$post = get_queried_object();

@@ -22,10 +22,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 const CI_SNAP_META = '_ci_snapshot';
 const CI_SNAP_MAX  = 2 * MB_IN_BYTES;
 
-/** What a snapshot must match to be printed: the page's content, title and excerpt. */
+/** What a snapshot must match to be printed: the page's content, title and excerpt, and wording it shows from another page. */
 function ci_snapshot_sig( $post ) {
 	$post = get_post( $post );
-	return $post ? md5( $post->post_content . '|' . $post->post_title . '|' . $post->post_excerpt ) : '';
+	if ( ! $post ) {
+		return '';
+	}
+	$shared = function_exists( 'ci_shared_text_for' ) ? ci_shared_text_for( $post ) : [];
+	return md5( $post->post_content . '|' . $post->post_title . '|' . $post->post_excerpt . ( $shared ? '|' . wp_json_encode( $shared ) : '' ) );
 }
 
 /** Who may take snapshots. */

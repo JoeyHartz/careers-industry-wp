@@ -28,7 +28,7 @@ All live data comes from the companion plugin, **Careers & Industry Core**: jobs
 
 Every page holds one *Careers & Industry section* block that draws that page.
 
-- **Heading and intro:** the **page title** is the big heading. The **excerpt** is the intro under it.
+- **Heading and intro:** the **page title** is the big heading. The intro under it is part of the page's first section; the excerpt follows it automatically (for search results and link previews) unless a **Search snippet** is set in the page's settings panel.
 - **Adding other pages:** any page you add without the block (e.g. a privacy notice) uses the site's heading style plus your own content.
 
 | Section | Page (slug) | Data |
@@ -54,6 +54,10 @@ Every page is edited in the block editor (Pages › the page):
 - **Each page is a list of sections** ("Careers & Industry section" blocks) that look the way they do on the site. Click any heading, paragraph, button or list item to change it in place. Select a section to see its side panel: lists (add, reorder, remove), links, and text that only shows sometimes (empty states, confirmation messages). **Original** puts a field back to the theme's wording.
 - **Sections** can be moved, removed or added from the block inserter: any page's sections, plus a plain **Text section** (eyebrow, heading, text, optional button) that can be used as often as you like. Numbered eyebrows (2.1, 2.2…) renumber themselves.
 - **The big page heading is the page title**; type in it. The intro under it is part of the heading section.
+- **Finding wording:** the page's settings panel has **Find wording**: type a few words or a field name to list the sections that hold it, and click one to jump to it. A section's **Wording** panel has a filter box when it has many fields.
+- **Wording shared between pages** (the partnership options on Home and Partner with us; the sponsored-studio projects on Partner with us, Community and Exhibitions) is edited on **Partner with us**. On the other pages its panel says so and links there, and those pages show the Partner with us wording.
+- **Search snippet:** what search results and link previews show. Empty, it's the page's intro.
+- **Resume template button:** shown on the Resume guide's last step once **Last step › Template link** is set (for example to a PDF in the Media Library).
 - **Portfolio guide:** each step is a **Guide step** block inside the guide section: edit it in place, reorder, add or remove steps. The "design type's own process steps" block marks where each type's process goes. The example portfolio beside the steps is editable in place too; choose which design type to show (and Website or PDF) in the guide section's side panel. Its example pages are drawn from layout data (since 1.12.0); if they ever look wrong, Careers & Industry › Settings › **Guides** switches back to the original drawing.
 - **Portfolio guide › Edit layouts:** press **Edit layouts** above the Portfolio guide section (or in its side panel) to open the layout editor. Pick the design type, Website or PDF, and a page at the top (or from the thumbnails on the left).
   - **Moving:** click a block to select it (Shift-click for more), drag it to move it, and drag a handle to resize it; it snaps to an 8-unit grid, the page's edges, margins and center, and the other blocks (hold Alt to turn snapping off). Arrow keys nudge by 1 (Shift: 8), Tab goes through the blocks, and Ctrl+Z / Ctrl+Shift+Z undo and redo. The right panel has exact position and size, **Bring forward** / **Send back**, **Lock** and **Hide**; with several blocks selected, align and space them evenly.
@@ -82,7 +86,7 @@ Every page is edited in the block editor (Pages › the page):
   - **Layout** tab: drag sections (or use the arrows) to reorder them, untick **Show** to hide one, choose one or two columns (tick **Side column** on the sections that go on the right), and pick spacing and type size. Name and contact always come first; **Back to the original layout** undoes it. On phones, two columns show as one.
   - **Done** applies everything to the page draft (publish the page to make it live); **Cancel**, × or Escape ask before discarding.
 - **Header and footer menus:** Appearance › Menus (*Main navigation*: top-level items are the menu buttons, their Description is the panel heading, child Descriptions are the line under each link, and the CSS class `see-all` marks the "see everything" link; *Footer columns*; *Footer: Elsewhere*).
-- **Footer wording:** Appearance › Footer.
+- **Header, footer, page-not-found and message wording:** Site Content › Header & footer (Appearance › Header & footer without the Core plugin). It has a search box.
 - Collections, events, advising and the job board have their own screens in the Core plugin.
 
 **Dated copy to update each year:** the spring fair date and time (Fairs & Events page, the fair section's side panel), the Expo season, the Portfolio Review Night line on the Resume and Portfolio pages, the "Proposals due" labels, and the fair dates on the Employers and Community tiles.

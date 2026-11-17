@@ -164,3 +164,8 @@
 .ge-modal .ge-item { display: grid; gap: 6px; padding: 8px 0; border-bottom: 1px solid #eee; }
 .ge-modal .ge-item > .components-button { justify-self: end; }
 .ge-modal .ge-copyfrom { display: grid; gap: 6px; margin: 8px 0; }
+
+/* Find wording (document panel) */
+.ci-find-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.ci-find-list li { margin: 0 0 6px; }
+.ci-find-list .components-button.is-link { text-align: left; }
