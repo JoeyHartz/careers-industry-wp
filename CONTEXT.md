@@ -1,0 +1,50 @@
+# Careers & Industry
+
+The website of Industry Relations & Careers, School of Art & Design, University of Illinois Urbana-Champaign: events, jobs, advising and accounts for students, faculty, partners and alumni.
+
+## Events
+
+**Webtools calendar**:
+The university calendar (calendars.illinois.edu) that is the single source of the site's events. Staff create and edit events there, not on the site.
+_Avoid_: feed, ICS, calendar (on its own)
+
+**Event**:
+One dated occurrence from the Webtools calendar. Each date of a recurring series is a separate Event.
+_Avoid_: series, listing
+
+## Portfolio reviews
+
+**Review Event**:
+An Event that the site files under Portfolio Reviews, through its Webtools category or a staff override. Each one has its own page where reviewers offer times and students book them.
+_Avoid_: review night, portfolio review (on its own)
+
+**Reviewer**:
+A faculty member, partner or alumnus/alumna who volunteers to review portfolios at a specific Review Event. They may or may not hold a site account.
+_Avoid_: mentor, volunteer, critic
+
+**Availability**:
+The slots of one Review Event that a Reviewer offers to students.
+_Avoid_: hours, schedule
+
+**Slot**:
+A fixed-length block of time within a Review Event. Staff set the length and gap for each Review Event.
+_Avoid_: time, appointment
+
+**Review Session**:
+One student meeting one Reviewer for one Slot. A student usually has one Review Session per Review Event.
+_Avoid_: appointment, booking, review, meeting
+
+**Expertise Area**:
+An entry in a staff-maintained list of disciplines and portfolio goals (e.g. UI/UX, Packaging, internship-ready). Reviewers pick theirs and students match on them.
+_Avoid_: tag, skill, specialty
+
+**Event Format**:
+Whether a Review Event is in-person, virtual or hybrid.
+
+**Reviewer Mode**:
+Whether a Reviewer at a hybrid Review Event takes part in the room or on Zoom.
+_Avoid_: format (for a Reviewer)
+
+## Distinctions
+
+- A **Review Session** is not an **advising appointment**. Advising is a one-on-one with Careers staff, booked from the adviser's own hours. Review Sessions happen only within a Review Event.
