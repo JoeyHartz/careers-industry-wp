@@ -47,6 +47,42 @@ test('the home page: rising headline, the year-by-year meter and the stacking ca
   }
 });
 
+test('the stacking cards look as the site drew them and stay inside their section (1.32.1)', async ({ page, browser, baseURL }) => {
+  await admin(page);
+  const home = await makePage(page, await conv(page.request, 'home'));
+  // the partners page: beside its heading (as the home page's cards were converted before 1.32.1)
+  const partners = await makePage(page, await conv(page.request, 'partners'));
+  try {
+    const v = await (await browser.newContext({ baseURL, viewport: { width: 1280, height: 900 } })).newPage();
+    const errs = watchErrors(v);
+    for (const [pg, aside] of [[home, false], [partners, true]]) {
+      await v.goto(pg.link);
+      const cards = v.locator('.stack .scard');
+      await expect(cards).toHaveCount(5);
+      // the site's card: its text in one column, its button beside it, sticking a little lower than the last
+      expect(await cards.evaluateAll((cs) => cs.map((c) => [getComputedStyle(c).position, getComputedStyle(c).flexDirection, !!c.querySelector(':scope > .tx > h3'), !!c.querySelector(':scope > a.btn.solid'), getComputedStyle(c.querySelector('.tm')).textTransform]))).toEqual(Array(5).fill(['sticky', 'row', true, true, 'uppercase']));
+      expect(await v.locator('.stack').evaluate((s) => s.classList.contains('stack-aside'))).toBe(aside);
+      if (!aside) await expect(v.locator('.ci-band.is-style-band-navy .stack')).toHaveCount(1); // the home page's navy band
+      await v.locator('.stack .scard').first().locator('a.btn').click({ trial: true });
+      // scrolled past: the last card ends inside the stack, and what follows starts below it
+      await scrollTo(v, '.stack .scard:last-child');
+      for (let i = 0; i < 8; i++) { await v.mouse.wheel(0, 150); await v.waitForTimeout(25); }
+      await v.waitForTimeout(500);
+      const r = await v.evaluate(() => {
+        const s = document.querySelector('.stack'), last = s.lastElementChild.getBoundingClientRect(), sec = s.closest('.alignwide, .alignfull');
+        const top = sec.closest('.alignfull') || sec, next = top.nextElementSibling;
+        return { stack: s.getBoundingClientRect().bottom, last: last.bottom, next: next ? next.getBoundingClientRect().top : Infinity };
+      });
+      expect(r.last).toBeLessThanOrEqual(r.stack + 1);
+      expect(r.next).toBeGreaterThanOrEqual(r.stack);
+    }
+    expect(errs).toEqual([]);
+    await v.context().close();
+  } finally {
+    for (const pg of [home, partners]) await drop(page, pg);
+  }
+});
+
 test('partners and credit: the timeline draws, drawn art stands in for placeholders, figures count, steps light up', async ({ page, browser, baseURL }) => {
   await admin(page);
   const partners = await makePage(page, await conv(page.request, 'partners'));

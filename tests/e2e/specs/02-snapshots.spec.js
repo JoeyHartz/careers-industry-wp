@@ -15,6 +15,9 @@ test('rebuilding every snapshot gives visitors real content without JavaScript',
   const h = { 'X-WP-Nonce': (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
   // a new page made only of sections (before 1.28.0 it drew nothing, and its snapshot failed)
   const mine = await (await page.request.post('/wp-json/wp/v2/pages', { headers: h, data: { title: 'Sections only ' + Date.now(), status: 'publish', content: '<!-- wp:ci/section {"s":"credit.faq"} /-->\n\n<!-- wp:ci/section {"s":"partners.levels"} /-->' } })).json();
+  // a page whose only live part draws nothing (no community partners yet), as a converted Community page: before
+  // 1.32.1 its snapshot was refused as empty
+  const quiet = await (await page.request.post('/wp-json/wp/v2/pages', { headers: h, data: { title: 'Quiet feature ' + Date.now(), status: 'publish', content: '<!-- wp:paragraph -->\n<p>Partners soon.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:ci/section {"s":"community.partners","c":true} /-->' } })).json();
   try {
     await page.goto('/wp-admin/themes.php?page=ci-snapshots');
     // the account pages never get one
@@ -41,8 +44,10 @@ test('rebuilding every snapshot gives visitors real content without JavaScript',
     expect(own).toContain('class="ci-native"');
     expect(own).toContain('faq-item');
     expect(own).toContain('class="tiers"');
+    expect(await serverMain(request, new URL(quiet.link).pathname)).toContain('Partners soon.');
   } finally {
     await page.request.delete('/wp-json/wp/v2/pages/' + mine.id + '?force=true', { headers: h });
+    await page.request.delete('/wp-json/wp/v2/pages/' + quiet.id + '?force=true', { headers: h });
   }
 });
 
