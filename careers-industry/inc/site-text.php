@@ -4,7 +4,8 @@
  *
  * The default wording stays in the code next to where it's used (site.js T()/TD(), PHP ci_t()); tools/site-text.js
  * collects it into inc/site-text.json. Page wording is saved in each page's section blocks (sections.php). The
- * footer's wording is saved in the option ci_site_text and edited in Site Content › Header & footer, along with the header buttons, the page-not-found page and the site's messages.
+ * page-not-found page's and the site's messages' wording is saved in the option ci_site_text and edited in Site Content ›
+ * Site messages. The header and footer are template parts (parts.php).
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -191,15 +192,15 @@ function ci_text_save( array $changes ) {
 	return $n;
 }
 
-/* ---------- Site Content › Header & footer (Appearance without the plugin) ---------- */
+/* ---------- Site Content › Site messages (Appearance without the plugin) ---------- */
 add_action(
 	'admin_menu',
 	function () {
 		// With the Core plugin, the footer sits in Site Content next to Menus; otherwise under Appearance.
 		if ( ! empty( $GLOBALS['admin_page_hooks']['cic-content'] ) ) {
-			add_submenu_page( 'cic-content', 'Header, footer & messages', 'Header & footer', 'edit_theme_options', 'ci-footer', 'ci_footer_page' );
+			add_submenu_page( 'cic-content', 'Site messages', 'Site messages', 'edit_theme_options', 'ci-footer', 'ci_footer_page' );
 		} else {
-			add_theme_page( 'Header, footer & messages', 'Header & footer', 'edit_theme_options', 'ci-footer', 'ci_footer_page' );
+			add_theme_page( 'Site messages', 'Site messages', 'edit_theme_options', 'ci-footer', 'ci_footer_page' );
 		}
 	},
 	20
@@ -233,22 +234,23 @@ add_action(
 		exit;
 	}
 );
-/** Wording that isn't part of any page, edited on the Header, footer & messages screen: group => heading. */
+/** Wording that isn't part of any page, edited on the Site messages screen: group => heading. (The header and footer are template parts: parts.php.) */
 const CI_SITEWIDE_TEXT = [
-	'Header & footer' => 'Header and footer',
-	'Not found'       => 'Page not found',
-	'Messages'        => 'Messages (pop-ups and status lines)',
+	'Not found' => 'Page not found',
+	'Messages'  => 'Messages (pop-ups and status lines)',
 ];
 function ci_text_sitewide( $key ) {
 	return isset( CI_SITEWIDE_TEXT[ strstr( (string) $key, '|', true ) ] );
 }
 function ci_footer_page() {
 	$saved = ci_text_saved();
-	echo '<div class="wrap ci-sitewide"><h1>Header, footer &amp; messages</h1>';
+	echo '<div class="wrap ci-sitewide"><h1>Site messages</h1>';
 	if ( isset( $_GET['saved'] ) ) {
 		echo '<div class="notice notice-success is-dismissible"><p>Saved.</p></div>';
 	}
-	echo '<p style="max-width:720px">Wording that isn’t part of a single page: the header buttons, the band above the footer and the footer, the page-not-found page, and the short messages the site shows (for example after saving a job). Links in the header and footer are in <a href="' . esc_url( admin_url( 'nav-menus.php' ) ) . '">Menus</a>; each page’s own wording is edited on that page. Leave a box empty to use the original wording.</p>';
+	$part = fn( $slug ) => admin_url( 'site-editor.php?postType=wp_template_part&postId=' . rawurlencode( get_stylesheet() . '//' . $slug ) . '&canvas=edit' );
+	echo '<p style="max-width:720px">Wording that isn’t part of a single page: the page-not-found page, and the short messages the site shows (for example after saving a job). Each page’s own wording is edited on that page. Leave a box empty to use the original wording.</p>';
+	echo '<p style="max-width:720px"><strong>The header and footer</strong> are edited in the Site Editor: <a href="' . esc_url( $part( 'header' ) ) . '">Header</a> · <a href="' . esc_url( $part( 'footer' ) ) . '">Footer</a>. Their links are in <a href="' . esc_url( admin_url( 'nav-menus.php' ) ) . '">Menus</a>.</p>';
 	echo '<p><label class="screen-reader-text" for="ci-sw-q">Find wording</label><input type="search" id="ci-sw-q" class="regular-text" placeholder="Find wording…"> <span class="description" id="ci-sw-n"></span></p>';
 	echo '<form method="post">';
 	wp_nonce_field( 'ci_footer_save' );

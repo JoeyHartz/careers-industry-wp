@@ -212,6 +212,24 @@ function ci_front_data() {
 		'nonce'  => wp_create_nonce( 'wp_rest' ),
 		'home'   => home_url( '/' ),
 	];
+	// Quick find's pages: the main navigation menu's links (the built-in list in site.js when no menu is set)
+	$tree = ci_menu_tree( 'ci-main' );
+	if ( $tree ) {
+		$pal  = [ [ 'Home', 'home', home_url( '/' ) ] ];
+		$seen = [ trailingslashit( home_url( '/' ) ) => true ];
+		$walk = function ( $nodes ) use ( &$walk, &$pal, &$seen ) {
+			foreach ( $nodes as $n ) {
+				$u = trailingslashit( strtok( $n['url'], '#' ) ?: $n['url'] );
+				if ( $n['url'] !== '' && $n['url'] !== '#' && empty( $seen[ $u ] ) ) {
+					$seen[ $u ] = true;
+					$pal[]      = [ ci_plain( $n['label'] ), $n['view'], $n['url'] ];
+				}
+				$walk( $n['kids'] );
+			}
+		};
+		$walk( array_merge( ...array_map( fn( $t ) => $t['kids'] ?: [ $t ], $tree ) ) );
+		$data['palPages'] = $pal;
+	}
 	if ( is_singular() && ! is_front_page() ) {
 		$p            = get_queried_object();
 		$data['page'] = [

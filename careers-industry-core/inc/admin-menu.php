@@ -353,7 +353,7 @@ function cic_dashboard_edit() {
 		echo '<a href="' . esc_url( get_edit_post_link( $id, 'raw' ) ) . '">' . esc_html( get_the_title( $id ) ) . '</a>';
 	}
 	if ( current_user_can( 'edit_theme_options' ) ) {
-		echo '<a class="is-other" href="' . esc_url( admin_url( 'admin.php?page=ci-footer' ) ) . '">Header, footer &amp; messages</a><a class="is-other" href="' . esc_url( admin_url( 'nav-menus.php' ) ) . '">Menus</a>';
+		echo '<a class="is-other" href="' . esc_url( admin_url( 'admin.php?page=ci-footer' ) ) . '">Site messages</a><a class="is-other" href="' . esc_url( admin_url( 'site-editor.php?postType=wp_template_part' ) ) . '">Header &amp; footer</a><a class="is-other" href="' . esc_url( admin_url( 'nav-menus.php' ) ) . '">Menus</a>';
 	}
 	if ( current_user_can( 'manage_options' ) ) {
 		echo '<a class="is-other" href="' . esc_url( cic_admin_url( 'cic-settings', 'email' ) ) . '">Emails</a>';

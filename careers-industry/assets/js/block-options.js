@@ -2,7 +2,7 @@
  * - Removes core block styles that don't fit the design system (the theme's own are registered in PHP).
  * - Adds to every block's Advanced panel: Reveal on scroll; and for buttons, Magnetic and No arrow. They're applied
  *   when the page is drawn (inc/block-styles.php), so saved block markup never changes.
- * - Registers the Breadcrumbs block's editor view.
+ * - Registers the Breadcrumbs block's editor view, and the site header and footer blocks' settings (1.24.0).
  * - A "Preview in dark mode" switch in the page settings.
  */
 (function (wp) {
@@ -46,6 +46,35 @@
   wp.blocks.registerBlockType('ci/breadcrumbs', {
     edit: function (p) { return el('div', BE.useBlockProps(), el(wp.serverSideRender, { block: 'ci/breadcrumbs', attributes: {} })); },
     save: function () { return null; }
+  });
+
+  // The site header and footer (in the Header and Footer template parts): wording and which buttons show are settings
+  var PARTS = window.CI_PARTS || { text: {}, toggles: {} };
+  [['ci/header', 'Header', 'The menu panels are the Main navigation menu.'], ['ci/footer', 'Footer', 'The columns are the Footer columns and Elsewhere menus.']].forEach(function (x) {
+    var name = x[0];
+    wp.blocks.registerBlockType(name, {
+      apiVersion: 3, title: 'Site ' + x[1].toLowerCase(), category: 'careers-industry', icon: 'admin-site', supports: { inserter: false, html: false },
+      edit: function (p) {
+        var a = p.attributes;
+        return el(Fragment, null,
+          el(BE.InspectorControls, null,
+            el(C.PanelBody, { title: 'Show', initialOpen: true },
+              (PARTS.toggles[name] || []).map(function (t) {
+                return el(C.ToggleControl, { key: t[0], label: t[1], checked: a[t[0]] !== false, onChange: function (v) { var o = {}; o[t[0]] = v; p.setAttributes(o); }, __nextHasNoMarginBottom: true });
+              }),
+              el('p', null, x[2] + ' ', el('a', { href: PARTS.menus, target: '_blank', rel: 'noopener' }, 'Edit menus'))
+            ),
+            el(C.PanelBody, { title: 'Wording', initialOpen: true },
+              (PARTS.text[name] || []).map(function (t) {
+                return el(C.TextControl, { key: t[0], label: t[1], value: a[t[0]] || t[2], onChange: function (v) { var o = {}; o[t[0]] = v === t[2] ? '' : v; p.setAttributes(o); }, help: a[t[0]] ? null : 'The original wording.', __nextHasNoMarginBottom: true });
+              })
+            )
+          ),
+          el('div', BE.useBlockProps({ className: 'ci-part-preview' }), el(C.Disabled, null, el(wp.serverSideRender, { block: name, attributes: a, httpMethod: 'POST' })))
+        );
+      },
+      save: function () { return null; }
+    });
   });
 
   // Preview in dark mode: the canvas switches; the site follows each visitor's own setting

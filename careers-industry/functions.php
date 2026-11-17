@@ -20,6 +20,7 @@ require_once CI_THEME_DIR . 'inc/block-styles.php';
 require_once CI_THEME_DIR . 'inc/shared-text.php';
 require_once CI_THEME_DIR . 'inc/guide-layout.php';
 require_once CI_THEME_DIR . 'inc/chrome.php';
+require_once CI_THEME_DIR . 'inc/parts.php';
 require_once CI_THEME_DIR . 'inc/blocks.php';
 require_once CI_THEME_DIR . 'inc/setup.php';
 require_once CI_THEME_DIR . 'inc/snapshot.php';
