@@ -92,3 +92,20 @@ test('the privacy guide has the plugin’s summary, and deleting the plugin keep
   // and the dry run removed nothing
   expect((await run(request, 'uninstall-off')).tables).toBe(10);
 });
+
+test('Portfolio review sign-ups are exported and erased by email, with or without an account', async ({ request }) => {
+  const email = 'rev.priv.' + Date.now() + '@example.com';
+  const ev = await (await request.get('/wp-json/ci-e2e/v1/rev-event')).json();
+  const r = await request.post('/wp-json/ci/v1/reviews/' + ev.id + '/reviewers', { data: { name: 'Pri Vacy', email, areas: ['Motion'], bio: 'Private bio text' } });
+  expect(r.status()).toBe(201);
+  const ex = await run(request, 'export', email);
+  expect(ex['rev_reviewers']).toHaveLength(1);
+  const all = JSON.stringify(ex['rev_reviewers']);
+  expect(all).toContain('Portfolio review sign-ups');
+  expect(all).toContain('Pri Vacy');
+  expect(all).toContain('Private bio text');
+  expect(all).not.toMatch(/[0-9a-f]{64}/); // the private link's token is a secret: never exported
+  const er = await run(request, 'erase', email);
+  expect(er['rev_reviewers'].items_removed).toBe(true);
+  expect((await run(request, 'export', email))['rev_reviewers']).toHaveLength(0);
+});

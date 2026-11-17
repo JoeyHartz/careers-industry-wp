@@ -6,6 +6,7 @@ const USERS = {
   editor: ['editor', 'editor-e2e-Pass1!'],
   contributor: ['contributor', 'contrib-e2e-Pass1!'],
   student: ['student', 'student-e2e-Pass1!'],
+  reviewer: ['reviewer', 'reviewer-e2e-Pass1!'],
 };
 
 /** Sign in through wp-login.php (NetID people too: Shibboleth can't run in CI). */

@@ -2,7 +2,7 @@
 // has its own page under Portfolio Reviews, and a public API that shows no people and no links.
 // Serial (one file, later describes may rely on earlier ones): the whole file must pass on a fresh site.
 const { test, expect } = require('@playwright/test');
-const { login, runCron, watchErrors } = require('../helpers');
+const { login, runCron, watchErrors, waitForMail, mail } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -107,6 +107,129 @@ test.describe('Review Event pages on a converted Reviews page', () => {
     } finally {
       if (child) await page.request.delete('/wp-json/wp/v2/pages/' + child.id + '?force=true', { headers: h });
       await page.request.post('/wp-json/wp/v2/pages/' + id, { headers: h, data: { content: before } });
+    }
+  });
+});
+
+/** The Portfolio Review Night page's address, its public details, and the REST route for its Reviewers. */
+async function nightEvent(page, request) {
+  const slug = await firstSlug(page);
+  const pub = await (await request.get('/wp-json/ci/v1/reviews/' + slug)).json();
+  return { slug, id: pub.id, start: pub.start, url: LIST + slug + '/', route: '/wp-json/ci/v1/reviews/' + pub.id + '/reviewers' };
+}
+
+test.describe('Reviewers', () => {
+  test.beforeEach(async ({ request }) => { await request.delete('/wp-json/ci-e2e/v1/limits'); });
+
+  test('an approved faculty member signs up in one click and is listed', async ({ page, request, browser, baseURL }) => {
+    const ev = await nightEvent(page, request);
+    await login(page, 'reviewer');
+    await page.goto(ev.url);
+    await page.locator('.rev-volunteer').click();
+    // prefilled from the account; the email can't be changed
+    await expect(page.locator('#rev-form [name=name]')).toHaveValue('Rae Viewer');
+    await expect(page.locator('#rev-form [name=email]')).toHaveValue('reviewer@illinois.edu');
+    await page.locator('#rev-form .chip', { hasText: 'UI/UX' }).click();
+    await page.locator('#rev-form .chip', { hasText: 'Packaging' }).click();
+    await page.locator('#rev-form [type=submit]').click();
+    await expect(page.locator('.rev-mine')).toContainText("You're reviewing");
+    await expect(page.locator('.rev-mine')).toContainText('UI/UX');
+    // still there after a reload
+    await page.reload();
+    await expect(page.locator('.rev-mine')).toContainText("You're reviewing");
+    // a student sees them listed, and the event's Expertise Areas now include theirs
+    const ctx = await browser.newContext({ baseURL });
+    const sp = await ctx.newPage();
+    await login(sp, 'student');
+    await sp.goto(ev.url);
+    await expect(sp.locator('.rev-reviewers')).toContainText('Rae Viewer');
+    await ctx.close();
+    const pub = await (await request.get('/wp-json/ci/v1/reviews/' + ev.slug)).json();
+    expect(pub.areas).toEqual(expect.arrayContaining(['UI/UX', 'Packaging']));
+    expect(pub.reviewers).toBeUndefined();
+    // the public route sends no people to a signed-out visitor
+    expect(JSON.stringify(pub)).not.toContain('Rae');
+  });
+
+  test('a reviewer without an account waits for approval', async ({ page, request, browser, baseURL }) => {
+    const ev = await nightEvent(page, request);
+    const email = 'pat.' + Date.now() + '@example.com';
+    await page.goto(ev.url);
+    await expect(page.locator('.rev-reviewers')).toHaveCount(0); // signed out: no list of people
+    await page.locator('.rev-volunteer').click();
+    await page.fill('#rev-form [name=name]', '<img src=x onerror=window.__x=1>Pat');
+    await page.fill('#rev-form [name=email]', email);
+    await page.locator('#rev-form .chip', { hasText: 'Branding' }).click();
+    await page.locator('#rev-form [type=submit]').click();
+    await expect(page.locator('.rev-thanks')).toContainText("Thanks: we'll email you");
+    await expect(page.locator('.rev-thanks img')).toHaveCount(0);
+    expect(await page.evaluate(() => window.__x)).toBeUndefined();
+    await runCron(request, 'cic_acct_mailq');
+    const m = await waitForMail(request, (x) => x.to.includes(email) && /Portfolio review/i.test(x.subject));
+    expect(m.subject).not.toMatch(/[\r\n]/);
+    expect(m.message).not.toContain('<img');
+    // not approved yet: a student doesn't see them
+    const ctx = await browser.newContext({ baseURL });
+    const sp = await ctx.newPage();
+    await login(sp, 'student');
+    await sp.goto(ev.url);
+    await expect(sp.locator('.rev-reviewers')).toContainText('Rae Viewer');
+    await expect(sp.locator('.rev-reviewers')).not.toContainText('Pat');
+    expect(await sp.evaluate(() => window.__x)).toBeUndefined();
+    await ctx.close();
+  });
+
+  test('line breaks in a name never reach the email headers', async ({ page, request }) => {
+    const ev = await nightEvent(page, request);
+    const email = 'crlf.' + Date.now() + '@example.com';
+    const r = await request.post(ev.route, { data: { name: 'Jo\r\nBcc: evil@example.com', email, areas: ['Motion'], bio: 'Hi\r\nBcc: evil@example.com' } });
+    expect(r.status()).toBe(201);
+    await runCron(request, 'cic_acct_mailq');
+    const all = await mail(request);
+    expect(all.some((x) => x.to.includes(email))).toBeTruthy();
+    expect(all.some((x) => /evil@example\.com/.test(x.to))).toBeFalsy();
+    expect(all.find((x) => x.to.includes(email)).subject).not.toMatch(/[\r\n]/);
+  });
+
+  test("the same email can't sign up twice", async ({ page, request }) => {
+    const ev = await nightEvent(page, request);
+    const data = { name: 'Dee Dupe', email: 'dupe.' + Date.now() + '@example.com', areas: ['Packaging'] };
+    expect((await request.post(ev.route, { data })).status()).toBe(201);
+    const again = await request.post(ev.route, { data });
+    expect(again.status()).toBe(400);
+    expect((await again.json()).code).toBe('cic_rev_dupe');
+    // the account's own email is the same one, too
+    await login(page, 'reviewer');
+    await page.goto(ev.url);
+    await expect(page.locator('.rev-mine')).toContainText("You're reviewing");
+  });
+
+  test('a bad sign-up reports the fields, and the hidden trap field is ignored', async ({ page, request }) => {
+    const ev = await nightEvent(page, request);
+    const bad = await request.post(ev.route, { data: { name: '', email: 'nope', areas: [] } });
+    expect(bad.status()).toBe(400);
+    const j = await bad.json();
+    expect(Object.keys(j.data.fields).sort()).toEqual(['areas', 'email', 'name']);
+    // a robot fills the trap: it looks like it worked, and nothing is saved
+    const email = 'bot.' + Date.now() + '@example.com';
+    const bot = await request.post(ev.route, { data: { name: 'Bot', email, areas: ['Motion'], website: 'http://spam.example' } });
+    expect(bot.status()).toBe(200);
+    const again = await request.post(ev.route, { data: { name: 'Bot', email, areas: ['Motion'] } });
+    expect(again.status()).toBe(201);
+  });
+
+  test('sign-up is closed in the last 24 hours', async ({ page, request }) => {
+    const ev = await nightEvent(page, request);
+    const shift = async (hours) => expect((await request.post('/wp-json/ci-e2e/v1/rev-shift/' + ev.id, { data: { hours } })).ok()).toBeTruthy();
+    try {
+      await shift(12);
+      const r = await request.post(ev.route, { data: { name: 'Late Lou', email: 'late.' + Date.now() + '@example.com', areas: ['Motion'] } });
+      expect(r.status()).toBe(400);
+      expect((await r.json()).code).toBe('cic_rev_closed');
+      await page.goto(ev.url);
+      await expect(page.locator('.rev-volunteer')).toHaveCount(0);
+    } finally {
+      await shift((ev.start - Date.now() / 1000) / 3600);
     }
   });
 });

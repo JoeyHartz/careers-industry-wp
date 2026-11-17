@@ -306,13 +306,13 @@ add_action(
 					$out   = [];
 					if ( 'export' === $r['what'] ) {
 						foreach ( apply_filters( 'wp_privacy_personal_data_exporters', [] ) as $id => $x ) {
-							if ( 0 === strpos( $id, 'cic-' ) ) {
+							if ( 0 === strpos( $id, 'cic-' ) || 0 === strpos( $id, 'rev_' ) ) {
 								$out[ $id ] = call_user_func( $x['callback'], $email, 1 )['data'];
 							}
 						}
 					} elseif ( 'erase' === $r['what'] ) {
 						foreach ( apply_filters( 'wp_privacy_personal_data_erasers', [] ) as $id => $x ) {
-							if ( 0 === strpos( $id, 'cic-' ) ) {
+							if ( 0 === strpos( $id, 'cic-' ) || 0 === strpos( $id, 'rev_' ) ) {
 								$out[ $id ] = call_user_func( $x['callback'], $email, 1 );
 							}
 						}
@@ -350,6 +350,35 @@ add_action(
 						$out = [ 'tables' => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE %s', $wpdb->esc_like( $wpdb->prefix . 'cic_' ) . '%' ) ) ];
 					}
 					return new WP_REST_Response( $out );
+				},
+			]
+		);
+		// The id of an upcoming Review Event (the privacy tests sign a Reviewer up to it).
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rev-event',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					global $wpdb;
+					$t = cic_rev_tables()['events'];
+					return new WP_REST_Response( [ 'id' => (string) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE status = 'active' AND start_ts > %d ORDER BY start_ts LIMIT 1", time() + 2 * DAY_IN_SECONDS ) ) ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				},
+			]
+		);
+		// Move a Review Event's start to now + N hours (the sign-up and booking windows are counted from it).
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rev-shift/(?P<id>[a-f0-9]{32})',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$start = time() + (int) round( (float) $r['hours'] * HOUR_IN_SECONDS );
+					$n     = $wpdb->update( cic_rev_tables()['events'], [ 'start_ts' => $start, 'end_ts' => $start + 2 * HOUR_IN_SECONDS ], [ 'id' => $r['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					return new WP_REST_Response( [ 'updated' => (int) $n, 'start' => $start ] );
 				},
 			]
 		);

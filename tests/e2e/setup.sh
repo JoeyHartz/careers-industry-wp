@@ -31,6 +31,8 @@ wp user create editor editor@example.com --role=editor --user_pass=editor-e2e-Pa
 wp user create contributor contributor@example.com --role=contributor --user_pass=contrib-e2e-Pass1! --first_name=Connie --last_name=Contributor
 wp user create student student@illinois.edu --role=ci_student --user_pass=student-e2e-Pass1! --first_name=Ada --last_name=Student --display_name="Ada Student"
 wp eval '$u = get_user_by( "login", "student" ); foreach ( [ "cic_major" => "id", "cic_grad_year" => (int) wp_date( "Y" ) + 1, "cic_onboarded" => time(), "cic_status" => "approved" ] as $k => $v ) update_user_meta( $u->ID, $k, $v ); if ( function_exists( "cic_record_agreement" ) ) cic_record_agreement( $u->ID );'
+wp user create reviewer reviewer@illinois.edu --role=ci_faculty --user_pass=reviewer-e2e-Pass1! --first_name=Rae --last_name=Viewer --display_name="Rae Viewer"
+wp eval '$u = get_user_by( "login", "reviewer" ); foreach ( [ "cic_onboarded" => time(), "cic_status" => "approved" ] as $k => $v ) update_user_meta( $u->ID, $k, $v ); if ( function_exists( "cic_record_agreement" ) ) cic_record_agreement( $u->ID );'
 
 # start the tests with an empty mailbox and debug log
 wp option delete ci_e2e_mail >/dev/null || true

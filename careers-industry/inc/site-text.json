@@ -1921,6 +1921,94 @@
    "d": "Get involved"
   },
   {
+   "k": "Review event|Areas label",
+   "d": "Feedback offered in"
+  },
+  {
+   "k": "Review event|Reviewer, waiting",
+   "d": "Thanks for signing up. Staff will look at it and email you."
+  },
+  {
+   "k": "Review event|Reviewer, not active",
+   "d": "Your sign-up for this event isn’t active. Write to Industry Relations if that’s a surprise."
+  },
+  {
+   "k": "Review event|Reviewer, closed",
+   "d": "Reviewer sign-up for this event has closed."
+  },
+  {
+   "k": "Review event|Volunteer button",
+   "d": "Volunteer to review"
+  },
+  {
+   "k": "Review event|Reviewers heading",
+   "d": "Who’s reviewing"
+  },
+  {
+   "k": "Review event|No reviewers yet",
+   "d": "No one has signed up yet."
+  },
+  {
+   "k": "Review event|Mode, Zoom",
+   "d": "On Zoom"
+  },
+  {
+   "k": "Review event|Mode, in the room",
+   "d": "In the room"
+  },
+  {
+   "k": "Review event|Form, mode",
+   "d": "Where will you be?"
+  },
+  {
+   "k": "Review event|Form, mode room",
+   "d": "In the room"
+  },
+  {
+   "k": "Review event|Form, mode zoom",
+   "d": "On Zoom"
+  },
+  {
+   "k": "Review event|Form, name",
+   "d": "Name *"
+  },
+  {
+   "k": "Review event|Form, email",
+   "d": "Email *"
+  },
+  {
+   "k": "Review event|Form, organization",
+   "d": "Organization"
+  },
+  {
+   "k": "Review event|Form, job title",
+   "d": "Job title"
+  },
+  {
+   "k": "Review event|Form, areas",
+   "d": "What can you give feedback on? *"
+  },
+  {
+   "k": "Review event|Form, bio",
+   "d": "A short bio"
+  },
+  {
+   "k": "Review event|Form, bio hint",
+   "d": "Students read this. 600 characters at most."
+  },
+  {
+   "k": "Review event|Form, public",
+   "d": "List my name publicly"
+  },
+  {
+   "k": "Review event|Form, submit",
+   "d": "Sign up"
+  },
+  {
+   "k": "Review event|Form, cancel",
+   "d": "Cancel"
+  },
+  {
    "k": "Review event|Format, virtual",
    "d": "On Zoom"
   },
@@ -1971,6 +2059,18 @@
   {
    "k": "Review event|How it works › 4",
    "d": "Afterward, tell us how it went in a short survey."
+  },
+  {
+   "k": "Review event|Reviewers eyebrow",
+   "d": "Reviewers"
+  },
+  {
+   "k": "Review event|Reviewers heading, big",
+   "d": "Review <i>portfolios</i>"
+  },
+  {
+   "k": "Review event|Reviewers intro",
+   "d": "Designers, partners and alumni give students feedback on their portfolios."
   },
   {
    "k": "Review event|About eyebrow",

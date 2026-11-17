@@ -198,6 +198,22 @@ $rev_schema = (string) file_get_contents( "$core/reviews/schema.php" );
 check( 'reviews: all five tables are defined', preg_match_all( "/'(events|reviewers|sessions|waitlist|answers)'\s*=>\s*\\\$wpdb->prefix \. 'cic_rev_/", $rev_schema ) === 5 );
 check( 'reviews: sync runs on a good fetch and hourly', strpos( (string) file_get_contents( "$core/reviews/events.php" ), "'update_option_cic_ev_stale'" ) !== false && strpos( (string) file_get_contents( "$core/reviews/events.php" ), "'cic_rev_hourly'" ) !== false );
 
+/* Portfolio reviews: Reviewer sign-up wording is cleaned (no line breaks into mail headers, only known Expertise Areas) */
+foreach ( [ 'cic_rev_line', 'cic_rev_reviewer_clean' ] as $fn ) lift( "$core/reviews/reviewers.php", $fn );
+[ $c, $e ] = cic_rev_reviewer_clean( [ 'name' => "Jo\r\nBcc: x@y", 'email' => 'jo@example.com', 'areas' => [ 'UI/UX', 'Nope' ], 'bio' => str_repeat( 'a', 700 ) ], [ 'UI/UX' ] );
+check( 'reviewer clean: no line breaks in name', strpbrk( $c['name'], "\r\n" ) === false );
+check( 'reviewer clean: unknown areas dropped', $c['areas'] === [ 'UI/UX' ] );
+check( 'reviewer clean: bio capped at 600', strlen( $c['bio'] ) === 600 );
+check( 'reviewer clean: a good sign-up has no errors', $e === [] );
+[ , $e ] = cic_rev_reviewer_clean( [ 'name' => '', 'email' => 'x', 'areas' => [] ], [ 'UI/UX' ] );
+check( 'reviewer clean: required fields reported', isset( $e['name'], $e['email'], $e['areas'] ) );
+[ $c, $e ] = cic_rev_reviewer_clean( [ 'name' => 'Jo', 'email' => 'jo@example.com', 'areas' => [ 'UI/UX' ] ], [ 'UI/UX' ], 'hybrid' );
+check( 'reviewer clean: hybrid needs a Reviewer Mode', isset( $e['mode'] ) );
+[ $c, $e ] = cic_rev_reviewer_clean( [ 'name' => 'Jo', 'email' => 'jo@example.com', 'areas' => [ 'UI/UX' ], 'mode' => 'room' ], [ 'UI/UX' ], 'virtual' );
+check( 'reviewer clean: a virtual event always uses Zoom', $c['mode'] === 'zoom' && ! isset( $e['mode'] ) );
+[ $c ] = cic_rev_reviewer_clean( [ 'name' => '<b>Jo</b>', 'email' => 'jo@example.com', 'areas' => [ 'UI/UX' ], 'org' => str_repeat( 'o', 200 ) ], [ 'UI/UX' ] );
+check( 'reviewer clean: markup stripped, lengths capped', $c['name'] === 'Jo' && strlen( $c['org'] ) === 120 && $c['mode'] === 'room' );
+
 /* The pages' sections (1.27.0): site.js keeps only the text section; every other is in the file inc/sections.php lists
    for its page, so ci_section_files() can load it. */
 $site_js = (string) file_get_contents( "$ROOT/careers-industry/assets/js/site.js" );

@@ -456,6 +456,49 @@ function cic_priv_groups() {
 		},
 	];
 
+	$g['rev_reviewers'] = [
+		'Portfolio review sign-ups',
+		function ( $email, $u ) use ( $wpdb ) {
+			if ( ! function_exists( 'cic_rev_tables' ) || ( ! $email && ! $u ) ) {
+				return [];
+			}
+			$rt    = cic_rev_tables();
+			$items = [];
+			// by email, or by account; the private link's token is a secret and is never exported
+			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT r.*, e.title AS event_title, e.start_ts FROM {$rt['reviewers']} r LEFT JOIN {$rt['events']} e ON e.id = r.event_id WHERE r.email = %s OR ( r.user_id > 0 AND r.user_id = %d ) ORDER BY r.id", $email, $u ? $u->ID : 0 ), ARRAY_A ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$items[] = [
+					'group_id'    => 'rev_reviewers',
+					'group_label' => 'Portfolio review sign-ups',
+					'item_id'     => 'rev-reviewer-' . $r['id'],
+					'data'        => cic_priv_pairs(
+						[
+							'Review Event'    => $r['event_title'] . ( $r['start_ts'] ? ' (' . wp_date( 'Y-m-d', (int) $r['start_ts'], cic_ev_tz() ) . ')' : '' ),
+							'Name'            => $r['name'],
+							'Email'           => $r['email'],
+							'Organization'    => $r['org'],
+							'Job title'       => $r['title'],
+							'Bio'             => $r['bio'],
+							'Expertise Areas' => implode( ', ', (array) json_decode( (string) $r['areas'], true ) ),
+							'Reviewer Mode'   => $r['mode'],
+							'Name listed'     => (bool) $r['public'],
+							'Status'          => $r['status'],
+							'Signed up'       => $r['created'],
+						]
+					),
+				];
+			}
+			return $items;
+		},
+		function ( $email, $u ) use ( $wpdb ) {
+			if ( ! function_exists( 'cic_rev_tables' ) || ( ! $email && ! $u ) ) {
+				return [ false, false, [] ];
+			}
+			$rt = cic_rev_tables();
+			$n  = (int) $wpdb->query( $wpdb->prepare( "DELETE FROM {$rt['reviewers']} WHERE email = %s OR ( user_id > 0 AND user_id = %d )", $email, $u ? $u->ID : 0 ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			return [ $n > 0, false, [] ];
+		},
+	];
+
 	$g['cic-email'] = [
 		'Emails from the site',
 		function ( $email, $u ) use ( $wpdb, $t ) {
@@ -596,7 +639,7 @@ add_action(
 		$status = (string) get_user_meta( $u->ID, 'cic_status', true );
 		$owns   = function_exists( 'cic_email_verified' ) && cic_email_verified( $u ) && ! in_array( $status, [ 'unverified', 'declined' ], true );
 		$groups = cic_priv_groups();
-		foreach ( [ 'cic-advising', 'cic-inquiries', 'cic-invites', 'cic-email', 'cic-submissions' ] as $id ) {
+		foreach ( [ 'cic-advising', 'cic-inquiries', 'cic-invites', 'rev_reviewers', 'cic-email', 'cic-submissions' ] as $id ) {
 			$groups[ $id ][2]( $owns ? $u->user_email : '', $u );
 		}
 	},
@@ -613,7 +656,7 @@ add_action(
 		wp_add_privacy_policy_content(
 			'Careers & Industry Core',
 			'<p><strong>Accounts.</strong> Students, faculty, partners and alumni who sign in have an account with their name, email address and the profile they fill in (major, graduation year, organization, a short bio and links). Resumes, portfolios and photos they upload are kept in a private folder that isn’t reachable from the web.</p>'
-			. '<p><strong>Forms.</strong> Advising requests and inquiries keep what was entered (name, email address, topic and message) so staff can reply. Event sign-ups keep who signed up for which event.</p>'
+			. '<p><strong>Forms.</strong> Advising requests and inquiries keep what was entered (name, email address, topic and message) so staff can reply. Event sign-ups keep who signed up for which event. Portfolio review sign-ups keep a Reviewer’s name, email address, organization, short bio and the areas they cover.</p>'
 			. '<p><strong>How long.</strong> The account activity log and sent emails are deleted after 90 days, declined account requests after 90 days, and unverified sign-ups after 7 days. Advising requests and inquiries are removed on the schedule set in Settings.</p>'
 			. '<p><strong>Your data.</strong> Anyone can ask for a copy of their data or for it to be erased (Tools › Export Personal Data and Erase Personal Data cover everything above). People can delete their own account from their account page.</p>'
 		);
