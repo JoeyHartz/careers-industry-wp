@@ -156,6 +156,9 @@ check( 'uninstall wipe: every post type (' . implode( ', ', array_diff( $types, 
 preg_match_all( "/^\t\t'(ci_[a-z]+)'\s*=>\s*\[/m", $acct, $rm ); // the roles list in cic_acct_install_roles()
 check( 'uninstall wipe: every role', $rm[1] && ! array_diff( $rm[1], $list( 'CIC_WIPE_ROLES' ) ) );
 
+check( 'uninstall wipe: removes a files folder only with this site\'s mark, never a link', strpos( $wipe, "is_file( \$d . '/.cic-private' )" ) !== false && strpos( $wipe, '! is_link( $d )' ) !== false && strpos( (string) file_get_contents( "$core/accounts/files.php" ), "'/.cic-private'" ) !== false );
+check( 'uninstall wipe: option patterns are the plugin\'s own prefixes', strpos( $wipe, "'\\_transient\\_%cic" ) === false && strpos( $wipe, "'cic\\_%'" ) !== false );
+
 /* Personal data: every exporter group can also be erased (each group is [ label, export, erase ]). */
 $priv = (string) file_get_contents( "$core/privacy.php" );
 preg_match_all( "/\\\$g\['(cic-[a-z]+)'\] = \[/", $priv, $gm );

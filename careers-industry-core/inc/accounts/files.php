@@ -24,6 +24,20 @@ const CIC_FILE_SLOTS = [
 	],
 ];
 
+/** What a site writes into the private folder it uses (a hash of its address). */
+function cic_private_dir_mark() {
+	return 'careers-industry-core ' . md5( (string) get_option( 'siteurl' ) );
+}
+/* Sites that had a private folder before 1.26: mark and record it once. */
+add_action(
+	'admin_init',
+	function () {
+		if ( ! get_option( 'cic_private_dir_used' ) ) {
+			cic_private_dir();
+		}
+	}
+);
+
 /** The private folder (created on first use). Define CIC_PRIVATE_DIR in wp-config.php to choose another place. */
 function cic_private_dir() {
 	static $dir = null;
@@ -51,6 +65,15 @@ function cic_private_dir() {
 			}
 			if ( ! file_exists( $c . '/index.php' ) ) {
 				@file_put_contents( $c . '/index.php', "<?php // Silence.\n" );
+			}
+			// Mark the folder as this site's, and remember which it is: deleting the plugin with "Also delete all of its
+			// data" removes only a folder carrying this mark (uninstall-wipe.php), never another site's or a shared one.
+			$mark = cic_private_dir_mark();
+			if ( ! file_exists( $c . '/.cic-private' ) ) {
+				@file_put_contents( $c . '/.cic-private', $mark );
+			}
+			if ( get_option( 'cic_private_dir_used' ) !== $c && (string) @file_get_contents( $c . '/.cic-private' ) === $mark ) {
+				update_option( 'cic_private_dir_used', $c, false );
 			}
 			return $dir = $c;
 		}

@@ -4,17 +4,18 @@
 const { test, expect } = require('@playwright/test');
 const { login } = require('../helpers');
 
-const setup = async (request) => (await request.post('/wp-json/ci-e2e/v1/privacy/setup')).json();
+const setup = async (request, kind) => (await request.post('/wp-json/ci-e2e/v1/privacy/setup' + (kind ? '?kind=' + kind : ''))).json();
 const run = async (request, what, email) => (await request.post('/wp-json/ci-e2e/v1/privacy/run?what=' + what + '&email=' + encodeURIComponent(email || ''))).json();
 
 test('export finds everything the plugin keeps about a person, without secrets', async ({ request }) => {
   const p = await setup(request);
   const ex = await run(request, 'export', p.email);
-  for (const g of ['cic-account', 'cic-consent', 'cic-files', 'cic-signups', 'cic-jobs', 'cic-advising', 'cic-inquiries', 'cic-email', 'cic-log']) {
+  for (const g of ['cic-account', 'cic-consent', 'cic-files', 'cic-signups', 'cic-jobs', 'cic-advising', 'cic-email', 'cic-log']) {
     expect(ex[g], g).toHaveLength(1);
   }
+  expect(ex['cic-inquiries'], 'inquiries, the one in the Trash too').toHaveLength(2);
   const all = JSON.stringify(ex);
-  for (const s of ['Industrial design student', '217-555-0100', 'Pat-Resume.pdf', 'Portfolio Review Night', 'job-abc', 'Please look at my resume', 'Hello there', 'Your request']) expect(all, s).toContain(s);
+  for (const s of ['Industrial design student', '217-555-0100', 'Pat-Resume.pdf', 'Portfolio Review Night', 'job-abc', 'Please look at my resume', 'Hello there', 'An older message, in the Trash', 'Your request']) expect(all, s).toContain(s);
   // secrets are never exported, and files are listed, not copied out
   expect(all).not.toContain('SECRET-2FA-XYZ');
   expect(all).not.toContain('%PDF');
@@ -32,7 +33,8 @@ test('erase removes the personal data and keeps the account', async ({ request }
   expect(er['cic-account'].messages.join(' ')).toContain('account itself');
   const s = await run(request, 'state', p.email);
   expect(s.user).toBe(true);
-  expect(s.meta).toEqual(['cic_status']); // only what the account needs to work
+  // only what the account needs to work: its state, and its two-step sign-in (erasing must not switch that off)
+  expect(s.meta.sort()).toEqual(['cic_2fa_secret', 'cic_status']);
   expect(s).toMatchObject({ file: false, signups: 0, consent: 0, mailq: 0, logDetail: '', advising: 0, inquiries: 0 });
   // nothing left to export
   const ex = await run(request, 'export', p.email);
@@ -45,6 +47,17 @@ test('deleting an account also removes the advising requests, inquiries and emai
   expect((await run(request, 'delete', p.email)).deleted).toBe(true);
   const s = await run(request, 'state', p.email);
   expect(s).toMatchObject({ user: false, advising: 0, inquiries: 0, mailq: 0, file: false });
+});
+
+test('deleting an unconfirmed sign-up that used someone else’s address leaves that person’s inquiries alone', async ({ request }) => {
+  const p = await setup(request, 'unverified');
+  expect((await run(request, 'delete', p.email)).deleted).toBe(true);
+  const s = await run(request, 'state', p.email);
+  expect(s.user).toBe(false);
+  expect(s.inquiries, 'the real owner’s inquiry').toBe(1);
+  // the owner can still have it erased on request
+  await run(request, 'erase', p.email);
+  expect((await run(request, 'state', p.email)).inquiries).toBe(0);
 });
 
 test('the privacy guide has the plugin’s summary, and deleting the plugin keeps its data unless that’s turned on', async ({ page, request }) => {

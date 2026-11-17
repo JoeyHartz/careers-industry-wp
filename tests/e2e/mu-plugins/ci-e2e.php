@@ -243,7 +243,7 @@ add_action(
 			[
 				'methods'             => 'POST',
 				'permission_callback' => $open,
-				'callback'            => function () {
+				'callback'            => function ( WP_REST_Request $r ) {
 					global $wpdb;
 					$t     = cic_acct_tables();
 					$n     = wp_generate_password( 6, false );
@@ -254,9 +254,17 @@ add_action(
 							'user_email'   => $email,
 							'user_pass'    => wp_generate_password(),
 							'display_name' => 'Pat Privacy',
-							'role'         => 'ci_student',
+							'role'         => 'unverified' === $r['kind'] ? 'ci_pending' : 'ci_student',
 						]
 					);
+					if ( 'unverified' === $r['kind'] ) {
+						// someone signed up with this address and never confirmed it; the address's owner sent an inquiry as a guest
+						update_user_meta( $uid, 'cic_ext', 1 );
+						update_user_meta( $uid, 'cic_status', 'unverified' );
+						$guest = wp_insert_post( [ 'post_type' => 'ci_inquiry', 'post_status' => 'private', 'post_title' => 'Recruiting: The real owner', 'post_content' => "Interest: Recruiting\nName: Real Owner\nEmail: {$email}\n\nFrom the real owner" ] );
+						update_post_meta( $guest, 'ci_email', $email );
+						return new WP_REST_Response( [ 'email' => $email, 'uid' => (int) $uid, 'guest' => (int) $guest ] );
+					}
 					update_user_meta( $uid, 'cic_profile', [ 'about' => 'Industrial design student', 'phone' => '217-555-0100' ] );
 					update_user_meta( $uid, 'cic_major', 'Industrial Design' );
 					update_user_meta( $uid, 'cic_status', 'active' );
@@ -278,7 +286,10 @@ add_action(
 					}
 					$inq = wp_insert_post( [ 'post_type' => 'ci_inquiry', 'post_status' => 'private', 'post_title' => 'Recruiting: Pat Privacy', 'post_content' => "Interest: Recruiting\nName: Pat Privacy\nEmail: {$email}\n\nHello there" ] );
 					update_post_meta( $inq, 'ci_email', $email );
-					return new WP_REST_Response( [ 'email' => $email, 'uid' => (int) $uid, 'adv' => (int) $adv, 'inq' => (int) $inq ] );
+					$old = wp_insert_post( [ 'post_type' => 'ci_inquiry', 'post_status' => 'private', 'post_title' => 'Old: Pat Privacy', 'post_content' => "Email: {$email}\n\nAn older message, in the Trash" ] );
+					update_post_meta( $old, 'ci_email', $email );
+					wp_trash_post( $old );
+					return new WP_REST_Response( [ 'email' => $email, 'uid' => (int) $uid, 'adv' => (int) $adv, 'inq' => (int) $inq, 'old' => (int) $old ] );
 				},
 			]
 		);
@@ -312,7 +323,7 @@ add_action(
 						$t   = cic_acct_tables();
 						$u   = get_user_by( 'email', $email );
 						$uid = $u ? $u->ID : 0;
-						$q   = fn( $type ) => count( get_posts( [ 'post_type' => $type, 'post_status' => 'any', 'posts_per_page' => -1, 'fields' => 'ids', 'meta_query' => [ [ 'key' => 'ci_email', 'value' => $email ] ] ] ) );
+						$q   = fn( $type ) => count( get_posts( [ 'post_type' => $type, 'post_status' => array_keys( get_post_stati() ), 'posts_per_page' => -1, 'fields' => 'ids', 'meta_query' => [ [ 'key' => 'ci_email', 'value' => $email ] ] ] ) );
 						$out = [
 							'user'      => (bool) $u,
 							'meta'      => $uid ? array_values( array_filter( array_keys( get_user_meta( $uid ) ), fn( $k ) => 0 === strpos( $k, 'cic_' ) ) ) : [],

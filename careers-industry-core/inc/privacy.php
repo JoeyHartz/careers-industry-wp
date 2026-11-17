@@ -15,7 +15,23 @@ require_once __DIR__ . '/uninstall-wipe.php';
 /** User meta that holds secrets: erased, never exported. */
 const CIC_PRIV_SECRET_META = [ 'cic_2fa', 'cic_2fa_secret', 'cic_2fa_step', 'cic_2fa_new', 'cic_ecode', 'cic_actas', 'cic_fails' ];
 /** User meta an erased account keeps so it still works (state, not personal details). */
-const CIC_PRIV_KEEP_META = [ 'cic_status', 'cic_onboarded', 'cic_approved_at', 'cic_email_ok', 'cic_ext', 'cic_org', 'cic_perm_over', 'cic_prev_role', 'cic_req_role', 'cic_converted' ];
+const CIC_PRIV_KEEP_META = [
+	'cic_status',
+	'cic_onboarded',
+	'cic_approved_at',
+	'cic_email_ok',
+	'cic_ext',
+	'cic_org',
+	'cic_perm_over',
+	'cic_prev_role',
+	'cic_req_role',
+	'cic_converted',
+	// two-step sign-in stays as it was, so erasing never lets someone set up their own authenticator on the account
+	'cic_2fa',
+	'cic_2fa_secret',
+	'cic_2fa_step',
+	'cic_fails',
+];
 /** Readable names for profile fields and user meta in an export. */
 const CIC_PRIV_LABELS = [
 	'about'                => 'About',
@@ -64,7 +80,7 @@ function cic_priv_posts( $type, $email, $uid, $user_key = 'ci_user', $email_key 
 	return get_posts(
 		[
 			'post_type'        => $type,
-			'post_status'      => 'any',
+			'post_status'      => array_keys( get_post_stati() ), // trashed ones too
 			'posts_per_page'   => -1,
 			'meta_query'       => $or, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- a person's records, on request
 			'suppress_filters' => true,
@@ -575,9 +591,13 @@ add_action(
 		if ( ! $u ) {
 			return;
 		}
+		// Records are matched by email only if this account proved it owns the address: an unconfirmed or declined
+		// sign-up with someone else's address must not take that person's inquiries or advising requests with it.
+		$status = (string) get_user_meta( $u->ID, 'cic_status', true );
+		$owns   = function_exists( 'cic_email_verified' ) && cic_email_verified( $u ) && ! in_array( $status, [ 'unverified', 'declined' ], true );
 		$groups = cic_priv_groups();
 		foreach ( [ 'cic-advising', 'cic-inquiries', 'cic-invites', 'cic-email', 'cic-submissions' ] as $id ) {
-			$groups[ $id ][2]( $u->user_email, $u );
+			$groups[ $id ][2]( $owns ? $u->user_email : '', $u );
 		}
 	},
 	5
