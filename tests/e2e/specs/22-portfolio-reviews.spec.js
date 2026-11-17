@@ -2,7 +2,7 @@
 // has its own page under Portfolio Reviews, and a public API that shows no people and no links.
 // Serial (one file, later describes may rely on earlier ones): the whole file must pass on a fresh site.
 const { test, expect } = require('@playwright/test');
-const { runCron, watchErrors } = require('../helpers');
+const { login, runCron, watchErrors } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -73,3 +73,40 @@ async function firstSlug(page) {
   expect(href).toBeTruthy();
   return href.replace(/\/$/, '').split('/').pop();
 }
+
+test.describe('Review Event pages on a converted Reviews page', () => {
+  test('a Review Event shows alone, and a real child page is still served', async ({ page, request, browser, baseURL }) => {
+    test.setTimeout(90000);
+    await login(page, 'admin');
+    await page.goto('/wp-admin/');
+    const h = { 'X-WP-Nonce': (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+    const view = await (await request.get('/wp-json/ci-e2e/v1/page/reviews')).json();
+    const id = view.id;
+    const before = (await (await page.request.get('/wp-json/wp/v2/pages/' + id + '?context=edit', { headers: h })).json()).content.raw;
+    const slug = await firstSlug(page);
+    let child;
+    try {
+      // Convert pages: the Reviews page becomes ordinary blocks
+      const content = (await (await request.get('/wp-json/ci-e2e/v1/convert/reviews')).json()).content;
+      expect((await page.request.post('/wp-json/wp/v2/pages/' + id, { headers: h, data: { content } })).ok()).toBeTruthy();
+      const ctx = await browser.newContext({ baseURL });
+      const v = await ctx.newPage();
+      await v.goto('/events/portfolio-reviews/' + slug + '/');
+      await expect(v.locator('#view h1')).toHaveCount(1);
+      await expect(v.locator('#view h1')).toContainText('Portfolio Review Night');
+      await expect(v.locator('#view .ev-list')).toHaveCount(0);
+      await expect(v.locator('.rev-format')).toHaveText(/In person/);
+      // a real page under the Reviews page is not taken for a Review Event
+      const r = await page.request.post('/wp-json/wp/v2/pages', { headers: h, data: { title: 'Review FAQ', slug: 'faq', parent: id, status: 'publish', content: '<!-- wp:paragraph --><p>Real child page.</p><!-- /wp:paragraph -->' } });
+      expect(r.status()).toBe(201);
+      child = await r.json();
+      const res = await v.goto('/events/portfolio-reviews/faq/');
+      expect(res.status()).toBe(200);
+      await expect(v.locator('body')).toContainText('Real child page.');
+      await ctx.close();
+    } finally {
+      if (child) await page.request.delete('/wp-json/wp/v2/pages/' + child.id + '?force=true', { headers: h });
+      await page.request.post('/wp-json/wp/v2/pages/' + id, { headers: h, data: { content: before } });
+    }
+  });
+});

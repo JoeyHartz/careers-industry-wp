@@ -335,7 +335,7 @@ add_action(
 	function () {
 		$p = cic_rev_page();
 		if ( $p ) {
-			add_rewrite_rule( '^' . $p[1] . '/([a-z0-9-]+)/?$', 'index.php?page_id=' . $p[0] . '&ci_rev=$matches[1]', 'top' );
+			add_rewrite_rule( '^' . preg_quote( $p[1], '#' ) . '/([a-z0-9-]+)/?$', 'index.php?page_id=' . $p[0] . '&ci_rev=$matches[1]', 'top' );
 		}
 		$sig = $p ? $p[0] . '|' . $p[1] : '';
 		if ( get_option( 'cic_rev_rewrite' ) !== $sig ) {
@@ -344,6 +344,21 @@ add_action(
 		}
 	},
 	20
+);
+
+/* A real page under the Reviews page (e.g. /events/portfolio-reviews/faq/) is that page, not a Review Event address. */
+add_filter(
+	'request',
+	function ( $qv ) {
+		$p = cic_rev_page();
+		if ( $p && ! empty( $qv['ci_rev'] ) ) {
+			$child = get_page_by_path( $p[1] . '/' . $qv['ci_rev'] );
+			if ( $child && $child->post_status === 'publish' ) {
+				return [ 'page_id' => $child->ID ];
+			}
+		}
+		return $qv;
+	}
 );
 
 /** The Review Event a page request is for: the row, or null (none asked for, unknown, or cancelled). */
@@ -367,6 +382,25 @@ add_action(
 		}
 	},
 	1
+);
+
+/* A Review Event's page shows the Review Event alone: whatever the Reviews page holds (the site's own sections, or
+   blocks after Convert pages) is replaced for this request, so the page draws the same either way. */
+add_action(
+	'template_redirect',
+	function () {
+		global $wp_query, $post;
+		if ( ! cic_rev_requested() || ! is_singular() ) {
+			return;
+		}
+		$only = '<!-- wp:ci/section {"s":"reviews.event"} /-->';
+		foreach ( [ $wp_query->queried_object ?? null, $wp_query->post ?? null, $post ] as $o ) {
+			if ( $o instanceof WP_Post ) {
+				$o->post_content = $only;
+			}
+		}
+	},
+	2
 );
 
 /* The address is the page's own: WordPress must not send it back to the Reviews page. */
