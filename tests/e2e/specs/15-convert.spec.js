@@ -131,6 +131,26 @@ test('a converted page looks like the original and its live parts work; Restore 
   expect(await serverMain(request, '/internship-credit/')).not.toContain('ci-native');
 });
 
+test('a draft page made of sections can be previewed converted', async ({ page, request }) => {
+  await login(page, 'admin');
+  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const credit = (await (await page.request.get('/wp-json/wp/v2/pages/' + await pageId(request, 'credit') + '?context=edit', { headers: { 'X-WP-Nonce': nonce } })).json()).content.raw;
+  const r = await page.request.post('/wp-json/wp/v2/pages', { headers: { 'X-WP-Nonce': nonce }, data: { title: 'Draft sections ' + Date.now(), status: 'draft', content: credit } });
+  const d = await r.json();
+  try {
+    await page.goto('/wp-admin/themes.php?page=ci-convert');
+    const href = await page.locator('tr', { hasText: d.title.raw }).locator('a', { hasText: 'Preview' }).getAttribute('href');
+    const p2 = await page.context().newPage();
+    const res = await p2.goto(href);
+    expect(res.status()).toBe(200);
+    await expect(p2.locator('#view.ci-native')).toHaveCount(1);
+    await expect(p2.locator('.wp-block-details.is-style-faq').first()).toBeVisible();
+    await p2.close();
+  } finally {
+    await page.request.delete('/wp-json/wp/v2/pages/' + d.id + '?force=true', { headers: { 'X-WP-Nonce': nonce } });
+  }
+});
+
 test('converting every page: each looks like it did, without errors; Restore all puts them back', async ({ page, request, browser, baseURL }) => {
   test.setTimeout(240000);
   await login(page, 'admin');

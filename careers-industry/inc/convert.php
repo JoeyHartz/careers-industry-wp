@@ -126,8 +126,11 @@ function ci_b_split( $eyebrow, $heading, $body ) {
 /* ---------- A page's wording ---------- */
 /** Inline HTML allowed in wording that takes it. */
 function ci_conv_kses( $html ) {
+	// HTML comments are dropped first: kept, one could carry a block comment into the converted page
+	$html = preg_replace( '/<!--.*?(-->|$)/s', '', (string) $html );
+	$html = str_replace( [ '<!--', '-->' ], '', $html );
 	return wp_kses(
-		(string) $html,
+		$html,
 		[
 			'i'      => [],
 			'em'     => [],

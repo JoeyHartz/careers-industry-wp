@@ -54,9 +54,21 @@ window.CI_SITE = function (CI_IN) {
   }
   /* Fills {name} placeholders in a message, e.g. 'Saved {count}' with { count: 3 }. */
   function fill(s, v) { return String(s).replace(/\{(\w+)\}/g, function (m, k) { return Object.prototype.hasOwnProperty.call(v, k) ? v[k] : m; }); }
-  function T(k, d) { var v = raw(k, d); return typeof v === 'string' ? mark(v, k, null, d) : d; }
-  function TR(k, d) { var v = raw(k, d); return typeof v === 'string' ? v : d; }
-  function TD(k, d) { var v = raw(k, d); v = (Array.isArray(d) ? Array.isArray(v) : typeof v === typeof d) ? v : d; return EDIT && CI.mark ? markDeep(v, k, [], d) : v; }
+  // Wording whose original has no markup is plain text: drawn as text, so it can never add a tag (the server cleans it
+  // too; this also covers the editor, which draws unsaved wording).
+  // (the resume guide's wording takes bold, italic and links even where its original has none: inc/site-text.php)
+  var RICH = /^(Resume guide\||Resume\|Section by section)/;
+  var hasTag = function (d, k) { return (k && RICH.test(k)) || /<[a-z!\/]/i.test(typeof d === 'string' ? d : JSON.stringify(d)); };
+  var plain = function (v) { return typeof v === 'string' ? v.replace(/</g, '&lt;').replace(/>/g, '&gt;') : v; };
+  function plainDeep(v) {
+    if (typeof v === 'string') return plain(v);
+    if (Array.isArray(v)) return v.map(plainDeep);
+    if (v && typeof v === 'object') { var o = {}; Object.keys(v).forEach(function (x) { o[x] = plainDeep(v[x]); }); return o; }
+    return v;
+  }
+  function T(k, d) { var v = raw(k, d); if (typeof v !== 'string') return d; return mark(hasTag(d, k) ? v : plain(v), k, null, d); }
+  function TR(k, d) { var v = raw(k, d); return typeof v === 'string' ? (hasTag(d, k) || /^(https?:|mailto:|#|\/)/.test(d) ? v : plain(v)) : d; }
+  function TD(k, d) { var v = raw(k, d); v = (Array.isArray(d) ? Array.isArray(v) : typeof v === typeof d) ? v : d; if (v !== d && !hasTag(d, k)) v = plainDeep(v); return EDIT && CI.mark ? markDeep(v, k, [], d) : v; }
   var DAY = 86400000;
   var today = new Date(); today.setHours(0, 0, 0, 0);
 
@@ -1717,10 +1729,9 @@ window.CI_SITE = function (CI_IN) {
     io = new IntersectionObserver(function (ents) {
       ents.forEach(function (en) { if (en.isIntersecting) { fire(en.target); io.unobserve(en.target); } });
     }, { rootMargin: '0px 0px -8% 0px', threshold: .12 });
-    var h = innerHeight;
-    els.forEach(function (el) {
-      var r = el.getBoundingClientRect();
-      if (r.top < h * .92) { fire(el, true); return; }
+    var h = innerHeight, tops = els.map(function (el) { return el.getBoundingClientRect().top; });
+    els.forEach(function (el, i) {
+      if (tops[i] < h * .92) { fire(el, true); return; }
       if (el.hasAttribute('data-reveal') && !RM) el.classList.add('pending');
       io.observe(el);
     });
@@ -1739,6 +1750,7 @@ window.CI_SITE = function (CI_IN) {
   function setupMagnetic(root) {
     if (RM || !FINE) return;
     $$('.magnetic', root).forEach(function (b) {
+      if (b.hasAttribute('data-mag')) return; b.setAttribute('data-mag', '');
       b.addEventListener('pointermove', function (e) { var r = b.getBoundingClientRect(); var x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; b.style.transform = 'translate(' + (x * .18).toFixed(1) + 'px,' + (y * .3).toFixed(1) + 'px)'; });
       b.addEventListener('pointerleave', function () { b.style.transform = ''; });
     });
@@ -1814,7 +1826,7 @@ window.CI_SITE = function (CI_IN) {
     $$('.ticks button').forEach(function (b) { if (+b.dataset.i === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
   }
   function setupScroller() {
-    var sc = $('#scroller'); if (!sc) return;
+    var sc = $('#scroller'); if (!sc || sc.hasAttribute('data-bound')) return; sc.setAttribute('data-bound', '');
     var down = false, sx = 0, sl = 0, moved = false;
     sc.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') return; down = true; moved = false; sx = e.clientX; sl = sc.scrollLeft; });
     on(window, 'pointermove', function (e) { if (!down) return; var dx = e.clientX - sx; if (Math.abs(dx) > 4) { moved = true; sc.classList.add('drag'); } sc.scrollLeft = sl - dx; });
@@ -1829,7 +1841,7 @@ window.CI_SITE = function (CI_IN) {
     requestAnimationFrame(function () {
       ticking = false;
       var max = document.documentElement.scrollHeight - innerHeight;
-      $('#progress').style.transform = 'scaleX(' + (max > 0 ? scrollY / max : 0) + ')';
+      var pg = $('#progress'); if (pg) pg.style.transform = 'scaleX(' + (max > 0 ? scrollY / max : 0) + ')';
       if ($('#path-list')) updatePath();
       if (RM) return;
       // every position is read first and every style written after, so the browser lays the page out once per frame
@@ -1928,7 +1940,9 @@ window.CI_SITE = function (CI_IN) {
     $$('#nav a').forEach(function (a) { if (a.dataset.r === r) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     $$('#nav .ng').forEach(function (g) { g.classList.toggle('cur', !!g.querySelector('a[data-r="' + r + '"]')); });
     closeNav();
-    $('#nav').classList.remove('open'); $('#menu-btn').setAttribute('aria-expanded', 'false'); $('#menu-btn').textContent = $('#menu-btn').dataset.label || 'Menu';
+    var nv = $('#nav'), mb = $('#menu-btn');
+    if (nv) nv.classList.remove('open');
+    if (mb) { mb.setAttribute('aria-expanded', 'false'); mb.textContent = mb.dataset.label || 'Menu'; }
     if (!first) { window.scrollTo({ top: Math.max(0, view.getBoundingClientRect().top + scrollY - 120), behavior: 'instant' }); try { view.focus({ preventScroll: true }); } catch (e) {} }
     setupWidgets();
     setupReveals(view);
@@ -1942,10 +1956,15 @@ window.CI_SITE = function (CI_IN) {
   function mountSection(m) {
     var b = BLOCKS && BLOCKS[+m.getAttribute('data-ci-n')];
     if (!b || b.s !== m.getAttribute('data-ci-sec')) b = { s: m.getAttribute('data-ci-sec') };
+    // drawn again: number it from where it was first numbered, then carry on from where the page was
+    var keep = null;
+    if (m.hasAttribute('data-sec-n')) { keep = [SEC_N, HOME_N]; SEC_N = +m.getAttribute('data-sec-n'); HOME_N = +m.getAttribute('data-home-n'); }
+    else { m.setAttribute('data-sec-n', SEC_N); m.setAttribute('data-home-n', HOME_N); }
     BODY_ONLY = !!b.h; NUM_FIX = b.num || '';
     m.classList.toggle('ci-h-off', !!b.h);
     try { m.innerHTML = renderSection(b); } catch (e) { if (window.console) console.error('[Careers & Industry] section ' + b.s + ':', e); }
     BODY_ONLY = false; NUM_FIX = '';
+    if (keep) { SEC_N = keep[0]; HOME_N = keep[1]; }
     tsMount(m);
   }
   function nativeView() { var el = $('#view'); return el && el.classList.contains('ci-native') ? el : null; }
@@ -2311,8 +2330,9 @@ window.CI_SITE = function (CI_IN) {
       render: function (id, o) {
         o = o || {}; // KEYLOG keeps the entries made while this copy loaded (examples, step lists): their markers point at them
         if (CI.page && CI.page.raw != null) CI.page.title = mark(CI.page.raw, '@title', null, CI.page.raw);
-        PAGE_NUM = PAGE_NUMS[o.page] || ''; SEC_N = (o.num || 1) - 1; HOME_N = SEC_N; GUIDE_SLOT = !!o.slot;
-        var html = SEC[id] ? SEC[id].fn({ s: id, t: CI.text || {} }) : '';
+        PAGE_NUM = PAGE_NUMS[o.page] || ''; SEC_N = (o.num || 1) - 1; HOME_N = SEC_N; GUIDE_SLOT = !!o.slot; NUM_FIX = o.fix || ''; // fix: a kept section's own number (attribute num)
+        var html = '';
+        try { html = SEC[id] ? SEC[id].fn({ s: id, t: CI.text || {} }) : ''; } finally { NUM_FIX = ''; }
         return { html: html, log: KEYLOG };
       },
       guideDoc: function (kind, prog, fmt) {

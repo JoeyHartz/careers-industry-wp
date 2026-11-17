@@ -48,6 +48,13 @@ function ci_view_for_page( $id ) {
 
 /** Menu items for a location as a tree, or null if no menu is assigned. */
 function ci_menu_tree( $loc ) {
+	static $memo = []; // the header and Quick find both ask for the main menu on every page
+	if ( ! array_key_exists( $loc, $memo ) ) {
+		$memo[ $loc ] = ci_menu_tree_build( $loc );
+	}
+	return $memo[ $loc ];
+}
+function ci_menu_tree_build( $loc ) {
 	$locs = get_nav_menu_locations();
 	if ( empty( $locs[ $loc ] ) ) {
 		return null;

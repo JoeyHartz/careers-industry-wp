@@ -222,9 +222,9 @@
     var openGE = function () { loadGuideEditor(function () { geErr[1](false); ge[1](true); }, function () { geErr[1](true); }); };
     var page = SECS[s] ? (SECS[s].page === 'any' ? info.view : SECS[s].page) : info.view;
     var out = useMemo(function () {
-      try { return lib(t, { view: page, page: { raw: info.title || '' }, mark: !RO, bodyOnly: !!a.h }).render(s, { page: page, num: info.num, slot: !!guide }); }
+      try { return lib(t, { view: page, page: { raw: info.title || '' }, mark: !RO, bodyOnly: !!a.h }).render(s, { page: page, num: info.num, fix: a.num || '', slot: !!guide }); }
       catch (e) { return { html: '<p class="ci-ed-err">This section couldn’t be drawn: ' + String(e.message).replace(/</g, '&lt;') + '</p>', log: [] }; }
-    }, [s, JSON.stringify(t), info.num, info.title, page, !!a.h]);
+    }, [s, JSON.stringify(t), info.num, info.title, page, !!a.h, a.num]);
     // The newest wording, read at the moment of each change. Typing on the page doesn't redraw the section (that keeps
     // the caret), so its handlers can outlive the render they were made in; building a change from that render's
     // wording would quietly undo every other change made since (1.17.4).

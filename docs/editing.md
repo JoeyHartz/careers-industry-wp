@@ -42,7 +42,7 @@ See **Converting the site's pages to blocks** above: Appearance › **Convert pa
 
 ## The site's features (section blocks)
 
-The parts of the site that show live information or need a script are **Careers & Industry section** blocks. A page made only of sections (as every page was before 1.25.0) is edited like this:
+The parts of the site that show live information or need a script are **Careers & Industry section** blocks. They belong on pages: they aren't offered for posts, and one placed in a post isn't shown. A section inside a synced pattern shows its original wording (edit a section on its own page). A page made only of sections (as every page was before 1.25.0) is edited like this:
 
 Every page is edited in the block editor (Pages › the page):
 

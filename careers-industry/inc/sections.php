@@ -52,6 +52,10 @@ function ci_page_sections() {
 }
 /** Wording key prefixes each section uses. */
 function ci_section_keys() {
+	static $memo = null; // built once per request
+	if ( null !== $memo ) {
+		return $memo;
+	}
 	$k = (array) ( ci_sections_json()['sectionKeys'] ?? [] );
 	foreach ( CI_EVENT_VIEWS as $v => $name ) {
 		$g                  = 'Event pages|' . $name;
@@ -61,7 +65,7 @@ function ci_section_keys() {
 		$k[ "$v.dates" ]    = [ 'Event pages|Shared › This season', 'Event pages|Shared › See every', 'Event pages|Shared › No more', 'Event pages|Shared › Past' ];
 		$k[ "$v.involved" ] = [ $g, 'Event pages|Shared › Get involved' ];
 	}
-	return $k;
+	return $memo = $k;
 }
 
 /* ---------- Blocks ---------- */
@@ -147,11 +151,17 @@ add_action(
  */
 function ci_section_mount( $attrs ) {
 	static $n = -1;
-	if ( empty( $GLOBALS['ci_native_render'] ) ) {
+	if ( empty( $GLOBALS['ci_native_render'] ) || 'page' !== get_post_type() ) {
 		return '';
 	}
+	$s = preg_replace( '/[^a-z0-9.\-]/', '', (string) ( $attrs['s'] ?? 'any.text' ) );
+	// Only the page's own sections are numbered in step with its wording (CI.blocks, from its content): one inside a
+	// synced pattern, or shown from another page (a query loop), is drawn with the original wording and takes no number.
+	$own = empty( $GLOBALS['ci_in_synced'] ) && (int) get_the_ID() === (int) get_queried_object_id();
+	if ( ! $own ) {
+		return '<div class="ci-mount alignfull" data-ci-sec="' . esc_attr( $s ) . '" data-ci-n="-1"><noscript><p class="wrap">This part of the page needs JavaScript.</p></noscript></div>';
+	}
 	++$n;
-	$s    = preg_replace( '/[^a-z0-9.\-]/', '', (string) ( $attrs['s'] ?? 'any.text' ) );
 	$snap = function_exists( 'ci_snapshot_mount' ) ? ci_snapshot_mount( get_queried_object_id(), $n ) : ''; // stored by an Administrator (snapshot.php)
 	return '<div class="ci-mount alignfull" data-ci-sec="' . esc_attr( $s ) . '" data-ci-n="' . (int) $n . '">' . ( '' !== $snap ? $snap : '<noscript><p class="wrap">This part of the page needs JavaScript.</p></noscript>' ) . '</div>';
 }
@@ -229,7 +239,7 @@ function ci_clean_rlayout( $l ) {
 /** The page's sections, for site.js: [ [ s, t, l?, steps? ] ]. */
 function ci_page_blocks( $post = null ) {
 	$post = get_post( $post );
-	if ( ! $post || ! has_block( 'ci/section', $post ) ) {
+	if ( ! $post || 'page' !== $post->post_type || ! has_block( 'ci/section', $post ) ) { // sections belong on pages
 		return [];
 	}
 	// Cleaning every section's wording is the costly part of a page view, so the result is kept with the page and
@@ -240,7 +250,7 @@ function ci_page_blocks( $post = null ) {
 		return $c['blocks'];
 	}
 	$out = ci_page_blocks_build( $post );
-	if ( ! is_preview() ) {
+	if ( ! is_preview() && ! ( function_exists( 'ci_conv_preview_request' ) && ci_conv_preview_request() ) ) {
 		update_post_meta(
 			$post->ID,
 			'_ci_blocks_cache',
@@ -269,10 +279,18 @@ function ci_section_blocks( $blocks ) {
  * WordPress blocks, with sections placed among them (WordPress draws it and site.js fills in each section)?
  */
 function ci_is_section_page( $post ) {
-	$post = get_post( $post );
-	if ( ! $post || ! has_block( 'ci/section', $post ) ) {
+	static $memo = [];
+	$post        = get_post( $post );
+	if ( ! $post || 'page' !== $post->post_type || ! has_block( 'ci/section', $post ) ) {
 		return false;
 	}
+	$key = $post->ID . ':' . md5( $post->post_content ); // asked several times a page view; the answer follows the content
+	if ( isset( $memo[ $key ] ) ) {
+		return $memo[ $key ];
+	}
+	return $memo[ $key ] = ci_is_section_page_check( $post );
+}
+function ci_is_section_page_check( $post ) {
 	foreach ( parse_blocks( $post->post_content ) as $b ) {
 		$name = $b['blockName'] ?? null;
 		if ( $name === null && trim( (string) $b['innerHTML'] ) === '' ) {
@@ -329,7 +347,8 @@ add_filter(
 		$data['view']    = ci_current_view();
 		$data['version'] = CI_THEME_VERSION;
 		// edited messages (Site Content › Header & footer): the pop-ups and status lines site.js shows
-		$msg = array_filter( ci_text_saved(), fn( $k ) => strpos( $k, 'Messages|' ) === 0, ARRAY_FILTER_USE_KEY );
+		// the saved messages straight from the option (cleaned when saved): no need to load the 150 KB field list on every view
+		$msg = array_filter( (array) get_option( CI_TEXT_OPT, [] ), fn( $v, $k ) => strpos( (string) $k, 'Messages|' ) === 0 && is_string( $v ), ARRAY_FILTER_USE_BOTH );
 		if ( $msg ) {
 			$data['text'] = (object) array_merge( (array) ( $data['text'] ?? [] ), $msg );
 		}
@@ -625,4 +644,39 @@ add_action(
 	},
 	10,
 	2
+);
+
+/* Careers & Industry sections belong on pages: they aren't offered in the inserter for posts or other types. */
+add_filter(
+	'allowed_block_types_all',
+	function ( $allowed, $ctx ) {
+		$type = isset( $ctx->post ) && $ctx->post instanceof WP_Post ? $ctx->post->post_type : '';
+		if ( '' === $type || 'page' === $type ) {
+			return $allowed;
+		}
+		if ( true === $allowed ) {
+			$allowed = array_keys( WP_Block_Type_Registry::get_instance()->get_all_registered() );
+		}
+		return is_array( $allowed ) ? array_values( array_diff( $allowed, [ 'ci/section', 'ci/guide-step' ] ) ) : $allowed;
+	},
+	10,
+	2
+);
+
+/* Inside a synced pattern (core/block)? Its sections aren't part of the page's own content (see ci_section_mount). */
+add_filter(
+	'render_block_data',
+	function ( $b ) {
+		if ( 'core/block' === ( $b['blockName'] ?? '' ) ) {
+			$GLOBALS['ci_in_synced'] = (int) ( $GLOBALS['ci_in_synced'] ?? 0 ) + 1;
+		}
+		return $b;
+	}
+);
+add_filter(
+	'render_block_core/block',
+	function ( $html ) {
+		$GLOBALS['ci_in_synced'] = max( 0, (int) ( $GLOBALS['ci_in_synced'] ?? 0 ) - 1 );
+		return $html;
+	}
 );
