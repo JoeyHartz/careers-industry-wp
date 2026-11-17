@@ -9,17 +9,70 @@ on:
 permissions:
   contents: read
 jobs:
-  # first the checks (.github/workflows/ci.yml: PHP syntax, harness checks, coding and security standards, dependency
-  # audits) and the theme and plugin in a real WordPress (.github/workflows/e2e.yml); nothing is published if either fails
+  # What this push needs: nothing when its version is already released (a change that isn't a release was tested on
+  # its pull request). Otherwise the end-to-end tests, unless a passing run already tested exactly this code: a pull
+  # request's run tests the code its squash-merge puts on main, and records that code's git tree. Its run must be this
+  # repository's own (not a fork's), from this workflow or the End-to-end one, and have passed on both WordPress versions.
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # to find the earlier run and its results
+    outputs:
+      publish: ${{ steps.p.outputs.publish }}
+      tree: ${{ steps.p.outputs.tree }}
+      run: ${{ steps.p.outputs.run }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Plan
+        id: p
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+        run: |
+          V="$(tr -d ' \n\r' < VERSION)"
+          TREE="$(git rev-parse 'HEAD^{tree}')"
+          echo "tree=$TREE" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" >/dev/null 2>&1; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "v$V is already released: nothing to test or publish." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+          RUN=""
+          for id in $(gh api "repos/$R/actions/artifacts?name=wp-tested-$TREE-newest&per_page=30" --jq '.artifacts[] | select(.expired | not) | .workflow_run.id' | sort -rnu); do
+            ok="$(gh api "repos/$R/actions/runs/$id" --jq 'select(.conclusion == "success" and .head_repository.full_name == .repository.full_name and (.path == ".github/workflows/e2e.yml" or .path == ".github/workflows/release.yml")) | .id')"
+            [ -n "$ok" ] || continue
+            n="$(gh api "repos/$R/actions/runs/$id/artifacts?per_page=100" --jq "[.artifacts[] | select(.expired | not) | select(.name == \"wp-tested-$TREE-newest\" or .name == \"wp-tested-$TREE-oldest\")] | length")"
+            if [ "$n" = 2 ]; then RUN="$id"; break; fi
+          done
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+          if [ -n "$RUN" ]; then
+            echo "This exact code (tree $TREE) passed the end-to-end tests in https://github.com/$R/actions/runs/$RUN: not testing it again." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No passing run tested this exact code (tree $TREE): running the end-to-end tests." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+  # the checks (.github/workflows/ci.yml: PHP syntax, harness checks, coding and security standards, dependency audits)
+  # and, unless they already passed on this code, the theme and plugin in a real WordPress (.github/workflows/e2e.yml);
+  # nothing is published if either fails
   checks:
+    needs: plan
+    if: needs.plan.outputs.publish == 'true'
     uses: ./.github/workflows/ci.yml
   e2e:
+    needs: plan
+    if: needs.plan.outputs.publish == 'true' && needs.plan.outputs.run == ''
     uses: ./.github/workflows/e2e.yml
   release:
-    needs: [checks, e2e]
+    needs: [plan, checks, e2e]
+    # e2e is skipped only when an earlier run passed on this exact code
+    if: >-
+      always() && needs.plan.result == 'success' && needs.plan.outputs.publish == 'true' && needs.checks.result == 'success' &&
+      (needs.e2e.result == 'success' || (needs.e2e.result == 'skipped' && needs.plan.outputs.run != ''))
     runs-on: ubuntu-latest
     permissions:
       contents: write # publishing the release is the only write
+      actions: read # the earlier run's results
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Read version
@@ -35,13 +88,18 @@ jobs:
         if: steps.v.outputs.exists == 'false'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: wp-tested-*
+          # from this run, or from the earlier run that tested this exact code
+          pattern: wp-tested-${{ needs.plan.outputs.tree }}-*
+          run-id: ${{ needs.plan.outputs.run || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Read the tested WordPress versions
         if: steps.v.outputs.exists == 'false'
         id: wp
+        env:
+          TREE: ${{ needs.plan.outputs.tree }}
         run: |
-          NEW="$(tr -d ' \n\r' < wp-tested-newest/wp-version.txt)"
-          OLD="$(tr -d ' \n\r' < wp-tested-oldest/wp-version.txt)"
+          NEW="$(tr -d ' \n\r' < "wp-tested-$TREE-newest/wp-version.txt")"
+          OLD="$(tr -d ' \n\r' < "wp-tested-$TREE-oldest/wp-version.txt")"
           for x in "$NEW" "$OLD"; do
             if ! [[ "$x" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then echo "::error::Unexpected WordPress version '$x'"; exit 1; fi
           done

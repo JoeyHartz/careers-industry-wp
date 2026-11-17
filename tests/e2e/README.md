@@ -1,6 +1,6 @@
 # End-to-end tests
 
-The theme and plugin running in a real WordPress, tested in Chromium. The **End-to-end** workflow runs these on every pull request and branch push, and the **Release** workflow runs them first: if any fail, nothing is published.
+The theme and plugin running in a real WordPress, tested in Chromium. The **End-to-end** workflow runs these once per pull request commit (not for changes only to docs or `.md` files), and by hand from **Run workflow** on any branch. The **Release** workflow publishes only code that passed them: it reuses the pull request's passing run when `main` holds exactly the code it tested (the same git tree), and runs them itself otherwise.
 
 They run twice, on the newest WordPress and on the oldest the theme and plugin support (`Requires at least` in `careers-industry/style.css`). The release stamps the newest version they passed on as `Tested up to` in the theme and plugin and as "Tested with WordPress …" in the release notes. The updater reads that line, so **Dashboard › Updates** shows "Compatibility with WordPress 7.1.4: Yes" instead of "Not tested".
 

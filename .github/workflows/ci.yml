@@ -1,11 +1,16 @@
 name: Checks
-# Runs on every push and pull request. The Release workflow runs it too: if any check fails, nothing is published.
+# Runs on every pull request commit (Run workflow runs it by hand on any branch). The Release workflow runs it too:
+# if any check fails, nothing is published.
 on:
-  push:
   pull_request:
   workflow_call:
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  # a pull request's newer commit replaces its older run
+  group: checks-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   php:
     runs-on: ubuntu-latest
