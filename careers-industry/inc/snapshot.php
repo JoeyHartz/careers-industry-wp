@@ -152,7 +152,10 @@ add_action(
 						return new WP_Error( 'ci_snapshot', 'No such page.', [ 'status' => 404 ] );
 					}
 					$size = strlen( $html ) + array_sum( array_map( 'strlen', $mounts ) );
-					if ( ( '' === trim( $html ) && ! $mounts ) || $size > CI_SNAP_MAX ) {
+					// a page built from blocks whose sections all drew nothing (a partner list with no partners yet) has
+					// an empty snapshot that is still right: WordPress draws the rest of the page
+					$blocks = is_array( $q->get_param( 'mounts' ) );
+					if ( ( '' === trim( $html ) && ! $mounts && ! $blocks ) || $size > CI_SNAP_MAX ) {
 						return new WP_Error( 'ci_snapshot', 'The snapshot is empty or too large.', [ 'status' => 400 ] );
 					}
 					// post meta is unslashed on save, so the HTML is slashed to keep its backslashes

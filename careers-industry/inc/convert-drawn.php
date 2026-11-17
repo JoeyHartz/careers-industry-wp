@@ -72,11 +72,28 @@ function ci_conv_drawn_generators() {
 		// year by year (1.32.0): the left column gets the sticky meter, built from each chapter's eyebrow
 		return ci_b_group( [ ci_b_cols( [ [ ci_b_p( $num . ' — ' . $w( 'Home|The path, year by year › Eyebrow', 'html' ), 'eyebrow' ), ci_b_h( $w( 'Home|The path, year by year › Heading', 'html' ), 2, 'aside' ) ], $ch ], 'path', 'wide' ) ], 'section', 'wide' );
 	};
-	// the partner cards: the ways in as tiles beside the heading, as on the partners page
-	$g['home.partners'] = fn( $w, $num ) => ci_b_split( $num . ' — ' . $w( 'Home|For partners › Eyebrow', 'html' ), $w( 'Home|For partners › Heading', 'html' ), [ ci_conv_ways( $w( 'Partner with us|Every way in, by time' ) ) ] );
+	// the partner cards: the ways in stacking on a navy band under the heading, as on the site (1.32.1)
+	$g['home.partners'] = fn( $w, $num ) => ci_b_group(
+		[
+			ci_b_group(
+				[
+					ci_b_p( $num . ' — ' . $w( 'Home|For partners › Eyebrow', 'html' ), 'eyebrow' ),
+					ci_b_h( $w( 'Home|For partners › Heading', 'html' ) ),
+					ci_conv_ways( $w( 'Partner with us|Every way in, by time' ) ),
+				],
+				'',
+				'wide'
+			),
+		],
+		'band-navy',
+		'full',
+		[ 'type' => 'constrained' ],
+		'',
+		'ci-band'
+	);
 
 	/* ---- Partner with us ---- */
-	$g['partners.ways']    = fn( $w, $num ) => ci_b_split( $num, $w( 'Partner with us|Every way in, by time › Heading', 'html' ), [ ci_conv_ways( $w( 'Partner with us|Every way in, by time' ) ) ] );
+	$g['partners.ways']    = fn( $w, $num ) => ci_b_split_x( $num, $w( 'Partner with us|Every way in, by time › Heading', 'html' ), [ ci_b_p( $w( 'Partner with us|Every way in, by time › Help', 'html' ), 'muted' ) ], [ ci_conv_ways( $w( 'Partner with us|Every way in, by time' ) ) ] );
 	$g['partners.studios'] = function ( $w, $num ) {
 		// a timeline (1.32.0): "when" and the step in bold, then its text
 		$steps = array_map( fn( $s ) => '<strong>' . ci_conv_e( $s[0] ?? '' ) . '</strong> <strong>' . ci_conv_e( $s[1] ?? '' ) . '</strong> ' . ci_conv_e( $s[2] ?? '' ), (array) $w( 'Partner with us|Sponsored studios › Timeline' ) );

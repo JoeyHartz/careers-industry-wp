@@ -55,12 +55,14 @@ The sample events and job listings in `site.js` are only used when the plugin is
 
 ## Motion on blocks (1.32.0)
 
-- `setupMotion(root)` in site.js runs on pages built from blocks, before reveals and widgets. It gives block styles the markup the site's own effects use: `.ln` lines and the swash (Rising headline, `.ci-hero h1`), the path meter (`#pnum`, `#rail`, `.chapter`: Year by year, or split columns holding `.ci-chapter` groups), `.stack .scard` (Stack on scroll, or `.ci-ways` with "commitment N of 5"), `.timeline` (Timeline), `.marquee` (Marquee), the steps line (`.ci-steps-live`), `data-count` (Big number), the orb and quarter circle (`.ci-shapes`, `.ci-expo-banner`), `art()` for placeholder images, and data-reveal / `.magnetic` on split bodies and buttons. The saved blocks never change.
+- `setupMotion(root)` in site.js runs on pages built from blocks, before reveals and widgets. It gives block styles the markup the site's own effects use: `.ln` lines and the swash (Rising headline, `.ci-hero h1`), the path meter (`#pnum`, `#rail`, `.chapter`: Year by year, or split columns holding `.ci-chapter` groups), `.stack .scard` (Stack on scroll, or `.ci-ways` with "commitment N of 5"; 1.32.1: each card's text goes in `.tx`, its `.ci-go` link becomes `a.btn.solid`, and the tile classes come off so the cards stick; `.stack-aside` when beside a heading), `.timeline` (Timeline), `.marquee` (Marquee), the steps line (`.ci-steps-live`), `data-count` (Big number), the orb and quarter circle (`.ci-shapes`, `.ci-expo-banner`), `art()` for placeholder images, and data-reveal / `.magnetic` on split bodies and buttons. The saved blocks never change.
 - `updatePath()`, `setChapter()`, the stacking and steps parts of `onScroll()` and `setupReveals()` work on these as on the original sections. Styles are in `CI_BLOCK_STYLES`; the floating shapes are the `ciShapes` block option.
 
 ## Page snapshots
 
 `inc/snapshot.php`. A capture opens the page with `?ci_snapshot=<nonce>`; `site.js` posts what it drew (the whole `<main>`, or each section's place on a page built from blocks, as `mounts`). It's printed only while it matches the page (`ci_snapshot_sig()`).
+
+- A page built from blocks whose sections all draw nothing (a partner list with no partners yet) still gets a snapshot: the server accepts an empty `mounts` (1.32.1).
 
 ## Personal data
 

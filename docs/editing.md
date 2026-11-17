@@ -21,7 +21,7 @@ Any page can be built in the block editor from WordPress's own blocks, in the si
 - **Motion (1.32.0):** the site's movement comes from block styles, so it stays on standard blocks you can edit. Choose them in a block's **Styles**:
   - **Heading › Rising headline**: each line rises in; italic text gets the orange swash underline. Put each line on its own line (Shift+Enter).
   - **Columns › Year by year**: the pinned-heading layout where the left column shows a big step number, its label, a progress rail and buttons for each step, following the groups in the right column (each group's eyebrow, like "01 · First year", names its step).
-  - **Group › Stack on scroll**: the cards inside stack as you scroll, smallest first. A card whose eyebrow ends "commitment 3 of 5" shows the commitment bar.
+  - **Group › Stack on scroll**: the cards inside stack as you scroll, smallest first. A card whose eyebrow ends "commitment 3 of 5" shows the commitment bar. Each card is drawn as the site's own: its text on the left and its link (or buttons) as a button on the right; beside a heading the cards are a little smaller, as on the partners page.
   - **List › Timeline**: each item, written "**when** **step** text", becomes a step on a line that draws when it comes into view.
   - **List › Marquee**: the items scroll across the page.
   - **List › Big numbered steps** draws a line down its numbers and lights each one as you scroll; **Paragraph › Big number** counts up to its figure ("30+", "3.3").

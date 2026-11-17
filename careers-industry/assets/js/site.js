@@ -1111,17 +1111,32 @@ window.CI_SITE = function (CI_IN) {
         when.map(function (w, i) { return '<button type="button" data-action="path-go" data-i="' + i + '" aria-label="' + esc(w) + '">' + esc(w.split(/\s+/)[0]) + '</button>'; }).join('') + '</nav></div>');
     });
     // stack on scroll: the cards stick and stack, smallest first; "commitment N of 5" draws its bar
+    // each card is drawn as the site's own: its text on the left, its button on the right (1.32.1)
     $$('.wp-block-group.is-style-stack, .ci-ways', root).forEach(function (g) {
+      if (g.classList.contains('stack')) return;
       if (!g.classList.contains('is-style-stack') && !/commitment \d of 5/i.test(g.textContent)) return; // only the ways in, not every tile grid
-      g.classList.add('stack');
+      g.classList.remove('ci-ways'); g.classList.add('stack'); // the stack's look, not the tile grid's
+      if (g.closest('.wp-block-column, .split')) g.classList.add('stack-aside'); // beside a heading: the partners page's smaller cards
       $$(':scope > .wp-block-group', g).forEach(function (c, i) {
-        c.classList.remove('ci-hot', 'ci-dark'); // the stack's own colours, smallest commitment first, as on the site
+        c.classList.remove('ci-hot', 'ci-dark', 'ci-way'); // the stack's own colours, smallest commitment first, as on the site
         c.classList.add('scard', 's' + (i % 5)); c.style.setProperty('--i', i);
         var k = $('.ci-k, .is-style-eyebrow', c), m = k && k.textContent.match(/commitment (\d) of 5/i);
+        if (k) k.classList.add('tm');
         if (m) {
           k.textContent = k.textContent.replace(/\s*·?\s*commitment \d of 5/i, '');
           k.insertAdjacentHTML('afterend', '<div class="meterbar" role="img" aria-label="Commitment ' + m[1] + ' of 5">' + [1, 2, 3, 4, 5].map(function (x) { return '<span class="' + (x <= +m[1] ? 'on' : '') + '"></span>'; }).join('') + '</div>');
         }
+        // the link at the foot becomes the card's button
+        var go = $(':scope > .ci-go', c), a = go && go.querySelector('a');
+        if (a) {
+          a.className = 'btn solid magnetic';
+          a.innerHTML = esc(a.textContent.replace(/\s*→\s*$/, '')) + ' ' + ARR;
+          go.replaceWith(a);
+        }
+        // the text in one column beside the button, as the site's cards
+        var tx = document.createElement('div'); tx.className = 'tx';
+        $$(':scope > *', c).forEach(function (x) { if (x !== a && !x.classList.contains('wp-block-buttons')) tx.appendChild(x); });
+        c.insertBefore(tx, c.firstChild);
       });
     });
     // timeline: rows become steps on a line that draws when it comes into view ([when] title, text)

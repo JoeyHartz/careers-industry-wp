@@ -292,14 +292,23 @@ ol.is-style-steps { list-style: none; margin: 0; padding: 0; counter-reset: ci-s
 .path-list > .chapter > * { margin: 0 !important; }
 @media (max-width: 960px) { .wp-block-columns.is-style-path > .wp-block-column:first-child { position: static; } }
 /* Stack on scroll: the cards stack instead of sitting in a grid */
-.wp-block-group.stack { display: flex !important; flex-direction: column; gap: 26px; border: 0 !important; }
-.stack > .scard { margin: 0 !important; border: 1px solid var(--ink); box-shadow: 0 -10px 28px rgba(19, 41, 75, .16); }
+/* 1.32.1: drawn as the site's cards (site.css .stack/.scard): the text on the left, the button on the right, each
+   card sticking a little lower than the last. The script puts the text in .tx and makes the link a button. */
+.wp-block-group.stack { display: flex !important; flex-direction: column; gap: 26px; max-width: 1120px; margin-bottom: 0; border: 0 !important; }
+.wp-block-group.stack > .scard.scard { position: sticky; flex-direction: row; flex-wrap: wrap; align-items: flex-end; justify-content: flex-start; gap: 16px 40px; margin: 0 !important; padding: clamp(24px, 3.4vw, 44px); border-radius: var(--radius-lg); }
 .stack > .scard > * { margin: 0 !important; }
-/* a card's blocks run top to bottom (the site's cards put text and button side by side, from other markup) */
-.wp-block-group.stack > .scard { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; justify-content: flex-start; gap: 12px; }
-.stack > .scard > .ci-go, .stack > .scard > .wp-block-buttons { margin-top: auto !important; }
+.stack > .scard > .tx > * { margin: 0 !important; }
+.stack > .scard > .tx > .tm { font: 700 13px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; }
+.stack > .scard > .tx > h3.wp-block-heading { font: 800 clamp(38px, 4.6vw, 70px)/.95 var(--serif); letter-spacing: -.04em; }
+.stack > .scard > .tx > p:not(.tm) { max-width: 560px; font-size: 18px; }
 /* the text takes its card's colour (navy, orange, tint…), as the site's cards do */
-.stack > .scard :is(p, .ci-wd, .ci-k, .ci-go a, h3) { color: inherit; }
+.stack > .scard :is(p, h3) { color: inherit; }
+/* beside a heading (the partners page): smaller cards with a rule and a shadow */
+.stack.stack-aside > .scard.scard { min-height: 230px; border: 1px solid var(--ink); box-shadow: 0 -10px 28px rgba(19, 41, 75, .16); }
+.stack.stack-aside > .scard > .tx > h3.wp-block-heading { font-size: clamp(32px, 3.4vw, 48px); }
+/* the home page's navy band the cards sit on (as .band) */
+.wp-block-group.ci-band > .alignwide > h2.wp-block-heading { margin: 14px 0 52px !important; font: 300 clamp(46px, 6vw, 96px)/.92 var(--serif); letter-spacing: -.045em; }
+.ci-band h2 :is(b, strong) { font-weight: 800; }
 /* Steps: the line down the numbers, and each number lit as it's reached */
 ol.ci-steps-live { position: relative; }
 ol.ci-steps-live > li.ci-steps-line { counter-increment: none; position: absolute; left: 30px; top: 26px; bottom: 26px; width: 3px; min-height: 0; padding: 0; border: 0; background: var(--rule); }
