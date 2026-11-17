@@ -962,10 +962,14 @@
     description: 'A section of the site, drawn with the site’s design. Click its text to edit it.',
     attributes: { s: { type: 'string', default: 'any.text' }, t: { type: 'object', default: {} }, l: { type: 'object', default: {} }, h: { type: 'boolean', default: false }, num: { type: 'string', default: '' }, c: { type: 'boolean', default: false } },
     supports: { html: false, reusable: false, customClassName: false, className: false },
+    // 1.31.0: the inserter offers features only (a section's live part); whole sections come as patterns, in blocks.
+    // A whole section already on a page still shows and edits as before (its variation is kept, out of the inserter).
     variations: META.sections.map(function (x) {
-      return { name: x.id, title: secTitle(x.id), description: x.page === 'any' ? 'Eyebrow, heading, text and an optional button.' : 'From the ' + (PAGE_NAMES[x.page] || x.page) + ' page.', attributes: { s: x.id }, isActive: ['s'], scope: ['inserter'], isDefault: x.id === 'any.text', keywords: [x.page, PAGE_NAMES[x.page] || ''] };
-    }),
-    __experimentalLabel: function (a) { return secTitle(a.s) + (a.c ? ' (feature)' : ''); },
+      return { name: x.id, title: secTitle(x.id), description: x.page === 'any' ? 'Eyebrow, heading, text and an optional button.' : 'From the ' + (PAGE_NAMES[x.page] || x.page) + ' page.', attributes: { s: x.id }, isActive: function (a, v) { return a.s === v.s && !a.c; }, scope: [], keywords: [x.page, PAGE_NAMES[x.page] || ''] };
+    }).concat((ED.features || []).map(function (f, i) {
+      return { name: 'feature-' + f[0], title: f[1], description: f[2] + ' Put its heading and text around it as blocks, or start from its section pattern.', attributes: { s: f[0], c: true }, isActive: function (a, v) { return a.s === v.s && !!a.c; }, scope: ['inserter'], isDefault: i === 0, keywords: ['feature', 'live', f[0].split('.')[0], PAGE_NAMES[f[0].split('.')[0]] || ''] };
+    })),
+    __experimentalLabel: function (a) { var f = a.c && (ED.features || []).filter(function (x) { return x[0] === a.s; })[0]; return f ? f[1] : secTitle(a.s); },
     edit: SectionEdit,
     save: function () { return el(BE.InnerBlocks.Content); }
   });
