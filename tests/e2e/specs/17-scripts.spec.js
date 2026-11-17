@@ -11,7 +11,7 @@ const GUIDES = ['resume', 'portfolio']; // the pages that load guides.js
 const PAGES = {
   home: 'home', jobs: 'jobs', credit: 'credit', events: 'events', portfolio: 'portfolio', resume: 'resume', advising: 'advising',
   pathways: 'pathways', partners: 'partners', contact: 'contact', expo: 'expo', employers: 'employers', community: 'community',
-  alumni: 'alumni', workshops: 'event-pages', speakers: 'event-pages', exhibitions: 'event-pages', reviews: 'event-pages', 'field-trips': 'event-pages',
+  alumni: 'alumni', workshops: 'event-pages', speakers: 'event-pages', exhibitions: 'event-pages', reviews: ['event-pages', 'review-event'], 'field-trips': 'event-pages',
 };
 
 test('each page loads only its own section file, and draws every section', async ({ page, request }) => {
@@ -23,7 +23,7 @@ test('each page loads only its own section file, and draws every section', async
     const link = (await (await request.get('/wp-json/wp/v2/pages/' + id + '?_fields=link')).json()).link;
     await page.goto(link);
     const files = await page.$$eval('script[src*="/assets/js/sections/"]', (s) => s.map((x) => x.src.split('/sections/')[1].split('.')[0]));
-    expect(files, view).toEqual([file]);
+    expect(files, view).toEqual([].concat(file)); // the Reviews page also loads the Review Event page's file (1.33.0)
     await expect(page.locator('#view [data-sec]').first(), view).toBeVisible();
     expect(await page.locator('script[src*="/assets/js/guides."]').count(), view + ': guides.js').toBe(GUIDES.includes(view) ? 1 : 0);
   }
@@ -93,7 +93,7 @@ test('the editor has every section', async ({ page }) => {
   await page.waitForFunction(() => window.wp && wp.blocks && wp.blocks.getBlockType('ci/section'));
   const n = await page.evaluate(() => (wp.blocks.getBlockVariations('ci/section') || []).length);
   expect(n).toBeGreaterThanOrEqual(60);
-  expect(await page.locator('script[src*="/assets/js/sections/"]').count()).toBe(15);
+  expect(await page.locator('script[src*="/assets/js/sections/"]').count()).toBe(16);
   // the portfolio layout editor's art picker: the same kinds as before, and each draws
   await page.waitForFunction(() => window.CI_ED_API && window.CI_ED_API.META);
   const art = await page.evaluate(() => { const M = window.CI_ED_API.META; return { kinds: M.artKinds(), svg: M.art('shapes', 0) }; });

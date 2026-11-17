@@ -275,6 +275,7 @@ function cic_rev_sync() {
 	}
 	// phpcs:enable
 	$running = false;
+	do_action( 'cic_rev_synced' );
 }
 
 /* A good read of the calendar saves its copy (the option only changes when the feed did); the hourly run is the safety net. */
@@ -288,3 +289,160 @@ add_action(
 		}
 	}
 );
+
+/* ---------- Each Review Event's own page, under the Portfolio Reviews page ---------- */
+
+/** Where the Portfolio Reviews page lives: [ page id, its path ], or null when it isn't published. */
+function cic_rev_page() {
+	$ids = (array) get_option( 'ci_pages', [] );
+	$id  = (int) ( $ids['reviews'] ?? 0 );
+	if ( ! $id || get_post_status( $id ) !== 'publish' ) {
+		return null;
+	}
+	$path = get_page_uri( $id );
+	return $path ? [ $id, $path ] : null;
+}
+
+/** A Review Event's page address. */
+function cic_rev_url( array $row ) {
+	if ( function_exists( 'ci_page_url' ) && cic_rev_page() ) {
+		return ci_page_url( 'reviews' ) . $row['slug'] . '/';
+	}
+	return home_url( '/events/portfolio-reviews/' . $row['slug'] . '/' );
+}
+
+/** How a Review Event is held (Event Format): 'in-person', 'virtual' or 'hybrid'. Staff's choice, otherwise from the location. */
+function cic_rev_format( array $row ) {
+	$f = (string) ( $row['settings']['format'] ?? '' );
+	if ( in_array( $f, [ 'in-person', 'virtual', 'hybrid' ], true ) ) {
+		return $f;
+	}
+	return preg_match( '/zoom\.us|teams\.microsoft|^online$/i', trim( (string) $row['loc'] ) ) ? 'virtual' : 'in-person';
+}
+
+add_filter(
+	'query_vars',
+	function ( $v ) {
+		$v[] = 'ci_rev';
+		return $v;
+	}
+);
+
+// The rule sends /<reviews page>/<address>/ to the Reviews page with the address as ci_rev.
+// Rewrite rules are saved only when the page or its path changes, never on every request.
+add_action(
+	'init',
+	function () {
+		$p = cic_rev_page();
+		if ( $p ) {
+			add_rewrite_rule( '^' . $p[1] . '/([a-z0-9-]+)/?$', 'index.php?page_id=' . $p[0] . '&ci_rev=$matches[1]', 'top' );
+		}
+		$sig = $p ? $p[0] . '|' . $p[1] : '';
+		if ( get_option( 'cic_rev_rewrite' ) !== $sig ) {
+			update_option( 'cic_rev_rewrite', $sig, true );
+			flush_rewrite_rules( false );
+		}
+	},
+	20
+);
+
+/** The Review Event a page request is for: the row, or null (none asked for, unknown, or cancelled). */
+function cic_rev_requested() {
+	$slug = (string) get_query_var( 'ci_rev' );
+	if ( $slug === '' ) {
+		return null;
+	}
+	$row = cic_rev_event( $slug );
+	return $row && $row['slug'] === $slug && $row['status'] !== 'cancelled' ? $row : null;
+}
+
+add_action(
+	'template_redirect',
+	function () {
+		if ( (string) get_query_var( 'ci_rev' ) !== '' && ! cic_rev_requested() ) {
+			global $wp_query;
+			$wp_query->set_404();
+			status_header( 404 );
+			nocache_headers();
+		}
+	},
+	1
+);
+
+/* The address is the page's own: WordPress must not send it back to the Reviews page. */
+add_filter(
+	'redirect_canonical',
+	function ( $to ) {
+		return (string) get_query_var( 'ci_rev' ) !== '' ? false : $to;
+	}
+);
+
+add_filter(
+	'document_title_parts',
+	function ( $parts ) {
+		$row = cic_rev_requested();
+		if ( $row ) {
+			$parts['title'] = $row['title'];
+		}
+		return $parts;
+	}
+);
+
+/** The upcoming active Review Events, soonest first, as the Reviews page lists them. */
+function cic_rev_upcoming_rows() {
+	global $wpdb;
+	$t = cic_rev_tables()['events'];
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+	$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE status IN ('active','moved') AND IF(end_ts > start_ts, end_ts, start_ts) >= %d ORDER BY start_ts", time() - 2 * HOUR_IN_SECONDS ), ARRAY_A );
+	foreach ( $rows as &$r ) {
+		$r['settings'] = array_merge( cic_rev_settings_defaults(), (array) json_decode( (string) $r['settings'], true ) );
+	}
+	return $rows;
+}
+
+/** One line for a Review Event's date row or heading: its times in the site's time zone. */
+function cic_rev_time( array $row ) {
+	return cic_ev_time(
+		[
+			'allday' => false,
+			'start'  => (int) $row['start_ts'],
+			'end'    => (int) $row['end_ts'],
+		]
+	);
+}
+
+/** The Reviews page's date rows: one per upcoming Review Event, each with its own page (the calendar list groups a series). */
+function cic_rev_for_site() {
+	$tz  = cic_ev_tz();
+	$out = [];
+	foreach ( cic_rev_upcoming_rows() as $r ) {
+		$out[] = [
+			'slug'   => $r['slug'],
+			'rev'    => cic_rev_url( $r ),
+			'date'   => wp_date( 'Y-m-d', (int) $r['start_ts'], $tz ),
+			'ts'     => (int) $r['start_ts'],
+			'time'   => cic_rev_time( $r ),
+			't'      => $r['title'],
+			'loc'    => $r['loc'],
+			'desc'   => wp_trim_words( wp_strip_all_tags( $r['descr'] ), 40, '…' ),
+			'format' => cic_rev_format( $r ),
+			'status' => $r['status'],
+		];
+	}
+	return $out;
+}
+
+/** The sub-page's Review Event for the theme (the public fields, plus its date and time as the site shows them). */
+function cic_rev_front() {
+	$row = cic_rev_requested();
+	if ( ! $row ) {
+		return null;
+	}
+	return cic_rev_public( $row ) + [
+		'date' => wp_date( 'Y-m-d', (int) $row['start_ts'], cic_ev_tz() ),
+		'time' => cic_rev_time( $row ),
+	];
+}
+
+/* A synced calendar changes the Review Events the Reviews page links to. */
+add_action( 'cic_rev_synced', 'cic_ev_site_bust' );

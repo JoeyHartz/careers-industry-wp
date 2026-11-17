@@ -134,7 +134,7 @@ window.CI_SITE = function (CI_IN) {
   var TAGL = { ID: 'ID', GD: 'GD', UX: 'UI/UX', Both: 'ID+GD' };
 
   var PAGE_KIND = { workshops: 'workshop', speakers: 'speaker', exhibitions: 'exhibition', reviews: 'review', 'field-trips': 'trip', expo: 'expo' };
-  var EVENTS = (CI.events ? CI.events.map(function (x) { return [x.date, x.time, x.t, x.loc, x.aud || 'SP', x.desc, PAGE_KIND[x.page] || '', x.url || '', x.type || '', x.id || '', x.ts || 0, !!x.signup]; }) : [
+  var EVENTS = (CI.events ? CI.events.map(function (x) { return [x.date, x.time, x.t, x.loc, x.aud || 'SP', x.desc, PAGE_KIND[x.page] || '', x.url || '', x.type || '', x.id || '', x.ts || 0, !!x.signup, x.rev || '']; }) : [
     ['2026-11-12', '4–5:30 pm', 'Resume & LinkedIn Lab', 'Online', 'S', 'A hands-on session with FAA Career Services. Bring a draft resume.', 'workshop'],
     ['2026-11-18', '5–6 pm', 'Alumni Panel: Life in a Product Studio', 'Art & Design Building, Room 145', 'S', 'Recent ID and GD alumni talk about their first two years in industry.', 'speaker'],
     ['2026-12-02', '12–1 pm', 'Sponsored Project Showcase', 'Art & Design Building Atrium', 'SP', 'Final presentations from this semester’s sponsored studio projects.', 'exhibition'],
@@ -147,7 +147,7 @@ window.CI_SITE = function (CI_IN) {
     ['2027-04-21', '4–5 pm', 'Negotiating Your First Offer', 'Online', 'S', 'Salary data, benefits and how to respond to an offer.', 'workshop']
   ]).map(function (r, i) {
     var dt = new Date(r[0] + 'T12:00:00');
-    return { id: i, dt: dt, time: r[1], t: r[2], loc: r[3], aud: r[4], desc: r[5], kind: r[6] || '', url: r[7] || '', type: r[8] || '', ekey: r[9] || '', ts: r[10] || 0, signup: !!r[11],
+    return { id: i, dt: dt, time: r[1], t: r[2], loc: r[3], aud: r[4], desc: r[5], kind: r[6] || '', url: r[7] || '', type: r[8] || '', ekey: r[9] || '', ts: r[10] || 0, signup: !!r[11], rev: r[12] || '',
       mon: dt.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(), day: dt.getDate(),
       monthLong: dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
       dow: dt.toLocaleDateString('en-US', { weekday: 'long' }) };
@@ -334,6 +334,7 @@ window.CI_SITE = function (CI_IN) {
   }
   function pageHtml(page) {
     PAGE_NUM = PAGE_NUMS[page] || ''; SEC_N = 0; HOME_N = 0;
+    if (page === 'reviews' && CI.rev) return renderSection({ s: 'reviews.event' }); // a Review Event's own page replaces the list sections
     var list = BLOCKS && VIEW === page ? BLOCKS : SEC_LIST.filter(function (x) { return x.page === page && !x.extra; }).map(function (x) { return { s: x.id }; });
     return list.map(renderSection).join('');
   }
@@ -353,6 +354,7 @@ window.CI_SITE = function (CI_IN) {
     get ALUMNI() { return ALUMNI; },
     get ARR() { return ARR; },
     get CAL_URL() { return CAL_URL; },
+    get CI() { return CI; },
     get COMMUNITY() { return COMMUNITY; },
     get EMPLOYERS() { return EMPLOYERS; },
     get EVENTS() { return EVENTS; },
@@ -674,6 +676,7 @@ window.CI_SITE = function (CI_IN) {
   function evDetails(e, cls) {
     var u = safeUrl(e.url) || CAL_URL;
     var big = cls.indexOf('btn') > -1;
+    if (e.rev) return '<a class="' + cls + '" href="' + esc(e.rev) + '" aria-label="' + esc((e.t || 'Event') + ': details, times and who is reviewing') + '">' + (big ? 'Event details' : 'Details') + ' ' + ARR + '</a>'; // a Review Event has its own page
     return '<a class="' + cls + '" href="' + esc(u) + '" target="_blank" rel="noopener" aria-label="' + esc((e.t || 'Event') + ': details and add to calendar (opens the Illinois calendar)') + '">' + (big ? 'Event details' : 'Details') + ' <span aria-hidden="true">↗</span></a>';
   }
   function hostBlock(text, label, interest) {

@@ -635,6 +635,17 @@ return null;
 	}
 	$tz  = cic_ev_tz();
 	$out = [];
+	$rev = []; // the Reviews page's events link to their next Review Event page
+	if ( function_exists( 'cic_rev_upcoming_rows' ) ) {
+		foreach ( array_reverse( cic_rev_upcoming_rows() ) as $r ) {
+			$rev[ cic_ev_key(
+				[
+					'title'    => $r['title'],
+					'location' => $r['loc'],
+				]
+			) ] = cic_rev_url( $r );
+		}
+	}
 	foreach ( $up as $e ) {
 		$page = cic_ev_page_for( $e );
 		if ( $page === 'hide' ) {
@@ -660,6 +671,7 @@ continue;
 			'url'    => $e['url'],
 			'img'    => cic_ev_photo( $e, false )[0],
 			'series' => ! empty( $e['series'] ),
+			'rev'    => $page === 'reviews' ? ( $rev[ cic_ev_key( $e ) ] ?? '' ) : '',
 			'signup' => function_exists( 'cic_signup_enabled' ) ? cic_signup_enabled( cic_ev_key( $e ) ) : false,
 		];
 	}

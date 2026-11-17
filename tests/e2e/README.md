@@ -29,6 +29,7 @@ They run twice, on the newest WordPress and on the oldest the theme and plugin s
 | `19-features` | On converted pages each live part is a feature: the inquiry form sends, the job board filters, the countdown runs, the guides draw (without escaped code), an empty list hides its heading, the blocks around a feature can be removed, and the editor draws only the live part with the right wording fields. |
 | `20-patterns` | Every section is a pattern of valid blocks (no whole sections), grouped by page; the inserter offers only features; a page made from section patterns draws and its features work. |
 | `21-motion` | Motion on blocks: the rising headline, the year-by-year meter following the scroll, stacking cards, the drawing timeline, drawn art for placeholders, counting figures and the steps line; a page converted before 1.32.0 gets them back; the styles are in the editor; a marquee list moves; with motion off everything still shows. |
+| `22-portfolio-reviews` | Each Review Event (one date of a calendar event sent to the Reviews page) has its own page under Portfolio Reviews: the Reviews page links every date, a series gets a page per date, an unknown address is a 404, and the public API shows no people or links. |
 
 After every run, any PHP notice, warning or error from the theme or plugin in WordPress's debug log fails the run.
 

@@ -235,6 +235,12 @@ function ci_front_data() {
 		$walk( array_merge( ...array_map( fn( $t ) => $t['kids'] ?: [ $t ], $tree ) ) );
 		$data['palPages'] = $pal;
 	}
+	// a Review Event's own page (under Portfolio Reviews): its address and details
+	$data['rev'] = '';
+	if ( function_exists( 'cic_rev_front' ) && ( $rev = cic_rev_front() ) ) {
+		$data['rev']      = $rev['slug'];
+		$data['revEvent'] = $rev;
+	}
 	if ( is_singular() && ! is_front_page() ) {
 		$p            = get_queried_object();
 		$data['page'] = [
@@ -256,6 +262,9 @@ function ci_front_data() {
 		$q = is_singular() ? get_queried_object() : null;
 		if ( in_array( $view, [ 'home', 'events', 'workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips', 'expo', 'alumni' ], true ) || ( $q && has_block( 'ci/section', $q ) && ( '' === $view || ! ci_is_section_page( $q ) ) ) ) { // a page built from blocks may hold any section
 			$data['events'] = cic_events_for_site();
+			if ( function_exists( 'cic_rev_for_site' ) ) {
+				$data['revs'] = cic_rev_for_site(); // the Reviews page lists each Review Event date, not the calendar's grouped rows
+			}
 		}
 	} else {
 		unset( $data['rest'] );

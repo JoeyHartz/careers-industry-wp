@@ -166,6 +166,10 @@
    "Inquiry form"
   ],
   [
+   "reviews.event",
+   "Review Event"
+  ],
+  [
    "expo.head",
    "Page heading"
   ],
@@ -1861,6 +1865,14 @@
    }
   },
   {
+   "k": "Review event|Date row, link label",
+   "d": "details and times"
+  },
+  {
+   "k": "Review event|Date row, link",
+   "d": "Details"
+  },
+  {
    "k": "Event pages|Portfolio reviews › One-on-one box, eyebrow",
    "d": "Can’t make a review night?"
   },
@@ -1907,6 +1919,74 @@
   {
    "k": "Event pages|Shared › Get involved eyebrow",
    "d": "Get involved"
+  },
+  {
+   "k": "Review event|Format, virtual",
+   "d": "On Zoom"
+  },
+  {
+   "k": "Review event|Format, hybrid",
+   "d": "In person and on Zoom"
+  },
+  {
+   "k": "Review event|Format, in person",
+   "d": "In person"
+  },
+  {
+   "k": "Review event|Booking opens",
+   "d": "Booking opens"
+  },
+  {
+   "k": "Review event|Time open",
+   "d": "time open"
+  },
+  {
+   "k": "Review event|Times open",
+   "d": "times open"
+  },
+  {
+   "k": "Review event|Crumb, home",
+   "d": "Home"
+  },
+  {
+   "k": "Review event|Crumb, reviews",
+   "d": "Portfolio reviews"
+  },
+  {
+   "k": "Review event|Eyebrow",
+   "d": "Portfolio review"
+  },
+  {
+   "k": "Review event|How it works › 1",
+   "d": "Reviewers choose the times they can meet."
+  },
+  {
+   "k": "Review event|How it works › 2",
+   "d": "Students pick a time and the kind of feedback they want."
+  },
+  {
+   "k": "Review event|How it works › 3",
+   "d": "Meet your reviewer at the time you booked, on Zoom or in person."
+  },
+  {
+   "k": "Review event|How it works › 4",
+   "d": "Afterward, tell us how it went in a short survey."
+  },
+  {
+   "k": "Review event|About eyebrow",
+   "d": "About"
+  },
+  {
+   "k": "Review event|About heading",
+   "d": "About this <i>review</i>"
+  },
+  {
+   "k": "Review event|How it works eyebrow",
+   "d": "How it works"
+  },
+  {
+   "k": "Review event|How it works heading",
+   "d": "How it <i>works</i>"
   },
   {
    "k": "Illinois Design Expo|Page label",

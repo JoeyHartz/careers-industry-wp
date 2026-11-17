@@ -64,7 +64,7 @@ function ci_snapshot_state( $post_id, $info = null ) {
 /** The HTML to print inside <main> for this page, or '' when there's no usable snapshot. */
 function ci_snapshot_html( $post ) {
 	$post = get_post( $post );
-	if ( ! $post || is_preview() || ci_snapshot_request() || in_array( (int) $post->ID, ci_snapshot_skip_ids(), true ) ) {
+	if ( ! $post || get_query_var( 'ci_rev' ) !== '' || is_preview() || ci_snapshot_request() || in_array( (int) $post->ID, ci_snapshot_skip_ids(), true ) ) {
 		return '';
 	}
 	$s = ci_snapshot_get( $post->ID );
@@ -74,7 +74,7 @@ function ci_snapshot_html( $post ) {
 /** On a page built from blocks: what the section numbered $n drew in its place, or ''. */
 function ci_snapshot_mount( $post, $n ) {
 	$post = get_post( $post );
-	if ( ! $post || is_preview() || ci_snapshot_request() ) {
+	if ( ! $post || get_query_var( 'ci_rev' ) !== '' || is_preview() || ci_snapshot_request() ) {
 		return '';
 	}
 	$s = ci_snapshot_get( $post->ID );
@@ -91,7 +91,7 @@ function ci_snapshot_request() {
 		return $id;
 	}
 	$id = 0;
-	if ( empty( $_GET['ci_snapshot'] ) || ! is_singular() ) {
+	if ( empty( $_GET['ci_snapshot'] ) || ! is_singular() || get_query_var( 'ci_rev' ) !== '' ) { // a Review Event's page is never captured
 		return $id;
 	}
 	$pid = get_queried_object_id();

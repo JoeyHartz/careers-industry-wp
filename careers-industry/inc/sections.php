@@ -74,21 +74,22 @@ function ci_section_keys() {
  * sections it shows (ci_section_files()); the editor loads them all.
  */
 const CI_SECTION_FILES = [
-	'home'        => [ 'home' ],
-	'jobs'        => [ 'jobs' ],
-	'credit'      => [ 'credit' ],
-	'events'      => [ 'events' ],
-	'portfolio'   => [ 'portfolio' ],
-	'resume'      => [ 'resume' ],
-	'advising'    => [ 'advising' ],
-	'pathways'    => [ 'pathways' ],
-	'partners'    => [ 'partners' ],
-	'contact'     => [ 'contact' ],
-	'event-pages' => [ 'workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips' ],
-	'expo'        => [ 'expo' ],
-	'employers'   => [ 'employers' ],
-	'community'   => [ 'community' ],
-	'alumni'      => [ 'alumni' ],
+	'home'         => [ 'home' ],
+	'jobs'         => [ 'jobs' ],
+	'credit'       => [ 'credit' ],
+	'events'       => [ 'events' ],
+	'portfolio'    => [ 'portfolio' ],
+	'resume'       => [ 'resume' ],
+	'advising'     => [ 'advising' ],
+	'pathways'     => [ 'pathways' ],
+	'partners'     => [ 'partners' ],
+	'contact'      => [ 'contact' ],
+	'event-pages'  => [ 'workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips' ],
+	'review-event' => [ 'reviews' ],
+	'expo'         => [ 'expo' ],
+	'employers'    => [ 'employers' ],
+	'community'    => [ 'community' ],
+	'alumni'       => [ 'alumni' ],
 ];
 /** The section files this page needs: its own view's, and those of every section in its content. */
 function ci_section_files() {

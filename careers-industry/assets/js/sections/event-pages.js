@@ -31,6 +31,16 @@
       host: ['Open your studio or office for an afternoon: a short tour, a look at real projects, and time for students to ask questions.', 'Host a visit', 'Recruiting'], hostH: 'Host a <i>visit</i>' }, {hide: ['kind', 'title'], aud: 'Page label', lede: 'Intro', none: 'When nothing is scheduled', expect: ['Topic', 'Detail'], host: ['Get involved text', 'Button label', 'Contact form topic'], hostH: 'Get involved heading'})
   };
 
+  /* The Reviews page's dates: a Review Event each (title, location and description come from the calendar: shown as text). */
+  function revRows(list) {
+    if (!list.length) return evRows([]);
+    return list.map(function (r, i) {
+      var d = new Date(r.date + 'T12:00:00');
+      return '<article class="ev" style="--i:' + i + '"><span class="day">' + d.getDate() + '</span><div><span class="eyebrow">' + esc(d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()) + ' · ' + esc(d.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()) + ' · ' + esc(r.time.toUpperCase()) + '</span><h3>' + esc(r.t) + '</h3><span>' + esc(r.loc) + '</span><p class="muted" style="margin:6px 0 0">' + esc(r.desc) + '</p></div>' +
+        '<a class="link" href="' + esc(r.rev) + '" aria-label="' + esc(r.t) + ' ' + esc(d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })) + ': ' + T('Review event|Date row, link label', 'details and times') + '">' + T('Review event|Date row, link', 'Details') + ' ' + A.ARR + '</a></article>';
+    }).join('');
+  }
+
   ['workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips'].forEach(function (key) {
     SECTION(key + '.head', 'Page heading', function () {
       var c = EVENT_PAGES[key];
@@ -55,10 +65,12 @@
     });
     SECTION(key + '.dates', 'This season (dates)', function () {
       var c = EVENT_PAGES[key], list = A.EVENTS.filter(function (e) { return e.kind === c.kind; });
+      // portfolio reviews: one row for each Review Event date (the calendar groups a series), each with its own page
+      var revs = key === 'reviews' && A.CI.revs ? A.CI.revs : null;
       var extra = '';
       if (c.gallery) extra = '<div class="projects" style="margin-top:28px">' + A.PROJECTS.map(function (p) { return '<figure class="proj" style="margin:0">' + art(p[2]) + '<figcaption style="padding-top:10px"><b class="serif" style="display:block;font-size:20px">' + esc(p[0]) + '</b><span class="small muted">' + esc(p[1]) + '</span></figcaption></figure>'; }).join('') + '</div>';
       if (c.oneOnOne) extra = '<div class="callout"><div><span class="eyebrow">' + T('Event pages|Portfolio reviews › One-on-one box, eyebrow', 'Can’t make a review night?') + '</span><b>' + T('Event pages|Portfolio reviews › One-on-one box, heading', 'Book a one-on-one review') + '</b><span class="muted">' + T('Event pages|Portfolio reviews › One-on-one box, text', 'Pick a reviewer type and a time on Career Advising.') + '</span></div><a class="btn" href="#advising">' + T('Event pages|Portfolio reviews › One-on-one box, button', 'Book a review') + ' ' + A.ARR + '</a></div>';
-    return split(T('Event pages|Shared › This season eyebrow', 'All dates'), T('Event pages|Shared › This season heading', 'This <i>season</i>'), '<div class="ev-list">' + evRows(list) + '</div><a class="link see-all" href="#events">' + T('Event pages|Shared › See every event link', 'See every event on the calendar') + '</a>');
+    return split(T('Event pages|Shared › This season eyebrow', 'All dates'), T('Event pages|Shared › This season heading', 'This <i>season</i>'), '<div class="ev-list">' + (revs ? revRows(revs) : evRows(list)) + '</div><a class="link see-all" href="#events">' + T('Event pages|Shared › See every event link', 'See every event on the calendar') + '</a>');
     });
     SECTION(key + '.involved', 'Get involved', function () {
       var c = EVENT_PAGES[key];

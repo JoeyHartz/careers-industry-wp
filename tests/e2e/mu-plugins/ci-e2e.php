@@ -26,7 +26,8 @@ function ci_e2e_ics_time( $days, $hour, $min = 0 ) {
 /** The Illinois calendar: a few events dated from today, so they're always upcoming. */
 function ci_e2e_events_ics() {
 	$ev = [
-		[ 'Portfolio Review Night', 3, 17, 'Art and Design Building, Room 120', 'Bring your portfolio for feedback from alumni and partners.', 'e2e-review' ],
+		[ 'Portfolio Review Night', 3, 17, 'Art and Design Building, Room 120', 'Bring your portfolio for feedback from alumni and partners.', 'e2e-review', 'Meeting' ],
+		[ 'Virtual Portfolio Reviews', 6, 18, 'https://illinois.zoom.us/j/1', 'Online reviews.', 'e2e-vreview', 'Meeting', 'FREQ=WEEKLY;COUNT=2' ],
 		[ 'Resume Workshop', 5, 12, 'Art and Design Building, Room 222', 'Build a design resume section by section.', 'e2e-resume' ],
 		[ 'Industry Speaker: Product Design at Scale', 9, 16, 'Krannert Art Museum', 'A talk from an alum about shipping products.', 'e2e-speaker' ],
 		[ 'Career Fair', 20, 10, 'Illini Union Ballroom', 'Meet employers hiring designers.', 'e2e-fair' ],
@@ -34,8 +35,9 @@ function ci_e2e_events_ics() {
 		[ 'Open studio </script><script>window.__ciXss=1</script><img src=x id=ci-xss onerror=window.__ciXss=2>', 12, 15, 'Room <b id=ci-xss-b>101</b>', 'Drop in.', 'e2e-xss' ],
 	];
 	$o = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//ci-e2e//EN\r\n";
-	foreach ( $ev as [ $t, $d, $h, $loc, $desc, $uid ] ) {
-		$o .= "BEGIN:VEVENT\r\nUID:{$uid}@e2e\r\nSUMMARY:{$t}\r\nDTSTART:" . ci_e2e_ics_time( $d, $h ) . "\r\nDTEND:" . ci_e2e_ics_time( $d, $h + 2 ) . "\r\nLOCATION:" . str_replace( ',', '\\,', $loc ) . "\r\nDESCRIPTION:{$desc}\r\nURL:https://calendars.illinois.edu/detail/8214?eventId={$uid}\r\nEND:VEVENT\r\n";
+	foreach ( $ev as $row ) {
+		[ $t, $d, $h, $loc, $desc, $uid, $cats, $rrule ] = array_pad( $row, 8, '' ); // categories and a repeat rule are optional
+		$o .= "BEGIN:VEVENT\r\nUID:{$uid}@e2e\r\nSUMMARY:{$t}\r\nDTSTART:" . ci_e2e_ics_time( $d, $h ) . "\r\nDTEND:" . ci_e2e_ics_time( $d, $h + 2 ) . "\r\nLOCATION:" . str_replace( ',', '\\,', $loc ) . "\r\nDESCRIPTION:{$desc}\r\nURL:https://calendars.illinois.edu/detail/8214?eventId={$uid}\r\n" . ( $cats ? "CATEGORIES:{$cats}\r\n" : '' ) . ( $rrule ? "RRULE:{$rrule}\r\n" : '' ) . "END:VEVENT\r\n";
 	}
 	return $o . "END:VCALENDAR\r\n";
 }
@@ -359,7 +361,7 @@ add_action(
 				'methods'             => 'POST',
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
-					$allowed = [ 'cic_acct_mailq', 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_daily' ];
+					$allowed = [ 'cic_acct_mailq', 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_daily', 'cic_ev_refresh', 'cic_rev_hourly' ];
 					if ( ! in_array( $r['hook'], $allowed, true ) ) {
 						return new WP_Error( 'ci_e2e', 'Not a test task.', [ 'status' => 400 ] );
 					}
