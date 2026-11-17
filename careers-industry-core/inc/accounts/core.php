@@ -533,6 +533,70 @@ add_action(
 );
 
 /* ---------- Emails about accounts (personal: they come from the "Personal emails come from" address) ---------- */
+cic_email_def(
+	'acct_approved',
+	[
+		'group'   => 'Accounts',
+		'label'   => 'Account approved',
+		'to'      => 'The person',
+		'subject' => 'Your Careers & Industry account is approved',
+		'body'    => "# You’re approved, {first}.\n\nYour Careers & Industry {kind} account is ready. {can_do}\n\n{note}\n\n[Go to your account]({account_url})",
+		'vars'    => [
+			'first'       => 'Their first name',
+			'kind'        => 'Their kind of account (student, employer partner…)',
+			'can_do'      => 'A sentence on what that kind of account can do',
+			'note'        => 'Your note, if you wrote one when approving',
+			'account_url' => 'Their account page',
+		],
+		'sample'  => [
+			'first'       => 'Ada',
+			'kind'        => 'student',
+			'can_do'      => 'Save and track jobs, sign up for events, and set up your profile.',
+			'note'        => 'Welcome aboard!',
+			'account_url' => home_url( '/account/' ),
+		],
+	]
+);
+cic_email_def(
+	'acct_declined',
+	[
+		'group'   => 'Accounts',
+		'label'   => 'Account request declined',
+		'to'      => 'The person',
+		'subject' => 'About your Careers & Industry account request',
+		'body'    => "# About your account request\n\nHi {first}, we weren’t able to approve your Careers & Industry account request.\n\n{note}\n\nIf you think this is a mistake, reply to this email.",
+		'vars'    => [
+			'first' => 'Their first name',
+			'note'  => 'Your note, if you wrote one when declining',
+		],
+		'sample'  => [
+			'first' => 'Ada',
+			'note'  => 'We could only approve School of Art & Design students.',
+		],
+	]
+);
+cic_email_def(
+	'acct_new_request',
+	[
+		'group'   => 'Accounts',
+		'label'   => 'New account to approve (to you)',
+		'to'      => 'Industry Relations (Notifications › New accounts)',
+		'subject' => 'New account to approve: {name}',
+		'body'    => "# New account waiting for approval\n\n{name} ({netid}) signed in with their NetID and asked for a **{role}** account.\n\n[Review accounts]({review_url})",
+		'vars'    => [
+			'name'       => 'Their name',
+			'netid'      => 'Their NetID',
+			'role'       => 'What they asked for (Student, major, class of…; or Faculty)',
+			'review_url' => 'The Accounts review queue',
+		],
+		'sample'  => [
+			'name'       => 'Ada Student',
+			'netid'      => 'astudent2',
+			'role'       => 'Student, Industrial Design, class of 2027',
+			'review_url' => admin_url( 'admin.php?page=cic-accounts' ),
+		],
+	]
+);
 function cic_acct_mail_decision( $uid, $approved, $note = '' ) {
 	$u = get_userdata( $uid );
 	if ( ! $u || ! is_email( $u->user_email ) ) {
@@ -549,17 +613,26 @@ function cic_acct_mail_decision( $uid, $approved, $note = '' ) {
 		'alumni'    => [ 'alumni', 'Set up your profile, save and track jobs, propose events, and see students who share their profiles.' ],
 	][ $kind ] ?? [ '', '' ];
 	if ( $approved ) {
-		$html = '<p style="margin:0 0 10px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">You’re approved, ' . esc_html( $first ) . '.</p>'
-			. '<p style="margin:0 0 12px;">Your Careers &amp; Industry ' . $what[0] . ' account is ready. ' . $what[1] . '</p>'
-			. ( $note ? '<p style="margin:0 0 12px;padding:12px;background:#F8F6F2;">' . nl2br( esc_html( $note ) ) . '</p>' : '' )
-			. cic_mail_button( $acct, 'Go to your account', true );
-		cic_mail( $u->user_email, 'Your Careers & Industry account is approved', $html );
+		cic_email(
+			'acct_approved',
+			$u->user_email,
+			[
+				'first'       => $first,
+				'kind'        => $what[0],
+				'can_do'      => $what[1],
+				'note'        => cic_email_note( $note ),
+				'account_url' => $acct,
+			]
+		);
 	} else {
-		$html = '<p style="margin:0 0 10px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">About your account request</p>'
-			. '<p style="margin:0 0 12px;">Hi ' . esc_html( $first ) . ', we weren’t able to approve your Careers &amp; Industry account request.</p>'
-			. ( $note ? '<p style="margin:0 0 12px;padding:12px;background:#F8F6F2;">' . nl2br( esc_html( $note ) ) . '</p>' : '' )
-			. '<p style="margin:0;">If you think this is a mistake, reply to this email.</p>';
-		cic_mail( $u->user_email, 'About your Careers & Industry account request', $html );
+		cic_email(
+			'acct_declined',
+			$u->user_email,
+			[
+				'first' => $first,
+				'note'  => cic_email_note( $note ),
+			]
+		);
 	}
 }
 
@@ -648,10 +721,14 @@ function cic_acct_mail_new_request( $uid ) {
 	if ( ! $u ) {
 		return;
 	}
-	$to   = function_exists( 'cic_adv_opts' ) ? cic_adv_opts()['notify'] : get_option( 'admin_email' );
-	$role = get_user_meta( $uid, 'cic_req_role', true ) === 'student' ? 'Student, ' . cic_user_major_label( $uid ) . ', class of ' . (int) get_user_meta( $uid, 'cic_grad_year', true ) : 'Faculty';
-	$html = '<p style="margin:0 0 10px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">New account waiting for approval</p>'
-		. '<p style="margin:0 0 12px;">' . esc_html( $u->display_name ) . ' (' . esc_html( cic_user_netid( $u ) ) . ') signed in with their NetID and asked for a <b>' . esc_html( $role ) . '</b> account.</p>'
-		. cic_mail_button( admin_url( 'admin.php?page=cic-accounts' ), 'Review accounts', true );
-	cic_mail( $to, 'New account to approve: ' . $u->display_name, $html );
+	cic_email(
+		'acct_new_request',
+		cic_notify_to( 'accounts' ),
+		[
+			'name'       => $u->display_name,
+			'netid'      => cic_user_netid( $u ),
+			'role'       => get_user_meta( $uid, 'cic_req_role', true ) === 'student' ? 'Student, ' . cic_user_major_label( $uid ) . ', class of ' . (int) get_user_meta( $uid, 'cic_grad_year', true ) : 'Faculty',
+			'review_url' => admin_url( 'admin.php?page=cic-accounts' ),
+		]
+	);
 }

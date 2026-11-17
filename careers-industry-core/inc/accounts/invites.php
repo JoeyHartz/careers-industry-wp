@@ -73,6 +73,42 @@ function cic_invite_attach( $invite_id, $uid ) {
 	}
 }
 
+cic_email_def(
+	'invite_accepted',
+	[
+		'group'   => 'Accounts',
+		'label'   => 'Invitation accepted',
+		'to'      => 'The person who sent the invitation',
+		'subject' => '{name} accepted your invitation',
+		'body'    => "# {name} accepted your invitation\n\n{name} created their Careers & Industry account. Industry Relations will review it, and we’ll let you know when it’s approved.\n\n[See your invitations]({invites_url})",
+		'vars'    => [
+			'name'        => 'The name of the person they invited',
+			'invites_url' => 'The Invite tab of their account',
+		],
+		'sample'  => [
+			'name'        => 'Jordan Lee',
+			'invites_url' => home_url( '/account/#invite' ),
+		],
+	]
+);
+cic_email_def(
+	'invite_approved',
+	[
+		'group'   => 'Accounts',
+		'label'   => 'Invited account approved',
+		'to'      => 'The person who sent the invitation',
+		'subject' => '{name}’s account is approved',
+		'body'    => "# {name} is in.\n\nIndustry Relations approved the Careers & Industry account you invited {name} to create.\n\n[See your invitations]({invites_url})",
+		'vars'    => [
+			'name'        => 'The name of the person they invited',
+			'invites_url' => 'The Invite tab of their account',
+		],
+		'sample'  => [
+			'name'        => 'Jordan Lee',
+			'invites_url' => home_url( '/account/#invite' ),
+		],
+	]
+);
 /** Tell the inviter when their invitation is accepted (email confirmed and 2FA set up) and when it's approved. */
 function cic_invite_event( $uid, $what ) {
 	global $wpdb;
@@ -97,19 +133,70 @@ function cic_invite_event( $uid, $what ) {
 	if ( ! $who || ! $u ) {
 		return;
 	}
-	$name = esc_html( $u->display_name );
-	cic_mail(
+	cic_email(
+		$what === 'approved' ? 'invite_approved' : 'invite_accepted',
 		$who->user_email,
-		$what === 'approved' ? $u->display_name . '’s account is approved' : $u->display_name . ' accepted your invitation',
-		cic_mail_h( $what === 'approved' ? $name . ' is in.' : $name . ' accepted your invitation' )
-		. cic_mail_p( $what === 'approved' ? 'Industry Relations approved the Careers &amp; Industry account you invited ' . $name . ' to create.' : $name . ' created their Careers &amp; Industry account. Industry Relations will review it, and we’ll let you know when it’s approved.' )
-		. cic_mail_button( cic_account_url() . '#invite', 'See your invitations' )
+		[
+			'name'        => $u->display_name,
+			'invites_url' => cic_account_url() . '#invite',
+		]
 	);
 	if ( $what === 'accepted' ) {
 		cic_log( 'invite_accepted', $uid, 'Invited by ' . $who->display_name, $uid );
 	}
 }
 
+cic_email_def(
+	'invite_join',
+	[
+		'group'    => 'Accounts',
+		'label'    => 'Invitation',
+		'to'       => 'The partner or alum someone invited (replies go to the inviter)',
+		'subject'  => '{inviter} invited you to Careers & Industry',
+		'body'     => "# You’re invited to Careers & Industry\n\n{inviter}{at_org} invited you to create a Careers & Industry account as {as_what}. Careers & Industry is the University of Illinois School of Art & Design’s hub for Industrial Design and Graphic Design careers, run by Industry Relations.\n\n{note}\n\nYou’ll confirm your email and set up two-step verification, and Industry Relations reviews every new account. The link works for {days} days.\n\n[Create my account]({join_url})",
+		'vars'     => [
+			'inviter'  => 'The name of the person who invited them',
+			'at_org'   => '“ at” and the inviter’s organization, or nothing',
+			'as_what'  => 'The kind of account (an employer partner, a community partner, an alum, a student)',
+			'note'     => 'The inviter’s note, if they wrote one',
+			'days'     => 'How many days the link works',
+			'join_url' => 'Their invitation link',
+		],
+		'required' => [ 'join_url' ],
+		'sample'   => [
+			'inviter'  => 'Alex Kim',
+			'at_org'   => ' at Acme Design',
+			'as_what'  => 'an employer partner',
+			'note'     => 'Hi Jordan, this is where we post our internships.',
+			'days'     => '30',
+			'join_url' => home_url( '/join/?invite=sample' ),
+		],
+	]
+);
+cic_email_def(
+	'invite_student',
+	[
+		'group'   => 'Accounts',
+		'label'   => 'Invitation (student)',
+		'to'      => 'The student someone invited (replies go to the inviter)',
+		'subject' => '{inviter} invited you to Careers & Industry',
+		'body'    => "# You’re invited to Careers & Industry\n\n{inviter}{at_org} invited you to create a Careers & Industry account as {as_what}. Careers & Industry is the University of Illinois School of Art & Design’s hub for Industrial Design and Graphic Design careers, run by Industry Relations.\n\n{note}\n\nSign in with your Illinois NetID to set up your account.\n\n[Sign in with NetID]({signin_url})",
+		'vars'    => [
+			'inviter'    => 'The name of the person who invited them',
+			'at_org'     => '“ at” and the inviter’s organization, or nothing',
+			'as_what'    => 'The kind of account (an employer partner, a community partner, an alum, a student)',
+			'note'       => 'The inviter’s note, if they wrote one',
+			'signin_url' => 'The sign-in page',
+		],
+		'sample'  => [
+			'inviter'    => 'Prof. Dana Ortiz',
+			'at_org'     => '',
+			'as_what'    => 'a student',
+			'note'       => '',
+			'signin_url' => home_url( '/sign-in/' ),
+		],
+	]
+);
 function cic_invite_send( $from_uid, $email, $role, $note = '' ) {
 	global $wpdb;
 	$email = strtolower( sanitize_email( $email ) );
@@ -172,25 +259,31 @@ function cic_invite_send( $from_uid, $email, $role, $note = '' ) {
 		]
 	);
 	$who   = get_userdata( $from_uid );
-	$wname = esc_html( $who->display_name );
-	$oname = $org ? esc_html( cic_ptitle( $org ) ) : '';
 	$label = [
 		'employer'  => 'an employer partner',
 		'community' => 'a community partner',
 		'alumni'    => 'an alum',
 		'student'   => 'a student',
 	][ $role ];
-	$link  = $role === 'student' ? cic_signin_url() : cic_join_url( [ 'invite' => $t ] );
-	cic_mail(
-		$email,
-		$wname . ' invited you to Careers & Industry',
-		cic_mail_h( 'You’re invited to Careers &amp; Industry' )
-		. cic_mail_p( $wname . ( $oname ? ' at ' . $oname : '' ) . ' invited you to create a Careers &amp; Industry account as ' . $label . '. Careers &amp; Industry is the University of Illinois School of Art &amp; Design’s hub for Industrial Design and Graphic Design careers, run by Industry Relations.' )
-		. ( $note ? '<p style="margin:0 0 12px;padding:12px;background:#F8F6F2;white-space:pre-wrap;">' . esc_html( $note ) . '</p>' : '' )
-		. ( $role === 'student' ? cic_mail_p( 'Sign in with your Illinois NetID to set up your account.' ) : cic_mail_p( 'You’ll confirm your email and set up two-step verification, and Industry Relations reviews every new account. The link works for ' . CIC_INVITE_DAYS . ' days.' ) )
-		. cic_mail_button( $link, $role === 'student' ? 'Sign in with NetID' : 'Create my account', true ),
-		[ 'reply_to' => $who->user_email ]
-	);
+	$vars  = [
+		'inviter' => $who->display_name,
+		'at_org'  => $org ? ' at ' . cic_ptitle( $org ) : '',
+		'as_what' => $label,
+		'note'    => cic_email_note( $note ),
+	];
+	if ( $role === 'student' ) {
+		cic_email( 'invite_student', $email, $vars + [ 'signin_url' => cic_signin_url() ], [ 'reply_to' => $who->user_email ] );
+	} else {
+		cic_email(
+			'invite_join',
+			$email,
+			$vars + [
+				'days'     => (string) CIC_INVITE_DAYS,
+				'join_url' => cic_join_url( [ 'invite' => $t ] ),
+			],
+			[ 'reply_to' => $who->user_email ]
+		);
+	}
 	cic_log( 'invite_sent', $from_uid, ( CIC_INVITE_ROLE_LABELS[ $role ] ?? $role ) . ': ' . $email );
 	return true;
 }

@@ -294,45 +294,140 @@ function cic_signup_promote( $key, $ts ) {
 	}
 }
 
-/** Emails about a sign-up. $kind = confirmed | waitlist | promoted | reminder. */
-function cic_signup_mail_html( $uid, $row, $kind, $pos = 0 ) {
+cic_email_def(
+	'event_confirmed',
+	[
+		'group'   => 'Events',
+		'label'   => 'Signed up (to the person)',
+		'to'      => 'The person who signed up',
+		'subject' => 'You’re signed up: {event_title}',
+		'body'    => "# You’re signed up.\n\nHi {first}, your spot is saved.\n\n{event}\n\nCan’t make it? Cancel from your account so someone else can have your spot.\n\n[Your sign-ups]({signups_url})",
+		'vars'    => [
+			'first'       => 'Their first name',
+			'event'       => 'The event’s name, time and place',
+			'event_title' => 'The event’s name',
+			'event_when'  => 'When it is',
+			'event_loc'   => 'Where it is, if set',
+			'signups_url' => 'Their sign-ups in their account',
+		],
+		'sample'  => [
+			'first'       => 'Ada',
+			'event'       => 'Portfolio Night · Thu, Dec 3 · 6–8 pm · Art + Design 140',
+			'event_title' => 'Portfolio Night',
+			'event_when'  => 'Thu, Dec 3 · 6–8 pm',
+			'event_loc'   => 'Art + Design 140',
+			'signups_url' => home_url( '/account/#events' ),
+		],
+	]
+);
+cic_email_def(
+	'event_waitlist',
+	[
+		'group'   => 'Events',
+		'label'   => 'On the waitlist (to the person)',
+		'to'      => 'The person who signed up',
+		'subject' => 'Waitlist: {event_title}',
+		'body'    => "# You’re on the waitlist.\n\nHi {first}, this event is full, so you’re number {position} on the waitlist. If a spot opens, you’ll move up automatically and we’ll email you.\n\n{event}\n\nYou can leave the waitlist from your account.\n\n[Your sign-ups]({signups_url})",
+		'vars'    => [
+			'first'       => 'Their first name',
+			'position'    => 'Their place on the waitlist',
+			'event'       => 'The event’s name, time and place',
+			'event_title' => 'The event’s name',
+			'event_when'  => 'When it is',
+			'event_loc'   => 'Where it is, if set',
+			'signups_url' => 'Their sign-ups in their account',
+		],
+		'sample'  => [
+			'first'       => 'Ada',
+			'position'    => '3',
+			'event'       => 'Portfolio Night · Thu, Dec 3 · 6–8 pm · Art + Design 140',
+			'event_title' => 'Portfolio Night',
+			'event_when'  => 'Thu, Dec 3 · 6–8 pm',
+			'event_loc'   => 'Art + Design 140',
+			'signups_url' => home_url( '/account/#events' ),
+		],
+	]
+);
+cic_email_def(
+	'event_promoted',
+	[
+		'group'   => 'Events',
+		'label'   => 'Off the waitlist (to the person)',
+		'to'      => 'The person who signed up',
+		'subject' => 'You’re in: {event_title}',
+		'body'    => "# A spot opened up. You’re in.\n\nHi {first}, someone cancelled, so you’ve moved off the waitlist and your spot is saved.\n\n{event}\n\nCan’t make it? Cancel from your account so someone else can have your spot.\n\n[Your sign-ups]({signups_url})",
+		'vars'    => [
+			'first'       => 'Their first name',
+			'event'       => 'The event’s name, time and place',
+			'event_title' => 'The event’s name',
+			'event_when'  => 'When it is',
+			'event_loc'   => 'Where it is, if set',
+			'signups_url' => 'Their sign-ups in their account',
+		],
+		'sample'  => [
+			'first'       => 'Ada',
+			'event'       => 'Portfolio Night · Thu, Dec 3 · 6–8 pm · Art + Design 140',
+			'event_title' => 'Portfolio Night',
+			'event_when'  => 'Thu, Dec 3 · 6–8 pm',
+			'event_loc'   => 'Art + Design 140',
+			'signups_url' => home_url( '/account/#events' ),
+		],
+	]
+);
+cic_email_def(
+	'event_reminder',
+	[
+		'group'   => 'Events',
+		'label'   => 'Reminder the day before (to the person)',
+		'to'      => 'The person who signed up (when Settings › Accounts › Reminders is on)',
+		'subject' => 'Tomorrow: {event_title}',
+		'body'    => "# See you tomorrow.\n\nHi {first}, a reminder about tomorrow.\n\n{event}\n\nCan’t make it? Cancel from your account so someone else can have your spot.\n\n[Your sign-ups]({signups_url})",
+		'vars'    => [
+			'first'       => 'Their first name',
+			'event'       => 'The event’s name, time and place',
+			'event_title' => 'The event’s name',
+			'event_when'  => 'When it is',
+			'event_loc'   => 'Where it is, if set',
+			'signups_url' => 'Their sign-ups in their account',
+		],
+		'sample'  => [
+			'first'       => 'Ada',
+			'event'       => 'Portfolio Night · Thu, Dec 3 · 6–8 pm · Art + Design 140',
+			'event_title' => 'Portfolio Night',
+			'event_when'  => 'Thu, Dec 3 · 6–8 pm',
+			'event_loc'   => 'Art + Design 140',
+			'signups_url' => home_url( '/account/#events' ),
+		],
+	]
+);
+/** An email about a sign-up, as [ id, to, vars ]. $kind = confirmed | waitlist | promoted | reminder. */
+function cic_signup_mail_args( $uid, $row, $kind, $pos = 0 ) {
 	$u = get_userdata( $uid );
 	if ( ! $u ) {
 		return null;
 	}
-	$first   = $u->first_name ?: ( explode( ' ', (string) $u->display_name )[0] ?: 'there' );
-	$head    = [
-		'confirmed' => 'You’re signed up.',
-		'waitlist'  => 'You’re on the waitlist.',
-		'promoted'  => 'A spot opened up. You’re in.',
-		'reminder'  => 'See you tomorrow.',
-	][ $kind ];
-	$lead    = [
-		'confirmed' => 'Hi ' . esc_html( $first ) . ', your spot is saved.',
-		'waitlist'  => 'Hi ' . esc_html( $first ) . ', this event is full, so you’re number ' . (int) $pos . ' on the waitlist. If a spot opens, you’ll move up automatically and we’ll email you.',
-		'promoted'  => 'Hi ' . esc_html( $first ) . ', someone cancelled, so you’ve moved off the waitlist and your spot is saved.',
-		'reminder'  => 'Hi ' . esc_html( $first ) . ', a reminder about tomorrow.',
-	][ $kind ];
-	$subject = [
-		'confirmed' => 'You’re signed up: ' . $row['event_title'],
-		'waitlist'  => 'Waitlist: ' . $row['event_title'],
-		'promoted'  => 'You’re in: ' . $row['event_title'],
-		'reminder'  => 'Tomorrow: ' . $row['event_title'],
-	][ $kind ];
-	$html    = '<p style="margin:0 0 10px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">' . $head . '</p>'
-		. '<p style="margin:0 0 14px;">' . $lead . '</p>'
-		. '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px;border-left:4px solid #FF5F05;"><tr><td style="padding:4px 0 4px 14px;">'
+	$card = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px;border-left:4px solid #FF5F05;"><tr><td style="padding:4px 0 4px 14px;">'
 		. '<b style="font-size:17px;">' . esc_html( $row['event_title'] ) . '</b><br><span>' . esc_html( $row['event_when'] ) . '</span>' . ( $row['event_loc'] ? '<br><span style="color:#34476A;">' . esc_html( $row['event_loc'] ) . '</span>' : '' )
-		. '</td></tr></table>'
-		. '<p style="margin:0 0 12px;">' . ( $kind === 'waitlist' ? 'You can leave the waitlist from your account.' : 'Can’t make it? Cancel from your account so someone else can have your spot.' ) . '</p>'
-		. cic_mail_button( cic_account_url() . '#events', 'Your sign-ups', false );
-	return [ $subject, $html, $u->user_email ];
+		. '</td></tr></table>';
+	return [
+		'event_' . $kind,
+		$u->user_email,
+		[
+			'first'       => $u->first_name ?: ( explode( ' ', (string) $u->display_name )[0] ?: 'there' ),
+			'position'    => (int) $pos,
+			'event'       => cic_email_block( $card ),
+			'event_title' => $row['event_title'],
+			'event_when'  => $row['event_when'],
+			'event_loc'   => (string) $row['event_loc'],
+			'signups_url' => cic_account_url() . '#events',
+		],
+	];
 }
 
 function cic_signup_mail( $uid, $row, $kind, $pos = 0 ) {
-	$m = cic_signup_mail_html( $uid, $row, $kind, $pos );
-	if ( $m && is_email( $m[2] ) ) {
-		cic_mail( $m[2], $m[0], $m[1] );
+	$m = cic_signup_mail_args( $uid, $row, $kind, $pos );
+	if ( $m && is_email( $m[1] ) ) {
+		cic_email( ...$m );
 	}
 }
 
@@ -349,9 +444,9 @@ function cic_signup_queue_reminders() {
 	$end->modify( '+1 day' );
 	$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE status = 'confirmed' AND reminded = 0 AND event_ts >= %d AND event_ts < %d", $start->getTimestamp(), $end->getTimestamp() ) );
 	foreach ( (array) $rows as $r ) {
-		$m = cic_signup_mail_html( $r->user_id, (array) $r, 'reminder' );
-		if ( $m && is_email( $m[2] ) ) {
-			cic_mailq_add( $m[2], $m[0], $m[1] );
+		$m = cic_signup_mail_args( $r->user_id, (array) $r, 'reminder' );
+		if ( $m && is_email( $m[1] ) ) {
+			cic_email_queue( ...$m );
 		}
 		$wpdb->update( $t, [ 'reminded' => 1 ], [ 'id' => $r->id ] );
 	}

@@ -25,6 +25,24 @@ function cic_seniors_missing_email() {
 	return $out;
 }
 
+cic_email_def(
+	'alumni_add_personal_email',
+	[
+		'group'   => 'Alumni',
+		'label'   => 'Add a personal email (seniors)',
+		'to'      => 'Seniors with no confirmed personal email (March to May, and when you send reminders from Accounts › Graduating)',
+		'subject' => 'Add a personal email to keep your Careers & Industry account',
+		'body'    => "# Keep your account after you graduate\n\nHi {first}, your illinois.edu email and NetID stop working about a year after graduation. Add a personal email to your Careers & Industry account and it becomes an Alumni account in June, with your profile, saved jobs and application tracker.\n\n[Add a personal email]({profile_url})",
+		'vars'    => [
+			'first'       => 'Their first name',
+			'profile_url' => 'The Profile tab of their account',
+		],
+		'sample'  => [
+			'first'       => 'Ada',
+			'profile_url' => home_url( '/account/#profile' ),
+		],
+	]
+);
 function cic_seniors_daily() {
 	if ( empty( cic_acct_opts()['seniors'] ) ) {
 		return;
@@ -39,10 +57,14 @@ function cic_seniors_daily() {
 			continue;
 		}
 		$first = $u->first_name ?: ( explode( ' ', (string) $u->display_name )[0] ?: 'there' );
-		$html  = '<p style="margin:0 0 10px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">Keep your account after you graduate</p>'
-			. '<p style="margin:0 0 12px;">Hi ' . esc_html( $first ) . ', your illinois.edu email and NetID stop working about a year after graduation. Add a personal email to your Careers &amp; Industry account and it becomes an Alumni account in June, with your profile, saved jobs and application tracker.</p>'
-			. cic_mail_button( cic_account_url() . '#profile', 'Add a personal email', true );
-		cic_mailq_add( $u->user_email, 'Add a personal email to keep your Careers & Industry account', $html );
+		cic_email_queue(
+			'alumni_add_personal_email',
+			$u->user_email,
+			[
+				'first'       => $first,
+				'profile_url' => cic_account_url() . '#profile',
+			]
+		);
 		update_user_meta( $u->ID, 'cic_senior_mailed', $month );
 	}
 }

@@ -12,8 +12,15 @@ const USERS = {
 async function login(page, who) {
   const [user, pass] = USERS[who];
   await page.goto('/wp-login.php');
-  await page.fill('#user_login', user);
-  await page.fill('#user_pass', pass);
+  // WordPress focuses and selects the username box shortly after the page loads, which can catch a fill midway:
+  // wait for that, then check both boxes hold what they should before submitting
+  await page.waitForLoadState('load');
+  await page.waitForTimeout(300);
+  for (let i = 0; i < 3; i++) {
+    await page.fill('#user_login', user);
+    await page.fill('#user_pass', pass);
+    if ((await page.inputValue('#user_login')) === user && (await page.inputValue('#user_pass')) === pass) break;
+  }
   await Promise.all([page.waitForNavigation(), page.click('#wp-submit')]);
   await expect(page.locator('#login_error')).toHaveCount(0);
 }

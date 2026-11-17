@@ -166,6 +166,17 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 - **Administrators** (Accounts › Administrators): make someone an Administrator by NetID (promotes an existing account or pre-creates one that links at first NetID sign-in), or remove one. You can't remove yourself or the last Administrator.
 - **Reports** (Accounts › Reports): measures of success, new accounts and approval time, profiles and sharing by major and year, events and attendance, jobs, proposals, who viewed student profiles (last 90 days), invitations and advising, for any date range, each with a CSV download.
 
+## Emails
+
+Every automatic email (48 of them: accounts, sign-in, partners, invitations, jobs and proposals, alumni, advising, events, inquiries) is listed in **Settings › Email**, grouped by area, with a search box.
+
+- **Open one** to change its subject and wording. Click a placeholder such as `{first}` to insert it; it's filled in when the email is sent. **Preview** shows it with example details, **Send me a test** sends that version to you, and **Back to the original** undoes your changes. Nothing changes for recipients until you press **Save**.
+- **Wording format:** a blank line starts a new paragraph; `# ` makes the heading; `**words**` are bold; `[words](address)` is a link, and a paragraph of only links shows them as buttons; `~ ` makes a small grey line.
+- **Emails that need a link or code** (sign-in codes, verification, password and two-step resets, invitations, advising confirm/cancel links) can't be saved without it.
+- **Who gets notified:** separate addresses for *new accounts to review* and *jobs and proposals to review* (empty: the advising address, as before). Advising and inquiry recipients stay on their own tabs.
+- **The frame** around every email (the heading and footer) stays in code. The inquiry confirmation is edited on **Settings › Inquiries**.
+- **For developers:** each email is defined next to the code that sends it with `cic_email_def()` and sent with `cic_email()` (`inc/emails.php` explains the fields).
+
 ## Background tasks (WordPress Cron)
 
 - **Every 10 minutes:** the job and event feeds refresh.
