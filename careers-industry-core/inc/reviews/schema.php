@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const CIC_REV_DB = 1; // bump when a table changes
+const CIC_REV_DB = 2; // bump when a table changes
 
 function cic_rev_tables() {
 	global $wpdb;
@@ -36,6 +36,7 @@ function cic_rev_install_tables() {
 		url varchar(500) NOT NULL DEFAULT '',
 		start_ts bigint(20) unsigned NOT NULL DEFAULT 0,
 		end_ts bigint(20) unsigned NOT NULL DEFAULT 0,
+		allday tinyint(1) NOT NULL DEFAULT 0,
 		new_start bigint(20) unsigned NOT NULL DEFAULT 0,
 		new_end bigint(20) unsigned NOT NULL DEFAULT 0,
 		status varchar(12) NOT NULL DEFAULT 'active',

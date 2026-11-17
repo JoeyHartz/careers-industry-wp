@@ -35,3 +35,78 @@ function cic_rev_slots( int $start, int $end, bool $allday, int $len_min, int $g
 	}
 	return $out;
 }
+
+/**
+ * When booking opens and closes for a Review Event (Reviewer sign-up closes at the same moment as booking).
+ *
+ * @param int   $start    The event's start.
+ * @param array $settings The event's settings: book_days (days before) and close_hours (hours before).
+ * @return array book_open, close (Unix timestamps)
+ */
+function cic_rev_windows( int $start, array $settings ): array {
+	return [
+		'book_open' => $start - (int) $settings['book_days'] * 86400,
+		'close'     => $start - (int) $settings['close_hours'] * 3600,
+	];
+}
+
+/**
+ * Order Reviewers for a student: most matching Expertise Areas first, then most open Slots, then name. Reviewers with
+ * no open Slot go last. Each one gains `match`.
+ *
+ * @param array[] $reviewers Each has name, areas (string[]) and open (int).
+ * @param string[] $areas    The Expertise Areas the student picked.
+ * @return array[]
+ */
+function cic_rev_rank( array $reviewers, array $areas ): array {
+	foreach ( $reviewers as &$r ) {
+		$r['match'] = count( array_intersect( (array) $r['areas'], $areas ) );
+	}
+	unset( $r );
+	usort(
+		$reviewers,
+		fn( $a, $b ) => [ (int) ( $a['open'] <= 0 ), $b['match'], $b['open'], $a['name'] ] <=> [ (int) ( $b['open'] <= 0 ), $a['match'], $a['open'], $b['name'] ]
+	);
+	return $reviewers;
+}
+
+/**
+ * Whether a student may book a Slot. Returns '' when it is fine, otherwise the first rule broken: not_open, closed,
+ * reviewer, slot, taken, limit, overlap, portfolio, note.
+ *
+ * @param array $ctx now, windows, slot, len_min, reviewer (status, slots), taken, mine, per_student, has_portfolio, note.
+ * @return string
+ */
+function cic_rev_book_check( array $ctx ): string {
+	$slot = (int) $ctx['slot'];
+	if ( $ctx['now'] < $ctx['windows']['book_open'] ) {
+		return 'not_open';
+	}
+	if ( $ctx['now'] > $ctx['windows']['close'] ) {
+		return 'closed';
+	}
+	if ( 'approved' !== $ctx['reviewer']['status'] ) {
+		return 'reviewer';
+	}
+	if ( ! in_array( $slot, array_map( 'intval', $ctx['reviewer']['slots'] ), true ) ) {
+		return 'slot';
+	}
+	if ( in_array( $slot, array_map( 'intval', $ctx['taken'] ), true ) ) {
+		return 'taken';
+	}
+	if ( count( $ctx['mine'] ) >= (int) $ctx['per_student'] ) {
+		return 'limit';
+	}
+	foreach ( $ctx['mine'] as $m ) {
+		if ( abs( $slot - (int) $m ) < (int) $ctx['len_min'] * 60 ) {
+			return 'overlap';
+		}
+	}
+	if ( empty( $ctx['has_portfolio'] ) ) {
+		return 'portfolio';
+	}
+	if ( '' === trim( (string) $ctx['note'] ) ) {
+		return 'note';
+	}
+	return '';
+}

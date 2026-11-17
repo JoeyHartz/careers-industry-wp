@@ -73,7 +73,7 @@ function cic_rev_account_ok( $uid ) {
 
 /** When Reviewer sign-up closes for a Review Event (the same moment booking closes). */
 function cic_rev_signup_close( array $row ) {
-	return (int) $row['start_ts'] - (int) $row['settings']['close_hours'] * HOUR_IN_SECONDS;
+	return cic_rev_windows( (int) $row['start_ts'], $row['settings'] )['close'];
 }
 function cic_rev_signup_open( array $row ) {
 	return 'active' === $row['status'] && time() < cic_rev_signup_close( $row );
@@ -214,7 +214,7 @@ function cic_rev_booked( $reviewer_id ) {
 
 /** The Slot starts of a Review Event, from its settings (length and gap). */
 function cic_rev_event_slots( array $row ) {
-	return cic_rev_slots( (int) $row['start_ts'], (int) $row['end_ts'], false, max( 1, (int) $row['settings']['len'] ), max( 0, (int) $row['settings']['gap'] ), cic_ev_tz() );
+	return cic_rev_slots( (int) $row['start_ts'], (int) $row['end_ts'], (bool) $row['allday'], max( 1, (int) $row['settings']['len'] ), max( 0, (int) $row['settings']['gap'] ), cic_ev_tz() );
 }
 
 /** The viewer's own sign-up at an event (by account or by the account's email), or null. */

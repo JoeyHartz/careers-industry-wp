@@ -232,7 +232,7 @@ test.describe('Reviewers', () => {
       await page.goto(ev.url);
       await expect(page.locator('.rev-volunteer')).toHaveCount(0);
     } finally {
-      await shift((ev.start - Date.now() / 1000) / 3600);
+      await shift((ev.start - Date.now() / 1000 + 2) / 3600); // +2s: the server rounds down to a whole second, and 4:59:59 would show as 4:59 pm
     }
   });
 

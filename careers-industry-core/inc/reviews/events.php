@@ -18,7 +18,7 @@ function cic_rev_id( $uid, $start, DateTimeZone $tz ) {
  * Every Review Event occurrence in [$from, $to), from the raw feed list. A recurring event is expanded, and an instance
  * the calendar moved (RECURRENCE-ID) replaces the one it was generated for. A missing end stays 0.
  *
- * @return array[] id, uid, start, end, title, loc, desc, url, series ('' unless the event repeats)
+ * @return array[] id, uid, start, end, allday, title, loc, desc, url, series ('' unless the event repeats)
  */
 function cic_rev_occurrences( array $events, callable $is_review, $from, $to, DateTimeZone $tz ) {
 	$events     = array_values( array_filter( $events, $is_review ) );
@@ -41,6 +41,7 @@ function cic_rev_occurrences( array $events, callable $is_review, $from, $to, Da
 			'uid'    => $uid,
 			'start'  => $s,
 			'end'    => $end,
+			'allday' => ! empty( $e['allday'] ),
 			'title'  => (string) ( $e['title'] ?? '' ),
 			'loc'    => (string) ( $e['location'] ?? '' ),
 			'desc'   => (string) ( $e['desc'] ?? '' ),
@@ -207,10 +208,11 @@ function cic_rev_sync() {
 	$stamp = current_time( 'mysql', true );
 	$by_id = array_column( $rows, null, 'id' );
 	$text  = fn( $o ) => [
-		'title' => $o['title'],
-		'loc'   => $o['loc'],
-		'descr' => $o['desc'],
-		'url'   => $o['url'],
+		'title'  => $o['title'],
+		'loc'    => $o['loc'],
+		'descr'  => $o['desc'],
+		'url'    => $o['url'],
+		'allday' => (int) $o['allday'],
 	];
 	foreach ( $m['insert'] as $o ) {
 		$slug    = cic_rev_slug( $o['title'], $o['start'], $tz, $taken );

@@ -175,6 +175,7 @@ check( 'occurrences: weekly COUNT=3 gives 3, workshop excluded', count( $occ ) =
 check( 'occurrences: each date has its own id', count( array_unique( array_column( $occ, 'id' ) ) ) === 3 );
 check( 'occurrences: series shared', count( array_unique( array_column( $occ, 'series' ) ) ) === 1 && $occ[0]['series'] !== '' );
 check( 'occurrences: a moved instance replaces the generated one', count( cic_rev_occurrences( array_merge( $evs, [ [ 'uid' => 'r1@x', 'title' => 'Review Night', 'location' => 'Room 120', 'desc' => '', 'url' => '', 'start' => $t0 + 7 * 86400 + 3600, 'end' => $t0 + 7 * 86400 + 7200, 'allday' => false, 'cats' => 'Meeting', 'rrule' => '', 'rid' => $t0 + 7 * 86400 ] ] ), fn( $e ) => $e['cats'] === 'Meeting', $t0 - 3600, $t0 + 60 * 86400, $tz ) ) === 3 );
+check( 'occurrences: allday is carried', $occ[0]['allday'] === false && cic_rev_occurrences( [ array_merge( $evs[1], [ 'allday' => true ] ) ], fn( $e ) => true, $t0 - 3600, $t0 + 86400, $tz )[0]['allday'] === true );
 check( 'occurrences: single event has no series', cic_rev_occurrences( [ $evs[1] ], fn( $e ) => true, $t0 - 3600, $t0 + 86400, $tz )[0]['series'] === '' );
 check( 'match: new occurrence inserted', count( cic_rev_match( [], $occ, true, $t0 - 3600 )['insert'] ) === 3 );
 $rows = [ [ 'id' => $occ[0]['id'], 'uid' => 'r1@x', 'start_ts' => $occ[0]['start'], 'end_ts' => $occ[0]['end'], 'status' => 'active' ] ];
@@ -214,14 +215,32 @@ check( 'reviewer clean: a virtual event always uses Zoom', $c['mode'] === 'zoom'
 [ $c ] = cic_rev_reviewer_clean( [ 'name' => '<b>Jo</b>', 'email' => 'jo@example.com', 'areas' => [ 'UI/UX' ], 'org' => str_repeat( 'o', 200 ) ], [ 'UI/UX' ] );
 check( 'reviewer clean: markup stripped, lengths capped', $c['name'] === 'Jo' && strlen( $c['org'] ) === 120 && $c['mode'] === 'room' );
 
-/* Portfolio reviews: a Review Event's Slots (Task 5 adds windows, ranking and booking checks to the same file) */
-lift( "$core/reviews/sessions.php", 'cic_rev_slots' );
+/* Portfolio reviews: a Review Event's Slots and the booking rules */
+foreach ( [ 'cic_rev_slots', 'cic_rev_windows', 'cic_rev_rank', 'cic_rev_book_check' ] as $fn ) lift( "$core/reviews/sessions.php", $fn );
 $t = $t0;
 check( 'slots: 2h of 20 min = 6', count( cic_rev_slots( $t, $t + 7200, false, 20, 0, $tz ) ) === 6 );
 check( 'slots: gap 5 → 5 whole slots', count( cic_rev_slots( $t, $t + 7200, false, 20, 5, $tz ) ) === 5 );
 check( 'slots: no end → 2 hours', count( cic_rev_slots( $t, 0, false, 20, 0, $tz ) ) === 6 );
 check( 'slots: all day → 9 to 5', wp_date( 'H:i', cic_rev_slots( $t, $t, true, 30, 0, $tz )[0], $tz ) === '09:00' && count( cic_rev_slots( $t, $t, true, 30, 0, $tz ) ) === 16 );
 check( 'slots: odd start kept', wp_date( 'i', cic_rev_slots( $t + 420, $t + 7200, false, 20, 0, $tz )[0], $tz ) === '07' );
+check( 'windows: defaults', cic_rev_windows( $t, [ 'book_days' => 7, 'close_hours' => 24 ] ) === [ 'book_open' => $t - 604800, 'close' => $t - 86400 ] );
+$r = cic_rev_rank( [ [ 'name' => 'B', 'areas' => [ 'UI/UX' ], 'open' => 2 ], [ 'name' => 'A', 'areas' => [ 'UI/UX', 'Packaging' ], 'open' => 1 ], [ 'name' => 'C', 'areas' => [ 'UI/UX', 'Packaging' ], 'open' => 0 ] ], [ 'UI/UX', 'Packaging' ] );
+check( 'rank: most matched first, full last', array_column( $r, 'name' ) === [ 'A', 'B', 'C' ] && $r[0]['match'] === 2 );
+$r = cic_rev_rank( [ [ 'name' => 'Z', 'areas' => [ 'UI/UX' ], 'open' => 1 ], [ 'name' => 'Y', 'areas' => [ 'UI/UX' ], 'open' => 3 ], [ 'name' => 'X', 'areas' => [ 'UI/UX' ], 'open' => 3 ] ], [ 'UI/UX' ] );
+check( 'rank: ties go by open Slots, then name', array_column( $r, 'name' ) === [ 'X', 'Y', 'Z' ] );
+$ok = [ 'now' => $t - 2 * 86400, 'windows' => [ 'book_open' => $t - 604800, 'close' => $t - 86400 ], 'slot' => $t, 'len_min' => 20, 'reviewer' => [ 'status' => 'approved', 'slots' => [ $t, $t + 1200 ] ], 'taken' => [], 'mine' => [], 'per_student' => 2, 'has_portfolio' => true, 'note' => 'Case studies' ];
+check( 'book check: ok', cic_rev_book_check( $ok ) === '' );
+foreach ( [
+	'not_open'  => [ 'now' => $t - 8 * 86400 ],
+	'closed'    => [ 'now' => $t - 3600 ],
+	'reviewer'  => [ 'reviewer' => [ 'status' => 'pending', 'slots' => [ $t ] ] ],
+	'slot'      => [ 'slot' => $t + 2400 ],
+	'taken'     => [ 'taken' => [ $t ] ],
+	'limit'     => [ 'mine' => [ $t + 3600, $t + 4800 ] ],
+	'overlap'   => [ 'mine' => [ $t + 600 ] ],
+	'portfolio' => [ 'has_portfolio' => false ],
+	'note'      => [ 'note' => '  ' ],
+] as $code => $over ) check( "book check: $code", cic_rev_book_check( array_merge( $ok, $over ) ) === $code );
 
 /* The pages' sections (1.27.0): site.js keeps only the text section; every other is in the file inc/sections.php lists
    for its page, so ci_section_files() can load it. */
