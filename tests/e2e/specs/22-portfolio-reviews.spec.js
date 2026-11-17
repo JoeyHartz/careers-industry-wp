@@ -350,4 +350,23 @@ test.describe('Reviewers', () => {
     await page.goto('/account/');
     await expect(page.locator('.ac-tabs a', { hasText: 'Portfolio reviews' })).toHaveCount(0);
   });
+
+  test('a sign-up made without an account is linked to the account with the same verified email', async ({ page, request }) => {
+    const ev = await nightEvent(page, request);
+    const email = 'student@illinois.edu';
+    expect((await request.post(ev.route, { data: { name: 'Ada S', email, areas: ['Motion'] } })).status()).toBe(201);
+    const rid = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=' + email + '&event=' + ev.id)).json()).id;
+    expect(rid).toBeGreaterThan(0);
+    const url = '/wp-json/ci/v1/reviews/reviewer/' + rid;
+    expect([401, 403]).toContain((await request.patch(url, { data: { slots: [] } })).status()); // not yet theirs
+    await login(page, 'student');
+    const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+    // signed in with that email: the event page gives them the times to choose, and they may change them
+    const pub = await (await page.request.get('/wp-json/ci/v1/reviews/' + ev.slug, { headers: { 'X-WP-Nonce': nonce } })).json();
+    expect(pub.mine.grid).toHaveLength(6);
+    const first = pub.mine.grid[0].ts;
+    const r = await page.request.patch(url, { headers: { 'X-WP-Nonce': nonce }, data: { slots: [first] } });
+    expect(r.status()).toBe(200);
+    expect((await r.json()).mine.slots).toEqual([first]);
+  });
 });

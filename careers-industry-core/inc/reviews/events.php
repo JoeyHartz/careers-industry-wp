@@ -385,7 +385,7 @@ add_action(
 );
 
 /* A Review Event's page shows the Review Event alone: whatever the Reviews page holds (the site's own sections, or
-   blocks after Convert pages) is replaced for this request, so the page draws the same either way. */
+	blocks after Convert pages) is replaced for this request, so the page draws the same either way. */
 add_action(
 	'template_redirect',
 	function () {

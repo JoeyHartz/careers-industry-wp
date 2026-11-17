@@ -230,7 +230,32 @@ function cic_rev_mine( $event_id, $uid ) {
 	if ( ! $r ) {
 		return null;
 	}
+	cic_rev_claim( $r, $uid );
 	return cic_rev_manage_view( $r, (int) $r['user_id'] === (int) $uid );
+}
+
+/**
+ * A sign-up made without an account belongs to the person whose account has the same email, once that account's email
+ * is verified: link it (set user_id) so they can manage it. An unverified email gains nothing. Updates $r. Returns whether linked.
+ */
+function cic_rev_claim( array &$r, $uid ) {
+	global $wpdb;
+	$u = $uid > 0 ? get_userdata( $uid ) : null;
+	if ( ! $u || (int) $r['user_id'] > 0 || strtolower( $u->user_email ) !== strtolower( $r['email'] ) || ! cic_email_verified( $u ) ) {
+		return false;
+	}
+	$t = cic_rev_tables()['reviewers'];
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
+	$wpdb->update(
+		$t,
+		[ 'user_id' => (int) $uid ],
+		[
+			'id'      => (int) $r['id'],
+			'user_id' => 0,
+		]
+	);
+	$r['user_id'] = (int) $uid;
+	return true;
 }
 
 /**
@@ -284,7 +309,7 @@ function cic_rev_reviewer_can( $reviewer_id, $uid, $token ) {
 	if ( ! $r ) {
 		return false;
 	}
-	if ( $uid > 0 && ( user_can( $uid, 'manage_options' ) || (int) $r['user_id'] === (int) $uid ) ) {
+	if ( $uid > 0 && ( user_can( $uid, 'manage_options' ) || (int) $r['user_id'] === (int) $uid || cic_rev_claim( $r, $uid ) ) ) {
 		return true;
 	}
 	return '' !== (string) $r['token'] && '' !== (string) $token && hash_equals( (string) $r['token'], (string) $token );
@@ -344,12 +369,26 @@ function cic_rev_set_status( $reviewer_id, $status ) {
  * that refuses with cic_rev_booked, and data.slots lists the booked starts being removed.
  */
 function cic_rev_set_slots( $reviewer_id, array $slots ) {
-	global $wpdb;
-	$r   = cic_rev_reviewer( (int) $reviewer_id );
-	$row = $r ? cic_rev_event( $r['event_id'] ) : null;
-	if ( ! $r || ! $row ) {
+	$r = cic_rev_reviewer( (int) $reviewer_id );
+	if ( ! $r || ! cic_rev_event( $r['event_id'] ) ) {
 		return new WP_Error( 'cic_rev_none', 'No such sign-up.', [ 'status' => 404 ] );
 	}
+	// Booking a Slot (cic_rev_book, Task 6) must hold this same lock, so a booking can't land between the check and the write.
+	$lock = 'rev_book_' . $r['event_id'];
+	if ( ! cic_lock( $lock, 10 ) ) {
+		return new WP_Error( 'cic_rev_busy', 'Someone else is changing this event right now. Please try again in a moment.', [ 'status' => 503 ] );
+	}
+	try {
+		return cic_rev_save_slots( cic_rev_reviewer( (int) $reviewer_id ), $slots );
+	} finally {
+		cic_unlock( $lock );
+	}
+}
+
+/** The read-check-write of cic_rev_set_slots(), called with the event's lock held. */
+function cic_rev_save_slots( array $r, array $slots ) {
+	global $wpdb;
+	$row     = cic_rev_event( $r['event_id'] );
 	$keep    = array_values( array_intersect( cic_rev_event_slots( $row ), array_map( 'intval', $slots ) ) );
 	$removed = array_values( array_diff( array_intersect( cic_rev_booked( (int) $r['id'] ), cic_rev_offered( $r ) ), $keep ) );
 	if ( $removed ) {
