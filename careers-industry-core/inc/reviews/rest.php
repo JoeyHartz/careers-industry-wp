@@ -24,7 +24,7 @@ function cic_rev_public( array $row ) {
 		'status'  => $row['status'],
 		'areas'   => function_exists( 'cic_rev_event_areas' ) ? cic_rev_event_areas( $row['id'] ) : [],
 		'choices' => function_exists( 'cic_rev_areas' ) ? cic_rev_areas() : [],
-		'open'    => 0,
+		'open'    => function_exists( 'cic_rev_event_open' ) ? cic_rev_event_open( $row['id'] ) : 0,
 		'windows' => [
 			'signup_close' => $close,
 			'book_open'    => $start - (int) $set['book_days'] * DAY_IN_SECONDS,
@@ -56,6 +56,89 @@ add_action(
 						return $resp;
 					}
 					return new WP_REST_Response( $out );
+				},
+			]
+		);
+	}
+);
+
+/** The token a Reviewer's own link carries (sent in the body, or as ?token= or ?t= on a read). */
+function cic_rev_token( WP_REST_Request $q ) {
+	return (string) ( $q->get_param( 'token' ) ?? $q->get_param( 't' ) ?? '' );
+}
+
+/**
+ * Who may reach a sign-up's routes: its owner (signed in, with the nonce), whoever holds its token, or staff. Anyone else,
+ * and a sign-up that doesn't exist, get the same refusal.
+ */
+function cic_rev_rest_can( WP_REST_Request $q ) {
+	$uid = is_user_logged_in() ? get_current_user_id() : 0;
+	if ( cic_rev_reviewer_can( (int) $q['rid'], $uid, cic_rev_token( $q ) ) ) {
+		return true;
+	}
+	return new WP_Error( 'cic_rev_forbidden', 'This link doesn’t work.', [ 'status' => $uid ? 403 : 401 ] );
+}
+
+/** An answer about one person's sign-up: never cached. */
+function cic_rev_private( $data, $status = 200 ) {
+	$resp = new WP_REST_Response( $data, $status );
+	$resp->header( 'Cache-Control', 'no-store, private' );
+	return $resp;
+}
+
+add_action(
+	'rest_api_init',
+	function () {
+		register_rest_route(
+			'ci/v1',
+			'/reviews/reviewer/(?P<rid>\d+)',
+			[
+				[
+					'methods'             => 'GET',
+					'permission_callback' => 'cic_rev_rest_can',
+					'callback'            => function ( WP_REST_Request $q ) {
+						return cic_rev_private( [ 'mine' => cic_rev_manage_view( cic_rev_reviewer( (int) $q['rid'] ) ) ] );
+					},
+				],
+				[
+					'methods'             => 'PATCH',
+					'permission_callback' => 'cic_rev_rest_can',
+					'callback'            => function ( WP_REST_Request $q ) {
+						$rid = (int) $q['rid'];
+						if ( is_array( $q->get_param( 'slots' ) ) ) {
+							$ok = cic_rev_set_slots( $rid, $q->get_param( 'slots' ) );
+							if ( is_wp_error( $ok ) ) {
+								return $ok;
+							}
+						}
+						$in = array_intersect_key( $q->get_json_params() ?: $q->get_body_params(), array_flip( [ 'name', 'org', 'title', 'bio', 'areas', 'public', 'mode' ] ) );
+						if ( $in ) {
+							$ok = cic_rev_set_profile( $rid, $in );
+							if ( is_wp_error( $ok ) ) {
+								return $ok;
+							}
+						}
+						return cic_rev_private( [ 'mine' => cic_rev_manage_view( cic_rev_reviewer( $rid ) ) ] );
+					},
+				],
+			]
+		);
+		register_rest_route(
+			'ci/v1',
+			'/reviews/reviewer/(?P<rid>\d+)/copy',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => 'cic_rev_rest_can',
+				'callback'            => function ( WP_REST_Request $q ) {
+					$rid = (int) $q['rid'];
+					$new = cic_rev_copy_slots( $rid );
+					return cic_rev_private(
+						[
+							'ok'    => true,
+							'added' => count( $new ),
+							'mine'  => cic_rev_manage_view( cic_rev_reviewer( $rid ) ),
+						]
+					);
 				},
 			]
 		);

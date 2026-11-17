@@ -214,6 +214,15 @@ check( 'reviewer clean: a virtual event always uses Zoom', $c['mode'] === 'zoom'
 [ $c ] = cic_rev_reviewer_clean( [ 'name' => '<b>Jo</b>', 'email' => 'jo@example.com', 'areas' => [ 'UI/UX' ], 'org' => str_repeat( 'o', 200 ) ], [ 'UI/UX' ] );
 check( 'reviewer clean: markup stripped, lengths capped', $c['name'] === 'Jo' && strlen( $c['org'] ) === 120 && $c['mode'] === 'room' );
 
+/* Portfolio reviews: a Review Event's Slots (Task 5 adds windows, ranking and booking checks to the same file) */
+lift( "$core/reviews/sessions.php", 'cic_rev_slots' );
+$t = $t0;
+check( 'slots: 2h of 20 min = 6', count( cic_rev_slots( $t, $t + 7200, false, 20, 0, $tz ) ) === 6 );
+check( 'slots: gap 5 → 5 whole slots', count( cic_rev_slots( $t, $t + 7200, false, 20, 5, $tz ) ) === 5 );
+check( 'slots: no end → 2 hours', count( cic_rev_slots( $t, 0, false, 20, 0, $tz ) ) === 6 );
+check( 'slots: all day → 9 to 5', wp_date( 'H:i', cic_rev_slots( $t, $t, true, 30, 0, $tz )[0], $tz ) === '09:00' && count( cic_rev_slots( $t, $t, true, 30, 0, $tz ) ) === 16 );
+check( 'slots: odd start kept', wp_date( 'i', cic_rev_slots( $t + 420, $t + 7200, false, 20, 0, $tz )[0], $tz ) === '07' );
+
 /* The pages' sections (1.27.0): site.js keeps only the text section; every other is in the file inc/sections.php lists
    for its page, so ci_section_files() can load it. */
 $site_js = (string) file_get_contents( "$ROOT/careers-industry/assets/js/site.js" );

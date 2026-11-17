@@ -10,7 +10,11 @@
 
   /* Reviewers. The public details come with the page (CI.revEvent); the people come from the API for signed-in viewers only,
      so no one's name is ever in HTML that could be cached. Everything that came from a person is drawn as text. */
-  var RS = { data: null, form: false, done: null, loading: false, err: '' };
+  var RS = { data: null, form: false, done: null, loading: false, err: '', saved: '', bad: false };
+  /* A Reviewer without an account manages their sign-up with the link in their email (?r=<id>&t=<token>). The token stays in the
+     address and in each call: it is never in the page's HTML. */
+  var TOK = (function () { try { var q = new URLSearchParams(location.search), r = q.get('r'), t = q.get('t'); return r && t && /^\d+$/.test(r) ? { r: r, t: t } : null; } catch (e) { return null; } })();
+  function mineBase() { var m = (RS.data || {}).mine; return m && m.id ? 'reviews/reviewer/' + m.id : ''; }
   function rest(path, opts) {
     opts = opts || {};
     var h = { 'Accept': 'application/json' }, CI = A.CI;
@@ -21,20 +25,38 @@
   }
   function chips(list) { return list.map(function (a) { return '<span class="rev-area">' + esc(a) + '</span>'; }).join(''); }
   function signupOpen(r) { var w = r.windows || {}; return r.status === 'active' && Date.now() / 1000 < (w.signup_close || 0); }
+  function timesText(n) { return n + ' ' + (n === 1 ? T('Review event|Time open', 'time open') : T('Review event|Times open', 'times open')); }
+  /* Availability: the Slots of this event, in the site's time (the labels come from the server), ticked when offered. */
+  function availHtml(m) {
+    if (!m.grid) return '';
+    var on = {}, n = (m.slots || []).length;
+    (m.slots || []).forEach(function (t) { on[t] = true; });
+    var h = '<div class="rev-avail"><h3>' + T('Review event|Availability heading', 'Your availability') + '</h3><p class="small">' + T('Review event|Availability hint', 'Tick the times you can meet students. Each time is one short session.') + '</p>' +
+      '<p class="rev-count"><b>' + n + ' ' + (n === 1 ? T('Review event|Offered, one', 'time offered') : T('Review event|Offered, many', 'times offered')) + '</b></p>';
+    if (!m.grid.length) return h + '<p class="muted">' + T('Review event|No slots', 'This event has no times to choose yet.') + '</p></div>';
+    h += '<ul class="rev-slots">' + m.grid.map(function (g) {
+      return '<li><label><input type="checkbox" value="' + g.ts + '"' + (on[g.ts] ? ' checked' : '') + '> ' + esc(g.label) + (g.booked ? ' <span class="small">' + T('Review event|Slot booked', '(booked)') + '</span>' : '') + '</label></li>';
+    }).join('') + '</ul>' +
+      '<p class="err rev-err" aria-live="polite"></p>' + (RS.saved ? '<p class="rev-saved" role="status">' + esc(RS.saved) + '</p>' : '') +
+      '<div class="rev-acts"><button class="btn hot rev-save" type="button" data-action="rev-save">' + T('Review event|Save times', 'Save my times') + '</button>' +
+      (m.copies ? ' <button class="btn rev-copy" type="button" data-action="rev-copy">' + T('Review event|Copy to other dates', 'Save and copy to the other dates') + '</button>' : '') + '</div></div>';
+    return h;
+  }
   function peopleHtml() {
     var r = A.CI.revEvent, me = A.ME, d = RS.data || {}, h = '';
     if (!r) return '';
     if (r.areas && r.areas.length) h += '<p class="rev-areas"><b>' + T('Review event|Areas label', 'Feedback offered in') + '</b> ' + chips(r.areas) + '</p>';
     var mine = d.mine;
-    if (mine && (mine.status === 'approved' || mine.status === 'pending')) {
+    if (RS.bad) h += '<div class="rev-mine"><p class="rev-err">' + T("Review event|Link doesn't work", "This link doesn't work.") + '</p><p class="small">' + T('Review event|Link, what now', 'Open the link from your latest email from us again. If it still fails, write to Industry Relations.') + '</p></div>';
+    else if (mine && (mine.status === 'approved' || mine.status === 'pending')) {
       h += '<div class="rev-mine"><p><b>' + (mine.status === 'approved' ? T("Review event|Reviewer, you're in", "You're reviewing at this event.") : T('Review event|Reviewer, waiting', 'Thanks for signing up. Staff will look at it and email you.')) + '</b></p>' +
-        '<p class="small">' + esc(mine.name) + (mine.title || mine.org ? ' · ' + esc([mine.title, mine.org].filter(Boolean).join(', ')) : '') + '</p><p>' + chips(mine.areas || []) + '</p></div>';
+        '<p class="small">' + esc(mine.name) + (mine.title || mine.org ? ' · ' + esc([mine.title, mine.org].filter(Boolean).join(', ')) : '') + '</p><p>' + chips(mine.areas || []) + '</p>' + availHtml(mine) + '</div>';
     } else if (mine) {
       h += '<div class="rev-mine"><p class="small">' + T('Review event|Reviewer, not active', 'Your sign-up for this event isn’t active. Write to Industry Relations if that’s a surprise.') + '</p></div>';
     }
     if (RS.done) h += '<div class="rev-thanks"><p><b>' + T("Review event|Reviewer, thanks", "Thanks: we'll email you once staff have looked at your sign-up.") + '</b></p><p class="small">' + esc(RS.done.email) + '</p>' + (A.ACCT && A.ACCT.join ? '<p class="small rev-join">' + T('Review event|Reviewer, create account', 'Want to manage your sign-up and see who else is reviewing?') + ' <a href="' + esc(A.ACCT.join) + '">' + T('Review event|Reviewer, create account link', 'Create an account') + '</a></p>' : '') + '</div>';
     var open = signupOpen(r);
-    if (!mine && !RS.done && !(me && me.kind === 'student')) {
+    if (!mine && !RS.done && !RS.bad && !TOK && !(me && me.kind === 'student')) {
       if (!open) h += '<p class="small rev-closed">' + T('Review event|Reviewer, closed', 'Reviewer sign-up for this event has closed.') + '</p>';
       else if (!RS.form) h += '<button class="btn hot rev-volunteer" type="button" data-action="rev-volunteer">' + T('Review event|Volunteer button', 'Volunteer to review') + ' ' + A.ARR + '</button>';
       else h += formHtml(r, me);
@@ -44,7 +66,7 @@
       if (!d.reviewers.length) h += '<p class="muted">' + T('Review event|No reviewers yet', 'No one has signed up yet.') + '</p>';
       else h += '<ul class="rev-cards">' + d.reviewers.map(function (p) {
         return '<li class="rev-card"><b>' + esc(p.name) + '</b>' + (p.title || p.org ? '<span class="small">' + esc([p.title, p.org].filter(Boolean).join(', ')) + '</span>' : '') +
-          (p.bio ? '<p>' + esc(p.bio) + '</p>' : '') + '<p>' + chips(p.areas || []) + '</p><span class="small">' + (p.mode === 'zoom' ? T('Review event|Mode, Zoom', 'On Zoom') : T('Review event|Mode, in the room', 'In the room')) + '</span></li>';
+          (p.bio ? '<p>' + esc(p.bio) + '</p>' : '') + '<p>' + chips(p.areas || []) + '</p><span class="small rev-n">' + timesText(p.open || 0) + '</span> <span class="small">' + (p.mode === 'zoom' ? T('Review event|Mode, Zoom', 'On Zoom') : T('Review event|Mode, in the room', 'In the room')) + '</span></li>';
       }).join('') + '</ul>';
       h += '</div>';
     }
@@ -68,9 +90,30 @@
   function draw() { var box = document.getElementById('rev-box'); if (box) { box.innerHTML = peopleHtml(); A.tsMount(box); } }
   function load() {
     var r = A.CI.revEvent;
-    if (!r || !A.ME || RS.loading || A.CI.editor) return;
+    if (!r || RS.loading || A.CI.editor) return;
+    if (!A.ME && !TOK) return;
     RS.loading = true;
-    rest('reviews/' + encodeURIComponent(r.slug)).then(function (d) { RS.data = d; }).catch(function () {}).then(function () { RS.loading = false; draw(); });
+    var jobs = [];
+    if (A.ME) jobs.push(rest('reviews/' + encodeURIComponent(r.slug)).then(function (d) { RS.data = d; }).catch(function () {}));
+    if (TOK) jobs.push(rest('reviews/reviewer/' + TOK.r + '?t=' + encodeURIComponent(TOK.t)).then(function (d) {
+      if (!d.mine || d.mine.event !== r.id) throw new Error('wrong event'); // a link for another date
+      RS.data = RS.data || {}; RS.data.mine = d.mine;
+    }).catch(function () { RS.bad = true; }));
+    Promise.all(jobs).then(function () { RS.loading = false; draw(); });
+  }
+  /* Save the ticked times (and, with copy, offer the same times on the series' other dates). */
+  function saveTimes(copy, btn) {
+    var base = mineBase(), box = document.getElementById('rev-box');
+    if (!base || !box) return;
+    var slots = Array.prototype.map.call(box.querySelectorAll('.rev-slots input:checked'), function (i) { return +i.value; });
+    var body = { slots: slots }; if (TOK) body.token = TOK.t;
+    var err = box.querySelector('.rev-err'); if (err) err.textContent = '';
+    btn.disabled = true;
+    var done = function (d, added) { RS.data.mine = d.mine; RS.saved = copy ? (added ? T('Review event|Saved and copied', 'Saved. You’re also signed up for') + ' ' + added + ' ' + (added === 1 ? T('Review event|Other date', 'other date.') : T('Review event|Other dates', 'other dates.')) : T('Review event|Saved, nothing to copy', 'Saved. There are no other dates to copy to.')) : T('Review event|Saved', 'Saved.'); draw(); };
+    rest(base, { method: 'PATCH', body: body }).then(function (d) {
+      if (!copy) return done(d, 0);
+      return rest(base + '/copy', { method: 'POST', body: TOK ? { token: TOK.t } : {} }).then(function (c) { done(c, c.added); });
+    }).catch(function (e) { btn.disabled = false; RS.saved = ''; var m = document.querySelector('#rev-box .rev-err'); if (m) m.textContent = e.message || 'Please try again.'; });
   }
   function badField(id, msg) { var f = document.getElementById(id); if (!f) return; f.classList.add('bad'); var e = f.querySelector('.err'); if (e) e.textContent = msg; }
   document.addEventListener('click', function (e) {
@@ -80,6 +123,7 @@
     if (a === 'rev-area') b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
     else if (a === 'rev-volunteer') { RS.form = true; RS.err = ''; draw(); var n = document.getElementById('rev-name'); if (n) n.focus(); }
     else if (a === 'rev-cancel') { RS.form = false; draw(); }
+    else if (a === 'rev-save' || a === 'rev-copy') saveTimes(a === 'rev-copy', b);
   });
   document.addEventListener('submit', function (e) {
     var f = e.target;

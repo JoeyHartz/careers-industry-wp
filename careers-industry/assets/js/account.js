@@ -162,6 +162,7 @@
     else if (TAB === 'saved') html += savedTab();
     else if (TAB === 'apps') html += appsTab();
     else if (TAB === 'events') html += eventsTab();
+    else if (TAB === 'reviews') html += reviewsTab();
     else if (TAB === 'advising') html += advisingTab();
     else html += std ? overviewTab() : overview2();
     body.innerHTML = html;
@@ -387,6 +388,20 @@
           '<div class="ac-acts"><button class="chip" type="button" data-ac="ev-join" data-key="' + esc(e.key) + '" data-ts="' + e.ts + '">' + (e.full ? 'Join waitlist' : 'Sign up') + '</button></div></div>';
       }).join('') + '</div>' : empty('Nothing open for sign-up right now.', 'New events show up here as they’re added.', '<a class="btn" href="' + esc(ROUTES.events || '#') + '">All events ' + ARR + '</a>'));
     if (past.length) out += sec('Past', '', '<div class="ac-list">' + past.map(function (s) { return '<div class="ac-item"><div><div class="meta"><span class="eyebrow">' + esc(s.when) + '</span>' + (s.checkedIn ? '<span class="ac-pill confirmed">Attended</span>' : '') + '</div><h3>' + esc(s.title) + '</h3></div></div>'; }).join('') + '</div>');
+    return out;
+  }
+  /* Portfolio reviews: the Review Events this person signed up to review at (the times are chosen on each event's page). */
+  var REV_STATUS = { approved: 'Approved', pending: 'Waiting for staff', declined: 'Not accepted', withdrawn: 'Withdrawn' };
+  function reviewsTab() {
+    var all = (D.reviews || {}).reviewing || [], up = all.filter(function (x) { return !x.past; }), past = all.filter(function (x) { return x.past; });
+    var item = function (x) {
+      return '<div class="ac-item"><div><div class="meta"><span class="ac-pill ' + esc(x.status) + '">' + esc(REV_STATUS[x.status] || x.status) + '</span><span class="eyebrow">' + esc(x.when) + '</span></div><h3>' + esc(x.title) + '</h3>' +
+        '<p class="small muted">' + x.times + (x.times === 1 ? ' time offered' : ' times offered') + '</p></div>' +
+        '<div class="ac-acts"><a class="btn" href="' + esc(x.url) + '">' + (x.past ? 'Event page' : 'Choose times') + ' ' + ARR + '</a></div></div>';
+    };
+    var out = sec('Your <i>sign-ups</i>', 'The portfolio reviews you offered to give. Open one to choose or change your times.',
+      up.length ? '<div class="ac-list">' + up.map(item).join('') + '</div>' : empty('No upcoming sign-ups.', 'Sign up from a review’s own page.', '<a class="btn" href="' + esc(ROUTES.reviews || '#') + '">Portfolio reviews ' + ARR + '</a>'));
+    if (past.length) out += sec('Past', '', '<div class="ac-list">' + past.map(item).join('') + '</div>');
     return out;
   }
   var ADV_LABEL = { pending: 'Waiting for confirmation', confirmed: 'Confirmed', declined: 'Declined', expired: 'Not confirmed in time', cancelled: 'Cancelled' };
@@ -825,6 +840,7 @@
     if (c.event || c.idea || c.project) t.push(['proposals', k === 'faculty' ? 'Submit events' : 'Proposals']);
     if (c.events) t.push(['events', 'Events']);
     if (c.invite && c.invite.length) t.push(['invite', 'Invite']);
+    if (((D.reviews || {}).reviewing || []).length) t.push(['reviews', 'Portfolio reviews']);
     t.push(['advising', 'Inquiries']);
     if (k !== 'alumni') t.push(['profile', k === 'faculty' ? 'Profile' : 'Your details']);
     if (D.user.external) t.push(['security', 'Security']);

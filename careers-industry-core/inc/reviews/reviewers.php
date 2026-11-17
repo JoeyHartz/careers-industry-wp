@@ -178,8 +178,43 @@ function cic_rev_card( array $r ) {
 		'areas' => array_values( (array) json_decode( (string) $r['areas'], true ) ),
 		'mode'  => $r['mode'],
 		'room'  => (int) $r['room'],
-		'open'  => 0, // the count of open Slots comes with Availability
+		'open'  => count( cic_rev_open( $r ) ),
 	];
+}
+
+/** The Slots a Reviewer offers that no student has booked (Slot starts). */
+function cic_rev_open( array $r ) {
+	$offered = cic_rev_offered( $r );
+	return array_values( array_diff( $offered, cic_rev_booked( (int) $r['id'] ) ) );
+}
+
+/** The Slot starts a Reviewer offers (Availability), sorted. */
+function cic_rev_offered( array $r ) {
+	$s = array_values( array_unique( array_map( 'intval', (array) json_decode( (string) $r['slots'], true ) ) ) );
+	sort( $s );
+	return $s;
+}
+
+/** How many times are open at a Review Event: the approved Reviewers' offered Slots that aren't booked. */
+function cic_rev_event_open( $event_id ) {
+	$n = 0;
+	foreach ( cic_rev_approved( $event_id ) as $r ) {
+		$n += count( cic_rev_open( $r ) );
+	}
+	return $n;
+}
+
+/** The Slot starts of a Reviewer that are booked (read straight from the Review Sessions). */
+function cic_rev_booked( $reviewer_id ) {
+	global $wpdb;
+	$t = cic_rev_tables()['sessions'];
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+	return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT slot_ts FROM $t WHERE reviewer_id = %d AND status = 'booked'", $reviewer_id ) ) );
+}
+
+/** The Slot starts of a Review Event, from its settings (length and gap). */
+function cic_rev_event_slots( array $row ) {
+	return cic_rev_slots( (int) $row['start_ts'], (int) $row['end_ts'], false, max( 1, (int) $row['settings']['len'] ), max( 0, (int) $row['settings']['gap'] ), cic_ev_tz() );
 }
 
 /** The viewer's own sign-up at an event (by account or by the account's email), or null. */
@@ -195,11 +230,294 @@ function cic_rev_mine( $event_id, $uid ) {
 	if ( ! $r ) {
 		return null;
 	}
-	return cic_rev_card( $r ) + [
+	return cic_rev_manage_view( $r, (int) $r['user_id'] === (int) $uid );
+}
+
+/**
+ * A Reviewer's own view of their sign-up. With $manage, it adds what they need to choose their times: the event's Slots
+ * (labelled in the site's time zone, not the browser's), the ones they offer, which are booked, and how many other dates
+ * of the series they could copy to.
+ */
+function cic_rev_manage_view( array $r, $manage = true ) {
+	$v   = cic_rev_card( $r ) + [
 		'email'  => $r['email'],
 		'status' => $r['status'],
 		'public' => (bool) $r['public'],
 	];
+	$row = cic_rev_event( $r['event_id'] );
+	if ( ! $manage || ! $row ) {
+		return $v;
+	}
+	$offered = cic_rev_offered( $r );
+	$booked  = cic_rev_booked( (int) $r['id'] );
+	$tz      = cic_ev_tz();
+	$grid    = [];
+	foreach ( cic_rev_event_slots( $row ) as $ts ) {
+		$grid[] = [
+			'ts'     => $ts,
+			'label'  => wp_date( 'g:i a', $ts, $tz ),
+			'booked' => in_array( $ts, $booked, true ),
+		];
+	}
+	return $v + [
+		'slots'  => $offered,
+		'grid'   => $grid,
+		'copies' => count( cic_rev_series_targets( $r ) ),
+		'event'  => $row['id'],
+	];
+}
+
+/** An event's name, time and place as the Reviewer emails show them. */
+function cic_rev_event_mail( array $row ) {
+	$when = wp_date( 'D, M j', (int) $row['start_ts'], cic_ev_tz() ) . ' · ' . cic_rev_time( $row );
+	return [
+		'event'       => $row['title'] . ' · ' . $when . ( $row['loc'] ? ' · ' . $row['loc'] : '' ),
+		'event_title' => $row['title'],
+		'event_when'  => $when,
+		'event_url'   => cic_rev_url( $row ),
+	];
+}
+
+/** Whether a Reviewer may change a sign-up: the owner (by account), whoever holds its token, or staff. */
+function cic_rev_reviewer_can( $reviewer_id, $uid, $token ) {
+	$r = cic_rev_reviewer( (int) $reviewer_id );
+	if ( ! $r ) {
+		return false;
+	}
+	if ( $uid > 0 && ( user_can( $uid, 'manage_options' ) || (int) $r['user_id'] === (int) $uid ) ) {
+		return true;
+	}
+	return '' !== (string) $r['token'] && '' !== (string) $token && hash_equals( (string) $r['token'], (string) $token );
+}
+
+/** A Reviewer's own link to choose times: the event's page, and for no-account Reviewers the signed parameters. */
+function cic_rev_manage_link( array $r, array $row ) {
+	$url = cic_rev_url( $row );
+	return '' === (string) $r['token'] ? $url : add_query_arg(
+		[
+			'r' => (int) $r['id'],
+			't' => $r['token'],
+		],
+		$url
+	);
+}
+
+/**
+ * Staff's decision on a sign-up: 'approved', 'declined' or 'pending'. A change to approved or declined emails the
+ * Reviewer. Returns true, or a WP_Error.
+ */
+function cic_rev_set_status( $reviewer_id, $status ) {
+	global $wpdb;
+	$r = cic_rev_reviewer( (int) $reviewer_id );
+	if ( ! $r || ! in_array( $status, [ 'approved', 'declined', 'pending' ], true ) ) {
+		return new WP_Error( 'cic_rev_none', 'No such sign-up.', [ 'status' => 404 ] );
+	}
+	if ( $r['status'] === $status ) {
+		return true;
+	}
+	$t = cic_rev_tables()['reviewers'];
+	$wpdb->update(
+		$t,
+		[
+			'status'  => $status,
+			'updated' => current_time( 'mysql', true ),
+		],
+		[ 'id' => (int) $r['id'] ]
+	); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$row = cic_rev_event( $r['event_id'] );
+	if ( $row && in_array( $status, [ 'approved', 'declined' ], true ) && function_exists( 'cic_email_queue' ) ) {
+		cic_email_queue(
+			'approved' === $status ? 'rev_reviewer_approved' : 'rev_reviewer_declined',
+			$r['email'],
+			[
+				'first'       => strtok( $r['name'], ' ' ),
+				'manage_link' => cic_rev_manage_link( $r, $row ),
+			] + cic_rev_event_mail( $row )
+		);
+	}
+	do_action( 'cic_rev_reviewer_status', (int) $r['id'], $status );
+	return true;
+}
+
+/**
+ * Save the times a Reviewer offers. Only Slots of the event are kept. A Slot a student has booked can't be removed:
+ * that refuses with cic_rev_booked, and data.slots lists the booked starts being removed.
+ */
+function cic_rev_set_slots( $reviewer_id, array $slots ) {
+	global $wpdb;
+	$r   = cic_rev_reviewer( (int) $reviewer_id );
+	$row = $r ? cic_rev_event( $r['event_id'] ) : null;
+	if ( ! $r || ! $row ) {
+		return new WP_Error( 'cic_rev_none', 'No such sign-up.', [ 'status' => 404 ] );
+	}
+	$keep    = array_values( array_intersect( cic_rev_event_slots( $row ), array_map( 'intval', $slots ) ) );
+	$removed = array_values( array_diff( array_intersect( cic_rev_booked( (int) $r['id'] ), cic_rev_offered( $r ) ), $keep ) );
+	if ( $removed ) {
+		return new WP_Error(
+			'cic_rev_booked',
+			'A student has already booked ' . ( count( $removed ) > 1 ? 'some of those times' : 'one of those times' ) . '. Keep ' . ( count( $removed ) > 1 ? 'them' : 'it' ) . ' ticked, or ask Industry Relations to move the session.',
+			[
+				'status' => 409,
+				'slots'  => $removed,
+			]
+		);
+	}
+	$t = cic_rev_tables()['reviewers'];
+	$wpdb->update(
+		$t,
+		[
+			'slots'   => wp_json_encode( $keep ),
+			'updated' => current_time( 'mysql', true ),
+		],
+		[ 'id' => (int) $r['id'] ]
+	); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	return true;
+}
+
+/** Change a sign-up's profile (any of name, org, title, bio, areas, public, mode). The email can't change. */
+function cic_rev_set_profile( $reviewer_id, array $in ) {
+	global $wpdb;
+	$r   = cic_rev_reviewer( (int) $reviewer_id );
+	$row = $r ? cic_rev_event( $r['event_id'] ) : null;
+	if ( ! $r || ! $row ) {
+		return new WP_Error( 'cic_rev_none', 'No such sign-up.', [ 'status' => 404 ] );
+	}
+	$now                = [
+		'name'   => $r['name'],
+		'email'  => $r['email'],
+		'org'    => $r['org'],
+		'title'  => $r['title'],
+		'bio'    => $r['bio'],
+		'areas'  => json_decode( (string) $r['areas'], true ),
+		'public' => (bool) $r['public'],
+		'mode'   => $r['mode'],
+	];
+	[ $clean, $errors ] = cic_rev_reviewer_clean( array_intersect_key( $in, $now ) + $now, cic_rev_areas(), cic_rev_format( $row ) );
+	if ( $errors ) {
+		return cic_bad( 'Check the highlighted fields.', $errors );
+	}
+	$room = (int) $r['room'];
+	if ( 'zoom' !== $clean['mode'] ) {
+		$room = 0;
+	} elseif ( ! $room ) {
+		$room = cic_rev_next_room( $r['event_id'] );
+	}
+	$t = cic_rev_tables()['reviewers'];
+	$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$t,
+		[
+			'name'    => $clean['name'],
+			'org'     => $clean['org'],
+			'title'   => $clean['title'],
+			'bio'     => $clean['bio'],
+			'areas'   => wp_json_encode( $clean['areas'] ),
+			'public'  => $clean['public'] ? 1 : 0,
+			'mode'    => $clean['mode'],
+			'room'    => $room,
+			'updated' => current_time( 'mysql', true ),
+		],
+		[ 'id' => (int) $r['id'] ]
+	);
+	return true;
+}
+
+/** The other dates of the same series a Reviewer could join: upcoming, active, open for sign-up, and not joined yet. */
+function cic_rev_series_targets( array $r ) {
+	global $wpdb;
+	$row = cic_rev_event( $r['event_id'] );
+	if ( ! $row || '' === trim( (string) $row['uid'] ) ) {
+		return [];
+	}
+	$e = cic_rev_tables()['events'];
+	$t = cic_rev_tables()['reviewers'];
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables
+	$ids = (array) $wpdb->get_col( $wpdb->prepare( "SELECT e.id FROM $e e WHERE LOWER(TRIM(e.uid)) = %s AND e.id <> %s AND e.status = 'active' AND e.start_ts > %d AND NOT EXISTS ( SELECT 1 FROM $t x WHERE x.event_id = e.id AND x.email = %s ) ORDER BY e.start_ts", strtolower( trim( $row['uid'] ) ), $row['id'], time(), $r['email'] ) );
+	$out = [];
+	foreach ( $ids as $id ) {
+		$ev = cic_rev_event( $id );
+		if ( $ev && cic_rev_signup_open( $ev ) ) {
+			$out[] = $ev;
+		}
+	}
+	return $out;
+}
+
+/**
+ * Sign the same person up for every other date of the series they haven't joined: the same profile, and the same local
+ * times wherever that date has a Slot at that time. Returns the new Reviewer IDs.
+ */
+function cic_rev_copy_slots( $reviewer_id ) {
+	global $wpdb;
+	$r = cic_rev_reviewer( (int) $reviewer_id );
+	if ( ! $r ) {
+		return [];
+	}
+	$tz    = cic_ev_tz();
+	$clock = fn( $ts ) => wp_date( 'H:i', $ts, $tz );
+	$times = array_map( $clock, cic_rev_offered( $r ) );
+	$new   = [];
+	$t     = cic_rev_tables()['reviewers'];
+	foreach ( cic_rev_series_targets( $r ) as $ev ) {
+		[ $clean, $errors ] = cic_rev_reviewer_clean(
+			[
+				'name'   => $r['name'],
+				'email'  => $r['email'],
+				'org'    => $r['org'],
+				'title'  => $r['title'],
+				'bio'    => $r['bio'],
+				'areas'  => json_decode( (string) $r['areas'], true ),
+				'public' => (bool) $r['public'],
+				'mode'   => $r['mode'],
+			],
+			cic_rev_areas(),
+			cic_rev_format( $ev )
+		);
+		if ( $errors ) {
+			continue;
+		}
+		$id = cic_rev_signup( $ev['id'], $clean, (int) $r['user_id'] );
+		if ( is_wp_error( $id ) ) {
+			continue;
+		}
+		$slots = array_values( array_filter( cic_rev_event_slots( $ev ), fn( $ts ) => in_array( $clock( $ts ), $times, true ) ) );
+		$wpdb->update( $t, [ 'slots' => wp_json_encode( $slots ) ], [ 'id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		if ( 'approved' === $r['status'] && empty( $ev['settings']['approve_all'] ) ) {
+			cic_rev_set_status( $id, 'approved' ); // staff already approved this person; no-account Reviewers get their own link for the date
+		}
+		$new[] = $id;
+	}
+	return $new;
+}
+
+/** The sign-ups a person has made, with their account or its email, as the account's Portfolio reviews tab lists them. */
+function cic_rev_reviewing( $uid ) {
+	global $wpdb;
+	$u = get_userdata( $uid );
+	if ( ! $u ) {
+		return [];
+	}
+	$r = cic_rev_tables()['reviewers'];
+	$e = cic_rev_tables()['events'];
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables
+	$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT r.id, r.event_id, r.status, r.slots FROM $r r JOIN $e e ON e.id = r.event_id WHERE ( r.user_id = %d OR r.email = %s ) ORDER BY e.start_ts", $uid, strtolower( $u->user_email ) ), ARRAY_A );
+	$out  = [];
+	foreach ( $rows as $x ) {
+		$ev = cic_rev_event( $x['event_id'] );
+		if ( ! $ev ) {
+			continue;
+		}
+		$out[] = [
+			'id'     => (int) $x['id'],
+			'title'  => $ev['title'],
+			'when'   => wp_date( 'D, M j', (int) $ev['start_ts'], cic_ev_tz() ) . ' · ' . cic_rev_time( $ev ),
+			'url'    => cic_rev_url( $ev ),
+			'status' => $x['status'],
+			'times'  => count( (array) json_decode( (string) $x['slots'], true ) ),
+			'past'   => max( (int) $ev['end_ts'], (int) $ev['start_ts'] ) < time(),
+			'event'  => $ev['status'],
+		];
+	}
+	return $out;
 }
 
 /**
@@ -276,17 +594,10 @@ add_action(
 						return $id;
 					}
 					if ( ! $uid && function_exists( 'cic_email_queue' ) && cic_send_cap( $clean['email'], 'rev', 3, 100 ) ) { // capped so the form can't be used to fill someone's inbox
-						$when = wp_date( 'D, M j', (int) $row['start_ts'], cic_ev_tz() ) . ' · ' . cic_rev_time( $row );
 						cic_email_queue(
 							'rev_reviewer_received',
 							$clean['email'],
-							[
-								'first'       => strtok( $clean['name'], ' ' ),
-								'event'       => $row['title'] . ' · ' . $when . ( $row['loc'] ? ' · ' . $row['loc'] : '' ),
-								'event_title' => $row['title'],
-								'event_when'  => $when,
-								'event_url'   => cic_rev_url( $row ),
-							]
+							[ 'first' => strtok( $clean['name'], ' ' ) ] + cic_rev_event_mail( $row )
 						);
 					}
 					$mine = $uid ? cic_rev_mine( $row['id'], $uid ) : null;

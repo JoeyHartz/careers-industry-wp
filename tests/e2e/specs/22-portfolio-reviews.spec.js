@@ -2,7 +2,7 @@
 // has its own page under Portfolio Reviews, and a public API that shows no people and no links.
 // Serial (one file, later describes may rely on earlier ones): the whole file must pass on a fresh site.
 const { test, expect } = require('@playwright/test');
-const { login, runCron, watchErrors, waitForMail, mail } = require('../helpers');
+const { login, runCron, watchErrors, waitForMail, mail, linkIn } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -234,5 +234,120 @@ test.describe('Reviewers', () => {
     } finally {
       await shift((ev.start - Date.now() / 1000) / 3600);
     }
+  });
+
+  test('a reviewer ticks the times they offer', async ({ page, browser, baseURL, request }) => {
+    const ev = await nightEvent(page, request);
+    await login(page, 'reviewer');
+    await page.goto(ev.url);
+    const boxes = page.locator('.rev-slots input[type=checkbox]');
+    await expect(boxes).toHaveCount(6); // 2 hours in 20-minute Slots
+    await expect(page.locator('.rev-slots label').first()).toContainText(/^\s*5:00 pm/); // the site's time (Chicago), not the browser's
+    for (let i = 0; i < 3; i++) await boxes.nth(i).check();
+    await page.locator('.rev-save').click();
+    await expect(page.locator('.rev-saved')).toBeVisible();
+    await page.reload();
+    await expect(page.locator('.rev-slots input:checked')).toHaveCount(3);
+    await expect(page.locator('.rev-mine')).toContainText('3 times');
+    // a student sees how many times are open
+    const ctx = await browser.newContext({ baseURL });
+    const sp = await ctx.newPage();
+    await login(sp, 'student');
+    await sp.goto(ev.url);
+    await expect(sp.locator('.rev-card', { hasText: 'Rae Viewer' })).toContainText('3 times open');
+    await ctx.close();
+  });
+
+  // Task 6 makes a Slot bookable; until then there is nothing booked to untick.
+  test.fixme("a booked time can't be unticked", async ({ page, request }) => {
+    const ev = await nightEvent(page, request);
+    await login(page, 'reviewer');
+    await page.goto(ev.url);
+    await page.locator('.rev-slots input:checked').first().uncheck();
+    await page.locator('.rev-save').click();
+    await expect(page.locator('.rev-err')).toContainText('already booked');
+  });
+
+  test('only the owner can change a sign-up', async ({ page, request }) => {
+    const ev = await nightEvent(page, request);
+    const rid = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=reviewer@illinois.edu&event=' + ev.id)).json()).id;
+    expect(rid).toBeGreaterThan(0);
+    const url = '/wp-json/ci/v1/reviews/reviewer/' + rid;
+    // anonymous, with no token or a wrong one
+    expect([401, 403]).toContain((await request.patch(url, { data: { slots: [] } })).status());
+    expect([401, 403]).toContain((await request.patch(url, { data: { slots: [], token: 'nope' } })).status());
+    expect([401, 403]).toContain((await request.post(url + '/copy', { data: {} })).status());
+    // another account
+    await login(page, 'student');
+    const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+    expect((await page.request.patch(url, { headers: { 'X-WP-Nonce': nonce }, data: { slots: [] } })).status()).toBe(403);
+  });
+
+  test('copy to the other dates in the series', async ({ page, browser, baseURL }) => {
+    await login(page, 'reviewer');
+    await page.goto(LIST);
+    const hrefs = await subLinks(page).evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute('href')).filter((h) => /virtual-portfolio-reviews/.test(h)))]);
+    expect(hrefs.length).toBe(2);
+    await page.goto(hrefs[0]);
+    await page.locator('.rev-volunteer').click();
+    await page.locator('#rev-form .chip', { hasText: 'Motion' }).click();
+    await page.locator('#rev-form [type=submit]').click();
+    await expect(page.locator('.rev-mine')).toContainText("You're reviewing");
+    const boxes = page.locator('.rev-slots input[type=checkbox]');
+    await boxes.nth(0).check();
+    await boxes.nth(1).check();
+    await page.locator('.rev-copy').click();
+    await expect(page.locator('.rev-saved')).toBeVisible();
+    await page.goto(hrefs[1]);
+    await expect(page.locator('.rev-mine')).toContainText('2 times');
+    await expect(page.locator('.rev-slots input:checked')).toHaveCount(2);
+    // the first date is unchanged, and copying again adds nothing
+    await page.goto(hrefs[0]);
+    await expect(page.locator('.rev-slots input:checked')).toHaveCount(2);
+  });
+
+  test('a reviewer without an account manages their sign-up from the email link', async ({ page, request }) => {
+    const ev = await nightEvent(page, request);
+    const email = 'link.' + Date.now() + '@example.com';
+    expect((await request.post(ev.route, { data: { name: 'Lin Link', email, areas: ['Branding'] } })).status()).toBe(201);
+    const rid = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=' + encodeURIComponent(email) + '&event=' + ev.id)).json()).id;
+    expect(rid).toBeGreaterThan(0);
+    // waiting for staff: no manage link was sent yet
+    expect((await request.post('/wp-json/ci-e2e/v1/rev-approve/' + rid)).ok()).toBeTruthy();
+    await runCron(request, 'cic_acct_mailq');
+    const m = await waitForMail(request, (x) => x.to.includes(email) && /you.re reviewing/i.test(x.subject));
+    const link = linkIn(m, /\?r=\d+&t=/);
+    await page.goto(link);
+    await expect(page.locator('.rev-mine')).toContainText("You're reviewing");
+    const boxes = page.locator('.rev-slots input[type=checkbox]');
+    await expect(boxes).toHaveCount(6);
+    await boxes.nth(2).check();
+    await boxes.nth(3).check();
+    await page.locator('.rev-save').click();
+    await expect(page.locator('.rev-saved')).toBeVisible();
+    await page.reload();
+    await expect(page.locator('.rev-slots input:checked')).toHaveCount(2);
+    // a wrong token is refused and shows nothing of theirs
+    await page.goto(link.replace(/t=[0-9a-f]+/, 't=' + 'a'.repeat(64)));
+    await expect(page.locator('#rev-box')).toContainText("This link doesn't work");
+    await expect(page.locator('.rev-slots')).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText('Lin Link');
+    // the page itself (and so its cache) holds no token
+    const html = await (await request.get(ev.url)).text();
+    expect(html).not.toContain(link.match(/t=([0-9a-f]+)/)[1]);
+  });
+
+  test('a reviewer\'s account lists their sign-ups on a Portfolio reviews tab', async ({ page, request }) => {
+    const ev = await nightEvent(page, request);
+    await login(page, 'reviewer');
+    await page.goto('/account/');
+    await page.locator('.ac-tabs a', { hasText: 'Portfolio reviews' }).click();
+    await expect(page.locator('#ac-body')).toContainText('Portfolio Review Night');
+    await expect(page.locator('#ac-body')).toContainText('3 times offered');
+    await expect(page.locator('#ac-body a', { hasText: 'Choose times' }).first()).toHaveAttribute('href', new RegExp(ev.slug));
+    // a student has no such tab
+    await login(page, 'student');
+    await page.goto('/account/');
+    await expect(page.locator('.ac-tabs a', { hasText: 'Portfolio reviews' })).toHaveCount(0);
   });
 });

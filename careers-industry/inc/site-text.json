@@ -1921,8 +1921,52 @@
    "d": "Get involved"
   },
   {
+   "k": "Review event|Time open",
+   "d": "time open"
+  },
+  {
+   "k": "Review event|Times open",
+   "d": "times open"
+  },
+  {
+   "k": "Review event|Availability heading",
+   "d": "Your availability"
+  },
+  {
+   "k": "Review event|Availability hint",
+   "d": "Tick the times you can meet students. Each time is one short session."
+  },
+  {
+   "k": "Review event|Offered, one",
+   "d": "time offered"
+  },
+  {
+   "k": "Review event|Offered, many",
+   "d": "times offered"
+  },
+  {
+   "k": "Review event|No slots",
+   "d": "This event has no times to choose yet."
+  },
+  {
+   "k": "Review event|Slot booked",
+   "d": "(booked)"
+  },
+  {
+   "k": "Review event|Save times",
+   "d": "Save my times"
+  },
+  {
+   "k": "Review event|Copy to other dates",
+   "d": "Save and copy to the other dates"
+  },
+  {
    "k": "Review event|Areas label",
    "d": "Feedback offered in"
+  },
+  {
+   "k": "Review event|Link, what now",
+   "d": "Open the link from your latest email from us again. If it still fails, write to Industry Relations."
   },
   {
    "k": "Review event|Reviewer, waiting",
@@ -2025,6 +2069,26 @@
    "d": "Cancel"
   },
   {
+   "k": "Review event|Saved and copied",
+   "d": "Saved. You’re also signed up for"
+  },
+  {
+   "k": "Review event|Other date",
+   "d": "other date."
+  },
+  {
+   "k": "Review event|Other dates",
+   "d": "other dates."
+  },
+  {
+   "k": "Review event|Saved, nothing to copy",
+   "d": "Saved. There are no other dates to copy to."
+  },
+  {
+   "k": "Review event|Saved",
+   "d": "Saved."
+  },
+  {
    "k": "Review event|Format, virtual",
    "d": "On Zoom"
   },
@@ -2039,14 +2103,6 @@
   {
    "k": "Review event|Booking opens",
    "d": "Booking opens"
-  },
-  {
-   "k": "Review event|Time open",
-   "d": "time open"
-  },
-  {
-   "k": "Review event|Times open",
-   "d": "times open"
   },
   {
    "k": "Review event|Crumb, home",

@@ -367,6 +367,31 @@ add_action(
 				},
 			]
 		);
+		// The id of a Reviewer's sign-up (by email), and approve one the way staff will (Task 9's screen uses the same function).
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rev-reviewer',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$t = cic_rev_tables()['reviewers'];
+					return new WP_REST_Response( [ 'id' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE event_id = %s AND email = %s", (string) $r['event'], strtolower( (string) $r['email'] ) ) ) ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rev-approve/(?P<rid>\d+)',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					return new WP_REST_Response( [ 'ok' => true === cic_rev_set_status( (int) $r['rid'], 'approved' ) ] );
+				},
+			]
+		);
 		// Move a Review Event's start to now + N hours (the sign-up and booking windows are counted from it).
 		register_rest_route(
 			'ci-e2e/v1',
