@@ -34,6 +34,15 @@ wp eval '$u = get_user_by( "login", "student" ); foreach ( [ "cic_major" => "id"
 wp user create reviewer reviewer@illinois.edu --role=ci_faculty --user_pass=reviewer-e2e-Pass1! --first_name=Rae --last_name=Viewer --display_name="Rae Viewer"
 wp eval '$u = get_user_by( "login", "reviewer" ); foreach ( [ "cic_onboarded" => time(), "cic_status" => "approved" ] as $k => $v ) update_user_meta( $u->ID, $k, $v ); if ( function_exists( "cic_record_agreement" ) ) cic_record_agreement( $u->ID );'
 
+# more people for the portfolio review bookings: two more students (they book with a link, no PDF) and a second faculty
+# member who reviews nobody
+for n in student2 student3; do
+  wp user create $n $n@illinois.edu --role=ci_student --user_pass=$n-e2e-Pass1! --first_name=Sam --last_name=$n --display_name="Sam $n"
+  wp eval '$u = get_user_by( "login", "'$n'" ); foreach ( [ "cic_major" => "gd", "cic_grad_year" => (int) wp_date( "Y" ) + 1, "cic_onboarded" => time(), "cic_status" => "approved" ] as $k => $v ) update_user_meta( $u->ID, $k, $v ); if ( function_exists( "cic_record_agreement" ) ) cic_record_agreement( $u->ID );'
+done
+wp user create faculty2 faculty2@illinois.edu --role=ci_faculty --user_pass=faculty2-e2e-Pass1! --first_name=Fay --last_name=Culty --display_name="Fay Culty"
+wp eval '$u = get_user_by( "login", "faculty2" ); foreach ( [ "cic_onboarded" => time(), "cic_status" => "approved" ] as $k => $v ) update_user_meta( $u->ID, $k, $v ); if ( function_exists( "cic_record_agreement" ) ) cic_record_agreement( $u->ID );'
+
 # start the tests with an empty mailbox and debug log
 wp option delete ci_e2e_mail >/dev/null || true
 docker compose -f docker-compose.yml exec -T wordpress sh -c 'rm -f /var/www/html/wp-content/debug.log'

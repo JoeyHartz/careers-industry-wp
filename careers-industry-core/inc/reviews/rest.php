@@ -50,8 +50,10 @@ add_action(
 					$out = cic_rev_public( $row );
 					if ( is_user_logged_in() ) {
 						// people only for someone signed in: this answer is personal, so it must never be cached
-						$out += cic_rev_viewer_data( $row, get_current_user_id() );
-						$resp = new WP_REST_Response( $out );
+						$areas = $r->get_param( 'areas' );
+						$areas = array_map( 'strval', is_array( $areas ) ? $areas : array_filter( explode( ',', (string) $areas ) ) );
+						$out  += cic_rev_viewer_data( $row, get_current_user_id(), $areas );
+						$resp  = new WP_REST_Response( $out );
 						$resp->header( 'Cache-Control', 'no-store, private' );
 						return $resp;
 					}
@@ -139,6 +141,145 @@ add_action(
 							'mine'  => cic_rev_manage_view( cic_rev_reviewer( $rid ) ),
 						]
 					);
+				},
+			]
+		);
+	}
+);
+
+/** Who may use the booking routes: a signed-in (with the nonce), approved student. */
+function cic_rev_rest_student() {
+	$uid = is_user_logged_in() ? get_current_user_id() : 0;
+	if ( cic_rev_is_student( $uid ) ) {
+		return true;
+	}
+	return new WP_Error( 'cic_rev_forbidden', 'Sign in with an approved student account to book a review.', [ 'status' => $uid ? 403 : 401 ] );
+}
+
+/**
+ * Who may act on a Review Session: its student (signed in, with the nonce), its Reviewer (signed in, or with the sign-up's
+ * token), or staff. Anyone else, and a session that doesn't exist, get the same refusal.
+ */
+function cic_rev_rest_session_can( WP_REST_Request $q ) {
+	$uid = is_user_logged_in() ? get_current_user_id() : 0;
+	$s   = cic_rev_session( (int) $q['sid'] );
+	if ( $s && ( ( $uid > 0 && (int) $s['student_id'] === $uid ) || cic_rev_reviewer_can( (int) $s['reviewer_id'], $uid, cic_rev_token( $q ) ) ) ) {
+		return true;
+	}
+	return new WP_Error( 'cic_rev_forbidden', 'This link doesn’t work.', [ 'status' => $uid ? 403 : 401 ] );
+}
+
+add_action(
+	'rest_api_init',
+	function () {
+		register_rest_route(
+			'ci/v1',
+			'/reviews/(?P<id>[a-f0-9]{32})/book',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => 'cic_rev_rest_student',
+				'callback'            => function ( WP_REST_Request $q ) {
+					$rid = (int) $q->get_param( 'reviewer' );
+					$r   = cic_rev_reviewer( $rid );
+					if ( ! $r || $r['event_id'] !== $q['id'] ) {
+						return new WP_Error( 'cic_rev_none', 'No such reviewer at this event.', [ 'status' => 404 ] );
+					}
+					$sid = cic_rev_book(
+						get_current_user_id(),
+						$rid,
+						(int) $q->get_param( 'slot' ),
+						[
+							'areas' => $q->get_param( 'areas' ),
+							'note'  => $q->get_param( 'note' ),
+							'url'   => $q->get_param( 'url' ),
+							'pdf'   => $q->get_param( 'pdf' ),
+						]
+					);
+					if ( is_wp_error( $sid ) ) {
+						return $sid;
+					}
+					return cic_rev_private(
+						[
+							'ok'       => true,
+							'id'       => $sid,
+							'sessions' => cic_rev_student_sessions( get_current_user_id(), $r['event_id'] ),
+						]
+					);
+				},
+			]
+		);
+		register_rest_route(
+			'ci/v1',
+			'/reviews/session/(?P<sid>\d+)',
+			[
+				[
+					'methods'             => 'PATCH',
+					'permission_callback' => 'cic_rev_rest_student',
+					'callback'            => function ( WP_REST_Request $q ) {
+						$ok = cic_rev_session_update(
+							(int) $q['sid'],
+							get_current_user_id(),
+							[
+								'areas' => $q->get_param( 'areas' ),
+								'note'  => $q->get_param( 'note' ),
+								'url'   => $q->get_param( 'url' ),
+								'pdf'   => $q->get_param( 'pdf' ),
+							]
+						);
+						return is_wp_error( $ok ) ? $ok : cic_rev_private(
+							[
+								'ok'       => true,
+								'sessions' => cic_rev_student_sessions( get_current_user_id() ),
+							]
+						);
+					},
+				],
+				[
+					'methods'             => 'DELETE',
+					'permission_callback' => 'cic_rev_rest_session_can',
+					'callback'            => function ( WP_REST_Request $q ) {
+						$uid = is_user_logged_in() ? get_current_user_id() : 0;
+						$s   = cic_rev_session( (int) $q['sid'] );
+						if ( $s && $uid > 0 && (int) $s['student_id'] === $uid ) {
+							$by = 'student';
+						} elseif ( $uid > 0 && user_can( $uid, 'manage_options' ) ) {
+							$by = 'staff';
+						} else {
+							$by = 'reviewer';
+						}
+						$ok = cic_rev_cancel( (int) $q['sid'], $uid, $by, cic_rev_token( $q ) );
+						if ( is_wp_error( $ok ) ) {
+							return $ok;
+						}
+						return cic_rev_private(
+							[
+								'ok'       => true,
+								'sessions' => cic_rev_student_sessions( $uid ),
+							]
+						);
+					},
+				],
+			]
+		);
+		// A Reviewer without an account opens the portfolio of a student booked with them: the sign-up's token, then a link good for 10 minutes.
+		register_rest_route(
+			'ci/v1',
+			'/reviews/session/(?P<sid>\d+)/portfolio',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => function ( WP_REST_Request $q ) {
+					$s = cic_rev_session( (int) $q['sid'] );
+					if ( $s && cic_rev_reviewer_can( (int) $s['reviewer_id'], 0, cic_rev_token( $q ) ) && cic_rev_portfolio_open( $s ) ) {
+						return true;
+					}
+					return new WP_Error( 'cic_rev_forbidden', 'This link doesn’t work.', [ 'status' => 401 ] );
+				},
+				'callback'            => function ( WP_REST_Request $q ) {
+					$s = cic_rev_session( (int) $q['sid'] );
+					cic_log( 'rev_file', (int) $s['student_id'], 'Reviewer #' . (int) $s['reviewer_id'] . ' opened the portfolio (Review Session #' . (int) $s['id'] . ')', 0 );
+					nocache_headers();
+					wp_redirect( cic_rev_portfolio_link( $s ) ); // phpcs:ignore WordPress.Security.SafeRedirect -- the site's own signed link
+					exit;
 				},
 			]
 		);

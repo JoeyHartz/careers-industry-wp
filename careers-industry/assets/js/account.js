@@ -392,14 +392,55 @@
   }
   /* Portfolio reviews: the Review Events this person signed up to review at (the times are chosen on each event's page). */
   var REV_STATUS = { approved: 'Approved', pending: 'Waiting for staff', declined: 'Not accepted', withdrawn: 'Withdrawn' };
+  var REVEDIT = 0;
+  /* A student's Review Session: the Reviewer, the time, where, what they share, and Edit / Cancel. */
+  function revSessionItem(x) {
+    var h = '<div class="ac-item rev-session" id="rs-' + x.id + '"><div><div class="meta"><span class="ac-pill confirmed">Booked</span><span class="eyebrow">' + esc(x.when) + '</span></div>' +
+      '<h3>' + esc(x.reviewer) + (x.org ? ' <span class="muted small">' + esc(x.org) + '</span>' : '') + '</h3>' +
+      '<p class="small muted">' + esc(x.event) + ' · ' + esc(x.where) + '</p>' +
+      (x.areas && x.areas.length ? '<p class="small muted">Feedback on: ' + esc(x.areas.join(', ')) + '</p>' : '') +
+      (x.note ? '<p class="small" style="white-space:pre-wrap"><b>Your note:</b> ' + esc(x.note) + '</p>' : '') +
+      '<p class="small muted">' + (x.pdf ? 'Sharing your portfolio PDF. ' : '') + (x.url && /^https:\/\//i.test(x.url) ? 'Sharing <a class="link" href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer">your link</a>.' : '') + '</p></div>' +
+      '<div class="ac-acts">' + (x.canEdit ? '<button class="btn rev-edit" type="button" data-ac="rev-edit" data-id="' + x.id + '">Edit</button>' : '') +
+      (x.canCancel ? '<button class="btn rev-cancel" type="button" data-ac="rev-cancel" data-id="' + x.id + '">Cancel</button>' : '') + '</div></div>';
+    if (REVEDIT === x.id) {
+      var has = !!(D.files && D.files.portfolio);
+      h += '<form class="ac-form" id="rev-edit-f" data-id="' + x.id + '" novalidate>' +
+        field('note', 'What you want feedback on', { req: 1, rows: 3, value: x.note, hint: '1,000 characters at most' }) +
+        field('url', 'A link to your portfolio', { type: 'url', value: x.url, hint: 'Starts with https://' }) +
+        (has ? '<label class="rev-pdf"><input type="checkbox" name="pdf"' + (x.pdf ? ' checked' : '') + '> Use my portfolio PDF</label>' : '<p class="small muted">You haven’t uploaded a portfolio PDF. Add one on the Profile tab to share it.</p>') +
+        '<p class="err rev-err" data-err="pdf" aria-live="polite"></p>' +
+        '<div class="ax-row"><button class="btn hot" type="submit">Save ' + ARR + '</button><button class="link small" type="button" data-ac="rev-edit-cancel">Cancel</button></div></form>';
+    }
+    return h;
+  }
+  /* Portfolio reviews: a student's booked Review Sessions, and the Review Events a Reviewer signed up to review at (with the students booked with them). */
   function reviewsTab() {
     var all = (D.reviews || {}).reviewing || [], up = all.filter(function (x) { return !x.past; }), past = all.filter(function (x) { return x.past; });
+    var mine = (D.reviews || {}).sessions || [], out = '';
+    if (mine.length) {
+      var soon = mine.filter(function (x) { return !x.past; }), done = mine.filter(function (x) { return x.past; });
+      out += sec('Your <i>reviews</i>', 'The times you booked. You can change what you share until a review starts, and cancel until booking closes.',
+        soon.length ? '<div class="ac-list">' + soon.map(revSessionItem).join('') + '</div>' : empty('No upcoming reviews.', '', '<a class="btn" href="' + esc(ROUTES.reviews || '#') + '">Portfolio reviews ' + ARR + '</a>'));
+      if (done.length) out += sec('Past', '', '<div class="ac-list">' + done.map(revSessionItem).join('') + '</div>');
+      if (!all.length) return out;
+    }
+    var booked = function (x) {
+      return (x.sessions || []).length ? '<div class="rev-booked"><p class="small"><b>Booked with you</b></p>' + x.sessions.map(function (b) {
+        return '<div class="rev-session"><p style="margin:6px 0 0"><b>' + esc(b.when) + '</b> · ' + esc(b.student) + (b.areas && b.areas.length ? ' · ' + esc(b.areas.join(', ')) : '') + '</p>' +
+          (b.note ? '<p class="small muted" style="margin:2px 0 0;white-space:pre-wrap">' + esc(b.note) + '</p>' : '') +
+          '<p class="small" style="margin:2px 0 0">' + (b.url && /^https:\/\//i.test(b.url) ? '<a class="link" href="' + esc(b.url) + '" target="_blank" rel="noopener noreferrer">Their link</a> ' : '') +
+          (b.portfolio ? '<a class="link rev-portfolio" href="' + esc(b.portfolio) + '" target="_blank" rel="noopener">Portfolio PDF</a> ' : '') +
+          (b.needTerms ? '<span class="muted">To open their portfolio, agree to the student information terms on the <a class="link" href="#students">Students</a> tab.</span> ' : '') +
+          (b.canCancel ? '<button class="link rev-rcancel" type="button" data-ac="rev-rcancel" data-id="' + b.id + '">Cancel this review</button>' : '') + '</p></div>';
+      }).join('') + '</div>' : '';
+    };
     var item = function (x) {
       return '<div class="ac-item"><div><div class="meta"><span class="ac-pill ' + esc(x.status) + '">' + esc(REV_STATUS[x.status] || x.status) + '</span><span class="eyebrow">' + esc(x.when) + '</span></div><h3>' + esc(x.title) + '</h3>' +
-        '<p class="small muted">' + x.times + (x.times === 1 ? ' time offered' : ' times offered') + '</p></div>' +
+        '<p class="small muted">' + x.times + (x.times === 1 ? ' time offered' : ' times offered') + '</p>' + booked(x) + '</div>' +
         '<div class="ac-acts"><a class="btn" href="' + esc(x.url) + '">' + (x.past ? 'Event page' : 'Choose times') + ' ' + ARR + '</a></div></div>';
     };
-    var out = sec('Your <i>sign-ups</i>', 'The portfolio reviews you offered to give. Open one to choose or change your times.',
+    out += sec('Your <i>sign-ups</i>', 'The portfolio reviews you offered to give. Open one to choose or change your times.',
       up.length ? '<div class="ac-list">' + up.map(item).join('') + '</div>' : empty('No upcoming sign-ups.', 'Sign up from a review’s own page.', '<a class="btn" href="' + esc(ROUTES.reviews || '#') + '">Portfolio reviews ' + ARR + '</a>'));
     if (past.length) out += sec('Past', '', '<div class="ac-list">' + past.map(item).join('') + '</div>');
     return out;
@@ -538,6 +579,14 @@
       api('signups', { body: { key: a.dataset.key, ts: +a.dataset.ts } }).then(function () { return api('me'); }).then(function (d) { D = d; var s2 = D.signups.filter(function (x) { return x.key === a.dataset.key && x.ts === +a.dataset.ts; })[0]; toast(s2 && s2.status === 'waitlist' ? '<b>You’re on the waitlist.</b> We’ll email you if a spot opens.' : '<b>You’re signed up.</b> Check your email for details.'); renderTab(); }).catch(function (er) { a.disabled = false; toast(esc(er.message)); });
       return;
     }
+    if (act === 'rev-edit') { REVEDIT = +a.dataset.id; renderTab(); var nf = $('#f-note'); if (nf) nf.focus(); return; }
+    if (act === 'rev-edit-cancel') { REVEDIT = 0; renderTab(); return; }
+    if (act === 'rev-cancel' || act === 'rev-rcancel') {
+      if (!window.confirm(act === 'rev-cancel' ? 'Cancel this review? Your reviewer will be told, and the time opens up for other students.' : 'Cancel this review? The student will be told.')) return;
+      a.disabled = true;
+      api('reviews/session/' + a.dataset.id, { method: 'DELETE' }).then(function () { return api('me'); }).then(function (d) { D = d; REVEDIT = 0; toast('<b>Cancelled.</b>'); renderAccount(); }).catch(function (er) { a.disabled = false; toast(esc(er.message)); });
+      return;
+    }
     if (act === 'adv-cancel') {
       if (!window.confirm('Cancel this advising appointment? Industry Relations will be told.')) return;
       a.disabled = true;
@@ -583,6 +632,15 @@
     }
   });
 
+  document.addEventListener('submit', function (e) {
+    var f = e.target; if (!f || f.id !== 'rev-edit-f') return;
+    e.preventDefault(); clearBad(f);
+    var btn = $('[type=submit]', f), pdf = $('input[name=pdf]', f);
+    busy(btn, true, 'Saving…');
+    api('reviews/session/' + f.dataset.id, { method: 'PATCH', body: { note: val('note'), url: val('url'), pdf: pdf ? pdf.checked : false, areas: ((D.reviews.sessions || []).filter(function (x) { return x.id === +f.dataset.id; })[0] || {}).areas || [] } })
+      .then(function () { return api('me'); }).then(function (d) { D = d; REVEDIT = 0; toast('<b>Saved.</b>'); renderTab(); })
+      .catch(function (er) { busy(btn, false); var fl = (er.data && er.data.fields) || {}; if (fl.portfolio) { fl.pdf = fl.portfolio; delete fl.portfolio; } showBad(f, fl); if (!Object.keys(fl).length) toast(esc(er.message)); });
+  });
   document.addEventListener('submit', function (e) {
     var f = e.target; if (!f.id || f.id.indexOf('ac-') !== 0) return;
     e.preventDefault(); clearBad(f);
@@ -840,7 +898,7 @@
     if (c.event || c.idea || c.project) t.push(['proposals', k === 'faculty' ? 'Submit events' : 'Proposals']);
     if (c.events) t.push(['events', 'Events']);
     if (c.invite && c.invite.length) t.push(['invite', 'Invite']);
-    if (((D.reviews || {}).reviewing || []).length) t.push(['reviews', 'Portfolio reviews']);
+    if (((D.reviews || {}).reviewing || []).length || ((D.reviews || {}).sessions || []).length) t.push(['reviews', 'Portfolio reviews']);
     t.push(['advising', 'Inquiries']);
     if (k !== 'alumni') t.push(['profile', k === 'faculty' ? 'Profile' : 'Your details']);
     if (D.user.external) t.push(['security', 'Security']);

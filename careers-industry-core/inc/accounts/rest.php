@@ -44,6 +44,9 @@ function cic_account_tabs( $uid ) {
 		if ( $inv ) {
 			$t[] = [ 'invite', 'Invite' ];
 		}
+		if ( function_exists( 'cic_rev_student_sessions' ) && cic_rev_student_sessions( $uid ) ) {
+			$t[] = [ 'reviews', 'Portfolio reviews' ];
+		}
 		$t[] = [ 'advising', 'Advising & inquiries' ];
 		return $t;
 	}
@@ -142,7 +145,10 @@ function cic_me_data( $uid ) {
 		'advising'     => cic_me_advising( $u ),
 		'inquiries'    => cic_me_inquiries( $u ),
 		'events'       => user_can( $uid, 'cic_events' ) || $kind === 'admin' ? cic_me_open_events( $uid ) : [],
-		'reviews'      => [ 'reviewing' => function_exists( 'cic_rev_reviewing' ) && cic_rev_account_ok( $uid ) ? cic_rev_reviewing( $uid ) : [] ],
+		'reviews'      => [
+			'reviewing' => function_exists( 'cic_rev_reviewing' ) && cic_rev_account_ok( $uid ) ? cic_rev_reviewing( $uid ) : [],
+			'sessions'  => function_exists( 'cic_rev_student_sessions' ) && 'student' === $kind ? cic_rev_student_sessions( $uid ) : [],
+		],
 		'advTopics'    => function_exists( 'cic_adv_topics' ) ? cic_adv_topics() : [],
 		'can'          => function_exists( 'cic_can_submit' ) ? [
 			'job'       => cic_can_submit( $uid, 'job' ),

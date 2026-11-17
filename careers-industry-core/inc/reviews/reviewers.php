@@ -285,10 +285,11 @@ function cic_rev_manage_view( array $r, $manage = true ) {
 		];
 	}
 	return $v + [
-		'slots'  => $offered,
-		'grid'   => $grid,
-		'copies' => count( cic_rev_series_targets( $r ) ),
-		'event'  => $row['id'],
+		'slots'    => $offered,
+		'grid'     => $grid,
+		'copies'   => count( cic_rev_series_targets( $r ) ),
+		'event'    => $row['id'],
+		'sessions' => cic_rev_reviewer_sessions( $r ),
 	];
 }
 
@@ -545,15 +546,21 @@ function cic_rev_reviewing( $uid ) {
 		if ( ! $ev ) {
 			continue;
 		}
+		$full = cic_rev_reviewer( (int) $x['id'] );
+		if ( $full ) {
+			cic_rev_claim( $full, $uid ); // a sign-up made with the account's verified email becomes theirs, so its bookings open for them
+			$full = cic_rev_reviewer( (int) $x['id'] );
+		}
 		$out[] = [
-			'id'     => (int) $x['id'],
-			'title'  => $ev['title'],
-			'when'   => wp_date( 'D, M j', (int) $ev['start_ts'], cic_ev_tz() ) . ' · ' . cic_rev_time( $ev ),
-			'url'    => cic_rev_url( $ev ),
-			'status' => $x['status'],
-			'times'  => count( (array) json_decode( (string) $x['slots'], true ) ),
-			'past'   => max( (int) $ev['end_ts'], (int) $ev['start_ts'] ) < time(),
-			'event'  => $ev['status'],
+			'id'       => (int) $x['id'],
+			'sessions' => $full && (int) $full['user_id'] === (int) $uid ? cic_rev_reviewer_sessions( $full ) : [],
+			'title'    => $ev['title'],
+			'when'     => wp_date( 'D, M j', (int) $ev['start_ts'], cic_ev_tz() ) . ' · ' . cic_rev_time( $ev ),
+			'url'      => cic_rev_url( $ev ),
+			'status'   => $x['status'],
+			'times'    => count( (array) json_decode( (string) $x['slots'], true ) ),
+			'past'     => max( (int) $ev['end_ts'], (int) $ev['start_ts'] ) < time(),
+			'event'    => $ev['status'],
 		];
 	}
 	return $out;
@@ -561,20 +568,47 @@ function cic_rev_reviewing( $uid ) {
 
 /**
  * What only a signed-in person gets with an event: the approved Reviewers they may see (staff and approved students see
- * all; others see those who chose to be listed) and their own sign-up. Never put this in HTML that could be cached.
+ * all; others see those who chose to be listed) and their own sign-up. An approved student also gets their own Review
+ * Sessions here (`sessions`), whether booking is open (`book`) and, on each Reviewer, the times they could book (`times`).
+ * $areas is the Expertise Areas the student filtered by: the Reviewers come best match first (cic_rev_rank). Never put
+ * this in HTML that could be cached.
  */
-function cic_rev_viewer_data( array $row, $uid ) {
-	$sees_all = user_can( $uid, 'manage_options' ) || ( 'student' === cic_user_kind( $uid ) && 'approved' === cic_user_status( $uid ) );
+function cic_rev_viewer_data( array $row, $uid, array $areas = [] ) {
+	$student  = cic_rev_is_student( $uid );
+	$sees_all = user_can( $uid, 'manage_options' ) || $student;
+	$w        = cic_rev_windows( (int) $row['start_ts'], $row['settings'] );
+	$now      = time();
+	$booking  = 'active' === $row['status'] && $now >= $w['book_open'] && $now <= $w['close'];
 	$list     = [];
 	foreach ( cic_rev_approved( $row['id'] ) as $r ) {
-		if ( $sees_all || $r['public'] ) {
-			$list[] = cic_rev_card( $r );
+		if ( ! $sees_all && ! $r['public'] ) {
+			continue;
 		}
+		$card = cic_rev_card( $r );
+		if ( $student ) {
+			$card['times'] = $booking ? array_map(
+				fn( $ts ) => [
+					'ts'    => $ts,
+					'label' => wp_date( 'g:i a', $ts, cic_ev_tz() ),
+				],
+				cic_rev_open( $r )
+			) : [];
+		}
+		$list[] = $card;
 	}
-	return [
-		'reviewers' => $list,
+	$out = [
+		'reviewers' => cic_rev_rank( $list, $areas ),
 		'mine'      => cic_rev_mine( $row['id'], $uid ),
 	];
+	if ( $student ) {
+		$out['sessions'] = cic_rev_student_sessions( $uid, $row['id'] );
+		$out['book']     = [
+			'open'      => $booking,
+			'portfolio' => cic_rev_has_portfolio_file( $uid ),
+			'per'       => max( 1, (int) $row['settings']['per_student'] ),
+		];
+	}
+	return $out;
 }
 
 add_action(

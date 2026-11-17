@@ -410,6 +410,9 @@ function cic_log_label( $action ) {
 		'admin_created'       => 'Made an Administrator',
 		'admin_removed'       => 'No longer an Administrator',
 		'report_export'       => 'Report downloaded',
+		'rev_book'            => 'Booked a portfolio review',
+		'rev_cancel'          => 'Cancelled a portfolio review',
+		'rev_file'            => 'Reviewer opened a portfolio',
 	][ $action ] ?? $action;
 }
 

@@ -205,7 +205,10 @@ add_action(
 			status_header( $code );
 			wp_die( esc_html( $msg ), esc_html( 'Careers & Industry' ), [ 'response' => (int) $code ] );
 		};
-		if ( ! is_user_logged_in() ) {
+		// A signed-out visitor gets in only with a link another part of the site issued and vouches for (a Reviewer without an
+		// account opening a booked student's portfolio: see cic_rev_portfolio_link()). It still needs the link's own signature below.
+		$anon = ! is_user_logged_in() && isset( $_GET['rs'] ) && apply_filters( 'cic_file_anon_ok', false, $owner, $slot, $exp, absint( $_GET['rs'] ), sanitize_text_field( wp_unslash( $_GET['rv'] ?? '' ) ) );
+		if ( ! is_user_logged_in() && ! $anon ) {
 			wp_safe_redirect( add_query_arg( 'to', rawurlencode( home_url( add_query_arg( [] ) ) ), cic_signin_url() ) );
 			exit; }
 		if ( ! isset( CIC_FILE_SLOTS[ $slot ] ) || ! cic_verify( 'file|' . $owner . '|' . $slot . '|' . $exp, $sig ) ) {
@@ -214,7 +217,7 @@ add_action(
 		if ( $exp < time() ) {
 			$deny( 403, 'This link has expired. Go back and open the file again.' );
 		}
-		if ( ! cic_file_can_view( get_current_user_id(), $owner, $slot ) ) {
+		if ( ! $anon && ! cic_file_can_view( get_current_user_id(), $owner, $slot ) ) {
 			$deny( 403, 'You don’t have access to this file.' );
 		}
 		$rec  = cic_files( $owner )[ $slot ] ?? null;

@@ -242,6 +242,16 @@ foreach ( [
 	'note'      => [ 'note' => '  ' ],
 ] as $code => $over ) check( "book check: $code", cic_rev_book_check( array_merge( $ok, $over ) ) === $code );
 
+/* Portfolio reviews: what a student is told, and booking takes the same lock as Reviewers' times */
+lift( "$core/reviews/sessions.php", 'cic_rev_book_message' );
+check( 'book message: taken', cic_rev_book_message( 'taken' ) === 'That time was just taken. Pick another.' );
+check( 'book message: one review per student', preg_match( '/one review/', cic_rev_book_message( 'limit', 1 ) ) === 1 && preg_match( '/up to 3 reviews/', cic_rev_book_message( 'limit', 3 ) ) === 1 );
+check( 'book message: every rule has its own words', count( array_unique( array_map( 'cic_rev_book_message', [ 'not_open', 'closed', 'reviewer', 'slot', 'taken', 'limit', 'overlap', 'portfolio', 'note' ] ) ) ) === 9 );
+$rev_sessions_src = (string) file_get_contents( "$core/reviews/sessions.php" );
+$rev_book_src     = (string) substr( $rev_sessions_src, (int) strpos( $rev_sessions_src, 'function cic_rev_book(' ), 3500 );
+check( 'book: takes the event lock, rebuilds from the database inside it, and always lets go', strpos( $rev_book_src, "'rev_book_' . \$r['event_id']" ) !== false && strpos( $rev_book_src, 'cic_rev_booked( (int) $r[\'id\'] )' ) !== false && strpos( $rev_book_src, 'finally' ) !== false && strpos( (string) file_get_contents( "$core/reviews/reviewers.php" ), "'rev_book_' . \$r['event_id']" ) !== false );
+check( 'the Reviewer-without-account portfolio link is signed and the file route checks it', strpos( $rev_sessions_src, "'cic_file_anon_ok'" ) !== false && strpos( (string) file_get_contents( "$core/accounts/files.php" ), "'cic_file_anon_ok'" ) !== false );
+
 /* The pages' sections (1.27.0): site.js keeps only the text section; every other is in the file inc/sections.php lists
    for its page, so ci_section_files() can load it. */
 $site_js = (string) file_get_contents( "$ROOT/careers-industry/assets/js/site.js" );

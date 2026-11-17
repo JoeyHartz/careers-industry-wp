@@ -112,3 +112,38 @@ test('Portfolio review sign-ups are exported and erased by email, with or withou
   expect(er['rev_reviewers'].items_removed).toBe(true);
   expect((await run(request, 'export', email))['rev_reviewers']).toHaveLength(0);
 });
+
+test('Portfolio review sessions are exported and erased for the student; erasing a Reviewer cancels their booked sessions', async ({ request }) => {
+  await request.delete('/wp-json/ci-e2e/v1/limits');
+  await runCron(request, 'cic_ev_refresh');
+  await runCron(request, 'cic_rev_hourly');
+  const ev = await (await request.get('/wp-json/ci-e2e/v1/rev-event')).json();
+  const email = 'rev.sess.' + Date.now() + '@example.com';
+  expect((await request.post('/wp-json/ci/v1/reviews/' + ev.id + '/reviewers', { data: { name: 'Rhea Reviewer', email, areas: ['Motion'] } })).status()).toBe(201);
+  const rid = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=' + encodeURIComponent(email) + '&event=' + ev.id)).json()).id;
+  // a throwaway student with a booked session (a person of their own: erasing them can't disturb the booking tests)
+  const p = await setup(request);
+  const slot = Math.floor(Date.now() / 1000) + 3 * 86400;
+  const made = await (await request.post('/wp-json/ci-e2e/v1/rev-session?reviewer=' + rid + '&student=' + p.uid + '&slot=' + slot)).json();
+  expect(made.id).toBeGreaterThan(0);
+  const ex = await run(request, 'export', p.email);
+  expect(ex['rev_sessions']).toHaveLength(1);
+  const all = JSON.stringify(ex['rev_sessions']);
+  expect(all).toContain('Portfolio review sessions');
+  expect(all).toContain('Private session note');
+  expect(all).toContain('Rhea Reviewer');
+  expect(all).toContain('booked');
+  // erasing the Reviewer must not leave the student's session pointing at nothing: it is cancelled, and the student still sees it
+  const er0 = await run(request, 'erase', email);
+  expect(er0['rev_reviewers'].items_removed).toBe(true);
+  const after = JSON.stringify((await run(request, 'export', p.email))['rev_sessions']);
+  expect(after).toContain('cancelled');
+  expect(after).not.toContain('Rhea Reviewer');
+  expect(await (await run(request, 'state', p.email)).revSessions).toBe(1);
+  // erasing the student removes the sessions
+  const er = await run(request, 'erase', p.email);
+  expect(er['rev_sessions'].items_removed).toBe(true);
+  expect((await run(request, 'state', p.email)).revSessions).toBe(0);
+  expect((await run(request, 'export', p.email))['rev_sessions']).toHaveLength(0);
+  await run(request, 'delete', p.email);
+});

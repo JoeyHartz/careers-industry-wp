@@ -493,8 +493,61 @@ function cic_priv_groups() {
 			if ( ! function_exists( 'cic_rev_tables' ) || ( ! $email && ! $u ) ) {
 				return [ false, false, [] ];
 			}
-			$rt = cic_rev_tables();
-			$n  = (int) $wpdb->query( $wpdb->prepare( "DELETE FROM {$rt['reviewers']} WHERE email = %s OR ( user_id > 0 AND user_id = %d )", $email, $u ? $u->ID : 0 ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$rt  = cic_rev_tables();
+			$uid = $u ? $u->ID : 0;
+			// A student's session must not be left pointing at a Reviewer who no longer exists: cancel the booked ones first
+			// (the time is free again and the student is told, like any cancellation), then delete the sign-up. The
+			// cancelled session keeps no Reviewer details; the student's own export shows it as cancelled.
+			$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT s.id FROM {$rt['sessions']} s JOIN {$rt['reviewers']} r ON r.id = s.reviewer_id WHERE s.status = 'booked' AND ( r.email = %s OR ( r.user_id > 0 AND r.user_id = %d ) )", $email, $uid ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			foreach ( $ids as $sid ) {
+				cic_rev_mark_cancelled( $sid, 'staff' );
+			}
+			$n = (int) $wpdb->query( $wpdb->prepare( "DELETE FROM {$rt['reviewers']} WHERE email = %s OR ( user_id > 0 AND user_id = %d )", $email, $uid ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			return [ $n > 0, false, [] ];
+		},
+	];
+
+	$g['rev_sessions'] = [
+		'Portfolio review sessions',
+		function ( $email, $u ) use ( $wpdb ) {
+			if ( ! function_exists( 'cic_rev_tables' ) || ! $u ) {
+				return [];
+			}
+			$rt    = cic_rev_tables();
+			$items = [];
+			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT s.*, e.title AS event_title, r.name AS reviewer_name FROM {$rt['sessions']} s LEFT JOIN {$rt['events']} e ON e.id = s.event_id LEFT JOIN {$rt['reviewers']} r ON r.id = s.reviewer_id WHERE s.student_id = %d ORDER BY s.id", $u->ID ), ARRAY_A ) as $s ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$items[] = [
+					'group_id'    => 'rev_sessions',
+					'group_label' => 'Portfolio review sessions',
+					'item_id'     => 'rev-session-' . $s['id'],
+					'data'        => cic_priv_pairs(
+						[
+							'Review Event'    => $s['event_title'],
+							'Reviewer'        => $s['reviewer_name'],
+							'Time'            => wp_date( 'Y-m-d g:i a', (int) $s['slot_ts'], cic_ev_tz() ),
+							'Status'          => $s['status'],
+							'Expertise Areas' => implode( ', ', (array) json_decode( (string) $s['areas'], true ) ),
+							'Note'            => $s['note'],
+							'Link'            => $s['url'],
+							'Portfolio PDF'   => (bool) $s['pdf'],
+							'Checked in'      => $s['checked_in'],
+							'Booked'          => $s['created'],
+						]
+					),
+				];
+			}
+			return $items;
+		},
+		function ( $email, $u ) use ( $wpdb ) {
+			if ( ! function_exists( 'cic_rev_tables' ) || ! $u ) {
+				return [ false, false, [] ];
+			}
+			$rt  = cic_rev_tables();
+			$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$rt['sessions']} WHERE student_id = %d", $u->ID ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			foreach ( $ids as $sid ) {
+				$wpdb->delete( $rt['answers'], [ 'session_id' => $sid ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			}
+			$n = (int) $wpdb->delete( $rt['sessions'], [ 'student_id' => $u->ID ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			return [ $n > 0, false, [] ];
 		},
 	];
@@ -639,7 +692,7 @@ add_action(
 		$status = (string) get_user_meta( $u->ID, 'cic_status', true );
 		$owns   = function_exists( 'cic_email_verified' ) && cic_email_verified( $u ) && ! in_array( $status, [ 'unverified', 'declined' ], true );
 		$groups = cic_priv_groups();
-		foreach ( [ 'cic-advising', 'cic-inquiries', 'cic-invites', 'rev_reviewers', 'cic-email', 'cic-submissions' ] as $id ) {
+		foreach ( [ 'cic-advising', 'cic-inquiries', 'cic-invites', 'rev_reviewers', 'rev_sessions', 'cic-email', 'cic-submissions' ] as $id ) {
 			$groups[ $id ][2]( $owns ? $u->user_email : '', $u );
 		}
 	},
@@ -656,7 +709,7 @@ add_action(
 		wp_add_privacy_policy_content(
 			'Careers & Industry Core',
 			'<p><strong>Accounts.</strong> Students, faculty, partners and alumni who sign in have an account with their name, email address and the profile they fill in (major, graduation year, organization, a short bio and links). Resumes, portfolios and photos they upload are kept in a private folder that isn’t reachable from the web.</p>'
-			. '<p><strong>Forms.</strong> Advising requests and inquiries keep what was entered (name, email address, topic and message) so staff can reply. Event sign-ups keep who signed up for which event. Portfolio review sign-ups keep a Reviewer’s name, email address, organization, short bio and the areas they cover.</p>'
+			. '<p><strong>Forms.</strong> Advising requests and inquiries keep what was entered (name, email address, topic and message) so staff can reply. Event sign-ups keep who signed up for which event. Portfolio review sign-ups keep a Reviewer’s name, email address, organization, short bio and the areas they cover. A student’s portfolio review sessions keep the time, the reviewer, the note and link the student chose to share, and whether they shared their portfolio PDF (the PDF itself opens only for the reviewer booked with them, for two weeks after the session).</p>'
 			. '<p><strong>How long.</strong> The account activity log and sent emails are deleted after 90 days, declined account requests after 90 days, and unverified sign-ups after 7 days. Advising requests and inquiries are removed on the schedule set in Settings.</p>'
 			. '<p><strong>Your data.</strong> Anyone can ask for a copy of their data or for it to be erased (Tools › Export Personal Data and Erase Personal Data cover everything above). People can delete their own account from their account page.</p>'
 		);

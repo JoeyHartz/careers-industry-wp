@@ -1,7 +1,7 @@
 <?php
 /**
- * Portfolio reviews: Slots and the rules for booking a Review Session. These are pure functions (no database), so
- * dev/checks.php can test them.
+ * Portfolio reviews: Slots and the rules for booking a Review Session. The first functions are pure (no database), so
+ * dev/checks.php can test them; the ones from cic_rev_session() down read and write the Review Sessions.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -109,4 +109,412 @@ function cic_rev_book_check( array $ctx ): string {
 		return 'note';
 	}
 	return '';
+}
+
+/* ---------- Review Sessions: booking, editing, cancelling ---------- */
+
+/** What a student is told for each rule cic_rev_book_check() can report. */
+function cic_rev_book_message( $code, $per_student = 1 ) {
+	$per = max( 1, (int) $per_student );
+	return [
+		'not_open'  => 'Booking for this event hasn’t opened yet.',
+		'closed'    => 'Booking for this event has closed.',
+		'reviewer'  => 'That reviewer isn’t taking bookings.',
+		'slot'      => 'That time isn’t offered. Pick another.',
+		'taken'     => 'That time was just taken. Pick another.',
+		'limit'     => 1 === $per ? 'You can have one review at this event. Cancel yours to book another.' : 'You can have up to ' . $per . ' reviews at this event. Cancel one to book another.',
+		'overlap'   => 'That time overlaps another review you booked.',
+		'portfolio' => 'Add a link to your portfolio, or share your portfolio PDF.',
+		'note'      => 'Add a short note about what you want feedback on.',
+	][ $code ] ?? 'That time can’t be booked.';
+}
+
+/** Whether a student has a portfolio PDF stored. */
+function cic_rev_has_portfolio_file( $uid ) {
+	return ! empty( cic_files( $uid )['portfolio']['file'] );
+}
+
+/**
+ * Clean what a student shares with a Reviewer: Expertise Areas, a note (up to 1000 characters), an https link and whether
+ * to share their portfolio PDF. Returns [ clean, errors ]; errors are keyed by field (note, url, pdf, portfolio).
+ */
+function cic_rev_share_clean( $student_id, array $in ) {
+	$errors = [];
+	$areas  = array_values( array_intersect( cic_rev_areas(), array_map( 'strval', (array) ( $in['areas'] ?? [] ) ) ) );
+	$note   = trim( str_replace( "\r", '', sanitize_textarea_field( (string) ( $in['note'] ?? '' ) ) ) );
+	$url    = trim( (string) ( $in['url'] ?? '' ) );
+	$pdf    = ! in_array( $in['pdf'] ?? false, [ false, 'false', 0, '0', '', null ], true );
+	if ( '' === $note ) {
+		$errors['note'] = cic_rev_book_message( 'note' );
+	} elseif ( mb_strlen( $note ) > 1000 ) {
+		$errors['note'] = 'Keep your note under 1,000 characters.';
+	}
+	if ( '' !== $url ) {
+		$clean_url = esc_url_raw( $url, [ 'https' ] );
+		if ( '' === $clean_url || strlen( $clean_url ) > 500 ) {
+			$errors['url'] = 'Add a link that starts with https://';
+		} else {
+			$url = $clean_url;
+		}
+	}
+	if ( $pdf && ! cic_rev_has_portfolio_file( $student_id ) ) {
+		$errors['pdf'] = 'Upload a portfolio PDF on your account page first.';
+	} elseif ( ! $pdf && '' === $url ) {
+		$errors['portfolio'] = cic_rev_book_message( 'portfolio' );
+	}
+	return [
+		[
+			'areas' => $areas,
+			'note'  => $note,
+			'url'   => $url,
+			'pdf'   => $pdf,
+		],
+		$errors,
+	];
+}
+
+/** A Review Session row by ID, or null. */
+function cic_rev_session( $sid ) {
+	global $wpdb;
+	$t = cic_rev_tables()['sessions'];
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+	return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE id = %d", $sid ), ARRAY_A ) ?: null;
+}
+
+/** The Slot starts of a student's booked Review Sessions at one Review Event. */
+function cic_rev_student_slots( $student_id, $event_id ) {
+	global $wpdb;
+	$t = cic_rev_tables()['sessions'];
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+	return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT slot_ts FROM $t WHERE student_id = %d AND event_id = %s AND status = 'booked'", $student_id, $event_id ) ) );
+}
+
+/** Whether a person is an approved student (the only people who book). */
+function cic_rev_is_student( $uid ) {
+	return $uid > 0 && 'student' === cic_user_kind( $uid ) && 'approved' === cic_user_status( $uid );
+}
+
+/**
+ * Book a Slot for a student. $share is [ areas, note, url, pdf ]. It holds the event's lock (the same one Reviewers' times
+ * are saved under), rebuilds every fact from the database inside it and checks the rules, so two students clicking the same
+ * Slot at once get exactly one booking, and a Slot just unticked can't be booked. Returns the Review Session's ID.
+ */
+function cic_rev_book( int $student_id, int $reviewer_id, int $slot_ts, array $share ) {
+	global $wpdb;
+	if ( ! cic_rev_is_student( $student_id ) ) {
+		return new WP_Error( 'cic_rev_forbidden', 'Only approved students can book a review.', [ 'status' => 403 ] );
+	}
+	$r = cic_rev_reviewer( $reviewer_id );
+	if ( ! $r || ! cic_rev_event( $r['event_id'] ) ) {
+		return new WP_Error( 'cic_rev_none', 'No such reviewer.', [ 'status' => 404 ] );
+	}
+	[ $clean, $errors ] = cic_rev_share_clean( $student_id, $share );
+	if ( $errors ) {
+		return cic_bad( reset( $errors ), $errors );
+	}
+	$lock = 'rev_book_' . $r['event_id'];
+	if ( ! cic_lock( $lock, 10 ) ) {
+		return new WP_Error( 'cic_rev_busy', 'A lot of people are booking right now. Please try again in a moment.', [ 'status' => 503 ] );
+	}
+	try {
+		$r   = cic_rev_reviewer( $reviewer_id ); // from here on, only what the database says now
+		$row = $r ? cic_rev_event( $r['event_id'] ) : null;
+		if ( ! $r || ! $row || 'active' !== $row['status'] ) {
+			return cic_bad( 'This event isn’t taking bookings.' );
+		}
+		$set  = $row['settings'];
+		$ctx  = [
+			'now'           => time(),
+			'windows'       => cic_rev_windows( (int) $row['start_ts'], $set ),
+			'slot'          => $slot_ts,
+			'len_min'       => max( 1, (int) $set['len'] ),
+			'reviewer'      => [
+				'status' => $r['status'],
+				'slots'  => cic_rev_offered( $r ),
+			],
+			'taken'         => cic_rev_booked( (int) $r['id'] ),
+			'mine'          => cic_rev_student_slots( $student_id, $r['event_id'] ),
+			'per_student'   => max( 1, (int) $set['per_student'] ),
+			'has_portfolio' => $clean['pdf'] || '' !== $clean['url'],
+			'note'          => $clean['note'],
+		];
+		$code = cic_rev_book_check( $ctx );
+		if ( '' !== $code ) {
+			return cic_bad( cic_rev_book_message( $code, $ctx['per_student'] ), in_array( $code, [ 'note', 'portfolio' ], true ) ? [ $code => cic_rev_book_message( $code ) ] : [] );
+		}
+		$now = current_time( 'mysql', true );
+		$ok  = $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			cic_rev_tables()['sessions'],
+			[
+				'event_id'    => $r['event_id'],
+				'reviewer_id' => (int) $r['id'],
+				'student_id'  => $student_id,
+				'slot_ts'     => $slot_ts,
+				'status'      => 'booked',
+				'areas'       => wp_json_encode( $clean['areas'] ),
+				'note'        => $clean['note'],
+				'url'         => $clean['url'],
+				'pdf'         => $clean['pdf'] ? 1 : 0,
+				'created'     => $now,
+				'updated'     => $now,
+			]
+		);
+		if ( ! $ok ) {
+			return new WP_Error( 'cic_rev_save', 'Your booking couldn’t be saved. Please try again.', [ 'status' => 500 ] );
+		}
+		$sid = (int) $wpdb->insert_id;
+	} finally {
+		cic_unlock( $lock );
+	}
+	cic_log( 'rev_book', $student_id, 'Review Session #' . $sid . ' at ' . $row['title'] );
+	do_action( 'cic_rev_booked', $sid );
+	return $sid;
+}
+
+/** Change what a student shares in a Review Session. Only its student may, until the Slot starts. */
+function cic_rev_session_update( int $sid, int $uid, array $share ) {
+	global $wpdb;
+	$s = cic_rev_session( $sid );
+	if ( ! $s || $uid <= 0 || (int) $s['student_id'] !== $uid || 'booked' !== $s['status'] ) {
+		return new WP_Error( 'cic_rev_none', 'No such review.', [ 'status' => 404 ] );
+	}
+	if ( time() >= (int) $s['slot_ts'] ) {
+		return cic_bad( 'This review has started, so it can’t be changed.' );
+	}
+	[ $clean, $errors ] = cic_rev_share_clean( $uid, $share );
+	if ( $errors ) {
+		return cic_bad( reset( $errors ), $errors );
+	}
+	$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		cic_rev_tables()['sessions'],
+		[
+			'areas'   => wp_json_encode( $clean['areas'] ),
+			'note'    => $clean['note'],
+			'url'     => $clean['url'],
+			'pdf'     => $clean['pdf'] ? 1 : 0,
+			'updated' => current_time( 'mysql', true ),
+		],
+		[ 'id' => $sid ]
+	);
+	return true;
+}
+
+/**
+ * Cancel a Review Session. $by is 'student' (its student, until booking closes), 'reviewer' (its Reviewer, by account, or
+ * by the token of a Reviewer without one) or 'staff' (an Administrator); the last two any time before the Slot. Fires
+ * cic_rev_cancelled.
+ */
+function cic_rev_cancel( int $sid, int $actor_uid, string $by, string $token = '' ) {
+	$s   = cic_rev_session( $sid );
+	$row = $s ? cic_rev_event( $s['event_id'] ) : null;
+	if ( ! $s || ! $row ) {
+		return new WP_Error( 'cic_rev_none', 'No such review.', [ 'status' => 404 ] );
+	}
+	$now = time();
+	if ( 'student' === $by ) {
+		$allowed = $actor_uid > 0 && (int) $s['student_id'] === $actor_uid;
+	} elseif ( 'reviewer' === $by ) {
+		$allowed = cic_rev_reviewer_can( (int) $s['reviewer_id'], $actor_uid, $token );
+	} elseif ( 'staff' === $by ) {
+		$allowed = $actor_uid > 0 && user_can( $actor_uid, 'manage_options' );
+	} else {
+		$allowed = false;
+	}
+	if ( ! $allowed ) {
+		return new WP_Error( 'cic_rev_forbidden', 'This link doesn’t work.', [ 'status' => $actor_uid ? 403 : 401 ] );
+	}
+	if ( 'booked' !== $s['status'] ) {
+		return cic_bad( 'This review is already cancelled.' );
+	}
+	if ( 'student' === $by && $now > cic_rev_windows( (int) $row['start_ts'], $row['settings'] )['close'] ) {
+		return cic_bad( 'It’s too late to cancel here. Write to your reviewer or Industry Relations.' );
+	}
+	if ( $now >= (int) $s['slot_ts'] ) {
+		return cic_bad( 'This review has already started.' );
+	}
+	if ( ! cic_rev_mark_cancelled( $sid, $by ) ) {
+		return cic_bad( 'This review is already cancelled.' );
+	}
+	cic_log( 'rev_cancel', (int) $s['student_id'], 'Review Session #' . $sid . ' cancelled by ' . $by );
+	return true;
+}
+
+/** Mark a booked Review Session cancelled (the time is free again) and tell the rest of the site. Returns whether it changed. */
+function cic_rev_mark_cancelled( $sid, $by ) {
+	global $wpdb;
+	$n = $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		cic_rev_tables()['sessions'],
+		[
+			'status'  => 'cancelled',
+			'updated' => current_time( 'mysql', true ),
+		],
+		[
+			'id'     => (int) $sid,
+			'status' => 'booked',
+		]
+	);
+	if ( $n ) {
+		do_action( 'cic_rev_cancelled', (int) $sid, $by );
+	}
+	return (bool) $n;
+}
+
+/* ---------- The booked Reviewer opens the student's portfolio ---------- */
+
+/** How long after its Slot a Reviewer can still open the portfolio of a booked student. */
+const CIC_REV_PORTFOLIO_DAYS = 14;
+
+/** Whether a booked Review Session still shares the portfolio PDF: booked, shared, and its Slot ended within the last 14 days or is ahead. */
+function cic_rev_portfolio_open( array $s ) {
+	if ( 'booked' !== $s['status'] || ! (int) $s['pdf'] ) {
+		return false;
+	}
+	$row = cic_rev_event( $s['event_id'] );
+	if ( ! $row ) {
+		return false;
+	}
+	$ends = (int) $s['slot_ts'] + max( 1, (int) $row['settings']['len'] ) * 60;
+	return time() <= $ends + CIC_REV_PORTFOLIO_DAYS * DAY_IN_SECONDS;
+}
+
+/** Whether this signed-in Reviewer may open this student's portfolio: booked with them, the PDF shared, in the window, and the student information terms agreed. */
+function cic_rev_can_view_portfolio( $viewer, $owner ) {
+	global $wpdb;
+	if ( $viewer <= 0 || $owner <= 0 || ! cic_rev_account_ok( $viewer ) || ! function_exists( 'cic_student_terms_ok' ) || ! cic_student_terms_ok( $viewer ) ) {
+		return false;
+	}
+	$s = cic_rev_tables()['sessions'];
+	$r = cic_rev_tables()['reviewers'];
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables
+	$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT s.* FROM $s s JOIN $r r ON r.id = s.reviewer_id WHERE r.user_id = %d AND r.status = 'approved' AND s.student_id = %d AND s.status = 'booked' AND s.pdf = 1", $viewer, $owner ), ARRAY_A );
+	foreach ( $rows as $x ) {
+		if ( cic_rev_portfolio_open( $x ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+add_filter(
+	'cic_file_can_view',
+	function ( $ok, $viewer, $owner, $slot ) {
+		return $ok || ( 'portfolio' === $slot && cic_rev_can_view_portfolio( (int) $viewer, (int) $owner ) );
+	},
+	10,
+	4
+);
+
+/** A link, good for 10 minutes, that opens the portfolio of a session's student for the Reviewer who has no account (the session's token route issues it). */
+function cic_rev_portfolio_link( array $s ) {
+	$url = cic_file_url( (int) $s['student_id'], 'portfolio' );
+	parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $q );
+	return add_query_arg(
+		[
+			'rs' => (int) $s['id'],
+			'rv' => cic_sign( 'filerev|' . (int) $s['id'] . '|' . (int) $s['student_id'] . '|' . (int) ( $q['e'] ?? 0 ) ),
+		],
+		$url
+	);
+}
+
+/** The file route lets a signed-out visitor through only with a link cic_rev_portfolio_link() issued, for a session that still shares. */
+add_filter(
+	'cic_file_anon_ok',
+	function ( $ok, $owner, $slot, $exp, $sid, $sig ) {
+		$s = $sid > 0 ? cic_rev_session( $sid ) : null;
+		$r = $s ? cic_rev_reviewer( (int) $s['reviewer_id'] ) : null;
+		return $ok || ( 'portfolio' === $slot && $s && $r && (int) $s['student_id'] === (int) $owner && 0 === (int) $r['user_id'] && '' !== (string) $r['token']
+			&& cic_verify( 'filerev|' . (int) $sid . '|' . (int) $owner . '|' . (int) $exp, $sig ) && cic_rev_portfolio_open( $s ) );
+	},
+	10,
+	6
+);
+
+/* ---------- What each side is shown ---------- */
+
+/** A Slot as a short line in the site's time: "Thu, Dec 3 · 5:20 pm". */
+function cic_rev_slot_label( $ts ) {
+	return wp_date( 'D, M j', (int) $ts, cic_ev_tz() ) . ' · ' . wp_date( 'g:i a', (int) $ts, cic_ev_tz() );
+}
+
+/** Where a Review Session happens: on Zoom in the Reviewer's room, or at the event's place. */
+function cic_rev_where( array $reviewer, array $row ) {
+	if ( 'zoom' === $reviewer['mode'] ) {
+		return 'On Zoom, Reviewer Room ' . max( 1, (int) $reviewer['room'] );
+	}
+	return '' !== trim( (string) $row['loc'] ) ? $row['loc'] : 'In person';
+}
+
+/** A student's own booked Review Sessions (all events, or one), soonest first, for the account's Portfolio reviews tab and the event page. */
+function cic_rev_student_sessions( $uid, $event_id = '' ) {
+	global $wpdb;
+	if ( $uid <= 0 ) {
+		return [];
+	}
+	$t = cic_rev_tables()['sessions'];
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+	$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE student_id = %d AND status = 'booked' AND ( %s = '' OR event_id = %s ) ORDER BY slot_ts", $uid, $event_id, $event_id ), ARRAY_A );
+	$out  = [];
+	$now  = time();
+	foreach ( $rows as $s ) {
+		$row = cic_rev_event( $s['event_id'] );
+		$rv  = cic_rev_reviewer( (int) $s['reviewer_id'] );
+		if ( ! $row || ! $rv ) {
+			continue;
+		}
+		$len   = max( 1, (int) $row['settings']['len'] ) * 60;
+		$out[] = [
+			'id'        => (int) $s['id'],
+			'event'     => $row['title'],
+			'eventUrl'  => cic_rev_url( $row ),
+			'reviewer'  => $rv['name'],
+			'org'       => trim( implode( ', ', array_filter( [ $rv['title'], $rv['org'] ] ) ) ),
+			'ts'        => (int) $s['slot_ts'],
+			'when'      => cic_rev_slot_label( $s['slot_ts'] ),
+			'where'     => cic_rev_where( $rv, $row ),
+			'areas'     => array_values( (array) json_decode( (string) $s['areas'], true ) ),
+			'note'      => $s['note'],
+			'url'       => $s['url'],
+			'pdf'       => (bool) $s['pdf'],
+			'past'      => (int) $s['slot_ts'] + $len < $now,
+			'canEdit'   => $now < (int) $s['slot_ts'],
+			'canCancel' => $now <= cic_rev_windows( (int) $row['start_ts'], $row['settings'] )['close'],
+		];
+	}
+	return $out;
+}
+
+/** The booked sessions of one Reviewer's sign-up, as the Reviewer sees them (the student's name, what they share, and a link to the portfolio when it is theirs to open). */
+function cic_rev_reviewer_sessions( array $r ) {
+	global $wpdb;
+	$t = cic_rev_tables()['sessions'];
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+	$rows  = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE reviewer_id = %d AND status = 'booked' ORDER BY slot_ts", $r['id'] ), ARRAY_A );
+	$out   = [];
+	$uid   = (int) $r['user_id'];
+	$terms = $uid > 0 && function_exists( 'cic_student_terms_ok' ) && cic_student_terms_ok( $uid );
+	$now   = time();
+	foreach ( $rows as $s ) {
+		$stu  = get_userdata( (int) $s['student_id'] );
+		$open = cic_rev_portfolio_open( $s );
+		$link = '';
+		if ( $open && $uid > 0 && $terms ) {
+			$link = cic_file_url( (int) $s['student_id'], 'portfolio' );
+		} elseif ( $open && 0 === $uid && '' !== (string) $r['token'] ) {
+			$link = add_query_arg( 'token', $r['token'], rest_url( 'ci/v1/reviews/session/' . (int) $s['id'] . '/portfolio' ) );
+		}
+		$out[] = [
+			'id'        => (int) $s['id'],
+			'student'   => $stu ? $stu->display_name : 'A student',
+			'ts'        => (int) $s['slot_ts'],
+			'when'      => cic_rev_slot_label( $s['slot_ts'] ),
+			'areas'     => array_values( (array) json_decode( (string) $s['areas'], true ) ),
+			'note'      => $s['note'],
+			'url'       => $s['url'],
+			'portfolio' => $link,
+			'needTerms' => $open && $uid > 0 && ! $terms,
+			'canCancel' => $now < (int) $s['slot_ts'],
+		];
+	}
+	return $out;
 }

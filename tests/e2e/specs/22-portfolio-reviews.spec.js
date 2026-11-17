@@ -258,16 +258,6 @@ test.describe('Reviewers', () => {
     await ctx.close();
   });
 
-  // Task 6 makes a Slot bookable; until then there is nothing booked to untick.
-  test.fixme("a booked time can't be unticked", async ({ page, request }) => {
-    const ev = await nightEvent(page, request);
-    await login(page, 'reviewer');
-    await page.goto(ev.url);
-    await page.locator('.rev-slots input:checked').first().uncheck();
-    await page.locator('.rev-save').click();
-    await expect(page.locator('.rev-err')).toContainText('already booked');
-  });
-
   test('only the owner can change a sign-up', async ({ page, request }) => {
     const ev = await nightEvent(page, request);
     const rid = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=reviewer@illinois.edu&event=' + ev.id)).json()).id;
@@ -368,5 +358,232 @@ test.describe('Reviewers', () => {
     const r = await page.request.patch(url, { headers: { 'X-WP-Nonce': nonce }, data: { slots: [first] } });
     expect(r.status()).toBe(200);
     expect((await r.json()).mine.slots).toEqual([first]);
+  });
+});
+
+// ---- Booking: students book, edit and cancel; the booked Reviewer gets the portfolio ----
+
+const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
+const REST = '/wp-json/ci/v1/';
+const nonceOf = async (page) => (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+const uploadPortfolio = async (page, h) => expect((await page.request.post(REST + 'me/file', { headers: h, multipart: { slot: 'portfolio', file: { name: 'portfolio.pdf', mimeType: 'application/pdf', buffer: PDF } } })).status()).toBe(200);
+const share = (over) => Object.assign({ areas: ['Packaging'], note: 'Packaging case study', url: '', pdf: true }, over || {});
+
+test.describe('Booking', () => {
+  test.describe.configure({ mode: 'serial' });
+  test.beforeEach(async ({ request }) => { await request.delete('/wp-json/ci-e2e/v1/limits'); });
+  let ev, rae, slots, mine, winner, loser;
+
+  /** A student in a context of their own, with the REST nonce. */
+  async function who(browser, baseURL, name) {
+    const ctx = await browser.newContext({ baseURL });
+    const page = await ctx.newPage();
+    await login(page, name);
+    return { ctx, page, h: { 'X-WP-Nonce': await nonceOf(page) } };
+  }
+  const book = (u, body) => u.page.request.post(REST + 'reviews/' + ev.id + '/book', { headers: u.h, data: body });
+
+  test('a student filters by area, sees the best match first and books', async ({ page, request }) => {
+    ev = await nightEvent(page, request);
+    rae = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=reviewer@illinois.edu&event=' + ev.id)).json()).id;
+    await login(page, 'student');
+    await uploadPortfolio(page, { 'X-WP-Nonce': await nonceOf(page) });
+    await page.goto(ev.url);
+    await page.locator('.rev-filter .chip', { hasText: 'Packaging' }).click();
+    await expect(page.locator('.rev-reviewer').first()).toContainText('Rae Viewer');
+    const first = page.locator('.rev-reviewer').first().locator('.rev-time').first();
+    const label = (await first.innerText()).trim();
+    await first.click();
+    await page.fill('#rev-book [name=note]', 'Packaging case study');
+    await page.getByLabel('Use my portfolio PDF').check();
+    await page.locator('#rev-book .rev-book').click();
+    await expect(page.locator('.rev-mine', { hasText: 'Your review' })).toContainText(label);
+    await page.goto('/account/#reviews');
+    await expect(page.locator('#ac-body')).toContainText('Rae Viewer');
+    await expect(page.locator('#ac-body')).toContainText(label);
+    await expect(page.locator('#ac-body')).toContainText('Portfolio Review Night');
+    const data = await (await page.request.get(REST + 'reviews/' + ev.slug, { headers: { 'X-WP-Nonce': await nonceOf(page) } })).json();
+    mine = data.sessions[0];
+    slots = data.reviewers.find((r) => r.name === 'Rae Viewer');
+    expect(mine.id).toBeGreaterThan(0);
+  });
+
+  test("a booked time can't be unticked", async ({ page }) => {
+    await login(page, 'reviewer');
+    await page.goto(ev.url);
+    await page.locator('.rev-slots input:checked').first().uncheck();
+    await page.locator('.rev-save').click();
+    await expect(page.locator('.rev-err')).toContainText('already booked');
+  });
+
+  test('booking needs a portfolio and a note', async ({ page }) => {
+    await login(page, 'student');
+    const h = { 'X-WP-Nonce': await nonceOf(page) };
+    const open = (await (await page.request.get(REST + 'reviews/' + ev.slug, { headers: h })).json()).reviewers.find((r) => r.name === 'Rae Viewer').times;
+    const r = await page.request.post(REST + 'reviews/' + ev.id + '/book', { headers: h, data: share({ reviewer: rae, slot: open[0].ts, note: '' }) });
+    expect(r.status()).toBe(400);
+    expect((await r.json()).data.fields.note).toBeTruthy();
+    const r2 = await page.request.post(REST + 'reviews/' + ev.id + '/book', { headers: h, data: share({ reviewer: rae, slot: open[0].ts, pdf: false, url: '' }) });
+    expect(r2.status()).toBe(400);
+    expect((await r2.json()).data.fields.portfolio).toBeTruthy();
+    const r3 = await page.request.post(REST + 'reviews/' + ev.id + '/book', { headers: h, data: share({ reviewer: rae, slot: open[0].ts, url: 'javascript:alert(1)', pdf: false }) });
+    expect(r3.status()).toBe(400);
+    expect((await r3.json()).data.fields.url).toBeTruthy();
+  });
+
+  test('one review per student by default', async ({ page }) => {
+    await login(page, 'student');
+    const h = { 'X-WP-Nonce': await nonceOf(page) };
+    const open = (await (await page.request.get(REST + 'reviews/' + ev.slug, { headers: h })).json()).reviewers.find((r) => r.name === 'Rae Viewer').times;
+    const r = await page.request.post(REST + 'reviews/' + ev.id + '/book', { headers: h, data: share({ reviewer: rae, slot: open[open.length - 1].ts }) });
+    expect(r.status()).toBe(400);
+    expect((await r.json()).message).toMatch(/one review/);
+  });
+
+  test("a booking needs a signed-in, approved student, and the nonce", async ({ page, request }) => {
+    const body = share({ reviewer: rae, slot: 1 });
+    expect([401, 403]).toContain((await request.post(REST + 'reviews/' + ev.id + '/book', { data: body })).status());
+    await login(page, 'reviewer');
+    const h = { 'X-WP-Nonce': await nonceOf(page) };
+    expect([401, 403]).toContain((await page.request.post(REST + 'reviews/' + ev.id + '/book', { headers: h, data: body })).status()); // a faculty account isn't a student
+    await login(page, 'student');
+    expect([401, 403]).toContain((await page.request.post(REST + 'reviews/' + ev.id + '/book', { data: body })).status()); // no nonce
+  });
+
+  test("two students can't take the same time", async ({ browser, baseURL }) => {
+    const a = await who(browser, baseURL, 'student2');
+    const b = await who(browser, baseURL, 'student3');
+    try {
+      const open = (await (await a.page.request.get(REST + 'reviews/' + ev.slug, { headers: a.h })).json()).reviewers.find((r) => r.name === 'Rae Viewer').times;
+      const slot = open[open.length - 1].ts; // not the one the first student holds
+      const body = share({ reviewer: rae, slot, pdf: false, url: 'https://example.com/portfolio' });
+      const res = await Promise.all([book(a, body), book(b, body)]);
+      const codes = res.map((r) => r.status()).sort();
+      expect(codes).toEqual([200, 400]);
+      const lost = res.find((r) => r.status() === 400);
+      expect((await lost.json()).message).toBe('That time was just taken. Pick another.');
+      const won = res.indexOf(res.find((r) => r.status() === 200));
+      winner = [a, b][won];
+      loser = [a, b][1 - won];
+      winner.sid = (await res[won].json()).id;
+      expect(winner.sid).toBeGreaterThan(0);
+      // the loser holds nothing, and the same time isn't open any more
+      const after = (await (await loser.page.request.get(REST + 'reviews/' + ev.slug, { headers: loser.h })).json());
+      expect(after.sessions).toHaveLength(0);
+      expect(after.reviewers.find((r) => r.name === 'Rae Viewer').times.map((t) => t.ts)).not.toContain(slot);
+    } catch (e) {
+      await a.ctx.close();
+      await b.ctx.close();
+      throw e;
+    }
+  });
+
+  test("a student can't see, edit or cancel another student's session", async () => {
+    for (const [m, extra] of [['PATCH', { note: 'hijack' }], ['DELETE', {}]]) {
+      const r = await loser.page.request.fetch(REST + 'reviews/session/' + winner.sid, { method: m, headers: loser.h, data: extra });
+      expect([403, 404], m).toContain(r.status());
+    }
+    const r = await loser.page.request.fetch(REST + 'reviews/session/' + mine.id, { method: 'DELETE', headers: loser.h });
+    expect([403, 404]).toContain(r.status());
+  });
+
+  test('a student edits what they share, until the time starts', async ({ page }) => {
+    await login(page, 'student');
+    const h = { 'X-WP-Nonce': await nonceOf(page) };
+    const bad = await page.request.patch(REST + 'reviews/session/' + mine.id, { headers: h, data: { note: '' , url: '', pdf: true, areas: ['Packaging'] } });
+    expect(bad.status()).toBe(400);
+    const ok = await page.request.patch(REST + 'reviews/session/' + mine.id, { headers: h, data: { note: 'Packaging, <b>please</b> be kind', url: 'https://example.com/me', pdf: true, areas: ['Packaging', 'Branding', 'Nonsense'] } });
+    expect(ok.status(), JSON.stringify(await ok.json())).toBe(200);
+    await page.goto('/account/#reviews');
+    await page.reload(); // signing in may have landed on the account page already: a hash change alone wouldn't reload what it shows
+    await page.locator('.rev-edit').first().click();
+    await expect(page.locator('#rev-edit-f [name=note]')).toHaveValue('Packaging, please be kind');
+    await page.fill('#rev-edit-f [name=note]', 'Packaging case study');
+    await page.locator('#rev-edit-f [type=submit]').click();
+    await expect(page.locator('#ac-body')).toContainText('Packaging case study');
+  });
+
+  test("the reviewer can open the student's portfolio; another reviewer can't", async ({ page, request, browser, baseURL }) => {
+    await login(page, 'reviewer');
+    const h = { 'X-WP-Nonce': await nonceOf(page) };
+    // the student information terms come first (the same ones the student directory asks for)
+    expect((await page.request.post(REST + 'directory/terms', { headers: h, data: { agree: true } })).status()).toBe(200);
+    await page.goto('/account/#reviews');
+    await page.reload();
+    await expect(page.locator('#ac-body')).toContainText('Ada Student');
+    await expect(page.locator('#ac-body')).toContainText('Packaging case study');
+    const href = await page.locator('#ac-body a.rev-portfolio').first().getAttribute('href');
+    const pdf = await page.request.get(href);
+    expect(pdf.status()).toBe(200);
+    expect(pdf.headers()['content-type']).toContain('application/pdf');
+    const can = async (viewer, owner) => (await (await request.get('/wp-json/ci-e2e/v1/can-view?viewer=' + viewer + '&owner=' + owner + '&slot=portfolio')).json()).can;
+    expect(await can('reviewer', 'student')).toBe(true);
+    expect(await can('faculty2', 'student')).toBe(false); // faculty, but not booked with this student
+    expect(await can('reviewer', 'student2')).toBe(false); // a student they have no session with
+    expect(await can('reviewer', 'student3')).toBe(false);
+    expect(await can('reviewer', 'student')).toBe(true);
+    // and not the resume
+    expect((await (await request.get('/wp-json/ci-e2e/v1/can-view?viewer=reviewer&owner=student&slot=resume')).json()).can).toBe(false);
+    // another faculty member who opens the same link is refused
+    const other = await who(browser, baseURL, 'faculty2');
+    expect((await other.page.request.get(href)).status()).toBe(403);
+    await other.ctx.close();
+  });
+
+  test('a reviewer without an account opens the portfolio and cancels with their link', async ({ request, page }) => {
+    const email = 'ned.' + Date.now() + '@example.com';
+    expect((await request.post(ev.route, { data: { name: 'Ned Nolink', email, areas: ['Motion'] } })).status()).toBe(201);
+    const rid = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=' + encodeURIComponent(email) + '&event=' + ev.id)).json()).id;
+    expect((await request.post('/wp-json/ci-e2e/v1/rev-approve/' + rid)).ok()).toBeTruthy();
+    await runCron(request, 'cic_acct_mailq');
+    const m = await waitForMail(request, (x) => x.to.includes(email) && /you.re reviewing/i.test(x.subject));
+    const tok = linkIn(m, /\?r=\d+&t=/).match(/t=([0-9a-f]+)/)[1];
+    const grid = (await (await request.get(REST + 'reviews/reviewer/' + rid + '?t=' + tok)).json()).mine.grid;
+    const slot = grid[5].ts;
+    expect((await request.patch(REST + 'reviews/reviewer/' + rid, { data: { slots: [slot], token: tok } })).status()).toBe(200);
+    await uploadPortfolio(loser.page, loser.h);
+    const r = await book(loser, share({ reviewer: rid, slot, areas: ['Motion'], note: 'Motion reel', url: '' }));
+    expect(r.status(), JSON.stringify(await r.json())).toBe(200);
+    const sid = (await r.json()).id;
+    const p = REST + 'reviews/session/' + sid + '/portfolio';
+    expect([401, 403]).toContain((await request.get(p, { maxRedirects: 0 })).status());
+    expect([401, 403]).toContain((await request.get(p + '?token=' + 'a'.repeat(64), { maxRedirects: 0 })).status());
+    expect([401, 403, 404]).toContain((await loser.page.request.get(p, { maxRedirects: 0 })).status()); // the student can't use it either
+    const go = await request.get(p + '?token=' + tok, { maxRedirects: 0 });
+    expect(go.status()).toBe(302);
+    expect(go.headers()['location']).toContain('cic_file=');
+    const pdf = await request.get(go.headers()['location']);
+    expect(pdf.status()).toBe(200);
+    expect(pdf.headers()['content-type']).toContain('application/pdf');
+    // the link works only for this student's file: a plain signed link (no session) still sends a signed-out visitor to sign in
+    const plain = go.headers()['location'].replace(/[&?]rs=\d+/, '').replace(/[&?]rv=[0-9a-f]+/, '');
+    expect((await request.get(plain, { maxRedirects: 0 })).status()).toBe(302);
+    // the Reviewer cancels with the token; a wrong token can't
+    expect([401, 403]).toContain((await request.delete(REST + 'reviews/session/' + sid, { data: { token: 'b'.repeat(64) } })).status());
+    expect((await request.delete(REST + 'reviews/session/' + sid, { data: { token: tok } })).status()).toBe(200);
+    expect([401, 403, 404, 400]).toContain((await request.get(p + '?token=' + tok, { maxRedirects: 0 })).status()); // a cancelled session shares nothing
+    expect((await request.delete(REST + 'reviews/session/' + sid, { data: { token: tok } })).status()).toBeGreaterThanOrEqual(400); // and can't be cancelled twice
+  });
+
+  test('the student cancels and the time reopens', async ({ page }) => {
+    await login(page, 'student');
+    const countOf = async () => {
+      await page.goto(ev.url);
+      await expect(page.locator('.rev-card', { hasText: 'Rae Viewer' })).toContainText(/times? open/);
+      return +(await page.locator('.rev-card', { hasText: 'Rae Viewer' }).locator('.rev-n').innerText()).match(/\d+/)[0];
+    };
+    // the second student cancels theirs first, so Rae is back to the student's one booking
+    expect((await winner.page.request.delete(REST + 'reviews/session/' + winner.sid, { headers: winner.h })).status()).toBe(200);
+    const before = await countOf();
+    expect(before).toBe(2);
+    page.on('dialog', (d) => d.accept());
+    await page.goto('/account/#reviews');
+    await page.reload();
+    await page.locator('.rev-cancel').first().click();
+    await expect(page.locator('#ac-body')).not.toContainText('Packaging case study');
+    expect(await countOf()).toBe(3); // the same number as before anything was booked
+    // booking again works, and a student's own cancel after booking closes isn't allowed (see the window test)
+    await winner.ctx.close();
+    await loser.ctx.close();
   });
 });

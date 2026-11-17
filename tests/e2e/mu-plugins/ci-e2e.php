@@ -334,6 +334,7 @@ add_action(
 							'consent'   => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['consent']} WHERE user_id = %d", $uid ) ),
 							'mailq'     => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['mailq']} WHERE to_addr = %s", $email ) ),
 							'logDetail' => (string) $wpdb->get_var( $wpdb->prepare( "SELECT GROUP_CONCAT(detail) FROM {$t['log']} WHERE subject_id = %d AND subject_id > 0", $uid ) ),
+							'revSessions' => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . cic_rev_tables()['sessions'] . ' WHERE student_id = %d', $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 							'advising'  => $q( 'ci_adv_request' ),
 							'inquiries' => $q( 'ci_inquiry' ),
 						];
@@ -389,6 +390,36 @@ add_action(
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
 					return new WP_REST_Response( [ 'ok' => true === cic_rev_set_status( (int) $r['rid'], 'approved' ) ] );
+				},
+			]
+		);
+		// Whether one person may open another's file (the cic_file_can_view filter): ?viewer=<login>&owner=<login>&slot=portfolio
+		register_rest_route(
+			'ci-e2e/v1',
+			'/can-view',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$v = get_user_by( 'login', (string) $r['viewer'] );
+					$o = get_user_by( 'login', (string) $r['owner'] );
+					return new WP_REST_Response( [ 'can' => $v && $o ? (bool) cic_file_can_view( $v->ID, $o->ID, sanitize_key( (string) $r['slot'] ) ) : false ] );
+				},
+			]
+		);
+		// A Review Session for a person (the privacy tests give their throwaway student one): ?reviewer=<id>&student=<user id>&slot=<ts>
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rev-session',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$rv  = cic_rev_reviewer( (int) $r['reviewer'] );
+					$now = current_time( 'mysql', true );
+					$wpdb->insert( cic_rev_tables()['sessions'], [ 'event_id' => $rv['event_id'], 'reviewer_id' => (int) $rv['id'], 'student_id' => (int) $r['student'], 'slot_ts' => (int) $r['slot'], 'status' => 'booked', 'areas' => '["Motion"]', 'note' => 'Private session note', 'url' => 'https://example.com/pat', 'pdf' => 0, 'created' => $now, 'updated' => $now ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					return new WP_REST_Response( [ 'id' => (int) $wpdb->insert_id ] );
 				},
 			]
 		);

@@ -1961,6 +1961,94 @@
    "d": "Save and copy to the other dates"
   },
   {
+   "k": "Review event|Booked heading",
+   "d": "Booked reviews"
+  },
+  {
+   "k": "Review event|Nothing booked",
+   "d": "No one has booked a time with you yet."
+  },
+  {
+   "k": "Review event|Student link",
+   "d": "Their link"
+  },
+  {
+   "k": "Review event|Open portfolio",
+   "d": "Portfolio PDF"
+  },
+  {
+   "k": "Review event|Terms first",
+   "d": "To open their portfolio, agree to the student information terms on the Students tab of your account."
+  },
+  {
+   "k": "Review event|Reviewer cancel",
+   "d": "Cancel this review"
+  },
+  {
+   "k": "Review event|Your review",
+   "d": "Your review"
+  },
+  {
+   "k": "Review event|Change or cancel",
+   "d": "Change or cancel it in your account"
+  },
+  {
+   "k": "Review event|Booking opens",
+   "d": "Booking opens"
+  },
+  {
+   "k": "Review event|Booking closed",
+   "d": "Booking for this event has closed."
+  },
+  {
+   "k": "Review event|Filter label",
+   "d": "Filter by area"
+  },
+  {
+   "k": "Review event|Filter heading",
+   "d": "What do you want feedback on?"
+  },
+  {
+   "k": "Review event|Times label",
+   "d": "Open times"
+  },
+  {
+   "k": "Review event|Use portfolio PDF",
+   "d": "Use my portfolio PDF"
+  },
+  {
+   "k": "Review event|No PDF yet",
+   "d": "You haven’t uploaded a portfolio PDF. Add a link below, or upload one on your account page."
+  },
+  {
+   "k": "Review event|Book at",
+   "d": "Book"
+  },
+  {
+   "k": "Review event|Note label",
+   "d": "What do you want feedback on? *"
+  },
+  {
+   "k": "Review event|Note hint",
+   "d": "1,000 characters at most."
+  },
+  {
+   "k": "Review event|Link label",
+   "d": "A link to your portfolio"
+  },
+  {
+   "k": "Review event|Link hint",
+   "d": "Starts with https://"
+  },
+  {
+   "k": "Review event|Book button",
+   "d": "Book this time"
+  },
+  {
+   "k": "Review event|Book cancel",
+   "d": "Cancel"
+  },
+  {
    "k": "Review event|Areas label",
    "d": "Feedback offered in"
   },
@@ -2089,6 +2177,10 @@
    "d": "Saved."
   },
   {
+   "k": "Review event|Reviewer cancel confirm",
+   "d": "Cancel this review? The student will be told."
+  },
+  {
    "k": "Review event|Format, virtual",
    "d": "On Zoom"
   },
@@ -2099,10 +2191,6 @@
   {
    "k": "Review event|Format, in person",
    "d": "In person"
-  },
-  {
-   "k": "Review event|Booking opens",
-   "d": "Booking opens"
   },
   {
    "k": "Review event|Crumb, home",

@@ -23,7 +23,7 @@ test.describe('who can reach which route', () => {
     let checked = 0;
     for (const [route, def] of Object.entries(index.routes)) {
       if (isPublic(route)) continue;
-      const path = route.replace(/\(\?P<\w+>[^)]+\)/g, '1');
+      const path = route.replace(/\(\?P<\w+>([^)]+)\)/g, (m, re) => (/\{32\}/.test(re) ? 'a'.repeat(32) : '1')); // an id that fits its pattern, so the route's own permission check is what answers
       for (const m of new Set(def.endpoints.flatMap((e) => e.methods))) {
         const r = await request.fetch('/wp-json' + path, { method: m, data: m === 'GET' ? undefined : {} });
         checked++;

@@ -10,7 +10,7 @@
 
   /* Reviewers. The public details come with the page (CI.revEvent); the people come from the API for signed-in viewers only,
      so no one's name is ever in HTML that could be cached. Everything that came from a person is drawn as text. */
-  var RS = { data: null, form: false, done: null, loading: false, err: '', saved: '', bad: false };
+  var RS = { data: null, form: false, done: null, loading: false, err: '', saved: '', bad: false, areas: [], pick: null, draft: { note: '', url: '', pdf: true }, bookErr: '', bookFields: {}, booking: false };
   /* A Reviewer without an account manages their sign-up with the link in their email (?r=<id>&t=<token>). The token stays in the
      address and in each call: it is never in the page's HTML. */
   var TOK = (function () { try { var q = new URLSearchParams(location.search), r = q.get('r'), t = q.get('t'); return r && t && /^\d+$/.test(r) ? { r: r, t: t } : null; } catch (e) { return null; } })();
@@ -42,6 +42,57 @@
       (m.copies ? ' <button class="btn rev-copy" type="button" data-action="rev-copy">' + T('Review event|Copy to other dates', 'Save and copy to the other dates') + '</button>' : '') + '</div></div>';
     return h;
   }
+  /* A Reviewer's booked Review Sessions: who, when, what they share, the portfolio (when it is theirs to open) and a cancel button. */
+  function bookedHtml(m) {
+    var list = m.sessions || [];
+    if (!m.grid) return '';
+    var h = '<div class="rev-booked"><h3>' + T('Review event|Booked heading', 'Booked reviews') + '</h3>';
+    if (!list.length) return h + '<p class="muted small">' + T('Review event|Nothing booked', 'No one has booked a time with you yet.') + '</p></div>';
+    h += '<ul class="rev-sessions">' + list.map(function (x) {
+      return '<li class="rev-session"><b>' + esc(x.when) + '</b> · ' + esc(x.student) + (x.areas && x.areas.length ? '<p class="small">' + chips(x.areas) + '</p>' : '') +
+        (x.note ? '<p>' + esc(x.note) + '</p>' : '') +
+        '<p class="small">' + (x.url ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer">' + T('Review event|Student link', 'Their link') + '</a> ' : '') +
+        (x.portfolio ? '<a class="rev-portfolio" href="' + esc(x.portfolio) + '" target="_blank" rel="noopener">' + T('Review event|Open portfolio', 'Portfolio PDF') + '</a> ' : '') +
+        (x.needTerms ? '<span class="muted">' + T('Review event|Terms first', 'To open their portfolio, agree to the student information terms on the Students tab of your account.') + '</span> ' : '') +
+        (x.canCancel ? '<button class="link rev-rcancel" type="button" data-action="rev-rcancel" data-sid="' + x.id + '">' + T('Review event|Reviewer cancel', 'Cancel this review') + '</button>' : '') + '</p></li>';
+    }).join('') + '</ul><p class="err rev-rerr" aria-live="polite"></p></div>';
+    return h;
+  }
+  /* A student's side: their own sessions, the area filter, the Reviewers best match first with the times they offer, and the booking form. */
+  function studentHtml(d) {
+    var h = '', b = d.book || {}, r = A.CI.revEvent, w = r.windows || {};
+    (d.sessions || []).forEach(function (x) {
+      h += '<div class="rev-mine rev-session"><p><b>' + T('Review event|Your review', 'Your review') + '</b></p><p>' + esc(x.reviewer) + ' · ' + esc(x.when) + '</p><p class="small">' + esc(x.where) + '</p>' +
+        '<p class="small"><a href="' + esc((A.ACCT.account || '') + '#reviews') + '">' + T('Review event|Change or cancel', 'Change or cancel it in your account') + '</a></p></div>';
+    });
+    if (!b.open) {
+      var now = Date.now() / 1000;
+      h += '<p class="small rev-closed">' + (now < (w.book_open || 0) ? T('Review event|Booking opens', 'Booking opens') + ' ' + esc(day(w.book_open)) + '.' : T('Review event|Booking closed', 'Booking for this event has closed.')) + '</p>';
+    }
+    var areas = r.areas || [];
+    if (areas.length) h += '<div class="rev-filter" role="group" aria-label="' + T('Review event|Filter label', 'Filter by area') + '"><p class="small"><b>' + T('Review event|Filter heading', 'What do you want feedback on?') + '</b></p>' +
+      areas.map(function (a) { return '<button class="chip" type="button" data-action="rev-filter" data-v="' + esc(a) + '" aria-pressed="' + (RS.areas.indexOf(a) > -1) + '">' + esc(a) + '</button>'; }).join('') + '</div>';
+    return h;
+  }
+  function timesHtml(p) {
+    if (!p.times || !p.times.length) return '';
+    return '<ul class="rev-times" aria-label="' + T('Review event|Times label', 'Open times') + '">' + p.times.map(function (t) {
+      var on = RS.pick && RS.pick.r === p.id && RS.pick.ts === t.ts;
+      return '<li><button class="chip rev-time" type="button" data-action="rev-pick" data-r="' + p.id + '" data-ts="' + t.ts + '" aria-pressed="' + !!on + '">' + esc(t.label) + '</button></li>';
+    }).join('') + '</ul>';
+  }
+  function bookFormHtml(p) {
+    if (!RS.pick || RS.pick.r !== p.id) return '';
+    var b = (RS.data || {}).book || {}, dr = RS.draft, f = RS.bookFields || {};
+    var pdf = b.portfolio ? '<label class="rev-pdf"><input type="checkbox" name="pdf" value="1"' + (dr.pdf ? ' checked' : '') + '> ' + T('Review event|Use portfolio PDF', 'Use my portfolio PDF') + '</label>' : '<p class="small muted">' + T('Review event|No PDF yet', 'You haven’t uploaded a portfolio PDF. Add a link below, or upload one on your account page.') + '</p>';
+    var bad = function (k) { return f[k] ? '<span class="err" aria-live="polite">' + esc(f[k]) + '</span>' : ''; };
+    return '<form id="rev-book" novalidate><p><b>' + T('Review event|Book at', 'Book') + ' ' + esc(RS.pick.label) + '</b></p>' +
+      '<div class="field' + (f.note ? ' bad' : '') + '"><label for="rev-note">' + T('Review event|Note label', 'What do you want feedback on? *') + ' <span class="hint">' + T('Review event|Note hint', '1,000 characters at most.') + '</span></label><textarea id="rev-note" name="note" rows="3" maxlength="1000">' + esc(dr.note) + '</textarea>' + bad('note') + '</div>' +
+      '<div class="field' + (f.portfolio || f.pdf ? ' bad' : '') + '">' + pdf + bad('pdf') + bad('portfolio') + '</div>' +
+      '<div class="field' + (f.url ? ' bad' : '') + '"><label for="rev-url">' + T('Review event|Link label', 'A link to your portfolio') + ' <span class="hint">' + T('Review event|Link hint', 'Starts with https://') + '</span></label><input id="rev-url" name="url" type="url" maxlength="500" value="' + esc(dr.url) + '">' + bad('url') + '</div>' +
+      '<p class="err rev-err" aria-live="polite">' + esc(RS.bookErr) + '</p>' +
+      '<div class="rev-acts"><button class="btn hot rev-book" type="submit"' + (RS.booking ? ' disabled' : '') + '>' + T('Review event|Book button', 'Book this time') + ' ' + A.ARR + '</button> <button class="btn" type="button" data-action="rev-unpick">' + T('Review event|Book cancel', 'Cancel') + '</button></div></form>';
+  }
   function peopleHtml() {
     var r = A.CI.revEvent, me = A.ME, d = RS.data || {}, h = '';
     if (!r) return '';
@@ -50,7 +101,7 @@
     if (RS.bad) h += '<div class="rev-mine"><p class="rev-err">' + T("Review event|Link doesn't work", "This link doesn't work.") + '</p><p class="small">' + T('Review event|Link, what now', 'Open the link from your latest email from us again. If it still fails, write to Industry Relations.') + '</p></div>';
     else if (mine && (mine.status === 'approved' || mine.status === 'pending')) {
       h += '<div class="rev-mine"><p><b>' + (mine.status === 'approved' ? T("Review event|Reviewer, you're in", "You're reviewing at this event.") : T('Review event|Reviewer, waiting', 'Thanks for signing up. Staff will look at it and email you.')) + '</b></p>' +
-        '<p class="small">' + esc(mine.name) + (mine.title || mine.org ? ' · ' + esc([mine.title, mine.org].filter(Boolean).join(', ')) : '') + '</p><p>' + chips(mine.areas || []) + '</p>' + availHtml(mine) + '</div>';
+        '<p class="small">' + esc(mine.name) + (mine.title || mine.org ? ' · ' + esc([mine.title, mine.org].filter(Boolean).join(', ')) : '') + '</p><p>' + chips(mine.areas || []) + '</p>' + availHtml(mine) + bookedHtml(mine) + '</div>';
     } else if (mine) {
       h += '<div class="rev-mine"><p class="small">' + T('Review event|Reviewer, not active', 'Your sign-up for this event isn’t active. Write to Industry Relations if that’s a surprise.') + '</p></div>';
     }
@@ -61,12 +112,13 @@
       else if (!RS.form) h += '<button class="btn hot rev-volunteer" type="button" data-action="rev-volunteer">' + T('Review event|Volunteer button', 'Volunteer to review') + ' ' + A.ARR + '</button>';
       else h += formHtml(r, me);
     }
+    if (me && me.kind === 'student' && d.book) h += studentHtml(d);
     if (me && d.reviewers) {
       h += '<div class="rev-reviewers"><h3>' + T('Review event|Reviewers heading', 'Who’s reviewing') + '</h3>';
       if (!d.reviewers.length) h += '<p class="muted">' + T('Review event|No reviewers yet', 'No one has signed up yet.') + '</p>';
       else h += '<ul class="rev-cards">' + d.reviewers.map(function (p) {
-        return '<li class="rev-card"><b>' + esc(p.name) + '</b>' + (p.title || p.org ? '<span class="small">' + esc([p.title, p.org].filter(Boolean).join(', ')) + '</span>' : '') +
-          (p.bio ? '<p>' + esc(p.bio) + '</p>' : '') + '<p>' + chips(p.areas || []) + '</p><span class="small rev-n">' + timesText(p.open || 0) + '</span> <span class="small">' + (p.mode === 'zoom' ? T('Review event|Mode, Zoom', 'On Zoom') : T('Review event|Mode, in the room', 'In the room')) + '</span></li>';
+        return '<li class="rev-card rev-reviewer"><b>' + esc(p.name) + '</b>' + (p.title || p.org ? '<span class="small">' + esc([p.title, p.org].filter(Boolean).join(', ')) + '</span>' : '') +
+          (p.bio ? '<p>' + esc(p.bio) + '</p>' : '') + '<p>' + chips(p.areas || []) + '</p><span class="small rev-n">' + timesText(p.open || 0) + '</span> <span class="small">' + (p.mode === 'zoom' ? T('Review event|Mode, Zoom', 'On Zoom') : T('Review event|Mode, in the room', 'In the room')) + '</span>' + timesHtml(p) + bookFormHtml(p) + '</li>';
       }).join('') + '</ul>';
       h += '</div>';
     }
@@ -87,14 +139,27 @@
       (me ? '' : A.tsBox('rev')) + '<p class="err rev-err" aria-live="polite">' + esc(RS.err) + '</p>' +
       '<div class="rev-acts"><button class="btn hot" type="submit">' + T('Review event|Form, submit', 'Sign up') + ' ' + A.ARR + '</button> <button class="btn" type="button" data-action="rev-cancel">' + T('Review event|Form, cancel', 'Cancel') + '</button></div></form>';
   }
-  function draw() { var box = document.getElementById('rev-box'); if (box) { box.innerHTML = peopleHtml(); A.tsMount(box); } }
+  /* What the student has typed in the booking form, kept when the page is drawn again (a filter click, a refresh of the times). */
+  function keepDraft() {
+    var f = document.getElementById('rev-book');
+    if (!f) return;
+    RS.draft = { note: f.elements.note ? f.elements.note.value : '', url: f.elements.url ? f.elements.url.value : '', pdf: f.elements.pdf ? f.elements.pdf.checked : RS.draft.pdf };
+  }
+  function draw() {
+    var box = document.getElementById('rev-box');
+    if (!box) return;
+    keepDraft();
+    box.innerHTML = peopleHtml();
+    box.setAttribute('aria-busy', RS.loading ? 'true' : 'false');
+    A.tsMount(box);
+  }
   function load() {
     var r = A.CI.revEvent;
     if (!r || RS.loading || A.CI.editor) return;
     if (!A.ME && !TOK) return;
     RS.loading = true;
     var jobs = [];
-    if (A.ME) jobs.push(rest('reviews/' + encodeURIComponent(r.slug)).then(function (d) { RS.data = d; }).catch(function () {}));
+    if (A.ME) jobs.push(rest('reviews/' + encodeURIComponent(r.slug) + (RS.areas.length ? '?' + RS.areas.map(function (a) { return 'areas[]=' + encodeURIComponent(a); }).join('&') : '')).then(function (d) { RS.data = d; }).catch(function () {}));
     if (TOK) jobs.push(rest('reviews/reviewer/' + TOK.r + '?t=' + encodeURIComponent(TOK.t)).then(function (d) {
       if (!d.mine || d.mine.event !== r.id) throw new Error('wrong event'); // a link for another date
       RS.data = RS.data || {}; RS.data.mine = d.mine;
@@ -124,9 +189,42 @@
     else if (a === 'rev-volunteer') { RS.form = true; RS.err = ''; draw(); var n = document.getElementById('rev-name'); if (n) n.focus(); }
     else if (a === 'rev-cancel') { RS.form = false; draw(); }
     else if (a === 'rev-save' || a === 'rev-copy') saveTimes(a === 'rev-copy', b);
+    else if (a === 'rev-filter') {
+      var v = b.getAttribute('data-v'), i = RS.areas.indexOf(v);
+      if (i > -1) RS.areas.splice(i, 1); else RS.areas.push(v);
+      RS.pick = null; RS.bookErr = ''; RS.bookFields = {}; RS.loading = false; load(); draw(); // the Reviewers come back best match first
+    }
+    else if (a === 'rev-pick') {
+      keepDraft();
+      RS.pick = { r: +b.getAttribute('data-r'), ts: +b.getAttribute('data-ts'), label: (b.textContent || '').trim() }; RS.bookErr = ''; RS.bookFields = {}; draw();
+      var n = document.getElementById('rev-note'); if (n) n.focus();
+    }
+    else if (a === 'rev-unpick') { keepDraft(); RS.pick = null; RS.bookErr = ''; RS.bookFields = {}; draw(); }
+    else if (a === 'rev-rcancel') {
+      if (!window.confirm(T('Review event|Reviewer cancel confirm', 'Cancel this review? The student will be told.'))) return;
+      var body = TOK ? { token: TOK.t } : {}; b.disabled = true;
+      rest('reviews/session/' + b.getAttribute('data-sid'), { method: 'DELETE', body: body }).then(function () { RS.loading = false; RS.saved = ''; if (TOK) RS.data = null; load(); })
+        .catch(function (e2) { b.disabled = false; var m = document.querySelector('#rev-box .rev-rerr'); if (m) m.textContent = e2.message || 'Please try again.'; });
+    }
   });
   document.addEventListener('submit', function (e) {
     var f = e.target;
+    if (f && f.id === 'rev-book') {
+      e.preventDefault();
+      if (!RS.pick || RS.booking) return;
+      keepDraft();
+      RS.booking = true; RS.bookErr = ''; RS.bookFields = {}; draw();
+      rest('reviews/' + A.CI.revEvent.id + '/book', { method: 'POST', body: { reviewer: RS.pick.r, slot: RS.pick.ts, areas: RS.areas, note: RS.draft.note, url: RS.draft.url, pdf: RS.draft.pdf } })
+        .then(function (d) {
+          RS.booking = false; RS.pick = null; RS.draft = { note: '', url: '', pdf: true }; RS.data = RS.data || {}; RS.data.sessions = d.sessions;
+          RS.loading = false; draw(); load(); // the time is gone from the list; the counts are fresh
+        })
+        .catch(function (er) {
+          RS.booking = false; RS.bookErr = er.message || 'Please try again.'; RS.bookFields = (er.data && er.data.data && er.data.data.fields) || {};
+          RS.loading = false; draw(); load();
+        });
+      return;
+    }
     if (!f || f.id !== 'rev-form') return;
     e.preventDefault();
     var r = A.CI.revEvent, q = function (n) { var el = f.elements[n]; return el ? el.value : ''; }, ok = true;
