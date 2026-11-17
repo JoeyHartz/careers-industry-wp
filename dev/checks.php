@@ -197,6 +197,12 @@ foreach ( [ 'home.hero', 'home.week', 'home.dates', 'jobs.board', 'credit.apply'
 }
 check( 'every section with a live part becomes blocks around a feature', $feat_ok && strpos( $feat_php, "\$split[ \$v . '.next' ]" ) !== false );
 check( 'the section block has the feature attribute (c) in PHP and the editor', strpos( (string) file_get_contents( "$theme/sections.php" ), "'c'   => [" ) !== false && strpos( (string) file_get_contents( "$ROOT/careers-industry/assets/js/editor.js" ), "c: { type: 'boolean', default: false }" ) !== false );
+$drawn_php = (string) file_get_contents( "$theme/convert-drawn.php" );
+$drawn_ok  = true;
+foreach ( [ 'home.path', 'home.partners', 'home.strip', 'partners.ways', 'partners.studios', 'expo.banner', 'expo.day', 'events.expo', 'community.example', 'exhibitions.expect', 'reviews.expect' ] as $id ) {
+	$drawn_ok = $drawn_ok && strpos( $drawn_php, "'$id'" ) !== false;
+}
+check( 'every animated or drawn section becomes blocks (1.30.0)', $drawn_ok );
 check( 'new pages are saved slashed (guide steps keep their \\u003c)', strpos( (string) file_get_contents( "$theme/pages.php" ), "'post_content' => wp_slash(" ) !== false );
 
 /* Personal data: every exporter group can also be erased (each group is [ label, export, erase ]). */
