@@ -1,0 +1,60 @@
+/*! Careers & Industry: Pathways page sections. */
+/* Loaded only on pages that show these sections (inc/setup.php, ci_section_files()). Each SECTION(id, title, fn)
+   draws one section; A is what site.js shares with them (its wording helpers, data and state, read live). */
+(window.CI_SECS = window.CI_SECS || []).push(function (A) {
+  'use strict';
+  var SECTION = A.SECTION, T = A.T, TD = A.TD, esc = A.esc, marquee = A.marquee, pageHead = A.pageHead;
+
+  SECTION('pathways.head', 'Page heading', function () {
+    var count = {}; A.OUTCOMES.forEach(function (o) { o[3].forEach(function (g) { g[1].forEach(function (r) { count[r] = (count[r] || 0) + 1; }); }); });
+    return pageHead('07', T('Pathways|Page label', 'Everyone'), 'Pathways', T('Pathways|Intro', 'Where a Graphic Design or Industrial Design degree can take you. Titles vary by company, so search for every version of the role you want.'));
+  });
+  SECTION('pathways.ladder', 'How titles grow', function () {
+    var count = {}; A.OUTCOMES.forEach(function (o) { o[3].forEach(function (g) { g[1].forEach(function (r) { count[r] = (count[r] || 0) + 1; }); }); });
+    var ladder = TD('Pathways|How titles grow', ['Intern or co-op', 'Junior or associate designer', 'Designer', 'Senior designer', 'Lead or principal designer', 'Design manager', 'Design director', 'Head or VP of design'], 'One per line');
+    return '<div class="wrap" style="padding-top:28px"><p class="eyebrow">' +
+      T('Pathways|How titles grow › Eyebrow', 'How titles grow') +
+      '</p><ol class="pw-ladder" aria-label="A typical design career ladder">' +
+      ladder.map(function (l, i) { return '<li><span>' + String(i + 1).padStart(2, '0') + '</span>' + esc(l) + '</li>'; }).join('') +
+      '</ol>' +
+      '<div class="pw-find"><label for="pw-q">' +
+      T('Pathways|Search › Label', 'Find a role or industry') +
+      '</label><div class="find-field"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="pw-q" type="search" autocomplete="off" placeholder="' +
+      T('Pathways|Search › Placeholder', 'Try “packaging”, “medical” or “director”') +
+      '"></div><p class="muted small" id="pw-count" aria-live="polite"></p></div></div>';
+  });
+  SECTION('pathways.programs', 'Programs: roles and industries', function () {
+    var count = {}; A.OUTCOMES.forEach(function (o) { o[3].forEach(function (g) { g[1].forEach(function (r) { count[r] = (count[r] || 0) + 1; }); }); });
+    var progs = A.OUTCOMES.map(function (o, i) {
+      var n = 0; o[3].forEach(function (g) { n += g[1].length; });
+      return '<section class="pw" data-reveal aria-labelledby="pw-h' + i + '"><div class="pw-h"><p class="eyebrow">' + esc(o[1]) + '</p><h2 id="pw-h' + i + '">' + esc(o[0]) + '</h2><p class="muted pw-n" data-n="' + n + '" data-g="' + o[3].length + '">' + n + ' roles across ' + o[3].length + ' areas</p></div>' +
+        '<div class="pw-grid">' + o[3].map(function (g) { return '<div class="pw-g"><h3>' + esc(g[0]) + '</h3><ul>' + g[1].map(function (r) { return '<li data-r="' + esc(r.toLowerCase()) + '">' + esc(r) + (count[r] > 1 ? ' <span class="pw-both" title="Open to both majors">ID + GD</span>' : '') + '</li>'; }).join('') + '</ul></div>'; }).join('') + '</div>' +
+        '<div class="pw-ind"><h3>Industries <span>' + o[4].length + '</span></h3><p class="muted">' + esc(o[0]) + T('Pathways|Industries › Text after the program name', ' graduates work across almost every industry. A few of the places your work could live:') + '</p><ul>' + o[4].map(function (x) { return '<li data-r="' + esc(x.toLowerCase()) + '">' + esc(x) + '</li>'; }).join('') + '</ul></div></section>';
+    }).join('');
+    return '<div class="wrap" style="padding-block:8px 24px">' +
+      progs +
+      '<p class="muted pw-empty" id="pw-empty" hidden>' +
+      T('Pathways|Search › Nothing found', 'Nothing matches that search. Try a broader word, like “designer”, “brand” or “products”.') +
+      '</p></div>';
+  });
+  SECTION('pathways.strip', 'Partner names strip', function () {
+    var count = {}; A.OUTCOMES.forEach(function (o) { o[3].forEach(function (g) { g[1].forEach(function (r) { count[r] = (count[r] || 0) + 1; }); }); });
+    return (A.PARTNERS.length ? '<div class="wrap" style="padding-top:32px"><p class="eyebrow" style="color:var(--ink)">' + T('Pathways|Partner names strip label', 'Students and alumni have joined') + '</p></div>' + marquee('margin-top:16px', '') : '');
+  });
+  SECTION('pathways.buttons', 'Buttons', function () {
+    var count = {}; A.OUTCOMES.forEach(function (o) { o[3].forEach(function (g) { g[1].forEach(function (r) { count[r] = (count[r] || 0) + 1; }); }); });
+    return '<div class="wrap" style="padding-block:40px 96px;display:flex;flex-wrap:wrap;gap:10px"><a class="btn hot magnetic" href="#jobs">' +
+      T('Pathways|Buttons › Students', 'Students: open roles') +
+      ' ' +
+      A.ARR +
+      '</a><a class="btn magnetic" href="#advising">' +
+      T('Pathways|Buttons › Advising', 'Talk through your options') +
+      ' ' +
+      A.ARR +
+      '</a><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="Recruiting">' +
+      T('Pathways|Buttons › Employers', 'Employers: recruit') +
+      ' ' +
+      A.ARR +
+      '</button></div>';
+  });
+});

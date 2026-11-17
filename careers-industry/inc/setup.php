@@ -102,6 +102,11 @@ add_action(
 		if ( ci_needs_guides() ) {
 			wp_script_add_data( 'ci-guides', 'strategy', 'defer' );
 			$deps[] = 'ci-guides'; } // registered with the blocks (inc/sections.php)
+		// each page's sections are in a file of their own (1.27.0): only those it shows load, before the site script
+		foreach ( ci_section_files() as $f ) {
+			wp_script_add_data( 'ci-sec-' . $f, 'strategy', 'defer' );
+			$deps[] = 'ci-sec-' . $f;
+		}
 		wp_enqueue_script(
 			'ci-site',
 			ci_asset( 'assets/js/site.js' )[0],
