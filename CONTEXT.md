@@ -45,6 +45,14 @@ Whether a Review Event is in-person, virtual or hybrid.
 Whether a Reviewer at a hybrid Review Event takes part in the room or on Zoom.
 _Avoid_: format (for a Reviewer)
 
+**Event Zoom Link**:
+The single Zoom meeting staff create for a virtual or hybrid Review Event. Every virtual Review Session takes place in it.
+_Avoid_: session link, meeting link
+
+**Reviewer Room**:
+The named, numbered Zoom breakout room where a virtual Reviewer holds their Review Sessions, e.g. "Room 3 · Jane Doe". Students choose it themselves.
+_Avoid_: breakout (on its own), table
+
 **Review Notes**:
 Written feedback a Reviewer optionally gives the student after a Review Session. Only the student sees it.
 _Avoid_: feedback (on its own), comments
