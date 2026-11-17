@@ -33,6 +33,9 @@ The sample events and job listings in `site.js` are only used when the plugin is
 - Each page's section renderers are in `careers-industry/assets/js/sections/<page>.js`; `site.js` keeps only the text section and everything they share. A file registers itself with `window.CI_SECS` and receives `A`, the shared helpers, data and state (read live). Use `A.NAME` for shared data, and the helper functions from its header.
 - `CI_SECTION_FILES` in `inc/sections.php` lists the files, the views each serves, and their order. `ci_section_files()` loads only those a page needs: its own view's, and those of every section in its content. The editor loads them all. A new section file goes in that list, and `tools/site-text.js` reads them in that order.
 - `node tools/prune-sections.js` (after `npm ci`) removes locals a renderer never reads, in `site.js` and every section file. CI runs it with `--check` and fails if any creep back; run it without `--check` to remove them.
+- Data only one page uses lives in that page's section file, at the top of its registered function (1.28.0: the credit facts, steps and questions, the partnership levels, the event pages and the alumni cards). Data two pages share stays in `site.js` and reaches them through `A`. Wording defaults in a section file must use the file's `TD`/`T` aliases, not `A.TD`: `tools/site-text.js` finds only bare calls.
+- The placeholder art (`pgArt`, `pgFit`, `artKinds`) is in `guides.js` (1.28.0), so only pages that load it can draw art: pages with a guide and the student portfolio grid (`ci_needs_guides()` in `inc/setup.php`), and the editor. `site.js` reaches it through `G` and skips the art when `guides.js` isn't loaded.
+- Only the site's own pages (those with a view) are drawn whole by `site.js`. A page someone makes from sections alone is drawn like any page built from blocks, with each section in its place.
 
 ## Page snapshots
 

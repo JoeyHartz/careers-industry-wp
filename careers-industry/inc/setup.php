@@ -254,7 +254,7 @@ function ci_front_data() {
 		$view = ci_current_view();
 		// Events are only printed on pages that show them.
 		$q = is_singular() ? get_queried_object() : null;
-		if ( in_array( $view, [ 'home', 'events', 'workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips', 'expo', 'alumni' ], true ) || ( $q && has_block( 'ci/section', $q ) && ! ci_is_section_page( $q ) ) ) { // a page built from blocks may hold any section
+		if ( in_array( $view, [ 'home', 'events', 'workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips', 'expo', 'alumni' ], true ) || ( $q && has_block( 'ci/section', $q ) && ( '' === $view || ! ci_is_section_page( $q ) ) ) ) { // a page built from blocks may hold any section
 			$data['events'] = cic_events_for_site();
 		}
 	} else {
@@ -340,7 +340,8 @@ function ci_needs_guides() {
 		return false;
 	}
 	$c = (string) get_post_field( 'post_content', get_queried_object_id() );
-	return strpos( $c, 'resume.guide' ) !== false || strpos( $c, 'portfolio.guide' ) !== false;
+	// the student portfolio grid draws its covers with the guides' placeholder art (1.28.0)
+	return strpos( $c, 'resume.guide' ) !== false || strpos( $c, 'portfolio.guide' ) !== false || strpos( $c, 'portfolio.students' ) !== false;
 }
 
 function ci_plain( $s ) {

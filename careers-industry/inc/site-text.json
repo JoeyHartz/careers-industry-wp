@@ -470,93 +470,6 @@
  },
  "fields": [
   {
-   "k": "Internship credit|At a glance › Facts",
-   "d": [
-    {
-     "v": "30+",
-     "c": 30,
-     "suf": "+",
-     "t": "Credits earned",
-     "d": "Start after 30 credits toward your degree; finish before your final semester."
-    },
-    {
-     "v": "3.3",
-     "c": 3.3,
-     "dec": 1,
-     "t": "GPA",
-     "d": "Maintained for the previous semester."
-    },
-    {
-     "v": "45 hrs",
-     "c": 45,
-     "suf": " hrs",
-     "t": "= 1 credit hour",
-     "d": "Per university guidelines."
-    },
-    {
-     "v": "4",
-     "c": 4,
-     "t": "Credit hours max",
-     "d": "Total internship credit you can receive."
-    },
-    {
-     "v": "S/U",
-     "t": "Grade mode",
-     "d": "Satisfactory / Unsatisfactory only."
-    },
-    {
-     "v": "10 days",
-     "c": 10,
-     "suf": " days",
-     "t": "Proposal deadline",
-     "d": "Submit before you start, and no later than 10 business days after."
-    }
-   ],
-   "m": {
-    "_": {
-     "v": "Big number as shown",
-     "c": "Number to count up to (blank for none)",
-     "suf": "Text after the counting number",
-     "dec": "Decimal places",
-     "t": "Label",
-     "d": "Detail"
-    }
-   }
-  },
-  {
-   "k": "Internship credit|How to apply › Steps",
-   "d": [
-    [
-     "Draft a proposal",
-     "Location, sponsor, on-site supervisor, timeline, learning outcomes, and credit hours."
-    ],
-    [
-     "Find a faculty supervisor",
-     "Share your draft with an instructor to confirm they can supervise."
-    ],
-    [
-     "Meet your academic advisor",
-     "Required if your advisor is someone other than your Program Chair."
-    ],
-    [
-     "Get Chair approval",
-     "The Chair(s) of your supervisor’s program and your degree program approve the final proposal. Graduate students also notify their Graduate Coordinator."
-    ],
-    [
-     "Submit the form",
-     "Use the Undergraduate or Graduate Internship Study Form."
-    ],
-    [
-     "Complete & report",
-     "Before the next semester starts, your supervisor files a brief report based on the partner’s evaluation."
-    ]
-   ],
-   "m": [
-    "Step",
-    "Detail"
-   ]
-  },
-  {
    "k": "Internship credit|What can count",
    "d": [
     "Internships",
@@ -573,39 +486,6 @@
     "Workshops"
    ],
    "m": "One per line"
-  },
-  {
-   "k": "Internship credit|Questions",
-   "d": [
-    [
-     "How many credit hours can I earn?",
-     "Every 45 hours of work equals 1 credit hour, per university guidelines. You can earn up to 4 internship credit hours in total."
-    ],
-    [
-     "When is my proposal due?",
-     "Submit it before your internship begins whenever possible. It must be submitted no later than ten business days after the start date."
-    ],
-    [
-     "How is internship credit graded?",
-     "Internship credit is approved only for the S/U (Satisfactory/Unsatisfactory) grade mode."
-    ],
-    [
-     "Who can supervise my internship?",
-     "Usually a full-time, tenure-line faculty member, though Specialized Faculty are also eligible. Supervising is voluntary. No faculty member is required to take one on."
-    ],
-    [
-     "I’m a graduate student. What’s different?",
-     "Notify your Graduate Coordinator or Academic Advisor and use the Graduate Internship Study Form. If your instructor isn’t a member of the Graduate College, you’ll also need a faculty member who can submit your final grade."
-    ],
-    [
-     "Does my program have its own requirements?",
-     "It may. Programs can add internal procedures and use their own rubrics alongside these school-wide steps."
-    ]
-   ],
-   "m": [
-    "Question",
-    "Answer"
-   ]
   },
   {
    "k": "Partner with us|Every way in, by time",
@@ -718,53 +598,6 @@
     "Project",
     "Program and studio",
     "Picture style (0, 1 or 2)"
-   ]
-  },
-  {
-   "k": "Partner with us|Partnership levels",
-   "d": [
-    [
-     "Supporter",
-     "Annual gift",
-     "Supports student travel, materials, and exhibition costs.",
-     [
-      "Recognition on this site",
-      "Invitation to senior exhibitions",
-      "Early access to portfolio reviews"
-     ],
-     "lt"
-    ],
-    [
-     "Studio Partner",
-     "Most common",
-     "An ongoing relationship with a studio course each year.",
-     [
-      "Everything in Supporter",
-      "One sponsored studio project per year",
-      "Priority career fair placement",
-      "Guest critique invitations"
-     ],
-     "or"
-    ],
-    [
-     "Program Partner",
-     "Multi-year",
-     "Deep, multi-year collaboration with a program.",
-     [
-      "Everything in Studio Partner",
-      "Named scholarship or lab support",
-      "Multi-year research collaboration",
-      "Dedicated industry liaison"
-     ],
-     "dk"
-    ]
-   ],
-   "m": [
-    "Level",
-    "Tag",
-    "Summary",
-    "Benefits",
-    "Color (lt, or, dk)"
    ]
   },
   {
@@ -1162,6 +995,126 @@
    "d": "Listings are gathered by an automated search and can close without notice. Confirm dates, pay and eligibility on the employer’s site. For roles outside the US, check visa and work-authorization requirements with the employer and with Illinois International before applying."
   },
   {
+   "k": "Internship credit|Questions",
+   "d": [
+    [
+     "How many credit hours can I earn?",
+     "Every 45 hours of work equals 1 credit hour, per university guidelines. You can earn up to 4 internship credit hours in total."
+    ],
+    [
+     "When is my proposal due?",
+     "Submit it before your internship begins whenever possible. It must be submitted no later than ten business days after the start date."
+    ],
+    [
+     "How is internship credit graded?",
+     "Internship credit is approved only for the S/U (Satisfactory/Unsatisfactory) grade mode."
+    ],
+    [
+     "Who can supervise my internship?",
+     "Usually a full-time, tenure-line faculty member, though Specialized Faculty are also eligible. Supervising is voluntary. No faculty member is required to take one on."
+    ],
+    [
+     "I’m a graduate student. What’s different?",
+     "Notify your Graduate Coordinator or Academic Advisor and use the Graduate Internship Study Form. If your instructor isn’t a member of the Graduate College, you’ll also need a faculty member who can submit your final grade."
+    ],
+    [
+     "Does my program have its own requirements?",
+     "It may. Programs can add internal procedures and use their own rubrics alongside these school-wide steps."
+    ]
+   ],
+   "m": [
+    "Question",
+    "Answer"
+   ]
+  },
+  {
+   "k": "Internship credit|At a glance › Facts",
+   "d": [
+    {
+     "v": "30+",
+     "c": 30,
+     "suf": "+",
+     "t": "Credits earned",
+     "d": "Start after 30 credits toward your degree; finish before your final semester."
+    },
+    {
+     "v": "3.3",
+     "c": 3.3,
+     "dec": 1,
+     "t": "GPA",
+     "d": "Maintained for the previous semester."
+    },
+    {
+     "v": "45 hrs",
+     "c": 45,
+     "suf": " hrs",
+     "t": "= 1 credit hour",
+     "d": "Per university guidelines."
+    },
+    {
+     "v": "4",
+     "c": 4,
+     "t": "Credit hours max",
+     "d": "Total internship credit you can receive."
+    },
+    {
+     "v": "S/U",
+     "t": "Grade mode",
+     "d": "Satisfactory / Unsatisfactory only."
+    },
+    {
+     "v": "10 days",
+     "c": 10,
+     "suf": " days",
+     "t": "Proposal deadline",
+     "d": "Submit before you start, and no later than 10 business days after."
+    }
+   ],
+   "m": {
+    "_": {
+     "v": "Big number as shown",
+     "c": "Number to count up to (blank for none)",
+     "suf": "Text after the counting number",
+     "dec": "Decimal places",
+     "t": "Label",
+     "d": "Detail"
+    }
+   }
+  },
+  {
+   "k": "Internship credit|How to apply › Steps",
+   "d": [
+    [
+     "Draft a proposal",
+     "Location, sponsor, on-site supervisor, timeline, learning outcomes, and credit hours."
+    ],
+    [
+     "Find a faculty supervisor",
+     "Share your draft with an instructor to confirm they can supervise."
+    ],
+    [
+     "Meet your academic advisor",
+     "Required if your advisor is someone other than your Program Chair."
+    ],
+    [
+     "Get Chair approval",
+     "The Chair(s) of your supervisor’s program and your degree program approve the final proposal. Graduate students also notify their Graduate Coordinator."
+    ],
+    [
+     "Submit the form",
+     "Use the Undergraduate or Graduate Internship Study Form."
+    ],
+    [
+     "Complete & report",
+     "Before the next semester starts, your supervisor files a brief report based on the partner’s evaluation."
+    ]
+   ],
+   "m": [
+    "Step",
+    "Detail"
+   ]
+  },
+  {
    "k": "Internship credit|Page label",
    "d": "For students"
   },
@@ -1510,6 +1463,53 @@
    "d": "Employers: recruit"
   },
   {
+   "k": "Partner with us|Partnership levels",
+   "d": [
+    [
+     "Supporter",
+     "Annual gift",
+     "Supports student travel, materials, and exhibition costs.",
+     [
+      "Recognition on this site",
+      "Invitation to senior exhibitions",
+      "Early access to portfolio reviews"
+     ],
+     "lt"
+    ],
+    [
+     "Studio Partner",
+     "Most common",
+     "An ongoing relationship with a studio course each year.",
+     [
+      "Everything in Supporter",
+      "One sponsored studio project per year",
+      "Priority career fair placement",
+      "Guest critique invitations"
+     ],
+     "or"
+    ],
+    [
+     "Program Partner",
+     "Multi-year",
+     "Deep, multi-year collaboration with a program.",
+     [
+      "Everything in Studio Partner",
+      "Named scholarship or lab support",
+      "Multi-year research collaboration",
+      "Dedicated industry liaison"
+     ],
+     "dk"
+    ]
+   ],
+   "m": [
+    "Level",
+    "Tag",
+    "Summary",
+    "Benefits",
+    "Color (lt, or, dk)"
+   ]
+  },
+  {
    "k": "Partner with us|Page label",
    "d": "For industry partners"
   },
@@ -1602,6 +1602,263 @@
   {
    "k": "Contact|Form › Button",
    "d": "Send inquiry"
+  },
+  {
+   "k": "Event pages|Workshops",
+   "d": {
+    "kind": "workshop",
+    "title": "Workshops",
+    "aud": "For students",
+    "lede": "Short, hands-on sessions on resumes, LinkedIn, internship credit and job offers. Bring a draft and leave with a better one.",
+    "none": "No workshop on the calendar yet",
+    "expect": [
+     [
+      "Format",
+      "Hands-on and practical. Bring your resume, portfolio or questions."
+     ],
+     [
+      "Where",
+      "In person or online. Each listing says which."
+     ],
+     [
+      "Topics",
+      "Resumes and LinkedIn, internship credit, negotiating your first offer."
+     ],
+     [
+      "Sign-up",
+      "[TBA]"
+     ]
+    ],
+    "host": [
+     "Industry partners and alumni can teach a session on a skill students need: interviewing, pricing freelance work, presenting a portfolio.",
+     "Offer a workshop",
+     "Other"
+    ],
+    "hostH": "Teach a <i>workshop</i>"
+   },
+   "m": {
+    "hide": [
+     "kind",
+     "title"
+    ],
+    "aud": "Page label",
+    "lede": "Intro",
+    "none": "When nothing is scheduled",
+    "expect": [
+     "Topic",
+     "Detail"
+    ],
+    "host": [
+     "Get involved text",
+     "Button label",
+     "Contact form topic"
+    ],
+    "hostH": "Get involved heading"
+   }
+  },
+  {
+   "k": "Event pages|Guest speakers",
+   "d": {
+    "kind": "speaker",
+    "title": "Guest Speakers",
+    "aud": "For students",
+    "lede": "Designers, alumni and industry leaders talk about their work, their paths, and what they look for in new designers.",
+    "none": "No talk on the calendar yet",
+    "expect": [
+     [
+      "Format",
+      "A talk or panel, with time for questions."
+     ],
+     [
+      "Speakers",
+      "Alumni, industry partners and visiting designers."
+     ],
+     [
+      "Open to",
+      "Graphic Design and Industrial Design students."
+     ],
+     [
+      "Recordings",
+      "[TBA]"
+     ]
+    ],
+    "host": [
+     "Alumni and partners: tell students what your work is really like. In person or online.",
+     "Offer a talk",
+     "Mentoring (alumni)"
+    ],
+    "hostH": "Give a <i>talk</i>"
+   },
+   "m": {
+    "hide": [
+     "kind",
+     "title"
+    ],
+    "aud": "Page label",
+    "lede": "Intro",
+    "none": "When nothing is scheduled",
+    "expect": [
+     "Topic",
+     "Detail"
+    ],
+    "host": [
+     "Get involved text",
+     "Button label",
+     "Contact form topic"
+    ],
+    "hostH": "Get involved heading"
+   }
+  },
+  {
+   "k": "Event pages|Exhibitions",
+   "d": {
+    "kind": "exhibition",
+    "title": "Exhibitions",
+    "aud": "Students & partners",
+    "lede": "Showcases, open studios and senior shows where students present their work, and where partners meet them before they graduate.",
+    "none": "No exhibition on the calendar yet",
+    "expect": [
+     [
+      "For students",
+      "Show finished and in-progress work to faculty, classmates and industry guests."
+     ],
+     [
+      "For partners",
+      "See student work first-hand and meet the people who made it."
+     ],
+     [
+      "Where",
+      "On campus: studios, the Art & Design Building and Krannert Art Museum."
+     ]
+    ],
+    "gallery": true,
+    "host": [
+     "Sponsor a show, host work in your space, or bring your team to an opening.",
+     "Support an exhibition",
+     "Sponsorship / giving"
+    ],
+    "hostH": "Show <i>with us</i>"
+   },
+   "m": {
+    "hide": [
+     "kind",
+     "title",
+     "gallery"
+    ],
+    "aud": "Page label",
+    "lede": "Intro",
+    "none": "When nothing is scheduled",
+    "expect": [
+     "Topic",
+     "Detail"
+    ],
+    "host": [
+     "Get involved text",
+     "Button label",
+     "Contact form topic"
+    ],
+    "hostH": "Get involved heading"
+   }
+  },
+  {
+   "k": "Event pages|Portfolio reviews",
+   "d": {
+    "kind": "review",
+    "title": "Portfolio Reviews",
+    "aud": "For students",
+    "lede": "Get feedback on your portfolio from faculty and visiting designers, at review nights and in one-on-one appointments.",
+    "none": "No review night on the calendar yet",
+    "expect": [
+     [
+      "Format",
+      "Short one-on-one slots with a reviewer. Sign up for a time."
+     ],
+     [
+      "Bring",
+      "Your portfolio on a laptop or tablet, or printed, plus your resume."
+     ],
+     [
+      "Before",
+      "Work through the guide for your program and the resume guide."
+     ]
+    ],
+    "oneOnOne": true,
+    "host": [
+     "Alumni and industry designers: join a review night and give students honest, specific feedback before they meet employers.",
+     "Volunteer as a reviewer",
+     "Mentoring (alumni)"
+    ],
+    "hostH": "Be a <i>reviewer</i>"
+   },
+   "m": {
+    "hide": [
+     "kind",
+     "title",
+     "oneOnOne"
+    ],
+    "aud": "Page label",
+    "lede": "Intro",
+    "none": "When nothing is scheduled",
+    "expect": [
+     "Topic",
+     "Detail"
+    ],
+    "host": [
+     "Get involved text",
+     "Button label",
+     "Contact form topic"
+    ],
+    "hostH": "Get involved heading"
+   }
+  },
+  {
+   "k": "Event pages|Field trips",
+   "d": {
+    "kind": "trip",
+    "title": "Field Trips",
+    "aud": "For students",
+    "lede": "Visits to design studios and companies, to see how design work happens day to day and who does it.",
+    "none": "No trip on the calendar yet",
+    "expect": [
+     [
+      "How",
+      "Travel together with faculty. Each listing gives the departure time and place."
+     ],
+     [
+      "Where",
+      "Design studios and companies, starting with Chicago. More destinations [TBA]."
+     ],
+     [
+      "Cost",
+      "[TBA]"
+     ]
+    ],
+    "host": [
+     "Open your studio or office for an afternoon: a short tour, a look at real projects, and time for students to ask questions.",
+     "Host a visit",
+     "Recruiting"
+    ],
+    "hostH": "Host a <i>visit</i>"
+   },
+   "m": {
+    "hide": [
+     "kind",
+     "title"
+    ],
+    "aud": "Page label",
+    "lede": "Intro",
+    "none": "When nothing is scheduled",
+    "expect": [
+     "Topic",
+     "Detail"
+    ],
+    "host": [
+     "Get involved text",
+     "Button label",
+     "Contact form topic"
+    ],
+    "hostH": "Get involved heading"
+   }
   },
   {
    "k": "Event pages|Portfolio reviews › One-on-one box, eyebrow",
@@ -2381,263 +2638,6 @@
   {
    "k": "Event pages|Shared › Full calendar button",
    "d": "Full calendar"
-  },
-  {
-   "k": "Event pages|Workshops",
-   "d": {
-    "kind": "workshop",
-    "title": "Workshops",
-    "aud": "For students",
-    "lede": "Short, hands-on sessions on resumes, LinkedIn, internship credit and job offers. Bring a draft and leave with a better one.",
-    "none": "No workshop on the calendar yet",
-    "expect": [
-     [
-      "Format",
-      "Hands-on and practical. Bring your resume, portfolio or questions."
-     ],
-     [
-      "Where",
-      "In person or online. Each listing says which."
-     ],
-     [
-      "Topics",
-      "Resumes and LinkedIn, internship credit, negotiating your first offer."
-     ],
-     [
-      "Sign-up",
-      "[TBA]"
-     ]
-    ],
-    "host": [
-     "Industry partners and alumni can teach a session on a skill students need: interviewing, pricing freelance work, presenting a portfolio.",
-     "Offer a workshop",
-     "Other"
-    ],
-    "hostH": "Teach a <i>workshop</i>"
-   },
-   "m": {
-    "hide": [
-     "kind",
-     "title"
-    ],
-    "aud": "Page label",
-    "lede": "Intro",
-    "none": "When nothing is scheduled",
-    "expect": [
-     "Topic",
-     "Detail"
-    ],
-    "host": [
-     "Get involved text",
-     "Button label",
-     "Contact form topic"
-    ],
-    "hostH": "Get involved heading"
-   }
-  },
-  {
-   "k": "Event pages|Guest speakers",
-   "d": {
-    "kind": "speaker",
-    "title": "Guest Speakers",
-    "aud": "For students",
-    "lede": "Designers, alumni and industry leaders talk about their work, their paths, and what they look for in new designers.",
-    "none": "No talk on the calendar yet",
-    "expect": [
-     [
-      "Format",
-      "A talk or panel, with time for questions."
-     ],
-     [
-      "Speakers",
-      "Alumni, industry partners and visiting designers."
-     ],
-     [
-      "Open to",
-      "Graphic Design and Industrial Design students."
-     ],
-     [
-      "Recordings",
-      "[TBA]"
-     ]
-    ],
-    "host": [
-     "Alumni and partners: tell students what your work is really like. In person or online.",
-     "Offer a talk",
-     "Mentoring (alumni)"
-    ],
-    "hostH": "Give a <i>talk</i>"
-   },
-   "m": {
-    "hide": [
-     "kind",
-     "title"
-    ],
-    "aud": "Page label",
-    "lede": "Intro",
-    "none": "When nothing is scheduled",
-    "expect": [
-     "Topic",
-     "Detail"
-    ],
-    "host": [
-     "Get involved text",
-     "Button label",
-     "Contact form topic"
-    ],
-    "hostH": "Get involved heading"
-   }
-  },
-  {
-   "k": "Event pages|Exhibitions",
-   "d": {
-    "kind": "exhibition",
-    "title": "Exhibitions",
-    "aud": "Students & partners",
-    "lede": "Showcases, open studios and senior shows where students present their work, and where partners meet them before they graduate.",
-    "none": "No exhibition on the calendar yet",
-    "expect": [
-     [
-      "For students",
-      "Show finished and in-progress work to faculty, classmates and industry guests."
-     ],
-     [
-      "For partners",
-      "See student work first-hand and meet the people who made it."
-     ],
-     [
-      "Where",
-      "On campus: studios, the Art & Design Building and Krannert Art Museum."
-     ]
-    ],
-    "gallery": true,
-    "host": [
-     "Sponsor a show, host work in your space, or bring your team to an opening.",
-     "Support an exhibition",
-     "Sponsorship / giving"
-    ],
-    "hostH": "Show <i>with us</i>"
-   },
-   "m": {
-    "hide": [
-     "kind",
-     "title",
-     "gallery"
-    ],
-    "aud": "Page label",
-    "lede": "Intro",
-    "none": "When nothing is scheduled",
-    "expect": [
-     "Topic",
-     "Detail"
-    ],
-    "host": [
-     "Get involved text",
-     "Button label",
-     "Contact form topic"
-    ],
-    "hostH": "Get involved heading"
-   }
-  },
-  {
-   "k": "Event pages|Portfolio reviews",
-   "d": {
-    "kind": "review",
-    "title": "Portfolio Reviews",
-    "aud": "For students",
-    "lede": "Get feedback on your portfolio from faculty and visiting designers, at review nights and in one-on-one appointments.",
-    "none": "No review night on the calendar yet",
-    "expect": [
-     [
-      "Format",
-      "Short one-on-one slots with a reviewer. Sign up for a time."
-     ],
-     [
-      "Bring",
-      "Your portfolio on a laptop or tablet, or printed, plus your resume."
-     ],
-     [
-      "Before",
-      "Work through the guide for your program and the resume guide."
-     ]
-    ],
-    "oneOnOne": true,
-    "host": [
-     "Alumni and industry designers: join a review night and give students honest, specific feedback before they meet employers.",
-     "Volunteer as a reviewer",
-     "Mentoring (alumni)"
-    ],
-    "hostH": "Be a <i>reviewer</i>"
-   },
-   "m": {
-    "hide": [
-     "kind",
-     "title",
-     "oneOnOne"
-    ],
-    "aud": "Page label",
-    "lede": "Intro",
-    "none": "When nothing is scheduled",
-    "expect": [
-     "Topic",
-     "Detail"
-    ],
-    "host": [
-     "Get involved text",
-     "Button label",
-     "Contact form topic"
-    ],
-    "hostH": "Get involved heading"
-   }
-  },
-  {
-   "k": "Event pages|Field trips",
-   "d": {
-    "kind": "trip",
-    "title": "Field Trips",
-    "aud": "For students",
-    "lede": "Visits to design studios and companies, to see how design work happens day to day and who does it.",
-    "none": "No trip on the calendar yet",
-    "expect": [
-     [
-      "How",
-      "Travel together with faculty. Each listing gives the departure time and place."
-     ],
-     [
-      "Where",
-      "Design studios and companies, starting with Chicago. More destinations [TBA]."
-     ],
-     [
-      "Cost",
-      "[TBA]"
-     ]
-    ],
-    "host": [
-     "Open your studio or office for an afternoon: a short tour, a look at real projects, and time for students to ask questions.",
-     "Host a visit",
-     "Recruiting"
-    ],
-    "hostH": "Host a <i>visit</i>"
-   },
-   "m": {
-    "hide": [
-     "kind",
-     "title"
-    ],
-    "aud": "Page label",
-    "lede": "Intro",
-    "none": "When nothing is scheduled",
-    "expect": [
-     "Topic",
-     "Detail"
-    ],
-    "host": [
-     "Get involved text",
-     "Button label",
-     "Contact form topic"
-    ],
-    "hostH": "Get involved heading"
-   }
   },
   {
    "k": "Resume guide|Industrial Design example",

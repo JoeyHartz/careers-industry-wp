@@ -85,15 +85,21 @@ test('the guides and the home page’s scroll sections work among blocks', async
   }
 });
 
-test('a page made only of sections still draws as before, and adding a block makes it a block page', async ({ page }) => {
+test('a page someone makes from sections alone draws them in place, like a page built from blocks', async ({ page }) => {
+  // Only the site's own pages (with a view) are drawn whole by site.js. A page made of sections alone has no view: before
+  // 1.28.0 it was drawn as the home view, which showed the home page's sections (and nothing, from 1.27.0).
   const h = await admin(page);
   const only = await makePage(page, h, [sec('credit.faq')]);
   const mixed = await makePage(page, h, [para('A paragraph.'), sec('credit.faq')]);
   try {
-    expect(await (await page.request.get(only.link)).text()).toMatch(/<main id="view" class="ci-view"/);
-    const html = await (await page.request.get(mixed.link)).text();
-    expect(html).toMatch(/<main id="view" class="ci-native"/);
-    expect(html).toContain('data-ci-sec="credit.faq"');
+    for (const p of [only, mixed]) {
+      const html = await (await page.request.get(p.link)).text();
+      expect(html).toMatch(/<main id="view" class="ci-native"/);
+      expect(html).toContain('data-ci-sec="credit.faq"');
+      await page.goto(p.link);
+      await expect(page.locator('[data-ci-sec="credit.faq"] .faq-item').first()).toBeVisible();
+      await expect(page.locator('#view h1')).toHaveText(p.title.rendered || p.title.raw);
+    }
   } finally {
     for (const p of [only, mixed]) await page.request.delete('/wp-json/wp/v2/pages/' + p.id + '?force=true', { headers: h });
   }
