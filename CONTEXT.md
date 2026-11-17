@@ -45,6 +45,19 @@ Whether a Review Event is in-person, virtual or hybrid.
 Whether a Reviewer at a hybrid Review Event takes part in the room or on Zoom.
 _Avoid_: format (for a Reviewer)
 
+**Review Notes**:
+Written feedback a Reviewer optionally gives the student after a Review Session. Only the student sees it.
+_Avoid_: feedback (on its own), comments
+
+**Session Survey**:
+A short questionnaire sent to the student and the Reviewer after a Review Session. Staff see the answers, which include whether the other person attended.
+_Avoid_: evaluation, feedback form
+
+**No-show**:
+A Review Session that one side missed, as reported in the other side's Session Survey.
+
 ## Distinctions
+
+- **Review Notes** are for the student. **Session Survey** answers are for staff.
 
 - A **Review Session** is not an **advising appointment**. Advising is a one-on-one with Careers staff, booked from the adviser's own hours. Review Sessions happen only within a Review Event.
