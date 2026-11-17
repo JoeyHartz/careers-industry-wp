@@ -44,6 +44,7 @@ The sample events and job listings in `site.js` are only used when the plugin is
 - `inc/convert-features.php` writes each live section's eyebrow, heading and intro as blocks and puts `ci_conv_feature( $b )` (the section block with `c`, its wording, steps and layouts kept) where the live part goes. `ci_conv_feature_framing()` records which wording each generator turned into blocks; the editor leaves those out of the feature's Wording panel (`CI_ED.featureFraming`).
 - A feature that draws nothing (an empty list) hides the `is-style-section` group around it (site.js `mountSection()`).
 - Pages made of sections and the converter's whole sections are unchanged: they draw the full renderer.
+- `inc/convert-drawn.php` (1.30.0) writes the animated and drawn sections as plain blocks: `ci_b_img()` (the patterns' placeholder image), `ci_conv_projects()`, `ci_conv_ways()`. After it, the converter keeps no whole sections: every section is blocks, with features for live parts.
 - Pages are created with `wp_slash()`: WordPress unslashes saved content, which turned the guide steps' `\u003c` into `u003c`. A one-time repair (`ci_fix_unslashed_steps()`, option `ci_steps_slash_v`) puts the backslashes back in stored guide steps.
 
 ## Page snapshots

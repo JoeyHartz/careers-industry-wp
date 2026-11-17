@@ -201,6 +201,9 @@ ol.is-style-steps { list-style: none; margin: 0; padding: 0; counter-reset: ci-s
 .wp-block-group.is-style-facts > * > * { margin: 0 !important; }
 .is-style-facts p.is-style-big-number { font: 500 56px/1 var(--serif); letter-spacing: -.04em; color: var(--orange-ink); }
 .wp-block-group.is-style-facts > * > p.is-style-big-number + p { margin-top: 6px !important; }
+/* figures on navy (the Expo banner as blocks): white, as the site draws them there, and the labels in the on-navy accent */
+:is(.is-style-card-navy, .is-style-band-navy, .is-style-navy-panel, .has-navy-background-color) p.is-style-big-number { color: var(--on-navy); }
+:is(.is-style-card-navy, .is-style-band-navy, .is-style-navy-panel, .has-navy-background-color) p.is-style-eyebrow { color: var(--accent-on-navy); }
 .is-style-facts p.is-style-muted { font-size: 14px; line-height: 1.665; }
 /* Navy bar (group): a slim navy strip, text and buttons in a row */
 .wp-block-group.is-style-bar-navy { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 22px; background: var(--navy); color: var(--on-navy); }

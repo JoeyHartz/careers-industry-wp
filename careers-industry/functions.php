@@ -24,6 +24,7 @@ require_once CI_THEME_DIR . 'inc/parts.php';
 require_once CI_THEME_DIR . 'inc/convert.php';
 require_once CI_THEME_DIR . 'inc/convert-sections.php';
 require_once CI_THEME_DIR . 'inc/convert-features.php';
+require_once CI_THEME_DIR . 'inc/convert-drawn.php';
 require_once CI_THEME_DIR . 'inc/convert-admin.php';
 require_once CI_THEME_DIR . 'inc/blocks.php';
 require_once CI_THEME_DIR . 'inc/setup.php';

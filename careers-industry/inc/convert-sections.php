@@ -301,5 +301,6 @@ function ci_conv_generators_list() {
 	}
 
 	// sections with a live part: their heading and intro as blocks, the live part as a feature (convert-features.php)
-	return array_merge( $g, ci_conv_feature_generators() );
+	// and the animated or drawn ones as plain blocks (convert-drawn.php)
+	return array_merge( $g, ci_conv_feature_generators(), ci_conv_drawn_generators() );
 }

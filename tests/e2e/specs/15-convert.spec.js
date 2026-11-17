@@ -36,8 +36,8 @@ async function adminForm(page, label) {
 
 test.describe.configure({ mode: 'serial' }); // converting changes the pages the other tests read
 
-// sections still drawn whole on a converted page: the animated and drawn ones, until they become blocks too
-const STILL_WHOLE = ['home.strip', 'home.path', 'home.partners', 'events.expo', 'partners.ways', 'partners.studios', 'expo.banner', 'expo.day', 'community.example', 'exhibitions.expect', 'reviews.expect'];
+// pages with a section that was animated or drawn (1.30.0: static blocks now, so they're laid out differently)
+const DRAWN = ['home', 'events', 'partners', 'expo', 'community', 'exhibitions', 'reviews'];
 
 test('every page converts to valid blocks, with its live parts as features', async ({ page, request }) => {
   await login(page, 'admin');
@@ -46,7 +46,11 @@ test('every page converts to valid blocks, with its live parts as features', asy
   // everything becomes blocks (1.29.0): a section's heading and intro too, around its live part (a feature: the
   // section block with c, drawing only that part)
   expect(all.credit.converted).toEqual(expect.arrayContaining(['credit.head', 'credit.glance', 'credit.steps', 'credit.apply', 'credit.count', 'credit.faq']));
-  for (const v of VIEWS) expect(all[v].kept.filter((s) => !STILL_WHOLE.includes(s)), v).toEqual([]);
+  // nothing is left whole: every section is blocks, with features for the live parts
+  for (const v of VIEWS) expect(all[v].kept, v).toEqual([]);
+  // the drawn art is an image block with a placeholder to replace
+  expect(all.partners.content).toContain('<!-- wp:image');
+  expect(all.partners.content).toContain('assets/patterns/placeholder.svg');
   expect(all.credit.content).toContain('<!-- wp:ci/section {"s":"credit.apply","c":true} /-->');
   expect(all.jobs.content).toContain('"s":"jobs.board","c":true');
   expect(all.contact.content).toContain('"s":"contact.form","c":true');
@@ -178,11 +182,19 @@ test('converting every page: each looks like it did, without errors; Restore all
       await v.waitForTimeout(500);
       await expect(v.locator('#view.ci-native'), view).toHaveCount(1);
       const now = await layout(v);
-      expect(now.h2.map((x) => x[0]), view).toEqual(before[view].h2.map((x) => x[0]));
-      // (the events calendar's audience filter sits above its list now, with the feature, not beside the heading)
-      const give = view === 'events' ? 60 : 16;
-      now.h2.forEach((x, i) => expect(Math.abs(x[1] - before[view].h2[i][1]), view + ': ' + x[0]).toBeLessThanOrEqual(give));
-      expect(Math.abs(now.end - before[view].end), view + ' length').toBeLessThanOrEqual(give);
+      if (DRAWN.includes(view)) {
+        // every section heading is still there, in order (a drawn headline, like the Expo banner's, is now a heading too)
+        const names = now.h2.map((x) => x[0]);
+        let at = -1;
+        for (const h of before[view].h2.map((x) => x[0])) { at = names.indexOf(h, at + 1); expect(at, view + ': ' + h).toBeGreaterThan(-1); }
+      } else {
+        expect(now.h2.map((x) => x[0]), view).toEqual(before[view].h2.map((x) => x[0]));
+      }
+      // pages with a section that was animated or drawn have the same sections but a new layout (static blocks)
+      if (!DRAWN.includes(view)) {
+        now.h2.forEach((x, i) => expect(Math.abs(x[1] - before[view].h2[i][1]), view + ': ' + x[0]).toBeLessThanOrEqual(16));
+        expect(Math.abs(now.end - before[view].end), view + ' length').toBeLessThanOrEqual(16);
+      }
       expect(await axe(v), view + ' (light)').toEqual([]);
     }
     expect(errors).toEqual([]);
