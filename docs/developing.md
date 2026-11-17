@@ -32,7 +32,7 @@ The sample events and job listings in `site.js` are only used when the plugin is
 
 - Each page's section renderers are in `careers-industry/assets/js/sections/<page>.js`; `site.js` keeps only the text section and everything they share. A file registers itself with `window.CI_SECS` and receives `A`, the shared helpers, data and state (read live). Use `A.NAME` for shared data, and the helper functions from its header.
 - `CI_SECTION_FILES` in `inc/sections.php` lists the files, the views each serves, and their order. `ci_section_files()` loads only those a page needs: its own view's, and those of every section in its content. The editor loads them all. A new section file goes in that list, and `tools/site-text.js` reads them in that order.
-- `node tools/prune-sections.js` (after `npm i --no-save acorn acorn-walk`) removes locals a renderer never reads. It was used once in 1.27.0, and `--check` reports any that creep back.
+- `node tools/prune-sections.js` (after `npm ci`) removes locals a renderer never reads, in `site.js` and every section file. CI runs it with `--check` and fails if any creep back; run it without `--check` to remove them.
 
 ## Page snapshots
 
