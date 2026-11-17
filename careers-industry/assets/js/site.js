@@ -338,8 +338,10 @@ window.CI_SITE = function (CI_IN) {
     SEC[id] = { id: id, title: title, fn: fn, page: id.split('.')[0], multiple: !!(o && o.multiple), extra: !!(o && o.extra) };
     SEC_LIST.push(SEC[id]);
   }
-  function SN() { return PAGE_NUM ? String(+PAGE_NUM) + '.' + (++SEC_N) : ''; }
-  function HN() { return String(++HOME_N).padStart(2, '0'); }
+  // NUM_FIX: a section kept on a converted page brings its number (attribute num)
+  var NUM_FIX = '';
+  function SN() { return NUM_FIX || (PAGE_NUM ? String(+PAGE_NUM) + '.' + (++SEC_N) : ''); }
+  function HN() { return NUM_FIX || String(++HOME_N).padStart(2, '0'); }
   function renderSection(b) {
     var s = SEC[b.s]; if (!s) return '';
     var save = TXO;
@@ -1910,10 +1912,10 @@ window.CI_SITE = function (CI_IN) {
   /* Page snapshots (inc/snapshot.php): when the page was opened to take one, post the HTML just drawn and tell the
      window that opened it (the editor, or Appearance › Page snapshots) how it went. */
   var snapSent = false;
-  function sendSnapshot(html) {
+  function sendSnapshot(html, mounts) {
     snapSent = true;
     var tell = function (state) { try { if (window.parent !== window) window.parent.postMessage({ ciSnapshot: state, id: CI.snapshot.id }, location.origin); } catch (e) {} };
-    api('snapshot', { method: 'POST', body: { id: CI.snapshot.id, html: html } }).then(function () { tell('ok'); }).catch(function () { tell('fail'); });
+    api('snapshot', { method: 'POST', body: mounts ? { id: CI.snapshot.id, mounts: mounts } : { id: CI.snapshot.id, html: html } }).then(function () { tell('ok'); }).catch(function () { tell('fail'); });
   }
   function render(r) {
     current = r;
@@ -1940,10 +1942,10 @@ window.CI_SITE = function (CI_IN) {
   function mountSection(m) {
     var b = BLOCKS && BLOCKS[+m.getAttribute('data-ci-n')];
     if (!b || b.s !== m.getAttribute('data-ci-sec')) b = { s: m.getAttribute('data-ci-sec') };
-    BODY_ONLY = !!b.h;
+    BODY_ONLY = !!b.h; NUM_FIX = b.num || '';
     m.classList.toggle('ci-h-off', !!b.h);
     try { m.innerHTML = renderSection(b); } catch (e) { if (window.console) console.error('[Careers & Industry] section ' + b.s + ':', e); }
-    BODY_ONLY = false;
+    BODY_ONLY = false; NUM_FIX = '';
     tsMount(m);
   }
   function nativeView() { var el = $('#view'); return el && el.classList.contains('ci-native') ? el : null; }
@@ -2000,8 +2002,14 @@ window.CI_SITE = function (CI_IN) {
       if (QS.get('interest')) S.interest = QS.get('interest');
       setupWidgets();
       if ($('#hj-n, #job-list')) loadFeed();
+      // a snapshot of a page built from blocks keeps what each section drew in its place (WordPress draws the rest)
+      if (CI.snapshot && !snapSent) {
+        var mounts = {};
+        $$('.ci-mount[data-ci-n]', el).forEach(function (m) { rewriteLinks(m); mounts[m.getAttribute('data-ci-n')] = m.innerHTML; });
+        if (Object.keys(mounts).length) sendSnapshot('', mounts);
+        else { try { if (window.parent !== window) window.parent.postMessage({ ciSnapshot: 'skip', id: CI.snapshot.id }, location.origin); } catch (e) {} }
+      }
       rewriteLinks(el); setupReveals(el); setupMagnetic(el); onScroll(); scrollToAnchor();
-      if (CI.snapshot) { try { if (window.parent !== window) window.parent.postMessage({ ciSnapshot: 'skip', id: CI.snapshot.id }, location.origin); } catch (e) {} }
       return;
     }
     var r = el.getAttribute('data-view');

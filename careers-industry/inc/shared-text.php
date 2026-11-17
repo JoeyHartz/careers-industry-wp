@@ -36,12 +36,16 @@ function ci_shared_text() {
 	if ( $out !== null ) {
 		return $out;
 	}
-	$out = [];
-	$ids = (array) get_option( 'ci_pages', [] );
+	$out    = [];
+	$ids    = (array) get_option( 'ci_pages', [] );
+	$frozen = (array) get_option( 'ci_shared_frozen', [] );
 	foreach ( CI_SHARED_TEXT as $k => $sec ) {
 		$pid = (int) ( $ids[ strstr( $sec, '.', true ) ] ?? 0 );
 		if ( ! $pid || get_post_status( $pid ) !== 'publish' ) {
 			continue;
+		}
+		if ( array_key_exists( $k, $frozen ) ) {
+			$out[ $k ] = $frozen[ $k ]; // its owner page was converted to blocks (convert-admin.php): its wording as it was then
 		}
 		foreach ( ci_page_blocks( $pid ) as $b ) {
 			if ( $b['s'] === $sec ) {
@@ -54,6 +58,27 @@ function ci_shared_text() {
 		}
 	}
 	return $out;
+}
+
+/**
+ * Before a page that owns shared wording is converted to blocks, keep that wording's edits: the pages that show it
+ * still show them (and a section block of its owner, if one is kept, still edits it).
+ */
+function ci_shared_freeze( $post ) {
+	$post = get_post( $post );
+	$view = $post ? ci_view_for_page( $post->ID ) : '';
+	$keep = (array) get_option( 'ci_shared_frozen', [] );
+	foreach ( CI_SHARED_TEXT as $k => $owner ) {
+		if ( $view !== strstr( $owner, '.', true ) ) {
+			continue;
+		}
+		foreach ( ci_page_blocks( $post ) as $b ) {
+			if ( $b['s'] === $owner && array_key_exists( $k, (array) $b['t'] ) ) {
+				$keep[ $k ] = ( (array) $b['t'] )[ $k ];
+			}
+		}
+	}
+	update_option( 'ci_shared_frozen', $keep, false );
 }
 
 /** The shared wording a page shows but doesn't own: [ key => owner section ]. */
