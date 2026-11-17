@@ -1,0 +1,648 @@
+<?php
+/**
+ * Personal data (1.26.0): WordPress's Tools › Export Personal Data and Erase Personal Data find everything this
+ * plugin keeps about a person, by their email address; the privacy policy guide gets a summary; deleting an account
+ * also removes the records that held their email; and Settings › Personal data chooses whether deleting the plugin
+ * removes all of its data (uninstall.php).
+ *
+ * Erasing keeps the WordPress account itself (name, email, role): deleting the account is a separate step.
+ */
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+require_once __DIR__ . '/uninstall-wipe.php';
+
+/** User meta that holds secrets: erased, never exported. */
+const CIC_PRIV_SECRET_META = [ 'cic_2fa', 'cic_2fa_secret', 'cic_2fa_step', 'cic_2fa_new', 'cic_ecode', 'cic_actas', 'cic_fails' ];
+/** User meta an erased account keeps so it still works (state, not personal details). */
+const CIC_PRIV_KEEP_META = [
+	'cic_status',
+	'cic_onboarded',
+	'cic_approved_at',
+	'cic_email_ok',
+	'cic_ext',
+	'cic_org',
+	'cic_perm_over',
+	'cic_prev_role',
+	'cic_req_role',
+	'cic_converted',
+	// two-step sign-in stays as it was, so erasing never lets someone set up their own authenticator on the account
+	'cic_2fa',
+	'cic_2fa_secret',
+	'cic_2fa_step',
+	'cic_fails',
+];
+/** Readable names for profile fields and user meta in an export. */
+const CIC_PRIV_LABELS = [
+	'about'                => 'About',
+	'experience'           => 'Experience',
+	'education'            => 'Education',
+	'portfolio'            => 'Portfolio link',
+	'phone'                => 'Phone',
+	'personal_email'       => 'Personal email',
+	'cic_major'            => 'Major',
+	'cic_major_other'      => 'Major (other)',
+	'cic_grad_year'        => 'Graduation year',
+	'cic_title'            => 'Job title',
+	'cic_company'          => 'Company',
+	'cic_org_name'         => 'Organization',
+	'cic_alum_company'     => 'Company (alumni profile)',
+	'cic_alum_program'     => 'Program (alumni profile)',
+	'cic_alum_year'        => 'Class year (alumni profile)',
+	'cic_public'           => 'Alumni profile shown on the site',
+	'cic_status'           => 'Account status',
+	'cic_req_role'         => 'Account type requested',
+	'cic_last_signin'      => 'Last signed in',
+	'cic_approved_at'      => 'Approved',
+	'cic_agreed_at'        => 'Agreed to the terms',
+	'cic_student_terms_at' => 'Agreed to the student directory terms',
+];
+
+/* ---------- Finding a person's records ---------- */
+/** Posts of a type whose email meta is the address or whose user meta is the account. */
+function cic_priv_posts( $type, $email, $uid, $user_key = 'ci_user', $email_key = 'ci_email' ) {
+	$or = [ 'relation' => 'OR' ];
+	if ( $email && $email_key ) {
+		$or[] = [
+			'key'   => $email_key,
+			'value' => $email,
+		];
+	}
+	if ( $uid ) {
+		$or[] = [
+			'key'   => $user_key,
+			'value' => (int) $uid,
+		];
+	}
+	if ( count( $or ) < 2 ) {
+		return [];
+	}
+	return get_posts(
+		[
+			'post_type'        => $type,
+			'post_status'      => array_keys( get_post_stati() ), // trashed ones too
+			'posts_per_page'   => -1,
+			'meta_query'       => $or, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- a person's records, on request
+			'suppress_filters' => true,
+		]
+	);
+}
+function cic_priv_date( $v ) {
+	if ( is_numeric( $v ) && (int) $v > 0 ) {
+		return wp_date( 'Y-m-d H:i', (int) $v );
+	}
+	return (string) $v;
+}
+function cic_priv_val( $v ) {
+	if ( is_array( $v ) || is_object( $v ) ) {
+		return wp_json_encode( $v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+	}
+	return is_bool( $v ) ? ( $v ? 'Yes' : 'No' ) : (string) $v;
+}
+/** [ name, value ] pairs for an item, skipping empty values. */
+function cic_priv_pairs( $map ) {
+	$out = [];
+	foreach ( $map as $name => $value ) {
+		$value = cic_priv_val( $value );
+		if ( '' !== trim( $value ) ) {
+			$out[] = [
+				'name'  => $name,
+				'value' => $value,
+			];
+		}
+	}
+	return $out;
+}
+
+/* ---------- The groups: id => [ label, export( email, user ) => items, erase( email, user ) => [ removed, retained, messages ] ] ---------- */
+function cic_priv_groups() {
+	global $wpdb;
+	$t = function_exists( 'cic_acct_tables' ) ? cic_acct_tables() : [];
+	$g = [];
+
+	$g['cic-account'] = [
+		'Careers & Industry account',
+		function ( $email, $u ) {
+			if ( ! $u ) {
+				return [];
+			}
+			$profile = (array) get_user_meta( $u->ID, 'cic_profile', true );
+			$data    = [ 'Account type' => implode( ', ', array_map( fn( $r ) => wp_roles()->role_names[ $r ] ?? $r, (array) $u->roles ) ) ];
+			foreach ( $profile as $k => $v ) {
+				$data[ CIC_PRIV_LABELS[ $k ] ?? ucfirst( str_replace( '_', ' ', (string) $k ) ) ] = $v;
+			}
+			foreach ( CIC_PRIV_LABELS as $k => $label ) {
+				if ( 0 === strpos( $k, 'cic_' ) ) {
+					$v = get_user_meta( $u->ID, $k, true );
+					if ( '' !== $v && null !== $v ) {
+						$data[ $label ] = substr( $k, -3 ) === '_at' || 'cic_last_signin' === $k ? cic_priv_date( $v ) : $v;
+					}
+				}
+			}
+			$req = get_user_meta( $u->ID, 'cic_emp_req', true );
+			if ( is_array( $req ) && $req ) {
+				$data['Employer account request'] = array_intersect_key( $req, array_flip( [ 'company', 'title', 'email', 'status' ] ) );
+			}
+			return [
+				[
+					'group_id'    => 'cic-account',
+					'group_label' => 'Careers & Industry account',
+					'item_id'     => 'cic-account-' . $u->ID,
+					'data'        => cic_priv_pairs( $data ),
+				],
+			];
+		},
+		function ( $email, $u ) {
+			if ( ! $u ) {
+				return [ false, false, [] ];
+			}
+			$n = 0;
+			foreach ( array_keys( get_user_meta( $u->ID ) ) as $k ) {
+				if ( 0 === strpos( $k, 'cic_' ) && ! in_array( $k, CIC_PRIV_KEEP_META, true ) && ! in_array( $k, [ 'cic_files', 'cic_photo' ], true ) ) {
+					delete_user_meta( $u->ID, $k );
+					++$n;
+				}
+			}
+			if ( function_exists( 'cic_bust_site_data' ) ) {
+				cic_bust_site_data(); // an alumni profile may have been on the site
+			}
+			return [ $n > 0, true, [ 'The account itself (name, email address and role) is kept. Delete the user to remove it.' ] ];
+		},
+	];
+
+	$g['cic-consent'] = [
+		'Consent',
+		function ( $email, $u ) use ( $wpdb, $t ) {
+			if ( ! $u || empty( $t['consent'] ) ) {
+				return [];
+			}
+			$items = [];
+			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, items, version, at FROM {$t['consent']} WHERE user_id = %d ORDER BY id", $u->ID ) ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+				$items[] = [
+					'group_id'    => 'cic-consent',
+					'group_label' => 'Consent',
+					'item_id'     => 'cic-consent-' . $r->id,
+					'data'        => cic_priv_pairs(
+						[
+							'What you agreed to share' => $r->items,
+							'Version'                  => $r->version,
+							'When'                     => $r->at,
+						]
+					),
+				];
+			}
+			return $items;
+		},
+		function ( $email, $u ) use ( $wpdb, $t ) {
+			if ( ! $u || empty( $t['consent'] ) ) {
+				return [ false, false, [] ];
+			}
+			return [ (bool) $wpdb->delete( $t['consent'], [ 'user_id' => $u->ID ] ), false, [] ]; // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		},
+	];
+
+	$g['cic-files'] = [
+		'Uploaded files',
+		function ( $email, $u ) {
+			if ( ! $u ) {
+				return [];
+			}
+			$items = [];
+			$files = (array) get_user_meta( $u->ID, 'cic_files', true );
+			$photo = get_user_meta( $u->ID, 'cic_photo', true );
+			if ( is_array( $photo ) && ! empty( $photo['file'] ) ) {
+				$files['photo'] = $photo + [ 'name' => 'Profile photo' ];
+			}
+			foreach ( $files as $slot => $f ) {
+				if ( empty( $f['file'] ) ) {
+					continue;
+				}
+				$items[] = [
+					'group_id'    => 'cic-files',
+					'group_label' => 'Uploaded files',
+					'item_id'     => 'cic-file-' . sanitize_key( $slot ),
+					'data'        => cic_priv_pairs(
+						[
+							'File'     => ucfirst( (string) $slot ),
+							'Name'     => $f['name'] ?? '',
+							'Size'     => isset( $f['size'] ) ? size_format( (int) $f['size'] ) : '',
+							'Uploaded' => cic_priv_date( $f['at'] ?? '' ),
+							'Where'    => 'Kept privately; download it from your account page on the site.',
+						]
+					),
+				];
+			}
+			return $items;
+		},
+		function ( $email, $u ) {
+			if ( ! $u ) {
+				return [ false, false, [] ];
+			}
+			$had = (bool) get_user_meta( $u->ID, 'cic_files', true ) || (bool) get_user_meta( $u->ID, 'cic_photo', true );
+			if ( function_exists( 'cic_photo_remove' ) ) {
+				cic_photo_remove( $u->ID );
+			}
+			if ( function_exists( 'cic_files_delete_all' ) ) {
+				cic_files_delete_all( $u->ID );
+			}
+			return [ $had, false, [] ];
+		},
+	];
+
+	$g['cic-signups'] = [
+		'Event sign-ups',
+		function ( $email, $u ) use ( $wpdb, $t ) {
+			if ( ! $u || empty( $t['signups'] ) ) {
+				return [];
+			}
+			$items = [];
+			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, event_title, event_when, event_loc, status, checked_in, created FROM {$t['signups']} WHERE user_id = %d ORDER BY event_ts", $u->ID ) ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$items[] = [
+					'group_id'    => 'cic-signups',
+					'group_label' => 'Event sign-ups',
+					'item_id'     => 'cic-signup-' . $r->id,
+					'data'        => cic_priv_pairs(
+						[
+							'Event'      => $r->event_title,
+							'When'       => $r->event_when,
+							'Where'      => $r->event_loc,
+							'Status'     => $r->status,
+							'Checked in' => $r->checked_in,
+							'Signed up'  => $r->created,
+						]
+					),
+				];
+			}
+			return $items;
+		},
+		function ( $email, $u ) use ( $wpdb, $t ) {
+			if ( ! $u || empty( $t['signups'] ) ) {
+				return [ false, false, [] ];
+			}
+			$freed = $wpdb->get_results( $wpdb->prepare( "SELECT event_key, event_ts FROM {$t['signups']} WHERE user_id = %d AND status = 'confirmed' AND event_ts > %d", $u->ID, time() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$n     = $wpdb->delete( $t['signups'], [ 'user_id' => $u->ID ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			if ( function_exists( 'cic_signup_promote' ) ) {
+				foreach ( (array) $freed as $f ) {
+					cic_signup_promote( $f->event_key, (int) $f->event_ts ); // the next person on the waitlist moves up
+				}
+			}
+			return [ (bool) $n, false, [] ];
+		},
+	];
+
+	$g['cic-jobs'] = [
+		'Saved and tracked jobs',
+		function ( $email, $u ) {
+			if ( ! $u ) {
+				return [];
+			}
+			$data = cic_priv_pairs(
+				[
+					'Saved roles'          => array_filter( (array) get_user_meta( $u->ID, 'cic_saved', true ) ),
+					'Tracked applications' => array_filter( (array) get_user_meta( $u->ID, 'cic_apps', true ) ),
+				]
+			);
+			$data = array_values( array_filter( $data, fn( $p ) => '[]' !== $p['value'] && '{}' !== $p['value'] ) );
+			return $data ? [
+				[
+					'group_id'    => 'cic-jobs',
+					'group_label' => 'Saved and tracked jobs',
+					'item_id'     => 'cic-jobs-' . $u->ID,
+					'data'        => $data,
+				],
+			] : [];
+		},
+		function () {
+			return [ false, false, [] ]; // user meta: removed with the account group
+		},
+	];
+
+	$posts = [
+		'cic-advising'  => [
+			'Advising requests',
+			'ci_adv_request',
+			[
+				'ci_name'   => 'Name',
+				'ci_email'  => 'Email',
+				'ci_major'  => 'Major',
+				'ci_year'   => 'Year',
+				'ci_topic'  => 'Topic',
+				'ci_format' => 'Format',
+				'ci_notes'  => 'Notes',
+				'ci_start'  => 'Time',
+				'ci_status' => 'Status',
+				'ci_reply'  => 'Reply',
+			],
+		],
+		'cic-inquiries' => [
+			'Inquiries',
+			'ci_inquiry',
+			[
+				'ci_interest'   => 'Interest',
+				'ci_email'      => 'Email',
+				'ci_inq_status' => 'Status',
+			],
+		],
+	];
+	foreach ( $posts as $id => [ $label, $type, $fields ] ) {
+		$g[ $id ] = [
+			$label,
+			function ( $email, $u ) use ( $id, $label, $type, $fields ) {
+				$items = [];
+				foreach ( cic_priv_posts( $type, $email, $u ? $u->ID : 0 ) as $p ) {
+					$data = [ 'Sent' => get_the_date( 'Y-m-d H:i', $p ) ];
+					foreach ( $fields as $k => $name ) {
+						$v             = get_post_meta( $p->ID, $k, true );
+						$data[ $name ] = 'ci_start' === $k ? cic_priv_date( $v ) : $v;
+					}
+					if ( 'ci_inquiry' === $type ) {
+						$data['Message'] = $p->post_content;
+					}
+					$items[] = [
+						'group_id'    => $id,
+						'group_label' => $label,
+						'item_id'     => $id . '-' . $p->ID,
+						'data'        => cic_priv_pairs( $data ),
+					];
+				}
+				return $items;
+			},
+			function ( $email, $u ) use ( $type ) {
+				$n = 0;
+				foreach ( cic_priv_posts( $type, $email, $u ? $u->ID : 0 ) as $p ) {
+					$n += wp_delete_post( $p->ID, true ) ? 1 : 0;
+				}
+				return [ $n > 0, false, [] ];
+			},
+		];
+	}
+
+	$g['cic-submissions'] = [
+		'Job postings and studio proposals',
+		function ( $email, $u ) {
+			if ( ! $u ) {
+				return [];
+			}
+			$items = [];
+			foreach ( cic_priv_posts( [ 'ci_job_sub', 'ci_proposal' ], '', $u->ID, 'cic_by', '' ) as $p ) {
+				$data = [
+					'Kind'      => 'ci_job_sub' === $p->post_type ? 'Job posting' : 'Studio proposal',
+					'Title'     => $p->post_title,
+					'Submitted' => get_the_date( 'Y-m-d', $p ),
+				];
+				foreach ( get_post_meta( $p->ID ) as $k => $v ) {
+					if ( 0 === strpos( $k, 'cic_' ) && 'cic_by' !== $k && isset( $v[0] ) && is_string( $v[0] ) && ! is_serialized( $v[0] ) ) {
+						$data[ ucfirst( str_replace( '_', ' ', substr( $k, 4 ) ) ) ] = $v[0];
+					}
+				}
+				$items[] = [
+					'group_id'    => 'cic-submissions',
+					'group_label' => 'Job postings and studio proposals',
+					'item_id'     => 'cic-sub-' . $p->ID,
+					'data'        => cic_priv_pairs( $data ),
+				];
+			}
+			return $items;
+		},
+		function ( $email, $u ) {
+			if ( ! $u ) {
+				return [ false, false, [] ];
+			}
+			$posts = cic_priv_posts( [ 'ci_job_sub', 'ci_proposal' ], '', $u->ID, 'cic_by', '' );
+			foreach ( $posts as $p ) {
+				update_post_meta( $p->ID, 'cic_by', 0 ); // the posting is the organization's: it stays, no longer tied to this person
+				delete_post_meta( $p->ID, 'cic_reply' );
+			}
+			return [ (bool) $posts, (bool) $posts, $posts ? [ 'Job postings and studio proposals they sent are kept for their organization, no longer linked to this person.' ] : [] ];
+		},
+	];
+
+	$g['cic-invites'] = [
+		'Invitations',
+		function ( $email, $u ) use ( $wpdb, $t ) {
+			if ( empty( $t['invites'] ) ) {
+				return [];
+			}
+			$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT id, email, role, status, created, note, inviter_id FROM {$t['invites']} WHERE email = %s OR ( user_id > 0 AND user_id = %d ) OR ( inviter_id > 0 AND inviter_id = %d )", $email, $u ? $u->ID : 0, $u ? $u->ID : 0 ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$items = [];
+			foreach ( (array) $rows as $r ) {
+				$items[] = [
+					'group_id'    => 'cic-invites',
+					'group_label' => 'Invitations',
+					'item_id'     => 'cic-invite-' . $r->id,
+					'data'        => cic_priv_pairs(
+						[
+							'Invited'     => $r->email,
+							'As'          => $r->role,
+							'Status'      => $r->status,
+							'Sent'        => $r->created,
+							'Note'        => $r->note,
+							'Sent by you' => $u && (int) $r->inviter_id === (int) $u->ID ? 'Yes' : '',
+						]
+					),
+				];
+			}
+			return $items;
+		},
+		function ( $email, $u ) use ( $wpdb, $t ) {
+			if ( empty( $t['invites'] ) ) {
+				return [ false, false, [] ];
+			}
+			$n = $wpdb->query( $wpdb->prepare( "DELETE FROM {$t['invites']} WHERE email = %s OR ( user_id > 0 AND user_id = %d )", $email, $u ? $u->ID : 0 ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			if ( $u ) {
+				$n += (int) $wpdb->query( $wpdb->prepare( "UPDATE {$t['invites']} SET inviter_id = 0, note = '' WHERE inviter_id = %d", $u->ID ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			}
+			return [ $n > 0, false, [] ];
+		},
+	];
+
+	$g['cic-email'] = [
+		'Emails from the site',
+		function ( $email, $u ) use ( $wpdb, $t ) {
+			if ( empty( $t['mailq'] ) || ! $email ) {
+				return [];
+			}
+			$items = [];
+			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, subject, created, sent_at FROM {$t['mailq']} WHERE to_addr = %s ORDER BY id", $email ) ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$items[] = [
+					'group_id'    => 'cic-email',
+					'group_label' => 'Emails from the site',
+					'item_id'     => 'cic-mail-' . $r->id,
+					'data'        => cic_priv_pairs(
+						[
+							'Subject' => $r->subject,
+							'Queued'  => $r->created,
+							'Sent'    => $r->sent_at ?: 'Not yet',
+						]
+					),
+				];
+			}
+			return $items;
+		},
+		function ( $email ) use ( $wpdb, $t ) {
+			if ( empty( $t['mailq'] ) || ! $email ) {
+				return [ false, false, [] ];
+			}
+			return [ (bool) $wpdb->delete( $t['mailq'], [ 'to_addr' => $email ] ), false, [] ]; // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		},
+	];
+
+	$g['cic-log'] = [
+		'Account activity',
+		function ( $email, $u ) use ( $wpdb, $t ) {
+			if ( ! $u || empty( $t['log'] ) ) {
+				return [];
+			}
+			$items = [];
+			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, at, action, detail FROM {$t['log']} WHERE subject_id = %d OR actor_id = %d ORDER BY id", $u->ID, $u->ID ) ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$items[] = [
+					'group_id'    => 'cic-log',
+					'group_label' => 'Account activity',
+					'item_id'     => 'cic-log-' . $r->id,
+					'data'        => cic_priv_pairs(
+						[
+							'When'   => $r->at,
+							'What'   => $r->action,
+							'Detail' => $r->detail,
+						]
+					),
+				];
+			}
+			return $items;
+		},
+		function ( $email, $u ) use ( $wpdb, $t ) {
+			if ( empty( $t['log'] ) ) {
+				return [ false, false, [] ];
+			}
+			$n = 0;
+			if ( $u ) {
+				$n += (int) $wpdb->query( $wpdb->prepare( "UPDATE {$t['log']} SET detail = '' WHERE ( subject_id = %d OR actor_id = %d ) AND detail <> ''", $u->ID, $u->ID ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			}
+			if ( $email ) {
+				$n += (int) $wpdb->query( $wpdb->prepare( "UPDATE {$t['log']} SET detail = '' WHERE detail LIKE %s", '%' . $wpdb->esc_like( $email ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			}
+			return [ $n > 0, true, [ 'The account activity log keeps what happened and when for 90 days, without details.' ] ];
+		},
+	];
+	return $g;
+}
+
+/** The person for an email address: [ email, WP_User|null ]. */
+function cic_priv_person( $email ) {
+	$email = sanitize_email( (string) $email );
+	return [ $email, $email ? ( get_user_by( 'email', $email ) ?: null ) : null ];
+}
+
+add_filter(
+	'wp_privacy_personal_data_exporters',
+	function ( $ex ) {
+		foreach ( cic_priv_groups() as $id => [ $label, $export ] ) {
+			$ex[ $id ] = [
+				'exporter_friendly_name' => 'Careers & Industry: ' . $label,
+				'callback'               => function ( $email ) use ( $export ) {
+					[ $email, $u ] = cic_priv_person( $email );
+					return [
+						'data' => $email ? $export( $email, $u ) : [],
+						'done' => true,
+					];
+				},
+			];
+		}
+		return $ex;
+	}
+);
+add_filter(
+	'wp_privacy_personal_data_erasers',
+	function ( $er ) {
+		foreach ( cic_priv_groups() as $id => [ $label, , $erase ] ) {
+			$er[ $id ] = [
+				'eraser_friendly_name' => 'Careers & Industry: ' . $label,
+				'callback'             => function ( $email ) use ( $erase ) {
+					[ $email, $u ] = cic_priv_person( $email );
+					if ( $u && user_can( $u, 'manage_options' ) ) {
+						return [
+							'items_removed'  => false,
+							'items_retained' => true,
+							'messages'       => [ 'Administrators’ data isn’t erased this way.' ],
+							'done'           => true,
+						];
+					}
+					[ $removed, $retained, $messages ] = $email ? $erase( $email, $u ) : [ false, false, [] ];
+					return [
+						'items_removed'  => $removed,
+						'items_retained' => $retained,
+						'messages'       => $messages,
+						'done'           => true,
+					];
+				},
+			];
+		}
+		return $er;
+	}
+);
+
+/* Deleting an account also removes the records that held its email: advising requests, inquiries, invitations and
+	queued emails; job postings and proposals stay with their organization, unlinked. (Files, sign-ups and consent
+	go in cic_acct_delete_user_data.) */
+add_action(
+	'delete_user',
+	function ( $uid ) {
+		$u = get_userdata( $uid );
+		if ( ! $u ) {
+			return;
+		}
+		// Records are matched by email only if this account proved it owns the address: an unconfirmed or declined
+		// sign-up with someone else's address must not take that person's inquiries or advising requests with it.
+		$status = (string) get_user_meta( $u->ID, 'cic_status', true );
+		$owns   = function_exists( 'cic_email_verified' ) && cic_email_verified( $u ) && ! in_array( $status, [ 'unverified', 'declined' ], true );
+		$groups = cic_priv_groups();
+		foreach ( [ 'cic-advising', 'cic-inquiries', 'cic-invites', 'cic-email', 'cic-submissions' ] as $id ) {
+			$groups[ $id ][2]( $owns ? $u->user_email : '', $u );
+		}
+	},
+	5
+);
+
+/* The privacy policy guide (Settings › Privacy) gets a summary of what's kept and for how long. */
+add_action(
+	'admin_init',
+	function () {
+		if ( ! function_exists( 'wp_add_privacy_policy_content' ) ) {
+			return;
+		}
+		wp_add_privacy_policy_content(
+			'Careers & Industry Core',
+			'<p><strong>Accounts.</strong> Students, faculty, partners and alumni who sign in have an account with their name, email address and the profile they fill in (major, graduation year, organization, a short bio and links). Resumes, portfolios and photos they upload are kept in a private folder that isn’t reachable from the web.</p>'
+			. '<p><strong>Forms.</strong> Advising requests and inquiries keep what was entered (name, email address, topic and message) so staff can reply. Event sign-ups keep who signed up for which event.</p>'
+			. '<p><strong>How long.</strong> The account activity log and sent emails are deleted after 90 days, declined account requests after 90 days, and unverified sign-ups after 7 days. Advising requests and inquiries are removed on the schedule set in Settings.</p>'
+			. '<p><strong>Your data.</strong> Anyone can ask for a copy of their data or for it to be erased (Tools › Export Personal Data and Erase Personal Data cover everything above). People can delete their own account from their account page.</p>'
+		);
+	}
+);
+
+/* ---------- Settings › Personal data ---------- */
+function cic_privacy_settings() {
+	if ( isset( $_GET['saved'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		echo '<div class="notice notice-success is-dismissible"><p>Saved.</p></div>';
+	}
+	echo '<h2>Requests about personal data</h2><p style="max-width:720px">When someone asks for a copy of their data or for it to be erased, use WordPress’s <a href="' . esc_url( admin_url( 'export-personal-data.php' ) ) . '">Export Personal Data</a> and <a href="' . esc_url( admin_url( 'erase-personal-data.php' ) ) . '">Erase Personal Data</a> with their email address. They cover the account and profile, uploaded files, consent, event sign-ups, saved jobs, advising requests, inquiries, invitations, emails sent and the activity log. Erasing keeps the account itself; delete the user to remove it.</p>';
+	echo '<h2>When the plugin is deleted</h2><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+	wp_nonce_field( 'cic_privacy_save' );
+	echo '<input type="hidden" name="action" value="cic_privacy_save">';
+	echo '<p><label><input type="checkbox" name="wipe" value="1"' . checked( (bool) get_option( 'cic_uninstall_wipe' ), true, false ) . '> Also delete all of its data</label></p>';
+	echo '<p class="description" style="max-width:720px">Off: deleting the plugin from Plugins leaves its data in place, so reinstalling it brings everything back. On: deleting it also removes every account’s profile and files, sign-ups, advising requests, inquiries, job postings, the partner and alumni lists, the policy pages and its settings. This can’t be undone. WordPress user accounts and the site’s pages stay.</p>';
+	submit_button( 'Save' );
+	echo '</form>';
+}
+add_action(
+	'admin_post_cic_privacy_save',
+	function () {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( 'Not allowed.' );
+		}
+		check_admin_referer( 'cic_privacy_save' );
+		update_option( 'cic_uninstall_wipe', empty( $_POST['wipe'] ) ? 0 : 1, false );
+		wp_safe_redirect( add_query_arg( 'saved', 1, admin_url( 'admin.php?page=cic-settings&tab=data' ) ) );
+		exit;
+	}
+);

@@ -9,7 +9,7 @@
  *    Inquiries        messages from the contact form
  *    Events           sign-ups and check-in · the calendar feed and event pages
  *    Reports          reports · activity log
- *    Settings         accounts & sign-in · permissions · advising hours · inquiries · email · job board feed
+ *    Settings         accounts & sign-in · permissions · advising hours · inquiries · email · job board feed · personal data
  *
  *  Site Content         (what the pages show)
  *    Overview, Pages, Student Portfolios, Employers, Community Partners, Alumni, Roles, Industries, Majors, Menus, Footer
@@ -283,6 +283,7 @@ function cic_settings_hub() {
 			'inquiries' => [ 'Inquiries', 'cic_inquiry_settings_form' ],
 			'email'     => [ 'Email', 'cic_email_settings_page' ],
 			'jobs'      => [ 'Job board feed', 'cic_jobs_settings_page' ],
+			'data'      => [ 'Personal data', 'cic_privacy_settings' ],
 		] + $guides,
 		'Everything that changes how the site works. The events calendar’s settings are with the events, in <a href="' . esc_url( cic_admin_url( 'cic-events', 'calendar' ) ) . '">Events › Calendar and event pages</a>.'
 	);

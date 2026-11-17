@@ -37,6 +37,7 @@ require_once CIC_DIR . 'inc/admin-menu.php';
 require_once CIC_DIR . 'inc/admin-help.php';
 require_once CIC_DIR . 'inc/updater.php';
 require_once CIC_DIR . 'inc/security.php';
+require_once CIC_DIR . 'inc/privacy.php';
 foreach ( [ 'core', 'policies', 'signin', 'files', 'signups', 'seniors', 'external', 'orgs', 'perms', 'invites', 'submissions', 'directory', 'alumni', 'convert', 'actas', 'reports', 'rest', 'manage', 'admin', 'dashboard' ] as $cic_part ) {
 	require_once CIC_DIR . 'inc/accounts/' . $cic_part . '.php';
 }
@@ -68,7 +69,7 @@ function cic_activate() {
 }
 
 function cic_deactivate() {
-	foreach ( [ 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_mailq', 'cic_acct_daily' ] as $hook ) {
+	foreach ( [ 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_mailq', 'cic_acct_daily', 'cic_adv_refresh', 'cic_jobs_refresh', 'cic_ev_refresh' ] as $hook ) {
 		wp_clear_scheduled_hook( $hook );
 	}
 }
