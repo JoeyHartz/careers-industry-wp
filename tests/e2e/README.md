@@ -25,6 +25,7 @@ They run twice, on the newest WordPress and on the oldest the theme and plugin s
 | `15-convert` | Every page converts to valid blocks, with its live parts kept as numbered sections. A preview saves nothing. A converted page has its headings within a few pixels of the original, its kept parts and questions work, and its snapshot covers the parts among its blocks. Restore puts back the exact original content. Converting every page gives no script errors and no axe problems (light, and dark for five pages); Restore all puts them all back. |
 | `16-privacy` | Export finds a person's account, consent, files, sign-ups, saved jobs, advising request, inquiry, emails and activity by email, without secrets. Erase removes them and keeps the account. Deleting an account removes its advising requests, inquiries and emails. The privacy guide has the plugin's summary. The uninstall setting is off by default and can be toggled; with it off, uninstalling keeps every table, and a dry run lists what it would remove. |
 | `17-scripts` | Every page loads the site script and only its own section file (a page built from blocks: the files of the sections on it; the sign-in page: none). No page misses a section, and the editor has all of them. |
+| `18-layout` | Pages built from blocks share one grid: sections, wide blocks and patterns line up at every width; other blocks start on the left edge; centred stays centred; the editor matches. |
 
 After every run, any PHP notice, warning or error from the theme or plugin in WordPress's debug log fails the run.
 
