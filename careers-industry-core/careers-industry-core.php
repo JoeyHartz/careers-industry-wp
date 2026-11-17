@@ -4,6 +4,7 @@
  * Description:       Accounts, content collections, the job board and events feeds, the advising scheduler and the inquiry form for the Careers & Industry site (Illinois School of Art & Design). Pairs with the Careers & Industry theme.
  * Version:           1.5.1
  * Requires at least: 6.6
+ * Tested up to:      7.1
  * Requires PHP:      8.0
  * Author:            Industry Relations & Careers, School of Art & Design
  * License:           GPL-2.0-or-later

@@ -39,7 +39,8 @@ services:
       - /var/lib/mysql
 
   wordpress:
-    image: wordpress:6.8-php8.1-apache
+    # the newest WordPress unless WP_IMAGE picks another (the e2e workflow also tests the oldest the theme and plugin support)
+    image: ${WP_IMAGE:-wordpress:php8.3-apache}
     depends_on:
       db:
         condition: service_healthy
@@ -50,7 +51,7 @@ services:
 
   # One-off WP-CLI commands: docker compose -f tests/e2e/docker-compose.yml run --rm cli <command>
   cli:
-    image: wordpress:cli-php8.1
+    image: ${CLI_IMAGE:-wordpress:cli-php8.3}
     profiles: ["cli"]
     user: "33:33" # the web server's www-data, so files WP-CLI writes are the site's own
     depends_on:

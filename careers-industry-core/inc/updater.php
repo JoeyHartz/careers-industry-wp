@@ -18,6 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( ! class_exists( 'CI_GitHub_Updater' ) ) {
 	class CI_GitHub_Updater {
 		const DEFAULT_REPO         = 'JoeyHartz/careers-industry-wp';
+		const MIN_WP               = '6.6'; // matches "Requires at least" in style.css and the plugin header (the Checks workflow compares them)
 		private static $registered = [];
 
 		/** $type 'plugin' (id = plugin basename) or 'theme' (id = stylesheet); $asset = zip file name in the release. */
@@ -85,8 +86,11 @@ if ( ! class_exists( 'CI_GitHub_Updater' ) ) {
 						$digests[ $a['url'] ] = strtolower( $m[1] );
 					}
 				}
-				$out = [
+				// the release workflow writes "Tested with WordPress 7.1.4 …" (the newest WordPress the end-to-end tests passed on)
+				$tested = preg_match( '/Tested with WordPress (\d+\.\d+(?:\.\d+)?)/', (string) ( $d['body'] ?? '' ), $tm ) ? $tm[1] : '';
+				$out    = [
 					'version' => ltrim( (string) ( $d['tag_name'] ?? '' ), 'vV' ),
+					'tested'  => $tested,
 					'notes'   => (string) ( $d['body'] ?? '' ),
 					'url'     => (string) ( $d['html_url'] ?? '' ),
 					'date'    => (string) ( $d['published_at'] ?? '' ),
@@ -110,6 +114,7 @@ if ( ! class_exists( 'CI_GitHub_Updater' ) ) {
 				'new_version' => $rel['version'],
 				'package'     => $rel['assets'][ $c['asset'] ],
 				'url'         => $rel['url'],
+				'tested'      => (string) ( $rel['tested'] ?? '' ),
 			];
 		}
 
@@ -131,7 +136,8 @@ if ( ! class_exists( 'CI_GitHub_Updater' ) ) {
 					'package'      => $u ? $u['package'] : '',
 					'icons'        => [],
 					'banners'      => [],
-					'tested'       => '',
+					'tested'       => $u ? $u['tested'] : '',
+					'requires'     => self::MIN_WP,
 					'requires_php' => '8.0',
 				];
 				if ( $u ) {
@@ -157,6 +163,8 @@ if ( ! class_exists( 'CI_GitHub_Updater' ) ) {
 					'new_version'  => $u ? $u['new_version'] : $c['version'],
 					'url'          => $u ? $u['url'] : '',
 					'package'      => $u ? $u['package'] : '',
+					'tested'       => $u ? $u['tested'] : '',
+					'requires'     => self::MIN_WP,
 					'requires_php' => '8.0',
 				];
 				if ( $u ) {
@@ -243,6 +251,8 @@ if ( ! class_exists( 'CI_GitHub_Updater' ) ) {
 					'slug'          => dirname( $c['id'] ),
 					'version'       => $rel['version'],
 					'last_updated'  => $rel['date'],
+					'tested'        => (string) ( $rel['tested'] ?? '' ),
+					'requires'      => self::MIN_WP,
 					'requires_php'  => '8.0',
 					'sections'      => [ 'changelog' => wpautop( esc_html( $rel['notes'] ?: 'See the release on GitHub.' ) ) ],
 					'download_link' => $rel['assets'][ $c['asset'] ] ?? '',

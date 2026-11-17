@@ -16,7 +16,7 @@ Industry Relations & Careers, School of Art & Design, University of Illinois Urb
 3. Push to `main`.
 
 The **Release** GitHub Action then does the rest. It first runs the Checks workflow (PHP syntax on 8.0 and 8.3, `dev/checks.php`, the WordPress coding and security standards, and `npm audit`/`composer audit` for known vulnerabilities) and the end-to-end tests (`tests/e2e`: the theme and plugin in a real WordPress, including the security tests); if any fail, nothing is released:
-- stamps that version into the theme and plugin
+- stamps that version into the theme and plugin, with `Tested up to` set to the newest WordPress the tests passed on (Dashboard › Updates shows it as the compatibility)
 - checks the PHP
 - builds the two zips
 - publishes release `v1.1.1`
