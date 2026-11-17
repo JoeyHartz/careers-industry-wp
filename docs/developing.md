@@ -53,6 +53,11 @@ The sample events and job listings in `site.js` are only used when the plugin is
 - The inserter offers the features in `ci_feature_list()` (`inc/convert-features.php`, passed as `CI_ED.features`): variations with `{ s, c: true }`. The whole-section variations stay registered with an empty scope, so whole sections already on pages still show and edit.
 - Fresh sites still start with pages made of sections (the original design, and the reference the tests and the converter compare against); **Convert all** on Appearance › Convert pages turns them into blocks.
 
+## Motion on blocks (1.32.0)
+
+- `setupMotion(root)` in site.js runs on pages built from blocks, before reveals and widgets. It gives block styles the markup the site's own effects use: `.ln` lines and the swash (Rising headline, `.ci-hero h1`), the path meter (`#pnum`, `#rail`, `.chapter`: Year by year, or split columns holding `.ci-chapter` groups), `.stack .scard` (Stack on scroll, or `.ci-ways` with "commitment N of 5"), `.timeline` (Timeline), `.marquee` (Marquee), the steps line (`.ci-steps-live`), `data-count` (Big number), the orb and quarter circle (`.ci-shapes`, `.ci-expo-banner`), `art()` for placeholder images, and data-reveal / `.magnetic` on split bodies and buttons. The saved blocks never change.
+- `updatePath()`, `setChapter()`, the stacking and steps parts of `onScroll()` and `setupReveals()` work on these as on the original sections. Styles are in `CI_BLOCK_STYLES`; the floating shapes are the `ciShapes` block option.
+
 ## Page snapshots
 
 `inc/snapshot.php`. A capture opens the page with `?ci_snapshot=<nonce>`; `site.js` posts what it drew (the whole `<main>`, or each section's place on a page built from blocks, as `mounts`). It's printed only while it matches the page (`ci_snapshot_sig()`).

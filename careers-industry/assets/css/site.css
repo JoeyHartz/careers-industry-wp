@@ -405,6 +405,7 @@ i, em { font-style: italic; }
 /* the home hero as blocks: spaced as the site draws it (.hero's grid gap), its three lines as tall as the .ln lines */
 .ci-hero > *, .ci-hero > .hero-foot > * { margin-block: 0 !important; }
 .ci-hero h1 { line-height: 1.13; }
+.ci-hero h1.ci-rising { line-height: .9; } /* its lines are .ln spans now, spaced as the site's hero */
 .ci-hero h1 strong { font-weight: 800; }
 .ci-hero h1 em { font-style: italic; font-weight: 500; color: var(--orange-ink); }
 /* the home dates as blocks: the heading spaced as .dates-head, the arrows (in the feature) back on its row */
@@ -522,8 +523,10 @@ i, em { font-style: italic; }
 .tab-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 24px; animation: fadeUp .4s var(--ease); }
 .tab-panel div { padding: 9px 0; border-top: var(--rule-hair) solid currentColor; }
 .expo { background: var(--navy); color: var(--on-navy); border-radius: var(--radius-lg); padding: clamp(22px, 3vw, 36px); display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: flex-end; overflow: hidden; position: relative; }
-.expo .orb { position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%; background: var(--orange); opacity: .9; animation: bob 7s ease-in-out infinite; }
-.expo .q { position: absolute; right: 90px; bottom: -40px; width: 120px; height: 120px; background: var(--navy-2); border-radius: 0 100% 0 0; animation: bob 9s ease-in-out infinite reverse; }
+.ci-shapes { position: relative; overflow: hidden; isolation: isolate; }
+.ci-shapes > :not(.orb, .q) { position: relative; z-index: 1; }
+:is(.expo, .ci-shapes) .orb { position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%; background: var(--orange); opacity: .9; animation: bob 7s ease-in-out infinite; }
+:is(.expo, .ci-shapes) .q { position: absolute; right: 90px; bottom: -40px; width: 120px; height: 120px; background: var(--navy-2); border-radius: 0 100% 0 0; animation: bob 9s ease-in-out infinite reverse; }
 @keyframes bob { 50% { transform: translate(-14px, 12px) rotate(8deg); } }
 .expo > *:not(.orb):not(.q) { position: relative; }
 .month { font: 700 13px/1 var(--sans); letter-spacing: .14em; color: var(--orange-ink); padding: 26px 0 8px; }
@@ -598,7 +601,7 @@ i, em { font-style: italic; }
 @media (max-width: 520px) { .prog .roles { grid-template-columns: minmax(0, 1fr); } }
 
 /* partners */
-.timeline { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; padding-top: 34px; }
+.timeline { position: relative; display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 16px; padding-top: 34px; }
 .timeline .tl { position: absolute; left: 0; right: 0; top: 10px; height: 4px; background: var(--rule); }
 .timeline .tl span { position: absolute; inset: 0; background: var(--ink); transform-origin: left; transform: scaleX(0); transition: transform 1.6s var(--ease); }
 .timeline.go .tl span { transform: scaleX(1); }

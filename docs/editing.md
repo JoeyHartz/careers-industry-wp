@@ -18,6 +18,16 @@ Any page can be built in the block editor from WordPress's own blocks, in the si
 
 - **Patterns:** in the block inserter, the **Patterns** tab has **Careers & Industry** (page heading, pinned-heading section, cards, tiles, navy band, questions, facts, steps, rows, promo, tiers, image and text, callout) and **Careers & Industry: whole pages** (landing page, simple page). Start a new page with **Page heading**: it shows the page title big, with breadcrumbs, a label and an intro.
 - **Every section as a pattern (1.31.0):** the **Patterns** tab also has one group per page (**Careers & Industry: Home**, **…: Internships for Credit**, **…: Event pages** and so on) with every section of the site as a pattern: its heading, text, lists, cards and buttons as ordinary blocks, and a feature where it shows something live. Insert one as a starting point, then change, move or delete anything in it. The numbers (2.1, 01) are the ones it has on its own page; change or delete them.
+- **Motion (1.32.0):** the site's movement comes from block styles, so it stays on standard blocks you can edit. Choose them in a block's **Styles**:
+  - **Heading › Rising headline**: each line rises in; italic text gets the orange swash underline. Put each line on its own line (Shift+Enter).
+  - **Columns › Year by year**: the pinned-heading layout where the left column shows a big step number, its label, a progress rail and buttons for each step, following the groups in the right column (each group's eyebrow, like "01 · First year", names its step).
+  - **Group › Stack on scroll**: the cards inside stack as you scroll, smallest first. A card whose eyebrow ends "commitment 3 of 5" shows the commitment bar.
+  - **List › Timeline**: each item, written "**when** **step** text", becomes a step on a line that draws when it comes into view.
+  - **List › Marquee**: the items scroll across the page.
+  - **List › Big numbered steps** draws a line down its numbers and lights each one as you scroll; **Paragraph › Big number** counts up to its figure ("30+", "3.3").
+  - **Advanced › Floating shapes** (on a group) adds the Expo's drifting orange circle and quarter circle; **Reveal on scroll** and **Magnetic** are there too.
+  - Placeholder images show the site's drawn artwork until you replace them with a photo.
+  - The editor shows the still version; the motion plays on the page, and not for visitors who turn motion off. Pages converted before 1.32.0 get it back on their own.
 - **Styles:** select a block and open **Styles** in its sidebar. Buttons: Navy, Orange, Light (on navy), Big, Chip. Text: Eyebrow, Lede, Muted, Small, Big number. Headings: Display, Section, Aside, Card title, Orange italics, Outline. Groups: Section, Card, Navy card, Orange card, Tint card, Callout, Promo, Navy panel, Navy band, Note, Tile, Ruled, Orange shadow, Lift on hover. Columns: Split (pinned heading). Lists: Rows, Pills, Numbered, Checklist. Details: FAQ.
 - **Colors, sizes, spacing and shadows** are the design system's only (no custom values), and follow light and dark mode.
 - **Motion:** each block's **Advanced** panel has **Reveal on scroll**; buttons also have **Magnetic** and **No arrow**.
