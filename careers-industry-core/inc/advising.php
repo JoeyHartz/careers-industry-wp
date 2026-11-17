@@ -730,6 +730,25 @@ $h .= '<tr><td style="padding:8px 12px 8px 0;font-size:12px;letter-spacing:.1em;
 }
 
 /** Placeholders every advising email can use. */
+/** The details table as it looks in a real email, for the preview on Settings › Email. */
+function cic_adv_sample_details() {
+	$start = strtotime( 'next tuesday 9:00', time() );
+	return cic_email_block(
+		cic_adv_details_html(
+			[
+				'name'   => 'Ada Student',
+				'email'  => 'astudent2@illinois.edu',
+				'major'  => 'Industrial Design',
+				'year'   => 'Junior',
+				'topic'  => 'Portfolio',
+				'format' => 'in-person',
+				'notes'  => 'I’d like feedback on my capstone project.',
+				'start'  => $start,
+				'end'    => $start + 30 * MINUTE_IN_SECONDS,
+			]
+		)
+	);
+}
 function cic_adv_mail_vars( $r ) {
 	$tz = cic_adv_tz();
 	return [
@@ -767,7 +786,7 @@ cic_email_def(
 			'start'        => 'Tue Dec 1, 9:00 am',
 			'when'         => 'Tuesday, December 1, 9 am–9:30 am (Central)',
 			'expiry'       => '48',
-			'details'      => 'When: Tuesday, December 1, 9 am–9:30 am (Central) · Student: Ada Student · Topic: Portfolio',
+			'details'      => 'cic_adv_sample_details',
 			'confirm_url'  => home_url( '/?cic_adv=confirm' ),
 			'decline_url'  => home_url( '/?cic_adv=decline' ),
 			'requests_url' => admin_url( 'admin.php?page=cic-advising#requests' ),
@@ -796,7 +815,7 @@ cic_email_def(
 			'name'       => 'Ada Student',
 			'adviser'    => 'Joey Hartz',
 			'when'       => 'Tuesday, December 1, 9 am–9:30 am (Central)',
-			'details'    => 'When: Tuesday, December 1, 9 am–9:30 am (Central) · Student: Ada Student · Topic: Portfolio',
+			'details'    => 'cic_adv_sample_details',
 			'cancel_url' => home_url( '/?cic_adv=cancel' ),
 		],
 	]
@@ -844,7 +863,7 @@ cic_email_def(
 			'adviser'    => 'Joey Hartz',
 			'start'      => 'Tue Dec 1, 9:00 am',
 			'when'       => 'Tuesday, December 1, 9 am–9:30 am (Central)',
-			'details'    => 'When: Tuesday, December 1, 9 am–9:30 am (Central) · Student: Ada Student · Topic: Portfolio',
+			'details'    => 'cic_adv_sample_details',
 			'join'       => 'Join: https://illinois.zoom.us/j/123456789',
 			'cancel_url' => home_url( '/?cic_adv=cancel' ),
 		],
@@ -868,7 +887,7 @@ cic_email_def(
 			'name'    => 'Ada Student',
 			'start'   => 'Tue Dec 1, 9:00 am',
 			'when'    => 'Tuesday, December 1, 9 am–9:30 am (Central)',
-			'details' => 'When: Tuesday, December 1, 9 am–9:30 am (Central) · Student: Ada Student · Topic: Portfolio',
+			'details' => 'cic_adv_sample_details',
 		],
 	]
 );
@@ -890,7 +909,7 @@ cic_email_def(
 			'name'    => 'Ada Student',
 			'start'   => 'Tue Dec 1, 9:00 am',
 			'when'    => 'Tuesday, December 1, 9 am–9:30 am (Central)',
-			'details' => 'When: Tuesday, December 1, 9 am–9:30 am (Central) · Student: Ada Student · Topic: Portfolio',
+			'details' => 'cic_adv_sample_details',
 		],
 	]
 );
@@ -1017,7 +1036,7 @@ cic_email_def(
 			'name'    => 'Ada Student',
 			'start'   => 'Tue Dec 1, 9:00 am',
 			'when'    => 'Tuesday, December 1, 9 am–9:30 am (Central)',
-			'details' => 'When: Tuesday, December 1, 9 am–9:30 am (Central) · Student: Ada Student · Topic: Portfolio',
+			'details' => 'cic_adv_sample_details',
 		],
 	]
 );
@@ -1072,7 +1091,7 @@ cic_email_def(
 			'name'    => 'Ada Student',
 			'start'   => 'Tue Dec 1, 9:00 am',
 			'when'    => 'Tuesday, December 1, 9 am–9:30 am (Central)',
-			'details' => 'When: Tuesday, December 1, 9 am–9:30 am (Central) · Student: Ada Student · Topic: Portfolio',
+			'details' => 'cic_adv_sample_details',
 		],
 	]
 );
@@ -1094,7 +1113,7 @@ cic_email_def(
 			'name'    => 'Ada Student',
 			'start'   => 'Tue Dec 1, 9:00 am',
 			'when'    => 'Tuesday, December 1, 9 am–9:30 am (Central)',
-			'details' => 'When: Tuesday, December 1, 9 am–9:30 am (Central) · Student: Ada Student · Topic: Portfolio',
+			'details' => 'cic_adv_sample_details',
 		],
 	]
 );

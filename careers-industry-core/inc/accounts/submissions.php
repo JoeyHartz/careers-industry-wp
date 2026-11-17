@@ -265,8 +265,59 @@ function cic_job_fields( WP_REST_Request $q ) {
 	}
 	return [ $f, $e ];
 }
-function cic_notify_ir( $subject, $html ) {
-	cic_mail( function_exists( 'cic_adv_opts' ) ? cic_adv_opts()['notify'] : get_option( 'admin_email' ), $subject, $html . cic_mail_button( admin_url( 'admin.php?page=cic-accounts' ), 'Review it', true ) );
+cic_email_def(
+	'job_to_review',
+	[
+		'group'   => 'Jobs & proposals',
+		'label'   => 'New job to review (to you)',
+		'to'      => 'Industry Relations (Notifications › Jobs and proposals)',
+		'subject' => 'Job to review: {title}, {company}',
+		'body'    => "# New job to review\n\n{name} submitted **{title}** at {company} ({location}).\n\n[Review it]({review_url})",
+		'vars'    => [
+			'name'       => 'Who submitted it',
+			'title'      => 'The job title',
+			'company'    => 'The company',
+			'location'   => 'Where the job is',
+			'review_url' => 'The review queue',
+		],
+		'sample'  => [
+			'name'       => 'Jordan Lee',
+			'title'      => 'Industrial Design Intern',
+			'company'    => 'Acme Design',
+			'location'   => 'Chicago, IL',
+			'review_url' => admin_url( 'admin.php?page=cic-accounts' ),
+		],
+	]
+);
+cic_email_def(
+	'job_proposal_to_review',
+	[
+		'group'   => 'Jobs & proposals',
+		'label'   => 'New proposal to review (to you)',
+		'to'      => 'Industry Relations (Notifications › Jobs and proposals)',
+		'subject' => '{kind} to review: {title}',
+		'body'    => "# New {kind_lower}\n\n{name} submitted **{title}**.\n\n{details}\n\n[Review it]({review_url})",
+		'vars'    => [
+			'kind'       => 'What it is (Upcoming event, Event idea or proposal, Sponsored project idea)',
+			'kind_lower' => 'The same, in lower case',
+			'name'       => 'Who submitted it',
+			'title'      => 'Its title',
+			'details'    => 'The start of what they wrote (up to 80 words)',
+			'review_url' => 'The review queue',
+		],
+		'sample'  => [
+			'kind'       => 'Sponsored project idea',
+			'kind_lower' => 'sponsored project idea',
+			'name'       => 'Jordan Lee',
+			'title'      => 'Packaging for a compostable coffee pod',
+			'details'    => 'A semester project for junior ID students: research, concepts and a final model.',
+			'review_url' => admin_url( 'admin.php?page=cic-accounts' ),
+		],
+	]
+);
+/** Tell Industry Relations about a new submission: one of the emails above, with the review link. */
+function cic_notify_ir( $id, $vars ) {
+	cic_email( $id, cic_notify_to( 'submissions' ), $vars + [ 'review_url' => admin_url( 'admin.php?page=cic-accounts' ) ] );
 }
 
 add_action(
@@ -313,7 +364,15 @@ add_action(
 					update_post_meta( $pid, 'cic_status', 'pending' );
 					cic_log( 'job_submitted', $uid, $f['title'] . ' · ' . $f['company'] );
 					$u = wp_get_current_user();
-					cic_notify_ir( 'Job to review: ' . $f['title'] . ', ' . $f['company'], cic_mail_h( 'New job to review' ) . cic_mail_p( esc_html( $u->display_name ) . ' submitted <b>' . esc_html( $f['title'] ) . '</b> at ' . esc_html( $f['company'] ) . ' (' . esc_html( $f['location'] ) . ').' ) );
+					cic_notify_ir(
+						'job_to_review',
+						[
+							'name'     => $u->display_name,
+							'title'    => $f['title'],
+							'company'  => $f['company'],
+							'location' => $f['location'],
+						]
+					);
 					return cic_ok( $uid );
 				},
 			]
@@ -399,7 +458,16 @@ add_action(
 					update_post_meta( $pid, 'cic_status', 'pending' );
 					cic_log( 'proposal_submitted', $uid, CIC_PROP_KINDS[ $kind ] . ': ' . $f['title'] );
 					$u = wp_get_current_user();
-					cic_notify_ir( CIC_PROP_KINDS[ $kind ] . ' to review: ' . $f['title'], cic_mail_h( 'New ' . strtolower( CIC_PROP_KINDS[ $kind ] ) ) . cic_mail_p( esc_html( $u->display_name ) . ' submitted <b>' . esc_html( $f['title'] ) . '</b>.' ) . '<p style="margin:0 0 12px;padding:12px;background:#F8F6F2;white-space:pre-wrap;">' . esc_html( wp_trim_words( $f['details'], 80, '…' ) ) . '</p>' );
+					cic_notify_ir(
+						'job_proposal_to_review',
+						[
+							'kind'       => CIC_PROP_KINDS[ $kind ],
+							'kind_lower' => strtolower( CIC_PROP_KINDS[ $kind ] ),
+							'name'       => $u->display_name,
+							'title'      => $f['title'],
+							'details'    => cic_email_note( wp_trim_words( $f['details'], 80, '…' ) ),
+						]
+					);
 					return cic_ok( $uid );
 				},
 			]
@@ -429,6 +497,94 @@ add_action(
 );
 
 /* ---------- Administrator decisions ---------- */
+cic_email_def(
+	'job_live',
+	[
+		'group'   => 'Jobs & proposals',
+		'label'   => 'Job approved (live)',
+		'to'      => 'Whoever submitted the job',
+		'subject' => 'Your job is live: {title}',
+		'body'    => "# Your job is live\n\n**{title}** is now on the Careers & Industry job board for ID and GD students{until}. You can close it from your account any time.\n\n{note}\n\n[See the job board]({jobs_url}) [Your account]({account_url})",
+		'vars'    => [
+			'title'       => 'The job title',
+			'until'       => '“, until its apply-by date” when it has one, or nothing',
+			'note'        => 'Your note, if you wrote one',
+			'account_url' => 'Their account page',
+			'jobs_url'    => 'The job board',
+		],
+		'sample'  => [
+			'title'       => 'Industrial Design Intern',
+			'until'       => ', until its apply-by date',
+			'note'        => 'We tidied up the title a little.',
+			'account_url' => home_url( '/account/' ),
+			'jobs_url'    => home_url( '/jobs/' ),
+		],
+	]
+);
+cic_email_def(
+	'job_declined',
+	[
+		'group'   => 'Jobs & proposals',
+		'label'   => 'Job declined',
+		'to'      => 'Whoever submitted the job',
+		'subject' => 'About the job you submitted: {title}',
+		'body'    => "# About the job you submitted\n\nWe weren’t able to post **{title}** on the job board.\n\n{note}\n\n[Your account]({account_url})",
+		'vars'    => [
+			'title'       => 'The job title',
+			'note'        => 'Your note, if you wrote one',
+			'account_url' => 'Their account page',
+		],
+		'sample'  => [
+			'title'       => 'Industrial Design Intern',
+			'note'        => 'We only post paid positions.',
+			'account_url' => home_url( '/account/' ),
+		],
+	]
+);
+cic_email_def(
+	'job_proposal_accepted',
+	[
+		'group'   => 'Jobs & proposals',
+		'label'   => 'Proposal accepted',
+		'to'      => 'Whoever submitted the event or project',
+		'subject' => 'Accepted: {title}',
+		'body'    => "# Your {kind} was accepted\n\nThanks for submitting **{title}**. Industry Relations will be in touch about next steps.\n\n{note}\n\n[Your account]({account_url})",
+		'vars'    => [
+			'kind'        => 'What it is, in lower case (upcoming event, event idea or proposal, sponsored project idea)',
+			'title'       => 'Its title',
+			'note'        => 'Your note, if you wrote one',
+			'account_url' => 'Their account page',
+		],
+		'sample'  => [
+			'kind'        => 'sponsored project idea',
+			'title'       => 'Packaging for a compostable coffee pod',
+			'note'        => 'We’d love to run this in the spring.',
+			'account_url' => home_url( '/account/' ),
+		],
+	]
+);
+cic_email_def(
+	'job_proposal_declined',
+	[
+		'group'   => 'Jobs & proposals',
+		'label'   => 'Proposal declined',
+		'to'      => 'Whoever submitted the event or project',
+		'subject' => 'About your {kind}: {title}',
+		'body'    => "# About your {kind}\n\nThanks for submitting **{title}**. We aren’t able to take it forward right now.\n\n{note}\n\n[Your account]({account_url})",
+		'vars'    => [
+			'kind'        => 'What it is, in lower case (upcoming event, event idea or proposal, sponsored project idea)',
+			'title'       => 'Its title',
+			'note'        => 'Your note, if you wrote one',
+			'account_url' => 'Their account page',
+		],
+		'sample'  => [
+			'kind'        => 'sponsored project idea',
+			'title'       => 'Packaging for a compostable coffee pod',
+			'note'        => 'Our studios are full this year.',
+			'account_url' => home_url( '/account/' ),
+		],
+	]
+);
 /** Approve (go live / accept) or decline a job or proposal, with an optional note the submitter sees. $edits updates job fields first. */
 function cic_sub_decide( $pid, $approve, $note = '', $edits = [] ) {
 	$p = get_post( $pid );
@@ -466,19 +622,20 @@ function cic_sub_decide( $pid, $approve, $note = '', $edits = [] ) {
 	if ( ! $u || $status === 'closed' ) {
 		return true;
 	}
-	$t = esc_html( cic_ptitle( $pid ) );
+	$vars = [
+		'title'       => cic_ptitle( $pid ),
+		'note'        => cic_email_note( $note ),
+		'account_url' => cic_account_url(),
+	];
 	if ( $job ) {
-		$subj = $approve ? 'Your job is live: ' . cic_ptitle( $pid ) : 'About the job you submitted: ' . cic_ptitle( $pid );
-		$body = $approve ? cic_mail_h( 'Your job is live' ) . cic_mail_p( '<b>' . $t . '</b> is now on the Careers &amp; Industry job board for ID and GD students' . ( get_post_meta( $pid, 'cic_apply_by', true ) ? ', until its apply-by date' : '' ) . '. You can close it from your account any time.' )
-			: cic_mail_h( 'About the job you submitted' ) . cic_mail_p( 'We weren’t able to post <b>' . $t . '</b> on the job board.' );
-		$btn  = $approve ? cic_mail_button( function_exists( 'ci_page_url' ) ? ci_page_url( 'jobs' ) : home_url( '/jobs/' ), 'See the job board', true ) : '';
+		$vars += [
+			'until'    => get_post_meta( $pid, 'cic_apply_by', true ) ? ', until its apply-by date' : '',
+			'jobs_url' => function_exists( 'ci_page_url' ) ? ci_page_url( 'jobs' ) : home_url( '/jobs/' ),
+		];
+		cic_email( $approve ? 'job_live' : 'job_declined', $u->user_email, $vars );
 	} else {
-		$kind = strtolower( CIC_PROP_KINDS[ get_post_meta( $pid, 'cic_kind', true ) ] ?? 'proposal' );
-		$subj = ( $approve ? 'Accepted: ' : 'About your ' . $kind . ': ' ) . cic_ptitle( $pid );
-		$body = $approve ? cic_mail_h( 'Your ' . $kind . ' was accepted' ) . cic_mail_p( 'Thanks for submitting <b>' . $t . '</b>. Industry Relations will be in touch about next steps.' )
-			: cic_mail_h( 'About your ' . $kind ) . cic_mail_p( 'Thanks for submitting <b>' . $t . '</b>. We aren’t able to take it forward right now.' );
-		$btn  = '';
+		$vars['kind'] = strtolower( CIC_PROP_KINDS[ get_post_meta( $pid, 'cic_kind', true ) ] ?? 'proposal' );
+		cic_email( $approve ? 'job_proposal_accepted' : 'job_proposal_declined', $u->user_email, $vars );
 	}
-	cic_mail( $u->user_email, $subj, $body . ( $note ? '<p style="margin:0 0 12px;padding:12px;background:#F8F6F2;white-space:pre-wrap;">' . esc_html( $note ) . '</p>' : '' ) . $btn . cic_mail_button( cic_account_url(), 'Your account' ) );
 	return true;
 }

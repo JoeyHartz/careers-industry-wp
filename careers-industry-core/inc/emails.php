@@ -216,7 +216,16 @@ add_action(
 			[
 				'type'              => 'array',
 				'default'           => [],
-				'sanitize_callback' => fn( $v ) => array_map( fn( $e ) => is_email( trim( (string) $e ) ) ? sanitize_email( $e ) : '', array_intersect_key( (array) $v, [ 'accounts' => 1, 'submissions' => 1 ] ) ),
+				'sanitize_callback' => fn( $v ) => array_map(
+					fn( $e ) => is_email( trim( (string) $e ) ) ? sanitize_email( $e ) : '',
+					array_intersect_key(
+						(array) $v,
+						[
+							'accounts'    => 1,
+							'submissions' => 1,
+						]
+					)
+				),
 			]
 		);
 		// one email's edit form: save, preview, send a test, or go back to the original
@@ -234,6 +243,7 @@ add_action(
 		$back = add_query_arg( 'email', $id, cic_admin_url( 'cic-settings', 'email' ) );
 		$uid  = get_current_user_id();
 		if ( $act === 'reset' ) {
+			delete_transient( 'cic_email_draft_' . $uid );
 			cic_email_save( $id, '', '' );
 			wp_safe_redirect( add_query_arg( 'msg', 'reset', $back ) );
 			exit;
@@ -245,6 +255,7 @@ add_action(
 			exit;
 		}
 		if ( $act === 'save' ) {
+			delete_transient( 'cic_email_draft_' . $uid );
 			cic_email_save( $id, $sub, $body );
 			wp_safe_redirect( add_query_arg( 'msg', 'saved', $back ) );
 			exit;
@@ -267,7 +278,9 @@ function cic_email_sample_vars( $id ) {
 	$d    = cic_email_defs()[ $id ];
 	$vars = [];
 	foreach ( (array) $d['sample'] as $k => $v ) {
-		if ( is_array( $v ) ) {
+		if ( is_string( $v ) && strpos( $v, 'cic_' ) === 0 && function_exists( $v ) ) {
+			$vars[ $k ] = $v(); // a sample made by a function (e.g. a real details table), called only for the preview
+		} elseif ( is_array( $v ) ) {
 			$vars[ $k ] = $v;
 		} elseif ( preg_match( '/^\s*\{' . preg_quote( $k, '/' ) . '\}\s*$/m', $d['body'] ) ) {
 			$vars[ $k ] = strpos( (string) $v, '<' ) !== false ? cic_email_block( wp_kses_post( $v ) ) : cic_email_note( $v );
@@ -298,7 +311,7 @@ function cic_email_settings_page() {
 	echo '<tr><th scope="row">Emails come from</th><td><input type="text" name="cic_mail_from[name]" value="' . esc_attr( $f['name'] ?? '' ) . '" placeholder="Name, Industry Relations" class="regular-text" aria-label="From name"> <input type="email" name="cic_mail_from[email]" value="' . esc_attr( $f['email'] ?? '' ) . '" placeholder="netid@illinois.edu" class="regular-text" aria-label="From address"><p class="description">For the emails below about advising, accounts, invitations and inquiries. Sign-in emails (codes, verification, resets) and WordPress’s own emails use your SMTP plugin’s address. It must be an address your mail relay may send as; leave it empty to use the SMTP plugin’s address for everything.</p></td></tr>';
 	echo '</table><h2 class="title">Who gets notified</h2><p class="description" style="max-width:760px">Alerts to Industry Relations. Empty: the advising address (' . esc_html( $adv ) . ', set in <a href="' . esc_url( cic_admin_url( 'cic-settings', 'advising' ) ) . '">Settings › Advising</a>), as before.</p><table class="form-table" role="presentation">';
 	foreach ( [
-		'accounts'    => [ 'New accounts to review', 'A NetID student or faculty member asks for an account.' ],
+		'accounts'    => [ 'New accounts to review', 'A NetID student or faculty member asks for an account, a partner or alumnus finishes signing up, or someone asks to join an employer as a partner.' ],
 		'submissions' => [ 'Jobs and proposals to review', 'A partner, alumnus or faculty member submits a job, an event or a project.' ],
 	] as $k => [ $label, $help ] ) {
 		echo '<tr><th scope="row"><label for="cic-notify-' . esc_attr( $k ) . '">' . esc_html( $label ) . '</label></th><td><input type="email" id="cic-notify-' . esc_attr( $k ) . '" name="cic_notify[' . esc_attr( $k ) . ']" value="' . esc_attr( $n[ $k ] ?? '' ) . '" placeholder="' . esc_attr( $adv ) . '" class="regular-text"><p class="description">' . esc_html( $help ) . '</p></td></tr>';
@@ -334,12 +347,13 @@ function cic_email_settings_page() {
 }
 
 function cic_email_edit_page( $id ) {
-	$d     = cic_email_defs()[ $id ];
-	$draft = get_transient( 'cic_email_draft_' . get_current_user_id() );
-	$msg   = sanitize_key( wp_unslash( $_GET['msg'] ?? '' ) );
+	$d              = cic_email_defs()[ $id ];
+	$draft          = get_transient( 'cic_email_draft_' . get_current_user_id() );
+	$msg            = sanitize_key( wp_unslash( $_GET['msg'] ?? '' ) );
 	[ $sub, $body ] = cic_email_text( $id );
-	$err   = '';
-	if ( $msg === 'draft' && is_array( $draft ) && $draft[0] === $id ) {
+	$err            = '';
+	// after a preview, a test or a refused save, the form keeps the wording being worked on (not yet saved)
+	if ( in_array( $msg, [ 'draft', 'sent', 'notsent' ], true ) && is_array( $draft ) && $draft[0] === $id ) {
 		[ , $sub, $body, $err ] = $draft;
 	}
 	$edited = isset( cic_email_saved()[ $id ] );
@@ -351,6 +365,9 @@ function cic_email_edit_page( $id ) {
 		'sent'    => [ 'success', 'Test sent to ' . wp_get_current_user()->user_email . ', with example details filled in.' ],
 		'notsent' => [ 'error', 'The test couldn’t be sent. Check the site’s email setup (Dashboard › Health).' ],
 	];
+	if ( in_array( $msg, [ 'draft', 'sent' ], true ) && ! $err ) {
+		echo '<div class="notice notice-info inline"><p>These changes aren’t saved yet. Press <b>Save</b> to use them.</p></div>';
+	}
 	if ( $err ) {
 		echo '<div class="notice notice-error inline"><p>' . esc_html( $err ) . ' Not saved.</p></div>';
 	} elseif ( isset( $notes[ $msg ] ) ) {

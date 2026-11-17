@@ -9,6 +9,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /* ---------- Administrators ---------- */
+cic_email_def(
+	'admin_added',
+	[
+		'group'   => 'Accounts',
+		'label'   => 'Made an Administrator',
+		'to'      => 'Someone you make an Administrator',
+		'subject' => 'You’re now an Administrator on Careers & Industry',
+		'body'    => "# You’re an Administrator\n\n{by} made you an Administrator of the Careers & Industry site. Sign in with your Illinois NetID.\n\n[Sign in with NetID]({signin_url})",
+		'vars'    => [
+			'by'         => 'The Administrator who added them',
+			'signin_url' => 'The NetID sign-in link',
+		],
+		'sample'  => [
+			'by'         => 'Dana Ortiz',
+			'signin_url' => admin_url(),
+		],
+	]
+);
 function cic_admins_actions() {
 	if ( empty( $_POST['cic_adm_do'] ) || ! current_user_can( 'manage_options' ) ) {
 		return '';
@@ -53,7 +71,14 @@ function cic_admins_actions() {
 			update_user_meta( $id, 'cic_status', 'approved' );
 		}
 		cic_log( 'admin_created', $u->ID, 'NetID ' . $netid );
-		cic_mail( $u->user_email, 'You’re now an Administrator on Careers & Industry', '<p style="margin:0 0 10px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">You’re an Administrator</p><p style="margin:0 0 12px;">' . esc_html( wp_get_current_user()->display_name ) . ' made you an Administrator of the Careers &amp; Industry site. Sign in with your Illinois NetID.</p>' . cic_mail_button( cic_netid_login_url( admin_url() ), 'Sign in with NetID', true ) );
+		cic_email(
+			'admin_added',
+			$u->user_email,
+			[
+				'by'         => wp_get_current_user()->display_name,
+				'signin_url' => cic_netid_login_url( admin_url() ),
+			]
+		);
 		return esc_html( $u->display_name ) . ' is now an Administrator. They sign in with their NetID.';
 	}
 	if ( $do === 'remove' ) {

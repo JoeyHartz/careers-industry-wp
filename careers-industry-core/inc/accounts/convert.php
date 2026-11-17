@@ -40,6 +40,25 @@ function cic_seniors( $year = 0 ) {
 	];
 }
 
+cic_email_def(
+	'alumni_welcome',
+	[
+		'group'    => 'Alumni',
+		'label'    => 'Alumni account ready (choose a password)',
+		'to'       => 'A graduating student, at their personal email, when their account becomes an Alumni account',
+		'subject'  => 'Congratulations, {first}: your Careers & Industry alumni account is ready',
+		'body'     => "# Congratulations, {first}.\n\nYour Careers & Industry account is now an Alumni account, with your profile, saved jobs and application tracker. From now on you sign in with this email, not your NetID.\n\nChoose a password to finish. The link works for 14 days; after that, use “Forgot password” on the sign-in page.\n\n[Choose my password]({password_url})\n\n~ As an alum you can mentor students, review portfolios, keep tracking jobs, and show a profile on the Alumni page if you’d like.",
+		'vars'     => [
+			'first'        => 'Their first name',
+			'password_url' => 'The one-time link to choose a password',
+		],
+		'required' => [ 'password_url' ],
+		'sample'   => [
+			'first'        => 'Ada',
+			'password_url' => home_url( '/sign-in/?m=welcome&u=42&t=sample' ),
+		],
+	]
+);
 /** Convert one student. Returns true or WP_Error. */
 function cic_convert_to_alumni( $uid, $by = 'June conversion' ) {
 	$u = get_userdata( $uid );
@@ -111,14 +130,13 @@ function cic_convert_to_alumni( $uid, $by = 'June conversion' ) {
 		cic_signin_url()
 	);
 	$first = $u->first_name ?: $u->display_name;
-	cic_mailq_add(
+	cic_email_queue(
+		'alumni_welcome',
 		$email,
-		'Congratulations, ' . $first . ': your Careers & Industry alumni account is ready',
-		'<p style="margin:0 0 10px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">Congratulations, ' . esc_html( $first ) . '.</p>'
-		. '<p style="margin:0 0 12px;">Your Careers &amp; Industry account is now an Alumni account, with your profile, saved jobs and application tracker. From now on you sign in with this email, not your NetID.</p>'
-		. '<p style="margin:0 0 12px;">Choose a password to finish. The link works for 14 days; after that, use “Forgot password” on the sign-in page.</p>'
-		. cic_mail_button( $link, 'Choose my password', true )
-		. '<p style="margin:12px 0 0;font-size:14px;color:#34476A;">As an alum you can mentor students, review portfolios, keep tracking jobs, and show a profile on the Alumni page if you’d like.</p>'
+		[
+			'first'        => $first,
+			'password_url' => $link,
+		]
 	);
 	cic_log( 'converted', $uid, $by . '. Now signs in with ' . $email );
 	return true;
@@ -196,7 +214,14 @@ function cic_convert_actions() {
 		$n = 0;
 		foreach ( cic_seniors()['missing'] as $u ) {
 			$first = $u->first_name ?: $u->display_name;
-			cic_mailq_add( $u->user_email, 'Add a personal email to keep your Careers & Industry account', '<p style="margin:0 0 10px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">Keep your account after you graduate</p><p style="margin:0 0 12px;">Hi ' . esc_html( $first ) . ', your illinois.edu email and NetID stop working about a year after graduation. Add a personal email so your account becomes an Alumni account in June, with your profile, saved jobs and application tracker.</p>' . cic_mail_button( cic_account_url() . '#profile', 'Add a personal email', true ) );
+			cic_email_queue(
+				'alumni_add_personal_email',
+				$u->user_email,
+				[
+					'first'       => $first,
+					'profile_url' => cic_account_url() . '#profile',
+				]
+			);
 			$n++;
 		}
 		cic_log( 'conversion_reminder', 0, $n . ' reminders queued' );
@@ -265,6 +290,25 @@ function cic_pemail_confirmed( $uid ) {
 	}
 	return strtolower( (string) get_user_meta( $uid, 'cic_pemail_ok', true ) ) === $e;
 }
+cic_email_def(
+	'alumni_confirm_personal_email',
+	[
+		'group'    => 'Alumni',
+		'label'    => 'Confirm personal email',
+		'to'       => 'The personal email a student added to their profile',
+		'subject'  => 'Confirm your personal email for Careers & Industry',
+		'body'     => "{name} added this address as their personal email on their Careers & Industry account. After graduation it becomes how they sign in.\n\nIf that’s you, confirm it. The link works for 7 days. If it isn’t you, ignore this email: nothing changes.\n\n[Confirm my email]({confirm_url})",
+		'vars'     => [
+			'name'        => 'The student’s name',
+			'confirm_url' => 'The confirmation link',
+		],
+		'required' => [ 'confirm_url' ],
+		'sample'   => [
+			'name'        => 'Ada Student',
+			'confirm_url' => home_url( '/?cic_pemail=42&t=sample' ),
+		],
+	]
+);
 function cic_pemail_request( $uid, $email ) {
 	update_user_meta( $uid, 'cic_pemail_ok', '' );
 	if ( ! cic_send_cap( $email, 'pemail', 3, 300 ) ) {
@@ -279,12 +323,13 @@ function cic_pemail_request( $uid, $email ) {
 		],
 		home_url( '/' )
 	);
-	cic_mailq_add(
+	cic_email_queue(
+		'alumni_confirm_personal_email',
 		$email,
-		'Confirm your personal email for Careers & Industry',
-		'<p style="margin:0 0 12px;">' . esc_html( $u->display_name ) . ' added this address as their personal email on their Careers &amp; Industry account. After graduation it becomes how they sign in.</p>'
-		. '<p style="margin:0 0 12px;">If that’s you, confirm it. The link works for 7 days. If it isn’t you, ignore this email: nothing changes.</p>'
-		. cic_mail_button( $url, 'Confirm my email', true )
+		[
+			'name'        => $u->display_name,
+			'confirm_url' => $url,
+		]
 	);
 	cic_log( 'pemail_sent', $uid, $email, $uid );
 }

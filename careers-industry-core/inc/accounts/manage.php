@@ -61,6 +61,32 @@ function cic_me_open_events( $uid ) {
 	return array_slice( $out, 0, 30 );
 }
 
+cic_email_def(
+	'partner_inquiry_followup',
+	[
+		'group'   => 'Partners',
+		'label'   => 'Follow-up to an inquiry (to you)',
+		'to'      => 'Industry Relations (whoever gets inquiries); replies go to the person',
+		'subject' => 'Follow-up: {interest} from {name}',
+		'body'    => "# Follow-up to an inquiry\n\n{name} ({email}) added this to their **{interest}** inquiry from {date}:\n\n{message}\n\n~ Reply to this email to answer them directly. [Open the inquiry]({inquiry_url})",
+		'vars'    => [
+			'name'        => 'Who wrote the follow-up',
+			'email'       => 'Their email',
+			'interest'    => 'What the inquiry was about',
+			'date'        => 'When they sent the inquiry',
+			'message'     => 'Their follow-up',
+			'inquiry_url' => 'The inquiry in WordPress',
+		],
+		'sample'  => [
+			'name'        => 'Jordan Lee',
+			'email'       => 'jordan@acme.example',
+			'interest'    => 'Sponsored projects',
+			'date'        => 'Oct 3',
+			'message'     => 'Just checking in: could we talk about spring timing?',
+			'inquiry_url' => admin_url( 'post.php?post=123&action=edit' ),
+		],
+	]
+);
 add_action(
 	'rest_api_init',
 	function () {
@@ -186,13 +212,17 @@ add_action(
 					];
 					update_post_meta( $id, 'ci_followups', $f );
 					$interest = get_post_meta( $id, 'ci_interest', true ) ?: strtok( get_the_title( $id ), ':' );
-					cic_mail(
+					cic_email(
+						'partner_inquiry_followup',
 						cic_inquiry_recipients(),
-						'Follow-up: ' . $interest . ' from ' . $u->display_name,
-						'<p style="margin:0 0 8px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">Follow-up to an inquiry</p>'
-						. '<p style="margin:0 0 10px;">' . esc_html( $u->display_name ) . ' (' . esc_html( $u->user_email ) . ') added this to their <b>' . esc_html( $interest ) . '</b> inquiry from ' . esc_html( get_the_date( 'M j', $id ) ) . ':</p>'
-						. '<p style="margin:0;padding:14px;background:#F8F6F2;white-space:pre-wrap;">' . esc_html( $msg ) . '</p>'
-						. '<p style="margin:14px 0 0;font-size:13px;color:#34476A;">Reply to this email to answer them directly. <a href="' . esc_url( admin_url( 'post.php?post=' . $id . '&action=edit' ) ) . '">Open the inquiry</a></p>',
+						[
+							'name'        => $u->display_name,
+							'email'       => $u->user_email,
+							'interest'    => $interest,
+							'date'        => get_the_date( 'M j', $id ),
+							'message'     => cic_email_note( $msg ),
+							'inquiry_url' => admin_url( 'post.php?post=' . $id . '&action=edit' ),
+						],
 						[ 'reply_to' => $u->user_email ]
 					);
 					cic_log( 'inquiry_followup', $uid, $interest );
