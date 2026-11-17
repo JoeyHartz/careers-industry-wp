@@ -132,7 +132,7 @@ function ci_render_page_area() {
 	}
 	if ( is_singular() ) {
 		$post = get_queried_object();
-		if ( has_block( 'ci/section', $post ) ) {
+		if ( ci_is_section_page( $post ) ) {
 			return ci_render_view( [ 'view' => ci_current_view() ?: 'home' ] );
 		}
 		if ( has_block( 'ci/view', $post ) ) { // the account, sign-in and join pages: their app draws the page
@@ -151,8 +151,11 @@ function ci_render_page_area() {
 			$eyebrow = is_page() && $post->post_parent ? ci_plain( get_the_title( $post->post_parent ) ) : ( is_singular( 'post' ) ? get_the_date() : '' );
 			$head    = ci_phead( $eyebrow, ci_plain( get_the_title( $post ) ), $lede );
 		}
-		$view = function_exists( 'ci_view_for_page' ) ? ci_view_for_page( $post->ID ) : '';
-		return '<main id="view" class="ci-native" data-view="' . esc_attr( $view ) . '" tabindex="-1">' . $head . do_blocks( '<!-- wp:post-content {"layout":{"type":"constrained"}} /-->' ) . '</main>';
+		$view                        = function_exists( 'ci_view_for_page' ) ? ci_view_for_page( $post->ID ) : '';
+		$GLOBALS['ci_native_render'] = true; // sections among the blocks print a place for site.js to draw them
+		$body                        = do_blocks( '<!-- wp:post-content {"layout":{"type":"constrained"}} /-->' );
+		$GLOBALS['ci_native_render'] = false;
+		return '<main id="view" class="ci-native" data-view="' . esc_attr( $view ) . '" tabindex="-1">' . $head . $body . '</main>';
 	}
 	// Archives / blog index
 	$o = '<main id="view" class="ci-generic" tabindex="-1">' . ci_phead( '', is_home() ? 'News' : wp_strip_all_tags( get_the_archive_title() ) ) . '<div class="wrap ci-prose">';

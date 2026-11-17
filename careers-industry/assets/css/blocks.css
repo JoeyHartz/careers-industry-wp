@@ -148,3 +148,13 @@ ul.is-style-checklist { list-style: none; padding: 0; }
 .editor-styles-wrapper .is-root-container.wp-block-post-content > .alignfull { max-width: none; margin-inline: calc(var(--wp--style--root--padding-left) * -1); }
 /* a page with its own Title block (the Page heading pattern) doesn't need WordPress's title field above it */
 .editor-styles-wrapper:has(.wp-block-post-title) .editor-visual-editor__post-title-wrapper { display: none; }
+
+/* ---------- Careers & Industry sections among the blocks (1.23.0) ---------- */
+/* a section brings its own width and gutters, so its place spans the page */
+.ci-native .ci-mount { max-width: none !important; margin-inline: calc(var(--wp--style--root--padding-left) * -1) !important; }
+.editor-styles-wrapper .is-root-container.wp-block-post-content > .wp-block[data-type="ci/section"] { max-width: none; margin-inline: calc(var(--wp--style--root--padding-left) * -1); }
+.split.ci-body-only { padding-top: 24px; }
+.split.ci-body-only > .body { flex-basis: 100%; }
+/* "Show its heading" off: every section's left-hand label and heading are left out, whatever its layout */
+.ci-h-off .split > aside { display: none; }
+.ci-h-off .split > :not(aside) { flex-basis: 100% !important; }

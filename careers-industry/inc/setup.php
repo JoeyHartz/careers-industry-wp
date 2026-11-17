@@ -230,7 +230,8 @@ function ci_front_data() {
 			$data['me']   = cic_me_front(); }
 		$view = ci_current_view();
 		// Events are only printed on pages that show them.
-		if ( in_array( $view, [ 'home', 'events', 'workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips', 'expo', 'alumni' ], true ) ) {
+		$q = is_singular() ? get_queried_object() : null;
+		if ( in_array( $view, [ 'home', 'events', 'workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips', 'expo', 'alumni' ], true ) || ( $q && has_block( 'ci/section', $q ) && ! ci_is_section_page( $q ) ) ) { // a page built from blocks may hold any section
 			$data['events'] = cic_events_for_site();
 		}
 	} else {

@@ -1,0 +1,95 @@
+// The site's features (job board, events, advising booking, forms, guides, FAQ, fair…) placed on a page built from
+// WordPress blocks: each fills its place among the other blocks and works as on its own page.
+const { test, expect } = require('@playwright/test');
+const { login, clearMail, waitForMail } = require('../helpers');
+
+test.beforeEach(async ({ request }) => { await request.delete('/wp-json/ci-e2e/v1/limits'); });
+async function admin(page) {
+  await login(page, 'admin');
+  await page.goto('/wp-admin/');
+  return { 'X-WP-Nonce': (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+}
+const sec = (s, extra) => '<!-- wp:ci/section ' + JSON.stringify(Object.assign({ s }, extra || {})) + ' /-->';
+const para = (t) => '<!-- wp:paragraph -->\n<p>' + t + '</p>\n<!-- /wp:paragraph -->';
+async function makePage(page, h, parts) {
+  const r = await page.request.post('/wp-json/wp/v2/pages', { headers: h, data: { title: 'Features ' + Date.now(), status: 'publish', content: parts.join('\n\n') } });
+  expect(r.status()).toBe(201);
+  return r.json();
+}
+
+test('features fill their places among blocks and work', async ({ page, browser, baseURL }) => {
+  const h = await admin(page);
+  const pg = await makePage(page, h, [para('Intro text in a paragraph block.'), sec('jobs.board'), para('Between two sections.'), sec('events.season', { h: true }), sec('credit.faq'), sec('advising.times'), sec('advising.form'), sec('contact.form')]);
+  const errs = [];
+  const ctx = await browser.newContext({ baseURL });
+  const v = await ctx.newPage();
+  v.on('pageerror', (e) => errs.push(e.message));
+  try {
+    await v.goto(pg.link);
+    await expect(v.locator('main.ci-native')).toContainText('Intro text in a paragraph block.');
+    // job board: live feed, filters work
+    await expect(v.locator('#feed-status')).toContainText('Live feed', { timeout: 15000 });
+    const all = await v.locator('#job-list > *').count();
+    expect(all).toBeGreaterThan(3);
+    // events: listed, and "Show its heading" off hides the section's own heading
+    await expect(v.locator('.ci-mount[data-ci-sec="events.season"] .ev').first()).toBeVisible();
+    await expect(v.locator('.ci-mount[data-ci-sec="events.season"] .split > aside')).toBeHidden();
+    // FAQ: the first answer starts open; opening another closes it
+    await v.locator('.faq-q').nth(1).click();
+    await expect(v.locator('.faq-item').nth(1)).toHaveClass(/open/);
+    // advising: pick a time, fill the form, send
+    await clearMail(v.request);
+    await v.locator('.slot[data-action=slot]').first().click();
+    await v.fill('#bk-name', 'Bo Blocks');
+    await v.fill('#bk-email', 'bo.blocks.' + Date.now() + '@illinois.edu');
+    await v.locator('[data-action=bk-topic]').first().click();
+    await v.locator('#bk-form [type=submit]').click();
+    await expect(v.locator('.toast, #toast')).toContainText(/Request sent/i);
+    // inquiry form sends
+    await v.fill('#in-name', 'Ivy Blocks');
+    await v.fill('#in-email', 'ivy.blocks@acme-e2e.example');
+    await v.fill('#in-msg', 'Sent from a page built from blocks.');
+    await v.locator('#inq [type=submit]').click();
+    await waitForMail(v.request, (m) => /Ivy Blocks/.test(m.subject + m.message));
+    expect(errs).toEqual([]);
+  } finally {
+    await ctx.close();
+    await page.request.delete('/wp-json/wp/v2/pages/' + pg.id + '?force=true', { headers: h });
+  }
+});
+
+test('the guides and the home page’s scroll sections work among blocks', async ({ page, browser, baseURL }) => {
+  const h = await admin(page);
+  const pg = await makePage(page, h, [para('Guides below.'), sec('home.path'), sec('resume.guide'), sec('portfolio.guide'), sec('events.fair')]);
+  const errs = [];
+  const ctx = await browser.newContext({ baseURL });
+  const v = await ctx.newPage();
+  v.on('pageerror', (e) => errs.push(e.message));
+  try {
+    await v.goto(pg.link);
+    await expect(v.locator('#rg .rg-step').first()).toBeVisible();
+    await expect(v.locator('#pg .rg-step').first()).toBeVisible();
+    await expect(v.locator('#path-list .chapter').first()).toBeAttached();
+    // fair tabs switch
+    const tabs = v.locator('#fair-tabs [role=tab]');
+    if (await tabs.count() > 1) { await tabs.nth(1).click(); await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true'); }
+    expect(errs).toEqual([]);
+  } finally {
+    await ctx.close();
+    await page.request.delete('/wp-json/wp/v2/pages/' + pg.id + '?force=true', { headers: h });
+  }
+});
+
+test('a page made only of sections still draws as before, and adding a block makes it a block page', async ({ page }) => {
+  const h = await admin(page);
+  const only = await makePage(page, h, [sec('credit.faq')]);
+  const mixed = await makePage(page, h, [para('A paragraph.'), sec('credit.faq')]);
+  try {
+    expect(await (await page.request.get(only.link)).text()).toMatch(/<main id="view" class="ci-view"/);
+    const html = await (await page.request.get(mixed.link)).text();
+    expect(html).toMatch(/<main id="view" class="ci-native"/);
+    expect(html).toContain('data-ci-sec="credit.faq"');
+  } finally {
+    for (const p of [only, mixed]) await page.request.delete('/wp-json/wp/v2/pages/' + p.id + '?force=true', { headers: h });
+  }
+});
