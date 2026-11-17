@@ -48,7 +48,11 @@ jobs:
           echo "theme $T, plugin $P, updater $U"
           [ -n "$T" ] && [ "$T" = "$P" ] && [ "$T" = "$U" ]
       - name: JavaScript syntax
-        run: for f in careers-industry/assets/js/*.js careers-industry-core/assets/*.js tools/*.js; do node --check "$f"; done
+        run: for f in careers-industry/assets/js/*.js careers-industry/assets/js/sections/*.js careers-industry-core/assets/*.js tools/*.js; do node --check "$f"; done
+      - name: Install the build tools (versions from package-lock.json)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Section renderers have no unused locals
+        run: node tools/prune-sections.js --check
       - name: Site text list is current
         run: node tools/site-text.js --check
       - name: Portfolio guide layouts
