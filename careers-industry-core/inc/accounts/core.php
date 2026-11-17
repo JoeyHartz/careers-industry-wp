@@ -347,6 +347,7 @@ function cic_log( $action, $subject_id = 0, $detail = '', $actor_id = null ) {
 function cic_log_label( $action ) {
 	return [
 		'account_created'     => 'Account created',
+		'email_edited'        => 'Email wording changed',
 		'advising_cancelled'  => 'Cancelled advising',
 		'advising_moved'      => 'Moved advising',
 		'inquiry_followup'    => 'Inquiry follow-up',

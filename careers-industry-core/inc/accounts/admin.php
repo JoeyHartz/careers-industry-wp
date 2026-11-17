@@ -779,15 +779,22 @@ function cic_log_table( $rows ) {
 
 function cic_accounts_activity() {
 	global $wpdb;
-	$t    = cic_acct_tables()['log'];
-	$act  = sanitize_key( $_GET['act'] ?? '' );
-	$rows = $act ? $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE action = %s ORDER BY id DESC LIMIT 300", $act ) ) : $wpdb->get_results( "SELECT * FROM $t ORDER BY id DESC LIMIT 300" );
+	$t   = cic_acct_tables()['log'];
+	$act = sanitize_key( $_GET['act'] ?? '' );
+	// 100 a page (1.21.0; the newest 300 before)
+	[ $paged ] = cic_list_q();
+	$per       = 100;
+	$off       = ( $paged - 1 ) * $per;
+	$total     = (int) ( $act ? $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t WHERE action = %s", $act ) ) : $wpdb->get_var( "SELECT COUNT(*) FROM $t" ) );
+	$rows      = $act ? $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE action = %s ORDER BY id DESC LIMIT %d OFFSET %d", $act, $per, $off ) ) : $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t ORDER BY id DESC LIMIT %d OFFSET %d", $per, $off ) );
 	echo '<p>Everything that happened to accounts in the last 90 days (older entries are deleted automatically).</p><form method="get"><input type="hidden" name="page" value="cic-reports"><input type="hidden" name="tab" value="activity"><select name="act"><option value="">All activity</option>';
 	foreach ( [ 'account_created', 'onboarded', 'email_confirmed', 'approved', 'declined', 'role_changed', 'sharing', 'file_uploaded', 'file_viewed', 'profile_viewed', 'student_terms', 'signup', 'signup_cancel', 'checked_in', 'job_submitted', 'job_decided', 'proposal_submitted', 'proposal_decided', 'invite_sent', 'invite_accepted', 'emp_request', 'signed_in', 'locked', '2fa_setup', '2fa_reset', 'password_changed', 'suspended', 'permissions', 'permissions_user', 'acting_start', 'acting_end', 'converted', 'conversion_run', 'public_on', 'public_off', 'admin_created', 'admin_removed', 'report_export', 'deleted', 'settings' ] as $a ) {
 		echo '<option value="' . esc_attr( $a ) . '"' . selected( $act, $a, false ) . '>' . esc_html( cic_log_label( $a ) ) . '</option>';
 	}
-	echo '</select> <button class="button">Filter</button></form><br>';
+	echo '</select> <button class="button">Filter</button></form>';
+	echo cic_list_pager( $total, $per ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped
 	cic_log_table( $rows );
+	echo cic_list_pager( $total, $per ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped
 }
 
 function cic_accounts_settings() {
