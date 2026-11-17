@@ -103,7 +103,7 @@ function cic_rev_match( array $rows, array $occs, $feed_ok, $now ) {
 		if ( isset( $by[ $r['id'] ] ) ) {
 			$o = $by[ $r['id'] ];
 			unset( $by[ $r['id'] ] );
-			if ( (int) $o['start'] === (int) $r['start_ts'] && (int) $o['end'] === (int) $r['end_ts'] ) {
+			if ( $r['status'] === 'cancelled' || ( (int) $o['start'] === (int) $r['start_ts'] && (int) $o['end'] === (int) $r['end_ts'] ) ) { // staff cancelled it: wording only, never moved
 				$res['update'][ $r['id'] ] = $o;
 			} else {
 				$res['moved'][ $r['id'] ] = $o;

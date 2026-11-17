@@ -182,6 +182,8 @@ $o2 = $occ; $o2[0]['start'] += 1800;
 check( 'match: same day, new time → moved', isset( cic_rev_match( $rows, $o2, true, $t0 - 3600 )['moved'][ $occ[0]['id'] ] ) );
 $o3 = $occ; $o3[0]['title'] = 'Renamed';
 check( 'match: title change → update, not moved', isset( cic_rev_match( $rows, $o3, true, $t0 - 3600 )['update'][ $occ[0]['id'] ] ) && ! cic_rev_match( $rows, $o3, true, $t0 - 3600 )['moved'] );
+$mc = cic_rev_match( [ [ 'status' => 'cancelled' ] + $rows[0] ], $o2, true, $t0 - 3600 );
+check( 'match: a cancelled event whose time changed is not moved', ! $mc['moved'] && isset( $mc['update'][ $occ[0]['id'] ] ) );
 check( 'match: gone from a good feed → missing', cic_rev_match( $rows, [], true, $t0 - 3600 )['missing'] === [ $occ[0]['id'] ] );
 check( 'match: empty feed marks nothing missing', cic_rev_match( $rows, [], false, $t0 - 3600 )['missing'] === [] );
 check( 'match: a past event is never missing', cic_rev_match( $rows, [], true, $t0 + 86400 )['missing'] === [] );
