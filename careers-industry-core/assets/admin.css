@@ -26,3 +26,8 @@
 .cic-em-vars li { margin: 0 0 8px; }
 .cic-em-t { max-width: 1100px; margin-bottom: 16px; }
 .cic-em-g { margin: 24px 0 8px; }
+
+/* Settings › Advising: weekly hours */
+.cic-hours-grid .cic-hr { margin: 0 0 6px; }
+.cic-hours-grid input[type=time] { width: 120px; }
+.cic-hours-grid > .button-link { margin-top: 2px; }

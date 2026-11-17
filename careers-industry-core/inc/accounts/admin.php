@@ -788,7 +788,7 @@ function cic_accounts_settings() {
 	echo '<tr><th scope="row"><label for="cic-batch">Emails per batch</label></th><td><input id="cic-batch" type="number" min="1" max="100" name="cic_acct[batch]" value="' . (int) $o['batch'] . '" style="width:80px"> every 5 minutes <p class="description">Bulk emails (reminders) are sent in small batches so they stay within the campus mail relay’s limits.</p></td></tr>';
 	echo '<tr><th scope="row">Test event</th><td><label><input type="checkbox" name="cic_acct[test]" value="1"' . checked( ! empty( $o['test'] ), true, false ) . '> Show a test event so you can try sign-ups</label>'
 		. '<p style="margin:8px 0"><label>Limit <input type="number" min="0" max="10000" name="cic_acct[test_cap]" value="' . (int) $o['test_cap'] . '" style="width:70px"></label> &nbsp; <label><input type="checkbox" name="cic_acct[test_off]" value="1"' . checked( ! empty( $o['test_off'] ), true, false ) . '> Sign-up off</label></p>'
-		. '<p class="description">“' . esc_html( CIC_TEST_EVENT_TITLE ) . '” appears on Fairs &amp; Events three days from when you turn this on, only for Administrators and accounts made under Users › Add New. NetID students and visitors never see it. These two settings work like Limit and Off on the Events Calendar screen. Turn it off when you’re done; its sign-ups stay on the Event Sign-ups screen until the date passes.</p></td></tr>';
+		. '<p class="description">“' . esc_html( CIC_TEST_EVENT_TITLE ) . '” appears on Fairs &amp; Events three days from when you turn this on, only for Administrators and accounts made under Users › Add New. NetID students and visitors never see it. These two settings work like Limit and Off in Events › Calendar and event pages. Turn it off when you’re done; its sign-ups stay in Events › Sign-ups and check-in until the date passes.</p></td></tr>';
 	echo '</table>';
 	submit_button();
 	echo '</form>';
@@ -897,7 +897,7 @@ function cic_accounts_invites() {
 	echo '</tbody></table>';
 }
 
-/* ---------- Event Sign-ups screen ---------- */
+/* ---------- Events › Sign-ups and check-in ---------- */
 add_action(
 	'admin_post_cic_signups_csv',
 	function () {

@@ -642,7 +642,7 @@ $line       = substr( $line, $cut ); }
 	return $out . $line;
 }
 
-/** Who invites come from: Advising "Invites come from", else Site Settings "Emails come from", else the adviser. */
+/** Who invites come from: Advising "Invites come from", else Settings › Email "Emails come from", else the adviser. */
 function cic_adv_org() {
 	$o = cic_adv_opts();
 $f     = (array) get_option( 'cic_mail_from', [] );
@@ -1471,7 +1471,7 @@ echo '<span class="cic-slot s-' . esc_attr( $s['status'] ) . '" title="' . esc_a
 			</div>
 		<?php endforeach;
 if ( ! $sl['days'] ) {
-echo '<p>No bookable hours in the window. Set weekly hours below.</p>';} ?>
+echo '<p>No bookable hours in the window. Set the weekly hours in <a href="' . esc_url( cic_admin_url( 'cic-settings', 'advising' ) ) . '">Settings › Advising</a>.</p>';} ?>
 	</div>
 
 	<h2 class="title" id="requests" style="margin-top:28px">Requests</h2>
@@ -1539,8 +1539,41 @@ echo '<span class="description">Not checked yet.</span>';
 echo '<label style="margin-right:16px"><input type="checkbox" name="cic_adv[block][]" value="' . esc_attr( $k ) . '"' . checked( in_array( $k, (array) $o['block'], true ), true, false ) . '> ' . esc_html( $l ) . '</label>';} ?><p class="description">Free time on your calendar never blocks.</p></td></tr>
 		<tr><th scope="row">Weekly hours</th><td><table class="cic-hours">
 			<?php foreach ( $days as $n => $label ) {
-echo '<tr><td style="padding:3px 12px 3px 0">' . esc_html( $label ) . '</td><td style="padding:3px 0"><input type="text" name="cic_adv[hours][' . (int) $n . ']" value="' . esc_attr( $o['hours'][ $n ] ?? '' ) . '" placeholder="Not bookable" style="width:280px"></td></tr>';} ?>
-			</table><p class="description">One or more ranges per day, e.g. <code>9:00-12:00, 1pm-4pm</code>. Leave a day empty to close it.</p></td></tr>
+echo '<tr><td style="padding:3px 12px 3px 0;vertical-align:top">' . esc_html( $label ) . '</td><td style="padding:3px 0"><input type="text" class="cic-hours-text" name="cic_adv[hours][' . (int) $n . ']" value="' . esc_attr( $o['hours'][ $n ] ?? '' ) . '" placeholder="Not bookable" style="width:280px" aria-label="' . esc_attr( $label . ' hours' ) . '"></td></tr>';} ?>
+			</table><p class="description cic-hours-help">One or more ranges per day, e.g. <code>9:00-12:00, 1pm-4pm</code>. Leave a day empty to close it.</p>
+			<script>
+			/* The hours as time pickers: each day's ranges, with Add a range / Remove; they write the same text the box above holds. */
+			(function () {
+				var ranges = window.cicAdvRanges || function (s) {
+					return String(s || '').split(/[,;]+/).map(function (p) {
+						var m = p.trim().match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*[-–—to ]+\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
+						if (!m) return null;
+						var t = function (h, mi, ap) { h = +h; mi = +(mi || 0); ap = (ap || '').toLowerCase(); if (ap === 'pm' && h < 12) h += 12; if (ap === 'am' && h === 12) h = 0; return ('0' + h).slice(-2) + ':' + ('0' + mi).slice(-2); };
+						return [t(m[1], m[2], m[3]), t(m[4], m[5], m[6])];
+					}).filter(Boolean);
+				};
+				document.querySelectorAll('.cic-hours-text').forEach(function (inp) {
+					var box = document.createElement('div'); box.className = 'cic-hours-grid';
+					var write = function () {
+						inp.value = Array.prototype.map.call(box.querySelectorAll('.cic-hr'), function (r) { var a = r.querySelector('.a').value, b = r.querySelector('.b').value; return a && b ? a + '-' + b : ''; }).filter(Boolean).join(', ');
+					};
+					var add = function (a, b) {
+						var r = document.createElement('div'); r.className = 'cic-hr';
+						r.innerHTML = '<input type="time" class="a" step="900"> to <input type="time" class="b" step="900"> <button type="button" class="button-link">Remove</button>';
+						r.querySelector('.a').value = a || '09:00'; r.querySelector('.b').value = b || '12:00';
+						r.querySelectorAll('input').forEach(function (x) { x.setAttribute('aria-label', inp.getAttribute('aria-label') + (x.className === 'a' ? ' from' : ' to')); x.addEventListener('change', write); });
+						r.querySelector('button').addEventListener('click', function () { r.remove(); write(); });
+						box.insertBefore(r, more);
+					};
+					var more = document.createElement('button'); more.type = 'button'; more.className = 'button-link'; more.textContent = 'Add a range';
+					more.addEventListener('click', function () { add(); write(); });
+					box.appendChild(more);
+					ranges(inp.value).forEach(function (x) { add(x[0], x[1]); });
+					inp.type = 'hidden'; inp.parentNode.appendChild(box);
+				});
+				var h = document.querySelector('.cic-hours-help'); if (h) h.textContent = 'Add a range for each block of time you’re available that day; add a second one for a break. A day with no ranges is closed.';
+			})();
+			</script></td></tr>
 		<tr><th scope="row"><label for="cic-blocked">Blocked dates</label></th><td><textarea id="cic-blocked" name="cic_adv[blocked]" rows="4" cols="40" placeholder="2026-11-25 to 2026-11-29"><?php echo esc_textarea( $o['blocked'] ); ?></textarea><p class="description">Holidays, breaks, travel. One per line: a date (<code>2026-12-24</code>) or a range (<code>2026-12-21 to 2027-01-04</code>).</p></td></tr>
 		<tr><th scope="row">Appointments</th><td>
 			<label>Length <input type="number" name="cic_adv[length]" value="<?php echo (int) $o['length']; ?>" min="10" max="240" style="width:70px"> min</label> &nbsp;
@@ -1561,7 +1594,7 @@ echo '<tr><td style="padding:3px 12px 3px 0">' . esc_html( $label ) . '</td><td 
 			<label>Send requests to <input type="email" name="cic_adv[notify]" value="<?php echo esc_attr( $o['notify'] ); ?>" style="width:300px"></label><br><br>
 			<label>Invites come from <input type="text" name="cic_adv[from_name]" value="<?php echo esc_attr( $o['from_name'] ); ?>" style="width:220px"></label>
 			<input type="email" name="cic_adv[from_email]" value="<?php echo esc_attr( $o['from_email'] ); ?>" placeholder="shared or site mailbox, e.g. careers@illinois.edu" style="width:320px">
-			<p class="description">Leave empty to use Site Settings › Emails come from. It can be your own address: students then get the invite from you, and you get an "add to calendar" copy. Your mail relay must be allowed to send as this address.</p></td></tr>
+			<p class="description">Leave empty to use Settings › Email › Emails come from. It can be your own address: students then get the invite from you, and you get an "add to calendar" copy. Your mail relay must be allowed to send as this address.</p></td></tr>
 		<tr><th scope="row"><label for="cic-backup">Backup link</label></th><td><input id="cic-backup" type="url" class="code" style="width:100%;max-width:720px" name="cic_adv[backup]" value="<?php echo esc_attr( $o['backup'] ); ?>"><p class="description">Shown to students if the calendar can't be read: your Bookings page.</p></td></tr>
 		<tr><th scope="row">Privacy</th><td><label>Delete requests <input type="number" name="cic_adv[retention]" value="<?php echo (int) $o['retention']; ?>" min="0" max="3650" style="width:80px"> days after the appointment</label> <span class="description">(0 = keep)</span></td></tr>
 	</table>

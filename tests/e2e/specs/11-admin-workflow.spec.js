@@ -47,3 +47,24 @@ test('an action in wp-admin reports once, and refreshing the page doesn’t repe
   expect((await (await request.get('/wp-json/ci-e2e/v1/mail')).json()).length).toBe(0);
 });
 async function clearMailFor(request) { await request.delete('/wp-json/ci-e2e/v1/mail'); }
+
+test('weekly advising hours are set with time pickers and saved in the same format', async ({ page }) => {
+  await login(page, 'admin');
+  await page.goto('/wp-admin/admin.php?page=cic-settings&tab=advising');
+  const day = (n) => page.locator('input[name="cic_adv[hours][' + n + ']"]').locator('xpath=..');
+  // Monday's saved hours show as two ranges
+  await expect(day(1).locator('.cic-hr')).toHaveCount(2);
+  await expect(day(1).locator('.cic-hr .a').first()).toHaveValue('09:00');
+  // Saturday: closed, then one range added
+  await expect(day(6).locator('.cic-hr')).toHaveCount(0);
+  await day(6).locator('button', { hasText: 'Add a range' }).click();
+  await day(6).locator('.cic-hr .a').fill('10:00');
+  await day(6).locator('.cic-hr .b').fill('11:30');
+  await page.locator('form:has(input[name="cic_adv[hours][6]"]) [type=submit]').first().click();
+  await expect(page.locator('.notice-success').first()).toBeVisible();
+  await expect(page.locator('input[name="cic_adv[hours][6]"]')).toHaveValue('10:00-11:30');
+  // and closed again
+  await day(6).locator('.cic-hr button', { hasText: 'Remove' }).click();
+  await page.locator('form:has(input[name="cic_adv[hours][6]"]) [type=submit]').first().click();
+  await expect(page.locator('input[name="cic_adv[hours][6]"]')).toHaveValue('');
+});

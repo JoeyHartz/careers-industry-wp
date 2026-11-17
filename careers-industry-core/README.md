@@ -102,12 +102,11 @@ Each collection uses a simple form, not the block editor.
 
 ## Other
 
-- **Inquiries:** the "Start an inquiry" form emails the address in **Site Settings** and saves a copy under **Inquiries**. It has spam protection (a hidden field and a rate limit).
-- **Site Settings:**
-  - the public contact email
-  - where inquiries go and the inquiry topics
-  - the "From" name and address for all email
-- **Overview:** status of every feed, a check that email (SMTP) is set up, and collection counts.
+- **Inquiries:** the "Start an inquiry" form emails the address in **Settings › Inquiries** and saves a copy under **Careers & Industry › Inquiries**. It has spam protection (a hidden field and a rate limit).
+  - Each inquiry has a status (**New**, **Replied**, **Closed**). The menu shows how many are New. The list shows who wrote and about what, filters by status, and has **Reply by email** and **Mark replied/closed** on each row (and as bulk actions). Opening one shows its details and message.
+- **Settings › Inquiries:** the public contact email, where inquiries go, the inquiry topics, and the confirmation email.
+- **Settings › Email:** the "From" name and address, who gets notified, and every email's wording (see Emails below).
+- **Dashboard:** what needs attention, the status of every feed, and a check that email (SMTP) is set up.
 
 ## Security
 
@@ -156,7 +155,7 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 
 ## Permissions
 
-**Accounts › Permissions** sets what each group (Faculty, Employer Partners, Community Partners, Alumni, Students) can do: sign up for events, save and track jobs, post jobs, submit events, propose event ideas and sponsored projects, see the student directory, and whom they can invite. Each account page has a Permissions section to allow or block a feature for one person. Every change is logged. Fixed in code and not switchable: only Administrators reach the dashboard; student information needs the student's opt-in and the viewer's agreement to the terms, and views are logged; students can't be given the directory; partners and alumni use 2FA; every account and submission needs approval.
+**Settings › Permissions** sets what each group (Faculty, Employer Partners, Community Partners, Alumni, Students) can do: sign up for events, save and track jobs, post jobs, submit events, propose event ideas and sponsored projects, see the student directory, and whom they can invite. Each account page has a Permissions section to allow or block a feature for one person. Every change is logged. Fixed in code and not switchable: only Administrators reach the dashboard; student information needs the student's opt-in and the viewer's agreement to the terms, and views are logged; students can't be given the directory; partners and alumni use 2FA; every account and submission needs approval.
 
 ## Alumni, conversion and reporting (stage 3)
 
