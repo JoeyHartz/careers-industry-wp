@@ -31,6 +31,7 @@ const CI_BLOCK_STYLES = [
 		'card-title' => 'Card title',
 		'accent'     => 'Orange italics',
 		'outline'    => 'Outline',
+		'rising'     => 'Rising headline (moves)',
 	],
 	'core/group'     => [
 		'section'       => 'Section',
@@ -49,14 +50,20 @@ const CI_BLOCK_STYLES = [
 		'lift'          => 'Lift on hover',
 		'facts'         => 'Figures (a ruled grid)',
 		'bar-navy'      => 'Navy bar',
+		'stack'         => 'Stack on scroll (moves)',
 	],
-	'core/columns'   => [ 'split' => 'Split (pinned heading)' ],
+	'core/columns'   => [
+		'split' => 'Split (pinned heading)',
+		'path'  => 'Year by year (moves)',
+	],
 	'core/list'      => [
 		'rows'      => 'Rows',
 		'pills'     => 'Pills',
 		'numbered'  => 'Numbered',
 		'steps'     => 'Big numbered steps',
 		'checklist' => 'Checklist',
+		'timeline'  => 'Timeline (moves)',
+		'marquee'   => 'Marquee (moves)',
 	],
 	'core/separator' => [ 'hair' => 'Hairline' ],
 	'core/quote'     => [ 'accent' => 'Big quote' ],
@@ -114,6 +121,7 @@ const CI_BLOCK_OPTIONS = [
 	'ciReveal'   => 'boolean',
 	'ciMagnetic' => 'boolean',
 	'ciNoArrow'  => 'boolean',
+	'ciShapes'   => 'boolean', // 1.32.0: the Expo's floating orb and quarter circle behind a group
 ];
 add_filter(
 	'register_block_type_args',
@@ -133,7 +141,7 @@ add_filter(
 	'render_block',
 	function ( $html, $block ) {
 		$a = (array) ( $block['attrs'] ?? [] );
-		if ( empty( $a['ciReveal'] ) && empty( $a['ciMagnetic'] ) && empty( $a['ciNoArrow'] ) ) {
+		if ( empty( $a['ciReveal'] ) && empty( $a['ciMagnetic'] ) && empty( $a['ciNoArrow'] ) && empty( $a['ciShapes'] ) ) {
 			return $html;
 		}
 		$p = new WP_HTML_Tag_Processor( $html );
@@ -145,6 +153,9 @@ add_filter(
 		}
 		if ( ! empty( $a['ciNoArrow'] ) ) {
 			$p->add_class( 'ci-no-arrow' );
+		}
+		if ( ! empty( $a['ciShapes'] ) ) {
+			$p->add_class( 'ci-shapes' );
 		}
 		if ( ! empty( $a['ciMagnetic'] ) ) {
 			// the link inside a button moves; site.js looks for .magnetic

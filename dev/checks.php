@@ -204,6 +204,7 @@ foreach ( [ 'home.path', 'home.partners', 'home.strip', 'partners.ways', 'partne
 }
 check( 'every animated or drawn section becomes blocks (1.30.0)', $drawn_ok );
 check( 'every section has a pattern, and the inserter offers features only (1.31.0)', strpos( (string) file_get_contents( "$theme/section-patterns.php" ), 'register_block_pattern(' ) !== false && strpos( (string) file_get_contents( "$ROOT/careers-industry/assets/js/editor.js" ), "scope: [], keywords" ) !== false && strpos( $feat_php, 'function ci_feature_list' ) !== false );
+check( 'motion styles are registered and brought to life (1.32.0)', strpos( (string) file_get_contents( "$theme/block-styles.php" ), "'rising'" ) !== false && strpos( (string) file_get_contents( "$theme/block-styles.php" ), "'ciShapes'" ) !== false && strpos( (string) file_get_contents( "$ROOT/careers-industry/assets/js/site.js" ), 'function setupMotion(' ) !== false );
 check( 'new pages are saved slashed (guide steps keep their \\u003c)', strpos( (string) file_get_contents( "$theme/pages.php" ), "'post_content' => wp_slash(" ) !== false );
 
 /* Personal data: every exporter group can also be erased (each group is [ label, export, erase ]). */

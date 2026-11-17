@@ -20,19 +20,21 @@
     settings.attributes = Object.assign({}, settings.attributes, {
       ciReveal: { type: 'boolean', default: false },
       ciMagnetic: { type: 'boolean', default: false },
-      ciNoArrow: { type: 'boolean', default: false }
+      ciNoArrow: { type: 'boolean', default: false },
+      ciShapes: { type: 'boolean', default: false }
     });
     return settings;
   });
 
   hooks.addFilter('editor.BlockEdit', 'ci/options-panel', wp.compose.createHigherOrderComponent(function (BlockEdit) {
     return function (p) {
-      var a = p.attributes || {}, btn = p.name === 'core/button';
+      var a = p.attributes || {}, btn = p.name === 'core/button', grp = p.name === 'core/group';
       return el(Fragment, null, el(BlockEdit, p),
         p.isSelected ? el(BE.InspectorAdvancedControls, null,
           el(C.ToggleControl, { label: 'Reveal on scroll', help: 'Fades in as it comes into view (not for people who turn motion off).', checked: !!a.ciReveal, onChange: function (v) { p.setAttributes({ ciReveal: v }); }, __nextHasNoMarginBottom: true }),
           btn ? el(C.ToggleControl, { label: 'Magnetic', help: 'Leans toward the pointer.', checked: !!a.ciMagnetic, onChange: function (v) { p.setAttributes({ ciMagnetic: v }); }, __nextHasNoMarginBottom: true }) : null,
-          btn ? el(C.ToggleControl, { label: 'No arrow', checked: !!a.ciNoArrow, onChange: function (v) { p.setAttributes({ ciNoArrow: v }); }, __nextHasNoMarginBottom: true }) : null
+          btn ? el(C.ToggleControl, { label: 'No arrow', checked: !!a.ciNoArrow, onChange: function (v) { p.setAttributes({ ciNoArrow: v }); }, __nextHasNoMarginBottom: true }) : null,
+          grp ? el(C.ToggleControl, { label: 'Floating shapes', help: 'An orange circle and a quarter circle drift behind it, as on the Expo pages.', checked: !!a.ciShapes, onChange: function (v) { p.setAttributes({ ciShapes: v }); }, __nextHasNoMarginBottom: true }) : null
         ) : null);
     };
   }, 'withCiOptions'));

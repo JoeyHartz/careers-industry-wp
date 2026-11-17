@@ -784,7 +784,7 @@ window.CI_SITE = function (CI_IN) {
   var io = null;
   function setupReveals(root) {
     if (io) io.disconnect();
-    var els = $$('[data-reveal], [data-count], #timeline', root);
+    var els = $$('[data-reveal], [data-count], #timeline, .timeline', root);
     if (!('IntersectionObserver' in window)) { els.forEach(function (el) { fire(el); }); return; }
     io = new IntersectionObserver(function (ents) {
       ents.forEach(function (en) { if (en.isIntersecting) { fire(en.target); io.unobserve(en.target); } });
@@ -798,7 +798,7 @@ window.CI_SITE = function (CI_IN) {
   }
   function fire(el, immediate) {
     el.classList.remove('pending');
-    if (el.id === 'timeline') el.classList.add('go');
+    if (el.id === 'timeline' || el.classList.contains('timeline')) el.classList.add('go');
     if (el.dataset.count != null && !el.closest('#job-list')) { el.dataset.cur = '0'; countTo(el, parseFloat(el.dataset.count), +(el.dataset.dec || 0), el.dataset.suf || ''); }
   }
   function moveInd(tabs) {
@@ -881,7 +881,8 @@ window.CI_SITE = function (CI_IN) {
     if (i === activeCh) return; activeCh = i;
     var n = $('#pnum'), w = $('#pwhen');
     if (n) { n.textContent = String(i + 1).padStart(2, '0'); n.classList.remove('flip'); void n.offsetWidth; n.classList.add('flip'); }
-    if (w) w.textContent = PATH[i][0].toUpperCase();
+    var chEl = $$('.chapter')[i];
+    if (w) w.textContent = String((chEl && chEl.getAttribute('data-when')) || (PATH[i] || [''])[0]).toUpperCase();
     $$('.chapter').forEach(function (c) { c.classList.toggle('dim', +c.dataset.i !== i); });
     $$('.ticks button').forEach(function (b) { if (+b.dataset.i === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
   }
@@ -905,9 +906,9 @@ window.CI_SITE = function (CI_IN) {
       if ($('#path-list')) updatePath();
       if (RM) return;
       // every position is read first and every style written after, so the browser lays the page out once per frame
-      var cards = $$('#stack .scard');
-      var ps = cards.map(function (c, i) {
-        var next = cards[i + 1]; if (!next) return -1;
+      var cards = $$('.stack .scard');
+      var ps = cards.map(function (c) {
+        var next = c.nextElementSibling; if (!next || !next.classList.contains('scard')) return -1;
         var r = next.getBoundingClientRect(), top = parseFloat(getComputedStyle(c).top) || 0;
         return Math.min(1, Math.max(0, 1 - (r.top - top) / (innerHeight * .7)));
       });
@@ -926,6 +927,14 @@ window.CI_SITE = function (CI_IN) {
         $('#steps-line').style.transform = 'scaleY(' + sk.toFixed(3) + ')';
         lit.forEach(function (x) { x[0].classList.toggle('lit', x[1]); });
       }
+      // steps lists on pages built from blocks (1.32.0), the same way: positions read first, styles written after
+      $$('.ci-steps-live').map(function (l) {
+        var r = l.getBoundingClientRect(), m = innerHeight * .6;
+        return [l, Math.min(1, Math.max(0, (m - r.top) / r.height)), $$(':scope > li:not(.ci-steps-line)', l).map(function (li) { return [li, li.getBoundingClientRect().top < m]; })];
+      }).forEach(function (x) {
+        var ln = $('.ci-steps-line span', x[0]); if (ln) ln.style.transform = 'scaleY(' + x[1].toFixed(3) + ')';
+        x[2].forEach(function (y) { y[0].classList.toggle('lit', y[1]); });
+      });
     });
   }
   on(window, 'scroll', onScroll, { passive: true });
@@ -1075,6 +1084,82 @@ window.CI_SITE = function (CI_IN) {
   function rewriteLinks(root) {
     $$('a[href^="#"]', root).forEach(function (a) { var u = routeUrl(a.getAttribute('href').slice(1)); if (u && a.getAttribute('href').slice(1).split('/')[0] !== current) a.setAttribute('href', u); });
   }
+  /* ================= MOTION ON BLOCKS (1.32.0) =================
+     A page built from blocks keeps the site's motion: block styles (and the classes the converter writes) are given the
+     markup the site's own effects use. The saved blocks don't change; this runs as the page is drawn. */
+  var PLACEHOLDER_RE = /\/assets\/patterns\/placeholder\.svg/;
+  function setupMotion(root) {
+    if (!root || root.hasAttribute('data-motion')) return; root.setAttribute('data-motion', '');
+    // rising headline: each line (split at line breaks) rises; bold lines heavy, italic lines orange with the swash
+    $$('h1.is-style-rising, h2.is-style-rising, h3.is-style-rising, .ci-hero h1', root).forEach(function (h) {
+      var lines = h.innerHTML.split(/<br\s*\/?>/i);
+      h.innerHTML = lines.map(function (l, k) {
+        var it = /^\s*<(em|i)>[\s\S]*<\/\1>\s*$/i.test(l), b = /^\s*<(strong|b)>[\s\S]*<\/\1>\s*$/i.test(l);
+        var inner = l.replace(/^\s*<(em|i|strong|b)>|<\/(em|i|strong|b)>\s*$/gi, '');
+        return '<span class="ln' + (b ? ' b' : '') + (it ? ' i' : '') + '" style="--k:' + k + '"><span>' + (it ? '<span class="swash-wrap">' + inner + '<svg class="swash" viewBox="0 0 600 40" preserveAspectRatio="none" aria-hidden="true"><path d="M6 28 C 120 8, 260 36, 380 18 S 560 10, 594 22"/></svg></span>' : inner) + '</span></span>';
+      }).join('');
+      h.classList.add('ci-rising');
+    });
+    // year by year: the left column gets the sticky meter; each group in the right column is a chapter
+    $$('.wp-block-columns.is-style-path, .wp-block-columns:has(> .wp-block-column > .ci-chapter)', root).slice(0, 1).forEach(function (cols) {
+      var c = $$(':scope > .wp-block-column', cols); if (c.length < 2) return;
+      var chs = $$(':scope > .wp-block-group', c[1]); if (!chs.length) return;
+      var when = chs.map(function (g) { var e = $('.is-style-eyebrow', g); return e ? e.textContent.replace(/^\s*\d+\s*·\s*/, '').trim() : ''; });
+      cols.classList.add('path'); c[0].classList.add('path-aside'); c[1].classList.add('path-list'); c[1].id = 'path-list';
+      chs.forEach(function (g, i) { g.classList.add('chapter'); g.setAttribute('data-i', i); g.setAttribute('data-when', when[i]); var e = $('.is-style-eyebrow', g); if (e) e.classList.add('when'); });
+      c[0].insertAdjacentHTML('beforeend', '<div class="meter"><span class="pnum" id="pnum" aria-hidden="true">01</span><span class="pwhen" id="pwhen" aria-hidden="true">' + esc((when[0] || '').toUpperCase()) + '</span><div class="rail" aria-hidden="true"><span id="rail"></span></div><nav class="ticks" aria-label="Jump to a step">' +
+        when.map(function (w, i) { return '<button type="button" data-action="path-go" data-i="' + i + '" aria-label="' + esc(w) + '">' + esc(w.split(/\s+/)[0]) + '</button>'; }).join('') + '</nav></div>');
+    });
+    // stack on scroll: the cards stick and stack, smallest first; "commitment N of 5" draws its bar
+    $$('.wp-block-group.is-style-stack, .ci-ways', root).forEach(function (g) {
+      if (!g.classList.contains('is-style-stack') && !/commitment \d of 5/i.test(g.textContent)) return; // only the ways in, not every tile grid
+      g.classList.add('stack');
+      $$(':scope > .wp-block-group', g).forEach(function (c, i) {
+        c.classList.remove('ci-hot', 'ci-dark'); // the stack's own colours, smallest commitment first, as on the site
+        c.classList.add('scard', 's' + (i % 5)); c.style.setProperty('--i', i);
+        var k = $('.ci-k, .is-style-eyebrow', c), m = k && k.textContent.match(/commitment (\d) of 5/i);
+        if (m) {
+          k.textContent = k.textContent.replace(/\s*·?\s*commitment \d of 5/i, '');
+          k.insertAdjacentHTML('afterend', '<div class="meterbar" role="img" aria-label="Commitment ' + m[1] + ' of 5">' + [1, 2, 3, 4, 5].map(function (x) { return '<span class="' + (x <= +m[1] ? 'on' : '') + '"></span>'; }).join('') + '</div>');
+        }
+      });
+    });
+    // timeline: rows become steps on a line that draws when it comes into view ([when] title, text)
+    $$('ul.is-style-timeline, ol.is-style-timeline', root).forEach(function (l) {
+      var items = $$(':scope > li', l);
+      var html = items.map(function (li, i) {
+        var st = $$(':scope > strong', li), when = st[0] ? st[0].innerHTML : '', title = st[1] ? st[1].innerHTML : '';
+        var rest = li.innerHTML; st.slice(0, 2).forEach(function (x) { rest = rest.replace(x.outerHTML, ''); });
+        return '<div class="tstep" style="--i:' + i + '"><span class="eyebrow">' + when + '</span>' + (title ? '<b>' + title + '</b>' : '') + '<span class="muted small">' + rest.trim() + '</span></div>';
+      }).join('');
+      l.insertAdjacentHTML('afterend', '<div class="timeline" style="--n:' + Math.min(items.length, 5) + '"><span class="tl" aria-hidden="true"><span></span></span>' + html + '</div>');
+      l.hidden = true;
+    });
+    // steps: a line draws down the numbers as you scroll, and each number lights up as it's reached
+    $$('ol.is-style-steps', root).forEach(function (l) { l.classList.add('ci-steps-live'); l.insertAdjacentHTML('afterbegin', '<li class="ci-steps-line" aria-hidden="true"><span></span></li>'); });
+    // marquee: the list's items move across the page
+    $$('ul.is-style-marquee, ol.is-style-marquee', root).forEach(function (l) {
+      var names = $$(':scope > li', l).map(function (li) { return li.textContent.trim(); }).filter(Boolean); if (!names.length) return;
+      var list = names.length < 4 ? names.concat(names, names) : names;
+      l.insertAdjacentHTML('afterend', '<div class="marquee" role="marquee" aria-label="' + esc(names.join(', ')) + '"><div class="marquee-track" aria-hidden="true">' + list.concat(list).map(function (n) { return '<span>' + esc(n) + '</span><b aria-hidden="true">✺</b>'; }).join('') + '</div></div>');
+      l.hidden = true;
+    });
+    // figures count up to their number when they come into view ("30+", "3.3", "45 hrs")
+    $$('p.is-style-big-number', root).forEach(function (p) {
+      var m = p.textContent.trim().match(/^(\d+(?:\.(\d+))?)(\D.*)?$/); if (!m || p.hasAttribute('data-count')) return;
+      p.setAttribute('data-count', m[1]); p.setAttribute('data-dec', m[2] ? m[2].length : 0); p.setAttribute('data-suf', m[3] || '');
+    });
+    // floating shapes (the Expo's orb and quarter circle)
+    $$('.ci-shapes, .ci-expo-banner', root).forEach(function (g) { g.classList.add('ci-shapes'); g.insertAdjacentHTML('afterbegin', '<span class="orb" aria-hidden="true"></span><span class="q" aria-hidden="true"></span>'); });
+    // drawn art: a placeholder image shows one of the site's drawings until a real photo is chosen
+    $$('figure.wp-block-image img', root).filter(function (img) { return PLACEHOLDER_RE.test(img.getAttribute('src') || ''); }).forEach(function (img, i) {
+      img.insertAdjacentHTML('beforebegin', art(i % 3).replace('class="art"', 'class="art ci-drawn" role="img" aria-label="' + esc(img.getAttribute('alt') || '') + '"'));
+      img.hidden = true;
+    });
+    // as on the site's own pages: a section's body fades in, and buttons lean toward the pointer
+    $$('.wp-block-columns.is-style-split > .wp-block-column:last-child, .wp-block-columns.is-style-path > .wp-block-column:last-child', root).forEach(function (c) { if (!c.hasAttribute('data-reveal')) c.setAttribute('data-reveal', ''); });
+    $$('.wp-block-button__link', root).forEach(function (a) { a.classList.add('magnetic'); });
+  }
   function mount() {
     var el = $('#view');
     if (!el) { first = false; return; }
@@ -1084,6 +1169,7 @@ window.CI_SITE = function (CI_IN) {
       // sections placed among the blocks: each fills its place, in page order (CI.blocks)
       PAGE_NUM = PAGE_NUMS[el.getAttribute('data-view')] || ''; SEC_N = 0; HOME_N = 0;
       $$('.ci-mount[data-ci-sec]', el).forEach(mountSection);
+      setupMotion(el);
       if (QS.get('interest')) S.interest = QS.get('interest');
       setupWidgets();
       if ($('#hj-n, #job-list')) loadFeed();

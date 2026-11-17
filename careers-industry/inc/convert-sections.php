@@ -31,7 +31,7 @@ function ci_conv_btns( ...$b ) {
 	return ci_b_btns( array_map( fn( $x ) => ci_b_btn( $x[0], $x[1], $x[2] ?? '', $x[3] ?? [] ), array_filter( $b ) ) );
 }
 /** The ways-in tiles (site.js waysGrid()): {k, t, d, go, action|href, tone}. */
-function ci_conv_tiles( $tiles ) {
+function ci_conv_tiles( $tiles, $style = '' ) {
 	$cards = [];
 	foreach ( (array) $tiles as $x ) {
 		$x       = (array) $x;
@@ -55,7 +55,7 @@ function ci_conv_tiles( $tiles ) {
 			ci_b_cls( 'ci-way', 'hot' === $tone ? 'ci-hot' : '', 'dark' === $tone ? 'ci-dark' : '' )
 		);
 	}
-	return ci_b_group( $cards, '', '', null, '', 'ci-ways' );
+	return ci_b_group( $cards, $style, '', null, '', 'ci-ways' );
 }
 
 function ci_conv_generators_list() {

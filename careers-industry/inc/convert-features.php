@@ -74,7 +74,7 @@ function ci_conv_feature_generators() {
 	$g['home.hero'] = fn( $w, $num, $post, $b ) => ci_b_group(
 		[
 			ci_b_p( $w( 'Home|Hero › Eyebrow', 'html' ), 'eyebrow' ),
-			ci_b_h( $w( 'Home|Hero › Headline, line 1', 'html' ) . '<br><strong>' . $w( 'Home|Hero › Headline, line 2', 'html' ) . '</strong><br><em>' . $w( 'Home|Hero › Headline, line 3', 'html' ) . '</em>', 1 ),
+			ci_b_h( $w( 'Home|Hero › Headline, line 1', 'html' ) . '<br><strong>' . $w( 'Home|Hero › Headline, line 2', 'html' ) . '</strong><br><em>' . $w( 'Home|Hero › Headline, line 3', 'html' ) . '</em>', 1, 'rising' ),
 			ci_b_group( [ ci_b_pc( $w( 'Home|Hero › Intro', 'html' ), 'lede' ), $f( $b ) ], '', '', null, '', 'hero-foot' ),
 		],
 		'',

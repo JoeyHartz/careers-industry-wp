@@ -43,7 +43,7 @@ function ci_conv_ways( $ways ) {
 			'tone'     => 0 === $i ? 'hot' : ( count( (array) $ways ) - 1 === $i ? 'dark' : '' ),
 		];
 	}
-	return ci_conv_tiles( $tiles );
+	return ci_conv_tiles( $tiles, 'stack' ); // they stack on scroll, smallest commitment first (1.32.0)
 }
 
 function ci_conv_drawn_generators() {
@@ -69,7 +69,8 @@ function ci_conv_drawn_generators() {
 				'ci-chapter'
 			);
 		}
-		return ci_b_split( $num . ' — ' . $w( 'Home|The path, year by year › Eyebrow', 'html' ), $w( 'Home|The path, year by year › Heading', 'html' ), $ch );
+		// year by year (1.32.0): the left column gets the sticky meter, built from each chapter's eyebrow
+		return ci_b_group( [ ci_b_cols( [ [ ci_b_p( $num . ' — ' . $w( 'Home|The path, year by year › Eyebrow', 'html' ), 'eyebrow' ), ci_b_h( $w( 'Home|The path, year by year › Heading', 'html' ), 2, 'aside' ) ], $ch ], 'path', 'wide' ) ], 'section', 'wide' );
 	};
 	// the partner cards: the ways in as tiles beside the heading, as on the partners page
 	$g['home.partners'] = fn( $w, $num ) => ci_b_split( $num . ' — ' . $w( 'Home|For partners › Eyebrow', 'html' ), $w( 'Home|For partners › Heading', 'html' ), [ ci_conv_ways( $w( 'Partner with us|Every way in, by time' ) ) ] );
@@ -77,13 +78,14 @@ function ci_conv_drawn_generators() {
 	/* ---- Partner with us ---- */
 	$g['partners.ways']    = fn( $w, $num ) => ci_b_split( $num, $w( 'Partner with us|Every way in, by time › Heading', 'html' ), [ ci_conv_ways( $w( 'Partner with us|Every way in, by time' ) ) ] );
 	$g['partners.studios'] = function ( $w, $num ) {
-		$steps = array_map( fn( $s ) => [ $s[0] ?? '', '<strong>' . ci_conv_e( $s[1] ?? '' ) . '</strong> ' . ci_conv_e( $s[2] ?? '' ) ], (array) $w( 'Partner with us|Sponsored studios › Timeline' ) );
+		// a timeline (1.32.0): "when" and the step in bold, then its text
+		$steps = array_map( fn( $s ) => '<strong>' . ci_conv_e( $s[0] ?? '' ) . '</strong> <strong>' . ci_conv_e( $s[1] ?? '' ) . '</strong> ' . ci_conv_e( $s[2] ?? '' ), (array) $w( 'Partner with us|Sponsored studios › Timeline' ) );
 		$list  = fn( $k ) => ci_b_list( array_map( 'ci_conv_e', (array) $w( $k ) ) );
 		return ci_b_split(
 			$num . ' · ' . $w( 'Partner with us|Sponsored studios › Eyebrow (dates)', 'html' ),
 			$w( 'Partner with us|Sponsored studios › Heading', 'html' ),
 			[
-				ci_conv_rows( $steps ),
+				ci_b_list( $steps, 'timeline' ),
 				ci_b_cols(
 					[
 						[ ci_b_p( $w( 'Partner with us|Sponsored studios › Partners provide, heading', 'html' ), 'eyebrow' ), $list( 'Partner with us|Sponsored studios › Partners provide' ) ],
@@ -117,7 +119,8 @@ function ci_conv_drawn_generators() {
 					'wide',
 					null,
 					'',
-					'ci-expo-banner'
+					'ci-expo-banner',
+					[ 'ciShapes' => true ]
 				),
 			],
 			'',
@@ -144,7 +147,12 @@ function ci_conv_drawn_generators() {
 					ci_b_p( $w( 'Fairs & events|Chicago Expo › Text', 'html' ) ),
 					ci_conv_btns( [ $w( 'Fairs & events|Chicago Expo › Button', 'html' ), ci_conv_url( '#expo' ), 'hot' ] ),
 				],
-				'card-navy'
+				'card-navy',
+				'',
+				null,
+				'',
+				'',
+				[ 'ciShapes' => true ]
 			),
 		]
 	);
