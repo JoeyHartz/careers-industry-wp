@@ -5,6 +5,13 @@
   'use strict';
   var SECTION = A.SECTION, SN = A.SN, T = A.T, TD = A.TD, art = A.art, esc = A.esc, pageHead = A.pageHead, split = A.split;
 
+  // this page's data (1.28.0: moved here from site.js)
+  var TIERS = TD('Partner with us|Partnership levels', [
+    ['Supporter', 'Annual gift', 'Supports student travel, materials, and exhibition costs.', ['Recognition on this site', 'Invitation to senior exhibitions', 'Early access to portfolio reviews'], 'lt'],
+    ['Studio Partner', 'Most common', 'An ongoing relationship with a studio course each year.', ['Everything in Supporter', 'One sponsored studio project per year', 'Priority career fair placement', 'Guest critique invitations'], 'or'],
+    ['Program Partner', 'Multi-year', 'Deep, multi-year collaboration with a program.', ['Everything in Studio Partner', 'Named scholarship or lab support', 'Multi-year research collaboration', 'Dedicated industry liaison'], 'dk']
+  ], ['Level', 'Tag', 'Summary', 'Benefits', 'Color (lt, or, dk)']);
+
   SECTION('partners.head', 'Page heading', function () {
     return pageHead('08', T('Partner with us|Page label', 'For industry partners'), 'Partner with us', T('Partner with us|Intro', 'From a single job posting to a multi-year program partnership, there’s a way to engage at every scale.'));
   });
@@ -30,7 +37,7 @@
     return split(SN() + ' · ' + T('Partner with us|Sponsored studios › Eyebrow (dates)', 'Proposals due Apr 1 / Nov 1'), T('Partner with us|Sponsored studios › Heading', 'Sponsored <i>studios</i>'), '<div class="timeline" id="timeline"><span class="tl" aria-hidden="true"><span></span></span>' + tl + '</div>' + lists + '<div class="projects">' + projs + '</div>');
   });
   SECTION('partners.levels', 'Partnership levels', function () {
-    var tiers = A.TIERS.map(function (t) { return '<div class="tier ' + t[4] + '"><span class="eyebrow" style="color:inherit">' + esc(t[1]) + '</span><strong>' + esc(t[0]) + '</strong><span>' + esc(t[2]) + '</span>' + t[3].map(function (b) { return '<div class="li">' + esc(b) + '</div>'; }).join('') + '<button class="btn" type="button" data-action="inquire" data-interest="Sponsorship / giving" style="margin-top:auto;align-self:flex-start">' + T('Partner with us|Partnership levels › Button', 'Discuss this level') + ' ' + A.ARR + '</button></div>'; }).join('');
+    var tiers = TIERS.map(function (t) { return '<div class="tier ' + t[4] + '"><span class="eyebrow" style="color:inherit">' + esc(t[1]) + '</span><strong>' + esc(t[0]) + '</strong><span>' + esc(t[2]) + '</span>' + t[3].map(function (b) { return '<div class="li">' + esc(b) + '</div>'; }).join('') + '<button class="btn" type="button" data-action="inquire" data-interest="Sponsorship / giving" style="margin-top:auto;align-self:flex-start">' + T('Partner with us|Partnership levels › Button', 'Discuss this level') + ' ' + A.ARR + '</button></div>'; }).join('');
     return split(SN(), T('Partner with us|Partnership levels › Heading', 'Partnership <i>levels</i>'), '<div class="tiers">' + tiers + '</div>');
   });
 });

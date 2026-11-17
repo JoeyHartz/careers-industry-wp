@@ -176,6 +176,18 @@ foreach ( $files as $f ) {
 }
 check( 'every section file is listed with the views it serves, and registers itself', $sec_ok );
 
+/* 1.28.0: the placeholder art lives in guides.js (only pages with a guide or the student grid load it), and data only one
+   page uses lives in that page's section file. */
+$guides_js = (string) file_get_contents( "$ROOT/careers-industry/assets/js/guides.js" );
+check( 'the placeholder art is in guides.js, not site.js', strpos( $site_js, 'function pgArt0(' ) === false && strpos( $guides_js, 'function pgArt0(' ) !== false && preg_match( '/\n\s+pgArt: pgArt,/', $guides_js ) );
+$moved_ok = true;
+foreach ( [ 'EVENT_PAGES' => 'event-pages', 'FAQS' => 'credit', 'CREDIT_FACTS' => 'credit', 'CREDIT_STEPS' => 'credit', 'TIERS' => 'partners', 'alumniCards' => 'alumni' ] as $name => $file ) {
+	$js        = (string) @file_get_contents( "$ROOT/careers-industry/assets/js/sections/$file.js" );
+	$moved_ok = $moved_ok && ! preg_match( '/\b' . $name . '\b/', $site_js ) && preg_match( '/(var|function) ' . $name . '\b/', $js );
+}
+check( 'single-page data is in its section file only', $moved_ok );
+check( 'the student portfolio grid loads the guides (for its art)', strpos( (string) file_get_contents( "$theme/setup.php" ), "'portfolio.students'" ) !== false );
+
 /* Personal data: every exporter group can also be erased (each group is [ label, export, erase ]). */
 $priv = (string) file_get_contents( "$core/privacy.php" );
 preg_match_all( "/\\\$g\['(cic-[a-z]+)'\] = \[/", $priv, $gm );

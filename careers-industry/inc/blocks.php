@@ -135,8 +135,11 @@ function ci_render_page_area() {
 	}
 	if ( is_singular() ) {
 		$post = get_queried_object();
-		if ( ci_is_section_page( $post ) ) {
-			return ci_render_view( [ 'view' => ci_current_view() ?: 'home' ] );
+		// one of the site's own pages, made only of its sections: site.js draws the whole page. A page someone made from
+		// sections alone has no view to draw, so it's drawn like any page built from blocks, below (1.28.0: it showed
+		// the home page's sections before 1.27.0, and nothing after).
+		if ( ci_is_section_page( $post ) && ci_current_view() !== '' ) {
+			return ci_render_view( [ 'view' => ci_current_view() ] );
 		}
 		if ( has_block( 'ci/view', $post ) ) { // the account, sign-in and join pages: their app draws the page
 			$content = apply_filters( 'the_content', get_post_field( 'post_content', $post ) );

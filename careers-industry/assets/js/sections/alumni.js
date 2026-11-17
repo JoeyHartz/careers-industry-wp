@@ -3,7 +3,16 @@
    draws one section; A is what site.js shares with them (its wording helpers, data and state, read live). */
 (window.CI_SECS = window.CI_SECS || []).push(function (A) {
   'use strict';
-  var SECTION = A.SECTION, T = A.T, TD = A.TD, alumniCards = A.alumniCards, evRows = A.evRows, pageHead = A.pageHead, split = A.split, waysGrid = A.waysGrid;
+  var SECTION = A.SECTION, T = A.T, TD = A.TD, evRows = A.evRows, pageHead = A.pageHead, split = A.split, waysGrid = A.waysGrid;
+
+  // this page's data (1.28.0: moved here from site.js)
+  function alumniCards(list) {
+    return '<div class="pt-grid al">' + list.map(function (a) {
+      var img = a.photo ? '<span class="al-photo"><img src="' + A.esc(a.photo) + '" alt="" loading="lazy"></span>' : '<span class="al-photo pt-mono" aria-hidden="true">' + A.esc(A.initials(a.name)) + '</span>';
+      var maj = (a.majors || []).map(function (m) { return (A.SITE && A.SITE.majors[m] ? A.SITE.majors[m].short : m.toUpperCase()); }).join(' + ');
+      return '<div class="pt-card">' + img + '<b>' + A.esc(a.name) + '</b><span class="small">' + A.esc([a.title, a.company].filter(Boolean).join(', ')) + '</span><span class="small muted">' + A.esc([maj, a.year ? "’" + String(a.year).slice(-2) : ''].filter(Boolean).join(' · ')) + '</span>' + (a.about ? '<span class="small al-about">' + A.esc(a.about) + '</span>' : '') + (a.url && /^https?:\/\//.test(a.url) ? '<a class="link small" href="' + A.esc(a.url) + '" target="_blank" rel="noopener nofollow">Portfolio ↗</a>' : '') + ((a.ways || []).length ? '<span class="pt-ways">' + a.ways.map(function (w) { return '<span>' + A.esc(w) + '</span>'; }).join('') + '</span>' : '') + '</div>';
+    }).join('') + '</div>';
+  }
 
   SECTION('alumni.head', 'Page heading', function () {
     return pageHead(T('Alumni|Page label › Group', 'Partners'), T('Alumni|Page label', 'For alumni'), 'Alumni', T('Alumni|Intro', 'Stay connected to the School of Art & Design, and help the next class of designers find their way in.'));
