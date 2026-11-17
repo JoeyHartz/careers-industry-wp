@@ -99,7 +99,8 @@ function ci_create_pages() {
 				'post_parent'  => $parent_id,
 				'post_excerpt' => $lede,
 				'menu_order'   => $order,
-				'post_content' => ( function_exists( 'ci_view_to_sections' ) ? ci_view_to_sections( $view, null ) : '' ) ?: '<!-- wp:ci/view {"view":"' . $view . '"} /-->',
+				// slashed: WordPress unslashes what it saves, which would turn the steps' \u003c into "u003c" (fixed in 1.29.0)
+				'post_content' => wp_slash( ( function_exists( 'ci_view_to_sections' ) ? ci_view_to_sections( $view, null ) : '' ) ?: '<!-- wp:ci/view {"view":"' . $view . '"} /-->' ),
 			]
 		);
 		if ( $id && ! is_wp_error( $id ) ) {

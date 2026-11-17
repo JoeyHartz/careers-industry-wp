@@ -398,6 +398,27 @@ i, em { font-style: italic; }
 .split > aside h2 i { font-weight: 400; }
 .split > .body { flex: 2.4 1 560px; min-width: 0; }
 .split.last { padding-bottom: 96px; }
+/* a feature (1.29.0): only a section's live part, in a column of its page's blocks */
+.split.ci-core { display: block; padding: 0; }
+.split.ci-core > .body, .split.ci-core > form.body { min-width: 0; }
+.hero-foot > .ci-mount { flex: 1 1 440px; min-width: 0; } /* the hero's search box, beside its intro */
+/* the home hero as blocks: spaced as the site draws it (.hero's grid gap), its three lines as tall as the .ln lines */
+.ci-hero > *, .ci-hero > .hero-foot > * { margin-block: 0 !important; }
+.ci-hero h1 { line-height: 1.13; }
+.ci-hero h1 strong { font-weight: 800; }
+.ci-hero h1 em { font-style: italic; font-weight: 500; color: var(--orange-ink); }
+/* the home dates as blocks: the heading spaced as .dates-head, the arrows (in the feature) back on its row */
+.ci-dates-head { padding-top: clamp(72px, 10vw, 128px); padding-bottom: 28px; }
+.ci-dates-head > * { margin-block: 0 !important; }
+.ci-dates-head h2 { margin-top: 10px !important; font: 800 clamp(46px, 5.6vw, 88px)/.92 var(--serif); letter-spacing: -.04em; }
+.ci-dates-head h2 :is(i, em) { font-weight: 400; color: var(--orange-ink); }
+.dates.ci-core-dates { padding-top: 0; position: relative; }
+.dates.ci-core-dates .dates-head { position: absolute; right: 0; bottom: 100%; padding-bottom: 28px; }
+.rg-wrap.ci-core-guide { padding-top: 0; }
+/* the partner strip's label as a block, spaced as the site draws it */
+.ci-strip-label { padding-top: 32px; }
+.ci-strip-label > * { margin-block: 0 !important; color: var(--ink); } /* a guide under its heading row (blocks), which has the space above */
+.wp-block-group.is-style-section.ci-guide-head { padding-block: 52px 0; }
 @media (max-width: 900px) { .split > aside { position: static; margin-bottom: 20px; } }
 .muted { color: var(--slate); }
 .small { font-size: 14px; }

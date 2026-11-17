@@ -29,5 +29,8 @@
       '" target="_blank" rel="noopener">' +
       T('Fairs & events|The season › Calendar link', 'Full Illinois calendar ↗') +
       '</a></aside><div class="body" id="ev-list" aria-live="polite"></div></div></div>';
-  });
+  }, { core: function (b, full) {
+    var h = full(b), chips = (h.match(/<div class="row" role="group"[\s\S]*?<\/div>/) || [''])[0];
+    return '<div class="split ci-core"><div class="body">' + chips + '<div id="ev-list" aria-live="polite"></div></div></div>';
+  } });
 });

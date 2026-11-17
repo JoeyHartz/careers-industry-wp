@@ -150,6 +150,11 @@ add_action(
 						'type'    => 'string',
 						'default' => '',
 					],
+					// a feature (1.29.0): only the section's live part; its heading and intro are ordinary blocks
+					'c'   => [
+						'type'    => 'boolean',
+						'default' => false,
+					],
 				],
 				'supports'        => [
 					'html'            => false,
@@ -361,6 +366,9 @@ function ci_page_blocks_build( $post ) {
 		}
 		if ( ! empty( $b['attrs']['num'] ) ) {
 			$x['num'] = preg_replace( '/[^0-9.]/', '', (string) $b['attrs']['num'] ); // its number on a converted page (2.3)
+		}
+		if ( ! empty( $b['attrs']['c'] ) ) {
+			$x['c'] = 1; // a feature: only its live part (1.29.0)
 		}
 		if ( $s === 'resume.guide' && ! empty( $b['attrs']['l'] ) ) {
 			$l = ci_clean_rlayout( $b['attrs']['l'] );
@@ -588,6 +596,51 @@ function ci_view_to_sections( $view, $post ) {
 	}
 	return serialize_blocks( $blocks );
 }
+/**
+ * Guide steps saved without their backslashes (pages created before 1.29.0 weren't slashed on save): "\u003ci\u003e"
+ * was stored as "u003ciu003e", which the guides showed as text. Puts the backslashes back in guide step attributes.
+ */
+function ci_fix_unslashed_steps( $content ) {
+	return preg_replace_callback(
+		'~<!-- wp:ci/guide-step \{.*?\} /-->~s',
+		fn( $m ) => preg_replace( '~(?<!\\\\)u00(3c|3e|26|22|27|2d)~', '\\\\u00$1', $m[0] ),
+		(string) $content
+	);
+}
+add_action(
+	'init',
+	function () {
+		if ( get_option( 'ci_steps_slash_v' ) === '1' ) {
+			return;
+		}
+		update_option( 'ci_steps_slash_v', '1', true );
+		foreach ( get_posts(
+			[
+				'post_type'   => 'page',
+				'post_status' => 'any',
+				'numberposts' => -1,
+				's'           => 'wp:ci/guide-step',
+			]
+		) as $p ) {
+			$fixed = ci_fix_unslashed_steps( $p->post_content );
+			if ( $fixed === $p->post_content ) {
+				continue;
+			}
+			$had = has_filter( 'content_save_pre', 'wp_filter_post_kses' );
+			kses_remove_filters();
+			wp_update_post(
+				[
+					'ID'           => $p->ID,
+					'post_content' => wp_slash( $fixed ),
+				]
+			);
+			if ( $had ) {
+				kses_init_filters();
+			}
+		}
+	},
+	30
+);
 function ci_migrate_sections() {
 	foreach ( (array) get_option( 'ci_pages', [] ) as $view => $id ) {
 		$post = get_post( (int) $id );

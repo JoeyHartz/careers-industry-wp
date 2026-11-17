@@ -26,6 +26,7 @@ They run twice, on the newest WordPress and on the oldest the theme and plugin s
 | `16-privacy` | Export finds a person's account, consent, files, sign-ups, saved jobs, advising request, inquiry, emails and activity by email, without secrets. Erase removes them and keeps the account. Deleting an account removes its advising requests, inquiries and emails. The privacy guide has the plugin's summary. The uninstall setting is off by default and can be toggled; with it off, uninstalling keeps every table, and a dry run lists what it would remove. |
 | `17-scripts` | Every page loads the site script and only its own section file (a page built from blocks: the files of the sections on it; the sign-in page: none). No page misses a section, and the editor has all of them. |
 | `18-layout` | Pages built from blocks share one grid: sections, wide blocks and patterns line up at every width; other blocks start on the left edge; centred stays centred; the editor matches. |
+| `19-features` | On converted pages each live part is a feature: the inquiry form sends, the job board filters, the countdown runs, the guides draw (without escaped code), an empty list hides its heading, the blocks around a feature can be removed, and the editor draws only the live part with the right wording fields. |
 
 After every run, any PHP notice, warning or error from the theme or plugin in WordPress's debug log fails the run.
 

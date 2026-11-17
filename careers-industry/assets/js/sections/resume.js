@@ -16,7 +16,7 @@
       '</p></div>' +
       (A.G.rgSection ? A.G.rgSection() : '') + // guides.js; missing only if the page didn't load it
       '</div></div>';
-  });
+  }, { core: function (b, full) { return full(b).replace(/<div class="rg-head">[\s\S]*?<\/p><\/div>/, '').replace('class="rg-wrap"', 'class="rg-wrap ci-core-guide"'); } });
   SECTION('resume.feedback', 'Get feedback', function () {
     return split(SN(), T('Resume|Get feedback › Heading', 'Get <i>feedback</i>'), '<div style="display:flex;flex-wrap:wrap;gap:28px">' +
         '<div class="promo"><strong>' + T('Resume|Get feedback › Promo heading', 'Get a <i>second look.</i>') + '</strong><span>' + T('Resume|Get feedback › Promo text', 'Bring your resume and portfolio to the next Portfolio Review Night: Wednesday, Jan 27, 6–8 pm, Art &amp; Design Building Room 302. Or book a 30-minute one-on-one.') + '</span><a class="btn solid magnetic" href="#advising" style="align-self:flex-start">' + T('Resume|Get feedback › Promo button', 'Book a review') + ' ' + A.ARR + '</a></div></div>' +

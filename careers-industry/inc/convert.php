@@ -225,6 +225,10 @@ function ci_conv_page( $post ) {
 			}
 			continue;
 		}
+		if ( ! empty( $b['attrs']['c'] ) ) { // a feature (only a live part) is already as it should be
+			$out[] = serialize_block( $b );
+			continue;
+		}
 		$s   = (string) ( $b['attrs']['s'] ?? 'any.text' );
 		$num = '';
 		if ( in_array( $s, CI_CONV_SN, true ) && $page_n !== '' ) {
@@ -240,7 +244,7 @@ function ci_conv_page( $post ) {
 			}
 			return $w( $k, $as );
 		};
-		$html = isset( $gens[ $s ] ) && empty( $b['attrs']['h'] ) ? call_user_func( $gens[ $s ], $wb, $num, $post ) : null;
+		$html = isset( $gens[ $s ] ) && empty( $b['attrs']['h'] ) ? call_user_func( $gens[ $s ], $wb, $num, $post, $b ) : null;
 		if ( is_string( $html ) && '' !== $html ) {
 			$out[]  = $html;
 			$done[] = $s;

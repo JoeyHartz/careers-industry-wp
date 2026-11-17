@@ -16,7 +16,7 @@
       '</p></div>' +
       (A.G.pgSection ? A.G.pgSection() : '') + // guides.js; missing only if the page didn't load it
       '</div></div>';
-  });
+  }, { core: function (b, full) { return full(b).replace(/<div class="rg-head">[\s\S]*?<\/p><\/div>/, '').replace('class="rg-wrap"', 'class="rg-wrap ci-core-guide"'); } });
   SECTION('portfolio.students', 'Student portfolios', function () {
     return split(SN(), T('Portfolio|Student portfolios › Heading', 'Student <i>portfolios</i>'), '<p class="muted" style="margin:0 0 16px;max-width:60ch">' + T('Portfolio|Student portfolios › Intro', 'Portfolios from recent graduates, shared with their permission. Filter by major, then open one to see how they told the story of their work.') + '</p>' +
         '<div class="sp-f" role="group" aria-label="Filter portfolios by major">' + [['all', T('Portfolio|Student portfolios › All filter', 'All majors')]].concat(Object.keys(A.RGP).map(function (k) { return [k, A.RGP[k].label]; })).map(function (o) { return '<button class="chip" type="button" data-action="sp-f" data-f="' + o[0] + '" aria-pressed="' + ((A.RGP[A.S.spF] ? A.S.spF : 'all') === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
