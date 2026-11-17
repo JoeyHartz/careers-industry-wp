@@ -159,6 +159,23 @@ check( 'uninstall wipe: every role', $rm[1] && ! array_diff( $rm[1], $list( 'CIC
 check( 'uninstall wipe: removes a files folder only with this site\'s mark, never a link', strpos( $wipe, "is_file( \$d . '/.cic-private' )" ) !== false && strpos( $wipe, '! is_link( $d )' ) !== false && strpos( (string) file_get_contents( "$core/accounts/files.php" ), "'/.cic-private'" ) !== false );
 check( 'uninstall wipe: option patterns are the plugin\'s own prefixes', strpos( $wipe, "'\\_transient\\_%cic" ) === false && strpos( $wipe, "'cic\\_%'" ) !== false );
 
+/* The pages' sections (1.27.0): site.js keeps only the text section; every other is in the file inc/sections.php lists
+   for its page, so ci_section_files() can load it. */
+$site_js = (string) file_get_contents( "$ROOT/careers-industry/assets/js/site.js" );
+preg_match_all( "/SECTION\\('([a-z-]+)\\./", $site_js, $sm );
+check( 'site.js holds only the text section', array_unique( $sm[1] ) === [ 'any' ] );
+preg_match( '/const CI_SECTION_FILES = \[(.*?)\n\];/s', (string) file_get_contents( "$theme/sections.php" ), $fm );
+preg_match_all( "/'([a-z-]+)'\s*=>\s*\[([^\]]*)\]/", $fm[1] ?? '', $files, PREG_SET_ORDER );
+$sec_ok = count( $files ) === 15;
+foreach ( $files as $f ) {
+	$js = (string) @file_get_contents( "$ROOT/careers-industry/assets/js/sections/{$f[1]}.js" );
+	preg_match_all( "/SECTION\\('([a-z-]+)\\./", $js, $im );
+	preg_match_all( "/'([a-z-]+)'/", $f[2], $views );
+	$ids = $f[1] === 'event-pages' ? $views[1] : array_unique( $im[1] ); // the event pages register theirs in a loop
+	$sec_ok = $sec_ok && $js !== '' && ! array_diff( $ids, $views[1] ) && strpos( $js, 'window.CI_SECS' ) !== false;
+}
+check( 'every section file is listed with the views it serves, and registers itself', $sec_ok );
+
 /* Personal data: every exporter group can also be erased (each group is [ label, export, erase ]). */
 $priv = (string) file_get_contents( "$core/privacy.php" );
 preg_match_all( "/\\\$g\['(cic-[a-z]+)'\] = \[/", $priv, $gm );

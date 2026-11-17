@@ -28,6 +28,12 @@ The sample events and job listings in `site.js` are only used when the plugin is
 - **Converting** (`inc/convert.php`, `inc/convert-sections.php`, `inc/convert-admin.php`): one generator per section writes it as core blocks from the page's wording. Keep a generator in step with its section in `site.js`. A section with no generator (or one that returns nothing) stays a section block, with its number in the `num` attribute. `15-convert.spec.js` checks every page converts to valid blocks with its headings within a few pixels of the original.
 - **Header and footer** (`inc/parts.php`): `parts/*.html` is what `ci_part_header_markup()` / `ci_part_footer_markup()` print with the original wording; keep them in step. The job drawer, Quick find and the toast print from `wp_footer`.
 
+## Where the sections live (1.27.0)
+
+- Each page's section renderers are in `careers-industry/assets/js/sections/<page>.js`; `site.js` keeps only the text section and everything they share. A file registers itself with `window.CI_SECS` and receives `A`, the shared helpers, data and state (read live). Use `A.NAME` for shared data, and the helper functions from its header.
+- `CI_SECTION_FILES` in `inc/sections.php` lists the files, the views each serves, and their order. `ci_section_files()` loads only those a page needs: its own view's, and those of every section in its content. The editor loads them all. A new section file goes in that list, and `tools/site-text.js` reads them in that order.
+- `node tools/prune-sections.js` (after `npm i --no-save acorn acorn-walk`) removes locals a renderer never reads. It was used once in 1.27.0, and `--check` reports any that creep back.
+
 ## Page snapshots
 
 `inc/snapshot.php`. A capture opens the page with `?ci_snapshot=<nonce>`; `site.js` posts what it drew (the whole `<main>`, or each section's place on a page built from blocks, as `mounts`). It's printed only while it matches the page (`ci_snapshot_sig()`).

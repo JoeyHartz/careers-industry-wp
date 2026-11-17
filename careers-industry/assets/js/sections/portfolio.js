@@ -1,0 +1,31 @@
+/*! Careers & Industry: Portfolio page sections. */
+/* Loaded only on pages that show these sections (inc/setup.php, ci_section_files()). Each SECTION(id, title, fn)
+   draws one section; A is what site.js shares with them (its wording helpers, data and state, read live). */
+(window.CI_SECS = window.CI_SECS || []).push(function (A) {
+  'use strict';
+  var SECTION = A.SECTION, SN = A.SN, T = A.T, pageHead = A.pageHead, split = A.split;
+
+  SECTION('portfolio.head', 'Page heading', function () {
+    return pageHead('04', T('Portfolio|Page label', 'For students'), 'Portfolio', T('Portfolio|Intro', 'Build a portfolio project by project, with guidance for your program, then bring it in for review.'));
+  });
+  SECTION('portfolio.guide', 'Portfolio guide', function () {
+    return '<div class="wrap"><div class="rg-wrap"><div class="rg-head"><div><p class="eyebrow">' + SN() + '</p><h2>' +
+      T('Portfolio|Page by page › Heading', 'Page by <i>page</i>') +
+      '</h2></div><p class="muted">' +
+      T('Portfolio|Page by page › Intro', 'Pick a design type, then scroll through an example portfolio as it comes together, from choosing your work to sending it out.') +
+      '</p></div>' +
+      (A.G.pgSection ? A.G.pgSection() : '') + // guides.js; missing only if the page didn't load it
+      '</div></div>';
+  });
+  SECTION('portfolio.students', 'Student portfolios', function () {
+    return split(SN(), T('Portfolio|Student portfolios › Heading', 'Student <i>portfolios</i>'), '<p class="muted" style="margin:0 0 16px;max-width:60ch">' + T('Portfolio|Student portfolios › Intro', 'Portfolios from recent graduates, shared with their permission. Filter by major, then open one to see how they told the story of their work.') + '</p>' +
+        '<div class="sp-f" role="group" aria-label="Filter portfolios by major">' + [['all', T('Portfolio|Student portfolios › All filter', 'All majors')]].concat(Object.keys(A.RGP).map(function (k) { return [k, A.RGP[k].label]; })).map(function (o) { return '<button class="chip" type="button" data-action="sp-f" data-f="' + o[0] + '" aria-pressed="' + ((A.RGP[A.S.spF] ? A.S.spF : 'all') === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+        '<p class="sp-count" id="sp-count" aria-live="polite"></p><div class="sp-grid" id="sp-grid"></div>' +
+        (A.SITE ? '' : '<div class="feed-status sample" style="margin-top:18px"><span class="dot" aria-hidden="true"></span><span><b>Sample layout.</b> Names, programs and covers are placeholders. Student portfolios are added here with each graduate’s permission.</span></div>'));
+  });
+  SECTION('portfolio.feedback', 'Get feedback', function () {
+    return split(SN(), T('Portfolio|Get feedback › Heading', 'Get <i>feedback</i>'), '<div style="display:flex;flex-wrap:wrap;gap:28px">' +
+        '<div class="promo"><strong>' + T('Portfolio|Get feedback › Promo heading', 'Get eyes on <i>your work.</i>') + '</strong><span>' + T('Portfolio|Get feedback › Promo text', 'Next Portfolio Review Night: Wednesday, Jan 27, 6–8 pm, Art &amp; Design Building Room 302. Or book a 30-minute one-on-one.') + '</span><a class="btn solid magnetic" href="#advising" style="align-self:flex-start">' + T('Portfolio|Get feedback › Promo button', 'Book a review') + ' ' + A.ARR + '</a></div></div>' +
+        '<p class="muted" style="margin:22px 0 0">' + T('Portfolio|Get feedback › Resume note', 'Your resume travels with your portfolio.') + ' <a class="link" href="#resume">' + T('Portfolio|Get feedback › Resume link', 'Build it with the resume guide') + ' ' + A.ARR + '</a></p>');
+  });
+});

@@ -1162,40 +1162,16 @@
    "d": "Listings are gathered by an automated search and can close without notice. Confirm dates, pay and eligibility on the employer’s site. For roles outside the US, check visa and work-authorization requirements with the employer and with Illinois International before applying."
   },
   {
-   "k": "Messages|Job feed › Loading",
-   "d": "Loading the live job feed…"
+   "k": "Internship credit|Page label",
+   "d": "For students"
   },
   {
-   "k": "Messages|Job feed › Live",
-   "d": "<b>Live feed.</b> {count} open positions{new} · updated every weekday"
+   "k": "Internship credit|Intro",
+   "d": "Earn academic credit for learning outside the curriculum through an external partner or sponsor, such as an internship, commission, fellowship or exhibition. Your program’s faculty decide whether an activity qualifies."
   },
   {
-   "k": "Messages|Job feed › New this week",
-   "d": " · {count} new this week"
-  },
-  {
-   "k": "Messages|Job feed › Couldn’t load",
-   "d": "<b>The job feed couldn’t load right now.</b> Refresh the page or try again in a few minutes."
-  },
-  {
-   "k": "Messages|Job feed › Sample listings",
-   "d": "<b>Preview: sample listings.</b> The live feed couldn’t be reached, so sample listings are shown."
-  },
-  {
-   "k": "Open roles|No saved roles › Heading",
-   "d": "No saved roles yet."
-  },
-  {
-   "k": "Open roles|No saved roles › Text",
-   "d": "Tap the bookmark on any role to keep it here."
-  },
-  {
-   "k": "Open roles|No matches › Heading",
-   "d": "No positions match these filters right now."
-  },
-  {
-   "k": "Open roles|No matches › Text",
-   "d": "Try another program, type or location, or clear the search."
+   "k": "Internship credit|At a glance › Heading",
+   "d": "At a <i>glance</i>"
   },
   {
    "k": "Internship credit|Can I apply? › Checkbox 1",
@@ -1208,18 +1184,6 @@
   {
    "k": "Internship credit|Can I apply? › Checkbox 3",
    "d": "I’ll finish before my final semester"
-  },
-  {
-   "k": "Internship credit|Page label",
-   "d": "For students"
-  },
-  {
-   "k": "Internship credit|Intro",
-   "d": "Earn academic credit for learning outside the curriculum through an external partner or sponsor, such as an internship, commission, fellowship or exhibition. Your program’s faculty decide whether an activity qualifies."
-  },
-  {
-   "k": "Internship credit|At a glance › Heading",
-   "d": "At a <i>glance</i>"
   },
   {
    "k": "Internship credit|Can I apply? › Heading",
@@ -1256,46 +1220,6 @@
   {
    "k": "Internship credit|Questions › Heading",
    "d": "Questions"
-  },
-  {
-   "k": "Internship credit|Can I apply? › Missing item 1",
-   "d": "30+ credits"
-  },
-  {
-   "k": "Internship credit|Can I apply? › Missing item 2",
-   "d": "a 3.3 GPA"
-  },
-  {
-   "k": "Internship credit|Can I apply? › Missing item 3",
-   "d": "time before your final semester"
-  },
-  {
-   "k": "Internship credit|Can I apply? › Result: yes, label",
-   "d": "Looks good"
-  },
-  {
-   "k": "Internship credit|Can I apply? › Result: yes, heading",
-   "d": "You meet the school-wide requirements."
-  },
-  {
-   "k": "Internship credit|Can I apply? › Result: yes, next step",
-   "d": "Next: draft your proposal and find a faculty supervisor."
-  },
-  {
-   "k": "Internship credit|Can I apply? › Result: yes, button",
-   "d": "Talk it through"
-  },
-  {
-   "k": "Internship credit|Can I apply? › Result: not yet, label",
-   "d": "Not yet"
-  },
-  {
-   "k": "Internship credit|Can I apply? › Result: not yet, heading start",
-   "d": "Still needed:"
-  },
-  {
-   "k": "Internship credit|Can I apply? › Result: not yet, help",
-   "d": "Not sure? An advisor can check your record with you."
   },
   {
    "k": "Fairs & events|Page label",
@@ -1358,76 +1282,6 @@
    "d": "Full Illinois calendar ↗"
   },
   {
-   "k": "Fairs & events|The spring fair › Student checklist",
-   "d": [
-    [
-     "Before",
-     [
-      "RSVP in Handshake to see the employer list",
-      "Update your resume and a one-page portfolio PDF",
-      "Attend a Portfolio Review Night"
-     ]
-    ],
-    [
-     "At the fair",
-     [
-      "Bring a tablet or printed work samples",
-      "Prepare a 30-second introduction",
-      "Ask about credit-eligible internships"
-     ]
-    ]
-   ],
-   "m": {
-    "_": [
-     "Group heading",
-     "Items"
-    ]
-   }
-  },
-  {
-   "k": "Fairs & events|The spring fair › Partner details",
-   "d": [
-    [
-     "What’s included",
-     [
-      "Table, power, and two representatives",
-      "Listing in the student fair guide",
-      "Optional interview room in the afternoon"
-     ]
-    ],
-    [
-     "Registration",
-     [
-      "Registration opens December 1",
-      "Nonprofit and public-sector rates available",
-      "Studio and Program Partners reserve tables first"
-     ]
-    ]
-   ],
-   "m": {
-    "_": [
-     "Group heading",
-     "Items"
-    ]
-   }
-  },
-  {
-   "k": "Fairs & events|The spring fair › Students button",
-   "d": "Prep my portfolio"
-  },
-  {
-   "k": "Fairs & events|The spring fair › Partners button",
-   "d": "Request a table"
-  },
-  {
-   "k": "Event pages|Shared › Past label",
-   "d": "Past"
-  },
-  {
-   "k": "Fairs & events|The season › No events",
-   "d": "No events for this audience yet."
-  },
-  {
    "k": "Portfolio|Page label",
    "d": "For students"
   },
@@ -1478,10 +1332,6 @@
   {
    "k": "Portfolio|Get feedback › Resume link",
    "d": "Build it with the resume guide"
-  },
-  {
-   "k": "Portfolio|Student portfolios › None yet",
-   "d": "Portfolios from recent graduates will appear here."
   },
   {
    "k": "Resume|Page label",
@@ -1602,52 +1452,12 @@
    "d": "Your time is held while it’s confirmed. You’ll get an email right away, then a calendar invite once it’s confirmed."
   },
   {
-   "k": "Messages|Advising › Loading times",
-   "d": "Loading open times…"
+   "k": "Pathways|Page label",
+   "d": "Everyone"
   },
   {
-   "k": "Career advising|Times unavailable › Label",
-   "d": "Live times unavailable"
-  },
-  {
-   "k": "Career advising|Times unavailable › Heading",
-   "d": "Book on Microsoft Bookings instead"
-  },
-  {
-   "k": "Career advising|Times unavailable › Text",
-   "d": "Open times couldn’t load here right now."
-  },
-  {
-   "k": "Career advising|Times unavailable › Button",
-   "d": "Open Bookings ↗"
-  },
-  {
-   "k": "Career advising|Step 1 › No open times",
-   "d": "No open times in the next {days} days. Check back soon."
-  },
-  {
-   "k": "Career advising|Step 1 › No open times, Bookings link",
-   "d": "Try Microsoft Bookings ↗"
-  },
-  {
-   "k": "Messages|Advising › Pick a topic",
-   "d": "Pick a topic."
-  },
-  {
-   "k": "Messages|Advising › Request sent",
-   "d": "<b>Request sent.</b> Check your email."
-  },
-  {
-   "k": "Messages|Forms › Not sent",
-   "d": "<b>Not sent.</b>"
-  },
-  {
-   "k": "Messages|Forms › Try again",
-   "d": "Please try again."
-  },
-  {
-   "k": "Pathways|Industries › Text after the program name",
-   "d": " graduates work across almost every industry. A few of the places your work could live:"
+   "k": "Pathways|Intro",
+   "d": "Where a Graphic Design or Industrial Design degree can take you. Titles vary by company, so search for every version of the role you want."
   },
   {
    "k": "Pathways|How titles grow",
@@ -1664,14 +1474,6 @@
    "m": "One per line"
   },
   {
-   "k": "Pathways|Page label",
-   "d": "Everyone"
-  },
-  {
-   "k": "Pathways|Intro",
-   "d": "Where a Graphic Design or Industrial Design degree can take you. Titles vary by company, so search for every version of the role you want."
-  },
-  {
    "k": "Pathways|How titles grow › Eyebrow",
    "d": "How titles grow"
   },
@@ -1682,6 +1484,10 @@
   {
    "k": "Pathways|Search › Placeholder",
    "d": "Try “packaging”, “medical” or “director”"
+  },
+  {
+   "k": "Pathways|Industries › Text after the program name",
+   "d": " graduates work across almost every industry. A few of the places your work could live:"
   },
   {
    "k": "Pathways|Search › Nothing found",
@@ -1702,6 +1508,22 @@
   {
    "k": "Pathways|Buttons › Employers",
    "d": "Employers: recruit"
+  },
+  {
+   "k": "Partner with us|Page label",
+   "d": "For industry partners"
+  },
+  {
+   "k": "Partner with us|Intro",
+   "d": "From a single job posting to a multi-year program partnership, there’s a way to engage at every scale."
+  },
+  {
+   "k": "Partner with us|Every way in, by time › Heading",
+   "d": "Every way in, <i>by time</i>"
+  },
+  {
+   "k": "Partner with us|Every way in, by time › Help",
+   "d": "Scroll: each option stacks on the last, smallest commitment first."
   },
   {
    "k": "Partner with us|Sponsored studios › Partners provide, heading",
@@ -1730,32 +1552,16 @@
    "m": "One per line"
   },
   {
-   "k": "Partner with us|Partnership levels › Button",
-   "d": "Discuss this level"
-  },
-  {
-   "k": "Partner with us|Page label",
-   "d": "For industry partners"
-  },
-  {
-   "k": "Partner with us|Intro",
-   "d": "From a single job posting to a multi-year program partnership, there’s a way to engage at every scale."
-  },
-  {
-   "k": "Partner with us|Every way in, by time › Heading",
-   "d": "Every way in, <i>by time</i>"
-  },
-  {
-   "k": "Partner with us|Every way in, by time › Help",
-   "d": "Scroll: each option stacks on the last, smallest commitment first."
-  },
-  {
    "k": "Partner with us|Sponsored studios › Eyebrow (dates)",
    "d": "Proposals due Apr 1 / Nov 1"
   },
   {
    "k": "Partner with us|Sponsored studios › Heading",
    "d": "Sponsored <i>studios</i>"
+  },
+  {
+   "k": "Partner with us|Partnership levels › Button",
+   "d": "Discuss this level"
   },
   {
    "k": "Partner with us|Partnership levels › Heading",
@@ -1796,279 +1602,6 @@
   {
    "k": "Contact|Form › Button",
    "d": "Send inquiry"
-  },
-  {
-   "k": "Event pages|Shared › No more dates",
-   "d": "More dates to be announced"
-  },
-  {
-   "k": "Event pages|Shared › Next date eyebrow",
-   "d": "Next date"
-  },
-  {
-   "k": "Event pages|Shared › No next date, detail",
-   "d": "New dates are added through the year. See the full calendar, or check back soon."
-  },
-  {
-   "k": "Event pages|Shared › Full calendar button",
-   "d": "Full calendar"
-  },
-  {
-   "k": "Event pages|Workshops",
-   "d": {
-    "kind": "workshop",
-    "title": "Workshops",
-    "aud": "For students",
-    "lede": "Short, hands-on sessions on resumes, LinkedIn, internship credit and job offers. Bring a draft and leave with a better one.",
-    "none": "No workshop on the calendar yet",
-    "expect": [
-     [
-      "Format",
-      "Hands-on and practical. Bring your resume, portfolio or questions."
-     ],
-     [
-      "Where",
-      "In person or online. Each listing says which."
-     ],
-     [
-      "Topics",
-      "Resumes and LinkedIn, internship credit, negotiating your first offer."
-     ],
-     [
-      "Sign-up",
-      "[TBA]"
-     ]
-    ],
-    "host": [
-     "Industry partners and alumni can teach a session on a skill students need: interviewing, pricing freelance work, presenting a portfolio.",
-     "Offer a workshop",
-     "Other"
-    ],
-    "hostH": "Teach a <i>workshop</i>"
-   },
-   "m": {
-    "hide": [
-     "kind",
-     "title"
-    ],
-    "aud": "Page label",
-    "lede": "Intro",
-    "none": "When nothing is scheduled",
-    "expect": [
-     "Topic",
-     "Detail"
-    ],
-    "host": [
-     "Get involved text",
-     "Button label",
-     "Contact form topic"
-    ],
-    "hostH": "Get involved heading"
-   }
-  },
-  {
-   "k": "Event pages|Guest speakers",
-   "d": {
-    "kind": "speaker",
-    "title": "Guest Speakers",
-    "aud": "For students",
-    "lede": "Designers, alumni and industry leaders talk about their work, their paths, and what they look for in new designers.",
-    "none": "No talk on the calendar yet",
-    "expect": [
-     [
-      "Format",
-      "A talk or panel, with time for questions."
-     ],
-     [
-      "Speakers",
-      "Alumni, industry partners and visiting designers."
-     ],
-     [
-      "Open to",
-      "Graphic Design and Industrial Design students."
-     ],
-     [
-      "Recordings",
-      "[TBA]"
-     ]
-    ],
-    "host": [
-     "Alumni and partners: tell students what your work is really like. In person or online.",
-     "Offer a talk",
-     "Mentoring (alumni)"
-    ],
-    "hostH": "Give a <i>talk</i>"
-   },
-   "m": {
-    "hide": [
-     "kind",
-     "title"
-    ],
-    "aud": "Page label",
-    "lede": "Intro",
-    "none": "When nothing is scheduled",
-    "expect": [
-     "Topic",
-     "Detail"
-    ],
-    "host": [
-     "Get involved text",
-     "Button label",
-     "Contact form topic"
-    ],
-    "hostH": "Get involved heading"
-   }
-  },
-  {
-   "k": "Event pages|Exhibitions",
-   "d": {
-    "kind": "exhibition",
-    "title": "Exhibitions",
-    "aud": "Students & partners",
-    "lede": "Showcases, open studios and senior shows where students present their work, and where partners meet them before they graduate.",
-    "none": "No exhibition on the calendar yet",
-    "expect": [
-     [
-      "For students",
-      "Show finished and in-progress work to faculty, classmates and industry guests."
-     ],
-     [
-      "For partners",
-      "See student work first-hand and meet the people who made it."
-     ],
-     [
-      "Where",
-      "On campus: studios, the Art & Design Building and Krannert Art Museum."
-     ]
-    ],
-    "gallery": true,
-    "host": [
-     "Sponsor a show, host work in your space, or bring your team to an opening.",
-     "Support an exhibition",
-     "Sponsorship / giving"
-    ],
-    "hostH": "Show <i>with us</i>"
-   },
-   "m": {
-    "hide": [
-     "kind",
-     "title",
-     "gallery"
-    ],
-    "aud": "Page label",
-    "lede": "Intro",
-    "none": "When nothing is scheduled",
-    "expect": [
-     "Topic",
-     "Detail"
-    ],
-    "host": [
-     "Get involved text",
-     "Button label",
-     "Contact form topic"
-    ],
-    "hostH": "Get involved heading"
-   }
-  },
-  {
-   "k": "Event pages|Portfolio reviews",
-   "d": {
-    "kind": "review",
-    "title": "Portfolio Reviews",
-    "aud": "For students",
-    "lede": "Get feedback on your portfolio from faculty and visiting designers, at review nights and in one-on-one appointments.",
-    "none": "No review night on the calendar yet",
-    "expect": [
-     [
-      "Format",
-      "Short one-on-one slots with a reviewer. Sign up for a time."
-     ],
-     [
-      "Bring",
-      "Your portfolio on a laptop or tablet, or printed, plus your resume."
-     ],
-     [
-      "Before",
-      "Work through the guide for your program and the resume guide."
-     ]
-    ],
-    "oneOnOne": true,
-    "host": [
-     "Alumni and industry designers: join a review night and give students honest, specific feedback before they meet employers.",
-     "Volunteer as a reviewer",
-     "Mentoring (alumni)"
-    ],
-    "hostH": "Be a <i>reviewer</i>"
-   },
-   "m": {
-    "hide": [
-     "kind",
-     "title",
-     "oneOnOne"
-    ],
-    "aud": "Page label",
-    "lede": "Intro",
-    "none": "When nothing is scheduled",
-    "expect": [
-     "Topic",
-     "Detail"
-    ],
-    "host": [
-     "Get involved text",
-     "Button label",
-     "Contact form topic"
-    ],
-    "hostH": "Get involved heading"
-   }
-  },
-  {
-   "k": "Event pages|Field trips",
-   "d": {
-    "kind": "trip",
-    "title": "Field Trips",
-    "aud": "For students",
-    "lede": "Visits to design studios and companies, to see how design work happens day to day and who does it.",
-    "none": "No trip on the calendar yet",
-    "expect": [
-     [
-      "How",
-      "Travel together with faculty. Each listing gives the departure time and place."
-     ],
-     [
-      "Where",
-      "Design studios and companies, starting with Chicago. More destinations [TBA]."
-     ],
-     [
-      "Cost",
-      "[TBA]"
-     ]
-    ],
-    "host": [
-     "Open your studio or office for an afternoon: a short tour, a look at real projects, and time for students to ask questions.",
-     "Host a visit",
-     "Recruiting"
-    ],
-    "hostH": "Host a <i>visit</i>"
-   },
-   "m": {
-    "hide": [
-     "kind",
-     "title"
-    ],
-    "aud": "Page label",
-    "lede": "Intro",
-    "none": "When nothing is scheduled",
-    "expect": [
-     "Topic",
-     "Detail"
-    ],
-    "host": [
-     "Get involved text",
-     "Button label",
-     "Contact form topic"
-    ],
-    "hostH": "Get involved heading"
-   }
   },
   {
    "k": "Event pages|Portfolio reviews › One-on-one box, eyebrow",
@@ -2119,6 +1652,14 @@
    "d": "Get involved"
   },
   {
+   "k": "Illinois Design Expo|Page label",
+   "d": "Students & employers"
+  },
+  {
+   "k": "Illinois Design Expo|Intro",
+   "d": "Our Chicago employer fair and networking event for Industrial Design and Graphic Design students: a fair by day, portfolio reviews throughout, and a reception by evening."
+  },
+  {
    "k": "Illinois Design Expo|At a glance",
    "d": [
     [
@@ -2149,6 +1690,14 @@
    ]
   },
   {
+   "k": "Illinois Design Expo|Banner › Eyebrow",
+   "d": "Spring 2027 · Chicago"
+  },
+  {
+   "k": "Illinois Design Expo|Banner › Headline",
+   "d": "One day in Chicago. <i>Every door.</i>"
+  },
+  {
    "k": "Illinois Design Expo|How it runs › Parts of the day",
    "d": [
     [
@@ -2176,22 +1725,6 @@
   {
    "k": "Illinois Design Expo|How it runs › Times note",
    "d": " · Times [TBA]"
-  },
-  {
-   "k": "Illinois Design Expo|Page label",
-   "d": "Students & employers"
-  },
-  {
-   "k": "Illinois Design Expo|Intro",
-   "d": "Our Chicago employer fair and networking event for Industrial Design and Graphic Design students: a fair by day, portfolio reviews throughout, and a reception by evening."
-  },
-  {
-   "k": "Illinois Design Expo|Banner › Eyebrow",
-   "d": "Spring 2027 · Chicago"
-  },
-  {
-   "k": "Illinois Design Expo|Banner › Headline",
-   "d": "One day in Chicago. <i>Every door.</i>"
   },
   {
    "k": "Illinois Design Expo|How it runs › Eyebrow",
@@ -2638,6 +2171,473 @@
   {
    "k": "Alumni|Stay in touch › Button 2",
    "d": "See Pathways"
+  },
+  {
+   "k": "Messages|Job feed › Loading",
+   "d": "Loading the live job feed…"
+  },
+  {
+   "k": "Messages|Job feed › Live",
+   "d": "<b>Live feed.</b> {count} open positions{new} · updated every weekday"
+  },
+  {
+   "k": "Messages|Job feed › New this week",
+   "d": " · {count} new this week"
+  },
+  {
+   "k": "Messages|Job feed › Couldn’t load",
+   "d": "<b>The job feed couldn’t load right now.</b> Refresh the page or try again in a few minutes."
+  },
+  {
+   "k": "Messages|Job feed › Sample listings",
+   "d": "<b>Preview: sample listings.</b> The live feed couldn’t be reached, so sample listings are shown."
+  },
+  {
+   "k": "Open roles|No saved roles › Heading",
+   "d": "No saved roles yet."
+  },
+  {
+   "k": "Open roles|No saved roles › Text",
+   "d": "Tap the bookmark on any role to keep it here."
+  },
+  {
+   "k": "Open roles|No matches › Heading",
+   "d": "No positions match these filters right now."
+  },
+  {
+   "k": "Open roles|No matches › Text",
+   "d": "Try another program, type or location, or clear the search."
+  },
+  {
+   "k": "Internship credit|Can I apply? › Missing item 1",
+   "d": "30+ credits"
+  },
+  {
+   "k": "Internship credit|Can I apply? › Missing item 2",
+   "d": "a 3.3 GPA"
+  },
+  {
+   "k": "Internship credit|Can I apply? › Missing item 3",
+   "d": "time before your final semester"
+  },
+  {
+   "k": "Internship credit|Can I apply? › Result: yes, label",
+   "d": "Looks good"
+  },
+  {
+   "k": "Internship credit|Can I apply? › Result: yes, heading",
+   "d": "You meet the school-wide requirements."
+  },
+  {
+   "k": "Internship credit|Can I apply? › Result: yes, next step",
+   "d": "Next: draft your proposal and find a faculty supervisor."
+  },
+  {
+   "k": "Internship credit|Can I apply? › Result: yes, button",
+   "d": "Talk it through"
+  },
+  {
+   "k": "Internship credit|Can I apply? › Result: not yet, label",
+   "d": "Not yet"
+  },
+  {
+   "k": "Internship credit|Can I apply? › Result: not yet, heading start",
+   "d": "Still needed:"
+  },
+  {
+   "k": "Internship credit|Can I apply? › Result: not yet, help",
+   "d": "Not sure? An advisor can check your record with you."
+  },
+  {
+   "k": "Fairs & events|The spring fair › Student checklist",
+   "d": [
+    [
+     "Before",
+     [
+      "RSVP in Handshake to see the employer list",
+      "Update your resume and a one-page portfolio PDF",
+      "Attend a Portfolio Review Night"
+     ]
+    ],
+    [
+     "At the fair",
+     [
+      "Bring a tablet or printed work samples",
+      "Prepare a 30-second introduction",
+      "Ask about credit-eligible internships"
+     ]
+    ]
+   ],
+   "m": {
+    "_": [
+     "Group heading",
+     "Items"
+    ]
+   }
+  },
+  {
+   "k": "Fairs & events|The spring fair › Partner details",
+   "d": [
+    [
+     "What’s included",
+     [
+      "Table, power, and two representatives",
+      "Listing in the student fair guide",
+      "Optional interview room in the afternoon"
+     ]
+    ],
+    [
+     "Registration",
+     [
+      "Registration opens December 1",
+      "Nonprofit and public-sector rates available",
+      "Studio and Program Partners reserve tables first"
+     ]
+    ]
+   ],
+   "m": {
+    "_": [
+     "Group heading",
+     "Items"
+    ]
+   }
+  },
+  {
+   "k": "Fairs & events|The spring fair › Students button",
+   "d": "Prep my portfolio"
+  },
+  {
+   "k": "Fairs & events|The spring fair › Partners button",
+   "d": "Request a table"
+  },
+  {
+   "k": "Event pages|Shared › Past label",
+   "d": "Past"
+  },
+  {
+   "k": "Fairs & events|The season › No events",
+   "d": "No events for this audience yet."
+  },
+  {
+   "k": "Portfolio|Student portfolios › None yet",
+   "d": "Portfolios from recent graduates will appear here."
+  },
+  {
+   "k": "Messages|Advising › Loading times",
+   "d": "Loading open times…"
+  },
+  {
+   "k": "Career advising|Times unavailable › Label",
+   "d": "Live times unavailable"
+  },
+  {
+   "k": "Career advising|Times unavailable › Heading",
+   "d": "Book on Microsoft Bookings instead"
+  },
+  {
+   "k": "Career advising|Times unavailable › Text",
+   "d": "Open times couldn’t load here right now."
+  },
+  {
+   "k": "Career advising|Times unavailable › Button",
+   "d": "Open Bookings ↗"
+  },
+  {
+   "k": "Career advising|Step 1 › No open times",
+   "d": "No open times in the next {days} days. Check back soon."
+  },
+  {
+   "k": "Career advising|Step 1 › No open times, Bookings link",
+   "d": "Try Microsoft Bookings ↗"
+  },
+  {
+   "k": "Messages|Advising › Pick a topic",
+   "d": "Pick a topic."
+  },
+  {
+   "k": "Messages|Advising › Request sent",
+   "d": "<b>Request sent.</b> Check your email."
+  },
+  {
+   "k": "Messages|Forms › Not sent",
+   "d": "<b>Not sent.</b>"
+  },
+  {
+   "k": "Messages|Forms › Try again",
+   "d": "Please try again."
+  },
+  {
+   "k": "Event pages|Shared › No more dates",
+   "d": "More dates to be announced"
+  },
+  {
+   "k": "Event pages|Shared › Next date eyebrow",
+   "d": "Next date"
+  },
+  {
+   "k": "Event pages|Shared › No next date, detail",
+   "d": "New dates are added through the year. See the full calendar, or check back soon."
+  },
+  {
+   "k": "Event pages|Shared › Full calendar button",
+   "d": "Full calendar"
+  },
+  {
+   "k": "Event pages|Workshops",
+   "d": {
+    "kind": "workshop",
+    "title": "Workshops",
+    "aud": "For students",
+    "lede": "Short, hands-on sessions on resumes, LinkedIn, internship credit and job offers. Bring a draft and leave with a better one.",
+    "none": "No workshop on the calendar yet",
+    "expect": [
+     [
+      "Format",
+      "Hands-on and practical. Bring your resume, portfolio or questions."
+     ],
+     [
+      "Where",
+      "In person or online. Each listing says which."
+     ],
+     [
+      "Topics",
+      "Resumes and LinkedIn, internship credit, negotiating your first offer."
+     ],
+     [
+      "Sign-up",
+      "[TBA]"
+     ]
+    ],
+    "host": [
+     "Industry partners and alumni can teach a session on a skill students need: interviewing, pricing freelance work, presenting a portfolio.",
+     "Offer a workshop",
+     "Other"
+    ],
+    "hostH": "Teach a <i>workshop</i>"
+   },
+   "m": {
+    "hide": [
+     "kind",
+     "title"
+    ],
+    "aud": "Page label",
+    "lede": "Intro",
+    "none": "When nothing is scheduled",
+    "expect": [
+     "Topic",
+     "Detail"
+    ],
+    "host": [
+     "Get involved text",
+     "Button label",
+     "Contact form topic"
+    ],
+    "hostH": "Get involved heading"
+   }
+  },
+  {
+   "k": "Event pages|Guest speakers",
+   "d": {
+    "kind": "speaker",
+    "title": "Guest Speakers",
+    "aud": "For students",
+    "lede": "Designers, alumni and industry leaders talk about their work, their paths, and what they look for in new designers.",
+    "none": "No talk on the calendar yet",
+    "expect": [
+     [
+      "Format",
+      "A talk or panel, with time for questions."
+     ],
+     [
+      "Speakers",
+      "Alumni, industry partners and visiting designers."
+     ],
+     [
+      "Open to",
+      "Graphic Design and Industrial Design students."
+     ],
+     [
+      "Recordings",
+      "[TBA]"
+     ]
+    ],
+    "host": [
+     "Alumni and partners: tell students what your work is really like. In person or online.",
+     "Offer a talk",
+     "Mentoring (alumni)"
+    ],
+    "hostH": "Give a <i>talk</i>"
+   },
+   "m": {
+    "hide": [
+     "kind",
+     "title"
+    ],
+    "aud": "Page label",
+    "lede": "Intro",
+    "none": "When nothing is scheduled",
+    "expect": [
+     "Topic",
+     "Detail"
+    ],
+    "host": [
+     "Get involved text",
+     "Button label",
+     "Contact form topic"
+    ],
+    "hostH": "Get involved heading"
+   }
+  },
+  {
+   "k": "Event pages|Exhibitions",
+   "d": {
+    "kind": "exhibition",
+    "title": "Exhibitions",
+    "aud": "Students & partners",
+    "lede": "Showcases, open studios and senior shows where students present their work, and where partners meet them before they graduate.",
+    "none": "No exhibition on the calendar yet",
+    "expect": [
+     [
+      "For students",
+      "Show finished and in-progress work to faculty, classmates and industry guests."
+     ],
+     [
+      "For partners",
+      "See student work first-hand and meet the people who made it."
+     ],
+     [
+      "Where",
+      "On campus: studios, the Art & Design Building and Krannert Art Museum."
+     ]
+    ],
+    "gallery": true,
+    "host": [
+     "Sponsor a show, host work in your space, or bring your team to an opening.",
+     "Support an exhibition",
+     "Sponsorship / giving"
+    ],
+    "hostH": "Show <i>with us</i>"
+   },
+   "m": {
+    "hide": [
+     "kind",
+     "title",
+     "gallery"
+    ],
+    "aud": "Page label",
+    "lede": "Intro",
+    "none": "When nothing is scheduled",
+    "expect": [
+     "Topic",
+     "Detail"
+    ],
+    "host": [
+     "Get involved text",
+     "Button label",
+     "Contact form topic"
+    ],
+    "hostH": "Get involved heading"
+   }
+  },
+  {
+   "k": "Event pages|Portfolio reviews",
+   "d": {
+    "kind": "review",
+    "title": "Portfolio Reviews",
+    "aud": "For students",
+    "lede": "Get feedback on your portfolio from faculty and visiting designers, at review nights and in one-on-one appointments.",
+    "none": "No review night on the calendar yet",
+    "expect": [
+     [
+      "Format",
+      "Short one-on-one slots with a reviewer. Sign up for a time."
+     ],
+     [
+      "Bring",
+      "Your portfolio on a laptop or tablet, or printed, plus your resume."
+     ],
+     [
+      "Before",
+      "Work through the guide for your program and the resume guide."
+     ]
+    ],
+    "oneOnOne": true,
+    "host": [
+     "Alumni and industry designers: join a review night and give students honest, specific feedback before they meet employers.",
+     "Volunteer as a reviewer",
+     "Mentoring (alumni)"
+    ],
+    "hostH": "Be a <i>reviewer</i>"
+   },
+   "m": {
+    "hide": [
+     "kind",
+     "title",
+     "oneOnOne"
+    ],
+    "aud": "Page label",
+    "lede": "Intro",
+    "none": "When nothing is scheduled",
+    "expect": [
+     "Topic",
+     "Detail"
+    ],
+    "host": [
+     "Get involved text",
+     "Button label",
+     "Contact form topic"
+    ],
+    "hostH": "Get involved heading"
+   }
+  },
+  {
+   "k": "Event pages|Field trips",
+   "d": {
+    "kind": "trip",
+    "title": "Field Trips",
+    "aud": "For students",
+    "lede": "Visits to design studios and companies, to see how design work happens day to day and who does it.",
+    "none": "No trip on the calendar yet",
+    "expect": [
+     [
+      "How",
+      "Travel together with faculty. Each listing gives the departure time and place."
+     ],
+     [
+      "Where",
+      "Design studios and companies, starting with Chicago. More destinations [TBA]."
+     ],
+     [
+      "Cost",
+      "[TBA]"
+     ]
+    ],
+    "host": [
+     "Open your studio or office for an afternoon: a short tour, a look at real projects, and time for students to ask questions.",
+     "Host a visit",
+     "Recruiting"
+    ],
+    "hostH": "Host a <i>visit</i>"
+   },
+   "m": {
+    "hide": [
+     "kind",
+     "title"
+    ],
+    "aud": "Page label",
+    "lede": "Intro",
+    "none": "When nothing is scheduled",
+    "expect": [
+     "Topic",
+     "Detail"
+    ],
+    "host": [
+     "Get involved text",
+     "Button label",
+     "Contact form topic"
+    ],
+    "hostH": "Get involved heading"
+   }
   },
   {
    "k": "Resume guide|Industrial Design example",

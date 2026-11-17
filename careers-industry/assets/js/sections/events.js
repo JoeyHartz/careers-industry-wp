@@ -1,0 +1,33 @@
+/*! Careers & Industry: Fairs & events page sections. */
+/* Loaded only on pages that show these sections (inc/setup.php, ci_section_files()). Each SECTION(id, title, fn)
+   draws one section; A is what site.js shares with them (its wording helpers, data and state, read live). */
+(window.CI_SECS = window.CI_SECS || []).push(function (A) {
+  'use strict';
+  var SECTION = A.SECTION, SN = A.SN, T = A.T, esc = A.esc, pageHead = A.pageHead, split = A.split;
+
+  SECTION('events.head', 'Page heading', function () {
+    return pageHead('03', T('Fairs & events|Page label', 'Students & partners'), 'Fairs & events', T('Fairs & events|Intro', 'Career fairs, industry days, portfolio nights and the Illinois Design Expo in Chicago.'));
+  });
+  SECTION('events.fair', 'The spring fair', function () {
+    return split(SN() + ' · ' + new Date(A.FAIR_TS).toLocaleDateString('en-US', { timeZone: 'America/Chicago', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).replace(/^(\w+), /, '$1 · '), T('Fairs & events|The spring fair › Heading', 'The spring <i>fair</i>'), '<div class="fair"><h3>' + T('Fairs & events|The spring fair › Name', 'FAA Spring Career &amp; Internship Fair') + '</h3><b>' + new Date(A.FAIR_TS).toLocaleDateString('en-US', { timeZone: 'America/Chicago', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + ' · ' + T('Fairs & events|The spring fair › Time and place', '10 am – 3 pm · Illini Union, Rooms A–C · Open to all FAA students') + '</b>' +
+        '<div class="cd" id="cd" role="timer" aria-label="Time until the fair"><div><b id="cd-d">0</b><span>DAYS</span></div><div><b id="cd-h">0</b><span>HOURS</span></div><div><b id="cd-m">0</b><span>MINUTES</span></div><div><b id="cd-s">0</b><span>SECONDS</span></div></div>' +
+        '<div class="tabs" role="tablist" id="fair-tabs"><button role="tab" type="button" data-action="fair-tab" data-v="students" aria-selected="' + (A.S.fairTab === 'students') + '">' + T('Fairs & events|The spring fair › Students tab', 'For students') + '</button><button role="tab" type="button" data-action="fair-tab" data-v="partners" aria-selected="' + (A.S.fairTab === 'partners') + '">' + T('Fairs & events|The spring fair › Partners tab', 'For partners') + '</button><span class="ind" aria-hidden="true"></span></div><div id="fair-panel"></div></div>');
+  });
+  SECTION('events.expo', 'Chicago Expo', function () {
+    return split(SN() + ' · ' + T('Fairs & events|Chicago Expo › Eyebrow', 'Spring 2027'), T('Fairs & events|Chicago Expo › Heading', 'Chicago <i>Expo</i>'), '<div class="expo"><span class="orb" aria-hidden="true"></span><span class="q" aria-hidden="true"></span><div style="flex:999 1 320px"><h3 style="margin:0 0 8px;font:700 40px/1 var(--serif)">' + T('Fairs & events|Chicago Expo › Name', 'Illinois Design Expo') + '</h3><span style="color:var(--mist)">' + T('Fairs & events|Chicago Expo › Text', 'A daytime employer fair and evening reception for Industrial Design and Graphic Design students, with portfolio reviews from visiting designers. Date [TBA].') + '</span></div><a class="btn hot magnetic" href="#expo">' + T('Fairs & events|Chicago Expo › Button', 'About the Expo') + ' ' + A.ARR + '</a></div>');
+  });
+  SECTION('events.season', 'The season (calendar)', function () {
+    var chips = ['All', 'Students', 'Partners'].map(function (a) { return '<button class="chip" type="button" data-action="ev-aud" data-v="' + a + '" aria-pressed="' + (A.S.evAud === a) + '">' + a + '</button>'; }).join('');
+    return '<div class="wrap"><div class="split"><aside><p class="eyebrow">' + SN() + '</p><h2>' +
+      T('Fairs & events|The season › Heading', 'The <i>season</i>') +
+      '</h2><div class="row" role="group" aria-label="Audience" style="display:flex;flex-wrap:wrap;gap:6px">' +
+      chips +
+      '</div><p class="small muted" style="margin:0">' +
+      T('Fairs & events|The season › Help', 'Open any event for details and to add it to your calendar.') +
+      '</p><a class="link" href="' +
+      esc(A.CAL_URL) +
+      '" target="_blank" rel="noopener">' +
+      T('Fairs & events|The season › Calendar link', 'Full Illinois calendar ↗') +
+      '</a></aside><div class="body" id="ev-list" aria-live="polite"></div></div></div>';
+  });
+});

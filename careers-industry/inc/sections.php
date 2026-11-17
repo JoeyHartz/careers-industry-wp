@@ -68,12 +68,58 @@ function ci_section_keys() {
 	return $memo = $k;
 }
 
+/**
+ * The pages' sections (1.27.0): assets/js/sections/<file>.js => the views whose sections it holds, in the order
+ * site.js used to hold them (tools/site-text.js reads them in this order). A page loads only the files for the
+ * sections it shows (ci_section_files()); the editor loads them all.
+ */
+const CI_SECTION_FILES = [
+	'home'        => [ 'home' ],
+	'jobs'        => [ 'jobs' ],
+	'credit'      => [ 'credit' ],
+	'events'      => [ 'events' ],
+	'portfolio'   => [ 'portfolio' ],
+	'resume'      => [ 'resume' ],
+	'advising'    => [ 'advising' ],
+	'pathways'    => [ 'pathways' ],
+	'partners'    => [ 'partners' ],
+	'contact'     => [ 'contact' ],
+	'event-pages' => [ 'workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips' ],
+	'expo'        => [ 'expo' ],
+	'employers'   => [ 'employers' ],
+	'community'   => [ 'community' ],
+	'alumni'      => [ 'alumni' ],
+];
+/** The section files this page needs: its own view's, and those of every section in its content. */
+function ci_section_files() {
+	$views = [ ci_current_view() ];
+	if ( is_singular() ) {
+		$c = (string) get_post_field( 'post_content', get_queried_object() );
+		if ( preg_match_all( '/<!-- wp:ci\/section \{[^}]*?"s":"([a-z-]+)\./', $c, $m ) ) {
+			$views = array_merge( $views, $m[1] );
+		}
+	}
+	$out = [];
+	foreach ( CI_SECTION_FILES as $file => $vs ) {
+		if ( array_intersect( $vs, $views ) ) {
+			$out[] = $file;
+		}
+	}
+	return $out;
+}
+
 /* ---------- Blocks ---------- */
 add_action(
 	'init',
 	function () {
 		wp_register_script( 'ci-guides', ci_asset( 'assets/js/guides.js' )[0], [], ci_asset( 'assets/js/guides.js' )[1], true ); // the editor shows every section, guides included
-		wp_register_script( 'ci-site-lib', ci_asset( 'assets/js/site.js' )[0], [ 'ci-guides' ], ci_asset( 'assets/js/site.js' )[1], true );
+		$secs = [];
+		foreach ( array_keys( CI_SECTION_FILES ) as $f ) {
+			$a = ci_asset( 'assets/js/sections/' . $f . '.js' );
+			wp_register_script( 'ci-sec-' . $f, $a[0], [], $a[1], true );
+			$secs[] = 'ci-sec-' . $f;
+		}
+		wp_register_script( 'ci-site-lib', ci_asset( 'assets/js/site.js' )[0], array_merge( [ 'ci-guides' ], $secs ), ci_asset( 'assets/js/site.js' )[1], true );
 		wp_add_inline_script( 'ci-site-lib', 'window.CI_EDITOR = true;', 'before' );
 		wp_register_script( 'ci-fields', ci_asset( 'assets/js/field-editor.js' )[0], [], ci_asset( 'assets/js/field-editor.js' )[1], true );
 		register_block_type(
