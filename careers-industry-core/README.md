@@ -165,6 +165,17 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 - **Administrators** (Accounts › Administrators): make someone an Administrator by NetID (promotes an existing account or pre-creates one that links at first NetID sign-in), or remove one. You can't remove yourself or the last Administrator.
 - **Reports** (Accounts › Reports): measures of success, new accounts and approval time, profiles and sharing by major and year, events and attendance, jobs, proposals, who viewed student profiles (last 90 days), invitations and advising, for any date range, each with a CSV download.
 
+## Working in wp-admin
+
+- **Help:** every Careers & Industry screen has a **Help** tab (top right) that explains what it's for and how to do the common things.
+- **Dashboard:** what needs attention (accounts to review, advising requests, new inquiries, event sign-ups), whether everything's working, a link to every page's editor (and the header, footer and messages, menus and emails), and what was changed recently.
+- **Buttons that do something** (approve, confirm, refresh a feed, send a test) come back to the same screen with a one-time notice; refreshing the page doesn't do it again.
+- **Advising requests** can be filtered (Upcoming, Waiting for you, Past, Declined, Cancelled, All), searched by name or email, and are shown 25 a page.
+- **Partner and alumni requests** can be approved or declined together: tick them and use **Approve selected** or **Decline selected**. Each person gets the role, organization and note chosen on their row. NetID students have **Approve selected as chosen**.
+- **Weekly advising hours** (Settings › Advising) are time pickers: **Add a range** for each block you're available, a second for a break.
+- **Upcoming events** (Events › Calendar and event pages) can be narrowed by words, month, or only the ones you've changed; hidden rows still save.
+- **Activity log** (Reports) shows 100 entries a page.
+
 ## Emails
 
 Every automatic email (48 of them: accounts, sign-in, partners, invitations, jobs and proposals, alumni, advising, events, inquiries) is listed in **Settings › Email**, grouped by area, with a search box.
