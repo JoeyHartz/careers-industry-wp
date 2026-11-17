@@ -72,6 +72,34 @@ add_action(
 	}
 );
 
+cic_email_def(
+	'inq_new',
+	[
+		'group'   => 'Inquiries',
+		'label'   => 'New inquiry (to you)',
+		'to'      => 'Industry Relations (Settings › Inquiries › Send inquiries to)',
+		'subject' => 'Inquiry: {topic} from {name}',
+		'body'    => "# New inquiry\n\n{details}\n\n{message}\n\n~ Reply to this email to answer {name} directly.",
+		'vars'    => [
+			'name'         => 'Their name',
+			'first'        => 'Their first name',
+			'email'        => 'Their email address',
+			'organization' => 'Their organization, if they gave one',
+			'topic'        => 'The topic they picked',
+			'details'      => 'A table of the topic, name, organization and email',
+			'message'      => 'Their message, if they wrote one',
+		],
+		'sample'  => [
+			'name'         => 'Grace Hopper',
+			'first'        => 'Grace',
+			'email'        => 'grace@acme.com',
+			'organization' => 'Acme Design',
+			'topic'        => 'Recruiting',
+			'details'      => 'Interest: Recruiting · Name: Grace Hopper · Organization: Acme Design · Email: grace@acme.com',
+			'message'      => 'We’re hiring two industrial design interns for summer 2027 and would love to reach your juniors.',
+		],
+	]
+);
 add_action(
 	'rest_api_init',
 	function () {
@@ -138,12 +166,18 @@ add_action(
 							$rows .= '<tr><td style="padding:6px 12px 6px 0;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#C84500;font-weight:bold;">' . esc_html( $k ) . '</td><td style="padding:6px 0;">' . esc_html( $v ) . '</td></tr>';
 						}
 					}
-					cic_mail(
+					cic_email(
+						'inq_new',
 						cic_inquiry_recipients(),
-						'Inquiry: ' . $interest . ' from ' . $name,
-						'<p style="margin:0 0 8px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">New inquiry</p><table role="presentation" cellpadding="0" cellspacing="0">' . $rows . '</table>'
-						. ( $msg ? '<p style="margin:14px 0 0;padding:14px;background:#F8F6F2;white-space:pre-wrap;">' . esc_html( $msg ) . '</p>' : '' )
-						. '<p style="margin:14px 0 0;font-size:13px;color:#34476A;">Reply to this email to answer ' . esc_html( $name ) . ' directly.</p>',
+						[
+							'name'         => $name,
+							'first'        => strtok( $name, ' ' ),
+							'email'        => $email,
+							'organization' => $org,
+							'topic'        => $interest,
+							'details'      => cic_email_block( '<table role="presentation" cellpadding="0" cellspacing="0">' . $rows . '</table>' ),
+							'message'      => cic_email_block( $msg ? '<p style="margin:14px 0 0;padding:14px;background:#F8F6F2;white-space:pre-wrap;">' . esc_html( $msg ) . '</p>' : '' ),
+						],
 						[ 'reply_to' => $email ]
 					);
 					// Confirmation to the person who wrote in, from the "Personal emails come from" address; replies reach Industry Relations.

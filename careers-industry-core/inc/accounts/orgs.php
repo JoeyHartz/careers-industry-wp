@@ -242,6 +242,23 @@ function cic_is_alum_employer( $uid ) {
 function cic_can_submit( $uid, $what ) {
 	return cic_can( $uid, $what ); }
 
+cic_email_def(
+	'partner_confirm_work_email',
+	[
+		'group'    => 'Partners',
+		'label'    => 'Confirm work email (alum asking to be an Employer Partner)',
+		'to'       => 'The alum’s work email',
+		'subject'  => 'Confirm your work email for Careers & Industry',
+		'body'     => "# Confirm your work email\n\nTo be considered an Employer Partner on Careers & Industry, confirm this is your work email. The link works once, for 24 hours.\n\n[Confirm my work email]({confirm_url})",
+		'vars'     => [
+			'confirm_url' => 'The one-time confirmation link',
+		],
+		'required' => [ 'confirm_url' ],
+		'sample'   => [
+			'confirm_url' => home_url( '/?cic_empmail=42&t=sample' ),
+		],
+	]
+);
 add_action(
 	'rest_api_init',
 	function () {
@@ -294,22 +311,19 @@ add_action(
 							'note'    => '',
 						]
 					);
-					cic_mail_system(
+					cic_email(
+						'partner_confirm_work_email',
 						$email,
-						'Confirm your work email for Careers & Industry',
-						cic_mail_h( 'Confirm your work email' )
-						. cic_mail_p( 'To be considered an Employer Partner on Careers &amp; Industry, confirm this is your work email. The link works once, for 24 hours.' )
-						. cic_mail_button(
-							add_query_arg(
+						[
+							'confirm_url' => add_query_arg(
 								[
 									'cic_empmail' => $uid,
 									't'           => $t,
 								],
 								home_url( '/' )
 							),
-							'Confirm my work email',
-							true
-						)
+						],
+						[ 'system' => true ]
 					);
 					cic_log( 'emp_request', $uid, $company . ' · ' . $email . ' (confirming email)' );
 					return cic_ok( $uid );
@@ -317,6 +331,28 @@ add_action(
 			]
 		);
 	}
+);
+cic_email_def(
+	'partner_emp_request',
+	[
+		'group'   => 'Partners',
+		'label'   => 'Alum asked to be an Employer Partner (to you)',
+		'to'      => 'Industry Relations (Notifications › New accounts)',
+		'subject' => 'Employer Partner request: {name} ({company})',
+		'body'    => "# An alum asked to be an Employer Partner\n\n{name} confirmed their work email, {email}, at **{company}**.\n\n[Review it]({review_url})",
+		'vars'    => [
+			'name'       => 'The alum’s name',
+			'email'      => 'The work email they confirmed',
+			'company'    => 'Their company',
+			'review_url' => 'The Accounts review queue',
+		],
+		'sample'  => [
+			'name'       => 'Sam Rivera',
+			'email'      => 'sam@acme.example',
+			'company'    => 'Acme Design',
+			'review_url' => admin_url( 'admin.php?page=cic-accounts' ),
+		],
+	]
 );
 add_action(
 	'template_redirect',
@@ -334,14 +370,16 @@ add_action(
 		$r['status'] = 'pending';
 		$r['at']     = time();
 		update_user_meta( $uid, 'cic_emp_req', $r );
-		$u  = get_userdata( $uid );
-		$to = function_exists( 'cic_adv_opts' ) ? cic_adv_opts()['notify'] : get_option( 'admin_email' );
-		cic_mail(
-			$to,
-			'Employer Partner request: ' . $u->display_name . ' (' . $r['company'] . ')',
-			cic_mail_h( 'An alum asked to be an Employer Partner' )
-			. cic_mail_p( esc_html( $u->display_name ) . ' confirmed their work email, ' . esc_html( $r['email'] ) . ', at <b>' . esc_html( $r['company'] ) . '</b>.' )
-			. cic_mail_button( admin_url( 'admin.php?page=cic-accounts' ), 'Review it', true )
+		$u = get_userdata( $uid );
+		cic_email(
+			'partner_emp_request',
+			cic_notify_to( 'accounts' ),
+			[
+				'name'       => $u->display_name,
+				'email'      => $r['email'],
+				'company'    => $r['company'],
+				'review_url' => admin_url( 'admin.php?page=cic-accounts' ),
+			]
 		);
 		cic_log( 'emp_request', $uid, $r['company'] . ' · email confirmed', $uid );
 		wp_safe_redirect( add_query_arg( 'm', 'emp-confirmed', cic_account_url() ) );
@@ -349,6 +387,46 @@ add_action(
 	}
 );
 
+cic_email_def(
+	'partner_emp_approved',
+	[
+		'group'   => 'Partners',
+		'label'   => 'Employer Partner request approved',
+		'to'      => 'The alum who asked',
+		'subject' => 'You’re now an Employer Partner on Careers & Industry',
+		'body'    => "# You’re an Employer Partner, {first}.\n\nYou can now post jobs and propose sponsored projects for {company} from your account, as well as everything you could do before.\n\n{note}\n\n[Go to your account]({account_url})",
+		'vars'    => [
+			'first'       => 'Their first name',
+			'company'     => 'Their company',
+			'note'        => 'Your note, if you wrote one when approving',
+			'account_url' => 'Their account page',
+		],
+		'sample'  => [
+			'first'       => 'Sam',
+			'company'     => 'Acme Design',
+			'note'        => 'Welcome aboard!',
+			'account_url' => home_url( '/account/' ),
+		],
+	]
+);
+cic_email_def(
+	'partner_emp_declined',
+	[
+		'group'   => 'Partners',
+		'label'   => 'Employer Partner request declined',
+		'to'      => 'The alum who asked',
+		'subject' => 'About your Employer Partner request',
+		'body'    => "# About your Employer Partner request\n\nWe weren’t able to approve your request to be an Employer Partner. Your alumni account is unchanged.\n\n{note}\n\n[Go to your account]({account_url})",
+		'vars'    => [
+			'note'        => 'Your note, if you wrote one when declining',
+			'account_url' => 'Their account page',
+		],
+		'sample'  => [
+			'note'        => 'We couldn’t confirm that email belongs to Acme Design.',
+			'account_url' => home_url( '/account/' ),
+		],
+	]
+);
 /** Administrator decision on an alum's Employer Partner request. */
 function cic_emp_decide( $uid, $approve, $org = 0, $note = '' ) {
 	$r = cic_emp_req( $uid );
@@ -373,13 +451,15 @@ function cic_emp_decide( $uid, $approve, $org = 0, $note = '' ) {
 	update_user_meta( $uid, 'cic_emp_req', $r );
 	cic_log( 'emp_decided', $uid, ( $approve ? 'Approved' : 'Declined' ) . ( $note ? '. Note: ' . $note : '' ) );
 	$first = $u->first_name ?: $u->display_name;
-	cic_mail(
+	cic_email(
+		$approve ? 'partner_emp_approved' : 'partner_emp_declined',
 		$u->user_email,
-		$approve ? 'You’re now an Employer Partner on Careers & Industry' : 'About your Employer Partner request',
-		cic_mail_h( $approve ? 'You’re an Employer Partner, ' . esc_html( $first ) . '.' : 'About your Employer Partner request' )
-		. cic_mail_p( $approve ? 'You can now post jobs and propose sponsored projects for ' . esc_html( $r['company'] ) . ' from your account, as well as everything you could do before.' : 'We weren’t able to approve your request to be an Employer Partner. Your alumni account is unchanged.' )
-		. ( $note ? '<p style="margin:0 0 12px;padding:12px;background:#F8F6F2;">' . nl2br( esc_html( $note ) ) . '</p>' : '' )
-		. cic_mail_button( cic_account_url(), 'Go to your account', true )
+		[
+			'first'       => $first,
+			'company'     => $r['company'],
+			'note'        => cic_email_note( $note ),
+			'account_url' => cic_account_url(),
+		]
 	);
 	return true;
 }

@@ -262,7 +262,7 @@ function cic_settings_hub() {
 			'perms'     => [ 'Permissions', 'cic_accounts_perms' ],
 			'advising'  => [ 'Advising', fn() => cic_adv_admin_page( 'settings' ) ],
 			'inquiries' => [ 'Inquiries', 'cic_inquiry_settings_form' ],
-			'email'     => [ 'Email', 'cic_site_settings_page' ],
+			'email'     => [ 'Email', 'cic_email_settings_page' ],
 			'jobs'      => [ 'Job board feed', 'cic_jobs_settings_page' ],
 		] + $guides,
 		'Everything that changes how the site works. The events calendar’s settings are with the events, in <a href="' . esc_url( cic_admin_url( 'cic-events', 'calendar' ) ) . '">Events › Calendar and event pages</a>.'

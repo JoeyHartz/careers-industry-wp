@@ -729,37 +729,183 @@ $h .= '<tr><td style="padding:8px 12px 8px 0;font-size:12px;letter-spacing:.1em;
 	return $h . '</table>';
 }
 
-function cic_adv_mail_new( $id ) {
-	$r     = cic_adv_req( $id );
-$o         = cic_adv_opts();
-	$admin = admin_url( 'admin.php?page=cic-advising#requests' );
-	cic_mail(
-		$o['notify'],
-		'Advising request: ' . $r['name'] . ', ' . wp_date( 'D M j, g:i a', $r['start'], cic_adv_tz() ),
-		'<p style="margin:0 0 6px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">New advising request</p><p style="margin:0;">The time is held as pending until you answer. It\'s released automatically after ' . (int) $o['expiry'] . ' hours.</p>'
-		. cic_adv_details_html( $r )
-		. cic_mail_button( cic_adv_link( $id, 'confirm' ), 'Confirm and send invite', true ) . cic_mail_button( cic_adv_link( $id, 'decline' ), 'Decline' )
-		. '<p style="margin:16px 0 0;font-size:13px;color:#34476A;">Or manage it in <a href="' . esc_url( $admin ) . '" style="color:#C84500;">Advising requests</a>.</p>',
-		[ 'reply_to' => $r['email'] ]
-	);
-	cic_mail(
-		$r['email'],
-		'We got your advising request',
-		'<p style="margin:0 0 6px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">Request received, ' . esc_html( strtok( $r['name'], ' ' ) ) . '.</p><p style="margin:0;">Your time is held while ' . esc_html( $o['adviser'] ) . ' confirms it. <b>It isn\'t confirmed yet.</b> You\'ll get a calendar invite once it is.</p>'
-		. cic_adv_details_html( $r )
-		. '<p style="margin:0;font-size:13px;color:#34476A;">Can\'t make it? <a href="' . esc_url( cic_adv_link( $id, 'cancel' ) ) . '" style="color:#C84500;">Cancel this request</a>.</p>'
-	);
+/** Placeholders every advising email can use. */
+function cic_adv_mail_vars( $r ) {
+	$tz = cic_adv_tz();
+	return [
+		'name'    => $r['name'],
+		'first'   => strtok( $r['name'], ' ' ),
+		'adviser' => cic_adv_opts()['adviser'],
+		'when'    => cic_adv_when( $r ),
+		'start'   => wp_date( 'D M j, g:i a', $r['start'], $tz ),
+		'day'     => wp_date( 'D M j', $r['start'], $tz ),
+		'details' => cic_email_block( cic_adv_details_html( $r ) ),
+	];
 }
 
+cic_email_def(
+	'adv_new_adviser',
+	[
+		'group'    => 'Advising',
+		'label'    => 'New request (to the adviser)',
+		'to'       => 'The adviser (Settings › Advising › Notify)',
+		'subject'  => 'Advising request: {name}, {start}',
+		'body'     => "# New advising request\n\nThe time is held as pending until you answer. It’s released automatically after {expiry} hours.\n\n{details}\n\n[Confirm and send invite]({confirm_url}) [Decline]({decline_url})\n\n~ Or manage it in [Advising requests]({requests_url}).",
+		'vars'     => [
+			'name'         => 'The student’s name',
+			'start'        => 'The start, short (Tue Dec 1, 9:00 am)',
+			'when'         => 'The day and time (Tuesday, December 1, 9–9:30 am (Central))',
+			'expiry'       => 'Hours until an unanswered request is released',
+			'details'      => 'The request’s details (when, student, major, topic, format, notes)',
+			'confirm_url'  => 'Confirms the request and sends the invite',
+			'decline_url'  => 'Declines the request',
+			'requests_url' => 'Advising requests in the dashboard',
+		],
+		'required' => [ 'confirm_url', 'decline_url' ],
+		'sample'   => [
+			'name'         => 'Ada Student',
+			'start'        => 'Tue Dec 1, 9:00 am',
+			'when'         => 'Tuesday, December 1, 9 am–9:30 am (Central)',
+			'expiry'       => '48',
+			'details'      => 'When: Tuesday, December 1, 9 am–9:30 am (Central) · Student: Ada Student · Topic: Portfolio',
+			'confirm_url'  => home_url( '/?cic_adv=confirm' ),
+			'decline_url'  => home_url( '/?cic_adv=decline' ),
+			'requests_url' => admin_url( 'admin.php?page=cic-advising#requests' ),
+		],
+	]
+);
+cic_email_def(
+	'adv_new_student',
+	[
+		'group'    => 'Advising',
+		'label'    => 'Request received (to the student)',
+		'to'       => 'The student',
+		'subject'  => 'We got your advising request',
+		'body'     => "# Request received, {first}.\n\nYour time is held while {adviser} confirms it. **It isn’t confirmed yet.** You’ll get a calendar invite once it is.\n\n{details}\n\n~ Can’t make it? [Cancel this request]({cancel_url}).",
+		'vars'     => [
+			'first'      => 'The student’s first name',
+			'name'       => 'The student’s name',
+			'adviser'    => 'The adviser’s name (Settings › Advising)',
+			'when'       => 'The day and time (Tuesday, December 1, 9–9:30 am (Central))',
+			'details'    => 'The request’s details (when, student, major, topic, format, notes)',
+			'cancel_url' => 'Cancels the request',
+		],
+		'required' => [ 'cancel_url' ],
+		'sample'   => [
+			'first'      => 'Ada',
+			'name'       => 'Ada Student',
+			'adviser'    => 'Joey Hartz',
+			'when'       => 'Tuesday, December 1, 9 am–9:30 am (Central)',
+			'details'    => 'When: Tuesday, December 1, 9 am–9:30 am (Central) · Student: Ada Student · Topic: Portfolio',
+			'cancel_url' => home_url( '/?cic_adv=cancel' ),
+		],
+	]
+);
+function cic_adv_mail_new( $id ) {
+	$r    = cic_adv_req( $id );
+	$o    = cic_adv_opts();
+	$vars = cic_adv_mail_vars( $r );
+	cic_email(
+		'adv_new_adviser',
+		$o['notify'],
+		$vars + [
+			'expiry'       => (int) $o['expiry'],
+			'confirm_url'  => cic_adv_link( $id, 'confirm' ),
+			'decline_url'  => cic_adv_link( $id, 'decline' ),
+			'requests_url' => admin_url( 'admin.php?page=cic-advising#requests' ),
+		],
+		[ 'reply_to' => $r['email'] ]
+	);
+	cic_email( 'adv_new_student', $r['email'], $vars + [ 'cancel_url' => cic_adv_link( $id, 'cancel' ) ] );
+}
+
+cic_email_def(
+	'adv_confirmed_student',
+	[
+		'group'    => 'Advising',
+		'label'    => 'Booked (to the student, with the invite)',
+		'to'       => 'The student',
+		'subject'  => 'Confirmed: career advising {start}',
+		'body'     => "# You’re booked.\n\nAccept the attached invite to add it to your calendar.\n\n{details}\n\n{join}\n\n~ Need to cancel? [Cancel this appointment]({cancel_url}).",
+		'vars'     => [
+			'first'      => 'The student’s first name',
+			'name'       => 'The student’s name',
+			'adviser'    => 'The adviser’s name (Settings › Advising)',
+			'start'      => 'The start, short (Tue Dec 1, 9:00 am)',
+			'when'       => 'The day and time (Tuesday, December 1, 9–9:30 am (Central))',
+			'details'    => 'The appointment’s details (when, student, major, topic, format, notes)',
+			'join'       => 'The video call link, for virtual appointments (Settings › Advising)',
+			'cancel_url' => 'Cancels the appointment',
+		],
+		'required' => [ 'cancel_url' ],
+		'sample'   => [
+			'first'      => 'Ada',
+			'name'       => 'Ada Student',
+			'adviser'    => 'Joey Hartz',
+			'start'      => 'Tue Dec 1, 9:00 am',
+			'when'       => 'Tuesday, December 1, 9 am–9:30 am (Central)',
+			'details'    => 'When: Tuesday, December 1, 9 am–9:30 am (Central) · Student: Ada Student · Topic: Portfolio',
+			'join'       => 'Join: https://illinois.zoom.us/j/123456789',
+			'cancel_url' => home_url( '/?cic_adv=cancel' ),
+		],
+	]
+);
+cic_email_def(
+	'adv_confirmed_adviser_self',
+	[
+		'group'   => 'Advising',
+		'label'   => 'Booked: add to your calendar (to the adviser)',
+		'to'      => 'The adviser, when invites come from the adviser’s own address',
+		'subject' => 'Add to calendar: {name}, {start}',
+		'body'    => "# Confirmed\n\nThe invite went to {name} from you. Open the attached event and add it to your calendar so the time shows as busy.\n\n{details}",
+		'vars'    => [
+			'name'    => 'The student’s name',
+			'start'   => 'The start, short (Tue Dec 1, 9:00 am)',
+			'when'    => 'The day and time (Tuesday, December 1, 9–9:30 am (Central))',
+			'details' => 'The appointment’s details (when, student, major, topic, format, notes)',
+		],
+		'sample'  => [
+			'name'    => 'Ada Student',
+			'start'   => 'Tue Dec 1, 9:00 am',
+			'when'    => 'Tuesday, December 1, 9 am–9:30 am (Central)',
+			'details' => 'When: Tuesday, December 1, 9 am–9:30 am (Central) · Student: Ada Student · Topic: Portfolio',
+		],
+	]
+);
+cic_email_def(
+	'adv_confirmed_adviser',
+	[
+		'group'   => 'Advising',
+		'label'   => 'Booked: invite (to the adviser)',
+		'to'      => 'The adviser, when invites come from another address (Settings › Advising › Invites come from)',
+		'subject' => 'Invite: {name}, {start}',
+		'body'    => "# Confirmed\n\nAccept the attached invite so the time shows as busy on your calendar.\n\n{details}",
+		'vars'    => [
+			'name'    => 'The student’s name',
+			'start'   => 'The start, short (Tue Dec 1, 9:00 am)',
+			'when'    => 'The day and time (Tuesday, December 1, 9–9:30 am (Central))',
+			'details' => 'The appointment’s details (when, student, major, topic, format, notes)',
+		],
+		'sample'  => [
+			'name'    => 'Ada Student',
+			'start'   => 'Tue Dec 1, 9:00 am',
+			'when'    => 'Tuesday, December 1, 9 am–9:30 am (Central)',
+			'details' => 'When: Tuesday, December 1, 9 am–9:30 am (Central) · Student: Ada Student · Topic: Portfolio',
+		],
+	]
+);
 function cic_adv_mail_confirmed( $r ) {
 	$o    = cic_adv_opts();
-$ics      = cic_adv_ics( $r, 'REQUEST' );
+	$ics  = cic_adv_ics( $r, 'REQUEST' );
+	$vars = cic_adv_mail_vars( $r );
 	$join = $r['format'] === 'virtual' && $o['vlink'] ? '<p style="margin:0 0 12px;">Join: <a href="' . esc_url( $o['vlink'] ) . '" style="color:#C84500;">' . esc_html( $o['vlink'] ) . '</a></p>' : '';
-	cic_mail(
+	cic_email(
+		'adv_confirmed_student',
 		$r['email'],
-		'Confirmed: career advising ' . wp_date( 'D M j, g:i a', $r['start'], cic_adv_tz() ),
-		'<p style="margin:0 0 6px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">You\'re booked.</p><p style="margin:0;">Accept the attached invite to add it to your calendar.</p>' . cic_adv_details_html( $r ) . $join
-		. '<p style="margin:0;font-size:13px;color:#34476A;">Need to cancel? <a href="' . esc_url( cic_adv_link( $r['id'], 'cancel' ) ) . '" style="color:#C84500;">Cancel this appointment</a>.</p>',
+		$vars + [
+			'join'       => cic_email_block( $join ),
+			'cancel_url' => cic_adv_link( $r['id'], 'cancel' ),
+		],
 		[
 			'ical'        => $ics,
 			'ical_method' => 'REQUEST',
@@ -767,10 +913,10 @@ $ics      = cic_adv_ics( $r, 'REQUEST' );
 	);
 	if ( cic_adv_self() ) {
 		// You're the organizer: an invite to yourself is unreliable in Outlook, so you get an "add to calendar" event.
-		cic_mail(
+		cic_email(
+			'adv_confirmed_adviser_self',
 			$o['notify'],
-			'Add to calendar: ' . $r['name'] . ', ' . wp_date( 'D M j, g:i a', $r['start'], cic_adv_tz() ),
-			'<p style="margin:0 0 6px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">Confirmed</p><p style="margin:0;">The invite went to ' . esc_html( $r['name'] ) . ' from you. Open the attached event and add it to your calendar so the time shows as busy.</p>' . cic_adv_details_html( $r ),
+			$vars,
 			[
 				'ical'        => cic_adv_ics( $r, 'PUBLISH' ),
 				'ical_method' => 'PUBLISH',
@@ -778,10 +924,10 @@ $ics      = cic_adv_ics( $r, 'REQUEST' );
 			]
 		);
 	} else {
-		cic_mail(
+		cic_email(
+			'adv_confirmed_adviser',
 			$o['notify'],
-			'Invite: ' . $r['name'] . ', ' . wp_date( 'D M j, g:i a', $r['start'], cic_adv_tz() ),
-			'<p style="margin:0 0 6px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">Confirmed</p><p style="margin:0;">Accept the attached invite so the time shows as busy on your calendar.</p>' . cic_adv_details_html( $r ),
+			$vars,
 			[
 				'ical'        => $ics,
 				'ical_method' => 'REQUEST',
@@ -791,45 +937,176 @@ $ics      = cic_adv_ics( $r, 'REQUEST' );
 	}
 }
 
+cic_email_def(
+	'adv_declined',
+	[
+		'group'   => 'Advising',
+		'label'   => 'Request declined (to the student)',
+		'to'      => 'The student',
+		'subject' => 'About your advising request',
+		'body'    => "# That time didn’t work.\n\nSorry, {adviser} can’t meet at {when}.\n\n{reply}\n\n[Pick another time]({advising_url})",
+		'vars'    => [
+			'first'        => 'The student’s first name',
+			'name'         => 'The student’s name',
+			'adviser'      => 'The adviser’s name (Settings › Advising)',
+			'when'         => 'The day and time (Tuesday, December 1, 9–9:30 am (Central))',
+			'reply'        => 'The adviser’s note, if they wrote one when declining',
+			'advising_url' => 'The Advising page, to pick another time',
+		],
+		'sample'  => [
+			'first'        => 'Ada',
+			'name'         => 'Ada Student',
+			'adviser'      => 'Joey Hartz',
+			'when'         => 'Tuesday, December 1, 9 am–9:30 am (Central)',
+			'reply'        => 'I’m at a career fair that day. Any time next week works.',
+			'advising_url' => home_url( '/advising/' ),
+		],
+	]
+);
 function cic_adv_mail_declined( $r ) {
 	$url = function_exists( 'ci_page_url' ) ? ci_page_url( 'advising' ) : home_url( '/' );
-	cic_mail(
+	cic_email(
+		'adv_declined',
 		$r['email'],
-		'About your advising request',
-		'<p style="margin:0 0 6px;font-size:20px;font-family:Georgia,serif;font-weight:bold;">That time didn\'t work.</p><p style="margin:0 0 12px;">Sorry, ' . esc_html( cic_adv_opts()['adviser'] ) . ' can\'t meet at ' . esc_html( cic_adv_when( $r ) ) . '.</p>'
-		. ( $r['reply'] ? '<p style="margin:0 0 12px;padding:12px 14px;background:#FFE3D2;">' . nl2br( esc_html( $r['reply'] ) ) . '</p>' : '' )
-		. cic_mail_button( $url, 'Pick another time', true )
+		cic_adv_mail_vars( $r ) + [
+			'reply'        => cic_email_note( $r['reply'], true ),
+			'advising_url' => $url,
+		]
 	);
 }
 
+cic_email_def(
+	'adv_expired_student',
+	[
+		'group'   => 'Advising',
+		'label'   => 'Request expired (to the student)',
+		'to'      => 'The student',
+		'subject' => 'Your advising request expired',
+		'body'    => "We couldn’t confirm {when} in time, so the hold was released.\n\n[Pick another time]({advising_url})",
+		'vars'    => [
+			'first'        => 'The student’s first name',
+			'name'         => 'The student’s name',
+			'adviser'      => 'The adviser’s name (Settings › Advising)',
+			'when'         => 'The day and time (Tuesday, December 1, 9–9:30 am (Central))',
+			'advising_url' => 'The Advising page, to pick another time',
+		],
+		'sample'  => [
+			'first'        => 'Ada',
+			'name'         => 'Ada Student',
+			'adviser'      => 'Joey Hartz',
+			'when'         => 'Tuesday, December 1, 9 am–9:30 am (Central)',
+			'advising_url' => home_url( '/advising/' ),
+		],
+	]
+);
+cic_email_def(
+	'adv_expired_adviser',
+	[
+		'group'   => 'Advising',
+		'label'   => 'Request expired (to the adviser)',
+		'to'      => 'The adviser (Settings › Advising › Notify)',
+		'subject' => 'Expired: {name}, {start}',
+		'body'    => "This request wasn’t answered in time and was released. The student was told to pick another time.\n\n{details}",
+		'vars'    => [
+			'name'    => 'The student’s name',
+			'start'   => 'The start, short (Tue Dec 1, 9:00 am)',
+			'when'    => 'The day and time (Tuesday, December 1, 9–9:30 am (Central))',
+			'details' => 'The request’s details (when, student, major, topic, format, notes)',
+		],
+		'sample'  => [
+			'name'    => 'Ada Student',
+			'start'   => 'Tue Dec 1, 9:00 am',
+			'when'    => 'Tuesday, December 1, 9 am–9:30 am (Central)',
+			'details' => 'When: Tuesday, December 1, 9 am–9:30 am (Central) · Student: Ada Student · Topic: Portfolio',
+		],
+	]
+);
 function cic_adv_mail_expired( $r ) {
-	$url = function_exists( 'ci_page_url' ) ? ci_page_url( 'advising' ) : home_url( '/' );
-	cic_mail(
-		$r['email'],
-		'Your advising request expired',
-		'<p style="margin:0 0 12px;">We couldn\'t confirm ' . esc_html( cic_adv_when( $r ) ) . ' in time, so the hold was released.</p>' . cic_mail_button( $url, 'Pick another time', true )
-	);
-	cic_mail(
-		cic_adv_opts()['notify'],
-		'Expired: ' . $r['name'] . ', ' . wp_date( 'D M j, g:i a', $r['start'], cic_adv_tz() ),
-		'<p style="margin:0;">This request wasn\'t answered in time and was released. The student was told to pick another time.</p>' . cic_adv_details_html( $r )
-	);
+	$url  = function_exists( 'ci_page_url' ) ? ci_page_url( 'advising' ) : home_url( '/' );
+	$vars = cic_adv_mail_vars( $r );
+	cic_email( 'adv_expired_student', $r['email'], $vars + [ 'advising_url' => $url ] );
+	cic_email( 'adv_expired_adviser', cic_adv_opts()['notify'], $vars );
 }
 
+cic_email_def(
+	'adv_cancelled_student',
+	[
+		'group'   => 'Advising',
+		'label'   => 'Cancelled (to the student)',
+		'to'      => 'The student',
+		'subject' => 'Cancelled: career advising {day}',
+		'body'    => "Your advising appointment for {when} is cancelled.\n\n{reply}",
+		'vars'    => [
+			'first'   => 'The student’s first name',
+			'name'    => 'The student’s name',
+			'adviser' => 'The adviser’s name (Settings › Advising)',
+			'day'     => 'The day, short (Tue Dec 1)',
+			'when'    => 'The day and time (Tuesday, December 1, 9–9:30 am (Central))',
+			'reply'   => 'The adviser’s note, if they wrote one when cancelling',
+		],
+		'sample'  => [
+			'first'   => 'Ada',
+			'name'    => 'Ada Student',
+			'adviser' => 'Joey Hartz',
+			'day'     => 'Tue Dec 1',
+			'when'    => 'Tuesday, December 1, 9 am–9:30 am (Central)',
+			'reply'   => 'Something came up. Please book another time.',
+		],
+	]
+);
+cic_email_def(
+	'adv_cancelled_adviser',
+	[
+		'group'   => 'Advising',
+		'label'   => 'Cancelled (to the adviser)',
+		'to'      => 'The adviser (Settings › Advising › Notify)',
+		'subject' => 'Cancelled: {name}, {start}',
+		'body'    => "This appointment was cancelled.\n\n{details}",
+		'vars'    => [
+			'name'    => 'The student’s name',
+			'start'   => 'The start, short (Tue Dec 1, 9:00 am)',
+			'when'    => 'The day and time (Tuesday, December 1, 9–9:30 am (Central))',
+			'details' => 'The appointment’s details (when, student, major, topic, format, notes)',
+		],
+		'sample'  => [
+			'name'    => 'Ada Student',
+			'start'   => 'Tue Dec 1, 9:00 am',
+			'when'    => 'Tuesday, December 1, 9 am–9:30 am (Central)',
+			'details' => 'When: Tuesday, December 1, 9 am–9:30 am (Central) · Student: Ada Student · Topic: Portfolio',
+		],
+	]
+);
+cic_email_def(
+	'adv_cancelled_adviser_self',
+	[
+		'group'   => 'Advising',
+		'label'   => 'Cancelled: delete from your calendar (to the adviser)',
+		'to'      => 'The adviser, when a confirmed appointment is cancelled and invites come from the adviser’s own address',
+		'subject' => 'Cancelled: {name}, {start}',
+		'body'    => "This appointment was cancelled, and {name} got a cancellation. Delete it from your calendar.\n\n{details}",
+		'vars'    => [
+			'name'    => 'The student’s name',
+			'start'   => 'The start, short (Tue Dec 1, 9:00 am)',
+			'when'    => 'The day and time (Tuesday, December 1, 9–9:30 am (Central))',
+			'details' => 'The appointment’s details (when, student, major, topic, format, notes)',
+		],
+		'sample'  => [
+			'name'    => 'Ada Student',
+			'start'   => 'Tue Dec 1, 9:00 am',
+			'when'    => 'Tuesday, December 1, 9 am–9:30 am (Central)',
+			'details' => 'When: Tuesday, December 1, 9 am–9:30 am (Central) · Student: Ada Student · Topic: Portfolio',
+		],
+	]
+);
 function cic_adv_mail_cancelled( $r, $was ) {
 	$o    = cic_adv_opts();
 	$args = $was === 'confirmed' ? [
 		'ical'        => cic_adv_ics( array_merge( $r, [ 'seq' => $r['seq'] + 1 ] ), 'CANCEL' ),
 		'ical_method' => 'CANCEL',
 	] : [];
-	cic_mail(
-		$r['email'],
-		'Cancelled: career advising ' . wp_date( 'D M j', $r['start'], cic_adv_tz() ),
-		'<p style="margin:0 0 12px;">Your advising appointment for ' . esc_html( cic_adv_when( $r ) ) . ' is cancelled.</p>' . ( $r['reply'] ? '<p style="margin:0 0 12px;padding:12px 14px;background:#FFE3D2;">' . nl2br( esc_html( $r['reply'] ) ) . '</p>' : '' ),
-		$args
-	);
-	$mine = ( $was === 'confirmed' && cic_adv_self() ) ? '<p style="margin:0;">This appointment was cancelled, and ' . esc_html( $r['name'] ) . ' got a cancellation. Delete it from your calendar.</p>' : '<p style="margin:0;">This appointment was cancelled.</p>';
-	cic_mail( $o['notify'], 'Cancelled: ' . $r['name'] . ', ' . wp_date( 'D M j, g:i a', $r['start'], cic_adv_tz() ), $mine . cic_adv_details_html( $r ), cic_adv_self() ? [] : $args );
+	$vars = cic_adv_mail_vars( $r );
+	cic_email( 'adv_cancelled_student', $r['email'], $vars + [ 'reply' => cic_email_note( $r['reply'], true ) ], $args );
+	cic_email( ( $was === 'confirmed' && cic_adv_self() ) ? 'adv_cancelled_adviser_self' : 'adv_cancelled_adviser', $o['notify'], $vars, cic_adv_self() ? [] : $args );
 }
 
 /* ---------- REST: slots + request ---------- */

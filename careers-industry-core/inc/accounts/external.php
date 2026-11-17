@@ -224,6 +224,25 @@ function cic_2fa_method( $uid ) {
 	$m = get_user_meta( $uid, 'cic_2fa', true );
 	return in_array( $m, [ 'app', 'email' ], true ) ? $m : ''; }
 
+cic_email_def(
+	'signin_code',
+	[
+		'group'    => 'Sign-in',
+		'label'    => 'Sign-in code',
+		'to'       => 'The person signing in (partners and alumni)',
+		'subject'  => '{code} is your Careers & Industry code',
+		'body'     => "# Your code: {code}\n\nEnter this code to {why}. It works for 10 minutes.\n\n~ If you didn’t try to sign in, someone may know your password. Change it from your account’s Security tab.",
+		'vars'     => [
+			'code' => 'The 6-digit code',
+			'why'  => 'What it’s for (sign in, set up two-step verification, switch to email codes)',
+		],
+		'required' => [ 'code' ],
+		'sample'   => [
+			'code' => '482913',
+			'why'  => 'sign in',
+		],
+	]
+);
 /** Email a 6-digit code (10 minutes, 5 tries). */
 function cic_email_code_send( $uid, $why = 'sign in' ) {
 	$u = get_userdata( $uid );
@@ -240,12 +259,14 @@ function cic_email_code_send( $uid, $why = 'sign in' ) {
 			'tries' => 0,
 		]
 	);
-	return cic_mail_system(
+	return cic_email(
+		'signin_code',
 		$u->user_email,
-		$code . ' is your Careers & Industry code',
-		cic_mail_h( 'Your code: <span style="letter-spacing:.12em;">' . $code . '</span>' )
-		. cic_mail_p( 'Enter this code to ' . esc_html( $why ) . '. It works for 10 minutes.' )
-		. cic_mail_p( '<span style="color:#34476A;font-size:14px;">If you didn’t try to sign in, someone may know your password. Change it from your account’s Security tab.</span>' )
+		[
+			'code' => $code,
+			'why'  => $why,
+		],
+		[ 'system' => true ]
 	);
 }
 function cic_email_code_check( $uid, $code ) {
@@ -287,6 +308,25 @@ function cic_link_use( $uid, $purpose, $t, $consume = true ) {
 	return true;
 }
 
+cic_email_def(
+	'signin_confirm_email',
+	[
+		'group'    => 'Sign-in',
+		'label'    => 'Confirm email (new account)',
+		'to'       => 'A partner or alum who just signed up',
+		'subject'  => 'Confirm your email for Careers & Industry',
+		'body'     => "# Confirm your email\n\nHi {first}, confirm this is your email to finish creating your Careers & Industry account. The link works once, for 24 hours.\n\n[Confirm my email]({confirm_url})\n\n~ If you didn’t sign up, ignore this email and no account will be created.",
+		'vars'     => [
+			'first'       => 'Their first name',
+			'confirm_url' => 'The one-time confirmation link',
+		],
+		'required' => [ 'confirm_url' ],
+		'sample'   => [
+			'first'       => 'Jordan',
+			'confirm_url' => home_url( '/?cic_verify=42&t=sample' ),
+		],
+	]
+);
 function cic_send_verify_email( $uid ) {
 	$u   = get_userdata( $uid );
 	$t   = cic_link_make( $uid, 'verify', DAY_IN_SECONDS );
@@ -297,13 +337,14 @@ function cic_send_verify_email( $uid ) {
 		],
 		home_url( '/' )
 	);
-	cic_mail_system(
+	cic_email(
+		'signin_confirm_email',
 		$u->user_email,
-		'Confirm your email for Careers & Industry',
-		cic_mail_h( 'Confirm your email' )
-		. cic_mail_p( 'Hi ' . esc_html( $u->first_name ?: $u->display_name ) . ', confirm this is your email to finish creating your Careers &amp; Industry account. The link works once, for 24 hours.' )
-		. cic_mail_button( $url, 'Confirm my email', true )
-		. cic_mail_p( '<span style="color:#34476A;font-size:14px;">If you didn’t sign up, ignore this email and no account will be created.</span>' )
+		[
+			'first'       => $u->first_name ?: $u->display_name,
+			'confirm_url' => $url,
+		],
+		[ 'system' => true ]
 	);
 }
 
@@ -357,6 +398,34 @@ function cic_ext_create( $d ) {
 	return $uid;
 }
 
+cic_email_def(
+	'partner_new_request',
+	[
+		'group'   => 'Accounts',
+		'label'   => 'New partner or alum account to approve (to you)',
+		'to'      => 'Industry Relations (Notifications › New accounts)',
+		'subject' => 'New account to approve: {name_org}',
+		'body'    => "# New account waiting for approval\n\n{name} ({email}) confirmed their email and set up two-step verification. They asked for a **{role}** account{for_org}.\n\n{personal}\n\n[Review accounts]({review_url})",
+		'vars'    => [
+			'name'       => 'Their name',
+			'name_org'   => 'Their name, with their organization in brackets if they gave one',
+			'email'      => 'Their email',
+			'role'       => 'What they asked for (Employer Partner, Community Partner, Alumni)',
+			'for_org'    => '“ for” and their organization, or nothing',
+			'personal'   => 'A line saying they signed up with a personal email, when they did',
+			'review_url' => 'The Accounts review queue',
+		],
+		'sample'  => [
+			'name'       => 'Jordan Lee',
+			'name_org'   => 'Jordan Lee (Acme Design)',
+			'email'      => 'jordan@acme.example',
+			'role'       => 'Employer Partner',
+			'for_org'    => ' for Acme Design',
+			'personal'   => '',
+			'review_url' => admin_url( 'admin.php?page=cic-accounts' ),
+		],
+	]
+);
 /** After email is confirmed and 2FA is set up, the account joins the review queue and Industry Relations is told. */
 function cic_ext_ready_for_review( $uid ) {
 	if ( get_user_meta( $uid, 'cic_status', true ) !== 'unverified' || ! get_user_meta( $uid, 'cic_email_ok', true ) || ! cic_2fa_method( $uid ) ) {
@@ -367,14 +436,18 @@ function cic_ext_ready_for_review( $uid ) {
 	$u    = get_userdata( $uid );
 	$role = CIC_EXT_ROLES[ get_user_meta( $uid, 'cic_req_role', true ) ] ?? 'Partner';
 	$org  = (string) get_user_meta( $uid, 'cic_org_name', true );
-	$to   = function_exists( 'cic_adv_opts' ) ? cic_adv_opts()['notify'] : get_option( 'admin_email' );
-	cic_mail(
-		$to,
-		'New account to approve: ' . $u->display_name . ( $org ? ' (' . $org . ')' : '' ),
-		cic_mail_h( 'New account waiting for approval' )
-		. cic_mail_p( esc_html( $u->display_name ) . ' (' . esc_html( $u->user_email ) . ') confirmed their email and set up two-step verification. They asked for a <b>' . esc_html( $role ) . '</b> account' . ( $org ? ' for ' . esc_html( $org ) : '' ) . '.' )
-		. ( get_user_meta( $uid, 'cic_personal_email', true ) ? cic_mail_p( '<b>Personal email:</b> link them to an organization when you approve.' ) : '' )
-		. cic_mail_button( admin_url( 'admin.php?page=cic-accounts' ), 'Review accounts', true )
+	cic_email(
+		'partner_new_request',
+		cic_notify_to( 'accounts' ),
+		[
+			'name'       => $u->display_name,
+			'name_org'   => $u->display_name . ( $org ? ' (' . $org . ')' : '' ),
+			'email'      => $u->user_email,
+			'role'       => $role,
+			'for_org'    => $org ? ' for ' . $org : '',
+			'personal'   => cic_email_block( get_user_meta( $uid, 'cic_personal_email', true ) ? cic_mail_p( '<b>Personal email:</b> link them to an organization when you approve.' ) : '' ),
+			'review_url' => admin_url( 'admin.php?page=cic-accounts' ),
+		]
 	);
 	if ( function_exists( 'cic_invite_event' ) ) {
 		cic_invite_event( $uid, 'accepted' );
@@ -416,6 +489,24 @@ add_action(
 	}
 );
 
+cic_email_def(
+	'signin_2fa_was_reset',
+	[
+		'group'   => 'Sign-in',
+		'label'   => 'Two-step verification was reset',
+		'to'      => 'The account’s owner, after they use a reset link',
+		'subject' => 'Two-step verification was reset on your Careers & Industry account',
+		'body'    => "# Two-step verification was reset\n\nTwo-step verification was just reset on your account ({email}). You’ll set it up again the next time you sign in.\n\nIf you didn’t do this, contact Industry Relations right away by replying to this email or writing to {ir_email}.",
+		'vars'    => [
+			'email'    => 'Their email',
+			'ir_email' => 'Industry Relations’ email address',
+		],
+		'sample'  => [
+			'email'    => 'jordan@acme.example',
+			'ir_email' => get_option( 'admin_email' ),
+		],
+	]
+);
 /* 2FA reset link (lost device): clears 2FA so it's set up again at the next sign-in, and tells the owner. */
 add_action(
 	'template_redirect',
@@ -453,12 +544,14 @@ add_action(
 		delete_user_meta( $uid, 'cic_2fa_secret' );
 		delete_user_meta( $uid, 'cic_2fa_step' );
 		$u = get_userdata( $uid );
-		cic_mail_system(
+		cic_email(
+			'signin_2fa_was_reset',
 			$u->user_email,
-			'Two-step verification was reset on your Careers & Industry account',
-			cic_mail_h( 'Two-step verification was reset' )
-			. cic_mail_p( 'Two-step verification was just reset on your account (' . esc_html( $u->user_email ) . '). You’ll set it up again the next time you sign in.' )
-			. cic_mail_p( 'If you didn’t do this, contact Industry Relations right away by replying to this email or writing to ' . esc_html( function_exists( 'cic_adv_opts' ) ? cic_adv_opts()['notify'] : get_option( 'admin_email' ) ) . '.' )
+			[
+				'email'    => $u->user_email,
+				'ir_email' => function_exists( 'cic_adv_opts' ) ? cic_adv_opts()['notify'] : get_option( 'admin_email' ),
+			],
+			[ 'system' => true ]
 		);
 		cic_log( '2fa_reset', $uid, 'Reset by email link', $uid );
 		wp_safe_redirect(
@@ -627,6 +720,100 @@ function cic_ext_signin_done( $uid, $remember ) {
 	);
 }
 
+cic_email_def(
+	'signin_already_have',
+	[
+		'group'   => 'Sign-in',
+		'label'   => 'Already has an account',
+		'to'      => 'Someone who tried to sign up with an email that already has an account',
+		'subject' => 'You already have a Careers & Industry account',
+		'body'    => "# You already have an account\n\nSomeone (probably you) tried to create a Careers & Industry account with this email. You already have one, so nothing changed.\n\n[Sign in]({signin_url})\n\n~ Forgot your password? Use “Forgot password” on the sign-in page.",
+		'vars'    => [
+			'signin_url' => 'The sign-in page',
+		],
+		'sample'  => [
+			'signin_url' => home_url( '/sign-in/' ),
+		],
+	]
+);
+cic_email_def(
+	'signin_2fa_reset_link',
+	[
+		'group'    => 'Sign-in',
+		'label'    => 'Reset two-step verification (lost phone)',
+		'to'       => 'The account’s owner, when they choose “Lost your phone?”',
+		'subject'  => 'Reset two-step verification for Careers & Industry',
+		'body'     => "# Reset two-step verification\n\nUse this link to turn off two-step verification on your account so you can set it up again with a new phone. It works once, for 30 minutes.\n\n[Reset two-step verification]({reset_url})\n\n~ If you didn’t ask for this, ignore this email; nothing changes. Someone may know your password, so consider changing it.",
+		'vars'     => [
+			'reset_url' => 'The one-time reset link',
+		],
+		'required' => [ 'reset_url' ],
+		'sample'   => [
+			'reset_url' => home_url( '/?cic_2fa_reset=42&t=sample' ),
+		],
+	]
+);
+cic_email_def(
+	'signin_password_reset',
+	[
+		'group'    => 'Sign-in',
+		'label'    => 'Password reset',
+		'to'       => 'The account’s owner, when they choose “Forgot password”',
+		'subject'  => 'Reset your Careers & Industry password',
+		'body'     => "# Reset your password\n\nChoose a new password for {email}. The link works once, for 30 minutes.\n\n[Choose a new password]({reset_url})\n\n~ If you didn’t ask for this, ignore this email; your password stays the same.",
+		'vars'     => [
+			'email'     => 'Their email',
+			'reset_url' => 'The one-time reset link',
+		],
+		'required' => [ 'reset_url' ],
+		'sample'   => [
+			'email'     => 'jordan@acme.example',
+			'reset_url' => home_url( '/sign-in/?m=reset&u=42&t=sample' ),
+		],
+	]
+);
+cic_email_def(
+	'signin_password_changed',
+	[
+		'group'   => 'Sign-in',
+		'label'   => 'Password changed (by reset link)',
+		'to'      => 'The account’s owner, after they choose a password from an emailed link',
+		'subject' => 'Your Careers & Industry password was changed',
+		'body'    => "# Your password was changed\n\nThe password for {email} was just changed. If this wasn’t you, reply to this email right away.",
+		'vars'    => [
+			'email' => 'Their email',
+		],
+		'sample'  => [
+			'email' => 'jordan@acme.example',
+		],
+	]
+);
+cic_email_def(
+	'signin_password_changed_account',
+	[
+		'group'   => 'Sign-in',
+		'label'   => 'Password changed (from their account)',
+		'to'      => 'The account’s owner, after they change their password in their account',
+		'subject' => 'Your Careers & Industry password was changed',
+		'body'    => "# Your password was changed\n\nIf this wasn’t you, reply to this email right away.",
+	]
+);
+cic_email_def(
+	'signin_2fa_changed',
+	[
+		'group'   => 'Sign-in',
+		'label'   => 'Two-step verification changed',
+		'to'      => 'The account’s owner, after they switch how they get codes',
+		'subject' => 'Two-step verification changed on your Careers & Industry account',
+		'body'    => "# Two-step verification changed\n\nYou now sign in with {method}. If this wasn’t you, reply to this email right away.",
+		'vars'    => [
+			'method' => 'How they now sign in (an authenticator app, a code sent by email)',
+		],
+		'sample'  => [
+			'method' => 'an authenticator app',
+		],
+	]
+);
 /* ---------- REST: join, sign in, 2FA, password ---------- */
 add_action(
 	'rest_api_init',
@@ -709,12 +896,7 @@ add_action(
 					$existing = get_user_by( 'email', $d['email'] );
 					if ( $existing ) {
 						// Don't reveal whether an address has an account; tell the owner instead.
-						cic_mail_system(
-							$d['email'],
-							'You already have a Careers & Industry account',
-							cic_mail_h( 'You already have an account' ) . cic_mail_p( 'Someone (probably you) tried to create a Careers &amp; Industry account with this email. You already have one, so nothing changed.' )
-							. cic_mail_button( cic_signin_url(), 'Sign in', true ) . cic_mail_p( '<span style="color:#34476A;font-size:14px;">Forgot your password? Use “Forgot password” on the sign-in page.</span>' )
-						);
+						cic_email( 'signin_already_have', $d['email'], [ 'signin_url' => cic_signin_url() ], [ 'system' => true ] );
 						return new WP_REST_Response(
 							[
 								'ok'    => true,
@@ -1032,23 +1214,19 @@ add_action(
 					}
 					$u = get_userdata( (int) $c['uid'] );
 					$t = cic_link_make( $u->ID, '2fa', 30 * MINUTE_IN_SECONDS );
-					cic_mail_system(
+					cic_email(
+						'signin_2fa_reset_link',
 						$u->user_email,
-						'Reset two-step verification for Careers & Industry',
-						cic_mail_h( 'Reset two-step verification' )
-						. cic_mail_p( 'Use this link to turn off two-step verification on your account so you can set it up again with a new phone. It works once, for 30 minutes.' )
-						. cic_mail_button(
-							add_query_arg(
+						[
+							'reset_url' => add_query_arg(
 								[
 									'cic_2fa_reset' => $u->ID,
 									't'             => $t,
 								],
 								home_url( '/' )
 							),
-							'Reset two-step verification',
-							true
-						)
-						. cic_mail_p( '<span style="color:#34476A;font-size:14px;">If you didn’t ask for this, ignore this email; nothing changes. Someone may know your password, so consider changing it.</span>' )
+						],
+						[ 'system' => true ]
 					);
 					cic_log( '2fa_reset_sent', $u->ID, '', $u->ID );
 					cic_lc_end();
@@ -1072,12 +1250,12 @@ add_action(
 					$u = get_user_by( 'email', sanitize_email( (string) $q->get_param( 'email' ) ) );
 					if ( $u && cic_is_external( $u ) ) {
 						$t = cic_link_make( $u->ID, 'pw', 30 * MINUTE_IN_SECONDS );
-						cic_mail_system(
+						cic_email(
+							'signin_password_reset',
 							$u->user_email,
-							'Reset your Careers & Industry password',
-							cic_mail_h( 'Reset your password' ) . cic_mail_p( 'Choose a new password for ' . esc_html( $u->user_email ) . '. The link works once, for 30 minutes.' )
-							. cic_mail_button(
-								add_query_arg(
+							[
+								'email'     => $u->user_email,
+								'reset_url' => add_query_arg(
 									[
 										'm' => 'reset',
 										'u' => $u->ID,
@@ -1085,10 +1263,8 @@ add_action(
 									],
 									cic_signin_url()
 								),
-								'Choose a new password',
-								true
-							)
-							. cic_mail_p( '<span style="color:#34476A;font-size:14px;">If you didn’t ask for this, ignore this email; your password stays the same.</span>' )
+							],
+							[ 'system' => true ]
 						);
 						cic_log( 'password_reset_sent', $u->ID, '', $u->ID );
 					}
@@ -1125,7 +1301,7 @@ add_action(
 					if ( $purpose === 'welcome' && ! get_user_meta( $uid, 'cic_email_ok', true ) ) {
 						update_user_meta( $uid, 'cic_email_ok', time() );
 						cic_log( 'email_confirmed', $uid, 'By the alumni welcome link', $uid ); }
-					cic_mail_system( $u->user_email, 'Your Careers & Industry password was changed', cic_mail_h( 'Your password was changed' ) . cic_mail_p( 'The password for ' . esc_html( $u->user_email ) . ' was just changed. If this wasn’t you, reply to this email right away.' ) );
+					cic_email( 'signin_password_changed', $u->user_email, [ 'email' => $u->user_email ], [ 'system' => true ] );
 					cic_log( 'password_changed', $uid, 'By reset link', $uid );
 					return new WP_REST_Response( [ 'ok' => true ], 200 );
 				},
@@ -1164,7 +1340,7 @@ add_action(
 					);
 					wp_set_current_user( $u->ID );
 					wp_set_auth_cookie( $u->ID, false, is_ssl() );
-					cic_mail_system( $u->user_email, 'Your Careers & Industry password was changed', cic_mail_h( 'Your password was changed' ) . cic_mail_p( 'If this wasn’t you, reply to this email right away.' ) );
+					cic_email( 'signin_password_changed_account', $u->user_email, [], [ 'system' => true ] );
 					cic_log( 'password_changed', $u->ID );
 					return new WP_REST_Response(
 						[
@@ -1252,7 +1428,7 @@ add_action(
 						delete_user_meta( $u->ID, 'cic_2fa_secret' );
 					}
 					delete_user_meta( $u->ID, 'cic_2fa_new' );
-					cic_mail_system( $u->user_email, 'Two-step verification changed on your Careers & Industry account', cic_mail_h( 'Two-step verification changed' ) . cic_mail_p( 'You now sign in with ' . ( $n['m'] === 'app' ? 'an authenticator app' : 'a code sent by email' ) . '. If this wasn’t you, reply to this email right away.' ) );
+					cic_email( 'signin_2fa_changed', $u->user_email, [ 'method' => $n['m'] === 'app' ? 'an authenticator app' : 'a code sent by email' ], [ 'system' => true ] );
 					cic_log( '2fa_setup', $u->ID, $n['m'] === 'app' ? 'Switched to authenticator app' : 'Switched to email codes' );
 					return cic_ok( $u->ID );
 				},
