@@ -135,13 +135,24 @@ function ci_render_page_area() {
 		if ( has_block( 'ci/section', $post ) ) {
 			return ci_render_view( [ 'view' => ci_current_view() ?: 'home' ] );
 		}
-		$content = apply_filters( 'the_content', get_post_field( 'post_content', $post ) );
-		if ( ! empty( $GLOBALS['ci_view_rendered'] ) ) {
-			return $content;
+		if ( has_block( 'ci/view', $post ) ) { // the account, sign-in and join pages: their app draws the page
+			$content = apply_filters( 'the_content', get_post_field( 'post_content', $post ) );
+			if ( ! empty( $GLOBALS['ci_view_rendered'] ) ) {
+				return $content;
+			}
 		}
-		$lede    = has_excerpt( $post ) ? ci_plain( get_the_excerpt( $post ) ) : '';
-		$eyebrow = is_page() && $post->post_parent ? ci_plain( get_the_title( $post->post_parent ) ) : ( is_singular( 'post' ) ? get_the_date() : '' );
-		return '<main id="view" class="ci-generic" tabindex="-1">' . ci_phead( $eyebrow, ci_plain( get_the_title( $post ) ), $lede ) . '<div class="wrap ci-prose">' . $content . '</div></main>';
+		// A page built from blocks (1.22.0): WordPress draws its content with the theme's layout (content and wide
+		// widths, full-width sections). It gets the site's page heading unless it has its own (the Page heading
+		// pattern: a Breadcrumbs or Title block).
+		$own_head = has_block( 'ci/breadcrumbs', $post ) || has_block( 'core/post-title', $post );
+		$head     = '';
+		if ( ! $own_head ) {
+			$lede    = has_excerpt( $post ) ? ci_plain( get_the_excerpt( $post ) ) : '';
+			$eyebrow = is_page() && $post->post_parent ? ci_plain( get_the_title( $post->post_parent ) ) : ( is_singular( 'post' ) ? get_the_date() : '' );
+			$head    = ci_phead( $eyebrow, ci_plain( get_the_title( $post ) ), $lede );
+		}
+		$view = function_exists( 'ci_view_for_page' ) ? ci_view_for_page( $post->ID ) : '';
+		return '<main id="view" class="ci-native" data-view="' . esc_attr( $view ) . '" tabindex="-1">' . $head . do_blocks( '<!-- wp:post-content {"layout":{"type":"constrained"}} /-->' ) . '</main>';
 	}
 	// Archives / blog index
 	$o = '<main id="view" class="ci-generic" tabindex="-1">' . ci_phead( '', is_home() ? 'News' : wp_strip_all_tags( get_the_archive_title() ) ) . '<div class="wrap ci-prose">';

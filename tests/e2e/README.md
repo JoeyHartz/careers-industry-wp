@@ -19,6 +19,7 @@ They run twice, on the newest WordPress and on the oldest the theme and plugin s
 | `09-editing` | Header, footer, page-not-found and message wording edited on its screen shows on the site. Wording shared between pages is edited on its owner page and shows on the others. A page's intro is its search snippet unless one is set. The block editor's Find wording panel and a section's field filter work. |
 | `10-emails` | Settings › Email lists every email and can be searched. An edited email is the one sent; a test goes to the editor; Back to the original restores it. An email can't be saved without the code or link it needs. Alerts about new partner accounts go to the address set for them. |
 | `11-admin-workflow` | Inquiries have a status, columns and a details box, and can be marked replied and filtered. A wp-admin action reports once and a refresh doesn't repeat it. Weekly advising hours are set with time pickers and saved in the same format. Several partners are approved at once with their own choices. Advising requests are filtered and searched. The upcoming events list can be narrowed without losing anything on save. |
+| `12-blocks` | Every Careers & Industry pattern is valid in the block editor. A page built from patterns is drawn by WordPress in the design system and passes WCAG 2 AA in light and dark. Reveal on scroll, Magnetic and No arrow work. |
 
 After every run, any PHP notice, warning or error from the theme or plugin in WordPress's debug log fails the run.
 
@@ -41,6 +42,10 @@ After every run, any PHP notice, warning or error from the theme or plugin in Wo
 - **A hostile calendar event** (a `</script><script>` title and markup in its location) comes through the real feed, for the security tests.
 
 **What it can't cover:** NetID/Duo sign-in (the student signs in with a password here), real email delivery, Cloudflare Turnstile, and host-level protections (HTTPS, security headers, the web server's handling of the private-files folder).
+
+## Visual parity
+
+`tests/e2e/parity` screenshots every site page (desktop and phone, light and dark) and compares them with a baseline: run it with `--update-snapshots` before a change, then without after. It's for changes that should look the same (not part of the regular run).
 
 ## Running them on your computer
 

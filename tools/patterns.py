@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""
+Builds the theme's block patterns (careers-industry/patterns/*.php) from small helpers, so every pattern's block
+markup is exactly what the block editor saves (tests/e2e/specs/12-blocks.spec.js checks each one is valid).
+
+    python3 tools/patterns.py
+
+Edit a pattern here, not in its .php file, then run this. Text uses the design system's block styles
+(is-style-eyebrow, is-style-lede, is-style-split…), defined in careers-industry/inc/block-styles.php and assets/css/blocks.css.
+"""
+import json, os
+OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'careers-industry', 'patterns')
+def attrs(a): return (' '+json.dumps(a, ensure_ascii=False, separators=(',',':')).replace('--','\\u002d\\u002d')) if a else ''
+def cls(*c): return ' '.join(x for x in c if x)
+def p(text, style=None, extra=None):
+    a={}; 
+    if style: a['className']='is-style-'+style
+    if extra: a.update(extra)
+    c=cls('is-style-'+style if style else '', 'has-text-align-'+extra['align'] if extra and 'align' in extra else '')
+    return f'<!-- wp:paragraph{attrs(a)} -->\n<p{(" class=\""+c+"\"") if c else ""}>{text}</p>\n<!-- /wp:paragraph -->'
+def h(text, level=2, style=None):
+    a={}
+    if level!=2: a['level']=level
+    if style: a['className']='is-style-'+style
+    return f'<!-- wp:heading{attrs(a)} -->\n<h{level} class="{cls("wp-block-heading", "is-style-"+style if style else "")}">{text}</h{level}>\n<!-- /wp:heading -->'
+def btn(label, url, style=None):
+    a={'url':url} if False else {}
+    if style: a['className']='is-style-'+style
+    return f'<!-- wp:button{attrs(a)} -->\n<div class="{cls("wp-block-button","is-style-"+style if style else "")}"><a class="wp-block-button__link wp-element-button" href="{url}">{label}</a></div>\n<!-- /wp:button -->'
+def btns(*b): return '<!-- wp:buttons -->\n<div class="wp-block-buttons">'+''.join(b)+'</div>\n<!-- /wp:buttons -->'
+def group(inner, style=None, align=None, layout=None, tag=None):
+    a={}
+    if align: a['align']=align
+    if style: a['className']='is-style-'+style
+    if tag: a['tagName']=tag
+    if layout: a['layout']=layout
+    t=tag or 'div'
+    return f'<!-- wp:group{attrs(a)} -->\n<{t} class="{cls("wp-block-group", "align"+align if align else "", "is-style-"+style if style else "")}">'+''.join(inner)+f'</{t}>\n<!-- /wp:group -->'
+def cols(columns, style=None, align=None):
+    a={}
+    if align: a['align']=align
+    if style: a['className']='is-style-'+style
+    inner=''.join('<!-- wp:column -->\n<div class="wp-block-column">'+''.join(c)+'</div>\n<!-- /wp:column -->' for c in columns)
+    return f'<!-- wp:columns{attrs(a)} -->\n<div class="{cls("wp-block-columns","align"+align if align else "","is-style-"+style if style else "")}">'+inner+'</div>\n<!-- /wp:columns -->'
+def lst(items, style=None, ordered=False):
+    a={}
+    if ordered: a['ordered']=True
+    if style: a['className']='is-style-'+style
+    t='ol' if ordered else 'ul'
+    li=''.join(f'<!-- wp:list-item -->\n<li>{i}</li>\n<!-- /wp:list-item -->' for i in items)
+    return f'<!-- wp:list{attrs(a)} -->\n<{t} class="{cls("wp-block-list","is-style-"+style if style else "")}">'+li+f'</{t}>\n<!-- /wp:list -->'
+def details(q, a_text):
+    return f'<!-- wp:details {{"className":"is-style-faq"}} -->\n<details class="wp-block-details is-style-faq"><summary>{q}</summary>'+p(a_text)+'</details>\n<!-- /wp:details -->'
+def grid(inner, minw=None, align='wide', extra_class=None):
+    # a row of cards: Columns share the width evenly and stack on phones
+    c = cols([[x] for x in inner], align=align)
+    if extra_class:
+        c = c.replace('<!-- wp:columns {"align":"wide"} -->\n<div class="wp-block-columns alignwide">', '<!-- wp:columns {"align":"wide","className":"%s"} -->\n<div class="wp-block-columns alignwide %s">' % (extra_class, extra_class), 1)
+    return c
+IMG="<?php echo esc_url( get_theme_file_uri( 'assets/patterns/placeholder.svg' ) ); ?>"
+def image(alt, caption=None, style=None, align=None):
+    a={'sizeSlug':'large'}
+    if align: a['align']=align
+    if style: a['className']='is-style-'+style
+    cap=f'<figcaption class="wp-element-caption">{caption}</figcaption>' if caption else ''
+    return f'<!-- wp:image{attrs(a)} -->\n<figure class="{cls("wp-block-image","size-large","align"+align if align else "","is-style-"+style if style else "")}"><img src="{IMG}" alt="{alt}"/>{cap}</figure>\n<!-- /wp:image -->'
+def split(eyebrow, heading, body):
+    return group([cols([[p(eyebrow,'eyebrow'), h(heading,2,'aside')], body], style='split', align='wide')], align='wide', style='section')
+
+def pattern(slug, title, desc, cats, content, keywords='', block_types='', inserter=True, width=1360):
+    head=f'''<?php
+/**
+ * Title: {title}
+ * Slug: careers-industry/{slug}
+ * Categories: {cats}
+ * Description: {desc}
+ * Keywords: {keywords}
+ * Viewport Width: {width}
+''' + (f' * Block Types: {block_types}\n' if block_types else '') + (' * Inserter: no\n' if not inserter else '') + ''' */
+?>
+'''
+    open(os.path.join(OUT, slug+'.php'),'w').write(head+content+'\n')
+
+PH=group([
+ '<!-- wp:ci/breadcrumbs /-->',
+ p('01 — For everyone','eyebrow'),
+ '<!-- wp:post-title {"level":1} /-->',
+ p('One or two sentences about what this page is for and who it helps.','lede'),
+ '<!-- wp:separator {"className":"is-style-default"} -->\n<hr class="wp-block-separator has-alpha-channel-opacity is-style-default"/>\n<!-- /wp:separator -->' if False else '<!-- wp:separator -->\n<hr class="wp-block-separator has-alpha-channel-opacity"/>\n<!-- /wp:separator -->',
+], align='wide')
+pattern('page-heading','Page heading','Breadcrumbs, an eyebrow, the page title (big) and an intro, with a rule under it. Start every page with this.','careers-industry',PH,'title, hero, intro, header','core/post-title')
+
+SPLIT=split('2.1','A clear <em>heading</em>',[p('Write a few sentences here. The heading on the left stays pinned while this side scrolls, which keeps long sections easy to follow.','lede'), p('Add paragraphs, lists, buttons, images or any other block on this side.'), btns(btn('A next step','#','solid'))])
+pattern('split-section','Section with pinned heading','A two-part section: a label and heading on the left that stay put, and the content on the right.','careers-industry',SPLIT,'split, section, two columns, aside')
+
+TEXTBTN=group([p('Get started','eyebrow',{'align':'center'}), h('Ready when <em>you</em> are',2,'section'), p('A short line about what happens next.','lede',{'align':'center'}), btns(btn('Book career advising','/career-advising/','hot'), btn('Browse jobs','/jobs/'))], align='wide', style='section')
+TEXTBTN=TEXTBTN.replace('<!-- wp:heading {"className":"is-style-section"} -->\n<h2 class="wp-block-heading is-style-section">','<!-- wp:heading {"textAlign":"center","className":"is-style-section"} -->\n<h2 class="wp-block-heading has-text-align-center is-style-section">').replace('<!-- wp:buttons -->\n<div class="wp-block-buttons">','<!-- wp:buttons {"layout":{"type":"flex","justifyContent":"center"}} -->\n<div class="wp-block-buttons">')
+pattern('text-with-buttons','Heading, text and buttons','A centered call to action: label, big heading, a line of text and buttons.','careers-industry',TEXTBTN,'cta, call to action, buttons, center')
+
+def card(title, text, label, style='card'):
+    return group([h(title,3), p(text,'muted'), btns(btn(label,'#'))], style=style, layout={'type':'flex','orientation':'vertical'})
+CARDS=group([p('What you can do','eyebrow'), h('Three ways <em>in</em>',2,'section'), grid([card('Post a role','Share internships and jobs with students and recent graduates.','Post a job'), card('Meet students','Table at a fair or review portfolios at a review night.','See events'), card('Sponsor a studio','Bring a real brief to a design course for a semester.','Start a project')])], align='wide', style='section')
+pattern('cards','Cards','A heading and a grid of cards, each with a title, text and a button. Add or remove cards; they wrap to fit.','careers-industry',CARDS,'cards, grid, features, options')
+
+def tile(k, title, text, style='tile'):
+    return group([p(k,'eyebrow'), h(title,3), p(text)], style=style, layout={'type':'flex','orientation':'vertical'})
+TILES=grid([tile('01','Recruit','Post roles and meet candidates.'), tile('02','Teach','Bring a brief to a studio course.'), tile('03','Mentor','Review portfolios and resumes.'), tile('04','Host','Welcome a class on a field trip.')], extra_class='ci-tiles')
+pattern('tiles','Tiles','A ruled grid of tiles: number, title and a line each.','careers-industry',TILES,'tiles, grid, ways')
+
+BAND=group([group([p('For industry partners','eyebrow'), h('Start small.<br>Stay for <em>years</em>.',2,'section'), p('Every way to work with our students, smallest commitment first.','lede'), btns(btn('Partner with us','/partner-with-us/','hot'), btn('Talk to us','/contact/'))], align='wide')], align='full', style='band-navy', layout={'type':'constrained'})
+pattern('navy-band','Navy band','A full-width navy band with a label, big heading, text and buttons.','careers-industry',BAND,'band, banner, navy, dark, cta')
+
+FAQ=split('2.6','Questions',[details('Who can apply?','Any School of Art & Design student who has finished their first year.'), details('Does it cost anything?','No. Ask your adviser how credit hours count toward your degree.'), details('How long does it take?','Most students hear back within two weeks.')])
+pattern('faq','Questions and answers','A pinned heading beside questions that open to show their answers.','careers-industry',FAQ,'faq, accordion, questions, details')
+
+def fact(v, label, text): return group([p(v,'big-number'), p('<strong>'+label+'</strong>'), p(text,'muted')], style='ruled', layout={'type':'flex','orientation':'vertical'})
+FACTS=group([p('At a glance','eyebrow'), grid([fact('3','Credit hours','For a full-time summer internship.'), fact('240','Hours of work','Across the term, paid or unpaid.'), fact('1','Short form','Signed by you and your supervisor.')], minw='200px')], align='wide', style='section')
+pattern('facts','Facts and figures','Big numbers with a label and a line each.','careers-industry',FACTS,'stats, numbers, facts, figures')
+
+STEPS=split('2.3','How to <em>apply</em>',[lst(['<strong>Find a position.</strong> Use the job board or your own network.','<strong>Fill in the form.</strong> Your supervisor signs it too.','<strong>Send it in</strong> before your first day.'], 'numbered', True), btns(btn('Download the form','#','solid'))])
+pattern('steps','Numbered steps','A pinned heading beside a numbered list of steps.','careers-industry',STEPS,'steps, process, how to, numbered')
+
+ROWS=split('2.4','The <em>details</em>',[lst(['<strong>When</strong> Every spring, in March','<strong>Where</strong> Illini Union Ballroom','<strong>Who</strong> All students and recent graduates','<strong>Cost</strong> Free'], 'rows')])
+pattern('rows','Details in rows','Label and value rows under a strong rule, beside a pinned heading.','careers-industry',ROWS,'rows, details, list, definition')
+
+PROMO=cols([[h('Get a <em>second look</em>',3,'card-title'), p('Bring your resume and portfolio to a review night, or book advising.','lede')],[group([p('Next review night','eyebrow'), h('Thursday, 5 pm',3), btns(btn('Book a time','/career-advising/'))], style='promo', layout={'type':'flex','orientation':'vertical'})]], align='wide')
+pattern('promo','Promo box','Text beside an orange box with a date and a button.','careers-industry',PROMO,'promo, highlight, orange, callout')
+
+def tier(name, items, style):
+    return group([p('Level','eyebrow'), h(name,3), lst(items,'rows'), btns(btn('Ask about it','/contact/'))], style=style, layout={'type':'flex','orientation':'vertical'})
+TIERS=group([p('Partnership levels','eyebrow'), h('Pick your <em>level</em>',2,'section'), grid([tier('Friend',['Post jobs','Table at fairs'],'card'), tier('Studio partner',['Everything in Friend','Sponsor a studio'],'card-orange'), tier('Program partner',['Everything in Studio','Name a scholarship'],'card-navy')], minw='240px')], align='wide', style='section')
+pattern('tiers','Tiers','Three cards side by side (plain, orange, navy), each with a list and a button.','careers-industry',TIERS,'tiers, pricing, levels, compare')
+
+IMGTEXT=cols([[image('Describe the image for people who can’t see it','A short caption','framed')],[p('Featured','eyebrow'), h('A project <em>worth seeing</em>',2,'section'), p('Tell the story behind the image in a couple of sentences.','lede'), btns(btn('Read more','#'))]], align='wide')
+pattern('image-and-text','Image and text','An image beside a label, heading, text and a button.','careers-industry',IMGTEXT,'image, media, text, feature')
+
+FULLIMG=image('Describe the image for people who can’t see it','A caption for the photo',None,'wide')
+pattern('wide-image','Wide image','A wide image with a caption.','careers-industry',FULLIMG,'image, photo, wide, banner')
+
+CALLOUT=group([group([p('Heads up','eyebrow'), p('<strong>Applications close Friday.</strong> Late forms can’t be accepted.')], layout={'type':'flex','orientation':'vertical'}), btns(btn('Apply now','#'))], style='callout', align='wide', layout={'type':'flex','flexWrap':'wrap','justifyContent':'space-between'})
+pattern('callout','Callout','A tinted box with a short message and a button.','careers-industry',CALLOUT,'notice, alert, callout, tint')
+
+# whole pages
+LANDING=PH+'\n\n'+SPLIT+'\n\n'+CARDS+'\n\n'+FACTS+'\n\n'+BAND
+pattern('page-landing','Landing page','A page heading, an introduction, cards, figures and a navy call-to-action band.','careers-industry-pages',LANDING,'page, landing, template','core/post-content')
+BASIC=PH+'\n\n'+SPLIT+'\n\n'+FAQ
+pattern('page-basic','Simple page','A page heading, one section and questions.','careers-industry-pages',BASIC,'page, basic, template','core/post-content')
+print('ok', len(os.listdir(OUT)))

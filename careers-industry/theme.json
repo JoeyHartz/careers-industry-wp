@@ -2,53 +2,130 @@
 	"$schema": "https://schemas.wp.org/trunk/theme.json",
 	"version": 3,
 	"settings": {
-		"appearanceTools": false,
-		"layout": { "contentSize": "760px", "wideSize": "1240px" },
+		"appearanceTools": true,
+		"useRootPaddingAwareAlignments": true,
+		"layout": { "contentSize": "760px", "wideSize": "1360px" },
 		"color": {
 			"custom": false,
+			"customDuotone": false,
 			"customGradient": false,
 			"defaultPalette": false,
 			"defaultGradients": false,
+			"defaultDuotone": false,
+			"duotone": [],
+			"gradients": [],
 			"palette": [
-				{ "slug": "paper", "name": "Paper", "color": "#F8F6F2" },
-				{ "slug": "ink", "name": "Illini Blue (ink)", "color": "#13294B" },
-				{ "slug": "slate", "name": "Slate", "color": "#34476A" },
-				{ "slug": "deep", "name": "Deep navy", "color": "#131F36" },
-				{ "slug": "orange", "name": "Illini Orange (fills only)", "color": "#FF5F05" },
-				{ "slug": "orange-ink", "name": "Orange ink (orange text)", "color": "#C84500" },
-				{ "slug": "tint", "name": "Orange tint", "color": "#FFE3D2" },
-				{ "slug": "mist", "name": "Mist", "color": "#D5DBE5" },
-				{ "slug": "white", "name": "White", "color": "#FFFFFF" }
+				{ "slug": "paper", "name": "Paper", "color": "var(--paper)" },
+				{ "slug": "paper-2", "name": "Paper, darker", "color": "var(--paper-2)" },
+				{ "slug": "card", "name": "Card", "color": "var(--card)" },
+				{ "slug": "ink", "name": "Ink (Illini Blue)", "color": "var(--ink)" },
+				{ "slug": "slate", "name": "Slate", "color": "var(--slate)" },
+				{ "slug": "rule", "name": "Rule (lines)", "color": "var(--rule)" },
+				{ "slug": "navy", "name": "Navy", "color": "var(--navy)" },
+				{ "slug": "navy-2", "name": "Navy, lighter", "color": "var(--navy-2)" },
+				{ "slug": "deep", "name": "Deep navy", "color": "var(--deep)" },
+				{ "slug": "orange", "name": "Illini Orange (fills only)", "color": "var(--orange)" },
+				{ "slug": "orange-ink", "name": "Orange ink (orange text)", "color": "var(--orange-ink)" },
+				{ "slug": "tint", "name": "Orange tint", "color": "var(--tint)" },
+				{ "slug": "mist", "name": "Mist", "color": "var(--mist)" },
+				{ "slug": "on-navy", "name": "Text on navy", "color": "var(--on-navy)" },
+				{ "slug": "on-bright", "name": "Text on orange", "color": "var(--on-bright)" }
 			]
 		},
 		"typography": {
 			"customFontSize": false,
 			"dropCap": false,
+			"fluid": false,
+			"fontStyle": true,
+			"fontWeight": true,
+			"letterSpacing": false,
+			"lineHeight": false,
+			"textDecoration": false,
+			"textTransform": false,
+			"writingMode": false,
 			"fontFamilies": [
-				{ "slug": "display", "name": "Fraunces (display)", "fontFamily": "Fraunces, Georgia, \"Times New Roman\", serif" },
-				{ "slug": "text", "name": "Inter Tight (text)", "fontFamily": "\"Inter Tight\", \"Helvetica Neue\", Arial, sans-serif" }
+				{ "slug": "display", "name": "Fraunces (display)", "fontFamily": "var(--font-display)" },
+				{ "slug": "text", "name": "Inter Tight (text)", "fontFamily": "var(--font-sans)" }
 			],
 			"fontSizes": [
+				{ "slug": "eyebrow", "name": "Eyebrow", "size": "13px" },
 				{ "slug": "small", "name": "Small", "size": "14px" },
 				{ "slug": "body", "name": "Body", "size": "17px" },
-				{ "slug": "lede", "name": "Lede", "size": "22px" },
-				{ "slug": "h3", "name": "Heading 3", "size": "28px" },
-				{ "slug": "h2", "name": "Heading 2", "size": "44px" }
+				{ "slug": "lede", "name": "Lede", "size": "20px" },
+				{ "slug": "heading-small", "name": "Heading 4", "size": "22px" },
+				{ "slug": "heading-medium", "name": "Heading 3", "size": "clamp(28px, 2.6vw, 36px)" },
+				{ "slug": "card-title", "name": "Card title", "size": "clamp(36px, 3.8vw, 58px)" },
+				{ "slug": "heading-large", "name": "Heading 2", "size": "clamp(46px, 5.6vw, 88px)" },
+				{ "slug": "page-title", "name": "Heading 1", "size": "clamp(56px, 8.6vw, 140px)" },
+				{ "slug": "display", "name": "Display", "size": "clamp(54px, 10vw, 168px)" }
 			]
 		},
-		"spacing": { "units": [ "px", "rem", "%" ], "spacingSizes": [
-			{ "slug": "20", "name": "1", "size": "8px" }, { "slug": "30", "name": "2", "size": "16px" }, { "slug": "40", "name": "3", "size": "24px" },
-			{ "slug": "50", "name": "4", "size": "32px" }, { "slug": "60", "name": "5", "size": "48px" }, { "slug": "70", "name": "6", "size": "64px" }
-		] },
-		"custom": { "headerHeight": "76px" }
+		"spacing": {
+			"customSpacingSize": false,
+			"blockGap": true,
+			"margin": true,
+			"padding": true,
+			"units": [ "px", "rem", "%" ],
+			"spacingSizes": [
+				{ "slug": "10", "name": "1 · 4px", "size": "4px" },
+				{ "slug": "20", "name": "2 · 8px", "size": "8px" },
+				{ "slug": "30", "name": "3 · 12px", "size": "12px" },
+				{ "slug": "40", "name": "4 · 16px", "size": "16px" },
+				{ "slug": "50", "name": "5 · 24px", "size": "24px" },
+				{ "slug": "60", "name": "6 · 32px", "size": "32px" },
+				{ "slug": "70", "name": "7 · 48px", "size": "48px" },
+				{ "slug": "80", "name": "8 · 64px", "size": "64px" },
+				{ "slug": "90", "name": "9 · 88px", "size": "88px" },
+				{ "slug": "100", "name": "10 · 128px", "size": "128px" },
+				{ "slug": "section", "name": "Section", "size": "clamp(72px, 10vw, 128px)" }
+			]
+		},
+		"shadow": {
+			"defaultPresets": false,
+			"presets": [
+				{ "slug": "offset", "name": "Orange offset", "shadow": "var(--shadow-offset)" },
+				{ "slug": "pop", "name": "Orange pop", "shadow": "var(--shadow-pop)" },
+				{ "slug": "stack", "name": "Soft", "shadow": "var(--shadow-stack)" }
+			]
+		},
+		"border": { "color": true, "radius": true, "style": true, "width": true },
+		"dimensions": { "minHeight": true, "aspectRatio": true },
+		"position": { "sticky": true },
+		"custom": {
+			"radius": { "sm": "var(--radius-sm)", "md": "var(--radius-md)", "lg": "var(--radius-lg)", "pill": "var(--radius-pill)" },
+			"ease": "var(--ease)",
+			"headerHeight": "var(--header-height)",
+			"gutter": "max(clamp(16px, 4vw, 48px), env(safe-area-inset-left, 0px))"
+		},
+		"blocks": {
+			"core/button": { "border": { "radius": false, "width": false, "style": false, "color": false } },
+			"core/paragraph": { "typography": { "fontWeight": false, "fontStyle": false } }
+		}
 	},
 	"styles": {
-		"spacing": { "blockGap": "0", "padding": { "top": "0", "bottom": "0", "left": "0", "right": "0" } },
-		"color": { "background": "var(--wp--preset--color--paper)", "text": "var(--wp--preset--color--ink)" },
-		"typography": { "fontFamily": "var(--wp--preset--font-family--text)", "fontSize": "17px", "lineHeight": "1.55" },
+		"spacing": {
+			"blockGap": "var:preset|spacing|50",
+			"padding": { "top": "0", "bottom": "0", "left": "var(--wp--custom--gutter)", "right": "var(--wp--custom--gutter)" }
+		},
+		"color": { "background": "var:preset|color|paper", "text": "var:preset|color|ink" },
+		"typography": { "fontFamily": "var:preset|font-family|text", "fontSize": "var:preset|font-size|body", "lineHeight": "1.55" },
 		"elements": {
-			"heading": { "typography": { "fontFamily": "var(--wp--preset--font-family--display)", "fontWeight": "800", "letterSpacing": "-0.03em", "lineHeight": "1" } },
-			"link": { "color": { "text": "var(--wp--preset--color--orange-ink)" } }
+			"caption": { "color": { "text": "var:preset|color|slate" }, "typography": { "fontSize": "var:preset|font-size|small" } },
+			"button": {
+				"border": { "radius": "var(--radius-pill)", "width": "2px", "style": "solid", "color": "var:preset|color|ink" },
+				"color": { "background": "transparent", "text": "var:preset|color|ink" },
+				"typography": { "fontFamily": "var:preset|font-family|text", "fontSize": "15px", "fontWeight": "700", "lineHeight": "1" },
+				"spacing": { "padding": { "top": "15px", "bottom": "15px", "left": "22px", "right": "22px" } }
+			}
+		},
+		"blocks": {
+			"core/quote": {
+				"border": { "left": { "color": "var:preset|color|orange", "width": "4px", "style": "solid" } },
+				"spacing": { "padding": { "left": "20px" } },
+				"typography": { "fontFamily": "var:preset|font-family|display", "fontSize": "24px", "fontStyle": "italic", "lineHeight": "1.35" }
+			},
+			"core/separator": { "color": { "text": "var:preset|color|ink" } },
+			"core/post-title": { "typography": { "fontSize": "var:preset|font-size|page-title", "fontWeight": "300", "lineHeight": ".88" } }
 		}
 	},
 	"templateParts": [],

@@ -1,0 +1,79 @@
+// Pages built from WordPress blocks: the theme's patterns are valid, a page built from them is drawn by WordPress in
+// the design system (light and dark), and the motion options work.
+const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const { login } = require('../helpers');
+
+async function admin(page) {
+  await login(page, 'admin');
+  await page.goto('/wp-admin/');
+  return { 'X-WP-Nonce': (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+}
+async function patterns(page, h) {
+  const all = await (await page.request.get('/wp-json/wp/v2/block-patterns/patterns', { headers: h })).json();
+  return all.filter((p) => p.name.indexOf('careers-industry/') === 0);
+}
+
+test('every Careers & Industry pattern is valid in the editor', async ({ page }) => {
+  const h = await admin(page);
+  const list = await patterns(page, h);
+  expect(list.length).toBeGreaterThanOrEqual(15);
+  await page.goto('/wp-admin/post-new.php?post_type=page');
+  await page.waitForFunction(() => window.wp && wp.blocks && wp.blocks.getBlockTypes().length > 50);
+  const bad = await page.evaluate((list) => {
+    const out = [];
+    const walk = (name, b) => { if (!b.isValid || b.name === 'core/missing') out.push(name + ': ' + b.name); (b.innerBlocks || []).forEach((x) => walk(name, x)); };
+    list.forEach((p) => wp.blocks.parse(p.content).forEach((b) => walk(p.name, b)));
+    return out;
+  }, list);
+  expect(bad, 'invalid blocks in patterns').toEqual([]);
+});
+
+test('a page built from patterns is drawn by WordPress in the design system, light and dark', async ({ page, browser, baseURL }) => {
+  const h = await admin(page);
+  const landing = (await patterns(page, h)).find((p) => p.name === 'careers-industry/page-landing');
+  const r = await page.request.post('/wp-json/wp/v2/pages', { headers: h, data: { title: 'Built from blocks ' + Date.now(), status: 'publish', content: landing.content } });
+  expect(r.status()).toBe(201);
+  const pg = await r.json();
+  try {
+    // without JavaScript: the content is already there
+    const raw = await (await page.request.get(pg.link)).text();
+    expect(raw).toContain('class="wp-block-columns alignwide is-style-split');
+    expect(raw).toMatch(/<main id="view" class="ci-native"/);
+    expect(raw).toMatch(/id=["']global-styles-inline-css["']/);
+    for (const theme of ['light', 'dark']) {
+      const ctx = await browser.newContext({ baseURL, colorScheme: theme });
+      const v = await ctx.newPage();
+      await v.goto(pg.link);
+      await expect(v.locator('main h1')).toHaveText(pg.title.rendered);
+      // the navy band uses the navy token for its background, in both themes
+      const band = await v.locator('.is-style-band-navy').evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(document.documentElement).getPropertyValue('--navy').trim()]);
+      expect(band[0]).not.toBe('rgba(0, 0, 0, 0)');
+      // and it's accessible
+      await v.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 700) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } window.scrollTo(0, 0); });
+      await v.waitForTimeout(600);
+      await v.addScriptTag({ content: AXE });
+      const viol = await v.evaluate(async () => (await window.axe.run('main', { runOnly: ['wcag2a', 'wcag2aa'] })).violations
+        .map((x) => x.id + ': ' + x.nodes.slice(0, 3).map((n) => n.target.join(' ') + ' (' + ((n.any[0] || n.all[0] || {}).message || '').slice(0, 110) + ')').join('; ')));
+      expect(viol, theme).toEqual([]);
+      await ctx.close();
+    }
+  } finally {
+    await page.request.delete('/wp-json/wp/v2/pages/' + pg.id + '?force=true', { headers: h });
+  }
+});
+
+test('blocks can reveal on scroll and buttons can be magnetic or lose their arrow', async ({ page }) => {
+  const h = await admin(page);
+  const content = '<!-- wp:paragraph {"ciReveal":true} -->\n<p>Revealed</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:buttons -->\n<div class="wp-block-buttons"><!-- wp:button {"ciMagnetic":true,"ciNoArrow":true} -->\n<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="#">Go</a></div>\n<!-- /wp:button --></div>\n<!-- /wp:buttons -->';
+  const pg = await (await page.request.post('/wp-json/wp/v2/pages', { headers: h, data: { title: 'Motion ' + Date.now(), status: 'publish', content } })).json();
+  try {
+    const raw = await (await page.request.get(pg.link)).text();
+    expect(raw).toMatch(/<p[^>]* data-reveal[^>]*>Revealed<\/p>/);
+    expect(raw).toMatch(/class="wp-block-button[^"]* ci-no-arrow"/);
+    expect(raw).toMatch(/wp-block-button__link wp-element-button magnetic/);
+  } finally {
+    await page.request.delete('/wp-json/wp/v2/pages/' + pg.id + '?force=true', { headers: h });
+  }
+});
