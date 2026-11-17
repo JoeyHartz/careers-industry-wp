@@ -377,6 +377,19 @@ function cic_rev_portfolio_open( array $s ) {
 	return time() <= $ends + CIC_REV_PORTFOLIO_DAYS * DAY_IN_SECONDS;
 }
 
+/** Whether a Reviewer has agreed to the student information terms (current version): by account, or once on the sign-up for one without an account. */
+function cic_rev_terms_ok( array $r ) {
+	if ( (int) $r['user_id'] > 0 ) {
+		return function_exists( 'cic_student_terms_ok' ) && cic_student_terms_ok( (int) $r['user_id'] );
+	}
+	return defined( 'CIC_STUDENT_TERMS_VERSION' ) && '' !== (string) $r['terms'] && CIC_STUDENT_TERMS_VERSION === (string) $r['terms'];
+}
+
+/** Whether a no-account Reviewer may open a session's portfolio: approved, terms agreed, and the session still shares it. */
+function cic_rev_token_portfolio_ok( array $r, array $s ) {
+	return 0 === (int) $r['user_id'] && '' !== (string) $r['token'] && 'approved' === $r['status'] && cic_rev_terms_ok( $r ) && cic_rev_portfolio_open( $s );
+}
+
 /** Whether this signed-in Reviewer may open this student's portfolio: booked with them, the PDF shared, in the window, and the student information terms agreed. */
 function cic_rev_can_view_portfolio( $viewer, $owner ) {
 	global $wpdb;
@@ -423,8 +436,8 @@ add_filter(
 	function ( $ok, $owner, $slot, $exp, $sid, $sig ) {
 		$s = $sid > 0 ? cic_rev_session( $sid ) : null;
 		$r = $s ? cic_rev_reviewer( (int) $s['reviewer_id'] ) : null;
-		return $ok || ( 'portfolio' === $slot && $s && $r && (int) $s['student_id'] === (int) $owner && 0 === (int) $r['user_id'] && '' !== (string) $r['token']
-			&& cic_verify( 'filerev|' . (int) $sid . '|' . (int) $owner . '|' . (int) $exp, $sig ) && cic_rev_portfolio_open( $s ) );
+		return $ok || ( 'portfolio' === $slot && $s && $r && (int) $s['student_id'] === (int) $owner && cic_rev_token_portfolio_ok( $r, $s )
+			&& cic_verify( 'filerev|' . (int) $sid . '|' . (int) $owner . '|' . (int) $exp, $sig ) );
 	},
 	10,
 	6
@@ -489,6 +502,9 @@ function cic_rev_reviewer_sessions( array $r ) {
 	global $wpdb;
 	$t = cic_rev_tables()['sessions'];
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+	if ( 0 === (int) $r['user_id'] && ! cic_rev_terms_ok( $r ) ) {
+		return []; // a Reviewer without an account sees no student's name, note or portfolio before agreeing to the terms
+	}
 	$rows  = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE reviewer_id = %d AND status = 'booked' ORDER BY slot_ts", $r['id'] ), ARRAY_A );
 	$out   = [];
 	$uid   = (int) $r['user_id'];
@@ -500,7 +516,7 @@ function cic_rev_reviewer_sessions( array $r ) {
 		$link = '';
 		if ( $open && $uid > 0 && $terms ) {
 			$link = cic_file_url( (int) $s['student_id'], 'portfolio' );
-		} elseif ( $open && 0 === $uid && '' !== (string) $r['token'] ) {
+		} elseif ( $open && 0 === $uid && cic_rev_token_portfolio_ok( $r, $s ) ) {
 			$link = add_query_arg( 'token', $r['token'], rest_url( 'ci/v1/reviews/session/' . (int) $s['id'] . '/portfolio' ) );
 		}
 		$out[] = [

@@ -1961,6 +1961,18 @@
    "d": "Save and copy to the other dates"
   },
   {
+   "k": "Review event|Terms heading",
+   "d": "Before you see students"
+  },
+  {
+   "k": "Review event|Terms agree",
+   "d": "I agree to these terms"
+  },
+  {
+   "k": "Review event|Terms button",
+   "d": "Agree and continue"
+  },
+  {
    "k": "Review event|Booked heading",
    "d": "Booked reviews"
   },
@@ -2175,6 +2187,10 @@
   {
    "k": "Review event|Saved",
    "d": "Saved."
+  },
+  {
+   "k": "Review event|Terms tick",
+   "d": "Tick the box to agree."
   },
   {
    "k": "Review event|Reviewer cancel confirm",

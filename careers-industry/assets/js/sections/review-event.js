@@ -46,6 +46,11 @@
   function bookedHtml(m) {
     var list = m.sessions || [];
     if (!m.grid) return '';
+    if (m.terms && !m.terms.agreed) { // a Reviewer without an account agrees once before seeing any student (the text comes from the server, the same as signed-in people get)
+      return '<div class="rev-booked rev-terms"><h3>' + T('Review event|Terms heading', 'Before you see students') + '</h3>' + m.terms.html +
+        '<label class="rev-pdf"><input type="checkbox" name="rev-agree"> ' + T('Review event|Terms agree', 'I agree to these terms') + '</label><p class="err rev-terr" aria-live="polite"></p>' +
+        '<button class="btn hot rev-agree" type="button" data-action="rev-terms">' + T('Review event|Terms button', 'Agree and continue') + '</button></div>';
+    }
     var h = '<div class="rev-booked"><h3>' + T('Review event|Booked heading', 'Booked reviews') + '</h3>';
     if (!list.length) return h + '<p class="muted small">' + T('Review event|Nothing booked', 'No one has booked a time with you yet.') + '</p></div>';
     h += '<ul class="rev-sessions">' + list.map(function (x) {
@@ -200,6 +205,13 @@
       var n = document.getElementById('rev-note'); if (n) n.focus();
     }
     else if (a === 'rev-unpick') { keepDraft(); RS.pick = null; RS.bookErr = ''; RS.bookFields = {}; draw(); }
+    else if (a === 'rev-terms') {
+      var ag = document.querySelector('#rev-box input[name=rev-agree]'), te = document.querySelector('#rev-box .rev-terr');
+      if (!ag || !ag.checked) { if (te) te.textContent = T('Review event|Terms tick', 'Tick the box to agree.'); return; }
+      b.disabled = true;
+      rest(mineBase() + '/terms', { method: 'POST', body: TOK ? { agree: true, token: TOK.t } : { agree: true } }).then(function (d) { RS.data.mine = d.mine; draw(); })
+        .catch(function (e2) { b.disabled = false; if (te) te.textContent = e2.message || 'Please try again.'; });
+    }
     else if (a === 'rev-rcancel') {
       if (!window.confirm(T('Review event|Reviewer cancel confirm', 'Cancel this review? The student will be told.'))) return;
       var body = TOK ? { token: TOK.t } : {}; b.disabled = true;

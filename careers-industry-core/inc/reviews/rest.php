@@ -261,6 +261,28 @@ add_action(
 				],
 			]
 		);
+		// A Reviewer without an account agrees to the student information terms once (their token is the proof of who they are).
+		register_rest_route(
+			'ci/v1',
+			'/reviews/reviewer/(?P<rid>\d+)/terms',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => 'cic_rev_rest_can',
+				'callback'            => function ( WP_REST_Request $q ) {
+					$r = cic_rev_reviewer( (int) $q['rid'] );
+					if ( ! $r || (int) $r['user_id'] > 0 || 'approved' !== $r['status'] ) {
+						return new WP_Error( 'cic_rev_forbidden', 'This link doesn’t work.', [ 'status' => 403 ] );
+					}
+					if ( ! $q->get_param( 'agree' ) ) {
+						return cic_bad( 'Tick the box to agree.', [ 'agree' => 'Tick the box to agree.' ] );
+					}
+					global $wpdb;
+					$wpdb->update( cic_rev_tables()['reviewers'], [ 'terms' => CIC_STUDENT_TERMS_VERSION ], [ 'id' => (int) $r['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					cic_log( 'student_terms', 0, 'Reviewer #' . (int) $r['id'] . ' (no account) agreed, version ' . CIC_STUDENT_TERMS_VERSION, 0 );
+					return cic_rev_private( [ 'mine' => cic_rev_manage_view( cic_rev_reviewer( (int) $r['id'] ) ) ] );
+				},
+			]
+		);
 		// A Reviewer without an account opens the portfolio of a student booked with them: the sign-up's token, then a link good for 10 minutes.
 		register_rest_route(
 			'ci/v1',
@@ -269,7 +291,8 @@ add_action(
 				'methods'             => 'GET',
 				'permission_callback' => function ( WP_REST_Request $q ) {
 					$s = cic_rev_session( (int) $q['sid'] );
-					if ( $s && cic_rev_reviewer_can( (int) $s['reviewer_id'], 0, cic_rev_token( $q ) ) && cic_rev_portfolio_open( $s ) ) {
+					$r = $s ? cic_rev_reviewer( (int) $s['reviewer_id'] ) : null;
+					if ( $s && $r && cic_rev_reviewer_can( (int) $r['id'], 0, cic_rev_token( $q ) ) && cic_rev_token_portfolio_ok( $r, $s ) ) {
 						return true;
 					}
 					return new WP_Error( 'cic_rev_forbidden', 'This link doesn’t work.', [ 'status' => 401 ] );

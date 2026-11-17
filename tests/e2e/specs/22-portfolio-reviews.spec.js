@@ -546,6 +546,21 @@ test.describe('Booking', () => {
     expect(r.status(), JSON.stringify(await r.json())).toBe(200);
     const sid = (await r.json()).id;
     const p = REST + 'reviews/session/' + sid + '/portfolio';
+    // before agreeing to the student information terms: no names, notes or portfolio, and the route refuses
+    const before = (await (await request.get(REST + 'reviews/reviewer/' + rid + '?t=' + tok)).json()).mine;
+    expect(before.sessions).toEqual([]);
+    expect(before.terms.agreed).toBe(false);
+    expect(before.terms.html).toContain('student information');
+    expect(JSON.stringify(before)).not.toContain('Motion reel');
+    expect([401, 403]).toContain((await request.get(p + '?token=' + tok, { maxRedirects: 0 })).status());
+    expect((await request.post(REST + 'reviews/reviewer/' + rid + '/terms', { data: { token: tok } })).status()).toBe(400); // must tick
+    expect([401, 403]).toContain((await request.post(REST + 'reviews/reviewer/' + rid + '/terms', { data: { agree: true, token: 'c'.repeat(64) } })).status());
+    const agreed = await request.post(REST + 'reviews/reviewer/' + rid + '/terms', { data: { agree: true, token: tok } });
+    expect(agreed.status()).toBe(200);
+    const after = (await agreed.json()).mine;
+    expect(after.terms.agreed).toBe(true);
+    expect(after.sessions).toHaveLength(1);
+    expect(after.sessions[0].note).toBe('Motion reel');
     expect([401, 403]).toContain((await request.get(p, { maxRedirects: 0 })).status());
     expect([401, 403]).toContain((await request.get(p + '?token=' + 'a'.repeat(64), { maxRedirects: 0 })).status());
     expect([401, 403, 404]).toContain((await loser.page.request.get(p, { maxRedirects: 0 })).status()); // the student can't use it either
@@ -558,6 +573,12 @@ test.describe('Booking', () => {
     // the link works only for this student's file: a plain signed link (no session) still sends a signed-out visitor to sign in
     const plain = go.headers()['location'].replace(/[&?]rs=\d+/, '').replace(/[&?]rv=[0-9a-f]+/, '');
     expect((await request.get(plain, { maxRedirects: 0 })).status()).toBe(302);
+    // a Reviewer staff decline loses the portfolio at once, link or not
+    expect((await request.post('/wp-json/ci-e2e/v1/rev-status/' + rid + '?status=declined')).ok()).toBeTruthy();
+    expect([401, 403]).toContain((await request.get(p + '?token=' + tok, { maxRedirects: 0 })).status());
+    expect((await request.get(go.headers()['location'], { maxRedirects: 0 })).status()).toBe(302); // the earlier signed link goes to sign-in too
+    expect(JSON.stringify((await (await request.get(REST + 'reviews/reviewer/' + rid + '?t=' + tok)).json()).mine.sessions.map((x) => x.portfolio))).not.toContain('cic_file');
+    expect((await request.post('/wp-json/ci-e2e/v1/rev-status/' + rid + '?status=approved')).ok()).toBeTruthy();
     // the Reviewer cancels with the token; a wrong token can't
     expect([401, 403]).toContain((await request.delete(REST + 'reviews/session/' + sid, { data: { token: 'b'.repeat(64) } })).status());
     expect((await request.delete(REST + 'reviews/session/' + sid, { data: { token: tok } })).status()).toBe(200);

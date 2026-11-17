@@ -290,6 +290,10 @@ function cic_rev_manage_view( array $r, $manage = true ) {
 		'copies'   => count( cic_rev_series_targets( $r ) ),
 		'event'    => $row['id'],
 		'sessions' => cic_rev_reviewer_sessions( $r ),
+		'terms'    => 0 === (int) $r['user_id'] && function_exists( 'cic_student_terms_html' ) ? [
+			'agreed' => cic_rev_terms_ok( $r ),
+			'html'   => cic_rev_terms_ok( $r ) ? '' : cic_student_terms_html(),
+		] : null,
 	];
 }
 

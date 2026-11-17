@@ -126,8 +126,11 @@ test('Portfolio review sessions are exported and erased for the student; erasing
   const slot = Math.floor(Date.now() / 1000) + 3 * 86400;
   const made = await (await request.post('/wp-json/ci-e2e/v1/rev-session?reviewer=' + rid + '&student=' + p.uid + '&slot=' + slot)).json();
   expect(made.id).toBeGreaterThan(0);
+  // and one that already happened: history, not a cancellation
+  const past = await (await request.post('/wp-json/ci-e2e/v1/rev-session?reviewer=' + rid + '&student=' + p.uid + '&slot=' + (slot - 6 * 86400))).json();
+  expect(past.id).toBeGreaterThan(0);
   const ex = await run(request, 'export', p.email);
-  expect(ex['rev_sessions']).toHaveLength(1);
+  expect(ex['rev_sessions']).toHaveLength(2);
   const all = JSON.stringify(ex['rev_sessions']);
   expect(all).toContain('Portfolio review sessions');
   expect(all).toContain('Private session note');
@@ -137,9 +140,11 @@ test('Portfolio review sessions are exported and erased for the student; erasing
   const er0 = await run(request, 'erase', email);
   expect(er0['rev_reviewers'].items_removed).toBe(true);
   const after = JSON.stringify((await run(request, 'export', p.email))['rev_sessions']);
-  expect(after).toContain('cancelled');
+  expect(after).toContain('cancelled'); // the upcoming one
+  expect(after).toContain('booked'); // the past one is left as it was
+  expect((after.match(/cancelled/g) || []).length).toBe(1);
   expect(after).not.toContain('Rhea Reviewer');
-  expect(await (await run(request, 'state', p.email)).revSessions).toBe(1);
+  expect(await (await run(request, 'state', p.email)).revSessions).toBe(2);
   // erasing the student removes the sessions
   const er = await run(request, 'erase', p.email);
   expect(er['rev_sessions'].items_removed).toBe(true);

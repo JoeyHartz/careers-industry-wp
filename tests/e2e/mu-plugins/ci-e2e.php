@@ -423,6 +423,18 @@ add_action(
 				},
 			]
 		);
+		// Staff's decision on a Reviewer sign-up (approved, declined, pending), the way Task 9's screen will make it.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rev-status/(?P<rid>\d+)',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					return new WP_REST_Response( [ 'ok' => true === cic_rev_set_status( (int) $r['rid'], (string) $r['status'] ) ] );
+				},
+			]
+		);
 		// Move a Review Event's start to now + N hours (the sign-up and booking windows are counted from it).
 		register_rest_route(
 			'ci-e2e/v1',

@@ -495,10 +495,11 @@ function cic_priv_groups() {
 			}
 			$rt  = cic_rev_tables();
 			$uid = $u ? $u->ID : 0;
-			// A student's session must not be left pointing at a Reviewer who no longer exists: cancel the booked ones first
+			// A student's upcoming session must not be left pointing at a Reviewer who no longer exists: cancel the upcoming booked ones first
+			// (past ones are history: they stay booked and keep their reviewer_id)
 			// (the time is free again and the student is told, like any cancellation), then delete the sign-up. The
 			// cancelled session keeps no Reviewer details; the student's own export shows it as cancelled.
-			$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT s.id FROM {$rt['sessions']} s JOIN {$rt['reviewers']} r ON r.id = s.reviewer_id WHERE s.status = 'booked' AND ( r.email = %s OR ( r.user_id > 0 AND r.user_id = %d ) )", $email, $uid ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT s.id FROM {$rt['sessions']} s JOIN {$rt['reviewers']} r ON r.id = s.reviewer_id WHERE s.status = 'booked' AND s.slot_ts > %d AND ( r.email = %s OR ( r.user_id > 0 AND r.user_id = %d ) )", time(), $email, $uid ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			foreach ( $ids as $sid ) {
 				cic_rev_mark_cancelled( $sid, 'staff' );
 			}
