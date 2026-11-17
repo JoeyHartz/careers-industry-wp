@@ -94,6 +94,7 @@ test('the privacy guide has the plugin’s summary, and deleting the plugin keep
 });
 
 test('Portfolio review sign-ups are exported and erased by email, with or without an account', async ({ request }) => {
+  await request.delete('/wp-json/ci-e2e/v1/limits');
   const email = 'rev.priv.' + Date.now() + '@example.com';
   const ev = await (await request.get('/wp-json/ci-e2e/v1/rev-event')).json();
   const r = await request.post('/wp-json/ci/v1/reviews/' + ev.id + '/reviewers', { data: { name: 'Pri Vacy', email, areas: ['Motion'], bio: 'Private bio text' } });

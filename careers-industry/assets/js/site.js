@@ -393,6 +393,10 @@ window.CI_SITE = function (CI_IN) {
     rows: rows,
     split: split,
     tsBox: tsBox,
+    tsMount: tsMount,
+    tsReset: tsReset,
+    tsToken: tsToken,
+    signinHref: signinHref,
     get upcoming() { return upcoming; },
     waysGrid: waysGrid
   };

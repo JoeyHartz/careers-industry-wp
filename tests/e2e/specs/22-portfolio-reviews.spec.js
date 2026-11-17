@@ -157,12 +157,15 @@ test.describe('Reviewers', () => {
     await page.goto(ev.url);
     await expect(page.locator('.rev-reviewers')).toHaveCount(0); // signed out: no list of people
     await page.locator('.rev-volunteer').click();
+    await expect(page.locator('#rev-form [name=public]')).toBeChecked(); // listed unless they opt out
+    await expect(page.locator('#rev-form .rev-signin a')).toHaveAttribute('href', /sign-in.*to=/);
     await page.fill('#rev-form [name=name]', '<img src=x onerror=window.__x=1>Pat');
     await page.fill('#rev-form [name=email]', email);
     await page.locator('#rev-form .chip', { hasText: 'Branding' }).click();
     await page.locator('#rev-form [type=submit]').click();
     await expect(page.locator('.rev-thanks')).toContainText("Thanks: we'll email you");
     await expect(page.locator('.rev-thanks img')).toHaveCount(0);
+    await expect(page.locator('.rev-thanks a', { hasText: 'Create an account' })).toHaveAttribute('href', /join|create/);
     expect(await page.evaluate(() => window.__x)).toBeUndefined();
     await runCron(request, 'cic_acct_mailq');
     const m = await waitForMail(request, (x) => x.to.includes(email) && /Portfolio review/i.test(x.subject));

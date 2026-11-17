@@ -60,7 +60,7 @@ function cic_rev_reviewer_clean( array $in, array $areas, $format = 'in-person' 
 		'title'  => cic_rev_line( $in['title'] ?? '', 120 ),
 		'bio'    => $bio,
 		'areas'  => $picked,
-		'public' => ! empty( $in['public'] ) && 'false' !== $in['public'],
+		'public' => ! in_array( $in['public'] ?? true, [ false, 'false', 0, '0', '' ], true ), // listed unless they opted out
 		'mode'   => $mode,
 	];
 	return [ $clean, $errors ];
@@ -241,6 +241,10 @@ add_action(
 						}
 						if ( ! cic_rate_ok( 'rev_signup', 5, HOUR_IN_SECONDS ) ) {
 							return new WP_Error( 'cic_rate', 'Too many sign-ups from this connection. Please try again later.', [ 'status' => 429 ] );
+						}
+						// the robot check (once its keys are set), the same as the advising and inquiry forms
+						if ( function_exists( 'cic_turnstile_check' ) && is_wp_error( $ts = cic_turnstile_check( $q ) ) ) {
+							return $ts;
 						}
 					}
 					if ( ! cic_rev_signup_open( $row ) ) {

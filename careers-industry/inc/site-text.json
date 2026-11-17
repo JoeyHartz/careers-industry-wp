@@ -1933,6 +1933,14 @@
    "d": "Your sign-up for this event isn’t active. Write to Industry Relations if that’s a surprise."
   },
   {
+   "k": "Review event|Reviewer, create account",
+   "d": "Want to manage your sign-up and see who else is reviewing?"
+  },
+  {
+   "k": "Review event|Reviewer, create account link",
+   "d": "Create an account"
+  },
+  {
    "k": "Review event|Reviewer, closed",
    "d": "Reviewer sign-up for this event has closed."
   },
@@ -1967,6 +1975,14 @@
   {
    "k": "Review event|Form, mode zoom",
    "d": "On Zoom"
+  },
+  {
+   "k": "Review event|Form, have account",
+   "d": "Have an account?"
+  },
+  {
+   "k": "Review event|Form, sign in",
+   "d": "Sign in"
   },
   {
    "k": "Review event|Form, name",
