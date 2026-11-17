@@ -799,14 +799,20 @@ add_action(
 );
 
 
+add_action(
+	'admin_init',
+	function () {
+		if ( isset( $_POST['cic_ev_refresh'] ) && current_user_can( 'manage_options' ) && check_admin_referer( 'cic_ev_refresh' ) ) {
+			$t = cic_ev_fetch( true );
+			cic_bust_site_data();
+			cic_flash( ! is_wp_error( $t ), is_wp_error( $t ) ? $t->get_error_message() : 'Calendar refreshed: ' . count( $t ) . ' events loaded.' );
+			cic_flash_back();
+		}
+	}
+);
 function cic_ev_settings_page() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 return;
-	}
-	if ( isset( $_POST['cic_ev_refresh'] ) && check_admin_referer( 'cic_ev_refresh' ) ) {
-		$t = cic_ev_fetch( true );
-		cic_bust_site_data();
-		echo is_wp_error( $t ) ? '<div class="notice notice-error"><p>' . esc_html( $t->get_error_message() ) . '</p></div>' : '<div class="notice notice-success"><p>Calendar refreshed: ' . count( $t ) . ' events loaded.</p></div>';
 	}
 	$o   = cic_ev_opts();
 $ids     = cic_ev_ids( $o );

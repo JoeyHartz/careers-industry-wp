@@ -29,3 +29,21 @@ test('inquiries show who wrote and about what, and can be marked replied', async
   await expect(page.locator('#cic-inq a.button', { hasText: 'Reply by email' })).toHaveAttribute('href', /^mailto:iris@acme-e2e\.example/);
   await expect(page.locator('#wp-content-wrap')).toHaveCount(0);
 });
+
+test('an action in wp-admin reports once, and refreshing the page doesn’t repeat it', async ({ page, request }) => {
+  const adv = await (await request.get('/wp-json/ci/v1/advising')).json();
+  const slot = adv.days.flatMap((d) => d.slots).filter((s) => s.open)[7];
+  const name = 'Rae Refresh ' + Date.now();
+  expect((await request.post('/wp-json/ci/v1/advising/request', { data: { ts: slot.ts, name, email: 'rae.' + Date.now() + '@illinois.edu', topic: 'Resume', format: 'in-person' } })).status()).toBe(201);
+  await login(page, 'admin');
+  await page.goto('/wp-admin/admin.php?page=cic-advising');
+  const row = page.locator('tr', { hasText: name });
+  await row.locator('button[name=cic_adv_act][value=confirm]').click();
+  await expect(page.locator('.notice-success', { hasText: 'Request confirmed' })).toBeVisible();
+  // the page we landed on was loaded with GET: a reload shows no notice and sends nothing again
+  await clearMailFor(request);
+  await page.reload();
+  await expect(page.locator('.notice-success', { hasText: 'Request confirmed' })).toHaveCount(0);
+  expect((await (await request.get('/wp-json/ci-e2e/v1/mail')).json()).length).toBe(0);
+});
+async function clearMailFor(request) { await request.delete('/wp-json/ci-e2e/v1/mail'); }

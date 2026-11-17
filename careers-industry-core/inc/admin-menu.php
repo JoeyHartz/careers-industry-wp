@@ -252,6 +252,25 @@ function cic_reports_hub() {
 		]
 	);
 }
+/*
+ * The account screens' forms (approve, permissions, conversion, administrators) run before the page is drawn, then
+ * come back to it with the result as a one-time notice, so refreshing the page can't send the form again (1.21.0).
+ */
+add_action(
+	'admin_init',
+	function () {
+		if ( empty( $_POST ) || ! current_user_can( 'manage_options' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only checks for a form; each handler verifies its own nonce
+			return;
+		}
+		foreach ( [ 'cic_accounts_actions', 'cic_perms_actions', 'cic_convert_actions', 'cic_admins_actions' ] as $f ) {
+			$msg = function_exists( $f ) ? $f() : '';
+			if ( $msg ) {
+				cic_flash( true, wp_strip_all_tags( html_entity_decode( $msg, ENT_QUOTES, 'UTF-8' ) ) );
+				cic_flash_back();
+			}
+		}
+	}
+);
 function cic_settings_hub() {
 	$guides = function_exists( 'ci_guide_settings_form' ) ? [ 'guides' => [ 'Guides', 'ci_guide_settings_form' ] ] : []; // from the theme
 	cic_hub(

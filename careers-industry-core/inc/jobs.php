@@ -169,15 +169,19 @@ add_action(
 );
 
 
+add_action(
+	'admin_init',
+	function () {
+		if ( isset( $_POST['cic_jobs_refresh'] ) && current_user_can( 'manage_options' ) && check_admin_referer( 'cic_jobs_refresh' ) ) {
+			$t = cic_jobs_fetch( true );
+			cic_flash( ! is_wp_error( $t ), is_wp_error( $t ) ? $t->get_error_message() : 'Feed refreshed: ' . count( $t ) . ' postings loaded.' );
+			cic_flash_back();
+		}
+	}
+);
 function cic_jobs_settings_page() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return;
-	}
-	if ( isset( $_POST['cic_jobs_refresh'] ) && check_admin_referer( 'cic_jobs_refresh' ) ) {
-		$t = cic_jobs_fetch( true );
-		echo is_wp_error( $t )
-			? '<div class="notice notice-error"><p>' . esc_html( $t->get_error_message() ) . '</p></div>'
-			: '<div class="notice notice-success"><p>Feed refreshed: ' . count( $t ) . ' postings loaded.</p></div>';
 	}
 	$o    = cic_jobs_opts();
 	$feed = cic_jobs_feed_url( $o );

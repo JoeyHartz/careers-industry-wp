@@ -1378,11 +1378,13 @@ add_action(
 );
 
 
-/** $part: 'requests' (open times and requests), 'settings' (hours and booking rules), or '' for both. */
-function cic_adv_admin_page( $part = '' ) {
-	if ( ! current_user_can( 'manage_options' ) ) {
-return;
-	}
+/* The Advising screens' buttons (confirm, decline or cancel a request; refresh the calendar; send a test invite). */
+add_action(
+	'admin_init',
+	function () {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
 	if ( isset( $_POST['cic_adv_act'], $_POST['req'] ) && check_admin_referer( 'cic_adv_act' ) ) {
 		$act = sanitize_key( wp_unslash( $_POST['cic_adv_act'] ) );
 		$map = [
@@ -1391,11 +1393,13 @@ return;
 			'cancel'  => 'cancelled',
 		];
 		$res = isset( $map[ $act ] ) ? cic_adv_set_status( absint( $_POST['req'] ), $map[ $act ], sanitize_textarea_field( wp_unslash( $_POST['reply'] ?? '' ) ) ) : new WP_Error( 'x', 'Unknown action.' );
-		echo is_wp_error( $res ) ? '<div class="notice notice-error"><p>' . esc_html( $res->get_error_message() ) . '</p></div>' : '<div class="notice notice-success"><p>Request ' . esc_html( $map[ $act ] ) . '. Emails sent.</p></div>';
+		cic_flash( ! is_wp_error( $res ), is_wp_error( $res ) ? $res->get_error_message() : 'Request ' . $map[ $act ] . '. Emails sent.' );
+		cic_flash_back();
 	}
 	if ( isset( $_POST['cic_adv_refresh'] ) && check_admin_referer( 'cic_adv_refresh' ) ) {
 		$t = cic_adv_fetch( true );
-		echo is_wp_error( $t ) ? '<div class="notice notice-error"><p>' . esc_html( $t->get_error_message() ) . '</p></div>' : '<div class="notice notice-success"><p>Calendar refreshed.</p></div>';
+		cic_flash( ! is_wp_error( $t ), is_wp_error( $t ) ? $t->get_error_message() : 'Calendar refreshed.' );
+		cic_flash_back();
 	}
 	if ( isset( $_POST['cic_adv_test'] ) && check_admin_referer( 'cic_adv_test' ) ) {
 		$o    = cic_adv_opts();
@@ -1424,7 +1428,16 @@ return;
 				'ical_method' => 'REQUEST',
 			]
 		);
-		echo $ok ? '<div class="notice notice-success"><p>Test invite sent to ' . esc_html( $o['notify'] ) . '.</p></div>' : '<div class="notice notice-error"><p>WordPress couldn\'t send email. Set up SMTP (see the note below).</p></div>';
+		cic_flash( $ok, $ok ? 'Test invite sent to ' . $o['notify'] . '.' : 'WordPress couldn’t send email. Set up SMTP (see the note below).' );
+		cic_flash_back();
+	}
+	}
+);
+
+/** $part: 'requests' (open times and requests), 'settings' (hours and booking rules), or '' for both. */
+function cic_adv_admin_page( $part = '' ) {
+	if ( ! current_user_can( 'manage_options' ) ) {
+return;
 	}
 	$o    = cic_adv_opts();
 $log      = get_option( 'cic_adv_log' );

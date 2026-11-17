@@ -208,3 +208,25 @@ function cic_admin_only_caps( $create = 'manage_options' ) {
 function cic_is_post() {
 	return 'POST' === strtoupper( sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) ) );
 }
+
+/*
+ * One-time admin notices (1.21.0): a form handler records its result, redirects back to the screen it came from,
+ * and the notice shows once there. Refreshing the page then can't repeat the action.
+ */
+function cic_flash( $ok, $text ) {
+	set_transient( 'cic_flash_' . get_current_user_id(), [ $ok ? 'success' : 'error', (string) $text ], 5 * MINUTE_IN_SECONDS );
+}
+function cic_flash_back() {
+	wp_safe_redirect( wp_get_referer() ?: admin_url() );
+	exit;
+}
+add_action(
+	'admin_notices',
+	function () {
+		$f = get_transient( 'cic_flash_' . get_current_user_id() );
+		if ( is_array( $f ) ) {
+			delete_transient( 'cic_flash_' . get_current_user_id() );
+			echo '<div class="notice notice-' . esc_attr( $f[0] ) . ' is-dismissible"><p>' . esc_html( $f[1] ) . '</p></div>';
+		}
+	}
+);
