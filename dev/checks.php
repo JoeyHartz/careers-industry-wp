@@ -136,8 +136,8 @@ $list = function ( $const ) use ( $wipe ) {
 	return $x[1];
 };
 $acct = (string) file_get_contents( "$core/accounts/core.php" );
-preg_match_all( "/'[a-z]+'\s*=>\s*\\\$wpdb->prefix \. '(cic_[a-z]+)'/", $acct, $tm );
-check( 'uninstall wipe: every accounts table', $tm[1] && ! array_diff( $tm[1], $list( 'CIC_WIPE_TABLES' ) ) );
+preg_match_all( "/'[a-z]+'\s*=>\s*\\\$wpdb->prefix \. '(cic_[a-z_]+)'/", $acct . (string) file_get_contents( "$core/reviews/schema.php" ), $tm );
+check( 'uninstall wipe: every accounts and reviews table', $tm[1] && ! array_diff( $tm[1], $list( 'CIC_WIPE_TABLES' ) ) );
 $types = [];
 foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $core ) ) as $f ) {
 	if ( substr( $f, -4 ) === '.php' && preg_match_all( "/register_post_type\(\s*'(ci_[a-z_]+)'/", (string) file_get_contents( $f ), $pm ) ) {
@@ -158,6 +158,43 @@ check( 'uninstall wipe: every role', $rm[1] && ! array_diff( $rm[1], $list( 'CIC
 
 check( 'uninstall wipe: removes a files folder only with this site\'s mark, never a link', strpos( $wipe, "is_file( \$d . '/.cic-private' )" ) !== false && strpos( $wipe, '! is_link( $d )' ) !== false && strpos( (string) file_get_contents( "$core/accounts/files.php" ), "'/.cic-private'" ) !== false );
 check( 'uninstall wipe: option patterns are the plugin\'s own prefixes', strpos( $wipe, "'\\_transient\\_%cic" ) === false && strpos( $wipe, "'cic\\_%'" ) !== false );
+
+/* Portfolio reviews: identity, occurrences, sync */
+foreach ( [ 'cic_rev_id', 'cic_rev_occurrences', 'cic_rev_match', 'cic_rev_slug' ] as $fn ) lift( "$core/reviews/events.php", $fn );
+foreach ( [ 'cic_ics_tzmap', 'cic_ics_tz', 'cic_ics_dt', 'cic_ics_wd', 'cic_ics_rrule_starts' ] as $fn ) lift( "$core/ics.php", $fn );
+$tz = new DateTimeZone( 'America/Chicago' );
+$t0 = ( new DateTimeImmutable( '2030-03-12 17:00', $tz ) )->getTimestamp();
+check( 'rev id: same uid, same day, different time → same id', cic_rev_id( 'A@x', $t0, $tz ) === cic_rev_id( ' a@X ', $t0 + 7200, $tz ) );
+check( 'rev id: same uid, next day → different id', cic_rev_id( 'a@x', $t0, $tz ) !== cic_rev_id( 'a@x', $t0 + 86400, $tz ) );
+$evs = [
+	[ 'uid' => 'r1@x', 'title' => 'Review Night', 'location' => 'Room 120', 'desc' => '', 'url' => '', 'start' => $t0, 'end' => $t0 + 7200, 'allday' => false, 'cats' => 'Meeting', 'rrule' => 'FREQ=WEEKLY;COUNT=3', 'rid' => 0 ],
+	[ 'uid' => 'w1@x', 'title' => 'Workshop', 'location' => '', 'desc' => '', 'url' => '', 'start' => $t0, 'end' => $t0 + 3600, 'allday' => false, 'cats' => 'Conference/Workshop', 'rrule' => '', 'rid' => 0 ],
+];
+$occ = cic_rev_occurrences( $evs, fn( $e ) => $e['cats'] === 'Meeting', $t0 - 3600, $t0 + 60 * 86400, $tz );
+check( 'occurrences: weekly COUNT=3 gives 3, workshop excluded', count( $occ ) === 3 );
+check( 'occurrences: each date has its own id', count( array_unique( array_column( $occ, 'id' ) ) ) === 3 );
+check( 'occurrences: series shared', count( array_unique( array_column( $occ, 'series' ) ) ) === 1 && $occ[0]['series'] !== '' );
+check( 'occurrences: a moved instance replaces the generated one', count( cic_rev_occurrences( array_merge( $evs, [ [ 'uid' => 'r1@x', 'title' => 'Review Night', 'location' => 'Room 120', 'desc' => '', 'url' => '', 'start' => $t0 + 7 * 86400 + 3600, 'end' => $t0 + 7 * 86400 + 7200, 'allday' => false, 'cats' => 'Meeting', 'rrule' => '', 'rid' => $t0 + 7 * 86400 ] ] ), fn( $e ) => $e['cats'] === 'Meeting', $t0 - 3600, $t0 + 60 * 86400, $tz ) ) === 3 );
+check( 'occurrences: single event has no series', cic_rev_occurrences( [ $evs[1] ], fn( $e ) => true, $t0 - 3600, $t0 + 86400, $tz )[0]['series'] === '' );
+check( 'match: new occurrence inserted', count( cic_rev_match( [], $occ, true, $t0 - 3600 )['insert'] ) === 3 );
+$rows = [ [ 'id' => $occ[0]['id'], 'uid' => 'r1@x', 'start_ts' => $occ[0]['start'], 'end_ts' => $occ[0]['end'], 'status' => 'active' ] ];
+$o2 = $occ; $o2[0]['start'] += 1800;
+check( 'match: same day, new time → moved', isset( cic_rev_match( $rows, $o2, true, $t0 - 3600 )['moved'][ $occ[0]['id'] ] ) );
+$o3 = $occ; $o3[0]['title'] = 'Renamed';
+check( 'match: title change → update, not moved', isset( cic_rev_match( $rows, $o3, true, $t0 - 3600 )['update'][ $occ[0]['id'] ] ) && ! cic_rev_match( $rows, $o3, true, $t0 - 3600 )['moved'] );
+check( 'match: gone from a good feed → missing', cic_rev_match( $rows, [], true, $t0 - 3600 )['missing'] === [ $occ[0]['id'] ] );
+check( 'match: empty feed marks nothing missing', cic_rev_match( $rows, [], false, $t0 - 3600 )['missing'] === [] );
+check( 'match: a past event is never missing', cic_rev_match( $rows, [], true, $t0 + 86400 )['missing'] === [] );
+check( 'match: a cancelled event is never missing', cic_rev_match( [ [ 'status' => 'cancelled' ] + $rows[0] ], [], true, $t0 - 3600 )['missing'] === [] );
+$single = [ [ 'id' => cic_rev_id( 's@x', $t0, $tz ), 'uid' => 's@x', 'start_ts' => $t0, 'end_ts' => $t0 + 3600, 'status' => 'active' ] ];
+$moved  = [ [ 'id' => cic_rev_id( 's@x', $t0 + 2 * 86400, $tz ), 'uid' => 's@x', 'start' => $t0 + 2 * 86400, 'end' => $t0 + 2 * 86400 + 3600, 'title' => 'x', 'loc' => '', 'desc' => '', 'url' => '', 'series' => '' ] ];
+$m = cic_rev_match( $single, $moved, true, $t0 - 3600 );
+check( 'match: single event moved to another date → moved under old id', isset( $m['moved'][ $single[0]['id'] ] ) && ! $m['insert'] && ! $m['missing'] );
+check( 'slug: date + title', cic_rev_slug( 'Portfolio Review Night!', $t0, $tz, [] ) === wp_date( 'Y-m-d', $t0, $tz ) . '-portfolio-review-night' );
+check( 'slug: taken gets -2', substr( cic_rev_slug( 'Portfolio Review Night', $t0, $tz, [ wp_date( 'Y-m-d', $t0, $tz ) . '-portfolio-review-night' ] ), -2 ) === '-2' );
+$rev_schema = (string) file_get_contents( "$core/reviews/schema.php" );
+check( 'reviews: all five tables are defined', preg_match_all( "/'(events|reviewers|sessions|waitlist|answers)'\s*=>\s*\\\$wpdb->prefix \. 'cic_rev_/", $rev_schema ) === 5 );
+check( 'reviews: sync runs on a good fetch and hourly', strpos( (string) file_get_contents( "$core/reviews/events.php" ), "'update_option_cic_ev_stale'" ) !== false && strpos( (string) file_get_contents( "$core/reviews/events.php" ), "'cic_rev_hourly'" ) !== false );
 
 /* The pages' sections (1.27.0): site.js keeps only the text section; every other is in the file inc/sections.php lists
    for its page, so ci_section_files() can load it. */

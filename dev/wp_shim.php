@@ -80,3 +80,4 @@ function trailingslashit( $s ) { return rtrim( (string) $s, '/\\' ) . '/'; }
 function is_ssl() { return false; } function wp_unique_id( $p = '' ) { static $n = 0; return $p . ++$n; } function is_user_logged_in() { return false; } function wp_get_current_user() { return (object) [ 'ID' => 0, 'display_name' => '' ]; } function get_current_user_id() { return 0; } function wp_logout_url( $r = '' ) { return '/logout'; } function wp_login_url( $r = '' ) { return '/login'; }
 function get_nav_menu_locations() { return []; }
 function wp_kses( $s ) { return (string) $s; }
+function sanitize_title( $s ) { return trim( preg_replace( '/[^a-z0-9]+/', '-', strtolower( (string) $s ) ), '-' ); }

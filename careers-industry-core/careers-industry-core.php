@@ -41,6 +41,9 @@ require_once CIC_DIR . 'inc/privacy.php';
 foreach ( [ 'core', 'policies', 'signin', 'files', 'signups', 'seniors', 'external', 'orgs', 'perms', 'invites', 'submissions', 'directory', 'alumni', 'convert', 'actas', 'reports', 'rest', 'manage', 'admin', 'dashboard' ] as $cic_part ) {
 	require_once CIC_DIR . 'inc/accounts/' . $cic_part . '.php';
 }
+foreach ( [ 'schema', 'events' ] as $cic_part ) {
+	require_once CIC_DIR . 'inc/reviews/' . $cic_part . '.php';
+}
 CI_GitHub_Updater::register( 'plugin', plugin_basename( __FILE__ ), 'careers-industry-core.zip', CIC_VERSION, 'Careers & Industry Core' );
 
 register_activation_hook( __FILE__, 'cic_activate' );
@@ -58,6 +61,7 @@ function cic_activate() {
 	}
 	cic_schedule_cron();
 	cic_acct_install_tables();
+	cic_rev_install_tables();
 	cic_acct_install_roles();
 	cic_policy_pages_install();
 	flush_rewrite_rules();
@@ -69,7 +73,7 @@ function cic_activate() {
 }
 
 function cic_deactivate() {
-	foreach ( [ 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_mailq', 'cic_acct_daily', 'cic_adv_refresh', 'cic_jobs_refresh', 'cic_ev_refresh' ] as $hook ) {
+	foreach ( [ 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_mailq', 'cic_acct_daily', 'cic_rev_hourly', 'cic_adv_refresh', 'cic_jobs_refresh', 'cic_ev_refresh' ] as $hook ) {
 		wp_clear_scheduled_hook( $hook );
 	}
 }
