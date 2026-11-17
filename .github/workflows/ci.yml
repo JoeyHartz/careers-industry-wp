@@ -40,6 +40,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: The theme and plugin carry the same updater
         run: diff careers-industry/inc/updater.php careers-industry-core/inc/updater.php
+      - name: The theme, plugin and updater agree on the oldest WordPress supported
+        run: |
+          T="$(sed -n -E 's/^Requires at least: *([0-9.]+).*/\1/p' careers-industry/style.css)"
+          P="$(sed -n -E 's/^ \* Requires at least: *([0-9.]+).*/\1/p' careers-industry-core/careers-industry-core.php)"
+          U="$(sed -n -E "s/.*const MIN_WP *= '([0-9.]+)'.*/\1/p" careers-industry/inc/updater.php)"
+          echo "theme $T, plugin $P, updater $U"
+          [ -n "$T" ] && [ "$T" = "$P" ] && [ "$T" = "$U" ]
       - name: JavaScript syntax
         run: for f in careers-industry/assets/js/*.js careers-industry-core/assets/*.js tools/*.js; do node --check "$f"; done
       - name: Site text list is current

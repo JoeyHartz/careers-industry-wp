@@ -2,6 +2,8 @@
 
 The theme and plugin running in a real WordPress, tested in Chromium. The **End-to-end** workflow runs these on every pull request and branch push, and the **Release** workflow runs them first: if any fail, nothing is published.
 
+They run twice, on the newest WordPress and on the oldest the theme and plugin support (`Requires at least` in `careers-industry/style.css`). The release stamps the newest version they passed on as `Tested up to` in the theme and plugin and as "Tested with WordPress …" in the release notes. The updater reads that line, so **Dashboard › Updates** shows "Compatibility with WordPress 7.1.4: Yes" instead of "Not tested".
+
 ## What's covered
 
 | Spec | What it checks |
@@ -19,7 +21,7 @@ After every run, any PHP notice, warning or error from the theme or plugin in Wo
 
 ## The test site
 
-`docker-compose.yml` runs the official WordPress (6.8, PHP 8.1), MariaDB and WP-CLI images, with the theme and plugin mounted from this repo. `setup.sh` installs WordPress fresh, activates both, and adds test users:
+`docker-compose.yml` runs the official WordPress, MariaDB and WP-CLI images, with the theme and plugin mounted from this repo. `setup.sh` installs WordPress fresh, activates both, and adds test users:
 
 | User | Role | Password |
 |---|---|---|
@@ -57,7 +59,7 @@ npm run e2e:start
 npm run e2e
 ```
 
-`npm run e2e:start` starts the site at http://localhost:8888 and sets it up from scratch. Run it again any time for a clean site. `npm run e2e:stop` removes it.
+`npm run e2e:start` starts the site at http://localhost:8888 and sets it up from scratch. It uses the newest WordPress. For another version, set `WP_IMAGE` (and `CLI_IMAGE`) first, e.g. `WP_IMAGE=wordpress:6.6-php8.1-apache CLI_IMAGE=wordpress:cli-php8.1 npm run e2e:start`. Run it again any time for a clean site. `npm run e2e:stop` removes it.
 
 When a test fails, the report, screenshots and a trace are in `e2e-report/` and `e2e-results/`. In CI they're attached to the run as the `e2e-report` artifact. Open a trace with:
 

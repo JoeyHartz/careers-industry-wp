@@ -10,8 +10,14 @@ permissions:
   contents: read
 jobs:
   e2e:
+    # on the newest WordPress and on the oldest the theme and plugin say they support ("Requires at least" in style.css)
+    name: e2e (WordPress ${{ matrix.wp }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        wp: [newest, oldest]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -22,14 +28,34 @@ jobs:
         run: npm ci
       - name: Minify, as the release does (the site serves the .min files)
         run: npm run build
+      - name: Pick the WordPress version
+        env:
+          WP: ${{ matrix.wp }}
+        run: |
+          if [ "$WP" = oldest ]; then
+            MIN="$(sed -n -E 's/^Requires at least: *([0-9]+\.[0-9]+).*/\1/p' careers-industry/style.css)"
+            if ! [[ "$MIN" =~ ^[0-9]+\.[0-9]+$ ]]; then echo "::error::No 'Requires at least' in careers-industry/style.css"; exit 1; fi
+            echo "WP_IMAGE=wordpress:$MIN-php8.1-apache" >> "$GITHUB_ENV"
+            echo "CLI_IMAGE=wordpress:cli-php8.1" >> "$GITHUB_ENV"
+          fi # newest: the defaults in docker-compose.yml
       - name: Start WordPress, MariaDB and WP-CLI
         run: docker compose -f tests/e2e/docker-compose.yml up -d --wait
       - name: Set up the test site
         run: bash tests/e2e/setup.sh
+      - name: Note the WordPress version
+        run: |
+          docker compose -f tests/e2e/docker-compose.yml run --rm -T cli wp core version | tr -d '\r' | tail -1 > wp-version.txt
+          echo "Testing on WordPress $(cat wp-version.txt)" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run the tests
         run: npm run e2e
+      - name: Record the WordPress version the tests passed on (the release stamps it as "Tested up to")
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: wp-tested-${{ matrix.wp }}
+          path: wp-version.txt
+          retention-days: 7
       - name: Save the WordPress log
         if: failure()
         run: |
@@ -39,7 +65,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: e2e-report
+          name: e2e-report-${{ matrix.wp }}
           path: |
             e2e-report
             e2e-results
