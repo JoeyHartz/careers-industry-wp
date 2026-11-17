@@ -77,3 +77,14 @@ test('blocks can reveal on scroll and buttons can be magnetic or lose their arro
     await page.request.delete('/wp-json/wp/v2/pages/' + pg.id + '?force=true', { headers: h });
   }
 });
+
+test('the editor shows the page title field, unless the content has its own Title block', async ({ page }) => {
+  await admin(page);
+  await page.goto('/wp-admin/post-new.php?post_type=page');
+  await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/block-editor'));
+  const canvas = page.frameLocator('iframe[name="editor-canvas"]');
+  const title = canvas.locator('.editor-visual-editor__post-title-wrapper');
+  await expect(title).toBeVisible({ timeout: 20000 });
+  await page.evaluate(() => wp.data.dispatch('core/block-editor').insertBlocks(wp.blocks.createBlock('core/post-title', { level: 1 })));
+  await expect(title).toBeHidden();
+});

@@ -179,11 +179,15 @@ add_action(
 					if ( ! $id ) {
 						return '';
 					}
-					$out = '<nav class="crumbs" aria-label="Breadcrumb"><a href="' . esc_url( home_url( '/' ) ) . '">Home</a>';
+					$out   = '<nav class="crumbs" aria-label="Breadcrumb"><a href="' . esc_url( home_url( '/' ) ) . '">Home</a>';
+					$title = fn( $p ) => esc_html( wp_strip_all_tags( (string) get_post_field( 'post_title', $p ) ) );
 					foreach ( array_reverse( get_post_ancestors( $id ) ) as $pid ) {
-						$out .= '<span aria-hidden="true">/</span><a href="' . esc_url( get_permalink( $pid ) ) . '">' . esc_html( get_the_title( $pid ) ) . '</a>';
+						if ( 'publish' !== get_post_status( $pid ) || post_password_required( $pid ) ) {
+							continue; // a draft, private or protected parent isn't shown to visitors
+						}
+						$out .= '<span aria-hidden="true">/</span><a href="' . esc_url( get_permalink( $pid ) ) . '">' . $title( $pid ) . '</a>';
 					}
-					return $out . '<span aria-hidden="true">/</span><span aria-current="page">' . esc_html( get_the_title( $id ) ) . '</span></nav>';
+					return $out . '<span aria-hidden="true">/</span><span aria-current="page">' . $title( $id ) . '</span></nav>';
 				},
 			]
 		);

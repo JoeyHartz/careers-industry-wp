@@ -31,7 +31,11 @@ function ci_conv_candidates() {
 
 /* ---------- Preview: the page drawn from its converted blocks, nothing saved ---------- */
 function ci_conv_preview_url( $post_id ) {
-	return add_query_arg( 'ci_conv_preview', wp_create_nonce( 'ci_conv_preview_' . $post_id ), get_permalink( $post_id ) );
+	$args = [ 'ci_conv_preview' => wp_create_nonce( 'ci_conv_preview_' . $post_id ) ];
+	if ( 'publish' !== get_post_status( $post_id ) ) {
+		$args['preview'] = 'true'; // WordPress shows an unpublished page only as a preview
+	}
+	return add_query_arg( $args, get_permalink( $post_id ) );
 }
 function ci_conv_preview_request() {
 	static $id = null;
@@ -134,6 +138,15 @@ function ci_conv_restore( $post_id ) {
 		return 'The version before couldn’t be restored.';
 	}
 	delete_post_meta( $post_id, CI_CONV_FROM );
+	// its owner sections are back: the shared wording kept when it was converted is theirs again
+	$view   = ci_view_for_page( $post_id );
+	$frozen = (array) get_option( 'ci_shared_frozen', [] );
+	foreach ( CI_SHARED_TEXT as $k => $owner ) {
+		if ( strstr( $owner, '.', true ) === $view ) {
+			unset( $frozen[ $k ] );
+		}
+	}
+	update_option( 'ci_shared_frozen', $frozen, true );
 	return true;
 }
 
