@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 function cic_rev_public( array $row ) {
 	$set   = $row['settings'];
 	$start = (int) $row['start_ts'];
-	$close = $start - (int) $set['close_hours'] * HOUR_IN_SECONDS;
+	$w     = cic_rev_windows( $start, $set );
 	return [
 		'id'      => $row['id'],
 		'slug'    => $row['slug'],
@@ -26,9 +26,9 @@ function cic_rev_public( array $row ) {
 		'choices' => function_exists( 'cic_rev_areas' ) ? cic_rev_areas() : [],
 		'open'    => function_exists( 'cic_rev_event_open' ) ? cic_rev_event_open( $row['id'] ) : 0,
 		'windows' => [
-			'signup_close' => $close,
-			'book_open'    => $start - (int) $set['book_days'] * DAY_IN_SECONDS,
-			'book_close'   => $close,
+			'signup_close' => $w['close'],
+			'book_open'    => $w['book_open'],
+			'book_close'   => $w['close'],
 		],
 	];
 }

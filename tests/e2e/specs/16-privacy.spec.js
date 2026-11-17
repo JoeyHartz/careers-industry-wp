@@ -2,7 +2,7 @@
 // keeps about a person, by email; deleting an account removes the records that held its email; the privacy policy guide
 // has the plugin's summary; and deleting the plugin removes its data only when that's turned on.
 const { test, expect } = require('@playwright/test');
-const { login } = require('../helpers');
+const { login, runCron } = require('../helpers');
 
 const setup = async (request, kind) => (await request.post('/wp-json/ci-e2e/v1/privacy/setup' + (kind ? '?kind=' + kind : ''))).json();
 const run = async (request, what, email) => (await request.post('/wp-json/ci-e2e/v1/privacy/run?what=' + what + '&email=' + encodeURIComponent(email || ''))).json();
@@ -96,6 +96,8 @@ test('the privacy guide has the plugin’s summary, and deleting the plugin keep
 test('Portfolio review sign-ups are exported and erased by email, with or without an account', async ({ request }) => {
   await request.delete('/wp-json/ci-e2e/v1/limits');
   const email = 'rev.priv.' + Date.now() + '@example.com';
+  await runCron(request, 'cic_ev_refresh'); // a new site has no Review Event until the feed is read
+  await runCron(request, 'cic_rev_hourly');
   const ev = await (await request.get('/wp-json/ci-e2e/v1/rev-event')).json();
   const r = await request.post('/wp-json/ci/v1/reviews/' + ev.id + '/reviewers', { data: { name: 'Pri Vacy', email, areas: ['Motion'], bio: 'Private bio text' } });
   expect(r.status()).toBe(201);
