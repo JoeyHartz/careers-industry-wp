@@ -11,7 +11,7 @@ add_action(
 	function () {
 		add_theme_support( 'wp-block-styles' );
 		add_theme_support( 'editor-styles' );
-		add_editor_style( [ 'assets/css/fonts.css', 'assets/css/editor.css' ] );
+		add_editor_style( [ 'assets/css/tokens.css', 'assets/css/fonts.css', 'assets/css/editor.css' ] );
 		add_theme_support( 'responsive-embeds' );
 		add_theme_support( 'html5', [ 'style', 'script', 'navigation-widgets' ] );
 	}
@@ -41,6 +41,15 @@ function ci_local_inter_css() {
 	}
 	return $css;
 }
+/** The design tokens (assets/css/tokens.css), for printing inline: the site, the editor and its canvas all use them. */
+function ci_tokens_css() {
+	static $css = null;
+	if ( $css === null ) {
+		$f   = ci_asset( 'assets/css/tokens.css' );
+		$css = (string) @file_get_contents( CI_THEME_DIR . preg_replace( '#^' . preg_quote( CI_THEME_URI, '#' ) . '#', '', $f[0] ) );
+	}
+	return $css;
+}
 function ci_has_local_inter() {
 	return file_exists( CI_THEME_DIR . 'assets/fonts/InterTight-Variable.woff2' ) || file_exists( CI_THEME_DIR . 'assets/fonts/InterTight-Variable.ttf' );
 }
@@ -63,10 +72,12 @@ add_action(
 		if ( ! ci_has_local_inter() ) {
 			wp_enqueue_style( 'ci-inter', 'https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap', [], null );
 		}
-		wp_enqueue_style( 'ci-fonts', ci_asset( 'assets/css/fonts.css' )[0], [], ci_asset( 'assets/css/fonts.css' )[1] );
+		// after WordPress's global styles, so the theme's own rules win where both style the same thing
+		wp_enqueue_style( 'ci-fonts', ci_asset( 'assets/css/fonts.css' )[0], wp_style_is( 'global-styles', 'registered' ) ? [ 'global-styles' ] : [], ci_asset( 'assets/css/fonts.css' )[1] );
 		if ( ci_has_local_inter() ) {
 			wp_add_inline_style( 'ci-fonts', ci_local_inter_css() );
 		}
+		wp_add_inline_style( 'ci-fonts', ci_tokens_css() ); // the design tokens, before every stylesheet that uses them
 		wp_enqueue_style( 'ci-site', ci_asset( 'assets/css/site.css' )[0], [ 'ci-fonts' ], ci_asset( 'assets/css/site.css' )[1] );
 		if ( ci_needs_guides() ) {
 			wp_enqueue_style( 'ci-guide', ci_asset( 'assets/css/guide.css' )[0], [ 'ci-site' ], ci_asset( 'assets/css/guide.css' )[1] ); // only where a guide is shown
@@ -141,15 +152,17 @@ add_action(
 	}
 );
 
-/* Only our own styles: drop WordPress's global block CSS on the front end (pages are drawn by the theme). */
+/*
+ * WordPress's global styles (theme.json: the design system's presets, block styles and layout) are kept on the
+ * front end since 1.22.0, so blocks look the same on the site as in the editor. The classic-theme styles aren't
+ * needed by a block theme.
+ */
 add_action(
 	'wp_enqueue_scripts',
 	function () {
-		if ( is_admin() ) {
-			return;
+		if ( ! is_admin() ) {
+			wp_dequeue_style( 'classic-theme-styles' );
 		}
-		wp_dequeue_style( 'global-styles' );
-		wp_dequeue_style( 'classic-theme-styles' );
 	},
 	100
 );

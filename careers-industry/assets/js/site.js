@@ -1963,6 +1963,13 @@ window.CI_SITE = function (CI_IN) {
   function mount() {
     var el = $('#view');
     if (!el) { first = false; return; }
+    // a page built from blocks (1.22.0): WordPress drew it; bring its scroll reveals and magnetic buttons to life
+    if (el.classList.contains('ci-native')) {
+      first = false;
+      rewriteLinks(el); setupReveals(el); setupMagnetic(el); onScroll(); scrollToAnchor();
+      if (CI.snapshot) { try { if (window.parent !== window) window.parent.postMessage({ ciSnapshot: 'skip', id: CI.snapshot.id }, location.origin); } catch (e) {} }
+      return;
+    }
     var r = el.getAttribute('data-view');
     if (r === 'outcomes') r = 'pathways';
     if (!V[r]) {

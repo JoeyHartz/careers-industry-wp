@@ -14,6 +14,7 @@ x-wp-env: &wp-env
     define( 'WP_DEBUG_DISPLAY', false );
     define( 'DISABLE_WP_CRON', true );
     define( 'WP_ENVIRONMENT_TYPE', 'local' );
+    define( 'WP_DEVELOPMENT_MODE', 'theme' ); # the theme's files are mounted live: no cached pattern or theme.json data
 
 x-wp-volumes: &wp-volumes
   - wp:/var/www/html

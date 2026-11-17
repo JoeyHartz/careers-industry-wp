@@ -1,0 +1,75 @@
+/*! Careers & Industry: design tokens. The site's CSS, theme.json presets and the block editor all read these.
+   Dark mode redefines the colors; every preset in theme.json points at these, so blocks follow the theme. */
+:root {
+  /* Careers & Industry design system tokens (generated from the design system's tokens.json) */
+  --paper: #f8f6f2;
+  --paper-2: #ece8df;
+  --card: #ffffff;
+  --ink: #13294b;
+  --slate: #34476a;
+  --rule: #cdd2da;
+  --navy: #13294b;
+  --navy-2: #1a3359;
+  --deep: #131f36;
+  --orange: #ff5f05;
+  --orange-ink: #c84500;
+  --tint: #ffe3d2;
+  --mist: #d5dbe5;
+  --on-bright: #13294b;
+  --on-navy: #ffffff;
+  --on-navy-muted: var(--mist);
+  --accent-on-navy: #ff5f05;
+  --focus: #c84500;
+  --header-glass: rgba(248, 246, 242, 0.92);
+  --scrim: rgba(19, 31, 54, 0.45);
+  --brand-illini-blue: #13294b;
+  --brand-illini-orange: #ff5f05;
+  --brand-blue-deep: #131f36;
+  --brand-orange-ink: #c84500;
+  --brand-orange-tint: #ffe3d2;
+  --brand-blue-700: #1a3359;
+  --brand-blue-600: #203b63;
+  --brand-blue-500: #34476a;
+  --brand-mist: #d5dbe5;
+  --brand-paper: #f8f6f2;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 88px;
+  --space-10: 128px;
+  --radius-none: 0;
+  --radius-sm: 4px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+  --rule-strong: 2px;
+  --rule-hair: 1px;
+  --focus-width: 3px;
+  --container: 1360px;
+  --header-height: 68px;
+  --aside-min: 260px;
+  --measure: 720px;
+  --touch: 44px;
+  --shadow-offset: 6px 6px 0 #ff5f05;
+  --shadow-pop: 10px 10px 0 #ff5f05;
+  --shadow-stack: 0 -16px 40px rgba(8, 14, 28, 0.32);
+  --shadow-toast: 0 10px 30px rgba(8, 14, 28, 0.3);
+  --font-display: Fraunces, Georgia, "Times New Roman", serif;
+  --font-sans: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
+  /* Local aliases kept for this page's existing rules */
+  --hdr-bg: var(--header-glass);
+  --serif: var(--font-display);
+  --sans: var(--font-sans);
+  --hdr: var(--header-height);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --paper: #0e1728; --paper-2: #16233a; --card: #172640; --ink: #f1eee7; --slate: #b4bfd1; --rule: #2e4166; --navy: #1e3a68; --navy-2: #2a4a7f; --deep: #070d19; --orange-ink: #ff8a4c; --accent-on-navy: #ff8a4c; --focus: #ff8a4c; --header-glass: rgba(14, 23, 40, 0.9); --shadow-stack: 0 -16px 40px rgba(0, 0, 0, 0.5); color-scheme: dark; }
+}
+:root[data-theme="dark"] { --paper: #0e1728; --paper-2: #16233a; --card: #172640; --ink: #f1eee7; --slate: #b4bfd1; --rule: #2e4166; --navy: #1e3a68; --navy-2: #2a4a7f; --deep: #070d19; --orange-ink: #ff8a4c; --accent-on-navy: #ff8a4c; --focus: #ff8a4c; --header-glass: rgba(14, 23, 40, 0.9); --shadow-stack: 0 -16px 40px rgba(0, 0, 0, 0.5); color-scheme: dark; }

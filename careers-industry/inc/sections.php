@@ -335,7 +335,7 @@ add_action(
 		}
 		// the site's styles, for previews drawn outside the canvas (the resume layout window)
 		$css = [];
-		foreach ( [ 'assets/css/fonts.css', 'assets/css/site.css', 'assets/css/guide.css' ] as $rel ) {
+		foreach ( [ 'assets/css/tokens.css', 'assets/css/fonts.css', 'assets/css/site.css', 'assets/css/guide.css' ] as $rel ) {
 			$x     = ci_asset( $rel );
 			$css[] = add_query_arg( 'ver', $x[1], $x[0] ); }
 		if ( ! ci_has_local_inter() ) {
@@ -377,6 +377,7 @@ add_action(
 			wp_enqueue_style( 'ci-inter', 'https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap', [], null );
 		}
 		wp_enqueue_style( 'ci-fonts', ci_asset( 'assets/css/fonts.css' )[0], [], ci_asset( 'assets/css/fonts.css' )[1] );
+		wp_add_inline_style( 'ci-fonts', ci_tokens_css() );
 		wp_enqueue_style( 'ci-site', ci_asset( 'assets/css/site.css' )[0], [ 'ci-fonts' ], ci_asset( 'assets/css/site.css' )[1] );
 		wp_enqueue_style( 'ci-guide', ci_asset( 'assets/css/guide.css' )[0], [ 'ci-site' ], ci_asset( 'assets/css/guide.css' )[1] );
 		wp_enqueue_style( 'ci-editor-canvas', ci_asset( 'assets/css/editor-canvas.css' )[0], [ 'ci-guide' ], ci_asset( 'assets/css/editor-canvas.css' )[1] );
@@ -387,6 +388,7 @@ add_action(
 	'enqueue_block_editor_assets',
 	function () {
 		wp_enqueue_style( 'ci-editor-panel', ci_asset( 'assets/css/editor-panel.css' )[0], [], ci_asset( 'assets/css/editor-panel.css' )[1] );
+		wp_add_inline_style( 'ci-editor-panel', ci_tokens_css() ); // the color and spacing pickers show the design tokens
 	}
 );
 
