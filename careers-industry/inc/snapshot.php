@@ -65,6 +65,16 @@ function ci_snapshot_html( $post ) {
 	return $s && $s['sig'] === ci_snapshot_sig( $post ) ? (string) $s['html'] : '';
 }
 
+/** On a page built from blocks: what the section numbered $n drew in its place, or ''. */
+function ci_snapshot_mount( $post, $n ) {
+	$post = get_post( $post );
+	if ( ! $post || is_preview() || ci_snapshot_request() ) {
+		return '';
+	}
+	$s = ci_snapshot_get( $post->ID );
+	return $s && $s['sig'] === ci_snapshot_sig( $post ) && isset( $s['mounts'][ $n ] ) ? (string) $s['mounts'][ $n ] : '';
+}
+
 /**
  * The page id when this request is a snapshot capture (a valid ?ci_snapshot= nonce from someone allowed to take one),
  * otherwise 0.
@@ -122,13 +132,21 @@ add_action(
 					return ci_snapshot_can( (int) $q->get_param( 'id' ) );
 				},
 				'callback'            => function ( WP_REST_Request $q ) {
-					$id   = (int) $q->get_param( 'id' );
-					$html = (string) $q->get_param( 'html' );
+					$id     = (int) $q->get_param( 'id' );
+					$html   = (string) $q->get_param( 'html' );
+					$mounts = [];
+					// a page built from blocks: what each section drew in its place, by its number on the page
+					foreach ( (array) $q->get_param( 'mounts' ) as $n => $m ) {
+						if ( is_numeric( $n ) && is_string( $m ) && '' !== trim( $m ) ) {
+							$mounts[ (int) $n ] = $m;
+						}
+					}
 					$post = get_post( $id );
 					if ( ! $post || 'page' !== $post->post_type ) {
 						return new WP_Error( 'ci_snapshot', 'No such page.', [ 'status' => 404 ] );
 					}
-					if ( '' === trim( $html ) || strlen( $html ) > CI_SNAP_MAX ) {
+					$size = strlen( $html ) + array_sum( array_map( 'strlen', $mounts ) );
+					if ( ( '' === trim( $html ) && ! $mounts ) || $size > CI_SNAP_MAX ) {
 						return new WP_Error( 'ci_snapshot', 'The snapshot is empty or too large.', [ 'status' => 400 ] );
 					}
 					// post meta is unslashed on save, so the HTML is slashed to keep its backslashes
@@ -137,17 +155,18 @@ add_action(
 						CI_SNAP_META,
 						wp_slash(
 							[
-								'html' => $html,
-								'sig'  => ci_snapshot_sig( $post ),
-								'v'    => CI_THEME_VERSION,
-								'at'   => time(),
+								'html'   => $html,
+								'mounts' => $mounts,
+								'sig'    => ci_snapshot_sig( $post ),
+								'v'      => CI_THEME_VERSION,
+								'at'     => time(),
 							]
 						)
 					);
 					return new WP_REST_Response(
 						[
 							'ok'    => true,
-							'bytes' => strlen( $html ),
+							'bytes' => $size,
 						],
 						200
 					);
@@ -175,7 +194,7 @@ function ci_snapshot_pages() {
 		if ( in_array( (int) $p->ID, $skip, true ) ) {
 			continue;
 		}
-		if ( ci_is_section_page( $p ) || has_block( 'ci/view', $p ) ) { // pages built from blocks are drawn by WordPress: no snapshot
+		if ( has_block( 'ci/section', $p ) || has_block( 'ci/view', $p ) ) { // a page built from blocks only needs one for the sections among its blocks
 			$out[] = $p;
 		}
 	}

@@ -147,7 +147,8 @@ function ci_render_page_area() {
 		// A page built from blocks (1.22.0): WordPress draws its content with the theme's layout (content and wide
 		// widths, full-width sections). It gets the site's page heading unless it has its own (the Page heading
 		// pattern: a Breadcrumbs or Title block).
-		$own_head = has_block( 'ci/breadcrumbs', $post ) || has_block( 'core/post-title', $post );
+		// (the home page has no page heading: its first section is its hero)
+		$own_head = has_block( 'ci/breadcrumbs', $post ) || has_block( 'core/post-title', $post ) || is_front_page();
 		$head     = '';
 		if ( ! $own_head ) {
 			$lede    = has_excerpt( $post ) ? ci_plain( get_the_excerpt( $post ) ) : '';

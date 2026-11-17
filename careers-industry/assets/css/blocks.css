@@ -5,17 +5,17 @@
 /* ---------- Page content built from blocks ---------- */
 .ci-native { padding-block: 0 clamp(72px, 10vw, 128px); }
 .ci-native > .wp-block-post-content > :first-child:not(.alignfull):not(.is-style-band-navy) { margin-top: clamp(32px, 5vw, 64px); }
-:where(.ci-native, .editor-styles-wrapper) :where(h1, h2, h3, h4) { font-family: var(--font-display); font-weight: 500; letter-spacing: -.03em; margin: 0; }
-:where(.ci-native, .editor-styles-wrapper) h1 { font-size: clamp(56px, 8.6vw, 140px); font-weight: 300; line-height: .88; letter-spacing: -.045em; }
-:where(.ci-native, .editor-styles-wrapper) h2 { font-size: clamp(46px, 5.6vw, 88px); line-height: .92; }
-:where(.ci-native, .editor-styles-wrapper) h3 { font-size: clamp(28px, 2.6vw, 36px); line-height: 1.05; }
-:where(.ci-native, .editor-styles-wrapper) h4 { font-size: 22px; line-height: 1.15; }
-:where(.ci-native, .editor-styles-wrapper) :where(h1, h2, h3, h4) :where(em, i) { font-weight: 400; }
-:where(.ci-native, .editor-styles-wrapper) :where(p, li) a:where(:not(.wp-element-button)) { color: var(--orange-ink); font-weight: 600; text-underline-offset: 3px; }
-:where(.ci-native, .editor-styles-wrapper) :where(p, ul, ol) { margin: 0; }
-:where(.ci-native, .editor-styles-wrapper) :where(ul, ol):not(.is-style-rows):not(.is-style-pills):not(.is-style-numbered):not(.is-style-checklist) { padding-left: 1.2em; }
-:where(.ci-native, .editor-styles-wrapper) img { max-width: 100%; height: auto; }
-:where(.ci-native, .editor-styles-wrapper) .has-text-align-center { text-align: center; }
+:where(.ci-native, .editor-styles-wrapper) :where(h1, h2, h3, h4):where(:not(.ci-mount *, .ci-sec *)) { font-family: var(--font-display); font-weight: 500; letter-spacing: -.03em; margin: 0; }
+:where(.ci-native, .editor-styles-wrapper) h1:where(:not(.ci-mount *, .ci-sec *)) { font-size: clamp(56px, 8.6vw, 140px); font-weight: 300; line-height: .88; letter-spacing: -.045em; }
+:where(.ci-native, .editor-styles-wrapper) h2:where(:not(.ci-mount *, .ci-sec *)) { font-size: clamp(46px, 5.6vw, 88px); line-height: .92; }
+:where(.ci-native, .editor-styles-wrapper) h3:where(:not(.ci-mount *, .ci-sec *)) { font-size: clamp(28px, 2.6vw, 36px); line-height: 1.05; }
+:where(.ci-native, .editor-styles-wrapper) h4:where(:not(.ci-mount *, .ci-sec *)) { font-size: 22px; line-height: 1.15; }
+:where(.ci-native, .editor-styles-wrapper) :where(h1, h2, h3, h4) :where(em, i):where(:not(.ci-mount *, .ci-sec *)) { font-weight: 400; }
+:where(.ci-native, .editor-styles-wrapper) :where(p, li) a:where(:not(.wp-element-button)):where(:not(.ci-mount *, .ci-sec *)) { color: var(--orange-ink); font-weight: 600; text-underline-offset: 3px; }
+:where(.ci-native, .editor-styles-wrapper) :where(p, ul, ol):where(:not(.ci-mount *, .ci-sec *)) { margin: 0; }
+:where(.ci-native, .editor-styles-wrapper) :where(ul, ol):not(.is-style-rows):not(.is-style-pills):not(.is-style-numbered):not(.is-style-checklist):where(:not(.ci-mount *, .ci-sec *)) { padding-left: 1.2em; }
+:where(.ci-native, .editor-styles-wrapper) img:where(:not(.ci-mount *, .ci-sec *)) { max-width: 100%; height: auto; }
+:where(.ci-native, .editor-styles-wrapper) .has-text-align-center:where(:not(.ci-mount *, .ci-sec *)) { text-align: center; }
 .ci-native .wp-block-image figcaption, .editor-styles-wrapper .wp-block-image figcaption { margin-top: 8px; color: var(--slate); font-size: 14px; }
 /* colors on navy and orange backgrounds: links, buttons and eyebrows follow the text color */
 .has-navy-background-color, .has-deep-background-color, .has-navy-2-background-color { --ci-accent: var(--accent-on-navy); }
@@ -46,7 +46,7 @@
 
 /* ---------- Text (core/paragraph) ---------- */
 p.is-style-eyebrow { font: 700 13px/1.3 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ci-accent, var(--orange-ink)); }
-p.is-style-lede { font-size: 20px; line-height: 1.5; color: var(--slate); max-width: var(--measure); }
+p.is-style-lede { font-size: 20px; line-height: 1.55; color: var(--slate); max-width: var(--measure); }
 p.is-style-muted { color: var(--slate); }
 p.is-style-small { font-size: 14px; }
 p.is-style-big-number { font: 300 clamp(56px, 6vw, 92px)/.9 var(--serif); letter-spacing: -.05em; color: var(--ci-accent, var(--orange-ink)); }
@@ -89,13 +89,13 @@ p.is-style-big-number { font: 300 clamp(56px, 6vw, 92px)/.9 var(--serif); letter
 /* ---------- Lists (core/list) ---------- */
 ul.is-style-rows, ol.is-style-rows { list-style: none; padding: 0; border-top: 2px solid var(--ink); }
 .is-style-rows > li { padding: 16px 0; border-bottom: 1px solid var(--ink); font-size: 18px; }
-.is-style-rows > li strong:first-child { display: inline-block; min-width: min(200px, 40%); font: 700 13px/1.5 var(--sans); letter-spacing: .12em; text-transform: uppercase; }
+.is-style-rows > li strong:first-of-type { display: inline-block; min-width: min(200px, 40%); font: 700 13px/1.5 var(--sans); letter-spacing: .12em; text-transform: uppercase; }
 ul.is-style-pills { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .is-style-pills > li { padding: 10px 18px; border-radius: var(--radius-pill); border: 1px solid var(--ink); background: var(--card); font-weight: 600; transition: background .2s, color .2s, transform .2s; }
 .is-style-pills > li:hover { background: var(--ink); color: var(--paper); transform: rotate(-2deg); }
 ol.is-style-numbered { list-style: none; padding: 0; counter-reset: ci-n; }
-.is-style-numbered > li { counter-increment: ci-n; display: grid; grid-template-columns: 56px 1fr; gap: 16px; padding: 18px 0; border-top: 1px solid var(--ink); }
-.is-style-numbered > li::before { content: counter(ci-n, decimal-leading-zero); font: 300 34px/1 var(--serif); color: var(--orange-ink); }
+.is-style-numbered > li { counter-increment: ci-n; position: relative; padding: 18px 0 18px 72px; border-top: 1px solid var(--ink); }
+.is-style-numbered > li::before { position: absolute; left: 0; top: 18px; content: counter(ci-n, decimal-leading-zero); font: 300 34px/1 var(--serif); color: var(--orange-ink); }
 ul.is-style-checklist { list-style: none; padding: 0; }
 .is-style-checklist > li { display: flex; gap: 14px; align-items: center; min-height: 52px; border-top: 1px solid var(--ink); font-size: 18px; }
 .is-style-checklist > li::before { content: "✓"; flex: none; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; background: var(--orange); color: var(--on-bright); font-weight: 800; }
@@ -132,13 +132,13 @@ ul.is-style-checklist { list-style: none; padding: 0; }
 
 /* ---------- Layout details ---------- */
 /* a section's parts stack with the design system's rhythm */
-:where(.ci-native, .editor-styles-wrapper) .wp-block-group:not([class*="is-layout-flex"]):not([class*="is-layout-grid"]) > * + * { margin-block-start: 16px; }
-:where(.ci-native, .editor-styles-wrapper) .wp-block-group > :is(h2, h3) + * { margin-block-start: 20px; }
-:where(.ci-native, .editor-styles-wrapper) .wp-block-group > * + :is(.wp-block-group[class*="is-layout-grid"], .wp-block-buttons, .wp-block-columns) { margin-block-start: 28px; }
+:where(.ci-native, .editor-styles-wrapper) .wp-block-group:not([class*="is-layout-flex"]):not([class*="is-layout-grid"]) > * + *:where(:not(.ci-mount *, .ci-sec *)) { margin-block-start: 16px; }
+:where(.ci-native, .editor-styles-wrapper) .wp-block-group > :is(h2, h3) + *:where(:not(.ci-mount *, .ci-sec *)) { margin-block-start: 20px; }
+:where(.ci-native, .editor-styles-wrapper) .wp-block-group > * + :is(.wp-block-group[class*="is-layout-grid"], .wp-block-buttons, .wp-block-columns):where(:not(.ci-mount *, .ci-sec *)) { margin-block-start: 28px; }
 /* rules span their container (core makes the default one 100px wide) */
-:is(.ci-native, .editor-styles-wrapper) .wp-block-separator:not(.alignwide):not(.alignfull) { width: auto; max-width: none; margin-inline: 0; }
+:is(.ci-native, .editor-styles-wrapper) .wp-block-separator:not(.alignwide):not(.alignfull):where(:not(.ci-mount *, .ci-sec *)) { width: auto; max-width: none; margin-inline: 0; }
 /* columns of cards: each card fills its column's height */
-:where(.ci-native, .editor-styles-wrapper) .wp-block-column > .wp-block-group:only-child { height: 100%; }
+:where(.ci-native, .editor-styles-wrapper) .wp-block-column > .wp-block-group:only-child:where(:not(.ci-mount *, .ci-sec *)) { height: 100%; }
 .wp-block-columns.ci-tiles { gap: 0 !important; border-top: 2px solid var(--ink); border-left: 2px solid var(--ink); }
 
 /* ---------- The editor canvas lays pages out as the site does ---------- */
@@ -169,3 +169,100 @@ ul.is-style-checklist { list-style: none; padding: 0; }
 .school-in > * { margin-block: 0; }
 .school-acts.wp-block-buttons { gap: 12px; }
 .school h2 em { font-weight: 400; }
+
+/* ---------- Converted pages (1.25.0) ---------- */
+.ci-conv-note { position: fixed; left: 16px; bottom: 16px; z-index: 90; max-width: calc(100vw - 32px); padding: 12px 16px; border: 2px solid var(--ink); background: var(--tint, var(--card)); color: var(--ink); font: 600 14px/1.4 var(--sans); box-shadow: 4px 4px 0 var(--ink); }
+.ci-conv-note a { color: inherit; }
+/* sections bring their own spacing (as on pages made of sections): no extra gap between them, nor after the last */
+.ci-native > .wp-block-post-content > :is(.ci-phead, .is-style-section, .ci-mount, .ci-buttons-row) + :is(.is-style-section, .ci-mount, .ci-buttons-row) { margin-block-start: 0; }
+.ci-native:has(> .wp-block-post-content > :is(.is-style-section, .ci-mount, .ci-buttons-row):last-child) { padding-bottom: 0; }
+
+/* the page heading on a converted page: as the site's own (.phead) */
+.ci-native .wp-block-post-content > .ci-phead { box-sizing: border-box; max-width: none !important; margin-block: 0 !important; margin-inline: max(calc(-1 * var(--wp--style--root--padding-left, 0px)), calc((100% - var(--container)) / 2)) !important; padding: clamp(44px, 7vw, 96px) max(clamp(16px, 4vw, 48px), env(safe-area-inset-right, 0px)) 40px max(clamp(16px, 4vw, 48px), env(safe-area-inset-left, 0px)); border-bottom: 2px solid var(--ink); }
+.ci-phead > * { margin: 0 !important; }
+.ci-phead > .crumbs { margin-bottom: 20px !important; }
+.ci-phead > .wp-block-post-title { margin: 12px 0 18px !important; font-size: clamp(56px, 8.6vw, 140px); line-height: .88; letter-spacing: -.045em; }
+.ci-phead > p.is-style-lede { max-width: 720px; font-size: 21px; line-height: 1.55; color: var(--slate); }
+/* Big numbered steps (list): outlined numbers, a title and a line each, as the site's steps */
+ol.is-style-steps { list-style: none; margin: 0; padding: 0; counter-reset: ci-s; }
+.is-style-steps > li { counter-increment: ci-s; position: relative; min-height: 136px; padding: 26px 0 26px 128px; border-top: 1px solid var(--ink); color: var(--slate); display: flex; flex-direction: column; justify-content: center; }
+.is-style-steps > li::before { content: counter(ci-s); position: absolute; left: 0; top: 50%; transform: translateY(-50%); font: 300 104px/.8 var(--serif); color: var(--paper); -webkit-text-stroke: 2px var(--ink); }
+.is-style-steps > li > strong:first-of-type, .is-style-steps > li > .rich-text > strong:first-of-type { display: block; font: 500 26px/1.1 var(--serif); color: var(--ink); }
+/* Figures (group): a ruled grid of big numbers, as the site's facts */
+.wp-block-group.is-style-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); border-top: 2px solid var(--ink); }
+.wp-block-group.is-style-facts > * { margin: 0 !important; padding: 20px 20px 30px 0; border-bottom: 1px solid var(--ink); }
+.wp-block-group.is-style-facts > * > * { margin: 0 !important; }
+.is-style-facts p.is-style-big-number { font: 500 56px/1 var(--serif); letter-spacing: -.04em; color: var(--orange-ink); }
+.wp-block-group.is-style-facts > * > p.is-style-big-number + p { margin-top: 6px !important; }
+.is-style-facts p.is-style-muted { font-size: 14px; line-height: 1.665; }
+/* Navy bar (group): a slim navy strip, text and buttons in a row */
+.wp-block-group.is-style-bar-navy { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 22px; background: var(--navy); color: var(--on-navy); }
+.wp-block-group.is-style-bar-navy > * { margin: 0 !important; }
+.wp-block-group.is-style-bar-navy > p { flex: 999 1 260px; }
+/* a section that is just a pinned-heading split takes its spacing from the split, as the site's sections do */
+.wp-block-group.is-style-section:has(> .wp-block-columns.is-style-split:only-child) { padding-block: 0; }
+/* a Big button in the orange or navy colours (the home page's "Start here") */
+.wp-block-button.ci-hot .wp-block-button__link { background: var(--orange); border-color: var(--orange); color: var(--on-bright); }
+.wp-block-button.ci-solid .wp-block-button__link { background: var(--navy); border-color: var(--navy); color: var(--on-navy); }
+.wp-block-button:is(.ci-hot, .ci-solid) .wp-block-button__link:hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+/* the home page's closing "Start here": a very big heading over three big buttons */
+.wp-block-group.ci-start { padding-block: clamp(64px, 9vw, 120px) !important; }
+.ci-start > h2.wp-block-heading { font-size: clamp(72px, 12vw, 208px); line-height: .85; letter-spacing: -.055em; }
+.ci-start > .wp-block-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 40px !important; }
+.ci-start > .wp-block-buttons > .wp-block-button { width: auto; }
+/* a row of buttons on its own (Pathways) */
+.wp-block-group.ci-buttons-row { padding-block: 40px 96px; }
+/* partnership levels (cards with a short list), as the site's tiers */
+.wp-block-columns:has(> .wp-block-column > .ci-tier) { gap: 14px; }
+.wp-block-column > .ci-tier { height: 100%; }
+.wp-block-group.ci-tier { padding: 24px; gap: 10px; border: 1px solid var(--ink); border-radius: var(--radius-lg); box-shadow: none; transition: transform .3s var(--ease); }
+.wp-block-group.ci-tier:hover { transform: translateY(-6px); }
+.wp-block-group.ci-tier.is-style-card-orange { border-color: var(--orange); }
+.wp-block-group.ci-tier.is-style-card-navy { border-color: var(--navy); }
+.ci-tier > * { margin: 0 !important; }
+.ci-tier > p.is-style-eyebrow { color: inherit; }
+.ci-tier > h3.wp-block-heading { font-size: 32px; line-height: 1; }
+.ci-tier > ul.is-style-rows { border: 0; }
+.ci-tier > ul.is-style-rows > li { display: block; padding: 8px 0; font-size: 15px; border-top: 1px solid var(--rule); border-bottom: 0; }
+.ci-tier.is-style-card-orange > ul.is-style-rows > li { border-top-color: var(--on-bright); }
+.ci-tier.is-style-card-navy > ul.is-style-rows > li { border-top-color: var(--slate); }
+.ci-tier > .wp-block-buttons { margin-top: auto !important; }
+/* the ways-in tiles (Employers, Community, Alumni): a ruled grid, each tile a link, as the site's */
+.wp-block-group.ci-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0; border-top: 2px solid var(--ink); border-left: 2px solid var(--ink); }
+.ci-ways > .ci-way { position: relative; margin: 0 !important; min-height: 260px; min-width: 0; padding: 22px; gap: 10px; border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transition: background .3s; }
+.ci-ways > .ci-way > * { margin: 0 !important; }
+.ci-ways > .ci-way:not(.ci-hot):not(.ci-dark):hover { background: var(--card); }
+.ci-way.ci-dark { background: var(--navy); color: var(--on-navy); }
+.ci-way.ci-dark:hover { background: var(--navy-2); }
+.ci-way.ci-hot { background: var(--orange); color: var(--on-bright); }
+.ci-way .ci-k { font: 700 12px/1 var(--sans); letter-spacing: .14em; color: var(--orange-ink); }
+.ci-way.ci-dark .ci-k { color: var(--accent-on-navy); }
+.ci-way.ci-hot .ci-k { color: var(--on-bright); }
+.ci-way > h3.wp-block-heading { font-size: clamp(30px, 3vw, 40px); line-height: .98; letter-spacing: -.03em; }
+.ci-way .ci-wd { font-size: 16px; color: var(--slate); }
+.ci-way.ci-dark .ci-wd { color: var(--on-navy-muted); }
+.ci-way.ci-hot .ci-wd { color: inherit; }
+.ci-way .ci-go { margin-top: auto !important; font-weight: 700; }
+.ci-way .ci-go a { color: inherit; text-decoration: none; }
+.ci-way .ci-go a::after { content: ""; position: absolute; inset: 0; } /* the whole tile is the link */
+.wp-block-columns.is-style-split > .wp-block-column:first-child > * { margin: 0 !important; }
+.wp-block-group.ci-ways { margin-bottom: 56px; }
+.is-style-steps + .is-style-bar-navy { margin-top: 0 !important; }
+/* Rows (list): a label column and its text, as the site's rows */
+.is-style-rows > li { position: relative; padding: 16px 0 16px calc(min(200px, 40%) + 24px); border-bottom: 1px solid var(--ink); font-size: 18px; }
+.is-style-rows > li > strong:first-of-type, .is-style-rows > li > .rich-text > strong:first-of-type { position: absolute; left: 0; top: 18px; width: min(200px, 40%); min-width: 0; font: 700 13px/1.5 var(--sans); letter-spacing: .12em; text-transform: uppercase; }
+.is-style-rows > li:not(:has(> strong:first-of-type, > .rich-text > strong:first-of-type)) { padding-left: 0; }
+@media (max-width: 560px) { .is-style-rows > li { padding-left: 0; } .is-style-rows > li > strong:first-of-type, .is-style-rows > li > .rich-text > strong:first-of-type { position: static; display: block; width: auto; margin-bottom: 8px; } }
+/* two lists side by side (Community): labels above their text */
+.wp-block-columns.ci-two-col { gap: 28px; }
+.ci-two-col > .wp-block-column > * { margin: 0 !important; }
+.ci-two-col > .wp-block-column > p.is-style-eyebrow { margin-bottom: 10px !important; }
+.ci-two-col .is-style-rows > li { padding-left: 0; }
+.ci-two-col .is-style-rows > li > strong:first-of-type, .ci-two-col .is-style-rows > li > .rich-text > strong:first-of-type { position: static; display: block; width: auto; margin-bottom: 4px; }
+.ci-tier > ul.is-style-rows { display: flex; flex-direction: column; gap: 10px; }
+/* the "Get feedback" box (Portfolio, Resume), as the site's promo */
+.wp-block-group.is-style-promo.ci-promo { padding: 26px; gap: 12px; }
+.ci-promo > * { margin: 0 !important; }
+.ci-promo > h3.wp-block-heading { font-size: 34px; line-height: 1; }
+.ci-promo + p { margin-top: 22px !important; }
+@media (max-width: 900px) { .wp-block-columns.is-style-split > .wp-block-column:first-child { margin-bottom: 20px !important; } }

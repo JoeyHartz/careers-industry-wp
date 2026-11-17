@@ -80,21 +80,25 @@ add_action(
 				'category'        => 'careers-industry',
 				'editor_script'   => 'ci-editor',
 				'attributes'      => [
-					's' => [
+					's'   => [
 						'type'    => 'string',
 						'default' => 'any.text',
 					],
-					't' => [
+					't'   => [
 						'type'    => 'object',
 						'default' => [],
 					],
-					'l' => [
+					'l'   => [
 						'type'    => 'object',
 						'default' => [],
 					],
-					'h' => [
+					'h'   => [
 						'type'    => 'boolean',
 						'default' => false,
+					],
+					'num' => [
+						'type'    => 'string',
+						'default' => '',
 					],
 				],
 				'supports'        => [
@@ -147,8 +151,9 @@ function ci_section_mount( $attrs ) {
 		return '';
 	}
 	++$n;
-	$s = preg_replace( '/[^a-z0-9.\-]/', '', (string) ( $attrs['s'] ?? 'any.text' ) );
-	return '<div class="ci-mount alignfull" data-ci-sec="' . esc_attr( $s ) . '" data-ci-n="' . (int) $n . '"><noscript><p class="wrap">This part of the page needs JavaScript.</p></noscript></div>';
+	$s    = preg_replace( '/[^a-z0-9.\-]/', '', (string) ( $attrs['s'] ?? 'any.text' ) );
+	$snap = function_exists( 'ci_snapshot_mount' ) ? ci_snapshot_mount( get_queried_object_id(), $n ) : ''; // stored by an Administrator (snapshot.php)
+	return '<div class="ci-mount alignfull" data-ci-sec="' . esc_attr( $s ) . '" data-ci-n="' . (int) $n . '">' . ( '' !== $snap ? $snap : '<noscript><p class="wrap">This part of the page needs JavaScript.</p></noscript>' ) . '</div>';
 }
 
 /** Cleaned wording for a section: only known keys, HTML limited to simple tags. */
@@ -289,6 +294,9 @@ function ci_page_blocks_build( $post ) {
 		];
 		if ( ! empty( $b['attrs']['h'] ) ) {
 			$x['h'] = 1; // drawn without its own heading (its page has one in blocks)
+		}
+		if ( ! empty( $b['attrs']['num'] ) ) {
+			$x['num'] = preg_replace( '/[^0-9.]/', '', (string) $b['attrs']['num'] ); // its number on a converted page (2.3)
 		}
 		if ( $s === 'resume.guide' && ! empty( $b['attrs']['l'] ) ) {
 			$l = ci_clean_rlayout( $b['attrs']['l'] );

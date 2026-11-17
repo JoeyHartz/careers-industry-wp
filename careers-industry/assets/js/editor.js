@@ -958,7 +958,7 @@
   reg('ci/section', {
     apiVersion: 3, title: 'Careers & Industry section', category: 'careers-industry', icon: 'layout',
     description: 'A section of the site, drawn with the site’s design. Click its text to edit it.',
-    attributes: { s: { type: 'string', default: 'any.text' }, t: { type: 'object', default: {} }, l: { type: 'object', default: {} }, h: { type: 'boolean', default: false } },
+    attributes: { s: { type: 'string', default: 'any.text' }, t: { type: 'object', default: {} }, l: { type: 'object', default: {} }, h: { type: 'boolean', default: false }, num: { type: 'string', default: '' } },
     supports: { html: false, reusable: false, customClassName: false, className: false },
     variations: META.sections.map(function (x) {
       return { name: x.id, title: secTitle(x.id), description: x.page === 'any' ? 'Eyebrow, heading, text and an optional button.' : 'From the ' + (PAGE_NAMES[x.page] || x.page) + ' page.', attributes: { s: x.id }, isActive: ['s'], scope: ['inserter'], isDefault: x.id === 'any.text', keywords: [x.page, PAGE_NAMES[x.page] || ''] };

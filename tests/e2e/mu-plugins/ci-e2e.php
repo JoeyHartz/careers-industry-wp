@@ -151,7 +151,16 @@ add_action(
 				'methods'             => 'GET',
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
-					$p = get_posts( [ 'post_type' => $r['type'], 'post_status' => 'any', 'numberposts' => 1, 'orderby' => 'ID', 'order' => 'DESC', 'fields' => 'ids' ] );
+					$p = get_posts(
+						[
+							'post_type'   => $r['type'],
+							'post_status' => 'any',
+							'numberposts' => 1,
+							'orderby'     => 'ID',
+							'order'       => 'DESC',
+							'fields'      => 'ids',
+						]
+					);
 					return new WP_REST_Response( [ 'id' => (int) ( $p[0] ?? 0 ) ] );
 				},
 			]
@@ -210,6 +219,19 @@ add_action(
 							'left' => array_values( array_filter( array_keys( (array) get_option( CI_TEXT_OPT, [] ) ), fn( $k ) => strpos( $k, 'Header & footer|' ) === 0 ) ),
 						]
 					);
+				},
+			]
+		);
+		// A page converted to blocks (convert.php), without saving it: its content and what was converted or kept.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/convert/(?P<view>[a-z-]+)',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id = (int) ( ( (array) get_option( 'ci_pages', [] ) )[ $r['view'] ] ?? 0 );
+					return $id ? new WP_REST_Response( ci_conv_page( $id ) + [ 'id' => $id ] ) : new WP_Error( 'ci_e2e', 'No such page.', [ 'status' => 404 ] );
 				},
 			]
 		);
