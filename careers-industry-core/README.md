@@ -200,3 +200,11 @@ These run through WordPress Cron, which needs no server setup but only runs when
 A quiet stretch never shows visitors out-of-date times or keeps a stale hold.
 
 If the site ever gets very little traffic, a server cron job hitting `wp-cron.php` makes the timing exact. It's optional.
+
+## Personal data and uninstalling (1.26.0)
+
+- **Export and erase:** WordPress's Tools › Export Personal Data and Erase Personal Data cover everything this plugin keeps about a person, found by email address. That includes the account and profile, files, consent, event sign-ups, saved jobs, advising requests, inquiries, job postings and proposals, invitations, emails sent and the activity log. Erasing keeps the account itself; details are in [docs/editing.md](../docs/editing.md#personal-data-and-removing-the-plugin). The code is in `inc/privacy.php`.
+- **Deleting an account** also removes its advising requests, inquiries, invitations and queued emails. Job postings stay with their organization, no longer linked to the person.
+- **Privacy policy guide:** Settings › Privacy › Policy Guide has the plugin's summary.
+- **Uninstall:** deleting the plugin keeps its data unless Settings › **Personal data** › *Also delete all of its data* is on. When it's on, `uninstall.php` removes the plugin's tables, posts, roles, options, files folder, scheduled tasks and `.htaccess` rules (`inc/uninstall-wipe.php`). User accounts and the site's pages stay.
+

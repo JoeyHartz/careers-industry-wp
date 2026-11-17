@@ -1,0 +1,81 @@
+// Personal data (careers-industry-core/inc/privacy.php): WordPress's export and erase tools find everything the plugin
+// keeps about a person, by email; deleting an account removes the records that held its email; the privacy policy guide
+// has the plugin's summary; and deleting the plugin removes its data only when that's turned on.
+const { test, expect } = require('@playwright/test');
+const { login } = require('../helpers');
+
+const setup = async (request) => (await request.post('/wp-json/ci-e2e/v1/privacy/setup')).json();
+const run = async (request, what, email) => (await request.post('/wp-json/ci-e2e/v1/privacy/run?what=' + what + '&email=' + encodeURIComponent(email || ''))).json();
+
+test('export finds everything the plugin keeps about a person, without secrets', async ({ request }) => {
+  const p = await setup(request);
+  const ex = await run(request, 'export', p.email);
+  for (const g of ['cic-account', 'cic-consent', 'cic-files', 'cic-signups', 'cic-jobs', 'cic-advising', 'cic-inquiries', 'cic-email', 'cic-log']) {
+    expect(ex[g], g).toHaveLength(1);
+  }
+  const all = JSON.stringify(ex);
+  for (const s of ['Industrial design student', '217-555-0100', 'Pat-Resume.pdf', 'Portfolio Review Night', 'job-abc', 'Please look at my resume', 'Hello there', 'Your request']) expect(all, s).toContain(s);
+  // secrets are never exported, and files are listed, not copied out
+  expect(all).not.toContain('SECRET-2FA-XYZ');
+  expect(all).not.toContain('%PDF');
+  // an address with no account still finds the forms it sent
+  const stranger = await run(request, 'export', 'nobody-' + Date.now() + '@example.com');
+  expect(Object.values(stranger).every((x) => x.length === 0)).toBe(true);
+  await run(request, 'delete', p.email);
+});
+
+test('erase removes the personal data and keeps the account', async ({ request }) => {
+  const p = await setup(request);
+  const er = await run(request, 'erase', p.email);
+  expect(er['cic-account'].items_removed).toBe(true);
+  expect(er['cic-account'].items_retained).toBe(true);
+  expect(er['cic-account'].messages.join(' ')).toContain('account itself');
+  const s = await run(request, 'state', p.email);
+  expect(s.user).toBe(true);
+  expect(s.meta).toEqual(['cic_status']); // only what the account needs to work
+  expect(s).toMatchObject({ file: false, signups: 0, consent: 0, mailq: 0, logDetail: '', advising: 0, inquiries: 0 });
+  // nothing left to export
+  const ex = await run(request, 'export', p.email);
+  for (const g of ['cic-consent', 'cic-files', 'cic-signups', 'cic-jobs', 'cic-advising', 'cic-inquiries', 'cic-email']) expect(ex[g], g).toHaveLength(0);
+  await run(request, 'delete', p.email);
+});
+
+test('deleting an account also removes the advising requests, inquiries and emails tied to it', async ({ request }) => {
+  const p = await setup(request);
+  expect((await run(request, 'delete', p.email)).deleted).toBe(true);
+  const s = await run(request, 'state', p.email);
+  expect(s).toMatchObject({ user: false, advising: 0, inquiries: 0, mailq: 0, file: false });
+});
+
+test('the privacy guide has the plugin’s summary, and deleting the plugin keeps its data unless that’s turned on', async ({ page, request }) => {
+  await login(page, 'admin');
+  await page.goto('/wp-admin/options-privacy.php?tab=policyguide');
+  await expect(page.getByText('Careers & Industry Core').first()).toBeVisible();
+  await expect(page.locator('body')).toContainText('private folder that isn’t reachable from the web');
+
+  // Settings › Personal data: off by default, can be turned on and off
+  await page.goto('/wp-admin/admin.php?page=cic-settings&tab=data');
+  const box = page.getByLabel('Also delete all of its data');
+  await expect(box).not.toBeChecked();
+  await expect(page.locator('.wrap a', { hasText: 'Export Personal Data' }).first()).toHaveAttribute('href', /export-personal-data\.php/);
+  await box.check();
+  await Promise.all([page.waitForNavigation(), page.click('#submit')]);
+  await expect(page.locator('.notice-success')).toContainText('Saved');
+  await expect(page.getByLabel('Also delete all of its data')).toBeChecked();
+  await page.getByLabel('Also delete all of its data').uncheck();
+  await Promise.all([page.waitForNavigation(), page.click('#submit')]);
+  await expect(page.getByLabel('Also delete all of its data')).not.toBeChecked();
+
+  // off: uninstalling leaves every table in place
+  expect((await run(request, 'uninstall-off')).tables).toBe(5);
+  // what turning it on would remove (not run on the shared test site)
+  const dry = await run(request, 'uninstall-dry');
+  expect(dry.tables.map((t) => t.replace(/^.*?cic_/, 'cic_')).sort()).toEqual(['cic_consent', 'cic_invites', 'cic_log', 'cic_mailq', 'cic_signups']);
+  expect(dry.post_types).toEqual(expect.arrayContaining(['ci_adv_request', 'ci_inquiry', 'ci_job_sub', 'ci_employer', 'ci_alumni']));
+  expect(dry.roles).toEqual(expect.arrayContaining(['ci_student', 'ci_employer', 'ci_alumni']));
+  expect(dry.posts).toBeGreaterThan(0);
+  expect(dry.options).toBeGreaterThan(5);
+  expect(dry.folders.length).toBeGreaterThan(0);
+  // and the dry run removed nothing
+  expect((await run(request, 'uninstall-off')).tables).toBe(5);
+});

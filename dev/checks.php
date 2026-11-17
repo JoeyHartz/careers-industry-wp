@@ -124,5 +124,43 @@ check( 'fallback: lock again after unlock', cic_lock( 'y', 0 ) === true );
 $GLOBALS['__opt'][ 'cic_lock_' . md5( 'y' ) ] = time() - 5; // left behind by a request that died
 check( 'fallback: a stale lock is taken over', cic_lock( 'y', 0.3 ) === true );
 
+/* Deleting the plugin: uninstall.php does nothing unless WordPress is uninstalling it and the wipe was turned on, and the
+   wipe knows every table, post type and role the plugin creates. */
+$un = (string) file_get_contents( "$ROOT/careers-industry-core/uninstall.php" );
+check( 'uninstall.php: first exits without WP_UNINSTALL_PLUGIN', (bool) preg_match( '/^<\?php\s*(\/\*\*.*?\*\/\s*)?if \( ! defined\( \'WP_UNINSTALL_PLUGIN\' \) \) \{\s*exit;\s*\}/s', $un ) );
+check( 'uninstall.php: wipes only when cic_uninstall_wipe is on', strpos( $un, "if ( ! get_option( 'cic_uninstall_wipe' ) ) {\n\treturn;" ) !== false );
+$wipe = (string) file_get_contents( "$core/uninstall-wipe.php" );
+$list = function ( $const ) use ( $wipe ) {
+	preg_match( '/const ' . $const . '\s*=\s*\[([^\]]*)\]/', $wipe, $m );
+	preg_match_all( "/'([a-z0-9_]+)'/", $m[1] ?? '', $x );
+	return $x[1];
+};
+$acct = (string) file_get_contents( "$core/accounts/core.php" );
+preg_match_all( "/'[a-z]+'\s*=>\s*\\\$wpdb->prefix \. '(cic_[a-z]+)'/", $acct, $tm );
+check( 'uninstall wipe: every accounts table', $tm[1] && ! array_diff( $tm[1], $list( 'CIC_WIPE_TABLES' ) ) );
+$types = [];
+foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $core ) ) as $f ) {
+	if ( substr( $f, -4 ) === '.php' && preg_match_all( "/register_post_type\(\s*'(ci_[a-z_]+)'/", (string) file_get_contents( $f ), $pm ) ) {
+		$types = array_merge( $types, $pm[1] );
+	}
+}
+foreach ( [ 'collections.php', 'accounts/submissions.php' ] as $cf ) { // these register their post types from a list: name => label or settings, before the loop that registers them
+	$src = (string) file_get_contents( "$core/$cf" );
+	$src = substr( $src, 0, (int) strpos( $src, 'register_post_type' ) );
+	if ( preg_match_all( "/^\t+'(ci_[a-z_]+)'\s*=>\s*(?:'[A-Z]|\[\s*\n)/m", $src, $cm ) ) {
+		$types = array_merge( $types, $cm[1] );
+	}
+}
+$types = array_values( array_unique( $types ) );
+check( 'uninstall wipe: every post type (' . implode( ', ', array_diff( $types, $list( 'CIC_WIPE_POST_TYPES' ) ) ) . ')', count( $types ) >= 5 && ! array_diff( $types, $list( 'CIC_WIPE_POST_TYPES' ) ) );
+preg_match_all( "/^\t\t'(ci_[a-z]+)'\s*=>\s*\[/m", $acct, $rm ); // the roles list in cic_acct_install_roles()
+check( 'uninstall wipe: every role', $rm[1] && ! array_diff( $rm[1], $list( 'CIC_WIPE_ROLES' ) ) );
+
+/* Personal data: every exporter group can also be erased (each group is [ label, export, erase ]). */
+$priv = (string) file_get_contents( "$core/privacy.php" );
+preg_match_all( "/\\\$g\['(cic-[a-z]+)'\] = \[/", $priv, $gm );
+check( 'privacy: the groups are found', count( $gm[1] ) >= 8 );
+check( 'privacy: exporters and erasers are registered from the same groups', substr_count( $priv, "foreach ( cic_priv_groups() as \$id => [ \$label, \$export ] )" ) === 1 && substr_count( $priv, "foreach ( cic_priv_groups() as \$id => [ \$label, , \$erase ] )" ) === 1 );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

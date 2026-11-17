@@ -235,6 +235,111 @@ add_action(
 				},
 			]
 		);
+		// Personal data (privacy.php): a throwaway student with a record of every kind, and the exporters, erasers
+		// and uninstall run for it. (A person of their own, so erasing them can't disturb the other tests.)
+		register_rest_route(
+			'ci-e2e/v1',
+			'/privacy/setup',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					global $wpdb;
+					$t     = cic_acct_tables();
+					$n     = wp_generate_password( 6, false );
+					$email = 'priv.' . strtolower( $n ) . '@illinois.edu';
+					$uid   = wp_insert_user(
+						[
+							'user_login'   => 'priv' . strtolower( $n ),
+							'user_email'   => $email,
+							'user_pass'    => wp_generate_password(),
+							'display_name' => 'Pat Privacy',
+							'role'         => 'ci_student',
+						]
+					);
+					update_user_meta( $uid, 'cic_profile', [ 'about' => 'Industrial design student', 'phone' => '217-555-0100' ] );
+					update_user_meta( $uid, 'cic_major', 'Industrial Design' );
+					update_user_meta( $uid, 'cic_status', 'active' );
+					update_user_meta( $uid, 'cic_saved', [ 'job-abc' ] );
+					update_user_meta( $uid, 'cic_2fa_secret', 'SECRET-2FA-XYZ' );
+					update_user_meta( $uid, 'cic_agreed_at', time() );
+					$dir = cic_private_dir() . '/' . (int) $uid;
+					wp_mkdir_p( $dir );
+					file_put_contents( $dir . '/resume-e2e.pdf', '%PDF-1.4 e2e' );
+					update_user_meta( $uid, 'cic_files', [ 'resume' => [ 'file' => 'resume-e2e.pdf', 'name' => 'Pat-Resume.pdf', 'size' => 12, 'at' => time() ] ] );
+					$now = current_time( 'mysql' );
+					$wpdb->insert( $t['signups'], [ 'event_key' => md5( 'e2e-' . $n ), 'event_ts' => time() + DAY_IN_SECONDS, 'event_title' => 'Portfolio Review Night', 'event_when' => 'Soon', 'event_loc' => 'Room 302', 'user_id' => $uid, 'status' => 'confirmed', 'created' => $now, 'updated' => $now ] );
+					$wpdb->insert( $t['consent'], [ 'user_id' => $uid, 'items' => 'resume,portfolio', 'version' => '1', 'at' => $now ] );
+					$wpdb->insert( $t['mailq'], [ 'to_addr' => $email, 'subject' => 'Your request', 'body' => 'Hi Pat', 'args' => '{}', 'created' => $now ] );
+					$wpdb->insert( $t['log'], [ 'at' => $now, 'actor_id' => $uid, 'subject_id' => $uid, 'action' => 'file_uploaded', 'detail' => 'Resume: Pat-Resume.pdf' ] );
+					$adv = wp_insert_post( [ 'post_type' => 'ci_adv_request', 'post_status' => 'private', 'post_title' => 'Pat Privacy · e2e' ] );
+					foreach ( [ 'ci_name' => 'Pat Privacy', 'ci_email' => $email, 'ci_topic' => 'Resume', 'ci_notes' => 'Please look at my resume', 'ci_start' => time() + DAY_IN_SECONDS, 'ci_status' => 'pending' ] as $k => $v ) {
+						update_post_meta( $adv, $k, $v );
+					}
+					$inq = wp_insert_post( [ 'post_type' => 'ci_inquiry', 'post_status' => 'private', 'post_title' => 'Recruiting: Pat Privacy', 'post_content' => "Interest: Recruiting\nName: Pat Privacy\nEmail: {$email}\n\nHello there" ] );
+					update_post_meta( $inq, 'ci_email', $email );
+					return new WP_REST_Response( [ 'email' => $email, 'uid' => (int) $uid, 'adv' => (int) $adv, 'inq' => (int) $inq ] );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/privacy/run',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$email = sanitize_email( (string) $r['email'] );
+					$out   = [];
+					if ( 'export' === $r['what'] ) {
+						foreach ( apply_filters( 'wp_privacy_personal_data_exporters', [] ) as $id => $x ) {
+							if ( 0 === strpos( $id, 'cic-' ) ) {
+								$out[ $id ] = call_user_func( $x['callback'], $email, 1 )['data'];
+							}
+						}
+					} elseif ( 'erase' === $r['what'] ) {
+						foreach ( apply_filters( 'wp_privacy_personal_data_erasers', [] ) as $id => $x ) {
+							if ( 0 === strpos( $id, 'cic-' ) ) {
+								$out[ $id ] = call_user_func( $x['callback'], $email, 1 );
+							}
+						}
+					} elseif ( 'delete' === $r['what'] ) {
+						require_once ABSPATH . 'wp-admin/includes/user.php';
+						$u   = get_user_by( 'email', $email );
+						$out = [ 'deleted' => $u ? wp_delete_user( $u->ID ) : false ];
+					} elseif ( 'state' === $r['what'] ) {
+						global $wpdb;
+						$t   = cic_acct_tables();
+						$u   = get_user_by( 'email', $email );
+						$uid = $u ? $u->ID : 0;
+						$q   = fn( $type ) => count( get_posts( [ 'post_type' => $type, 'post_status' => 'any', 'posts_per_page' => -1, 'fields' => 'ids', 'meta_query' => [ [ 'key' => 'ci_email', 'value' => $email ] ] ] ) );
+						$out = [
+							'user'      => (bool) $u,
+							'meta'      => $uid ? array_values( array_filter( array_keys( get_user_meta( $uid ) ), fn( $k ) => 0 === strpos( $k, 'cic_' ) ) ) : [],
+							'file'      => $uid && is_dir( cic_private_dir() . '/' . $uid ),
+							'signups'   => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['signups']} WHERE user_id = %d", $uid ) ),
+							'consent'   => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['consent']} WHERE user_id = %d", $uid ) ),
+							'mailq'     => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['mailq']} WHERE to_addr = %s", $email ) ),
+							'logDetail' => (string) $wpdb->get_var( $wpdb->prepare( "SELECT GROUP_CONCAT(detail) FROM {$t['log']} WHERE subject_id = %d AND subject_id > 0", $uid ) ),
+							'advising'  => $q( 'ci_adv_request' ),
+							'inquiries' => $q( 'ci_inquiry' ),
+						];
+					} elseif ( 'uninstall-dry' === $r['what'] ) {
+						$out = cic_uninstall_wipe( true );
+					} elseif ( 'uninstall-off' === $r['what'] ) {
+						// what deleting the plugin does while "Also delete all of its data" is off: nothing
+						update_option( 'cic_uninstall_wipe', 0 );
+						if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
+							define( 'WP_UNINSTALL_PLUGIN', 'careers-industry-core/careers-industry-core.php' );
+						}
+						include WP_PLUGIN_DIR . '/careers-industry-core/uninstall.php';
+						global $wpdb;
+						$out = [ 'tables' => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE %s', $wpdb->esc_like( $wpdb->prefix . 'cic_' ) . '%' ) ) ];
+					}
+					return new WP_REST_Response( $out );
+				},
+			]
+		);
 		// Run a background task now (the mail queue, the feed refresh) instead of waiting for WP-Cron.
 		register_rest_route(
 			'ci-e2e/v1',

@@ -1,7 +1,5 @@
 .DS_Store
 *.zip
-dev/pages/
-dev/shots/
 dev/*.log
 node_modules/
 # Built for releases by tools/build-assets.sh

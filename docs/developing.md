@@ -1,0 +1,60 @@
+# Working on the code
+
+How the theme and plugin fit together, and how to change them. For editing the site in WordPress, see [editing.md](editing.md).
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `careers-industry/` | Block theme. `templates/` and `parts/` (header, footer), `patterns/`, `inc/` (PHP), `assets/js/site.js` (draws the section blocks), `assets/css/` (`tokens.css`, `site.css`, `blocks.css`). |
+| `careers-industry-core/` | Plugin: feeds, events, advising, inquiries, accounts, emails, personal data (`inc/privacy.php`), uninstall (`uninstall.php`, `inc/uninstall-wipe.php`). |
+| `tools/` | `build-assets.sh` (minified files), `site-text.js` (wording list), `patterns.py` (block patterns), fonts. |
+| `dev/checks.php` | Pass/fail checks without WordPress, run by CI. |
+| `tests/e2e/` | Playwright tests in a real WordPress (Docker). |
+
+## The design system
+
+- **Tokens** are CSS variables in `careers-industry/assets/css/tokens.css`; theme.json's colors, sizes, spacing and shadows point at them (`var(--…)`), so dark mode follows. Heading size slugs are `heading-small`, `heading-medium`, `heading-large` and `page-title` (a slug like `h1` breaks: WordPress names its variable `--h-1`).
+- **Block styles**: add the name to `CI_BLOCK_STYLES` in `inc/block-styles.php` and its CSS to `assets/css/blocks.css`. Base styles for pages built from blocks are scoped to `.ci-native` and `.editor-styles-wrapper`, and leave section blocks alone (`:not(.ci-mount *, .ci-sec *)`).
+- **Patterns** are generated: edit `tools/patterns.py`, then run `python3 tools/patterns.py`. `12-blocks.spec.js` checks each is valid in the editor.
+
+## Sections and wording
+
+**For developers.** `site.js` draws every section (`SECTION('page.id', 'Title', fn)`), on the site from the page's blocks (`CI.blocks`, from `ci_page_blocks()` in `inc/sections.php`) and in the editor through `assets/js/editor.js`, which runs the same code. Default wording stays next to where it's used: `T('Group|Label', 'Text')`, `TD('Group|Label', [list], labels)` and `TR()` (never marked for editing) in `site.js`, and `ci_t()` in PHP. A block stores only the wording that was changed, keyed by those keys, so renaming a key loses edits saved under it. `SEC_KEYS` lists which keys each section's side panel shows. After changing any of these, run `node tools/site-text.js` to rebuild `inc/site-text.json` (the release workflow fails if it's out of date). The example resume's layout is the Resume guide block's `l` attribute (per program: `order`, `hidden`, `side`, `cols`, `spacing`, `scale`), cleaned by `ci_clean_rlayout()` and drawn by `rgDoc()` through `rsLayout()`; with nothing saved it's the original resume. Each example's sections are lists (`jobs`, `projs`, `pubs`, `ress`, `awards`, `invs`, `skills`, `edu`); examples saved before 1.11.3 (`exp`, `exp2`, `proj`, `pub`, `res`, `inv`) are converted by `rsNorm()`. A resume step's `ann` callouts point at a part tag (`role`), a point in a section (`@experience:40:62`, percent of its width and height) or a phrase (`~experience:Fathom Product Studio`), drawn by `rgPins()` on the site and in the editor. The portfolio guide's example pages are drawn from layout data (`assets/data/pg-layout-<type>.json`, saved changes in the Portfolio page's `_ci_guide_layout` meta): see `inc/guide-layout.md`. The resume and portfolio guides themselves live in `assets/js/guides.js` and `assets/css/guide.css`, which load only on pages that show a guide (`ci_needs_guides()`) and in the editor; `site.js` reaches them through `G` and passes them what they share through `CI_GUIDES()`. `tools/site-text.js` reads `guides.js` where its GUIDES note sits in `site.js`. Since 1.17.0 only the Product Design example's wording is in `site.js`; the other five are in `assets/data/pg-examples.json` (the page gets them as `CI.pgWords`, and `tools/site-text.js` reads them), and a design type added in the editor keeps its example in the guide section's wording as `Portfolio guide|Example: <code>`. After changing how they're drawn, run `node tools/guide-capture.js` against a local copy of the site to measure them again. In the guides, `{label}`-style tokens fill in from the program's example and `[pdf: …]`, `[web: …]`, `[degrees: …]`, `[exhibitions: …]` show text conditionally (`tpl()`). Pages from before 1.7 (one `ci/view` block) were switched to sections once, carrying over any Site Text edits and custom excerpts; the editor offers "Switch to sections" for any page still in the old format.
+
+The sample events and job listings in `site.js` are only used when the plugin is off.
+
+- **Sections on pages built from blocks** print a place (`.ci-mount`, `ci_section_mount()` in `inc/sections.php`) that `mountSection()` in `site.js` fills. `rerender(page)` redraws only that page's sections after a form is sent.
+- **Converting** (`inc/convert.php`, `inc/convert-sections.php`, `inc/convert-admin.php`): one generator per section writes it as core blocks from the page's wording. Keep a generator in step with its section in `site.js`. A section with no generator (or one that returns nothing) stays a section block, with its number in the `num` attribute. `15-convert.spec.js` checks every page converts to valid blocks with its headings within a few pixels of the original.
+- **Header and footer** (`inc/parts.php`): `parts/*.html` is what `ci_part_header_markup()` / `ci_part_footer_markup()` print with the original wording; keep them in step. The job drawer, Quick find and the toast print from `wp_footer`.
+
+## Page snapshots
+
+`inc/snapshot.php`. A capture opens the page with `?ci_snapshot=<nonce>`; `site.js` posts what it drew (the whole `<main>`, or each section's place on a page built from blocks, as `mounts`). It's printed only while it matches the page (`ci_snapshot_sig()`).
+
+## Personal data
+
+`careers-industry-core/inc/privacy.php`: `cic_priv_groups()` lists each group of personal data as [ label, export, erase ], and both WordPress tools are registered from it. Add a group there when the plugin starts keeping something new about a person, and add it to `16-privacy.spec.js`. Uninstall removes only what `inc/uninstall-wipe.php` lists; `dev/checks.php` checks it knows every table, post type and role.
+
+## Fonts
+
+Both fonts are self-hosted from `assets/fonts` (SIL Open Font License) as trimmed variable `.woff2` files: Latin letters and punctuation only. Nothing loads from Google Fonts.
+
+- **Fraunces:** weight and optical size axes.
+- **Inter Tight:** weights 400–800, the range the site used to load from Google Fonts.
+
+The source `.ttf` files live in `tools/fonts/src`, outside the theme, so they aren't shipped in the release zip. Rebuild the `.woff2` files with `python3 tools/fonts/build.py` (needs `pip install fonttools`) if a font is updated.
+
+## Speed
+
+- **Minified files:** the release workflow runs `tools/build-assets.sh`, which writes `*.min.js` and `*.min.css` next to each script and stylesheet. The theme loads the `.min` file when it exists, and the original when `SCRIPT_DEBUG` is on. The `.min` files aren't kept in Git.
+- **Logo:** the lockup's drawing is printed once per page and reused (`<use href="#ci-lockup">`) by the header, footer and menu.
+- **Leaner head:** the emoji script, feed links, shortlink, oEmbed and API discovery links and the generator tag are removed.
+- **Compression and caching** are written into `.htaccess` by the Core plugin (see its README).
+
+## Build, test, release
+
+- `npm run build` writes the minified files (the release does this too).
+- `vendor/bin/phpcs` (WordPress coding and security standards), `php dev/checks.php`, `node tools/site-text.js --check`.
+- End-to-end: `npm run e2e:start`, then `npx playwright test --config tests/e2e/playwright.config.js`; for the oldest supported WordPress, set `WP_IMAGE=wordpress:6.6-php8.1-apache CLI_IMAGE=wordpress:cli-php8.1` first. See [tests/e2e/README.md](../tests/e2e/README.md), including the visual parity suite.
+- Releasing: put the new version in `VERSION` and push to `main` (see the [README](../README.md)).
