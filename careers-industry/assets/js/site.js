@@ -274,6 +274,8 @@ window.CI_SITE = function (CI_IN) {
   // a section set to leave out its heading (it sits under heading blocks on a page built from blocks) draws only its body
   var BODY_ONLY = false;
   function split(num, h2, body, extra) {
+    // a feature (1.29.0) draws only its live part: its heading and intro are ordinary blocks around it
+    if (CORE) return '<div class="split ci-core' + (extra || '') + '"><div class="body">' + body + '</div></div>';
     if (BODY_ONLY || CI.bodyOnly) return '<div class="wrap"><div class="split ci-body-only' + (extra || '') + '"><div class="body" data-reveal>' + body + '</div></div></div>';
     return '<div class="wrap"><div class="split' + (extra || '') + '"><aside><p class="eyebrow">' + num + '</p><h2>' + h2 + '</h2></aside><div class="body" data-reveal>' + body + '</div></div></div>';
   }
@@ -307,11 +309,11 @@ window.CI_SITE = function (CI_IN) {
      page's blocks decide which sections show, in what order, with what wording. Without blocks a page shows its
      sections in the order they're registered here. */
   var V = {};
-  var SEC = {}, SEC_LIST = [], SEC_MISSING = {}, PAGE_NUM = '', SEC_N = 0, HOME_N = 0;
+  var SEC = {}, SEC_LIST = [], SEC_MISSING = {}, PAGE_NUM = '', SEC_N = 0, HOME_N = 0, CORE = false;
   var PAGE_NUMS = { jobs: '01', credit: '02', events: '03', portfolio: '04', resume: '05', advising: '06', pathways: '07', partners: '08', contact: '09' };
   function SECTION(id, title, fn, o) {
     if (SEC[id]) return;
-    SEC[id] = { id: id, title: title, fn: fn, page: id.split('.')[0], multiple: !!(o && o.multiple), extra: !!(o && o.extra) };
+    SEC[id] = { id: id, title: title, fn: fn, page: id.split('.')[0], multiple: !!(o && o.multiple), extra: !!(o && o.extra), core: (o && o.core) || null, feature: (o && o.feature) || '' };
     SEC_LIST.push(SEC[id]);
   }
   // NUM_FIX: a section kept on a converted page brings its number (attribute num)
@@ -324,9 +326,11 @@ window.CI_SITE = function (CI_IN) {
       if (b.s && !SEC_MISSING[b.s] && window.console) { SEC_MISSING[b.s] = 1; console.warn('[Careers & Industry] section ' + b.s + ' is missing: its file isn\'t loaded on this page'); }
       return '';
     }
-    var save = TXO;
+    var save = TXO, saveCore = CORE;
     if (b.t && s.multiple) { TXO = Object.assign({}, TXO, b.t); }
-    try { return s.fn(b).replace(/^(\s*<[a-z]+)/i, '$1 data-sec="' + b.s + '"'); } finally { TXO = save; }
+    // b.c: a feature, only the section's live part (its own core(), or its body without the heading split() adds)
+    CORE = !!b.c;
+    try { return (CORE && s.core ? s.core(b, s.fn) : s.fn(b)).replace(/^(\s*<[a-z]+)/i, '$1 data-sec="' + b.s + '"' + (CORE ? ' data-ci-core=""' : '')); } finally { TXO = save; CORE = saveCore; }
   }
   function pageHtml(page) {
     PAGE_NUM = PAGE_NUMS[page] || ''; SEC_N = 0; HOME_N = 0;
@@ -1018,7 +1022,13 @@ window.CI_SITE = function (CI_IN) {
     else { m.setAttribute('data-sec-n', SEC_N); m.setAttribute('data-home-n', HOME_N); }
     BODY_ONLY = !!b.h; NUM_FIX = b.num || '';
     m.classList.toggle('ci-h-off', !!b.h);
-    try { m.innerHTML = renderSection(b); } catch (e) { if (window.console) console.error('[Careers & Industry] section ' + b.s + ':', e); }
+    try {
+      var html = renderSection(b);
+      m.innerHTML = html;
+      // a feature with nothing to show (no partners yet…) hides the heading around it, as the whole section did
+      var around = b.c && m.closest('.wp-block-group.is-style-section');
+      if (around) around.hidden = !html.trim();
+    } catch (e) { if (window.console) console.error('[Careers & Industry] section ' + b.s + ':', e); }
     BODY_ONLY = false; NUM_FIX = '';
     if (keep) { SEC_N = keep[0]; HOME_N = keep[1]; }
     tsMount(m);
@@ -1388,7 +1398,8 @@ window.CI_SITE = function (CI_IN) {
         if (CI.page && CI.page.raw != null) CI.page.title = mark(CI.page.raw, '@title', null, CI.page.raw);
         PAGE_NUM = PAGE_NUMS[o.page] || ''; SEC_N = (o.num || 1) - 1; HOME_N = SEC_N; GUIDE_SLOT = !!o.slot; NUM_FIX = o.fix || ''; // fix: a kept section's own number (attribute num)
         var html = '';
-        try { html = SEC[id] ? SEC[id].fn({ s: id, t: CI.text || {} }) : ''; } finally { NUM_FIX = ''; }
+        // o.core: a feature, only the section's live part (its heading and intro are blocks around it)
+        try { html = SEC[id] ? (o.core ? renderSection({ s: id, t: CI.text || {}, c: 1 }) : SEC[id].fn({ s: id, t: CI.text || {} })) : ''; } finally { NUM_FIX = ''; }
         return { html: html, log: KEYLOG };
       },
       guideDoc: function (kind, prog, fmt) {

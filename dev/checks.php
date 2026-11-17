@@ -188,6 +188,17 @@ foreach ( [ 'EVENT_PAGES' => 'event-pages', 'FAQS' => 'credit', 'CREDIT_FACTS' =
 check( 'single-page data is in its section file only', $moved_ok );
 check( 'the student portfolio grid loads the guides (for its art)', strpos( (string) file_get_contents( "$theme/setup.php" ), "'portfolio.students'" ) !== false );
 
+/* Features (1.29.0): every section with a live part has a generator that makes its heading and intro blocks, and the
+   block knows the c attribute on both sides. */
+$feat_php = (string) file_get_contents( "$theme/convert-features.php" );
+$feat_ok  = true;
+foreach ( [ 'home.hero', 'home.week', 'home.dates', 'jobs.board', 'credit.apply', 'events.fair', 'events.season', 'portfolio.guide', 'portfolio.students', 'resume.guide', 'advising.times', 'advising.form', 'pathways.ladder', 'pathways.programs', 'pathways.strip', 'contact.form', 'employers.meet', 'employers.partners', 'community.partners', 'alumni.now', 'alumni.events' ] as $id ) {
+	$feat_ok = $feat_ok && ( strpos( $feat_php, "'$id'" ) !== false || ( strpos( $id, '.guide' ) !== false && strpos( $feat_php, "\$v . '.guide'" ) !== false ) );
+}
+check( 'every section with a live part becomes blocks around a feature', $feat_ok && strpos( $feat_php, "\$split[ \$v . '.next' ]" ) !== false );
+check( 'the section block has the feature attribute (c) in PHP and the editor', strpos( (string) file_get_contents( "$theme/sections.php" ), "'c'   => [" ) !== false && strpos( (string) file_get_contents( "$ROOT/careers-industry/assets/js/editor.js" ), "c: { type: 'boolean', default: false }" ) !== false );
+check( 'new pages are saved slashed (guide steps keep their \\u003c)', strpos( (string) file_get_contents( "$theme/pages.php" ), "'post_content' => wp_slash(" ) !== false );
+
 /* Personal data: every exporter group can also be erased (each group is [ label, export, erase ]). */
 $priv = (string) file_get_contents( "$core/privacy.php" );
 preg_match_all( "/\\\$g\['(cic-[a-z]+)'\] = \[/", $priv, $gm );

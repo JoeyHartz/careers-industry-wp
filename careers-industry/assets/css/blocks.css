@@ -4,7 +4,7 @@
 
 /* ---------- Page content built from blocks ---------- */
 .ci-native { padding-block: 0 clamp(72px, 10vw, 128px); }
-.ci-native > .wp-block-post-content > :first-child:not(.alignfull):not(.is-style-band-navy) { margin-top: clamp(32px, 5vw, 64px); }
+.ci-native > .wp-block-post-content > :first-child:not(.alignfull):not(.is-style-band-navy):not(.ci-hero) { margin-top: clamp(32px, 5vw, 64px); }
 :where(.ci-native, .editor-styles-wrapper) :where(h1, h2, h3, h4):where(:not(.ci-mount *, .ci-sec *)) { font-family: var(--font-display); font-weight: 500; letter-spacing: -.03em; margin: 0; }
 :where(.ci-native, .editor-styles-wrapper) h1:where(:not(.ci-mount *, .ci-sec *)) { font-size: clamp(56px, 8.6vw, 140px); font-weight: 300; line-height: .88; letter-spacing: -.045em; }
 :where(.ci-native, .editor-styles-wrapper) h2:where(:not(.ci-mount *, .ci-sec *)) { font-size: clamp(46px, 5.6vw, 88px); line-height: .92; }
@@ -181,7 +181,7 @@ ul.is-style-checklist { list-style: none; padding: 0; }
 .ci-conv-note { position: fixed; left: 16px; bottom: 16px; z-index: 90; max-width: calc(100vw - 32px); padding: 12px 16px; border: 2px solid var(--ink); background: var(--tint, var(--card)); color: var(--ink); font: 600 14px/1.4 var(--sans); box-shadow: 4px 4px 0 var(--ink); }
 .ci-conv-note a { color: inherit; }
 /* sections bring their own spacing (as on pages made of sections): no extra gap between them, nor after the last */
-.ci-native > .wp-block-post-content > :is(.ci-phead, .is-style-section, .ci-mount, .ci-buttons-row) + :is(.is-style-section, .ci-mount, .ci-buttons-row) { margin-block-start: 0; }
+.ci-native > .wp-block-post-content > :is(.ci-phead, .is-style-section, .ci-mount, .ci-buttons-row, .ci-hero, .ci-dates-head, .ci-strip-label) + :is(.is-style-section, .ci-mount, .ci-buttons-row, .ci-dates-head, .ci-strip-label) { margin-block-start: 0; }
 .ci-native:has(> .wp-block-post-content > :is(.is-style-section, .ci-mount, .ci-buttons-row):last-child) { padding-bottom: 0; }
 
 /* the page heading on a converted page: as the site's own (.phead) */

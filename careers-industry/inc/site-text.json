@@ -843,6 +843,14 @@
    "d": "<p>Write the section’s text here.</p>"
   },
   {
+   "k": "Home|Hero › Finder label",
+   "d": "What are you working on?"
+  },
+  {
+   "k": "Home|Hero › Finder placeholder",
+   "d": "Try “credit”"
+  },
+  {
    "k": "Home|Hero › Eyebrow",
    "d": "Industry Relations &amp; Careers · School of Art &amp; Design · Illinois"
   },
@@ -861,14 +869,6 @@
   {
    "k": "Home|Hero › Intro",
    "d": "Portfolios, resumes, internships and interviews, explained step by step. Know what employers look for, what to do next, and be ready when the right opportunity opens."
-  },
-  {
-   "k": "Home|Hero › Finder label",
-   "d": "What are you working on?"
-  },
-  {
-   "k": "Home|Hero › Finder placeholder",
-   "d": "Try “credit”"
   },
   {
    "k": "Home|This week › Jobs tile link",

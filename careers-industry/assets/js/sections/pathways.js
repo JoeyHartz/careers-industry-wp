@@ -40,7 +40,7 @@
   SECTION('pathways.strip', 'Partner names strip', function () {
     var count = {}; A.OUTCOMES.forEach(function (o) { o[3].forEach(function (g) { g[1].forEach(function (r) { count[r] = (count[r] || 0) + 1; }); }); });
     return (A.PARTNERS.length ? '<div class="wrap" style="padding-top:32px"><p class="eyebrow" style="color:var(--ink)">' + T('Pathways|Partner names strip label', 'Students and alumni have joined') + '</p></div>' + marquee('margin-top:16px', '') : '');
-  });
+  }, { core: function (b, full) { return full(b).replace(/^<div class="wrap" style="padding-top:32px">[\s\S]*?<\/div>/, ''); } });
   SECTION('pathways.buttons', 'Buttons', function () {
     var count = {}; A.OUTCOMES.forEach(function (o) { o[3].forEach(function (g) { g[1].forEach(function (r) { count[r] = (count[r] || 0) + 1; }); }); });
     return '<div class="wrap" style="padding-block:40px 96px;display:flex;flex-wrap:wrap;gap:10px"><a class="btn hot magnetic" href="#jobs">' +

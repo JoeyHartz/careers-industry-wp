@@ -13,16 +13,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 const CI_CONV_FROM = '_ci_conv_from'; // the revision a converted page was converted from
 
-/** Pages that can be converted: published pages made of sections. Pages already converted: [ page, revision id ]. */
+/**
+ * Can this page be converted? A page made of sections, or (1.29.0) a page built from blocks that still holds whole
+ * sections that can now become blocks: a page converted before the live parts became features, say.
+ */
+function ci_conv_can( $post ) {
+	if ( ci_is_section_page( $post ) ) {
+		return true;
+	}
+	return has_block( 'ci/section', $post ) && ! empty( ci_conv_page( $post )['converted'] );
+}
+/** Pages that can be converted (made of sections, or with sections left to convert). Pages already converted. */
 function ci_conv_candidates() {
 	$out = [
 		'todo' => [],
 		'done' => [],
 	];
 	foreach ( get_pages( [ 'post_status' => 'publish,private,draft' ] ) as $p ) {
-		if ( ci_is_section_page( $p ) ) {
+		if ( ci_conv_can( $p ) ) {
 			$out['todo'][] = $p;
-		} elseif ( get_post_meta( $p->ID, CI_CONV_FROM, true ) ) {
+		}
+		if ( get_post_meta( $p->ID, CI_CONV_FROM, true ) ) {
 			$out['done'][] = $p;
 		}
 	}
@@ -61,7 +72,7 @@ add_action(
 		}
 		global $wp_query;
 		$q = get_queried_object();
-		if ( $q instanceof WP_Post && ci_is_section_page( $q ) ) {
+		if ( $q instanceof WP_Post && ci_conv_can( $q ) ) {
 			// this request only: every copy of the page the template draws from (the queried object, the main query's post)
 			$content         = ci_conv_page( $q )['content'];
 			$q->post_content = $content;
@@ -91,8 +102,8 @@ add_action(
 /** Convert a page: save its converted blocks, keeping the version before as a revision. Returns true or an error message. */
 function ci_conv_apply( $post_id ) {
 	$post = get_post( $post_id );
-	if ( ! $post || 'page' !== $post->post_type || ! ci_is_section_page( $post ) ) {
-		return 'This page isn’t made of sections.';
+	if ( ! $post || 'page' !== $post->post_type || ! ci_conv_can( $post ) ) {
+		return 'This page has no sections left to convert.';
 	}
 	if ( ! current_user_can( 'edit_page', $post_id ) ) {
 		return 'You can’t edit this page.';
@@ -209,7 +220,7 @@ function ci_conv_screen() {
 	echo '<p style="max-width:760px">A converted page is edited like any page built from blocks: its headings, text, lists, buttons and cards are ordinary blocks in the design system’s styles, so you can change, move, restyle or remove any of them, and add patterns. Parts that show live information or need a script (the job board, events, forms, guides, the home page’s path…) stay Careers &amp; Industry section blocks, edited in their side panel as before.</p>';
 	echo '<p style="max-width:760px"><strong>Preview</strong> shows the page converted, without saving. <strong>Convert</strong> saves it; the version before is kept, and <strong>Restore</strong> puts it back.</p>';
 	if ( $c['todo'] ) {
-		echo '<h2>Made of sections</h2><table class="widefat striped"><thead><tr><th>Page</th><th>Becomes blocks</th><th>Stays a section</th><th></th></tr></thead><tbody>';
+		echo '<h2>To convert</h2><p style="max-width:760px">Pages made of sections, and pages converted before 1.29.0 whose job board, forms, feeds and lists were left whole: their headings and intros become blocks too, and each live part becomes a feature.</p><table class="widefat striped"><thead><tr><th>Page</th><th>Becomes blocks</th><th>Stays a section</th><th></th></tr></thead><tbody>';
 		foreach ( $c['todo'] as $p ) {
 			$r    = ci_conv_page( $p );
 			$name = fn( $ids ) => esc_html( implode( ', ', array_map( fn( $s ) => $label[ $s ] ?? $s, $ids ) ) ?: '—' );

@@ -300,5 +300,6 @@ function ci_conv_generators_list() {
 		);
 	}
 
-	return $g;
+	// sections with a live part: their heading and intro as blocks, the live part as a feature (convert-features.php)
+	return array_merge( $g, ci_conv_feature_generators() );
 }

@@ -38,6 +38,14 @@ The sample events and job listings in `site.js` are only used when the plugin is
 - The page grid (1.28.1): `theme.json` `wideSize` is `--container` minus its two 48px gutters (1264px), so wide blocks and patterns line up with a section's content. On pages built from blocks, blocks that aren't wide start on that left edge at the 760px content width (`blocks.css`, also in the editor); centred text and groups set to centre or right keep their choice. `18-layout.spec.js` checks the edges at four widths.
 - Only the site's own pages (those with a view) are drawn whole by `site.js`. A page someone makes from sections alone is drawn like any page built from blocks, with each section in its place.
 
+## Features (1.29.0)
+
+- A feature is a `ci/section` block with `c: true`: the section's renderer draws only its live part. For a renderer built with `split()`, that's automatic (in core mode `split()` returns its body). Others pass `{ core: function (b, full) { … } }` as `SECTION`'s fourth argument (the hero's search box, the home dates, the season calendar, the inquiry form, the guides, the partner strip).
+- `inc/convert-features.php` writes each live section's eyebrow, heading and intro as blocks and puts `ci_conv_feature( $b )` (the section block with `c`, its wording, steps and layouts kept) where the live part goes. `ci_conv_feature_framing()` records which wording each generator turned into blocks; the editor leaves those out of the feature's Wording panel (`CI_ED.featureFraming`).
+- A feature that draws nothing (an empty list) hides the `is-style-section` group around it (site.js `mountSection()`).
+- Pages made of sections and the converter's whole sections are unchanged: they draw the full renderer.
+- Pages are created with `wp_slash()`: WordPress unslashes saved content, which turned the guide steps' `\u003c` into `u003c`. A one-time repair (`ci_fix_unslashed_steps()`, option `ci_steps_slash_v`) puts the backslashes back in stored guide steps.
+
 ## Page snapshots
 
 `inc/snapshot.php`. A capture opens the page with `?ci_snapshot=<nonce>`; `site.js` posts what it drew (the whole `<main>`, or each section's place on a page built from blocks, as `mounts`). It's printed only while it matches the page (`ci_snapshot_sig()`).

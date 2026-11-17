@@ -5,6 +5,14 @@
   'use strict';
   var HN = A.HN, SECTION = A.SECTION, T = A.T, countdownDays = A.countdownDays, esc = A.esc, marquee = A.marquee;
 
+  // the search box under the hero's heading: the live part of the hero (a feature on a page built from blocks)
+  function homeFinder() {
+    return '<div class="finder"><label for="home-find">' +
+      T('Home|Hero › Finder label', 'What are you working on?') +
+      '</label><div class="find-field"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="home-find" type="text" autocomplete="off" placeholder="' +
+      T('Home|Hero › Finder placeholder', 'Try “credit”') +
+      '"></div><div class="find-chips" id="home-chips"></div></div>';
+  }
   SECTION('home.hero', 'Hero', function () {
     return '<section class="wrap hero"><p class="eyebrow">' +
       T('Home|Hero › Eyebrow', 'Industry Relations &amp; Careers · School of Art &amp; Design · Illinois') +
@@ -19,12 +27,8 @@
       '<div class="hero-foot"><p class="lede">' +
       T('Home|Hero › Intro', 'Portfolios, resumes, internships and interviews, explained step by step. Know what employers look for, what to do next, and be ready when the right opportunity opens.') +
       '</p>' +
-      '<div class="finder"><label for="home-find">' +
-      T('Home|Hero › Finder label', 'What are you working on?') +
-      '</label><div class="find-field"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="home-find" type="text" autocomplete="off" placeholder="' +
-      T('Home|Hero › Finder placeholder', 'Try “credit”') +
-      '"></div><div class="find-chips" id="home-chips"></div></div></div></section>';
-  });
+      homeFinder() + '</div></section>';
+  }, { core: function () { return '<div class="ci-core">' + homeFinder() + '</div>'; } });
   SECTION('home.week', 'This week', function () {
     var nx = A.upcoming[0];
     return '<section class="wrap" aria-label="This week"><div class="now" data-reveal>' +
@@ -90,7 +94,7 @@
       '</h2></div><div class="arrows"><button type="button" data-action="scroll-dates" data-dir="-1" aria-label="Earlier dates">←</button><button type="button" data-action="scroll-dates" data-dir="1" aria-label="Later dates">→</button></div></div><div class="scroller" id="scroller">' +
       (dcards || '<p class="muted" style="padding:24px clamp(16px,4vw,56px)">' + T('Home|Dates › When there are no dates', 'New dates are added through the year.') + ' <a class="link" href="#events">' + T('Home|Dates › Calendar link', 'See the calendar') + '</a></p>') +
       '</div></section>';
-  });
+  }, { core: function (b, full) { return full(b).replace(/<div><p class="eyebrow">[\s\S]*?<\/h2><\/div>/, '<div></div>').replace('<section class="dates"', '<section class="dates ci-core-dates"'); } });
   SECTION('home.start', 'Start here', function () {
     return '<section class="wrap start" aria-labelledby="start-h"><h2 id="start-h" data-reveal>' +
       T('Home|Start here › Heading', 'Start <i>here.</i>') +

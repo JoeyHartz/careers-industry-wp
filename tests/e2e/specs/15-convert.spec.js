@@ -36,18 +36,22 @@ async function adminForm(page, label) {
 
 test.describe.configure({ mode: 'serial' }); // converting changes the pages the other tests read
 
-test('every page converts to valid blocks, with its live parts kept as sections', async ({ page, request }) => {
+// sections still drawn whole on a converted page: the animated and drawn ones, until they become blocks too
+const STILL_WHOLE = ['home.strip', 'home.path', 'home.partners', 'events.expo', 'partners.ways', 'partners.studios', 'expo.banner', 'expo.day', 'community.example', 'exhibitions.expect', 'reviews.expect'];
+
+test('every page converts to valid blocks, with its live parts as features', async ({ page, request }) => {
   await login(page, 'admin');
   const all = {};
   for (const v of VIEWS) all[v] = await conv(request, v);
-  // the parts that are only wording become blocks; the job board, forms, events and guides stay sections
-  expect(all.credit.converted).toEqual(expect.arrayContaining(['credit.head', 'credit.glance', 'credit.steps', 'credit.count', 'credit.faq']));
-  expect(all.credit.kept).toEqual(['credit.apply']);
-  expect(all.jobs.kept).toEqual(['jobs.board']);
-  expect(all.contact.kept).toEqual(['contact.form']);
-  // kept sections keep their numbers (2.2 between 2.1 and 2.3)
-  expect(all.credit.content).toContain('"s":"credit.apply"');
-  expect(all.credit.content).toMatch(/"num":"2\.2"/);
+  // everything becomes blocks (1.29.0): a section's heading and intro too, around its live part (a feature: the
+  // section block with c, drawing only that part)
+  expect(all.credit.converted).toEqual(expect.arrayContaining(['credit.head', 'credit.glance', 'credit.steps', 'credit.apply', 'credit.count', 'credit.faq']));
+  for (const v of VIEWS) expect(all[v].kept.filter((s) => !STILL_WHOLE.includes(s)), v).toEqual([]);
+  expect(all.credit.content).toContain('<!-- wp:ci/section {"s":"credit.apply","c":true} /-->');
+  expect(all.jobs.content).toContain('"s":"jobs.board","c":true');
+  expect(all.contact.content).toContain('"s":"contact.form","c":true');
+  // the feature's number is its heading's eyebrow, a block (2.2 between 2.1 and 2.3)
+  expect(all.credit.content).toMatch(/is-style-eyebrow">2\.2<\/p>[\s\S]*?Can I <i>apply\?<\/i>[\s\S]*?"s":"credit\.apply","c":true/);
   await page.goto('/wp-admin/post-new.php?post_type=page');
   await page.waitForFunction(() => window.wp && wp.blocks && wp.blocks.getBlockType('ci/section') && wp.blocks.getBlockTypes().length > 50);
   const bad = await page.evaluate((all) => {
@@ -99,8 +103,9 @@ test('a converted page looks like the original and its live parts work; Restore 
     expect(now.h2.map((x) => x[0])).toEqual(live.h2.map((x) => x[0]));
     now.h2.forEach((x, i) => expect(Math.abs(x[1] - live.h2[i][1]), x[0]).toBeLessThanOrEqual(12));
     expect(Math.abs(now.end - live.end)).toBeLessThanOrEqual(12);
-    // the kept section is numbered as before and still works
-    await expect(v.locator('[data-ci-sec="credit.apply"] .eyebrow').first()).toHaveText('2.2');
+    // the eligibility checker is a feature beside its heading blocks, numbered as before, and still works
+    await expect(v.locator('.wp-block-columns:has([data-ci-sec="credit.apply"]) .is-style-eyebrow')).toHaveText('2.2');
+    await expect(v.locator('[data-ci-sec="credit.apply"] h2')).toHaveCount(0);
     await v.locator('[data-elig="0"]').check({ force: true });
     await v.locator('[data-elig="1"]').check({ force: true });
     await v.locator('[data-elig="2"]').check({ force: true });
@@ -174,8 +179,10 @@ test('converting every page: each looks like it did, without errors; Restore all
       await expect(v.locator('#view.ci-native'), view).toHaveCount(1);
       const now = await layout(v);
       expect(now.h2.map((x) => x[0]), view).toEqual(before[view].h2.map((x) => x[0]));
-      now.h2.forEach((x, i) => expect(Math.abs(x[1] - before[view].h2[i][1]), view + ': ' + x[0]).toBeLessThanOrEqual(16));
-      expect(Math.abs(now.end - before[view].end), view + ' length').toBeLessThanOrEqual(16);
+      // (the events calendar's audience filter sits above its list now, with the feature, not beside the heading)
+      const give = view === 'events' ? 60 : 16;
+      now.h2.forEach((x, i) => expect(Math.abs(x[1] - before[view].h2[i][1]), view + ': ' + x[0]).toBeLessThanOrEqual(give));
+      expect(Math.abs(now.end - before[view].end), view + ' length').toBeLessThanOrEqual(give);
       expect(await axe(v), view + ' (light)').toEqual([]);
     }
     expect(errors).toEqual([]);

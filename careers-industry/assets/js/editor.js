@@ -222,9 +222,9 @@
     var openGE = function () { loadGuideEditor(function () { geErr[1](false); ge[1](true); }, function () { geErr[1](true); }); };
     var page = SECS[s] ? (SECS[s].page === 'any' ? info.view : SECS[s].page) : info.view;
     var out = useMemo(function () {
-      try { return lib(t, { view: page, page: { raw: info.title || '' }, mark: !RO, bodyOnly: !!a.h }).render(s, { page: page, num: info.num, fix: a.num || '', slot: !!guide }); }
+      try { return lib(t, { view: page, page: { raw: info.title || '' }, mark: !RO, bodyOnly: !!a.h }).render(s, { page: page, num: info.num, fix: a.num || '', slot: !!guide, core: !!a.c }); }
       catch (e) { return { html: '<p class="ci-ed-err">This section couldn’t be drawn: ' + String(e.message).replace(/</g, '&lt;') + '</p>', log: [] }; }
-    }, [s, JSON.stringify(t), info.num, info.title, page, !!a.h, a.num]);
+    }, [s, JSON.stringify(t), info.num, info.title, page, !!a.h, a.num, !!a.c]);
     // The newest wording, read at the moment of each change. Typing on the page doesn't redraw the section (that keeps
     // the caret), so its handlers can outlive the render they were made in; building a change from that render's
     // wording would quietly undo every other change made since (1.17.4).
@@ -267,11 +267,13 @@
     var k2 = useKey(doc.html + P + fmt + JSON.stringify(lay), skip);
     useLive(docRef, doc.html, doc.log, { t: t }, onEdit, [k2]);
 
-    var fields = useMemo(function () { return RO ? [] : keysFor(s).filter(function (f) { return guide !== 'portfolio' || f.k.indexOf('Portfolio guide|Example pages') !== 0; }); }, [s]);
+    var framed = a.c ? ((ED.featureFraming || {})[s] || []) : []; // a feature's heading and intro are blocks now
+    var fields = useMemo(function () { return RO ? [] : keysFor(s).filter(function (f) { return (guide !== 'portfolio' || f.k.indexOf('Portfolio guide|Example pages') !== 0) && framed.indexOf(f.k) < 0; }); }, [s, !!a.c]);
     var inspector = el(BE.InspectorControls, null,
       el(C.PanelBody, { title: 'Section', initialOpen: true },
         el('p', { className: 'ci-pf-d' }, RO ? secTitle(s) + '. Everything in it (wording, the example resume, steps, callouts and layout) is edited in one window.' : guide === 'portfolio' ? secTitle(s) + '. Edit the steps here and on the page; the example pages’ text, pictures and layout are edited in Edit layouts.' : secTitle(s) + '. Click any text on the page to change it. Lists, links and text that only shows sometimes are below.'),
-        guide ? null : el(C.ToggleControl, { label: 'Show its heading', help: a.h ? 'Hidden: put your own heading blocks above it.' : 'The label and heading on the left. Turn off to use your own heading blocks above it.', checked: !a.h, onChange: function (v) { p.setAttributes({ h: !v }); }, __nextHasNoMarginBottom: true }),
+        a.c ? el('p', { className: 'ci-pf-d' }, 'A feature: the live part of ' + secTitle(s) + '. Its heading and intro are ordinary blocks around it, edited and removed like any other.') : null,
+        guide || a.c ? null : el(C.ToggleControl, { label: 'Show its heading', help: a.h ? 'Hidden: put your own heading blocks above it.' : 'The label and heading on the left. Turn off to use your own heading blocks above it.', checked: !a.h, onChange: function (v) { p.setAttributes({ h: !v }); }, __nextHasNoMarginBottom: true }),
         guide ? el(C.SelectControl, { label: 'Example shown', value: P, options: progs.map(function (x) { return { label: strip(x[1]), value: x[0] }; }), onChange: function (v) { ps[1](v); }, __nextHasNoMarginBottom: true }) : null,
         guide === 'portfolio' ? el(C.SelectControl, { label: 'Format', value: fmt, options: [{ label: 'Website', value: 'web' }, { label: 'PDF', value: 'pdf' }], onChange: function (v) { fs[1](v); }, __nextHasNoMarginBottom: true }) : null),
       RO ? el(C.PanelBody, { title: 'Resume guide', initialOpen: true },
@@ -958,12 +960,12 @@
   reg('ci/section', {
     apiVersion: 3, title: 'Careers & Industry section', category: 'careers-industry', icon: 'layout',
     description: 'A section of the site, drawn with the site’s design. Click its text to edit it.',
-    attributes: { s: { type: 'string', default: 'any.text' }, t: { type: 'object', default: {} }, l: { type: 'object', default: {} }, h: { type: 'boolean', default: false }, num: { type: 'string', default: '' } },
+    attributes: { s: { type: 'string', default: 'any.text' }, t: { type: 'object', default: {} }, l: { type: 'object', default: {} }, h: { type: 'boolean', default: false }, num: { type: 'string', default: '' }, c: { type: 'boolean', default: false } },
     supports: { html: false, reusable: false, customClassName: false, className: false },
     variations: META.sections.map(function (x) {
       return { name: x.id, title: secTitle(x.id), description: x.page === 'any' ? 'Eyebrow, heading, text and an optional button.' : 'From the ' + (PAGE_NAMES[x.page] || x.page) + ' page.', attributes: { s: x.id }, isActive: ['s'], scope: ['inserter'], isDefault: x.id === 'any.text', keywords: [x.page, PAGE_NAMES[x.page] || ''] };
     }),
-    __experimentalLabel: function (a) { return secTitle(a.s); },
+    __experimentalLabel: function (a) { return secTitle(a.s) + (a.c ? ' (feature)' : ''); },
     edit: SectionEdit,
     save: function () { return el(BE.InnerBlocks.Content); }
   });
