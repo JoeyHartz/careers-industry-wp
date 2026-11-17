@@ -47,6 +47,7 @@
 /* ---------- Text (core/paragraph) ---------- */
 p.is-style-eyebrow { font: 700 13px/1.3 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ci-accent, var(--orange-ink)); }
 p.is-style-lede { font-size: 20px; line-height: 1.55; color: var(--slate); max-width: var(--measure); }
+p.is-style-lede.has-text-align-center { margin-inline: auto !important; } /* a centred lede is centred as a whole, not just its lines */
 p.is-style-muted { color: var(--slate); }
 p.is-style-small { font-size: 14px; }
 p.is-style-big-number { font: 300 clamp(56px, 6vw, 92px)/.9 var(--serif); letter-spacing: -.05em; color: var(--ci-accent, var(--orange-ink)); }
@@ -144,6 +145,8 @@ ul.is-style-checklist { list-style: none; padding: 0; }
 /* ---------- The editor canvas lays pages out as the site does ---------- */
 .editor-styles-wrapper .is-root-container.wp-block-post-content { padding-inline: var(--wp--style--root--padding-left); padding-block: 32px 96px; }
 .editor-styles-wrapper .is-root-container.wp-block-post-content > :where(:not(.alignwide):not(.alignfull)) { max-width: var(--wp--style--global--content-size); margin-inline: auto; }
+/* as on the page (1.28.1): blocks that aren't wide start on the wide left edge, unless centred */
+.editor-styles-wrapper .is-root-container.wp-block-post-content.block-editor-block-list__layout > :where(:not(.alignwide, .alignfull, [data-type="ci/section"], .has-text-align-center, .has-text-align-right, .is-content-justification-center, .is-content-justification-right)) { margin-left: max(0px, calc((100% - var(--wp--style--global--wide-size)) / 2)) !important; margin-right: auto !important; }
 .editor-styles-wrapper .is-root-container.wp-block-post-content > .alignwide { max-width: var(--wp--style--global--wide-size); margin-inline: auto; }
 .editor-styles-wrapper .is-root-container.wp-block-post-content > .alignfull { max-width: none; margin-inline: calc(var(--wp--style--root--padding-left) * -1); }
 /* a page with its own Title block (the Page heading pattern) doesn't need WordPress's title field above it */
@@ -153,6 +156,10 @@ ul.is-style-checklist { list-style: none; padding: 0; }
 /* a section brings its own width and gutters, so its place spans the page */
 .ci-native .wp-block-post-content > .ci-mount { max-width: none !important; margin-inline: calc(var(--wp--style--root--padding-left) * -1) !important; }
 .editor-styles-wrapper .is-root-container.wp-block-post-content > .wp-block[data-type="ci/section"] { max-width: none; margin-inline: calc(var(--wp--style--root--padding-left) * -1); }
+/* One page grid (1.28.1): wide blocks are as wide as a section's content (theme.json wideSize = --container minus its
+   two gutters), and blocks that aren't wide start on that same left edge instead of being centred, keeping the
+   content width (760px) so lines stay readable. A group set to centre or right justification keeps its choice. */
+.ci-native :is(.wp-block-post-content, .alignfull, .alignwide).is-layout-constrained:not(.is-content-justification-center):not(.is-content-justification-right) > :where(:not(.alignwide, .alignfull, .ci-mount, .ci-phead, .has-text-align-center, .has-text-align-right, .is-content-justification-center, .is-content-justification-right)) { margin-left: max(0px, calc((100% - var(--wp--style--global--wide-size)) / 2)) !important; margin-right: auto !important; }
 .split.ci-body-only { padding-top: 24px; }
 .split.ci-body-only > .body { flex-basis: 100%; }
 /* "Show its heading" off: every section's left-hand label and heading are left out, whatever its layout */
