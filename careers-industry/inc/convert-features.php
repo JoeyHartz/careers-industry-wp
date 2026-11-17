@@ -138,3 +138,46 @@ add_filter(
 		return $d;
 	}
 );
+
+/**
+ * The features offered in the block inserter (1.31.0): [ id, name, what it shows ]. Whole sections aren't offered any
+ * more; their patterns are (inc/section-patterns.php), with the feature where the live part goes.
+ */
+function ci_feature_list() {
+	$f = [
+		[ 'jobs.board', 'Job board', 'The open roles feed, with its filters and search.' ],
+		[ 'home.hero', 'Job finder', 'The search box that suggests pages and roles as you type.' ],
+		[ 'home.week', 'This week', 'Tiles with the newest roles, the next event and the Expo.' ],
+		[ 'home.dates', 'Upcoming dates', 'The next events as cards you scroll through.' ],
+		[ 'events.season', 'Event calendar', 'Every upcoming event, with the audience filter.' ],
+		[ 'events.fair', 'Fair countdown', 'The spring fair with its countdown and tabs for students and partners.' ],
+		[ 'credit.apply', 'Eligibility check', 'Checkboxes that tell a student whether they can apply for credit.' ],
+		[ 'advising.times', 'Advising times', 'Open advising times to pick from.' ],
+		[ 'advising.form', 'Advising booking form', 'The form that books the picked time.' ],
+		[ 'contact.form', 'Inquiry form', 'The contact form, with its interest choices.' ],
+		[ 'resume.guide', 'Resume guide', 'The step-by-step resume guide.' ],
+		[ 'portfolio.guide', 'Portfolio guide', 'The step-by-step portfolio guide.' ],
+		[ 'portfolio.students', 'Student portfolios', 'Student portfolios from Careers & Industry content, with the program filter.' ],
+		[ 'pathways.ladder', 'Role search', 'The career ladder and the role and industry search.' ],
+		[ 'pathways.programs', 'Programs and roles', 'Each program’s roles and industries (filtered by the role search).' ],
+		[ 'pathways.strip', 'Partner strip', 'Partner names moving across the page.' ],
+		[ 'home.strip', 'Partner strip (with label)', 'Partner names moving across the page, with its label.' ],
+		[ 'employers.meet', 'Program cards', 'The programs employers can recruit from.' ],
+		[ 'employers.partners', 'Employer logos', 'Employers from Careers & Industry content.' ],
+		[ 'community.partners', 'Community partner logos', 'Community partners from Careers & Industry content.' ],
+		[ 'alumni.now', 'Alumni cards', 'Alumni from Careers & Industry content.' ],
+		[ 'alumni.events', 'Alumni events', 'Upcoming events for alumni.' ],
+	];
+	foreach ( CI_EVENT_VIEWS as $v => $name ) {
+		$f[] = [ $v . '.next', 'Next event: ' . $name, 'The next ' . strtolower( $name ) . ' date.' ];
+		$f[] = [ $v . '.dates', 'Event dates: ' . $name, 'Every ' . strtolower( $name ) . ' date this season.' ];
+	}
+	return $f;
+}
+add_filter(
+	'ci_editor_data',
+	function ( $d ) {
+		$d['features'] = ci_feature_list();
+		return $d;
+	}
+);

@@ -47,6 +47,12 @@ The sample events and job listings in `site.js` are only used when the plugin is
 - `inc/convert-drawn.php` (1.30.0) writes the animated and drawn sections as plain blocks: `ci_b_img()` (the patterns' placeholder image), `ci_conv_projects()`, `ci_conv_ways()`. After it, the converter keeps no whole sections: every section is blocks, with features for live parts.
 - Pages are created with `wp_slash()`: WordPress unslashes saved content, which turned the guide steps' `\u003c` into `u003c`. A one-time repair (`ci_fix_unslashed_steps()`, option `ci_steps_slash_v`) puts the backslashes back in stored guide steps.
 
+## Section patterns and the inserter (1.31.0)
+
+- `inc/section-patterns.php` registers a pattern per section (`careers-industry/section-<page>-<id>`) from the converter's generators with the original wording (`ci_pat_wording()`), in a category per page. Built only for the editor and REST requests, and kept in a transient until the theme version, `site-text.json` or the file changes.
+- The inserter offers the features in `ci_feature_list()` (`inc/convert-features.php`, passed as `CI_ED.features`): variations with `{ s, c: true }`. The whole-section variations stay registered with an empty scope, so whole sections already on pages still show and edit.
+- Fresh sites still start with pages made of sections (the original design, and the reference the tests and the converter compare against); **Convert all** on Appearance › Convert pages turns them into blocks.
+
 ## Page snapshots
 
 `inc/snapshot.php`. A capture opens the page with `?ci_snapshot=<nonce>`; `site.js` posts what it drew (the whole `<main>`, or each section's place on a page built from blocks, as `mounts`). It's printed only while it matches the page (`ci_snapshot_sig()`).
