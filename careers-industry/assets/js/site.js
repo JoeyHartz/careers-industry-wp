@@ -43,7 +43,8 @@ window.CI_SITE = function (CI_IN) {
   function raw(k, d) { return Object.prototype.hasOwnProperty.call(TXO, k) && TXO[k] != null ? TXO[k] : d; }
   /* In the editor, text comes back wrapped in invisible markers so the block can make it editable in place. */
   var KEYLOG = [], MK = '\uE000', MM = '\uE001', ME_ = '\uE002';
-  function mark(s, k, path, d) { if (!EDIT || !CI.mark) return s; KEYLOG.push({ k: k, path: path, d: d }); return MK + (KEYLOG.length - 1) + MM + s + ME_; }
+  // wording shown here from another page (CI.lock) is edited on that page, so it isn't made editable here
+  function mark(s, k, path, d) { if (!EDIT || !CI.mark || (CI.lock && CI.lock[k])) return s; KEYLOG.push({ k: k, path: path, d: d }); return MK + (KEYLOG.length - 1) + MM + s + ME_; }
   var isCode = function (s) { return /^[a-z0-9_#.\-]{0,14}$/.test(s) && !/^\d{2,}$/.test(s); }; // years and other numbers are wording
   function markDeep(v, k, path, d) {
     if (typeof v === 'string') return isCode(v) ? v : mark(v, k, path, d);
@@ -51,6 +52,8 @@ window.CI_SITE = function (CI_IN) {
     if (v && typeof v === 'object') { var o = {}; Object.keys(v).forEach(function (x) { o[x] = markDeep(v[x], k, path.concat(x), d); }); return o; }
     return v;
   }
+  /* Fills {name} placeholders in a message, e.g. 'Saved {count}' with { count: 3 }. */
+  function fill(s, v) { return String(s).replace(/\{(\w+)\}/g, function (m, k) { return Object.prototype.hasOwnProperty.call(v, k) ? v[k] : m; }); }
   function T(k, d) { var v = raw(k, d); return typeof v === 'string' ? mark(v, k, null, d) : d; }
   function TR(k, d) { var v = raw(k, d); return typeof v === 'string' ? v : d; }
   function TD(k, d) { var v = raw(k, d); v = (Array.isArray(d) ? Array.isArray(v) : typeof v === typeof d) ? v : d; return EDIT && CI.mark ? markDeep(v, k, [], d) : v; }
@@ -167,13 +170,6 @@ window.CI_SITE = function (CI_IN) {
     ['I’m a graduate student. What’s different?', 'Notify your Graduate Coordinator or Academic Advisor and use the Graduate Internship Study Form. If your instructor isn’t a member of the Graduate College, you’ll also need a faculty member who can submit your final grade.'],
     ['Does my program have its own requirements?', 'It may. Programs can add internal procedures and use their own rubrics alongside these school-wide steps.']
   ], ['Question', 'Answer']);
-  var GUIDES = [
-    ['Graphic Design', 'GD', ['Lead with 3–5 deep case studies', 'Show process: research, sketches, iterations', 'Include one systems or identity project']],
-    ['Industrial Design', 'ID', ['Show sketching and physical prototypes', 'Explain the user problem and constraints', 'Include CAD, CMF, and final renders']]
-  ];
-  var RESUME = ['One page, in a typeface you’d design with', 'Link to your portfolio at the top', 'Tools and fabrication skills grouped clearly', 'Studio projects listed as experience', 'Awards, exhibitions, and publications', 'Exported as PDF with a clear filename'];
-  var ADVISORS = TD('Career advising|Advisers (not shown)', [['FAA Career Services', 'Resumes, job search strategy, offers and negotiation'], ['Design career liaison', 'Discipline-specific advice from program faculty'], ['Portfolio review', '30-minute review with faculty or a visiting designer']], ['Name', 'Topics']);
-  var TIMES = ['10:00 am', '11:30 am', '1:00 pm', '2:30 pm', '4:00 pm'];
   var OUTCOMES = (SITE && SITE.pathways && SITE.pathways.some(function (o) { return o[3].length; })) ? SITE.pathways.filter(function (o) { return o[3].length || o[4].length; }) : [['Graphic Design', 'BFA', ['Brand designer', 'UX/UI designer', 'Art director', 'Motion designer'], [['Brand & identity', ['Brand designer', 'Visual identity designer', 'Brand identity designer', 'Brand strategist', 'Brand experience designer', 'Packaging designer', 'Brand marketing designer']], ['Advertising & marketing', ['Graphic designer', 'Junior art director', 'Art director', 'Creative director', 'Marketing designer', 'Campaign designer', 'Social media designer', 'Email designer', 'Presentation designer', 'Copywriter and designer']], ['Digital, UI/UX & product', ['UI designer', 'UX designer', 'Product designer', 'Visual designer', 'Interaction designer', 'Web designer', 'Design systems designer', 'Accessibility designer', 'UX researcher']], ['Editorial & publishing', ['Editorial designer', 'Publication designer', 'Book designer', 'Book cover designer', 'Magazine designer', 'Layout designer', 'Newsroom graphics designer']], ['Type & lettering', ['Type designer', 'Lettering artist', 'Typographer', 'Font production designer']], ['Motion, film & media', ['Motion designer', 'Motion graphics artist', 'Animator', 'Title designer', 'Broadcast designer', 'Video editor', '3D artist']], ['Environmental & experiential', ['Environmental graphic designer', 'Wayfinding designer', 'Exhibit designer', 'Signage designer', 'Experiential designer', 'Retail and visual merchandising designer', 'Event designer']], ['Illustration & information', ['Illustrator', 'Information designer', 'Data visualization designer', 'Infographic designer', 'Icon designer', 'Map designer']], ['Production & print', ['Production artist', 'Prepress specialist', 'Print production manager', 'Packaging production artist', 'Digital production designer']], ['Leadership & independent work', ['Senior designer', 'Design lead', 'Design manager', 'Design director', 'Creative operations manager', 'Design strategist', 'Freelance designer', 'Studio founder', 'Design educator']]], ['Branding and design agencies', 'Advertising agencies', 'In-house corporate design teams', 'Tech and software', 'Publishing', 'News and journalism', 'Film, TV and streaming', 'Video games', 'Music and live events', 'Consumer packaged goods', 'Food and beverage', 'Retail and e-commerce', 'Fashion and beauty', 'Sports and athletics', 'Healthcare and pharma', 'Financial services', 'Higher education', 'Nonprofits and cultural organizations', 'Museums and exhibitions', 'Government and civic services', 'Architecture and real estate', 'Hospitality and travel', 'Print and packaging production', 'Freelance and independent studios']], ['Industrial Design', 'BFA', ['Product designer', 'CMF designer', 'Design researcher', 'Medical device designer'], [['Product design', ['Industrial designer', 'Product designer', 'Consumer product designer', 'Housewares designer', 'Furniture designer', 'Lighting designer', 'Toy designer', 'Sporting goods designer', 'Consumer electronics designer', 'Structural packaging designer', 'Packaging designer']], ['Soft goods & footwear', ['Footwear designer', 'Soft goods designer', 'Bag and accessories designer', 'Outdoor gear designer', 'Technical designer', 'Apparel product developer']], ['CMF & trends', ['CMF designer', 'Color and materials designer', 'Trend forecaster', 'Materials specialist', 'Textile designer', 'Finish and surface designer']], ['Engineering & manufacturing', ['Design engineer', 'CAD designer', 'Mechanical designer', 'Product development engineer', 'Product developer', 'Sourcing and development specialist', 'Prototyping specialist', 'Model maker']], ['Visualization', ['3D visualization artist', 'Rendering specialist', 'Concept artist', 'Digital sculptor', '3D artist']], ['Transportation & mobility', ['Transportation designer', 'Automotive exterior designer', 'Automotive interior designer', 'Clay modeler', 'Micromobility designer', 'Aircraft interior designer']], ['Medical, health & accessibility', ['Medical device designer', 'Human factors specialist', 'Ergonomics specialist', 'Assistive technology designer', 'Healthcare experience designer']], ['Research & strategy', ['Design researcher', 'UX researcher', 'Design strategist', 'Innovation consultant', 'Service designer', 'Product strategist']], ['Digital & interaction', ['UX designer', 'UI designer', 'Interaction designer', 'AR and VR designer', 'Connected product designer']], ['Spaces & experiences', ['Exhibit designer', 'Retail fixture designer', 'Point-of-purchase display designer', 'Experiential designer', 'Set and prop designer', 'Environmental designer']], ['Leadership & independent work', ['Senior industrial designer', 'Lead designer', 'Design manager', 'Design director', 'Product manager', 'Creative director', 'Freelance designer', 'Studio founder', 'Design educator']]], ['Consumer products', 'Housewares and kitchen appliances', 'Consumer electronics', 'Smart home and connected devices', 'Furniture and interiors', 'Lighting', 'Toys and juvenile products', 'Sporting goods and outdoor', 'Footwear and apparel', 'Bags and accessories', 'Beauty and personal care', 'Pet products', 'Medical devices and healthcare', 'Automotive and transportation', 'Aerospace and aviation', 'Agriculture and heavy equipment', 'Industrial and commercial equipment', 'Tools and hardware', 'Packaging', 'Retail fixtures and displays', 'Exhibits and museums', 'Design and innovation consultancies', 'Contract manufacturing and product development', 'Materials and plastics suppliers', 'Freelance and independent studios']]];
   var PARTNERS = SITE ? SITE.employers.filter(function (p) { return p.marquee; }).map(function (p) { return p.name; }) : ['MillerKnoll', 'TricorBraun', 'Fortune Brands Innovations', 'Wilson Sporting Goods', 'Innovative Marketing Solutions'];
   var EMPLOYERS = SITE ? SITE.employers : [], COMMUNITY = SITE ? SITE.community : [], ALUMNI = SITE ? SITE.alumni : [];
@@ -224,8 +220,8 @@ window.CI_SITE = function (CI_IN) {
   /* ================= STATE ================= */
   var S = {
     prog: 'all', level: 'all', region: 'all', jq: '', savedOnly: false, page: 1, per: 25,
-    saved: store.get('ci-saved-roles-v2', []), remind: store.get('ci-remind', []), resume: store.get('ci-resume', []), rg: 0, rgEx: 0, rgProg: store.get('ci-rg-prog', 'id'), pgFmt: store.get('ci-pg-fmt', 'web'), pgType: store.get('ci-pg-type', null), xyz: store.get('ci-xyz', ['', '', '']),
-    evAud: 'All', fairTab: 'students', pfTab: 0, faq: 0, elig: [false, false, false],
+    saved: store.get('ci-saved-roles-v2', []), remind: store.get('ci-remind', []), rg: 0, rgEx: 0, rgProg: store.get('ci-rg-prog', 'id'), pgFmt: store.get('ci-pg-fmt', 'web'), pgType: store.get('ci-pg-type', null), xyz: store.get('ci-xyz', ['', '', '']),
+    evAud: 'All', fairTab: 'students', faq: 0, elig: [false, false, false],
     advisor: 0, week: 0, slot: null, booked: null, interest: 'Recruiting', sent: null
   };
   /* Accounts (Core plugin): signed-in people keep saved roles, tracked applications and event sign-ups on their account. */
@@ -237,7 +233,7 @@ window.CI_SITE = function (CI_IN) {
     store.set('ci-saved-roles-v2', S.saved);
     ME.signups = ME.signups || {}; ME.tracked = ME.tracked || [];
   }
-  function syncSaved() { if (ME) api('me/saved', { method: 'POST', body: { saved: S.saved } }).catch(function () { toast('Couldn’t save to your account. Try again.'); }); }
+  function syncSaved() { if (ME) api('me/saved', { method: 'POST', body: { saved: S.saved } }).catch(function () { toast(TR('Messages|Saved jobs › Couldn’t save', 'Couldn’t save to your account. Try again.')); }); }
   function signinHref() { return (ACCT.signin || '#') + ((ACCT.signin || '').indexOf('?') > -1 ? '&' : '?') + 'to=' + encodeURIComponent(location.href); }
   function trackHref(key) { var id = ME && ME.trackedIds ? ME.trackedIds[key] : ''; return (ACCT.account || '') + (id ? '#app-' + id : '#apps'); }
   function trackBtn(j, id) { var on = ME && ME.tracked.indexOf(j.key) > -1; return on ? '<a class="btn" href="' + esc(trackHref(j.key)) + '" title="See it in your application tracker">Tracking ✓</a>' : '<button class="btn" type="button" data-action="track" data-id="' + id + '">Track application</button>'; }
@@ -246,15 +242,15 @@ window.CI_SITE = function (CI_IN) {
     if (btn) btn.disabled = true;
     api('me').then(function (d) {
       var apps = d.apps || [];
-      if (apps.some(function (a) { return a.key === j.key; })) { toast('Already in your tracker.'); return; }
+      if (apps.some(function (a) { return a.key === j.key; })) { toast(TR('Messages|Tracker › Already there', 'Already in your tracker.')); return; }
       var nid = 'a' + Date.now().toString(36);
       apps.unshift({ id: nid, key: j.key, title: j.title, company: j.company, link: j.link || '', stage: 'applied', date: isoDay(0), notes: '' });
       return api('me/apps', { method: 'POST', body: { apps: apps } }).then(function () {
         ME.tracked.push(j.key); ME.trackedIds = ME.trackedIds || {}; ME.trackedIds[j.key] = nid;
         if (btn) btn.outerHTML = trackBtn(j, btn.dataset.id);
-        toast('<b>Added to your tracker.</b> <a href="' + esc(trackHref(j.key)) + '">See it</a>');
+        toast(TR('Messages|Tracker › Added', '<b>Added to your tracker.</b>') + ' <a href="' + esc(trackHref(j.key)) + '">' + TR('Messages|Tracker › See it', 'See it') + '</a>');
       });
-    }).catch(function (e) { if (btn) btn.disabled = false; toast(esc(e.message || 'Couldn’t add it. Try again.')); });
+    }).catch(function (e) { if (btn) btn.disabled = false; toast(esc(e.message || TR('Messages|Tracker › Couldn’t add', 'Couldn’t add it. Try again.'))); });
   }
   function evSignupKey(e) { return e.ekey + ':' + e.ts; }
   function evSignup(e, cls) {
@@ -274,11 +270,11 @@ window.CI_SITE = function (CI_IN) {
     api('signups', { method: 'POST', body: { key: key, ts: ts, cancel: !!st } }).then(function (d) {
       ME.signups = d.signups || {};
       var now = ME.signups[k];
-      toast(st ? 'Sign-up cancelled.' : now === 'waitlist' ? '<b>You’re on the waitlist.</b> We’ll email you if a spot opens.' : '<b>You’re signed up.</b> A confirmation is on its way to your email.');
+      toast(st ? TR('Messages|Event sign-up › Cancelled', 'Sign-up cancelled.') : now === 'waitlist' ? TR('Messages|Event sign-up › Waitlist', '<b>You’re on the waitlist.</b> We’ll email you if a spot opens.') : TR('Messages|Event sign-up › Signed up', '<b>You’re signed up.</b> A confirmation is on its way to your email.'));
       $$('[data-action=ev-signup][data-key="' + key + '"][data-ts="' + ts + '"]').forEach(function (b) { b.disabled = false; b.setAttribute('aria-pressed', String(!!now)); b.textContent = now === 'confirmed' ? '✓ Signed up' : now === 'waitlist' ? '✓ On the waitlist' : 'Sign up'; if (now) b.title = 'Cancel your sign-up'; else b.removeAttribute('title'); });
     }).catch(function (e) {
       $$('[data-action=ev-signup][data-key="' + key + '"][data-ts="' + ts + '"]').forEach(function (b) { b.disabled = false; });
-      toast(esc(e.message || 'Couldn’t sign you up. Try again.'));
+      toast(esc(e.message || TR('Messages|Event sign-up › Couldn’t sign up', 'Couldn’t sign you up. Try again.')));
     });
   }
 
@@ -593,10 +589,10 @@ window.CI_SITE = function (CI_IN) {
   }
   function renderFeedStatus() {
     var el = $('#feed-status'); if (!el) return;
-    if (FEED_STATE === 'loading') { el.className = 'feed-status loading'; el.innerHTML = '<span class="dot" aria-hidden="true"></span><span>Loading the live job feed…</span>'; }
-    else if (FEED_STATE === 'live') { el.className = 'feed-status live'; el.innerHTML = '<span class="dot" aria-hidden="true"></span><span><b>Live feed.</b> ' + JOBS.length + ' open positions' + (FEED_NEW ? ' · ' + FEED_NEW + ' new this week' : '') + ' · updated every weekday</span>'; }
-    else if (FEED_STATE === 'error') { el.className = 'feed-status sample'; el.innerHTML = '<span class="dot" aria-hidden="true"></span><span><b>The job feed couldn’t load right now.</b> Refresh the page or try again in a few minutes.</span>'; }
-    else { el.className = 'feed-status sample'; el.innerHTML = '<span class="dot" aria-hidden="true"></span><span><b>Preview: sample listings.</b> The live feed couldn’t be reached, so sample listings are shown.</span>'; }
+    if (FEED_STATE === 'loading') { el.className = 'feed-status loading'; el.innerHTML = '<span class="dot" aria-hidden="true"></span><span>' + TR('Messages|Job feed › Loading', 'Loading the live job feed…') + '</span>'; }
+    else if (FEED_STATE === 'live') { el.className = 'feed-status live'; el.innerHTML = '<span class="dot" aria-hidden="true"></span><span>' + fill(TR('Messages|Job feed › Live', '<b>Live feed.</b> {count} open positions{new} · updated every weekday'), { count: JOBS.length, 'new': FEED_NEW ? fill(TR('Messages|Job feed › New this week', ' · {count} new this week'), { count: FEED_NEW }) : '' }) + '</span>'; }
+    else if (FEED_STATE === 'error') { el.className = 'feed-status sample'; el.innerHTML = '<span class="dot" aria-hidden="true"></span><span>' + TR('Messages|Job feed › Couldn’t load', '<b>The job feed couldn’t load right now.</b> Refresh the page or try again in a few minutes.') + '</span>'; }
+    else { el.className = 'feed-status sample'; el.innerHTML = '<span class="dot" aria-hidden="true"></span><span>' + TR('Messages|Job feed › Sample listings', '<b>Preview: sample listings.</b> The live feed couldn’t be reached, so sample listings are shown.') + '</span>'; }
   }
   function pageList(p, n) { var w = [1, n, p - 1, p, p + 1].filter(function (x, i, a) { return x >= 1 && x <= n && a.indexOf(x) === i; }).sort(function (a, b) { return a - b; }); var o = [], prev = 0; w.forEach(function (x) { if (x - prev > 1) o.push(null); o.push(x); prev = x; }); return o; }
   function renderJobs() {
@@ -886,17 +882,6 @@ window.CI_SITE = function (CI_IN) {
         '<div class="promo"><strong>' + T('Resume|Get feedback › Promo heading', 'Get a <i>second look.</i>') + '</strong><span>' + T('Resume|Get feedback › Promo text', 'Bring your resume and portfolio to the next Portfolio Review Night: Wednesday, Jan 27, 6–8 pm, Art &amp; Design Building Room 302. Or book a 30-minute one-on-one.') + '</span><a class="btn solid magnetic" href="#advising" style="align-self:flex-start">' + T('Resume|Get feedback › Promo button', 'Book a review') + ' ' + ARR + '</a></div></div>' +
         '<p class="muted" style="margin:22px 0 0">' + T('Resume|Get feedback › Portfolio note', 'Your resume points to your portfolio.') + ' <a class="link" href="#portfolio">' + T('Resume|Get feedback › Portfolio link', 'See the portfolio guide') + ' ' + ARR + '</a></p>');
   });
-  function renderPf() {
-    var g = GUIDES[S.pfTab], p = $('#pf-panel'); if (!p) return;
-    p.innerHTML = '<div class="guide" role="tabpanel"><span class="gl outline" aria-hidden="true">' + g[1] + '</span><ol>' + g[2].map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ol></div>';
-    $$('#pf-tabs [role=tab]').forEach(function (b) { b.setAttribute('aria-selected', String(+b.dataset.i === S.pfTab)); });
-    moveInd($('#pf-tabs'));
-  }
-  function renderRing() {
-    var n = S.resume.length, c = $('#ring'); if (!c) return;
-    c.style.strokeDashoffset = String(251.3 * (1 - n / RESUME.length));
-    $('#ring-n').textContent = n + ' of ' + RESUME.length;
-  }
 
   /* Career advising: open times from the adviser's published Outlook calendar (Careers & Industry Core plugin). */
   var ADV = null, ADV_STATE = 'idle', ADV_DONE = null, ADV_SEL = { ts: null, topic: '', format: '' }, ADV_PER = 5;
@@ -935,10 +920,10 @@ window.CI_SITE = function (CI_IN) {
   function advDays() { return ADV && ADV.days ? ADV.days.map(function (d) { return { date: d.date, label: d.label, dow: d.dow, slots: d.slots.filter(function (s) { return s.open; }) }; }).filter(function (d) { return d.slots.length; }) : []; }
   function renderAdv() {
     var box = $('#bk-times'); if (!box) return;
-    if (ADV_STATE === 'loading' || ADV_STATE === 'idle') { box.innerHTML = '<p class="muted" style="margin:0 0 10px;font-weight:600">Loading open times…</p><div class="skel"><span></span><span></span><span></span></div>'; return; }
+    if (ADV_STATE === 'loading' || ADV_STATE === 'idle') { box.innerHTML = '<p class="muted" style="margin:0 0 10px;font-weight:600">' + TR('Messages|Advising › Loading times', 'Loading open times…') + '</p><div class="skel"><span></span><span></span><span></span></div>'; return; }
     if (ADV_STATE !== 'ok') {
       var bk = (ADV && ADV.backup) || CI.advisingBackup;
-      box.innerHTML = '<div class="callout"><div><span class="eyebrow">' + T('Career advising|Times unavailable › Label', 'Live times unavailable') + '</span><b>' + T('Career advising|Times unavailable › Heading', 'Book on Microsoft Bookings instead') + '</b><span class="muted">' + T('Career advising|Times unavailable › Text', 'Open times couldn’t load here right now.') + '</span></div>' + (bk ? '<a class="btn hot" href="' + esc(bk) + '" target="_blank" rel="noopener">Open Bookings ↗</a>' : '') + '</div>';
+      box.innerHTML = '<div class="callout"><div><span class="eyebrow">' + T('Career advising|Times unavailable › Label', 'Live times unavailable') + '</span><b>' + T('Career advising|Times unavailable › Heading', 'Book on Microsoft Bookings instead') + '</b><span class="muted">' + T('Career advising|Times unavailable › Text', 'Open times couldn’t load here right now.') + '</span></div>' + (bk ? '<a class="btn hot" href="' + esc(bk) + '" target="_blank" rel="noopener">' + T('Career advising|Times unavailable › Button', 'Open Bookings ↗') + '</a>' : '') + '</div>';
       var fm = $('#bk-form'); if (fm) fm.closest('.wrap').hidden = true;
       return;
     }
@@ -953,7 +938,7 @@ window.CI_SITE = function (CI_IN) {
         return '<button class="slot" type="button" data-action="slot" data-id="' + s.ts + '" aria-pressed="' + on + '" ' + (s.open ? '' : 'disabled aria-label="' + esc(s.label) + ' unavailable"') + '>' + esc(s.label) + '</button>';
       }).join('') + '</div>';
     }).join('') + '</div></div>';
-    if (!any) html += '<p class="muted" style="margin:14px 0 0">No open times in the next ' + (ADV.window || 14) + ' days. Check back soon' + (ADV.backup ? ', or <a class="link" href="' + esc(ADV.backup) + '" target="_blank" rel="noopener">try Microsoft Bookings ↗</a>' : '') + '.</p>';
+    if (!any) html += '<p class="muted" style="margin:14px 0 0">' + fill(TR('Career advising|Step 1 › No open times', 'No open times in the next {days} days. Check back soon.'), { days: ADV.window || 14 }) + (ADV.backup ? ' <a class="link" href="' + esc(ADV.backup) + '" target="_blank" rel="noopener">' + T('Career advising|Step 1 › No open times, Bookings link', 'Try Microsoft Bookings ↗') + '</a>' : '') + '</p>';
     else html += '<p class="small muted" style="margin:14px 0 0">' + (ADV.length || 30) + '-minute appointments with ' + esc(ADV.adviser || 'Industry Relations') + '. Times are Central. Book at least ' + (ADV.lead || 24) + ' hours ahead.</p>';
     box.innerHTML = html;
     var tp = $('#bk-topics');
@@ -978,20 +963,20 @@ window.CI_SITE = function (CI_IN) {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { bad('bf-email', 'Add your email address.'); ok = false; }
     else if (ADV && ADV.illinoisOnly && !/@illinois\.edu$/i.test(email)) { bad('bf-email', 'Use your @illinois.edu email.'); ok = false; }
     var te = $('#bf-topic .err'); if (te) te.textContent = '';
-    if (!ADV_SEL.topic) { if (te) te.textContent = 'Pick a topic.'; ok = false; }
+    if (!ADV_SEL.topic) { if (te) te.textContent = TR('Messages|Advising › Pick a topic', 'Pick a topic.'); ok = false; }
     if (!ADV_SEL.ts) ok = false;
     if (ok && tsMissing('adv')) return;
     if (!ok) { var b = $('.field.bad input', f); if (b) b.focus(); return; }
     var sb = $('#confirm'), rc = sb.getBoundingClientRect();
     sb.disabled = true; sb.classList.add('busy');
     api('advising/request', { method: 'POST', body: { ts: ADV_SEL.ts, name: name, email: email, major: $('#bk-major').value, year: $('#bk-year').value, topic: ADV_SEL.topic, format: ADV_SEL.format, notes: $('#bk-notes').value, website: $('#bk-web').value, turnstile: tsToken('adv') } })
-      .then(function (d) { ADV_DONE = { when: d.when || slotLabel(), first: d.first || name.split(/\s+/)[0] }; render('advising'); burst(rc.left + rc.width / 2, Math.min(rc.top, innerHeight * .4)); toast('<b>Request sent.</b> Check your email.'); })
+      .then(function (d) { ADV_DONE = { when: d.when || slotLabel(), first: d.first || name.split(/\s+/)[0] }; render('advising'); burst(rc.left + rc.width / 2, Math.min(rc.top, innerHeight * .4)); toast(TR('Messages|Advising › Request sent', '<b>Request sent.</b> Check your email.')); })
       .catch(function (err) {
         sb.disabled = false; sb.classList.remove('busy');
         var fl = err.data && err.data.data && err.data.data.fields;
         tsReset('adv'); // an answer works once
         if (fl) { if (fl.name) bad('bf-name', fl.name); if (fl.email) bad('bf-email', fl.email); if (fl.topic && te) te.textContent = fl.topic; if (fl.turnstile && TSK) bad('tsf-adv', fl.turnstile); }
-        else { toast('<b>Not sent.</b> ' + esc(err.message || 'Please try again.')); if (err.status === 409) { ADV_SEL.ts = null; loadAdvising(); } }
+        else { toast(TR('Messages|Forms › Not sent', '<b>Not sent.</b>') + ' ' + esc(err.message || TR('Messages|Forms › Try again', 'Please try again.'))); if (err.status === 409) { ADV_SEL.ts = null; loadAdvising(); } }
       });
   });
 
@@ -1242,28 +1227,28 @@ window.CI_SITE = function (CI_IN) {
       var extra = '';
       if (c.gallery) extra = '<div class="projects" style="margin-top:28px">' + PROJECTS.map(function (p) { return '<figure class="proj" style="margin:0">' + art(p[2]) + '<figcaption style="padding-top:10px"><b class="serif" style="display:block;font-size:20px">' + esc(p[0]) + '</b><span class="small muted">' + esc(p[1]) + '</span></figcaption></figure>'; }).join('') + '</div>';
       if (c.oneOnOne) extra = '<div class="callout"><div><span class="eyebrow">' + T('Event pages|Portfolio reviews › One-on-one box, eyebrow', 'Can’t make a review night?') + '</span><b>' + T('Event pages|Portfolio reviews › One-on-one box, heading', 'Book a one-on-one review') + '</b><span class="muted">' + T('Event pages|Portfolio reviews › One-on-one box, text', 'Pick a reviewer type and a time on Career Advising.') + '</span></div><a class="btn" href="#advising">' + T('Event pages|Portfolio reviews › One-on-one box, button', 'Book a review') + ' ' + ARR + '</a></div>';
-    return split('Next date', T('Event pages|Shared › Next up heading', 'Next <i>up</i>'), nextUp(list, c.none));
+    return split(T('Event pages|Shared › Next up eyebrow', 'Next date'), T('Event pages|Shared › Next up heading', 'Next <i>up</i>'), nextUp(list, c.none));
     });
     SECTION(key + '.expect', 'What to expect', function () {
       var c = EVENT_PAGES[key], list = EVENTS.filter(function (e) { return e.kind === c.kind; });
       var extra = '';
       if (c.gallery) extra = '<div class="projects" style="margin-top:28px">' + PROJECTS.map(function (p) { return '<figure class="proj" style="margin:0">' + art(p[2]) + '<figcaption style="padding-top:10px"><b class="serif" style="display:block;font-size:20px">' + esc(p[0]) + '</b><span class="small muted">' + esc(p[1]) + '</span></figcaption></figure>'; }).join('') + '</div>';
       if (c.oneOnOne) extra = '<div class="callout"><div><span class="eyebrow">' + T('Event pages|Portfolio reviews › One-on-one box, eyebrow', 'Can’t make a review night?') + '</span><b>' + T('Event pages|Portfolio reviews › One-on-one box, heading', 'Book a one-on-one review') + '</b><span class="muted">' + T('Event pages|Portfolio reviews › One-on-one box, text', 'Pick a reviewer type and a time on Career Advising.') + '</span></div><a class="btn" href="#advising">' + T('Event pages|Portfolio reviews › One-on-one box, button', 'Book a review') + ' ' + ARR + '</a></div>';
-    return split('Format', T('Event pages|Shared › What to expect heading', 'What to <i>expect</i>'), rows(c.expect) + extra);
+    return split(T('Event pages|Shared › What to expect eyebrow', 'Format'), T('Event pages|Shared › What to expect heading', 'What to <i>expect</i>'), rows(c.expect) + extra);
     });
     SECTION(key + '.dates', 'This season (dates)', function () {
       var c = EVENT_PAGES[key], list = EVENTS.filter(function (e) { return e.kind === c.kind; });
       var extra = '';
       if (c.gallery) extra = '<div class="projects" style="margin-top:28px">' + PROJECTS.map(function (p) { return '<figure class="proj" style="margin:0">' + art(p[2]) + '<figcaption style="padding-top:10px"><b class="serif" style="display:block;font-size:20px">' + esc(p[0]) + '</b><span class="small muted">' + esc(p[1]) + '</span></figcaption></figure>'; }).join('') + '</div>';
       if (c.oneOnOne) extra = '<div class="callout"><div><span class="eyebrow">' + T('Event pages|Portfolio reviews › One-on-one box, eyebrow', 'Can’t make a review night?') + '</span><b>' + T('Event pages|Portfolio reviews › One-on-one box, heading', 'Book a one-on-one review') + '</b><span class="muted">' + T('Event pages|Portfolio reviews › One-on-one box, text', 'Pick a reviewer type and a time on Career Advising.') + '</span></div><a class="btn" href="#advising">' + T('Event pages|Portfolio reviews › One-on-one box, button', 'Book a review') + ' ' + ARR + '</a></div>';
-    return split('All dates', T('Event pages|Shared › This season heading', 'This <i>season</i>'), '<div class="ev-list">' + evRows(list) + '</div><a class="link see-all" href="#events">' + T('Event pages|Shared › See every event link', 'See every event on the calendar') + '</a>');
+    return split(T('Event pages|Shared › This season eyebrow', 'All dates'), T('Event pages|Shared › This season heading', 'This <i>season</i>'), '<div class="ev-list">' + evRows(list) + '</div><a class="link see-all" href="#events">' + T('Event pages|Shared › See every event link', 'See every event on the calendar') + '</a>');
     });
     SECTION(key + '.involved', 'Get involved', function () {
       var c = EVENT_PAGES[key], list = EVENTS.filter(function (e) { return e.kind === c.kind; });
       var extra = '';
       if (c.gallery) extra = '<div class="projects" style="margin-top:28px">' + PROJECTS.map(function (p) { return '<figure class="proj" style="margin:0">' + art(p[2]) + '<figcaption style="padding-top:10px"><b class="serif" style="display:block;font-size:20px">' + esc(p[0]) + '</b><span class="small muted">' + esc(p[1]) + '</span></figcaption></figure>'; }).join('') + '</div>';
       if (c.oneOnOne) extra = '<div class="callout"><div><span class="eyebrow">' + T('Event pages|Portfolio reviews › One-on-one box, eyebrow', 'Can’t make a review night?') + '</span><b>' + T('Event pages|Portfolio reviews › One-on-one box, heading', 'Book a one-on-one review') + '</b><span class="muted">' + T('Event pages|Portfolio reviews › One-on-one box, text', 'Pick a reviewer type and a time on Career Advising.') + '</span></div><a class="btn" href="#advising">' + T('Event pages|Portfolio reviews › One-on-one box, button', 'Book a review') + ' ' + ARR + '</a></div>';
-    return split('Get involved', c.hostH, hostBlock(c.host[0], c.host[1], c.host[2]));
+    return split(T('Event pages|Shared › Get involved eyebrow', 'Get involved'), c.hostH, hostBlock(c.host[0], c.host[1], c.host[2]));
     });
   });
 
@@ -1294,7 +1279,7 @@ window.CI_SITE = function (CI_IN) {
     var factHtml = '<div class="xfacts">' + facts.map(function (x) { return '<div><span class="eyebrow">' + x[0] + '</span><b>' + x[1] + '</b><span>' + x[2] + '</span></div>'; }).join('') + '</div>';
     var day = TD('Illinois Design Expo|How it runs › Parts of the day', [['By day', 'Employer fair', 'Employers host tables to meet and recruit students for internships and full-time roles.'], ['Through the day', 'Portfolio reviews', 'Visiting designers review student portfolios and give feedback on the spot.'], ['By evening', 'Reception', 'A relaxed evening of conversation between students, alumni and employers.']], ['When', 'Part', 'Detail']);
     var dayHtml = '<ol class="xday">' + day.map(function (d, i) { return '<li style="--i:' + i + '"><span class="xn">' + String(i + 1).padStart(2, '0') + '</span><div><span class="eyebrow">' + d[0] + T('Illinois Design Expo|How it runs › Times note', ' · Times [TBA]') + '</span><b>' + d[1] + '</b><p>' + d[2] + '</p></div></li>'; }).join('') + '</ol>';
-    return split('The day', T('Illinois Design Expo|How it runs › Heading', 'How it <i>runs</i>'), dayHtml);
+    return split(T('Illinois Design Expo|How it runs › Eyebrow', 'The day'), T('Illinois Design Expo|How it runs › Heading', 'How it <i>runs</i>'), dayHtml);
   });
   SECTION('expo.students', 'Students', function () {
     var facts = TD('Illinois Design Expo|At a glance', [['When', 'Spring 2027', 'Date [TBA]'], ['Where', 'Chicago', 'Venue [TBA]'], ['Employers', '20–35', 'Studios, brands and companies'], ['Students', 'ID + GD', 'Industrial Design and Graphic Design']], ['Label', 'Big text', 'Detail']);
@@ -1324,7 +1309,7 @@ window.CI_SITE = function (CI_IN) {
 
   SECTION('employers.head', 'Page heading', function () {
     var progs = OUTCOMES.map(function (o) { return '<div class="prog-mini"><span class="eyebrow">' + esc(o[1]) + '</span><b>' + esc(o[0]) + '</b><span class="muted">' + o[2].map(esc).join(' · ') + '</span></div>'; }).join('');
-    return pageHead('Partners', T('Employers|Page label', 'For employers'), 'Employers', T('Employers|Intro', 'Recruit Illinois designers, bring a real brief to a studio course, and meet students at our fairs.'));
+    return pageHead(T('Employers|Page label › Group', 'Partners'), T('Employers|Page label', 'For employers'), 'Employers', T('Employers|Intro', 'Recruit Illinois designers, bring a real brief to a studio course, and meet students at our fairs.'));
   });
   SECTION('employers.hire', 'Ways to hire', function () {
     var progs = OUTCOMES.map(function (o) { return '<div class="prog-mini"><span class="eyebrow">' + esc(o[1]) + '</span><b>' + esc(o[0]) + '</b><span class="muted">' + o[2].map(esc).join(' · ') + '</span></div>'; }).join('');
@@ -1341,7 +1326,7 @@ window.CI_SITE = function (CI_IN) {
   });
   SECTION('employers.partners', 'Partner logos', function () {
     var progs = OUTCOMES.map(function (o) { return '<div class="prog-mini"><span class="eyebrow">' + esc(o[1]) + '</span><b>' + esc(o[0]) + '</b><span class="muted">' + o[2].map(esc).join(' · ') + '</span></div>'; }).join('');
-    return (EMPLOYERS.length ? split('Partners', T('Employers|Partners › Heading', 'Who we <i>work with</i>'), partnerCards(EMPLOYERS, 'employer')) : '');
+    return (EMPLOYERS.length ? split(T('Employers|Partners › Eyebrow', 'Partners'), T('Employers|Partners › Heading', 'Who we <i>work with</i>'), partnerCards(EMPLOYERS, 'employer')) : '');
   });
   SECTION('employers.further', 'Go further', function () {
     var progs = OUTCOMES.map(function (o) { return '<div class="prog-mini"><span class="eyebrow">' + esc(o[1]) + '</span><b>' + esc(o[0]) + '</b><span class="muted">' + o[2].map(esc).join(' · ') + '</span></div>'; }).join('');
@@ -1350,7 +1335,7 @@ window.CI_SITE = function (CI_IN) {
 
   SECTION('community.head', 'Page heading', function () {
     var ex = PROJECTS.filter(function (p) { return /Community/.test(p[0] + p[1]); })[0] || PROJECTS[0];
-    return pageHead('Partners', T('Community|Page label', 'For community partners'), 'Community', T('Community|Intro', 'Nonprofits and public organizations in Champaign-Urbana and across Champaign County, working with students on real community needs.'));
+    return pageHead(T('Community|Page label › Group', 'Partners'), T('Community|Page label', 'For community partners'), 'Community', T('Community|Intro', 'Nonprofits and public organizations in Champaign-Urbana and across Champaign County, working with students on real community needs.'));
   });
   SECTION('community.why', 'Good for both sides', function () {
     var ex = PROJECTS.filter(function (p) { return /Community/.test(p[0] + p[1]); })[0] || PROJECTS[0];
@@ -1367,7 +1352,7 @@ window.CI_SITE = function (CI_IN) {
   });
   SECTION('community.partners', 'Partner logos', function () {
     var ex = PROJECTS.filter(function (p) { return /Community/.test(p[0] + p[1]); })[0] || PROJECTS[0];
-    return (COMMUNITY.length ? split('Partners', T('Community|Partners › Heading', 'Who we <i>work with</i>'), partnerCards(COMMUNITY, 'community')) : '');
+    return (COMMUNITY.length ? split(T('Community|Partners › Eyebrow', 'Partners'), T('Community|Partners › Heading', 'Who we <i>work with</i>'), partnerCards(COMMUNITY, 'community')) : '');
   });
   SECTION('community.example', 'Recent work', function () {
     var ex = PROJECTS.filter(function (p) { return /Community/.test(p[0] + p[1]); })[0] || PROJECTS[0];
@@ -1376,7 +1361,7 @@ window.CI_SITE = function (CI_IN) {
 
   SECTION('alumni.head', 'Page heading', function () {
     var alumEv = EVENTS.filter(function (e) { return /alumni/i.test(e.t + ' ' + e.desc) || e.kind === 'review'; });
-    return pageHead('Partners', T('Alumni|Page label', 'For alumni'), 'Alumni', T('Alumni|Intro', 'Stay connected to the School of Art & Design, and help the next class of designers find their way in.'));
+    return pageHead(T('Alumni|Page label › Group', 'Partners'), T('Alumni|Page label', 'For alumni'), 'Alumni', T('Alumni|Intro', 'Stay connected to the School of Art & Design, and help the next class of designers find their way in.'));
   });
   SECTION('alumni.help', 'Ways to help', function () {
     var alumEv = EVENTS.filter(function (e) { return /alumni/i.test(e.t + ' ' + e.desc) || e.kind === 'review'; });
@@ -1389,7 +1374,7 @@ window.CI_SITE = function (CI_IN) {
   });
   SECTION('alumni.now', 'Where they are now', function () {
     var alumEv = EVENTS.filter(function (e) { return /alumni/i.test(e.t + ' ' + e.desc) || e.kind === 'review'; });
-    return (ALUMNI.length ? split('Alumni', T('Alumni|Where they are now › Heading', 'Where they <i>are now</i>'), alumniCards(ALUMNI)) : '');
+    return (ALUMNI.length ? split(T('Alumni|Where they are now › Eyebrow', 'Alumni'), T('Alumni|Where they are now › Heading', 'Where they <i>are now</i>'), alumniCards(ALUMNI)) : '');
   });
   SECTION('alumni.events', 'Come back (events)', function () {
     var alumEv = EVENTS.filter(function (e) { return /alumni/i.test(e.t + ' ' + e.desc) || e.kind === 'review'; });
@@ -1867,7 +1852,7 @@ window.CI_SITE = function (CI_IN) {
     });
   }
   on(window, 'scroll', onScroll, { passive: true });
-  on(window, 'resize', function () { moveInd($('#fair-tabs')); moveInd($('#pf-tabs')); onScroll(); });
+  on(window, 'resize', function () { moveInd($('#fair-tabs')); onScroll(); });
 
   /* ================= THEME ================= */
   var ROOT = document.documentElement, DARKQ = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
@@ -1938,7 +1923,7 @@ window.CI_SITE = function (CI_IN) {
     $$('#nav a').forEach(function (a) { if (a.dataset.r === r) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     $$('#nav .ng').forEach(function (g) { g.classList.toggle('cur', !!g.querySelector('a[data-r="' + r + '"]')); });
     closeNav();
-    $('#nav').classList.remove('open'); $('#menu-btn').setAttribute('aria-expanded', 'false'); $('#menu-btn').textContent = 'Menu';
+    $('#nav').classList.remove('open'); $('#menu-btn').setAttribute('aria-expanded', 'false'); $('#menu-btn').textContent = $('#menu-btn').dataset.label || 'Menu';
     if (!first) { window.scrollTo({ top: Math.max(0, view.getBoundingClientRect().top + scrollY - 120), behavior: 'instant' }); try { view.focus({ preventScroll: true }); } catch (e) {} }
     if ($('#home-chips')) { renderHomeChips(); typewriter(); }
     if ($('#path-list')) setupPath(); else if (pathIO) { pathIO.disconnect(); pathIO = null; }
@@ -2035,7 +2020,7 @@ window.CI_SITE = function (CI_IN) {
       case 'save': {
         var id = +a.dataset.id, j = JOBS[id]; if (!j) break;
         var ix = S.saved.indexOf(j.key);
-        if (ix > -1) { S.saved.splice(ix, 1); toast('Removed from saved'); } else { S.saved.push(j.key); toast('<b>Saved.</b> ' + esc(j.title)); }
+        if (ix > -1) { S.saved.splice(ix, 1); toast(TR('Messages|Saved jobs › Removed', 'Removed from saved')); } else { S.saved.push(j.key); toast(TR('Messages|Saved jobs › Saved', '<b>Saved.</b>') + ' ' + esc(j.title)); }
         store.set('ci-saved-roles-v2', S.saved); syncSaved();
         $$('[data-action=save][data-id="' + id + '"]').forEach(function (b) { var on = S.saved.indexOf(j.key) > -1; b.setAttribute('aria-pressed', String(on)); if (b.classList.contains('btn')) b.textContent = on ? 'Saved' : 'Save role'; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); });
         var n = $('#saved-n'); if (n) n.textContent = S.saved.length;
@@ -2055,12 +2040,11 @@ window.CI_SITE = function (CI_IN) {
       case 'ev-aud': S.evAud = a.dataset.v; $$('[data-action=ev-aud]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === S.evAud)); }); renderEvents(); break;
       case 'remind': {
         var eid = +a.dataset.id, k2 = S.remind.indexOf(eid);
-        if (k2 > -1) S.remind.splice(k2, 1); else { S.remind.push(eid); toast('<b>Reminder set.</b> ' + esc(EVENTS[eid].t)); }
+        if (k2 > -1) S.remind.splice(k2, 1); else { S.remind.push(eid); toast(TR('Messages|Events › Reminder set', '<b>Reminder set.</b>') + ' ' + esc(EVENTS[eid].t)); }
         store.set('ci-remind', S.remind);
         var on = S.remind.indexOf(eid) > -1; a.setAttribute('aria-pressed', String(on)); a.textContent = on ? '✓ Reminder set' : 'Remind me';
         break;
       }
-      case 'pf-tab': S.pfTab = +a.dataset.i; renderPf(); break;
       case 'rg-go': G.rgGo(+a.dataset.i); break;
       case 'rg-ex': S.rgEx = +a.dataset.k; $$('#rg .obb .chip').forEach(function (c) { c.setAttribute('aria-pressed', String(+c.dataset.k === S.rgEx)); }); var nt = $('#obb-note'), ex = G.rgP().ex[S.rgEx]; if (nt) nt.innerHTML = '<b>' + ex[0] + ':</b> ' + esc(ex[2]); G.rgBullet(); requestAnimationFrame(G.rgCamera); break;
       case 'rg-prog': G.rgSetProg(a.dataset.p); break;
@@ -2070,7 +2054,7 @@ window.CI_SITE = function (CI_IN) {
       case 'pg-fmt': G.pgSetFmt(a.dataset.f); break;
       case 'pg-rs': store.set('ci-rg-jump', 4); go('resume'); break;
       case 'rg-pf': S.pgType = S.rgProg; store.set('ci-pg-type', S.rgProg); go('portfolio'); break;
-      case 'rg-copy': G.copyText($('#rd-b1 .b1t').textContent).then(function () { toast('<b>Copied.</b> Paste it into your resume.'); }); break;
+      case 'rg-copy': G.copyText($('#rd-b1 .b1t').textContent).then(function () { toast(TR('Messages|Copy › Resume line copied', '<b>Copied.</b> Paste it into your resume.')); }); break;
       case 'bk-topic': ADV_SEL.topic = a.dataset.v; $$('[data-action=bk-topic]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === ADV_SEL.topic)); }); var tE = $('#bf-topic .err'); if (tE) tE.textContent = ''; break;
       case 'bk-fmt': ADV_SEL.format = a.dataset.v; $$('[data-action=bk-fmt]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === ADV_SEL.format)); }); break;
       case 'advisor': S.advisor = +a.dataset.i; $$('[data-action=advisor]').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.i === S.advisor)); }); updateSlotSum(); break;
@@ -2084,7 +2068,7 @@ window.CI_SITE = function (CI_IN) {
       case 'new-inquiry': S.sent = null; render('contact'); break;
       case 'copy': {
         var txt = $('#email-text').textContent;
-        var done = function () { toast('<b>Copied.</b> ' + esc(txt)); };
+        var done = function () { toast(TR('Messages|Copy › Copied', '<b>Copied.</b>') + ' ' + esc(txt)); };
         try { navigator.clipboard.writeText(txt).then(done, function () { selectText($('#email-text')); }); } catch (err) { selectText($('#email-text')); }
         break;
       }
@@ -2092,7 +2076,7 @@ window.CI_SITE = function (CI_IN) {
       case 'scroll-dates': { var sc = $('#scroller'); if (sc) sc.scrollBy({ left: +a.dataset.dir * Math.min(680, sc.clientWidth * .8), behavior: RM ? 'auto' : 'smooth' }); break; }
     }
   });
-  function selectText(el) { try { var r = document.createRange(); r.selectNodeContents(el); var s = getSelection(); s.removeAllRanges(); s.addRange(r); toast('Selected. Press Ctrl+C to copy.'); } catch (e) {} }
+  function selectText(el) { try { var r = document.createRange(); r.selectNodeContents(el); var s = getSelection(); s.removeAllRanges(); s.addRange(r); toast(TR('Messages|Copy › Selected', 'Selected. Press Ctrl+C to copy.')); } catch (e) {} }
   on(document, 'input', function (e) {
     var t = e.target;
     if (t.id === 'job-q') { S.jq = t.value; S.page = 1; renderJobs(); }
@@ -2105,12 +2089,6 @@ window.CI_SITE = function (CI_IN) {
     if (t.id === 't-saved') { S.savedOnly = t.checked; S.page = 1; renderJobs(); }
     else if (t.id === 'job-per') { S.per = PERS.indexOf(+t.value) > -1 ? +t.value : 25; S.page = 1; saveFilters(); renderJobs(); }
     else if (t.dataset && t.dataset.elig != null) { S.elig[+t.dataset.elig] = t.checked; renderElig(); }
-    else if (t.dataset && t.dataset.resume != null) {
-      var i = +t.dataset.resume, k = S.resume.indexOf(i);
-      if (t.checked && k < 0) S.resume.push(i); if (!t.checked && k > -1) S.resume.splice(k, 1);
-      store.set('ci-resume', S.resume); renderRing();
-      if (S.resume.length === RESUME.length) { var rr = $('#ring').getBoundingClientRect(); burst(rr.left + rr.width / 2, rr.top + rr.height / 2); toast('<b>Resume ready.</b> Nice work.'); }
-    }
   });
   on(document, 'keydown', function (e) {
     if (e.key === 'Enter' && e.target.id === 'home-find') { var m = matchIntents(e.target.value)[0]; if (m) go(m[1], m[3] || ''); }
@@ -2136,7 +2114,7 @@ window.CI_SITE = function (CI_IN) {
         var fl = err.data && err.data.data && err.data.data.fields;
         tsReset('inq'); // an answer works once
         if (fl) { if (fl.name) bad('f-name', fl.name); if (fl.email) bad('f-email', fl.email); if (fl.turnstile && TSK) bad('tsf-inq', fl.turnstile); }
-        else toast('<b>Not sent.</b> ' + esc(err.message || 'Please try again.'));
+        else toast(TR('Messages|Forms › Not sent', '<b>Not sent.</b>') + ' ' + esc(err.message || TR('Messages|Forms › Try again', 'Please try again.')));
       });
   });
   function bad(id, msg) { var fld = document.getElementById(id); fld.classList.add('bad'); $('.err', fld).textContent = msg; }
@@ -2243,7 +2221,7 @@ window.CI_SITE = function (CI_IN) {
       else if (e.key === 'Enter' && palItems[palIdx]) { e.preventDefault(); var it = palItems[palIdx]; closePal(); it.go(); }
     }
   });
-  on($('#menu-btn'), 'click', function () { var n = $('#nav'), o = !n.classList.contains('open'); n.classList.toggle('open', o); this.setAttribute('aria-expanded', String(o)); this.textContent = o ? 'Close' : 'Menu'; });
+  on($('#menu-btn'), 'click', function () { var n = $('#nav'), o = !n.classList.contains('open'); n.classList.toggle('open', o); this.setAttribute('aria-expanded', String(o)); this.textContent = o ? (this.dataset.close || 'Close') : (this.dataset.label || 'Menu'); });
 
 
   /* Which wording each section uses (key prefixes), for the block's side panel. */
@@ -2273,7 +2251,7 @@ window.CI_SITE = function (CI_IN) {
     SEC_KEYS[p + '.head'] = [g]; SEC_KEYS[p + '.next'] = [g, 'Event pages|Shared › Next', 'Event pages|Shared › No next', 'Event pages|Shared › Full calendar'];
     SEC_KEYS[p + '.expect'] = [g, 'Event pages|Shared › What to expect', p === 'reviews' ? 'Event pages|Portfolio reviews ›' : '-', p === 'exhibitions' ? 'Partner with us|Sponsored studios › Example projects=' : '-'];
     SEC_KEYS[p + '.dates'] = ['Event pages|Shared › This season', 'Event pages|Shared › See every', 'Event pages|Shared › No more', 'Event pages|Shared › Past'];
-    SEC_KEYS[p + '.involved'] = [g];
+    SEC_KEYS[p + '.involved'] = [g, 'Event pages|Shared › Get involved'];
   });
   var GUIDE_SLOT = false, STEP_TOTAL = 0;
   function editorApi() {
@@ -2319,7 +2297,7 @@ window.CI_SITE = function (CI_IN) {
   if (EDIT) return editorApi();
   if (window.console) console.info('[Careers & Industry] site.js ' + (CI.version || ''));
   mount();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { moveInd($('#fair-tabs')); moveInd($('#pf-tabs')); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { moveInd($('#fair-tabs')); });
   return null;
 };
 if (!window.CI_EDITOR) window.CI_SITE(window.CI);

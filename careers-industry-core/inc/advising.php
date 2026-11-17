@@ -10,7 +10,7 @@ exit;
 }
 
 const CIC_ADV_DEFAULTS = [
-	'feed'       => 'https://outlook.office365.com/owa/calendar/45091681ffd74b07aa7d33ba985a43e4@illinois.edu/8caaa2f611a245ce8d0b9be7d5b8221515312832283081024741/calendar.ics',
+	'feed'       => '', // the adviser's published Outlook calendar (Settings › Advising)
 	'cache'      => 10,
 	'block'      => [ 'BUSY', 'OOF', 'TENTATIVE' ],
 	'hours'      => [
@@ -38,13 +38,43 @@ const CIC_ADV_DEFAULTS = [
 	'notify'     => '',
 	'from_name'  => 'Careers & Industry',
 	'from_email' => '',
-	'adviser'    => 'Joey Hartz',
-	'backup'     => 'https://bookings.cloud.microsoft/bookwithme/user/45091681ffd74b07aa7d33ba985a43e4@illinois.edu/meetingtype/ciLg16Q8zkOLebFSAG3MDA2?anonymous&ismsaljsauthenabled',
+	'adviser'    => '',
+	'backup'     => '', // a Bookings page to offer when the calendar can't be read
 	'illinois'   => 1,
 	'topics'     => "Resume\nPortfolio\nInternship credit\nJob or internship search\nOffers and negotiation\nOther",
 	'retention'  => 365,
 	'tz'         => 'America/Chicago',
 ];
+
+/*
+ * Before 1.19.0 the defaults held the first adviser's calendar, Bookings page and name. A site that never saved
+ * those settings was using them, so they're written into its settings once, before the defaults went blank.
+ */
+add_action(
+	'init',
+	function () {
+		if ( get_option( 'cic_adv_v' ) === '2' ) {
+			return;
+		}
+		$o = get_option( 'cic_adv', [] );
+		if ( get_option( 'cic_seeded' ) ) { // a site that was set up before 1.19.0 (activation marks new ones as done)
+			$o   = is_array( $o ) ? $o : [];
+			$old = [
+				'feed'    => 'https://outlook.office365.com/owa/calendar/45091681ffd74b07aa7d33ba985a43e4@illinois.edu/8caaa2f611a245ce8d0b9be7d5b8221515312832283081024741/calendar.ics',
+				'backup'  => 'https://bookings.cloud.microsoft/bookwithme/user/45091681ffd74b07aa7d33ba985a43e4@illinois.edu/meetingtype/ciLg16Q8zkOLebFSAG3MDA2?anonymous&ismsaljsauthenabled',
+				'adviser' => 'Joey Hartz',
+			];
+			foreach ( $old as $k => $v ) {
+				if ( ! array_key_exists( $k, $o ) ) {
+					$o[ $k ] = $v;
+				}
+			}
+			update_option( 'cic_adv', $o );
+		}
+		update_option( 'cic_adv_v', '2', true );
+	},
+	5
+);
 
 function cic_adv_opts() {
 	$o = wp_parse_args( (array) get_option( 'cic_adv', [] ), CIC_ADV_DEFAULTS );
@@ -1175,6 +1205,9 @@ endif; ?></td></tr>
 
 	<?php endif; if ( $part !== 'requests' ) : ?>
 	<h2 class="title" style="margin-top:32px">Settings</h2>
+	<?php if ( ! trim( $o['feed'] ) ) : ?>
+	<div class="notice notice-warning inline"><p><strong>Add the adviser’s calendar to show open times.</strong> In Outlook on the web: Settings › Calendar › Shared calendars › Publish a calendar, choose “Can view when I’m busy”, then copy the ICS link into <em>Calendar feed</em> below. Until then, the Career advising page says times are unavailable<?php echo $o['backup'] ? ' and offers the backup link' : ''; ?>.</p></div>
+	<?php endif; ?>
 	<form method="post" action="options.php"><?php settings_fields( 'cic_adv' ); ?>
 	<table class="form-table" role="presentation">
 		<tr><th scope="row"><label for="cic-feed">Calendar feed</label></th><td>

@@ -18,7 +18,7 @@ const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'careers-industry/inc/site-text.json');
 const JS = ['careers-industry/assets/js/site.js', 'careers-industry/assets/js/guides.js'];
-const PHP = ['careers-industry/inc/chrome.php', 'careers-industry/inc/pages.php'];
+const PHP = ['careers-industry/inc/chrome.php', 'careers-industry/inc/pages.php', 'careers-industry/inc/blocks.php'];
 
 /* Read one JS expression starting at i; returns end index (exclusive) at the next top-level ',' or ')'. */
 function exprEnd(s, i) {

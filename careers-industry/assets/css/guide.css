@@ -56,6 +56,7 @@
 
 .rg-step.is-on { opacity: 1; }
 .rg-step:not(.is-on) .eyebrow { color: var(--slate); } /* the orange label is already at the AA minimum */
+.rg-step:not(.is-on) .link { color: var(--ink); } /* likewise faded orange links (an email address, a page link) */
 .rg-step:not(.is-on) .btn.hot { background: transparent; border-color: var(--ink); color: var(--ink); } /* faded orange buttons fall below AA; only the active step's is orange */
 .rg-step:first-child { min-height: calc((100svh - var(--hdr) - var(--rgtop)) * .62); }
 .rg-step:last-child { min-height: calc(100svh - var(--hdr) - var(--rgtop)); justify-content: flex-start; }
