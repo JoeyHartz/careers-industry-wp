@@ -92,6 +92,10 @@ add_action(
 						'type'    => 'object',
 						'default' => [],
 					],
+					'h' => [
+						'type'    => 'boolean',
+						'default' => false,
+					],
 				],
 				'supports'        => [
 					'html'            => false,
@@ -99,7 +103,7 @@ add_action(
 					'className'       => false,
 					'customClassName' => false,
 				],
-				'render_callback' => '__return_empty_string', // the page area draws <main>; site.js fills it from the blocks
+				'render_callback' => 'ci_section_mount',
 			]
 		);
 		register_block_type(
@@ -132,6 +136,20 @@ add_action(
 	},
 	20
 );
+
+/**
+ * A section on a page built from blocks (1.23.0): an empty, full-width place for site.js to draw it in (in page
+ * order, matching CI.blocks). On a page made only of sections the page area draws everything, so this prints nothing.
+ */
+function ci_section_mount( $attrs ) {
+	static $n = -1;
+	if ( empty( $GLOBALS['ci_native_render'] ) ) {
+		return '';
+	}
+	++$n;
+	$s = preg_replace( '/[^a-z0-9.\-]/', '', (string) ( $attrs['s'] ?? 'any.text' ) );
+	return '<div class="ci-mount alignfull" data-ci-sec="' . esc_attr( $s ) . '" data-ci-n="' . (int) $n . '"><noscript><p class="wrap">This part of the page needs JavaScript.</p></noscript></div>';
+}
 
 /** Cleaned wording for a section: only known keys, HTML limited to simple tags. */
 function ci_clean_t( $t ) {
@@ -229,17 +247,49 @@ function ci_page_blocks( $post = null ) {
 	}
 	return $out;
 }
+/** Every section block on the page, in the order they're drawn: top level, and inside groups and columns (1.23.0). */
+function ci_section_blocks( $blocks ) {
+	$out = [];
+	foreach ( $blocks as $b ) {
+		if ( ( $b['blockName'] ?? '' ) === 'ci/section' ) {
+			$out[] = $b;
+		} elseif ( ! empty( $b['innerBlocks'] ) ) {
+			$out = array_merge( $out, ci_section_blocks( $b['innerBlocks'] ) );
+		}
+	}
+	return $out;
+}
+/**
+ * Is this page made only of Careers & Industry sections (site.js draws the whole page), or is it built from
+ * WordPress blocks, with sections placed among them (WordPress draws it and site.js fills in each section)?
+ */
+function ci_is_section_page( $post ) {
+	$post = get_post( $post );
+	if ( ! $post || ! has_block( 'ci/section', $post ) ) {
+		return false;
+	}
+	foreach ( parse_blocks( $post->post_content ) as $b ) {
+		$name = $b['blockName'] ?? null;
+		if ( $name === null && trim( (string) $b['innerHTML'] ) === '' ) {
+			continue; // whitespace between blocks
+		}
+		if ( $name !== 'ci/section' ) {
+			return false;
+		}
+	}
+	return true;
+}
 function ci_page_blocks_build( $post ) {
 	$out = [];
-	foreach ( parse_blocks( $post->post_content ) as $b ) {
-		if ( ( $b['blockName'] ?? '' ) !== 'ci/section' ) {
-			continue;
-		}
+	foreach ( ci_section_blocks( parse_blocks( $post->post_content ) ) as $b ) {
 		$s = preg_replace( '/[^a-z0-9.\-]/', '', (string) ( $b['attrs']['s'] ?? 'any.text' ) );
 		$x = [
 			's' => $s,
 			't' => (object) ci_clean_t( $b['attrs']['t'] ?? [] ),
 		];
+		if ( ! empty( $b['attrs']['h'] ) ) {
+			$x['h'] = 1; // drawn without its own heading (its page has one in blocks)
+		}
 		if ( $s === 'resume.guide' && ! empty( $b['attrs']['l'] ) ) {
 			$l = ci_clean_rlayout( $b['attrs']['l'] );
 			if ( $l ) {

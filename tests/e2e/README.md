@@ -20,6 +20,7 @@ They run twice, on the newest WordPress and on the oldest the theme and plugin s
 | `10-emails` | Settings › Email lists every email and can be searched. An edited email is the one sent; a test goes to the editor; Back to the original restores it. An email can't be saved without the code or link it needs. Alerts about new partner accounts go to the address set for them. |
 | `11-admin-workflow` | Inquiries have a status, columns and a details box, and can be marked replied and filtered. A wp-admin action reports once and a refresh doesn't repeat it. Weekly advising hours are set with time pickers and saved in the same format. Several partners are approved at once with their own choices. Advising requests are filtered and searched. The upcoming events list can be narrowed without losing anything on save. |
 | `12-blocks` | Every Careers & Industry pattern is valid in the block editor. A page built from patterns is drawn by WordPress in the design system and passes WCAG 2 AA in light and dark. Reveal on scroll, Magnetic and No arrow work. |
+| `13-features-in-blocks` | The site's features placed among blocks fill their places and work: job board with the live feed, events (with its heading hidden), FAQ, advising booking, the inquiry form, both guides, the home page's path and the fair. A page made only of sections still draws as before. |
 
 After every run, any PHP notice, warning or error from the theme or plugin in WordPress's debug log fails the run.
 

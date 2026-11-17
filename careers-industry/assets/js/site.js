@@ -288,7 +288,10 @@ window.CI_SITE = function (CI_IN) {
     return '<section class="wrap phead"><div class="crumbs"><a href="#home">Home</a><span aria-hidden="true">/</span><span>' + esc(title) + '</span></div>' +
       '<p class="eyebrow">' + num + ' — ' + esc(aud) + '</p><h1><span class="ovf"><span>' + esc(title) + '</span></span></h1><p class="lede">' + esc(lede) + '</p></section>';
   }
+  // a section set to leave out its heading (it sits under heading blocks on a page built from blocks) draws only its body
+  var BODY_ONLY = false;
   function split(num, h2, body, extra) {
+    if (BODY_ONLY || CI.bodyOnly) return '<div class="wrap"><div class="split ci-body-only' + (extra || '') + '"><div class="body" data-reveal>' + body + '</div></div></div>';
     return '<div class="wrap"><div class="split' + (extra || '') + '"><aside><p class="eyebrow">' + num + '</p><h2>' + h2 + '</h2></aside><div class="body" data-reveal>' + body + '</div></div></div>';
   }
   function marquee(style, label) {
@@ -970,7 +973,7 @@ window.CI_SITE = function (CI_IN) {
     var sb = $('#confirm'), rc = sb.getBoundingClientRect();
     sb.disabled = true; sb.classList.add('busy');
     api('advising/request', { method: 'POST', body: { ts: ADV_SEL.ts, name: name, email: email, major: $('#bk-major').value, year: $('#bk-year').value, topic: ADV_SEL.topic, format: ADV_SEL.format, notes: $('#bk-notes').value, website: $('#bk-web').value, turnstile: tsToken('adv') } })
-      .then(function (d) { ADV_DONE = { when: d.when || slotLabel(), first: d.first || name.split(/\s+/)[0] }; render('advising'); burst(rc.left + rc.width / 2, Math.min(rc.top, innerHeight * .4)); toast(TR('Messages|Advising › Request sent', '<b>Request sent.</b> Check your email.')); })
+      .then(function (d) { ADV_DONE = { when: d.when || slotLabel(), first: d.first || name.split(/\s+/)[0] }; rerender('advising'); burst(rc.left + rc.width / 2, Math.min(rc.top, innerHeight * .4)); toast(TR('Messages|Advising › Request sent', '<b>Request sent.</b> Check your email.')); })
       .catch(function (err) {
         sb.disabled = false; sb.classList.remove('busy');
         var fl = err.data && err.data.data && err.data.data.fields;
@@ -1925,6 +1928,36 @@ window.CI_SITE = function (CI_IN) {
     closeNav();
     $('#nav').classList.remove('open'); $('#menu-btn').setAttribute('aria-expanded', 'false'); $('#menu-btn').textContent = $('#menu-btn').dataset.label || 'Menu';
     if (!first) { window.scrollTo({ top: Math.max(0, view.getBoundingClientRect().top + scrollY - 120), behavior: 'instant' }); try { view.focus({ preventScroll: true }); } catch (e) {} }
+    setupWidgets();
+    setupReveals(view);
+    setupMagnetic(view);
+    onScroll();
+    first = false;
+    scrollToAnchor();
+  }
+  /* Bring the drawn sections' live parts to life: feeds, lists, forms, guides, scroll effects. */
+  /* A section's place on a page built from blocks: draw the section there, with its block's wording and settings. */
+  function mountSection(m) {
+    var b = BLOCKS && BLOCKS[+m.getAttribute('data-ci-n')];
+    if (!b || b.s !== m.getAttribute('data-ci-sec')) b = { s: m.getAttribute('data-ci-sec') };
+    BODY_ONLY = !!b.h;
+    m.classList.toggle('ci-h-off', !!b.h);
+    try { m.innerHTML = renderSection(b); } catch (e) { if (window.console) console.error('[Careers & Industry] section ' + b.s + ':', e); }
+    BODY_ONLY = false;
+    tsMount(m);
+  }
+  function nativeView() { var el = $('#view'); return el && el.classList.contains('ci-native') ? el : null; }
+  /* Does this page show a section from that page (e.g. the contact form placed on another page)? */
+  function hasMount(page) { var el = nativeView(); return !!(el && $$('.ci-mount[data-ci-sec]', el).some(function (m) { return m.getAttribute('data-ci-sec').split('.')[0] === page; })); }
+  /* Redraw a page's sections after a change (a form sent, filters cleared): the whole page, or on a page built from
+     blocks, only the sections from that page, in their places. */
+  function rerender(page) {
+    var el = nativeView();
+    if (!el) { render(page); return; }
+    $$('.ci-mount[data-ci-sec]', el).forEach(function (m) { if (m.getAttribute('data-ci-sec').split('.')[0] === page) mountSection(m); });
+    setupWidgets(); rewriteLinks(el); setupReveals(el); setupMagnetic(el); onScroll();
+  }
+  function setupWidgets() {
     if ($('#home-chips')) { renderHomeChips(); typewriter(); }
     if ($('#path-list')) setupPath(); else if (pathIO) { pathIO.disconnect(); pathIO = null; }
     if ($('#scroller')) setupScroller();
@@ -1938,11 +1971,6 @@ window.CI_SITE = function (CI_IN) {
     if ($('#sp-grid')) renderSP();
     if ($('#rg')) { G.renderRG(); var jmp = store.get('ci-rg-jump', null); if (jmp != null) { store.set('ci-rg-jump', null); setTimeout(function () { G.rgGo(+jmp); }, RM ? 50 : 650); } }
     if ($('#bk-times') && !ADV_DONE) { if (ADV) renderAdv(); else loadAdvising(); }
-    setupReveals(view);
-    setupMagnetic(view);
-    onScroll();
-    first = false;
-    scrollToAnchor();
   }
   on(window, 'hashchange', function () { pendingAnchor = (location.hash || '').slice(1) || null; scrollToAnchor(); });
   /* Old-style #view links inside page content go to the real page. */
@@ -1966,6 +1994,12 @@ window.CI_SITE = function (CI_IN) {
     // a page built from blocks (1.22.0): WordPress drew it; bring its scroll reveals and magnetic buttons to life
     if (el.classList.contains('ci-native')) {
       first = false;
+      // sections placed among the blocks: each fills its place, in page order (CI.blocks)
+      PAGE_NUM = PAGE_NUMS[el.getAttribute('data-view')] || ''; SEC_N = 0; HOME_N = 0;
+      $$('.ci-mount[data-ci-sec]', el).forEach(mountSection);
+      if (QS.get('interest')) S.interest = QS.get('interest');
+      setupWidgets();
+      if ($('#hj-n, #job-list')) loadFeed();
       rewriteLinks(el); setupReveals(el); setupMagnetic(el); onScroll(); scrollToAnchor();
       if (CI.snapshot) { try { if (window.parent !== window) window.parent.postMessage({ ciSnapshot: 'skip', id: CI.snapshot.id }, location.origin); } catch (e) {} }
       return;
@@ -2023,7 +2057,7 @@ window.CI_SITE = function (CI_IN) {
       case 'close-pal': closePal(); break;
       case 'jf': { var fk = a.dataset.k; S[fk] = a.dataset.v; S.page = 1; saveFilters(); $$('[data-action=jf][data-k="' + fk + '"]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === S[fk])); }); renderJobs(); break; }
       case 'jpage': if (!a.disabled) { S.page = +a.dataset.p; renderJobs(); var lt = $('#feed-status'); if (lt) window.scrollTo({ top: lt.getBoundingClientRect().top + scrollY - 100, behavior: RM ? 'auto' : 'smooth' }); } break;
-      case 'clear-filters': S.prog = 'all'; S.level = 'all'; S.region = 'all'; S.jq = ''; S.savedOnly = false; S.page = 1; saveFilters(); render('jobs'); break;
+      case 'clear-filters': S.prog = 'all'; S.level = 'all'; S.region = 'all'; S.jq = ''; S.savedOnly = false; S.page = 1; saveFilters(); rerender('jobs'); break;
       case 'save': {
         var id = +a.dataset.id, j = JOBS[id]; if (!j) break;
         var ix = S.saved.indexOf(j.key);
@@ -2069,10 +2103,10 @@ window.CI_SITE = function (CI_IN) {
       case 'slot': if (!a.disabled) { ADV_SEL.ts = +a.dataset.id; $$('.slot').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.id === ADV_SEL.ts)); }); updateSlotSum(); } break;
 
 
-      case 'inquire': S.interest = a.dataset.interest || 'Other'; S.sent = null; if (current === 'contact') render('contact'); else go('contact', S.interest); break;
+      case 'inquire': S.interest = a.dataset.interest || 'Other'; S.sent = null; if (current === 'contact' || hasMount('contact')) rerender('contact'); else go('contact', S.interest); break;
       case 'intent': go(a.dataset.r, a.dataset.interest || ''); break;
       case 'interest': S.interest = a.dataset.v; $$('[data-action=interest]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === S.interest)); }); var h = $('#hint'); if (h) h.textContent = HINTS[S.interest] || ''; break;
-      case 'new-inquiry': S.sent = null; render('contact'); break;
+      case 'new-inquiry': S.sent = null; rerender('contact'); break;
       case 'copy': {
         var txt = $('#email-text').textContent;
         var done = function () { toast(TR('Messages|Copy › Copied', '<b>Copied.</b>') + ' ' + esc(txt)); };
@@ -2113,7 +2147,7 @@ window.CI_SITE = function (CI_IN) {
     api('inquiry', { method: 'POST', body: { interest: S.interest, name: name, org: $('#in-org').value.trim(), email: email, msg: $('#in-msg').value, website: $('#in-web').value, turnstile: tsToken('inq') } })
       .then(function (d) {
         S.sent = { first: d.first || name.split(/\s+/)[0], interest: d.interest || S.interest, email: email };
-        render('contact');
+        rerender('contact');
         burst(btn.left + btn.width / 2, Math.min(btn.top, innerHeight * .4));
       })
       .catch(function (err) {

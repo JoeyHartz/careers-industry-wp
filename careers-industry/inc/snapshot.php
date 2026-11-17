@@ -175,7 +175,7 @@ function ci_snapshot_pages() {
 		if ( in_array( (int) $p->ID, $skip, true ) ) {
 			continue;
 		}
-		if ( has_block( 'ci/section', $p ) || has_block( 'ci/view', $p ) ) {
+		if ( ci_is_section_page( $p ) || has_block( 'ci/view', $p ) ) { // pages built from blocks are drawn by WordPress: no snapshot
 			$out[] = $p;
 		}
 	}
