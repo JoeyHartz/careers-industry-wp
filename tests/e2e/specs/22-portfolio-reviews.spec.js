@@ -153,8 +153,8 @@ test.describe('A Review Event page is laid out for who is looking', () => {
       await expect(u.page.locator('#rev-box .rev-wait')).toBeVisible();
       await expect(u.page.locator('.rev-volunteer, #rev-form, .rev-avail')).toHaveCount(0);
       await expect(u.page.locator('#view')).not.toContainText(/volunteer/i);
-      await expect(u.page.locator('#view .steps')).toContainText('Choose a reviewer and a time');
-      await expect(u.page.locator('#view .steps')).not.toContainText(/tick the times/i);
+      await expect(u.page.locator('#view .is-style-steps')).toContainText('Choose a reviewer and a time');
+      await expect(u.page.locator('#view .is-style-steps')).not.toContainText(/tick the times/i);
       // booking comes before the description and the steps
       const order = await u.page.locator('#view h2').allInnerTexts();
       expect(order.findIndex((t) => /Book your review/.test(t))).toBeLessThan(order.findIndex((t) => /How it works/.test(t)));
@@ -169,8 +169,8 @@ test.describe('A Review Event page is laid out for who is looking', () => {
       await expect(u.page.locator('.rev-volunteer')).toBeVisible();
       await expect(u.page.locator('#view')).not.toContainText('Book your review');
       await expect(u.page.locator('#rev-book, .rev-filter, .rev-time, .rev-wait')).toHaveCount(0);
-      await expect(u.page.locator('#view .steps')).toContainText(/times you can meet students/i);
-      await expect(u.page.locator('#view .steps')).not.toContainText('Choose a reviewer and a time');
+      await expect(u.page.locator('#view .is-style-steps')).toContainText(/times you can meet students/i);
+      await expect(u.page.locator('#view .is-style-steps')).not.toContainText('Choose a reviewer and a time');
     } finally {
       await u.ctx.close();
     }
