@@ -438,14 +438,37 @@ add_filter(
 	}
 );
 
-/** The Review Event a page request is for: the row, or null (none asked for, unknown, cancelled, or gone from the calendar). */
+/**
+ * Whether the request carries a genuine emailed link for this Review Event: a signed Session Survey link (?survey=&w=&t=) or a
+ * no-account Reviewer's own link (?r=&t=). Those keep working for an event that left the calendar (so people can still answer
+ * a survey, cancel or withdraw); the page then offers nothing else.
+ */
+function cic_rev_link_ok( array $row ) {
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- the signature or the token is the proof
+	$q = fn( $k ) => isset( $_GET[ $k ] ) && is_scalar( $_GET[ $k ] ) ? sanitize_text_field( wp_unslash( (string) $_GET[ $k ] ) ) : '';
+	// phpcs:enable
+	if ( '' !== $q( 'survey' ) && ctype_digit( $q( 'survey' ) ) ) {
+		$s = cic_rev_session( (int) $q( 'survey' ) );
+		return $s && $s['event_id'] === $row['id'] && cic_rev_survey_ok( (int) $q( 'survey' ), $q( 'w' ), $q( 't' ) );
+	}
+	if ( '' !== $q( 'r' ) && ctype_digit( $q( 'r' ) ) && '' !== $q( 't' ) ) {
+		$r = cic_rev_reviewer( (int) $q( 'r' ) );
+		return $r && $r['event_id'] === $row['id'] && '' !== (string) $r['token'] && hash_equals( (string) $r['token'], $q( 't' ) );
+	}
+	return false;
+}
+
+/** The Review Event a page request is for: the row, or null (none asked for, unknown, cancelled, or gone from the calendar without an emailed link). */
 function cic_rev_requested() {
 	$slug = (string) get_query_var( 'ci_rev' );
 	if ( $slug === '' ) {
 		return null;
 	}
 	$row = cic_rev_event( $slug );
-	return $row && $row['slug'] === $slug && ! in_array( $row['status'], [ 'cancelled', 'missing' ], true ) ? $row : null;
+	if ( ! $row || $row['slug'] !== $slug || 'cancelled' === $row['status'] ) {
+		return null;
+	}
+	return 'missing' === $row['status'] && ! cic_rev_link_ok( $row ) ? null : $row;
 }
 
 add_action(

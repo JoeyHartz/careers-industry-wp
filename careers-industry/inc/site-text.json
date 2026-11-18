@@ -2248,6 +2248,10 @@
    "d": "Feedback offered in"
   },
   {
+   "k": "Review event|No longer on the calendar",
+   "d": "This review is no longer on the calendar. You can still cancel a booked time or withdraw."
+  },
+  {
    "k": "Review event|Link, what now",
    "d": "Open the link from your latest email from us again. If it still fails, write to Industry Relations."
   },

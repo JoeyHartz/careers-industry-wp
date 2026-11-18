@@ -556,8 +556,8 @@ $img = '';
 add_action(
 	'cic_ev_refresh',
 	function () {
-	cic_ev_fetch( true );
-		if ( function_exists( 'cic_rev_sync' ) ) {
+	$t = cic_ev_fetch( true );
+		if ( ! is_wp_error( $t ) && function_exists( 'cic_rev_sync' ) ) {
 			cic_rev_sync(); // a calendar read that changed nothing still tells Review Events what left it
 		}
 	}
@@ -853,7 +853,7 @@ add_action(
 	function () {
 		if ( isset( $_POST['cic_ev_refresh'] ) && current_user_can( 'manage_options' ) && check_admin_referer( 'cic_ev_refresh' ) ) {
 			$t = cic_ev_fetch( true );
-			if ( function_exists( 'cic_rev_sync' ) ) {
+			if ( ! is_wp_error( $t ) && function_exists( 'cic_rev_sync' ) ) {
 				cic_rev_sync(); // staff forcing a refresh also checks the Review Events against it
 			}
 			cic_bust_site_data();

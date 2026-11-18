@@ -37,7 +37,7 @@
   function timesText(n) { return n + ' ' + (n === 1 ? T('Review event|Time open', 'time open') : T('Review event|Times open', 'times open')); }
   /* Availability: the Slots of this event, in the site's time (the labels come from the server), ticked when offered. */
   function availHtml(m) {
-    if (!m.grid) return '';
+    if (!m.grid || A.CI.revEvent.status === 'missing') return ''; // an event that left the calendar takes no Availability changes
     var on = {}, n = (m.slots || []).length;
     (m.slots || []).forEach(function (t) { on[t] = true; });
     var h = '<div class="rev-avail"><h3>' + T('Review event|Availability heading', 'Your availability') + '</h3><p class="small">' + T('Review event|Availability hint', 'Tick the times you can meet students. Each time is one short session.') + '</p>' +
@@ -140,6 +140,7 @@
   function reviewerBoxHtml() {
     var r = A.CI.revEvent, me = A.ME, d = RS.data || {}, h = '', mine = d.mine;
     if (r.areas && r.areas.length) h += '<p class="rev-areas"><b>' + T('Review event|Areas label', 'Feedback offered in') + '</b> ' + chips(r.areas) + '</p>';
+    if (r.status === 'missing') h += '<p class="small rev-gone" role="status">' + T('Review event|No longer on the calendar', 'This review is no longer on the calendar. You can still cancel a booked time or withdraw.') + '</p>';
     if (RS.bad) h += '<div class="rev-mine"><p class="rev-err">' + T("Review event|Link doesn't work", "This link doesn't work.") + '</p><p class="small">' + T('Review event|Link, what now', 'Open the link from your latest email from us again. If it still fails, write to Industry Relations.') + '</p></div>';
     else if (mine && (mine.status === 'approved' || mine.status === 'pending')) {
       h += '<div class="rev-mine"><p><b>' + (mine.status === 'approved' ? T("Review event|Reviewer, you're in", "You're reviewing at this event.") : T('Review event|Reviewer, waiting', 'Thanks for signing up. Staff will look at it and email you.')) + '</b></p>' +

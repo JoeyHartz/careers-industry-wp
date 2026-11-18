@@ -1518,14 +1518,18 @@ test.describe('Staff', () => {
         expect((await request.get(ev.url)).status()).toBe(404);
         expect((await request.get(REST + 'reviews/' + ev.slug)).status()).toBe(404);
         // nothing can be booked, volunteered for, offered or joined
-        const book = await stu.page.request.post(REST + 'reviews/' + ev.id + '/book', { headers: stu.h, data: share({ reviewer: rid, slot: mineR.slots[0] || ev.start, pdf: false, url: LINK, areas: ['Motion'] }) });
-        expect(book.ok(), 'booking refused').toBeFalsy();
-        const wait = await stu.page.request.post(REST + 'reviews/' + ev.id + '/waitlist', { headers: stu.h });
-        expect(wait.ok(), 'waitlist refused').toBeFalsy();
-        const sign = await request.post(ev.route, { data: { name: 'Late Comer', email: 'late.' + Date.now() + '@example.com', areas: ['Motion'] } });
-        expect(sign.ok(), 'reviewer sign-up refused').toBeFalsy();
-        const avail = await rea.page.request.patch(REST + 'reviews/reviewer/' + rid, { headers: rea.h, data: { slots: mineR.slots } });
-        expect(avail.ok(), 'availability refused').toBeFalsy();
+        expect(mineR.slots.length, 'an offered time to try').toBeGreaterThan(0);
+        const refused = async (res, status, message, code) => {
+          const body = await res.json();
+          expect(res.status(), JSON.stringify(body)).toBe(status);
+          expect(body.message).toMatch(message);
+          if (code) expect(body.code).toBe(code);
+        };
+        await refused(await stu.page.request.post(REST + 'reviews/' + ev.id + '/book', { headers: stu.h, data: share({ reviewer: rid, slot: mineR.slots[0], pdf: false, url: LINK, areas: ['Motion'] }) }), 400, /isn.t taking bookings/);
+        await refused(await stu.page.request.post(REST + 'reviews/' + ev.id + '/waitlist', { headers: stu.h }), 404, /No such review event/);
+        await refused(await request.post(ev.route, { data: { name: 'Late Comer', email: 'late.' + Date.now() + '@example.com', areas: ['Motion'] } }), 400, /sign-up has closed/);
+        await refused(await rea.page.request.patch(REST + 'reviews/reviewer/' + rid, { headers: rea.h, data: { slots: mineR.slots } }), 409, /no longer on the calendar/, 'cic_rev_gone');
+        await refused(await rea.page.request.post(REST + 'reviews/reviewer/' + rid + '/copy', { headers: rea.h }), 409, /no longer on the calendar/, 'cic_rev_gone');
         // staff still see it, with the alert and both choices; nobody else was emailed
         await login(page, 'admin');
         await page.goto(ADMIN);
@@ -1552,6 +1556,54 @@ test.describe('Staff', () => {
       expect(night(await (await request.get('/wp-json/ci/v1/events')).json()), 'listed again').toBeTruthy();
     });
   }
+
+  // Links already in people's inboxes keep working for a hidden event: the survey, and a no-account Reviewer's own link (cancel / withdraw only).
+  test('emailed survey and Reviewer links still work for an event that left the calendar', async ({ page, request, browser, baseURL }) => {
+    const fixture = async (m) => expect((await request.post('/wp-json/ci-e2e/v1/drop-review', { data: { mode: m } })).ok()).toBeTruthy();
+    const sync = async () => { await runCron(request, 'cic_ev_refresh'); await runCron(request, 'cic_rev_hourly'); };
+    const email = 'gone.' + Date.now() + '@example.com';
+    expect((await request.post(ev.route, { data: { name: 'Gus Gone', email, areas: ['Branding'] } })).status()).toBe(201);
+    const rid = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=' + encodeURIComponent(email) + '&event=' + ev.id)).json()).id;
+    expect((await request.post('/wp-json/ci-e2e/v1/rev-approve/' + rid)).ok()).toBeTruthy();
+    const sid = (await (await request.post('/wp-json/ci-e2e/v1/rev-session?reviewer=' + rid + '&login=student2&slot=' + (Math.floor(Date.now() / 1000) + 5 * 86400))).json()).id;
+    expect((await request.post('/wp-json/ci-e2e/v1/rev-age/' + sid, { data: { ts: Math.floor(Date.now() / 1000) - 7200 } })).ok()).toBeTruthy();
+    await runCron(request, 'cic_rev_hourly');
+    await runCron(request, 'cic_acct_mailq');
+    const survey = linkIn(await waitForMail(request, (x) => x.to.includes(email) && /^How was/.test(x.subject) && new RegExp('survey=' + sid + '(?!\\d)').test(x.message)), /survey=/);
+    const manage = linkIn(await waitForMail(request, (x) => x.to.includes(email) && /you.re reviewing/i.test(x.subject)), /\?r=\d+&t=/);
+    const anon = await browser.newContext({ baseURL });
+    try {
+      await fixture('drop');
+      await sync();
+      expect((await request.get(ev.url)).status(), 'the plain address is hidden').toBe(404);
+      const p = await anon.newPage();
+      // the survey opens and is answered
+      expect((await p.goto(survey)).status()).toBe(200);
+      const form = p.locator('#rev-survey form');
+      await expect(form).toContainText('Did the student attend?');
+      await form.getByRole('group', { name: 'Did the student attend?' }).getByLabel('Yes', { exact: true }).check();
+      await form.getByRole('group', { name: 'How prepared was the student?' }).getByLabel('4', { exact: true }).check();
+      await form.getByRole('button', { name: 'Send answers' }).click();
+      await expect(p.locator('#rev-survey')).toContainText('Thank you');
+      // the Reviewer's own link opens: cancel and withdraw only
+      expect((await p.goto(manage)).status()).toBe(200);
+      await expect(p.locator('.rev-gone')).toContainText('no longer on the calendar');
+      await expect(p.locator('.rev-mine')).toContainText("You're reviewing");
+      await expect(p.locator('.rev-slots')).toHaveCount(0);
+      await expect(p.locator('.rev-save, .rev-copy, .rev-volunteer')).toHaveCount(0);
+      expect((await p.goto(manage.replace(/t=[0-9a-f]+/, 't=' + 'a'.repeat(64)))).status(), 'a wrong token is still a 404').toBe(404);
+      expect((await p.goto(survey.replace(/t=[0-9a-f]+/, 't=' + 'a'.repeat(64)))).status(), 'a forged survey link is still a 404').toBe(404);
+      await p.goto(manage);
+      p.once('dialog', (d) => d.accept());
+      await p.locator('.rev-withdraw').click();
+      await expect(p.locator('.rev-mine')).toContainText('You withdrew');
+      expect((await request.get(ev.url)).status(), 'still hidden for everyone else').toBe(404);
+    } finally {
+      await fixture('');
+      await sync();
+      await anon.close();
+    }
+  });
 
   test('the Event settings are checked and saved', async ({ page, request }) => {
     await login(page, 'admin');

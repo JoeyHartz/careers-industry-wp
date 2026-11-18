@@ -151,6 +151,11 @@ add_action(
 				'permission_callback' => 'cic_rev_rest_can',
 				'callback'            => function ( WP_REST_Request $q ) {
 					$rid = (int) $q['rid'];
+					$src = cic_rev_reviewer( $rid );
+					$ev  = $src ? cic_rev_event( $src['event_id'] ) : null;
+					if ( $ev && 'active' !== $ev['status'] ) { // it left the calendar (or is being moved): nothing is copied from it
+						return new WP_Error( 'cic_rev_gone', 'This review is no longer on the calendar.', [ 'status' => 409 ] );
+					}
 					$new = cic_rev_copy_slots( $rid );
 					return cic_rev_private(
 						[
