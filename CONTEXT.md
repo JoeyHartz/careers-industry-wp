@@ -38,6 +38,26 @@ _Avoid_: rep, recruiter, staffer
 A student, faculty member or alumnus/alumna signed up to attend an Expo. Booking a Review Session at the Expo's Review Event signs a student up.
 _Avoid_: RSVP, guest, visitor
 
+**Program**:
+The Workshops, Talks and Panels of one Expo. Anyone may see what is on and who presents; times and rooms are shown only to signed-in people taking part in that Expo.
+_Avoid_: sessions, agenda, lineup
+
+**Program Item**:
+One Workshop, Talk or Panel in an Expo's Program.
+_Avoid_: session, event, slot
+
+**Program Format**:
+Whether a Program Item is a Workshop (hands-on; may have a capacity that Expo Attendees reserve places in), a Talk (a speaker or lecture) or a Panel (created by staff, with invited Panelists).
+_Avoid_: type, kind
+
+**Program Pitch**:
+A partner's or alumnus/alumna's request to give a Workshop or Talk at a specific Expo. Staff approve, decline or ask for changes; an approved one becomes a Program Item.
+_Avoid_: proposal (that is the general submission for event and sponsored-project ideas), application, submission
+
+**Panelist**:
+A person staff invite to a Panel, from an Exhibitor's Representatives or the faculty and alumni Expo Attendees. They accept or decline; one may be the moderator. Only accepted Panelists are shown.
+_Avoid_: speaker (for a Panel), guest
+
 ## Portfolio reviews
 
 **Review Event**:
