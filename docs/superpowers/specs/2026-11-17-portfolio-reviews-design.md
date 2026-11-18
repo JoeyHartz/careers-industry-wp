@@ -12,7 +12,7 @@ Run portfolio reviews from start to finish on the site. Students sign up to have
 2. **One per date.** Each date of a recurring series is its own Review Event.
 3. **Identity.** A Review Event is identified by its Webtools UID plus its local date (ADR 0001).
    - If its title, time or location changes in Webtools, it stays the same Review Event.
-   - If its time or date moves, staff get a "needs attention" alert and choose whether to shift all Slots or cancel.
+   - If its time or date moves, the change is applied automatically (the calendar is the source of truth): the page, Availability and Review Sessions move with it, everyone booked gets an updated calendar invite and an email, and staff get an FYI. (Changed 2026-11-18; originally staff chose to shift or cancel.)
    - If it disappears from the feed, staff get an alert. Nothing is cancelled until staff confirm, and then everyone is emailed.
 4. **Sub-page.** Each Review Event has a page generated on the fly at `/events/portfolio-reviews/<date>-<title-slug>/`.
    - The page shows the event's details, its Webtools description as the intro, how it works, the Reviewer list and booking.
@@ -30,6 +30,14 @@ Run portfolio reviews from start to finish on the site. Students sign up to have
 9. **Availability.** Reviewers tick the Slots they offer. A shortcut copies their Availability to other dates in the same series.
    - A booked Slot can't be removed silently. Removing it is a cancellation (point 19).
 10. **Hybrid events.** At a hybrid event, each Reviewer chooses in-person or on Zoom (Reviewer Mode).
+
+## Who sees what
+
+10a. **By role.** The Review Event page is laid out for who is looking.
+    - Students: booking first (Expertise Areas → matched Reviewers → time → share portfolio), their booking status, student-worded steps; no volunteer section.
+    - Faculty, partners and alumni: the volunteer and Availability view; no booking.
+    - Signed out: two entry points, "Students: sign in with NetID to book" and "Faculty, partners & alumni: volunteer".
+10b. **Event lists.** On the Fairs & Events list and the Portfolio Reviews page, a Review Event's button links to its page: "Book a review" for students, "Volunteer to review" for faculty, partners and alumni, "Details" when signed out. Review Events never use the generic event sign-up.
 
 ## Format
 
@@ -68,7 +76,7 @@ Run portfolio reviews from start to finish on the site. Students sign up to have
     - Confirmations go to both the student and the Reviewer, with a calendar invite.
     - Both get a reminder the day before.
     - Each Reviewer also gets one email listing that day's Review Sessions, each with the student's note and portfolio link.
-    - Staff are alerted about moved or missing Review Events and Reviewer cancellations.
+    - Staff are told when a Review Event moves (FYI) or goes missing (needs a decision), and about Reviewer cancellations.
     - Every email's wording is editable in Settings › Email.
 
 ## After the session
