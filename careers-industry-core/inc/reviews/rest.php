@@ -123,6 +123,24 @@ add_action(
 						return cic_rev_private( [ 'mine' => cic_rev_manage_view( cic_rev_reviewer( $rid ) ) ] );
 					},
 				],
+				[
+					// a Reviewer withdraws: their upcoming students are told and can rebook
+					'methods'             => 'DELETE',
+					'permission_callback' => 'cic_rev_rest_can',
+					'callback'            => function ( WP_REST_Request $q ) {
+						$rid = (int) $q['rid'];
+						$ok  = cic_rev_withdraw( $rid, is_user_logged_in() ? get_current_user_id() : 0, cic_rev_token( $q ) );
+						if ( is_wp_error( $ok ) ) {
+							return $ok;
+						}
+						return cic_rev_private(
+							[
+								'ok'   => true,
+								'mine' => cic_rev_manage_view( cic_rev_reviewer( $rid ) ),
+							]
+						);
+					},
+				],
 			]
 		);
 		register_rest_route(
@@ -206,6 +224,39 @@ add_action(
 						]
 					);
 				},
+			]
+		);
+		// A student joins (POST) or leaves (DELETE) a full Review Event's waitlist.
+		register_rest_route(
+			'ci/v1',
+			'/reviews/(?P<id>[a-f0-9]{32})/waitlist',
+			[
+				[
+					'methods'             => 'POST',
+					'permission_callback' => 'cic_rev_rest_student',
+					'callback'            => function ( WP_REST_Request $q ) {
+						$ok = cic_rev_wait_join( (string) $q['id'], get_current_user_id() );
+						return is_wp_error( $ok ) ? $ok : cic_rev_private(
+							[
+								'ok'      => true,
+								'waiting' => true,
+							]
+						);
+					},
+				],
+				[
+					'methods'             => 'DELETE',
+					'permission_callback' => 'cic_rev_rest_student',
+					'callback'            => function ( WP_REST_Request $q ) {
+						cic_rev_wait_leave( (string) $q['id'], get_current_user_id() );
+						return cic_rev_private(
+							[
+								'ok'      => true,
+								'waiting' => false,
+							]
+						);
+					},
+				],
 			]
 		);
 		register_rest_route(

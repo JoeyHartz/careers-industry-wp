@@ -17,7 +17,7 @@ test('every email is listed, and the list can be searched', async ({ page }) => 
   await login(page, 'admin');
   await page.goto(EMAILS);
   expect(await page.locator('.cic-em-t tbody tr').count()).toBeGreaterThan(40);
-  for (const g of ['Accounts', 'Advising', 'Sign-in', 'Partners', 'Events']) await expect(page.locator('h3.cic-em-g', { hasText: g }).first()).toBeVisible();
+  for (const g of ['Accounts', 'Advising', 'Sign-in', 'Partners', 'Events', 'Portfolio reviews']) await expect(page.locator('h3.cic-em-g', { hasText: g }).first()).toBeVisible();
   await page.fill('#cic-em-q', 'password');
   const shown = await page.locator('.cic-em-t tbody tr:not([hidden])').count();
   expect(shown).toBeGreaterThan(0);

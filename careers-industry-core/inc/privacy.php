@@ -553,6 +553,39 @@ function cic_priv_groups() {
 		},
 	];
 
+	$g['rev_waitlist'] = [
+		'Portfolio review waitlists',
+		function ( $email, $u ) use ( $wpdb ) {
+			if ( ! function_exists( 'cic_rev_tables' ) || ! $u ) {
+				return [];
+			}
+			$rt    = cic_rev_tables();
+			$items = [];
+			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT w.*, e.title AS event_title, e.start_ts FROM {$rt['waitlist']} w LEFT JOIN {$rt['events']} e ON e.id = w.event_id WHERE w.user_id = %d ORDER BY w.id", $u->ID ), ARRAY_A ) as $w ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$items[] = [
+					'group_id'    => 'rev_waitlist',
+					'group_label' => 'Portfolio review waitlists',
+					'item_id'     => 'rev-wait-' . $w['id'],
+					'data'        => cic_priv_pairs(
+						[
+							'Review Event' => $w['event_title'] . ( $w['start_ts'] ? ' (' . wp_date( 'Y-m-d', (int) $w['start_ts'], cic_ev_tz() ) . ')' : '' ),
+							'Joined'       => $w['created'],
+							'Last emailed' => $w['notified'],
+						]
+					),
+				];
+			}
+			return $items;
+		},
+		function ( $email, $u ) use ( $wpdb ) {
+			if ( ! function_exists( 'cic_rev_tables' ) || ! $u ) {
+				return [ false, false, [] ];
+			}
+			$n = (int) $wpdb->delete( cic_rev_tables()['waitlist'], [ 'user_id' => $u->ID ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			return [ $n > 0, false, [] ];
+		},
+	];
+
 	$g['cic-email'] = [
 		'Emails from the site',
 		function ( $email, $u ) use ( $wpdb, $t ) {
@@ -693,7 +726,7 @@ add_action(
 		$status = (string) get_user_meta( $u->ID, 'cic_status', true );
 		$owns   = function_exists( 'cic_email_verified' ) && cic_email_verified( $u ) && ! in_array( $status, [ 'unverified', 'declined' ], true );
 		$groups = cic_priv_groups();
-		foreach ( [ 'cic-advising', 'cic-inquiries', 'cic-invites', 'rev_reviewers', 'rev_sessions', 'cic-email', 'cic-submissions' ] as $id ) {
+		foreach ( [ 'cic-advising', 'cic-inquiries', 'cic-invites', 'rev_reviewers', 'rev_sessions', 'rev_waitlist', 'cic-email', 'cic-submissions' ] as $id ) {
 			$groups[ $id ][2]( $owns ? $u->user_email : '', $u );
 		}
 	},

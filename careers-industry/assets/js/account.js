@@ -395,6 +395,11 @@
   var REVEDIT = 0;
   /* A student's Review Session: the Reviewer, the time, where, what they share, and Edit / Cancel. */
   function revSessionItem(x) {
+    if (x.status === 'cancelled') { // its Reviewer cancelled: say so and link to the times
+      return '<div class="ac-item rev-session rev-cancelled" id="rs-' + x.id + '"><div><div class="meta"><span class="ac-pill declined">Cancelled by the reviewer</span><span class="eyebrow">' + esc(x.when) + '</span></div>' +
+        '<h3>' + esc(x.reviewer) + '</h3><p class="small muted">' + esc(x.event) + '</p></div>' +
+        '<div class="ac-acts"><a class="btn hot rev-rebook" href="' + esc(x.rebook || x.eventUrl) + '">Book another time ' + ARR + '</a></div></div>';
+    }
     var h = '<div class="ac-item rev-session" id="rs-' + x.id + '"><div><div class="meta"><span class="ac-pill confirmed">Booked</span><span class="eyebrow">' + esc(x.when) + '</span></div>' +
       '<h3>' + esc(x.reviewer) + (x.org ? ' <span class="muted small">' + esc(x.org) + '</span>' : '') + '</h3>' +
       '<p class="small muted">' + esc(x.event) + ' · ' + esc(x.where) + '</p>' +

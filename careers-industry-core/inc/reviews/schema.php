@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const CIC_REV_DB = 3; // bump when a table changes
+const CIC_REV_DB = 4; // bump when a table changes
 
 function cic_rev_tables() {
 	global $wpdb;
@@ -83,6 +83,7 @@ function cic_rev_install_tables() {
 		student_id bigint(20) unsigned NOT NULL DEFAULT 0,
 		slot_ts bigint(20) unsigned NOT NULL DEFAULT 0,
 		status varchar(12) NOT NULL DEFAULT 'booked',
+		cancelled_by varchar(8) NOT NULL DEFAULT '',
 		areas text NOT NULL,
 		note text NOT NULL,
 		url varchar(500) NOT NULL DEFAULT '',

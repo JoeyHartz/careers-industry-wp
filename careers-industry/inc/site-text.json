@@ -1997,6 +1997,14 @@
    "d": "Cancel this review"
   },
   {
+   "k": "Review event|Cancelled by reviewer",
+   "d": "Cancelled by the reviewer"
+  },
+  {
+   "k": "Review event|Pick another time",
+   "d": "Sorry about that. Pick another time below."
+  },
+  {
    "k": "Review event|Your review",
    "d": "Your review"
   },
@@ -2011,6 +2019,26 @@
   {
    "k": "Review event|Booking closed",
    "d": "Booking for this event has closed."
+  },
+  {
+   "k": "Review event|On waitlist",
+   "d": "You’re on the waitlist."
+  },
+  {
+   "k": "Review event|Waitlist email",
+   "d": "We’ll email you when a time opens."
+  },
+  {
+   "k": "Review event|Leave waitlist",
+   "d": "Leave the waitlist"
+  },
+  {
+   "k": "Review event|All taken",
+   "d": "Every time is taken right now."
+  },
+  {
+   "k": "Review event|Join waitlist",
+   "d": "Join the waitlist"
   },
   {
    "k": "Review event|Filter label",
@@ -2071,6 +2099,14 @@
   {
    "k": "Review event|Reviewer, waiting",
    "d": "Thanks for signing up. Staff will look at it and email you."
+  },
+  {
+   "k": "Review event|Withdraw",
+   "d": "Withdraw from this event"
+  },
+  {
+   "k": "Review event|Withdrew",
+   "d": "You withdrew from this event. Students who had booked you were told, and can book another time."
   },
   {
    "k": "Review event|Reviewer, not active",
@@ -2191,6 +2227,10 @@
   {
    "k": "Review event|Terms tick",
    "d": "Tick the box to agree."
+  },
+  {
+   "k": "Review event|Withdraw confirm",
+   "d": "Withdraw from this event? Every student booked with you will be told, and the times you offered will close."
   },
   {
    "k": "Review event|Reviewer cancel confirm",

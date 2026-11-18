@@ -607,4 +607,113 @@ test.describe('Booking', () => {
     await winner.ctx.close();
     await loser.ctx.close();
   });
+
+  test('a reviewer withdraws and their student can rebook', async ({ page, request, browser, baseURL }) => {
+    const fac = await who(browser, baseURL, 'faculty2');
+    const stu = await who(browser, baseURL, 'student');
+    try {
+      const su = await fac.page.request.post(ev.route, { headers: fac.h, data: { name: 'Fay Culty', areas: ['Packaging'] } });
+      expect(su.status(), JSON.stringify(await su.json())).toBe(201);
+      const fid = (await su.json()).mine.id;
+      const slot = (await su.json()).mine.grid[4].ts;
+      expect((await fac.page.request.patch(REST + 'reviews/reviewer/' + fid, { headers: fac.h, data: { slots: [slot] } })).status()).toBe(200);
+      const made = await book(stu, share({ reviewer: fid, slot }));
+      expect(made.status(), JSON.stringify(await made.json())).toBe(200); // the student's one review at this event
+      const sid = (await made.json()).id;
+      // only the Reviewer (or staff) can withdraw: not the student, not a signed-out visitor
+      expect([401, 403]).toContain((await request.delete(REST + 'reviews/reviewer/' + fid)).status());
+      expect([401, 403]).toContain((await stu.page.request.delete(REST + 'reviews/reviewer/' + fid, { headers: stu.h })).status());
+      expect([401, 403]).toContain((await fac.page.request.delete(REST + 'reviews/reviewer/' + fid)).status()); // no nonce
+      // the Reviewer withdraws on the event's page
+      fac.page.on('dialog', (d) => d.accept());
+      await fac.page.goto(ev.url);
+      await fac.page.locator('.rev-withdraw').click();
+      await expect(fac.page.locator('.rev-mine')).toContainText('withdrew');
+      await expect(fac.page.locator('.rev-withdraw')).toHaveCount(0);
+      // the student sees it, with a link to book another time
+      await stu.page.goto('/account/#reviews');
+      await stu.page.reload();
+      await expect(stu.page.locator('#ac-body')).toContainText('Cancelled by the reviewer');
+      const again = stu.page.locator('#ac-body a.rev-rebook', { hasText: 'Book another time' });
+      expect(await again.getAttribute('href')).toContain(ev.url + '#book');
+      await runCron(request, 'cic_acct_mailq');
+      const m = await waitForMail(request, (x) => x.to.includes('student@illinois.edu') && /cancel/i.test(x.subject) && x.message.includes('Fay Culty'));
+      expect(linkIn(m, /#book/)).toContain(ev.url);
+      // the withdrawn Reviewer takes no more bookings, and shows no times
+      const after = await book(stu, share({ reviewer: fid, slot }));
+      expect(after.status()).toBe(400);
+      const list = await (await stu.page.request.get(REST + 'reviews/' + ev.slug, { headers: stu.h })).json();
+      expect(list.reviewers.map((r) => r.name)).not.toContain('Fay Culty');
+      // that cancelled review doesn't count against the student's limit: they book another time at once
+      const rae = list.reviewers.find((r) => r.name === 'Rae Viewer');
+      const open = rae.times;
+      expect(open.length).toBeGreaterThan(0);
+      const rebook = await book(stu, share({ reviewer: rae.id, slot: open[0].ts }));
+      expect(rebook.status(), JSON.stringify(await rebook.json())).toBe(200);
+      expect((await stu.page.request.delete(REST + 'reviews/session/' + (await rebook.json()).id, { headers: stu.h })).status()).toBe(200);
+      expect(sid).toBeGreaterThan(0);
+    } finally {
+      await fac.ctx.close();
+      await stu.ctx.close();
+    }
+  });
+
+  test('a full event offers the waitlist, and a freed time is announced', async ({ page, request, browser, baseURL }) => {
+    // the first date of the virtual series: one Reviewer, one Slot, and student2 takes it
+    await page.goto(LIST);
+    const href = await subLinks(page).evaluateAll((as) => as.map((a) => a.getAttribute('href')).find((h) => /virtual-portfolio-reviews/.test(h)));
+    expect(href).toBeTruthy();
+    const slug = href.replace(/\/$/, '').split('/').pop();
+    const pub = await (await request.get(REST + 'reviews/' + slug)).json();
+    const vev = { slug, id: pub.id, url: LIST + slug + '/' };
+    const rea = await who(browser, baseURL, 'reviewer');
+    const s2 = await who(browser, baseURL, 'student2');
+    const s3 = await who(browser, baseURL, 'student3');
+    const stu = await who(browser, baseURL, 'student');
+    const vbook = (u, body) => u.page.request.post(REST + 'reviews/' + vev.id + '/book', { headers: u.h, data: body });
+    try {
+      // Rae signed up to this date when times were copied to the series: keep just one of them
+      const rid = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=reviewer@illinois.edu&event=' + vev.id)).json()).id;
+      expect(rid).toBeGreaterThan(0);
+      const mineR = (await (await rea.page.request.get(REST + 'reviews/reviewer/' + rid, { headers: rea.h })).json()).mine;
+      const slot = mineR.grid[0].ts;
+      expect((await rea.page.request.patch(REST + 'reviews/reviewer/' + rid, { headers: rea.h, data: { slots: [slot] } })).status()).toBe(200);
+      const b = await vbook(s2, share({ reviewer: mineR.id, slot, pdf: false, url: 'https://example.com/portfolio', areas: ['Motion'] }));
+      expect(b.status(), JSON.stringify(await b.json())).toBe(200);
+      const sid = (await b.json()).id;
+      // not while a time is open, and only for students
+      expect([401, 403]).toContain((await request.post(REST + 'reviews/' + vev.id + '/waitlist')).status());
+      expect([401, 403]).toContain((await stu.page.request.post(REST + 'reviews/' + vev.id + '/waitlist')).status()); // no nonce
+      expect([401, 403]).toContain((await rea.page.request.post(REST + 'reviews/' + vev.id + '/waitlist', { headers: rea.h })).status()); // faculty
+      // full: the student is offered the waitlist and joins it
+      await stu.page.goto(vev.url);
+      await expect(stu.page.locator('.rev-wait')).toBeVisible();
+      await stu.page.locator('.rev-wait').click();
+      await expect(stu.page.locator('.rev-waiting')).toContainText('waitlist');
+      await expect(stu.page.locator('.rev-wait-leave')).toBeVisible();
+      await stu.page.reload();
+      await expect(stu.page.locator('.rev-waiting')).toBeVisible();
+      // student2 gives the time up: the student is told, once
+      expect((await s2.page.request.delete(REST + 'reviews/session/' + sid, { headers: s2.h })).status()).toBe(200);
+      await runCron(request, 'cic_acct_mailq');
+      const m = await waitForMail(request, (x) => x.to.includes('student@illinois.edu') && /time opened/i.test(x.subject));
+      expect(linkIn(m, /portfolio-reviews/)).toContain(vev.slug);
+      // a time is open now, so the waitlist isn't offered; a second time opening within the hour tells no one again
+      expect((await s3.page.request.post(REST + 'reviews/' + vev.id + '/waitlist', { headers: s3.h })).status()).toBe(400);
+      const b2 = await vbook(s2, share({ reviewer: mineR.id, slot, pdf: false, url: 'https://example.com/portfolio', areas: ['Motion'] }));
+      expect(b2.status()).toBe(200);
+      expect((await s2.page.request.delete(REST + 'reviews/session/' + (await b2.json()).id, { headers: s2.h })).status()).toBe(200);
+      await runCron(request, 'cic_acct_mailq');
+      const told = (await mail(request)).filter((x) => x.to.includes('student@illinois.edu') && /time opened/i.test(x.subject));
+      expect(told).toHaveLength(1);
+      // leaving the waitlist: join (full again) and leave by the API
+      const b3 = await vbook(s2, share({ reviewer: mineR.id, slot, pdf: false, url: 'https://example.com/portfolio', areas: ['Motion'] }));
+      expect(b3.status()).toBe(200);
+      expect((await s3.page.request.post(REST + 'reviews/' + vev.id + '/waitlist', { headers: s3.h })).status()).toBe(200);
+      expect((await s3.page.request.delete(REST + 'reviews/' + vev.id + '/waitlist', { headers: s3.h })).status()).toBe(200);
+      expect((await s2.page.request.delete(REST + 'reviews/session/' + (await b3.json()).id, { headers: s2.h })).status()).toBe(200);
+    } finally {
+      for (const u of [rea, s2, s3, stu]) await u.ctx.close();
+    }
+  });
 });

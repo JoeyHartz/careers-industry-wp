@@ -66,13 +66,24 @@
   /* A student's side: their own sessions, the area filter, the Reviewers best match first with the times they offer, and the booking form. */
   function studentHtml(d) {
     var h = '', b = d.book || {}, r = A.CI.revEvent, w = r.windows || {};
+    var held = 0;
     (d.sessions || []).forEach(function (x) {
+      if (x.status === 'cancelled') { // the Reviewer cancelled: say so, and send the student to the times below
+        h += '<div class="rev-mine rev-session rev-cancelled"><p><b>' + T('Review event|Cancelled by reviewer', 'Cancelled by the reviewer') + '</b></p><p>' + esc(x.reviewer) + ' · ' + esc(x.when) + '</p><p class="small">' + T('Review event|Pick another time', 'Sorry about that. Pick another time below.') + '</p></div>';
+        return;
+      }
+      held++;
       h += '<div class="rev-mine rev-session"><p><b>' + T('Review event|Your review', 'Your review') + '</b></p><p>' + esc(x.reviewer) + ' · ' + esc(x.when) + '</p><p class="small">' + esc(x.where) + '</p>' +
         '<p class="small"><a href="' + esc((A.ACCT.account || '') + '#reviews') + '">' + T('Review event|Change or cancel', 'Change or cancel it in your account') + '</a></p></div>';
     });
     if (!b.open) {
       var now = Date.now() / 1000;
       h += '<p class="small rev-closed">' + (now < (w.book_open || 0) ? T('Review event|Booking opens', 'Booking opens') + ' ' + esc(day(w.book_open)) + '.' : T('Review event|Booking closed', 'Booking for this event has closed.')) + '</p>';
+    }
+    if (b.open && b.full && held < (b.per || 1)) { // every time is taken: offer the waitlist
+      h += b.waiting
+        ? '<div class="rev-waiting" role="status"><p><b>' + T('Review event|On waitlist', 'You’re on the waitlist.') + '</b> ' + T('Review event|Waitlist email', 'We’ll email you when a time opens.') + '</p><button class="link rev-wait-leave" type="button" data-action="rev-wait-leave">' + T('Review event|Leave waitlist', 'Leave the waitlist') + '</button><p class="err rev-werr" aria-live="polite"></p></div>'
+        : '<div class="rev-full"><p>' + T('Review event|All taken', 'Every time is taken right now.') + '</p><button class="btn rev-wait" type="button" data-action="rev-wait">' + T('Review event|Join waitlist', 'Join the waitlist') + '</button><p class="err rev-werr" aria-live="polite"></p></div>';
     }
     var areas = r.areas || [];
     if (areas.length) h += '<div class="rev-filter" role="group" aria-label="' + T('Review event|Filter label', 'Filter by area') + '"><p class="small"><b>' + T('Review event|Filter heading', 'What do you want feedback on?') + '</b></p>' +
@@ -106,7 +117,10 @@
     if (RS.bad) h += '<div class="rev-mine"><p class="rev-err">' + T("Review event|Link doesn't work", "This link doesn't work.") + '</p><p class="small">' + T('Review event|Link, what now', 'Open the link from your latest email from us again. If it still fails, write to Industry Relations.') + '</p></div>';
     else if (mine && (mine.status === 'approved' || mine.status === 'pending')) {
       h += '<div class="rev-mine"><p><b>' + (mine.status === 'approved' ? T("Review event|Reviewer, you're in", "You're reviewing at this event.") : T('Review event|Reviewer, waiting', 'Thanks for signing up. Staff will look at it and email you.')) + '</b></p>' +
-        '<p class="small">' + esc(mine.name) + (mine.title || mine.org ? ' · ' + esc([mine.title, mine.org].filter(Boolean).join(', ')) : '') + '</p><p>' + chips(mine.areas || []) + '</p>' + availHtml(mine) + bookedHtml(mine) + '</div>';
+        '<p class="small">' + esc(mine.name) + (mine.title || mine.org ? ' · ' + esc([mine.title, mine.org].filter(Boolean).join(', ')) : '') + '</p><p>' + chips(mine.areas || []) + '</p>' + availHtml(mine) + bookedHtml(mine) +
+        '<p class="small rev-wd"><button class="link rev-withdraw" type="button" data-action="rev-withdraw">' + T('Review event|Withdraw', 'Withdraw from this event') + '</button></p><p class="err rev-werr" aria-live="polite"></p></div>';
+    } else if (mine && mine.status === 'withdrawn') {
+      h += '<div class="rev-mine"><p class="small">' + T('Review event|Withdrew', 'You withdrew from this event. Students who had booked you were told, and can book another time.') + '</p></div>';
     } else if (mine) {
       h += '<div class="rev-mine"><p class="small">' + T('Review event|Reviewer, not active', 'Your sign-up for this event isn’t active. Write to Industry Relations if that’s a surprise.') + '</p></div>';
     }
@@ -212,6 +226,17 @@
       rest(mineBase() + '/terms', { method: 'POST', body: TOK ? { agree: true, token: TOK.t } : { agree: true } }).then(function (d) { RS.data.mine = d.mine; draw(); })
         .catch(function (e2) { b.disabled = false; if (te) te.textContent = e2.message || 'Please try again.'; });
     }
+    else if (a === 'rev-withdraw') {
+      if (!window.confirm(T('Review event|Withdraw confirm', 'Withdraw from this event? Every student booked with you will be told, and the times you offered will close.'))) return;
+      b.disabled = true;
+      rest(mineBase(), { method: 'DELETE', body: TOK ? { token: TOK.t } : {} }).then(function (d) { RS.data.mine = d.mine; RS.loading = false; draw(); load(); })
+        .catch(function (e2) { b.disabled = false; var m = document.querySelector('#rev-box .rev-werr'); if (m) m.textContent = e2.message || 'Please try again.'; });
+    }
+    else if (a === 'rev-wait' || a === 'rev-wait-leave') {
+      b.disabled = true;
+      rest('reviews/' + A.CI.revEvent.id + '/waitlist', { method: a === 'rev-wait' ? 'POST' : 'DELETE' }).then(function (d) { if (RS.data && RS.data.book) RS.data.book.waiting = !!d.waiting; RS.loading = false; draw(); load(); })
+        .catch(function (e2) { b.disabled = false; var m = document.querySelector('#rev-box .rev-werr'); if (m) m.textContent = e2.message || 'Please try again.'; RS.loading = false; load(); });
+    }
     else if (a === 'rev-rcancel') {
       if (!window.confirm(T('Review event|Reviewer cancel confirm', 'Cancel this review? The student will be told.'))) return;
       var body = TOK ? { token: TOK.t } : {}; b.disabled = true;
@@ -287,7 +312,7 @@
       T('Review event|How it works › 4', 'Afterward, tell us how it went in a short survey.')
     ];
     setTimeout(function () { draw(); load(); }, 0); // after the page is drawn: the people come from the API
-    var people = split(T('Review event|Reviewers eyebrow', 'Reviewers'), T('Review event|Reviewers heading, big', 'Review <i>portfolios</i>'), '<p class="muted">' + T('Review event|Reviewers intro', 'Designers, partners and alumni give students feedback on their portfolios.') + '</p><div id="rev-box" aria-live="polite">' + peopleHtml() + '</div>');
+    var people = split(T('Review event|Reviewers eyebrow', 'Reviewers'), T('Review event|Reviewers heading, big', 'Review <i>portfolios</i>'), '<p class="muted">' + T('Review event|Reviewers intro', 'Designers, partners and alumni give students feedback on their portfolios.') + '</p><div id="sec-book"></div><div id="rev-box" aria-live="polite">' + peopleHtml() + '</div>');
     return head +
       (desc ? split(T('Review event|About eyebrow', 'About'), T('Review event|About heading', 'About this <i>review</i>'), '<div class="lead-p">' + desc + '</div>') : '') +
       split(T('Review event|How it works eyebrow', 'How it works'), T('Review event|How it works heading', 'How it <i>works</i>'), '<ol class="steps">' + steps.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol>') + people;

@@ -423,6 +423,20 @@ add_action(
 				},
 			]
 		);
+		// A student on a Review Event's waitlist (the privacy tests give their throwaway student one): ?event=<id>&student=<user id>
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rev-wait',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$wpdb->insert( cic_rev_tables()['waitlist'], [ 'event_id' => (string) $r['event'], 'user_id' => (int) $r['student'], 'created' => current_time( 'mysql', true ) ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					return new WP_REST_Response( [ 'id' => (int) $wpdb->insert_id ] );
+				},
+			]
+		);
 		// Staff's decision on a Reviewer sign-up (approved, declined, pending), the way Task 9's screen will make it.
 		register_rest_route(
 			'ci-e2e/v1',

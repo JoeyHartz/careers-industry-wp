@@ -412,6 +412,8 @@ function cic_log_label( $action ) {
 		'report_export'       => 'Report downloaded',
 		'rev_book'            => 'Booked a portfolio review',
 		'rev_cancel'          => 'Cancelled a portfolio review',
+		'rev_withdraw'        => 'Withdrew from a portfolio review event',
+		'rev_wait'            => 'Joined a portfolio review waitlist',
 		'rev_file'            => 'Reviewer opened a portfolio',
 	][ $action ] ?? $action;
 }

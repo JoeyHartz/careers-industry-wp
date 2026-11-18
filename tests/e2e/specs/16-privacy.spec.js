@@ -129,7 +129,10 @@ test('Portfolio review sessions are exported and erased for the student; erasing
   // and one that already happened: history, not a cancellation
   const past = await (await request.post('/wp-json/ci-e2e/v1/rev-session?reviewer=' + rid + '&student=' + p.uid + '&slot=' + (slot - 6 * 86400))).json();
   expect(past.id).toBeGreaterThan(0);
+  expect((await (await request.post('/wp-json/ci-e2e/v1/rev-wait?event=' + ev.id + '&student=' + p.uid)).json()).id).toBeGreaterThan(0);
   const ex = await run(request, 'export', p.email);
+  expect(ex['rev_waitlist']).toHaveLength(1);
+  expect(JSON.stringify(ex['rev_waitlist'])).toContain('Portfolio review waitlists');
   expect(ex['rev_sessions']).toHaveLength(2);
   const all = JSON.stringify(ex['rev_sessions']);
   expect(all).toContain('Portfolio review sessions');
@@ -150,5 +153,7 @@ test('Portfolio review sessions are exported and erased for the student; erasing
   expect(er['rev_sessions'].items_removed).toBe(true);
   expect((await run(request, 'state', p.email)).revSessions).toBe(0);
   expect((await run(request, 'export', p.email))['rev_sessions']).toHaveLength(0);
+  expect(er['rev_waitlist'].items_removed).toBe(true);
+  expect((await run(request, 'export', p.email))['rev_waitlist']).toHaveLength(0);
   await run(request, 'delete', p.email);
 });
