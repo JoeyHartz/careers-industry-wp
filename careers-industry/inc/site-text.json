@@ -166,6 +166,10 @@
    "Inquiry form"
   ],
   [
+   "contact.meeting",
+   "Meeting booking"
+  ],
+  [
    "reviews.event",
    "Review Event"
   ],
@@ -355,7 +359,9 @@
   "advising.times": [
    "Career advising|Step 1",
    "Career advising|Request sent",
-   "Career advising|Times unavailable"
+   "Career advising|Times unavailable",
+   "Career advising|For partners",
+   "Career advising|For faculty"
   ],
   "advising.form": [
    "Career advising|Step 2",
@@ -399,7 +405,12 @@
   "contact.form": [
    "Contact|Sent",
    "Contact|Write to us",
-   "Contact|Form"
+   "Contact|Form",
+   "Contact|For students",
+   "Contact|For faculty"
+  ],
+  "contact.meeting": [
+   "Contact|Meeting"
   ],
   "expo.head": [
    "Illinois Design Expo|Page label",
@@ -1339,6 +1350,34 @@
    "d": "Book a one-on-one with Industry Relations & Careers: resumes, portfolios, internship credit, job searches and offers."
   },
   {
+   "k": "Career advising|For faculty › Label",
+   "d": "For students"
+  },
+  {
+   "k": "Career advising|For faculty › Heading",
+   "d": "Career advising is for students"
+  },
+  {
+   "k": "Career advising|For faculty › Text",
+   "d": "Send your students here to book a one-on-one with Industry Relations & Careers."
+  },
+  {
+   "k": "Career advising|For partners › Label",
+   "d": "For students"
+  },
+  {
+   "k": "Career advising|For partners › Heading",
+   "d": "Career advising is for students"
+  },
+  {
+   "k": "Career advising|For partners › Text",
+   "d": "Employer partners, community partners and alumni can book a meeting with Industry Relations instead."
+  },
+  {
+   "k": "Career advising|For partners › Button",
+   "d": "Book a meeting"
+  },
+  {
    "k": "Career advising|Request sent › Heading",
    "d": "Request <i>sent.</i>"
   },
@@ -1580,6 +1619,38 @@
    "d": "Tell us what you’re looking for. Industry Relations follows up within three business days."
   },
   {
+   "k": "Contact|For faculty › Label",
+   "d": "For partners and alumni"
+  },
+  {
+   "k": "Contact|For faculty › Heading",
+   "d": "Inquiries are for partners and alumni"
+  },
+  {
+   "k": "Contact|For faculty › Text",
+   "d": "Faculty: write to Industry Relations directly, or submit events from your account."
+  },
+  {
+   "k": "Contact|For faculty › Button",
+   "d": "Your account"
+  },
+  {
+   "k": "Contact|For students › Label",
+   "d": "For students"
+  },
+  {
+   "k": "Contact|For students › Heading",
+   "d": "Inquiries are for partners and alumni"
+  },
+  {
+   "k": "Contact|For students › Text",
+   "d": "Students: book a one-on-one with Industry Relations & Careers for resumes, portfolios, internship credit, job searches and offers."
+  },
+  {
+   "k": "Contact|For students › Button",
+   "d": "Book career advising"
+  },
+  {
    "k": "Contact|Sent › Heading start",
    "d": "Thanks,"
   },
@@ -1597,7 +1668,7 @@
   },
   {
    "k": "Contact|Write to us › Text",
-   "d": "Students, partners and alumni all start here."
+   "d": "Employer partners, community partners and alumni all start here."
   },
   {
    "k": "Contact|Form › Interest question",
@@ -1606,6 +1677,66 @@
   {
    "k": "Contact|Form › Button",
    "d": "Send inquiry"
+  },
+  {
+   "k": "Contact|Meeting › Step 1",
+   "d": "Pick a time"
+  },
+  {
+   "k": "Contact|Meeting › Topic question",
+   "d": "What do you want to talk about? *"
+  },
+  {
+   "k": "Contact|Meeting › Notes question",
+   "d": "Anything to share ahead of time?"
+  },
+  {
+   "k": "Contact|Meeting › Notes hint",
+   "d": "A role, a project idea, or links are welcome."
+  },
+  {
+   "k": "Contact|Meeting › Button",
+   "d": "Request this time"
+  },
+  {
+   "k": "Contact|Meeting › Note under the button",
+   "d": "Your time is held while it’s confirmed. You’ll get an email right away, then a calendar invite once it’s confirmed."
+  },
+  {
+   "k": "Contact|Meeting sign-in › Label",
+   "d": "Partners & alumni"
+  },
+  {
+   "k": "Contact|Meeting sign-in › Heading",
+   "d": "Sign in to book"
+  },
+  {
+   "k": "Contact|Meeting sign-in › Text",
+   "d": "Employer partners, community partners and alumni can sign in to book a meeting with Industry Relations."
+  },
+  {
+   "k": "Contact|Meeting sign-in › Button",
+   "d": "Sign in to book"
+  },
+  {
+   "k": "Contact|Meeting sent › Heading",
+   "d": "Request <i>sent.</i>"
+  },
+  {
+   "k": "Contact|Meeting sent › Not confirmed yet",
+   "d": "It isn’t confirmed yet."
+  },
+  {
+   "k": "Contact|Meeting sent › What happens next",
+   "d": "You’ll get a calendar invite by email once it is, usually within a business day."
+  },
+  {
+   "k": "Contact|Meeting › Heading",
+   "d": "Book a <i>meeting</i>"
+  },
+  {
+   "k": "Contact|Meeting › Text",
+   "d": "Rather talk it through? Book time with Industry Relations: recruiting, sponsored projects, the career fair, giving or mentoring."
   },
   {
    "k": "Event pages|Workshops",

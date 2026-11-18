@@ -10,6 +10,8 @@ const USERS = {
   student2: ['student2', 'student2-e2e-Pass1!'],
   student3: ['student3', 'student3-e2e-Pass1!'],
   faculty2: ['faculty2', 'faculty2-e2e-Pass1!'],
+  employer2: ['employer2', 'employer2-e2e-Pass1!'],
+  alum2: ['alum2', 'alum2-e2e-Pass1!'],
 };
 
 /** Sign in through wp-login.php (NetID people too: Shibboleth can't run in CI). */

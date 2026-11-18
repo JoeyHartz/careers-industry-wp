@@ -101,6 +101,8 @@ function cic_dash_advising() {
 		}
 		$row = [
 			'name'   => $r['name'],
+			'type'   => $r['type'],
+			'org'    => $r['org'],
 			'topic'  => $r['topic'],
 			'when'   => cic_adv_when( $r ),
 			'start'  => $r['start'],

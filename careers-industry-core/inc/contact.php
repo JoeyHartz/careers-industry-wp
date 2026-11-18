@@ -41,6 +41,14 @@ function cic_interest_map() {
 }
 function cic_interests() {
 	return array_keys( cic_interest_map() ); }
+/**
+ * Whether someone may send and see inquiries: everyone signed out, and every account except students and faculty
+ * (students book career advising instead). $uid defaults to whoever is signed in.
+ */
+function cic_inquiry_allowed( $uid = null ) {
+	$uid = null === $uid ? get_current_user_id() : (int) $uid;
+	return ! $uid || ! function_exists( 'cic_user_kind' ) || ! in_array( cic_user_kind( $uid ), [ 'student', 'faculty' ], true );
+}
 /** Recipients: one or more addresses, separated by commas or new lines. */
 function cic_inquiry_recipients() {
 	$list = array_filter( array_map( 'trim', preg_split( '/[\s,;]+/', (string) cic_site_opts()['inquiry_to'] ) ), 'is_email' );
@@ -112,6 +120,9 @@ add_action(
 				'callback'            => function ( WP_REST_Request $q ) {
 					if ( trim( (string) $q->get_param( 'website' ) ) !== '' ) {
 						return new WP_REST_Response( [ 'ok' => true ], 200 );
+					}
+					if ( ! cic_inquiry_allowed() ) {
+						return new WP_Error( 'cic_forbidden', 'Inquiries are for employer partners, community partners and alumni.', [ 'status' => 403 ] );
 					}
 					if ( ! cic_rate_ok( 'inq', 5, HOUR_IN_SECONDS ) ) {
 						return new WP_Error( 'cic_rate', 'Too many messages from this connection. Please try again later.', [ 'status' => 429 ] );

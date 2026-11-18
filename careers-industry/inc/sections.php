@@ -681,6 +681,97 @@ add_action(
 );
 
 /*
+ * Booking a meeting became its own section (1.39.0): the contact page gets it once, right after the inquiry form.
+ * A page made of sections gets the section block; a page built from blocks gets it as the converter writes it (its
+ * number, heading and intro as blocks, the booker as a feature), after the block that holds the inquiry form.
+ */
+function ci_add_meeting_section( $content ) {
+	$content = (string) $content;
+	if ( strpos( $content, '"s":"contact.meeting"' ) !== false || strpos( $content, '"s":"contact.form"' ) === false ) {
+		return $content;
+	}
+	$blocks = parse_blocks( $content );
+	$has    = function ( $b ) use ( &$has ) {
+		if ( 'ci/section' === ( $b['blockName'] ?? '' ) && 'contact.form' === ( $b['attrs']['s'] ?? '' ) ) {
+			return true;
+		}
+		foreach ( (array) ( $b['innerBlocks'] ?? [] ) as $ib ) {
+			if ( $has( $ib ) ) {
+				return true;
+			}
+		}
+		return false;
+	};
+	$out    = '';
+	$n      = 0; // numbered sections so far (the meeting's number follows them on a page built from blocks)
+	$add    = '';
+	foreach ( $blocks as $b ) {
+		$out .= serialize_block( $b );
+		if ( 'ci/section' === ( $b['blockName'] ?? '' ) && in_array( $b['attrs']['s'] ?? '', CI_CONV_SN, true ) ) {
+			++$n;
+		} elseif ( 'ci/section' !== ( $b['blockName'] ?? '' ) && preg_match_all( '/"s":"(' . implode( '|', array_map( fn( $x ) => preg_quote( $x, '/' ), CI_CONV_SN ) ) . ')"/', serialize_block( $b ), $m ) ) {
+			$n += count( $m[1] );
+		}
+		if ( '' === $add && $has( $b ) ) {
+			if ( 'ci/section' === ( $b['blockName'] ?? '' ) && empty( $b['attrs']['c'] ) ) {
+				$add = '<!-- wp:ci/section {"s":"contact.meeting"} /-->';
+			} else {
+				$gens = function_exists( 'ci_conv_generators' ) ? ci_conv_generators() : [];
+				if ( ! isset( $gens['contact.meeting'] ) || ! function_exists( 'ci_pat_wording' ) ) {
+					return $content;
+				}
+				$add = (string) call_user_func(
+					$gens['contact.meeting'],
+					ci_pat_wording(),
+					(int) ( CI_CONV_PAGE_NUMS['contact'] ?? 9 ) . '.' . ( $n + 1 ),
+					null,
+					[
+						'blockName'    => 'ci/section',
+						'attrs'        => [ 's' => 'contact.meeting' ],
+						'innerBlocks'  => [],
+						'innerHTML'    => '',
+						'innerContent' => [],
+					]
+				);
+			}
+			$out .= "\n\n" . $add;
+		}
+	}
+	return '' === $add ? $content : $out;
+}
+add_action(
+	'init',
+	function () {
+		if ( get_option( 'ci_meeting_sec_v' ) === '1' ) {
+			return;
+		}
+		update_option( 'ci_meeting_sec_v', '1', true );
+		$pages = (array) get_option( 'ci_pages', [] );
+		$id    = (int) ( $pages['contact'] ?? 0 );
+		$post  = $id ? get_post( $id ) : null;
+		if ( ! $post ) {
+			return;
+		}
+		$c = ci_add_meeting_section( $post->post_content );
+		if ( $c === $post->post_content ) {
+			return;
+		}
+		$had = has_filter( 'content_save_pre', 'wp_filter_post_kses' );
+		kses_remove_filters(); // the blocks are as the converter writes them; don't let the save re-encode them
+		wp_update_post(
+			[
+				'ID'           => $post->ID,
+				'post_content' => wp_slash( $c ),
+			]
+		);
+		if ( $had ) {
+			kses_init_filters();
+		}
+	},
+	45
+);
+
+/*
  * One intro, one search snippet (1.19.0). A page's visible intro is the "…|Intro" wording of its first section; the
  * excerpt (used for search results, link previews and snapshots) follows it on every save, unless a search snippet
  * is set in the editor's "Search snippet" panel, which then wins. WordPress's own Excerpt panel is hidden on these
