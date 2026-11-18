@@ -1865,14 +1865,6 @@
    }
   },
   {
-   "k": "Review event|Date row, link label",
-   "d": "details and times"
-  },
-  {
-   "k": "Review event|Date row, link",
-   "d": "Details"
-  },
-  {
    "k": "Event pages|Portfolio reviews › One-on-one box, eyebrow",
    "d": "Can’t make a review night?"
   },
@@ -3090,6 +3082,18 @@
   {
    "k": "Event pages|Shared › Full calendar button",
    "d": "Full calendar"
+  },
+  {
+   "k": "Event pages|Review Event › Book a review",
+   "d": "Book a review"
+  },
+  {
+   "k": "Event pages|Review Event › Volunteer to review",
+   "d": "Volunteer to review"
+  },
+  {
+   "k": "Event pages|Review Event › Details",
+   "d": "Details"
   },
   {
    "k": "Resume guide|Industrial Design example",

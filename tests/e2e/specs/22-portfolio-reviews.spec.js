@@ -74,6 +74,63 @@ async function firstSlug(page) {
   return href.replace(/\/$/, '').split('/').pop();
 }
 
+test.describe('Event lists', () => {
+  // A Review Event's button goes to its own page (spec 10b): never the generic event sign-up, which would book no Review Session.
+  const asUser = async (browser, baseURL, name) => {
+    const ctx = await browser.newContext({ baseURL });
+    const page = await ctx.newPage();
+    if (name) await login(page, name);
+    return { ctx, page };
+  };
+  const nightRow = (page) => page.locator('#view article.ev', { hasText: 'Portfolio Review Night' });
+  const nextBox = (page) => page.locator('#view .nextup', { hasText: /Portfolio Review Night|Virtual Portfolio Reviews/ });
+
+  test('the events API gives a Review Event no generic sign-up', async ({ request }) => {
+    const list = await (await request.get('/wp-json/ci/v1/events')).json();
+    const rev = list.filter((e) => e.page === 'reviews');
+    expect(rev.length).toBeGreaterThan(0);
+    for (const e of rev) expect(e.signup, e.t).toBe(false);
+    expect(list.some((e) => e.page !== 'reviews' && e.signup), 'other events keep their sign-up').toBeTruthy();
+  });
+
+  for (const [name, label] of [[null, 'Details'], ['student', 'Book a review'], ['reviewer', 'Volunteer to review']]) {
+    test('the lists link a Review Event to its page: ' + (name || 'signed out') + ' sees "' + label + '"', async ({ browser, baseURL }) => {
+      const u = await asUser(browser, baseURL, name);
+      try {
+        for (const path of ['/events/', LIST]) {
+          await u.page.goto(path);
+          const row = nightRow(u.page).first();
+          await expect(row, path).toBeVisible();
+          await expect(row.locator('[data-action=ev-signup]')).toHaveCount(0);
+          await expect(row.locator('a', { hasText: label })).toHaveAttribute('href', /\/events\/portfolio-reviews\/20[\d-]+portfolio-review-night/);
+          await expect(row).not.toContainText('Sign up');
+        }
+        await u.page.goto(LIST);
+        await expect(nextBox(u.page).locator('[data-action=ev-signup]')).toHaveCount(0);
+        await expect(nextBox(u.page).locator('a', { hasText: label }).first()).toHaveAttribute('href', /\/events\/portfolio-reviews\/20/);
+      } finally {
+        await u.ctx.close();
+      }
+    });
+  }
+
+  test('the generic sign-up refuses a Review Event, even from an old page', async ({ browser, baseURL, request }) => {
+    const night = (await (await request.get('/wp-json/ci/v1/events')).json()).find((e) => e.page === 'reviews' && /Portfolio Review Night/.test(e.t));
+    expect(night).toBeTruthy();
+    const u = await asUser(browser, baseURL, 'student');
+    try {
+      const h = { 'X-WP-Nonce': await nonceOf(u.page) };
+      const mine = async () => JSON.stringify((await (await u.page.request.get('/wp-json/ci/v1/me', { headers: h })).json()).signups || {});
+      const before = await mine();
+      const res = await u.page.request.post('/wp-json/ci/v1/signups', { headers: h, data: { key: night.id, ts: night.ts } });
+      expect(res.ok(), 'no generic sign-up is made').toBeFalsy();
+      expect(await mine()).toBe(before);
+    } finally {
+      await u.ctx.close();
+    }
+  });
+});
+
 test.describe('Review Event pages on a converted Reviews page', () => {
   test('a Review Event shows alone, and a real child page is still served', async ({ page, request, browser, baseURL }) => {
     test.setTimeout(90000);
