@@ -569,7 +569,7 @@ window.CI_SITE = function (CI_IN) {
      both sections never draws two. To try the meeting booker, act as a partner.) */
   function canAdvising() { return !ME || MEET_KINDS.indexOf(ME.kind) < 0; }
   function canMeeting() { return !!ME && MEET_KINDS.indexOf(ME.kind) > -1; }
-  function canInquire() { return !ME || ME.kind !== 'student'; }
+  function canInquire() { return !ME || (ME.kind !== 'student' && ME.kind !== 'faculty'); } // signed in, students and faculty can't send inquiries
   function advType() { var b = $('#bk-times'); return b && b.getAttribute('data-type') === 'meeting' ? 'meeting' : 'advising'; }
   function loadAdvising() {
     var type = advType();
@@ -1500,7 +1500,7 @@ window.CI_SITE = function (CI_IN) {
     'advising.head': ['Career advising|Page label', 'Career advising|Intro'], 'advising.times': ['Career advising|Step 1', 'Career advising|Request sent', 'Career advising|Times unavailable', 'Career advising|For partners'], 'advising.form': ['Career advising|Step 2', 'Career advising|Form'],
     'pathways.head': ['Pathways|Page label', 'Pathways|Intro'], 'pathways.ladder': ['Pathways|How titles grow', 'Pathways|Search'], 'pathways.programs': ['Pathways|Industries', 'Pathways|Search › Nothing'], 'pathways.strip': ['Pathways|Partner names strip'], 'pathways.buttons': ['Pathways|Buttons'],
     'partners.head': ['Partner with us|Page label', 'Partner with us|Intro'], 'partners.ways': ['Partner with us|Every way in, by time'], 'partners.studios': ['Partner with us|Sponsored studios'], 'partners.levels': ['Partner with us|Partnership levels'],
-    'contact.head': ['Contact|Page label', 'Contact|Intro'], 'contact.form': ['Contact|Sent', 'Contact|Write to us', 'Contact|Form', 'Contact|For students', 'Contact|Meeting'],
+    'contact.head': ['Contact|Page label', 'Contact|Intro'], 'contact.form': ['Contact|Sent', 'Contact|Write to us', 'Contact|Form', 'Contact|For students', 'Contact|For faculty', 'Contact|Meeting'],
     'expo.head': ['Illinois Design Expo|Page label', 'Illinois Design Expo|Intro'], 'expo.banner': ['Illinois Design Expo|Banner', 'Illinois Design Expo|At a glance'], 'expo.day': ['Illinois Design Expo|How it runs'],
     'expo.students': ['Illinois Design Expo|Students'], 'expo.employers': ['Illinois Design Expo|Employers'], 'expo.posted': ['Illinois Design Expo|Stay posted'],
     'employers.head': ['Employers|Page label', 'Employers|Intro'], 'employers.hire': ['Employers|Ways to hire'], 'employers.meet': ['Employers|Who you’ll meet'], 'employers.partners': ['Employers|Partners'], 'employers.further': ['Employers|Go further'],

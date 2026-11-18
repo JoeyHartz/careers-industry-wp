@@ -249,7 +249,7 @@
     var up = D.signups.filter(function (s) { return !s.past; });
     var adv = D.advising.filter(function (a) { return a.start * 1000 > Date.now() && (a.status === 'pending' || a.status === 'confirmed'); });
     if (k === 'faculty') {
-      return '<div class="ac-stats">' + stat(up.length, 'Event sign-ups', '', '#events') + stat(D.inquiries.length, 'Inquiries', '', '#advising') + '</div>' +
+      return '<div class="ac-stats">' + stat(up.length, 'Event sign-ups', '', '#events') + '</div>' +
         sec('Coming <i>next</i>', 'Faculty tools for submitting jobs and events, inviting partners and seeing shared student profiles arrive in the next update.', '<p style="margin:0"><a class="btn" href="' + esc(ROUTES.events || '#') + '">Browse events ' + ARR + '</a></p>');
     }
     var p = D.profile, files = D.files || {};
@@ -500,7 +500,7 @@
         '<p style="margin:16px 0 0"><a class="btn solid" href="' + esc(book) + '">' + (mtg ? 'Book a meeting' : 'Book a time') + ' ' + ARR + '</a></p>');
       if (old.length) out += sec('Past and <i>cancelled</i>', '', '<div class="ac-list">' + old.map(advItem).join('') + '</div>');
     }
-    if (k === 'student') return out; // inquiries are for partners and alumni
+    if (k === 'student' || k === 'faculty') return out; // inquiries are for partners and alumni
     out += sec('Your <i>inquiries</i>', 'Messages you sent through Start an Inquiry. Industry Relations replies by email; add a follow-up here any time.',
       (D.inquiries.length ? '<div class="ac-list">' + D.inquiries.map(inqItem).join('') + '</div>' : empty('No inquiries yet.', '')) +
       '<p style="margin:16px 0 0"><a class="btn" href="' + esc(ROUTES.contact || '#') + '">Start a new inquiry ' + ARR + '</a></p>');
@@ -912,7 +912,7 @@
     if (c.events) t.push(['events', 'Events']);
     if (c.invite && c.invite.length) t.push(['invite', 'Invite']);
     if (((D.reviews || {}).reviewing || []).length || ((D.reviews || {}).sessions || []).length) t.push(['reviews', 'Portfolio reviews']);
-    t.push(['advising', MEET_KINDS.indexOf(k) > -1 ? 'Meetings & inquiries' : 'Inquiries']);
+    if (k !== 'faculty') t.push(['advising', MEET_KINDS.indexOf(k) > -1 ? 'Meetings & inquiries' : 'Inquiries']); // faculty neither send inquiries nor book meetings
     if (k !== 'alumni') t.push(['profile', k === 'faculty' ? 'Profile' : 'Your details']);
     if (D.user.external) t.push(['security', 'Security']);
     return t;

@@ -77,7 +77,9 @@ function cic_account_tabs( $uid ) {
 	if ( function_exists( 'cic_rev_reviewing' ) && cic_rev_account_ok( $uid ) && cic_rev_reviewing( $uid ) ) {
 		$t[] = [ 'reviews', 'Portfolio reviews' ];
 	}
-	$t[] = [ 'advising', in_array( $k, CIC_MEETING_KINDS, true ) ? 'Meetings & inquiries' : 'Inquiries' ];
+	if ( 'faculty' !== $k ) { // faculty neither send inquiries nor book meetings
+		$t[] = [ 'advising', in_array( $k, CIC_MEETING_KINDS, true ) ? 'Meetings & inquiries' : 'Inquiries' ];
+	}
 	if ( $k !== 'alumni' ) {
 		$t[] = [ 'profile', $k === 'faculty' ? 'Profile' : 'Your details' ];
 	}

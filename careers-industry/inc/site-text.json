@@ -402,6 +402,7 @@
    "Contact|Write to us",
    "Contact|Form",
    "Contact|For students",
+   "Contact|For faculty",
    "Contact|Meeting"
   ],
   "expo.head": [
@@ -1597,6 +1598,22 @@
   {
    "k": "Contact|Intro",
    "d": "Tell us what you’re looking for. Industry Relations follows up within three business days."
+  },
+  {
+   "k": "Contact|For faculty › Label",
+   "d": "For partners and alumni"
+  },
+  {
+   "k": "Contact|For faculty › Heading",
+   "d": "Inquiries are for partners and alumni"
+  },
+  {
+   "k": "Contact|For faculty › Text",
+   "d": "Faculty: write to Industry Relations directly, or submit events from your account."
+  },
+  {
+   "k": "Contact|For faculty › Button",
+   "d": "Your account"
   },
   {
    "k": "Contact|For students › Label",

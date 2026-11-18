@@ -79,7 +79,7 @@ How it works:
 
 - **Career advising** (the Career Advising page) is for students, and for anyone signed out with an @illinois.edu email. Signed-in employer partners, community partners and alumni are refused and pointed to meetings.
 - **Meetings** (the Start an Inquiry page, under the inquiry form) are for signed-in employer partners, community partners and alumni only. They work exactly like advising: the same open times, hold, Confirm / Decline links, invites, release and account controls, from any email address and with the person's organization. Meetings and advising share the hours and the daily limit, so the two can't double-book. They're marked **Meeting** in the request list, and their 11 emails are their own group, **Meetings**, in Settings › Email. Signed out, the inquiry page offers to sign in instead.
-- **Inquiries** are for everyone except students: a student sees a link to career advising instead of the form, the server refuses their inquiries, and their account has no inquiries list.
+- **Inquiries** are for signed-out visitors, employer partners, community partners and alumni. Signed-in students and faculty see a note instead of the form (students get a link to career advising), the server refuses their inquiries, and their accounts have no inquiries list.
 - Who may book which is `cic_adv_can_book()` (inc/advising.php); who may send inquiries is `cic_inquiry_allowed()` (inc/contact.php).
 - email names and addresses
 - the backup Bookings link
@@ -141,7 +141,7 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 - **Students:** profile, resume and portfolio PDFs, sharing consent (recorded with date and wording version), saved jobs, application tracker, deleting their account, and managing what they've sent:
   - **Events:** sign up, join a waitlist, or cancel, right on the Events tab.
   - **Advising** (students; meetings for partners and alumni): change the time (the old time is cancelled and the new one waits for your confirmation) or cancel.
-  - **Inquiries** (everyone but students): read what they sent and add a follow-up, which is emailed to the inquiry address with Reply-To set to them.
+  - **Inquiries** (partners and alumni): read what they sent and add a follow-up, which is emailed to the inquiry address with Reply-To set to them.
 - **Private files:** stored outside the web folder (`cic-private` next to the WordPress folder; set `CIC_PRIVATE_DIR` in `wp-config.php` to choose another place). Links last 10 minutes, work only for the owner and Administrators, and every opening by someone else is logged.
 - **Event sign-ups:** set a limit or turn sign-up off per event on the **Events Calendar** screen. Full events take a waitlist; when someone cancels, the next person moves up and is emailed. Reminders go out the day before. **Event Sign-ups** lists people, check-in and a CSV.
 - **Seniors** (graduating this year) are asked to add a personal email: a banner, and an email in March, April and May.

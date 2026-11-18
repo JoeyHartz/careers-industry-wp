@@ -1,4 +1,4 @@
-// Who books and sends what: students book career advising and can't send or see inquiries; employer partners,
+// Who books and sends what: students book career advising; signed in, students and faculty can't send or see inquiries or book meetings; employer partners,
 // community partners and alumni send inquiries and book meetings (the advising booker, on the inquiry page), not advising.
 const { test, expect } = require('@playwright/test');
 const { login, clearMail, waitForMail, linkIn, watchErrors } = require('../helpers');
@@ -28,6 +28,23 @@ test('a student gets no inquiry form and can’t book a meeting', async ({ page 
   const me = await (await page.request.get('/wp-json/ci/v1/me', { headers: { 'X-WP-Nonce': nonce } })).json();
   expect(me.inquiries).toEqual([]);
   expect(me.tabs).toContainEqual(['advising', 'Advising']);
+  expect(errs).toEqual([]);
+});
+
+test('faculty get neither the inquiry form nor meetings', async ({ page }) => {
+  const errs = watchErrors(page);
+  await login(page, 'faculty2');
+  await page.goto('/contact/');
+  await expect(page.getByText('Inquiries are for partners and alumni')).toBeVisible();
+  await expect(page.locator('#inq')).toHaveCount(0);
+  await expect(page.locator('#bk-times')).toHaveCount(0);
+  const nonce = await nonceFor(page);
+  expect((await post(page, nonce, 'inquiry', { name: 'Fay Culty', email: 'faculty2@illinois.edu', interest: 'Other', msg: 'Hi' })).status()).toBe(403);
+  const { slots } = await openSlots(page.request, 'meeting');
+  expect((await post(page, nonce, 'advising/request', { type: 'meeting', ts: slots[0].ts, name: 'Fay Culty', email: 'faculty2@illinois.edu', topic: 'Other', format: 'in-person' })).status()).toBe(403);
+  const me = await (await page.request.get('/wp-json/ci/v1/me', { headers: { 'X-WP-Nonce': nonce } })).json();
+  expect(me.inquiries).toEqual([]);
+  expect(me.tabs.map((t) => t[0])).not.toContain('advising');
   expect(errs).toEqual([]);
 });
 
