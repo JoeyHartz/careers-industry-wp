@@ -7,3 +7,7 @@ Elsewhere on the site an Event's key is a hash of its title and location (`cic_e
 - A change of time or location attaches to the same Review Event and is applied automatically: Availability and Review Sessions move with it, people booked get updated invites, and staff get an FYI. (Amended 2026-11-18: originally staff chose to shift or cancel; the event page showed the old time in the meantime, which confused students.) A date change still re-keys the Review Event, as the staff Shift did.
 - An event missing from the feed is never cancelled automatically. A feed failure or a temporary unpublish must not email every student. Staff confirm the cancellation.
 - If Webtools ever re-issues UIDs, for example when an event is deleted and recreated rather than edited, the Review Event is treated as missing and staff reattach or cancel it.
+
+## Amendment (2026-11-18): the Expo's Review Event
+
+The Expo is created on the site, not in Webtools, so the Review Event staff create for it has no Webtools UID. It gets a site-generated UID (prefixed so it can never collide with a Webtools one) plus the Expo's date, and the same identity rules apply. It never goes missing from the feed, because it is not in the feed: moving the Expo's date or time is the "event moved" change, and cancelling the Expo is the "event cancelled" change, both decided by staff on the Expo.

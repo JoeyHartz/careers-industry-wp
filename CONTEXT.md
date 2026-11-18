@@ -5,17 +5,43 @@ The website of Industry Relations & Careers, School of Art & Design, University 
 ## Events
 
 **Webtools calendar**:
-The university calendar (calendars.illinois.edu) that is the single source of the site's events. Staff create and edit events there, not on the site.
+The university calendar (calendars.illinois.edu) that is the source of the site's events, except the Expo and its Review Event. Staff create and edit those events there, not on the site.
 _Avoid_: feed, ICS, calendar (on its own)
 
 **Event**:
 One dated occurrence from the Webtools calendar. Each date of a recurring series is a separate Event.
 _Avoid_: series, listing
 
+## Illinois Design Expo
+
+**Expo**:
+One year's Illinois Design Expo: a one-day career and networking fair that staff create on the site, not in the Webtools calendar. The Expo page always shows the next one; past ones are kept for staff.
+_Avoid_: fair, spring fair, career fair, Expo event
+
+**Sponsorship Package**:
+A priced, staff-defined option for taking part in one Expo, listing its benefits and how many tables it includes. It may be limited in number. Choosing one is how a partner registers.
+_Avoid_: tier, partnership level, sponsorship (on its own)
+
+**Table Registration**:
+A Partner Organization's registration for one Expo, made by choosing a Sponsorship Package. Any member of the organization may make and manage it. It is pending until staff confirm it; only a confirmed one is listed publicly and lets the organization see Expo Attendees.
+_Avoid_: booth, exhibitor sign-up, booking
+
+**Exhibitor**:
+A Partner Organization with a confirmed Table Registration for an Expo.
+_Avoid_: vendor, sponsor (on its own)
+
+**Representative**:
+A person named on a Table Registration as staffing the organization's table. They may or may not hold a site account.
+_Avoid_: rep, recruiter, staffer
+
+**Expo Attendee**:
+A student, faculty member or alumnus/alumna signed up to attend an Expo. Booking a Review Session at the Expo's Review Event signs a student up.
+_Avoid_: RSVP, guest, visitor
+
 ## Portfolio reviews
 
 **Review Event**:
-An Event that the site files under Portfolio Reviews, through its Webtools category or a staff override. Each one has its own page where reviewers offer times and students book them.
+An Event that the site files under Portfolio Reviews, through its Webtools category or a staff override, or the one staff create for an Expo, which takes the Expo's date. Each one has its own page where reviewers offer times and students book them.
 _Avoid_: review night, portfolio review (on its own)
 
 **Reviewer**:
@@ -69,6 +95,8 @@ Something that happens to one or more Review Sessions for one cause: a student b
 _Avoid_: update, notification, cancellation (for the whole idea)
 
 ## Distinctions
+
+- A **Sponsorship Package** belongs to one Expo. A **Partnership level** (Supporter, Studio Partner, Program Partner) describes a partner's year-round relationship and is unrelated.
 
 - **Review Notes** are for the student. **Session Survey** answers are for staff.
 
