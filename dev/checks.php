@@ -177,7 +177,7 @@ check( 'occurrences: series shared', count( array_unique( array_column( $occ, 's
 check( 'occurrences: a moved instance replaces the generated one', count( cic_rev_occurrences( array_merge( $evs, [ [ 'uid' => 'r1@x', 'title' => 'Review Night', 'location' => 'Room 120', 'desc' => '', 'url' => '', 'start' => $t0 + 7 * 86400 + 3600, 'end' => $t0 + 7 * 86400 + 7200, 'allday' => false, 'cats' => 'Meeting', 'rrule' => '', 'rid' => $t0 + 7 * 86400 ] ] ), fn( $e ) => $e['cats'] === 'Meeting', $t0 - 3600, $t0 + 60 * 86400, $tz ) ) === 3 );
 check( 'occurrences: allday is carried', $occ[0]['allday'] === false && cic_rev_occurrences( [ array_merge( $evs[1], [ 'allday' => true ] ) ], fn( $e ) => true, $t0 - 3600, $t0 + 86400, $tz )[0]['allday'] === true );
 check( 'occurrences: single event has no series', cic_rev_occurrences( [ $evs[1] ], fn( $e ) => true, $t0 - 3600, $t0 + 86400, $tz )[0]['series'] === '' );
-if ( ! function_exists( 'cic_ev_opts' ) ) { function cic_ev_opts() { return [ 'tz' => 'America/Chicago' ]; } }
+if ( ! function_exists( 'cic_ev_opts' ) ) { function cic_ev_opts() { return [ 'calendar' => '8214', 'cache' => 30, 'tz' => 'America/Chicago', 'group' => 0 ]; } }
 foreach ( [ 'cic_ev_tz', 'cic_ev_parse_dt', 'cic_ev_unescape', 'cic_ev_parse_ics' ] as $fn ) lift( "$core/events.php", $fn );
 $feed = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:ex1@x\r\nSUMMARY:Review Night\r\nCATEGORIES:Meeting\r\nDTSTART;TZID=America/Chicago:20300312T170000\r\nDTEND;TZID=America/Chicago:20300312T190000\r\nRRULE:FREQ=WEEKLY;COUNT=6\r\n"
 	. "EXDATE;TZID=America/Chicago:20300319T170000,20300326T170000\r\nEXDATE:20300402T220000Z\r\nEXDATE;VALUE=DATE:20300409\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
@@ -381,6 +381,25 @@ check( 'survey: wording is required', (bool) $e );
 $x = $old; $x[0]['required'] = false; $x[3]['required'] = false;
 [ $c ] = cic_rev_survey_clean( $x, $old );
 check( 'survey: both attendance answers stay required (No-show counts need them)', $c[0]['required'] === true && $c[3]['required'] === true );
+
+/* An emptied calendar (its last event unpublished or deleted) replaces the saved copy; a feed that fails keeps it. */
+if ( ! defined( 'CIC_EV_DEFAULTS' ) ) define( 'CIC_EV_DEFAULTS', [ 'calendar' => '8214', 'cache' => 30, 'tz' => 'America/Chicago', 'group' => 0, 'default_img' => 0 ] );
+function cic_ev_get( $url ) { return $GLOBALS['__evhttp']( $url ); }
+foreach ( [ 'cic_ev_opts', 'cic_ev_ids', 'cic_ev_parse_rss', 'cic_ev_key_for', 'cic_ev_fetch' ] as $fn ) lift( "$core/events.php", $fn );
+$old_ev = [ [ 'title' => 'Portfolio Review', 'location' => 'Art', 'start' => time() + DAY_IN_SECONDS, 'end' => 0 ] ];
+$empty_ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//x//EN\r\nEND:VCALENDAR\r\n";
+$empty_rss = '<?xml version="1.0"?><rss version="2.0"><channel><title>Cal</title></channel></rss>';
+$GLOBALS['__evhttp'] = fn( $u ) => [ 'code' => 200, 'body' => strpos( $u, '/rss/' ) ? $empty_rss : $empty_ics ];
+$GLOBALS['__tr'] = []; update_option( 'cic_ev_stale', $old_ev );
+$r = cic_ev_fetch( true );
+check( 'events: an emptied calendar reads as no events, not the last saved copy', $r === [] && get_option( 'cic_ev_stale' ) === [] && cic_ev_fetch() === [] );
+$GLOBALS['__evhttp'] = fn( $u ) => new WP_Error( 'http', 'timed out' );
+$GLOBALS['__tr'] = []; update_option( 'cic_ev_stale', $old_ev );
+check( 'events: a feed that can\'t be reached keeps the saved copy', cic_ev_fetch( true ) === $old_ev );
+$GLOBALS['__evhttp'] = fn( $u ) => strpos( $u, '/rss/' ) ? new WP_Error( 'http', 'timed out' ) : [ 'code' => 200, 'body' => '<html>Maintenance</html>' ];
+$GLOBALS['__tr'] = []; update_option( 'cic_ev_stale', $old_ev );
+check( 'events: a page that isn\'t a calendar keeps the saved copy', cic_ev_fetch( true ) === $old_ev );
+$GLOBALS['__tr'] = []; delete_option( 'cic_ev_stale' );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
