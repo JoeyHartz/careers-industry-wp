@@ -23,7 +23,7 @@ Menus are registered in `inc/admin-menu.php`. Old addresses (`page=cic-jobs`, `c
 | Settings page | What it reads | Notes |
 |---|---|---|
 | **Job Board** | `postings.json` from `github.com/JoeyHartz/design-job-board-feed` | Accepts a repo link, a GitHub file link, or a direct JSON link. Refreshed every 10 min in the background and cached. Keeps a last good copy if GitHub is down. Served at `/wp-json/ci/v1/jobs`. |
-| **Events Calendar** | Illinois calendar **8214** | Accepts the list link, the number, or the iCal link. If one fails it tries the calendar's other feeds, then RSS. Keeps a last good copy. Repeating series show once. |
+| **Events Calendar** | Illinois calendar **8214** | Accepts the list link, the number, or the iCal link. If one fails it tries the calendar's other feeds, then RSS. Keeps a last good copy when the feeds can't be read, but a calendar that answers with no events (its last event unpublished or deleted) shows none. Repeating series show once. |
 | **Advising** | Your published Outlook calendar (ICS, busy times only) | See below. |
 
 ### Events: type → page

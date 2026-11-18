@@ -268,6 +268,7 @@ return new WP_Error( 'cic_ev', 'No events could be read from the calendar. See "
 	$events = [];
 $log        = [];
 $used       = '';
+	$empty  = ''; // a feed that answered with a real calendar holding no events (its last event was unpublished or deleted)
 	foreach ( array_merge( $ids['try'], $ids['rss'] ? [ $ids['rss'] ] : [] ) as $url ) {
 		$r = cic_ev_get( $url );
 		if ( is_wp_error( $r ) ) {
@@ -278,12 +279,21 @@ $body         = wp_remote_retrieve_body( $r );
 		if ( $code !== 200 ) {
 $log[] = [ $url, 'HTTP ' . $code ];
 continue; }
-		$parsed = strpos( $body, 'BEGIN:VCALENDAR' ) !== false ? cic_ev_parse_ics( $body ) : cic_ev_parse_rss( $body );
-		$log[]  = [ $url, 'HTTP 200 · ' . size_format( strlen( $body ) ) . ' · ' . count( $parsed ) . ' events' . ( strpos( $body, 'BEGIN:VCALENDAR' ) === false && ! $parsed ? ' (not an iCal file)' : '' ) ];
+		$is_ics = strpos( $body, 'BEGIN:VCALENDAR' ) !== false;
+		$parsed = $is_ics ? cic_ev_parse_ics( $body ) : cic_ev_parse_rss( $body );
+		$is_cal = $is_ics || preg_match( '#<rss\b[^>]*>.*<channel\b#is', $body ); // an iCal file or an RSS feed, not an error page
+		$log[]  = [ $url, 'HTTP 200 · ' . size_format( strlen( $body ) ) . ' · ' . count( $parsed ) . ' events' . ( ! $is_cal && ! $parsed ? ' (not an iCal file)' : '' ) ];
 		if ( $parsed ) {
 $events = $parsed;
 $used   = $url;
 break; }
+		if ( $is_cal && ! $empty ) {
+			$empty = $url;
+		}
+	}
+	// No feed had events, but one answered with a real, empty calendar: the calendar is empty, so the saved copy is out of date.
+	if ( ! $events && $empty ) {
+		$used = $empty;
 	}
 	update_option(
 		'cic_ev_log',
@@ -294,7 +304,7 @@ break; }
 		],
 		false
 	);
-	if ( ! $events ) {
+	if ( ! $events && ! $empty ) {
 		$stale = get_option( 'cic_ev_stale' );
 		if ( is_array( $stale ) && $stale ) {
 			set_transient( $key, $stale, 5 * MINUTE_IN_SECONDS ); // retry soon, not on every view
