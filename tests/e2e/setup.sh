@@ -43,6 +43,11 @@ done
 wp user create faculty2 faculty2@illinois.edu --role=ci_faculty --user_pass=faculty2-e2e-Pass1! --first_name=Fay --last_name=Culty --display_name="Fay Culty"
 wp eval '$u = get_user_by( "login", "faculty2" ); foreach ( [ "cic_onboarded" => time(), "cic_status" => "approved" ] as $k => $v ) update_user_meta( $u->ID, $k, $v ); if ( function_exists( "cic_record_agreement" ) ) cic_record_agreement( $u->ID );'
 
+# an employer partner and an alum (password accounts, like the NetID ones above): they book meetings, not advising
+wp user create employer2 employer2@acme-e2e.example --role=ci_employer --user_pass=employer2-e2e-Pass1! --first_name=Emma --last_name=Ployer --display_name="Emma Ployer"
+wp user create alum2 alum2@alum-e2e.example --role=ci_alumni --user_pass=alum2-e2e-Pass1! --first_name=Al --last_name=Umna --display_name="Al Umna"
+wp eval 'foreach ( [ "employer2", "alum2" ] as $n ) { $u = get_user_by( "login", $n ); foreach ( [ "cic_onboarded" => time(), "cic_status" => "approved" ] as $k => $v ) update_user_meta( $u->ID, $k, $v ); if ( function_exists( "cic_record_agreement" ) ) cic_record_agreement( $u->ID ); } update_user_meta( get_user_by( "login", "employer2" )->ID, "cic_org_name", "Acme Labs" );'
+
 # start the tests with an empty mailbox and debug log
 wp option delete ci_e2e_mail >/dev/null || true
 docker compose -f docker-compose.yml exec -T wordpress sh -c 'rm -f /var/www/html/wp-content/debug.log'

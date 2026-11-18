@@ -4,6 +4,10 @@
  * Reads a published Outlook calendar (ICS, busy times only), shows open slots for the next 14 days,
  * holds a student's request as pending, emails the adviser Confirm / Decline links, and sends calendar
  * invites once confirmed. No Microsoft login is stored. Settings › Careers & Industry › Advising.
+ *
+ * The same scheduler books two kinds of request from the same hours (each has a ci_type): career advising, for
+ * students, on the Career Advising page; and meetings, for signed-in employer partners, community partners and
+ * alumni, on the Start an Inquiry page. Who may book which is cic_adv_can_book().
  */
 if ( ! defined( 'ABSPATH' ) ) {
 exit;
@@ -42,6 +46,7 @@ const CIC_ADV_DEFAULTS = [
 	'backup'     => '', // a Bookings page to offer when the calendar can't be read
 	'illinois'   => 1,
 	'topics'     => "Resume\nPortfolio\nInternship credit\nJob or internship search\nOffers and negotiation\nOther",
+	'mtopics'    => "Recruiting and hiring\nSponsored studio project\nCareer fair\nPartnership or sponsorship\nMentoring and alumni involvement\nOther",
 	'retention'  => 365,
 	'tz'         => 'America/Chicago',
 ];
@@ -85,6 +90,37 @@ $o['notify'] = get_option( 'admin_email' );
 }
 function cic_adv_tz() {
 return cic_tz( cic_adv_opts()['tz'] ); }
+
+/** The account kinds that book meetings instead of career advising. */
+const CIC_MEETING_KINDS = [ 'employer', 'community', 'alumni' ];
+
+/**
+ * Whether someone may book a type of request: 'advising' (students, and anyone signed out; not faculty, employer
+ * partners, community partners or alumni) or 'meeting' (signed-in employer partners, community partners and alumni only).
+ * Administrators may book both. $uid defaults to whoever is signed in (0 = signed out).
+ */
+function cic_adv_can_book( $type, $uid = null ) {
+	$uid  = null === $uid ? get_current_user_id() : (int) $uid;
+	$kind = $uid && function_exists( 'cic_user_kind' ) ? cic_user_kind( $uid ) : '';
+	if ( 'meeting' === $type ) {
+		return in_array( $kind, array_merge( CIC_MEETING_KINDS, [ 'admin' ] ), true );
+	}
+	return ! in_array( $kind, array_merge( CIC_MEETING_KINDS, [ 'faculty' ] ), true );
+}
+function cic_adv_is_meeting( $r ) {
+	return 'meeting' === ( $r['type'] ?? '' );
+}
+/** The email for a request: a meeting uses the Meetings group's copy of an advising email (adv_x → mtg_x). */
+function cic_adv_ek( $r, $id ) {
+	return cic_adv_is_meeting( $r ) ? 'mtg' . substr( $id, 3 ) : $id;
+}
+/** Where to book again: the Career Advising page, or for a meeting the Start an Inquiry page. */
+function cic_adv_book_url( $r ) {
+	if ( ! function_exists( 'ci_page_url' ) ) {
+		return home_url( '/' );
+	}
+	return cic_adv_is_meeting( $r ) ? ci_page_url( 'contact' ) . '#meeting' : ci_page_url( 'advising' );
+}
 
 /* ---------- Private collection for requests ---------- */
 add_action(
@@ -352,8 +388,10 @@ continue;
 	];
 }
 
-function cic_adv_topics() {
-	return array_values( array_filter( array_map( 'trim', preg_split( '/\R/', (string) cic_adv_opts()['topics'] ) ) ) );
+/** Topics to pick from: career advising's, or with $type 'meeting' the meetings'. */
+function cic_adv_topics( $type = 'advising' ) {
+	$o = cic_adv_opts();
+	return array_values( array_filter( array_map( 'trim', preg_split( '/\R/', (string) ( 'meeting' === $type ? $o['mtopics'] : $o['topics'] ) ) ) ) );
 }
 function cic_adv_formats() {
 	$o = cic_adv_opts();
@@ -375,8 +413,8 @@ $f[] = [
 	return $f;
 }
 
-/** Data for the front end (slots without internal statuses). */
-function cic_adv_public() {
+/** Data for the front end (slots without internal statuses). $type 'meeting' gives the meetings' topics. */
+function cic_adv_public( $type = 'advising' ) {
 	$o = cic_adv_opts();
 $sl    = cic_adv_slots();
 	// Only open times leave the server: busy, held and too-soon slots (and days with none open) aren't shown or sent.
@@ -401,9 +439,11 @@ continue;
 		'feedOk'       => $sl['feed_ok'],
 		'length'       => (int) $o['length'],
 		'adviser'      => $o['adviser'],
-		'topics'       => cic_adv_topics(),
+		'type'         => 'meeting' === $type ? 'meeting' : 'advising',
+		'canBook'      => cic_adv_can_book( $type ),
+		'topics'       => cic_adv_topics( $type ),
 		'formats'      => cic_adv_formats(),
-		'illinoisOnly' => (bool) $o['illinois'],
+		'illinoisOnly' => 'meeting' !== $type && (bool) $o['illinois'],
 		'backup'       => $o['backup'],
 		'lead'         => (int) $o['lead'],
 		'window'       => (int) $o['window'],
@@ -420,11 +460,13 @@ return null;
 	$g = fn( $k ) => get_post_meta( $id, 'ci_' . $k, true );
 	return [
 		'id'      => (int) $id,
+		'type'    => $g( 'type' ) === 'meeting' ? 'meeting' : 'advising',
 		'start'   => (int) $g( 'start' ),
 		'end'     => (int) $g( 'end' ),
 		'status'  => $g( 'status' ),
 		'name'    => $g( 'name' ),
 		'email'   => $g( 'email' ),
+		'org'     => $g( 'org' ),
 		'major'   => $g( 'major' ),
 		'year'    => $g( 'year' ),
 		'topic'   => $g( 'topic' ),
@@ -489,7 +531,7 @@ return new WP_Error( 'cic_slot', 'Someone just requested that time, or it\'s no 
 		[
 			'post_type'   => 'ci_adv_request',
 			'post_status' => 'private',
-			'post_title'  => sanitize_text_field( $in['name'] ) . ' · ' . wp_date( 'M j, g:i a', $ts, cic_adv_tz() ),
+			'post_title'  => ( 'meeting' === ( $in['type'] ?? '' ) ? 'Meeting: ' : '' ) . sanitize_text_field( $in['name'] ) . ' · ' . wp_date( 'M j, g:i a', $ts, cic_adv_tz() ),
 		],
 		true
 	);
@@ -502,8 +544,10 @@ return $id;
 		'status'  => 'pending',
 		'created' => time(),
 		'seq'     => 0,
+		'type'    => 'meeting' === ( $in['type'] ?? '' ) ? 'meeting' : 'advising',
 		'name'    => sanitize_text_field( $in['name'] ),
 		'email'   => sanitize_email( $in['email'] ),
+		'org'     => mb_substr( sanitize_text_field( (string) ( $in['org'] ?? '' ) ), 0, 160 ),
 		'major'   => sanitize_text_field( $in['major'] ?? '' ),
 		'year'    => sanitize_text_field( $in['year'] ?? '' ),
 		'topic'   => sanitize_text_field( $in['topic'] ?? '' ),
@@ -667,7 +711,10 @@ function cic_adv_ics( $r, $method = 'REQUEST' ) {
 	$host  = wp_parse_url( home_url(), PHP_URL_HOST ) ?: 'careers.local';
 	$fmt   = $r['format'] === 'virtual' ? 'Virtual' : 'In person';
 	$where = $r['format'] === 'virtual' ? ( $o['vlink'] ?: 'Video call link to follow' ) : $o['room'];
-	$desc  = "Career advising with {$o['adviser']}\nStudent: {$r['name']} ({$r['email']})\nMajor: {$r['major']}  Year: {$r['year']}\nTopic: {$r['topic']}\nFormat: {$fmt}" . ( $r['notes'] ? "\nNotes: {$r['notes']}" : '' ) . ( $r['format'] === 'virtual' && $o['vlink'] ? "\nJoin: {$o['vlink']}" : '' );
+	$mtg   = cic_adv_is_meeting( $r );
+	$what  = $mtg ? 'Meeting' : 'Career advising';
+	$who   = $mtg ? "With: {$r['name']} ({$r['email']})" . ( $r['org'] ? "\nOrganization: {$r['org']}" : '' ) : "Student: {$r['name']} ({$r['email']})\nMajor: {$r['major']}  Year: {$r['year']}";
+	$desc  = "{$what} with {$o['adviser']}\n{$who}\nTopic: {$r['topic']}\nFormat: {$fmt}" . ( $r['notes'] ? "\nNotes: {$r['notes']}" : '' ) . ( $r['format'] === 'virtual' && $o['vlink'] ? "\nJoin: {$o['vlink']}" : '' );
 	$u     = fn( $ts ) => gmdate( 'Ymd\THis\Z', $ts );
 	$lines = [
 		'BEGIN:VCALENDAR',
@@ -681,7 +728,7 @@ function cic_adv_ics( $r, $method = 'REQUEST' ) {
 		'DTSTAMP:' . $u( time() ),
 		'DTSTART:' . $u( $r['start'] ),
 		'DTEND:' . $u( $r['end'] ),
-		'SUMMARY:' . cic_ics_escape( 'Career advising: ' . $r['name'] . ' + ' . $o['adviser'] ),
+		'SUMMARY:' . cic_ics_escape( $what . ': ' . $r['name'] . ( $mtg && $r['org'] ? ' (' . $r['org'] . ')' : '' ) . ' + ' . $o['adviser'] ),
 		'LOCATION:' . cic_ics_escape( $where ),
 		'DESCRIPTION:' . cic_ics_escape( $desc ),
 		'ORGANIZER;CN=' . cic_ics_param( $og['name'] ) . ':mailto:' . $org,
@@ -691,7 +738,7 @@ function cic_adv_ics( $r, $method = 'REQUEST' ) {
 		'BEGIN:VALARM',
 		'TRIGGER:-PT30M',
 		'ACTION:DISPLAY',
-		'DESCRIPTION:Career advising',
+		'DESCRIPTION:' . $what,
 		'END:VALARM',
 		'END:VEVENT',
 		'END:VCALENDAR',
@@ -712,7 +759,14 @@ $att[] = 'ATTENDEE;CN=' . cic_ics_param( $o['adviser'] ) . ';ROLE=REQ-PARTICIPAN
 
 function cic_adv_details_html( $r ) {
 	$fmt  = $r['format'] === 'virtual' ? 'Virtual' : 'In person';
-	$rows = [
+	$rows = cic_adv_is_meeting( $r ) ? [
+		'When'         => cic_adv_when( $r ),
+		'With'         => $r['name'] . ' · ' . $r['email'],
+		'Organization' => (string) ( $r['org'] ?? '' ),
+		'Topic'        => $r['topic'],
+		'Format'       => $fmt,
+		'Notes'        => $r['notes'],
+	] : [
 		'When'         => cic_adv_when( $r ),
 		'Student'      => $r['name'] . ' · ' . $r['email'],
 		'Major / year' => trim( $r['major'] . ' · ' . $r['year'], ' ·' ),
@@ -825,7 +879,7 @@ function cic_adv_mail_new( $id ) {
 	$o    = cic_adv_opts();
 	$vars = cic_adv_mail_vars( $r );
 	cic_email(
-		'adv_new_adviser',
+		cic_adv_ek( $r, 'adv_new_adviser' ),
 		$o['notify'],
 		$vars + [
 			'expiry'       => (int) $o['expiry'],
@@ -835,7 +889,7 @@ function cic_adv_mail_new( $id ) {
 		],
 		[ 'reply_to' => $r['email'] ]
 	);
-	cic_email( 'adv_new_student', $r['email'], $vars + [ 'cancel_url' => cic_adv_link( $id, 'cancel' ) ] );
+	cic_email( cic_adv_ek( $r, 'adv_new_student' ), $r['email'], $vars + [ 'cancel_url' => cic_adv_link( $id, 'cancel' ) ] );
 }
 
 cic_email_def(
@@ -919,7 +973,7 @@ function cic_adv_mail_confirmed( $r ) {
 	$vars = cic_adv_mail_vars( $r );
 	$join = $r['format'] === 'virtual' && $o['vlink'] ? '<p style="margin:0 0 12px;">Join: <a href="' . esc_url( $o['vlink'] ) . '" style="color:#C84500;">' . esc_html( $o['vlink'] ) . '</a></p>' : '';
 	cic_email(
-		'adv_confirmed_student',
+		cic_adv_ek( $r, 'adv_confirmed_student' ),
 		$r['email'],
 		$vars + [
 			'join'       => cic_email_block( $join ),
@@ -933,7 +987,7 @@ function cic_adv_mail_confirmed( $r ) {
 	if ( cic_adv_self() ) {
 		// You're the organizer: an invite to yourself is unreliable in Outlook, so you get an "add to calendar" event.
 		cic_email(
-			'adv_confirmed_adviser_self',
+			cic_adv_ek( $r, 'adv_confirmed_adviser_self' ),
 			$o['notify'],
 			$vars,
 			[
@@ -944,7 +998,7 @@ function cic_adv_mail_confirmed( $r ) {
 		);
 	} else {
 		cic_email(
-			'adv_confirmed_adviser',
+			cic_adv_ek( $r, 'adv_confirmed_adviser' ),
 			$o['notify'],
 			$vars,
 			[
@@ -983,13 +1037,14 @@ cic_email_def(
 	]
 );
 function cic_adv_mail_declined( $r ) {
-	$url = function_exists( 'ci_page_url' ) ? ci_page_url( 'advising' ) : home_url( '/' );
+	$url = cic_adv_book_url( $r );
 	cic_email(
-		'adv_declined',
+		cic_adv_ek( $r, 'adv_declined' ),
 		$r['email'],
 		cic_adv_mail_vars( $r ) + [
 			'reply'        => cic_email_note( $r['reply'], true ),
 			'advising_url' => $url,
+			'booking_url'  => $url,
 		]
 	);
 }
@@ -1041,10 +1096,17 @@ cic_email_def(
 	]
 );
 function cic_adv_mail_expired( $r ) {
-	$url  = function_exists( 'ci_page_url' ) ? ci_page_url( 'advising' ) : home_url( '/' );
+	$url  = cic_adv_book_url( $r );
 	$vars = cic_adv_mail_vars( $r );
-	cic_email( 'adv_expired_student', $r['email'], $vars + [ 'advising_url' => $url ] );
-	cic_email( 'adv_expired_adviser', cic_adv_opts()['notify'], $vars );
+	cic_email(
+		cic_adv_ek( $r, 'adv_expired_student' ),
+		$r['email'],
+		$vars + [
+			'advising_url' => $url,
+			'booking_url'  => $url,
+		]
+	);
+	cic_email( cic_adv_ek( $r, 'adv_expired_adviser' ), cic_adv_opts()['notify'], $vars );
 }
 
 cic_email_def(
@@ -1124,9 +1186,74 @@ function cic_adv_mail_cancelled( $r, $was ) {
 		'ical_method' => 'CANCEL',
 	] : [];
 	$vars = cic_adv_mail_vars( $r );
-	cic_email( 'adv_cancelled_student', $r['email'], $vars + [ 'reply' => cic_email_note( $r['reply'], true ) ], $args );
-	cic_email( ( $was === 'confirmed' && cic_adv_self() ) ? 'adv_cancelled_adviser_self' : 'adv_cancelled_adviser', $o['notify'], $vars, cic_adv_self() ? [] : $args );
+	cic_email( cic_adv_ek( $r, 'adv_cancelled_student' ), $r['email'], $vars + [ 'reply' => cic_email_note( $r['reply'], true ) ], $args );
+	cic_email( cic_adv_ek( $r, ( $was === 'confirmed' && cic_adv_self() ) ? 'adv_cancelled_adviser_self' : 'adv_cancelled_adviser' ), $o['notify'], $vars, cic_adv_self() ? [] : $args );
 }
+
+/*
+ * Meetings' emails: one for each advising email, in their own group on Settings › Email so their wording can say
+ * "meeting" and speak to a partner or alum. The placeholders are the advising email's, plus {organization}.
+ */
+function cic_mtg_sample_details() {
+	$start = strtotime( 'next tuesday 9:00', time() );
+	return cic_email_block(
+		cic_adv_details_html(
+			[
+				'type'   => 'meeting',
+				'name'   => 'Grace Hopper',
+				'email'  => 'grace@acme.com',
+				'org'    => 'Acme Design',
+				'topic'  => 'Sponsored studio project',
+				'format' => 'virtual',
+				'notes'  => 'We’d like to talk through a studio project for next spring.',
+				'start'  => $start,
+				'end'    => $start + 30 * MINUTE_IN_SECONDS,
+			]
+		)
+	);
+}
+foreach ( [
+	'new_adviser'            => [ 'New request (to the adviser)', 'Meeting request: {name}, {start}', "# New meeting request\n\nThe time is held as pending until you answer. It’s released automatically after {expiry} hours.\n\n{details}\n\n[Confirm and send invite]({confirm_url}) [Decline]({decline_url})\n\n~ Or manage it in [Advising requests]({requests_url})." ],
+	'new_student'            => [ 'Request received (to the person)', 'We got your meeting request', "# Request received, {first}.\n\nYour time is held while {adviser} confirms it. **It isn’t confirmed yet.** You’ll get a calendar invite once it is.\n\n{details}\n\n~ Can’t make it? [Cancel this request]({cancel_url})." ],
+	'confirmed_student'      => [ 'Booked (to the person, with the invite)', 'Confirmed: meeting with Careers & Industry {start}', "# You’re booked.\n\nAccept the attached invite to add it to your calendar.\n\n{details}\n\n{join}\n\n~ Need to cancel? [Cancel this meeting]({cancel_url})." ],
+	'confirmed_adviser_self' => [ 'Booked: add to your calendar (to the adviser)', 'Add to calendar: {name}, {start}', "# Confirmed\n\nThe invite went to {name} from you. Open the attached event and add it to your calendar so the time shows as busy.\n\n{details}" ],
+	'confirmed_adviser'      => [ 'Booked: invite (to the adviser)', 'Invite: {name}, {start}', "# Confirmed\n\nAccept the attached invite so the time shows as busy on your calendar.\n\n{details}" ],
+	'declined'               => [ 'Request declined (to the person)', 'About your meeting request', "# That time didn’t work.\n\nSorry, {adviser} can’t meet at {when}.\n\n{reply}\n\n[Pick another time]({booking_url})" ],
+	'expired_student'        => [ 'Request expired (to the person)', 'Your meeting request expired', "We couldn’t confirm {when} in time, so the hold was released.\n\n[Pick another time]({booking_url})" ],
+	'expired_adviser'        => [ 'Request expired (to the adviser)', 'Expired: {name}, {start}', "This meeting request wasn’t answered in time and was released. {name} was told to pick another time.\n\n{details}" ],
+	'cancelled_student'      => [ 'Cancelled (to the person)', 'Cancelled: meeting {day}', "Your meeting for {when} is cancelled.\n\n{reply}" ],
+	'cancelled_adviser'      => [ 'Cancelled (to the adviser)', 'Cancelled: {name}, {start}', "This meeting was cancelled.\n\n{details}" ],
+	'cancelled_adviser_self' => [ 'Cancelled: delete from your calendar (to the adviser)', 'Cancelled: {name}, {start}', "This meeting was cancelled, and {name} got a cancellation. Delete it from your calendar.\n\n{details}" ],
+] as $cic_k => [ $cic_label, $cic_subject, $cic_body ] ) {
+	$cic_d    = cic_email_defs()[ 'adv_' . $cic_k ];
+	$cic_vars = [];
+	foreach ( $cic_d['vars'] as $cic_v => $cic_desc ) {
+		$cic_vars[ 'advising_url' === $cic_v ? 'booking_url' : $cic_v ] = 'advising_url' === $cic_v ? 'The Start an Inquiry page, to pick another time' : str_replace( [ 'The student’s', 'student, major', 'appointment' ], [ 'Their', 'who, organization', 'meeting' ], $cic_desc );
+	}
+	$cic_sample = [];
+	foreach ( $cic_d['sample'] as $cic_v => $cic_x ) {
+		$cic_sample[ 'advising_url' === $cic_v ? 'booking_url' : $cic_v ] = [
+			'name'         => 'Grace Hopper',
+			'first'        => 'Grace',
+			'details'      => 'cic_mtg_sample_details',
+			'advising_url' => home_url( '/contact/#meeting' ),
+		][ $cic_v ] ?? $cic_x;
+	}
+	cic_email_def(
+		'mtg_' . $cic_k,
+		[
+			'group'    => 'Meetings',
+			'label'    => $cic_label,
+			'to'       => str_replace( 'The student', 'The partner or alum who booked', $cic_d['to'] ),
+			'subject'  => $cic_subject,
+			'body'     => $cic_body,
+			'vars'     => $cic_vars,
+			'required' => $cic_d['required'],
+			'sample'   => $cic_sample,
+		]
+	);
+}
+unset( $cic_k, $cic_label, $cic_subject, $cic_body, $cic_d, $cic_vars, $cic_v, $cic_desc, $cic_sample, $cic_x );
 
 /* ---------- REST: slots + request ---------- */
 add_action(
@@ -1138,8 +1265,8 @@ add_action(
 		[
 			'methods'             => 'GET',
 			'permission_callback' => '__return_true',
-			'callback'            => function () {
-			$r = new WP_REST_Response( cic_adv_public() );
+			'callback'            => function ( WP_REST_Request $q ) {
+			$r = new WP_REST_Response( cic_adv_public( 'meeting' === $q->get_param( 'type' ) ? 'meeting' : 'advising' ) );
 			$r->header( 'Cache-Control', 'no-store' );
 			return $r; },
 		]
@@ -1151,9 +1278,18 @@ add_action(
 			'methods'             => 'POST',
 			'permission_callback' => '__return_true',
 			'callback'            => function ( WP_REST_Request $q ) {
-			$o = cic_adv_opts();
+			$o    = cic_adv_opts();
+			$type = 'meeting' === $q->get_param( 'type' ) ? 'meeting' : 'advising';
+			$mtg  = 'meeting' === $type;
 			if ( trim( (string) $q->get_param( 'website' ) ) !== '' ) {
 		return new WP_REST_Response( [ 'ok' => true ], 200 ); // honeypot: pretend success
+			}
+			// career advising is for students; meetings are for employer partners, community partners and alumni
+			if ( ! cic_adv_can_book( $type ) ) {
+				if ( $mtg ) {
+					return new WP_Error( 'cic_forbidden', is_user_logged_in() ? 'Meetings are for employer partners, community partners and alumni. Students can book career advising instead.' : 'Sign in as an employer partner, community partner or alum to book a meeting.', [ 'status' => is_user_logged_in() ? 403 : 401 ] );
+				}
+				return new WP_Error( 'cic_forbidden', cic_user_kind( get_current_user_id() ) === 'faculty' ? 'Career advising is for students.' : 'Career advising is for students. Employer partners, community partners and alumni can book a meeting on the Start an Inquiry page.', [ 'status' => 403 ] );
 			}
 			if ( ! cic_rate_ok( 'adv', 6, HOUR_IN_SECONDS ) ) {
 		return new WP_Error( 'cic_rate', 'Too many requests from this connection. Please try again later.', [ 'status' => 429 ] );
@@ -1170,10 +1306,10 @@ add_action(
 			}
 			if ( ! is_email( $email ) ) {
 		$errs['email'] = 'Add a valid email address.';
-			} elseif ( $o['illinois'] && ! preg_match( '/@illinois\.edu$/i', $email ) ) {
+			} elseif ( ! $mtg && $o['illinois'] && ! preg_match( '/@illinois\.edu$/i', $email ) ) {
 		$errs['email'] = 'Use your @illinois.edu email.';
 			}
-			if ( ! in_array( (string) $q->get_param( 'topic' ), cic_adv_topics(), true ) ) {
+			if ( ! in_array( (string) $q->get_param( 'topic' ), cic_adv_topics( $type ), true ) ) {
 		$errs['topic'] = 'Pick a topic.';
 			}
 			$fmts = wp_list_pluck( cic_adv_formats(), 'key' );
@@ -1219,10 +1355,12 @@ add_action(
 			$id = cic_adv_create(
 				[
 					'ts'     => (int) $q->get_param( 'ts' ),
+					'type'   => $type,
 					'name'   => $name,
 					'email'  => $email,
-					'major'  => $q->get_param( 'major' ),
-					'year'   => $q->get_param( 'year' ),
+					'org'    => $mtg ? $q->get_param( 'org' ) : '',
+					'major'  => $mtg ? '' : $q->get_param( 'major' ),
+					'year'   => $mtg ? '' : $q->get_param( 'year' ),
 					'topic'  => $q->get_param( 'topic' ),
 					'format' => $q->get_param( 'format' ),
 					'notes'  => $q->get_param( 'notes' ),
@@ -1268,7 +1406,7 @@ add_action(
 		if ( $r['status'] !== 'pending' ) {
 	cic_adv_page( 'Already ' . $r['status'], '<p>This request is already ' . esc_html( $r['status'] ) . '.</p>' );
 		}
-		cic_adv_page( 'Decline this request?', cic_adv_details_html( $r ) . '<form method="post"><label for="m" style="display:block;font-weight:bold;margin:12px 0 6px">Optional note to ' . esc_html( $r['name'] ) . '</label><textarea id="m" name="m" rows="4" style="width:100%;font:inherit;padding:10px;border:2px solid #13294B"></textarea><p><button style="margin-top:12px;padding:12px 22px;border-radius:999px;border:2px solid #13294B;background:#13294B;color:#fff;font:700 15px/1 inherit;cursor:pointer">Decline and tell the student</button></p></form>' );
+		cic_adv_page( 'Decline this request?', cic_adv_details_html( $r ) . '<form method="post"><label for="m" style="display:block;font-weight:bold;margin:12px 0 6px">Optional note to ' . esc_html( $r['name'] ) . '</label><textarea id="m" name="m" rows="4" style="width:100%;font:inherit;padding:10px;border:2px solid #13294B"></textarea><p><button style="margin-top:12px;padding:12px 22px;border-radius:999px;border:2px solid #13294B;background:#13294B;color:#fff;font:700 15px/1 inherit;cursor:pointer">Decline and let them know</button></p></form>' );
 	}
 	// Confirming also waits for a button press, so a mail scanner that opens the link can't confirm on its own.
 	if ( $action === 'confirm' && ! cic_is_post() ) {
@@ -1353,6 +1491,7 @@ add_action(
 			}
 			$out['blocked'] = sanitize_textarea_field( $v['blocked'] ?? '' );
 			$out['topics']  = sanitize_textarea_field( $v['topics'] ?? $d['topics'] );
+			$out['mtopics'] = sanitize_textarea_field( $v['mtopics'] ?? $d['mtopics'] );
 			foreach ( [ 'in_person', 'virtual', 'illinois' ] as $k ) {
 		$out[ $k ] = empty( $v[ $k ] ) ? 0 : 1;
 			}
@@ -1457,6 +1596,7 @@ $tz       = cic_adv_tz();
 	<?php $og = cic_adv_org();
 echo '<p class="description">Emails and invites come from <b>' . esc_html( $og['name'] . ' <' . $og['email'] . '>' ) . '</b>' . ( cic_adv_self() ? '. Because that\'s you, students get a normal invite from you, and you get an "add to calendar" copy.' : '.' ) . '</p>'; ?>
 	<p>Students see open times for the next <?php echo (int) $o['window']; ?> days, built from your published Outlook calendar (busy times only) and the hours below. A request holds the time as pending until you confirm or decline it.</p>
+	<p>Signed-in employer partners, community partners and alumni book <b>meetings</b> from the same open times on the Start an Inquiry page; they can’t book career advising. Students can’t book meetings, and signed-in faculty can book neither. Meetings are marked <span class="cic-slot s-confirmed" style="font-size:11px">Meeting</span> below, and their emails are under Settings › Email › Meetings.</p>
 
 	<?php if ( $part !== 'settings' ) : ?>
 	<h2 class="title">Next <?php echo (int) $o['window']; ?> days</h2>
@@ -1542,23 +1682,23 @@ echo '<p>No bookable hours in the window. Set the weekly hours in <a href="' . e
 	foreach ( $filters as $k => $l ) {
 		echo '<li><a href="' . esc_url( add_query_arg( 'show', $k, remove_query_arg( [ 'paged', 's', 'msg' ] ) ) . '#requests' ) . '"' . ( $k === $show ? ' class="current"' : '' ) . '>' . esc_html( $l ) . '</a>' . ( ++$i < count( $filters ) ? ' |' : '' ) . '</li>';
 	}
-	echo '</ul><div class="cic-list-top">' . cic_list_search( 'Find a student by name or email', 'requests' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped
+	echo '</ul><div class="cic-list-top">' . cic_list_search( 'Find someone by name or email', 'requests' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped
 	echo cic_list_pager( (int) $wq->found_posts, 25, 'requests' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped
 	if ( ! $reqs ) :
 echo '<p>' . ( $q !== '' ? 'No requests match.' : 'No requests here.' ) . '</p>';
 	else : ?>
-	<table class="widefat striped"><thead><tr><th>When</th><th>Student</th><th>Topic</th><th>Format</th><th>Status</th><th style="width:330px">Actions</th></tr></thead><tbody>
+	<table class="widefat striped"><thead><tr><th>When</th><th>Who</th><th>Topic</th><th>Format</th><th>Status</th><th style="width:330px">Actions</th></tr></thead><tbody>
 	<?php foreach ( $reqs as $p ) :
 $r = cic_adv_req( $p->ID ); ?>
 		<tr><td><?php echo esc_html( wp_date( 'D M j, g:i a', $r['start'], $tz ) ); ?></td>
-		<td><strong><?php echo esc_html( $r['name'] ); ?></strong><br><a href="mailto:<?php echo esc_attr( $r['email'] ); ?>"><?php echo esc_html( $r['email'] ); ?></a><br><span class="description"><?php echo esc_html( trim( $r['major'] . ' · ' . $r['year'], ' ·' ) ); ?></span></td>
+		<td><strong><?php echo esc_html( $r['name'] ); ?></strong><?php echo cic_adv_is_meeting( $r ) ? ' <span class="cic-slot s-confirmed" style="font-size:11px">Meeting</span>' : ''; ?><br><a href="mailto:<?php echo esc_attr( $r['email'] ); ?>"><?php echo esc_html( $r['email'] ); ?></a><br><span class="description"><?php echo esc_html( cic_adv_is_meeting( $r ) ? $r['org'] : trim( $r['major'] . ' · ' . $r['year'], ' ·' ) ); ?></span></td>
 		<td><?php echo esc_html( $r['topic'] ); ?><?php if ( $r['notes'] ) {
 echo '<br><span class="description">' . esc_html( wp_trim_words( $r['notes'], 18 ) ) . '</span>';} ?></td>
 		<td><?php echo esc_html( $r['format'] === 'virtual' ? 'Virtual' : 'In person' ); ?></td>
 		<td><span class="cic-slot s-<?php echo esc_attr( $r['status'] ); ?>"><?php echo esc_html( ucfirst( $r['status'] ) ); ?></span></td>
 		<td><?php if ( in_array( $r['status'], [ 'pending', 'confirmed' ], true ) ) : ?>
 			<form method="post" class="cic-act"><?php wp_nonce_field( 'cic_adv_act' ); ?><input type="hidden" name="req" value="<?php echo (int) $r['id']; ?>">
-				<input type="text" name="reply" placeholder="Optional note to the student" style="width:100%;margin-bottom:6px">
+				<input type="text" name="reply" placeholder="Optional note to them" style="width:100%;margin-bottom:6px">
 				<?php if ( $r['status'] === 'pending' ) :
 ?><button class="button button-primary" name="cic_adv_act" value="confirm">Confirm + send invite</button> <button class="button" name="cic_adv_act" value="decline">Decline</button><?php endif; ?>
 				<?php if ( $r['status'] === 'confirmed' ) :
@@ -1646,7 +1786,8 @@ echo '<tr><td style="padding:3px 12px 3px 0;vertical-align:top">' . esc_html( $l
 			<label><input type="checkbox" name="cic_adv[virtual]" value="1"<?php checked( $o['virtual'] ); ?>> Virtual, using</label> <input type="url" name="cic_adv[vlink]" value="<?php echo esc_attr( $o['vlink'] ); ?>" placeholder="Your personal Teams or Zoom meeting link" style="width:420px">
 			<p class="description">A new Teams meeting can't be created without a Microsoft login, so virtual meetings use this fixed link.</p></td></tr>
 		<tr><th scope="row"><label for="cic-topics">Topics</label></th><td><textarea id="cic-topics" name="cic_adv[topics]" rows="6" cols="40"><?php echo esc_textarea( $o['topics'] ); ?></textarea><p class="description">One per line. Students pick one.</p></td></tr>
-		<tr><th scope="row">Who can book</th><td><label><input type="checkbox" name="cic_adv[illinois]" value="1"<?php checked( $o['illinois'] ); ?>> Only @illinois.edu email addresses</label></td></tr>
+		<tr><th scope="row"><label for="cic-mtopics">Meeting topics</label></th><td><textarea id="cic-mtopics" name="cic_adv[mtopics]" rows="6" cols="40"><?php echo esc_textarea( $o['mtopics'] ); ?></textarea><p class="description">One per line. Employer partners, community partners and alumni pick one when they book a meeting.</p></td></tr>
+		<tr><th scope="row">Who can book</th><td><label><input type="checkbox" name="cic_adv[illinois]" value="1"<?php checked( $o['illinois'] ); ?>> Only @illinois.edu email addresses</label><p class="description">For career advising. Meetings take any email address, since only signed-in partners and alumni can book them.</p></td></tr>
 		<tr><th scope="row">Email</th><td>
 			<label>Adviser name <input type="text" name="cic_adv[adviser]" value="<?php echo esc_attr( $o['adviser'] ); ?>" style="width:220px"></label><br><br>
 			<label>Send requests to <input type="email" name="cic_adv[notify]" value="<?php echo esc_attr( $o['notify'] ); ?>" style="width:300px"></label><br><br>

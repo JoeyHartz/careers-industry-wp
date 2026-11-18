@@ -97,7 +97,7 @@
   function tabsFor(k) {
     if (Array.isArray(D.tabs) && D.tabs.length) return D.tabs; // the same list the header's account menu shows
     var c0 = D.can || {};
-    if (k === 'student') return [['overview', 'Overview'], ['profile', 'Profile']].concat(c0.track ? [['saved', 'Saved jobs'], ['apps', 'Applications']] : [], c0.job ? [['jobs', 'Jobs']] : [], (c0.event || c0.idea || c0.project) ? [['proposals', 'Proposals']] : [], c0.events ? [['events', 'Events']] : [], (c0.invite || []).length ? [['invite', 'Invite']] : [], [['advising', 'Advising & inquiries']]);
+    if (k === 'student') return [['overview', 'Overview'], ['profile', 'Profile']].concat(c0.track ? [['saved', 'Saved jobs'], ['apps', 'Applications']] : [], c0.job ? [['jobs', 'Jobs']] : [], (c0.event || c0.idea || c0.project) ? [['proposals', 'Proposals']] : [], c0.events ? [['events', 'Events']] : [], (c0.invite || []).length ? [['invite', 'Invite']] : [], [['advising', 'Advising']]);
     if (k === 'admin') return [['overview', 'Overview'], ['review', 'To review'], ['advising', 'Advising & inquiries'], ['events', 'Event sign-ups'], ['students', 'Students'], ['tools', 'Shortcuts']];
     return tabsFor2(k);
   }
@@ -249,7 +249,7 @@
     var up = D.signups.filter(function (s) { return !s.past; });
     var adv = D.advising.filter(function (a) { return a.start * 1000 > Date.now() && (a.status === 'pending' || a.status === 'confirmed'); });
     if (k === 'faculty') {
-      return '<div class="ac-stats">' + stat(up.length, 'Event sign-ups', '', '#events') + stat(D.inquiries.length, 'Inquiries', '', '#advising') + '</div>' +
+      return '<div class="ac-stats">' + stat(up.length, 'Event sign-ups', '', '#events') + '</div>' +
         sec('Coming <i>next</i>', 'Faculty tools for submitting jobs and events, inviting partners and seeing shared student profiles arrive in the next update.', '<p style="margin:0"><a class="btn" href="' + esc(ROUTES.events || '#') + '">Browse events ' + ARR + '</a></p>');
     }
     var p = D.profile, files = D.files || {};
@@ -287,7 +287,7 @@
       '<div class="ac-acts"><a class="btn" href="' + esc(q.url) + '">Review ' + ARR + '</a></div></div>';
   }
   function advRow(a, pending) {
-    return '<div class="ac-item"><div><div class="meta"><b>' + esc(a.when) + '</b>' + (a.format ? '<span class="muted">' + esc(a.format) + '</span>' : '') + '</div><h3>' + esc(a.name) + '</h3><p class="muted">' + esc(a.topic) + (a.email ? ' · <a class="link" href="mailto:' + esc(a.email) + '">' + esc(a.email) + '</a>' : '') + '</p></div>' +
+    return '<div class="ac-item"><div><div class="meta"><b>' + esc(a.when) + '</b>' + (a.type === 'meeting' ? '<span class="muted">Meeting' + (a.org ? ' · ' + esc(a.org) : '') + '</span>' : '') + (a.format ? '<span class="muted">' + esc(a.format) + '</span>' : '') + '</div><h3>' + esc(a.name) + '</h3><p class="muted">' + esc(a.topic) + (a.email ? ' · <a class="link" href="mailto:' + esc(a.email) + '">' + esc(a.email) + '</a>' : '') + '</p></div>' +
       '<div class="ac-acts">' + (pending ? '<a class="btn solid" href="' + esc(a.confirm) + '" target="_blank" rel="noopener">Confirm</a><a class="chip" href="' + esc(a.decline) + '" target="_blank" rel="noopener">Decline</a>' : '<span class="small muted">Confirmed</span>') + '</div></div>';
   }
   function evRow(e) {
@@ -453,11 +453,12 @@
     if (past.length) out += sec('Past', '', '<div class="ac-list">' + past.map(item).join('') + '</div>');
     return out;
   }
+  var MEET_KINDS = ['employer', 'community', 'alumni']; // they book meetings; students book career advising
   var ADV_LABEL = { pending: 'Waiting for confirmation', confirmed: 'Confirmed', declined: 'Declined', expired: 'Not confirmed in time', cancelled: 'Cancelled' };
   var MOVE = { id: 0, slots: null, err: '' };
   function advItem(a) {
     var fmt = a.format === 'virtual' ? 'Virtual' : a.format ? 'In person' : '';
-    var h = '<div class="ac-item" id="adv-' + a.id + '"><div><div class="meta"><span class="ac-pill ' + esc(a.status) + '">' + esc(ADV_LABEL[a.status] || a.status) + '</span><span class="muted">' + esc([a.topic, fmt].filter(Boolean).join(' · ')) + '</span></div><h3>' + esc(a.when) + '</h3>' +
+    var h = '<div class="ac-item" id="adv-' + a.id + '"><div><div class="meta"><span class="ac-pill ' + esc(a.status) + '">' + esc(ADV_LABEL[a.status] || a.status) + '</span><span class="muted">' + esc([a.type === 'meeting' ? 'Meeting' : '', a.topic, fmt].filter(Boolean).join(' · ')) + '</span></div><h3>' + esc(a.when) + '</h3>' +
       (a.notes ? '<p class="small muted" style="margin:6px 0 0;white-space:pre-wrap"><b>Your notes:</b> ' + esc(a.notes) + '</p>' : '') +
       (a.reply ? '<p class="ac-reply"><b>Industry Relations:</b> ' + esc(a.reply) + '</p>' : '') +
       (a.status === 'pending' && a.future ? '<p class="small muted" style="margin:6px 0 0">This time is held for you. You’ll get a calendar invite when it’s confirmed, usually within a business day.</p>' : '');
@@ -475,7 +476,7 @@
       field('mv-day', 'Day', { options: days.map(function (d) { return [d.date, d.label]; }), value: day.date }) +
       field('mv-ts', 'Time', { options: day.slots.filter(function (s) { return s.ts !== a.start; }).map(function (s) { return [s.ts, s.label]; }) }) + '</div>' +
       (MOVE.err ? '<p class="ac-err" role="alert">' + esc(MOVE.err) + '</p>' : '') +
-      '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px"><button class="btn solid" type="submit">Move my appointment</button><button class="btn" type="button" data-ac="adv-move-close">Keep this time</button></div></form>';
+      '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px"><button class="btn solid" type="submit">' + (a.type === 'meeting' ? 'Move my meeting' : 'Move my appointment') + '</button><button class="btn" type="button" data-ac="adv-move-close">Keep this time</button></div></form>';
   }
   var FU_OPEN = 0;
   function inqItem(q) {
@@ -488,14 +489,18 @@
     return h + '</div>';
   }
   function advisingTab() {
-    var k = D.user.kind, out = '';
+    // students: career advising, no inquiries; employer partners, community partners and alumni: meetings and inquiries; faculty: inquiries
+    var k = D.user.kind, out = '', mtg = MEET_KINDS.indexOf(k) > -1;
     if (k !== 'faculty') {
-      var cur = D.advising.filter(function (a) { return a.canChange; }), old = D.advising.filter(function (a) { return !a.canChange; });
-      out += sec('Career <i>advising</i>', 'Your upcoming appointments. Change the time or cancel here; Industry Relations is told either way.',
-        (cur.length ? '<div class="ac-list">' + cur.map(advItem).join('') + '</div>' : empty('No upcoming appointments.', 'Book a one-on-one for resumes, portfolios, internship credit or offers.')) +
-        '<p style="margin:16px 0 0"><a class="btn solid" href="' + esc(ROUTES.advising || '#') + '">Book a time ' + ARR + '</a></p>');
+      var mine = D.advising.filter(function (a) { return mtg ? a.type === 'meeting' : a.type !== 'meeting'; });
+      var cur = mine.filter(function (a) { return a.canChange; }), old = mine.filter(function (a) { return !a.canChange; });
+      var book = mtg ? (ROUTES.contact || '#') + '#meeting' : (ROUTES.advising || '#');
+      out += sec(mtg ? 'Your <i>meetings</i>' : 'Career <i>advising</i>', mtg ? 'Your upcoming meetings with Industry Relations. Change the time or cancel here; Industry Relations is told either way.' : 'Your upcoming appointments. Change the time or cancel here; Industry Relations is told either way.',
+        (cur.length ? '<div class="ac-list">' + cur.map(advItem).join('') + '</div>' : mtg ? empty('No upcoming meetings.', 'Book time with Industry Relations about recruiting, sponsored projects, the career fair, giving or mentoring.') : empty('No upcoming appointments.', 'Book a one-on-one for resumes, portfolios, internship credit or offers.')) +
+        '<p style="margin:16px 0 0"><a class="btn solid" href="' + esc(book) + '">' + (mtg ? 'Book a meeting' : 'Book a time') + ' ' + ARR + '</a></p>');
       if (old.length) out += sec('Past and <i>cancelled</i>', '', '<div class="ac-list">' + old.map(advItem).join('') + '</div>');
     }
+    if (k === 'student' || k === 'faculty') return out; // inquiries are for partners and alumni
     out += sec('Your <i>inquiries</i>', 'Messages you sent through Start an Inquiry. Industry Relations replies by email; add a follow-up here any time.',
       (D.inquiries.length ? '<div class="ac-list">' + D.inquiries.map(inqItem).join('') + '</div>' : empty('No inquiries yet.', '')) +
       '<p style="margin:16px 0 0"><a class="btn" href="' + esc(ROUTES.contact || '#') + '">Start a new inquiry ' + ARR + '</a></p>');
@@ -907,7 +912,7 @@
     if (c.events) t.push(['events', 'Events']);
     if (c.invite && c.invite.length) t.push(['invite', 'Invite']);
     if (((D.reviews || {}).reviewing || []).length || ((D.reviews || {}).sessions || []).length) t.push(['reviews', 'Portfolio reviews']);
-    t.push(['advising', 'Inquiries']);
+    if (k !== 'faculty') t.push(['advising', MEET_KINDS.indexOf(k) > -1 ? 'Meetings & inquiries' : 'Inquiries']); // faculty neither send inquiries nor book meetings
     if (k !== 'alumni') t.push(['profile', k === 'faculty' ? 'Profile' : 'Your details']);
     if (D.user.external) t.push(['security', 'Security']);
     return t;
@@ -937,6 +942,7 @@
     if (k === 'alumni') stats += stat(D.saved.length, 'Saved jobs', '', '#saved');
     if (c.event || c.idea || c.project) stats += stat((D.proposals || []).length, k === 'faculty' ? 'Events & ideas' : 'Proposals', openProps ? openProps + ' waiting' : '', '#proposals');
     stats += stat(up.length, 'Event sign-ups', '', '#events');
+    if (MEET_KINDS.indexOf(k) > -1) { var mt = D.advising.filter(function (a) { return a.type === 'meeting' && a.canChange; }).length; stats += stat(mt, 'Meetings', mt ? 'upcoming' : 'none booked', '#advising'); }
     var steps = [];
     if (k === 'alumni') steps.push([!!(D.profile.about || D.profile.experience), 'Fill in your profile', '<a class="btn" href="#profile">Profile</a>'], [!!(D.alumni && D.alumni.isPublic), 'Show your profile on the Alumni page', '<a class="btn" href="#profile">Go public</a>']);
     if (c.directory) steps.push([!!(D.studentTerms && D.studentTerms.agreed), 'Agree to the student information terms to see shared profiles', '<a class="btn" href="#students">Students</a>']);
