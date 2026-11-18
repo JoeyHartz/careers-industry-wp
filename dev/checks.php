@@ -590,5 +590,25 @@ $GLOBALS['__tr'] = []; update_option( 'cic_ev_stale', $old_ev );
 check( 'events: a page that isn\'t a calendar keeps the saved copy', cic_ev_fetch( true ) === $old_ev );
 $GLOBALS['__tr'] = []; delete_option( 'cic_ev_stale' );
 
+/* The calendar read says whether it's live (the Review Event sync acts on a live read only), and lists link a Review Event by its UID and date */
+foreach ( [ 'cic_ev_fresh', 'cic_ev_read' ] as $fn ) lift( "$core/events.php", $fn );
+$one_ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//x//EN\r\nBEGIN:VEVENT\r\nUID:pr-1@x\r\nSUMMARY:Portfolio Review\r\nDTSTART:" . gmdate( 'Ymd\THis\Z', time() + 3 * DAY_IN_SECONDS ) . "\r\nDTEND:" . gmdate( 'Ymd\THis\Z', time() + 3 * DAY_IN_SECONDS + 7200 ) . "\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+$GLOBALS['__evhttp'] = fn( $u ) => [ 'code' => 200, 'body' => $one_ics ];
+$GLOBALS['__tr'] = []; delete_option( 'cic_ev_stale' );
+$rd = cic_ev_read( true );
+check( 'calendar read: a good read is live', $rd['live'] && 1 === count( $rd['events'] ) && cic_ev_read()['live'] );
+$GLOBALS['__evhttp'] = fn( $u ) => new WP_Error( 'http', 'timed out' );
+$GLOBALS['__tr'] = [];
+$rd = cic_ev_read( true );
+check( 'calendar read: a failed read gives the saved copy, not live', ! $rd['live'] && 1 === count( $rd['events'] ) && ! cic_ev_read()['live'] );
+$GLOBALS['__tr'] = []; delete_option( 'cic_ev_stale' ); delete_option( 'cic_ev_log' );
+check( 'calendar read: nothing read at all is an error, not live', is_wp_error( cic_ev_read( true )['events'] ) && ! cic_ev_read()['live'] );
+
+lift( "$core/reviews/events.php", 'cic_rev_pick' );
+$rows = [ [ 'id' => cic_rev_id( 'pr-1@x', $t0, $tz ), 'uid' => 'pr-1@x', 'start_ts' => $t0, 'title' => 'Old title' ], [ 'id' => cic_rev_id( 'pr-1@x', $t0 + 7 * 86400, $tz ), 'uid' => 'pr-1@x', 'start_ts' => $t0 + 7 * 86400, 'title' => 'Old title' ] ];
+check( 'list link: by UID and date, whatever the title says now', cic_rev_pick( [ 'uid' => 'PR-1@x', 'start' => $t0 + 7 * 86400, 'title' => 'New title', 'location' => 'Elsewhere' ], $rows, $tz )['start_ts'] === $t0 + 7 * 86400 );
+check( 'list link: a series listed once links its next Review Event', cic_rev_pick( [ 'uid' => 'pr-1@x', 'start' => $t0 - 86400, 'title' => 'x', 'location' => '' ], $rows, $tz )['start_ts'] === $t0 );
+check( 'list link: another event links nothing', null === cic_rev_pick( [ 'uid' => 'other@x', 'start' => $t0, 'title' => 'Old title', 'location' => '' ], $rows, $tz ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

@@ -245,6 +245,20 @@ return 'cic_ev_' . md5( 'v3|' . implode( '|', $ids['try'] ) ); }
 function cic_ev_fresh() {
 return get_transient( cic_ev_key_for( cic_ev_ids( cic_ev_opts() ) ) ) !== false; }
 
+/**
+ * Read the calendar (cached, or live with $force) and say whether what came back is the calendar as it is now. live is true
+ * only while the cache holds a read that reached a feed; a failed read falls back to the last saved copy (or an error), and
+ * that is never live. Returns [ 'events' => array|WP_Error, 'live' => bool ].
+ */
+function cic_ev_read( $force = false ) {
+	$events = cic_ev_fetch( $force );
+	$log    = (array) get_option( 'cic_ev_log', [] );
+	return [
+		'events' => $events,
+		'live'   => is_array( $events ) && cic_ev_fresh() && ! empty( $log['used'] ),
+	];
+}
+
 function cic_ev_fetch( $force = false ) {
 	$o = cic_ev_opts();
 $ids   = cic_ev_ids( $o );
@@ -663,17 +677,7 @@ return null;
 	}
 	$tz  = cic_ev_tz();
 	$out = [];
-	$rev = []; // the Reviews page's events link to their next Review Event page
-	if ( function_exists( 'cic_rev_upcoming_rows' ) ) {
-		foreach ( array_reverse( cic_rev_upcoming_rows() ) as $r ) {
-			$rev[ cic_ev_key(
-				[
-					'title'    => $r['title'],
-					'location' => $r['loc'],
-				]
-			) ] = cic_rev_url( $r );
-		}
-	}
+	$rev = function_exists( 'cic_rev_upcoming_rows' ) ? cic_rev_upcoming_rows() : []; // the Reviews page's events link to their Review Event page
 	foreach ( $up as $e ) {
 		$page = cic_ev_page_for( $e );
 		if ( $page === 'hide' ) {
@@ -699,7 +703,7 @@ continue;
 			'url'    => $e['url'],
 			'img'    => cic_ev_photo( $e, false )[0],
 			'series' => ! empty( $e['series'] ),
-			'rev'    => $page === 'reviews' ? ( $rev[ cic_ev_key( $e ) ] ?? '' ) : '',
+			'rev'    => $page === 'reviews' && ( $r = cic_rev_pick( $e, $rev, $tz ) ) ? cic_rev_url( $r ) : '', // by UID and date (ADR 0001): a retitled event keeps its link
 			'signup' => $page !== 'reviews' && function_exists( 'cic_signup_enabled' ) ? cic_signup_enabled( cic_ev_key( $e ) ) : false, // a Review Event is booked on its own page, never through the generic sign-up
 		];
 	}
