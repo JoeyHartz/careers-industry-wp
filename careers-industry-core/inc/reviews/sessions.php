@@ -159,6 +159,9 @@ function cic_rev_share_clean( $student_id, array $in ) {
 			$url = $clean_url;
 		}
 	}
+	if ( $pdf && ! cic_rev_has_portfolio_file( $student_id ) && '' !== $url && ! isset( $errors['url'] ) ) {
+		$pdf = false; // no PDF to share, but a link is given: share the link (the page's default can't know the file is gone)
+	}
 	if ( $pdf && ! cic_rev_has_portfolio_file( $student_id ) ) {
 		$errors['pdf'] = 'Upload a portfolio PDF on your account page first.';
 	} elseif ( ! $pdf && '' === $url ) {

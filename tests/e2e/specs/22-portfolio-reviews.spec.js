@@ -668,6 +668,40 @@ test.describe('Booking', () => {
     await loser.ctx.close();
   });
 
+  test('a student with no portfolio PDF books with just a link', async ({ browser, baseURL }) => {
+    const u = await who(browser, baseURL, 'student3');
+    const cancel = async () => {
+      const mine = (await (await u.page.request.get(REST + 'reviews/' + ev.slug, { headers: u.h })).json()).sessions || [];
+      for (const x of mine) if (x.status !== 'cancelled') expect((await u.page.request.delete(REST + 'reviews/session/' + x.id, { headers: u.h })).status()).toBe(200);
+    };
+    try {
+      expect((await u.page.request.post(REST + 'me/file/remove', { headers: u.h, data: { slot: 'portfolio' } })).ok()).toBeTruthy();
+      await u.page.goto(ev.url);
+      await u.page.locator('.rev-reviewer').first().locator('.rev-time').first().click();
+      await expect(u.page.locator('#rev-book')).toBeVisible();
+      await expect(u.page.getByLabel('Use my portfolio PDF')).toHaveCount(0); // none to use
+      await u.page.fill('#rev-book [name=note]', 'Link only');
+      await u.page.fill('#rev-book [name=url]', 'https://example.com/my-work');
+      await u.page.locator('#rev-book .rev-book').click();
+      await expect(u.page.locator('.rev-mine', { hasText: 'Your review' })).toBeVisible();
+      await expect(u.page.locator('#rev-book')).toHaveCount(0);
+      await cancel();
+      // the server doesn't depend on the page: asking for a PDF that isn't there, with a link, books with the link
+      const open = (await (await u.page.request.get(REST + 'reviews/' + ev.slug, { headers: u.h })).json()).reviewers.find((r) => r.name === 'Rae Viewer').times;
+      const ok = await u.page.request.post(REST + 'reviews/' + ev.id + '/book', { headers: u.h, data: share({ reviewer: rae, slot: open[0].ts, pdf: true, url: 'https://example.com/my-work' }) });
+      expect(ok.status(), JSON.stringify(await ok.json())).toBe(200);
+      expect((await ok.json()).sessions.find((x) => x.status !== 'cancelled').pdf).toBe(false);
+      await cancel();
+      // with neither a PDF nor a link there is still nothing to share
+      const none = await u.page.request.post(REST + 'reviews/' + ev.id + '/book', { headers: u.h, data: share({ reviewer: rae, slot: open[0].ts, pdf: true, url: '' }) });
+      expect(none.status()).toBe(400);
+      expect(Object.keys((await none.json()).data.fields).join()).toMatch(/pdf|portfolio/);
+    } finally {
+      await cancel();
+      await u.ctx.close();
+    }
+  });
+
   test('a reviewer withdraws and their student can rebook', async ({ page, request, browser, baseURL }) => {
     const fac = await who(browser, baseURL, 'faculty2');
     const stu = await who(browser, baseURL, 'student');

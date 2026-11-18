@@ -10,7 +10,7 @@
 
   /* Reviewers. The public details come with the page (CI.revEvent); the people come from the API for signed-in viewers only,
      so no one's name is ever in HTML that could be cached. Everything that came from a person is drawn as text. */
-  var RS = { data: null, form: false, done: null, loading: false, err: '', saved: '', bad: false, areas: [], pick: null, draft: { note: '', url: '', pdf: true }, bookErr: '', bookFields: {}, booking: false };
+  var RS = { data: null, form: false, done: null, loading: false, err: '', saved: '', bad: false, areas: [], pick: null, draft: { note: '', url: '', pdf: null }, bookErr: '', bookFields: {}, booking: false };
   /* A Reviewer without an account manages their sign-up with the link in their email (?r=<id>&t=<token>). The token stays in the
      address and in each call: it is never in the page's HTML. */
   var TOK = (function () { try { var q = new URLSearchParams(location.search), r = q.get('r'), t = q.get('t'); return r && t && /^\d+$/.test(r) ? { r: r, t: t } : null; } catch (e) { return null; } })();
@@ -100,7 +100,7 @@
   function bookFormHtml(p) {
     if (!RS.pick || RS.pick.r !== p.id) return '';
     var b = (RS.data || {}).book || {}, dr = RS.draft, f = RS.bookFields || {};
-    var pdf = b.portfolio ? '<label class="rev-pdf"><input type="checkbox" name="pdf" value="1"' + (dr.pdf ? ' checked' : '') + '> ' + T('Review event|Use portfolio PDF', 'Use my portfolio PDF') + '</label>' : '<p class="small muted">' + T('Review event|No PDF yet', 'You haven’t uploaded a portfolio PDF. Add a link below, or upload one on your account page.') + '</p>';
+    var pdf = b.portfolio ? '<label class="rev-pdf"><input type="checkbox" name="pdf" value="1"' + (dr.pdf !== false ? ' checked' : '') + '> ' + T('Review event|Use portfolio PDF', 'Use my portfolio PDF') + '</label>' : '<p class="small muted">' + T('Review event|No PDF yet', 'You haven’t uploaded a portfolio PDF. Add a link below, or upload one on your account page.') + '</p>';
     var bad = function (k) { return f[k] ? '<span class="err" aria-live="polite">' + esc(f[k]) + '</span>' : ''; };
     return '<form id="rev-book" novalidate><p><b>' + T('Review event|Book at', 'Book') + ' ' + esc(RS.pick.label) + '</b></p>' +
       '<div class="field' + (f.note ? ' bad' : '') + '"><label for="rev-note">' + T('Review event|Note label', 'What do you want feedback on? *') + ' <span class="hint">' + T('Review event|Note hint', '1,000 characters at most.') + '</span></label><textarea id="rev-note" name="note" rows="3" maxlength="1000">' + esc(dr.note) + '</textarea>' + bad('note') + '</div>' +
@@ -159,10 +159,12 @@
       '<div class="rev-acts"><button class="btn hot" type="submit">' + T('Review event|Form, submit', 'Sign up') + ' ' + A.ARR + '</button> <button class="btn" type="button" data-action="rev-cancel">' + T('Review event|Form, cancel', 'Cancel') + '</button></div></form>';
   }
   /* What the student has typed in the booking form, kept when the page is drawn again (a filter click, a refresh of the times). */
+  /* Whether to share the portfolio PDF: only when the student has one and hasn't unticked it. */
+  function sharePdf() { var b = (RS.data || {}).book || {}; return !!b.portfolio && RS.draft.pdf !== false; }
   function keepDraft() {
     var f = document.getElementById('rev-book');
     if (!f) return;
-    RS.draft = { note: f.elements.note ? f.elements.note.value : '', url: f.elements.url ? f.elements.url.value : '', pdf: f.elements.pdf ? f.elements.pdf.checked : RS.draft.pdf };
+    RS.draft = { note: f.elements.note ? f.elements.note.value : '', url: f.elements.url ? f.elements.url.value : '', pdf: f.elements.pdf ? f.elements.pdf.checked : RS.draft.pdf }; // the box only exists when there's a PDF
   }
   function draw() {
     var box = document.getElementById('rev-box');
@@ -251,9 +253,9 @@
       if (!RS.pick || RS.booking) return;
       keepDraft();
       RS.booking = true; RS.bookErr = ''; RS.bookFields = {}; draw();
-      rest('reviews/' + A.CI.revEvent.id + '/book', { method: 'POST', body: { reviewer: RS.pick.r, slot: RS.pick.ts, areas: RS.areas, note: RS.draft.note, url: RS.draft.url, pdf: RS.draft.pdf } })
+      rest('reviews/' + A.CI.revEvent.id + '/book', { method: 'POST', body: { reviewer: RS.pick.r, slot: RS.pick.ts, areas: RS.areas, note: RS.draft.note, url: RS.draft.url, pdf: sharePdf() } })
         .then(function (d) {
-          RS.booking = false; RS.pick = null; RS.draft = { note: '', url: '', pdf: true }; RS.data = RS.data || {}; RS.data.sessions = d.sessions;
+          RS.booking = false; RS.pick = null; RS.draft = { note: '', url: '', pdf: null }; RS.data = RS.data || {}; RS.data.sessions = d.sessions;
           RS.loading = false; draw(); load(); // the time is gone from the list; the counts are fresh
         })
         .catch(function (er) {
