@@ -268,7 +268,7 @@ return new WP_Error( 'cic_ev', 'No events could be read from the calendar. See "
 	$events = [];
 $log        = [];
 $used       = '';
-	$empty      = ''; // a feed that answered with a real calendar holding no events (its last event was unpublished or deleted)
+	$empty  = ''; // a feed that answered with a real calendar holding no events (its last event was unpublished or deleted)
 	foreach ( array_merge( $ids['try'], $ids['rss'] ? [ $ids['rss'] ] : [] ) as $url ) {
 		$r = cic_ev_get( $url );
 		if ( is_wp_error( $r ) ) {
