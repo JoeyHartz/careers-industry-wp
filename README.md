@@ -16,7 +16,7 @@ Industry Relations & Careers, School of Art & Design, University of Illinois Urb
 2. Put the new version number in `VERSION`, e.g. `1.1.1`.
 3. Push to `main`.
 
-The **Release** GitHub Action then does the rest. It first runs the Checks workflow (PHP syntax on 8.0 and 8.3, `dev/checks.php`, the WordPress coding and security standards, and `npm audit`/`composer audit` for known vulnerabilities) and the end-to-end tests (`tests/e2e`: the theme and plugin in a real WordPress, including the security tests). The end-to-end tests aren't run again when the pull request's run already passed on exactly this code. If any fail, nothing is released:
+The **Release** GitHub Action then does the rest. It first runs the Checks workflow (PHP syntax on 8.0 and 8.3, `dev/checks.php`, the WordPress coding and security standards, and `npm audit`/`composer audit` for known vulnerabilities) and the end-to-end tests (`tests/e2e`: the theme and plugin in a real WordPress, including the security tests). The end-to-end tests aren't run again when the pull request's run already passed on exactly this code. (They run on a pull request only when it has the `full-tests` label, so a small change without it is tested here, at release.) If any fail, nothing is released:
 - stamps that version into the theme and plugin, with `Tested up to` set to the newest WordPress the tests passed on (Dashboard › Updates shows it as the compatibility)
 - checks the PHP
 - builds the two zips
