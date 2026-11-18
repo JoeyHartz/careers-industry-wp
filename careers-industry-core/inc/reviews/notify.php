@@ -628,6 +628,19 @@ add_action(
  * only what a run claimed is sent, so a crash or two overlapping runs never send twice.
  */
 function cic_rev_daily(): void {
+	// one run at a time (never waits): an overlapping run would send each Reviewer a partial schedule
+	if ( ! cic_lock( 'rev_daily', 0 ) ) {
+		return;
+	}
+	try {
+		cic_rev_daily_run();
+	} finally {
+		cic_unlock( 'rev_daily' );
+	}
+}
+
+/** The work of cic_rev_daily(), under its lock. */
+function cic_rev_daily_run(): void {
 	global $wpdb;
 	if ( function_exists( 'cic_acct_opts' ) && empty( cic_acct_opts()['reminders'] ) ) {
 		return;

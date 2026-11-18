@@ -785,7 +785,10 @@ test.describe('Emails', () => {
     expect(linkIn(sched, /example\.com\/portfolio/)).toBe(LINK);
     const rem = await waitForMail(request, (x) => x.to.includes('student2@illinois.edu') && /tomorrow/i.test(x.subject));
     expect(asText(rem)).toContain('Rae Viewer');
-    // a second run sends nothing new
+    // after the two overlapping runs: exactly one schedule (with the one session) and one reminder
+    expect(await subjectCount(request, /Your reviews tomorrow/, 'reviewer@illinois.edu')).toBe(1);
+    expect(await subjectCount(request, /tomorrow/i, 'student2@illinois.edu')).toBe(1);
+    // a third run sends nothing new
     await runCron(request, 'cic_acct_daily');
     await runCron(request, 'cic_acct_mailq');
     expect(await subjectCount(request, /Your reviews tomorrow/, 'reviewer@illinois.edu')).toBe(1);
