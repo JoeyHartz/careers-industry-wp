@@ -131,6 +131,86 @@ test.describe('Event lists', () => {
   });
 });
 
+test.describe('A Review Event page is laid out for who is looking', () => {
+  const visit = async (browser, baseURL, request, name, page0) => {
+    const ev = await nightEvent(page0, request);
+    const ctx = await browser.newContext({ baseURL });
+    const page = await ctx.newPage();
+    if (name) await login(page, name);
+    await page.goto(ev.url);
+    await expect(page.locator('#view h1')).toContainText('Portfolio Review Night');
+    return { ctx, page, ev };
+  };
+
+  test('a student sees booking first, worded for students, and nothing to volunteer for', async ({ browser, baseURL, request, page }) => {
+    const u = await visit(browser, baseURL, request, 'student', page);
+    try {
+      await expect(u.page.locator('#view h2', { hasText: 'Book your review' })).toBeVisible();
+      await expect(u.page.locator('#rev-box .rev-reviewers h3')).toContainText('best match first');
+      await expect(u.page.locator('.rev-volunteer, #rev-form, .rev-avail')).toHaveCount(0);
+      await expect(u.page.locator('#view')).not.toContainText(/volunteer/i);
+      await expect(u.page.locator('#view .steps')).toContainText('Choose a reviewer and a time');
+      await expect(u.page.locator('#view .steps')).not.toContainText(/tick the times/i);
+      // booking comes before the description and the steps
+      const order = await u.page.locator('#view h2').allInnerTexts();
+      expect(order.findIndex((t) => /Book your review/.test(t))).toBeLessThan(order.findIndex((t) => /How it works/.test(t)));
+    } finally {
+      await u.ctx.close();
+    }
+  });
+
+  test('a Reviewer sees the volunteer and Availability side, and no booking', async ({ browser, baseURL, request, page }) => {
+    const u = await visit(browser, baseURL, request, 'reviewer', page);
+    try {
+      await expect(u.page.locator('.rev-volunteer')).toBeVisible();
+      await expect(u.page.locator('#view')).not.toContainText('Book your review');
+      await expect(u.page.locator('#rev-book, .rev-filter, .rev-time, .rev-wait')).toHaveCount(0);
+      await expect(u.page.locator('#view .steps')).toContainText(/times you can meet students/i);
+      await expect(u.page.locator('#view .steps')).not.toContainText('Choose a reviewer and a time');
+    } finally {
+      await u.ctx.close();
+    }
+  });
+
+  test('a signed-out visitor is offered both ways in, side by side', async ({ browser, baseURL, request, page }) => {
+    const u = await visit(browser, baseURL, request, null, page);
+    try {
+      const stu = u.page.locator('.rev-entry-students');
+      const vol = u.page.locator('.rev-entry-reviewers');
+      await expect(stu).toContainText('Students');
+      await expect(stu.locator('a', { hasText: 'Sign in with NetID to book' })).toHaveAttribute('href', /sign-in.*to=/);
+      await expect(vol).toContainText('Faculty, partners & alumni');
+      await expect(vol.locator('.rev-volunteer')).toContainText('Volunteer to review');
+      const [a, b] = await Promise.all([stu.boundingBox(), vol.boundingBox()]);
+      expect(Math.abs(a.y - b.y), 'side by side').toBeLessThan(4);
+      await expect(u.page.locator('#rev-book, .rev-filter, .rev-time')).toHaveCount(0);
+      await vol.locator('.rev-volunteer').click();
+      await expect(u.page.locator('#rev-form')).toBeVisible();
+    } finally {
+      await u.ctx.close();
+    }
+  });
+
+  test('an account that is waiting for approval is told so', async ({ browser, baseURL, request, page }) => {
+    const ev = await nightEvent(page, request);
+    const ctx = await browser.newContext({ baseURL });
+    const p = await ctx.newPage();
+    try {
+      await login(p, 'student');
+      // the page as it is drawn for an account whose status is still pending
+      await p.route('**' + ev.url, async (route) => {
+        const res = await route.fetch();
+        await route.fulfill({ response: res, body: (await res.text()).replace('"kind":"student","status":"approved"', '"kind":"student","status":"pending"') });
+      });
+      await p.goto(ev.url);
+      await expect(p.locator('#rev-box')).toContainText('Your account is waiting for approval');
+      await expect(p.locator('#rev-book, .rev-volunteer, .rev-filter, #rev-form')).toHaveCount(0);
+    } finally {
+      await ctx.close();
+    }
+  });
+});
+
 test.describe('Review Event pages on a converted Reviews page', () => {
   test('a Review Event shows alone, and a real child page is still served', async ({ page, request, browser, baseURL }) => {
     test.setTimeout(90000);
@@ -648,21 +728,25 @@ test.describe('Booking', () => {
 
   test('the student cancels and the time reopens', async ({ page }) => {
     await login(page, 'student');
-    const countOf = async () => {
-      await page.goto(ev.url);
-      await expect(page.locator('.rev-card', { hasText: 'Rae Viewer' })).toContainText(/times? open/);
-      return +(await page.locator('.rev-card', { hasText: 'Rae Viewer' }).locator('.rev-n').innerText()).match(/\d+/)[0];
-    };
+    const h = { 'X-WP-Nonce': await nonceOf(page) };
+    // Rae's open times, from the same list the page draws (a student who has booked sees their booking instead of the list)
+    const countOf = async () => (await (await page.request.get(REST + 'reviews/' + ev.slug, { headers: h })).json()).reviewers.find((r) => r.name === 'Rae Viewer').open;
     // the second student cancels theirs first, so Rae is back to the student's one booking
     expect((await winner.page.request.delete(REST + 'reviews/session/' + winner.sid, { headers: winner.h })).status()).toBe(200);
     const before = await countOf();
     expect(before).toBe(2);
+    // booked: the page is their booking, not the list of times
+    await page.goto(ev.url);
+    await expect(page.locator('.rev-mine', { hasText: 'Your review' })).toBeVisible();
+    await expect(page.locator('.rev-reviewer, #rev-book')).toHaveCount(0);
     page.on('dialog', (d) => d.accept());
     await page.goto('/account/#reviews');
     await page.reload();
     await page.locator('.rev-cancel').first().click();
     await expect(page.locator('#ac-body')).not.toContainText('Packaging case study');
     expect(await countOf()).toBe(3); // the same number as before anything was booked
+    await page.goto(ev.url);
+    await expect(page.locator('.rev-card', { hasText: 'Rae Viewer' })).toContainText(/3 times open/); // the list is back
     // booking again works, and a student's own cancel after booking closes isn't allowed (see the window test)
     await winner.ctx.close();
     await loser.ctx.close();
