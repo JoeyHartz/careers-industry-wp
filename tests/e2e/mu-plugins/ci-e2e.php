@@ -119,6 +119,18 @@ add_filter(
 	2
 );
 
+/* While a test has faked a Review Event's time (rev-shift), the sync leaves it alone. */
+add_action(
+	'init',
+	function () {
+		if ( get_option( 'ci_e2e_rev_nosync' ) ) {
+			remove_action( 'cic_rev_hourly', 'cic_rev_sync' );
+			remove_action( 'update_option_cic_ev_stale', 'cic_rev_sync' );
+		}
+	},
+	99
+);
+
 add_action(
 	'rest_api_init',
 	function () {
@@ -535,6 +547,7 @@ add_action(
 					global $wpdb;
 					$start = $r['start'] ? (int) $r['start'] : time() + (int) round( (float) $r['hours'] * HOUR_IN_SECONDS ); // ?start= puts it back exactly
 					$n     = $wpdb->update( cic_rev_tables()['events'], [ 'start_ts' => $start, 'end_ts' => $start + 2 * HOUR_IN_SECONDS ], [ 'id' => $r['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					update_option( 'ci_e2e_rev_nosync', $r['start'] ? 0 : 1 ); // while the time is faked, the calendar sync must not put it back (it now applies a changed time by itself)
 					return new WP_REST_Response( [ 'updated' => (int) $n, 'start' => $start ] );
 				},
 			]

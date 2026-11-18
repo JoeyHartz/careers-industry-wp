@@ -183,7 +183,8 @@ function cic_rev_shift_blocked( array $row ): string {
 }
 
 /**
- * The calendar moved a Review Event and staff agree: move its start and end to the new ones, and shift every Reviewer's
+ * Apply a calendar move to a Review Event (cic_rev_sync does this by itself; staff's Shift button is for a move that couldn't
+ * be applied then): move its start and end to the new ones, and shift every Reviewer's
  * offered Slots and every booked session by the same amount. Everyone with a booked session still to come gets the booking
  * email again with an updated invite (REQUEST, the same UID). If the event now falls on another day, its ID (its date) is
  * renewed everywhere, so the next calendar read matches it again. It holds the event's lock, like booking.

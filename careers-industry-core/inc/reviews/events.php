@@ -177,8 +177,9 @@ function cic_rev_event( $id_or_slug ) {
 }
 
 /**
- * Compare the calendar with the stored Review Events: add new ones, refresh wording, flag a changed time (moved) and
- * one that left the calendar (missing). Nothing is cancelled or removed here; staff decide (see cic_rev_alert).
+ * Compare the calendar with the stored Review Events: add new ones, refresh wording, apply a changed time (cic_rev_shift;
+ * it is flagged 'moved' only while that can't be done, and retried on the next sync) and flag one that left the calendar
+ * (missing). Nothing is cancelled or removed here; staff decide about a missing one (see cic_rev_alert).
  *
  * The "missing" rule only counts when the calendar was just read. cic_ev_fetch() quietly hands back its last good copy
  * when the live read fails, so a read is trusted only when the Events cache is warm and the last check used a feed
@@ -256,7 +257,13 @@ function cic_rev_sync() {
 		$wpdb->update( $t, $set + [ 'updated' => $stamp ], [ 'id' => $id ] );
 	}
 	foreach ( $m['moved'] as $id => $o ) {
-		$r = $by_id[ $id ];
+		$r       = $by_id[ $id ];
+		$changed = $r['status'] !== 'moved' || (int) $r['new_start'] !== (int) $o['start'] || (int) $r['new_end'] !== (int) $o['end'];
+		$was     = [
+			'start_ts' => (int) $r['start_ts'],
+			'end_ts'   => (int) $r['end_ts'],
+		];
+		$booked  = cic_rev_booked_count( $id, true );
 		$wpdb->update(
 			$t,
 			$text( $o ) + $unkeep( $id ) + [
@@ -267,7 +274,11 @@ function cic_rev_sync() {
 			],
 			[ 'id' => $id ]
 		);
-		if ( $r['status'] !== 'moved' || (int) $r['new_start'] !== (int) $o['start'] || (int) $r['new_end'] !== (int) $o['end'] ) {
+		// The calendar is the source of truth (ADR 0001): the change is applied now, the way staff's Shift does it. Only when it
+		// can't be (the event is busy, or its new date is taken by another Review Event) does it stay 'moved' for staff to see.
+		if ( cic_rev_shift( $id ) ) {
+			do_action( 'cic_rev_alert', cic_rev_id( $r['uid'], (int) $o['start'], $tz ), 'moved_applied', $was + [ 'booked' => $booked ] ); // an FYI for staff
+		} elseif ( $changed ) {
 			do_action( 'cic_rev_alert', $id, 'moved' ); // staff are told once per change
 		}
 	}

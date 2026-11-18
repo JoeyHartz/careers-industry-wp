@@ -817,15 +817,25 @@ function cic_rev_staff_alert( array $row, string $what ): void {
 	);
 }
 
-/** The calendar moved a Review Event, or it left the calendar: tell staff (cic_rev_sync fires this once per change). */
+/**
+ * A Review Event moved on the calendar, or left it: tell staff (cic_rev_sync fires this once per change).
+ * 'moved_applied' is an FYI (the change was applied; $info has the times it moved from and how many were booked);
+ * 'moved' means it couldn't be applied yet; 'missing' needs a decision.
+ */
 add_action(
 	'cic_rev_alert',
-	function ( $id, $kind ) {
+	function ( $id, $kind, $info = [] ) {
 		$row = cic_rev_event( (string) $id );
 		if ( ! $row ) {
 			return;
 		}
-		if ( 'moved' === $kind ) {
+		if ( 'moved_applied' === $kind ) {
+			$was = cic_rev_time( $info );
+			$now = cic_rev_time( $row );
+			$day = wp_date( 'D, M j', (int) $row['start_ts'], cic_ev_tz() );
+			$n   = (int) ( $info['booked'] ?? 0 );
+			cic_rev_staff_alert( $row, 'This event moved to ' . $day . ' · ' . $now . ' (it was ' . $was . ') to match the calendar. Availability and booked reviews moved with it, and everyone booked was emailed an updated invite' . ( $n ? ' (' . $n . ' ' . ( 1 === $n ? 'review' : 'reviews' ) . ')' : ' (no one was booked)' ) . '. Nothing for you to do.' );
+		} elseif ( 'moved' === $kind ) {
 			$was = cic_rev_time( $row );
 			$now = cic_rev_time(
 				[
@@ -840,7 +850,7 @@ add_action(
 		}
 	},
 	10,
-	2
+	3
 );
 
 /** A Reviewer withdrew: staff are told once, however many reviews it cancelled. */

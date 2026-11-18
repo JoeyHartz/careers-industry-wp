@@ -901,27 +901,41 @@ test.describe('Emails', () => {
     await student.ctx.close();
   });
 
-  test('a moved event alerts staff once', async ({ page, request }) => {
+  test('a calendar time change applies at once: the page, the list and the API follow, and staff get one FYI', async ({ page, request }) => {
     await clearMail(request);
     const before = await nightEvent(page, request);
     const shift = async (on) => expect((await request.post('/wp-json/ci-e2e/v1/shift-review', { data: { on } })).ok()).toBeTruthy();
+    const sync = async () => { await runCron(request, 'cic_ev_refresh'); await runCron(request, 'cic_rev_hourly'); };
+    const timeOnPage = async (url) => { await page.goto(url); return ((await page.locator('#view .lede').first().innerText()).split(' · ')[1] || '').trim(); };
+    const timeInList = async () => { await page.goto(LIST); return ((await page.locator('#view article.ev', { hasText: 'Portfolio Review Night' }).first().locator('.eyebrow').innerText()).split(' · ')[2] || '').trim(); };
+    const wasOnPage = await timeOnPage(before.url);
     try {
       await shift(true);
-      await runCron(request, 'cic_ev_refresh');
-      await runCron(request, 'cic_rev_hourly');
-      await runCron(request, 'cic_rev_hourly');
+      await sync();
+      await sync();
+      await sync(); // repeated syncs change and send nothing more
       await runCron(request, 'cic_acct_mailq');
-      const alerts = (await mail(request)).filter((x) => /staff alert/i.test(x.subject) && x.message.includes('Portfolio Review Night'));
+      // the page, the dates list and the API all show the new time: nothing waits for staff
+      const now = await nightEvent(page, request);
+      expect(now.start - before.start).toBe(1800);
+      const onPage = await timeOnPage(now.url);
+      expect(onPage).not.toBe(wasOnPage);
+      expect((await timeInList()).toLowerCase()).toBe(onPage.toLowerCase());
+      const mails = await mail(request);
+      // staff get one FYI that says what happened, not a question
+      const alerts = mails.filter((x) => /staff alert/i.test(x.subject) && x.message.includes('Portfolio Review Night'));
       expect(alerts).toHaveLength(1);
-      expect(asText(alerts[0])).toMatch(/calendar/i);
+      expect(asText(alerts[0])).toMatch(/moved to/i);
+      expect(asText(alerts[0])).toMatch(/everyone booked was emailed/i);
+      expect(asText(alerts[0])).not.toMatch(/Nothing has changed|Shift every time|decide/i);
     } finally {
       await shift(false);
-      await runCron(request, 'cic_ev_refresh');
-      await runCron(request, 'cic_rev_hourly');
+      await sync();
     }
-    // back where it was, and no longer flagged
+    // back where it was
     const after = await nightEvent(page, request);
     expect(after.start).toBe(before.start);
+    expect(await timeOnPage(after.url)).toBe(wasOnPage);
   });
 
   test('a new Zoom link emails everyone with a virtual session, and stays out of public pages', async ({ page, request, browser, baseURL }) => {
@@ -1198,49 +1212,55 @@ test.describe('Staff', () => {
     expect(await subjectCount(request, /cancel/i, 'student2@illinois.edu')).toBe(1);
   });
 
-  test('shift a moved event', async ({ page, request, browser, baseURL }) => {
+  test('a moved event moves its sessions and Availability by itself; staff can still shift a legacy one', async ({ page, request, browser, baseURL }) => {
     const stu = await who(browser, baseURL, 'student');
     const tsOf = async () => (await (await stu.page.request.get(REST + 'reviews/' + ev.slug, { headers: stu.h })).json()).sessions[0].ts;
     const shift = async (on) => expect((await request.post('/wp-json/ci-e2e/v1/shift-review', { data: { on } })).ok()).toBeTruthy();
     const sync = async () => { await runCron(request, 'cic_ev_refresh'); await runCron(request, 'cic_rev_hourly'); };
+    const seq = (m) => +/SEQUENCE:(\d+)/.exec(invite(m, 'REQUEST').content)[1];
+    const updates = async () => (await mail(request)).filter((x) => x.to.includes('student@illinois.edu') && invite(x, 'REQUEST') && invite(x, 'REQUEST').content.includes('UID:rev-' + sid + '@'));
     try {
       const before = await tsOf();
       await login(page, 'admin');
+      await clearMail(request);
       await shift(true);
       await sync();
-      // the list flags it, and the alert offers the two choices
-      await page.goto(ADMIN);
-      await expect(page.locator('#rev-events tbody tr', { hasText: 'Portfolio Review Night' })).toContainText('moved');
-      await page.goto(screen(ev));
-      await expect(page.locator('#rev-alert')).toContainText('30 minutes later');
-      await expect(page.getByRole('button', { name: 'Cancel this Review Event' })).toBeVisible();
-      await clearMail(request);
-      await page.getByRole('button', { name: 'Shift every time' }).click();
-      await expect(page.locator('.notice-success')).toContainText('Shifted');
-      await expect(page.locator('#rev-alert')).toHaveCount(0);
+      // nothing is flagged: the sessions and the event already moved
       expect(await tsOf()).toBe(before + 1800);
+      await page.goto(ADMIN);
+      await expect(page.locator('#rev-events tbody tr', { hasText: 'Portfolio Review Night' })).not.toContainText('moved');
+      await page.goto(screen(ev));
+      await expect(page.locator('#rev-alert')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Shift every time' })).toHaveCount(0);
       await runCron(request, 'cic_acct_mailq');
-      const m = (await mail(request)).filter((x) => x.to.includes('student@illinois.edu') && invite(x, 'REQUEST') && invite(x, 'REQUEST').content.includes('UID:rev-' + sid + '@'));
+      const m = await updates();
       expect(m.length, 'the student gets an updated invite').toBe(1);
-      expect(invite(m[0], 'REQUEST').content, 'after the move (1) the shift is the next change').toContain('SEQUENCE:2');
+      const first = seq(m[0]);
+      expect(first, 'after the move (1) the change is the next one').toBe(2);
       expect(asText(m[0])).toContain('moved with the event');
       expect(invite(m[0], 'REQUEST').content).toContain('DTSTART:' + new Date((before + 1800) * 1000).toISOString().replace(/[-:]|\.\d+/g, ''));
       expect((await (await request.get(REST + 'reviews/' + ev.slug)).json()).start - ev.start).toBe(1800);
-      // the calendar puts it back: shift again
+      // more syncs change nothing and send nothing
+      await sync();
+      await runCron(request, 'cic_acct_mailq');
+      expect((await updates()).length).toBe(1);
+      // the calendar puts it back: it follows again, one more invite
       await shift(false);
       await sync();
-      await page.goto(screen(ev));
-      await page.getByRole('button', { name: 'Shift every time' }).click();
-      await expect(page.locator('.notice-success')).toContainText('Shifted');
+      await runCron(request, 'cic_acct_mailq');
       expect(await tsOf()).toBe(before);
       expect((await (await request.get(REST + 'reviews/' + ev.slug)).json()).start).toBe(ev.start);
+      const m2 = await updates();
+      expect(m2.length).toBe(2);
+      expect(Math.max(...m2.map(seq))).toBe(first + 1);
     } finally {
       await shift(false);
+      await sync();
       await stu.ctx.close();
     }
   });
 
-  test('shifting an event to another day renews its ID everywhere', async ({ page, request }) => {
+  test('a calendar move to another day renews its ID everywhere', async ({ page, request }) => {
     const counts = async (id) => (await request.get('/wp-json/ci-e2e/v1/rev-counts?event=' + id)).json();
     const fixture = async (days) => expect((await request.post('/wp-json/ci-e2e/v1/shift-review', { data: { on: false, days } })).ok()).toBeTruthy();
     const sync = async () => { await runCron(request, 'cic_ev_refresh'); await runCron(request, 'cic_rev_hourly'); };
@@ -1254,18 +1274,15 @@ test.describe('Staff', () => {
     try {
       await fixture(1); // the calendar moves it to the next day
       await sync();
-      await page.goto(screen(ev));
-      await expect(page.locator('#rev-alert')).toContainText('1 day later');
-      await page.getByRole('button', { name: 'Shift every time' }).click();
-      await expect(page.locator('.notice-success')).toContainText('Shifted');
-      id = new URL(page.url()).searchParams.get('ev');
-      expect(id, 'the redirect lands on the new ID').toMatch(/^[a-f0-9]{32}$/);
+      // applied by the sync: everything followed the new ID, and nothing is left under the old one
+      const pub = await (await request.get(REST + 'reviews/' + ev.slug)).json();
+      id = pub.id;
+      expect(id, 'a new ID').toMatch(/^[a-f0-9]{32}$/);
       expect(id).not.toBe(ev.id);
-      // everything followed the new ID, and nothing is left under the old one
       const after = await counts(id);
       expect([after.events, after.reviewers, after.sessions, after.waitlist]).toEqual([1, before.reviewers, before.sessions, before.waitlist]);
       expect(await counts(ev.id)).toMatchObject({ events: 0, reviewers: 0, sessions: 0, waitlist: 0 });
-      // the next calendar read matches it again: still active, no second row
+      // the next calendar reads match it again: still active, no second row, nothing flagged
       await sync();
       await sync();
       expect((await counts(id)).all).toBe(before.all);
@@ -1273,17 +1290,13 @@ test.describe('Staff', () => {
       await expect(page.locator('#rev-events tbody tr', { hasText: 'Portfolio Review Night' })).toHaveCount(1);
       await expect(page.locator('#rev-events tbody tr', { hasText: 'Portfolio Review Night' })).not.toContainText(/moved|calendar/);
       await expect(page.locator('#rev-events tbody tr', { hasText: 'Portfolio Review Night' })).toContainText('In person');
+      await page.goto(ADMIN + '&ev=' + id);
+      await expect(page.locator('#rev-alert')).toHaveCount(0);
     } finally {
-      // back to the day it was on: the calendar moves it back and staff shift again
+      // back to the day it was on: the calendar moves it back and the ID follows again
       await fixture(0);
       await sync();
-      await page.goto(ADMIN + '&ev=' + id);
-      if (await page.locator('#rev-alert').count()) {
-        await page.getByRole('button', { name: 'Shift every time' }).click();
-        await expect(page.locator('.notice-success')).toContainText('Shifted');
-      }
     }
-    expect(new URL(page.url()).searchParams.get('ev')).toBe(ev.id);
     expect((await counts(ev.id)).sessions).toBe(before.sessions);
     expect((await (await request.get(REST + 'reviews/' + ev.slug)).json()).start).toBe(ev.start);
   });
