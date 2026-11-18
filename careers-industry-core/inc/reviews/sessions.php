@@ -321,12 +321,10 @@ function cic_rev_wait_join( string $event_id, int $uid ) {
 		return new WP_Error( 'cic_rev_forbidden', 'Only approved students can join the waitlist.', [ 'status' => 403 ] );
 	}
 	$row = cic_rev_event( $event_id );
-	if ( ! $row || 'active' !== $row['status'] ) {
+	if ( ! $row || ! cic_rev_takes_changes( $row ) ) {
 		return new WP_Error( 'cic_rev_none', 'No such review event.', [ 'status' => 404 ] );
 	}
-	$w   = cic_rev_windows( (int) $row['start_ts'], $row['settings'] );
-	$now = time();
-	if ( $now < $w['book_open'] || $now > $w['close'] ) {
+	if ( ! cic_rev_is_bookable( $row, time() ) ) {
 		return cic_bad( 'Booking for this event isn’t open.' );
 	}
 	$lock = 'rev_book_' . $event_id;
@@ -366,12 +364,8 @@ function cic_rev_wait_leave( string $event_id, int $uid ): void {
 function cic_rev_slot_opened( string $event_id ): void {
 	global $wpdb;
 	$row = cic_rev_event( $event_id );
-	if ( ! $row || 'active' !== $row['status'] ) {
-		return;
-	}
-	$w   = cic_rev_windows( (int) $row['start_ts'], $row['settings'] );
 	$now = time();
-	if ( $now < $w['book_open'] || $now > $w['close'] || cic_rev_event_open( $event_id ) < 1 ) {
+	if ( ! $row || ! cic_rev_is_bookable( $row, $now ) || cic_rev_event_open( $event_id ) < 1 ) {
 		return;
 	}
 	$t = cic_rev_tables()['waitlist'];

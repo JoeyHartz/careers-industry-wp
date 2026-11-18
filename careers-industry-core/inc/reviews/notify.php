@@ -624,46 +624,6 @@ function cic_rev_staff_alert( array $row, string $what ): void {
 	);
 }
 
-/**
- * A Review Event moved on the calendar, or left it: tell staff (cic_rev_sync fires this once per change).
- * 'moved_applied' is an FYI (the change was applied; $info has the times it moved from and how many were booked);
- * 'moved' means it couldn't be applied yet; 'missing' needs a decision.
- */
-add_action(
-	'cic_rev_alert',
-	function ( $id, $kind, $info = [] ) {
-		$row = cic_rev_event( (string) $id );
-		if ( ! $row ) {
-			return;
-		}
-		if ( 'moved_applied' === $kind ) {
-			$was = cic_rev_time( $info );
-			$now = cic_rev_time( $row );
-			$day = wp_date( 'D, M j', (int) $row['start_ts'], cic_ev_tz() );
-			$n   = (int) ( $info['booked'] ?? 0 );
-			if ( (int) $info['start_ts'] === (int) $row['start_ts'] ) {
-				cic_rev_staff_alert( $row, 'The calendar changed this event’s end time: it now ends at ' . $now . ' (it was ' . $was . '). Every session starts when it did, so no one was emailed. Nothing for you to do.' );
-				return;
-			}
-			cic_rev_staff_alert( $row, 'This event moved to ' . $day . ' · ' . $now . ' (it was ' . $was . ') to match the calendar. Availability and booked reviews moved with it, and everyone booked was emailed an updated invite' . ( $n ? ' (' . $n . ' ' . ( 1 === $n ? 'review' : 'reviews' ) . ')' : ' (no one was booked)' ) . '. Nothing for you to do.' );
-		} elseif ( 'moved' === $kind ) {
-			$was = cic_rev_time( $row );
-			$now = cic_rev_time(
-				[
-					'start_ts' => $row['new_start'],
-					'end_ts'   => $row['new_end'],
-				] + $row
-			);
-			$day = wp_date( 'D, M j', (int) $row['new_start'], cic_ev_tz() );
-			cic_rev_staff_alert( $row, 'The calendar moved this event: it now shows ' . $day . ' · ' . $now . ', not ' . $was . '. Nothing has changed here yet. Shift every time to match, or cancel the event.' );
-		} elseif ( 'missing' === $kind ) {
-			cic_rev_staff_alert( $row, 'This event is no longer on the calendar. Nothing has been cancelled: decide whether to cancel it or keep it.' );
-		}
-	},
-	10,
-	3
-);
-
 /* ---------- The day before ---------- */
 
 /** How far ahead of a Slot a reminder may go out. */

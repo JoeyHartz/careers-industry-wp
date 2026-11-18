@@ -168,45 +168,7 @@ function cic_rev_checkin( int $sid, bool $in = true ): bool {
 	return (bool) $n;
 }
 
-/* ---------- Shifting a moved event, cancelling an event ---------- */
-
-/** Why a moved Review Event can't be shifted ('' when it can). */
-function cic_rev_shift_blocked( array $row ): string {
-	if ( 'moved' !== $row['status'] || (int) $row['new_start'] <= 0 ) {
-		return 'This Review Event isn’t waiting to be shifted.';
-	}
-	$new_id = cic_rev_id( $row['uid'], (int) $row['new_start'], cic_ev_tz() );
-	if ( $new_id !== $row['id'] && cic_rev_event( $new_id ) ) {
-		return 'Another Review Event is already on that date, so this one can’t move there. Cancel this one instead.';
-	}
-	return '';
-}
-
-/**
- * Apply a calendar move to a Review Event (cic_rev_sync does this by itself; staff's Shift button is for a move that couldn't
- * be applied then): a Session Change, event_moved. Its start and end, every Reviewer's offered Slots and every booked session
- * move; everyone with a booked session still to come gets an updated invite; a new date renews its ID (ADR 0001). Returns
- * whether it moved (false: busy, or blocked; see cic_rev_shift_blocked()).
- */
-function cic_rev_shift( string $event_id ): bool {
-	$row = cic_rev_event( $event_id );
-	$ok  = $row ? cic_rev_change( 'event_moved', [ 'event' => $event_id ] ) : null;
-	if ( ! $row || is_wp_error( $ok ) ) {
-		return false;
-	}
-	cic_log( 'rev_shift', 0, $row['title'] . ' shifted ' . cic_rev_delta_text( (int) $row['new_start'] - (int) $row['start_ts'] ) );
-	return true;
-}
-
-/**
- * Staff cancel a Review Event: its page and public route go away, every session still to come is cancelled, and everyone it
- * touched is emailed once (a Session Change, event_cancelled). Returns false when the event was busy (nothing changed).
- */
-function cic_rev_cancel_event( string $event_id ): bool {
-	return ! is_wp_error( cic_rev_change( 'event_cancelled', [ 'event' => $event_id ] ) );
-}
-
-/* ---------- The actions ---------- */
+/* Shifting a moved event, cancelling and keeping one: inc/reviews/lifecycle.php. */
 
 /**
  * What a Review Event's Reviewers on Zoom or in the room must change to follow its Event Format (a virtual event is all Zoom,
@@ -234,7 +196,7 @@ function cic_rev_sync_modes( string $event_id, string $format ): array {
 function cic_rev_do_settings( string $event_id, array $in ): array {
 	global $wpdb;
 	$row = cic_rev_event( $event_id );
-	if ( ! $row || 'cancelled' === $row['status'] ) {
+	if ( ! $row || cic_rev_is_cancelled( $row ) ) {
 		return [ false, 'This Review Event can’t be changed.' ];
 	}
 	[ $clean, $errors ] = cic_rev_settings_clean( $in, $row['settings'] );
@@ -344,7 +306,7 @@ function cic_rev_do_status( int $rid, string $what ): array {
 		return [ false, 'Nothing was done.' ];
 	}
 	$row = cic_rev_event( $r['event_id'] );
-	if ( ! $row || 'cancelled' === $row['status'] ) {
+	if ( ! $row || cic_rev_is_cancelled( $row ) ) {
 		return [ false, 'This Review Event was cancelled.' ];
 	}
 	if ( 'decline' === $what ) {
@@ -516,23 +478,6 @@ function cic_rev_admin_actions() {
 }
 add_action( 'admin_init', 'cic_rev_admin_actions' );
 
-/** "Keep it": a Review Event that left the calendar goes back to active, and is ignored until the calendar shows it again. */
-function cic_rev_keep( array $row ): void {
-	global $wpdb;
-	$set         = $row['settings'];
-	$set['kept'] = 1;
-	$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		cic_rev_tables()['events'],
-		[
-			'status'   => 'active',
-			'settings' => wp_json_encode( (object) $set ),
-			'updated'  => current_time( 'mysql', true ),
-		],
-		[ 'id' => $row['id'] ]
-	);
-	cic_ev_site_bust();
-}
-
 /* ---------- Events › Portfolio reviews ---------- */
 
 /** The tab: the list, or one Review Event (?ev=). */
@@ -600,7 +545,7 @@ function cic_rev_admin_event( array $row ) {
 	$format = cic_rev_format( $row );
 	echo '<p><a href="' . esc_url( cic_rev_admin_url() ) . '">← All Review Events</a></p>';
 	echo '<h2>' . esc_html( $row['title'] ) . '</h2><p>' . esc_html( wp_date( 'l, F j, Y', (int) $row['start_ts'], cic_ev_tz() ) . ' · ' . cic_rev_time( $row ) ) . ' · ' . esc_html( cic_rev_format_label( $format ) ) . ( '' !== trim( (string) $row['loc'] ) ? ' · ' . esc_html( $row['loc'] ) : '' ) . '</p>';
-	if ( 'cancelled' === $row['status'] ) {
+	if ( cic_rev_is_cancelled( $row ) ) {
 		echo '<div class="notice notice-warning inline"><p>This Review Event was cancelled. Its sessions were cancelled and everyone was emailed.</p></div>';
 		return;
 	}
@@ -620,7 +565,7 @@ function cic_rev_admin_event( array $row ) {
 	cic_rev_admin_reviewers( $row );
 	cic_rev_admin_grid( $row );
 	cic_rev_admin_survey( $row );
-	if ( 'active' === $row['status'] ) {
+	if ( cic_rev_takes_changes( $row ) ) {
 		echo '<h3 style="margin-top:28px">Cancel this event</h3><p class="description" style="max-width:720px">Use this if the event isn’t happening. Every booked review is cancelled, and the students and Reviewers are emailed.</p>';
 		cic_rev_form( 'cancel_event', $id, [], 'Cancel this Review Event? Every booked review is cancelled and everyone is emailed. This can’t be undone.' );
 		echo '<button class="button">Cancel this Review Event</button></form>';
@@ -776,7 +721,7 @@ function cic_rev_admin_reviewers( array $row ) {
 function cic_rev_admin_grid( array $row ) {
 	$id        = $row['id'];
 	$tz        = cic_ev_tz();
-	$active    = 'active' === $row['status'];
+	$active    = cic_rev_takes_changes( $row );
 	$reviewers = cic_rev_approved( $id );
 	$sessions  = [];
 	foreach ( cic_rev_sessions_of( $id ) as $s ) {

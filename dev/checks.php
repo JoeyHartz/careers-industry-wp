@@ -384,6 +384,7 @@ check( 'survey: both attendance answers stay required (No-show counts need them)
 
 /* Session Change (ADR 0003): one cause, one Review Event; the planner decides what is written and who is told, from facts and now. */
 foreach ( [ 'cic_rev_change_plan' ] as $fn ) lift( "$core/reviews/change.php", $fn );
+foreach ( [ 'cic_rev_calendar_decide', 'cic_rev_takes_changes', 'cic_rev_is_bookable', 'cic_rev_is_listed', 'cic_rev_is_cancelled' ] as $fn ) lift( "$core/reviews/lifecycle.php", $fn );
 lift( "$core/reviews/sessions.php", 'cic_rev_slot_label' );
 lift( "$core/reviews/reviewers.php", 'cic_rev_offered' );
 $T  = $t0;
@@ -519,6 +520,27 @@ $p = cic_rev_change_plan( 'reviewer_room_changed', [ 'reviewer' => 3, 'set' => [
 check( 'change: a Reviewer\'s room changes: their sessions get an updated invite saying where', ! $p['error'] && $p['reviewers'][3]['room'] === 5 && array_keys( $p['sessions'] ) === [ 7, 8 ] && 4 === count( $p['mail'] ) && str_contains( $p['mail'][0]['changed'], 'Where your review happens has changed' ) );
 $p = cic_rev_change_plan( 'reviewer_room_changed', [ 'reviewer' => 3, 'set' => [ 'public' => 1 ] ], $z, $before );
 check( 'change: a change that isn\'t where tells no one', ! $p['error'] && $p['reviewers'][3]['public'] === 1 && ! $p['mail'] && ! $p['sessions'] );
+
+/* The Review Event lifecycle: what each calendar change means, and what a Review Event's status allows */
+$row = [ 'id' => 'e1', 'status' => 'active', 'start_ts' => $T, 'end_ts' => $T + 7200, 'new_start' => 0, 'new_end' => 0, 'settings' => [ 'book_days' => 14, 'close_hours' => 24 ] ];
+$occ = fn( $a, $b ) => [ 'start' => $a, 'end' => $b ];
+check( 'calendar: same time, new wording: only the text changes', 'text_only' === cic_rev_calendar_decide( $row, 'update', $occ( $T, $T + 7200 ), true, $before )['outcome'] );
+$d = cic_rev_calendar_decide( [ 'status' => 'missing' ] + $row, 'update', $occ( $T, $T + 7200 ), true, $before );
+check( 'calendar: back in the feed at its first time: active again', 'back_in_feed' === $d['outcome'] && 'active' === $d['set']['status'] && 0 === $d['set']['new_start'] );
+$d = cic_rev_calendar_decide( $row, 'moved', $occ( $T + 3600, $T + 10800 ), true, $before );
+check( 'calendar: a new time from a fresh read of an upcoming event is applied', 'apply_move' === $d['outcome'] && $d['apply'] && 'moved' === $d['set']['status'] && $T + 3600 === $d['set']['new_start'] );
+check( 'calendar: only the end moved: applied, as its own outcome', 'end_only' === cic_rev_calendar_decide( $row, 'moved', $occ( $T, $T + 9000 ), true, $before )['outcome'] );
+$d = cic_rev_calendar_decide( $row, 'moved', $occ( $T + 3600, $T + 10800 ), false, $before );
+check( 'calendar: a new time from a stale copy is only flagged, and staff are told', 'flag_moved' === $d['outcome'] && ! $d['apply'] && $d['tell'] );
+check( 'calendar: a new time for an event under way is only flagged', 'flag_moved' === cic_rev_calendar_decide( $row, 'moved', $occ( $T + 3600, $T + 10800 ), true, $T + 60 )['outcome'] );
+$d = cic_rev_calendar_decide( [ 'status' => 'moved', 'new_start' => $T + 3600, 'new_end' => $T + 10800 ] + $row, 'moved', $occ( $T + 3600, $T + 10800 ), false, $before );
+check( 'calendar: staff are told about a flagged move once', 'flag_moved' === $d['outcome'] && ! $d['tell'] );
+$d = cic_rev_calendar_decide( $row, 'missing', null, true, $before );
+check( 'calendar: gone from the calendar: flagged for staff, never cancelled', 'flag_missing' === $d['outcome'] && 'missing' === $d['set']['status'] && $d['tell'] );
+check( 'calendar: flagged as missing already, or kept by staff: nothing more', 'unchanged' === cic_rev_calendar_decide( [ 'status' => 'missing' ] + $row, 'missing', null, true, $before )['outcome'] && 'unchanged' === cic_rev_calendar_decide( [ 'settings' => [ 'kept' => 1 ] + $row['settings'] ] + $row, 'missing', null, true, $before )['outcome'] );
+check( 'status: only an active Review Event takes bookings and changes', cic_rev_takes_changes( $row ) && ! cic_rev_takes_changes( [ 'status' => 'moved' ] + $row ) && ! cic_rev_takes_changes( [ 'status' => 'cancelled' ] + $row ) );
+check( 'status: bookable inside the booking window only', cic_rev_is_bookable( $row, $before ) && ! cic_rev_is_bookable( $row, $T - 15 * 86400 ) && ! cic_rev_is_bookable( $row, $T - 3600 ) && ! cic_rev_is_bookable( [ 'status' => 'missing' ] + $row, $before ) );
+check( 'status: listed while active or waiting on a move', cic_rev_is_listed( $row ) && cic_rev_is_listed( [ 'status' => 'moved' ] + $row ) && ! cic_rev_is_listed( [ 'status' => 'missing' ] + $row ) && ! cic_rev_is_listed( [ 'status' => 'cancelled' ] + $row ) );
 
 /* An emptied calendar (its last event unpublished or deleted) replaces the saved copy; a feed that fails keeps it. */
 if ( ! defined( 'CIC_EV_DEFAULTS' ) ) define( 'CIC_EV_DEFAULTS', [ 'calendar' => '8214', 'cache' => 30, 'tz' => 'America/Chicago', 'group' => 0, 'default_img' => 0 ] );

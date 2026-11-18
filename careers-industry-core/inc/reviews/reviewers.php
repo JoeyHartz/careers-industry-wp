@@ -80,7 +80,7 @@ function cic_rev_signup_close( array $row ) {
 	return cic_rev_windows( (int) $row['start_ts'], $row['settings'] )['close'];
 }
 function cic_rev_signup_open( array $row ) {
-	return 'active' === $row['status'] && time() < cic_rev_signup_close( $row );
+	return cic_rev_takes_changes( $row ) && time() < cic_rev_signup_close( $row );
 }
 
 /** The next free Reviewer Room number among the Reviewers on Zoom at an event. */
@@ -615,9 +615,7 @@ function cic_rev_reviewing( $uid ) {
 function cic_rev_viewer_data( array $row, $uid, array $areas = [] ) {
 	$student  = cic_rev_is_student( $uid );
 	$sees_all = user_can( $uid, 'manage_options' ) || $student;
-	$w        = cic_rev_windows( (int) $row['start_ts'], $row['settings'] );
-	$now      = time();
-	$booking  = 'active' === $row['status'] && $now >= $w['book_open'] && $now <= $w['close'];
+	$booking  = cic_rev_is_bookable( $row, time() );
 	$list     = [];
 	foreach ( cic_rev_approved( $row['id'] ) as $r ) {
 		if ( ! $sees_all && ! $r['public'] ) {
@@ -664,7 +662,7 @@ add_action(
 				'permission_callback' => '__return_true', // open to people without an account; the callback guards it
 				'callback'            => function ( WP_REST_Request $q ) {
 					$row = cic_rev_event( (string) $q['id'] );
-					if ( ! $row || $row['id'] !== $q['id'] || 'cancelled' === $row['status'] ) {
+					if ( ! $row || $row['id'] !== $q['id'] || cic_rev_is_cancelled( $row ) ) {
 						return new WP_Error( 'cic_rev_none', 'No such review event.', [ 'status' => 404 ] );
 					}
 					$uid = is_user_logged_in() ? get_current_user_id() : 0;

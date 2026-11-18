@@ -281,7 +281,7 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 			if ( ! $rv ) {
 				return $fail( '', 'No such reviewer.', 'cic_rev_none', 404 );
 			}
-			if ( 'active' !== $row['status'] ) {
+			if ( ! cic_rev_takes_changes( $row ) ) {
 				return $fail( 'event_inactive', 'This event isn’t taking bookings.' );
 			}
 			$per  = max( 1, (int) $row['settings']['per_student'] );
@@ -338,7 +338,7 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 			if ( 'booked' !== $s['status'] ) {
 				return $fail( 'already_cancelled', 'This review is already cancelled.' );
 			}
-			if ( 'active' !== $row['status'] ) {
+			if ( ! cic_rev_takes_changes( $row ) ) {
 				return $fail( 'event_inactive', 'This event isn’t taking changes until its alert is dealt with.' );
 			}
 			if ( ! $rv || $rv['event_id'] !== $s['event_id'] ) {
@@ -567,7 +567,7 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 			return $plan;
 
 		case 'event_cancelled':
-			if ( 'cancelled' === $row['status'] ) {
+			if ( cic_rev_is_cancelled( $row ) ) {
 				return $plan; // nothing left to cancel
 			}
 			$plan['event'] = [
