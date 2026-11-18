@@ -200,16 +200,16 @@ function cic_rev_is_student( $uid ) {
 }
 
 /**
- * Book a Slot for a student. $share is [ areas, note, url, pdf ]. It holds the event's lock (the same one Reviewers' times
- * are saved under), rebuilds every fact from the database inside it and checks the rules, so two students clicking the same
- * Slot at once get exactly one booking, and a Slot just unticked can't be booked. Returns the Review Session's ID.
+ * Book a Slot for a student. $share is [ areas, note, url, pdf ]. This checks who is booking and cleans what they share; the
+ * Session Change holds the event's lock (the same one Reviewers' times are saved under), rebuilds every fact from the
+ * database inside it and checks the rules, so two students clicking the same Slot at once get exactly one booking, and a
+ * Slot just unticked can't be booked. Returns the Review Session's ID.
  *
  * $staff is for staff adding a student (a walk-in): it skips the opening and closing times, the limit per student and the
  * portfolio and note, never that the Reviewer is approved, the Slot is offered and free, and the student isn't already
  * booked at that time.
  */
 function cic_rev_book( int $student_id, int $reviewer_id, int $slot_ts, array $share, bool $staff = false ) {
-	global $wpdb;
 	if ( ! cic_rev_is_student( $student_id ) ) {
 		return new WP_Error( 'cic_rev_forbidden', 'Only approved students can book a review.', [ 'status' => 403 ] );
 	}
@@ -227,64 +227,17 @@ function cic_rev_book( int $student_id, int $reviewer_id, int $slot_ts, array $s
 	if ( $errors ) {
 		return cic_bad( reset( $errors ), $errors );
 	}
-	$lock = 'rev_book_' . $r['event_id'];
-	if ( ! cic_lock( $lock, 10 ) ) {
-		return new WP_Error( 'cic_rev_busy', 'A lot of people are booking right now. Please try again in a moment.', [ 'status' => 503 ] );
-	}
-	try {
-		$r   = cic_rev_reviewer( $reviewer_id ); // from here on, only what the database says now
-		$row = $r ? cic_rev_event( $r['event_id'] ) : null;
-		if ( ! $r || ! $row || 'active' !== $row['status'] ) {
-			return cic_bad( 'This event isn’t taking bookings.' );
-		}
-		$set  = $row['settings'];
-		$ctx  = [
-			'now'           => time(),
-			'windows'       => cic_rev_windows( (int) $row['start_ts'], $set ),
-			'slot'          => $slot_ts,
-			'len_min'       => max( 1, (int) $set['len'] ),
-			'reviewer'      => [
-				'status' => $r['status'],
-				'slots'  => cic_rev_offered( $r ),
-			],
-			'taken'         => cic_rev_booked( (int) $r['id'] ),
-			'mine'          => cic_rev_student_slots( $student_id, $r['event_id'] ),
-			'per_student'   => max( 1, (int) $set['per_student'] ),
-			'has_portfolio' => $clean['pdf'] || '' !== $clean['url'],
-			'note'          => $clean['note'],
-			'staff'         => $staff,
-		];
-		$code = cic_rev_book_check( $ctx );
-		if ( '' !== $code ) {
-			return cic_bad( cic_rev_book_message( $code, $ctx['per_student'] ), in_array( $code, [ 'note', 'portfolio' ], true ) ? [ $code => cic_rev_book_message( $code ) ] : [] );
-		}
-		$now = current_time( 'mysql', true );
-		$ok  = $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			cic_rev_tables()['sessions'],
-			[
-				'event_id'    => $r['event_id'],
-				'reviewer_id' => (int) $r['id'],
-				'student_id'  => $student_id,
-				'slot_ts'     => $slot_ts,
-				'status'      => 'booked',
-				'areas'       => wp_json_encode( $clean['areas'] ),
-				'note'        => $clean['note'],
-				'url'         => $clean['url'],
-				'pdf'         => $clean['pdf'] ? 1 : 0,
-				'created'     => $now,
-				'updated'     => $now,
-			]
-		);
-		if ( ! $ok ) {
-			return new WP_Error( 'cic_rev_save', 'Your booking couldn’t be saved. Please try again.', [ 'status' => 500 ] );
-		}
-		$sid = (int) $wpdb->insert_id;
-	} finally {
-		cic_unlock( $lock );
-	}
-	cic_log( 'rev_book', $student_id, 'Review Session #' . $sid . ' at ' . $row['title'] );
-	do_action( 'cic_rev_booked', $sid );
-	return $sid;
+	$ok = cic_rev_change(
+		'student_booked',
+		[
+			'reviewer' => $reviewer_id,
+			'student'  => $student_id,
+			'slot'     => $slot_ts,
+			'share'    => $clean,
+			'walkin'   => $staff,
+		]
+	);
+	return is_wp_error( $ok ) ? $ok : (int) $ok['sessions'][0];
 }
 
 /** Change what a student shares in a Review Session. Only its student may, until the Slot starts. */
@@ -316,17 +269,15 @@ function cic_rev_session_update( int $sid, int $uid, array $share ) {
 }
 
 /**
- * Cancel a Review Session. $by is 'student' (its student, until booking closes), 'reviewer' (its Reviewer, by account, or
- * by the token of a Reviewer without one) or 'staff' (an Administrator); the last two any time before the Slot. Fires
- * cic_rev_cancelled.
+ * Cancel a Review Session. $by is 'student' (its student), 'reviewer' (its Reviewer, by account, or by the token of a
+ * Reviewer without one) or 'staff' (an Administrator). This checks who is asking; the Session Change does the rest (the
+ * rules, who is told). Returns true, or a WP_Error.
  */
 function cic_rev_cancel( int $sid, int $actor_uid, string $by, string $token = '' ) {
-	$s   = cic_rev_session( $sid );
-	$row = $s ? cic_rev_event( $s['event_id'] ) : null;
-	if ( ! $s || ! $row ) {
+	$s = cic_rev_session( $sid );
+	if ( ! $s ) {
 		return new WP_Error( 'cic_rev_none', 'No such review.', [ 'status' => 404 ] );
 	}
-	$now = time();
 	if ( 'student' === $by ) {
 		$allowed = $actor_uid > 0 && (int) $s['student_id'] === $actor_uid;
 	} elseif ( 'reviewer' === $by ) {
@@ -339,33 +290,8 @@ function cic_rev_cancel( int $sid, int $actor_uid, string $by, string $token = '
 	if ( ! $allowed ) {
 		return new WP_Error( 'cic_rev_forbidden', 'This link doesn’t work.', [ 'status' => $actor_uid ? 403 : 401 ] );
 	}
-	if ( 'booked' !== $s['status'] ) {
-		return cic_bad( 'This review is already cancelled.' );
-	}
-	if ( 'student' === $by && $now > cic_rev_windows( (int) $row['start_ts'], $row['settings'] )['close'] ) {
-		return cic_bad( 'It’s too late to cancel here. Write to your reviewer or Industry Relations.' );
-	}
-	if ( $now >= (int) $s['slot_ts'] ) {
-		return cic_bad( 'This review has already started.' );
-	}
-	if ( ! cic_rev_mark_cancelled( $sid, $by ) ) {
-		return cic_bad( 'This review is already cancelled.' );
-	}
-	cic_log( 'rev_cancel', (int) $s['student_id'], 'Review Session #' . $sid . ' cancelled by ' . $by );
-	return true;
-}
-
-/** Mark a booked Review Session cancelled (the time is free again) and tell the rest of the site. Returns whether it changed. */
-function cic_rev_mark_cancelled( $sid, $by ) {
-	global $wpdb;
-	$t = cic_rev_tables()['sessions'];
-	// seq counts the changes the calendar invite has gone through: the cancellation must outrank every earlier invite
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
-	$n = $wpdb->query( $wpdb->prepare( "UPDATE $t SET status = 'cancelled', cancelled_by = %s, seq = seq + 1, updated = %s WHERE id = %d AND status = 'booked'", in_array( $by, [ 'student', 'reviewer', 'staff' ], true ) ? $by : '', current_time( 'mysql', true ), (int) $sid ) );
-	if ( $n ) {
-		do_action( 'cic_rev_cancelled', (int) $sid, $by );
-	}
-	return (bool) $n;
+	$ok = cic_rev_change( $by . '_cancelled', [ 'session' => $sid ] );
+	return is_wp_error( $ok ) ? $ok : true;
 }
 
 /** Where a student whose Review Session its Reviewer cancelled goes to book another time: the Review Event's page, at the Reviewers. */
@@ -395,12 +321,10 @@ function cic_rev_wait_join( string $event_id, int $uid ) {
 		return new WP_Error( 'cic_rev_forbidden', 'Only approved students can join the waitlist.', [ 'status' => 403 ] );
 	}
 	$row = cic_rev_event( $event_id );
-	if ( ! $row || 'active' !== $row['status'] ) {
+	if ( ! $row || ! cic_rev_takes_changes( $row ) ) {
 		return new WP_Error( 'cic_rev_none', 'No such review event.', [ 'status' => 404 ] );
 	}
-	$w   = cic_rev_windows( (int) $row['start_ts'], $row['settings'] );
-	$now = time();
-	if ( $now < $w['book_open'] || $now > $w['close'] ) {
+	if ( ! cic_rev_is_bookable( $row, time() ) ) {
 		return cic_bad( 'Booking for this event isn’t open.' );
 	}
 	$lock = 'rev_book_' . $event_id;
@@ -440,12 +364,8 @@ function cic_rev_wait_leave( string $event_id, int $uid ): void {
 function cic_rev_slot_opened( string $event_id ): void {
 	global $wpdb;
 	$row = cic_rev_event( $event_id );
-	if ( ! $row || 'active' !== $row['status'] ) {
-		return;
-	}
-	$w   = cic_rev_windows( (int) $row['start_ts'], $row['settings'] );
 	$now = time();
-	if ( $now < $w['book_open'] || $now > $w['close'] || cic_rev_event_open( $event_id ) < 1 ) {
+	if ( ! $row || ! cic_rev_is_bookable( $row, $now ) || cic_rev_event_open( $event_id ) < 1 ) {
 		return;
 	}
 	$t = cic_rev_tables()['waitlist'];
@@ -460,15 +380,6 @@ function cic_rev_slot_opened( string $event_id ): void {
 	do_action( 'cic_rev_notify_wait', $event_id, $ids );
 }
 
-add_action(
-	'cic_rev_cancelled',
-	function ( $sid ) {
-		$s = cic_rev_session( (int) $sid );
-		if ( $s ) {
-			cic_rev_slot_opened( $s['event_id'] );
-		}
-	}
-);
 add_action(
 	'cic_rev_slots_added',
 	function ( $event_id ) {
@@ -485,16 +396,6 @@ add_action(
 	},
 	10,
 	2
-);
-// a student who books is no longer waiting
-add_action(
-	'cic_rev_booked',
-	function ( $sid ) {
-		$s = cic_rev_session( (int) $sid );
-		if ( $s ) {
-			cic_rev_wait_leave( $s['event_id'], (int) $s['student_id'] );
-		}
-	}
 );
 
 /* ---------- The booked Reviewer opens the student's portfolio ---------- */
@@ -705,79 +606,18 @@ function cic_rev_reviewer_sessions( array $r ) {
 
 /**
  * Staff move a booked Review Session to another offered, free cell of the Reviewers × Slots grid (another time, or another
- * Reviewer). It holds the event's lock, like booking, and checks again inside it that the Reviewer is approved, the Slot is
- * offered and free, and the student isn't already booked at that time. Fires cic_rev_moved with the session's old Reviewer and
- * Slot. Returns true, or a WP_Error.
+ * Reviewer): a Session Change, which checks inside the event's lock that the Reviewer is approved, the Slot is offered and
+ * free, and the student isn't already booked at that time, and sends both people an updated invite. Returns true, or a
+ * WP_Error.
  */
 function cic_rev_move( int $sid, int $reviewer_id, int $slot_ts ) {
-	global $wpdb;
-	$s = cic_rev_session( $sid );
-	if ( ! $s || 'booked' !== $s['status'] ) {
-		return new WP_Error( 'cic_rev_none', 'No such review.', [ 'status' => 404 ] );
-	}
-	$lock = 'rev_book_' . $s['event_id'];
-	if ( ! cic_lock( $lock, 10 ) ) {
-		return new WP_Error( 'cic_rev_busy', 'Someone else is changing this event right now. Please try again in a moment.', [ 'status' => 503 ] );
-	}
-	try {
-		$s   = cic_rev_session( $sid ); // from here on, only what the database says now
-		$r   = cic_rev_reviewer( $reviewer_id );
-		$row = $s ? cic_rev_event( $s['event_id'] ) : null;
-		if ( ! $s || 'booked' !== $s['status'] || ! $row ) {
-			return cic_bad( 'This review is already cancelled.' );
-		}
-		if ( 'active' !== $row['status'] ) {
-			return cic_bad( 'This event isn’t taking changes until its alert is dealt with.' );
-		}
-		if ( ! $r || $r['event_id'] !== $s['event_id'] ) {
-			return cic_bad( 'That reviewer isn’t at this event.' );
-		}
-		if ( (int) $s['reviewer_id'] === $reviewer_id && (int) $s['slot_ts'] === $slot_ts ) {
-			return cic_bad( 'Pick a different time.' );
-		}
-		$mine = cic_rev_student_slots( (int) $s['student_id'], $s['event_id'] );
-		$own  = array_search( (int) $s['slot_ts'], $mine, true ); // this session's own time doesn't count against it
-		if ( false !== $own ) {
-			unset( $mine[ $own ] );
-		}
-		$code = cic_rev_book_check(
-			[
-				'now'           => time(),
-				'windows'       => [
-					'book_open' => 0,
-					'close'     => PHP_INT_MAX,
-				],
-				'slot'          => $slot_ts,
-				'len_min'       => max( 1, (int) $row['settings']['len'] ),
-				'reviewer'      => [
-					'status' => $r['status'],
-					'slots'  => cic_rev_offered( $r ),
-				],
-				'taken'         => cic_rev_booked( $reviewer_id ),
-				'mine'          => array_values( $mine ),
-				'per_student'   => 99,
-				'has_portfolio' => true,
-				'note'          => 'x',
-				'staff'         => true,
-			]
-		);
-		if ( '' !== $code ) {
-			return cic_bad( cic_rev_book_message( $code ) );
-		}
-		$old_day = wp_date( 'Y-m-d', (int) $s['slot_ts'], cic_ev_tz() );
-		$set     = [
-			'reviewer_id' => $reviewer_id,
-			'slot_ts'     => $slot_ts,
-			'updated'     => current_time( 'mysql', true ),
-		];
-		if ( wp_date( 'Y-m-d', $slot_ts, cic_ev_tz() ) !== $old_day ) {
-			$set['reminded'] = 0; // another day: the day-before reminder is still to come
-		}
-		$wpdb->update( cic_rev_tables()['sessions'], $set, [ 'id' => $sid ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-	} finally {
-		cic_unlock( $lock );
-	}
-	cic_log( 'rev_move', (int) $s['student_id'], 'Review Session #' . $sid . ' moved' );
-	do_action( 'cic_rev_moved', $sid, (int) $s['reviewer_id'], (int) $s['slot_ts'] );
-	return true;
+	$ok = cic_rev_change(
+		'staff_moved',
+		[
+			'session'  => $sid,
+			'reviewer' => $reviewer_id,
+			'slot'     => $slot_ts,
+		]
+	);
+	return is_wp_error( $ok ) ? $ok : true;
 }

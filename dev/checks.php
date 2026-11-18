@@ -276,8 +276,8 @@ check( 'book message: taken', cic_rev_book_message( 'taken' ) === 'That time was
 check( 'book message: one review per student', preg_match( '/one review/', cic_rev_book_message( 'limit', 1 ) ) === 1 && preg_match( '/up to 3 reviews/', cic_rev_book_message( 'limit', 3 ) ) === 1 );
 check( 'book message: every rule has its own words', count( array_unique( array_map( 'cic_rev_book_message', [ 'not_open', 'closed', 'reviewer', 'slot', 'taken', 'limit', 'overlap', 'portfolio', 'note' ] ) ) ) === 9 );
 $rev_sessions_src = (string) file_get_contents( "$core/reviews/sessions.php" );
-$rev_book_src     = (string) substr( $rev_sessions_src, (int) strpos( $rev_sessions_src, 'function cic_rev_book(' ), 3500 );
-check( 'book: takes the event lock, rebuilds from the database inside it, and always lets go', strpos( $rev_book_src, "'rev_book_' . \$r['event_id']" ) !== false && strpos( $rev_book_src, 'cic_rev_booked( (int) $r[\'id\'] )' ) !== false && strpos( $rev_book_src, 'finally' ) !== false && strpos( (string) file_get_contents( "$core/reviews/reviewers.php" ), "'rev_book_' . \$r['event_id']" ) !== false );
+$rev_change_src   = (string) file_get_contents( "$core/reviews/change.php" );
+check( 'Session Changes take the event lock booking Reviewers\' times use, read the facts inside it, and always let go', strpos( $rev_change_src, "'rev_book_' . \$event_id" ) !== false && strpos( $rev_change_src, 'cic_rev_change_facts( $cause, $what, $event_id ); // from here on' ) !== false && strpos( $rev_change_src, 'finally' ) !== false && strpos( (string) file_get_contents( "$core/reviews/reviewers.php" ), "'rev_book_' . \$r['event_id']" ) !== false );
 check( 'the Reviewer-without-account portfolio link is signed and the file route checks it', strpos( $rev_sessions_src, "'cic_file_anon_ok'" ) !== false && strpos( (string) file_get_contents( "$core/accounts/files.php" ), "'cic_file_anon_ok'" ) !== false );
 
 /* The pages' sections (1.27.0): site.js keeps only the text section; every other is in the file inc/sections.php lists
@@ -381,6 +381,166 @@ check( 'survey: wording is required', (bool) $e );
 $x = $old; $x[0]['required'] = false; $x[3]['required'] = false;
 [ $c ] = cic_rev_survey_clean( $x, $old );
 check( 'survey: both attendance answers stay required (No-show counts need them)', $c[0]['required'] === true && $c[3]['required'] === true );
+
+/* Session Change (ADR 0003): one cause, one Review Event; the planner decides what is written and who is told, from facts and now. */
+foreach ( [ 'cic_rev_change_plan' ] as $fn ) lift( "$core/reviews/change.php", $fn );
+foreach ( [ 'cic_rev_calendar_decide', 'cic_rev_takes_changes', 'cic_rev_is_bookable', 'cic_rev_is_listed', 'cic_rev_is_cancelled' ] as $fn ) lift( "$core/reviews/lifecycle.php", $fn );
+lift( "$core/reviews/sessions.php", 'cic_rev_slot_label' );
+lift( "$core/reviews/reviewers.php", 'cic_rev_offered' );
+$T  = $t0;
+$sc = [
+	'event'     => [ 'id' => 'e1', 'status' => 'active', 'title' => 'Review Night', 'start_ts' => $T, 'end_ts' => $T + 7200, 'new_start' => 0, 'new_end' => 0, 'settings' => [ 'len' => 20, 'gap' => 0, 'book_days' => 14, 'close_hours' => 24, 'per_student' => 1 ] ],
+	'sessions'  => [ 7 => [ 'id' => 7, 'event_id' => 'e1', 'reviewer_id' => 3, 'student_id' => 55, 'student_name' => 'Pat Student', 'slot_ts' => $T, 'status' => 'booked', 'seq' => 2 ] ],
+	'reviewers' => [ 3 => [ 'id' => 3, 'event_id' => 'e1', 'name' => 'Rae Reviewer', 'status' => 'approved' ] ],
+	'waiting'   => [],
+	'mine'      => [],
+	'tz'        => $tz,
+];
+$before = $T - 2 * 86400; // booking is open, the event is two days off
+$tpl    = fn( $p ) => array_map( fn( $m ) => $m['template'] . '>' . $m['to'] . ':' . $m['id'] . ( $m['method'] ? '/' . $m['method'] : '' ), $p['mail'] );
+
+$p = cic_rev_change_plan( 'student_cancelled', [ 'session' => 7 ], $sc, $before );
+check( 'change: a student cancels: the session is cancelled by them, one higher SEQUENCE', ! $p['error'] && $p['sessions'][7]['status'] === 'cancelled' && $p['sessions'][7]['cancelled_by'] === 'student' && $p['sessions'][7]['seq'] === 3 );
+check( 'change: a student cancels: the Reviewer gets a calendar cancellation, staff aren\'t alerted, the waitlist hears', $tpl( $p ) === [ 'rev_cancelled_student>reviewer:3/CANCEL' ] && $p['mail'][0]['sessions'] === [ 7 ] && '' === $p['alert'] && $p['wait']['opened'] );
+$p = cic_rev_change_plan( 'student_cancelled', [ 'session' => 7 ], $sc, $T - 3600 );
+check( 'change: a student can\'t cancel after booking closes', 'closed' === $p['error']['rule'] && str_contains( $p['error']['message'], 'too late' ) && ! $p['sessions'] && ! $p['mail'] );
+$x = $sc; $x['sessions'][7]['status'] = 'cancelled';
+check( 'change: cancelling a cancelled session says so', 'already_cancelled' === cic_rev_change_plan( 'reviewer_cancelled', [ 'session' => 7 ], $x, $before )['error']['rule'] );
+check( 'change: a started session can\'t be cancelled', 'started' === cic_rev_change_plan( 'staff_cancelled', [ 'session' => 7 ], $sc, $T + 60 )['error']['rule'] );
+check( 'change: no such session', 'cic_rev_none' === cic_rev_change_plan( 'staff_cancelled', [ 'session' => 9 ], $sc, $before )['error']['code'] );
+
+$p = cic_rev_change_plan( 'reviewer_cancelled', [ 'session' => 7 ], $sc, $T - 3600 );
+check( 'change: a Reviewer cancels (after booking closes too): the student is told, staff alerted once', ! $p['error'] && $p['sessions'][7]['cancelled_by'] === 'reviewer' && $tpl( $p ) === [ 'rev_cancelled_reviewer>student:55/CANCEL' ] && str_contains( $p['alert'], 'Rae Reviewer cancelled their review with Pat Student' ) );
+$p = cic_rev_change_plan( 'staff_cancelled', [ 'session' => 7 ], $sc, $before );
+check( 'change: staff cancel one session: both people are told, no staff alert', $tpl( $p ) === [ 'rev_cancelled_staff>student:55/CANCEL', 'rev_cancelled_staff>reviewer:3/CANCEL' ] && '' === $p['alert'] && $p['sessions'][7]['cancelled_by'] === 'staff' );
+
+$w = $sc;
+$w['sessions'][8] = [ 'id' => 8, 'event_id' => 'e1', 'reviewer_id' => 3, 'student_id' => 56, 'student_name' => 'Sam Student', 'slot_ts' => $T + 1200, 'status' => 'booked', 'seq' => 0 ];
+$p = cic_rev_change_plan( 'reviewer_withdrew', [ 'reviewer' => 3 ], $w, $T - 3600 );
+check( 'change: a Reviewer withdraws: withdrawn, every upcoming session cancelled by them, each student told', ! $p['error'] && $p['reviewers'][3]['status'] === 'withdrawn' && $p['changed'] === [ 7, 8 ] && $p['sessions'][8]['seq'] === 1 && $tpl( $p ) === [ 'rev_cancelled_reviewer>student:55/CANCEL', 'rev_cancelled_reviewer>student:56/CANCEL' ] );
+check( 'change: a withdrawal alerts staff once, with the count', str_contains( $p['alert'], 'Rae Reviewer withdrew from this event. 2 booked reviews were cancelled' ) );
+$p = cic_rev_change_plan( 'reviewer_withdrew', [ 'reviewer' => 3 ], $w, $T + 1000 );
+check( 'change: withdrawing mid-event leaves a started session alone', 'This event has already happened.' !== ( $p['error']['message'] ?? '' ) && $p['changed'] === [ 8 ] && str_contains( $p['alert'], '1 booked review was cancelled' ) );
+$x = $w; $x['reviewers'][3]['status'] = 'withdrawn';
+$p = cic_rev_change_plan( 'reviewer_withdrew', [ 'reviewer' => 3 ], $x, $before );
+check( 'change: withdrawing twice does nothing', ! $p['error'] && ! $p['changed'] && ! $p['reviewers'] && ! $p['mail'] && '' === $p['alert'] );
+check( 'change: a past event can\'t be withdrawn from', 'This event has already happened.' === cic_rev_change_plan( 'reviewer_withdrew', [ 'reviewer' => 3 ], $w, $T + 9000 )['error']['message'] );
+$x = $w; $x['reviewers'][3]['status'] = 'declined';
+check( 'change: a declined sign-up can\'t withdraw', 'This sign-up isn’t active.' === cic_rev_change_plan( 'reviewer_withdrew', [ 'reviewer' => 3 ], $x, $before )['error']['message'] );
+$p = cic_rev_change_plan( 'reviewer_erased', [ 'reviewer' => 3 ], $w, $before );
+check( 'change: erasing a Reviewer is a withdrawal', ! $p['error'] && $p['reviewers'][3]['status'] === 'withdrawn' && $p['changed'] === [ 7, 8 ] && str_contains( $p['alert'], 'withdrew from this event. 2 booked reviews' ) );
+$p = cic_rev_change_plan( 'reviewer_erased', [ 'reviewer' => 3 ], $x, $before );
+check( 'change: erasing a declined Reviewer doesn\'t alert staff (a student still booked is told)', ! $p['error'] && '' === $p['alert'] && count( $p['mail'] ) === 2 );
+$p = cic_rev_change_plan( 'reviewer_erased', [ 'reviewer' => 3 ], $w, $T + 9000 );
+check( 'change: erasing a Reviewer of a past event changes no session and tells no one', ! $p['error'] && ! $p['changed'] && '' === $p['alert'] );
+
+$p = cic_rev_change_plan( 'student_erased', [ 'event' => 'e1', 'student' => 55 ], $w, $T - 3600 );
+check( 'change: erasing a student cancels their upcoming sessions (after booking closes too) and tells the Reviewer', ! $p['error'] && $p['changed'] === [ 7 ] && $p['sessions'][7]['cancelled_by'] === 'student' && $tpl( $p ) === [ 'rev_cancelled_student>reviewer:3/CANCEL' ] && '' === $p['alert'] && $p['wait']['opened'] );
+
+$e = $w;
+$e['reviewers'][4] = [ 'id' => 4, 'event_id' => 'e1', 'name' => 'Pen Pending', 'status' => 'pending' ];
+$e['reviewers'][5] = [ 'id' => 5, 'event_id' => 'e1', 'name' => 'Dee Declined', 'status' => 'declined' ];
+$e['sessions'][9]  = [ 'id' => 9, 'event_id' => 'e1', 'reviewer_id' => 3, 'student_id' => 55, 'student_name' => 'Pat Student', 'slot_ts' => $T - 1200, 'status' => 'booked', 'seq' => 0 ];
+$e['waiting']      = [ 55, 77 ];
+$p = cic_rev_change_plan( 'event_cancelled', [ 'event' => 'e1' ], $e, $T - 600 );
+check( 'change: cancelling a Review Event cancels it and every session still to come, by staff', ! $p['error'] && $p['event']['status'] === 'cancelled' && $p['changed'] === [ 7, 8 ] && $p['sessions'][7]['cancelled_by'] === 'staff' && ! isset( $p['sessions'][9] ) );
+check( 'change: cancelling a Review Event emails each person once: students with their sessions, approved and pending Reviewers, the waitlist', $tpl( $p ) === [ 'rev_event_cancelled>student:55/CANCEL', 'rev_event_cancelled>student:56/CANCEL', 'rev_event_cancelled>reviewer:3/CANCEL', 'rev_event_cancelled>reviewer:4', 'rev_event_cancelled>user:77' ] && $p['mail'][2]['sessions'] === [ 7, 8 ] && '' === $p['alert'] && ! $p['wait']['opened'] );
+$x = $e; $x['event']['status'] = 'cancelled';
+$p = cic_rev_change_plan( 'event_cancelled', [ 'event' => 'e1' ], $x, $T - 600 );
+check( 'change: cancelling a cancelled Review Event does nothing', ! $p['error'] && ! $p['event'] && ! $p['mail'] );
+
+/* Session Change: booking and moving a session */
+$b = $sc;
+$b['reviewers'][3]['slots'] = wp_json_encode( [ $T, $T + 1200, $T + 2400 ] );
+$b['reviewers'][6] = [ 'id' => 6, 'event_id' => 'e1', 'name' => 'Max Mover', 'status' => 'approved', 'slots' => wp_json_encode( [ $T, $T + 1200 ] ) ];
+$b['mine'] = [];
+$share = [ 'areas' => [ 'Motion' ], 'note' => 'Case studies', 'url' => 'https://example.com/me', 'pdf' => false ];
+$p = cic_rev_change_plan( 'student_booked', [ 'reviewer' => 3, 'student' => 56, 'slot' => $T + 1200, 'share' => $share ], $b, $before );
+check( 'change: a student books an offered, free Slot: one new session, both people emailed now with the invite', ! $p['error'] && $p['insert']['slot_ts'] === $T + 1200 && $p['insert']['student_id'] === 56 && $p['insert']['reviewer_id'] === 3 && $p['insert']['note'] === 'Case studies' && $tpl( $p ) === [ 'rev_booked_student>student:56/REQUEST', 'rev_booked_reviewer>reviewer:3/REQUEST' ] && 'now' === $p['mail'][0]['send'] && $p['wait']['leave'] === 56 );
+check( 'change: a taken Slot can\'t be booked', 'taken' === cic_rev_change_plan( 'student_booked', [ 'reviewer' => 3, 'student' => 56, 'slot' => $T, 'share' => $share ], $b, $before )['error']['rule'] );
+$x = $b; $x['mine'] = [ $T + 2400 ];
+$p = cic_rev_change_plan( 'student_booked', [ 'reviewer' => 3, 'student' => 56, 'slot' => $T + 1200, 'share' => $share ], $x, $before );
+check( 'change: one review per student, in the student\'s words', 'limit' === $p['error']['rule'] && str_contains( $p['error']['message'], 'one review' ) && ! $p['insert'] );
+$p = cic_rev_change_plan( 'student_booked', [ 'reviewer' => 3, 'student' => 56, 'slot' => $T + 1200, 'share' => [ 'note' => '' ] + $share ], $b, $before );
+check( 'change: a booking without a note says which field', 'note' === $p['error']['rule'] && isset( $p['error']['fields']['note'] ) );
+$p = cic_rev_change_plan( 'student_booked', [ 'reviewer' => 3, 'student' => 56, 'slot' => $T + 1200, 'share' => [ 'note' => '', 'url' => '', 'pdf' => false ] + $share, 'walkin' => true ], $b, $T - 600 );
+check( 'change: staff add a walk-in after booking closes, without a note or portfolio', ! $p['error'] && $p['insert']['slot_ts'] === $T + 1200 );
+$x = $b; $x['event']['status'] = 'moved';
+check( 'change: a Review Event waiting on a calendar change takes no bookings', 'This event isn’t taking bookings.' === cic_rev_change_plan( 'student_booked', [ 'reviewer' => 3, 'student' => 56, 'slot' => $T + 1200, 'share' => $share ], $x, $before )['error']['message'] );
+
+$b['mine'] = [ $T ]; // Pat's own session (7, at $T with Rae)
+$p = cic_rev_change_plan( 'staff_moved', [ 'session' => 7, 'reviewer' => 3, 'slot' => $T + 2400 ], $b, $T - 600 );
+check( 'change: staff move a session to another time (after booking closes too): one higher SEQUENCE, both get an updated invite', ! $p['error'] && $p['sessions'][7]['slot_ts'] === $T + 2400 && $p['sessions'][7]['seq'] === 3 && ! isset( $p['sessions'][7]['reminded'] ) && $tpl( $p ) === [ 'rev_booked_student>student:55/REQUEST', 'rev_booked_reviewer>reviewer:3/REQUEST' ] && str_contains( $p['mail'][0]['changed'], 'Your review has moved' ) );
+$p = cic_rev_change_plan( 'staff_moved', [ 'session' => 7, 'reviewer' => 6, 'slot' => $T + 1200 ], $b, $T - 600 );
+check( 'change: moved to another Reviewer: the old one gets a cancellation for the old time, and each side is told what changed', ! $p['error'] && $p['sessions'][7]['reviewer_id'] === 6 && $tpl( $p ) === [ 'rev_booked_student>student:55/REQUEST', 'rev_booked_reviewer>reviewer:6/REQUEST', 'rev_cancelled_staff>reviewer:3/CANCEL' ] && $p['mail'][2]['was'] === [ 'reviewer' => 3, 'slot' => $T ] && str_contains( $p['mail'][0]['changed'], 'Your reviewer changed: it is now Max Mover' ) && str_contains( $p['mail'][1]['changed'], 'This review was moved to you: Pat Student' ) );
+$p = cic_rev_change_plan( 'staff_moved', [ 'session' => 7, 'reviewer' => 3, 'slot' => $T + 86400 ], $b + [], $T - 600 );
+check( 'change: a session can only move to an offered Slot', 'slot' === $p['error']['rule'] );
+check( 'change: moving to the same cell is refused', 'Pick a different time.' === cic_rev_change_plan( 'staff_moved', [ 'session' => 7, 'reviewer' => 3, 'slot' => $T ], $b, $T - 600 )['error']['message'] );
+$x = $b; $x['reviewers'][3]['slots'] = wp_json_encode( [ $T, $T + 86400 ] );
+$p = cic_rev_change_plan( 'staff_moved', [ 'session' => 7, 'reviewer' => 3, 'slot' => $T + 86400 ], $x, $T - 600 );
+check( 'change: a session moved to another day gets its reminder again', ! $p['error'] && 0 === $p['sessions'][7]['reminded'] );
+
+/* Session Change: the Review Event moved on the calendar; the Event Zoom Link and a Reviewer's room changed */
+$m = $w;
+$m['event'] = [ 'id' => cic_rev_id( 'cal-1@illinois.edu', $T, $tz ), 'uid' => 'cal-1@illinois.edu', 'allday' => 0, 'zoom' => '', 'loc' => 'Room 120' ] + $m['event'];
+$m['event']['status']    = 'moved';
+$m['event']['new_start'] = $T + 3600;
+$m['event']['new_end']   = $T + 3600 + 7200;
+$m['reviewers'][3]['slots'] = wp_json_encode( [ $T, $T + 1200, $T + 2400 ] );
+$m['clash'] = false;
+$p = cic_rev_change_plan( 'event_moved', [ 'event' => 'e1' ], $m, $before );
+check( 'change: a moved Review Event takes its new time, and is active again', ! $p['error'] && $p['event']['start_ts'] === $T + 3600 && $p['event']['new_start'] === 0 && $p['event']['status'] === 'active' && '' === $p['rekey'] );
+check( 'change: its sessions and Availability move with it, each by the same Slot of the day', $p['sessions'][7]['slot_ts'] === $T + 3600 && $p['sessions'][8]['slot_ts'] === $T + 4800 && $p['sessions'][7]['seq'] === 3 && json_decode( $p['reviewers'][3]['slots'], true ) === [ $T + 3600, $T + 4800, $T + 6000 ] );
+check( 'change: everyone booked gets one updated invite, saying what moved', $tpl( $p ) === [ 'rev_booked_student>student:55/REQUEST', 'rev_booked_reviewer>reviewer:3/REQUEST', 'rev_booked_student>student:56/REQUEST', 'rev_booked_reviewer>reviewer:3/REQUEST' ] && str_contains( $p['mail'][0]['changed'], 'moved with the event' ) && '' === $p['alert'] );
+$x = $m; $x['event']['new_start'] = $T; $x['event']['new_end'] = $T + 9000;
+$p = cic_rev_change_plan( 'event_moved', [ 'event' => 'e1' ], $x, $before );
+check( 'change: only the end moved: no session changes, no one is told', ! $p['error'] && $p['event']['end_ts'] === $T + 9000 && ! $p['sessions'] && ! $p['mail'] );
+$x = $m; $x['event']['new_start'] = $T + 86400; $x['event']['new_end'] = $T + 86400 + 7200;
+$p = cic_rev_change_plan( 'event_moved', [ 'event' => 'e1' ], $x, $before );
+check( 'change: a move to another day gives the Review Event its new date\'s ID (ADR 0001) and the reminders again', ! $p['error'] && $p['rekey'] === cic_rev_id( 'cal-1@illinois.edu', $T + 86400, $tz ) && 0 === $p['sessions'][7]['reminded'] );
+check( 'change: it can\'t move onto another Review Event\'s date', str_contains( (string) cic_rev_change_plan( 'event_moved', [ 'event' => 'e1' ], [ 'clash' => true ] + $x, $before )['error']['message'], 'Another Review Event is already on that date' ) );
+$x = $m; $x['event']['status'] = 'active';
+check( 'change: a Review Event the calendar didn\'t move can\'t be shifted', 'This Review Event isn’t waiting to be shifted.' === cic_rev_change_plan( 'event_moved', [ 'event' => 'e1' ], $x, $before )['error']['message'] );
+$p = cic_rev_change_plan( 'event_moved', [ 'event' => 'e1' ], $m, $T + 4000 ); // Pat's session moves to before now, Sam's after
+check( 'change: a session that already happened moves too, but no one is told about it', $p['sessions'][7]['slot_ts'] === $T + 3600 && ! isset( $p['sessions'][7]['seq'] ) && 2 === count( $p['mail'] ) );
+
+$z = $w;
+$z['event'] += [ 'zoom' => '', 'loc' => 'Room 120' ];
+$z['reviewers'][3]['mode'] = 'zoom'; $z['reviewers'][3]['room'] = 2;
+$z['reviewers'][6] = [ 'id' => 6, 'event_id' => 'e1', 'name' => 'Rhi Room', 'status' => 'approved', 'mode' => 'room', 'room' => 0 ];
+$z['sessions'][10] = [ 'id' => 10, 'event_id' => 'e1', 'reviewer_id' => 6, 'student_id' => 57, 'student_name' => 'Ola', 'slot_ts' => $T, 'status' => 'booked', 'seq' => 0 ];
+$p = cic_rev_change_plan( 'zoom_changed', [ 'event' => 'e1', 'zoom' => 'https://zoom.us/j/1' ], $z, $before );
+check( 'change: a new Event Zoom Link reaches every Zoom session: each student, each Reviewer once with all their invites', ! $p['error'] && $p['event']['zoom'] === 'https://zoom.us/j/1' && $tpl( $p ) === [ 'rev_link_changed>student:55/REQUEST', 'rev_link_changed>student:56/REQUEST', 'rev_link_changed>reviewer:3/REQUEST' ] && $p['mail'][2]['sessions'] === [ 7, 8 ] && array_keys( $p['sessions'] ) === [ 7, 8 ] && $p['sessions'][8]['seq'] === 1 );
+$x = $z; $x['event']['zoom'] = 'https://zoom.us/j/1';
+check( 'change: the same link again tells no one', ! cic_rev_change_plan( 'zoom_changed', [ 'event' => 'e1', 'zoom' => 'https://zoom.us/j/1' ], $x, $before )['mail'] );
+$p = cic_rev_change_plan( 'zoom_changed', [ 'event' => 'e1', 'zoom' => '' ], $x, $before );
+check( 'change: taking the link away tells no one', $p['event']['zoom'] === '' && ! $p['mail'] && ! $p['sessions'] );
+
+$p = cic_rev_change_plan( 'reviewer_room_changed', [ 'reviewer' => 3, 'set' => [ 'room' => 5 ] ], $z, $before );
+check( 'change: a Reviewer\'s room changes: their sessions get an updated invite saying where', ! $p['error'] && $p['reviewers'][3]['room'] === 5 && array_keys( $p['sessions'] ) === [ 7, 8 ] && 4 === count( $p['mail'] ) && str_contains( $p['mail'][0]['changed'], 'Where your review happens has changed' ) );
+$p = cic_rev_change_plan( 'reviewer_room_changed', [ 'reviewer' => 3, 'set' => [ 'public' => 1 ] ], $z, $before );
+check( 'change: a change that isn\'t where tells no one', ! $p['error'] && $p['reviewers'][3]['public'] === 1 && ! $p['mail'] && ! $p['sessions'] );
+
+/* The Review Event lifecycle: what each calendar change means, and what a Review Event's status allows */
+$row = [ 'id' => 'e1', 'status' => 'active', 'start_ts' => $T, 'end_ts' => $T + 7200, 'new_start' => 0, 'new_end' => 0, 'settings' => [ 'book_days' => 14, 'close_hours' => 24 ] ];
+$occ = fn( $a, $b ) => [ 'start' => $a, 'end' => $b ];
+check( 'calendar: same time, new wording: only the text changes', 'text_only' === cic_rev_calendar_decide( $row, 'update', $occ( $T, $T + 7200 ), true, $before )['outcome'] );
+$d = cic_rev_calendar_decide( [ 'status' => 'missing' ] + $row, 'update', $occ( $T, $T + 7200 ), true, $before );
+check( 'calendar: back in the feed at its first time: active again', 'back_in_feed' === $d['outcome'] && 'active' === $d['set']['status'] && 0 === $d['set']['new_start'] );
+$d = cic_rev_calendar_decide( $row, 'moved', $occ( $T + 3600, $T + 10800 ), true, $before );
+check( 'calendar: a new time from a fresh read of an upcoming event is applied', 'apply_move' === $d['outcome'] && $d['apply'] && 'moved' === $d['set']['status'] && $T + 3600 === $d['set']['new_start'] );
+check( 'calendar: only the end moved: applied, as its own outcome', 'end_only' === cic_rev_calendar_decide( $row, 'moved', $occ( $T, $T + 9000 ), true, $before )['outcome'] );
+$d = cic_rev_calendar_decide( $row, 'moved', $occ( $T + 3600, $T + 10800 ), false, $before );
+check( 'calendar: a new time from a stale copy is only flagged, and staff are told', 'flag_moved' === $d['outcome'] && ! $d['apply'] && $d['tell'] );
+check( 'calendar: a new time for an event under way is only flagged', 'flag_moved' === cic_rev_calendar_decide( $row, 'moved', $occ( $T + 3600, $T + 10800 ), true, $T + 60 )['outcome'] );
+$d = cic_rev_calendar_decide( [ 'status' => 'moved', 'new_start' => $T + 3600, 'new_end' => $T + 10800 ] + $row, 'moved', $occ( $T + 3600, $T + 10800 ), false, $before );
+check( 'calendar: staff are told about a flagged move once', 'flag_moved' === $d['outcome'] && ! $d['tell'] );
+$d = cic_rev_calendar_decide( $row, 'missing', null, true, $before );
+check( 'calendar: gone from the calendar: flagged for staff, never cancelled', 'flag_missing' === $d['outcome'] && 'missing' === $d['set']['status'] && $d['tell'] );
+check( 'calendar: flagged as missing already, or kept by staff: nothing more', 'unchanged' === cic_rev_calendar_decide( [ 'status' => 'missing' ] + $row, 'missing', null, true, $before )['outcome'] && 'unchanged' === cic_rev_calendar_decide( [ 'settings' => [ 'kept' => 1 ] + $row['settings'] ] + $row, 'missing', null, true, $before )['outcome'] );
+check( 'status: only an active Review Event takes bookings and changes', cic_rev_takes_changes( $row ) && ! cic_rev_takes_changes( [ 'status' => 'moved' ] + $row ) && ! cic_rev_takes_changes( [ 'status' => 'cancelled' ] + $row ) );
+check( 'status: bookable inside the booking window only', cic_rev_is_bookable( $row, $before ) && ! cic_rev_is_bookable( $row, $T - 15 * 86400 ) && ! cic_rev_is_bookable( $row, $T - 3600 ) && ! cic_rev_is_bookable( [ 'status' => 'missing' ] + $row, $before ) );
+check( 'status: listed while active or waiting on a move', cic_rev_is_listed( $row ) && cic_rev_is_listed( [ 'status' => 'moved' ] + $row ) && ! cic_rev_is_listed( [ 'status' => 'missing' ] + $row ) && ! cic_rev_is_listed( [ 'status' => 'cancelled' ] + $row ) );
 
 /* An emptied calendar (its last event unpublished or deleted) replaces the saved copy; a feed that fails keeps it. */
 if ( ! defined( 'CIC_EV_DEFAULTS' ) ) define( 'CIC_EV_DEFAULTS', [ 'calendar' => '8214', 'cache' => 30, 'tz' => 'America/Chicago', 'group' => 0, 'default_img' => 0 ] );

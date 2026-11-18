@@ -44,7 +44,7 @@ add_action(
 				'permission_callback' => '__return_true',
 				'callback'            => function ( WP_REST_Request $r ) {
 					$row = cic_rev_event( (string) $r['slug'] );
-					if ( ! $row || $row['slug'] !== $r['slug'] || $row['status'] === 'cancelled' ) {
+					if ( ! $row || $row['slug'] !== $r['slug'] || cic_rev_is_cancelled( $row ) ) {
 						return new WP_Error( 'cic_rev_none', 'No such review event.', [ 'status' => 404 ] );
 					}
 					$out = cic_rev_public( $row );
@@ -301,9 +301,6 @@ add_action(
 						$ok = cic_rev_cancel( (int) $q['sid'], $uid, $by, cic_rev_token( $q ) );
 						if ( is_wp_error( $ok ) ) {
 							return $ok;
-						}
-						if ( 'staff' === $by ) {
-							cic_rev_mail_staff_cancel( (int) $q['sid'] ); // staff cancelling one session: the student and the Reviewer are told
 						}
 						return cic_rev_private(
 							[

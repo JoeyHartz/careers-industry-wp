@@ -235,7 +235,7 @@ function cic_rev_survey_tick( int $now ): void {
 	foreach ( $ids as $sid ) {
 		$s   = cic_rev_session( $sid );
 		$row = $s ? cic_rev_event( $s['event_id'] ) : null;
-		if ( ! $row || 'cancelled' === $row['status'] || (int) $s['slot_ts'] + max( 1, (int) $row['settings']['len'] ) * 60 + 3600 > $now ) {
+		if ( ! $row || cic_rev_is_cancelled( $row ) || (int) $s['slot_ts'] + max( 1, (int) $row['settings']['len'] ) * 60 + 3600 > $now ) {
 			continue;
 		}
 		// claim first: only the run that flips survey 0 -> 1 sends

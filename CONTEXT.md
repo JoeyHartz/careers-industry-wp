@@ -64,6 +64,10 @@ _Avoid_: evaluation, feedback form
 **No-show**:
 A Review Session that one side missed, as reported in the other side's Session Survey.
 
+**Session Change**:
+Something that happens to one or more Review Sessions for one cause: a student books or cancels, a Reviewer cancels or withdraws, staff cancel a session or the whole Review Event, the Review Event moves, a person's data is erased. The cause decides who is emailed and whether staff are alerted, once per Session Change rather than once per session.
+_Avoid_: update, notification, cancellation (for the whole idea)
+
 ## Distinctions
 
 - **Review Notes** are for the student. **Session Survey** answers are for staff.

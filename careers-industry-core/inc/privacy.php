@@ -143,7 +143,10 @@ function cic_priv_rev_answer_pairs( array $rows ): array {
 	return cic_priv_pairs( $map );
 }
 
-/* ---------- The groups: id => [ label, export( email, user ) => items, erase( email, user ) => [ removed, retained, messages ] ] ---------- */
+/** What an eraser says when a Review Event it touches is busy (it changed nothing there, and runs again). */
+const CIC_PRIV_REV_BUSY = 'A Portfolio review event was busy, so its part is left for the next run.';
+
+/* ---------- The groups: id => [ label, export( email, user ) => items, erase( email, user, must ) => [ removed, retained, messages, done = true ] ] ---------- */
 function cic_priv_groups() {
 	global $wpdb;
 	$t = function_exists( 'cic_acct_tables' ) ? cic_acct_tables() : [];
@@ -592,22 +595,34 @@ function cic_priv_groups() {
 			}
 			return $items;
 		},
-		function ( $email, $u ) use ( $wpdb ) {
+		function ( $email, $u, $must = false ) use ( $wpdb ) {
 			if ( ! function_exists( 'cic_rev_tables' ) || ( ! $email && ! $u ) ) {
 				return [ false, false, [] ];
 			}
-			$rt  = cic_rev_tables();
-			$uid = $u ? $u->ID : 0;
-			// Upcoming booked sessions are cancelled first, the way a Reviewer's own cancellation is: the time is free again,
-			// the student is emailed (with a link to book another time and a calendar cancellation), and staff are told. The
-			// emails are written now, while the Reviewer's sign-up still exists. Past sessions are history: they stay booked
-			// and keep their reviewer_id. Then the sign-up goes.
-			$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT s.id FROM {$rt['sessions']} s JOIN {$rt['reviewers']} r ON r.id = s.reviewer_id WHERE s.status = 'booked' AND s.slot_ts > %d AND ( r.email = %s OR ( r.user_id > 0 AND r.user_id = %d ) )", time(), $email, $uid ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			foreach ( $ids as $sid ) {
-				cic_rev_mark_cancelled( $sid, 'reviewer' );
+			$rt   = cic_rev_tables();
+			$uid  = $u ? $u->ID : 0;
+			$n    = 0;
+			$busy = false;
+			// Each sign-up is withdrawn first, the way a Reviewer's own withdrawal is (a Session Change, under its Review
+			// Event's lock): no one can book them meanwhile, every upcoming booked session is cancelled (the student is
+			// emailed a link to book another time and a calendar cancellation, written now while the sign-up still exists),
+			// and staff are told once. Past sessions are history: they stay booked and keep their reviewer_id. Then the
+			// sign-up goes.
+			foreach ( array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$rt['reviewers']} WHERE email = %s OR ( user_id > 0 AND user_id = %d )", $email, $uid ) ) ) as $rid ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$ok = cic_rev_change(
+					'reviewer_erased',
+					[
+						'reviewer' => $rid,
+						'force'    => $must,
+					]
+				);
+				if ( is_wp_error( $ok ) && 'cic_rev_none' !== $ok->get_error_code() ) {
+					$busy = true; // left as it was: the eraser runs again
+					continue;
+				}
+				$n += (int) $wpdb->delete( $rt['reviewers'], [ 'id' => $rid ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			}
-			$n = (int) $wpdb->query( $wpdb->prepare( "DELETE FROM {$rt['reviewers']} WHERE email = %s OR ( user_id > 0 AND user_id = %d )", $email, $uid ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			return [ $n > 0, false, [] ];
+			return $busy ? [ $n > 0, false, [ CIC_PRIV_REV_BUSY ], false ] : [ $n > 0, false, [] ];
 		},
 	];
 
@@ -642,16 +657,29 @@ function cic_priv_groups() {
 			}
 			return $items;
 		},
-		function ( $email, $u ) use ( $wpdb ) {
+		function ( $email, $u, $must = false ) use ( $wpdb ) {
 			if ( ! function_exists( 'cic_rev_tables' ) || ! $u ) {
 				return [ false, false, [] ];
 			}
 			$rt = cic_rev_tables();
-			// Upcoming booked sessions are cancelled first, the way a student's own cancellation is: the Reviewer is emailed
-			// with a calendar cancellation and anyone waiting for a time is told. The emails are written now, while the
-			// student's account still exists (this runs before the user is deleted). Then every session of theirs goes.
-			foreach ( array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$rt['sessions']} WHERE student_id = %d AND status = 'booked' AND slot_ts > %d", $u->ID, time() ) ) ) as $sid ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				cic_rev_mark_cancelled( $sid, 'student' );
+			// Upcoming booked sessions are cancelled first, the way a student's own cancellation is, under each Review Event's
+			// lock: the Reviewer is emailed with a calendar cancellation and anyone waiting for a time is told. The emails are
+			// written now, while the student's account still exists (this runs before the user is deleted). Then every
+			// session of theirs goes, but only once none is left booked: a busy event leaves everything for the next run.
+			$busy = false;
+			foreach ( (array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT event_id FROM {$rt['sessions']} WHERE student_id = %d AND status = 'booked' AND slot_ts > %d", $u->ID, time() ) ) as $event_id ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$ok   = cic_rev_change(
+					'student_erased',
+					[
+						'event'   => (string) $event_id,
+						'student' => $u->ID,
+						'force'   => $must,
+					]
+				);
+				$busy = $busy || ( is_wp_error( $ok ) && 'cic_rev_none' !== $ok->get_error_code() );
+			}
+			if ( $busy ) {
+				return [ false, false, [ CIC_PRIV_REV_BUSY ], false ];
 			}
 			$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$rt['sessions']} WHERE student_id = %d", $u->ID ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			foreach ( $ids as $sid ) {
@@ -806,12 +834,12 @@ add_filter(
 							'done'           => true,
 						];
 					}
-					[ $removed, $retained, $messages ] = $email ? $erase( $email, $u ) : [ false, false, [] ];
+					[ $removed, $retained, $messages, $done ] = ( $email ? $erase( $email, $u ) : [] ) + [ false, false, [], true ];
 					return [
 						'items_removed'  => $removed,
 						'items_retained' => $retained,
 						'messages'       => $messages,
-						'done'           => true,
+						'done'           => $done, // not done: WordPress runs this eraser again
 					];
 				},
 			];
@@ -836,7 +864,7 @@ add_action(
 		$owns   = function_exists( 'cic_email_verified' ) && cic_email_verified( $u ) && ! in_array( $status, [ 'unverified', 'declined' ], true );
 		$groups = cic_priv_groups();
 		foreach ( [ 'cic-advising', 'cic-inquiries', 'cic-invites', 'rev_answers', 'rev_reviewers', 'rev_sessions', 'rev_waitlist', 'cic-email', 'cic-submissions' ] as $id ) {
-			$groups[ $id ][2]( $owns ? $u->user_email : '', $u );
+			$groups[ $id ][2]( $owns ? $u->user_email : '', $u, true ); // runs once: a busy Review Event is waited for, then gone ahead with
 		}
 	},
 	5

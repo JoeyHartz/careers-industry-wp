@@ -179,7 +179,7 @@ function cic_rev_event( $id_or_slug ) {
 /**
  * Compare the calendar with the stored Review Events: add new ones, refresh wording, apply a changed time (cic_rev_shift;
  * it is flagged 'moved' only while that can't be done, and retried on the next sync) and flag one that left the calendar
- * (missing). Nothing is cancelled or removed here; staff decide about a missing one (see cic_rev_alert).
+ * (missing). Nothing is cancelled or removed here; staff decide about a missing one (lifecycle.php).
  *
  * The "missing" rule only counts when the calendar was just read. cic_ev_fetch() quietly hands back its last good copy
  * when the live read fails, so a read is trusted only when the Events cache is warm and the last check used a feed
@@ -205,7 +205,7 @@ function cic_rev_sync() {
 	$occs = cic_rev_occurrences( $events, fn( $e ) => cic_ev_page_for( $e ) === 'reviews', $now - DAY_IN_SECONDS, $now + 180 * DAY_IN_SECONDS, $tz );
 	$t    = cic_rev_tables()['events'];
 	// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
-	$rows  = (array) $wpdb->get_results( "SELECT id, uid, slug, start_ts, end_ts, new_start, new_end, status, settings FROM $t", ARRAY_A );
+	$rows  = (array) $wpdb->get_results( "SELECT id, uid, slug, title, allday, start_ts, end_ts, new_start, new_end, status, settings FROM $t", ARRAY_A );
 	$taken = array_column( $rows, 'slug' );
 	$m     = cic_rev_match( $rows, $occs, $ok, $now );
 	$stamp = current_time( 'mysql', true );
@@ -245,58 +245,20 @@ function cic_rev_sync() {
 		unset( $cur['kept'] );
 		return [ 'settings' => wp_json_encode( (object) $cur ) ];
 	};
-	foreach ( $m['update'] as $id => $o ) {
-		$was = $by_id[ $id ]['status'];
-		$set = $text( $o ) + $unkeep( $id );
-		if ( $was === 'missing' || $was === 'moved' ) { // back in the feed at its first time
-			$set += [
-				'status'    => 'active',
-				'new_start' => 0,
-				'new_end'   => 0,
-			];
+	// what each change means is the lifecycle's to decide (cic_rev_calendar_decide); a move is applied as a Session Change
+	$row_of = function ( $id ) use ( $by_id ) {
+		$r             = $by_id[ $id ];
+		$r['settings'] = (array) json_decode( (string) $r['settings'], true );
+		return $r;
+	};
+	foreach ( [ 'update', 'moved', 'missing' ] as $bucket ) {
+		foreach ( $m[ $bucket ] as $k => $v ) {
+			$id = 'missing' === $bucket ? $v : $k;
+			$o  = 'missing' === $bucket ? null : $v;
+			$r  = $row_of( $id );
+			// the wording follows the calendar, and "Keep it" lasts until the calendar shows the event again
+			cic_rev_calendar_apply( $r, cic_rev_calendar_decide( $r, $bucket, $o, $ok, $now ), $o ? $text( $o ) + $unkeep( $id ) : [] );
 		}
-		$wpdb->update( $t, $set + [ 'updated' => $stamp ], [ 'id' => $id ] );
-	}
-	foreach ( $m['moved'] as $id => $o ) {
-		$r       = $by_id[ $id ];
-		$changed = $r['status'] !== 'moved' || (int) $r['new_start'] !== (int) $o['start'] || (int) $r['new_end'] !== (int) $o['end'];
-		$was     = [
-			'start_ts' => (int) $r['start_ts'],
-			'end_ts'   => (int) $r['end_ts'],
-		];
-		$booked  = cic_rev_booked_count( $id, true );
-		$wpdb->update(
-			$t,
-			$text( $o ) + $unkeep( $id ) + [
-				'new_start' => $o['start'],
-				'new_end'   => $o['end'],
-				'status'    => 'moved',
-				'updated'   => $stamp,
-			],
-			[ 'id' => $id ]
-		);
-		// The calendar is the source of truth (ADR 0001): the change is applied now, the way staff's Shift does it. Only when it
-		// can't be (the event is busy, or its new date is taken by another Review Event) does it stay 'moved' for staff to see.
-		// Only from a fresh read of the live feed, and never for an event already under way or past: those stay flagged for staff.
-		if ( $ok && (int) $r['start_ts'] > $now && cic_rev_shift( $id ) ) {
-			do_action( 'cic_rev_alert', cic_rev_id( $r['uid'], (int) $o['start'], $tz ), 'moved_applied', $was + [ 'booked' => $booked ] ); // an FYI for staff
-		} elseif ( $changed ) {
-			do_action( 'cic_rev_alert', $id, 'moved' ); // staff are told once per change
-		}
-	}
-	foreach ( $m['missing'] as $id ) {
-		if ( $by_id[ $id ]['status'] === 'missing' || ! empty( ( (array) json_decode( (string) $by_id[ $id ]['settings'], true ) )['kept'] ) ) {
-			continue; // flagged already, or staff chose to keep it
-		}
-		$wpdb->update(
-			$t,
-			[
-				'status'  => 'missing',
-				'updated' => $stamp,
-			],
-			[ 'id' => $id ]
-		);
-		do_action( 'cic_rev_alert', $id, 'missing' );
 	}
 	// phpcs:enable
 	if ( $ok ) {
@@ -515,7 +477,8 @@ function cic_rev_upcoming_rows() {
 	global $wpdb;
 	$t = cic_rev_tables()['events'];
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
-	$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE status IN ('active','moved') AND IF(end_ts > start_ts, end_ts, start_ts) >= %d ORDER BY start_ts", time() - 2 * HOUR_IN_SECONDS ), ARRAY_A );
+	$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE status <> 'cancelled' AND IF(end_ts > start_ts, end_ts, start_ts) >= %d ORDER BY start_ts", time() - 2 * HOUR_IN_SECONDS ), ARRAY_A );
+	$rows = array_values( array_filter( $rows, 'cic_rev_is_listed' ) ); // which statuses show is the lifecycle's to say
 	foreach ( $rows as &$r ) {
 		$r['settings'] = array_merge( cic_rev_settings_defaults(), (array) json_decode( (string) $r['settings'], true ) );
 	}
