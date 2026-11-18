@@ -3,18 +3,15 @@ name: End-to-end
 # permissions and the admin screens, in Chromium. The Release workflow won't publish unless this passed on the code
 # it publishes.
 #
-# On a pull request it runs only when the pull request has the "full-tests" label (adding the label starts a run, and
-# every later commit runs again while it stays); without it, a pull request gets only the quick Checks, which saves
-# Actions minutes on small changes. Run workflow runs it by hand on any branch, and the Release workflow runs it
-# whenever no pull request run already tested the code being released, so nothing is released untested.
-# A run that passes records the git tree it tested (wp-tested-<tree>-<wp>), so the Release workflow can skip testing again when main's code is exactly what passed here. A newer commit cancels the run it replaces.
+# It runs once per pull request commit (not again for the branch push), and Run workflow runs it by hand on any
+# branch. A run that passes records the git tree it tested (wp-tested-<tree>-<wp>), so the Release workflow can skip
+# testing again when main's code is exactly what passed here. A newer commit cancels the run it replaces.
 #
 # Each WordPress version's suite is split across three jobs, each with its own test site (tests/e2e/shard.sh picks
 # their specs), so a run takes about half as long. The "e2e (WordPress …)" job after them records the result only
 # when all three passed.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
     paths-ignore: # only words for people: nothing the tests could catch
       - 'docs/**'
       - '**/*.md'
@@ -22,19 +19,14 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  # a pull request's newer commit replaces its older run; the Release workflow's runs (one per commit) are never cancelled
+  group: e2e-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   shard:
     # on the newest WordPress and on the oldest the theme and plugin say they support ("Requires at least" in style.css)
     name: e2e (WordPress ${{ matrix.wp }}, ${{ matrix.shard }}/3)
-    # a pull request only with the "full-tests" label, and adding another label doesn't start a run
-    if: >-
-      github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'full-tests') &&
-      (github.event.action != 'labeled' || github.event.label.name == 'full-tests'))
-    # set on the job, not the workflow, so a skipped run (no label, or another label added) never cancels a real one;
-    # a pull request's newer commit replaces its older run, and the Release workflow's runs are never cancelled
-    concurrency:
-      group: e2e-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}-${{ matrix.wp }}-${{ matrix.shard }}
-      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
