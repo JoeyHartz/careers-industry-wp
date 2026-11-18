@@ -485,8 +485,8 @@ add_action(
 		if ( function_exists( 'cic_seniors_daily' ) ) {
 			cic_seniors_daily();
 		}
-		if ( function_exists( 'cic_rev_daily' ) ) {
-			cic_rev_daily();
+		if ( function_exists( 'cic_rev_remind' ) ) {
+			cic_rev_remind();
 		}
 		cic_acct_retention();
 	}

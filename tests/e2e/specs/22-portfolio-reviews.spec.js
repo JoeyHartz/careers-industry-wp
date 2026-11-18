@@ -769,30 +769,61 @@ test.describe('Emails', () => {
     }
   });
 
-  test('the day before, reminders and the reviewer\'s schedule go out, once', async ({ request }) => {
-    // the Slot is tomorrow (Chicago) at about noon
+  test('the day before, reminders and the reviewer\'s schedule go out, once; a late booking is still in them', async ({ request, browser, baseURL }) => {
+    const shift = async (hours, start) => expect((await request.post('/wp-json/ci-e2e/v1/rev-shift/' + ev.id, { data: { hours, start } })).ok()).toBeTruthy();
+    const move = async (id, ts) => expect((await request.post('/wp-json/ci-e2e/v1/rev-session-move/' + id, { data: { ts } })).ok()).toBeTruthy();
+    const late = await who(browser, baseURL, 'student3');
+    let lateId;
+    // the Slots are tomorrow (Chicago) at about noon
     const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date());
-    const h = +parts.find((p) => p.type === 'hour').value;
-    const min = +parts.find((p) => p.type === 'minute').value;
-    const ts = Math.floor(Date.now() / 1000) + (24 + 12 - h) * 3600 - min * 60;
-    expect((await request.post('/wp-json/ci-e2e/v1/rev-session-move/' + sid, { data: { ts } })).ok()).toBeTruthy();
-    await clearMail(request);
-    await Promise.all([runCron(request, 'cic_acct_daily'), runCron(request, 'cic_acct_daily')]); // two overlapping runs send once
-    await runCron(request, 'cic_acct_mailq');
-    const sched = await waitForMail(request, (x) => x.to.includes('reviewer@illinois.edu') && /Your reviews tomorrow/.test(x.subject));
-    expect(asText(sched)).toContain('Sam student2');
-    expect(asText(sched)).toContain(NOTE);
-    expect(linkIn(sched, /example\.com\/portfolio/)).toBe(LINK);
-    const rem = await waitForMail(request, (x) => x.to.includes('student2@illinois.edu') && /tomorrow/i.test(x.subject));
-    expect(asText(rem)).toContain('Rae Viewer');
-    // after the two overlapping runs: exactly one schedule (with the one session) and one reminder
-    expect(await subjectCount(request, /Your reviews tomorrow/, 'reviewer@illinois.edu')).toBe(1);
-    expect(await subjectCount(request, /tomorrow/i, 'student2@illinois.edu')).toBe(1);
-    // a third run sends nothing new
-    await runCron(request, 'cic_acct_daily');
-    await runCron(request, 'cic_acct_mailq');
-    expect(await subjectCount(request, /Your reviews tomorrow/, 'reviewer@illinois.edu')).toBe(1);
-    expect(await subjectCount(request, /tomorrow/i, 'student2@illinois.edu')).toBe(1);
+    const noon = Math.floor(Date.now() / 1000) + (24 + 12 - +parts.find((p) => p.type === 'hour').value) * 3600 - +parts.find((p) => p.type === 'minute').value * 60;
+    try {
+      // booking is still open (the Review Event is 30 hours away; it closes 24 hours before): the 7 am run and the hourly run send nothing
+      await shift(30);
+      await move(sid, noon);
+      await clearMail(request);
+      await runCron(request, 'cic_acct_daily');
+      await runCron(request, 'cic_rev_hourly');
+      await runCron(request, 'cic_acct_mailq');
+      expect(await subjectCount(request, /Your reviews tomorrow/, 'reviewer@illinois.edu')).toBe(0);
+      expect(await subjectCount(request, /tomorrow/i, 'student2@illinois.edu')).toBe(0);
+      // a booking made after those runs (a student booking late in the open window)
+      lateId = (await (await request.post('/wp-json/ci-e2e/v1/rev-session', { data: { reviewer: rae, login: 'student3', slot: noon + 1200 } })).json()).id;
+      // booking closes: the next runs remind both students and send the Reviewer one schedule that has both
+      await shift(20);
+      await move(sid, noon);
+      await move(lateId, noon + 1200);
+      await Promise.all([runCron(request, 'cic_rev_hourly'), runCron(request, 'cic_rev_hourly')]); // two overlapping runs send once
+      await runCron(request, 'cic_acct_daily');
+      await runCron(request, 'cic_acct_mailq');
+      const sched = await waitForMail(request, (x) => x.to.includes('reviewer@illinois.edu') && /Your reviews tomorrow/.test(x.subject));
+      expect(asText(sched)).toContain('Sam student2');
+      expect(asText(sched)).toContain('Sam student3');
+      expect(asText(sched)).toContain(NOTE);
+      expect(linkIn(sched, /example\.com\/portfolio/)).toBe(LINK);
+      const rem = await waitForMail(request, (x) => x.to.includes('student2@illinois.edu') && /tomorrow/i.test(x.subject));
+      expect(asText(rem)).toContain('Rae Viewer');
+      await waitForMail(request, (x) => x.to.includes('student3@illinois.edu') && /tomorrow/i.test(x.subject));
+      // after the overlapping runs: exactly one schedule and one reminder each
+      expect(await subjectCount(request, /Your reviews tomorrow/, 'reviewer@illinois.edu')).toBe(1);
+      expect(await subjectCount(request, /tomorrow/i, 'student2@illinois.edu')).toBe(1);
+      expect(await subjectCount(request, /tomorrow/i, 'student3@illinois.edu')).toBe(1);
+      // another run sends nothing new
+      await runCron(request, 'cic_rev_hourly');
+      await runCron(request, 'cic_acct_daily');
+      await runCron(request, 'cic_acct_mailq');
+      expect(await subjectCount(request, /Your reviews tomorrow/, 'reviewer@illinois.edu')).toBe(1);
+      expect(await subjectCount(request, /tomorrow/i, 'student2@illinois.edu')).toBe(1);
+      expect(await subjectCount(request, /tomorrow/i, 'student3@illinois.edu')).toBe(1);
+    } finally {
+      await shift(0, ev.start); // back to the calendar's time, so the event isn't flagged as moved
+      await runCron(request, 'cic_rev_hourly'); // and a sync that saw it moved sets it right again
+      if (lateId) {
+        await late.page.request.delete(REST + 'reviews/session/' + lateId, { headers: late.h });
+        await runCron(request, 'cic_acct_mailq'); // its cancellation email is not the next test's
+      }
+      await late.ctx.close();
+    }
   });
 
   test('a student who cancels tells the Reviewer, with a cancellation for the calendar', async ({ request }) => {

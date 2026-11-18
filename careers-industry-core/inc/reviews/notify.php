@@ -2,7 +2,7 @@
 /**
  * Portfolio reviews: the emails and calendar invites. Each email is defined here and sent with cic_email() (the two
  * booking confirmations, at once, like sign-ups) or cic_email_queue() (everything else), so staff can edit the wording in
- * Settings › Email (see inc/emails.php). Also: the day-before reminders and the Reviewer's schedule (cic_rev_daily),
+ * Settings › Email (see inc/emails.php). Also: the day-before reminders and the Reviewer's schedule (cic_rev_remind),
  * staff alerts, and the notice when the Event Zoom Link changes.
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -862,47 +862,58 @@ add_action(
 
 /* ---------- The day before ---------- */
 
+/** How far ahead of a Slot a reminder may go out. */
+const CIC_REV_REMIND_AHEAD = 36 * HOUR_IN_SECONDS;
+
 /**
- * Daily (from cic_acct_daily, 7 am): for tomorrow's Review Sessions (site time) not yet reminded, queue each student's
- * reminder and, once per Reviewer, the schedule of their day. Each session is claimed first (reminded 0 to 1 in one query), and
- * only what a run claimed is sent, so a crash or two overlapping runs never send twice.
+ * Reminders, run every hour (cic_rev_hourly) and at 7 am (cic_acct_daily); the claims make each send happen once.
+ * - Student: a booked Review Session starting within 36 hours, once its Review Event is near enough that booking has
+ *   closed (or is a day away, if booking closes later than that). A booking made after the 7 am run is reminded by the next
+ *   hourly one. Each session is claimed first (reminded 0 to 1 in one query) and only what a run claimed is sent.
+ * - Reviewer: their schedule for the Review Event, once, after booking has closed (so the list is final). Claimed per
+ *   Reviewer (scheduled 0 to 1).
  */
-function cic_rev_daily(): void {
+function cic_rev_remind(): void {
 	// one run at a time (never waits): an overlapping run would send each Reviewer a partial schedule
 	if ( ! cic_lock( 'rev_daily', 0 ) ) {
 		return;
 	}
 	try {
-		cic_rev_daily_run();
+		cic_rev_remind_run();
 	} finally {
 		cic_unlock( 'rev_daily' );
 	}
 }
 
-/** The work of cic_rev_daily(), under its lock. */
-function cic_rev_daily_run(): void {
+/** The work of cic_rev_remind(), under its lock. */
+function cic_rev_remind_run(): void {
 	global $wpdb;
 	if ( function_exists( 'cic_acct_opts' ) && empty( cic_acct_opts()['reminders'] ) ) {
 		return;
 	}
-	$from = new DateTimeImmutable( 'tomorrow', cic_ev_tz() );
-	$to   = $from->modify( '+1 day' );
-	$ts   = cic_rev_tables()['sessions'];
-	$te   = cic_rev_tables()['events'];
+	$now = time();
+	$ts  = cic_rev_tables()['sessions'];
+	$te  = cic_rev_tables()['events'];
+	$tr  = cic_rev_tables()['reviewers'];
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables
-	$ids  = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT s.id FROM $ts s JOIN $te e ON e.id = s.event_id WHERE s.status = 'booked' AND s.reminded = 0 AND e.status <> 'cancelled' AND s.slot_ts >= %d AND s.slot_ts < %d ORDER BY s.reviewer_id, s.slot_ts", $from->getTimestamp(), $to->getTimestamp() ) ) );
-	$days = [];
+	$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT s.id FROM $ts s JOIN $te e ON e.id = s.event_id WHERE s.status = 'booked' AND s.reminded = 0 AND e.status <> 'cancelled' AND s.slot_ts > %d AND s.slot_ts <= %d ORDER BY s.slot_ts", $now, $now + CIC_REV_REMIND_AHEAD ) ) );
 	foreach ( $ids as $sid ) {
+		$s   = cic_rev_session( $sid );
+		$row = $s ? cic_rev_event( $s['event_id'] ) : null;
+		if ( ! $row ) {
+			continue;
+		}
+		$start = (int) $row['start_ts'];
+		if ( $now < min( $start - (int) $row['settings']['close_hours'] * HOUR_IN_SECONDS, $start - DAY_IN_SECONDS ) ) {
+			continue; // people can still book: remind once that is settled
+		}
 		// claim first: only the run that flips reminded 0 -> 1 sends, so a crash or an overlapping run never sends twice
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
 		if ( 1 !== (int) $wpdb->query( $wpdb->prepare( "UPDATE $ts SET reminded = 1 WHERE id = %d AND reminded = 0", $sid ) ) ) {
 			continue;
 		}
 		$c = cic_rev_mail_ctx( $sid );
-		if ( ! $c ) {
-			continue;
-		}
-		if ( is_email( $c['stu']->user_email ) ) {
+		if ( $c && is_email( $c['stu']->user_email ) ) {
 			cic_email_queue(
 				'rev_reminder_student',
 				$c['stu']->user_email,
@@ -916,25 +927,50 @@ function cic_rev_daily_run(): void {
 				]
 			);
 		}
-		$days[ (int) $c['rv']['id'] ][] = $c;
 	}
-	foreach ( $days as $list ) {
-		$rv  = $list[0]['rv'];
-		$row = $list[0]['row'];
-		if ( '' === $rv['email'] ) {
-			continue;
+	// Reviewers: Review Events that start soon (or are on now) and whose booking has closed
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+	$events = (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM $te WHERE status <> 'cancelled' AND end_ts > %d AND start_ts <= %d", $now, $now + CIC_REV_REMIND_AHEAD ) );
+	foreach ( $events as $eid ) {
+		$row = cic_rev_event( $eid );
+		if ( ! $row || $now < (int) $row['start_ts'] - (int) $row['settings']['close_hours'] * HOUR_IN_SECONDS ) {
+			continue; // still open: the list isn't final
 		}
-		cic_email_queue(
-			'rev_schedule_reviewer',
-			$rv['email'],
-			[
-				'first'      => cic_rev_first( $rv['name'] ),
-				'event_link' => cic_rev_manage_link( $rv, $row ),
-				'schedule'   => cic_email_block( cic_rev_schedule_html( $list ) ),
-			] + cic_rev_event_mail( $row )
-		);
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables
+		$rids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT r.id FROM $tr r WHERE r.event_id = %s AND r.scheduled = 0 AND EXISTS ( SELECT 1 FROM $ts s WHERE s.reviewer_id = r.id AND s.status = 'booked' ) ORDER BY r.id", $eid ) ) );
+		foreach ( $rids as $rid ) {
+			// claim first: only the run that flips scheduled 0 -> 1 sends
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+			if ( 1 !== (int) $wpdb->query( $wpdb->prepare( "UPDATE $tr SET scheduled = 1 WHERE id = %d AND scheduled = 0", $rid ) ) ) {
+				continue;
+			}
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+			$sids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM $ts WHERE reviewer_id = %d AND status = 'booked' ORDER BY slot_ts", $rid ) ) );
+			$list = [];
+			foreach ( $sids as $sid ) {
+				$c = cic_rev_mail_ctx( $sid );
+				if ( $c ) {
+					$list[] = $c;
+				}
+			}
+			if ( ! $list || '' === $list[0]['rv']['email'] ) {
+				continue;
+			}
+			$rv = $list[0]['rv'];
+			cic_email_queue(
+				'rev_schedule_reviewer',
+				$rv['email'],
+				[
+					'first'      => cic_rev_first( $rv['name'] ),
+					'event_link' => cic_rev_manage_link( $rv, $row ),
+					'schedule'   => cic_email_block( cic_rev_schedule_html( $list ) ),
+				] + cic_rev_event_mail( $row )
+			);
+		}
 	}
 }
+
+add_action( 'cic_rev_hourly', 'cic_rev_remind' );
 
 /** One Reviewer's day as an email table: the time, the student, where, their note and portfolio link. */
 function cic_rev_schedule_html( array $list ): string {
