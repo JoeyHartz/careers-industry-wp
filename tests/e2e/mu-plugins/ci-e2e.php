@@ -38,6 +38,9 @@ function ci_e2e_events_ics() {
 	foreach ( $ev as $row ) {
 		[ $t, $d, $h, $loc, $desc, $uid, $cats, $rrule ] = array_pad( $row, 8, '' ); // categories and a repeat rule are optional
 		$m = ( 'e2e-review' === $uid && get_option( 'ci_e2e_shift_review' ) ) ? 30 : 0; // the calendar moved Portfolio Review Night by 30 minutes
+		if ( 'e2e-review' === $uid ) {
+			$d += (int) get_option( 'ci_e2e_shift_days' ); // ...or to another day
+		}
 		$o .= "BEGIN:VEVENT\r\nUID:{$uid}@e2e\r\nSUMMARY:{$t}\r\nDTSTART:" . ci_e2e_ics_time( $d, $h, $m ) . "\r\nDTEND:" . ci_e2e_ics_time( $d, $h + 2, $m ) . "\r\nLOCATION:" . str_replace( ',', '\\,', $loc ) . "\r\nDESCRIPTION:{$desc}\r\nURL:https://calendars.illinois.edu/detail/8214?eventId={$uid}\r\n" . ( $cats ? "CATEGORIES:{$cats}\r\n" : '' ) . ( $rrule ? "RRULE:{$rrule}\r\n" : '' ) . "END:VEVENT\r\n";
 	}
 	return $o . "END:VCALENDAR\r\n";
@@ -448,8 +451,27 @@ add_action(
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
 					global $wpdb;
-					$wpdb->insert( cic_rev_tables()['waitlist'], [ 'event_id' => (string) $r['event'], 'user_id' => (int) $r['student'], 'created' => current_time( 'mysql', true ) ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$who = $r['login'] ? get_user_by( 'login', (string) $r['login'] ) : false;
+					$wpdb->insert( cic_rev_tables()['waitlist'], [ 'event_id' => (string) $r['event'], 'user_id' => $who ? (int) $who->ID : (int) $r['student'], 'created' => current_time( 'mysql', true ) ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					return new WP_REST_Response( [ 'id' => (int) $wpdb->insert_id ] );
+				},
+			]
+		);
+		// How many Reviewers, sessions, waitlist rows and events carry a Review Event's ID: ?event=<id>
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rev-counts',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$out = [];
+					foreach ( [ 'events' => 'id', 'reviewers' => 'event_id', 'sessions' => 'event_id', 'waitlist' => 'event_id' ] as $t => $col ) {
+						$out[ $t ] = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . cic_rev_tables()[ $t ] . " WHERE $col = %s", (string) $r['event'] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
+					}
+					$out['all'] = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . cic_rev_tables()['events'] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
+					return new WP_REST_Response( $out );
 				},
 			]
 		);
@@ -516,7 +538,8 @@ add_action(
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
 					update_option( 'ci_e2e_shift_review', $r['on'] ? 1 : 0 );
-					return new WP_REST_Response( [ 'on' => (bool) $r['on'] ] );
+					update_option( 'ci_e2e_shift_days', (int) $r['days'] );
+					return new WP_REST_Response( [ 'on' => (bool) $r['on'], 'days' => (int) $r['days'] ] );
 				},
 			]
 		);

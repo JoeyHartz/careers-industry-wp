@@ -141,8 +141,9 @@ cic_email_def(
 		'label'    => 'Review booked (to the student)',
 		'to'       => 'The student, when they book a time (sent at once, with a calendar invite)',
 		'subject'  => 'Portfolio review: you’re booked with {reviewer}',
-		'body'     => "# You’re booked.\n\nHi {first}, your portfolio review at {event_title} is set.\n\nWith: {reviewer}\nWhen: {when}\nWhere: {where}\n\n[See the Review Event]({event_link})\n\n~ A calendar invite is attached. You can change what you share, or cancel, from your account until booking closes.",
+		'body'     => "# You’re booked.\n\n{changed}\n\nHi {first}, your portfolio review at {event_title} is set.\n\nWith: {reviewer}\nWhen: {when}\nWhere: {where}\n\n[See the Review Event]({event_link})\n\n~ A calendar invite is attached. You can change what you share, or cancel, from your account until booking closes.",
 		'vars'     => [
+			'changed'     => 'What changed, when this is an updated booking (empty for a first booking)',
 			'first'       => 'The student’s first name',
 			'reviewer'    => 'The Reviewer’s name',
 			'when'        => 'The time booked',
@@ -152,6 +153,7 @@ cic_email_def(
 		],
 		'required' => [ 'reviewer', 'when', 'where', 'event_link' ],
 		'sample'   => [
+			'changed'     => 'Your review has moved: it is now at Thu, Dec 3 · 5:40 pm, not Thu, Dec 3 · 5:20 pm.',
 			'first'       => 'Ada',
 			'reviewer'    => 'Rae Viewer',
 			'when'        => 'Thu, Dec 3 · 5:20 pm',
@@ -169,8 +171,9 @@ cic_email_def(
 		'label'    => 'Review booked (to the Reviewer)',
 		'to'       => 'The Reviewer, when a student books a time with them (sent at once, with a calendar invite)',
 		'subject'  => 'Portfolio review: {student} booked a time with you',
-		'body'     => "# A student booked a time with you.\n\nHi {first}, {student} booked a review with you at {event_title}.\n\nWhen: {when}\nWhere: {where}\n\nWhat they’re sharing:\n\n{note}\n\n[Open the portfolio]({portfolio_link})\n\n~ A calendar invite is attached.",
+		'body'     => "# A student booked a time with you.\n\n{changed}\n\nHi {first}, {student} booked a review with you at {event_title}.\n\nWhen: {when}\nWhere: {where}\n\nWhat they’re sharing:\n\n{note}\n\n[Open the portfolio]({portfolio_link})\n\n~ A calendar invite is attached.",
 		'vars'     => [
+			'changed'        => 'What changed, when this is an updated booking (empty for a first booking)',
 			'first'          => 'The Reviewer’s first name',
 			'student'        => 'The student’s name',
 			'when'           => 'The time booked',
@@ -181,6 +184,7 @@ cic_email_def(
 		],
 		'required' => [ 'student', 'when', 'note', 'portfolio_link' ],
 		'sample'   => [
+			'changed'        => 'Your review has moved: it is now at Thu, Dec 3 · 5:40 pm, not Thu, Dec 3 · 5:20 pm.',
 			'first'          => 'Rae',
 			'student'        => 'Ada Student',
 			'when'           => 'Thu, Dec 3 · 5:20 pm',
@@ -388,11 +392,11 @@ function cic_rev_where( array $event, array $reviewer ): string {
 }
 
 /**
- * The calendar invite for a Review Session, for both people. $method is 'REQUEST' (a booking) or 'CANCEL' (the same UID,
- * a later SEQUENCE). Every text field goes through cic_ics_escape() and every name through cic_ics_param().
+ * The calendar invite for a Review Session, for both people. $method is 'REQUEST' (a booking or an update) or 'CANCEL' (the
+ * same UID). SEQUENCE is the session's seq: it goes up with every update and the cancellation, never down. Every text field goes through cic_ics_escape() and every name through cic_ics_param().
  *
  * @param array  $event    The Review Event (title, loc, zoom, settings.len).
- * @param array  $session  The Review Session (id, slot_ts, note) with student_name and student_email.
+ * @param array  $session  The Review Session (id, slot_ts, note, seq) with student_name and student_email.
  * @param array  $reviewer The Reviewer (name, email, mode, room, tbl).
  * @param string $method   'REQUEST' or 'CANCEL'.
  */
@@ -414,7 +418,7 @@ function cic_rev_ics( array $event, array $session, array $reviewer, string $met
 		'METHOD:' . $method,
 		'BEGIN:VEVENT',
 		'UID:rev-' . (int) $session['id'] . '@' . $host,
-		'SEQUENCE:' . ( $cancel ? 1 : 0 ),
+		'SEQUENCE:' . max( 0, (int) ( $session['seq'] ?? 0 ) ), // each change the session goes through is one higher, so a calendar keeps the latest
 		'DTSTAMP:' . $u( time() ),
 		'DTSTART:' . $u( $start ),
 		'DTEND:' . $u( $end ),
@@ -497,6 +501,7 @@ function cic_rev_ical_many( array $contexts, string $method ): array {
 /** What the student's booking email says (the same words for a new booking and for an updated invite). */
 function cic_rev_vars_student( array $c ): array {
 	return [
+		'changed'     => cic_email_block( '' ),
 		'first'       => cic_rev_first( $c['stu']->display_name ),
 		'reviewer'    => $c['rv']['name'],
 		'when'        => $c['when'],
@@ -509,6 +514,7 @@ function cic_rev_vars_student( array $c ): array {
 /** What the Reviewer's booking email says. */
 function cic_rev_vars_reviewer( array $c ): array {
 	return [
+		'changed'        => cic_email_block( '' ),
 		'first'          => cic_rev_first( $c['rv']['name'] ),
 		'student'        => $c['stu']->display_name,
 		'when'           => $c['when'],
@@ -519,22 +525,36 @@ function cic_rev_vars_reviewer( array $c ): array {
 	];
 }
 
+/** One more change an invite has gone through (the next REQUEST or CANCEL for this session outranks every earlier one). */
+function cic_rev_bump_seq( int $sid ): void {
+	global $wpdb;
+	$t = cic_rev_tables()['sessions'];
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+	$wpdb->query( $wpdb->prepare( "UPDATE $t SET seq = seq + 1 WHERE id = %d", $sid ) );
+}
+
 /**
  * A booked Review Session changed time or place (staff moved it, shifted the event, or changed the Reviewer's room or table):
- * both people get the booking email again, queued, with an updated invite (REQUEST, the same UID, so their calendars update
- * the entry instead of adding one).
+ * both people get the booking email again, queued, with an updated invite (REQUEST, the same UID and a higher SEQUENCE, so
+ * their calendars update the entry instead of adding one). $changed says what changed, as the email's first line: one text
+ * for both people, or [ the student's, the Reviewer's ].
  */
-function cic_rev_notify_update( int $sid ): void {
+function cic_rev_notify_update( int $sid, $changed = '' ): void {
+	if ( ! function_exists( 'cic_email_queue' ) ) {
+		return;
+	}
+	cic_rev_bump_seq( $sid );
 	$c = cic_rev_mail_ctx( $sid );
-	if ( ! $c || 'booked' !== $c['s']['status'] || ! function_exists( 'cic_email_queue' ) ) {
+	if ( ! $c || 'booked' !== $c['s']['status'] ) {
 		return;
 	}
 	$ical = cic_rev_ical_args( $c, 'REQUEST' );
+	$for  = is_array( $changed ) ? $changed : [ $changed, $changed ];
 	if ( is_email( $c['stu']->user_email ) ) {
-		cic_email_queue( 'rev_booked_student', $c['stu']->user_email, cic_rev_vars_student( $c ), $ical );
+		cic_email_queue( 'rev_booked_student', $c['stu']->user_email, [ 'changed' => cic_email_note( (string) $for[0], true ) ] + cic_rev_vars_student( $c ), $ical );
 	}
 	if ( '' !== $c['rv']['email'] ) {
-		cic_email_queue( 'rev_booked_reviewer', $c['rv']['email'], cic_rev_vars_reviewer( $c ), $ical );
+		cic_email_queue( 'rev_booked_reviewer', $c['rv']['email'], [ 'changed' => cic_email_note( (string) $for[1], true ) ] + cic_rev_vars_reviewer( $c ), $ical );
 	}
 }
 
@@ -583,7 +603,19 @@ function cic_rev_mail_staff_cancel( int $sid ): void {
 add_action(
 	'cic_rev_moved',
 	function ( $sid, $old_reviewer, $old_slot ) {
-		cic_rev_notify_update( (int) $sid );
+		$now  = cic_rev_mail_ctx( (int) $sid ); // after the move: the new Reviewer and Slot
+		$what = '';
+		if ( $now ) {
+			$was  = cic_rev_slot_label( (int) $old_slot );
+			$prev = (int) $now['rv']['id'] !== (int) $old_reviewer ? cic_rev_reviewer( (int) $old_reviewer ) : null;
+			$what = $prev
+				? [
+					'Your reviewer changed: it is now ' . $now['rv']['name'] . ' at ' . $now['when'] . ', not ' . $prev['name'] . ' at ' . $was . '.',
+					'This review was moved to you: ' . $now['stu']->display_name . ' at ' . $now['when'] . ' (it was with ' . $prev['name'] . ' at ' . $was . ').',
+				]
+				: 'Your review has moved: it is now at ' . $now['when'] . ', not ' . $was . '.';
+		}
+		cic_rev_notify_update( (int) $sid, $what );
 		$c   = cic_rev_mail_ctx( (int) $sid );
 		$old = $c && (int) $c['rv']['id'] !== (int) $old_reviewer ? cic_rev_reviewer( (int) $old_reviewer ) : null;
 		if ( ! $old || ! function_exists( 'cic_email_queue' ) ) {
@@ -872,6 +904,7 @@ function cic_rev_zoom_set( string $event_id, string $url ): void {
 	$ids  = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT s.id FROM $ts s JOIN $tr r ON r.id = s.reviewer_id WHERE s.event_id = %s AND s.status = 'booked' AND s.slot_ts > %d AND r.mode = 'zoom' ORDER BY s.id", $row['id'], time() ) ) );
 	$list = [];
 	foreach ( $ids as $sid ) {
+		cic_rev_bump_seq( $sid ); // the updated invite outranks the one sent before
 		$c = cic_rev_mail_ctx( $sid );
 		if ( ! $c ) {
 			continue;

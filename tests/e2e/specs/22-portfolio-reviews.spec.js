@@ -996,6 +996,7 @@ test.describe('Staff', () => {
         expect(inv, 'an updated invite for ' + to).toBeTruthy();
         expect(inv.content).toContain('UID:rev-' + vsid + '@');
         expect(inv.content).toContain('j/999');
+        expect(inv.content, 'an update outranks the booking (SEQUENCE 0)').toContain('SEQUENCE:1');
       }
       // staff can open the Event Zoom Link's own page on the account, for the people in the session only
       await stu.page.goto('/account/#reviews');
@@ -1019,6 +1020,7 @@ test.describe('Staff', () => {
       const c = await waitForMail(request, (x) => x.to.includes('student3@illinois.edu') && /cancel/i.test(x.subject));
       expect(asText(c)).toContain('Rae Viewer');
       expect(invite(c, 'CANCEL').content).toContain('UID:rev-' + vsid + '@');
+      expect(invite(c, 'CANCEL').content, 'the cancellation outranks the update').toContain('SEQUENCE:2');
     } finally {
       await rea.ctx.close();
       await stu.ctx.close();
@@ -1053,6 +1055,10 @@ test.describe('Staff', () => {
       await runCron(request, 'cic_acct_mailq');
       const mv = (await mail(request)).filter((x) => x.to.includes('student@illinois.edu') && invite(x, 'REQUEST') && invite(x, 'REQUEST').content.includes('UID:rev-' + sid + '@'));
       expect(mv.length, 'the move sends an updated invite (same UID)').toBeGreaterThanOrEqual(1);
+      const upd = mv.find((x) => invite(x, 'REQUEST').content.includes('SEQUENCE:1')); // the booking itself was SEQUENCE:0
+      expect(upd, 'the update outranks the booking').toBeTruthy();
+      expect(asText(upd)).toContain('Your review has moved');
+      expect(asText(upd)).toContain(t0); // and says what it was
       // a walk-in
       await expect(cell(page, 'Rae Viewer', t2)).toContainText('Add walk-in');
       await cell(page, 'Rae Viewer', t2).locator('summary').click();
@@ -1097,6 +1103,7 @@ test.describe('Staff', () => {
     expect(asText(m)).toContain('Rae Viewer');
     expect(linkIn(m, /#book/)).toContain(ev.slug);
     expect(invite(m, 'CANCEL').content).toContain('UID:rev-' + walkSid + '@');
+    expect(invite(m, 'CANCEL').content).toContain('SEQUENCE:1');
     expect(await subjectCount(request, /cancel/i, 'student2@illinois.edu')).toBe(1);
   });
 
@@ -1124,6 +1131,8 @@ test.describe('Staff', () => {
       await runCron(request, 'cic_acct_mailq');
       const m = (await mail(request)).filter((x) => x.to.includes('student@illinois.edu') && invite(x, 'REQUEST') && invite(x, 'REQUEST').content.includes('UID:rev-' + sid + '@'));
       expect(m.length, 'the student gets an updated invite').toBe(1);
+      expect(invite(m[0], 'REQUEST').content, 'after the move (1) the shift is the next change').toContain('SEQUENCE:2');
+      expect(asText(m[0])).toContain('moved with the event');
       expect(invite(m[0], 'REQUEST').content).toContain('DTSTART:' + new Date((before + 1800) * 1000).toISOString().replace(/[-:]|\.\d+/g, ''));
       expect((await (await request.get(REST + 'reviews/' + ev.slug)).json()).start - ev.start).toBe(1800);
       // the calendar puts it back: shift again
@@ -1138,6 +1147,54 @@ test.describe('Staff', () => {
       await shift(false);
       await stu.ctx.close();
     }
+  });
+
+  test('shifting an event to another day renews its ID everywhere', async ({ page, request }) => {
+    const counts = async (id) => (await request.get('/wp-json/ci-e2e/v1/rev-counts?event=' + id)).json();
+    const fixture = async (days) => expect((await request.post('/wp-json/ci-e2e/v1/shift-review', { data: { on: false, days } })).ok()).toBeTruthy();
+    const sync = async () => { await runCron(request, 'cic_ev_refresh'); await runCron(request, 'cic_rev_hourly'); };
+    expect((await request.post('/wp-json/ci-e2e/v1/rev-wait', { data: { event: ev.id, login: 'student3' } })).ok()).toBeTruthy();
+    const before = await counts(ev.id);
+    expect(before.reviewers).toBeGreaterThan(0);
+    expect(before.sessions).toBeGreaterThan(0);
+    expect(before.waitlist).toBeGreaterThan(0);
+    let id = ev.id;
+    await login(page, 'admin');
+    try {
+      await fixture(1); // the calendar moves it to the next day
+      await sync();
+      await page.goto(screen(ev));
+      await expect(page.locator('#rev-alert')).toContainText('1 day later');
+      await page.getByRole('button', { name: 'Shift every time' }).click();
+      await expect(page.locator('.notice-success')).toContainText('Shifted');
+      id = new URL(page.url()).searchParams.get('ev');
+      expect(id, 'the redirect lands on the new ID').toMatch(/^[a-f0-9]{32}$/);
+      expect(id).not.toBe(ev.id);
+      // everything followed the new ID, and nothing is left under the old one
+      const after = await counts(id);
+      expect([after.events, after.reviewers, after.sessions, after.waitlist]).toEqual([1, before.reviewers, before.sessions, before.waitlist]);
+      expect(await counts(ev.id)).toMatchObject({ events: 0, reviewers: 0, sessions: 0, waitlist: 0 });
+      // the next calendar read matches it again: still active, no second row
+      await sync();
+      await sync();
+      expect((await counts(id)).all).toBe(before.all);
+      await page.goto(ADMIN);
+      await expect(page.locator('#rev-events tbody tr', { hasText: 'Portfolio Review Night' })).toHaveCount(1);
+      await expect(page.locator('#rev-events tbody tr', { hasText: 'Portfolio Review Night' })).not.toContainText(/moved|calendar/);
+      await expect(page.locator('#rev-events tbody tr', { hasText: 'Portfolio Review Night' })).toContainText('In person');
+    } finally {
+      // back to the day it was on: the calendar moves it back and staff shift again
+      await fixture(0);
+      await sync();
+      await page.goto(ADMIN + '&ev=' + id);
+      if (await page.locator('#rev-alert').count()) {
+        await page.getByRole('button', { name: 'Shift every time' }).click();
+        await expect(page.locator('.notice-success')).toContainText('Shifted');
+      }
+    }
+    expect(new URL(page.url()).searchParams.get('ev')).toBe(ev.id);
+    expect((await counts(ev.id)).sessions).toBe(before.sessions);
+    expect((await (await request.get(REST + 'reviews/' + ev.slug)).json()).start).toBe(ev.start);
   });
 
   test('the Event settings are checked and saved', async ({ page, request }) => {
@@ -1203,12 +1260,17 @@ test.describe('Staff', () => {
     const vev = await virtualEvent(page, request);
     const rea = await who(browser, baseURL, 'reviewer');
     const stu = await who(browser, baseURL, 'student3');
+    const s2 = await who(browser, baseURL, 'student2');
     try {
       const rid = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=reviewer@illinois.edu&event=' + vev.id)).json()).id;
       const mineR = (await (await rea.page.request.get(REST + 'reviews/reviewer/' + rid, { headers: rea.h })).json()).mine;
       const b = await stu.page.request.post(REST + 'reviews/' + vev.id + '/book', { headers: stu.h, data: share({ reviewer: rid, slot: mineR.slots[0], pdf: false, url: LINK, areas: ['Motion'] }) });
       expect(b.status(), JSON.stringify(await b.json())).toBe(200);
       const csid = (await b.json()).id;
+      // a Reviewer still waiting for approval, and a student on the full event's waitlist
+      const pend = 'pend.' + Date.now() + '@example.com';
+      expect((await request.post('/wp-json/ci/v1/reviews/' + vev.id + '/reviewers', { data: { name: 'Pen Pending', email: pend, areas: ['Motion'] } })).status()).toBe(201);
+      expect((await s2.page.request.post(REST + 'reviews/' + vev.id + '/waitlist', { headers: s2.h })).status()).toBe(200);
       await login(page, 'admin');
       await page.goto(screen(vev));
       await clearMail(request);
@@ -1224,6 +1286,13 @@ test.describe('Staff', () => {
       expect(invite(toStudent, 'CANCEL').content).toContain('UID:rev-' + csid + '@');
       expect(await subjectCount(request, /was cancelled/i, 'student3@illinois.edu')).toBe(1);
       expect(await subjectCount(request, /was cancelled/i, 'reviewer@illinois.edu')).toBe(1);
+      // the waiting Reviewer and the waitlisted student are told too (no invite: they have no session)
+      for (const to of [pend, 'student2@illinois.edu']) {
+        const w = await waitForMail(request, (x) => x.to.includes(to) && /was cancelled/i.test(x.subject));
+        expect(asText(w)).toContain('Virtual Portfolio Reviews');
+        expect(invite(w, 'CANCEL')).toBeFalsy();
+        expect(await subjectCount(request, /was cancelled/i, to)).toBe(1);
+      }
       // the student's session is cancelled, and the event's page is gone
       const after = await (await stu.page.request.get('/wp-json/ci/v1/me', { headers: stu.h })).json();
       expect((after.reviews.sessions || []).filter((x) => x.status === 'booked' && x.eventUrl.includes(vev.slug))).toHaveLength(0);
@@ -1235,6 +1304,7 @@ test.describe('Staff', () => {
     } finally {
       await rea.ctx.close();
       await stu.ctx.close();
+      await s2.ctx.close();
     }
   });
 });

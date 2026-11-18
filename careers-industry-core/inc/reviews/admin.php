@@ -234,7 +234,7 @@ function cic_rev_shift( string $event_id ): void {
 			$wpdb->update( $ts_s, $set, [ 'id' => (int) $s['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$booked[ (int) $s['reviewer_id'] ][] = $to;
 			if ( $to > time() ) {
-				$tell[] = (int) $s['id'];
+				$tell[ (int) $s['id'] ] = 'Your review has moved with the event: it is now at ' . cic_rev_slot_label( $to ) . ', not ' . cic_rev_slot_label( (int) $s['slot_ts'] ) . '.';
 			}
 		}
 		foreach ( cic_rev_reviewers_of( $event_id ) as $r ) {
@@ -268,8 +268,8 @@ function cic_rev_shift( string $event_id ): void {
 	} finally {
 		cic_unlock( $lock );
 	}
-	foreach ( $tell as $sid ) {
-		cic_rev_notify_update( $sid );
+	foreach ( $tell as $sid => $what ) {
+		cic_rev_notify_update( $sid, $what );
 	}
 	cic_log( 'rev_shift', 0, $row['title'] . ' shifted ' . cic_rev_delta_text( (int) $row['new_start'] - (int) $row['start_ts'] ) );
 	cic_ev_site_bust();
@@ -278,7 +278,7 @@ function cic_rev_shift( string $event_id ): void {
 /**
  * Staff cancel a Review Event: its status becomes 'cancelled' (its page and public route go away), every session still to
  * come is cancelled ($by = 'staff'), and everyone it touched is emailed once (rev_event_cancelled): each booked student, and
- * each approved or booked Reviewer, with a calendar cancellation for each session.
+ * each approved, waiting or booked Reviewer, and each student on the waitlist; a calendar cancellation goes with each session.
  */
 function cic_rev_cancel_event( string $event_id ): void {
 	global $wpdb;
@@ -292,6 +292,7 @@ function cic_rev_cancel_event( string $event_id ): void {
 	}
 	$by_student  = [];
 	$by_reviewer = [];
+	$waiting     = [];
 	try {
 		$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			cic_rev_tables()['events'],
@@ -303,12 +304,15 @@ function cic_rev_cancel_event( string $event_id ): void {
 			],
 			[ 'id' => $event_id ]
 		);
+		$tw = cic_rev_tables()['waitlist'];
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+		$waiting = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT user_id FROM $tw WHERE event_id = %s", $event_id ) ) );
 		foreach ( cic_rev_sessions_of( $event_id ) as $s ) {
 			if ( (int) $s['slot_ts'] <= time() ) {
 				continue; // already started: it happened
 			}
+			cic_rev_mark_cancelled( (int) $s['id'], 'staff' ); // first: the cancellation's SEQUENCE is one higher than the last invite
 			$c = cic_rev_mail_ctx( (int) $s['id'] );
-			cic_rev_mark_cancelled( (int) $s['id'], 'staff' );
 			if ( $c ) {
 				$by_student[ (int) $s['student_id'] ][]   = $c;
 				$by_reviewer[ (int) $s['reviewer_id'] ][] = $c;
@@ -343,9 +347,18 @@ function cic_rev_cancel_event( string $event_id ): void {
 		$mail( $contexts[0]['stu']->user_email, $contexts[0]['stu']->display_name, $contexts );
 	}
 	$told = [];
-	foreach ( cic_rev_approved( $event_id ) as $r ) {
+	foreach ( cic_rev_reviewers_of( $event_id ) as $r ) {
+		if ( ! in_array( $r['status'], [ 'approved', 'pending' ], true ) ) {
+			continue;
+		}
 		$told[ (int) $r['id'] ] = true;
 		$mail( cic_rev_reviewer_email( $r ), $r['name'], $by_reviewer[ (int) $r['id'] ] ?? [] );
+	}
+	foreach ( $waiting as $uid ) {
+		$u = empty( $by_student[ $uid ] ) ? get_userdata( $uid ) : null; // a student who also has a session was told above
+		if ( $u ) {
+			$mail( $u->user_email, $u->display_name, [] );
+		}
 	}
 	foreach ( $by_reviewer as $rid => $contexts ) {
 		if ( empty( $told[ $rid ] ) ) {
@@ -357,12 +370,12 @@ function cic_rev_cancel_event( string $event_id ): void {
 /* ---------- The actions ---------- */
 
 /** Send every upcoming booked session of a Reviewer an updated invite (their room or table changed). */
-function cic_rev_notify_reviewer_sessions( int $reviewer_id ): void {
+function cic_rev_notify_reviewer_sessions( int $reviewer_id, string $what = 'Where your review happens has changed: see Where below.' ): void {
 	global $wpdb;
 	$t = cic_rev_tables()['sessions'];
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
 	foreach ( array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM $t WHERE reviewer_id = %d AND status = 'booked' AND slot_ts > %d", $reviewer_id, time() ) ) ) as $sid ) {
-		cic_rev_notify_update( $sid );
+		cic_rev_notify_update( $sid, $what );
 	}
 }
 

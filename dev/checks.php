@@ -338,7 +338,10 @@ check( 'rev ics: METHOD:REQUEST and the booking UID', strpos( $ics, 'METHOD:REQU
 check( 'rev ics: a line break in a name starts no property', strpos( $ics, "\nATTENDEE:evil" ) === false && preg_match( '/^ATTENDEE:evil/m', $ics ) === 0 );
 check( 'rev ics: text is escaped', strpos( $ics, 'a\\;b\\,c' ) !== false );
 $cancel = cic_rev_ics( $rev_ev, $rev_s, $rev_r, 'CANCEL' );
-check( 'rev ics: METHOD:CANCEL for a cancellation, same UID, later SEQUENCE', strpos( $cancel, 'METHOD:CANCEL' ) !== false && strpos( $cancel, 'UID:rev-7@localhost' ) !== false && strpos( $cancel, 'STATUS:CANCELLED' ) !== false && strpos( $cancel, 'SEQUENCE:1' ) !== false );
+check( 'rev ics: a first booking is SEQUENCE:0', strpos( $ics, 'SEQUENCE:0' ) !== false );
+$rev_s2 = [ 'seq' => 2 ] + $rev_s;
+check( 'rev ics: SEQUENCE is the session\'s seq, for an update and for the cancellation after it', strpos( cic_rev_ics( $rev_ev, $rev_s2, $rev_r, 'REQUEST' ), 'SEQUENCE:2' ) !== false && strpos( cic_rev_ics( $rev_ev, [ 'seq' => 3 ] + $rev_s, $rev_r, 'CANCEL' ), 'SEQUENCE:3' ) !== false );
+check( 'rev ics: METHOD:CANCEL for a cancellation, same UID, cancelled', strpos( $cancel, 'METHOD:CANCEL' ) !== false && strpos( $cancel, 'UID:rev-7@localhost' ) !== false && strpos( $cancel, 'STATUS:CANCELLED' ) !== false );
 check( 'rev ics: ends after the Slot length', strpos( $ics, 'DTEND:' . gmdate( 'Ymd\THis\Z', 1800000000 + 1200 ) ) !== false );
 check( 'rev where: room mode is the place, then the table', cic_rev_where( $rev_ev, $rev_r ) === 'Art + Design 120 · Table 4' );
 check( 'rev where: no table, just the place', cic_rev_where( $rev_ev, [ 'mode' => 'room', 'tbl' => '' ] + $rev_r ) === 'Art + Design 120' );

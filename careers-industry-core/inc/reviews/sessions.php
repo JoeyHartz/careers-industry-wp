@@ -355,18 +355,10 @@ function cic_rev_cancel( int $sid, int $actor_uid, string $by, string $token = '
 /** Mark a booked Review Session cancelled (the time is free again) and tell the rest of the site. Returns whether it changed. */
 function cic_rev_mark_cancelled( $sid, $by ) {
 	global $wpdb;
-	$n = $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		cic_rev_tables()['sessions'],
-		[
-			'status'       => 'cancelled',
-			'cancelled_by' => in_array( $by, [ 'student', 'reviewer', 'staff' ], true ) ? $by : '',
-			'updated'      => current_time( 'mysql', true ),
-		],
-		[
-			'id'     => (int) $sid,
-			'status' => 'booked',
-		]
-	);
+	$t = cic_rev_tables()['sessions'];
+	// seq counts the changes the calendar invite has gone through: the cancellation must outrank every earlier invite
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+	$n = $wpdb->query( $wpdb->prepare( "UPDATE $t SET status = 'cancelled', cancelled_by = %s, seq = seq + 1, updated = %s WHERE id = %d AND status = 'booked'", in_array( $by, [ 'student', 'reviewer', 'staff' ], true ) ? $by : '', current_time( 'mysql', true ), (int) $sid ) );
 	if ( $n ) {
 		do_action( 'cic_rev_cancelled', (int) $sid, $by );
 	}
