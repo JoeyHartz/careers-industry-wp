@@ -2,7 +2,7 @@
 // has its own page under Portfolio Reviews, and a public API that shows no people and no links.
 // Serial (one file, later describes may rely on earlier ones): the whole file must pass on a fresh site.
 const { test, expect } = require('@playwright/test');
-const { login, runCron, watchErrors, waitForMail, mail, linkIn } = require('../helpers');
+const { login, runCron, watchErrors, waitForMail, mail, clearMail, linkIn } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -639,6 +639,9 @@ test.describe('Booking', () => {
       await runCron(request, 'cic_acct_mailq');
       const m = await waitForMail(request, (x) => x.to.includes('student@illinois.edu') && /cancel/i.test(x.subject) && x.message.includes('Fay Culty'));
       expect(linkIn(m, /#book/)).toContain(ev.url);
+      // staff are told once about the withdrawal (not once for each cancelled session)
+      const told = (await mail(request)).filter((x) => /staff alert/i.test(x.subject) && x.message.includes('Fay Culty'));
+      expect(told).toHaveLength(1);
       // the withdrawn Reviewer takes no more bookings, and shows no times
       const after = await book(stu, share({ reviewer: fid, slot }));
       expect(after.status()).toBe(400);
@@ -714,6 +717,156 @@ test.describe('Booking', () => {
       expect((await s2.page.request.delete(REST + 'reviews/session/' + (await b3.json()).id, { headers: s2.h })).status()).toBe(200);
     } finally {
       for (const u of [rea, s2, s3, stu]) await u.ctx.close();
+    }
+  });
+});
+
+test.describe('Emails', () => {
+  test.describe.configure({ mode: 'serial' });
+  test.beforeEach(async ({ request }) => { await request.delete('/wp-json/ci-e2e/v1/limits'); });
+  let ev, rae, student, sid, note;
+  const NOTE = 'Packaging case study; for the shelf, please';
+  const LINK = 'https://example.com/portfolio';
+
+  async function who(browser, baseURL, name) {
+    const ctx = await browser.newContext({ baseURL });
+    const page = await ctx.newPage();
+    await login(page, name);
+    return { ctx, page, h: { 'X-WP-Nonce': await nonceOf(page) } };
+  }
+  const asText = (m) => m.message.replace(/<[^>]+>/g, ' ').replace(/&#0?39;|&#8217;/g, "'").replace(/&amp;/g, '&');
+  const invite = (m, method) => (m.attachments || []).find((a) => /\.ics$/.test(a.name) && a.content.includes('METHOD:' + method));
+  const subjectCount = async (request, re, to) => (await mail(request)).filter((x) => re.test(x.subject) && x.to.includes(to)).length;
+
+  test('booking emails both people, each with an invite', async ({ page, request, browser, baseURL }) => {
+    ev = await nightEvent(page, request);
+    rae = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=reviewer@illinois.edu&event=' + ev.id)).json()).id;
+    student = await who(browser, baseURL, 'student2');
+    try {
+      const list = await (await student.page.request.get(REST + 'reviews/' + ev.slug, { headers: student.h })).json();
+      const open = list.reviewers.find((r) => r.name === 'Rae Viewer').times;
+      expect(open.length).toBeGreaterThan(0);
+      await clearMail(request); // the earlier tests' confirmations are not this booking's
+      const res = await student.page.request.post(REST + 'reviews/' + ev.id + '/book', { headers: student.h, data: share({ reviewer: rae, slot: open[0].ts, note: NOTE, pdf: false, url: LINK, areas: ['Motion'] }) });
+      expect(res.status(), JSON.stringify(await res.json())).toBe(200);
+      sid = (await res.json()).id;
+      // sent at once, not through the queue
+      const toStudent = await waitForMail(request, (x) => x.to.includes('student2@illinois.edu') && /booked/i.test(x.subject));
+      expect(invite(toStudent, 'REQUEST'), 'the student gets an invite').toBeTruthy();
+      const ics = invite(toStudent, 'REQUEST').content;
+      expect(ics).toContain('UID:rev-' + sid + '@');
+      expect((ics.match(/\nATTENDEE/g) || []).length).toBe(2);
+      expect(asText(toStudent)).toContain('Rae Viewer');
+      expect(linkIn(toStudent, /portfolio-reviews/)).toContain(ev.slug);
+      const toReviewer = await waitForMail(request, (x) => x.to.includes('reviewer@illinois.edu') && /booked/i.test(x.subject));
+      expect(invite(toReviewer, 'REQUEST'), 'the Reviewer gets an invite').toBeTruthy();
+      expect(asText(toReviewer)).toContain(NOTE);
+      expect(asText(toReviewer)).toContain('Sam student2');
+      expect(linkIn(toReviewer, /example\.com\/portfolio/)).toBe(LINK);
+    } catch (e) {
+      await student.ctx.close();
+      throw e;
+    }
+  });
+
+  test('the day before, reminders and the reviewer\'s schedule go out, once', async ({ request }) => {
+    // the Slot is tomorrow (Chicago) at about noon
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date());
+    const h = +parts.find((p) => p.type === 'hour').value;
+    const min = +parts.find((p) => p.type === 'minute').value;
+    const ts = Math.floor(Date.now() / 1000) + (24 + 12 - h) * 3600 - min * 60;
+    expect((await request.post('/wp-json/ci-e2e/v1/rev-session-move/' + sid, { data: { ts } })).ok()).toBeTruthy();
+    await clearMail(request);
+    await runCron(request, 'cic_acct_daily');
+    await runCron(request, 'cic_acct_mailq');
+    const sched = await waitForMail(request, (x) => x.to.includes('reviewer@illinois.edu') && /Your reviews tomorrow/.test(x.subject));
+    expect(asText(sched)).toContain('Sam student2');
+    expect(asText(sched)).toContain(NOTE);
+    expect(linkIn(sched, /example\.com\/portfolio/)).toBe(LINK);
+    const rem = await waitForMail(request, (x) => x.to.includes('student2@illinois.edu') && /tomorrow/i.test(x.subject));
+    expect(asText(rem)).toContain('Rae Viewer');
+    // a second run sends nothing new
+    await runCron(request, 'cic_acct_daily');
+    await runCron(request, 'cic_acct_mailq');
+    expect(await subjectCount(request, /Your reviews tomorrow/, 'reviewer@illinois.edu')).toBe(1);
+    expect(await subjectCount(request, /tomorrow/i, 'student2@illinois.edu')).toBe(1);
+  });
+
+  test('a student who cancels tells the Reviewer, with a cancellation for the calendar', async ({ request }) => {
+    await clearMail(request);
+    const res = await student.page.request.delete(REST + 'reviews/session/' + sid, { headers: student.h });
+    expect(res.status()).toBe(200);
+    await runCron(request, 'cic_acct_mailq');
+    const m = await waitForMail(request, (x) => x.to.includes('reviewer@illinois.edu') && /cancel/i.test(x.subject));
+    expect(asText(m)).toContain('Sam student2');
+    const c = invite(m, 'CANCEL');
+    expect(c, 'a cancellation invite').toBeTruthy();
+    expect(c.content).toContain('UID:rev-' + sid + '@');
+    // a student's own cancellation is no business of staff
+    expect((await mail(request)).filter((x) => /staff alert/i.test(x.subject))).toHaveLength(0);
+    await student.ctx.close();
+  });
+
+  test('a moved event alerts staff once', async ({ page, request }) => {
+    await clearMail(request);
+    const before = await nightEvent(page, request);
+    const shift = async (on) => expect((await request.post('/wp-json/ci-e2e/v1/shift-review', { data: { on } })).ok()).toBeTruthy();
+    try {
+      await shift(true);
+      await runCron(request, 'cic_ev_refresh');
+      await runCron(request, 'cic_rev_hourly');
+      await runCron(request, 'cic_rev_hourly');
+      await runCron(request, 'cic_acct_mailq');
+      const alerts = (await mail(request)).filter((x) => /staff alert/i.test(x.subject) && x.message.includes('Portfolio Review Night'));
+      expect(alerts).toHaveLength(1);
+      expect(asText(alerts[0])).toMatch(/calendar/i);
+    } finally {
+      await shift(false);
+      await runCron(request, 'cic_ev_refresh');
+      await runCron(request, 'cic_rev_hourly');
+    }
+    // back where it was, and no longer flagged
+    const after = await nightEvent(page, request);
+    expect(after.start).toBe(before.start);
+  });
+
+  test('a new Zoom link emails everyone with a virtual session, and stays out of public pages', async ({ page, request, browser, baseURL }) => {
+    await page.goto(LIST);
+    const href = await subLinks(page).evaluateAll((as) => as.map((a) => a.getAttribute('href')).find((h) => /virtual-portfolio-reviews/.test(h)));
+    const slug = href.replace(/\/$/, '').split('/').pop();
+    const pub = await (await request.get(REST + 'reviews/' + slug)).json();
+    const rea = await who(browser, baseURL, 'reviewer');
+    const stu = await who(browser, baseURL, 'student3');
+    try {
+      const rid = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=reviewer@illinois.edu&event=' + pub.id)).json()).id;
+      const mineR = (await (await rea.page.request.get(REST + 'reviews/reviewer/' + rid, { headers: rea.h })).json()).mine;
+      const slot = mineR.grid[0].ts;
+      expect((await rea.page.request.patch(REST + 'reviews/reviewer/' + rid, { headers: rea.h, data: { slots: [slot] } })).status()).toBe(200);
+      await clearMail(request);
+      const b = await stu.page.request.post(REST + 'reviews/' + pub.id + '/book', { headers: stu.h, data: share({ reviewer: rid, slot, pdf: false, url: LINK, areas: ['Motion'] }) });
+      expect(b.status(), JSON.stringify(await b.json())).toBe(200);
+      const first = await waitForMail(request, (x) => x.to.includes('student3@illinois.edu') && /booked/i.test(x.subject));
+      expect(asText(first)).toContain('Zoom link coming from staff');
+      expect(asText(first)).toMatch(/Reviewer Room \d+/);
+      // staff set the link
+      expect((await request.post('/wp-json/ci-e2e/v1/rev-zoom/' + pub.id, { data: { url: 'https://illinois.zoom.us/j/999' } })).ok()).toBeTruthy();
+      await runCron(request, 'cic_acct_mailq');
+      for (const to of ['student3@illinois.edu', 'reviewer@illinois.edu']) {
+        const m = await waitForMail(request, (x) => x.to.includes(to) && /zoom link/i.test(x.subject));
+        expect(asText(m)).toContain('j/999');
+        expect(asText(m)).toMatch(/Reviewer Room \d+/);
+      }
+      // the same link again changes nothing, so no one is emailed twice
+      expect((await request.post('/wp-json/ci-e2e/v1/rev-zoom/' + pub.id, { data: { url: 'https://illinois.zoom.us/j/999' } })).ok()).toBeTruthy();
+      await runCron(request, 'cic_acct_mailq');
+      expect(await subjectCount(request, /zoom link/i, 'student3@illinois.edu')).toBe(1);
+      // the link is for emails: the public API and the event's page never show it
+      expect(JSON.stringify(await (await request.get(REST + 'reviews/' + slug)).json())).not.toContain('j/999');
+      expect(await (await request.get(LIST + slug + '/')).text()).not.toContain('j/999');
+      expect((await stu.page.request.delete(REST + 'reviews/session/' + (await b.json()).id, { headers: stu.h })).status()).toBe(200);
+    } finally {
+      await rea.ctx.close();
+      await stu.ctx.close();
     }
   });
 });

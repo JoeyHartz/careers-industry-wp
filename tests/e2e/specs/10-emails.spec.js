@@ -18,6 +18,9 @@ test('every email is listed, and the list can be searched', async ({ page }) => 
   await page.goto(EMAILS);
   expect(await page.locator('.cic-em-t tbody tr').count()).toBeGreaterThan(40);
   for (const g of ['Accounts', 'Advising', 'Sign-in', 'Partners', 'Events', 'Portfolio reviews']) await expect(page.locator('h3.cic-em-g', { hasText: g }).first()).toBeVisible();
+  // the Portfolio reviews group holds all thirteen of its emails
+  const group = page.locator('h3.cic-em-g', { hasText: 'Portfolio reviews' }).first();
+  expect(await group.locator('xpath=following-sibling::table[1]').locator('tbody tr').count()).toBe(13);
   await page.fill('#cic-em-q', 'password');
   const shown = await page.locator('.cic-em-t tbody tr:not([hidden])').count();
   expect(shown).toBeGreaterThan(0);

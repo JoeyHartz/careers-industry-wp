@@ -1,7 +1,9 @@
 <?php
 /**
- * Portfolio reviews: the emails. Each is defined here and sent with cic_email() or cic_email_queue(), so staff can edit
- * the wording in Settings › Email (see inc/emails.php). More are added as the parts that send them are built.
+ * Portfolio reviews: the emails and calendar invites. Each email is defined here and sent with cic_email() (the two
+ * booking confirmations, at once, like sign-ups) or cic_email_queue() (everything else), so staff can edit the wording in
+ * Settings › Email (see inc/emails.php). Also: the day-before reminders and the Reviewer's schedule (cic_rev_daily),
+ * staff alerts, and the notice when the Event Zoom Link changes.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -132,35 +134,610 @@ cic_email_def(
 	]
 );
 
-/** The Reviewer cancelled (or withdrew): tell the student, with a link to book another time. */
+cic_email_def(
+	'rev_booked_student',
+	[
+		'group'    => 'Portfolio reviews',
+		'label'    => 'Review booked (to the student)',
+		'to'       => 'The student, when they book a time (sent at once, with a calendar invite)',
+		'subject'  => 'Portfolio review: you’re booked with {reviewer}',
+		'body'     => "# You’re booked.\n\nHi {first}, your portfolio review at {event_title} is set.\n\nWith: {reviewer}\nWhen: {when}\nWhere: {where}\n\n[See the Review Event]({event_link})\n\n~ A calendar invite is attached. You can change what you share, or cancel, from your account until booking closes.",
+		'vars'     => [
+			'first'       => 'The student’s first name',
+			'reviewer'    => 'The Reviewer’s name',
+			'when'        => 'The time booked',
+			'where'       => 'Where it happens (for a Zoom review: the Event Zoom Link and the Reviewer Room)',
+			'event_title' => 'The Review Event’s name',
+			'event_link'  => 'The Review Event’s page',
+		],
+		'required' => [ 'reviewer', 'when', 'where', 'event_link' ],
+		'sample'   => [
+			'first'       => 'Ada',
+			'reviewer'    => 'Rae Viewer',
+			'when'        => 'Thu, Dec 3 · 5:20 pm',
+			'where'       => 'Art and Design Building, Room 120 · Table 4',
+			'event_title' => 'Portfolio Review Night',
+			'event_link'  => 'https://example.com/events/portfolio-reviews/2026-12-03-portfolio-review-night/',
+		],
+	]
+);
+
+cic_email_def(
+	'rev_booked_reviewer',
+	[
+		'group'    => 'Portfolio reviews',
+		'label'    => 'Review booked (to the Reviewer)',
+		'to'       => 'The Reviewer, when a student books a time with them (sent at once, with a calendar invite)',
+		'subject'  => 'Portfolio review: {student} booked a time with you',
+		'body'     => "# A student booked a time with you.\n\nHi {first}, {student} booked a review with you at {event_title}.\n\nWhen: {when}\nWhere: {where}\n\nWhat they’re sharing:\n\n{note}\n\n[Open the portfolio]({portfolio_link})\n\n~ A calendar invite is attached.",
+		'vars'     => [
+			'first'          => 'The Reviewer’s first name',
+			'student'        => 'The student’s name',
+			'when'           => 'The time booked',
+			'where'          => 'Where it happens (for a Zoom review: the Event Zoom Link and the Reviewer Room)',
+			'note'           => 'The note the student wrote',
+			'portfolio_link' => 'Where to open the student’s portfolio: their link, or your page for the event',
+			'event_title'    => 'The Review Event’s name',
+		],
+		'required' => [ 'student', 'when', 'note', 'portfolio_link' ],
+		'sample'   => [
+			'first'          => 'Rae',
+			'student'        => 'Ada Student',
+			'when'           => 'Thu, Dec 3 · 5:20 pm',
+			'where'          => 'Art and Design Building, Room 120 · Table 4',
+			'note'           => 'A packaging case study. I’d like to know how to show the process.',
+			'portfolio_link' => 'https://example.com/portfolio',
+			'event_title'    => 'Portfolio Review Night',
+		],
+	]
+);
+
+cic_email_def(
+	'rev_cancelled_student',
+	[
+		'group'    => 'Portfolio reviews',
+		'label'    => 'Review cancelled by the student (to the Reviewer)',
+		'to'       => 'The Reviewer, when a student cancels (with a calendar cancellation)',
+		'subject'  => 'Portfolio review: {student} cancelled',
+		'body'     => "# A review was cancelled.\n\nHi {first}, {student} cancelled their review with you at {when} ({event_title}). The time is open again for other students.\n\n~ A calendar cancellation is attached.",
+		'vars'     => [
+			'first'       => 'The Reviewer’s first name',
+			'student'     => 'The student’s name',
+			'when'        => 'The time that was booked',
+			'event_title' => 'The Review Event’s name',
+		],
+		'required' => [ 'student', 'when' ],
+		'sample'   => [
+			'first'       => 'Rae',
+			'student'     => 'Ada Student',
+			'when'        => 'Thu, Dec 3 · 5:20 pm',
+			'event_title' => 'Portfolio Review Night',
+		],
+	]
+);
+
+cic_email_def(
+	'rev_reminder_student',
+	[
+		'group'    => 'Portfolio reviews',
+		'label'    => 'Review tomorrow (reminder to the student)',
+		'to'       => 'The student, the day before their review',
+		'subject'  => 'Reminder: your portfolio review is tomorrow',
+		'body'     => "# Your portfolio review is tomorrow.\n\nHi {first}, a reminder about your review at {event_title}.\n\nWith: {reviewer}\nWhen: {when}\nWhere: {where}\n\nHave your portfolio ready to share.\n\n[See the Review Event]({event_link})",
+		'vars'     => [
+			'first'       => 'The student’s first name',
+			'reviewer'    => 'The Reviewer’s name',
+			'when'        => 'The time booked',
+			'where'       => 'Where it happens (for a Zoom review: the Event Zoom Link and the Reviewer Room)',
+			'event_title' => 'The Review Event’s name',
+			'event_link'  => 'The Review Event’s page',
+		],
+		'required' => [ 'reviewer', 'when', 'where' ],
+		'sample'   => [
+			'first'       => 'Ada',
+			'reviewer'    => 'Rae Viewer',
+			'when'        => 'Thu, Dec 3 · 5:20 pm',
+			'where'       => 'Art and Design Building, Room 120 · Table 4',
+			'event_title' => 'Portfolio Review Night',
+			'event_link'  => 'https://example.com/events/portfolio-reviews/2026-12-03-portfolio-review-night/',
+		],
+	]
+);
+
+cic_email_def(
+	'rev_schedule_reviewer',
+	[
+		'group'    => 'Portfolio reviews',
+		'label'    => 'Your reviews tomorrow (to the Reviewer)',
+		'to'       => 'The Reviewer, the day before: everyone they are meeting, with each student’s note and portfolio link',
+		'subject'  => 'Your reviews tomorrow: {event_title}',
+		'body'     => "# Your reviews tomorrow.\n\nHi {first}, here is who you are meeting at {event}.\n\n{schedule}\n\n[See the Review Event]({event_link})",
+		'vars'     => [
+			'first'       => 'The Reviewer’s first name',
+			'event'       => 'The Review Event’s name, time and place',
+			'event_title' => 'The Review Event’s name',
+			'schedule'    => 'The list of their reviews: time, student, where, note and portfolio link',
+			'event_link'  => 'The Review Event’s page',
+		],
+		'required' => [ 'event', 'schedule' ],
+		'sample'   => [
+			'first'       => 'Rae',
+			'event'       => 'Portfolio Review Night · Thu, Dec 3 · 5–7 pm · Art + Design 120',
+			'event_title' => 'Portfolio Review Night',
+			'schedule'    => '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:0 0 12px;border-top:2px solid #13294B;"><tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid #CDD2DA;vertical-align:top;white-space:nowrap;"><b>5:20 pm</b></td><td style="padding:8px 0;border-bottom:1px solid #CDD2DA;"><b>Ada Student</b><br>Art and Design Building, Room 120 · Table 4<br>A packaging case study.<br><a href="https://example.com/portfolio">Open the portfolio</a></td></tr></table>',
+			'event_link'  => 'https://example.com/events/portfolio-reviews/2026-12-03-portfolio-review-night/',
+		],
+	]
+);
+
+cic_email_def(
+	'rev_link_changed',
+	[
+		'group'    => 'Portfolio reviews',
+		'label'    => 'Zoom link changed (to students and Reviewers)',
+		'to'       => 'Everyone with a Zoom review at the Review Event, when staff change its Event Zoom Link',
+		'subject'  => 'Portfolio review: the Zoom link changed',
+		'body'     => "# The Zoom link changed.\n\nHi {first}, the Zoom link for {event} changed. Use this one:\n\n{where}\n\n[See the Review Event]({event_link})",
+		'vars'     => [
+			'first'      => 'Their first name',
+			'event'      => 'The Review Event’s name, time and place',
+			'where'      => 'The new Event Zoom Link and the Reviewer Room',
+			'event_link' => 'The Review Event’s page',
+		],
+		'required' => [ 'event', 'where' ],
+		'sample'   => [
+			'first'      => 'Ada',
+			'event'      => 'Virtual Portfolio Reviews · Tue, Dec 8 · 6–8 pm',
+			'where'      => 'https://illinois.zoom.us/j/999 · Reviewer Room 1 (Rae Viewer)',
+			'event_link' => 'https://example.com/events/portfolio-reviews/2026-12-08-virtual-portfolio-reviews/',
+		],
+	]
+);
+
+cic_email_def(
+	'rev_event_cancelled',
+	[
+		'group'    => 'Portfolio reviews',
+		'label'    => 'Review Event cancelled (to students and Reviewers)',
+		'to'       => 'Everyone booked, and the approved Reviewers, when staff cancel a Review Event',
+		'subject'  => 'Portfolio review: {event_title} was cancelled',
+		'body'     => "# This Review Event was cancelled.\n\nHi {first}, {event} ({when}) was cancelled. Any review booked for it is cancelled too. We’re sorry about that.\n\n~ We’ll let you know about the next one.",
+		'vars'     => [
+			'first'       => 'Their first name',
+			'event'       => 'The Review Event’s name',
+			'event_title' => 'The Review Event’s name',
+			'when'        => 'When it was',
+		],
+		'required' => [ 'event', 'when' ],
+		'sample'   => [
+			'first'       => 'Ada',
+			'event'       => 'Portfolio Review Night',
+			'event_title' => 'Portfolio Review Night',
+			'when'        => 'Thu, Dec 3 · 5–7 pm',
+		],
+	]
+);
+
+cic_email_def(
+	'rev_staff_alert',
+	[
+		'group'    => 'Portfolio reviews',
+		'label'    => 'Review Event alert (to staff)',
+		'to'       => 'Industry Relations (Settings › Email › Who gets notified), when an event moves or leaves the calendar, or a Reviewer cancels or withdraws',
+		'subject'  => 'Portfolio reviews: staff alert, {event_title}',
+		'body'     => "# A Review Event needs a look.\n\n{what}\n\n{event}\n\n[Open it in Portfolio reviews]({admin_link})",
+		'vars'     => [
+			'event'       => 'The Review Event’s name, time and place',
+			'event_title' => 'The Review Event’s name',
+			'what'        => 'What happened',
+			'admin_link'  => 'The Review Event in the staff screen',
+		],
+		'required' => [ 'event', 'what', 'admin_link' ],
+		'sample'   => [
+			'event'       => 'Portfolio Review Night · Thu, Dec 3 · 5–7 pm · Art + Design 120',
+			'event_title' => 'Portfolio Review Night',
+			'what'        => 'The calendar now shows this event at 5:30–7:30 pm, not 5–7 pm. Nothing has changed here yet: shift every time to match, or cancel the event.',
+			'admin_link'  => 'https://example.com/wp-admin/admin.php?page=cic-events&tab=reviews',
+		],
+	]
+);
+
+/* ---------- Where, and the calendar invite ---------- */
+
+/**
+ * Where a Review Session happens, for emails and invites. In-person: the event's place, then the table. On Zoom: the Event
+ * Zoom Link and the Reviewer's Room. This is the only place the link is shown: pages use cic_rev_where_page().
+ *
+ * @param array $event    The Review Event (loc, zoom).
+ * @param array $reviewer The Reviewer (name, mode, room, tbl).
+ */
+function cic_rev_where( array $event, array $reviewer ): string {
+	if ( 'zoom' === ( $reviewer['mode'] ?? 'room' ) ) {
+		$link = trim( (string) ( $event['zoom'] ?? '' ) );
+		return ( '' !== $link ? $link : 'Zoom link coming from staff' ) . ' · Reviewer Room ' . max( 1, (int) ( $reviewer['room'] ?? 0 ) ) . ' (' . $reviewer['name'] . ')';
+	}
+	$loc = trim( (string) ( $event['loc'] ?? '' ) );
+	$tbl = trim( (string) ( $reviewer['tbl'] ?? '' ) );
+	return ( '' !== $loc ? $loc : 'In person' ) . ( '' !== $tbl ? ' · ' . $tbl : '' );
+}
+
+/**
+ * The calendar invite for a Review Session, for both people. $method is 'REQUEST' (a booking) or 'CANCEL' (the same UID,
+ * a later SEQUENCE). Every text field goes through cic_ics_escape() and every name through cic_ics_param().
+ *
+ * @param array  $event    The Review Event (title, loc, zoom, settings.len).
+ * @param array  $session  The Review Session (id, slot_ts, note) with student_name and student_email.
+ * @param array  $reviewer The Reviewer (name, email, mode, room, tbl).
+ * @param string $method   'REQUEST' or 'CANCEL'.
+ */
+function cic_rev_ics( array $event, array $session, array $reviewer, string $method ): string {
+	$cancel = 'CANCEL' === $method;
+	$host   = wp_parse_url( home_url(), PHP_URL_HOST ) ?: 'careers.local';
+	$org    = function_exists( 'cic_notify_to' ) ? cic_notify_to( 'reviews' ) : get_option( 'admin_email' );
+	$org    = is_email( $org ) ? $org : 'noreply@' . $host;
+	$start  = (int) $session['slot_ts'];
+	$end    = $start + max( 1, (int) ( $event['settings']['len'] ?? 20 ) ) * 60;
+	$where  = cic_rev_where( $event, $reviewer );
+	$desc   = 'Portfolio review at ' . $event['title'] . "\nReviewer: " . $reviewer['name'] . "\nStudent: " . $session['student_name'] . "\nWhere: " . $where . ( '' !== trim( (string) $session['note'] ) ? "\nNote: " . $session['note'] : '' );
+	$u      = fn( $ts ) => gmdate( 'Ymd\THis\Z', $ts );
+	$lines  = [
+		'BEGIN:VCALENDAR',
+		'PRODID:-//Careers & Industry//Portfolio reviews//EN',
+		'VERSION:2.0',
+		'CALSCALE:GREGORIAN',
+		'METHOD:' . $method,
+		'BEGIN:VEVENT',
+		'UID:rev-' . (int) $session['id'] . '@' . $host,
+		'SEQUENCE:' . ( $cancel ? 1 : 0 ),
+		'DTSTAMP:' . $u( time() ),
+		'DTSTART:' . $u( $start ),
+		'DTEND:' . $u( $end ),
+		'SUMMARY:' . cic_ics_escape( 'Portfolio review: ' . $session['student_name'] . ' + ' . $reviewer['name'] ),
+		'LOCATION:' . cic_ics_escape( $where ),
+		'DESCRIPTION:' . cic_ics_escape( $desc ),
+		'ORGANIZER;CN=' . cic_ics_param( 'Industry Relations' ) . ':mailto:' . $org,
+		'ATTENDEE;CN=' . cic_ics_param( $reviewer['name'] ) . ';ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:' . $reviewer['email'],
+		'ATTENDEE;CN=' . cic_ics_param( $session['student_name'] ) . ';ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:' . $session['student_email'],
+		'STATUS:' . ( $cancel ? 'CANCELLED' : 'CONFIRMED' ),
+		'TRANSP:OPAQUE',
+		'END:VEVENT',
+		'END:VCALENDAR',
+	];
+	return implode( "\r\n", array_map( 'cic_ics_fold', $lines ) ) . "\r\n";
+}
+
+/* ---------- Who and what a Review Session is, for the emails ---------- */
+
+/** A first name for a greeting. */
+function cic_rev_first( $name ): string {
+	return (string) ( strtok( trim( (string) $name ), ' ' ) ?: 'there' );
+}
+
+/** A Reviewer's email address: the sign-up's, or their account's. */
+function cic_rev_reviewer_email( array $rv ): string {
+	$to = (string) $rv['email'];
+	if ( ! is_email( $to ) && (int) $rv['user_id'] > 0 ) {
+		$u  = get_userdata( (int) $rv['user_id'] );
+		$to = $u ? (string) $u->user_email : '';
+	}
+	return is_email( $to ) ? $to : '';
+}
+
+/**
+ * Everything the emails about one Review Session need: session (with the student's name and email, for the invite), event,
+ * Reviewer (with a working email), the student, and where. Null when any part is gone.
+ */
+function cic_rev_mail_ctx( $sid ): ?array {
+	$s   = cic_rev_session( (int) $sid );
+	$row = $s ? cic_rev_event( $s['event_id'] ) : null;
+	$rv  = $s ? cic_rev_reviewer( (int) $s['reviewer_id'] ) : null;
+	$stu = $s ? get_userdata( (int) $s['student_id'] ) : null;
+	if ( ! $s || ! $row || ! $rv || ! $stu ) {
+		return null;
+	}
+	$rv['email'] = cic_rev_reviewer_email( $rv );
+	$s          += [
+		'student_name'  => $stu->display_name,
+		'student_email' => $stu->user_email,
+	];
+	return [
+		's'     => $s,
+		'row'   => $row,
+		'rv'    => $rv,
+		'stu'   => $stu,
+		'when'  => cic_rev_slot_label( $s['slot_ts'] ),
+		'where' => cic_rev_where( $row, $rv ),
+	];
+}
+
+/** The mail arguments that attach a calendar invite. */
+function cic_rev_ical_args( array $c, string $method ): array {
+	return [
+		'ical'        => cic_rev_ics( $c['row'], $c['s'], $c['rv'], $method ),
+		'ical_method' => $method,
+	];
+}
+
+/** Both confirmations go out at once, each with the invite (like sign-up confirmations). */
+add_action(
+	'cic_rev_booked',
+	function ( $sid ) {
+		$c = cic_rev_mail_ctx( (int) $sid );
+		if ( ! $c || ! function_exists( 'cic_email' ) ) {
+			return;
+		}
+		$ical = cic_rev_ical_args( $c, 'REQUEST' );
+		if ( is_email( $c['stu']->user_email ) ) {
+			cic_email(
+				'rev_booked_student',
+				$c['stu']->user_email,
+				[
+					'first'       => cic_rev_first( $c['stu']->display_name ),
+					'reviewer'    => $c['rv']['name'],
+					'when'        => $c['when'],
+					'where'       => $c['where'],
+					'event_title' => $c['row']['title'],
+					'event_link'  => cic_rev_url( $c['row'] ),
+				],
+				$ical
+			);
+		}
+		if ( '' !== $c['rv']['email'] ) {
+			cic_email(
+				'rev_booked_reviewer',
+				$c['rv']['email'],
+				[
+					'first'          => cic_rev_first( $c['rv']['name'] ),
+					'student'        => $c['stu']->display_name,
+					'when'           => $c['when'],
+					'where'          => $c['where'],
+					'note'           => cic_email_note( $c['s']['note'] ),
+					'portfolio_link' => cic_rev_mail_portfolio( $c['s'], $c['rv'], $c['row'] ),
+					'event_title'    => $c['row']['title'],
+				],
+				$ical
+			);
+		}
+	}
+);
+
+/** Where a Reviewer's email sends them for a student's portfolio: the link the student shared, otherwise the Reviewer's own page for the event (it opens the PDF, after the terms). */
+function cic_rev_mail_portfolio( array $s, array $rv, array $row ): string {
+	return '' !== (string) $s['url'] ? (string) $s['url'] : cic_rev_manage_link( $rv, $row );
+}
+
+/**
+ * A Review Session was cancelled. By the Reviewer: tell the student, with a link to book another time. By the student:
+ * tell the Reviewer. Either way the calendar entry is cancelled (same UID). Staff's own cancellations send nothing here:
+ * cancelling a whole Review Event emails everyone once (rev_event_cancelled).
+ */
 add_action(
 	'cic_rev_cancelled',
 	function ( $sid, $by ) {
-		if ( 'reviewer' !== $by || ! function_exists( 'cic_email_queue' ) ) {
+		if ( ! in_array( $by, [ 'reviewer', 'student' ], true ) || ! function_exists( 'cic_email_queue' ) ) {
 			return;
 		}
-		$s   = cic_rev_session( (int) $sid );
-		$stu = $s ? get_userdata( (int) $s['student_id'] ) : null;
-		$rv  = $s ? cic_rev_reviewer( (int) $s['reviewer_id'] ) : null;
-		$row = $s ? cic_rev_event( $s['event_id'] ) : null;
-		if ( ! $stu || ! $rv || ! $row ) {
+		$c = cic_rev_mail_ctx( (int) $sid );
+		if ( ! $c ) {
 			return;
 		}
-		cic_email_queue(
-			'rev_cancelled_reviewer',
-			$stu->user_email,
-			[
-				'first'       => strtok( $stu->display_name, ' ' ),
-				'reviewer'    => $rv['name'],
-				'when'        => cic_rev_slot_label( $s['slot_ts'] ),
-				'event_title' => $row['title'],
-				'rebook_link' => cic_rev_rebook_url( (int) $sid ),
-			]
-		);
+		$ical = cic_rev_ical_args( $c, 'CANCEL' );
+		if ( 'reviewer' === $by ) {
+			if ( is_email( $c['stu']->user_email ) ) {
+				cic_email_queue(
+					'rev_cancelled_reviewer',
+					$c['stu']->user_email,
+					[
+						'first'       => cic_rev_first( $c['stu']->display_name ),
+						'reviewer'    => $c['rv']['name'],
+						'when'        => $c['when'],
+						'event_title' => $c['row']['title'],
+						'rebook_link' => cic_rev_rebook_url( (int) $sid ),
+					],
+					$ical
+				);
+			}
+		} elseif ( '' !== $c['rv']['email'] ) {
+			cic_email_queue(
+				'rev_cancelled_student',
+				$c['rv']['email'],
+				[
+					'first'       => cic_rev_first( $c['rv']['name'] ),
+					'student'     => $c['stu']->display_name,
+					'when'        => $c['when'],
+					'event_title' => $c['row']['title'],
+				],
+				$ical
+			);
+		}
+		// a Reviewer cancelling is news for staff, once: a withdrawal alerts once for all its sessions (cic_rev_withdrawn)
+		if ( 'reviewer' === $by && 'withdrawn' !== $c['rv']['status'] ) {
+			cic_rev_staff_alert( $c['row'], $c['rv']['name'] . ' cancelled their review with ' . $c['stu']->display_name . ' at ' . $c['when'] . '. The student was emailed a link to book another time.' );
+		}
 	},
 	10,
 	2
 );
+
+/* ---------- Staff alerts ---------- */
+
+/** Queue the staff alert for a Review Event (to Settings › Email › Who gets notified › Portfolio reviews). */
+function cic_rev_staff_alert( array $row, string $what ): void {
+	if ( ! function_exists( 'cic_email_queue' ) ) {
+		return;
+	}
+	cic_email_queue(
+		'rev_staff_alert',
+		cic_notify_to( 'reviews' ),
+		[
+			'what'        => $what,
+			'admin_link'  => cic_admin_url( 'cic-events', 'reviews', [ 'ev' => $row['id'] ] ),
+			'event_title' => $row['title'],
+		] + cic_rev_event_mail( $row )
+	);
+}
+
+/** The calendar moved a Review Event, or it left the calendar: tell staff (cic_rev_sync fires this once per change). */
+add_action(
+	'cic_rev_alert',
+	function ( $id, $kind ) {
+		$row = cic_rev_event( (string) $id );
+		if ( ! $row ) {
+			return;
+		}
+		if ( 'moved' === $kind ) {
+			$was = cic_rev_time( $row );
+			$now = cic_rev_time(
+				[
+					'start_ts' => $row['new_start'],
+					'end_ts'   => $row['new_end'],
+				] + $row
+			);
+			$day = wp_date( 'D, M j', (int) $row['new_start'], cic_ev_tz() );
+			cic_rev_staff_alert( $row, 'The calendar moved this event: it now shows ' . $day . ' · ' . $now . ', not ' . $was . '. Nothing has changed here yet. Shift every time to match, or cancel the event.' );
+		} elseif ( 'missing' === $kind ) {
+			cic_rev_staff_alert( $row, 'This event is no longer on the calendar. Nothing has been cancelled: decide whether to cancel it or keep it.' );
+		}
+	},
+	10,
+	2
+);
+
+/** A Reviewer withdrew: staff are told once, however many reviews it cancelled. */
+add_action(
+	'cic_rev_withdrawn',
+	function ( $reviewer_id ) {
+		global $wpdb;
+		$rv  = cic_rev_reviewer( (int) $reviewer_id );
+		$row = $rv ? cic_rev_event( $rv['event_id'] ) : null;
+		if ( ! $row ) {
+			return;
+		}
+		$t = cic_rev_tables()['sessions'];
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+		$n = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t WHERE reviewer_id = %d AND status = 'cancelled' AND cancelled_by = 'reviewer'", (int) $reviewer_id ) );
+		cic_rev_staff_alert( $row, $rv['name'] . ' withdrew from this event. ' . ( $n ? $n . ( 1 === $n ? ' booked review was' : ' booked reviews were' ) . ' cancelled and the students were emailed a link to book another time.' : 'No reviews were booked with them.' ) );
+	}
+);
+
+/* ---------- The day before ---------- */
+
+/**
+ * Daily (from cic_acct_daily, 7 am): for tomorrow's Review Sessions (site time) not yet reminded, queue each student's
+ * reminder and, once per Reviewer, the schedule of their day; then mark them reminded, so a second run sends nothing.
+ */
+function cic_rev_daily(): void {
+	global $wpdb;
+	if ( function_exists( 'cic_acct_opts' ) && empty( cic_acct_opts()['reminders'] ) ) {
+		return;
+	}
+	$from = new DateTimeImmutable( 'tomorrow', cic_ev_tz() );
+	$to   = $from->modify( '+1 day' );
+	$ts   = cic_rev_tables()['sessions'];
+	$te   = cic_rev_tables()['events'];
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables
+	$ids  = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT s.id FROM $ts s JOIN $te e ON e.id = s.event_id WHERE s.status = 'booked' AND s.reminded = 0 AND e.status <> 'cancelled' AND s.slot_ts >= %d AND s.slot_ts < %d ORDER BY s.reviewer_id, s.slot_ts", $from->getTimestamp(), $to->getTimestamp() ) ) );
+	$days = [];
+	foreach ( $ids as $sid ) {
+		$c = cic_rev_mail_ctx( $sid );
+		if ( ! $c ) {
+			continue;
+		}
+		if ( is_email( $c['stu']->user_email ) ) {
+			cic_email_queue(
+				'rev_reminder_student',
+				$c['stu']->user_email,
+				[
+					'first'       => cic_rev_first( $c['stu']->display_name ),
+					'reviewer'    => $c['rv']['name'],
+					'when'        => $c['when'],
+					'where'       => $c['where'],
+					'event_title' => $c['row']['title'],
+					'event_link'  => cic_rev_url( $c['row'] ),
+				]
+			);
+		}
+		$days[ (int) $c['rv']['id'] ][] = $c;
+	}
+	foreach ( $days as $list ) {
+		$rv  = $list[0]['rv'];
+		$row = $list[0]['row'];
+		if ( '' === $rv['email'] ) {
+			continue;
+		}
+		cic_email_queue(
+			'rev_schedule_reviewer',
+			$rv['email'],
+			[
+				'first'      => cic_rev_first( $rv['name'] ),
+				'event_link' => cic_rev_manage_link( $rv, $row ),
+				'schedule'   => cic_email_block( cic_rev_schedule_html( $list ) ),
+			] + cic_rev_event_mail( $row )
+		);
+	}
+	if ( $ids ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+		$wpdb->query( $wpdb->prepare( "UPDATE $ts SET reminded = 1 WHERE id IN (" . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')', $ids ) );
+	}
+}
+
+/** One Reviewer's day as an email table: the time, the student, where, their note and portfolio link. */
+function cic_rev_schedule_html( array $list ): string {
+	$h = '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:0 0 12px;border-top:2px solid #13294B;">';
+	foreach ( $list as $c ) {
+		$time = wp_date( 'g:i a', (int) $c['s']['slot_ts'], cic_ev_tz() );
+		$link = cic_rev_mail_portfolio( $c['s'], $c['rv'], $c['row'] );
+		$h   .= '<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid #CDD2DA;vertical-align:top;white-space:nowrap;"><b>' . esc_html( $time ) . '</b></td><td style="padding:8px 0;border-bottom:1px solid #CDD2DA;"><b>' . esc_html( $c['stu']->display_name ) . '</b><br>' . esc_html( $c['where'] ) . '<br>' . nl2br( esc_html( (string) $c['s']['note'] ) ) . '<br><a href="' . esc_url( $link ) . '" style="color:#C84500;">Open the portfolio</a></td></tr>';
+	}
+	return $h . '</table>';
+}
+
+/* ---------- The Event Zoom Link ---------- */
+
+/**
+ * Save a Review Event's Event Zoom Link (staff add it by hand: there is no Zoom API). When it changes and the event has
+ * upcoming Zoom reviews, everyone with one is emailed the new link: each student, and each Reviewer once.
+ */
+function cic_rev_zoom_set( string $event_id, string $url ): void {
+	global $wpdb;
+	$row = cic_rev_event( $event_id );
+	$url = trim( $url );
+	$new = '' === $url ? '' : esc_url_raw( $url, [ 'https' ] );
+	if ( ! $row || ( '' !== $url && '' === $new ) || $new === (string) $row['zoom'] ) {
+		return;
+	}
+	$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		cic_rev_tables()['events'],
+		[
+			'zoom'    => $new,
+			'updated' => current_time( 'mysql', true ),
+		],
+		[ 'id' => $row['id'] ]
+	);
+	$row['zoom'] = $new;
+	$ts          = cic_rev_tables()['sessions'];
+	$tr          = cic_rev_tables()['reviewers'];
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables
+	$ids  = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT s.id FROM $ts s JOIN $tr r ON r.id = s.reviewer_id WHERE s.event_id = %s AND s.status = 'booked' AND s.slot_ts > %d AND r.mode = 'zoom' ORDER BY s.id", $row['id'], time() ) ) );
+	$told = [];
+	foreach ( $ids as $sid ) {
+		$c = cic_rev_mail_ctx( $sid );
+		if ( ! $c ) {
+			continue;
+		}
+		$vars = cic_rev_event_mail( $row ) + [
+			'where'      => $c['where'],
+			'event_link' => cic_rev_url( $row ),
+		];
+		if ( is_email( $c['stu']->user_email ) ) {
+			cic_email_queue( 'rev_link_changed', $c['stu']->user_email, [ 'first' => cic_rev_first( $c['stu']->display_name ) ] + $vars );
+		}
+		if ( '' !== $c['rv']['email'] && empty( $told[ $c['rv']['id'] ] ) ) {
+			$told[ $c['rv']['id'] ] = true;
+			cic_email_queue( 'rev_link_changed', $c['rv']['email'], [ 'first' => cic_rev_first( $c['rv']['name'] ) ] + $vars );
+		}
+	}
+}
 
 /** A time opened at a full Review Event: tell the students waiting for one. */
 add_action(

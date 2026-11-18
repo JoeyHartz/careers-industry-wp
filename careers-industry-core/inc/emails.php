@@ -164,7 +164,7 @@ function cic_email_queue( $id, $to, $vars = [], $args = [] ) {
 }
 
 /* ---------- Who gets notified ---------- */
-/** Industry Relations' address for a kind of alert: accounts (new accounts to review) or submissions (jobs and proposals). */
+/** Industry Relations' address for a kind of alert: accounts (new accounts to review), submissions (jobs and proposals) or reviews (Review Event alerts). */
 function cic_notify_to( $what ) {
 	$n = (array) get_option( 'cic_notify', [] );
 	if ( ! empty( $n[ $what ] ) && is_email( $n[ $what ] ) ) {
@@ -223,6 +223,7 @@ add_action(
 						[
 							'accounts'    => 1,
 							'submissions' => 1,
+							'reviews'     => 1,
 						]
 					)
 				),
@@ -313,6 +314,7 @@ function cic_email_settings_page() {
 	foreach ( [
 		'accounts'    => [ 'New accounts to review', 'A NetID student or faculty member asks for an account, a partner or alumnus finishes signing up, or someone asks to join an employer as a partner.' ],
 		'submissions' => [ 'Jobs and proposals to review', 'A partner, alumnus or faculty member submits a job, an event or a project.' ],
+		'reviews'     => [ 'Portfolio reviews', 'A Review Event moves or leaves the calendar, or a Reviewer cancels or withdraws.' ],
 	] as $k => [ $label, $help ] ) {
 		echo '<tr><th scope="row"><label for="cic-notify-' . esc_attr( $k ) . '">' . esc_html( $label ) . '</label></th><td><input type="email" id="cic-notify-' . esc_attr( $k ) . '" name="cic_notify[' . esc_attr( $k ) . ']" value="' . esc_attr( $n[ $k ] ?? '' ) . '" placeholder="' . esc_attr( $adv ) . '" class="regular-text"><p class="description">' . esc_html( $help ) . '</p></td></tr>';
 	}

@@ -37,7 +37,8 @@ function ci_e2e_events_ics() {
 	$o = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//ci-e2e//EN\r\n";
 	foreach ( $ev as $row ) {
 		[ $t, $d, $h, $loc, $desc, $uid, $cats, $rrule ] = array_pad( $row, 8, '' ); // categories and a repeat rule are optional
-		$o .= "BEGIN:VEVENT\r\nUID:{$uid}@e2e\r\nSUMMARY:{$t}\r\nDTSTART:" . ci_e2e_ics_time( $d, $h ) . "\r\nDTEND:" . ci_e2e_ics_time( $d, $h + 2 ) . "\r\nLOCATION:" . str_replace( ',', '\\,', $loc ) . "\r\nDESCRIPTION:{$desc}\r\nURL:https://calendars.illinois.edu/detail/8214?eventId={$uid}\r\n" . ( $cats ? "CATEGORIES:{$cats}\r\n" : '' ) . ( $rrule ? "RRULE:{$rrule}\r\n" : '' ) . "END:VEVENT\r\n";
+		$m = ( 'e2e-review' === $uid && get_option( 'ci_e2e_shift_review' ) ) ? 30 : 0; // the calendar moved Portfolio Review Night by 30 minutes
+		$o .= "BEGIN:VEVENT\r\nUID:{$uid}@e2e\r\nSUMMARY:{$t}\r\nDTSTART:" . ci_e2e_ics_time( $d, $h, $m ) . "\r\nDTEND:" . ci_e2e_ics_time( $d, $h + 2, $m ) . "\r\nLOCATION:" . str_replace( ',', '\\,', $loc ) . "\r\nDESCRIPTION:{$desc}\r\nURL:https://calendars.illinois.edu/detail/8214?eventId={$uid}\r\n" . ( $cats ? "CATEGORIES:{$cats}\r\n" : '' ) . ( $rrule ? "RRULE:{$rrule}\r\n" : '' ) . "END:VEVENT\r\n";
 	}
 	return $o . "END:VCALENDAR\r\n";
 }
@@ -86,12 +87,27 @@ add_filter(
 add_filter(
 	'pre_wp_mail',
 	function ( $null, $atts ) {
+		// the calendar invites cic_mail() attaches: run its phpmailer_init hooks on a mailer we only read from
+		foreach ( [ 'PHPMailer', 'SMTP', 'Exception' ] as $f ) {
+			require_once ABSPATH . WPINC . '/PHPMailer/' . $f . '.php';
+		}
+		$pm = new PHPMailer\PHPMailer\PHPMailer( true );
+		do_action_ref_array( 'phpmailer_init', [ &$pm ] );
+		$files = [];
+		foreach ( $pm->getAttachments() as $a ) {
+			$files[] = [
+				'name'    => (string) $a[1],
+				'type'    => (string) $a[4],
+				'content' => (string) $a[0],
+			];
+		}
 		$all   = (array) get_option( 'ci_e2e_mail', [] );
 		$all[] = [
-			'to'      => is_array( $atts['to'] ) ? implode( ',', $atts['to'] ) : (string) $atts['to'],
-			'subject' => (string) $atts['subject'],
-			'message' => (string) $atts['message'],
-			'at'      => time(),
+			'to'          => is_array( $atts['to'] ) ? implode( ',', $atts['to'] ) : (string) $atts['to'],
+			'subject'     => (string) $atts['subject'],
+			'message'     => (string) $atts['message'],
+			'attachments' => $files,
+			'at'          => time(),
 		];
 		update_option( 'ci_e2e_mail', $all, false );
 		return true;
@@ -461,6 +477,46 @@ add_action(
 					$start = time() + (int) round( (float) $r['hours'] * HOUR_IN_SECONDS );
 					$n     = $wpdb->update( cic_rev_tables()['events'], [ 'start_ts' => $start, 'end_ts' => $start + 2 * HOUR_IN_SECONDS ], [ 'id' => $r['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					return new WP_REST_Response( [ 'updated' => (int) $n, 'start' => $start ] );
+				},
+			]
+		);
+		// Move a Review Session to another time (the day-before reminders look at the Slot).
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rev-session-move/(?P<sid>\d+)',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$n = $wpdb->update( cic_rev_tables()['sessions'], [ 'slot_ts' => (int) $r['ts'], 'reminded' => 0 ], [ 'id' => (int) $r['sid'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					return new WP_REST_Response( [ 'updated' => (int) $n ] );
+				},
+			]
+		);
+		// Staff set a Review Event's Event Zoom Link (the Staff screen will call the same function).
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rev-zoom/(?P<id>[a-f0-9]{32})',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					cic_rev_zoom_set( (string) $r['id'], (string) $r['url'] );
+					return new WP_REST_Response( [ 'ok' => true ] );
+				},
+			]
+		);
+		// The calendar moves Portfolio Review Night by 30 minutes (on) or puts it back (off); the next feed read shows it.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/shift-review',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					update_option( 'ci_e2e_shift_review', $r['on'] ? 1 : 0 );
+					return new WP_REST_Response( [ 'on' => (bool) $r['on'] ] );
 				},
 			]
 		);

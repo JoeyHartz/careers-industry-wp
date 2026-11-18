@@ -580,8 +580,11 @@ function cic_rev_slot_label( $ts ) {
 	return wp_date( 'D, M j', (int) $ts, cic_ev_tz() ) . ' · ' . wp_date( 'g:i a', (int) $ts, cic_ev_tz() );
 }
 
-/** Where a Review Session happens: on Zoom in the Reviewer's room, or at the event's place. */
-function cic_rev_where( array $reviewer, array $row ) {
+/**
+ * Where a Review Session happens, as the pages show it: on Zoom in the Reviewer's room, or at the event's place. It never
+ * holds the Event Zoom Link; emails and invites use cic_rev_where() (notify.php) for that.
+ */
+function cic_rev_where_page( array $reviewer, array $row ) {
 	if ( 'zoom' === $reviewer['mode'] ) {
 		return 'On Zoom, Reviewer Room ' . max( 1, (int) $reviewer['room'] );
 	}
@@ -627,7 +630,7 @@ function cic_rev_student_sessions( $uid, $event_id = '' ) {
 			'org'       => trim( implode( ', ', array_filter( [ $rv['title'], $rv['org'] ] ) ) ),
 			'ts'        => (int) $s['slot_ts'],
 			'when'      => cic_rev_slot_label( $s['slot_ts'] ),
-			'where'     => cic_rev_where( $rv, $row ),
+			'where'     => cic_rev_where_page( $rv, $row ),
 			'areas'     => array_values( (array) json_decode( (string) $s['areas'], true ) ),
 			'note'      => $s['note'],
 			'url'       => $s['url'],

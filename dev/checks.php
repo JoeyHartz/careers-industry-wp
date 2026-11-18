@@ -306,5 +306,27 @@ preg_match_all( "/\\\$g\['(cic-[a-z]+)'\] = \[/", $priv, $gm );
 check( 'privacy: the groups are found', count( $gm[1] ) >= 8 );
 check( 'privacy: exporters and erasers are registered from the same groups', substr_count( $priv, "foreach ( cic_priv_groups() as \$id => [ \$label, \$export ] )" ) === 1 && substr_count( $priv, "foreach ( cic_priv_groups() as \$id => [ \$label, , \$erase ] )" ) === 1 );
 
+/* Portfolio reviews: the calendar invite and where a session is held */
+foreach ( [ 'cic_ics_param', 'cic_ics_fold' ] as $fn ) lift( "$core/advising.php", $fn );
+lift( "$core/reviews/notify.php", 'cic_rev_where' );
+lift( "$core/reviews/notify.php", 'cic_rev_ics' );
+$rev_ev = [ 'title' => 'Portfolio Review Night', 'loc' => 'Art + Design 120', 'zoom' => '', 'settings' => [ 'len' => 20 ] ];
+$rev_s  = [ 'id' => 7, 'slot_ts' => 1800000000, 'note' => 'a;b,c', 'student_name' => 'Ada Student', 'student_email' => 'ada@illinois.edu' ];
+$rev_r  = [ 'name' => "Jo\r\nATTENDEE:evil", 'email' => 'jo@example.com', 'mode' => 'room', 'room' => 0, 'tbl' => 'Table 4' ];
+$ics    = cic_rev_ics( $rev_ev, $rev_s, $rev_r, 'REQUEST' );
+check( 'rev ics: one ATTENDEE line per person', substr_count( $ics, "\nATTENDEE" ) === 2 );
+check( 'rev ics: METHOD:REQUEST and the booking UID', strpos( $ics, 'METHOD:REQUEST' ) !== false && strpos( $ics, 'UID:rev-7@localhost' ) !== false );
+check( 'rev ics: a line break in a name starts no property', strpos( $ics, "\nATTENDEE:evil" ) === false && preg_match( '/^ATTENDEE:evil/m', $ics ) === 0 );
+check( 'rev ics: text is escaped', strpos( $ics, 'a\\;b\\,c' ) !== false );
+$cancel = cic_rev_ics( $rev_ev, $rev_s, $rev_r, 'CANCEL' );
+check( 'rev ics: METHOD:CANCEL for a cancellation, same UID, later SEQUENCE', strpos( $cancel, 'METHOD:CANCEL' ) !== false && strpos( $cancel, 'UID:rev-7@localhost' ) !== false && strpos( $cancel, 'STATUS:CANCELLED' ) !== false && strpos( $cancel, 'SEQUENCE:1' ) !== false );
+check( 'rev ics: ends after the Slot length', strpos( $ics, 'DTEND:' . gmdate( 'Ymd\THis\Z', 1800000000 + 1200 ) ) !== false );
+check( 'rev where: room mode is the place, then the table', cic_rev_where( $rev_ev, $rev_r ) === 'Art + Design 120 · Table 4' );
+check( 'rev where: no table, just the place', cic_rev_where( $rev_ev, [ 'mode' => 'room', 'tbl' => '' ] + $rev_r ) === 'Art + Design 120' );
+$rev_z = [ 'mode' => 'zoom', 'room' => 2, 'name' => 'Rae Viewer' ];
+check( 'rev where: Zoom mode is the Event Zoom Link and the Reviewer Room', cic_rev_where( [ 'zoom' => 'https://illinois.zoom.us/j/9' ] + $rev_ev, $rev_z ) === 'https://illinois.zoom.us/j/9 · Reviewer Room 2 (Rae Viewer)' );
+check( 'rev where: before staff add the link', strpos( cic_rev_where( $rev_ev, $rev_z ), 'Zoom link coming from staff' ) === 0 );
+check( 'rev emails: thirteen, all in one group', preg_match_all( "/^cic_email_def\(\s*'rev_/m", (string) file_get_contents( "$core/reviews/notify.php" ) ) === 13 );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
