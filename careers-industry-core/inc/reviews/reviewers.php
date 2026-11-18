@@ -75,14 +75,6 @@ function cic_rev_account_ok( $uid ) {
 	return $uid > 0 && in_array( cic_user_kind( $uid ), [ 'faculty', 'employer', 'community', 'alumni' ], true ) && 'approved' === cic_user_status( $uid );
 }
 
-/** When Reviewer sign-up closes for a Review Event (the same moment booking closes). */
-function cic_rev_signup_close( array $row ) {
-	return cic_rev_windows( (int) $row['start_ts'], $row['settings'] )['close'];
-}
-function cic_rev_signup_open( array $row ) {
-	return cic_rev_takes_changes( $row ) && time() < cic_rev_signup_close( $row );
-}
-
 /** The next free Reviewer Room number among the Reviewers on Zoom at an event. */
 function cic_rev_next_room( $event_id ) {
 	global $wpdb;
@@ -503,7 +495,7 @@ function cic_rev_series_targets( array $r ) {
 	$out = [];
 	foreach ( $ids as $id ) {
 		$ev = cic_rev_event( $id );
-		if ( $ev && cic_rev_signup_open( $ev ) ) {
+		if ( $ev && cic_rev_timing( $ev, time() )['signup_open'] ) {
 			$out[] = $ev;
 		}
 	}
@@ -590,7 +582,7 @@ function cic_rev_reviewing( $uid ) {
 			'url'      => cic_rev_url( $ev ),
 			'status'   => $x['status'],
 			'times'    => count( (array) json_decode( (string) $x['slots'], true ) ),
-			'past'     => max( (int) $ev['end_ts'], (int) $ev['start_ts'] ) < time(),
+			'past'     => cic_rev_timing( $ev, time() )['past'],
 			'event'    => $ev['status'],
 		];
 	}
@@ -670,7 +662,7 @@ add_action(
 							return $ts;
 						}
 					}
-					if ( ! cic_rev_signup_open( $row ) ) {
+					if ( ! cic_rev_timing( $row, time() )['signup_open'] ) {
 						return new WP_Error( 'cic_rev_closed', 'Reviewer sign-up has closed for this event.', [ 'status' => 400 ] );
 					}
 					$in = [

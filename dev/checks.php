@@ -225,14 +225,13 @@ check( 'reviewer clean: a virtual event always uses Zoom', $c['mode'] === 'zoom'
 check( 'reviewer clean: markup stripped, lengths capped', $c['name'] === 'Jo' && strlen( $c['org'] ) === 120 && $c['mode'] === 'room' );
 
 /* Portfolio reviews: a Review Event's Slots and the booking rules */
-foreach ( [ 'cic_rev_slots', 'cic_rev_windows', 'cic_rev_rank', 'cic_rev_book_check' ] as $fn ) lift( "$core/reviews/sessions.php", $fn );
+foreach ( [ 'cic_rev_slots', 'cic_rev_rank', 'cic_rev_book_check' ] as $fn ) lift( "$core/reviews/sessions.php", $fn );
 $t = $t0;
 check( 'slots: 2h of 20 min = 6', count( cic_rev_slots( $t, $t + 7200, false, 20, 0, $tz ) ) === 6 );
 check( 'slots: gap 5 → 5 whole slots', count( cic_rev_slots( $t, $t + 7200, false, 20, 5, $tz ) ) === 5 );
 check( 'slots: no end → 2 hours', count( cic_rev_slots( $t, 0, false, 20, 0, $tz ) ) === 6 );
 check( 'slots: all day → 9 to 5', wp_date( 'H:i', cic_rev_slots( $t, $t, true, 30, 0, $tz )[0], $tz ) === '09:00' && count( cic_rev_slots( $t, $t, true, 30, 0, $tz ) ) === 16 );
 check( 'slots: odd start kept', wp_date( 'i', cic_rev_slots( $t + 420, $t + 7200, false, 20, 0, $tz )[0], $tz ) === '07' );
-check( 'windows: defaults', cic_rev_windows( $t, [ 'book_days' => 7, 'close_hours' => 24 ] ) === [ 'book_open' => $t - 604800, 'close' => $t - 86400 ] );
 $r = cic_rev_rank( [ [ 'name' => 'B', 'areas' => [ 'UI/UX' ], 'open' => 2 ], [ 'name' => 'A', 'areas' => [ 'UI/UX', 'Packaging' ], 'open' => 1 ], [ 'name' => 'C', 'areas' => [ 'UI/UX', 'Packaging' ], 'open' => 0 ] ], [ 'UI/UX', 'Packaging' ] );
 check( 'rank: most matched first, full last', array_column( $r, 'name' ) === [ 'A', 'B', 'C' ] && $r[0]['match'] === 2 );
 $r = cic_rev_rank( [ [ 'name' => 'Z', 'areas' => [ 'UI/UX' ], 'open' => 1 ], [ 'name' => 'Y', 'areas' => [ 'UI/UX' ], 'open' => 3 ], [ 'name' => 'X', 'areas' => [ 'UI/UX' ], 'open' => 3 ] ], [ 'UI/UX' ] );
@@ -388,7 +387,7 @@ check( 'survey: both attendance answers stay required (No-show counts need them)
 
 /* Session Change (ADR 0003): one cause, one Review Event; the planner decides what is written and who is told, from facts and now. */
 foreach ( [ 'cic_rev_change_plan' ] as $fn ) lift( "$core/reviews/change.php", $fn );
-foreach ( [ 'cic_rev_calendar_decide', 'cic_rev_takes_changes', 'cic_rev_is_bookable', 'cic_rev_is_listed', 'cic_rev_is_cancelled' ] as $fn ) lift( "$core/reviews/lifecycle.php", $fn );
+foreach ( [ 'cic_rev_calendar_decide', 'cic_rev_takes_changes', 'cic_rev_is_bookable', 'cic_rev_is_listed', 'cic_rev_is_cancelled', 'cic_rev_timing', 'cic_rev_session_end', 'cic_rev_same_day' ] as $fn ) lift( "$core/reviews/lifecycle.php", $fn );
 lift( "$core/reviews/sessions.php", 'cic_rev_slot_label' );
 lift( "$core/reviews/reviewers.php", 'cic_rev_offered' );
 $T  = $t0;
@@ -545,6 +544,22 @@ check( 'calendar: flagged as missing already, or kept by staff: nothing more', '
 check( 'status: only an active Review Event takes bookings and changes', cic_rev_takes_changes( $row ) && ! cic_rev_takes_changes( [ 'status' => 'moved' ] + $row ) && ! cic_rev_takes_changes( [ 'status' => 'cancelled' ] + $row ) );
 check( 'status: bookable inside the booking window only', cic_rev_is_bookable( $row, $before ) && ! cic_rev_is_bookable( $row, $T - 15 * 86400 ) && ! cic_rev_is_bookable( $row, $T - 3600 ) && ! cic_rev_is_bookable( [ 'status' => 'missing' ] + $row, $before ) );
 check( 'status: listed while active or waiting on a move', cic_rev_is_listed( $row ) && cic_rev_is_listed( [ 'status' => 'moved' ] + $row ) && ! cic_rev_is_listed( [ 'status' => 'missing' ] + $row ) && ! cic_rev_is_listed( [ 'status' => 'cancelled' ] + $row ) );
+
+/* Review Event timing: every "when" about a Review Event and its sessions, from one place, at a given now */
+foreach ( [ 'cic_rev_timing', 'cic_rev_session_end', 'cic_rev_same_day' ] as $fn ) lift( "$core/reviews/lifecycle.php", $fn );
+$ev = [ 'status' => 'active', 'start_ts' => $T, 'end_ts' => $T + 7200, 'settings' => [ 'len' => 20, 'book_days' => 7, 'close_hours' => 24 ] ];
+$tm = cic_rev_timing( $ev, $T - 2 * 86400 );
+check( 'timing: the windows, from the start', $tm['book_open'] === $T - 7 * 86400 && $tm['close'] === $T - 86400 && $tm['ends'] === $T + 7200 );
+check( 'timing: two days before: bookable, sign-up open, not past, no reminders yet', $tm['bookable'] && $tm['signup_open'] && ! $tm['closed'] && ! $tm['past'] && ! $tm['remind'] && ! $tm['schedule'] );
+$tm = cic_rev_timing( $ev, $T - 3600 );
+check( 'timing: an hour before: closed for booking and sign-up, reminders and the schedule due', ! $tm['bookable'] && ! $tm['signup_open'] && $tm['closed'] && $tm['remind'] && $tm['schedule'] );
+check( 'timing: before booking opens: not bookable, sign-up open', ! cic_rev_timing( $ev, $T - 8 * 86400 )['bookable'] && cic_rev_timing( $ev, $T - 8 * 86400 )['signup_open'] );
+check( 'timing: past only once it has ended', ! cic_rev_timing( $ev, $T + 3600 )['past'] && cic_rev_timing( $ev, $T + 7201 )['past'] );
+check( 'timing: a moved or cancelled event is neither bookable nor open for sign-up', ! cic_rev_timing( [ 'status' => 'moved' ] + $ev, $T - 2 * 86400 )['bookable'] && ! cic_rev_timing( [ 'status' => 'cancelled' ] + $ev, $T - 2 * 86400 )['signup_open'] );
+$late = [ 'settings' => [ 'close_hours' => 2 ] + $ev['settings'] ] + $ev;
+check( 'timing: a student\'s reminder goes out a day before even when booking closes later; the Reviewer\'s schedule waits for booking to close', cic_rev_timing( $late, $T - 20 * 3600 )['remind'] && ! cic_rev_timing( $late, $T - 20 * 3600 )['schedule'] );
+check( 'timing: a session ends one Slot after it starts', cic_rev_session_end( $ev, $T + 1200 ) === $T + 2400 );
+check( 'timing: same day in the site\'s time zone', cic_rev_same_day( $T, $T + 3600, $tz ) && ! cic_rev_same_day( $T, $T + 86400, $tz ) );
 
 /* An emptied calendar (its last event unpublished or deleted) replaces the saved copy; a feed that fails keeps it. */
 if ( ! defined( 'CIC_EV_DEFAULTS' ) ) define( 'CIC_EV_DEFAULTS', [ 'calendar' => '8214', 'cache' => 30, 'tz' => 'America/Chicago', 'group' => 0, 'default_img' => 0 ] );

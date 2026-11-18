@@ -11,6 +11,43 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/* ---------- When things happen ---------- */
+
+/**
+ * PURE. Every "when" about a Review Event at the moment $now (row: status, start_ts, end_ts, settings: book_days,
+ * close_hours). book_open and close (booking and Reviewer sign-up close together), ends (its end, or its start when it has
+ * none); bookable (takes changes, booking open), signup_open (takes changes, before close), closed (after close), past
+ * (it has ended), remind (students' day-before reminders are due: from a day before, or from close if that is earlier) and
+ * schedule (the Reviewer's schedule is due: once booking has closed, so the list is final).
+ */
+function cic_rev_timing( array $row, int $now ): array {
+	$start = (int) $row['start_ts'];
+	$open  = $start - (int) $row['settings']['book_days'] * 86400;
+	$close = $start - (int) $row['settings']['close_hours'] * 3600;
+	$live  = cic_rev_takes_changes( $row );
+	return [
+		'book_open'   => $open,
+		'close'       => $close,
+		'ends'        => max( $start, (int) $row['end_ts'] ),
+		'bookable'    => $live && $now >= $open && $now <= $close,
+		'signup_open' => $live && $now < $close,
+		'closed'      => $now > $close,
+		'past'        => max( $start, (int) $row['end_ts'] ) < $now,
+		'remind'      => $now >= min( $close, $start - 86400 ),
+		'schedule'    => $now >= $close,
+	];
+}
+
+/** PURE. When a Review Session that starts at $slot_ts ends: one Slot later. */
+function cic_rev_session_end( array $row, int $slot_ts ): int {
+	return $slot_ts + max( 1, (int) $row['settings']['len'] ) * 60;
+}
+
+/** PURE. Whether two moments fall on the same day in the site's time zone (a day-before reminder is per day). */
+function cic_rev_same_day( int $a, int $b, DateTimeZone $tz ): bool {
+	return wp_date( 'Y-m-d', $a, $tz ) === wp_date( 'Y-m-d', $b, $tz );
+}
+
 /* ---------- What a status allows ---------- */
 
 /** Whether a Review Event takes bookings and Session Changes that add or move sessions: only while it is active. */
@@ -20,9 +57,7 @@ function cic_rev_takes_changes( array $row ): bool {
 
 /** Whether students can book a Review Event now: it takes changes and booking is open. */
 function cic_rev_is_bookable( array $row, int $now ): bool {
-	$open  = (int) $row['start_ts'] - (int) $row['settings']['book_days'] * 86400;
-	$close = (int) $row['start_ts'] - (int) $row['settings']['close_hours'] * 3600;
-	return cic_rev_takes_changes( $row ) && $now >= $open && $now <= $close;
+	return cic_rev_timing( $row, $now )['bookable'];
 }
 
 /** Whether a Review Event shows in the lists: active, or waiting on a calendar move staff will see to. */

@@ -9,9 +9,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** What anyone may see of a Review Event. */
 function cic_rev_public( array $row ) {
-	$set   = $row['settings'];
 	$start = (int) $row['start_ts'];
-	$w     = cic_rev_windows( $start, $set );
+	$w     = cic_rev_timing( $row, time() );
 	return [
 		'id'      => $row['id'],
 		'slug'    => $row['slug'],

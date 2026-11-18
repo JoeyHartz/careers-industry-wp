@@ -667,8 +667,7 @@ function cic_rev_remind_run(): void {
 		if ( ! $row ) {
 			continue;
 		}
-		$start = (int) $row['start_ts'];
-		if ( $now < min( $start - (int) $row['settings']['close_hours'] * HOUR_IN_SECONDS, $start - DAY_IN_SECONDS ) ) {
+		if ( ! cic_rev_timing( $row, $now )['remind'] ) {
 			continue; // people can still book: remind once that is settled
 		}
 		// claim first: only the run that flips reminded 0 -> 1 sends, so a crash or an overlapping run never sends twice
@@ -697,7 +696,7 @@ function cic_rev_remind_run(): void {
 	$events = (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM $te WHERE status <> 'cancelled' AND end_ts > %d AND start_ts <= %d", $now, $now + CIC_REV_REMIND_AHEAD ) );
 	foreach ( $events as $eid ) {
 		$row = cic_rev_event( $eid );
-		if ( ! $row || $now < (int) $row['start_ts'] - (int) $row['settings']['close_hours'] * HOUR_IN_SECONDS ) {
+		if ( ! $row || ! cic_rev_timing( $row, $now )['schedule'] ) {
 			continue; // still open: the list isn't final
 		}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables

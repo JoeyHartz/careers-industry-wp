@@ -276,7 +276,7 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 				return $fail( 'already_cancelled', 'This review is already cancelled.' );
 			}
 			$by = strtok( $cause, '_' );
-			if ( 'student' === $by && $now > (int) $row['start_ts'] - (int) $row['settings']['close_hours'] * 3600 ) {
+			if ( 'student' === $by && cic_rev_timing( $row, $now )['closed'] ) {
 				return $fail( 'closed', 'It’s too late to cancel here. Write to your reviewer or Industry Relations.' );
 			}
 			if ( $now >= (int) $s['slot_ts'] ) {
@@ -316,10 +316,7 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 			$code = cic_rev_book_check(
 				[
 					'now'           => $now,
-					'windows'       => [
-						'book_open' => (int) $row['start_ts'] - (int) $row['settings']['book_days'] * 86400,
-						'close'     => (int) $row['start_ts'] - (int) $row['settings']['close_hours'] * 3600,
-					],
+					'windows'       => cic_rev_timing( $row, $now ),
 					'slot'          => $slot,
 					'len_min'       => max( 1, (int) $row['settings']['len'] ),
 					'reviewer'      => [
@@ -405,7 +402,7 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 				'slot_ts'     => $slot,
 				'seq'         => (int) $s['seq'] + 1, // the updated invite outranks the one sent before
 			];
-			if ( wp_date( 'Y-m-d', $slot, $facts['tz'] ) !== wp_date( 'Y-m-d', (int) $s['slot_ts'], $facts['tz'] ) ) {
+			if ( ! cic_rev_same_day( $slot, (int) $s['slot_ts'], $facts['tz'] ) ) {
 				$set['reminded'] = 0; // another day: the day-before reminder is still to come
 			}
 			$plan['sessions'][ $sid ] = $set;
@@ -460,7 +457,6 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 			}
 			$delta  = $start - (int) $row['start_ts'];
 			$move   = fn( $ts ) => $map[ (int) $ts ] ?? (int) $ts + $delta;
-			$day    = fn( $ts ) => wp_date( 'Y-m-d', (int) $ts, $tz );
 			$booked = [];
 			foreach ( $facts['sessions'] as $sid => $s ) {
 				if ( 'booked' !== $s['status'] ) {
@@ -472,7 +468,7 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 					continue; // only the event's end moved: this session's time is the same, so nobody is told
 				}
 				$set = [ 'slot_ts' => $to ];
-				if ( $day( $to ) !== $day( $s['slot_ts'] ) ) {
+				if ( ! cic_rev_same_day( $to, (int) $s['slot_ts'], $tz ) ) {
 					$set['reminded'] = 0; // another day: the day-before reminder is still to come
 				}
 				if ( $to > $now ) { // one still to come: an updated invite
@@ -561,7 +557,7 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 			if ( 'withdrawn' === $rv['status'] ) {
 				return $plan;
 			}
-			$active = in_array( $rv['status'], [ 'approved', 'pending' ], true ) && max( (int) $row['start_ts'], (int) $row['end_ts'] ) >= $now;
+			$active = in_array( $rv['status'], [ 'approved', 'pending' ], true ) && ! cic_rev_timing( $row, $now )['past'];
 			if ( ! $erase && ! in_array( $rv['status'], [ 'approved', 'pending' ], true ) ) {
 				return $fail( 'inactive', 'This sign-up isn’t active.' );
 			}
