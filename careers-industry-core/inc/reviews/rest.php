@@ -179,8 +179,7 @@ function cic_rev_rest_student() {
  */
 function cic_rev_rest_session_can( WP_REST_Request $q ) {
 	$uid = is_user_logged_in() ? get_current_user_id() : 0;
-	$s   = cic_rev_session( (int) $q['sid'] );
-	if ( $s && ( ( $uid > 0 && (int) $s['student_id'] === $uid ) || cic_rev_reviewer_can( (int) $s['reviewer_id'], $uid, cic_rev_token( $q ) ) ) ) {
+	if ( cic_rev_session_can( (int) $q['sid'], $uid, cic_rev_token( $q ) ) ) {
 		return true;
 	}
 	return new WP_Error( 'cic_rev_forbidden', 'This link doesn’t work.', [ 'status' => $uid ? 403 : 401 ] );
@@ -290,14 +289,8 @@ add_action(
 					'callback'            => function ( WP_REST_Request $q ) {
 						$uid = is_user_logged_in() ? get_current_user_id() : 0;
 						$s   = cic_rev_session( (int) $q['sid'] );
-						if ( $s && $uid > 0 && (int) $s['student_id'] === $uid ) {
-							$by = 'student';
-						} elseif ( $uid > 0 && user_can( $uid, 'manage_options' ) ) {
-							$by = 'staff';
-						} else {
-							$by = 'reviewer';
-						}
-						$ok = cic_rev_cancel( (int) $q['sid'], $uid, $by, cic_rev_token( $q ) );
+						$by  = $s ? cic_rev_actor( $s, $uid, $uid > 0 && user_can( $uid, 'manage_options' ) ) : 'reviewer';
+						$ok  = cic_rev_cancel( (int) $q['sid'], $uid, $by, cic_rev_token( $q ) );
 						if ( is_wp_error( $ok ) ) {
 							return $ok;
 						}
@@ -322,15 +315,13 @@ add_action(
 					$r     = cic_rev_reviewer( (int) $q['rid'] );
 					$token = cic_rev_token( $q );
 					// only the private link counts here (not an Administrator's session): the log line says the Reviewer agreed
-					if ( ! $r || (int) $r['user_id'] > 0 || 'approved' !== $r['status'] || '' === (string) $r['token'] || '' === $token || ! hash_equals( (string) $r['token'], $token ) ) {
+					if ( ! $r || (int) $r['user_id'] > 0 || 'approved' !== $r['status'] || ! cic_rev_token_ok( $r, $token ) ) {
 						return new WP_Error( 'cic_rev_forbidden', 'This link doesn’t work.', [ 'status' => 403 ] );
 					}
 					if ( ! $q->get_param( 'agree' ) ) {
 						return cic_bad( 'Tick the box to agree.', [ 'agree' => 'Tick the box to agree.' ] );
 					}
-					global $wpdb;
-					$wpdb->update( cic_rev_tables()['reviewers'], [ 'terms' => CIC_STUDENT_TERMS_VERSION ], [ 'id' => (int) $r['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-					cic_log( 'student_terms', 0, 'Reviewer #' . (int) $r['id'] . ' (no account) agreed, version ' . CIC_STUDENT_TERMS_VERSION, 0 );
+					cic_rev_agree_terms( (int) $r['id'] );
 					return cic_rev_private( [ 'mine' => cic_rev_manage_view( cic_rev_reviewer( (int) $r['id'] ) ) ] );
 				},
 			]

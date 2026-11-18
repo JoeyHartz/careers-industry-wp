@@ -561,6 +561,16 @@ check( 'timing: a student\'s reminder goes out a day before even when booking cl
 check( 'timing: a session ends one Slot after it starts', cic_rev_session_end( $ev, $T + 1200 ) === $T + 2400 );
 check( 'timing: same day in the site\'s time zone', cic_rev_same_day( $T, $T + 3600, $tz ) && ! cic_rev_same_day( $T, $T + 86400, $tz ) );
 
+/* Reviewer identity: which sign-ups are a person, a sign-up's private link, and who is acting on a session */
+foreach ( [ 'cic_rev_person_where', 'cic_rev_token_ok', 'cic_rev_actor' ] as $fn ) lift( "$core/reviews/reviewers.php", $fn );
+check( 'person: by account or by email (lower case)', cic_rev_person_where( 7, ' Rae@X.edu ' ) === [ '( r.user_id = %d OR r.email = %s )', [ 7, 'rae@x.edu' ] ] );
+check( 'person: an account alone never matches sign-ups without one', cic_rev_person_where( 7, '' ) === [ '( r.user_id = %d )', [ 7 ] ] );
+check( 'person: an email alone', cic_rev_person_where( 0, 'rae@x.edu', 'x' ) === [ '( x.email = %s )', [ 'rae@x.edu' ] ] );
+check( 'person: nobody matches nothing', cic_rev_person_where( 0, '' )[0] === '0 = 1' );
+check( 'token: only the sign-up\'s own token, never an empty one', cic_rev_token_ok( [ 'token' => 'abc' ], 'abc' ) && ! cic_rev_token_ok( [ 'token' => 'abc' ], 'abd' ) && ! cic_rev_token_ok( [ 'token' => '' ], '' ) && ! cic_rev_token_ok( [ 'token' => 'abc' ], '' ) );
+$sess = [ 'student_id' => 55, 'reviewer_id' => 3 ];
+check( 'actor: the session\'s student, else staff, else its Reviewer', 'student' === cic_rev_actor( $sess, 55, false ) && 'staff' === cic_rev_actor( $sess, 9, true ) && 'reviewer' === cic_rev_actor( $sess, 0, false ) && 'student' === cic_rev_actor( $sess, 55, true ) );
+
 /* An emptied calendar (its last event unpublished or deleted) replaces the saved copy; a feed that fails keeps it. */
 if ( ! defined( 'CIC_EV_DEFAULTS' ) ) define( 'CIC_EV_DEFAULTS', [ 'calendar' => '8214', 'cache' => 30, 'tz' => 'America/Chicago', 'group' => 0, 'default_img' => 0 ] );
 function cic_ev_get( $url ) { return $GLOBALS['__evhttp']( $url ); }

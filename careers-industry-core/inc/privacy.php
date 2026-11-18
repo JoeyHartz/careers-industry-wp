@@ -127,7 +127,11 @@ function cic_priv_rev_sessions( $email, $u, string $side ): array {
 		}
 		return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$rt['sessions']} WHERE student_id = %d", $u->ID ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
-	return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT s.id FROM {$rt['sessions']} s JOIN {$rt['reviewers']} r ON r.id = s.reviewer_id WHERE ( %s <> '' AND r.email = %s ) OR ( r.user_id > 0 AND r.user_id = %d )", (string) $email, (string) $email, $u ? $u->ID : 0 ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	$rids = array_map( 'intval', array_column( cic_rev_signups_of( $u ? (int) $u->ID : 0, (string) $email ), 'id' ) );
+	if ( ! $rids ) {
+		return [];
+	}
+	return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$rt['sessions']} WHERE reviewer_id IN (" . implode( ',', array_fill( 0, count( $rids ), '%d' ) ) . ')', $rids ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 }
 
 /** One session's answers from one side, as name and value pairs (a repeated wording gets a number). */
@@ -571,8 +575,11 @@ function cic_priv_groups() {
 			$rt    = cic_rev_tables();
 			$items = [];
 			// by email, or by account; the private link's token is a secret and is never exported
-			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT r.*, e.title AS event_title, e.start_ts FROM {$rt['reviewers']} r LEFT JOIN {$rt['events']} e ON e.id = r.event_id WHERE r.email = %s OR ( r.user_id > 0 AND r.user_id = %d ) ORDER BY r.id", $email, $u ? $u->ID : 0 ), ARRAY_A ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				$items[] = [
+			foreach ( cic_rev_signups_of( $u ? (int) $u->ID : 0, (string) $email ) as $r ) {
+				$ev               = cic_rev_event( $r['event_id'] );
+				$r['event_title'] = $ev ? $ev['title'] : '';
+				$r['start_ts']    = $ev ? (int) $ev['start_ts'] : 0;
+				$items[]          = [
 					'group_id'    => 'rev_reviewers',
 					'group_label' => 'Portfolio review sign-ups',
 					'item_id'     => 'rev-reviewer-' . $r['id'],
@@ -608,7 +615,7 @@ function cic_priv_groups() {
 			// emailed a link to book another time and a calendar cancellation, written now while the sign-up still exists),
 			// and staff are told once. Past sessions are history: they stay booked and keep their reviewer_id. Then the
 			// sign-up goes.
-			foreach ( array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$rt['reviewers']} WHERE email = %s OR ( user_id > 0 AND user_id = %d )", $email, $uid ) ) ) as $rid ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			foreach ( array_map( 'intval', array_column( cic_rev_signups_of( $uid, (string) $email ), 'id' ) ) as $rid ) {
 				$ok = cic_rev_change(
 					'reviewer_erased',
 					[

@@ -75,6 +75,66 @@ function cic_rev_account_ok( $uid ) {
 	return $uid > 0 && in_array( cic_user_kind( $uid ), [ 'faculty', 'employer', 'community', 'alumni' ], true ) && 'approved' === cic_user_status( $uid );
 }
 
+/* ---------- Who a Reviewer is ---------- */
+
+/**
+ * PURE. The SQL that finds a person's Reviewer sign-ups (table alias $a): by their account, or by their email (a sign-up made
+ * without an account). Either part is left out when it's empty, so an account alone never matches sign-ups without one.
+ * Returns [ clause, args ] for $wpdb->prepare().
+ */
+function cic_rev_person_where( int $uid, string $email, string $a = 'r' ): array {
+	$parts = [];
+	$args  = [];
+	$email = strtolower( trim( $email ) );
+	if ( $uid > 0 ) {
+		$parts[] = $a . '.user_id = %d';
+		$args[]  = $uid;
+	}
+	if ( '' !== $email ) {
+		$parts[] = $a . '.email = %s';
+		$args[]  = $email;
+	}
+	return $parts ? [ '( ' . implode( ' OR ', $parts ) . ' )', $args ] : [ '0 = 1', [] ];
+}
+
+/** A person's Reviewer sign-ups (by account or email), at one event or all, oldest first. */
+function cic_rev_signups_of( int $uid, string $email, string $event_id = '' ): array {
+	global $wpdb;
+	[ $who, $args ] = cic_rev_person_where( $uid, $email );
+	$t              = cic_rev_tables()['reviewers'];
+	$sql            = "SELECT * FROM $t r WHERE $who" . ( '' !== $event_id ? ' AND r.event_id = %s' : '' ) . ' ORDER BY r.id';
+	if ( '' !== $event_id ) {
+		$args[] = $event_id;
+	}
+	return $args ? (array) $wpdb->get_results( $wpdb->prepare( $sql, $args ), ARRAY_A ) : []; // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own table; the clause is fixed text
+}
+
+/** PURE. Whether $token is a sign-up's private link (no-account Reviewers prove who they are with it). */
+function cic_rev_token_ok( array $r, string $token ): bool {
+	return '' !== (string) $r['token'] && '' !== $token && hash_equals( (string) $r['token'], $token );
+}
+
+/** PURE. Who is acting on a Review Session: its student, else staff, else its Reviewer (by account or token). */
+function cic_rev_actor( array $s, int $uid, bool $staff ): string {
+	if ( $uid > 0 && (int) $s['student_id'] === $uid ) {
+		return 'student';
+	}
+	return $uid > 0 && $staff ? 'staff' : 'reviewer';
+}
+
+/** Whether someone may act on a Review Session: its student, its Reviewer (by account or token), or staff. */
+function cic_rev_session_can( int $sid, int $uid, string $token ): bool {
+	$s = cic_rev_session( $sid );
+	return $s && ( ( $uid > 0 && (int) $s['student_id'] === $uid ) || cic_rev_reviewer_can( (int) $s['reviewer_id'], $uid, $token ) );
+}
+
+/** A Reviewer without an account agrees to the student information terms (their token is the proof); logged. */
+function cic_rev_agree_terms( int $rid ): void {
+	global $wpdb;
+	$wpdb->update( cic_rev_tables()['reviewers'], [ 'terms' => CIC_STUDENT_TERMS_VERSION ], [ 'id' => $rid ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	cic_log( 'student_terms', 0, 'Reviewer #' . $rid . ' (no account) agreed, version ' . CIC_STUDENT_TERMS_VERSION, 0 );
+}
+
 /** The next free Reviewer Room number among the Reviewers on Zoom at an event. */
 function cic_rev_next_room( $event_id ) {
 	global $wpdb;
@@ -226,14 +286,11 @@ function cic_rev_event_slots( array $row ) {
 
 /** The viewer's own sign-up at an event (by account or by the account's email), or null. */
 function cic_rev_mine( $event_id, $uid ) {
-	global $wpdb;
 	$u = get_userdata( $uid );
 	if ( ! $u ) {
 		return null;
 	}
-	$t = cic_rev_tables()['reviewers'];
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
-	$r = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE event_id = %s AND ( user_id = %d OR email = %s ) ORDER BY id LIMIT 1", $event_id, $uid, strtolower( $u->user_email ) ), ARRAY_A );
+	$r = cic_rev_signups_of( (int) $uid, (string) $u->user_email, (string) $event_id )[0] ?? null;
 	if ( ! $r ) {
 		return null;
 	}
@@ -324,7 +381,7 @@ function cic_rev_reviewer_can( $reviewer_id, $uid, $token ) {
 	if ( $uid > 0 && ( user_can( $uid, 'manage_options' ) || (int) $r['user_id'] === (int) $uid || cic_rev_claim( $r, $uid ) ) ) {
 		return true;
 	}
-	return '' !== (string) $r['token'] && '' !== (string) $token && hash_equals( (string) $r['token'], (string) $token );
+	return cic_rev_token_ok( $r, (string) $token );
 }
 
 /** A Reviewer's own link to choose times: the event's page, and for no-account Reviewers the signed parameters. */
@@ -554,16 +611,18 @@ function cic_rev_copy_slots( $reviewer_id ) {
 
 /** The sign-ups a person has made, with their account or its email, as the account's Portfolio reviews tab lists them. */
 function cic_rev_reviewing( $uid ) {
-	global $wpdb;
 	$u = get_userdata( $uid );
 	if ( ! $u ) {
 		return [];
 	}
-	$r = cic_rev_tables()['reviewers'];
-	$e = cic_rev_tables()['events'];
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables
-	$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT r.id, r.event_id, r.status, r.slots FROM $r r JOIN $e e ON e.id = r.event_id WHERE ( r.user_id = %d OR r.email = %s ) ORDER BY e.start_ts", $uid, strtolower( $u->user_email ) ), ARRAY_A );
-	$out  = [];
+	$rows  = cic_rev_signups_of( (int) $uid, (string) $u->user_email );
+	$start = [];
+	foreach ( $rows as $x ) {
+		$ev                      = cic_rev_event( $x['event_id'] );
+		$start[ (int) $x['id'] ] = $ev ? (int) $ev['start_ts'] : 0;
+	}
+	usort( $rows, fn( $a, $b ) => $start[ (int) $a['id'] ] <=> $start[ (int) $b['id'] ] ); // soonest event first
+	$out = [];
 	foreach ( $rows as $x ) {
 		$ev = cic_rev_event( $x['event_id'] );
 		if ( ! $ev ) {
