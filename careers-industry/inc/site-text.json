@@ -2025,6 +2025,10 @@
    "d": "Leave the waitlist"
   },
   {
+   "k": "Review event|None offered",
+   "d": "Reviewers haven’t offered times yet. Join the list and we’ll email you when times open."
+  },
+  {
    "k": "Review event|All taken",
    "d": "Every time is taken right now."
   },
@@ -2175,6 +2179,10 @@
   {
    "k": "Review event|Pending, detail",
    "d": "Once Industry Relations approves it, you can book a review or volunteer to review here."
+  },
+  {
+   "k": "Review event|Inactive, message",
+   "d": "Your account isn’t active for portfolio reviews. Contact Careers staff."
   },
   {
    "k": "Review event|Form, mode",
@@ -2427,6 +2435,10 @@
   {
    "k": "Review event|Pending heading",
    "d": "Waiting for <i>approval</i>"
+  },
+  {
+   "k": "Review event|Inactive heading",
+   "d": "Not <i>active</i>"
   },
   {
    "k": "Review event|Visitor eyebrow",

@@ -227,7 +227,10 @@ function cic_rev_shift( string $event_id ): bool {
 		$ts_s   = cic_rev_tables()['sessions'];
 		$booked = [];
 		foreach ( cic_rev_sessions_of( $event_id ) as $s ) {
-			$to  = $move( $s['slot_ts'] );
+			$to = $move( $s['slot_ts'] );
+			if ( $to === (int) $s['slot_ts'] ) {
+				continue; // only the event's end moved: this session's time is the same, so nobody is told
+			}
 			$set = [ 'slot_ts' => $to ];
 			if ( $day( $to ) !== $day( $s['slot_ts'] ) ) {
 				$set['reminded'] = 0; // another day: the day-before reminder is still to come

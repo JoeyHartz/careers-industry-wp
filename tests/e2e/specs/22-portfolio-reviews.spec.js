@@ -147,6 +147,10 @@ test.describe('A Review Event page is laid out for who is looking', () => {
     try {
       await expect(u.page.locator('#view h2', { hasText: 'Book your review' })).toBeVisible();
       await expect(u.page.locator('#rev-box .rev-reviewers h3')).toContainText('best match first');
+      // nothing offered yet is not "every time is taken"
+      await expect(u.page.locator('#rev-box .rev-full')).toContainText('Reviewers haven’t offered times yet');
+      await expect(u.page.locator('#rev-box')).not.toContainText('Every time is taken');
+      await expect(u.page.locator('#rev-box .rev-wait')).toBeVisible();
       await expect(u.page.locator('.rev-volunteer, #rev-form, .rev-avail')).toHaveCount(0);
       await expect(u.page.locator('#view')).not.toContainText(/volunteer/i);
       await expect(u.page.locator('#view .steps')).toContainText('Choose a reviewer and a time');
@@ -205,7 +209,47 @@ test.describe('A Review Event page is laid out for who is looking', () => {
       await p.goto(ev.url);
       await expect(p.locator('#rev-box')).toContainText('Your account is waiting for approval');
       await expect(p.locator('#rev-book, .rev-volunteer, .rev-filter, #rev-form')).toHaveCount(0);
+      // a declined or suspended account is told something else
+      await p.unroute('**' + ev.url);
+      await p.route('**' + ev.url, async (route) => {
+        const res = await route.fetch();
+        await route.fulfill({ response: res, body: (await res.text()).replace('"kind":"student","status":"approved"', '"kind":"student","status":"suspended"') });
+      });
+      await p.goto(ev.url);
+      await expect(p.locator('#rev-box')).toContainText('isn’t active for portfolio reviews');
+      await expect(p.locator('#rev-box')).not.toContainText('waiting for approval');
     } finally {
+      await ctx.close();
+    }
+  });
+});
+
+test.describe('Old generic sign-ups for Review Events', () => {
+  test('a one-time cleanup removes them silently and leaves other events alone', async ({ request, browser, baseURL }) => {
+    const list = await (await request.get('/wp-json/ci/v1/events')).json();
+    const night = list.find((e) => e.page === 'reviews' && /Portfolio Review Night/.test(e.t));
+    const other = list.find((e) => e.page !== 'reviews' && e.signup);
+    expect(night && other).toBeTruthy();
+    const seed = async (e) => expect((await request.post('/wp-json/ci-e2e/v1/signup-seed', { data: { login: 'student2', key: e.id, ts: e.ts, title: e.t } })).ok()).toBeTruthy();
+    const ctx = await browser.newContext({ baseURL });
+    const page = await ctx.newPage();
+    try {
+      await login(page, 'student2');
+      const h = { 'X-WP-Nonce': await nonceOf(page) };
+      const mine = async () => ((await (await page.request.get('/wp-json/ci/v1/me', { headers: h })).json()).signups || []).map((x) => x.key + ':' + x.ts);
+      await seed(other);
+      await seed(night);
+      expect(await mine()).toEqual(expect.arrayContaining([night.id + ':' + night.ts, other.id + ':' + other.ts]));
+      await clearMail(request);
+      await runCron(request, 'cic_ev_refresh');
+      await runCron(request, 'cic_rev_hourly');
+      await runCron(request, 'cic_acct_mailq');
+      const after = await mine();
+      expect(after).not.toContain(night.id + ':' + night.ts);
+      expect(after).toContain(other.id + ':' + other.ts);
+      expect((await mail(request)).filter((x) => x.to.includes('student2@illinois.edu')), 'silent').toHaveLength(0);
+    } finally {
+      await page.request.post('/wp-json/ci/v1/signups', { headers: { 'X-WP-Nonce': await nonceOf(page) }, data: { key: other.id, ts: other.ts, cancel: true } });
       await ctx.close();
     }
   });
@@ -252,7 +296,7 @@ test.describe('Review Event pages on a converted Reviews page', () => {
 async function nightEvent(page, request) {
   const slug = await firstSlug(page);
   const pub = await (await request.get('/wp-json/ci/v1/reviews/' + slug)).json();
-  return { slug, id: pub.id, start: pub.start, url: LIST + slug + '/', route: '/wp-json/ci/v1/reviews/' + pub.id + '/reviewers' };
+  return { slug, id: pub.id, start: pub.start, end: pub.end, url: LIST + slug + '/', route: '/wp-json/ci/v1/reviews/' + pub.id + '/reviewers' };
 }
 
 test.describe('Reviewers', () => {
@@ -1373,6 +1417,32 @@ test.describe('Staff', () => {
       expect(Math.max(...m2.map(seq))).toBe(first + 1);
     } finally {
       await shift(false);
+      await sync();
+      await stu.ctx.close();
+    }
+  });
+
+  test('a calendar change to only the end time tells no one and moves no session', async ({ page, request, browser, baseURL }) => {
+    const stu = await who(browser, baseURL, 'student');
+    const sessions = async () => (await (await stu.page.request.get(REST + 'reviews/' + ev.slug, { headers: stu.h })).json()).sessions;
+    const fixture = async (end) => expect((await request.post('/wp-json/ci-e2e/v1/shift-review', { data: { on: false, end } })).ok()).toBeTruthy();
+    const sync = async () => { await runCron(request, 'cic_ev_refresh'); await runCron(request, 'cic_rev_hourly'); };
+    try {
+      const before = (await sessions())[0].ts;
+      await clearMail(request);
+      await fixture(30);
+      await sync();
+      await sync();
+      await runCron(request, 'cic_acct_mailq');
+      expect((await (await request.get(REST + 'reviews/' + ev.slug)).json()).end - ev.end, 'the page shows the new end').toBe(1800);
+      expect((await sessions())[0].ts).toBe(before);
+      const all = await mail(request);
+      expect(all.filter((x) => /student@illinois\.edu|reviewer@illinois\.edu/.test(x.to) && /moved|booked/i.test(x.subject)), 'no one is emailed').toHaveLength(0);
+      const alerts = all.filter((x) => /staff alert/i.test(x.subject) && x.message.includes('Portfolio Review Night'));
+      expect(alerts).toHaveLength(1);
+      expect(asText(alerts[0])).toMatch(/end time/i);
+    } finally {
+      await fixture(0);
       await sync();
       await stu.ctx.close();
     }

@@ -41,7 +41,8 @@ function ci_e2e_events_ics() {
 		if ( 'e2e-review' === $uid ) {
 			$d += (int) get_option( 'ci_e2e_shift_days' ); // ...or to another day
 		}
-		$o .= "BEGIN:VEVENT\r\nUID:{$uid}@e2e\r\nSUMMARY:{$t}\r\nDTSTART:" . ci_e2e_ics_time( $d, $h, $m ) . "\r\nDTEND:" . ci_e2e_ics_time( $d, $h + 2, $m ) . "\r\nLOCATION:" . str_replace( ',', '\\,', $loc ) . "\r\nDESCRIPTION:{$desc}\r\nURL:https://calendars.illinois.edu/detail/8214?eventId={$uid}\r\n" . ( $cats ? "CATEGORIES:{$cats}\r\n" : '' ) . ( $rrule ? "RRULE:{$rrule}\r\n" : '' ) . "END:VEVENT\r\n";
+		$e = ( 'e2e-review' === $uid ) ? (int) get_option( 'ci_e2e_end_extra' ) : 0; // ...or only its end time moved
+		$o .= "BEGIN:VEVENT\r\nUID:{$uid}@e2e\r\nSUMMARY:{$t}\r\nDTSTART:" . ci_e2e_ics_time( $d, $h, $m ) . "\r\nDTEND:" . ci_e2e_ics_time( $d, $h + 2, $m + $e ) . "\r\nLOCATION:" . str_replace( ',', '\\,', $loc ) . "\r\nDESCRIPTION:{$desc}\r\nURL:https://calendars.illinois.edu/detail/8214?eventId={$uid}\r\n" . ( $cats ? "CATEGORIES:{$cats}\r\n" : '' ) . ( $rrule ? "RRULE:{$rrule}\r\n" : '' ) . "END:VEVENT\r\n";
 	}
 	return $o . "END:VCALENDAR\r\n";
 }
@@ -589,7 +590,25 @@ add_action(
 				'callback'            => function ( WP_REST_Request $r ) {
 					update_option( 'ci_e2e_shift_review', $r['on'] ? 1 : 0 );
 					update_option( 'ci_e2e_shift_days', (int) $r['days'] );
+					update_option( 'ci_e2e_end_extra', (int) $r['end'] );
 					return new WP_REST_Response( [ 'on' => (bool) $r['on'], 'days' => (int) $r['days'] ] );
+				},
+			]
+		);
+		// Seed a generic event sign-up for a student (as the old "Sign up" button made) and re-arm the one-time cleanup.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/signup-seed',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$u   = get_user_by( 'login', (string) $r['login'] );
+					$now = current_time( 'mysql' );
+					$wpdb->insert( cic_acct_tables()['signups'], [ 'event_key' => (string) $r['key'], 'event_ts' => (int) $r['ts'], 'event_title' => (string) $r['title'], 'event_when' => 'Soon', 'event_loc' => 'Room', 'user_id' => (int) $u->ID, 'status' => 'confirmed', 'created' => $now, 'updated' => $now ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					delete_option( 'cic_rev_signup_cleanup_v' );
+					return new WP_REST_Response( [ 'ok' => true ] );
 				},
 			]
 		);

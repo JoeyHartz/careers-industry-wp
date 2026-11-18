@@ -19,6 +19,7 @@
   function roleOf() {
     var me = A.ME;
     if (!me) return TOK ? 'reviewer' : 'visitor';
+    if (me.status === 'declined' || me.status === 'suspended' || me.status === 'removed') return 'inactive';
     if (me.status !== 'approved') return 'pending';
     return me.kind === 'student' ? 'student' : 'reviewer';
   }
@@ -89,10 +90,10 @@
       var now = Date.now() / 1000;
       h += '<p class="small rev-closed">' + (now < (w.book_open || 0) ? T('Review event|Booking opens', 'Booking opens') + ' ' + esc(day(w.book_open)) + '.' : T('Review event|Booking closed', 'Booking for this event has closed.')) + '</p>';
     }
-    if (b.open && b.full && held < (b.per || 1)) { // every time is taken: offer the waitlist
+    if (b.open && (b.full || b.none) && held < (b.per || 1)) { // every time is taken, or none offered yet: offer the waitlist
       h += b.waiting
         ? '<div class="rev-waiting" role="status"><p><b>' + T('Review event|On waitlist', 'You’re on the waitlist.') + '</b> ' + T('Review event|Waitlist email', 'We’ll email you when a time opens.') + '</p><button class="link rev-wait-leave" type="button" data-action="rev-wait-leave">' + T('Review event|Leave waitlist', 'Leave the waitlist') + '</button><p class="err rev-werr" aria-live="polite"></p></div>'
-        : '<div class="rev-full"><p>' + T('Review event|All taken', 'Every time is taken right now.') + '</p><button class="btn rev-wait" type="button" data-action="rev-wait">' + T('Review event|Join waitlist', 'Join the waitlist') + '</button><p class="err rev-werr" aria-live="polite"></p></div>';
+        : '<div class="rev-full"><p>' + (b.none ? T('Review event|None offered', 'Reviewers haven’t offered times yet. Join the list and we’ll email you when times open.') : T('Review event|All taken', 'Every time is taken right now.')) + '</p><button class="btn rev-wait" type="button" data-action="rev-wait">' + T('Review event|Join waitlist', 'Join the waitlist') + '</button><p class="err rev-werr" aria-live="polite"></p></div>';
     }
     var areas = r.areas || [];
     if (areas.length) h += '<div class="rev-filter" role="group" aria-label="' + T('Review event|Filter label', 'Filter by area') + '"><p class="small"><b>' + T('Review event|Filter heading', 'What do you want feedback on?') + '</b></p>' +
@@ -178,6 +179,7 @@
     var role = roleOf();
     if (role === 'student') return studentBoxHtml();
     if (role === 'pending') return '<div class="rev-mine"><p><b>' + T('Review event|Pending, message', 'Your account is waiting for approval.') + '</b></p><p class="small">' + T('Review event|Pending, detail', 'Once Industry Relations approves it, you can book a review or volunteer to review here.') + '</p></div>';
+    if (role === 'inactive') return '<div class="rev-mine"><p><b>' + T('Review event|Inactive, message', 'Your account isn’t active for portfolio reviews. Contact Careers staff.') + '</b></p></div>';
     if (role === 'visitor') return visitorBoxHtml();
     return reviewerBoxHtml();
   }
@@ -426,6 +428,7 @@
     var box = '<div id="sec-book"></div><div id="rev-box" aria-live="polite">' + peopleHtml() + '</div>';
     var action = role === 'student' ? split(T('Review event|Student eyebrow', 'Book a review'), T('Review event|Student heading', 'Book your <i>review</i>'), '<p class="muted">' + T('Review event|Student intro', 'Pick what you want feedback on, then a reviewer and a time.') + '</p>' + box)
       : role === 'pending' ? split(T('Review event|Pending eyebrow', 'Your account'), T('Review event|Pending heading', 'Waiting for <i>approval</i>'), box)
+      : role === 'inactive' ? split(T('Review event|Pending eyebrow', 'Your account'), T('Review event|Inactive heading', 'Not <i>active</i>'), box)
       : role === 'visitor' ? split(T('Review event|Visitor eyebrow', 'Take part'), T('Review event|Visitor heading', 'Book or <i>volunteer</i>'), box)
       : split(T('Review event|Reviewers eyebrow', 'Reviewers'), T('Review event|Reviewers heading, big', 'Review <i>portfolios</i>'), '<p class="muted">' + T('Review event|Reviewers intro', 'Designers, partners and alumni give students feedback on their portfolios.') + '</p>' + box);
     return head + action +

@@ -834,6 +834,10 @@ add_action(
 			$now = cic_rev_time( $row );
 			$day = wp_date( 'D, M j', (int) $row['start_ts'], cic_ev_tz() );
 			$n   = (int) ( $info['booked'] ?? 0 );
+			if ( (int) $info['start_ts'] === (int) $row['start_ts'] ) {
+				cic_rev_staff_alert( $row, 'The calendar changed this event’s end time: it now ends at ' . $now . ' (it was ' . $was . '). Every session starts when it did, so no one was emailed. Nothing for you to do.' );
+				return;
+			}
 			cic_rev_staff_alert( $row, 'This event moved to ' . $day . ' · ' . $now . ' (it was ' . $was . ') to match the calendar. Availability and booked reviews moved with it, and everyone booked was emailed an updated invite' . ( $n ? ' (' . $n . ' ' . ( 1 === $n ? 'review' : 'reviews' ) . ')' : ' (no one was booked)' ) . '. Nothing for you to do.' );
 		} elseif ( 'moved' === $kind ) {
 			$was = cic_rev_time( $row );
