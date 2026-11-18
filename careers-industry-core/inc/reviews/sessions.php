@@ -74,15 +74,17 @@ function cic_rev_rank( array $reviewers, array $areas ): array {
  * Whether a student may book a Slot. Returns '' when it is fine, otherwise the first rule broken: not_open, closed,
  * reviewer, slot, taken, limit, overlap, portfolio, note.
  *
- * @param array $ctx now, windows, slot, len_min, reviewer (status, slots), taken, mine, per_student, has_portfolio, note.
+ * @param array $ctx now, windows, slot, len_min, reviewer (status, slots), taken, mine, per_student, has_portfolio, note, and
+ *                   optionally staff (true for a booking made by staff: it skips not_open, closed, limit, portfolio and note).
  * @return string
  */
 function cic_rev_book_check( array $ctx ): string {
-	$slot = (int) $ctx['slot'];
-	if ( $ctx['now'] < $ctx['windows']['book_open'] ) {
+	$slot  = (int) $ctx['slot'];
+	$staff = ! empty( $ctx['staff'] ); // a booking made by staff (a walk-in): the student's own rules don't apply
+	if ( ! $staff && $ctx['now'] < $ctx['windows']['book_open'] ) {
 		return 'not_open';
 	}
-	if ( $ctx['now'] > $ctx['windows']['close'] ) {
+	if ( ! $staff && $ctx['now'] > $ctx['windows']['close'] ) {
 		return 'closed';
 	}
 	if ( 'approved' !== $ctx['reviewer']['status'] ) {
@@ -94,7 +96,7 @@ function cic_rev_book_check( array $ctx ): string {
 	if ( in_array( $slot, array_map( 'intval', $ctx['taken'] ), true ) ) {
 		return 'taken';
 	}
-	if ( count( $ctx['mine'] ) >= (int) $ctx['per_student'] ) {
+	if ( ! $staff && count( $ctx['mine'] ) >= (int) $ctx['per_student'] ) {
 		return 'limit';
 	}
 	foreach ( $ctx['mine'] as $m ) {
@@ -102,10 +104,10 @@ function cic_rev_book_check( array $ctx ): string {
 			return 'overlap';
 		}
 	}
-	if ( empty( $ctx['has_portfolio'] ) ) {
+	if ( ! $staff && empty( $ctx['has_portfolio'] ) ) {
 		return 'portfolio';
 	}
-	if ( '' === trim( (string) $ctx['note'] ) ) {
+	if ( ! $staff && '' === trim( (string) $ctx['note'] ) ) {
 		return 'note';
 	}
 	return '';
@@ -198,8 +200,12 @@ function cic_rev_is_student( $uid ) {
  * Book a Slot for a student. $share is [ areas, note, url, pdf ]. It holds the event's lock (the same one Reviewers' times
  * are saved under), rebuilds every fact from the database inside it and checks the rules, so two students clicking the same
  * Slot at once get exactly one booking, and a Slot just unticked can't be booked. Returns the Review Session's ID.
+ *
+ * $staff is for staff adding a student (a walk-in): it skips the opening and closing times, the limit per student and the
+ * portfolio and note, never that the Reviewer is approved, the Slot is offered and free, and the student isn't already
+ * booked at that time.
  */
-function cic_rev_book( int $student_id, int $reviewer_id, int $slot_ts, array $share ) {
+function cic_rev_book( int $student_id, int $reviewer_id, int $slot_ts, array $share, bool $staff = false ) {
 	global $wpdb;
 	if ( ! cic_rev_is_student( $student_id ) ) {
 		return new WP_Error( 'cic_rev_forbidden', 'Only approved students can book a review.', [ 'status' => 403 ] );
@@ -209,6 +215,12 @@ function cic_rev_book( int $student_id, int $reviewer_id, int $slot_ts, array $s
 		return new WP_Error( 'cic_rev_none', 'No such reviewer.', [ 'status' => 404 ] );
 	}
 	[ $clean, $errors ] = cic_rev_share_clean( $student_id, $share );
+	if ( $staff ) {
+		unset( $errors['portfolio'] ); // a walk-in needs neither a portfolio nor a note
+		if ( '' === $clean['note'] ) {
+			unset( $errors['note'] );
+		}
+	}
 	if ( $errors ) {
 		return cic_bad( reset( $errors ), $errors );
 	}
@@ -237,6 +249,7 @@ function cic_rev_book( int $student_id, int $reviewer_id, int $slot_ts, array $s
 			'per_student'   => max( 1, (int) $set['per_student'] ),
 			'has_portfolio' => $clean['pdf'] || '' !== $clean['url'],
 			'note'          => $clean['note'],
+			'staff'         => $staff,
 		];
 		$code = cic_rev_book_check( $ctx );
 		if ( '' !== $code ) {
@@ -591,6 +604,14 @@ function cic_rev_where_page( array $reviewer, array $row ) {
 	return '' !== trim( (string) $row['loc'] ) ? $row['loc'] : 'In person';
 }
 
+/**
+ * The Event Zoom Link, for a person's own Review Session on Zoom (the signed-in account pages, in answers that are never
+ * cached). '' for an in-person session or while staff haven't added the link. Never part of a public page or the public API.
+ */
+function cic_rev_zoom_for( array $reviewer, array $row ): string {
+	return 'zoom' === $reviewer['mode'] ? trim( (string) $row['zoom'] ) : '';
+}
+
 /** A student's own booked Review Sessions (all events, or one), soonest first, for the account's Portfolio reviews tab and the event page. */
 function cic_rev_student_sessions( $uid, $event_id = '' ) {
 	global $wpdb;
@@ -631,6 +652,7 @@ function cic_rev_student_sessions( $uid, $event_id = '' ) {
 			'ts'        => (int) $s['slot_ts'],
 			'when'      => cic_rev_slot_label( $s['slot_ts'] ),
 			'where'     => cic_rev_where_page( $rv, $row ),
+			'zoom'      => $gone || (int) $s['slot_ts'] + $len < $now ? '' : cic_rev_zoom_for( $rv, $row ),
 			'areas'     => array_values( (array) json_decode( (string) $s['areas'], true ) ),
 			'note'      => $s['note'],
 			'url'       => $s['url'],
@@ -654,6 +676,7 @@ function cic_rev_reviewer_sessions( array $r ) {
 	$rows  = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE reviewer_id = %d AND status = 'booked' ORDER BY slot_ts", $r['id'] ), ARRAY_A );
 	$out   = [];
 	$uid   = (int) $r['user_id'];
+	$ev    = $uid > 0 ? cic_rev_event( $r['event_id'] ) : null; // the Event Zoom Link is shown to a Reviewer with an account, in their signed-in data
 	$terms = $uid > 0 && function_exists( 'cic_student_terms_ok' ) && cic_student_terms_ok( $uid );
 	$now   = time();
 	foreach ( $rows as $s ) {
@@ -675,8 +698,88 @@ function cic_rev_reviewer_sessions( array $r ) {
 			'url'       => $s['url'],
 			'portfolio' => $link,
 			'needTerms' => $open && $uid > 0 && ! $terms,
+			'zoom'      => $ev && 'approved' === $r['status'] ? cic_rev_zoom_for( $r, $ev ) : '',
 			'canCancel' => $now < (int) $s['slot_ts'],
 		];
 	}
 	return $out;
+}
+
+/**
+ * Staff move a booked Review Session to another offered, free cell of the Reviewers × Slots grid (another time, or another
+ * Reviewer). It holds the event's lock, like booking, and checks again inside it that the Reviewer is approved, the Slot is
+ * offered and free, and the student isn't already booked at that time. Fires cic_rev_moved with the session's old Reviewer and
+ * Slot. Returns true, or a WP_Error.
+ */
+function cic_rev_move( int $sid, int $reviewer_id, int $slot_ts ) {
+	global $wpdb;
+	$s = cic_rev_session( $sid );
+	if ( ! $s || 'booked' !== $s['status'] ) {
+		return new WP_Error( 'cic_rev_none', 'No such review.', [ 'status' => 404 ] );
+	}
+	$lock = 'rev_book_' . $s['event_id'];
+	if ( ! cic_lock( $lock, 10 ) ) {
+		return new WP_Error( 'cic_rev_busy', 'Someone else is changing this event right now. Please try again in a moment.', [ 'status' => 503 ] );
+	}
+	try {
+		$s   = cic_rev_session( $sid ); // from here on, only what the database says now
+		$r   = cic_rev_reviewer( $reviewer_id );
+		$row = $s ? cic_rev_event( $s['event_id'] ) : null;
+		if ( ! $s || 'booked' !== $s['status'] || ! $row ) {
+			return cic_bad( 'This review is already cancelled.' );
+		}
+		if ( 'active' !== $row['status'] ) {
+			return cic_bad( 'This event isn’t taking changes until its alert is dealt with.' );
+		}
+		if ( ! $r || $r['event_id'] !== $s['event_id'] ) {
+			return cic_bad( 'That reviewer isn’t at this event.' );
+		}
+		if ( (int) $s['reviewer_id'] === $reviewer_id && (int) $s['slot_ts'] === $slot_ts ) {
+			return cic_bad( 'Pick a different time.' );
+		}
+		$mine = cic_rev_student_slots( (int) $s['student_id'], $s['event_id'] );
+		$own  = array_search( (int) $s['slot_ts'], $mine, true ); // this session's own time doesn't count against it
+		if ( false !== $own ) {
+			unset( $mine[ $own ] );
+		}
+		$code = cic_rev_book_check(
+			[
+				'now'           => time(),
+				'windows'       => [
+					'book_open' => 0,
+					'close'     => PHP_INT_MAX,
+				],
+				'slot'          => $slot_ts,
+				'len_min'       => max( 1, (int) $row['settings']['len'] ),
+				'reviewer'      => [
+					'status' => $r['status'],
+					'slots'  => cic_rev_offered( $r ),
+				],
+				'taken'         => cic_rev_booked( $reviewer_id ),
+				'mine'          => array_values( $mine ),
+				'per_student'   => 99,
+				'has_portfolio' => true,
+				'note'          => 'x',
+				'staff'         => true,
+			]
+		);
+		if ( '' !== $code ) {
+			return cic_bad( cic_rev_book_message( $code ) );
+		}
+		$old_day = wp_date( 'Y-m-d', (int) $s['slot_ts'], cic_ev_tz() );
+		$set     = [
+			'reviewer_id' => $reviewer_id,
+			'slot_ts'     => $slot_ts,
+			'updated'     => current_time( 'mysql', true ),
+		];
+		if ( wp_date( 'Y-m-d', $slot_ts, cic_ev_tz() ) !== $old_day ) {
+			$set['reminded'] = 0; // another day: the day-before reminder is still to come
+		}
+		$wpdb->update( cic_rev_tables()['sessions'], $set, [ 'id' => $sid ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	} finally {
+		cic_unlock( $lock );
+	}
+	cic_log( 'rev_move', (int) $s['student_id'], 'Review Session #' . $sid . ' moved' );
+	do_action( 'cic_rev_moved', $sid, (int) $s['reviewer_id'], (int) $s['slot_ts'] );
+	return true;
 }

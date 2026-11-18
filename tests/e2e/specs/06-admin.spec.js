@@ -7,7 +7,10 @@ const SCREENS = [
   'admin.php?page=cic-accounts',
   'admin.php?page=cic-advising',
   'admin.php?page=cic-events',
+  'admin.php?page=cic-events&tab=reviews',
   'admin.php?page=cic-reports',
+  'admin.php?page=cic-settings&tab=review-areas',
+  'admin.php?page=cic-settings&tab=review-survey',
   'admin.php?page=cic-settings',
   'admin.php?page=cic-content',
   'themes.php?page=ci-snapshots',
@@ -39,4 +42,16 @@ test('the admin screens’ tabs open too', async ({ page }) => {
       await expect(page.locator('body'), href).not.toContainText(/critical error|Fatal error/i);
     }
   }
+});
+
+test('the Portfolio reviews tabs are listed, with no PHP errors', async ({ page, request }) => {
+  await login(page, 'admin');
+  await page.goto('/wp-admin/admin.php?page=cic-events');
+  await expect(page.locator('.nav-tab-wrapper a.nav-tab', { hasText: 'Portfolio reviews' })).toBeVisible();
+  await page.goto('/wp-admin/admin.php?page=cic-settings');
+  await expect(page.locator('.nav-tab-wrapper a.nav-tab', { hasText: 'Expertise Areas' })).toBeVisible();
+  await expect(page.locator('.nav-tab-wrapper a.nav-tab', { hasText: 'Session Survey' })).toBeVisible();
+  await page.goto('/wp-admin/admin.php?page=cic-events&tab=reviews');
+  await expect(page.locator('#rev-events')).toBeVisible();
+  expect(await ourPhpErrors(request)).toEqual([]);
 });

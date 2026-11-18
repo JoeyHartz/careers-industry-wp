@@ -223,7 +223,7 @@ test.describe('Reviewers', () => {
 
   test('sign-up is closed in the last 24 hours', async ({ page, request }) => {
     const ev = await nightEvent(page, request);
-    const shift = async (hours) => expect((await request.post('/wp-json/ci-e2e/v1/rev-shift/' + ev.id, { data: { hours } })).ok()).toBeTruthy();
+    const shift = async (hours, start) => expect((await request.post('/wp-json/ci-e2e/v1/rev-shift/' + ev.id, { data: { hours, start } })).ok()).toBeTruthy();
     try {
       await shift(12);
       const r = await request.post(ev.route, { data: { name: 'Late Lou', email: 'late.' + Date.now() + '@example.com', areas: ['Motion'] } });
@@ -232,7 +232,7 @@ test.describe('Reviewers', () => {
       await page.goto(ev.url);
       await expect(page.locator('.rev-volunteer')).toHaveCount(0);
     } finally {
-      await shift((ev.start - Date.now() / 1000 + 2) / 3600); // +2s: the server rounds down to a whole second, and 4:59:59 would show as 4:59 pm
+      await shift(0, ev.start); // exactly where it was: the calendar still shows this time, so the event isn't flagged as moved
     }
   });
 
@@ -873,3 +873,369 @@ test.describe('Emails', () => {
     }
   });
 });
+
+// ---- Staff: Events › Portfolio reviews ----
+
+test.describe('Staff', () => {
+  test.describe.configure({ mode: 'serial' });
+  test.beforeEach(async ({ request }) => { await request.delete('/wp-json/ci-e2e/v1/limits'); });
+  const ADMIN = '/wp-admin/admin.php?page=cic-events&tab=reviews';
+  const asText = (m) => m.message.replace(/<[^>]+>/g, ' ').replace(/&#0?39;|&#8217;/g, "'").replace(/&amp;/g, '&');
+  const invite = (m, method) => (m.attachments || []).find((a) => /\.ics$/.test(a.name) && a.content.includes('METHOD:' + method));
+  const subjectCount = async (request, re, to) => (await mail(request)).filter((x) => re.test(x.subject) && x.to.includes(to)).length;
+  const LINK = 'https://example.com/portfolio';
+  const LINKZ = 'https://illinois.zoom.us/j/999';
+  let ev, rae, sid, walkSid;
+
+  /** A signed-in person in a context of their own, with the REST nonce. */
+  async function who(browser, baseURL, name) {
+    const ctx = await browser.newContext({ baseURL });
+    const page = await ctx.newPage();
+    await login(page, name);
+    return { ctx, page, h: { 'X-WP-Nonce': await nonceOf(page) } };
+  }
+  /** The first date of the virtual series: its public details. */
+  async function virtualEvent(page, request) {
+    await page.goto(LIST);
+    const href = await subLinks(page).evaluateAll((as) => as.map((a) => a.getAttribute('href')).find((h) => /virtual-portfolio-reviews/.test(h)));
+    const slug = href.replace(/\/$/, '').split('/').pop();
+    const pub = await (await request.get(REST + 'reviews/' + slug)).json();
+    return { slug, id: pub.id, url: LIST + slug + '/' };
+  }
+  /** The staff screen for one Review Event. */
+  const screen = (e) => ADMIN + '&ev=' + e.id;
+  /** The Slot cell of a Reviewer and a time in the grid. */
+  const cell = (page, reviewer, time) => page.locator('#rev-grid tbody tr').filter({ has: page.locator('th', { hasText: reviewer }) }).locator('td[data-label="' + time + '"]');
+
+  test('the list shows each upcoming Review Event with its counts', async ({ page, request }) => {
+    ev = await nightEvent(page, request);
+    await login(page, 'admin');
+    await page.goto(ADMIN);
+    const row = page.locator('#rev-events tbody tr', { hasText: 'Portfolio Review Night' });
+    await expect(row).toContainText('In person');
+    await expect(row).toContainText(/\d+ approved/);
+    await expect(row.locator('a', { hasText: 'Open' })).toHaveAttribute('href', new RegExp('ev=' + ev.id));
+    await expect(page.locator('#rev-events tbody tr', { hasText: 'Virtual Portfolio Reviews' })).toHaveCount(2);
+    // only Administrators
+    expect((await request.get(ADMIN)).url()).toMatch(/wp-login/);
+  });
+
+  test('staff approve a reviewer and the student can book them', async ({ page, browser, baseURL }) => {
+    await login(page, 'admin');
+    await page.goto(ADMIN);
+    await page.locator('#rev-events tbody tr', { hasText: 'Portfolio Review Night' }).locator('a', { hasText: 'Open' }).click();
+    await expect(page).toHaveURL(new RegExp('ev=' + ev.id));
+    const pat = page.locator('#rev-reviewers tbody tr', { hasText: 'Pat' });
+    await expect(pat).toContainText('Waiting');
+    await pat.getByRole('button', { name: 'Approve' }).click();
+    await expect(page.locator('.notice-success')).toContainText('Approved');
+    await expect(page.locator('#rev-reviewers tbody tr', { hasText: 'Pat' })).toContainText('Approved');
+    // the student sees Pat's card
+    const s = await who(browser, baseURL, 'student');
+    try {
+      await s.page.goto(ev.url);
+      await expect(s.page.locator('.rev-reviewers')).toContainText('Pat');
+    } finally {
+      await s.ctx.close();
+    }
+  });
+
+  test('a Reviewer’s mode, room and table are set on the screen', async ({ page, request }) => {
+    rae = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=reviewer@illinois.edu&event=' + ev.id)).json()).id;
+    await login(page, 'admin');
+    await page.goto(screen(ev));
+    const row = page.locator('#rev-reviewers tbody tr', { hasText: 'Rae Viewer' });
+    await row.locator('input[name=tbl]').fill('Table 4');
+    await row.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('.notice-success')).toContainText('Saved');
+    await expect(page.locator('#rev-reviewers tbody tr', { hasText: 'Rae Viewer' }).locator('input[name=tbl]')).toHaveValue('Table 4');
+    // a nonce is required: a forged post is refused
+    const bad = await page.request.post(screen(ev), { form: { cic_rev_do: 'reviewer', rid: String(rae), tbl: 'x' } });
+    expect(bad.status()).toBe(403);
+    await page.goto(screen(ev));
+    await expect(page.locator('#rev-reviewers tbody tr', { hasText: 'Rae Viewer' }).locator('input[name=tbl]')).toHaveValue('Table 4');
+  });
+
+  test('staff set the Zoom link and everyone virtual is told, with an updated invite', async ({ page, request, browser, baseURL }) => {
+    const vev = await virtualEvent(page, request);
+    const rea = await who(browser, baseURL, 'reviewer');
+    const stu = await who(browser, baseURL, 'student3');
+    try {
+      const rid = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=reviewer@illinois.edu&event=' + vev.id)).json()).id;
+      const mineR = (await (await rea.page.request.get(REST + 'reviews/reviewer/' + rid, { headers: rea.h })).json()).mine;
+      const slot = mineR.grid[0].ts;
+      expect((await rea.page.request.patch(REST + 'reviews/reviewer/' + rid, { headers: rea.h, data: { slots: [slot] } })).status()).toBe(200);
+      const b = await stu.page.request.post(REST + 'reviews/' + vev.id + '/book', { headers: stu.h, data: share({ reviewer: rid, slot, pdf: false, url: LINK, areas: ['Motion'] }) });
+      expect(b.status(), JSON.stringify(await b.json())).toBe(200);
+      const vsid = (await b.json()).id;
+      await login(page, 'admin');
+      await page.goto(screen(vev));
+      // clearing the link tells no one
+      await page.fill('#rev-zoom', '');
+      await page.getByRole('button', { name: 'Save settings' }).click();
+      await expect(page.locator('.notice-success')).toContainText('Saved');
+      await expect(page.locator('#rev-zoom')).toHaveValue('');
+      await clearMail(request);
+      await runCron(request, 'cic_acct_mailq');
+      expect(await subjectCount(request, /zoom link/i, 'student3@illinois.edu')).toBe(0);
+      // a link that isn't https is refused
+      await page.fill('#rev-zoom', 'http://illinois.zoom.us/j/1');
+      await page.getByRole('button', { name: 'Save settings' }).click();
+      await expect(page.locator('.notice-error')).toContainText('https');
+      // the real link
+      await page.fill('#rev-zoom', LINKZ);
+      await page.getByRole('button', { name: 'Save settings' }).click();
+      await expect(page.locator('.notice-success')).toContainText('Saved');
+      await expect(page.locator('#rev-zoom')).toHaveValue(LINKZ);
+      await runCron(request, 'cic_acct_mailq');
+      for (const to of ['student3@illinois.edu', 'reviewer@illinois.edu']) {
+        const m = await waitForMail(request, (x) => x.to.includes(to) && /zoom link/i.test(x.subject));
+        expect(asText(m)).toContain('j/999');
+        expect(asText(m)).toContain('Reviewer Room 1');
+        const inv = invite(m, 'REQUEST');
+        expect(inv, 'an updated invite for ' + to).toBeTruthy();
+        expect(inv.content).toContain('UID:rev-' + vsid + '@');
+        expect(inv.content).toContain('j/999');
+      }
+      // staff can open the Event Zoom Link's own page on the account, for the people in the session only
+      await stu.page.goto('/account/#reviews');
+      await stu.page.reload();
+      await expect(stu.page.locator('#ac-body a[href="' + LINKZ + '"]')).toBeVisible();
+      await rea.page.goto('/account/#reviews');
+      await rea.page.reload();
+      await expect(rea.page.locator('#ac-body a[href="' + LINKZ + '"]')).toBeVisible();
+      const mine = await stu.page.request.get('/wp-json/ci/v1/me', { headers: stu.h });
+      expect(mine.headers()['cache-control']).toContain('no-store');
+      // never on the public page or the public API
+      expect(JSON.stringify(await (await request.get(REST + 'reviews/' + vev.slug)).json())).not.toContain('j/999');
+      expect(await (await request.get(vev.url)).text()).not.toContain('j/999');
+      // staff cancel it so later tests start clean: the student is told, with a cancellation
+      await clearMail(request);
+      await page.goto(screen(vev));
+      page.once('dialog', (d) => d.accept());
+      await page.locator('#rev-grid').getByRole('button', { name: 'Cancel' }).first().click();
+      await expect(page.locator('.notice-success')).toContainText('cancelled');
+      await runCron(request, 'cic_acct_mailq');
+      const c = await waitForMail(request, (x) => x.to.includes('student3@illinois.edu') && /cancel/i.test(x.subject));
+      expect(asText(c)).toContain('Rae Viewer');
+      expect(invite(c, 'CANCEL').content).toContain('UID:rev-' + vsid + '@');
+    } finally {
+      await rea.ctx.close();
+      await stu.ctx.close();
+    }
+  });
+
+  test('the grid moves a session and adds a walk-in', async ({ page, request, browser, baseURL }) => {
+    rae = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=reviewer@illinois.edu&event=' + ev.id)).json()).id;
+    const stu = await who(browser, baseURL, 'student');
+    const s2 = await who(browser, baseURL, 'student2');
+    try {
+      await uploadPortfolio(stu.page, stu.h);
+      const list = await (await stu.page.request.get(REST + 'reviews/' + ev.slug, { headers: stu.h })).json();
+      const times = list.reviewers.find((r) => r.name === 'Rae Viewer').times;
+      expect(times.length).toBeGreaterThanOrEqual(3);
+      const [t0, t1, t2] = times.map((t) => t.label);
+      const b = await stu.page.request.post(REST + 'reviews/' + ev.id + '/book', { headers: stu.h, data: share({ reviewer: rae, slot: times[0].ts }) });
+      expect(b.status(), JSON.stringify(await b.json())).toBe(200);
+      sid = (await b.json()).id;
+      await login(page, 'admin');
+      await page.goto(screen(ev));
+      // the booked cell shows the student; the move form lists the offered, free cells
+      await expect(cell(page, 'Rae Viewer', t0)).toContainText('Ada Student');
+      await cell(page, 'Rae Viewer', t0).locator('select[name=to]').selectOption({ label: 'Rae Viewer · ' + t1 });
+      await cell(page, 'Rae Viewer', t0).getByRole('button', { name: 'Move' }).click();
+      await expect(page.locator('.notice-success')).toContainText('Moved');
+      await expect(cell(page, 'Rae Viewer', t1)).toContainText('Ada Student');
+      // the student's account shows the new time
+      await stu.page.goto('/account/#reviews');
+      await stu.page.reload();
+      await expect(stu.page.locator('#ac-body')).toContainText(t1);
+      await runCron(request, 'cic_acct_mailq');
+      const mv = (await mail(request)).filter((x) => x.to.includes('student@illinois.edu') && invite(x, 'REQUEST') && invite(x, 'REQUEST').content.includes('UID:rev-' + sid + '@'));
+      expect(mv.length, 'the move sends an updated invite (same UID)').toBeGreaterThanOrEqual(1);
+      // a walk-in
+      await expect(cell(page, 'Rae Viewer', t2)).toContainText('Add walk-in');
+      await cell(page, 'Rae Viewer', t2).locator('summary').click();
+      await cell(page, 'Rae Viewer', t2).locator('input[name=email]').fill('student2@illinois.edu');
+      await cell(page, 'Rae Viewer', t2).getByRole('button', { name: 'Add' }).click();
+      await expect(page.locator('.notice-success')).toContainText('Added');
+      await expect(cell(page, 'Rae Viewer', t2)).toContainText('student2');
+      walkSid = (await (await s2.page.request.get(REST + 'reviews/' + ev.slug, { headers: s2.h })).json()).sessions[0].id;
+      // the walk-in is told like any booking
+      await runCron(request, 'cic_acct_mailq');
+      await waitForMail(request, (x) => x.to.includes('student2@illinois.edu') && /booked/i.test(x.subject));
+      // a person who isn't an approved student can't be added
+      await cell(page, 'Rae Viewer', t0).locator('summary').click();
+      await cell(page, 'Rae Viewer', t0).locator('input[name=email]').fill('nobody@example.com');
+      await cell(page, 'Rae Viewer', t0).getByRole('button', { name: 'Add' }).click();
+      await expect(page.locator('.notice-error')).toContainText('student');
+      // a booked cell can't be moved onto another booked one: only the open cells are offered
+      const opts = await cell(page, 'Rae Viewer', t1).locator('select[name=to] option').allInnerTexts();
+      expect(opts).toContain('Rae Viewer · ' + t0);
+      expect(opts).not.toContain('Rae Viewer · ' + t1);
+      expect(opts).not.toContain('Rae Viewer · ' + t2);
+      // check-in, and undo
+      await cell(page, 'Rae Viewer', t2).getByRole('button', { name: 'Check in' }).click();
+      await expect(cell(page, 'Rae Viewer', t2)).toContainText('Checked in');
+      await cell(page, 'Rae Viewer', t2).getByRole('button', { name: 'Undo' }).click();
+      await expect(cell(page, 'Rae Viewer', t2)).not.toContainText('Checked in');
+    } finally {
+      await stu.ctx.close();
+      await s2.ctx.close();
+    }
+  });
+
+  test('staff cancelling a session emails the student, with a cancellation for the calendar', async ({ page, request }) => {
+    await login(page, 'admin');
+    await page.goto(screen(ev));
+    await clearMail(request);
+    page.once('dialog', (d) => d.accept());
+    await page.locator('#rev-grid td', { hasText: 'student2' }).getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.locator('.notice-success')).toContainText('cancelled');
+    await runCron(request, 'cic_acct_mailq');
+    const m = await waitForMail(request, (x) => x.to.includes('student2@illinois.edu') && /cancel/i.test(x.subject));
+    expect(asText(m)).toContain('Rae Viewer');
+    expect(linkIn(m, /#book/)).toContain(ev.slug);
+    expect(invite(m, 'CANCEL').content).toContain('UID:rev-' + walkSid + '@');
+    expect(await subjectCount(request, /cancel/i, 'student2@illinois.edu')).toBe(1);
+  });
+
+  test('shift a moved event', async ({ page, request, browser, baseURL }) => {
+    const stu = await who(browser, baseURL, 'student');
+    const tsOf = async () => (await (await stu.page.request.get(REST + 'reviews/' + ev.slug, { headers: stu.h })).json()).sessions[0].ts;
+    const shift = async (on) => expect((await request.post('/wp-json/ci-e2e/v1/shift-review', { data: { on } })).ok()).toBeTruthy();
+    const sync = async () => { await runCron(request, 'cic_ev_refresh'); await runCron(request, 'cic_rev_hourly'); };
+    try {
+      const before = await tsOf();
+      await login(page, 'admin');
+      await shift(true);
+      await sync();
+      // the list flags it, and the alert offers the two choices
+      await page.goto(ADMIN);
+      await expect(page.locator('#rev-events tbody tr', { hasText: 'Portfolio Review Night' })).toContainText('moved');
+      await page.goto(screen(ev));
+      await expect(page.locator('#rev-alert')).toContainText('30 minutes later');
+      await expect(page.getByRole('button', { name: 'Cancel this Review Event' })).toBeVisible();
+      await clearMail(request);
+      await page.getByRole('button', { name: 'Shift every time' }).click();
+      await expect(page.locator('.notice-success')).toContainText('Shifted');
+      await expect(page.locator('#rev-alert')).toHaveCount(0);
+      expect(await tsOf()).toBe(before + 1800);
+      await runCron(request, 'cic_acct_mailq');
+      const m = (await mail(request)).filter((x) => x.to.includes('student@illinois.edu') && invite(x, 'REQUEST') && invite(x, 'REQUEST').content.includes('UID:rev-' + sid + '@'));
+      expect(m.length, 'the student gets an updated invite').toBe(1);
+      expect(invite(m[0], 'REQUEST').content).toContain('DTSTART:' + new Date((before + 1800) * 1000).toISOString().replace(/[-:]|\.\d+/g, ''));
+      expect((await (await request.get(REST + 'reviews/' + ev.slug)).json()).start - ev.start).toBe(1800);
+      // the calendar puts it back: shift again
+      await shift(false);
+      await sync();
+      await page.goto(screen(ev));
+      await page.getByRole('button', { name: 'Shift every time' }).click();
+      await expect(page.locator('.notice-success')).toContainText('Shifted');
+      expect(await tsOf()).toBe(before);
+      expect((await (await request.get(REST + 'reviews/' + ev.slug)).json()).start).toBe(ev.start);
+    } finally {
+      await shift(false);
+      await stu.ctx.close();
+    }
+  });
+
+  test('the Event settings are checked and saved', async ({ page, request }) => {
+    await login(page, 'admin');
+    await page.goto(screen(ev));
+    await page.fill('#rev-per', '2');
+    await page.getByRole('button', { name: 'Save settings' }).click();
+    await expect(page.locator('.notice-success')).toContainText('Saved');
+    await expect(page.locator('#rev-per')).toHaveValue('2');
+    // a length that makes no sense is refused
+    await page.fill('#rev-len', '1');
+    await page.getByRole('button', { name: 'Save settings' }).click();
+    await expect(page.locator('.notice-error')).toContainText('Slot length');
+    // the Slot length can't change while a session is booked: the times would no longer match
+    await page.goto(screen(ev));
+    await page.fill('#rev-len', '30');
+    await page.getByRole('button', { name: 'Save settings' }).click();
+    await expect(page.locator('.notice-error')).toContainText('booked');
+    await page.goto(screen(ev));
+    await expect(page.locator('#rev-len')).toHaveValue('20');
+    await page.fill('#rev-per', '1');
+    await page.getByRole('button', { name: 'Save settings' }).click();
+    await expect(page.locator('.notice-success')).toContainText('Saved');
+  });
+
+  test('the CSV is safe, and a withdrawn Reviewer can be reinstated', async ({ page, request }) => {
+    const email = 'csv.' + Date.now() + '@example.com';
+    expect((await request.post(ev.route, { data: { name: '=HYPERLINK("x")', email, areas: ['Branding'] } })).status()).toBe(201);
+    const rid = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=' + encodeURIComponent(email) + '&event=' + ev.id)).json()).id;
+    await login(page, 'admin');
+    await page.goto(screen(ev));
+    const row = () => page.locator('#rev-reviewers tbody tr', { hasText: 'HYPERLINK' });
+    await row().getByRole('button', { name: 'Approve' }).click();
+    await expect(page.locator('.notice-success')).toContainText('Approved');
+    const href = await page.locator('a', { hasText: 'Download CSV' }).getAttribute('href');
+    const csv = await (await page.request.get(href)).text();
+    expect(csv).toContain("'=HYPERLINK");
+    expect(csv).not.toMatch(/(^|,)"?=HYPERLINK/m);
+    // the CSV needs the nonce in its link
+    expect((await page.request.get(href.replace(/_wpnonce=[0-9a-f]+/, '_wpnonce=bad'))).status()).toBe(403);
+    // the Reviewer withdraws with their own link; they can't sign up again, and the error says what to do
+    await runCron(request, 'cic_acct_mailq');
+    const m = await waitForMail(request, (x) => x.to.includes(email) && /you.re reviewing/i.test(x.subject));
+    const token = linkIn(m, /\?r=\d+&t=/).match(/t=([0-9a-f]+)/)[1];
+    expect((await request.delete(REST + 'reviews/reviewer/' + rid + '?token=' + token)).status()).toBe(200);
+    const again = await request.post(ev.route, { data: { name: 'Again', email, areas: ['Branding'] } });
+    expect(again.status()).toBe(400);
+    expect((await again.json()).message).toContain('You withdrew from this review. Ask Careers staff to reinstate you.');
+    // staff reinstate them
+    await page.goto(screen(ev));
+    await expect(row()).toContainText('Withdrew');
+    await row().getByRole('button', { name: 'Reinstate' }).click();
+    await expect(page.locator('.notice-success')).toContainText('Reinstated');
+    await expect(row()).toContainText('Approved');
+    // a declined one can be reinstated too
+    await row().getByRole('button', { name: 'Decline' }).click();
+    await expect(row()).toContainText('Declined');
+    await row().getByRole('button', { name: 'Reinstate' }).click();
+    await expect(row()).toContainText('Approved');
+  });
+
+  test('staff cancel a Review Event: its sessions are cancelled and everyone is told', async ({ page, request, browser, baseURL }) => {
+    const vev = await virtualEvent(page, request);
+    const rea = await who(browser, baseURL, 'reviewer');
+    const stu = await who(browser, baseURL, 'student3');
+    try {
+      const rid = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=reviewer@illinois.edu&event=' + vev.id)).json()).id;
+      const mineR = (await (await rea.page.request.get(REST + 'reviews/reviewer/' + rid, { headers: rea.h })).json()).mine;
+      const b = await stu.page.request.post(REST + 'reviews/' + vev.id + '/book', { headers: stu.h, data: share({ reviewer: rid, slot: mineR.slots[0], pdf: false, url: LINK, areas: ['Motion'] }) });
+      expect(b.status(), JSON.stringify(await b.json())).toBe(200);
+      const csid = (await b.json()).id;
+      await login(page, 'admin');
+      await page.goto(screen(vev));
+      await clearMail(request);
+      page.once('dialog', (d) => d.accept());
+      await page.getByRole('button', { name: 'Cancel this Review Event' }).click();
+      await expect(page.locator('.notice-success')).toContainText('cancelled');
+      await runCron(request, 'cic_acct_mailq');
+      for (const to of ['student3@illinois.edu', 'reviewer@illinois.edu']) {
+        const m = await waitForMail(request, (x) => x.to.includes(to) && /was cancelled/i.test(x.subject));
+        expect(asText(m)).toContain('Virtual Portfolio Reviews');
+      }
+      const toStudent = (await mail(request)).find((x) => x.to.includes('student3@illinois.edu') && /was cancelled/i.test(x.subject));
+      expect(invite(toStudent, 'CANCEL').content).toContain('UID:rev-' + csid + '@');
+      expect(await subjectCount(request, /was cancelled/i, 'student3@illinois.edu')).toBe(1);
+      expect(await subjectCount(request, /was cancelled/i, 'reviewer@illinois.edu')).toBe(1);
+      // the student's session is cancelled, and the event's page is gone
+      const after = await (await stu.page.request.get('/wp-json/ci/v1/me', { headers: stu.h })).json();
+      expect((after.reviews.sessions || []).filter((x) => x.status === 'booked' && x.eventUrl.includes(vev.slug))).toHaveLength(0);
+      expect((await request.get(vev.url)).status()).toBe(404);
+      expect((await request.get(REST + 'reviews/' + vev.slug)).status()).toBe(404);
+      // it stays on the staff list, as cancelled
+      await page.goto(ADMIN);
+      await expect(page.locator('#rev-past tbody tr', { hasText: 'Virtual Portfolio Reviews' }).first()).toContainText('Cancelled');
+    } finally {
+      await rea.ctx.close();
+      await stu.ctx.close();
+    }
+  });
+});
+

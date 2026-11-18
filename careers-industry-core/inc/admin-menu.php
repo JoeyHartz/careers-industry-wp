@@ -238,6 +238,7 @@ function cic_events_hub() {
 		'Events',
 		[
 			'signups'  => [ 'Sign-ups and check-in', 'cic_signups_page' ],
+			'reviews'  => [ 'Portfolio reviews', 'cic_rev_admin_page' ],
 			'calendar' => [ 'Calendar and event pages', 'cic_ev_settings_page' ],
 		]
 	);
@@ -277,13 +278,15 @@ function cic_settings_hub() {
 		'cic-settings',
 		'Settings',
 		[
-			'accounts'  => [ 'Accounts and sign-in', 'cic_accounts_settings' ],
-			'perms'     => [ 'Permissions', 'cic_accounts_perms' ],
-			'advising'  => [ 'Advising', fn() => cic_adv_admin_page( 'settings' ) ],
-			'inquiries' => [ 'Inquiries', 'cic_inquiry_settings_form' ],
-			'email'     => [ 'Email', 'cic_email_settings_page' ],
-			'jobs'      => [ 'Job board feed', 'cic_jobs_settings_page' ],
-			'data'      => [ 'Personal data', 'cic_privacy_settings' ],
+			'accounts'      => [ 'Accounts and sign-in', 'cic_accounts_settings' ],
+			'perms'         => [ 'Permissions', 'cic_accounts_perms' ],
+			'advising'      => [ 'Advising', fn() => cic_adv_admin_page( 'settings' ) ],
+			'inquiries'     => [ 'Inquiries', 'cic_inquiry_settings_form' ],
+			'email'         => [ 'Email', 'cic_email_settings_page' ],
+			'review-areas'  => [ 'Expertise Areas', 'cic_rev_areas_page' ],
+			'review-survey' => [ 'Session Survey', 'cic_rev_survey_page' ],
+			'jobs'          => [ 'Job board feed', 'cic_jobs_settings_page' ],
+			'data'          => [ 'Personal data', 'cic_privacy_settings' ],
 		] + $guides,
 		'Everything that changes how the site works. The events calendar’s settings are with the events, in <a href="' . esc_url( cic_admin_url( 'cic-events', 'calendar' ) ) . '">Events › Calendar and event pages</a>.'
 	);
@@ -308,6 +311,16 @@ function cic_dashboard_page() {
 		$new_inq = function_exists( 'cic_inq_new_count' ) ? cic_inq_new_count() : 0;
 		echo cic_dash_card( $new_inq, 'New inquiries', $new_inq ? 'Not answered yet' : $inq['month'] . ' in the last 30 days', admin_url( 'edit.php?post_type=ci_inquiry&inq_status=new' ) );
 		echo cic_dash_card( $su, 'Event sign-ups', count( $ev ) . ' upcoming events', cic_admin_url( 'cic-events', 'signups' ), false );
+		$rv = function_exists( 'cic_rev_dash' ) ? cic_rev_dash() : [ 'events' => 0 ];
+		if ( $rv['events'] ) {
+			$bits = array_filter(
+				[
+					$rv['alerts'] ? $rv['alerts'] . ( 1 === $rv['alerts'] ? ' event changed on the calendar' : ' events changed on the calendar' ) : '',
+					$rv['people'] ? $rv['people'] . ( 1 === $rv['people'] ? ' event has Reviewers waiting' : ' events have Reviewers waiting' ) : '',
+				]
+			);
+			echo cic_dash_card( $rv['need'], 'Portfolio reviews', $bits ? implode( ' · ', $bits ) : $rv['events'] . ' upcoming events', cic_admin_url( 'cic-events', 'reviews' ) );
+		}
 		echo '</div>';
 		if ( $q ) {
 			echo '<table class="widefat striped" style="max-width:1000px;margin-top:12px"><tbody>';
@@ -326,7 +339,7 @@ function cic_dashboard_page() {
 		[ 'Accounts', 'Review queue, all accounts, organizations, jobs and proposals, invitations, graduating seniors, Administrators.', cic_acct_url() ],
 		[ 'Advising', 'Requests waiting to confirm, upcoming appointments and open times.', cic_admin_url( 'cic-advising' ) ],
 		[ 'Inquiries', 'Messages from the contact form, with their status (New, Replied, Closed).', admin_url( 'edit.php?post_type=ci_inquiry' ) ],
-		[ 'Events', 'Sign-ups and check-in; the calendar feed and which page each event appears on.', cic_admin_url( 'cic-events' ) ],
+		[ 'Events', 'Sign-ups and check-in, portfolio reviews; the calendar feed and which page each event appears on.', cic_admin_url( 'cic-events' ) ],
 		[ 'Reports', 'Measures of success and other reports (with CSV), and the activity log.', cic_admin_url( 'cic-reports' ) ],
 		[ 'Settings', 'Accounts and sign-in, permissions, advising hours, inquiries, email, job board feed.', cic_admin_url( 'cic-settings' ) ],
 		[ 'Site Content', 'Pages and their wording, partner logos, alumni, portfolios, pathways, menus, and the header, footer and messages.', admin_url( 'admin.php?page=cic-content' ) ],

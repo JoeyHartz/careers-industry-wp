@@ -202,7 +202,7 @@ function cic_rev_sync() {
 	$occs = cic_rev_occurrences( $events, fn( $e ) => cic_ev_page_for( $e ) === 'reviews', $now - DAY_IN_SECONDS, $now + 180 * DAY_IN_SECONDS, $tz );
 	$t    = cic_rev_tables()['events'];
 	// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
-	$rows  = (array) $wpdb->get_results( "SELECT id, uid, slug, start_ts, end_ts, new_start, new_end, status FROM $t", ARRAY_A );
+	$rows  = (array) $wpdb->get_results( "SELECT id, uid, slug, start_ts, end_ts, new_start, new_end, status, settings FROM $t", ARRAY_A );
 	$taken = array_column( $rows, 'slug' );
 	$m     = cic_rev_match( $rows, $occs, $ok, $now );
 	$stamp = current_time( 'mysql', true );
@@ -233,9 +233,18 @@ function cic_rev_sync() {
 			] + $text( $o )
 		);
 	}
+	// staff chose "Keep it" for an event that left the calendar: it is ignored until the calendar shows it again
+	$unkeep = function ( $id ) use ( $by_id ) {
+		$cur = (array) json_decode( (string) $by_id[ $id ]['settings'], true );
+		if ( ! isset( $cur['kept'] ) ) {
+			return [];
+		}
+		unset( $cur['kept'] );
+		return [ 'settings' => wp_json_encode( (object) $cur ) ];
+	};
 	foreach ( $m['update'] as $id => $o ) {
 		$was = $by_id[ $id ]['status'];
-		$set = $text( $o );
+		$set = $text( $o ) + $unkeep( $id );
 		if ( $was === 'missing' || $was === 'moved' ) { // back in the feed at its first time
 			$set += [
 				'status'    => 'active',
@@ -249,7 +258,7 @@ function cic_rev_sync() {
 		$r = $by_id[ $id ];
 		$wpdb->update(
 			$t,
-			$text( $o ) + [
+			$text( $o ) + $unkeep( $id ) + [
 				'new_start' => $o['start'],
 				'new_end'   => $o['end'],
 				'status'    => 'moved',
@@ -262,8 +271,8 @@ function cic_rev_sync() {
 		}
 	}
 	foreach ( $m['missing'] as $id ) {
-		if ( $by_id[ $id ]['status'] === 'missing' ) {
-			continue;
+		if ( $by_id[ $id ]['status'] === 'missing' || ! empty( ( (array) json_decode( (string) $by_id[ $id ]['settings'], true ) )['kept'] ) ) {
+			continue; // flagged already, or staff chose to keep it
 		}
 		$wpdb->update(
 			$t,

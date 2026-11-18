@@ -60,3 +60,14 @@
 .cic-edit-links a.is-other { background: #f6f7f7; }
 .cic-recent { max-width: 1000px; }
 .cic-recent td.w { width: 150px; color: #50575e; }
+
+/* Events › Portfolio reviews */
+.cic-admin form.cic-inline { display: inline; }
+.cic-revgrid { min-width: 640px; }
+.cic-revgrid th, .cic-revgrid td { vertical-align: top; }
+.cic-revgrid td form { margin: 4px 0 0; }
+.cic-revgrid__t { color: #50575e; font-size: 12px; }
+.cic-revgrid__open { color: #14532d; font-weight: 600; }
+.cic-revgrid__in { color: #14532d; font-weight: 600; }
+.cic-revgrid details { margin-top: 4px; }
+.cic-revgrid select { max-width: 150px; }

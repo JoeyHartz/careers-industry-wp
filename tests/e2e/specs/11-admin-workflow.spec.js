@@ -1,6 +1,6 @@
 // Admin workflow: inquiries have a status, columns and a details box.
 const { test, expect } = require('@playwright/test');
-const { login, clearMail, waitForMail, linkIn } = require('../helpers');
+const { login, clearMail, waitForMail, linkIn, runCron } = require('../helpers');
 
 test.beforeEach(async ({ request }) => { await request.delete('/wp-json/ci-e2e/v1/limits'); });
 
@@ -132,4 +132,41 @@ test('the upcoming events list can be narrowed without losing anything on save',
   expect(await page.locator('.cic-ev-row:not([hidden])').count()).toBeLessThan(all);
   // hidden rows are still in the form
   expect(await page.locator('.cic-ev-row[hidden] select').count()).toBeGreaterThan(0);
+});
+
+test('Expertise Areas are edited in Settings, and the page reports once', async ({ page, request }) => {
+  await login(page, 'admin');
+  await page.goto('/wp-admin/admin.php?page=cic-settings&tab=review-areas');
+  const box = page.locator('#rev-areas');
+  const before = await box.inputValue();
+  expect(before).toContain('Packaging');
+  try {
+    await box.fill(before + '\nLettering\n  Lettering  \n<b>Bold</b>');
+    await page.getByRole('button', { name: 'Save areas' }).click();
+    await expect(page.locator('.notice-success')).toContainText('Saved');
+    // the same name twice is kept once, and markup is plain text
+    const now = (await page.locator('#rev-areas').inputValue()).split('\n');
+    expect(now.filter((x) => x === 'Lettering')).toHaveLength(1);
+    expect(now).toContain('Bold');
+    expect(now.join('\n')).not.toContain('<b>');
+    // a refresh doesn't repeat the message
+    await page.reload();
+    await expect(page.locator('.notice-success')).toHaveCount(0);
+  } finally {
+    await page.goto('/wp-admin/admin.php?page=cic-settings&tab=review-areas');
+    await page.locator('#rev-areas').fill(before);
+    await page.getByRole('button', { name: 'Save areas' }).click();
+    await expect(page.locator('.notice-success')).toContainText('Saved');
+  }
+});
+
+test('the dashboard shows Review Events that need a look', async ({ page, request }) => {
+  // read the calendar and sync the Review Events from it (the site's WP-Cron is off in tests)
+  await runCron(request, 'cic_ev_refresh');
+  await runCron(request, 'cic_rev_hourly');
+  await login(page, 'admin');
+  await page.goto('/wp-admin/admin.php?page=cic-collections');
+  const card = page.locator('.cic-card', { hasText: 'Portfolio reviews' });
+  await expect(card).toBeVisible();
+  await expect(card).toHaveAttribute('href', /page=cic-events&tab=reviews/);
 });

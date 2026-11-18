@@ -465,7 +465,7 @@ add_action(
 				},
 			]
 		);
-		// Move a Review Event's start to now + N hours (the sign-up and booking windows are counted from it).
+		// Move a Review Event's start to now + N hours, or to an exact start (the sign-up and booking windows are counted from it).
 		register_rest_route(
 			'ci-e2e/v1',
 			'/rev-shift/(?P<id>[a-f0-9]{32})',
@@ -474,7 +474,7 @@ add_action(
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
 					global $wpdb;
-					$start = time() + (int) round( (float) $r['hours'] * HOUR_IN_SECONDS );
+					$start = $r['start'] ? (int) $r['start'] : time() + (int) round( (float) $r['hours'] * HOUR_IN_SECONDS ); // ?start= puts it back exactly
 					$n     = $wpdb->update( cic_rev_tables()['events'], [ 'start_ts' => $start, 'end_ts' => $start + 2 * HOUR_IN_SECONDS ], [ 'id' => $r['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					return new WP_REST_Response( [ 'updated' => (int) $n, 'start' => $start ] );
 				},

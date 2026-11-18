@@ -217,6 +217,32 @@ cic_email_def(
 );
 
 cic_email_def(
+	'rev_cancelled_staff',
+	[
+		'group'    => 'Portfolio reviews',
+		'label'    => 'Review cancelled by staff (to the student and the Reviewer)',
+		'to'       => 'The student and the Reviewer, when staff cancel one review (or move it to another Reviewer, for the one it leaves), with a calendar cancellation',
+		'subject'  => 'Portfolio review: your review with {reviewer} was cancelled',
+		'body'     => "# A review was cancelled.\n\nHi {first}, Careers staff cancelled the portfolio review with {reviewer} at {event_title} ({when}). The time is open again.\n\n[See the Review Event]({rebook_link})\n\n~ A calendar cancellation is attached. Open times can be booked from the Review Event’s page while booking is open.",
+		'vars'     => [
+			'first'       => 'Their first name',
+			'reviewer'    => 'The other person in the review: the Reviewer’s name for a student, the student’s name for a Reviewer',
+			'when'        => 'The time that was booked',
+			'event_title' => 'The Review Event’s name',
+			'rebook_link' => 'The Review Event’s page, at the times to book',
+		],
+		'required' => [ 'reviewer', 'when', 'rebook_link' ],
+		'sample'   => [
+			'first'       => 'Ada',
+			'reviewer'    => 'Rae Viewer',
+			'when'        => 'Thu, Dec 3 · 5:20 pm',
+			'event_title' => 'Portfolio Review Night',
+			'rebook_link' => 'https://example.com/events/portfolio-reviews/2026-12-03-portfolio-review-night/#book',
+		],
+	]
+);
+
+cic_email_def(
 	'rev_reminder_student',
 	[
 		'group'    => 'Portfolio reviews',
@@ -458,6 +484,136 @@ function cic_rev_ical_args( array $c, string $method ): array {
 	];
 }
 
+/** The mail arguments for one email that carries the invites of several Review Sessions (each keeps its own UID). */
+function cic_rev_ical_many( array $contexts, string $method ): array {
+	$ics = array_map( fn( $c ) => cic_rev_ics( $c['row'], $c['s'], $c['rv'], $method ), array_values( $contexts ) );
+	return [
+		'ical'        => (string) array_shift( $ics ),
+		'ical_method' => $method,
+		'ical_more'   => $ics,
+	];
+}
+
+/** What the student's booking email says (the same words for a new booking and for an updated invite). */
+function cic_rev_vars_student( array $c ): array {
+	return [
+		'first'       => cic_rev_first( $c['stu']->display_name ),
+		'reviewer'    => $c['rv']['name'],
+		'when'        => $c['when'],
+		'where'       => $c['where'],
+		'event_title' => $c['row']['title'],
+		'event_link'  => cic_rev_url( $c['row'] ),
+	];
+}
+
+/** What the Reviewer's booking email says. */
+function cic_rev_vars_reviewer( array $c ): array {
+	return [
+		'first'          => cic_rev_first( $c['rv']['name'] ),
+		'student'        => $c['stu']->display_name,
+		'when'           => $c['when'],
+		'where'          => $c['where'],
+		'note'           => cic_email_note( $c['s']['note'] ),
+		'portfolio_link' => cic_rev_mail_portfolio( $c['s'], $c['rv'], $c['row'] ),
+		'event_title'    => $c['row']['title'],
+	];
+}
+
+/**
+ * A booked Review Session changed time or place (staff moved it, shifted the event, or changed the Reviewer's room or table):
+ * both people get the booking email again, queued, with an updated invite (REQUEST, the same UID, so their calendars update
+ * the entry instead of adding one).
+ */
+function cic_rev_notify_update( int $sid ): void {
+	$c = cic_rev_mail_ctx( $sid );
+	if ( ! $c || 'booked' !== $c['s']['status'] || ! function_exists( 'cic_email_queue' ) ) {
+		return;
+	}
+	$ical = cic_rev_ical_args( $c, 'REQUEST' );
+	if ( is_email( $c['stu']->user_email ) ) {
+		cic_email_queue( 'rev_booked_student', $c['stu']->user_email, cic_rev_vars_student( $c ), $ical );
+	}
+	if ( '' !== $c['rv']['email'] ) {
+		cic_email_queue( 'rev_booked_reviewer', $c['rv']['email'], cic_rev_vars_reviewer( $c ), $ical );
+	}
+}
+
+/**
+ * Staff cancelled one Review Session: tell the student and the Reviewer, each with a cancellation for their calendar (same
+ * UID). Called by the staff screen and the staff cancel route; cancelling a whole Review Event emails everyone once instead.
+ */
+function cic_rev_mail_staff_cancel( int $sid ): void {
+	$c = cic_rev_mail_ctx( $sid );
+	if ( ! $c || ! function_exists( 'cic_email_queue' ) ) {
+		return;
+	}
+	$ical = cic_rev_ical_args( $c, 'CANCEL' );
+	$link = cic_rev_rebook_url( $sid );
+	if ( is_email( $c['stu']->user_email ) ) {
+		cic_email_queue(
+			'rev_cancelled_staff',
+			$c['stu']->user_email,
+			[
+				'first'       => cic_rev_first( $c['stu']->display_name ),
+				'reviewer'    => $c['rv']['name'],
+				'when'        => $c['when'],
+				'event_title' => $c['row']['title'],
+				'rebook_link' => $link,
+			],
+			$ical
+		);
+	}
+	if ( '' !== $c['rv']['email'] ) {
+		cic_email_queue(
+			'rev_cancelled_staff',
+			$c['rv']['email'],
+			[
+				'first'       => cic_rev_first( $c['rv']['name'] ),
+				'reviewer'    => $c['stu']->display_name,
+				'when'        => $c['when'],
+				'event_title' => $c['row']['title'],
+				'rebook_link' => $link,
+			],
+			$ical
+		);
+	}
+}
+
+/** Staff moved a session: both people get an updated invite, and a Reviewer it moved away from gets a cancellation. */
+add_action(
+	'cic_rev_moved',
+	function ( $sid, $old_reviewer, $old_slot ) {
+		cic_rev_notify_update( (int) $sid );
+		$c   = cic_rev_mail_ctx( (int) $sid );
+		$old = $c && (int) $c['rv']['id'] !== (int) $old_reviewer ? cic_rev_reviewer( (int) $old_reviewer ) : null;
+		if ( ! $old || ! function_exists( 'cic_email_queue' ) ) {
+			return;
+		}
+		$old['email'] = cic_rev_reviewer_email( $old );
+		if ( '' === $old['email'] ) {
+			return;
+		}
+		$was = [
+			'rv' => $old,
+			's'  => [ 'slot_ts' => (int) $old_slot ] + $c['s'],
+		] + $c;
+		cic_email_queue(
+			'rev_cancelled_staff',
+			$old['email'],
+			[
+				'first'       => cic_rev_first( $old['name'] ),
+				'reviewer'    => $c['stu']->display_name,
+				'when'        => cic_rev_slot_label( (int) $old_slot ),
+				'event_title' => $c['row']['title'],
+				'rebook_link' => cic_rev_url( $c['row'] ),
+			],
+			cic_rev_ical_args( $was, 'CANCEL' )
+		);
+	},
+	10,
+	3
+);
+
 /** Both confirmations go out at once, each with the invite (like sign-up confirmations). */
 add_action(
 	'cic_rev_booked',
@@ -468,35 +624,10 @@ add_action(
 		}
 		$ical = cic_rev_ical_args( $c, 'REQUEST' );
 		if ( is_email( $c['stu']->user_email ) ) {
-			cic_email(
-				'rev_booked_student',
-				$c['stu']->user_email,
-				[
-					'first'       => cic_rev_first( $c['stu']->display_name ),
-					'reviewer'    => $c['rv']['name'],
-					'when'        => $c['when'],
-					'where'       => $c['where'],
-					'event_title' => $c['row']['title'],
-					'event_link'  => cic_rev_url( $c['row'] ),
-				],
-				$ical
-			);
+			cic_email( 'rev_booked_student', $c['stu']->user_email, cic_rev_vars_student( $c ), $ical );
 		}
 		if ( '' !== $c['rv']['email'] ) {
-			cic_email(
-				'rev_booked_reviewer',
-				$c['rv']['email'],
-				[
-					'first'          => cic_rev_first( $c['rv']['name'] ),
-					'student'        => $c['stu']->display_name,
-					'when'           => $c['when'],
-					'where'          => $c['where'],
-					'note'           => cic_email_note( $c['s']['note'] ),
-					'portfolio_link' => cic_rev_mail_portfolio( $c['s'], $c['rv'], $c['row'] ),
-					'event_title'    => $c['row']['title'],
-				],
-				$ical
-			);
+			cic_email( 'rev_booked_reviewer', $c['rv']['email'], cic_rev_vars_reviewer( $c ), $ical );
 		}
 	}
 );
@@ -509,7 +640,8 @@ function cic_rev_mail_portfolio( array $s, array $rv, array $row ): string {
 /**
  * A Review Session was cancelled. By the Reviewer: tell the student, with a link to book another time. By the student:
  * tell the Reviewer. Either way the calendar entry is cancelled (same UID). Staff's own cancellations send nothing here:
- * cancelling a whole Review Event emails everyone once (rev_event_cancelled).
+ * cancelling one session emails through cic_rev_mail_staff_cancel(), and cancelling a whole Review Event emails everyone
+ * once (rev_event_cancelled).
  */
 add_action(
 	'cic_rev_cancelled',
@@ -710,8 +842,9 @@ function cic_rev_schedule_html( array $list ): string {
 /* ---------- The Event Zoom Link ---------- */
 
 /**
- * Save a Review Event's Event Zoom Link (staff add it by hand: there is no Zoom API). When it changes and the event has
- * upcoming Zoom reviews, everyone with one is emailed the new link: each student, and each Reviewer once.
+ * Save a Review Event's Event Zoom Link (staff add it by hand: there is no Zoom API). When it changes to a new link and the
+ * event has upcoming Zoom reviews, everyone with one is emailed the new link with an updated invite (REQUEST, the session's
+ * own UID): each student, and each Reviewer once (one invite for each of their sessions). Clearing the link tells no one.
  */
 function cic_rev_zoom_set( string $event_id, string $url ): void {
 	global $wpdb;
@@ -729,12 +862,15 @@ function cic_rev_zoom_set( string $event_id, string $url ): void {
 		],
 		[ 'id' => $row['id'] ]
 	);
+	if ( '' === $new ) {
+		return; // taken away: there is no new link to send
+	}
 	$row['zoom'] = $new;
 	$ts          = cic_rev_tables()['sessions'];
 	$tr          = cic_rev_tables()['reviewers'];
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables
 	$ids  = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT s.id FROM $ts s JOIN $tr r ON r.id = s.reviewer_id WHERE s.event_id = %s AND s.status = 'booked' AND s.slot_ts > %d AND r.mode = 'zoom' ORDER BY s.id", $row['id'], time() ) ) );
-	$told = [];
+	$list = [];
 	foreach ( $ids as $sid ) {
 		$c = cic_rev_mail_ctx( $sid );
 		if ( ! $c ) {
@@ -745,11 +881,14 @@ function cic_rev_zoom_set( string $event_id, string $url ): void {
 			'event_link' => cic_rev_url( $row ),
 		];
 		if ( is_email( $c['stu']->user_email ) ) {
-			cic_email_queue( 'rev_link_changed', $c['stu']->user_email, [ 'first' => cic_rev_first( $c['stu']->display_name ) ] + $vars );
+			cic_email_queue( 'rev_link_changed', $c['stu']->user_email, [ 'first' => cic_rev_first( $c['stu']->display_name ) ] + $vars, cic_rev_ical_args( $c, 'REQUEST' ) );
 		}
-		if ( '' !== $c['rv']['email'] && empty( $told[ $c['rv']['id'] ] ) ) {
-			$told[ $c['rv']['id'] ] = true;
-			cic_email_queue( 'rev_link_changed', $c['rv']['email'], [ 'first' => cic_rev_first( $c['rv']['name'] ) ] + $vars );
+		$list[ (int) $c['rv']['id'] ][] = [ $c, $vars ];
+	}
+	foreach ( $list as $mine ) {
+		[ $c, $vars ] = $mine[0];
+		if ( '' !== $c['rv']['email'] ) {
+			cic_email_queue( 'rev_link_changed', $c['rv']['email'], [ 'first' => cic_rev_first( $c['rv']['name'] ) ] + $vars, cic_rev_ical_many( array_column( $mine, 0 ), 'REQUEST' ) );
 		}
 	}
 }

@@ -106,10 +106,14 @@ function cic_mail( $to, $subject, $html, $args = [] ) {
 		// PHPMailer adds the invite as a text/calendar alternative part, so Outlook shows Accept / Decline.
 		$ics    = $args['ical'];
 		$method = $args['ical_method'] ?? 'REQUEST';
-		$cb     = function ( $phpmailer ) use ( $ics, $method ) {
+		$more   = array_values( array_filter( (array) ( $args['ical_more'] ?? [] ), 'is_string' ) ); // more invites for one email (a Reviewer's several sessions): attached as files
+		$cb     = function ( $phpmailer ) use ( $ics, $method, $more ) {
 			$phpmailer->Ical = $ics;
 			// Also attach the file for clients that ignore the alternative part.
 			$phpmailer->addStringAttachment( $ics, 'invite.ics', 'base64', 'text/calendar; charset=utf-8; method=' . $method );
+			foreach ( $more as $i => $extra ) {
+				$phpmailer->addStringAttachment( $extra, 'invite-' . ( $i + 2 ) . '.ics', 'base64', 'text/calendar; charset=utf-8; method=' . $method );
+			}
 		};
 		add_action( 'phpmailer_init', $cb );
 		$ok = wp_mail( $to, $subject, cic_mail_wrap( $html ), $headers );

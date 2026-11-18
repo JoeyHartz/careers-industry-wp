@@ -10,9 +10,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** The Expertise Areas a Reviewer can pick (staff may change the list: option cic_rev_areas). */
 function cic_rev_areas() {
-	$defaults = [ 'Industrial Design', 'Graphic Design', 'UI/UX', 'Branding', 'Packaging', 'Illustration', 'Motion', 'Service Design', 'Marketing', 'Internship-ready', 'Job-ready', 'Grad school' ];
-	$saved    = array_values( array_filter( array_map( 'strval', (array) get_option( 'cic_rev_areas', [] ) ), fn( $a ) => trim( $a ) !== '' ) );
-	return $saved ?: $defaults;
+	$saved = array_values( array_filter( array_map( 'strval', (array) get_option( 'cic_rev_areas', [] ) ), fn( $a ) => trim( $a ) !== '' ) );
+	return $saved ?: cic_rev_areas_default();
+}
+
+/** The Expertise Areas a site starts with (Settings › Expertise Areas changes them). */
+function cic_rev_areas_default() {
+	return [ 'Industrial Design', 'Graphic Design', 'UI/UX', 'Branding', 'Packaging', 'Illustration', 'Motion', 'Service Design', 'Marketing', 'Internship-ready', 'Job-ready', 'Grad school' ];
 }
 
 /** One line of plain text: no markup, no line breaks (so it can never reach a mail header), at most $max characters. */
@@ -104,9 +108,11 @@ function cic_rev_signup( $event_id, array $clean, $uid ) {
 	}
 	$t = cic_rev_tables()['reviewers'];
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
-	$dupe = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE event_id = %s AND email = %s", $event_id, $clean['email'] ) );
+	$dupe = $wpdb->get_row( $wpdb->prepare( "SELECT id, status FROM $t WHERE event_id = %s AND email = %s", $event_id, $clean['email'] ), ARRAY_A );
 	if ( $dupe ) {
-		return new WP_Error( 'cic_rev_dupe', 'That email address has already signed up to review at this event.', [ 'status' => 400 ] );
+		// a withdrawn Reviewer keeps their row (one per event and email): only staff can bring them back
+		$msg = 'withdrawn' === $dupe['status'] ? 'You withdrew from this review. Ask Careers staff to reinstate you.' : 'That email address has already signed up to review at this event.';
+		return new WP_Error( 'cic_rev_dupe', $msg, [ 'status' => 400 ] );
 	}
 	$approved = $uid > 0 && cic_rev_account_ok( $uid ) && empty( $row['settings']['approve_all'] );
 	$now      = current_time( 'mysql', true );

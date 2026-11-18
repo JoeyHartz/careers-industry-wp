@@ -403,6 +403,7 @@
     var h = '<div class="ac-item rev-session" id="rs-' + x.id + '"><div><div class="meta"><span class="ac-pill confirmed">Booked</span><span class="eyebrow">' + esc(x.when) + '</span></div>' +
       '<h3>' + esc(x.reviewer) + (x.org ? ' <span class="muted small">' + esc(x.org) + '</span>' : '') + '</h3>' +
       '<p class="small muted">' + esc(x.event) + ' · ' + esc(x.where) + '</p>' +
+      (x.zoom && /^https:\/\//i.test(x.zoom) ? '<p class="small"><a class="link rev-zoom" href="' + esc(x.zoom) + '" target="_blank" rel="noopener noreferrer">Join on Zoom</a></p>' : '') +
       (x.areas && x.areas.length ? '<p class="small muted">Feedback on: ' + esc(x.areas.join(', ')) + '</p>' : '') +
       (x.note ? '<p class="small" style="white-space:pre-wrap"><b>Your note:</b> ' + esc(x.note) + '</p>' : '') +
       '<p class="small muted">' + (x.pdf ? 'Sharing your portfolio PDF. ' : '') + (x.url && /^https:\/\//i.test(x.url) ? 'Sharing <a class="link" href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer">your link</a>.' : '') + '</p></div>' +
@@ -434,6 +435,7 @@
       return (x.sessions || []).length ? '<div class="rev-booked"><p class="small"><b>Booked with you</b></p>' + x.sessions.map(function (b) {
         return '<div class="rev-session"><p style="margin:6px 0 0"><b>' + esc(b.when) + '</b> · ' + esc(b.student) + (b.areas && b.areas.length ? ' · ' + esc(b.areas.join(', ')) : '') + '</p>' +
           (b.note ? '<p class="small muted" style="margin:2px 0 0;white-space:pre-wrap">' + esc(b.note) + '</p>' : '') +
+          (b.zoom && /^https:\/\//i.test(b.zoom) ? '<p class="small" style="margin:2px 0 0"><a class="link rev-zoom" href="' + esc(b.zoom) + '" target="_blank" rel="noopener noreferrer">Join on Zoom</a></p>' : '') +
           '<p class="small" style="margin:2px 0 0">' + (b.url && /^https:\/\//i.test(b.url) ? '<a class="link" href="' + esc(b.url) + '" target="_blank" rel="noopener noreferrer">Their link</a> ' : '') +
           (b.portfolio ? '<a class="link rev-portfolio" href="' + esc(b.portfolio) + '" target="_blank" rel="noopener">Portfolio PDF</a> ' : '') +
           (b.needTerms ? '<span class="muted">To open their portfolio, agree to the student information terms on the <a class="link" href="#students">Students</a> tab.</span> ' : '') +

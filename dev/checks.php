@@ -242,6 +242,25 @@ foreach ( [
 	'note'      => [ 'note' => '  ' ],
 ] as $code => $over ) check( "book check: $code", cic_rev_book_check( array_merge( $ok, $over ) ) === $code );
 
+/* Staff booking (a walk-in): skips the opening, closing, limit, portfolio and note rules, never the Reviewer, Slot, taken or overlap ones */
+foreach ( [ 'not_open' => [ 'now' => $t - 8 * 86400 ], 'closed' => [ 'now' => $t - 3600 ], 'limit' => [ 'mine' => [ $t + 3600, $t + 4800 ] ], 'portfolio' => [ 'has_portfolio' => false ], 'note' => [ 'note' => '  ' ] ] as $code => $over ) {
+	check( "book check (staff): skips $code", cic_rev_book_check( array_merge( $ok, [ 'staff' => true ], $over ) ) === '' );
+}
+foreach ( [ 'reviewer' => [ 'reviewer' => [ 'status' => 'pending', 'slots' => [ $t ] ] ], 'slot' => [ 'slot' => $t + 2400 ], 'taken' => [ 'taken' => [ $t ] ], 'overlap' => [ 'mine' => [ $t + 600 ] ] ] as $code => $over ) {
+	check( "book check (staff): still $code", cic_rev_book_check( array_merge( $ok, [ 'staff' => true ], $over ) ) === $code );
+}
+check( 'book check: no staff flag, no skipping', cic_rev_book_check( array_merge( $ok, [ 'now' => $t - 3600 ] ) ) === 'closed' );
+
+/* Staff screens: the Review Event settings form */
+lift( "$core/reviews/admin.php", 'cic_rev_settings_clean' );
+function cic_rev_settings_defaults() { return [ 'format' => '', 'len' => 20, 'gap' => 0, 'per_student' => 1, 'book_days' => 7, 'close_hours' => 24, 'approve_all' => false ]; }
+[ $c, $e ] = cic_rev_settings_clean( [ 'format' => 'hybrid', 'len' => '25', 'gap' => '5', 'per_student' => '2', 'book_days' => '10', 'close_hours' => '12', 'approve_all' => '1' ], cic_rev_settings_defaults() );
+check( 'settings: a valid form is kept', ! $e && $c === [ 'format' => 'hybrid', 'len' => 25, 'gap' => 5, 'per_student' => 2, 'book_days' => 10, 'close_hours' => 12, 'approve_all' => true ] );
+[ $c, $e ] = cic_rev_settings_clean( [ 'format' => 'bogus', 'len' => '1', 'gap' => '-3', 'per_student' => '0', 'book_days' => 'x', 'close_hours' => '999' ], cic_rev_settings_defaults() );
+check( 'settings: every bad field is reported by name', array_keys( $e ) === [ 'format', 'len', 'gap', 'per_student', 'book_days', 'close_hours' ] );
+[ $c ] = cic_rev_settings_clean( [], [ 'kept' => 1 ] + cic_rev_settings_defaults() );
+check( 'settings: an unticked box is off, and a key staff never see is kept', $c['approve_all'] === false && $c['kept'] === 1 );
+
 /* Portfolio reviews: what a student is told, and booking takes the same lock as Reviewers' times */
 lift( "$core/reviews/sessions.php", 'cic_rev_book_message' );
 check( 'book message: taken', cic_rev_book_message( 'taken' ) === 'That time was just taken. Pick another.' );
@@ -326,7 +345,7 @@ check( 'rev where: no table, just the place', cic_rev_where( $rev_ev, [ 'mode' =
 $rev_z = [ 'mode' => 'zoom', 'room' => 2, 'name' => 'Rae Viewer' ];
 check( 'rev where: Zoom mode is the Event Zoom Link and the Reviewer Room', cic_rev_where( [ 'zoom' => 'https://illinois.zoom.us/j/9' ] + $rev_ev, $rev_z ) === 'https://illinois.zoom.us/j/9 · Reviewer Room 2 (Rae Viewer)' );
 check( 'rev where: before staff add the link', strpos( cic_rev_where( $rev_ev, $rev_z ), 'Zoom link coming from staff' ) === 0 );
-check( 'rev emails: thirteen, all in one group', preg_match_all( "/^cic_email_def\(\s*'rev_/m", (string) file_get_contents( "$core/reviews/notify.php" ) ) === 13 );
+check( 'rev emails: fourteen, all in one group', preg_match_all( "/^cic_email_def\(\s*'rev_/m", (string) file_get_contents( "$core/reviews/notify.php" ) ) === 14 );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
