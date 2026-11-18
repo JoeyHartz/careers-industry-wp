@@ -637,7 +637,12 @@ function cic_accounts_one( $uid ) {
 	echo '<tr><th>Chose at setup</th><td>' . cic_acct_row_meta( $u ) . '</td></tr>';
 	echo '<tr><th>Joined</th><td>' . esc_html( cic_fmt_mysql( $u->user_registered ) ) . ( get_user_meta( $uid, 'cic_agreed_at', true ) ? ' · agreed to the privacy notice and terms ' . esc_html( cic_fmt_time( get_user_meta( $uid, 'cic_agreed_at', true ) ) ) : '' ) . '</td></tr>';
 	if ( function_exists( 'cic_rev_noshows' ) ) {
-		$ns = cic_rev_noshows( [ 'user_id' => $uid ] );
+		$ns = cic_rev_noshows(
+			[
+				'user_id' => $uid,
+				'email'   => $u->user_email,
+			]
+		);
 		if ( $ns['student'] || $ns['reviewer'] ) {
 			echo '<tr><th>Portfolio review No-shows</th><td>' . (int) $ns['student'] . ' as a student · ' . (int) $ns['reviewer'] . ' as a Reviewer</td></tr>';
 		}

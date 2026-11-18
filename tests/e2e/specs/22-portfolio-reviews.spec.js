@@ -1513,4 +1513,19 @@ test.describe('Session Survey, answered', () => {
     await runCron(request, 'cic_acct_mailq');
     expect(await countOf(request, /how was your portfolio review/i, 'student2@illinois.edu')).toBe(1);
   });
+
+  test('an Administrator acting as the student doesn’t see the Review Notes', async ({ page }) => {
+    await login(page, 'admin');
+    const users = await (await page.request.get('/wp-json/wp/v2/users?search=student2&context=edit', { headers: { 'X-WP-Nonce': await nonceOf(page) } })).json();
+    await page.goto('/wp-admin/admin.php?page=cic-accounts&user=' + users.find((u) => u.slug === 'student2').id);
+    await page.locator('button[name=cic_actas_start]').click();
+    await page.waitForURL(/account/);
+    await expect(page.locator('.cic-actas')).toBeVisible();
+    const me = await (await page.request.get('/wp-json/ci/v1/me', { headers: { 'X-WP-Nonce': await nonceOf(page) } })).text();
+    expect(me).toContain('Rae Viewer'); // their sessions are there
+    expect(me).not.toContain(NOTES);
+    await page.goto('/account/#reviews');
+    await expect(page.locator('#view')).toContainText('Rae Viewer');
+    await expect(page.locator('#view')).not.toContainText(NOTES);
+  });
 });

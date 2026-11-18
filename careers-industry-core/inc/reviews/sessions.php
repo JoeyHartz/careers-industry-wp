@@ -621,8 +621,9 @@ function cic_rev_student_sessions( $uid, $event_id = '' ) {
 			$have[ $s['event_id'] ] = true;
 		}
 	}
-	$out   = [];
-	$notes = function_exists( 'cic_rev_notes_for' ) ? cic_rev_notes_for( array_column( $rows, 'id' ) ) : []; // Review Notes: the student's own, never staff's
+	$out = [];
+	// Review Notes: the student's own, never staff's (not even an Administrator acting as the student)
+	$notes = function_exists( 'cic_rev_notes_for' ) && ! ( function_exists( 'cic_acting_admin' ) && cic_acting_admin() ) ? cic_rev_notes_for( array_column( $rows, 'id' ) ) : [];
 	foreach ( $rows as $s ) {
 		$row = cic_rev_event( $s['event_id'] );
 		$rv  = cic_rev_reviewer( (int) $s['reviewer_id'] );
