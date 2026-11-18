@@ -1309,3 +1309,62 @@ test.describe('Staff', () => {
   });
 });
 
+
+// The Session Survey's questions are edited in Settings › Session Survey.
+test.describe('Session Survey', () => {
+  const SURVEY = '/wp-admin/admin.php?page=cic-settings&tab=review-survey';
+  const rowOf = (page, wording) => page.locator('[data-cic-sv-row]').filter({ has: page.locator('input[data-sv="label"][value="' + wording + '"]') });
+  const labels = (page) => page.locator('input[data-sv="label"]').evaluateAll((els) => els.map((e) => e.value));
+
+  test('admins add, reword, reorder and delete questions', async ({ page }) => {
+    const errs = watchErrors(page);
+    await login(page, 'admin');
+    await page.goto(SURVEY);
+    // the starting questions, with no delete button on the built-in ones
+    expect(await labels(page)).toHaveLength(7);
+    await expect(rowOf(page, 'Notes for the student (they’ll see these; staff won’t)').getByRole('button', { name: 'Delete' })).toHaveCount(0);
+    await expect(rowOf(page, 'Did your reviewer attend?').getByRole('button', { name: 'Delete' })).toHaveCount(0);
+    await expect(rowOf(page, 'How useful was your review?').getByRole('button', { name: 'Delete' })).toHaveCount(1);
+    // add a short question for both, and move it to the top
+    await page.getByRole('button', { name: 'Add question' }).click();
+    const added = page.locator('[data-cic-sv-row]:has(input[name^="q[n1]"])'); // stays the same row as it moves
+    await added.getByLabel('Question wording').fill('What should we change?');
+    await added.getByLabel('Type').selectOption('short');
+    await added.getByLabel('Asked of').selectOption('both');
+    for (let i = 0; i < 7; i++) await added.getByRole('button', { name: 'Move up' }).click();
+    await expect(added.getByRole('button', { name: 'Move up' })).toBeDisabled();
+    // reword one, delete another
+    await rowOf(page, 'How useful was your review?').getByLabel('Question wording').fill('How helpful was it?');
+    page.once('dialog', (d) => d.accept());
+    await rowOf(page, 'Anything you’d like Careers staff to know?').first().getByRole('button', { name: 'Delete' }).click();
+    await page.getByRole('button', { name: 'Save survey' }).click();
+    await expect(page.locator('.notice-success')).toContainText('Saved');
+    await page.reload();
+    const after = await labels(page);
+    expect(after).toHaveLength(7);
+    expect(after[0]).toBe('What should we change?');
+    expect(after).toContain('How helpful was it?');
+    expect(after).not.toContain('How useful was your review?');
+    expect(await page.locator('[data-cic-sv-row]').first().getByLabel('Asked of').inputValue()).toBe('both');
+    // the built-in notes row still has no delete button
+    await expect(rowOf(page, 'Notes for the student (they’ll see these; staff won’t)').getByRole('button', { name: 'Delete' })).toHaveCount(0);
+    expect(errs).toEqual([]);
+  });
+
+  test('a bad save keeps what the admin typed and says why', async ({ page }) => {
+    await login(page, 'admin');
+    await page.goto(SURVEY);
+    await page.getByRole('button', { name: 'Add question' }).click();
+    const added = page.locator('[data-cic-sv-row]').last();
+    await added.getByLabel('Question wording').fill('Pick a colour');
+    await added.getByLabel('Type').selectOption('choice');
+    await added.getByLabel(/Choices/).fill('Red');
+    await page.getByRole('button', { name: 'Save survey' }).click();
+    await expect(page.locator('.notice-error')).toContainText('2 to 10 choices');
+    expect(await labels(page)).toContain('Pick a colour');
+    await expect(page.locator('[data-cic-sv-row]').last().getByLabel(/Choices/)).toHaveValue('Red');
+    // nothing was saved
+    await page.goto(SURVEY);
+    expect(await labels(page)).not.toContain('Pick a colour');
+  });
+});

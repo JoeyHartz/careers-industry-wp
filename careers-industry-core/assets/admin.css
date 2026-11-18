@@ -71,3 +71,15 @@
 .cic-revgrid__in { color: #14532d; font-weight: 600; }
 .cic-revgrid details { margin-top: 4px; }
 .cic-revgrid select { max-width: 150px; }
+
+/* Settings › Session Survey */
+.cic-sv { list-style: none; margin: 16px 0; padding: 0; max-width: 900px; }
+.cic-sv__row { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 1px solid #dcdcde; border-radius: 4px; padding: 8px 12px; margin: 0 0 8px; }
+.cic-sv__row.is-dragging { opacity: .5; }
+.cic-sv__row.is-over { border-color: #2271b1; box-shadow: 0 0 0 1px #2271b1; }
+.cic-sv__grip { cursor: grab; color: #787c82; font-size: 20px; line-height: 1.6; user-select: none; }
+.cic-sv__main { flex: 1; min-width: 0; }
+.cic-sv__main p { margin: 6px 0; }
+.cic-sv__fields label { margin-right: 12px; }
+.cic-sv__btns { display: flex; flex-direction: column; gap: 4px; }
+.cic-sv__btns .button-link-delete { color: #b32d2e; }

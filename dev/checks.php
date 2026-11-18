@@ -350,5 +350,25 @@ check( 'rev where: Zoom mode is the Event Zoom Link and the Reviewer Room', cic_
 check( 'rev where: before staff add the link', strpos( cic_rev_where( $rev_ev, $rev_z ), 'Zoom link coming from staff' ) === 0 );
 check( 'rev emails: fourteen, all in one group', preg_match_all( "/^cic_email_def\(\s*'rev_/m", (string) file_get_contents( "$core/reviews/notify.php" ) ) === 14 );
 
+/* Session Survey questions */
+foreach ( [ 'cic_rev_survey_defaults', 'cic_rev_survey_clean' ] as $fn ) lift( "$core/reviews/survey.php", $fn );
+$old = cic_rev_survey_defaults();
+check( 'survey: seven starting questions, notes is built in', count( $old ) === 7 && $old[5]['builtin'] === 'notes' && array_column( $old, 'builtin' ) === [ 'attend_student', '', '', 'attend_reviewer', '', 'notes', '' ] );
+[ $c, $e ] = cic_rev_survey_clean( array_values( array_filter( $old, fn( $q ) => $q['builtin'] !== 'notes' ) ), $old );
+check( 'survey: builtin notes cannot be deleted', in_array( 'notes', array_column( $c, 'builtin' ), true ) && $e );
+check( 'survey: a deleted builtin goes back where it was', $c[5]['id'] === 'notes' );
+$x = $old; $x[0]['type'] = 'short'; $x[0]['who'] = 'reviewer'; $x[0]['label'] = 'Did they come?';
+[ $c ] = cic_rev_survey_clean( $x, $old );
+check( 'survey: builtin keeps its type, takes new wording', $c[0]['type'] === 'yesno' && $c[0]['who'] === 'student' && $c[0]['label'] === 'Did they come?' );
+$x = array_reverse( $old );
+[ $c ] = cic_rev_survey_clean( $x, $old );
+check( 'survey: reorder kept', array_column( $c, 'id' ) === array_column( $x, 'id' ) );
+[ , $e ] = cic_rev_survey_clean( array_merge( $old, [ [ 'id' => '', 'who' => 'student', 'type' => 'choice', 'label' => 'Pick', 'options' => [ 'one' ], 'required' => false, 'builtin' => '' ] ] ), $old );
+check( 'survey: choice needs 2 options', (bool) $e );
+[ $c, $e ] = cic_rev_survey_clean( array_merge( $old, [ [ 'id' => '', 'who' => 'both', 'type' => 'choice', 'label' => 'Pick', 'options' => "a\n\n b \nc", 'required' => true ], [ 'id' => '', 'who' => 'both', 'type' => 'bogus', 'label' => 'x' ], [ 'id' => 'useful', 'who' => 'both', 'type' => 'short', 'label' => 'Dup' ] ] ), $old );
+check( 'survey: new choice gets an id and trimmed options; unknown type dropped; duplicate id renamed', ! $e && count( $c ) === 9 && preg_match( '/^q[0-9a-f]{6}$/', $c[7]['id'] ) && $c[7]['options'] === [ 'a', 'b', 'c' ] && $c[8]['id'] !== 'useful' && count( array_unique( array_column( $c, 'id' ) ) ) === 9 );
+[ , $e ] = cic_rev_survey_clean( array_merge( $old, [ [ 'id' => '', 'who' => 'both', 'type' => 'short', 'label' => '  ' ] ] ), $old );
+check( 'survey: wording is required', (bool) $e );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

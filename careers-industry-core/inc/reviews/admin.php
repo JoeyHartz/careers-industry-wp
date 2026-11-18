@@ -673,6 +673,10 @@ function cic_rev_admin_actions() {
 			cic_rev_keep( $row );
 			$res = [ true, 'Kept. You won’t be told about it again unless the calendar changes.' ];
 			break;
+		case 'survey':
+			$res = cic_rev_do_survey( (array) ( $in['q'] ?? [] ) );
+			$to  = cic_admin_url( 'cic-settings', 'review-survey' );
+			break;
 		case 'areas':
 			$res = cic_rev_do_areas( (string) ( $in['areas'] ?? '' ) );
 			$to  = cic_admin_url( 'cic-settings', 'review-areas' );
@@ -1157,12 +1161,78 @@ function cic_rev_areas_page() {
 	echo '<p><button class="button button-primary">Save areas</button> <span class="description">Up to 40 areas, 40 characters each. Empty the box to go back to the starting list.</span></p></form></div>';
 }
 
-/** Settings › Session Survey: the questions are edited here from the next release. */
+/** One row of the survey editor. $k is the row's key in the posted form; $q a question. */
+function cic_rev_survey_row( $k, array $q ): string {
+	$n      = 'q[' . $k . ']';
+	$types  = [
+		'rating' => 'Rating, 1 to 5',
+		'yesno'  => 'Yes or no',
+		'choice' => 'Pick one',
+		'short'  => 'Short answer',
+		'long'   => 'Long answer',
+	];
+	$who    = [
+		'student'  => 'Students',
+		'reviewer' => 'Reviewers',
+		'both'     => 'Both',
+	];
+	$locked = '' !== $q['builtin'];
+	$h      = '<li class="cic-sv__row" data-cic-sv-row' . ( $locked ? ' data-builtin="' . esc_attr( $q['builtin'] ) . '"' : '' ) . '>';
+	$h     .= '<input type="hidden" name="' . $n . '[id]" value="' . esc_attr( $q['id'] ) . '">';
+	$h     .= '<span class="cic-sv__grip" data-cic-sv-grip aria-hidden="true" title="Drag to reorder">⠿</span>';
+	$h     .= '<div class="cic-sv__main"><p><label>Question wording<br><input type="text" class="large-text" maxlength="255" data-sv="label" name="' . $n . '[label]" value="' . esc_attr( $q['label'] ) . '"></label></p>';
+	$h     .= '<p class="cic-sv__fields"><label>Type <select data-sv="type" name="' . $n . '[type]"' . ( $locked ? ' disabled' : '' ) . '>';
+	foreach ( $types as $v => $t ) {
+		$h .= '<option value="' . esc_attr( $v ) . '"' . selected( $q['type'], $v, false ) . '>' . esc_html( $t ) . '</option>';
+	}
+	$h .= '</select></label> ';
+	$h .= '<label>Asked of <select data-sv="who" name="' . $n . '[who]"' . ( $locked ? ' disabled' : '' ) . '>';
+	foreach ( $who as $v => $t ) {
+		$h .= '<option value="' . esc_attr( $v ) . '"' . selected( $q['who'], $v, false ) . '>' . esc_html( $t ) . '</option>';
+	}
+	$h .= '</select></label> ';
+	$h .= '<label><input type="checkbox" name="' . $n . '[required]" value="1"' . checked( ! empty( $q['required'] ), true, false ) . '> Required</label></p>';
+	$h .= '<p class="cic-sv__opts"' . ( 'choice' === $q['type'] ? '' : ' hidden' ) . '><label>Choices, one on each line (2 to 10)<br><textarea rows="4" class="large-text" data-sv="options" name="' . $n . '[options]">' . esc_textarea( implode( "\n", (array) $q['options'] ) ) . '</textarea></label></p>';
+	if ( $locked ) {
+		$h .= '<p class="description">Built in: you can reword it and move it, but not delete it or change what it asks.</p>';
+	}
+	$h .= '</div><div class="cic-sv__btns"><button type="button" class="button" data-cic-sv-up aria-label="Move up">Move up</button> <button type="button" class="button" data-cic-sv-down aria-label="Move down">Move down</button>';
+	if ( ! $locked ) {
+		$h .= ' <button type="button" class="button-link-delete button" data-cic-sv-del>Delete</button>';
+	}
+	return $h . '</div></li>';
+}
+
+/** Settings › Session Survey: add, reword, reorder and delete questions. */
 function cic_rev_survey_page() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return;
 	}
-	echo '<div class="wrap cic-admin"><h1>Session Survey</h1><p class="description" style="max-width:720px">The short survey students and Reviewers answer after a review. Its questions are edited here. This screen is coming in the next release.</p></div>';
+	$key   = 'cic_rev_survey_draft_' . get_current_user_id();
+	$draft = get_transient( $key ); // staff's edits from a save that had errors
+	if ( is_array( $draft ) ) {
+		delete_transient( $key );
+	}
+	$list = is_array( $draft ) ? $draft : cic_rev_survey_questions();
+	echo '<div class="wrap cic-admin"><h1>Session Survey</h1><p class="description" style="max-width:720px">The short survey students and Reviewers answer after a review. Drag a question, or use Move up and Move down, to change the order. A question’s wording can change at any time; answers already given keep the wording they were given under.</p>';
+	echo '<form method="post" id="cic-sv" data-cic-survey action="' . esc_url( cic_admin_url( 'cic-settings', 'review-survey' ) ) . '">';
+	echo '<input type="hidden" name="_wpnonce" value="' . esc_attr( wp_create_nonce( 'cic_rev_survey' ) ) . '"><input type="hidden" name="cic_rev_do" value="survey">';
+	echo '<ol class="cic-sv" data-cic-sv-list>';
+	foreach ( array_values( $list ) as $i => $q ) {
+		echo cic_rev_survey_row( 'r' . $i, $q ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where built
+	}
+	echo '</ol>';
+	$blank = [
+		'id'       => '',
+		'who'      => 'both',
+		'type'     => 'short',
+		'label'    => '',
+		'options'  => [],
+		'required' => false,
+		'builtin'  => '',
+	];
+	echo '<template id="cic-sv-new">' . cic_rev_survey_row( '__K__', $blank ) . '</template>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where built
+	echo '<p><button type="button" class="button" data-cic-sv-add>Add question</button> <button class="button button-primary">Save survey</button></p></form></div>';
 }
 
 /* ---------- The dashboard card ---------- */
