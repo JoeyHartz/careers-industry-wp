@@ -2,7 +2,7 @@
 // keeps about a person, by email; deleting an account removes the records that held its email; the privacy policy guide
 // has the plugin's summary; and deleting the plugin removes its data only when that's turned on.
 const { test, expect } = require('@playwright/test');
-const { login, runCron } = require('../helpers');
+const { login, runCron, mail, clearMail } = require('../helpers');
 
 const setup = async (request, kind) => (await request.post('/wp-json/ci-e2e/v1/privacy/setup' + (kind ? '?kind=' + kind : ''))).json();
 const run = async (request, what, email) => (await request.post('/wp-json/ci-e2e/v1/privacy/run?what=' + what + '&email=' + encodeURIComponent(email || ''))).json();
@@ -156,6 +156,7 @@ test('Portfolio review sessions are exported and erased for the student; erasing
   expect(all).toContain('Rhea Reviewer');
   expect(all).toContain('booked');
   // erasing the Reviewer must not leave the student's session pointing at nothing: it is cancelled, and the student still sees it
+  await clearMail(request);
   const er0 = await run(request, 'erase', email);
   expect(er0['rev_reviewers'].items_removed).toBe(true);
   expect(er0['rev_answers'].items_removed).toBe(true);
@@ -167,8 +168,24 @@ test('Portfolio review sessions are exported and erased for the student; erasing
   expect((after.match(/cancelled/g) || []).length).toBe(1);
   expect(after).not.toContain('Rhea Reviewer');
   expect(await (await run(request, 'state', p.email)).revSessions).toBe(2);
+  // the student is told, with a calendar cancellation (the email was written before the sign-up was deleted)
+  await runCron(request, 'cic_acct_mailq');
+  const told = (await mail(request)).filter((x) => x.to.includes(p.email) && /cancel/i.test(x.subject));
+  expect(told).toHaveLength(1);
+  expect(told[0].message).toContain('Rhea Reviewer');
+  expect((told[0].attachments || []).some((a) => /\.ics$/.test(a.name) && a.content.includes('METHOD:CANCEL'))).toBe(true);
+  // a student who is erased tells their Reviewer: the upcoming session is cancelled with a calendar cancellation
+  const email2 = 'rev.sess2.' + Date.now() + '@example.com';
+  expect((await request.post('/wp-json/ci/v1/reviews/' + ev.id + '/reviewers', { data: { name: 'Rory Reviewer', email: email2, areas: ['Motion'] } })).status()).toBe(201);
+  const rid2 = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=' + encodeURIComponent(email2) + '&event=' + ev.id)).json()).id;
+  expect((await (await request.post('/wp-json/ci-e2e/v1/rev-session?reviewer=' + rid2 + '&student=' + p.uid + '&slot=' + slot)).json()).id).toBeGreaterThan(0);
+  await clearMail(request);
   // erasing the student removes the sessions
   const er = await run(request, 'erase', p.email);
+  await runCron(request, 'cic_acct_mailq');
+  const toR = (await mail(request)).filter((x) => x.to.includes(email2) && /cancel/i.test(x.subject));
+  expect(toR).toHaveLength(1);
+  expect((toR[0].attachments || []).some((a) => /\.ics$/.test(a.name) && a.content.includes('METHOD:CANCEL'))).toBe(true);
   expect(er['rev_sessions'].items_removed).toBe(true);
   expect(er['rev_answers'].items_removed).toBe(true);
   expect((await run(request, 'state', p.email)).revAnswers).toBe(0);
@@ -177,5 +194,12 @@ test('Portfolio review sessions are exported and erased for the student; erasing
   expect((await run(request, 'export', p.email))['rev_sessions']).toHaveLength(0);
   expect(er['rev_waitlist'].items_removed).toBe(true);
   expect((await run(request, 'export', p.email))['rev_waitlist']).toHaveLength(0);
+  // deleting a student's account tells their Reviewer too
+  const p2 = await setup(request);
+  expect((await (await request.post('/wp-json/ci-e2e/v1/rev-session?reviewer=' + rid2 + '&student=' + p2.uid + '&slot=' + slot)).json()).id).toBeGreaterThan(0);
+  await clearMail(request);
+  await run(request, 'delete', p2.email);
+  await runCron(request, 'cic_acct_mailq');
+  expect((await mail(request)).filter((x) => x.to.includes(email2) && /cancel/i.test(x.subject))).toHaveLength(1);
   await run(request, 'delete', p.email);
 });

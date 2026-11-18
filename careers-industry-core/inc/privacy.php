@@ -596,13 +596,13 @@ function cic_priv_groups() {
 			}
 			$rt  = cic_rev_tables();
 			$uid = $u ? $u->ID : 0;
-			// A student's upcoming session must not be left pointing at a Reviewer who no longer exists: cancel the upcoming booked ones first
-			// (past ones are history: they stay booked and keep their reviewer_id)
-			// (the time is free again and the student is told, like any cancellation), then delete the sign-up. The
-			// cancelled session keeps no Reviewer details; the student's own export shows it as cancelled.
+			// Upcoming booked sessions are cancelled first, the way a Reviewer's own cancellation is: the time is free again,
+			// the student is emailed (with a link to book another time and a calendar cancellation), and staff are told. The
+			// emails are written now, while the Reviewer's sign-up still exists. Past sessions are history: they stay booked
+			// and keep their reviewer_id. Then the sign-up goes.
 			$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT s.id FROM {$rt['sessions']} s JOIN {$rt['reviewers']} r ON r.id = s.reviewer_id WHERE s.status = 'booked' AND s.slot_ts > %d AND ( r.email = %s OR ( r.user_id > 0 AND r.user_id = %d ) )", time(), $email, $uid ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			foreach ( $ids as $sid ) {
-				cic_rev_mark_cancelled( $sid, 'staff' );
+				cic_rev_mark_cancelled( $sid, 'reviewer' );
 			}
 			$n = (int) $wpdb->query( $wpdb->prepare( "DELETE FROM {$rt['reviewers']} WHERE email = %s OR ( user_id > 0 AND user_id = %d )", $email, $uid ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			return [ $n > 0, false, [] ];
@@ -644,7 +644,13 @@ function cic_priv_groups() {
 			if ( ! function_exists( 'cic_rev_tables' ) || ! $u ) {
 				return [ false, false, [] ];
 			}
-			$rt  = cic_rev_tables();
+			$rt = cic_rev_tables();
+			// Upcoming booked sessions are cancelled first, the way a student's own cancellation is: the Reviewer is emailed
+			// with a calendar cancellation and anyone waiting for a time is told. The emails are written now, while the
+			// student's account still exists (this runs before the user is deleted). Then every session of theirs goes.
+			foreach ( array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$rt['sessions']} WHERE student_id = %d AND status = 'booked' AND slot_ts > %d", $u->ID, time() ) ) ) as $sid ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				cic_rev_mark_cancelled( $sid, 'student' );
+			}
 			$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$rt['sessions']} WHERE student_id = %d", $u->ID ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			foreach ( $ids as $sid ) {
 				$wpdb->delete( $rt['answers'], [ 'session_id' => $sid ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
