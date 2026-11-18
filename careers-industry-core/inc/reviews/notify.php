@@ -601,104 +601,6 @@ function cic_rev_vars_reviewer( array $c ): array {
 	];
 }
 
-/** One more change an invite has gone through (the next REQUEST or CANCEL for this session outranks every earlier one). */
-function cic_rev_bump_seq( int $sid ): void {
-	global $wpdb;
-	$t = cic_rev_tables()['sessions'];
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
-	$wpdb->query( $wpdb->prepare( "UPDATE $t SET seq = seq + 1 WHERE id = %d", $sid ) );
-}
-
-/**
- * A booked Review Session changed time or place (staff moved it, shifted the event, or changed the Reviewer's room or table):
- * both people get the booking email again, queued, with an updated invite (REQUEST, the same UID and a higher SEQUENCE, so
- * their calendars update the entry instead of adding one). $changed says what changed, as the email's first line: one text
- * for both people, or [ the student's, the Reviewer's ].
- */
-function cic_rev_notify_update( int $sid, $changed = '' ): void {
-	if ( ! function_exists( 'cic_email_queue' ) ) {
-		return;
-	}
-	cic_rev_bump_seq( $sid );
-	$c = cic_rev_mail_ctx( $sid );
-	if ( ! $c || 'booked' !== $c['s']['status'] ) {
-		return;
-	}
-	$ical = cic_rev_ical_args( $c, 'REQUEST' );
-	$for  = is_array( $changed ) ? $changed : [ $changed, $changed ];
-	if ( is_email( $c['stu']->user_email ) ) {
-		cic_email_queue( 'rev_booked_student', $c['stu']->user_email, [ 'changed' => cic_email_note( (string) $for[0], true ) ] + cic_rev_vars_student( $c ), $ical );
-	}
-	if ( '' !== $c['rv']['email'] ) {
-		cic_email_queue( 'rev_booked_reviewer', $c['rv']['email'], [ 'changed' => cic_email_note( (string) $for[1], true ) ] + cic_rev_vars_reviewer( $c ), $ical );
-	}
-}
-
-/** Staff moved a session: both people get an updated invite, and a Reviewer it moved away from gets a cancellation. */
-add_action(
-	'cic_rev_moved',
-	function ( $sid, $old_reviewer, $old_slot ) {
-		$now  = cic_rev_mail_ctx( (int) $sid ); // after the move: the new Reviewer and Slot
-		$what = '';
-		if ( $now ) {
-			$was  = cic_rev_slot_label( (int) $old_slot );
-			$prev = (int) $now['rv']['id'] !== (int) $old_reviewer ? cic_rev_reviewer( (int) $old_reviewer ) : null;
-			$what = $prev
-				? [
-					'Your reviewer changed: it is now ' . $now['rv']['name'] . ' at ' . $now['when'] . ', not ' . $prev['name'] . ' at ' . $was . '.',
-					'This review was moved to you: ' . $now['stu']->display_name . ' at ' . $now['when'] . ' (it was with ' . $prev['name'] . ' at ' . $was . ').',
-				]
-				: 'Your review has moved: it is now at ' . $now['when'] . ', not ' . $was . '.';
-		}
-		cic_rev_notify_update( (int) $sid, $what );
-		$c   = cic_rev_mail_ctx( (int) $sid );
-		$old = $c && (int) $c['rv']['id'] !== (int) $old_reviewer ? cic_rev_reviewer( (int) $old_reviewer ) : null;
-		if ( ! $old || ! function_exists( 'cic_email_queue' ) ) {
-			return;
-		}
-		$old['email'] = cic_rev_reviewer_email( $old );
-		if ( '' === $old['email'] ) {
-			return;
-		}
-		$was = [
-			'rv' => $old,
-			's'  => [ 'slot_ts' => (int) $old_slot ] + $c['s'],
-		] + $c;
-		cic_email_queue(
-			'rev_cancelled_staff',
-			$old['email'],
-			[
-				'first'       => cic_rev_first( $old['name'] ),
-				'reviewer'    => $c['stu']->display_name,
-				'when'        => cic_rev_slot_label( (int) $old_slot ),
-				'event_title' => $c['row']['title'],
-				'rebook_link' => cic_rev_url( $c['row'] ),
-			],
-			cic_rev_ical_args( $was, 'CANCEL' )
-		);
-	},
-	10,
-	3
-);
-
-/** Both confirmations go out at once, each with the invite (like sign-up confirmations). */
-add_action(
-	'cic_rev_booked',
-	function ( $sid ) {
-		$c = cic_rev_mail_ctx( (int) $sid );
-		if ( ! $c || ! function_exists( 'cic_email' ) ) {
-			return;
-		}
-		$ical = cic_rev_ical_args( $c, 'REQUEST' );
-		if ( is_email( $c['stu']->user_email ) ) {
-			cic_email( 'rev_booked_student', $c['stu']->user_email, cic_rev_vars_student( $c ), $ical );
-		}
-		if ( '' !== $c['rv']['email'] ) {
-			cic_email( 'rev_booked_reviewer', $c['rv']['email'], cic_rev_vars_reviewer( $c ), $ical );
-		}
-	}
-);
-
 /** Where a Reviewer's email sends them for a student's portfolio: the link the student shared, otherwise the Reviewer's own page for the event (it opens the PDF, after the terms). */
 function cic_rev_mail_portfolio( array $s, array $rv, array $row ): string {
 	return '' !== (string) $s['url'] ? (string) $s['url'] : cic_rev_manage_link( $rv, $row );
@@ -888,56 +790,24 @@ function cic_rev_schedule_html( array $list ): string {
 /* ---------- The Event Zoom Link ---------- */
 
 /**
- * Save a Review Event's Event Zoom Link (staff add it by hand: there is no Zoom API). When it changes to a new link and the
- * event has upcoming Zoom reviews, everyone with one is emailed the new link with an updated invite (REQUEST, the session's
- * own UID): each student, and each Reviewer once (one invite for each of their sessions). Clearing the link tells no one.
+ * Save a Review Event's Event Zoom Link (staff add it by hand: there is no Zoom API). It is a Session Change: when it changes
+ * to a new link and the event has upcoming Zoom reviews, everyone with one is emailed the new link with an updated invite
+ * (REQUEST, the session's own UID): each student, and each Reviewer once (one invite for each of their sessions). Clearing
+ * the link tells no one.
  */
 function cic_rev_zoom_set( string $event_id, string $url ): void {
-	global $wpdb;
-	$row = cic_rev_event( $event_id );
 	$url = trim( $url );
 	$new = '' === $url ? '' : esc_url_raw( $url, [ 'https' ] );
-	if ( ! $row || ( '' !== $url && '' === $new ) || $new === (string) $row['zoom'] ) {
+	if ( '' !== $url && '' === $new ) {
 		return;
 	}
-	$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		cic_rev_tables()['events'],
+	cic_rev_change(
+		'zoom_changed',
 		[
-			'zoom'    => $new,
-			'updated' => current_time( 'mysql', true ),
-		],
-		[ 'id' => $row['id'] ]
+			'event' => $event_id,
+			'zoom'  => $new,
+		]
 	);
-	if ( '' === $new ) {
-		return; // taken away: there is no new link to send
-	}
-	$row['zoom'] = $new;
-	$ts          = cic_rev_tables()['sessions'];
-	$tr          = cic_rev_tables()['reviewers'];
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables
-	$ids  = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT s.id FROM $ts s JOIN $tr r ON r.id = s.reviewer_id WHERE s.event_id = %s AND s.status = 'booked' AND s.slot_ts > %d AND r.mode = 'zoom' ORDER BY s.id", $row['id'], time() ) ) );
-	$list = [];
-	foreach ( $ids as $sid ) {
-		cic_rev_bump_seq( $sid ); // the updated invite outranks the one sent before
-		$c = cic_rev_mail_ctx( $sid );
-		if ( ! $c ) {
-			continue;
-		}
-		$vars = cic_rev_event_mail( $row ) + [
-			'where'      => $c['where'],
-			'event_link' => cic_rev_url( $row ),
-		];
-		if ( is_email( $c['stu']->user_email ) ) {
-			cic_email_queue( 'rev_link_changed', $c['stu']->user_email, [ 'first' => cic_rev_first( $c['stu']->display_name ) ] + $vars, cic_rev_ical_args( $c, 'REQUEST' ) );
-		}
-		$list[ (int) $c['rv']['id'] ][] = [ $c, $vars ];
-	}
-	foreach ( $list as $mine ) {
-		[ $c, $vars ] = $mine[0];
-		if ( '' !== $c['rv']['email'] ) {
-			cic_email_queue( 'rev_link_changed', $c['rv']['email'], [ 'first' => cic_rev_first( $c['rv']['name'] ) ] + $vars, cic_rev_ical_many( array_column( $mine, 0 ), 'REQUEST' ) );
-		}
-	}
 }
 
 /** A time opened at a full Review Event: tell the students waiting for one. */

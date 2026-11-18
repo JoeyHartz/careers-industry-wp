@@ -14,13 +14,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** The causes, and the one key of $what that says what they touch. */
 const CIC_REV_CAUSES = [
-	'student_cancelled'  => 'session',
-	'reviewer_cancelled' => 'session',
-	'staff_cancelled'    => 'session',
-	'reviewer_withdrew'  => 'reviewer',
-	'reviewer_erased'    => 'reviewer',
-	'student_erased'     => 'event',
-	'event_cancelled'    => 'event',
+	'student_cancelled'     => 'session',
+	'reviewer_cancelled'    => 'session',
+	'staff_cancelled'       => 'session',
+	'student_booked'        => 'reviewer',
+	'staff_moved'           => 'session',
+	'reviewer_withdrew'     => 'reviewer',
+	'reviewer_erased'       => 'reviewer',
+	'student_erased'        => 'event',
+	'event_cancelled'       => 'event',
+	'event_moved'           => 'event',
+	'zoom_changed'          => 'event',
+	'reviewer_room_changed' => 'reviewer',
 ];
 
 /**
@@ -44,7 +49,7 @@ function cic_rev_change( string $cause, array $what ) {
 	$lock  = 'rev_book_' . $event_id;
 	$got   = cic_lock( $lock, $erase && ! $force ? 3 : 10 );
 	if ( ! $got && ! $force ) {
-		return new WP_Error( 'cic_rev_busy', 'Someone else is changing this event right now. Please try again in a moment.', [ 'status' => 503 ] );
+		return new WP_Error( 'cic_rev_busy', 'student_booked' === $cause ? 'A lot of people are booking right now. Please try again in a moment.' : 'Someone else is changing this event right now. Please try again in a moment.', [ 'status' => 503 ] );
 	}
 	try {
 		$facts = cic_rev_change_facts( $cause, $what, $event_id ); // from here on, only what the database says now
@@ -61,14 +66,23 @@ function cic_rev_change( string $cause, array $what ) {
 				]
 			);
 		}
-		cic_rev_change_write( $plan, $facts );
+		$plan = cic_rev_change_write( $plan, $facts );
+		if ( is_wp_error( $plan ) ) {
+			return $plan;
+		}
 	} finally {
 		if ( $got ) {
 			cic_unlock( $lock );
 		}
 	}
+	if ( $plan['event'] ) {
+		$facts['event'] = cic_rev_event( '' !== $plan['rekey'] ? $plan['rekey'] : $event_id ) ?: $facts['event']; // the emails show it as it is now
+	}
 	cic_rev_change_tell( $plan, $facts );
-	return [ 'sessions' => $plan['changed'] ];
+	return [
+		'sessions' => $plan['changed'],
+		'event'    => (string) $facts['event']['id'],
+	];
 }
 
 /** The Review Event a change touches, read before its lock is taken ('' when what it names doesn't exist). */
@@ -107,10 +121,18 @@ function cic_rev_change_facts( string $cause, array $what, string $event_id ): a
 		'sessions'  => [],
 		'reviewers' => [],
 		'waiting'   => [],
+		'mine'      => [],
+		'tz'        => cic_ev_tz(),
 	];
 	$kind  = CIC_REV_CAUSES[ $cause ];
 	// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables
-	if ( 'session' === $kind ) {
+	if ( 'staff_moved' === $cause ) { // the session, and every booked one of the Reviewer it moves to
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$t['sessions']} WHERE event_id = %s AND ( id = %d OR ( reviewer_id = %d AND status = 'booked' ) )", $event_id, (int) $what['session'], (int) ( $what['reviewer'] ?? 0 ) ), ARRAY_A );
+		$to   = cic_rev_reviewer( (int) ( $what['reviewer'] ?? 0 ) );
+		if ( $to ) {
+			$facts['reviewers'][ (int) $to['id'] ] = $to;
+		}
+	} elseif ( 'session' === $kind ) {
 		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$t['sessions']} WHERE id = %d AND event_id = %s", (int) $what['session'], $event_id ), ARRAY_A );
 	} elseif ( 'reviewer' === $kind ) {
 		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$t['sessions']} WHERE reviewer_id = %d AND event_id = %s AND status = 'booked'", (int) $what['reviewer'], $event_id ), ARRAY_A );
@@ -133,7 +155,15 @@ function cic_rev_change_facts( string $cause, array $what, string $event_id ): a
 			$facts['reviewers'][ (int) $r['id'] ] = $r;
 		}
 	}
+	if ( 'event_moved' === $cause && $facts['event'] && (int) $facts['event']['new_start'] > 0 ) {
+		$new_id         = cic_rev_id( $facts['event']['uid'], (int) $facts['event']['new_start'], $facts['tz'] );
+		$facts['clash'] = $new_id !== $event_id && (bool) cic_rev_event( $new_id );
+	}
 	$facts['reviewers'] = array_filter( $facts['reviewers'] );
+	$student            = 'student_booked' === $cause ? (int) ( $what['student'] ?? 0 ) : (int) ( $facts['sessions'][ (int) ( $what['session'] ?? 0 ) ]['student_id'] ?? 0 );
+	if ( $student > 0 ) {
+		$facts['mine'] = cic_rev_student_slots( $student, $event_id );
+	}
 	return $facts;
 }
 
@@ -144,37 +174,53 @@ function cic_rev_change_facts( string $cause, array $what, string $event_id ): a
  * CANCEL|REQUEST|'', send queue|now), alert (staff, '' for none), wait (opened: tell the waitlist), log (type, user, text).
  */
 function cic_rev_change_plan( string $cause, array $what, array $facts, int $now ): array {
-	$plan   = [
+	$plan = [
 		'error'     => null,
 		'event'     => [],
 		'reviewers' => [],
 		'sessions'  => [],
+		'insert'    => [],
+		'rekey'     => '',
 		'changed'   => [],
 		'mail'      => [],
 		'alert'     => '',
-		'wait'      => [ 'opened' => false ],
+		'wait'      => [
+			'opened' => false,
+			'leave'  => 0,
+		],
 		'log'       => null,
 	];
-	$fail   = function ( string $rule, string $message, string $code = 'cic_rev_rule', int $status = 400 ) use ( &$plan ) {
+	$fail = function ( string $rule, string $message, string $code = 'cic_rev_rule', int $status = 400, array $fields = [] ) use ( &$plan ) {
 		$plan['error'] = [
 			'code'    => $code,
 			'message' => $message,
 			'status'  => $status,
 			'rule'    => 'cic_rev_rule' === $code ? $rule : '',
-			'fields'  => [],
+			'fields'  => $fields,
 		];
 		return $plan;
 	};
-	$row    = $facts['event'];
-	$mail   = function ( string $template, string $to, int $id, array $sids, string $method = 'CANCEL' ) use ( &$plan ) {
-		$plan['mail'][] = [
+	$row  = $facts['event'];
+	$mail = function ( string $template, string $to, int $id, array $sids, string $method = 'CANCEL', array $more = [] ) use ( &$plan ) {
+		$plan['mail'][] = $more + [
 			'template' => $template,
 			'to'       => $to,
 			'id'       => $id,
-			'sessions' => $sids,
+			'sessions' => $sids, // 0 is the session this change books
 			'method'   => $method,
 			'send'     => 'queue',
+			'changed'  => '',
 		];
+	};
+	// the Slot starts a Reviewer has booked, from the facts (the loader reads every booked session of the Reviewers involved)
+	$taken  = function ( int $rid ) use ( $facts ) {
+		$out = [];
+		foreach ( $facts['sessions'] as $x ) {
+			if ( (int) $x['reviewer_id'] === $rid && 'booked' === $x['status'] ) {
+				$out[] = (int) $x['slot_ts'];
+			}
+		}
+		return $out;
 	};
 	$cancel = function ( array $s, string $by ) use ( &$plan ) {
 		$plan['sessions'][ (int) $s['id'] ] = [
@@ -220,6 +266,260 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 			}
 			$plan['wait']['opened'] = true;
 			$plan['log']            = [ 'rev_cancel', (int) $s['student_id'], 'Review Session #' . $sid . ' cancelled by ' . $by ];
+			return $plan;
+
+		case 'student_booked':
+			$rv    = $facts['reviewers'][ (int) ( $what['reviewer'] ?? 0 ) ] ?? null;
+			$share = (array) ( $what['share'] ?? [] ) + [
+				'areas' => [],
+				'note'  => '',
+				'url'   => '',
+				'pdf'   => false,
+			];
+			$walk  = ! empty( $what['walkin'] ); // staff adding a student: the student's own rules don't apply
+			$slot  = (int) ( $what['slot'] ?? 0 );
+			if ( ! $rv ) {
+				return $fail( '', 'No such reviewer.', 'cic_rev_none', 404 );
+			}
+			if ( 'active' !== $row['status'] ) {
+				return $fail( 'event_inactive', 'This event isn’t taking bookings.' );
+			}
+			$per  = max( 1, (int) $row['settings']['per_student'] );
+			$code = cic_rev_book_check(
+				[
+					'now'           => $now,
+					'windows'       => [
+						'book_open' => (int) $row['start_ts'] - (int) $row['settings']['book_days'] * 86400,
+						'close'     => (int) $row['start_ts'] - (int) $row['settings']['close_hours'] * 3600,
+					],
+					'slot'          => $slot,
+					'len_min'       => max( 1, (int) $row['settings']['len'] ),
+					'reviewer'      => [
+						'status' => $rv['status'],
+						'slots'  => cic_rev_offered( $rv ),
+					],
+					'taken'         => $taken( (int) $rv['id'] ),
+					'mine'          => $facts['mine'],
+					'per_student'   => $per,
+					'has_portfolio' => $share['pdf'] || '' !== $share['url'],
+					'note'          => $share['note'],
+					'staff'         => $walk,
+				]
+			);
+			if ( '' !== $code ) {
+				return $fail( $code, cic_rev_book_message( $code, $per ), 'cic_rev_rule', 400, in_array( $code, [ 'note', 'portfolio' ], true ) ? [ $code => cic_rev_book_message( $code ) ] : [] );
+			}
+			$plan['insert'] = [
+				'event_id'    => $row['id'],
+				'reviewer_id' => (int) $rv['id'],
+				'student_id'  => (int) $what['student'],
+				'slot_ts'     => $slot,
+				'status'      => 'booked',
+				'areas'       => wp_json_encode( array_values( (array) $share['areas'] ) ),
+				'note'        => (string) $share['note'],
+				'url'         => (string) $share['url'],
+				'pdf'         => $share['pdf'] ? 1 : 0,
+			];
+			$mail( 'rev_booked_student', 'student', (int) $what['student'], [ 0 ], 'REQUEST', [ 'send' => 'now' ] ); // both at once, like sign-up confirmations
+			$mail( 'rev_booked_reviewer', 'reviewer', (int) $rv['id'], [ 0 ], 'REQUEST', [ 'send' => 'now' ] );
+			$plan['wait']['leave'] = (int) $what['student']; // a student who books is no longer waiting
+			$plan['log']           = [ 'rev_book', (int) $what['student'], 'Review Session at ' . $row['title'] ];
+			return $plan;
+
+		case 'staff_moved':
+			$sid  = (int) ( $what['session'] ?? 0 );
+			$s    = $facts['sessions'][ $sid ] ?? null;
+			$was  = $s ? ( $facts['reviewers'][ (int) $s['reviewer_id'] ] ?? null ) : null;
+			$rv   = $facts['reviewers'][ (int) ( $what['reviewer'] ?? 0 ) ] ?? null;
+			$slot = (int) ( $what['slot'] ?? 0 );
+			if ( ! $s || ! $was ) {
+				return $fail( '', 'No such review.', 'cic_rev_none', 404 );
+			}
+			if ( 'booked' !== $s['status'] ) {
+				return $fail( 'already_cancelled', 'This review is already cancelled.' );
+			}
+			if ( 'active' !== $row['status'] ) {
+				return $fail( 'event_inactive', 'This event isn’t taking changes until its alert is dealt with.' );
+			}
+			if ( ! $rv || $rv['event_id'] !== $s['event_id'] ) {
+				return $fail( 'reviewer', 'That reviewer isn’t at this event.' );
+			}
+			if ( (int) $s['reviewer_id'] === (int) $rv['id'] && (int) $s['slot_ts'] === $slot ) {
+				return $fail( 'same_cell', 'Pick a different time.' );
+			}
+			$mine = array_values( array_diff( array_map( 'intval', $facts['mine'] ), [ (int) $s['slot_ts'] ] ) ); // its own time doesn't count against it
+			$code = cic_rev_book_check(
+				[
+					'now'           => $now,
+					'windows'       => [
+						'book_open' => 0,
+						'close'     => PHP_INT_MAX,
+					],
+					'slot'          => $slot,
+					'len_min'       => max( 1, (int) $row['settings']['len'] ),
+					'reviewer'      => [
+						'status' => $rv['status'],
+						'slots'  => cic_rev_offered( $rv ),
+					],
+					'taken'         => $taken( (int) $rv['id'] ),
+					'mine'          => $mine,
+					'per_student'   => PHP_INT_MAX,
+					'has_portfolio' => true,
+					'note'          => 'staff',
+					'staff'         => true,
+				]
+			);
+			if ( '' !== $code ) {
+				return $fail( $code, cic_rev_book_message( $code ) );
+			}
+			$set = [
+				'reviewer_id' => (int) $rv['id'],
+				'slot_ts'     => $slot,
+				'seq'         => (int) $s['seq'] + 1, // the updated invite outranks the one sent before
+			];
+			if ( wp_date( 'Y-m-d', $slot, $facts['tz'] ) !== wp_date( 'Y-m-d', (int) $s['slot_ts'], $facts['tz'] ) ) {
+				$set['reminded'] = 0; // another day: the day-before reminder is still to come
+			}
+			$plan['sessions'][ $sid ] = $set;
+			$plan['changed'][]        = $sid;
+			$at                       = cic_rev_slot_label( $slot );
+			$then                     = cic_rev_slot_label( (int) $s['slot_ts'] );
+			if ( (int) $rv['id'] === (int) $was['id'] ) {
+				$told = 'Your review has moved: it is now at ' . $at . ', not ' . $then . '.';
+				$mail( 'rev_booked_student', 'student', (int) $s['student_id'], [ $sid ], 'REQUEST', [ 'changed' => $told ] );
+				$mail( 'rev_booked_reviewer', 'reviewer', (int) $rv['id'], [ $sid ], 'REQUEST', [ 'changed' => $told ] );
+			} else {
+				$mail( 'rev_booked_student', 'student', (int) $s['student_id'], [ $sid ], 'REQUEST', [ 'changed' => 'Your reviewer changed: it is now ' . $rv['name'] . ' at ' . $at . ', not ' . $was['name'] . ' at ' . $then . '.' ] );
+				$mail( 'rev_booked_reviewer', 'reviewer', (int) $rv['id'], [ $sid ], 'REQUEST', [ 'changed' => 'This review was moved to you: ' . $s['student_name'] . ' at ' . $at . ' (it was with ' . $was['name'] . ' at ' . $then . ').' ] );
+				// the Reviewer it moved away from: a cancellation of the old time, in their calendar
+				$mail(
+					'rev_cancelled_staff',
+					'reviewer',
+					(int) $was['id'],
+					[ $sid ],
+					'CANCEL',
+					[
+						'was' => [
+							'reviewer' => (int) $was['id'],
+							'slot'     => (int) $s['slot_ts'],
+						],
+					]
+				);
+			}
+			$plan['log'] = [ 'rev_move', (int) $s['student_id'], 'Review Session #' . $sid . ' moved' ];
+			return $plan;
+
+		case 'event_moved':
+			// The calendar moved it (ADR 0001): its start and end, every Reviewer's offered Slots and every booked session move
+			// by the same Slot of the day, wherever the new one falls (a clock change in between included).
+			if ( 'moved' !== $row['status'] || (int) $row['new_start'] <= 0 ) {
+				return $fail( 'not_moved', 'This Review Event isn’t waiting to be shifted.' );
+			}
+			if ( ! empty( $facts['clash'] ) ) {
+				return $fail( 'clash', 'Another Review Event is already on that date, so this one can’t move there. Cancel this one instead.' );
+			}
+			$tz    = $facts['tz'];
+			$start = (int) $row['new_start'];
+			$end   = (int) $row['new_end'];
+			$grid  = fn( $a, $b ) => cic_rev_slots( $a, $b, ! empty( $row['allday'] ), max( 1, (int) $row['settings']['len'] ), max( 0, (int) $row['settings']['gap'] ), $tz );
+			$old   = $grid( (int) $row['start_ts'], (int) $row['end_ts'] );
+			$new   = $grid( $start, $end );
+			$map   = [];
+			foreach ( $old as $i => $ts ) {
+				if ( isset( $new[ $i ] ) ) {
+					$map[ $ts ] = $new[ $i ];
+				}
+			}
+			$delta  = $start - (int) $row['start_ts'];
+			$move   = fn( $ts ) => $map[ (int) $ts ] ?? (int) $ts + $delta;
+			$day    = fn( $ts ) => wp_date( 'Y-m-d', (int) $ts, $tz );
+			$booked = [];
+			foreach ( $facts['sessions'] as $sid => $s ) {
+				if ( 'booked' !== $s['status'] ) {
+					continue;
+				}
+				$to                                  = $move( $s['slot_ts'] );
+				$booked[ (int) $s['reviewer_id'] ][] = $to;
+				if ( $to === (int) $s['slot_ts'] ) {
+					continue; // only the event's end moved: this session's time is the same, so nobody is told
+				}
+				$set = [ 'slot_ts' => $to ];
+				if ( $day( $to ) !== $day( $s['slot_ts'] ) ) {
+					$set['reminded'] = 0; // another day: the day-before reminder is still to come
+				}
+				if ( $to > $now ) { // one still to come: an updated invite
+					$set['seq'] = (int) $s['seq'] + 1;
+					$told       = 'Your review has moved with the event: it is now at ' . cic_rev_slot_label( $to ) . ', not ' . cic_rev_slot_label( (int) $s['slot_ts'] ) . '.';
+					$mail( 'rev_booked_student', 'student', (int) $s['student_id'], [ (int) $sid ], 'REQUEST', [ 'changed' => $told ] );
+					$mail( 'rev_booked_reviewer', 'reviewer', (int) $s['reviewer_id'], [ (int) $sid ], 'REQUEST', [ 'changed' => $told ] );
+				}
+				$plan['sessions'][ (int) $sid ] = $set;
+				$plan['changed'][]              = (int) $sid;
+			}
+			foreach ( $facts['reviewers'] as $rid => $rv ) {
+				$keep                                     = array_values( array_filter( array_map( $move, cic_rev_offered( $rv ) ), fn( $ts ) => in_array( $ts, $new, true ) || in_array( $ts, $booked[ (int) $rid ] ?? [], true ) ) );
+				$plan['reviewers'][ (int) $rid ]['slots'] = wp_json_encode( $keep );
+			}
+			$plan['event'] = [
+				'start_ts'  => $start,
+				'end_ts'    => $end,
+				'new_start' => 0,
+				'new_end'   => 0,
+				'status'    => 'active',
+			];
+			$new_id        = cic_rev_id( $row['uid'], $start, $tz );
+			$plan['rekey'] = $new_id !== $row['id'] ? $new_id : ''; // a new date is a new ID: everything that points at the event follows it
+			return $plan;
+
+		case 'zoom_changed':
+			$link = (string) ( $what['zoom'] ?? '' );
+			if ( $link === (string) $row['zoom'] ) {
+				return $plan;
+			}
+			$plan['event'] = [ 'zoom' => $link ];
+			if ( '' === $link ) {
+				return $plan; // taken away: there is no new link to send
+			}
+			// everyone with a Zoom review still to come: each student, and each Reviewer once with an invite for each session
+			$per = [];
+			foreach ( $facts['sessions'] as $sid => $s ) {
+				$rv = $facts['reviewers'][ (int) $s['reviewer_id'] ] ?? null;
+				if ( ! $rv || 'zoom' !== ( $rv['mode'] ?? '' ) || 'booked' !== $s['status'] || (int) $s['slot_ts'] <= $now ) {
+					continue;
+				}
+				$plan['sessions'][ (int) $sid ] = [ 'seq' => (int) $s['seq'] + 1 ];
+				$plan['changed'][]              = (int) $sid;
+				$per[ (int) $rv['id'] ][]       = (int) $sid;
+				$mail( 'rev_link_changed', 'student', (int) $s['student_id'], [ (int) $sid ], 'REQUEST' );
+			}
+			foreach ( $per as $rid => $sids ) {
+				$mail( 'rev_link_changed', 'reviewer', $rid, $sids, 'REQUEST' );
+			}
+			return $plan;
+
+		case 'reviewer_room_changed':
+			$rv  = $facts['reviewers'][ (int) ( $what['reviewer'] ?? 0 ) ] ?? null;
+			$set = (array) ( $what['set'] ?? [] );
+			if ( ! $rv ) {
+				return $fail( '', 'No such sign-up.', 'cic_rev_none', 404 );
+			}
+			if ( ! $set ) {
+				return $plan;
+			}
+			$plan['reviewers'][ (int) $rv['id'] ] = $set;
+			if ( cic_rev_where( $row, $set + $rv ) === cic_rev_where( $row, $rv ) ) {
+				return $plan;
+			}
+			foreach ( $facts['sessions'] as $sid => $s ) {
+				if ( (int) $s['reviewer_id'] !== (int) $rv['id'] || 'booked' !== $s['status'] || (int) $s['slot_ts'] <= $now ) {
+					continue;
+				}
+				$plan['sessions'][ (int) $sid ] = [ 'seq' => (int) $s['seq'] + 1 ];
+				$plan['changed'][]              = (int) $sid;
+				$told                           = 'Where your review happens has changed: see Where below.';
+				$mail( 'rev_booked_student', 'student', (int) $s['student_id'], [ (int) $sid ], 'REQUEST', [ 'changed' => $told ] );
+				$mail( 'rev_booked_reviewer', 'reviewer', (int) $rv['id'], [ (int) $sid ], 'REQUEST', [ 'changed' => $told ] );
+			}
 			return $plan;
 
 		case 'reviewer_withdrew':
@@ -305,12 +605,30 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 	return $fail( '', 'Unknown change: ' . $cause, 'cic_rev_cause', 500 );
 }
 
-/** Write a plan (inside the lock). */
-function cic_rev_change_write( array $plan, array $facts ): void {
+/** Write a plan (inside the lock). Returns it with a booked session's new ID in place of 0, or a WP_Error when the booking can't be saved. */
+function cic_rev_change_write( array $plan, array $facts ) {
 	global $wpdb;
 	$t     = cic_rev_tables();
 	$stamp = current_time( 'mysql', true );
 	// phpcs:disable WordPress.DB.DirectDatabaseQuery -- the plugin's own tables
+	if ( $plan['insert'] ) {
+		if ( ! $wpdb->insert(
+			$t['sessions'],
+			$plan['insert'] + [
+				'created' => $stamp,
+				'updated' => $stamp,
+			]
+		) ) {
+			return new WP_Error( 'cic_rev_save', 'Your booking couldn’t be saved. Please try again.', [ 'status' => 500 ] );
+		}
+		$sid               = (int) $wpdb->insert_id;
+		$plan['changed'][] = $sid;
+		foreach ( $plan['mail'] as &$m ) {
+			$m['sessions'] = array_map( fn( $x ) => 0 === $x ? $sid : $x, $m['sessions'] );
+		}
+		unset( $m );
+		$plan['log'][2] = 'Review Session #' . $sid . ' at ' . $facts['event']['title'];
+	}
 	if ( $plan['event'] ) {
 		$wpdb->update( $t['events'], $plan['event'] + [ 'updated' => $stamp ], [ 'id' => $facts['event']['id'] ] );
 	}
@@ -320,7 +638,18 @@ function cic_rev_change_write( array $plan, array $facts ): void {
 	foreach ( $plan['sessions'] as $sid => $set ) {
 		$wpdb->update( $t['sessions'], $set + [ 'updated' => $stamp ], [ 'id' => (int) $sid ] );
 	}
+	if ( '' !== $plan['rekey'] ) { // a new date is a new ID (ADR 0001): everything that points at the event follows it
+		foreach ( [
+			'events'    => 'id',
+			'reviewers' => 'event_id',
+			'sessions'  => 'event_id',
+			'waitlist'  => 'event_id',
+		] as $table => $col ) {
+			$wpdb->update( $t[ $table ], [ $col => $plan['rekey'] ], [ $col => $facts['event']['id'] ] );
+		}
+	}
 	// phpcs:enable
+	return $plan;
 }
 
 /** After the lock: the emails (rendered from what was just written), the staff alert, the waitlist and the log. */
@@ -330,6 +659,9 @@ function cic_rev_change_tell( array $plan, array $facts ): void {
 	}
 	if ( '' !== $plan['alert'] ) {
 		cic_rev_staff_alert( $facts['event'], $plan['alert'] );
+	}
+	if ( $plan['wait']['leave'] ) {
+		cic_rev_wait_leave( (string) $facts['event']['id'], $plan['wait']['leave'] );
 	}
 	if ( $plan['wait']['opened'] ) {
 		cic_rev_slot_opened( (string) $facts['event']['id'] );
@@ -361,9 +693,28 @@ function cic_rev_change_mail( array $m, array $facts ): void {
 	if ( ! is_email( $to ) || ( $m['sessions'] && ! $ctx ) ) {
 		return;
 	}
-	$c    = $ctx[0] ?? null;
+	$c = $ctx[0] ?? null;
+	if ( ! empty( $m['was'] ) && $c ) { // the Reviewer a session moved away from: the old Reviewer and time
+		$old = $facts['reviewers'][ $m['was']['reviewer'] ] ?? null;
+		if ( ! $old ) {
+			return;
+		}
+		$c   = [
+			'rv'   => [ 'email' => $to ] + $old,
+			's'    => [ 'slot_ts' => $m['was']['slot'] ] + $c['s'],
+			'when' => cic_rev_slot_label( $m['was']['slot'] ),
+		] + $c;
+		$ctx = [ $c ];
+	}
 	$vars = [ 'first' => $first ];
 	switch ( $m['template'] ) {
+		case 'rev_booked_student':
+		case 'rev_booked_reviewer':
+			$vars = ( 'rev_booked_student' === $m['template'] ? cic_rev_vars_student( $c ) : cic_rev_vars_reviewer( $c ) );
+			if ( '' !== $m['changed'] ) {
+				$vars['changed'] = cic_email_note( $m['changed'], true );
+			}
+			break;
 		case 'rev_cancelled_student':
 			$vars += [
 				'student'     => $c['stu']->display_name,
@@ -377,7 +728,13 @@ function cic_rev_change_mail( array $m, array $facts ): void {
 				'reviewer'    => 'reviewer' === $m['to'] ? $c['stu']->display_name : $c['rv']['name'],
 				'when'        => $c['when'],
 				'event_title' => $row['title'],
-				'rebook_link' => cic_rev_rebook_url( (int) $c['s']['id'] ),
+				'rebook_link' => empty( $m['was'] ) ? cic_rev_rebook_url( (int) $c['s']['id'] ) : cic_rev_url( $c['row'] ),
+			];
+			break;
+		case 'rev_link_changed':
+			$vars += cic_rev_event_mail( $c['row'] ) + [
+				'where'      => $c['where'],
+				'event_link' => cic_rev_url( $c['row'] ),
 			];
 			break;
 		case 'rev_event_cancelled':

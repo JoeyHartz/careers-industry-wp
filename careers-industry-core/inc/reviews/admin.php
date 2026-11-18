@@ -184,99 +184,17 @@ function cic_rev_shift_blocked( array $row ): string {
 
 /**
  * Apply a calendar move to a Review Event (cic_rev_sync does this by itself; staff's Shift button is for a move that couldn't
- * be applied then): move its start and end to the new ones, and shift every Reviewer's
- * offered Slots and every booked session by the same amount. Everyone with a booked session still to come gets the booking
- * email again with an updated invite (REQUEST, the same UID). If the event now falls on another day, its ID (its date) is
- * renewed everywhere, so the next calendar read matches it again. It holds the event's lock, like booking.
+ * be applied then): a Session Change, event_moved. Its start and end, every Reviewer's offered Slots and every booked session
+ * move; everyone with a booked session still to come gets an updated invite; a new date renews its ID (ADR 0001). Returns
+ * whether it moved (false: busy, or blocked; see cic_rev_shift_blocked()).
  */
 function cic_rev_shift( string $event_id ): bool {
-	global $wpdb;
 	$row = cic_rev_event( $event_id );
-	if ( ! $row || '' !== cic_rev_shift_blocked( $row ) ) {
+	$ok  = $row ? cic_rev_change( 'event_moved', [ 'event' => $event_id ] ) : null;
+	if ( ! $row || is_wp_error( $ok ) ) {
 		return false;
 	}
-	$lock = 'rev_book_' . $event_id;
-	if ( ! cic_lock( $lock, 10 ) ) {
-		return false; // busy: nothing was changed
-	}
-	$tell = [];
-	try {
-		$row = cic_rev_event( $event_id ); // from here on, only what the database says now
-		if ( ! $row || '' !== cic_rev_shift_blocked( $row ) ) {
-			return false;
-		}
-		$tz    = cic_ev_tz();
-		$start = (int) $row['new_start'];
-		$end   = (int) $row['new_end'];
-		$delta = $start - (int) $row['start_ts'];
-		$old   = cic_rev_event_slots( $row );
-		$new   = cic_rev_event_slots(
-			[
-				'start_ts' => $start,
-				'end_ts'   => $end,
-			] + $row
-		);
-		$map   = [];
-		foreach ( $old as $i => $ts ) {
-			if ( isset( $new[ $i ] ) ) {
-				$map[ $ts ] = $new[ $i ]; // the same Slot of the day, wherever the new one falls (a clock change in between included)
-			}
-		}
-		$move   = fn( $ts ) => $map[ (int) $ts ] ?? (int) $ts + $delta;
-		$day    = fn( $ts ) => wp_date( 'Y-m-d', (int) $ts, $tz );
-		$ts_s   = cic_rev_tables()['sessions'];
-		$booked = [];
-		foreach ( cic_rev_sessions_of( $event_id ) as $s ) {
-			$to = $move( $s['slot_ts'] );
-			if ( $to === (int) $s['slot_ts'] ) {
-				continue; // only the event's end moved: this session's time is the same, so nobody is told
-			}
-			$set = [ 'slot_ts' => $to ];
-			if ( $day( $to ) !== $day( $s['slot_ts'] ) ) {
-				$set['reminded'] = 0; // another day: the day-before reminder is still to come
-			}
-			$wpdb->update( $ts_s, $set, [ 'id' => (int) $s['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			$booked[ (int) $s['reviewer_id'] ][] = $to;
-			if ( $to > time() ) {
-				$tell[ (int) $s['id'] ] = 'Your review has moved with the event: it is now at ' . cic_rev_slot_label( $to ) . ', not ' . cic_rev_slot_label( (int) $s['slot_ts'] ) . '.';
-			}
-		}
-		foreach ( cic_rev_reviewers_of( $event_id ) as $r ) {
-			$slots = array_map( $move, cic_rev_offered( $r ) );
-			$keep  = array_values( array_filter( $slots, fn( $ts ) => in_array( $ts, $new, true ) || in_array( $ts, $booked[ (int) $r['id'] ] ?? [], true ) ) );
-			$wpdb->update( cic_rev_tables()['reviewers'], [ 'slots' => wp_json_encode( $keep ) ], [ 'id' => (int) $r['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		}
-		$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			cic_rev_tables()['events'],
-			[
-				'start_ts'  => $start,
-				'end_ts'    => $end,
-				'new_start' => 0,
-				'new_end'   => 0,
-				'status'    => 'active',
-				'updated'   => current_time( 'mysql', true ),
-			],
-			[ 'id' => $event_id ]
-		);
-		$new_id = cic_rev_id( $row['uid'], $start, $tz );
-		if ( $new_id !== $event_id ) { // a new date is a new ID (ADR 0001): everything that points at the event follows it
-			foreach ( [
-				'events'    => 'id',
-				'reviewers' => 'event_id',
-				'sessions'  => 'event_id',
-				'waitlist'  => 'event_id',
-			] as $table => $col ) {
-				$wpdb->update( cic_rev_tables()[ $table ], [ $col => $new_id ], [ $col => $event_id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			}
-		}
-	} finally {
-		cic_unlock( $lock );
-	}
-	foreach ( $tell as $sid => $what ) {
-		cic_rev_notify_update( $sid, $what );
-	}
 	cic_log( 'rev_shift', 0, $row['title'] . ' shifted ' . cic_rev_delta_text( (int) $row['new_start'] - (int) $row['start_ts'] ) );
-	cic_ev_site_bust();
 	return true;
 }
 
@@ -290,40 +208,26 @@ function cic_rev_cancel_event( string $event_id ): bool {
 
 /* ---------- The actions ---------- */
 
-/** Send every upcoming booked session of a Reviewer an updated invite (their room or table changed). */
-function cic_rev_notify_reviewer_sessions( int $reviewer_id, string $what = 'Where your review happens has changed: see Where below.' ): void {
-	global $wpdb;
-	$t = cic_rev_tables()['sessions'];
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
-	foreach ( array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM $t WHERE reviewer_id = %d AND status = 'booked' AND slot_ts > %d", $reviewer_id, time() ) ) ) as $sid ) {
-		cic_rev_notify_update( $sid, $what );
-	}
-}
-
-/** A Review Event's Reviewers on Zoom or in the room follow its Event Format (a virtual event is all Zoom, an in-person one all in the room). Returns the Reviewer IDs that changed. */
+/**
+ * What a Review Event's Reviewers on Zoom or in the room must change to follow its Event Format (a virtual event is all Zoom,
+ * an in-person one all in the room): Reviewer ID => [ mode, room ].
+ */
 function cic_rev_sync_modes( string $event_id, string $format ): array {
-	global $wpdb;
 	if ( 'hybrid' === $format ) {
 		return [];
 	}
 	$mode    = 'virtual' === $format ? 'zoom' : 'room';
-	$changed = [];
+	$changes = [];
 	foreach ( cic_rev_reviewers_of( $event_id ) as $r ) {
 		if ( $r['mode'] === $mode || ! in_array( $r['status'], [ 'pending', 'approved' ], true ) ) {
 			continue;
 		}
-		$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			cic_rev_tables()['reviewers'],
-			[
-				'mode'    => $mode,
-				'room'    => 'zoom' === $mode ? ( (int) $r['room'] ?: cic_rev_next_room( $event_id ) ) : 0,
-				'updated' => current_time( 'mysql', true ),
-			],
-			[ 'id' => (int) $r['id'] ]
-		);
-		$changed[] = (int) $r['id'];
+		$changes[ (int) $r['id'] ] = [
+			'mode' => $mode,
+			'room' => 'zoom' === $mode ? ( (int) $r['room'] ?: cic_rev_next_room( $event_id ) ) : 0,
+		];
 	}
-	return $changed;
+	return $changes;
 }
 
 /** Save the Review Event settings form and the Event Zoom Link. Returns [ ok, message ]. */
@@ -375,8 +279,14 @@ function cic_rev_do_settings( string $event_id, array $in ): array {
 	} finally {
 		cic_unlock( $lock );
 	}
-	foreach ( $changed as $rid ) {
-		cic_rev_notify_reviewer_sessions( $rid );
+	foreach ( $changed as $rid => $set ) { // each Reviewer whose place changed: their sessions get an updated invite
+		cic_rev_change(
+			'reviewer_room_changed',
+			[
+				'reviewer' => $rid,
+				'set'      => $set,
+			]
+		);
 	}
 	cic_rev_zoom_set( $event_id, $zoom ); // tells everyone with a Zoom session when the link is new
 	cic_ev_site_bust();
@@ -409,32 +319,19 @@ function cic_rev_do_reviewer( int $rid, array $in ): array {
 			}
 		}
 	}
-	$tbl  = cic_rev_line( $in['tbl'] ?? '', 40 );
-	$lock = 'rev_book_' . $r['event_id'];
-	if ( ! cic_lock( $lock, 10 ) ) {
-		return [ false, 'Someone else is changing this event right now. Please try again in a moment.' ];
-	}
-	try {
-		$before = cic_rev_where( $row, $r );
-		$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			cic_rev_tables()['reviewers'],
-			[
-				'mode'    => $mode,
-				'room'    => $room,
-				'tbl'     => $tbl,
-				'public'  => empty( $in['public'] ) ? 0 : 1,
-				'updated' => current_time( 'mysql', true ),
+	$ok = cic_rev_change(
+		'reviewer_room_changed',
+		[
+			'reviewer' => $rid,
+			'set'      => [
+				'mode'   => $mode,
+				'room'   => $room,
+				'tbl'    => cic_rev_line( $in['tbl'] ?? '', 40 ),
+				'public' => empty( $in['public'] ) ? 0 : 1,
 			],
-			[ 'id' => $rid ]
-		);
-		$after = cic_rev_where( $row, cic_rev_reviewer( $rid ) );
-	} finally {
-		cic_unlock( $lock );
-	}
-	if ( $before !== $after ) {
-		cic_rev_notify_reviewer_sessions( $rid ); // where the review is changed: an updated invite
-	}
-	return [ true, 'Saved.' ];
+		]
+	);
+	return is_wp_error( $ok ) ? [ false, $ok->get_error_message() ] : [ true, 'Saved.' ];
 }
 
 /** Approve, decline or reinstate a Reviewer. Returns [ ok, message ]. */
