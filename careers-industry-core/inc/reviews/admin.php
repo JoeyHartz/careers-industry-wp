@@ -793,11 +793,44 @@ function cic_rev_admin_event( array $row ) {
 	cic_rev_admin_settings( $row );
 	cic_rev_admin_reviewers( $row );
 	cic_rev_admin_grid( $row );
+	cic_rev_admin_survey( $row );
 	if ( 'active' === $row['status'] ) {
 		echo '<h3 style="margin-top:28px">Cancel this event</h3><p class="description" style="max-width:720px">Use this if the event isn’t happening. Every booked review is cancelled, and the students and Reviewers are emailed.</p>';
 		cic_rev_form( 'cancel_event', $id, [], 'Cancel this Review Event? Every booked review is cancelled and everyone is emailed. This can’t be undone.' );
 		echo '<button class="button">Cancel this Review Event</button></form>';
 	}
+}
+
+/**
+ * The Session Survey answers for a Review Event, as staff may see them: everything except Review Notes (those are for the
+ * student alone). Each answer keeps the wording it was given with.
+ */
+function cic_rev_survey_rows( string $event_id ): array {
+	global $wpdb;
+	$t = cic_rev_tables();
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables
+	return (array) $wpdb->get_results( $wpdb->prepare( "SELECT a.*, s.slot_ts, s.student_id, s.reviewer_id FROM {$t['answers']} a JOIN {$t['sessions']} s ON s.id = a.session_id WHERE s.event_id = %s AND a.q_id <> %s ORDER BY s.slot_ts, a.session_id, a.who, a.id", $event_id, cic_rev_builtin_id( 'notes' ) ), ARRAY_A );
+}
+
+/** The Session Survey part of a Review Event's screen: the No-show counts and the answers (never the Review Notes). */
+function cic_rev_admin_survey( array $row ) {
+	$rows = cic_rev_survey_rows( $row['id'] );
+	$no   = cic_rev_noshows( [ 'event_id' => $row['id'] ] );
+	echo '<h3 style="margin-top:28px">Session Survey</h3><div id="rev-survey-results">';
+	echo '<p class="description" style="max-width:720px">What students and Reviewers said after their sessions. Review Notes are only for the student, so they are not shown here. A No-show is counted when the other person says someone didn’t attend.</p>';
+	echo '<p><strong>Student No-shows: ' . (int) $no['student'] . '</strong> · <strong>Reviewer No-shows: ' . (int) $no['reviewer'] . '</strong></p>';
+	if ( ! $rows ) {
+		echo '<p>No survey answers yet.</p></div>';
+		return;
+	}
+	echo '<table class="widefat striped" style="max-width:960px"><thead><tr><th>Time</th><th>From</th><th>Question</th><th>Answer</th></tr></thead><tbody>';
+	foreach ( $rows as $a ) {
+		$stu  = get_userdata( (int) $a['student_id'] );
+		$rv   = cic_rev_reviewer( (int) $a['reviewer_id'] );
+		$name = 'student' === $a['who'] ? ( $stu ? $stu->display_name : 'A student' ) : ( $rv ? $rv['name'] : 'A Reviewer' );
+		echo '<tr><td>' . esc_html( wp_date( 'D g:i a', (int) $a['slot_ts'], cic_ev_tz() ) ) . '</td><td>' . esc_html( $name ) . ' <span class="description">(' . esc_html( $a['who'] ) . ')</span></td><td>' . esc_html( $a['q_label'] ) . '</td><td style="white-space:pre-wrap">' . esc_html( $a['value'] ) . '</td></tr>';
+	}
+	echo '</tbody></table></div>';
 }
 
 /** The alert box for a Review Event the calendar moved, or that left the calendar. */

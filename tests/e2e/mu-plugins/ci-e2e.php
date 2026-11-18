@@ -353,6 +353,7 @@ add_action(
 							'consent'   => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['consent']} WHERE user_id = %d", $uid ) ),
 							'mailq'     => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['mailq']} WHERE to_addr = %s", $email ) ),
 							'logDetail' => (string) $wpdb->get_var( $wpdb->prepare( "SELECT GROUP_CONCAT(detail) FROM {$t['log']} WHERE subject_id = %d AND subject_id > 0", $uid ) ),
+							'revAnswers' => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . cic_rev_tables()['answers'] . ' WHERE session_id IN ( SELECT id FROM ' . cic_rev_tables()['sessions'] . ' WHERE student_id = %d )', $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 							'revSessions' => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . cic_rev_tables()['sessions'] . ' WHERE student_id = %d', $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 							'advising'  => $q( 'ci_adv_request' ),
 							'inquiries' => $q( 'ci_inquiry' ),
@@ -436,8 +437,44 @@ add_action(
 				'callback'            => function ( WP_REST_Request $r ) {
 					global $wpdb;
 					$rv  = cic_rev_reviewer( (int) $r['reviewer'] );
+					$who = $r['login'] ? get_user_by( 'login', (string) $r['login'] ) : false;
 					$now = current_time( 'mysql', true );
-					$wpdb->insert( cic_rev_tables()['sessions'], [ 'event_id' => $rv['event_id'], 'reviewer_id' => (int) $rv['id'], 'student_id' => (int) $r['student'], 'slot_ts' => (int) $r['slot'], 'status' => 'booked', 'areas' => '["Motion"]', 'note' => 'Private session note', 'url' => 'https://example.com/pat', 'pdf' => 0, 'created' => $now, 'updated' => $now ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$wpdb->insert( cic_rev_tables()['sessions'], [ 'event_id' => $rv['event_id'], 'reviewer_id' => (int) $rv['id'], 'student_id' => $who ? (int) $who->ID : (int) $r['student'], 'slot_ts' => (int) $r['slot'], 'status' => 'booked', 'areas' => '["Motion"]', 'note' => 'Private session note', 'url' => 'https://example.com/pat', 'pdf' => 0, 'created' => $now, 'updated' => $now ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					return new WP_REST_Response( [ 'id' => (int) $wpdb->insert_id ] );
+				},
+			]
+		);
+		// Make a Review Session older: ?ts=<new Slot start> and/or ?updated_ago=<seconds> (the survey goes out after the Slot, the reminder a day after the survey).
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rev-age/(?P<sid>\d+)',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$set = [];
+					if ( null !== $r['ts'] ) {
+						$set['slot_ts'] = (int) $r['ts'];
+					}
+					if ( null !== $r['updated_ago'] ) {
+						$set['updated'] = gmdate( 'Y-m-d H:i:s', time() - (int) $r['updated_ago'] );
+					}
+					$n = $set ? $wpdb->update( cic_rev_tables()['sessions'], $set, [ 'id' => (int) $r['sid'] ] ) : 0; // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					return new WP_REST_Response( [ 'updated' => (int) $n ] );
+				},
+			]
+		);
+		// A survey answer stored directly (the privacy tests): ?session=<id>&who=student|reviewer&q=<question id>&label=<wording>&value=<answer>
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rev-answer',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$wpdb->insert( cic_rev_tables()['answers'], [ 'session_id' => (int) $r['session'], 'who' => (string) $r['who'], 'q_id' => (string) $r['q'], 'q_label' => (string) $r['label'], 'q_type' => 'long', 'value' => (string) $r['value'], 'at' => current_time( 'mysql', true ) ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					return new WP_REST_Response( [ 'id' => (int) $wpdb->insert_id ] );
 				},
 			]

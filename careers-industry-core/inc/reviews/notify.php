@@ -372,6 +372,82 @@ cic_email_def(
 	]
 );
 
+cic_email_def(
+	'rev_survey',
+	[
+		'group'    => 'Portfolio reviews',
+		'label'    => 'Session Survey (to the student and the Reviewer)',
+		'to'       => 'Both people, an hour after a Review Session’s Slot ends (not for a cancelled session)',
+		'subject'  => 'How was your portfolio review with {other}?',
+		'body'     => "# How did it go?\n\nHi {first}, thanks for taking part in {event_title}. Your review with {other} was {when}. It takes about a minute to tell us how it went.\n\n[Answer the survey]({survey_link})\n\n~ This link is only for you: please don’t forward it.",
+		'vars'     => [
+			'first'       => 'Their first name',
+			'when'        => 'The time of the review',
+			'other'       => 'The other person’s name (the Reviewer, for a student; the student, for a Reviewer)',
+			'event_title' => 'The Review Event’s name',
+			'survey_link' => 'Their own link to the survey',
+		],
+		'required' => [ 'survey_link' ],
+		'sample'   => [
+			'first'       => 'Ada',
+			'when'        => 'Thu, Dec 3 · 5:20 pm',
+			'other'       => 'Rae Viewer',
+			'event_title' => 'Portfolio Review Night',
+			'survey_link' => 'https://example.com/events/portfolio-reviews/2026-12-03-portfolio-review-night/?survey=12&w=student&t=0123456789abcdef',
+		],
+	]
+);
+
+cic_email_def(
+	'rev_survey_reminder',
+	[
+		'group'    => 'Portfolio reviews',
+		'label'    => 'Session Survey reminder (to whoever hasn’t answered)',
+		'to'       => 'The student or the Reviewer who hasn’t answered, a day after the survey (once)',
+		'subject'  => 'Reminder: how was your portfolio review with {other}?',
+		'body'     => "# A quick reminder.\n\nHi {first}, we haven’t heard how your review with {other} went ({when}, {event_title}). It takes about a minute, and it helps us run better reviews.\n\n[Answer the survey]({survey_link})\n\n~ This is the only reminder we’ll send.",
+		'vars'     => [
+			'first'       => 'Their first name',
+			'when'        => 'The time of the review',
+			'other'       => 'The other person’s name',
+			'event_title' => 'The Review Event’s name',
+			'survey_link' => 'Their own link to the survey',
+		],
+		'required' => [ 'survey_link' ],
+		'sample'   => [
+			'first'       => 'Ada',
+			'when'        => 'Thu, Dec 3 · 5:20 pm',
+			'other'       => 'Rae Viewer',
+			'event_title' => 'Portfolio Review Night',
+			'survey_link' => 'https://example.com/events/portfolio-reviews/2026-12-03-portfolio-review-night/?survey=12&w=student&t=0123456789abcdef',
+		],
+	]
+);
+
+cic_email_def(
+	'rev_notes_ready',
+	[
+		'group'    => 'Portfolio reviews',
+		'label'    => 'Review Notes ready (to the student)',
+		'to'       => 'The student, when their Reviewer leaves Review Notes in the survey',
+		'subject'  => 'Portfolio review: notes from {reviewer}',
+		'body'     => "# Your review notes are ready.\n\nHi {first}, {reviewer} left you notes after your review at {event_title}. You can read them in your account.\n\n[Read your notes]({account_link})\n\n~ Only you can see these notes.",
+		'vars'     => [
+			'first'        => 'The student’s first name',
+			'reviewer'     => 'The Reviewer’s name',
+			'event_title'  => 'The Review Event’s name',
+			'account_link' => 'The Portfolio reviews tab of their account, where the notes are',
+		],
+		'required' => [ 'account_link' ],
+		'sample'   => [
+			'first'        => 'Ada',
+			'reviewer'     => 'Rae Viewer',
+			'event_title'  => 'Portfolio Review Night',
+			'account_link' => 'https://example.com/account/#reviews',
+		],
+	]
+);
+
 /* ---------- Where, and the calendar invite ---------- */
 
 /**

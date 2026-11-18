@@ -130,6 +130,22 @@ test('Portfolio review sessions are exported and erased for the student; erasing
   const past = await (await request.post('/wp-json/ci-e2e/v1/rev-session?reviewer=' + rid + '&student=' + p.uid + '&slot=' + (slot - 6 * 86400))).json();
   expect(past.id).toBeGreaterThan(0);
   expect((await (await request.post('/wp-json/ci-e2e/v1/rev-wait?event=' + ev.id + '&student=' + p.uid)).json()).id).toBeGreaterThan(0);
+  // Session Survey answers for the session that happened: one from each side (the Reviewer's notes are for the student)
+  const ans = async (who, q, label, value) => expect((await (await request.post('/wp-json/ci-e2e/v1/rev-answer?session=' + past.id + '&who=' + who + '&q=' + q + '&label=' + encodeURIComponent(label) + '&value=' + encodeURIComponent(value))).json()).id).toBeGreaterThan(0);
+  await ans('student', 'staff_s', 'Anything you’d like Careers staff to know?', 'The student survey answer');
+  await ans('reviewer', 'staff_r', 'Anything you’d like Careers staff to know?', 'The Reviewer survey answer');
+  await ans('reviewer', 'notes', 'Notes for the student', 'Notes written for the student');
+  expect((await run(request, 'state', p.email)).revAnswers).toBe(3);
+  const exS = await run(request, 'export', p.email);
+  expect(exS['rev_answers']).toHaveLength(2); // what they said, and the notes written for them
+  expect(JSON.stringify(exS['rev_answers'])).toContain('Portfolio review surveys');
+  expect(JSON.stringify(exS['rev_answers'])).toContain('The student survey answer');
+  expect(JSON.stringify(exS['rev_answers'])).toContain('Notes written for the student');
+  expect(JSON.stringify(exS['rev_answers'])).not.toContain('The Reviewer survey answer');
+  const exR = await run(request, 'export', email);
+  expect(JSON.stringify(exR['rev_answers'])).toContain('Portfolio review surveys');
+  expect(JSON.stringify(exR['rev_answers'])).toContain('The Reviewer survey answer');
+  expect(JSON.stringify(exR['rev_answers'])).not.toContain('The student survey answer');
   const ex = await run(request, 'export', p.email);
   expect(ex['rev_waitlist']).toHaveLength(1);
   expect(JSON.stringify(ex['rev_waitlist'])).toContain('Portfolio review waitlists');
@@ -142,6 +158,9 @@ test('Portfolio review sessions are exported and erased for the student; erasing
   // erasing the Reviewer must not leave the student's session pointing at nothing: it is cancelled, and the student still sees it
   const er0 = await run(request, 'erase', email);
   expect(er0['rev_reviewers'].items_removed).toBe(true);
+  expect(er0['rev_answers'].items_removed).toBe(true);
+  expect((await run(request, 'export', email))['rev_answers']).toHaveLength(0);
+  expect((await run(request, 'state', p.email)).revAnswers).toBe(1); // the student's own answer stays until they are erased
   const after = JSON.stringify((await run(request, 'export', p.email))['rev_sessions']);
   expect(after).toContain('cancelled'); // the upcoming one
   expect(after).toContain('booked'); // the past one is left as it was
@@ -151,6 +170,9 @@ test('Portfolio review sessions are exported and erased for the student; erasing
   // erasing the student removes the sessions
   const er = await run(request, 'erase', p.email);
   expect(er['rev_sessions'].items_removed).toBe(true);
+  expect(er['rev_answers'].items_removed).toBe(true);
+  expect((await run(request, 'state', p.email)).revAnswers).toBe(0);
+  expect((await run(request, 'export', p.email))['rev_answers']).toHaveLength(0);
   expect((await run(request, 'state', p.email)).revSessions).toBe(0);
   expect((await run(request, 'export', p.email))['rev_sessions']).toHaveLength(0);
   expect(er['rev_waitlist'].items_removed).toBe(true);

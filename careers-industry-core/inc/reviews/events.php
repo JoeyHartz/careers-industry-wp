@@ -395,6 +395,17 @@ add_action(
 	1
 );
 
+/* A Session Survey link is personal (the page asks one person about one session): never cache it. */
+add_action(
+	'template_redirect',
+	function () {
+		if ( isset( $_GET['survey'] ) && cic_rev_requested() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides caching
+			nocache_headers();
+		}
+	},
+	1
+);
+
 /* A Review Event's page shows the Review Event alone: whatever the Reviews page holds (the site's own sections, or
 	blocks after Convert pages) is replaced for this request, so the page draws the same either way. */
 add_action(

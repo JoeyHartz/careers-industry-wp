@@ -114,6 +114,35 @@ function cic_priv_pairs( $map ) {
 	return $out;
 }
 
+/**
+ * Review Session IDs for the survey group: those a person was the student in, or (by account or by the email they signed up
+ * with) the Reviewer in.
+ */
+function cic_priv_rev_sessions( $email, $u, string $side ): array {
+	global $wpdb;
+	$rt = cic_rev_tables();
+	if ( 'student' === $side ) {
+		if ( ! $u ) {
+			return [];
+		}
+		return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$rt['sessions']} WHERE student_id = %d", $u->ID ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+	return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT s.id FROM {$rt['sessions']} s JOIN {$rt['reviewers']} r ON r.id = s.reviewer_id WHERE ( %s <> '' AND r.email = %s ) OR ( r.user_id > 0 AND r.user_id = %d )", (string) $email, (string) $email, $u ? $u->ID : 0 ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+}
+
+/** One session's answers from one side, as name and value pairs (a repeated wording gets a number). */
+function cic_priv_rev_answer_pairs( array $rows ): array {
+	$map = [];
+	foreach ( $rows as $a ) {
+		$name = (string) $a['q_label'];
+		for ( $i = 2; isset( $map[ $name ] ); $i++ ) {
+			$name = $a['q_label'] . ' (' . $i . ')';
+		}
+		$map[ $name ] = $a['value'];
+	}
+	return cic_priv_pairs( $map );
+}
+
 /* ---------- The groups: id => [ label, export( email, user ) => items, erase( email, user ) => [ removed, retained, messages ] ] ---------- */
 function cic_priv_groups() {
 	global $wpdb;
@@ -456,6 +485,78 @@ function cic_priv_groups() {
 		},
 	];
 
+	$g['rev_answers'] = [
+		'Portfolio review surveys',
+		function ( $email, $u ) use ( $wpdb ) {
+			if ( ! function_exists( 'cic_rev_tables' ) || ( ! $email && ! $u ) ) {
+				return [];
+			}
+			$rt    = cic_rev_tables();
+			$items = [];
+			$notes = cic_rev_builtin_id( 'notes' );
+			foreach ( [ 'student', 'reviewer' ] as $side ) {
+				$sids = cic_priv_rev_sessions( $email, $u, $side );
+				foreach ( $sids as $sid ) {
+					$s    = $wpdb->get_row( $wpdb->prepare( "SELECT s.slot_ts, e.title AS event_title FROM {$rt['sessions']} s LEFT JOIN {$rt['events']} e ON e.id = s.event_id WHERE s.id = %d", $sid ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$head = [
+						'Review Event' => $s['event_title'] ?? '',
+						'Time'         => $s ? wp_date( 'Y-m-d g:i a', (int) $s['slot_ts'], cic_ev_tz() ) : '',
+					];
+					// their own answers; and, for a student, the Review Notes the Reviewer wrote for them
+					$mine = (array) $wpdb->get_results( $wpdb->prepare( "SELECT q_label, value FROM {$rt['answers']} WHERE session_id = %d AND who = %s ORDER BY id", $sid, $side ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					if ( $mine ) {
+						$items[] = [
+							'group_id'    => 'rev_answers',
+							'group_label' => 'Portfolio review surveys',
+							'item_id'     => 'rev-answers-' . $sid . '-' . $side,
+							'data'        => array_merge( cic_priv_pairs( $head ), cic_priv_rev_answer_pairs( $mine ) ),
+						];
+					}
+					if ( 'student' === $side ) {
+						$for = (array) $wpdb->get_results( $wpdb->prepare( "SELECT value FROM {$rt['answers']} WHERE session_id = %d AND who = 'reviewer' AND q_id = %s ORDER BY id", $sid, $notes ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						if ( $for ) {
+							$items[] = [
+								'group_id'    => 'rev_answers',
+								'group_label' => 'Portfolio review surveys',
+								'item_id'     => 'rev-notes-' . $sid,
+								'data'        => array_merge(
+									cic_priv_pairs( $head ),
+									cic_priv_rev_answer_pairs(
+										[
+											[
+												'q_label' => 'Review Notes from your Reviewer',
+												'value'   => $for[0]['value'],
+											],
+										]
+									)
+								),
+							];
+						}
+					}
+				}
+			}
+			return $items;
+		},
+		function ( $email, $u ) use ( $wpdb ) {
+			if ( ! function_exists( 'cic_rev_tables' ) || ( ! $email && ! $u ) ) {
+				return [ false, false, [] ];
+			}
+			$n = 0;
+			foreach ( [ 'student', 'reviewer' ] as $side ) { // each person's own side only: the other side's answers are theirs
+				foreach ( cic_priv_rev_sessions( $email, $u, $side ) as $sid ) {
+					$n += (int) $wpdb->delete(
+						cic_rev_tables()['answers'],
+						[
+							'session_id' => $sid,
+							'who'        => $side,
+						]
+					); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				}
+			}
+			return [ $n > 0, false, [] ];
+		},
+	];
+
 	$g['rev_reviewers'] = [
 		'Portfolio review sign-ups',
 		function ( $email, $u ) use ( $wpdb ) {
@@ -726,7 +827,7 @@ add_action(
 		$status = (string) get_user_meta( $u->ID, 'cic_status', true );
 		$owns   = function_exists( 'cic_email_verified' ) && cic_email_verified( $u ) && ! in_array( $status, [ 'unverified', 'declined' ], true );
 		$groups = cic_priv_groups();
-		foreach ( [ 'cic-advising', 'cic-inquiries', 'cic-invites', 'rev_reviewers', 'rev_sessions', 'rev_waitlist', 'cic-email', 'cic-submissions' ] as $id ) {
+		foreach ( [ 'cic-advising', 'cic-inquiries', 'cic-invites', 'rev_answers', 'rev_reviewers', 'rev_sessions', 'rev_waitlist', 'cic-email', 'cic-submissions' ] as $id ) {
 			$groups[ $id ][2]( $owns ? $u->user_email : '', $u );
 		}
 	},

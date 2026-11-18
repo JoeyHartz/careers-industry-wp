@@ -2237,6 +2237,54 @@
    "d": "Cancel this review? The student will be told."
   },
   {
+   "k": "Survey|Required",
+   "d": "(required)"
+  },
+  {
+   "k": "Survey|Yes",
+   "d": "Yes"
+  },
+  {
+   "k": "Survey|No",
+   "d": "No"
+  },
+  {
+   "k": "Survey|Rating hint",
+   "d": "1 is low and 5 is high."
+  },
+  {
+   "k": "Survey|Bad link",
+   "d": "This survey link doesn’t work. Open the whole link from your email, or ask Careers staff for help."
+  },
+  {
+   "k": "Survey|Loading",
+   "d": "Loading…"
+  },
+  {
+   "k": "Survey|Thanks",
+   "d": "Thank you. Your answers are in."
+  },
+  {
+   "k": "Survey|Already",
+   "d": "You’ve already sent your answers. Thank you."
+  },
+  {
+   "k": "Survey|Intro",
+   "d": "Your review with"
+  },
+  {
+   "k": "Survey|Send",
+   "d": "Send answers"
+  },
+  {
+   "k": "Survey|Answer this",
+   "d": "Please answer this one."
+  },
+  {
+   "k": "Survey|Fix",
+   "d": "Please answer the questions marked required."
+  },
+  {
    "k": "Review event|Format, virtual",
    "d": "On Zoom"
   },
@@ -2259,6 +2307,14 @@
   {
    "k": "Review event|Eyebrow",
    "d": "Portfolio review"
+  },
+  {
+   "k": "Survey|Eyebrow",
+   "d": "Session Survey"
+  },
+  {
+   "k": "Survey|Heading",
+   "d": "How did it <i>go?</i>"
   },
   {
    "k": "Review event|How it works › 1",

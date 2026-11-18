@@ -289,6 +289,59 @@
       });
   });
 
+  /* The Session Survey: the link in a survey email opens this Review Event's page with ?survey=<session>&w=<student|reviewer>&t=<signature>.
+     The questions and answers go through the survey route only; nothing about the session is in the page's HTML. */
+  var SV = (function () { try { var q = new URLSearchParams(location.search), s = q.get('survey'), w = q.get('w'), t = q.get('t'); return s && t && /^\d+$/.test(s) && (w === 'student' || w === 'reviewer') ? { sid: s, w: w, t: t } : null; } catch (e) { return null; } })();
+  var SS = { data: null, bad: false, done: false, errs: {}, msg: '', busy: false };
+  function svPath() { return 'reviews/survey/' + SV.sid + '?w=' + SV.w + '&t=' + encodeURIComponent(SV.t); }
+  function svQuestion(q) {
+    var id = 'sv-' + esc(q.id), req = q.required ? ' <span class="muted small">' + T('Survey|Required', '(required)') + '</span>' : '', err = SS.errs[q.id] ? '<span class="err" aria-live="polite">' + esc(SS.errs[q.id]) + '</span>' : '';
+    if (q.type === 'short' || q.type === 'long') {
+      return '<div class="field"><label for="' + id + '">' + esc(q.label) + req + '</label>' +
+        (q.type === 'long' ? '<textarea id="' + id + '" name="' + esc(q.id) + '" rows="4" maxlength="3000"></textarea>' : '<input id="' + id + '" name="' + esc(q.id) + '" maxlength="300">') + err + '</div>';
+    }
+    var opts = q.type === 'yesno' ? [['yes', T('Survey|Yes', 'Yes')], ['no', T('Survey|No', 'No')]] : q.type === 'rating' ? [1, 2, 3, 4, 5].map(function (n) { return [String(n), String(n)]; }) : (q.options || []).map(function (o) { return [o, o]; });
+    return '<fieldset class="rev-sq"><legend>' + esc(q.label) + req + '</legend>' + (q.type === 'rating' ? '<p class="small muted" style="margin:0">' + T('Survey|Rating hint', '1 is low and 5 is high.') + '</p>' : '') +
+      '<div class="rev-opts">' + opts.map(function (o) { return '<label><input type="radio" name="' + esc(q.id) + '" value="' + esc(o[0]) + '"> ' + esc(o[1]) + '</label>'; }).join('') + '</div>' + err + '</fieldset>';
+  }
+  function svHtml() {
+    var d = SS.data;
+    if (SS.bad) return '<p class="err" role="alert">' + T('Survey|Bad link', 'This survey link doesn’t work. Open the whole link from your email, or ask Careers staff for help.') + '</p>';
+    if (!d) return '<p class="muted">' + T('Survey|Loading', 'Loading…') + '</p>';
+    if (SS.done) return '<p class="rev-survey-done"><b>' + T('Survey|Thanks', 'Thank you. Your answers are in.') + '</b></p>';
+    if (d.done) return '<p>' + T('Survey|Already', 'You’ve already sent your answers. Thank you.') + '</p>';
+    return '<form class="rev-sv" novalidate><p>' + T('Survey|Intro', 'Your review with') + ' <b>' + esc(d.other) + '</b>' + (d.when ? ' · ' + esc(d.when) : '') + '</p>' +
+      d.questions.map(svQuestion).join('') +
+      '<p class="err" aria-live="polite">' + esc(SS.msg) + '</p><div><button class="btn hot" type="submit"' + (SS.busy ? ' disabled' : '') + '>' + T('Survey|Send', 'Send answers') + '</button></div></form>';
+  }
+  function svDraw() { var b = document.getElementById('rev-survey'); if (b) { b.innerHTML = svHtml(); b.setAttribute('aria-busy', SS.data || SS.bad ? 'false' : 'true'); } }
+  function svLoad() {
+    rest(svPath()).then(function (d) { SS.data = d; svDraw(); }).catch(function () { SS.bad = true; svDraw(); });
+  }
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (!SV || !f || !f.classList || !f.classList.contains('rev-sv')) return;
+    e.preventDefault();
+    var answers = {}, errs = {}, ok = true;
+    SS.data.questions.forEach(function (q) {
+      var v = '';
+      if (q.type === 'short' || q.type === 'long') v = (f.elements[q.id] || {}).value || '';
+      else { var c = f.querySelector('input[name="' + q.id + '"]:checked'); v = c ? c.value : ''; }
+      v = v.trim();
+      if (v) answers[q.id] = v; else if (q.required) { errs[q.id] = T('Survey|Answer this', 'Please answer this one.'); ok = false; }
+    });
+    SS.errs = errs; SS.msg = ok ? '' : T('Survey|Fix', 'Please answer the questions marked required.');
+    if (!ok) { svDraw(); return; }
+    SS.busy = true; svDraw();
+    rest(svPath(), { method: 'POST', body: { answers: answers } }).then(function () { SS.done = true; SS.busy = false; svDraw(); })
+      .catch(function (er) {
+        SS.busy = false;
+        if (er.data && er.data.data && er.data.data.status === 409) { SS.data.done = true; SS.data.questions = []; }
+        else { SS.errs = (er.data && er.data.data && er.data.data.fields) || {}; SS.msg = er.message || 'Please try again.'; }
+        svDraw();
+      });
+  });
+
   SECTION('reviews.event', 'Review Event', function () {
     var r = A.CI.revEvent;
     if (!r) return '';
@@ -304,6 +357,10 @@
       '<p class="lede">' + esc(when) + '</p>' +
       '<p class="small"><b class="rev-format">' + fmt + '</b>' + (r.loc ? ' · ' + esc(r.loc) : '') + '</p>' +
       '<p class="small"><b class="rev-open">' + open + '</b></p></section>';
+    if (SV) { // a survey link: the page is the survey, nothing else
+      setTimeout(svLoad, 0);
+      return head + split(T('Survey|Eyebrow', 'Session Survey'), T('Survey|Heading', 'How did it <i>go?</i>'), '<div id="rev-survey" aria-live="polite" aria-busy="true">' + svHtml() + '</div>');
+    }
     var desc = (r.desc || '').split(/\n+/).filter(function (p) { return p.trim(); }).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
     var steps = [
       T('Review event|How it works › 1', 'Reviewers choose the times they can meet.'),

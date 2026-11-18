@@ -68,6 +68,10 @@ The sample events and job listings in `site.js` are only used when the plugin is
 
 `careers-industry-core/inc/privacy.php`: `cic_priv_groups()` lists each group of personal data as [ label, export, erase ], and both WordPress tools are registered from it. Add a group there when the plugin starts keeping something new about a person, and add it to `16-privacy.spec.js`. Uninstall removes only what `inc/uninstall-wipe.php` lists; `dev/checks.php` checks it knows every table, post type and role.
 
+## Portfolio reviews
+
+`careers-industry-core/inc/reviews/` holds the feature, one file per concern: `schema.php` (tables), `events.php` (Review Events from the calendar, their pages and settings), `reviewers.php`, `sessions.php` (booking rules, waitlist, the account data), `rest.php`, `notify.php` (the emails and invites, the day-before run), `admin.php` (the staff screens, grid, run-of-show, CSV) and `survey.php` (the Session Survey: questions, sending, answering, No-shows). The Review Event's own page is `assets/js/sections/review-event.js` (section `reviews.event`, which also draws the survey when the link has `?survey=`); the student's and Reviewer's account tab is in `account.js`. A Review Event's ID comes from the calendar's `uid` and date, and the one Zoom link per event is a deliberate limit: read `docs/adr/` (0001, 0002) before changing either, and `CONTEXT.md` for the words. Survey links are signed (`cic_sign()`) for one session and side, and survey and notes answers are only ever returned from routes that send `no-store`. Review Notes are never shown to staff (see `cic_rev_survey_rows()`). Personal data is in the `rev_*` groups of `cic_priv_groups()`; the tables, cron hook and options are in `inc/uninstall-wipe.php`. Tests: `22-portfolio-reviews`, with a few helper routes in `tests/e2e/mu-plugins/ci-e2e.php` to age a session (`rev-age`) or move it (`rev-session-move`).
+
 ## Fonts
 
 Both fonts are self-hosted from `assets/fonts` (SIL Open Font License) as trimmed variable `.woff2` files: Latin letters and punctuation only. Nothing loads from Google Fonts.

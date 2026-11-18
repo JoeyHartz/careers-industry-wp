@@ -348,7 +348,7 @@ check( 'rev where: no table, just the place', cic_rev_where( $rev_ev, [ 'mode' =
 $rev_z = [ 'mode' => 'zoom', 'room' => 2, 'name' => 'Rae Viewer' ];
 check( 'rev where: Zoom mode is the Event Zoom Link and the Reviewer Room', cic_rev_where( [ 'zoom' => 'https://illinois.zoom.us/j/9' ] + $rev_ev, $rev_z ) === 'https://illinois.zoom.us/j/9 · Reviewer Room 2 (Rae Viewer)' );
 check( 'rev where: before staff add the link', strpos( cic_rev_where( $rev_ev, $rev_z ), 'Zoom link coming from staff' ) === 0 );
-check( 'rev emails: fourteen, all in one group', preg_match_all( "/^cic_email_def\(\s*'rev_/m", (string) file_get_contents( "$core/reviews/notify.php" ) ) === 14 );
+check( 'rev emails: seventeen, all in one group', preg_match_all( "/^cic_email_def\(\s*'rev_/m", (string) file_get_contents( "$core/reviews/notify.php" ) ) === 17 );
 
 /* Session Survey questions */
 foreach ( [ 'cic_rev_survey_defaults', 'cic_rev_survey_clean' ] as $fn ) lift( "$core/reviews/survey.php", $fn );
@@ -369,6 +369,9 @@ check( 'survey: choice needs 2 options', (bool) $e );
 check( 'survey: new choice gets an id and trimmed options; unknown type dropped; duplicate id renamed', ! $e && count( $c ) === 9 && preg_match( '/^q[0-9a-f]{6}$/', $c[7]['id'] ) && $c[7]['options'] === [ 'a', 'b', 'c' ] && $c[8]['id'] !== 'useful' && count( array_unique( array_column( $c, 'id' ) ) ) === 9 );
 [ , $e ] = cic_rev_survey_clean( array_merge( $old, [ [ 'id' => '', 'who' => 'both', 'type' => 'short', 'label' => '  ' ] ] ), $old );
 check( 'survey: wording is required', (bool) $e );
+$x = $old; $x[0]['required'] = false; $x[3]['required'] = false;
+[ $c ] = cic_rev_survey_clean( $x, $old );
+check( 'survey: both attendance answers stay required (No-show counts need them)', $c[0]['required'] === true && $c[3]['required'] === true );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

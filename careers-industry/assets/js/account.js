@@ -406,6 +406,7 @@
       (x.zoom && /^https:\/\//i.test(x.zoom) ? '<p class="small"><a class="link rev-zoom" href="' + esc(x.zoom) + '" target="_blank" rel="noopener noreferrer">Join on Zoom</a></p>' : '') +
       (x.areas && x.areas.length ? '<p class="small muted">Feedback on: ' + esc(x.areas.join(', ')) + '</p>' : '') +
       (x.note ? '<p class="small" style="white-space:pre-wrap"><b>Your note:</b> ' + esc(x.note) + '</p>' : '') +
+      (x.notes ? '<div class="rev-notes"><p class="small"><b>Notes from ' + esc(x.reviewer) + ':</b></p><p class="small" style="white-space:pre-wrap">' + esc(x.notes) + '</p></div>' : '') +
       '<p class="small muted">' + (x.pdf ? 'Sharing your portfolio PDF. ' : '') + (x.url && /^https:\/\//i.test(x.url) ? 'Sharing <a class="link" href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer">your link</a>.' : '') + '</p></div>' +
       '<div class="ac-acts">' + (x.canEdit ? '<button class="btn rev-edit" type="button" data-ac="rev-edit" data-id="' + x.id + '">Edit</button>' : '') +
       (x.canCancel ? '<button class="btn rev-cancel" type="button" data-ac="rev-cancel" data-id="' + x.id + '">Cancel</button>' : '') + '</div></div>';

@@ -621,7 +621,8 @@ function cic_rev_student_sessions( $uid, $event_id = '' ) {
 			$have[ $s['event_id'] ] = true;
 		}
 	}
-	$out = [];
+	$out   = [];
+	$notes = function_exists( 'cic_rev_notes_for' ) ? cic_rev_notes_for( array_column( $rows, 'id' ) ) : []; // Review Notes: the student's own, never staff's
 	foreach ( $rows as $s ) {
 		$row = cic_rev_event( $s['event_id'] );
 		$rv  = cic_rev_reviewer( (int) $s['reviewer_id'] );
@@ -649,6 +650,7 @@ function cic_rev_student_sessions( $uid, $event_id = '' ) {
 			'note'      => $s['note'],
 			'url'       => $s['url'],
 			'pdf'       => (bool) $s['pdf'],
+			'notes'     => $gone ? '' : (string) ( $notes[ (int) $s['id'] ] ?? '' ),
 			'past'      => ! $gone && (int) $s['slot_ts'] + $len < $now,
 			'canEdit'   => ! $gone && $now < (int) $s['slot_ts'],
 			'canCancel' => ! $gone && $now <= cic_rev_windows( (int) $row['start_ts'], $row['settings'] )['close'],

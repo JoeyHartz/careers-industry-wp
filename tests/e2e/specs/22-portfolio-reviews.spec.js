@@ -1368,3 +1368,149 @@ test.describe('Session Survey', () => {
     expect(await labels(page)).not.toContain('Pick a colour');
   });
 });
+
+// After a session both people get the Session Survey; Review Notes reach the student, and staff never see them.
+test.describe('Session Survey, answered', () => {
+  test.describe.configure({ mode: 'serial' });
+  test.beforeEach(async ({ request }) => { await request.delete('/wp-json/ci-e2e/v1/limits'); });
+  const ADMIN = '/wp-admin/admin.php?page=cic-events&tab=reviews';
+  const SURVEY = '/wp-admin/admin.php?page=cic-settings&tab=review-survey';
+  const NOTES = 'Tighten the case study intro';
+  const asText = (m) => m.message.replace(/<[^>]+>/g, ' ').replace(/&#0?39;|&#8217;/g, "'").replace(/&amp;/g, '&');
+  // survey emails are matched on this session's own link, so a session left over from an earlier run can't be counted
+  const mine = (x, re, to) => re.test(x.subject) && x.to.includes(to) && new RegExp('survey=' + sid + '(?!\\d)').test(x.message);
+  const countOf = async (request, re, to) => (await mail(request)).filter((x) => mine(x, re, to)).length;
+  let ev, sid, rLink, sLink;
+
+  test('after a session both people get the survey, and notes reach the student', async ({ page, request, browser, baseURL }) => {
+    ev = await nightEvent(page, request);
+    const rae = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=reviewer@illinois.edu&event=' + ev.id)).json()).id;
+    const slot = Math.floor(Date.now() / 1000) + 5 * 86400;
+    sid = (await (await request.post('/wp-json/ci-e2e/v1/rev-session?reviewer=' + rae + '&login=student2&slot=' + slot)).json()).id;
+    expect(sid).toBeGreaterThan(0);
+    // not yet: the session hasn't happened
+    await clearMail(request);
+    await runCron(request, 'cic_rev_hourly');
+    await runCron(request, 'cic_acct_mailq');
+    expect(await countOf(request, /^How was/, 'student2@illinois.edu')).toBe(0);
+    // it ended two hours ago
+    expect((await request.post('/wp-json/ci-e2e/v1/rev-age/' + sid, { data: { ts: Math.floor(Date.now() / 1000) - 7200 } })).ok()).toBeTruthy();
+    await runCron(request, 'cic_rev_hourly');
+    await runCron(request, 'cic_rev_hourly'); // once only
+    await runCron(request, 'cic_acct_mailq');
+    const toR = await waitForMail(request, (x) => mine(x, /^How was/, 'reviewer@illinois.edu'));
+    const toS = await waitForMail(request, (x) => mine(x, /^How was/, 'student2@illinois.edu'));
+    expect(await countOf(request, /^How was/, 'reviewer@illinois.edu')).toBe(1);
+    expect(await countOf(request, /^How was/, 'student2@illinois.edu')).toBe(1);
+    expect(asText(toR)).toContain('Sam student2');
+    expect(asText(toS)).toContain('Rae Viewer');
+    rLink = linkIn(toR, /survey=/);
+    sLink = linkIn(toS, /survey=/);
+    expect(rLink).toContain('w=reviewer');
+    expect(sLink).toContain('w=student');
+    // the Reviewer answers from the link, without signing in
+    const ctx = await browser.newContext({ baseURL });
+    try {
+      const rp = await ctx.newPage();
+      const errs = watchErrors(rp);
+      const res = await rp.goto(rLink);
+      expect(res.headers()['cache-control'] || '').toMatch(/no-store|private|no-cache/);
+      const form = rp.locator('#rev-survey form');
+      await expect(form).toContainText('Did the student attend?');
+      await expect(form).toContainText('Sam student2'); // {other} is filled in where a question uses it, and the page names the student
+      await form.getByRole('group', { name: 'Did the student attend?' }).getByLabel('No', { exact: true }).check();
+      await form.getByRole('group', { name: 'How prepared was the student?' }).getByLabel('4', { exact: true }).check();
+      await form.getByLabel('Notes for the student', { exact: false }).fill(NOTES);
+      await form.getByRole('button', { name: 'Send answers' }).click();
+      await expect(rp.locator('#rev-survey')).toContainText('Thank you');
+      expect(errs).toEqual([]);
+      // a second visit says it's done
+      await rp.goto(rLink);
+      await expect(rp.locator('#rev-survey')).toContainText('already');
+    } finally {
+      await ctx.close();
+    }
+    // the student is told, and the note is in their account
+    await runCron(request, 'cic_acct_mailq');
+    const notes = await waitForMail(request, (x) => x.to.includes('student2@illinois.edu') && /notes from/i.test(x.subject));
+    expect(asText(notes)).toContain('Rae Viewer');
+    expect(asText(notes)).not.toContain(NOTES); // the note itself is only in their account
+    const sctx = await browser.newContext({ baseURL });
+    try {
+      const sp = await sctx.newPage();
+      await login(sp, 'student2');
+      await sp.goto('/account/#reviews');
+      await expect(sp.locator('#view')).toContainText(NOTES);
+      await expect(sp.locator('#view')).toContainText('Rae Viewer');
+    } finally {
+      await sctx.close();
+    }
+  });
+
+  test('staff see answers and No-shows, never the notes', async ({ page }) => {
+    await login(page, 'admin');
+    await page.goto(ADMIN + '&ev=' + ev.id);
+    const box = page.locator('#rev-survey-results');
+    await expect(box).toContainText('Student No-shows: 1');
+    await expect(box).toContainText('Reviewer No-shows: 0');
+    await expect(box).toContainText('Did the student attend?');
+    await expect(page.locator('body')).not.toContainText(NOTES);
+    await expect(page.locator('body')).not.toContainText('Notes for the student');
+    // the student's No-shows are on their own Accounts screen: Rae said the student didn't attend
+    const users = await (await page.request.get('/wp-json/wp/v2/users?search=student2&context=edit', { headers: { 'X-WP-Nonce': await nonceOf(page) } })).json();
+    await page.goto('/wp-admin/admin.php?page=cic-accounts&user=' + users.find((u) => u.slug === 'student2').id);
+    await expect(page.locator('.form-table tr', { hasText: 'Portfolio review No-shows' })).toContainText('1 as a student');
+    await page.goto(ADMIN + '&ev=' + ev.id);
+    // the CSV has no notes either
+    const csv = await page.request.get(await page.locator('a', { hasText: 'Download CSV' }).first().getAttribute('href'));
+    expect(csv.status()).toBe(200);
+    expect(await csv.text()).not.toContain(NOTES);
+  });
+
+  test('an answer keeps its wording', async ({ page }) => {
+    await login(page, 'admin');
+    await page.goto(SURVEY);
+    const row = page.locator('[data-cic-sv-row]').filter({ has: page.locator('input[data-sv="label"][value="How prepared was the student?"]') });
+    await row.getByLabel('Question wording').fill('How ready was the student?');
+    await page.getByRole('button', { name: 'Save survey' }).click();
+    await expect(page.locator('.notice-success')).toContainText('Saved');
+    await page.goto(ADMIN + '&ev=' + ev.id);
+    await expect(page.locator('#rev-survey-results')).toContainText('How prepared was the student?');
+    await expect(page.locator('#rev-survey-results')).not.toContainText('How ready was the student?');
+  });
+
+  test('a survey link can\'t be reused or forged', async ({ request }) => {
+    const u = new URL(rLink);
+    const base = REST + 'reviews/survey/' + u.searchParams.get('survey');
+    const t = u.searchParams.get('t');
+    const bad = t.slice(0, -1) + (t.slice(-1) === 'a' ? 'b' : 'a');
+    const qs = (w, tt) => '?w=' + w + '&t=' + tt;
+    expect((await request.get(base + qs('reviewer', bad))).status()).toBe(403);
+    expect((await request.post(base + qs('reviewer', bad), { data: { answers: {} } })).status()).toBe(403);
+    // a Reviewer's signature doesn't open the student's side
+    expect((await request.get(base + qs('student', t))).status()).toBe(403);
+    // a second submission for a side that already answered
+    const again = await request.post(base + qs('reviewer', t), { data: { answers: { attend_reviewer: 'yes', prepared: '3' } } });
+    expect(again.status()).toBe(409);
+    // the answers from the first submission are the ones kept
+    const get = await request.get(base + qs('reviewer', t));
+    expect((await get.json()).done).toBe(true);
+    expect(get.headers()['cache-control'] || '').toMatch(/no-store/);
+  });
+
+  test('one reminder, the next day', async ({ request }) => {
+    expect((await request.post('/wp-json/ci-e2e/v1/rev-age/' + sid, { data: { updated_ago: 25 * 3600 } })).ok()).toBeTruthy();
+    await clearMail(request);
+    await runCron(request, 'cic_rev_hourly');
+    await runCron(request, 'cic_rev_hourly');
+    await runCron(request, 'cic_acct_mailq');
+    await waitForMail(request, (x) => mine(x, /^Reminder: how was/i, 'student2@illinois.edu'));
+    expect(await countOf(request, /^Reminder: how was/i, 'student2@illinois.edu')).toBe(1);
+    expect(await countOf(request, /^Reminder: how was/i, 'reviewer@illinois.edu')).toBe(0); // they answered
+    // and no third survey email, ever
+    expect((await request.post('/wp-json/ci-e2e/v1/rev-age/' + sid, { data: { updated_ago: 60 * 3600 } })).ok()).toBeTruthy();
+    await runCron(request, 'cic_rev_hourly');
+    await runCron(request, 'cic_acct_mailq');
+    expect(await countOf(request, /how was your portfolio review/i, 'student2@illinois.edu')).toBe(1);
+  });
+});
