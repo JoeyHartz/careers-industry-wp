@@ -777,7 +777,7 @@ test.describe('Emails', () => {
     const ts = Math.floor(Date.now() / 1000) + (24 + 12 - h) * 3600 - min * 60;
     expect((await request.post('/wp-json/ci-e2e/v1/rev-session-move/' + sid, { data: { ts } })).ok()).toBeTruthy();
     await clearMail(request);
-    await runCron(request, 'cic_acct_daily');
+    await Promise.all([runCron(request, 'cic_acct_daily'), runCron(request, 'cic_acct_daily')]); // two overlapping runs send once
     await runCron(request, 'cic_acct_mailq');
     const sched = await waitForMail(request, (x) => x.to.includes('reviewer@illinois.edu') && /Your reviews tomorrow/.test(x.subject));
     expect(asText(sched)).toContain('Sam student2');

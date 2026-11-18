@@ -624,7 +624,8 @@ add_action(
 
 /**
  * Daily (from cic_acct_daily, 7 am): for tomorrow's Review Sessions (site time) not yet reminded, queue each student's
- * reminder and, once per Reviewer, the schedule of their day; then mark them reminded, so a second run sends nothing.
+ * reminder and, once per Reviewer, the schedule of their day. Each session is claimed first (reminded 0 to 1 in one query), and
+ * only what a run claimed is sent, so a crash or two overlapping runs never send twice.
  */
 function cic_rev_daily(): void {
 	global $wpdb;
@@ -639,6 +640,11 @@ function cic_rev_daily(): void {
 	$ids  = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT s.id FROM $ts s JOIN $te e ON e.id = s.event_id WHERE s.status = 'booked' AND s.reminded = 0 AND e.status <> 'cancelled' AND s.slot_ts >= %d AND s.slot_ts < %d ORDER BY s.reviewer_id, s.slot_ts", $from->getTimestamp(), $to->getTimestamp() ) ) );
 	$days = [];
 	foreach ( $ids as $sid ) {
+		// claim first: only the run that flips reminded 0 -> 1 sends, so a crash or an overlapping run never sends twice
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+		if ( 1 !== (int) $wpdb->query( $wpdb->prepare( "UPDATE $ts SET reminded = 1 WHERE id = %d AND reminded = 0", $sid ) ) ) {
+			continue;
+		}
 		$c = cic_rev_mail_ctx( $sid );
 		if ( ! $c ) {
 			continue;
@@ -674,10 +680,6 @@ function cic_rev_daily(): void {
 				'schedule'   => cic_email_block( cic_rev_schedule_html( $list ) ),
 			] + cic_rev_event_mail( $row )
 		);
-	}
-	if ( $ids ) {
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
-		$wpdb->query( $wpdb->prepare( "UPDATE $ts SET reminded = 1 WHERE id IN (" . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')', $ids ) );
 	}
 }
 
