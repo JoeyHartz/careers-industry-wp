@@ -683,7 +683,8 @@ return null;
 		if ( $page === 'hide' ) {
 continue;
 		}
-		$time = cic_ev_time( $e );
+		$time    = cic_ev_time( $e );
+		$rev_row = $page === 'reviews' ? cic_rev_pick( $e, $rev, $tz ) : null;
 		if ( ! empty( $e['series'] ) ) {
 			$s    = $e['series'];
 			$bits = array_filter( [ $s['pattern'] ?? '', ( ! isset( $s['sametime'] ) || $s['sametime'] ) ? $time : '' ] );
@@ -703,7 +704,7 @@ continue;
 			'url'    => $e['url'],
 			'img'    => cic_ev_photo( $e, false )[0],
 			'series' => ! empty( $e['series'] ),
-			'rev'    => $page === 'reviews' && ( $r = cic_rev_pick( $e, $rev, $tz ) ) ? cic_rev_url( $r ) : '', // by UID and date (ADR 0001): a retitled event keeps its link
+			'rev'    => $rev_row ? cic_rev_url( $rev_row ) : '', // by UID and date (ADR 0001): a retitled event keeps its link
 			'signup' => $page !== 'reviews' && function_exists( 'cic_signup_enabled' ) ? cic_signup_enabled( cic_ev_key( $e ) ) : false, // a Review Event is booked on its own page, never through the generic sign-up
 		];
 	}
