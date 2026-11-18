@@ -105,6 +105,7 @@ Each collection uses a simple form, not the block editor.
 - **Inquiries:** the "Start an inquiry" form emails the address in **Settings › Inquiries** and saves a copy under **Careers & Industry › Inquiries**. It has spam protection (a hidden field and a rate limit).
   - Each inquiry has a status (**New**, **Replied**, **Closed**). The menu shows how many are New. The list shows who wrote and about what, filters by status, and has **Reply by email** and **Mark replied/closed** on each row (and as bulk actions). Opening one shows its details and message.
 - **Settings › Inquiries:** the public contact email, where inquiries go, the inquiry topics, and the confirmation email.
+- **Settings › Expertise Areas** and **Settings › Session Survey:** the areas Reviewers and students pick from, and the short survey after a Portfolio review.
 - **Settings › Email:** the "From" name and address, who gets notified, and every email's wording (see Emails below).
 - **Dashboard:** what needs attention, the status of every feed, and a check that email (SMTP) is set up.
 
@@ -178,12 +179,12 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 
 ## Emails
 
-Every automatic email (48 of them: accounts, sign-in, partners, invitations, jobs and proposals, alumni, advising, events, inquiries) is listed in **Settings › Email**, grouped by area, with a search box.
+Every automatic email (65 of them: accounts, sign-in, partners, invitations, jobs and proposals, alumni, advising, events, inquiries, Portfolio reviews) is listed in **Settings › Email**, grouped by area, with a search box.
 
 - **Open one** to change its subject and wording. Click a placeholder such as `{first}` to insert it; it's filled in when the email is sent. **Preview** shows it with example details, **Send me a test** sends that version to you, and **Back to the original** undoes your changes. Nothing changes for recipients until you press **Save**.
 - **Wording format:** a blank line starts a new paragraph; `# ` makes the heading; `**words**` are bold; `[words](address)` is a link, and a paragraph of only links shows them as buttons; `~ ` makes a small grey line.
 - **Emails that need a link or code** (sign-in codes, verification, password and two-step resets, invitations, advising confirm/cancel links) can't be saved without it.
-- **Who gets notified:** separate addresses for *new accounts to review* and *jobs and proposals to review* (empty: the advising address, as before). Advising and inquiry recipients stay on their own tabs.
+- **Who gets notified:** separate addresses for *new accounts to review* and *jobs and proposals to review*, and *Portfolio reviews* (a Review Event moves or leaves the calendar, or a Reviewer cancels or withdraws) (empty: the advising address, as before). Advising and inquiry recipients stay on their own tabs.
 - **The frame** around every email (the heading and footer) stays in code. The inquiry confirmation is edited on **Settings › Inquiries**.
 - **For developers:** each email is defined next to the code that sends it with `cic_email_def()` and sent with `cic_email()` (`inc/emails.php` explains the fields).
 
@@ -191,7 +192,8 @@ Every automatic email (48 of them: accounts, sign-in, partners, invitations, job
 
 - **Every 10 minutes:** the job and event feeds refresh.
 - **Every 5 minutes:** the advising calendar refreshes, unanswered requests are released, and queued account emails go out in batches.
-- **Daily at 7 am:** event reminders, senior reminders, the June alumni conversion (once a year), and clearing out old logs.
+- **Every hour:** Portfolio reviews: the calendar is read for Review Events, Session Surveys (and their one reminder) go out, and review reminders go out (each student once; each Reviewer's schedule once, after booking has closed).
+- **Daily at 7 am:** event reminders, senior reminders, the same Portfolio review reminders, the June alumni conversion (once a year), and clearing out old logs.
 
 These run through WordPress Cron, which needs no server setup but only runs when the site gets a visit. The site doesn't rely on it alone:
 - **Feeds:** each feed refreshes itself when its cached copy runs out.
@@ -203,8 +205,8 @@ If the site ever gets very little traffic, a server cron job hitting `wp-cron.ph
 
 ## Personal data and uninstalling (1.26.0)
 
-- **Export and erase:** WordPress's Tools › Export Personal Data and Erase Personal Data cover everything this plugin keeps about a person, found by email address. That includes the account and profile, files, consent, event sign-ups, saved jobs, advising requests, inquiries, job postings and proposals, invitations, emails sent and the activity log. Erasing keeps the account itself; details are in [docs/editing.md](../docs/editing.md#personal-data-and-removing-the-plugin). The code is in `inc/privacy.php`.
-- **Deleting an account** also removes its advising requests, inquiries, invitations and queued emails. Job postings stay with their organization, no longer linked to the person.
+- **Export and erase:** WordPress's Tools › Export Personal Data and Erase Personal Data cover everything this plugin keeps about a person, found by email address. That includes the account and profile, files, consent, event sign-ups, saved jobs, advising requests, inquiries, job postings and proposals, invitations, Portfolio review sign-ups, sessions, waitlists and survey answers, emails sent and the activity log. Erasing keeps the account itself; details are in [docs/editing.md](../docs/editing.md#personal-data-and-removing-the-plugin). The code is in `inc/privacy.php`.
+- **Deleting an account** also removes its advising requests, inquiries, invitations, Portfolio review records and queued emails. Upcoming reviews are cancelled first (through the normal cancellation), so the other person is emailed. Job postings stay with their organization, no longer linked to the person.
 - **Privacy policy guide:** Settings › Privacy › Policy Guide has the plugin's summary.
 - **Uninstall:** deleting the plugin keeps its data unless Settings › **Personal data** › *Also delete all of its data* is on. When it's on, `uninstall.php` removes the plugin's tables, posts, roles, options, files folder, scheduled tasks and `.htaccess` rules (`inc/uninstall-wipe.php`). User accounts and the site's pages stay.
 

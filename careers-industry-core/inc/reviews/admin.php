@@ -188,21 +188,21 @@ function cic_rev_shift_blocked( array $row ): string {
  * email again with an updated invite (REQUEST, the same UID). If the event now falls on another day, its ID (its date) is
  * renewed everywhere, so the next calendar read matches it again. It holds the event's lock, like booking.
  */
-function cic_rev_shift( string $event_id ): void {
+function cic_rev_shift( string $event_id ): bool {
 	global $wpdb;
 	$row = cic_rev_event( $event_id );
 	if ( ! $row || '' !== cic_rev_shift_blocked( $row ) ) {
-		return;
+		return false;
 	}
 	$lock = 'rev_book_' . $event_id;
 	if ( ! cic_lock( $lock, 10 ) ) {
-		return;
+		return false; // busy: nothing was changed
 	}
 	$tell = [];
 	try {
 		$row = cic_rev_event( $event_id ); // from here on, only what the database says now
 		if ( ! $row || '' !== cic_rev_shift_blocked( $row ) ) {
-			return;
+			return false;
 		}
 		$tz    = cic_ev_tz();
 		$start = (int) $row['new_start'];
@@ -273,6 +273,7 @@ function cic_rev_shift( string $event_id ): void {
 	}
 	cic_log( 'rev_shift', 0, $row['title'] . ' shifted ' . cic_rev_delta_text( (int) $row['new_start'] - (int) $row['start_ts'] ) );
 	cic_ev_site_bust();
+	return true;
 }
 
 /**
@@ -280,15 +281,15 @@ function cic_rev_shift( string $event_id ): void {
  * come is cancelled ($by = 'staff'), and everyone it touched is emailed once (rev_event_cancelled): each booked student, and
  * each approved, waiting or booked Reviewer, and each student on the waitlist; a calendar cancellation goes with each session.
  */
-function cic_rev_cancel_event( string $event_id ): void {
+function cic_rev_cancel_event( string $event_id ): bool {
 	global $wpdb;
 	$row = cic_rev_event( $event_id );
 	if ( ! $row || 'cancelled' === $row['status'] ) {
-		return;
+		return true; // nothing left to cancel
 	}
 	$lock = 'rev_book_' . $event_id;
 	if ( ! cic_lock( $lock, 10 ) ) {
-		return;
+		return false; // busy: nothing was changed
 	}
 	$by_student  = [];
 	$by_reviewer = [];
@@ -324,7 +325,7 @@ function cic_rev_cancel_event( string $event_id ): void {
 	cic_log( 'rev_event_cancelled', 0, $row['title'] . ' cancelled' );
 	cic_ev_site_bust();
 	if ( ! function_exists( 'cic_email_queue' ) ) {
-		return;
+		return true;
 	}
 	$when = wp_date( 'D, M j', (int) $row['start_ts'], cic_ev_tz() ) . ' · ' . cic_rev_time( $row );
 	$mail = function ( $to, $name, array $contexts ) use ( $row, $when ) {
@@ -365,6 +366,7 @@ function cic_rev_cancel_event( string $event_id ): void {
 			$mail( $contexts[0]['rv']['email'], $contexts[0]['rv']['name'], $contexts );
 		}
 	}
+	return true;
 }
 
 /* ---------- The actions ---------- */
@@ -522,6 +524,9 @@ function cic_rev_do_status( int $rid, string $what ): array {
 	if ( ! $r ) {
 		return [ false, 'No such sign-up.' ];
 	}
+	if ( ! in_array( $what, [ 'approve', 'reinstate', 'decline' ], true ) ) {
+		return [ false, 'Nothing was done.' ];
+	}
 	$row = cic_rev_event( $r['event_id'] );
 	if ( ! $row || 'cancelled' === $row['status'] ) {
 		return [ false, 'This Review Event was cancelled.' ];
@@ -655,13 +660,19 @@ function cic_rev_admin_actions() {
 			}
 			$by = (int) $row['new_start'] - (int) $row['start_ts'];
 			$n  = cic_rev_booked_count( $ev, true );
-			cic_rev_shift( $ev );
+			if ( ! cic_rev_shift( $ev ) ) {
+				$res = [ false, 'This Review Event is busy right now, so nothing was changed. Try again in a moment.' ];
+				break;
+			}
 			$to  = cic_rev_admin_url( cic_rev_id( $row['uid'], (int) $row['new_start'], cic_ev_tz() ) );
 			$res = [ true, 'Shifted every time ' . cic_rev_delta_text( $by ) . '. ' . ( $n ? $n . ( 1 === $n ? ' booked review was' : ' booked reviews were' ) . ' emailed an updated invite.' : 'No reviews were booked.' ) ];
 			break;
 		case 'cancel_event':
 			$n = cic_rev_booked_count( $ev, true );
-			cic_rev_cancel_event( $ev );
+			if ( ! cic_rev_cancel_event( $ev ) ) {
+				$res = [ false, 'This Review Event is busy right now, so nothing was changed. Try again in a moment.' ];
+				break;
+			}
 			$res = [ true, 'The Review Event was cancelled. ' . ( $n ? $n . ( 1 === $n ? ' review was' : ' reviews were' ) . ' cancelled and everyone' : 'Everyone' ) . ' was emailed.' ];
 			break;
 		case 'keep':
@@ -1229,9 +1240,9 @@ function cic_rev_survey_row( $k, array $q ): string {
 	if ( $locked ) {
 		$h .= '<p class="description">Built in: you can reword it and move it, but not delete it or change what it asks.</p>';
 	}
-	$h .= '</div><div class="cic-sv__btns"><button type="button" class="button" data-cic-sv-up aria-label="Move up">Move up</button> <button type="button" class="button" data-cic-sv-down aria-label="Move down">Move down</button>';
+	$h .= '</div><div class="cic-sv__btns"><button type="button" class="button" data-cic-sv-up aria-label="' . esc_attr( 'Move up: ' . $q['label'] ) . '">Move up</button> <button type="button" class="button" data-cic-sv-down aria-label="' . esc_attr( 'Move down: ' . $q['label'] ) . '">Move down</button>';
 	if ( ! $locked ) {
-		$h .= ' <button type="button" class="button-link-delete button" data-cic-sv-del>Delete</button>';
+		$h .= ' <button type="button" class="button-link-delete button" data-cic-sv-del aria-label="' . esc_attr( 'Delete: ' . $q['label'] ) . '">Delete</button>';
 	}
 	return $h . '</div></li>';
 }

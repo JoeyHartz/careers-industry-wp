@@ -323,8 +323,10 @@ add_action(
 				'methods'             => 'POST',
 				'permission_callback' => 'cic_rev_rest_can',
 				'callback'            => function ( WP_REST_Request $q ) {
-					$r = cic_rev_reviewer( (int) $q['rid'] );
-					if ( ! $r || (int) $r['user_id'] > 0 || 'approved' !== $r['status'] ) {
+					$r     = cic_rev_reviewer( (int) $q['rid'] );
+					$token = cic_rev_token( $q );
+					// only the private link counts here (not an Administrator's session): the log line says the Reviewer agreed
+					if ( ! $r || (int) $r['user_id'] > 0 || 'approved' !== $r['status'] || '' === (string) $r['token'] || '' === $token || ! hash_equals( (string) $r['token'], $token ) ) {
 						return new WP_Error( 'cic_rev_forbidden', 'This link doesn’t work.', [ 'status' => 403 ] );
 					}
 					if ( ! $q->get_param( 'agree' ) ) {

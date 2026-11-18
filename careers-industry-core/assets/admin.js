@@ -25,15 +25,24 @@ document.addEventListener('click', function (e) {
     var t = row.querySelector('[data-sv="type"]'), o = row.querySelector('.cic-sv__opts');
     if (t && o) o.hidden = t.value !== 'choice';
   }
+  // each row's buttons name the question they act on, kept current as its wording changes
+  function names(row) {
+    var f = row.querySelector('[data-sv="label"]'), w = f && f.value.trim() ? f.value.trim() : 'new question';
+    [['[data-cic-sv-up]', 'Move up: '], ['[data-cic-sv-down]', 'Move down: '], ['[data-cic-sv-del]', 'Delete: ']].forEach(function (p) {
+      var b = row.querySelector(p[0]); if (b) b.setAttribute('aria-label', p[1] + w);
+    });
+  }
   function edges() {
     var r = rows();
     r.forEach(function (row, i) {
+      names(row);
       var up = row.querySelector('[data-cic-sv-up]'), dn = row.querySelector('[data-cic-sv-down]');
       if (up) up.disabled = i === 0;
       if (dn) dn.disabled = i === r.length - 1;
     });
   }
   // a disabled select isn't posted, so a built-in question's kind and audience are kept by the server, not the form
+  form.addEventListener('input', function (e) { var row = e.target.closest('[data-cic-sv-row]'); if (row && e.target.matches('[data-sv="label"]')) names(row); });
   form.addEventListener('change', function (e) { var row = e.target.closest('[data-cic-sv-row]'); if (row) sync(row); });
   form.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -46,7 +55,11 @@ document.addEventListener('click', function (e) {
     } else if (row && b.hasAttribute('data-cic-sv-del')) {
       var lbl = row.querySelector('[data-sv="label"]').value || 'this question';
       if (!window.confirm('Delete “' + lbl + '”? Answers already given are kept.')) return;
+      var next = row.nextElementSibling || row.previousElementSibling;
       row.remove(); edges();
+      // keep the keyboard where it was: the next question (or the one before), or the Add button when none is left
+      var land = next ? next.querySelector('[data-sv="label"]') : form.querySelector('[data-cic-sv-add]');
+      if (land) land.focus();
     } else if (row && (b.hasAttribute('data-cic-sv-up') || b.hasAttribute('data-cic-sv-down'))) {
       var up = b.hasAttribute('data-cic-sv-up'), sib = up ? row.previousElementSibling : row.nextElementSibling;
       if (!sib) return;

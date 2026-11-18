@@ -461,7 +461,7 @@ function cic_rev_upcoming_rows() {
 function cic_rev_time( array $row ) {
 	return cic_ev_time(
 		[
-			'allday' => false,
+			'allday' => ! empty( $row['allday'] ),
 			'start'  => (int) $row['start_ts'],
 			'end'    => (int) $row['end_ts'],
 		]

@@ -555,6 +555,9 @@ test.describe('Booking', () => {
     expect([401, 403]).toContain((await request.get(p + '?token=' + tok, { maxRedirects: 0 })).status());
     expect((await request.post(REST + 'reviews/reviewer/' + rid + '/terms', { data: { token: tok } })).status()).toBe(400); // must tick
     expect([401, 403]).toContain((await request.post(REST + 'reviews/reviewer/' + rid + '/terms', { data: { agree: true, token: 'c'.repeat(64) } })).status());
+    // an Administrator's session isn't the Reviewer's agreement: only the private link counts
+    await login(page, 'admin');
+    expect((await page.request.post(REST + 'reviews/reviewer/' + rid + '/terms', { headers: { 'X-WP-Nonce': await nonceOf(page) }, data: { agree: true } })).status()).toBe(403);
     const agreed = await request.post(REST + 'reviews/reviewer/' + rid + '/terms', { data: { agree: true, token: tok } });
     expect(agreed.status()).toBe(200);
     const after = (await agreed.json()).mine;
