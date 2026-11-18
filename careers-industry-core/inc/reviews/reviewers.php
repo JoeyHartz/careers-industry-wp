@@ -399,55 +399,47 @@ function cic_rev_withdraw( int $reviewer_id, int $actor_uid, string $token ) {
 }
 
 /**
- * Save the times a Reviewer offers. Only Slots of the event are kept. A Slot a student has booked can't be removed:
- * that refuses with cic_rev_booked, and data.slots lists the booked starts being removed.
+ * Save the times a Reviewer offers, under the event's lock (so a booking can't land between the check and the write). Only
+ * Slots of the event are kept. A Slot a student has booked can't be removed: that refuses with cic_rev_booked, and
+ * data.slots lists the booked starts being removed.
  */
 function cic_rev_set_slots( $reviewer_id, array $slots ) {
+	global $wpdb;
 	$r = cic_rev_reviewer( (int) $reviewer_id );
 	if ( ! $r || ! cic_rev_event( $r['event_id'] ) ) {
 		return new WP_Error( 'cic_rev_none', 'No such sign-up.', [ 'status' => 404 ] );
 	}
-	// Booking a Slot (cic_rev_book, Task 6) must hold this same lock, so a booking can't land between the check and the write.
-	$lock = 'rev_book_' . $r['event_id'];
-	if ( ! cic_lock( $lock, 10 ) ) {
-		return new WP_Error( 'cic_rev_busy', 'Someone else is changing this event right now. Please try again in a moment.', [ 'status' => 503 ] );
-	}
-	try {
-		return cic_rev_save_slots( cic_rev_reviewer( (int) $reviewer_id ), $slots );
-	} finally {
-		cic_unlock( $lock );
-	}
-}
-
-/** The read-check-write of cic_rev_set_slots(), called with the event's lock held. */
-function cic_rev_save_slots( array $r, array $slots ) {
-	global $wpdb;
-	$row     = cic_rev_event( $r['event_id'] );
-	$keep    = array_values( array_intersect( cic_rev_event_slots( $row ), array_map( 'intval', $slots ) ) );
-	$removed = array_values( array_diff( array_intersect( cic_rev_booked( (int) $r['id'] ), cic_rev_offered( $r ) ), $keep ) );
-	if ( $removed ) {
-		return new WP_Error(
-			'cic_rev_booked',
-			'A student has already booked ' . ( count( $removed ) > 1 ? 'some of those times' : 'one of those times' ) . '. Keep ' . ( count( $removed ) > 1 ? 'them' : 'it' ) . ' ticked, or ask Industry Relations to move the session.',
-			[
-				'status' => 409,
-				'slots'  => $removed,
-			]
-		);
-	}
-	$t = cic_rev_tables()['reviewers'];
-	$wpdb->update(
-		$t,
-		[
-			'slots'   => wp_json_encode( $keep ),
-			'updated' => current_time( 'mysql', true ),
-		],
-		[ 'id' => (int) $r['id'] ]
-	); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-	if ( array_diff( $keep, cic_rev_offered( $r ) ) ) {
-		do_action( 'cic_rev_slots_added', $r['event_id'], (int) $r['id'] ); // new Availability: people waiting for a time are told (cic_rev_slot_opened)
-	}
-	return true;
+	return cic_rev_with_event(
+		$r['event_id'],
+		function () use ( $wpdb, $reviewer_id, $slots ) {
+			$r       = cic_rev_reviewer( (int) $reviewer_id );
+			$row     = cic_rev_event( $r['event_id'] );
+			$keep    = array_values( array_intersect( cic_rev_event_slots( $row ), array_map( 'intval', $slots ) ) );
+			$removed = array_values( array_diff( array_intersect( cic_rev_booked( (int) $r['id'] ), cic_rev_offered( $r ) ), $keep ) );
+			if ( $removed ) {
+				return new WP_Error(
+					'cic_rev_booked',
+					'A student has already booked ' . ( count( $removed ) > 1 ? 'some of those times' : 'one of those times' ) . '. Keep ' . ( count( $removed ) > 1 ? 'them' : 'it' ) . ' ticked, or ask Industry Relations to move the session.',
+					[
+						'status' => 409,
+						'slots'  => $removed,
+					]
+				);
+			}
+			$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				cic_rev_tables()['reviewers'],
+				[
+					'slots'   => wp_json_encode( $keep ),
+					'updated' => current_time( 'mysql', true ),
+				],
+				[ 'id' => (int) $r['id'] ]
+			);
+			if ( array_diff( $keep, cic_rev_offered( $r ) ) ) {
+				do_action( 'cic_rev_slots_added', $r['event_id'], (int) $r['id'] ); // new Availability: people waiting for a time are told (cic_rev_slot_opened)
+			}
+			return true;
+		}
+	);
 }
 
 /** Change a sign-up's profile (any of name, org, title, bio, areas, public, mode). The email can't change. */

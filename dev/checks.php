@@ -277,7 +277,11 @@ check( 'book message: one review per student', preg_match( '/one review/', cic_r
 check( 'book message: every rule has its own words', count( array_unique( array_map( 'cic_rev_book_message', [ 'not_open', 'closed', 'reviewer', 'slot', 'taken', 'limit', 'overlap', 'portfolio', 'note' ] ) ) ) === 9 );
 $rev_sessions_src = (string) file_get_contents( "$core/reviews/sessions.php" );
 $rev_change_src   = (string) file_get_contents( "$core/reviews/change.php" );
-check( 'Session Changes take the event lock booking Reviewers\' times use, read the facts inside it, and always let go', strpos( $rev_change_src, "'rev_book_' . \$event_id" ) !== false && strpos( $rev_change_src, 'cic_rev_change_facts( $cause, $what, $event_id ); // from here on' ) !== false && strpos( $rev_change_src, 'finally' ) !== false && strpos( (string) file_get_contents( "$core/reviews/reviewers.php" ), "'rev_book_' . \$r['event_id']" ) !== false );
+$lock_uses = 0;
+foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $core ) ) as $f ) {
+	if ( $f->isFile() && substr( (string) $f, -4 ) === '.php' ) $lock_uses += substr_count( (string) file_get_contents( (string) $f ), "'rev_book_'" );
+}
+check( 'a Review Event\'s lock is taken in one place only (cic_rev_with_event): every change goes through it', 1 === $lock_uses && strpos( $rev_change_src, 'cic_rev_change_facts( $cause, $what, $event_id ); // from here on' ) !== false && strpos( $rev_change_src, 'finally' ) !== false );
 check( 'the Reviewer-without-account portfolio link is signed and the file route checks it', strpos( $rev_sessions_src, "'cic_file_anon_ok'" ) !== false && strpos( (string) file_get_contents( "$core/accounts/files.php" ), "'cic_file_anon_ok'" ) !== false );
 
 /* The pages' sections (1.27.0): site.js keeps only the text section; every other is in the file inc/sections.php lists

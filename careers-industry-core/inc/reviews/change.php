@@ -29,6 +29,33 @@ const CIC_REV_CAUSES = [
 ];
 
 /**
+ * Run $fn while holding a Review Event's lock: the one lock every change to a Review Event, its Reviewers' times or its
+ * sessions takes, so a booking can't land between another change's check and its write. $fn reads what it needs again
+ * inside (only what the database says now). Returns what $fn returns, or a cic_rev_busy WP_Error (503) when the event stayed
+ * busy, having run nothing. Options: wait (seconds, default 10); force (go ahead after the wait anyway: for deleting an
+ * account, which can't be tried again); busy (the message).
+ */
+function cic_rev_with_event( string $event_id, callable $fn, array $opts = [] ) {
+	$opts += [
+		'wait'  => 10,
+		'force' => false,
+		'busy'  => 'Someone else is changing this event right now. Please try again in a moment.',
+	];
+	$lock  = 'rev_book_' . $event_id;
+	$got   = cic_lock( $lock, (int) $opts['wait'] );
+	if ( ! $got && ! $opts['force'] ) {
+		return new WP_Error( 'cic_rev_busy', $opts['busy'], [ 'status' => 503 ] );
+	}
+	try {
+		return $fn();
+	} finally {
+		if ( $got ) {
+			cic_unlock( $lock );
+		}
+	}
+}
+
+/**
  * Apply one Session Change. $what holds what the cause touches: session (an ID), reviewer (a sign-up's ID), or event (an ID,
  * and student for student_erased). 'force' => true is for deleting an account, which can't be tried again: a busy event is
  * waited for, then gone ahead with.
@@ -46,35 +73,36 @@ function cic_rev_change( string $cause, array $what ) {
 	}
 	$erase = in_array( $cause, [ 'reviewer_erased', 'student_erased' ], true );
 	$force = ! empty( $what['force'] );
-	$lock  = 'rev_book_' . $event_id;
-	$got   = cic_lock( $lock, $erase && ! $force ? 3 : 10 );
-	if ( ! $got && ! $force ) {
-		return new WP_Error( 'cic_rev_busy', 'student_booked' === $cause ? 'A lot of people are booking right now. Please try again in a moment.' : 'Someone else is changing this event right now. Please try again in a moment.', [ 'status' => 503 ] );
+	$done  = cic_rev_with_event(
+		$event_id,
+		function () use ( $cause, $what, $event_id ) {
+			$facts = cic_rev_change_facts( $cause, $what, $event_id ); // from here on, only what the database says now
+			$plan  = cic_rev_change_plan( $cause, $what, $facts, time() );
+			if ( $plan['error'] ) {
+				$e = $plan['error'];
+				return new WP_Error(
+					$e['code'],
+					$e['message'],
+					[
+						'status' => $e['status'],
+						'rule'   => $e['rule'],
+						'fields' => (object) $e['fields'], // the shape the pages read a form's errors from (cic_bad)
+					]
+				);
+			}
+			$plan = cic_rev_change_write( $plan, $facts );
+			return is_wp_error( $plan ) ? $plan : [ $plan, $facts ];
+		},
+		[
+			'wait'  => $erase && ! $force ? 3 : 10,
+			'force' => $force,
+			'busy'  => 'student_booked' === $cause ? 'A lot of people are booking right now. Please try again in a moment.' : 'Someone else is changing this event right now. Please try again in a moment.',
+		]
+	);
+	if ( is_wp_error( $done ) ) {
+		return $done;
 	}
-	try {
-		$facts = cic_rev_change_facts( $cause, $what, $event_id ); // from here on, only what the database says now
-		$plan  = cic_rev_change_plan( $cause, $what, $facts, time() );
-		if ( $plan['error'] ) {
-			$e = $plan['error'];
-			return new WP_Error(
-				$e['code'],
-				$e['message'],
-				[
-					'status' => $e['status'],
-					'rule'   => $e['rule'],
-					'fields' => (object) $e['fields'], // the shape the pages read a form's errors from (cic_bad)
-				]
-			);
-		}
-		$plan = cic_rev_change_write( $plan, $facts );
-		if ( is_wp_error( $plan ) ) {
-			return $plan;
-		}
-	} finally {
-		if ( $got ) {
-			cic_unlock( $lock );
-		}
-	}
+	[ $plan, $facts ] = $done;
 	if ( $plan['event'] ) {
 		$facts['event'] = cic_rev_event( '' !== $plan['rekey'] ? $plan['rekey'] : $event_id ) ?: $facts['event']; // the emails show it as it is now
 	}

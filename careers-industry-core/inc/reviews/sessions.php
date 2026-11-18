@@ -327,18 +327,20 @@ function cic_rev_wait_join( string $event_id, int $uid ) {
 	if ( ! cic_rev_is_bookable( $row, time() ) ) {
 		return cic_bad( 'Booking for this event isn’t open.' );
 	}
-	$lock = 'rev_book_' . $event_id;
-	if ( ! cic_lock( $lock, 10 ) ) {
-		return new WP_Error( 'cic_rev_busy', 'A lot of people are booking right now. Please try again in a moment.', [ 'status' => 503 ] );
-	}
-	try {
-		if ( cic_rev_event_open( $event_id ) > 0 ) {
-			return cic_bad( 'There are times open. Book one instead.' );
-		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
-		$wpdb->query( $wpdb->prepare( 'INSERT IGNORE INTO ' . cic_rev_tables()['waitlist'] . ' (event_id, user_id, created) VALUES (%s, %d, %s)', $event_id, $uid, current_time( 'mysql', true ) ) );
-	} finally {
-		cic_unlock( $lock );
+	$ok = cic_rev_with_event(
+		$event_id,
+		function () use ( $wpdb, $event_id, $uid ) {
+			if ( cic_rev_event_open( $event_id ) > 0 ) {
+				return cic_bad( 'There are times open. Book one instead.' );
+			}
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+			$wpdb->query( $wpdb->prepare( 'INSERT IGNORE INTO ' . cic_rev_tables()['waitlist'] . ' (event_id, user_id, created) VALUES (%s, %d, %s)', $event_id, $uid, current_time( 'mysql', true ) ) );
+			return true;
+		},
+		[ 'busy' => 'A lot of people are booking right now. Please try again in a moment.' ]
+	);
+	if ( is_wp_error( $ok ) ) {
+		return $ok;
 	}
 	cic_log( 'rev_wait', $uid, 'Waitlist for ' . $row['title'] );
 	return true;
