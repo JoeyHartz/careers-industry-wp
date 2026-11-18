@@ -441,9 +441,13 @@ function cic_rev_withdraw( int $reviewer_id, int $actor_uid, string $token ) {
  * that refuses with cic_rev_booked, and data.slots lists the booked starts being removed.
  */
 function cic_rev_set_slots( $reviewer_id, array $slots ) {
-	$r = cic_rev_reviewer( (int) $reviewer_id );
-	if ( ! $r || ! cic_rev_event( $r['event_id'] ) ) {
+	$r  = cic_rev_reviewer( (int) $reviewer_id );
+	$ev = $r ? cic_rev_event( $r['event_id'] ) : null;
+	if ( ! $r || ! $ev ) {
 		return new WP_Error( 'cic_rev_none', 'No such sign-up.', [ 'status' => 404 ] );
+	}
+	if ( 'missing' === $ev['status'] ) { // it left the calendar: staff decide first, so no one changes Availability meanwhile
+		return new WP_Error( 'cic_rev_gone', 'This review is no longer on the calendar.', [ 'status' => 409 ] );
 	}
 	// Booking a Slot (cic_rev_book, Task 6) must hold this same lock, so a booking can't land between the check and the write.
 	$lock = 'rev_book_' . $r['event_id'];

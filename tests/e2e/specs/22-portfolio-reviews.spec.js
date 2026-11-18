@@ -1489,6 +1489,70 @@ test.describe('Staff', () => {
     expect((await (await request.get(REST + 'reviews/' + ev.slug)).json()).start).toBe(ev.start);
   });
 
+  // A Review Event that leaves the Webtools calendar (deleted, or kept with STATUS:CANCELLED) is hidden at once; staff still
+  // decide (Cancel or Keep) and nobody is emailed until they do.
+  for (const [mode, what] of [['drop', 'deleted from the calendar'], ['cancel', 'marked STATUS:CANCELLED in the calendar']]) {
+    test('a Review Event ' + what + ' is hidden at once, and staff still decide', async ({ page, request, browser, baseURL }) => {
+      const fixture = async (m) => expect((await request.post('/wp-json/ci-e2e/v1/drop-review', { data: { mode: m } })).ok()).toBeTruthy();
+      const sync = async () => { await runCron(request, 'cic_ev_refresh'); await runCron(request, 'cic_rev_hourly'); };
+      const night = (list) => list.find((e) => /Portfolio Review Night/.test(e.t));
+      const stu = await who(browser, baseURL, 'student');
+      const rea = await who(browser, baseURL, 'reviewer');
+      try {
+        const rid = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=reviewer@illinois.edu&event=' + ev.id)).json()).id;
+        const mineR = (await (await rea.page.request.get(REST + 'reviews/reviewer/' + rid, { headers: rea.h })).json()).mine;
+        expect(night(await (await request.get('/wp-json/ci/v1/events')).json()), 'listed before').toBeTruthy();
+        await clearMail(request);
+        await fixture(mode);
+        await sync();
+        await sync();
+        await runCron(request, 'cic_acct_mailq');
+        // gone from every list and the events API
+        expect(night(await (await request.get('/wp-json/ci/v1/events')).json()), 'events API').toBeFalsy();
+        for (const path of ['/events/', LIST]) {
+          await page.goto(path);
+          await expect(page.locator('#view article.ev', { hasText: 'Portfolio Review Night' }), path).toHaveCount(0);
+          await expect(page.locator('#view a[href*="' + ev.slug + '"]'), path).toHaveCount(0);
+        }
+        // its page and API answer 404
+        expect((await request.get(ev.url)).status()).toBe(404);
+        expect((await request.get(REST + 'reviews/' + ev.slug)).status()).toBe(404);
+        // nothing can be booked, volunteered for, offered or joined
+        const book = await stu.page.request.post(REST + 'reviews/' + ev.id + '/book', { headers: stu.h, data: share({ reviewer: rid, slot: mineR.slots[0] || ev.start, pdf: false, url: LINK, areas: ['Motion'] }) });
+        expect(book.ok(), 'booking refused').toBeFalsy();
+        const wait = await stu.page.request.post(REST + 'reviews/' + ev.id + '/waitlist', { headers: stu.h });
+        expect(wait.ok(), 'waitlist refused').toBeFalsy();
+        const sign = await request.post(ev.route, { data: { name: 'Late Comer', email: 'late.' + Date.now() + '@example.com', areas: ['Motion'] } });
+        expect(sign.ok(), 'reviewer sign-up refused').toBeFalsy();
+        const avail = await rea.page.request.patch(REST + 'reviews/reviewer/' + rid, { headers: rea.h, data: { slots: mineR.slots } });
+        expect(avail.ok(), 'availability refused').toBeFalsy();
+        // staff still see it, with the alert and both choices; nobody else was emailed
+        await login(page, 'admin');
+        await page.goto(ADMIN);
+        await expect(page.locator('#rev-events tbody tr', { hasText: 'Portfolio Review Night' })).toContainText('No longer on the calendar');
+        await page.goto(screen(ev));
+        await expect(page.locator('#rev-alert')).toContainText('no longer on the calendar');
+        await expect(page.getByRole('button', { name: 'Cancel this Review Event' })).toBeVisible();
+        const all = await mail(request);
+        expect(all.filter((x) => /student|reviewer/.test(x.to) && /cancel|moved/i.test(x.subject)), 'no student or Reviewer is emailed').toHaveLength(0);
+        expect(all.filter((x) => /staff alert/i.test(x.subject) && x.message.includes('no longer on the calendar')), 'staff are alerted once').toHaveLength(1);
+        // Keep brings it back
+        await page.getByRole('button', { name: 'Keep it' }).click();
+        await expect(page.locator('.notice-success')).toContainText('Kept');
+        expect((await request.get(ev.url)).status()).toBe(200);
+        expect((await request.get(REST + 'reviews/' + ev.slug)).status()).toBe(200);
+      } finally {
+        await fixture('');
+        await sync();
+        await stu.ctx.close();
+        await rea.ctx.close();
+      }
+      // the calendar shows it again: the same Review Event, active, listed
+      expect((await request.get(REST + 'reviews/' + ev.slug)).status()).toBe(200);
+      expect(night(await (await request.get('/wp-json/ci/v1/events')).json()), 'listed again').toBeTruthy();
+    });
+  }
+
   test('the Event settings are checked and saved', async ({ page, request }) => {
     await login(page, 'admin');
     await page.goto(screen(ev));

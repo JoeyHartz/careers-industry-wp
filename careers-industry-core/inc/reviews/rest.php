@@ -44,7 +44,7 @@ add_action(
 				'permission_callback' => '__return_true',
 				'callback'            => function ( WP_REST_Request $r ) {
 					$row = cic_rev_event( (string) $r['slug'] );
-					if ( ! $row || $row['slug'] !== $r['slug'] || $row['status'] === 'cancelled' ) {
+					if ( ! $row || $row['slug'] !== $r['slug'] || in_array( $row['status'], [ 'cancelled', 'missing' ], true ) ) {
 						return new WP_Error( 'cic_rev_none', 'No such review event.', [ 'status' => 404 ] );
 					}
 					$out = cic_rev_public( $row );

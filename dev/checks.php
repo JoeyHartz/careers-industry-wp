@@ -186,6 +186,18 @@ check( 'EXDATE: lines, comma lists, TZID and UTC values are read', count( $parse
 check( 'EXDATE: a date-only value skips that whole day', $parsed[0]['exdays'] === [ '2030-04-09' ] );
 $exocc = cic_rev_occurrences( $parsed, fn( $e ) => true, $t0 - 3600, $t0 + 60 * 86400, $tz );
 check( 'EXDATE: skipped dates are not Review Events (6 weekly, 4 skipped, 2 left)', count( $exocc ) === 2 && $exocc[0]['start'] === $t0 && $exocc[1]['start'] === $t0 + 35 * 86400 );
+$vh = "BEGIN:VEVENT\r\nUID:%s\r\nSUMMARY:Review Night\r\nCATEGORIES:Meeting\r\nDTSTART;TZID=America/Chicago:%s\r\nDTEND;TZID=America/Chicago:%s\r\n";
+$vev = fn( $uid, $d, $extra = '' ) => sprintf( $vh, $uid, $d . 'T170000', $d . 'T190000' ) . $extra . "END:VEVENT\r\n";
+$cal = fn( ...$v ) => "BEGIN:VCALENDAR\r\n" . implode( '', $v ) . "END:VCALENDAR\r\n";
+$two = cic_ev_parse_ics( $cal( $vev( 'c1@x', '20300312', "STATUS:CANCELLED\r\n" ), $vev( 'c2@x', '20300312', "STATUS:CONFIRMED\r\n" ) ) );
+check( 'STATUS:CANCELLED: a cancelled event is not read, a confirmed one is', count( $two ) === 1 && $two[0]['uid'] === 'c2@x' );
+check( 'STATUS:CANCELLED: any case, and a tentative or confirmed event stays', cic_ev_parse_ics( $cal( $vev( 'c1@x', '20300312', "STATUS:cancelled\r\n" ) ) ) === [] && count( cic_ev_parse_ics( $cal( $vev( 'c3@x', '20300312', "STATUS:TENTATIVE\r\n" ) ) ) ) === 1 );
+$series = $vev( 'cs@x', '20300312', "RRULE:FREQ=WEEKLY;COUNT=3\r\n" );
+$one    = sprintf( $vh, 'cs@x', '20300319T170000', '20300319T190000' ) . "RECURRENCE-ID;TZID=America/Chicago:20300319T170000\r\nSTATUS:CANCELLED\r\nEND:VEVENT\r\n";
+$cp     = cic_ev_parse_ics( $cal( $one, $series ) ); // the cancelled instance comes first: order must not matter
+check( 'STATUS:CANCELLED: a cancelled instance is not an event, and its date leaves the series', count( $cp ) === 1 && $cp[0]['rrule'] !== '' && $cp[0]['exdates'] === [ $t0 + 7 * 86400 ] );
+$cocc = cic_rev_occurrences( $cp, fn( $e ) => true, $t0 - 3600, $t0 + 60 * 86400, $tz );
+check( 'STATUS:CANCELLED: only that date is gone (3 weekly, 1 cancelled, 2 left)', count( $cocc ) === 2 && $cocc[0]['start'] === $t0 && $cocc[1]['start'] === $t0 + 14 * 86400 );
 check( 'match: new occurrence inserted', count( cic_rev_match( [], $occ, true, $t0 - 3600 )['insert'] ) === 3 );
 $rows = [ [ 'id' => $occ[0]['id'], 'uid' => 'r1@x', 'start_ts' => $occ[0]['start'], 'end_ts' => $occ[0]['end'], 'status' => 'active' ] ];
 $o2 = $occ; $o2[0]['start'] += 1800;

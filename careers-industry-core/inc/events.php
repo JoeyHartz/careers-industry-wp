@@ -109,9 +109,10 @@ $d = DateTime::createFromFormat( 'Ymd\THis', $val, $tz ); }
 }
 
 function cic_ev_parse_ics( $raw ) {
-	$raw = preg_replace( '/^\xEF\xBB\xBF/', '', $raw );
-	$raw = preg_replace( "/\r\n[ \t]|\n[ \t]/", '', str_replace( "\r\n", "\n", $raw ) ); // unfold
-	$out = [];
+	$raw     = preg_replace( '/^\xEF\xBB\xBF/', '', $raw );
+	$raw     = preg_replace( "/\r\n[ \t]|\n[ \t]/", '', str_replace( "\r\n", "\n", $raw ) ); // unfold
+	$out     = [];
+	$dropped = []; // uid => dates (RECURRENCE-ID) of cancelled instances
 	foreach ( preg_split( '/BEGIN:VEVENT/', $raw ) as $i => $chunk ) {
 		if ( ! $i ) {
 continue;
@@ -134,6 +135,7 @@ continue;
 			'exdays'   => [],
 		];
 		$ex    = [];
+		$gone  = false; // STATUS:CANCELLED: the calendar kept the event but dropped it
 		foreach ( explode( "\n", $chunk ) as $line ) {
 			if ( ! preg_match( '/^([A-Z-]+)((?:;[^:]*)?):(.*)$/', trim( $line ), $m ) ) {
 continue;
@@ -183,7 +185,16 @@ $e['img'] = trim( $v );
 				case 'DTEND':
 					[ $e['end'] ] = cic_ev_parse_dt( $v, $p );
 					break;
+				case 'STATUS':
+					$gone = strtoupper( trim( $v ) ) === 'CANCELLED';
+					break;
 			}
+		}
+		if ( $gone ) {
+			if ( $e['rid'] && $e['uid'] !== '' ) { // one date of a repeating event was cancelled: only that date goes
+				$dropped[ strtolower( $e['uid'] ) ][] = $e['rid'];
+			}
+			continue;
 		}
 		foreach ( $ex as [ $ts, $date_only ] ) {
 			if ( ! $ts ) {
@@ -200,6 +211,11 @@ $e['img'] = $im[0];
 		}
 		if ( $e['start'] && $e['title'] !== '' ) {
 $out[] = $e;
+		}
+	}
+	foreach ( $out as $k => $e ) { // a cancelled instance leaves its series like an EXDATE date
+		if ( ! $e['rid'] && $e['rrule'] && isset( $dropped[ strtolower( $e['uid'] ) ] ) ) {
+			$out[ $k ]['exdates'] = array_merge( $e['exdates'], $dropped[ strtolower( $e['uid'] ) ] );
 		}
 	}
 	return $out;
@@ -541,6 +557,9 @@ add_action(
 	'cic_ev_refresh',
 	function () {
 	cic_ev_fetch( true );
+		if ( function_exists( 'cic_rev_sync' ) ) {
+			cic_rev_sync(); // a calendar read that changed nothing still tells Review Events what left it
+		}
 	}
 );
 
@@ -834,6 +853,9 @@ add_action(
 	function () {
 		if ( isset( $_POST['cic_ev_refresh'] ) && current_user_can( 'manage_options' ) && check_admin_referer( 'cic_ev_refresh' ) ) {
 			$t = cic_ev_fetch( true );
+			if ( function_exists( 'cic_rev_sync' ) ) {
+				cic_rev_sync(); // staff forcing a refresh also checks the Review Events against it
+			}
 			cic_bust_site_data();
 			cic_flash( ! is_wp_error( $t ), is_wp_error( $t ) ? $t->get_error_message() : 'Calendar refreshed: ' . count( $t ) . ' events loaded.' );
 			cic_flash_back();

@@ -438,14 +438,14 @@ add_filter(
 	}
 );
 
-/** The Review Event a page request is for: the row, or null (none asked for, unknown, or cancelled). */
+/** The Review Event a page request is for: the row, or null (none asked for, unknown, cancelled, or gone from the calendar). */
 function cic_rev_requested() {
 	$slug = (string) get_query_var( 'ci_rev' );
 	if ( $slug === '' ) {
 		return null;
 	}
 	$row = cic_rev_event( $slug );
-	return $row && $row['slug'] === $slug && $row['status'] !== 'cancelled' ? $row : null;
+	return $row && $row['slug'] === $slug && ! in_array( $row['status'], [ 'cancelled', 'missing' ], true ) ? $row : null;
 }
 
 add_action(

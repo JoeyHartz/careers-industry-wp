@@ -13,7 +13,7 @@ Run portfolio reviews from start to finish on the site. Students sign up to have
 3. **Identity.** A Review Event is identified by its Webtools UID plus its local date (ADR 0001).
    - If its title, time or location changes in Webtools, it stays the same Review Event.
    - If its time or date moves, the change is applied automatically (the calendar is the source of truth): the page, Availability and Review Sessions move with it, everyone booked gets an updated calendar invite and an email, and staff get an FYI. (Changed 2026-11-18; originally staff chose to shift or cancel.)
-   - If it disappears from the feed, staff get an alert. Nothing is cancelled until staff confirm, and then everyone is emailed.
+   - If it disappears from the feed (deleted, or marked cancelled in Webtools), it is hidden right away: it leaves every list, its page no longer offers booking or volunteering, and staff get an alert. Nothing is cancelled and nobody is emailed until staff confirm Cancel (then everyone is emailed) or choose Keep. (Changed 2026-11-18.)
 4. **Sub-page.** Each Review Event has a page generated on the fly at `/events/portfolio-reviews/<date>-<title-slug>/`.
    - The page shows the event's details, its Webtools description as the intro, how it works, the Reviewer list and booking.
    - The Portfolio Reviews page's list of dates links to each sub-page.

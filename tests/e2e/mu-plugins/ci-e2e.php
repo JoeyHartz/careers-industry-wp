@@ -37,12 +37,16 @@ function ci_e2e_events_ics() {
 	$o = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//ci-e2e//EN\r\n";
 	foreach ( $ev as $row ) {
 		[ $t, $d, $h, $loc, $desc, $uid, $cats, $rrule ] = array_pad( $row, 8, '' ); // categories and a repeat rule are optional
+		$gone = ( 'e2e-review' === $uid ) ? get_option( 'ci_e2e_drop_review' ) : '';
+		if ( 'drop' === $gone ) {
+			continue; // Portfolio Review Night was deleted from the calendar
+		}
 		$m = ( 'e2e-review' === $uid && get_option( 'ci_e2e_shift_review' ) ) ? 30 : 0; // the calendar moved Portfolio Review Night by 30 minutes
 		if ( 'e2e-review' === $uid ) {
 			$d += (int) get_option( 'ci_e2e_shift_days' ); // ...or to another day
 		}
 		$e = ( 'e2e-review' === $uid ) ? (int) get_option( 'ci_e2e_end_extra' ) : 0; // ...or only its end time moved
-		$o .= "BEGIN:VEVENT\r\nUID:{$uid}@e2e\r\nSUMMARY:{$t}\r\nDTSTART:" . ci_e2e_ics_time( $d, $h, $m ) . "\r\nDTEND:" . ci_e2e_ics_time( $d, $h + 2, $m + $e ) . "\r\nLOCATION:" . str_replace( ',', '\\,', $loc ) . "\r\nDESCRIPTION:{$desc}\r\nURL:https://calendars.illinois.edu/detail/8214?eventId={$uid}\r\n" . ( $cats ? "CATEGORIES:{$cats}\r\n" : '' ) . ( $rrule ? "RRULE:{$rrule}\r\n" : '' ) . "END:VEVENT\r\n";
+		$o .= "BEGIN:VEVENT\r\nUID:{$uid}@e2e\r\nSUMMARY:{$t}\r\nDTSTART:" . ci_e2e_ics_time( $d, $h, $m ) . "\r\nDTEND:" . ci_e2e_ics_time( $d, $h + 2, $m + $e ) . "\r\nLOCATION:" . str_replace( ',', '\\,', $loc ) . "\r\nDESCRIPTION:{$desc}\r\nURL:https://calendars.illinois.edu/detail/8214?eventId={$uid}\r\n" . ( $cats ? "CATEGORIES:{$cats}\r\n" : '' ) . ( $rrule ? "RRULE:{$rrule}\r\n" : '' ) . ( 'cancel' === $gone ? "STATUS:CANCELLED\r\n" : '' ) . "END:VEVENT\r\n";
 	}
 	return $o . "END:VCALENDAR\r\n";
 }
@@ -592,6 +596,20 @@ add_action(
 					update_option( 'ci_e2e_shift_days', (int) $r['days'] );
 					update_option( 'ci_e2e_end_extra', (int) $r['end'] );
 					return new WP_REST_Response( [ 'on' => (bool) $r['on'], 'days' => (int) $r['days'] ] );
+				},
+			]
+		);
+		// Portfolio Review Night is deleted from the calendar ('drop'), kept with STATUS:CANCELLED ('cancel'), or back as normal ('').
+		register_rest_route(
+			'ci-e2e/v1',
+			'/drop-review',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$mode = in_array( $r['mode'], [ 'drop', 'cancel' ], true ) ? $r['mode'] : '';
+					update_option( 'ci_e2e_drop_review', $mode );
+					return new WP_REST_Response( [ 'mode' => $mode ] );
 				},
 			]
 		);
