@@ -564,10 +564,10 @@ window.CI_SITE = function (CI_IN) {
   var ADV = null, ADV_STATE = 'idle', ADV_DONE = null, ADV_SEL = { ts: null, topic: '', format: '' }, ADV_PER = 5;
   var ADV_LEDE = 'Book a one-on-one with Industry Relations & Careers: resumes, portfolios, internship credit, job searches and offers.';
   var MEET_KINDS = ['employer', 'community', 'alumni'];
-  /* Who books what: career advising is for students (and anyone signed out); meetings for signed-in partners and alumni.
+  /* Who books what: career advising is for students (and anyone signed out; not faculty); meetings for signed-in partners and alumni.
      (The server also lets Administrators book a meeting; the page shows them the advising booker only, so a page with
      both sections never draws two. To try the meeting booker, act as a partner.) */
-  function canAdvising() { return !ME || MEET_KINDS.indexOf(ME.kind) < 0; }
+  function canAdvising() { return !ME || (MEET_KINDS.indexOf(ME.kind) < 0 && ME.kind !== 'faculty'); }
   function canMeeting() { return !!ME && MEET_KINDS.indexOf(ME.kind) > -1; }
   function canInquire() { return !ME || (ME.kind !== 'student' && ME.kind !== 'faculty'); } // signed in, students and faculty can't send inquiries
   function advType() { var b = $('#bk-times'); return b && b.getAttribute('data-type') === 'meeting' ? 'meeting' : 'advising'; }
@@ -1497,7 +1497,7 @@ window.CI_SITE = function (CI_IN) {
     'events.head': ['Fairs & events|Page label', 'Fairs & events|Intro'], 'events.fair': ['Fairs & events|The spring fair'], 'events.expo': ['Fairs & events|Chicago Expo'], 'events.season': ['Fairs & events|The season'],
     'portfolio.head': ['Portfolio|Page label', 'Portfolio|Intro'], 'portfolio.guide': ['Portfolio|Page by page', 'Portfolio guide|'], 'portfolio.students': ['Portfolio|Student portfolios'], 'portfolio.feedback': ['Portfolio|Get feedback'],
     'resume.head': ['Resume|Page label', 'Resume|Intro'], 'resume.guide': ['Resume|Section by section', 'Resume guide|'], 'resume.feedback': ['Resume|Get feedback'],
-    'advising.head': ['Career advising|Page label', 'Career advising|Intro'], 'advising.times': ['Career advising|Step 1', 'Career advising|Request sent', 'Career advising|Times unavailable', 'Career advising|For partners'], 'advising.form': ['Career advising|Step 2', 'Career advising|Form'],
+    'advising.head': ['Career advising|Page label', 'Career advising|Intro'], 'advising.times': ['Career advising|Step 1', 'Career advising|Request sent', 'Career advising|Times unavailable', 'Career advising|For partners', 'Career advising|For faculty'], 'advising.form': ['Career advising|Step 2', 'Career advising|Form'],
     'pathways.head': ['Pathways|Page label', 'Pathways|Intro'], 'pathways.ladder': ['Pathways|How titles grow', 'Pathways|Search'], 'pathways.programs': ['Pathways|Industries', 'Pathways|Search › Nothing'], 'pathways.strip': ['Pathways|Partner names strip'], 'pathways.buttons': ['Pathways|Buttons'],
     'partners.head': ['Partner with us|Page label', 'Partner with us|Intro'], 'partners.ways': ['Partner with us|Every way in, by time'], 'partners.studios': ['Partner with us|Sponsored studios'], 'partners.levels': ['Partner with us|Partnership levels'],
     'contact.head': ['Contact|Page label', 'Contact|Intro'], 'contact.form': ['Contact|Sent', 'Contact|Write to us', 'Contact|Form', 'Contact|For students', 'Contact|For faculty', 'Contact|Meeting'],

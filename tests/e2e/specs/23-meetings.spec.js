@@ -1,4 +1,4 @@
-// Who books and sends what: students book career advising; signed in, students and faculty can't send or see inquiries or book meetings; employer partners,
+// Who books and sends what: students book career advising; signed in, students and faculty can't send or see inquiries or book meetings, and faculty can't book advising either; employer partners,
 // community partners and alumni send inquiries and book meetings (the advising booker, on the inquiry page), not advising.
 const { test, expect } = require('@playwright/test');
 const { login, clearMail, waitForMail, linkIn, watchErrors } = require('../helpers');
@@ -31,9 +31,17 @@ test('a student gets no inquiry form and can’t book a meeting', async ({ page 
   expect(errs).toEqual([]);
 });
 
-test('faculty get neither the inquiry form nor meetings', async ({ page }) => {
+test('faculty get neither the inquiry form, meetings nor career advising', async ({ page }) => {
   const errs = watchErrors(page);
   await login(page, 'faculty2');
+  await page.goto('/advising/');
+  await expect(page.getByText('Career advising is for students')).toBeVisible();
+  await expect(page.locator('#bk-form')).toHaveCount(0);
+  {
+    const n = await nonceFor(page);
+    const adv = await openSlots(page.request);
+    expect((await post(page, n, 'advising/request', { ts: adv.slots[0].ts, name: 'Fay Culty', email: 'faculty2@illinois.edu', topic: adv.d.topics[0], format: 'in-person' })).status()).toBe(403);
+  }
   await page.goto('/contact/');
   await expect(page.getByText('Inquiries are for partners and alumni')).toBeVisible();
   await expect(page.locator('#inq')).toHaveCount(0);

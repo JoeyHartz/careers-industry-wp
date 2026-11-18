@@ -356,7 +356,8 @@
    "Career advising|Step 1",
    "Career advising|Request sent",
    "Career advising|Times unavailable",
-   "Career advising|For partners"
+   "Career advising|For partners",
+   "Career advising|For faculty"
   ],
   "advising.form": [
    "Career advising|Step 2",
@@ -1341,6 +1342,18 @@
   {
    "k": "Career advising|Intro",
    "d": "Book a one-on-one with Industry Relations & Careers: resumes, portfolios, internship credit, job searches and offers."
+  },
+  {
+   "k": "Career advising|For faculty › Label",
+   "d": "For students"
+  },
+  {
+   "k": "Career advising|For faculty › Heading",
+   "d": "Career advising is for students"
+  },
+  {
+   "k": "Career advising|For faculty › Text",
+   "d": "Send your students here to book a one-on-one with Industry Relations & Careers."
   },
   {
    "k": "Career advising|For partners › Label",

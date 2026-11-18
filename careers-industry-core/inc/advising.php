@@ -95,8 +95,8 @@ return cic_tz( cic_adv_opts()['tz'] ); }
 const CIC_MEETING_KINDS = [ 'employer', 'community', 'alumni' ];
 
 /**
- * Whether someone may book a type of request: 'advising' (students, and anyone signed out; not employer partners,
- * community partners or alumni) or 'meeting' (signed-in employer partners, community partners and alumni only).
+ * Whether someone may book a type of request: 'advising' (students, and anyone signed out; not faculty, employer
+ * partners, community partners or alumni) or 'meeting' (signed-in employer partners, community partners and alumni only).
  * Administrators may book both. $uid defaults to whoever is signed in (0 = signed out).
  */
 function cic_adv_can_book( $type, $uid = null ) {
@@ -105,7 +105,7 @@ function cic_adv_can_book( $type, $uid = null ) {
 	if ( 'meeting' === $type ) {
 		return in_array( $kind, array_merge( CIC_MEETING_KINDS, [ 'admin' ] ), true );
 	}
-	return ! in_array( $kind, CIC_MEETING_KINDS, true );
+	return ! in_array( $kind, array_merge( CIC_MEETING_KINDS, [ 'faculty' ] ), true );
 }
 function cic_adv_is_meeting( $r ) {
 	return 'meeting' === ( $r['type'] ?? '' );
@@ -1289,7 +1289,7 @@ add_action(
 				if ( $mtg ) {
 					return new WP_Error( 'cic_forbidden', is_user_logged_in() ? 'Meetings are for employer partners, community partners and alumni. Students can book career advising instead.' : 'Sign in as an employer partner, community partner or alum to book a meeting.', [ 'status' => is_user_logged_in() ? 403 : 401 ] );
 				}
-				return new WP_Error( 'cic_forbidden', 'Career advising is for students. Employer partners, community partners and alumni can book a meeting on the Start an Inquiry page.', [ 'status' => 403 ] );
+				return new WP_Error( 'cic_forbidden', cic_user_kind( get_current_user_id() ) === 'faculty' ? 'Career advising is for students.' : 'Career advising is for students. Employer partners, community partners and alumni can book a meeting on the Start an Inquiry page.', [ 'status' => 403 ] );
 			}
 			if ( ! cic_rate_ok( 'adv', 6, HOUR_IN_SECONDS ) ) {
 		return new WP_Error( 'cic_rate', 'Too many requests from this connection. Please try again later.', [ 'status' => 429 ] );
@@ -1596,7 +1596,7 @@ $tz       = cic_adv_tz();
 	<?php $og = cic_adv_org();
 echo '<p class="description">Emails and invites come from <b>' . esc_html( $og['name'] . ' <' . $og['email'] . '>' ) . '</b>' . ( cic_adv_self() ? '. Because that\'s you, students get a normal invite from you, and you get an "add to calendar" copy.' : '.' ) . '</p>'; ?>
 	<p>Students see open times for the next <?php echo (int) $o['window']; ?> days, built from your published Outlook calendar (busy times only) and the hours below. A request holds the time as pending until you confirm or decline it.</p>
-	<p>Signed-in employer partners, community partners and alumni book <b>meetings</b> from the same open times on the Start an Inquiry page; they can’t book career advising, and students can’t book meetings. Meetings are marked <span class="cic-slot s-confirmed" style="font-size:11px">Meeting</span> below, and their emails are under Settings › Email › Meetings.</p>
+	<p>Signed-in employer partners, community partners and alumni book <b>meetings</b> from the same open times on the Start an Inquiry page; they can’t book career advising. Students can’t book meetings, and signed-in faculty can book neither. Meetings are marked <span class="cic-slot s-confirmed" style="font-size:11px">Meeting</span> below, and their emails are under Settings › Email › Meetings.</p>
 
 	<?php if ( $part !== 'settings' ) : ?>
 	<h2 class="title">Next <?php echo (int) $o['window']; ?> days</h2>
