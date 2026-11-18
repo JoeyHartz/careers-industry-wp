@@ -203,3 +203,69 @@ test('Portfolio review sessions are exported and erased for the student; erasing
   expect((await mail(request)).filter((x) => x.to.includes(email2) && /cancel/i.test(x.subject))).toHaveLength(1);
   await run(request, 'delete', p.email);
 });
+
+test('erasing a Reviewer is one withdrawal for staff: one alert, however many reviews it cancels', async ({ request }) => {
+  await request.delete('/wp-json/ci-e2e/v1/limits');
+  await runCron(request, 'cic_ev_refresh');
+  await runCron(request, 'cic_rev_hourly');
+  const ev = await (await request.get('/wp-json/ci-e2e/v1/rev-event')).json();
+  const email = 'rev.erase1.' + Date.now() + '@example.com';
+  expect((await request.post('/wp-json/ci/v1/reviews/' + ev.id + '/reviewers', { data: { name: 'Ezra Erased', email, areas: ['Motion'] } })).status()).toBe(201);
+  const rid = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=' + encodeURIComponent(email) + '&event=' + ev.id)).json()).id;
+  const p1 = await setup(request);
+  const p2 = await setup(request);
+  const slot = Math.floor(Date.now() / 1000) + 3 * 86400;
+  for (const [p, at] of [[p1, slot], [p2, slot + 1800]]) {
+    expect((await (await request.post('/wp-json/ci-e2e/v1/rev-session?reviewer=' + rid + '&student=' + p.uid + '&slot=' + at)).json()).id).toBeGreaterThan(0);
+  }
+  await clearMail(request);
+  const er = await run(request, 'erase', email);
+  expect(er['rev_reviewers'].items_removed).toBe(true);
+  await runCron(request, 'cic_acct_mailq');
+  const mails = await mail(request);
+  // both students are told, each with a calendar cancellation
+  for (const p of [p1, p2]) expect(mails.filter((x) => x.to.includes(p.email) && /cancel/i.test(x.subject))).toHaveLength(1);
+  // staff hear once, as for a withdrawal
+  const alerts = mails.filter((x) => /staff alert/i.test(x.subject) && x.message.includes('Ezra Erased'));
+  expect(alerts).toHaveLength(1);
+  expect(alerts[0].message).toMatch(/withdrew/);
+  expect(alerts[0].message).toMatch(/2 booked reviews were cancelled/);
+  for (const p of [p1, p2]) await run(request, 'delete', p.email);
+});
+
+test('erasing someone while their Review Event is busy changes nothing and asks to be run again', async ({ request }) => {
+  await request.delete('/wp-json/ci-e2e/v1/limits');
+  await runCron(request, 'cic_ev_refresh');
+  await runCron(request, 'cic_rev_hourly');
+  const ev = await (await request.get('/wp-json/ci-e2e/v1/rev-event')).json();
+  const email = 'rev.erase2.' + Date.now() + '@example.com';
+  expect((await request.post('/wp-json/ci/v1/reviews/' + ev.id + '/reviewers', { data: { name: 'Bea Busy', email, areas: ['Motion'] } })).status()).toBe(201);
+  const rid = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=' + encodeURIComponent(email) + '&event=' + ev.id)).json()).id;
+  const p = await setup(request);
+  const slot = Math.floor(Date.now() / 1000) + 3 * 86400;
+  expect((await (await request.post('/wp-json/ci-e2e/v1/rev-session?reviewer=' + rid + '&student=' + p.uid + '&slot=' + slot)).json()).id).toBeGreaterThan(0);
+  await clearMail(request);
+  // someone is booking at this event: its lock is held while the student and the Reviewer are erased
+  const hold = request.post('/wp-json/ci-e2e/v1/rev-hold/' + ev.id + '?secs=8');
+  await new Promise((r) => setTimeout(r, 1000));
+  const er = await run(request, 'erase', p.email);
+  expect(er['rev_sessions'].done).toBe(false);
+  const erR = await run(request, 'erase', email);
+  expect(erR['rev_reviewers'].done).toBe(false);
+  // nothing changed: the session is still booked, and no one was told anything
+  expect((await run(request, 'state', p.email)).revSessions).toBe(1);
+  expect(JSON.stringify((await run(request, 'export', p.email))['rev_sessions'])).toContain('booked');
+  expect((await run(request, 'export', email))['rev_reviewers']).toHaveLength(1);
+  await runCron(request, 'cic_acct_mailq');
+  expect((await mail(request)).filter((x) => /cancel|staff alert/i.test(x.subject))).toHaveLength(0);
+  // once the event is free, WordPress runs the eraser again and it finishes
+  expect((await (await hold).json()).held).toBe(true);
+  const again = await run(request, 'erase', p.email);
+  expect(again['rev_sessions'].done).toBe(true);
+  expect(again['rev_sessions'].items_removed).toBe(true);
+  expect((await run(request, 'state', p.email)).revSessions).toBe(0);
+  await runCron(request, 'cic_acct_mailq');
+  expect((await mail(request)).filter((x) => x.to.includes(email) && /cancel/i.test(x.subject))).toHaveLength(1);
+  await run(request, 'erase', email);
+  await run(request, 'delete', p.email);
+});
