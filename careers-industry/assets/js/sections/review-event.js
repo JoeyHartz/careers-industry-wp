@@ -433,6 +433,6 @@
       : split(T('Review event|Reviewers eyebrow', 'Reviewers'), T('Review event|Reviewers heading, big', 'Review <i>portfolios</i>'), '<p class="muted">' + T('Review event|Reviewers intro', 'Designers, partners and alumni give students feedback on their portfolios.') + '</p>' + box);
     return head + action +
       (desc ? split(T('Review event|About eyebrow', 'About'), T('Review event|About heading', 'About this <i>review</i>'), '<div class="lead-p">' + desc + '</div>') : '') +
-      split(T('Review event|How it works eyebrow', 'How it works'), T('Review event|How it works heading', 'How it <i>works</i>'), '<ol class="is-style-steps">' + steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>');
+      split(T('Review event|How it works eyebrow', 'How it works'), T('Review event|How it works heading', 'How it <i>works</i>'), '<ol class="is-style-steps ci-steps-live"><li class="ci-steps-line" aria-hidden="true"><span></span></li>' + steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>');
   }, { extra: true });
 });
