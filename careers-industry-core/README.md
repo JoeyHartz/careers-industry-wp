@@ -73,6 +73,14 @@ How it works:
 - length, start interval, buffer, lead time, window, daily limit
 - in-person room, virtual meeting link
 - topics, and whether bookings are limited to @illinois.edu emails
+- meeting topics
+
+**Who books what:**
+
+- **Career advising** (the Career Advising page) is for students, and for anyone signed out with an @illinois.edu email. Signed-in employer partners, community partners and alumni are refused and pointed to meetings.
+- **Meetings** (the Start an Inquiry page, under the inquiry form) are for signed-in employer partners, community partners and alumni only. They work exactly like advising: the same open times, hold, Confirm / Decline links, invites, release and account controls, from any email address and with the person's organization. Meetings and advising share the hours and the daily limit, so the two can't double-book. They're marked **Meeting** in the request list, and their 11 emails are their own group, **Meetings**, in Settings › Email. Signed out, the inquiry page offers to sign in instead.
+- **Inquiries** are for everyone except students: a student sees a link to career advising instead of the form, the server refuses their inquiries, and their account has no inquiries list.
+- Who may book which is `cic_adv_can_book()` (inc/advising.php); who may send inquiries is `cic_inquiry_allowed()` (inc/contact.php).
 - email names and addresses
 - the backup Bookings link
 - how long requests are kept
@@ -132,8 +140,8 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 - **Preview mode:** until **Accounts** is switched on in Settings, visitors don't see Sign in. Anyone already signed in sees everything, so you can test.
 - **Students:** profile, resume and portfolio PDFs, sharing consent (recorded with date and wording version), saved jobs, application tracker, deleting their account, and managing what they've sent:
   - **Events:** sign up, join a waitlist, or cancel, right on the Events tab.
-  - **Advising:** change the time (the old time is cancelled and the new one waits for your confirmation) or cancel.
-  - **Inquiries:** read what they sent and add a follow-up, which is emailed to the inquiry address with Reply-To set to them.
+  - **Advising** (students; meetings for partners and alumni): change the time (the old time is cancelled and the new one waits for your confirmation) or cancel.
+  - **Inquiries** (everyone but students): read what they sent and add a follow-up, which is emailed to the inquiry address with Reply-To set to them.
 - **Private files:** stored outside the web folder (`cic-private` next to the WordPress folder; set `CIC_PRIVATE_DIR` in `wp-config.php` to choose another place). Links last 10 minutes, work only for the owner and Administrators, and every opening by someone else is logged.
 - **Event sign-ups:** set a limit or turn sign-up off per event on the **Events Calendar** screen. Full events take a waitlist; when someone cancels, the next person moves up and is emailed. Reminders go out the day before. **Event Sign-ups** lists people, check-in and a CSV.
 - **Seniors** (graduating this year) are asked to add a personal email: a banner, and an email in March, April and May.
@@ -179,7 +187,7 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 
 ## Emails
 
-Every automatic email (65 of them: accounts, sign-in, partners, invitations, jobs and proposals, alumni, advising, events, inquiries, Portfolio reviews) is listed in **Settings › Email**, grouped by area, with a search box.
+Every automatic email (76 of them: accounts, sign-in, partners, invitations, jobs and proposals, alumni, advising, meetings, events, inquiries, Portfolio reviews) is listed in **Settings › Email**, grouped by area, with a search box.
 
 - **Open one** to change its subject and wording. Click a placeholder such as `{first}` to insert it; it's filled in when the email is sent. **Preview** shows it with example details, **Send me a test** sends that version to you, and **Back to the original** undoes your changes. Nothing changes for recipients until you press **Save**.
 - **Wording format:** a blank line starts a new paragraph; `# ` makes the heading; `**words**` are bold; `[words](address)` is a link, and a paragraph of only links shows them as buttons; `~ ` makes a small grey line.

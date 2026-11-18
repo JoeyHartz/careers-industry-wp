@@ -351,6 +351,10 @@ window.CI_SITE = function (CI_IN) {
   var SEC_API = {
     get ACCT() { return ACCT; },
     get ADV_DONE() { return ADV_DONE; },
+    canAdvising: canAdvising,
+    canInquire: canInquire,
+    canMeeting: canMeeting,
+    signinHref: signinHref,
     get ALUMNI() { return ALUMNI; },
     get ARR() { return ARR; },
     get CAL_URL() { return CAL_URL; },
@@ -554,13 +558,25 @@ window.CI_SITE = function (CI_IN) {
     }).join('') : '<p class="muted">No portfolios in this major yet.</p>';
   }
 
-  /* Career advising: open times from the adviser's published Outlook calendar (Careers & Industry Core plugin). */
+  /* Career advising: open times from the adviser's published Outlook calendar (Careers & Industry Core plugin).
+     The same booker books meetings for employer partners, community partners and alumni on the inquiry page:
+     there #bk-times has data-type="meeting", and the request goes in as a meeting. */
   var ADV = null, ADV_STATE = 'idle', ADV_DONE = null, ADV_SEL = { ts: null, topic: '', format: '' }, ADV_PER = 5;
   var ADV_LEDE = 'Book a one-on-one with Industry Relations & Careers: resumes, portfolios, internship credit, job searches and offers.';
+  var MEET_KINDS = ['employer', 'community', 'alumni'];
+  /* Who books what: career advising is for students (and anyone signed out); meetings for signed-in partners and alumni.
+     (The server also lets Administrators book a meeting; the page shows them the advising booker only, so a page with
+     both sections never draws two. To try the meeting booker, act as a partner.) */
+  function canAdvising() { return !ME || MEET_KINDS.indexOf(ME.kind) < 0; }
+  function canMeeting() { return !!ME && MEET_KINDS.indexOf(ME.kind) > -1; }
+  function canInquire() { return !ME || ME.kind !== 'student'; }
+  function advType() { var b = $('#bk-times'); return b && b.getAttribute('data-type') === 'meeting' ? 'meeting' : 'advising'; }
   function loadAdvising() {
+    var type = advType();
+    if (ADV && ADV.type !== type) { ADV = null; ADV_SEL = { ts: null, topic: '', format: '' }; }
     ADV_STATE = 'loading'; renderAdv();
     var done = false, slow = setTimeout(function () { if (done) return; done = true; ADV_STATE = 'error'; renderAdv(); }, 15000);
-    api('advising').then(function (d) { if (done) return; done = true; clearTimeout(slow); ADV = d; ADV_STATE = d && d.feedOk ? 'ok' : 'nofeed'; if (!ADV_SEL.format && d.formats && d.formats.length) ADV_SEL.format = d.formats[0].key; renderAdv(); })
+    api(type === 'meeting' ? 'advising' + (REST.indexOf('?') > -1 ? '&' : '?') + 'type=meeting' : 'advising').then(function (d) { if (done) return; done = true; clearTimeout(slow); ADV = d; ADV_STATE = d && d.feedOk ? 'ok' : 'nofeed'; if (!ADV_SEL.format && d.formats && d.formats.length) ADV_SEL.format = d.formats[0].key; renderAdv(); })
       .catch(function (err) { if (done) return; done = true; clearTimeout(slow); if (window.console) console.warn('[Careers & Industry] Advising times failed to load:', err && err.message); ADV_STATE = 'error'; renderAdv(); });
   }
   function opts(list) { return list.map(function (o) { return '<option>' + esc(o) + '</option>'; }).join(''); }
@@ -571,7 +587,7 @@ window.CI_SITE = function (CI_IN) {
     if (ADV_STATE !== 'ok') {
       var bk = (ADV && ADV.backup) || CI.advisingBackup;
       box.innerHTML = '<div class="callout"><div><span class="eyebrow">' + T('Career advising|Times unavailable › Label', 'Live times unavailable') + '</span><b>' + T('Career advising|Times unavailable › Heading', 'Book on Microsoft Bookings instead') + '</b><span class="muted">' + T('Career advising|Times unavailable › Text', 'Open times couldn’t load here right now.') + '</span></div>' + (bk ? '<a class="btn hot" href="' + esc(bk) + '" target="_blank" rel="noopener">' + T('Career advising|Times unavailable › Button', 'Open Bookings ↗') + '</a>' : '') + '</div>';
-      var fm = $('#bk-form'); if (fm) fm.closest('.wrap').hidden = true;
+      var fm = $('#bk-form'); if (fm) (advType() === 'meeting' ? fm : fm.closest('.wrap')).hidden = true; // a meeting's form shares its section with the times
       return;
     }
     var days = advDays(), pages = Math.max(1, Math.ceil(days.length / ADV_PER));
@@ -586,7 +602,7 @@ window.CI_SITE = function (CI_IN) {
       }).join('') + '</div>';
     }).join('') + '</div></div>';
     if (!any) html += '<p class="muted" style="margin:14px 0 0">' + fill(TR('Career advising|Step 1 › No open times', 'No open times in the next {days} days. Check back soon.'), { days: ADV.window || 14 }) + (ADV.backup ? ' <a class="link" href="' + esc(ADV.backup) + '" target="_blank" rel="noopener">' + T('Career advising|Step 1 › No open times, Bookings link', 'Try Microsoft Bookings ↗') + '</a>' : '') + '</p>';
-    else html += '<p class="small muted" style="margin:14px 0 0">' + (ADV.length || 30) + '-minute appointments with ' + esc(ADV.adviser || 'Industry Relations') + '. Times are Central. Book at least ' + (ADV.lead || 24) + ' hours ahead.</p>';
+    else html += '<p class="small muted" style="margin:14px 0 0">' + (ADV.length || 30) + (ADV.type === 'meeting' ? '-minute meetings with ' : '-minute appointments with ') + esc(ADV.adviser || 'Industry Relations') + '. Times are Central. Book at least ' + (ADV.lead || 24) + ' hours ahead.</p>';
     box.innerHTML = html;
     var tp = $('#bk-topics');
     if (tp) tp.innerHTML = (ADV.topics || []).map(function (t) { return '<button class="chip" type="button" data-action="bk-topic" data-v="' + esc(t) + '" aria-pressed="' + (ADV_SEL.topic === t) + '">' + esc(t) + '</button>'; }).join('');
@@ -607,8 +623,9 @@ window.CI_SITE = function (CI_IN) {
     var f = e.target, name = $('#bk-name').value.trim(), email = $('#bk-email').value.trim(), ok = true;
     $$('.field.bad', f).forEach(function (x) { x.classList.remove('bad'); });
     if (!name) { bad('bf-name', 'Add your name.'); ok = false; }
+    var mtg = advType() === 'meeting';
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { bad('bf-email', 'Add your email address.'); ok = false; }
-    else if (ADV && ADV.illinoisOnly && !/@illinois\.edu$/i.test(email)) { bad('bf-email', 'Use your @illinois.edu email.'); ok = false; }
+    else if (!mtg && ADV && ADV.illinoisOnly && !/@illinois\.edu$/i.test(email)) { bad('bf-email', 'Use your @illinois.edu email.'); ok = false; }
     var te = $('#bf-topic .err'); if (te) te.textContent = '';
     if (!ADV_SEL.topic) { if (te) te.textContent = TR('Messages|Advising › Pick a topic', 'Pick a topic.'); ok = false; }
     if (!ADV_SEL.ts) ok = false;
@@ -616,8 +633,10 @@ window.CI_SITE = function (CI_IN) {
     if (!ok) { var b = $('.field.bad input', f); if (b) b.focus(); return; }
     var sb = $('#confirm'), rc = sb.getBoundingClientRect();
     sb.disabled = true; sb.classList.add('busy');
-    api('advising/request', { method: 'POST', body: { ts: ADV_SEL.ts, name: name, email: email, major: $('#bk-major').value, year: $('#bk-year').value, topic: ADV_SEL.topic, format: ADV_SEL.format, notes: $('#bk-notes').value, website: $('#bk-web').value, turnstile: tsToken('adv') } })
-      .then(function (d) { ADV_DONE = { when: d.when || slotLabel(), first: d.first || name.split(/\s+/)[0] }; rerender('advising'); burst(rc.left + rc.width / 2, Math.min(rc.top, innerHeight * .4)); toast(TR('Messages|Advising › Request sent', '<b>Request sent.</b> Check your email.')); })
+    var body = { ts: ADV_SEL.ts, name: name, email: email, topic: ADV_SEL.topic, format: ADV_SEL.format, notes: $('#bk-notes').value, website: $('#bk-web').value, turnstile: tsToken('adv') };
+    if (mtg) { body.type = 'meeting'; body.org = ($('#bk-org') || {}).value || ''; } else { body.major = $('#bk-major').value; body.year = $('#bk-year').value; }
+    api('advising/request', { method: 'POST', body: body })
+      .then(function (d) { ADV_DONE = { type: mtg ? 'meeting' : 'advising', when: d.when || slotLabel(), first: d.first || name.split(/\s+/)[0] }; rerender(mtg ? 'contact' : 'advising'); burst(rc.left + rc.width / 2, Math.min(rc.top, innerHeight * .4)); toast(TR('Messages|Advising › Request sent', '<b>Request sent.</b> Check your email.')); })
       .catch(function (err) {
         sb.disabled = false; sb.classList.remove('busy');
         var fl = err.data && err.data.data && err.data.data.fields;
@@ -1073,7 +1092,7 @@ window.CI_SITE = function (CI_IN) {
     if ($('#pg')) G.renderPG();
     if ($('#sp-grid')) renderSP();
     if ($('#rg')) { G.renderRG(); var jmp = store.get('ci-rg-jump', null); if (jmp != null) { store.set('ci-rg-jump', null); setTimeout(function () { G.rgGo(+jmp); }, RM ? 50 : 650); } }
-    if ($('#bk-times') && !ADV_DONE) { if (ADV) renderAdv(); else loadAdvising(); }
+    if ($('#bk-times')) { if (ADV && ADV.type === advType()) renderAdv(); else loadAdvising(); }
   }
   on(window, 'hashchange', function () { pendingAnchor = (location.hash || '').slice(1) || null; scrollToAnchor(); });
   /* Old-style #view links inside page content go to the real page. */
@@ -1478,10 +1497,10 @@ window.CI_SITE = function (CI_IN) {
     'events.head': ['Fairs & events|Page label', 'Fairs & events|Intro'], 'events.fair': ['Fairs & events|The spring fair'], 'events.expo': ['Fairs & events|Chicago Expo'], 'events.season': ['Fairs & events|The season'],
     'portfolio.head': ['Portfolio|Page label', 'Portfolio|Intro'], 'portfolio.guide': ['Portfolio|Page by page', 'Portfolio guide|'], 'portfolio.students': ['Portfolio|Student portfolios'], 'portfolio.feedback': ['Portfolio|Get feedback'],
     'resume.head': ['Resume|Page label', 'Resume|Intro'], 'resume.guide': ['Resume|Section by section', 'Resume guide|'], 'resume.feedback': ['Resume|Get feedback'],
-    'advising.head': ['Career advising|Page label', 'Career advising|Intro'], 'advising.times': ['Career advising|Step 1', 'Career advising|Request sent', 'Career advising|Times unavailable'], 'advising.form': ['Career advising|Step 2', 'Career advising|Form'],
+    'advising.head': ['Career advising|Page label', 'Career advising|Intro'], 'advising.times': ['Career advising|Step 1', 'Career advising|Request sent', 'Career advising|Times unavailable', 'Career advising|For partners'], 'advising.form': ['Career advising|Step 2', 'Career advising|Form'],
     'pathways.head': ['Pathways|Page label', 'Pathways|Intro'], 'pathways.ladder': ['Pathways|How titles grow', 'Pathways|Search'], 'pathways.programs': ['Pathways|Industries', 'Pathways|Search › Nothing'], 'pathways.strip': ['Pathways|Partner names strip'], 'pathways.buttons': ['Pathways|Buttons'],
     'partners.head': ['Partner with us|Page label', 'Partner with us|Intro'], 'partners.ways': ['Partner with us|Every way in, by time'], 'partners.studios': ['Partner with us|Sponsored studios'], 'partners.levels': ['Partner with us|Partnership levels'],
-    'contact.head': ['Contact|Page label', 'Contact|Intro'], 'contact.form': ['Contact|Sent', 'Contact|Write to us', 'Contact|Form'],
+    'contact.head': ['Contact|Page label', 'Contact|Intro'], 'contact.form': ['Contact|Sent', 'Contact|Write to us', 'Contact|Form', 'Contact|For students', 'Contact|Meeting'],
     'expo.head': ['Illinois Design Expo|Page label', 'Illinois Design Expo|Intro'], 'expo.banner': ['Illinois Design Expo|Banner', 'Illinois Design Expo|At a glance'], 'expo.day': ['Illinois Design Expo|How it runs'],
     'expo.students': ['Illinois Design Expo|Students'], 'expo.employers': ['Illinois Design Expo|Employers'], 'expo.posted': ['Illinois Design Expo|Stay posted'],
     'employers.head': ['Employers|Page label', 'Employers|Intro'], 'employers.hire': ['Employers|Ways to hire'], 'employers.meet': ['Employers|Who you’ll meet'], 'employers.partners': ['Employers|Partners'], 'employers.further': ['Employers|Go further'],

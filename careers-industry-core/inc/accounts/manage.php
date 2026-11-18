@@ -162,6 +162,8 @@ add_action(
 					$new = cic_adv_create(
 						[
 							'ts'     => $ts,
+							'type'   => $r['type'],
+							'org'    => $r['org'],
 							'name'   => $r['name'],
 							'email'  => $r['email'],
 							'major'  => $r['major'],
@@ -172,7 +174,7 @@ add_action(
 						]
 					);
 					if ( is_wp_error( $new ) ) {
-						return cic_bad( 'Your old time was cancelled, but the new time couldn’t be held: ' . $new->get_error_message() . ' Book again on the Career Advising page.' );
+						return cic_bad( 'Your old time was cancelled, but the new time couldn’t be held: ' . $new->get_error_message() . ' ' . ( cic_adv_is_meeting( $r ) ? 'Book again on the Start an Inquiry page.' : 'Book again on the Career Advising page.' ) );
 					}
 					update_post_meta( $new, 'ci_user', $uid );
 					cic_log( 'advising_moved', $uid, cic_adv_when( $r ) . ' → ' . cic_adv_when( cic_adv_req( $new ) ) );
@@ -192,7 +194,7 @@ add_action(
 					$uid = get_current_user_id();
 					$id  = absint( $q->get_param( 'id' ) );
 					$u   = get_userdata( $uid );
-					if ( ! cic_me_owns( $id, $uid, 'ci_inquiry' ) ) {
+					if ( ! cic_inquiry_allowed( $uid ) || ! cic_me_owns( $id, $uid, 'ci_inquiry' ) ) {
 						return new WP_Error( 'cic_none', 'That inquiry wasn’t found.', [ 'status' => 404 ] );
 					}
 					$msg = trim( sanitize_textarea_field( (string) $q->get_param( 'msg' ) ) );

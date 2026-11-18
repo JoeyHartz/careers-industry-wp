@@ -47,7 +47,7 @@ function cic_account_tabs( $uid ) {
 		if ( function_exists( 'cic_rev_student_sessions' ) && cic_rev_student_sessions( $uid ) ) {
 			$t[] = [ 'reviews', 'Portfolio reviews' ];
 		}
-		$t[] = [ 'advising', 'Advising & inquiries' ];
+		$t[] = [ 'advising', 'Advising' ]; // students book career advising; inquiries aren't for them
 		return $t;
 	}
 	if ( $k === 'alumni' ) {
@@ -77,7 +77,7 @@ function cic_account_tabs( $uid ) {
 	if ( function_exists( 'cic_rev_reviewing' ) && cic_rev_account_ok( $uid ) && cic_rev_reviewing( $uid ) ) {
 		$t[] = [ 'reviews', 'Portfolio reviews' ];
 	}
-	$t[] = [ 'advising', 'Inquiries' ];
+	$t[] = [ 'advising', in_array( $k, CIC_MEETING_KINDS, true ) ? 'Meetings & inquiries' : 'Inquiries' ];
 	if ( $k !== 'alumni' ) {
 		$t[] = [ 'profile', $k === 'faculty' ? 'Profile' : 'Your details' ];
 	}
@@ -239,6 +239,8 @@ function cic_me_advising( $u ) {
 		$open   = $future && in_array( $r['status'], [ 'pending', 'confirmed' ], true );
 		$out[]  = [
 			'id'        => $id,
+			'type'      => $r['type'],
+			'org'       => $r['org'],
 			'when'      => cic_adv_when( $r ),
 			'start'     => $r['start'],
 			'status'    => $r['status'],
@@ -256,6 +258,9 @@ function cic_me_advising( $u ) {
 
 /** Contact form inquiries sent while signed in, or from the account's email. */
 function cic_me_inquiries( $u ) {
+	if ( function_exists( 'cic_inquiry_allowed' ) && ! cic_inquiry_allowed( $u->ID ) ) {
+		return []; // students don't see or manage inquiries
+	}
 	$ids = get_posts(
 		[
 			'post_type'   => 'ci_inquiry',

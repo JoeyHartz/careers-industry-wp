@@ -353,6 +353,8 @@ function cic_priv_groups() {
 			[
 				'ci_name'   => 'Name',
 				'ci_email'  => 'Email',
+				'ci_type'   => 'Type',
+				'ci_org'    => 'Organization',
 				'ci_major'  => 'Major',
 				'ci_year'   => 'Year',
 				'ci_topic'  => 'Topic',

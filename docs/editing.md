@@ -121,7 +121,7 @@ Pages are drawn by `site.js`, so on their own they arrive with an empty `<main>`
 
 ## Jobs, events, advising, inquiries, accounts and emails
 
-These have their own screens in the Core plugin (Careers & Industry in the admin menu). The plugin's [README](../careers-industry-core/README.md) explains each: the feeds, the advising scheduler, collections, inquiries, accounts and sign-in, partners and alumni, permissions, the 65 editable emails and the background tasks.
+These have their own screens in the Core plugin (Careers & Industry in the admin menu). The plugin's [README](../careers-industry-core/README.md) explains each: the feeds, the advising scheduler, collections, inquiries, accounts and sign-in, partners and alumni, permissions, the 76 editable emails and the background tasks.
 
 ## Portfolio reviews
 
