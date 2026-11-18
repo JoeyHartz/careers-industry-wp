@@ -177,8 +177,9 @@ function cic_rev_event( $id_or_slug ) {
 }
 
 /**
- * Compare the calendar with the stored Review Events: add new ones, refresh wording, flag a changed time (moved) and
- * one that left the calendar (missing). Nothing is cancelled or removed here; staff decide (see cic_rev_alert).
+ * Compare the calendar with the stored Review Events: add new ones, refresh wording, apply a changed time (cic_rev_shift;
+ * it is flagged 'moved' only while that can't be done, and retried on the next sync) and flag one that left the calendar
+ * (missing). Nothing is cancelled or removed here; staff decide about a missing one (see cic_rev_alert).
  *
  * The "missing" rule only counts when the calendar was just read. cic_ev_fetch() quietly hands back its last good copy
  * when the live read fails, so a read is trusted only when the Events cache is warm and the last check used a feed
@@ -187,7 +188,7 @@ function cic_rev_event( $id_or_slug ) {
 function cic_rev_sync() {
 	global $wpdb;
 	static $running = false;
-	if ( $running ) {
+	if ( $running || ! cic_lock( 'rev_sync', 0 ) ) { // one sync at a time: an overlapping one (feed refresh and cron) would apply and announce a change twice
 		return;
 	}
 	$running = true;
@@ -196,6 +197,7 @@ function cic_rev_sync() {
 	$ok      = is_array( $events ) && $events && cic_ev_fresh() && ! empty( $log['used'] );
 	if ( ! is_array( $events ) ) {
 		$running = false;
+		cic_unlock( 'rev_sync' );
 		return;
 	}
 	$tz   = cic_ev_tz();
@@ -256,7 +258,13 @@ function cic_rev_sync() {
 		$wpdb->update( $t, $set + [ 'updated' => $stamp ], [ 'id' => $id ] );
 	}
 	foreach ( $m['moved'] as $id => $o ) {
-		$r = $by_id[ $id ];
+		$r       = $by_id[ $id ];
+		$changed = $r['status'] !== 'moved' || (int) $r['new_start'] !== (int) $o['start'] || (int) $r['new_end'] !== (int) $o['end'];
+		$was     = [
+			'start_ts' => (int) $r['start_ts'],
+			'end_ts'   => (int) $r['end_ts'],
+		];
+		$booked  = cic_rev_booked_count( $id, true );
 		$wpdb->update(
 			$t,
 			$text( $o ) + $unkeep( $id ) + [
@@ -267,7 +275,12 @@ function cic_rev_sync() {
 			],
 			[ 'id' => $id ]
 		);
-		if ( $r['status'] !== 'moved' || (int) $r['new_start'] !== (int) $o['start'] || (int) $r['new_end'] !== (int) $o['end'] ) {
+		// The calendar is the source of truth (ADR 0001): the change is applied now, the way staff's Shift does it. Only when it
+		// can't be (the event is busy, or its new date is taken by another Review Event) does it stay 'moved' for staff to see.
+		// Only from a fresh read of the live feed, and never for an event already under way or past: those stay flagged for staff.
+		if ( $ok && (int) $r['start_ts'] > $now && cic_rev_shift( $id ) ) {
+			do_action( 'cic_rev_alert', cic_rev_id( $r['uid'], (int) $o['start'], $tz ), 'moved_applied', $was + [ 'booked' => $booked ] ); // an FYI for staff
+		} elseif ( $changed ) {
 			do_action( 'cic_rev_alert', $id, 'moved' ); // staff are told once per change
 		}
 	}
@@ -286,8 +299,60 @@ function cic_rev_sync() {
 		do_action( 'cic_rev_alert', $id, 'missing' );
 	}
 	// phpcs:enable
+	if ( $ok ) {
+		cic_rev_signup_cleanup( $events );
+	}
 	$running = false;
+	cic_unlock( 'rev_sync' );
 	do_action( 'cic_rev_synced' );
+}
+
+/**
+ * Once (option cic_rev_signup_cleanup_v): remove the generic event sign-ups that were made for Review Events before they got
+ * their own page (the old "Sign up" button on the lists). They were never bookings, so it's silent (no emails, no waitlist
+ * promotion); each person affected gets one activity-log line. Review Events are told by the feed's events on the Reviews page
+ * and by the stored Review Events' title and location (event key), so past ones are caught too. Only runs from a good feed read.
+ */
+function cic_rev_signup_cleanup( array $events ) {
+	global $wpdb;
+	if ( get_option( 'cic_rev_signup_cleanup_v' ) === '1' || ! function_exists( 'cic_acct_tables' ) ) {
+		return;
+	}
+	$keys = [];
+	foreach ( $events as $e ) {
+		if ( cic_ev_page_for( $e ) === 'reviews' ) {
+			$keys[ cic_ev_key( $e ) ] = true;
+		}
+	}
+	$t = cic_rev_tables()['events'];
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+	foreach ( (array) $wpdb->get_results( "SELECT title, loc FROM $t", ARRAY_A ) as $r ) {
+		$keys[ cic_ev_key(
+			[
+				'title'    => $r['title'],
+				'location' => $r['loc'],
+			]
+		) ] = true;
+	}
+	$keys = array_keys( $keys );
+	if ( $keys ) {
+		$su = cic_acct_tables()['signups'];
+		$in = implode( ',', array_fill( 0, count( $keys ), '%s' ) );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own table
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT user_id, event_title FROM $su WHERE event_key IN ($in)", $keys ), ARRAY_A );
+		if ( $rows ) {
+			$wpdb->query( $wpdb->prepare( "DELETE FROM $su WHERE event_key IN ($in)", $keys ) );
+		}
+		// phpcs:enable
+		$by_user = [];
+		foreach ( $rows as $r ) {
+			$by_user[ (int) $r['user_id'] ][] = $r['event_title'];
+		}
+		foreach ( $by_user as $uid => $titles ) {
+			cic_log( 'rev_signup_cleanup', $uid, 'Removed ' . count( $titles ) . ' generic event sign-up(s) for Review Events: ' . implode( ', ', array_unique( $titles ) ) );
+		}
+	}
+	update_option( 'cic_rev_signup_cleanup_v', '1', true );
 }
 
 /* A good read of the calendar saves its copy (the option only changes when the feed did); the hourly run is the safety net. */

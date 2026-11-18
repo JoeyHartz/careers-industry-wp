@@ -401,6 +401,7 @@ window.CI_SITE = function (CI_IN) {
     tsReset: tsReset,
     tsToken: tsToken,
     signinHref: signinHref,
+    revLabel: revLabel,
     get upcoming() { return upcoming; },
     waysGrid: waysGrid
   };
@@ -692,14 +693,22 @@ window.CI_SITE = function (CI_IN) {
       evLink(nx, 'btn light') + '</div></div>';
   }
   function evLink(e, cls) {
-    var su = evSignup(e, cls), d = evDetails(e, cls);
+    var su = e.rev ? '' : evSignup(e, cls), d = evDetails(e, cls); // a Review Event is booked on its own page: no generic sign-up
     if (!su) return d;
     return cls.indexOf('btn') > -1 ? '<div class="ev-acts big">' + su + d + '</div>' : '<span class="ev-acts">' + su + d + '</span>';
+  }
+  /* A Review Event's button in the lists: it goes to the event's page, and says what this person does there. */
+  function revLabel() {
+    var kd = ME && ME.status === 'approved' ? ME.kind : '';
+    return kd === 'student' ? T('Event pages|Review Event › Book a review', 'Book a review') : /^(faculty|employer|community|alumni)$/.test(kd) ? T('Event pages|Review Event › Volunteer to review', 'Volunteer to review') : T('Event pages|Review Event › Details', 'Details');
   }
   function evDetails(e, cls) {
     var u = safeUrl(e.url) || CAL_URL;
     var big = cls.indexOf('btn') > -1;
-    if (e.rev) return '<a class="' + cls + '" href="' + esc(e.rev) + '" aria-label="' + esc((e.t || 'Event') + ': details, times and who is reviewing') + '">' + (big ? 'Event details' : 'Details') + ' ' + ARR + '</a>'; // a Review Event has its own page
+    if (e.rev) { // a Review Event has its own page; the label says what the signed-in person does there
+      var lab = revLabel();
+      return '<a class="' + cls + '" href="' + esc(e.rev) + '" aria-label="' + esc((e.t || 'Event') + ': ' + lab.replace(/<[^>]*>/g, '')) + '">' + lab + ' ' + ARR + '</a>';
+    }
     return '<a class="' + cls + '" href="' + esc(u) + '" target="_blank" rel="noopener" aria-label="' + esc((e.t || 'Event') + ': details and add to calendar (opens the Illinois calendar)') + '">' + (big ? 'Event details' : 'Details') + ' <span aria-hidden="true">↗</span></a>';
   }
   function hostBlock(text, label, interest) {

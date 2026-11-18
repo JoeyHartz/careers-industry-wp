@@ -4,6 +4,6 @@ Elsewhere on the site an Event's key is a hash of its title and location (`cic_e
 
 ## Consequences
 
-- A change of time or location attaches to the same Review Event. Staff are alerted and choose to shift the Slots or cancel; nothing changes for people automatically.
+- A change of time or location attaches to the same Review Event and is applied automatically: Availability and Review Sessions move with it, people booked get updated invites, and staff get an FYI. (Amended 2026-11-18: originally staff chose to shift or cancel; the event page showed the old time in the meantime, which confused students.) A date change still re-keys the Review Event, as the staff Shift did.
 - An event missing from the feed is never cancelled automatically. A feed failure or a temporary unpublish must not email every student. Staff confirm the cancellation.
 - If Webtools ever re-issues UIDs, for example when an event is deleted and recreated rather than edited, the Review Event is treated as missing and staff reattach or cancel it.

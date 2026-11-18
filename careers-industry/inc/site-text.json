@@ -1996,14 +1996,6 @@
    }
   },
   {
-   "k": "Review event|Date row, link label",
-   "d": "details and times"
-  },
-  {
-   "k": "Review event|Date row, link",
-   "d": "Details"
-  },
-  {
    "k": "Event pages|Portfolio reviews › One-on-one box, eyebrow",
    "d": "Can’t make a review night?"
   },
@@ -2164,6 +2156,10 @@
    "d": "Leave the waitlist"
   },
   {
+   "k": "Review event|None offered",
+   "d": "Reviewers haven’t offered times yet. Join the list and we’ll email you when times open."
+  },
+  {
    "k": "Review event|All taken",
    "d": "Every time is taken right now."
   },
@@ -2220,6 +2216,34 @@
    "d": "Cancel"
   },
   {
+   "k": "Review event|Student reviewers heading",
+   "d": "Reviewers, best match first"
+  },
+  {
+   "k": "Review event|Reviewers heading",
+   "d": "Who’s reviewing"
+  },
+  {
+   "k": "Review event|No reviewers yet",
+   "d": "No one has signed up yet."
+  },
+  {
+   "k": "Review event|Mode, Zoom",
+   "d": "On Zoom"
+  },
+  {
+   "k": "Review event|Mode, in the room",
+   "d": "In the room"
+  },
+  {
+   "k": "Review event|Load failed",
+   "d": "This page’s times couldn’t be loaded. Reload to try again."
+  },
+  {
+   "k": "Review event|Loading",
+   "d": "Loading…"
+  },
+  {
    "k": "Review event|Areas label",
    "d": "Feedback offered in"
   },
@@ -2260,20 +2284,36 @@
    "d": "Volunteer to review"
   },
   {
-   "k": "Review event|Reviewers heading",
-   "d": "Who’s reviewing"
+   "k": "Review event|Entry, students",
+   "d": "Students"
   },
   {
-   "k": "Review event|No reviewers yet",
-   "d": "No one has signed up yet."
+   "k": "Review event|Entry, students text",
+   "d": "Sign in with your Illinois NetID to pick a reviewer and a time."
   },
   {
-   "k": "Review event|Mode, Zoom",
-   "d": "On Zoom"
+   "k": "Review event|Entry, students button",
+   "d": "Sign in with NetID to book"
   },
   {
-   "k": "Review event|Mode, in the room",
-   "d": "In the room"
+   "k": "Review event|Entry, reviewers",
+   "d": "Faculty, partners & alumni"
+  },
+  {
+   "k": "Review event|Entry, reviewers text",
+   "d": "Give students feedback on their portfolios. Choose the times that suit you."
+  },
+  {
+   "k": "Review event|Pending, message",
+   "d": "Your account is waiting for approval."
+  },
+  {
+   "k": "Review event|Pending, detail",
+   "d": "Once Industry Relations approves it, you can book a review or volunteer to review here."
+  },
+  {
+   "k": "Review event|Inactive, message",
+   "d": "Your account isn’t active for portfolio reviews. Contact Careers staff."
   },
   {
    "k": "Review event|Form, mode",
@@ -2448,6 +2488,50 @@
    "d": "How did it <i>go?</i>"
   },
   {
+   "k": "Review event|How it works › Student 1",
+   "d": "Sign in with your Illinois NetID."
+  },
+  {
+   "k": "Review event|How it works › Student 2",
+   "d": "Pick what you want feedback on."
+  },
+  {
+   "k": "Review event|How it works › Student 3",
+   "d": "Choose a reviewer and a time that suit you."
+  },
+  {
+   "k": "Review event|How it works › Student 4",
+   "d": "Share your portfolio: your PDF, a link, or both, with a short note."
+  },
+  {
+   "k": "Review event|How it works › Student 5",
+   "d": "Meet your reviewer at the time you booked, on Zoom or in person."
+  },
+  {
+   "k": "Review event|How it works › Student 6",
+   "d": "Afterward, tell us how it went in a short survey."
+  },
+  {
+   "k": "Review event|How it works › Reviewer 1",
+   "d": "Volunteer for this event and tick the times you can meet students."
+  },
+  {
+   "k": "Review event|How it works › Reviewer 2",
+   "d": "Students book a time and tell you what feedback they want. You get an email and a calendar invite for each."
+  },
+  {
+   "k": "Review event|How it works › Reviewer 3",
+   "d": "The day before, you get one email listing your sessions, with each student’s note and portfolio."
+  },
+  {
+   "k": "Review event|How it works › Reviewer 4",
+   "d": "Meet each student at the time booked, on Zoom or in person."
+  },
+  {
+   "k": "Review event|How it works › Reviewer 5",
+   "d": "Afterward, add your notes for the student and answer a short survey."
+  },
+  {
    "k": "Review event|How it works › 1",
    "d": "Reviewers choose the times they can meet."
   },
@@ -2462,6 +2546,38 @@
   {
    "k": "Review event|How it works › 4",
    "d": "Afterward, tell us how it went in a short survey."
+  },
+  {
+   "k": "Review event|Student eyebrow",
+   "d": "Book a review"
+  },
+  {
+   "k": "Review event|Student heading",
+   "d": "Book your <i>review</i>"
+  },
+  {
+   "k": "Review event|Student intro",
+   "d": "Pick what you want feedback on, then a reviewer and a time."
+  },
+  {
+   "k": "Review event|Pending eyebrow",
+   "d": "Your account"
+  },
+  {
+   "k": "Review event|Pending heading",
+   "d": "Waiting for <i>approval</i>"
+  },
+  {
+   "k": "Review event|Inactive heading",
+   "d": "Not <i>active</i>"
+  },
+  {
+   "k": "Review event|Visitor eyebrow",
+   "d": "Take part"
+  },
+  {
+   "k": "Review event|Visitor heading",
+   "d": "Book or <i>volunteer</i>"
   },
   {
    "k": "Review event|Reviewers eyebrow",
@@ -3221,6 +3337,18 @@
   {
    "k": "Event pages|Shared › Full calendar button",
    "d": "Full calendar"
+  },
+  {
+   "k": "Event pages|Review Event › Book a review",
+   "d": "Book a review"
+  },
+  {
+   "k": "Event pages|Review Event › Volunteer to review",
+   "d": "Volunteer to review"
+  },
+  {
+   "k": "Event pages|Review Event › Details",
+   "d": "Details"
   },
   {
    "k": "Resume guide|Industrial Design example",

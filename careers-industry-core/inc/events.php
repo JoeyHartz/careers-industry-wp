@@ -690,7 +690,7 @@ continue;
 			'img'    => cic_ev_photo( $e, false )[0],
 			'series' => ! empty( $e['series'] ),
 			'rev'    => $page === 'reviews' ? ( $rev[ cic_ev_key( $e ) ] ?? '' ) : '',
-			'signup' => function_exists( 'cic_signup_enabled' ) ? cic_signup_enabled( cic_ev_key( $e ) ) : false,
+			'signup' => $page !== 'reviews' && function_exists( 'cic_signup_enabled' ) ? cic_signup_enabled( cic_ev_key( $e ) ) : false, // a Review Event is booked on its own page, never through the generic sign-up
 		];
 	}
 	return $out;

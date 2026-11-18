@@ -210,6 +210,15 @@ function cic_rev_event_open( $event_id ) {
 	return $n;
 }
 
+/** How many times Reviewers offer at a Review Event in all (booked or not): 0 means nothing has been offered yet. */
+function cic_rev_event_offered( $event_id ) {
+	$n = 0;
+	foreach ( cic_rev_approved( $event_id ) as $r ) {
+		$n += count( cic_rev_offered( $r ) );
+	}
+	return $n;
+}
+
 /** The Slot starts of a Reviewer that are booked (read straight from the Review Sessions). */
 function cic_rev_booked( $reviewer_id ) {
 	global $wpdb;
@@ -674,7 +683,8 @@ function cic_rev_viewer_data( array $row, $uid, array $areas = [] ) {
 			'open'      => $booking,
 			'portfolio' => cic_rev_has_portfolio_file( $uid ),
 			'per'       => max( 1, (int) $row['settings']['per_student'] ),
-			'full'      => $booking && 0 === cic_rev_event_open( $row['id'] ),
+			'full'      => $booking && 0 === cic_rev_event_open( $row['id'] ) && cic_rev_event_offered( $row['id'] ) > 0, // every offered time is taken
+			'none'      => $booking && 0 === cic_rev_event_offered( $row['id'] ), // no Reviewer has offered a time yet
 			'waiting'   => cic_rev_wait_has( $row['id'], $uid ),
 		];
 	}

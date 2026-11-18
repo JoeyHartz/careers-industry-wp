@@ -181,6 +181,9 @@ function cic_signup_add_locked( $uid, $key, $ts ) {
 	if ( ! $e ) {
 		return new WP_Error( 'cic_signup', 'That event isn’t open for sign-up.', [ 'status' => 404 ] );
 	}
+	if ( 'reviews' === ( $e['page'] ?? '' ) ) { // a Review Event is booked on its own page; an old page's button must not create a generic sign-up
+		return new WP_Error( 'cic_signup', 'Book or volunteer for this one on its own page.', [ 'status' => 409 ] );
+	}
 	if ( (int) $e['ts'] < time() ) {
 		return new WP_Error( 'cic_signup', 'That event has already started.', [ 'status' => 409 ] );
 	}
