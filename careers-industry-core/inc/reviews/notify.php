@@ -634,47 +634,6 @@ function cic_rev_notify_update( int $sid, $changed = '' ): void {
 	}
 }
 
-/**
- * Staff cancelled one Review Session: tell the student and the Reviewer, each with a cancellation for their calendar (same
- * UID). Called by the staff screen and the staff cancel route; cancelling a whole Review Event emails everyone once instead.
- */
-function cic_rev_mail_staff_cancel( int $sid ): void {
-	$c = cic_rev_mail_ctx( $sid );
-	if ( ! $c || ! function_exists( 'cic_email_queue' ) ) {
-		return;
-	}
-	$ical = cic_rev_ical_args( $c, 'CANCEL' );
-	$link = cic_rev_rebook_url( $sid );
-	if ( is_email( $c['stu']->user_email ) ) {
-		cic_email_queue(
-			'rev_cancelled_staff',
-			$c['stu']->user_email,
-			[
-				'first'       => cic_rev_first( $c['stu']->display_name ),
-				'reviewer'    => $c['rv']['name'],
-				'when'        => $c['when'],
-				'event_title' => $c['row']['title'],
-				'rebook_link' => $link,
-			],
-			$ical
-		);
-	}
-	if ( '' !== $c['rv']['email'] ) {
-		cic_email_queue(
-			'rev_cancelled_staff',
-			$c['rv']['email'],
-			[
-				'first'       => cic_rev_first( $c['rv']['name'] ),
-				'reviewer'    => $c['stu']->display_name,
-				'when'        => $c['when'],
-				'event_title' => $c['row']['title'],
-				'rebook_link' => $link,
-			],
-			$ical
-		);
-	}
-}
-
 /** Staff moved a session: both people get an updated invite, and a Reviewer it moved away from gets a cancellation. */
 add_action(
 	'cic_rev_moved',
@@ -745,60 +704,6 @@ function cic_rev_mail_portfolio( array $s, array $rv, array $row ): string {
 	return '' !== (string) $s['url'] ? (string) $s['url'] : cic_rev_manage_link( $rv, $row );
 }
 
-/**
- * A Review Session was cancelled. By the Reviewer: tell the student, with a link to book another time. By the student:
- * tell the Reviewer. Either way the calendar entry is cancelled (same UID). Staff's own cancellations send nothing here:
- * cancelling one session emails through cic_rev_mail_staff_cancel(), and cancelling a whole Review Event emails everyone
- * once (rev_event_cancelled).
- */
-add_action(
-	'cic_rev_cancelled',
-	function ( $sid, $by ) {
-		if ( ! in_array( $by, [ 'reviewer', 'student' ], true ) || ! function_exists( 'cic_email_queue' ) ) {
-			return;
-		}
-		$c = cic_rev_mail_ctx( (int) $sid );
-		if ( ! $c ) {
-			return;
-		}
-		$ical = cic_rev_ical_args( $c, 'CANCEL' );
-		if ( 'reviewer' === $by ) {
-			if ( is_email( $c['stu']->user_email ) ) {
-				cic_email_queue(
-					'rev_cancelled_reviewer',
-					$c['stu']->user_email,
-					[
-						'first'       => cic_rev_first( $c['stu']->display_name ),
-						'reviewer'    => $c['rv']['name'],
-						'when'        => $c['when'],
-						'event_title' => $c['row']['title'],
-						'rebook_link' => cic_rev_rebook_url( (int) $sid ),
-					],
-					$ical
-				);
-			}
-		} elseif ( '' !== $c['rv']['email'] ) {
-			cic_email_queue(
-				'rev_cancelled_student',
-				$c['rv']['email'],
-				[
-					'first'       => cic_rev_first( $c['rv']['name'] ),
-					'student'     => $c['stu']->display_name,
-					'when'        => $c['when'],
-					'event_title' => $c['row']['title'],
-				],
-				$ical
-			);
-		}
-		// a Reviewer cancelling is news for staff, once: a withdrawal alerts once for all its sessions (cic_rev_withdrawn)
-		if ( 'reviewer' === $by && 'withdrawn' !== $c['rv']['status'] ) {
-			cic_rev_staff_alert( $c['row'], $c['rv']['name'] . ' cancelled their review with ' . $c['stu']->display_name . ' at ' . $c['when'] . '. The student was emailed a link to book another time.' );
-		}
-	},
-	10,
-	2
-);
-
 /* ---------- Staff alerts ---------- */
 
 /** Queue the staff alert for a Review Event (to Settings › Email › Who gets notified › Portfolio reviews). */
@@ -855,23 +760,6 @@ add_action(
 	},
 	10,
 	3
-);
-
-/** A Reviewer withdrew: staff are told once, however many reviews it cancelled. */
-add_action(
-	'cic_rev_withdrawn',
-	function ( $reviewer_id ) {
-		global $wpdb;
-		$rv  = cic_rev_reviewer( (int) $reviewer_id );
-		$row = $rv ? cic_rev_event( $rv['event_id'] ) : null;
-		if ( ! $row ) {
-			return;
-		}
-		$t = cic_rev_tables()['sessions'];
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
-		$n = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t WHERE reviewer_id = %d AND status = 'cancelled' AND cancelled_by = 'reviewer'", (int) $reviewer_id ) );
-		cic_rev_staff_alert( $row, $rv['name'] . ' withdrew from this event. ' . ( $n ? $n . ( 1 === $n ? ' booked review was' : ' booked reviews were' ) . ' cancelled and the students were emailed a link to book another time.' : 'No reviews were booked with them.' ) );
-	}
 );
 
 /* ---------- The day before ---------- */

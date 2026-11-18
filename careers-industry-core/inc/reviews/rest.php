@@ -302,9 +302,6 @@ add_action(
 						if ( is_wp_error( $ok ) ) {
 							return $ok;
 						}
-						if ( 'staff' === $by ) {
-							cic_rev_mail_staff_cancel( (int) $q['sid'] ); // staff cancelling one session: the student and the Reviewer are told
-						}
 						return cic_rev_private(
 							[
 								'ok'       => true,

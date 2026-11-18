@@ -382,6 +382,69 @@ $x = $old; $x[0]['required'] = false; $x[3]['required'] = false;
 [ $c ] = cic_rev_survey_clean( $x, $old );
 check( 'survey: both attendance answers stay required (No-show counts need them)', $c[0]['required'] === true && $c[3]['required'] === true );
 
+/* Session Change (ADR 0003): one cause, one Review Event; the planner decides what is written and who is told, from facts and now. */
+foreach ( [ 'cic_rev_change_plan' ] as $fn ) lift( "$core/reviews/change.php", $fn );
+lift( "$core/reviews/sessions.php", 'cic_rev_slot_label' );
+$T  = $t0;
+$sc = [
+	'event'     => [ 'id' => 'e1', 'status' => 'active', 'title' => 'Review Night', 'start_ts' => $T, 'end_ts' => $T + 7200, 'new_start' => 0, 'new_end' => 0, 'settings' => [ 'len' => 20, 'gap' => 0, 'book_days' => 14, 'close_hours' => 24, 'per_student' => 1 ] ],
+	'sessions'  => [ 7 => [ 'id' => 7, 'event_id' => 'e1', 'reviewer_id' => 3, 'student_id' => 55, 'student_name' => 'Pat Student', 'slot_ts' => $T, 'status' => 'booked', 'seq' => 2 ] ],
+	'reviewers' => [ 3 => [ 'id' => 3, 'event_id' => 'e1', 'name' => 'Rae Reviewer', 'status' => 'approved' ] ],
+	'waiting'   => [],
+];
+$before = $T - 2 * 86400; // booking is open, the event is two days off
+$tpl    = fn( $p ) => array_map( fn( $m ) => $m['template'] . '>' . $m['to'] . ':' . $m['id'] . ( $m['method'] ? '/' . $m['method'] : '' ), $p['mail'] );
+
+$p = cic_rev_change_plan( 'student_cancelled', [ 'session' => 7 ], $sc, $before );
+check( 'change: a student cancels: the session is cancelled by them, one higher SEQUENCE', ! $p['error'] && $p['sessions'][7]['status'] === 'cancelled' && $p['sessions'][7]['cancelled_by'] === 'student' && $p['sessions'][7]['seq'] === 3 );
+check( 'change: a student cancels: the Reviewer gets a calendar cancellation, staff aren\'t alerted, the waitlist hears', $tpl( $p ) === [ 'rev_cancelled_student>reviewer:3/CANCEL' ] && $p['mail'][0]['sessions'] === [ 7 ] && '' === $p['alert'] && $p['wait']['opened'] );
+$p = cic_rev_change_plan( 'student_cancelled', [ 'session' => 7 ], $sc, $T - 3600 );
+check( 'change: a student can\'t cancel after booking closes', 'closed' === $p['error']['rule'] && str_contains( $p['error']['message'], 'too late' ) && ! $p['sessions'] && ! $p['mail'] );
+$x = $sc; $x['sessions'][7]['status'] = 'cancelled';
+check( 'change: cancelling a cancelled session says so', 'already_cancelled' === cic_rev_change_plan( 'reviewer_cancelled', [ 'session' => 7 ], $x, $before )['error']['rule'] );
+check( 'change: a started session can\'t be cancelled', 'started' === cic_rev_change_plan( 'staff_cancelled', [ 'session' => 7 ], $sc, $T + 60 )['error']['rule'] );
+check( 'change: no such session', 'cic_rev_none' === cic_rev_change_plan( 'staff_cancelled', [ 'session' => 9 ], $sc, $before )['error']['code'] );
+
+$p = cic_rev_change_plan( 'reviewer_cancelled', [ 'session' => 7 ], $sc, $T - 3600 );
+check( 'change: a Reviewer cancels (after booking closes too): the student is told, staff alerted once', ! $p['error'] && $p['sessions'][7]['cancelled_by'] === 'reviewer' && $tpl( $p ) === [ 'rev_cancelled_reviewer>student:55/CANCEL' ] && str_contains( $p['alert'], 'Rae Reviewer cancelled their review with Pat Student' ) );
+$p = cic_rev_change_plan( 'staff_cancelled', [ 'session' => 7 ], $sc, $before );
+check( 'change: staff cancel one session: both people are told, no staff alert', $tpl( $p ) === [ 'rev_cancelled_staff>student:55/CANCEL', 'rev_cancelled_staff>reviewer:3/CANCEL' ] && '' === $p['alert'] && $p['sessions'][7]['cancelled_by'] === 'staff' );
+
+$w = $sc;
+$w['sessions'][8] = [ 'id' => 8, 'event_id' => 'e1', 'reviewer_id' => 3, 'student_id' => 56, 'student_name' => 'Sam Student', 'slot_ts' => $T + 1200, 'status' => 'booked', 'seq' => 0 ];
+$p = cic_rev_change_plan( 'reviewer_withdrew', [ 'reviewer' => 3 ], $w, $T - 3600 );
+check( 'change: a Reviewer withdraws: withdrawn, every upcoming session cancelled by them, each student told', ! $p['error'] && $p['reviewers'][3]['status'] === 'withdrawn' && $p['changed'] === [ 7, 8 ] && $p['sessions'][8]['seq'] === 1 && $tpl( $p ) === [ 'rev_cancelled_reviewer>student:55/CANCEL', 'rev_cancelled_reviewer>student:56/CANCEL' ] );
+check( 'change: a withdrawal alerts staff once, with the count', str_contains( $p['alert'], 'Rae Reviewer withdrew from this event. 2 booked reviews were cancelled' ) );
+$p = cic_rev_change_plan( 'reviewer_withdrew', [ 'reviewer' => 3 ], $w, $T + 1000 );
+check( 'change: withdrawing mid-event leaves a started session alone', 'This event has already happened.' !== ( $p['error']['message'] ?? '' ) && $p['changed'] === [ 8 ] && str_contains( $p['alert'], '1 booked review was cancelled' ) );
+$x = $w; $x['reviewers'][3]['status'] = 'withdrawn';
+$p = cic_rev_change_plan( 'reviewer_withdrew', [ 'reviewer' => 3 ], $x, $before );
+check( 'change: withdrawing twice does nothing', ! $p['error'] && ! $p['changed'] && ! $p['reviewers'] && ! $p['mail'] && '' === $p['alert'] );
+check( 'change: a past event can\'t be withdrawn from', 'This event has already happened.' === cic_rev_change_plan( 'reviewer_withdrew', [ 'reviewer' => 3 ], $w, $T + 9000 )['error']['message'] );
+$x = $w; $x['reviewers'][3]['status'] = 'declined';
+check( 'change: a declined sign-up can\'t withdraw', 'This sign-up isn’t active.' === cic_rev_change_plan( 'reviewer_withdrew', [ 'reviewer' => 3 ], $x, $before )['error']['message'] );
+$p = cic_rev_change_plan( 'reviewer_erased', [ 'reviewer' => 3 ], $w, $before );
+check( 'change: erasing a Reviewer is a withdrawal', ! $p['error'] && $p['reviewers'][3]['status'] === 'withdrawn' && $p['changed'] === [ 7, 8 ] && str_contains( $p['alert'], 'withdrew from this event. 2 booked reviews' ) );
+$p = cic_rev_change_plan( 'reviewer_erased', [ 'reviewer' => 3 ], $x, $before );
+check( 'change: erasing a declined Reviewer doesn\'t alert staff (a student still booked is told)', ! $p['error'] && '' === $p['alert'] && count( $p['mail'] ) === 2 );
+$p = cic_rev_change_plan( 'reviewer_erased', [ 'reviewer' => 3 ], $w, $T + 9000 );
+check( 'change: erasing a Reviewer of a past event changes no session and tells no one', ! $p['error'] && ! $p['changed'] && '' === $p['alert'] );
+
+$p = cic_rev_change_plan( 'student_erased', [ 'event' => 'e1', 'student' => 55 ], $w, $T - 3600 );
+check( 'change: erasing a student cancels their upcoming sessions (after booking closes too) and tells the Reviewer', ! $p['error'] && $p['changed'] === [ 7 ] && $p['sessions'][7]['cancelled_by'] === 'student' && $tpl( $p ) === [ 'rev_cancelled_student>reviewer:3/CANCEL' ] && '' === $p['alert'] && $p['wait']['opened'] );
+
+$e = $w;
+$e['reviewers'][4] = [ 'id' => 4, 'event_id' => 'e1', 'name' => 'Pen Pending', 'status' => 'pending' ];
+$e['reviewers'][5] = [ 'id' => 5, 'event_id' => 'e1', 'name' => 'Dee Declined', 'status' => 'declined' ];
+$e['sessions'][9]  = [ 'id' => 9, 'event_id' => 'e1', 'reviewer_id' => 3, 'student_id' => 55, 'student_name' => 'Pat Student', 'slot_ts' => $T - 1200, 'status' => 'booked', 'seq' => 0 ];
+$e['waiting']      = [ 55, 77 ];
+$p = cic_rev_change_plan( 'event_cancelled', [ 'event' => 'e1' ], $e, $T - 600 );
+check( 'change: cancelling a Review Event cancels it and every session still to come, by staff', ! $p['error'] && $p['event']['status'] === 'cancelled' && $p['changed'] === [ 7, 8 ] && $p['sessions'][7]['cancelled_by'] === 'staff' && ! isset( $p['sessions'][9] ) );
+check( 'change: cancelling a Review Event emails each person once: students with their sessions, approved and pending Reviewers, the waitlist', $tpl( $p ) === [ 'rev_event_cancelled>student:55/CANCEL', 'rev_event_cancelled>student:56/CANCEL', 'rev_event_cancelled>reviewer:3/CANCEL', 'rev_event_cancelled>reviewer:4', 'rev_event_cancelled>user:77' ] && $p['mail'][2]['sessions'] === [ 7, 8 ] && '' === $p['alert'] && ! $p['wait']['opened'] );
+$x = $e; $x['event']['status'] = 'cancelled';
+$p = cic_rev_change_plan( 'event_cancelled', [ 'event' => 'e1' ], $x, $T - 600 );
+check( 'change: cancelling a cancelled Review Event does nothing', ! $p['error'] && ! $p['event'] && ! $p['mail'] );
+
 /* An emptied calendar (its last event unpublished or deleted) replaces the saved copy; a feed that fails keeps it. */
 if ( ! defined( 'CIC_EV_DEFAULTS' ) ) define( 'CIC_EV_DEFAULTS', [ 'calendar' => '8214', 'cache' => 30, 'tz' => 'America/Chicago', 'group' => 0, 'default_img' => 0 ] );
 function cic_ev_get( $url ) { return $GLOBALS['__evhttp']( $url ); }

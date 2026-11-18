@@ -386,54 +386,16 @@ function cic_rev_set_status( $reviewer_id, $status ) {
 
 /**
  * A Reviewer withdraws from a Review Event (themselves, by account or by the token of a sign-up without an account, or
- * staff). Their status becomes 'withdrawn', so no one can book them, and every upcoming booked Review Session is
- * cancelled with $by = 'reviewer': each student is told and can rebook. Fires cic_rev_withdrawn. Returns true, or a WP_Error.
+ * staff). This checks who is asking; the Session Change withdraws them (so no one can book them), cancels every upcoming
+ * booked Review Session (each student is told and can rebook) and tells staff once. Returns true, or a WP_Error.
  */
 function cic_rev_withdraw( int $reviewer_id, int $actor_uid, string $token ) {
-	global $wpdb;
 	$r = cic_rev_reviewer( $reviewer_id );
 	if ( ! $r || ! cic_rev_reviewer_can( $reviewer_id, $actor_uid, $token ) ) {
 		return new WP_Error( 'cic_rev_forbidden', 'This link doesn’t work.', [ 'status' => $actor_uid ? 403 : 401 ] );
 	}
-	$row = cic_rev_event( $r['event_id'] );
-	if ( ! $row ) {
-		return new WP_Error( 'cic_rev_none', 'No such sign-up.', [ 'status' => 404 ] );
-	}
-	if ( 'withdrawn' === $r['status'] ) {
-		return true;
-	}
-	if ( ! in_array( $r['status'], [ 'approved', 'pending' ], true ) ) {
-		return cic_bad( 'This sign-up isn’t active.' );
-	}
-	if ( max( (int) $row['start_ts'], (int) $row['end_ts'] ) < time() ) {
-		return cic_bad( 'This event has already happened.' );
-	}
-	// under the booking lock, so no student books this Reviewer between the status change and the cancellations
-	$lock = 'rev_book_' . $r['event_id'];
-	if ( ! cic_lock( $lock, 10 ) ) {
-		return new WP_Error( 'cic_rev_busy', 'Someone else is changing this event right now. Please try again in a moment.', [ 'status' => 503 ] );
-	}
-	try {
-		$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			cic_rev_tables()['reviewers'],
-			[
-				'status'  => 'withdrawn',
-				'updated' => current_time( 'mysql', true ),
-			],
-			[ 'id' => $reviewer_id ]
-		);
-		$t = cic_rev_tables()['sessions'];
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
-		$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM $t WHERE reviewer_id = %d AND status = 'booked' AND slot_ts > %d", $reviewer_id, time() ) ) );
-		foreach ( $ids as $sid ) {
-			cic_rev_cancel( $sid, $actor_uid, 'reviewer', $token );
-		}
-	} finally {
-		cic_unlock( $lock );
-	}
-	cic_log( 'rev_withdraw', 0, 'Reviewer #' . $reviewer_id . ' at ' . $row['title'] );
-	do_action( 'cic_rev_withdrawn', $reviewer_id );
-	return true;
+	$ok = cic_rev_change( 'reviewer_withdrew', [ 'reviewer' => $reviewer_id ] );
+	return is_wp_error( $ok ) ? $ok : true;
 }
 
 /**

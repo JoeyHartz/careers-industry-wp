@@ -281,96 +281,11 @@ function cic_rev_shift( string $event_id ): bool {
 }
 
 /**
- * Staff cancel a Review Event: its status becomes 'cancelled' (its page and public route go away), every session still to
- * come is cancelled ($by = 'staff'), and everyone it touched is emailed once (rev_event_cancelled): each booked student, and
- * each approved, waiting or booked Reviewer, and each student on the waitlist; a calendar cancellation goes with each session.
+ * Staff cancel a Review Event: its page and public route go away, every session still to come is cancelled, and everyone it
+ * touched is emailed once (a Session Change, event_cancelled). Returns false when the event was busy (nothing changed).
  */
 function cic_rev_cancel_event( string $event_id ): bool {
-	global $wpdb;
-	$row = cic_rev_event( $event_id );
-	if ( ! $row || 'cancelled' === $row['status'] ) {
-		return true; // nothing left to cancel
-	}
-	$lock = 'rev_book_' . $event_id;
-	if ( ! cic_lock( $lock, 10 ) ) {
-		return false; // busy: nothing was changed
-	}
-	$by_student  = [];
-	$by_reviewer = [];
-	$waiting     = [];
-	try {
-		$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			cic_rev_tables()['events'],
-			[
-				'status'    => 'cancelled',
-				'new_start' => 0,
-				'new_end'   => 0,
-				'updated'   => current_time( 'mysql', true ),
-			],
-			[ 'id' => $event_id ]
-		);
-		$tw = cic_rev_tables()['waitlist'];
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
-		$waiting = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT user_id FROM $tw WHERE event_id = %s", $event_id ) ) );
-		foreach ( cic_rev_sessions_of( $event_id ) as $s ) {
-			if ( (int) $s['slot_ts'] <= time() ) {
-				continue; // already started: it happened
-			}
-			cic_rev_mark_cancelled( (int) $s['id'], 'staff' ); // first: the cancellation's SEQUENCE is one higher than the last invite
-			$c = cic_rev_mail_ctx( (int) $s['id'] );
-			if ( $c ) {
-				$by_student[ (int) $s['student_id'] ][]   = $c;
-				$by_reviewer[ (int) $s['reviewer_id'] ][] = $c;
-			}
-		}
-	} finally {
-		cic_unlock( $lock );
-	}
-	cic_log( 'rev_event_cancelled', 0, $row['title'] . ' cancelled' );
-	cic_ev_site_bust();
-	if ( ! function_exists( 'cic_email_queue' ) ) {
-		return true;
-	}
-	$when = wp_date( 'D, M j', (int) $row['start_ts'], cic_ev_tz() ) . ' · ' . cic_rev_time( $row );
-	$mail = function ( $to, $name, array $contexts ) use ( $row, $when ) {
-		if ( ! is_email( $to ) ) {
-			return;
-		}
-		cic_email_queue(
-			'rev_event_cancelled',
-			$to,
-			[
-				'first'       => cic_rev_first( $name ),
-				'event'       => $row['title'],
-				'event_title' => $row['title'],
-				'when'        => $when,
-			],
-			$contexts ? cic_rev_ical_many( $contexts, 'CANCEL' ) : []
-		);
-	};
-	foreach ( $by_student as $contexts ) {
-		$mail( $contexts[0]['stu']->user_email, $contexts[0]['stu']->display_name, $contexts );
-	}
-	$told = [];
-	foreach ( cic_rev_reviewers_of( $event_id ) as $r ) {
-		if ( ! in_array( $r['status'], [ 'approved', 'pending' ], true ) ) {
-			continue;
-		}
-		$told[ (int) $r['id'] ] = true;
-		$mail( cic_rev_reviewer_email( $r ), $r['name'], $by_reviewer[ (int) $r['id'] ] ?? [] );
-	}
-	foreach ( $waiting as $uid ) {
-		$u = empty( $by_student[ $uid ] ) ? get_userdata( $uid ) : null; // a student who also has a session was told above
-		if ( $u ) {
-			$mail( $u->user_email, $u->display_name, [] );
-		}
-	}
-	foreach ( $by_reviewer as $rid => $contexts ) {
-		if ( empty( $told[ $rid ] ) ) {
-			$mail( $contexts[0]['rv']['email'], $contexts[0]['rv']['name'], $contexts );
-		}
-	}
-	return true;
+	return ! is_wp_error( cic_rev_change( 'event_cancelled', [ 'event' => $event_id ] ) );
 }
 
 /* ---------- The actions ---------- */
@@ -573,7 +488,6 @@ function cic_rev_do_cancel( int $sid ): array {
 	if ( is_wp_error( $res ) ) {
 		return [ false, $res->get_error_message() ];
 	}
-	cic_rev_mail_staff_cancel( $sid );
 	return [ true, 'The review was cancelled. The student and the Reviewer were emailed.' ];
 }
 

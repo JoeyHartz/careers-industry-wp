@@ -316,17 +316,15 @@ function cic_rev_session_update( int $sid, int $uid, array $share ) {
 }
 
 /**
- * Cancel a Review Session. $by is 'student' (its student, until booking closes), 'reviewer' (its Reviewer, by account, or
- * by the token of a Reviewer without one) or 'staff' (an Administrator); the last two any time before the Slot. Fires
- * cic_rev_cancelled.
+ * Cancel a Review Session. $by is 'student' (its student), 'reviewer' (its Reviewer, by account, or by the token of a
+ * Reviewer without one) or 'staff' (an Administrator). This checks who is asking; the Session Change does the rest (the
+ * rules, who is told). Returns true, or a WP_Error.
  */
 function cic_rev_cancel( int $sid, int $actor_uid, string $by, string $token = '' ) {
-	$s   = cic_rev_session( $sid );
-	$row = $s ? cic_rev_event( $s['event_id'] ) : null;
-	if ( ! $s || ! $row ) {
+	$s = cic_rev_session( $sid );
+	if ( ! $s ) {
 		return new WP_Error( 'cic_rev_none', 'No such review.', [ 'status' => 404 ] );
 	}
-	$now = time();
 	if ( 'student' === $by ) {
 		$allowed = $actor_uid > 0 && (int) $s['student_id'] === $actor_uid;
 	} elseif ( 'reviewer' === $by ) {
@@ -339,33 +337,8 @@ function cic_rev_cancel( int $sid, int $actor_uid, string $by, string $token = '
 	if ( ! $allowed ) {
 		return new WP_Error( 'cic_rev_forbidden', 'This link doesn’t work.', [ 'status' => $actor_uid ? 403 : 401 ] );
 	}
-	if ( 'booked' !== $s['status'] ) {
-		return cic_bad( 'This review is already cancelled.' );
-	}
-	if ( 'student' === $by && $now > cic_rev_windows( (int) $row['start_ts'], $row['settings'] )['close'] ) {
-		return cic_bad( 'It’s too late to cancel here. Write to your reviewer or Industry Relations.' );
-	}
-	if ( $now >= (int) $s['slot_ts'] ) {
-		return cic_bad( 'This review has already started.' );
-	}
-	if ( ! cic_rev_mark_cancelled( $sid, $by ) ) {
-		return cic_bad( 'This review is already cancelled.' );
-	}
-	cic_log( 'rev_cancel', (int) $s['student_id'], 'Review Session #' . $sid . ' cancelled by ' . $by );
-	return true;
-}
-
-/** Mark a booked Review Session cancelled (the time is free again) and tell the rest of the site. Returns whether it changed. */
-function cic_rev_mark_cancelled( $sid, $by ) {
-	global $wpdb;
-	$t = cic_rev_tables()['sessions'];
-	// seq counts the changes the calendar invite has gone through: the cancellation must outrank every earlier invite
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
-	$n = $wpdb->query( $wpdb->prepare( "UPDATE $t SET status = 'cancelled', cancelled_by = %s, seq = seq + 1, updated = %s WHERE id = %d AND status = 'booked'", in_array( $by, [ 'student', 'reviewer', 'staff' ], true ) ? $by : '', current_time( 'mysql', true ), (int) $sid ) );
-	if ( $n ) {
-		do_action( 'cic_rev_cancelled', (int) $sid, $by );
-	}
-	return (bool) $n;
+	$ok = cic_rev_change( $by . '_cancelled', [ 'session' => $sid ] );
+	return is_wp_error( $ok ) ? $ok : true;
 }
 
 /** Where a student whose Review Session its Reviewer cancelled goes to book another time: the Review Event's page, at the Reviewers. */
@@ -460,15 +433,6 @@ function cic_rev_slot_opened( string $event_id ): void {
 	do_action( 'cic_rev_notify_wait', $event_id, $ids );
 }
 
-add_action(
-	'cic_rev_cancelled',
-	function ( $sid ) {
-		$s = cic_rev_session( (int) $sid );
-		if ( $s ) {
-			cic_rev_slot_opened( $s['event_id'] );
-		}
-	}
-);
 add_action(
 	'cic_rev_slots_added',
 	function ( $event_id ) {
