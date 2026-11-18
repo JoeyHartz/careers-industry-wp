@@ -235,7 +235,7 @@ function cic_rev_survey_tick( int $now ): void {
 	foreach ( $ids as $sid ) {
 		$s   = cic_rev_session( $sid );
 		$row = $s ? cic_rev_event( $s['event_id'] ) : null;
-		if ( ! $row || cic_rev_is_cancelled( $row ) || (int) $s['slot_ts'] + max( 1, (int) $row['settings']['len'] ) * 60 + 3600 > $now ) {
+		if ( ! $row || cic_rev_is_cancelled( $row ) || cic_rev_session_end( $row, (int) $s['slot_ts'] ) + 3600 > $now ) {
 			continue;
 		}
 		// claim first: only the run that flips survey 0 -> 1 sends
@@ -497,19 +497,12 @@ function cic_rev_noshows( array $filter ): array {
 			$where[] = 's.student_id = %d';
 			$args[]  = $uid;
 		} else {
-			$parts = [];
-			if ( $uid ) {
-				$parts[] = 'r.user_id = %d';
-				$args[]  = $uid;
-			}
-			if ( $mail ) {
-				$parts[] = 'r.email = %s';
-				$args[]  = $mail;
-			}
-			if ( ! $parts ) {
+			[ $who, $more ] = cic_rev_person_where( $uid, $mail );
+			if ( ! $more ) {
 				continue;
 			}
-			$where[] = '( ' . implode( ' OR ', $parts ) . ' )';
+			$where[] = $who;
+			$args    = array_merge( $args, $more );
 		}
 		$q = "SELECT COUNT(*) FROM {$t['answers']} a JOIN {$t['sessions']} s ON s.id = a.session_id LEFT JOIN {$t['reviewers']} r ON r.id = s.reviewer_id WHERE a.who = %s AND a.q_id = %s AND a.value = 'no' AND " . implode( ' AND ', $where );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own tables; the clauses above are fixed text

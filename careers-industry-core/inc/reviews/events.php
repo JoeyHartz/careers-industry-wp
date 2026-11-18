@@ -181,9 +181,8 @@ function cic_rev_event( $id_or_slug ) {
  * it is flagged 'moved' only while that can't be done, and retried on the next sync) and flag one that left the calendar
  * (missing). Nothing is cancelled or removed here; staff decide about a missing one (lifecycle.php).
  *
- * The "missing" rule only counts when the calendar was just read. cic_ev_fetch() quietly hands back its last good copy
- * when the live read fails, so a read is trusted only when the Events cache is warm and the last check used a feed
- * (cic_ev_log 'used'): a failed check logs no feed, and its fallback copy is cached for a few minutes too.
+ * A move is applied, and an event flagged missing, only from a live read (cic_ev_read()): a failed read hands back the
+ * last saved copy, which is never live.
  */
 function cic_rev_sync() {
 	global $wpdb;
@@ -192,9 +191,9 @@ function cic_rev_sync() {
 		return;
 	}
 	$running = true;
-	$events  = cic_ev_fetch( ! cic_ev_fresh() ); // a cold cache is read live here, so a stale copy isn't taken for the feed
-	$log     = (array) get_option( 'cic_ev_log', [] );
-	$ok      = is_array( $events ) && $events && cic_ev_fresh() && ! empty( $log['used'] );
+	$read    = cic_ev_read( ! cic_ev_fresh() ); // a cold cache is read live here, so a stale copy isn't taken for the feed
+	$events  = $read['events'];
+	$ok      = $read['live'] && $events; // only a live read that found events can apply a move or flag one missing
 	if ( ! is_array( $events ) ) {
 		$running = false;
 		cic_unlock( 'rev_sync' );
@@ -515,6 +514,25 @@ function cic_rev_for_site() {
 		];
 	}
 	return $out;
+}
+
+/**
+ * PURE. The Review Event a calendar event in a list stands for (ADR 0001: by UID and date, never by title): the one on its
+ * date, or for a series listed once, the next one of that UID. $rows are Review Events (id, uid, start_ts), soonest first.
+ */
+function cic_rev_pick( array $e, array $rows, DateTimeZone $tz ): ?array {
+	$id  = cic_rev_id( (string) ( $e['uid'] ?? '' ), (int) $e['start'], $tz );
+	$uid = strtolower( trim( (string) ( $e['uid'] ?? '' ) ) );
+	$any = null;
+	foreach ( $rows as $r ) {
+		if ( $r['id'] === $id ) {
+			return $r;
+		}
+		if ( '' !== $uid && null === $any && strtolower( trim( (string) $r['uid'] ) ) === $uid ) {
+			$any = $r;
+		}
+	}
+	return $any;
 }
 
 /** The sub-page's Review Event for the theme (the public fields, plus its date and time as the site shows them). */

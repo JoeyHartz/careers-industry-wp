@@ -207,39 +207,36 @@ function cic_rev_do_settings( string $event_id, array $in ): array {
 	if ( $errors ) {
 		return [ false, implode( ' ', array_values( $errors ) ) ];
 	}
-	$lock = 'rev_book_' . $event_id;
-	if ( ! cic_lock( $lock, 10 ) ) {
-		return [ false, 'Someone else is changing this event right now. Please try again in a moment.' ];
-	}
-	$changed = [];
-	try {
-		$row   = cic_rev_event( $event_id );
-		$times = (int) $clean['len'] !== (int) $row['settings']['len'] || (int) $clean['gap'] !== (int) $row['settings']['gap'];
-		if ( $times && cic_rev_booked_count( $event_id ) > 0 ) {
-			return [ false, 'Sessions are booked, so the Slot length and the gap can’t change: the times would no longer match. Cancel or move the sessions first.' ];
-		}
-		$was_format = cic_rev_format( $row );
-		$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			cic_rev_tables()['events'],
-			[
-				'settings' => wp_json_encode( (object) $clean ),
-				'updated'  => current_time( 'mysql', true ),
-			],
-			[ 'id' => $event_id ]
-		);
-		$row['settings'] = $clean;
-		if ( $times ) { // each Reviewer keeps the offered times that are still Slots
-			$grid = cic_rev_event_slots( $row );
-			foreach ( cic_rev_reviewers_of( $event_id ) as $r ) {
-				$keep = array_values( array_intersect( cic_rev_offered( $r ), $grid ) );
-				$wpdb->update( cic_rev_tables()['reviewers'], [ 'slots' => wp_json_encode( $keep ) ], [ 'id' => (int) $r['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$changed = cic_rev_with_event(
+		$event_id,
+		function () use ( $wpdb, $event_id, $clean ) {
+			$row   = cic_rev_event( $event_id );
+			$times = (int) $clean['len'] !== (int) $row['settings']['len'] || (int) $clean['gap'] !== (int) $row['settings']['gap'];
+			if ( $times && cic_rev_booked_count( $event_id ) > 0 ) {
+				return new WP_Error( 'cic_rev_booked', 'Sessions are booked, so the Slot length and the gap can’t change: the times would no longer match. Cancel or move the sessions first.' );
 			}
+			$was_format = cic_rev_format( $row );
+			$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				cic_rev_tables()['events'],
+				[
+					'settings' => wp_json_encode( (object) $clean ),
+					'updated'  => current_time( 'mysql', true ),
+				],
+				[ 'id' => $event_id ]
+			);
+			$row['settings'] = $clean;
+			if ( $times ) { // each Reviewer keeps the offered times that are still Slots
+				$grid = cic_rev_event_slots( $row );
+				foreach ( cic_rev_reviewers_of( $event_id ) as $r ) {
+					$keep = array_values( array_intersect( cic_rev_offered( $r ), $grid ) );
+					$wpdb->update( cic_rev_tables()['reviewers'], [ 'slots' => wp_json_encode( $keep ) ], [ 'id' => (int) $r['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				}
+			}
+			return cic_rev_format( $row ) !== $was_format ? cic_rev_sync_modes( $event_id, cic_rev_format( $row ) ) : [];
 		}
-		if ( cic_rev_format( $row ) !== $was_format ) {
-			$changed = cic_rev_sync_modes( $event_id, cic_rev_format( $row ) );
-		}
-	} finally {
-		cic_unlock( $lock );
+	);
+	if ( is_wp_error( $changed ) ) {
+		return [ false, $changed->get_error_message() ];
 	}
 	foreach ( $changed as $rid => $set ) { // each Reviewer whose place changed: their sessions get an updated invite
 		cic_rev_change(

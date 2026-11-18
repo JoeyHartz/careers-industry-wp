@@ -225,14 +225,13 @@ check( 'reviewer clean: a virtual event always uses Zoom', $c['mode'] === 'zoom'
 check( 'reviewer clean: markup stripped, lengths capped', $c['name'] === 'Jo' && strlen( $c['org'] ) === 120 && $c['mode'] === 'room' );
 
 /* Portfolio reviews: a Review Event's Slots and the booking rules */
-foreach ( [ 'cic_rev_slots', 'cic_rev_windows', 'cic_rev_rank', 'cic_rev_book_check' ] as $fn ) lift( "$core/reviews/sessions.php", $fn );
+foreach ( [ 'cic_rev_slots', 'cic_rev_rank', 'cic_rev_book_check' ] as $fn ) lift( "$core/reviews/sessions.php", $fn );
 $t = $t0;
 check( 'slots: 2h of 20 min = 6', count( cic_rev_slots( $t, $t + 7200, false, 20, 0, $tz ) ) === 6 );
 check( 'slots: gap 5 → 5 whole slots', count( cic_rev_slots( $t, $t + 7200, false, 20, 5, $tz ) ) === 5 );
 check( 'slots: no end → 2 hours', count( cic_rev_slots( $t, 0, false, 20, 0, $tz ) ) === 6 );
 check( 'slots: all day → 9 to 5', wp_date( 'H:i', cic_rev_slots( $t, $t, true, 30, 0, $tz )[0], $tz ) === '09:00' && count( cic_rev_slots( $t, $t, true, 30, 0, $tz ) ) === 16 );
 check( 'slots: odd start kept', wp_date( 'i', cic_rev_slots( $t + 420, $t + 7200, false, 20, 0, $tz )[0], $tz ) === '07' );
-check( 'windows: defaults', cic_rev_windows( $t, [ 'book_days' => 7, 'close_hours' => 24 ] ) === [ 'book_open' => $t - 604800, 'close' => $t - 86400 ] );
 $r = cic_rev_rank( [ [ 'name' => 'B', 'areas' => [ 'UI/UX' ], 'open' => 2 ], [ 'name' => 'A', 'areas' => [ 'UI/UX', 'Packaging' ], 'open' => 1 ], [ 'name' => 'C', 'areas' => [ 'UI/UX', 'Packaging' ], 'open' => 0 ] ], [ 'UI/UX', 'Packaging' ] );
 check( 'rank: most matched first, full last', array_column( $r, 'name' ) === [ 'A', 'B', 'C' ] && $r[0]['match'] === 2 );
 $r = cic_rev_rank( [ [ 'name' => 'Z', 'areas' => [ 'UI/UX' ], 'open' => 1 ], [ 'name' => 'Y', 'areas' => [ 'UI/UX' ], 'open' => 3 ], [ 'name' => 'X', 'areas' => [ 'UI/UX' ], 'open' => 3 ] ], [ 'UI/UX' ] );
@@ -277,7 +276,11 @@ check( 'book message: one review per student', preg_match( '/one review/', cic_r
 check( 'book message: every rule has its own words', count( array_unique( array_map( 'cic_rev_book_message', [ 'not_open', 'closed', 'reviewer', 'slot', 'taken', 'limit', 'overlap', 'portfolio', 'note' ] ) ) ) === 9 );
 $rev_sessions_src = (string) file_get_contents( "$core/reviews/sessions.php" );
 $rev_change_src   = (string) file_get_contents( "$core/reviews/change.php" );
-check( 'Session Changes take the event lock booking Reviewers\' times use, read the facts inside it, and always let go', strpos( $rev_change_src, "'rev_book_' . \$event_id" ) !== false && strpos( $rev_change_src, 'cic_rev_change_facts( $cause, $what, $event_id ); // from here on' ) !== false && strpos( $rev_change_src, 'finally' ) !== false && strpos( (string) file_get_contents( "$core/reviews/reviewers.php" ), "'rev_book_' . \$r['event_id']" ) !== false );
+$lock_uses = 0;
+foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $core ) ) as $f ) {
+	if ( $f->isFile() && substr( (string) $f, -4 ) === '.php' ) $lock_uses += substr_count( (string) file_get_contents( (string) $f ), "'rev_book_'" );
+}
+check( 'a Review Event\'s lock is taken in one place only (cic_rev_with_event): every change goes through it', 1 === $lock_uses && strpos( $rev_change_src, 'cic_rev_change_facts( $cause, $what, $event_id ); // from here on' ) !== false && strpos( $rev_change_src, 'finally' ) !== false );
 check( 'the Reviewer-without-account portfolio link is signed and the file route checks it', strpos( $rev_sessions_src, "'cic_file_anon_ok'" ) !== false && strpos( (string) file_get_contents( "$core/accounts/files.php" ), "'cic_file_anon_ok'" ) !== false );
 
 /* The pages' sections (1.27.0): site.js keeps only the text section; every other is in the file inc/sections.php lists
@@ -384,7 +387,7 @@ check( 'survey: both attendance answers stay required (No-show counts need them)
 
 /* Session Change (ADR 0003): one cause, one Review Event; the planner decides what is written and who is told, from facts and now. */
 foreach ( [ 'cic_rev_change_plan' ] as $fn ) lift( "$core/reviews/change.php", $fn );
-foreach ( [ 'cic_rev_calendar_decide', 'cic_rev_takes_changes', 'cic_rev_is_bookable', 'cic_rev_is_listed', 'cic_rev_is_cancelled' ] as $fn ) lift( "$core/reviews/lifecycle.php", $fn );
+foreach ( [ 'cic_rev_calendar_decide', 'cic_rev_takes_changes', 'cic_rev_is_bookable', 'cic_rev_is_listed', 'cic_rev_is_cancelled', 'cic_rev_timing', 'cic_rev_session_end', 'cic_rev_same_day' ] as $fn ) lift( "$core/reviews/lifecycle.php", $fn );
 lift( "$core/reviews/sessions.php", 'cic_rev_slot_label' );
 lift( "$core/reviews/reviewers.php", 'cic_rev_offered' );
 $T  = $t0;
@@ -542,6 +545,32 @@ check( 'status: only an active Review Event takes bookings and changes', cic_rev
 check( 'status: bookable inside the booking window only', cic_rev_is_bookable( $row, $before ) && ! cic_rev_is_bookable( $row, $T - 15 * 86400 ) && ! cic_rev_is_bookable( $row, $T - 3600 ) && ! cic_rev_is_bookable( [ 'status' => 'missing' ] + $row, $before ) );
 check( 'status: listed while active or waiting on a move', cic_rev_is_listed( $row ) && cic_rev_is_listed( [ 'status' => 'moved' ] + $row ) && ! cic_rev_is_listed( [ 'status' => 'missing' ] + $row ) && ! cic_rev_is_listed( [ 'status' => 'cancelled' ] + $row ) );
 
+/* Review Event timing: every "when" about a Review Event and its sessions, from one place, at a given now */
+foreach ( [ 'cic_rev_timing', 'cic_rev_session_end', 'cic_rev_same_day' ] as $fn ) lift( "$core/reviews/lifecycle.php", $fn );
+$ev = [ 'status' => 'active', 'start_ts' => $T, 'end_ts' => $T + 7200, 'settings' => [ 'len' => 20, 'book_days' => 7, 'close_hours' => 24 ] ];
+$tm = cic_rev_timing( $ev, $T - 2 * 86400 );
+check( 'timing: the windows, from the start', $tm['book_open'] === $T - 7 * 86400 && $tm['close'] === $T - 86400 && $tm['ends'] === $T + 7200 );
+check( 'timing: two days before: bookable, sign-up open, not past, no reminders yet', $tm['bookable'] && $tm['signup_open'] && ! $tm['closed'] && ! $tm['past'] && ! $tm['remind'] && ! $tm['schedule'] );
+$tm = cic_rev_timing( $ev, $T - 3600 );
+check( 'timing: an hour before: closed for booking and sign-up, reminders and the schedule due', ! $tm['bookable'] && ! $tm['signup_open'] && $tm['closed'] && $tm['remind'] && $tm['schedule'] );
+check( 'timing: before booking opens: not bookable, sign-up open', ! cic_rev_timing( $ev, $T - 8 * 86400 )['bookable'] && cic_rev_timing( $ev, $T - 8 * 86400 )['signup_open'] );
+check( 'timing: past only once it has ended', ! cic_rev_timing( $ev, $T + 3600 )['past'] && cic_rev_timing( $ev, $T + 7201 )['past'] );
+check( 'timing: a moved or cancelled event is neither bookable nor open for sign-up', ! cic_rev_timing( [ 'status' => 'moved' ] + $ev, $T - 2 * 86400 )['bookable'] && ! cic_rev_timing( [ 'status' => 'cancelled' ] + $ev, $T - 2 * 86400 )['signup_open'] );
+$late = [ 'settings' => [ 'close_hours' => 2 ] + $ev['settings'] ] + $ev;
+check( 'timing: a student\'s reminder goes out a day before even when booking closes later; the Reviewer\'s schedule waits for booking to close', cic_rev_timing( $late, $T - 20 * 3600 )['remind'] && ! cic_rev_timing( $late, $T - 20 * 3600 )['schedule'] );
+check( 'timing: a session ends one Slot after it starts', cic_rev_session_end( $ev, $T + 1200 ) === $T + 2400 );
+check( 'timing: same day in the site\'s time zone', cic_rev_same_day( $T, $T + 3600, $tz ) && ! cic_rev_same_day( $T, $T + 86400, $tz ) );
+
+/* Reviewer identity: which sign-ups are a person, a sign-up's private link, and who is acting on a session */
+foreach ( [ 'cic_rev_person_where', 'cic_rev_token_ok', 'cic_rev_actor' ] as $fn ) lift( "$core/reviews/reviewers.php", $fn );
+check( 'person: by account or by email (lower case)', cic_rev_person_where( 7, ' Rae@X.edu ' ) === [ '( r.user_id = %d OR r.email = %s )', [ 7, 'rae@x.edu' ] ] );
+check( 'person: an account alone never matches sign-ups without one', cic_rev_person_where( 7, '' ) === [ '( r.user_id = %d )', [ 7 ] ] );
+check( 'person: an email alone', cic_rev_person_where( 0, 'rae@x.edu', 'x' ) === [ '( x.email = %s )', [ 'rae@x.edu' ] ] );
+check( 'person: nobody matches nothing', cic_rev_person_where( 0, '' )[0] === '0 = 1' );
+check( 'token: only the sign-up\'s own token, never an empty one', cic_rev_token_ok( [ 'token' => 'abc' ], 'abc' ) && ! cic_rev_token_ok( [ 'token' => 'abc' ], 'abd' ) && ! cic_rev_token_ok( [ 'token' => '' ], '' ) && ! cic_rev_token_ok( [ 'token' => 'abc' ], '' ) );
+$sess = [ 'student_id' => 55, 'reviewer_id' => 3 ];
+check( 'actor: the session\'s student, else staff, else its Reviewer', 'student' === cic_rev_actor( $sess, 55, false ) && 'staff' === cic_rev_actor( $sess, 9, true ) && 'reviewer' === cic_rev_actor( $sess, 0, false ) && 'student' === cic_rev_actor( $sess, 55, true ) );
+
 /* An emptied calendar (its last event unpublished or deleted) replaces the saved copy; a feed that fails keeps it. */
 if ( ! defined( 'CIC_EV_DEFAULTS' ) ) define( 'CIC_EV_DEFAULTS', [ 'calendar' => '8214', 'cache' => 30, 'tz' => 'America/Chicago', 'group' => 0, 'default_img' => 0 ] );
 function cic_ev_get( $url ) { return $GLOBALS['__evhttp']( $url ); }
@@ -560,6 +589,26 @@ $GLOBALS['__evhttp'] = fn( $u ) => strpos( $u, '/rss/' ) ? new WP_Error( 'http',
 $GLOBALS['__tr'] = []; update_option( 'cic_ev_stale', $old_ev );
 check( 'events: a page that isn\'t a calendar keeps the saved copy', cic_ev_fetch( true ) === $old_ev );
 $GLOBALS['__tr'] = []; delete_option( 'cic_ev_stale' );
+
+/* The calendar read says whether it's live (the Review Event sync acts on a live read only), and lists link a Review Event by its UID and date */
+foreach ( [ 'cic_ev_fresh', 'cic_ev_read' ] as $fn ) lift( "$core/events.php", $fn );
+$one_ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//x//EN\r\nBEGIN:VEVENT\r\nUID:pr-1@x\r\nSUMMARY:Portfolio Review\r\nDTSTART:" . gmdate( 'Ymd\THis\Z', time() + 3 * DAY_IN_SECONDS ) . "\r\nDTEND:" . gmdate( 'Ymd\THis\Z', time() + 3 * DAY_IN_SECONDS + 7200 ) . "\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+$GLOBALS['__evhttp'] = fn( $u ) => [ 'code' => 200, 'body' => $one_ics ];
+$GLOBALS['__tr'] = []; delete_option( 'cic_ev_stale' );
+$rd = cic_ev_read( true );
+check( 'calendar read: a good read is live', $rd['live'] && 1 === count( $rd['events'] ) && cic_ev_read()['live'] );
+$GLOBALS['__evhttp'] = fn( $u ) => new WP_Error( 'http', 'timed out' );
+$GLOBALS['__tr'] = [];
+$rd = cic_ev_read( true );
+check( 'calendar read: a failed read gives the saved copy, not live', ! $rd['live'] && 1 === count( $rd['events'] ) && ! cic_ev_read()['live'] );
+$GLOBALS['__tr'] = []; delete_option( 'cic_ev_stale' ); delete_option( 'cic_ev_log' );
+check( 'calendar read: nothing read at all is an error, not live', is_wp_error( cic_ev_read( true )['events'] ) && ! cic_ev_read()['live'] );
+
+lift( "$core/reviews/events.php", 'cic_rev_pick' );
+$rows = [ [ 'id' => cic_rev_id( 'pr-1@x', $t0, $tz ), 'uid' => 'pr-1@x', 'start_ts' => $t0, 'title' => 'Old title' ], [ 'id' => cic_rev_id( 'pr-1@x', $t0 + 7 * 86400, $tz ), 'uid' => 'pr-1@x', 'start_ts' => $t0 + 7 * 86400, 'title' => 'Old title' ] ];
+check( 'list link: by UID and date, whatever the title says now', cic_rev_pick( [ 'uid' => 'PR-1@x', 'start' => $t0 + 7 * 86400, 'title' => 'New title', 'location' => 'Elsewhere' ], $rows, $tz )['start_ts'] === $t0 + 7 * 86400 );
+check( 'list link: a series listed once links its next Review Event', cic_rev_pick( [ 'uid' => 'pr-1@x', 'start' => $t0 - 86400, 'title' => 'x', 'location' => '' ], $rows, $tz )['start_ts'] === $t0 );
+check( 'list link: another event links nothing', null === cic_rev_pick( [ 'uid' => 'other@x', 'start' => $t0, 'title' => 'Old title', 'location' => '' ], $rows, $tz ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

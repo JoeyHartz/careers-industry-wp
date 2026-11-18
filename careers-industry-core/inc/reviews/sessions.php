@@ -37,20 +37,6 @@ function cic_rev_slots( int $start, int $end, bool $allday, int $len_min, int $g
 }
 
 /**
- * When booking opens and closes for a Review Event (Reviewer sign-up closes at the same moment as booking).
- *
- * @param int   $start    The event's start.
- * @param array $settings The event's settings: book_days (days before) and close_hours (hours before).
- * @return array book_open, close (Unix timestamps)
- */
-function cic_rev_windows( int $start, array $settings ): array {
-	return [
-		'book_open' => $start - (int) $settings['book_days'] * 86400,
-		'close'     => $start - (int) $settings['close_hours'] * 3600,
-	];
-}
-
-/**
  * Order Reviewers for a student: most matching Expertise Areas first, then most open Slots, then name. Reviewers with
  * no open Slot go last. Each one gains `match`.
  *
@@ -327,18 +313,20 @@ function cic_rev_wait_join( string $event_id, int $uid ) {
 	if ( ! cic_rev_is_bookable( $row, time() ) ) {
 		return cic_bad( 'Booking for this event isn’t open.' );
 	}
-	$lock = 'rev_book_' . $event_id;
-	if ( ! cic_lock( $lock, 10 ) ) {
-		return new WP_Error( 'cic_rev_busy', 'A lot of people are booking right now. Please try again in a moment.', [ 'status' => 503 ] );
-	}
-	try {
-		if ( cic_rev_event_open( $event_id ) > 0 ) {
-			return cic_bad( 'There are times open. Book one instead.' );
-		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
-		$wpdb->query( $wpdb->prepare( 'INSERT IGNORE INTO ' . cic_rev_tables()['waitlist'] . ' (event_id, user_id, created) VALUES (%s, %d, %s)', $event_id, $uid, current_time( 'mysql', true ) ) );
-	} finally {
-		cic_unlock( $lock );
+	$ok = cic_rev_with_event(
+		$event_id,
+		function () use ( $wpdb, $event_id, $uid ) {
+			if ( cic_rev_event_open( $event_id ) > 0 ) {
+				return cic_bad( 'There are times open. Book one instead.' );
+			}
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+			$wpdb->query( $wpdb->prepare( 'INSERT IGNORE INTO ' . cic_rev_tables()['waitlist'] . ' (event_id, user_id, created) VALUES (%s, %d, %s)', $event_id, $uid, current_time( 'mysql', true ) ) );
+			return true;
+		},
+		[ 'busy' => 'A lot of people are booking right now. Please try again in a moment.' ]
+	);
+	if ( is_wp_error( $ok ) ) {
+		return $ok;
 	}
 	cic_log( 'rev_wait', $uid, 'Waitlist for ' . $row['title'] );
 	return true;
@@ -412,8 +400,7 @@ function cic_rev_portfolio_open( array $s ) {
 	if ( ! $row ) {
 		return false;
 	}
-	$ends = (int) $s['slot_ts'] + max( 1, (int) $row['settings']['len'] ) * 60;
-	return time() <= $ends + CIC_REV_PORTFOLIO_DAYS * DAY_IN_SECONDS;
+	return time() <= cic_rev_session_end( $row, (int) $s['slot_ts'] ) + CIC_REV_PORTFOLIO_DAYS * DAY_IN_SECONDS;
 }
 
 /** Whether a Reviewer has agreed to the student information terms (current version): by account, or once on the sign-up for one without an account. */
@@ -538,7 +525,7 @@ function cic_rev_student_sessions( $uid, $event_id = '' ) {
 		if ( $gone && ! empty( $have[ $s['event_id'] ] ) ) {
 			continue; // they have booked another time at this event already
 		}
-		$len   = max( 1, (int) $row['settings']['len'] ) * 60;
+		$ends  = cic_rev_session_end( $row, (int) $s['slot_ts'] );
 		$out[] = [
 			'id'        => (int) $s['id'],
 			'status'    => $gone ? 'cancelled' : 'booked',
@@ -550,15 +537,15 @@ function cic_rev_student_sessions( $uid, $event_id = '' ) {
 			'ts'        => (int) $s['slot_ts'],
 			'when'      => cic_rev_slot_label( $s['slot_ts'] ),
 			'where'     => cic_rev_where_page( $rv, $row ),
-			'zoom'      => $gone || (int) $s['slot_ts'] + $len < $now ? '' : cic_rev_zoom_for( $rv, $row ),
+			'zoom'      => $gone || $ends < $now ? '' : cic_rev_zoom_for( $rv, $row ),
 			'areas'     => array_values( (array) json_decode( (string) $s['areas'], true ) ),
 			'note'      => $s['note'],
 			'url'       => $s['url'],
 			'pdf'       => (bool) $s['pdf'],
 			'notes'     => $gone ? '' : (string) ( $notes[ (int) $s['id'] ] ?? '' ),
-			'past'      => ! $gone && (int) $s['slot_ts'] + $len < $now,
+			'past'      => ! $gone && $ends < $now,
 			'canEdit'   => ! $gone && $now < (int) $s['slot_ts'],
-			'canCancel' => ! $gone && $now <= cic_rev_windows( (int) $row['start_ts'], $row['settings'] )['close'],
+			'canCancel' => ! $gone && ! cic_rev_timing( $row, $now )['closed'],
 		];
 	}
 	return $out;
