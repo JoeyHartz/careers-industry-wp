@@ -177,6 +177,15 @@ check( 'occurrences: series shared', count( array_unique( array_column( $occ, 's
 check( 'occurrences: a moved instance replaces the generated one', count( cic_rev_occurrences( array_merge( $evs, [ [ 'uid' => 'r1@x', 'title' => 'Review Night', 'location' => 'Room 120', 'desc' => '', 'url' => '', 'start' => $t0 + 7 * 86400 + 3600, 'end' => $t0 + 7 * 86400 + 7200, 'allday' => false, 'cats' => 'Meeting', 'rrule' => '', 'rid' => $t0 + 7 * 86400 ] ] ), fn( $e ) => $e['cats'] === 'Meeting', $t0 - 3600, $t0 + 60 * 86400, $tz ) ) === 3 );
 check( 'occurrences: allday is carried', $occ[0]['allday'] === false && cic_rev_occurrences( [ array_merge( $evs[1], [ 'allday' => true ] ) ], fn( $e ) => true, $t0 - 3600, $t0 + 86400, $tz )[0]['allday'] === true );
 check( 'occurrences: single event has no series', cic_rev_occurrences( [ $evs[1] ], fn( $e ) => true, $t0 - 3600, $t0 + 86400, $tz )[0]['series'] === '' );
+if ( ! function_exists( 'cic_ev_opts' ) ) { function cic_ev_opts() { return [ 'tz' => 'America/Chicago' ]; } }
+foreach ( [ 'cic_ev_tz', 'cic_ev_parse_dt', 'cic_ev_unescape', 'cic_ev_parse_ics' ] as $fn ) lift( "$core/events.php", $fn );
+$feed = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:ex1@x\r\nSUMMARY:Review Night\r\nCATEGORIES:Meeting\r\nDTSTART;TZID=America/Chicago:20300312T170000\r\nDTEND;TZID=America/Chicago:20300312T190000\r\nRRULE:FREQ=WEEKLY;COUNT=6\r\n"
+	. "EXDATE;TZID=America/Chicago:20300319T170000,20300326T170000\r\nEXDATE:20300402T220000Z\r\nEXDATE;VALUE=DATE:20300409\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+$parsed = cic_ev_parse_ics( $feed );
+check( 'EXDATE: lines, comma lists, TZID and UTC values are read', count( $parsed ) === 1 && count( $parsed[0]['exdates'] ) === 3 && in_array( $t0 + 7 * 86400, $parsed[0]['exdates'], true ) && in_array( $t0 + 21 * 86400, $parsed[0]['exdates'], true ) );
+check( 'EXDATE: a date-only value skips that whole day', $parsed[0]['exdays'] === [ '2030-04-09' ] );
+$exocc = cic_rev_occurrences( $parsed, fn( $e ) => true, $t0 - 3600, $t0 + 60 * 86400, $tz );
+check( 'EXDATE: skipped dates are not Review Events (6 weekly, 4 skipped, 2 left)', count( $exocc ) === 2 && $exocc[0]['start'] === $t0 && $exocc[1]['start'] === $t0 + 35 * 86400 );
 check( 'match: new occurrence inserted', count( cic_rev_match( [], $occ, true, $t0 - 3600 )['insert'] ) === 3 );
 $rows = [ [ 'id' => $occ[0]['id'], 'uid' => 'r1@x', 'start_ts' => $occ[0]['start'], 'end_ts' => $occ[0]['end'], 'status' => 'active' ] ];
 $o2 = $occ; $o2[0]['start'] += 1800;

@@ -130,7 +130,10 @@ continue;
 			'cats'     => '',
 			'rrule'    => '',
 			'rid'      => 0,
+			'exdates'  => [],
+			'exdays'   => [],
 		];
+		$ex    = [];
 		foreach ( explode( "\n", $chunk ) as $line ) {
 			if ( ! preg_match( '/^([A-Z-]+)((?:;[^:]*)?):(.*)$/', trim( $line ), $m ) ) {
 continue;
@@ -161,6 +164,11 @@ continue;
 				case 'RECURRENCE-ID':
 					[ $e['rid'] ] = cic_ev_parse_dt( $v, $p );
 					break;
+				case 'EXDATE': // dates a repeating event skips: any number of lines, each a comma list
+					foreach ( explode( ',', $v ) as $x ) {
+						$ex[] = cic_ev_parse_dt( $x, $p );
+					}
+					break;
 				case 'ATTACH':
 				case 'IMAGE':
 				case 'X-IMAGE':
@@ -175,6 +183,16 @@ $e['img'] = trim( $v );
 				case 'DTEND':
 					[ $e['end'] ] = cic_ev_parse_dt( $v, $p );
 					break;
+			}
+		}
+		foreach ( $ex as [ $ts, $date_only ] ) {
+			if ( ! $ts ) {
+				continue;
+			}
+			if ( $date_only && ! $e['allday'] ) {
+				$e['exdays'][] = wp_date( 'Y-m-d', $ts, cic_ev_tz() ); // a whole day skipped for a timed event
+			} else {
+				$e['exdates'][] = $ts;
 			}
 		}
 		if ( ! $e['img'] && preg_match( '#https?://[^\s"\'<>]+\.(?:jpe?g|png|webp)#i', $e['desc'], $im ) ) {

@@ -67,7 +67,8 @@ function cic_rev_occurrences( array $events, callable $is_review, $from, $to, Da
 			];
 			$key = strtolower( trim( $uid_of( $e ) ) );
 			foreach ( cic_ics_rrule_starts( $ics, $from - $dur, $to ) as $s ) {
-				if ( ! isset( $overridden[ $key ][ $s ] ) ) {
+				$skipped = in_array( $s, (array) ( $e['exdates'] ?? [] ), true ) || in_array( wp_date( 'Y-m-d', $s, $tz ), (array) ( $e['exdays'] ?? [] ), true ); // EXDATE: the calendar dropped this date
+				if ( ! $skipped && ! isset( $overridden[ $key ][ $s ] ) ) {
 					$push( $e, $s, $dur ? $s + $dur : 0, true );
 				}
 			}
