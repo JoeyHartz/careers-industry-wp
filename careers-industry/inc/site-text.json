@@ -166,6 +166,10 @@
    "Inquiry form"
   ],
   [
+   "contact.meeting",
+   "Meeting booking"
+  ],
+  [
    "reviews.event",
    "Review Event"
   ],
@@ -403,7 +407,9 @@
    "Contact|Write to us",
    "Contact|Form",
    "Contact|For students",
-   "Contact|For faculty",
+   "Contact|For faculty"
+  ],
+  "contact.meeting": [
    "Contact|Meeting"
   ],
   "expo.head": [
@@ -1673,30 +1679,6 @@
    "d": "Send inquiry"
   },
   {
-   "k": "Contact|Meeting sent › Heading",
-   "d": "Request <i>sent.</i>"
-  },
-  {
-   "k": "Contact|Meeting sent › Not confirmed yet",
-   "d": "It isn’t confirmed yet."
-  },
-  {
-   "k": "Contact|Meeting sent › What happens next",
-   "d": "You’ll get a calendar invite by email once it is, usually within a business day."
-  },
-  {
-   "k": "Contact|Meeting › Eyebrow",
-   "d": "Partners & alumni"
-  },
-  {
-   "k": "Contact|Meeting › Heading",
-   "d": "Book a <i>meeting</i>"
-  },
-  {
-   "k": "Contact|Meeting › Text",
-   "d": "Rather talk it through? Book time with Industry Relations: recruiting, sponsored projects, the career fair, giving or mentoring."
-  },
-  {
    "k": "Contact|Meeting › Step 1",
    "d": "Pick a time"
   },
@@ -1726,7 +1708,7 @@
   },
   {
    "k": "Contact|Meeting sign-in › Heading",
-   "d": "Rather meet one-on-one?"
+   "d": "Sign in to book"
   },
   {
    "k": "Contact|Meeting sign-in › Text",
@@ -1735,6 +1717,26 @@
   {
    "k": "Contact|Meeting sign-in › Button",
    "d": "Sign in to book"
+  },
+  {
+   "k": "Contact|Meeting sent › Heading",
+   "d": "Request <i>sent.</i>"
+  },
+  {
+   "k": "Contact|Meeting sent › Not confirmed yet",
+   "d": "It isn’t confirmed yet."
+  },
+  {
+   "k": "Contact|Meeting sent › What happens next",
+   "d": "You’ll get a calendar invite by email once it is, usually within a business day."
+  },
+  {
+   "k": "Contact|Meeting › Heading",
+   "d": "Book a <i>meeting</i>"
+  },
+  {
+   "k": "Contact|Meeting › Text",
+   "d": "Rather talk it through? Book time with Industry Relations: recruiting, sponsored projects, the career fair, giving or mentoring."
   },
   {
    "k": "Event pages|Workshops",

@@ -199,7 +199,7 @@ const CI_CONV_PAGE_NUMS = [
 	'contact'   => '09',
 ];
 /** Sections whose eyebrow is the section number (SN() in site.js), and the home page's numbered ones (HN()). */
-const CI_CONV_SN = [ 'credit.glance', 'credit.apply', 'credit.steps', 'credit.count', 'credit.faq', 'events.fair', 'events.expo', 'events.season', 'portfolio.guide', 'portfolio.students', 'portfolio.feedback', 'resume.guide', 'resume.feedback', 'partners.ways', 'partners.studios', 'partners.levels', 'contact.form' ];
+const CI_CONV_SN = [ 'credit.glance', 'credit.apply', 'credit.steps', 'credit.count', 'credit.faq', 'events.fair', 'events.expo', 'events.season', 'portfolio.guide', 'portfolio.students', 'portfolio.feedback', 'resume.guide', 'resume.feedback', 'partners.ways', 'partners.studios', 'partners.levels', 'contact.form', 'contact.meeting' ];
 const CI_CONV_HN = [ 'home.path', 'home.partners', 'home.dates' ];
 
 /* ---------- Converting a page ---------- */
