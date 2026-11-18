@@ -21,6 +21,7 @@ test('a student gets no inquiry form and can’t book a meeting', async ({ page 
   await expect(page.getByText('Inquiries are for partners and alumni')).toBeVisible();
   await expect(page.locator('#inq')).toHaveCount(0);
   await expect(page.locator('#bk-times')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Book a meeting' })).toHaveCount(0); // the meeting section draws nothing
   const nonce = await nonceFor(page);
   expect((await post(page, nonce, 'inquiry', { name: 'Ada Student', email: 'student@illinois.edu', interest: 'Other', msg: 'Hi' })).status()).toBe(403);
   const { slots } = await openSlots(page.request, 'meeting');
@@ -73,6 +74,11 @@ for (const who of ['employer2', 'alum2']) {
     await page.goto('/contact/');
     await expect(page.locator('#inq')).toBeVisible();
     await expect(page.locator('#bk-times[data-type=meeting] .slot').first()).toBeVisible();
+    // its own numbered section after Write to us, not part of the inquiry form's
+    const meet = page.locator('[data-sec="contact.meeting"]');
+    await expect(meet.locator('h2')).toContainText('Book a meeting');
+    await expect(meet.locator('#bk-times')).toHaveCount(1);
+    await expect(page.locator('[data-sec="contact.form"] #bk-times')).toHaveCount(0);
     if (who === 'employer2') await expect(page.locator('#bk-org')).toHaveValue('Acme Labs');
     await page.locator('#bk-times .slot').nth(who === 'alum2' ? 3 : 1).click();
     await page.locator('[data-action=bk-topic]', { hasText: 'Sponsored studio project' }).click();

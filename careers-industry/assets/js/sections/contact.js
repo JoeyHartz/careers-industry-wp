@@ -21,15 +21,14 @@
     return '<div class="wrap"><div class="split"><aside><p class="eyebrow">' + SN() + '</p><h2>' + T('Contact|Write to us › Heading', 'Write <i>to us</i>') + '</h2><p class="muted" style="margin:0">' + T('Contact|Write to us › Text', 'Employer partners, community partners and alumni all start here.') + '</p>' + (A.SITE && A.SITE.email ? '<div class="copy"><code id="email-text">' + esc(A.SITE.email) + '</code><button class="chip" type="button" data-action="copy">Copy</button></div>' : '') + '</aside>' + '<form class="body" id="inq" novalidate style="display:flex;flex-direction:column;gap:22px">' + '<div><span class="eyebrow" style="color:var(--ink);display:block;margin-bottom:10px">' + T('Contact|Form › Interest question', 'I’m interested in') + '</span><div class="int" role="group" aria-label="Interest">' + chips + '</div></div>' + '<div class="form-grid"><div class="field" id="f-name"><label for="in-name">Name *</label><input id="in-name" name="name" type="text" autocomplete="name" value="' + esc(A.ME ? A.ME.name : '') + '"><span class="err" aria-live="polite"></span></div><div class="field"><label for="in-org">Organization</label><input id="in-org" name="org" type="text" autocomplete="organization" value="' + esc(A.ME && A.ME.org ? A.ME.org : '') + '"><span class="err"></span></div></div>' + '<div class="field" id="f-email"><label for="in-email">Email *</label><input id="in-email" name="email" type="email" autocomplete="email" value="' + esc(A.ME ? A.ME.email : '') + '"><span class="err" aria-live="polite"></span></div>' + '<div class="field"><label for="in-msg">Message <span class="hint" id="hint">' + esc(A.HINTS[A.S.interest] || '') + '</span></label><textarea id="in-msg" name="msg" rows="5"></textarea></div>' + '<div class="hp" aria-hidden="true"><label for="in-web">Leave this empty</label><input id="in-web" name="website" type="text" tabindex="-1" autocomplete="off"></div>' + tsBox('inq') + '<button class="btn hot big magnetic" type="submit" style="align-self:flex-start;min-height:60px">' + T('Contact|Form › Button', 'Send inquiry') + ' ' + A.ARR + '</button></form></div></div>';
   }
 
-  /* Meetings: the career advising booker, for signed-in employer partners, community partners and alumni (site.js
-     books it as a meeting because #bk-times has data-type="meeting"). Signed out, a link to sign in. */
-  function meeting() {
+  /* Meetings, their own section under the inquiry form: the career advising booker, for signed-in employer partners,
+     community partners and alumni (site.js books it as a meeting because #bk-times has data-type="meeting").
+     Signed out: a link to sign in. Students and faculty: nothing (on a page built from blocks, the heading around the
+     feature hides too). */
+  function meetBody() {
     if (A.canMeeting()) {
-      if (A.ADV_DONE && A.ADV_DONE.type === 'meeting') return '<div class="wrap done" id="meeting"><h2>' + T('Contact|Meeting sent › Heading', 'Request <i>sent.</i>') + '</h2><p style="font-size:21px;max-width:760px" class="muted">' + esc(A.ADV_DONE.when) + ' is held for you, ' + esc(A.ADV_DONE.first) + '. <b style="color:var(--ink)">' + T('Contact|Meeting sent › Not confirmed yet', 'It isn’t confirmed yet.') + '</b> ' + T('Contact|Meeting sent › What happens next', 'You’ll get a calendar invite by email once it is, usually within a business day.') + '</p>' +
-        '<div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn hot" href="' + esc((A.ACCT.account || '') + '#advising') + '">See it in your account ' + A.ARR + '</a></div></div>';
-      return split(T('Contact|Meeting › Eyebrow', 'Partners & alumni'), T('Contact|Meeting › Heading', 'Book a <i>meeting</i>'),
-        '<div id="meeting" style="display:flex;flex-direction:column;gap:28px">' +
-        '<p class="muted" style="margin:0">' + T('Contact|Meeting › Text', 'Rather talk it through? Book time with Industry Relations: recruiting, sponsored projects, the career fair, giving or mentoring.') + '</p>' +
+      if (A.ADV_DONE && A.ADV_DONE.type === 'meeting') return 'done';
+      return '<div style="display:flex;flex-direction:column;gap:28px">' +
         '<div><span class="eyebrow" style="color:var(--ink);display:block;margin-bottom:10px">' + T('Contact|Meeting › Step 1', 'Pick a time') + '</span><div id="bk-times" data-type="meeting" aria-live="polite"></div></div>' +
         '<form id="bk-form" novalidate style="display:flex;flex-direction:column;gap:22px">' +
         '<div class="form-grid"><div class="field" id="bf-name"><label for="bk-name">Name *</label><input id="bk-name" type="text" autocomplete="name" value="' + esc(A.ME ? A.ME.name : '') + '"><span class="err" aria-live="polite"></span></div>' +
@@ -41,18 +40,34 @@
         '<div class="hp" aria-hidden="true"><label for="bk-web">Leave this empty</label><input id="bk-web" type="text" tabindex="-1" autocomplete="off"></div>' +
         '<div class="confirm-bar"><button class="btn hot magnetic" type="submit" id="confirm" disabled>' + T('Contact|Meeting › Button', 'Request this time') + ' ' + A.ARR + '</button><span id="slot-sum" style="font-weight:600">Pick a time to continue</span></div>' +
         '<p class="small muted" style="margin:0">' + T('Contact|Meeting › Note under the button', 'Your time is held while it’s confirmed. You’ll get an email right away, then a calendar invite once it’s confirmed.') + '</p>' +
-        '</form></div>');
+        '</form></div>';
     }
-    if (!A.ME && A.ACCT && A.ACCT.visible) return '<div class="wrap"><div class="callout"><div><span class="eyebrow">' + T('Contact|Meeting sign-in › Label', 'Partners & alumni') + '</span><b>' + T('Contact|Meeting sign-in › Heading', 'Rather meet one-on-one?') + '</b><span class="muted">' + T('Contact|Meeting sign-in › Text', 'Employer partners, community partners and alumni can sign in to book a meeting with Industry Relations.') + '</span></div><a class="btn" href="' + esc(A.signinHref()) + '">' + T('Contact|Meeting sign-in › Button', 'Sign in to book') + ' ' + A.ARR + '</a></div></div>';
+    if (!A.ME && A.ACCT && A.ACCT.visible) return '<div class="callout" style="margin-top:0"><div><span class="eyebrow">' + T('Contact|Meeting sign-in › Label', 'Partners & alumni') + '</span><b>' + T('Contact|Meeting sign-in › Heading', 'Sign in to book') + '</b><span class="muted">' + T('Contact|Meeting sign-in › Text', 'Employer partners, community partners and alumni can sign in to book a meeting with Industry Relations.') + '</span></div><a class="btn" href="' + esc(A.signinHref()) + '">' + T('Contact|Meeting sign-in › Button', 'Sign in to book') + ' ' + A.ARR + '</a></div>';
     return '';
+  }
+  function meetDone() {
+    return '<div class="wrap done" id="meeting"><h2>' + T('Contact|Meeting sent › Heading', 'Request <i>sent.</i>') + '</h2><p style="font-size:21px;max-width:760px" class="muted">' + esc(A.ADV_DONE.when) + ' is held for you, ' + esc(A.ADV_DONE.first) + '. <b style="color:var(--ink)">' + T('Contact|Meeting sent › Not confirmed yet', 'It isn’t confirmed yet.') + '</b> ' + T('Contact|Meeting sent › What happens next', 'You’ll get a calendar invite by email once it is, usually within a business day.') + '</p>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn hot" href="' + esc((A.ACCT.account || '') + '#advising') + '">See it in your account ' + A.ARR + '</a></div></div>';
   }
 
   SECTION('contact.form', 'Inquiry form', function () {
-    return inquiry() + (A.canInquire() ? meeting() : '');
+    return inquiry();
   }, { core: function (b, full) {
     if (A.S.sent || !A.canInquire()) return full(b);
     var h = inquiry();
     var copy = (h.match(/<div class="copy">[\s\S]*?<\/div>/) || [''])[0], form = (h.match(/<form [\s\S]*<\/form>/) || [''])[0];
-    return '<div class="split ci-core">' + copy + form + '</div>' + meeting();
+    return '<div class="split ci-core">' + copy + form + '</div>';
+  } });
+
+  /* Book a meeting: numbered, with its heading and intro on the left, like Write to us. */
+  SECTION('contact.meeting', 'Meeting booking', function () {
+    var body = meetBody();
+    if (!body) return '';
+    if (body === 'done') return meetDone();
+    return '<div class="wrap" id="meeting"><div class="split"><aside><p class="eyebrow">' + SN() + '</p><h2>' + T('Contact|Meeting › Heading', 'Book a <i>meeting</i>') + '</h2><p class="muted" style="margin:0">' + T('Contact|Meeting › Text', 'Rather talk it through? Book time with Industry Relations: recruiting, sponsored projects, the career fair, giving or mentoring.') + '</p></aside><div class="body">' + body + '</div></div></div>';
+  }, { core: function () {
+    var body = meetBody();
+    if (!body) return '';
+    return body === 'done' ? meetDone() : '<div class="split ci-core" id="meeting"><div class="body">' + body + '</div></div>';
   } });
 });

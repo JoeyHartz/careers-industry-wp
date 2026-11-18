@@ -67,6 +67,8 @@ function ci_conv_feature_generators() {
 	);
 	/* the inquiry form: the note under the heading is a block; the email copy box and the form are the feature */
 	$g['contact.form'] = fn( $w, $num, $post, $b ) => ci_b_split_x( $num, $w( 'Contact|Write to us › Heading', 'html' ), [ ci_b_p( $w( 'Contact|Write to us › Text', 'html' ), 'muted' ) ], [ $f( $b ) ] );
+	/* booking a meeting (1.39.0): laid out like Write to us; the booker is the feature */
+	$g['contact.meeting'] = fn( $w, $num, $post, $b ) => ci_b_split_x( $num, $w( 'Contact|Meeting › Heading', 'html' ), [ ci_b_p( $w( 'Contact|Meeting › Text', 'html' ), 'muted' ) ], [ $f( $b ) ] );
 
 	/* ---- The heading as blocks above a full-width feature ---- */
 	// the hero, as the site draws it (.hero): its second line bold, its third in orange italics; the intro and the
@@ -155,6 +157,7 @@ function ci_feature_list() {
 		[ 'advising.times', 'Advising times', 'Open advising times to pick from.' ],
 		[ 'advising.form', 'Advising booking form', 'The form that books the picked time.' ],
 		[ 'contact.form', 'Inquiry form', 'The contact form, with its interest choices.' ],
+		[ 'contact.meeting', 'Meeting booking', 'Open times and the form employer partners, community partners and alumni book a meeting with.' ],
 		[ 'resume.guide', 'Resume guide', 'The step-by-step resume guide.' ],
 		[ 'portfolio.guide', 'Portfolio guide', 'The step-by-step portfolio guide.' ],
 		[ 'portfolio.students', 'Student portfolios', 'Student portfolios from Careers & Industry content, with the program filter.' ],

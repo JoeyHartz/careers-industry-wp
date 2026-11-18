@@ -313,7 +313,7 @@ check( 'the student portfolio grid loads the guides (for its art)', strpos( (str
    block knows the c attribute on both sides. */
 $feat_php = (string) file_get_contents( "$theme/convert-features.php" );
 $feat_ok  = true;
-foreach ( [ 'home.hero', 'home.week', 'home.dates', 'jobs.board', 'credit.apply', 'events.fair', 'events.season', 'portfolio.guide', 'portfolio.students', 'resume.guide', 'advising.times', 'advising.form', 'pathways.ladder', 'pathways.programs', 'pathways.strip', 'contact.form', 'employers.meet', 'employers.partners', 'community.partners', 'alumni.now', 'alumni.events' ] as $id ) {
+foreach ( [ 'home.hero', 'home.week', 'home.dates', 'jobs.board', 'credit.apply', 'events.fair', 'events.season', 'portfolio.guide', 'portfolio.students', 'resume.guide', 'advising.times', 'advising.form', 'pathways.ladder', 'pathways.programs', 'pathways.strip', 'contact.form', 'contact.meeting', 'employers.meet', 'employers.partners', 'community.partners', 'alumni.now', 'alumni.events' ] as $id ) {
 	$feat_ok = $feat_ok && ( strpos( $feat_php, "'$id'" ) !== false || ( strpos( $id, '.guide' ) !== false && strpos( $feat_php, "\$v . '.guide'" ) !== false ) );
 }
 check( 'every section with a live part becomes blocks around a feature', $feat_ok && strpos( $feat_php, "\$split[ \$v . '.next' ]" ) !== false );
