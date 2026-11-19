@@ -174,3 +174,45 @@ test.describe('REST', () => {
     expect((await request.post(REST + 'expo/registration', { data: form(PK.table, 'x@example.com') })).status()).toBe(401);
   });
 });
+
+// A 10x10 PNG, made once here.
+const PNG_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGNQaDiABzGMSmNDAAgTiYE58p90AAAAAElFTkSuQmCC';
+
+/** POST a multipart logo as the page's signed-in person. */
+async function postLogo(page, name, type, bytes) {
+  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const r = await page.request.post(REST + 'expo/registration/logo', {
+    headers: { 'X-WP-Nonce': nonce },
+    multipart: { logo: { name, mimeType: type, buffer: bytes } },
+  });
+  return { status: r.status(), body: await r.json().catch(() => null) };
+}
+
+test.describe('logo', () => {
+  test('a member uploads a real image; anything else is refused', async ({ browser }) => {
+    const page = await signedIn(browser, 'employer2');
+    const ok = await postLogo(page, 'logo.png', 'image/png', Buffer.from(PNG_B64, 'base64'));
+    expect(ok.status).toBe(200);
+    expect((await page.request.get(ok.body.logo)).status()).toBe(200);
+    const me = await api(page, 'GET', 'expo/me');
+    if (me.body.reg) expect(me.body.reg.logo).toBe(ok.body.logo);
+
+    const svg = await postLogo(page, 'x.png', 'image/png', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'));
+    expect(svg.status).toBe(400);
+    expect(svg.body.code).toBe('cic_expo_logo_type');
+
+    const big = await postLogo(page, 'big.png', 'image/png', Buffer.alloc(3 * 1024 * 1024));
+    expect(big.status).toBe(400);
+    expect(big.body.code).toBe('cic_expo_logo_size');
+
+    const none = await api(page, 'POST', 'expo/registration/logo');
+    expect(none.status).toBe(400);
+    expect(none.body.code).toBe('cic_expo_logo_none');
+  });
+
+  test('a student may not upload, and signed-out callers are refused', async ({ browser, request }) => {
+    const page = await signedIn(browser, 'student');
+    expect((await postLogo(page, 'logo.png', 'image/png', Buffer.from(PNG_B64, 'base64'))).status).toBe(403);
+    expect((await request.post(REST + 'expo/registration/logo')).status()).toBe(401);
+  });
+});

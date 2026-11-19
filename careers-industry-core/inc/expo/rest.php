@@ -158,5 +158,33 @@ add_action(
 				},
 			]
 		);
+
+		register_rest_route(
+			'ci/v1',
+			'/expo/registration/logo',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => 'cic_expo_rest_signed_in',
+				'callback'            => function ( WP_REST_Request $q ) {
+					$uid  = get_current_user_id();
+					$rate = cic_expo_rest_rate( $uid );
+					if ( is_wp_error( $rate ) ) {
+						return $rate;
+					}
+					$expo = cic_expo_current();
+					if ( ! $expo ) {
+						return new WP_Error( 'cic_expo_none', 'There’s no Expo right now.', [ 'status' => 404 ] );
+					}
+					$org  = cic_user_org( $uid );
+					$code = cic_expo_can_register( cic_user_kind( $uid ), cic_user_status( $uid ), cic_is_alum_employer( $uid ), $org, time(), cic_expo_close_ts( $expo ) );
+					if ( ! in_array( $code, [ '', 'closed' ], true ) ) { // the same people who may see and change their registration
+						return new WP_Error( 'cic_expo_' . $code, cic_expo_can_message( $code ), [ 'status' => 403 ] );
+					}
+					$files = $q->get_file_params();
+					$url   = cic_expo_logo_store( $org, is_array( $files['logo'] ?? null ) ? $files['logo'] : [] );
+					return is_wp_error( $url ) ? $url : cic_expo_private( [ 'logo' => $url ] );
+				},
+			]
+		);
 	}
 );

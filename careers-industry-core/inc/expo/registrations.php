@@ -36,6 +36,77 @@ function cic_expo_org_logo( int $org_id ): string {
 	return $att ? (string) wp_get_attachment_image_url( $att, 'medium' ) : '';
 }
 
+/** Is this attachment still wanted: the thumbnail of another post, or on a ci_employer post? */
+function cic_expo_logo_in_use( int $att, int $org_id ): bool {
+	global $wpdb;
+	$n = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $wpdb->postmeta WHERE meta_key = '_thumbnail_id' AND meta_value = %d AND post_id <> %d", $att, $org_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	if ( $n > 0 ) {
+		return true;
+	}
+	$q = get_posts(
+		[
+			'post_type'      => 'ci_employer',
+			'post_status'    => 'any',
+			'post__not_in'   => [ $org_id ],
+			'meta_key'       => '_thumbnail_id', // phpcs:ignore WordPress.DB.SlowDBQuery
+			'meta_value'     => $att, // phpcs:ignore WordPress.DB.SlowDBQuery
+			'posts_per_page' => 1,
+			'fields'         => 'ids',
+		]
+	);
+	return ! empty( $q );
+}
+
+/**
+ * Keep an uploaded logo (a $_FILES entry) as the Partner Organization's thumbnail: PNG, JPEG or WebP, at most 2 MB, a
+ * real image. The old logo is deleted if nothing else uses it.
+ *
+ * @return string|WP_Error The logo's URL (medium size).
+ */
+function cic_expo_logo_store( int $org_id, array $file ) {
+	$err = (int) ( $file['error'] ?? UPLOAD_ERR_NO_FILE );
+	if ( UPLOAD_ERR_INI_SIZE === $err || UPLOAD_ERR_FORM_SIZE === $err ) { // over what PHP accepts
+		return new WP_Error( 'cic_expo_logo_size', 'The logo must be 2 MB or smaller.', [ 'status' => 400 ] );
+	}
+	if ( UPLOAD_ERR_OK !== $err || empty( $file['tmp_name'] ) || ! file_exists( (string) $file['tmp_name'] ) ) {
+		return new WP_Error( 'cic_expo_logo_none', 'Choose a logo to upload.', [ 'status' => 400 ] );
+	}
+	if ( (int) ( $file['size'] ?? 0 ) > 2 * MB_IN_BYTES || filesize( $file['tmp_name'] ) > 2 * MB_IN_BYTES ) {
+		return new WP_Error( 'cic_expo_logo_size', 'The logo must be 2 MB or smaller.', [ 'status' => 400 ] );
+	}
+	$mimes = [
+		'png'      => 'image/png',
+		'jpg|jpeg' => 'image/jpeg',
+		'webp'     => 'image/webp',
+	];
+	$type  = wp_check_filetype_and_ext( $file['tmp_name'], (string) ( $file['name'] ?? '' ), $mimes );
+	if ( empty( $type['ext'] ) || empty( $type['type'] ) || ! @getimagesize( $file['tmp_name'] ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		return new WP_Error( 'cic_expo_logo_type', 'The logo must be a PNG, JPEG or WebP image.', [ 'status' => 400 ] );
+	}
+	require_once ABSPATH . 'wp-admin/includes/file.php';
+	require_once ABSPATH . 'wp-admin/includes/media.php';
+	require_once ABSPATH . 'wp-admin/includes/image.php';
+	$file['name'] = sanitize_file_name( pathinfo( (string) $file['name'], PATHINFO_FILENAME ) . '.' . $type['ext'] );
+	$att          = media_handle_sideload(
+		$file,
+		0,
+		cic_expo_org_name( $org_id ) . ' logo',
+		[
+			'test_form' => false,
+			'mimes'     => $mimes,
+		]
+	);
+	if ( is_wp_error( $att ) ) {
+		return new WP_Error( 'cic_expo_logo_type', 'The logo couldn’t be saved. Use a PNG, JPEG or WebP image.', [ 'status' => 400 ] );
+	}
+	$old = (int) get_post_meta( $org_id, '_thumbnail_id', true );
+	update_post_meta( $org_id, '_thumbnail_id', $att );
+	if ( $old && $old !== (int) $att && ! cic_expo_logo_in_use( $old, $org_id ) ) {
+		wp_delete_attachment( $old, true );
+	}
+	return cic_expo_org_logo( $org_id );
+}
+
 /** The Representatives of one Table Registration: id, name, email, user_id. */
 function cic_expo_reps( int $rid ): array {
 	global $wpdb;
@@ -169,6 +240,9 @@ function cic_expo_reg_create( int $expo_id, int $uid, array $in ) {
 			if ( cic_expo_reg_for_org( $expo['id'], $org ) ) {
 				return new WP_Error( 'cic_expo_exists', 'Your organization has already registered for this Expo.', [ 'status' => 409 ] );
 			}
+			if ( ! isset( $in['website'] ) || '' === trim( (string) $in['website'] ) ) {
+				$in['website'] = (string) get_post_meta( $org, 'cic_org_site', true ); // prefill from the organization
+			}
 			[ $clean, $errors ] = cic_expo_reg_clean( $in, cic_expo_packages( $expo['id'] ), cic_expo_taken( $expo['id'] ), null );
 			if ( $errors ) {
 				return cic_expo_invalid( $errors );
@@ -191,6 +265,9 @@ function cic_expo_reg_create( int $expo_id, int $uid, array $in ) {
 			}
 			$rid = (int) $wpdb->insert_id;
 			cic_expo_reps_save( $rid, $clean['reps'] );
+			if ( '' !== $clean['website'] ) {
+				update_post_meta( $org, 'cic_org_site', $clean['website'] );
+			}
 			return cic_expo_reg_get( $rid );
 		}
 	);
@@ -259,6 +336,9 @@ function cic_expo_reg_update( int $rid, int $uid, array $in ) {
 			}
 			$wpdb->update( cic_expo_tables()['regs'], cic_expo_reg_cols( $clean ), [ 'id' => $rid ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
 			cic_expo_reps_save( $rid, $clean['reps'] );
+			if ( '' !== $clean['website'] ) {
+				update_post_meta( $was['org_id'], 'cic_org_site', $clean['website'] );
+			}
 			return cic_expo_reg_get( $rid );
 		}
 	);
