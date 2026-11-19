@@ -767,7 +767,8 @@ add_action(
 					}
 					if ( null !== $r['days'] ) {
 						$back = (int) $r['days'] * DAY_IN_SECONDS;
-						cic_expo_save( [ 'settings' => [ 'survey_sent' => (int) ( $e['settings']['survey_sent'] ?? 0 ) - $back ] ], $id );
+						$was  = (int) ( cic_expo_get( $id )['settings']['survey_sent'] ?? 0 ); // as ?sent= left it
+						cic_expo_save( [ 'settings' => [ 'survey_sent' => $was - $back ] ], $id );
 						$t = cic_expo_tables()['surveys'];
 						$wpdb->query( $wpdb->prepare( "UPDATE $t SET sent = DATE_SUB( sent, INTERVAL %d SECOND ) WHERE expo_id = %d", $back, $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					}

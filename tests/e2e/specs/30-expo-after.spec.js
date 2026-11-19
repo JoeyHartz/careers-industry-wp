@@ -551,6 +551,12 @@ test('the day before: nothing at 8:59 Chicago; at 9:05 one run, one email each w
   const rep = ms.find((m) => m.to === 'rep30@example.com').message;
   expect(rep).toMatch(/\?rep=\d+&(amp;|#038;)?t=[A-Za-z0-9]{32}/);
   expect(ms.find((m) => m.to === 'student@illinois.edu').message).not.toContain('?rep=');
+  // alum2 attends, presents and is a Representative: one email with their My Expo and their Representative link
+  const alum = ms.find((m) => m.to === ALUM2).message;
+  expect(alum).toContain('/my-expo/');
+  expect(alum).toMatch(/\?rep=\d+&(amp;|#038;)?t=[A-Za-z0-9]{32}/);
+  expect(alum).toContain('Your table, as a Representative');
+  expect(rep).not.toContain('Your table, as a Representative'); // their only link is already their page
 });
 
 test('the day before: two ticks at once at 9:10 send nothing more', async ({ request }) => {
@@ -632,19 +638,62 @@ test('the reminder: three days on, once, only to those who haven’t answered', 
   expect(await mailsOf(request, SURVEY)).toEqual([]);
 });
 
-test('an Expo that ended eight days ago is never surveyed', async ({ browser, request }) => {
+test('an Expo that ended eight days ago is never surveyed', async ({ browser, page, request }) => {
   if (ended) expect((await request.post(E2E + 'expo-end?id=' + PK.id + '&on=0')).ok()).toBeTruthy();
   ended = false;
   const r = await request.post(E2E + 'expo-seed');
   expect(r.ok()).toBeTruthy();
   PK = await r.json();
   expect((await api(await as(browser, 'student'), 'POST', 'expo/attend')).status).toBe(201);
-  expect((await request.post(E2E + 'expo-end?id=' + PK.id + '&on=1&days_ago=9')).ok()).toBeTruthy();
+  // the student checks in on the day, so a survey would have someone to go to
+  expect((await request.post(E2E + 'expo-end?id=' + PK.id + '&on=1')).ok()).toBeTruthy();
   ended = true;
+  await login(page, 'admin');
+  await page.goto(checkinUrl());
+  await submit(page, findRow(page, 'student@illinois.edu').getByRole('button', { name: /^Check in/ }));
+  await expect(findRow(page, 'student@illinois.edu')).toContainText('✓');
+  expect((await request.post(E2E + 'expo-end?id=' + PK.id + '&on=1&days_ago=9')).ok()).toBeTruthy();
   await clearMail(request);
   expect(await tick(request)).toEqual({ day_before: 0, survey: 0, reminder: 0 });
   expect((await schedule(request)).expo.settings.survey_sent).toBeUndefined();
   expect(await surveyRows(request)).toEqual([]);
+  await flushQueue(request);
+  expect((await mail(request)).filter((m) => m.subject.startsWith('Illinois Design Expo'))).toEqual([]);
+});
+
+test('a cancelled Expo gets none of the three emails, even when each is due', async ({ browser, page, request }) => {
+  if (ended) expect((await request.post(E2E + 'expo-end?id=' + PK.id + '&on=0')).ok()).toBeTruthy();
+  ended = false;
+  const r = await request.post(E2E + 'expo-seed');
+  expect(r.ok()).toBeTruthy();
+  PK = await r.json();
+  expect((await api(await as(browser, 'student'), 'POST', 'expo/attend')).status).toBe(201);
+  const start = (await schedule(request)).expo.start_ts;
+  // checked in on the day, while it was still on
+  expect((await request.post(E2E + 'expo-end?id=' + PK.id + '&on=1')).ok()).toBeTruthy();
+  ended = true;
+  await login(page, 'admin');
+  await page.goto(checkinUrl());
+  await submit(page, findRow(page, 'student@illinois.edu').getByRole('button', { name: /^Check in/ }));
+  await expect(findRow(page, 'student@illinois.edu')).toContainText('✓');
+  expect((await request.post(E2E + 'expo-end?id=' + PK.id + '&on=0')).ok()).toBeTruthy();
+  ended = false;
+  expect((await request.post(E2E + 'expo-status?id=' + PK.id + '&status=cancelled')).ok()).toBeTruthy();
+  await flushQueue(request);
+  await clearMail(request);
+  // the day before
+  expect(await tick(request, dayBefore(start, 5))).toEqual({ day_before: 0, survey: 0, reminder: 0 });
+  // two days after
+  expect((await request.post(E2E + 'expo-end?id=' + PK.id + '&on=1&days_ago=2')).ok()).toBeTruthy();
+  ended = true;
+  expect(await tick(request)).toEqual({ day_before: 0, survey: 0, reminder: 0 });
+  expect(await surveyRows(request)).toEqual([]);
+  // three days after a survey had gone out
+  expect((await request.post(E2E + 'expo-survey-age?id=' + PK.id + '&sent=1&days=3')).ok()).toBeTruthy();
+  expect(await tick(request)).toEqual({ day_before: 0, survey: 0, reminder: 0 });
+  const s = (await schedule(request)).expo.settings;
+  expect(s.day_before_sent).toBeUndefined();
+  expect(s.survey_reminded).toBeUndefined();
   await flushQueue(request);
   expect((await mail(request)).filter((m) => m.subject.startsWith('Illinois Design Expo'))).toEqual([]);
 });

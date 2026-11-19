@@ -969,6 +969,7 @@ check( 'day before: started no', ! cic_expo_day_before_due( $st, $st, $tz ) );
 check( 'survey due: 9:00 next day', cic_expo_survey_due( $at( '2027-04-23 09:00' ), $en, $tz ) && ! cic_expo_survey_due( $at( '2027-04-23 08:59' ), $en, $tz ) );
 check( 'survey due: not 8 days on', ! cic_expo_survey_due( $at( '2027-05-01 09:00' ), $en, $tz ) );
 check( 'remind: 3 days', cic_expo_survey_remind_due( 1000 + 3 * 86400, 1000 ) && ! cic_expo_survey_remind_due( 999 + 3 * 86400, 1000 ) && ! cic_expo_survey_remind_due( PHP_INT_MAX, 0 ) );
+check( 'remind: never once the survey has closed', cic_expo_survey_remind_due( 1000 + 30 * 86400 - 1, 1000 ) && ! cic_expo_survey_remind_due( 1000 + 30 * 86400, 1000 ) && ! cic_expo_survey_remind_due( 1000 + 90 * 86400, 1000 ) );
 check( 'survey open 30 days', cic_expo_survey_open( 1000 + 30 * 86400 - 1, 1000 ) && ! cic_expo_survey_open( 1000 + 30 * 86400, 1000 ) );
 $g = fn( $o ) => cic_expo_survey_groups( $o + [ 'attendee_kind' => '', 'checked_in' => false, 'rep' => false, 'arrived' => false, 'presenter' => false ] );
 check( 'groups: no-show', $g( [ 'attendee_kind' => 'student' ] ) === [] );

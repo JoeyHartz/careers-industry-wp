@@ -467,24 +467,28 @@ function cic_expo_rep_row( int $rep_id ): ?array {
 }
 
 /**
- * What one person of cic_expo_people() gets the day before (R1): [ my_url, calendar file ], or null when they get nothing.
- * An Expo Attendee, and a presenter or accepted Panelist with an account, as an account (the My Expo page and their own
- * day); a Representative their own link and the day their link shows. Members of a registered organization, Reviewers
- * and staff who are none of these get nothing, nor does a presenter with no account who isn't a Representative.
+ * What one person of cic_expo_people() gets the day before (R1): [ my_url, rep_url, calendar file ], or null when they
+ * get nothing. An Expo Attendee, and a presenter or accepted Panelist with an account, as an account: the My Expo page and
+ * their own day, plus their Representative link (rep_url) when they are a Representative too. A Representative who is
+ * nothing else: their own link as my_url (rep_url stays '', it would be the same link) and the day their link shows.
+ * Members of a registered organization, Reviewers and staff who are none of these get nothing, nor does a presenter with
+ * no account who isn't a Representative.
  */
 function cic_expo_day_before_for( array $p, array $expo ): ?array {
-	if ( $p['user_id'] && ( $p['attendee_id'] || ( $p['presenter'] && ! $p['rep'] ) ) ) {
-		return [ cic_expo_my_page_url(), cic_expo_day_ics( (int) $p['user_id'], $expo ) ];
+	$link = '';
+	$reg  = null;
+	$rep  = $p['rep'] && $p['rep_id'] ? cic_expo_rep_row( (int) $p['rep_id'] ) : null;
+	if ( $rep ) {
+		$reg  = cic_expo_reg_get( $rep['reg_id'] );
+		$link = $reg ? cic_expo_rep_link( $rep ) : '';
 	}
-	if ( $p['rep'] && $p['rep_id'] ) {
-		$rep = cic_expo_rep_row( (int) $p['rep_id'] );
-		$reg = $rep ? cic_expo_reg_get( $rep['reg_id'] ) : null;
-		if ( ! $reg || '' === cic_expo_rep_link( $rep ) ) {
-			return null;
-		}
-		return [ cic_expo_rep_link( $rep ), cic_expo_my_ics( cic_expo_my_for( cic_expo_rep_who( $rep, $reg, $expo ), $expo ), $expo ) ];
+	if ( $p['user_id'] && ( $p['attendee_id'] || $p['presenter'] ) ) {
+		return [ cic_expo_my_page_url(), $link, cic_expo_day_ics( (int) $p['user_id'], $expo ) ];
 	}
-	return null;
+	if ( '' === $link ) {
+		return null;
+	}
+	return [ $link, '', cic_expo_my_ics( cic_expo_my_for( cic_expo_rep_who( $rep, $reg, $expo ), $expo ), $expo ) ];
 }
 
 /**
@@ -508,12 +512,13 @@ function cic_expo_day_before_send( array $expo, int $now ): int {
 		if ( ! $what ) {
 			continue;
 		}
-		[ $url, $ics ] = $what;
-		$vars          = [
-			'first'  => '' !== (string) $p['first'] ? (string) $p['first'] : 'there',
-			'my_url' => $url,
+		[ $url, $rep_url, $ics ] = $what;
+		$vars                    = [
+			'first'   => '' !== (string) $p['first'] ? (string) $p['first'] : 'there',
+			'my_url'  => $url,
+			'rep_url' => $rep_url,
 		] + cic_expo_attend_vars( $e, '', cic_expo_page_url() );
-		$args          = [
+		$args                    = [
 			'ical'        => $ics,
 			'ical_method' => 'PUBLISH',
 		];

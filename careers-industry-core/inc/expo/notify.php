@@ -907,13 +907,14 @@ cic_email_def(
 		'label'   => 'The day before the Expo (to everyone taking part)',
 		'to'      => 'Each Expo Attendee, Representative, presenter and accepted Panelist, once, at 9:00 the day before',
 		'subject' => 'Illinois Design Expo: see you tomorrow',
-		'body'    => "# See you tomorrow.\n\nHi {first}, {expo} is tomorrow: {expo_when}, at {venue}. The calendar file attached has your day in it.\n\nYour My Expo has your day as it stands, with any change made since.\n\n[See your day]({my_url})",
+		'body'    => "# See you tomorrow.\n\nHi {first}, {expo} is tomorrow: {expo_when}, at {venue}. The calendar file attached has your day in it.\n\nYour My Expo has your day as it stands, with any change made since.\n\n[See your day]({my_url}) [Your table, as a Representative]({rep_url})",
 		'vars'    => [
 			'first'     => 'Their first name',
 			'expo'      => 'The Expo’s name',
 			'expo_when' => 'The Expo’s day and hours',
 			'venue'     => 'Where it is',
 			'my_url'    => 'Their My Expo: the My Expo page, or a Representative’s own link',
+			'rep_url'   => 'A Representative’s own link, for someone who also attends or presents with an account; otherwise empty, and its button is left out',
 		],
 		'sample'  => [
 			'first'     => 'Pat',
@@ -921,6 +922,7 @@ cic_email_def(
 			'expo_when' => 'Thursday, April 22, 10:00 am – 4:00 pm',
 			'venue'     => 'Krannert Center, 500 S Goodwin Ave, Urbana',
 			'my_url'    => 'https://example.com/events/illinois-design-expo/my-expo/',
+			'rep_url'   => 'https://example.com/events/illinois-design-expo/?rep=12&t=abcdefabcdefabcdefabcdefabcdefab',
 		],
 	]
 );

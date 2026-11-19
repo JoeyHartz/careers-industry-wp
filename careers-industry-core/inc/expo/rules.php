@@ -732,9 +732,9 @@ function cic_expo_survey_due( int $now, int $end_ts, DateTimeZone $tz ): bool {
 	return $now >= $from && $now < $from + 7 * 86400;
 }
 
-/** The reminder is due 3 days after the survey was sent. */
+/** The reminder is due 3 days after the survey was sent, while the survey still takes answers (never after it closes). */
 function cic_expo_survey_remind_due( int $now, int $sent ): bool {
-	return $sent > 0 && $now >= $sent + 3 * 86400;
+	return $sent > 0 && $now >= $sent + 3 * 86400 && cic_expo_survey_open( $now, $sent );
 }
 
 /** Survey links accept answers for 30 days after sending. */
