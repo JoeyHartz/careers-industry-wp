@@ -350,3 +350,254 @@ function cic_expo_show_match( string $show, array $viewer ): bool {
 	}
 	return false;
 }
+
+/** Whether two half-open time ranges overlap: ranges that only touch at an end don't. */
+function cic_expo_overlaps( int $a_start, int $a_end, int $b_start, int $b_end ): bool {
+	return $a_start < $b_end && $b_start < $a_end;
+}
+
+/**
+ * The clashes in an Expo Schedule: two entries in the same Space at once, one person in two entries at once, and a
+ * Workshop whose capacity is more than its Space holds. Each clash is listed once.
+ *
+ * @param array $entries         Rows with id, start_ts, end_ts, space_id, capacity and space_capacity.
+ * @param array $people_by_entry Entry id => list of person keys ('u:<user id>' or 'e:<email>').
+ * @return array List of [ type (space, person or capacity), a (entry id), b (entry id, or 0), who (person key, or '') ].
+ */
+function cic_expo_clashes( array $entries, array $people_by_entry ): array {
+	$rows = array_values( array_filter( $entries, 'is_array' ) );
+	usort(
+		$rows,
+		function ( $x, $y ) {
+			return (int) ( $x['id'] ?? 0 ) <=> (int) ( $y['id'] ?? 0 );
+		}
+	);
+	$out = array();
+	$n   = count( $rows );
+	for ( $i = 0; $i < $n; $i++ ) {
+		$a   = $rows[ $i ];
+		$aid = (int) ( $a['id'] ?? 0 );
+		$cap = (int) ( $a['capacity'] ?? 0 );
+		$sc  = (int) ( $a['space_capacity'] ?? 0 );
+		if ( $cap > 0 && $sc > 0 && $cap > $sc ) {
+			$out[] = array(
+				'type' => 'capacity',
+				'a'    => $aid,
+				'b'    => 0,
+				'who'  => '',
+			);
+		}
+		for ( $j = $i + 1; $j < $n; $j++ ) {
+			$b   = $rows[ $j ];
+			$bid = (int) ( $b['id'] ?? 0 );
+			if ( ! cic_expo_overlaps( (int) ( $a['start_ts'] ?? 0 ), (int) ( $a['end_ts'] ?? 0 ), (int) ( $b['start_ts'] ?? 0 ), (int) ( $b['end_ts'] ?? 0 ) ) ) {
+				continue;
+			}
+			$space = (int) ( $a['space_id'] ?? 0 );
+			if ( $space > 0 && $space === (int) ( $b['space_id'] ?? 0 ) ) {
+				$out[] = array(
+					'type' => 'space',
+					'a'    => $aid,
+					'b'    => $bid,
+					'who'  => '',
+				);
+			}
+			$pa = is_array( $people_by_entry[ $aid ] ?? null ) ? $people_by_entry[ $aid ] : array();
+			$pb = is_array( $people_by_entry[ $bid ] ?? null ) ? $people_by_entry[ $bid ] : array();
+			foreach ( array_unique( array_filter( $pa, 'is_scalar' ) ) as $key ) {
+				if ( '' !== (string) $key && in_array( $key, array_filter( $pb, 'is_scalar' ), true ) ) {
+					$out[] = array(
+						'type' => 'person',
+						'a'    => $aid,
+						'b'    => $bid,
+						'who'  => (string) $key,
+					);
+				}
+			}
+		}
+	}
+	return $out;
+}
+
+/** What a Workshop choice becomes: chosen (no places held), place (one is free) or waitlist. */
+function cic_expo_place_decide( int $capacity, int $taken ): string {
+	if ( $capacity <= 0 ) {
+		return 'chosen';
+	}
+	return $taken < $capacity ? 'place' : 'waitlist';
+}
+
+/** The id of the waitlist row to promote: the earliest by created, then id; 0 when there is none. */
+function cic_expo_promote_next( array $waitlist_rows ): int {
+	$best = null;
+	foreach ( $waitlist_rows as $r ) {
+		if ( ! is_array( $r ) ) {
+			continue;
+		}
+		if ( null === $best || array( (string) ( $r['created'] ?? '' ), (int) ( $r['id'] ?? 0 ) ) < array( (string) ( $best['created'] ?? '' ), (int) ( $best['id'] ?? 0 ) ) ) {
+			$best = $r;
+		}
+	}
+	return $best ? (int) ( $best['id'] ?? 0 ) : 0;
+}
+
+/**
+ * The status table for a Program Pitch: where an action takes it, or null when the move isn't allowed.
+ *
+ * @param string $status submitted, changes, approved or declined.
+ * @param string $action approve, decline, changes, resubmit or withdraw.
+ * @param bool   $staff  Whether staff are acting (else the owner).
+ */
+function cic_expo_pitch_next( string $status, string $action, bool $staff ): ?string {
+	if ( $staff ) {
+		if ( in_array( $status, array( 'submitted', 'changes' ), true ) ) {
+			$to = array(
+				'approve' => 'approved',
+				'decline' => 'declined',
+				'changes' => 'changes',
+			);
+			if ( 'changes' === $status && 'changes' === $action ) {
+				return null;
+			}
+			return $to[ $action ] ?? null;
+		}
+		return null;
+	}
+	if ( 'changes' === $status && 'resubmit' === $action ) {
+		return 'submitted';
+	}
+	if ( in_array( $status, array( 'submitted', 'changes' ), true ) && 'withdraw' === $action ) {
+		return 'declined';
+	}
+	return null;
+}
+
+/** The status table for an invitation to be a Panelist: where an action takes it, or null. */
+function cic_expo_invite_next( string $status, string $action ): ?string {
+	if ( 'invited' === $status && 'accept' === $action ) {
+		return 'accepted';
+	}
+	if ( in_array( $status, array( 'invited', 'accepted' ), true ) && 'decline' === $action ) {
+		return 'declined';
+	}
+	return null;
+}
+
+/**
+ * Whether a viewer may see an Expo Schedule entry. Staff see all; otherwise the viewer must be taking part and in the
+ * entry's audience (everyone, exhibitors, presenters or reviewers; staff never matches for anyone else).
+ *
+ * @param array $entry  Has audience.
+ * @param array $viewer Booleans: staff, taking_part, exhibitor_member, presenter, reviewer.
+ */
+function cic_expo_entry_visible( array $entry, array $viewer ): bool {
+	if ( ! empty( $viewer['staff'] ) ) {
+		return true;
+	}
+	if ( empty( $viewer['taking_part'] ) ) {
+		return false;
+	}
+	switch ( (string) ( $entry['audience'] ?? 'everyone' ) ) {
+		case 'everyone':
+			return true;
+		case 'exhibitors':
+			return ! empty( $viewer['exhibitor_member'] );
+		case 'presenters':
+			return ! empty( $viewer['presenter'] );
+		case 'reviewers':
+			return ! empty( $viewer['reviewer'] );
+	}
+	return false;
+}
+
+/** A time moved with the Expo's start: the same local time of day, shifted by the calendar days between the two start dates. */
+function cic_expo_shift_ts( int $ts, int $old_start, int $new_start, DateTimeZone $tz ): int {
+	$old  = new DateTime( '@' . $old_start );
+	$new  = new DateTime( '@' . $new_start );
+	$old  = new DateTime( $old->setTimezone( $tz )->format( 'Y-m-d' ) . ' 12:00', $tz );
+	$new  = new DateTime( $new->setTimezone( $tz )->format( 'Y-m-d' ) . ' 12:00', $tz );
+	$days = (int) round( ( $new->getTimestamp() - $old->getTimestamp() ) / 86400 );
+	$d    = new DateTime( '@' . $ts );
+	$d->setTimezone( $tz );
+	$d->modify( ( $days >= 0 ? '+' : '' ) . $days . ' days' );
+	return $d->getTimestamp();
+}
+
+/** The default close of Program Pitches: 23:59 local, 30 days before the Expo starts. */
+function cic_expo_pitch_close_default( int $start_ts, DateTimeZone $tz ): int {
+	$d = new DateTime( '@' . $start_ts );
+	$d->setTimezone( $tz );
+	$d->modify( '-30 days' )->setTime( 23, 59, 0 );
+	return $d->getTimestamp();
+}
+
+/**
+ * Check and clean a Program Pitch form.
+ *
+ * @param array $in format, title, descr, audience, length, copresenters (list of name and email), needs.
+ * @return array [ clean values, errors keyed by field ].
+ */
+function cic_expo_pitch_clean( array $in ): array {
+	$clean  = array();
+	$errors = array();
+	$text   = function ( $k ) use ( $in ) {
+		return is_scalar( $in[ $k ] ?? null ) ? trim( wp_strip_all_tags( (string) $in[ $k ] ) ) : '';
+	};
+
+	$clean['format'] = is_scalar( $in['format'] ?? null ) ? (string) $in['format'] : '';
+	if ( ! in_array( $clean['format'], array( 'workshop', 'talk' ), true ) ) {
+		$errors['format'] = 'Choose Workshop or Talk.';
+	}
+	$clean['title'] = $text( 'title' );
+	if ( mb_strlen( $clean['title'] ) < 1 || mb_strlen( $clean['title'] ) > 190 ) {
+		$errors['title'] = 'Give it a title, in 190 characters or fewer.';
+	}
+	$clean['descr'] = $text( 'descr' );
+	if ( mb_strlen( $clean['descr'] ) < 1 || mb_strlen( $clean['descr'] ) > 2000 ) {
+		$errors['descr'] = 'Describe it, in 2000 characters or fewer.';
+	}
+	$clean['audience'] = $text( 'audience' );
+	if ( mb_strlen( $clean['audience'] ) > 190 ) {
+		$errors['audience'] = 'Say who it is for in 190 characters or fewer.';
+	}
+	$clean['length'] = is_scalar( $in['length'] ?? null ) ? (int) $in['length'] : 0;
+	if ( ! in_array( $clean['length'], array( 30, 45, 60, 90 ), true ) ) {
+		$errors['length'] = 'Choose 30, 45, 60 or 90 minutes.';
+	}
+
+	$cps  = array();
+	$seen = array();
+	foreach ( is_array( $in['copresenters'] ?? null ) ? $in['copresenters'] : array() as $r ) {
+		if ( ! is_array( $r ) ) {
+			continue;
+		}
+		$name  = is_scalar( $r['name'] ?? null ) ? trim( wp_strip_all_tags( (string) $r['name'] ) ) : '';
+		$email = is_scalar( $r['email'] ?? null ) ? trim( (string) $r['email'] ) : '';
+		$key   = strtolower( $email );
+		if ( '' === $name && '' === $email ) {
+			continue;
+		}
+		if ( mb_strlen( $name ) < 1 || mb_strlen( $name ) > 190 || ! is_email( $email ) ) {
+			$errors['copresenters'] = 'Each co-presenter needs a name and a valid email.';
+			continue;
+		}
+		if ( isset( $seen[ $key ] ) ) {
+			continue;
+		}
+		$seen[ $key ] = true;
+		$cps[]        = array(
+			'name'  => $name,
+			'email' => $email,
+		);
+	}
+	if ( count( $cps ) > 4 ) {
+		$errors['copresenters'] = 'Add up to 4 co-presenters.';
+	}
+	$clean['copresenters'] = $cps;
+
+	$clean['needs'] = $text( 'needs' );
+	if ( mb_strlen( $clean['needs'] ) > 1000 ) {
+		$errors['needs'] = 'Keep what you need to 1000 characters or fewer.';
+	}
+	return array( $clean, $errors );
+}

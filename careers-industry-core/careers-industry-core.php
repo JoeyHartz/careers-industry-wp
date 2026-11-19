@@ -44,7 +44,7 @@ foreach ( [ 'core', 'policies', 'signin', 'files', 'signups', 'seniors', 'extern
 foreach ( [ 'schema', 'events', 'sessions', 'notify', 'reviewers', 'change', 'lifecycle', 'survey', 'rest', 'admin' ] as $cic_part ) {
 	require_once CIC_DIR . 'inc/reviews/' . $cic_part . '.php';
 }
-foreach ( [ 'schema', 'rules', 'expos', 'registrations', 'attendees', 'review', 'reps', 'notify', 'rest', 'admin' ] as $cic_part ) {
+foreach ( [ 'schema', 'rules', 'expos', 'registrations', 'attendees', 'review', 'reps', 'schedule', 'program', 'pitches', 'myexpo', 'notify', 'rest', 'admin' ] as $cic_part ) {
 	require_once CIC_DIR . 'inc/expo/' . $cic_part . '.php';
 }
 CI_GitHub_Updater::register( 'plugin', plugin_basename( __FILE__ ), 'careers-industry-core.zip', CIC_VERSION, 'Careers & Industry Core' );
