@@ -307,7 +307,7 @@ function cic_expo_choose( int $uid, int $item_id ) {
 			if ( $mine ) {
 				return $mine + [ 'new' => false ];
 			}
-			// a free place someone waiting couldn't take (they hold one at that time) stays theirs: a new chooser waits behind them
+			// with anyone waiting, a new chooser joins the back of the waitlist, and the places go by the skip rule below
 			$status = cic_expo_place_decide( $limited ? $cur['capacity'] : 0, cic_expo_places_taken( $item_id ), $limited ? count( cic_expo_waitlist( $item_id ) ) : 0 );
 			if ( 'place' === $status ) {
 				$clash = cic_expo_place_clash( $cur['expo_id'], $uid, $item_id, cic_expo_item_entry( $item_id ) );
@@ -329,8 +329,15 @@ function cic_expo_choose( int $uid, int $item_id ) {
 			if ( ! $ok ) {
 				return cic_expo_choose_error( 'save', 500, 'Your choice couldn’t be saved. Please try again.' );
 			}
+			$cid = (int) $wpdb->insert_id;
+			if ( 'waitlist' === $status ) {
+				// a free place the first in line can't take (they hold one at that time) goes to the next who can, the chooser included
+				$again    = cic_expo_promote_locked( $item_id );
+				$status   = in_array( $uid, $again, true ) ? 'place' : $status;
+				$promoted = array_merge( $promoted, array_values( array_diff( $again, [ $uid ] ) ) );
+			}
 			return [
-				'id'      => (int) $wpdb->insert_id,
+				'id'      => $cid,
 				'item_id' => $item_id,
 				'status'  => $status,
 				'created' => $now,
@@ -338,7 +345,7 @@ function cic_expo_choose( int $uid, int $item_id ) {
 			];
 		}
 	);
-	foreach ( $promoted as $who ) { // after the lock, through the queue
+	foreach ( $promoted as $who ) { // after the lock, through the queue (the chooser gets their own email below)
 		cic_expo_place_mail( 'expo_place_promoted', $who, $item );
 	}
 	if ( is_wp_error( $res ) ) {

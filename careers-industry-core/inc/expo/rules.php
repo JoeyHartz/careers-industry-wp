@@ -426,7 +426,7 @@ function cic_expo_place_decide( int $capacity, int $taken, int $waiting = 0 ): s
 	if ( $capacity <= 0 ) {
 		return 'chosen';
 	}
-	return $taken < $capacity && $waiting <= 0 ? 'place' : 'waitlist'; // anyone still waiting keeps their turn
+	return $taken < $capacity && $waiting <= 0 ? 'place' : 'waitlist'; // with anyone waiting, join the waitlist; promotion then gives the places in turn
 }
 
 /** The id of the waitlist row to promote: the earliest by created, then id; 0 when there is none. */

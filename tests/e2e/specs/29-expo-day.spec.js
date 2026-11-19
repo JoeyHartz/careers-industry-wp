@@ -287,7 +287,7 @@ test('staff giving a Workshop more places promote its waitlist; making it open t
   expect((await waitForMail(request, (x) => PLACE_MAIL.waitlisted.test(x.subject) && x.to.includes('faculty2@'))).message).toMatch(/number 2 on its waitlist/);
 });
 
-test('someone waiting who was skipped for a clash keeps their turn against a new chooser, and is promoted once the clash is gone', async ({ browser, request }) => {
+test('a free place goes to the next in line who can take it: someone waiting with a clash is skipped, keeps their place in line, and is promoted once the clash is gone', async ({ browser, request }) => {
   const mk = async (title, start, end, space) => {
     const x = await request.post(E2E + 'expo-item?' + new URLSearchParams({ format: 'workshop', title, capacity: '1', start, end, space }));
     expect(x.ok(), await x.text()).toBeTruthy();
@@ -302,25 +302,31 @@ test('someone waiting who was skipped for a clash keeps their turn against a new
   expect((await api(f2, 'POST', 'expo/choose', { item: knot.id })).body.status).toBe('place');
   expect((await api(f2, 'POST', 'expo/choose', { item: weave.id })).body).toMatchObject({ status: 'waitlist', position: 1 });
 
-  // the place frees up, but the first waiting holds a place at that time: they're skipped, and keep their turn
+  // the place frees up, but the first waiting holds a place at that time: they're skipped, and keep their place in line
   await flushQueue(request);
   await clearMail(request);
   expect((await api(s3, 'DELETE', 'expo/choose', { item: weave.id })).body).toEqual({ removed: true });
   expect(entry(await my(f2), 'Weaving')).toMatchObject({ mine: 'waitlist', position: 1 });
-  // a new chooser doesn't take the free place from them: they wait behind
-  expect((await api(w, 'POST', 'expo/choose', { item: weave.id })).body).toMatchObject({ status: 'waitlist', position: 2 });
+  // a new chooser joins the line behind them and, able to take it, gets the free place: one email, the reserved one
+  expect((await api(w, 'POST', 'expo/choose', { item: weave.id })).body).toMatchObject({ status: 'place', position: null });
+  expect(entry(await my(f2), 'Weaving')).toMatchObject({ mine: 'waitlist', position: 1 });
+  await waitForMail(request, (x) => PLACE_MAIL.reserved.test(x.subject) && x.subject.includes('Weaving') && x.to.includes(waiting + '@'));
+  await flushQueue(request);
+  expect((await mail(request)).filter((x) => x.subject.includes('Weaving') && x.to.includes(waiting + '@')).map((x) => x.subject)).toHaveLength(1);
 
-  // their clashing place goes: the place is theirs, and they're told
+  // the place frees up again while they still clash: it stays free; their clashing place goes: the place is theirs, and they're told
+  expect((await api(w, 'DELETE', 'expo/choose', { item: weave.id })).body).toEqual({ removed: true });
+  expect(entry(await my(f2), 'Weaving')).toMatchObject({ mine: 'waitlist', position: 1 });
   expect((await api(f2, 'DELETE', 'expo/choose', { item: knot.id })).body).toEqual({ removed: true });
   expect(entry(await my(f2), 'Weaving')).toMatchObject({ mine: 'place', position: null });
-  expect(entry(await my(w), 'Weaving')).toMatchObject({ mine: 'waitlist', position: 1 });
   await flushQueue(request);
   expect((await waitForMail(request, (x) => PLACE_MAIL.promoted.test(x.subject) && x.to.includes('faculty2@'))).message).toContain('Weaving');
 
   // a new time for the item: someone skipped for a clash at the old time is promoted
-  expect((await api(w, 'POST', 'expo/choose', { item: knot.id })).body.status).toBe('place'); // now they clash with Weaving
+  expect((await api(w, 'POST', 'expo/choose', { item: knot.id })).body.status).toBe('place');
+  expect((await api(w, 'POST', 'expo/choose', { item: weave.id })).body).toMatchObject({ status: 'waitlist', position: 1 });
   expect((await api(f2, 'DELETE', 'expo/choose', { item: weave.id })).body).toEqual({ removed: true });
-  expect(entry(await my(w), 'Weaving')).toMatchObject({ mine: 'waitlist', position: 1 });
+  expect(entry(await my(w), 'Weaving')).toMatchObject({ mine: 'waitlist', position: 1 }); // skipped: they hold Knotting then
   await flushQueue(request);
   await clearMail(request);
   const mv = await request.post(E2E + 'expo-entry?' + new URLSearchParams({ id: String(weave.entry), start: '11:30', end: '12:00' }));
