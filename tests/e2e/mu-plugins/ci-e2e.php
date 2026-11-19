@@ -539,6 +539,50 @@ add_action(
 				},
 			]
 		);
+		// Give an organization a logo chosen from the Media Library (no cic_expo_logo marker): ?org=<name>. Returns its id.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-unmarked-thumb',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$org = get_page_by_title( (string) $r['org'], OBJECT, 'ci_org' ); // phpcs:ignore WordPress.WP.DeprecatedFunctions
+					if ( ! $org ) {
+						return new WP_Error( 'e2e_no_org', 'No such organization.', [ 'status' => 404 ] );
+					}
+					$att = wp_insert_attachment(
+						[
+							'post_title'     => 'Staff pick',
+							'post_mime_type' => 'image/png',
+							'post_status'    => 'inherit',
+						],
+						'',
+						0
+					);
+					update_post_meta( $org->ID, '_thumbnail_id', $att );
+					return new WP_REST_Response( [ 'id' => (int) $att ] );
+				},
+			]
+		);
+		// What an organization's logo is now, and whether an attachment still exists: ?org=<name>&att=<id>
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-thumb',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$org = get_page_by_title( (string) $r['org'], OBJECT, 'ci_org' ); // phpcs:ignore WordPress.WP.DeprecatedFunctions
+					return new WP_REST_Response(
+						[
+							'thumb'  => $org ? (int) get_post_meta( $org->ID, '_thumbnail_id', true ) : 0,
+							'exists' => (bool) get_post( (int) $r['att'] ),
+						]
+					);
+				},
+			]
+		);
 		// A staff action on a Table Registration (until the Expo admin screens exist): ?rid=<id>&action=<action>&note=<text>
 		register_rest_route(
 			'ci-e2e/v1',

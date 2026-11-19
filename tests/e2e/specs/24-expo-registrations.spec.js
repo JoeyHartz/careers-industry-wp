@@ -2,7 +2,6 @@
 // registration per Expo, a limited Sponsorship Package can't be oversold, and only an organization's active members
 // see its registration. Serial: later tests rely on the registrations earlier ones make.
 const { test, expect } = require('@playwright/test');
-const { execFileSync } = require('child_process');
 const { login, waitForMail, clearMail } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
@@ -189,20 +188,16 @@ async function postLogo(page, name, type, bytes) {
   return { status: r.status(), body: await r.json().catch(() => null) };
 }
 
-/** Run PHP in the e2e site (WP-CLI), for state no route sets. */
-function wpEval(php) {
-  return execFileSync('docker', ['compose', '-f', 'tests/e2e/docker-compose.yml', 'run', '--rm', '-T', 'cli', 'wp', 'eval', php], { encoding: 'utf8' }).trim();
-}
-
 test.describe('logo', () => {
-  test("a logo chosen from the Media Library is never deleted when replaced", async ({ browser }) => {
+  test('a logo chosen from the Media Library is never deleted when replaced', async ({ browser, request }) => {
     const page = await signedIn(browser, 'employer2');
-    const org = (await api(page, 'GET', 'expo/me')).body.org.id;
-    const staff = wpEval(`$a = wp_insert_attachment( [ 'post_title' => 'Staff pick', 'post_mime_type' => 'image/png', 'post_status' => 'inherit' ], '', 0 ); update_post_meta( ${org}, '_thumbnail_id', $a ); echo $a;`);
+    const staff = (await (await request.post('/wp-json/ci-e2e/v1/expo-unmarked-thumb?org=Acme%20Labs')).json()).id;
+    expect(staff).toBeGreaterThan(0);
     const up = await postLogo(page, 'logo.png', 'image/png', Buffer.from(PNG_B64, 'base64'));
     expect(up.status).toBe(200);
-    expect(wpEval(`echo get_post( ${staff} ) ? 'kept' : 'gone';`)).toBe('kept');
-    expect(wpEval(`echo get_post_meta( ${org}, '_thumbnail_id', true ) != ${staff} ? 'replaced' : 'same';`)).toBe('replaced');
+    const st = await (await request.get('/wp-json/ci-e2e/v1/expo-thumb?org=Acme%20Labs&att=' + staff)).json();
+    expect(st.exists).toBe(true);
+    expect(st.thumb).not.toBe(staff);
   });
 
   test('a member uploads a real image; anything else is refused', async ({ browser }) => {
