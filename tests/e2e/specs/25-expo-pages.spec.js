@@ -88,7 +88,14 @@ test('a partner registers a table through the form and sees it pending', async (
   await box.locator('[type=submit]').click();
   await expect(box.locator('#expo-f-looking .err')).not.toBeEmpty();
   expect(await thumb()).toBe(before);
-  await box.locator('#expo-logo').setInputFiles(logo); // the file box is drawn again empty
+  // the chosen logo survives the form being drawn again, and can be taken off
+  await expect(box.locator('.expo-logo-chosen')).toContainText('Logo chosen: beta.png');
+  await box.locator('[data-action="expo-rep-add"]').click();
+  await expect(box.locator('.expo-logo-chosen')).toContainText('beta.png');
+  await box.locator('[data-action="expo-logo-clear"]').click();
+  await expect(box.locator('.expo-logo-chosen')).toHaveCount(0);
+  await box.locator('#expo-logo').setInputFiles(logo);
+  await expect(box.locator('.expo-logo-chosen')).toContainText('beta.png');
   await box.locator('#expo-looking').fill('Graphic design interns for the summer');
   await expect(box.locator('.expo-count')).toHaveText('37/400');
   await box.locator('input[name="disciplines"][value="gd"]').check();
@@ -105,6 +112,26 @@ test('a partner registers a table through the form and sees it pending', async (
   // not confirmed yet, so not an Exhibitor, and no table labels for it
   await expect(page.locator('[data-ci-sec="expo.exhibitors"]')).not.toContainText('Beta Co');
   await expect(page.locator('.expo-tbl')).toHaveCount(0);
+  expect(errs).toEqual([]);
+});
+
+test('a partner withdraws a pending registration on the page and registers again', async ({ page }) => {
+  const errs = watchErrors(page);
+  await login(page, 'employer4');
+  await page.goto(LINK);
+  const box = page.locator('.expo-reg');
+  await expect(box.locator('.expo-sum .expo-chip').first()).toHaveText('Pending');
+  page.once('dialog', (d) => d.accept());
+  await box.locator('[data-action="expo-withdraw"]').click();
+  await expect(box.locator('.expo-sum .expo-chip').first()).toHaveText('Withdrawn');
+  await expect(box.locator('[data-action="expo-withdraw"], [data-action="expo-edit"]')).toHaveCount(0);
+  await box.locator('[data-action="expo-again"]').click();
+  await expect(box.locator('#expo-looking')).toHaveValue('Graphic design interns for the summer');
+  await expect(box.locator('[type=submit]')).toHaveText(/Register our table/);
+  await box.locator('[type=submit]').click();
+  await expect(box.locator('.expo-sum .expo-chip').first()).toHaveText('Pending');
+  await expect(box.locator('.expo-saved')).toContainText('we got your registration');
+  await expect(box.locator('[data-action="expo-withdraw"]')).toHaveCount(1);
   expect(errs).toEqual([]);
 });
 
@@ -161,4 +188,58 @@ test('waiting for approval: an alum without employer status sees no panel, a par
     await pend('alum2', false);
     await pend('employer5', false);
   }
+});
+
+test('once the Expo is over, partners change nothing, the page lists no Exhibitors, and staff see it read-only', async ({ browser, request }) => {
+  const end = (on) => request.post('/wp-json/ci-e2e/v1/expo-end?id=' + PK.id + '&on=' + (on ? 1 : 0));
+  expect((await end(true)).ok()).toBeTruthy();
+  try {
+    // Beta Co's registration is pending: shown, but with no Edit or Withdraw
+    const page = await (await browser.newContext()).newPage();
+    const errs = watchErrors(page);
+    await login(page, 'employer4');
+    await page.goto(LINK);
+    const box = page.locator('.expo-reg');
+    await expect(box.locator('.expo-sum .expo-chip').first()).toHaveText('Pending');
+    await expect(box.locator('[data-action="expo-edit"], [data-action="expo-withdraw"], [data-action="expo-again"]')).toHaveCount(0);
+    await expect(page.locator('.expo-ex')).toHaveCount(0);
+    await expect(page.locator('.expo-pkg')).toHaveCount(0);
+    expect((await api(page, 'GET', 'expo/me')).body.reg).toMatchObject({ status: 'pending', can_edit: false, can_withdraw: false });
+    const p = await api(page, 'PATCH', 'expo/registration', { looking: 'Too late' });
+    expect(p.status).toBe(409);
+    expect(p.body.code).toBe('cic_expo_locked');
+    const w = await api(page, 'POST', 'expo/registration/withdraw');
+    expect(w.status).toBe(409);
+    expect(w.body.code).toBe('cic_expo_over');
+    expect((await (await request.get(REST + 'expo')).json()).exhibitors).toEqual([]);
+    expect(errs).toEqual([]);
+    await page.context().close();
+
+    // Gamma Studio never registered: nothing to register for, and a registration is refused
+    const other = await (await browser.newContext()).newPage();
+    await login(other, 'employer5');
+    const me = other.waitForResponse((r) => r.url().includes('/expo/me'));
+    await other.goto(LINK);
+    await me;
+    await expect(other.locator('.expo-reg')).toHaveCount(0);
+    const c = await api(other, 'POST', 'expo/registration', { package_id: PK.table, looking: 'Late', reps: [{ name: 'G', email: 'employer5@gamma-e2e.example' }] });
+    expect(c.status).toBe(409);
+    expect(c.body.code).toBe('cic_expo_closed');
+    await other.context().close();
+
+    // staff: the Expo is read-only, with no status changes offered
+    const admin = await (await browser.newContext()).newPage();
+    await login(admin, 'admin');
+    await admin.goto('/wp-admin/admin.php?page=cic-events&tab=expo&expo=' + PK.id);
+    await expect(admin.locator('#expo-over')).toBeVisible();
+    await expect(admin.locator('#expo-regs')).toContainText('Beta Co');
+    await expect(admin.locator('#expo-regs form.cic-expo-act:has(input[name=act])')).toHaveCount(0);
+    await admin.context().close();
+  } finally {
+    expect((await end(false)).ok()).toBeTruthy();
+  }
+  const page = await (await browser.newContext()).newPage();
+  await login(page, 'employer4');
+  expect((await api(page, 'GET', 'expo/me')).body.reg).toMatchObject({ can_edit: true, can_withdraw: true });
+  await page.context().close();
 });

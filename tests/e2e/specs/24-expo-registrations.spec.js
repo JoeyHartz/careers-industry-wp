@@ -114,6 +114,27 @@ test.describe('REST', () => {
     expect(s.body.data.fields.package_id).toBeTruthy();
   });
 
+  test('an alum whose employer status is revoked loses the registration, though still linked to the organization', async ({ browser, request }) => {
+    const set = async (status) => (await (await request.post('/wp-json/ci-e2e/v1/expo-alum-employer?login=alum2&to=employer2&status=' + status)).json()).alum_employer;
+    try {
+      expect(await set('approved')).toBe(true);
+      const page = await signedIn(browser, 'alum2');
+      const m = await api(page, 'GET', 'expo/me');
+      expect(m.body.can).toBe('');
+      expect(m.body.reg).toMatchObject({ status: 'pending', can_edit: true });
+      expect(await set('revoked')).toBe(false);
+      expect((await api(page, 'GET', 'expo/me')).body).toMatchObject({ can: 'not_partner', org: null, reg: null });
+      const p = await api(page, 'PATCH', 'expo/registration', { looking: 'x' });
+      expect(p.status).toBe(403);
+      expect(p.body.code).toBe('cic_expo_not_partner');
+      expect((await api(page, 'POST', 'expo/registration/withdraw')).status).toBe(403);
+    } finally {
+      await set('off');
+    }
+    const still = await api(await signedIn(browser, 'employer2'), 'GET', 'expo/me');
+    expect(still.body.reg).toMatchObject({ status: 'pending', looking: 'Interaction designers' });
+  });
+
   test('a member removed from the organization loses the registration', async ({ browser, request }) => {
     expect((await request.post('/wp-json/ci-e2e/v1/expo-unlink?login=employer3')).ok()).toBeTruthy();
     const page = await signedIn(browser, 'employer3'); // removing someone signs them out everywhere
@@ -143,6 +164,18 @@ test.describe('REST', () => {
     expect((await api(owner, 'POST', 'expo/registration/withdraw')).status).toBe(409); // already withdrawn
   });
 
+  test('a pending registration may change its package', async ({ browser, request }) => {
+    const page = await signedIn(browser, 'employer2');
+    const to = await api(page, 'PATCH', 'expo/registration', { package_id: PK.sponsor });
+    expect(to.status).toBe(200);
+    expect(to.body.reg.package.name).toBe('Sponsor');
+    expect((await (await request.get(REST + 'expo')).json()).packages.find((p) => p.name === 'Sponsor').left).toBe(0);
+    const back = await api(page, 'PATCH', 'expo/registration', { package_id: PK.table });
+    expect(back.status).toBe(200);
+    expect(back.body.reg.package.name).toBe('Table');
+    expect((await (await request.get(REST + 'expo')).json()).packages.find((p) => p.name === 'Sponsor').left).toBe(1);
+  });
+
   test("staff can't reopen a registration whose package has sold out again", async ({ browser, request }) => {
     const other = await signedIn(browser, sponsorOwner === 'employer4' ? 'employer5' : 'employer4');
     const email = sponsorOwner === 'employer4' ? 'employer5@gamma-e2e.example' : 'employer4@beta-e2e.example';
@@ -152,6 +185,22 @@ test.describe('REST', () => {
     expect((await r.json()).code).toBe('cic_expo_sold_out');
     const ex = await (await request.get(REST + 'expo')).json();
     expect(ex.packages.find((p) => p.name === 'Sponsor').left).toBe(0); // still one of one, not two
+  });
+
+  test('a withdrawn organization registers again: pending, with a fresh receipt', async ({ browser, request }) => {
+    const owner = await signedIn(browser, sponsorOwner);
+    const email = sponsorOwner === 'employer4' ? 'employer4@beta-e2e.example' : 'employer5@gamma-e2e.example';
+    await clearMail(request);
+    const r = await api(owner, 'POST', 'expo/registration', { package_id: PK.table, looking: 'Back again', reps: [{ name: 'Second Try', email }] });
+    expect(r.status).toBe(201);
+    expect(r.body.reg).toMatchObject({ id: withdrawnId, status: 'pending', pay: 'none', tbl: '', note: '', looking: 'Back again', package: { name: 'Table' }, can_edit: true, can_withdraw: true });
+    expect(r.body.reg.reps.map((x) => x.name)).toEqual(['Second Try']);
+    const m = await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: we got your table registration');
+    expect(m.to).toContain(email);
+    await waitForMail(request, (x) => / registered for a table$/.test(x.subject));
+    expect((await api(owner, 'POST', 'expo/registration', form(PK.table, email))).status).toBe(409); // once is enough
+    // withdrawn again, so the staff screens below see what they expect
+    expect((await api(owner, 'POST', 'expo/registration/withdraw')).body.reg.status).toBe('withdrawn');
   });
 
   test("after staff decline, the organization can't change its registration", async ({ browser, request }) => {
@@ -166,7 +215,11 @@ test.describe('REST', () => {
     expect(p.status).toBe(409);
     expect(p.body.code).toBe('cic_expo_locked');
     const again = await api(page, 'GET', 'expo/me');
-    expect(again.body.reg).toMatchObject({ status: 'declined', can_edit: false, note: 'We are full this year.', looking: 'Interaction designers' });
+    expect(again.body.reg).toMatchObject({ status: 'declined', can_edit: false, can_withdraw: false, note: 'We are full this year.', looking: 'Interaction designers' });
+    // a declined registration isn't made again by the partner: staff reopen it
+    const re = await api(page, 'POST', 'expo/registration', form(PK.table, 'employer2@acme-e2e.example'));
+    expect(re.status).toBe(409);
+    expect(re.body.code).toBe('cic_expo_exists');
   });
 
   test('signed-out callers get nothing personal', async ({ request }) => {
@@ -353,6 +406,14 @@ test.describe('staff screens', () => {
     expect(text).not.toContain('acme-e2e.example');
     const member = await signedIn(browser, 'employer2');
     expect((await api(member, 'GET', 'expo/me')).body.tables_visible).toBe(true);
+
+    // confirmed: the package is staff's to change now; the other fields still change
+    const pk = await api(member, 'PATCH', 'expo/registration', { package_id: PK.sponsor });
+    expect(pk.status).toBe(400);
+    expect(pk.body.data.fields.package_id).toBe('To change your package, contact us.');
+    const ok = await api(member, 'PATCH', 'expo/registration', { package_id: PK.table, looking: 'Interaction designers' });
+    expect(ok.status).toBe(200);
+    expect(ok.body.reg).toMatchObject({ status: 'confirmed', package: { name: 'Table' } });
   });
 
   test('staff mark Acme Labs invoiced, then paid, and give it table A4', async ({ request }) => {

@@ -14,7 +14,7 @@ async function nonceFor(page) {
 
 test.describe('who can reach which route', () => {
   // routes anyone may call (each still validates what it's sent)
-  const PUBLIC = new Set(['/ci/v1', '/ci/v1/jobs', '/ci/v1/events', '/ci/v1/advising', '/ci/v1/advising/request', '/ci/v1/inquiry', '/ci/v1/auth/invite', '/ci/v1/reviews/(?P<slug>[a-z0-9-]+)', '/ci/v1/reviews/(?P<id>[a-f0-9]{32})/reviewers']); // the last two: a Review Event's public details, and Reviewer sign-up without an account
+  const PUBLIC = new Set(['/ci/v1', '/ci/v1/jobs', '/ci/v1/events', '/ci/v1/advising', '/ci/v1/advising/request', '/ci/v1/inquiry', '/ci/v1/auth/invite', '/ci/v1/reviews/(?P<slug>[a-z0-9-]+)', '/ci/v1/reviews/(?P<id>[a-f0-9]{32})/reviewers', '/ci/v1/expo']); // the last three: a Review Event's public details, Reviewer sign-up without an account, and the Expo's public details
   const isPublic = (r) => PUBLIC.has(r) || r.startsWith('/ci/v1/auth/');
 
   test('anonymous visitors are refused everywhere but the public routes', async ({ request }) => {

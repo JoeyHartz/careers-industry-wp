@@ -4,7 +4,7 @@
 # shard 3 is every other spec, so a new spec is always run. Usage: bash tests/e2e/shard.sh 1|2|3
 set -euo pipefail
 cd "$(dirname "$0")/specs"
-ONE="07-accessibility 01-public 08-security 13-features-in-blocks 21-motion 16-privacy 18-layout"
+ONE="07-accessibility 01-public 08-security 13-features-in-blocks 21-motion 16-privacy 18-layout 25-expo-pages"
 TWO="15-convert 02-snapshots 03-forms 04-accounts 05-permissions 06-admin 09-editing 10-emails 11-admin-workflow 12-blocks 14-site-parts 17-scripts 19-features 20-patterns"
 all() { for f in *.spec.js; do echo "${f%.spec.js}"; done; }
 pick() { for s in $1; do [ -f "$s.spec.js" ] || { echo "No spec $s (update tests/e2e/shard.sh)" >&2; exit 1; }; echo "$s"; done; }
