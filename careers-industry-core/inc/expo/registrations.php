@@ -234,7 +234,10 @@ function cic_expo_reg_update( int $rid, int $uid, array $in ) {
 		$reg['expo_id'],
 		function () use ( $rid, $in ) {
 			global $wpdb;
-			$was  = cic_expo_reg_get( $rid );
+			$was = cic_expo_reg_get( $rid );
+			if ( ! $was ) {
+				return new WP_Error( 'cic_expo_none', 'No such registration.', [ 'status' => 404 ] );
+			}
 			$expo = cic_expo_get( $was['expo_id'] );
 			if ( ! in_array( $was['status'], CIC_EXPO_EDITABLE, true ) || ! $expo || time() > $expo['end_ts'] ) {
 				return new WP_Error( 'cic_expo_locked', 'This registration can’t be changed now.', [ 'status' => 409 ] );
@@ -281,10 +284,21 @@ function cic_expo_reg_act( int $rid, string $action, bool $staff, string $note =
 		$reg['expo_id'],
 		function () use ( $rid, $action, $staff, $note ) {
 			global $wpdb;
-			$was  = cic_expo_reg_get( $rid );
+			$was = cic_expo_reg_get( $rid );
+			if ( ! $was ) {
+				return new WP_Error( 'cic_expo_none', 'No such registration.', [ 'status' => 404 ] );
+			}
 			$next = cic_expo_reg_next( $was['status'], $action, $staff );
 			if ( null === $next ) {
 				return new WP_Error( 'cic_expo_bad_move', 'That can’t be done to this registration now.', [ 'status' => 409 ] );
+			}
+			if ( cic_expo_counts_toward_limit( $next ) && ! cic_expo_counts_toward_limit( $was['status'] ) ) {
+				// back to holding a place (reopen): only if its package still has one
+				$qty   = (int) ( $was['package']['qty'] ?? 0 );
+				$taken = (int) ( cic_expo_taken( $was['expo_id'] )[ $was['package_id'] ] ?? 0 );
+				if ( $qty > 0 && $taken >= $qty ) {
+					return new WP_Error( 'cic_expo_sold_out', 'Its Sponsorship Package is sold out, so it can’t be reopened.', [ 'status' => 409 ] );
+				}
 			}
 			$set = [
 				'status'  => $next,
@@ -337,6 +351,9 @@ function cic_expo_reg_set_pay( int $rid, string $pay ): bool {
 		function () use ( $rid, $pay ) {
 			global $wpdb;
 			$was = cic_expo_reg_get( $rid );
+			if ( ! $was ) {
+				return new WP_Error( 'cic_expo_none', 'No such registration.', [ 'status' => 404 ] );
+			}
 			if ( $was['pay'] === $pay ) {
 				return false;
 			}

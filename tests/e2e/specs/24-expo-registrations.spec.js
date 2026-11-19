@@ -68,6 +68,9 @@ test.describe('storage', () => {
 });
 
 test.describe('REST', () => {
+  let sponsorOwner = '';
+  let withdrawnId = 0;
+
   test('anyone sees the Expo and its packages, and no people', async ({ request }) => {
     const r = await request.get(REST + 'expo');
     expect(r.status()).toBe(200);
@@ -125,15 +128,30 @@ test.describe('REST', () => {
     const owner = await (async () => {
       for (const who of ['employer4', 'employer5']) {
         const p = await signedIn(browser, who);
-        if ((await api(p, 'GET', 'expo/me')).body.reg) return p;
+        if ((await api(p, 'GET', 'expo/me')).body.reg) {
+          sponsorOwner = who;
+          return p;
+        }
       }
     })();
     const w = await api(owner, 'POST', 'expo/registration/withdraw');
     expect(w.status).toBe(200);
+    withdrawnId = w.body.reg.id;
     expect(w.body.reg).toMatchObject({ status: 'withdrawn', can_edit: false });
     const ex = await (await request.get(REST + 'expo')).json();
     expect(ex.packages.find((p) => p.name === 'Sponsor').left).toBe(1);
     expect((await api(owner, 'POST', 'expo/registration/withdraw')).status).toBe(409); // already withdrawn
+  });
+
+  test("staff can't reopen a registration whose package has sold out again", async ({ browser, request }) => {
+    const other = await signedIn(browser, sponsorOwner === 'employer4' ? 'employer5' : 'employer4');
+    const email = sponsorOwner === 'employer4' ? 'employer5@gamma-e2e.example' : 'employer4@beta-e2e.example';
+    expect((await api(other, 'POST', 'expo/registration', form(PK.sponsor, email))).status).toBe(201);
+    const r = await request.post('/wp-json/ci-e2e/v1/expo-act?rid=' + withdrawnId + '&action=reopen');
+    expect(r.status()).toBe(409);
+    expect((await r.json()).code).toBe('cic_expo_sold_out');
+    const ex = await (await request.get(REST + 'expo')).json();
+    expect(ex.packages.find((p) => p.name === 'Sponsor').left).toBe(0); // still one of one, not two
   });
 
   test("after staff decline, the organization can't change its registration", async ({ browser, request }) => {
