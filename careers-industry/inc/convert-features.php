@@ -191,6 +191,10 @@ function ci_feature_list() {
 		[ 'expo.attendees', 'Attending students', 'Attending students who share their information, for confirmed Exhibitors, attending faculty and alumni, and staff.' ],
 		[ 'expo.menu', 'Expo menu', 'Links to the Expo’s pages, with the current one marked.' ],
 		[ 'expo.rep', 'Representative’s table', 'What a Representative’s own link shows: their table and the Expo’s details.' ],
+		[ 'expo.program', 'Program', 'The Expo’s Workshops, Talks and Panels; people taking part see times and add them to My Expo.' ],
+		[ 'expo.my', 'My Expo', 'The viewer’s own day at the Expo, in time order, with a calendar file.' ],
+		[ 'expo.pitch', 'Program Pitch', 'Partners with a table, and alumni, pitch a Workshop or Talk and follow their pitches.' ],
+		[ 'expo.panel', 'Panel invitations', 'A Panelist answers their invitation, from its email link or signed in.' ],
 	];
 	foreach ( CI_EVENT_VIEWS as $v => $name ) {
 		$f[] = [ $v . '.next', 'Next event: ' . $name, 'The next ' . strtolower( $name ) . ' date.' ];

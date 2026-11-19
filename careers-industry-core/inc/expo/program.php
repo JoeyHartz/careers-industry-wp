@@ -561,7 +561,7 @@ function cic_expo_person_org( array $p ): string {
 	][ (string) cic_expo_kind( $uid ) ] ?? '';
 }
 
-/** The public Program of an Expo: published items with their shown people, and never a time, a Space or an email. */
+/** The public Program of an Expo: published items with their shown people and a Workshop's places left, and never a time, a Space or an email. */
 function cic_expo_program_front( int $expo_id ): array {
 	global $wpdb;
 	$items = cic_expo_items( $expo_id, true );
@@ -598,6 +598,9 @@ function cic_expo_program_front( int $expo_id ): array {
 			'audience' => $it['audience'],
 			'image'    => $it['image_id'] ? (string) wp_get_attachment_image_url( $it['image_id'], 'medium' ) : '',
 			'people'   => $people[ $it['id'] ] ?? [],
+			// a Workshop with places: how many, and how many are left (like a package's), so the button says what choosing does
+			'capacity' => 'workshop' === $it['format'] ? $it['capacity'] : 0,
+			'left'     => 'workshop' === $it['format'] && $it['capacity'] > 0 && function_exists( 'cic_expo_places_taken' ) ? max( 0, $it['capacity'] - cic_expo_places_taken( $it['id'] ) ) : null,
 		];
 	}
 	return $out;
@@ -838,6 +841,21 @@ function cic_expo_invite_link( array $person, string $action ): string {
 		$url
 	);
 }
+
+/*
+ * The link's signature is ?s=, which WordPress reads as a search: without this, the Expo page it opens would be a
+ * search with no results (a 404). Only a link with all three of panel, do and s loses the search.
+ */
+add_filter(
+	'request',
+	function ( $qv ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only reads whether the link's parameters are there
+		if ( ! is_admin() && isset( $qv['s'], $_GET['panel'], $_GET['do'], $_GET['s'] ) ) {
+			unset( $qv['s'] );
+		}
+		return $qv;
+	}
+);
 
 /**
  * The invitation a signed link is for, or null: the same answer for a wrong signature, a wrong answer, someone no

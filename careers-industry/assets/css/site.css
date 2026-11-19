@@ -787,4 +787,29 @@ i, em { font-style: italic; }
 .expo-menu ul { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .expo-menu .chip { display: inline-flex; align-items: center; text-decoration: none; }
 .expo-menu .chip[aria-current="page"] { background: var(--ink); color: var(--paper); }
+/* Phase 3: the Program, My Expo, Program Pitch and Panel invitations */
+.expo-pg-box, .expo-my-box, .expo-pi-box, .expo-pn-box { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+.expo-pg-box > p, .expo-my-box > p, .expo-pi-box > p, .expo-pn-box > p { margin: 0; }
+.expo-pg-box .expo-filter { margin: 0; }
+.expo-pg-grid { align-self: stretch; }
+.expo-item { gap: var(--space-2); }
+.expo-item p { margin: 0; }
+.expo-item-img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--radius-sm); }
+.expo-item-t { font: 700 19px/1.25 var(--sans); color: var(--ink); overflow-wrap: anywhere; }
+.expo-item-when { color: var(--ink); }
+.expo-item-d, .expo-item-people { overflow-wrap: anywhere; }
+.expo-item .expo-acts { margin-top: auto; }
+.expo-fmt { background: var(--paper-2); border-color: var(--rule); color: var(--ink); }
+.expo-mine { background: var(--navy); border-color: var(--navy); color: var(--on-navy); }
+.expo-wait { background: var(--tint); border-color: var(--tint); color: var(--on-bright); }
+.expo-day { list-style: none; margin: 0; padding: 0; align-self: stretch; max-width: var(--measure); border-top: 1px solid var(--rule); }
+.expo-day-e { display: grid; grid-template-columns: minmax(150px, auto) 1fr auto; gap: var(--space-2) var(--space-4); align-items: baseline; padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); }
+.expo-day-t { font: 700 15px/1.3 var(--sans); color: var(--ink); white-space: nowrap; }
+.expo-day-w { display: flex; flex-direction: column; gap: var(--space-1); overflow-wrap: anywhere; }
+.expo-day-a { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.expo-pitches, .expo-invites { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); align-self: stretch; }
+.expo-pst-approved { background: var(--navy); border-color: var(--navy); color: var(--on-navy); }
+.expo-pst-changes, .expo-pst-submitted { background: var(--tint); border-color: var(--tint); color: var(--on-bright); }
+.expo-invite p { margin: 0; }
+@media (max-width: 600px) { .expo-day-e { grid-template-columns: 1fr; } .expo-day-a { justify-content: flex-start; } }
 @media (max-width: 600px) { .expo-date { font-size: 26px; } .expo-sum { padding: var(--space-3) var(--space-4); } }

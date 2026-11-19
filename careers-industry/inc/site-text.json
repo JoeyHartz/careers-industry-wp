@@ -234,6 +234,22 @@
    "Representative’s table"
   ],
   [
+   "expo.program",
+   "Program"
+  ],
+  [
+   "expo.my",
+   "My Expo"
+  ],
+  [
+   "expo.pitch",
+   "Program Pitch"
+  ],
+  [
+   "expo.panel",
+   "Panel invitations"
+  ],
+  [
    "employers.head",
    "Page heading"
   ],
@@ -494,6 +510,18 @@
   ],
   "expo.rep": [
    "Illinois Design Expo|Representative ›"
+  ],
+  "expo.program": [
+   "Illinois Design Expo|Program ›"
+  ],
+  "expo.my": [
+   "Illinois Design Expo|My Expo ›"
+  ],
+  "expo.pitch": [
+   "Illinois Design Expo|Program Pitch ›"
+  ],
+  "expo.panel": [
+   "Illinois Design Expo|Panel invitations ›"
   ],
   "employers.head": [
    "Employers|Page label",
@@ -3316,6 +3344,350 @@
    "d": "Create an account"
   },
   {
+   "k": "Illinois Design Expo|Program › Format, workshop",
+   "d": "Workshop"
+  },
+  {
+   "k": "Illinois Design Expo|Program › Format, talk",
+   "d": "Talk"
+  },
+  {
+   "k": "Illinois Design Expo|Program › Format, panel",
+   "d": "Panel"
+  },
+  {
+   "k": "Illinois Design Expo|Program › State, panelist",
+   "d": "You’re a Panelist"
+  },
+  {
+   "k": "Illinois Design Expo|Program › State, presenting",
+   "d": "You’re presenting"
+  },
+  {
+   "k": "Illinois Design Expo|Program › State, added",
+   "d": "Added"
+  },
+  {
+   "k": "Illinois Design Expo|Program › State, place",
+   "d": "Your place"
+  },
+  {
+   "k": "Illinois Design Expo|Program › State, waitlist",
+   "d": "Waitlist"
+  },
+  {
+   "k": "Illinois Design Expo|Program › Sign in",
+   "d": "Sign in to add this to your day"
+  },
+  {
+   "k": "Illinois Design Expo|Program › Remove button",
+   "d": "Remove from My Expo"
+  },
+  {
+   "k": "Illinois Design Expo|Program › Add button",
+   "d": "Add to My Expo"
+  },
+  {
+   "k": "Illinois Design Expo|Program › Waitlist button",
+   "d": "Join the waitlist"
+  },
+  {
+   "k": "Illinois Design Expo|Program › Reserve button",
+   "d": "Reserve a place"
+  },
+  {
+   "k": "Illinois Design Expo|Program › Moderator",
+   "d": "moderator"
+  },
+  {
+   "k": "Illinois Design Expo|Program › No time",
+   "d": "Time to be announced"
+  },
+  {
+   "k": "Illinois Design Expo|Program › Audience",
+   "d": "For:"
+  },
+  {
+   "k": "Illinois Design Expo|Program › Filter, workshops",
+   "d": "Workshops"
+  },
+  {
+   "k": "Illinois Design Expo|Program › Filter, talks",
+   "d": "Talks"
+  },
+  {
+   "k": "Illinois Design Expo|Program › Filter, panels",
+   "d": "Panels"
+  },
+  {
+   "k": "Illinois Design Expo|Program › Filter label",
+   "d": "Filter by format"
+  },
+  {
+   "k": "Illinois Design Expo|Program › Filter, all",
+   "d": "All"
+  },
+  {
+   "k": "Illinois Design Expo|Program › Sign up first",
+   "d": "Sign up for the Expo to add Workshops, Talks and Panels to My Expo."
+  },
+  {
+   "k": "Illinois Design Expo|Program › Eyebrow",
+   "d": "Program"
+  },
+  {
+   "k": "Illinois Design Expo|Program › Heading",
+   "d": "Workshops, talks and <i>panels</i>"
+  },
+  {
+   "k": "Illinois Design Expo|My Expo › State, added",
+   "d": "Added"
+  },
+  {
+   "k": "Illinois Design Expo|My Expo › State, place",
+   "d": "Your place"
+  },
+  {
+   "k": "Illinois Design Expo|My Expo › State, waitlist",
+   "d": "Waitlist"
+  },
+  {
+   "k": "Illinois Design Expo|My Expo › State, panelist",
+   "d": "Panelist"
+  },
+  {
+   "k": "Illinois Design Expo|My Expo › State, presenting",
+   "d": "Presenting"
+  },
+  {
+   "k": "Illinois Design Expo|My Expo › State, reviewing",
+   "d": "Reviewing"
+  },
+  {
+   "k": "Illinois Design Expo|My Expo › State, table",
+   "d": "Your table"
+  },
+  {
+   "k": "Illinois Design Expo|My Expo › Empty",
+   "d": "Nothing on your day yet."
+  },
+  {
+   "k": "Illinois Design Expo|My Expo › No time",
+   "d": "Time to be announced"
+  },
+  {
+   "k": "Illinois Design Expo|My Expo › Remove button",
+   "d": "Remove"
+  },
+  {
+   "k": "Illinois Design Expo|My Expo › Calendar button",
+   "d": "Add to calendar"
+  },
+  {
+   "k": "Illinois Design Expo|My Expo › Loading",
+   "d": "Loading…"
+  },
+  {
+   "k": "Illinois Design Expo|My Expo › Representative heading",
+   "d": "Your day at"
+  },
+  {
+   "k": "Illinois Design Expo|My Expo › Signed out",
+   "d": "Sign in to see your day at the Expo"
+  },
+  {
+   "k": "Illinois Design Expo|My Expo › Sign in button",
+   "d": "Sign in"
+  },
+  {
+   "k": "Illinois Design Expo|My Expo › Load failed",
+   "d": "Your day couldn’t be loaded. Reload to try again."
+  },
+  {
+   "k": "Illinois Design Expo|My Expo › Not taking part",
+   "d": "My Expo is for people taking part in the Expo: sign up to attend, or register your organization’s table."
+  },
+  {
+   "k": "Illinois Design Expo|My Expo › Eyebrow",
+   "d": "My Expo"
+  },
+  {
+   "k": "Illinois Design Expo|My Expo › Heading",
+   "d": "Your <i>day</i>"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Length, choose",
+   "d": "Choose…"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Minutes",
+   "d": "minutes"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Co-presenter name",
+   "d": "Name"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Co-presenter email",
+   "d": "Email"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Remove co-presenter",
+   "d": "Remove"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Alumni note",
+   "d": "Pitching signs you up to attend the Expo."
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Change heading",
+   "d": "Change your pitch and send it again"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Format",
+   "d": "Format *"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Title",
+   "d": "Title *"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Description",
+   "d": "Description *"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Description hint",
+   "d": "What people will do or learn."
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Audience",
+   "d": "Who it’s for"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Audience hint",
+   "d": "For example: students new to UX"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Length",
+   "d": "Length *"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Co-presenters",
+   "d": "Co-presenters"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Co-presenters hint",
+   "d": "Up to 4."
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Add co-presenter",
+   "d": "Add a co-presenter"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Needs",
+   "d": "AV or room needs"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Resubmit button",
+   "d": "Send it again"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Submit button",
+   "d": "Send our pitch"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Cancel button",
+   "d": "Cancel"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Status, withdrawn",
+   "d": "Withdrawn by you"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Status, submitted",
+   "d": "Waiting for staff"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Status, changes",
+   "d": "Changes asked for"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Status, approved",
+   "d": "Approved"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Status, declined",
+   "d": "Declined"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Staff note",
+   "d": "From Industry Relations:"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Change button",
+   "d": "Change and send again"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Withdraw button",
+   "d": "Withdraw"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Closed",
+   "d": "Program Pitches are closed."
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Eyebrow",
+   "d": "Pitch"
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Heading",
+   "d": "Pitch a <i>workshop or talk</i>"
+  },
+  {
+   "k": "Illinois Design Expo|Panel invitations › Accepted",
+   "d": "You’ve accepted. Thank you for joining the Panel."
+  },
+  {
+   "k": "Illinois Design Expo|Panel invitations › Declined",
+   "d": "You’ve declined. Thank you for letting us know."
+  },
+  {
+   "k": "Illinois Design Expo|Panel invitations › Loading",
+   "d": "Loading…"
+  },
+  {
+   "k": "Illinois Design Expo|Panel invitations › Accept button",
+   "d": "Accept the invitation"
+  },
+  {
+   "k": "Illinois Design Expo|Panel invitations › Drop out button",
+   "d": "Drop out of the Panel"
+  },
+  {
+   "k": "Illinois Design Expo|Panel invitations › Decline button",
+   "d": "Decline the invitation"
+  },
+  {
+   "k": "Illinois Design Expo|Panel invitations › Invitation heading",
+   "d": "Your invitation to be a Panelist"
+  },
+  {
+   "k": "Illinois Design Expo|Panel invitations › For",
+   "d": "For"
+  },
+  {
+   "k": "Illinois Design Expo|Panel invitations › Invited",
+   "d": "You’re invited to be a Panelist on"
+  },
+  {
+   "k": "Illinois Design Expo|Panel invitations › Eyebrow",
+   "d": "Panels"
+  },
+  {
+   "k": "Illinois Design Expo|Panel invitations › Heading",
+   "d": "Your <i>invitation</i>"
+  },
+  {
    "k": "Illinois Design Expo|Sign-up › Cancel confirm",
    "d": "Cancel your sign-up for the Expo? Any portfolio review you booked at the Expo is cancelled too."
   },
@@ -3334,6 +3706,22 @@
   {
    "k": "Illinois Design Expo|Sign-up › Done",
    "d": "You’re signed up. We emailed you the details."
+  },
+  {
+   "k": "Illinois Design Expo|Program › Remove place confirm",
+   "d": "Give up your Workshop Place? The next person on the waitlist gets it."
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Withdraw confirm",
+   "d": "Withdraw this pitch? It can’t be sent again."
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Withdrawn",
+   "d": "Your pitch is withdrawn."
+  },
+  {
+   "k": "Illinois Design Expo|Panel invitations › Decline confirm",
+   "d": "Decline this invitation to be a Panelist?"
   },
   {
    "k": "Illinois Design Expo|Table registration › Withdraw confirm, confirmed",
@@ -3366,6 +3754,14 @@
   {
    "k": "Illinois Design Expo|Table registration › Received",
    "d": "Thanks: we got your registration and emailed you a copy. We’ll be in touch once staff have looked at it."
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Resent",
+   "d": "Thanks: your changed pitch is with staff again."
+  },
+  {
+   "k": "Illinois Design Expo|Program Pitch › Received",
+   "d": "Thanks: we got your pitch and emailed you a copy. We’ll be in touch once staff have looked at it."
   },
   {
    "k": "Employers|Page label › Group",

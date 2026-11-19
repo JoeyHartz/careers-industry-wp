@@ -357,8 +357,8 @@ test('staff create a Workshop with presenters, publish it and give it a time', a
 
 test('GET /expo lists the published Workshop with its presenters, and no time or Space', async ({ request }) => {
   const it = (await program(request)).find((x) => x.title === ITEM);
-  expect(Object.keys(it).sort()).toEqual(['audience', 'descr', 'format', 'id', 'image', 'people', 'title']);
-  expect(it).toMatchObject({ format: 'workshop', descr: 'Build a chair from one sheet.', audience: 'Industrial Design students', image: '' });
+  expect(Object.keys(it).sort()).toEqual(['audience', 'capacity', 'descr', 'format', 'id', 'image', 'left', 'people', 'title']);
+  expect(it).toMatchObject({ format: 'workshop', descr: 'Build a chair from one sheet.', audience: 'Industrial Design students', image: '', capacity: 2, left: 2 }); // its places, like a package's
   expect(it.people).toEqual([
     { name: 'Emma Ployer', org: 'Acme Labs', role: 'presenter' },
     { name: 'Fay Culty', org: 'Faculty', role: 'presenter' },

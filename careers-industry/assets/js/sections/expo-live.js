@@ -1,4 +1,4 @@
-/*! Careers & Industry: Illinois Design Expo features (date and countdown, Sponsorship Packages, Table Registration, Exhibitors, status, sign-up, Attending students, menu, Representative's table). */
+/*! Careers & Industry: Illinois Design Expo features (date and countdown, Sponsorship Packages, Table Registration, Exhibitors, status, sign-up, Attending students, menu, Representative's table, Program, My Expo, Program Pitch, Panel invitations). */
 /* Loaded on pages that hold an expo.* section (inc/sections.php, ci_section_files()). Each is a feature: placed by
    editors in the inserter, drawn as its live part only, with its heading and intro as blocks around it.
    The Expo's public details come with the page (CI.expo, cic_expo_front()); a signed-in person's own organization and
@@ -81,8 +81,10 @@
   }
   /* Fill each feature's box again; a box with nothing left to show hides the heading blocks around it. */
   function drawAll(kept) {
-    if (!kept) keepDraft(); // what's typed in the form survives the redraw (unless the caller just changed the draft)
-    [['.expo-reg-box', regInner], ['.expo-pk-box', pkgsInner], ['.expo-ex-box', exInner], ['.expo-st-box', statusInner], ['.expo-su-box', signupInner], ['.expo-at-box', attInner], ['.expo-rp-box', repInner]].forEach(function (x) {
+    if (kept !== true) keepDraft(); // what's typed in the forms survives the redraw (unless the caller just changed that draft)
+    if (kept !== 'pitch') keepPitch();
+    [['.expo-reg-box', regInner], ['.expo-pk-box', pkgsInner], ['.expo-ex-box', exInner], ['.expo-st-box', statusInner], ['.expo-su-box', signupInner], ['.expo-at-box', attInner], ['.expo-rp-box', repInner],
+      ['.expo-pg-box', progInner], ['.expo-my-box', myInner], ['.expo-pi-box', pitchInner], ['.expo-pn-box', panelInner]].forEach(function (x) {
       Array.prototype.forEach.call(document.querySelectorAll(x[0]), function (box) {
         var html = x[1]();
         box.innerHTML = html;
@@ -91,6 +93,8 @@
         box.hidden = !html.trim();
       });
     });
+    var mine = takingPart(); // the Expo menu's My Expo link: only for people taking part
+    Array.prototype.forEach.call(document.querySelectorAll('.expo-menu-my'), function (li) { li.hidden = !mine; });
   }
 
   /* ---------- Expo date and countdown ---------- */
@@ -416,14 +420,18 @@
     return h ? split(T('Illinois Design Expo|Attending students › Eyebrow', 'Students'), T('Illinois Design Expo|Attending students › Heading', 'Who’s <i>attending</i>'), h) : '';
   }, { extra: true, core: function () { return attBox(); } });
 
-  /* ---------- Expo menu: the Expo's pages as chips (CI.expoMenu), the current one marked ---------- */
+  /* ---------- Expo menu: the Expo's pages as chips (CI.expoMenu), the current one marked. Its My Expo link (a page at
+     …/my-expo/) is shown only once GET /expo/me says the viewer takes part (spec 49). ---------- */
+  function isMyExpo(u) { try { return /\/my-expo\/?$/.test(new URL(u, location.href).pathname); } catch (e) { return false; } }
   function menuHtml() {
     var list = Array.isArray(A.CI.expoMenu) ? A.CI.expoMenu : [];
     if (!list.length) return '';
     return '<nav class="expo-menu" aria-label="' + attr(T('Illinois Design Expo|Menu › Label', 'Illinois Design Expo pages')) + '"><ul>' + list.map(function (i) {
       var u = String(i.url || '');
       if (!/^(https?:\/\/|\/(?!\/))/i.test(u)) return ''; // a full address or a path on this site, never //host
-      return '<li><a class="chip" href="' + esc(u) + '"' + (i.current ? ' aria-current="page"' : '') + '>' + esc(i.label) + '</a></li>';
+      var my = isMyExpo(u);
+      if (my) loadMe();
+      return '<li' + (my ? ' class="expo-menu-my"' + (takingPart() ? '' : ' hidden') : '') + '><a class="chip" href="' + esc(u) + '"' + (i.current ? ' aria-current="page"' : '') + '>' + esc(i.label) + '</a></li>';
     }).join('') + '</ul></nav>';
   }
   SECTION('expo.menu', 'Expo menu', function () { return menuHtml(); }, { extra: true, core: function () { return menuHtml(); } });
@@ -472,6 +480,341 @@
   }
   function repBox() { return repQuery() && !A.CI.editor ? box('expo-rp-box', repInner()) : ''; }
   SECTION('expo.rep', 'Representative’s table', function () { return repBox(); }, { extra: true, core: function () { return repBox(); } });
+
+  /* ---------- Shared by the phase 3 features: the Program, My Expo, Program Pitch and Panel invitations ---------- */
+  /* Times and Spaces are drawn only from GET /expo/program-times, /expo/my or a Representative's link: answers for
+     people taking part (spec 29). Nothing about a time or a Space is ever in the page's HTML or in CI.expo. */
+  function hm(ts) { return new Date(ts * 1000).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }); }
+  function slotText(s, e) { return hm(s) + ' – ' + hm(e); }
+  function fmtLabel(f) {
+    return { workshop: T('Illinois Design Expo|Program › Format, workshop', 'Workshop'), talk: T('Illinois Design Expo|Program › Format, talk', 'Talk'), panel: T('Illinois Design Expo|Program › Format, panel', 'Panel') }[f] || esc(f);
+  }
+  function textHtml(s) { return esc(s).replace(/\r?\n/g, '<br>'); }
+  function takingPart() { return !!(X.me && X.me.taking_part); }
+  function canChoose() { return !!(X.me && X.me.attending) && !isPast(expo()) && !A.CI.editor; }
+  /* GET /expo/my: the signed-in person's day and their unanswered Panel invitations, for My Expo, the Program's waitlist
+     positions and Panel invitations. Asked for only once /expo/me says they take part; `again` asks afresh, keeping what's drawn. */
+  var MY = { data: null, err: '', loading: false };
+  function loadMy(again) {
+    if (MY.loading || (!again && (MY.data || MY.err)) || !takingPart() || A.CI.editor) return;
+    MY.loading = true;
+    rest('expo/my').then(function (d) { MY.data = d; MY.err = ''; }).catch(function (er) { MY.err = er.message || 'Please try again.'; })
+      .then(function () { MY.loading = false; drawAll(); });
+  }
+  /* GET /expo/me again after a change, keeping the answer drawn until the new one comes. */
+  function reMe() { rest('expo/me').then(function (d) { X.me = d; }).catch(function () {}).then(function () { drawAll(); }); }
+  function myEntry(id) { return MY.data ? (MY.data.entries || []).filter(function (en) { return +en.item_id === +id; })[0] || null : null; }
+  /* Download a calendar file: fetched with the REST nonce (a plain link can't send it), then saved from a Blob. */
+  function saveIcs(path, name) {
+    var h = { 'Accept': 'text/calendar' };
+    if (A.CI.nonce) h['X-WP-Nonce'] = A.CI.nonce;
+    return fetch(A.CI.rest + path, { headers: h, cache: 'no-store', credentials: 'same-origin' }).then(function (r) {
+      if (!r.ok) return r.json().catch(function () { return {}; }).then(function (d) { throw new Error(d.message || 'Please try again.'); });
+      var m = /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') || '');
+      return r.blob().then(function (b) {
+        var u = URL.createObjectURL(b), a = document.createElement('a');
+        a.href = u; a.download = (m && m[1]) || name; a.hidden = true;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(u); }, 10000);
+      });
+    });
+  }
+
+  /* ---------- Program: every published Program Item, filtered by format; times and Spaces for people taking part ---------- */
+  var PG = { times: null, loading: false, failed: false, filter: '', busy: {}, notes: {}, err: {}, pos: {} };
+  function loadTimes() {
+    if (PG.times || PG.loading || PG.failed || !takingPart() || A.CI.editor) return;
+    PG.loading = true;
+    rest('expo/program-times').then(function (d) { PG.times = d || {}; }).catch(function () { PG.failed = true; })
+      .then(function () { PG.loading = false; drawAll(); });
+  }
+  function itemState(it) {
+    var en = myEntry(it.id), st = (X.me && X.me.program && X.me.program[it.id]) || '';
+    if (en && en.mine === 'presenting') return '<span class="expo-chip expo-mine">' + (it.format === 'panel' ? T('Illinois Design Expo|Program › State, panelist', 'You’re a Panelist') : T('Illinois Design Expo|Program › State, presenting', 'You’re presenting')) + '</span>';
+    if (st === 'chosen') return '<span class="expo-chip expo-mine">' + T('Illinois Design Expo|Program › State, added', 'Added') + '</span>';
+    if (st === 'place') return '<span class="expo-chip expo-mine">' + T('Illinois Design Expo|Program › State, place', 'Your place') + '</span>';
+    if (st === 'waitlist') {
+      var n = (en && en.position) || PG.pos[it.id];
+      return '<span class="expo-chip expo-wait">' + T('Illinois Design Expo|Program › State, waitlist', 'Waitlist') + (n ? ' #' + (+n) : '') + '</span>';
+    }
+    return '';
+  }
+  function itemButton(it) {
+    if (isPast(expo()) || A.CI.editor) return '';
+    if (!A.ME) return A.ACCT && A.ACCT.signin ? '<a class="link expo-signin" href="' + esc(signinHref()) + '">' + T('Illinois Design Expo|Program › Sign in', 'Sign in to add this to your day') + '</a>' : '';
+    if (!canChoose()) return '';
+    var en = myEntry(it.id);
+    if (en && en.mine === 'presenting') return '';
+    var st = X.me.program && X.me.program[it.id], busy = PG.busy[it.id] ? ' disabled' : '';
+    if (st) return '<button class="link expo-unchoose" type="button" data-action="expo-unchoose" data-item="' + (+it.id) + '" data-st="' + esc(st) + '"' + busy + '>' + T('Illinois Design Expo|Program › Remove button', 'Remove from My Expo') + '</button>';
+    var label = T('Illinois Design Expo|Program › Add button', 'Add to My Expo');
+    if (it.format === 'workshop' && +it.capacity > 0) label = it.left === 0 ? T('Illinois Design Expo|Program › Waitlist button', 'Join the waitlist') : T('Illinois Design Expo|Program › Reserve button', 'Reserve a place');
+    return '<button class="btn expo-choose" type="button" data-action="expo-choose" data-item="' + (+it.id) + '"' + busy + '>' + label + '</button>';
+  }
+  function itemCard(it) {
+    var img = webUrl(it.image), tm = PG.times && PG.times[it.id], people = it.people || [];
+    var notes = (PG.notes[it.id] || []).map(function (n) { return '<p class="small expo-note">' + esc(n.text) + '</p>'; }).join('');
+    var who = people.length ? '<p class="small expo-item-people">' + people.map(function (p) {
+      return esc(p.name) + (p.org ? ' · ' + esc(p.org) : '') + (p.role === 'moderator' ? ' (' + T('Illinois Design Expo|Program › Moderator', 'moderator') + ')' : '');
+    }).join('<br>') + '</p>' : '';
+    var when = takingPart() && PG.times ? '<p class="small expo-item-when"><b>' + (tm ? esc(slotText(tm.start, tm.end)) : T('Illinois Design Expo|Program › No time', 'Time to be announced')) + '</b>' + (tm && tm.space ? ' · ' + esc(tm.space) : '') + '</p>' : '';
+    return '<article class="pt-card expo-item" data-item="' + (+it.id) + '">' +
+      (img ? '<img class="expo-item-img" src="' + esc(img) + '" alt="' + esc(it.title) + '" loading="lazy">' : '') +
+      '<span class="expo-chip expo-fmt">' + fmtLabel(it.format) + '</span>' +
+      '<b class="expo-item-t">' + esc(it.title) + '</b>' + when +
+      (it.descr ? '<p class="small expo-item-d">' + textHtml(it.descr) + '</p>' : '') +
+      (it.audience ? '<p class="small muted"><b>' + T('Illinois Design Expo|Program › Audience', 'For:') + '</b> ' + esc(it.audience) + '</p>' : '') + who +
+      acts(itemState(it) + itemButton(it)) + notes +
+      (PG.err[it.id] ? '<p class="err" role="alert">' + esc(PG.err[it.id]) + '</p>' : '') + '</article>';
+  }
+  function progInner() {
+    var e = expo(), list = (e && e.program) || [];
+    if (!e || !list.length) return '';
+    if (A.ME && !A.CI.editor) {
+      loadMe();
+      if (X.me && !X.me.taking_part) PG.times = null; // no longer taking part: their times go
+      loadTimes(); loadMy();
+    }
+    var have = ['workshop', 'talk', 'panel'].filter(function (f) { return list.some(function (it) { return it.format === f; }); });
+    var f = have.indexOf(PG.filter) > -1 ? PG.filter : '';
+    var names = { workshop: T('Illinois Design Expo|Program › Filter, workshops', 'Workshops'), talk: T('Illinois Design Expo|Program › Filter, talks', 'Talks'), panel: T('Illinois Design Expo|Program › Filter, panels', 'Panels') };
+    var filter = have.length > 1 ? '<div class="expo-filter" role="group" aria-label="' + attr(T('Illinois Design Expo|Program › Filter label', 'Filter by format')) + '">' +
+      '<button class="chip" type="button" data-action="expo-pfilter" data-v="" aria-pressed="' + (!f) + '">' + T('Illinois Design Expo|Program › Filter, all', 'All') + '</button>' +
+      have.map(function (x) { return '<button class="chip" type="button" data-action="expo-pfilter" data-v="' + x + '" aria-pressed="' + (f === x) + '">' + names[x] + '</button>'; }).join('') + '</div>' : '';
+    var top = '';
+    if (A.ME && X.me && !A.CI.editor && !isPast(e) && !X.me.attending && X.me.attend === '') top = '<p class="expo-line">' + T('Illinois Design Expo|Program › Sign up first', 'Sign up for the Expo to add Workshops, Talks and Panels to My Expo.') + '</p>' + acts(attendButton());
+    return top + filter + '<div class="pt-grid expo-pg-grid">' + list.filter(function (it) { return !f || it.format === f; }).map(itemCard).join('') + '</div>';
+  }
+  function progBox() { var h = progInner(); return h ? box('expo-pg-box', h) : ''; }
+  SECTION('expo.program', 'Program', function () {
+    var h = progBox();
+    return h ? split(T('Illinois Design Expo|Program › Eyebrow', 'Program'), T('Illinois Design Expo|Program › Heading', 'Workshops, talks and <i>panels</i>'), h) : '';
+  }, { extra: true, core: function () { return progBox(); } });
+
+  /* ---------- My Expo: one person's day in time order, or a Representative's read-only day from their link ---------- */
+  function mineChip(en) {
+    var t = {
+      chosen: T('Illinois Design Expo|My Expo › State, added', 'Added'),
+      place: T('Illinois Design Expo|My Expo › State, place', 'Your place'),
+      waitlist: T('Illinois Design Expo|My Expo › State, waitlist', 'Waitlist') + (en.position ? ' #' + (+en.position) : ''),
+      presenting: en.format === 'panel' ? T('Illinois Design Expo|My Expo › State, panelist', 'Panelist') : T('Illinois Design Expo|My Expo › State, presenting', 'Presenting'),
+      reviewing: T('Illinois Design Expo|My Expo › State, reviewing', 'Reviewing'),
+      table: en.table ? T('Illinois Design Expo|My Expo › State, table', 'Your table') + ' ' + esc(en.table) : ''
+    }[en.mine] || '';
+    return t ? '<span class="expo-chip' + (en.mine === 'waitlist' ? ' expo-wait' : ' expo-mine') + '">' + t + '</span>' : '';
+  }
+  function dayList(my, removable) {
+    var list = (my && my.entries) || [];
+    var notes = ((my && my.notes) || []).map(function (n) { return '<p class="small expo-note expo-note-' + esc(n.type) + '">' + esc(n.text) + '</p>'; }).join('');
+    if (!list.length) return notes + '<p class="muted expo-none">' + T('Illinois Design Expo|My Expo › Empty', 'Nothing on your day yet.') + '</p>';
+    return notes + '<ol class="expo-day">' + list.map(function (en) {
+      var rm = removable && !en.fixed && ['chosen', 'place', 'waitlist'].indexOf(en.mine) > -1 && !isPast(expo());
+      return '<li class="expo-day-e" data-key="' + esc(en.key) + '"><span class="expo-day-t">' + (en.start ? esc(slotText(en.start, en.end)) : T('Illinois Design Expo|My Expo › No time', 'Time to be announced')) + '</span>' +
+        '<span class="expo-day-w"><b>' + esc(en.title) + '</b>' + (en.format ? ' <span class="expo-tag">' + fmtLabel(en.format) + '</span>' : '') +
+        (en.space ? '<span class="small muted expo-day-s">' + esc(en.space) + '</span>' : '') + '</span>' +
+        '<span class="expo-day-a">' + mineChip(en) + (rm ? ' <button class="link expo-unchoose" type="button" data-action="expo-unchoose" data-item="' + (+en.item_id) + '" data-st="' + esc(en.mine) + '"' + (PG.busy[en.item_id] ? ' disabled' : '') + '>' + T('Illinois Design Expo|My Expo › Remove button', 'Remove') + '</button>' : '') + '</span></li>';
+    }).join('') + '</ol>';
+  }
+  var ICS = { busy: false, err: '' };
+  function icsButton(action) {
+    return '<button class="btn expo-ics" type="button" data-action="' + action + '"' + (ICS.busy ? ' disabled' : '') + '>' + T('Illinois Design Expo|My Expo › Calendar button', 'Add to calendar') + '</button>' + (ICS.err ? '<p class="err" role="alert">' + esc(ICS.err) + '</p>' : '');
+  }
+  function myInner() {
+    var e = expo();
+    if (!e || A.CI.editor) return '';
+    var q = repQuery();
+    if (q && A.CI.rest) { // a Representative's link: their read-only day
+      loadRep(q);
+      if (REP.err) return '<p class="err" role="alert">' + esc(REP.err) + '</p>';
+      if (!REP.data) return '<p class="muted">' + T('Illinois Design Expo|My Expo › Loading', 'Loading…') + '</p>';
+      return '<p class="expo-line">' + T('Illinois Design Expo|My Expo › Representative heading', 'Your day at') + ' ' + esc((REP.data.expo || {}).title) + '</p>' + dayList(REP.data.my, false) + acts(icsButton('expo-rep-ics'));
+    }
+    if (!A.ME) return isPast(e) ? '' : line(T('Illinois Design Expo|My Expo › Signed out', 'Sign in to see your day at the Expo')) + acts(signinLink(T('Illinois Design Expo|My Expo › Sign in button', 'Sign in')));
+    loadMe();
+    if (!X.me) return X.failed ? '<p class="err" role="alert">' + T('Illinois Design Expo|My Expo › Load failed', 'Your day couldn’t be loaded. Reload to try again.') + '</p>' : '';
+    if (!X.me.taking_part) {
+      if (isPast(e)) return '';
+      var go = '';
+      if (X.me.attend === '') go = attendButton();
+      else if (X.me.can === '') {
+        var to = document.querySelector('[data-ci-sec="expo.register"]') || (A.CI.routes || {}).expo;
+        go = to ? '<button class="btn hot" type="button" data-action="expo-goreg">' + T('Illinois Design Expo|Status › Register button', 'Register') + ' ' + A.ARR + '</button>' : '';
+      }
+      return line(T('Illinois Design Expo|My Expo › Not taking part', 'My Expo is for people taking part in the Expo: sign up to attend, or register your organization’s table.')) + acts(go);
+    }
+    loadMy();
+    if (MY.err && !MY.data) return '<p class="err" role="alert">' + esc(MY.err) + '</p>';
+    if (!MY.data) return '<p class="muted">' + T('Illinois Design Expo|My Expo › Loading', 'Loading…') + '</p>';
+    return dayList(MY.data, true) + acts(icsButton('expo-ics'));
+  }
+  function myBox() { return A.CI.editor ? '' : box('expo-my-box', myInner()); }
+  SECTION('expo.my', 'My Expo', function () {
+    var h = myBox();
+    return h ? split(T('Illinois Design Expo|My Expo › Eyebrow', 'My Expo'), T('Illinois Design Expo|My Expo › Heading', 'Your <i>day</i>'), h) : '';
+  }, { extra: true, core: function () { return myBox(); } });
+
+  /* ---------- Program Pitch: for people who may pitch now (GET /expo/me's pitch is ''), the form and their pitches ---------- */
+  var MAX_CP = 4, LENGTHS = [30, 45, 60, 90];
+  var PI = { list: null, loading: false, loadErr: '', draft: null, edit: 0, busy: false, err: '', closed: false, fields: {}, saved: '' };
+  function loadPitches() {
+    if (PI.loading || PI.list || PI.loadErr) return;
+    PI.loading = true;
+    rest('expo/pitches').then(function (d) { PI.list = d.pitches || []; }).catch(function (er) { PI.loadErr = er.message || 'Please try again.'; })
+      .then(function () { PI.loading = false; drawAll(); });
+  }
+  function blankPitch() { return { format: '', title: '', descr: '', audience: '', length: '', copresenters: [], needs: '' }; }
+  function keepPitch() {
+    var f = document.getElementById('expo-pitch-form');
+    if (!f || !PI.draft) return;
+    var fm = f.querySelector('input[name=format]:checked'), v = function (n) { return f.querySelector('[name=' + n + ']').value; }; // never f.elements.length: that's the count
+    PI.draft = {
+      format: fm ? fm.value : '', title: v('title'), descr: v('descr'), audience: v('audience'), length: v('length'), needs: v('needs'),
+      copresenters: Array.prototype.map.call(f.querySelectorAll('.expo-cp'), function (row) { return { name: row.querySelector('[name=cp-name]').value, email: row.querySelector('[name=cp-email]').value }; })
+    };
+  }
+  function pbad(k) { return '<span class="err" aria-live="polite">' + (PI.fields[k] ? esc(PI.fields[k]) : '') + '</span>'; }
+  function pfield(k, label, hint, input) {
+    return '<div class="field' + (PI.fields[k] ? ' bad' : '') + '" id="expo-pf-' + k + '"><label for="expo-p-' + k + '">' + label + (hint ? ' <span class="hint">' + hint + '</span>' : '') + '</label>' + input + pbad(k) + '</div>';
+  }
+  function pitchForm() {
+    var d = PI.draft;
+    var fmt = ['workshop', 'talk'].map(function (f) { return '<label class="expo-opt"><input type="radio" name="format" value="' + f + '"' + (d.format === f ? ' checked' : '') + '> ' + fmtLabel(f) + '</label>'; }).join('');
+    var len = '<select id="expo-p-length" name="length"><option value="">' + T('Illinois Design Expo|Program Pitch › Length, choose', 'Choose…') + '</option>' +
+      LENGTHS.map(function (n) { return '<option value="' + n + '"' + (String(d.length) === String(n) ? ' selected' : '') + '>' + n + ' ' + T('Illinois Design Expo|Program Pitch › Minutes', 'minutes') + '</option>'; }).join('') + '</select>';
+    var cps = d.copresenters.map(function (c, i) {
+      return '<li class="expo-rep expo-cp"><div class="field"><label for="expo-cp-n' + i + '">' + T('Illinois Design Expo|Program Pitch › Co-presenter name', 'Name') + '</label><input id="expo-cp-n' + i + '" name="cp-name" type="text" maxlength="190" autocomplete="off" value="' + esc(c.name) + '"></div>' +
+        '<div class="field"><label for="expo-cp-e' + i + '">' + T('Illinois Design Expo|Program Pitch › Co-presenter email', 'Email') + '</label><input id="expo-cp-e' + i + '" name="cp-email" type="email" maxlength="190" autocomplete="off" value="' + esc(c.email) + '"></div>' +
+        '<button class="link expo-rep-rm" type="button" data-action="expo-cp-rm" data-i="' + i + '">' + T('Illinois Design Expo|Program Pitch › Remove co-presenter', 'Remove') + '</button></li>';
+    }).join('');
+    var alum = kind() === 'alumni' && X.me && !X.me.attending && !PI.edit ? '<p class="small muted">' + T('Illinois Design Expo|Program Pitch › Alumni note', 'Pitching signs you up to attend the Expo.') + '</p>' : '';
+    return '<form id="expo-pitch-form" class="expo-form" novalidate>' +
+      (PI.edit ? '<p class="expo-line">' + T('Illinois Design Expo|Program Pitch › Change heading', 'Change your pitch and send it again') + '</p>' : '') + alum +
+      '<fieldset class="field expo-set' + (PI.fields.format ? ' bad' : '') + '" id="expo-pf-format"><legend>' + T('Illinois Design Expo|Program Pitch › Format', 'Format *') + '</legend>' + fmt + pbad('format') + '</fieldset>' +
+      pfield('title', T('Illinois Design Expo|Program Pitch › Title', 'Title *'), '', '<input id="expo-p-title" name="title" type="text" maxlength="190" value="' + esc(d.title) + '">') +
+      pfield('descr', T('Illinois Design Expo|Program Pitch › Description', 'Description *'), T('Illinois Design Expo|Program Pitch › Description hint', 'What people will do or learn.'), '<textarea id="expo-p-descr" name="descr" rows="5" maxlength="2000">' + esc(d.descr) + '</textarea>') +
+      pfield('audience', T('Illinois Design Expo|Program Pitch › Audience', 'Who it’s for'), T('Illinois Design Expo|Program Pitch › Audience hint', 'For example: students new to UX'), '<input id="expo-p-audience" name="audience" type="text" maxlength="190" value="' + esc(d.audience) + '">') +
+      pfield('length', T('Illinois Design Expo|Program Pitch › Length', 'Length *'), '', len) +
+      '<fieldset class="field expo-set' + (PI.fields.copresenters ? ' bad' : '') + '" id="expo-pf-copresenters"><legend>' + T('Illinois Design Expo|Program Pitch › Co-presenters', 'Co-presenters') + ' <span class="hint">' + T('Illinois Design Expo|Program Pitch › Co-presenters hint', 'Up to 4.') + '</span></legend><ul class="expo-reps">' + cps + '</ul>' +
+      (d.copresenters.length < MAX_CP ? '<button class="btn expo-rep-add" type="button" data-action="expo-cp-add">' + T('Illinois Design Expo|Program Pitch › Add co-presenter', 'Add a co-presenter') + '</button>' : '') + pbad('copresenters') + '</fieldset>' +
+      pfield('needs', T('Illinois Design Expo|Program Pitch › Needs', 'AV or room needs'), '', '<textarea id="expo-p-needs" name="needs" rows="3" maxlength="1000">' + esc(d.needs) + '</textarea>') +
+      '<p class="err expo-err" role="alert">' + esc(PI.err) + '</p>' + (PI.closed ? acts(contactUs()) : '') +
+      '<div class="expo-acts"><button class="btn hot" type="submit"' + (PI.busy ? ' disabled' : '') + '>' + (PI.edit ? T('Illinois Design Expo|Program Pitch › Resubmit button', 'Send it again') : T('Illinois Design Expo|Program Pitch › Submit button', 'Send our pitch')) + ' ' + A.ARR + '</button>' +
+      (PI.edit ? ' <button class="btn" type="button" data-action="expo-pitch-cancel">' + T('Illinois Design Expo|Program Pitch › Cancel button', 'Cancel') + '</button>' : '') + '</div></form>';
+  }
+  function pitchStatus(p) {
+    if (p.withdrawn) return T('Illinois Design Expo|Program Pitch › Status, withdrawn', 'Withdrawn by you');
+    return { submitted: T('Illinois Design Expo|Program Pitch › Status, submitted', 'Waiting for staff'), changes: T('Illinois Design Expo|Program Pitch › Status, changes', 'Changes asked for'), approved: T('Illinois Design Expo|Program Pitch › Status, approved', 'Approved'), declined: T('Illinois Design Expo|Program Pitch › Status, declined', 'Declined') }[p.status] || esc(p.status);
+  }
+  function pitchList() {
+    if (!PI.list || !PI.list.length) return '';
+    return '<ul class="expo-pitches">' + PI.list.map(function (p) {
+      var open = p.status === 'submitted' || p.status === 'changes';
+      return '<li class="expo-sum expo-pitch" data-pitch="' + (+p.id) + '"><p class="expo-chips"><span class="expo-chip expo-pst-' + esc(p.withdrawn ? 'withdrawn' : p.status) + '">' + pitchStatus(p) + '</span> <span class="expo-tag">' + fmtLabel(p.format) + '</span> <span class="expo-tag">' + (+p.length) + ' ' + T('Illinois Design Expo|Program Pitch › Minutes', 'minutes') + '</span></p>' +
+        '<p><b>' + esc(p.title) + '</b></p>' +
+        (p.note ? '<p class="expo-note"><b>' + T('Illinois Design Expo|Program Pitch › Staff note', 'From Industry Relations:') + '</b> ' + esc(p.note) + '</p>' : '') +
+        acts((p.status === 'changes' && PI.edit !== +p.id ? '<button class="btn hot" type="button" data-action="expo-pitch-edit" data-id="' + (+p.id) + '">' + T('Illinois Design Expo|Program Pitch › Change button', 'Change and send again') + '</button>' : '') +
+          (open ? ' <button class="link expo-withdraw" type="button" data-action="expo-pitch-withdraw" data-id="' + (+p.id) + '">' + T('Illinois Design Expo|Program Pitch › Withdraw button', 'Withdraw') + '</button>' : '')) + '</li>';
+    }).join('') + '</ul>';
+  }
+  function pitchInner() {
+    var e = expo();
+    if (!e || A.CI.editor || !A.ME || isPast(e)) return '';
+    loadMe();
+    var code = X.me ? X.me.pitch : null;
+    if (code !== '' && code !== 'closed') return '';
+    loadPitches();
+    if (PI.loadErr) return '<p class="err" role="alert">' + esc(PI.loadErr) + '</p>';
+    if (!PI.list) return '';
+    var saved = PI.saved ? '<p class="expo-saved" role="status">' + esc(PI.saved) + '</p>' : '';
+    if (code === 'closed') { // after the deadline: only a pitch staff asked to change can be sent again
+      if (!PI.list.length) return '';
+      return line(T('Illinois Design Expo|Program Pitch › Closed', 'Program Pitches are closed.')) + acts(contactUs()) + saved + pitchList() + (PI.edit && PI.draft ? pitchForm() : '');
+    }
+    if (!PI.draft) PI.draft = blankPitch();
+    return saved + pitchList() + pitchForm();
+  }
+  function pitchBox() { return A.ME && !A.CI.editor ? box('expo-pi-box', pitchInner()) : ''; }
+  SECTION('expo.pitch', 'Program Pitch', function () {
+    var h = pitchBox();
+    return h ? split(T('Illinois Design Expo|Program Pitch › Eyebrow', 'Pitch'), T('Illinois Design Expo|Program Pitch › Heading', 'Pitch a <i>workshop or talk</i>'), h) : '';
+  }, { extra: true, core: function () { return pitchBox(); } });
+
+  /* ---------- Panel invitations: an invitation's signed link (?panel=&do=&s=), or a signed-in invitee's open invitations.
+     The link's values are read once and kept in memory: the address loses them once GET /expo/panel has answered. ---------- */
+  var PN = { data: null, err: '', loading: false, busy: false, done: '', note: '', inv: {} };
+  var PN_Q;
+  function panelQuery() {
+    if (PN_Q === undefined) {
+      try { var q = new URLSearchParams(location.search), p = q.get('panel'), d = q.get('do'), s = q.get('s'); PN_Q = p && d && s ? { panel: p, do: d, s: s } : null; } catch (e) { PN_Q = null; }
+    }
+    return PN_Q;
+  }
+  function dropPanelFromUrl() {
+    try {
+      var u = new URL(location.href);
+      if (!u.searchParams.has('panel') && !u.searchParams.has('s') && !u.searchParams.has('do')) return;
+      ['panel', 'do', 's'].forEach(function (k) { u.searchParams.delete(k); });
+      history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+    } catch (e) { /* the address keeps them */ }
+  }
+  function loadPanel(q) {
+    if (PN.loading || PN.data || PN.err) return;
+    PN.loading = true;
+    rest('expo/panel?' + new URLSearchParams(q).toString()).then(function (d) { PN.data = d; })
+      .catch(function (er) { PN.err = er.message || 'Please try again.'; })
+      .then(function () { PN.loading = false; dropPanelFromUrl(); drawAll(); });
+  }
+  function answerLine(st) {
+    if (st === 'accepted') return line(T('Illinois Design Expo|Panel invitations › Accepted', 'You’ve accepted. Thank you for joining the Panel.'));
+    if (st === 'declined') return line(T('Illinois Design Expo|Panel invitations › Declined', 'You’ve declined. Thank you for letting us know.'));
+    return '';
+  }
+  function panelLink(q) {
+    loadPanel(q);
+    if (PN.err) return '<p class="err" role="alert">' + esc(PN.err) + '</p>';
+    var d = PN.data;
+    if (!d) return '<p class="muted">' + T('Illinois Design Expo|Panel invitations › Loading', 'Loading…') + '</p>';
+    var x = d.expo || {}, it = d.item || {}, st = d.status, btn = '';
+    if (!PN.done && (st === 'invited' || (st === 'accepted' && d.do === 'decline'))) {
+      var label = d.do === 'accept' ? T('Illinois Design Expo|Panel invitations › Accept button', 'Accept the invitation')
+        : st === 'accepted' ? T('Illinois Design Expo|Panel invitations › Drop out button', 'Drop out of the Panel') : T('Illinois Design Expo|Panel invitations › Decline button', 'Decline the invitation');
+      btn = acts('<button class="btn' + (d.do === 'accept' ? ' hot' : '') + ' expo-panel-answer" type="button" data-action="expo-panel-answer"' + (PN.busy ? ' disabled' : '') + '>' + label + '</button>');
+    }
+    return '<div class="expo-sum expo-invite">' +
+      '<p class="expo-line">' + T('Illinois Design Expo|Panel invitations › Invitation heading', 'Your invitation to be a Panelist') + '</p>' +
+      (d.name ? '<p class="small muted">' + T('Illinois Design Expo|Panel invitations › For', 'For') + ' <b>' + esc(d.name) + '</b></p>' : '') +
+      '<p><span class="expo-chip expo-fmt">' + fmtLabel(it.format || 'panel') + '</span></p><p><b>' + esc(it.title) + '</b></p>' +
+      '<p>' + esc(x.title) + (x.start ? '<br>' + esc(dayText(x.start, x.end)) : '') + (x.venue ? '<br>' + esc(x.venue) : '') + '</p>' +
+      (PN.note ? '<p class="expo-saved" role="status">' + esc(PN.note) + '</p>' : '') +
+      (btn || answerLine(st)) + '</div>';
+  }
+  function panelMine() {
+    if (!A.ME || !X.me || !X.me.taking_part) return '';
+    loadMy();
+    var list = (MY.data && MY.data.invitations) || [], done = Object.keys(PN.inv).filter(function (k) { return PN.inv[k].done; });
+    if (!list.length && !done.length) return '';
+    return '<ul class="expo-invites">' + done.map(function (k) { return '<li class="expo-sum"><p><b>' + esc(PN.inv[k].title) + '</b></p>' + answerLine(PN.inv[k].done) + '</li>'; }).join('') +
+      list.filter(function (v) { return !(PN.inv[v.id] && PN.inv[v.id].done); }).map(function (v) {
+        var s = PN.inv[v.id] || {};
+        return '<li class="expo-sum expo-invite" data-invite="' + (+v.id) + '"><p class="small muted">' + T('Illinois Design Expo|Panel invitations › Invited', 'You’re invited to be a Panelist on') + '</p><p><b>' + esc(v.title) + '</b></p>' +
+          acts('<button class="btn hot" type="button" data-action="expo-inv" data-id="' + (+v.id) + '" data-do="accept"' + (s.busy ? ' disabled' : '') + '>' + T('Illinois Design Expo|Panel invitations › Accept button', 'Accept the invitation') + '</button>' +
+            ' <button class="btn" type="button" data-action="expo-inv" data-id="' + (+v.id) + '" data-do="decline"' + (s.busy ? ' disabled' : '') + '>' + T('Illinois Design Expo|Panel invitations › Decline button', 'Decline the invitation') + '</button>') +
+          (s.err ? '<p class="err" role="alert">' + esc(s.err) + '</p>' : '') + '</li>';
+      }).join('') + '</ul>';
+  }
+  function panelInner() {
+    if (A.CI.editor || !expo() || !A.CI.rest) return '';
+    var q = panelQuery();
+    if (q) return panelLink(q);
+    if (!A.ME) return '';
+    loadMe();
+    return panelMine();
+  }
+  function panelBox() { return A.CI.editor ? '' : box('expo-pn-box', panelInner()); }
+  SECTION('expo.panel', 'Panel invitations', function () {
+    var h = panelBox();
+    return h ? split(T('Illinois Design Expo|Panel invitations › Eyebrow', 'Panels'), T('Illinois Design Expo|Panel invitations › Heading', 'Your <i>invitation</i>'), h) : '';
+  }, { extra: true, core: function () { return panelBox(); } });
 
   /* ---------- The For students page's portfolio review band: its button goes to the Expo's Review Event, once it has
      one (CI.expo.review), while it still points at the Portfolio Reviews page: a link an editor set stays ---------- */
@@ -524,6 +867,68 @@
         X.me = null; X.again = true; loadMe(); drawAll();
       }).catch(function (er) { X.attBusy = false; X.attErr = er.message || 'Please try again.'; drawAll(); });
     }
+    else if (a === 'expo-pfilter') { PG.filter = b.getAttribute('data-v') || ''; drawAll(); }
+    else if (a === 'expo-choose' || a === 'expo-unchoose') {
+      var id = +b.getAttribute('data-item'), un = a === 'expo-unchoose';
+      if (un && b.getAttribute('data-st') === 'place' && !window.confirm(T('Illinois Design Expo|Program › Remove place confirm', 'Give up your Workshop Place? The next person on the waitlist gets it.'))) return;
+      PG.busy[id] = true; PG.err[id] = ''; PG.notes[id] = null; drawAll();
+      rest('expo/choose', { method: un ? 'DELETE' : 'POST', body: { item: id } }).then(function (d) {
+        var prog = X.me && X.me.program;
+        if (prog) { if (un) delete prog[id]; else prog[id] = d.status; }
+        PG.pos[id] = un ? null : d.position;
+        PG.notes[id] = un ? null : d.notes || [];
+      }).catch(function (er) { PG.err[id] = er.message || 'Please try again.'; })
+        .then(function () { PG.busy[id] = false; loadMy(true); drawAll(); });
+    }
+    else if (a === 'expo-ics' || a === 'expo-rep-ics') {
+      var q = repQuery(); // a Representative's link: made here from the token kept in memory, never put in the page
+      ICS.busy = true; ICS.err = ''; drawAll();
+      saveIcs(a === 'expo-ics' ? 'expo/my.ics' : 'expo/rep?' + new URLSearchParams({ rep: q.rep, t: q.t, ics: '1' }).toString(), 'illinois-design-expo.ics')
+        .catch(function (er) { ICS.err = er.message || 'Please try again.'; }).then(function () { ICS.busy = false; drawAll(); });
+    }
+    else if (a === 'expo-cp-add') { keepPitch(); if (PI.draft.copresenters.length < MAX_CP) PI.draft.copresenters.push({ name: '', email: '' }); drawAll('pitch'); var cn = document.getElementById('expo-cp-n' + (PI.draft.copresenters.length - 1)); if (cn) cn.focus(); }
+    else if (a === 'expo-cp-rm') { keepPitch(); PI.draft.copresenters.splice(+b.getAttribute('data-i'), 1); drawAll('pitch'); }
+    else if (a === 'expo-pitch-edit') {
+      var p = (PI.list || []).filter(function (x) { return +x.id === +b.getAttribute('data-id'); })[0];
+      if (!p) return;
+      PI.edit = +p.id; PI.err = ''; PI.fields = {}; PI.saved = ''; PI.closed = false;
+      PI.draft = { format: p.format, title: p.title, descr: p.descr, audience: p.audience, length: String(p.length), needs: p.needs, copresenters: (p.copresenters || []).map(function (c) { return { name: c.name, email: c.email }; }) };
+      drawAll('pitch');
+      var pt = document.getElementById('expo-p-title'); if (pt) pt.focus();
+    }
+    else if (a === 'expo-pitch-cancel') { PI.edit = 0; PI.draft = null; PI.err = ''; PI.fields = {}; drawAll('pitch'); }
+    else if (a === 'expo-pitch-withdraw') {
+      if (!window.confirm(T('Illinois Design Expo|Program Pitch › Withdraw confirm', 'Withdraw this pitch? It can’t be sent again.'))) return;
+      b.disabled = true; PI.err = ''; PI.saved = '';
+      rest('expo/pitches/' + (+b.getAttribute('data-id')) + '/withdraw', { method: 'POST' })
+        .then(function () { if (PI.edit === +b.getAttribute('data-id')) { PI.edit = 0; PI.draft = null; } PI.saved = T('Illinois Design Expo|Program Pitch › Withdrawn', 'Your pitch is withdrawn.'); })
+        .catch(function (er) { PI.err = er.message || 'Please try again.'; })
+        .then(function () { PI.list = null; PI.loadErr = ''; loadPitches(); drawAll(); });
+    }
+    else if (a === 'expo-panel-answer') {
+      var pq = panelQuery();
+      if (!pq || !PN.data) return;
+      PN.busy = true; PN.note = ''; drawAll();
+      rest('expo/panel', { method: 'POST', body: { panel: pq.panel, do: PN.data.do, s: pq.s } })
+        .then(function (d) { PN.data = d; PN.done = d.status; })
+        .catch(function (er) {
+          var d = er.data || {};
+          if (d.data && d.data.answer) { PN.data.status = d.data.answer; PN.done = d.data.answer; PN.note = er.message; } // answered already: what stands
+          else { PN.err = er.message || 'Please try again.'; }
+        })
+        .then(function () { PN.busy = false; drawAll(); });
+    }
+    else if (a === 'expo-inv') {
+      var iid = +b.getAttribute('data-id'), ido = b.getAttribute('data-do'), inv = ((MY.data && MY.data.invitations) || []).filter(function (v) { return +v.id === iid; })[0];
+      if (!inv) return;
+      if (ido === 'decline' && !window.confirm(T('Illinois Design Expo|Panel invitations › Decline confirm', 'Decline this invitation to be a Panelist?'))) return;
+      var st = PN.inv[iid] = { busy: true, err: '', done: '', title: inv.title };
+      drawAll();
+      rest('expo/panel/mine', { method: 'POST', body: { id: iid, do: ido } })
+        .then(function (d) { st.done = d.status; })
+        .catch(function (er) { var d = er.data || {}; if (d.data && d.data.answer) st.done = d.data.answer; else st.err = er.message || 'Please try again.'; })
+        .then(function () { st.busy = false; if (st.done === 'accepted') reMe(); loadMy(true); drawAll(); });
+    }
     else if (a === 'expo-withdraw') {
       var confirmed = b.getAttribute('data-st') === 'confirmed';
       if (!window.confirm(confirmed ? T('Illinois Design Expo|Table registration › Withdraw confirm, confirmed', 'Ask to withdraw your table? Your table is confirmed, so Industry Relations will look at your request and be in touch.') : T('Illinois Design Expo|Table registration › Withdraw confirm, pending', 'Withdraw your table registration? It’s withdrawn straight away.'))) return;
@@ -542,6 +947,7 @@
   });
   document.addEventListener('submit', function (e) {
     var f = e.target;
+    if (f && f.id === 'expo-pitch-form') { e.preventDefault(); sendPitch(); return; }
     if (!f || f.id !== 'expo-reg-form') return;
     e.preventDefault();
     if (X.busy) return;
@@ -581,4 +987,28 @@
         var first = document.querySelector('#expo-reg-form .bad input, #expo-reg-form .bad textarea'); if (first) first.focus();
       });
   });
+  /* Send a new pitch (POST), or a changed one again (PATCH); field errors come back in data.fields. */
+  function sendPitch() {
+    if (PI.busy) return;
+    keepPitch();
+    var d = PI.draft, id = PI.edit;
+    var body = { format: d.format, title: d.title, descr: d.descr, audience: d.audience, length: d.length, needs: d.needs,
+      copresenters: d.copresenters.filter(function (c) { return c.name.trim() || c.email.trim(); }) };
+    PI.busy = true; PI.err = ''; PI.fields = {}; PI.saved = ''; PI.closed = false; drawAll('pitch');
+    rest(id ? 'expo/pitches/' + id : 'expo/pitches', { method: id ? 'PATCH' : 'POST', body: body }).then(function () {
+      PI.busy = false; PI.edit = 0; PI.draft = null; PI.list = null; PI.loadErr = '';
+      PI.saved = id ? T('Illinois Design Expo|Program Pitch › Resent', 'Thanks: your changed pitch is with staff again.') : T('Illinois Design Expo|Program Pitch › Received', 'Thanks: we got your pitch and emailed you a copy. We’ll be in touch once staff have looked at it.');
+      loadPitches();
+      reMe(); // an alum who pitched is signed up now
+      drawAll('pitch');
+    }).catch(function (er) {
+      PI.busy = false;
+      var x = er.data || {};
+      PI.fields = (x.data && x.data.fields) || {};
+      PI.err = er.message || 'Please try again.';
+      PI.closed = x.code === 'cic_expo_closed';
+      drawAll('pitch');
+      var first = document.querySelector('#expo-pitch-form .bad input, #expo-pitch-form .bad textarea, #expo-pitch-form .bad select'); if (first) first.focus();
+    });
+  }
 });

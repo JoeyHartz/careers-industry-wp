@@ -5,9 +5,13 @@
 // given a capacity again, the first to choose get places and the rest wait in order); two
 // places can't overlap; a presenter sees what they present; the day downloads as one
 // calendar file with stable UIDs; Exhibitor members and a Representative's link see the Exhibitors' entries and the
-// table. Serial: later tests rely on what earlier ones make.
+// table. Then the features on a page: the Program (times only for people taking part, add, reserve and the waitlist),
+// My Expo (the day, Remove, the calendar file, a Representative's link), Program Pitch (the form, field errors, a
+// resubmit, a withdrawal), Panel invitations (by link and signed in) and the Expo menu's My Expo link.
+// Serial: later tests rely on what earlier ones make.
+const fs = require('fs');
 const { test, expect } = require('@playwright/test');
-const { login, waitForMail, clearMail, mail, runCron } = require('../helpers');
+const { login, waitForMail, clearMail, mail, runCron, watchErrors } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -16,6 +20,9 @@ const E2E = '/wp-json/ci-e2e/v1/';
 let PK = {};
 const IT = {};
 const pages = {};
+const FEATURES = ['menu', 'program', 'my', 'pitch', 'panel'];
+let pg = null; // the test page holding the features (ci-e2e expo-page, deleted after)
+let repQ = ''; // a Representative's link query: rep=<id>&t=<token>
 
 /** A signed-in person in a browser context of their own (one per person, made once). */
 async function as(browser, who) {
@@ -67,10 +74,14 @@ test.beforeAll(async ({ request }) => {
   IT.later = await item({ format: 'talk', title: 'A talk with no time yet' });
   const en = await request.post(E2E + 'expo-entry?' + new URLSearchParams({ title: 'Exhibitor set-up', start: '08:30', end: '09:45', audience: 'exhibitors', fixed: '1', space: 'Main Hall' }));
   expect(en.ok(), await en.text()).toBeTruthy();
+  const fp = await request.post(E2E + 'expo-page?features=' + FEATURES.join(','));
+  expect(fp.ok()).toBeTruthy();
+  pg = await fp.json();
 });
 
-test.afterAll(async () => {
+test.afterAll(async ({ request }) => {
   for (const p of Object.values(pages)) await p.context().close();
+  await request.delete(E2E + 'expo-page'); // later specs that count pages (01, 15) never see it
 });
 
 test('a student who isn’t signed up has no My Expo; signed up, it lists the three Fixed Entries', async ({ browser }) => {
@@ -286,6 +297,7 @@ test('Exhibitor members and a Representative’s link see the Exhibitors’ entr
   expect((await request.post(E2E + 'expo-table?rid=' + reg.body.reg.id + '&tbl=B7')).ok()).toBeTruthy();
   const m = await waitForMail(request, (x) => /^Illinois Design Expo: your table at /.test(x.subject) && x.to.includes('rita.rep@'));
   const q = m.message.match(/[?&](rep=\d+&(?:#038;|amp;)?t=\w{32})/)[1].replace(/&(#038;|amp;)/, '&');
+  repQ = q;
   const r = await request.get(REST + 'expo/rep?' + q);
   expect(r.status()).toBe(200);
   const b = await r.json();
@@ -324,4 +336,245 @@ test('staff see the interest in each item', async ({ browser }) => {
   await a.goto('/wp-admin/admin.php?page=cic-events&tab=expo&expo=' + PK.id);
   await expect(a.locator('#expo-items tr[data-item="' + IT.cardboard.id + '"] .expo-item-interest')).toHaveText('1 chose · 1 place of 1 · 0 waiting');
   await expect(a.locator('#expo-items tr[data-item="' + IT.talk.id + '"] .expo-item-interest')).toHaveText('1 chose'); // whichever student still chose it, or chose it again
+});
+
+/* ---------- The features on a page ---------- */
+
+const sec = (page, id) => page.locator('[data-ci-sec="expo.' + id + '"]');
+const card = (page, title) => sec(page, 'program').locator('.expo-item', { hasText: title });
+const dayRows = (page) => sec(page, 'my').locator('.expo-day-e');
+const routed = new WeakSet();
+/** The Expo menu as an Expo with a My Expo page would have it (the test site's menu may not have one). */
+async function withMenu(page) {
+  if (routed.has(page)) return;
+  routed.add(page);
+  await page.route((u) => u.pathname === new URL(pg.link).pathname, async (r) => {
+    const res = await r.fetch();
+    const menu = [{ url: '/events/illinois-design-expo/', label: 'Overview', current: false }, { url: '/events/illinois-design-expo/my-expo/', label: 'My Expo', current: false }];
+    await r.fulfill({ response: res, body: (await res.text()).replace(/"expoMenu":(null|\[[^\]]*\])/, '"expoMenu":' + JSON.stringify(menu)) });
+  });
+}
+const myLink = (page) => sec(page, 'menu').locator('a.chip', { hasText: 'My Expo' });
+// a time: toLocaleTimeString may give a narrow no-break space before AM and PM
+const at = (s) => new RegExp(s.replace(/ (AM|PM)/g, '\\s$1'));
+
+test('signed out: the Program without times, a sign-in link on each item, and no time in the page', async ({ browser, request }) => {
+  const page = await (await browser.newContext()).newPage();
+  await withMenu(page);
+  const errs = watchErrors(page);
+  const calls = [];
+  page.on('request', (q) => { if (/\/ci\/v1\/expo\/(program-times|my|me|pitches|panel)/.test(q.url())) calls.push(q.url()); });
+  await page.goto(pg.link);
+  const talk = card(page, 'Design systems at scale');
+  await expect(talk.locator('.expo-fmt')).toHaveText('Talk');
+  await expect(talk.locator('.expo-item-d')).toHaveText('About Design systems at scale.');
+  await expect(talk.locator('.expo-item-people')).toContainText('Fay Culty');
+  await expect(talk.locator('a.expo-signin')).toHaveText('Sign in to add this to your day');
+  expect(await talk.locator('a.expo-signin').getAttribute('href')).toContain('to=');
+  await expect(sec(page, 'program').locator('.expo-item-when')).toHaveCount(0);
+  await expect(sec(page, 'program').locator('[data-action="expo-choose"]')).toHaveCount(0);
+  // the format filter
+  await sec(page, 'program').getByRole('button', { name: 'Workshops' }).click();
+  await expect(sec(page, 'program').locator('.expo-item .expo-fmt')).toHaveText(['Workshop', 'Workshop', 'Workshop']);
+  await sec(page, 'program').getByRole('button', { name: 'All' }).click();
+  await expect(talk).toBeVisible();
+  // My Expo asks them to sign in; no pitch form, no invitations, no My Expo link in the menu
+  await expect(sec(page, 'my').locator('.expo-line')).toHaveText('Sign in to see your day at the Expo');
+  await expect(page.locator('#expo-pitch-form, .expo-invite')).toHaveCount(0);
+  await expect(myLink(page)).toBeHidden();
+  await expect(sec(page, 'menu').locator('a.chip', { hasText: 'Overview' })).toBeVisible();
+  // no time or Space anywhere: not in the page's HTML, not in CI.expo
+  const html = await (await request.get(pg.link)).text();
+  for (const s of ['11:00', '11:45', '1:00 PM', '13:00', 'Room 101', 'Room 102', 'Main Hall']) expect(html, s).not.toContain(s);
+  const ci = JSON.stringify(await page.evaluate(() => window.CI.expo));
+  expect(ci).toContain('Design systems at scale');
+  expect(ci).not.toMatch(/Room 10|Main Hall|"space"/);
+  for (const it of await page.evaluate(() => window.CI.expo.program)) expect(Object.keys(it).sort()).toEqual(['audience', 'capacity', 'descr', 'format', 'id', 'image', 'left', 'people', 'title']);
+  expect(await page.content()).not.toMatch(/11:00|Room 101/);
+  expect(calls).toEqual([]);
+  expect(errs).toEqual([]);
+  await page.context().close();
+});
+
+test('a student signs up from the Program, sees the times, adds a Talk, reserves a place, joins a waitlist and downloads the day', async ({ browser }) => {
+  const p = await as(browser, holder); // not signed up since they cancelled
+  await withMenu(p);
+  const errs = watchErrors(p);
+  await p.goto(pg.link);
+  await expect(sec(p, 'my').locator('.expo-line')).toHaveText('My Expo is for people taking part in the Expo: sign up to attend, or register your organization’s table.');
+  await expect(sec(p, 'program').locator('.expo-line')).toHaveText('Sign up for the Expo to add Workshops, Talks and Panels to My Expo.');
+  await expect(sec(p, 'program').locator('.expo-item-when')).toHaveCount(0);
+  await expect(myLink(p)).toBeHidden();
+
+  await sec(p, 'program').locator('[data-action="expo-attend"]').click();
+  await expect(card(p, 'Design systems at scale').locator('.expo-item-when')).toHaveText(at('11:00 AM – 11:45 AM · Room 101'));
+  await expect(card(p, 'A talk with no time yet').locator('.expo-item-when')).toHaveText('Time to be announced');
+  await expect(myLink(p)).toBeVisible();
+  await expect(dayRows(p).locator('.expo-day-w b')).toHaveText(['Check-in', 'Career fair', 'Lunch']);
+  await expect(dayRows(p).locator('[data-action="expo-unchoose"]')).toHaveCount(0); // Fixed Entries can't be removed
+
+  const light = card(p, 'Lightning talks');
+  await light.getByRole('button', { name: 'Add to My Expo' }).click();
+  await expect(light.locator('.expo-mine')).toHaveText('Added');
+  const clay = card(p, 'Clay modelling');
+  await clay.getByRole('button', { name: 'Reserve a place' }).click();
+  await expect(clay.locator('.expo-mine')).toHaveText('Your place');
+  await expect(clay.locator('.expo-note')).toHaveText(['Clay modelling and Lightning talks overlap.']);
+  const board = card(p, 'Cardboard prototyping'); // its one place is taken
+  await board.getByRole('button', { name: 'Join the waitlist' }).click();
+  await expect(board.locator('.expo-wait')).toHaveText('Waitlist #1');
+
+  await expect(dayRows(p).locator('.expo-day-w b')).toHaveText(['Check-in', 'Career fair', 'Lunch', 'Cardboard prototyping', 'Clay modelling', 'Lightning talks']);
+  await expect(dayRows(p).filter({ hasText: 'Cardboard prototyping' }).locator('.expo-wait')).toHaveText('Waitlist #1');
+  await expect(dayRows(p).filter({ hasText: 'Clay modelling' }).locator('.expo-day-t')).toHaveText(at('1:30 PM – 2:30 PM'));
+  await expect(dayRows(p).filter({ hasText: 'Clay modelling' }).locator('.expo-day-s')).toHaveText('Room 103');
+  await expect(sec(p, 'my').locator('.expo-note')).toContainText(['Clay modelling and Lightning talks overlap.']);
+  await dayRows(p).filter({ hasText: 'Lightning talks' }).getByRole('button', { name: 'Remove' }).click();
+  await expect(dayRows(p).filter({ hasText: 'Lightning talks' })).toHaveCount(0);
+  await expect(light.getByRole('button', { name: 'Add to My Expo' })).toBeVisible();
+
+  const [dl] = await Promise.all([p.waitForEvent('download'), sec(p, 'my').getByRole('button', { name: 'Add to calendar' }).click()]);
+  expect(dl.suggestedFilename()).toMatch(/^illinois-design-expo-\d{4}-\d{2}-\d{2}\.ics$/);
+  const ics = fs.readFileSync(await dl.path(), 'utf8');
+  expect(ics).toContain('SUMMARY:Clay modelling');
+  expect(ics).not.toContain('SUMMARY:Lightning talks');
+  expect(ics.split('\r\n').filter((l) => l === 'BEGIN:VEVENT')).toHaveLength(5);
+  expect(errs).toEqual([]);
+});
+
+let pitchId = 0;
+test('employer2 pitches a Talk through the form; staff ask for changes; the pitch is sent again and withdrawn', async ({ browser, request }) => {
+  const p = await as(browser, 'employer2');
+  const errs = watchErrors(p);
+  await p.goto(pg.link);
+  const box = sec(p, 'pitch');
+  await box.getByRole('button', { name: /Send our pitch/ }).click();
+  await expect(box.locator('.expo-err')).toHaveText('Check the highlighted fields.');
+  await expect(box.locator('#expo-pf-format .err')).toHaveText('Choose Workshop or Talk.');
+  await expect(box.locator('#expo-pf-title .err')).toHaveText('Give it a title, in 190 characters or fewer.');
+  await expect(box.locator('#expo-pf-length .err')).toHaveText('Choose 30, 45, 60 or 90 minutes.');
+  await box.getByLabel('Talk').check();
+  await box.getByLabel('Title *').fill('Hiring for R&D "research"');
+  await box.getByLabel(/^Description/).fill('How we hire researchers.');
+  await box.getByLabel(/^Length/).selectOption('45');
+  await box.getByRole('button', { name: 'Add a co-presenter' }).click();
+  await box.locator('#expo-cp-n0').fill('Cora Presenter');
+  await box.locator('#expo-cp-e0').fill('not an email');
+  await box.getByRole('button', { name: /Send our pitch/ }).click();
+  await expect(box.locator('#expo-pf-copresenters .err')).toHaveText('Each co-presenter needs a name and a valid email.');
+  await expect(box.getByLabel('Title *')).toHaveValue('Hiring for R&D "research"'); // kept through the redraw
+  await box.locator('#expo-cp-e0').fill('cora@acme-e2e.example');
+  await box.getByRole('button', { name: /Send our pitch/ }).click();
+  await expect(box.locator('.expo-saved')).toHaveText('Thanks: we got your pitch and emailed you a copy. We’ll be in touch once staff have looked at it.');
+  const item = box.locator('.expo-pitch', { hasText: 'Hiring for R&D "research"' });
+  await expect(item.locator('.expo-chip')).toHaveText('Waiting for staff');
+  pitchId = Number(await item.getAttribute('data-pitch'));
+  await expect(box.getByLabel('Title *')).toHaveValue(''); // a fresh form for another
+
+  const ask = await request.post(E2E + 'expo-pitch-act?' + new URLSearchParams({ id: pitchId, action: 'changes', note: 'Make it shorter & simpler <i>please</i>.' }));
+  expect(ask.ok(), await ask.text()).toBeTruthy();
+  await p.reload();
+  await expect(item.locator('.expo-chip')).toHaveText('Changes asked for');
+  await expect(item.locator('.expo-note')).toHaveText('From Industry Relations: Make it shorter & simpler please.');
+  await item.getByRole('button', { name: 'Change and send again' }).click();
+  await expect(box.getByLabel('Title *')).toHaveValue('Hiring for R&D "research"');
+  await expect(box.locator('#expo-cp-e0')).toHaveValue('cora@acme-e2e.example');
+  await box.getByLabel(/^Length/).selectOption('30');
+  await box.getByRole('button', { name: /Send it again/ }).click();
+  await expect(box.locator('.expo-saved')).toHaveText('Thanks: your changed pitch is with staff again.');
+  await expect(item.locator('.expo-chip')).toHaveText('Waiting for staff');
+  await expect(item).toContainText('30 minutes');
+
+  p.once('dialog', (d) => d.accept());
+  await item.getByRole('button', { name: 'Withdraw' }).click();
+  await expect(item.locator('.expo-chip')).toHaveText('Withdrawn by you');
+  await expect(item.getByRole('button')).toHaveCount(0);
+  expect(errs).toEqual([]);
+});
+
+test('people who may not pitch see no pitch form', async ({ browser }) => {
+  const p = await as(browser, 'student3');
+  await p.goto(pg.link);
+  await expect(dayRows(p).first()).toBeVisible(); // GET /expo/me has answered
+  await expect(sec(p, 'pitch').locator('#expo-pitch-form')).toHaveCount(0);
+  await expect(sec(p, 'pitch')).toBeHidden();
+});
+
+test('a Panelist accepts through the invitation link; the link leaves the address; a second answer shows what stands; a bad link gets the server’s message', async ({ browser, request }) => {
+  const inv = await (await request.post(E2E + 'expo-invite?' + new URLSearchParams({ login: 'alum2', title: 'Careers in research' }))).json();
+  expect(inv.accept.s).toMatch(/^[0-9a-f]{64}$/);
+  const page = await (await browser.newContext()).newPage();
+  const errs = watchErrors(page);
+  const res = await page.goto(pg.link + '?' + new URLSearchParams(inv.accept));
+  expect(res.status()).toBe(200); // its ?s= isn't a search
+  const box = sec(page, 'panel');
+  await expect(box.locator('.expo-invite')).toContainText('Careers in research');
+  await expect(box.locator('.expo-invite')).toContainText('Illinois Design Expo (e2e)');
+  await expect(box.locator('.expo-invite')).toContainText('Krannert Center');
+  expect(new URL(page.url()).search).toBe(''); // panel, do and s are gone from the address
+  expect(await page.content()).not.toContain(inv.accept.s);
+  await box.getByRole('button', { name: 'Accept the invitation' }).click();
+  await expect(box.locator('.expo-line').last()).toHaveText('You’ve accepted. Thank you for joining the Panel.');
+  await expect(box.getByRole('button')).toHaveCount(0);
+  await page.reload(); // the Program shows the Panelist now
+  await expect(card(page, 'Careers in research').locator('.expo-item-people')).toContainText('Al Umna');
+  // the decline link of an accepted Panelist drops them out
+  await page.goto(pg.link + '?' + new URLSearchParams(inv.decline));
+  await expect(box.getByRole('button', { name: 'Drop out of the Panel' })).toBeVisible();
+
+  // answered meanwhile (here, declined by its other link): the 409's answer is shown
+  const two = await (await request.post(E2E + 'expo-invite?' + new URLSearchParams({ login: 'alum2', title: 'Second panel' }))).json();
+  await page.goto(pg.link + '?' + new URLSearchParams(two.accept));
+  await expect(box.getByRole('button', { name: 'Accept the invitation' })).toBeVisible();
+  expect((await request.post('/wp-json/ci/v1/expo/panel', { data: two.decline })).status()).toBe(200);
+  await box.getByRole('button', { name: 'Accept the invitation' }).click();
+  await expect(box.locator('.expo-saved')).toHaveText('You’ve already declined this invitation.');
+  await expect(box.locator('.expo-line').last()).toHaveText('You’ve declined. Thank you for letting us know.');
+
+  // a bad link: the server's message
+  await page.goto(pg.link + '?' + new URLSearchParams({ ...inv.accept, s: '0'.repeat(64) }));
+  await expect(box.locator('.err')).toHaveText('That link isn’t valid any more. Write to Industry Relations for a new one.');
+  expect(new URL(page.url()).search).toBe('');
+  expect(errs).toEqual([]);
+  await page.context().close();
+});
+
+test('a signed-in invitee answers from Panel invitations, and the Panel joins My Expo', async ({ browser, request }) => {
+  const inv = await (await request.post(E2E + 'expo-invite?' + new URLSearchParams({ login: 'faculty2', title: 'Teaching design', start: '15:00', end: '15:45', space: 'Room 101' }))).json();
+  expect(inv.person).toBeGreaterThan(0);
+  const p = await as(browser, 'faculty2');
+  const errs = watchErrors(p);
+  await p.goto(pg.link);
+  const row = sec(p, 'panel').locator('.expo-invite', { hasText: 'Teaching design' });
+  await expect(row).toContainText('You’re invited to be a Panelist on');
+  await expect(dayRows(p).filter({ hasText: 'Teaching design' })).toHaveCount(0);
+  await row.getByRole('button', { name: 'Accept the invitation' }).click();
+  await expect(sec(p, 'panel')).toContainText('You’ve accepted. Thank you for joining the Panel.');
+  const mine = dayRows(p).filter({ hasText: 'Teaching design' });
+  await expect(mine.locator('.expo-mine')).toHaveText('Panelist');
+  await expect(mine.locator('.expo-day-t')).toHaveText(at('3:00 PM – 3:45 PM'));
+  await expect(mine.locator('[data-action="expo-unchoose"]')).toHaveCount(0);
+  expect(errs).toEqual([]);
+});
+
+test('a Representative’s link shows their day read-only and downloads it, the token only in memory', async ({ browser }) => {
+  expect(repQ).toMatch(/^rep=\d+&t=\w{32}$/);
+  const token = repQ.split('t=')[1];
+  const page = await (await browser.newContext()).newPage();
+  const errs = watchErrors(page);
+  await page.goto(pg.link + '?' + repQ);
+  await expect(sec(page, 'my').locator('.expo-line')).toHaveText('Your day at Illinois Design Expo (e2e)');
+  await expect(dayRows(page).locator('.expo-day-w b')).toHaveText(['Exhibitor set-up', 'Check-in', 'Career fair', 'Lunch']);
+  await expect(dayRows(page).filter({ hasText: 'Career fair' }).locator('.expo-mine')).toHaveText('Your table B7');
+  await expect(sec(page, 'my').locator('.expo-note')).toHaveText(['Your table: B7.']);
+  await expect(sec(page, 'my').locator('[data-action="expo-unchoose"]')).toHaveCount(0);
+  expect(new URL(page.url()).search).toBe('');
+  expect(await page.content()).not.toContain(token);
+  const [dl] = await Promise.all([page.waitForEvent('download'), sec(page, 'my').getByRole('button', { name: 'Add to calendar' }).click()]);
+  const ics = fs.readFileSync(await dl.path(), 'utf8');
+  expect(ics.split('\r\n').filter((l) => l === 'BEGIN:VEVENT')).toHaveLength(4);
+  expect(ics).toContain('SUMMARY:Exhibitor set-up');
+  expect(await page.content()).not.toContain(token);
+  expect(errs).toEqual([]);
+  await page.context().close();
 });

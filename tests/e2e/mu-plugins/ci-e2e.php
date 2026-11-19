@@ -1296,6 +1296,87 @@ add_action(
 				},
 			]
 		);
+		// A published Panel with ?login=<e2e login> invited to it as a Panelist (no email sent): ?title=&start=&end=&space=
+		// (times as in /expo-item). Returns the item, the invitation's person id and the query of its Accept and Decline links.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-invite',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) use ( $expo_at, $expo_space ) {
+					$e = cic_expo_current();
+					$u = get_user_by( 'login', (string) $r['login'] );
+					if ( ! $e || ! $u ) {
+						return new WP_Error( 'e2e_no_expo', 'No Expo or person.', [ 'status' => 404 ] );
+					}
+					$pn = cic_expo_item_save(
+						$e['id'],
+						[
+							'format' => 'panel',
+							'title'  => (string) ( $r['title'] ?? 'A Panel' ),
+							'descr'  => 'About it.',
+							'status' => 'published',
+						]
+					);
+					if ( is_wp_error( $pn ) ) {
+						return $pn;
+					}
+					if ( $r['start'] ) {
+						$ok = cic_expo_entry_save(
+							$e['id'],
+							[
+								'start_ts' => $expo_at( $e, (string) $r['start'] ),
+								'end_ts'   => $expo_at( $e, (string) $r['end'] ),
+								'space_id' => $expo_space( $e, (string) $r['space'] ),
+							],
+							cic_expo_item_entry( $pn )['id']
+						);
+						if ( is_wp_error( $ok ) ) {
+							return $ok;
+						}
+					}
+					$p = cic_expo_person_add(
+						$pn,
+						[
+							'role'    => 'panelist',
+							'user_id' => (int) $u->ID,
+							'pool'    => 'faculty',
+						]
+					);
+					if ( is_wp_error( $p ) ) {
+						return $p;
+					}
+					$row  = cic_expo_person_get( $p );
+					$link = fn( $do ) => [
+						'panel' => (string) $p,
+						'do'    => $do,
+						's'     => cic_sign( cic_expo_invite_data( $p, $do, (string) $row['invited'] ) ),
+					];
+					return new WP_REST_Response(
+						[
+							'item'    => $pn,
+							'person'  => $p,
+							'accept'  => $link( 'accept' ),
+							'decline' => $link( 'decline' ),
+						]
+					);
+				},
+			]
+		);
+		// A staff decision on a Program Pitch: ?id=<pitch id>&action=approve|decline|changes&note=<text>
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-pitch-act',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$p = cic_expo_pitch_act( (int) $r['id'], (string) $r['action'], true, (string) $r['note'] );
+					return is_wp_error( $p ) ? $p : new WP_REST_Response( [ 'status' => $p['status'] ] );
+				},
+			]
+		);
 		// Age a Panel invitation: ?id=<person id>&days=<n> moves its `invited` time n days back (which voids its links).
 		register_rest_route(
 			'ci-e2e/v1',
@@ -1393,10 +1474,11 @@ add_action(
 						"\n\n",
 						array_map(
 							fn( $s ) => '<!-- wp:ci/section {"s":"expo.' . $s . '","c":true} /-->',
-							[ 'when', 'packages', 'register', 'exhibitors' ]
+							// ?features=program,my,…: these features instead (lowercase names only)
+							$r['features'] ? array_filter( explode( ',', (string) $r['features'] ), fn( $f ) => (bool) preg_match( '/^[a-z]+$/', $f ) ) : [ 'when', 'packages', 'register', 'exhibitors' ]
 						)
 					);
-					$was     = get_posts(
+					$was  = get_posts(
 						[
 							'post_type'   => 'page',
 							'title'       => 'Expo features test',
@@ -1404,7 +1486,7 @@ add_action(
 							'numberposts' => 1,
 						]
 					);
-					$page    = [
+					$page = [
 						'post_type'    => 'page',
 						'post_title'   => 'Expo features test',
 						'post_status'  => 'publish',
