@@ -141,6 +141,12 @@ function cic_expo_closed_text( array $e ): string {
 	return 'cancelled' === ( $e['status'] ?? '' ) ? CIC_EXPO_CANCELLED : CIC_EXPO_OVER;
 }
 
+/** Why this Expo can't be changed now, for staff: '' while it's open (a missing Expo is left to the caller). */
+function cic_expo_closed_why( int $expo_id ): string {
+	$e = cic_expo_get( $expo_id );
+	return $e && cic_expo_is_closed( $e ) ? cic_expo_closed_text( $e ) : '';
+}
+
 /** The staff screen's address: the list, or one Expo. */
 function cic_expo_admin_url( int $expo_id = 0, array $args = [] ): string {
 	return cic_admin_url( 'cic-events', 'expo', ( $expo_id ? [ 'expo' => $expo_id ] : [] ) + $args );
@@ -423,8 +429,9 @@ function cic_expo_do_package_delete( int $expo_id, int $pkg_id ): array {
 	if ( ! $p || $p['expo_id'] !== $expo_id ) {
 		return [ false, 'That Sponsorship Package wasn’t found.' ];
 	}
-	if ( cic_expo_is_closed( (array) cic_expo_get( $expo_id ) ) ) {
-		return [ false, cic_expo_closed_text( (array) cic_expo_get( $expo_id ) ) ];
+	$closed = cic_expo_closed_why( $expo_id );
+	if ( '' !== $closed ) {
+		return [ false, $closed ];
 	}
 	$del = cic_expo_package_delete( $pkg_id );
 	if ( is_wp_error( $del ) ) {
@@ -596,8 +603,9 @@ function cic_expo_do_space_delete( int $expo_id, int $space_id ): array {
 	if ( ! $sp || $sp['expo_id'] !== $expo_id ) {
 		return [ false, 'That Space wasn’t found.' ];
 	}
-	if ( cic_expo_is_closed( (array) cic_expo_get( $expo_id ) ) ) {
-		return [ false, cic_expo_closed_text( (array) cic_expo_get( $expo_id ) ) ];
+	$closed = cic_expo_closed_why( $expo_id );
+	if ( '' !== $closed ) {
+		return [ false, $closed ];
 	}
 	[ $entries, $tables ] = cic_expo_space_uses( $space_id );
 	if ( $entries || $tables ) {
@@ -659,8 +667,9 @@ function cic_expo_do_entry_delete( int $expo_id, int $entry_id ): array {
 	if ( ! $en || $en['expo_id'] !== $expo_id ) {
 		return [ false, 'That Schedule Entry wasn’t found.' ];
 	}
-	if ( cic_expo_is_closed( (array) cic_expo_get( $expo_id ) ) ) {
-		return [ false, cic_expo_closed_text( (array) cic_expo_get( $expo_id ) ) ];
+	$closed = cic_expo_closed_why( $expo_id );
+	if ( '' !== $closed ) {
+		return [ false, $closed ];
 	}
 	if ( in_array( $en['kind'], [ 'fair', 'review' ], true ) ) {
 		return [ false, 'The ' . strtolower( cic_expo_entry_kind_label( $en['kind'] ) ) . ' entry can’t be deleted; change its time instead.' ];
@@ -1173,8 +1182,9 @@ function cic_expo_do_item_cancel( int $expo_id, int $item_id ): array {
 	if ( ! $it ) {
 		return [ false, 'That Program Item wasn’t found.' ];
 	}
-	if ( cic_expo_is_closed( (array) cic_expo_get( $expo_id ) ) ) {
-		return [ false, cic_expo_closed_text( (array) cic_expo_get( $expo_id ) ) ];
+	$closed = cic_expo_closed_why( $expo_id );
+	if ( '' !== $closed ) {
+		return [ false, $closed ];
 	}
 	cic_expo_item_cancel( $item_id );
 	if ( 'cancelled' !== cic_expo_item( $item_id )['status'] ) {
@@ -1189,8 +1199,9 @@ function cic_expo_do_person_add( int $expo_id, int $item_id, array $in ): array 
 	if ( ! $it ) {
 		return [ false, 'That Program Item wasn’t found.' ];
 	}
-	if ( cic_expo_is_closed( (array) cic_expo_get( $expo_id ) ) ) {
-		return [ false, cic_expo_closed_text( (array) cic_expo_get( $expo_id ) ) ];
+	$closed = cic_expo_closed_why( $expo_id );
+	if ( '' !== $closed ) {
+		return [ false, $closed ];
 	}
 	$panel = 'panel' === $it['format'];
 	if ( $panel ) { // a Panelist comes from the Panel pool, never a typed address
@@ -1232,8 +1243,9 @@ function cic_expo_do_person_resend( int $expo_id, int $item_id, int $person_id )
 	if ( ! cic_expo_item_of( $expo_id, $item_id ) || ! $p || $p['item_id'] !== $item_id ) {
 		return [ false, 'That Panelist wasn’t found.' ];
 	}
-	if ( cic_expo_is_closed( (array) cic_expo_get( $expo_id ) ) ) {
-		return [ false, cic_expo_closed_text( (array) cic_expo_get( $expo_id ) ) ];
+	$closed = cic_expo_closed_why( $expo_id );
+	if ( '' !== $closed ) {
+		return [ false, $closed ];
 	}
 	if ( '' === cic_expo_page_url() ) {
 		return [ false, 'Nothing was sent: publish the Expo page first, so the invitation has somewhere to link to.' ];
@@ -1250,8 +1262,9 @@ function cic_expo_do_person_remove( int $expo_id, int $item_id, int $person_id )
 	if ( ! cic_expo_item_of( $expo_id, $item_id ) || ! $p || $p['item_id'] !== $item_id ) {
 		return [ false, 'That person wasn’t found.' ];
 	}
-	if ( cic_expo_is_closed( (array) cic_expo_get( $expo_id ) ) ) {
-		return [ false, cic_expo_closed_text( (array) cic_expo_get( $expo_id ) ) ];
+	$closed = cic_expo_closed_why( $expo_id );
+	if ( '' !== $closed ) {
+		return [ false, $closed ];
 	}
 	if ( ! cic_expo_person_remove( $person_id ) ) {
 		return [ false, 'Someone else is changing this Expo right now. Please try again in a moment.' ];
@@ -1265,8 +1278,9 @@ function cic_expo_do_person_moderator( int $expo_id, int $item_id, int $person_i
 	if ( ! cic_expo_item_of( $expo_id, $item_id ) || ( $person_id && ( ! $p || $p['item_id'] !== $item_id ) ) ) {
 		return [ false, 'That Panelist wasn’t found.' ];
 	}
-	if ( cic_expo_is_closed( (array) cic_expo_get( $expo_id ) ) ) {
-		return [ false, cic_expo_closed_text( (array) cic_expo_get( $expo_id ) ) ];
+	$closed = cic_expo_closed_why( $expo_id );
+	if ( '' !== $closed ) {
+		return [ false, $closed ];
 	}
 	if ( ! cic_expo_person_set_moderator( $item_id, $person_id ) ) {
 		return [ false, 'Only a Panel’s Panelists can moderate it.' ];

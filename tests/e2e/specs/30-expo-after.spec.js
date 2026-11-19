@@ -12,6 +12,7 @@ const REST = '/wp-json/ci/v1/';
 const E2E = '/wp-json/ci-e2e/v1/';
 const EXPO_ADMIN = '/wp-admin/admin.php?page=cic-events&tab=expo';
 const CANCELLED = /^Illinois Design Expo: Illinois Design Expo \(e2e\) is cancelled$/;
+const REV_CANCELLED = 'Portfolio review: Portfolio reviews at Illinois Design Expo (e2e) was cancelled';
 const PAYMENT = 'We’ll be in touch about any payment.';
 let PK = {};
 let INV = null; // alum2's unanswered Panel invitation
@@ -131,8 +132,9 @@ test('staff cancel the Expo: everyone taking part is emailed once, and its portf
   expect(ics.content).toContain('STATUS:CANCELLED');
   expect(ics.content).toMatch(/SEQUENCE:1\r?\n/);
   expect(to('faculty2@illinois.edu').attachments.filter((a) => /\.ics$/.test(a.name))).toEqual([]);
-  // the Reviewer hears only from the Review Event
+  // the Reviewer hears only from the Review Event, which also tells the booked student
   expect((await mail(request)).filter((m) => m.to.includes('reviewer@') && CANCELLED.test(m.subject))).toEqual([]);
+  for (const who of ['reviewer@illinois.edu', 'student@illinois.edu']) expect((await mail(request)).filter((m) => m.to === who && m.subject === REV_CANCELLED)).toHaveLength(1);
 });
 
 test('pressing Cancel again changes nothing and sends nothing', async ({ request }) => {
@@ -176,6 +178,29 @@ test('the Expo pages show the cancellation, not last year’s Expo, and no forms
   await expect(p.locator('[data-action="expo-attend"], [data-action="expo-unattend"]')).toHaveCount(0);
   await expect(p.locator('[data-ci-sec="expo.my"]')).toContainText('The Expo is cancelled, so this is closed.');
   await expect(p.locator('[data-ci-sec="expo.status"]')).toContainText('This year’s Expo is cancelled');
+});
+
+test('a cancelled draft emails no one and never shows on the pages', async ({ browser, page, request }) => {
+  const r = await request.post(E2E + 'expo-seed?last_year=1');
+  expect(r.ok()).toBeTruthy();
+  PK = await r.json();
+  expect((await api(await as(browser, 'student2'), 'POST', 'expo/attend')).status).toBe(201);
+  expect((await request.post(E2E + 'expo-item?' + new URLSearchParams({ format: 'talk', title: 'Draft talk', presenter: 'faculty2' }))).ok()).toBeTruthy();
+  expect((await request.post(E2E + 'expo-status?id=' + PK.id + '&status=draft')).ok()).toBeTruthy();
+  await flushQueue(request);
+  await clearMail(request);
+
+  await login(page, 'admin');
+  await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  page.once('dialog', (d) => d.accept());
+  await submit(page, page.locator('#expo-cancel').getByRole('button', { name: 'Cancel this Expo' }));
+  await expect(page.locator('.notice-success')).toContainText('It was a draft, so no one was emailed.');
+  const s = await schedule(request);
+  expect(s.expo).toMatchObject({ status: 'cancelled', settings: { cancelled_from: 'draft' } });
+  await flushQueue(request);
+  expect(await cancelMails(request)).toEqual([]);
+  // the pages show last year's Expo, not the cancelled draft
+  expect((await (await request.get(REST + 'expo')).json()).title).toBe('Illinois Design Expo (last year)');
 });
 
 test('reseed', async ({ request }) => {

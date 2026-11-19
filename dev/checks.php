@@ -641,7 +641,7 @@ $ex = [
   [ 'id' => 1, 'status' => 'past',      'start_ts' => 100,  'end_ts' => 200 ],
   [ 'id' => 2, 'status' => 'published', 'start_ts' => 1000, 'end_ts' => 1100 ],
   [ 'id' => 3, 'status' => 'draft',     'start_ts' => 900,  'end_ts' => 950 ],
-  [ 'id' => 4, 'status' => 'cancelled', 'start_ts' => 800,  'end_ts' => 850 ],
+  [ 'id' => 4, 'status' => 'cancelled', 'start_ts' => 800,  'end_ts' => 850, 'settings' => [ 'cancelled_from' => 'published' ] ],
 ];
 check( 'expo current: next published', cic_expo_pick_current( $ex, 500 )['id'] === 2 );
 check( 'expo current: during the day', cic_expo_pick_current( $ex, 1050 )['id'] === 2 );
@@ -653,6 +653,9 @@ check( 'expo current: cancelled, during its day', cic_expo_pick_current( [ $ex[0
 check( 'expo current: a published Expo beats a cancelled one', cic_expo_pick_current( $ex, 500 )['id'] === 2 && cic_expo_pick_current( [ $ex[3], [ 'id' => 5, 'status' => 'published', 'start_ts' => 9000, 'end_ts' => 9100 ] ], 500 )['id'] === 5 );
 check( 'expo current: cancelled, after its day, gives way to last year’s', cic_expo_pick_current( [ $ex[0], $ex[3] ], 851 )['id'] === 1 );
 check( 'expo current: cancelled, after its day, when nothing else is there', cic_expo_pick_current( [ $ex[2], $ex[3] ], 5000 )['id'] === 4 );
+$draft_x = [ 'id' => 6, 'status' => 'cancelled', 'start_ts' => 800, 'end_ts' => 850, 'settings' => [ 'cancelled_from' => 'draft' ] ];
+check( 'expo current: a cancelled draft, before its day, loses to last year’s', cic_expo_pick_current( [ $ex[0], $draft_x ], 500 )['id'] === 1 );
+check( 'expo current: a cancelled draft is never shown, nor one cancelled before cancelled_from was kept', cic_expo_pick_current( [ $draft_x ], 500 ) === null && cic_expo_pick_current( [ [ 'id' => 7, 'status' => 'cancelled', 'start_ts' => 800, 'end_ts' => 850 ] ], 500 ) === null );
 // R3: who hears that an Expo is cancelled — everyone taking part but staff, not someone who is only a Reviewer
 lift( "$core/expo/day.php", 'cic_expo_cancel_recipients' );
 $pp = [

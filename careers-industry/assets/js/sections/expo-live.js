@@ -251,7 +251,10 @@
   function regInner() {
     var e = expo();
     if (!e || neverPartner()) return '';
-    if (isCancelled(e)) return cancelledClosed();
+    if (isCancelled(e)) { // only to people who could have registered: signed out, or a partner (not staff)
+      if (A.CI.editor || !A.ME) return cancelledClosed();
+      return X.me && (X.me.reg || X.me.can !== 'not_partner') ? cancelledClosed() : '';
+    }
     if (!A.CI.editor && !A.ME && isPast(e)) return ''; // the Expo is over: nothing to sign in for
     if (A.CI.editor || !A.ME) { // signed out: a sign-in button takes the form's place (spec 51)
       return '<div class="expo-reg"><p>' + T('Illinois Design Expo|Table registration › Sign in text', 'Partners: sign in to register your organization’s table.') + '</p>' + signinLink(T('Illinois Design Expo|Table registration › Sign in button', 'Sign in to register')) + '</div>';
@@ -635,7 +638,12 @@
   function myInner() {
     var e = expo();
     if (!e || A.CI.editor) return '';
-    if (isCancelled(e)) return A.ME || repQuery() || !onLanding() ? cancelledClosed() : '';
+    if (isCancelled(e)) { // only to people taking part (a Representative's link included)
+      if (repQuery()) return cancelledClosed();
+      if (!A.ME) return '';
+      loadMe();
+      return X.me && X.me.taking_part ? cancelledClosed() : '';
+    }
     var q = repQuery();
     if (q && A.CI.rest) { // a Representative's link: their read-only day
       loadRep(q);
@@ -732,11 +740,10 @@
   }
   function pitchInner() {
     var e = expo();
-    if (!e || A.CI.editor || !A.ME) return '';
-    if (isCancelled(e)) return cancelledClosed();
-    if (isPast(e)) return '';
+    if (!e || A.CI.editor || !A.ME || (isPast(e) && !isCancelled(e))) return '';
     loadMe();
     var code = X.me ? X.me.pitch : null;
+    if (isCancelled(e)) return code === '' || code === 'closed' ? cancelledClosed() : ''; // only to people who may pitch
     if (code !== '' && code !== 'closed') return '';
     loadPitches();
     if (PI.loadErr) return '<p class="err" role="alert">' + esc(PI.loadErr) + '</p>';
@@ -820,7 +827,12 @@
   function panelInner() {
     if (A.CI.editor || !expo() || !A.CI.rest) return '';
     var q = panelQuery();
-    if (isCancelled(expo())) return q || A.ME ? cancelledClosed() : '';
+    if (isCancelled(expo())) { // only to an invitation's link, or to people taking part
+      if (q) return cancelledClosed();
+      if (!A.ME) return '';
+      loadMe();
+      return X.me && X.me.taking_part ? cancelledClosed() : '';
+    }
     if (q) return panelLink(q);
     if (!A.ME) return '';
     loadMe();

@@ -95,15 +95,17 @@ function cic_expo_people( int $expo_id ): array {
 		}
 		if ( 'confirmed' === $r['status'] ) {
 			foreach ( cic_expo_reps( (int) $r['id'] ) as $rep ) {
+				$acct = $rep['user_id'] ? get_userdata( $rep['user_id'] ) : null;
 				$put(
 					$rep['email'],
-					0, // a Representative is reached at the address they were given
+					// a Representative is reached at the address they were given; their account fills in who they are when it has that address
+					$acct && strtolower( (string) $acct->user_email ) === strtolower( trim( $rep['email'] ) ) ? (int) $acct->ID : 0,
 					$rep['name'],
 					[
 						'rep'     => true,
 						'rep_id'  => $rep['id'],
 						'arrived' => ! empty( $r['arrived'] ),
-					] + ( $rep['user_id'] ? [ 'user_id' => $rep['user_id'] ] : [] )
+					]
 				);
 			}
 		}
@@ -157,7 +159,10 @@ function cic_expo_cancel( int $expo_id ) {
 			$res        = cic_expo_save(
 				[
 					'status'   => 'cancelled',
-					'settings' => [ 'cancelled_at' => time() ],
+					'settings' => [
+						'cancelled_at'   => time(),
+						'cancelled_from' => $before['status'], // a cancelled draft never shows on the pages and emails no one
+					],
 				],
 				$expo_id
 			);
@@ -183,12 +188,15 @@ function cic_expo_do_cancel( int $expo_id ): array {
 	}
 	[ $before, $after, $recipients ] = $res;
 	$warn                            = cic_expo_review_follow( $before, $after );
+	if ( 'draft' === ( $after['settings']['cancelled_from'] ?? '' ) ) { // never announced: no one is told
+		$recipients = [];
+	}
 	foreach ( $recipients as $p ) {
 		cic_expo_cancel_mail( $after, $p );
 	}
 	cic_log( 'expo_cancelled', 0, $after['title'] . ' (Expo #' . $expo_id . ')' );
 	cic_ev_site_bust();
 	$n   = count( $recipients );
-	$msg = $after['title'] . ' is cancelled. ' . ( $n ? ( 1 === $n ? 'One person taking part is' : $n . ' people taking part are' ) . ' being emailed.' : 'No one was taking part, so no one was emailed.' );
+	$msg = $after['title'] . ' is cancelled. ' . ( $n ? ( 1 === $n ? 'One person taking part is' : $n . ' people taking part are' ) . ' being emailed.' : ( 'draft' === $before['status'] ? 'It was a draft, so no one was emailed.' : 'No one was taking part, so no one was emailed.' ) );
 	return '' !== $warn ? [ 'warning', $msg . ' ' . $warn ] : [ true, $msg ];
 }

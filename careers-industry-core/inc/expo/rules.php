@@ -11,7 +11,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Pick the current Expo: the soonest published Expo not yet over, else the soonest cancelled one not yet over (R17: the
  * pages say it's cancelled instead of quietly showing last year's), else the latest published or past one that ended,
- * else the latest cancelled one. Drafts are never shown.
+ * else the latest cancelled one. Drafts are never shown, nor is an Expo cancelled while it was a draft (only one with
+ * settings.cancelled_from 'published' was ever on the pages).
  *
  * @param array $expos Rows with status, start_ts and end_ts.
  * @param int   $now   Unix timestamp.
@@ -29,6 +30,9 @@ function cic_expo_pick_current( array $expos, int $now ): ?array {
 	foreach ( $expos as $e ) {
 		$s = (string) $e['status'];
 		if ( ! in_array( $s, array( 'published', 'past', 'cancelled' ), true ) ) {
+			continue;
+		}
+		if ( 'cancelled' === $s && 'published' !== ( $e['settings']['cancelled_from'] ?? '' ) ) {
 			continue;
 		}
 		if ( 'past' !== $s && (int) $e['end_ts'] >= $now ) {
