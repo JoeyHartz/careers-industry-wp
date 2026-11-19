@@ -455,31 +455,29 @@ function cic_expo_survey_row_get( int $id ): ?array {
 }
 
 /**
- * The survey row a signed link is for, or null: the same answer for an unknown id and a wrong signature. A valid link
- * always works; each failure counts against this IP, and once 30 have failed in an hour cic_expo_survey_bad() says to
- * slow down instead.
+ * The survey row a signed link is for, or the WP_Error every bad link gets: the same 403 (cic_expo_survey_bad) for an
+ * unknown id and a wrong signature. A valid link always works; each failure counts against this IP, and once 30 have
+ * failed in an hour the answer is 429 (cic_expo_slow) instead.
+ *
+ * @return array|WP_Error
  */
-function cic_expo_survey_check( int $id, string $sig ): ?array {
+function cic_expo_survey_find( int $id, string $sig ) {
 	$row = $id > 0 ? cic_expo_survey_row_get( $id ) : null;
 	if ( $row && cic_verify( 'expo-survey|' . $row['id'] . '|' . $row['email'], $sig ) ) {
 		return $row;
 	}
-	cic_expo_survey_slow( ! cic_rate_ok( 'expo_survey_bad', 30, HOUR_IN_SECONDS ) );
-	return null;
+	return cic_expo_survey_bad( ! cic_rate_ok( 'expo_survey_bad', 30, HOUR_IN_SECONDS ) );
 }
 
-/** Whether the last failed link check found this IP's tries used up (pass a value to record it). */
-function cic_expo_survey_slow( ?bool $set = null ): bool {
-	static $slow = false;
-	if ( null !== $set ) {
-		$slow = $set;
-	}
-	return $slow;
+/** The survey row a signed link is for, or null (cic_expo_survey_find() without the error; a failure still counts). */
+function cic_expo_survey_check( int $id, string $sig ): ?array {
+	$row = cic_expo_survey_find( $id, $sig );
+	return is_wp_error( $row ) ? null : $row;
 }
 
-/** What every bad survey link gets: the same 403, or 429 once this IP's tries are used up. */
-function cic_expo_survey_bad(): WP_Error {
-	if ( cic_expo_survey_slow() ) {
+/** What a bad survey link gets: 403, or 429 once this IP's tries are used up ($slow). */
+function cic_expo_survey_bad( bool $slow = false ): WP_Error {
+	if ( $slow ) {
 		return new WP_Error( 'cic_expo_slow', 'Too many tries. Try again later.', [ 'status' => 429 ] );
 	}
 	return new WP_Error( 'cic_expo_survey_bad', 'That survey link isn’t valid. Use the link in your email.', [ 'status' => 403 ] );
@@ -540,7 +538,8 @@ function cic_expo_survey_view( array $row ): array {
  * as they are now) and one for each Program Item rated (q_id item, q_type rating, the item's title as the wording); then
  * the row is marked answered. Each value goes through cic_rev_survey_value(); ratings are kept only for the row's own
  * items, as 1–5. Returns true, or a WP_Error: 409 cic_expo_survey_done once answered, 410 cic_expo_survey_closed 30 days
- * after sending, 400 with the required questions left out.
+ * after sending, 400 with the required questions left out, 503 cic_expo_busy when the lock stayed busy, 500
+ * cic_expo_survey_failed when a write failed (then nothing is kept and the row stays unanswered).
  *
  * @param array $answers question id => value.
  * @param array $ratings item id => 1–5.
@@ -550,13 +549,13 @@ function cic_expo_survey_save( array $row, array $answers, array $ratings ) {
 	global $wpdb;
 	$key = 'expo_survey_' . (int) $row['id'];
 	if ( ! cic_lock( $key, 5 ) ) {
-		return new WP_Error( 'cic_expo_busy', 'Please try again.', [ 'status' => 409 ] );
+		return new WP_Error( 'cic_expo_busy', 'Try again in a moment.', [ 'status' => 503 ] );
 	}
 	try {
 		$cur  = cic_expo_survey_row_get( (int) $row['id'] );
 		$expo = $cur ? cic_expo_get( $cur['expo_id'] ) : null;
 		if ( ! $cur || ! $expo ) {
-			return new WP_Error( 'cic_expo_survey_bad', 'That survey link isn’t valid. Use the link in your email.', [ 'status' => 403 ] );
+			return cic_expo_survey_bad();
 		}
 		if ( $cur['answered'] > 0 ) {
 			return new WP_Error( 'cic_expo_survey_done', 'You’ve already sent your answers. Thank you.', [ 'status' => 409 ] );
@@ -585,11 +584,15 @@ function cic_expo_survey_save( array $row, array $answers, array $ratings ) {
 				$keep[] = [ 'item', $it['title'], 'rating', $it['id'], $v ];
 			}
 		}
+		// All or nothing: the answers and `answered` in one transaction. If a write fails, nothing is kept (the rows already
+		// written are deleted too, for a table without transactions) and the person can send again.
 		$t   = cic_expo_tables();
 		$now = current_time( 'mysql', true );
+		$ok  = true;
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables
+		$wpdb->query( 'START TRANSACTION' );
 		foreach ( $keep as [ $qid, $label, $type, $item, $v ] ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
-			$wpdb->insert(
+			$ok = false !== $wpdb->insert(
 				$t['answers'],
 				[
 					'expo_id'   => $cur['expo_id'],
@@ -602,8 +605,18 @@ function cic_expo_survey_save( array $row, array $answers, array $ratings ) {
 					'at'        => $now,
 				]
 			);
+			if ( ! $ok ) {
+				break;
+			}
 		}
-		$wpdb->update( $t['surveys'], [ 'answered' => $now ], [ 'id' => $cur['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+		$ok = $ok && 1 === $wpdb->query( $wpdb->prepare( "UPDATE {$t['surveys']} SET answered = %s WHERE id = %d AND answered IS NULL", $now, $cur['id'] ) );
+		if ( ! $ok ) {
+			$wpdb->query( 'ROLLBACK' );
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$t['answers']} WHERE survey_id = %d", $cur['id'] ) ); // unanswered until now: every row is this attempt's
+			// phpcs:enable
+			return new WP_Error( 'cic_expo_survey_failed', 'Your answers couldn’t be saved. Please send them again.', [ 'status' => 500 ] );
+		}
+		$wpdb->query( 'COMMIT' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		return true;
 	} finally {
 		cic_unlock( $key );
@@ -721,7 +734,7 @@ function cic_expo_survey_results( int $expo_id ): array {
 		$it      = cic_expo_item( $iid );
 		$items[] = [
 			'id'    => $iid,
-			'title' => $it ? (string) $it['title'] : $title,
+			'title' => $it ? (string) $it['title'] : ( '' !== $title ? $title : '(removed item)' ),
 		] + cic_expo_rating_summary( $vals, 1 );
 	}
 	usort( $items, static fn( $a, $b ) => strcasecmp( $a['title'], $b['title'] ) );

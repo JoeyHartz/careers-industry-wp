@@ -17,6 +17,16 @@ function cic_expo_private( $data, int $status = 200 ): WP_REST_Response {
 	return $resp;
 }
 
+/** cic_expo_private() for an answer or an error alike (an error becomes its response, never cached either). */
+function cic_expo_private_any( $data ): WP_REST_Response {
+	if ( ! is_wp_error( $data ) ) {
+		return cic_expo_private( $data );
+	}
+	$resp = rest_convert_error_to_response( $data );
+	$resp->header( 'Cache-Control', 'no-store, private' );
+	return $resp;
+}
+
 /** Signed in: every route but GET /expo. */
 function cic_expo_rest_signed_in() {
 	return is_user_logged_in() ? true : new WP_Error( 'cic_expo_signin', 'Sign in first.', [ 'status' => 401 ] );
@@ -496,21 +506,21 @@ add_action(
 					'methods'             => 'GET',
 					'permission_callback' => '__return_true', // the signature is the key
 					'callback'            => function ( WP_REST_Request $q ) {
-						$row = cic_expo_survey_check( absint( $q->get_param( 'survey' ) ), cic_rev_str( $q->get_param( 'sig' ) ) );
-						return $row ? cic_expo_private( cic_expo_survey_view( $row ) ) : cic_expo_survey_bad();
+						$row = cic_expo_survey_find( absint( $q->get_param( 'survey' ) ), cic_rev_str( $q->get_param( 'sig' ) ) );
+						return cic_expo_private_any( is_wp_error( $row ) ? $row : cic_expo_survey_view( $row ) );
 					},
 				],
 				[
 					'methods'             => 'POST',
 					'permission_callback' => '__return_true', // the signature is the key
 					'callback'            => function ( WP_REST_Request $q ) {
-						$row = cic_expo_survey_check( absint( $q->get_param( 'survey' ) ), cic_rev_str( $q->get_param( 'sig' ) ) );
-						if ( ! $row ) {
-							return cic_expo_survey_bad();
+						$row = cic_expo_survey_find( absint( $q->get_param( 'survey' ) ), cic_rev_str( $q->get_param( 'sig' ) ) );
+						if ( is_wp_error( $row ) ) {
+							return cic_expo_private_any( $row );
 						}
 						$in  = cic_expo_rest_body( $q );
 						$res = cic_expo_survey_save( $row, is_array( $in['answers'] ?? null ) ? $in['answers'] : [], is_array( $in['ratings'] ?? null ) ? $in['ratings'] : [] );
-						return is_wp_error( $res ) ? $res : cic_expo_private( cic_expo_survey_view( cic_expo_survey_row_get( $row['id'] ) ?? $row ) );
+						return cic_expo_private_any( is_wp_error( $res ) ? $res : cic_expo_survey_view( cic_expo_survey_row_get( $row['id'] ) ?? $row ) );
 					},
 				],
 			]

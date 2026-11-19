@@ -15,6 +15,24 @@ if ( ! defined( 'CI_E2E' ) || ! CI_E2E ) {
 
 const CI_E2E_FIX = WP_CONTENT_DIR . '/ci-e2e-fixtures/';
 
+/**
+ * A forced failure for the Expo Survey's all-or-nothing save: while the option ci_e2e_answers_fail is n > 0, the n-th
+ * INSERT into the Expo answers table in a request is broken (it names a column that doesn't exist), so that insert fails.
+ * Set and cleared with POST /ci-e2e/v1/expo-survey-fail?nth=<n>.
+ */
+add_filter(
+	'query',
+	function ( $sql ) {
+		static $seen = 0;
+		global $wpdb;
+		$nth = (int) get_option( 'ci_e2e_answers_fail', 0 );
+		if ( $nth > 0 && 0 === strpos( ltrim( $sql ), 'INSERT INTO `' . $wpdb->prefix . 'cic_expo_answers`' ) && ++$seen === $nth ) {
+			return str_replace( '`q_id`', '`no_such_column`', $sql );
+		}
+		return $sql;
+	}
+);
+
 /** An iCal date-time in UTC for "this many days from now, at this hour (Chicago)". */
 function ci_e2e_ics_time( $days, $hour, $min = 0 ) {
 	$d = new DateTime( 'today', new DateTimeZone( 'America/Chicago' ) );
@@ -773,6 +791,24 @@ add_action(
 						$wpdb->query( $wpdb->prepare( "UPDATE $t SET sent = DATE_SUB( sent, INTERVAL %d SECOND ) WHERE expo_id = %d", $back, $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					}
 					return new WP_REST_Response( [ 'expo' => cic_expo_get( $id ) ] );
+				},
+			]
+		);
+		// Make the n-th Expo answers insert of each request fail: POST ?nth=<n> (0 = off). See the 'query' filter above.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-survey-fail',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$n = (int) $r['nth'];
+					if ( $n > 0 ) {
+						update_option( 'ci_e2e_answers_fail', $n, false );
+					} else {
+						delete_option( 'ci_e2e_answers_fail' );
+					}
+					return new WP_REST_Response( [ 'nth' => $n ] );
 				},
 			]
 		);

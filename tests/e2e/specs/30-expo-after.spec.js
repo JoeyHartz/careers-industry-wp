@@ -672,6 +672,7 @@ test('a changed id or signature gets the same 403; the 31st bad try in an hour g
   for (let i = 0; i < 30; i++) {
     const r = i % 2 ? await request.post(bad[i % bad.length], { data: { answers: { useful: '5' } } }) : await request.get(bad[i % bad.length]);
     expect(r.status(), 'try ' + (i + 1)).toBe(403);
+    expect(r.headers()['cache-control']).toContain('no-store');
     expect((await r.json()).code).toBe('cic_expo_survey_bad');
   }
   const r = await request.get(bad[0]);
@@ -721,11 +722,26 @@ test('alum2’s link: alumni, exhibitor and presenter questions, each once, and 
 
 test('faculty2 sees the Talk’s average only from three ratings', async ({ browser, request }) => {
   const f2 = await as(browser, 'faculty2');
-  const rate = async (email, useful, stars) => {
+  const rate = async (email, useful, stars, failFirst = false) => {
     const id = (await (await request.post(E2E + 'expo-surveys?' + new URLSearchParams({ expo: String(PK.id), make: email, items: String(TALK_ID) }))).json()).id;
     const row = await rowOf(request, email);
     expect(row.id).toBe(id);
-    const r = await request.post(surveyUrl(id, row.sig), { data: { answers: { useful }, ratings: { [TALK_ID]: stars } } });
+    const send = () => request.post(surveyUrl(id, row.sig), { data: { answers: { useful }, ratings: { [TALK_ID]: stars } } });
+    if (failFirst) {
+      // the second insert (the rating) fails: the first is undone too, the row stays unanswered, and sending again works
+      expect((await request.post(E2E + 'expo-survey-fail?nth=2')).ok()).toBeTruthy();
+      try {
+        const bad = await send();
+        expect(bad.status()).toBe(500);
+        expect(bad.headers()['cache-control']).toContain('no-store');
+        expect((await bad.json()).code).toBe('cic_expo_survey_failed');
+      } finally {
+        await request.post(E2E + 'expo-survey-fail?nth=0');
+      }
+      expect(await answersOf(request, id)).toEqual([]);
+      expect((await rowOf(request, email)).answered).toBeNull();
+    }
+    const r = await send();
     expect(r.status(), await r.text()).toBe(200);
   };
   const ratings = async () => {
@@ -736,7 +752,7 @@ test('faculty2 sees the Talk’s average only from three ratings', async ({ brow
   expect(await ratings()).toEqual([{ id: TALK_ID, title: 'Type in motion', format: 'talk', count: 1, average: null }]);
   await rate(RATERS[0], '5', 4);
   expect(await ratings()).toEqual([{ id: TALK_ID, title: 'Type in motion', format: 'talk', count: 2, average: null }]);
-  await rate(RATERS[1], '3', 5);
+  await rate(RATERS[1], '3', 5, true);
   expect(await ratings()).toEqual([{ id: TALK_ID, title: 'Type in motion', format: 'talk', count: 3, average: 4.3 }]);
   // someone who presents nothing has nothing to see; signed out, nothing at all
   expect((await api(await as(browser, 'student'), 'GET', 'expo/survey/ratings')).body.items).toEqual([]);
