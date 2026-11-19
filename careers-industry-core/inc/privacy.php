@@ -793,6 +793,63 @@ function cic_priv_groups() {
 					];
 				}
 			}
+			$mails = array_values( array_filter( array_unique( [ cic_expo_person_email( (string) $email ), $u ? cic_expo_person_email( (string) $u->user_email ) : '' ] ) ) );
+			$mails = $mails ? $mails : [ '' ];
+			$in    = implode( ',', array_fill( 0, count( $mails ), '%s' ) );
+			$when  = function ( $utc ) {
+				return $utc ? wp_date( 'Y-m-d g:i a', (int) strtotime( $utc . ' UTC' ), cic_ev_tz() ) : '';
+			};
+			if ( $uid ) {
+				foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT p.*, e.title AS expo_title FROM {$et['pitches']} p LEFT JOIN {$et['expos']} e ON e.id = p.expo_id WHERE p.user_id = %d ORDER BY p.id", $uid ), ARRAY_A ) as $p ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$items[] = [
+						'group_id'    => 'cic-expo',
+						'group_label' => 'Illinois Design Expo',
+						'item_id'     => 'cic-expo-pitch-' . $p['id'],
+						'data'        => cic_priv_pairs(
+							[
+								'Program Pitch' => $p['title'],
+								'Expo'          => $p['expo_title'],
+								'Format'        => cic_expo_format_label( (string) $p['format'] ),
+								'Status'        => cic_expo_pitch_status_label( (string) $p['status'] ),
+								'Sent at'       => $when( $p['created'] ),
+							]
+						),
+					];
+				}
+			}
+			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT p.id, p.role, p.status, i.title AS item_title, e.title AS expo_title FROM {$et['people']} p JOIN {$et['items']} i ON i.id = p.item_id LEFT JOIN {$et['expos']} e ON e.id = i.expo_id WHERE ( %d > 0 AND p.user_id = %d ) OR ( p.email <> '' AND p.email IN ( $in ) ) ORDER BY p.id", array_merge( [ $uid, $uid ], $mails ) ), ARRAY_A ) as $p ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared
+				$items[] = [
+					'group_id'    => 'cic-expo',
+					'group_label' => 'Illinois Design Expo',
+					'item_id'     => 'cic-expo-role-' . $p['id'],
+					'data'        => cic_priv_pairs(
+						[
+							'Program role' => $p['item_title'],
+							'Expo'         => $p['expo_title'],
+							'Role'         => 'presenter' === $p['role'] ? 'Presenter' : ( 'moderator' === $p['role'] ? 'Moderator' : 'Panelist' ),
+							'Status'       => ucfirst( (string) $p['status'] ),
+						]
+					),
+				];
+			}
+			if ( $uid ) {
+				foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT c.id, c.item_id, c.status, i.title AS item_title, e.title AS expo_title FROM {$et['choices']} c JOIN {$et['items']} i ON i.id = c.item_id LEFT JOIN {$et['expos']} e ON e.id = c.expo_id WHERE c.user_id = %d ORDER BY c.id", $uid ), ARRAY_A ) as $c ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$status  = 'place' === $c['status'] ? 'Workshop Place' : 'Added';
+					$status  = 'waitlist' === $c['status'] ? 'Waitlist #' . cic_expo_wait_position( cic_expo_waitlist( (int) $c['item_id'] ), (int) $c['id'] ) : $status;
+					$items[] = [
+						'group_id'    => 'cic-expo',
+						'group_label' => 'Illinois Design Expo',
+						'item_id'     => 'cic-expo-choice-' . $c['id'],
+						'data'        => cic_priv_pairs(
+							[
+								'My Expo choice' => $c['item_title'],
+								'Expo'           => $c['expo_title'],
+								'Status'         => $status,
+							]
+						),
+					];
+				}
+			}
 			return $items;
 		},
 		function ( $email, $u, $must = false ) use ( $wpdb ) {
@@ -846,6 +903,12 @@ function cic_priv_groups() {
 				if ( $reg && in_array( $reg['status'], [ 'pending', 'confirmed', 'withdraw_req' ], true ) ) {
 					cic_expo_alert( 'expo_alert_no_reps', $reg );
 				}
+			}
+			// Program Pitches, rows on Program Items and choices (their Workshop Places go to the waitlists)
+			if ( function_exists( 'cic_expo_erase_person' ) ) {
+				[ $gone, $held ] = cic_expo_erase_person( (string) $email, $uid, (bool) $must );
+				$n              += $gone ? 1 : 0;
+				$busy            = $busy || $held;
 			}
 			return $busy ? [ $n > 0, false, [ CIC_PRIV_EXPO_BUSY ], false ] : [ $n > 0, false, [] ];
 		},

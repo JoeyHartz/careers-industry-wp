@@ -536,6 +536,10 @@ function cic_acct_delete_user_data( $uid ) {
 	$wpdb->delete( $t['consent'], [ 'user_id' => $uid ] );
 	if ( function_exists( 'cic_expo_tables' ) ) { // Expo Attendee rows (the privacy eraser takes them under each Expo's lock first)
 		$wpdb->delete( cic_expo_tables()['attendees'], [ 'user_id' => $uid ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		if ( function_exists( 'cic_expo_erase_person' ) ) { // Program Pitches, Program roles and choices; Workshop Places go to the waitlists
+			$u = get_userdata( $uid );
+			cic_expo_erase_person( $u ? (string) $u->user_email : '', (int) $uid, true );
+		}
 	}
 }
 add_action(

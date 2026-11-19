@@ -784,6 +784,120 @@ add_action(
 				},
 			]
 		);
+		// Program data for a throwaway person (spec 16): a Program Pitch, the only Workshop Place of a published Workshop with
+		// the e2e login ?waiting= behind them, and an accepted Panelist's place on a published Panel. POST ?uid=&waiting=<login>.
+		// Returns the Workshop's and the Panel's ids and the waiting person's id.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-priv-seed',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$e   = cic_expo_current();
+					$uid = (int) $r['uid'];
+					$w   = get_user_by( 'login', (string) $r['waiting'] );
+					if ( ! $e || ! $uid || ! $w ) {
+						return new WP_Error( 'e2e_no_expo', 'No Expo, person or waiting login.', [ 'status' => 404 ] );
+					}
+					$now = current_time( 'mysql', true );
+					foreach ( [ $uid, (int) $w->ID ] as $who ) {
+						$a = cic_expo_attend( (int) $e['id'], $who, 'signup', true );
+						if ( is_wp_error( $a ) && 'cic_expo_already' !== $a->get_error_code() ) {
+							return $a;
+						}
+					}
+					$wk = cic_expo_item_save(
+						$e['id'],
+						[
+							'format'   => 'workshop',
+							'title'    => 'Privacy workshop',
+							'descr'    => 'About it.',
+							'capacity' => '1',
+							'status'   => 'published',
+						]
+					);
+					$pn = cic_expo_item_save(
+						$e['id'],
+						[
+							'format' => 'panel',
+							'title'  => 'Privacy panel',
+							'descr'  => 'About it.',
+							'status' => 'published',
+						]
+					);
+					if ( is_wp_error( $wk ) || is_wp_error( $pn ) ) {
+						return is_wp_error( $wk ) ? $wk : $pn;
+					}
+					$c1 = cic_expo_choose( $uid, $wk );
+					$c2 = cic_expo_choose( (int) $w->ID, $wk );
+					$u  = get_userdata( $uid );
+					$p  = cic_expo_person_add(
+						$pn,
+						[
+							'role'    => 'panelist',
+							'user_id' => $uid,
+						]
+					);
+					if ( is_wp_error( $c1 ) || is_wp_error( $c2 ) || is_wp_error( $p ) ) {
+						return is_wp_error( $c1 ) ? $c1 : ( is_wp_error( $c2 ) ? $c2 : $p );
+					}
+					$wpdb->update( cic_expo_tables()['people'], [ 'status' => 'accepted' ], [ 'id' => $p ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						cic_expo_tables()['pitches'],
+						[
+							'expo_id'      => (int) $e['id'],
+							'user_id'      => $uid,
+							'org_id'       => 0,
+							'format'       => 'workshop',
+							'title'        => 'Pitched privately',
+							'descr'        => 'About it.',
+							'audience'     => '',
+							'length'       => 60,
+							'copresenters' => '[]',
+							'needs'        => '',
+							'status'       => 'submitted',
+							'note'         => '',
+							'item_id'      => 0,
+							'created'      => $now,
+							'updated'      => $now,
+						]
+					);
+					return new WP_REST_Response(
+						[
+							'workshop' => $wk,
+							'panel'    => $pn,
+							'waiting'  => (int) $w->ID,
+							'place'    => $c1['status'],
+							'waits'    => $c2['status'],
+						]
+					);
+				},
+			]
+		);
+		// A person's Program rows and choice status: GET ?uid=&item=<Workshop id>&waiting=<user id> -> pitches, people, choices, the waiting person's status
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-priv-state',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$t   = cic_expo_tables();
+					$uid = (int) $r['uid'];
+					return new WP_REST_Response(
+						[
+							'pitches' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['pitches']} WHERE user_id = %d", $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+							'people'  => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['people']} WHERE user_id = %d", $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+							'choices' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['choices']} WHERE user_id = %d", $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+							'waiting' => (string) $wpdb->get_var( $wpdb->prepare( "SELECT status FROM {$t['choices']} WHERE user_id = %d AND item_id = %d", (int) $r['waiting'], (int) $r['item'] ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						]
+					);
+				},
+			]
+		);
 		// Change a Program Item's capacity, as staff do on its form: POST ?id=<item id>&capacity=<n>
 		register_rest_route(
 			'ci-e2e/v1',

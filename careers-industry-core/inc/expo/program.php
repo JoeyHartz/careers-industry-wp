@@ -394,6 +394,83 @@ function cic_expo_person_remove( int $id ): bool {
 	return true === $ok;
 }
 
+/**
+ * Erase one person's Program data (a privacy erasure, or their account being deleted): their Program Pitches, their rows
+ * on Program Items (matched by account or by email, lowercased), and their choices, whose Workshop Places go to the
+ * waitlists. Each Expo is changed under its own lock, one at a time; the places are released first (that takes the lock
+ * itself, and emails those promoted after it). $must (account deletion) goes ahead past a busy Expo; otherwise a busy
+ * Expo is left as it was. A Program Item an approved Pitch made stays: it is staff's content. A published Panel left with
+ * no accepted Panelists alerts staff, once, after the locks.
+ *
+ * @return array [ removed (bool), busy (bool) ]
+ */
+function cic_expo_erase_person( string $email, int $uid, bool $must = false ): array {
+	global $wpdb;
+	$t       = cic_expo_tables();
+	$emails  = array_values( array_filter( array_unique( [ cic_expo_person_email( $email ), $uid && get_userdata( $uid ) ? cic_expo_person_email( (string) get_userdata( $uid )->user_email ) : '' ] ) ) );
+	$mails   = $emails ? $emails : [ '' ];
+	$in      = implode( ',', array_fill( 0, count( $mails ), '%s' ) );
+	$ids     = array_map(
+		'intval',
+		array_merge(
+			$uid ? (array) $wpdb->get_col( $wpdb->prepare( "SELECT expo_id FROM {$t['pitches']} WHERE user_id = %d UNION SELECT expo_id FROM {$t['choices']} WHERE user_id = %d", $uid, $uid ) ) : [], // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables
+			(array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT i.expo_id FROM {$t['people']} p JOIN {$t['items']} i ON i.id = p.item_id WHERE ( %d > 0 AND p.user_id = %d ) OR ( p.email <> '' AND p.email IN ( $in ) )", array_merge( [ $uid, $uid ], $mails ) ) ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- own tables
+		)
+	);
+	$removed = false;
+	$busy    = false;
+	$empty   = [];
+	foreach ( array_unique( $ids ) as $expo_id ) {
+		if ( $uid && cic_expo_choices_of( $expo_id, $uid ) ) {
+			$removed = true;
+			if ( ! cic_expo_release_try( $expo_id, $uid, true ) ) { // the lock is taken in there: before ours, never inside it
+				if ( $must ) {
+					cic_expo_places_busy_alert( $expo_id, [ $uid ] ); // the daily task releases what's left
+				} else {
+					$busy = true;
+					continue;
+				}
+			}
+		}
+		$work = function () use ( $wpdb, $t, $expo_id, $uid, $mails, $in, &$removed, &$empty ) {
+			if ( $uid ) {
+				$removed = (bool) $wpdb->delete(
+					$t['pitches'],
+					[
+						'expo_id' => $expo_id,
+						'user_id' => $uid,
+					]
+				) || $removed; // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			}
+			$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT p.id, p.item_id, p.role, p.status FROM {$t['people']} p JOIN {$t['items']} i ON i.id = p.item_id WHERE i.expo_id = %d AND ( ( %d > 0 AND p.user_id = %d ) OR ( p.email <> '' AND p.email IN ( $in ) ) )", array_merge( [ $expo_id, $uid, $uid ], $mails ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- own tables
+			foreach ( $rows as $r ) {
+				$removed = (bool) $wpdb->delete( $t['people'], [ 'id' => (int) $r['id'] ] ) || $removed; // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				if ( in_array( $r['role'], [ 'panelist', 'moderator' ], true ) && 'accepted' === $r['status'] ) {
+					$item = cic_expo_item( (int) $r['item_id'] );
+					if ( $item && 'panel' === $item['format'] && 'published' === $item['status'] && ! cic_expo_item_people( $item['id'], true ) ) {
+						$empty[ $item['id'] ] = $item;
+					}
+				}
+			}
+			return true;
+		};
+		$done = cic_expo_locked( $expo_id, $work );
+		if ( is_wp_error( $done ) ) {
+			if ( $must ) {
+				$work(); // account deletion runs once: a busy Expo is waited for, then gone ahead with
+			} else {
+				$busy = true;
+			}
+		}
+	}
+	foreach ( $empty as $item ) { // the locks are released by now
+		if ( function_exists( 'cic_expo_panel_empty_alert' ) ) {
+			cic_expo_panel_empty_alert( $item );
+		}
+	}
+	return [ $removed, $busy ];
+}
+
 /** Make one of a Panel's Panelists its moderator (the one before goes back to Panelist); 0 = no moderator. */
 function cic_expo_person_set_moderator( int $item_id, int $person_id ): bool {
 	$item = cic_expo_item( $item_id );

@@ -562,6 +562,45 @@ cic_email_def(
 	]
 );
 
+cic_email_def(
+	'expo_alert_panel_empty',
+	[
+		'group'   => 'Illinois Design Expo',
+		'label'   => 'Panel has no Panelists (to staff)',
+		'to'      => 'Industry Relations (Settings › Email › Who gets notified › Illinois Design Expo)',
+		'subject' => 'Illinois Design Expo: {title} has no Panelists',
+		'body'    => '# A Panel has no Panelists.
+
+{title} is published for {expo}, but its last accepted Panelist was removed after a data erasure. It shows no one until you invite more Panelists or cancel it.
+
+[Open the Program]({admin_url})',
+		'vars'    => [
+			'title'     => 'The Panel’s title',
+			'expo'      => 'The Expo’s name',
+			'admin_url' => 'The Expo’s Program in wp-admin',
+		],
+		'sample'  => [
+			'title'     => 'Careers in motion design',
+			'expo'      => 'Illinois Design Expo 2027',
+			'admin_url' => 'https://example.com/wp-admin/admin.php?page=cic-events&tab=expo&expo=12#expo-program-h',
+		],
+	]
+);
+
+/** Tell staff a published Panel has no accepted Panelists left. */
+function cic_expo_panel_empty_alert( array $item ): void {
+	$expo = cic_expo_get( (int) $item['expo_id'] );
+	cic_email(
+		'expo_alert_panel_empty',
+		cic_notify_to( 'expo' ),
+		[
+			'title'     => (string) $item['title'],
+			'expo'      => $expo ? trim( (string) $expo['title'] ) : 'Expo #' . (int) $item['expo_id'],
+			'admin_url' => admin_url( 'admin.php?page=cic-events&tab=expo&expo=' . (int) $item['expo_id'] . '#expo-program-h' ),
+		]
+	);
+}
+
 /* ---------- Panels ---------- */
 
 /** A Panel invitation email's definition: the shared placeholder help and samples. */
