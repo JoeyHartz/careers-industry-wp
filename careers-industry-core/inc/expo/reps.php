@@ -95,8 +95,14 @@ function cic_expo_reps_mail( array $reg ): void {
 			'account_line' => $has ? '' : 'Want to see more of the Expo? You can create an account with this email address.',
 			'join_url'     => $has ? '' : cic_join_url(),
 		];
-		$wpdb->update( $t, [ 'sent' => 1 ], [ 'id' => $rep['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
-		cic_email( 'expo_rep_confirmed', $r['email'], $vars );
+		// claim it first: of two saves at once, only the one that changes the row sends
+		$claimed = $wpdb->query( $wpdb->prepare( "UPDATE $t SET sent = 1 WHERE id = %d AND sent = 0", $rep['id'] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
+		if ( 1 !== (int) $claimed ) {
+			continue;
+		}
+		if ( ! cic_email( 'expo_rep_confirmed', $r['email'], $vars ) ) {
+			$wpdb->update( $t, [ 'sent' => 0 ], [ 'id' => $rep['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+		}
 	}
 }
 
@@ -133,7 +139,12 @@ add_action(
 add_action(
 	'template_redirect',
 	function () {
-		if ( isset( $_GET['rep'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides caching
+		if ( ! isset( $_GET['rep'] ) || ! is_page() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides caching
+			return;
+		}
+		$page = get_page_by_path( 'events/illinois-design-expo' );
+		$id   = (int) get_queried_object_id();
+		if ( $page && ( $id === (int) $page->ID || in_array( (int) $page->ID, array_map( 'intval', get_post_ancestors( $id ) ), true ) ) ) {
 			nocache_headers();
 		}
 	},
