@@ -72,6 +72,18 @@ function cic_expo_date_passed( int $end, string $status, int $now ): bool {
 	return $end > 0 && $end < $now && 'past' !== $status;
 }
 
+/**
+ * Whether a table registration deadline is before the Expo starts (one on or after the start would let partners
+ * register, and change their minds, while the Expo is on).
+ *
+ * @param int $close The deadline.
+ * @param int $start When the doors open.
+ * @return bool
+ */
+function cic_expo_deadline_ok( int $close, int $start ): bool {
+	return $close > 0 && $close < $start;
+}
+
 /* ---------- Small helpers ---------- */
 
 /** A Table Registration's status as staff read it. */
@@ -212,6 +224,8 @@ function cic_expo_details_in( array $in, ?array $was ) {
 	$close = $start ? cic_expo_deadline_pick( (string) ( $in['reg_close'] ?? '' ), $was ? (int) $was['start_ts'] : 0, $start, $tz ) : 0;
 	if ( $start && ! $close ) {
 		$errors[] = 'The table registration deadline must be a date.';
+	} elseif ( $start && ! cic_expo_deadline_ok( $close, $start ) ) {
+		$errors[] = 'The deadline must be before the Expo.';
 	}
 	if ( $errors ) {
 		return new WP_Error( 'cic_expo_invalid', implode( ' ', $errors ) );
@@ -789,6 +803,7 @@ function cic_expo_csv( int $expo_id ): void {
 	header( 'Content-Type: text/csv; charset=utf-8' );
 	header( 'Content-Disposition: attachment; filename="illinois-design-expo-' . wp_date( 'Y-m-d', $e['start_ts'], $tz ) . '.csv"' );
 	$out = fopen( 'php://output', 'w' );
+	fwrite( $out, "\xEF\xBB\xBF" ); // so a spreadsheet reads it as UTF-8 (names with accents, curly quotes)
 	fputcsv( $out, [ 'Organization', 'Package', 'Price', 'Tables', 'Status', 'Payment', 'Table', 'Looking for', 'Disciplines', 'Website', 'Representatives', 'Registered by', 'Registered at' ] );
 	foreach ( cic_expo_regs_of( $expo_id ) as $r ) {
 		$by = get_userdata( $r['created_by'] );

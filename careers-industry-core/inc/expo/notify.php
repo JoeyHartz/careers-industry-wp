@@ -1,5 +1,5 @@
 <?php
-/** Illinois Design Expo: emails to a Table Registration's Representatives, and alerts to staff. */
+/** Illinois Design Expo: emails to the members of a Table Registration's organization, and alerts to staff. */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -21,6 +21,7 @@ function cic_expo_mail_vars( array $reg, array $expo, string $org_name, string $
 		'expo'     => trim( (string) ( $expo['title'] ?? '' ) ) . ' · ' . wp_date( 'D, M j', (int) ( $expo['start_ts'] ?? 0 ), cic_ev_tz() ),
 		'package'  => (string) ( $reg['package']['name'] ?? '' ),
 		'price'    => $price > 0 ? '$' . number_format( $price ) : 'No charge',
+		'invoice'  => $price > 0 ? 'We’ll send an invoice separately.' : '', // a free table is never invoiced
 		'expo_url' => $expo_url,
 		'note'     => (string) ( $reg['note'] ?? '' ),
 	];
@@ -40,6 +41,7 @@ function cic_expo_mail_def( string $label, string $to, string $subject, string $
 			'expo'     => 'The Expo’s name and date',
 			'package'  => 'The Sponsorship Package',
 			'price'    => 'Its price, or “No charge”',
+			'invoice'  => '“We’ll send an invoice separately.”, or nothing for a free package',
 			'expo_url' => 'The Expo’s page',
 		] + ( $more['vars'] ?? [] ),
 		'sample'  => [
@@ -48,12 +50,13 @@ function cic_expo_mail_def( string $label, string $to, string $subject, string $
 			'expo'     => 'Illinois Design Expo · Thu, Apr 23',
 			'package'  => 'Gold',
 			'price'    => '$2,500',
+			'invoice'  => 'We’ll send an invoice separately.',
 			'expo_url' => 'https://example.com/events/illinois-design-expo/',
 		] + ( $more['sample'] ?? [] ),
 	];
 }
 
-$cic_expo_to_reps   = 'Every approved Representative of the Exhibitor';
+$cic_expo_to_reps   = 'Every approved member of the organization';
 $cic_expo_note_more = [
 	'vars'   => [ 'note' => 'What staff wrote, if anything' ],
 	'sample' => [ 'note' => 'We are full for this year.' ],
@@ -62,10 +65,10 @@ $cic_expo_note_more = [
 cic_email_def(
 	'expo_reg_received',
 	cic_expo_mail_def(
-		'Table Registration received (to the Representative who registered)',
-		'The Representative who made the registration',
+		'Table Registration received (to the member of the organization who registered)',
+		'The member of the organization who made the registration',
 		'Illinois Design Expo: we got your table registration',
-		"# Thanks for registering.\n\nHi {first}, we got {org}’s table registration for {expo}: {package} ({price}). Staff will confirm it and send an invoice.\n\n[See your registration]({expo_url})"
+		"# Thanks for registering.\n\nHi {first}, we got {org}’s table registration for {expo}: {package} ({price}). Staff will look at it and confirm it. {invoice}\n\n[See your registration]({expo_url})"
 	)
 );
 cic_email_def(
@@ -74,7 +77,7 @@ cic_email_def(
 		'Table Registration confirmed',
 		$cic_expo_to_reps,
 		'Illinois Design Expo: your table is confirmed',
-		"# You’re confirmed.\n\nHi {first}, {org} has a table at {expo}: {package} ({price}). We’ll send an invoice separately.\n\n[See your registration]({expo_url})"
+		"# You’re confirmed.\n\nHi {first}, {org} has a table at {expo}: {package} ({price}). {invoice}\n\n[See your registration]({expo_url})"
 	)
 );
 cic_email_def(
@@ -189,8 +192,8 @@ function cic_expo_mail_context( array $reg ): ?array {
 }
 
 /**
- * Email one Table Registration's Representatives: every approved member of the Exhibitor, or, for expo_reg_received, only the
- * Representative who registered. $extra overrides placeholders (e.g. a note).
+ * Email about one Table Registration: every approved member of its organization, or, for expo_reg_received, only the
+ * member of the organization who registered. $extra overrides placeholders (e.g. a note).
  */
 function cic_expo_mail( string $id, array $reg, array $extra = [] ): void {
 	$ctx = cic_expo_mail_context( $reg );

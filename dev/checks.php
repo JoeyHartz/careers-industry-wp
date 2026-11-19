@@ -684,7 +684,7 @@ check( 'clean keeps https website', $c['website'] === 'https://x.org/a' );
 check( 'clean strips tags from looking', strpos( $c['looking'], '<' ) === false && strpos( $c['looking'], 'UX' ) === 0 );
 
 /* Expo admin: the date fields, and the Table Registration deadline following the date */
-foreach ( [ 'cic_expo_local_ts', 'cic_expo_deadline_pick', 'cic_expo_date_passed' ] as $f ) lift( "$core/expo/admin.php", $f );
+foreach ( [ 'cic_expo_local_ts', 'cic_expo_deadline_pick', 'cic_expo_date_passed', 'cic_expo_deadline_ok' ] as $f ) lift( "$core/expo/admin.php", $f );
 check( 'expo date passed: a day that ended is refused', cic_expo_date_passed( 100, 'published', 200 ) && cic_expo_date_passed( 100, 'draft', 200 ) );
 check( 'expo date passed: allowed when marked past, or still to come', ! cic_expo_date_passed( 100, 'past', 200 ) && ! cic_expo_date_passed( 300, 'published', 200 ) && ! cic_expo_date_passed( 0, 'draft', 200 ) );
 check( 'expo local ts', cic_expo_local_ts( '2027-04-16', '10:00', $tz ) === $s );
@@ -698,6 +698,8 @@ check( 'deadline: empty follows a new date', cic_expo_deadline_pick( '', $s, $s3
 check( 'deadline: a chosen date stays when the date moves', cic_expo_deadline_pick( '2027-03-20', $s, $s3, $tz ) === ( new DateTime( '2027-03-20 23:59', $tz ) )->getTimestamp() );
 check( 'deadline: the default stays when the date does', cic_expo_deadline_pick( '2027-03-26', $s, $s, $tz ) === $d1 );
 check( 'deadline: not a date', cic_expo_deadline_pick( 'soon', $s, $s, $tz ) === 0 );
+check( 'deadline: before the Expo is fine', cic_expo_deadline_ok( $d1, $s ) && cic_expo_deadline_ok( $s - 1, $s ) );
+check( 'deadline: at or after the start is refused', ! cic_expo_deadline_ok( $s, $s ) && ! cic_expo_deadline_ok( $s + 86400, $s ) && ! cic_expo_deadline_ok( 0, $s ) );
 $many = []; for ( $i = 0; $i < 7; $i++ ) $many[] = [ 'name' => "R$i", 'email' => "r$i@x.com" ];
 [ , $e ] = cic_expo_reg_clean( [ 'reps' => $many ] + $ok, $pk, [], null );
 check( 'clean more than 6 reps', isset( $e['reps'] ) );
@@ -709,6 +711,19 @@ check( 'clean skips nested arrays', $c['disciplines'] === [ 'id' ] && isset( $e[
 check( 'clean keeps own package though now inactive', ! isset( $e['package_id'] ) );
 [ , $e ] = cic_expo_reg_clean( [ 'package_id' => 8 ] + $ok, $pk, [], [ 'package_id' => 7 ] );
 check( 'clean other inactive package still an error', isset( $e['package_id'] ) );
+$pk2 = $pk + [ 9 => [ 'id' => 9, 'qty' => 0, 'active' => 1 ] ];
+[ , $e ] = cic_expo_reg_clean( [ 'package_id' => 9 ] + $ok, $pk2, [], [ 'package_id' => 7, 'status' => 'pending' ] );
+check( 'clean: a pending registration may change its package', ! isset( $e['package_id'] ) );
+foreach ( [ 'confirmed', 'withdraw_req' ] as $st ) {
+	[ , $e ] = cic_expo_reg_clean( [ 'package_id' => 9 ] + $ok, $pk2, [], [ 'package_id' => 7, 'status' => $st ] );
+	check( "clean: a $st registration can't change its package", ( $e['package_id'] ?? '' ) === 'To change your package, contact us.' );
+}
+[ , $e ] = cic_expo_reg_clean( $ok, $pk2, [], [ 'package_id' => 7, 'status' => 'confirmed' ] );
+check( 'clean: a confirmed registration keeps its own package', ! isset( $e['package_id'] ) );
+foreach ( [ 'acme.com' => 'https://acme.com', 'www.acme.co.uk/jobs?x=1' => 'https://www.acme.co.uk/jobs?x=1', 'acme.com:8080' => 'https://acme.com:8080', 'http://acme.com' => 'http://acme.com', 'javascript:alert(1)' => '', 'JavaScript://acme.com/%0aalert(1)' => '', 'data:text/html,x' => '', 'ftp://acme.com' => '', 'not a site' => '' ] as $in => $want ) {
+	[ $c, ] = cic_expo_reg_clean( [ 'website' => $in ] + $ok, $pk, [], null );
+	check( "clean website: $in", $c['website'] === $want );
+}
 
 /* Table Registration email placeholders. */
 lift( "$core/expo/notify.php", 'cic_expo_mail_vars' );
@@ -720,6 +735,8 @@ $mv = cic_expo_mail_vars(
 check( 'expo mail: expo is title and Chicago date', $mv['expo'] === 'Illinois Design Expo · Fri, Nov 20' );
 check( 'expo mail: price formatted', $mv['price'] === '$2,500' && $mv['package'] === 'Gold' );
 check( 'expo mail: names and links', $mv['first'] === 'Pat' && $mv['org'] === 'Acme Co' && $mv['expo_url'] === 'https://example.com/events/illinois-design-expo/' && $mv['note'] === 'Sorry, full.' );
+check( 'expo mail: a paid package mentions the invoice', $mv['invoice'] === 'We’ll send an invoice separately.' );
+check( 'expo mail: a free package mentions no invoice', cic_expo_mail_vars( [ 'package' => [ 'name' => 'Friend', 'price' => 0 ] ], [ 'title' => 'X', 'start_ts' => 0 ], 'A', 'B', '' )['invoice'] === '' );
 check( 'expo mail: $0 is No charge', cic_expo_mail_vars( [ 'package' => [ 'name' => 'Friend', 'price' => 0 ] ], [ 'title' => 'X', 'start_ts' => 0 ], 'A', 'B', '' )['price'] === 'No charge' );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";

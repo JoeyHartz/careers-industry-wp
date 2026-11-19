@@ -27,18 +27,20 @@ function cic_expo_rest_rate( int $uid ) {
 
 /**
  * The caller's organization's Table Registration for the current Expo, or a WP_Error: cic_expo_none (404) when there's
- * no Expo or no registration, cic_expo_inactive (403) when the account isn't active.
+ * no Expo or no registration, or a cic_expo_can() code (403) when the account may not see it (not active, not a
+ * partner any more, no organization).
  */
 function cic_expo_rest_my_reg( int $uid ) {
 	$expo = cic_expo_current();
 	if ( ! $expo ) {
 		return new WP_Error( 'cic_expo_none', 'There’s no Expo right now.', [ 'status' => 404 ] );
 	}
-	if ( 'approved' !== cic_user_status( $uid ) ) {
-		return new WP_Error( 'cic_expo_inactive', cic_expo_can_message( 'inactive' ), [ 'status' => 403 ] );
+	$org  = cic_user_org( $uid );
+	$code = cic_expo_can( $uid, $org, $expo );
+	if ( ! in_array( $code, [ '', 'closed' ], true ) ) { // the same people GET /expo/me shows the registration to
+		return new WP_Error( 'cic_expo_' . $code, cic_expo_can_message( $code ), [ 'status' => 403 ] );
 	}
-	$org = cic_user_org( $uid );
-	$reg = $org ? cic_expo_reg_for_org( $expo['id'], $org ) : null;
+	$reg = cic_expo_reg_for_org( $expo['id'], $org );
 	return $reg ? $reg : new WP_Error( 'cic_expo_none', 'Your organization hasn’t registered for this Expo.', [ 'status' => 404 ] );
 }
 

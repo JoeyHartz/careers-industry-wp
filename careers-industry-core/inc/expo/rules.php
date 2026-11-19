@@ -1,5 +1,9 @@
 <?php
-/** Illinois Design Expo: filled in by a later task. */
+/**
+ * Illinois Design Expo: the pure rules (which Expo is current, deadlines, places left, the status table, the form's
+ * checks, who may register). They take facts and return answers, with no database or clock, and are checked in
+ * dev/checks.php.
+ */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -94,7 +98,8 @@ function cic_expo_counts_toward_limit( string $status ): bool {
  * @param array      $in     Raw input.
  * @param array      $pkgs   Packages by id (id, qty, active).
  * @param array      $taken  Counted registrations by package id.
- * @param array|null $was    The saved registration being edited, if any.
+ * @param array|null $was    The saved registration being edited, if any (its package_id and status: only a pending
+ *                           one may change its package).
  * @return array [ clean, errors ]
  */
 function cic_expo_reg_clean( array $in, array $pkgs, array $taken, ?array $was ): array {
@@ -105,7 +110,10 @@ function cic_expo_reg_clean( array $in, array $pkgs, array $taken, ?array $was )
 	$pkg                 = $pkgs[ $pid ] ?? null;
 	$clean['package_id'] = $pid;
 	$same                = $was && (int) ( $was['package_id'] ?? 0 ) === $pid;
-	if ( ! $pkg || ( empty( $pkg['active'] ) && ! $same ) ) {
+	if ( $was && ! $same && 'pending' !== (string) ( $was['status'] ?? 'pending' ) ) {
+		// once staff have confirmed it (and maybe invoiced it), the package is staff's to change
+		$errors['package_id'] = 'To change your package, contact us.';
+	} elseif ( ! $pkg || ( empty( $pkg['active'] ) && ! $same ) ) {
 		$errors['package_id'] = 'Choose a Sponsorship Package.';
 	} elseif ( ! $same ) {
 		$qty = (int) ( $pkg['qty'] ?? 0 );
@@ -124,7 +132,11 @@ function cic_expo_reg_clean( array $in, array $pkgs, array $taken, ?array $was )
 	$disc                 = is_array( $in['disciplines'] ?? null ) ? $in['disciplines'] : array();
 	$clean['disciplines'] = array_values( array_intersect( array_keys( CIC_MAJORS ), array_map( 'strval', array_filter( $disc, 'is_scalar' ) ) ) );
 
-	$site = esc_url_raw( trim( (string) ( $in['website'] ?? '' ) ) );
+	$site = trim( is_scalar( $in['website'] ?? null ) ? (string) $in['website'] : '' );
+	if ( preg_match( '#^(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[:/?\#]|$)#i', $site ) ) { // "acme.com": a host with no scheme
+		$site = 'https://' . $site;
+	}
+	$site = esc_url_raw( $site );
 	if ( ! preg_match( '#^https?://#i', $site ) ) {
 		$site = '';
 	}

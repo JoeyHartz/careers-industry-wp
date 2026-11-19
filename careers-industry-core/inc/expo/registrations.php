@@ -55,6 +55,11 @@ function cic_expo_can( int $uid, int $org_id, array $expo ): string {
 	return cic_expo_can_register( cic_expo_kind( $uid ), (string) cic_user_status( $uid ), cic_expo_alum_employer( $uid ), $org_id, time(), cic_expo_close_ts( $expo ) );
 }
 
+/** Whether partners may still change or withdraw their registrations for this Expo: it's published and its day hasn't ended. */
+function cic_expo_open_for_changes( ?array $expo ): bool {
+	return $expo && 'published' === $expo['status'] && time() <= (int) $expo['end_ts'];
+}
+
 /** A Partner Organization's logo at the medium size, or ''. */
 function cic_expo_org_logo( int $org_id ): string {
 	$att = $org_id ? (int) get_post_meta( $org_id, '_thumbnail_id', true ) : 0;
@@ -99,12 +104,18 @@ function cic_expo_logo_store( int $org_id, array $file ) {
 	$file['name'] = sanitize_file_name( pathinfo( (string) $file['name'], PATHINFO_FILENAME ) . '.' . $type['ext'] );
 	$att          = media_handle_sideload(
 		$file,
-		0,
+		$org_id, // the organization's: removing the plugin removes it with the organization
 		cic_expo_org_name( $org_id ) . ' logo'
 	);
 	if ( is_wp_error( $att ) ) {
 		return new WP_Error( 'cic_expo_logo_type', 'The logo couldn’t be saved. Use a PNG, JPEG or WebP image.', [ 'status' => 400 ] );
 	}
+	wp_update_post( // nobody's own upload: deleting the member who sent it keeps the organization's logo
+		[
+			'ID'          => $att,
+			'post_author' => 0,
+		]
+	);
 	update_post_meta( $att, 'cic_expo_logo', 1 ); // ours: the only kind of logo this route may delete later
 	$old = (int) get_post_meta( $org_id, '_thumbnail_id', true );
 	update_post_meta( $org_id, '_thumbnail_id', $att );
@@ -226,7 +237,8 @@ function cic_expo_invalid( array $errors ): WP_Error {
 }
 
 /**
- * Register a table for the person's organization at an Expo (spec points 11 and 12).
+ * Register a table for the person's organization at an Expo (spec points 11 and 12). An organization whose registration
+ * was withdrawn registers again on the same row: it's pending again, with the new details, and nothing staff set is kept.
  *
  * @return array|WP_Error The registration.
  */
@@ -234,6 +246,9 @@ function cic_expo_reg_create( int $expo_id, int $uid, array $in ) {
 	$expo = cic_expo_get( $expo_id );
 	if ( ! $expo || 'published' !== $expo['status'] ) {
 		return new WP_Error( 'cic_expo_none', 'There’s no Expo to register for.', [ 'status' => 404 ] );
+	}
+	if ( time() > $expo['end_ts'] ) {
+		return new WP_Error( 'cic_expo_closed', cic_expo_can_message( 'closed' ), [ 'status' => 409 ] );
 	}
 	$reg = cic_expo_locked(
 		$expo_id,
@@ -244,7 +259,8 @@ function cic_expo_reg_create( int $expo_id, int $uid, array $in ) {
 			if ( '' !== $code ) {
 				return new WP_Error( 'cic_expo_' . $code, cic_expo_can_message( $code ), [ 'status' => 'closed' === $code ? 409 : 403 ] );
 			}
-			if ( cic_expo_reg_for_org( $expo['id'], $org ) ) {
+			$was = cic_expo_reg_for_org( $expo['id'], $org );
+			if ( $was && 'withdrawn' !== $was['status'] ) { // a withdrawn registration may be made again; a declined one is staff's to reopen
 				return new WP_Error( 'cic_expo_exists', 'Your organization has already registered for this Expo.', [ 'status' => 409 ] );
 			}
 			if ( ! isset( $in['website'] ) || '' === trim( (string) $in['website'] ) ) {
@@ -264,13 +280,18 @@ function cic_expo_reg_create( int $expo_id, int $uid, array $in ) {
 				'created_by' => $uid,
 				'created'    => current_time( 'mysql', true ),
 			];
-			$sup = $wpdb->suppress_errors( true );
-			$ok  = $wpdb->insert( cic_expo_tables()['regs'], $row ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
-			$wpdb->suppress_errors( $sup );
-			if ( ! $ok ) { // the unique key (one per organization per Expo) is the last word
-				return new WP_Error( 'cic_expo_exists', 'Your organization has already registered for this Expo.', [ 'status' => 409 ] );
+			if ( $was ) { // registering again: the withdrawn row starts over, as a new registration by this member
+				$rid = $was['id'];
+				$wpdb->update( cic_expo_tables()['regs'], $row, [ 'id' => $rid ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+			} else {
+				$sup = $wpdb->suppress_errors( true );
+				$ok  = $wpdb->insert( cic_expo_tables()['regs'], $row ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+				$wpdb->suppress_errors( $sup );
+				if ( ! $ok ) { // the unique key (one per organization per Expo) is the last word
+					return new WP_Error( 'cic_expo_exists', 'Your organization has already registered for this Expo.', [ 'status' => 409 ] );
+				}
+				$rid = (int) $wpdb->insert_id;
 			}
-			$rid = (int) $wpdb->insert_id;
 			cic_expo_reps_save( $rid, $clean['reps'] );
 			if ( '' !== $clean['website'] ) {
 				update_post_meta( $org, 'cic_org_site', $clean['website'] );
@@ -310,7 +331,8 @@ function cic_expo_reg_update( int $rid, int $uid, array $in ) {
 	if ( ! $reg ) {
 		return new WP_Error( 'cic_expo_none', 'No such registration.', [ 'status' => 404 ] );
 	}
-	if ( cic_user_org( $uid ) !== $reg['org_id'] || 'approved' !== cic_user_status( $uid ) ) {
+	$expo = cic_expo_get( $reg['expo_id'] );
+	if ( ! $expo || cic_user_org( $uid ) !== $reg['org_id'] || ! in_array( cic_expo_can( $uid, $reg['org_id'], $expo ), [ '', 'closed' ], true ) ) {
 		return new WP_Error( 'cic_expo_forbidden', 'Only your organization’s members can change this registration.', [ 'status' => 403 ] );
 	}
 	$in  = array_intersect_key( $in, array_flip( [ 'package_id', 'looking', 'disciplines', 'website', 'reps' ] ) );
@@ -323,7 +345,7 @@ function cic_expo_reg_update( int $rid, int $uid, array $in ) {
 				return new WP_Error( 'cic_expo_none', 'No such registration.', [ 'status' => 404 ] );
 			}
 			$expo = cic_expo_get( $was['expo_id'] );
-			if ( ! in_array( $was['status'], CIC_EXPO_EDITABLE, true ) || ! $expo || time() > $expo['end_ts'] ) {
+			if ( ! in_array( $was['status'], CIC_EXPO_EDITABLE, true ) || ! cic_expo_open_for_changes( $expo ) ) {
 				return new WP_Error( 'cic_expo_locked', 'This registration can’t be changed now.', [ 'status' => 409 ] );
 			}
 			$in = array_merge(
@@ -374,6 +396,9 @@ function cic_expo_reg_act( int $rid, string $action, bool $staff, string $note =
 			$was = cic_expo_reg_get( $rid );
 			if ( ! $was ) {
 				return new WP_Error( 'cic_expo_none', 'No such registration.', [ 'status' => 404 ] );
+			}
+			if ( ! $staff && ! cic_expo_open_for_changes( cic_expo_get( $was['expo_id'] ) ) ) { // after the day, staff alone decide
+				return new WP_Error( 'cic_expo_over', 'This Expo is over, so its registrations can’t be changed. Contact us if something needs fixing.', [ 'status' => 409 ] );
 			}
 			$next = cic_expo_reg_next( $was['status'], $action, $staff );
 			if ( null === $next ) {
@@ -468,21 +493,31 @@ function cic_expo_reg_set_pay( int $rid, string $pay ): bool {
 	return true;
 }
 
-/** Give a Table Registration its table label (up to 20 characters; '' clears it). */
+/** Give a Table Registration its table label (up to 20 characters; '' clears it), holding the Expo's lock. */
 function cic_expo_reg_set_table( int $rid, string $tbl ): bool {
-	global $wpdb;
-	if ( ! cic_expo_reg_get( $rid ) ) {
+	$reg = cic_expo_reg_get( $rid );
+	if ( ! $reg ) {
 		return false;
 	}
 	$tbl = mb_substr( trim( sanitize_text_field( $tbl ) ), 0, 20 );
-	return false !== $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
-		cic_expo_tables()['regs'],
-		[
-			'tbl'     => $tbl,
-			'updated' => current_time( 'mysql', true ),
-		],
-		[ 'id' => $rid ]
+	$ok  = cic_expo_locked(
+		$reg['expo_id'],
+		function () use ( $rid, $tbl ) {
+			global $wpdb;
+			if ( ! cic_expo_reg_get( $rid ) ) {
+				return false;
+			}
+			return false !== $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+				cic_expo_tables()['regs'],
+				[
+					'tbl'     => $tbl,
+					'updated' => current_time( 'mysql', true ),
+				],
+				[ 'id' => $rid ]
+			);
+		}
 	);
+	return true === $ok;
 }
 
 /** Program keys as their names. */
@@ -521,20 +556,20 @@ function cic_expo_exhibitors( int $expo_id, bool $with_tables = false ): array {
 function cic_expo_reg_front( array $reg ): array {
 	$expo = cic_expo_get( $reg['expo_id'] );
 	return [
-		'id'          => $reg['id'],
-		'status'      => $reg['status'],
-		'pay'         => $reg['pay'],
-		'package_id'  => $reg['package_id'],
-		'package'     => [
+		'id'           => $reg['id'],
+		'status'       => $reg['status'],
+		'pay'          => $reg['pay'],
+		'package_id'   => $reg['package_id'],
+		'package'      => [
 			'name'   => (string) $reg['package']['name'],
 			'price'  => (int) $reg['package']['price'],
 			'tables' => (int) $reg['package']['tables'],
 		],
-		'looking'     => $reg['looking'],
-		'disciplines' => $reg['disciplines'],
-		'website'     => $reg['website'],
-		'logo'        => cic_expo_org_logo( $reg['org_id'] ),
-		'reps'        => array_map(
+		'looking'      => $reg['looking'],
+		'disciplines'  => $reg['disciplines'],
+		'website'      => $reg['website'],
+		'logo'         => cic_expo_org_logo( $reg['org_id'] ),
+		'reps'         => array_map(
 			fn( $r ) => [
 				'id'    => $r['id'],
 				'name'  => $r['name'],
@@ -542,8 +577,9 @@ function cic_expo_reg_front( array $reg ): array {
 			],
 			$reg['reps']
 		),
-		'tbl'         => $reg['tbl'],
-		'note'        => $reg['note'],
-		'can_edit'    => in_array( $reg['status'], CIC_EXPO_EDITABLE, true ) && $expo && time() <= $expo['end_ts'],
+		'tbl'          => $reg['tbl'],
+		'note'         => $reg['note'],
+		'can_edit'     => in_array( $reg['status'], CIC_EXPO_EDITABLE, true ) && cic_expo_open_for_changes( $expo ),
+		'can_withdraw' => in_array( $reg['status'], [ 'pending', 'confirmed' ], true ) && cic_expo_open_for_changes( $expo ),
 	];
 }

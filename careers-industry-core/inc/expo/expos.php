@@ -199,14 +199,27 @@ function cic_expo_package_save( int $expo_id, array $in, int $id = 0 ) {
 	return (int) $wpdb->insert_id;
 }
 
-/** Delete a Sponsorship Package no Table Registration uses (one that's used is deactivated instead). */
+/**
+ * Delete a Sponsorship Package no Table Registration uses (one that's used is deactivated instead). Holds the Expo's
+ * lock, so a registration made at the same moment can't be left with no package.
+ */
 function cic_expo_package_delete( int $id ): bool {
-	global $wpdb;
-	$t = cic_expo_tables();
-	if ( (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['regs']} WHERE package_id = %d", $id ) ) > 0 ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
+	$pkg = cic_expo_package_get( $id );
+	if ( ! $pkg ) {
 		return false;
 	}
-	return (bool) $wpdb->delete( $t['packages'], [ 'id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+	$ok = cic_expo_locked(
+		$pkg['expo_id'],
+		function () use ( $id ) {
+			global $wpdb;
+			$t = cic_expo_tables();
+			if ( (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['regs']} WHERE package_id = %d", $id ) ) > 0 ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
+				return false;
+			}
+			return (bool) $wpdb->delete( $t['packages'], [ 'id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+		}
+	);
+	return true === $ok;
 }
 
 /** Copy one Expo's Sponsorship Packages to another (spec point 6). Returns how many were copied. */
@@ -243,6 +256,7 @@ function cic_expo_front(): ?array {
 		return null;
 	}
 	$taken = cic_expo_taken( $e['id'] );
+	$past  = 'published' !== $e['status'] || time() > $e['end_ts']; // a past Expo lists no Exhibitors (spec point 2)
 	$pkgs  = [];
 	foreach ( cic_expo_packages( $e['id'], true ) as $p ) {
 		$pkgs[] = [
@@ -265,6 +279,6 @@ function cic_expo_front(): ?array {
 		'status'     => $e['status'],
 		'reg_close'  => cic_expo_close_ts( $e ),
 		'packages'   => $pkgs,
-		'exhibitors' => cic_expo_exhibitors( $e['id'] ),
+		'exhibitors' => $past ? [] : cic_expo_exhibitors( $e['id'] ),
 	];
 }
