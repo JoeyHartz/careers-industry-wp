@@ -181,7 +181,7 @@ function cic_expo_review_follow( array $before, array $after ): string {
  * cancelled each themselves (student_cancelled: their Reviewer is emailed). One that can't be (it's too late, or the event
  * is busy) stays booked and is logged; staff are alerted (cic_expo_review_kept_alert, called by the caller after its mail).
  *
- * A busy event is tried twice (a short wait each, two seconds apart) before it counts as busy.
+ * A busy event is waited for as a student's own cancellation does; once one session is busy the rest are left without waiting again.
  *
  * @return array<int,string> The Slot start of each session that stays booked => 'closed' (the cancellation rule refused) or 'busy'.
  */
@@ -194,18 +194,16 @@ function cic_expo_review_cancel_for( int $expo_id, int $uid ): array {
 	}
 	$t    = cic_rev_tables()['sessions'];
 	$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, slot_ts FROM $t WHERE event_id = %s AND student_id = %d AND status = 'booked' AND slot_ts > %d ORDER BY slot_ts", $row['id'], $uid, time() ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+	$busy = false;
 	foreach ( $rows as $s ) {
-		$what = [
-			'session' => (int) $s['id'],
-			'wait'    => 3,
-		];
-		$ok   = cic_rev_change( 'student_cancelled', $what );
-		if ( is_wp_error( $ok ) && 'cic_rev_busy' === $ok->get_error_code() ) {
-			sleep( 2 );
-			$ok = cic_rev_change( 'student_cancelled', $what );
+		if ( $busy ) { // the event stayed busy: the rest are left too, without waiting again
+			$kept[ (int) $s['slot_ts'] ] = 'busy';
+			continue;
 		}
+		$ok = cic_rev_change( 'student_cancelled', [ 'session' => (int) $s['id'] ] );
 		if ( is_wp_error( $ok ) ) {
-			$kept[ (int) $s['slot_ts'] ] = 'cic_rev_busy' === $ok->get_error_code() ? 'busy' : 'closed';
+			$busy                        = 'cic_rev_busy' === $ok->get_error_code();
+			$kept[ (int) $s['slot_ts'] ] = $busy ? 'busy' : 'closed';
 			cic_log( 'expo_review', $uid, 'Review Session #' . (int) $s['id'] . ' stays booked after the Expo sign-up was cancelled: ' . $ok->get_error_message() );
 		}
 	}

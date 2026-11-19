@@ -57,7 +57,7 @@ function cic_rev_with_event( string $event_id, callable $fn, array $opts = [] ) 
 
 /**
  * Apply one Session Change. $what holds what the cause touches: session (an ID), reviewer (a sign-up's ID), or event (an ID,
- * and student for student_erased). 'wait' => seconds to wait for a busy event (default 10, 3 for an erasure). 'force' => true is for deleting an account, which can't be tried again: a busy event is
+ * and student for student_erased). 'force' => true is for deleting an account, which can't be tried again: a busy event is
  * waited for, then gone ahead with.
  *
  * Returns [ 'sessions' => the Review Session IDs it changed ] ([] when there was nothing to do), or a WP_Error that changed
@@ -94,7 +94,7 @@ function cic_rev_change( string $cause, array $what ) {
 			return is_wp_error( $plan ) ? $plan : [ $plan, $facts ];
 		},
 		[
-			'wait'  => isset( $what['wait'] ) ? max( 0, (int) $what['wait'] ) : ( $erase && ! $force ? 3 : 10 ),
+			'wait'  => $erase && ! $force ? 3 : 10,
 			'force' => $force,
 			'busy'  => 'student_booked' === $cause ? 'A lot of people are booking right now. Please try again in a moment.' : 'Someone else is changing this event right now. Please try again in a moment.',
 		]
