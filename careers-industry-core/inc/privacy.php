@@ -742,7 +742,7 @@ function cic_priv_groups() {
 			$et    = cic_expo_tables();
 			$uid   = $u ? $u->ID : 0;
 			$items = [];
-			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT r.id, r.name, r.email, g.org_id, e.title AS expo_title FROM {$et['reps']} r LEFT JOIN {$et['regs']} g ON g.id = r.reg_id LEFT JOIN {$et['expos']} e ON e.id = g.expo_id WHERE r.email = %s OR ( %d > 0 AND r.user_id = %d ) ORDER BY r.id", (string) $email, $uid, $uid ), ARRAY_A ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT r.id, r.name, r.email, g.org_id, e.title AS expo_title FROM {$et['reps']} r LEFT JOIN {$et['regs']} g ON g.id = r.reg_id LEFT JOIN {$et['expos']} e ON e.id = g.expo_id WHERE ( '' <> %s AND r.email = %s ) OR ( %d > 0 AND r.user_id = %d ) ORDER BY r.id", (string) $email, (string) $email, $uid, $uid ), ARRAY_A ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				$items[] = [
 					'group_id'    => 'cic-expo',
 					'group_label' => 'Illinois Design Expo',
@@ -778,7 +778,7 @@ function cic_priv_groups() {
 			}
 			return $items;
 		},
-		function ( $email, $u ) use ( $wpdb ) {
+		function ( $email, $u, $must = false ) use ( $wpdb ) {
 			if ( ! function_exists( 'cic_expo_tables' ) || ( ! $email && ! $u ) ) {
 				return [ false, false, [] ];
 			}
@@ -788,30 +788,31 @@ function cic_priv_groups() {
 			// exactly as it was, and the eraser runs again.
 			$expos   = array_map(
 				'intval',
-				(array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT g.expo_id FROM {$et['regs']} g WHERE ( %d > 0 AND g.created_by = %d ) OR g.id IN ( SELECT r.reg_id FROM {$et['reps']} r WHERE r.email = %s OR ( %d > 0 AND r.user_id = %d ) )", $uid, $uid, (string) $email, $uid, $uid ) ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				(array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT g.expo_id FROM {$et['regs']} g WHERE ( %d > 0 AND g.created_by = %d ) OR g.id IN ( SELECT r.reg_id FROM {$et['reps']} r WHERE ( '' <> %s AND r.email = %s ) OR ( %d > 0 AND r.user_id = %d ) )", $uid, $uid, (string) $email, (string) $email, $uid, $uid ) ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			);
 			$n       = 0;
 			$busy    = false;
 			$emptied = [];
 			foreach ( $expos as $expo_id ) {
-				$done = cic_expo_locked(
-					$expo_id,
-					function () use ( $wpdb, $et, $expo_id, $email, $uid, &$n, &$emptied ) {
-						$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT r.id, r.reg_id FROM {$et['reps']} r JOIN {$et['regs']} g ON g.id = r.reg_id WHERE g.expo_id = %d AND ( r.email = %s OR ( %d > 0 AND r.user_id = %d ) )", $expo_id, (string) $email, $uid, $uid ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-						foreach ( $rows as $r ) {
-							$n += (int) $wpdb->delete( $et['reps'], [ 'id' => (int) $r['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-						}
-						if ( $uid ) {
-							$n += (int) $wpdb->query( $wpdb->prepare( "UPDATE {$et['regs']} SET created_by = 0 WHERE expo_id = %d AND created_by = %d", $expo_id, $uid ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-						}
-						foreach ( array_unique( array_map( 'intval', array_column( $rows, 'reg_id' ) ) ) as $rid ) {
-							if ( ! cic_expo_reps( $rid ) ) {
-								$emptied[] = $rid;
-							}
-						}
-						return true;
+				$work = function () use ( $wpdb, $et, $expo_id, $email, $uid, &$n, &$emptied ) {
+						$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT r.id, r.reg_id FROM {$et['reps']} r JOIN {$et['regs']} g ON g.id = r.reg_id WHERE g.expo_id = %d AND ( ( '' <> %s AND r.email = %s ) OR ( %d > 0 AND r.user_id = %d ) )", $expo_id, (string) $email, (string) $email, $uid, $uid ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					foreach ( $rows as $r ) {
+						$n += (int) $wpdb->delete( $et['reps'], [ 'id' => (int) $r['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					}
-				);
+					if ( $uid ) {
+						$n += (int) $wpdb->query( $wpdb->prepare( "UPDATE {$et['regs']} SET created_by = 0 WHERE expo_id = %d AND created_by = %d", $expo_id, $uid ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					}
+					foreach ( array_unique( array_map( 'intval', array_column( $rows, 'reg_id' ) ) ) as $rid ) {
+						if ( ! cic_expo_reps( $rid ) ) {
+							$emptied[] = $rid;
+						}
+					}
+						return true;
+				};
+				$done = cic_expo_locked( $expo_id, $work );
+				if ( is_wp_error( $done ) && $must ) {
+					$done = $work(); // account deletion runs once: a busy Expo is waited for, then gone ahead with
+				}
 				$busy = $busy || is_wp_error( $done );
 			}
 			// Staff hear about any Table Registration left with no one to reach (the lock is released by now).

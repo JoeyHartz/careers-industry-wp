@@ -343,4 +343,28 @@ test.describe('Illinois Design Expo Table Registrations', () => {
     expect((await mail(request)).filter((x) => /no Representatives/.test(x.subject))).toHaveLength(0);
     await run(request, 'delete', p.email);
   });
+
+  test('erasing while the Expo is busy changes nothing and asks to run again; deleting the account goes ahead anyway', async ({ browser, request }) => {
+    await request.delete('/wp-json/ci-e2e/v1/limits');
+    const PK = await (await request.post('/wp-json/ci-e2e/v1/expo-seed')).json();
+    const p = await setup(request);
+    const { reg } = await register(browser, 'employer2', {
+      package_id: PK.table,
+      looking: 'UX interns',
+      reps: [{ name: 'Emma Ployer', email: 'employer2@acme-e2e.example' }, { name: 'Pat Privacy', email: p.email }],
+    });
+    expect(reg.status).toBe(201);
+    let hold = request.post('/wp-json/ci-e2e/v1/expo-hold/' + PK.id + '?secs=14');
+    await new Promise((r) => setTimeout(r, 1000));
+    const er = await run(request, 'erase', p.email);
+    expect(er['cic-expo'].done).toBe(false);
+    expect((await run(request, 'export', p.email))['cic-expo']).toHaveLength(1);
+    expect((await (await hold).json()).held).toBe(true);
+    // deleting the account runs once: it waits for the Expo, then goes ahead
+    hold = request.post('/wp-json/ci-e2e/v1/expo-hold/' + PK.id + '?secs=14');
+    await new Promise((r) => setTimeout(r, 1000));
+    expect((await run(request, 'delete', p.email)).deleted).toBe(true);
+    expect((await run(request, 'export', p.email))['cic-expo']).toHaveLength(0);
+    await hold;
+  });
 });

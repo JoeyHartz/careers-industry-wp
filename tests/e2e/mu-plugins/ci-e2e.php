@@ -458,6 +458,24 @@ add_action(
 				},
 			]
 		);
+		// Hold an Expo's lock for a few seconds, the way a registration in progress does: ?secs=<n>
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-hold/(?P<id>\\d+)',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$lock = 'expo_' . (int) $r['id'];
+					if ( ! cic_lock( $lock, 0 ) ) {
+						return new WP_REST_Response( [ 'held' => false ] );
+					}
+					sleep( min( 15, max( 1, (int) $r['secs'] ) ) );
+					cic_unlock( $lock );
+					return new WP_REST_Response( [ 'held' => true ] );
+				},
+			]
+		);
 		// A fresh published Illinois Design Expo 40 days out (10:00–16:00 Chicago) with packages "Table" ($500, no limit) and
 		// "Sponsor" ($2,500, one place, two tables). Earlier Expo rows are deleted and employer3 is put back in Acme Labs,
 		// so the spec can run again.
