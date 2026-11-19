@@ -977,6 +977,7 @@ add_action(
 			]
 		);
 		// A Schedule Entry of the current Expo, as staff add it: POST ?title=&start=HH:MM&end=HH:MM&audience=&fixed=1&space=<name>.
+		// With ?id=<entry id>, staff give that entry a new time instead: POST ?id=&start=&end=.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/expo-entry',
@@ -987,6 +988,17 @@ add_action(
 					$e = cic_expo_current();
 					if ( ! $e ) {
 						return new WP_Error( 'e2e_no_expo', 'No Expo.', [ 'status' => 404 ] );
+					}
+					if ( $r['id'] ) {
+						$id = cic_expo_entry_save(
+							$e['id'],
+							[
+								'start_ts' => $expo_at( $e, (string) $r['start'] ),
+								'end_ts'   => $expo_at( $e, (string) $r['end'] ),
+							],
+							(int) $r['id']
+						);
+						return is_wp_error( $id ) ? $id : new WP_REST_Response( [ 'id' => $id ] );
 					}
 					$id = cic_expo_entry_save(
 						$e['id'],

@@ -278,7 +278,7 @@ function cic_expo_entry_save( int $expo_id, array $in, int $id = 0 ) {
 			]
 		);
 	}
-	$row   = [
+	$row      = [
 		'title'    => $title,
 		'start_ts' => $start,
 		'end_ts'   => $end,
@@ -287,10 +287,11 @@ function cic_expo_entry_save( int $expo_id, array $in, int $id = 0 ) {
 		'fixed'    => 'review' === $kind || ! empty( $in['fixed'] ) ? 1 : 0,
 		'item_id'  => $was ? $was['item_id'] : (int) ( $in['item_id'] ?? 0 ), // an entry's Program Item never changes
 	];
-	$moved = false;
-	$res   = cic_expo_locked(
+	$moved    = false;
+	$promoted = [];
+	$res      = cic_expo_locked(
 		$expo_id,
-		function () use ( $expo_id, $id, $kind, $row, &$was, &$moved ) {
+		function () use ( $expo_id, $id, $kind, $row, &$was, &$moved, &$promoted ) {
 			global $wpdb;
 			if ( $row['space_id'] && ! isset( cic_expo_spaces( $expo_id )[ $row['space_id'] ] ) ) { // under the lock: a Space can't go meanwhile
 				return new WP_Error(
@@ -321,13 +322,20 @@ function cic_expo_entry_save( int $expo_id, array $in, int $id = 0 ) {
 				$set['seq'] = $was['seq'] + 1;
 			}
 			$wpdb->update( cic_expo_tables()['entries'], $set, [ 'id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+			if ( 'item' === $kind && $row['item_id'] && ( $was['start_ts'] !== $row['start_ts'] || $was['end_ts'] !== $row['end_ts'] ) && function_exists( 'cic_expo_promote_locked' ) ) {
+				$promoted = cic_expo_promote_locked( $row['item_id'] ); // a new time: someone waiting may no longer clash
+			}
 			return $id;
 		}
 	);
 	if ( is_wp_error( $res ) ) {
 		return $res;
 	}
-	$now = cic_expo_entry_get( (int) $res );
+	$now  = cic_expo_entry_get( (int) $res );
+	$item = $promoted ? cic_expo_item( $now['item_id'] ) : null;
+	foreach ( $item ? $promoted : [] as $who ) { // after the lock, through the queue
+		cic_expo_place_mail( 'expo_place_promoted', $who, $item );
+	}
 	if ( $moved && 'item' === $kind && function_exists( 'cic_expo_item_changed_mail' ) ) {
 		cic_expo_item_changed_mail( $was, $now ); // after the lock, through the mail queue (Task 3)
 	}

@@ -286,9 +286,10 @@ function cic_expo_choose( int $uid, int $item_id ) {
 	if ( ! $expo || 'published' !== $expo['status'] || time() > (int) $expo['end_ts'] ) {
 		return cic_expo_choose_error( 'over', 409, cic_expo_attend_message( 'over' ) );
 	}
-	$res = cic_expo_locked(
+	$promoted = [];
+	$res      = cic_expo_locked(
 		$item['expo_id'],
-		function () use ( $uid, $item_id ) {
+		function () use ( $uid, $item_id, &$promoted ) {
 			global $wpdb;
 			$cur = cic_expo_item( $item_id ); // again under the lock: it may have been cancelled meanwhile
 			if ( ! $cur || 'published' !== $cur['status'] ) {
@@ -298,11 +299,16 @@ function cic_expo_choose( int $uid, int $item_id ) {
 			if ( ! $att || 'attending' !== $att['status'] ) {
 				return cic_expo_choose_error( 'not_attending', 403, 'Sign up to attend the Expo first, then add it to My Expo.' );
 			}
+			$limited = 'workshop' === $cur['format'] && $cur['capacity'] > 0;
+			if ( $limited ) {
+				$promoted = cic_expo_promote_locked( $item_id ); // the waitlist's turn comes first
+			}
 			$mine = cic_expo_choices_of( $cur['expo_id'], $uid )[ $item_id ] ?? null;
 			if ( $mine ) {
 				return $mine + [ 'new' => false ];
 			}
-			$status = cic_expo_place_decide( 'workshop' === $cur['format'] ? $cur['capacity'] : 0, cic_expo_places_taken( $item_id ) );
+			// a free place someone waiting couldn't take (they hold one at that time) stays theirs: a new chooser waits behind them
+			$status = cic_expo_place_decide( $limited ? $cur['capacity'] : 0, cic_expo_places_taken( $item_id ), $limited ? count( cic_expo_waitlist( $item_id ) ) : 0 );
 			if ( 'place' === $status ) {
 				$clash = cic_expo_place_clash( $cur['expo_id'], $uid, $item_id, cic_expo_item_entry( $item_id ) );
 				if ( $clash ) {
@@ -332,6 +338,9 @@ function cic_expo_choose( int $uid, int $item_id ) {
 			];
 		}
 	);
+	foreach ( $promoted as $who ) { // after the lock, through the queue
+		cic_expo_place_mail( 'expo_place_promoted', $who, $item );
+	}
 	if ( is_wp_error( $res ) ) {
 		return $res;
 	}
@@ -359,7 +368,8 @@ function cic_expo_choose( int $uid, int $item_id ) {
 
 /**
  * Take a Program Item off this person's My Expo. A Workshop Place they held goes to the first on its waitlist, under the
- * same lock; that person is emailed after it (expo_place_promoted).
+ * same lock, and every waitlist they are on is tried again (the place that clashed may have been this one); those
+ * promoted are emailed after it (expo_place_promoted).
  *
  * @return array|WP_Error removed (false when it wasn't on their My Expo).
  */
@@ -377,14 +387,31 @@ function cic_expo_unchoose( int $uid, int $item_id ) {
 				return [ false, [] ];
 			}
 			$wpdb->delete( cic_expo_tables()['choices'], [ 'id' => $mine['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
-			return [ true, 'place' === $mine['status'] ? cic_expo_promote_locked( $item_id ) : [] ];
+			if ( 'place' !== $mine['status'] ) {
+				return [ true, [] ];
+			}
+			$out = [];
+			foreach ( cic_expo_promote_locked( $item_id ) as $who ) {
+				$out[] = [ $who, $item_id ];
+			}
+			foreach ( cic_expo_choices_of( $item['expo_id'], $uid ) as $iid => $c ) { // their own clash may be gone
+				if ( 'waitlist' === $c['status'] ) {
+					foreach ( cic_expo_promote_locked( $iid ) as $who ) {
+						$out[] = [ $who, $iid ];
+					}
+				}
+			}
+			return [ true, $out ];
 		}
 	);
 	if ( is_wp_error( $res ) ) {
 		return $res;
 	}
-	foreach ( $res[1] as $who ) {
-		cic_expo_place_mail( 'expo_place_promoted', $who, $item );
+	foreach ( $res[1] as [ $who, $iid ] ) {
+		$it = $iid === $item_id ? $item : cic_expo_item( $iid );
+		if ( $it ) {
+			cic_expo_place_mail( 'expo_place_promoted', $who, $it );
+		}
 	}
 	return [ 'removed' => $res[0] ];
 }

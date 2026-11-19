@@ -670,6 +670,7 @@ check( 'clash: capacity', in_array( [ 'type' => 'capacity', 'a' => 1, 'b' => 0, 
 check( 'place: open', cic_expo_place_decide( 0, 99 ) === 'chosen' );
 check( 'place: room', cic_expo_place_decide( 2, 1 ) === 'place' );
 check( 'place: full', cic_expo_place_decide( 2, 2 ) === 'waitlist' );
+check( 'place: room, but someone waiting keeps their turn', cic_expo_place_decide( 2, 1, 1 ) === 'waitlist' && cic_expo_place_decide( 2, 1, 0 ) === 'place' );
 check( 'promote: first', cic_expo_promote_next( [ [ 'id' => 9, 'created' => '2027-01-02' ], [ 'id' => 4, 'created' => '2027-01-01' ] ] ) === 4 );
 $wl = [ [ 'id' => 9, 'created' => '2027-01-02' ], [ 'id' => 4, 'created' => '2027-01-01' ], [ 'id' => 5, 'created' => '2027-01-01' ] ];
 check( 'waitlist: positions by created, then id', cic_expo_wait_position( $wl, 4 ) === 1 && cic_expo_wait_position( $wl, 5 ) === 2 && cic_expo_wait_position( $wl, 9 ) === 3 && cic_expo_wait_position( $wl, 7 ) === 0 );
