@@ -82,6 +82,14 @@ _Avoid_: itinerary, my schedule, personal agenda
 An Expo Attendee's reserved place in a Workshop that has a capacity. Choosing such a Workshop for My Expo reserves one, or joins its waitlist.
 _Avoid_: seat, booking, RSVP
 
+**Expo Survey**:
+A questionnaire sent to the people who took part in an Expo once it is over. Each question is meant for one or more groups (students, faculty, alumni, Exhibitors, presenters and Panelists), so each person is asked only what fits them. Staff see the answers.
+_Avoid_: Session Survey (that follows one Review Session), feedback form, evaluation
+
+**Return Invitation**:
+An email inviting the Exhibitors and Expo Attendees of a past Expo to register or sign up for the next one.
+_Avoid_: re-invite, reminder, save the date
+
 ## Portfolio reviews
 
 **Review Event**:
@@ -143,5 +151,7 @@ _Avoid_: update, notification, cancellation (for the whole idea)
 - A **Sponsorship Package** belongs to one Expo. A **Partnership level** (Supporter, Studio Partner, Program Partner) describes a partner's year-round relationship and is unrelated.
 
 - **Review Notes** are for the student. **Session Survey** answers are for staff.
+
+- A **Session Survey** follows one Review Session. An **Expo Survey** follows a whole Expo; a student who had a Review Session at the Expo gets both.
 
 - A **Review Session** is not an **advising appointment**. Advising is a one-on-one with Careers staff, booked from the adviser's own hours. Review Sessions happen only within a Review Event.
