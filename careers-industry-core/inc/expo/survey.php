@@ -15,7 +15,7 @@ function cic_expo_hourly_tick( int $now ): array {
 	return [
 		'day_before' => 0,
 		'survey'     => 0,
-		'reminded'   => 0,
+		'reminder'   => 0,
 	];
 }
 

@@ -230,7 +230,7 @@ function cic_expo_install_tables() {
 		rep_id bigint(20) unsigned NOT NULL DEFAULT 0,
 		email varchar(190) NOT NULL DEFAULT '',
 		name varchar(190) NOT NULL DEFAULT '',
-		`groups` varchar(60) NOT NULL DEFAULT '',
+		grps varchar(60) NOT NULL DEFAULT '',
 		items text NOT NULL,
 		sent datetime NOT NULL,
 		reminded datetime NULL DEFAULT NULL,
