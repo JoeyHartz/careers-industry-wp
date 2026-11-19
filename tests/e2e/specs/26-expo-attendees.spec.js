@@ -403,9 +403,9 @@ test('a review too close to cancel online stays booked, and the student and staf
 test('cancelling the Expo cancels its review', async ({ page, request }) => {
   await login(page, 'admin');
   await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
-  await page.selectOption('#expo-status', 'cancelled');
-  await submit(page, page.getByRole('button', { name: 'Save details' }));
-  await expect(page.locator('.notice-success')).toContainText('Saved.');
+  page.once('dialog', (d) => d.accept());
+  await submit(page, page.getByRole('button', { name: 'Cancel this Expo' }));
+  await expect(page.locator('.notice-success')).toContainText('is cancelled.');
   expect(await expoReview(request, PK.id)).toMatchObject({ uid: 'expo-' + PK.id, status: 'cancelled' });
   await expect(page.locator('#expo-review')).toContainText('(cancelled)');
   expect((await page.goto('/events/portfolio-reviews/' + REV.slug + '/')).status()).toBe(404);

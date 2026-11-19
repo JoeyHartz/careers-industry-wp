@@ -646,7 +646,24 @@ $ex = [
 check( 'expo current: next published', cic_expo_pick_current( $ex, 500 )['id'] === 2 );
 check( 'expo current: during the day', cic_expo_pick_current( $ex, 1050 )['id'] === 2 );
 check( 'expo current: after, latest ended', cic_expo_pick_current( $ex, 5000 )['id'] === 2 );
-check( 'expo current: none', cic_expo_pick_current( [ $ex[2], $ex[3] ], 0 ) === null );
+check( 'expo current: none (a draft is never shown)', cic_expo_pick_current( [ $ex[2] ], 0 ) === null );
+// R17: a cancelled Expo stays on the pages until its day ends; a published one still wins; afterwards only when nothing else is there
+check( 'expo current: cancelled, before its day ends, beats last year’s', cic_expo_pick_current( [ $ex[0], $ex[3] ], 500 )['id'] === 4 );
+check( 'expo current: cancelled, during its day', cic_expo_pick_current( [ $ex[0], $ex[3] ], 850 )['id'] === 4 );
+check( 'expo current: a published Expo beats a cancelled one', cic_expo_pick_current( $ex, 500 )['id'] === 2 && cic_expo_pick_current( [ $ex[3], [ 'id' => 5, 'status' => 'published', 'start_ts' => 9000, 'end_ts' => 9100 ] ], 500 )['id'] === 5 );
+check( 'expo current: cancelled, after its day, gives way to last year’s', cic_expo_pick_current( [ $ex[0], $ex[3] ], 851 )['id'] === 1 );
+check( 'expo current: cancelled, after its day, when nothing else is there', cic_expo_pick_current( [ $ex[2], $ex[3] ], 5000 )['id'] === 4 );
+// R3: who hears that an Expo is cancelled — everyone taking part but staff, not someone who is only a Reviewer
+lift( "$core/expo/day.php", 'cic_expo_cancel_recipients' );
+$pp = [
+	'att@x'   => [ 'attendee_id' => 3, 'member' => false, 'rep' => false, 'presenter' => false, 'reviewer' => true, 'staff' => false ],
+	'mem@x'   => [ 'attendee_id' => 0, 'member' => true, 'rep' => false, 'presenter' => false, 'reviewer' => false, 'staff' => false ],
+	'rep@x'   => [ 'attendee_id' => 0, 'member' => false, 'rep' => true, 'presenter' => false, 'reviewer' => false, 'staff' => false ],
+	'pre@x'   => [ 'attendee_id' => 0, 'member' => false, 'rep' => false, 'presenter' => true, 'reviewer' => false, 'staff' => false ],
+	'rev@x'   => [ 'attendee_id' => 0, 'member' => false, 'rep' => false, 'presenter' => false, 'reviewer' => true, 'staff' => false ],
+	'staff@x' => [ 'attendee_id' => 0, 'member' => false, 'rep' => false, 'presenter' => true, 'reviewer' => false, 'staff' => true ],
+];
+check( 'cancel: attendees, members, Representatives and presenters hear; Reviewers only and staff don’t', array_keys( cic_expo_cancel_recipients( $pp ) ) === [ 'att@x', 'mem@x', 'rep@x', 'pre@x' ] );
 $tz = new DateTimeZone( 'America/Chicago' );
 $s  = ( new DateTime( '2027-04-16 10:00', $tz ) )->getTimestamp();
 check( 'expo reg close default', cic_expo_reg_close_default( $s, $tz ) === ( new DateTime( '2027-03-26 23:59', $tz ) )->getTimestamp() );

@@ -609,7 +609,7 @@ add_action(
 		);
 		// A fresh published Illinois Design Expo 40 days out (10:00–16:00 Chicago) with packages "Table" ($500, no limit) and
 		// "Sponsor" ($2,500, one place, two tables). Earlier Expo rows are deleted and employer3 is put back in Acme Labs,
-		// so the spec can run again.
+		// so the spec can run again. ?last_year=1 also makes last year's Expo, marked past.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/expo-seed',
@@ -642,6 +642,19 @@ add_action(
 						if ( $u && cic_user_org( $u->ID ) ) {
 							delete_post_meta( cic_user_org( $u->ID ), 'cic_org_site' );
 						}
+					}
+					if ( $r['last_year'] ) { // ?last_year=1: last year's Expo too, marked past
+						$ly = ( new DateTime( 'today', new DateTimeZone( 'America/Chicago' ) ) )->modify( '-325 days' )->setTime( 10, 0 )->getTimestamp();
+						cic_expo_save(
+							[
+								'title'    => 'Illinois Design Expo (last year)',
+								'start_ts' => $ly,
+								'end_ts'   => $ly + 6 * HOUR_IN_SECONDS,
+								'venue'    => 'Illini Union',
+								'intro'    => 'Last year.',
+								'status'   => 'past',
+							]
+						);
 					}
 					$d       = new DateTime( 'today', new DateTimeZone( 'America/Chicago' ) );
 					$start   = $d->modify( '+40 days' )->setTime( 10, 0 )->getTimestamp();
@@ -1030,6 +1043,7 @@ add_action(
 		);
 		// An Expo's own Review Event (null when it has none): ?expo=<id>, or the current Expo's. POST ?book_days=<n> opens
 		// booking that many days before it (the seeded Expo is 40 days out; the default is 7); ?close_hours=<n> closes it.
+		// POST ?create=1 first creates it, as staff do from the Expo screen.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/expo-review',
@@ -1040,6 +1054,15 @@ add_action(
 					global $wpdb;
 					$e   = $r['expo'] ? cic_expo_get( (int) $r['expo'] ) : cic_expo_current();
 					$row = $e ? cic_expo_review( $e['id'] ) : null;
+					if ( $e && ! $row && $r['create'] && 'POST' === $r->get_method() ) {
+						$was = get_current_user_id();
+						wp_set_current_user( get_user_by( 'login', 'admin' )->ID );
+						$row = cic_expo_review_create( $e['id'] );
+						wp_set_current_user( $was );
+						if ( is_wp_error( $row ) ) {
+							return $row;
+						}
+					}
 					if ( $row && 'POST' === $r->get_method() ) {
 						$set = (array) json_decode( (string) $wpdb->get_var( $wpdb->prepare( 'SELECT settings FROM ' . cic_rev_tables()['events'] . ' WHERE id = %s', $row['id'] ) ), true ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 						foreach ( [ 'book_days', 'close_hours' ] as $k ) {

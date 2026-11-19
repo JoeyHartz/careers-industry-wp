@@ -300,15 +300,40 @@ cic_email_def(
 	)
 );
 
+cic_email_def(
+	'expo_cancelled',
+	[
+		'group'   => 'Illinois Design Expo',
+		'label'   => 'Expo cancelled (to everyone taking part)',
+		'to'      => 'Each Expo Attendee, member of a registered organization, Representative, presenter and accepted Panelist, once',
+		'subject' => 'Illinois Design Expo: {expo} is cancelled',
+		'body'    => "# The Expo is cancelled.\n\nHi {first}, we’re sorry: {expo} ({expo_when}) is cancelled and won’t take place. If you added it to your calendar, you can remove it.\n\n{payment_note}\n\nIf you have questions, just reply to this email.",
+		'vars'    => [
+			'first'        => 'Their first name',
+			'expo'         => 'The Expo’s name',
+			'expo_when'    => 'The Expo’s day and hours',
+			'payment_note' => '“We’ll be in touch about any payment.” for members of a registered organization and Representatives, otherwise nothing',
+		],
+		'sample'  => [
+			'first'        => 'Pat',
+			'expo'         => 'Illinois Design Expo 2027',
+			'expo_when'    => 'Thursday, April 22, 10:00 am – 4:00 pm',
+			'payment_note' => 'We’ll be in touch about any payment.',
+		],
+	]
+);
+
 /**
  * The calendar file for the Expo day, sent to one Expo Attendee. UID expo-<id>@<host>; SEQUENCE is the Expo's
  * settings.seq, which goes up when its day or hours change. Text goes through cic_ics_escape(), names through
- * cic_ics_param().
+ * cic_ics_param(). $cancel: the file that takes the day out of their calendar (METHOD:CANCEL, STATUS:CANCELLED, one
+ * SEQUENCE higher).
  *
- * @param array   $expo The Expo.
- * @param WP_User $u    The Expo Attendee.
+ * @param array   $expo   The Expo.
+ * @param WP_User $u      The Expo Attendee.
+ * @param bool    $cancel The Expo is cancelled.
  */
-function cic_expo_ics( array $expo, WP_User $u ): string {
+function cic_expo_ics( array $expo, WP_User $u, bool $cancel = false ): string {
 	$host  = wp_parse_url( home_url(), PHP_URL_HOST ) ?: 'careers.local';
 	$org   = cic_notify_to( 'expo' );
 	$org   = is_email( $org ) ? $org : 'noreply@' . $host;
@@ -320,10 +345,10 @@ function cic_expo_ics( array $expo, WP_User $u ): string {
 		'PRODID:-//Careers & Industry//Illinois Design Expo//EN',
 		'VERSION:2.0',
 		'CALSCALE:GREGORIAN',
-		'METHOD:REQUEST',
+		'METHOD:' . ( $cancel ? 'CANCEL' : 'REQUEST' ),
 		'BEGIN:VEVENT',
 		'UID:expo-' . (int) $expo['id'] . '@' . $host,
-		'SEQUENCE:' . max( 0, (int) ( $expo['settings']['seq'] ?? 0 ) ),
+		'SEQUENCE:' . ( max( 0, (int) ( $expo['settings']['seq'] ?? 0 ) ) + ( $cancel ? 1 : 0 ) ),
 		'DTSTAMP:' . $u8( time() ),
 		'DTSTART:' . $u8( (int) $expo['start_ts'] ),
 		'DTEND:' . $u8( (int) $expo['end_ts'] ),
@@ -332,7 +357,7 @@ function cic_expo_ics( array $expo, WP_User $u ): string {
 		'DESCRIPTION:' . cic_ics_escape( trim( (string) $expo['intro'] . ( '' !== $url ? "\n" . $url : '' ) ) ),
 		'ORGANIZER;CN=' . cic_ics_param( 'Industry Relations' ) . ':mailto:' . $org,
 		'ATTENDEE;CN=' . cic_ics_param( $u->display_name ) . ';ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=FALSE:mailto:' . $u->user_email,
-		'STATUS:CONFIRMED',
+		'STATUS:' . ( $cancel ? 'CANCELLED' : 'CONFIRMED' ),
 		'TRANSP:OPAQUE',
 		'END:VEVENT',
 		'END:VCALENDAR',
@@ -361,6 +386,27 @@ function cic_expo_attend_mail( string $id, int $expo_id, int $uid, bool $queue =
 	] : [];
 	$send  = $queue ? 'cic_email_queue' : 'cic_email';
 	$send( $id, $u->user_email, $extra + cic_expo_attend_vars( $expo, $first, cic_expo_page_url() ), $args );
+}
+
+/**
+ * Tell one person taking part that the Expo is cancelled (expo_cancelled, through the queue). $p is a cic_expo_people()
+ * row: members and Representatives hear that staff will be in touch about payment; an Expo Attendee gets the calendar file
+ * that takes the day out of their calendar.
+ */
+function cic_expo_cancel_mail( array $expo, array $p ): void {
+	if ( ! is_email( $p['email'] ) ) {
+		return;
+	}
+	$u    = ! empty( $p['attendee_id'] ) && ! empty( $p['user_id'] ) ? get_userdata( (int) $p['user_id'] ) : null;
+	$vars = [
+		'first'        => '' !== (string) $p['first'] ? (string) $p['first'] : 'there',
+		'payment_note' => ! empty( $p['member'] ) || ! empty( $p['rep'] ) ? 'We’ll be in touch about any payment.' : '',
+	] + cic_expo_attend_vars( $expo, '', cic_expo_page_url() );
+	$args = $u ? [
+		'ical'        => cic_expo_ics( $expo, $u, true ),
+		'ical_method' => 'CANCEL',
+	] : [];
+	cic_email_queue( 'expo_cancelled', $p['email'], $vars, $args );
 }
 
 /** The Expo's day or hours changed: every Expo Attendee gets the new time and an updated calendar file, through the queue. */

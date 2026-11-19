@@ -128,6 +128,19 @@ function cic_expo_is_over( array $e ): bool {
 /** What staff are told when they try to change an Expo that's over. */
 const CIC_EXPO_OVER = 'This Expo is over; its details are kept for reports.';
 
+/** What staff are told when they try to change an Expo that's cancelled. */
+const CIC_EXPO_CANCELLED = 'This Expo is cancelled; its details are kept as they were.';
+
+/** Is this Expo closed to changes: over (cic_expo_is_over()) or cancelled (R2)? Its screen is then read-only. */
+function cic_expo_is_closed( array $e ): bool {
+	return 'cancelled' === ( $e['status'] ?? '' ) || cic_expo_is_over( $e );
+}
+
+/** Why a closed Expo can't be changed, for staff. */
+function cic_expo_closed_text( array $e ): string {
+	return 'cancelled' === ( $e['status'] ?? '' ) ? CIC_EXPO_CANCELLED : CIC_EXPO_OVER;
+}
+
 /** The staff screen's address: the list, or one Expo. */
 function cic_expo_admin_url( int $expo_id = 0, array $args = [] ): string {
 	return cic_admin_url( 'cic-events', 'expo', ( $expo_id ? [ 'expo' => $expo_id ] : [] ) + $args );
@@ -222,7 +235,9 @@ function cic_expo_details_in( array $in, ?array $was ) {
 	} elseif ( cic_expo_date_passed( $end, $status, time() ) ) {
 		$errors[] = 'That date has already passed. Check the year, or mark the Expo past.';
 	}
-	if ( ! in_array( $status, CIC_EXPO_STATUSES, true ) ) {
+	if ( 'cancelled' === $status ) {
+		$errors[] = 'Use Cancel this Expo below.';
+	} elseif ( ! in_array( $status, CIC_EXPO_STATUSES, true ) ) {
 		$errors[] = 'Choose a status.';
 	}
 	$close = $start ? cic_expo_deadline_pick( (string) ( $in['reg_close'] ?? '' ), $was ? (int) $was['start_ts'] : 0, $start, $tz ) : 0;
@@ -285,8 +300,8 @@ function cic_expo_do_save( int $expo_id, array $in ): array {
 	if ( ! $was ) {
 		return [ false, 'That Expo wasn’t found.' ];
 	}
-	if ( cic_expo_is_over( $was ) ) {
-		return [ false, CIC_EXPO_OVER ];
+	if ( cic_expo_is_closed( $was ) ) {
+		return [ false, cic_expo_closed_text( $was ) ];
 	}
 	$row = cic_expo_details_in( $in, $was );
 	if ( is_wp_error( $row ) ) {
@@ -368,8 +383,8 @@ function cic_expo_do_new( array $in ): array {
 /** Add or change a Sponsorship Package. Returns [ ok, message ]. */
 function cic_expo_do_package( int $expo_id, int $pkg_id, array $in ): array {
 	$e = cic_expo_get( $expo_id );
-	if ( $e && cic_expo_is_over( $e ) ) {
-		return [ false, CIC_EXPO_OVER ];
+	if ( $e && cic_expo_is_closed( $e ) ) {
+		return [ false, cic_expo_closed_text( $e ) ];
 	}
 	$qty = trim( (string) ( $in['qty'] ?? '' ) );
 	$res = cic_expo_package_save(
@@ -408,8 +423,8 @@ function cic_expo_do_package_delete( int $expo_id, int $pkg_id ): array {
 	if ( ! $p || $p['expo_id'] !== $expo_id ) {
 		return [ false, 'That Sponsorship Package wasn’t found.' ];
 	}
-	if ( cic_expo_is_over( (array) cic_expo_get( $expo_id ) ) ) {
-		return [ false, CIC_EXPO_OVER ];
+	if ( cic_expo_is_closed( (array) cic_expo_get( $expo_id ) ) ) {
+		return [ false, cic_expo_closed_text( (array) cic_expo_get( $expo_id ) ) ];
 	}
 	$del = cic_expo_package_delete( $pkg_id );
 	if ( is_wp_error( $del ) ) {
@@ -435,8 +450,8 @@ function cic_expo_do_act( int $rid, string $action, string $note ): array {
 	}
 	$was  = cic_expo_reg_get( $rid );
 	$expo = $was ? cic_expo_get( $was['expo_id'] ) : null;
-	if ( $expo && cic_expo_is_over( $expo ) ) {
-		return [ false, CIC_EXPO_OVER ];
+	if ( $expo && cic_expo_is_closed( $expo ) ) {
+		return [ false, cic_expo_closed_text( $expo ) ];
 	}
 	$reg = cic_expo_reg_act( $rid, $action, true, in_array( $action, [ 'decline', 'refuse_withdraw' ], true ) ? $note : '' );
 	if ( is_wp_error( $reg ) ) {
@@ -526,7 +541,10 @@ function cic_expo_do_attend_add( int $expo_id, string $email ): array {
 	}
 	$code = substr( $row->get_error_code(), strlen( 'cic_expo_' ) );
 	$expo = cic_expo_get( $expo_id );
-	if ( 'over' === $code && $expo && in_array( $expo['status'], [ 'draft', 'cancelled' ], true ) ) {
+	if ( 'over' === $code && $expo && 'cancelled' === $expo['status'] ) {
+		return [ false, CIC_EXPO_CANCELLED ];
+	}
+	if ( 'over' === $code && $expo && 'draft' === $expo['status'] ) {
 		return [ false, 'Publish the Expo before adding Expo Attendees.' ];
 	}
 	$msgs = [
@@ -554,8 +572,8 @@ function cic_expo_do_space( int $expo_id, int $space_id, array $in ): array {
 	if ( ! $e ) {
 		return [ false, 'That Expo wasn’t found.' ];
 	}
-	if ( cic_expo_is_over( $e ) ) {
-		return [ false, CIC_EXPO_OVER ];
+	if ( cic_expo_is_closed( $e ) ) {
+		return [ false, cic_expo_closed_text( $e ) ];
 	}
 	$res = cic_expo_space_save(
 		$expo_id,
@@ -578,8 +596,8 @@ function cic_expo_do_space_delete( int $expo_id, int $space_id ): array {
 	if ( ! $sp || $sp['expo_id'] !== $expo_id ) {
 		return [ false, 'That Space wasn’t found.' ];
 	}
-	if ( cic_expo_is_over( (array) cic_expo_get( $expo_id ) ) ) {
-		return [ false, CIC_EXPO_OVER ];
+	if ( cic_expo_is_closed( (array) cic_expo_get( $expo_id ) ) ) {
+		return [ false, cic_expo_closed_text( (array) cic_expo_get( $expo_id ) ) ];
 	}
 	[ $entries, $tables ] = cic_expo_space_uses( $space_id );
 	if ( $entries || $tables ) {
@@ -598,8 +616,8 @@ function cic_expo_do_entry( int $expo_id, int $entry_id, array $in ): array {
 	if ( ! $e ) {
 		return [ false, 'That Expo wasn’t found.' ];
 	}
-	if ( cic_expo_is_over( $e ) ) {
-		return [ false, CIC_EXPO_OVER ];
+	if ( cic_expo_is_closed( $e ) ) {
+		return [ false, cic_expo_closed_text( $e ) ];
 	}
 	if ( $entry_id ) {
 		$was = cic_expo_entry_get( $entry_id );
@@ -641,8 +659,8 @@ function cic_expo_do_entry_delete( int $expo_id, int $entry_id ): array {
 	if ( ! $en || $en['expo_id'] !== $expo_id ) {
 		return [ false, 'That Schedule Entry wasn’t found.' ];
 	}
-	if ( cic_expo_is_over( (array) cic_expo_get( $expo_id ) ) ) {
-		return [ false, CIC_EXPO_OVER ];
+	if ( cic_expo_is_closed( (array) cic_expo_get( $expo_id ) ) ) {
+		return [ false, cic_expo_closed_text( (array) cic_expo_get( $expo_id ) ) ];
 	}
 	if ( in_array( $en['kind'], [ 'fair', 'review' ], true ) ) {
 		return [ false, 'The ' . strtolower( cic_expo_entry_kind_label( $en['kind'] ) ) . ' entry can’t be deleted; change its time instead.' ];
@@ -682,6 +700,9 @@ function cic_expo_admin_actions() {
 			break;
 		case 'unpast':
 			$res = cic_expo_do_unpast( $expo );
+			break;
+		case 'cancel_expo':
+			$res = cic_expo_do_cancel( $expo );
 			break;
 		case 'new_expo':
 			$res = cic_expo_do_new( $in );
@@ -795,7 +816,7 @@ function cic_expo_admin_list() {
 	$cur  = cic_expo_current();
 	$all  = array_reverse( cic_expo_all() );
 	$list = $cur ? array_merge( [ $cur ], array_values( array_filter( $all, fn( $e ) => $e['id'] !== $cur['id'] ) ) ) : $all;
-	echo '<p class="description" style="max-width:820px">Each year’s Expo is made here, not in the calendar. Open one to change its details and Sponsorship Packages and to confirm Table Registrations. The Expo page always shows the current Expo: the next published one, or the last one until the next is published.</p>';
+	echo '<p class="description" style="max-width:820px">Each year’s Expo is made here, not in the calendar. Open one to change its details and Sponsorship Packages and to confirm Table Registrations. The Expo page always shows the current Expo: the next published one, or the last one until the next is published. A cancelled Expo stays on it, saying it’s cancelled, until its day ends.</p>';
 	echo '<p><a class="button button-primary" href="' . esc_url( cic_expo_admin_url( 0, [ 'new' => 1 ] ) ) . '">New Expo</a></p>';
 	echo '<table class="widefat striped" id="expo-list" style="max-width:1100px"><thead><tr><th>Date</th><th>Expo</th><th>Status</th><th>Table Registrations</th><th></th></tr></thead><tbody>';
 	foreach ( $list as $e ) {
@@ -832,7 +853,7 @@ function cic_expo_details_rows( ?array $e ) {
 	echo '<tr><th scope="row"><label for="expo-address">Address</label></th><td><input type="text" id="expo-address" name="address" class="regular-text" maxlength="255" value="' . esc_attr( $e ? $e['address'] : '' ) . '"></td></tr>';
 	echo '<tr><th scope="row"><label for="expo-intro">Intro</label></th><td><textarea id="expo-intro" name="intro" rows="3" class="large-text">' . esc_textarea( $e ? $e['intro'] : '' ) . '</textarea><p class="description">A sentence or two for the Expo page.</p></td></tr>';
 	echo '<tr><th scope="row"><label for="expo-status">Status</label></th><td><select id="expo-status" name="status">';
-	foreach ( CIC_EXPO_STATUSES as $s ) {
+	foreach ( array_diff( CIC_EXPO_STATUSES, [ 'cancelled' ] ) as $s ) { // cancelling is its own button (R2)
 		echo '<option value="' . esc_attr( $s ) . '"' . selected( $status, $s, false ) . '>' . esc_html( cic_expo_status_label( $s ) ) . '</option>';
 	}
 	echo '</select><p class="description">Only a published Expo is shown on the site and takes Table Registrations.</p></td></tr>';
@@ -881,15 +902,21 @@ function cic_expo_admin_expo( array $e ) {
 	echo '<h2>' . esc_html( $e['title'] ) . '</h2><p>' . esc_html( wp_date( 'l, F j, Y', $e['start_ts'], cic_ev_tz() ) . ' · ' . cic_expo_hours( $e ) ) . ( '' !== $e['venue'] ? ' · ' . esc_html( $e['venue'] ) : '' ) . ' · ' . esc_html( cic_expo_status_label( $e['status'] ) ) . '</p>';
 	echo '<p>' . ( '' !== $page ? '<a class="button" href="' . esc_url( $page ) . '" target="_blank" rel="noopener">Open the Expo page</a> ' : '' ) . '<a class="button" id="expo-csv" href="' . esc_url( $csv ) . '">Download CSV</a></p>';
 	echo '<h3 style="margin-top:24px">Details</h3>';
-	if ( cic_expo_is_over( $e ) ) {
+	if ( 'cancelled' === $e['status'] ) {
+		$at = (int) ( $e['settings']['cancelled_at'] ?? 0 );
+		echo '<div class="notice notice-warning inline" id="expo-cancelled"><p>' . esc_html( CIC_EXPO_CANCELLED . ( $at ? ' It was cancelled ' . wp_date( 'M j, Y \a\t g:i a', $at, cic_ev_tz() ) . '.' : '' ) . ' To hold the Expo after all, create a new one.' ) . '</p></div>';
+	}
+	if ( cic_expo_is_closed( $e ) ) {
 		$tz = cic_ev_tz();
-		echo '<div class="notice notice-info inline" id="expo-over"><p>' . esc_html( CIC_EXPO_OVER ) . ' Payments and table labels can still be changed below.</p>';
-		if ( $e['end_ts'] >= time() ) { // marked past before its day ended: staff can undo that
-			echo '<p>';
-			cic_expo_form( 'unpast', $e['id'], [], 'cic-inline' );
-			echo '<button class="button">This Expo isn’t over yet — set it back to published</button></form></p>';
+		if ( 'cancelled' !== $e['status'] ) {
+			echo '<div class="notice notice-info inline" id="expo-over"><p>' . esc_html( CIC_EXPO_OVER ) . ' Payments and table labels can still be changed below.</p>';
+			if ( $e['end_ts'] >= time() ) { // marked past before its day ended: staff can undo that
+				echo '<p>';
+				cic_expo_form( 'unpast', $e['id'], [], 'cic-inline' );
+				echo '<button class="button">This Expo isn’t over yet — set it back to published</button></form></p>';
+			}
+			echo '</div>';
 		}
-		echo '</div>';
 		echo '<table class="form-table" role="presentation" id="expo-details" style="max-width:860px"><tbody>';
 		foreach ( [
 			'Venue'                     => trim( $e['venue'] . ( '' !== $e['address'] ? ', ' . $e['address'] : '' ), ', ' ),
@@ -906,6 +933,9 @@ function cic_expo_admin_expo( array $e ) {
 		cic_expo_form( 'save_expo', $e['id'], [], '', 'expo-save' );
 		cic_expo_details_rows( $e );
 		echo '<p><button class="button button-primary">Save details</button></p></form>';
+		cic_expo_form( 'cancel_expo', $e['id'], [], '', 'expo-cancel' );
+		echo '<p><button class="button button-link-delete" onclick="return confirm(this.dataset.confirm)" data-confirm="' . esc_attr( 'Cancel this Expo? Everyone taking part is emailed and its portfolio review is cancelled. This can’t be undone.' ) . '">Cancel this Expo</button></p>';
+		echo '<p class="description" style="max-width:820px">Expo Attendees, the members of registered organizations, Representatives, presenters and Panelists each get one email (organizations are told you’ll be in touch about payment). The portfolio review is cancelled, and its Reviewers and booked students hear from it. The site doesn’t refund anything.</p></form>';
 	}
 	cic_expo_admin_review( $e );
 	cic_expo_admin_program( $e );
@@ -926,7 +956,7 @@ function cic_expo_admin_review( array $e ) {
 		echo '<p class="description" style="max-width:820px">Its time is its entry in the Expo Schedule below, which moves with the Expo’s date; it is cancelled with the Expo. Students who book a review there are signed up to attend.</p>';
 	} elseif ( 'draft' === $e['status'] ) {
 		echo '<p>Publish the Expo to set up its portfolio review.</p>';
-	} elseif ( ! cic_expo_is_over( $e ) ) {
+	} elseif ( ! cic_expo_is_closed( $e ) ) {
 		cic_expo_form( 'review_create', $e['id'], [], '', 'expo-review-create' );
 		echo '<p>Portfolio review: not set up — <button class="button">Create the Expo’s portfolio review</button></p></form>';
 		echo '<p class="description" style="max-width:820px">A Review Event at the Expo’s hours and venue, listed on Portfolio Reviews. Students who book a review there are signed up to attend.</p>';
@@ -939,7 +969,7 @@ function cic_expo_admin_review( array $e ) {
 /** The Expo Schedule: clash warnings, the run of show and its CSV, the Spaces and the Schedule Entries. */
 function cic_expo_admin_schedule( array $e ) {
 	$tz      = cic_ev_tz();
-	$over    = cic_expo_is_over( $e );
+	$over    = cic_expo_is_closed( $e );
 	$spaces  = cic_expo_spaces( $e['id'] );
 	$entries = cic_expo_entries( $e['id'] );
 	$link    = fn( $action ) => wp_nonce_url(
@@ -1101,8 +1131,8 @@ function cic_expo_do_item( int $expo_id, int $item_id, array $in ): array {
 	if ( ! $e ) {
 		return [ false, 'That Expo wasn’t found.', 0 ];
 	}
-	if ( cic_expo_is_over( $e ) ) {
-		return [ false, CIC_EXPO_OVER, 0 ];
+	if ( cic_expo_is_closed( $e ) ) {
+		return [ false, cic_expo_closed_text( $e ), 0 ];
 	}
 	if ( $item_id && ! cic_expo_item_of( $expo_id, $item_id ) ) {
 		return [ false, 'That Program Item wasn’t found.', 0 ];
@@ -1143,8 +1173,8 @@ function cic_expo_do_item_cancel( int $expo_id, int $item_id ): array {
 	if ( ! $it ) {
 		return [ false, 'That Program Item wasn’t found.' ];
 	}
-	if ( cic_expo_is_over( (array) cic_expo_get( $expo_id ) ) ) {
-		return [ false, CIC_EXPO_OVER ];
+	if ( cic_expo_is_closed( (array) cic_expo_get( $expo_id ) ) ) {
+		return [ false, cic_expo_closed_text( (array) cic_expo_get( $expo_id ) ) ];
 	}
 	cic_expo_item_cancel( $item_id );
 	if ( 'cancelled' !== cic_expo_item( $item_id )['status'] ) {
@@ -1159,8 +1189,8 @@ function cic_expo_do_person_add( int $expo_id, int $item_id, array $in ): array 
 	if ( ! $it ) {
 		return [ false, 'That Program Item wasn’t found.' ];
 	}
-	if ( cic_expo_is_over( (array) cic_expo_get( $expo_id ) ) ) {
-		return [ false, CIC_EXPO_OVER ];
+	if ( cic_expo_is_closed( (array) cic_expo_get( $expo_id ) ) ) {
+		return [ false, cic_expo_closed_text( (array) cic_expo_get( $expo_id ) ) ];
 	}
 	$panel = 'panel' === $it['format'];
 	if ( $panel ) { // a Panelist comes from the Panel pool, never a typed address
@@ -1202,8 +1232,8 @@ function cic_expo_do_person_resend( int $expo_id, int $item_id, int $person_id )
 	if ( ! cic_expo_item_of( $expo_id, $item_id ) || ! $p || $p['item_id'] !== $item_id ) {
 		return [ false, 'That Panelist wasn’t found.' ];
 	}
-	if ( cic_expo_is_over( (array) cic_expo_get( $expo_id ) ) ) {
-		return [ false, CIC_EXPO_OVER ];
+	if ( cic_expo_is_closed( (array) cic_expo_get( $expo_id ) ) ) {
+		return [ false, cic_expo_closed_text( (array) cic_expo_get( $expo_id ) ) ];
 	}
 	if ( '' === cic_expo_page_url() ) {
 		return [ false, 'Nothing was sent: publish the Expo page first, so the invitation has somewhere to link to.' ];
@@ -1220,8 +1250,8 @@ function cic_expo_do_person_remove( int $expo_id, int $item_id, int $person_id )
 	if ( ! cic_expo_item_of( $expo_id, $item_id ) || ! $p || $p['item_id'] !== $item_id ) {
 		return [ false, 'That person wasn’t found.' ];
 	}
-	if ( cic_expo_is_over( (array) cic_expo_get( $expo_id ) ) ) {
-		return [ false, CIC_EXPO_OVER ];
+	if ( cic_expo_is_closed( (array) cic_expo_get( $expo_id ) ) ) {
+		return [ false, cic_expo_closed_text( (array) cic_expo_get( $expo_id ) ) ];
 	}
 	if ( ! cic_expo_person_remove( $person_id ) ) {
 		return [ false, 'Someone else is changing this Expo right now. Please try again in a moment.' ];
@@ -1235,8 +1265,8 @@ function cic_expo_do_person_moderator( int $expo_id, int $item_id, int $person_i
 	if ( ! cic_expo_item_of( $expo_id, $item_id ) || ( $person_id && ( ! $p || $p['item_id'] !== $item_id ) ) ) {
 		return [ false, 'That Panelist wasn’t found.' ];
 	}
-	if ( cic_expo_is_over( (array) cic_expo_get( $expo_id ) ) ) {
-		return [ false, CIC_EXPO_OVER ];
+	if ( cic_expo_is_closed( (array) cic_expo_get( $expo_id ) ) ) {
+		return [ false, cic_expo_closed_text( (array) cic_expo_get( $expo_id ) ) ];
 	}
 	if ( ! cic_expo_person_set_moderator( $item_id, $person_id ) ) {
 		return [ false, 'Only a Panel’s Panelists can moderate it.' ];
@@ -1255,7 +1285,7 @@ function cic_expo_interest_text( array $it, array $counts ): string {
 /** The Program: its items with their people, time and interest, then one item's form and people, or a form to add one. */
 function cic_expo_admin_program( array $e ) {
 	$tz       = cic_ev_tz();
-	$over     = cic_expo_is_over( $e );
+	$over     = cic_expo_is_closed( $e );
 	$items    = cic_expo_items( $e['id'] );
 	$interest = cic_expo_interest( $e['id'] );
 	$spaces   = cic_expo_spaces( $e['id'] );
@@ -1306,8 +1336,8 @@ function cic_expo_do_pitch( int $expo_id, int $pid, string $action, string $note
 	if ( ! $e || ! $p || $p['expo_id'] !== $expo_id ) {
 		return [ false, 'That pitch wasn’t found.' ];
 	}
-	if ( cic_expo_is_over( $e ) ) {
-		return [ false, CIC_EXPO_OVER ];
+	if ( cic_expo_is_closed( $e ) ) {
+		return [ false, cic_expo_closed_text( $e ) ];
 	}
 	$msgs = [
 		'approve' => 'Approved %s. It’s a draft Program Item now: publish it and give it a time in the Expo Schedule. The pitcher was emailed.',
@@ -1324,7 +1354,7 @@ function cic_expo_do_pitch( int $expo_id, int $pid, string $action, string $note
 /** Program Pitches: each with its details, status, who pitched and what staff can do. */
 function cic_expo_admin_pitches( array $e ) {
 	$tz     = cic_ev_tz();
-	$over   = cic_expo_is_over( $e );
+	$over   = cic_expo_is_closed( $e );
 	$pitchs = cic_expo_pitches( $e['id'] );
 	echo '<h3 style="margin-top:28px" id="expo-pitches-h">Program Pitches</h3><div id="expo-pitches">';
 	echo '<p class="description" style="max-width:820px">Workshops and Talks pitched by organizations with a table, and by alumni. Approving a pitch makes a draft Program Item with its presenters; publish it and give it a time and a Space. Asking for changes lets the pitcher send it again. Pitches close ' . esc_html( wp_date( 'D, M j', cic_expo_pitch_close_ts( $e ), $tz ) ) . ' at 11:59 pm.</p>';
@@ -1401,7 +1431,7 @@ function cic_expo_item_rows( array $it ) {
 
 /** One Program Item: its form (or its details when it can't change), Cancel, and its people. */
 function cic_expo_admin_item( array $e, array $it ) {
-	$fixed = cic_expo_is_over( $e ) || 'cancelled' === $it['status'];
+	$fixed = cic_expo_is_closed( $e ) || 'cancelled' === $it['status'];
 	$panel = 'panel' === $it['format'];
 	echo '<div id="expo-item-box" style="border-left:4px solid #2271b1;padding-left:16px;margin-top:16px">';
 	echo '<h4>' . esc_html( cic_expo_format_label( $it['format'] ) . ': ' . $it['title'] ) . ' <a href="' . esc_url( cic_expo_item_admin_url( $e['id'] ) ) . '" style="font-weight:normal">Close</a></h4>';
@@ -1505,7 +1535,7 @@ function cic_expo_admin_panel_invite( array $e, array $it ) {
 function cic_expo_admin_packages( array $e ) {
 	$taken = cic_expo_taken( $e['id'] );
 	$pkgs  = cic_expo_packages( $e['id'] );
-	if ( cic_expo_is_over( $e ) ) {
+	if ( cic_expo_is_closed( $e ) ) {
 		echo '<h3 style="margin-top:28px">Sponsorship Packages</h3><table class="widefat striped" id="expo-packages" style="max-width:1100px"><thead><tr><th>Name</th><th>Price</th><th>Benefits</th><th>Tables</th><th>Active</th><th>Sold</th></tr></thead><tbody>';
 		foreach ( $pkgs as $p ) {
 			$n = (int) ( $taken[ $p['id'] ] ?? 0 );
@@ -1628,7 +1658,7 @@ function cic_expo_admin_regs( array $e ) {
 			'declined'     => [ [ 'reopen', 'Reopen', false, false ] ],
 			'withdrawn'    => [ [ 'reopen', 'Reopen', false, false ] ],
 		][ $r['status'] ] ?? [];
-		if ( cic_expo_is_over( $e ) ) {
+		if ( cic_expo_is_closed( $e ) ) {
 			$acts = []; // an Expo that's over keeps its registrations' statuses
 		}
 		foreach ( $acts as [ $act, $label, $primary, $note ] ) {
@@ -1717,7 +1747,7 @@ function cic_expo_admin_attendees( array $e ) {
 	}
 	echo '</ul>';
 	echo '<p><a class="button" id="expo-attend-csv" href="' . esc_url( $csv ) . '">Download Expo Attendees CSV</a></p>';
-	if ( ! cic_expo_is_over( $e ) ) {
+	if ( ! cic_expo_is_closed( $e ) ) {
 		cic_expo_form( 'attend_add', $e['id'], [], '', 'expo-attend-add' );
 		echo '<p><label for="expo-attend-email">Add an Expo Attendee</label><br><input type="email" id="expo-attend-email" name="email" class="regular-text" placeholder="Their account’s email address"> <button class="button">Add</button></p>';
 		echo '<p class="description">They need an approved student, faculty or alumni account. They’re emailed as if they had signed up.</p></form>';

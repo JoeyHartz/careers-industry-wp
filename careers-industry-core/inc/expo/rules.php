@@ -9,28 +9,40 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Pick the current Expo: the soonest published Expo not yet over, else the latest one that ended.
+ * Pick the current Expo: the soonest published Expo not yet over, else the soonest cancelled one not yet over (R17: the
+ * pages say it's cancelled instead of quietly showing last year's), else the latest published or past one that ended,
+ * else the latest cancelled one. Drafts are never shown.
  *
  * @param array $expos Rows with status, start_ts and end_ts.
  * @param int   $now   Unix timestamp.
  * @return array|null
  */
 function cic_expo_pick_current( array $expos, int $now ): ?array {
-	$next = null;
-	$last = null;
+	$next = [
+		'published' => null,
+		'cancelled' => null,
+	];
+	$last = [
+		'past'      => null,
+		'cancelled' => null,
+	];
 	foreach ( $expos as $e ) {
-		if ( ! in_array( $e['status'], array( 'published', 'past' ), true ) ) {
+		$s = (string) $e['status'];
+		if ( ! in_array( $s, array( 'published', 'past', 'cancelled' ), true ) ) {
 			continue;
 		}
-		if ( 'published' === $e['status'] && (int) $e['end_ts'] >= $now ) {
-			if ( null === $next || (int) $e['start_ts'] < (int) $next['start_ts'] ) {
-				$next = $e;
+		if ( 'past' !== $s && (int) $e['end_ts'] >= $now ) {
+			if ( null === $next[ $s ] || (int) $e['start_ts'] < (int) $next[ $s ]['start_ts'] ) {
+				$next[ $s ] = $e;
 			}
-		} elseif ( null === $last || (int) $e['end_ts'] > (int) $last['end_ts'] ) {
-			$last = $e;
+			continue;
+		}
+		$k = 'cancelled' === $s ? 'cancelled' : 'past'; // a published Expo whose day has ended counts as past
+		if ( null === $last[ $k ] || (int) $e['end_ts'] > (int) $last[ $k ]['end_ts'] ) {
+			$last[ $k ] = $e;
 		}
 	}
-	return $next ?? $last;
+	return $next['published'] ?? $next['cancelled'] ?? $last['past'] ?? $last['cancelled'];
 }
 
 /**

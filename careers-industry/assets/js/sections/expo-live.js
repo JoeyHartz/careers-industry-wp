@@ -23,6 +23,10 @@
   function expo() { return A.CI.expo || null; }
   function now() { return Date.now() / 1000; }
   function isPast(e) { return !e || e.status !== 'published' || now() > (e.end || 0); } // a past (or cancelled) Expo has no date to show
+  /* A cancelled Expo stays on the pages (R17): its notice, and a closed message where a feature's form would be. */
+  function isCancelled(e) { return !!e && e.status === 'cancelled'; }
+  function cancelledNotice() { return T('Illinois Design Expo|Cancelled › Notice', 'This year’s Expo is cancelled'); }
+  function cancelledClosed() { return '<p class="expo-line expo-closed">' + T('Illinois Design Expo|Cancelled › Closed', 'The Expo is cancelled, so this is closed.') + '</p>'; }
   function attr(s) { return String(s).replace(/"/g, '&quot;'); }
   function webUrl(u) { u = String(u || '').trim(); return /^https?:\/\//i.test(u) ? u : ''; }
   function host(u) { try { return new URL(u).host.replace(/^www\./, ''); } catch (e) { return u; } }
@@ -112,6 +116,7 @@
   }
   function whenHtml() {
     var e = expo();
+    if (isCancelled(e)) return '<div class="expo-when expo-cancelled"><p class="expo-date">' + cancelledNotice() + '</p>' + (e.title ? '<p class="expo-hours">' + esc(e.title) + '</p>' : '') + '</div>';
     if (isPast(e)) return '<div class="expo-when"><p class="expo-date">' + T('Illinois Design Expo|Date › To be announced', 'Date to be announced') + '</p></div>';
     var s = new Date(e.start * 1000), en = new Date(e.end * 1000);
     var day = s.toLocaleDateString('en-US', { timeZone: TZ, weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
@@ -246,6 +251,7 @@
   function regInner() {
     var e = expo();
     if (!e || neverPartner()) return '';
+    if (isCancelled(e)) return cancelledClosed();
     if (!A.CI.editor && !A.ME && isPast(e)) return ''; // the Expo is over: nothing to sign in for
     if (A.CI.editor || !A.ME) { // signed out: a sign-in button takes the form's place (spec 51)
       return '<div class="expo-reg"><p>' + T('Illinois Design Expo|Table registration › Sign in text', 'Partners: sign in to register your organization’s table.') + '</p>' + signinLink(T('Illinois Design Expo|Table registration › Sign in button', 'Sign in to register')) + '</div>';
@@ -326,6 +332,7 @@
   function statusInner() {
     var e = expo();
     if (!e) return '';
+    if (isCancelled(e)) return line(cancelledNotice());
     if (isPast(e)) return line(T('Illinois Design Expo|Status › Over', 'This Expo is over'));
     if (A.CI.editor || !A.ME) return line(T('Illinois Design Expo|Status › Signed out', 'Sign in to sign up or register a table')) + acts(signinLink(T('Illinois Design Expo|Status › Sign in button', 'Sign in')));
     if (kind() === 'admin') {
@@ -357,6 +364,7 @@
   /* ---------- Expo sign-up: students, faculty and alumni sign up to attend, or cancel ---------- */
   function signupInner() {
     var e = expo();
+    if (isCancelled(e)) return cancelledClosed();
     if (!e || isPast(e)) return '';
     if (A.CI.editor || !A.ME) return '<p>' + T('Illinois Design Expo|Sign-up › Sign in text', 'Students, faculty and alumni: sign in to sign up for the Expo.') + '</p>' + acts(signinLink(T('Illinois Design Expo|Sign-up › Sign in button', 'Sign in to sign up')));
     if (!isAttendeeKind() && kind() !== 'pending') return ''; // partners and staff never sign up
@@ -627,6 +635,7 @@
   function myInner() {
     var e = expo();
     if (!e || A.CI.editor) return '';
+    if (isCancelled(e)) return A.ME || repQuery() || !onLanding() ? cancelledClosed() : '';
     var q = repQuery();
     if (q && A.CI.rest) { // a Representative's link: their read-only day
       loadRep(q);
@@ -723,7 +732,9 @@
   }
   function pitchInner() {
     var e = expo();
-    if (!e || A.CI.editor || !A.ME || isPast(e)) return '';
+    if (!e || A.CI.editor || !A.ME) return '';
+    if (isCancelled(e)) return cancelledClosed();
+    if (isPast(e)) return '';
     loadMe();
     var code = X.me ? X.me.pitch : null;
     if (code !== '' && code !== 'closed') return '';
@@ -809,6 +820,7 @@
   function panelInner() {
     if (A.CI.editor || !expo() || !A.CI.rest) return '';
     var q = panelQuery();
+    if (isCancelled(expo())) return q || A.ME ? cancelledClosed() : '';
     if (q) return panelLink(q);
     if (!A.ME) return '';
     loadMe();

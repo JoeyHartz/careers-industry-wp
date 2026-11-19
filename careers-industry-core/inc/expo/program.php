@@ -894,6 +894,11 @@ function cic_expo_invite_front( array $p, string $do ): array {
 	];
 }
 
+/** What an invitation answered after its Expo was cancelled gets (R3): 410. */
+function cic_expo_invite_gone(): WP_Error {
+	return new WP_Error( 'cic_expo_cancelled', 'This Expo is cancelled, so the invitation can’t be answered any more.', [ 'status' => 410 ] );
+}
+
 /**
  * Answer an invitation through its signed link (POST /expo/panel). A bad link is a 403 (cic_expo_invite_bad).
  *
@@ -906,8 +911,8 @@ function cic_expo_invite_answer( int $id, string $do, string $sig ) {
 
 /**
  * Accept or decline an invitation, under the Expo's lock, by cic_expo_invite_next(): a second answer it doesn't allow
- * is a 409 (cic_expo_answered) with the answer so far in data.answer. Refused once the Expo is over (cic_expo_over) or
- * the Panel is cancelled. $by_link: the invitation must still be the one the link was made for. Accepting links the
+ * is a 409 (cic_expo_answered) with the answer so far in data.answer. Refused once the Expo is cancelled (410
+ * cic_expo_cancelled), over (cic_expo_over) or the Panel is cancelled. $by_link: the invitation must still be the one the link was made for. Accepting links the
  * verified account with the invitee's email; declining takes the moderator's role away and alerts staff
  * (expo_alert_panel_declined), after the lock.
  *
@@ -922,6 +927,9 @@ function cic_expo_invite_apply( array $p, string $do, bool $by_link = false ) {
 	if ( ! $item || ! $expo ) {
 		return new WP_Error( 'cic_expo_none', 'No such invitation.', [ 'status' => 404 ] );
 	}
+	if ( 'cancelled' === $expo['status'] ) {
+		return cic_expo_invite_gone();
+	}
 	if ( cic_expo_is_over( $expo ) ) {
 		return new WP_Error( 'cic_expo_over', 'This Expo is over, so the invitation can’t be answered any more.', [ 'status' => 409 ] );
 	}
@@ -930,8 +938,11 @@ function cic_expo_invite_apply( array $p, string $do, bool $by_link = false ) {
 	}
 	$res = cic_expo_locked(
 		$expo['id'],
-		function () use ( $p, $do, $by_link ) {
+		function () use ( $p, $do, $by_link, $expo ) {
 			global $wpdb;
+			if ( 'cancelled' === ( cic_expo_get( $expo['id'] )['status'] ?? '' ) ) { // cancelled meanwhile
+				return cic_expo_invite_gone();
+			}
 			$cur = cic_expo_person_get( $p['id'] );
 			if ( ! $cur || ! in_array( $cur['role'], [ 'panelist', 'moderator' ], true ) || ( $by_link && $cur['invited'] !== $p['invited'] ) ) {
 				return $by_link ? cic_expo_invite_bad() : new WP_Error( 'cic_expo_none', 'No such invitation.', [ 'status' => 404 ] );

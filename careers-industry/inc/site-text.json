@@ -2880,6 +2880,14 @@
    "d": "Ask about the Expo"
   },
   {
+   "k": "Illinois Design Expo|Cancelled › Notice",
+   "d": "This year’s Expo is cancelled"
+  },
+  {
+   "k": "Illinois Design Expo|Cancelled › Closed",
+   "d": "The Expo is cancelled, so this is closed."
+  },
+  {
    "k": "Illinois Design Expo|Packages › Invoice note",
    "d": "We’ll invoice you after we confirm your table."
   },
