@@ -256,7 +256,8 @@ check( 'can: removed member', cic_expo_can_register( 'employer', 'removed', fals
 
 ```js
 test('two members registering at once make one registration', async ({ browser }) => {
-  const [a, b] = await Promise.all([login(browser, 'employer2'), login(browser, 'employer3')]);
+  // two signed-in pages in separate contexts (helpers' login(page, who)); api(page, method, path, body) is a small helper in this spec that calls fetch in the page with the WP REST nonce
+  const [a, b] = await Promise.all(['employer2', 'employer3'].map(async (who) => { const p = await (await browser.newContext()).newPage(); await login(p, who); return p; }));
   const body = { package_id: PK.table, looking: 'UX interns', reps: [{ name: 'Emma Ployer', email: 'employer2@acme-e2e.example' }] };
   const [r1, r2] = await Promise.all([api(a, 'POST', 'expo/registration', body), api(b, 'POST', 'expo/registration', body)]);
   expect([r1.status, r2.status].sort()).toEqual([201, 409]);
