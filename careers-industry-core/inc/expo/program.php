@@ -1095,7 +1095,7 @@ function cic_expo_invite_remind(): int {
 	return $sent;
 }
 
-/** The Expo's daily task, at 9:00 am Chicago: the Panel invitation reminders. */
+/** The Expo's daily task, once a day (first scheduled for 9:00 am Chicago; WordPress's daily interval can drift from it): the Panel invitation reminders and the release of stale Workshop Places. */
 function cic_expo_daily(): void {
 	cic_expo_invite_remind();
 	if ( function_exists( 'cic_expo_release_stale' ) ) {
@@ -1108,7 +1108,7 @@ add_action(
 	'init',
 	function () {
 		if ( ! wp_next_scheduled( 'cic_expo_daily' ) ) {
-			// 9:00 am Central tomorrow (or today if still before 9)
+			// first at 9:00 am Central tomorrow (or today if still before 9), then once a day
 			$d = new DateTime( 'today 09:00', new DateTimeZone( 'America/Chicago' ) );
 			if ( $d->getTimestamp() <= time() ) {
 				$d->modify( '+1 day' );

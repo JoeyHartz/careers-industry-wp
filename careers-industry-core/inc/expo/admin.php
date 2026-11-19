@@ -1048,6 +1048,7 @@ function cic_expo_entry_row_html( int $expo_id, array $en, array $spaces, bool $
 	$hm    = fn( $ts ) => $ts ? wp_date( 'H:i', (int) $ts, $tz ) : '';
 	$space = (string) ( $spaces[ (int) $en['space_id'] ]['name'] ?? '' );
 	$ro    = 'review' === $en['kind'] ? ' disabled' : ''; // the Review Event's entry is always for its Reviewers, fixed
+	$ra    = in_array( $en['kind'], [ 'review', 'item' ], true ) ? ' disabled' : ''; // and a Program Item's for everyone
 	echo '<tr id="' . esc_attr( $form . '-row' ) . '" data-kind="' . esc_attr( $en['kind'] ) . '"' . ( 'item' === $en['kind'] ? ' data-item="' . (int) $en['item_id'] . '"' : '' ) . '>';
 	if ( $over ) {
 		echo '<td>' . esc_html( $en['title'] ) . '</td><td>' . esc_html( cic_expo_entry_kind_label( $en['kind'] ) ) . '</td><td>' . esc_html( $en['start_ts'] ? wp_date( 'g:i a', (int) $en['start_ts'], $tz ) : '' ) . '</td><td>' . esc_html( $en['end_ts'] ? wp_date( 'g:i a', (int) $en['end_ts'], $tz ) : '' ) . '</td><td>' . esc_html( $space ) . '</td><td>' . esc_html( cic_expo_audience_label( $en['audience'] ) ) . '</td><td>' . ( $en['fixed'] ? 'Fixed' : '' ) . '</td><td></td></tr>';
@@ -1065,7 +1066,7 @@ function cic_expo_entry_row_html( int $expo_id, array $en, array $spaces, bool $
 	foreach ( $spaces as $sp ) {
 		echo '<option value="' . (int) $sp['id'] . '"' . selected( (int) $en['space_id'], $sp['id'], false ) . '>' . esc_html( $sp['name'] ) . '</option>';
 	}
-	echo '</select></td><td><select name="audience"' . $f . $ro . ' aria-label="' . esc_attr( 'Who ' . $who . ' is for' ) . '">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	echo '</select></td><td><select name="audience"' . $f . $ra . ' aria-label="' . esc_attr( 'Who ' . $who . ' is for' ) . '">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	foreach ( CIC_EXPO_AUDIENCES as $a ) {
 		echo '<option value="' . esc_attr( $a ) . '"' . selected( $en['audience'], $a, false ) . '>' . esc_html( cic_expo_audience_label( $a ) ) . '</option>';
 	}

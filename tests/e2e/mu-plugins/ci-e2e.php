@@ -879,13 +879,20 @@ add_action(
 							'org_id'       => 0,
 							'format'       => 'workshop',
 							'title'        => 'Pitched privately',
-							'descr'        => 'About it.',
-							'audience'     => '',
+							'descr'        => 'A private description.',
+							'audience'     => 'Second-year students',
 							'length'       => 60,
-							'copresenters' => '[]',
-							'needs'        => '',
-							'status'       => 'submitted',
-							'note'         => '',
+							'copresenters' => wp_json_encode(
+								[
+									[
+										'name'  => 'Cleo Copresenter',
+										'email' => 'cleo.co@example.com',
+									],
+								]
+							),
+							'needs'        => 'A projector',
+							'status'       => 'changes',
+							'note'         => 'Shorten the title, please.',
 							'item_id'      => 0,
 							'created'      => $now,
 							'updated'      => $now,

@@ -249,7 +249,10 @@ function cic_expo_entry_save( int $expo_id, array $in, int $id = 0 ) {
 	$start           = (int) ( $in['start_ts'] ?? 0 );
 	$end             = (int) ( $in['end_ts'] ?? 0 );
 	$space           = (int) ( $in['space_id'] ?? 0 );
-	$audience        = 'review' === $kind ? 'reviewers' : sanitize_key( (string) ( $in['audience'] ?? 'everyone' ) ); // the Review Event's entry stays for its Reviewers, fixed
+	$audience        = [
+		'review' => 'reviewers', // the Review Event's entry stays for its Reviewers, fixed
+		'item'   => 'everyone', // a Program Item is on the Program for everyone
+	][ $kind ] ?? sanitize_key( (string) ( $in['audience'] ?? 'everyone' ) );
 	[ $day0, $day1 ] = cic_expo_day_bounds( $expo );
 	$errors          = [];
 	if ( ! in_array( $kind, CIC_EXPO_ENTRY_KINDS, true ) ) {
@@ -560,7 +563,7 @@ function cic_expo_schedule_follow( array $before, array $after ): int {
 
 /** An Expo's entries that fall outside its hours (doors open to close). */
 function cic_expo_schedule_outside( array $expo ): array {
-	return array_values( array_filter( cic_expo_entries( (int) $expo['id'] ), fn( $en ) => $en['start_ts'] > 0 && $en['start_ts'] < (int) $expo['start_ts'] || $en['end_ts'] > (int) $expo['end_ts'] ) );
+	return array_values( array_filter( cic_expo_entries( (int) $expo['id'] ), fn( $en ) => $en['start_ts'] > 0 && ( $en['start_ts'] < (int) $expo['start_ts'] || $en['end_ts'] > (int) $expo['end_ts'] ) ) );
 }
 
 /* ---------- Clashes ---------- */

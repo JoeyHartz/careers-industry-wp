@@ -55,11 +55,6 @@ function cic_rate_key( $bucket ) {
 	return 'cic_rl_' . $bucket . '_' . md5( $ip );
 }
 
-/** Whether this visitor has used up a cic_rate_ok() bucket, without counting a try. */
-function cic_rate_spent( $bucket, $limit ) {
-	return (int) get_transient( cic_rate_key( $bucket ) ) >= $limit;
-}
-
 /** A short-lived per-IP rate limit. Returns false when the limit is hit. */
 function cic_rate_ok( $bucket, $limit, $window ) {
 	$key = cic_rate_key( $bucket );

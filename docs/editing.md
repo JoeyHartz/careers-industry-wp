@@ -284,7 +284,7 @@ The staff alerts go to the address set on the *Illinois Design Expo* line of Set
 
 ### The daily job (1.44.0)
 
-Once a day at 9:00 am Chicago time the site sends the Panel reminders (invitations unanswered 5 days after they were sent, on a published Panel of an Expo that isn't over) and releases the Workshop Places of anyone no longer signed up for the current Expo. Nothing to run by hand; deactivating the plugin removes the job.
+Once a day (in the morning, Chicago time) the site sends the Panel reminders (invitations unanswered 5 days after they were sent, on a published Panel of an Expo that isn't over) and releases the Workshop Places of anyone no longer signed up for the current Expo. Nothing to run by hand; deactivating the plugin removes the job.
 
 ## Personal data and removing the plugin
 

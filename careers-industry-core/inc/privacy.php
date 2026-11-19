@@ -802,6 +802,7 @@ function cic_priv_groups() {
 			};
 			if ( $uid ) {
 				foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT p.*, e.title AS expo_title FROM {$et['pitches']} p LEFT JOIN {$et['expos']} e ON e.id = p.expo_id WHERE p.user_id = %d ORDER BY p.id", $uid ), ARRAY_A ) as $p ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$cp      = json_decode( (string) $p['copresenters'], true );
 					$items[] = [
 						'group_id'    => 'cic-expo',
 						'group_label' => 'Illinois Design Expo',
@@ -811,7 +812,13 @@ function cic_priv_groups() {
 								'Program Pitch' => $p['title'],
 								'Expo'          => $p['expo_title'],
 								'Format'        => cic_expo_format_label( (string) $p['format'] ),
+								'Description'   => $p['descr'],
+								'Audience'      => $p['audience'],
+								'Length'        => (int) $p['length'] > 0 ? (int) $p['length'] . ' minutes' : '',
+								'Needs'         => $p['needs'],
+								'Co-presenters' => implode( ', ', array_map( fn( $c ) => trim( ( $c['name'] ?? '' ) . ' <' . ( $c['email'] ?? '' ) . '>' ), is_array( $cp ) ? array_filter( $cp, 'is_array' ) : [] ) ),
 								'Status'        => cic_expo_pitch_status_label( (string) $p['status'] ),
+								'Staff note'    => $p['note'],
 								'Sent at'       => $when( $p['created'] ),
 							]
 						),

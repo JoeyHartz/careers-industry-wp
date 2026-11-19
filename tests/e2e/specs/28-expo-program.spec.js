@@ -186,6 +186,12 @@ test('the Review Event follows its entry', async ({ browser, request }) => {
   const RID = (await (await request.get(E2E + 'rev-reviewer?email=reviewer@illinois.edu&event=' + REV.id)).json()).id;
   expect((await (await request.post(E2E + 'rev-approve/' + RID)).json()).ok).toBe(true);
   expect((await (await request.post(E2E + 'rev-session?reviewer=' + RID + '&login=student&slot=' + REV.start_ts)).json()).id).toBeGreaterThan(0);
+  // a booking signs the student up (the seam skips that, so they sign up themselves): the session is on their My Expo
+  const stu = await signedIn(browser, 'student');
+  expect([200, 201, 409]).toContain((await api(stu, 'POST', 'expo/attend')).status);
+  const mySession = async () => (await api(stu, 'GET', 'expo/my')).body.entries.find((x) => x.mine === 'review_session');
+  expect((await mySession()).title).toMatch(/^Your portfolio review/);
+  expect((await mySession()).start).toBe(Number(REV.start_ts));
   await flushQueue(request);
   await clearMail(request);
 
@@ -203,6 +209,7 @@ test('the Review Event follows its entry', async ({ browser, request }) => {
   const re = s.entries.find((x) => x.kind === 'review');
   expect(re.start_ts).toBe(Number(now.start_ts));
   expect(re.seq).toBe(1);
+  expect((await mySession()).start).toBe(Number(now.start_ts)); // My Expo shows the session at its new time
 
   await flushQueue(request);
   const inv = await waitForMail(request, (x) => /^Portfolio review: you[’']re booked with/.test(x.subject) && x.to.includes('student@'));
@@ -353,6 +360,15 @@ test('staff create a Workshop with presenters, publish it and give it a time', a
   await submit(admin, en.getByRole('button', { name: 'Save' }));
   await expect(admin.locator('.notice-success')).toContainText('Saved ' + ITEM + '.');
   await expect(admin.locator('#expo-items tbody tr', { hasText: ITEM }).locator('.expo-item-when')).toHaveText('2:30–3:30 pm · Room 101');
+
+  // a Program Item's entry is for everyone, whatever the form sends
+  const aud = itemEntry(admin).locator('select[name=audience]');
+  await expect(aud).toBeDisabled();
+  await expect(aud).toHaveValue('everyone');
+  await aud.evaluate((sel) => { sel.disabled = false; sel.value = 'exhibitors'; });
+  await submit(admin, itemEntry(admin).getByRole('button', { name: 'Save' }));
+  await expect(admin.locator('.notice-success')).toContainText('Saved ' + ITEM + '.');
+  expect((await schedule(request, PK.id)).entries.find((x) => x.kind === 'item').audience).toBe('everyone');
 });
 
 test('GET /expo lists the published Workshop with its presenters, and no time or Space', async ({ request }) => {

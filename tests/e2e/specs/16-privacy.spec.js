@@ -400,7 +400,7 @@ test.describe('Illinois Design Expo Table Registrations', () => {
     expect(await st()).toMatchObject({ pitches: 1, people: 1, choices: 1, waiting: 'waitlist' });
     expect((await st()).copres).toContain('Other Person');
     const all = JSON.stringify((await run(request, 'export', p.email))['cic-expo']);
-    for (const s of ['Program Pitch', 'Pitched privately', 'Named as a co-presenter on a Program Pitch', 'Someone else’s pitch', 'Program role', 'Privacy panel', 'Panelist', 'Accepted', 'My Expo choice', 'Privacy workshop', 'Workshop Place']) expect(all, s).toContain(s);
+    for (const s of ['Program Pitch', 'Pitched privately', 'A private description.', 'Second-year students', '60 minutes', 'A projector', 'Cleo Copresenter', 'cleo.co@example.com', 'Shorten the title, please.', 'Staff note', 'Named as a co-presenter on a Program Pitch', 'Someone else’s pitch', 'Program role', 'Privacy panel', 'Panelist', 'Accepted', 'My Expo choice', 'Privacy workshop', 'Workshop Place']) expect(all, s).toContain(s);
     const er = await run(request, 'erase', p.email);
     expect(er['cic-expo'].items_removed).toBe(true);
     expect(er['cic-expo'].done).toBe(true);
