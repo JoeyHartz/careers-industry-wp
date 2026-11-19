@@ -1242,6 +1242,60 @@ add_action(
 				},
 			]
 		);
+		// Make ?login= a Presenter: POST signs them up for the Expo and adds them, accepted, to a new published Panel
+		// (returns { item, person }); DELETE ?person= removes that place.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-presenter',
+			[
+				'methods'             => 'POST, DELETE',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					if ( 'DELETE' === $r->get_method() ) {
+						return new WP_REST_Response( [ 'removed' => cic_expo_person_remove( (int) $r['person'] ) ] );
+					}
+					$e = cic_expo_current();
+					$u = get_user_by( 'login', (string) $r['login'] );
+					if ( ! $e || ! $u ) {
+						return new WP_Error( 'e2e_no_expo', 'No Expo or person.', [ 'status' => 404 ] );
+					}
+					$a = cic_expo_attend( (int) $e['id'], (int) $u->ID, 'signup', true );
+					if ( is_wp_error( $a ) && 'cic_expo_already' !== $a->get_error_code() ) {
+						return $a;
+					}
+					$pn = cic_expo_item_save(
+						$e['id'],
+						[
+							'format' => 'panel',
+							'title'  => 'Show-to panel',
+							'descr'  => 'About it.',
+							'status' => 'published',
+						]
+					);
+					if ( is_wp_error( $pn ) ) {
+						return $pn;
+					}
+					$p = cic_expo_person_add(
+						$pn,
+						[
+							'role'    => 'panelist',
+							'user_id' => (int) $u->ID,
+						]
+					);
+					if ( is_wp_error( $p ) ) {
+						return $p;
+					}
+					$wpdb->update( cic_expo_tables()['people'], [ 'status' => 'accepted' ], [ 'id' => $p ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					return new WP_REST_Response(
+						[
+							'item'   => $pn,
+							'person' => $p,
+						]
+					);
+				},
+			]
+		);
 		// Age a Panel invitation: ?id=<person id>&days=<n> moves its `invited` time n days back (which voids its links).
 		register_rest_route(
 			'ci-e2e/v1',
@@ -1394,6 +1448,7 @@ add_action(
 						'partners'   => 'partners only',
 						'exhibitors' => 'exhibitors only',
 						'attendees'  => 'expo attendees only',
+						'presenters' => 'presenters only',
 					];
 					$content = '';
 					foreach ( $groups as $v => $who ) {

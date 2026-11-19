@@ -788,15 +788,17 @@ $sv = [
 	'employer'            => [ 'signed_in' => true, 'kind' => 'employer', 'approved' => true ],
 	'employer confirmed'  => [ 'signed_in' => true, 'kind' => 'employer', 'approved' => true, 'exhibitor' => true ],
 	'attending student'   => [ 'signed_in' => true, 'kind' => 'student', 'approved' => true, 'attending' => true ],
+	'presenter'           => [ 'signed_in' => true, 'kind' => 'faculty', 'approved' => true, 'attending' => true, 'presenter' => true ],
 ];
 $sm = [ // one row per value, in the columns' order above
-	''           => '1111111',
-	'signed-out' => '1000000',
-	'students'   => '0100001',
-	'alumni'     => '0011000',
-	'partners'   => '0001110',
-	'exhibitors' => '0000010',
-	'attendees'  => '0000001',
+	''           => '11111111',
+	'signed-out' => '10000000',
+	'students'   => '01000010',
+	'alumni'     => '00110000',
+	'partners'   => '00011100',
+	'exhibitors' => '00000100',
+	'attendees'  => '00000011',
+	'presenters' => '00000001',
 ];
 foreach ( $sm as $show => $row ) {
 	$got = implode( '', array_map( fn( $v ) => cic_expo_show_match( $show, $v ) ? '1' : '0', array_values( $sv ) ) );
@@ -808,11 +810,11 @@ $pend = [ 'signed_in' => true, 'kind' => 'student', 'approved' => false, 'attend
 check( 'show to: a pending account matches only everyone', cic_expo_show_match( '', $pend ) && ! array_filter( array_keys( $sm ), fn( $s ) => '' !== $s && cic_expo_show_match( $s, $pend ) ) );
 $staff = [ 'signed_in' => true, 'kind' => 'admin', 'approved' => true ];
 check( 'show to: staff see every group', ! array_filter( array_merge( array_keys( $sm ), [ 'faculty' ] ), fn( $s ) => ! cic_expo_show_match( (string) $s, $staff ) ) );
-check( 'show to: an unknown value shows to nobody signed in', ! cic_expo_show_match( 'presenters', $sv['employer confirmed'] ) );
+check( 'show to: an unknown value shows to nobody signed in', ! cic_expo_show_match( 'reviewers', $sv['employer confirmed'] ) );
 
 /* site.js's ciShowMatch() gives the same answers as cic_expo_show_match() for every case above: run it with node */
 $js_cases = [];
-foreach ( array_merge( array_keys( $sm ), [ 'faculty', 'presenters' ] ) as $show ) {
+foreach ( array_merge( array_keys( $sm ), [ 'faculty' ] ) as $show ) {
 	foreach ( array_merge( array_values( $sv ), [ [ 'signed_in' => true, 'kind' => 'faculty', 'approved' => true ], [ 'signed_in' => true, 'kind' => 'community', 'approved' => true ], $pend, $staff ] ) as $v ) {
 		$js_cases[] = [ (string) $show, $v ];
 	}

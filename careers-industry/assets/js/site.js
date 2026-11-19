@@ -1230,6 +1230,7 @@ window.CI_SITE = function (CI_IN) {
       case 'partners': return k === 'employer' || k === 'community' || (k === 'alumni' && !!v.alum_employer);
       case 'exhibitors': return !!v.exhibitor;
       case 'attendees': return !!v.attending;
+      case 'presenters': return !!v.presenter;
     }
     return false;
   }
@@ -1243,13 +1244,14 @@ window.CI_SITE = function (CI_IN) {
     var groups = $$('[data-ci-show]:not([data-ci-show-on]):not([data-ci-show-off])');
     if (!groups.length) return;
     var k = ME ? ME.kind || '' : '', ok = !!(ME && ME.status === 'approved');
-    var v = { signed_in: !!ME, kind: k, approved: ok, alum_employer: !!(ME && ME.alumEmployer), exhibitor: false, attending: false };
+    var v = { signed_in: !!ME, kind: k, approved: ok, alum_employer: !!(ME && ME.alumEmployer), exhibitor: false, attending: false, presenter: false };
     var set = function (g, on) { g.removeAttribute(on ? 'data-ci-show-off' : 'data-ci-show-on'); g.setAttribute(on ? 'data-ci-show-on' : 'data-ci-show-off', ''); };
     // only these need /expo/me, and only for viewers who could match: they stay hidden until it answers (or if it fails)
     var needs = function (s) {
       if (!ME || !ok || k === 'admin') return false;
       if (s === 'exhibitors') return k === 'employer' || k === 'community' || k === 'alumni';
       if (s === 'attendees') return k === 'student' || k === 'faculty' || k === 'alumni';
+      if (s === 'presenters') return true; // any approved account (not staff) can be named a presenter
       return false;
     };
     var later = groups.filter(function (g) { var s = g.getAttribute('data-ci-show'); if (needs(s)) return true; set(g, ciShowMatch(s, v)); return false; });
@@ -1257,6 +1259,7 @@ window.CI_SITE = function (CI_IN) {
     expoMe().then(function (d) {
       v.exhibitor = !!(d && d.exhibitor); // the server's one Exhibitor rule (cic_expo_is_exhibitor())
       v.attending = !!(d && d.attending);
+      v.presenter = !!(d && d.presenter);
       later.forEach(function (g) { set(g, ciShowMatch(g.getAttribute('data-ci-show'), v)); });
     }).catch(function () { later.forEach(function (g) { set(g, false); }); });
   }

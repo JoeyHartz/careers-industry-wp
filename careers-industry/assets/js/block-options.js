@@ -30,7 +30,7 @@
 
   // "Show to" on Group blocks (1.43.0; CI_SHOW_TO in inc/block-styles.php): page tailoring, not access control
   var SHOW_TO = [['', 'Everyone'], ['signed-out', 'Signed out'], ['students', 'Students'], ['faculty', 'Faculty'], ['alumni', 'Alumni'],
-    ['partners', 'Partners'], ['exhibitors', 'Exhibitors'], ['attendees', 'Expo Attendees']];
+    ['partners', 'Partners'], ['exhibitors', 'Exhibitors'], ['attendees', 'Expo Attendees'], ['presenters', 'Presenters']];
   function showLabel(v) { var m = SHOW_TO.filter(function (x) { return x[0] === v; })[0]; return m && v ? m[1] : ''; }
 
   hooks.addFilter('editor.BlockEdit', 'ci/options-panel', wp.compose.createHigherOrderComponent(function (BlockEdit) {

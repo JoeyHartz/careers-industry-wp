@@ -316,10 +316,10 @@ function cic_expo_attend_message( string $code ): string {
  * access control: the theme's site.js mirrors this rule exactly (ciShowMatch()) and reveals or hides the group. A
  * pending (not approved) account matches only everyone; staff see every group.
  *
- * @param string $show   '', 'signed-out', 'students', 'faculty', 'alumni', 'partners', 'exhibitors' or 'attendees'.
- * @param array  $viewer [ 'signed_in', 'kind', 'approved', 'alum_employer', 'exhibitor', 'attending' ]: exhibitor is
+ * @param string $show   '', 'signed-out', 'students', 'faculty', 'alumni', 'partners', 'exhibitors', 'attendees' or 'presenters'.
+ * @param array  $viewer [ 'signed_in', 'kind', 'approved', 'alum_employer', 'exhibitor', 'attending', 'presenter' ]: exhibitor is
  *                       cic_expo_is_exhibitor() (an approved partner whose organization's Table Registration is
- *                       confirmed; GET /expo/me's exhibitor); attending is an Expo Attendee.
+ *                       confirmed; GET /expo/me's exhibitor); attending is an Expo Attendee; presenter is a Presenter (GET /expo/me's presenter).
  * @return bool
  */
 function cic_expo_show_match( string $show, array $viewer ): bool {
@@ -347,6 +347,8 @@ function cic_expo_show_match( string $show, array $viewer ): bool {
 			return ! empty( $viewer['exhibitor'] );
 		case 'attendees':
 			return ! empty( $viewer['attending'] );
+		case 'presenters':
+			return ! empty( $viewer['presenter'] );
 	}
 	return false;
 }

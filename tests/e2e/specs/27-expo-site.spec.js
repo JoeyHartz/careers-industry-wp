@@ -20,6 +20,7 @@ const WHO = {
   partners: 'partners only',
   exhibitors: 'exhibitors only',
   attendees: 'expo attendees only',
+  presenters: 'presenters only',
 };
 let PK = {};
 let PAGE = {};
@@ -145,11 +146,29 @@ test('an Expo Attendee sees "Expo Attendees"', async ({ browser }) => {
   await page.context().close();
 });
 
+test('an accepted Panelist sees "Presenters" (and "Faculty", "Expo Attendees"); a student does not', async ({ browser, request }) => {
+  const seed = await request.post(E2E + 'expo-presenter?login=faculty2');
+  expect(seed.ok()).toBeTruthy();
+  const { person } = await seed.json();
+  const page = await signedIn(browser, 'faculty2');
+  const stu = await signedIn(browser, 'student');
+  try {
+    expect(await shown(page)).toEqual(['', 'faculty', 'attendees', 'presenters']);
+    expect((await api(page, 'GET', 'expo/me')).body.presenter).toBe(true);
+    expect(await shown(stu)).toEqual(['', 'students', 'attendees']);
+  } finally {
+    await request.delete(E2E + 'expo-presenter?person=' + person);
+    await page.context().close();
+    await stu.context().close();
+  }
+});
+
 test('staff see every group, and the editor tags each group with who it is shown to', async ({ browser }) => {
   const page = await signedIn(browser, 'admin');
   expect(await shown(page)).toEqual(Object.keys(WHO));
   await page.goto('/wp-admin/post.php?post=' + PAGE.id + '&action=edit');
   await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/block-editor') && wp.data.select('core/block-editor').getBlocks().length > 0);
+  await page.evaluate(() => { wp.data.dispatch('core/preferences').set('core/edit-post', 'welcomeGuide', false); }); // the first-run guide covers the panel
   const canvas = page.frameLocator('iframe[name="editor-canvas"]');
   const tag = canvas.locator('.wp-block-group.ci-show-to[data-ci-show-label="Shown to: Students"]');
   await expect(tag).toHaveCount(1, { timeout: 20000 });
@@ -157,8 +176,8 @@ test('staff see every group, and the editor tags each group with who it is shown
   expect(await tag.evaluate((el) => getComputedStyle(el, '::before').content)).toBe('"Shown to: Students"');
   await expect(canvas.locator('[data-ci-show-label="Shown to: Expo Attendees"]')).toHaveCount(1);
   // "Everyone" has no tag
-  await expect(canvas.locator('.ci-show-to')).toHaveCount(7);
-  // the Advanced panel offers the eight choices
+  await expect(canvas.locator('.ci-show-to')).toHaveCount(8);
+  // the Advanced panel offers the nine choices
   await page.evaluate(() => {
     const be = wp.data.select('core/block-editor'), g = be.getBlocks().find((b) => b.attributes.ciShowTo === 'students');
     wp.data.dispatch('core/block-editor').selectBlock(g.clientId);
@@ -167,7 +186,7 @@ test('staff see every group, and the editor tags each group with who it is shown
   if ((await adv.getAttribute('aria-expanded')) !== 'true') await adv.click();
   const sel = page.getByLabel('Show to');
   await expect(sel).toHaveValue('students');
-  expect(await sel.locator('option').allTextContents()).toEqual(['Everyone', 'Signed out', 'Students', 'Faculty', 'Alumni', 'Partners', 'Exhibitors', 'Expo Attendees']);
+  expect(await sel.locator('option').allTextContents()).toEqual(['Everyone', 'Signed out', 'Students', 'Faculty', 'Alumni', 'Partners', 'Exhibitors', 'Expo Attendees', 'Presenters']);
   await page.context().close();
 });
 

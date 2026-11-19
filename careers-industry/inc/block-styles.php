@@ -135,7 +135,7 @@ const CI_BLOCK_OPTIONS = [
 	'ciShapes'   => [ 'boolean', false ], // 1.32.0: the Expo's floating orb and quarter circle behind a group
 	'ciShowTo'   => [ 'string', '' ], // 1.43.0: "Show to" on Group blocks (CI_SHOW_TO); site.js reveals the group
 ];
-/** "Show to" values (page tailoring, not access control): who sees the group. Presenters come in phase 3. */
+/** "Show to" values (page tailoring, not access control): who sees the group. */
 const CI_SHOW_TO = [
 	''           => 'Everyone',
 	'signed-out' => 'Signed out',
@@ -145,6 +145,7 @@ const CI_SHOW_TO = [
 	'partners'   => 'Partners',
 	'exhibitors' => 'Exhibitors',
 	'attendees'  => 'Expo Attendees',
+	'presenters' => 'Presenters',
 ];
 add_filter(
 	'register_block_type_args',
