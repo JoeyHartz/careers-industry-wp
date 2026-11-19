@@ -803,6 +803,43 @@ add_action(
 				},
 			]
 		);
+		// Expo Attendees without signing in: POST ?id=<expo id>&email=<address> adds that account as an attending student (the
+		// privacy tests use a throwaway person who can't sign in); GET returns that Expo's counts and whether they have a row.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-attendee',
+			[
+				'methods'             => 'GET, POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$id = (int) $r['id'];
+					$u  = get_user_by( 'email', sanitize_email( (string) $r['email'] ) );
+					$t  = cic_expo_tables()['attendees'];
+					if ( 'POST' === $r->get_method() && $u ) {
+						$now = current_time( 'mysql', true );
+						$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+							$t,
+							[
+								'expo_id' => $id,
+								'user_id' => $u->ID,
+								'kind'    => 'student',
+								'source'  => 'signup',
+								'status'  => 'attending',
+								'created' => $now,
+								'updated' => $now,
+							]
+						);
+					}
+					return new WP_REST_Response(
+						[
+							'counts' => cic_expo_attend_counts( $id ),
+							'rows'   => $u ? (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t WHERE user_id = %d", $u->ID ) ) : 0, // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						]
+					);
+				},
+			]
+		);
 		// End an Expo now, the way its day passing does (its day moves to two hours ago, still published): ?id=<id>&on=1.
 		// ?on=0 puts its day back. Returns its start and end.
 		register_rest_route(

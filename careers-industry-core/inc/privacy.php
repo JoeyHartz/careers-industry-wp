@@ -776,6 +776,23 @@ function cic_priv_groups() {
 					];
 				}
 			}
+			if ( $uid ) {
+				foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT a.id, a.kind, a.status, a.created, e.title AS expo_title FROM {$et['attendees']} a LEFT JOIN {$et['expos']} e ON e.id = a.expo_id WHERE a.user_id = %d ORDER BY a.id", $uid ), ARRAY_A ) as $a ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$items[] = [
+						'group_id'    => 'cic-expo',
+						'group_label' => 'Illinois Design Expo',
+						'item_id'     => 'cic-expo-attendee-' . $a['id'],
+						'data'        => cic_priv_pairs(
+							[
+								'Expo'          => $a['expo_title'],
+								'Expo Attendee' => ucfirst( (string) $a['kind'] ),
+								'Signed up at'  => wp_date( 'Y-m-d g:i a', (int) strtotime( $a['created'] . ' UTC' ), cic_ev_tz() ),
+								'Status'        => $a['status'],
+							]
+						),
+					];
+				}
+			}
 			return $items;
 		},
 		function ( $email, $u, $must = false ) use ( $wpdb ) {
@@ -788,7 +805,7 @@ function cic_priv_groups() {
 			// exactly as it was, and the eraser runs again.
 			$expos   = array_map(
 				'intval',
-				(array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT g.expo_id FROM {$et['regs']} g WHERE ( %d > 0 AND g.created_by = %d ) OR g.id IN ( SELECT r.reg_id FROM {$et['reps']} r WHERE ( '' <> %s AND r.email = %s ) OR ( %d > 0 AND r.user_id = %d ) )", $uid, $uid, (string) $email, (string) $email, $uid, $uid ) ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				(array) $wpdb->get_col( $wpdb->prepare( "SELECT g.expo_id FROM {$et['regs']} g WHERE ( %d > 0 AND g.created_by = %d ) OR g.id IN ( SELECT r.reg_id FROM {$et['reps']} r WHERE ( '' <> %s AND r.email = %s ) OR ( %d > 0 AND r.user_id = %d ) ) UNION SELECT a.expo_id FROM {$et['attendees']} a WHERE %d > 0 AND a.user_id = %d", $uid, $uid, (string) $email, (string) $email, $uid, $uid, $uid, $uid ) ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			);
 			$n       = 0;
 			$busy    = false;
@@ -800,6 +817,14 @@ function cic_priv_groups() {
 						$n += (int) $wpdb->delete( $et['reps'], [ 'id' => (int) $r['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					}
 					if ( $uid ) {
+						// Expo Attendee rows go; the person's Review Sessions at the Expo's Review Event are erased by rev_sessions
+						$n += (int) $wpdb->delete(
+							$et['attendees'],
+							[
+								'expo_id' => $expo_id,
+								'user_id' => $uid,
+							]
+						); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 						$n += (int) $wpdb->query( $wpdb->prepare( "UPDATE {$et['regs']} SET created_by = 0 WHERE expo_id = %d AND created_by = %d", $expo_id, $uid ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					}
 					foreach ( array_unique( array_map( 'intval', array_column( $rows, 'reg_id' ) ) ) as $rid ) {
