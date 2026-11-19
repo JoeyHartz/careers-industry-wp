@@ -590,6 +590,18 @@ $GLOBALS['__tr'] = []; update_option( 'cic_ev_stale', $old_ev );
 check( 'events: a page that isn\'t a calendar keeps the saved copy', cic_ev_fetch( true ) === $old_ev );
 $GLOBALS['__tr'] = []; delete_option( 'cic_ev_stale' );
 
+/* The Expo is not a calendar destination: a stored map or override naming it lands on the full calendar */
+foreach ( [ 'cic_ev_pages', 'cic_ev_page_for', 'cic_ev_type', 'cic_ev_map', 'cic_ev_key' ] as $fn ) lift( "$core/events.php", $fn );
+if ( ! defined( 'CIC_EV_MAP_DEFAULTS' ) && preg_match( '/^const CIC_EV_MAP_DEFAULTS = (\[.*?\n\]);/ms', file_get_contents( "$core/events.php" ), $cm ) ) define( 'CIC_EV_MAP_DEFAULTS', eval( 'return ' . $cm[1] . ';' ) );
+$GLOBALS['__opt']['cic_ev_map'] = [ 'Professional Development' => 'expo' ];
+check( 'expo map ignored', cic_ev_page_for( [ 'title' => 'x', 'location' => '', 'cats' => 'Professional Development' ] ) === 'calendar' );
+$GLOBALS['__opt']['cic_ev_over'] = [ cic_ev_key( [ 'title' => 'y', 'location' => '' ] ) => [ 'page' => 'expo' ] ];
+check( 'expo override ignored', cic_ev_page_for( [ 'title' => 'y', 'location' => '', 'cats' => '' ] ) === 'calendar' );
+$GLOBALS['__opt']['cic_ev_over'] = [ cic_ev_key( [ 'title' => 'z', 'location' => '' ] ) => [ 'page' => 'hide' ] ];
+check( 'hide override kept', cic_ev_page_for( [ 'title' => 'z', 'location' => '', 'cats' => '' ] ) === 'hide' );
+check( 'expo not offered as a page', ! isset( cic_ev_pages()['expo'] ) && ! isset( CIC_EV_MAP_DEFAULTS['Professional Development'] ) );
+unset( $GLOBALS['__opt']['cic_ev_map'], $GLOBALS['__opt']['cic_ev_over'] );
+
 /* The calendar read says whether it's live (the Review Event sync acts on a live read only), and lists link a Review Event by its UID and date */
 foreach ( [ 'cic_ev_fresh', 'cic_ev_read' ] as $fn ) lift( "$core/events.php", $fn );
 $one_ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//x//EN\r\nBEGIN:VEVENT\r\nUID:pr-1@x\r\nSUMMARY:Portfolio Review\r\nDTSTART:" . gmdate( 'Ymd\THis\Z', time() + 3 * DAY_IN_SECONDS ) . "\r\nDTEND:" . gmdate( 'Ymd\THis\Z', time() + 3 * DAY_IN_SECONDS + 7200 ) . "\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
