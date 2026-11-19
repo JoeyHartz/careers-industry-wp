@@ -36,25 +36,10 @@ function cic_expo_org_logo( int $org_id ): string {
 	return $att ? (string) wp_get_attachment_image_url( $att, 'medium' ) : '';
 }
 
-/** Is this attachment still wanted: the thumbnail of another post, or on a ci_employer post? */
+/** Is this attachment the thumbnail of any other post (a ci_employer post included)? */
 function cic_expo_logo_in_use( int $att, int $org_id ): bool {
 	global $wpdb;
-	$n = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $wpdb->postmeta WHERE meta_key = '_thumbnail_id' AND meta_value = %d AND post_id <> %d", $att, $org_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-	if ( $n > 0 ) {
-		return true;
-	}
-	$q = get_posts(
-		[
-			'post_type'      => 'ci_employer',
-			'post_status'    => 'any',
-			'post__not_in'   => [ $org_id ],
-			'meta_key'       => '_thumbnail_id', // phpcs:ignore WordPress.DB.SlowDBQuery
-			'meta_value'     => $att, // phpcs:ignore WordPress.DB.SlowDBQuery
-			'posts_per_page' => 1,
-			'fields'         => 'ids',
-		]
-	);
-	return ! empty( $q );
+	return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $wpdb->postmeta WHERE meta_key = '_thumbnail_id' AND meta_value = %d AND post_id <> %d", $att, $org_id ) ) > 0; // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 }
 
 /**
@@ -90,18 +75,15 @@ function cic_expo_logo_store( int $org_id, array $file ) {
 	$att          = media_handle_sideload(
 		$file,
 		0,
-		cic_expo_org_name( $org_id ) . ' logo',
-		[
-			'test_form' => false,
-			'mimes'     => $mimes,
-		]
+		cic_expo_org_name( $org_id ) . ' logo'
 	);
 	if ( is_wp_error( $att ) ) {
 		return new WP_Error( 'cic_expo_logo_type', 'The logo couldn’t be saved. Use a PNG, JPEG or WebP image.', [ 'status' => 400 ] );
 	}
+	update_post_meta( $att, 'cic_expo_logo', 1 ); // ours: the only kind of logo this route may delete later
 	$old = (int) get_post_meta( $org_id, '_thumbnail_id', true );
 	update_post_meta( $org_id, '_thumbnail_id', $att );
-	if ( $old && $old !== (int) $att && ! cic_expo_logo_in_use( $old, $org_id ) ) {
+	if ( $old && $old !== (int) $att && get_post_meta( $old, 'cic_expo_logo', true ) && ! cic_expo_logo_in_use( $old, $org_id ) ) {
 		wp_delete_attachment( $old, true );
 	}
 	return cic_expo_org_logo( $org_id );
