@@ -793,10 +793,11 @@ function cic_priv_groups() {
 					];
 				}
 			}
-			$mails = array_values( array_filter( array_unique( [ cic_expo_person_email( (string) $email ), $u ? cic_expo_person_email( (string) $u->user_email ) : '' ] ) ) );
-			$mails = $mails ? $mails : [ '' ];
-			$in    = implode( ',', array_fill( 0, count( $mails ), '%s' ) );
-			$when  = function ( $utc ) {
+			$mails    = array_values( array_filter( array_unique( [ cic_expo_person_email( (string) $email ), $u ? cic_expo_person_email( (string) $u->user_email ) : '' ] ) ) );
+			$emails_x = $mails;
+			$mails    = $mails ? $mails : [ '' ];
+			$in       = implode( ',', array_fill( 0, count( $mails ), '%s' ) );
+			$when     = function ( $utc ) {
 				return $utc ? wp_date( 'Y-m-d g:i a', (int) strtotime( $utc . ' UTC' ), cic_ev_tz() ) : '';
 			};
 			if ( $uid ) {
@@ -816,6 +817,21 @@ function cic_priv_groups() {
 						),
 					];
 				}
+			}
+			foreach ( cic_expo_copresenter_pitches( $emails_x ) as $hit ) {
+				$p        = $hit['pitch'];
+				$expo_row = cic_expo_get( (int) $p['expo_id'] );
+				$items[]  = [
+					'group_id'    => 'cic-expo',
+					'group_label' => 'Illinois Design Expo',
+					'item_id'     => 'cic-expo-copresenter-' . $p['id'],
+					'data'        => cic_priv_pairs(
+						[
+							'Named as a co-presenter on a Program Pitch' => $p['title'],
+							'Expo' => $expo_row['title'] ?? '',
+						]
+					),
+				];
 			}
 			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT p.id, p.role, p.status, i.title AS item_title, e.title AS expo_title FROM {$et['people']} p JOIN {$et['items']} i ON i.id = p.item_id LEFT JOIN {$et['expos']} e ON e.id = i.expo_id WHERE ( %d > 0 AND p.user_id = %d ) OR ( p.email <> '' AND p.email IN ( $in ) ) ORDER BY p.id", array_merge( [ $uid, $uid ], $mails ) ), ARRAY_A ) as $p ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared
 				$items[] = [

@@ -601,6 +601,41 @@ function cic_expo_panel_empty_alert( array $item ): void {
 	);
 }
 
+cic_email_def(
+	'expo_alert_item_no_presenter',
+	[
+		'group'   => 'Illinois Design Expo',
+		'label'   => 'Program Item has no presenters (to staff)',
+		'to'      => 'Industry Relations (Settings › Email › Who gets notified › Illinois Design Expo)',
+		'subject' => 'Illinois Design Expo: {title} has no presenters',
+		'body'    => "# A Program Item has no presenters.\n\n{title} is published for {expo}, but its last presenter was removed after a data erasure. It shows no one until you add a presenter or cancel it.\n\n[Open the Program]({admin_url})",
+		'vars'    => [
+			'title'     => 'The Program Item’s title',
+			'expo'      => 'The Expo’s name',
+			'admin_url' => 'The Expo’s Program in wp-admin',
+		],
+		'sample'  => [
+			'title'     => 'Cardboard prototyping',
+			'expo'      => 'Illinois Design Expo 2027',
+			'admin_url' => 'https://example.com/wp-admin/admin.php?page=cic-events&tab=expo&expo=12#expo-program-h',
+		],
+	]
+);
+
+/** Tell staff a published Workshop or Talk has no presenters left. */
+function cic_expo_item_no_presenter_alert( array $item ): void {
+	$expo = cic_expo_get( (int) $item['expo_id'] );
+	cic_email(
+		'expo_alert_item_no_presenter',
+		cic_notify_to( 'expo' ),
+		[
+			'title'     => (string) $item['title'],
+			'expo'      => $expo ? trim( (string) $expo['title'] ) : 'Expo #' . (int) $item['expo_id'],
+			'admin_url' => admin_url( 'admin.php?page=cic-events&tab=expo&expo=' . (int) $item['expo_id'] . '#expo-program-h' ),
+		]
+	);
+}
+
 /* ---------- Panels ---------- */
 
 /** A Panel invitation email's definition: the shared placeholder help and samples. */

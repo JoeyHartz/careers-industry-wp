@@ -396,16 +396,19 @@ test.describe('Illinois Design Expo Table Registrations', () => {
     const p = await setup(request);
     const made = await (await request.post('/wp-json/ci-e2e/v1/expo-priv-seed?uid=' + p.uid + '&waiting=student2')).json();
     expect(made).toMatchObject({ place: 'place', waits: 'waitlist' });
-    const st = async () => (await request.get('/wp-json/ci-e2e/v1/expo-priv-state?uid=' + p.uid + '&item=' + made.workshop + '&waiting=' + made.waiting)).json();
+    const st = async () => (await request.get('/wp-json/ci-e2e/v1/expo-priv-state?uid=' + p.uid + '&item=' + made.workshop + '&waiting=' + made.waiting + '&foreign=' + made.foreign)).json();
     expect(await st()).toMatchObject({ pitches: 1, people: 1, choices: 1, waiting: 'waitlist' });
+    expect((await st()).copres).toContain('Other Person');
     const all = JSON.stringify((await run(request, 'export', p.email))['cic-expo']);
-    for (const s of ['Program Pitch', 'Pitched privately', 'Program role', 'Privacy panel', 'Panelist', 'Accepted', 'My Expo choice', 'Privacy workshop', 'Workshop Place']) expect(all, s).toContain(s);
+    for (const s of ['Program Pitch', 'Pitched privately', 'Named as a co-presenter on a Program Pitch', 'Someone else’s pitch', 'Program role', 'Privacy panel', 'Panelist', 'Accepted', 'My Expo choice', 'Privacy workshop', 'Workshop Place']) expect(all, s).toContain(s);
     const er = await run(request, 'erase', p.email);
     expect(er['cic-expo'].items_removed).toBe(true);
     expect(er['cic-expo'].done).toBe(true);
     expect(await st()).toMatchObject({ pitches: 0, people: 0, choices: 0, waiting: 'place' });
+    const left = JSON.parse((await st()).copres); // the pitch stays; only their entry goes
+    expect(left).toEqual([{ name: 'Other Person', email: 'other.person@example.com' }]);
     const ex = JSON.stringify((await run(request, 'export', p.email))['cic-expo']);
-    for (const s of ['Program Pitch', 'Program role', 'My Expo choice']) expect(ex, s).not.toContain(s);
+    for (const s of ['Program Pitch', 'Program role', 'My Expo choice', 'co-presenter']) expect(ex, s).not.toContain(s);
     await runCron(request, 'cic_acct_mailq');
     await waitForMail(request, (x) => /a place opened up in Privacy workshop/.test(x.subject));
     await waitForMail(request, (x) => /Privacy panel has no Panelists/.test(x.subject));

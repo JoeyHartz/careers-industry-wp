@@ -864,8 +864,41 @@ add_action(
 							'updated'      => $now,
 						]
 					);
+					$owner = get_user_by( 'login', 'employer2' );
+					$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						cic_expo_tables()['pitches'],
+						[
+							'expo_id'      => (int) $e['id'],
+							'user_id'      => $owner ? (int) $owner->ID : 0,
+							'org_id'       => 0,
+							'format'       => 'talk',
+							'title'        => 'Someone else’s pitch',
+							'descr'        => 'About it.',
+							'audience'     => '',
+							'length'       => 30,
+							'copresenters' => wp_json_encode(
+								[
+									[
+										'name'  => 'Other Person',
+										'email' => 'other.person@example.com',
+									],
+									[
+										'name'  => 'Pat Privacy',
+										'email' => strtoupper( $u->user_email ),
+									],
+								]
+							),
+							'needs'        => '',
+							'status'       => 'submitted',
+							'note'         => '',
+							'item_id'      => 0,
+							'created'      => $now,
+							'updated'      => $now,
+						]
+					);
 					return new WP_REST_Response(
 						[
+							'foreign'  => (int) $wpdb->insert_id,
 							'workshop' => $wk,
 							'panel'    => $pn,
 							'waiting'  => (int) $w->ID,
@@ -892,6 +925,7 @@ add_action(
 							'pitches' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['pitches']} WHERE user_id = %d", $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 							'people'  => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['people']} WHERE user_id = %d", $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 							'choices' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['choices']} WHERE user_id = %d", $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+							'copres'  => (string) $wpdb->get_var( $wpdb->prepare( "SELECT copresenters FROM {$t['pitches']} WHERE id = %d", (int) $r['foreign'] ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 							'waiting' => (string) $wpdb->get_var( $wpdb->prepare( "SELECT status FROM {$t['choices']} WHERE user_id = %d AND item_id = %d", (int) $r['waiting'], (int) $r['item'] ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 						]
 					);
