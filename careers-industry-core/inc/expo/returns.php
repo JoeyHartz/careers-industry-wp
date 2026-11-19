@@ -285,7 +285,10 @@ function cic_expo_return_send( int $expo_id, array $user_ids ) {
 			if ( ! $keep ) {
 				return new WP_Error( 'cic_expo_returns_none', 'None of the people you ticked can be invited now.', [ 'status' => 409 ] );
 			}
-			$t    = cic_expo_tables()['returns'];
+			$t = cic_expo_tables()['returns'];
+			// returns_sent is unset, so any row here is left from an attempt that died midway: start clean, or its people
+			// would be skipped as duplicates now and counted as invited
+			$wpdb->query( $wpdb->prepare( "DELETE FROM $t WHERE expo_id = %d", $expo_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
 			$now  = current_time( 'mysql', true );
 			$sent = [];
 			$made = []; // the rows this attempt inserted, removed again if it fails

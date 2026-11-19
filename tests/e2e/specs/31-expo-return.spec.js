@@ -160,6 +160,32 @@ test('the early window: both dates or neither, before the registration deadline;
   await expect(page.locator('#expo-early-warn')).toContainText('no Return Invitations have been sent');
 });
 
+test('a Send that can’t be recorded sends nothing and claims nothing, so staff can send again', async ({ page, request }) => {
+  const state = async () => (await request.get(E2E + 'expo-returns-fail?expo=' + NEXT.id)).json();
+  // a row left by a send that died midway, and the second insert of the next request fails
+  expect((await (await request.post(E2E + 'expo-returns-fail?expo=' + NEXT.id + '&leftover=faculty2')).json()).rows).toEqual(['faculty2']);
+  expect((await request.post(E2E + 'expo-returns-fail?nth=2')).ok()).toBeTruthy();
+  try {
+    await login(page, 'admin');
+    await page.goto(EXPO_ADMIN + '&expo=' + NEXT.id);
+    page.on('dialog', (d) => d.accept());
+    await submit(page, page.locator('#expo-returns').getByRole('button', { name: /^Send/ }));
+    await expect(page.locator('.notice-error')).toContainText('The Return Invitations couldn’t be recorded, so none were sent. Please try again.');
+  } finally {
+    await request.post(E2E + 'expo-returns-fail?nth=0');
+  }
+  // nothing recorded (the leftover and the first insert are gone too), nothing claimed, nobody emailed
+  expect(await state()).toEqual({ rows: [], sent: 0 });
+  await flushQueue(request);
+  expect(await invites(request)).toEqual([]);
+  // the screen still offers Send, and the warning stays
+  await page.goto(EXPO_ADMIN + '&expo=' + NEXT.id);
+  await expect(page.locator('#expo-returns').getByRole('button', { name: /^Send/ })).toHaveText('Send 5 Return Invitations');
+  await expect(page.locator('#expo-early-warn')).toBeVisible();
+  // another leftover for the retry below: faculty2 is unticked there, so it must not count as invited
+  expect((await (await request.post(E2E + 'expo-returns-fail?expo=' + NEXT.id + '&leftover=faculty2')).json()).rows).toEqual(['faculty2']);
+});
+
 test('Send: once, to the ticked people only, even from two tabs at once or a stale one', async ({ browser, request }) => {
   const tabs = [];
   for (let i = 0; i < 3; i++) {
@@ -198,6 +224,8 @@ test('Send: once, to the ticked people only, even from two tabs at once or a sta
   await expect(p.locator('#expo-returns')).toContainText(/Sent \w{3} \d{1,2}, \d{4}: 1 Exhibitor, 1 student, 0 faculty, 2 alumni/);
   await expect(p.locator('#expo-returns').getByRole('button', { name: /^Send/ })).toHaveCount(0);
   await expect(p.locator('#expo-early-warn')).toHaveCount(0); // sent now
+  // exactly what went is recorded: not the leftover faculty2 row
+  expect((await (await request.get(E2E + 'expo-returns-fail?expo=' + NEXT.id)).json()).rows.sort()).toEqual(['alum2', 'employer2', 'student', 'student3']);
   for (const t of tabs) await t.context().close();
   // a Send later still sends nothing
   await flushQueue(request);

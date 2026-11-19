@@ -38,6 +38,29 @@ add_filter(
 	}
 );
 
+/**
+ * A forced failure for sending Return Invitations: while the option ci_e2e_returns_fail is n > 0, the n-th INSERT into
+ * the Expo returns table in a request is broken (it names a column that doesn't exist). Set and cleared with POST
+ * /ci-e2e/v1/expo-returns-fail?nth=<n>.
+ */
+add_filter(
+	'query',
+	function ( $sql ) {
+		static $seen = 0, $busy = false;
+		global $wpdb;
+		if ( $busy || 0 !== strpos( ltrim( $sql ), 'INSERT INTO `' . $wpdb->prefix . 'cic_expo_returns`' ) ) { // only these inserts; get_option() below may run a query of its own
+			return $sql;
+		}
+		$busy = true;
+		$nth  = (int) get_option( 'ci_e2e_returns_fail', 0 );
+		$busy = false;
+		if ( $nth > 0 && ++$seen === $nth ) {
+			return str_replace( '`grp`', '`no_such_column`', $sql );
+		}
+		return $sql;
+	}
+);
+
 /** An iCal date-time in UTC for "this many days from now, at this hour (Chicago)". */
 function ci_e2e_ics_time( $days, $hour, $min = 0 ) {
 	$d = new DateTime( 'today', new DateTimeZone( 'America/Chicago' ) );
@@ -818,6 +841,51 @@ add_action(
 				},
 			]
 		);
+		// Return Invitations: POST ?nth=<n> makes the n-th returns insert of each request fail (0 = off; see the 'query'
+		// filter above); POST ?leftover=<login>&expo=<id> adds a row for that person, as a send that died midway leaves one.
+		// GET ?expo=<id> returns that Expo's rows (user logins) and its returns_sent.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-returns-fail',
+			[
+				'methods'             => 'GET, POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$t  = cic_expo_tables()['returns'];
+					$id = (int) $r['expo'];
+					if ( 'POST' === $r->get_method() ) {
+						if ( $r['leftover'] ) {
+							$u = get_user_by( 'login', (string) $r['leftover'] );
+							if ( $u ) {
+								$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+									$t,
+									[
+										'expo_id'   => $id,
+										'from_expo' => 0,
+										'user_id'   => $u->ID,
+										'grp'       => 'faculty',
+										'sent'      => current_time( 'mysql', true ),
+									]
+								);
+							}
+						} elseif ( (int) $r['nth'] > 0 ) {
+							update_option( 'ci_e2e_returns_fail', (int) $r['nth'], false );
+						} else {
+							delete_option( 'ci_e2e_returns_fail' );
+						}
+					}
+					$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT user_id FROM $t WHERE expo_id = %d ORDER BY user_id", $id ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$e   = cic_expo_get( $id );
+					return new WP_REST_Response(
+						[
+							'rows' => array_values( array_map( fn( $uid ) => (string) ( get_userdata( $uid )->user_login ?? $uid ), $ids ) ),
+							'sent' => (int) ( $e['settings']['returns_sent'] ?? 0 ),
+						]
+					);
+				},
+			]
+		);
 		// Run the hourly job as if it were ?at=<Unix time> (now when it's left out). Returns what it sent.
 		register_rest_route(
 			'ci-e2e/v1',
@@ -1132,74 +1200,6 @@ add_action(
 							'updated'      => $now,
 						]
 					);
-					return new WP_REST_Response(
-						[
-							'foreign'  => $foreign,
-							'workshop' => $wk,
-							'panel'    => $pn,
-							'waiting'  => (int) $w->ID,
-							'place'    => $c1['status'],
-							'waits'    => $c2['status'],
-						]
-					);
-				},
-			]
-		);
-		// A person's Program rows and choice status: GET ?uid=&item=<Workshop id>&waiting=<user id> -> pitches, people, choices, the waiting person's status
-		register_rest_route(
-			'ci-e2e/v1',
-			'/expo-priv-state',
-			[
-				'methods'             => 'GET',
-				'permission_callback' => $open,
-				'callback'            => function ( WP_REST_Request $r ) {
-					global $wpdb;
-					$t   = cic_expo_tables();
-					$uid = (int) $r['uid'];
-					return new WP_REST_Response(
-						[
-							'pitches' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['pitches']} WHERE user_id = %d", $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-							'people'  => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['people']} WHERE user_id = %d", $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-							'choices' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['choices']} WHERE user_id = %d", $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-							'copres'  => (string) $wpdb->get_var( $wpdb->prepare( "SELECT copresenters FROM {$t['pitches']} WHERE id = %d", (int) $r['foreign'] ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-							'waiting' => (string) $wpdb->get_var( $wpdb->prepare( "SELECT status FROM {$t['choices']} WHERE user_id = %d AND item_id = %d", (int) $r['waiting'], (int) $r['item'] ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-						]
-					);
-				},
-			]
-		);
-		// Change a Program Item's capacity, as staff do on its form: POST ?id=<item id>&capacity=<n>
-		register_rest_route(
-			'ci-e2e/v1',
-			'/expo-item-cap',
-			[
-				'methods'             => 'POST',
-				'permission_callback' => $open,
-				'callback'            => function ( WP_REST_Request $r ) {
-					$it = cic_expo_item( (int) $r['id'] );
-					if ( ! $it ) {
-						return new WP_Error( 'e2e_no_item', 'No such item.', [ 'status' => 404 ] );
-					}
-					$id = cic_expo_item_save( $it['expo_id'], [ 'capacity' => (string) $r['capacity'] ], $it['id'] );
-					return is_wp_error( $id ) ? $id : new WP_REST_Response( [ 'capacity' => cic_expo_item( $id )['capacity'] ] );
-				},
-			]
-		);
-		// A Schedule Entry of the current Expo, as staff add it: POST ?title=&start=HH:MM&end=HH:MM&audience=&fixed=1&space=<name>.
-		// With ?id=<entry id>, staff give that entry a new time instead: POST ?id=&start=&end=.
-		register_rest_route(
-			'ci-e2e/v1',
-			'/expo-entry',
-			[
-				'methods'             => 'POST',
-				'permission_callback' => $open,
-				'callback'            => function ( WP_REST_Request $r ) use ( $expo_at, $expo_space ) {
-					$e = cic_expo_current();
-					if ( ! $e ) {
-						return new WP_Error( 'e2e_no_expo', 'No Expo.', [ 'status' => 404 ] );
-					}
-					if ( $r['id'] ) {
-						$id = cic_expo_entry_save(
 					$foreign = (int) $wpdb->insert_id;
 					// Expo Survey rows with answers (one is a Program Item rating), a Return Invitation and the opt-out; the waiting
 					// person gets a survey row and a Return Invitation of their own, which erasing must leave alone
@@ -1249,6 +1249,80 @@ add_action(
 						);
 					}
 					update_user_meta( $uid, 'cic_expo_no_invites', 1700000000 );
+					return new WP_REST_Response(
+						[
+							'foreign'  => $foreign,
+							'workshop' => $wk,
+							'panel'    => $pn,
+							'waiting'  => (int) $w->ID,
+							'place'    => $c1['status'],
+							'waits'    => $c2['status'],
+						]
+					);
+				},
+			]
+		);
+		// A person's Program rows and choice status: GET ?uid=&item=<Workshop id>&waiting=<user id> -> pitches, people, choices, the waiting person's status
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-priv-state',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$t   = cic_expo_tables();
+					$uid = (int) $r['uid'];
+					return new WP_REST_Response(
+						[
+							'pitches' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['pitches']} WHERE user_id = %d", $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+							'people'  => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['people']} WHERE user_id = %d", $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+							'choices' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['choices']} WHERE user_id = %d", $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+							'copres'  => (string) $wpdb->get_var( $wpdb->prepare( "SELECT copresenters FROM {$t['pitches']} WHERE id = %d", (int) $r['foreign'] ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+							'waiting' => (string) $wpdb->get_var( $wpdb->prepare( "SELECT status FROM {$t['choices']} WHERE user_id = %d AND item_id = %d", (int) $r['waiting'], (int) $r['item'] ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+							'surveys' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['surveys']} WHERE user_id = %d", $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+							'answers' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['answers']} a JOIN {$t['surveys']} s ON s.id = a.survey_id WHERE s.user_id = %d", $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+							'returns' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['returns']} WHERE user_id = %d", $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+							'others'  => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['surveys']} WHERE user_id = %d", (int) $r['waiting'] ) ) + (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['answers']} a JOIN {$t['surveys']} s ON s.id = a.survey_id WHERE s.user_id = %d", (int) $r['waiting'] ) ) + (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['returns']} WHERE user_id = %d", (int) $r['waiting'] ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+							'optout'  => (int) get_user_meta( $uid, 'cic_expo_no_invites', true ),
+							'results' => array_values( array_unique( array_column( cic_expo_survey_results( (int) cic_expo_current()['id'] )['rows'], 'email' ) ) ), // staff's results: who still has answers shown
+						]
+					);
+				},
+			]
+		);
+		// Change a Program Item's capacity, as staff do on its form: POST ?id=<item id>&capacity=<n>
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-item-cap',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$it = cic_expo_item( (int) $r['id'] );
+					if ( ! $it ) {
+						return new WP_Error( 'e2e_no_item', 'No such item.', [ 'status' => 404 ] );
+					}
+					$id = cic_expo_item_save( $it['expo_id'], [ 'capacity' => (string) $r['capacity'] ], $it['id'] );
+					return is_wp_error( $id ) ? $id : new WP_REST_Response( [ 'capacity' => cic_expo_item( $id )['capacity'] ] );
+				},
+			]
+		);
+		// A Schedule Entry of the current Expo, as staff add it: POST ?title=&start=HH:MM&end=HH:MM&audience=&fixed=1&space=<name>.
+		// With ?id=<entry id>, staff give that entry a new time instead: POST ?id=&start=&end=.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-entry',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) use ( $expo_at, $expo_space ) {
+					$e = cic_expo_current();
+					if ( ! $e ) {
+						return new WP_Error( 'e2e_no_expo', 'No Expo.', [ 'status' => 404 ] );
+					}
+					if ( $r['id'] ) {
+						$id = cic_expo_entry_save(
 							$e['id'],
 							[
 								'start_ts' => $expo_at( $e, (string) $r['start'] ),
@@ -1280,12 +1354,6 @@ add_action(
 		register_rest_route(
 			'ci-e2e/v1',
 			'/expo-review',
-							'surveys' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['surveys']} WHERE user_id = %d", $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-							'answers' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['answers']} a JOIN {$t['surveys']} s ON s.id = a.survey_id WHERE s.user_id = %d", $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-							'returns' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['returns']} WHERE user_id = %d", $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-							'others'  => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['surveys']} WHERE user_id = %d", (int) $r['waiting'] ) ) + (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['answers']} a JOIN {$t['surveys']} s ON s.id = a.survey_id WHERE s.user_id = %d", (int) $r['waiting'] ) ) + (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['returns']} WHERE user_id = %d", (int) $r['waiting'] ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-							'optout'  => (int) get_user_meta( $uid, 'cic_expo_no_invites', true ),
-							'results' => array_values( array_unique( array_column( cic_expo_survey_results( (int) cic_expo_current()['id'] )['rows'], 'email' ) ) ), // staff's results: who still has answers shown
 			[
 				'methods'             => 'GET, POST',
 				'permission_callback' => $open,
