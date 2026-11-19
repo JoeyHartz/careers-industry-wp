@@ -979,7 +979,7 @@
       return sec('Using student <i>information</i>', 'Agree to these terms to see students who chose to share their profiles. You’ll be asked again if they change.',
         '<div class="ax-terms">' + (D.studentTerms ? D.studentTerms.html : '') + '</div><form class="ac-form ax-tight" id="ax-terms" novalidate><div><label class="ac-check"><input type="checkbox" id="f-agree"><span><b>I agree to the student information terms.</b></span></label><span class="ac-err" data-err="agree" aria-live="polite"></span></div><button class="btn solid" type="submit">Agree and see students ' + ARR + '</button></form>');
     }
-    setTimeout(function () { loadDir(drawDir); }, 0);
+    setTimeout(function () { loadDir(function () { drawDir(); openDeep(); }); }, 0);
     return sec('Students <i>sharing</i>', 'Only students who chose to share appear here, with only what they chose. Opening a profile is recorded.',
       '<div class="ax-filters">' + field('dir-q', 'Search', { type: 'search', ph: 'Name or words in their profile', value: DIR.q }) + field('dir-major', 'Major', { options: [['', 'Any']].concat(MAJOR_OPTS), value: DIR.major }) + field('dir-year', 'Class of', { options: [['', 'Any']].concat(years(THIS_YEAR - 1, THIS_YEAR + 5)), value: DIR.year }) + '</div>' +
       '<div id="ax-dir"><p class="muted">Loading students…</p></div>');
@@ -998,6 +998,9 @@
           '<div class="ac-acts"><button class="chip" type="button" data-ax="dir-open" data-id="' + s.id + '">Open profile</button></div></div>';
       }).join('') + '</div>' : empty(DIR.list.length ? 'No students match.' : 'No students are sharing yet.', DIR.list.length ? 'Try fewer filters.' : 'As students choose to share, they appear here.'));
   }
+  /* ?student=<id>#students (the Expo's Attending students link here): that student's profile opens once. */
+  var DEEP_DONE = false;
+  function openDeep() { var sid = +(QS.get('student') || 0); if (DEEP_DONE || !sid || DIR.err) return; DEEP_DONE = true; openStudent(sid); }
   function openStudent(id) {
     openModal('<p class="muted">Loading…</p>');
     api('directory/' + id).then(function (s) {

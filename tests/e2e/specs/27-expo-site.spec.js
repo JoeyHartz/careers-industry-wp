@@ -5,7 +5,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-const { login, clearMail, watchErrors } = require('../helpers');
+const { login, clearMail, watchErrors, waitForMail, linkIn } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -160,6 +160,198 @@ test('staff see every group, and the editor tags each group with who it is shown
   await expect(sel).toHaveValue('students');
   expect(await sel.locator('option').allTextContents()).toEqual(['Everyone', 'Signed out', 'Students', 'Faculty', 'Alumni', 'Partners', 'Exhibitors', 'Expo Attendees']);
   await page.context().close();
+});
+
+// The Expo features of phase 2 on a removable test page: Expo status, Expo sign-up, Attending students, Expo menu and
+// Representative's table. Each changes with the viewer. Its own Expo: Acme Labs (employer2) is confirmed at table A7
+// with a Representative who has no account; Beta Co (employer4) is pending; Ada (student) shares her profile.
+test.describe('status, sign-up, attending students, menu and Representative features', () => {
+  const FEATURES = ['menu', 'status', 'signup', 'attendees', 'rep'];
+  const sec = (page, id) => page.locator('[data-ci-sec="expo.' + id + '"]');
+  let admin, hdr, pg;
+  const MENU = [{ url: '/events/illinois-design-expo/', label: 'Overview', current: false }, { url: '/events/illinois-design-expo/students/', label: 'For students', current: true }];
+
+  test.beforeAll(async ({ browser, request }) => {
+    await request.delete(E2E + 'limits');
+    await clearMail(request);
+    const r = await request.post(E2E + 'expo-seed');
+    expect(r.ok()).toBeTruthy();
+    PK = await r.json();
+    for (const who of ['employer2', 'employer4', 'faculty2', 'alum2']) await request.post(E2E + 'dir-terms?login=' + who + '&on=0');
+    await request.post(E2E + 'dir-terms?login=employer2&on=1');
+    await request.post(E2E + 'dir-terms?login=faculty2&on=1');
+    for (const [who, items] of [['student', ['profile']], ['student2', []]]) {
+      const p = await signedIn(browser, who);
+      expect((await api(p, 'POST', 'me/share', { items })).status).toBe(200);
+      await p.context().close();
+    }
+    // student2 attends but shares nothing: never listed
+    const s2 = await signedIn(browser, 'student2');
+    expect((await api(s2, 'POST', 'expo/attend')).status).toBe(201);
+    await s2.context().close();
+    const e2 = await signedIn(browser, 'employer2');
+    const acme = await api(e2, 'POST', 'expo/registration', { package_id: PK.table, looking: 'UX interns', reps: [{ name: 'Emma Ployer', email: 'employer2@acme-e2e.example' }, { name: 'Nora Nobody', email: 'nora.nobody@rep-e2e.example' }] });
+    expect(acme.status).toBe(201);
+    expect((await request.post(E2E + 'expo-act?rid=' + acme.body.reg.id + '&action=confirm')).ok()).toBeTruthy();
+    expect((await request.post(E2E + 'expo-table?rid=' + acme.body.reg.id + '&tbl=A7')).ok()).toBeTruthy();
+    await e2.context().close();
+    const e4 = await signedIn(browser, 'employer4');
+    expect((await api(e4, 'POST', 'expo/registration', { package_id: PK.table, looking: 'Designers', reps: [{ name: 'Bea Ployer', email: 'employer4@beta-e2e.example' }] })).status).toBe(201);
+    await e4.context().close();
+    admin = await signedIn(browser, 'admin');
+    await admin.goto('/wp-admin/');
+    hdr = { 'X-WP-Nonce': (await (await admin.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+    const content = '<!-- wp:paragraph -->\n<p>The Illinois Design Expo brings students, faculty, alumni and partners together for a day of portfolios, tables and talks.</p>\n<!-- /wp:paragraph -->\n\n' +
+      FEATURES.map((f) => '<!-- wp:ci/section {"s":"expo.' + f + '","c":true} /-->').join('\n\n');
+    const p = await admin.request.post('/wp-json/wp/v2/pages', { headers: hdr, data: { title: 'ci-e2e expo-page4 ' + Date.now(), status: 'publish', content } });
+    expect(p.status()).toBe(201);
+    pg = await p.json();
+  });
+  test.afterAll(async () => {
+    if (pg) await admin.request.delete('/wp-json/wp/v2/pages/' + pg.id + '?force=true', { headers: hdr });
+    await admin.context().close();
+  });
+
+  /** Open the test page and wait until GET /expo/me has been answered and drawn. */
+  async function open(page, query = '') {
+    const errs = watchErrors(page);
+    await page.goto(pg.link + query);
+    await expect(sec(page, 'status').locator('.expo-line')).toBeVisible();
+    return errs;
+  }
+
+  test('signed out: a sign-in line and button, no sign-up form, no students and no student names in the HTML', async ({ page, request }) => {
+    const calls = [];
+    page.on('request', (q) => { if (/\/ci\/v1\/expo\/(attendees|rep)/.test(q.url())) calls.push(q.url()); });
+    const errs = await open(page);
+    await expect(sec(page, 'status').locator('.expo-line')).toHaveText('Sign in to sign up or register a table');
+    expect(await sec(page, 'status').locator('a.expo-signin').getAttribute('href')).toContain('to=');
+    await expect(sec(page, 'signup').locator('a.expo-signin')).toHaveText(/Sign in to sign up/);
+    await expect(page.locator('[data-action="expo-attend"]')).toHaveCount(0);
+    await expect(page.locator('.expo-at-box, .expo-att')).toHaveCount(0);
+    await expect(page.locator('.expo-rp-box, .expo-menu')).toHaveCount(0); // no link, no menu yet (Task 10 fills CI.expoMenu)
+    expect(calls).toEqual([]);
+    const html = await (await request.get(pg.link)).text();
+    for (const s of ['Ada Student', 'Sam', 'Nora Nobody', '"tbl"']) expect(html).not.toContain(s);
+    expect(await page.content()).not.toContain('Ada Student');
+    expect(errs).toEqual([]);
+  });
+
+  test('a student signs up, cancels and signs up again; they never see attending students', async ({ browser }) => {
+    const page = await signedIn(browser, 'student');
+    const errs = await open(page);
+    await expect(sec(page, 'status').locator('.expo-line')).toHaveText('Sign up to attend');
+    const btn = sec(page, 'signup').locator('[data-action="expo-attend"]');
+    await expect(btn).toHaveText(/Sign up to attend/);
+    await btn.click();
+    await expect(sec(page, 'signup')).toContainText('You’re signed up. We emailed you the details.');
+    await expect(sec(page, 'signup').locator('.expo-line')).toHaveText('You’re signed up for the Expo.');
+    await expect(sec(page, 'status').locator('.expo-line')).toHaveText('You’re signed up');
+    page.once('dialog', (d) => d.accept());
+    await sec(page, 'signup').locator('[data-action="expo-unattend"]').click();
+    await expect(sec(page, 'signup')).toContainText('Your sign-up is cancelled.');
+    await expect(sec(page, 'status').locator('.expo-line')).toHaveText('Sign up to attend');
+    await sec(page, 'signup').locator('[data-action="expo-attend"]').click();
+    await expect(sec(page, 'signup').locator('[data-action="expo-unattend"]')).toBeVisible();
+    await expect(page.locator('.expo-at-box, .expo-att')).toHaveCount(0);
+    expect(errs).toEqual([]);
+    await page.context().close();
+  });
+
+  test('faculty see attending students once they sign up', async ({ browser }) => {
+    const page = await signedIn(browser, 'faculty2');
+    const errs = await open(page);
+    await expect(page.locator('.expo-att')).toHaveCount(0); // not attending: nothing
+    await sec(page, 'signup').locator('[data-action="expo-attend"]').click();
+    const card = sec(page, 'attendees').locator('.expo-att');
+    await expect(card).toHaveCount(1);
+    await expect(card).toContainText('Ada Student');
+    await expect(card.locator('.expo-tag')).toHaveText(['Profile']);
+    expect(await card.getAttribute('href')).toMatch(/[?&]student=\d+#students$/);
+    expect(errs).toEqual([]);
+    await page.context().close();
+  });
+
+  test('a confirmed Exhibitor sees their table and the attending students who share, linked to their profiles', async ({ browser }) => {
+    const page = await signedIn(browser, 'employer2');
+    const errs = await open(page);
+    await expect(sec(page, 'status').locator('.expo-line')).toHaveText('Your table is confirmed');
+    await expect(sec(page, 'status').locator('.expo-tbl-now')).toContainText('A7');
+    await expect(sec(page, 'signup').locator('.expo-su-box, button, a')).toHaveCount(0); // partners don't sign up
+    const card = sec(page, 'attendees').locator('.expo-att');
+    await expect(card).toHaveCount(1);
+    await expect(card).toContainText('Ada Student');
+    await expect(sec(page, 'attendees')).not.toContainText('student2');
+    await card.click();
+    await expect(page.locator('#ax-m-h')).toHaveText('Ada Student');
+    expect(errs).toEqual([]);
+    await page.context().close();
+  });
+
+  test('a pending registration: waiting for confirmation, and no students', async ({ browser }) => {
+    const page = await signedIn(browser, 'employer4');
+    const errs = await open(page);
+    await expect(sec(page, 'status').locator('.expo-line')).toHaveText('Your table registration is waiting for confirmation');
+    await expect(page.locator('.expo-att')).toHaveCount(0);
+    await expect(sec(page, 'attendees').locator('.expo-at-box')).toBeHidden(); // drawn empty, so nothing shows
+    expect(errs).toEqual([]);
+    await page.context().close();
+  });
+
+  test('an Exhibitor who has not agreed to the terms is told so, with a link to agree', async ({ browser, request }) => {
+    await request.post(E2E + 'dir-terms?login=employer2&on=0');
+    const page = await signedIn(browser, 'employer2');
+    try {
+      await open(page);
+      await expect(sec(page, 'attendees')).toContainText('Agree to the student information terms first.');
+      expect(await sec(page, 'attendees').locator('a.expo-terms').getAttribute('href')).toMatch(/#students$/);
+    } finally {
+      await request.post(E2E + 'dir-terms?login=employer2&on=1');
+      await page.context().close();
+    }
+  });
+
+  test("a Representative's link shows their table and the Expo; a bad link shows why", async ({ page, request }) => {
+    const m = await waitForMail(request, (x) => /^Illinois Design Expo: your table at /.test(x.subject) && x.to.includes('nora.nobody@'));
+    const q = linkIn(m, /[?&]rep=\d+&t=\w{32}$/).split('?')[1];
+    const errs = watchErrors(page);
+    await page.goto(pg.link + '?' + q);
+    const box = sec(page, 'rep').locator('.expo-rep-table');
+    await expect(box).toContainText('Your table at Illinois Design Expo (e2e)');
+    for (const s of ['Nora Nobody', 'Acme Labs', 'A7', 'Krannert Center', '500 S Goodwin Ave, Urbana']) await expect(box).toContainText(s);
+    await expect(box).toContainText(/\d{4}, \d{1,2}:00 AM – \d{1,2}:00 PM/);
+    expect(await box.locator('a.expo-join').getAttribute('href')).toMatch(/\/join\//);
+    const t = q.match(/t=(\w+)/)[1];
+    expect(await page.locator('main').innerHTML()).not.toContain(t); // the token is never drawn
+    expect(errs).toEqual([]);
+    await page.goto(pg.link + '?' + q.replace(t, t.slice(0, -1) + (t.endsWith('a') ? 'b' : 'a')));
+    await expect(sec(page, 'rep')).toContainText('That link isn’t valid any more. Ask your organization for a new one.');
+  });
+
+  test('staff see a staff line with the Expo screen, and the attending students', async ({ browser }) => {
+    const page = await signedIn(browser, 'admin');
+    const errs = await open(page);
+    await expect(sec(page, 'status').locator('.expo-line')).toHaveText('You’re viewing as staff.');
+    expect(await sec(page, 'status').locator('a.expo-admin').getAttribute('href')).toContain('page=cic-events&tab=expo');
+    await expect(page.locator('[data-action="expo-attend"]')).toHaveCount(0);
+    await expect(sec(page, 'attendees').locator('.expo-att')).toHaveText([/Ada Student/]);
+    expect(errs).toEqual([]);
+    await page.context().close();
+  });
+
+  test('the Expo menu draws CI.expoMenu as chips with the current page marked', async ({ page }) => {
+    await page.route(pg.link, async (r) => {
+      const res = await r.fetch();
+      await r.fulfill({ response: res, body: (await res.text()).replace('window.CI = {', 'window.CI = {"expoMenu":' + JSON.stringify(MENU) + ',') });
+    });
+    const errs = watchErrors(page);
+    await page.goto(pg.link);
+    const nav = sec(page, 'menu').locator('nav.expo-menu');
+    await expect(nav.locator('a.chip')).toHaveText(['Overview', 'For students']);
+    await expect(nav.locator('a[aria-current="page"]')).toHaveText('For students');
+    expect(await nav.locator('a').first().getAttribute('href')).toBe('/events/illinois-design-expo/');
+    expect(errs).toEqual([]);
+  });
 });
 
 // Photo styles and patterns (Photo hero, Photo strip, Photo and figures, Recap): each is inserted into a removable test page.

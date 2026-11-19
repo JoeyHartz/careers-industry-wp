@@ -116,6 +116,9 @@ add_action(
 					);
 					$out            += $att;
 					$out['students'] = cic_expo_students_viewer( $uid, $expo['id'] );
+					if ( current_user_can( 'manage_options' ) && function_exists( 'cic_expo_admin_url' ) ) { // staff: the Expo's screen
+						$out['admin'] = cic_expo_admin_url( (int) $expo['id'] );
+					}
 					if ( $table ) { // the Exhibitors' table labels, for people taking part (never in the public data): org name => label
 						$out['tables'] = (object) array_column( cic_expo_exhibitors( $expo['id'], true ), 'tbl', 'org' );
 					}

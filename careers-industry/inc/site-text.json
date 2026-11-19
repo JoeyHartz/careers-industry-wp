@@ -214,6 +214,26 @@
    "Exhibitors"
   ],
   [
+   "expo.status",
+   "Expo status"
+  ],
+  [
+   "expo.signup",
+   "Expo sign-up"
+  ],
+  [
+   "expo.attendees",
+   "Attending students"
+  ],
+  [
+   "expo.menu",
+   "Expo menu"
+  ],
+  [
+   "expo.rep",
+   "Representative’s table"
+  ],
+  [
    "employers.head",
    "Page heading"
   ],
@@ -459,6 +479,21 @@
   ],
   "expo.exhibitors": [
    "Illinois Design Expo|Exhibitors ›"
+  ],
+  "expo.status": [
+   "Illinois Design Expo|Status ›"
+  ],
+  "expo.signup": [
+   "Illinois Design Expo|Sign-up ›"
+  ],
+  "expo.attendees": [
+   "Illinois Design Expo|Attending students ›"
+  ],
+  "expo.menu": [
+   "Illinois Design Expo|Menu ›"
+  ],
+  "expo.rep": [
+   "Illinois Design Expo|Representative ›"
   ],
   "employers.head": [
    "Employers|Page label",
@@ -3107,6 +3142,198 @@
   {
    "k": "Illinois Design Expo|Exhibitors › Heading",
    "d": "Who’s <i>coming</i>"
+  },
+  {
+   "k": "Illinois Design Expo|Sign-up › Pending account",
+   "d": "Your account is waiting for approval."
+  },
+  {
+   "k": "Illinois Design Expo|Sign-up › Closed",
+   "d": "Sign-up has closed. Contact us and we’ll add you."
+  },
+  {
+   "k": "Illinois Design Expo|Status › Over",
+   "d": "This Expo is over"
+  },
+  {
+   "k": "Illinois Design Expo|Sign-up › Contact button",
+   "d": "Contact us"
+  },
+  {
+   "k": "Illinois Design Expo|Sign-up › Sign up button",
+   "d": "Sign up to attend"
+  },
+  {
+   "k": "Illinois Design Expo|Status › Review button",
+   "d": "Book a portfolio review"
+  },
+  {
+   "k": "Illinois Design Expo|Status › Signed out",
+   "d": "Sign in to sign up or register a table"
+  },
+  {
+   "k": "Illinois Design Expo|Status › Sign in button",
+   "d": "Sign in"
+  },
+  {
+   "k": "Illinois Design Expo|Status › Staff",
+   "d": "You’re viewing as staff."
+  },
+  {
+   "k": "Illinois Design Expo|Status › Staff button",
+   "d": "Manage the Expo"
+  },
+  {
+   "k": "Illinois Design Expo|Status › Load failed",
+   "d": "Your Expo status couldn’t be loaded. Reload to try again."
+  },
+  {
+   "k": "Illinois Design Expo|Status › Attending",
+   "d": "You’re signed up"
+  },
+  {
+   "k": "Illinois Design Expo|Status › Pending",
+   "d": "Your table registration is waiting for confirmation"
+  },
+  {
+   "k": "Illinois Design Expo|Status › Withdrawal asked",
+   "d": "You asked to withdraw your table"
+  },
+  {
+   "k": "Illinois Design Expo|Status › Confirmed",
+   "d": "Your table is confirmed"
+  },
+  {
+   "k": "Illinois Design Expo|Status › Sign up",
+   "d": "Sign up to attend"
+  },
+  {
+   "k": "Illinois Design Expo|Status › Register",
+   "d": "Register a table"
+  },
+  {
+   "k": "Illinois Design Expo|Status › Register button",
+   "d": "Register"
+  },
+  {
+   "k": "Illinois Design Expo|Status › Eyebrow",
+   "d": "Your Expo"
+  },
+  {
+   "k": "Illinois Design Expo|Status › Heading",
+   "d": "Where you <i>stand</i>"
+  },
+  {
+   "k": "Illinois Design Expo|Sign-up › Sign in text",
+   "d": "Students, faculty and alumni: sign in to sign up for the Expo."
+  },
+  {
+   "k": "Illinois Design Expo|Sign-up › Sign in button",
+   "d": "Sign in to sign up"
+  },
+  {
+   "k": "Illinois Design Expo|Sign-up › Load failed",
+   "d": "Your sign-up couldn’t be loaded. Reload to try again."
+  },
+  {
+   "k": "Illinois Design Expo|Sign-up › Signed up",
+   "d": "You’re signed up for the Expo."
+  },
+  {
+   "k": "Illinois Design Expo|Sign-up › Cancel button",
+   "d": "Cancel my sign-up"
+  },
+  {
+   "k": "Illinois Design Expo|Sign-up › Text",
+   "d": "Sign up so we know you’re coming. We’ll email you the details and a calendar file."
+  },
+  {
+   "k": "Illinois Design Expo|Sign-up › Eyebrow",
+   "d": "Come along"
+  },
+  {
+   "k": "Illinois Design Expo|Sign-up › Heading",
+   "d": "Sign up to <i>attend</i>"
+  },
+  {
+   "k": "Illinois Design Expo|Attending students › Shares resume",
+   "d": "Resume"
+  },
+  {
+   "k": "Illinois Design Expo|Attending students › Shares portfolio",
+   "d": "Portfolio"
+  },
+  {
+   "k": "Illinois Design Expo|Attending students › Shares contact",
+   "d": "Contact"
+  },
+  {
+   "k": "Illinois Design Expo|Attending students › Shares profile",
+   "d": "Profile"
+  },
+  {
+   "k": "Illinois Design Expo|Attending students › Terms button",
+   "d": "Read and agree to the terms"
+  },
+  {
+   "k": "Illinois Design Expo|Attending students › Loading",
+   "d": "Loading…"
+  },
+  {
+   "k": "Illinois Design Expo|Attending students › None",
+   "d": "No attending students are sharing their information yet."
+  },
+  {
+   "k": "Illinois Design Expo|Attending students › Class of",
+   "d": "Class of"
+  },
+  {
+   "k": "Illinois Design Expo|Attending students › Eyebrow",
+   "d": "Students"
+  },
+  {
+   "k": "Illinois Design Expo|Attending students › Heading",
+   "d": "Who’s <i>attending</i>"
+  },
+  {
+   "k": "Illinois Design Expo|Menu › Label",
+   "d": "Illinois Design Expo pages"
+  },
+  {
+   "k": "Illinois Design Expo|Representative › Loading",
+   "d": "Loading…"
+  },
+  {
+   "k": "Illinois Design Expo|Representative › Heading",
+   "d": "Your table at"
+  },
+  {
+   "k": "Illinois Design Expo|Representative › No table yet",
+   "d": "Your table number will be shown here once it’s assigned."
+  },
+  {
+   "k": "Illinois Design Expo|Representative › Join button",
+   "d": "Create an account"
+  },
+  {
+   "k": "Illinois Design Expo|Sign-up › Cancel confirm",
+   "d": "Cancel your sign-up for the Expo? Any portfolio review you booked at the Expo is cancelled too."
+  },
+  {
+   "k": "Illinois Design Expo|Sign-up › Review kept",
+   "d": "Your sign-up is cancelled, but your portfolio review at"
+  },
+  {
+   "k": "Illinois Design Expo|Sign-up › Review kept, end",
+   "d": "is still booked. Please write to Industry Relations to cancel it."
+  },
+  {
+   "k": "Illinois Design Expo|Sign-up › Cancelled",
+   "d": "Your sign-up is cancelled."
+  },
+  {
+   "k": "Illinois Design Expo|Sign-up › Done",
+   "d": "You’re signed up. We emailed you the details."
   },
   {
    "k": "Illinois Design Expo|Table registration › Withdraw confirm, confirmed",

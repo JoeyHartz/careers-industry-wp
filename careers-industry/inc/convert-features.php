@@ -174,6 +174,11 @@ function ci_feature_list() {
 		[ 'expo.packages', 'Sponsorship packages', 'The Expo’s packages, with prices, benefits and what’s left.' ],
 		[ 'expo.register', 'Table registration', 'Partners register a table and see their registration.' ],
 		[ 'expo.exhibitors', 'Exhibitors', 'The organizations with a confirmed table.' ],
+		[ 'expo.status', 'Expo status', 'The viewer’s next step for the Expo, or where they stand.' ],
+		[ 'expo.signup', 'Expo sign-up', 'Students, faculty and alumni sign up to attend, or cancel.' ],
+		[ 'expo.attendees', 'Attending students', 'Attending students who share their information, for confirmed Exhibitors, attending faculty and alumni, and staff.' ],
+		[ 'expo.menu', 'Expo menu', 'Links to the Expo’s pages, with the current one marked.' ],
+		[ 'expo.rep', 'Representative’s table', 'What a Representative’s own link shows: their table and the Expo’s details.' ],
 	];
 	foreach ( CI_EVENT_VIEWS as $v => $name ) {
 		$f[] = [ $v . '.next', 'Next event: ' . $name, 'The next ' . strtolower( $name ) . ' date.' ];

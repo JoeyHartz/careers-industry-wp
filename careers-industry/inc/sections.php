@@ -30,7 +30,7 @@ const CI_EVENT_VIEWS  = [
 ];
 
 /** Sections offered only as features (placed by editors), never part of a page's default sections. */
-const CI_FEATURE_ONLY = [ 'expo.when', 'expo.packages', 'expo.register', 'expo.exhibitors' ];
+const CI_FEATURE_ONLY = [ 'expo.when', 'expo.packages', 'expo.register', 'expo.exhibitors', 'expo.status', 'expo.signup', 'expo.attendees', 'expo.menu', 'expo.rep' ];
 
 function ci_sections_json() {
 	static $j = null;
