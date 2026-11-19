@@ -393,6 +393,24 @@ function cic_expo_page_url(): string {
 	return $p ? (string) get_permalink( $p ) : '';
 }
 
+/**
+ * The My Expo page's permalink: the page the theme's page list names for 'expo-my' when it is published, else the page
+ * at its usual address, else the Expo page ('' when none is there). Panel invitation links open it: it holds the
+ * invitation (expo.panel).
+ */
+function cic_expo_my_page_url(): string {
+	$ids = (array) get_option( 'ci_pages', [] );
+	$id  = (int) ( $ids['expo-my'] ?? 0 );
+	if ( $id && 'publish' === get_post_status( $id ) ) {
+		return (string) get_permalink( $id );
+	}
+	$p = get_page_by_path( 'events/illinois-design-expo/my-expo' );
+	if ( $p instanceof WP_Post && 'publish' === $p->post_status ) {
+		return (string) get_permalink( $p );
+	}
+	return cic_expo_page_url();
+}
+
 /** The Expo and Exhibitor rows an email is about: [ expo, org name ], or null when the Expo can't be found. */
 function cic_expo_mail_context( array $reg ): ?array {
 	$expo = function_exists( 'cic_expo_get' ) ? cic_expo_get( (int) ( $reg['expo_id'] ?? 0 ) ) : null;
@@ -652,8 +670,8 @@ function cic_expo_panel_def( string $label, string $subject, string $body ): arr
 			],
 			'sample' => [
 				'title'       => 'Careers in design',
-				'accept_url'  => 'https://example.com/events/illinois-design-expo/?panel=7&do=accept&sig=0123456789abcdef',
-				'decline_url' => 'https://example.com/events/illinois-design-expo/?panel=7&do=decline&sig=0123456789abcdef',
+				'accept_url'  => 'https://example.com/events/illinois-design-expo/my-expo/?panel=7&do=accept&sig=0123456789abcdef',
+				'decline_url' => 'https://example.com/events/illinois-design-expo/my-expo/?panel=7&do=decline&sig=0123456789abcdef',
 			],
 		]
 	);

@@ -672,7 +672,7 @@ test('staff invite Panelists from the pool: Representatives of confirmed Exhibit
     inv[k] = { url: linkIn(m, /do=accept/), accept: params(linkIn(m, /do=accept/)), decline: params(linkIn(m, /do=decline/)), message: m.message };
   }
   expect(inv.rhea.message).toContain('Hi Rhea');
-  expect(inv.rhea.url).toMatch(/\/illinois-design-expo\/\?panel=\d+&do=accept&sig=[0-9a-f]{64}$/);
+  expect(inv.rhea.url).toMatch(/\/illinois-design-expo\/my-expo\/\?panel=\d+&do=accept&sig=[0-9a-f]{64}$/); // My Expo holds the invitation
   expect(inv.rhea.decline.panel).toBe(inv.rhea.accept.panel);
 });
 
@@ -692,17 +692,30 @@ test('an invitation link shows the invitation and changes nothing; a wrong link 
       expect((await r.json()).code).toBe('cic_expo_panel_bad');
     }
   }
-  // the Expo page the link opens is never cached
+  // the My Expo page the link opens is never cached
   const pg = await request.get(inv.rhea.url);
   expect(pg.headers()['cache-control'] || '').toMatch(/no-cache|no-store/);
   await admin.reload();
   await expect(admin.locator('#expo-people tr', { hasText: 'Rhea Rep' })).toContainText('Invited');
 });
 
-test('accepting through the link shows the Panelist on the Program; a second answer gets 409', async ({ request }) => {
-  const r = await answer(request, inv.rhea.accept);
-  expect(r.status()).toBe(200);
-  expect(await r.json()).toMatchObject({ name: 'Rhea Rep', status: 'accepted', do: 'accept' });
+test('accepting through the link shows the Panelist on the Program; a second answer gets 409', async ({ browser, request }) => {
+  // the emailed link, followed signed out, opens the real My Expo page with the invitation on it, and accepts there
+  const ctx = await browser.newContext();
+  try {
+    const page = await ctx.newPage();
+    await page.goto(inv.rhea.url);
+    expect(new URL(page.url()).pathname).toBe('/events/illinois-design-expo/my-expo/');
+    const box = page.locator('.expo-invite');
+    await expect(box).toContainText('Your invitation to be a Panelist');
+    await expect(box).toContainText(PANEL);
+    await expect(box).toContainText('Rhea Rep');
+    await expect(page).not.toHaveURL(/sig=/); // the address loses the link's values
+    await box.getByRole('button', { name: 'Accept the invitation' }).click();
+    await expect(box).toContainText('You’ve accepted. Thank you for joining the Panel.');
+  } finally {
+    await ctx.close();
+  }
   expect((await program(request)).find((x) => x.title === PANEL).people).toEqual([{ name: 'Rhea Rep', org: 'Acme Labs', role: 'panelist' }]);
   const again = await answer(request, inv.rhea.accept);
   expect(again.status()).toBe(409);

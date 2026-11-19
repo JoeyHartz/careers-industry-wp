@@ -231,7 +231,7 @@ Partners and alumni suggest Workshops and Talks with the **Program Pitch** featu
 A Panel's people are Panelists, invited by staff.
 
 - **Invite a Panelist.** Open the Panel in the Program section and choose someone under **Invite a Panelist**. The pool is the Representatives of confirmed Exhibitors, alumni Expo Attendees and faculty Expo Attendees, each listed once, and nobody already on the Panel.
-- **The invitation.** They get an email with a link to accept and a link to decline; each link is signed and opens the Expo page (it works without signing in, and stops working if you invite them again). Someone signed in also sees their open invitations on My Expo.
+- **The invitation.** They get an email with a link to accept and a link to decline; each link is signed and opens the My Expo page (it works without signing in, and stops working if you invite them again). Someone signed in also sees their open invitations on My Expo.
 - **The reminder.** One reminder goes out 5 days after the invitation if there is no answer.
 - **Moderator.** **Make moderator** on one Panelist; there is at most one, and **Not the moderator** takes it back.
 - **Who is shown.** Only Panelists who accepted. Staff see everyone with their status and when the invitation was sent.

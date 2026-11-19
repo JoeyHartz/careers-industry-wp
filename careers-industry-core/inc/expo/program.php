@@ -826,9 +826,9 @@ function cic_expo_invite_data( int $id, string $do, string $invited ): string {
 	return 'expo-panel|' . $do . '|' . $id . '|' . $invited;
 }
 
-/** A Panelist's Accept or Decline link: the Expo page with ?panel=&do=&sig= ('' when the page isn't there). */
+/** A Panelist's Accept or Decline link: the My Expo page, which holds the invitation, with ?panel=&do=&sig= ('' when no Expo page is there). */
 function cic_expo_invite_link( array $person, string $action ): string {
-	$url = cic_expo_page_url();
+	$url = cic_expo_my_page_url();
 	if ( '' === $url || ! in_array( $action, [ 'accept', 'decline' ], true ) ) {
 		return '';
 	}
