@@ -217,8 +217,9 @@ function cic_is_post() {
  * One-time admin notices (1.21.0): a form handler records its result, redirects back to the screen it came from,
  * and the notice shows once there. Refreshing the page then can't repeat the action.
  */
+/** A notice for staff on the next screen. $ok: true, false, or 'warning' (done, but staff have something left to do). */
 function cic_flash( $ok, $text ) {
-	set_transient( 'cic_flash_' . get_current_user_id(), [ $ok ? 'success' : 'error', (string) $text ], 5 * MINUTE_IN_SECONDS );
+	set_transient( 'cic_flash_' . get_current_user_id(), [ 'warning' === $ok ? 'warning' : ( $ok ? 'success' : 'error' ), (string) $text ], 5 * MINUTE_IN_SECONDS );
 }
 function cic_flash_back() {
 	wp_safe_redirect( wp_get_referer() ?: admin_url() );

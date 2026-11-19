@@ -517,7 +517,7 @@ add_action(
 				'callback'            => function () {
 					global $wpdb;
 					$t = cic_rev_tables()['events'];
-					return new WP_REST_Response( [ 'id' => (string) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE status = 'active' AND start_ts > %d ORDER BY start_ts LIMIT 1", time() + 2 * DAY_IN_SECONDS ) ) ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					return new WP_REST_Response( [ 'id' => (string) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE status = 'active' AND start_ts > %d AND uid NOT LIKE 'expo-%%' ORDER BY start_ts LIMIT 1", time() + 2 * DAY_IN_SECONDS ) ) ] ); // never the Expo's own (spec 26 makes one) // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				},
 			]
 		);
@@ -615,6 +615,15 @@ add_action(
 					foreach ( cic_expo_tables() as $t ) { // Expos, packages, Table Registrations and Expo Attendees
 						$wpdb->query( "DELETE FROM $t" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					}
+					// the Expos' own Review Events, with their Reviewers, sessions, survey answers and waitlists
+					$rt = cic_rev_tables();
+					// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$wpdb->query( "DELETE a FROM {$rt['answers']} a JOIN {$rt['sessions']} s ON s.id = a.session_id JOIN {$rt['events']} e ON e.id = s.event_id WHERE e.uid LIKE 'expo-%'" );
+					foreach ( [ 'sessions', 'reviewers', 'waitlist' ] as $k ) {
+						$wpdb->query( "DELETE x FROM {$rt[ $k ]} x JOIN {$rt['events']} e ON e.id = x.event_id WHERE e.uid LIKE 'expo-%'" );
+					}
+					$wpdb->query( "DELETE FROM {$rt['events']} WHERE uid LIKE 'expo-%'" );
+					// phpcs:enable
 					$e3 = get_user_by( 'login', 'employer3' );
 					$e2 = get_user_by( 'login', 'employer2' );
 					if ( $e3 && $e2 && cic_user_org( $e3->ID ) !== cic_user_org( $e2->ID ) ) {
@@ -671,6 +680,28 @@ add_action(
 							'sponsor' => $sponsor,
 						]
 					);
+				},
+			]
+		);
+		// An Expo's own Review Event (null when it has none): ?expo=<id>, or the current Expo's. POST ?book_days=<n> opens
+		// booking that many days before it (the seeded Expo is 40 days out; the default is 7).
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-review',
+			[
+				'methods'             => 'GET, POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$e   = $r['expo'] ? cic_expo_get( (int) $r['expo'] ) : cic_expo_current();
+					$row = $e ? cic_expo_review( $e['id'] ) : null;
+					if ( $row && 'POST' === $r->get_method() && null !== $r['book_days'] ) {
+						$set              = (array) json_decode( (string) $wpdb->get_var( $wpdb->prepare( 'SELECT settings FROM ' . cic_rev_tables()['events'] . ' WHERE id = %s', $row['id'] ) ), true ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
+						$set['book_days'] = (int) $r['book_days'];
+						$wpdb->update( cic_rev_tables()['events'], [ 'settings' => wp_json_encode( (object) $set ) ], [ 'id' => $row['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						$row = cic_expo_review( $e['id'] );
+					}
+					return new WP_REST_Response( $row );
 				},
 			]
 		);
@@ -1086,7 +1117,7 @@ add_action(
 					] as $t => $col ) {
 						$out[ $t ] = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . cic_rev_tables()[ $t ] . " WHERE $col = %s", (string) $r['event'] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 					}
-					$out['all'] = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . cic_rev_tables()['events'] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
+					$out['all'] = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . cic_rev_tables()['events'] . " WHERE uid NOT LIKE 'expo-%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- the Expo's own (spec 26) comes and goes
 					return new WP_REST_Response( $out );
 				},
 			]

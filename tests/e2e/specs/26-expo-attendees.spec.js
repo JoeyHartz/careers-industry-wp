@@ -2,12 +2,13 @@
 // (POST /expo/attend) and get a confirmation with the Expo day's calendar file; they can cancel; after the sign-up
 // deadline only staff can add them. Serial: later tests rely on the sign-ups earlier ones make.
 const { test, expect } = require('@playwright/test');
-const { login, waitForMail, clearMail } = require('../helpers');
+const { login, waitForMail, clearMail, mail, runCron } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
 const REST = '/wp-json/ci/v1/';
 const EXPO_ADMIN = '/wp-admin/admin.php?page=cic-events&tab=expo';
+const E2E = '/wp-json/ci-e2e/v1/';
 let PK = {};
 
 /** A signed-in person in a browser context of their own. */
@@ -196,4 +197,166 @@ test('the sign-up deadline must be before the Expo, and a new date bumps the cal
   expect((await api(await signedIn(browser, 'student3'), 'POST', 'expo/attend')).status).toBe(201);
   const m = await waitForMail(request, (x) => SIGNED_UP.test(x.subject) && x.to.includes('student3@'));
   expect(m.attachments.find((a) => /\.ics$/.test(a.name)).content).toContain('SEQUENCE:1');
+});
+
+// ---- The Expo's own portfolio Review Event (ADR 0001, amended 2026-11-18) ----
+
+const REVIEW_TITLE = 'Portfolio reviews at Illinois Design Expo (e2e)';
+let REV = null; // the Expo's Review Event as stored
+let RID = 0; // Rae Viewer's sign-up to it
+let SID = 0; // the student's Review Session there
+const expoReview = async (request, expo) => (await request.get(E2E + 'expo-review' + (expo ? '?expo=' + expo : ''))).json();
+const revCounts = async (request, id) => (await request.get(E2E + 'rev-counts?event=' + id)).json();
+/** Send what the mail queue holds (Review Session emails and the Expo's "new date" emails go through it). */
+const flushQueue = (request) => runCron(request, 'cic_acct_mailq');
+
+test("staff create the Expo's portfolio review and it is never flagged missing", async ({ page, request }) => {
+  await seed(request);
+  await flushQueue(request); // what earlier runs left queued isn't this test's
+  await clearMail(request);
+  await login(page, 'admin');
+  await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  await expect(page.locator('#expo-review')).toContainText('Portfolio review: not set up');
+  await submit(page, page.getByRole('button', { name: 'Create the Expo’s portfolio review' }));
+  await expect(page.locator('.notice-success')).toContainText('Created ' + REVIEW_TITLE);
+  await expect(page.locator('#expo-review a')).toHaveText(REVIEW_TITLE);
+
+  REV = await expoReview(request);
+  expect(REV).toMatchObject({ uid: 'expo-' + PK.id, status: 'active', title: REVIEW_TITLE, loc: 'Krannert Center', descr: 'Meet the designers.', zoom: '' });
+  const pub = await (await request.get(REST + 'expo')).json();
+  expect(Number(REV.start_ts)).toBe(pub.start);
+  expect(Number(REV.end_ts)).toBe(pub.end);
+  expect(pub.review).toEqual({ url: expect.stringContaining('/events/portfolio-reviews/' + REV.slug + '/'), title: REVIEW_TITLE });
+
+  // the calendar sync (twice) leaves it alone: it isn't in the feed, and that isn't "missing"
+  await runCron(request, 'cic_ev_refresh');
+  await runCron(request, 'cic_rev_hourly');
+  await runCron(request, 'cic_rev_hourly');
+  await flushQueue(request);
+  const after = await expoReview(request);
+  expect(after).toMatchObject({ id: REV.id, status: 'active' });
+  expect((await mail(request)).filter((x) => /staff alert/.test(x.subject) && x.subject.includes(REVIEW_TITLE)).map((x) => x.subject)).toEqual([]);
+});
+
+test('its page works and a booking signs the student up', async ({ browser, request }) => {
+  // Rae signs up as a Reviewer, is approved and offers two times
+  const rae = await signedIn(browser, 'reviewer');
+  expect((await api(rae, 'POST', 'reviews/' + REV.id + '/reviewers', { areas: ['Motion'] })).status).toBe(201);
+  RID = (await (await request.get(E2E + 'rev-reviewer?email=reviewer@illinois.edu&event=' + REV.id)).json()).id;
+  expect(RID).toBeGreaterThan(0);
+  expect((await (await request.post(E2E + 'rev-approve/' + RID)).json()).ok).toBe(true);
+  const grid = (await api(rae, 'GET', 'reviews/' + REV.slug)).body.mine.grid;
+  expect(grid.length).toBeGreaterThan(2);
+  expect((await api(rae, 'PATCH', 'reviews/reviewer/' + RID, { slots: [grid[0].ts, grid[1].ts] })).status).toBe(200);
+  await request.post(E2E + 'expo-review?book_days=60'); // the Expo is 40 days out: open booking now
+
+  // the student opens its page and books; that signs them up to attend the Expo
+  const stu = await signedIn(browser, 'student');
+  const res = await stu.goto(new URL((await (await request.get(REST + 'expo')).json()).review.url).pathname);
+  expect(res.status()).toBe(200);
+  await expect(stu.locator('h1')).toContainText(REVIEW_TITLE);
+  expect((await api(stu, 'GET', 'expo/me')).body.attending).toBe(false);
+  await clearMail(request);
+  const b = await api(stu, 'POST', 'reviews/' + REV.id + '/book', { reviewer: RID, slot: grid[0].ts, areas: ['Motion'], note: 'Packaging case study', url: 'https://example.com/portfolio', pdf: false });
+  expect(b.status, JSON.stringify(b.body)).toBe(200);
+  SID = b.body.id;
+  expect((await api(stu, 'GET', 'expo/me')).body).toMatchObject({ attend: '', attending: true });
+  await waitForMail(request, (x) => SIGNED_UP.test(x.subject) && x.to.includes('student@'));
+
+  const admin = await signedIn(browser, 'admin');
+  await admin.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  await expect(admin.locator('#expo-attendees tbody tr', { hasText: 'Ada Student' })).toContainText('Booked a Review Session');
+});
+
+test('moving the Expo moves the review and its bookings', async ({ page, request }) => {
+  await clearMail(request);
+  await login(page, 'admin');
+  await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  const day = await page.inputValue('#expo-date');
+  const next = new Date(day + 'T12:00:00Z');
+  next.setUTCDate(next.getUTCDate() + 1);
+  await page.fill('#expo-date', next.toISOString().slice(0, 10));
+  await submit(page, page.getByRole('button', { name: 'Save details' }));
+  await expect(page.locator('.notice-success')).toContainText('Saved.');
+
+  // the same Review Event (by uid and address), now on the new day: a new date gives it a new id (ADR 0001)
+  const pub = await (await request.get(REST + 'expo')).json();
+  const now = await expoReview(request);
+  expect(now).toMatchObject({ uid: 'expo-' + PK.id, slug: REV.slug, status: 'active', new_start: '0' });
+  expect(Number(now.start_ts)).toBe(pub.start);
+  expect(Number(now.end_ts)).toBe(pub.end);
+  expect(now.id).not.toBe(REV.id);
+  expect(await revCounts(request, REV.id)).toMatchObject({ events: 0, reviewers: 0, sessions: 0 });
+  expect(await revCounts(request, now.id)).toMatchObject({ events: 1, reviewers: 1, sessions: 1 });
+  REV = now;
+
+  // the student's review moved with it: an updated invite; and every Expo Attendee gets the new day's calendar file
+  await flushQueue(request);
+  const inv = await waitForMail(request, (x) => /^Portfolio review: you[’']re booked with/.test(x.subject) && x.to.includes('student@'));
+  expect(inv.message).toContain('moved with the event');
+  const moved = await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: new date or time' && x.to.includes('student@'));
+  const ics = moved.attachments.find((a) => /\.ics$/.test(a.name)).content;
+  expect(ics).toContain('UID:expo-' + PK.id + '@');
+  expect(ics).toContain('SEQUENCE:1');
+  expect(ics).toContain('METHOD:REQUEST');
+});
+
+test('a busy review keeps the move, and staff shift it from Portfolio reviews', async ({ page, request }) => {
+  await login(page, 'admin');
+  await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  const day = await page.inputValue('#expo-date');
+  const prev = new Date(day + 'T12:00:00Z');
+  prev.setUTCDate(prev.getUTCDate() - 1);
+  await page.fill('#expo-date', prev.toISOString().slice(0, 10));
+  // someone else is changing the Review Event (a booking in progress holds its lock) while staff save
+  const hold = request.post(E2E + 'rev-hold/' + REV.id + '?secs=13');
+  await page.waitForTimeout(1000);
+  await submit(page, page.getByRole('button', { name: 'Save details' }));
+  await expect(page.locator('.notice-warning')).toContainText('couldn’t move with it yet');
+  expect((await (await hold).json()).held).toBe(true);
+  const pub = await (await request.get(REST + 'expo')).json();
+  const flagged = await expoReview(request);
+  expect(flagged).toMatchObject({ id: REV.id, status: 'moved' });
+  expect(Number(flagged.new_start)).toBe(pub.start);
+  expect(pub.review).not.toBeNull(); // still listed while it waits
+
+  await page.goto('/wp-admin/admin.php?page=cic-events&tab=reviews&ev=' + REV.id);
+  await expect(page.locator('#rev-alert')).toContainText('The Expo moved');
+  await submit(page, page.locator('#rev-alert button', { hasText: 'Shift every time' }));
+  const now = await expoReview(request);
+  expect(now).toMatchObject({ uid: 'expo-' + PK.id, status: 'active', slug: REV.slug });
+  expect(Number(now.start_ts)).toBe(pub.start);
+  expect(await revCounts(request, now.id)).toMatchObject({ events: 1, sessions: 1 });
+  REV = now;
+});
+
+test("cancelling the sign-up cancels the student's Review Session", async ({ browser, request }) => {
+  await clearMail(request);
+  const stu = await signedIn(browser, 'student');
+  expect((await api(stu, 'GET', 'reviews/' + REV.slug)).body.sessions).toHaveLength(1);
+  expect((await api(stu, 'DELETE', 'expo/attend')).status).toBe(200);
+  expect((await api(stu, 'GET', 'reviews/' + REV.slug)).body.sessions).toHaveLength(0);
+  await flushQueue(request);
+  await waitForMail(request, (x) => x.subject === 'Portfolio review: Ada Student cancelled' && x.to.includes('reviewer@'));
+});
+
+test('cancelling the Expo cancels its review', async ({ page, request }) => {
+  await login(page, 'admin');
+  await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  await page.selectOption('#expo-status', 'cancelled');
+  await submit(page, page.getByRole('button', { name: 'Save details' }));
+  await expect(page.locator('.notice-success')).toContainText('Saved.');
+  expect(await expoReview(request, PK.id)).toMatchObject({ uid: 'expo-' + PK.id, status: 'cancelled' });
+  await expect(page.locator('#expo-review')).toContainText('(cancelled)');
+  expect((await page.goto('/events/portfolio-reviews/' + REV.slug + '/')).status()).toBe(404);
+});
+
+test('adding an Expo Attendee to a draft Expo says to publish it first', async ({ page, request }) => {
+  await seed(request);
+  await request.post(E2E + 'expo-status?id=' + PK.id + '&status=draft');
+  await login(page, 'admin');
+  await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  await page.fill('#expo-attend-email', 'student2@illinois.edu');
+  await submit(page, page.locator('#expo-attend-add button'));
+  await expect(page.locator('.notice-error')).toContainText('Publish the Expo before adding Expo Attendees.');
 });

@@ -236,6 +236,14 @@ cic_email_def(
 		"# Your sign-up is cancelled.\n\nHi {first}, you’re no longer signed up to attend {expo} ({expo_when}). If you added it to your calendar, you can remove it. Changed your mind? Sign up again on the Expo page while sign-up is open.\n\n[See the Expo]({expo_url})"
 	)
 );
+cic_email_def(
+	'expo_attend_moved',
+	cic_expo_attend_def(
+		'Expo moved (to every Expo Attendee)',
+		'Illinois Design Expo: new date or time',
+		"# The Expo has moved.\n\nHi {first}, {expo} is now on {expo_when}, at {venue}. The calendar file attached updates the day in your calendar. You’re still signed up.\n\nIf you can’t come now, cancel your sign-up on the Expo page.\n\n[See the Expo]({expo_url})"
+	)
+);
 
 /**
  * The calendar file for the Expo day, sent to one Expo Attendee. UID expo-<id>@<host>; SEQUENCE is the Expo's
@@ -280,19 +288,30 @@ function cic_expo_ics( array $expo, WP_User $u ): string {
 	return implode( "\r\n", array_map( 'cic_ics_fold', $lines ) ) . "\r\n";
 }
 
-/** Email one Expo Attendee about their sign-up: expo_attend_confirmed (with the calendar file) or expo_attend_cancelled. */
-function cic_expo_attend_mail( string $id, int $expo_id, int $uid ): void {
+/**
+ * Email one Expo Attendee about their sign-up: expo_attend_confirmed or expo_attend_moved (each with the calendar file),
+ * or expo_attend_cancelled. $queue sends it through the mail queue (one email to every Expo Attendee).
+ */
+function cic_expo_attend_mail( string $id, int $expo_id, int $uid, bool $queue = false ): void {
 	$expo = cic_expo_get( $expo_id );
 	$u    = get_userdata( $uid );
 	if ( ! $expo || ! $u || ! is_email( $u->user_email ) ) {
 		return;
 	}
 	$first = trim( (string) get_user_meta( $uid, 'first_name', true ) ) ?: (string) $u->display_name;
-	$args  = 'expo_attend_confirmed' === $id ? [
+	$args  = in_array( $id, [ 'expo_attend_confirmed', 'expo_attend_moved' ], true ) ? [
 		'ical'        => cic_expo_ics( $expo, $u ),
 		'ical_method' => 'REQUEST',
 	] : [];
-	cic_email( $id, $u->user_email, cic_expo_attend_vars( $expo, $first, cic_expo_page_url() ), $args );
+	$send  = $queue ? 'cic_email_queue' : 'cic_email';
+	$send( $id, $u->user_email, cic_expo_attend_vars( $expo, $first, cic_expo_page_url() ), $args );
+}
+
+/** The Expo's day or hours changed: every Expo Attendee gets the new time and an updated calendar file, through the queue. */
+function cic_expo_attend_moved_mail( int $expo_id ): void {
+	foreach ( cic_expo_attendee_ids( $expo_id ) as $uid ) {
+		cic_expo_attend_mail( 'expo_attend_moved', $expo_id, $uid, true );
+	}
 }
 
 /** The Expo page's permalink ('' when the page isn't there). */

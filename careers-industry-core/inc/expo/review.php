@@ -1,7 +1,198 @@
 <?php
 /**
- * Illinois Design Expo: the Expo's Review Event (filled in by a later task).
+ * Illinois Design Expo: the Expo's own portfolio Review Event (ADR 0001, amended 2026-11-18). Staff create it from the
+ * Expo screen; it has the site-made uid expo-<Expo id>, so it is always found by uid, never by its id (which changes when
+ * the Expo's date does). The calendar sync leaves it alone (cic_rev_sync_rows). Moving the Expo is its "event moved"
+ * change and cancelling the Expo its "event cancelled" change, both applied as Session Changes (ADR 0003): this file
+ * decides and asks; cic_rev_change writes the sessions.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+/** PURE. The uid of an Expo's Review Event. */
+function cic_expo_review_uid( int $expo_id ): string {
+	return 'expo-' . $expo_id;
+}
+
+/** PURE. The Expo a Review Event's uid belongs to, or 0 when it isn't an Expo's. */
+function cic_expo_review_expo_id( string $uid ): int {
+	return preg_match( '/^expo-(\d+)$/', strtolower( trim( $uid ) ), $m ) ? (int) $m[1] : 0;
+}
+
+/**
+ * PURE. The words of an Expo's Review Event, from the Expo: its title, place, description and link.
+ *
+ * @param array  $expo The Expo (title, venue, intro).
+ * @param string $url  The Expo page's address.
+ * @return array title, loc, descr, url
+ */
+function cic_expo_review_text( array $expo, string $url ): array {
+	return [
+		'title' => mb_substr( 'Portfolio reviews at ' . trim( (string) ( $expo['title'] ?? '' ) ), 0, 255 ),
+		'loc'   => mb_substr( trim( (string) ( $expo['venue'] ?? '' ) ), 0, 255 ),
+		'descr' => (string) ( $expo['intro'] ?? '' ),
+		'url'   => mb_substr( $url, 0, 500 ),
+	];
+}
+
+/** An Expo's Review Event (the row, settings decoded), found by uid; null when staff haven't created it. */
+function cic_expo_review( int $expo_id ): ?array {
+	global $wpdb;
+	$t  = cic_rev_tables()['events'];
+	$id = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE uid = %s ORDER BY start_ts DESC LIMIT 1", cic_expo_review_uid( $expo_id ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+	return $id ? cic_rev_event( (string) $id ) : null;
+}
+
+/** The Expo's Review Event for the Expo pages ({ url, title }) while it is listed (active, or moved), else null. */
+function cic_expo_review_front( int $expo_id ): ?array {
+	$row = cic_expo_review( $expo_id );
+	if ( ! $row || ! cic_rev_is_listed( $row ) ) {
+		return null;
+	}
+	return [
+		'url'   => cic_rev_url( $row ),
+		'title' => (string) $row['title'],
+	];
+}
+
+/**
+ * Staff create the Expo's Review Event: the Expo's hours, place and intro, with the default settings. It then shows on
+ * Portfolio Reviews like any other, and staff set it up and approve Reviewers there.
+ *
+ * @return array|WP_Error The row; cic_expo_review_exists (409) when there is one already.
+ */
+function cic_expo_review_create( int $expo_id ) {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return new WP_Error( 'cic_expo_forbidden', 'Only staff can do that.', [ 'status' => 403 ] );
+	}
+	$id = cic_expo_locked(
+		$expo_id,
+		function () use ( $expo_id ) {
+			global $wpdb;
+			$expo = cic_expo_get( $expo_id );
+			if ( ! $expo ) {
+				return new WP_Error( 'cic_expo_none', 'No such Expo.', [ 'status' => 404 ] );
+			}
+			if ( cic_expo_review( $expo_id ) ) {
+				return new WP_Error( 'cic_expo_review_exists', 'The Expo already has its portfolio review.', [ 'status' => 409 ] );
+			}
+			if ( 'published' !== $expo['status'] || time() > (int) $expo['end_ts'] ) {
+				return new WP_Error( 'cic_expo_review_closed', 'past' === $expo['status'] || time() > (int) $expo['end_ts'] ? 'This Expo is over.' : 'Publish the Expo before creating its portfolio review.', [ 'status' => 409 ] );
+			}
+			$tz    = cic_ev_tz();
+			$uid   = cic_expo_review_uid( $expo_id );
+			$id    = cic_rev_id( $uid, (int) $expo['start_ts'], $tz );
+			$t     = cic_rev_tables()['events'];
+			$text  = cic_expo_review_text( $expo, cic_expo_page_url() );
+			$taken = (array) $wpdb->get_col( "SELECT slug FROM $t" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+			$now   = current_time( 'mysql', true );
+			$ok    = $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
+				$t,
+				[
+					'id'       => $id,
+					'uid'      => $uid,
+					'slug'     => cic_rev_slug( $text['title'], (int) $expo['start_ts'], $tz, $taken ),
+					'start_ts' => (int) $expo['start_ts'],
+					'end_ts'   => (int) $expo['end_ts'],
+					'allday'   => 0,
+					'status'   => 'active',
+					'settings' => '{}',
+					'zoom'     => '',
+					'created'  => $now,
+					'updated'  => $now,
+				] + $text
+			);
+			return $ok ? $id : new WP_Error( 'cic_expo_db', 'The portfolio review couldn’t be created. Please try again.', [ 'status' => 500 ] );
+		}
+	);
+	if ( is_wp_error( $id ) ) {
+		return $id;
+	}
+	cic_log( 'expo_review', 0, 'Created the Expo’s portfolio review (Expo #' . $expo_id . ')' );
+	cic_ev_site_bust(); // the Reviews page lists it
+	return cic_rev_event( $id );
+}
+
+/**
+ * After staff saved the Expo ($before and $after are its rows): its Review Event follows it. A cancelled Expo cancels it
+ * (event_cancelled); new hours or a new day move it (event_moved), with every Reviewer's times and booked session, and
+ * everyone booked gets an updated invite. Its title, place and description follow the Expo's too. The move is compared
+ * with the Review Event itself, so saving again finishes a move that couldn't be made before.
+ *
+ * @return string '' when all is done; otherwise what staff need to do, for a warning.
+ */
+function cic_expo_review_follow( array $before, array $after ): string {
+	global $wpdb;
+	$row = cic_expo_review( (int) $after['id'] );
+	if ( ! $row || cic_rev_is_cancelled( $row ) ) {
+		return '';
+	}
+	if ( 'cancelled' === $after['status'] ) {
+		return cic_rev_cancel_event( $row['id'] ) ? '' : 'The Expo is cancelled, but its portfolio review couldn’t be cancelled yet: someone else is changing it. Cancel it from Portfolio reviews.';
+	}
+	$start = (int) $after['start_ts'];
+	$end   = (int) $after['end_ts'];
+	$moved = (int) $before['start_ts'] !== $start || (int) $before['end_ts'] !== $end || (int) $row['start_ts'] !== $start || (int) $row['end_ts'] !== $end;
+	$text  = cic_expo_review_text( $after, cic_expo_page_url() );
+	$set   = array_diff_assoc( $text, array_intersect_key( $row, $text ) );
+	if ( $moved ) { // what event_moved asks for (as cic_rev_calendar_apply writes it): the new times, waiting to be applied
+		$set += [
+			'status'    => 'moved',
+			'new_start' => $start,
+			'new_end'   => $end,
+		];
+	}
+	if ( ! $set ) {
+		return '';
+	}
+	$wpdb->update( cic_rev_tables()['events'], $set + [ 'updated' => current_time( 'mysql', true ) ], [ 'id' => $row['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
+	cic_ev_site_bust();
+	if ( ! $moved ) {
+		return '';
+	}
+	$ok = cic_rev_change( 'event_moved', [ 'event' => $row['id'] ] );
+	if ( is_wp_error( $ok ) ) {
+		return 'The Expo’s new date and time are saved, but its portfolio review couldn’t move with it yet (' . $ok->get_error_message() . ') Open it in Portfolio reviews and shift every time to match.';
+	}
+	cic_log( 'rev_shift', 0, $row['title'] . ' moved with the Expo' );
+	return '';
+}
+
+/**
+ * An Expo Attendee cancelled: cancel their booked Review Sessions still to come at the Expo's Review Event, as if they had
+ * cancelled each themselves (student_cancelled: their Reviewer is emailed). One that can't be (it's too late, or the event
+ * is busy) stays booked and is logged.
+ */
+function cic_expo_review_cancel_for( int $expo_id, int $uid ): void {
+	global $wpdb;
+	$row = cic_expo_review( $expo_id );
+	if ( ! $row || cic_rev_is_cancelled( $row ) ) {
+		return;
+	}
+	$t    = cic_rev_tables()['sessions'];
+	$sids = (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM $t WHERE event_id = %s AND student_id = %d AND status = 'booked' AND slot_ts > %d", $row['id'], $uid, time() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+	foreach ( array_map( 'intval', $sids ) as $sid ) {
+		$ok = cic_rev_change( 'student_cancelled', [ 'session' => $sid ] );
+		if ( is_wp_error( $ok ) ) {
+			cic_log( 'expo_review', $uid, 'Review Session #' . $sid . ' stays booked after the Expo sign-up was cancelled: ' . $ok->get_error_message() );
+		}
+	}
+}
+
+/**
+ * A student booked a Review Session (cic_rev_book, after the event's lock): at the Expo's Review Event, that signs them up
+ * to attend the Expo (source 'booking'). Already attending is fine.
+ */
+function cic_expo_review_booked( int $sid, int $student_id, string $event_id ): void {
+	$row     = cic_rev_event( $event_id );
+	$expo_id = $row ? cic_expo_review_expo_id( (string) $row['uid'] ) : 0;
+	if ( ! $expo_id ) {
+		return;
+	}
+	$res = cic_expo_attend( $expo_id, $student_id, 'booking' );
+	if ( is_wp_error( $res ) && 'cic_expo_already' !== $res->get_error_code() ) {
+		cic_log( 'expo_review', $student_id, 'Booked Review Session #' . $sid . ' but wasn’t signed up to attend the Expo: ' . $res->get_error_message() );
+	}
+}
+add_action( 'cic_rev_booked', 'cic_expo_review_booked', 10, 3 );

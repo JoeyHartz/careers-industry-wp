@@ -4,8 +4,9 @@
  * one: its details and deadlines, its Sponsorship Packages, its Table Registrations, which staff confirm or decline, mark
  * invoiced or paid, give a table, and link to a public partner logo, and its Expo Attendees, whom staff can add. Every
  * action is a POST with its own nonce (cic_expo_<action>), reports through cic_flash(), and goes back to the screen it
- * came from. The changes that email anyone send those emails themselves (inc/expo/registrations.php, attendees.php);
- * nothing here sends mail.
+ * came from. The changes that email anyone send those emails themselves (inc/expo/registrations.php, attendees.php,
+ * the Review Sessions' Session Changes); the one email started here is every Expo Attendee's "new date or time" when
+ * staff save new hours or a new day (cic_expo_attend_moved_mail).
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -277,11 +278,16 @@ function cic_expo_do_save( int $expo_id, array $in ): array {
 	if ( is_wp_error( $res ) ) {
 		return [ false, cic_expo_error_text( $res ) ];
 	}
+	$now  = cic_expo_get( $expo_id );
+	$warn = cic_expo_review_follow( $was, $now ); // its Review Event follows a new day, new hours or a cancellation
+	if ( 'published' === $now['status'] && ( $now['start_ts'] !== $was['start_ts'] || $now['end_ts'] !== $was['end_ts'] ) ) {
+		cic_expo_attend_moved_mail( $expo_id );
+	}
 	$close  = (int) $row['settings']['reg_close'];
 	$signup = (int) $row['settings']['signup_close'];
 	$moved  = cic_expo_close_ts( $was ) !== $close ? ' Table registration now closes ' . wp_date( 'D, M j', $close, cic_ev_tz() ) . ' at 11:59 pm.' : '';
 	$moved .= cic_expo_signup_close_ts( $was ) !== $signup ? ' Attendee sign-up now closes ' . wp_date( 'D, M j', $signup, cic_ev_tz() ) . ' at 11:59 pm.' : '';
-	return [ true, 'Saved.' . $moved ];
+	return '' !== $warn ? [ 'warning', 'Saved.' . $moved . ' ' . $warn ] : [ true, 'Saved.' . $moved ];
 }
 
 /** Set an Expo marked past back to published, while its day hasn't ended. Returns [ ok, message ]. */
@@ -475,13 +481,27 @@ function cic_expo_do_attend_add( int $expo_id, string $email ): array {
 		return [ true, 'Added ' . $name . ' as an Expo Attendee. They were emailed.' ];
 	}
 	$code = substr( $row->get_error_code(), strlen( 'cic_expo_' ) );
+	$expo = cic_expo_get( $expo_id );
+	if ( 'over' === $code && $expo && in_array( $expo['status'], [ 'draft', 'cancelled' ], true ) ) {
+		return [ false, 'Publish the Expo before adding Expo Attendees.' ];
+	}
 	$msgs = [
+		'signin'       => 'That account can’t sign up for the Expo.',
 		'not_attendee' => $name . ' can’t be an Expo Attendee: only students, faculty and alumni can attend.',
 		'inactive'     => $name . '’s account is waiting for approval. Approve it first.',
 		'already'      => $name . ' is already an Expo Attendee.',
 		'over'         => CIC_EXPO_OVER,
 	];
 	return [ false, $msgs[ $code ] ?? $row->get_error_message() ];
+}
+
+/** Create the Expo's portfolio Review Event. Returns [ ok, message ]. */
+function cic_expo_do_review_create( int $expo_id ): array {
+	$row = cic_expo_review_create( $expo_id );
+	if ( is_wp_error( $row ) ) {
+		return [ false, $row->get_error_message() ];
+	}
+	return [ true, 'Created ' . $row['title'] . '. It’s on Portfolio Reviews now: open it there to approve Reviewers and change its settings.' ];
 }
 
 /** Take staff's POSTs: check the nonce and who is asking, run the action, say what happened and go back to the screen. */
@@ -535,6 +555,9 @@ function cic_expo_admin_actions() {
 			break;
 		case 'attend_add':
 			$res = cic_expo_do_attend_add( $expo, (string) ( $in['email'] ?? '' ) );
+			break;
+		case 'review_create':
+			$res = cic_expo_do_review_create( $expo );
 			break;
 		default:
 			$res = [ false, 'Nothing was done.' ];
@@ -686,9 +709,28 @@ function cic_expo_admin_expo( array $e ) {
 		cic_expo_details_rows( $e );
 		echo '<p><button class="button button-primary">Save details</button></p></form>';
 	}
+	cic_expo_admin_review( $e );
 	cic_expo_admin_packages( $e );
 	cic_expo_admin_regs( $e );
 	cic_expo_admin_attendees( $e );
+}
+
+/** The Expo's portfolio Review Event: a link to it on Portfolio reviews, or the button that creates it. */
+function cic_expo_admin_review( array $e ) {
+	$row = cic_expo_review( $e['id'] );
+	echo '<h3 style="margin-top:28px">Portfolio review</h3><div id="expo-review">';
+	if ( $row ) {
+		$state = cic_rev_is_cancelled( $row ) ? ' (cancelled)' : ( cic_rev_is_listed( $row ) ? '' : ' (' . $row['status'] . ')' );
+		echo '<p>Portfolio review: <a href="' . esc_url( cic_rev_admin_url( $row['id'] ) ) . '">' . esc_html( $row['title'] ) . '</a>' . esc_html( $state ) . '</p>';
+		echo '<p class="description" style="max-width:820px">It moves with the Expo’s date and hours and is cancelled with it. Students who book a review there are signed up to attend.</p>';
+	} elseif ( ! cic_expo_is_over( $e ) ) {
+		cic_expo_form( 'review_create', $e['id'], [], '', 'expo-review-create' );
+		echo '<p>Portfolio review: not set up — <button class="button">Create the Expo’s portfolio review</button></p></form>';
+		echo '<p class="description" style="max-width:820px">A Review Event at the Expo’s hours and venue, listed on Portfolio Reviews. Students who book a review there are signed up to attend.</p>';
+	} else {
+		echo '<p>Portfolio review: none.</p>';
+	}
+	echo '</div>';
 }
 
 /** The Sponsorship Packages table: each row its own form, then a row to add one. */

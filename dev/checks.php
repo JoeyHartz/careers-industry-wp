@@ -774,5 +774,17 @@ check( 'expo mail: a paid package mentions the invoice', $mv['invoice'] === 'Weâ
 check( 'expo mail: a free package mentions no invoice', cic_expo_mail_vars( [ 'package' => [ 'name' => 'Friend', 'price' => 0 ] ], [ 'title' => 'X', 'start_ts' => 0 ], 'A', 'B', '' )['invoice'] === '' );
 check( 'expo mail: $0 is No charge', cic_expo_mail_vars( [ 'package' => [ 'name' => 'Friend', 'price' => 0 ] ], [ 'title' => 'X', 'start_ts' => 0 ], 'A', 'B', '' )['price'] === 'No charge' );
 
+/* The Expo's own Review Event: never compared with the calendar feed, found by its uid. */
+lift( "$core/reviews/events.php", 'cic_rev_sync_rows' );
+$sr = cic_rev_sync_rows( [ [ 'id' => 'a', 'uid' => 'expo-3' ], [ 'id' => 'b', 'uid' => 'abc@x' ], [ 'id' => 'c', 'uid' => ' EXPO-12 ' ], [ 'id' => 'd', 'uid' => 'k-expo-3' ] ] );
+check( 'sync rows: the Expo\'s Review Events are dropped, Webtools ones kept', array_column( $sr, 'id' ) === [ 'b', 'd' ] );
+foreach ( [ 'cic_expo_review_uid', 'cic_expo_review_expo_id', 'cic_expo_review_text' ] as $f ) lift( "$core/expo/review.php", $f );
+check( 'expo review uid', cic_expo_review_uid( 7 ) === 'expo-7' );
+check( 'expo review uid round trip', cic_expo_review_expo_id( cic_expo_review_uid( 42 ) ) === 42 );
+check( 'expo review: a Webtools uid is no Expo', cic_expo_review_expo_id( 'abc@x' ) === 0 && cic_expo_review_expo_id( 'expo-3@x' ) === 0 && cic_expo_review_expo_id( 'expo-' ) === 0 );
+$rt = cic_expo_review_text( [ 'title' => 'Illinois Design Expo 2027', 'venue' => 'Krannert Center', 'intro' => 'Meet the designers.' ], 'https://example.com/events/illinois-design-expo/' );
+check( 'expo review text', $rt === [ 'title' => 'Portfolio reviews at Illinois Design Expo 2027', 'loc' => 'Krannert Center', 'descr' => 'Meet the designers.', 'url' => 'https://example.com/events/illinois-design-expo/' ] );
+check( 'expo review: its id is the uid and the Expo\'s day', cic_rev_id( cic_expo_review_uid( 3 ), $t0, $tz ) === md5( 'expo-3|' . wp_date( 'Y-m-d', $t0, $tz ) ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
