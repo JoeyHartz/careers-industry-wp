@@ -87,13 +87,13 @@ add_action(
 					if ( ! $expo ) {
 						return new WP_Error( 'cic_expo_none', 'There’s no Expo right now.', [ 'status' => 404 ] );
 					}
-					$uid           = get_current_user_id();
-					$oid           = cic_user_org( $uid );
-					$can           = cic_expo_can( $uid, $oid, $expo );
-					$mine          = in_array( $can, [ '', 'closed' ], true ); // an active partner with an organization: they may see its registration
-					$reg           = $mine ? cic_expo_reg_for_org( $expo['id'], $oid ) : null;
-					$table         = current_user_can( 'manage_options' ) || ( $reg && 'confirmed' === $reg['status'] );
-					$out           = [
+					$uid             = get_current_user_id();
+					$oid             = cic_user_org( $uid );
+					$can             = cic_expo_can( $uid, $oid, $expo );
+					$mine            = in_array( $can, [ '', 'closed' ], true ); // an active partner with an organization: they may see its registration
+					$reg             = $mine ? cic_expo_reg_for_org( $expo['id'], $oid ) : null;
+					$table           = current_user_can( 'manage_options' ) || ( $reg && 'confirmed' === $reg['status'] );
+					$out             = [
 						'can'            => $can,
 						// the caller's own organization only: its website and logo prefill the form before the first save
 						'org'            => $mine ? [
@@ -105,20 +105,45 @@ add_action(
 						'reg'            => $reg ? cic_expo_reg_front( $reg ) : null,
 						'tables_visible' => $table,
 					];
-					$att           = cic_expo_attendee( $expo['id'], $uid );
-					$att           = cic_expo_rest_attending( $att ?? [ 'status' => '' ] );
-					$out['attend'] = cic_expo_attend_why(
+					$att             = cic_expo_attendee( $expo['id'], $uid );
+					$att             = cic_expo_rest_attending( $att ?? [ 'status' => '' ] );
+					$out['attend']   = cic_expo_attend_why(
 						cic_expo_attend_kind( cic_expo_kind( $uid ), (string) cic_user_status( $uid ) ),
 						$att['attending'],
 						'published' === $expo['status'] && time() <= $expo['end_ts'],
 						time(),
 						cic_expo_signup_close_ts( $expo )
 					);
-					$out          += $att;
+					$out            += $att;
+					$out['students'] = cic_expo_students_viewer( $uid, $expo['id'] );
 					if ( $table ) { // the Exhibitors' table labels, for people taking part (never in the public data): org name => label
 						$out['tables'] = (object) array_column( cic_expo_exhibitors( $expo['id'], true ), 'tbl', 'org' );
 					}
 					return cic_expo_private( $out );
+				},
+			]
+		);
+
+		register_rest_route(
+			'ci/v1',
+			'/expo/attendees',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => 'cic_expo_rest_signed_in',
+				'callback'            => function () {
+					$expo = cic_expo_current();
+					if ( ! $expo ) {
+						return new WP_Error( 'cic_expo_none', 'There’s no Expo right now.', [ 'status' => 404 ] );
+					}
+					$code = cic_expo_students_viewer( get_current_user_id(), $expo['id'] );
+					if ( '' !== $code ) {
+						$data = [ 'status' => 403 ];
+						if ( 'cic_expo_dir_terms' === $code ) {
+							$data['terms_url'] = cic_account_url() . '#students';
+						}
+						return new WP_Error( $code, cic_expo_students_message( $code ), $data );
+					}
+					return cic_expo_private( [ 'students' => cic_expo_students( $expo['id'] ) ] );
 				},
 			]
 		);

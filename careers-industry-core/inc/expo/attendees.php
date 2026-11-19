@@ -181,3 +181,51 @@ function cic_expo_attend_counts( int $expo_id ): array {
 	}
 	return $out;
 }
+
+/** What stops this person seeing the attending students: '' (may see) or a cic_expo_dir_* code. Calls the directory's own rules. */
+function cic_expo_students_viewer( int $uid, int $expo_id ): string {
+	if ( ! $uid ) {
+		return 'cic_expo_dir_signin';
+	}
+	if ( ! user_can( $uid, 'manage_options' ) ) {
+		$expo = cic_expo_get( $expo_id );
+		$oid  = cic_user_org( $uid );
+		$reg  = $expo && $oid && in_array( cic_expo_can( $uid, $oid, $expo ), [ '', 'closed' ], true ) ? cic_expo_reg_for_org( $expo_id, $oid ) : null;
+		$att  = cic_expo_attendee( $expo_id, $uid );
+		$yes  = ( $reg && 'confirmed' === $reg['status'] )
+			|| ( $att && 'attending' === $att['status'] && in_array( $att['kind'], [ 'faculty', 'alumni' ], true ) && 'approved' === cic_user_status( $uid ) );
+		if ( ! $yes ) {
+			return 'cic_expo_dir_not_yours';
+		}
+	}
+	if ( ! cic_dir_viewer( $uid, false ) ) {
+		return 'cic_expo_dir_perm';
+	}
+	return cic_dir_viewer( $uid ) ? '' : 'cic_expo_dir_terms';
+}
+
+/** The words for a cic_expo_students_viewer() code. */
+function cic_expo_students_message( string $code ): string {
+	return [
+		'cic_expo_dir_signin'    => 'Sign in first.',
+		'cic_expo_dir_not_yours' => 'Attending students are shown to confirmed Exhibitors and to faculty and alumni who are attending.',
+		'cic_expo_dir_perm'      => 'Your account can’t see student profiles. Ask Industry Relations.',
+		'cic_expo_dir_terms'     => 'Agree to the student information terms first.',
+	][ $code ] ?? '';
+}
+
+/** Cards for the attending students who share something, by name. Never counts or hints at those who share nothing. */
+function cic_expo_students( int $expo_id ): array {
+	$ids = cic_expo_attendee_ids( $expo_id, 'student' );
+	if ( $ids ) {
+		cache_users( $ids );
+	}
+	$out = [];
+	foreach ( $ids as $sid ) {
+		if ( cic_student_shares( $sid ) ) {
+			$out[] = cic_dir_card( $sid );
+		}
+	}
+	usort( $out, fn( $a, $b ) => strcasecmp( $a['name'], $b['name'] ) );
+	return $out;
+}

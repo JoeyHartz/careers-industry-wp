@@ -369,6 +369,94 @@ test('cancelling the Expo cancels its review', async ({ page, request }) => {
   expect((await page.goto('/events/portfolio-reviews/' + REV.slug + '/')).status()).toBe(404);
 });
 
+// ---- Attending students, shown to Exhibitors and to attending faculty and alumni ----
+
+test.describe('attending students', () => {
+  let ada = 0;
+  const terms = (request, login, on) => request.post(E2E + 'dir-terms?login=' + login + '&on=' + on);
+  const shares = (page, items) => api(page, 'POST', 'me/share', { items });
+
+  test.beforeAll(async ({ browser, request }) => {
+    await seed(request);
+    for (const who of ['employer2', 'employer3', 'employer4', 'faculty2', 'alum2']) await terms(request, who, 0);
+    await terms(request, 'employer2', 1);
+    await terms(request, 'faculty2', 1);
+    // Ada shares her profile, Sam shares nothing, Sue isn't attending
+    expect((await shares(await signedIn(browser, 'student'), ['profile'])).status).toBe(200);
+    expect((await shares(await signedIn(browser, 'student2'), [])).status).toBe(200);
+    expect((await shares(await signedIn(browser, 'student3'), ['profile'])).status).toBe(200);
+    for (const who of ['student', 'student2', 'faculty2', 'alum2']) {
+      expect((await api(await signedIn(browser, who), 'POST', 'expo/attend')).status).toBe(201);
+    }
+    // Acme (employer2, employer3) is confirmed; Beta (employer4) is pending
+    const reg = async (who, email) => (await api(await signedIn(browser, who), 'POST', 'expo/registration', { package_id: PK.table, looking: 'UX interns', reps: [{ name: 'Emma Ployer', email }] }));
+    const acme = await reg('employer2', 'employer2@acme-e2e.example');
+    expect(acme.status).toBe(201);
+    expect((await reg('employer4', 'employer4@beta-e2e.example')).status).toBe(201);
+    expect((await request.post(E2E + 'expo-act?rid=' + acme.body.reg.id + '&action=confirm')).ok()).toBeTruthy();
+  });
+
+  test('a confirmed Exhibitor who agreed to the terms sees only attending students who share', async ({ browser }) => {
+    const p = await signedIn(browser, 'employer2');
+    expect((await api(p, 'GET', 'expo/me')).body.students).toBe('');
+    const r = await api(p, 'GET', 'expo/attendees');
+    expect(r.status).toBe(200);
+    expect(r.cache).toContain('no-store');
+    expect(r.body.students.map((c) => c.name)).toEqual(['Ada Student']);
+    expect(r.body.students[0].shares).toEqual(['profile']);
+    expect(JSON.stringify(r.body)).not.toMatch(/Sam student2|Sue|count|total/i);
+    ada = r.body.students[0].id;
+  });
+
+  test('a pending registration, no terms, and students are turned away', async ({ browser }) => {
+    const pending = await signedIn(browser, 'employer4');
+    expect((await api(pending, 'GET', 'expo/me')).body.students).toBe('cic_expo_dir_not_yours');
+    const a = await api(pending, 'GET', 'expo/attendees');
+    expect(a.status).toBe(403);
+    expect(a.body.code).toBe('cic_expo_dir_not_yours');
+    expect(a.body.message).toBe('Attending students are shown to confirmed Exhibitors and to faculty and alumni who are attending.');
+
+    const noTerms = await signedIn(browser, 'employer3'); // Acme's other member, who hasn't agreed
+    expect((await api(noTerms, 'GET', 'expo/me')).body.students).toBe('cic_expo_dir_terms');
+    const t = await api(noTerms, 'GET', 'expo/attendees');
+    expect(t.status).toBe(403);
+    expect(t.body.code).toBe('cic_expo_dir_terms');
+    expect(t.body.message).toBe('Agree to the student information terms first.');
+    expect(t.body.data.terms_url).toMatch(/#students$/);
+
+    const stu = await signedIn(browser, 'student');
+    expect((await api(stu, 'GET', 'expo/me')).body.students).toBe('cic_expo_dir_not_yours');
+    expect((await api(stu, 'GET', 'expo/attendees')).status).toBe(403);
+  });
+
+  test('attending faculty see students; attending alumni need the terms; staff see them', async ({ browser, request }) => {
+    const fac = await api(await signedIn(browser, 'faculty2'), 'GET', 'expo/attendees');
+    expect(fac.status).toBe(200);
+    expect(fac.body.students.map((c) => c.name)).toEqual(['Ada Student']);
+    // an alum has the directory permission but hasn't agreed to the terms
+    const alum = await api(await signedIn(browser, 'alum2'), 'GET', 'expo/attendees');
+    expect(alum.status).toBe(403);
+    expect(alum.body.code).toBe('cic_expo_dir_terms');
+    const staff = await api(await signedIn(browser, 'admin'), 'GET', 'expo/attendees');
+    expect(staff.status).toBe(200);
+    expect(staff.body.students.map((c) => c.name)).toEqual(['Ada Student']);
+    // faculty who cancel their sign-up lose it
+    const f = await signedIn(browser, 'faculty2');
+    expect((await api(f, 'DELETE', 'expo/attend')).status).toBe(200);
+    expect((await api(f, 'GET', 'expo/attendees')).body.code).toBe('cic_expo_dir_not_yours');
+  });
+
+  test('opening a profile is logged as Student profile viewed', async ({ browser }) => {
+    const p = await signedIn(browser, 'employer2');
+    const r = await api(p, 'GET', 'directory/' + ada);
+    expect(r.status).toBe(200);
+    expect(r.body.name).toBe('Ada Student');
+    const admin = await signedIn(browser, 'admin');
+    await admin.goto('/wp-admin/admin.php?page=cic-accounts&user=' + ada);
+    await expect(admin.locator('table', { hasText: 'Student profile viewed' }).first()).toContainText('Viewed by');
+  });
+});
+
 test('adding an Expo Attendee to a draft Expo says to publish it first', async ({ page, request }) => {
   await seed(request);
   await request.post(E2E + 'expo-status?id=' + PK.id + '&status=draft');

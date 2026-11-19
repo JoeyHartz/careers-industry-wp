@@ -889,6 +889,27 @@ add_action(
 				},
 			]
 		);
+		// Agree to the student information terms, or take that away: ?login=<login>&on=1|0
+		register_rest_route(
+			'ci-e2e/v1',
+			'/dir-terms',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$u = get_user_by( 'login', (string) $r['login'] );
+					if ( ! $u ) {
+						return new WP_Error( 'e2e_no_user', 'No such user.', [ 'status' => 404 ] );
+					}
+					if ( (int) $r['on'] ) {
+						update_user_meta( $u->ID, 'cic_student_terms', CIC_STUDENT_TERMS_VERSION );
+					} else {
+						delete_user_meta( $u->ID, 'cic_student_terms' );
+					}
+					return new WP_REST_Response( [ 'agreed' => cic_student_terms_ok( $u->ID ) ] );
+				},
+			]
+		);
 		// A staff action on a Table Registration (until the Expo admin screens exist): ?rid=<id>&action=<action>&note=<text>
 		register_rest_route(
 			'ci-e2e/v1',
