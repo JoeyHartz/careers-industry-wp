@@ -19,6 +19,35 @@ function ci_b_img( $alt, $caption = '', $style = '' ) {
 	$cap = $caption !== '' ? '<figcaption class="wp-element-caption">' . $caption . '</figcaption>' : '';
 	return '<!-- wp:image' . ci_b_attrs( $a ) . " -->\n<figure class=\"" . ci_b_cls( 'wp-block-image', 'size-large', $style ? 'is-style-' . $style : '' ) . '"><img src="' . esc_url( get_theme_file_uri( 'assets/patterns/placeholder.svg' ) ) . '" alt="' . esc_attr( $alt ) . '"/>' . $cap . "</figure>\n<!-- /wp:image -->";
 }
+/** A gallery of placeholder images (patterns.py gallery()): $alts, one per photo; $style e.g. 'strip' or 'mosaic'. */
+function ci_b_gallery( $alts, $style ) {
+	$src = esc_url( get_theme_file_uri( 'assets/patterns/placeholder.svg' ) );
+	$n   = '';
+	foreach ( (array) $alts as $alt ) {
+		$n .= "<!-- wp:image {\"sizeSlug\":\"large\",\"linkDestination\":\"none\"} -->\n<figure class=\"wp-block-image size-large\"><img src=\"$src\" alt=\"" . esc_attr( $alt ) . "\"/></figure>\n<!-- /wp:image -->";
+	}
+	return '<!-- wp:gallery' . ci_b_attrs(
+		[
+			'linkTo'    => 'none',
+			'className' => 'is-style-' . $style,
+		]
+	) . " -->\n<figure class=\"wp-block-gallery has-nested-images columns-default is-cropped is-style-$style\">" . $n . "</figure>\n<!-- /wp:gallery -->";
+}
+/** A full-width Cover over the placeholder photo (patterns.py cover()): $inner blocks, $style e.g. 'photo-hero'. */
+function ci_b_cover( $inner, $style = '', $dim = 70 ) {
+	$src = esc_url( get_theme_file_uri( 'assets/patterns/placeholder.svg' ) );
+	$a   = [
+		'url'      => $src,
+		'dimRatio' => $dim,
+		'align'    => 'full',
+	];
+	if ( $style ) {
+		$a['className'] = 'is-style-' . $style;
+	}
+	$a['layout'] = [ 'type' => 'constrained' ];
+	return '<!-- wp:cover' . ci_b_attrs( $a ) . " -->\n<div class=\"" . ci_b_cls( 'wp-block-cover', 'alignfull', $style ? 'is-style-' . $style : '' ) . "\"><span aria-hidden=\"true\" class=\"wp-block-cover__background has-background-dim-$dim has-background-dim\"></span>"
+		. "<img class=\"wp-block-cover__image-background\" alt=\"\" src=\"$src\" data-object-fit=\"cover\"/><div class=\"wp-block-cover__inner-container\">" . implode( "\n\n", array_filter( (array) $inner ) ) . "</div></div>\n<!-- /wp:cover -->";
+}
 /** Project cards (the sponsored studios' example projects): a placeholder image, the project and its studio. */
 function ci_conv_projects( $projects ) {
 	$cols = [];
@@ -118,33 +147,22 @@ function ci_conv_drawn_generators() {
 	};
 
 	/* ---- Illinois Design Expo ---- */
+	// the banner (1.43.0): a Photo hero (a placeholder photo under a navy overlay) with its headline, the Expo's date
+	// and countdown and the viewer's status, then the figures
 	$g['expo.banner'] = function ( $w ) {
 		$facts = [];
 		foreach ( (array) $w( 'Illinois Design Expo|At a glance' ) as $f ) {
 			$f       = (array) $f;
 			$facts[] = ci_b_group( [ ci_b_p( ci_conv_h( $f[0] ?? '' ), 'eyebrow' ), ci_b_p( ci_conv_h( $f[1] ?? '' ), 'big-number' ), ci_b_p( ci_conv_h( $f[2] ?? '' ), 'muted' ) ] );
 		}
-		return ci_b_group(
+		return ci_b_cover(
 			[
-				ci_b_group(
-					[
-						ci_b_p( $w( 'Illinois Design Expo|Banner › Eyebrow', 'html' ), 'eyebrow' ),
-						ci_b_h( $w( 'Illinois Design Expo|Banner › Headline', 'html' ), 2, 'display' ),
-						ci_b_group( $facts, 'facts' ),
-					],
-					'card-navy',
-					'wide',
-					null,
-					'',
-					'ci-expo-banner',
-					[ 'ciShapes' => true ]
-				),
+				ci_b_p( $w( 'Illinois Design Expo|Banner › Eyebrow', 'html' ), 'eyebrow' ),
+				ci_b_h( $w( 'Illinois Design Expo|Banner › Headline', 'html' ), 2, 'display' ),
+				ci_b_cols( [ [ ci_b_feature( 'expo.when' ) ], [ ci_b_feature( 'expo.status' ) ] ], '', '', 'ci-expo-hero-live' ),
+				$facts ? ci_b_group( $facts, 'facts' ) : '',
 			],
-			'',
-			'wide',
-			null,
-			'',
-			'ci-expo-banner-wrap'
+			'photo-hero'
 		);
 	};
 	$g['expo.day']    = function ( $w ) {

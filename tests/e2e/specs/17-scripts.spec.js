@@ -11,7 +11,7 @@ const GUIDES = ['resume', 'portfolio']; // the pages that load guides.js
 const PAGES = {
   home: 'home', jobs: 'jobs', credit: 'credit', events: 'events', portfolio: 'portfolio', resume: 'resume', advising: 'advising',
   pathways: 'pathways', partners: 'partners', contact: 'contact', expo: ['expo', 'expo-live'], employers: 'employers', community: 'community',
-  alumni: 'alumni', workshops: 'event-pages', speakers: 'event-pages', exhibitions: 'event-pages', reviews: ['event-pages', 'review-event'], 'field-trips': 'event-pages',
+  alumni: 'alumni', 'expo-exhibitors': ['expo', 'expo-live'], 'expo-partners': ['expo', 'expo-live'], 'expo-students': ['expo', 'expo-live'], 'expo-program': ['expo', 'expo-live'], 'expo-my': ['expo', 'expo-live'], workshops: 'event-pages', speakers: 'event-pages', exhibitions: 'event-pages', reviews: ['event-pages', 'review-event'], 'field-trips': 'event-pages',
 };
 
 test('each page loads only its own section file, and draws every section', async ({ page, request }) => {
@@ -94,6 +94,9 @@ test('the editor has every section', async ({ page }) => {
   const n = await page.evaluate(() => (wp.blocks.getBlockVariations('ci/section') || []).length);
   expect(n).toBeGreaterThanOrEqual(60);
   expect(await page.locator('script[src*="/assets/js/sections/"]').count()).toBe(17);
+  // the Expo Survey and the opt-out (1.45.0) are features in the inserter, drawn by expo-live.js (no new section file)
+  const feats = await page.evaluate(() => (wp.blocks.getBlockVariations('ci/section') || []).filter((v) => /^feature-expo\.(survey|optout)$/.test(v.name)).map((v) => [v.name, v.title]));
+  expect(feats).toEqual([['feature-expo.survey', 'Expo Survey'], ['feature-expo.optout', 'Expo invitations']]);
   // the portfolio layout editor's art picker: the same kinds as before, and each draws
   await page.waitForFunction(() => window.CI_ED_API && window.CI_ED_API.META);
   const art = await page.evaluate(() => { const M = window.CI_ED_API.META; return { kinds: M.artKinds(), svg: M.art('shapes', 0) }; });

@@ -80,17 +80,17 @@ test('the privacy guide has the plugin’s summary, and deleting the plugin keep
   await expect(page.getByLabel('Also delete all of its data')).not.toBeChecked();
 
   // off: uninstalling leaves every table in place
-  expect((await run(request, 'uninstall-off')).tables).toBe(14);
+  expect((await run(request, 'uninstall-off')).tables).toBe(24);
   // what turning it on would remove (not run on the shared test site)
   const dry = await run(request, 'uninstall-dry');
-  expect(dry.tables.map((t) => t.replace(/^.*?cic_/, 'cic_')).sort()).toEqual(['cic_consent', 'cic_expo_expos', 'cic_expo_packages', 'cic_expo_regs', 'cic_expo_reps', 'cic_invites', 'cic_log', 'cic_mailq', 'cic_rev_answers', 'cic_rev_events', 'cic_rev_reviewers', 'cic_rev_sessions', 'cic_rev_waitlist', 'cic_signups']);
+  expect(dry.tables.map((t) => t.replace(/^.*?cic_/, 'cic_')).sort()).toEqual(['cic_consent', 'cic_expo_answers', 'cic_expo_attendees', 'cic_expo_choices', 'cic_expo_entries', 'cic_expo_expos', 'cic_expo_items', 'cic_expo_packages', 'cic_expo_people', 'cic_expo_pitches', 'cic_expo_regs', 'cic_expo_reps', 'cic_expo_returns', 'cic_expo_spaces', 'cic_expo_surveys', 'cic_invites', 'cic_log', 'cic_mailq', 'cic_rev_answers', 'cic_rev_events', 'cic_rev_reviewers', 'cic_rev_sessions', 'cic_rev_waitlist', 'cic_signups']);
   expect(dry.post_types).toEqual(expect.arrayContaining(['ci_adv_request', 'ci_inquiry', 'ci_job_sub', 'ci_employer', 'ci_alumni']));
   expect(dry.roles).toEqual(expect.arrayContaining(['ci_student', 'ci_employer', 'ci_alumni']));
   expect(dry.posts).toBeGreaterThan(0);
   expect(dry.options).toBeGreaterThan(5);
   expect(dry.folders.length).toBeGreaterThan(0);
   // and the dry run removed nothing
-  expect((await run(request, 'uninstall-off')).tables).toBe(14);
+  expect((await run(request, 'uninstall-off')).tables).toBe(24);
 });
 
 test('Portfolio review sign-ups are exported and erased by email, with or without an account', async ({ request }) => {
@@ -344,6 +344,27 @@ test.describe('Illinois Design Expo Table Registrations', () => {
     await run(request, 'delete', p.email);
   });
 
+  test('an Expo Attendee is exported, erased, and removed with the account', async ({ request }) => {
+    await request.delete('/wp-json/ci-e2e/v1/limits');
+    const PK = await (await request.post('/wp-json/ci-e2e/v1/expo-seed')).json();
+    const at = async (post, email) => (await request.fetch('/wp-json/ci-e2e/v1/expo-attendee?id=' + PK.id + '&email=' + encodeURIComponent(email), { method: post ? 'POST' : 'GET' })).json();
+    const p = await setup(request);
+    expect((await at(true, p.email)).counts.student).toBe(1);
+    const all = JSON.stringify((await run(request, 'export', p.email))['cic-expo']);
+    expect(all).toContain('Illinois Design Expo');
+    expect(all).toContain('Expo Attendee');
+    expect(all).toContain('attending');
+    const er = await run(request, 'erase', p.email);
+    expect(er['cic-expo'].items_removed).toBe(true);
+    expect(er['cic-expo'].done).toBe(true);
+    expect(await at(false, p.email)).toMatchObject({ rows: 0, counts: { student: 0 } });
+    expect((await run(request, 'export', p.email))['cic-expo']).toHaveLength(0);
+    // deleting the account removes the row too
+    expect((await at(true, p.email)).rows).toBe(1);
+    expect((await run(request, 'delete', p.email)).deleted).toBe(true);
+    expect((await at(false, p.email)).counts.student).toBe(0);
+  });
+
   test('erasing while the Expo is busy changes nothing and asks to run again; deleting the account goes ahead anyway', async ({ browser, request }) => {
     await request.delete('/wp-json/ci-e2e/v1/limits');
     const PK = await (await request.post('/wp-json/ci-e2e/v1/expo-seed')).json();
@@ -367,5 +388,69 @@ test.describe('Illinois Design Expo Table Registrations', () => {
     expect((await run(request, 'delete', p.email)).deleted).toBe(true);
     expect((await run(request, 'export', p.email))['cic-expo']).toHaveLength(0);
     await hold;
+  });
+  test('Program Pitches, Program roles and choices are exported and erased; a Workshop Place goes to the waitlist, and a Panel left empty alerts staff', async ({ request }) => {
+    await request.delete('/wp-json/ci-e2e/v1/limits');
+    await request.post('/wp-json/ci-e2e/v1/expo-seed');
+    await clearMail(request);
+    const p = await setup(request);
+    const made = await (await request.post('/wp-json/ci-e2e/v1/expo-priv-seed?uid=' + p.uid + '&waiting=student2')).json();
+    expect(made).toMatchObject({ place: 'place', waits: 'waitlist' });
+    const st = async () => (await request.get('/wp-json/ci-e2e/v1/expo-priv-state?uid=' + p.uid + '&item=' + made.workshop + '&waiting=' + made.waiting + '&foreign=' + made.foreign)).json();
+    expect(await st()).toMatchObject({ pitches: 1, people: 1, choices: 1, waiting: 'waitlist' });
+    expect((await st()).copres).toContain('Other Person');
+    const all = JSON.stringify((await run(request, 'export', p.email))['cic-expo']);
+    for (const s of ['Program Pitch', 'Pitched privately', 'A private description.', 'Second-year students', '60 minutes', 'A projector', 'Cleo Copresenter', 'cleo.co@example.com', 'Shorten the title, please.', 'Staff note', 'Named as a co-presenter on a Program Pitch', 'Someone else’s pitch', 'Program role', 'Privacy panel', 'Panelist', 'Accepted', 'My Expo choice', 'Privacy workshop', 'Workshop Place']) expect(all, s).toContain(s);
+    const er = await run(request, 'erase', p.email);
+    expect(er['cic-expo'].items_removed).toBe(true);
+    expect(er['cic-expo'].done).toBe(true);
+    expect(await st()).toMatchObject({ pitches: 0, people: 0, choices: 0, waiting: 'place' });
+    const left = JSON.parse((await st()).copres); // the pitch stays; only their entry goes
+    expect(left).toEqual([{ name: 'Other Person', email: 'other.person@example.com' }]);
+    const ex = JSON.stringify((await run(request, 'export', p.email))['cic-expo']);
+    for (const s of ['Program Pitch', 'Program role', 'My Expo choice', 'co-presenter']) expect(ex, s).not.toContain(s);
+    await runCron(request, 'cic_acct_mailq');
+    await waitForMail(request, (x) => /a place opened up in Privacy workshop/.test(x.subject));
+    await waitForMail(request, (x) => /Privacy panel has no Panelists/.test(x.subject));
+    expect((await mail(request)).filter((x) => /Privacy panel has no Panelists/.test(x.subject))).toHaveLength(1);
+    await run(request, 'delete', p.email);
+  });
+
+  test('Expo Survey answers, Return Invitations and the opt-out are exported and erased; the opt-out is kept and another person\u2019s rows stay', async ({ request }) => {
+    await request.delete('/wp-json/ci-e2e/v1/limits');
+    await request.post('/wp-json/ci-e2e/v1/expo-seed');
+    const p = await setup(request);
+    const made = await (await request.post('/wp-json/ci-e2e/v1/expo-priv-seed?uid=' + p.uid + '&waiting=student2')).json();
+    const st = async () => (await request.get('/wp-json/ci-e2e/v1/expo-priv-state?uid=' + p.uid + '&item=' + made.workshop + '&waiting=' + made.waiting)).json();
+    expect(await st()).toMatchObject({ surveys: 1, answers: 2, returns: 1, others: 4, optout: 1700000000 });
+    expect((await st()).results).toContain(p.email.toLowerCase());
+    const ex = (await run(request, 'export', p.email))['cic-expo'];
+    const all = JSON.stringify(ex);
+    for (const s of ['Expo Survey', 'How was the day?', 'Loved the quiet corners', 'Rating of Privacy workshop', 'Return Invitation', 'Don\u2019t invite me to future Expos', 'yes, since 2023-11-1']) expect(all, s).toContain(s);
+    expect(ex.map((x) => x.item_id).filter((i) => /^cic-expo-(survey|return|optout)/.test(i)).length).toBe(3);
+    // Sent and Answered are in the site's zone (Chicago), to the minute, as the opt-out's date is: not raw UTC
+    const chicago = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    const nearNow = [-1, 0, 1].map((m) => chicago.format(new Date(Date.now() + m * 60000)));
+    const times = ex.filter((x) => /^cic-expo-(survey|return)-/.test(x.item_id)).flatMap((x) => x.data.filter((d) => ['Sent', 'Answered'].includes(d.name)).map((d) => d.value));
+    expect(times).toHaveLength(3);
+    for (const t of times) expect(nearNow, t).toContain(t);
+    const er = await run(request, 'erase', p.email);
+    expect(er['cic-expo'].done).toBe(true);
+    expect(await st()).toMatchObject({ surveys: 0, answers: 0, returns: 0, others: 4, optout: 1700000000 }); // the wish outlives the data
+    expect((await st()).results).not.toContain(p.email.toLowerCase());
+    const after = JSON.stringify((await run(request, 'export', p.email))['cic-expo']);
+    for (const s of ['Expo Survey', 'Return Invitation']) expect(after, s).not.toContain(s);
+    expect(after).toContain('cic-expo-optout'); // still exported
+    await run(request, 'delete', p.email);
+  });
+
+  test('deleting the account removes the same, and promotes the waitlist', async ({ request }) => {
+    await request.delete('/wp-json/ci-e2e/v1/limits');
+    await request.post('/wp-json/ci-e2e/v1/expo-seed');
+    const p = await setup(request);
+    const made = await (await request.post('/wp-json/ci-e2e/v1/expo-priv-seed?uid=' + p.uid + '&waiting=student2')).json();
+    expect((await run(request, 'delete', p.email)).deleted).toBe(true);
+    const s = await (await request.get('/wp-json/ci-e2e/v1/expo-priv-state?uid=' + p.uid + '&item=' + made.workshop + '&waiting=' + made.waiting)).json();
+    expect(s).toMatchObject({ pitches: 0, people: 0, choices: 0, waiting: 'place' });
   });
 });

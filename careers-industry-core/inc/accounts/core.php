@@ -360,6 +360,7 @@ function cic_log_label( $action ) {
 		'details_changed'     => 'Details changed by an Administrator',
 		'agreed'              => 'Agreed to the privacy notice and terms',
 		'sharing'             => 'Sharing changed',
+		'expo_optout'         => 'Expo invitations changed',
 		'file_uploaded'       => 'File uploaded',
 		'file_removed'        => 'File removed',
 		'file_viewed'         => 'File opened',
@@ -534,6 +535,17 @@ function cic_acct_delete_user_data( $uid ) {
 		}
 	}
 	$wpdb->delete( $t['consent'], [ 'user_id' => $uid ] );
+	if ( function_exists( 'cic_expo_tables' ) ) { // Expo Attendee rows (the privacy eraser takes them under each Expo's lock first)
+		$wpdb->delete( cic_expo_tables()['attendees'], [ 'user_id' => $uid ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		if ( function_exists( 'cic_expo_erase_person' ) ) { // Program Pitches, Program roles and choices; Workshop Places go to the waitlists
+			$u = get_userdata( $uid );
+			cic_expo_erase_person( $u ? (string) $u->user_email : '', (int) $uid, true );
+		}
+		if ( function_exists( 'cic_expo_erase_after' ) ) { // Expo Survey answers and Return Invitations
+			$u = get_userdata( $uid );
+			cic_expo_erase_after( $u ? (string) $u->user_email : '', (int) $uid, true );
+		}
+	}
 }
 add_action(
 	'delete_user',

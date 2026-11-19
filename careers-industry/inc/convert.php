@@ -216,17 +216,20 @@ function ci_conv_page( $post ) {
 	$home_n = 0;
 	$gens   = ci_conv_generators();
 	$out    = [];
+	$from   = []; // the section each part of $out came from ('' for other blocks; 'expo.when*' for a feature)
 	$done   = [];
 	$kept   = [];
 	foreach ( parse_blocks( (string) $post->post_content ) as $b ) {
 		if ( 'ci/section' !== ( $b['blockName'] ?? '' ) ) {
 			if ( trim( serialize_block( $b ) ) !== '' ) {
-				$out[] = serialize_block( $b );
+				$out[]  = serialize_block( $b );
+				$from[] = '';
 			}
 			continue;
 		}
 		if ( ! empty( $b['attrs']['c'] ) ) { // a feature (only a live part) is already as it should be
-			$out[] = serialize_block( $b );
+			$out[]  = serialize_block( $b );
+			$from[] = (string) ( $b['attrs']['s'] ?? '' ) . '*';
 			continue;
 		}
 		$s   = (string) ( $b['attrs']['s'] ?? 'any.text' );
@@ -236,15 +239,16 @@ function ci_conv_page( $post ) {
 		} elseif ( in_array( $s, CI_CONV_HN, true ) ) {
 			$num = str_pad( (string) ( ++$home_n ), 2, '0', STR_PAD_LEFT );
 		}
-		$t    = ci_clean_t( $b['attrs']['t'] ?? [] );
-		$wb   = function ( $k, $as = '' ) use ( $w, $t ) {
+		$t      = ci_clean_t( $b['attrs']['t'] ?? [] );
+		$wb     = function ( $k, $as = '' ) use ( $w, $t ) {
 			if ( array_key_exists( $k, $t ) ) {
 				$v = $t[ $k ];
 				return 'html' === $as ? ci_conv_kses( $v ) : ( 'text' === $as ? ci_conv_e( $v ) : $v );
 			}
 			return $w( $k, $as );
 		};
-		$html = isset( $gens[ $s ] ) && empty( $b['attrs']['h'] ) ? call_user_func( $gens[ $s ], $wb, $num, $post, $b ) : null;
+		$html   = isset( $gens[ $s ] ) && empty( $b['attrs']['h'] ) ? call_user_func( $gens[ $s ], $wb, $num, $post, $b ) : null;
+		$from[] = $s;
 		if ( is_string( $html ) && '' !== $html ) {
 			$out[]  = $html;
 			$done[] = $s;
@@ -255,6 +259,9 @@ function ci_conv_page( $post ) {
 			$out[]  = serialize_block( $b );
 			$kept[] = $s;
 		}
+	}
+	if ( 'expo' === $view && $done && function_exists( 'ci_conv_expo_landing' ) ) {
+		$out = ci_conv_expo_landing( $w, $from, $out ); // the Expo's landing order (1.43.0)
 	}
 	return [
 		'content'   => implode( "\n\n", $out ),

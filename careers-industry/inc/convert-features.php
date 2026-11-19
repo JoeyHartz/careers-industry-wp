@@ -24,6 +24,18 @@ function ci_conv_feature( $b ) {
 	$b['attrs'] = $attrs;
 	return serialize_block( $b );
 }
+/** A feature by its section id, with the original wording: <!-- wp:ci/section {"s":"expo.when","c":true} /--> */
+function ci_b_feature( $s ) {
+	return ci_conv_feature(
+		[
+			'blockName'    => 'ci/section',
+			'attrs'        => [ 's' => (string) $s ],
+			'innerBlocks'  => [],
+			'innerHTML'    => '',
+			'innerContent' => [],
+		]
+	);
+}
 /** A section with a pinned heading whose left side carries more than the heading ($left: blocks after it). */
 function ci_b_split_x( $eyebrow, $heading, $left, $body ) {
 	return ci_b_group( [ ci_b_cols( [ array_merge( [ $eyebrow !== '' ? ci_b_p( $eyebrow, 'eyebrow' ) : '', ci_b_h( $heading, 2, 'aside' ) ], (array) $left ), (array) $body ], 'split', 'wide' ) ], 'section', 'wide' );
@@ -174,6 +186,17 @@ function ci_feature_list() {
 		[ 'expo.packages', 'Sponsorship packages', 'The Expo’s packages, with prices, benefits and what’s left.' ],
 		[ 'expo.register', 'Table registration', 'Partners register a table and see their registration.' ],
 		[ 'expo.exhibitors', 'Exhibitors', 'The organizations with a confirmed table.' ],
+		[ 'expo.status', 'Expo status', 'The viewer’s next step for the Expo, or where they stand.' ],
+		[ 'expo.signup', 'Expo sign-up', 'Students, faculty and alumni sign up to attend, or cancel.' ],
+		[ 'expo.attendees', 'Attending students', 'Attending students who share their information, for confirmed Exhibitors, attending faculty and alumni, and staff.' ],
+		[ 'expo.menu', 'Expo menu', 'Links to the Expo’s pages, with the current one marked.' ],
+		[ 'expo.rep', 'Representative’s table', 'What a Representative’s own link shows: their table and the Expo’s details.' ],
+		[ 'expo.program', 'Program', 'The Expo’s Workshops, Talks and Panels; people taking part see times and add them to My Expo.' ],
+		[ 'expo.my', 'My Expo', 'The viewer’s own day at the Expo, in time order, with a calendar file.' ],
+		[ 'expo.pitch', 'Program Pitch', 'Partners with a table, and alumni, pitch a Workshop or Talk and follow their pitches.' ],
+		[ 'expo.panel', 'Panel invitations', 'A Panelist answers their invitation, from its email link or signed in.' ],
+		[ 'expo.survey', 'Expo Survey', 'The Expo Survey, from its email link; signed in, presenters see how people rated what they presented.' ],
+		[ 'expo.optout', 'Expo invitations', 'From the link in a Return Invitation, people stop invitations to future Expos, or undo that.' ],
 	];
 	foreach ( CI_EVENT_VIEWS as $v => $name ) {
 		$f[] = [ $v . '.next', 'Next event: ' . $name, 'The next ' . strtolower( $name ) . ' date.' ];

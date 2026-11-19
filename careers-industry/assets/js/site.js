@@ -1069,9 +1069,10 @@ window.CI_SITE = function (CI_IN) {
     try {
       var html = renderSection(b);
       m.innerHTML = html;
-      // a feature with nothing to show (no partners yet…) hides the heading around it, as the whole section did
+      // a feature with nothing to show (no partners yet…, or a box drawn hidden until GET /expo/me answers) hides the
+      // heading around it, as the whole section did; the Expo features reveal it when their box fills (expo-live.js)
       var around = b.c && m.closest('.wp-block-group.is-style-section');
-      if (around) around.hidden = !html.trim();
+      if (around) around.hidden = !html.trim() || (m.children.length === 1 && m.firstElementChild.hidden);
     } catch (e) { if (window.console) console.error('[Careers & Industry] section ' + b.s + ':', e); }
     BODY_ONLY = false; NUM_FIX = '';
     if (keep) { SEC_N = keep[0]; HOME_N = keep[1]; }
@@ -1206,11 +1207,64 @@ window.CI_SITE = function (CI_IN) {
       img.insertAdjacentHTML('beforebegin', art(i % 3).replace('class="art"', 'class="art ci-drawn" role="img" aria-label="' + esc(img.getAttribute('alt') || '') + '"'));
       img.hidden = true;
     });
+    // a photo strip scrolls sideways, so the keyboard must be able to reach it
+    $$('.wp-block-gallery.is-style-strip', root).forEach(function (g) { if (!g.hasAttribute('tabindex')) { g.setAttribute('tabindex', '0'); g.setAttribute('role', 'region'); g.setAttribute('aria-label', 'Photos (scrolls sideways)'); } });
     // as on the site's own pages: a section's body fades in, and buttons lean toward the pointer
     $$('.wp-block-columns.is-style-split > .wp-block-column:last-child, .wp-block-columns.is-style-path > .wp-block-column:last-child', root).forEach(function (c) { if (!c.hasAttribute('data-reveal')) c.setAttribute('data-reveal', ''); });
     $$('.wp-block-button__link', root).forEach(function (a) { a.classList.add('magnetic'); });
   }
+  /* ================= "SHOW TO" ON GROUP BLOCKS (1.43.0) =================
+     The server marks each group (data-ci-show, inc/block-styles.php) and blocks.css hides it until this decides: it
+     reveals the groups whose audience matches the viewer (data-ci-show-on) and hides the rest (data-ci-show-off).
+     Page tailoring, not access control. ciShowMatch() mirrors cic_expo_show_match() (careers-industry-core
+     inc/expo/rules.php) exactly; dev/checks.php runs both on one matrix (this one with node). */
+  function ciShowMatch(show, v) {
+    var k = v.kind || '';
+    if (show === '' || (v.signed_in && k === 'admin')) return true;
+    if (show === 'signed-out') return !v.signed_in;
+    if (!v.signed_in || !v.approved) return false;
+    switch (show) {
+      case 'students': return k === 'student';
+      case 'faculty': return k === 'faculty';
+      case 'alumni': return k === 'alumni';
+      case 'partners': return k === 'employer' || k === 'community' || (k === 'alumni' && !!v.alum_employer);
+      case 'exhibitors': return !!v.exhibitor;
+      case 'attendees': return !!v.attending;
+      case 'presenters': return !!v.presenter;
+    }
+    return false;
+  }
+  var expoMeOnce = null;
+  function expoMe() { // the Expo features' shared GET /expo/me when they're on the page, else one request of our own
+    if (typeof SEC_API.expoMe === 'function') return SEC_API.expoMe();
+    if (!expoMeOnce) expoMeOnce = ME && REST && !EDIT ? api('expo/me') : Promise.reject(new Error('no expo/me'));
+    return expoMeOnce;
+  }
+  function ciShow() {
+    var groups = $$('[data-ci-show]:not([data-ci-show-on]):not([data-ci-show-off])');
+    if (!groups.length) return;
+    var k = ME ? ME.kind || '' : '', ok = !!(ME && ME.status === 'approved');
+    var v = { signed_in: !!ME, kind: k, approved: ok, alum_employer: !!(ME && ME.alumEmployer), exhibitor: false, attending: false, presenter: false };
+    var set = function (g, on) { g.removeAttribute(on ? 'data-ci-show-off' : 'data-ci-show-on'); g.setAttribute(on ? 'data-ci-show-on' : 'data-ci-show-off', ''); };
+    // only these need /expo/me, and only for viewers who could match: they stay hidden until it answers (or if it fails)
+    var needs = function (s) {
+      if (!ME || !ok || k === 'admin') return false;
+      if (s === 'exhibitors') return k === 'employer' || k === 'community' || k === 'alumni';
+      if (s === 'attendees') return k === 'student' || k === 'faculty' || k === 'alumni';
+      if (s === 'presenters') return true; // any approved account (not staff) can be named a presenter
+      return false;
+    };
+    var later = groups.filter(function (g) { var s = g.getAttribute('data-ci-show'); if (needs(s)) return true; set(g, ciShowMatch(s, v)); return false; });
+    if (!later.length) return;
+    expoMe().then(function (d) {
+      v.exhibitor = !!(d && d.exhibitor); // the server's one Exhibitor rule (cic_expo_is_exhibitor())
+      v.attending = !!(d && d.attending);
+      v.presenter = !!(d && d.presenter);
+      later.forEach(function (g) { set(g, ciShowMatch(g.getAttribute('data-ci-show'), v)); });
+    }).catch(function () { later.forEach(function (g) { set(g, false); }); });
+  }
   function mount() {
+    ciShow();
     var el = $('#view');
     if (!el) { first = false; return; }
     // a page built from blocks (1.22.0): WordPress drew it; bring its scroll reveals and magnetic buttons to life
@@ -1513,6 +1567,9 @@ window.CI_SITE = function (CI_IN) {
     'expo.head': ['Illinois Design Expo|Page label', 'Illinois Design Expo|Intro'], 'expo.banner': ['Illinois Design Expo|Banner', 'Illinois Design Expo|At a glance'], 'expo.day': ['Illinois Design Expo|How it runs'],
     'expo.students': ['Illinois Design Expo|Students'], 'expo.employers': ['Illinois Design Expo|Employers'], 'expo.posted': ['Illinois Design Expo|Stay posted'],
     'expo.when': ['Illinois Design Expo|Date ›'], 'expo.packages': ['Illinois Design Expo|Packages ›'], 'expo.register': ['Illinois Design Expo|Table registration ›'], 'expo.exhibitors': ['Illinois Design Expo|Exhibitors ›'],
+    'expo.status': ['Illinois Design Expo|Status ›'], 'expo.signup': ['Illinois Design Expo|Sign-up ›'], 'expo.attendees': ['Illinois Design Expo|Attending students ›'], 'expo.menu': ['Illinois Design Expo|Menu ›'], 'expo.rep': ['Illinois Design Expo|Representative ›'],
+    'expo.program': ['Illinois Design Expo|Program ›'], 'expo.my': ['Illinois Design Expo|My Expo ›'], 'expo.pitch': ['Illinois Design Expo|Program Pitch ›'], 'expo.panel': ['Illinois Design Expo|Panel invitations ›'],
+    'expo.survey': ['Illinois Design Expo|Expo Survey ›', 'Survey|Required', 'Survey|Yes', 'Survey|No', 'Survey|Rating hint'], 'expo.optout': ['Illinois Design Expo|Expo invitations ›'],
     'employers.head': ['Employers|Page label', 'Employers|Intro'], 'employers.hire': ['Employers|Ways to hire'], 'employers.meet': ['Employers|Who you’ll meet'], 'employers.partners': ['Employers|Partners'], 'employers.further': ['Employers|Go further'],
     'community.head': ['Community|Page label', 'Community|Intro'], 'community.why': ['Community|Good for both sides'], 'community.ways': ['Community|Work together'], 'community.partners': ['Community|Partners'], 'community.example': ['Community|Recent work', 'Partner with us|Sponsored studios › Example projects='],
     'alumni.head': ['Alumni|Page label', 'Alumni|Intro'], 'alumni.help': ['Alumni|Ways to help'], 'alumni.now': ['Alumni|Where they are now'], 'alumni.events': ['Alumni|Come back', 'Event pages|Shared › No more'], 'alumni.touch': ['Alumni|Stay in touch']

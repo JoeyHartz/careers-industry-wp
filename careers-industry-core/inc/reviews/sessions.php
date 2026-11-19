@@ -223,7 +223,13 @@ function cic_rev_book( int $student_id, int $reviewer_id, int $slot_ts, array $s
 			'walkin'   => $staff,
 		]
 	);
-	return is_wp_error( $ok ) ? $ok : (int) $ok['sessions'][0];
+	if ( is_wp_error( $ok ) ) {
+		return $ok;
+	}
+	$sid = (int) $ok['sessions'][0];
+	// after the event's lock: the Expo signs a student who books its Review Event up to attend (inc/expo/review.php)
+	do_action( 'cic_rev_booked', $sid, $student_id, (string) $r['event_id'] );
+	return $sid;
 }
 
 /** Change what a student shares in a Review Session. Only its student may, until the Slot starts. */

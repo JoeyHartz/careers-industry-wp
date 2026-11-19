@@ -46,7 +46,8 @@ function cic_expo_close_ts( array $expo ): int {
 
 /**
  * Create or change an Expo. $in: title, start_ts, end_ts, venue, address, intro, status, settings (merged over the
- * stored ones). A new Expo gets the default registration deadline unless one is given.
+ * stored ones; settings.seq is kept here, not taken from $in). A new Expo gets the default registration deadline unless
+ * one is given.
  *
  * @return int|WP_Error The Expo's id.
  */
@@ -91,8 +92,16 @@ function cic_expo_save( array $in, int $id = 0 ) {
 	if ( isset( $settings['reg_close'] ) ) {
 		$settings['reg_close'] = (int) $settings['reg_close'];
 	}
-	$now = current_time( 'mysql', true );
-	$row = [
+	if ( isset( $settings['signup_close'] ) ) {
+		$settings['signup_close'] = (int) $settings['signup_close'];
+	}
+	if ( isset( $settings['pitch_close'] ) ) {
+		$settings['pitch_close'] = (int) $settings['pitch_close'];
+	}
+	// the calendar files' SEQUENCE: one higher each time the day or hours change, so a calendar keeps the latest
+	$settings['seq'] = max( 0, (int) ( $was['settings']['seq'] ?? 0 ) ) + ( $was && ( $start !== $was['start_ts'] || $end !== $was['end_ts'] ) ? 1 : 0 );
+	$now             = current_time( 'mysql', true );
+	$row             = [
 		'title'    => mb_substr( $title, 0, 190 ),
 		'start_ts' => $start,
 		'end_ts'   => $end,
@@ -251,7 +260,10 @@ function cic_expo_taken( int $expo_id ): array {
 	return $out;
 }
 
-/** The public data for the Expo pages (CI.expo and GET /expo): no people and no table labels. Null when there's no Expo. */
+/**
+ * The public data for the Expo pages (CI.expo and GET /expo): no table labels, and of people only the Program's shown
+ * presenters and Panelists by name and organization. Null when there's no Expo.
+ */
 function cic_expo_front(): ?array {
 	$e = cic_expo_current();
 	if ( ! $e ) {
@@ -271,16 +283,20 @@ function cic_expo_front(): ?array {
 		];
 	}
 	return [
-		'id'         => $e['id'],
-		'title'      => $e['title'],
-		'start'      => $e['start_ts'],
-		'end'        => $e['end_ts'],
-		'venue'      => $e['venue'],
-		'address'    => $e['address'],
-		'intro'      => $e['intro'],
-		'status'     => $e['status'],
-		'reg_close'  => cic_expo_close_ts( $e ),
-		'packages'   => $pkgs,
-		'exhibitors' => $past ? [] : cic_expo_exhibitors( $e['id'] ),
+		'id'           => $e['id'],
+		'title'        => $e['title'],
+		'start'        => $e['start_ts'],
+		'end'          => $e['end_ts'],
+		'venue'        => $e['venue'],
+		'address'      => $e['address'],
+		'intro'        => $e['intro'],
+		'status'       => $e['status'],
+		'reg_close'    => cic_expo_close_ts( $e ),
+		'signup_close' => cic_expo_signup_close_ts( $e ),
+		'pitch_close'  => cic_expo_pitch_close_ts( $e ),
+		'review'       => cic_expo_review_front( $e['id'] ), // the Expo's Review Event as { url, title } while it's listed, else null
+		'packages'     => $pkgs,
+		'exhibitors'   => $past ? [] : cic_expo_exhibitors( $e['id'] ),
+		'program'      => cic_expo_program_front( $e['id'] ), // published Program Items and their shown people: no times, Spaces or emails
 	];
 }

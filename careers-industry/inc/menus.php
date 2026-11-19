@@ -7,6 +7,8 @@
  *    Give one item the CSS class "see-all" to make it the "see everything" link at the bottom of the panel.
  *  Footer columns: each top-level item is a column heading; the items under it are its links.
  *  Footer "Elsewhere": links to other sites (an arrow is added to links that leave the site).
+ *  Illinois Design Expo menu (1.43.0): the Expo's pages, drawn by the Expo menu feature (expo.menu) as a row of
+ *    links under each Expo page's heading, the current page marked.
  *
  * The first time this version runs, the three menus are created from the theme's built-in navigation (ci_nav() in
  * chrome.php) and assigned. If a location has no menu, the built-in navigation is used.
@@ -23,6 +25,7 @@ add_action(
 				'ci-main'      => 'Main navigation (header)',
 				'ci-footer'    => 'Footer columns',
 				'ci-elsewhere' => 'Footer: Elsewhere links',
+				'ci-expo'      => 'Illinois Design Expo menu',
 			]
 		);
 	}
@@ -259,6 +262,10 @@ function ci_menus_seed() {
 add_action(
 	'admin_init',
 	function () {
+		if ( current_user_can( 'edit_theme_options' ) ) {
+			ci_expo_menu_seed();
+			ci_expo_menu_v2();
+		}
 		if ( get_option( 'ci_menus_seeded' ) || ! current_user_can( 'edit_theme_options' ) || ! get_option( 'ci_pages' ) ) {
 			return;
 		}
@@ -266,3 +273,102 @@ add_action(
 		ci_menus_seed();
 	}
 );
+
+/** The Expo's pages, in the Expo menu's order: [ view, label ]. */
+const CI_EXPO_MENU = [ [ 'expo', 'Overview' ], [ 'expo-exhibitors', 'Exhibitors' ], [ 'expo-program', 'Program' ], [ 'expo-partners', 'For partners' ], [ 'expo-students', 'For students' ], [ 'expo-my', 'My Expo' ] ];
+/** The pages the Expo menu gained in 1.44.0 (ci_expo_menu_v2()). */
+const CI_EXPO_MENU_V2 = [ 'expo-program', 'expo-my' ];
+/**
+ * The Expo menu (1.43.0), made once its pages exist (ci_create_pages(), and the dashboard): a menu named "Expo" in the
+ * Illinois Design Expo menu location, unless that location already has one. Done once (option ci_expo_menu_seeded),
+ * so a menu someone removed doesn't come back.
+ */
+function ci_expo_menu_seed() {
+	if ( get_option( 'ci_expo_menu_seeded' ) ) {
+		return;
+	}
+	$ids = (array) get_option( 'ci_pages', [] );
+	foreach ( CI_EXPO_MENU as [ $v ] ) {
+		if ( empty( $ids[ $v ] ) || get_post_status( (int) $ids[ $v ] ) !== 'publish' ) {
+			return; // not yet: once the pages exist
+		}
+	}
+	update_option( 'ci_expo_menu_seeded', 1, false );
+	$locs = get_nav_menu_locations();
+	if ( ! empty( $locs['ci-expo'] ) || wp_get_nav_menu_object( 'Expo' ) ) {
+		return;
+	}
+	$m = wp_create_nav_menu( 'Expo' );
+	if ( ! $m || is_wp_error( $m ) ) {
+		return;
+	}
+	foreach ( CI_EXPO_MENU as [ $v, $label ] ) {
+		ci_menu_add_page_item( (int) $m, $v, $label );
+	}
+	$locs['ci-expo'] = (int) $m;
+	set_theme_mod( 'nav_menu_locations', $locs );
+}
+
+/**
+ * The Program and My Expo in an Expo menu made before them (1.44.0): once both pages are published, each one that isn't
+ * an item of the menu in the Illinois Design Expo menu location yet is added at its end. Done once (option
+ * ci_expo_menu_v2), so an item an editor removes doesn't come back. With no menu in the location there's nothing to do
+ * (a new site's menu, ci_expo_menu_seed(), has them). Only in the dashboard (admin_init, or ci_create_pages() there).
+ */
+function ci_expo_menu_v2() {
+	if ( get_option( 'ci_expo_menu_v2' ) || ! ( is_admin() || ( defined( 'WP_CLI' ) && WP_CLI ) ) ) {
+		return;
+	}
+	$ids = (array) get_option( 'ci_pages', [] );
+	foreach ( CI_EXPO_MENU_V2 as $v ) {
+		if ( empty( $ids[ $v ] ) || get_post_status( (int) $ids[ $v ] ) !== 'publish' ) {
+			return; // not yet: once the pages exist
+		}
+	}
+	update_option( 'ci_expo_menu_v2', 1, false );
+	$locs = get_nav_menu_locations();
+	$menu = (int) ( $locs['ci-expo'] ?? 0 );
+	if ( ! $menu || ! wp_get_nav_menu_object( $menu ) ) {
+		return;
+	}
+	// an item for the page, or a custom link to its address, is already there
+	$items  = (array) wp_get_nav_menu_items( $menu, [ 'post_status' => 'any' ] );
+	$have   = array_map( fn( $i ) => 'custom' === $i->type ? '' : (int) $i->object_id, $items );
+	$urls   = array_map( fn( $i ) => 'custom' === $i->type ? untrailingslashit( strtok( (string) $i->url, '?#' ) ) : '', $items );
+	$labels = array_column( CI_EXPO_MENU, 1, 0 );
+	foreach ( CI_EXPO_MENU_V2 as $v ) {
+		if ( ! in_array( (int) $ids[ $v ], $have, true ) && ! in_array( untrailingslashit( (string) get_permalink( (int) $ids[ $v ] ) ), $urls, true ) ) {
+			ci_menu_add_page_item( $menu, $v, $labels[ $v ] );
+		}
+	}
+}
+
+/**
+ * Whether this page may draw the Expo menu feature: a page whose blocks hold it (<!-- wp:ci/section {"s":"expo.menu"} -->),
+ * or one with a synced pattern, which might.
+ */
+function ci_expo_menu_wanted() {
+	$post = is_singular() ? get_queried_object() : null;
+	if ( ! $post instanceof WP_Post ) {
+		return false;
+	}
+	return false !== strpos( (string) $post->post_content, '"s":"expo.menu"' ) || has_block( 'core/block', $post );
+}
+
+/** The Expo menu for the Expo menu feature (CI.expoMenu): [ [ url, label, current ] ], or null with no menu. */
+function ci_expo_menu_front() {
+	$tree = ci_menu_tree( 'ci-expo' );
+	if ( ! $tree ) {
+		return null;
+	}
+	$here = trailingslashit( strtok( (string) ( ( is_ssl() ? 'https://' : 'http://' ) . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ?? '' ) ) . esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ) ), '?#' ) );
+	$cur  = ci_current_view();
+	return array_map(
+		fn( $n ) => [
+			'url'     => $n['url'],
+			'label'   => ci_plain( $n['label'] ),
+			'current' => ( $n['view'] && $n['view'] === $cur ) || ( $n['url'] && trailingslashit( strtok( $n['url'], '?#' ) ) === $here ),
+		],
+		$tree
+	);
+}

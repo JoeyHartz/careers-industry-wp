@@ -83,3 +83,14 @@
 .cic-sv__fields label { margin-right: 12px; }
 .cic-sv__btns { display: flex; flex-direction: column; gap: 4px; }
 .cic-sv__btns .button-link-delete { color: #b32d2e; }
+
+/* Illinois Design Expo › Check-in: made for a phone (390px wide) */
+.cic-checkin { max-width: 720px; }
+.cic-checkin__find label { display: block; margin-bottom: 4px; font-weight: 600; }
+.cic-checkin__find input { font-size: 16px; width: 100%; max-width: 480px; min-height: 44px; box-sizing: border-box; }
+.cic-checkin__list { table-layout: fixed; width: 100%; }
+.cic-checkin__list td { vertical-align: middle; overflow-wrap: anywhere; }
+.cic-checkin__list td.cic-checkin__act { width: 42%; text-align: right; }
+.cic-checkin__list tr[hidden] { display: none; }
+.cic-checkin .button { min-height: 44px; padding: 0 16px; font-size: 15px; }
+.cic-checkin__done { font-weight: 600; }

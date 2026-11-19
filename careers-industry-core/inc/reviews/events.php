@@ -139,6 +139,20 @@ function cic_rev_match( array $rows, array $occs, $feed_ok, $now ) {
 	return $res;
 }
 
+/**
+ * PURE. The stored Review Events the calendar sync compares with the feed: all but the Expo's (uid expo-<id>, ADR 0001's
+ * 2026-11-18 amendment). That one is made on the site, not in Webtools, so it is never missing from the feed and its moves
+ * come from the Expo (inc/expo/review.php).
+ */
+function cic_rev_sync_rows( array $rows ): array {
+	return array_values( array_filter( $rows, fn( $r ) => ! cic_rev_is_expo_uid( (string) $r['uid'] ) ) );
+}
+
+/** PURE. Whether a Review Event's uid is one the site made for an Expo (expo-<Expo id>), not a Webtools one. */
+function cic_rev_is_expo_uid( string $uid ): bool {
+	return 1 === preg_match( '/^expo-\d+$/', strtolower( trim( $uid ) ) );
+}
+
 /** A Review Event's address: its date and title, with -2, -3… when that's taken. */
 function cic_rev_slug( $title, $start, DateTimeZone $tz, array $taken ) {
 	$base = substr( wp_date( 'Y-m-d', $start, $tz ) . '-' . sanitize_title( $title ), 0, 130 );
@@ -205,7 +219,8 @@ function cic_rev_sync() {
 	$t    = cic_rev_tables()['events'];
 	// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
 	$rows  = (array) $wpdb->get_results( "SELECT id, uid, slug, title, allday, start_ts, end_ts, new_start, new_end, status, settings FROM $t", ARRAY_A );
-	$taken = array_column( $rows, 'slug' );
+	$taken = array_column( $rows, 'slug' ); // every address, the Expo's Review Event's too
+	$rows  = cic_rev_sync_rows( $rows );
 	$m     = cic_rev_match( $rows, $occs, $ok, $now );
 	$stamp = current_time( 'mysql', true );
 	$by_id = array_column( $rows, null, 'id' );

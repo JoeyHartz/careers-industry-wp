@@ -49,10 +49,15 @@ function cic_status_line( $ok, $text ) {
 	return '<span style="color:' . $color . '">' . $mark . ' ' . esc_html( $text ) . '</span>';
 }
 
+/** The transient that counts a rate-limit bucket's tries from this visitor's IP. */
+function cic_rate_key( $bucket ) {
+	$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'x';
+	return 'cic_rl_' . $bucket . '_' . md5( $ip );
+}
+
 /** A short-lived per-IP rate limit. Returns false when the limit is hit. */
 function cic_rate_ok( $bucket, $limit, $window ) {
-	$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'x';
-	$key = 'cic_rl_' . $bucket . '_' . md5( $ip );
+	$key = cic_rate_key( $bucket );
 	$n   = (int) get_transient( $key );
 	if ( $n >= $limit ) {
 		return false;
@@ -90,6 +95,9 @@ function cic_mail( $to, $subject, $html, $args = [] ) {
 	if ( ! empty( $args['reply_to'] ) && is_email( $args['reply_to'] ) ) {
 		$headers[] = 'Reply-To: ' . $args['reply_to'];
 	}
+	if ( ! empty( $args['unsubscribe'] ) ) {
+		$headers = array_merge( $headers, cic_mail_unsub_headers( (string) $args['unsubscribe'] ) ); // one-click unsubscribe for promotional mail
+	}
 	// Send as the From address itself (envelope sender too), so mail clients don't show "on behalf of".
 	$from_email = ! empty( $from['email'] ) && is_email( $from['email'] ) ? $from['email'] : '';
 	if ( ! empty( $args['from'] ) && is_email( $args['from']['email'] ?? '' ) ) {
@@ -124,6 +132,14 @@ function cic_mail( $to, $subject, $html, $args = [] ) {
 	$ok = wp_mail( $to, $subject, cic_mail_wrap( $html ), $headers );
 	remove_action( 'phpmailer_init', $sender, 99 );
 	return $ok;
+}
+
+/** The List-Unsubscribe headers for a one-click unsubscribe address: both, for a plain https URL, else none. */
+function cic_mail_unsub_headers( string $url ): array {
+	if ( ! preg_match( '#^https://[^\s<>]+$#', $url ) ) {
+		return [];
+	}
+	return [ 'List-Unsubscribe: <' . $url . '>', 'List-Unsubscribe-Post: List-Unsubscribe=One-Click' ];
 }
 
 /** Minimal branded HTML email wrapper (Careers & Industry colours, email-safe). */
@@ -217,8 +233,9 @@ function cic_is_post() {
  * One-time admin notices (1.21.0): a form handler records its result, redirects back to the screen it came from,
  * and the notice shows once there. Refreshing the page then can't repeat the action.
  */
+/** A notice for staff on the next screen. $ok: true, false, or 'warning' (done, but staff have something left to do). */
 function cic_flash( $ok, $text ) {
-	set_transient( 'cic_flash_' . get_current_user_id(), [ $ok ? 'success' : 'error', (string) $text ], 5 * MINUTE_IN_SECONDS );
+	set_transient( 'cic_flash_' . get_current_user_id(), [ 'warning' === $ok ? 'warning' : ( $ok ? 'success' : 'error' ), (string) $text ], 5 * MINUTE_IN_SECONDS );
 }
 function cic_flash_back() {
 	wp_safe_redirect( wp_get_referer() ?: admin_url() );

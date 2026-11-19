@@ -34,3 +34,6 @@ div.ci-edit { display: block; }
 .ci-ed-doc .rd-sec, .ci-ed-doc .rd-page * { opacity: 1 !important; filter: none !important; }
 .ci-step > div { display: flex; flex-direction: column; gap: 12px; }
 .ci-rg-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; max-width: var(--max, 1200px); margin: 0 auto 16px; padding: 12px 16px; border: 1px solid #FFB48A; border-radius: 8px; background: #FFF6F0; font: 400 13px/1.4 var(--sans, sans-serif); color: #1e1e1e; }
+/* "Show to" on a group: a small tag on its top edge (the page shows the group only to those people) */
+.ci-show-to { position: relative; outline: var(--rule-hair) dashed var(--orange-ink); outline-offset: var(--space-1); }
+.ci-show-to::before { content: attr(data-ci-show-label); position: absolute; z-index: 5; top: 0; left: var(--space-3); transform: translateY(-50%); padding: 3px var(--space-2); border-radius: var(--radius-pill); background: var(--orange-ink); color: var(--paper); font: 700 11px/1.2 var(--sans); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; pointer-events: none; }

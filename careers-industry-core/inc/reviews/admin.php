@@ -614,7 +614,8 @@ function cic_rev_admin_alert( array $row ) {
 				'end_ts'   => $row['new_end'],
 			]
 		);
-		echo '<div class="notice notice-warning inline" id="rev-alert"><p><strong>The calendar moved this event ' . esc_html( cic_rev_delta_text( $by ) ) . '.</strong> It now shows ' . esc_html( $now ) . ', not ' . esc_html( $was ) . '. Nothing here has changed yet. Shift every time to match, or cancel the event.</p><p>';
+		$who = cic_rev_is_expo_uid( (string) $row['uid'] ) ? 'The Expo moved' : 'The calendar moved this event'; // the Expo's own (inc/expo/review.php)
+		echo '<div class="notice notice-warning inline" id="rev-alert"><p><strong>' . esc_html( $who ) . ' ' . esc_html( cic_rev_delta_text( $by ) ) . '.</strong> It now shows ' . esc_html( $now ) . ', not ' . esc_html( $was ) . '. Nothing here has changed yet. Shift every time to match, or cancel the event.</p><p>';
 		if ( '' === $why ) {
 			cic_rev_form( 'shift', $id, [], '', 'cic-inline' );
 			echo '<button class="button button-primary">Shift every time ' . esc_html( cic_rev_delta_text( $by ) ) . '</button></form> ';

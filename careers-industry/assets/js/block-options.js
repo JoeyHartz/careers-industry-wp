@@ -1,6 +1,7 @@
 /*! Careers & Industry: block editor options (1.22.0).
  * - Removes core block styles that don't fit the design system (the theme's own are registered in PHP).
- * - Adds to every block's Advanced panel: Reveal on scroll; and for buttons, Magnetic and No arrow. They're applied
+ * - Adds to every block's Advanced panel: Reveal on scroll; for buttons, Magnetic and No arrow; for groups, Floating
+ *   shapes and Show to (1.43.0). They're applied
  *   when the page is drawn (inc/block-styles.php), so saved block markup never changes.
  * - Registers the Breadcrumbs block's editor view, and the site header and footer blocks' settings (1.24.0).
  * - A "Preview in dark mode" switch in the page settings.
@@ -21,10 +22,16 @@
       ciReveal: { type: 'boolean', default: false },
       ciMagnetic: { type: 'boolean', default: false },
       ciNoArrow: { type: 'boolean', default: false },
-      ciShapes: { type: 'boolean', default: false }
+      ciShapes: { type: 'boolean', default: false },
+      ciShowTo: { type: 'string', default: '' }
     });
     return settings;
   });
+
+  // "Show to" on Group blocks (1.43.0; CI_SHOW_TO in inc/block-styles.php): page tailoring, not access control
+  var SHOW_TO = [['', 'Everyone'], ['signed-out', 'Signed out'], ['students', 'Students'], ['faculty', 'Faculty'], ['alumni', 'Alumni'],
+    ['partners', 'Partners'], ['exhibitors', 'Exhibitors'], ['attendees', 'Expo Attendees'], ['presenters', 'Presenters']];
+  function showLabel(v) { var m = SHOW_TO.filter(function (x) { return x[0] === v; })[0]; return m && v ? m[1] : ''; }
 
   hooks.addFilter('editor.BlockEdit', 'ci/options-panel', wp.compose.createHigherOrderComponent(function (BlockEdit) {
     return function (p) {
@@ -34,14 +41,19 @@
           el(C.ToggleControl, { label: 'Reveal on scroll', help: 'Fades in as it comes into view (not for people who turn motion off).', checked: !!a.ciReveal, onChange: function (v) { p.setAttributes({ ciReveal: v }); }, __nextHasNoMarginBottom: true }),
           btn ? el(C.ToggleControl, { label: 'Magnetic', help: 'Leans toward the pointer.', checked: !!a.ciMagnetic, onChange: function (v) { p.setAttributes({ ciMagnetic: v }); }, __nextHasNoMarginBottom: true }) : null,
           btn ? el(C.ToggleControl, { label: 'No arrow', checked: !!a.ciNoArrow, onChange: function (v) { p.setAttributes({ ciNoArrow: v }); }, __nextHasNoMarginBottom: true }) : null,
+          grp ? el(C.SelectControl, { label: 'Show to', help: 'Who sees this group on the page. It tailors the page; it doesn’t keep anything private.', value: showLabel(a.ciShowTo) ? a.ciShowTo : '', options: SHOW_TO.map(function (x) { return { value: x[0], label: x[1] }; }), onChange: function (v) { p.setAttributes({ ciShowTo: v }); }, __nextHasNoMarginBottom: true, __next40pxDefaultSize: true }) : null,
           grp ? el(C.ToggleControl, { label: 'Floating shapes', help: 'An orange circle and a quarter circle drift behind it, as on the Expo pages.', checked: !!a.ciShapes, onChange: function (v) { p.setAttributes({ ciShapes: v }); }, __nextHasNoMarginBottom: true }) : null
         ) : null);
     };
   }, 'withCiOptions'));
-  // show "No arrow" in the canvas too
+  // show "No arrow" in the canvas too, and a group's "Shown to: …" tag
   hooks.addFilter('editor.BlockListBlock', 'ci/options-class', wp.compose.createHigherOrderComponent(function (BLB) {
     return function (p) {
-      return p.name === 'core/button' && p.attributes && p.attributes.ciNoArrow ? el(BLB, Object.assign({}, p, { className: ((p.className || '') + ' ci-no-arrow').trim() })) : el(BLB, p);
+      var a = p.attributes || {};
+      if (p.name === 'core/button' && a.ciNoArrow) return el(BLB, Object.assign({}, p, { className: ((p.className || '') + ' ci-no-arrow').trim() }));
+      var l = p.name === 'core/group' ? showLabel(a.ciShowTo) : '';
+      if (l) return el(BLB, Object.assign({}, p, { className: ((p.className || '') + ' ci-show-to').trim(), wrapperProps: Object.assign({}, p.wrapperProps, { 'data-ci-show-label': 'Shown to: ' + l }) }));
+      return el(BLB, p);
     };
   }, 'withCiOptionsClass'));
 

@@ -26,6 +26,8 @@ const CIC_PRIV_KEEP_META = [
 	'cic_prev_role',
 	'cic_req_role',
 	'cic_converted',
+	// the wish not to get Return Invitations outlives the data (R14)
+	'cic_expo_no_invites',
 	// two-step sign-in stays as it was, so erasing never lets someone set up their own authenticator on the account
 	'cic_2fa',
 	'cic_2fa_secret',
@@ -776,6 +778,149 @@ function cic_priv_groups() {
 					];
 				}
 			}
+			if ( $uid ) {
+				foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT a.id, a.kind, a.status, a.created, e.title AS expo_title FROM {$et['attendees']} a LEFT JOIN {$et['expos']} e ON e.id = a.expo_id WHERE a.user_id = %d ORDER BY a.id", $uid ), ARRAY_A ) as $a ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$items[] = [
+						'group_id'    => 'cic-expo',
+						'group_label' => 'Illinois Design Expo',
+						'item_id'     => 'cic-expo-attendee-' . $a['id'],
+						'data'        => cic_priv_pairs(
+							[
+								'Expo'          => $a['expo_title'],
+								'Expo Attendee' => ucfirst( (string) $a['kind'] ),
+								'Signed up at'  => wp_date( 'Y-m-d g:i a', (int) strtotime( $a['created'] . ' UTC' ), cic_ev_tz() ),
+								'Status'        => $a['status'],
+							]
+						),
+					];
+				}
+			}
+			$mails    = array_values( array_filter( array_unique( [ cic_expo_person_email( (string) $email ), $u ? cic_expo_person_email( (string) $u->user_email ) : '' ] ) ) );
+			$emails_x = $mails;
+			$mails    = $mails ? $mails : [ '' ];
+			$in       = implode( ',', array_fill( 0, count( $mails ), '%s' ) );
+			$when     = function ( $utc ) {
+				return $utc ? wp_date( 'Y-m-d g:i a', (int) strtotime( $utc . ' UTC' ), cic_ev_tz() ) : '';
+			};
+			if ( $uid ) {
+				foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT p.*, e.title AS expo_title FROM {$et['pitches']} p LEFT JOIN {$et['expos']} e ON e.id = p.expo_id WHERE p.user_id = %d ORDER BY p.id", $uid ), ARRAY_A ) as $p ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$cp      = json_decode( (string) $p['copresenters'], true );
+					$items[] = [
+						'group_id'    => 'cic-expo',
+						'group_label' => 'Illinois Design Expo',
+						'item_id'     => 'cic-expo-pitch-' . $p['id'],
+						'data'        => cic_priv_pairs(
+							[
+								'Program Pitch' => $p['title'],
+								'Expo'          => $p['expo_title'],
+								'Format'        => cic_expo_format_label( (string) $p['format'] ),
+								'Description'   => $p['descr'],
+								'Audience'      => $p['audience'],
+								'Length'        => (int) $p['length'] > 0 ? (int) $p['length'] . ' minutes' : '',
+								'Needs'         => $p['needs'],
+								'Co-presenters' => implode( ', ', array_map( fn( $c ) => trim( ( $c['name'] ?? '' ) . ' <' . ( $c['email'] ?? '' ) . '>' ), is_array( $cp ) ? array_filter( $cp, 'is_array' ) : [] ) ),
+								'Status'        => cic_expo_pitch_status_label( (string) $p['status'] ),
+								'Staff note'    => $p['note'],
+								'Sent at'       => $when( $p['created'] ),
+							]
+						),
+					];
+				}
+			}
+			foreach ( cic_expo_copresenter_pitches( $emails_x ) as $hit ) {
+				$p        = $hit['pitch'];
+				$expo_row = cic_expo_get( (int) $p['expo_id'] );
+				$items[]  = [
+					'group_id'    => 'cic-expo',
+					'group_label' => 'Illinois Design Expo',
+					'item_id'     => 'cic-expo-copresenter-' . $p['id'],
+					'data'        => cic_priv_pairs(
+						[
+							'Named as a co-presenter on a Program Pitch' => $p['title'],
+							'Expo' => $expo_row['title'] ?? '',
+						]
+					),
+				];
+			}
+			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT p.id, p.role, p.status, i.title AS item_title, e.title AS expo_title FROM {$et['people']} p JOIN {$et['items']} i ON i.id = p.item_id LEFT JOIN {$et['expos']} e ON e.id = i.expo_id WHERE ( %d > 0 AND p.user_id = %d ) OR ( p.email <> '' AND p.email IN ( $in ) ) ORDER BY p.id", array_merge( [ $uid, $uid ], $mails ) ), ARRAY_A ) as $p ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared
+				$items[] = [
+					'group_id'    => 'cic-expo',
+					'group_label' => 'Illinois Design Expo',
+					'item_id'     => 'cic-expo-role-' . $p['id'],
+					'data'        => cic_priv_pairs(
+						[
+							'Program role' => $p['item_title'],
+							'Expo'         => $p['expo_title'],
+							'Role'         => 'presenter' === $p['role'] ? 'Presenter' : ( 'moderator' === $p['role'] ? 'Moderator' : 'Panelist' ),
+							'Status'       => ucfirst( (string) $p['status'] ),
+						]
+					),
+				];
+			}
+			if ( $uid ) {
+				foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT c.id, c.item_id, c.status, i.title AS item_title, e.title AS expo_title FROM {$et['choices']} c JOIN {$et['items']} i ON i.id = c.item_id LEFT JOIN {$et['expos']} e ON e.id = c.expo_id WHERE c.user_id = %d ORDER BY c.id", $uid ), ARRAY_A ) as $c ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$status  = 'place' === $c['status'] ? 'Workshop Place' : 'Added';
+					$status  = 'waitlist' === $c['status'] ? 'Waitlist #' . cic_expo_wait_position( cic_expo_waitlist( (int) $c['item_id'] ), (int) $c['id'] ) : $status;
+					$items[] = [
+						'group_id'    => 'cic-expo',
+						'group_label' => 'Illinois Design Expo',
+						'item_id'     => 'cic-expo-choice-' . $c['id'],
+						'data'        => cic_priv_pairs(
+							[
+								'My Expo choice' => $c['item_title'],
+								'Expo'           => $c['expo_title'],
+								'Status'         => $status,
+							]
+						),
+					];
+				}
+			}
+			// Expo Survey answers, Return Invitations and the opt-out (R6, R11, R14); stored UTC times shown in the site's zone, as the opt-out's date
+			$local  = fn( $v ) => $v ? wp_date( 'Y-m-d H:i', (int) strtotime( $v . ' UTC' ) ) : '';
+			$smails = array_values( array_filter( array_unique( [ cic_expo_person_email( (string) $email ), $u ? cic_expo_person_email( (string) $u->user_email ) : '' ] ) ) );
+			$sin    = implode( ',', array_fill( 0, max( 1, count( $smails ) ), '%s' ) );
+			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT s.*, e.title AS expo_title FROM {$et['surveys']} s LEFT JOIN {$et['expos']} e ON e.id = s.expo_id WHERE ( %d > 0 AND s.user_id = %d ) OR ( s.email <> '' AND s.email IN ( $sin ) ) ORDER BY s.id", array_merge( [ $uid, $uid ], $smails ?: [ '' ] ) ), ARRAY_A ) as $s ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared
+				$pairs = [
+					'Expo Survey' => $s['expo_title'],
+					'Groups'      => $s['grps'],
+					'Sent'        => $local( $s['sent'] ),
+					'Answered'    => $s['answered'] ? $local( $s['answered'] ) : 'Not yet',
+				];
+				$n     = 0;
+				foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT q_id, q_label, value FROM {$et['answers']} WHERE survey_id = %d ORDER BY id", (int) $s['id'] ), ARRAY_A ) as $a ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$pairs[ 'Answer ' . ( ++$n ) . ': ' . ( 'item' === $a['q_id'] ? 'Rating of ' : '' ) . $a['q_label'] ] = $a['value'];
+				}
+				$items[] = [
+					'group_id'    => 'cic-expo',
+					'group_label' => 'Illinois Design Expo',
+					'item_id'     => 'cic-expo-survey-' . $s['id'],
+					'data'        => cic_priv_pairs( $pairs ),
+				];
+			}
+			if ( $uid ) {
+				foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT r.id, r.sent, e.title AS expo_title FROM {$et['returns']} r LEFT JOIN {$et['expos']} e ON e.id = r.expo_id WHERE r.user_id = %d ORDER BY r.id", $uid ), ARRAY_A ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$items[] = [
+						'group_id'    => 'cic-expo',
+						'group_label' => 'Illinois Design Expo',
+						'item_id'     => 'cic-expo-return-' . $r['id'],
+						'data'        => cic_priv_pairs(
+							[
+								'Return Invitation' => $r['expo_title'],
+								'Sent'              => $local( $r['sent'] ),
+							]
+						),
+					];
+				}
+				$out = (int) get_user_meta( $uid, 'cic_expo_no_invites', true );
+				if ( $out ) {
+					$items[] = [
+						'group_id'    => 'cic-expo',
+						'group_label' => 'Illinois Design Expo',
+						'item_id'     => 'cic-expo-optout',
+						'data'        => cic_priv_pairs( [ 'Don’t invite me to future Expos' => 'yes, since ' . wp_date( 'Y-m-d', $out ) ] ),
+					];
+				}
+			}
 			return $items;
 		},
 		function ( $email, $u, $must = false ) use ( $wpdb ) {
@@ -788,7 +933,7 @@ function cic_priv_groups() {
 			// exactly as it was, and the eraser runs again.
 			$expos   = array_map(
 				'intval',
-				(array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT g.expo_id FROM {$et['regs']} g WHERE ( %d > 0 AND g.created_by = %d ) OR g.id IN ( SELECT r.reg_id FROM {$et['reps']} r WHERE ( '' <> %s AND r.email = %s ) OR ( %d > 0 AND r.user_id = %d ) )", $uid, $uid, (string) $email, (string) $email, $uid, $uid ) ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				(array) $wpdb->get_col( $wpdb->prepare( "SELECT g.expo_id FROM {$et['regs']} g WHERE ( %d > 0 AND g.created_by = %d ) OR g.id IN ( SELECT r.reg_id FROM {$et['reps']} r WHERE ( '' <> %s AND r.email = %s ) OR ( %d > 0 AND r.user_id = %d ) ) UNION SELECT a.expo_id FROM {$et['attendees']} a WHERE %d > 0 AND a.user_id = %d", $uid, $uid, (string) $email, (string) $email, $uid, $uid, $uid, $uid ) ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			);
 			$n       = 0;
 			$busy    = false;
@@ -800,6 +945,14 @@ function cic_priv_groups() {
 						$n += (int) $wpdb->delete( $et['reps'], [ 'id' => (int) $r['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					}
 					if ( $uid ) {
+						// Expo Attendee rows go; the person's Review Sessions at the Expo's Review Event are erased by rev_sessions
+						$n += (int) $wpdb->delete(
+							$et['attendees'],
+							[
+								'expo_id' => $expo_id,
+								'user_id' => $uid,
+							]
+						); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 						$n += (int) $wpdb->query( $wpdb->prepare( "UPDATE {$et['regs']} SET created_by = 0 WHERE expo_id = %d AND created_by = %d", $expo_id, $uid ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					}
 					foreach ( array_unique( array_map( 'intval', array_column( $rows, 'reg_id' ) ) ) as $rid ) {
@@ -821,6 +974,18 @@ function cic_priv_groups() {
 				if ( $reg && in_array( $reg['status'], [ 'pending', 'confirmed', 'withdraw_req' ], true ) ) {
 					cic_expo_alert( 'expo_alert_no_reps', $reg );
 				}
+			}
+			// Program Pitches, rows on Program Items and choices (their Workshop Places go to the waitlists)
+			if ( function_exists( 'cic_expo_erase_person' ) ) {
+				[ $gone, $held ] = cic_expo_erase_person( (string) $email, $uid, (bool) $must );
+				$n              += $gone ? 1 : 0;
+				$busy            = $busy || $held;
+			}
+			// Expo Survey rows and answers, and Return Invitations; the opt-out stays (CIC_PRIV_KEEP_META)
+			if ( function_exists( 'cic_expo_erase_after' ) ) {
+				$held = false;
+				$n   += cic_expo_erase_after( (string) $email, $uid, (bool) $must, $held );
+				$busy = $busy || $held;
 			}
 			return $busy ? [ $n > 0, false, [ CIC_PRIV_EXPO_BUSY ], false ] : [ $n > 0, false, [] ];
 		},

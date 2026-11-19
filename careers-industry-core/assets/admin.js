@@ -83,3 +83,39 @@ document.addEventListener('click', function (e) {
   list.addEventListener('dragend', function () { if (drag) { drag.classList.remove('is-dragging'); drag.draggable = false; drag = null; edges(); } });
   rows().forEach(sync); edges();
 })();
+
+/* Illinois Design Expo › Check-in: the search box filters the rows in place, and each row's form carries it (q) so the search survives the reload. */
+(function () {
+  var box = document.getElementById('expo-find');
+  if (!box) return;
+  var root = document.getElementById('expo-checkin');
+  function run() {
+    var q = box.value.trim().toLowerCase();
+    root.querySelectorAll('tr[data-find]').forEach(function (tr) { tr.hidden = q !== '' && tr.getAttribute('data-find').indexOf(q) === -1; });
+    root.querySelectorAll('input[name="q"]').forEach(function (i) { i.value = box.value.trim(); });
+  }
+  box.addEventListener('input', run);
+  run();
+})();
+
+/* Illinois Design Expo › Return Invitations: Tick all / none per group, and Send names how many are ticked. */
+(function () {
+  var form = document.getElementById('expo-returns-form');
+  if (!form) return;
+  var send = form.querySelector('[data-cic-ret-send]');
+  function count() {
+    var n = form.querySelectorAll('input[name="u[]"]:checked').length;
+    send.textContent = 'Send ' + n + ' Return Invitation' + (n === 1 ? '' : 's');
+    send.disabled = n === 0;
+  }
+  form.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-cic-ret-all]');
+    if (!b) return;
+    var boxes = b.closest('fieldset').querySelectorAll('input[name="u[]"]');
+    var all = Array.prototype.every.call(boxes, function (x) { return x.checked; });
+    boxes.forEach(function (x) { x.checked = !all; });
+    count();
+  });
+  form.addEventListener('change', count);
+  count();
+})();

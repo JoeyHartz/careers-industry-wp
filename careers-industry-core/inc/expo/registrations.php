@@ -263,6 +263,9 @@ function cic_expo_reg_create( int $expo_id, int $uid, array $in ) {
 			if ( $was && 'withdrawn' !== $was['status'] ) { // a withdrawn registration may be made again; a declined one is staff's to reopen
 				return new WP_Error( 'cic_expo_exists', 'Your organization has already registered for this Expo.', [ 'status' => 409 ] );
 			}
+			if ( cic_expo_early_on( $expo, $org ) ) { // the early window (R13): only invited organizations register yet
+				return new WP_Error( 'cic_expo_early', cic_expo_can_message( 'early', (int) ( $expo['settings']['early_to'] ?? 0 ) ), [ 'status' => 403 ] );
+			}
 			if ( ! isset( $in['website'] ) || '' === trim( (string) $in['website'] ) ) {
 				$in['website'] = (string) get_post_meta( $org, 'cic_org_site', true ); // prefill from the organization
 			}
@@ -308,8 +311,16 @@ function cic_expo_reg_create( int $expo_id, int $uid, array $in ) {
 	return $reg;
 }
 
-/** What to tell someone who can't register (a cic_expo_can_register code). */
-function cic_expo_can_message( string $code ): string {
+/**
+ * What to tell someone who can't register: a cic_expo_can_register code, or early (the early window, R13, which ends
+ * at $until).
+ */
+function cic_expo_can_message( string $code, int $until = 0 ): string {
+	if ( 'early' === $code ) {
+		return $until > 0
+			? 'Until ' . wp_date( 'F j', $until, cic_ev_tz() ) . ', only organizations we invited can register. Everyone can register from then.'
+			: 'For now, only organizations we invited can register.';
+	}
 	$m = [
 		'signin'      => 'Sign in to register a table.',
 		'inactive'    => 'Your account isn’t active.',
@@ -373,6 +384,7 @@ function cic_expo_reg_update( int $rid, int $uid, array $in ) {
 	);
 	if ( ! is_wp_error( $out ) ) {
 		cic_log( 'expo_reg_update', $uid, cic_expo_org_name( $out['org_id'] ) );
+		cic_expo_reps_mail( $out ); // a Representative added while confirmed gets their link now
 	}
 	return $out;
 }
@@ -431,6 +443,7 @@ function cic_expo_reg_act( int $rid, string $action, bool $staff, string $note =
 	switch ( $action ) {
 		case 'confirm':
 			cic_expo_mail( 'expo_reg_confirmed', $out );
+			cic_expo_reps_mail( $out );
 			break;
 		case 'decline':
 			cic_expo_mail( 'expo_reg_declined', $out, $why );
@@ -440,6 +453,7 @@ function cic_expo_reg_act( int $rid, string $action, bool $staff, string $note =
 			break;
 		case 'refuse_withdraw':
 			cic_expo_mail( 'expo_reg_withdraw_refused', $out, $why );
+			cic_expo_reps_mail( $out ); // confirmed again: a Representative added while it waited gets their link now
 			break;
 		case 'withdraw':
 			if ( 'withdrawn' === $out['status'] ) {
@@ -494,29 +508,32 @@ function cic_expo_reg_set_pay( int $rid, string $pay ): bool {
 }
 
 /**
- * Give a Table Registration its table label (up to 20 characters; '' clears it), holding the Expo's lock.
+ * Give a Table Registration its table label (up to 20 characters; '' clears it) and, when $space_id isn't null, the Space
+ * its table is in (0 = none; it must be one of its Expo's Spaces), holding the Expo's lock.
  *
- * @return bool|WP_Error True when saved, false when there's no such registration, cic_expo_busy when the Expo stayed busy.
+ * @return bool|WP_Error True when saved, false when there's no such registration, cic_expo_busy when the Expo stayed busy,
+ *                       cic_expo_space when the Space isn't the Expo's.
  */
-function cic_expo_reg_set_table( int $rid, string $tbl ) {
+function cic_expo_reg_set_table( int $rid, string $tbl, ?int $space_id = null ) {
 	$reg = cic_expo_reg_get( $rid );
 	if ( ! $reg ) {
 		return false;
 	}
+	if ( $space_id && ! isset( cic_expo_spaces( $reg['expo_id'] )[ $space_id ] ) ) {
+		return new WP_Error( 'cic_expo_space', 'Choose one of this Expo’s Spaces.', [ 'status' => 400 ] );
+	}
 	$tbl = mb_substr( trim( sanitize_text_field( $tbl ) ), 0, 20 );
+	$set = [ 'tbl' => $tbl ] + ( null === $space_id ? [] : [ 'space_id' => $space_id ] );
 	$ok  = cic_expo_locked(
 		$reg['expo_id'],
-		function () use ( $rid, $tbl ) {
+		function () use ( $rid, $set ) {
 			global $wpdb;
 			if ( ! cic_expo_reg_get( $rid ) ) {
 				return false;
 			}
 			return false !== $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
 				cic_expo_tables()['regs'],
-				[
-					'tbl'     => $tbl,
-					'updated' => current_time( 'mysql', true ),
-				],
+				$set + [ 'updated' => current_time( 'mysql', true ) ],
 				[ 'id' => $rid ]
 			);
 		}
@@ -554,6 +571,21 @@ function cic_expo_exhibitors( int $expo_id, bool $with_tables = false ): array {
 	}
 	usort( $out, fn( $a, $b ) => strcasecmp( $a['org'], $b['org'] ) );
 	return $out;
+}
+
+/**
+ * Whether this person is an Exhibitor at this Expo: an approved partner (cic_expo_can() lets them see their
+ * organization's registration) whose organization's Table Registration for it is confirmed. One rule for the
+ * attending students, the table labels and "Show to: Exhibitors".
+ */
+function cic_expo_is_exhibitor( int $uid, int $expo_id ): bool {
+	$expo = $uid ? cic_expo_get( $expo_id ) : null;
+	$oid  = $expo ? cic_user_org( $uid ) : 0;
+	if ( ! $oid || ! in_array( cic_expo_can( $uid, $oid, $expo ), [ '', 'closed' ], true ) ) {
+		return false;
+	}
+	$reg = cic_expo_reg_for_org( $expo_id, $oid );
+	return $reg && 'confirmed' === $reg['status'];
 }
 
 /** What an organization's members see of its Table Registration. */
