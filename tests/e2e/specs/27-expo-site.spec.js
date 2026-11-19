@@ -381,13 +381,32 @@ test.describe('status, sign-up, attending students, menu and Representative feat
     const c = r.content;
     const f = (id) => '<!-- wp:ci/section {"s":"expo.' + id + '","c":true} /-->';
     const order = ['wp:ci/breadcrumbs', 'is-style-photo-hero', f('when'), f('status'), f('rep'), f('menu'), 'How it <i>runs</i>', f('exhibitors'),
-      '"ciShowTo":"students"', 'Come <i>ready</i>', f('signup'), '"ciShowTo":"signed-out"', 'Come <i>ready</i>', f('signup'),
+      '"ciShowTo":"students"', 'Come <i>ready</i>', '"ciShowTo":"signed-out"', 'Come <i>ready</i>', f('signup'),
       '"ciShowTo":"partners"', 'Meet Illinois <i>designers</i>', f('packages'), f('register'), '"ciShowTo":"signed-out"', f('packages'), f('register'),
-      '"ciShowTo":"exhibitors"', f('attendees'), 'is-style-mosaic', 'is-style-faq', 'Save the <i>season</i>'];
+      f('attendees'), 'is-style-mosaic', 'is-style-faq', 'Save the <i>season</i>'];
     let at = -1;
     for (const m of order) { const n = c.indexOf(m, at + 1); expect(n, m + ' after ' + at).toBeGreaterThan(at); at = n; }
     expect(c.split('"ciShowTo":"signed-out"').length - 1).toBe(2);
-    expect(c.split(f('rep')).length - 1).toBe(1);
+    // the sign-up and the attending students once each, for everyone: each draws only for those it's for
+    for (const id of ['rep', 'signup', 'attendees', 'when', 'status']) expect(c.split(f(id)).length - 1, id).toBe(1);
+    expect(c).not.toContain('"ciShowTo":"exhibitors"');
+  });
+
+  test('converting an Expo page that already holds an edited date feature keeps it, in the hero', async () => {
+    const id = (await (await admin.request.get(E2E + 'page/expo')).json()).id;
+    const before = (await (await admin.request.get('/wp-json/wp/v2/pages/' + id + '?context=edit', { headers: hdr })).json()).content.raw;
+    const edited = '<!-- wp:ci/section {"s":"expo.when","t":{"Illinois Design Expo|Date › Days":"SLEEPS"},"c":true} /-->';
+    try {
+      expect((await admin.request.post('/wp-json/wp/v2/pages/' + id, { headers: hdr, data: { content: before + '\n\n' + edited } })).ok()).toBeTruthy();
+      const c = (await (await admin.request.get(E2E + 'convert/expo')).json()).content;
+      expect(c.split('"s":"expo.when"').length - 1).toBe(1); // the edited one, not a new one beside it
+      expect(c).toContain('"Illinois Design Expo|Date › Days":"SLEEPS"');
+      const hero = c.indexOf('is-style-photo-hero'), at = c.indexOf('SLEEPS');
+      expect(at).toBeGreaterThan(hero);
+      expect(at).toBeLessThan(c.indexOf('"s":"expo.rep"'));
+    } finally {
+      await admin.request.post('/wp-json/wp/v2/pages/' + id, { headers: hdr, data: { content: before } });
+    }
   });
 
   test("on the converted landing, a Representative's link shows their table, and signed-out visitors see their parts", async ({ browser, baseURL }) => {
@@ -417,7 +436,8 @@ test.describe('status, sign-up, attending students, menu and Representative feat
       await expect(page.locator('.is-style-photo-hero [data-ci-sec="expo.status"] .expo-line')).toHaveText('Sign in to sign up or register a table');
       await expect(sec(page, 'menu').locator('a[aria-current="page"]')).toHaveText('Overview');
       await expect(page.locator('[data-ci-show="signed-out"]:visible')).toHaveCount(2);
-      for (const who of ['students', 'partners', 'exhibitors']) await expect(page.locator('[data-ci-show="' + who + '"]'), who).toBeHidden();
+      await expect(sec(page, 'signup').locator('a.expo-signin')).toBeVisible(); // the sign-up, once, with a sign-in
+      for (const who of ['students', 'partners']) await expect(page.locator('[data-ci-show="' + who + '"]'), who).toBeHidden();
       expect(errs).toEqual([]);
       for (const theme of ['light', 'dark']) {
         await page.emulateMedia({ colorScheme: theme });
@@ -431,6 +451,14 @@ test.describe('status, sign-up, attending students, menu and Representative feat
       await expect(st.locator('[data-ci-show="signed-out"]').first()).toBeHidden();
       await expect(st.locator('[data-ci-show="partners"]')).toBeHidden();
       await st.context().close();
+      // faculty and alumni sign up too: the sign-up is shown to everyone, and draws for them
+      for (const who of ['faculty2', 'alum2']) {
+        const x = await signedIn(browser, who);
+        await x.goto('/events/illinois-design-expo/');
+        await expect(sec(x, 'signup').locator('.expo-su-box'), who).toBeVisible();
+        await expect(sec(x, 'signup').locator('[data-action="expo-attend"], [data-action="expo-unattend"]'), who).toHaveCount(1);
+        await x.context().close();
+      }
     } finally {
       await ctx.close();
       await convert('Restore');

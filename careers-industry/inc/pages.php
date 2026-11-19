@@ -105,7 +105,8 @@ function ci_create_pages() {
 			continue;
 		}
 		$parent_id = $parent ? (int) ( $ids[ $parent ] ?? 0 ) : 0;
-		$existing  = get_page_by_path( ci_page_path( $view, $all ) );
+		// under the parent page wherever it is now (an editor may have renamed or moved it), else the expected path
+		$existing = get_page_by_path( $parent_id ? get_page_uri( $parent_id ) . '/' . $slug : ci_page_path( $view, $all ) );
 		if ( $existing ) {
 			$ids[ $view ] = $existing->ID;
 			continue; }

@@ -474,11 +474,12 @@
   SECTION('expo.rep', 'Representative’s table', function () { return repBox(); }, { extra: true, core: function () { return repBox(); } });
 
   /* ---------- The For students page's portfolio review band: its button goes to the Expo's Review Event, once it has
-     one (CI.expo.review); until then it keeps the editor's link (the Portfolio Reviews page) ---------- */
+     one (CI.expo.review), while it still points at the Portfolio Reviews page: a link an editor set stays ---------- */
+  function samePage(a, b) { try { return new URL(a, location.href).pathname.replace(/\/?$/, '/') === new URL(b, location.href).pathname.replace(/\/?$/, '/'); } catch (e) { return false; } }
   function reviewLinks() {
-    var r = expo() && expo().review, u = r && webUrl(r.url);
-    if (!u || A.CI.editor) return;
-    Array.prototype.forEach.call(document.querySelectorAll('.ci-expo-review a.wp-block-button__link'), function (a) { a.href = u; });
+    var r = expo() && expo().review, u = r && webUrl(r.url), reviews = (A.CI.routes || {}).reviews;
+    if (!u || !reviews || A.CI.editor) return;
+    Array.prototype.forEach.call(document.querySelectorAll('.ci-expo-review a.wp-block-button__link'), function (a) { if (samePage(a.getAttribute('href') || '', reviews)) a.href = u; });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', reviewLinks); else reviewLinks();
 

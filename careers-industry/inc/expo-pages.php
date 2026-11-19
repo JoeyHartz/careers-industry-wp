@@ -4,8 +4,9 @@
  *
  *  - The landing page (view expo): what Appearance › Convert pages makes of it, in the order of spec 47: the Photo
  *    hero with the date and the viewer's status, the Representative's table, the Expo menu, how the day runs, the
- *    Exhibitors, a "For students" and a "For partners" part (each once for its people and once for signed-out
- *    visitors, with "Show to"), the attending students (for Exhibitors), the recap, questions and "Stay posted".
+ *    Exhibitors, a "For students" part, the sign-up, a "For partners" part (each part once for its people and once
+ *    for signed-out visitors, with "Show to"), the attending students (drawn only for those allowed to see them), the
+ *    recap, questions and "Stay posted".
  *  - Exhibitors, For partners and For students (views expo-exhibitors, expo-partners, expo-students): block pages from
  *    the start (ci_page_defs()' 'blocks'), so they're never offered on Appearance › Convert pages. Each starts with the
  *    page heading and the Expo menu. Their wording is a starting point for editors.
@@ -92,34 +93,53 @@ function ci_conv_expo_landing( $w, $from, $out ) {
 	}
 	$s = fn( $id ) => $sec[ $id ] ?? '';
 	$f = fn( $id ) => $feat[ $id ] ?? ci_b_feature( $id );
+	// the hero's date and status: those already on the page (with their wording edits) in place of new ones
+	$hero = $s( 'expo.banner' );
+	$top  = [];
+	foreach ( [ 'expo.when', 'expo.status' ] as $id ) {
+		if ( ! isset( $feat[ $id ] ) ) {
+			continue;
+		}
+		if ( '' !== $hero && false !== strpos( $hero, ci_b_feature( $id ) ) ) {
+			$hero = str_replace( ci_b_feature( $id ), $feat[ $id ], $hero );
+		} else {
+			$top[] = $feat[ $id ]; // no banner to hold it: under the page heading
+		}
+	}
 	// "For students" and "For partners": once for their people, once for signed-out visitors (a sign-in in place of the forms)
-	$students = [ $s( 'expo.students' ), ci_expo_feature_split( $w, 'Sign-up', $f( 'expo.signup' ) ) ];
-	$partners = [ $s( 'expo.employers' ), ci_expo_feature_split( $w, 'Packages', $f( 'expo.packages' ) ), ci_expo_feature_split( $w, 'Table registration', $f( 'expo.register' ) ) ];
-	$landing  = [
-		$s( 'expo.head' ),
-		$s( 'expo.banner' ),
-		$f( 'expo.rep' ),
-		ci_expo_menu_block( $f( 'expo.menu' ) ),
-		$s( 'expo.day' ),
-		ci_expo_feature_split( $w, 'Exhibitors', $f( 'expo.exhibitors' ) ),
-		ci_b_show_to( 'students', $students ),
-		ci_b_show_to( 'signed-out', $students ),
-		ci_b_show_to( 'partners', $partners ),
-		ci_b_show_to( 'signed-out', $partners ),
-		ci_b_show_to( 'exhibitors', [ ci_expo_feature_split( $w, 'Attending students', $f( 'expo.attendees' ) ) ] ),
-		ci_expo_recap(),
-		ci_expo_faq(
-			'Questions',
-			'Good to <em>know</em>',
-			[
-				[ 'Who can come?', 'Industrial Design and Graphic Design students, faculty and alumni of the School of Art & Design sign up to attend. Employer and community partners register a table.' ],
-				[ 'Does it cost anything to attend?', 'No. Attending is free for students, faculty and alumni. Partners choose a Sponsorship Package, and we invoice them after we confirm their table.' ],
-				[ 'Where is it?', 'In Chicago. The venue, the address and the hours are at the top of this page, and in the email you get when you sign up.' ],
-				[ 'Can I get feedback on my portfolio?', 'Yes. Visiting designers and faculty review portfolios throughout the day: once you’re signed up, book a time from For students.' ],
-			]
-		),
-		$s( 'expo.posted' ),
-	];
+	$students = array_filter( [ $s( 'expo.students' ) ] );
+	$partners = array_filter( [ $s( 'expo.employers' ), ci_expo_feature_split( $w, 'Packages', $f( 'expo.packages' ) ), ci_expo_feature_split( $w, 'Table registration', $f( 'expo.register' ) ) ] );
+	$landing  = array_merge(
+		[ $s( 'expo.head' ) ],
+		$top,
+		[
+			$hero,
+			$f( 'expo.rep' ),
+			ci_expo_menu_block( $f( 'expo.menu' ) ),
+			$s( 'expo.day' ),
+			ci_expo_feature_split( $w, 'Exhibitors', $f( 'expo.exhibitors' ) ),
+			$students ? ci_b_show_to( 'students', $students ) : '',
+			$students ? ci_b_show_to( 'signed-out', $students ) : '',
+			// sign-up for everyone: it draws nothing for partners, staff or after the Expo (and its heading hides with it)
+			ci_expo_feature_split( $w, 'Sign-up', $f( 'expo.signup' ) ),
+			ci_b_show_to( 'partners', $partners ),
+			ci_b_show_to( 'signed-out', $partners ),
+			// attending students: drawn only for those allowed to see them (confirmed Exhibitors, attending faculty and alumni, staff)
+			ci_expo_feature_split( $w, 'Attending students', $f( 'expo.attendees' ) ),
+			ci_expo_recap(),
+			ci_expo_faq(
+				'Questions',
+				'Good to <em>know</em>',
+				[
+					[ 'Who can come?', 'Industrial Design and Graphic Design students, faculty and alumni of the School of Art & Design sign up to attend. Employer and community partners register a table.' ],
+					[ 'Does it cost anything to attend?', 'No. Attending is free for students, faculty and alumni. Partners choose a Sponsorship Package, and we invoice them after we confirm their table.' ],
+					[ 'Where is it?', 'In Chicago. The venue, the address and the hours are at the top of this page, and in the email you get when you sign up.' ],
+					[ 'Can I get feedback on my portfolio?', 'Yes. Visiting designers and faculty review portfolios throughout the day: once you’re signed up, book a time from For students.' ],
+				]
+			),
+			$s( 'expo.posted' ),
+		]
+	);
 	return array_values( array_filter( array_merge( $landing, $rest ), fn( $x ) => '' !== trim( (string) $x ) ) );
 }
 
