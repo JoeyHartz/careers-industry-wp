@@ -235,6 +235,36 @@ function cic_expo_promote_locked( int $item_id ): array {
 	return $out;
 }
 
+/**
+ * An open Workshop was given a capacity: its plain choices become Workshop Places in the order they were made (created,
+ * then id), as many as are free, and the rest join its waitlist in that order. Anyone who already holds a place at the
+ * same time waits instead. The caller holds the Expo's lock and emails the people returned after it.
+ *
+ * @return array[] [ user id, place or waitlist, choice id ] for each choice changed.
+ */
+function cic_expo_places_from_choices( int $item_id ): array {
+	global $wpdb;
+	$item = cic_expo_item( $item_id );
+	if ( ! $item || 'workshop' !== $item['format'] || $item['capacity'] <= 0 ) {
+		return [];
+	}
+	$t     = cic_expo_tables()['choices'];
+	$rows  = (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, user_id FROM $t WHERE item_id = %d AND status = 'chosen' ORDER BY created, id", $item_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
+	$entry = cic_expo_item_entry( $item_id );
+	$free  = max( 0, $item['capacity'] - cic_expo_places_taken( $item_id ) );
+	$out   = [];
+	foreach ( $rows as $r ) {
+		$who    = (int) $r['user_id'];
+		$status = $free > 0 && ! cic_expo_place_clash( $item['expo_id'], $who, $item_id, $entry ) ? 'place' : 'waitlist';
+		$wpdb->update( $t, [ 'status' => $status ], [ 'id' => (int) $r['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+		if ( 'place' === $status ) {
+			--$free;
+		}
+		$out[] = [ $who, $status, (int) $r['id'] ];
+	}
+	return $out;
+}
+
 /** What a choice refusal says. */
 function cic_expo_choose_error( string $code, int $status, string $msg ): WP_Error {
 	return new WP_Error( 'cic_expo_' . $code, $msg, [ 'status' => $status ] );

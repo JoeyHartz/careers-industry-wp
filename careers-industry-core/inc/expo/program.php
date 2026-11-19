@@ -96,7 +96,8 @@ function cic_expo_item_entry( int $item_id ): ?array {
  * only; 0 or empty = open), image_id (a Media Library image; 0 = none) and status (draft or published; cancelled goes
  * through cic_expo_item_cancel()). Publishing gives it its Schedule Entry when it has none; a new title is copied to it.
  * A Workshop given more places promotes its waitlist, first come first (emailed expo_place_promoted after the lock); one
- * made open (capacity 0) turns its places and waitlist into plain choices.
+ * made open (capacity 0) turns its places and waitlist into plain choices, and an open one given a capacity turns its
+ * choices into places, first come first, and the rest into its waitlist (each emailed after the lock).
  *
  * @return int|WP_Error The item's id.
  */
@@ -148,7 +149,7 @@ function cic_expo_item_save( int $expo_id, array $in, int $id = 0 ) {
 			]
 		);
 	}
-	$row      = [
+	$row       = [
 		'expo_id'  => $expo_id,
 		'format'   => $format,
 		'title'    => $title,
@@ -159,10 +160,11 @@ function cic_expo_item_save( int $expo_id, array $in, int $id = 0 ) {
 		'status'   => $status,
 		'updated'  => current_time( 'mysql', true ),
 	];
-	$promoted = [];
-	$res      = cic_expo_locked(
+	$promoted  = [];
+	$converted = [];
+	$res       = cic_expo_locked(
 		$expo_id,
-		function () use ( $expo_id, $id, $row, &$promoted ) {
+		function () use ( $expo_id, $id, $row, &$promoted, &$converted ) {
 			global $wpdb;
 			$t = cic_expo_tables();
 			if ( $id ) {
@@ -187,6 +189,8 @@ function cic_expo_item_save( int $expo_id, array $in, int $id = 0 ) {
 					$wpdb->query( $wpdb->prepare( "UPDATE {$t['choices']} SET status = 'chosen' WHERE item_id = %d AND status IN ( 'place', 'waitlist' )", $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
 				} elseif ( $row['capacity'] > $cur['capacity'] && $cur['capacity'] > 0 && function_exists( 'cic_expo_promote_locked' ) ) {
 					$promoted = cic_expo_promote_locked( $id ); // more places: the waitlist moves up first come, first served
+				} elseif ( $row['capacity'] > 0 && 0 === $cur['capacity'] && function_exists( 'cic_expo_places_from_choices' ) ) {
+					$converted = cic_expo_places_from_choices( $id ); // places now: those who chose it first get them
 				}
 			} else {
 				$row['created'] = $row['updated'];
@@ -217,10 +221,14 @@ function cic_expo_item_save( int $expo_id, array $in, int $id = 0 ) {
 			return $id;
 		}
 	);
-	if ( ! is_wp_error( $res ) && $promoted && function_exists( 'cic_expo_place_mail' ) ) { // after the lock
+	if ( ! is_wp_error( $res ) && ( $promoted || $converted ) && function_exists( 'cic_expo_place_mail' ) ) { // after the lock
 		$item = cic_expo_item( (int) $res );
 		foreach ( $promoted as $who ) {
 			cic_expo_place_mail( 'expo_place_promoted', $who, $item );
+		}
+		$queue = $converted ? cic_expo_waitlist( $item['id'] ) : [];
+		foreach ( $converted as [ $who, $status, $cid ] ) {
+			cic_expo_place_mail( 'place' === $status ? 'expo_place_reserved' : 'expo_place_waitlisted', $who, $item, 'place' === $status ? 0 : cic_expo_wait_position( $queue, $cid ) );
 		}
 	}
 	return $res;

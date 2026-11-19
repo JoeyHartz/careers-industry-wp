@@ -1,7 +1,8 @@
 // Illinois Design Expo, phase 3: My Expo. Only people taking part have a My Expo and see the Program's times; a student
 // who signs up sees the three Fixed Entries; Expo Attendees add Talks, and a Workshop with a capacity gives Workshop
 // Places first come first, then a waitlist that is promoted (and emailed) when a place frees up, also when the place
-// holder cancels their sign-up, or when staff give it more places (an open Workshop's waiting list just joins it); two
+// holder cancels their sign-up, or when staff give it more places (made open, its places and waitlist become choices;
+// given a capacity again, the first to choose get places and the rest wait in order); two
 // places can't overlap; a presenter sees what they present; the day downloads as one
 // calendar file with stable UIDs; Exhibitor members and a Representative's link see the Exhibitors' entries and the
 // table. Serial: later tests rely on what earlier ones make.
@@ -226,7 +227,7 @@ test('a presenter takes part and sees what they present', async ({ browser }) =>
   expect((await api(p, 'POST', 'expo/choose', { item: IT.clay.id })).body.code).toBe('cic_expo_not_attending');
 });
 
-test('staff giving a Workshop more places promote its waitlist; making it open turns places and waiting into choices', async ({ browser, request }) => {
+test('staff giving a Workshop more places promote its waitlist; making it open turns places and waiting into choices, and a capacity again gives places first come first', async ({ browser, request }) => {
   const x = await request.post(E2E + 'expo-item?' + new URLSearchParams({ format: 'workshop', title: 'Bookbinding', capacity: '1', start: '15:00', end: '15:30', space: 'Room 102' }));
   expect(x.ok()).toBeTruthy();
   const book = await x.json();
@@ -252,6 +253,16 @@ test('staff giving a Workshop more places promote its waitlist; making it open t
   await cap(0);
   for (const p of [first, s3, f2]) expect(entry(await my(p), 'Bookbinding')).toMatchObject({ mine: 'chosen', position: null });
   expect((await api(f2, 'GET', 'expo/me')).body.program[book.id]).toBe('chosen');
+
+  // given a capacity again: the first to choose it gets the place, the others wait in the order they chose it
+  await clearMail(request);
+  await cap(1);
+  expect(entry(await my(first), 'Bookbinding')).toMatchObject({ mine: 'place' });
+  expect(entry(await my(s3), 'Bookbinding')).toMatchObject({ mine: 'waitlist', position: 1 });
+  expect(entry(await my(f2), 'Bookbinding')).toMatchObject({ mine: 'waitlist', position: 2 });
+  await waitForMail(request, (x) => PLACE_MAIL.reserved.test(x.subject) && x.to.includes(waiting + '@'));
+  expect((await waitForMail(request, (x) => PLACE_MAIL.waitlisted.test(x.subject) && x.to.includes('student3@'))).message).toMatch(/number 1 on its waitlist/);
+  expect((await waitForMail(request, (x) => PLACE_MAIL.waitlisted.test(x.subject) && x.to.includes('faculty2@'))).message).toMatch(/number 2 on its waitlist/);
 });
 
 test('Exhibitor members and a Representative’s link see the Exhibitors’ entries and the table', async ({ browser, request }) => {
