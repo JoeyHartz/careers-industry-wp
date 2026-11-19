@@ -322,6 +322,16 @@ test('staff create a Workshop with presenters, publish it and give it a time', a
   await admin.locator('#expo-item-status').selectOption('published');
   await submit(admin, admin.getByRole('button', { name: 'Save Program Item' }));
   await expect(admin.locator('.notice-success')).toContainText('give it a time and a Space in the Expo Schedule');
+
+  // a published item can't go back to draft, and its format is fixed while it has people
+  await admin.locator('#expo-item-status').selectOption('draft');
+  await submit(admin, admin.getByRole('button', { name: 'Save Program Item' }));
+  await expect(admin.locator('.notice-error')).toContainText('A published item can’t go back to draft. Cancel it instead.');
+  await admin.locator('#expo-item-format').selectOption('talk');
+  await submit(admin, admin.getByRole('button', { name: 'Save Program Item' }));
+  await expect(admin.locator('.notice-error')).toContainText('Remove its people first to change the format.');
+  await expect(admin.locator('#expo-item-format')).toHaveValue('workshop');
+  await expect(admin.locator('#expo-item-status')).toHaveValue('published');
   const it = admin.locator('#expo-items tbody tr', { hasText: ITEM });
   await expect(it).toContainText('Emma Ployer, Fay Culty');
   await expect(it.locator('.expo-item-when')).toHaveText('No time yet');

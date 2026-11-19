@@ -129,6 +129,12 @@ function cic_expo_item_save( int $expo_id, array $in, int $id = 0 ) {
 	if ( ! in_array( $status, [ 'draft', 'published' ], true ) ) {
 		$errors['status'] = 'Choose draft or published.';
 	}
+	if ( ! $errors && $was ) {
+		$why = cic_expo_item_change_refused( $was, $format, $status );
+		if ( '' !== $why ) {
+			$errors[ $why[0] ] = $why[1];
+		}
+	}
 	if ( $errors ) {
 		return new WP_Error(
 			'cic_expo_invalid',
@@ -160,6 +166,17 @@ function cic_expo_item_save( int $expo_id, array $in, int $id = 0 ) {
 				if ( ! $cur || 'cancelled' === $cur['status'] ) {
 					return new WP_Error( 'cic_expo_item_cancelled', 'This Program Item is cancelled; it can’t be changed.', [ 'status' => 409 ] );
 				}
+				$why = cic_expo_item_change_refused( $cur, $row['format'], $row['status'] ); // again under the lock: people may have been added meanwhile
+				if ( '' !== $why ) {
+					return new WP_Error(
+						'cic_expo_invalid',
+						'Check the highlighted fields.',
+						[
+							'status' => 400,
+							'fields' => [ $why[0] => $why[1] ],
+						]
+					);
+				}
 				$wpdb->update( $t['items'], $row, [ 'id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
 			} else {
 				$row['created'] = $row['updated'];
@@ -190,6 +207,28 @@ function cic_expo_item_save( int $expo_id, array $in, int $id = 0 ) {
 			return $id;
 		}
 	);
+}
+
+/**
+ * Why a stored item can't take this format or status: [ field, message ], or '' when it can. A published item never
+ * goes back to draft (it would leave its entry and its choosers behind), and the format is fixed once the item has
+ * people or choices (presenters and Panelists, and Workshop Places, belong to one format).
+ *
+ * @return array|string
+ */
+function cic_expo_item_change_refused( array $item, string $format, string $status ) {
+	global $wpdb;
+	if ( 'published' === $item['status'] && 'draft' === $status ) {
+		return [ 'status', 'A published item can’t go back to draft. Cancel it instead.' ];
+	}
+	if ( $format !== $item['format'] ) {
+		$t = cic_expo_tables();
+		$n = (int) $wpdb->get_var( $wpdb->prepare( "SELECT ( SELECT COUNT(*) FROM {$t['people']} WHERE item_id = %d ) + ( SELECT COUNT(*) FROM {$t['choices']} WHERE item_id = %d )", $item['id'], $item['id'] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables
+		if ( $n > 0 ) {
+			return [ 'format', 'Remove its people first to change the format.' ];
+		}
+	}
+	return '';
 }
 
 /* ---------- Choices (Task 6 fills them) ---------- */
@@ -494,11 +533,11 @@ function cic_expo_item_mail( string $id, array $item, array $recipients, array $
 
 /**
  * A Program Item's entry got a new time or Space (cic_expo_entry_save(), after the lock): its people and everyone who
- * chose it are told, through the mail queue. A cancelled item, and an entry given its first time, tell no one.
+ * chose it are told, through the mail queue. Only a published item's people hear; an entry given its first time tells no one.
  */
 function cic_expo_item_changed_mail( array $was_entry, array $now_entry ): void {
 	$item = cic_expo_item( (int) ( $now_entry['item_id'] ?? 0 ) );
-	if ( ! $item || 'cancelled' === $item['status'] || (int) $now_entry['start_ts'] <= 0 || (int) $was_entry['start_ts'] <= 0 ) {
+	if ( ! $item || 'published' !== $item['status'] || (int) $now_entry['start_ts'] <= 0 || (int) $was_entry['start_ts'] <= 0 ) {
 		return; // a first time isn't a move: it's on My Expo from then on
 	}
 	cic_expo_item_mail(
@@ -520,7 +559,7 @@ function cic_expo_items_moved_mail( int $expo_id, array $item_ids ): void {
 	foreach ( array_unique( array_map( 'intval', $item_ids ) ) as $iid ) {
 		$item  = cic_expo_item( $iid );
 		$entry = $item ? cic_expo_item_entry( $iid ) : null;
-		if ( ! $item || ! $entry || $item['expo_id'] !== $expo_id || 'cancelled' === $item['status'] || $entry['start_ts'] <= 0 ) {
+		if ( ! $item || ! $entry || $item['expo_id'] !== $expo_id || 'published' !== $item['status'] || $entry['start_ts'] <= 0 ) {
 			continue;
 		}
 		cic_expo_item_mail(

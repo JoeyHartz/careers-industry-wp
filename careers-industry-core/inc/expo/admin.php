@@ -1203,7 +1203,7 @@ function cic_expo_admin_program( array $e ) {
 	foreach ( $items as $it ) {
 		$people = cic_expo_item_people( $it['id'] );
 		$shown  = array_filter( $people, 'cic_expo_person_shown' );
-		$wait   = count( $people ) - count( $shown );
+		$wait   = count( array_filter( $people, fn( $p ) => 'invited' === $p['status'] ) );
 		$en     = 'cancelled' === $it['status'] ? null : cic_expo_item_entry( $it['id'] );
 		$when   = $en ? ( $en['start_ts'] ? wp_date( 'g:i', $en['start_ts'], $tz ) . '–' . wp_date( 'g:i a', $en['end_ts'], $tz ) . ( isset( $spaces[ $en['space_id'] ] ) ? ' · ' . $spaces[ $en['space_id'] ]['name'] : '' ) : 'No time yet' ) : '—';
 		echo '<tr data-item="' . (int) $it['id'] . '"><td>' . esc_html( cic_expo_format_label( $it['format'] ) ) . '</td><td><strong>' . esc_html( $it['title'] ) . '</strong></td><td>' . esc_html( cic_expo_item_status_label( $it['status'] ) ) . '</td>';
