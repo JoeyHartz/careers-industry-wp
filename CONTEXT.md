@@ -148,6 +148,8 @@ _Avoid_: update, notification, cancellation (for the whole idea)
 
 ## Distinctions
 
+- The **Expo** is not the **spring fair** (the FAA Spring Career & Internship Fair at the Illini Union, with its own countdown on the events page). The Expo is in Chicago and is run on the site.
+
 - A **Sponsorship Package** belongs to one Expo. A **Partnership level** (Supporter, Studio Partner, Program Partner) describes a partner's year-round relationship and is unrelated.
 
 - **Review Notes** are for the student. **Session Survey** answers are for staff.
