@@ -1,7 +1,7 @@
 <?php
 /**
  * Illinois Design Expo, phase 4: the people taking part in an Expo (cic_expo_people()), cancelling it (R2, R3), check-in
- * and tables arrived (R4) and the report (R16). The day-before reminder is filled in by a later task.
+ * and tables arrived (R4), the report (R16) and the day-before email (R1), which the hourly job sends.
  *
  * Cancelling is final: under the Expo's lock it is marked cancelled (settings.cancelled_at) and who to tell is read; after
  * the lock its Review Event follows (cic_expo_review_follow() → the event_cancelled Session Change, ADR 0003) and each
@@ -449,3 +449,77 @@ add_action(
 		exit;
 	}
 );
+
+/* ---------- The day before (R1) ---------- */
+
+/** A Representative's row with its link's token: id, reg_id, user_id, name, email, token; null when it's gone. */
+function cic_expo_rep_row( int $rep_id ): ?array {
+	global $wpdb;
+	$t   = cic_expo_tables()['reps'];
+	$row = $wpdb->get_row( $wpdb->prepare( "SELECT id, reg_id, user_id, name, email, token FROM $t WHERE id = %d", $rep_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
+	if ( ! $row ) {
+		return null;
+	}
+	foreach ( [ 'id', 'reg_id', 'user_id' ] as $k ) {
+		$row[ $k ] = (int) $row[ $k ];
+	}
+	return $row;
+}
+
+/**
+ * What one person of cic_expo_people() gets the day before (R1): [ my_url, calendar file ], or null when they get nothing.
+ * An Expo Attendee, and a presenter or accepted Panelist with an account, as an account (the My Expo page and their own
+ * day); a Representative their own link and the day their link shows. Members of a registered organization, Reviewers
+ * and staff who are none of these get nothing, nor does a presenter with no account who isn't a Representative.
+ */
+function cic_expo_day_before_for( array $p, array $expo ): ?array {
+	if ( $p['user_id'] && ( $p['attendee_id'] || ( $p['presenter'] && ! $p['rep'] ) ) ) {
+		return [ cic_expo_my_page_url(), cic_expo_day_ics( (int) $p['user_id'], $expo ) ];
+	}
+	if ( $p['rep'] && $p['rep_id'] ) {
+		$rep = cic_expo_rep_row( (int) $p['rep_id'] );
+		$reg = $rep ? cic_expo_reg_get( $rep['reg_id'] ) : null;
+		if ( ! $reg || '' === cic_expo_rep_link( $rep ) ) {
+			return null;
+		}
+		return [ cic_expo_rep_link( $rep ), cic_expo_my_ics( cic_expo_my_for( cic_expo_rep_who( $rep, $reg, $expo ), $expo ), $expo ) ];
+	}
+	return null;
+}
+
+/**
+ * Send the day-before email (R1), once: day_before_sent is claimed under the Expo's lock (unset, and the rule due, both
+ * read again inside it); after the lock each person taking part gets one expo_day_before through the mail queue, with the
+ * calendar file of their day. Returns how many were queued (0 when another run had claimed it, or it isn't due).
+ */
+function cic_expo_day_before_send( array $expo, int $now ): int {
+	$e = cic_expo_milestone_claim(
+		(int) $expo['id'],
+		'day_before_sent',
+		$now,
+		fn( $x ) => cic_expo_day_before_due( $now, (int) $x['start_ts'], cic_ev_tz() )
+	);
+	if ( ! $e ) {
+		return 0;
+	}
+	$n = 0;
+	foreach ( cic_expo_people( (int) $e['id'] ) as $p ) {
+		$what = cic_expo_day_before_for( $p, $e );
+		if ( ! $what ) {
+			continue;
+		}
+		[ $url, $ics ] = $what;
+		$vars          = [
+			'first'  => '' !== (string) $p['first'] ? (string) $p['first'] : 'there',
+			'my_url' => $url,
+		] + cic_expo_attend_vars( $e, '', cic_expo_page_url() );
+		$args          = [
+			'ical'        => $ics,
+			'ical_method' => 'PUBLISH',
+		];
+		cic_email_queue( 'expo_day_before', $p['email'], $vars, $args ); // the queue's add returns nothing
+		++$n;
+	}
+	cic_log( 'expo_day_before', 0, $e['title'] . ' (Expo #' . $e['id'] . '): ' . $n . ' emailed' );
+	return $n;
+}

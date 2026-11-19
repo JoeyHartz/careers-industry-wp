@@ -1,6 +1,7 @@
 <?php
 /**
- * Illinois Design Expo, phase 4: the Expo Survey's questions (R10) and the hourly job. Sending and answers come later.
+ * Illinois Design Expo, phase 4: the Expo Survey's questions (R10), sending it and its reminder (R5–R7, R9), and the hourly
+ * job that also sends the day-before email (R1). Answers come later.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -246,17 +247,205 @@ function cic_expo_admin_survey( array $e ): void {
 	echo '<p><button type="button" class="button" data-cic-sv-add>Add question</button> <button class="button button-primary">Save survey</button></p></form></div>';
 }
 
+/* ---------- Sending (R1, R5–R7, R9) ---------- */
+
 /**
- * The hourly job: the day-before reminder, the Expo Survey and its reminder. Returns what it sent.
+ * Claim one of an Expo's one-off milestones (settings[$key], a Unix time) under its lock: only for a published or past
+ * Expo whose milestone is unset and whose rule ($due, given the Expo as read inside the lock) says it's due. $inside runs
+ * in the same lock, before the claim is saved, and returns more settings to save with it. Of two runs at once, only one
+ * claims; a run that finds the Expo busy claims nothing, and the next hourly run tries again. Never call it holding the
+ * reviews lock.
+ *
+ * @return array|null The Expo as claimed (read again after saving), or null.
+ */
+function cic_expo_milestone_claim( int $expo_id, string $key, int $now, callable $due, ?callable $inside = null ): ?array {
+	$res = cic_expo_locked(
+		$expo_id,
+		function () use ( $expo_id, $key, $now, $due, $inside ) {
+			$e = cic_expo_get( $expo_id );
+			if ( ! $e || ! in_array( $e['status'], [ 'published', 'past' ], true ) || (int) ( $e['settings'][ $key ] ?? 0 ) > 0 || ! $due( $e ) ) {
+				return null;
+			}
+			$more  = $inside ? (array) $inside( $e ) : [];
+			$saved = cic_expo_save( [ 'settings' => [ $key => $now ] + $more ], $expo_id );
+			return is_wp_error( $saved ) ? null : cic_expo_get( $expo_id );
+		}
+	);
+	return is_array( $res ) ? $res : null;
+}
+
+/**
+ * The Program Items one person rates (R7): those on their My Expo, published, that they chose or have a Workshop Place
+ * in. Not the waitlist, and not what they present. A Representative without an account has none.
+ *
+ * @param array $person A cic_expo_people() row.
+ * @return int[]
+ */
+function cic_expo_survey_items( array $person, array $expo ): array {
+	if ( empty( $person['user_id'] ) ) {
+		return [];
+	}
+	$ids = [];
+	foreach ( cic_expo_my( (int) $person['user_id'], $expo )['entries'] as $en ) {
+		if ( 'item' === $en['kind'] && in_array( $en['mine'], [ 'chosen', 'place' ], true ) ) {
+			$ids[] = (int) $en['item_id'];
+		}
+	}
+	return array_values( array_unique( $ids ) );
+}
+
+/** A survey row's own link (R15): the My Expo page with ?survey=<id>&sig=, signed over the id and the address. */
+function cic_expo_survey_link( array $row ): string {
+	$id = (int) $row['id'];
+	return add_query_arg(
+		[
+			'survey' => $id,
+			'sig'    => cic_sign( 'expo-survey|' . $id . '|' . $row['email'] ),
+		],
+		cic_expo_my_page_url()
+	);
+}
+
+/** The first name a survey email greets: the account's, else the first word of the name given, else "there". */
+function cic_expo_survey_first( array $row ): string {
+	$u = ! empty( $row['user_id'] ) ? get_userdata( (int) $row['user_id'] ) : null;
+	if ( $u ) {
+		return trim( (string) get_user_meta( $u->ID, 'first_name', true ) ) ?: (string) $u->display_name;
+	}
+	$first = trim( (string) strtok( trim( (string) $row['name'] ), ' ' ) );
+	return '' !== $first ? $first : 'there';
+}
+
+/** Queue one survey email (expo_survey or expo_survey_reminder) to a survey row. */
+function cic_expo_survey_mail( string $id, array $row, array $expo ): bool {
+	if ( ! is_email( $row['email'] ) ) {
+		return false;
+	}
+	$sent = (int) ( $expo['settings']['survey_sent'] ?? 0 );
+	cic_email_queue(
+		$id,
+		$row['email'],
+		[
+			'first'      => cic_expo_survey_first( $row ),
+			'expo'       => trim( (string) $expo['title'] ),
+			'survey_url' => cic_expo_survey_link( $row ),
+			'closes'     => wp_date( 'l, F j', $sent + 30 * DAY_IN_SECONDS, cic_ev_tz() ),
+		]
+	); // the queue's add returns nothing
+	return true;
+}
+
+/** An Expo's survey rows: id, user_id, rep_id, email, name. $unanswered: only those with no answer yet. */
+function cic_expo_survey_rows( int $expo_id, bool $unanswered = false ): array {
+	global $wpdb;
+	$t = cic_expo_tables()['surveys'];
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
+	return (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, user_id, rep_id, email, name FROM $t WHERE expo_id = %d" . ( $unanswered ? ' AND answered IS NULL' : '' ) . ' ORDER BY id', $expo_id ), ARRAY_A );
+}
+
+/**
+ * Send the Expo Survey (R5–R7, R9), once. Under the Expo's lock: survey_sent is claimed (unset, and due: from 9:00 Chicago
+ * the day after, for 7 days), the questions are frozen (settings.survey, the global list when the Expo has none) and one
+ * row is made per person cic_expo_people() returns who is in a survey group, with the items they rate ([] when rating is
+ * off). After the lock each row gets one expo_survey through the mail queue. Returns how many were queued.
+ */
+function cic_expo_survey_send( array $expo, int $now ): int {
+	$e = cic_expo_milestone_claim(
+		(int) $expo['id'],
+		'survey_sent',
+		$now,
+		fn( $x ) => cic_expo_survey_due( $now, (int) $x['end_ts'], cic_ev_tz() ),
+		function ( $x ) use ( $now ) {
+			global $wpdb;
+			$t    = cic_expo_tables()['surveys'];
+			$rate = cic_expo_survey_rate( $x );
+			foreach ( cic_expo_people( (int) $x['id'] ) as $p ) {
+				$groups = cic_expo_survey_groups( $p );
+				if ( ! $groups ) {
+					continue;
+				}
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table; one row per address (UNIQUE expo_email)
+				$wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO $t ( expo_id, user_id, rep_id, email, name, grps, items, sent ) VALUES ( %d, %d, %d, %s, %s, %s, %s, %s )", (int) $x['id'], (int) $p['user_id'], (int) $p['rep_id'], cic_expo_person_email( $p['email'] ), mb_substr( (string) $p['name'], 0, 190 ), implode( ',', $groups ), wp_json_encode( $rate ? cic_expo_survey_items( $p, $x ) : [] ), gmdate( 'Y-m-d H:i:s', $now ) ) );
+			}
+			$own = $x['settings']['survey'] ?? null;
+			return is_array( $own ) && $own ? [] : [ 'survey' => cic_expo_survey_global() ];
+		}
+	);
+	if ( ! $e ) {
+		return 0;
+	}
+	$n = 0;
+	foreach ( cic_expo_survey_rows( (int) $e['id'] ) as $row ) {
+		$n += cic_expo_survey_mail( 'expo_survey', $row, $e ) ? 1 : 0;
+	}
+	cic_log( 'expo_survey_sent', 0, $e['title'] . ' (Expo #' . $e['id'] . '): ' . $n . ' emailed' );
+	return $n;
+}
+
+/**
+ * Send the survey's reminder (R9), once, 3 days after it went out: survey_reminded is claimed under the Expo's lock and
+ * the rows with no answer are marked reminded; after the lock each gets one expo_survey_reminder through the mail queue.
+ * Returns how many were queued.
+ */
+function cic_expo_survey_remind( array $expo, int $now ): int {
+	$rows = [];
+	$e    = cic_expo_milestone_claim(
+		(int) $expo['id'],
+		'survey_reminded',
+		$now,
+		fn( $x ) => cic_expo_survey_remind_due( $now, (int) ( $x['settings']['survey_sent'] ?? 0 ) ),
+		function ( $x ) use ( $now, &$rows ) {
+			global $wpdb;
+			$rows = cic_expo_survey_rows( (int) $x['id'], true );
+			if ( $rows ) {
+				$t   = cic_expo_tables()['surveys'];
+				$ids = implode( ',', array_map( 'intval', array_column( $rows, 'id' ) ) );
+				$wpdb->query( $wpdb->prepare( "UPDATE $t SET reminded = %s WHERE id IN ( $ids )", gmdate( 'Y-m-d H:i:s', $now ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table; ids are ints
+			}
+			return [];
+		}
+	);
+	if ( ! $e ) {
+		return 0;
+	}
+	$n = 0;
+	foreach ( $rows as $row ) {
+		$n += cic_expo_survey_mail( 'expo_survey_reminder', $row, $e ) ? 1 : 0;
+	}
+	cic_log( 'expo_survey_reminded', 0, $e['title'] . ' (Expo #' . $e['id'] . '): ' . $n . ' emailed' );
+	return $n;
+}
+
+/**
+ * The hourly job: for each published or past Expo, the day-before email, the Expo Survey and its reminder, each when its
+ * rule is due and its milestone unset (each sender claims it again under the Expo's lock, so overlapping runs send once).
+ * Returns how many Expos each went out for.
  *
  * @param int $now Unix timestamp.
  */
 function cic_expo_hourly_tick( int $now ): array {
-	return [
+	$out = [
 		'day_before' => 0,
 		'survey'     => 0,
 		'reminder'   => 0,
 	];
+	$tz  = cic_ev_tz();
+	foreach ( cic_expo_all() as $e ) {
+		if ( ! in_array( $e['status'], [ 'published', 'past' ], true ) ) {
+			continue;
+		}
+		$s = $e['settings'];
+		if ( empty( $s['day_before_sent'] ) && cic_expo_day_before_due( $now, (int) $e['start_ts'], $tz ) && cic_expo_day_before_send( $e, $now ) > 0 ) {
+			++$out['day_before'];
+		}
+		if ( empty( $s['survey_sent'] ) && cic_expo_survey_due( $now, (int) $e['end_ts'], $tz ) && cic_expo_survey_send( $e, $now ) > 0 ) {
+			++$out['survey'];
+		}
+		if ( ! empty( $s['survey_sent'] ) && empty( $s['survey_reminded'] ) && cic_expo_survey_remind_due( $now, (int) $s['survey_sent'] ) && cic_expo_survey_remind( $e, $now ) > 0 ) {
+			++$out['reminder'];
+		}
+	}
+	return $out;
 }
 
 function cic_expo_hourly(): void {

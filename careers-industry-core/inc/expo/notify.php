@@ -897,3 +897,71 @@ function cic_expo_pitch_alert( array $p ): void {
 	$vars['admin_url'] = admin_url( 'admin.php?page=cic-events&tab=expo&expo=' . (int) $p['expo_id'] . '#expo-pitches-h' );
 	cic_email( 'expo_alert_pitch', cic_notify_to( 'expo' ), $vars );
 }
+
+/* ---------- The day before and the Expo Survey (phase 4) ---------- */
+
+cic_email_def(
+	'expo_day_before',
+	[
+		'group'   => 'Illinois Design Expo',
+		'label'   => 'The day before the Expo (to everyone taking part)',
+		'to'      => 'Each Expo Attendee, Representative, presenter and accepted Panelist, once, at 9:00 the day before',
+		'subject' => 'Illinois Design Expo: see you tomorrow',
+		'body'    => "# See you tomorrow.\n\nHi {first}, {expo} is tomorrow: {expo_when}, at {venue}. The calendar file attached has your day in it.\n\nYour My Expo has your day as it stands, with any change made since.\n\n[See your day]({my_url})",
+		'vars'    => [
+			'first'     => 'Their first name',
+			'expo'      => 'The Expo’s name',
+			'expo_when' => 'The Expo’s day and hours',
+			'venue'     => 'Where it is',
+			'my_url'    => 'Their My Expo: the My Expo page, or a Representative’s own link',
+		],
+		'sample'  => [
+			'first'     => 'Pat',
+			'expo'      => 'Illinois Design Expo 2027',
+			'expo_when' => 'Thursday, April 22, 10:00 am – 4:00 pm',
+			'venue'     => 'Krannert Center, 500 S Goodwin Ave, Urbana',
+			'my_url'    => 'https://example.com/events/illinois-design-expo/my-expo/',
+		],
+	]
+);
+
+/** An Expo Survey email's definition: the shared placeholders. */
+function cic_expo_survey_def( string $label, string $subject, string $body ): array {
+	return [
+		'group'    => 'Illinois Design Expo',
+		'label'    => $label,
+		'to'       => 'Each Expo Attendee who checked in and each Representative of a table that arrived, once',
+		'subject'  => $subject,
+		'body'     => $body,
+		'vars'     => [
+			'first'      => 'Their first name',
+			'expo'       => 'The Expo’s name',
+			'survey_url' => 'Their own link to the Expo Survey',
+			'closes'     => 'The last day the survey takes answers (30 days after it was sent)',
+		],
+		'required' => [ 'survey_url' ],
+		'sample'   => [
+			'first'      => 'Pat',
+			'expo'       => 'Illinois Design Expo 2027',
+			'survey_url' => 'https://example.com/events/illinois-design-expo/my-expo/?survey=12&sig=0123456789abcdef',
+			'closes'     => 'Saturday, May 22',
+		],
+	];
+}
+
+cic_email_def(
+	'expo_survey',
+	cic_expo_survey_def(
+		'Expo Survey (the day after)',
+		'Illinois Design Expo: how did it go?',
+		"# How did it go?\n\nHi {first}, thank you for being part of {expo}. Tell us how it went in the Expo Survey: it takes a few minutes, and what you say shapes next year’s Expo.\n\n[Answer the survey]({survey_url})\n\n~ The survey is open until {closes}."
+	)
+);
+cic_email_def(
+	'expo_survey_reminder',
+	cic_expo_survey_def(
+		'Expo Survey reminder (three days on, if unanswered)',
+		'Illinois Design Expo: a minute for our survey?',
+		"# A minute for our survey?\n\nHi {first}, we’d still love to hear how {expo} went for you. The Expo Survey takes a few minutes.\n\n[Answer the survey]({survey_url})\n\n~ The survey is open until {closes}."
+	)
+);

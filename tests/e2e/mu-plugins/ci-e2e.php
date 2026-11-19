@@ -748,7 +748,7 @@ add_action(
 			]
 		);
 		// Pretend the Expo Survey went out: POST ?id=<expo>&sent=1 sets settings.survey_sent to now (sent=0 clears it).
-		// Nothing is emailed and no survey rows are made.
+		// Nothing is emailed and no survey rows are made. ?days=<n> moves survey_sent, and its survey rows' sent, back n days.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/expo-survey-age',
@@ -756,14 +756,62 @@ add_action(
 				'methods'             => 'POST',
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
 					$id = (int) $r['id'];
-					if ( ! cic_expo_get( $id ) ) {
+					$e  = cic_expo_get( $id );
+					if ( ! $e ) {
 						return new WP_Error( 'e2e_no_expo', 'No Expo.', [ 'status' => 404 ] );
 					}
 					if ( null !== $r['sent'] ) {
 						cic_expo_save( [ 'settings' => [ 'survey_sent' => $r['sent'] ? time() : 0 ] ], $id );
 					}
+					if ( null !== $r['days'] ) {
+						$back = (int) $r['days'] * DAY_IN_SECONDS;
+						cic_expo_save( [ 'settings' => [ 'survey_sent' => (int) ( $e['settings']['survey_sent'] ?? 0 ) - $back ] ], $id );
+						$t = cic_expo_tables()['surveys'];
+						$wpdb->query( $wpdb->prepare( "UPDATE $t SET sent = DATE_SUB( sent, INTERVAL %d SECOND ) WHERE expo_id = %d", $back, $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					}
 					return new WP_REST_Response( [ 'expo' => cic_expo_get( $id ) ] );
+				},
+			]
+		);
+		// Run the hourly job as if it were ?at=<Unix time> (now when it's left out). Returns what it sent.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-tick',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					return new WP_REST_Response( cic_expo_hourly_tick( $r['at'] ? (int) $r['at'] : time() ) );
+				},
+			]
+		);
+		// An Expo's Expo Survey rows: GET ?expo=<id> (items decoded). POST ?answered=<row id> marks that row answered now.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-surveys',
+			[
+				'methods'             => 'GET, POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$t = cic_expo_tables()['surveys'];
+					// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					if ( 'POST' === $r->get_method() ) {
+						$n = $wpdb->update( $t, [ 'answered' => current_time( 'mysql', true ) ], [ 'id' => (int) $r['answered'] ] );
+						return new WP_REST_Response( [ 'updated' => (int) $n ] );
+					}
+					$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE expo_id = %d ORDER BY id", (int) $r['expo'] ), ARRAY_A );
+					// phpcs:enable
+					foreach ( $rows as &$row ) {
+						foreach ( [ 'id', 'expo_id', 'user_id', 'rep_id' ] as $k ) {
+							$row[ $k ] = (int) $row[ $k ];
+						}
+						$row['items'] = json_decode( (string) $row['items'], true );
+					}
+					unset( $row );
+					return new WP_REST_Response( [ 'rows' => $rows ] );
 				},
 			]
 		);
