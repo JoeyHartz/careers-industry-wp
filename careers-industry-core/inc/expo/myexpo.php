@@ -337,7 +337,7 @@ function cic_expo_choose( int $uid, int $item_id ) {
 	}
 	$pos = 'waitlist' === $res['status'] ? cic_expo_wait_position( cic_expo_waitlist( $item_id ), $res['id'] ) : 0;
 	if ( $res['new'] && in_array( $res['status'], [ 'place', 'waitlist' ], true ) ) { // after the lock: sending can be slow
-		cic_expo_place_mail( 'place' === $res['status'] ? 'expo_place_reserved' : 'expo_place_waitlisted', $uid, $item, $pos );
+		cic_expo_place_mail( 'place' === $res['status'] ? 'expo_place_reserved' : 'expo_place_waitlisted', $uid, $item, $pos, true ); // their own: straight away
 	}
 	$my    = cic_expo_my( $uid, $expo );
 	$key   = '';
@@ -480,15 +480,19 @@ function cic_expo_places_busy_alert( int $expo_id, array $uids ): void {
 	);
 }
 
-/** Email one person about their Workshop Place: expo_place_reserved, expo_place_waitlisted ($position) or expo_place_promoted. */
-function cic_expo_place_mail( string $id, int $uid, array $item, int $position = 0 ): void {
+/**
+ * Email one person about their Workshop Place: expo_place_reserved, expo_place_waitlisted ($position) or
+ * expo_place_promoted. Through the mail queue, since staff changes and releases can reach many people at once; $now
+ * sends it straight away, only for the chooser's own reserved or waitlisted email.
+ */
+function cic_expo_place_mail( string $id, int $uid, array $item, int $position = 0, bool $now = false ): void {
 	$u    = get_userdata( $uid );
 	$expo = cic_expo_get( $item['expo_id'] );
 	if ( ! $u || ! $expo || ! is_email( $u->user_email ) ) {
 		return;
 	}
 	$entry = cic_expo_item_entry( $item['id'] );
-	cic_email(
+	( $now ? 'cic_email' : 'cic_email_queue' )(
 		$id,
 		$u->user_email,
 		[

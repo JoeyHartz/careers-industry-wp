@@ -55,9 +55,11 @@ const PLACE_MAIL = {
   waitlisted: /^Illinois Design Expo: you[’']re on the waitlist for /,
   promoted: /^Illinois Design Expo: a place opened up in /,
 };
+const flushQueue = (request) => runCron(request, 'cic_acct_mailq');
 
 test.beforeAll(async ({ request }) => {
   await request.delete(E2E + 'limits');
+  await flushQueue(request); // what earlier runs left queued isn't this spec's
   await clearMail(request);
   const r = await request.post(E2E + 'expo-seed?schedule=defaults');
   expect(r.ok()).toBeTruthy();
@@ -158,6 +160,7 @@ test('two students choose a one-place Workshop at once: one gets the place, the 
   waiting = holder === 'student' ? 'student2' : 'student';
   const w = holder === 'student' ? b : a;
   expect(w.body.position).toBe(1);
+  // the chooser's own email is sent straight away, not queued
   await waitForMail(request, (x) => PLACE_MAIL.reserved.test(x.subject) && x.to.includes(holder + '@'));
   const wm = await waitForMail(request, (x) => PLACE_MAIL.waitlisted.test(x.subject) && x.to.includes(waiting + '@'));
   expect(wm.message).toMatch(/number 1 on its waitlist/);
@@ -172,6 +175,9 @@ test('two students choose a one-place Workshop at once: one gets the place, the 
   expect(off.body).toEqual({ removed: true });
   expect(entry(await my(await as(browser, holder)), 'Cardboard prototyping')).toBeUndefined();
   expect(entry(await my(wp), 'Cardboard prototyping')).toMatchObject({ mine: 'place', position: null });
+  // the promoted person's email goes through the mail queue
+  expect((await mail(request)).filter((x) => PLACE_MAIL.promoted.test(x.subject))).toEqual([]);
+  await flushQueue(request);
   const pm = await waitForMail(request, (x) => PLACE_MAIL.promoted.test(x.subject) && x.to.includes(waiting + '@'));
   expect(pm.message).toContain('Cardboard prototyping');
   expect((await mail(request)).filter((x) => PLACE_MAIL.promoted.test(x.subject) && x.to.includes(holder + '@'))).toEqual([]);
@@ -224,6 +230,7 @@ test('cancelling a sign-up releases the Workshop Place to the waitlist', async (
   await clearMail(request);
   expect((await api(await as(browser, holder), 'DELETE', 'expo/attend')).status).toBe(200);
   expect(entry(await my(s3), 'Cardboard prototyping')).toMatchObject({ mine: 'place' });
+  await flushQueue(request);
   await waitForMail(request, (x) => PLACE_MAIL.promoted.test(x.subject) && x.to.includes('student3@'));
   expect((await api(await as(browser, holder), 'GET', 'expo/my')).status).toBe(403); // not taking part any more
 });
@@ -254,6 +261,8 @@ test('staff giving a Workshop more places promote its waitlist; making it open t
   };
   await cap(2);
   expect(entry(await my(s3), 'Bookbinding')).toMatchObject({ mine: 'place', position: null });
+  expect((await mail(request)).filter((x) => PLACE_MAIL.promoted.test(x.subject))).toEqual([]); // queued: a staff change can reach many
+  await flushQueue(request);
   const pm = await waitForMail(request, (x) => PLACE_MAIL.promoted.test(x.subject) && x.to.includes('student3@'));
   expect(pm.message).toContain('Bookbinding');
 
@@ -271,6 +280,8 @@ test('staff giving a Workshop more places promote its waitlist; making it open t
   expect(entry(await my(first), 'Bookbinding')).toMatchObject({ mine: 'place' });
   expect(entry(await my(s3), 'Bookbinding')).toMatchObject({ mine: 'waitlist', position: 1 });
   expect(entry(await my(f2), 'Bookbinding')).toMatchObject({ mine: 'waitlist', position: 2 });
+  expect((await mail(request)).filter((x) => /Bookbinding/.test(x.subject))).toEqual([]); // queued
+  await flushQueue(request);
   await waitForMail(request, (x) => PLACE_MAIL.reserved.test(x.subject) && x.to.includes(waiting + '@'));
   expect((await waitForMail(request, (x) => PLACE_MAIL.waitlisted.test(x.subject) && x.to.includes('student3@'))).message).toMatch(/number 1 on its waitlist/);
   expect((await waitForMail(request, (x) => PLACE_MAIL.waitlisted.test(x.subject) && x.to.includes('faculty2@'))).message).toMatch(/number 2 on its waitlist/);
