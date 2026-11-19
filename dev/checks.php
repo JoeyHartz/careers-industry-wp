@@ -678,6 +678,20 @@ check( 'expo reg close default across DST', cic_expo_reg_close_default( $s2, $tz
 check( 'clean keeps https website', $c['website'] === 'https://x.org/a' );
 [ $c, $e ] = cic_expo_reg_clean( [ 'looking' => '<b>UX</b> <script>x</script>interns' ] + $ok, $pk, [], null );
 check( 'clean strips tags from looking', strpos( $c['looking'], '<' ) === false && strpos( $c['looking'], 'UX' ) === 0 );
+
+/* Expo admin: the date fields, and the Table Registration deadline following the date */
+foreach ( [ 'cic_expo_local_ts', 'cic_expo_deadline_pick' ] as $f ) lift( "$core/expo/admin.php", $f );
+check( 'expo local ts', cic_expo_local_ts( '2027-04-16', '10:00', $tz ) === $s );
+check( 'expo local ts refuses a date that rolls over', cic_expo_local_ts( '2027-02-30', '10:00', $tz ) === 0 && cic_expo_local_ts( '2027-04-16', '25:00', $tz ) === 0 && cic_expo_local_ts( '', '10:00', $tz ) === 0 );
+$s3 = ( new DateTime( '2027-04-23 10:00', $tz ) )->getTimestamp();
+$d1 = ( new DateTime( '2027-03-26 23:59', $tz ) )->getTimestamp();
+$d2 = ( new DateTime( '2027-04-02 23:59', $tz ) )->getTimestamp();
+check( 'deadline: empty is the default', cic_expo_deadline_pick( '', 0, $s, $tz ) === $d1 );
+check( 'deadline: the old default follows a new date', cic_expo_deadline_pick( '2027-03-26', $s, $s3, $tz ) === $d2 );
+check( 'deadline: empty follows a new date', cic_expo_deadline_pick( '', $s, $s3, $tz ) === $d2 );
+check( 'deadline: a chosen date stays when the date moves', cic_expo_deadline_pick( '2027-03-20', $s, $s3, $tz ) === ( new DateTime( '2027-03-20 23:59', $tz ) )->getTimestamp() );
+check( 'deadline: the default stays when the date does', cic_expo_deadline_pick( '2027-03-26', $s, $s, $tz ) === $d1 );
+check( 'deadline: not a date', cic_expo_deadline_pick( 'soon', $s, $s, $tz ) === 0 );
 $many = []; for ( $i = 0; $i < 7; $i++ ) $many[] = [ 'name' => "R$i", 'email' => "r$i@x.com" ];
 [ , $e ] = cic_expo_reg_clean( [ 'reps' => $many ] + $ok, $pk, [], null );
 check( 'clean more than 6 reps', isset( $e['reps'] ) );

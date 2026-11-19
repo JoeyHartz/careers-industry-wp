@@ -25,6 +25,7 @@ function cic_help_tabs() {
 		],
 		'cic-events'      => [
 			'Sign-ups and check-in' => '<p>Everyone signed up for each upcoming event, with a search box and one-click check-in. <b>Download CSV</b> exports the list.</p>',
+			'Illinois Design Expo'  => '<p>Each year’s Expo is made here, not in the calendar. <b>New Expo</b> can copy last year’s Sponsorship Packages. Open an Expo to change its details and packages, and to confirm or decline Table Registrations, mark them invoiced or paid, and give each a table. The organization’s members are emailed when their registration changes. <b>Download CSV</b> exports the registrations.</p>',
 			'Calendar and pages'    => '<p>Events come from the Illinois calendar. <b>Type → page</b> decides which site page each kind of event appears on. In <b>Upcoming events</b>, change one event: which page it’s on, who it’s for, a sign-up limit, or hide it.</p>',
 		],
 		'cic-reports'     => [

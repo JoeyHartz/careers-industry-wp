@@ -239,6 +239,7 @@ function cic_events_hub() {
 		[
 			'signups'  => [ 'Sign-ups and check-in', 'cic_signups_page' ],
 			'reviews'  => [ 'Portfolio reviews', 'cic_rev_admin_page' ],
+			'expo'     => [ 'Illinois Design Expo', 'cic_expo_admin_page' ],
 			'calendar' => [ 'Calendar and event pages', 'cic_ev_settings_page' ],
 		]
 	);
@@ -321,6 +322,10 @@ function cic_dashboard_page() {
 			);
 			echo cic_dash_card( $rv['need'], 'Portfolio reviews', $bits ? implode( ' · ', $bits ) : $rv['events'] . ' upcoming events', cic_admin_url( 'cic-events', 'reviews' ) );
 		}
+		$xp = function_exists( 'cic_expo_dash' ) ? cic_expo_dash() : [ 'expo' => 0 ];
+		if ( $xp['expo'] ) { // only while there's a current Expo
+			echo cic_dash_card( $xp['need'], 'Illinois Design Expo', $xp['need'] ? $xp['need'] . ( 1 === $xp['need'] ? ' table registration to confirm' : ' table registrations to confirm' ) : 'All caught up', cic_admin_url( 'cic-events', 'expo', [ 'expo' => $xp['expo'] ] ) );
+		}
 		echo '</div>';
 		if ( $q ) {
 			echo '<table class="widefat striped" style="max-width:1000px;margin-top:12px"><tbody>';
@@ -339,7 +344,7 @@ function cic_dashboard_page() {
 		[ 'Accounts', 'Review queue, all accounts, organizations, jobs and proposals, invitations, graduating seniors, Administrators.', cic_acct_url() ],
 		[ 'Advising', 'Requests waiting to confirm, upcoming appointments and open times.', cic_admin_url( 'cic-advising' ) ],
 		[ 'Inquiries', 'Messages from the contact form, with their status (New, Replied, Closed).', admin_url( 'edit.php?post_type=ci_inquiry' ) ],
-		[ 'Events', 'Sign-ups and check-in, portfolio reviews; the calendar feed and which page each event appears on.', cic_admin_url( 'cic-events' ) ],
+		[ 'Events', 'Sign-ups and check-in, portfolio reviews, the Illinois Design Expo; the calendar feed and which page each event appears on.', cic_admin_url( 'cic-events' ) ],
 		[ 'Reports', 'Measures of success and other reports (with CSV), and the activity log.', cic_admin_url( 'cic-reports' ) ],
 		[ 'Settings', 'Accounts and sign-in, permissions, advising hours, inquiries, email, job board feed.', cic_admin_url( 'cic-settings' ) ],
 		[ 'Site Content', 'Pages and their wording, partner logos, alumni, portfolios, pathways, menus, and the header, footer and messages.', admin_url( 'admin.php?page=cic-content' ) ],

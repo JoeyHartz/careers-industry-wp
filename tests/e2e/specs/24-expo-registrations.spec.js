@@ -227,3 +227,169 @@ test.describe('logo', () => {
     expect((await request.post(REST + 'expo/registration/logo')).status()).toBe(401);
   });
 });
+
+// Staff, signed in as admin, through Events › Illinois Design Expo in wp-admin.
+const EXPO_ADMIN = '/wp-admin/admin.php?page=cic-events&tab=expo';
+
+/** A date string (YYYY-MM-DD) n days after another. */
+function addDays(ymd, n) {
+  const d = new Date(ymd + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Click something that posts a form, and wait for the screen it goes back to. */
+async function submit(page, locator) {
+  await Promise.all([page.waitForNavigation(), locator.click()]);
+}
+
+/** Every email to an Acme Labs member with this subject: both members get one. */
+async function bothAcme(request, subject) {
+  for (const who of ['employer2', 'employer3']) {
+    await waitForMail(request, (x) => x.subject === subject && x.to.includes(who + '@acme-e2e.example'));
+  }
+}
+
+test.describe('staff screens', () => {
+  let admin;
+  const acme = () => admin.locator('#expo-regs tbody tr', { hasText: 'Acme Labs' });
+
+  test.beforeAll(async ({ browser, request }) => {
+    // employer3 was removed from Acme Labs above: put them back so both members get the emails
+    expect((await request.post('/wp-json/ci-e2e/v1/expo-relink?login=employer3&to=employer2')).ok()).toBeTruthy();
+    admin = await signedIn(browser, 'admin');
+  });
+
+  test('staff create an Expo, copying last year’s packages, move its date and add a package', async () => {
+    await admin.goto(EXPO_ADMIN);
+    const first = admin.locator('#expo-list tbody tr').first();
+    await expect(first).toContainText('Illinois Design Expo (e2e)');
+    await expect(first).toContainText('Current');
+    await admin.getByRole('link', { name: 'New Expo' }).click();
+    const copy = admin.getByLabel('Copy Sponsorship Packages from Illinois Design Expo (e2e)');
+    await expect(copy).toBeChecked();
+    const day = addDays(new Date().toISOString().slice(0, 10), 70);
+    await admin.fill('#expo-title', 'Illinois Design Expo (staff e2e)');
+    await admin.fill('#expo-date', day);
+    await admin.fill('#expo-open', '10:00');
+    await admin.fill('#expo-close', '16:00');
+    await admin.fill('#expo-venue', 'Siebel Center for Design');
+    await submit(admin, admin.getByRole('button', { name: 'Create Expo' }));
+    await expect(admin.locator('.notice-success')).toContainText('Copied 2 Sponsorship Packages from Illinois Design Expo (e2e)');
+    await expect(admin.locator('h2', { hasText: 'Illinois Design Expo (staff e2e)' })).toBeVisible();
+    await expect(admin.locator('#expo-reg-close')).toHaveValue(addDays(day, -21));
+    await expect(admin.locator('#expo-open')).toHaveValue('10:00');
+    await expect(admin.locator('#expo-close')).toHaveValue('16:00');
+    await expect(admin.locator('#expo-venue')).toHaveValue('Siebel Center for Design');
+
+    // a week later: the deadline, still at its default, moves with the date
+    await admin.fill('#expo-date', addDays(day, 7));
+    await submit(admin, admin.getByRole('button', { name: 'Save details' }));
+    await expect(admin.locator('.notice-success')).toContainText('Table registration now closes');
+    await expect(admin.locator('#expo-reg-close')).toHaveValue(addDays(day, -14));
+
+    const rows = admin.locator('#expo-packages tbody tr');
+    await expect(rows.filter({ has: admin.locator('input[name=name][value="Sponsor"]') })).toContainText('Sold 0 of 1');
+    const add = admin.locator('#expo-pkg-new-row');
+    await add.locator('input[name=name]').fill('Community');
+    await add.locator('input[name=price]').fill('0');
+    await add.locator('textarea[name=benefits]').fill('One table');
+    await submit(admin, add.getByRole('button', { name: 'Add package' }));
+    await expect(admin.locator('.notice-success')).toContainText('Added Community.');
+    await expect(rows.filter({ has: admin.locator('input[name=name][value="Community"]') })).toContainText('Sold 0 (no limit)');
+  });
+
+  test('the dashboard counts the Table Registrations waiting for staff', async () => {
+    await admin.goto('/wp-admin/admin.php?page=cic-collections');
+    await expect(admin.locator('.cic-card', { hasText: 'Illinois Design Expo' })).toContainText('1 table registration to confirm');
+  });
+
+  test('staff reopen and confirm Acme Labs: both members are emailed, and it is listed as an Exhibitor', async ({ browser, request }) => {
+    await admin.goto(EXPO_ADMIN + '&expo=' + PK.id);
+    await expect(acme()).toContainText('Declined');
+    await expect(acme()).toContainText('Note: We are full this year.');
+    await submit(admin, acme().getByRole('button', { name: /^Reopen/ }));
+    await expect(admin.locator('.notice-success')).toContainText('Reopened Acme Labs.');
+    await expect(acme()).toContainText('Waiting to confirm');
+    await clearMail(request);
+    await submit(admin, acme().getByRole('button', { name: /^Confirm/ }));
+    await expect(admin.locator('.notice-success')).toContainText('Confirmed Acme Labs.');
+    await expect(acme()).toContainText('Confirmed');
+    await expect(acme()).toContainText('Emma Ployer <employer2@acme-e2e.example>');
+    await bothAcme(request, 'Illinois Design Expo: your table is confirmed');
+
+    const r = await request.get(REST + 'expo');
+    const text = await r.text();
+    const ex = JSON.parse(text).exhibitors.find((x) => x.org === 'Acme Labs');
+    expect(ex).toBeTruthy();
+    expect(ex).not.toHaveProperty('tbl');
+    expect(text).not.toContain('"reps"');
+    expect(text).not.toContain('acme-e2e.example');
+    const member = await signedIn(browser, 'employer2');
+    expect((await api(member, 'GET', 'expo/me')).body.tables_visible).toBe(true);
+  });
+
+  test('staff mark Acme Labs invoiced, then paid, and give it table A4', async ({ request }) => {
+    await clearMail(request);
+    const pay = async (value) => {
+      await acme().locator('select[name=pay]').selectOption(value);
+      await submit(admin, acme().locator('form:has(select[name=pay]) button'));
+    };
+    await pay('invoiced');
+    await expect(admin.locator('.notice-success')).toContainText('Marked Acme Labs as invoiced.');
+    await bothAcme(request, 'Illinois Design Expo: your invoice is on its way');
+    await pay('paid');
+    await expect(admin.locator('.notice-success')).toContainText('Marked Acme Labs as paid.');
+    await bothAcme(request, 'Illinois Design Expo: thank you, we got your payment');
+    await acme().locator('input[name=tbl]').fill('A4');
+    await submit(admin, acme().locator('form:has(input[name=tbl]) button'));
+    await expect(admin.locator('.notice-success')).toContainText('Acme Labs is at table A4.');
+    await expect(acme().locator('input[name=tbl]')).toHaveValue('A4');
+
+    // the table label is never public
+    const text = await (await request.get(REST + 'expo')).text();
+    expect(text).toContain('Acme Labs');
+    expect(text).not.toContain('"tbl"');
+    expect(text).not.toContain('A4');
+
+    const csv = await admin.request.get(await admin.locator('#expo-csv').getAttribute('href'));
+    expect(csv.status()).toBe(200);
+    const lines = (await csv.text()).split('\n');
+    expect(lines[0]).toContain('Organization,Package,Price,Tables,Status,Payment,Table');
+    const row = lines.find((l) => l.startsWith('"Acme Labs"') || l.startsWith('Acme Labs'));
+    expect(row).toContain('A4');
+    expect(row).toContain('Confirmed');
+    expect(row).toContain('Paid');
+    expect(row).toContain('Emma Ployer <employer2@acme-e2e.example>');
+    // signed out, the CSV is refused
+    expect((await request.get(await admin.locator('#expo-csv').getAttribute('href'), { maxRedirects: 0 })).status()).not.toBe(200);
+  });
+
+  test('staff decline a registration with a note, which goes in the email', async ({ request }) => {
+    await clearMail(request);
+    const row = admin.locator('#expo-regs tbody tr', { hasText: 'Waiting to confirm' });
+    await expect(row).toHaveCount(1);
+    await row.locator('textarea[name=note]').fill('Sponsor places went fast this year.');
+    await submit(admin, row.getByRole('button', { name: /^Decline/ }));
+    await expect(admin.locator('.notice-success')).toContainText('Declined');
+    const m = await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: about your table registration');
+    expect(m.message).toContain('Sponsor places went fast this year.');
+    await submit(admin, admin.locator('#expo-filter a', { hasText: 'Declined' }));
+    await expect(admin.locator('#expo-regs tbody tr')).toHaveCount(1);
+    await expect(admin.locator('#expo-regs')).toContainText('Note: Sponsor places went fast this year.');
+    await expect(admin.locator('#expo-regs')).not.toContainText('Acme Labs');
+  });
+
+  test('staff link Acme Labs to its partner logo, which then lists the Expo in its Ways engaged', async () => {
+    await admin.goto(EXPO_ADMIN + '&expo=' + PK.id + '&status=confirmed');
+    await acme().locator('select[name=entry]').selectOption({ label: 'Innovative Marketing Solutions' });
+    await submit(admin, acme().getByRole('button', { name: 'Link' }));
+    await expect(admin.locator('.notice-success')).toContainText('linked to the partner logo Innovative Marketing Solutions');
+    await expect(acme().locator('select[name=entry] option:checked')).toHaveText('Innovative Marketing Solutions');
+    const id = await acme().locator('select[name=entry] option:checked').getAttribute('value');
+    // the entry's edit screen: its Ways engaged boxes
+    const html = await (await admin.request.get('/wp-admin/post.php?action=edit&post=' + id)).text();
+    expect(html).toMatch(/value="Illinois Design Expo" checked/);
+    expect(html).toMatch(/value="Hiring" checked/); // the others stay
+  });
+});

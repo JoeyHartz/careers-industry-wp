@@ -10,7 +10,7 @@ Everything is under **Careers & Industry** in the WordPress admin menu.
 - **Accounts**: Review queue · All accounts · Organizations · Jobs and proposals · Invitations · Graduating · Administrators.
 - **Advising**: requests waiting to confirm, upcoming appointments and open times.
 - **Inquiries**: messages from the contact form.
-- **Events**: Sign-ups and check-in · Calendar and event pages (the feed, event type → page, per-event photos and limits).
+- **Events**: Sign-ups and check-in · Portfolio reviews · Illinois Design Expo (each year's Expo, its Sponsorship Packages and Table Registrations: confirm or decline, payment, table, partner logo link, CSV) · Calendar and event pages (the feed, event type → page, per-event photos and limits).
 - **Reports**: Reports (with CSV) · Activity log.
 - **Settings**: Accounts and sign-in · Permissions · Advising (hours, calendar link, booking rules) · Inquiries (recipients, topics, confirmation email) · Email · Job board feed.
 

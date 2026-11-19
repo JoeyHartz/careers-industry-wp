@@ -539,6 +539,26 @@ add_action(
 				},
 			]
 		);
+		// Put a removed partner back in another's organization, approved, the way the seed does: ?login=<login>&to=<login>
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-relink',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$u  = get_user_by( 'login', (string) $r['login'] );
+					$to = get_user_by( 'login', (string) $r['to'] );
+					if ( ! $u || ! $to ) {
+						return new WP_Error( 'e2e_no_user', 'No such user.', [ 'status' => 404 ] );
+					}
+					$u->set_role( 'ci_employer' );
+					update_user_meta( $u->ID, 'cic_status', 'approved' );
+					cic_org_link( $u->ID, cic_user_org( $to->ID ) );
+					return new WP_REST_Response( [ 'org' => cic_user_org( $u->ID ) ] );
+				},
+			]
+		);
 		// Give an organization a logo chosen from the Media Library (no cic_expo_logo marker): ?org=<name>. Returns its id.
 		register_rest_route(
 			'ci-e2e/v1',
