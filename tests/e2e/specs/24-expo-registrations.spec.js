@@ -414,6 +414,22 @@ test.describe('staff screens', () => {
     const ok = await api(member, 'PATCH', 'expo/registration', { package_id: PK.table, looking: 'Interaction designers' });
     expect(ok.status).toBe(200);
     expect(ok.body.reg).toMatchObject({ status: 'confirmed', package: { name: 'Table' } });
+
+    // staff stop offering its package: the form has no package to send, and the registration still saves, unchanged
+    expect((await (await request.post('/wp-json/ci-e2e/v1/expo-pkg-active?id=' + PK.table + '&on=0')).json()).active).toBe(0);
+    try {
+      expect((await (await request.get(REST + 'expo')).json()).packages.map((p) => p.name)).not.toContain('Table');
+      const reps = [{ name: 'Emma Ployer', email: 'employer2@acme-e2e.example' }, { name: 'Sam Stand', email: 'sam@acme-e2e.example' }];
+      const held = await api(member, 'PATCH', 'expo/registration', { package_id: 0, looking: 'Interaction designers', reps });
+      expect(held.status).toBe(200);
+      expect(held.body.reg).toMatchObject({ status: 'confirmed', package_id: PK.table, package: { name: 'Table' } });
+      expect(held.body.reg.reps.map((x) => x.name)).toEqual(['Emma Ployer', 'Sam Stand']);
+      const back = await api(member, 'PATCH', 'expo/registration', { package_id: 0, reps: reps.slice(0, 1) });
+      expect(back.status).toBe(200);
+      expect(back.body.reg.package_id).toBe(PK.table);
+    } finally {
+      expect((await (await request.post('/wp-json/ci-e2e/v1/expo-pkg-active?id=' + PK.table + '&on=1')).json()).active).toBe(1);
+    }
   });
 
   test('staff mark Acme Labs invoiced, then paid, and give it table A4', async ({ request }) => {

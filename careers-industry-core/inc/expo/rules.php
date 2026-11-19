@@ -106,11 +106,15 @@ function cic_expo_reg_clean( array $in, array $pkgs, array $taken, ?array $was )
 	$clean  = array();
 	$errors = array();
 
-	$pid                 = (int) ( $in['package_id'] ?? 0 );
+	$pid    = (int) ( $in['package_id'] ?? 0 );
+	$locked = $was && 'pending' !== (string) ( $was['status'] ?? 'pending' );
+	if ( $locked && 0 === $pid ) { // no package sent for a confirmed one (its package may be inactive now): it stays as it is
+		$pid = (int) ( $was['package_id'] ?? 0 );
+	}
 	$pkg                 = $pkgs[ $pid ] ?? null;
 	$clean['package_id'] = $pid;
 	$same                = $was && (int) ( $was['package_id'] ?? 0 ) === $pid;
-	if ( $was && ! $same && 'pending' !== (string) ( $was['status'] ?? 'pending' ) ) {
+	if ( $locked && ! $same ) {
 		// once staff have confirmed it (and maybe invoiced it), the package is staff's to change
 		$errors['package_id'] = 'To change your package, contact us.';
 	} elseif ( ! $pkg || ( empty( $pkg['active'] ) && ! $same ) ) {

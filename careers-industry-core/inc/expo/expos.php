@@ -202,8 +202,10 @@ function cic_expo_package_save( int $expo_id, array $in, int $id = 0 ) {
 /**
  * Delete a Sponsorship Package no Table Registration uses (one that's used is deactivated instead). Holds the Expo's
  * lock, so a registration made at the same moment can't be left with no package.
+ *
+ * @return bool|WP_Error True when deleted, false when it's in use or not found, cic_expo_busy when the Expo stayed busy.
  */
-function cic_expo_package_delete( int $id ): bool {
+function cic_expo_package_delete( int $id ) {
 	$pkg = cic_expo_package_get( $id );
 	if ( ! $pkg ) {
 		return false;
@@ -219,7 +221,7 @@ function cic_expo_package_delete( int $id ): bool {
 			return (bool) $wpdb->delete( $t['packages'], [ 'id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
 		}
 	);
-	return true === $ok;
+	return is_wp_error( $ok ) ? $ok : true === $ok;
 }
 
 /** Copy one Expo's Sponsorship Packages to another (spec point 6). Returns how many were copied. */

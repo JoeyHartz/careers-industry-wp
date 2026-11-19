@@ -145,6 +145,30 @@ test('a confirmed Exhibitor sees the table labels', async ({ page }) => {
   expect(errs).toEqual([]);
 });
 
+test('a confirmed registration whose package is no longer offered still saves, keeping its package', async ({ page, request }) => {
+  const active = (on) => request.post('/wp-json/ci-e2e/v1/expo-pkg-active?id=' + PK.table + '&on=' + (on ? 1 : 0));
+  expect((await active(false)).ok()).toBeTruthy();
+  try {
+    const errs = watchErrors(page);
+    await login(page, 'employer3');
+    await page.goto(LINK);
+    const box = page.locator('.expo-reg');
+    await box.locator('[data-action="expo-edit"]').click();
+    const held = box.locator('input[name="package_id"][value="' + PK.table + '"]');
+    await expect(held).toBeChecked();
+    await expect(held).toBeDisabled();
+    await expect(box.locator('.expo-pkg-locked')).toContainText('To change your package, contact us.');
+    await box.locator('#expo-looking').fill('Industrial design interns, and a co-op');
+    await box.locator('[type=submit]').click();
+    await expect(box.locator('.expo-saved')).toHaveText('Saved.');
+    await expect(box.locator('.expo-sum')).toContainText('Industrial design interns, and a co-op');
+    expect((await api(page, 'GET', 'expo/me')).body.reg).toMatchObject({ status: 'confirmed', package_id: PK.table });
+    expect(errs).toEqual([]);
+  } finally {
+    expect((await active(true)).ok()).toBeTruthy();
+  }
+});
+
 test('a student sees no registration panel and no Register buttons', async ({ page }) => {
   const errs = watchErrors(page);
   await login(page, 'student');

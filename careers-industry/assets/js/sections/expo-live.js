@@ -160,7 +160,7 @@
     if (!f || !X.draft) return;
     var pk = f.querySelector('input[name=package_id]:checked');
     X.draft = {
-      package_id: pk ? +pk.value : 0,
+      package_id: pk ? +pk.value : (editing() ? +editing().package_id : 0), // nothing to tick: the registration keeps its package
       looking: f.elements.looking.value,
       disciplines: Array.prototype.map.call(f.querySelectorAll('input[name=disciplines]:checked'), function (i) { return i.value; }),
       website: f.elements.website.value,
@@ -176,6 +176,9 @@
       return '<label class="expo-opt' + (sold ? ' is-sold' : '') + '"><input type="radio" name="package_id" value="' + (+p.id) + '"' + (+d.package_id === +p.id ? ' checked' : '') + (off ? ' disabled' : '') + '> ' +
         '<span><b>' + esc(p.name) + '</b> · ' + esc(money(p.price)) + ' · ' + esc(tablesText(p.tables)) + '</span>' + (sold ? ' <span class="expo-chip expo-sold">' + T('Illinois Design Expo|Packages › Sold out', 'Sold out') + '</span>' : '') + '</label>';
     }).join('');
+    if (reg && !(e.packages || []).some(function (p) { return +p.id === +reg.package_id; })) { // its package is no longer offered: shown, held
+      pk = '<label class="expo-opt"><input type="radio" name="package_id" value="' + (+reg.package_id) + '" checked disabled> <span><b>' + esc(reg.package.name) + '</b> · ' + esc(money(reg.package.price)) + ' · ' + esc(tablesText(reg.package.tables)) + '</span></label>' + pk;
+    }
     var disc = disciplines().map(function (x) { return '<label class="expo-opt"><input type="checkbox" name="disciplines" value="' + x[0] + '"' + (d.disciplines.indexOf(x[0]) > -1 ? ' checked' : '') + '> ' + x[2] + '</label>'; }).join('');
     var reps = d.reps.map(function (r, i) {
       return '<li class="expo-rep"><div class="field"><label for="expo-rep-n' + i + '">' + T('Illinois Design Expo|Table registration › Representative name', 'Name') + '</label><input id="expo-rep-n' + i + '" name="rep-name" type="text" maxlength="190" autocomplete="off" value="' + esc(r.name) + '"></div>' +
@@ -189,7 +192,7 @@
       '<div class="field' + (X.fields.looking ? ' bad' : '') + '" id="expo-f-looking"><label for="expo-looking">' + T('Illinois Design Expo|Table registration › Looking for', 'We’re looking for *') + ' <span class="hint">' + T('Illinois Design Expo|Table registration › Looking for hint', 'Roles, skills or projects. Students read this.') + '</span></label>' +
       '<textarea id="expo-looking" name="looking" rows="4" maxlength="' + MAX_LOOKING + '">' + esc(d.looking) + '</textarea><span class="small muted expo-count" aria-live="polite">' + d.looking.length + '/' + MAX_LOOKING + '</span>' + bad('looking') + '</div>' +
       '<fieldset class="field expo-set' + (X.fields.disciplines ? ' bad' : '') + '" id="expo-f-disciplines"><legend>' + T('Illinois Design Expo|Table registration › Disciplines', 'Disciplines you’re recruiting from') + '</legend>' + disc + bad('disciplines') + '</fieldset>' +
-      '<div class="field' + (X.fields.website ? ' bad' : '') + '" id="expo-f-website"><label for="expo-website">' + T('Illinois Design Expo|Table registration › Website', 'Website') + ' <span class="hint">' + T('Illinois Design Expo|Table registration › Website hint', 'Starts with https://') + '</span></label><input id="expo-website" name="website" type="url" maxlength="255" autocomplete="url" value="' + esc(d.website) + '">' + bad('website') + '</div>' +
+      '<div class="field' + (X.fields.website ? ' bad' : '') + '" id="expo-f-website"><label for="expo-website">' + T('Illinois Design Expo|Table registration › Website', 'Website') + ' <span class="hint">' + T('Illinois Design Expo|Table registration › Website hint', 'For example acme.com') + '</span></label><input id="expo-website" name="website" type="url" maxlength="255" autocomplete="url" value="' + esc(d.website) + '">' + bad('website') + '</div>' +
       '<div class="field' + (X.fields.logo ? ' bad' : '') + '" id="expo-f-logo"><label for="expo-logo">' + T('Illinois Design Expo|Table registration › Logo', 'Logo') + ' <span class="hint">' + T('Illinois Design Expo|Table registration › Logo hint', 'PNG, JPEG or WebP, 2 MB at most. Kept for next time.') + '</span></label>' +
       (webUrl(logo) ? '<span class="pt-logo expo-logo-now"><img src="' + esc(webUrl(logo)) + '" alt=""></span>' : '') + '<input id="expo-logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp">' +
       (X.logo ? '<p class="small expo-logo-chosen">' + T('Illinois Design Expo|Table registration › Logo chosen', 'Logo chosen:') + ' <b>' + esc(X.logo.name) + '</b> <button class="link" type="button" data-action="expo-logo-clear">' + T('Illinois Design Expo|Table registration › Logo clear', 'Remove') + '</button></p>' : '') + bad('logo') + '</div>' +

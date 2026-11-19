@@ -749,6 +749,23 @@ add_action(
 				},
 			]
 		);
+		// Tick or untick a Sponsorship Package's Active box, the way staff do: ?id=<package id>&on=1|0
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-pkg-active',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$p = cic_expo_package_get( (int) $r['id'] );
+					if ( ! $p ) {
+						return new WP_Error( 'e2e_no_pkg', 'No such package.', [ 'status' => 404 ] );
+					}
+					$id = cic_expo_package_save( $p['expo_id'], [ 'active' => (int) $r['on'] ? 1 : 0 ], $p['id'] );
+					return is_wp_error( $id ) ? $id : new WP_REST_Response( [ 'active' => cic_expo_package_get( $id )['active'] ] );
+				},
+			]
+		);
 		// End an Expo now, the way its day passing does (its day moves to two hours ago, still published): ?id=<id>&on=1.
 		// ?on=0 puts its day back. Returns its start and end.
 		register_rest_route(
@@ -895,7 +912,8 @@ add_action(
 				'methods'             => 'POST',
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
-					return new WP_REST_Response( [ 'ok' => cic_expo_reg_set_table( (int) $r['rid'], (string) $r['tbl'] ) ] );
+					$ok = cic_expo_reg_set_table( (int) $r['rid'], (string) $r['tbl'] );
+					return is_wp_error( $ok ) ? $ok : new WP_REST_Response( [ 'ok' => $ok ] );
 				},
 			]
 		);

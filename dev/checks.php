@@ -720,6 +720,12 @@ foreach ( [ 'confirmed', 'withdraw_req' ] as $st ) {
 }
 [ , $e ] = cic_expo_reg_clean( $ok, $pk2, [], [ 'package_id' => 7, 'status' => 'confirmed' ] );
 check( 'clean: a confirmed registration keeps its own package', ! isset( $e['package_id'] ) );
+[ $c, $e ] = cic_expo_reg_clean( [ 'package_id' => 0 ] + $ok, $pk2, [], [ 'package_id' => 8, 'status' => 'confirmed' ] );
+check( 'clean: no package sent for a confirmed one keeps its (now inactive) package', ! isset( $e['package_id'] ) && 8 === $c['package_id'] );
+[ $c, $e ] = cic_expo_reg_clean( array_diff_key( $ok, [ 'package_id' => 1 ] ), $pk2, [], [ 'package_id' => 7, 'status' => 'withdraw_req' ] );
+check( 'clean: a missing package on a withdraw_req one keeps its package', ! isset( $e['package_id'] ) && 7 === $c['package_id'] );
+[ , $e ] = cic_expo_reg_clean( [ 'package_id' => 0 ] + $ok, $pk2, [], [ 'package_id' => 7, 'status' => 'pending' ] );
+check( 'clean: no package sent for a pending one is still an error', isset( $e['package_id'] ) );
 foreach ( [ 'acme.com' => 'https://acme.com', 'www.acme.co.uk/jobs?x=1' => 'https://www.acme.co.uk/jobs?x=1', 'acme.com:8080' => 'https://acme.com:8080', 'http://acme.com' => 'http://acme.com', 'javascript:alert(1)' => '', 'JavaScript://acme.com/%0aalert(1)' => '', 'data:text/html,x' => '', 'ftp://acme.com' => '', 'not a site' => '' ] as $in => $want ) {
 	[ $c, ] = cic_expo_reg_clean( [ 'website' => $in ] + $ok, $pk, [], null );
 	check( "clean website: $in", $c['website'] === $want );

@@ -493,8 +493,12 @@ function cic_expo_reg_set_pay( int $rid, string $pay ): bool {
 	return true;
 }
 
-/** Give a Table Registration its table label (up to 20 characters; '' clears it), holding the Expo's lock. */
-function cic_expo_reg_set_table( int $rid, string $tbl ): bool {
+/**
+ * Give a Table Registration its table label (up to 20 characters; '' clears it), holding the Expo's lock.
+ *
+ * @return bool|WP_Error True when saved, false when there's no such registration, cic_expo_busy when the Expo stayed busy.
+ */
+function cic_expo_reg_set_table( int $rid, string $tbl ) {
 	$reg = cic_expo_reg_get( $rid );
 	if ( ! $reg ) {
 		return false;
@@ -517,7 +521,7 @@ function cic_expo_reg_set_table( int $rid, string $tbl ): bool {
 			);
 		}
 	);
-	return true === $ok;
+	return is_wp_error( $ok ) ? $ok : true === $ok;
 }
 
 /** Program keys as their names. */

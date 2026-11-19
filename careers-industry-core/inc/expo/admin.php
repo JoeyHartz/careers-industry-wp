@@ -349,7 +349,11 @@ function cic_expo_do_package_delete( int $expo_id, int $pkg_id ): array {
 	if ( cic_expo_is_over( (array) cic_expo_get( $expo_id ) ) ) {
 		return [ false, CIC_EXPO_OVER ];
 	}
-	if ( ! cic_expo_package_delete( $pkg_id ) ) {
+	$del = cic_expo_package_delete( $pkg_id );
+	if ( is_wp_error( $del ) ) {
+		return [ false, $del->get_error_message() ];
+	}
+	if ( ! $del ) {
 		return [ false, $p['name'] . ' has Table Registrations, so it can’t be deleted. Untick Active to stop offering it.' ];
 	}
 	return [ true, 'Deleted ' . $p['name'] . '.' ];
@@ -401,7 +405,11 @@ function cic_expo_do_pay( int $rid, string $pay ): array {
 /** Give a Table Registration its table label. Returns [ ok, message ]. */
 function cic_expo_do_table( int $rid, string $tbl ): array {
 	$reg = cic_expo_reg_get( $rid );
-	if ( ! $reg || ! cic_expo_reg_set_table( $rid, $tbl ) ) {
+	$set = $reg ? cic_expo_reg_set_table( $rid, $tbl ) : false;
+	if ( is_wp_error( $set ) ) {
+		return [ false, $set->get_error_message() ];
+	}
+	if ( ! $set ) {
 		return [ false, 'Nothing was done.' ];
 	}
 	$now = (string) cic_expo_reg_get( $rid )['tbl'];
