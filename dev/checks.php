@@ -628,7 +628,7 @@ check( 'list link: another event links nothing', null === cic_rev_pick( [ 'uid' 
 
 /* Expo rules */
 if ( ! defined( 'CIC_MAJORS' ) ) define( 'CIC_MAJORS', [ 'id' => 'Industrial Design', 'gd' => 'Graphic Design' ] );
-foreach ( [ 'cic_expo_pick_current', 'cic_expo_reg_close_default', 'cic_expo_pkg_left', 'cic_expo_reg_next', 'cic_expo_counts_toward_limit', 'cic_expo_reg_clean', 'cic_expo_can_register', 'cic_expo_attend_kind', 'cic_expo_signup_close_default', 'cic_expo_students_over', 'cic_expo_attend_next', 'cic_expo_attend_why', 'cic_expo_attend_message' ] as $f ) lift( "$core/expo/rules.php", $f );
+foreach ( [ 'cic_expo_pick_current', 'cic_expo_reg_close_default', 'cic_expo_pkg_left', 'cic_expo_reg_next', 'cic_expo_counts_toward_limit', 'cic_expo_reg_clean', 'cic_expo_can_register', 'cic_expo_attend_kind', 'cic_expo_signup_close_default', 'cic_expo_students_over', 'cic_expo_attend_next', 'cic_expo_attend_why', 'cic_expo_attend_message', 'cic_expo_show_match' ] as $f ) lift( "$core/expo/rules.php", $f );
 $ex = [
   [ 'id' => 1, 'status' => 'past',      'start_ts' => 100,  'end_ts' => 200 ],
   [ 'id' => 2, 'status' => 'published', 'start_ts' => 1000, 'end_ts' => 1100 ],
@@ -706,6 +706,37 @@ check( 'attend message: closed says staff can add', cic_expo_attend_message( 'cl
 check( 'clean keeps https website', $c['website'] === 'https://x.org/a' );
 [ $c, $e ] = cic_expo_reg_clean( [ 'looking' => '<b>UX</b> <script>x</script>interns' ] + $ok, $pk, [], null );
 check( 'clean strips tags from looking', strpos( $c['looking'], '<' ) === false && strpos( $c['looking'], 'UX' ) === 0 );
+
+/* "Show to" on Group blocks: who each value shows a group to (mirrored by ciShowMatch() in site.js) */
+$sv = [
+	'signed out'          => [ 'signed_in' => false ],
+	'student'             => [ 'signed_in' => true, 'kind' => 'student', 'approved' => true ],
+	'alum (not employer)' => [ 'signed_in' => true, 'kind' => 'alumni', 'approved' => true ],
+	'alum employer'       => [ 'signed_in' => true, 'kind' => 'alumni', 'approved' => true, 'alum_employer' => true ],
+	'employer'            => [ 'signed_in' => true, 'kind' => 'employer', 'approved' => true ],
+	'employer confirmed'  => [ 'signed_in' => true, 'kind' => 'employer', 'approved' => true, 'exhibitor' => true ],
+	'attending student'   => [ 'signed_in' => true, 'kind' => 'student', 'approved' => true, 'attending' => true ],
+];
+$sm = [ // one row per value, in the columns' order above
+	''           => '1111111',
+	'signed-out' => '1000000',
+	'students'   => '0100001',
+	'alumni'     => '0011000',
+	'partners'   => '0001110',
+	'exhibitors' => '0000010',
+	'attendees'  => '0000001',
+];
+foreach ( $sm as $show => $row ) {
+	$got = implode( '', array_map( fn( $v ) => cic_expo_show_match( $show, $v ) ? '1' : '0', array_values( $sv ) ) );
+	check( "show to '$show': $row", $got === $row );
+}
+check( 'show to faculty: faculty only', cic_expo_show_match( 'faculty', [ 'signed_in' => true, 'kind' => 'faculty', 'approved' => true ] ) && ! cic_expo_show_match( 'faculty', $sv['student'] ) );
+check( 'show to community: a partner', cic_expo_show_match( 'partners', [ 'signed_in' => true, 'kind' => 'community', 'approved' => true ] ) );
+$pend = [ 'signed_in' => true, 'kind' => 'student', 'approved' => false, 'attending' => true ];
+check( 'show to: a pending account matches only everyone', cic_expo_show_match( '', $pend ) && ! array_filter( array_keys( $sm ), fn( $s ) => '' !== $s && cic_expo_show_match( $s, $pend ) ) );
+$staff = [ 'signed_in' => true, 'kind' => 'admin', 'approved' => true ];
+check( 'show to: staff see every group', ! array_filter( array_merge( array_keys( $sm ), [ 'faculty' ] ), fn( $s ) => ! cic_expo_show_match( (string) $s, $staff ) ) );
+check( 'show to: an unknown value shows to nobody signed in', ! cic_expo_show_match( 'presenters', $sv['employer confirmed'] ) );
 
 /* Expo admin: the date fields, and the Table Registration deadline following the date */
 foreach ( [ 'cic_expo_local_ts', 'cic_expo_deadline_pick', 'cic_expo_date_passed', 'cic_expo_deadline_ok' ] as $f ) lift( "$core/expo/admin.php", $f );

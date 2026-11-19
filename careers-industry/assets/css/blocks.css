@@ -318,3 +318,6 @@ ol.ci-steps-live > li.ci-steps-line span { position: absolute; inset: 0; backgro
 .is-style-steps > li.lit::before { color: var(--orange-ink); -webkit-text-stroke-color: var(--orange-ink); transition: color .4s; }
 /* Drawn art in an image block */
 .wp-block-image .art.ci-drawn { width: 100%; }
+/* "Show to" on Group blocks (1.43.0): page tailoring, not access control. Until site.js decides (ciShow()), only
+   "Signed out" groups show, so nothing meant for signed-in people flashes for visitors and snapshots. */
+[data-ci-show]:not([data-ci-show="signed-out"]):not([data-ci-show-on]), [data-ci-show][data-ci-show-off] { display: none !important; }

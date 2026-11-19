@@ -116,21 +116,33 @@ add_action(
 );
 
 /* ---------- Motion and button options on every block ---------- */
-/** The options' attributes, so every block (including server-rendered ones) accepts them. */
+/** The options' attributes as [ type, default ], so every block (including server-rendered ones) accepts them. */
 const CI_BLOCK_OPTIONS = [
-	'ciReveal'   => 'boolean',
-	'ciMagnetic' => 'boolean',
-	'ciNoArrow'  => 'boolean',
-	'ciShapes'   => 'boolean', // 1.32.0: the Expo's floating orb and quarter circle behind a group
+	'ciReveal'   => [ 'boolean', false ],
+	'ciMagnetic' => [ 'boolean', false ],
+	'ciNoArrow'  => [ 'boolean', false ],
+	'ciShapes'   => [ 'boolean', false ], // 1.32.0: the Expo's floating orb and quarter circle behind a group
+	'ciShowTo'   => [ 'string', '' ], // 1.43.0: "Show to" on Group blocks (CI_SHOW_TO); site.js reveals the group
+];
+/** "Show to" values (page tailoring, not access control): who sees the group. Presenters come in phase 3. */
+const CI_SHOW_TO = [
+	''           => 'Everyone',
+	'signed-out' => 'Signed out',
+	'students'   => 'Students',
+	'faculty'    => 'Faculty',
+	'alumni'     => 'Alumni',
+	'partners'   => 'Partners',
+	'exhibitors' => 'Exhibitors',
+	'attendees'  => 'Expo Attendees',
 ];
 add_filter(
 	'register_block_type_args',
 	function ( $args ) {
 		$args['attributes'] = (array) ( $args['attributes'] ?? [] );
-		foreach ( CI_BLOCK_OPTIONS as $k => $t ) {
+		foreach ( CI_BLOCK_OPTIONS as $k => [ $t, $d ] ) {
 			$args['attributes'][ $k ] = [
 				'type'    => $t,
-				'default' => false,
+				'default' => $d,
 			];
 		}
 		return $args;
@@ -140,8 +152,9 @@ add_filter(
 add_filter(
 	'render_block',
 	function ( $html, $block ) {
-		$a = (array) ( $block['attrs'] ?? [] );
-		if ( empty( $a['ciReveal'] ) && empty( $a['ciMagnetic'] ) && empty( $a['ciNoArrow'] ) && empty( $a['ciShapes'] ) ) {
+		$a    = (array) ( $block['attrs'] ?? [] );
+		$show = ( $block['blockName'] ?? '' ) === 'core/group' && is_string( $a['ciShowTo'] ?? null ) && isset( CI_SHOW_TO[ $a['ciShowTo'] ] ) ? $a['ciShowTo'] : '';
+		if ( empty( $a['ciReveal'] ) && empty( $a['ciMagnetic'] ) && empty( $a['ciNoArrow'] ) && empty( $a['ciShapes'] ) && '' === $show ) {
 			return $html;
 		}
 		$p = new WP_HTML_Tag_Processor( $html );
@@ -156,6 +169,10 @@ add_filter(
 		}
 		if ( ! empty( $a['ciShapes'] ) ) {
 			$p->add_class( 'ci-shapes' );
+		}
+		if ( '' !== $show ) {
+			// hidden by blocks.css until site.js decides (only "Signed out" shows meanwhile); the markup stays in the page
+			$p->set_attribute( 'data-ci-show', $show );
 		}
 		if ( ! empty( $a['ciMagnetic'] ) ) {
 			// the link inside a button moves; site.js looks for .magnetic

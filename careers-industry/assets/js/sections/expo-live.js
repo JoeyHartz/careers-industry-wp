@@ -18,7 +18,7 @@
   function discLabel(name) { return esc(name); }
 
   /* State shared by the four features: the person's /expo/me answer and the registration form. */
-  var X = { me: null, loading: false, failed: false, edit: false, busy: false, err: '', fields: {}, draft: null, filter: '', saved: '', logo: null }; // logo: the File chosen, kept while the form is drawn again
+  var X = { me: null, loading: false, failed: false, again: false, edit: false, busy: false, err: '', fields: {}, draft: null, filter: '', saved: '', logo: null }; // logo: the File chosen, kept while the form is drawn again
 
   function expo() { return A.CI.expo || null; }
   function now() { return Date.now() / 1000; }
@@ -52,16 +52,22 @@
     return fetch(CI.rest + path, { method: opts.method || 'GET', headers: h, body: opts.body ? (form ? opts.body : JSON.stringify(opts.body)) : undefined, cache: 'no-store', credentials: 'same-origin' })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.message || 'Something went wrong.'); e.data = d; throw e; } return d; }); });
   }
-  /* GET /expo/me once per page, for whichever features need it. */
+  /* GET /expo/me once per page, shared by these features and "Show to" groups (site.js, ciShow()): A.expoMe() is
+     that first answer (a rejected promise when signed out, in the editor or with no Expo). */
+  var ME_ONCE = null;
+  A.expoMe = function () {
+    if (!ME_ONCE) ME_ONCE = !A.ME || A.CI.editor || !expo() || !A.CI.rest ? Promise.reject(new Error('no expo/me')) : rest('expo/me');
+    return ME_ONCE;
+  };
   function loadMe() {
     if (X.me || X.loading || !A.ME || A.CI.editor || !expo() || !A.CI.rest) return;
     X.loading = true;
-    rest('expo/me').then(function (d) { X.me = d; X.failed = false; }).catch(function () { X.failed = true; })
+    (X.again ? rest('expo/me') : A.expoMe()).then(function (d) { X.me = d; X.failed = false; }).catch(function () { X.failed = true; })
       .then(function () { X.loading = false; drawAll(); });
   }
   /* After a change: the packages' places left (public data) and the person's registration. */
   function refresh() {
-    rest('expo').then(function (d) { A.CI.expo = d; }).catch(function () {}).then(function () { X.me = null; loadMe(); drawAll(); });
+    rest('expo').then(function (d) { A.CI.expo = d; }).catch(function () {}).then(function () { X.me = null; X.again = true; loadMe(); drawAll(); });
   }
   /* Fill each feature's box again; a box with nothing left to show hides the heading blocks around it. */
   function drawAll(kept) {

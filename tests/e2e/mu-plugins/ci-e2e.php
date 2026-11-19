@@ -1062,6 +1062,63 @@ add_action(
 				},
 			]
 		);
+		// A published page "Expo show-to test" of Group blocks, one for each "Show to" value, each saying who it's for
+		// ("Group for students only"…; the first, with no value, "Group for everyone"). Created once, then kept up to date;
+		// returns its id and link. DELETE removes it, so later specs that count pages (15-convert, 01-public) don't see it.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-page2',
+			[
+				'methods'             => 'POST, DELETE',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$groups  = [
+						''           => 'everyone',
+						'signed-out' => 'signed-out visitors only',
+						'students'   => 'students only',
+						'faculty'    => 'faculty only',
+						'alumni'     => 'alumni only',
+						'partners'   => 'partners only',
+						'exhibitors' => 'exhibitors only',
+						'attendees'  => 'expo attendees only',
+					];
+					$content = '';
+					foreach ( $groups as $v => $who ) {
+						$content .= '<!-- wp:group ' . ( '' === $v ? '' : wp_json_encode( [ 'ciShowTo' => $v ] ) . ' ' ) . "-->\n<div class=\"wp-block-group\"><!-- wp:paragraph -->\n<p>Group for $who</p>\n<!-- /wp:paragraph --></div>\n<!-- /wp:group -->\n\n";
+					}
+					$was  = get_posts(
+						[
+							'post_type'   => 'page',
+							'title'       => 'Expo show-to test',
+							'post_status' => 'any',
+							'numberposts' => 1,
+						]
+					);
+					$page = [
+						'post_type'    => 'page',
+						'post_title'   => 'Expo show-to test',
+						'post_status'  => 'publish',
+						'post_content' => wp_slash( trim( $content ) ),
+					];
+					if ( 'DELETE' === $r->get_method() ) {
+						foreach ( $was as $p ) {
+							wp_delete_post( $p->ID, true );
+						}
+						return new WP_REST_Response( [ 'deleted' => count( $was ) ] );
+					}
+					if ( $was ) {
+						$page['ID'] = $was[0]->ID;
+					}
+					$id = $was ? wp_update_post( $page, true ) : wp_insert_post( $page, true );
+					return is_wp_error( $id ) ? $id : new WP_REST_Response(
+						[
+							'id'   => $id,
+							'link' => get_permalink( $id ),
+						]
+					);
+				},
+			]
+		);
 		// A Review Session for a person (the privacy tests give their throwaway student one): ?reviewer=<id>&student=<user id>&slot=<ts>
 		register_rest_route(
 			'ci-e2e/v1',

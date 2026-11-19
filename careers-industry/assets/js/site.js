@@ -1210,7 +1210,58 @@ window.CI_SITE = function (CI_IN) {
     $$('.wp-block-columns.is-style-split > .wp-block-column:last-child, .wp-block-columns.is-style-path > .wp-block-column:last-child', root).forEach(function (c) { if (!c.hasAttribute('data-reveal')) c.setAttribute('data-reveal', ''); });
     $$('.wp-block-button__link', root).forEach(function (a) { a.classList.add('magnetic'); });
   }
+  /* ================= "SHOW TO" ON GROUP BLOCKS (1.43.0) =================
+     The server marks each group (data-ci-show, inc/block-styles.php) and blocks.css hides it until this decides: it
+     reveals the groups whose audience matches the viewer (data-ci-show-on) and hides the rest (data-ci-show-off).
+     Page tailoring, not access control. ciShowMatch() mirrors cic_expo_show_match() (careers-industry-core
+     inc/expo/rules.php) exactly; dev/checks.php pins its matrix. */
+  function ciShowMatch(show, v) {
+    var k = v.kind || '';
+    if (show === '' || (v.signed_in && k === 'admin')) return true;
+    if (show === 'signed-out') return !v.signed_in;
+    if (!v.signed_in || !v.approved) return false;
+    switch (show) {
+      case 'students': return k === 'student';
+      case 'faculty': return k === 'faculty';
+      case 'alumni': return k === 'alumni';
+      case 'partners': return k === 'employer' || k === 'community' || (k === 'alumni' && !!v.alum_employer);
+      case 'exhibitors': return !!v.exhibitor;
+      case 'attendees': return !!v.attending;
+    }
+    return false;
+  }
+  var expoMeOnce = null;
+  function expoMe() { // the Expo features' shared GET /expo/me when they're on the page, else one request of our own
+    if (typeof SEC_API.expoMe === 'function') return SEC_API.expoMe();
+    if (!expoMeOnce) expoMeOnce = ME && REST && !EDIT ? api('expo/me') : Promise.reject(new Error('no expo/me'));
+    return expoMeOnce;
+  }
+  function ciShow() {
+    var groups = $$('[data-ci-show]:not([data-ci-show-on]):not([data-ci-show-off])');
+    if (!groups.length) return;
+    var k = ME ? ME.kind || '' : '', ok = !!(ME && ME.status === 'approved');
+    var v = { signed_in: !!ME, kind: k, approved: ok, alum_employer: false, exhibitor: false, attending: false };
+    var set = function (g, on) { g.removeAttribute(on ? 'data-ci-show-off' : 'data-ci-show-on'); g.setAttribute(on ? 'data-ci-show-on' : 'data-ci-show-off', ''); };
+    // only these need /expo/me, and only for viewers who could match: they stay hidden until it answers (or if it fails)
+    var needs = function (s) {
+      if (!ME || !ok || k === 'admin') return false;
+      if (s === 'partners') return k === 'alumni';
+      if (s === 'exhibitors') return k === 'employer' || k === 'community' || k === 'alumni';
+      if (s === 'attendees') return k === 'student' || k === 'faculty' || k === 'alumni';
+      return false;
+    };
+    var later = groups.filter(function (g) { var s = g.getAttribute('data-ci-show'); if (needs(s)) return true; set(g, ciShowMatch(s, v)); return false; });
+    if (!later.length) return;
+    expoMe().then(function (d) {
+      var reg = d && d.reg;
+      v.alum_employer = k === 'alumni' && !!d && ['', 'closed', 'no_org'].indexOf(d.can) > -1; // an alum the Expo counts as a partner
+      v.exhibitor = !!(reg && (reg.status === 'confirmed' || reg.status === 'withdraw_req'));
+      v.attending = !!(d && d.attending);
+      later.forEach(function (g) { set(g, ciShowMatch(g.getAttribute('data-ci-show'), v)); });
+    }).catch(function () { later.forEach(function (g) { set(g, false); }); });
+  }
   function mount() {
+    ciShow();
     var el = $('#view');
     if (!el) { first = false; return; }
     // a page built from blocks (1.22.0): WordPress drew it; bring its scroll reveals and magnetic buttons to life

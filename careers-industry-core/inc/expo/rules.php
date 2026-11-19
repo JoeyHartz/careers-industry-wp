@@ -310,3 +310,42 @@ function cic_expo_attend_message( string $code ): string {
 		'not_attending' => 'You’re not signed up.',
 	)[ $code ] ?? 'That didn’t work. Please try again.';
 }
+
+/**
+ * Whether a Group block's "Show to" setting (the ciShowTo block option) shows it to this viewer. Page tailoring, not
+ * access control: the theme's site.js mirrors this rule exactly (ciShowMatch()) and reveals or hides the group. A
+ * pending (not approved) account matches only everyone; staff see every group.
+ *
+ * @param string $show   '', 'signed-out', 'students', 'faculty', 'alumni', 'partners', 'exhibitors' or 'attendees'.
+ * @param array  $viewer [ 'signed_in', 'kind', 'approved', 'alum_employer', 'exhibitor', 'attending' ]: exhibitor is a
+ *                       member of an organization with a confirmed Table Registration; attending is an Expo Attendee.
+ * @return bool
+ */
+function cic_expo_show_match( string $show, array $viewer ): bool {
+	$in   = ! empty( $viewer['signed_in'] );
+	$kind = (string) ( $viewer['kind'] ?? '' );
+	if ( '' === $show || ( $in && 'admin' === $kind ) ) {
+		return true;
+	}
+	if ( 'signed-out' === $show ) {
+		return ! $in;
+	}
+	if ( ! $in || empty( $viewer['approved'] ) ) {
+		return false;
+	}
+	switch ( $show ) {
+		case 'students':
+			return 'student' === $kind;
+		case 'faculty':
+			return 'faculty' === $kind;
+		case 'alumni':
+			return 'alumni' === $kind;
+		case 'partners':
+			return in_array( $kind, array( 'employer', 'community' ), true ) || ( 'alumni' === $kind && ! empty( $viewer['alum_employer'] ) );
+		case 'exhibitors':
+			return ! empty( $viewer['exhibitor'] );
+		case 'attendees':
+			return ! empty( $viewer['attending'] );
+	}
+	return false;
+}
