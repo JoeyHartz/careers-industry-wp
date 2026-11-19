@@ -18,7 +18,7 @@ function cic_expo_pick_current( array $expos, int $now ): ?array {
 		if ( ! in_array( $e['status'], array( 'published', 'past' ), true ) ) {
 			continue;
 		}
-		if ( (int) $e['end_ts'] >= $now ) {
+		if ( 'published' === $e['status'] && (int) $e['end_ts'] >= $now ) {
 			if ( null === $next || (int) $e['start_ts'] < (int) $next['start_ts'] ) {
 				$next = $e;
 			}
@@ -104,9 +104,10 @@ function cic_expo_reg_clean( array $in, array $pkgs, array $taken, ?array $was )
 	$pid                 = (int) ( $in['package_id'] ?? 0 );
 	$pkg                 = $pkgs[ $pid ] ?? null;
 	$clean['package_id'] = $pid;
-	if ( ! $pkg || empty( $pkg['active'] ) ) {
+	$same                = $was && (int) ( $was['package_id'] ?? 0 ) === $pid;
+	if ( ! $pkg || ( empty( $pkg['active'] ) && ! $same ) ) {
 		$errors['package_id'] = 'Choose a Sponsorship Package.';
-	} elseif ( ! $was || (int) ( $was['package_id'] ?? 0 ) !== $pid ) {
+	} elseif ( ! $same ) {
 		$qty = (int) ( $pkg['qty'] ?? 0 );
 		if ( $qty > 0 && (int) ( $taken[ $pid ] ?? 0 ) >= $qty ) {
 			$errors['package_id'] = 'That package is sold out.';
@@ -121,7 +122,7 @@ function cic_expo_reg_clean( array $in, array $pkgs, array $taken, ?array $was )
 	}
 
 	$disc                 = is_array( $in['disciplines'] ?? null ) ? $in['disciplines'] : array();
-	$clean['disciplines'] = array_values( array_intersect( array_keys( CIC_MAJORS ), array_map( 'strval', $disc ) ) );
+	$clean['disciplines'] = array_values( array_intersect( array_keys( CIC_MAJORS ), array_map( 'strval', array_filter( $disc, 'is_scalar' ) ) ) );
 
 	$site = esc_url_raw( trim( (string) ( $in['website'] ?? '' ) ) );
 	if ( ! preg_match( '#^https?://#i', $site ) ) {
@@ -132,8 +133,11 @@ function cic_expo_reg_clean( array $in, array $pkgs, array $taken, ?array $was )
 	$reps = array();
 	$seen = array();
 	foreach ( is_array( $in['reps'] ?? null ) ? $in['reps'] : array() as $r ) {
-		$name  = trim( wp_strip_all_tags( (string) ( $r['name'] ?? '' ) ) );
-		$email = trim( (string) ( $r['email'] ?? '' ) );
+		if ( ! is_array( $r ) ) {
+			continue;
+		}
+		$name  = is_scalar( $r['name'] ?? null ) ? trim( wp_strip_all_tags( (string) $r['name'] ) ) : '';
+		$email = is_scalar( $r['email'] ?? null ) ? trim( (string) $r['email'] ) : '';
 		$key   = strtolower( $email );
 		if ( '' === $name && '' === $email ) {
 			continue;

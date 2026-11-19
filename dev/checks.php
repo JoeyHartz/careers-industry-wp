@@ -655,5 +655,24 @@ check( 'can: no org', cic_expo_can_register( 'employer', 'approved', false, 0, 0
 check( 'can: closed', cic_expo_can_register( 'community', 'approved', false, 5, 10, 9 ) === 'closed' );
 check( 'can: removed member', cic_expo_can_register( 'employer', 'removed', false, 5, 0, 9 ) === 'inactive' );
 
+check( 'expo current: a past row never beats a published one', cic_expo_pick_current( [ [ 'id' => 9, 'status' => 'past', 'start_ts' => 10, 'end_ts' => 9000 ], [ 'id' => 2, 'status' => 'published', 'start_ts' => 5000, 'end_ts' => 6000 ] ], 100 )['id'] === 2 );
+$s2 = ( new DateTime( '2027-04-04 10:00', $tz ) )->getTimestamp();
+check( 'expo reg close default across DST', cic_expo_reg_close_default( $s2, $tz ) === ( new DateTime( '2027-03-14 23:59', $tz ) )->getTimestamp() );
+[ $c, $e ] = cic_expo_reg_clean( [ 'website' => 'https://x.org/a' ] + $ok, $pk, [], null );
+check( 'clean keeps https website', $c['website'] === 'https://x.org/a' );
+[ $c, $e ] = cic_expo_reg_clean( [ 'looking' => '<b>UX</b> <script>x</script>interns' ] + $ok, $pk, [], null );
+check( 'clean strips tags from looking', strpos( $c['looking'], '<' ) === false && strpos( $c['looking'], 'UX' ) === 0 );
+$many = []; for ( $i = 0; $i < 7; $i++ ) $many[] = [ 'name' => "R$i", 'email' => "r$i@x.com" ];
+[ , $e ] = cic_expo_reg_clean( [ 'reps' => $many ] + $ok, $pk, [], null );
+check( 'clean more than 6 reps', isset( $e['reps'] ) );
+[ , $e ] = cic_expo_reg_clean( [ 'reps' => [ [ 'name' => 'A', 'email' => 'nope' ] ] ] + $ok, $pk, [], null );
+check( 'clean invalid email', isset( $e['reps'] ) );
+[ $c, $e ] = cic_expo_reg_clean( [ 'disciplines' => [ [ 'x' ], 'id' ], 'reps' => [ [ 'name' => [ 'x' ], 'email' => 'a@x.com' ], 'junk', [ 'name' => 'Ok', 'email' => 'ok@x.com' ] ] ] + $ok, $pk, [], null );
+check( 'clean skips nested arrays', $c['disciplines'] === [ 'id' ] && isset( $e['reps'] ) && count( $c['reps'] ) === 1 );
+[ , $e ] = cic_expo_reg_clean( [ 'package_id' => 8 ] + $ok, $pk, [], [ 'package_id' => 8 ] );
+check( 'clean keeps own package though now inactive', ! isset( $e['package_id'] ) );
+[ , $e ] = cic_expo_reg_clean( [ 'package_id' => 8 ] + $ok, $pk, [], [ 'package_id' => 7 ] );
+check( 'clean other inactive package still an error', isset( $e['package_id'] ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
