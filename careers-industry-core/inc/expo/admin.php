@@ -865,6 +865,7 @@ function cic_expo_admin_new() {
 
 /** One Expo: its details, Sponsorship Packages and Table Registrations. */
 function cic_expo_admin_expo( array $e ) {
+	cic_expo_schedule_heal( $e['id'] ); // an Expo made before the Expo Schedule gets its default and review entries
 	$csv  = wp_nonce_url(
 		add_query_arg(
 			[
@@ -922,7 +923,7 @@ function cic_expo_admin_review( array $e ) {
 	if ( $row ) {
 		$state = cic_rev_is_cancelled( $row ) ? ' (cancelled)' : ( cic_rev_is_listed( $row ) ? '' : ' (' . $row['status'] . ')' );
 		echo '<p>Portfolio review: <a href="' . esc_url( cic_rev_admin_url( $row['id'] ) ) . '">' . esc_html( $row['title'] ) . '</a>' . esc_html( $state ) . '</p>';
-		echo '<p class="description" style="max-width:820px">It moves with the Expo’s date and hours and is cancelled with it. Students who book a review there are signed up to attend.</p>';
+		echo '<p class="description" style="max-width:820px">Its time is its entry in the Expo Schedule below, which moves with the Expo’s date; it is cancelled with the Expo. Students who book a review there are signed up to attend.</p>';
 	} elseif ( 'draft' === $e['status'] ) {
 		echo '<p>Publish the Expo to set up its portfolio review.</p>';
 	} elseif ( ! cic_expo_is_over( $e ) ) {

@@ -779,3 +779,38 @@ test('an answer after the Expo is over gets 409', async ({ request }) => {
     { name: 'Rhea Rep', org: 'Acme Labs', role: 'panelist' },
   ]);
 });
+
+/* ---------- An Expo made before the Expo Schedule ---------- */
+
+test('the Expo screen gives an Expo with no career fair entry, or no review entry, what a new one gets, once', async ({ request }) => {
+  const drop = async (kinds) => {
+    const r = await request.post(E2E + 'expo-entries-drop?expo=' + PK.id + '&kinds=' + kinds);
+    expect(r.ok()).toBeTruthy();
+    return (await r.json()).dropped;
+  };
+  const kinds = (s) => s.entries.map((x) => x.kind + ':' + x.title).sort();
+  const before = await schedule(request, PK.id);
+  // other entries are there: only the career fair comes back, at the Expo's hours
+  expect(await drop('fair')).toBe(1);
+  await admin.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  await admin.reload(); // a second load adds nothing more
+  let s = await schedule(request, PK.id);
+  expect(kinds(s)).toEqual(kinds(before));
+  const fair = s.entries.find((x) => x.kind === 'fair');
+  expect([fair.start_ts, fair.end_ts, fair.fixed, fair.audience]).toEqual([Number(s.expo.start_ts), Number(s.expo.end_ts), 1, 'everyone']);
+
+  // no entries at all, as an Expo made before phase 3: Check-in, the career fair, Lunch, and the Review Event's entry at its own times
+  expect(await drop('')).toBeGreaterThan(3);
+  await admin.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  await admin.reload();
+  s = await schedule(request, PK.id);
+  const rest = s.entries.filter((x) => x.kind !== 'review').map((x) => x.title);
+  expect(rest).toEqual(expect.arrayContaining(['Check-in', 'Career fair']));
+  expect(rest.filter((t) => !['Check-in', 'Career fair', 'Lunch'].includes(t))).toEqual([]); // Lunch when it's within the hours
+  const REV = await expoReview(request);
+  const re = s.entries.filter((x) => x.kind === 'review');
+  expect(re).toHaveLength(1);
+  expect([re[0].start_ts, re[0].end_ts, re[0].audience, re[0].fixed, re[0].title]).toEqual([Number(REV.start_ts), Number(REV.end_ts), 'reviewers', 1, REV.title]);
+  await expect(admin.locator('#expo-entries tbody tr[data-kind="fair"]')).toHaveCount(1);
+  await expect(admin.locator('#expo-entries tbody tr[data-kind="review"]')).toHaveCount(1);
+});

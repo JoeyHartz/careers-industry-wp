@@ -414,6 +414,52 @@ function cic_expo_schedule_defaults( int $expo_id ): void {
 }
 
 /**
+ * Give an Expo made before the Expo Schedule existed what a new one gets (the Expo admin screen calls it): when it isn't
+ * over and has no career fair entry, the default entries (only the career fair when it has other entries already); and
+ * when its Review Event is there without a Schedule Entry, that entry, at the Review Event's own times, fixed for
+ * Reviewers. Idempotent; when the Expo is busy it does nothing, and the next load tries again. Takes the Expo's lock, so
+ * never call it while holding one.
+ *
+ * @return int The entries added.
+ */
+function cic_expo_schedule_heal( int $expo_id ): int {
+	$e = cic_expo_get( $expo_id );
+	if ( ! $e || 'past' === $e['status'] || (int) $e['end_ts'] < time() ) {
+		return 0;
+	}
+	$added = cic_expo_locked(
+		$expo_id,
+		function () use ( $e ) {
+			$n = 0;
+			if ( ! cic_expo_entry_of_kind( $e['id'], 'fair' ) ) {
+				$some = (bool) cic_expo_entries( $e['id'] );
+				foreach ( cic_expo_schedule_default_rows( $e['start_ts'], $e['end_ts'], cic_ev_tz() ) as $row ) {
+					if ( ! $some || 'fair' === $row['kind'] ) {
+						$n += cic_expo_entry_put( $e['id'], $row ) ? 1 : 0;
+					}
+				}
+			}
+			$rev = function_exists( 'cic_expo_review' ) ? cic_expo_review( $e['id'] ) : null; // reads the Review Event; takes no reviews lock
+			if ( $rev && ! cic_expo_entry_of_kind( $e['id'], 'review' ) ) {
+				$n += cic_expo_entry_put(
+					$e['id'],
+					[
+						'kind'     => 'review',
+						'title'    => (string) $rev['title'],
+						'start_ts' => (int) $rev['start_ts'],
+						'end_ts'   => (int) $rev['end_ts'],
+						'audience' => 'reviewers',
+						'fixed'    => 1,
+					]
+				) ? 1 : 0;
+			}
+			return $n;
+		}
+	);
+	return is_wp_error( $added ) ? 0 : (int) $added;
+}
+
+/**
  * Copy one Expo's Spaces and its entries that aren't Program Items or the Review Event (the career fair and staff's own)
  * to another, each time moved to the new date (spec point 6).
  *

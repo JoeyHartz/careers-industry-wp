@@ -713,6 +713,27 @@ add_action(
 				},
 			]
 		);
+		// Drop an Expo's Schedule Entries, as an Expo made before the Expo Schedule has none: POST ?expo=<id>&kinds=fair,review
+		// (every entry when kinds is empty). Returns how many went.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-entries-drop',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$kinds = array_filter( array_map( 'sanitize_key', explode( ',', (string) $r['kinds'] ) ) );
+					$n     = 0;
+					foreach ( cic_expo_entries( (int) $r['expo'] ) as $en ) {
+						if ( ! $kinds || in_array( $en['kind'], $kinds, true ) ) {
+							$n += (int) $wpdb->delete( cic_expo_tables()['entries'], [ 'id' => $en['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						}
+					}
+					return new WP_REST_Response( [ 'dropped' => $n ] );
+				},
+			]
+		);
 		// A time on the current Expo's date, from "HH:MM" (Chicago).
 		$expo_at = function ( array $e, string $hm ): int {
 			$d = new DateTime( '@' . $e['start_ts'] );
