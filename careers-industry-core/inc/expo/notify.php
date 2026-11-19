@@ -494,3 +494,134 @@ cic_email_def(
 		"# {title} is cancelled.\n\nHi {first}, we’re sorry: the {format} {title} at {expo} won’t take place. It’s gone from the Program and from your My Expo, and any Workshop Place you held is released.\n\n[See the rest of the Program]({expo_url})"
 	)
 );
+
+/* ---------- Program Pitches ---------- */
+
+/** A Program Pitch email's definition: the shared placeholder help and samples. */
+function cic_expo_pitch_def( string $label, string $to, string $subject, string $body, array $more = [] ): array {
+	return [
+		'group'   => 'Illinois Design Expo',
+		'label'   => $label,
+		'to'      => $to,
+		'subject' => $subject,
+		'body'    => $body,
+		'vars'    => [
+			'first'    => 'Their first name',
+			'title'    => 'The pitch’s title',
+			'format'   => 'Workshop or Talk',
+			'length'   => 'How long it runs, in minutes',
+			'expo'     => 'The Expo’s name',
+			'expo_url' => 'The Expo’s page',
+		] + ( $more['vars'] ?? [] ),
+		'sample'  => [
+			'first'    => 'Pat',
+			'title'    => 'Prototyping with cardboard',
+			'format'   => 'Workshop',
+			'length'   => '60',
+			'expo'     => 'Illinois Design Expo 2027',
+			'expo_url' => 'https://example.com/events/illinois-design-expo/',
+		] + ( $more['sample'] ?? [] ),
+	];
+}
+
+cic_email_def(
+	'expo_pitch_received',
+	cic_expo_pitch_def(
+		'Program Pitch received (to the person who pitched)',
+		'The person who made the pitch',
+		'Illinois Design Expo: we got your pitch',
+		"# Thanks for your pitch.\n\nHi {first}, we got your pitch for a {format}, {title} ({length} minutes), for {expo}. Staff will look at it and write back: they may approve it, ask for changes or decline it.\n\n[See the Expo]({expo_url})"
+	)
+);
+cic_email_def(
+	'expo_pitch_approved',
+	cic_expo_pitch_def(
+		'Program Pitch approved',
+		'The person who made the pitch',
+		'Illinois Design Expo: your pitch is approved',
+		"# Your pitch is approved.\n\nHi {first}, we’d love to have {title} at {expo}. You and your co-presenters are down as its presenters. Staff will schedule it and write to you with its time and place.\n\n[See the Expo]({expo_url})"
+	)
+);
+cic_email_def(
+	'expo_pitch_declined',
+	cic_expo_pitch_def(
+		'Program Pitch declined',
+		'The person who made the pitch',
+		'Illinois Design Expo: about your pitch',
+		"# We can’t take this one.\n\nHi {first}, we aren’t able to add {title} to the Program at {expo}.\n\n{note}\n\nIf you have questions, just reply to this email.\n\n[See the Expo]({expo_url})",
+		[
+			'vars'   => [ 'note' => 'What staff wrote, if anything' ],
+			'sample' => [ 'note' => 'We already have a Workshop on this.' ],
+		]
+	)
+);
+cic_email_def(
+	'expo_pitch_changes',
+	cic_expo_pitch_def(
+		'Program Pitch: staff ask for changes',
+		'The person who made the pitch',
+		'Illinois Design Expo: changes to your pitch',
+		"# A few changes, please.\n\nHi {first}, we’d like to change something about {title} before we can add it to the Program at {expo}.\n\n{note}\n\nChange your pitch on the Expo page and send it again.\n\n[See the Expo]({expo_url})",
+		[
+			'vars'   => [ 'note' => 'What staff would like changed' ],
+			'sample' => [ 'note' => 'Could it run 45 minutes instead of 60?' ],
+		]
+	)
+);
+cic_email_def(
+	'expo_alert_pitch',
+	cic_expo_pitch_def(
+		'New Program Pitch (to staff)',
+		'Industry Relations (Settings › Email › Who gets notified › Illinois Design Expo)',
+		'Illinois Design Expo: a new pitch, {title}',
+		"# A pitch is waiting.\n\n{who} pitched a {format}, {title} ({length} minutes), for {expo}. It’s waiting for you to approve it, ask for changes or decline it.\n\n[Review it]({admin_url})",
+		[
+			'vars'   => [
+				'who'       => 'Who pitched, and for which organization',
+				'admin_url' => 'The Expo’s page in wp-admin',
+			],
+			'sample' => [
+				'who'       => 'Emma Ployer (Acme Labs)',
+				'admin_url' => 'https://example.com/wp-admin/admin.php?page=cic-events&tab=expo&expo=12',
+			],
+		]
+	)
+);
+
+/** The placeholders of a Program Pitch email. */
+function cic_expo_pitch_vars( array $p, array $expo, string $first ): array {
+	return [
+		'first'    => $first,
+		'title'    => $p['title'],
+		'format'   => cic_expo_format_label( $p['format'] ),
+		'length'   => (string) $p['length'],
+		'expo'     => trim( (string) $expo['title'] ),
+		'expo_url' => cic_expo_page_url(),
+		'note'     => '',
+	];
+}
+
+/** Email the person who pitched. $extra overrides placeholders (the note). */
+function cic_expo_pitch_mail( string $id, array $p, array $extra = [] ): void {
+	$expo = cic_expo_get( $p['expo_id'] );
+	$u    = get_userdata( $p['user_id'] );
+	if ( ! $expo || ! $u || ! is_email( $u->user_email ) ) {
+		return;
+	}
+	$first = trim( (string) get_user_meta( $u->ID, 'first_name', true ) ) ?: (string) $u->display_name;
+	cic_email( $id, $u->user_email, $extra + cic_expo_pitch_vars( $p, $expo, $first ) );
+}
+
+/** Alert staff to a pitch waiting for them. */
+function cic_expo_pitch_alert( array $p ): void {
+	$expo = cic_expo_get( $p['expo_id'] );
+	$u    = get_userdata( $p['user_id'] );
+	if ( ! $expo || ! $u ) {
+		return;
+	}
+	$org               = $p['org_id'] ? cic_expo_org_name( $p['org_id'] ) : '';
+	$vars              = cic_expo_pitch_vars( $p, $expo, '' );
+	$vars['who']       = $u->display_name . ( '' !== $org ? ' (' . $org . ')' : '' );
+	$vars['admin_url'] = admin_url( 'admin.php?page=cic-events&tab=expo&expo=' . (int) $p['expo_id'] . '#expo-pitches-h' );
+	cic_email( 'expo_alert_pitch', cic_notify_to( 'expo' ), $vars );
+}

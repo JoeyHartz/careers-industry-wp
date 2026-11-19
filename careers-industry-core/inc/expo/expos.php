@@ -95,6 +95,9 @@ function cic_expo_save( array $in, int $id = 0 ) {
 	if ( isset( $settings['signup_close'] ) ) {
 		$settings['signup_close'] = (int) $settings['signup_close'];
 	}
+	if ( isset( $settings['pitch_close'] ) ) {
+		$settings['pitch_close'] = (int) $settings['pitch_close'];
+	}
 	// the calendar files' SEQUENCE: one higher each time the day or hours change, so a calendar keeps the latest
 	$settings['seq'] = max( 0, (int) ( $was['settings']['seq'] ?? 0 ) ) + ( $was && ( $start !== $was['start_ts'] || $end !== $was['end_ts'] ) ? 1 : 0 );
 	$now             = current_time( 'mysql', true );

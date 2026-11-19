@@ -54,6 +54,16 @@ function cic_expo_rest_attending( array $row ): array {
 	];
 }
 
+/**
+ * The caller's own pitch for this route, or a WP_Error: cic_expo_none (404) for one that isn't theirs or isn't this
+ * Expo's, so nobody learns another person's pitch exists.
+ */
+function cic_expo_rest_my_pitch( int $uid, int $pid ) {
+	$expo  = cic_expo_current();
+	$pitch = $expo ? cic_expo_pitch_get( $pid ) : null;
+	return $pitch && $pitch['user_id'] === $uid && $pitch['expo_id'] === (int) $expo['id'] ? $pitch : new WP_Error( 'cic_expo_none', 'No such pitch.', [ 'status' => 404 ] );
+}
+
 /** The request's fields: JSON or form. */
 function cic_expo_rest_body( WP_REST_Request $q ): array {
 	$in = $q->get_json_params();
@@ -117,6 +127,7 @@ add_action(
 						cic_expo_signup_close_ts( $expo )
 					);
 					$out            += $att;
+					$out['pitch']    = cic_expo_pitch_can( $uid, $expo ); // '' or why not: signin, inactive, not_pitcher, closed
 					$out['students'] = cic_expo_students_viewer( $uid, $expo['id'] );
 					if ( current_user_can( 'manage_options' ) && function_exists( 'cic_expo_admin_url' ) ) { // staff: the Expo's screen
 						$out['admin'] = cic_expo_admin_url( (int) $expo['id'] );
@@ -281,6 +292,81 @@ add_action(
 					$files = $q->get_file_params();
 					$url   = cic_expo_logo_store( $org, is_array( $files['logo'] ?? null ) ? $files['logo'] : [] );
 					return is_wp_error( $url ) ? $url : cic_expo_private( [ 'logo' => $url ] );
+				},
+			]
+		);
+
+		register_rest_route(
+			'ci/v1',
+			'/expo/pitches',
+			[
+				[
+					'methods'             => 'GET',
+					'permission_callback' => 'cic_expo_rest_signed_in',
+					'callback'            => function () {
+						$expo = cic_expo_current();
+						if ( ! $expo ) {
+							return new WP_Error( 'cic_expo_none', 'There’s no Expo right now.', [ 'status' => 404 ] );
+						}
+						return cic_expo_private( [ 'pitches' => array_map( 'cic_expo_pitch_front', cic_expo_pitches( (int) $expo['id'], get_current_user_id() ) ) ] );
+					},
+				],
+				[
+					'methods'             => 'POST',
+					'permission_callback' => 'cic_expo_rest_signed_in',
+					'callback'            => function ( WP_REST_Request $q ) {
+						$uid  = get_current_user_id();
+						$rate = cic_expo_rest_rate( $uid );
+						if ( is_wp_error( $rate ) ) {
+							return $rate;
+						}
+						$p = cic_expo_pitch_create( $uid, cic_expo_rest_body( $q ) );
+						return is_wp_error( $p ) ? $p : cic_expo_private( [ 'pitch' => cic_expo_pitch_front( $p ) ], 201 );
+					},
+				],
+			]
+		);
+
+		register_rest_route(
+			'ci/v1',
+			'/expo/pitches/(?P<id>\d+)',
+			[
+				'methods'             => 'PATCH',
+				'permission_callback' => 'cic_expo_rest_signed_in',
+				'callback'            => function ( WP_REST_Request $q ) {
+					$uid  = get_current_user_id();
+					$rate = cic_expo_rest_rate( $uid );
+					if ( is_wp_error( $rate ) ) {
+						return $rate;
+					}
+					$mine = cic_expo_rest_my_pitch( $uid, (int) $q['id'] );
+					if ( is_wp_error( $mine ) ) {
+						return $mine;
+					}
+					$p = cic_expo_pitch_update( $mine['id'], $uid, cic_expo_rest_body( $q ) );
+					return is_wp_error( $p ) ? $p : cic_expo_private( [ 'pitch' => cic_expo_pitch_front( $p ) ] );
+				},
+			]
+		);
+
+		register_rest_route(
+			'ci/v1',
+			'/expo/pitches/(?P<id>\d+)/withdraw',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => 'cic_expo_rest_signed_in',
+				'callback'            => function ( WP_REST_Request $q ) {
+					$uid  = get_current_user_id();
+					$rate = cic_expo_rest_rate( $uid );
+					if ( is_wp_error( $rate ) ) {
+						return $rate;
+					}
+					$mine = cic_expo_rest_my_pitch( $uid, (int) $q['id'] );
+					if ( is_wp_error( $mine ) ) {
+						return $mine;
+					}
+					$p = cic_expo_pitch_act( $mine['id'], 'withdraw', false );
+					return is_wp_error( $p ) ? $p : cic_expo_private( [ 'pitch' => cic_expo_pitch_front( $p ) ] );
 				},
 			]
 		);

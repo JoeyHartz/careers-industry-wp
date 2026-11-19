@@ -540,8 +540,11 @@ function cic_expo_pitch_close_default( int $start_ts, DateTimeZone $tz ): int {
 function cic_expo_pitch_clean( array $in ): array {
 	$clean  = array();
 	$errors = array();
-	$text   = function ( $k ) use ( $in ) {
-		return is_scalar( $in[ $k ] ?? null ) ? trim( wp_strip_all_tags( (string) $in[ $k ] ) ) : '';
+	// control characters never belong in a pitch; a single-line field also loses its line breaks and tabs
+	$text = function ( $k, bool $multi = false ) use ( $in ) {
+		$v = is_scalar( $in[ $k ] ?? null ) ? trim( wp_strip_all_tags( (string) $in[ $k ] ) ) : '';
+		$v = $multi ? $v : preg_replace( '/[\r\n\t]+/', ' ', $v );
+		return trim( (string) preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', (string) $v ) );
 	};
 
 	$clean['format'] = is_scalar( $in['format'] ?? null ) ? (string) $in['format'] : '';
@@ -552,7 +555,7 @@ function cic_expo_pitch_clean( array $in ): array {
 	if ( mb_strlen( $clean['title'] ) < 1 || mb_strlen( $clean['title'] ) > 190 ) {
 		$errors['title'] = 'Give it a title, in 190 characters or fewer.';
 	}
-	$clean['descr'] = $text( 'descr' );
+	$clean['descr'] = $text( 'descr', true );
 	if ( mb_strlen( $clean['descr'] ) < 1 || mb_strlen( $clean['descr'] ) > 2000 ) {
 		$errors['descr'] = 'Describe it, in 2000 characters or fewer.';
 	}
@@ -560,7 +563,8 @@ function cic_expo_pitch_clean( array $in ): array {
 	if ( mb_strlen( $clean['audience'] ) > 190 ) {
 		$errors['audience'] = 'Say who it is for in 190 characters or fewer.';
 	}
-	$clean['length'] = is_scalar( $in['length'] ?? null ) ? (int) $in['length'] : 0;
+	$len             = $in['length'] ?? null; // a whole number, or the digits of one: "60abc" and 45.9 are not lengths
+	$clean['length'] = is_int( $len ) || ( is_string( $len ) && ctype_digit( $len ) ) ? (int) $len : 0;
 	if ( ! in_array( $clean['length'], array( 30, 45, 60, 90 ), true ) ) {
 		$errors['length'] = 'Choose 30, 45, 60 or 90 minutes.';
 	}
@@ -571,13 +575,13 @@ function cic_expo_pitch_clean( array $in ): array {
 		if ( ! is_array( $r ) ) {
 			continue;
 		}
-		$name  = is_scalar( $r['name'] ?? null ) ? trim( wp_strip_all_tags( (string) $r['name'] ) ) : '';
+		$name  = is_scalar( $r['name'] ?? null ) ? trim( (string) preg_replace( '/[\x00-\x1F\x7F]+/', '', wp_strip_all_tags( (string) $r['name'] ) ) ) : '';
 		$email = is_scalar( $r['email'] ?? null ) ? trim( (string) $r['email'] ) : '';
 		$key   = strtolower( $email );
 		if ( '' === $name && '' === $email ) {
 			continue;
 		}
-		if ( mb_strlen( $name ) < 1 || mb_strlen( $name ) > 190 || ! is_email( $email ) ) {
+		if ( mb_strlen( $name ) < 1 || mb_strlen( $name ) > 190 || mb_strlen( $email ) > 190 || ! is_email( $email ) ) {
 			$errors['copresenters'] = 'Each co-presenter needs a name and a valid email.';
 			continue;
 		}
@@ -595,7 +599,7 @@ function cic_expo_pitch_clean( array $in ): array {
 	}
 	$clean['copresenters'] = $cps;
 
-	$clean['needs'] = $text( 'needs' );
+	$clean['needs'] = $text( 'needs', true );
 	if ( mb_strlen( $clean['needs'] ) > 1000 ) {
 		$errors['needs'] = 'Keep what you need to 1000 characters or fewer.';
 	}

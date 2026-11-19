@@ -3,7 +3,9 @@
 // follows its own entry (its "event moved" Session Change); the run of show and the CSV list the day; New Expo copies
 // the Spaces and the schedule. Program Items: staff add a Workshop and its presenters, publish it and time it; GET /expo
 // shows it without a time or Space; moving it or the Expo emails its presenters; a Panel shows only accepted Panelists;
-// cancelling an item emails its presenters and takes it off the Program. Serial: later tests rely on what earlier ones make.
+// cancelling an item emails its presenters and takes it off the Program. Program Pitches: a partner or an alum pitches (an
+// alum is signed up), a student cannot, pitches close, staff ask for changes, approve (a draft item with its presenters)
+// or decline with a note. Serial: later tests rely on what earlier ones make.
 const { test, expect } = require('@playwright/test');
 const { login, waitForMail, clearMail, runCron } = require('../helpers');
 
@@ -430,4 +432,185 @@ test('cancelling the item emails its presenters and takes it off the Program', a
   await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: ' + ITEM + ' is cancelled' && x.to.includes('employer2@'));
   expect((await program(request)).find((x) => x.title === ITEM)).toBeUndefined();
   expect((await schedule(request, PK.id)).entries.filter((x) => x.kind === 'item' && x.title === ITEM)).toEqual([]);
+});
+
+/* ---------- Program Pitches ---------- */
+
+const PITCH = 'Sketching in public';
+const pitchBody = (over = {}) => ({
+  format: 'talk',
+  title: PITCH,
+  descr: 'Why you should draw where people can see.',
+  audience: 'First-year students',
+  length: 45,
+  copresenters: [{ name: 'Cora Presenter', email: 'cora@presenters-e2e.example' }],
+  needs: 'A projector',
+  ...over,
+});
+const pitchRow = (page, title) => page.locator('#expo-pitch-list tbody tr', { hasText: title });
+const mailBody = async (request, match) => (await waitForMail(request, match)).message;
+let emma;
+let alum;
+let pitchId = 0;
+
+test('who may pitch: a partner with a table and an alum, not a student', async ({ browser, request }) => {
+  emma = await signedIn(browser, 'employer2');
+  alum = await signedIn(browser, 'alum2');
+  const student = await signedIn(browser, 'student');
+  // without a Table Registration a partner may not pitch yet
+  expect((await api(emma, 'GET', 'expo/me')).body.pitch).toBe('not_pitcher');
+  const reg = await api(emma, 'POST', 'expo/registration', { package_id: PK.table, looking: 'UX interns', reps: [{ name: 'Emma Ployer', email: 'employer2@acme-e2e.example' }] });
+  expect(reg.status).toBe(201);
+  expect((await api(emma, 'GET', 'expo/me')).body.pitch).toBe(''); // pending is enough
+  expect((await api(alum, 'GET', 'expo/me')).body.pitch).toBe('');
+  expect((await api(student, 'GET', 'expo/me')).body.pitch).toBe('not_pitcher');
+  const no = await api(student, 'POST', 'expo/pitches', pitchBody());
+  expect(no.status).toBe(403);
+  expect(no.body.code).toBe('cic_expo_not_pitcher');
+  expect((await request.get(REST + 'expo/pitches')).status()).toBe(401); // signed out
+  expect((await api(student, 'GET', 'expo/pitches')).body).toEqual({ pitches: [] });
+});
+
+test('a pitch is checked, then received: the pitcher gets a receipt and staff an alert', async ({ request }) => {
+  for (const bad of [{ length: '60abc' }, { length: 45.9 }, { length: 50 }, { format: 'panel' }, { title: '' }]) {
+    const r = await api(emma, 'POST', 'expo/pitches', pitchBody(bad));
+    expect(r.status).toBe(400);
+    expect(r.body.code).toBe('cic_expo_invalid');
+  }
+  expect((await api(emma, 'GET', 'expo/pitches')).body.pitches).toEqual([]);
+  await clearMail(request);
+  const r = await api(emma, 'POST', 'expo/pitches', pitchBody({ length: '45' }));
+  expect(r.status).toBe(201);
+  pitchId = r.body.pitch.id;
+  expect(r.body.pitch).toMatchObject({ format: 'talk', title: PITCH, length: 45, status: 'submitted', note: '', copresenters: [{ name: 'Cora Presenter', email: 'cora@presenters-e2e.example' }] });
+  expect(Object.keys(r.body.pitch).sort()).toEqual(['audience', 'copresenters', 'descr', 'format', 'id', 'length', 'needs', 'note', 'status', 'title']);
+  const got = await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: we got your pitch' && x.to.includes('employer2@'));
+  expect(got.message).toContain(PITCH);
+  await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: a new pitch, ' + PITCH && !x.to.includes('employer2@'));
+});
+
+test('only the owner sees and changes a pitch', async ({ browser }) => {
+  expect((await api(emma, 'GET', 'expo/pitches')).body.pitches.map((x) => x.id)).toEqual([pitchId]);
+  expect((await api(alum, 'GET', 'expo/pitches')).body.pitches).toEqual([]);
+  const mate = await signedIn(browser, 'employer3'); // same organization, another person
+  expect((await api(mate, 'GET', 'expo/pitches')).body.pitches).toEqual([]);
+  expect((await api(mate, 'PATCH', 'expo/pitches/' + pitchId, { title: 'Mine now' })).status).toBe(404);
+  expect((await api(mate, 'POST', 'expo/pitches/' + pitchId + '/withdraw')).status).toBe(404);
+  // not in changes yet: it can't be edited
+  const p = await api(emma, 'PATCH', 'expo/pitches/' + pitchId, { title: 'Too early' });
+  expect(p.status).toBe(409);
+  expect(p.body.code).toBe('cic_expo_bad_move');
+});
+
+test('an alum who pitches is signed up to attend', async ({ request }) => {
+  expect((await api(alum, 'GET', 'expo/me')).body.attending).toBe(false);
+  await clearMail(request);
+  const r = await api(alum, 'POST', 'expo/pitches', pitchBody({ format: 'workshop', title: 'Alum workshop', copresenters: [] }));
+  expect(r.status).toBe(201);
+  const me = (await api(alum, 'GET', 'expo/me')).body;
+  expect(me.attending).toBe(true);
+  expect(me.attend).toBe('');
+  await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: you’re signed up' && x.to.includes('alum2@'));
+});
+
+test('staff ask for changes, the pitcher resubmits, staff approve: a draft item with its presenters', async ({ request }) => {
+  await admin.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  await expect(admin.locator('#expo-pitch-list tbody tr[data-pitch]')).toHaveCount(2);
+  await expect(pitchRow(admin, PITCH)).toContainText('Waiting for staff');
+  await expect(pitchRow(admin, PITCH)).toContainText('Cora Presenter <cora@presenters-e2e.example>');
+  await clearMail(request);
+  const ask = pitchRow(admin, PITCH).locator('form', { has: admin.getByRole('button', { name: /^Ask for changes/ }) });
+  await ask.locator('textarea[name=note]').fill('Could it run 30 minutes?');
+  await submit(admin, ask.getByRole('button', { name: /^Ask for changes/ }));
+  await expect(admin.locator('.notice-success')).toContainText('Asked for changes to ' + PITCH);
+  await expect(pitchRow(admin, PITCH)).toContainText('Changes asked for');
+  expect(await mailBody(request, (x) => x.subject === 'Illinois Design Expo: changes to your pitch' && x.to.includes('employer2@'))).toContain('Could it run 30 minutes?');
+  const seen = (await api(emma, 'GET', 'expo/pitches')).body.pitches[0];
+  expect(seen).toMatchObject({ status: 'changes', note: 'Could it run 30 minutes?' });
+
+  // resubmitted: back with staff, who are alerted again; the note is cleared
+  await clearMail(request);
+  const re = await api(emma, 'PATCH', 'expo/pitches/' + pitchId, { length: 30 });
+  expect(re.status).toBe(200);
+  expect(re.body.pitch).toMatchObject({ status: 'submitted', length: 30, note: '', title: PITCH });
+  await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: a new pitch, ' + PITCH && !x.to.includes('employer2@'));
+
+  await clearMail(request);
+  await admin.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  await submit(admin, pitchRow(admin, PITCH).getByRole('button', { name: /^Approve/ }));
+  await expect(admin.locator('.notice-success')).toContainText('Approved ' + PITCH + '. It’s a draft Program Item now');
+  await expect(pitchRow(admin, PITCH)).toContainText('Approved');
+  const approved = await mailBody(request, (x) => x.subject === 'Illinois Design Expo: your pitch is approved' && x.to.includes('employer2@'));
+  expect(approved).not.toContain('wp-admin');
+  expect((await program(request)).find((x) => x.title === PITCH)).toBeUndefined(); // a draft isn't public
+
+  // the item: a draft Talk, with the pitcher and the co-presenter as presenters
+  await pitchRow(admin, PITCH).getByRole('link', { name: /^Open the Program Item/ }).click();
+  await expect(admin.locator('#expo-item-status')).toHaveValue('draft');
+  await expect(admin.locator('#expo-item-format')).toHaveValue('talk');
+  await expect(admin.locator('#expo-item-descr')).toHaveValue('Why you should draw where people can see.');
+  await expect(admin.locator('#expo-item-audience')).toHaveValue('First-year students');
+  const people = admin.locator('#expo-people tbody tr[data-person]');
+  await expect(people).toHaveCount(2);
+  await expect(people.nth(0)).toContainText('Emma Ployer');
+  await expect(people.nth(1)).toContainText('Cora Presenter');
+  // approving twice does nothing more
+  const done = await api(emma, 'POST', 'expo/pitches/' + pitchId + '/withdraw');
+  expect(done.status).toBe(409);
+});
+
+test('a decline emails the note, and says so when there is none', async ({ request }) => {
+  await admin.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  await clearMail(request);
+  const dec = pitchRow(admin, 'Alum workshop').locator('form', { has: admin.getByRole('button', { name: /^Decline/ }) });
+  await dec.locator('textarea[name=note]').fill('We already have a Workshop on this.');
+  await submit(admin, dec.getByRole('button', { name: /^Decline/ }));
+  await expect(admin.locator('.notice-success')).toContainText('Declined Alum workshop.');
+  expect(await mailBody(request, (x) => x.subject === 'Illinois Design Expo: about your pitch' && x.to.includes('alum2@'))).toContain('We already have a Workshop on this.');
+  expect((await api(alum, 'GET', 'expo/pitches')).body.pitches[0]).toMatchObject({ status: 'declined', note: 'We already have a Workshop on this.' });
+
+  const second = await api(alum, 'POST', 'expo/pitches', pitchBody({ title: 'Second try', copresenters: [] }));
+  expect(second.status).toBe(201);
+  await clearMail(request);
+  await admin.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  await submit(admin, pitchRow(admin, 'Second try').getByRole('button', { name: /^Decline/ }));
+  expect(await mailBody(request, (x) => x.subject === 'Illinois Design Expo: about your pitch' && x.to.includes('alum2@'))).toContain('No reason was given.');
+  // a declined pitch can't be approved, and can't be withdrawn
+  await expect(pitchRow(admin, 'Second try').getByRole('button')).toHaveCount(0);
+  expect((await api(alum, 'POST', 'expo/pitches/' + second.body.pitch.id + '/withdraw')).status).toBe(409);
+});
+
+test('an owner can withdraw a pitch that is waiting', async () => {
+  const r = await api(alum, 'POST', 'expo/pitches', pitchBody({ title: 'Changed my mind', copresenters: [] }));
+  expect(r.status).toBe(201);
+  const w = await api(alum, 'POST', 'expo/pitches/' + r.body.pitch.id + '/withdraw');
+  expect(w.status).toBe(200);
+  expect(w.body.pitch).toMatchObject({ status: 'declined', note: '' });
+});
+
+test('after the Pitches close date, a pitch is closed; the date follows the form', async () => {
+  const yesterday = chicago(Math.floor(Date.now() / 1000) - 86400).day;
+  await admin.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  const start = chicago((await schedule(admin.request, PK.id)).expo.start_ts).day;
+  await expect(admin.locator('#expo-pitch-close')).toHaveValue(addDays(start, -30));
+  await admin.fill('#expo-pitch-close', yesterday);
+  await submit(admin, admin.getByRole('button', { name: 'Save details' }));
+  await expect(admin.locator('.notice-success')).toContainText('Pitches now close');
+  expect((await api(emma, 'GET', 'expo/me')).body.pitch).toBe('closed');
+  const r = await api(emma, 'POST', 'expo/pitches', pitchBody({ title: 'Too late' }));
+  expect(r.status).toBe(409);
+  expect(r.body.code).toBe('cic_expo_closed');
+  expect(r.body.message).toBe('Program Pitches are closed.');
+  const student = await signedIn(admin.context().browser(), 'student');
+  expect((await api(student, 'GET', 'expo/me')).body.pitch).toBe('not_pitcher'); // not closed to people who may never pitch
+  // a close date on or after the Expo is refused
+  await admin.fill('#expo-pitch-close', start);
+  await submit(admin, admin.getByRole('button', { name: 'Save details' }));
+  await expect(admin.locator('.notice-error')).toContainText('Pitches must close before the Expo.');
+  // empty goes back to the default
+  await admin.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  await admin.fill('#expo-pitch-close', '');
+  await submit(admin, admin.getByRole('button', { name: 'Save details' }));
+  await expect(admin.locator('#expo-pitch-close')).toHaveValue(addDays(start, -30));
+  expect((await api(emma, 'GET', 'expo/me')).body.pitch).toBe('');
 });

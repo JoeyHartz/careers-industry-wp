@@ -685,6 +685,11 @@ check( 'shift: across DST keeps 12:00', cic_expo_shift_ts( ( new DateTime( '2027
 check( 'pitch close default', cic_expo_pitch_close_default( ( new DateTime( '2027-04-16 10:00', $tz ) )->getTimestamp(), $tz ) === ( new DateTime( '2027-03-17 23:59', $tz ) )->getTimestamp() );
 [ $c, $e ] = cic_expo_pitch_clean( [ 'format' => 'panel', 'title' => '', 'descr' => 'x', 'length' => 50, 'copresenters' => [ [ 'name' => 'A', 'email' => 'a@x.com' ], [ 'name' => 'B', 'email' => 'A@x.com' ] ] ] );
 check( 'pitch clean errors', isset( $e['format'], $e['title'], $e['length'] ) && count( $c['copresenters'] ) === 1 );
+foreach ( [ 30, 45, '60', 90 ] as $ok ) { [ $c, $e ] = cic_expo_pitch_clean( [ 'length' => $ok ] ); check( 'pitch clean: length ' . var_export( $ok, true ) . ' accepted', (int) $ok === $c['length'] && ! isset( $e['length'] ) ); }
+foreach ( [ '60abc', 45.9, 45.0, true, '', ' 60', '-60', null, 50 ] as $bad ) { [ , $e ] = cic_expo_pitch_clean( [ 'length' => $bad ] ); check( 'pitch clean: length ' . var_export( $bad, true ) . ' refused', isset( $e['length'] ) ); }
+[ $c, $e ] = cic_expo_pitch_clean( [ 'format' => 'talk', 'title' => "Hel\x00lo\n  there\x07", 'descr' => "a\x01b\nc", 'length' => 30, 'copresenters' => [ [ 'name' => 'A', 'email' => str_repeat( 'a', 190 ) . '@x.com' ] ] ] );
+check( 'pitch clean: control characters stripped', 'Hello there' === preg_replace( '/ +/', ' ', $c['title'] ) && "ab\nc" === $c['descr'] && ! isset( $e['title'], $e['descr'] ) );
+check( 'pitch clean: a long co-presenter email is refused', isset( $e['copresenters'] ) );
 foreach ( [ 'cic_expo_schedule_default_rows', 'cic_expo_runofshow_grid' ] as $f ) lift( "$core/expo/schedule.php", $f );
 if ( ! defined( 'MINUTE_IN_SECONDS' ) ) define( 'MINUTE_IN_SECONDS', 60 );
 if ( ! defined( 'HOUR_IN_SECONDS' ) ) define( 'HOUR_IN_SECONDS', 3600 );

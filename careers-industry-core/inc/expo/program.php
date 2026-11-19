@@ -345,7 +345,7 @@ function cic_expo_person_add( int $item_id, array $in ) {
 		'email'    => mb_substr( strtolower( $email ), 0, 190 ),
 		'role'     => $role,
 		'status'   => 'presenter' === $role ? 'accepted' : 'invited',
-		'pool'     => 'panelist' === $role ? $pool : '',
+		'pool'     => 'panelist' === $role ? $pool : ( 'pitch' === $pool ? 'pitch' : '' ), // a presenter from an approved Program Pitch
 		'invited'  => 'panelist' === $role ? $now : null,
 		'answered' => 'presenter' === $role ? $now : null,
 		'reminded' => 0,

@@ -237,6 +237,12 @@ function cic_expo_details_in( array $in, ?array $was ) {
 	} elseif ( $start && ! cic_expo_deadline_ok( $signup, $start ) ) {
 		$errors[] = 'Attendee sign-up must close before the Expo.';
 	}
+	$pitch = $start ? cic_expo_deadline_pick( (string) ( $in['pitch_close'] ?? '' ), $was ? (int) $was['start_ts'] : 0, $start, $tz, 'cic_expo_pitch_close_default' ) : 0;
+	if ( $start && ! $pitch ) {
+		$errors[] = 'Pitches close must be a date.';
+	} elseif ( $start && ! cic_expo_deadline_ok( $pitch, $start ) ) {
+		$errors[] = 'Pitches must close before the Expo.';
+	}
 	if ( $errors ) {
 		return new WP_Error( 'cic_expo_invalid', implode( ' ', $errors ) );
 	}
@@ -251,6 +257,7 @@ function cic_expo_details_in( array $in, ?array $was ) {
 		'settings' => [
 			'reg_close'    => $close,
 			'signup_close' => $signup,
+			'pitch_close'  => $pitch,
 		],
 	];
 }
@@ -309,9 +316,11 @@ function cic_expo_do_save( int $expo_id, array $in ): array {
 	}
 	$close  = (int) $row['settings']['reg_close'];
 	$signup = (int) $row['settings']['signup_close'];
+	$pitch  = (int) $row['settings']['pitch_close'];
 	$note   = $moved ? ' ' . ( 1 === $moved ? 'One Schedule Entry' : $moved . ' Schedule Entries' ) . ' moved to the new date.' : '';
 	$note  .= cic_expo_close_ts( $was ) !== $close ? ' Table registration now closes ' . wp_date( 'D, M j', $close, cic_ev_tz() ) . ' at 11:59 pm.' : '';
 	$note  .= cic_expo_signup_close_ts( $was ) !== $signup ? ' Attendee sign-up now closes ' . wp_date( 'D, M j', $signup, cic_ev_tz() ) . ' at 11:59 pm.' : '';
+	$note  .= cic_expo_pitch_close_ts( $was ) !== $pitch ? ' Pitches now close ' . wp_date( 'D, M j', $pitch, cic_ev_tz() ) . ' at 11:59 pm.' : '';
 	return '' !== $warn ? [ 'warning', 'Saved.' . $note . ' ' . $warn ] : [ true, 'Saved.' . $note ];
 }
 
@@ -714,6 +723,10 @@ function cic_expo_admin_actions() {
 		case 'entry_delete':
 			$res = cic_expo_do_entry_delete( $expo, $id );
 			break;
+		case 'pitch_act':
+			$res = cic_expo_do_pitch( $expo, $id, sanitize_key( (string) ( $in['act'] ?? '' ) ), (string) ( $in['note'] ?? '' ) );
+			$to  = cic_expo_admin_url( $expo ) . '#expo-pitches-h';
+			break;
 		case 'item_save':
 			$res = cic_expo_do_item( $expo, $id, $in );
 			$to  = cic_expo_item_admin_url( $expo, $res[0] ? (int) $res[2] : $id );
@@ -825,6 +838,9 @@ function cic_expo_details_rows( ?array $e ) {
 	$sdef = $start ? cic_expo_signup_close_default( $start, $tz ) : 0;
 	echo '<tr><th scope="row"><label for="expo-signup-close">Attendee sign-up closes</label></th><td><input type="date" id="expo-signup-close" name="signup_close" value="' . esc_attr( $e ? wp_date( 'Y-m-d', cic_expo_signup_close_ts( $e ), $tz ) : '' ) . '"> <span class="description" id="expo-signup-default">Default: the day before' . ( $sdef ? ' (' . esc_html( wp_date( 'M j', $sdef, $tz ) ) . ')' : ' the Expo' ) . '</span>';
 	echo '<p class="description">Students, faculty and alumni can sign up to attend until 11:59 pm that day. After that, staff can still add them below. Leave it empty for the default; like the table deadline, it moves with the date.</p></td></tr>';
+	$pdef = $start ? cic_expo_pitch_close_default( $start, $tz ) : 0;
+	echo '<tr><th scope="row"><label for="expo-pitch-close">Pitches close</label></th><td><input type="date" id="expo-pitch-close" name="pitch_close" value="' . esc_attr( $e ? wp_date( 'Y-m-d', cic_expo_pitch_close_ts( $e ), $tz ) : '' ) . '"> <span class="description" id="expo-pitch-default">Default: 30 days before' . ( $pdef ? ' (' . esc_html( wp_date( 'M j', $pdef, $tz ) ) . ')' : ' the Expo' ) . '</span>';
+	echo '<p class="description">Organizations with a table, and alumni, can pitch a Workshop or a Talk until 11:59 pm that day. Leave it empty for the default; like the other deadlines, it moves with the date.</p></td></tr>';
 	echo '</tbody></table>';
 }
 
@@ -876,6 +892,7 @@ function cic_expo_admin_expo( array $e ) {
 			'Status'                    => cic_expo_status_label( $e['status'] ),
 			'Table registration closed' => wp_date( 'D, M j, Y', cic_expo_close_ts( $e ), $tz ) . ' at 11:59 pm',
 			'Attendee sign-up closed'   => wp_date( 'D, M j, Y', cic_expo_signup_close_ts( $e ), $tz ) . ' at 11:59 pm',
+			'Pitches closed'            => wp_date( 'D, M j, Y', cic_expo_pitch_close_ts( $e ), $tz ) . ' at 11:59 pm',
 		] as $label => $value ) {
 			echo '<tr><th scope="row">' . esc_html( $label ) . '</th><td style="white-space:pre-wrap">' . esc_html( $value ) . '</td></tr>';
 		}
@@ -887,6 +904,7 @@ function cic_expo_admin_expo( array $e ) {
 	}
 	cic_expo_admin_review( $e );
 	cic_expo_admin_program( $e );
+	cic_expo_admin_pitches( $e );
 	cic_expo_admin_schedule( $e );
 	cic_expo_admin_packages( $e );
 	cic_expo_admin_regs( $e );
@@ -1234,6 +1252,83 @@ function cic_expo_admin_program( array $e ) {
 		echo '<p><button class="button button-primary">Add Program Item</button></p></form>';
 	}
 	echo '</div>';
+}
+
+/** Approve, decline or ask for changes to a Program Pitch. Returns [ ok, message ]. */
+function cic_expo_do_pitch( int $expo_id, int $pid, string $action, string $note ): array {
+	$e = cic_expo_get( $expo_id );
+	$p = cic_expo_pitch_get( $pid );
+	if ( ! $e || ! $p || $p['expo_id'] !== $expo_id ) {
+		return [ false, 'That pitch wasn’t found.' ];
+	}
+	if ( cic_expo_is_over( $e ) ) {
+		return [ false, CIC_EXPO_OVER ];
+	}
+	$msgs = [
+		'approve' => 'Approved %s. It’s a draft Program Item now: publish it and give it a time in the Expo Schedule. The pitcher was emailed.',
+		'decline' => 'Declined %s. The pitcher was emailed.',
+		'changes' => 'Asked for changes to %s. The pitcher was emailed.',
+	];
+	if ( ! isset( $msgs[ $action ] ) ) {
+		return [ false, 'Nothing was done.' ];
+	}
+	$res = cic_expo_pitch_act( $pid, $action, true, $note );
+	return is_wp_error( $res ) ? [ false, cic_expo_error_text( $res ) ] : [ true, sprintf( $msgs[ $action ], $res['title'] ) ];
+}
+
+/** Program Pitches: each with its details, status, who pitched and what staff can do. */
+function cic_expo_admin_pitches( array $e ) {
+	$tz     = cic_ev_tz();
+	$over   = cic_expo_is_over( $e );
+	$pitchs = cic_expo_pitches( $e['id'] );
+	echo '<h3 style="margin-top:28px" id="expo-pitches-h">Program Pitches</h3><div id="expo-pitches">';
+	echo '<p class="description" style="max-width:820px">Workshops and Talks pitched by organizations with a table, and by alumni. Approving a pitch makes a draft Program Item with its presenters; publish it and give it a time and a Space. Asking for changes lets the pitcher send it again. Pitches close ' . esc_html( wp_date( 'D, M j', cic_expo_pitch_close_ts( $e ), $tz ) ) . ' at 11:59 pm.</p>';
+	echo '<div style="overflow-x:auto"><table class="widefat striped" id="expo-pitch-list"><thead><tr><th>Pitch</th><th>Pitched by</th><th>Length</th><th>Status</th><th></th></tr></thead><tbody>';
+	foreach ( $pitchs as $p ) {
+		$u    = get_userdata( $p['user_id'] );
+		$org  = $p['org_id'] ? cic_expo_org_name( $p['org_id'] ) : '';
+		$item = $p['item_id'] ? cic_expo_item( $p['item_id'] ) : null;
+		echo '<tr id="expo-pitch-' . (int) $p['id'] . '" data-pitch="' . (int) $p['id'] . '"><td style="max-width:380px"><strong>' . esc_html( $p['title'] ) . '</strong><br><span class="description">' . esc_html( cic_expo_format_label( $p['format'] ) ) . ( '' !== $p['audience'] ? ' · for ' . esc_html( $p['audience'] ) : '' ) . '</span><p style="white-space:pre-wrap;margin:6px 0">' . esc_html( $p['descr'] ) . '</p>';
+		if ( $p['copresenters'] ) {
+			echo '<span class="description">Co-presenters: ' . esc_html( implode( ', ', array_map( fn( $c ) => $c['name'] . ' <' . $c['email'] . '>', $p['copresenters'] ) ) ) . '</span><br>';
+		}
+		if ( '' !== $p['needs'] ) {
+			echo '<span class="description">Needs: ' . esc_html( $p['needs'] ) . '</span>';
+		}
+		echo '</td><td>' . esc_html( $u ? $u->display_name : 'Someone' ) . ( '' !== $org ? '<br><span class="description">' . esc_html( $org ) . '</span>' : '' ) . '<br><span class="description">' . esc_html( wp_date( 'M j, Y g:i a', (int) strtotime( $p['created'] . ' UTC' ), $tz ) ) . '</span></td>';
+		echo '<td>' . (int) $p['length'] . ' min</td><td class="expo-pitch-status">' . esc_html( cic_expo_pitch_status_label( $p['status'] ) ) . ( '' !== trim( $p['note'] ) ? '<br><span class="description">Note: ' . esc_html( $p['note'] ) . '</span>' : '' ) . '</td><td>';
+		if ( $item ) {
+			echo '<a class="button" href="' . esc_url( cic_expo_item_admin_url( $e['id'], $item['id'] ) ) . '">Open the Program Item<span class="screen-reader-text"> ' . esc_html( $item['title'] ) . '</span></a>';
+		}
+		$acts = $over ? [] : [
+			[ 'approve', 'Approve', true, false ],
+			[ 'changes', 'Ask for changes', false, true ],
+			[ 'decline', 'Decline', false, true ],
+		];
+		foreach ( $acts as [ $act, $label, $primary, $note ] ) {
+			if ( null === cic_expo_pitch_next( $p['status'], $act, true ) ) {
+				continue;
+			}
+			cic_expo_form(
+				'pitch_act',
+				$e['id'],
+				[
+					'id'  => $p['id'],
+					'act' => $act,
+				],
+				'cic-expo-act'
+			);
+			if ( $note ) {
+				echo '<label class="screen-reader-text" for="expo-pnote-' . esc_attr( $act . '-' . $p['id'] ) . '">Note to the pitcher (optional)</label><textarea id="expo-pnote-' . esc_attr( $act . '-' . $p['id'] ) . '" name="note" rows="2" cols="24" placeholder="Note to them (optional)"></textarea><br>';
+			}
+			echo '<button class="button' . ( $primary ? ' button-primary' : '' ) . '">' . esc_html( $label ) . '<span class="screen-reader-text"> ' . esc_html( $p['title'] ) . '</span></button></form>';
+		}
+		echo '</td></tr>';
+	}
+	if ( ! $pitchs ) {
+		echo '<tr><td colspan="5">No pitches yet.</td></tr>';
+	}
+	echo '</tbody></table></div></div>';
 }
 
 /** The rows of a Program Item's form. */
