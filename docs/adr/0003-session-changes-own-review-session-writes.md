@@ -12,4 +12,5 @@ Booking, cancelling, moving, withdrawing, cancelling a Review Event, shifting it
 
 - `dev/checks.php` tests the planner with literal facts; the database and mail are applied directly and covered by e2e smoke tests only.
 - The internal hooks `cic_rev_booked`, `cic_rev_cancelled`, `cic_rev_withdrawn` and `cic_rev_alert` are replaced by direct calls.
+- `cic_rev_booked` returned (2026-11-19) as a notification fired after a booking's Session Change, outside the lock; its listeners (the Expo signs the student up to attend) write no Review Session state.
 - A busy lock means nothing changed; privacy erasers report not-done so WordPress retries them.

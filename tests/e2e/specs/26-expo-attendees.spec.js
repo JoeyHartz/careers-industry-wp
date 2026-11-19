@@ -334,10 +334,28 @@ test("cancelling the sign-up cancels the student's Review Session", async ({ bro
   await clearMail(request);
   const stu = await signedIn(browser, 'student');
   expect((await api(stu, 'GET', 'reviews/' + REV.slug)).body.sessions).toHaveLength(1);
-  expect((await api(stu, 'DELETE', 'expo/attend')).status).toBe(200);
+  const del = await api(stu, 'DELETE', 'expo/attend');
+  expect(del.status).toBe(200);
+  expect(del.body.review_kept).toBeNull();
   expect((await api(stu, 'GET', 'reviews/' + REV.slug)).body.sessions).toHaveLength(0);
   await flushQueue(request);
   await waitForMail(request, (x) => x.subject === 'Portfolio review: Ada Student cancelled' && x.to.includes('reviewer@'));
+});
+
+test('a review too close to cancel online stays booked, and the student and staff are told', async ({ browser, request }) => {
+  const stu = await signedIn(browser, 'student');
+  expect((await api(stu, 'POST', 'expo/attend')).status).toBe(201);
+  expect((await (await request.post(E2E + 'rev-session?reviewer=' + RID + '&login=student&slot=' + REV.start_ts)).json()).id).toBeGreaterThan(0);
+  await request.post(E2E + 'expo-review?close_hours=2000'); // booking has closed: too late for a student to cancel online
+  await clearMail(request);
+  const r = await api(stu, 'DELETE', 'expo/attend');
+  expect(r.status).toBe(200);
+  expect(r.body.attending).toBe(false);
+  expect(r.body.review_kept.when).toMatch(/ · /);
+  expect((await api(stu, 'GET', 'reviews/' + REV.slug)).body.sessions).toHaveLength(1);
+  const m = await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: your sign-up is cancelled' && x.to.includes('student@'));
+  expect(m.message).toContain('Your portfolio review at ' + r.body.review_kept.when + ' is still booked');
+  await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: Ada Student’s portfolio review is still booked');
 });
 
 test('cancelling the Expo cancels its review', async ({ page, request }) => {
@@ -356,6 +374,7 @@ test('adding an Expo Attendee to a draft Expo says to publish it first', async (
   await request.post(E2E + 'expo-status?id=' + PK.id + '&status=draft');
   await login(page, 'admin');
   await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  await expect(page.locator('#expo-review')).toHaveText('Publish the Expo to set up its portfolio review.');
   await page.fill('#expo-attend-email', 'student2@illinois.edu');
   await submit(page, page.locator('#expo-attend-add button'));
   await expect(page.locator('.notice-error')).toContainText('Publish the Expo before adding Expo Attendees.');

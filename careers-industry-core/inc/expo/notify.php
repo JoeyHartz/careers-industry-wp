@@ -187,16 +187,17 @@ unset( $cic_expo_to_reps, $cic_expo_note_more );
 function cic_expo_attend_vars( array $expo, string $first, string $expo_url ): array {
 	$tz = cic_ev_tz();
 	return [
-		'first'     => $first,
-		'expo'      => trim( (string) ( $expo['title'] ?? '' ) ),
-		'expo_when' => wp_date( 'l, F j', (int) ( $expo['start_ts'] ?? 0 ), $tz ) . ', ' . wp_date( 'g:i a', (int) ( $expo['start_ts'] ?? 0 ), $tz ) . ' – ' . wp_date( 'g:i a', (int) ( $expo['end_ts'] ?? 0 ), $tz ),
-		'venue'     => trim( trim( (string) ( $expo['venue'] ?? '' ) ) . ', ' . trim( (string) ( $expo['address'] ?? '' ) ), ', ' ),
-		'expo_url'  => $expo_url,
+		'first'       => $first,
+		'expo'        => trim( (string) ( $expo['title'] ?? '' ) ),
+		'expo_when'   => wp_date( 'l, F j', (int) ( $expo['start_ts'] ?? 0 ), $tz ) . ', ' . wp_date( 'g:i a', (int) ( $expo['start_ts'] ?? 0 ), $tz ) . ' – ' . wp_date( 'g:i a', (int) ( $expo['end_ts'] ?? 0 ), $tz ),
+		'venue'       => trim( trim( (string) ( $expo['venue'] ?? '' ) ) . ', ' . trim( (string) ( $expo['address'] ?? '' ) ), ', ' ),
+		'expo_url'    => $expo_url,
+		'review_note' => '', // expo_attend_cancelled: a portfolio review that stays booked
 	];
 }
 
 /** An Expo Attendee email's definition: the shared placeholder help and samples. */
-function cic_expo_attend_def( string $label, string $subject, string $body ): array {
+function cic_expo_attend_def( string $label, string $subject, string $body, array $more = [] ): array {
 	return [
 		'group'   => 'Illinois Design Expo',
 		'label'   => $label,
@@ -209,14 +210,14 @@ function cic_expo_attend_def( string $label, string $subject, string $body ): ar
 			'expo_when' => 'The Expo’s day and hours',
 			'venue'     => 'Where it is',
 			'expo_url'  => 'The Expo’s page',
-		],
+		] + ( $more['vars'] ?? [] ),
 		'sample'  => [
 			'first'     => 'Pat',
 			'expo'      => 'Illinois Design Expo 2027',
 			'expo_when' => 'Thursday, April 22, 10:00 am – 4:00 pm',
 			'venue'     => 'Krannert Center, 500 S Goodwin Ave, Urbana',
 			'expo_url'  => 'https://example.com/events/illinois-design-expo/',
-		],
+		] + ( $more['sample'] ?? [] ),
 	];
 }
 
@@ -233,8 +234,34 @@ cic_email_def(
 	cic_expo_attend_def(
 		'Expo Attendee sign-up cancelled',
 		'Illinois Design Expo: your sign-up is cancelled',
-		"# Your sign-up is cancelled.\n\nHi {first}, you’re no longer signed up to attend {expo} ({expo_when}). If you added it to your calendar, you can remove it. Changed your mind? Sign up again on the Expo page while sign-up is open.\n\n[See the Expo]({expo_url})"
+		"# Your sign-up is cancelled.\n\nHi {first}, you’re no longer signed up to attend {expo} ({expo_when}). If you added it to your calendar, you can remove it. Changed your mind? Sign up again on the Expo page while sign-up is open.\n\n{review_note}\n\n[See the Expo]({expo_url})",
+		[
+			'vars'   => [ 'review_note' => 'When a portfolio review at the Expo stays booked (too late to cancel online): what to do; otherwise nothing' ],
+			'sample' => [ 'review_note' => 'Your portfolio review at Thu, Apr 22 · 10:20 am is still booked — it’s too late to cancel it online, so please write to Industry Relations.' ],
+		]
 	)
+);
+cic_email_def(
+	'expo_alert_review_kept',
+	[
+		'group'   => 'Illinois Design Expo',
+		'label'   => 'Expo sign-up cancelled with a review still booked (to staff)',
+		'to'      => 'Industry Relations (Settings › Email › Who gets notified › Illinois Design Expo)',
+		'subject' => 'Illinois Design Expo: {student}’s portfolio review is still booked',
+		'body'    => "# A review is still booked.\n\n{student} cancelled their sign-up for {expo}, but their portfolio review at {when} is still booked: it was too late to cancel it online. Cancel it from Portfolio reviews if they won’t come.\n\n[Open it in Portfolio reviews]({admin_url})",
+		'vars'    => [
+			'student'   => 'The student’s name',
+			'when'      => 'The review’s time',
+			'expo'      => 'The Expo’s name',
+			'admin_url' => 'The Expo’s Review Event in wp-admin',
+		],
+		'sample'  => [
+			'student'   => 'Ada Student',
+			'when'      => 'Thu, Apr 22 · 10:20 am',
+			'expo'      => 'Illinois Design Expo 2027',
+			'admin_url' => 'https://example.com/wp-admin/admin.php?page=cic-events&tab=reviews&ev=0123456789abcdef0123456789abcdef',
+		],
+	]
 );
 cic_email_def(
 	'expo_attend_moved',
@@ -290,9 +317,10 @@ function cic_expo_ics( array $expo, WP_User $u ): string {
 
 /**
  * Email one Expo Attendee about their sign-up: expo_attend_confirmed or expo_attend_moved (each with the calendar file),
- * or expo_attend_cancelled. $queue sends it through the mail queue (one email to every Expo Attendee).
+ * or expo_attend_cancelled. $queue sends it through the mail queue (one email to every Expo Attendee); $extra overrides
+ * placeholders (review_note).
  */
-function cic_expo_attend_mail( string $id, int $expo_id, int $uid, bool $queue = false ): void {
+function cic_expo_attend_mail( string $id, int $expo_id, int $uid, bool $queue = false, array $extra = [] ): void {
 	$expo = cic_expo_get( $expo_id );
 	$u    = get_userdata( $uid );
 	if ( ! $expo || ! $u || ! is_email( $u->user_email ) ) {
@@ -304,7 +332,7 @@ function cic_expo_attend_mail( string $id, int $expo_id, int $uid, bool $queue =
 		'ical_method' => 'REQUEST',
 	] : [];
 	$send  = $queue ? 'cic_email_queue' : 'cic_email';
-	$send( $id, $u->user_email, cic_expo_attend_vars( $expo, $first, cic_expo_page_url() ), $args );
+	$send( $id, $u->user_email, $extra + cic_expo_attend_vars( $expo, $first, cic_expo_page_url() ), $args );
 }
 
 /** The Expo's day or hours changed: every Expo Attendee gets the new time and an updated calendar file, through the queue. */

@@ -684,7 +684,7 @@ add_action(
 			]
 		);
 		// An Expo's own Review Event (null when it has none): ?expo=<id>, or the current Expo's. POST ?book_days=<n> opens
-		// booking that many days before it (the seeded Expo is 40 days out; the default is 7).
+		// booking that many days before it (the seeded Expo is 40 days out; the default is 7); ?close_hours=<n> closes it.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/expo-review',
@@ -695,9 +695,13 @@ add_action(
 					global $wpdb;
 					$e   = $r['expo'] ? cic_expo_get( (int) $r['expo'] ) : cic_expo_current();
 					$row = $e ? cic_expo_review( $e['id'] ) : null;
-					if ( $row && 'POST' === $r->get_method() && null !== $r['book_days'] ) {
-						$set              = (array) json_decode( (string) $wpdb->get_var( $wpdb->prepare( 'SELECT settings FROM ' . cic_rev_tables()['events'] . ' WHERE id = %s', $row['id'] ) ), true ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
-						$set['book_days'] = (int) $r['book_days'];
+					if ( $row && 'POST' === $r->get_method() ) {
+						$set = (array) json_decode( (string) $wpdb->get_var( $wpdb->prepare( 'SELECT settings FROM ' . cic_rev_tables()['events'] . ' WHERE id = %s', $row['id'] ) ), true ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
+						foreach ( [ 'book_days', 'close_hours' ] as $k ) {
+							if ( null !== $r[ $k ] ) {
+								$set[ $k ] = (int) $r[ $k ];
+							}
+						}
 						$wpdb->update( cic_rev_tables()['events'], [ 'settings' => wp_json_encode( (object) $set ) ], [ 'id' => $row['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 						$row = cic_expo_review( $e['id'] );
 					}

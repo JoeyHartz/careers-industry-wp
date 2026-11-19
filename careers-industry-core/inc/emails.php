@@ -134,6 +134,9 @@ function cic_email_render_text( $subject, $body, $vars ) {
 			$html .= '<div style="margin:4px 0 12px;">' . $b . '</div>';
 			continue;
 		}
+		if ( '' === trim( wp_strip_all_tags( str_replace( '<br>', '', $line ) ) ) ) {
+			continue; // an optional placeholder left empty (e.g. {review_note}): no empty paragraph
+		}
 		$html .= $quiet ? '<p style="margin:12px 0 0;font-size:13px;color:#34476A;">' . $line . '</p>' : '<p style="margin:0 0 12px;">' . $line . '</p>';
 	}
 	return [ $subject, $html ];

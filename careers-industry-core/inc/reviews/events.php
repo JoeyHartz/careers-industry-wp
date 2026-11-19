@@ -145,7 +145,12 @@ function cic_rev_match( array $rows, array $occs, $feed_ok, $now ) {
  * come from the Expo (inc/expo/review.php).
  */
 function cic_rev_sync_rows( array $rows ): array {
-	return array_values( array_filter( $rows, fn( $r ) => 0 !== strpos( strtolower( trim( (string) $r['uid'] ) ), 'expo-' ) ) );
+	return array_values( array_filter( $rows, fn( $r ) => ! cic_rev_is_expo_uid( (string) $r['uid'] ) ) );
+}
+
+/** PURE. Whether a Review Event's uid is one the site made for an Expo (expo-<Expo id>), not a Webtools one. */
+function cic_rev_is_expo_uid( string $uid ): bool {
+	return 1 === preg_match( '/^expo-\d+$/', strtolower( trim( $uid ) ) );
 }
 
 /** A Review Event's address: its date and title, with -2, -3… when that's taken. */

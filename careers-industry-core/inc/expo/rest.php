@@ -221,7 +221,7 @@ add_action(
 							return new WP_Error( 'cic_expo_none', 'There’s no Expo right now.', [ 'status' => 404 ] );
 						}
 						$row = cic_expo_attend_cancel( $expo['id'], $uid );
-						return is_wp_error( $row ) ? $row : cic_expo_private( cic_expo_rest_attending( $row ) );
+						return is_wp_error( $row ) ? $row : cic_expo_private( cic_expo_rest_attending( $row ) + [ 'review_kept' => $row['review_kept'] ?? null ] );
 					},
 				],
 			]

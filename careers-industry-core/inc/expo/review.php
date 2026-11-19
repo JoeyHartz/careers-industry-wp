@@ -17,7 +17,12 @@ function cic_expo_review_uid( int $expo_id ): string {
 
 /** PURE. The Expo a Review Event's uid belongs to, or 0 when it isn't an Expo's. */
 function cic_expo_review_expo_id( string $uid ): int {
-	return preg_match( '/^expo-(\d+)$/', strtolower( trim( $uid ) ), $m ) ? (int) $m[1] : 0;
+	return cic_rev_is_expo_uid( $uid ) ? (int) substr( trim( $uid ), 5 ) : 0;
+}
+
+/** PURE. What a student who cancelled their Expo sign-up is told when their review at $when stays booked. */
+function cic_expo_review_kept_note( string $when ): string {
+	return 'Your portfolio review at ' . $when . ' is still booked — it’s too late to cancel it online, so please write to Industry Relations.';
 }
 
 /**
@@ -162,22 +167,47 @@ function cic_expo_review_follow( array $before, array $after ): string {
 /**
  * An Expo Attendee cancelled: cancel their booked Review Sessions still to come at the Expo's Review Event, as if they had
  * cancelled each themselves (student_cancelled: their Reviewer is emailed). One that can't be (it's too late, or the event
- * is busy) stays booked and is logged.
+ * is busy) stays booked and is logged; staff are alerted (cic_expo_review_kept_alert, called by the caller after its mail).
+ *
+ * @return int[] The Slot starts of the sessions that stay booked.
  */
-function cic_expo_review_cancel_for( int $expo_id, int $uid ): void {
+function cic_expo_review_cancel_for( int $expo_id, int $uid ): array {
 	global $wpdb;
-	$row = cic_expo_review( $expo_id );
+	$row  = cic_expo_review( $expo_id );
+	$kept = [];
 	if ( ! $row || cic_rev_is_cancelled( $row ) ) {
-		return;
+		return $kept;
 	}
 	$t    = cic_rev_tables()['sessions'];
-	$sids = (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM $t WHERE event_id = %s AND student_id = %d AND status = 'booked' AND slot_ts > %d", $row['id'], $uid, time() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
-	foreach ( array_map( 'intval', $sids ) as $sid ) {
-		$ok = cic_rev_change( 'student_cancelled', [ 'session' => $sid ] );
+	$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, slot_ts FROM $t WHERE event_id = %s AND student_id = %d AND status = 'booked' AND slot_ts > %d ORDER BY slot_ts", $row['id'], $uid, time() ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+	foreach ( $rows as $s ) {
+		$ok = cic_rev_change( 'student_cancelled', [ 'session' => (int) $s['id'] ] );
 		if ( is_wp_error( $ok ) ) {
-			cic_log( 'expo_review', $uid, 'Review Session #' . $sid . ' stays booked after the Expo sign-up was cancelled: ' . $ok->get_error_message() );
+			$kept[] = (int) $s['slot_ts'];
+			cic_log( 'expo_review', $uid, 'Review Session #' . (int) $s['id'] . ' stays booked after the Expo sign-up was cancelled: ' . $ok->get_error_message() );
 		}
 	}
+	return $kept;
+}
+
+/** Tell staff that a student who cancelled their Expo sign-up still has a review booked at $when (it was too late to cancel it online). */
+function cic_expo_review_kept_alert( int $expo_id, int $uid, string $when ): void {
+	$expo = cic_expo_get( $expo_id );
+	$row  = cic_expo_review( $expo_id );
+	$u    = get_userdata( $uid );
+	if ( ! $expo || ! $u ) {
+		return;
+	}
+	cic_email(
+		'expo_alert_review_kept',
+		cic_notify_to( 'expo' ),
+		[
+			'student'   => (string) $u->display_name,
+			'when'      => $when,
+			'expo'      => trim( (string) $expo['title'] ),
+			'admin_url' => $row ? cic_rev_admin_url( $row['id'] ) : admin_url( 'admin.php?page=cic-events&tab=expo&expo=' . $expo_id ),
+		]
+	);
 }
 
 /**

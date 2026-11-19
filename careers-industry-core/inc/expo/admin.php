@@ -723,6 +723,8 @@ function cic_expo_admin_review( array $e ) {
 		$state = cic_rev_is_cancelled( $row ) ? ' (cancelled)' : ( cic_rev_is_listed( $row ) ? '' : ' (' . $row['status'] . ')' );
 		echo '<p>Portfolio review: <a href="' . esc_url( cic_rev_admin_url( $row['id'] ) ) . '">' . esc_html( $row['title'] ) . '</a>' . esc_html( $state ) . '</p>';
 		echo '<p class="description" style="max-width:820px">It moves with the Expo’s date and hours and is cancelled with it. Students who book a review there are signed up to attend.</p>';
+	} elseif ( 'draft' === $e['status'] ) {
+		echo '<p>Publish the Expo to set up its portfolio review.</p>';
 	} elseif ( ! cic_expo_is_over( $e ) ) {
 		cic_expo_form( 'review_create', $e['id'], [], '', 'expo-review-create' );
 		echo '<p>Portfolio review: not set up — <button class="button">Create the Expo’s portfolio review</button></p></form>';

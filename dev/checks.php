@@ -775,10 +775,12 @@ check( 'expo mail: a free package mentions no invoice', cic_expo_mail_vars( [ 'p
 check( 'expo mail: $0 is No charge', cic_expo_mail_vars( [ 'package' => [ 'name' => 'Friend', 'price' => 0 ] ], [ 'title' => 'X', 'start_ts' => 0 ], 'A', 'B', '' )['price'] === 'No charge' );
 
 /* The Expo's own Review Event: never compared with the calendar feed, found by its uid. */
-lift( "$core/reviews/events.php", 'cic_rev_sync_rows' );
-$sr = cic_rev_sync_rows( [ [ 'id' => 'a', 'uid' => 'expo-3' ], [ 'id' => 'b', 'uid' => 'abc@x' ], [ 'id' => 'c', 'uid' => ' EXPO-12 ' ], [ 'id' => 'd', 'uid' => 'k-expo-3' ] ] );
-check( 'sync rows: the Expo\'s Review Events are dropped, Webtools ones kept', array_column( $sr, 'id' ) === [ 'b', 'd' ] );
-foreach ( [ 'cic_expo_review_uid', 'cic_expo_review_expo_id', 'cic_expo_review_text' ] as $f ) lift( "$core/expo/review.php", $f );
+foreach ( [ 'cic_rev_sync_rows', 'cic_rev_is_expo_uid' ] as $f ) lift( "$core/reviews/events.php", $f );
+$sr = cic_rev_sync_rows( [ [ 'id' => 'a', 'uid' => 'expo-3' ], [ 'id' => 'b', 'uid' => 'abc@x' ], [ 'id' => 'c', 'uid' => ' EXPO-12 ' ], [ 'id' => 'd', 'uid' => 'k-expo-3' ], [ 'id' => 'e', 'uid' => 'expo-night@x' ] ] );
+check( 'sync rows: the Expo\'s Review Events are dropped, Webtools ones kept (expo-night@x too)', array_column( $sr, 'id' ) === [ 'b', 'd', 'e' ] );
+foreach ( [ 'cic_expo_review_uid', 'cic_expo_review_expo_id', 'cic_expo_review_text', 'cic_expo_review_kept_note' ] as $f ) lift( "$core/expo/review.php", $f );
+check( 'expo review: uid parse is the same rule', cic_expo_review_expo_id( ' EXPO-12 ' ) === 12 && cic_expo_review_expo_id( 'expo-night@x' ) === 0 );
+check( 'expo review: kept note', cic_expo_review_kept_note( 'Thu, Apr 22 · 10:20 am' ) === 'Your portfolio review at Thu, Apr 22 · 10:20 am is still booked — it’s too late to cancel it online, so please write to Industry Relations.' );
 check( 'expo review uid', cic_expo_review_uid( 7 ) === 'expo-7' );
 check( 'expo review uid round trip', cic_expo_review_expo_id( cic_expo_review_uid( 42 ) ) === 42 );
 check( 'expo review: a Webtools uid is no Expo', cic_expo_review_expo_id( 'abc@x' ) === 0 && cic_expo_review_expo_id( 'expo-3@x' ) === 0 && cic_expo_review_expo_id( 'expo-' ) === 0 );
