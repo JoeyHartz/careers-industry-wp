@@ -2051,7 +2051,8 @@ add_action(
 						return new WP_Error( 'ci_e2e', 'No My Expo page.', [ 'status' => 404 ] );
 					}
 					$content = fn() => (string) get_post_field( 'post_content', $id, 'raw' );
-					$block   = fn( $s ) => '<!-- wp:ci/section {"s":"' . $s . '","c":true} /-->';
+					$bare    = fn( $s ) => '<!-- wp:ci/section {"s":"' . $s . '","c":true} /-->';
+					$block   = fn( $s ) => ci_expo_my_v2_block( $s ); // a feature in its section with its heading
 					$save    = function ( $c ) use ( $id ) {
 						wp_update_post(
 							[
@@ -2068,12 +2069,12 @@ add_action(
 						}
 						$c = $content();
 						foreach ( array_diff( [ 'expo.survey', 'expo.optout' ], [ (string) $r['keep'] ] ) as $s ) {
-							$c = str_replace( [ "\n\n" . $block( $s ), $block( $s ) ], '', $c );
+							$c = str_replace( [ "\n\n" . $block( $s ), $block( $s ), "\n\n" . $bare( $s ), $bare( $s ) ], '', $c );
 						}
 						$save( $c );
 						delete_option( 'ci_expo_my_v2' );
 					} elseif ( 'remove' === $do ) {
-						$save( str_replace( [ "\n\n" . $block( (string) $r['s'] ), $block( (string) $r['s'] ) ], '', $content() ) );
+						$save( str_replace( [ "\n\n" . $block( (string) $r['s'] ), $block( (string) $r['s'] ), "\n\n" . $bare( (string) $r['s'] ), $bare( (string) $r['s'] ) ], '', $content() ) );
 					} elseif ( 'restore' === $do ) {
 						$was = get_option( 'ci_e2e_my_page_was' );
 						if ( false !== $was ) {
@@ -2091,6 +2092,10 @@ add_action(
 							'v2'        => (bool) get_option( 'ci_expo_my_v2' ),
 							'revisions' => count( wp_get_post_revisions( $id ) ),
 							'content'   => $c,
+							'blocks'    => [
+								'survey' => $block( 'expo.survey' ),
+								'optout' => $block( 'expo.optout' ),
+							],
 						]
 					);
 				},

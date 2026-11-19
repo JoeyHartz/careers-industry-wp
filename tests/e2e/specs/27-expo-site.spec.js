@@ -582,7 +582,10 @@ test.describe('the Expo pages', () => {
       for (let i = 0; i < 2; i++) await admin.goto('/wp-admin/');
       const after = await my();
       expect(after).toMatchObject({ survey: true, optout: true, v2: true, revisions: before.revisions + 1 });
-      expect(after.content.endsWith('\n\n<!-- wp:ci/section {"s":"expo.survey","c":true} /-->\n\n<!-- wp:ci/section {"s":"expo.optout","c":true} /-->')).toBe(true);
+      // each in its section with its heading, the same markup a new My Expo page has
+      expect(after.blocks.survey).toContain('How did the <em>Expo</em> go?');
+      expect(after.blocks.optout).toContain('Future <em>Expos</em>');
+      expect(after.content.endsWith('\n\n' + after.blocks.survey + '\n\n' + after.blocks.optout)).toBe(true);
       // an editor removes the Expo Survey: it doesn't come back
       expect(await my('do=remove&s=expo.survey')).toMatchObject({ survey: false, optout: true });
       await admin.goto('/wp-admin/');

@@ -428,6 +428,12 @@ test.describe('Illinois Design Expo Table Registrations', () => {
     const all = JSON.stringify(ex);
     for (const s of ['Expo Survey', 'How was the day?', 'Loved the quiet corners', 'Rating of Privacy workshop', 'Return Invitation', 'Don\u2019t invite me to future Expos', 'yes, since 2023-11-1']) expect(all, s).toContain(s);
     expect(ex.map((x) => x.item_id).filter((i) => /^cic-expo-(survey|return|optout)/.test(i)).length).toBe(3);
+    // Sent and Answered are in the site's zone (Chicago), to the minute, as the opt-out's date is: not raw UTC
+    const chicago = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    const nearNow = [-1, 0, 1].map((m) => chicago.format(new Date(Date.now() + m * 60000)));
+    const times = ex.filter((x) => /^cic-expo-(survey|return)-/.test(x.item_id)).flatMap((x) => x.data.filter((d) => ['Sent', 'Answered'].includes(d.name)).map((d) => d.value));
+    expect(times).toHaveLength(3);
+    for (const t of times) expect(nearNow, t).toContain(t);
     const er = await run(request, 'erase', p.email);
     expect(er['cic-expo'].done).toBe(true);
     expect(await st()).toMatchObject({ surveys: 0, answers: 0, returns: 0, others: 4, optout: 1700000000 }); // the wish outlives the data

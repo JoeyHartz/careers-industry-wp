@@ -223,8 +223,8 @@ function ci_page_blocks_for( $view ) {
 				ci_b_split( 'Panels', 'Your <em>invitations</em>', [ ci_b_feature( 'expo.panel' ) ] ),
 				// the Expo Survey and the opt-out (1.45.0): drawn from their emails' links (and a presenter's averages, signed
 				// in), and nothing otherwise, so their headings hide with them
-				ci_b_split( 'Expo Survey', 'How did the <em>Expo</em> go?', [ ci_b_feature( 'expo.survey' ) ] ),
-				ci_b_split( 'Invitations', 'Future <em>Expos</em>', [ ci_b_feature( 'expo.optout' ) ] ),
+				ci_expo_my_v2_block( 'expo.survey' ),
+				ci_expo_my_v2_block( 'expo.optout' ),
 				ci_b_split(
 					'How it works',
 					'What’s on <em>My Expo</em>',
@@ -361,12 +361,22 @@ function ci_page_blocks_for( $view ) {
 	return implode( "\n\n", array_merge( [ $head, $menu ], $b ) );
 }
 
-/** The features a My Expo page made before 1.45.0 lacks (ci_expo_my_v2()). */
-const CI_EXPO_MY_V2 = [ 'expo.survey', 'expo.optout' ];
+/** The features a My Expo page made before 1.45.0 lacks (ci_expo_my_v2()): feature => [ eyebrow, heading ]. */
+const CI_EXPO_MY_V2 = [
+	'expo.survey' => [ 'Expo Survey', 'How did the <em>Expo</em> go?' ],
+	'expo.optout' => [ 'Invitations', 'Future <em>Expos</em>' ],
+];
+
+/** One of those features in its section, with its heading: the same markup on a new My Expo page and a migrated one. */
+function ci_expo_my_v2_block( $s ) {
+	[ $eyebrow, $heading ] = CI_EXPO_MY_V2[ $s ];
+	return ci_b_split( $eyebrow, $heading, [ ci_b_feature( $s ) ] );
+}
+
 /**
  * The Expo Survey and opt-out on a My Expo page made before them (1.45.0, R15): their links open My Expo. Once the page
- * is published, each of the two features its content lacks is added at its end, with wp_update_post() (which keeps a
- * revision). Done once (option ci_expo_my_v2), so a feature an editor removes doesn't come back. Only in the dashboard.
+ * is published, each of the two features its content lacks is added at its end, in its section with its heading (as
+ * on a new page: ci_expo_my_v2_block()), with wp_update_post() (which keeps a revision). Done once (option ci_expo_my_v2), so a feature an editor removes doesn't come back. Only in the dashboard.
  */
 function ci_expo_my_v2() {
 	if ( get_option( 'ci_expo_my_v2' ) || ! ( is_admin() || ( defined( 'WP_CLI' ) && WP_CLI ) ) ) {
@@ -379,9 +389,9 @@ function ci_expo_my_v2() {
 	update_option( 'ci_expo_my_v2', 1, false );
 	$content = (string) get_post_field( 'post_content', $id, 'raw' );
 	$add     = '';
-	foreach ( CI_EXPO_MY_V2 as $s ) {
+	foreach ( array_keys( CI_EXPO_MY_V2 ) as $s ) {
 		if ( false === strpos( $content, '"s":"' . $s . '"' ) ) {
-			$add .= "\n\n" . '<!-- wp:ci/section {"s":"' . $s . '","c":true} /-->';
+			$add .= "\n\n" . ci_expo_my_v2_block( $s ); // in its section, with its heading, as on a new page
 		}
 	}
 	if ( '' !== $add ) {

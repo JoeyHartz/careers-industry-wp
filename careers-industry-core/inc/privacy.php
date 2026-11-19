@@ -875,15 +875,16 @@ function cic_priv_groups() {
 					];
 				}
 			}
-			// Expo Survey answers, Return Invitations and the opt-out (R6, R11, R14)
+			// Expo Survey answers, Return Invitations and the opt-out (R6, R11, R14); stored UTC times shown in the site's zone, as the opt-out's date
+			$local  = fn( $v ) => $v ? wp_date( 'Y-m-d H:i', (int) strtotime( $v . ' UTC' ) ) : '';
 			$smails = array_values( array_filter( array_unique( [ cic_expo_person_email( (string) $email ), $u ? cic_expo_person_email( (string) $u->user_email ) : '' ] ) ) );
 			$sin    = implode( ',', array_fill( 0, max( 1, count( $smails ) ), '%s' ) );
 			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT s.*, e.title AS expo_title FROM {$et['surveys']} s LEFT JOIN {$et['expos']} e ON e.id = s.expo_id WHERE ( %d > 0 AND s.user_id = %d ) OR ( s.email <> '' AND s.email IN ( $sin ) ) ORDER BY s.id", array_merge( [ $uid, $uid ], $smails ?: [ '' ] ) ), ARRAY_A ) as $s ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared
 				$pairs = [
 					'Expo Survey' => $s['expo_title'],
 					'Groups'      => $s['grps'],
-					'Sent'        => $s['sent'],
-					'Answered'    => $s['answered'] ?: 'Not yet',
+					'Sent'        => $local( $s['sent'] ),
+					'Answered'    => $s['answered'] ? $local( $s['answered'] ) : 'Not yet',
 				];
 				$n     = 0;
 				foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT q_id, q_label, value FROM {$et['answers']} WHERE survey_id = %d ORDER BY id", (int) $s['id'] ), ARRAY_A ) as $a ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -905,7 +906,7 @@ function cic_priv_groups() {
 						'data'        => cic_priv_pairs(
 							[
 								'Return Invitation' => $r['expo_title'],
-								'Sent'              => $r['sent'],
+								'Sent'              => $local( $r['sent'] ),
 							]
 						),
 					];
