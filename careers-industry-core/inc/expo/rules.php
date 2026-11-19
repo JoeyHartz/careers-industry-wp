@@ -259,3 +259,43 @@ function cic_expo_attend_next( ?string $status, string $action ): ?string {
 	}
 	return null;
 }
+
+/**
+ * What GET /expo/me says about signing up to attend: '' when the person may sign up now or is attending already, else
+ * why not, in the order cic_expo_attend() checks.
+ *
+ * @param string $kind_why  cic_expo_attend_kind()'s answer.
+ * @param bool   $attending Whether they're attending.
+ * @param bool   $open      Whether the Expo is published and its day hasn't ended.
+ * @param int    $now       Unix timestamp.
+ * @param int    $close     When sign-up closes.
+ * @return string '', a cic_expo_attend_kind() code, 'over' or 'closed'.
+ */
+function cic_expo_attend_why( string $kind_why, bool $attending, bool $open, int $now, int $close ): string {
+	if ( $attending ) {
+		return '';
+	}
+	if ( '' !== $kind_why ) {
+		return $kind_why;
+	}
+	if ( ! $open ) {
+		return 'over';
+	}
+	return $now > $close ? 'closed' : '';
+}
+
+/**
+ * What a person is told when they can't sign up or cancel: one short sentence for each refusal code (without the
+ * cic_expo_ prefix).
+ */
+function cic_expo_attend_message( string $code ): string {
+	return array(
+		'signin'        => 'Sign in to sign up.',
+		'inactive'      => 'Your account is waiting for approval.',
+		'not_attendee'  => 'The Expo sign-up is for students, faculty and alumni.',
+		'closed'        => 'Sign-up has closed. Contact us and we’ll add you.',
+		'over'          => 'This Expo is over.',
+		'already'       => 'You’re already signed up.',
+		'not_attending' => 'You’re not signed up.',
+	)[ $code ] ?? 'That didn’t work. Please try again.';
+}

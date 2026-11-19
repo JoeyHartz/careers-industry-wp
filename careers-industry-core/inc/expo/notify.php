@@ -1,5 +1,5 @@
 <?php
-/** Illinois Design Expo: emails to the members of a Table Registration's organization, and alerts to staff. */
+/** Illinois Design Expo: emails to the members of a Table Registration's organization and to Expo Attendees, and alerts to staff. */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -174,6 +174,126 @@ cic_email_def(
 	]
 );
 unset( $cic_expo_to_reps, $cic_expo_note_more );
+
+/* ---------- Expo Attendees ---------- */
+
+/**
+ * The placeholders of the emails to an Expo Attendee. Pure: the sender looks the rows up and passes them in.
+ *
+ * @param array  $expo     The Expo (title, start_ts, end_ts, venue, address).
+ * @param string $first    The reader's first name.
+ * @param string $expo_url The Expo page's permalink.
+ */
+function cic_expo_attend_vars( array $expo, string $first, string $expo_url ): array {
+	$tz = cic_ev_tz();
+	return [
+		'first'     => $first,
+		'expo'      => trim( (string) ( $expo['title'] ?? '' ) ),
+		'expo_when' => wp_date( 'l, F j', (int) ( $expo['start_ts'] ?? 0 ), $tz ) . ', ' . wp_date( 'g:i a', (int) ( $expo['start_ts'] ?? 0 ), $tz ) . ' – ' . wp_date( 'g:i a', (int) ( $expo['end_ts'] ?? 0 ), $tz ),
+		'venue'     => trim( trim( (string) ( $expo['venue'] ?? '' ) ) . ', ' . trim( (string) ( $expo['address'] ?? '' ) ), ', ' ),
+		'expo_url'  => $expo_url,
+	];
+}
+
+/** An Expo Attendee email's definition: the shared placeholder help and samples. */
+function cic_expo_attend_def( string $label, string $subject, string $body ): array {
+	return [
+		'group'   => 'Illinois Design Expo',
+		'label'   => $label,
+		'to'      => 'The student, faculty member or alum',
+		'subject' => $subject,
+		'body'    => $body,
+		'vars'    => [
+			'first'     => 'Their first name',
+			'expo'      => 'The Expo’s name',
+			'expo_when' => 'The Expo’s day and hours',
+			'venue'     => 'Where it is',
+			'expo_url'  => 'The Expo’s page',
+		],
+		'sample'  => [
+			'first'     => 'Pat',
+			'expo'      => 'Illinois Design Expo 2027',
+			'expo_when' => 'Thursday, April 22, 10:00 am – 4:00 pm',
+			'venue'     => 'Krannert Center, 500 S Goodwin Ave, Urbana',
+			'expo_url'  => 'https://example.com/events/illinois-design-expo/',
+		],
+	];
+}
+
+cic_email_def(
+	'expo_attend_confirmed',
+	cic_expo_attend_def(
+		'Expo Attendee signed up',
+		'Illinois Design Expo: you’re signed up',
+		"# You’re signed up.\n\nHi {first}, you’re signed up to attend {expo}: {expo_when}, at {venue}. The calendar file attached adds the day to your calendar.\n\nIf you can’t come after all, cancel your sign-up on the Expo page.\n\n[See the Expo]({expo_url})"
+	)
+);
+cic_email_def(
+	'expo_attend_cancelled',
+	cic_expo_attend_def(
+		'Expo Attendee sign-up cancelled',
+		'Illinois Design Expo: your sign-up is cancelled',
+		"# Your sign-up is cancelled.\n\nHi {first}, you’re no longer signed up to attend {expo} ({expo_when}). If you added it to your calendar, you can remove it. Changed your mind? Sign up again on the Expo page while sign-up is open.\n\n[See the Expo]({expo_url})"
+	)
+);
+
+/**
+ * The calendar file for the Expo day, sent to one Expo Attendee. UID expo-<id>@<host>; SEQUENCE is the Expo's
+ * settings.seq, which goes up when its day or hours change. Text goes through cic_ics_escape(), names through
+ * cic_ics_param().
+ *
+ * @param array   $expo The Expo.
+ * @param WP_User $u    The Expo Attendee.
+ */
+function cic_expo_ics( array $expo, WP_User $u ): string {
+	$host  = wp_parse_url( home_url(), PHP_URL_HOST ) ?: 'careers.local';
+	$org   = cic_notify_to( 'expo' );
+	$org   = is_email( $org ) ? $org : 'noreply@' . $host;
+	$where = trim( trim( (string) $expo['venue'] ) . ', ' . trim( (string) $expo['address'] ), ', ' );
+	$url   = cic_expo_page_url();
+	$u8    = fn( $ts ) => gmdate( 'Ymd\THis\Z', $ts );
+	$lines = [
+		'BEGIN:VCALENDAR',
+		'PRODID:-//Careers & Industry//Illinois Design Expo//EN',
+		'VERSION:2.0',
+		'CALSCALE:GREGORIAN',
+		'METHOD:REQUEST',
+		'BEGIN:VEVENT',
+		'UID:expo-' . (int) $expo['id'] . '@' . $host,
+		'SEQUENCE:' . max( 0, (int) ( $expo['settings']['seq'] ?? 0 ) ),
+		'DTSTAMP:' . $u8( time() ),
+		'DTSTART:' . $u8( (int) $expo['start_ts'] ),
+		'DTEND:' . $u8( (int) $expo['end_ts'] ),
+		'SUMMARY:' . cic_ics_escape( (string) $expo['title'] ),
+		'LOCATION:' . cic_ics_escape( $where ),
+		'DESCRIPTION:' . cic_ics_escape( trim( (string) $expo['intro'] . ( '' !== $url ? "\n" . $url : '' ) ) ),
+		'ORGANIZER;CN=' . cic_ics_param( 'Industry Relations' ) . ':mailto:' . $org,
+		'ATTENDEE;CN=' . cic_ics_param( $u->display_name ) . ';ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=FALSE:mailto:' . $u->user_email,
+		'STATUS:CONFIRMED',
+		'TRANSP:OPAQUE',
+		'END:VEVENT',
+		'END:VCALENDAR',
+	];
+	if ( '' !== $url ) {
+		array_splice( $lines, -4, 0, [ 'URL:' . $url ] );
+	}
+	return implode( "\r\n", array_map( 'cic_ics_fold', $lines ) ) . "\r\n";
+}
+
+/** Email one Expo Attendee about their sign-up: expo_attend_confirmed (with the calendar file) or expo_attend_cancelled. */
+function cic_expo_attend_mail( string $id, int $expo_id, int $uid ): void {
+	$expo = cic_expo_get( $expo_id );
+	$u    = get_userdata( $uid );
+	if ( ! $expo || ! $u || ! is_email( $u->user_email ) ) {
+		return;
+	}
+	$first = trim( (string) get_user_meta( $uid, 'first_name', true ) ) ?: (string) $u->display_name;
+	$args  = 'expo_attend_confirmed' === $id ? [
+		'ical'        => cic_expo_ics( $expo, $u ),
+		'ical_method' => 'REQUEST',
+	] : [];
+	cic_email( $id, $u->user_email, cic_expo_attend_vars( $expo, $first, cic_expo_page_url() ), $args );
+}
 
 /** The Expo page's permalink ('' when the page isn't there). */
 function cic_expo_page_url(): string {

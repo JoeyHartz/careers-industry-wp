@@ -610,9 +610,9 @@ add_action(
 			[
 				'methods'             => 'POST',
 				'permission_callback' => $open,
-				'callback'            => function () {
+				'callback'            => function ( WP_REST_Request $r ) {
 					global $wpdb;
-					foreach ( cic_expo_tables() as $t ) {
+					foreach ( cic_expo_tables() as $t ) { // Expos, packages, Table Registrations and Expo Attendees
 						$wpdb->query( "DELETE FROM $t" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					}
 					$e3 = get_user_by( 'login', 'employer3' );
@@ -639,6 +639,8 @@ add_action(
 							'address'  => '500 S Goodwin Ave, Urbana',
 							'intro'    => 'Meet the designers.',
 							'status'   => 'published',
+							// ?signup_close=past closes Expo Attendee sign-up an hour ago; a number is a Unix timestamp
+							'settings' => null === $r['signup_close'] ? [] : [ 'signup_close' => 'past' === $r['signup_close'] ? time() - HOUR_IN_SECONDS : (int) $r['signup_close'] ],
 						]
 					);
 					$table   = cic_expo_package_save(

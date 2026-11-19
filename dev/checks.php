@@ -628,7 +628,7 @@ check( 'list link: another event links nothing', null === cic_rev_pick( [ 'uid' 
 
 /* Expo rules */
 if ( ! defined( 'CIC_MAJORS' ) ) define( 'CIC_MAJORS', [ 'id' => 'Industrial Design', 'gd' => 'Graphic Design' ] );
-foreach ( [ 'cic_expo_pick_current', 'cic_expo_reg_close_default', 'cic_expo_pkg_left', 'cic_expo_reg_next', 'cic_expo_counts_toward_limit', 'cic_expo_reg_clean', 'cic_expo_can_register', 'cic_expo_attend_kind', 'cic_expo_signup_close_default', 'cic_expo_attend_next' ] as $f ) lift( "$core/expo/rules.php", $f );
+foreach ( [ 'cic_expo_pick_current', 'cic_expo_reg_close_default', 'cic_expo_pkg_left', 'cic_expo_reg_next', 'cic_expo_counts_toward_limit', 'cic_expo_reg_clean', 'cic_expo_can_register', 'cic_expo_attend_kind', 'cic_expo_signup_close_default', 'cic_expo_attend_next', 'cic_expo_attend_why', 'cic_expo_attend_message' ] as $f ) lift( "$core/expo/rules.php", $f );
 $ex = [
   [ 'id' => 1, 'status' => 'past',      'start_ts' => 100,  'end_ts' => 200 ],
   [ 'id' => 2, 'status' => 'published', 'start_ts' => 1000, 'end_ts' => 1100 ],
@@ -692,6 +692,15 @@ check( 'attend next: again', cic_expo_attend_next( 'cancelled', 'attend' ) === '
 check( 'attend next: cancel', cic_expo_attend_next( 'attending', 'cancel' ) === 'cancelled' );
 check( 'attend next: double', cic_expo_attend_next( 'attending', 'attend' ) === null );
 check( 'attend next: cancel none', cic_expo_attend_next( null, 'cancel' ) === null );
+check( 'attend why: attending is never refused', cic_expo_attend_why( '', true, false, 99, 10 ) === '' );
+check( 'attend why: open and before the deadline', cic_expo_attend_why( '', false, true, 5, 10 ) === '' );
+check( 'attend why: the account comes first', cic_expo_attend_why( 'not_attendee', false, false, 99, 10 ) === 'not_attendee' && cic_expo_attend_why( 'signin', false, true, 5, 10 ) === 'signin' );
+check( 'attend why: over before closed', cic_expo_attend_why( '', false, false, 99, 10 ) === 'over' );
+check( 'attend why: closed after the deadline', cic_expo_attend_why( '', false, true, 11, 10 ) === 'closed' );
+foreach ( [ 'signin', 'inactive', 'not_attendee', 'closed', 'over', 'already', 'not_attending' ] as $code ) {
+	check( "attend message: $code has its own", cic_expo_attend_message( $code ) !== cic_expo_attend_message( 'zzz' ) );
+}
+check( 'attend message: closed says staff can add', cic_expo_attend_message( 'closed' ) === 'Sign-up has closed. Contact us and we’ll add you.' );
 [ $c, $e ] = cic_expo_reg_clean( [ 'website' => 'https://x.org/a' ] + $ok, $pk, [], null );
 check( 'clean keeps https website', $c['website'] === 'https://x.org/a' );
 [ $c, $e ] = cic_expo_reg_clean( [ 'looking' => '<b>UX</b> <script>x</script>interns' ] + $ok, $pk, [], null );
@@ -714,6 +723,12 @@ check( 'deadline: the default stays when the date does', cic_expo_deadline_pick(
 check( 'deadline: not a date', cic_expo_deadline_pick( 'soon', $s, $s, $tz ) === 0 );
 check( 'deadline: before the Expo is fine', cic_expo_deadline_ok( $d1, $s ) && cic_expo_deadline_ok( $s - 1, $s ) );
 check( 'deadline: at or after the start is refused', ! cic_expo_deadline_ok( $s, $s ) && ! cic_expo_deadline_ok( $s + 86400, $s ) && ! cic_expo_deadline_ok( 0, $s ) );
+$sd1 = ( new DateTime( '2027-04-15 23:59', $tz ) )->getTimestamp();
+check( 'signup deadline: empty is the day before', cic_expo_deadline_pick( '', 0, $s, $tz, 'cic_expo_signup_close_default' ) === $sd1 );
+check( 'signup deadline: the old default follows a new date', cic_expo_deadline_pick( '2027-04-15', $s, $s3, $tz, 'cic_expo_signup_close_default' ) === ( new DateTime( '2027-04-22 23:59', $tz ) )->getTimestamp() );
+check( 'signup deadline: a chosen date stays when the date moves', cic_expo_deadline_pick( '2027-04-10', $s, $s3, $tz, 'cic_expo_signup_close_default' ) === ( new DateTime( '2027-04-10 23:59', $tz ) )->getTimestamp() );
+check( 'signup deadline: the table default is not the sign-up default', cic_expo_deadline_pick( '2027-03-26', $s, $s3, $tz, 'cic_expo_signup_close_default' ) === $d1 );
+check( 'signup deadline: on the Expo day is refused', ! cic_expo_deadline_ok( cic_expo_deadline_pick( '2027-04-16', $s, $s, $tz, 'cic_expo_signup_close_default' ), $s ) );
 $many = []; for ( $i = 0; $i < 7; $i++ ) $many[] = [ 'name' => "R$i", 'email' => "r$i@x.com" ];
 [ , $e ] = cic_expo_reg_clean( [ 'reps' => $many ] + $ok, $pk, [], null );
 check( 'clean more than 6 reps', isset( $e['reps'] ) );

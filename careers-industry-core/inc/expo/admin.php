@@ -1,10 +1,11 @@
 <?php
 /**
  * Illinois Design Expo: the staff screens (Administrators only). Events › Illinois Design Expo lists the Expos and opens
- * one: its details and Table Registration deadline, its Sponsorship Packages, and its Table Registrations, which staff
- * confirm or decline, mark invoiced or paid, give a table, and link to a public partner logo. Every action is a POST with
- * its own nonce (cic_expo_<action>), reports through cic_flash(), and goes back to the screen it came from. The changes
- * that email anyone send those emails themselves (inc/expo/registrations.php); nothing here sends mail.
+ * one: its details and deadlines, its Sponsorship Packages, its Table Registrations, which staff confirm or decline, mark
+ * invoiced or paid, give a table, and link to a public partner logo, and its Expo Attendees, whom staff can add. Every
+ * action is a POST with its own nonce (cic_expo_<action>), reports through cic_flash(), and goes back to the screen it
+ * came from. The changes that email anyone send those emails themselves (inc/expo/registrations.php, attendees.php);
+ * nothing here sends mail.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -37,23 +38,25 @@ function cic_expo_local_ts( string $ymd, string $hm, DateTimeZone $tz ): int {
 }
 
 /**
- * When Table Registration closes, from the deadline field (Y-m-d; it closes at 23:59 that day). Empty means the default
- * (21 days before). When the Expo's date changed and the field still holds the old date's default, the deadline moves
+ * When a deadline falls, from its field (Y-m-d; it closes at 23:59 that day): Table Registration's (default 21 days
+ * before) or, with $default_of 'cic_expo_signup_close_default', Expo Attendee sign-up's (default the day before). Empty
+ * means the default. When the Expo's date changed and the field still holds the old date's default, the deadline moves
  * with the date. 0 when the field isn't a date.
  *
- * @param string       $ymd       The deadline field.
- * @param int          $old_start The Expo's start before this save (0 for a new Expo).
- * @param int          $new_start Its start now.
- * @param DateTimeZone $tz        The Expo's time zone.
+ * @param string       $ymd        The deadline field.
+ * @param int          $old_start  The Expo's start before this save (0 for a new Expo).
+ * @param int          $new_start  Its start now.
+ * @param DateTimeZone $tz         The Expo's time zone.
+ * @param string       $default_of The function giving the default for a start: ( int $start, DateTimeZone $tz ) => int.
  * @return int
  */
-function cic_expo_deadline_pick( string $ymd, int $old_start, int $new_start, DateTimeZone $tz ): int {
-	$default = cic_expo_reg_close_default( $new_start, $tz );
+function cic_expo_deadline_pick( string $ymd, int $old_start, int $new_start, DateTimeZone $tz, string $default_of = 'cic_expo_reg_close_default' ): int {
+	$default = $default_of( $new_start, $tz );
 	if ( '' === trim( $ymd ) ) {
 		return $default;
 	}
 	$given = cic_expo_local_ts( $ymd, '23:59', $tz );
-	if ( $given && $old_start > 0 && $old_start !== $new_start && cic_expo_reg_close_default( $old_start, $tz ) === $given ) {
+	if ( $given && $old_start > 0 && $old_start !== $new_start && $default_of( $old_start, $tz ) === $given ) {
 		return $default;
 	}
 	return $given;
@@ -227,6 +230,12 @@ function cic_expo_details_in( array $in, ?array $was ) {
 	} elseif ( $start && ! cic_expo_deadline_ok( $close, $start ) ) {
 		$errors[] = 'The deadline must be before the Expo.';
 	}
+	$signup = $start ? cic_expo_deadline_pick( (string) ( $in['signup_close'] ?? '' ), $was ? (int) $was['start_ts'] : 0, $start, $tz, 'cic_expo_signup_close_default' ) : 0;
+	if ( $start && ! $signup ) {
+		$errors[] = 'Attendee sign-up closes must be a date.';
+	} elseif ( $start && ! cic_expo_deadline_ok( $signup, $start ) ) {
+		$errors[] = 'Attendee sign-up must close before the Expo.';
+	}
 	if ( $errors ) {
 		return new WP_Error( 'cic_expo_invalid', implode( ' ', $errors ) );
 	}
@@ -238,7 +247,10 @@ function cic_expo_details_in( array $in, ?array $was ) {
 		'address'  => (string) ( $in['address'] ?? '' ),
 		'intro'    => (string) ( $in['intro'] ?? '' ),
 		'status'   => $status,
-		'settings' => [ 'reg_close' => $close ],
+		'settings' => [
+			'reg_close'    => $close,
+			'signup_close' => $signup,
+		],
 	];
 }
 
@@ -265,8 +277,10 @@ function cic_expo_do_save( int $expo_id, array $in ): array {
 	if ( is_wp_error( $res ) ) {
 		return [ false, cic_expo_error_text( $res ) ];
 	}
-	$close = (int) $row['settings']['reg_close'];
-	$moved = cic_expo_close_ts( $was ) !== $close ? ' Table registration now closes ' . wp_date( 'D, M j', $close, cic_ev_tz() ) . ' at 11:59 pm.' : '';
+	$close  = (int) $row['settings']['reg_close'];
+	$signup = (int) $row['settings']['signup_close'];
+	$moved  = cic_expo_close_ts( $was ) !== $close ? ' Table registration now closes ' . wp_date( 'D, M j', $close, cic_ev_tz() ) . ' at 11:59 pm.' : '';
+	$moved .= cic_expo_signup_close_ts( $was ) !== $signup ? ' Attendee sign-up now closes ' . wp_date( 'D, M j', $signup, cic_ev_tz() ) . ' at 11:59 pm.' : '';
 	return [ true, 'Saved.' . $moved ];
 }
 
@@ -445,6 +459,31 @@ function cic_expo_do_link_logo( int $rid, int $entry ): array {
 	return [ true, $org . ' is linked to the partner logo ' . get_the_title( $p ) . ', which now lists Illinois Design Expo in its Ways engaged.' ];
 }
 
+/**
+ * Add an Expo Attendee by their account's email address, after the sign-up deadline too (they're emailed as if they had
+ * signed up). Returns [ ok, message ].
+ */
+function cic_expo_do_attend_add( int $expo_id, string $email ): array {
+	$email = sanitize_email( trim( $email ) );
+	$u     = is_email( $email ) ? get_user_by( 'email', $email ) : false;
+	if ( ! $u ) {
+		return [ false, '' === $email ? 'Give the email address of their account.' : 'No account uses ' . $email . '. They need an account on the site before they can attend.' ];
+	}
+	$name = $u->display_name;
+	$row  = cic_expo_attend( $expo_id, $u->ID, 'signup', true );
+	if ( ! is_wp_error( $row ) ) {
+		return [ true, 'Added ' . $name . ' as an Expo Attendee. They were emailed.' ];
+	}
+	$code = substr( $row->get_error_code(), strlen( 'cic_expo_' ) );
+	$msgs = [
+		'not_attendee' => $name . ' can’t be an Expo Attendee: only students, faculty and alumni can attend.',
+		'inactive'     => $name . '’s account is waiting for approval. Approve it first.',
+		'already'      => $name . ' is already an Expo Attendee.',
+		'over'         => CIC_EXPO_OVER,
+	];
+	return [ false, $msgs[ $code ] ?? $row->get_error_message() ];
+}
+
 /** Take staff's POSTs: check the nonce and who is asking, run the action, say what happened and go back to the screen. */
 function cic_expo_admin_actions() {
 	if ( empty( $_POST['cic_expo_do'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only notices that one of our forms was sent; the nonce is checked next
@@ -493,6 +532,9 @@ function cic_expo_admin_actions() {
 			break;
 		case 'reg_link_logo':
 			$res = cic_expo_do_link_logo( $id, absint( $in['entry'] ?? 0 ) );
+			break;
+		case 'attend_add':
+			$res = cic_expo_do_attend_add( $expo, (string) ( $in['email'] ?? '' ) );
 			break;
 		default:
 			$res = [ false, 'Nothing was done.' ];
@@ -582,6 +624,9 @@ function cic_expo_details_rows( ?array $e ) {
 	$default = $start ? cic_expo_reg_close_default( $start, $tz ) : 0;
 	echo '<tr><th scope="row"><label for="expo-reg-close">Table registration closes</label></th><td><input type="date" id="expo-reg-close" name="reg_close" value="' . esc_attr( $e ? wp_date( 'Y-m-d', cic_expo_close_ts( $e ), $tz ) : '' ) . '"> <span class="description" id="expo-reg-default">Default: 21 days before' . ( $default ? ' (' . esc_html( wp_date( 'M j', $default, $tz ) ) . ')' : ' the Expo' ) . '</span>';
 	echo '<p class="description">Registration closes at 11:59 pm that day. Leave it empty for the default. If you change the date and leave this at the default, it moves with the date.</p></td></tr>';
+	$sdef = $start ? cic_expo_signup_close_default( $start, $tz ) : 0;
+	echo '<tr><th scope="row"><label for="expo-signup-close">Attendee sign-up closes</label></th><td><input type="date" id="expo-signup-close" name="signup_close" value="' . esc_attr( $e ? wp_date( 'Y-m-d', cic_expo_signup_close_ts( $e ), $tz ) : '' ) . '"> <span class="description" id="expo-signup-default">Default: the day before' . ( $sdef ? ' (' . esc_html( wp_date( 'M j', $sdef, $tz ) ) . ')' : ' the Expo' ) . '</span>';
+	echo '<p class="description">Students, faculty and alumni can sign up to attend until 11:59 pm that day. After that, staff can still add them below. Leave it empty for the default; like the table deadline, it moves with the date.</p></td></tr>';
 	echo '</tbody></table>';
 }
 
@@ -631,6 +676,7 @@ function cic_expo_admin_expo( array $e ) {
 			'Intro'                     => $e['intro'],
 			'Status'                    => cic_expo_status_label( $e['status'] ),
 			'Table registration closed' => wp_date( 'D, M j, Y', cic_expo_close_ts( $e ), $tz ) . ' at 11:59 pm',
+			'Attendee sign-up closed'   => wp_date( 'D, M j, Y', cic_expo_signup_close_ts( $e ), $tz ) . ' at 11:59 pm',
 		] as $label => $value ) {
 			echo '<tr><th scope="row">' . esc_html( $label ) . '</th><td style="white-space:pre-wrap">' . esc_html( $value ) . '</td></tr>';
 		}
@@ -642,6 +688,7 @@ function cic_expo_admin_expo( array $e ) {
 	}
 	cic_expo_admin_packages( $e );
 	cic_expo_admin_regs( $e );
+	cic_expo_admin_attendees( $e );
 }
 
 /** The Sponsorship Packages table: each row its own form, then a row to add one. */
@@ -798,6 +845,76 @@ function cic_expo_admin_regs( array $e ) {
 	echo '</tbody></table></div>';
 }
 
+/** An Expo Attendee's group as staff read it. */
+function cic_expo_attend_group_label( string $kind ): string {
+	return [
+		'student' => 'Students',
+		'faculty' => 'Faculty',
+		'alumni'  => 'Alumni',
+	][ $kind ] ?? ucfirst( $kind );
+}
+
+/** How an Expo Attendee signed up, as staff read it. */
+function cic_expo_attend_source_label( string $source ): string {
+	return [
+		'signup'  => 'Signed up',
+		'booking' => 'Booked a Review Session',
+	][ $source ] ?? ucfirst( $source );
+}
+
+/** An Expo's attending Expo Attendees, in sign-up order, with their accounts (rows whose account is gone are left out). */
+function cic_expo_attendees_of( int $expo_id ): array {
+	global $wpdb;
+	$t   = cic_expo_tables()['attendees'];
+	$out = [];
+	foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE expo_id = %d AND status = 'attending' ORDER BY id", $expo_id ), ARRAY_A ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
+		$u = get_userdata( (int) $r['user_id'] );
+		if ( $u ) {
+			$out[] = cic_expo_attendee_row( $r ) + [ 'user' => $u ];
+		}
+	}
+	return $out;
+}
+
+/** The Expo Attendees section: counts by group, the list, Add an Expo Attendee and the CSV. */
+function cic_expo_admin_attendees( array $e ) {
+	$counts = cic_expo_attend_counts( $e['id'] );
+	$rows   = cic_expo_attendees_of( $e['id'] );
+	$csv    = wp_nonce_url(
+		add_query_arg(
+			[
+				'action' => 'cic_expo_attend_csv',
+				'expo'   => $e['id'],
+			],
+			admin_url( 'admin-post.php' )
+		),
+		'cic_expo_attend_csv'
+	);
+	$tz     = cic_ev_tz();
+	echo '<h3 style="margin-top:28px" id="expo-attendees-h">Expo Attendees</h3><p class="description" style="max-width:820px">Students, faculty and alumni who signed up to attend, and students who booked a Review Session at the Expo’s Review Event. Sign-up closes ' . esc_html( wp_date( 'D, M j', cic_expo_signup_close_ts( $e ), $tz ) ) . ' at 11:59 pm; after that you can still add people here.</p>';
+	echo '<ul id="expo-attend-counts" style="display:flex;gap:16px;margin:8px 0">';
+	foreach ( $counts as $kind => $n ) {
+		echo '<li>' . esc_html( cic_expo_attend_group_label( $kind ) ) . ' <strong>' . (int) $n . '</strong></li>';
+	}
+	echo '</ul>';
+	echo '<p><a class="button" id="expo-attend-csv" href="' . esc_url( $csv ) . '">Download Expo Attendees CSV</a></p>';
+	if ( ! cic_expo_is_over( $e ) ) {
+		cic_expo_form( 'attend_add', $e['id'], [], '', 'expo-attend-add' );
+		echo '<p><label for="expo-attend-email">Add an Expo Attendee</label><br><input type="email" id="expo-attend-email" name="email" class="regular-text" placeholder="Their account’s email address"> <button class="button">Add</button></p>';
+		echo '<p class="description">They need an approved student, faculty or alumni account. They’re emailed as if they had signed up.</p></form>';
+	}
+	echo '<div style="overflow-x:auto"><table class="widefat striped" id="expo-attendees" style="max-width:1100px"><thead><tr><th>Name</th><th>Group</th><th>Source</th><th>Signed up at</th></tr></thead><tbody>';
+	foreach ( $rows as $r ) {
+		echo '<tr><td><strong>' . esc_html( $r['user']->display_name ) . '</strong><br><span class="description">' . esc_html( $r['user']->user_email ) . '</span></td>';
+		echo '<td>' . esc_html( cic_expo_attend_group_label( (string) $r['kind'] ) ) . '</td><td>' . esc_html( cic_expo_attend_source_label( (string) $r['source'] ) ) . '</td>';
+		echo '<td>' . esc_html( wp_date( 'M j, Y g:i a', (int) strtotime( $r['updated'] . ' UTC' ), $tz ) ) . '</td></tr>';
+	}
+	if ( ! $rows ) {
+		echo '<tr><td colspan="4">No Expo Attendees yet.</td></tr>';
+	}
+	echo '</tbody></table></div>';
+}
+
 /* ---------- CSV and the dashboard ---------- */
 
 /** Download CSV: one row for each of an Expo's Table Registrations. Every cell goes through cic_csv_safe(). */
@@ -852,6 +969,53 @@ add_action(
 			wp_die( 'No such Expo.', 'Careers &amp; Industry', [ 'response' => 404 ] );
 		}
 		cic_expo_csv( $id );
+		exit;
+	}
+);
+
+/** Download CSV: one row for each of an Expo's Expo Attendees. Every cell goes through cic_csv_safe(). */
+function cic_expo_attend_csv( int $expo_id ): void {
+	$e = cic_expo_get( $expo_id );
+	if ( ! $e ) {
+		return;
+	}
+	$tz = cic_ev_tz();
+	nocache_headers();
+	header( 'Content-Type: text/csv; charset=utf-8' );
+	header( 'Content-Disposition: attachment; filename="illinois-design-expo-attendees-' . wp_date( 'Y-m-d', $e['start_ts'], $tz ) . '.csv"' );
+	$out = fopen( 'php://output', 'w' );
+	fwrite( $out, "\xEF\xBB\xBF" ); // so a spreadsheet reads it as UTF-8
+	fputcsv( $out, [ 'Name', 'Email', 'Group', 'Source', 'Signed up at' ] );
+	foreach ( cic_expo_attendees_of( $expo_id ) as $r ) {
+		fputcsv(
+			$out,
+			array_map(
+				'cic_csv_safe',
+				[
+					$r['user']->display_name,
+					$r['user']->user_email,
+					cic_expo_attend_group_label( (string) $r['kind'] ),
+					cic_expo_attend_source_label( (string) $r['source'] ),
+					wp_date( 'Y-m-d H:i', (int) strtotime( $r['updated'] . ' UTC' ), $tz ),
+				]
+			)
+		);
+	}
+	fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- php://output
+}
+
+add_action(
+	'admin_post_cic_expo_attend_csv',
+	function () {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( 'Not allowed.', 'Careers &amp; Industry', [ 'response' => 403 ] );
+		}
+		check_admin_referer( 'cic_expo_attend_csv' );
+		$id = absint( $_GET['expo'] ?? 0 );
+		if ( ! cic_expo_get( $id ) ) {
+			wp_die( 'No such Expo.', 'Careers &amp; Industry', [ 'response' => 404 ] );
+		}
+		cic_expo_attend_csv( $id );
 		exit;
 	}
 );

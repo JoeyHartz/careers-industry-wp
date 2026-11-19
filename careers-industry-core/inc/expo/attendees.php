@@ -30,32 +30,35 @@ function cic_expo_signup_close_ts( array $expo ): int {
 }
 
 /**
- * Sign this person up to attend. A booking (source 'booking') may sign a student up after the deadline.
+ * Sign this person up to attend, and email them the confirmation with the Expo day's calendar file. A booking (source
+ * 'booking') or staff adding them ($by_staff) may sign them up after the deadline.
  *
- * @param int    $expo_id The Expo.
- * @param int    $uid     The user.
- * @param string $source  'signup' or 'booking'.
+ * @param int    $expo_id  The Expo.
+ * @param int    $uid      The user.
+ * @param string $source   'signup' or 'booking'.
+ * @param bool   $by_staff Staff are adding them (Add an Expo Attendee): the deadline doesn't apply.
  * @return array|WP_Error The row, with created true when it was new or reopened.
  */
-function cic_expo_attend( int $expo_id, int $uid, string $source = 'signup' ) {
-	return cic_expo_locked(
+function cic_expo_attend( int $expo_id, int $uid, string $source = 'signup', bool $by_staff = false ) {
+	$err = fn( string $code, int $status ) => new WP_Error( 'cic_expo_' . $code, cic_expo_attend_message( $code ), [ 'status' => $status ] );
+	$row = cic_expo_locked(
 		$expo_id,
-		function () use ( $expo_id, $uid, $source ) {
+		function () use ( $expo_id, $uid, $source, $by_staff, $err ) {
 			$kind = cic_expo_kind( $uid );
 			$why  = cic_expo_attend_kind( $kind, (string) cic_user_status( $uid ) );
 			if ( '' !== $why ) {
-				return new WP_Error( 'cic_expo_' . $why, 'Only approved students, faculty and alumni can attend the Expo.', [ 'status' => 403 ] );
+				return $err( $why, 403 );
 			}
 			$expo = cic_expo_get( $expo_id );
 			if ( ! $expo || 'published' !== $expo['status'] || time() > (int) $expo['end_ts'] ) {
-				return new WP_Error( 'cic_expo_over', 'This Expo is not open for sign-up.', [ 'status' => 409 ] );
+				return $err( 'over', 409 );
 			}
-			if ( 'booking' !== $source && time() > cic_expo_signup_close_ts( $expo ) ) {
-				return new WP_Error( 'cic_expo_closed', 'Sign-up for this Expo has closed.', [ 'status' => 409 ] );
+			if ( 'booking' !== $source && ! $by_staff && time() > cic_expo_signup_close_ts( $expo ) ) {
+				return $err( 'closed', 409 );
 			}
 			$was = cic_expo_attendee( $expo_id, $uid );
 			if ( null === cic_expo_attend_next( $was['status'] ?? null, 'attend' ) ) {
-				return new WP_Error( 'cic_expo_already', 'You are already signed up to attend.', [ 'status' => 409 ] );
+				return $err( 'already', 409 );
 			}
 			global $wpdb;
 			$t   = cic_expo_tables()['attendees'];
@@ -93,10 +96,14 @@ function cic_expo_attend( int $expo_id, int $uid, string $source = 'signup' ) {
 			return $row;
 		}
 	);
+	if ( ! is_wp_error( $row ) && function_exists( 'cic_expo_attend_mail' ) ) { // after the lock: sending can be slow
+		cic_expo_attend_mail( 'expo_attend_confirmed', $expo_id, $uid );
+	}
+	return $row;
 }
 
 /**
- * Cancel this person's attendance, then cancel their booked Review Sessions at the Expo's Review Event.
+ * Cancel this person's attendance, then cancel their booked Review Sessions at the Expo's Review Event and email them.
  *
  * @return array|WP_Error The row.
  */
@@ -106,7 +113,7 @@ function cic_expo_attend_cancel( int $expo_id, int $uid ) {
 		function () use ( $expo_id, $uid ) {
 			$was = cic_expo_attendee( $expo_id, $uid );
 			if ( null === cic_expo_attend_next( $was['status'] ?? null, 'cancel' ) ) {
-				return new WP_Error( 'cic_expo_not_attending', 'You are not signed up to attend.', [ 'status' => 409 ] );
+				return new WP_Error( 'cic_expo_not_attending', cic_expo_attend_message( 'not_attending' ), [ 'status' => 409 ] );
 			}
 			global $wpdb;
 			$ok = $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
@@ -128,6 +135,9 @@ function cic_expo_attend_cancel( int $expo_id, int $uid ) {
 	}
 	if ( function_exists( 'cic_expo_review_cancel_for' ) ) { // after the lock: it takes the Review Event's own locks
 		cic_expo_review_cancel_for( $expo_id, $uid );
+	}
+	if ( function_exists( 'cic_expo_attend_mail' ) ) {
+		cic_expo_attend_mail( 'expo_attend_cancelled', $expo_id, $uid );
 	}
 	return $row;
 }

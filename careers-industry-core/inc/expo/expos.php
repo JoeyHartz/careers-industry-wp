@@ -46,7 +46,8 @@ function cic_expo_close_ts( array $expo ): int {
 
 /**
  * Create or change an Expo. $in: title, start_ts, end_ts, venue, address, intro, status, settings (merged over the
- * stored ones). A new Expo gets the default registration deadline unless one is given.
+ * stored ones; settings.seq is kept here, not taken from $in). A new Expo gets the default registration deadline unless
+ * one is given.
  *
  * @return int|WP_Error The Expo's id.
  */
@@ -91,8 +92,13 @@ function cic_expo_save( array $in, int $id = 0 ) {
 	if ( isset( $settings['reg_close'] ) ) {
 		$settings['reg_close'] = (int) $settings['reg_close'];
 	}
-	$now = current_time( 'mysql', true );
-	$row = [
+	if ( isset( $settings['signup_close'] ) ) {
+		$settings['signup_close'] = (int) $settings['signup_close'];
+	}
+	// the calendar files' SEQUENCE: one higher each time the day or hours change, so a calendar keeps the latest
+	$settings['seq'] = max( 0, (int) ( $was['settings']['seq'] ?? 0 ) ) + ( $was && ( $start !== $was['start_ts'] || $end !== $was['end_ts'] ) ? 1 : 0 );
+	$now             = current_time( 'mysql', true );
+	$row             = [
 		'title'    => mb_substr( $title, 0, 190 ),
 		'start_ts' => $start,
 		'end_ts'   => $end,
@@ -271,16 +277,18 @@ function cic_expo_front(): ?array {
 		];
 	}
 	return [
-		'id'         => $e['id'],
-		'title'      => $e['title'],
-		'start'      => $e['start_ts'],
-		'end'        => $e['end_ts'],
-		'venue'      => $e['venue'],
-		'address'    => $e['address'],
-		'intro'      => $e['intro'],
-		'status'     => $e['status'],
-		'reg_close'  => cic_expo_close_ts( $e ),
-		'packages'   => $pkgs,
-		'exhibitors' => $past ? [] : cic_expo_exhibitors( $e['id'] ),
+		'id'           => $e['id'],
+		'title'        => $e['title'],
+		'start'        => $e['start_ts'],
+		'end'          => $e['end_ts'],
+		'venue'        => $e['venue'],
+		'address'      => $e['address'],
+		'intro'        => $e['intro'],
+		'status'       => $e['status'],
+		'reg_close'    => cic_expo_close_ts( $e ),
+		'signup_close' => cic_expo_signup_close_ts( $e ),
+		'review'       => null, // the Expo's Review Event as { url, title }; null until it has one
+		'packages'     => $pkgs,
+		'exhibitors'   => $past ? [] : cic_expo_exhibitors( $e['id'] ),
 	];
 }
