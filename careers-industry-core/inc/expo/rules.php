@@ -773,7 +773,6 @@ function cic_expo_survey_clean( array $new ): array {
 	$errors = [];
 	$clean  = [];
 	$seen   = [];
-	$cut    = fn( string $s, int $n ): string => function_exists( 'mb_substr' ) ? mb_substr( $s, 0, $n ) : substr( $s, 0, $n );
 	foreach ( $new as $q ) {
 		if ( ! is_array( $q ) ) {
 			continue;
@@ -792,7 +791,6 @@ function cic_expo_survey_clean( array $new ): array {
 		}
 		$seen[ $id ] = true;
 		$label       = is_scalar( $q['label'] ?? null ) ? trim( (string) preg_replace( '/\s+/u', ' ', sanitize_text_field( (string) $q['label'] ) ) ) : '';
-		$label       = $cut( $label, 255 );
 		$groups      = array_values( array_intersect( CIC_EXPO_SURVEY_GROUPS, array_map( 'strval', array_filter( (array) ( $q['groups'] ?? [] ), 'is_scalar' ) ) ) );
 		$options     = [];
 		if ( 'choice' === $type ) {
@@ -801,16 +799,25 @@ function cic_expo_survey_clean( array $new ): array {
 			foreach ( $raw as $o ) {
 				$o = is_scalar( $o ) ? trim( (string) preg_replace( '/\s+/u', ' ', sanitize_text_field( (string) $o ) ) ) : '';
 				if ( '' !== $o ) {
-					$options[] = $cut( $o, 100 );
+					$options[] = $o;
 				}
 			}
 		}
-		$shown = '' !== $label ? '“' . $label . '”' : 'A question';
+		$shown = '' !== $label ? '“' . ( mb_strlen( $label ) > 60 ? mb_substr( $label, 0, 60 ) . '…' : $label ) . '”' : 'A question';
 		if ( '' === $label ) {
 			$errors[] = 'Every question needs wording.';
 		}
 		if ( ! $groups ) {
 			$errors[] = $shown . ' needs at least one group.';
+		}
+		if ( mb_strlen( $label ) > 255 ) {
+			$errors[] = $shown . ' is longer than 255 characters.';
+		}
+		foreach ( $options as $o ) {
+			if ( mb_strlen( $o ) > 100 ) {
+				$errors[] = $shown . ' has a choice longer than 100 characters.';
+				break;
+			}
 		}
 		if ( 'choice' === $type && ( count( $options ) < 2 || count( $options ) > 10 ) ) {
 			$errors[] = $shown . ' needs 2 to 10 choices, one on each line.';

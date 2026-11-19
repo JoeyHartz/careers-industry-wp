@@ -978,6 +978,10 @@ check( 'groups: alum rep presenter', $g( [ 'attendee_kind' => 'alumni', 'checked
 check( 'groups: presenter alone', $g( [ 'presenter' => true ] ) === [] );
 [ $c, $e ] = cic_expo_survey_clean( [ [ 'type' => 'rating', 'label' => ' How  useful? ', 'groups' => [ 'student', 'nope' ] ], [ 'type' => 'choice', 'label' => 'Pick', 'groups' => [], 'options' => "A" ], [ 'type' => 'essay', 'label' => 'x', 'groups' => [ 'student' ] ] ] );
 check( 'survey clean', 2 === count( $c ) && 'How useful?' === $c[0]['label'] && [ 'student' ] === $c[0]['groups'] && 2 === count( $e ) );
+[ $c, $e ] = cic_expo_survey_clean( [ [ 'type' => 'short', 'label' => str_repeat( 'é', 256 ), 'groups' => [ 'student' ] ], [ 'type' => 'choice', 'label' => 'Pick', 'groups' => [ 'student' ], 'options' => [ str_repeat( 'x', 101 ), 'b' ] ], [ 'type' => 'short', 'label' => str_repeat( 'é', 255 ), 'groups' => [ 'student' ] ] ] );
+check( 'survey clean: a label over 255 and an option over 100 are errors, not cut', 3 === count( $c ) && 2 === count( $e ) && false !== strpos( implode( ' ', $e ), '255' ) && false !== strpos( implode( ' ', $e ), '100' ) );
+[ , $e ] = cic_expo_survey_clean( [ [ 'type' => 'short', 'label' => str_repeat( 'é', 255 ), 'groups' => [ 'student' ] ], [ 'type' => 'choice', 'label' => 'Pick', 'groups' => [ 'student' ], 'options' => [ str_repeat( 'x', 100 ), 'b' ] ] ] );
+check( 'survey clean: exactly 255 and 100 are fine', [] === $e );
 $qs = [ [ 'id' => 'a', 'groups' => [ 'student' ] ], [ 'id' => 'b', 'groups' => [ 'exhibitor', 'alumni' ] ], [ 'id' => 'c', 'groups' => [ 'presenter' ] ] ];
 check( 'survey for: union, once', array_column( cic_expo_survey_for( $qs, [ 'alumni', 'exhibitor' ] ), 'id' ) === [ 'b' ] );
 check( 'rating: under 3', cic_expo_rating_summary( [ '5', '4' ] ) === [ 'count' => 2, 'average' => null ] );

@@ -208,8 +208,9 @@ function cic_expo_employer_entries(): array {
 }
 
 /** The start of a form that posts one staff action: its nonce, the action, the Expo, the filter, and any hidden fields. */
-function cic_expo_form( string $do, int $expo_id, array $hidden = [], string $class = '', string $id = '' ) {
-	echo '<form method="post" action="' . esc_url( cic_expo_admin_url( $expo_id ) ) . '"' . ( '' !== $id ? ' id="' . esc_attr( $id ) . '"' : '' ) . ( '' !== $class ? ' class="' . esc_attr( $class ) . '"' : '' ) . ' novalidate>';
+function cic_expo_form( string $do, int $expo_id, array $hidden = [], string $class = '', string $id = '', bool $survey = false ) {
+	$url = cic_expo_admin_url( $expo_id, 'survey_global' === $do ? [ 'survey' => 1 ] : [] );
+	echo '<form method="post" action="' . esc_url( $url ) . '"' . ( '' !== $id ? ' id="' . esc_attr( $id ) . '"' : '' ) . ( '' !== $class ? ' class="' . esc_attr( $class ) . '"' : '' ) . ( $survey ? ' data-cic-survey' : '' ) . ' novalidate>';
 	echo '<input type="hidden" name="_wpnonce" value="' . esc_attr( wp_create_nonce( 'cic_expo_' . $do ) ) . '">';
 	echo '<input type="hidden" name="cic_expo_do" value="' . esc_attr( $do ) . '"><input type="hidden" name="expo" value="' . (int) $expo_id . '"><input type="hidden" name="view" value="' . esc_attr( cic_expo_get_view() ) . '">';
 	foreach ( $hidden as $k => $v ) {
@@ -361,7 +362,9 @@ function cic_expo_do_new( array $in ): array {
 	if ( is_wp_error( $row ) ) {
 		return [ false, $row->get_error_message(), 0 ];
 	}
-	$id = cic_expo_save( $row );
+	$row['settings']['survey']      = cic_expo_survey_global(); // its own copy of the Expo Survey questions (R10)
+	$row['settings']['survey_rate'] = true;
+	$id                             = cic_expo_save( $row );
 	if ( is_wp_error( $id ) ) {
 		return [ false, cic_expo_error_text( $id ), 0 ];
 	}
@@ -713,6 +716,14 @@ function cic_expo_admin_actions() {
 		case 'cancel_expo':
 			$res = cic_expo_do_cancel( $expo );
 			break;
+		case 'survey_global':
+			$res = cic_expo_do_survey_global( (array) ( $in['q'] ?? [] ) );
+			$to  = cic_expo_admin_url( 0, [ 'survey' => 1 ] );
+			break;
+		case 'survey_save':
+			$res = cic_expo_do_survey_expo( $expo, (array) ( $in['q'] ?? [] ), ! empty( $in['rate'] ) );
+			$to  = cic_expo_admin_url( $expo ) . '#expo-survey-h';
+			break;
 		case 'new_expo':
 			$res = cic_expo_do_new( $in );
 			$to  = $res[0] ? cic_expo_admin_url( $res[2] ) : cic_expo_admin_url( 0, [ 'new' => 1 ] );
@@ -811,7 +822,13 @@ function cic_expo_admin_page() {
 	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- reading which screen to show
 	$id  = absint( $_GET['expo'] ?? 0 );
 	$new = ! empty( $_GET['new'] );
+	$sv  = ! empty( $_GET['survey'] );
 	// phpcs:enable
+	if ( $sv && ! $id ) {
+		cic_expo_admin_survey_global();
+		echo '</div>';
+		return;
+	}
 	if ( $new ) {
 		cic_expo_admin_new();
 		echo '</div>';
@@ -841,7 +858,7 @@ function cic_expo_admin_list() {
 	$all  = array_reverse( cic_expo_all() );
 	$list = $cur ? array_merge( [ $cur ], array_values( array_filter( $all, fn( $e ) => $e['id'] !== $cur['id'] ) ) ) : $all;
 	echo '<p class="description" style="max-width:820px">Each year’s Expo is made here, not in the calendar. Open one to change its details and Sponsorship Packages and to confirm Table Registrations. The Expo page always shows the current Expo: the next published one, or the last one until the next is published. A cancelled Expo stays on it, saying it’s cancelled, until its day ends.</p>';
-	echo '<p><a class="button button-primary" href="' . esc_url( cic_expo_admin_url( 0, [ 'new' => 1 ] ) ) . '">New Expo</a></p>';
+	echo '<p><a class="button button-primary" href="' . esc_url( cic_expo_admin_url( 0, [ 'new' => 1 ] ) ) . '">New Expo</a> <a class="button" id="expo-survey-global-link" href="' . esc_url( cic_expo_admin_url( 0, [ 'survey' => 1 ] ) ) . '">Expo Survey questions</a></p>';
 	echo '<table class="widefat striped" id="expo-list" style="max-width:1100px"><thead><tr><th>Date</th><th>Expo</th><th>Status</th><th>Table Registrations</th><th></th></tr></thead><tbody>';
 	foreach ( $list as $e ) {
 		$c    = cic_expo_reg_counts( $e['id'] );
@@ -972,6 +989,7 @@ function cic_expo_admin_expo( array $e ) {
 	cic_expo_admin_packages( $e );
 	cic_expo_admin_regs( $e );
 	cic_expo_admin_attendees( $e );
+	cic_expo_admin_survey( $e );
 }
 
 /** The Expo's portfolio Review Event: a link to it on Portfolio reviews, or the button that creates it. */

@@ -344,3 +344,131 @@ test('put the Expo’s day back and reseed', async ({ request }) => {
   await flushQueue(request);
   expect((await request.post(E2E + 'expo-seed')).ok()).toBeTruthy();
 });
+
+// ---------- Expo Survey questions (R10) ----------
+
+const SURVEY_ADMIN = EXPO_ADMIN + '&survey=1';
+const DEFAULTS = [
+  'How useful was the Expo for you?',
+  'Did you talk with an Exhibitor about a job or internship?',
+  'How well prepared were the students you met?',
+  'Would your organization come back next year?',
+  'How well did presenting at the Expo work for you?',
+  'What should we change next year?',
+];
+const NEW_Q = 'Which meal did you like best?';
+const RATE = 'Ask people to rate each Program Item on their My Expo';
+let NEW_EXPO = 0;
+const labels = (page) => page.locator('[data-cic-survey] [data-sv="label"]').evaluateAll((els) => els.map((e) => e.value));
+const surveyOf = async (request, id) => (await (await request.get(E2E + 'expo-schedule?expo=' + id)).json()).expo.settings;
+
+test('the global editor shows the six starting questions, linked from the Expo list', async ({ page }) => {
+  await login(page, 'admin');
+  await page.goto(EXPO_ADMIN);
+  await submit(page, page.getByRole('link', { name: 'Expo Survey questions' }));
+  await expect(page).toHaveURL(/survey=1/);
+  expect(await labels(page)).toEqual(DEFAULTS);
+  const first = page.locator('[data-cic-sv-row]').first();
+  await expect(first.locator('input[name$="[groups][]"]')).toHaveCount(5);
+  await expect(first.locator('input[name$="[groups][]"]:checked')).toHaveCount(3); // student, faculty, alumni
+  await expect(page.locator('#cic-sv-new')).toHaveCount(1);
+});
+
+test('a choice question with one choice is refused and the edit is kept; with two it saves', async ({ page, request }) => {
+  await login(page, 'admin');
+  await page.goto(SURVEY_ADMIN);
+  const add = async (opts) => {
+    await page.locator('[data-cic-sv-add]').click();
+    const row = page.locator('[data-cic-sv-row]').last();
+    await expect(row.locator('input[name$="[groups][]"]:checked')).toHaveCount(5); // the new-question template has all five ticked
+    await row.locator('[data-sv="label"]').fill(NEW_Q);
+    await row.locator('[data-sv="type"]').selectOption('choice');
+    for (const g of ['student', 'faculty', 'alumni', 'presenter']) await row.locator('input[value="' + g + '"]').uncheck();
+    await row.locator('[data-sv="options"]').fill(opts);
+  };
+  await add('Lunch');
+  await submit(page, page.getByRole('button', { name: 'Save survey' }));
+  await expect(page.locator('.notice-error')).toContainText('needs 2 to 10 choices');
+  // nothing saved, and the edit is still on the screen
+  expect((await labels(page)).at(-1)).toBe(NEW_Q);
+  const row = page.locator('[data-cic-sv-row]').last();
+  await expect(row.locator('[data-sv="type"]')).toHaveValue('choice');
+  await expect(row.locator('[data-sv="options"]')).toHaveValue('Lunch');
+  await expect(row.locator('input[name$="[groups][]"]:checked')).toHaveCount(1);
+  await expect(row.locator('input[value="exhibitor"]')).toBeChecked();
+  await page.goto(SURVEY_ADMIN);
+  expect(await labels(page)).toEqual(DEFAULTS);
+  // with two choices it saves
+  await add('Lunch\nCoffee');
+  await submit(page, page.getByRole('button', { name: 'Save survey' }));
+  await expect(page.locator('.notice-success')).toContainText('Saved. 7 questions.');
+  expect(await labels(page)).toEqual([...DEFAULTS, NEW_Q]);
+  await expect(page.locator('[data-cic-sv-row]').last().locator('[data-sv="options"]')).toHaveValue('Lunch\nCoffee');
+});
+
+test('a new Expo copies the list, including the new question; editing its list leaves the global one alone', async ({ page, request }) => {
+  await login(page, 'admin');
+  await page.goto(EXPO_ADMIN + '&new=1');
+  await page.locator('#expo-title').fill('Illinois Design Expo (survey e2e)');
+  await page.locator('#expo-date').fill(new Date(Date.now() + 200 * 86400000).toISOString().slice(0, 10));
+  await submit(page, page.getByRole('button', { name: 'Create Expo' }));
+  NEW_EXPO = Number(new URL(page.url()).searchParams.get('expo'));
+  expect(NEW_EXPO).toBeGreaterThan(0);
+  const s = await surveyOf(request, NEW_EXPO);
+  expect(s.survey_rate).toBe(true);
+  expect(s.survey.map((q) => q.label)).toEqual([...DEFAULTS, NEW_Q]);
+  expect(s.survey.at(-1)).toMatchObject({ type: 'choice', groups: ['exhibitor'], options: ['Lunch', 'Coffee'] });
+
+  const form = page.locator('#expo-survey form[data-cic-survey]');
+  await expect(form).toBeVisible();
+  expect(await labels(page)).toEqual([...DEFAULTS, NEW_Q]);
+  // delete the new question here
+  page.once('dialog', (d) => d.accept());
+  await page.locator('[data-cic-sv-row]').last().locator('[data-cic-sv-del]').click();
+  await submit(page, form.getByRole('button', { name: 'Save survey' }));
+  await expect(page.locator('.notice-success')).toContainText('Saved. 6 questions.');
+  expect((await surveyOf(request, NEW_EXPO)).survey.map((q) => q.label)).toEqual(DEFAULTS);
+  // the global list still has it
+  await page.goto(SURVEY_ADMIN);
+  expect(await labels(page)).toEqual([...DEFAULTS, NEW_Q]);
+});
+
+test('unticking the rating checkbox saves survey_rate false', async ({ page, request }) => {
+  await login(page, 'admin');
+  await page.goto(EXPO_ADMIN + '&expo=' + NEW_EXPO);
+  const box = page.getByLabel(RATE);
+  await expect(box).toBeChecked();
+  await box.uncheck();
+  await submit(page, page.locator('#expo-survey').getByRole('button', { name: 'Save survey' }));
+  await expect(page.locator('.notice-success')).toContainText('Saved.');
+  expect((await surveyOf(request, NEW_EXPO)).survey_rate).toBe(false);
+  await expect(page.getByLabel(RATE)).not.toBeChecked();
+});
+
+test('once the survey has gone out, the per-Expo editor is read-only and a forced save is refused', async ({ page, request }) => {
+  await login(page, 'admin');
+  await page.goto(EXPO_ADMIN + '&expo=' + NEW_EXPO); // the form is open in this page...
+  await expect(page.locator('#expo-survey form[data-cic-survey]')).toBeVisible();
+  const r = await request.post(E2E + 'expo-survey-age?id=' + NEW_EXPO + '&sent=1'); // ...when the survey goes out
+  expect(r.ok(), await r.text()).toBeTruthy();
+  expect((await surveyOf(request, NEW_EXPO)).survey_sent).toBeGreaterThan(0);
+  await page.locator('[data-cic-sv-row]').first().locator('[data-sv="label"]').fill('Changed after sending');
+  await submit(page, page.locator('#expo-survey').getByRole('button', { name: 'Save survey' }));
+  await expect(page.locator('.notice-error')).toContainText('The survey has gone out; its questions can’t change now.');
+  expect((await surveyOf(request, NEW_EXPO)).survey.map((q) => q.label)).toEqual(DEFAULTS);
+  // a fresh screen is read-only: the questions are listed, nothing to edit
+  await page.goto(EXPO_ADMIN + '&expo=' + NEW_EXPO);
+  await expect(page.locator('#expo-survey form')).toHaveCount(0);
+  await expect(page.locator('#expo-survey')).toContainText(DEFAULTS[0]);
+  await expect(page.locator('#expo-survey-sent')).toContainText('The survey has gone out');
+  // the global editor still works, and its changes don't reach this Expo
+  await page.goto(SURVEY_ADMIN);
+  await expect(page.locator('[data-cic-survey]')).toBeVisible();
+});
+
+test('reseed: the Expo and the global questions are as the spec found them', async ({ page, request }) => {
+  await login(page, 'admin');
+  expect((await request.post(E2E + 'expo-seed')).ok()).toBeTruthy();
+  await page.goto(SURVEY_ADMIN);
+  expect(await labels(page)).toEqual(DEFAULTS);
+});

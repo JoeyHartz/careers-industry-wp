@@ -618,6 +618,7 @@ add_action(
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
 					global $wpdb;
+					delete_option( 'cic_expo_survey' ); // the global Expo Survey questions go back to the defaults
 					foreach ( cic_expo_tables() as $t ) { // Expos, packages, Table Registrations, Expo Attendees, Spaces, entries, the Program
 						$wpdb->query( "DELETE FROM $t" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					}
@@ -742,6 +743,26 @@ add_action(
 						],
 						[ 'id' => $id ]
 					);
+					return new WP_REST_Response( [ 'expo' => cic_expo_get( $id ) ] );
+				},
+			]
+		);
+		// Pretend the Expo Survey went out: POST ?id=<expo>&sent=1 sets settings.survey_sent to now (sent=0 clears it).
+		// Nothing is emailed and no survey rows are made.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-survey-age',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id = (int) $r['id'];
+					if ( ! cic_expo_get( $id ) ) {
+						return new WP_Error( 'e2e_no_expo', 'No Expo.', [ 'status' => 404 ] );
+					}
+					if ( null !== $r['sent'] ) {
+						cic_expo_save( [ 'settings' => [ 'survey_sent' => $r['sent'] ? time() : 0 ] ], $id );
+					}
 					return new WP_REST_Response( [ 'expo' => cic_expo_get( $id ) ] );
 				},
 			]
