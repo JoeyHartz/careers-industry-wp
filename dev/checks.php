@@ -136,8 +136,8 @@ $list = function ( $const ) use ( $wipe ) {
 	return $x[1];
 };
 $acct = (string) file_get_contents( "$core/accounts/core.php" );
-preg_match_all( "/'[a-z]+'\s*=>\s*\\\$wpdb->prefix \. '(cic_[a-z_]+)'/", $acct . (string) file_get_contents( "$core/reviews/schema.php" ), $tm );
-check( 'uninstall wipe: every accounts and reviews table', $tm[1] && ! array_diff( $tm[1], $list( 'CIC_WIPE_TABLES' ) ) );
+preg_match_all( "/'[a-z]+'\s*=>\s*\\\$wpdb->prefix \. '(cic_[a-z_]+)'/", $acct . (string) file_get_contents( "$core/reviews/schema.php" ) . (string) file_get_contents( "$core/expo/schema.php" ), $tm );
+check( 'uninstall wipe: every accounts, reviews and expo table', $tm[1] && ! array_diff( $tm[1], $list( 'CIC_WIPE_TABLES' ) ) );
 $types = [];
 foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $core ) ) as $f ) {
 	if ( substr( $f, -4 ) === '.php' && preg_match_all( "/register_post_type\(\s*'(ci_[a-z_]+)'/", (string) file_get_contents( $f ), $pm ) ) {
