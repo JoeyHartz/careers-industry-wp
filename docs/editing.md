@@ -31,6 +31,8 @@ Any page can be built in the block editor from WordPress's own blocks, in the si
 - **Styles:** select a block and open **Styles** in its sidebar. Buttons: Navy, Orange, Light (on navy), Big, Chip. Text: Eyebrow, Lede, Muted, Small, Big number. Headings: Display, Section, Aside, Card title, Orange italics, Outline. Groups: Section, Card, Navy card, Orange card, Tint card, Callout, Promo, Navy panel, Navy band, Note, Tile, Ruled, Orange shadow, Lift on hover. Columns: Split (pinned heading). Lists: Rows, Pills, Numbered, Checklist. Details: FAQ. Images: Framed, Rounded, Orange shadow. Cover: Rounded, Photo hero. Gallery: Mosaic, Photo strip.
 - **Colors, sizes, spacing and shadows** are the design system's only (no custom values), and follow light and dark mode.
 - **Motion:** each block's **Advanced** panel has **Reveal on scroll**; buttons also have **Magnetic** and **No arrow**.
+- **Show to (1.43.0):** a Group's **Advanced** panel has **Show to**: Everyone, Signed out, Students, Faculty, Alumni, Partners (employers, community partners and alumni with employer status), Exhibitors (members of an organization with a Confirmed Table Registration) or Expo Attendees. It tailors the page to the visitor, so the Expo page can show students one part and partners another. It is **not access control**: the group's text is still in the page's source, so never put anything private in it. Staff see every group.
+- **Photo styles (1.43.0):** **Gallery › Mosaic** and **Gallery › Photo strip** lay photos out in a grid or a strip, **Cover › Photo hero** puts a headline over a photo under a navy overlay, and **Image › Rounded** and **Image › Orange shadow** frame a single photo. The patterns **Photo hero**, **Photo strip**, **Photo and figures**, **Recap** and the whole page **Illinois Design Expo** use them. Their photos are placeholders: select one and choose **Replace** to use a real photo, and type last year's figures into the Recap.
 - **Dark mode:** **Appearance › Preview in dark mode** in the page's settings shows the page as dark-mode visitors see it.
 - **Features in the inserter (1.31.0):** the block inserter's **Careers & Industry** group offers only *features*, the live parts: Job board, Event calendar, Inquiry form, Eligibility check, Resume and Portfolio guides, Advising times and booking form, Meeting booking, Partner and alumni lists, Next event and Event dates for each event page, and so on. A feature brings no heading of its own: add your own heading and text blocks around it, or insert the section's pattern instead. Whole sections are no longer offered; ones already on a page keep working and editing as before.
 - **The site's features among your blocks (1.23.0):** every Careers & Industry section can be placed on a page built from blocks: the job board, events lists, the spring fair, advising booking, the inquiry form, student portfolios, partner logos, the pathways, the FAQ, the home page's path and partner cards, and the resume and portfolio guides. In the inserter, search for its name (for example "Job board" or "Questions"); it fills the page's width and works as it does on its own page, and its wording is edited in its side panel as before. Turn off **Show its heading** in the side panel to leave out its own label and heading and put your own heading blocks above it.
@@ -151,16 +153,41 @@ The Illinois Design Expo is the yearly show where Partner Organizations take a t
 - **Download CSV** gives every registration, its Representatives, package, payment and table, safe to open in a spreadsheet. A card on the Careers & Industry dashboard counts the current Expo's registrations.
 - **The Expo page no longer takes calendar events.** Events from the university calendar don't go to the Expo page any more; the Expo is run from this screen. If Settings › Events still maps a type to the Expo page, it now counts as the full calendar only.
 
-### Showing the Expo on a page
+### Expo Attendees (1.43.0)
 
-Four features, in the block inserter's **Careers & Industry** group, show the current Expo. Put them on the Illinois Design Expo page (convert it first with Appearance › **Convert pages**, then add them where you want them):
+An **Expo Attendee** is an approved student, faculty member or alum who signed up to come to the current Expo (staff can't sign up). They sign up with the **Expo sign-up** feature or by booking a portfolio review (below), and cancel the same way.
+
+- **The deadline.** Sign-up closes at **Attendee sign-up closes** on the Expo's screen: empty means 11:59 pm the day before the Expo, and it follows the Expo's date if you move it. It can only be set before the Expo starts. Booking a review still signs the student up.
+- **Add an Expo Attendee.** In the Expo's **Expo Attendees** section, enter the person's account email. It works after the deadline too, and they are emailed as if they had signed up. The section lists everyone by group, and **Download CSV** gives the list.
+- **Emails** (Settings › Email, group *Illinois Design Expo*): a confirmation with a calendar invite (.ics), a cancellation (which says if a portfolio review stays booked), a note when you move the Expo's date, and a staff alert when someone cancels their sign-up but keeps a review.
+- **Attending students.** The **Attending students** feature shows the students who are Expo Attendees and share their profile through the directory. It is shown only to Exhibitors (members of an organization with a Confirmed Table Registration), to attending faculty and alumni, and to staff, and only to those who have the directory permission and agreed to the student terms. It stays up until 30 days after the Expo, then the list closes. Students never see it.
+- **Representatives.** When a registration is Confirmed, or a Representative is added to a Confirmed one, each Representative is emailed once a link to their table (`?rep=&t=`). The **Representative's table** feature draws that page; it needs the link and shows nothing to anyone else.
+
+### The Expo's portfolio review (1.43.0)
+
+The Expo has its own Review Event, "Portfolio reviews at" the Expo's title, at the Expo's venue and hours. On the Expo's screen, **Create / link** makes it (or links one you already have). A draft Expo says it isn't on the site yet.
+
+- It is never marked missing by the calendar sync, and you aren't alerted about it.
+- **Moving the Expo** moves the Review Event with it, as a Session Change (booked people get an updated invite). If a session is busy, you are told and move it from **Portfolio reviews** with **Shift**. **Cancelling the Expo** cancels the Review Event and its sessions.
+- A student who books a review is signed up for the Expo. A student who cancels their sign-up has their Review Session cancelled too, unless it is too late or busy: then the student and staff are told the review stays.
+
+### Showing the Expo on the site
+
+Phase 2 gives the Expo three pages under the Illinois Design Expo page: **Exhibitors**, **For partners** and **For students**. They are created when the site is upgraded, never over a page of that name, and are block pages from the start, so Convert pages doesn't offer them. Each starts with a heading and the **Expo menu**. The menu is a row of links drawn by the **Expo menu** feature from **Appearance › Menus › Illinois Design Expo menu**; it was filled once with a menu called "Expo", and you can change it like any menu.
+
+To give the Expo page the new landing layout, use Appearance › **Convert pages** on it. It keeps the wording already there and any date or status feature you placed, and puts the parts in order: photo hero with the date and the visitor's status, the Representative's table, the Expo menu, how the day runs, Exhibitors, a part for students and one for partners (each shown with **Show to**), sign-up, attending students, the recap, questions and "Stay posted".
+
+Features, in the block inserter's **Careers & Industry** group:
 
 - **Expo date and countdown** shows the date, the venue and the days to go.
+- **Expo status** says where the visitor stands (sign in, sign up, register, confirmed) with at most two buttons; staff get a link to the Expo's screen.
 - **Sponsorship packages** lists each package with its price, tables and what's left. Signed out, a Register button asks people to sign in.
 - **Table registration** is the form for a partner: register, edit, withdraw, upload the logo. Students, faculty and alumni who aren't employers see nothing here, and a partner whose account is still waiting for approval is told so.
 - **Exhibitors** lists the Confirmed organizations with their logos. Table labels show only to Confirmed Exhibitors and staff.
+- **Expo sign-up** is the Expo Attendee's sign-up and cancel button.
+- **Attending students**, **Expo menu** and **Representative's table** are described above.
 
-The spring fair countdown on other pages is unrelated: that is the FAA Spring Career & Internship Fair, not the Expo.
+The Program and **My Expo** pages come later. The spring fair countdown on other pages is unrelated: that is the FAA Spring Career & Internship Fair, not the Expo.
 
 ## Personal data and removing the plugin
 
