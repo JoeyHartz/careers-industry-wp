@@ -241,6 +241,16 @@ function cic_expo_do_save( int $expo_id, array $in ): array {
 	return [ true, 'Saved.' . $moved ];
 }
 
+/** Set an Expo marked past back to published, while its day hasn't ended. Returns [ ok, message ]. */
+function cic_expo_do_unpast( int $expo_id ): array {
+	$e = cic_expo_get( $expo_id );
+	if ( ! $e || 'past' !== $e['status'] || $e['end_ts'] < time() ) {
+		return [ false, $e && $e['end_ts'] < time() ? CIC_EXPO_OVER : 'Nothing was done.' ];
+	}
+	$res = cic_expo_save( [ 'status' => 'published' ], $expo_id );
+	return is_wp_error( $res ) ? [ false, cic_expo_error_text( $res ) ] : [ true, 'Set back to published. Its details and Sponsorship Packages can be changed again.' ];
+}
+
 /** Create an Expo, copying the Sponsorship Packages of another when asked. Returns [ ok, message, new Expo's id ]. */
 function cic_expo_do_new( array $in ): array {
 	$row = cic_expo_details_in( $in, null );
@@ -422,6 +432,9 @@ function cic_expo_admin_actions() {
 		case 'save_expo':
 			$res = cic_expo_do_save( $expo, $in );
 			break;
+		case 'unpast':
+			$res = cic_expo_do_unpast( $expo );
+			break;
 		case 'new_expo':
 			$res = cic_expo_do_new( $in );
 			$to  = $res[0] ? cic_expo_admin_url( $res[2] ) : cic_expo_admin_url( 0, [ 'new' => 1 ] );
@@ -568,7 +581,13 @@ function cic_expo_admin_expo( array $e ) {
 	echo '<h3 style="margin-top:24px">Details</h3>';
 	if ( cic_expo_is_over( $e ) ) {
 		$tz = cic_ev_tz();
-		echo '<div class="notice notice-info inline" id="expo-over"><p>' . esc_html( CIC_EXPO_OVER ) . ' Payments and table labels can still be changed below.</p></div>';
+		echo '<div class="notice notice-info inline" id="expo-over"><p>' . esc_html( CIC_EXPO_OVER ) . ' Payments and table labels can still be changed below.</p>';
+		if ( $e['end_ts'] >= time() ) { // marked past before its day ended: staff can undo that
+			echo '<p>';
+			cic_expo_form( 'unpast', $e['id'], [], 'cic-inline' );
+			echo '<button class="button">This Expo isn’t over yet — set it back to published</button></form></p>';
+		}
+		echo '</div>';
 		echo '<table class="form-table" role="presentation" id="expo-details" style="max-width:860px"><tbody>';
 		foreach ( [
 			'Venue'                     => trim( $e['venue'] . ( '' !== $e['address'] ? ', ' . $e['address'] : '' ), ', ' ),

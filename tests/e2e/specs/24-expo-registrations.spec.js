@@ -427,7 +427,16 @@ test.describe('staff screens', () => {
       await acme().locator('input[name=tbl]').fill('B2');
       await submit(admin, acme().locator('form:has(input[name=tbl]) button'));
       await expect(admin.locator('.notice-success')).toContainText('Acme Labs is at table B2.');
+
+      // its day hasn't ended, so staff can undo marking it past
+      await submit(admin, admin.getByRole('button', { name: /This Expo isn’t over yet/ }));
+      await expect(admin.locator('.notice-success')).toContainText('Set back to published.');
+      await expect(admin.locator('#expo-over')).toHaveCount(0);
+      await expect(admin.locator('#expo-status')).toHaveValue('published');
+      await expect(admin.locator('#expo-pkg-new-row input[name=name]')).toHaveCount(1);
+      await expect(admin.getByRole('button', { name: 'Save details' })).toHaveCount(1);
     } finally {
+      // if the test stopped before the button, put it back for any later tests
       expect((await request.post('/wp-json/ci-e2e/v1/expo-status?id=' + PK.id + '&status=published')).ok()).toBeTruthy();
     }
   });
