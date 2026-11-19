@@ -124,9 +124,31 @@ ul.is-style-checklist { list-style: none; padding: 0; }
 /* Images */
 .wp-block-image.is-style-rounded img { border-radius: var(--radius-lg); }
 .wp-block-image.is-style-framed img { border: 2px solid var(--ink); box-shadow: var(--shadow-offset); }
+.wp-block-image.is-style-soft :is(img, .art) { border-radius: var(--radius-lg); }
+.wp-block-image.is-style-orange-shadow :is(img, .art) { box-shadow: var(--shadow-offset); }
+/* Galleries: Mosaic (3 columns, the first photo 2x2) and Photo strip (one row that scrolls sideways) */
+.wp-block-gallery.has-nested-images :is(.art.ci-drawn, img) { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-md); }
+.wp-block-gallery.has-nested-images figure.wp-block-image { margin: 0; }
+.wp-block-gallery.has-nested-images.is-style-mosaic { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: clamp(140px, 22vw, 260px); gap: 12px; }
+.wp-block-gallery.has-nested-images.is-style-mosaic > figure.wp-block-image { width: auto; max-width: none; flex: none; }
+.wp-block-gallery.has-nested-images.is-style-mosaic > figure.wp-block-image:first-child { grid-column: span 2; grid-row: span 2; }
+.wp-block-gallery.has-nested-images.is-style-strip { display: flex; flex-wrap: nowrap; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 12px; }
+.wp-block-gallery.has-nested-images.is-style-strip > figure.wp-block-image { flex: 0 0 auto; width: auto; max-width: none; height: 280px; aspect-ratio: 3 / 2; scroll-snap-align: start; }
+@media (max-width: 699px) {
+  .wp-block-gallery.has-nested-images.is-style-mosaic { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 140px; }
+  .wp-block-gallery.has-nested-images.is-style-strip > figure.wp-block-image { height: 200px; }
+}
 /* Cover */
 .wp-block-cover { border-radius: 0; }
 .wp-block-cover.is-style-rounded { border-radius: var(--radius-lg); overflow: hidden; }
+/* Photo hero: the photo under a navy overlay (from the navy token, so dark mode follows), white text on top */
+.wp-block-cover.is-style-photo-hero { min-height: clamp(360px, 48vw, 560px); padding: clamp(32px, 6vw, 80px) 16px; color: var(--on-navy); --ci-accent: var(--accent-on-navy); }
+.wp-block-cover.is-style-photo-hero > .wp-block-cover__background { background-color: var(--navy) !important; opacity: .88 !important; }
+.wp-block-cover.is-style-photo-hero :is(h1, h2, h3, p) { color: var(--on-navy); }
+.wp-block-cover.is-style-photo-hero p.is-style-eyebrow { color: var(--accent-on-navy); }
+.wp-block-cover.is-style-photo-hero p.is-style-lede { color: var(--on-navy-muted); }
+.wp-block-cover.is-style-photo-hero .wp-block-button:not([class*="is-style-hot"]):not([class*="is-style-solid"]) .wp-block-button__link { border-color: var(--on-navy); color: var(--on-navy); }
+.wp-block-cover.is-style-photo-hero .wp-block-button:not([class*="is-style-hot"]):not([class*="is-style-solid"]) .wp-block-button__link:hover { background: var(--on-navy); color: var(--navy); }
 
 /* ---------- Motion (Advanced › Reveal on scroll / Magnetic, added by inc/block-styles.php) ---------- */
 .editor-styles-wrapper [data-reveal] { opacity: 1 !important; transform: none !important; }

@@ -68,8 +68,19 @@ const CI_BLOCK_STYLES = [
 	'core/separator' => [ 'hair' => 'Hairline' ],
 	'core/quote'     => [ 'accent' => 'Big quote' ],
 	'core/details'   => [ 'faq' => 'FAQ' ],
-	'core/image'     => [ 'framed' => 'Framed' ],
-	'core/cover'     => [ 'rounded' => 'Rounded' ],
+	'core/image'     => [
+		'framed'        => 'Framed',
+		'soft'          => 'Rounded',
+		'orange-shadow' => 'Orange shadow',
+	],
+	'core/cover'     => [
+		'rounded'    => 'Rounded',
+		'photo-hero' => 'Photo hero',
+	],
+	'core/gallery'   => [
+		'mosaic' => 'Mosaic',
+		'strip'  => 'Photo strip',
+	],
 ];
 
 add_action(

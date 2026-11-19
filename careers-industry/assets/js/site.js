@@ -1206,6 +1206,8 @@ window.CI_SITE = function (CI_IN) {
       img.insertAdjacentHTML('beforebegin', art(i % 3).replace('class="art"', 'class="art ci-drawn" role="img" aria-label="' + esc(img.getAttribute('alt') || '') + '"'));
       img.hidden = true;
     });
+    // a photo strip scrolls sideways, so the keyboard must be able to reach it
+    $$('.wp-block-gallery.is-style-strip', root).forEach(function (g) { if (!g.hasAttribute('tabindex')) { g.setAttribute('tabindex', '0'); g.setAttribute('role', 'region'); g.setAttribute('aria-label', 'Photos (scrolls sideways)'); } });
     // as on the site's own pages: a section's body fades in, and buttons lean toward the pointer
     $$('.wp-block-columns.is-style-split > .wp-block-column:last-child, .wp-block-columns.is-style-path > .wp-block-column:last-child', root).forEach(function (c) { if (!c.hasAttribute('data-reveal')) c.setAttribute('data-reveal', ''); });
     $$('.wp-block-button__link', root).forEach(function (a) { a.classList.add('magnetic'); });

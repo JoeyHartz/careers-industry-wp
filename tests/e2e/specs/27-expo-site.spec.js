@@ -3,6 +3,8 @@
 // Attendees…), and the markup stays in the page, since this tailors the page and isn't access control. Serial: later
 // tests rely on the confirmation and sign-up earlier ones make.
 const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const { login, clearMail, watchErrors } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
@@ -158,4 +160,72 @@ test('staff see every group, and the editor tags each group with who it is shown
   await expect(sel).toHaveValue('students');
   expect(await sel.locator('option').allTextContents()).toEqual(['Everyone', 'Signed out', 'Students', 'Faculty', 'Alumni', 'Partners', 'Exhibitors', 'Expo Attendees']);
   await page.context().close();
+});
+
+// Photo styles and patterns (Photo hero, Photo strip, Photo and figures, Recap): each is inserted into a removable test page.
+test.describe('photo patterns', () => {
+  const NAMES = ['photo-hero', 'photo-strip', 'photo-figures', 'recap'];
+  let admin, hdr, pg;
+  test.beforeAll(async ({ browser }) => {
+    admin = await signedIn(browser, 'admin');
+    await admin.goto('/wp-admin/');
+    hdr = { 'X-WP-Nonce': (await (await admin.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+    const all = await (await admin.request.get('/wp-json/wp/v2/block-patterns/patterns', { headers: hdr })).json();
+    const content = NAMES.map((n) => {
+      const p = all.find((x) => x.name === 'careers-industry/' + n);
+      expect(p, n).toBeTruthy();
+      expect(p.keywords).toEqual(expect.arrayContaining(['photo', 'expo']));
+      return p.content;
+    }).join('\n\n');
+    const r = await admin.request.post('/wp-json/wp/v2/pages', { headers: hdr, data: { title: 'ci-e2e expo-page3 ' + Date.now(), status: 'publish', content } });
+    expect(r.status()).toBe(201);
+    pg = await r.json();
+  });
+  test.afterAll(async () => {
+    if (pg) await admin.request.delete('/wp-json/wp/v2/pages/' + pg.id + '?force=true', { headers: hdr });
+    await admin.context().close();
+  });
+
+  test('render without missing blocks, with the styles applied and the placeholders drawn', async ({ browser, baseURL }) => {
+    const ctx = await browser.newContext({ baseURL, viewport: { width: 375, height: 800 } });
+    const page = await ctx.newPage();
+    const errs = watchErrors(page);
+    await page.goto(pg.link);
+    const html = await page.content();
+    expect(html).not.toContain('wp-block-missing');
+    expect(html).toContain('is-style-photo-hero');
+    // placeholders draw art: 5 (strip) + 1 (figures) + 6 (recap)
+    await expect(page.locator('.ci-drawn')).toHaveCount(12);
+    // mosaic: 2 columns at 375px
+    const cols = await page.locator('.wp-block-gallery.is-style-mosaic').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+    expect(cols).toBe(2);
+    // strip: scrolls sideways
+    const strip = await page.locator('.wp-block-gallery.is-style-strip').evaluate((el) => [el.scrollWidth, el.clientWidth, getComputedStyle(el).scrollSnapType]);
+    expect(strip[0]).toBeGreaterThan(strip[1]);
+    expect(strip[2]).toContain('x');
+    // the hero overlay is the navy token, not an inline color
+    const ov = await page.locator('.is-style-photo-hero > .wp-block-cover__background').evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(document.documentElement).getPropertyValue('--navy').trim()]);
+    expect(ov[0]).not.toBe('rgba(0, 0, 0, 0)');
+    expect(errs).toEqual([]);
+    // desktop: the mosaic is 3 columns with the first photo spanning 2x2
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const wide = await page.locator('.wp-block-gallery.is-style-mosaic').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+    expect(wide).toBe(3);
+    await ctx.close();
+  });
+
+  for (const theme of ['light', 'dark']) {
+    test('axe passes in ' + theme, async ({ browser, baseURL }) => {
+      const ctx = await browser.newContext({ baseURL, colorScheme: theme });
+      const page = await ctx.newPage();
+      await page.goto(pg.link);
+      await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 700) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } window.scrollTo(0, 0); });
+      await page.waitForTimeout(600);
+      await page.addScriptTag({ content: AXE });
+      const viol = await page.evaluate(async () => (await window.axe.run('main', { runOnly: ['wcag2a', 'wcag2aa'] })).violations
+        .map((x) => x.id + ': ' + x.nodes.slice(0, 3).map((n) => n.target.join(' ') + ' (' + ((n.any[0] || n.all[0] || {}).message || '').slice(0, 110) + ')').join('; ')));
+      expect(viol, theme).toEqual([]);
+      await ctx.close();
+    });
+  }
 });

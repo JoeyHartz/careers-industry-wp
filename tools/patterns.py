@@ -28,12 +28,13 @@ def btn(label, url, style=None):
     if style: a['className']='is-style-'+style
     return f'<!-- wp:button{attrs(a)} -->\n<div class="{cls("wp-block-button","is-style-"+style if style else "")}"><a class="wp-block-button__link wp-element-button" href="{url}">{label}</a></div>\n<!-- /wp:button -->'
 def btns(*b): return '<!-- wp:buttons -->\n<div class="wp-block-buttons">'+''.join(b)+'</div>\n<!-- /wp:buttons -->'
-def group(inner, style=None, align=None, layout=None, tag=None):
+def group(inner, style=None, align=None, layout=None, tag=None, extra=None):
     a={}
     if align: a['align']=align
     if style: a['className']='is-style-'+style
     if tag: a['tagName']=tag
     if layout: a['layout']=layout
+    if extra: a.update(extra)
     t=tag or 'div'
     return f'<!-- wp:group{attrs(a)} -->\n<{t} class="{cls("wp-block-group", "align"+align if align else "", "is-style-"+style if style else "")}">'+''.join(inner)+f'</{t}>\n<!-- /wp:group -->'
 def cols(columns, style=None, align=None):
@@ -64,6 +65,18 @@ def image(alt, caption=None, style=None, align=None):
     if style: a['className']='is-style-'+style
     cap=f'<figcaption class="wp-element-caption">{caption}</figcaption>' if caption else ''
     return f'<!-- wp:image{attrs(a)} -->\n<figure class="{cls("wp-block-image","size-large","align"+align if align else "","is-style-"+style if style else "")}"><img src="{IMG}" alt="{alt}"/>{cap}</figure>\n<!-- /wp:image -->'
+def gallery(images, style):
+    # a gallery of core/image blocks (so the drawn-art placeholders apply); images = [(alt, caption), ...]
+    n=''.join(f'<!-- wp:image {{"sizeSlug":"large","linkDestination":"none"}} -->\n<figure class="wp-block-image size-large"><img src="{IMG}" alt="{alt}"/></figure>\n<!-- /wp:image -->' for alt in images)
+    return f'<!-- wp:gallery {{"linkTo":"none","className":"is-style-{style}"}} -->\n<figure class="wp-block-gallery has-nested-images columns-default is-cropped is-style-{style}">'+n+'</figure>\n<!-- /wp:gallery -->'
+def cover(inner, style=None, dim=70, align='full'):
+    a={'url':IMG,'dimRatio':dim}
+    if align: a['align']=align
+    if style: a['className']='is-style-'+style
+    a['layout']={'type':'constrained'}
+    c=cls('wp-block-cover','align'+align if align else '','is-style-'+style if style else '')
+    return (f'<!-- wp:cover{attrs(a)} -->\n<div class="{c}"><span aria-hidden="true" class="wp-block-cover__background has-background-dim-{dim} has-background-dim"></span>'
+            f'<img class="wp-block-cover__image-background" alt="" src="{IMG}" data-object-fit="cover"/><div class="wp-block-cover__inner-container">'+''.join(inner)+'</div></div>\n<!-- /wp:cover -->')
 def split(eyebrow, heading, body):
     return group([cols([[p(eyebrow,'eyebrow'), h(heading,2,'aside')], body], style='split', align='wide')], align='wide', style='section')
 
@@ -145,4 +158,13 @@ LANDING=PH+'\n\n'+SPLIT+'\n\n'+CARDS+'\n\n'+FACTS+'\n\n'+BAND
 pattern('page-landing','Landing page','A page heading, an introduction, cards, figures and a navy call-to-action band.','careers-industry-pages',LANDING,'page, landing, template','core/post-content')
 BASIC=PH+'\n\n'+SPLIT+'\n\n'+FAQ
 pattern('page-basic','Simple page','A page heading, one section and questions.','careers-industry-pages',BASIC,'page, basic, template','core/post-content')
+# Expo photo patterns
+HERO=cover([p('Illinois Design Expo','eyebrow'), h('Where design <em>meets</em> industry',2,'display'), p('Saturday, April 18, 2026 · Illini Union','lede'), btns(btn('Register a table','/expo/','hot'), btn('Attend the Expo','/expo/','light'))], 'photo-hero')
+pattern('photo-hero','Photo hero','A full-width photo with a navy overlay, an eyebrow, big heading, date line and two buttons.','careers-industry',HERO,'photo, expo, hero, cover, banner','core/post-content')
+STRIP=group([h('Around the <em>Expo</em>',2,'section'), gallery(['Describe the first photo']*5,'strip')], align='wide', style='section')
+pattern('photo-strip','Photo strip','A heading and a row of five photos that scrolls sideways.','careers-industry',STRIP,'photo, expo, gallery, strip, scroll')
+PF=group([cols([[image('Describe the image for people who can’t see it',None,'soft')],[p('42','big-number'), p('<strong>Exhibitors</strong>'), p('87','big-number'), p('<strong>Portfolio reviews</strong>'), p('600','big-number'), p('<strong>Visitors</strong>')]], align='wide')], align='wide', style='section')
+pattern('photo-figures','Photo and figures','A photo on one side and three big numbers on the other.','careers-industry',PF,'photo, expo, figures, numbers, stats')
+RECAP=group([p('Recap','eyebrow'), h('Last year in <em>photos</em>',2,'section'), gallery(['Describe the photo']*6,'mosaic'), grid([fact('42','Exhibitors','Tabled at the Expo.'), fact('87','Portfolio reviews','Held across the day.'), fact('600','Visitors','Students, faculty and alumni.')])], align='wide', style='section')
+pattern('recap','Recap','A heading, a mosaic of six photos and a row of big numbers.','careers-industry',RECAP,'photo, expo, recap, gallery, mosaic, last year')
 print('ok', len(os.listdir(OUT)))
