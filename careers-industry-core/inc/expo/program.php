@@ -288,9 +288,15 @@ function cic_expo_person_get( int $id ): ?array {
 	return $row ? cic_expo_person_row( $row ) : null;
 }
 
+/** The account that owns this email address: only one whose address is verified, so an address can't be claimed. */
+function cic_expo_account_for( string $email ): ?WP_User {
+	$u = is_email( $email ) ? get_user_by( 'email', $email ) : null;
+	return $u && cic_email_verified( $u ) ? $u : null;
+}
+
 /**
  * Add a person to a Program Item. $in: role (presenter on a Workshop or Talk, panelist on a Panel), user_id or email
- * (an email with an account is linked to it), name (for someone without an account) and, for a Panelist, pool (rep,
+ * (an email with a verified account is linked to it), name (for someone without an account) and, for a Panelist, pool (rep,
  * alumni or faculty). A presenter is added accepted; a Panelist is added invited and sent the invitation.
  *
  * @return int|WP_Error The person's id.
@@ -310,8 +316,8 @@ function cic_expo_person_add( int $item_id, array $in ) {
 		return new WP_Error( 'cic_expo_none', 'No such account.', [ 'status' => 404 ] );
 	}
 	$email = $u ? (string) $u->user_email : strtolower( trim( sanitize_email( (string) ( $in['email'] ?? '' ) ) ) );
-	if ( ! $u && is_email( $email ) ) {
-		$u = get_user_by( 'email', $email ) ?: null;
+	if ( ! $u ) {
+		$u = cic_expo_account_for( $email );
 	}
 	$name   = $u ? (string) $u->display_name : mb_substr( trim( sanitize_text_field( (string) ( $in['name'] ?? '' ) ) ), 0, 190 );
 	$pool   = sanitize_key( (string) ( $in['pool'] ?? '' ) );
@@ -441,18 +447,25 @@ function cic_expo_program_front( int $expo_id ): array {
 	if ( ! $items ) {
 		return [];
 	}
-	$t      = cic_expo_tables()['people'];
+	$t      = cic_expo_tables();
 	$ids    = implode( ',', array_map( fn( $it ) => (int) $it['id'], $items ) );
+	$shown  = array_filter( array_map( 'cic_expo_person_row', (array) $wpdb->get_results( "SELECT * FROM {$t['people']} WHERE item_id IN ($ids) ORDER BY FIELD( role, 'presenter', 'moderator', 'panelist' ), id", ARRAY_A ) ), 'cic_expo_person_shown' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table; ids are ints
 	$people = [];
-	foreach ( (array) $wpdb->get_results( "SELECT * FROM $t WHERE item_id IN ($ids) ORDER BY FIELD( role, 'presenter', 'moderator', 'panelist' ), id", ARRAY_A ) as $p ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table; ids are ints
-		$p = cic_expo_person_row( $p );
-		if ( cic_expo_person_shown( $p ) ) {
-			$people[ $p['item_id'] ][] = [
-				'name' => $p['name'],
-				'org'  => cic_expo_person_org( $p ),
-				'role' => $p['role'],
-			];
+	// a Representative without an account is shown with their confirmed Exhibitor's name: one lookup for all of them
+	$emails = array_values( array_unique( array_column( array_filter( $shown, fn( $p ) => ! $p['user_id'] && 'rep' === $p['pool'] ), 'email' ) ) );
+	$rep_of = [];
+	if ( $emails ) {
+		$in = implode( ',', array_fill( 0, count( $emails ), '%s' ) );
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT r.email, g.org_id FROM {$t['reps']} r JOIN {$t['regs']} g ON g.id = r.reg_id WHERE g.expo_id = %d AND g.status = 'confirmed' AND r.email IN ($in) ORDER BY r.id", array_merge( [ $expo_id ], $emails ) ), ARRAY_A ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own tables; one %s per email
+			$rep_of[ strtolower( $r['email'] ) ] = $rep_of[ strtolower( $r['email'] ) ] ?? cic_expo_org_name( (int) $r['org_id'] );
 		}
+	}
+	foreach ( $shown as $p ) {
+		$people[ $p['item_id'] ][] = [
+			'name' => $p['name'],
+			'org'  => $p['user_id'] ? cic_expo_person_org( $p ) : ( 'rep' === $p['pool'] ? ( $rep_of[ $p['email'] ] ?? '' ) : '' ),
+			'role' => $p['role'],
+		];
 	}
 	$out = [];
 	foreach ( $items as $it ) {
@@ -645,7 +658,7 @@ function cic_expo_panel_pool( int $expo_id, int $item_id = 0 ): array {
 	$out  = [];
 	$add  = function ( int $uid, string $name, string $email, string $pool, string $org ) use ( &$out, $on ) {
 		$email = strtolower( trim( $email ) );
-		$u     = $uid ? get_userdata( $uid ) : ( is_email( $email ) ? get_user_by( 'email', $email ) : null );
+		$u     = $uid ? get_userdata( $uid ) : cic_expo_account_for( $email );
 		if ( $u ) {
 			$uid   = (int) $u->ID;
 			$email = strtolower( (string) $u->user_email );
@@ -707,23 +720,32 @@ function cic_expo_invite_link( array $person, string $action ): string {
 
 /**
  * The invitation a signed link is for, or null: the same answer for a wrong signature, a wrong answer, someone no
- * longer on the Panel and a link voided by a later invitation. Each failure counts against this IP; once 30 have failed
- * in an hour, every link is refused from it for the rest of the hour.
+ * longer on the Panel and a link voided by a later invitation. A valid link always works; each failure counts against
+ * this IP, and once 30 have failed in an hour cic_expo_invite_bad() says to slow down instead.
  */
 function cic_expo_invite_check( int $id, string $do, string $sig ): ?array {
-	if ( cic_rate_spent( 'expo_panel_bad', 30 ) ) {
-		return null;
-	}
 	$p = $id > 0 && in_array( $do, [ 'accept', 'decline' ], true ) ? cic_expo_person_get( $id ) : null;
 	if ( $p && in_array( $p['role'], [ 'panelist', 'moderator' ], true ) && '' !== (string) $p['invited'] && cic_verify( cic_expo_invite_data( $id, $do, (string) $p['invited'] ), $sig ) ) {
 		return $p;
 	}
-	cic_rate_ok( 'expo_panel_bad', 30, HOUR_IN_SECONDS );
+	cic_expo_invite_slow( ! cic_rate_ok( 'expo_panel_bad', 30, HOUR_IN_SECONDS ) );
 	return null;
 }
 
-/** What every bad invitation link gets. */
+/** Whether the last failed link check found this IP's tries used up (pass a value to record it). */
+function cic_expo_invite_slow( ?bool $set = null ): bool {
+	static $slow = false;
+	if ( null !== $set ) {
+		$slow = $set;
+	}
+	return $slow;
+}
+
+/** What every bad invitation link gets: the same 403, or 429 once this IP's tries are used up. */
 function cic_expo_invite_bad(): WP_Error {
+	if ( cic_expo_invite_slow() ) {
+		return new WP_Error( 'cic_expo_slow', 'Too many tries. Try again later.', [ 'status' => 429 ] );
+	}
 	return new WP_Error( 'cic_expo_panel_bad', 'That link isn’t valid any more. Write to Industry Relations for a new one.', [ 'status' => 403 ] );
 }
 
@@ -761,8 +783,8 @@ function cic_expo_invite_answer( int $id, string $do, string $sig ) {
 /**
  * Accept or decline an invitation, under the Expo's lock, by cic_expo_invite_next(): a second answer it doesn't allow
  * is a 409 (cic_expo_answered) with the answer so far in data.answer. Refused once the Expo is over (cic_expo_over) or
- * the Panel is cancelled. $by_link: the invitation must still be the one the link was made for. Accepting links an
- * account with the invitee's email; declining takes the moderator's role away and alerts staff
+ * the Panel is cancelled. $by_link: the invitation must still be the one the link was made for. Accepting links the
+ * verified account with the invitee's email; declining takes the moderator's role away and alerts staff
  * (expo_alert_panel_declined), after the lock.
  *
  * @return array|WP_Error cic_expo_invite_front() after the answer.
@@ -809,7 +831,7 @@ function cic_expo_invite_apply( array $p, string $do, bool $by_link = false ) {
 				$row['role'] = 'panelist';
 			}
 			if ( 'accepted' === $next && ! $cur['user_id'] && is_email( $cur['email'] ) ) {
-				$u = get_user_by( 'email', $cur['email'] );
+				$u = cic_expo_account_for( $cur['email'] );
 				if ( $u ) {
 					$row['user_id'] = (int) $u->ID;
 				}
@@ -838,7 +860,7 @@ function cic_expo_invite_apply( array $p, string $do, bool $by_link = false ) {
 
 /**
  * The invitation with this id when a signed-in person may answer it from their account (POST /expo/panel/mine): it's
- * theirs by their account, or by its email on a row with no account. Null otherwise.
+ * theirs by their account, or by its email (once verified) on a row with no account. Null otherwise.
  */
 function cic_expo_invite_mine( int $uid, int $id ): ?array {
 	$u = $uid ? get_userdata( $uid ) : null;
@@ -846,7 +868,7 @@ function cic_expo_invite_mine( int $uid, int $id ): ?array {
 	if ( ! $p || ! in_array( $p['role'], [ 'panelist', 'moderator' ], true ) ) {
 		return null;
 	}
-	$mine = $p['user_id'] ? $p['user_id'] === $uid : '' !== $p['email'] && strtolower( (string) $u->user_email ) === $p['email'];
+	$mine = $p['user_id'] ? $p['user_id'] === $uid : '' !== $p['email'] && strtolower( (string) $u->user_email ) === $p['email'] && cic_email_verified( $u );
 	return $mine ? $p : null;
 }
 
@@ -893,7 +915,7 @@ function cic_expo_invite_send( int $person_id, bool $reminder = false ): bool {
 function cic_expo_invite_resend( int $person_id ): bool {
 	$p    = cic_expo_person_get( $person_id );
 	$item = $p ? cic_expo_item( $p['item_id'] ) : null;
-	if ( ! $item || 'cancelled' === $item['status'] ) {
+	if ( ! $item || 'cancelled' === $item['status'] || '' === cic_expo_page_url() ) { // no page to link to: change nothing
 		return false;
 	}
 	$ok = cic_expo_locked(
@@ -926,7 +948,7 @@ function cic_expo_invite_resend( int $person_id ): bool {
 
 /**
  * The daily reminders: each invitation still waiting CIC_EXPO_INVITE_REMIND_DAYS days after it was sent, on a
- * published Panel of an Expo that isn't over, is reminded once, with the same links. Each row is claimed first, so two
+ * published Panel of an Expo that isn't over, is reminded once, with the current links. Each row is claimed first, so two
  * runs at once remind it once.
  */
 function cic_expo_invite_remind(): int {

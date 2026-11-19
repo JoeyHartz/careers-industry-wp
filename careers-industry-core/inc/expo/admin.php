@@ -1201,8 +1201,11 @@ function cic_expo_do_person_resend( int $expo_id, int $item_id, int $person_id )
 	if ( cic_expo_is_over( (array) cic_expo_get( $expo_id ) ) ) {
 		return [ false, CIC_EXPO_OVER ];
 	}
+	if ( '' === cic_expo_page_url() ) {
+		return [ false, 'Nothing was sent: publish the Expo page first, so the invitation has somewhere to link to.' ];
+	}
 	if ( ! cic_expo_invite_resend( $person_id ) ) {
-		return [ false, 'The invitation couldn’t be sent again. Only an invitation that’s waiting or declined can be, and the Expo page must be published.' ];
+		return [ false, 'The invitation couldn’t be sent again. Only an invitation that’s waiting or declined can be.' ];
 	}
 	return [ true, 'Sent the invitation to ' . $p['name'] . ' again. The links in earlier emails no longer work.' ];
 }

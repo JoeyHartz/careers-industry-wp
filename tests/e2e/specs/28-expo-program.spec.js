@@ -703,7 +703,7 @@ test('accepting through the link shows the Panelist on the Program; a second ans
   const r = await answer(request, inv.rhea.accept);
   expect(r.status()).toBe(200);
   expect(await r.json()).toMatchObject({ name: 'Rhea Rep', status: 'accepted', do: 'accept' });
-  expect((await program(request)).find((x) => x.title === PANEL).people).toEqual([{ name: 'Rhea Rep', org: '', role: 'panelist' }]);
+  expect((await program(request)).find((x) => x.title === PANEL).people).toEqual([{ name: 'Rhea Rep', org: 'Acme Labs', role: 'panelist' }]);
   const again = await answer(request, inv.rhea.accept);
   expect(again.status()).toBe(409);
   const a = await again.json();
@@ -763,6 +763,6 @@ test('an answer after the Expo is over gets 409', async ({ request }) => {
   expect(ok.status()).toBe(200);
   expect((await program(request)).find((x) => x.title === PANEL).people).toEqual([
     { name: 'Al Umna', org: 'Alum', role: 'moderator' },
-    { name: 'Rhea Rep', org: '', role: 'panelist' },
+    { name: 'Rhea Rep', org: 'Acme Labs', role: 'panelist' },
   ]);
 });
