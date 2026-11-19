@@ -23,12 +23,18 @@ const CIC_EXPO_RETURN_GROUPS = [ 'exhibitor', 'student', 'faculty', 'alumni' ];
  * Drafts and cancelled Expos are skipped. Null when there's none.
  */
 function cic_expo_previous( array $expo ): ?array {
+	return cic_expo_previous_of( cic_expo_all(), $expo );
+}
+
+/** PURE. cic_expo_previous() over a list of Expos (id, start_ts, status): the latest earlier one (by start, then id). */
+function cic_expo_previous_of( array $expos, array $expo ): ?array {
 	$prev = null;
-	foreach ( cic_expo_all() as $e ) { // soonest first
+	foreach ( $expos as $e ) {
 		if ( (int) $e['id'] === (int) $expo['id'] || ! in_array( $e['status'], [ 'published', 'past' ], true ) ) {
 			continue;
 		}
-		if ( $e['start_ts'] < (int) $expo['start_ts'] || ( $e['start_ts'] === (int) $expo['start_ts'] && $e['id'] < (int) $expo['id'] ) ) {
+		$before = [ (int) $e['start_ts'], (int) $e['id'] ] < [ (int) $expo['start_ts'], (int) $expo['id'] ];
+		if ( $before && ( ! $prev || [ (int) $e['start_ts'], (int) $e['id'] ] > [ (int) $prev['start_ts'], (int) $prev['id'] ] ) ) {
 			$prev = $e;
 		}
 	}
@@ -239,12 +245,15 @@ function cic_expo_return_send( int $expo_id, array $user_ids ) {
 			if ( ! $keep ) {
 				return new WP_Error( 'cic_expo_returns_none', 'None of the people you ticked can be invited now.', [ 'status' => 409 ] );
 			}
+			$t    = cic_expo_tables()['returns'];
 			$now  = current_time( 'mysql', true );
 			$sent = [];
+			$made = []; // the rows this attempt inserted, removed again if it fails
+			$fail = '';
 			$sup  = $wpdb->suppress_errors( true );
 			foreach ( $keep as $p ) {
 				$ok = $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
-					cic_expo_tables()['returns'],
+					$t,
 					[
 						'expo_id'   => $expo_id,
 						'from_expo' => (int) $list['from']['id'],
@@ -254,13 +263,24 @@ function cic_expo_return_send( int $expo_id, array $user_ids ) {
 						'sent'      => $now,
 					]
 				);
-				if ( $ok ) { // the unique key (one per person per Expo) is the last word
+				if ( $ok ) {
 					$sent[] = $p;
+					$made[] = (int) $wpdb->insert_id;
+				} elseif ( false === stripos( (string) $wpdb->last_error, 'Duplicate entry' ) ) { // one per person per Expo: a duplicate is harmless, anything else isn't
+					$fail = (string) $wpdb->last_error;
+					break;
 				}
 			}
 			$wpdb->suppress_errors( $sup );
-			$saved = cic_expo_save( [ 'settings' => [ 'returns_sent' => time() ] ], $expo_id );
-			return is_wp_error( $saved ) ? $saved : [ cic_expo_get( $expo_id ), $sent ];
+			$saved = '' === $fail && $sent ? cic_expo_save( [ 'settings' => [ 'returns_sent' => time() ] ], $expo_id ) : null;
+			if ( ! $saved || is_wp_error( $saved ) ) { // nothing is claimed: staff can send again
+				if ( $made ) {
+					$wpdb->query( "DELETE FROM $t WHERE id IN ( " . implode( ',', $made ) . ' )' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- own table; the ids are ints
+				}
+				cic_log( 'expo_returns_failed', get_current_user_id(), 'Expo #' . $expo_id . ': ' . ( '' !== $fail ? $fail : 'not recorded' ) );
+				return new WP_Error( 'cic_expo_returns_failed', 'The Return Invitations couldn’t be recorded, so none were sent. Please try again.', [ 'status' => 500 ] );
+			}
+			return [ cic_expo_get( $expo_id ), $sent ];
 		}
 	);
 	if ( is_wp_error( $res ) ) {

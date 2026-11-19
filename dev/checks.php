@@ -995,6 +995,11 @@ check( 'return: exhibitor first', 'exhibitor' === $r( [ 'kind' => 'alumni', 'mem
 check( 'return: never', '' === $r( [ 'opted_out' => true ] ) && '' === $r( [ 'status' => 'suspended' ] ) && '' === $r( [ 'already' => true ] ) && '' === $r( [ 'kind' => 'admin' ] ) );
 check( 'early: off', ! cic_expo_early_blocks( 50, 0, 0, false ) );
 check( 'early: blocks uninvited', cic_expo_early_blocks( 50, 10, 100, false ) && ! cic_expo_early_blocks( 50, 10, 100, true ) && ! cic_expo_early_blocks( 100, 10, 100, false ) );
+lift( "$core/expo/returns.php", 'cic_expo_previous_of' );
+$xs = [ [ 'id' => 1, 'start_ts' => 100, 'status' => 'past' ], [ 'id' => 2, 'start_ts' => 200, 'status' => 'published' ], [ 'id' => 3, 'start_ts' => 300, 'status' => 'cancelled' ], [ 'id' => 4, 'start_ts' => 350, 'status' => 'draft' ], [ 'id' => 5, 'start_ts' => 400, 'status' => 'published' ], [ 'id' => 6, 'start_ts' => 500, 'status' => 'past' ] ];
+check( 'previous: latest earlier, drafts and cancelled skipped', 2 === ( cic_expo_previous_of( array_reverse( $xs ), $xs[4] )['id'] ?? 0 ) );
+check( 'previous: none before the first', null === cic_expo_previous_of( $xs, $xs[0] ) );
+check( 'previous: same start, the lower id', 1 === ( cic_expo_previous_of( [ $xs[0], [ 'id' => 7, 'start_ts' => 100, 'status' => 'published' ] ], [ 'id' => 7, 'start_ts' => 100 ] )['id'] ?? 0 ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

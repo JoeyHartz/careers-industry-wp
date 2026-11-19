@@ -3149,11 +3149,7 @@
   },
   {
    "k": "Illinois Design Expo|Table registration › Early window",
-   "d": "Until"
-  },
-  {
-   "k": "Illinois Design Expo|Table registration › Early window, end",
-   "d": ", only organizations we invited can register. Everyone can register from then."
+   "d": "Until {date}, only organizations we invited can register. Everyone can register from then."
   },
   {
    "k": "Illinois Design Expo|Table registration › Eyebrow",

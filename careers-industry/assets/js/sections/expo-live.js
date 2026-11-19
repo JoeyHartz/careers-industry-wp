@@ -276,7 +276,7 @@
   /* The early window (R13), as the server words it: "Until May 1, only organizations we invited can register. …" */
   function earlyText(to) {
     var d = new Date((to || 0) * 1000).toLocaleDateString('en-US', { timeZone: TZ, month: 'long', day: 'numeric' });
-    return T('Illinois Design Expo|Table registration › Early window', 'Until') + ' ' + esc(d) + T('Illinois Design Expo|Table registration › Early window, end', ', only organizations we invited can register. Everyone can register from then.');
+    return T('Illinois Design Expo|Table registration › Early window', 'Until {date}, only organizations we invited can register. Everyone can register from then.').split('{date}').join(esc(d));
   }
   function regBox() { loadMe(); return regInner(); }
   SECTION('expo.register', 'Table registration', function () {
