@@ -788,7 +788,9 @@ add_action(
 				},
 			]
 		);
-		// An Expo's Expo Survey rows: GET ?expo=<id> (items decoded). POST ?answered=<row id> marks that row answered now.
+		// An Expo's Expo Survey rows: GET ?expo=<id> (items decoded, each with its link's sig) and the Expo's answers. POST
+		// ?answered=<row id> marks that row answered now; POST ?expo=<id>&make=<email>&items=<ids, comma-separated> adds a
+		// student's row sent when the survey went out (nothing is emailed).
 		register_rest_route(
 			'ci-e2e/v1',
 			'/expo-surveys',
@@ -799,20 +801,49 @@ add_action(
 					global $wpdb;
 					$t = cic_expo_tables()['surveys'];
 					// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					if ( 'POST' === $r->get_method() && null !== $r['make'] ) {
+						$e    = cic_expo_get( (int) $r['expo'] );
+						$sent = (int) ( $e['settings']['survey_sent'] ?? 0 );
+						$wpdb->insert(
+							$t,
+							[
+								'expo_id' => (int) $r['expo'],
+								'email'   => strtolower( (string) $r['make'] ),
+								'name'    => 'Rater ' . strtok( (string) $r['make'], '@' ),
+								'grps'    => 'student',
+								'items'   => wp_json_encode( array_map( 'intval', array_filter( explode( ',', (string) $r['items'] ) ) ) ),
+								'sent'    => gmdate( 'Y-m-d H:i:s', $sent ?: time() ),
+							]
+						);
+						return new WP_REST_Response( [ 'id' => (int) $wpdb->insert_id ] );
+					}
 					if ( 'POST' === $r->get_method() ) {
 						$n = $wpdb->update( $t, [ 'answered' => current_time( 'mysql', true ) ], [ 'id' => (int) $r['answered'] ] );
 						return new WP_REST_Response( [ 'updated' => (int) $n ] );
 					}
-					$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE expo_id = %d ORDER BY id", (int) $r['expo'] ), ARRAY_A );
+					$rows    = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE expo_id = %d ORDER BY id", (int) $r['expo'] ), ARRAY_A );
+					$answers = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . cic_expo_tables()['answers'] . ' WHERE expo_id = %d ORDER BY id', (int) $r['expo'] ), ARRAY_A );
 					// phpcs:enable
 					foreach ( $rows as &$row ) {
 						foreach ( [ 'id', 'expo_id', 'user_id', 'rep_id' ] as $k ) {
 							$row[ $k ] = (int) $row[ $k ];
 						}
 						$row['items'] = json_decode( (string) $row['items'], true );
+						$row['sig']   = cic_sign( 'expo-survey|' . $row['id'] . '|' . $row['email'] );
 					}
 					unset( $row );
-					return new WP_REST_Response( [ 'rows' => $rows ] );
+					foreach ( $answers as &$a ) {
+						foreach ( [ 'id', 'survey_id', 'item_id' ] as $k ) {
+							$a[ $k ] = (int) $a[ $k ];
+						}
+					}
+					unset( $a );
+					return new WP_REST_Response(
+						[
+							'rows'    => $rows,
+							'answers' => $answers,
+						]
+					);
 				},
 			]
 		);

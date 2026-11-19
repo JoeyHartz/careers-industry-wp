@@ -3,7 +3,7 @@
  * Illinois Design Expo: the ci/v1/expo routes. The public one carries no people; the others answer only about the
  * caller's own sign-up to attend, or their own organization's Table Registration, for the current Expo, so no id is
  * ever taken from the request. The exceptions: a pitch or a Panel invitation by id, which must be the caller's own, a
- * Panel invitation by its signed link, and a Program Item of the current Expo to add to My Expo.
+ * Panel invitation or an Expo Survey by its signed link, and a Program Item of the current Expo to add to My Expo.
  * Who may do what is decided in registrations.php and attendees.php; these routes only ask that someone is signed in.
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -483,6 +483,50 @@ add_action(
 						return is_wp_error( $res ) ? $res : cic_expo_private( $res );
 					},
 				],
+			]
+		);
+
+		// The Expo Survey, by its signed link (?survey=<id>&sig=): GET shows it and never changes anything; POST answers it
+		// with { answers: { question id: value }, ratings: { item id: 1–5 } }. Every bad link gets the same 403.
+		register_rest_route(
+			'ci/v1',
+			'/expo/survey',
+			[
+				[
+					'methods'             => 'GET',
+					'permission_callback' => '__return_true', // the signature is the key
+					'callback'            => function ( WP_REST_Request $q ) {
+						$row = cic_expo_survey_check( absint( $q->get_param( 'survey' ) ), cic_rev_str( $q->get_param( 'sig' ) ) );
+						return $row ? cic_expo_private( cic_expo_survey_view( $row ) ) : cic_expo_survey_bad();
+					},
+				],
+				[
+					'methods'             => 'POST',
+					'permission_callback' => '__return_true', // the signature is the key
+					'callback'            => function ( WP_REST_Request $q ) {
+						$row = cic_expo_survey_check( absint( $q->get_param( 'survey' ) ), cic_rev_str( $q->get_param( 'sig' ) ) );
+						if ( ! $row ) {
+							return cic_expo_survey_bad();
+						}
+						$in  = cic_expo_rest_body( $q );
+						$res = cic_expo_survey_save( $row, is_array( $in['answers'] ?? null ) ? $in['answers'] : [], is_array( $in['ratings'] ?? null ) ? $in['ratings'] : [] );
+						return is_wp_error( $res ) ? $res : cic_expo_private( cic_expo_survey_view( cic_expo_survey_row_get( $row['id'] ) ?? $row ) );
+					},
+				],
+			]
+		);
+
+		// A presenter's averages for the current Expo's items they present (R8): { items }.
+		register_rest_route(
+			'ci/v1',
+			'/expo/survey/ratings',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => 'cic_expo_rest_signed_in',
+				'callback'            => function () {
+					$expo = cic_expo_current();
+					return cic_expo_private( [ 'items' => $expo ? cic_expo_presenter_ratings( get_current_user_id(), $expo ) : [] ] );
+				},
 			]
 		);
 

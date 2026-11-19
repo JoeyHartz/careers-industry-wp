@@ -112,6 +112,9 @@ test('staff cancel the Expo: everyone taking part is emailed once, and its portf
   await expect(page.locator('#expo-cancel')).toHaveCount(0);
   await expect(page.locator('#expo-cancelled')).toBeVisible();
   await expect(page.locator('#expo-attend-add')).toHaveCount(0);
+  // its Expo Survey questions are read-only too: a cancelled Expo sends no survey
+  await expect(page.locator('#expo-survey form')).toHaveCount(0);
+  await expect(page.locator('#expo-survey-sent')).toContainText('No survey is sent.');
   // and a new Expo can't be made cancelled either
   await page.goto(EXPO_ADMIN + '&new=1');
   await expect(page.locator('#expo-status option[value="cancelled"]')).toHaveCount(0);
@@ -579,6 +582,9 @@ test('on the day: the student and alum2 check in, Acme Labs’ table arrives', a
   }
   await submit(page, findRow(page, 'Acme Labs').getByRole('button', { name: /^Arrived/ }));
   await expect(page.locator('#expo-checkin h2')).toContainText('2 of 4 checked in · 1 of 2 tables arrived');
+  // the Expo Survey section says when it goes out: 9:00 the day after
+  await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  await expect(page.locator('#expo-survey-status')).toHaveText(/^Goes out \w{3}, \w{3} \d{1,2} 9:00 am$/);
 });
 
 test('the survey: two ticks at once, two days after; one email each to who was there', async ({ request }) => {
@@ -638,6 +644,142 @@ test('the reminder: three days on, once, only to those who haven’t answered', 
   expect(await mailsOf(request, SURVEY)).toEqual([]);
 });
 
+// ---------- Answering the Expo Survey, results and presenters' averages (R6, R8, R9) ----------
+
+const surveyData = async (request) => (await (await request.get(E2E + 'expo-surveys?expo=' + PK.id)).json());
+const rowOf = async (request, email) => (await surveyRows(request)).find((x) => x.email === email);
+const surveyUrl = (id, sig) => REST + 'expo/survey?' + new URLSearchParams({ survey: String(id), sig });
+const answersOf = async (request, sid) => (await surveyData(request)).answers.filter((a) => a.survey_id === sid);
+const RATERS = ['rater1@example.com', 'rater2@example.com'];
+
+test('the survey link: the student sees their questions and the Talk to rate, never cached', async ({ request }) => {
+  const st = await rowOf(request, 'student@illinois.edu');
+  const r = await request.get(surveyUrl(st.id, st.sig));
+  expect(r.status(), await r.text()).toBe(200);
+  expect(r.headers()['cache-control']).toContain('no-store');
+  const b = await r.json();
+  expect(b).toMatchObject({ expo: 'Illinois Design Expo (e2e)', done: false, closed: false });
+  expect(b.questions.map((q) => q.id)).toEqual(['useful', 'met', 'better']);
+  expect(b.questions[0]).toEqual({ id: 'useful', type: 'rating', label: 'How useful was the Expo for you?', options: [], required: true });
+  expect(b.items).toEqual([{ id: TALK_ID, title: 'Type in motion', format: 'talk' }]);
+});
+
+test('a changed id or signature gets the same 403; the 31st bad try in an hour gets 429', async ({ request }) => {
+  await request.delete(E2E + 'limits');
+  const st = await rowOf(request, 'student@illinois.edu');
+  const alum = await rowOf(request, ALUM2);
+  const bad = [surveyUrl(alum.id, st.sig), surveyUrl(st.id, st.sig.replace(/^./, (c) => (c === 'a' ? 'b' : 'a'))), surveyUrl(999999, st.sig), REST + 'expo/survey'];
+  for (let i = 0; i < 30; i++) {
+    const r = i % 2 ? await request.post(bad[i % bad.length], { data: { answers: { useful: '5' } } }) : await request.get(bad[i % bad.length]);
+    expect(r.status(), 'try ' + (i + 1)).toBe(403);
+    expect((await r.json()).code).toBe('cic_expo_survey_bad');
+  }
+  const r = await request.get(bad[0]);
+  expect(r.status()).toBe(429);
+  // a genuine link still works
+  expect((await request.get(surveyUrl(st.id, st.sig))).status()).toBe(200);
+  expect(await answersOf(request, alum.id)).toEqual([]);
+  await request.delete(E2E + 'limits');
+});
+
+test('a required question left out gets 400 with the field, and stores nothing', async ({ request }) => {
+  const st = await rowOf(request, 'student@illinois.edu');
+  const r = await request.post(surveyUrl(st.id, st.sig), { data: { answers: { met: 'yes' }, ratings: { [TALK_ID]: 4 } } });
+  expect(r.status()).toBe(400);
+  const b = await r.json();
+  expect(Object.keys(b.data.fields)).toEqual(['useful']);
+  expect(await answersOf(request, st.id)).toEqual([]);
+});
+
+test('a full answer is stored with its wording, ratings only for the row’s own items; a second answer gets 409', async ({ request }) => {
+  const st = await rowOf(request, 'student@illinois.edu');
+  const body = { answers: { useful: '4', met: 'yes', better: 'More time for portfolios', students: '5' }, ratings: { [TALK_ID]: 4, [ALUM_TALK]: 5, [WORKSHOP_ID]: 3 } };
+  const r = await request.post(surveyUrl(st.id, st.sig), { data: body });
+  expect(r.status(), await r.text()).toBe(200);
+  expect(r.headers()['cache-control']).toContain('no-store');
+  expect(await r.json()).toMatchObject({ done: true, questions: [], items: [] });
+  const as1 = await answersOf(request, st.id);
+  expect(as1.map((a) => [a.q_id, a.q_type, a.item_id, a.value])).toEqual([['useful', 'rating', 0, '4'], ['met', 'yesno', 0, 'yes'], ['better', 'long', 0, 'More time for portfolios'], ['item', 'rating', TALK_ID, '4']]);
+  expect(as1[0].q_label).toBe('How useful was the Expo for you?');
+  expect(as1[3].q_label).toBe('Type in motion');
+  expect((await rowOf(request, 'student@illinois.edu')).answered).toBeTruthy();
+
+  const again = await request.post(surveyUrl(st.id, st.sig), { data: { answers: { useful: '1' }, ratings: { [TALK_ID]: 1 } } });
+  expect(again.status()).toBe(409);
+  expect((await again.json()).code).toBe('cic_expo_survey_done');
+  expect(await answersOf(request, st.id)).toEqual(as1);
+  // the link still opens, and says it's done
+  expect(await (await request.get(surveyUrl(st.id, st.sig))).json()).toMatchObject({ done: true });
+});
+
+test('alum2’s link: alumni, exhibitor and presenter questions, each once, and no item to rate', async ({ request }) => {
+  const alum = await rowOf(request, ALUM2);
+  const b = await (await request.get(surveyUrl(alum.id, alum.sig))).json();
+  expect(b.questions.map((q) => q.id)).toEqual(['useful', 'students', 'return', 'presenting', 'better']);
+  expect(b.items).toEqual([]);
+});
+
+test('faculty2 sees the Talk’s average only from three ratings', async ({ browser, request }) => {
+  const f2 = await as(browser, 'faculty2');
+  const rate = async (email, useful, stars) => {
+    const id = (await (await request.post(E2E + 'expo-surveys?' + new URLSearchParams({ expo: String(PK.id), make: email, items: String(TALK_ID) }))).json()).id;
+    const row = await rowOf(request, email);
+    expect(row.id).toBe(id);
+    const r = await request.post(surveyUrl(id, row.sig), { data: { answers: { useful }, ratings: { [TALK_ID]: stars } } });
+    expect(r.status(), await r.text()).toBe(200);
+  };
+  const ratings = async () => {
+    const r = await api(f2, 'GET', 'expo/survey/ratings');
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    return r.body.items;
+  };
+  expect(await ratings()).toEqual([{ id: TALK_ID, title: 'Type in motion', format: 'talk', count: 1, average: null }]);
+  await rate(RATERS[0], '5', 4);
+  expect(await ratings()).toEqual([{ id: TALK_ID, title: 'Type in motion', format: 'talk', count: 2, average: null }]);
+  await rate(RATERS[1], '3', 5);
+  expect(await ratings()).toEqual([{ id: TALK_ID, title: 'Type in motion', format: 'talk', count: 3, average: 4.3 }]);
+  // someone who presents nothing has nothing to see; signed out, nothing at all
+  expect((await api(await as(browser, 'student'), 'GET', 'expo/survey/ratings')).body.items).toEqual([]);
+  expect((await request.get(REST + 'expo/survey/ratings')).status()).toBe(401);
+});
+
+test('30 days after sending, the link takes no more answers (410)', async ({ request }) => {
+  expect((await request.post(E2E + 'expo-survey-age?id=' + PK.id + '&days=31')).ok()).toBeTruthy();
+  const alum = await rowOf(request, ALUM2);
+  const r = await request.post(surveyUrl(alum.id, alum.sig), { data: { answers: { useful: '5', students: '4', return: 'yes' } } });
+  expect(r.status()).toBe(410);
+  expect((await r.json()).code).toBe('cic_expo_survey_closed');
+  expect(await answersOf(request, alum.id)).toEqual([]);
+  expect(await (await request.get(surveyUrl(alum.id, alum.sig))).json()).toMatchObject({ done: false, closed: true, questions: [] });
+});
+
+test('staff see the counts, each question’s summary, the item ratings and every answer; the CSV has a row per answer', async ({ page }) => {
+  await login(page, 'admin');
+  await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  await expect(page.locator('#expo-survey-status')).toHaveText(/^Sent \w{3}, \w{3} \d{1,2} to 5 · 4 answered · reminder \w{3}, \w{3} \d{1,2}$/);
+  const q = (label) => page.locator('#expo-survey-questions tr', { hasText: label });
+  await expect(q('How useful was the Expo for you?')).toContainText('3 answers');
+  await expect(q('How useful was the Expo for you?')).toContainText('Average 4');
+  await expect(q('Did you talk with an Exhibitor')).toContainText('Yes 1 · No 0');
+  await expect(q('What should we change next year?')).toContainText('1 answer');
+  await expect(page.locator('#expo-survey-items tr', { hasText: 'Type in motion' })).toContainText('3');
+  await expect(page.locator('#expo-survey-items tr', { hasText: 'Type in motion' })).toContainText('4.3');
+  await expect(page.locator('#expo-survey-answers tbody tr')).toHaveCount(8);
+  await expect(page.locator('#expo-survey-answers')).toContainText('More time for portfolios');
+
+  const href = await page.locator('#expo-survey-csv').getAttribute('href');
+  const r = await page.request.get(href.replace(/&#0?38;|&amp;/g, '&'));
+  expect(r.status()).toBe(200);
+  expect(r.headers()['content-type']).toContain('text/csv');
+  const text = (await r.body()).toString('utf8');
+  expect(text.charCodeAt(0)).toBe(0xfeff);
+  const lines = text.slice(1).trim().split(/\r?\n/);
+  expect(lines[0]).toBe('Name,Email,Groups,Question,"Program Item",Answer,"Answered at"');
+  expect(lines).toHaveLength(9);
+  expect(lines.filter((l) => l.includes('Type in motion'))).toHaveLength(3);
+  expect(lines.find((l) => l.startsWith('"Rater rater1"') || l.startsWith('Rater rater1'))).toContain('rater1@example.com');
+});
+
 test('an Expo that ended eight days ago is never surveyed', async ({ browser, page, request }) => {
   if (ended) expect((await request.post(E2E + 'expo-end?id=' + PK.id + '&on=0')).ok()).toBeTruthy();
   ended = false;
@@ -659,6 +801,14 @@ test('an Expo that ended eight days ago is never surveyed', async ({ browser, pa
   expect(await surveyRows(request)).toEqual([]);
   await flushQueue(request);
   expect((await mail(request)).filter((m) => m.subject.startsWith('Illinois Design Expo'))).toEqual([]);
+});
+
+test('an Expo that is over but whose survey never went out keeps its questions editable', async ({ page }) => {
+  await login(page, 'admin');
+  await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  await expect(page.locator('#expo-over')).toBeVisible();
+  await expect(page.locator('#expo-survey form[data-cic-survey]')).toBeVisible();
+  await expect(page.locator('#expo-survey-sent')).toHaveCount(0);
 });
 
 test('a cancelled Expo gets none of the three emails, even when each is due', async ({ browser, page, request }) => {
