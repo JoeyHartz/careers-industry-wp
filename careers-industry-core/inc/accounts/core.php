@@ -360,6 +360,7 @@ function cic_log_label( $action ) {
 		'details_changed'     => 'Details changed by an Administrator',
 		'agreed'              => 'Agreed to the privacy notice and terms',
 		'sharing'             => 'Sharing changed',
+		'expo_optout'         => 'Expo invitations changed',
 		'file_uploaded'       => 'File uploaded',
 		'file_removed'        => 'File removed',
 		'file_viewed'         => 'File opened',

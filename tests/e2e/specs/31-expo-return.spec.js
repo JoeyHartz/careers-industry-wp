@@ -89,7 +89,8 @@ test.beforeAll(async ({ request, browser }) => {
   // a year on: student3 is an alum now, employer3 is suspended, student2 opted out
   expect(await (await request.post(E2E + 'expo-kind?user=student3&kind=alumni')).json()).toMatchObject({ kind: 'alumni', status: 'approved' });
   expect(await (await request.post(E2E + 'expo-kind?user=employer3&kind=suspended')).json()).toMatchObject({ status: 'suspended' });
-  expect((await request.post(E2E + 'expo-kind?user=student2&optout=1')).ok()).toBeTruthy();
+  // student2 opts out the way a person does, in the account
+  expect(await api(await as(browser, 'student2'), 'POST', 'me/expo-invites', { out: true })).toMatchObject({ status: 200, body: { out: true } });
   const n = await request.post(E2E + 'expo-next?id=' + PK.id);
   expect(n.ok(), await n.text()).toBeTruthy();
   NEXT = await n.json();
@@ -201,6 +202,77 @@ test('Send: once, to the ticked people only, even from two tabs at once or a sta
   // a Send later still sends nothing
   await flushQueue(request);
   expect((await invites(request)).length).toBe(4);
+});
+
+/** What an opt-out link in an email holds: the person and the signature. */
+function optoutParts(msg) {
+  const m = msg.message.match(/\?optout=(\d+)(?:&#0?38;|&amp;|&)sig=([0-9a-f]+)/);
+  expect(m, 'an opt-out link in ' + msg.to).toBeTruthy();
+  return { u: m[1], sig: m[2] };
+}
+
+test('the opt-out link in the email works for one click without signing in, and a changed signature is refused', async ({ request }) => {
+  const ms = await invites(request);
+  const { u, sig } = optoutParts(ms.find((m) => m.to === 'student@illinois.edu'));
+  const url = REST + 'expo/optout?u=' + u + '&sig=';
+  const get = await request.get(url + sig);
+  expect(get.status()).toBe(200);
+  expect(get.headers()['cache-control']).toContain('no-store');
+  expect(await get.json()).toEqual({ email: 's•••@illinois.edu', out: false });
+  expect((await (await request.get(url + sig)).json()).out).toBe(false); // a GET changes nothing
+  // a mail client's one-click POST
+  const post = await request.post(url + sig, { headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, data: 'List-Unsubscribe=One-Click' });
+  expect(post.status()).toBe(200);
+  expect(post.headers()['cache-control']).toContain('no-store');
+  expect(await post.json()).toEqual({ email: 's•••@illinois.edu', out: true });
+  expect((await (await request.get(url + sig)).json()).out).toBe(true);
+  // a changed signature, someone else's number, and no signature all get the same 403
+  const bad = [url + sig.replace(/.$/, (c) => (c === '0' ? '1' : '0')), REST + 'expo/optout?u=' + (Number(u) + 1) + '&sig=' + sig, REST + 'expo/optout?u=' + u];
+  for (const b of bad) {
+    for (const method of ['GET', 'POST']) {
+      const r = await request.fetch(b, { method });
+      expect(r.status(), method + ' ' + b).toBe(403);
+      expect((await r.json()).code).toBe('cic_expo_optout_bad');
+    }
+  }
+  // on=1 undoes it, and then it can be done again
+  expect((await (await request.post(url + sig + '&on=1')).json()).out).toBe(false);
+  expect((await (await request.post(url + sig)).json()).out).toBe(true);
+});
+
+test('the account shows the opt-out ticked, unticking turns invitations back on, and a failed save puts the box back', async ({ browser, request }) => {
+  const page = await as(browser, 'student');
+  expect((await api(page, 'GET', 'me')).body.user.expoInvites).toBe(false); // opted out by the link above
+  await page.goto('/account/');
+  const sec = page.locator('section:has-text("Illinois Design Expo")').filter({ has: page.getByLabel('Don’t invite me to future Illinois Design Expos') });
+  const box = page.getByLabel('Don’t invite me to future Illinois Design Expos');
+  await expect(box).toBeChecked();
+  await expect(sec).toBeVisible();
+  // a save that fails: the box goes back
+  await page.route('**/ci/v1/me/expo-invites*', (r) => r.abort());
+  await box.uncheck();
+  await expect(box).toBeChecked();
+  await page.unroute('**/ci/v1/me/expo-invites*');
+  // a save that works
+  await box.uncheck();
+  await expect(page.locator('#toast')).toContainText('may invite you');
+  await expect(box).not.toBeChecked();
+  expect((await api(page, 'GET', 'me')).body.user.expoInvites).toBe(true);
+  // and the other way
+  await box.check();
+  await expect(page.locator('#toast')).toContainText('won’t invite');
+  expect((await api(page, 'GET', 'me')).body.user.expoInvites).toBe(false);
+  const again = await api(page, 'POST', 'me/expo-invites', { out: false });
+  expect(again).toMatchObject({ status: 200, body: { out: false } });
+  // restored: a signed-in POST with no nonce is refused
+  expect((await request.post(REST + 'me/expo-invites', { data: { out: true } })).status()).toBe(401);
+});
+
+test('the account opt-out is saved once however often it is sent', async ({ browser }) => {
+  const page = await as(browser, 'student2');
+  expect((await api(page, 'GET', 'me')).body.user.expoInvites).toBe(false);
+  const r = await api(page, 'POST', 'me/expo-invites', { out: true }); // doing it twice changes nothing more
+  expect(r.body).toEqual({ out: true });
 });
 
 test('while the early window is on, only invited organizations can register', async ({ browser }) => {

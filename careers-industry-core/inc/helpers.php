@@ -95,6 +95,9 @@ function cic_mail( $to, $subject, $html, $args = [] ) {
 	if ( ! empty( $args['reply_to'] ) && is_email( $args['reply_to'] ) ) {
 		$headers[] = 'Reply-To: ' . $args['reply_to'];
 	}
+	if ( ! empty( $args['unsubscribe'] ) ) {
+		$headers = array_merge( $headers, cic_mail_unsub_headers( (string) $args['unsubscribe'] ) ); // one-click unsubscribe for promotional mail
+	}
 	// Send as the From address itself (envelope sender too), so mail clients don't show "on behalf of".
 	$from_email = ! empty( $from['email'] ) && is_email( $from['email'] ) ? $from['email'] : '';
 	if ( ! empty( $args['from'] ) && is_email( $args['from']['email'] ?? '' ) ) {
@@ -129,6 +132,14 @@ function cic_mail( $to, $subject, $html, $args = [] ) {
 	$ok = wp_mail( $to, $subject, cic_mail_wrap( $html ), $headers );
 	remove_action( 'phpmailer_init', $sender, 99 );
 	return $ok;
+}
+
+/** The List-Unsubscribe headers for a one-click unsubscribe address: both, for a plain https URL, else none. */
+function cic_mail_unsub_headers( string $url ): array {
+	if ( ! preg_match( '#^https://[^\s<>]+$#', $url ) ) {
+		return [];
+	}
+	return [ 'List-Unsubscribe: <' . $url . '>', 'List-Unsubscribe-Post: List-Unsubscribe=One-Click' ];
 }
 
 /** Minimal branded HTML email wrapper (Careers & Industry colours, email-safe). */

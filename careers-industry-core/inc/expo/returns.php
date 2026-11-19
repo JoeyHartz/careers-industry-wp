@@ -73,6 +73,46 @@ function cic_expo_optout_rest_url( int $uid ): string {
 	);
 }
 
+/** Does this person want Return Invitations? (R14: the user meta cic_expo_no_invites holds the time they opted out.) */
+function cic_expo_invites_on( int $uid ): bool {
+	return ! get_user_meta( $uid, 'cic_expo_no_invites', true );
+}
+
+/** Opt in or out of Return Invitations. A change is logged; setting what is already set changes nothing. */
+function cic_expo_set_invites( int $uid, bool $on ): void {
+	if ( cic_expo_invites_on( $uid ) === $on ) {
+		return;
+	}
+	if ( $on ) {
+		delete_user_meta( $uid, 'cic_expo_no_invites' );
+	} else {
+		update_user_meta( $uid, 'cic_expo_no_invites', time() );
+	}
+	cic_log( 'expo_optout', $uid, $on ? 'Return Invitations on' : 'Opted out of Return Invitations' );
+}
+
+/** The opt-out in a signed link or button: the person's own address, hidden but for its first letter, and whether they are out. */
+function cic_expo_optout_view( int $uid ): array {
+	$u     = get_userdata( $uid );
+	$email = $u ? (string) $u->user_email : '';
+	$at    = strrpos( $email, '@' );
+	return [
+		'email' => false === $at ? '' : mb_substr( $email, 0, 1 ) . '•••' . substr( $email, $at ),
+		'out'   => ! cic_expo_invites_on( $uid ),
+	];
+}
+
+/** The person a signed opt-out link is for, or the same 403 whatever was wrong (429 once this IP has used up its tries). */
+function cic_expo_optout_find( int $uid, string $sig ) {
+	if ( $uid > 0 && get_userdata( $uid ) && cic_verify( 'expo-optout|' . $uid, $sig ) ) {
+		return $uid;
+	}
+	if ( ! cic_rate_ok( 'expo_optout_bad', 30, HOUR_IN_SECONDS ) ) {
+		return new WP_Error( 'cic_expo_slow', 'Too many tries. Try again later.', [ 'status' => 429 ] );
+	}
+	return new WP_Error( 'cic_expo_optout_bad', 'That link isn’t valid. Use the link in your email.', [ 'status' => 403 ] );
+}
+
 /** A Return Invitation group's name for staff, plural with $n other than 1. */
 function cic_expo_return_group_label( string $grp, int $n = 2 ): string {
 	$one  = [
@@ -176,7 +216,7 @@ function cic_expo_return_list( array $expo ): array {
 			[
 				'kind'          => (string) cic_user_kind( $u ),
 				'status'        => (string) cic_user_status( $u ),
-				'opted_out'     => (bool) get_user_meta( $uid, 'cic_expo_no_invites', true ),
+				'opted_out'     => ! cic_expo_invites_on( $uid ),
 				'member'        => $oid > 0,
 				'attendee_kind' => $att_kind,
 				'already'       => in_array( $uid, $here, true ) || ( $org && in_array( $org, $taken, true ) ),

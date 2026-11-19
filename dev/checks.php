@@ -1000,6 +1000,9 @@ $xs = [ [ 'id' => 1, 'start_ts' => 100, 'status' => 'past' ], [ 'id' => 2, 'star
 check( 'previous: latest earlier, drafts and cancelled skipped', 2 === ( cic_expo_previous_of( array_reverse( $xs ), $xs[4] )['id'] ?? 0 ) );
 check( 'previous: none before the first', null === cic_expo_previous_of( $xs, $xs[0] ) );
 check( 'previous: same start, the lower id', 1 === ( cic_expo_previous_of( [ $xs[0], [ 'id' => 7, 'start_ts' => 100, 'status' => 'published' ] ], [ 'id' => 7, 'start_ts' => 100 ] )['id'] ?? 0 ) );
+lift( "$core/helpers.php", 'cic_mail_unsub_headers' );
+check( 'unsubscribe headers: https gives both', cic_mail_unsub_headers( 'https://x.test/u' ) === [ 'List-Unsubscribe: <https://x.test/u>', 'List-Unsubscribe-Post: List-Unsubscribe=One-Click' ] );
+check( 'unsubscribe headers: http and junk give none', [] === cic_mail_unsub_headers( 'http://x' ) && [] === cic_mail_unsub_headers( '' ) && [] === cic_mail_unsub_headers( "https://x.test/\r\nBcc: a@b.c" ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

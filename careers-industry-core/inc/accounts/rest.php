@@ -133,6 +133,7 @@ function cic_me_data( $uid ) {
 			'program'        => (string) get_user_meta( $uid, 'cic_alum_program', true ),
 			'alumYear'       => (int) get_user_meta( $uid, 'cic_alum_year', true ) ?: null,
 			'orgName'        => (string) get_user_meta( $uid, 'cic_org_name', true ),
+			'expoInvites'    => ! function_exists( 'cic_expo_invites_on' ) || cic_expo_invites_on( $uid ),
 			'requestedLabel' => defined( 'CIC_EXT_ROLES' ) ? ( CIC_EXT_ROLES[ get_user_meta( $uid, 'cic_req_role', true ) ] ?? '' ) : '',
 		],
 		'profile'      => cic_profile( $uid ) + [ 'personal_email_ok' => cic_pemail_confirmed( $uid ) ],

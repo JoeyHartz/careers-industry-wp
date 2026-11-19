@@ -3,7 +3,7 @@
  * Illinois Design Expo: the ci/v1/expo routes. The public one carries no people; the others answer only about the
  * caller's own sign-up to attend, or their own organization's Table Registration, for the current Expo, so no id is
  * ever taken from the request. The exceptions: a pitch or a Panel invitation by id, which must be the caller's own, a
- * Panel invitation or an Expo Survey by its signed link, and a Program Item of the current Expo to add to My Expo.
+ * Panel invitation, an Expo Survey or an opt-out by its signed link, and a Program Item of the current Expo to add to My Expo.
  * Who may do what is decided in registrations.php and attendees.php; these routes only ask that someone is signed in.
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -527,6 +527,51 @@ add_action(
 						return cic_expo_private_any( is_wp_error( $res ) ? $res : cic_expo_survey_view( cic_expo_survey_row_get( $row['id'] ) ?? $row ) );
 					},
 				],
+			]
+		);
+
+		// Opting out of Return Invitations by the signed link in the email (?u=<user>&sig=): GET shows and changes nothing;
+		// POST opts out (a mail client's one-click body has no `on`), and `on=1` turns invitations back on. Every bad link gets the same 403.
+		register_rest_route(
+			'ci/v1',
+			'/expo/optout',
+			[
+				[
+					'methods'             => 'GET',
+					'permission_callback' => '__return_true', // the signature is the key
+					'callback'            => function ( WP_REST_Request $q ) {
+						$uid = cic_expo_optout_find( absint( $q->get_param( 'u' ) ), cic_rev_str( $q->get_param( 'sig' ) ) );
+						return cic_expo_private_any( is_wp_error( $uid ) ? $uid : cic_expo_optout_view( $uid ) );
+					},
+				],
+				[
+					'methods'             => 'POST',
+					'permission_callback' => '__return_true', // the signature is the key
+					'callback'            => function ( WP_REST_Request $q ) {
+						$uid = cic_expo_optout_find( absint( $q->get_param( 'u' ) ), cic_rev_str( $q->get_param( 'sig' ) ) );
+						if ( is_wp_error( $uid ) ) {
+							return cic_expo_private_any( $uid );
+						}
+						cic_expo_set_invites( $uid, (bool) absint( $q->get_param( 'on' ) ) );
+						return cic_expo_private_any( cic_expo_optout_view( $uid ) );
+					},
+				],
+			]
+		);
+
+		// The same choice from the account: { out } in, { out } back.
+		register_rest_route(
+			'ci/v1',
+			'/me/expo-invites',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => 'cic_expo_rest_signed_in',
+				'callback'            => function ( WP_REST_Request $q ) {
+					$uid = get_current_user_id();
+					$in  = cic_expo_rest_body( $q );
+					cic_expo_set_invites( $uid, empty( $in['out'] ) );
+					return cic_expo_private( [ 'out' => ! cic_expo_invites_on( $uid ) ] );
+				},
 			]
 		);
 

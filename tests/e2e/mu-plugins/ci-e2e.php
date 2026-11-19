@@ -138,6 +138,7 @@ add_filter(
 			'to'          => is_array( $atts['to'] ) ? implode( ',', $atts['to'] ) : (string) $atts['to'],
 			'subject'     => (string) $atts['subject'],
 			'message'     => (string) $atts['message'],
+			'headers'     => array_values( array_filter( (array) ( $atts['headers'] ?? [] ), 'is_string' ) ),
 			'attachments' => $files,
 			'at'          => time(),
 		];
