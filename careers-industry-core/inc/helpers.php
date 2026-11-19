@@ -49,10 +49,20 @@ function cic_status_line( $ok, $text ) {
 	return '<span style="color:' . $color . '">' . $mark . ' ' . esc_html( $text ) . '</span>';
 }
 
+/** The transient that counts a rate-limit bucket's tries from this visitor's IP. */
+function cic_rate_key( $bucket ) {
+	$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'x';
+	return 'cic_rl_' . $bucket . '_' . md5( $ip );
+}
+
+/** Whether this visitor has used up a cic_rate_ok() bucket, without counting a try. */
+function cic_rate_spent( $bucket, $limit ) {
+	return (int) get_transient( cic_rate_key( $bucket ) ) >= $limit;
+}
+
 /** A short-lived per-IP rate limit. Returns false when the limit is hit. */
 function cic_rate_ok( $bucket, $limit, $window ) {
-	$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'x';
-	$key = 'cic_rl_' . $bucket . '_' . md5( $ip );
+	$key = cic_rate_key( $bucket );
 	$n   = (int) get_transient( $key );
 	if ( $n >= $limit ) {
 		return false;

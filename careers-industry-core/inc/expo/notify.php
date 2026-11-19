@@ -495,6 +495,68 @@ cic_email_def(
 	)
 );
 
+/* ---------- Panels ---------- */
+
+/** A Panel invitation email's definition: the shared placeholder help and samples. */
+function cic_expo_panel_def( string $label, string $subject, string $body ): array {
+	return cic_expo_attend_def(
+		$label,
+		$subject,
+		$body,
+		[
+			'vars'   => [
+				'title'       => 'The Panel’s title',
+				'accept_url'  => 'Their own link to accept',
+				'decline_url' => 'Their own link to decline',
+			],
+			'sample' => [
+				'title'       => 'Careers in design',
+				'accept_url'  => 'https://example.com/events/illinois-design-expo/?panel=7&do=accept&s=0123456789abcdef',
+				'decline_url' => 'https://example.com/events/illinois-design-expo/?panel=7&do=decline&s=0123456789abcdef',
+			],
+		]
+	);
+}
+
+cic_email_def(
+	'expo_panel_invite',
+	[ 'to' => 'The person invited to be a Panelist (a Representative of an Exhibitor, or an alum or faculty member coming to the Expo)' ] + cic_expo_panel_def(
+		'Panelist invitation',
+		'Illinois Design Expo: will you be a Panelist on {title}?',
+		"# Join us on a Panel.\n\nHi {first}, we’d like you to be a Panelist on {title} at {expo}: {expo_when}, at {venue}. Will you join us?\n\n[Accept]({accept_url})\n\n[Decline]({decline_url})\n\nEach link asks you to confirm before anything changes. These links are yours: please don’t forward this email. If you have questions, just reply.\n\n[See the Expo]({expo_url})"
+	)
+);
+cic_email_def(
+	'expo_panel_reminder',
+	[ 'to' => 'A person invited to be a Panelist who hasn’t answered after 5 days' ] + cic_expo_panel_def(
+		'Panelist invitation reminder (after 5 days)',
+		'Illinois Design Expo: a reminder about the Panel {title}',
+		"# We haven’t heard back.\n\nHi {first}, we’d like you to be a Panelist on {title} at {expo}: {expo_when}, at {venue}. Will you join us?\n\n[Accept]({accept_url})\n\n[Decline]({decline_url})\n\nEach link asks you to confirm before anything changes. These links are yours: please don’t forward this email. If you have questions, just reply.\n\n[See the Expo]({expo_url})"
+	)
+);
+cic_email_def(
+	'expo_alert_panel_declined',
+	[
+		'group'   => 'Illinois Design Expo',
+		'label'   => 'Panelist declined (to staff)',
+		'to'      => 'Industry Relations (Settings › Email › Who gets notified › Illinois Design Expo)',
+		'subject' => 'Illinois Design Expo: {name} declined the Panel {title}',
+		'body'    => "# A Panelist declined.\n\n{name} declined the invitation to be a Panelist on {title} at {expo}. You can invite someone else.\n\n[Open the Panel]({admin_url})",
+		'vars'    => [
+			'name'      => 'Who declined',
+			'title'     => 'The Panel’s title',
+			'expo'      => 'The Expo’s name',
+			'admin_url' => 'The Panel in wp-admin',
+		],
+		'sample'  => [
+			'name'      => 'Pat Doe',
+			'title'     => 'Careers in design',
+			'expo'      => 'Illinois Design Expo 2027',
+			'admin_url' => 'https://example.com/wp-admin/admin.php?page=cic-events&tab=expo&expo=12&item=7#expo-program-h',
+		],
+	]
+);
+
 /* ---------- Program Pitches ---------- */
 
 /** A Program Pitch email's definition: the shared placeholder help and samples. */

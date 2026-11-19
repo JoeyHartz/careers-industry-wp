@@ -675,6 +675,8 @@ check( 'pitch: owner cannot approve', cic_expo_pitch_next( 'submitted', 'approve
 check( 'pitch: resubmit', cic_expo_pitch_next( 'changes', 'resubmit', false ) === 'submitted' );
 check( 'invite: accept', cic_expo_invite_next( 'invited', 'accept' ) === 'accepted' );
 check( 'invite: accept twice', cic_expo_invite_next( 'accepted', 'accept' ) === null );
+check( 'invite: decline twice', cic_expo_invite_next( 'declined', 'decline' ) === null && cic_expo_invite_next( 'declined', 'accept' ) === null );
+check( 'cron: the Expo\'s daily task is cleared on deactivation and on wipe', str_contains( (string) file_get_contents( dirname( $core ) . '/careers-industry-core.php' ), "'cic_expo_daily'" ) && str_contains( (string) file_get_contents( "$core/uninstall-wipe.php" ), "'cic_expo_daily'" ) );
 $v = fn( $o ) => $o + [ 'staff' => false, 'taking_part' => true, 'exhibitor_member' => false, 'presenter' => false, 'reviewer' => false ];
 check( 'entry: everyone', cic_expo_entry_visible( [ 'audience' => 'everyone' ], $v( [] ) ) );
 check( 'entry: not taking part', ! cic_expo_entry_visible( [ 'audience' => 'everyone' ], $v( [ 'taking_part' => false ] ) ) );

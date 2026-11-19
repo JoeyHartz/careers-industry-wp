@@ -972,6 +972,25 @@ add_action(
 				},
 			]
 		);
+		// Age a Panel invitation: ?id=<person id>&days=<n> moves its `invited` time n days back (which voids its links).
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-invite-age',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$p = cic_expo_person_get( (int) $r['id'] );
+					if ( ! $p || ! $p['invited'] ) {
+						return new WP_Error( 'e2e_no_invite', 'No such invitation.', [ 'status' => 404 ] );
+					}
+					$at = gmdate( 'Y-m-d H:i:s', (int) strtotime( $p['invited'] . ' UTC' ) - (int) $r['days'] * DAY_IN_SECONDS );
+					$wpdb->update( cic_expo_tables()['people'], [ 'invited' => $at ], [ 'id' => $p['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					return new WP_REST_Response( [ 'invited' => $at ] );
+				},
+			]
+		);
 		// A staff action on a Table Registration (until the Expo admin screens exist): ?rid=<id>&action=<action>&note=<text>
 		register_rest_route(
 			'ci-e2e/v1',
@@ -1398,7 +1417,7 @@ add_action(
 				'methods'             => 'POST',
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
-					$allowed = [ 'cic_acct_mailq', 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_daily', 'cic_ev_refresh', 'cic_rev_hourly' ];
+					$allowed = [ 'cic_acct_mailq', 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_daily', 'cic_ev_refresh', 'cic_rev_hourly', 'cic_expo_daily' ];
 					if ( ! in_array( $r['hook'], $allowed, true ) ) {
 						return new WP_Error( 'ci_e2e', 'Not a test task.', [ 'status' => 400 ] );
 					}

@@ -2,7 +2,8 @@
 /**
  * Illinois Design Expo: the ci/v1/expo routes. The public one carries no people; the others answer only about the
  * caller's own sign-up to attend, or their own organization's Table Registration, for the current Expo, so no id is
- * ever taken from the request.
+ * ever taken from the request. The exceptions: a pitch or a Panel invitation by id, which must be the caller's own, and
+ * a Panel invitation by its signed link.
  * Who may do what is decided in registrations.php and attendees.php; these routes only ask that someone is signed in.
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -367,6 +368,56 @@ add_action(
 					}
 					$p = cic_expo_pitch_act( $mine['id'], 'withdraw', false );
 					return is_wp_error( $p ) ? $p : cic_expo_private( [ 'pitch' => cic_expo_pitch_front( $p ) ] );
+				},
+			]
+		);
+
+		// A Panelist's invitation, by its signed link: GET shows it and never changes anything; POST answers it.
+		register_rest_route(
+			'ci/v1',
+			'/expo/panel',
+			[
+				[
+					'methods'             => 'GET',
+					'permission_callback' => '__return_true', // the signature is the key
+					'callback'            => function ( WP_REST_Request $q ) {
+						$do = sanitize_key( (string) $q->get_param( 'do' ) );
+						$p  = cic_expo_invite_check( absint( $q->get_param( 'panel' ) ), $do, sanitize_text_field( (string) $q->get_param( 's' ) ) );
+						return $p ? cic_expo_private( cic_expo_invite_front( $p, $do ) ) : cic_expo_invite_bad();
+					},
+				],
+				[
+					'methods'             => 'POST',
+					'permission_callback' => '__return_true', // the signature is the key
+					'callback'            => function ( WP_REST_Request $q ) {
+						$in  = cic_expo_rest_body( $q );
+						$res = cic_expo_invite_answer( absint( $in['panel'] ?? 0 ), sanitize_key( (string) ( $in['do'] ?? '' ) ), sanitize_text_field( (string) ( $in['s'] ?? '' ) ) );
+						return is_wp_error( $res ) ? $res : cic_expo_private( $res );
+					},
+				],
+			]
+		);
+
+		// A signed-in invitee answers from their account: an invitation that is theirs by account or by its email.
+		register_rest_route(
+			'ci/v1',
+			'/expo/panel/mine',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => 'cic_expo_rest_signed_in',
+				'callback'            => function ( WP_REST_Request $q ) {
+					$uid  = get_current_user_id();
+					$rate = cic_expo_rest_rate( $uid );
+					if ( is_wp_error( $rate ) ) {
+						return $rate;
+					}
+					$in = cic_expo_rest_body( $q );
+					$p  = cic_expo_invite_mine( $uid, absint( $in['id'] ?? 0 ) );
+					if ( ! $p ) {
+						return new WP_Error( 'cic_expo_none', 'No such invitation.', [ 'status' => 404 ] );
+					}
+					$res = cic_expo_invite_apply( $p, sanitize_key( (string) ( $in['do'] ?? '' ) ) );
+					return is_wp_error( $res ) ? $res : cic_expo_private( $res );
 				},
 			]
 		);

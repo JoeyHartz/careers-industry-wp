@@ -2,12 +2,13 @@
 // Entries; staff add Spaces and entries and are warned of clashes; moving the Expo moves every entry; the Review Event
 // follows its own entry (its "event moved" Session Change); the run of show and the CSV list the day; New Expo copies
 // the Spaces and the schedule. Program Items: staff add a Workshop and its presenters, publish it and time it; GET /expo
-// shows it without a time or Space; moving it or the Expo emails its presenters; a Panel shows only accepted Panelists;
-// cancelling an item emails its presenters and takes it off the Program. Program Pitches: a partner or an alum pitches (an
-// alum is signed up), a student cannot, pitches close, staff ask for changes, approve (a draft item with its presenters)
-// or decline with a note. Serial: later tests rely on what earlier ones make.
+// shows it without a time or Space; moving it or the Expo emails its presenters; cancelling an item emails its presenters
+// and takes it off the Program. Program Pitches: a partner or an alum pitches (an alum is signed up), a student cannot,
+// pitches close, staff ask for changes, approve (a draft item with its presenters) or decline with a note. Panels: staff
+// invite from the Panel pool; invitees answer by signed link or from their account; only accepted Panelists are shown;
+// one reminder after 5 days. Serial: later tests rely on what earlier ones make.
 const { test, expect } = require('@playwright/test');
-const { login, waitForMail, clearMail, runCron } = require('../helpers');
+const { login, mail, waitForMail, clearMail, linkIn, runCron } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -396,7 +397,7 @@ test('moving the Expo to a new date emails the presenters of its Program Items',
   expect(m.message).toContain('The Expo moved to a new date.');
 });
 
-test('a Panel shows only accepted Panelists, with one moderator', async ({ request }) => {
+test('staff create a Panel: it holds no places, and its Panelists come only from the Panel pool', async ({ request }) => {
   await admin.goto(EXPO_ADMIN + '&expo=' + PK.id);
   const add = admin.locator('#expo-item-new');
   await add.locator('#expo-item-format').selectOption('panel');
@@ -406,17 +407,11 @@ test('a Panel shows only accepted Panelists, with one moderator', async ({ reque
   await submit(admin, add.getByRole('button', { name: 'Add Program Item' }));
   await expect(admin.locator('.notice-success')).toContainText('Added Careers in design.');
   await expect(admin.locator('#expo-item-capacity')).toHaveValue('');
-  await admin.fill('#expo-person-email', 'alum2@alum-e2e.example');
-  await admin.locator('#expo-person-pool').selectOption('alumni');
-  await submit(admin, admin.getByRole('button', { name: 'Invite Panelist' }));
-  await expect(admin.locator('.notice-success')).toContainText('Invited Al Umna to be a Panelist.');
-  const p = admin.locator('#expo-people tr', { hasText: 'Al Umna' });
-  await expect(p).toContainText('Invited');
-  await submit(admin, p.getByRole('button', { name: /^Make moderator/ }));
-  await expect(admin.locator('.notice-success')).toContainText('Al Umna is the moderator.');
-  await expect(admin.locator('#expo-people tr', { hasText: 'Al Umna' })).toContainText('Moderator');
+  // no confirmed Exhibitor and no alumni or faculty Expo Attendees yet: no one to invite, and never a typed address
+  await expect(admin.locator('#expo-panel-none')).toContainText('No one to invite yet.');
+  await expect(admin.locator('#expo-person-email')).toHaveCount(0);
   const panel = (await program(request)).find((x) => x.title === 'Careers in design');
-  expect(panel.people).toEqual([]); // invited, not accepted
+  expect(panel.people).toEqual([]);
 });
 
 test('cancelling the item emails its presenters and takes it off the Program', async ({ request }) => {
@@ -620,4 +615,154 @@ test('after the Pitches close date, a pitch is closed; the date follows the form
   await submit(admin, admin.getByRole('button', { name: 'Save details' }));
   await expect(admin.locator('#expo-pitch-close')).toHaveValue(addDays(start, -30));
   expect((await api(emma, 'GET', 'expo/me')).body.pitch).toBe('');
+});
+
+/* ---------- Panels and Panelist invitations ---------- */
+
+const PANEL = 'Careers in design';
+const INVITE = 'Illinois Design Expo: will you be a Panelist on ' + PANEL + '?';
+const REMINDER = 'Illinois Design Expo: a reminder about the Panel ' + PANEL;
+/** A link's query as an object: { panel, do, s }. */
+const params = (url) => Object.fromEntries(new URL(url).searchParams);
+const look = (request, q) => request.get(REST + 'expo/panel?' + new URLSearchParams(q));
+const answer = (request, q) => request.post(REST + 'expo/panel', { data: q });
+const inv = {};
+let fay;
+
+test('staff invite Panelists from the pool: Representatives of confirmed Exhibitors, alumni and faculty coming', async ({ browser, request }) => {
+  // Emma's table gets a Representative with no account, and is confirmed; faculty2 signs up to attend (alum2 already has)
+  const reg = (await api(emma, 'GET', 'expo/me')).body.reg;
+  const reps = [{ name: 'Emma Ployer', email: 'employer2@acme-e2e.example' }, { name: 'Rhea Rep', email: 'rhea@acme-e2e.example' }];
+  expect((await api(emma, 'PATCH', 'expo/registration', { reps })).status).toBe(200);
+  expect((await request.post(E2E + 'expo-act?rid=' + reg.id + '&action=confirm')).ok()).toBeTruthy();
+  fay = await signedIn(browser, 'faculty2');
+  expect((await api(fay, 'POST', 'expo/attend')).status).toBe(201);
+
+  await clearMail(request);
+  await admin.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  await admin.locator('#expo-items tbody tr', { hasText: PANEL }).getByRole('link', { name: /^Edit/ }).click();
+  const groups = () => admin.locator('#expo-panel-pick optgroup').evaluateAll((gs) => gs.map((g) => [g.label, [...g.querySelectorAll('option')].map((o) => o.textContent)]));
+  expect(await groups()).toEqual([
+    ['Representatives of Exhibitors', ['Emma Ployer (Acme Labs) · employer2@acme-e2e.example', 'Rhea Rep (Acme Labs) · rhea@acme-e2e.example']],
+    ['Alumni Expo Attendees', ['Al Umna · alum2@alum-e2e.example']],
+    ['Faculty Expo Attendees', ['Fay Culty · faculty2@illinois.edu']],
+  ]);
+
+  // someone not in the pool is refused, whatever the form says
+  await admin.locator('#expo-panel-pick').evaluate((sel) => sel.add(new Option('Stranger', 'e:stranger@example.com')));
+  await admin.locator('#expo-panel-pick').selectOption('e:stranger@example.com');
+  await submit(admin, admin.getByRole('button', { name: 'Invite Panelist' }));
+  await expect(admin.locator('.notice-error')).toContainText('Choose someone from the list.');
+
+  for (const name of ['Rhea Rep', 'Fay Culty', 'Al Umna']) {
+    const v = await admin.locator('#expo-panel-pick option', { hasText: name }).getAttribute('value');
+    await admin.locator('#expo-panel-pick').selectOption(v);
+    await submit(admin, admin.getByRole('button', { name: 'Invite Panelist' }));
+    await expect(admin.locator('.notice-success')).toContainText('Invited ' + name + ' to be a Panelist. They’re shown once they accept.');
+    await expect(admin.locator('#expo-panel-pick option', { hasText: name })).toHaveCount(0); // on the Panel: out of the pool
+    await expect(admin.locator('#expo-people tr', { hasText: name })).toContainText('Invited');
+  }
+  await submit(admin, admin.locator('#expo-people tr', { hasText: 'Al Umna' }).getByRole('button', { name: /^Make moderator/ }));
+  await expect(admin.locator('.notice-success')).toContainText('Al Umna is the moderator.');
+  await expect(admin.locator('#expo-people tr', { hasText: 'Al Umna' })).toContainText('Moderator');
+  expect((await program(request)).find((x) => x.title === PANEL).people).toEqual([]); // invited, not accepted
+
+  for (const [k, to] of [['rhea', 'rhea@'], ['fay', 'faculty2@'], ['al', 'alum2@']]) {
+    const m = await waitForMail(request, (x) => x.subject === INVITE && x.to.includes(to));
+    inv[k] = { url: linkIn(m, /do=accept/), accept: params(linkIn(m, /do=accept/)), decline: params(linkIn(m, /do=decline/)), message: m.message };
+  }
+  expect(inv.rhea.message).toContain('Hi Rhea');
+  expect(inv.rhea.url).toMatch(/\/illinois-design-expo\/\?panel=\d+&do=accept&s=[0-9a-f]{64}$/);
+  expect(inv.rhea.decline.panel).toBe(inv.rhea.accept.panel);
+});
+
+test('an invitation link shows the invitation and changes nothing; a wrong link gets 403', async ({ request }) => {
+  const g = await look(request, inv.rhea.accept);
+  expect(g.status()).toBe(200);
+  expect(g.headers()['cache-control']).toContain('no-store');
+  const b = await g.json();
+  expect(Object.keys(b).sort()).toEqual(['do', 'expo', 'item', 'name', 'status']);
+  expect(b).toMatchObject({ item: { title: PANEL, format: 'panel' }, expo: { title: 'Illinois Design Expo (e2e)', venue: 'Krannert Center' }, name: 'Rhea Rep', status: 'invited', do: 'accept' });
+  expect(JSON.stringify(b)).not.toContain('@');
+  // the decline link with do=accept, and a changed signature: the same 403, to GET and to POST
+  const s = inv.rhea.accept.s;
+  for (const q of [{ ...inv.rhea.decline, do: 'accept' }, { ...inv.rhea.accept, s: s.slice(0, -1) + (s.endsWith('a') ? 'b' : 'a') }]) {
+    for (const r of [await look(request, q), await answer(request, q)]) {
+      expect(r.status()).toBe(403);
+      expect((await r.json()).code).toBe('cic_expo_panel_bad');
+    }
+  }
+  // the Expo page the link opens is never cached
+  const pg = await request.get(inv.rhea.url);
+  expect(pg.headers()['cache-control'] || '').toMatch(/no-cache|no-store/);
+  await admin.reload();
+  await expect(admin.locator('#expo-people tr', { hasText: 'Rhea Rep' })).toContainText('Invited');
+});
+
+test('accepting through the link shows the Panelist on the Program; a second answer gets 409', async ({ request }) => {
+  const r = await answer(request, inv.rhea.accept);
+  expect(r.status()).toBe(200);
+  expect(await r.json()).toMatchObject({ name: 'Rhea Rep', status: 'accepted', do: 'accept' });
+  expect((await program(request)).find((x) => x.title === PANEL).people).toEqual([{ name: 'Rhea Rep', org: '', role: 'panelist' }]);
+  const again = await answer(request, inv.rhea.accept);
+  expect(again.status()).toBe(409);
+  const a = await again.json();
+  expect(a.code).toBe('cic_expo_answered');
+  expect(a.data.answer).toBe('accepted');
+});
+
+test('a signed-in invitee declines from their account, and staff are alerted', async ({ request }) => {
+  const id = Number(inv.fay.accept.panel);
+  expect((await api(emma, 'POST', 'expo/panel/mine', { id, do: 'accept' })).status).toBe(404); // not hers
+  await clearMail(request);
+  const r = await api(fay, 'POST', 'expo/panel/mine', { id, do: 'decline' });
+  expect(r.status).toBe(200);
+  expect(r.body).toMatchObject({ name: 'Fay Culty', status: 'declined', do: 'decline' });
+  const alert = await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: Fay Culty declined the Panel ' + PANEL);
+  expect(alert.to).not.toContain('faculty2@');
+  expect((await program(request)).find((x) => x.title === PANEL).people.map((p) => p.name)).toEqual(['Rhea Rep']);
+  // her link now meets the answer she gave
+  const late = await answer(request, inv.fay.decline);
+  expect(late.status()).toBe(409);
+  expect((await late.json()).data.answer).toBe('declined');
+});
+
+test('an invitation not answered in 5 days is reminded once, with links that work', async ({ request }) => {
+  await flushQueue(request);
+  await clearMail(request);
+  expect((await request.post(E2E + 'expo-invite-age?id=' + inv.al.accept.panel + '&days=6')).ok()).toBeTruthy();
+  await runCron(request, 'cic_expo_daily');
+  await flushQueue(request);
+  const rem = await waitForMail(request, (x) => x.subject === REMINDER);
+  expect(rem.to).toContain('alum2@');
+  expect(rem.message).toContain('We haven’t heard back.');
+  expect((await mail(request)).filter((x) => x.subject === REMINDER)).toHaveLength(1); // the accepted and declined aren't reminded
+  // the aged invitation's old links are void; the reminder's work and change nothing when looked at
+  expect((await look(request, inv.al.accept)).status()).toBe(403);
+  inv.alRem = params(linkIn(rem, /do=accept/));
+  const g = await look(request, inv.alRem);
+  expect(g.status()).toBe(200);
+  expect((await g.json()).status).toBe('invited');
+  // once only
+  await clearMail(request);
+  await runCron(request, 'cic_expo_daily');
+  await flushQueue(request);
+  expect((await mail(request)).filter((x) => x.subject === REMINDER)).toEqual([]);
+});
+
+test('an answer after the Expo is over gets 409', async ({ request }) => {
+  await request.post(E2E + 'expo-end?id=' + PK.id + '&on=1');
+  try {
+    const r = await answer(request, inv.alRem);
+    expect(r.status()).toBe(409);
+    expect((await r.json()).code).toBe('cic_expo_over');
+  } finally {
+    await request.post(E2E + 'expo-end?id=' + PK.id + '&on=0');
+  }
+  const ok = await answer(request, inv.alRem);
+  expect(ok.status()).toBe(200);
+  expect((await program(request)).find((x) => x.title === PANEL).people).toEqual([
+    { name: 'Al Umna', org: 'Alum', role: 'moderator' },
+    { name: 'Rhea Rep', org: '', role: 'panelist' },
+  ]);
 });

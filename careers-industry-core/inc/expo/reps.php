@@ -139,11 +139,11 @@ add_action(
 	}
 );
 
-/* A Representative's link carries a token: never cache the Expo page that holds it. */
+/* A Representative's link carries a token, and a Panelist's invitation a signature: never cache the Expo page that holds one. */
 add_action(
 	'template_redirect',
 	function () {
-		if ( ! isset( $_GET['rep'] ) || ! is_page() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides caching
+		if ( ( ! isset( $_GET['rep'] ) && ! isset( $_GET['panel'] ) ) || ! is_page() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides caching
 			return;
 		}
 		$page = cic_expo_page();

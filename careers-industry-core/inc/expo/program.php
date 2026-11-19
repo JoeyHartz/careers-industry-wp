@@ -2,8 +2,9 @@
 /**
  * Illinois Design Expo: the Program (spec points 25, 29, 35). A Program Item is a Workshop, a Talk or a Panel, with a
  * title, a description, an intended audience, an optional image (a Media Library attachment) and, for a Workshop only,
- * a capacity (0 = open). Its people are presenters (added accepted) and, on a Panel, Panelists (added invited; Task 5
- * sends the invitation), one of whom may be the moderator. Only presenters and accepted Panelists are shown.
+ * a capacity (0 = open). Its people are presenters (added accepted) and, on a Panel, Panelists (spec point 28: invited
+ * from the Panel pool, they accept or decline by a signed link or from their account, and are reminded once after 5
+ * days), one of whom may be the moderator. Only presenters and accepted Panelists are shown.
  *
  * A published item gets one Schedule Entry (kind item, for everyone, not fixed, with no time until staff set it); the
  * Expo Schedule is the one place its time and Space are set. Draft and cancelled items are never public. Changing a
@@ -290,7 +291,7 @@ function cic_expo_person_get( int $id ): ?array {
 /**
  * Add a person to a Program Item. $in: role (presenter on a Workshop or Talk, panelist on a Panel), user_id or email
  * (an email with an account is linked to it), name (for someone without an account) and, for a Panelist, pool (rep,
- * alumni or faculty). A presenter is added accepted; a Panelist is added invited, and Task 5 sends the invitation.
+ * alumni or faculty). A presenter is added accepted; a Panelist is added invited and sent the invitation.
  *
  * @return int|WP_Error The person's id.
  */
@@ -367,7 +368,7 @@ function cic_expo_person_add( int $item_id, array $in ) {
 		}
 	);
 	if ( ! is_wp_error( $res ) && 'panelist' === $row['role'] && function_exists( 'cic_expo_invite_send' ) ) {
-		cic_expo_invite_send( (int) $res ); // Task 5: the invitation, after the lock
+		cic_expo_invite_send( (int) $res ); // the invitation, after the lock
 	}
 	return $res;
 }
@@ -610,3 +611,360 @@ function cic_expo_item_cancel( int $id ): void {
 		cic_expo_item_mail( 'expo_program_cancelled', cic_expo_item( $id ), $to, [] );
 	}
 }
+
+/* ---------- Panels: who may be invited, and the invitations ---------- */
+
+/** How many days an unanswered invitation waits for its one reminder. */
+const CIC_EXPO_INVITE_REMIND_DAYS = 5;
+
+/** The pools Panelists come from, as staff read them, in the order they're listed. */
+function cic_expo_pool_label( string $pool ): string {
+	return [
+		'rep'     => 'Representatives of Exhibitors',
+		'alumni'  => 'Alumni Expo Attendees',
+		'faculty' => 'Faculty Expo Attendees',
+	][ $pool ] ?? ucfirst( $pool );
+}
+
+/**
+ * The people staff may invite to a Panel: the Representatives of the Expo's confirmed Exhibitors, then its attending
+ * alumni and faculty Expo Attendees. Someone with an account is listed once, by it (under the first pool they're in);
+ * someone without one, by email. With $item_id, anyone already on that Panel is left out.
+ *
+ * @return array Each: key (u:<id> or e:<email>), name, email, user_id, pool (rep, alumni or faculty), org (the
+ *               Exhibitor's name, or "Alum" / "Faculty").
+ */
+function cic_expo_panel_pool( int $expo_id, int $item_id = 0 ): array {
+	global $wpdb;
+	$t  = cic_expo_tables();
+	$on = [];
+	foreach ( $item_id ? cic_expo_item_people( $item_id ) : [] as $p ) {
+		$on[ cic_expo_person_key( $p['user_id'], $p['email'] ) ] = true;
+		$on[ 'e:' . strtolower( $p['email'] ) ]                  = true;
+	}
+	$out  = [];
+	$add  = function ( int $uid, string $name, string $email, string $pool, string $org ) use ( &$out, $on ) {
+		$email = strtolower( trim( $email ) );
+		$u     = $uid ? get_userdata( $uid ) : ( is_email( $email ) ? get_user_by( 'email', $email ) : null );
+		if ( $u ) {
+			$uid   = (int) $u->ID;
+			$email = strtolower( (string) $u->user_email );
+			$name  = (string) $u->display_name;
+		}
+		$key = cic_expo_person_key( $u ? $uid : 0, $email );
+		if ( ! is_email( $email ) || '' === trim( $name ) || isset( $out[ $key ] ) || isset( $on[ $key ] ) || isset( $on[ 'e:' . $email ] ) ) {
+			return;
+		}
+		$out[ $key ] = [
+			'key'     => $key,
+			'name'    => trim( $name ),
+			'email'   => $email,
+			'user_id' => $u ? $uid : 0,
+			'pool'    => $pool,
+			'org'     => $org,
+		];
+	};
+	$reps = (array) $wpdb->get_results( $wpdb->prepare( "SELECT r.user_id, r.name, r.email, g.org_id FROM {$t['reps']} r JOIN {$t['regs']} g ON g.id = r.reg_id WHERE g.expo_id = %d AND g.status = 'confirmed' ORDER BY r.id", $expo_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables
+	foreach ( $reps as $r ) {
+		$add( (int) $r['user_id'], (string) $r['name'], (string) $r['email'], 'rep', cic_expo_org_name( (int) $r['org_id'] ) );
+	}
+	foreach ( [
+		'alumni'  => 'Alum',
+		'faculty' => 'Faculty',
+	] as $kind => $label ) {
+		foreach ( cic_expo_attendee_ids( $expo_id, $kind ) as $uid ) {
+			$u = get_userdata( $uid );
+			if ( $u ) {
+				$add( $uid, (string) $u->display_name, (string) $u->user_email, $kind, $label );
+			}
+		}
+	}
+	$order = array_flip( [ 'rep', 'alumni', 'faculty' ] );
+	usort( $out, fn( $a, $b ) => [ $order[ $a['pool'] ], strtolower( $a['name'] ) ] <=> [ $order[ $b['pool'] ], strtolower( $b['name'] ) ] );
+	return $out;
+}
+
+/** What an invitation link signs: the answer, the person and when they were invited (inviting again voids old links). */
+function cic_expo_invite_data( int $id, string $do, string $invited ): string {
+	return 'expo-panel|' . $do . '|' . $id . '|' . $invited;
+}
+
+/** A Panelist's Accept or Decline link: the Expo page with ?panel=&do=&s= ('' when the page isn't there). */
+function cic_expo_invite_link( array $person, string $action ): string {
+	$url = cic_expo_page_url();
+	if ( '' === $url || ! in_array( $action, [ 'accept', 'decline' ], true ) ) {
+		return '';
+	}
+	return add_query_arg(
+		[
+			'panel' => (int) $person['id'],
+			'do'    => $action,
+			's'     => cic_sign( cic_expo_invite_data( (int) $person['id'], $action, (string) $person['invited'] ) ),
+		],
+		$url
+	);
+}
+
+/**
+ * The invitation a signed link is for, or null: the same answer for a wrong signature, a wrong answer, someone no
+ * longer on the Panel and a link voided by a later invitation. Each failure counts against this IP; once 30 have failed
+ * in an hour, every link is refused from it for the rest of the hour.
+ */
+function cic_expo_invite_check( int $id, string $do, string $sig ): ?array {
+	if ( cic_rate_spent( 'expo_panel_bad', 30 ) ) {
+		return null;
+	}
+	$p = $id > 0 && in_array( $do, [ 'accept', 'decline' ], true ) ? cic_expo_person_get( $id ) : null;
+	if ( $p && in_array( $p['role'], [ 'panelist', 'moderator' ], true ) && '' !== (string) $p['invited'] && cic_verify( cic_expo_invite_data( $id, $do, (string) $p['invited'] ), $sig ) ) {
+		return $p;
+	}
+	cic_rate_ok( 'expo_panel_bad', 30, HOUR_IN_SECONDS );
+	return null;
+}
+
+/** What every bad invitation link gets. */
+function cic_expo_invite_bad(): WP_Error {
+	return new WP_Error( 'cic_expo_panel_bad', 'That link isn’t valid any more. Write to Industry Relations for a new one.', [ 'status' => 403 ] );
+}
+
+/** What an invitee sees of their invitation: the item, the Expo, their name, the answer so far and the answer the link gives. */
+function cic_expo_invite_front( array $p, string $do ): array {
+	$item = cic_expo_item( $p['item_id'] );
+	$expo = $item ? cic_expo_get( $item['expo_id'] ) : null;
+	return [
+		'item'   => [
+			'title'  => (string) ( $item['title'] ?? '' ),
+			'format' => (string) ( $item['format'] ?? 'panel' ),
+		],
+		'expo'   => [
+			'title' => (string) ( $expo['title'] ?? '' ),
+			'start' => (int) ( $expo['start_ts'] ?? 0 ),
+			'end'   => (int) ( $expo['end_ts'] ?? 0 ),
+			'venue' => (string) ( $expo['venue'] ?? '' ),
+		],
+		'name'   => $p['name'],
+		'status' => $p['status'],
+		'do'     => $do,
+	];
+}
+
+/**
+ * Answer an invitation through its signed link (POST /expo/panel). A bad link is a 403 (cic_expo_invite_bad).
+ *
+ * @return array|WP_Error cic_expo_invite_front() after the answer.
+ */
+function cic_expo_invite_answer( int $id, string $do, string $sig ) {
+	$p = cic_expo_invite_check( $id, $do, $sig );
+	return $p ? cic_expo_invite_apply( $p, $do, true ) : cic_expo_invite_bad();
+}
+
+/**
+ * Accept or decline an invitation, under the Expo's lock, by cic_expo_invite_next(): a second answer it doesn't allow
+ * is a 409 (cic_expo_answered) with the answer so far in data.answer. Refused once the Expo is over (cic_expo_over) or
+ * the Panel is cancelled. $by_link: the invitation must still be the one the link was made for. Accepting links an
+ * account with the invitee's email; declining takes the moderator's role away and alerts staff
+ * (expo_alert_panel_declined), after the lock.
+ *
+ * @return array|WP_Error cic_expo_invite_front() after the answer.
+ */
+function cic_expo_invite_apply( array $p, string $do, bool $by_link = false ) {
+	$item = cic_expo_item( $p['item_id'] );
+	$expo = $item ? cic_expo_get( $item['expo_id'] ) : null;
+	if ( ! in_array( $do, [ 'accept', 'decline' ], true ) ) {
+		return new WP_Error( 'cic_expo_invalid', 'Accept or decline.', [ 'status' => 400 ] );
+	}
+	if ( ! $item || ! $expo ) {
+		return new WP_Error( 'cic_expo_none', 'No such invitation.', [ 'status' => 404 ] );
+	}
+	if ( cic_expo_is_over( $expo ) ) {
+		return new WP_Error( 'cic_expo_over', 'This Expo is over, so the invitation can’t be answered any more.', [ 'status' => 409 ] );
+	}
+	if ( 'cancelled' === $item['status'] ) {
+		return new WP_Error( 'cic_expo_item_cancelled', 'This Panel is cancelled.', [ 'status' => 409 ] );
+	}
+	$res = cic_expo_locked(
+		$expo['id'],
+		function () use ( $p, $do, $by_link ) {
+			global $wpdb;
+			$cur = cic_expo_person_get( $p['id'] );
+			if ( ! $cur || ! in_array( $cur['role'], [ 'panelist', 'moderator' ], true ) || ( $by_link && $cur['invited'] !== $p['invited'] ) ) {
+				return $by_link ? cic_expo_invite_bad() : new WP_Error( 'cic_expo_none', 'No such invitation.', [ 'status' => 404 ] );
+			}
+			$next = cic_expo_invite_next( $cur['status'], $do );
+			if ( null === $next ) {
+				return new WP_Error(
+					'cic_expo_answered',
+					'accepted' === $cur['status'] ? 'You’ve already accepted this invitation.' : 'You’ve already declined this invitation.',
+					[
+						'status' => 409,
+						'answer' => $cur['status'],
+					]
+				);
+			}
+			$row = [
+				'status'   => $next,
+				'answered' => current_time( 'mysql', true ),
+			];
+			if ( 'declined' === $next && 'moderator' === $cur['role'] ) {
+				$row['role'] = 'panelist';
+			}
+			if ( 'accepted' === $next && ! $cur['user_id'] && is_email( $cur['email'] ) ) {
+				$u = get_user_by( 'email', $cur['email'] );
+				if ( $u ) {
+					$row['user_id'] = (int) $u->ID;
+				}
+			}
+			$wpdb->update( cic_expo_tables()['people'], $row, [ 'id' => $cur['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+			return cic_expo_person_get( $cur['id'] );
+		}
+	);
+	if ( is_wp_error( $res ) ) {
+		return $res;
+	}
+	if ( 'declined' === $res['status'] ) {
+		cic_email(
+			'expo_alert_panel_declined',
+			cic_notify_to( 'expo' ),
+			[
+				'name'      => $res['name'],
+				'title'     => $item['title'],
+				'expo'      => trim( (string) $expo['title'] ),
+				'admin_url' => function_exists( 'cic_expo_item_admin_url' ) ? cic_expo_item_admin_url( $expo['id'], $item['id'] ) : admin_url(),
+			]
+		);
+	}
+	return cic_expo_invite_front( $res, $do );
+}
+
+/**
+ * The invitation with this id when a signed-in person may answer it from their account (POST /expo/panel/mine): it's
+ * theirs by their account, or by its email on a row with no account. Null otherwise.
+ */
+function cic_expo_invite_mine( int $uid, int $id ): ?array {
+	$u = $uid ? get_userdata( $uid ) : null;
+	$p = $u && $id > 0 ? cic_expo_person_get( $id ) : null;
+	if ( ! $p || ! in_array( $p['role'], [ 'panelist', 'moderator' ], true ) ) {
+		return null;
+	}
+	$mine = $p['user_id'] ? $p['user_id'] === $uid : '' !== $p['email'] && strtolower( (string) $u->user_email ) === $p['email'];
+	return $mine ? $p : null;
+}
+
+/** The placeholders of an invitation or its reminder. */
+function cic_expo_invite_vars( array $p, array $item, array $expo ): array {
+	$u     = $p['user_id'] ? get_userdata( $p['user_id'] ) : null;
+	$first = $u ? ( trim( (string) get_user_meta( $u->ID, 'first_name', true ) ) ?: (string) $u->display_name ) : (string) strtok( trim( $p['name'] ), ' ' );
+	return [
+		'accept_url'  => cic_expo_invite_link( $p, 'accept' ),
+		'decline_url' => cic_expo_invite_link( $p, 'decline' ),
+		'title'       => $item['title'],
+	] + cic_expo_attend_vars( $expo, $first, cic_expo_page_url() );
+}
+
+/**
+ * Email a Panelist their invitation (expo_panel_invite) or its reminder (expo_panel_reminder, through the queue), with
+ * Accept and Decline links. False when there's nothing to send: not an invitation waiting for an answer, a cancelled
+ * Panel, or no Expo page to link to.
+ */
+function cic_expo_invite_send( int $person_id, bool $reminder = false ): bool {
+	$p    = cic_expo_person_get( $person_id );
+	$item = $p ? cic_expo_item( $p['item_id'] ) : null;
+	$expo = $item ? cic_expo_get( $item['expo_id'] ) : null;
+	if ( ! $expo || 'cancelled' === $item['status'] || 'invited' !== $p['status'] || ! in_array( $p['role'], [ 'panelist', 'moderator' ], true ) || '' === cic_expo_page_url() ) {
+		return false;
+	}
+	$u  = $p['user_id'] ? get_userdata( $p['user_id'] ) : null;
+	$to = $u ? (string) $u->user_email : $p['email'];
+	if ( ! is_email( $to ) ) {
+		return false;
+	}
+	$vars = cic_expo_invite_vars( $p, $item, $expo );
+	if ( $reminder ) {
+		cic_email_queue( 'expo_panel_reminder', $to, $vars ); // queued: it says nothing back
+		return true;
+	}
+	return (bool) cic_email( 'expo_panel_invite', $to, $vars );
+}
+
+/**
+ * Invite again (staff's Send again): a waiting or declined invitation is marked invited now, which voids its old links,
+ * and its reminder is due again; then the invitation is sent. False when it can't be.
+ */
+function cic_expo_invite_resend( int $person_id ): bool {
+	$p    = cic_expo_person_get( $person_id );
+	$item = $p ? cic_expo_item( $p['item_id'] ) : null;
+	if ( ! $item || 'cancelled' === $item['status'] ) {
+		return false;
+	}
+	$ok = cic_expo_locked(
+		$item['expo_id'],
+		function () use ( $person_id ) {
+			global $wpdb;
+			$cur = cic_expo_person_get( $person_id );
+			if ( ! $cur || ! in_array( $cur['role'], [ 'panelist', 'moderator' ], true ) || ! in_array( $cur['status'], [ 'invited', 'declined' ], true ) ) {
+				return false;
+			}
+			$now = current_time( 'mysql', true );
+			if ( $now <= (string) $cur['invited'] ) { // the same second: the links must still change
+				$now = gmdate( 'Y-m-d H:i:s', (int) strtotime( $cur['invited'] . ' UTC' ) + 1 );
+			}
+			$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+				cic_expo_tables()['people'],
+				[
+					'status'   => 'invited',
+					'invited'  => $now,
+					'answered' => null,
+					'reminded' => 0,
+				],
+				[ 'id' => $person_id ]
+			);
+			return true;
+		}
+	);
+	return true === $ok && cic_expo_invite_send( $person_id );
+}
+
+/**
+ * The daily reminders: each invitation still waiting CIC_EXPO_INVITE_REMIND_DAYS days after it was sent, on a
+ * published Panel of an Expo that isn't over, is reminded once, with the same links. Each row is claimed first, so two
+ * runs at once remind it once.
+ */
+function cic_expo_invite_remind(): int {
+	global $wpdb;
+	$t    = cic_expo_tables();
+	$cut  = gmdate( 'Y-m-d H:i:s', time() - CIC_EXPO_INVITE_REMIND_DAYS * DAY_IN_SECONDS );
+	$ids  = (array) $wpdb->get_col( $wpdb->prepare( "SELECT p.id FROM {$t['people']} p JOIN {$t['items']} i ON i.id = p.item_id JOIN {$t['expos']} e ON e.id = i.expo_id WHERE p.role IN ( 'panelist', 'moderator' ) AND p.status = 'invited' AND p.reminded = 0 AND p.invited IS NOT NULL AND p.invited <= %s AND i.status = 'published' AND e.status = 'published' AND e.end_ts >= %d ORDER BY p.id", $cut, time() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables
+	$sent = 0;
+	foreach ( array_map( 'intval', $ids ) as $id ) {
+		$claimed = $wpdb->query( $wpdb->prepare( "UPDATE {$t['people']} SET reminded = 1 WHERE id = %d AND reminded = 0 AND status = 'invited'", $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
+		if ( 1 !== (int) $claimed ) {
+			continue;
+		}
+		if ( cic_expo_invite_send( $id, true ) ) {
+			++$sent;
+		} else { // nothing went (no Expo page to link to): try again tomorrow
+			$wpdb->update( $t['people'], [ 'reminded' => 0 ], [ 'id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+		}
+	}
+	return $sent;
+}
+
+/** The Expo's daily task, at 9:00 am Chicago: the Panel invitation reminders. */
+function cic_expo_daily(): void {
+	cic_expo_invite_remind();
+}
+add_action( 'cic_expo_daily', 'cic_expo_daily' );
+
+add_action(
+	'init',
+	function () {
+		if ( ! wp_next_scheduled( 'cic_expo_daily' ) ) {
+			// 9:00 am Central tomorrow (or today if still before 9)
+			$d = new DateTime( 'today 09:00', new DateTimeZone( 'America/Chicago' ) );
+			if ( $d->getTimestamp() <= time() ) {
+				$d->modify( '+1 day' );
+			}
+			wp_schedule_event( $d->getTimestamp(), 'daily', 'cic_expo_daily' );
+		}
+	}
+);

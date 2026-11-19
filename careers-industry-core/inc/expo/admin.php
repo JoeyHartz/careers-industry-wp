@@ -743,6 +743,10 @@ function cic_expo_admin_actions() {
 			$res = cic_expo_do_person_remove( $expo, $id, absint( $in['person'] ?? 0 ) );
 			$to  = cic_expo_item_admin_url( $expo, $id );
 			break;
+		case 'person_resend':
+			$res = cic_expo_do_person_resend( $expo, $id, absint( $in['person'] ?? 0 ) );
+			$to  = cic_expo_item_admin_url( $expo, $id );
+			break;
 		case 'person_moderator':
 			$res = cic_expo_do_person_moderator( $expo, $id, absint( $in['person'] ?? 0 ) );
 			$to  = cic_expo_item_admin_url( $expo, $id );
@@ -1155,20 +1159,52 @@ function cic_expo_do_person_add( int $expo_id, int $item_id, array $in ): array 
 		return [ false, CIC_EXPO_OVER ];
 	}
 	$panel = 'panel' === $it['format'];
-	$res   = cic_expo_person_add(
+	if ( $panel ) { // a Panelist comes from the Panel pool, never a typed address
+		$key  = (string) ( $in['key'] ?? '' );
+		$pick = current( array_filter( cic_expo_panel_pool( $expo_id, $item_id ), fn( $x ) => $x['key'] === $key ) );
+		if ( ! $pick ) {
+			return [ false, 'Choose someone from the list.' ];
+		}
+		$in = [
+			'user_id' => $pick['user_id'],
+			'email'   => $pick['email'],
+			'name'    => $pick['name'],
+			'pool'    => $pick['pool'],
+		];
+	}
+	$res = cic_expo_person_add(
 		$item_id,
 		[
-			'role'  => $panel ? 'panelist' : 'presenter',
-			'email' => (string) ( $in['email'] ?? '' ),
-			'name'  => (string) ( $in['name'] ?? '' ),
-			'pool'  => (string) ( $in['pool'] ?? '' ),
+			'role'    => $panel ? 'panelist' : 'presenter',
+			'user_id' => absint( $in['user_id'] ?? 0 ),
+			'email'   => (string) ( $in['email'] ?? '' ),
+			'name'    => (string) ( $in['name'] ?? '' ),
+			'pool'    => (string) ( $in['pool'] ?? '' ),
 		]
 	);
 	if ( is_wp_error( $res ) ) {
 		return [ false, cic_expo_error_text( $res ) ];
 	}
 	$p = cic_expo_person_get( (int) $res );
-	return [ true, $panel ? 'Invited ' . $p['name'] . ' to be a Panelist. They’re shown once they accept.' : 'Added ' . $p['name'] . ' as a presenter.' ];
+	if ( ! $panel ) {
+		return [ true, 'Added ' . $p['name'] . ' as a presenter.' ];
+	}
+	return [ true, 'Invited ' . $p['name'] . ' to be a Panelist. They’re shown once they accept.' . ( '' === cic_expo_page_url() ? ' No invitation was emailed: the Expo page isn’t published. Use Send again once it is.' : '' ) ];
+}
+
+/** Send a Panelist's invitation again, with new links (the old ones stop working). Returns [ ok, message ]. */
+function cic_expo_do_person_resend( int $expo_id, int $item_id, int $person_id ): array {
+	$p = cic_expo_person_get( $person_id );
+	if ( ! cic_expo_item_of( $expo_id, $item_id ) || ! $p || $p['item_id'] !== $item_id ) {
+		return [ false, 'That Panelist wasn’t found.' ];
+	}
+	if ( cic_expo_is_over( (array) cic_expo_get( $expo_id ) ) ) {
+		return [ false, CIC_EXPO_OVER ];
+	}
+	if ( ! cic_expo_invite_resend( $person_id ) ) {
+		return [ false, 'The invitation couldn’t be sent again. Only an invitation that’s waiting or declined can be, and the Expo page must be published.' ];
+	}
+	return [ true, 'Sent the invitation to ' . $p['name'] . ' again. The links in earlier emails no longer work.' ];
 }
 
 /** Take a person off a Program Item. Returns [ ok, message ]. */
@@ -1373,7 +1409,7 @@ function cic_expo_admin_item( array $e, array $it ) {
 	echo '<h4>' . ( $panel ? 'Panelists' : 'Presenters' ) . '</h4>';
 	echo '<table class="widefat striped" id="expo-people" style="max-width:960px"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>';
 	foreach ( $people as $p ) {
-		echo '<tr data-person="' . (int) $p['id'] . '"><td>' . esc_html( $p['name'] ) . '</td><td>' . esc_html( $p['email'] ) . '</td><td>' . esc_html( cic_expo_person_role_label( $p['role'] ) ) . '</td><td>' . esc_html( ucfirst( $p['status'] ) ) . '</td><td>';
+		echo '<tr data-person="' . (int) $p['id'] . '"><td>' . esc_html( $p['name'] ) . '</td><td>' . esc_html( $p['email'] ) . '</td><td>' . esc_html( cic_expo_person_role_label( $p['role'] ) ) . '</td><td>' . esc_html( ucfirst( $p['status'] ) ) . ( $panel && 'invited' === $p['status'] && $p['invited'] ? '<br><span class="description">Sent ' . esc_html( wp_date( 'M j', (int) strtotime( $p['invited'] . ' UTC' ), cic_ev_tz() ) ) . ( $p['reminded'] ? ', reminded' : '' ) . '</span>' : '' ) . '</td><td>';
 		if ( ! $fixed ) {
 			if ( $panel ) {
 				cic_expo_form(
@@ -1386,6 +1422,18 @@ function cic_expo_admin_item( array $e, array $it ) {
 					'cic-inline'
 				);
 				echo '<button class="button">' . ( 'moderator' === $p['role'] ? 'Not the moderator' : 'Make moderator' ) . '<span class="screen-reader-text"> ' . esc_html( $p['name'] ) . '</span></button></form> ';
+				if ( in_array( $p['status'], [ 'invited', 'declined' ], true ) ) {
+					cic_expo_form(
+						'person_resend',
+						$e['id'],
+						[
+							'id'     => $it['id'],
+							'person' => $p['id'],
+						],
+						'cic-inline'
+					);
+					echo '<button class="button">Send again<span class="screen-reader-text"> ' . esc_html( $p['name'] ) . '</span></button></form> ';
+				}
 			}
 			cic_expo_form(
 				'person_remove',
@@ -1408,13 +1456,40 @@ function cic_expo_admin_item( array $e, array $it ) {
 		echo '</div>';
 		return;
 	}
+	if ( $panel ) {
+		cic_expo_admin_panel_invite( $e, $it );
+		echo '</div>';
+		return;
+	}
 	cic_expo_form( 'person_add', $e['id'], [ 'id' => $it['id'] ], '', 'expo-person-add' );
 	echo '<p style="margin-top:12px"><label for="expo-person-email">Email</label> <input type="email" id="expo-person-email" name="email" class="regular-text" maxlength="190"> <label for="expo-person-name">Name</label> <input type="text" id="expo-person-name" name="name" maxlength="190">';
-	if ( $panel ) {
-		echo ' <label for="expo-person-pool">From</label> <select id="expo-person-pool" name="pool"><option value="rep">Representatives of Exhibitors</option><option value="alumni">Alumni Expo Attendees</option><option value="faculty">Faculty Expo Attendees</option></select>';
+	echo ' <button class="button button-primary">Add presenter</button></p>';
+	echo '<p class="description">An email with an account (a partner, alum or faculty member) is linked to it, and the name comes from the account; for someone without one, give their name.</p></form></div>';
+}
+
+/** Invite a Panelist: a choice from the Panel pool, grouped by where they come from. */
+function cic_expo_admin_panel_invite( array $e, array $it ) {
+	$pool = cic_expo_panel_pool( $e['id'], $it['id'] );
+	echo '<h4>Invite a Panelist</h4>';
+	if ( ! $pool ) {
+		echo '<p class="description" id="expo-panel-none">No one to invite yet. Panelists come from the Representatives of confirmed Exhibitors and the alumni and faculty Expo Attendees.</p>';
+		return;
 	}
-	echo ' <button class="button button-primary">' . ( $panel ? 'Invite Panelist' : 'Add presenter' ) . '</button></p>';
-	echo '<p class="description">' . ( $panel ? 'They get an invitation to accept or decline, and are shown on the Panel once they accept.' : 'An email with an account (a partner, alum or faculty member) is linked to it, and the name comes from the account; for someone without one, give their name.' ) . '</p></form></div>';
+	cic_expo_form( 'person_add', $e['id'], [ 'id' => $it['id'] ], '', 'expo-person-add' );
+	echo '<p><label for="expo-panel-pick">Who</label> <select id="expo-panel-pick" name="key"><option value="">Choose someone</option>';
+	foreach ( [ 'rep', 'alumni', 'faculty' ] as $g ) {
+		$in = array_filter( $pool, fn( $x ) => $x['pool'] === $g );
+		if ( ! $in ) {
+			continue;
+		}
+		echo '<optgroup label="' . esc_attr( cic_expo_pool_label( $g ) ) . '">';
+		foreach ( $in as $x ) {
+			echo '<option value="' . esc_attr( $x['key'] ) . '">' . esc_html( $x['name'] . ( 'rep' === $g ? ' (' . $x['org'] . ')' : '' ) . ' · ' . $x['email'] ) . '</option>';
+		}
+		echo '</optgroup>';
+	}
+	echo '</select> <button class="button button-primary">Invite Panelist</button></p>';
+	echo '<p class="description">From the Representatives of confirmed Exhibitors and the alumni and faculty Expo Attendees. They get an email with links to accept or decline, a reminder after 5 days if they haven’t answered, and are shown on the Panel once they accept.</p></form>';
 }
 
 /** The Sponsorship Packages table: each row its own form, then a row to add one. */
