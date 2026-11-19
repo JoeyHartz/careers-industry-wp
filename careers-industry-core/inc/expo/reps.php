@@ -1,7 +1,141 @@
 <?php
 /**
- * Illinois Design Expo: Representatives (filled in by a later task).
+ * Illinois Design Expo: Representatives. A Representative is a named person staffing the table; they may have no account,
+ * so each carries a token and gets a link of their own (spec point 23) that shows their table and the Expo's details.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+/**
+ * The Representative whose link this is, or null for a wrong token or one that isn't there. Compared with hash_equals().
+ *
+ * @return array|null id, reg_id, user_id, name, email, token.
+ */
+function cic_expo_rep_by_token( int $rep_id, string $token ): ?array {
+	global $wpdb;
+	if ( $rep_id < 1 || '' === $token ) {
+		return null;
+	}
+	$t   = cic_expo_tables()['reps'];
+	$row = $wpdb->get_row( $wpdb->prepare( "SELECT id, reg_id, user_id, name, email, token FROM $t WHERE id = %d", $rep_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
+	if ( ! $row || '' === (string) $row['token'] || ! hash_equals( (string) $row['token'], $token ) ) {
+		return null;
+	}
+	return [
+		'id'      => (int) $row['id'],
+		'reg_id'  => (int) $row['reg_id'],
+		'user_id' => (int) $row['user_id'],
+		'name'    => (string) $row['name'],
+		'email'   => (string) $row['email'],
+		'token'   => (string) $row['token'],
+	];
+}
+
+/** A Representative's own link: the Expo page with their id and token ('' when the page isn't there). */
+function cic_expo_rep_link( array $rep ): string {
+	$url = cic_expo_page_url();
+	return '' === $url ? '' : $url . '?rep=' . (int) $rep['id'] . '&t=' . $rep['token'];
+}
+
+/** What a Representative's link shows: their name, the organization, the table, the Expo's details and the registration's status. Nothing else. */
+function cic_expo_rep_front( array $rep ): ?array {
+	$reg = cic_expo_reg_get( $rep['reg_id'] );
+	if ( ! $reg || ! in_array( $reg['status'], [ 'confirmed', 'withdraw_req' ], true ) ) {
+		return null;
+	}
+	$expo = cic_expo_get( $reg['expo_id'] );
+	if ( ! $expo ) {
+		return null;
+	}
+	return [
+		'name'   => $rep['name'],
+		'org'    => cic_expo_org_name( $reg['org_id'] ),
+		'table'  => (string) $reg['tbl'],
+		'expo'   => [
+			'title'   => $expo['title'],
+			'start'   => $expo['start_ts'],
+			'end'     => $expo['end_ts'],
+			'venue'   => $expo['venue'],
+			'address' => $expo['address'],
+		],
+		'status' => $reg['status'],
+	];
+}
+
+/**
+ * Email each Representative of a confirmed Table Registration their link (expo_rep_confirmed), once: those already sent it
+ * (the `sent` column) are skipped, so a Representative added by a later save gets it then. Representatives without
+ * accounts are included; the "create an account" line is only for an address no account uses.
+ */
+function cic_expo_reps_mail( array $reg ): void {
+	global $wpdb;
+	if ( 'confirmed' !== ( $reg['status'] ?? '' ) ) {
+		return;
+	}
+	$ctx = cic_expo_mail_context( $reg );
+	if ( ! $ctx ) {
+		return;
+	}
+	[ $expo, $org_name ] = $ctx;
+	$t                   = cic_expo_tables()['reps'];
+	$rows                = (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, name, email, token FROM $t WHERE reg_id = %d AND sent = 0 ORDER BY id", (int) $reg['id'] ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
+	foreach ( $rows as $r ) {
+		if ( ! is_email( $r['email'] ) ) {
+			continue;
+		}
+		$rep   = [
+			'id'    => (int) $r['id'],
+			'token' => (string) $r['token'],
+		];
+		$first = trim( (string) strtok( trim( (string) $r['name'] ), ' ' ) );
+		$has   = (bool) get_user_by( 'email', $r['email'] );
+		$vars  = cic_expo_mail_vars( $reg, $expo, $org_name, $first, cic_expo_page_url() ) + [
+			'rep_url'      => cic_expo_rep_link( $rep ),
+			'account_line' => $has ? '' : 'Want to see more of the Expo? You can create an account with this email address.',
+			'join_url'     => $has ? '' : cic_join_url(),
+		];
+		$wpdb->update( $t, [ 'sent' => 1 ], [ 'id' => $rep['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+		cic_email( 'expo_rep_confirmed', $r['email'], $vars );
+	}
+}
+
+add_action(
+	'rest_api_init',
+	function () {
+		register_rest_route(
+			'ci/v1',
+			'/expo/rep',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => '__return_true', // the token is the key
+				'args'                => [
+					'rep' => [ 'sanitize_callback' => 'absint' ],
+					't'   => [ 'sanitize_callback' => 'sanitize_text_field' ],
+				],
+				'callback'            => function ( WP_REST_Request $q ) {
+					$rep  = cic_expo_rep_by_token( (int) $q->get_param( 'rep' ), (string) $q->get_param( 't' ) );
+					$data = $rep ? cic_expo_rep_front( $rep ) : null;
+					if ( ! $data ) {
+						if ( ! cic_rate_ok( 'expo_rep_bad', 30, HOUR_IN_SECONDS ) ) {
+							return new WP_Error( 'cic_expo_slow', 'Too many tries. Try again later.', [ 'status' => 429 ] );
+						}
+						return new WP_Error( 'cic_expo_rep_bad', 'That link isn’t valid any more. Ask your organization for a new one.', [ 'status' => 403 ] );
+					}
+					return cic_expo_private( $data );
+				},
+			]
+		);
+	}
+);
+
+/* A Representative's link carries a token: never cache the Expo page that holds it. */
+add_action(
+	'template_redirect',
+	function () {
+		if ( isset( $_GET['rep'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides caching
+			nocache_headers();
+		}
+	},
+	1
+);

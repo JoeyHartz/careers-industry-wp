@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const CIC_EXPO_DB = 2; // bump when a table changes
+const CIC_EXPO_DB = 3; // bump when a table changes
 
 function cic_expo_tables() {
 	global $wpdb;
@@ -86,6 +86,7 @@ function cic_expo_install_tables() {
 		name varchar(190) NOT NULL DEFAULT '',
 		email varchar(190) NOT NULL DEFAULT '',
 		token char(32) NOT NULL DEFAULT '',
+		sent tinyint(1) NOT NULL DEFAULT 0,
 		PRIMARY KEY  (id),
 		KEY reg_id (reg_id),
 		KEY email (email)

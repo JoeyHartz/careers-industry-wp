@@ -81,6 +81,32 @@ cic_email_def(
 	)
 );
 cic_email_def(
+	'expo_rep_confirmed',
+	[
+		'group'   => 'Illinois Design Expo',
+		'label'   => 'Table confirmed (to each Representative)',
+		'to'      => 'Each Representative of the table, with or without an account',
+		'subject' => 'Illinois Design Expo: your table at {expo}',
+		'body'    => "# Your table is confirmed.\n\nHi {first}, you’re down as a Representative for {org} at {expo}. Your own link shows your table and the Expo’s details. Keep it handy: anyone who has it can open it.\n\n[See your table]({rep_url})\n\n{account_line}\n\n[Create an account]({join_url})",
+		'vars'    => [
+			'first'        => 'Their first name',
+			'org'          => 'The Exhibitor’s name',
+			'expo'         => 'The Expo’s name and date',
+			'rep_url'      => 'Their own link to their table',
+			'account_line' => 'An invitation to create an account, or nothing when their email already has one',
+			'join_url'     => 'The Create an Account page, or nothing when their email already has an account',
+		],
+		'sample'  => [
+			'first'        => 'Pat',
+			'org'          => 'Acme Design Co.',
+			'expo'         => 'Illinois Design Expo · Thu, Apr 23',
+			'rep_url'      => 'https://example.com/events/illinois-design-expo/?rep=1&t=0123456789abcdef0123456789abcdef',
+			'account_line' => 'Want to see more of the Expo? You can create an account with this email address.',
+			'join_url'     => 'https://example.com/join/',
+		],
+	]
+);
+cic_email_def(
 	'expo_reg_declined',
 	cic_expo_mail_def(
 		'Table Registration declined',

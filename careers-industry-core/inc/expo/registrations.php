@@ -373,6 +373,7 @@ function cic_expo_reg_update( int $rid, int $uid, array $in ) {
 	);
 	if ( ! is_wp_error( $out ) ) {
 		cic_log( 'expo_reg_update', $uid, cic_expo_org_name( $out['org_id'] ) );
+		cic_expo_reps_mail( $out ); // a Representative added while confirmed gets their link now
 	}
 	return $out;
 }
@@ -431,6 +432,7 @@ function cic_expo_reg_act( int $rid, string $action, bool $staff, string $note =
 	switch ( $action ) {
 		case 'confirm':
 			cic_expo_mail( 'expo_reg_confirmed', $out );
+			cic_expo_reps_mail( $out );
 			break;
 		case 'decline':
 			cic_expo_mail( 'expo_reg_declined', $out, $why );

@@ -2,7 +2,7 @@
 // (POST /expo/attend) and get a confirmation with the Expo day's calendar file; they can cancel; after the sign-up
 // deadline only staff can add them. Serial: later tests rely on the sign-ups earlier ones make.
 const { test, expect } = require('@playwright/test');
-const { login, waitForMail, clearMail, mail, runCron } = require('../helpers');
+const { login, waitForMail, clearMail, mail, runCron, linkIn } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -466,4 +466,83 @@ test('adding an Expo Attendee to a draft Expo says to publish it first', async (
   await page.fill('#expo-attend-email', 'student2@illinois.edu');
   await submit(page, page.locator('#expo-attend-add button'));
   await expect(page.locator('.notice-error')).toContainText('Publish the Expo before adding Expo Attendees.');
+});
+
+// ---- Representatives get a link to their table ----
+
+test.describe('Representative links', () => {
+  let rid = 0;
+  let link = '';
+
+  test.beforeAll(async ({ request }) => {
+    await clearMail(request);
+    await seed(request);
+  });
+
+  test('confirming mails a Representative with no account a link to their table', async ({ browser, request }) => {
+    const p = await signedIn(browser, 'employer4');
+    const r = await api(p, 'POST', 'expo/registration', {
+      package_id: PK.table,
+      looking: 'UX interns',
+      reps: [{ name: 'Nora Nobody', email: 'nora.nobody@rep-e2e.example' }],
+    });
+    expect(r.status).toBe(201);
+    rid = r.body.reg.id;
+    expect((await mail(request)).filter((x) => x.to.includes('nora.nobody@'))).toEqual([]); // nothing before it is confirmed
+    expect((await request.post(E2E + 'expo-act?rid=' + rid + '&action=confirm')).ok()).toBeTruthy();
+    const m = await waitForMail(request, (x) => /^Illinois Design Expo: your table at /.test(x.subject) && x.to.includes('nora.nobody@'));
+    link = linkIn(m, /[?&]rep=\d+&t=\w{32}$/);
+    expect(m.message).toMatch(/create an account/i);
+    expect(linkIn(m, /\/join\//)).toBeTruthy();
+    expect(link).toMatch(/\/illinois-design-expo\/\?rep=\d+&t=[A-Za-z0-9]{32}$/);
+  });
+
+  test('the link shows their table and the Expo, and nothing about people', async ({ request }) => {
+    expect((await request.post(E2E + 'expo-table?rid=' + rid + '&tbl=B7')).ok()).toBeTruthy();
+    const r = await request.get(REST + 'expo/rep?' + link.split('?')[1]);
+    expect(r.status()).toBe(200);
+    expect(r.headers()['cache-control']).toContain('no-store');
+    const b = await r.json();
+    expect(b).toMatchObject({ name: 'Nora Nobody', org: 'Beta Co', status: 'confirmed', table: 'B7' });
+    expect(Object.keys(b).sort()).toEqual(['expo', 'name', 'org', 'status', 'table']);
+    expect(Object.keys(b.expo).sort()).toEqual(['address', 'end', 'start', 'title', 'venue']);
+    for (const k of ['email', 'reps', 'students', 'token']) expect(JSON.stringify(b)).not.toContain('"' + k + '"');
+    // the Expo page itself is never cached when it carries ?rep=
+    const pg = await request.get(link);
+    expect(pg.headers()['cache-control'] || '').toMatch(/no-cache|no-store/);
+  });
+
+  test('a changed token, a missing token and someone else’s id get 403', async ({ request }) => {
+    const q = link.split('?')[1];
+    const t = q.match(/t=(\w+)/)[1];
+    const bad = t.slice(0, -1) + (t.endsWith('a') ? 'b' : 'a');
+    for (const u of [q.replace(t, bad), q.replace(/&t=\w+/, ''), 'rep=999999&t=' + t]) {
+      const r = await request.get(REST + 'expo/rep?' + u);
+      expect(r.status()).toBe(403);
+      expect((await r.json()).code).toBe('cic_expo_rep_bad');
+    }
+  });
+
+  test('a Representative added while confirmed is mailed once; the others are not mailed again', async ({ browser, request }) => {
+    await clearMail(request);
+    const p = await signedIn(browser, 'employer4');
+    const r = await api(p, 'PATCH', 'expo/registration', {
+      reps: [
+        { name: 'Nora Nobody', email: 'nora.nobody@rep-e2e.example' },
+        { name: 'Newt Newcomer', email: 'newt@rep-e2e.example' },
+      ],
+    });
+    expect(r.status).toBeLessThan(300);
+    await waitForMail(request, (x) => /^Illinois Design Expo: your table at /.test(x.subject) && x.to.includes('newt@'));
+    expect((await mail(request)).filter((x) => /your table at/.test(x.subject) && x.to.includes('nora.nobody@'))).toEqual([]);
+  });
+
+  test('after a withdrawal is approved the link gets 403', async ({ browser, request }) => {
+    const p = await signedIn(browser, 'employer4');
+    expect((await api(p, 'POST', 'expo/registration/withdraw')).status).toBeLessThan(300);
+    expect((await request.get(REST + 'expo/rep?' + link.split('?')[1])).status()).toBe(200); // a request to withdraw: still theirs
+    expect((await request.post(E2E + 'expo-act?rid=' + rid + '&action=approve_withdraw')).ok()).toBeTruthy();
+    const r = await request.get(REST + 'expo/rep?' + link.split('?')[1]);
+    expect(r.status()).toBe(403);
+  });
 });
