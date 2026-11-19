@@ -241,6 +241,8 @@ function ci_front_data() {
 		$data['rev']      = $rev['slug'];
 		$data['revEvent'] = $rev;
 	}
+	// the Illinois Design Expo's public details (no people but its Exhibitors): any page may show the date feature
+	$data['expo'] = function_exists( 'cic_expo_front' ) ? cic_expo_front() : null;
 	if ( is_singular() && ! is_front_page() ) {
 		$p            = get_queried_object();
 		$data['page'] = [

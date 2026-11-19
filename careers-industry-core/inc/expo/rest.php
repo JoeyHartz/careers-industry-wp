@@ -81,17 +81,22 @@ add_action(
 					$mine  = in_array( $can, [ '', 'closed' ], true ); // an active partner with an organization: they may see its registration
 					$reg   = $mine ? cic_expo_reg_for_org( $expo['id'], $oid ) : null;
 					$table = current_user_can( 'manage_options' ) || ( $reg && 'confirmed' === $reg['status'] );
-					return cic_expo_private(
-						[
-							'can'            => $can,
-							'org'            => $mine ? [
-								'id'   => $oid,
-								'name' => cic_expo_org_name( $oid ),
-							] : null,
-							'reg'            => $reg ? cic_expo_reg_front( $reg ) : null,
-							'tables_visible' => $table,
-						]
-					);
+					$out   = [
+						'can'            => $can,
+						// the caller's own organization only: its website and logo prefill the form before the first save
+						'org'            => $mine ? [
+							'id'      => $oid,
+							'name'    => cic_expo_org_name( $oid ),
+							'website' => (string) get_post_meta( $oid, 'cic_org_site', true ),
+							'logo'    => cic_expo_org_logo( $oid ),
+						] : null,
+						'reg'            => $reg ? cic_expo_reg_front( $reg ) : null,
+						'tables_visible' => $table,
+					];
+					if ( $table ) { // the Exhibitors' table labels, for people taking part (never in the public data): org name => label
+						$out['tables'] = (object) array_column( cic_expo_exhibitors( $expo['id'], true ), 'tbl', 'org' );
+					}
+					return cic_expo_private( $out );
 				},
 			]
 		);

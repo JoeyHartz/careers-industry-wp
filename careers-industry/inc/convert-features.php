@@ -170,6 +170,10 @@ function ci_feature_list() {
 		[ 'community.partners', 'Community partner logos', 'Community partners from Careers & Industry content.' ],
 		[ 'alumni.now', 'Alumni cards', 'Alumni from Careers & Industry content.' ],
 		[ 'alumni.events', 'Alumni events', 'Upcoming events for alumni.' ],
+		[ 'expo.when', 'Expo date and countdown', 'The next Expo’s date, hours, venue and a countdown to it.' ],
+		[ 'expo.packages', 'Sponsorship packages', 'The Expo’s packages, with prices, benefits and what’s left.' ],
+		[ 'expo.register', 'Table registration', 'Partners register a table and see their registration.' ],
+		[ 'expo.exhibitors', 'Exhibitors', 'The organizations with a confirmed table.' ],
 	];
 	foreach ( CI_EVENT_VIEWS as $v => $name ) {
 		$f[] = [ $v . '.next', 'Next event: ' . $name, 'The next ' . strtolower( $name ) . ' date.' ];

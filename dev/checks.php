@@ -290,7 +290,7 @@ preg_match_all( "/SECTION\\('([a-z-]+)\\./", $site_js, $sm );
 check( 'site.js holds only the text section', array_unique( $sm[1] ) === [ 'any' ] );
 preg_match( '/const CI_SECTION_FILES = \[(.*?)\n\];/s', (string) file_get_contents( "$theme/sections.php" ), $fm );
 preg_match_all( "/'([a-z-]+)'\s*=>\s*\[([^\]]*)\]/", $fm[1] ?? '', $files, PREG_SET_ORDER );
-$sec_ok = count( $files ) === 16;
+$sec_ok = count( $files ) === 17;
 foreach ( $files as $f ) {
 	$js = (string) @file_get_contents( "$ROOT/careers-industry/assets/js/sections/{$f[1]}.js" );
 	preg_match_all( "/SECTION\\('([a-z-]+)\\./", $js, $im );

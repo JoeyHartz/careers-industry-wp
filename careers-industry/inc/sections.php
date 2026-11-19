@@ -29,6 +29,9 @@ const CI_EVENT_VIEWS  = [
 	'field-trips' => 'Field trips',
 ];
 
+/** Sections offered only as features (placed by editors), never part of a page's default sections. */
+const CI_FEATURE_ONLY = [ 'expo.when', 'expo.packages', 'expo.register', 'expo.exhibitors' ];
+
 function ci_sections_json() {
 	static $j = null;
 	if ( $j === null ) {
@@ -41,7 +44,7 @@ function ci_page_sections() {
 	$out = [];
 	foreach ( (array) ( ci_sections_json()['sections'] ?? [] ) as [ $id ] ) {
 		$p = strstr( $id, '.', true );
-		if ( $p !== 'any' ) {
+		if ( $p !== 'any' && ! in_array( $id, CI_FEATURE_ONLY, true ) ) {
 			$out[ $p ][] = $id;
 		}
 	}
@@ -87,6 +90,7 @@ const CI_SECTION_FILES = [
 	'event-pages'  => [ 'workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips' ],
 	'review-event' => [ 'reviews' ],
 	'expo'         => [ 'expo' ],
+	'expo-live'    => [ 'expo' ],
 	'employers'    => [ 'employers' ],
 	'community'    => [ 'community' ],
 	'alumni'       => [ 'alumni' ],
@@ -440,6 +444,9 @@ add_action(
 			if ( function_exists( 'cic_events_for_site' ) ) {
 				$base['events'] = cic_events_for_site();
 			}
+		}
+		if ( function_exists( 'cic_expo_front' ) ) {
+			$base['expo'] = cic_expo_front(); // the Expo features draw the real Expo in the editor too
 		}
 		$skip   = [ 'Resume guide|Steps', 'Portfolio guide|Opening steps', 'Portfolio guide|Closing steps' ]; // these are Guide step blocks now
 		$fields = [];

@@ -479,6 +479,12 @@ add_action(
 						update_user_meta( $e3->ID, 'cic_status', 'approved' );
 						cic_org_link( $e3->ID, cic_user_org( $e2->ID ) );
 					}
+					foreach ( [ 'employer2', 'employer4', 'employer5' ] as $login ) { // no website kept from an earlier run
+						$u = get_user_by( 'login', $login );
+						if ( $u && cic_user_org( $u->ID ) ) {
+							delete_post_meta( cic_user_org( $u->ID ), 'cic_org_site' );
+						}
+					}
 					$d       = new DateTime( 'today', new DateTimeZone( 'America/Chicago' ) );
 					$start   = $d->modify( '+40 days' )->setTime( 10, 0 )->getTimestamp();
 					$id      = cic_expo_save(
@@ -626,6 +632,67 @@ add_action(
 				'callback'            => function ( WP_REST_Request $r ) {
 					$reg = cic_expo_reg_act( (int) $r['rid'], (string) $r['action'], true, (string) $r['note'] );
 					return is_wp_error( $reg ) ? $reg : new WP_REST_Response( [ 'status' => $reg['status'] ] );
+				},
+			]
+		);
+		// Give a Table Registration its table label, the way staff do: ?rid=<id>&tbl=<label>
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-table',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					return new WP_REST_Response( [ 'ok' => cic_expo_reg_set_table( (int) $r['rid'], (string) $r['tbl'] ) ] );
+				},
+			]
+		);
+		// A published page "Expo features test" holding the four Expo features (created once, then kept up to date). Returns its link.
+		// DELETE removes it, so later specs that count pages (15-convert) don't see it.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-page',
+			[
+				'methods'             => 'POST, DELETE',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$content = implode(
+						"\n\n",
+						array_map(
+							fn( $s ) => '<!-- wp:ci/section {"s":"expo.' . $s . '","c":true} /-->',
+							[ 'when', 'packages', 'register', 'exhibitors' ]
+						)
+					);
+					$was     = get_posts(
+						[
+							'post_type'   => 'page',
+							'title'       => 'Expo features test',
+							'post_status' => 'any',
+							'numberposts' => 1,
+						]
+					);
+					$page    = [
+						'post_type'    => 'page',
+						'post_title'   => 'Expo features test',
+						'post_status'  => 'publish',
+						'post_content' => wp_slash( $content ),
+					];
+					if ( 'DELETE' === $r->get_method() ) {
+						foreach ( $was as $p ) {
+							wp_delete_post( $p->ID, true );
+						}
+						return new WP_REST_Response( [ 'deleted' => count( $was ) ] );
+					}
+					if ( $was ) {
+						$page['ID'] = $was[0]->ID;
+					}
+					$id = $was ? wp_update_post( $page, true ) : wp_insert_post( $page, true );
+					return is_wp_error( $id ) ? $id : new WP_REST_Response(
+						[
+							'id'   => $id,
+							'link' => get_permalink( $id ),
+						]
+					);
 				},
 			]
 		);
