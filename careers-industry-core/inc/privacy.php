@@ -150,6 +150,9 @@ function cic_priv_rev_answer_pairs( array $rows ): array {
 /** What an eraser says when a Review Event it touches is busy (it changed nothing there, and runs again). */
 const CIC_PRIV_REV_BUSY = 'A Portfolio review event was busy, so its part is left for the next run.';
 
+/** What the Illinois Design Expo eraser says when an Expo it touches is busy (it changed nothing there, and runs again). */
+const CIC_PRIV_EXPO_BUSY = 'An Illinois Design Expo was busy, so its part is left for the next run.';
+
 /* ---------- The groups: id => [ label, export( email, user ) => items, erase( email, user, must ) => [ removed, retained, messages, done = true ] ] ---------- */
 function cic_priv_groups() {
 	global $wpdb;
@@ -730,6 +733,98 @@ function cic_priv_groups() {
 		},
 	];
 
+	$g['cic-expo'] = [
+		'Illinois Design Expo',
+		function ( $email, $u ) use ( $wpdb ) {
+			if ( ! function_exists( 'cic_expo_tables' ) || ( ! $email && ! $u ) ) {
+				return [];
+			}
+			$et    = cic_expo_tables();
+			$uid   = $u ? $u->ID : 0;
+			$items = [];
+			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT r.id, r.name, r.email, g.org_id, e.title AS expo_title FROM {$et['reps']} r LEFT JOIN {$et['regs']} g ON g.id = r.reg_id LEFT JOIN {$et['expos']} e ON e.id = g.expo_id WHERE r.email = %s OR ( %d > 0 AND r.user_id = %d ) ORDER BY r.id", (string) $email, $uid, $uid ), ARRAY_A ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$items[] = [
+					'group_id'    => 'cic-expo',
+					'group_label' => 'Illinois Design Expo',
+					'item_id'     => 'cic-expo-rep-' . $r['id'],
+					'data'        => cic_priv_pairs(
+						[
+							'Expo'         => $r['expo_title'],
+							'Organization' => cic_expo_org_name( (int) $r['org_id'] ),
+							'Name'         => $r['name'],
+							'Email'        => $r['email'],
+						]
+					),
+				];
+			}
+			if ( $uid ) {
+				foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT g.id, g.org_id, g.status, g.created, g.package_id, e.title AS expo_title FROM {$et['regs']} g LEFT JOIN {$et['expos']} e ON e.id = g.expo_id WHERE g.created_by = %d ORDER BY g.id", $uid ), ARRAY_A ) as $g ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$pkg     = cic_expo_package_get( (int) $g['package_id'] );
+					$items[] = [
+						'group_id'    => 'cic-expo',
+						'group_label' => 'Illinois Design Expo',
+						'item_id'     => 'cic-expo-reg-' . $g['id'],
+						'data'        => cic_priv_pairs(
+							[
+								'Expo'          => $g['expo_title'],
+								'Organization'  => cic_expo_org_name( (int) $g['org_id'] ),
+								'Package'       => $pkg['name'] ?? '',
+								'Status'        => $g['status'],
+								'Registered at' => wp_date( 'Y-m-d g:i a', (int) strtotime( $g['created'] . ' UTC' ), cic_ev_tz() ),
+							]
+						),
+					];
+				}
+			}
+			return $items;
+		},
+		function ( $email, $u ) use ( $wpdb ) {
+			if ( ! function_exists( 'cic_expo_tables' ) || ( ! $email && ! $u ) ) {
+				return [ false, false, [] ];
+			}
+			$et  = cic_expo_tables();
+			$uid = $u ? $u->ID : 0;
+			// The Expos holding this person's rows: each is changed under its own lock, one at a time. A busy Expo is left
+			// exactly as it was, and the eraser runs again.
+			$expos   = array_map(
+				'intval',
+				(array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT g.expo_id FROM {$et['regs']} g WHERE ( %d > 0 AND g.created_by = %d ) OR g.id IN ( SELECT r.reg_id FROM {$et['reps']} r WHERE r.email = %s OR ( %d > 0 AND r.user_id = %d ) )", $uid, $uid, (string) $email, $uid, $uid ) ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			);
+			$n       = 0;
+			$busy    = false;
+			$emptied = [];
+			foreach ( $expos as $expo_id ) {
+				$done = cic_expo_locked(
+					$expo_id,
+					function () use ( $wpdb, $et, $expo_id, $email, $uid, &$n, &$emptied ) {
+						$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT r.id, r.reg_id FROM {$et['reps']} r JOIN {$et['regs']} g ON g.id = r.reg_id WHERE g.expo_id = %d AND ( r.email = %s OR ( %d > 0 AND r.user_id = %d ) )", $expo_id, (string) $email, $uid, $uid ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						foreach ( $rows as $r ) {
+							$n += (int) $wpdb->delete( $et['reps'], [ 'id' => (int) $r['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						}
+						if ( $uid ) {
+							$n += (int) $wpdb->query( $wpdb->prepare( "UPDATE {$et['regs']} SET created_by = 0 WHERE expo_id = %d AND created_by = %d", $expo_id, $uid ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						}
+						foreach ( array_unique( array_map( 'intval', array_column( $rows, 'reg_id' ) ) ) as $rid ) {
+							if ( ! cic_expo_reps( $rid ) ) {
+								$emptied[] = $rid;
+							}
+						}
+						return true;
+					}
+				);
+				$busy = $busy || is_wp_error( $done );
+			}
+			// Staff hear about any Table Registration left with no one to reach (the lock is released by now).
+			foreach ( $emptied as $rid ) {
+				$reg = cic_expo_reg_get( $rid );
+				if ( $reg && in_array( $reg['status'], [ 'pending', 'confirmed', 'withdraw_req' ], true ) ) {
+					cic_expo_alert( 'expo_alert_no_reps', $reg );
+				}
+			}
+			return $busy ? [ $n > 0, false, [ CIC_PRIV_EXPO_BUSY ], false ] : [ $n > 0, false, [] ];
+		},
+	];
+
 	$g['cic-email'] = [
 		'Emails from the site',
 		function ( $email, $u ) use ( $wpdb, $t ) {
@@ -870,7 +965,7 @@ add_action(
 		$status = (string) get_user_meta( $u->ID, 'cic_status', true );
 		$owns   = function_exists( 'cic_email_verified' ) && cic_email_verified( $u ) && ! in_array( $status, [ 'unverified', 'declined' ], true );
 		$groups = cic_priv_groups();
-		foreach ( [ 'cic-advising', 'cic-inquiries', 'cic-invites', 'rev_answers', 'rev_reviewers', 'rev_sessions', 'rev_waitlist', 'cic-email', 'cic-submissions' ] as $id ) {
+		foreach ( [ 'cic-advising', 'cic-inquiries', 'cic-invites', 'rev_answers', 'rev_reviewers', 'rev_sessions', 'rev_waitlist', 'cic-expo', 'cic-email', 'cic-submissions' ] as $id ) {
 			$groups[ $id ][2]( $owns ? $u->user_email : '', $u, true ); // runs once: a busy Review Event is waited for, then gone ahead with
 		}
 	},

@@ -2,7 +2,7 @@
 // keeps about a person, by email; deleting an account removes the records that held its email; the privacy policy guide
 // has the plugin's summary; and deleting the plugin removes its data only when that's turned on.
 const { test, expect } = require('@playwright/test');
-const { login, runCron, mail, clearMail } = require('../helpers');
+const { login, runCron, mail, clearMail, waitForMail } = require('../helpers');
 
 const setup = async (request, kind) => (await request.post('/wp-json/ci-e2e/v1/privacy/setup' + (kind ? '?kind=' + kind : ''))).json();
 const run = async (request, what, email) => (await request.post('/wp-json/ci-e2e/v1/privacy/run?what=' + what + '&email=' + encodeURIComponent(email || ''))).json();
@@ -80,17 +80,17 @@ test('the privacy guide has the plugin’s summary, and deleting the plugin keep
   await expect(page.getByLabel('Also delete all of its data')).not.toBeChecked();
 
   // off: uninstalling leaves every table in place
-  expect((await run(request, 'uninstall-off')).tables).toBe(10);
+  expect((await run(request, 'uninstall-off')).tables).toBe(14);
   // what turning it on would remove (not run on the shared test site)
   const dry = await run(request, 'uninstall-dry');
-  expect(dry.tables.map((t) => t.replace(/^.*?cic_/, 'cic_')).sort()).toEqual(['cic_consent', 'cic_invites', 'cic_log', 'cic_mailq', 'cic_rev_answers', 'cic_rev_events', 'cic_rev_reviewers', 'cic_rev_sessions', 'cic_rev_waitlist', 'cic_signups']);
+  expect(dry.tables.map((t) => t.replace(/^.*?cic_/, 'cic_')).sort()).toEqual(['cic_consent', 'cic_expo_expos', 'cic_expo_packages', 'cic_expo_regs', 'cic_expo_reps', 'cic_invites', 'cic_log', 'cic_mailq', 'cic_rev_answers', 'cic_rev_events', 'cic_rev_reviewers', 'cic_rev_sessions', 'cic_rev_waitlist', 'cic_signups']);
   expect(dry.post_types).toEqual(expect.arrayContaining(['ci_adv_request', 'ci_inquiry', 'ci_job_sub', 'ci_employer', 'ci_alumni']));
   expect(dry.roles).toEqual(expect.arrayContaining(['ci_student', 'ci_employer', 'ci_alumni']));
   expect(dry.posts).toBeGreaterThan(0);
   expect(dry.options).toBeGreaterThan(5);
   expect(dry.folders.length).toBeGreaterThan(0);
   // and the dry run removed nothing
-  expect((await run(request, 'uninstall-off')).tables).toBe(10);
+  expect((await run(request, 'uninstall-off')).tables).toBe(14);
 });
 
 test('Portfolio review sign-ups are exported and erased by email, with or without an account', async ({ request }) => {
@@ -268,4 +268,79 @@ test('erasing someone while their Review Event is busy changes nothing and asks 
   expect((await mail(request)).filter((x) => x.to.includes(email) && /cancel/i.test(x.subject))).toHaveLength(1);
   await run(request, 'erase', email);
   await run(request, 'delete', p.email);
+});
+
+// Table Registrations (careers-industry-core/inc/expo): a Representative's rows and the registrations a person made are
+// exported by email; erasing removes the Representative rows and unlinks the registrations, and staff hear when that
+// leaves an Exhibitor with no one to reach. Throwaway people stand in for the Representatives erased, so employer2 and
+// employer3 stay as other specs expect them.
+test.describe('Illinois Design Expo Table Registrations', () => {
+  const REST = '/wp-json/ci/v1/';
+  async function register(browser, who, body) {
+    const page = await (await browser.newContext()).newPage();
+    await login(page, who);
+    const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+    const call = async (method, path, data) => {
+      const r = await page.request.fetch(REST + path, { method, headers: { 'X-WP-Nonce': nonce }, data });
+      return { status: r.status(), body: await r.json().catch(() => null) };
+    };
+    return { call, reg: body ? await call('POST', 'expo/registration', body) : null };
+  }
+
+  test('export lists a Representative’s rows and the registrations they made; erase removes the rows and tells no one while others remain', async ({ browser, request }) => {
+    await request.delete('/wp-json/ci-e2e/v1/limits');
+    const PK = await (await request.post('/wp-json/ci-e2e/v1/expo-seed')).json();
+    const p = await setup(request); // the throwaway Representative
+    const { reg } = await register(browser, 'employer2', {
+      package_id: PK.table,
+      looking: 'UX interns',
+      reps: [
+        { name: 'Emma Ployer', email: 'employer2@acme-e2e.example' },
+        { name: 'Eve Three', email: 'employer3@acme-e2e.example' },
+        { name: 'Pat Privacy', email: p.email },
+      ],
+    });
+    expect(reg.status).toBe(201);
+
+    // the person who registered: their Representative row and the registration they made
+    const ex = await run(request, 'export', 'employer2@acme-e2e.example');
+    expect(ex['cic-expo']).toHaveLength(2);
+    const all = JSON.stringify(ex['cic-expo']);
+    for (const t of ['Illinois Design Expo', 'Acme Labs', 'Emma Ployer', 'employer2@acme-e2e.example', 'Table', 'pending', 'Registered at']) expect(all, t).toContain(t);
+    // an address that is only a Representative has just that row
+    expect((await run(request, 'export', p.email))['cic-expo']).toHaveLength(1);
+    expect((await run(request, 'export', 'nobody-' + Date.now() + '@example.com'))['cic-expo']).toHaveLength(0);
+
+    await clearMail(request);
+    const er = await run(request, 'erase', p.email);
+    expect(er['cic-expo'].items_removed).toBe(true);
+    expect(er['cic-expo'].done).toBe(true);
+    expect((await run(request, 'export', p.email))['cic-expo']).toHaveLength(0);
+    const me = await (await register(browser, 'employer3')).call('GET', 'expo/me');
+    expect(me.body.reg.reps.map((x) => x.email).sort()).toEqual(['employer2@acme-e2e.example', 'employer3@acme-e2e.example']);
+    // two Representatives are left: staff are not told
+    await runCron(request, 'cic_acct_mailq');
+    expect((await mail(request)).filter((x) => /no Representatives/.test(x.subject))).toHaveLength(0);
+    await run(request, 'delete', p.email);
+  });
+
+  test('erasing the only Representative of a registration alerts staff, and unlinks who registered', async ({ browser, request }) => {
+    await request.delete('/wp-json/ci-e2e/v1/limits');
+    const PK = await (await request.post('/wp-json/ci-e2e/v1/expo-seed')).json();
+    const p = await setup(request);
+    const { reg } = await register(browser, 'employer4', { package_id: PK.table, looking: 'Interns', reps: [{ name: 'Pat Privacy', email: p.email }] });
+    expect(reg.status).toBe(201);
+    await clearMail(request);
+    const er = await run(request, 'erase', p.email);
+    expect(er['cic-expo'].items_removed).toBe(true);
+    const m = await waitForMail(request, (x) => /no Representatives/.test(x.subject));
+    expect(m.subject).toBe('Illinois Design Expo: Beta Co has no Representatives');
+    expect(m.message).toContain('Beta Co has no Representatives after a data erasure');
+    // running it again finds nothing more to do, and says nothing more
+    await clearMail(request);
+    expect((await run(request, 'erase', p.email))['cic-expo'].items_removed).toBe(false);
+    await runCron(request, 'cic_acct_mailq');
+    expect((await mail(request)).filter((x) => /no Representatives/.test(x.subject))).toHaveLength(0);
+    await run(request, 'delete', p.email);
+  });
 });
