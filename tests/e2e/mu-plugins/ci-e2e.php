@@ -458,6 +458,100 @@ add_action(
 				},
 			]
 		);
+		// A fresh published Illinois Design Expo 40 days out (10:00–16:00 Chicago) with packages "Table" ($500, no limit) and
+		// "Sponsor" ($2,500, one place, two tables). Earlier Expo rows are deleted and employer3 is put back in Acme Labs,
+		// so the spec can run again.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-seed',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					global $wpdb;
+					foreach ( cic_expo_tables() as $t ) {
+						$wpdb->query( "DELETE FROM $t" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					}
+					$e3 = get_user_by( 'login', 'employer3' );
+					$e2 = get_user_by( 'login', 'employer2' );
+					if ( $e3 && $e2 && cic_user_org( $e3->ID ) !== cic_user_org( $e2->ID ) ) {
+						$e3->set_role( 'ci_employer' );
+						update_user_meta( $e3->ID, 'cic_status', 'approved' );
+						cic_org_link( $e3->ID, cic_user_org( $e2->ID ) );
+					}
+					$d       = new DateTime( 'today', new DateTimeZone( 'America/Chicago' ) );
+					$start   = $d->modify( '+40 days' )->setTime( 10, 0 )->getTimestamp();
+					$id      = cic_expo_save(
+						[
+							'title'    => 'Illinois Design Expo (e2e)',
+							'start_ts' => $start,
+							'end_ts'   => $start + 6 * HOUR_IN_SECONDS,
+							'venue'    => 'Krannert Center',
+							'address'  => '500 S Goodwin Ave, Urbana',
+							'intro'    => 'Meet the designers.',
+							'status'   => 'published',
+						]
+					);
+					$table   = cic_expo_package_save(
+						$id,
+						[
+							'name'     => 'Table',
+							'price'    => 500,
+							'benefits' => "One table\nListed as an Exhibitor",
+							'qty'      => 0,
+							'sort'     => 1,
+						]
+					);
+					$sponsor = cic_expo_package_save(
+						$id,
+						[
+							'name'     => 'Sponsor',
+							'price'    => 2500,
+							'benefits' => "Two tables\nLogo on the program",
+							'tables'   => 2,
+							'qty'      => 1,
+							'sort'     => 2,
+						]
+					);
+					return new WP_REST_Response(
+						[
+							'id'      => $id,
+							'table'   => $table,
+							'sponsor' => $sponsor,
+						]
+					);
+				},
+			]
+		);
+		// Remove a partner from their organization, the way staff or a colleague does: ?login=<login>
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-unlink',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$u = get_user_by( 'login', (string) $r['login'] );
+					if ( $u ) {
+						cic_org_remove_member( $u->ID );
+					}
+					return new WP_REST_Response( [ 'ok' => (bool) $u ] );
+				},
+			]
+		);
+		// A staff action on a Table Registration (until the Expo admin screens exist): ?rid=<id>&action=<action>&note=<text>
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-act',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$reg = cic_expo_reg_act( (int) $r['rid'], (string) $r['action'], true, (string) $r['note'] );
+					return is_wp_error( $reg ) ? $reg : new WP_REST_Response( [ 'status' => $reg['status'] ] );
+				},
+			]
+		);
 		// A Review Session for a person (the privacy tests give their throwaway student one): ?reviewer=<id>&student=<user id>&slot=<ts>
 		register_rest_route(
 			'ci-e2e/v1',

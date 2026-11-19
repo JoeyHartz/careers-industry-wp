@@ -1,5 +1,162 @@
 <?php
-/** Illinois Design Expo: filled in by a later task. */
+/**
+ * Illinois Design Expo: the ci/v1/expo routes. The public one carries no people; the others answer only about the
+ * caller's own organization's Table Registration for the current Expo, so no id is ever taken from the request.
+ * Who may do what is decided in registrations.php; these routes only ask that someone is signed in.
+ */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+/** An answer about one person or organization: never cached. */
+function cic_expo_private( $data, int $status = 200 ): WP_REST_Response {
+	$resp = new WP_REST_Response( $data, $status );
+	$resp->header( 'Cache-Control', 'no-store, private' );
+	return $resp;
+}
+
+/** Signed in: every route but GET /expo. */
+function cic_expo_rest_signed_in() {
+	return is_user_logged_in() ? true : new WP_Error( 'cic_expo_signin', 'Sign in first.', [ 'status' => 401 ] );
+}
+
+/** The write routes' shared limit, per person. */
+function cic_expo_rest_rate( int $uid ) {
+	return cic_rate_ok( 'expo_w_' . $uid, 30, HOUR_IN_SECONDS ) ? true : new WP_Error( 'cic_expo_slow', 'Too many changes in a short time. Try again later.', [ 'status' => 429 ] );
+}
+
+/**
+ * The caller's organization's Table Registration for the current Expo, or a WP_Error: cic_expo_none (404) when there's
+ * no Expo or no registration, cic_expo_inactive (403) when the account isn't active.
+ */
+function cic_expo_rest_my_reg( int $uid ) {
+	$expo = cic_expo_current();
+	if ( ! $expo ) {
+		return new WP_Error( 'cic_expo_none', 'There’s no Expo right now.', [ 'status' => 404 ] );
+	}
+	if ( 'approved' !== cic_user_status( $uid ) ) {
+		return new WP_Error( 'cic_expo_inactive', cic_expo_can_message( 'inactive' ), [ 'status' => 403 ] );
+	}
+	$org = cic_user_org( $uid );
+	$reg = $org ? cic_expo_reg_for_org( $expo['id'], $org ) : null;
+	return $reg ? $reg : new WP_Error( 'cic_expo_none', 'Your organization hasn’t registered for this Expo.', [ 'status' => 404 ] );
+}
+
+/** The request's fields: JSON or form. */
+function cic_expo_rest_body( WP_REST_Request $q ): array {
+	$in = $q->get_json_params();
+	return is_array( $in ) ? $in : (array) $q->get_body_params();
+}
+
+add_action(
+	'rest_api_init',
+	function () {
+		register_rest_route(
+			'ci/v1',
+			'/expo',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => '__return_true',
+				'callback'            => function () {
+					$front = cic_expo_front();
+					return $front ? new WP_REST_Response( $front ) : new WP_Error( 'cic_expo_none', 'There’s no Expo right now.', [ 'status' => 404 ] );
+				},
+			]
+		);
+
+		register_rest_route(
+			'ci/v1',
+			'/expo/me',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => 'cic_expo_rest_signed_in',
+				'callback'            => function () {
+					$expo = cic_expo_current();
+					if ( ! $expo ) {
+						return new WP_Error( 'cic_expo_none', 'There’s no Expo right now.', [ 'status' => 404 ] );
+					}
+					$uid   = get_current_user_id();
+					$oid   = cic_user_org( $uid );
+					$can   = cic_expo_can_register( cic_user_kind( $uid ), cic_user_status( $uid ), cic_is_alum_employer( $uid ), $oid, time(), cic_expo_close_ts( $expo ) );
+					$mine  = in_array( $can, [ '', 'closed' ], true ); // an active partner with an organization: they may see its registration
+					$reg   = $mine ? cic_expo_reg_for_org( $expo['id'], $oid ) : null;
+					$table = current_user_can( 'manage_options' ) || ( $reg && 'confirmed' === $reg['status'] );
+					return cic_expo_private(
+						[
+							'can'            => $can,
+							'org'            => $mine ? [
+								'id'   => $oid,
+								'name' => cic_expo_org_name( $oid ),
+							] : null,
+							'reg'            => $reg ? cic_expo_reg_front( $reg ) : null,
+							'tables_visible' => $table,
+						]
+					);
+				},
+			]
+		);
+
+		register_rest_route(
+			'ci/v1',
+			'/expo/registration',
+			[
+				[
+					'methods'             => 'POST',
+					'permission_callback' => 'cic_expo_rest_signed_in',
+					'callback'            => function ( WP_REST_Request $q ) {
+						$uid  = get_current_user_id();
+						$rate = cic_expo_rest_rate( $uid );
+						if ( is_wp_error( $rate ) ) {
+							return $rate;
+						}
+						$expo = cic_expo_current();
+						if ( ! $expo ) {
+							return new WP_Error( 'cic_expo_none', 'There’s no Expo to register for.', [ 'status' => 404 ] );
+						}
+						$reg = cic_expo_reg_create( $expo['id'], $uid, cic_expo_rest_body( $q ) );
+						return is_wp_error( $reg ) ? $reg : cic_expo_private( [ 'reg' => cic_expo_reg_front( $reg ) ], 201 );
+					},
+				],
+				[
+					'methods'             => 'PATCH',
+					'permission_callback' => 'cic_expo_rest_signed_in',
+					'callback'            => function ( WP_REST_Request $q ) {
+						$uid  = get_current_user_id();
+						$rate = cic_expo_rest_rate( $uid );
+						if ( is_wp_error( $rate ) ) {
+							return $rate;
+						}
+						$reg = cic_expo_rest_my_reg( $uid );
+						if ( is_wp_error( $reg ) ) {
+							return $reg;
+						}
+						$reg = cic_expo_reg_update( $reg['id'], $uid, cic_expo_rest_body( $q ) );
+						return is_wp_error( $reg ) ? $reg : cic_expo_private( [ 'reg' => cic_expo_reg_front( $reg ) ] );
+					},
+				],
+			]
+		);
+
+		register_rest_route(
+			'ci/v1',
+			'/expo/registration/withdraw',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => 'cic_expo_rest_signed_in',
+				'callback'            => function () {
+					$uid  = get_current_user_id();
+					$rate = cic_expo_rest_rate( $uid );
+					if ( is_wp_error( $rate ) ) {
+						return $rate;
+					}
+					$reg = cic_expo_rest_my_reg( $uid );
+					if ( is_wp_error( $reg ) ) {
+						return $reg;
+					}
+					$reg = cic_expo_reg_act( $reg['id'], 'withdraw', false );
+					return is_wp_error( $reg ) ? $reg : cic_expo_private( [ 'reg' => cic_expo_reg_front( $reg ) ] );
+				},
+			]
+		);
+	}
+);
