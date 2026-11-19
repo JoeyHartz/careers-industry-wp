@@ -1276,7 +1276,8 @@ add_action(
 				},
 			]
 		);
-		// Put a removed partner back in another's organization, approved, the way the seed does: ?login=<login>&to=<login>
+		// Put a removed partner back in another's organization, approved, the way the seed does: ?login=<login>&to=<login>.
+		// ?org=<id> in place of to= puts them back in that organization (one whose only member was removed).
 		register_rest_route(
 			'ci-e2e/v1',
 			'/expo-relink',
@@ -1284,15 +1285,123 @@ add_action(
 				'methods'             => 'POST',
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
-					$u  = get_user_by( 'login', (string) $r['login'] );
-					$to = get_user_by( 'login', (string) $r['to'] );
-					if ( ! $u || ! $to ) {
+					$u   = get_user_by( 'login', (string) $r['login'] );
+					$to  = get_user_by( 'login', (string) $r['to'] );
+					$oid = $r['org'] ? (int) $r['org'] : ( $to ? cic_user_org( $to->ID ) : 0 );
+					if ( ! $u || ! $oid ) {
 						return new WP_Error( 'e2e_no_user', 'No such user.', [ 'status' => 404 ] );
 					}
 					$u->set_role( 'ci_employer' );
 					update_user_meta( $u->ID, 'cic_status', 'approved' );
-					cic_org_link( $u->ID, cic_user_org( $to->ID ) );
+					delete_user_meta( $u->ID, 'cic_prev_role' );
+					cic_org_link( $u->ID, $oid );
 					return new WP_REST_Response( [ 'org' => cic_user_org( $u->ID ) ] );
+				},
+			]
+		);
+		// Change an account's kind, the way staff do: ?user=<login>&kind=student|faculty|alumni|employer sets its role;
+		// kind=suspended suspends it (cic_acct_suspend()); kind= (empty) puts back the role it had before the first change
+		// and reactivates a suspended account. ?optout=1|0 sets or clears the Return Invitation opt-out (user meta
+		// cic_expo_no_invites) instead. Returns its kind and status.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-kind',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$u = get_user_by( 'login', (string) $r['user'] );
+					if ( ! $u ) {
+						return new WP_Error( 'e2e_no_user', 'No such user.', [ 'status' => 404 ] );
+					}
+					if ( null !== $r['optout'] ) {
+						if ( (int) $r['optout'] ) {
+							update_user_meta( $u->ID, 'cic_expo_no_invites', time() );
+						} else {
+							delete_user_meta( $u->ID, 'cic_expo_no_invites' );
+						}
+					} else {
+						$kind = sanitize_key( (string) $r['kind'] );
+						$kept = (string) get_user_meta( $u->ID, 'ci_e2e_kind_role', true );
+						if ( '' === $kind ) {
+							if ( 'suspended' === cic_user_status( $u->ID ) ) {
+								cic_acct_suspend( $u->ID, false );
+								$u = get_userdata( $u->ID );
+							}
+							if ( '' !== $kept ) {
+								$u->set_role( $kept );
+							}
+							delete_user_meta( $u->ID, 'ci_e2e_kind_role' );
+						} else {
+							if ( '' === $kept ) {
+								update_user_meta( $u->ID, 'ci_e2e_kind_role', (string) reset( $u->roles ) );
+							}
+							if ( 'suspended' === $kind ) {
+								cic_acct_suspend( $u->ID, true );
+							} else {
+								$u->set_role( 'ci_' . $kind );
+							}
+						}
+					}
+					return new WP_REST_Response(
+						[
+							'kind'   => cic_user_kind( $u->ID ),
+							'status' => cic_user_status( $u->ID ),
+						]
+					);
+				},
+			]
+		);
+		// Move on a year: the seeded Expo ended 30 days ago and is marked past, and a new published Expo 200 days out has
+		// copies of its Sponsorship Packages: POST ?id=<seeded id>. Returns the new Expo's id and its Table and Sponsor
+		// packages, as expo-seed does.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-next',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$id = (int) $r['id'];
+					$e  = cic_expo_get( $id );
+					if ( ! $e ) {
+						return new WP_Error( 'e2e_no_expo', 'No such Expo.', [ 'status' => 404 ] );
+					}
+					$ago = time() - 30 * DAY_IN_SECONDS;
+					$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						cic_expo_tables()['expos'],
+						[
+							'start_ts' => $ago - 6 * HOUR_IN_SECONDS,
+							'end_ts'   => $ago,
+							'status'   => 'past',
+						],
+						[ 'id' => $id ]
+					);
+					$start = ( new DateTime( 'today', new DateTimeZone( 'America/Chicago' ) ) )->modify( '+200 days' )->setTime( 10, 0 )->getTimestamp();
+					$next  = cic_expo_save(
+						[
+							'title'    => 'Illinois Design Expo (next)',
+							'start_ts' => $start,
+							'end_ts'   => $start + 6 * HOUR_IN_SECONDS,
+							'venue'    => 'Krannert Center',
+							'address'  => '500 S Goodwin Ave, Urbana',
+							'intro'    => 'Meet the designers again.',
+							'status'   => 'published',
+						]
+					);
+					if ( is_wp_error( $next ) ) {
+						return $next;
+					}
+					cic_expo_copy_packages( $id, $next );
+					$pk = array_column( cic_expo_packages( $next ), 'id', 'name' );
+					return new WP_REST_Response(
+						[
+							'id'      => $next,
+							'table'   => (int) ( $pk['Table'] ?? 0 ),
+							'sponsor' => (int) ( $pk['Sponsor'] ?? 0 ),
+						]
+					);
 				},
 			]
 		);

@@ -265,6 +265,10 @@ function cic_expo_details_in( array $in, ?array $was ) {
 	} elseif ( $start && ! cic_expo_deadline_ok( $pitch, $start ) ) {
 		$errors[] = 'Pitches must close before the Expo.';
 	}
+	[ $early_from, $early_to, $early_err ] = cic_expo_early_in( (string) ( $in['early_from'] ?? '' ), (string) ( $in['early_to'] ?? '' ), $close, $tz );
+	if ( '' !== $early_err ) {
+		$errors[] = $early_err;
+	}
 	if ( $errors ) {
 		return new WP_Error( 'cic_expo_invalid', implode( ' ', $errors ) );
 	}
@@ -280,8 +284,39 @@ function cic_expo_details_in( array $in, ?array $was ) {
 			'reg_close'    => $close,
 			'signup_close' => $signup,
 			'pitch_close'  => $pitch,
+			'early_from'   => $early_from,
+			'early_to'     => $early_to,
 		],
 	];
+}
+
+/**
+ * The early window's fields (R13): "Invited organizations only" from one date to another, each 00:00 Chicago. Both empty
+ * is off; otherwise both must be dates, from before to, and to no later than the registration deadline ($close).
+ *
+ * @return array [ from, to, error ('' when fine) ]
+ */
+function cic_expo_early_in( string $from, string $to, int $close, DateTimeZone $tz ): array {
+	$from = trim( $from );
+	$to   = trim( $to );
+	if ( '' === $from && '' === $to ) {
+		return [ 0, 0, '' ];
+	}
+	if ( '' === $from || '' === $to ) {
+		return [ 0, 0, 'Give both dates for invited organizations only, or neither.' ];
+	}
+	$f = cic_expo_local_ts( $from, '00:00', $tz );
+	$t = cic_expo_local_ts( $to, '00:00', $tz );
+	if ( ! $f || ! $t ) {
+		return [ 0, 0, 'Invited organizations only needs two dates.' ];
+	}
+	if ( $f >= $t ) {
+		return [ 0, 0, 'Invited organizations only must end after it starts.' ];
+	}
+	if ( $close && $t > $close ) {
+		return [ 0, 0, 'Invited organizations only must end by the table registration deadline.' ];
+	}
+	return [ $f, $t, '' ];
 }
 
 /** A WP_Error from storage as one sentence for staff: the field messages when there are any. */
@@ -720,6 +755,10 @@ function cic_expo_admin_actions() {
 			$res = cic_expo_do_survey_global( (array) ( $in['q'] ?? [] ) );
 			$to  = cic_expo_admin_url( 0, [ 'survey' => 1 ] );
 			break;
+		case 'returns_send':
+			$res = cic_expo_do_returns_send( $expo, (array) ( $in['u'] ?? [] ) );
+			$to  = cic_expo_admin_url( $expo ) . '#expo-returns-h';
+			break;
 		case 'survey_save':
 			$res = cic_expo_do_survey_expo( $expo, (array) ( $in['q'] ?? [] ), ! empty( $in['rate'] ) );
 			$to  = cic_expo_admin_url( $expo ) . '#expo-survey-h';
@@ -907,6 +946,10 @@ function cic_expo_details_rows( ?array $e ) {
 	$pdef = $start ? cic_expo_pitch_close_default( $start, $tz ) : 0;
 	echo '<tr><th scope="row"><label for="expo-pitch-close">Pitches close</label></th><td><input type="date" id="expo-pitch-close" name="pitch_close" value="' . esc_attr( $e ? wp_date( 'Y-m-d', cic_expo_pitch_close_ts( $e ), $tz ) : '' ) . '"> <span class="description" id="expo-pitch-default">Default: 30 days before' . ( $pdef ? ' (' . esc_html( wp_date( 'M j', $pdef, $tz ) ) . ')' : ' the Expo' ) . '</span>';
 	echo '<p class="description">Organizations with a table, and alumni, can pitch a Workshop or a Talk until 11:59 pm that day. Leave it empty for the default; like the other deadlines, it moves with the date.</p></td></tr>';
+	$ef = $e ? (int) ( $e['settings']['early_from'] ?? 0 ) : 0;
+	$et = $e ? (int) ( $e['settings']['early_to'] ?? 0 ) : 0;
+	echo '<tr><th scope="row"><label for="expo-early-from">Invited organizations only</label></th><td><input type="date" id="expo-early-from" name="early_from" value="' . esc_attr( $ef ? wp_date( 'Y-m-d', $ef, $tz ) : '' ) . '"> <label for="expo-early-to">until</label> <input type="date" id="expo-early-to" name="early_to" value="' . esc_attr( $et ? wp_date( 'Y-m-d', $et, $tz ) : '' ) . '">';
+	echo '<p class="description">Optional. From the first date, only organizations sent a Return Invitation can register a table; from the second, everyone can. It must end by the table registration deadline. Leave both empty for no early window.</p></td></tr>';
 	echo '</tbody></table>';
 }
 
@@ -964,12 +1007,13 @@ function cic_expo_admin_expo( array $e ) {
 		}
 		echo '<table class="form-table" role="presentation" id="expo-details" style="max-width:860px"><tbody>';
 		foreach ( [
-			'Venue'                     => trim( $e['venue'] . ( '' !== $e['address'] ? ', ' . $e['address'] : '' ), ', ' ),
-			'Intro'                     => $e['intro'],
-			'Status'                    => cic_expo_status_label( $e['status'] ),
-			'Table registration closed' => wp_date( 'D, M j, Y', cic_expo_close_ts( $e ), $tz ) . ' at 11:59 pm',
-			'Attendee sign-up closed'   => wp_date( 'D, M j, Y', cic_expo_signup_close_ts( $e ), $tz ) . ' at 11:59 pm',
-			'Pitches closed'            => wp_date( 'D, M j, Y', cic_expo_pitch_close_ts( $e ), $tz ) . ' at 11:59 pm',
+			'Venue'                      => trim( $e['venue'] . ( '' !== $e['address'] ? ', ' . $e['address'] : '' ), ', ' ),
+			'Intro'                      => $e['intro'],
+			'Status'                     => cic_expo_status_label( $e['status'] ),
+			'Table registration closed'  => wp_date( 'D, M j, Y', cic_expo_close_ts( $e ), $tz ) . ' at 11:59 pm',
+			'Attendee sign-up closed'    => wp_date( 'D, M j, Y', cic_expo_signup_close_ts( $e ), $tz ) . ' at 11:59 pm',
+			'Pitches closed'             => wp_date( 'D, M j, Y', cic_expo_pitch_close_ts( $e ), $tz ) . ' at 11:59 pm',
+			'Invited organizations only' => ! empty( $e['settings']['early_from'] ) ? wp_date( 'D, M j', (int) $e['settings']['early_from'], $tz ) . ' to ' . wp_date( 'D, M j, Y', (int) $e['settings']['early_to'], $tz ) : 'Not set',
 		] as $label => $value ) {
 			echo '<tr><th scope="row">' . esc_html( $label ) . '</th><td style="white-space:pre-wrap">' . esc_html( $value ) . '</td></tr>';
 		}
@@ -990,6 +1034,7 @@ function cic_expo_admin_expo( array $e ) {
 	cic_expo_admin_regs( $e );
 	cic_expo_admin_attendees( $e );
 	cic_expo_admin_survey( $e );
+	cic_expo_admin_returns( $e );
 }
 
 /** The Expo's portfolio Review Event: a link to it on Portfolio reviews, or the button that creates it. */

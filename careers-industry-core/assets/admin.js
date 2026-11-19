@@ -97,3 +97,25 @@ document.addEventListener('click', function (e) {
   box.addEventListener('input', run);
   run();
 })();
+
+/* Illinois Design Expo › Return Invitations: Tick all / none per group, and Send names how many are ticked. */
+(function () {
+  var form = document.getElementById('expo-returns-form');
+  if (!form) return;
+  var send = form.querySelector('[data-cic-ret-send]');
+  function count() {
+    var n = form.querySelectorAll('input[name="u[]"]:checked').length;
+    send.textContent = 'Send ' + n + ' Return Invitation' + (n === 1 ? '' : 's');
+    send.disabled = n === 0;
+  }
+  form.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-cic-ret-all]');
+    if (!b) return;
+    var boxes = b.closest('fieldset').querySelectorAll('input[name="u[]"]');
+    var all = Array.prototype.every.call(boxes, function (x) { return x.checked; });
+    boxes.forEach(function (x) { x.checked = !all; });
+    count();
+  });
+  form.addEventListener('change', count);
+  count();
+})();

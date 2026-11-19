@@ -263,6 +263,9 @@ function cic_expo_reg_create( int $expo_id, int $uid, array $in ) {
 			if ( $was && 'withdrawn' !== $was['status'] ) { // a withdrawn registration may be made again; a declined one is staff's to reopen
 				return new WP_Error( 'cic_expo_exists', 'Your organization has already registered for this Expo.', [ 'status' => 409 ] );
 			}
+			if ( cic_expo_early_on( $expo, $org ) ) { // the early window (R13): only invited organizations register yet
+				return new WP_Error( 'cic_expo_early', cic_expo_can_message( 'early', (int) ( $expo['settings']['early_to'] ?? 0 ) ), [ 'status' => 403 ] );
+			}
 			if ( ! isset( $in['website'] ) || '' === trim( (string) $in['website'] ) ) {
 				$in['website'] = (string) get_post_meta( $org, 'cic_org_site', true ); // prefill from the organization
 			}
@@ -308,8 +311,16 @@ function cic_expo_reg_create( int $expo_id, int $uid, array $in ) {
 	return $reg;
 }
 
-/** What to tell someone who can't register (a cic_expo_can_register code). */
-function cic_expo_can_message( string $code ): string {
+/**
+ * What to tell someone who can't register: a cic_expo_can_register code, or early (the early window, R13, which ends
+ * at $until).
+ */
+function cic_expo_can_message( string $code, int $until = 0 ): string {
+	if ( 'early' === $code ) {
+		return $until > 0
+			? 'Until ' . wp_date( 'F j', $until, cic_ev_tz() ) . ', only organizations we invited can register. Everyone can register from then.'
+			: 'For now, only organizations we invited can register.';
+	}
 	$m = [
 		'signin'      => 'Sign in to register a table.',
 		'inactive'    => 'Your account isn’t active.',

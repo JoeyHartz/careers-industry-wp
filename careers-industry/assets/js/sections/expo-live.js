@@ -266,11 +266,17 @@
     if (m.can === 'signin') return '<div class="expo-reg">' + signinLink(T('Illinois Design Expo|Table registration › Sign in button', 'Sign in to register')) + '</div>';
     if (m.can === 'inactive') return '<div class="expo-reg"><p><b>' + (A.ME.status === 'pending' ? T('Illinois Design Expo|Table registration › Pending account', 'Your account is waiting for approval. Once Industry Relations approves it, you can register a table here.') : T('Illinois Design Expo|Table registration › Inactive account', 'Your account isn’t active. Contact Careers staff if that’s a surprise.')) + '</b></p></div>';
     if (m.can === 'no_org') return '<div class="expo-reg"><p>' + T('Illinois Design Expo|Table registration › No organization', 'Your account isn’t linked to an organization yet. Ask us and we’ll set it up.') + '</p>' + contactLink() + '</div>';
+    if (!r && m.can === 'early') return '<div class="expo-reg"><p><b>' + earlyText(m.early_to) + '</b></p>' + contactUs() + '</div>'; // the early window: not invited, so not yet
     var org = m.org && m.org.name ? '<p class="small muted expo-org">' + T('Illinois Design Expo|Table registration › For organization', 'For') + ' <b>' + esc(m.org.name) + '</b></p>' : '';
     if (r && !(X.edit && (r.can_edit || canAgain(r)) && !isPast(e))) return '<div class="expo-reg">' + org + summaryHtml(r) + '</div>';
     if (!r && m.can === 'closed') return '<div class="expo-reg"><p><b>' + T('Illinois Design Expo|Table registration › Closed', 'Registration has closed.') + '</b></p>' + '<a class="btn expo-contact" href="' + esc(contactHref()) + '">' + T('Illinois Design Expo|Table registration › Closed contact button', 'Ask about a table') + ' ' + A.ARR + '</a></div>';
     if (!X.draft) X.draft = freshDraft();
     return '<div class="expo-reg">' + org + formHtml() + '</div>';
+  }
+  /* The early window (R13), as the server words it: "Until May 1, only organizations we invited can register. …" */
+  function earlyText(to) {
+    var d = new Date((to || 0) * 1000).toLocaleDateString('en-US', { timeZone: TZ, month: 'long', day: 'numeric' });
+    return T('Illinois Design Expo|Table registration › Early window', 'Until') + ' ' + esc(d) + T('Illinois Design Expo|Table registration › Early window, end', ', only organizations we invited can register. Everyone can register from then.');
   }
   function regBox() { loadMe(); return regInner(); }
   SECTION('expo.register', 'Table registration', function () {

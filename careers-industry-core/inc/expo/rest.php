@@ -159,6 +159,10 @@ add_action(
 						'reviewer'    => $who['viewer']['reviewer'],
 						'program'     => (object) cic_expo_program_status( $uid, $expo ), // item id => chosen, place or waitlist
 					];
+					if ( '' === $can && ! $reg && cic_expo_early_on( $expo, $oid ) ) { // the early window (R13): not invited, so not yet
+						$out['can']      = 'early';
+						$out['early_to'] = (int) $expo['settings']['early_to'];
+					}
 					if ( current_user_can( 'manage_options' ) && function_exists( 'cic_expo_admin_url' ) ) { // staff: the Expo's screen
 						$out['admin'] = cic_expo_admin_url( (int) $expo['id'] );
 					}

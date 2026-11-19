@@ -967,3 +967,35 @@ cic_email_def(
 		"# A minute for our survey?\n\nHi {first}, we’d still love to hear how {expo} went for you. The Expo Survey takes a few minutes.\n\n[Answer the survey]({survey_url})\n\n~ The survey is open until {closes}."
 	)
 );
+
+/* ---------- Return Invitations (R11, R12, R14) ---------- */
+
+cic_email_def(
+	'expo_return_invite',
+	[
+		'group'    => 'Illinois Design Expo',
+		'label'    => 'Return Invitation (staff send it from the new Expo)',
+		'to'       => 'Each person taking part in last year’s Expo whom staff invite, once',
+		'subject'  => 'You’re invited to {expo}',
+		'body'     => "# You’re invited to {expo}\n\nHi {first}, thank you for being part of last year’s Illinois Design Expo. This year’s is on {expo_when} at {venue}, and we’d love to see you there again.\n\n[{action}]({action_url})\n\n~ Don’t invite me to future Expos: {optout_url}",
+		'vars'     => [
+			'first'      => 'Their first name',
+			'expo'       => 'The Expo’s name',
+			'expo_when'  => 'The Expo’s day and hours',
+			'venue'      => 'Where it is',
+			'action'     => '“Register a table” for Exhibitors, “Sign up to attend” for everyone else',
+			'action_url' => 'Where they register or sign up: For partners, For students or the Expo page',
+			'optout_url' => 'Their own link to stop Return Invitations',
+		],
+		'required' => [ 'action_url', 'optout_url' ],
+		'sample'   => [
+			'first'      => 'Pat',
+			'expo'       => 'Illinois Design Expo 2027',
+			'expo_when'  => 'Friday, April 23, 10:00 am – 4:00 pm',
+			'venue'      => 'Krannert Center, 500 S Goodwin Ave, Urbana',
+			'action'     => 'Sign up to attend',
+			'action_url' => 'https://example.com/events/illinois-design-expo/for-students/',
+			'optout_url' => 'https://example.com/events/illinois-design-expo/my-expo/?optout=12&sig=0123456789abcdef',
+		],
+	]
+);
