@@ -472,15 +472,15 @@ function cic_expo_release_try( int $expo_id, int $uid, bool $force = false ): bo
 }
 
 /**
- * The daily task: release the choices (and Workshop Places) still held at the current Expo by anyone no longer
+ * The daily task: release the choices (and Workshop Places) still held at the current Expo, while it's published, by anyone no longer
  * attending it, which a sign-up cancelled while the Expo stayed busy leaves behind. Each person is checked again under
  * the lock. At most one alert to staff, naming everyone whose release found the Expo busy.
  */
 function cic_expo_release_stale(): void {
 	global $wpdb;
 	$expo = cic_expo_current();
-	if ( ! $expo ) {
-		return;
+	if ( ! $expo || 'published' !== $expo['status'] ) {
+		return; // the current Expo can be cancelled or past (R17): no place opens up there, and no one is told of one
 	}
 	$t    = cic_expo_tables();
 	$ids  = (array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT c.user_id FROM {$t['choices']} c LEFT JOIN {$t['attendees']} a ON a.expo_id = c.expo_id AND a.user_id = c.user_id AND a.status = 'attending' WHERE c.expo_id = %d AND a.id IS NULL", (int) $expo['id'] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables

@@ -636,6 +636,21 @@ test('on the day: the student and alum2 check in, Acme Labs’ table arrives', a
   await expect(page.locator('#expo-survey-status')).toHaveText(/^Goes out \w{3}, \w{3} \d{1,2} 9:00 am$/);
 });
 
+test('the survey: a row that can’t be written claims nothing and leaves no rows; the next tick retries', async ({ request }) => {
+  expect((await request.post(E2E + 'expo-end?id=' + PK.id + '&on=1&days_ago=2')).ok()).toBeTruthy();
+  await clearMail(request);
+  expect((await request.post(E2E + 'expo-surveys?fail=2')).ok()).toBeTruthy();
+  try {
+    expect((await tick(request)).survey).toBe(0);
+  } finally {
+    expect((await request.post(E2E + 'expo-surveys?fail=0')).ok()).toBeTruthy();
+  }
+  expect((await schedule(request)).expo.settings.survey_sent).toBeUndefined();
+  expect(await surveyRows(request)).toEqual([]);
+  await flushQueue(request);
+  expect(await mailsOf(request, SURVEY)).toEqual([]);
+});
+
 test('the survey: two ticks at once, two days after; one email each to who was there', async ({ request }) => {
   expect((await request.post(E2E + 'expo-end?id=' + PK.id + '&on=1&days_ago=2')).ok()).toBeTruthy();
   await clearMail(request);

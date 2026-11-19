@@ -794,7 +794,7 @@ function cic_expo_survey_clean( array $new ): array {
 			break;
 		}
 		$id = is_scalar( $q['id'] ?? null ) ? strtolower( (string) $q['id'] ) : '';
-		while ( ! preg_match( '/^[a-z0-9_]{1,24}$/', $id ) || isset( $seen[ $id ] ) ) {
+		while ( ! preg_match( '/^[a-z0-9_]{1,24}$/', $id ) || isset( $seen[ $id ] ) || 'item' === $id ) { // 'item' is a Program Item rating's q_id
 			$id = 'q' . bin2hex( random_bytes( 3 ) );
 		}
 		$seen[ $id ] = true;

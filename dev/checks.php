@@ -998,6 +998,8 @@ check( 'survey clean', 2 === count( $c ) && 'How useful?' === $c[0]['label'] && 
 check( 'survey clean: a label over 255 and an option over 100 are errors, not cut', 3 === count( $c ) && 2 === count( $e ) && false !== strpos( implode( ' ', $e ), '255' ) && false !== strpos( implode( ' ', $e ), '100' ) );
 [ , $e ] = cic_expo_survey_clean( [ [ 'type' => 'short', 'label' => str_repeat( 'é', 255 ), 'groups' => [ 'student' ] ], [ 'type' => 'choice', 'label' => 'Pick', 'groups' => [ 'student' ], 'options' => [ str_repeat( 'x', 100 ), 'b' ] ] ] );
 check( 'survey clean: exactly 255 and 100 are fine', [] === $e );
+[ $c ] = cic_expo_survey_clean( [ [ 'id' => 'item', 'type' => 'short', 'label' => 'Q', 'groups' => [ 'student' ] ], [ 'id' => 'ITEM', 'type' => 'short', 'label' => 'R', 'groups' => [ 'student' ] ] ] );
+check( 'expo survey: id item is reserved (a fresh id)', 2 === count( $c ) && 'item' !== $c[0]['id'] && 'item' !== $c[1]['id'] && preg_match( '/^q[0-9a-f]{6}$/', $c[0]['id'] ) );
 $qs = [ [ 'id' => 'a', 'groups' => [ 'student' ] ], [ 'id' => 'b', 'groups' => [ 'exhibitor', 'alumni' ] ], [ 'id' => 'c', 'groups' => [ 'presenter' ] ] ];
 check( 'survey for: union, once', array_column( cic_expo_survey_for( $qs, [ 'alumni', 'exhibitor' ] ), 'id' ) === [ 'b' ] );
 check( 'rating: under 3', cic_expo_rating_summary( [ '5', '4' ] ) === [ 'count' => 2, 'average' => null ] );

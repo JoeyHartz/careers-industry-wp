@@ -260,7 +260,7 @@ function cic_expo_admin_survey( array $e ): void {
 /**
  * Claim one of an Expo's one-off milestones (settings[$key], a Unix time) under its lock: only for a published or past
  * Expo whose milestone is unset and whose rule ($due, given the Expo as read inside the lock) says it's due. $inside runs
- * in the same lock, before the claim is saved, and returns more settings to save with it. Of two runs at once, only one
+ * in the same lock, before the claim is saved, and returns more settings to save with it, or a WP_Error to claim nothing. Of two runs at once, only one
  * claims; a run that finds the Expo busy claims nothing, and the next hourly run tries again. Never call it holding the
  * reviews lock.
  *
@@ -274,8 +274,11 @@ function cic_expo_milestone_claim( int $expo_id, string $key, int $now, callable
 			if ( ! $e || ! in_array( $e['status'], [ 'published', 'past' ], true ) || (int) ( $e['settings'][ $key ] ?? 0 ) > 0 || ! $due( $e ) ) {
 				return null;
 			}
-			$more  = $inside ? (array) $inside( $e ) : [];
-			$saved = cic_expo_save( [ 'settings' => [ $key => $now ] + $more ], $expo_id );
+			$more = $inside ? $inside( $e ) : [];
+			if ( is_wp_error( $more ) ) {
+				return null; // $inside failed: nothing is claimed, and the next hourly run tries again
+			}
+			$saved = cic_expo_save( [ 'settings' => [ $key => $now ] + (array) $more ], $expo_id );
 			return is_wp_error( $saved ) ? null : cic_expo_get( $expo_id );
 		}
 	);
@@ -355,7 +358,8 @@ function cic_expo_survey_rows( int $expo_id, bool $unanswered = false ): array {
  * Send the Expo Survey (R5–R7, R9), once. Under the Expo's lock: survey_sent is claimed (unset, and due: from 9:00 Chicago
  * the day after, for 7 days), the questions are frozen (settings.survey, the global list when the Expo has none) and one
  * row is made per person cic_expo_people() returns who is in a survey group, with the items they rate ([] when rating is
- * off). After the lock each row gets one expo_survey through the mail queue. Returns how many were queued.
+ * off). If a row can't be written, this attempt's rows are removed and nothing is claimed (the next hourly run tries
+ * again). After the lock each row gets one expo_survey through the mail queue. Returns how many were queued.
  */
 function cic_expo_survey_send( array $expo, int $now ): int {
 	$e = cic_expo_milestone_claim(
@@ -367,13 +371,31 @@ function cic_expo_survey_send( array $expo, int $now ): int {
 			global $wpdb;
 			$t    = cic_expo_tables()['surveys'];
 			$rate = cic_expo_survey_rate( $x );
+			$made = []; // the rows this attempt inserted, removed again if one fails
+			$fail = '';
+			$sup  = $wpdb->suppress_errors( true );
 			foreach ( cic_expo_people( (int) $x['id'] ) as $p ) {
 				$groups = cic_expo_survey_groups( $p );
 				if ( ! $groups ) {
 					continue;
 				}
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table; one row per address (UNIQUE expo_email)
-				$wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO $t ( expo_id, user_id, rep_id, email, name, grps, items, sent ) VALUES ( %d, %d, %d, %s, %s, %s, %s, %s )", (int) $x['id'], (int) $p['user_id'], (int) $p['rep_id'], cic_expo_person_email( $p['email'] ), mb_substr( (string) $p['name'], 0, 190 ), implode( ',', $groups ), wp_json_encode( $rate ? cic_expo_survey_items( $p, $x ) : [] ), gmdate( 'Y-m-d H:i:s', $now ) ) );
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table; one row per address (UNIQUE expo_email): a duplicate is ignored (0 rows), anything else fails
+				$ok = $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO $t ( expo_id, user_id, rep_id, email, name, grps, items, sent ) VALUES ( %d, %d, %d, %s, %s, %s, %s, %s )", (int) $x['id'], (int) $p['user_id'], (int) $p['rep_id'], cic_expo_person_email( $p['email'] ), mb_substr( (string) $p['name'], 0, 190 ), implode( ',', $groups ), wp_json_encode( $rate ? cic_expo_survey_items( $p, $x ) : [] ), gmdate( 'Y-m-d H:i:s', $now ) ) );
+				if ( false === $ok ) {
+					$fail = '' !== (string) $wpdb->last_error ? (string) $wpdb->last_error : 'insert failed';
+					break;
+				}
+				if ( $ok > 0 ) {
+					$made[] = (int) $wpdb->insert_id;
+				}
+			}
+			$wpdb->suppress_errors( $sup );
+			if ( '' !== $fail ) { // survey_sent isn't claimed: the next hourly run tries again from clean
+				if ( $made ) {
+					$wpdb->query( "DELETE FROM $t WHERE id IN ( " . implode( ',', $made ) . ' )' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- own table; the ids are ints
+				}
+				cic_log( 'expo_survey_failed', 0, 'Expo #' . (int) $x['id'] . ': ' . $fail );
+				return new WP_Error( 'cic_expo_survey_failed', $fail );
 			}
 			$own = $x['settings']['survey'] ?? null;
 			return is_array( $own ) && $own ? [] : [ 'survey' => cic_expo_survey_global() ];

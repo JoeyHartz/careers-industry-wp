@@ -61,6 +61,28 @@ add_filter(
 	}
 );
 
+/**
+ * The same for the Expo Survey: while the option ci_e2e_surveys_fail is n > 0, the n-th INSERT into the survey table in
+ * a request is broken. Set and cleared with POST /ci-e2e/v1/expo-surveys?fail=<n> (0 = off).
+ */
+add_filter(
+	'query',
+	function ( $sql ) {
+		static $seen = 0, $busy = false;
+		global $wpdb;
+		if ( $busy || 0 !== strpos( ltrim( $sql ), 'INSERT IGNORE INTO ' . $wpdb->prefix . 'cic_expo_surveys ' ) ) {
+			return $sql;
+		}
+		$busy = true;
+		$nth  = (int) get_option( 'ci_e2e_surveys_fail', 0 );
+		$busy = false;
+		if ( $nth > 0 && ++$seen === $nth ) {
+			return str_replace( 'grps,', 'no_such_column,', $sql );
+		}
+		return $sql;
+	}
+);
+
 /** An iCal date-time in UTC for "this many days from now, at this hour (Chicago)". */
 function ci_e2e_ics_time( $days, $hour, $min = 0 ) {
 	$d = new DateTime( 'today', new DateTimeZone( 'America/Chicago' ) );
@@ -898,7 +920,8 @@ add_action(
 				},
 			]
 		);
-		// An Expo's Expo Survey rows: GET ?expo=<id> (items decoded, each with its link's sig) and the Expo's answers. POST
+		// An Expo's Expo Survey rows: GET ?expo=<id> (items decoded, each with its link's sig) and the Expo's answers. POST ?fail=<n>
+		// makes the n-th survey insert of each request fail (0 = off). POST
 		// ?answered=<row id> marks that row answered now; POST ?expo=<id>&make=<email>&items=<ids, comma-separated> adds a
 		// student's row sent when the survey went out (nothing is emailed); POST ?unanswer=<row id> removes its answers and
 		// marks it unanswered again.
@@ -912,6 +935,14 @@ add_action(
 					global $wpdb;
 					$t = cic_expo_tables()['surveys'];
 					// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					if ( 'POST' === $r->get_method() && null !== $r['fail'] ) { // ?fail=<n>: the n-th survey insert of each request fails (0 = off)
+						if ( (int) $r['fail'] > 0 ) {
+							update_option( 'ci_e2e_surveys_fail', (int) $r['fail'], false );
+						} else {
+							delete_option( 'ci_e2e_surveys_fail' );
+						}
+						return new WP_REST_Response( [ 'fail' => (int) $r['fail'] ] );
+					}
 					if ( 'POST' === $r->get_method() && null !== $r['make'] ) {
 						$e    = cic_expo_get( (int) $r['expo'] );
 						$sent = (int) ( $e['settings']['survey_sent'] ?? 0 );
