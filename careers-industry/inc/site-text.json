@@ -2817,6 +2817,10 @@
    "d": "Ask about the Expo"
   },
   {
+   "k": "Illinois Design Expo|Packages › Invoice note",
+   "d": "We’ll invoice you after we confirm your table."
+  },
+  {
    "k": "Illinois Design Expo|Packages › Table, one",
    "d": "table"
   },
@@ -2875,10 +2879,6 @@
   {
    "k": "Illinois Design Expo|Packages › Left, many",
    "d": "places left"
-  },
-  {
-   "k": "Illinois Design Expo|Packages › Invoice note",
-   "d": "We’ll invoice you after we confirm your table."
   },
   {
    "k": "Illinois Design Expo|Packages › Eyebrow",
@@ -2941,6 +2941,10 @@
    "d": "Sponsorship Package *"
   },
   {
+   "k": "Illinois Design Expo|Table registration › Package locked",
+   "d": "To change your package, contact us."
+  },
+  {
    "k": "Illinois Design Expo|Table registration › Looking for",
    "d": "We’re looking for *"
   },
@@ -2967,6 +2971,14 @@
   {
    "k": "Illinois Design Expo|Table registration › Logo hint",
    "d": "PNG, JPEG or WebP, 2 MB at most. Kept for next time."
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Logo chosen",
+   "d": "Logo chosen:"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Logo clear",
+   "d": "Remove"
   },
   {
    "k": "Illinois Design Expo|Table registration › Representatives",
@@ -3019,6 +3031,10 @@
   {
    "k": "Illinois Design Expo|Table registration › Withdraw button",
    "d": "Withdraw"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Register again button",
+   "d": "Register again"
   },
   {
    "k": "Illinois Design Expo|Table registration › Sign in text",
