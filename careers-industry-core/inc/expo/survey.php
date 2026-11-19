@@ -588,35 +588,39 @@ function cic_expo_survey_save( array $row, array $answers, array $ratings ) {
 		// written are deleted too, for a table without transactions) and the person can send again.
 		$t   = cic_expo_tables();
 		$now = current_time( 'mysql', true );
-		$ok  = true;
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables
 		$wpdb->query( 'START TRANSACTION' );
-		foreach ( $keep as [ $qid, $label, $type, $item, $v ] ) {
-			$ok = false !== $wpdb->insert(
-				$t['answers'],
-				[
-					'expo_id'   => $cur['expo_id'],
-					'survey_id' => $cur['id'],
-					'q_id'      => substr( $qid, 0, 24 ),
-					'q_label'   => mb_substr( $label, 0, 255 ),
-					'q_type'    => $type,
-					'item_id'   => $item,
-					'value'     => $v,
-					'at'        => $now,
-				]
-			);
-			if ( ! $ok ) {
-				break;
+		try {
+			$ok = true;
+			foreach ( $keep as [ $qid, $label, $type, $item, $v ] ) {
+				$ok = false !== $wpdb->insert(
+					$t['answers'],
+					[
+						'expo_id'   => $cur['expo_id'],
+						'survey_id' => $cur['id'],
+						'q_id'      => substr( $qid, 0, 24 ),
+						'q_label'   => mb_substr( $label, 0, 255 ),
+						'q_type'    => $type,
+						'item_id'   => $item,
+						'value'     => $v,
+						'at'        => $now,
+					]
+				);
+				if ( ! $ok ) {
+					break;
+				}
 			}
+			$ok = $ok && 1 === $wpdb->query( $wpdb->prepare( "UPDATE {$t['surveys']} SET answered = %s WHERE id = %d AND answered IS NULL", $now, $cur['id'] ) );
+		} catch ( Throwable $ex ) {
+			$ok = false; // anything unexpected mid-way is a failed save too: rolled back below
 		}
-		$ok = $ok && 1 === $wpdb->query( $wpdb->prepare( "UPDATE {$t['surveys']} SET answered = %s WHERE id = %d AND answered IS NULL", $now, $cur['id'] ) );
 		if ( ! $ok ) {
 			$wpdb->query( 'ROLLBACK' );
 			$wpdb->query( $wpdb->prepare( "DELETE FROM {$t['answers']} WHERE survey_id = %d", $cur['id'] ) ); // unanswered until now: every row is this attempt's
-			// phpcs:enable
 			return new WP_Error( 'cic_expo_survey_failed', 'Your answers couldn’t be saved. Please send them again.', [ 'status' => 500 ] );
 		}
-		$wpdb->query( 'COMMIT' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( 'COMMIT' );
+		// phpcs:enable
 		return true;
 	} finally {
 		cic_unlock( $key );

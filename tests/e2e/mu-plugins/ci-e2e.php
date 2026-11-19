@@ -23,10 +23,15 @@ const CI_E2E_FIX = WP_CONTENT_DIR . '/ci-e2e-fixtures/';
 add_filter(
 	'query',
 	function ( $sql ) {
-		static $seen = 0;
+		static $seen = 0, $busy = false;
 		global $wpdb;
-		$nth = (int) get_option( 'ci_e2e_answers_fail', 0 );
-		if ( $nth > 0 && 0 === strpos( ltrim( $sql ), 'INSERT INTO `' . $wpdb->prefix . 'cic_expo_answers`' ) && ++$seen === $nth ) {
+		if ( $busy || 0 !== strpos( ltrim( $sql ), 'INSERT INTO `' . $wpdb->prefix . 'cic_expo_answers`' ) ) { // only these inserts; get_option() below may run a query of its own
+			return $sql;
+		}
+		$busy = true;
+		$nth  = (int) get_option( 'ci_e2e_answers_fail', 0 );
+		$busy = false;
+		if ( $nth > 0 && ++$seen === $nth ) {
 			return str_replace( '`q_id`', '`no_such_column`', $sql );
 		}
 		return $sql;
