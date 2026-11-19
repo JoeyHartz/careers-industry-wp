@@ -198,6 +198,22 @@
    "Stay posted"
   ],
   [
+   "expo.when",
+   "Expo date and countdown"
+  ],
+  [
+   "expo.packages",
+   "Sponsorship packages"
+  ],
+  [
+   "expo.register",
+   "Table registration"
+  ],
+  [
+   "expo.exhibitors",
+   "Exhibitors"
+  ],
+  [
    "employers.head",
    "Page heading"
   ],
@@ -431,6 +447,18 @@
   ],
   "expo.posted": [
    "Illinois Design Expo|Stay posted"
+  ],
+  "expo.when": [
+   "Illinois Design Expo|Date ›"
+  ],
+  "expo.packages": [
+   "Illinois Design Expo|Packages ›"
+  ],
+  "expo.register": [
+   "Illinois Design Expo|Table registration ›"
+  ],
+  "expo.exhibitors": [
+   "Illinois Design Expo|Exhibitors ›"
   ],
   "employers.head": [
    "Employers|Page label",
@@ -2787,6 +2815,330 @@
   {
    "k": "Illinois Design Expo|Stay posted › Button",
    "d": "Ask about the Expo"
+  },
+  {
+   "k": "Illinois Design Expo|Packages › Invoice note",
+   "d": "We’ll invoice you after we confirm your table."
+  },
+  {
+   "k": "Illinois Design Expo|Packages › Table, one",
+   "d": "table"
+  },
+  {
+   "k": "Illinois Design Expo|Packages › Tables, many",
+   "d": "tables"
+  },
+  {
+   "k": "Illinois Design Expo|Date › To be announced",
+   "d": "Date to be announced"
+  },
+  {
+   "k": "Illinois Design Expo|Date › Countdown label",
+   "d": "Time until the Expo"
+  },
+  {
+   "k": "Illinois Design Expo|Date › Days",
+   "d": "DAYS"
+  },
+  {
+   "k": "Illinois Design Expo|Date › Hours",
+   "d": "HOURS"
+  },
+  {
+   "k": "Illinois Design Expo|Date › Minutes",
+   "d": "MINUTES"
+  },
+  {
+   "k": "Illinois Design Expo|Date › Seconds",
+   "d": "SECONDS"
+  },
+  {
+   "k": "Illinois Design Expo|Date › Eyebrow",
+   "d": "When"
+  },
+  {
+   "k": "Illinois Design Expo|Date › Heading",
+   "d": "Save the <i>date</i>"
+  },
+  {
+   "k": "Illinois Design Expo|Packages › Sign in button",
+   "d": "Sign in to register"
+  },
+  {
+   "k": "Illinois Design Expo|Packages › Register button",
+   "d": "Register"
+  },
+  {
+   "k": "Illinois Design Expo|Packages › Sold out",
+   "d": "Sold out"
+  },
+  {
+   "k": "Illinois Design Expo|Packages › Left, one",
+   "d": "place left"
+  },
+  {
+   "k": "Illinois Design Expo|Packages › Left, many",
+   "d": "places left"
+  },
+  {
+   "k": "Illinois Design Expo|Packages › Eyebrow",
+   "d": "Packages"
+  },
+  {
+   "k": "Illinois Design Expo|Packages › Heading",
+   "d": "Sponsorship <i>packages</i>"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Status, pending",
+   "d": "Pending"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Status, confirmed",
+   "d": "Confirmed"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Status, withdrawal requested",
+   "d": "Withdrawal requested"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Status, declined",
+   "d": "Declined"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Status, withdrawn",
+   "d": "Withdrawn"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Payment, not invoiced",
+   "d": "Not invoiced"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Payment, invoiced",
+   "d": "Invoiced"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Payment, paid",
+   "d": "Paid"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Contact button",
+   "d": "Ask us to link your organization"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Representative name",
+   "d": "Name"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Representative email",
+   "d": "Email"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Remove representative",
+   "d": "Remove"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Package",
+   "d": "Sponsorship Package *"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Package locked",
+   "d": "To change your package, contact us."
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Looking for",
+   "d": "We’re looking for *"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Looking for hint",
+   "d": "Roles, skills or projects. Students read this."
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Disciplines",
+   "d": "Disciplines you’re recruiting from"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Website",
+   "d": "Website"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Website hint",
+   "d": "For example acme.com"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Logo",
+   "d": "Logo"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Logo hint",
+   "d": "PNG, JPEG or WebP, 2 MB at most. Kept for next time."
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Logo chosen",
+   "d": "Logo chosen:"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Logo clear",
+   "d": "Remove"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Representatives",
+   "d": "Representatives *"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Representatives hint",
+   "d": "Who will staff your table, up to 6."
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Add representative",
+   "d": "Add a Representative"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Save button",
+   "d": "Save changes"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Submit button",
+   "d": "Register our table"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Cancel button",
+   "d": "Cancel"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Your table",
+   "d": "Your table:"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Staff note",
+   "d": "From Industry Relations:"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Withdrawal asked",
+   "d": "You asked to withdraw. Industry Relations will be in touch."
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Looking for, summary",
+   "d": "Looking for:"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Representatives, summary",
+   "d": "Representatives:"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Edit button",
+   "d": "Edit"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Withdraw button",
+   "d": "Withdraw"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Register again button",
+   "d": "Register again"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Sign in text",
+   "d": "Partners: sign in to register your organization’s table."
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Sign in button",
+   "d": "Sign in to register"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Load failed",
+   "d": "Your registration couldn’t be loaded. Reload to try again."
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Loading",
+   "d": "Loading…"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Pending account",
+   "d": "Your account is waiting for approval. Once Industry Relations approves it, you can register a table here."
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Inactive account",
+   "d": "Your account isn’t active. Contact Careers staff if that’s a surprise."
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › No organization",
+   "d": "Your account isn’t linked to an organization yet. Ask us and we’ll set it up."
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › For organization",
+   "d": "For"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Closed",
+   "d": "Registration has closed."
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Closed contact button",
+   "d": "Ask about a table"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Eyebrow",
+   "d": "Partners"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Heading",
+   "d": "Register a <i>table</i>"
+  },
+  {
+   "k": "Illinois Design Expo|Exhibitors › Filter label",
+   "d": "Filter by discipline"
+  },
+  {
+   "k": "Illinois Design Expo|Exhibitors › Filter, all",
+   "d": "All"
+  },
+  {
+   "k": "Illinois Design Expo|Exhibitors › Table",
+   "d": "Table"
+  },
+  {
+   "k": "Illinois Design Expo|Exhibitors › Looking for",
+   "d": "Looking for:"
+  },
+  {
+   "k": "Illinois Design Expo|Exhibitors › Eyebrow",
+   "d": "Exhibitors"
+  },
+  {
+   "k": "Illinois Design Expo|Exhibitors › Heading",
+   "d": "Who’s <i>coming</i>"
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Withdraw confirm, confirmed",
+   "d": "Ask to withdraw your table? Your table is confirmed, so Industry Relations will look at your request and be in touch."
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Withdraw confirm, pending",
+   "d": "Withdraw your table registration? It’s withdrawn straight away."
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Logo type",
+   "d": "The logo must be a PNG, JPEG or WebP image."
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Logo size",
+   "d": "The logo must be 2 MB or smaller."
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Check fields",
+   "d": "Check the highlighted fields."
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Saved, logo failed",
+   "d": "Your registration is saved, but the logo couldn’t be. See below."
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Saved",
+   "d": "Saved."
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Received",
+   "d": "Thanks: we got your registration and emailed you a copy. We’ll be in touch once staff have looked at it."
   },
   {
    "k": "Employers|Page label › Group",

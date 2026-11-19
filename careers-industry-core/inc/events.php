@@ -580,18 +580,16 @@ function cic_ev_pages() {
 		'exhibitions' => 'Exhibitions',
 		'reviews'     => 'Portfolio Reviews',
 		'field-trips' => 'Field Trips',
-		'expo'        => 'Illinois Design Expo',
 	];
 }
 
 /** Default calendar event type → page. Editable on the settings screen. */
 const CIC_EV_MAP_DEFAULTS = [
-	'Conference/Workshop'      => 'workshops',
-	'Lectures'                 => 'speakers',
-	'Exhibition'               => 'exhibitions',
-	'Meeting'                  => 'reviews',
-	'Informational'            => 'field-trips',
-	'Professional Development' => 'expo',
+	'Conference/Workshop' => 'workshops',
+	'Lectures'            => 'speakers',
+	'Exhibition'          => 'exhibitions',
+	'Meeting'             => 'reviews',
+	'Informational'       => 'field-trips',
 ];
 
 function cic_ev_map() {
@@ -609,18 +607,22 @@ function cic_ev_type( $e ) {
  * otherwise the type mapping, otherwise full calendar only.
  */
 function cic_ev_page_for( $e ) {
-	$ov = (array) get_option( 'cic_ev_over', [] );
-	$k  = cic_ev_key( $e );
+	$ov   = (array) get_option( 'cic_ev_over', [] );
+	$k    = cic_ev_key( $e );
+	$page = 'calendar';
 	if ( ! empty( $ov[ $k ]['page'] ) ) {
-return $ov[ $k ]['page'];
+		$page = $ov[ $k ]['page'];
+	} else {
+		$type = strtolower( cic_ev_type( $e ) );
+		foreach ( cic_ev_map() as $t => $p ) {
+			if ( strtolower( $t ) === $type && $p ) {
+				$page = $p;
+				break;
+			}
+		}
 	}
-	$type = strtolower( cic_ev_type( $e ) );
-	foreach ( cic_ev_map() as $t => $page ) {
-if ( strtolower( $t ) === $type && $page ) {
-return $page;
-	}
-	}
-	return 'calendar';
+	// Only a site page an event can land on, the full calendar or hidden: the Expo (or any page since removed) is not a destination.
+	return ( 'hide' === $page || 'calendar' === $page || isset( cic_ev_pages()[ $page ] ) ) ? $page : 'calendar';
 }
 
 /** Audience: S (students), P (partners) or SP (both). Default both. */
@@ -998,7 +1000,7 @@ if ( strtolower( $t ) === $type ) {
 $auto = $p;
 			}
 			}
-			$auto_l = $auto ? $pages[ $auto ] : 'Full calendar only';
+			$auto_l = $auto && isset( $pages[ $auto ] ) ? $pages[ $auto ] : 'Full calendar only';
 			$chg    = ! empty( array_filter( (array) ( $ov[ $k ] ?? [] ) ) ); ?>
 			<tr class="cic-ev-row" data-month="<?php echo esc_attr( wp_date( 'Y-m', $ev['start'], cic_ev_tz() ) ); ?>" data-changed="<?php echo $chg ? '1' : '0'; ?>" data-q="<?php echo esc_attr( strtolower( $ev['title'] . ' ' . $ev['location'] . ' ' . $type ) ); ?>">
 				<td><?php echo esc_html( wp_date( 'D, M j', $ev['start'], cic_ev_tz() ) ); ?><?php if ( ! empty( $ev['series'] ) ) {

@@ -736,3 +736,45 @@ i, em { font-style: italic; }
 .rev-sq legend { padding: 0; margin: 0 0 4px; font: 700 15px/1.3 var(--sans); }
 .rev-sq .rev-opts { display: flex; flex-wrap: wrap; gap: 0 18px; }
 .rev-sq .rev-opts label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font: 600 15px/1.3 var(--sans); }
+
+/* Illinois Design Expo features (sections/expo-live.js): the date and countdown, Sponsorship Packages, Table Registration, Exhibitors */
+.expo-when { display: flex; flex-direction: column; gap: var(--space-2); }
+.expo-when p { margin: 0; }
+.expo-date { font: 700 32px/1.1 var(--serif); letter-spacing: -.01em; color: var(--ink); }
+.expo-hours { font: 700 17px/1.3 var(--sans); color: var(--ink); }
+.expo-venue { color: var(--slate); }
+.expo-when .cd { margin-top: var(--space-3); }
+.expo-chip { display: inline-flex; align-items: center; align-self: flex-start; padding: var(--space-1) var(--space-3); border: 1px solid currentColor; border-radius: var(--radius-pill); font: 700 13px/1.2 var(--sans); }
+.expo-sold { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.expo-pkg .btn { margin-top: auto; align-self: flex-start; }
+.expo-pkg.is-sold { opacity: .75; }
+.expo-pkg.is-sold:hover { transform: none; }
+.expo-invoice { margin: var(--space-3) 0 0; }
+.expo-reg { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+.expo-reg > p { margin: 0; }
+.expo-form { display: flex; flex-direction: column; gap: var(--space-4); align-self: stretch; max-width: var(--measure); }
+.expo-form > p { margin: 0; }
+.expo-set { border: 0; margin: 0; padding: 0; min-width: 0; }
+.expo-set legend { padding: 0; margin: 0 0 var(--space-1); }
+.expo-opt { display: flex; align-items: center; gap: var(--space-2); min-height: var(--touch); font: 600 15px/1.3 var(--sans); }
+.expo-opt.is-sold { color: var(--slate); }
+.expo-count { align-self: flex-end; font-weight: 500; }
+.expo-reps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.expo-rep { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-3); align-items: end; }
+.expo-rep .link { min-height: var(--touch); justify-self: start; }
+.expo-rep-add { align-self: flex-start; }
+.expo-logo-now { margin: 0; }
+.expo-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.expo-err:empty { display: none; }
+.expo-sum { display: flex; flex-direction: column; gap: var(--space-2); align-self: stretch; max-width: var(--measure); padding: var(--space-4) var(--space-5); background: var(--card); border-left: 4px solid var(--orange); }
+.expo-sum p { margin: 0; }
+.expo-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.expo-st-confirmed { background: var(--navy); border-color: var(--navy); color: var(--on-navy); }
+.expo-st-pending, .expo-st-withdraw_req { background: var(--tint); border-color: var(--tint); color: var(--on-bright); }
+.expo-saved { font-weight: 700; color: var(--ink); }
+.expo-note { padding: var(--space-2) var(--space-3); background: var(--paper-2); }
+.expo-tag { display: inline-block; margin: 0 var(--space-1) var(--space-1) 0; padding: var(--space-1) var(--space-2); border: 1px solid var(--rule); border-radius: var(--radius-pill); font: 600 12px/1.2 var(--sans); }
+.expo-filter { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-5); }
+.expo-ex .expo-site { color: var(--orange-ink); font-weight: 700; overflow-wrap: anywhere; }
+.expo-tbl { background: var(--navy); border-color: var(--navy); color: var(--on-navy); }
+@media (max-width: 600px) { .expo-date { font-size: 26px; } .expo-sum { padding: var(--space-3) var(--space-4); } }

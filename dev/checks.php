@@ -136,8 +136,8 @@ $list = function ( $const ) use ( $wipe ) {
 	return $x[1];
 };
 $acct = (string) file_get_contents( "$core/accounts/core.php" );
-preg_match_all( "/'[a-z]+'\s*=>\s*\\\$wpdb->prefix \. '(cic_[a-z_]+)'/", $acct . (string) file_get_contents( "$core/reviews/schema.php" ), $tm );
-check( 'uninstall wipe: every accounts and reviews table', $tm[1] && ! array_diff( $tm[1], $list( 'CIC_WIPE_TABLES' ) ) );
+preg_match_all( "/'[a-z]+'\s*=>\s*\\\$wpdb->prefix \. '(cic_[a-z_]+)'/", $acct . (string) file_get_contents( "$core/reviews/schema.php" ) . (string) file_get_contents( "$core/expo/schema.php" ), $tm );
+check( 'uninstall wipe: every accounts, reviews and expo table', $tm[1] && ! array_diff( $tm[1], $list( 'CIC_WIPE_TABLES' ) ) );
 $types = [];
 foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $core ) ) as $f ) {
 	if ( substr( $f, -4 ) === '.php' && preg_match_all( "/register_post_type\(\s*'(ci_[a-z_]+)'/", (string) file_get_contents( $f ), $pm ) ) {
@@ -290,7 +290,7 @@ preg_match_all( "/SECTION\\('([a-z-]+)\\./", $site_js, $sm );
 check( 'site.js holds only the text section', array_unique( $sm[1] ) === [ 'any' ] );
 preg_match( '/const CI_SECTION_FILES = \[(.*?)\n\];/s', (string) file_get_contents( "$theme/sections.php" ), $fm );
 preg_match_all( "/'([a-z-]+)'\s*=>\s*\[([^\]]*)\]/", $fm[1] ?? '', $files, PREG_SET_ORDER );
-$sec_ok = count( $files ) === 16;
+$sec_ok = count( $files ) === 17;
 foreach ( $files as $f ) {
 	$js = (string) @file_get_contents( "$ROOT/careers-industry/assets/js/sections/{$f[1]}.js" );
 	preg_match_all( "/SECTION\\('([a-z-]+)\\./", $js, $im );
@@ -590,6 +590,22 @@ $GLOBALS['__tr'] = []; update_option( 'cic_ev_stale', $old_ev );
 check( 'events: a page that isn\'t a calendar keeps the saved copy', cic_ev_fetch( true ) === $old_ev );
 $GLOBALS['__tr'] = []; delete_option( 'cic_ev_stale' );
 
+/* The Expo is not a calendar destination: a stored map or override naming it lands on the full calendar */
+foreach ( [ 'cic_ev_pages', 'cic_ev_page_for', 'cic_ev_type', 'cic_ev_map', 'cic_ev_key' ] as $fn ) lift( "$core/events.php", $fn );
+if ( ! defined( 'CIC_EV_MAP_DEFAULTS' ) && preg_match( '/^const CIC_EV_MAP_DEFAULTS = (\[.*?\n\]);/ms', file_get_contents( "$core/events.php" ), $cm ) ) define( 'CIC_EV_MAP_DEFAULTS', eval( 'return ' . $cm[1] . ';' ) );
+$GLOBALS['__opt']['cic_ev_map'] = [ 'Professional Development' => 'expo' ];
+check( 'expo map ignored', cic_ev_page_for( [ 'title' => 'x', 'location' => '', 'cats' => 'Professional Development' ] ) === 'calendar' );
+$GLOBALS['__opt']['cic_ev_over'] = [ cic_ev_key( [ 'title' => 'y', 'location' => '' ] ) => [ 'page' => 'expo' ] ];
+check( 'expo override ignored', cic_ev_page_for( [ 'title' => 'y', 'location' => '', 'cats' => '' ] ) === 'calendar' );
+$GLOBALS['__opt']['cic_ev_over'] = [ cic_ev_key( [ 'title' => 'z', 'location' => '' ] ) => [ 'page' => 'hide' ] ];
+check( 'hide override kept', cic_ev_page_for( [ 'title' => 'z', 'location' => '', 'cats' => '' ] ) === 'hide' );
+$GLOBALS['__opt']['cic_ev_over'] = [ cic_ev_key( [ 'title' => 'r', 'location' => '' ] ) => [ 'page' => 'reviews' ] ];
+check( 'reviews override still wins', cic_ev_page_for( [ 'title' => 'r', 'location' => '', 'cats' => 'Exhibition' ] ) === 'reviews' );
+$GLOBALS['__opt']['cic_ev_over'] = [ cic_ev_key( [ 'title' => 'c', 'location' => '' ] ) => [ 'page' => 'calendar' ] ];
+check( 'calendar override kept', cic_ev_page_for( [ 'title' => 'c', 'location' => '', 'cats' => 'Exhibition' ] ) === 'calendar' );
+check( 'expo not offered as a page', ! isset( cic_ev_pages()['expo'] ) && ! isset( CIC_EV_MAP_DEFAULTS['Professional Development'] ) );
+unset( $GLOBALS['__opt']['cic_ev_map'], $GLOBALS['__opt']['cic_ev_over'] );
+
 /* The calendar read says whether it's live (the Review Event sync acts on a live read only), and lists link a Review Event by its UID and date */
 foreach ( [ 'cic_ev_fresh', 'cic_ev_read' ] as $fn ) lift( "$core/events.php", $fn );
 $one_ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//x//EN\r\nBEGIN:VEVENT\r\nUID:pr-1@x\r\nSUMMARY:Portfolio Review\r\nDTSTART:" . gmdate( 'Ymd\THis\Z', time() + 3 * DAY_IN_SECONDS ) . "\r\nDTEND:" . gmdate( 'Ymd\THis\Z', time() + 3 * DAY_IN_SECONDS + 7200 ) . "\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
@@ -609,6 +625,125 @@ $rows = [ [ 'id' => cic_rev_id( 'pr-1@x', $t0, $tz ), 'uid' => 'pr-1@x', 'start_
 check( 'list link: by UID and date, whatever the title says now', cic_rev_pick( [ 'uid' => 'PR-1@x', 'start' => $t0 + 7 * 86400, 'title' => 'New title', 'location' => 'Elsewhere' ], $rows, $tz )['start_ts'] === $t0 + 7 * 86400 );
 check( 'list link: a series listed once links its next Review Event', cic_rev_pick( [ 'uid' => 'pr-1@x', 'start' => $t0 - 86400, 'title' => 'x', 'location' => '' ], $rows, $tz )['start_ts'] === $t0 );
 check( 'list link: another event links nothing', null === cic_rev_pick( [ 'uid' => 'other@x', 'start' => $t0, 'title' => 'Old title', 'location' => '' ], $rows, $tz ) );
+
+/* Expo rules */
+if ( ! defined( 'CIC_MAJORS' ) ) define( 'CIC_MAJORS', [ 'id' => 'Industrial Design', 'gd' => 'Graphic Design' ] );
+foreach ( [ 'cic_expo_pick_current', 'cic_expo_reg_close_default', 'cic_expo_pkg_left', 'cic_expo_reg_next', 'cic_expo_counts_toward_limit', 'cic_expo_reg_clean', 'cic_expo_can_register' ] as $f ) lift( "$core/expo/rules.php", $f );
+$ex = [
+  [ 'id' => 1, 'status' => 'past',      'start_ts' => 100,  'end_ts' => 200 ],
+  [ 'id' => 2, 'status' => 'published', 'start_ts' => 1000, 'end_ts' => 1100 ],
+  [ 'id' => 3, 'status' => 'draft',     'start_ts' => 900,  'end_ts' => 950 ],
+  [ 'id' => 4, 'status' => 'cancelled', 'start_ts' => 800,  'end_ts' => 850 ],
+];
+check( 'expo current: next published', cic_expo_pick_current( $ex, 500 )['id'] === 2 );
+check( 'expo current: during the day', cic_expo_pick_current( $ex, 1050 )['id'] === 2 );
+check( 'expo current: after, latest ended', cic_expo_pick_current( $ex, 5000 )['id'] === 2 );
+check( 'expo current: none', cic_expo_pick_current( [ $ex[2], $ex[3] ], 0 ) === null );
+$tz = new DateTimeZone( 'America/Chicago' );
+$s  = ( new DateTime( '2027-04-16 10:00', $tz ) )->getTimestamp();
+check( 'expo reg close default', cic_expo_reg_close_default( $s, $tz ) === ( new DateTime( '2027-03-26 23:59', $tz ) )->getTimestamp() );
+check( 'pkg no limit', cic_expo_pkg_left( [ 'qty' => 0 ], 9 ) === null );
+check( 'pkg left', cic_expo_pkg_left( [ 'qty' => 5 ], 3 ) === 2 );
+check( 'pkg over-sold reads 0', cic_expo_pkg_left( [ 'qty' => 2 ], 3 ) === 0 );
+check( 'reg: staff confirm', cic_expo_reg_next( 'pending', 'confirm', true ) === 'confirmed' );
+check( 'reg: partner cannot confirm', cic_expo_reg_next( 'pending', 'confirm', false ) === null );
+check( 'reg: confirmed withdraw is a request', cic_expo_reg_next( 'confirmed', 'withdraw', false ) === 'withdraw_req' );
+check( 'reg: pending withdraw is immediate', cic_expo_reg_next( 'pending', 'withdraw', false ) === 'withdrawn' );
+check( 'reg: refuse withdraw', cic_expo_reg_next( 'withdraw_req', 'refuse_withdraw', true ) === 'confirmed' );
+check( 'reg: withdrawn cannot confirm', cic_expo_reg_next( 'withdrawn', 'confirm', true ) === null );
+check( 'counts: withdraw_req holds its place', cic_expo_counts_toward_limit( 'withdraw_req' ) && ! cic_expo_counts_toward_limit( 'declined' ) );
+$pk = [ 7 => [ 'id' => 7, 'qty' => 1, 'active' => 1 ], 8 => [ 'id' => 8, 'qty' => 0, 'active' => 0 ] ];
+$ok = [ 'package_id' => 7, 'looking' => ' UX interns ', 'disciplines' => [ 'gd', 'zz' ], 'website' => 'javascript:alert(1)', 'reps' => [ [ 'name' => 'Emma', 'email' => 'E@x.com' ], [ 'name' => 'Dup', 'email' => 'e@x.com' ] ] ];
+[ $c, $e ] = cic_expo_reg_clean( $ok, $pk, [], null );
+check( 'clean ok', $e === [] && $c['looking'] === 'UX interns' && $c['disciplines'] === [ 'gd' ] && $c['website'] === '' && count( $c['reps'] ) === 1 );
+[ , $e ] = cic_expo_reg_clean( $ok, $pk, [ 7 => 1 ], null );
+check( 'clean sold out', isset( $e['package_id'] ) );
+[ , $e ] = cic_expo_reg_clean( $ok, $pk, [ 7 => 1 ], [ 'package_id' => 7 ] );
+check( 'clean keeps own place', ! isset( $e['package_id'] ) );
+[ , $e ] = cic_expo_reg_clean( [ 'package_id' => 8 ] + $ok, $pk, [], null );
+check( 'clean inactive package', isset( $e['package_id'] ) );
+[ , $e ] = cic_expo_reg_clean( [ 'looking' => str_repeat( 'a', 401 ), 'reps' => [] ] + $ok, $pk, [], null );
+check( 'clean looking and reps', isset( $e['looking'], $e['reps'] ) );
+check( 'can: signin', cic_expo_can_register( '', '', false, 0, 0, 9 ) === 'signin' );
+check( 'can: alum employer', cic_expo_can_register( 'alumni', 'approved', true, 5, 0, 9 ) === '' );
+check( 'can: alum not employer', cic_expo_can_register( 'alumni', 'approved', false, 5, 0, 9 ) === 'not_partner' );
+check( 'can: no org', cic_expo_can_register( 'employer', 'approved', false, 0, 0, 9 ) === 'no_org' );
+check( 'can: closed', cic_expo_can_register( 'community', 'approved', false, 5, 10, 9 ) === 'closed' );
+check( 'can: removed member', cic_expo_can_register( 'employer', 'removed', false, 5, 0, 9 ) === 'inactive' );
+check( 'can: pending alum not employer → not_partner', cic_expo_can_register( 'alumni', 'pending', false, 5, 0, 9 ) === 'not_partner' );
+check( 'can: pending student → not_partner', cic_expo_can_register( 'student', 'pending', false, 0, 0, 9 ) === 'not_partner' );
+check( 'can: pending community → inactive', cic_expo_can_register( 'community', 'pending', false, 5, 0, 9 ) === 'inactive' );
+check( 'can: pending alum employer → inactive', cic_expo_can_register( 'alumni', 'pending', true, 5, 0, 9 ) === 'inactive' );
+
+check( 'expo current: a past row never beats a published one', cic_expo_pick_current( [ [ 'id' => 9, 'status' => 'past', 'start_ts' => 10, 'end_ts' => 9000 ], [ 'id' => 2, 'status' => 'published', 'start_ts' => 5000, 'end_ts' => 6000 ] ], 100 )['id'] === 2 );
+$s2 = ( new DateTime( '2027-04-04 10:00', $tz ) )->getTimestamp();
+check( 'expo reg close default across DST', cic_expo_reg_close_default( $s2, $tz ) === ( new DateTime( '2027-03-14 23:59', $tz ) )->getTimestamp() );
+[ $c, $e ] = cic_expo_reg_clean( [ 'website' => 'https://x.org/a' ] + $ok, $pk, [], null );
+check( 'clean keeps https website', $c['website'] === 'https://x.org/a' );
+[ $c, $e ] = cic_expo_reg_clean( [ 'looking' => '<b>UX</b> <script>x</script>interns' ] + $ok, $pk, [], null );
+check( 'clean strips tags from looking', strpos( $c['looking'], '<' ) === false && strpos( $c['looking'], 'UX' ) === 0 );
+
+/* Expo admin: the date fields, and the Table Registration deadline following the date */
+foreach ( [ 'cic_expo_local_ts', 'cic_expo_deadline_pick', 'cic_expo_date_passed', 'cic_expo_deadline_ok' ] as $f ) lift( "$core/expo/admin.php", $f );
+check( 'expo date passed: a day that ended is refused', cic_expo_date_passed( 100, 'published', 200 ) && cic_expo_date_passed( 100, 'draft', 200 ) );
+check( 'expo date passed: allowed when marked past, or still to come', ! cic_expo_date_passed( 100, 'past', 200 ) && ! cic_expo_date_passed( 300, 'published', 200 ) && ! cic_expo_date_passed( 0, 'draft', 200 ) );
+check( 'expo local ts', cic_expo_local_ts( '2027-04-16', '10:00', $tz ) === $s );
+check( 'expo local ts refuses a date that rolls over', cic_expo_local_ts( '2027-02-30', '10:00', $tz ) === 0 && cic_expo_local_ts( '2027-04-16', '25:00', $tz ) === 0 && cic_expo_local_ts( '', '10:00', $tz ) === 0 );
+$s3 = ( new DateTime( '2027-04-23 10:00', $tz ) )->getTimestamp();
+$d1 = ( new DateTime( '2027-03-26 23:59', $tz ) )->getTimestamp();
+$d2 = ( new DateTime( '2027-04-02 23:59', $tz ) )->getTimestamp();
+check( 'deadline: empty is the default', cic_expo_deadline_pick( '', 0, $s, $tz ) === $d1 );
+check( 'deadline: the old default follows a new date', cic_expo_deadline_pick( '2027-03-26', $s, $s3, $tz ) === $d2 );
+check( 'deadline: empty follows a new date', cic_expo_deadline_pick( '', $s, $s3, $tz ) === $d2 );
+check( 'deadline: a chosen date stays when the date moves', cic_expo_deadline_pick( '2027-03-20', $s, $s3, $tz ) === ( new DateTime( '2027-03-20 23:59', $tz ) )->getTimestamp() );
+check( 'deadline: the default stays when the date does', cic_expo_deadline_pick( '2027-03-26', $s, $s, $tz ) === $d1 );
+check( 'deadline: not a date', cic_expo_deadline_pick( 'soon', $s, $s, $tz ) === 0 );
+check( 'deadline: before the Expo is fine', cic_expo_deadline_ok( $d1, $s ) && cic_expo_deadline_ok( $s - 1, $s ) );
+check( 'deadline: at or after the start is refused', ! cic_expo_deadline_ok( $s, $s ) && ! cic_expo_deadline_ok( $s + 86400, $s ) && ! cic_expo_deadline_ok( 0, $s ) );
+$many = []; for ( $i = 0; $i < 7; $i++ ) $many[] = [ 'name' => "R$i", 'email' => "r$i@x.com" ];
+[ , $e ] = cic_expo_reg_clean( [ 'reps' => $many ] + $ok, $pk, [], null );
+check( 'clean more than 6 reps', isset( $e['reps'] ) );
+[ , $e ] = cic_expo_reg_clean( [ 'reps' => [ [ 'name' => 'A', 'email' => 'nope' ] ] ] + $ok, $pk, [], null );
+check( 'clean invalid email', isset( $e['reps'] ) );
+[ $c, $e ] = cic_expo_reg_clean( [ 'disciplines' => [ [ 'x' ], 'id' ], 'reps' => [ [ 'name' => [ 'x' ], 'email' => 'a@x.com' ], 'junk', [ 'name' => 'Ok', 'email' => 'ok@x.com' ] ] ] + $ok, $pk, [], null );
+check( 'clean skips nested arrays', $c['disciplines'] === [ 'id' ] && isset( $e['reps'] ) && count( $c['reps'] ) === 1 );
+[ , $e ] = cic_expo_reg_clean( [ 'package_id' => 8 ] + $ok, $pk, [], [ 'package_id' => 8 ] );
+check( 'clean keeps own package though now inactive', ! isset( $e['package_id'] ) );
+[ , $e ] = cic_expo_reg_clean( [ 'package_id' => 8 ] + $ok, $pk, [], [ 'package_id' => 7 ] );
+check( 'clean other inactive package still an error', isset( $e['package_id'] ) );
+$pk2 = $pk + [ 9 => [ 'id' => 9, 'qty' => 0, 'active' => 1 ] ];
+[ , $e ] = cic_expo_reg_clean( [ 'package_id' => 9 ] + $ok, $pk2, [], [ 'package_id' => 7, 'status' => 'pending' ] );
+check( 'clean: a pending registration may change its package', ! isset( $e['package_id'] ) );
+foreach ( [ 'confirmed', 'withdraw_req' ] as $st ) {
+	[ , $e ] = cic_expo_reg_clean( [ 'package_id' => 9 ] + $ok, $pk2, [], [ 'package_id' => 7, 'status' => $st ] );
+	check( "clean: a $st registration can't change its package", ( $e['package_id'] ?? '' ) === 'To change your package, contact us.' );
+}
+[ , $e ] = cic_expo_reg_clean( $ok, $pk2, [], [ 'package_id' => 7, 'status' => 'confirmed' ] );
+check( 'clean: a confirmed registration keeps its own package', ! isset( $e['package_id'] ) );
+[ $c, $e ] = cic_expo_reg_clean( [ 'package_id' => 0 ] + $ok, $pk2, [], [ 'package_id' => 8, 'status' => 'confirmed' ] );
+check( 'clean: no package sent for a confirmed one keeps its (now inactive) package', ! isset( $e['package_id'] ) && 8 === $c['package_id'] );
+[ $c, $e ] = cic_expo_reg_clean( array_diff_key( $ok, [ 'package_id' => 1 ] ), $pk2, [], [ 'package_id' => 7, 'status' => 'withdraw_req' ] );
+check( 'clean: a missing package on a withdraw_req one keeps its package', ! isset( $e['package_id'] ) && 7 === $c['package_id'] );
+[ , $e ] = cic_expo_reg_clean( [ 'package_id' => 0 ] + $ok, $pk2, [], [ 'package_id' => 7, 'status' => 'pending' ] );
+check( 'clean: no package sent for a pending one is still an error', isset( $e['package_id'] ) );
+foreach ( [ 'acme.com' => 'https://acme.com', 'www.acme.co.uk/jobs?x=1' => 'https://www.acme.co.uk/jobs?x=1', 'acme.com:8080' => 'https://acme.com:8080', 'http://acme.com' => 'http://acme.com', 'javascript:alert(1)' => '', 'JavaScript://acme.com/%0aalert(1)' => '', 'data:text/html,x' => '', 'ftp://acme.com' => '', 'not a site' => '' ] as $in => $want ) {
+	[ $c, ] = cic_expo_reg_clean( [ 'website' => $in ] + $ok, $pk, [], null );
+	check( "clean website: $in", $c['website'] === $want );
+}
+
+/* Table Registration email placeholders. */
+lift( "$core/expo/notify.php", 'cic_expo_mail_vars' );
+$mv = cic_expo_mail_vars(
+	[ 'note' => 'Sorry, full.', 'package' => [ 'name' => 'Gold', 'price' => 2500, 'tables' => 2 ] ],
+	[ 'title' => 'Illinois Design Expo', 'start_ts' => 1795219200 ], // Nov 20, 6 pm Chicago
+	'Acme Co', 'Pat', 'https://example.com/events/illinois-design-expo/'
+);
+check( 'expo mail: expo is title and Chicago date', $mv['expo'] === 'Illinois Design Expo · Fri, Nov 20' );
+check( 'expo mail: price formatted', $mv['price'] === '$2,500' && $mv['package'] === 'Gold' );
+check( 'expo mail: names and links', $mv['first'] === 'Pat' && $mv['org'] === 'Acme Co' && $mv['expo_url'] === 'https://example.com/events/illinois-design-expo/' && $mv['note'] === 'Sorry, full.' );
+check( 'expo mail: a paid package mentions the invoice', $mv['invoice'] === 'We’ll send an invoice separately.' );
+check( 'expo mail: a free package mentions no invoice', cic_expo_mail_vars( [ 'package' => [ 'name' => 'Friend', 'price' => 0 ] ], [ 'title' => 'X', 'start_ts' => 0 ], 'A', 'B', '' )['invoice'] === '' );
+check( 'expo mail: $0 is No charge', cic_expo_mail_vars( [ 'package' => [ 'name' => 'Friend', 'price' => 0 ] ], [ 'title' => 'X', 'start_ts' => 0 ], 'A', 'B', '' )['price'] === 'No charge' );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

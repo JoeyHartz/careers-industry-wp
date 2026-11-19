@@ -1,0 +1,873 @@
+<?php
+/**
+ * Illinois Design Expo: the staff screens (Administrators only). Events › Illinois Design Expo lists the Expos and opens
+ * one: its details and Table Registration deadline, its Sponsorship Packages, and its Table Registrations, which staff
+ * confirm or decline, mark invoiced or paid, give a table, and link to a public partner logo. Every action is a POST with
+ * its own nonce (cic_expo_<action>), reports through cic_flash(), and goes back to the screen it came from. The changes
+ * that email anyone send those emails themselves (inc/expo/registrations.php); nothing here sends mail.
+ */
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/** A Table Registration's statuses, in the order staff deal with them. */
+const CIC_EXPO_REG_STATUSES = [ 'pending', 'withdraw_req', 'confirmed', 'declined', 'withdrawn' ];
+
+/* ---------- Dates (pure) ---------- */
+
+/**
+ * A date (Y-m-d) and a time of day (H:i) in $tz as a Unix timestamp; 0 when either isn't a real date or time.
+ *
+ * @param string       $ymd The date, as a date input sends it.
+ * @param string       $hm  The time, as a time input sends it.
+ * @param DateTimeZone $tz  The Expo's time zone.
+ * @return int
+ */
+function cic_expo_local_ts( string $ymd, string $hm, DateTimeZone $tz ): int {
+	$ymd = trim( $ymd );
+	$hm  = trim( $hm );
+	if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $ymd ) || ! preg_match( '/^\d{2}:\d{2}$/', $hm ) ) {
+		return 0;
+	}
+	$d = DateTime::createFromFormat( '!Y-m-d H:i', $ymd . ' ' . $hm, $tz );
+	if ( ! $d || $d->format( 'Y-m-d H:i' ) !== $ymd . ' ' . $hm ) { // 2027-02-30 or 25:00 roll over: not a real date or time
+		return 0;
+	}
+	return $d->getTimestamp();
+}
+
+/**
+ * When Table Registration closes, from the deadline field (Y-m-d; it closes at 23:59 that day). Empty means the default
+ * (21 days before). When the Expo's date changed and the field still holds the old date's default, the deadline moves
+ * with the date. 0 when the field isn't a date.
+ *
+ * @param string       $ymd       The deadline field.
+ * @param int          $old_start The Expo's start before this save (0 for a new Expo).
+ * @param int          $new_start Its start now.
+ * @param DateTimeZone $tz        The Expo's time zone.
+ * @return int
+ */
+function cic_expo_deadline_pick( string $ymd, int $old_start, int $new_start, DateTimeZone $tz ): int {
+	$default = cic_expo_reg_close_default( $new_start, $tz );
+	if ( '' === trim( $ymd ) ) {
+		return $default;
+	}
+	$given = cic_expo_local_ts( $ymd, '23:59', $tz );
+	if ( $given && $old_start > 0 && $old_start !== $new_start && cic_expo_reg_close_default( $old_start, $tz ) === $given ) {
+		return $default;
+	}
+	return $given;
+}
+
+/**
+ * Whether the details form gives a day that has already ended without marking the Expo past. Saving it would make the
+ * Expo read-only at once (it would be over), so a mistyped year or day could never be corrected.
+ *
+ * @param int    $end    When the doors close, as entered.
+ * @param string $status The status chosen.
+ * @param int    $now    Unix timestamp.
+ * @return bool
+ */
+function cic_expo_date_passed( int $end, string $status, int $now ): bool {
+	return $end > 0 && $end < $now && 'past' !== $status;
+}
+
+/**
+ * Whether a table registration deadline is before the Expo starts (one on or after the start would let partners
+ * register, and change their minds, while the Expo is on).
+ *
+ * @param int $close The deadline.
+ * @param int $start When the doors open.
+ * @return bool
+ */
+function cic_expo_deadline_ok( int $close, int $start ): bool {
+	return $close > 0 && $close < $start;
+}
+
+/* ---------- Small helpers ---------- */
+
+/** A Table Registration's status as staff read it. */
+function cic_expo_reg_status_label( string $status ): string {
+	return [
+		'pending'      => 'Waiting to confirm',
+		'confirmed'    => 'Confirmed',
+		'withdraw_req' => 'Asked to withdraw',
+		'declined'     => 'Declined',
+		'withdrawn'    => 'Withdrawn',
+	][ $status ] ?? ucfirst( $status );
+}
+
+/** A Table Registration's payment as staff read it. */
+function cic_expo_pay_label( string $pay ): string {
+	return [
+		'none'     => 'Not invoiced',
+		'invoiced' => 'Invoiced',
+		'paid'     => 'Paid',
+	][ $pay ] ?? ucfirst( $pay );
+}
+
+/** An Expo's status as staff read it. */
+function cic_expo_status_label( string $status ): string {
+	return [
+		'draft'     => 'Draft (not on the site)',
+		'published' => 'Published',
+		'cancelled' => 'Cancelled',
+		'past'      => 'Past',
+	][ $status ] ?? ucfirst( $status );
+}
+
+/** Is this Expo over (marked past, or its day has ended)? Its details and packages are then kept as they are, for reports. */
+function cic_expo_is_over( array $e ): bool {
+	return 'past' === $e['status'] || (int) $e['end_ts'] < time();
+}
+
+/** What staff are told when they try to change an Expo that's over. */
+const CIC_EXPO_OVER = 'This Expo is over; its details are kept for reports.';
+
+/** The staff screen's address: the list, or one Expo. */
+function cic_expo_admin_url( int $expo_id = 0, array $args = [] ): string {
+	return cic_admin_url( 'cic-events', 'expo', ( $expo_id ? [ 'expo' => $expo_id ] : [] ) + $args );
+}
+
+/** The Table Registration status the screen is filtered by ('' for all). */
+function cic_expo_get_view(): string {
+	$v = sanitize_key( wp_unslash( $_GET['status'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- reading which rows to show
+	return in_array( $v, CIC_EXPO_REG_STATUSES, true ) ? $v : '';
+}
+
+/** "10:00 am – 4:00 pm" in the Expo's time zone. */
+function cic_expo_hours( array $e ): string {
+	return wp_date( 'g:i a', (int) $e['start_ts'], cic_ev_tz() ) . ' – ' . wp_date( 'g:i a', (int) $e['end_ts'], cic_ev_tz() );
+}
+
+/** How many of an Expo's Table Registrations are in each status: status => count. */
+function cic_expo_reg_counts( int $expo_id ): array {
+	global $wpdb;
+	$t   = cic_expo_tables()['regs'];
+	$out = [];
+	foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT status, COUNT(*) AS n FROM $t WHERE expo_id = %d GROUP BY status", $expo_id ), ARRAY_A ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
+		$out[ (string) $r['status'] ] = (int) $r['n'];
+	}
+	return $out;
+}
+
+/** An Expo's Table Registrations (of one status, or all): the ones waiting first, then by organization. */
+function cic_expo_regs_of( int $expo_id, string $status = '' ): array {
+	global $wpdb;
+	$t    = cic_expo_tables()['regs'];
+	$rows = (array) $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->prepare(
+			"SELECT r.* FROM $t r LEFT JOIN $wpdb->posts p ON p.ID = r.org_id WHERE r.expo_id = %d AND ( %s = '' OR r.status = %s ) ORDER BY FIELD( r.status, 'pending', 'withdraw_req', 'confirmed', 'declined', 'withdrawn' ), p.post_title, r.id", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
+			$expo_id,
+			$status,
+			$status
+		),
+		ARRAY_A
+	);
+	return array_map( 'cic_expo_reg_row', $rows );
+}
+
+/** The public partner logo entries (ci_employer posts) staff can link an organization to: id => title. */
+function cic_expo_employer_entries(): array {
+	$out = [];
+	foreach ( get_posts(
+		[
+			'post_type'   => 'ci_employer',
+			'post_status' => 'publish',
+			'numberposts' => -1,
+			'orderby'     => 'title',
+			'order'       => 'ASC',
+		]
+	) as $p ) {
+		$out[ (int) $p->ID ] = get_the_title( $p );
+	}
+	return $out;
+}
+
+/** The start of a form that posts one staff action: its nonce, the action, the Expo, the filter, and any hidden fields. */
+function cic_expo_form( string $do, int $expo_id, array $hidden = [], string $class = '', string $id = '' ) {
+	echo '<form method="post" action="' . esc_url( cic_expo_admin_url( $expo_id ) ) . '"' . ( '' !== $id ? ' id="' . esc_attr( $id ) . '"' : '' ) . ( '' !== $class ? ' class="' . esc_attr( $class ) . '"' : '' ) . ' novalidate>';
+	echo '<input type="hidden" name="_wpnonce" value="' . esc_attr( wp_create_nonce( 'cic_expo_' . $do ) ) . '">';
+	echo '<input type="hidden" name="cic_expo_do" value="' . esc_attr( $do ) . '"><input type="hidden" name="expo" value="' . (int) $expo_id . '"><input type="hidden" name="view" value="' . esc_attr( cic_expo_get_view() ) . '">';
+	foreach ( $hidden as $k => $v ) {
+		echo '<input type="hidden" name="' . esc_attr( $k ) . '" value="' . esc_attr( (string) $v ) . '">';
+	}
+}
+
+/* ---------- Actions ---------- */
+
+/**
+ * The Expo details form as cic_expo_save() takes it, or a WP_Error listing what's wrong. $was is the Expo before this
+ * save (null for a new one).
+ *
+ * @return array|WP_Error
+ */
+function cic_expo_details_in( array $in, ?array $was ) {
+	$tz     = cic_ev_tz();
+	$date   = (string) ( $in['date'] ?? '' );
+	$start  = cic_expo_local_ts( $date, (string) ( $in['open'] ?? '' ), $tz );
+	$end    = cic_expo_local_ts( $date, (string) ( $in['close'] ?? '' ), $tz );
+	$status = sanitize_key( (string) ( $in['status'] ?? '' ) );
+	$errors = [];
+	if ( ! $start ) {
+		$errors[] = 'Give the Expo a date and the time the doors open.';
+	} elseif ( ! $end ) {
+		$errors[] = 'Give the time the doors close.';
+	} elseif ( $end <= $start ) {
+		$errors[] = 'The doors must close after they open.';
+	} elseif ( cic_expo_date_passed( $end, $status, time() ) ) {
+		$errors[] = 'That date has already passed. Check the year, or mark the Expo past.';
+	}
+	if ( ! in_array( $status, CIC_EXPO_STATUSES, true ) ) {
+		$errors[] = 'Choose a status.';
+	}
+	$close = $start ? cic_expo_deadline_pick( (string) ( $in['reg_close'] ?? '' ), $was ? (int) $was['start_ts'] : 0, $start, $tz ) : 0;
+	if ( $start && ! $close ) {
+		$errors[] = 'The table registration deadline must be a date.';
+	} elseif ( $start && ! cic_expo_deadline_ok( $close, $start ) ) {
+		$errors[] = 'The deadline must be before the Expo.';
+	}
+	if ( $errors ) {
+		return new WP_Error( 'cic_expo_invalid', implode( ' ', $errors ) );
+	}
+	return [
+		'title'    => (string) ( $in['title'] ?? '' ),
+		'start_ts' => $start,
+		'end_ts'   => $end,
+		'venue'    => (string) ( $in['venue'] ?? '' ),
+		'address'  => (string) ( $in['address'] ?? '' ),
+		'intro'    => (string) ( $in['intro'] ?? '' ),
+		'status'   => $status,
+		'settings' => [ 'reg_close' => $close ],
+	];
+}
+
+/** A WP_Error from storage as one sentence for staff: the field messages when there are any. */
+function cic_expo_error_text( WP_Error $e ): string {
+	$fields = (array) ( $e->get_error_data()['fields'] ?? [] );
+	return $fields ? implode( ' ', array_values( $fields ) ) : $e->get_error_message();
+}
+
+/** Save an Expo's details. Returns [ ok, message ]. */
+function cic_expo_do_save( int $expo_id, array $in ): array {
+	$was = cic_expo_get( $expo_id );
+	if ( ! $was ) {
+		return [ false, 'That Expo wasn’t found.' ];
+	}
+	if ( cic_expo_is_over( $was ) ) {
+		return [ false, CIC_EXPO_OVER ];
+	}
+	$row = cic_expo_details_in( $in, $was );
+	if ( is_wp_error( $row ) ) {
+		return [ false, $row->get_error_message() ];
+	}
+	$res = cic_expo_save( $row, $expo_id );
+	if ( is_wp_error( $res ) ) {
+		return [ false, cic_expo_error_text( $res ) ];
+	}
+	$close = (int) $row['settings']['reg_close'];
+	$moved = cic_expo_close_ts( $was ) !== $close ? ' Table registration now closes ' . wp_date( 'D, M j', $close, cic_ev_tz() ) . ' at 11:59 pm.' : '';
+	return [ true, 'Saved.' . $moved ];
+}
+
+/** Set an Expo marked past back to published, while its day hasn't ended. Returns [ ok, message ]. */
+function cic_expo_do_unpast( int $expo_id ): array {
+	$e = cic_expo_get( $expo_id );
+	if ( ! $e || 'past' !== $e['status'] || $e['end_ts'] < time() ) {
+		return [ false, $e && $e['end_ts'] < time() ? CIC_EXPO_OVER : 'Nothing was done.' ];
+	}
+	$res = cic_expo_save( [ 'status' => 'published' ], $expo_id );
+	return is_wp_error( $res ) ? [ false, cic_expo_error_text( $res ) ] : [ true, 'Set back to published. Its details and Sponsorship Packages can be changed again.' ];
+}
+
+/** Create an Expo, copying the Sponsorship Packages of another when asked. Returns [ ok, message, new Expo's id ]. */
+function cic_expo_do_new( array $in ): array {
+	$row = cic_expo_details_in( $in, null );
+	if ( is_wp_error( $row ) ) {
+		return [ false, $row->get_error_message(), 0 ];
+	}
+	$id = cic_expo_save( $row );
+	if ( is_wp_error( $id ) ) {
+		return [ false, cic_expo_error_text( $id ), 0 ];
+	}
+	$e    = cic_expo_get( $id );
+	$msg  = 'Created ' . $e['title'] . '.';
+	$from = ! empty( $in['copy'] ) ? cic_expo_get( absint( $in['copy_from'] ?? 0 ) ) : null;
+	if ( $from && $from['id'] !== $id ) {
+		$n    = cic_expo_copy_packages( $from['id'], $id );
+		$msg .= ' Copied ' . $n . ( 1 === $n ? ' Sponsorship Package' : ' Sponsorship Packages' ) . ' from ' . $from['title'] . '.';
+	}
+	if ( 'draft' === $e['status'] ) {
+		$msg .= ' It’s a draft, so it isn’t on the site until you publish it.';
+	}
+	return [ true, $msg, $id ];
+}
+
+/** Add or change a Sponsorship Package. Returns [ ok, message ]. */
+function cic_expo_do_package( int $expo_id, int $pkg_id, array $in ): array {
+	$e = cic_expo_get( $expo_id );
+	if ( $e && cic_expo_is_over( $e ) ) {
+		return [ false, CIC_EXPO_OVER ];
+	}
+	$qty = trim( (string) ( $in['qty'] ?? '' ) );
+	$res = cic_expo_package_save(
+		$expo_id,
+		[
+			'name'     => (string) ( $in['name'] ?? '' ),
+			'price'    => trim( (string) ( $in['price'] ?? '' ) ),
+			'benefits' => (string) ( $in['benefits'] ?? '' ),
+			'tables'   => trim( (string) ( $in['tables'] ?? '' ) ),
+			'qty'      => '' === $qty ? 0 : $qty, // empty: no limit
+			'sort'     => (int) ( $in['sort'] ?? 0 ),
+			'active'   => empty( $in['active'] ) ? 0 : 1,
+		],
+		$pkg_id
+	);
+	if ( is_wp_error( $res ) ) {
+		$fields = (array) ( $res->get_error_data()['fields'] ?? [] );
+		$names  = [
+			'price'  => 'Price',
+			'tables' => 'Tables',
+			'qty'    => 'Limit',
+		];
+		$bits   = [];
+		foreach ( $fields as $k => $m ) {
+			$bits[] = isset( $names[ $k ] ) ? $names[ $k ] . ': ' . lcfirst( $m ) : $m;
+		}
+		return [ false, $bits ? implode( ' ', $bits ) : $res->get_error_message() ];
+	}
+	$p = cic_expo_package_get( (int) $res );
+	return [ true, ( $pkg_id ? 'Saved ' : 'Added ' ) . $p['name'] . '.' ];
+}
+
+/** Delete a Sponsorship Package no one has registered with. Returns [ ok, message ]. */
+function cic_expo_do_package_delete( int $expo_id, int $pkg_id ): array {
+	$p = cic_expo_package_get( $pkg_id );
+	if ( ! $p || $p['expo_id'] !== $expo_id ) {
+		return [ false, 'That Sponsorship Package wasn’t found.' ];
+	}
+	if ( cic_expo_is_over( (array) cic_expo_get( $expo_id ) ) ) {
+		return [ false, CIC_EXPO_OVER ];
+	}
+	$del = cic_expo_package_delete( $pkg_id );
+	if ( is_wp_error( $del ) ) {
+		return [ false, $del->get_error_message() ];
+	}
+	if ( ! $del ) {
+		return [ false, $p['name'] . ' has Table Registrations, so it can’t be deleted. Untick Active to stop offering it.' ];
+	}
+	return [ true, 'Deleted ' . $p['name'] . '.' ];
+}
+
+/** Confirm, decline, approve or refuse a withdrawal, or reopen a Table Registration. Returns [ ok, message ]. */
+function cic_expo_do_act( int $rid, string $action, string $note ): array {
+	$msgs = [
+		'confirm'          => 'Confirmed %s. Its members were emailed.',
+		'decline'          => 'Declined %s. Its members were emailed.',
+		'approve_withdraw' => '%s is withdrawn. Its members were emailed.',
+		'refuse_withdraw'  => '%s stays confirmed. Its members were emailed.',
+		'reopen'           => 'Reopened %s. It’s waiting for you to confirm it.',
+	];
+	if ( ! isset( $msgs[ $action ] ) ) {
+		return [ false, 'Nothing was done.' ];
+	}
+	$was  = cic_expo_reg_get( $rid );
+	$expo = $was ? cic_expo_get( $was['expo_id'] ) : null;
+	if ( $expo && cic_expo_is_over( $expo ) ) {
+		return [ false, CIC_EXPO_OVER ];
+	}
+	$reg = cic_expo_reg_act( $rid, $action, true, in_array( $action, [ 'decline', 'refuse_withdraw' ], true ) ? $note : '' );
+	if ( is_wp_error( $reg ) ) {
+		return [ false, $reg->get_error_message() ];
+	}
+	return [ true, sprintf( $msgs[ $action ], cic_expo_org_name( $reg['org_id'] ) ) ];
+}
+
+/** Mark a Table Registration not invoiced, invoiced or paid. Returns [ ok, message ]. */
+function cic_expo_do_pay( int $rid, string $pay ): array {
+	$reg = cic_expo_reg_get( $rid );
+	if ( ! $reg || ! in_array( $pay, CIC_EXPO_PAY, true ) ) {
+		return [ false, 'Nothing was done.' ];
+	}
+	if ( ! in_array( $reg['status'], [ 'confirmed', 'withdraw_req' ], true ) ) {
+		return [ false, 'Only a confirmed Table Registration can be invoiced or marked paid.' ];
+	}
+	if ( $reg['pay'] === $pay ) {
+		return [ true, 'Nothing changed.' ];
+	}
+	if ( ! cic_expo_reg_set_pay( $rid, $pay ) ) {
+		return [ false, 'Someone else is changing this Expo right now. Please try again in a moment.' ];
+	}
+	$org = cic_expo_org_name( $reg['org_id'] );
+	return [ true, 'none' === $pay ? 'Marked ' . $org . ' as not invoiced.' : 'Marked ' . $org . ' as ' . $pay . '. Its members were emailed.' ];
+}
+
+/** Give a Table Registration its table label. Returns [ ok, message ]. */
+function cic_expo_do_table( int $rid, string $tbl ): array {
+	$reg = cic_expo_reg_get( $rid );
+	$set = $reg ? cic_expo_reg_set_table( $rid, $tbl ) : false;
+	if ( is_wp_error( $set ) ) {
+		return [ false, $set->get_error_message() ];
+	}
+	if ( ! $set ) {
+		return [ false, 'Nothing was done.' ];
+	}
+	$now = (string) cic_expo_reg_get( $rid )['tbl'];
+	$org = cic_expo_org_name( $reg['org_id'] );
+	return [ true, '' === $now ? 'Cleared ' . $org . '’s table.' : $org . ' is at table ' . $now . '.' ];
+}
+
+/**
+ * Link a confirmed Table Registration's organization to its public partner logo entry, and add "Illinois Design Expo"
+ * to that entry's Ways engaged (keeping the others). Entry 0 removes the link. Returns [ ok, message ].
+ */
+function cic_expo_do_link_logo( int $rid, int $entry ): array {
+	$reg = cic_expo_reg_get( $rid );
+	if ( ! $reg || ! in_array( $reg['status'], [ 'confirmed', 'withdraw_req' ], true ) ) {
+		return [ false, 'Only a confirmed Table Registration can be linked to a partner logo.' ];
+	}
+	$org = cic_expo_org_name( $reg['org_id'] );
+	if ( ! $entry ) {
+		delete_post_meta( $reg['org_id'], 'cic_org_employer' );
+		return [ true, $org . ' is no longer linked to a partner logo.' ];
+	}
+	$p = get_post( $entry );
+	if ( ! $p || 'ci_employer' !== $p->post_type ) {
+		return [ false, 'Choose a partner logo.' ];
+	}
+	update_post_meta( $reg['org_id'], 'cic_org_employer', (int) $p->ID );
+	$ways = array_values( array_filter( array_map( 'strval', (array) get_post_meta( $p->ID, 'ci_engaged', true ) ), 'strlen' ) );
+	if ( ! in_array( 'Illinois Design Expo', $ways, true ) ) {
+		$ways[] = 'Illinois Design Expo';
+		update_post_meta( $p->ID, 'ci_engaged', $ways );
+		cic_bust_site_data();
+	}
+	return [ true, $org . ' is linked to the partner logo ' . get_the_title( $p ) . ', which now lists Illinois Design Expo in its Ways engaged.' ];
+}
+
+/** Take staff's POSTs: check the nonce and who is asking, run the action, say what happened and go back to the screen. */
+function cic_expo_admin_actions() {
+	if ( empty( $_POST['cic_expo_do'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only notices that one of our forms was sent; the nonce is checked next
+		return;
+	}
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( 'Not allowed.', 'Careers &amp; Industry', [ 'response' => 403 ] );
+	}
+	$do = sanitize_key( wp_unslash( $_POST['cic_expo_do'] ) );
+	check_admin_referer( 'cic_expo_' . $do );
+	$in   = (array) wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each field is cleaned where it is used
+	$expo = absint( $in['expo'] ?? 0 );
+	$id   = absint( $in['id'] ?? 0 );
+	$view = sanitize_key( (string) ( $in['view'] ?? '' ) );
+	$args = in_array( $view, CIC_EXPO_REG_STATUSES, true ) ? [ 'status' => $view ] : [];
+	if ( 0 === strpos( $do, 'reg_' ) ) { // a registration's own Expo, whatever the form said
+		$reg  = cic_expo_reg_get( $id );
+		$expo = $reg ? $reg['expo_id'] : $expo;
+	}
+	$to = cic_expo_admin_url( $expo, $args );
+	switch ( $do ) {
+		case 'save_expo':
+			$res = cic_expo_do_save( $expo, $in );
+			break;
+		case 'unpast':
+			$res = cic_expo_do_unpast( $expo );
+			break;
+		case 'new_expo':
+			$res = cic_expo_do_new( $in );
+			$to  = $res[0] ? cic_expo_admin_url( $res[2] ) : cic_expo_admin_url( 0, [ 'new' => 1 ] );
+			break;
+		case 'save_package':
+			$res = cic_expo_do_package( $expo, $id, $in );
+			break;
+		case 'delete_package':
+			$res = cic_expo_do_package_delete( $expo, $id );
+			break;
+		case 'reg_act':
+			$res = cic_expo_do_act( $id, sanitize_key( (string) ( $in['act'] ?? '' ) ), (string) ( $in['note'] ?? '' ) );
+			break;
+		case 'reg_pay':
+			$res = cic_expo_do_pay( $id, sanitize_key( (string) ( $in['pay'] ?? '' ) ) );
+			break;
+		case 'reg_table':
+			$res = cic_expo_do_table( $id, (string) ( $in['tbl'] ?? '' ) );
+			break;
+		case 'reg_link_logo':
+			$res = cic_expo_do_link_logo( $id, absint( $in['entry'] ?? 0 ) );
+			break;
+		default:
+			$res = [ false, 'Nothing was done.' ];
+	}
+	cic_flash( $res[0], $res[1] );
+	wp_safe_redirect( $to );
+	exit;
+}
+add_action( 'admin_init', 'cic_expo_admin_actions' );
+
+/* ---------- Events › Illinois Design Expo ---------- */
+
+/** The tab: the list of Expos, a new one (?new=1), or one Expo (?expo=). */
+function cic_expo_admin_page() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	echo '<div class="wrap cic-admin"><h1>Illinois Design Expo</h1>';
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- reading which screen to show
+	$id  = absint( $_GET['expo'] ?? 0 );
+	$new = ! empty( $_GET['new'] );
+	// phpcs:enable
+	if ( $new ) {
+		cic_expo_admin_new();
+		echo '</div>';
+		return;
+	}
+	if ( $id ) {
+		$e = cic_expo_get( $id );
+		if ( $e ) {
+			cic_expo_admin_expo( $e );
+			echo '</div>';
+			return;
+		}
+		echo '<div class="notice notice-error inline"><p>That Expo wasn’t found.</p></div>';
+	}
+	cic_expo_admin_list();
+	echo '</div>';
+}
+
+/** The list of Expos: the current one first, then the rest, latest first. */
+function cic_expo_admin_list() {
+	$cur  = cic_expo_current();
+	$all  = array_reverse( cic_expo_all() );
+	$list = $cur ? array_merge( [ $cur ], array_values( array_filter( $all, fn( $e ) => $e['id'] !== $cur['id'] ) ) ) : $all;
+	echo '<p class="description" style="max-width:820px">Each year’s Expo is made here, not in the calendar. Open one to change its details and Sponsorship Packages and to confirm Table Registrations. The Expo page always shows the current Expo: the next published one, or the last one until the next is published.</p>';
+	echo '<p><a class="button button-primary" href="' . esc_url( cic_expo_admin_url( 0, [ 'new' => 1 ] ) ) . '">New Expo</a></p>';
+	echo '<table class="widefat striped" id="expo-list" style="max-width:1100px"><thead><tr><th>Date</th><th>Expo</th><th>Status</th><th>Table Registrations</th><th></th></tr></thead><tbody>';
+	foreach ( $list as $e ) {
+		$c    = cic_expo_reg_counts( $e['id'] );
+		$wait = ( $c['pending'] ?? 0 ) + ( $c['withdraw_req'] ?? 0 );
+		$is   = $cur && $cur['id'] === $e['id'];
+		echo '<tr><td>' . esc_html( wp_date( 'D, M j, Y', $e['start_ts'], cic_ev_tz() ) ) . '<br><span class="description">' . esc_html( cic_expo_hours( $e ) ) . '</span></td>';
+		echo '<td><strong>' . esc_html( $e['title'] ) . '</strong>' . ( '' !== $e['venue'] ? '<br><span class="description">' . esc_html( $e['venue'] ) . '</span>' : '' ) . '</td>';
+		echo '<td>' . esc_html( cic_expo_status_label( $e['status'] ) ) . ( $is ? ' <span class="cic-src cic-src--feed">Current</span>' : '' ) . '</td>';
+		echo '<td>' . (int) ( $c['confirmed'] ?? 0 ) . ' confirmed' . ( $wait ? ', <strong>' . (int) $wait . ' to confirm</strong>' : '' ) . '</td>';
+		echo '<td><a class="button' . ( $wait ? ' button-primary' : '' ) . '" href="' . esc_url( cic_expo_admin_url( $e['id'] ) ) . '">Edit<span class="screen-reader-text"> ' . esc_html( $e['title'] ) . '</span></a>';
+		$page = $is ? cic_expo_page_url() : '';
+		if ( '' !== $page ) {
+			echo ' <a class="button" href="' . esc_url( $page ) . '" target="_blank" rel="noopener">Open the Expo page</a>';
+		}
+		echo '</td></tr>';
+	}
+	if ( ! $list ) {
+		echo '<tr><td colspan="5">No Expos yet. Use New Expo to make the first one.</td></tr>';
+	}
+	echo '</tbody></table>';
+}
+
+/** The rows of the details form, shared by New Expo and one Expo. $e is null for a new Expo. */
+function cic_expo_details_rows( ?array $e ) {
+	$tz     = cic_ev_tz();
+	$start  = $e ? (int) $e['start_ts'] : 0;
+	$status = $e ? $e['status'] : 'draft';
+	echo '<table class="form-table" role="presentation" id="expo-details" style="max-width:860px"><tbody>';
+	echo '<tr><th scope="row"><label for="expo-title">Title</label></th><td><input type="text" id="expo-title" name="title" class="regular-text" maxlength="190" value="' . esc_attr( $e ? $e['title'] : '' ) . '" placeholder="Illinois Design Expo ' . esc_attr( wp_date( 'Y', time() + 180 * DAY_IN_SECONDS, $tz ) ) . '"><p class="description">Leave it empty for “Illinois Design Expo” and the year.</p></td></tr>';
+	echo '<tr><th scope="row"><label for="expo-date">Date</label></th><td><input type="date" id="expo-date" name="date" value="' . esc_attr( $start ? wp_date( 'Y-m-d', $start, $tz ) : '' ) . '"></td></tr>';
+	echo '<tr><th scope="row"><label for="expo-open">Doors open</label></th><td><input type="time" id="expo-open" name="open" value="' . esc_attr( $start ? wp_date( 'H:i', $start, $tz ) : '10:00' ) . '"> <label for="expo-close">and close</label> <input type="time" id="expo-close" name="close" value="' . esc_attr( $e ? wp_date( 'H:i', (int) $e['end_ts'], $tz ) : '16:00' ) . '"> <span class="description">Chicago time</span></td></tr>';
+	echo '<tr><th scope="row"><label for="expo-venue">Venue</label></th><td><input type="text" id="expo-venue" name="venue" class="regular-text" maxlength="190" value="' . esc_attr( $e ? $e['venue'] : '' ) . '"></td></tr>';
+	echo '<tr><th scope="row"><label for="expo-address">Address</label></th><td><input type="text" id="expo-address" name="address" class="regular-text" maxlength="255" value="' . esc_attr( $e ? $e['address'] : '' ) . '"></td></tr>';
+	echo '<tr><th scope="row"><label for="expo-intro">Intro</label></th><td><textarea id="expo-intro" name="intro" rows="3" class="large-text">' . esc_textarea( $e ? $e['intro'] : '' ) . '</textarea><p class="description">A sentence or two for the Expo page.</p></td></tr>';
+	echo '<tr><th scope="row"><label for="expo-status">Status</label></th><td><select id="expo-status" name="status">';
+	foreach ( CIC_EXPO_STATUSES as $s ) {
+		echo '<option value="' . esc_attr( $s ) . '"' . selected( $status, $s, false ) . '>' . esc_html( cic_expo_status_label( $s ) ) . '</option>';
+	}
+	echo '</select><p class="description">Only a published Expo is shown on the site and takes Table Registrations.</p></td></tr>';
+	$default = $start ? cic_expo_reg_close_default( $start, $tz ) : 0;
+	echo '<tr><th scope="row"><label for="expo-reg-close">Table registration closes</label></th><td><input type="date" id="expo-reg-close" name="reg_close" value="' . esc_attr( $e ? wp_date( 'Y-m-d', cic_expo_close_ts( $e ), $tz ) : '' ) . '"> <span class="description" id="expo-reg-default">Default: 21 days before' . ( $default ? ' (' . esc_html( wp_date( 'M j', $default, $tz ) ) . ')' : ' the Expo' ) . '</span>';
+	echo '<p class="description">Registration closes at 11:59 pm that day. Leave it empty for the default. If you change the date and leave this at the default, it moves with the date.</p></td></tr>';
+	echo '</tbody></table>';
+}
+
+/** New Expo: the details, and copying the Sponsorship Packages of the latest Expo (ticked). */
+function cic_expo_admin_new() {
+	$all  = cic_expo_all();
+	$last = $all ? end( $all ) : null;
+	echo '<p><a href="' . esc_url( cic_expo_admin_url() ) . '">← All Expos</a></p><h2>New Expo</h2>';
+	cic_expo_form( 'new_expo', 0, [], '', 'expo-new' );
+	cic_expo_details_rows( null );
+	if ( $last ) {
+		echo '<input type="hidden" name="copy_from" value="' . (int) $last['id'] . '">';
+		echo '<p><label><input type="checkbox" name="copy" value="1" checked> Copy Sponsorship Packages from ' . esc_html( $last['title'] ) . '</label></p>';
+	}
+	echo '<p><button class="button button-primary">Create Expo</button></p></form>';
+}
+
+/** One Expo: its details, Sponsorship Packages and Table Registrations. */
+function cic_expo_admin_expo( array $e ) {
+	$csv  = wp_nonce_url(
+		add_query_arg(
+			[
+				'action' => 'cic_expo_csv',
+				'expo'   => $e['id'],
+			],
+			admin_url( 'admin-post.php' )
+		),
+		'cic_expo_csv'
+	);
+	$page = cic_expo_page_url();
+	echo '<p><a href="' . esc_url( cic_expo_admin_url() ) . '">← All Expos</a></p>';
+	echo '<h2>' . esc_html( $e['title'] ) . '</h2><p>' . esc_html( wp_date( 'l, F j, Y', $e['start_ts'], cic_ev_tz() ) . ' · ' . cic_expo_hours( $e ) ) . ( '' !== $e['venue'] ? ' · ' . esc_html( $e['venue'] ) : '' ) . ' · ' . esc_html( cic_expo_status_label( $e['status'] ) ) . '</p>';
+	echo '<p>' . ( '' !== $page ? '<a class="button" href="' . esc_url( $page ) . '" target="_blank" rel="noopener">Open the Expo page</a> ' : '' ) . '<a class="button" id="expo-csv" href="' . esc_url( $csv ) . '">Download CSV</a></p>';
+	echo '<h3 style="margin-top:24px">Details</h3>';
+	if ( cic_expo_is_over( $e ) ) {
+		$tz = cic_ev_tz();
+		echo '<div class="notice notice-info inline" id="expo-over"><p>' . esc_html( CIC_EXPO_OVER ) . ' Payments and table labels can still be changed below.</p>';
+		if ( $e['end_ts'] >= time() ) { // marked past before its day ended: staff can undo that
+			echo '<p>';
+			cic_expo_form( 'unpast', $e['id'], [], 'cic-inline' );
+			echo '<button class="button">This Expo isn’t over yet — set it back to published</button></form></p>';
+		}
+		echo '</div>';
+		echo '<table class="form-table" role="presentation" id="expo-details" style="max-width:860px"><tbody>';
+		foreach ( [
+			'Venue'                     => trim( $e['venue'] . ( '' !== $e['address'] ? ', ' . $e['address'] : '' ), ', ' ),
+			'Intro'                     => $e['intro'],
+			'Status'                    => cic_expo_status_label( $e['status'] ),
+			'Table registration closed' => wp_date( 'D, M j, Y', cic_expo_close_ts( $e ), $tz ) . ' at 11:59 pm',
+		] as $label => $value ) {
+			echo '<tr><th scope="row">' . esc_html( $label ) . '</th><td style="white-space:pre-wrap">' . esc_html( $value ) . '</td></tr>';
+		}
+		echo '</tbody></table>';
+	} else {
+		cic_expo_form( 'save_expo', $e['id'], [], '', 'expo-save' );
+		cic_expo_details_rows( $e );
+		echo '<p><button class="button button-primary">Save details</button></p></form>';
+	}
+	cic_expo_admin_packages( $e );
+	cic_expo_admin_regs( $e );
+}
+
+/** The Sponsorship Packages table: each row its own form, then a row to add one. */
+function cic_expo_admin_packages( array $e ) {
+	$taken = cic_expo_taken( $e['id'] );
+	$pkgs  = cic_expo_packages( $e['id'] );
+	if ( cic_expo_is_over( $e ) ) {
+		echo '<h3 style="margin-top:28px">Sponsorship Packages</h3><table class="widefat striped" id="expo-packages" style="max-width:1100px"><thead><tr><th>Name</th><th>Price</th><th>Benefits</th><th>Tables</th><th>Active</th><th>Sold</th></tr></thead><tbody>';
+		foreach ( $pkgs as $p ) {
+			$n = (int) ( $taken[ $p['id'] ] ?? 0 );
+			echo '<tr><td><strong>' . esc_html( $p['name'] ) . '</strong></td><td>' . esc_html( $p['price'] > 0 ? '$' . number_format( $p['price'] ) : 'No charge' ) . '</td><td style="white-space:pre-wrap">' . esc_html( (string) $p['benefits'] ) . '</td><td>' . (int) $p['tables'] . '</td><td>' . ( $p['active'] ? 'Yes' : 'No' ) . '</td><td>' . esc_html( $p['qty'] > 0 ? 'Sold ' . $n . ' of ' . $p['qty'] : 'Sold ' . $n . ' (no limit)' ) . '</td></tr>';
+		}
+		if ( ! $pkgs ) {
+			echo '<tr><td colspan="6">This Expo had no Sponsorship Packages.</td></tr>';
+		}
+		echo '</tbody></table>';
+		return;
+	}
+	echo '<h3 style="margin-top:28px">Sponsorship Packages</h3><p class="description" style="max-width:820px">What partners choose from when they register a table. Benefits go one on each line. Leave Limit empty when any number can be sold. A package someone has registered with can’t be deleted; untick Active to stop offering it.</p>';
+	echo '<div style="overflow-x:auto"><table class="widefat striped" id="expo-packages"><thead><tr><th>Name</th><th>Price ($)</th><th>Benefits</th><th>Tables</th><th>Limit</th><th>Order</th><th>Active</th><th>Sold</th><th></th></tr></thead><tbody>';
+	foreach ( $pkgs as $p ) {
+		$n = (int) ( $taken[ $p['id'] ] ?? 0 );
+		cic_expo_package_row( $e['id'], $p, $p['qty'] > 0 ? 'Sold ' . $n . ' of ' . $p['qty'] : 'Sold ' . $n . ' (no limit)' );
+	}
+	if ( ! $pkgs ) {
+		echo '<tr><td colspan="9">No Sponsorship Packages yet. Add one below.</td></tr>';
+	}
+	cic_expo_package_row(
+		$e['id'],
+		[
+			'id'       => 0,
+			'name'     => '',
+			'price'    => '',
+			'benefits' => '',
+			'tables'   => 1,
+			'qty'      => 0,
+			'sort'     => count( $pkgs ) + 1,
+			'active'   => 1,
+		],
+		''
+	);
+	echo '</tbody></table></div>';
+}
+
+/** One row of the packages table. Its inputs belong to the form in the last cell (the form attribute). */
+function cic_expo_package_row( int $expo_id, array $p, string $sold ) {
+	$pid  = (int) $p['id'];
+	$form = 'expo-pkg-' . ( $pid ? $pid : 'new' );
+	$f    = ' form="' . esc_attr( $form ) . '"';
+	$who  = $pid ? $p['name'] : 'the new package';
+	echo '<tr id="' . esc_attr( $form . '-row' ) . '">';
+	echo '<td><input type="text" name="name"' . $f . ' maxlength="120" value="' . esc_attr( (string) $p['name'] ) . '" aria-label="' . esc_attr( 'Name of ' . $who ) . '"' . ( $pid ? '' : ' placeholder="New package"' ) . '></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $f is escaped above
+	echo '<td><input type="number" name="price"' . $f . ' min="0" step="1" class="small-text" value="' . esc_attr( (string) $p['price'] ) . '" aria-label="' . esc_attr( 'Price of ' . $who ) . '"></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	echo '<td><textarea name="benefits"' . $f . ' rows="3" cols="28" aria-label="' . esc_attr( 'Benefits of ' . $who . ', one on each line' ) . '">' . esc_textarea( (string) $p['benefits'] ) . '</textarea></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	echo '<td><input type="number" name="tables"' . $f . ' min="1" step="1" class="small-text" value="' . esc_attr( (string) $p['tables'] ) . '" aria-label="' . esc_attr( 'Tables in ' . $who ) . '"></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	echo '<td><input type="number" name="qty"' . $f . ' min="0" step="1" class="small-text" value="' . esc_attr( $p['qty'] ? (string) $p['qty'] : '' ) . '" placeholder="No limit" aria-label="' . esc_attr( 'How many of ' . $who . ' can be sold' ) . '"></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	echo '<td><input type="number" name="sort"' . $f . ' step="1" class="small-text" value="' . esc_attr( (string) $p['sort'] ) . '" aria-label="' . esc_attr( 'Order of ' . $who ) . '"></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	echo '<td><input type="checkbox" name="active" value="1"' . $f . checked( ! empty( $p['active'] ), true, false ) . ' aria-label="' . esc_attr( $who . ' is offered' ) . '"></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	echo '<td>' . esc_html( $sold ) . '</td><td>';
+	cic_expo_form( 'save_package', $expo_id, [ 'id' => $pid ], 'cic-inline', $form );
+	echo '<button class="button' . ( $pid ? '' : ' button-primary' ) . '">' . ( $pid ? 'Save' : 'Add package' ) . '</button></form>';
+	if ( $pid ) {
+		echo ' ';
+		cic_expo_form( 'delete_package', $expo_id, [ 'id' => $pid ], 'cic-inline' );
+		echo '<button class="button-link-delete button">Delete<span class="screen-reader-text"> ' . esc_html( $p['name'] ) . '</span></button></form>';
+	}
+	echo '</td></tr>';
+}
+
+/** The Table Registrations table, filtered by status, with each one's actions, payment, table and Representatives. */
+function cic_expo_admin_regs( array $e ) {
+	$view   = cic_expo_get_view();
+	$counts = cic_expo_reg_counts( $e['id'] );
+	$regs   = cic_expo_regs_of( $e['id'], $view );
+	echo '<h3 style="margin-top:28px">Table Registrations</h3><p class="description" style="max-width:820px">Confirm or decline each registration. The organization’s members are emailed when you confirm, decline, answer a request to withdraw, or mark it invoiced or paid. Only confirmed organizations are listed on the Expo page as Exhibitors.</p>';
+	echo '<ul class="subsubsub" id="expo-filter">';
+	$links = [ '' => 'All (' . array_sum( $counts ) . ')' ];
+	foreach ( CIC_EXPO_REG_STATUSES as $s ) {
+		$links[ $s ] = cic_expo_reg_status_label( $s ) . ' (' . (int) ( $counts[ $s ] ?? 0 ) . ')';
+	}
+	$bits = [];
+	foreach ( $links as $s => $label ) {
+		$bits[] = '<li><a href="' . esc_url( cic_expo_admin_url( $e['id'], '' !== $s ? [ 'status' => $s ] : [] ) ) . '"' . ( $view === $s ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html( $label ) . '</a></li>';
+	}
+	echo implode( ' | ', $bits ) . '</ul><br class="clear">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- each link is escaped above
+	echo '<div style="overflow-x:auto"><table class="widefat striped" id="expo-regs"><thead><tr><th>Organization</th><th>Package</th><th>Status</th><th>Payment</th><th>Table</th><th>Looking for</th><th>Disciplines</th><th>Website</th><th>Representatives</th><th>Registered</th><th></th></tr></thead><tbody>';
+	$entries = null;
+	foreach ( $regs as $r ) {
+		$rid  = (int) $r['id'];
+		$org  = cic_expo_org_name( $r['org_id'] );
+		$logo = cic_expo_org_logo( $r['org_id'] );
+		$by   = get_userdata( $r['created_by'] );
+		echo '<tr id="expo-reg-' . (int) $rid . '">';
+		echo '<td>' . ( '' !== $logo ? '<img src="' . esc_url( $logo ) . '" alt="" width="40" height="40" style="object-fit:contain;vertical-align:middle;margin-right:6px">' : '' ) . '<strong>' . esc_html( $org ) . '</strong></td>';
+		echo '<td>' . esc_html( (string) $r['package']['name'] ) . '<br><span class="description">' . esc_html( (int) $r['package']['price'] > 0 ? '$' . number_format( (int) $r['package']['price'] ) : 'No charge' ) . ' · ' . (int) $r['package']['tables'] . ( 1 === (int) $r['package']['tables'] ? ' table' : ' tables' ) . '</span></td>';
+		echo '<td>' . esc_html( cic_expo_reg_status_label( $r['status'] ) ) . ( '' !== trim( (string) $r['note'] ) ? '<br><span class="description">Note: ' . esc_html( $r['note'] ) . '</span>' : '' ) . '</td><td>';
+		if ( in_array( $r['status'], [ 'confirmed', 'withdraw_req' ], true ) ) { // invoiced only once confirmed
+			cic_expo_form( 'reg_pay', $e['id'], [ 'id' => $rid ], 'cic-inline' );
+			echo '<label class="screen-reader-text" for="expo-pay-' . (int) $rid . '">Payment for ' . esc_html( $org ) . '</label><select id="expo-pay-' . (int) $rid . '" name="pay">';
+			foreach ( CIC_EXPO_PAY as $p ) {
+				echo '<option value="' . esc_attr( $p ) . '"' . selected( $r['pay'], $p, false ) . '>' . esc_html( cic_expo_pay_label( $p ) ) . '</option>';
+			}
+			echo '</select> <button class="button button-small">Save</button></form>';
+		} else {
+			echo esc_html( cic_expo_pay_label( $r['pay'] ) );
+		}
+		echo '</td><td>';
+		cic_expo_form( 'reg_table', $e['id'], [ 'id' => $rid ], 'cic-inline' );
+		echo '<label class="screen-reader-text" for="expo-tbl-' . (int) $rid . '">Table for ' . esc_html( $org ) . '</label><input type="text" id="expo-tbl-' . (int) $rid . '" name="tbl" value="' . esc_attr( (string) $r['tbl'] ) . '" maxlength="20" class="small-text" placeholder="A1"> <button class="button button-small">Save</button></form></td>';
+		echo '<td style="max-width:240px">' . esc_html( (string) $r['looking'] ) . '</td>';
+		echo '<td>' . esc_html( implode( ', ', cic_expo_discipline_labels( $r['disciplines'] ) ) ) . '</td>';
+		echo '<td>' . ( '' !== $r['website'] ? '<a href="' . esc_url( $r['website'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( preg_replace( '#^https?://#i', '', untrailingslashit( $r['website'] ) ) ) . '</a>' : '' ) . '</td>';
+		echo '<td>' . implode( '<br>', array_map( fn( $x ) => esc_html( $x['name'] . ' <' . $x['email'] . '>' ), $r['reps'] ) ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- each one is escaped
+		echo '<td>' . esc_html( $by ? $by->display_name : 'Someone' ) . '<br><span class="description">' . esc_html( wp_date( 'M j, Y g:i a', (int) strtotime( $r['created'] . ' UTC' ), cic_ev_tz() ) ) . '</span></td><td>';
+		$acts = [
+			'pending'      => [ [ 'confirm', 'Confirm', true, false ], [ 'decline', 'Decline', false, true ] ],
+			'withdraw_req' => [ [ 'approve_withdraw', 'Approve withdrawal', true, false ], [ 'refuse_withdraw', 'Refuse withdrawal', false, true ] ],
+			'declined'     => [ [ 'reopen', 'Reopen', false, false ] ],
+			'withdrawn'    => [ [ 'reopen', 'Reopen', false, false ] ],
+		][ $r['status'] ] ?? [];
+		if ( cic_expo_is_over( $e ) ) {
+			$acts = []; // an Expo that's over keeps its registrations' statuses
+		}
+		foreach ( $acts as [ $act, $label, $primary, $note ] ) {
+			cic_expo_form(
+				'reg_act',
+				$e['id'],
+				[
+					'id'  => $rid,
+					'act' => $act,
+				],
+				'cic-expo-act'
+			);
+			if ( $note ) {
+				echo '<label class="screen-reader-text" for="expo-note-' . esc_attr( $act . '-' . $rid ) . '">Note to ' . esc_html( $org ) . ' (optional)</label><textarea id="expo-note-' . esc_attr( $act . '-' . $rid ) . '" name="note" rows="2" cols="24" placeholder="Note to them (optional)"></textarea><br>';
+			}
+			echo '<button class="button' . ( $primary ? ' button-primary' : '' ) . '">' . esc_html( $label ) . '<span class="screen-reader-text"> ' . esc_html( $org ) . '</span></button></form>';
+		}
+		if ( in_array( $r['status'], [ 'confirmed', 'withdraw_req' ], true ) ) {
+			$entries = $entries ?? cic_expo_employer_entries();
+			$linked  = (int) get_post_meta( $r['org_id'], 'cic_org_employer', true );
+			cic_expo_form( 'reg_link_logo', $e['id'], [ 'id' => $rid ], 'cic-expo-act' );
+			echo '<label for="expo-entry-' . (int) $rid . '">Partner logo</label><br><select id="expo-entry-' . (int) $rid . '" name="entry"><option value="0">Not linked</option>';
+			foreach ( $entries as $pid => $title ) {
+				echo '<option value="' . (int) $pid . '"' . selected( $linked, $pid, false ) . '>' . esc_html( $title ) . '</option>';
+			}
+			echo '</select> <button class="button button-small">Link</button></form>';
+		}
+		echo '</td></tr>';
+	}
+	if ( ! $regs ) {
+		echo '<tr><td colspan="11">' . ( '' !== $view ? 'No Table Registrations with this status.' : 'No Table Registrations yet.' ) . '</td></tr>';
+	}
+	echo '</tbody></table></div>';
+}
+
+/* ---------- CSV and the dashboard ---------- */
+
+/** Download CSV: one row for each of an Expo's Table Registrations. Every cell goes through cic_csv_safe(). */
+function cic_expo_csv( int $expo_id ): void {
+	$e = cic_expo_get( $expo_id );
+	if ( ! $e ) {
+		return;
+	}
+	$tz = cic_ev_tz();
+	nocache_headers();
+	header( 'Content-Type: text/csv; charset=utf-8' );
+	header( 'Content-Disposition: attachment; filename="illinois-design-expo-' . wp_date( 'Y-m-d', $e['start_ts'], $tz ) . '.csv"' );
+	$out = fopen( 'php://output', 'w' );
+	fwrite( $out, "\xEF\xBB\xBF" ); // so a spreadsheet reads it as UTF-8 (names with accents, curly quotes)
+	fputcsv( $out, [ 'Organization', 'Package', 'Price', 'Tables', 'Status', 'Payment', 'Table', 'Looking for', 'Disciplines', 'Website', 'Representatives', 'Registered by', 'Registered at' ] );
+	foreach ( cic_expo_regs_of( $expo_id ) as $r ) {
+		$by = get_userdata( $r['created_by'] );
+		fputcsv(
+			$out,
+			array_map(
+				'cic_csv_safe',
+				[
+					cic_expo_org_name( $r['org_id'] ),
+					(string) $r['package']['name'],
+					(int) $r['package']['price'],
+					(int) $r['package']['tables'],
+					cic_expo_reg_status_label( $r['status'] ),
+					cic_expo_pay_label( $r['pay'] ),
+					(string) $r['tbl'],
+					(string) $r['looking'],
+					implode( ', ', cic_expo_discipline_labels( $r['disciplines'] ) ),
+					(string) $r['website'],
+					implode( '; ', array_map( fn( $x ) => $x['name'] . ' <' . $x['email'] . '>', $r['reps'] ) ),
+					$by ? $by->display_name : '',
+					wp_date( 'Y-m-d H:i', (int) strtotime( $r['created'] . ' UTC' ), $tz ),
+				]
+			)
+		);
+	}
+	fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- php://output
+}
+
+add_action(
+	'admin_post_cic_expo_csv',
+	function () {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( 'Not allowed.', 'Careers &amp; Industry', [ 'response' => 403 ] );
+		}
+		check_admin_referer( 'cic_expo_csv' );
+		$id = absint( $_GET['expo'] ?? 0 );
+		if ( ! cic_expo_get( $id ) ) {
+			wp_die( 'No such Expo.', 'Careers &amp; Industry', [ 'response' => 404 ] );
+		}
+		cic_expo_csv( $id );
+		exit;
+	}
+);
+
+/** What the dashboard shows of the Expo: the current one, and how many Table Registrations wait for staff. */
+function cic_expo_dash(): array {
+	$e = cic_expo_current();
+	if ( ! $e ) {
+		return [
+			'expo' => 0,
+			'need' => 0,
+		];
+	}
+	$c = cic_expo_reg_counts( $e['id'] );
+	return [
+		'expo' => $e['id'],
+		'need' => (int) ( $c['pending'] ?? 0 ) + (int) ( $c['withdraw_req'] ?? 0 ),
+	];
+}

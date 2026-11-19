@@ -10,7 +10,7 @@ const GUIDES = ['resume', 'portfolio']; // the pages that load guides.js
 
 const PAGES = {
   home: 'home', jobs: 'jobs', credit: 'credit', events: 'events', portfolio: 'portfolio', resume: 'resume', advising: 'advising',
-  pathways: 'pathways', partners: 'partners', contact: 'contact', expo: 'expo', employers: 'employers', community: 'community',
+  pathways: 'pathways', partners: 'partners', contact: 'contact', expo: ['expo', 'expo-live'], employers: 'employers', community: 'community',
   alumni: 'alumni', workshops: 'event-pages', speakers: 'event-pages', exhibitions: 'event-pages', reviews: ['event-pages', 'review-event'], 'field-trips': 'event-pages',
 };
 
@@ -47,7 +47,7 @@ test('a page built from blocks loads the files for the sections placed on it', a
     v.on('console', (m) => { if (/Careers & Industry\] section/.test(m.text())) warnings.push(m.text()); });
     await v.goto(pg.link);
     const files = await v.$$eval('script[src*="/assets/js/sections/"]', (s) => s.map((x) => x.src.split('/sections/')[1].split('.')[0]).sort());
-    expect(files).toEqual(['credit', 'expo']);
+    expect(files).toEqual(['credit', 'expo', 'expo-live']); // the Expo's features come with its sections (1.42.0)
     await expect(v.locator('[data-ci-sec="credit.faq"] .faq-item').first()).toBeVisible();
     await expect(v.locator('[data-ci-sec="expo.posted"] h2')).toBeVisible();
     expect(warnings).toEqual([]);
@@ -93,7 +93,7 @@ test('the editor has every section', async ({ page }) => {
   await page.waitForFunction(() => window.wp && wp.blocks && wp.blocks.getBlockType('ci/section'));
   const n = await page.evaluate(() => (wp.blocks.getBlockVariations('ci/section') || []).length);
   expect(n).toBeGreaterThanOrEqual(60);
-  expect(await page.locator('script[src*="/assets/js/sections/"]').count()).toBe(16);
+  expect(await page.locator('script[src*="/assets/js/sections/"]').count()).toBe(17);
   // the portfolio layout editor's art picker: the same kinds as before, and each draws
   await page.waitForFunction(() => window.CI_ED_API && window.CI_ED_API.META);
   const art = await page.evaluate(() => { const M = window.CI_ED_API.META; return { kinds: M.artKinds(), svg: M.art('shapes', 0) }; });

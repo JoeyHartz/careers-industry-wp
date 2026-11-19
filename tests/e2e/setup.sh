@@ -48,6 +48,13 @@ wp user create employer2 employer2@acme-e2e.example --role=ci_employer --user_pa
 wp user create alum2 alum2@alum-e2e.example --role=ci_alumni --user_pass=alum2-e2e-Pass1! --first_name=Al --last_name=Umna --display_name="Al Umna"
 wp eval 'foreach ( [ "employer2", "alum2" ] as $n ) { $u = get_user_by( "login", $n ); foreach ( [ "cic_onboarded" => time(), "cic_status" => "approved" ] as $k => $v ) update_user_meta( $u->ID, $k, $v ); if ( function_exists( "cic_record_agreement" ) ) cic_record_agreement( $u->ID ); } update_user_meta( get_user_by( "login", "employer2" )->ID, "cic_org_name", "Acme Labs" );'
 
+# more partners for the Illinois Design Expo's Table Registrations: employer3 shares Acme Labs with employer2; Beta Co and
+# Gamma Studio have one member each (no domains: other specs sign up new people at these domains)
+wp user create employer3 employer3@acme-e2e.example --role=ci_employer --user_pass=employer3-e2e-Pass1! --first_name=Eli --last_name=Three --display_name="Eli Three"
+wp user create employer4 employer4@beta-e2e.example --role=ci_employer --user_pass=employer4-e2e-Pass1! --first_name=Bea --last_name=Four --display_name="Bea Four"
+wp user create employer5 employer5@gamma-e2e.example --role=ci_employer --user_pass=employer5-e2e-Pass1! --first_name=Gus --last_name=Five --display_name="Gus Five"
+wp eval 'foreach ( [ "employer3", "employer4", "employer5" ] as $n ) { $u = get_user_by( "login", $n ); foreach ( [ "cic_onboarded" => time(), "cic_status" => "approved" ] as $k => $v ) update_user_meta( $u->ID, $k, $v ); if ( function_exists( "cic_record_agreement" ) ) cic_record_agreement( $u->ID ); } $acme = cic_org_create( "Acme Labs", "employer" ); $beta = cic_org_create( "Beta Co", "employer" ); $gamma = cic_org_create( "Gamma Studio", "employer" ); foreach ( [ "employer2" => $acme, "employer3" => $acme, "employer4" => $beta, "employer5" => $gamma ] as $n => $o ) cic_org_link( get_user_by( "login", $n )->ID, $o );'
+
 # start the tests with an empty mailbox and debug log
 wp option delete ci_e2e_mail >/dev/null || true
 docker compose -f docker-compose.yml exec -T wordpress sh -c 'rm -f /var/www/html/wp-content/debug.log'

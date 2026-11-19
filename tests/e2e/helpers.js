@@ -11,6 +11,9 @@ const USERS = {
   student3: ['student3', 'student3-e2e-Pass1!'],
   faculty2: ['faculty2', 'faculty2-e2e-Pass1!'],
   employer2: ['employer2', 'employer2-e2e-Pass1!'],
+  employer3: ['employer3', 'employer3-e2e-Pass1!'],
+  employer4: ['employer4', 'employer4-e2e-Pass1!'],
+  employer5: ['employer5', 'employer5-e2e-Pass1!'],
   alum2: ['alum2', 'alum2-e2e-Pass1!'],
 };
 

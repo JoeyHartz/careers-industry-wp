@@ -41,7 +41,7 @@ function ci_e2e_events_ics() {
 		if ( 'e2e-review' === $uid ) {
 			$d += (int) get_option( 'ci_e2e_shift_days' ); // ...or to another day
 		}
-		$e = ( 'e2e-review' === $uid ) ? (int) get_option( 'ci_e2e_end_extra' ) : 0; // ...or only its end time moved
+		$e  = ( 'e2e-review' === $uid ) ? (int) get_option( 'ci_e2e_end_extra' ) : 0; // ...or only its end time moved
 		$o .= "BEGIN:VEVENT\r\nUID:{$uid}@e2e\r\nSUMMARY:{$t}\r\nDTSTART:" . ci_e2e_ics_time( $d, $h, $m ) . "\r\nDTEND:" . ci_e2e_ics_time( $d, $h + 2, $m + $e ) . "\r\nLOCATION:" . str_replace( ',', '\\,', $loc ) . "\r\nDESCRIPTION:{$desc}\r\nURL:https://calendars.illinois.edu/detail/8214?eventId={$uid}\r\n" . ( $cats ? "CATEGORIES:{$cats}\r\n" : '' ) . ( $rrule ? "RRULE:{$rrule}\r\n" : '' ) . "END:VEVENT\r\n";
 	}
 	return $o . "END:VCALENDAR\r\n";
@@ -295,11 +295,31 @@ add_action(
 						// someone signed up with this address and never confirmed it; the address's owner sent an inquiry as a guest
 						update_user_meta( $uid, 'cic_ext', 1 );
 						update_user_meta( $uid, 'cic_status', 'unverified' );
-						$guest = wp_insert_post( [ 'post_type' => 'ci_inquiry', 'post_status' => 'private', 'post_title' => 'Recruiting: The real owner', 'post_content' => "Interest: Recruiting\nName: Real Owner\nEmail: {$email}\n\nFrom the real owner" ] );
+						$guest = wp_insert_post(
+							[
+								'post_type'    => 'ci_inquiry',
+								'post_status'  => 'private',
+								'post_title'   => 'Recruiting: The real owner',
+								'post_content' => "Interest: Recruiting\nName: Real Owner\nEmail: {$email}\n\nFrom the real owner",
+							]
+						);
 						update_post_meta( $guest, 'ci_email', $email );
-						return new WP_REST_Response( [ 'email' => $email, 'uid' => (int) $uid, 'guest' => (int) $guest ] );
+						return new WP_REST_Response(
+							[
+								'email' => $email,
+								'uid'   => (int) $uid,
+								'guest' => (int) $guest,
+							]
+						);
 					}
-					update_user_meta( $uid, 'cic_profile', [ 'about' => 'Industrial design student', 'phone' => '217-555-0100' ] );
+					update_user_meta(
+						$uid,
+						'cic_profile',
+						[
+							'about' => 'Industrial design student',
+							'phone' => '217-555-0100',
+						]
+					);
 					update_user_meta( $uid, 'cic_major', 'Industrial Design' );
 					update_user_meta( $uid, 'cic_status', 'active' );
 					update_user_meta( $uid, 'cic_saved', [ 'job-abc' ] );
@@ -308,22 +328,107 @@ add_action(
 					$dir = cic_private_dir() . '/' . (int) $uid;
 					wp_mkdir_p( $dir );
 					file_put_contents( $dir . '/resume-e2e.pdf', '%PDF-1.4 e2e' );
-					update_user_meta( $uid, 'cic_files', [ 'resume' => [ 'file' => 'resume-e2e.pdf', 'name' => 'Pat-Resume.pdf', 'size' => 12, 'at' => time() ] ] );
+					update_user_meta(
+						$uid,
+						'cic_files',
+						[
+							'resume' => [
+								'file' => 'resume-e2e.pdf',
+								'name' => 'Pat-Resume.pdf',
+								'size' => 12,
+								'at'   => time(),
+							],
+						]
+					);
 					$now = current_time( 'mysql' );
-					$wpdb->insert( $t['signups'], [ 'event_key' => md5( 'e2e-' . $n ), 'event_ts' => time() + DAY_IN_SECONDS, 'event_title' => 'Portfolio Review Night', 'event_when' => 'Soon', 'event_loc' => 'Room 302', 'user_id' => $uid, 'status' => 'confirmed', 'created' => $now, 'updated' => $now ] );
-					$wpdb->insert( $t['consent'], [ 'user_id' => $uid, 'items' => 'resume,portfolio', 'version' => '1', 'at' => $now ] );
-					$wpdb->insert( $t['mailq'], [ 'to_addr' => $email, 'subject' => 'Your request', 'body' => 'Hi Pat', 'args' => '{}', 'created' => $now ] );
-					$wpdb->insert( $t['log'], [ 'at' => $now, 'actor_id' => $uid, 'subject_id' => $uid, 'action' => 'file_uploaded', 'detail' => 'Resume: Pat-Resume.pdf' ] );
-					$adv = wp_insert_post( [ 'post_type' => 'ci_adv_request', 'post_status' => 'private', 'post_title' => 'Pat Privacy · e2e' ] );
-					foreach ( [ 'ci_name' => 'Pat Privacy', 'ci_email' => $email, 'ci_topic' => 'Resume', 'ci_notes' => 'Please look at my resume', 'ci_start' => time() + DAY_IN_SECONDS, 'ci_status' => 'pending' ] as $k => $v ) {
+					$wpdb->insert(
+						$t['signups'],
+						[
+							'event_key'   => md5( 'e2e-' . $n ),
+							'event_ts'    => time() + DAY_IN_SECONDS,
+							'event_title' => 'Portfolio Review Night',
+							'event_when'  => 'Soon',
+							'event_loc'   => 'Room 302',
+							'user_id'     => $uid,
+							'status'      => 'confirmed',
+							'created'     => $now,
+							'updated'     => $now,
+						]
+					);
+					$wpdb->insert(
+						$t['consent'],
+						[
+							'user_id' => $uid,
+							'items'   => 'resume,portfolio',
+							'version' => '1',
+							'at'      => $now,
+						]
+					);
+					$wpdb->insert(
+						$t['mailq'],
+						[
+							'to_addr' => $email,
+							'subject' => 'Your request',
+							'body'    => 'Hi Pat',
+							'args'    => '{}',
+							'created' => $now,
+						]
+					);
+					$wpdb->insert(
+						$t['log'],
+						[
+							'at'         => $now,
+							'actor_id'   => $uid,
+							'subject_id' => $uid,
+							'action'     => 'file_uploaded',
+							'detail'     => 'Resume: Pat-Resume.pdf',
+						]
+					);
+					$adv = wp_insert_post(
+						[
+							'post_type'   => 'ci_adv_request',
+							'post_status' => 'private',
+							'post_title'  => 'Pat Privacy · e2e',
+						]
+					);
+					foreach ( [
+						'ci_name'   => 'Pat Privacy',
+						'ci_email'  => $email,
+						'ci_topic'  => 'Resume',
+						'ci_notes'  => 'Please look at my resume',
+						'ci_start'  => time() + DAY_IN_SECONDS,
+						'ci_status' => 'pending',
+					] as $k => $v ) {
 						update_post_meta( $adv, $k, $v );
 					}
-					$inq = wp_insert_post( [ 'post_type' => 'ci_inquiry', 'post_status' => 'private', 'post_title' => 'Recruiting: Pat Privacy', 'post_content' => "Interest: Recruiting\nName: Pat Privacy\nEmail: {$email}\n\nHello there" ] );
+					$inq = wp_insert_post(
+						[
+							'post_type'    => 'ci_inquiry',
+							'post_status'  => 'private',
+							'post_title'   => 'Recruiting: Pat Privacy',
+							'post_content' => "Interest: Recruiting\nName: Pat Privacy\nEmail: {$email}\n\nHello there",
+						]
+					);
 					update_post_meta( $inq, 'ci_email', $email );
-					$old = wp_insert_post( [ 'post_type' => 'ci_inquiry', 'post_status' => 'private', 'post_title' => 'Old: Pat Privacy', 'post_content' => "Email: {$email}\n\nAn older message, in the Trash" ] );
+					$old = wp_insert_post(
+						[
+							'post_type'    => 'ci_inquiry',
+							'post_status'  => 'private',
+							'post_title'   => 'Old: Pat Privacy',
+							'post_content' => "Email: {$email}\n\nAn older message, in the Trash",
+						]
+					);
 					update_post_meta( $old, 'ci_email', $email );
 					wp_trash_post( $old );
-					return new WP_REST_Response( [ 'email' => $email, 'uid' => (int) $uid, 'adv' => (int) $adv, 'inq' => (int) $inq, 'old' => (int) $old ] );
+					return new WP_REST_Response(
+						[
+							'email' => $email,
+							'uid'   => (int) $uid,
+							'adv'   => (int) $adv,
+							'inq'   => (int) $inq,
+							'old'   => (int) $old,
+						]
+					);
 				},
 			]
 		);
@@ -357,19 +462,34 @@ add_action(
 						$t   = cic_acct_tables();
 						$u   = get_user_by( 'email', $email );
 						$uid = $u ? $u->ID : 0;
-						$q   = fn( $type ) => count( get_posts( [ 'post_type' => $type, 'post_status' => array_keys( get_post_stati() ), 'posts_per_page' => -1, 'fields' => 'ids', 'meta_query' => [ [ 'key' => 'ci_email', 'value' => $email ] ] ] ) );
+						$q   = fn( $type ) => count(
+							get_posts(
+								[
+									'post_type'      => $type,
+									'post_status'    => array_keys( get_post_stati() ),
+									'posts_per_page' => -1,
+									'fields'         => 'ids',
+									'meta_query'     => [
+										[
+											'key'   => 'ci_email',
+											'value' => $email,
+										],
+									],
+								]
+							)
+						);
 						$out = [
-							'user'      => (bool) $u,
-							'meta'      => $uid ? array_values( array_filter( array_keys( get_user_meta( $uid ) ), fn( $k ) => 0 === strpos( $k, 'cic_' ) ) ) : [],
-							'file'      => $uid && is_dir( cic_private_dir() . '/' . $uid ),
-							'signups'   => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['signups']} WHERE user_id = %d", $uid ) ),
-							'consent'   => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['consent']} WHERE user_id = %d", $uid ) ),
-							'mailq'     => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['mailq']} WHERE to_addr = %s", $email ) ),
-							'logDetail' => (string) $wpdb->get_var( $wpdb->prepare( "SELECT GROUP_CONCAT(detail) FROM {$t['log']} WHERE subject_id = %d AND subject_id > 0", $uid ) ),
-							'revAnswers' => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . cic_rev_tables()['answers'] . ' WHERE session_id IN ( SELECT id FROM ' . cic_rev_tables()['sessions'] . ' WHERE student_id = %d )', $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
+							'user'        => (bool) $u,
+							'meta'        => $uid ? array_values( array_filter( array_keys( get_user_meta( $uid ) ), fn( $k ) => 0 === strpos( $k, 'cic_' ) ) ) : [],
+							'file'        => $uid && is_dir( cic_private_dir() . '/' . $uid ),
+							'signups'     => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['signups']} WHERE user_id = %d", $uid ) ),
+							'consent'     => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['consent']} WHERE user_id = %d", $uid ) ),
+							'mailq'       => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['mailq']} WHERE to_addr = %s", $email ) ),
+							'logDetail'   => (string) $wpdb->get_var( $wpdb->prepare( "SELECT GROUP_CONCAT(detail) FROM {$t['log']} WHERE subject_id = %d AND subject_id > 0", $uid ) ),
+							'revAnswers'  => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . cic_rev_tables()['answers'] . ' WHERE session_id IN ( SELECT id FROM ' . cic_rev_tables()['sessions'] . ' WHERE student_id = %d )', $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 							'revSessions' => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . cic_rev_tables()['sessions'] . ' WHERE student_id = %d', $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
-							'advising'  => $q( 'ci_adv_request' ),
-							'inquiries' => $q( 'ci_inquiry' ),
+							'advising'    => $q( 'ci_adv_request' ),
+							'inquiries'   => $q( 'ci_inquiry' ),
 						];
 					} elseif ( 'uninstall-dry' === $r['what'] ) {
 						$out = cic_uninstall_wipe( true );
@@ -458,6 +578,394 @@ add_action(
 				},
 			]
 		);
+		// Hold an Expo's lock for a few seconds, the way a registration in progress does: POST ?secs=<n>. GET says whether
+		// it's held now (by anyone), so a test can wait for the hold to start instead of sleeping.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-hold/(?P<id>\\d+)',
+			[
+				'methods'             => 'GET, POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$lock = 'expo_' . (int) $r['id'];
+					if ( 'GET' === $r->get_method() ) { // asks without taking it, so it never gets in the hold's way
+						global $wpdb;
+						return new WP_REST_Response( [ 'held' => null !== $wpdb->get_var( $wpdb->prepare( 'SELECT IS_USED_LOCK(%s)', cic_lock_name( $lock ) ) ) ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					}
+					if ( ! cic_lock( $lock, 0 ) ) {
+						return new WP_REST_Response( [ 'held' => false ] );
+					}
+					sleep( min( 15, max( 1, (int) $r['secs'] ) ) );
+					cic_unlock( $lock );
+					return new WP_REST_Response( [ 'held' => true ] );
+				},
+			]
+		);
+		// A fresh published Illinois Design Expo 40 days out (10:00–16:00 Chicago) with packages "Table" ($500, no limit) and
+		// "Sponsor" ($2,500, one place, two tables). Earlier Expo rows are deleted and employer3 is put back in Acme Labs,
+		// so the spec can run again.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-seed',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					global $wpdb;
+					foreach ( cic_expo_tables() as $t ) {
+						$wpdb->query( "DELETE FROM $t" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					}
+					$e3 = get_user_by( 'login', 'employer3' );
+					$e2 = get_user_by( 'login', 'employer2' );
+					if ( $e3 && $e2 && cic_user_org( $e3->ID ) !== cic_user_org( $e2->ID ) ) {
+						$e3->set_role( 'ci_employer' );
+						update_user_meta( $e3->ID, 'cic_status', 'approved' );
+						cic_org_link( $e3->ID, cic_user_org( $e2->ID ) );
+					}
+					foreach ( [ 'employer2', 'employer4', 'employer5' ] as $login ) { // no website kept from an earlier run
+						$u = get_user_by( 'login', $login );
+						if ( $u && cic_user_org( $u->ID ) ) {
+							delete_post_meta( cic_user_org( $u->ID ), 'cic_org_site' );
+						}
+					}
+					$d       = new DateTime( 'today', new DateTimeZone( 'America/Chicago' ) );
+					$start   = $d->modify( '+40 days' )->setTime( 10, 0 )->getTimestamp();
+					$id      = cic_expo_save(
+						[
+							'title'    => 'Illinois Design Expo (e2e)',
+							'start_ts' => $start,
+							'end_ts'   => $start + 6 * HOUR_IN_SECONDS,
+							'venue'    => 'Krannert Center',
+							'address'  => '500 S Goodwin Ave, Urbana',
+							'intro'    => 'Meet the designers.',
+							'status'   => 'published',
+						]
+					);
+					$table   = cic_expo_package_save(
+						$id,
+						[
+							'name'     => 'Table',
+							'price'    => 500,
+							'benefits' => "One table\nListed as an Exhibitor",
+							'qty'      => 0,
+							'sort'     => 1,
+						]
+					);
+					$sponsor = cic_expo_package_save(
+						$id,
+						[
+							'name'     => 'Sponsor',
+							'price'    => 2500,
+							'benefits' => "Two tables\nLogo on the program",
+							'tables'   => 2,
+							'qty'      => 1,
+							'sort'     => 2,
+						]
+					);
+					return new WP_REST_Response(
+						[
+							'id'      => $id,
+							'table'   => $table,
+							'sponsor' => $sponsor,
+						]
+					);
+				},
+			]
+		);
+		// Remove a partner from their organization, the way staff or a colleague does: ?login=<login>
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-unlink',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$u = get_user_by( 'login', (string) $r['login'] );
+					if ( $u ) {
+						cic_org_remove_member( $u->ID );
+					}
+					return new WP_REST_Response( [ 'ok' => (bool) $u ] );
+				},
+			]
+		);
+		// Put a removed partner back in another's organization, approved, the way the seed does: ?login=<login>&to=<login>
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-relink',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$u  = get_user_by( 'login', (string) $r['login'] );
+					$to = get_user_by( 'login', (string) $r['to'] );
+					if ( ! $u || ! $to ) {
+						return new WP_Error( 'e2e_no_user', 'No such user.', [ 'status' => 404 ] );
+					}
+					$u->set_role( 'ci_employer' );
+					update_user_meta( $u->ID, 'cic_status', 'approved' );
+					cic_org_link( $u->ID, cic_user_org( $to->ID ) );
+					return new WP_REST_Response( [ 'org' => cic_user_org( $u->ID ) ] );
+				},
+			]
+		);
+		// Set an Expo's status directly (to undo marking it past in the staff screens): ?id=<id>&status=<status>
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-status',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id = cic_expo_save( [ 'status' => (string) $r['status'] ], (int) $r['id'] );
+					return is_wp_error( $id ) ? $id : new WP_REST_Response( [ 'status' => cic_expo_get( $id )['status'] ] );
+				},
+			]
+		);
+		// Make an alum an employer in another's organization, or take that away: ?login=<alum>&to=<login>&status=approved|revoked.
+		// status=revoked keeps the organization link (as a revoked alum's account does); status=off removes both.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-alum-employer',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$u = get_user_by( 'login', (string) $r['login'] );
+					if ( ! $u ) {
+						return new WP_Error( 'e2e_no_user', 'No such user.', [ 'status' => 404 ] );
+					}
+					$status = (string) $r['status'];
+					if ( 'off' === $status ) {
+						delete_user_meta( $u->ID, 'cic_emp_req' );
+						delete_user_meta( $u->ID, 'cic_org' );
+					} else {
+						update_user_meta( $u->ID, 'cic_emp_req', [ 'status' => 'approved' === $status ? 'approved' : 'revoked' ] );
+						$to = get_user_by( 'login', (string) $r['to'] );
+						if ( $to ) {
+							cic_org_link( $u->ID, cic_user_org( $to->ID ) );
+						}
+					}
+					return new WP_REST_Response( [ 'alum_employer' => cic_is_alum_employer( $u->ID ) ] );
+				},
+			]
+		);
+		// Tick or untick a Sponsorship Package's Active box, the way staff do: ?id=<package id>&on=1|0
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-pkg-active',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$p = cic_expo_package_get( (int) $r['id'] );
+					if ( ! $p ) {
+						return new WP_Error( 'e2e_no_pkg', 'No such package.', [ 'status' => 404 ] );
+					}
+					$id = cic_expo_package_save( $p['expo_id'], [ 'active' => (int) $r['on'] ? 1 : 0 ], $p['id'] );
+					return is_wp_error( $id ) ? $id : new WP_REST_Response( [ 'active' => cic_expo_package_get( $id )['active'] ] );
+				},
+			]
+		);
+		// End an Expo now, the way its day passing does (its day moves to two hours ago, still published): ?id=<id>&on=1.
+		// ?on=0 puts its day back. Returns its start and end.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-end',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$id  = (int) $r['id'];
+					$e   = cic_expo_get( $id );
+					$key = 'ci_e2e_expo_day_' . $id;
+					if ( ! $e ) {
+						return new WP_Error( 'e2e_no_expo', 'No such Expo.', [ 'status' => 404 ] );
+					}
+					if ( (int) $r['on'] ) {
+						if ( ! get_option( $key ) ) {
+							update_option( $key, [ $e['start_ts'], $e['end_ts'] ], false );
+						}
+						$day = [ time() - 2 * HOUR_IN_SECONDS, time() - HOUR_IN_SECONDS ];
+					} else {
+						$day = get_option( $key ) ? get_option( $key ) : [ $e['start_ts'], $e['end_ts'] ];
+						delete_option( $key );
+					}
+					$wpdb->update(
+						cic_expo_tables()['expos'],
+						[
+							'start_ts' => (int) $day[0],
+							'end_ts'   => (int) $day[1],
+						],
+						[ 'id' => $id ]
+					); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					return new WP_REST_Response(
+						[
+							'start' => (int) $day[0],
+							'end'   => (int) $day[1],
+						]
+					);
+				},
+			]
+		);
+		// Give an organization a logo chosen from the Media Library (no cic_expo_logo marker): ?org=<name>. Returns its id.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-unmarked-thumb',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$org = get_page_by_title( (string) $r['org'], OBJECT, 'ci_org' ); // phpcs:ignore WordPress.WP.DeprecatedFunctions
+					if ( ! $org ) {
+						return new WP_Error( 'e2e_no_org', 'No such organization.', [ 'status' => 404 ] );
+					}
+					$att = wp_insert_attachment(
+						[
+							'post_title'     => 'Staff pick',
+							'post_mime_type' => 'image/png',
+							'post_status'    => 'inherit',
+						],
+						'',
+						0
+					);
+					update_post_meta( $org->ID, '_thumbnail_id', $att );
+					return new WP_REST_Response( [ 'id' => (int) $att ] );
+				},
+			]
+		);
+		// What an organization's logo is now, and whether an attachment still exists: ?org=<name>&att=<id>
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-thumb',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$org = get_page_by_title( (string) $r['org'], OBJECT, 'ci_org' ); // phpcs:ignore WordPress.WP.DeprecatedFunctions
+					return new WP_REST_Response(
+						[
+							'thumb'  => $org ? (int) get_post_meta( $org->ID, '_thumbnail_id', true ) : 0,
+							'exists' => (bool) get_post( (int) $r['att'] ),
+						]
+					);
+				},
+			]
+		);
+		// A staff action on a Table Registration (until the Expo admin screens exist): ?rid=<id>&action=<action>&note=<text>
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-act',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$reg = cic_expo_reg_act( (int) $r['rid'], (string) $r['action'], true, (string) $r['note'] );
+					return is_wp_error( $reg ) ? $reg : new WP_REST_Response( [ 'status' => $reg['status'] ] );
+				},
+			]
+		);
+		// Put an approved account back to waiting for approval, the way a new sign-up waits (Pending role, the role it asked
+		// for in cic_req_role): ?login=<login>&on=1. ?on=0 approves it again with its own role.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/pending-account',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$u = get_user_by( 'login', (string) $r['login'] );
+					if ( ! $u ) {
+						return new WP_Error( 'e2e_no_user', 'No such user.', [ 'status' => 404 ] );
+					}
+					if ( (int) $r['on'] ) {
+						$role = (string) reset( $u->roles );
+						if ( 'ci_pending' !== $role ) {
+							update_user_meta( $u->ID, 'ci_e2e_role', $role );
+							update_user_meta( $u->ID, 'cic_req_role', preg_replace( '/^ci_/', '', $role ) );
+						}
+						$u->set_role( 'ci_pending' );
+						update_user_meta( $u->ID, 'cic_status', 'pending' );
+					} else {
+						$role = (string) get_user_meta( $u->ID, 'ci_e2e_role', true );
+						if ( '' !== $role ) {
+							$u->set_role( $role );
+						}
+						update_user_meta( $u->ID, 'cic_status', 'approved' );
+						delete_user_meta( $u->ID, 'ci_e2e_role' );
+						delete_user_meta( $u->ID, 'cic_req_role' );
+					}
+					return new WP_REST_Response(
+						[
+							'kind'   => cic_user_kind( $u->ID ),
+							'status' => cic_user_status( $u->ID ),
+						]
+					);
+				},
+			]
+		);
+		// Give a Table Registration its table label, the way staff do: ?rid=<id>&tbl=<label>
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-table',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$ok = cic_expo_reg_set_table( (int) $r['rid'], (string) $r['tbl'] );
+					return is_wp_error( $ok ) ? $ok : new WP_REST_Response( [ 'ok' => $ok ] );
+				},
+			]
+		);
+		// A published page "Expo features test" holding the four Expo features (created once, then kept up to date). Returns its link.
+		// DELETE removes it, so later specs that count pages (15-convert) don't see it.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-page',
+			[
+				'methods'             => 'POST, DELETE',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$content = implode(
+						"\n\n",
+						array_map(
+							fn( $s ) => '<!-- wp:ci/section {"s":"expo.' . $s . '","c":true} /-->',
+							[ 'when', 'packages', 'register', 'exhibitors' ]
+						)
+					);
+					$was     = get_posts(
+						[
+							'post_type'   => 'page',
+							'title'       => 'Expo features test',
+							'post_status' => 'any',
+							'numberposts' => 1,
+						]
+					);
+					$page    = [
+						'post_type'    => 'page',
+						'post_title'   => 'Expo features test',
+						'post_status'  => 'publish',
+						'post_content' => wp_slash( $content ),
+					];
+					if ( 'DELETE' === $r->get_method() ) {
+						foreach ( $was as $p ) {
+							wp_delete_post( $p->ID, true );
+						}
+						return new WP_REST_Response( [ 'deleted' => count( $was ) ] );
+					}
+					if ( $was ) {
+						$page['ID'] = $was[0]->ID;
+					}
+					$id = $was ? wp_update_post( $page, true ) : wp_insert_post( $page, true );
+					return is_wp_error( $id ) ? $id : new WP_REST_Response(
+						[
+							'id'   => $id,
+							'link' => get_permalink( $id ),
+						]
+					);
+				},
+			]
+		);
 		// A Review Session for a person (the privacy tests give their throwaway student one): ?reviewer=<id>&student=<user id>&slot=<ts>
 		register_rest_route(
 			'ci-e2e/v1',
@@ -470,7 +978,22 @@ add_action(
 					$rv  = cic_rev_reviewer( (int) $r['reviewer'] );
 					$who = $r['login'] ? get_user_by( 'login', (string) $r['login'] ) : false;
 					$now = current_time( 'mysql', true );
-					$wpdb->insert( cic_rev_tables()['sessions'], [ 'event_id' => $rv['event_id'], 'reviewer_id' => (int) $rv['id'], 'student_id' => $who ? (int) $who->ID : (int) $r['student'], 'slot_ts' => (int) $r['slot'], 'status' => 'booked', 'areas' => '["Motion"]', 'note' => 'Private session note', 'url' => 'https://example.com/pat', 'pdf' => 0, 'created' => $now, 'updated' => $now ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$wpdb->insert(
+						cic_rev_tables()['sessions'],
+						[
+							'event_id'    => $rv['event_id'],
+							'reviewer_id' => (int) $rv['id'],
+							'student_id'  => $who ? (int) $who->ID : (int) $r['student'],
+							'slot_ts'     => (int) $r['slot'],
+							'status'      => 'booked',
+							'areas'       => '["Motion"]',
+							'note'        => 'Private session note',
+							'url'         => 'https://example.com/pat',
+							'pdf'         => 0,
+							'created'     => $now,
+							'updated'     => $now,
+						]
+					); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					return new WP_REST_Response( [ 'id' => (int) $wpdb->insert_id ] );
 				},
 			]
@@ -505,7 +1028,18 @@ add_action(
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
 					global $wpdb;
-					$wpdb->insert( cic_rev_tables()['answers'], [ 'session_id' => (int) $r['session'], 'who' => (string) $r['who'], 'q_id' => (string) $r['q'], 'q_label' => (string) $r['label'], 'q_type' => 'long', 'value' => (string) $r['value'], 'at' => current_time( 'mysql', true ) ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$wpdb->insert(
+						cic_rev_tables()['answers'],
+						[
+							'session_id' => (int) $r['session'],
+							'who'        => (string) $r['who'],
+							'q_id'       => (string) $r['q'],
+							'q_label'    => (string) $r['label'],
+							'q_type'     => 'long',
+							'value'      => (string) $r['value'],
+							'at'         => current_time( 'mysql', true ),
+						]
+					); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					return new WP_REST_Response( [ 'id' => (int) $wpdb->insert_id ] );
 				},
 			]
@@ -520,7 +1054,14 @@ add_action(
 				'callback'            => function ( WP_REST_Request $r ) {
 					global $wpdb;
 					$who = $r['login'] ? get_user_by( 'login', (string) $r['login'] ) : false;
-					$wpdb->insert( cic_rev_tables()['waitlist'], [ 'event_id' => (string) $r['event'], 'user_id' => $who ? (int) $who->ID : (int) $r['student'], 'created' => current_time( 'mysql', true ) ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$wpdb->insert(
+						cic_rev_tables()['waitlist'],
+						[
+							'event_id' => (string) $r['event'],
+							'user_id'  => $who ? (int) $who->ID : (int) $r['student'],
+							'created'  => current_time( 'mysql', true ),
+						]
+					); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					return new WP_REST_Response( [ 'id' => (int) $wpdb->insert_id ] );
 				},
 			]
@@ -535,7 +1076,12 @@ add_action(
 				'callback'            => function ( WP_REST_Request $r ) {
 					global $wpdb;
 					$out = [];
-					foreach ( [ 'events' => 'id', 'reviewers' => 'event_id', 'sessions' => 'event_id', 'waitlist' => 'event_id' ] as $t => $col ) {
+					foreach ( [
+						'events'    => 'id',
+						'reviewers' => 'event_id',
+						'sessions'  => 'event_id',
+						'waitlist'  => 'event_id',
+					] as $t => $col ) {
 						$out[ $t ] = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . cic_rev_tables()[ $t ] . " WHERE $col = %s", (string) $r['event'] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
 					}
 					$out['all'] = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . cic_rev_tables()['events'] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
@@ -565,9 +1111,21 @@ add_action(
 				'callback'            => function ( WP_REST_Request $r ) {
 					global $wpdb;
 					$start = $r['start'] ? (int) $r['start'] : time() + (int) round( (float) $r['hours'] * HOUR_IN_SECONDS ); // ?start= puts it back exactly
-					$n     = $wpdb->update( cic_rev_tables()['events'], [ 'start_ts' => $start, 'end_ts' => $start + 2 * HOUR_IN_SECONDS ], [ 'id' => $r['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$n     = $wpdb->update(
+						cic_rev_tables()['events'],
+						[
+							'start_ts' => $start,
+							'end_ts'   => $start + 2 * HOUR_IN_SECONDS,
+						],
+						[ 'id' => $r['id'] ]
+					); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					update_option( 'ci_e2e_rev_nosync', $r['start'] ? 0 : 1 ); // while the time is faked, the calendar sync must not put it back (it now applies a changed time by itself)
-					return new WP_REST_Response( [ 'updated' => (int) $n, 'start' => $start ] );
+					return new WP_REST_Response(
+						[
+							'updated' => (int) $n,
+							'start'   => $start,
+						]
+					);
 				},
 			]
 		);
@@ -580,7 +1138,14 @@ add_action(
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
 					global $wpdb;
-					$n = $wpdb->update( cic_rev_tables()['sessions'], [ 'slot_ts' => (int) $r['ts'], 'reminded' => 0 ], [ 'id' => (int) $r['sid'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$n = $wpdb->update(
+						cic_rev_tables()['sessions'],
+						[
+							'slot_ts'  => (int) $r['ts'],
+							'reminded' => 0,
+						],
+						[ 'id' => (int) $r['sid'] ]
+					); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					return new WP_REST_Response( [ 'updated' => (int) $n ] );
 				},
 			]
@@ -609,7 +1174,12 @@ add_action(
 					update_option( 'ci_e2e_shift_review', $r['on'] ? 1 : 0 );
 					update_option( 'ci_e2e_shift_days', (int) $r['days'] );
 					update_option( 'ci_e2e_end_extra', (int) $r['end'] );
-					return new WP_REST_Response( [ 'on' => (bool) $r['on'], 'days' => (int) $r['days'] ] );
+					return new WP_REST_Response(
+						[
+							'on'   => (bool) $r['on'],
+							'days' => (int) $r['days'],
+						]
+					);
 				},
 			]
 		);
@@ -624,7 +1194,20 @@ add_action(
 					global $wpdb;
 					$u   = get_user_by( 'login', (string) $r['login'] );
 					$now = current_time( 'mysql' );
-					$wpdb->insert( cic_acct_tables()['signups'], [ 'event_key' => (string) $r['key'], 'event_ts' => (int) $r['ts'], 'event_title' => (string) $r['title'], 'event_when' => 'Soon', 'event_loc' => 'Room', 'user_id' => (int) $u->ID, 'status' => 'confirmed', 'created' => $now, 'updated' => $now ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$wpdb->insert(
+						cic_acct_tables()['signups'],
+						[
+							'event_key'   => (string) $r['key'],
+							'event_ts'    => (int) $r['ts'],
+							'event_title' => (string) $r['title'],
+							'event_when'  => 'Soon',
+							'event_loc'   => 'Room',
+							'user_id'     => (int) $u->ID,
+							'status'      => 'confirmed',
+							'created'     => $now,
+							'updated'     => $now,
+						]
+					); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					delete_option( 'cic_rev_signup_cleanup_v' );
 					return new WP_REST_Response( [ 'ok' => true ] );
 				},

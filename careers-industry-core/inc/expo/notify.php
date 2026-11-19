@@ -1,0 +1,230 @@
+<?php
+/** Illinois Design Expo: emails to the members of a Table Registration's organization, and alerts to staff. */
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * The placeholders every Illinois Design Expo email shares. Pure: the senders look the rows up and pass them in.
+ *
+ * @param array  $reg      The Table Registration (with its 'package': name, price, tables).
+ * @param array  $expo     The Expo (title, start_ts).
+ * @param string $org_name The Exhibitor's name.
+ * @param string $first    The reader's first name.
+ * @param string $expo_url The Expo page's permalink.
+ */
+function cic_expo_mail_vars( array $reg, array $expo, string $org_name, string $first, string $expo_url ): array {
+	$price = (int) ( $reg['package']['price'] ?? 0 );
+	return [
+		'first'    => $first,
+		'org'      => $org_name,
+		'expo'     => trim( (string) ( $expo['title'] ?? '' ) ) . ' · ' . wp_date( 'D, M j', (int) ( $expo['start_ts'] ?? 0 ), cic_ev_tz() ),
+		'package'  => (string) ( $reg['package']['name'] ?? '' ),
+		'price'    => $price > 0 ? '$' . number_format( $price ) : 'No charge',
+		'invoice'  => $price > 0 ? 'We’ll send an invoice separately.' : '', // a free table is never invoiced
+		'expo_url' => $expo_url,
+		'note'     => (string) ( $reg['note'] ?? '' ),
+	];
+}
+
+/** The shared placeholder help and sample values. */
+function cic_expo_mail_def( string $label, string $to, string $subject, string $body, array $more = [] ): array {
+	return [
+		'group'   => 'Illinois Design Expo',
+		'label'   => $label,
+		'to'      => $to,
+		'subject' => $subject,
+		'body'    => $body,
+		'vars'    => [
+			'first'    => 'Their first name',
+			'org'      => 'The Exhibitor’s name',
+			'expo'     => 'The Expo’s name and date',
+			'package'  => 'The Sponsorship Package',
+			'price'    => 'Its price, or “No charge”',
+			'invoice'  => '“We’ll send an invoice separately.”, or nothing for a free package',
+			'expo_url' => 'The Expo’s page',
+		] + ( $more['vars'] ?? [] ),
+		'sample'  => [
+			'first'    => 'Pat',
+			'org'      => 'Acme Design Co.',
+			'expo'     => 'Illinois Design Expo · Thu, Apr 23',
+			'package'  => 'Gold',
+			'price'    => '$2,500',
+			'invoice'  => 'We’ll send an invoice separately.',
+			'expo_url' => 'https://example.com/events/illinois-design-expo/',
+		] + ( $more['sample'] ?? [] ),
+	];
+}
+
+$cic_expo_to_reps   = 'Every approved member of the organization';
+$cic_expo_note_more = [
+	'vars'   => [ 'note' => 'What staff wrote, if anything' ],
+	'sample' => [ 'note' => 'We are full for this year.' ],
+];
+
+cic_email_def(
+	'expo_reg_received',
+	cic_expo_mail_def(
+		'Table Registration received (to the member of the organization who registered)',
+		'The member of the organization who made the registration',
+		'Illinois Design Expo: we got your table registration',
+		"# Thanks for registering.\n\nHi {first}, we got {org}’s table registration for {expo}: {package} ({price}). Staff will look at it and confirm it. {invoice}\n\n[See your registration]({expo_url})"
+	)
+);
+cic_email_def(
+	'expo_reg_confirmed',
+	cic_expo_mail_def(
+		'Table Registration confirmed',
+		$cic_expo_to_reps,
+		'Illinois Design Expo: your table is confirmed',
+		"# You’re confirmed.\n\nHi {first}, {org} has a table at {expo}: {package} ({price}). {invoice}\n\n[See your registration]({expo_url})"
+	)
+);
+cic_email_def(
+	'expo_reg_declined',
+	cic_expo_mail_def(
+		'Table Registration declined',
+		$cic_expo_to_reps,
+		'Illinois Design Expo: about your table registration',
+		"# We couldn’t confirm your table.\n\nHi {first}, we weren’t able to confirm {org}’s table registration for {expo} ({package}).\n\n{note}\n\nIf you have questions, just reply to this email.\n\n[See the Expo]({expo_url})",
+		$cic_expo_note_more
+	)
+);
+cic_email_def(
+	'expo_reg_withdrawn',
+	cic_expo_mail_def(
+		'Table Registration withdrawn',
+		$cic_expo_to_reps,
+		'Illinois Design Expo: your registration is withdrawn',
+		"# Your registration is withdrawn.\n\nHi {first}, {org}’s table registration for {expo} ({package}) is withdrawn. If that wasn’t what you meant, you can register again while registration is open.\n\n[See the Expo]({expo_url})"
+	)
+);
+cic_email_def(
+	'expo_reg_withdraw_refused',
+	cic_expo_mail_def(
+		'Withdrawal request refused',
+		$cic_expo_to_reps,
+		'Illinois Design Expo: your table registration stands',
+		"# Your registration stands.\n\nHi {first}, we weren’t able to withdraw {org}’s table registration for {expo} ({package}), so it stays as it is.\n\n{note}\n\nIf you have questions, just reply to this email.\n\n[See your registration]({expo_url})",
+		$cic_expo_note_more
+	)
+);
+cic_email_def(
+	'expo_reg_invoiced',
+	cic_expo_mail_def(
+		'Table Registration invoiced',
+		$cic_expo_to_reps,
+		'Illinois Design Expo: your invoice is on its way',
+		"# Your invoice is on its way.\n\nHi {first}, we’ve invoiced {org} for {expo}: {package} ({price}). It comes from our business office separately.\n\n[See your registration]({expo_url})"
+	)
+);
+cic_email_def(
+	'expo_reg_paid',
+	cic_expo_mail_def(
+		'Table Registration paid',
+		$cic_expo_to_reps,
+		'Illinois Design Expo: thank you, we got your payment',
+		"# Thank you.\n\nHi {first}, we’ve got {org}’s payment for {expo}: {package} ({price}). See you there.\n\n[See your registration]({expo_url})"
+	)
+);
+cic_email_def(
+	'expo_alert_new',
+	cic_expo_mail_def(
+		'New Table Registration (to staff)',
+		'Industry Relations (Settings › Email › Who gets notified › Illinois Design Expo)',
+		'Illinois Design Expo: {org} registered for a table',
+		"# A new table registration.\n\n{org} registered for {expo}: {package} ({price}). It’s waiting for you to confirm or decline.\n\n[Review it]({admin_url})",
+		[
+			'vars'   => [ 'admin_url' => 'The Expo’s page in wp-admin' ],
+			'sample' => [ 'admin_url' => 'https://example.com/wp-admin/admin.php?page=cic-events&tab=expo&expo=12' ],
+		]
+	)
+);
+cic_email_def(
+	'expo_alert_withdraw',
+	cic_expo_mail_def(
+		'Withdrawal request (to staff)',
+		'Industry Relations (Settings › Email › Who gets notified › Illinois Design Expo)',
+		'Illinois Design Expo: {org} asks to withdraw',
+		"# A withdrawal request.\n\n{org} asks to withdraw its table registration for {expo} ({package}, {price}). It’s waiting for your answer.\n\n[Review it]({admin_url})",
+		[
+			'vars'   => [ 'admin_url' => 'The Expo’s page in wp-admin' ],
+			'sample' => [ 'admin_url' => 'https://example.com/wp-admin/admin.php?page=cic-events&tab=expo&expo=12' ],
+		]
+	)
+);
+cic_email_def(
+	'expo_alert_no_reps',
+	[
+		'group'   => 'Illinois Design Expo',
+		'label'   => 'Exhibitor has no Representatives (to staff)',
+		'to'      => 'Industry Relations',
+		'subject' => 'Illinois Design Expo: {org} has no Representatives',
+		'body'    => "# No one to reach.\n\n{org} has no Representatives after a data erasure, so we can’t email anyone about its Table Registration for {expo}.\n\n[Review it]({admin_url})",
+		'vars'    => [
+			'org'       => 'The Exhibitor’s name',
+			'expo'      => 'The Expo’s name and date',
+			'admin_url' => 'The Expo’s page in wp-admin',
+		],
+		'sample'  => [
+			'org'       => 'Acme Design Co.',
+			'expo'      => 'Illinois Design Expo · Thu, Apr 23',
+			'admin_url' => 'https://example.com/wp-admin/admin.php?page=cic-events&tab=expo&expo=12',
+		],
+	]
+);
+unset( $cic_expo_to_reps, $cic_expo_note_more );
+
+/** The Expo page's permalink ('' when the page isn't there). */
+function cic_expo_page_url(): string {
+	$p = get_page_by_path( 'events/illinois-design-expo' );
+	return $p ? (string) get_permalink( $p ) : '';
+}
+
+/** The Expo and Exhibitor rows an email is about: [ expo, org name ], or null when the Expo can't be found. */
+function cic_expo_mail_context( array $reg ): ?array {
+	$expo = function_exists( 'cic_expo_get' ) ? cic_expo_get( (int) ( $reg['expo_id'] ?? 0 ) ) : null;
+	if ( ! $expo ) {
+		return null;
+	}
+	$org = function_exists( 'cic_org_get' ) ? cic_org_get( (int) ( $reg['org_id'] ?? 0 ) ) : null;
+	return [ $expo, (string) ( $org['name'] ?? '' ) ];
+}
+
+/**
+ * Email about one Table Registration: every approved member of its organization, or, for expo_reg_received, only the
+ * member of the organization who registered. $extra overrides placeholders (e.g. a note).
+ */
+function cic_expo_mail( string $id, array $reg, array $extra = [] ): void {
+	$ctx = cic_expo_mail_context( $reg );
+	if ( ! $ctx ) {
+		return;
+	}
+	[ $expo, $org_name ] = $ctx;
+	if ( 'expo_reg_received' === $id ) {
+		$u    = get_userdata( (int) ( $reg['created_by'] ?? 0 ) );
+		$reps = $u ? [ $u ] : [];
+	} else {
+		$reps = cic_org_members( (int) ( $reg['org_id'] ?? 0 ) );
+	}
+	$url = cic_expo_page_url();
+	foreach ( $reps as $u ) {
+		if ( 'approved' !== cic_user_status( $u->ID ) || ! is_email( $u->user_email ) ) {
+			continue;
+		}
+		$first = trim( (string) get_user_meta( $u->ID, 'first_name', true ) ) ?: (string) $u->display_name;
+		cic_email( $id, $u->user_email, $extra + cic_expo_mail_vars( $reg, $expo, $org_name, $first, $url ) );
+	}
+}
+
+/** Alert staff (Settings › Email › Who gets notified › Illinois Design Expo). */
+function cic_expo_alert( string $id, array $reg ): void {
+	$ctx = cic_expo_mail_context( $reg );
+	if ( ! $ctx ) {
+		return;
+	}
+	[ $expo, $org_name ] = $ctx;
+	$vars                = cic_expo_mail_vars( $reg, $expo, $org_name, '', cic_expo_page_url() );
+	$vars['admin_url']   = admin_url( 'admin.php?page=cic-events&tab=expo&expo=' . (int) $reg['expo_id'] );
+	cic_email( $id, cic_notify_to( 'expo' ), $vars );
+}

@@ -5,17 +5,95 @@ The website of Industry Relations & Careers, School of Art & Design, University 
 ## Events
 
 **Webtools calendar**:
-The university calendar (calendars.illinois.edu) that is the single source of the site's events. Staff create and edit events there, not on the site.
+The university calendar (calendars.illinois.edu) that is the source of the site's events, except the Expo and its Review Event. Staff create and edit those events there, not on the site.
 _Avoid_: feed, ICS, calendar (on its own)
 
 **Event**:
 One dated occurrence from the Webtools calendar. Each date of a recurring series is a separate Event.
 _Avoid_: series, listing
 
+## Illinois Design Expo
+
+**Expo**:
+One year's Illinois Design Expo: a one-day career and networking fair that staff create on the site, not in the Webtools calendar. The Expo page always shows the next one; past ones are kept for staff.
+_Avoid_: fair, spring fair, career fair, Expo event
+
+**Sponsorship Package**:
+A priced, staff-defined option for taking part in one Expo, listing its benefits and how many tables it includes. It may be limited in number. Choosing one is how a partner registers.
+_Avoid_: tier, partnership level, sponsorship (on its own)
+
+**Table Registration**:
+A Partner Organization's registration for one Expo, made by choosing a Sponsorship Package. Any member of the organization may make and manage it. It is pending until staff confirm it; only a confirmed one is listed publicly and lets the organization see Expo Attendees.
+_Avoid_: booth, exhibitor sign-up, booking
+
+**Exhibitor**:
+A Partner Organization with a confirmed Table Registration for an Expo.
+_Avoid_: vendor, sponsor (on its own)
+
+**Representative**:
+A person named on a Table Registration as staffing the organization's table. They may or may not hold a site account.
+_Avoid_: rep, recruiter, staffer
+
+**Expo Attendee**:
+A student, faculty member or alumnus/alumna signed up to attend an Expo. Booking a Review Session at the Expo's Review Event signs a student up.
+_Avoid_: RSVP, guest, visitor
+
+**Program**:
+The Workshops, Talks and Panels of one Expo. Anyone may see what is on and who presents; times and rooms are shown only to signed-in people taking part in that Expo.
+_Avoid_: sessions, agenda, lineup
+
+**Program Item**:
+One Workshop, Talk or Panel in an Expo's Program.
+_Avoid_: session, event, slot
+
+**Program Format**:
+Whether a Program Item is a Workshop (hands-on; may have a capacity that Expo Attendees reserve places in), a Talk (a speaker or lecture) or a Panel (created by staff, with invited Panelists).
+_Avoid_: type, kind
+
+**Program Pitch**:
+A partner's or alumnus/alumna's request to give a Workshop or Talk at a specific Expo. Staff approve, decline or ask for changes; an approved one becomes a Program Item.
+_Avoid_: proposal (that is the general submission for event and sponsored-project ideas), application, submission
+
+**Panelist**:
+A person staff invite to a Panel, from an Exhibitor's Representatives or the faculty and alumni Expo Attendees. They accept or decline; one may be the moderator. Only accepted Panelists are shown.
+_Avoid_: speaker (for a Panel), guest
+
+**Expo Schedule**:
+The timeline of one Expo's day, made of Schedule Entries that may run at the same time. It is the one place staff set when the career fair, the Expo's Review Event and each Program Item happen.
+_Avoid_: agenda, run of show (that is the staff printout of it), program (that is only the Workshops, Talks and Panels)
+
+**Schedule Entry**:
+One block of time in the Expo Schedule, in one Space, meant for one audience (everyone taking part, Exhibitors, presenters and Panelists, Reviewers, or staff). It is the career fair, the Review Event, a Program Item, or something staff add, such as check-in or lunch. People see only the entries meant for them.
+_Avoid_: slot (that is part of a Review Event), session, block
+
+**Fixed Entry**:
+A Schedule Entry that staff put on the My Expo of everyone in its audience, which they cannot remove. Check-in, the career fair and lunch are fixed unless staff say otherwise.
+_Avoid_: pinned, mandatory, required
+
+**Space**:
+A room or hall at one Expo, with an optional capacity. Exhibitors' tables are numbered within the career fair's Space.
+_Avoid_: room (on its own), venue, location
+
+**My Expo**:
+One person's own day at an Expo: the Fixed Entries for their audience, the Program Items they chose, their Workshop places, their Review Session, their table, and what they present.
+_Avoid_: itinerary, my schedule, personal agenda
+
+**Workshop Place**:
+An Expo Attendee's reserved place in a Workshop that has a capacity. Choosing such a Workshop for My Expo reserves one, or joins its waitlist.
+_Avoid_: seat, booking, RSVP
+
+**Expo Survey**:
+A questionnaire sent to the people who took part in an Expo once it is over. Each question is meant for one or more groups (students, faculty, alumni, Exhibitors, presenters and Panelists), so each person is asked only what fits them. Staff see the answers.
+_Avoid_: Session Survey (that follows one Review Session), feedback form, evaluation
+
+**Return Invitation**:
+An email inviting the Exhibitors and Expo Attendees of a past Expo to register or sign up for the next one.
+_Avoid_: re-invite, reminder, save the date
+
 ## Portfolio reviews
 
 **Review Event**:
-An Event that the site files under Portfolio Reviews, through its Webtools category or a staff override. Each one has its own page where reviewers offer times and students book them.
+An Event that the site files under Portfolio Reviews, through its Webtools category or a staff override, or the one staff create for an Expo, which takes the Expo's date. Each one has its own page where reviewers offer times and students book them.
 _Avoid_: review night, portfolio review (on its own)
 
 **Reviewer**:
@@ -70,6 +148,12 @@ _Avoid_: update, notification, cancellation (for the whole idea)
 
 ## Distinctions
 
+- The **Expo** is not the **spring fair** (the FAA Spring Career & Internship Fair at the Illini Union, with its own countdown on the events page). The Expo is in Chicago and is run on the site.
+
+- A **Sponsorship Package** belongs to one Expo. A **Partnership level** (Supporter, Studio Partner, Program Partner) describes a partner's year-round relationship and is unrelated.
+
 - **Review Notes** are for the student. **Session Survey** answers are for staff.
+
+- A **Session Survey** follows one Review Session. An **Expo Survey** follows a whole Expo; a student who had a Review Session at the Expo gets both.
 
 - A **Review Session** is not an **advising appointment**. Advising is a one-on-one with Careers staff, booked from the adviser's own hours. Review Sessions happen only within a Review Event.
