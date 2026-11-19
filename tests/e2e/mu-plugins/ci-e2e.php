@@ -1134,7 +1134,7 @@ add_action(
 					);
 					return new WP_REST_Response(
 						[
-							'foreign'  => (int) $wpdb->insert_id,
+							'foreign'  => $foreign,
 							'workshop' => $wk,
 							'panel'    => $pn,
 							'waiting'  => (int) $w->ID,
@@ -1200,6 +1200,55 @@ add_action(
 					}
 					if ( $r['id'] ) {
 						$id = cic_expo_entry_save(
+					$foreign = (int) $wpdb->insert_id;
+					// Expo Survey rows with answers (one is a Program Item rating), a Return Invitation and the opt-out; the waiting
+					// person gets a survey row and a Return Invitation of their own, which erasing must leave alone
+					$tt = cic_expo_tables();
+					foreach ( [ $uid => $u->user_email, (int) $w->ID => $w->user_email ] as $who => $mail ) {
+						$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+							$tt['surveys'],
+							[
+								'expo_id'  => (int) $e['id'],
+								'user_id'  => $who,
+								'email'    => strtolower( $mail ),
+								'name'     => 'Priv rater',
+								'grps'     => 'alumni',
+								'items'    => wp_json_encode( [ $wk ] ),
+								'sent'     => $now,
+								'answered' => $now,
+							]
+						);
+						$sid = (int) $wpdb->insert_id;
+						foreach ( [
+							[ 'q1', 'How was the day?', 'long', 0, 'Loved the quiet corners ' . $who ],
+							[ 'item', 'Privacy workshop', 'rating', $wk, '5' ],
+						] as [ $qid, $label, $type, $item, $val ] ) {
+							$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+								$tt['answers'],
+								[
+									'expo_id'   => (int) $e['id'],
+									'survey_id' => $sid,
+									'q_id'      => $qid,
+									'q_label'   => $label,
+									'q_type'    => $type,
+									'item_id'   => $item,
+									'value'     => $val,
+									'at'        => $now,
+								]
+							);
+						}
+						$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+							$tt['returns'],
+							[
+								'expo_id'   => (int) $e['id'],
+								'from_expo' => (int) $e['id'],
+								'user_id'   => $who,
+								'grp'       => 'alumni',
+								'sent'      => $now,
+							]
+						);
+					}
+					update_user_meta( $uid, 'cic_expo_no_invites', 1700000000 );
 							$e['id'],
 							[
 								'start_ts' => $expo_at( $e, (string) $r['start'] ),
@@ -1231,6 +1280,12 @@ add_action(
 		register_rest_route(
 			'ci-e2e/v1',
 			'/expo-review',
+							'surveys' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['surveys']} WHERE user_id = %d", $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+							'answers' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['answers']} a JOIN {$t['surveys']} s ON s.id = a.survey_id WHERE s.user_id = %d", $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+							'returns' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['returns']} WHERE user_id = %d", $uid ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+							'others'  => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['surveys']} WHERE user_id = %d", (int) $r['waiting'] ) ) + (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['answers']} a JOIN {$t['surveys']} s ON s.id = a.survey_id WHERE s.user_id = %d", (int) $r['waiting'] ) ) + (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['returns']} WHERE user_id = %d", (int) $r['waiting'] ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+							'optout'  => (int) get_user_meta( $uid, 'cic_expo_no_invites', true ),
+							'results' => array_values( array_unique( array_column( cic_expo_survey_results( (int) cic_expo_current()['id'] )['rows'], 'email' ) ) ), // staff's results: who still has answers shown
 			[
 				'methods'             => 'GET, POST',
 				'permission_callback' => $open,

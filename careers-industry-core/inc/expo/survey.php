@@ -909,3 +909,62 @@ add_action(
 		}
 	}
 );
+
+/* ---------- Personal data (R14) ---------- */
+
+/**
+ * Erase one person's Expo Survey rows (answers first, then the rows) and Return Invitation rows, by account and by
+ * lowercased email. Each Expo is changed under its own lock, one at a time. $must (account deletion) goes ahead past a
+ * busy Expo; otherwise a busy Expo is left as it was and $busy is set. The opt-out meta is not touched.
+ *
+ * @return int Rows removed (surveys and returns).
+ */
+function cic_expo_erase_after( string $email, int $uid, bool $must = false, ?bool &$busy = null ): int {
+	global $wpdb;
+	$t     = cic_expo_tables();
+	$busy  = false;
+	$u     = $uid ? get_userdata( $uid ) : false;
+	$mails = array_values( array_filter( array_unique( [ cic_expo_person_email( $email ), $u ? cic_expo_person_email( (string) $u->user_email ) : '' ] ) ) );
+	$in    = implode( ',', array_fill( 0, max( 1, count( $mails ) ), '%s' ) );
+	$args  = array_merge( [ $uid, $uid ], $mails ? $mails : [ '' ] );
+	$where = "( %d > 0 AND user_id = %d ) OR ( email <> '' AND email IN ( $in ) )";
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- own tables
+	$ids = array_map(
+		'intval',
+		array_unique(
+			array_merge(
+				(array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT expo_id FROM {$t['surveys']} WHERE $where", $args ) ),
+				$uid ? (array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT expo_id FROM {$t['returns']} WHERE user_id = %d", $uid ) ) : []
+			)
+		)
+	);
+	$n   = 0;
+	foreach ( $ids as $expo_id ) {
+		$work = function () use ( $wpdb, $t, $expo_id, $where, $args, $uid, &$n ) {
+			foreach ( (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$t['surveys']} WHERE expo_id = %d AND ( $where )", array_merge( [ $expo_id ], $args ) ) ) as $sid ) {
+				$wpdb->delete( $t['answers'], [ 'survey_id' => (int) $sid ] );
+				$n += (int) $wpdb->delete( $t['surveys'], [ 'id' => (int) $sid ] );
+			}
+			if ( $uid ) {
+				$n += (int) $wpdb->delete(
+					$t['returns'],
+					[
+						'expo_id' => $expo_id,
+						'user_id' => $uid,
+					]
+				);
+			}
+			return true;
+		};
+		$done = cic_expo_locked( $expo_id, $work );
+		if ( is_wp_error( $done ) ) {
+			if ( $must ) {
+				$work();
+			} else {
+				$busy = true;
+			}
+		}
+	}
+	// phpcs:enable
+	return $n;
+}

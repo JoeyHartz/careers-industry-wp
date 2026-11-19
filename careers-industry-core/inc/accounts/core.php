@@ -541,6 +541,10 @@ function cic_acct_delete_user_data( $uid ) {
 			$u = get_userdata( $uid );
 			cic_expo_erase_person( $u ? (string) $u->user_email : '', (int) $uid, true );
 		}
+		if ( function_exists( 'cic_expo_erase_after' ) ) { // Expo Survey answers and Return Invitations
+			$u = get_userdata( $uid );
+			cic_expo_erase_after( $u ? (string) $u->user_email : '', (int) $uid, true );
+		}
 	}
 }
 add_action(

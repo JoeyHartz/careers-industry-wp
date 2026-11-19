@@ -26,6 +26,8 @@ const CIC_PRIV_KEEP_META = [
 	'cic_prev_role',
 	'cic_req_role',
 	'cic_converted',
+	// the wish not to get Return Invitations outlives the data (R14)
+	'cic_expo_no_invites',
 	// two-step sign-in stays as it was, so erasing never lets someone set up their own authenticator on the account
 	'cic_2fa',
 	'cic_2fa_secret',
@@ -873,6 +875,51 @@ function cic_priv_groups() {
 					];
 				}
 			}
+			// Expo Survey answers, Return Invitations and the opt-out (R6, R11, R14)
+			$smails = array_values( array_filter( array_unique( [ cic_expo_person_email( (string) $email ), $u ? cic_expo_person_email( (string) $u->user_email ) : '' ] ) ) );
+			$sin    = implode( ',', array_fill( 0, max( 1, count( $smails ) ), '%s' ) );
+			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT s.*, e.title AS expo_title FROM {$et['surveys']} s LEFT JOIN {$et['expos']} e ON e.id = s.expo_id WHERE ( %d > 0 AND s.user_id = %d ) OR ( s.email <> '' AND s.email IN ( $sin ) ) ORDER BY s.id", array_merge( [ $uid, $uid ], $smails ?: [ '' ] ) ), ARRAY_A ) as $s ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared
+				$pairs = [
+					'Expo Survey' => $s['expo_title'],
+					'Groups'      => $s['grps'],
+					'Sent'        => $s['sent'],
+					'Answered'    => $s['answered'] ?: 'Not yet',
+				];
+				$n     = 0;
+				foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT q_id, q_label, value FROM {$et['answers']} WHERE survey_id = %d ORDER BY id", (int) $s['id'] ), ARRAY_A ) as $a ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$pairs[ 'Answer ' . ( ++$n ) . ': ' . ( 'item' === $a['q_id'] ? 'Rating of ' : '' ) . $a['q_label'] ] = $a['value'];
+				}
+				$items[] = [
+					'group_id'    => 'cic-expo',
+					'group_label' => 'Illinois Design Expo',
+					'item_id'     => 'cic-expo-survey-' . $s['id'],
+					'data'        => cic_priv_pairs( $pairs ),
+				];
+			}
+			if ( $uid ) {
+				foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT r.id, r.sent, e.title AS expo_title FROM {$et['returns']} r LEFT JOIN {$et['expos']} e ON e.id = r.expo_id WHERE r.user_id = %d ORDER BY r.id", $uid ), ARRAY_A ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$items[] = [
+						'group_id'    => 'cic-expo',
+						'group_label' => 'Illinois Design Expo',
+						'item_id'     => 'cic-expo-return-' . $r['id'],
+						'data'        => cic_priv_pairs(
+							[
+								'Return Invitation' => $r['expo_title'],
+								'Sent'              => $r['sent'],
+							]
+						),
+					];
+				}
+				$out = (int) get_user_meta( $uid, 'cic_expo_no_invites', true );
+				if ( $out ) {
+					$items[] = [
+						'group_id'    => 'cic-expo',
+						'group_label' => 'Illinois Design Expo',
+						'item_id'     => 'cic-expo-optout',
+						'data'        => cic_priv_pairs( [ 'Don’t invite me to future Expos' => 'yes, since ' . wp_date( 'Y-m-d', $out ) ] ),
+					];
+				}
+			}
 			return $items;
 		},
 		function ( $email, $u, $must = false ) use ( $wpdb ) {
@@ -932,6 +979,12 @@ function cic_priv_groups() {
 				[ $gone, $held ] = cic_expo_erase_person( (string) $email, $uid, (bool) $must );
 				$n              += $gone ? 1 : 0;
 				$busy            = $busy || $held;
+			}
+			// Expo Survey rows and answers, and Return Invitations; the opt-out stays (CIC_PRIV_KEEP_META)
+			if ( function_exists( 'cic_expo_erase_after' ) ) {
+				$held = false;
+				$n   += cic_expo_erase_after( (string) $email, $uid, (bool) $must, $held );
+				$busy = $busy || $held;
 			}
 			return $busy ? [ $n > 0, false, [ CIC_PRIV_EXPO_BUSY ], false ] : [ $n > 0, false, [] ];
 		},

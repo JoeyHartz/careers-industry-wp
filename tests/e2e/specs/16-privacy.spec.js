@@ -416,6 +416,28 @@ test.describe('Illinois Design Expo Table Registrations', () => {
     await run(request, 'delete', p.email);
   });
 
+  test('Expo Survey answers, Return Invitations and the opt-out are exported and erased; the opt-out is kept and another person\u2019s rows stay', async ({ request }) => {
+    await request.delete('/wp-json/ci-e2e/v1/limits');
+    await request.post('/wp-json/ci-e2e/v1/expo-seed');
+    const p = await setup(request);
+    const made = await (await request.post('/wp-json/ci-e2e/v1/expo-priv-seed?uid=' + p.uid + '&waiting=student2')).json();
+    const st = async () => (await request.get('/wp-json/ci-e2e/v1/expo-priv-state?uid=' + p.uid + '&item=' + made.workshop + '&waiting=' + made.waiting)).json();
+    expect(await st()).toMatchObject({ surveys: 1, answers: 2, returns: 1, others: 4, optout: 1700000000 });
+    expect((await st()).results).toContain(p.email.toLowerCase());
+    const ex = (await run(request, 'export', p.email))['cic-expo'];
+    const all = JSON.stringify(ex);
+    for (const s of ['Expo Survey', 'How was the day?', 'Loved the quiet corners', 'Rating of Privacy workshop', 'Return Invitation', 'Don\u2019t invite me to future Expos', 'yes, since 2023-11-1']) expect(all, s).toContain(s);
+    expect(ex.map((x) => x.item_id).filter((i) => /^cic-expo-(survey|return|optout)/.test(i)).length).toBe(3);
+    const er = await run(request, 'erase', p.email);
+    expect(er['cic-expo'].done).toBe(true);
+    expect(await st()).toMatchObject({ surveys: 0, answers: 0, returns: 0, others: 4, optout: 1700000000 }); // the wish outlives the data
+    expect((await st()).results).not.toContain(p.email.toLowerCase());
+    const after = JSON.stringify((await run(request, 'export', p.email))['cic-expo']);
+    for (const s of ['Expo Survey', 'Return Invitation']) expect(after, s).not.toContain(s);
+    expect(after).toContain('cic-expo-optout'); // still exported
+    await run(request, 'delete', p.email);
+  });
+
   test('deleting the account removes the same, and promotes the waitlist', async ({ request }) => {
     await request.delete('/wp-json/ci-e2e/v1/limits');
     await request.post('/wp-json/ci-e2e/v1/expo-seed');
