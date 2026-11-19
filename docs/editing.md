@@ -286,10 +286,92 @@ The staff alerts go to the address set on the *Illinois Design Expo* line of Set
 
 Once a day (in the morning, Chicago time) the site sends the Panel reminders (invitations unanswered 5 days after they were sent, on a published Panel of an Expo that isn't over) and releases the Workshop Places of anyone no longer signed up for the current Expo. Nothing to run by hand; deactivating the plugin removes the job.
 
+### Cancelling an Expo (1.45.0)
+
+**Cancel this Expo** (at the bottom of the Expo's screen, with a confirmation) is the only way to cancel; "Cancelled" is no longer a choice in the status list.
+
+- **It is final.** A cancelled Expo can't be reopened or changed (its screen becomes read-only); to run it again, make a new Expo. You can cancel a draft or a published Expo, and only before its day ends. Pressing the button twice changes nothing and sends nothing.
+- **Who is emailed.** Each person taking part gets one *Expo cancelled* email: Expo Attendees (with a calendar cancellation), members of an organization with a pending, confirmed or withdrawal-requested table (told that you'll be in touch about any payment; the site refunds nothing), Representatives, presenters and accepted Panelists. Staff aren't emailed. A person in several roles gets one email.
+- **The Review Event.** The Expo's portfolio review is cancelled with it, the usual way: its Reviewers and booked students hear from the review's own emails, and someone who is only a Reviewer gets no Expo email. If the review can't be cancelled yet (a session is busy), you're told and can finish it in Portfolio reviews.
+- **A cancelled draft** never showed anywhere and emails nobody.
+- **On the site.** Until its day ends, a cancelled Expo stays on the Expo pages with "This year's Expo is cancelled", and every form (register, sign-up, pitch, My Expo, Panel invitation) says it is closed, so visitors don't take last year's Expo for this year's. After that the pages go back to the latest Expo that took place. An unanswered Panel invitation link says it is no longer open.
+
+### Check-in on the day (1.45.0)
+
+A **Check-in** button on the Expo's screen (a published or past Expo) opens a screen made for a phone.
+
+- **When it is open.** From midnight (Chicago) on the Expo's date until the Expo Survey is sent. Before that, and for a draft or cancelled Expo, the screen says so and nothing changes.
+- **Expo Attendees.** A search box (type a name, email address or organization; it filters the rows as you type) and one large **Check in** button for each person, which shows the time once done and **Undo**. Each tap reloads the page, and the search stays.
+- **Tables.** Each confirmed Table Registration has **Arrived**, with Undo. The Expo Survey goes to an Exhibitor's Representatives only if their table arrived, so mark them.
+- **Walk-ins.** **Add and check in** takes the email address of an approved student, faculty or alum account: they're added as an Expo Attendee (the sign-up deadline doesn't apply), emailed as if they had signed up, and checked in. Someone already attending is just checked in.
+- **Reviewers** are checked in in Portfolio reviews, as before; this screen doesn't touch them.
+
+### The report (1.45.0)
+
+The **Report** section of the Expo's screen shows from the Expo's start (live during the day) and stays afterwards:
+
+- Expo Attendees signed up and checked in, for students, faculty and alumni;
+- tables arrived, of those confirmed;
+- for each published Program Item, how many chose it (Workshop Places, Talks and Panels; not the waitlist) and how many of them checked in;
+- the organizations whose table didn't arrive;
+- the Program Pitch counts (submitted, changes asked for, approved, declined, withdrawn).
+
+**Download report CSV** has the columns *Section, Label, Count, Checked in*, safe to open in a spreadsheet.
+
+### The Expo Survey (1.45.0)
+
+- **Who gets it.** Expo Attendees who were checked in, and the Representatives of confirmed tables marked arrived (a table that didn't arrive counts as a no-show). A person who qualifies and also presents or sits on a Panel is asked the presenter questions too; someone who only presents, and didn't check in or represent a table, gets nothing. One person gets one survey, by email address, whatever their roles. A student who had a Review Session also gets the Session Survey, a separate email.
+- **When.** At 9:00 (Chicago) the day after the Expo's date, from the hourly job. It goes out only in the seven days after that, so upgrading the site never surveys an old Expo. A cancelled Expo sends none. The status line on the Expo's screen says when it goes out, or that the week has passed. A reminder goes once, three days after, to people who haven't answered, and never after the survey has closed. The link takes answers for 30 days after it was sent, then says it has closed.
+- **Questions.** The starting list (six questions) is at **Expo Survey questions** on the Expos list, and a new Expo copies it; each Expo then has its own copy on its screen. A question has wording, a type (rating, yes/no, choice with 2 to 10 choices, short or long answer), *required*, and who is asked: students, faculty, alumni, Exhibitors, presenters. Each person sees only the questions for their groups, each once. Changing the global list doesn't change Expos already made, and an Expo made before 1.45.0 uses the global list until you save its own.
+- **Rating Program Items.** The Expo's **Ask people to rate each Program Item on their My Expo** box is on by default. The items are the published Workshops, Talks and Panels a person chose or has a Workshop Place in (not the waitlist, not what they present).
+- **Editing stops when it's sent.** You can change an Expo's questions until the survey is sent, even once the Expo is over; after that they are frozen and the section is read-only. Answers keep the wording they were given under.
+- **Answering.** The link in the email opens My Expo with the survey. Answers save all at once or not at all (if something fails the person is asked to send again), and can't be changed after.
+- **Results.** The Expo's screen shows how many were sent and answered, each question's summary (average for ratings, counts for yes/no and choices), each Program Item's ratings and every answer. **Download answers CSV** has one row per answer. Staff always see everything.
+- **Presenters** see on My Expo the average (one decimal) and the number of ratings for each of their items, but only from 3 ratings; below that it says "Not enough ratings yet".
+
+### The day-before email (1.45.0)
+
+At 9:00 (Chicago) the day before the Expo, each Expo Attendee, Representative, presenter and accepted Panelist gets one *The day before the Expo* email with their day as a calendar file. A person with an account gets the My Expo link; a Representative who also attends or presents gets both links in the one email; a Representative with no account gets their own link. Reviewers get the review's own reminder. It goes once, for a published Expo only.
+
+### Return Invitations (1.45.0)
+
+At the bottom of an Expo's screen, **Return Invitations** invites last year's people to this one.
+
+- **Who.** From the latest earlier Expo that was published or past (drafts and cancelled Expos are skipped): every approved member of an organization that was a confirmed Exhibitor there (as Exhibitors), and its Expo Attendees by the kind of account they have now (students, faculty, alumni; a former student who is now an alum is invited as an alum, anyone else not at all). Check-in isn't needed. Never listed: accounts that aren't approved, administrators, anyone who opted out, and anyone already registered or attending this Expo. Each person appears once, an Exhibitor before the attendee groups.
+- **Sending.** The list is grouped, everyone ticked, with **Tick all / none** for each group. **Send** (with a confirmation) goes once, from a published Expo that isn't over, to the people still ticked. Exhibitors are linked to For partners, students to For students, faculty and alumni to the Expo page. If the invitations can't be recorded, nothing is sent and nothing is used up: press Send again.
+- **Organizations with no members left** are listed with their Representatives, to follow up by hand, since the site can't email an organization nobody is left in.
+- **The early window.** On the Expo's details, **Invited organizations only** (two dates; leave both empty for none) sets a time before registration opens to everyone. It must end by the registration deadline. While it's on, only an organization with an Exhibitor sent a Return Invitation can register a table; others are told it isn't open to them yet, and editing a registration already made is unaffected. You're warned while the window is set but no invitations have been sent.
+
+### Opting out of invitations (1.45.0)
+
+Return Invitations are the site's only promotional email, and the only one people can switch off. Every other Expo email is about something the person is part of.
+
+- Each Return Invitation has a link, and its headers make the "Unsubscribe" button of Gmail and others work in one click.
+- The link opens My Expo with **Stop inviting me** and **Undo**; no sign-in is needed.
+- On the account's overview (not for administrators), the box **Don't invite me to future Illinois Design Expos** does the same.
+- The choice is kept even when a person's personal data is erased, so the wish outlives the data. It is exported with their data, and deleting the account removes it.
+
+### The new emails (1.45.0)
+
+In Settings › Email, group *Illinois Design Expo*:
+
+- **Expo cancelled** (to everyone taking part);
+- **The day before the Expo** (Attendees, Representatives, presenters and Panelists);
+- **Expo Survey** and **Expo Survey reminder**;
+- **Return Invitation** (staff send it from the new Expo; its opt-out link is in the body).
+
+### The hourly job (1.45.0)
+
+Each hour the site sends what is due: the day-before email, the Expo Survey and its reminder. Each goes once however many times the job runs. Nothing to run by hand; deactivating the plugin removes the job.
+
+### The two features and My Expo (1.45.0)
+
+Two features join the Features list: **Expo Survey** and **Expo invitations** (the opt-out). They draw on the My Expo page when its address carries a survey or opt-out link, and then My Expo and Panel invitations draw nothing, so the link shows one thing. The upgrade adds both to an existing My Expo page once (a revision is kept, so you can go back); remove them and they stay removed. A new site's page has them.
+
 ## Personal data and removing the plugin
 
-- **Someone asks for their data, or for it to be erased:** Tools › **Export Personal Data** or **Erase Personal Data**, with their email address. They cover the account and profile, uploaded files (listed, not copied), consent, event sign-ups, saved and tracked jobs, advising requests, inquiries, job postings and proposals they sent, invitations, Portfolio review sign-ups, sessions, waitlists and Session Survey answers, Illinois Design Expo registrations, Representative entries, Expo sign-ups, Program Pitches (including a pitch that names them as a co-presenter), their rows on Program Items and My Expo choices, emails the site sent them, and the account activity log. Secrets (two-factor keys, sign-in codes) are never exported.
-- **Erasing keeps the account** itself (name, email address, role) so it still works; delete the user to remove it. Job postings and proposals stay with their organization, no longer linked to the person; the activity log keeps what happened and when for its 90 days, without details. Administrators' data isn't erased this way. Erasing a Reviewer withdraws them first, as if they had withdrawn themselves: their students are emailed and staff get one alert. If someone is booking at that Review Event at that moment, the eraser waits and WordPress runs it again until the event is free.
+- **Someone asks for their data, or for it to be erased:** Tools › **Export Personal Data** or **Erase Personal Data**, with their email address. They cover the account and profile, uploaded files (listed, not copied), consent, event sign-ups, saved and tracked jobs, advising requests, inquiries, job postings and proposals they sent, invitations, Portfolio review sign-ups, sessions, waitlists and Session Survey answers, Illinois Design Expo registrations, Representative entries, Expo sign-ups, Program Pitches (including a pitch that names them as a co-presenter), their rows on Program Items and My Expo choices, Expo Survey answers and Return Invitations, emails the site sent them, and the account activity log. Secrets (two-factor keys, sign-in codes) are never exported.
+- **Erasing keeps the account** itself (name, email address, role) so it still works; an opt-out of Return Invitations stays too, so the wish outlives the data; delete the user to remove it. Job postings and proposals stay with their organization, no longer linked to the person; the activity log keeps what happened and when for its 90 days, without details. Administrators' data isn't erased this way. Erasing a Reviewer withdraws them first, as if they had withdrawn themselves: their students are emailed and staff get one alert. If someone is booking at that Review Event at that moment, the eraser waits and WordPress runs it again until the event is free.
 - **Deleting an account** (by the person on their account page, or in Users) also removes their files, sign-ups, consent, advising requests, inquiries, invitations, Portfolio review records and queued emails. A student's upcoming reviews are cancelled first, and a Reviewer's, so the other person is emailed (with a calendar cancellation) and the time is free again.
 - **The privacy policy:** Settings › Privacy › Policy Guide has a summary of what the plugin keeps and for how long, to copy into the privacy notice.
 - **Deleting the plugin** (Plugins › Delete) leaves its data in place, so reinstalling brings everything back. To remove everything it stored as well, first turn on Careers & Industry › Settings › **Personal data** › *Also delete all of its data*. WordPress user accounts and the site's pages stay either way.
