@@ -278,16 +278,25 @@ function cic_expo_do_save( int $expo_id, array $in ): array {
 	if ( is_wp_error( $res ) ) {
 		return [ false, cic_expo_error_text( $res ) ];
 	}
-	$now  = cic_expo_get( $expo_id );
-	$warn = cic_expo_review_follow( $was, $now ); // its Review Event follows a new day, new hours or a cancellation
+	$now   = cic_expo_get( $expo_id );
+	$moved = cic_expo_schedule_follow( $was, $now ); // a new day moves every Schedule Entry to the same time of day
+	$warn  = trim( cic_expo_schedule_note() . ' ' . cic_expo_review_follow( $was, $now ) ); // its Review Event follows its entry, or a cancellation
+	if ( $now['start_ts'] !== $was['start_ts'] || $now['end_ts'] !== $was['end_ts'] ) {
+		$out = cic_expo_schedule_outside( $now );
+		if ( $out ) {
+			$tz    = cic_ev_tz();
+			$warn .= ( '' !== $warn ? ' ' : '' ) . 'These Schedule Entries are now outside the Expo’s hours: ' . implode( '; ', array_map( fn( $en ) => $en['title'] . ' (' . wp_date( 'g:i a', $en['start_ts'], $tz ) . '–' . wp_date( 'g:i a', $en['end_ts'], $tz ) . ')', $out ) ) . '. Change them in the Expo Schedule if they should move.';
+		}
+	}
 	if ( 'published' === $now['status'] && ( $now['start_ts'] !== $was['start_ts'] || $now['end_ts'] !== $was['end_ts'] ) ) {
 		cic_expo_attend_moved_mail( $expo_id );
 	}
 	$close  = (int) $row['settings']['reg_close'];
 	$signup = (int) $row['settings']['signup_close'];
-	$moved  = cic_expo_close_ts( $was ) !== $close ? ' Table registration now closes ' . wp_date( 'D, M j', $close, cic_ev_tz() ) . ' at 11:59 pm.' : '';
-	$moved .= cic_expo_signup_close_ts( $was ) !== $signup ? ' Attendee sign-up now closes ' . wp_date( 'D, M j', $signup, cic_ev_tz() ) . ' at 11:59 pm.' : '';
-	return '' !== $warn ? [ 'warning', 'Saved.' . $moved . ' ' . $warn ] : [ true, 'Saved.' . $moved ];
+	$note   = $moved ? ' ' . ( 1 === $moved ? 'One Schedule Entry' : $moved . ' Schedule Entries' ) . ' moved to the new date.' : '';
+	$note  .= cic_expo_close_ts( $was ) !== $close ? ' Table registration now closes ' . wp_date( 'D, M j', $close, cic_ev_tz() ) . ' at 11:59 pm.' : '';
+	$note  .= cic_expo_signup_close_ts( $was ) !== $signup ? ' Attendee sign-up now closes ' . wp_date( 'D, M j', $signup, cic_ev_tz() ) . ' at 11:59 pm.' : '';
+	return '' !== $warn ? [ 'warning', 'Saved.' . $note . ' ' . $warn ] : [ true, 'Saved.' . $note ];
 }
 
 /** Set an Expo marked past back to published, while its day hasn't ended. Returns [ ok, message ]. */
@@ -316,6 +325,14 @@ function cic_expo_do_new( array $in ): array {
 	if ( $from && $from['id'] !== $id ) {
 		$n    = cic_expo_copy_packages( $from['id'], $id );
 		$msg .= ' Copied ' . $n . ( 1 === $n ? ' Sponsorship Package' : ' Sponsorship Packages' ) . ' from ' . $from['title'] . '.';
+	}
+	$sched = ! empty( $in['copy_schedule'] ) ? cic_expo_get( absint( $in['copy_from'] ?? 0 ) ) : null;
+	if ( $sched && $sched['id'] !== $id ) {
+		[ $ns, $ne ] = cic_expo_copy_schedule( $sched['id'], $id );
+		$msg        .= ' Copied ' . $ns . ( 1 === $ns ? ' Space' : ' Spaces' ) . ' and ' . $ne . ( 1 === $ne ? ' Schedule Entry' : ' Schedule Entries' ) . ' from ' . $sched['title'] . '.';
+	}
+	if ( ! cic_expo_entries( $id ) ) { // nothing copied: Check-in, Career fair and Lunch
+		cic_expo_schedule_defaults( $id );
 	}
 	if ( 'draft' === $e['status'] ) {
 		$msg .= ' It’s a draft, so it isn’t on the site until you publish it.';
@@ -422,19 +439,21 @@ function cic_expo_do_pay( int $rid, string $pay ): array {
 	return [ true, 'none' === $pay ? 'Marked ' . $org . ' as not invoiced.' : 'Marked ' . $org . ' as ' . $pay . '. Its members were emailed.' ];
 }
 
-/** Give a Table Registration its table label. Returns [ ok, message ]. */
-function cic_expo_do_table( int $rid, string $tbl ): array {
+/** Give a Table Registration its table label and, when given, its Space. Returns [ ok, message ]. */
+function cic_expo_do_table( int $rid, string $tbl, ?int $space_id = null ): array {
 	$reg = cic_expo_reg_get( $rid );
-	$set = $reg ? cic_expo_reg_set_table( $rid, $tbl ) : false;
+	$set = $reg ? cic_expo_reg_set_table( $rid, $tbl, $space_id ) : false;
 	if ( is_wp_error( $set ) ) {
 		return [ false, $set->get_error_message() ];
 	}
 	if ( ! $set ) {
 		return [ false, 'Nothing was done.' ];
 	}
-	$now = (string) cic_expo_reg_get( $rid )['tbl'];
-	$org = cic_expo_org_name( $reg['org_id'] );
-	return [ true, '' === $now ? 'Cleared ' . $org . '’s table.' : $org . ' is at table ' . $now . '.' ];
+	$now   = cic_expo_reg_get( $rid );
+	$org   = cic_expo_org_name( $reg['org_id'] );
+	$space = $now['space_id'] ? cic_expo_space_get( (int) $now['space_id'] ) : null;
+	$where = $space ? ' in ' . $space['name'] : '';
+	return [ true, '' === (string) $now['tbl'] ? ( $space ? $org . '’s table is' . $where . ', with no label.' : 'Cleared ' . $org . '’s table.' ) : $org . ' is at table ' . $now['tbl'] . $where . '.' ];
 }
 
 /**
@@ -504,6 +523,109 @@ function cic_expo_do_review_create( int $expo_id ): array {
 	return [ true, 'Created ' . $row['title'] . '. It’s on Portfolio Reviews now: open it there to approve Reviewers and change its settings.' ];
 }
 
+/** Add or change a Space. Returns [ ok, message ]. */
+function cic_expo_do_space( int $expo_id, int $space_id, array $in ): array {
+	$e = cic_expo_get( $expo_id );
+	if ( ! $e ) {
+		return [ false, 'That Expo wasn’t found.' ];
+	}
+	if ( cic_expo_is_over( $e ) ) {
+		return [ false, CIC_EXPO_OVER ];
+	}
+	$res = cic_expo_space_save(
+		$expo_id,
+		[
+			'name'     => (string) ( $in['name'] ?? '' ),
+			'capacity' => (string) ( $in['capacity'] ?? '' ),
+			'sort'     => (int) ( $in['sort'] ?? 0 ),
+		],
+		$space_id
+	);
+	if ( is_wp_error( $res ) ) {
+		return [ false, cic_expo_error_text( $res ) ];
+	}
+	return [ true, ( $space_id ? 'Saved ' : 'Added ' ) . cic_expo_space_get( (int) $res )['name'] . '.' ];
+}
+
+/** Delete a Space nothing uses. Returns [ ok, message ]. */
+function cic_expo_do_space_delete( int $expo_id, int $space_id ): array {
+	$sp = cic_expo_space_get( $space_id );
+	if ( ! $sp || $sp['expo_id'] !== $expo_id ) {
+		return [ false, 'That Space wasn’t found.' ];
+	}
+	if ( cic_expo_is_over( (array) cic_expo_get( $expo_id ) ) ) {
+		return [ false, CIC_EXPO_OVER ];
+	}
+	[ $entries, $tables ] = cic_expo_space_uses( $space_id );
+	if ( $entries || $tables ) {
+		$bits = array_filter( [ $entries ? $entries . ( 1 === $entries ? ' Schedule Entry' : ' Schedule Entries' ) : '', $tables ? $tables . ( 1 === $tables ? ' table' : ' tables' ) : '' ] );
+		return [ false, $sp['name'] . ' can’t be deleted while it’s in use (' . implode( ' and ', $bits ) . '). Move them to another Space first.' ];
+	}
+	if ( ! cic_expo_space_delete( $space_id ) ) {
+		return [ false, 'Someone else is changing this Expo right now. Please try again in a moment.' ];
+	}
+	return [ true, 'Deleted ' . $sp['name'] . '.' ];
+}
+
+/** Add or change a Schedule Entry from the schedule's form (times of day on the Expo's date, Chicago). Returns [ ok, message ]. */
+function cic_expo_do_entry( int $expo_id, int $entry_id, array $in ): array {
+	$e = cic_expo_get( $expo_id );
+	if ( ! $e ) {
+		return [ false, 'That Expo wasn’t found.' ];
+	}
+	if ( cic_expo_is_over( $e ) ) {
+		return [ false, CIC_EXPO_OVER ];
+	}
+	if ( $entry_id ) {
+		$was = cic_expo_entry_get( $entry_id );
+		if ( ! $was || $was['expo_id'] !== $expo_id ) {
+			return [ false, 'That Schedule Entry wasn’t found.' ];
+		}
+	}
+	$tz  = cic_ev_tz();
+	$day = wp_date( 'Y-m-d', $e['start_ts'], $tz );
+	$row = [
+		'title'    => (string) ( $in['title'] ?? '' ),
+		'start_ts' => cic_expo_local_ts( $day, (string) ( $in['start'] ?? '' ), $tz ),
+		'end_ts'   => cic_expo_local_ts( $day, (string) ( $in['end'] ?? '' ), $tz ),
+		'space_id' => absint( $in['space_id'] ?? 0 ),
+		'audience' => sanitize_key( (string) ( $in['audience'] ?? '' ) ),
+		'fixed'    => empty( $in['fixed'] ) ? 0 : 1,
+	];
+	if ( ! $entry_id ) {
+		$row['kind'] = 'other';
+	}
+	$res = cic_expo_entry_save( $expo_id, $row, $entry_id );
+	if ( is_wp_error( $res ) ) {
+		return [ false, cic_expo_error_text( $res ) ];
+	}
+	$en   = cic_expo_entry_get( (int) $res );
+	$msg  = ( $entry_id ? 'Saved ' : 'Added ' ) . ( '' !== $en['title'] ? $en['title'] : 'the entry' ) . '.';
+	$warn = cic_expo_schedule_note();
+	if ( $en['start_ts'] < $e['start_ts'] || $en['end_ts'] > $e['end_ts'] ) {
+		$warn = trim( $warn . ' It’s outside the Expo’s hours (' . cic_expo_hours( $e ) . ').' );
+	}
+	return '' !== $warn ? [ 'warning', $msg . ' ' . $warn ] : [ true, $msg ];
+}
+
+/** Delete a Schedule Entry (never the career fair's or the portfolio review's). Returns [ ok, message ]. */
+function cic_expo_do_entry_delete( int $expo_id, int $entry_id ): array {
+	$en = cic_expo_entry_get( $entry_id );
+	if ( ! $en || $en['expo_id'] !== $expo_id ) {
+		return [ false, 'That Schedule Entry wasn’t found.' ];
+	}
+	if ( cic_expo_is_over( (array) cic_expo_get( $expo_id ) ) ) {
+		return [ false, CIC_EXPO_OVER ];
+	}
+	if ( in_array( $en['kind'], [ 'fair', 'review' ], true ) ) {
+		return [ false, 'The ' . strtolower( cic_expo_entry_kind_label( $en['kind'] ) ) . ' entry can’t be deleted; change its time instead.' ];
+	}
+	if ( ! cic_expo_entry_delete( $entry_id ) ) {
+		return [ false, 'Someone else is changing this Expo right now. Please try again in a moment.' ];
+	}
+	return [ true, 'Deleted ' . ( '' !== $en['title'] ? $en['title'] : 'the entry' ) . '.' ];
+}
+
 /** Take staff's POSTs: check the nonce and who is asking, run the action, say what happened and go back to the screen. */
 function cic_expo_admin_actions() {
 	if ( empty( $_POST['cic_expo_do'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only notices that one of our forms was sent; the nonce is checked next
@@ -548,7 +670,7 @@ function cic_expo_admin_actions() {
 			$res = cic_expo_do_pay( $id, sanitize_key( (string) ( $in['pay'] ?? '' ) ) );
 			break;
 		case 'reg_table':
-			$res = cic_expo_do_table( $id, (string) ( $in['tbl'] ?? '' ) );
+			$res = cic_expo_do_table( $id, (string) ( $in['tbl'] ?? '' ), isset( $in['space_id'] ) ? absint( $in['space_id'] ) : null );
 			break;
 		case 'reg_link_logo':
 			$res = cic_expo_do_link_logo( $id, absint( $in['entry'] ?? 0 ) );
@@ -558,6 +680,18 @@ function cic_expo_admin_actions() {
 			break;
 		case 'review_create':
 			$res = cic_expo_do_review_create( $expo );
+			break;
+		case 'space_save':
+			$res = cic_expo_do_space( $expo, $id, $in );
+			break;
+		case 'space_delete':
+			$res = cic_expo_do_space_delete( $expo, $id );
+			break;
+		case 'entry_save':
+			$res = cic_expo_do_entry( $expo, $id, $in );
+			break;
+		case 'entry_delete':
+			$res = cic_expo_do_entry_delete( $expo, $id );
 			break;
 		default:
 			$res = [ false, 'Nothing was done.' ];
@@ -663,6 +797,7 @@ function cic_expo_admin_new() {
 	if ( $last ) {
 		echo '<input type="hidden" name="copy_from" value="' . (int) $last['id'] . '">';
 		echo '<p><label><input type="checkbox" name="copy" value="1" checked> Copy Sponsorship Packages from ' . esc_html( $last['title'] ) . '</label></p>';
+		echo '<p><label><input type="checkbox" name="copy_schedule" value="1" checked> Copy Spaces and the schedule from ' . esc_html( $last['title'] ) . '</label><br><span class="description">Its Spaces, the career fair and the other entries staff added, at the same times on the new date. Program Items and the portfolio review aren’t copied. Untick it to start with Check-in, Career fair and Lunch.</span></p>';
 	}
 	echo '<p><button class="button button-primary">Create Expo</button></p></form>';
 }
@@ -710,6 +845,7 @@ function cic_expo_admin_expo( array $e ) {
 		echo '<p><button class="button button-primary">Save details</button></p></form>';
 	}
 	cic_expo_admin_review( $e );
+	cic_expo_admin_schedule( $e );
 	cic_expo_admin_packages( $e );
 	cic_expo_admin_regs( $e );
 	cic_expo_admin_attendees( $e );
@@ -733,6 +869,146 @@ function cic_expo_admin_review( array $e ) {
 		echo '<p>Portfolio review: none.</p>';
 	}
 	echo '</div>';
+}
+
+/** The Expo Schedule: clash warnings, the run of show and its CSV, the Spaces and the Schedule Entries. */
+function cic_expo_admin_schedule( array $e ) {
+	$tz      = cic_ev_tz();
+	$over    = cic_expo_is_over( $e );
+	$spaces  = cic_expo_spaces( $e['id'] );
+	$entries = cic_expo_entries( $e['id'] );
+	$link    = fn( $action ) => wp_nonce_url(
+		add_query_arg(
+			[
+				'action' => $action,
+				'expo'   => $e['id'],
+			],
+			admin_url( 'admin-post.php' )
+		),
+		$action
+	);
+	echo '<h3 style="margin-top:28px" id="expo-schedule-h">Expo Schedule</h3><div id="expo-schedule">';
+	echo '<p class="description" style="max-width:820px">The day’s Schedule Entries, all on ' . esc_html( wp_date( 'l, F j', $e['start_ts'], $tz ) ) . ' (Chicago time). A Fixed Entry is on the My Expo of everyone it’s for, and they can’t remove it. The career fair’s and the portfolio review’s entries can’t be deleted; moving the portfolio review’s entry moves the review, its Reviewers’ times and its booked sessions (everyone booked gets an updated invite). Moving the Expo to another date moves every entry with it.</p>';
+	echo '<p><a class="button" id="expo-runofshow" href="' . esc_url( $link( 'cic_expo_runofshow' ) ) . '" target="_blank" rel="noopener">Run of show</a> <a class="button" id="expo-schedule-csv" href="' . esc_url( $link( 'cic_expo_schedule_csv' ) ) . '">Download schedule CSV</a></p>';
+	$clashes = cic_expo_schedule_clashes( $e['id'] );
+	if ( $clashes ) {
+		echo '<div class="notice notice-warning inline" id="expo-clashes"><p><strong>Check the schedule:</strong></p><ul style="list-style:disc;margin-left:20px">';
+		foreach ( $clashes as $c ) {
+			echo '<li>' . esc_html( $c['text'] ) . '</li>';
+		}
+		echo '</ul></div>';
+	}
+
+	echo '<h4>Spaces</h4><p class="description" style="max-width:820px">The rooms and halls in use. Capacity is optional. A Space that an entry or a table uses can’t be deleted.</p>';
+	echo '<table class="widefat striped" id="expo-spaces" style="max-width:820px"><thead><tr><th>Name</th><th>Capacity</th><th>Order</th><th></th></tr></thead><tbody>';
+	foreach ( $spaces as $sp ) {
+		cic_expo_space_row_html( $e['id'], $sp, $over );
+	}
+	if ( ! $spaces ) {
+		echo '<tr><td colspan="4">No Spaces yet.' . ( $over ? '' : ' Add one below.' ) . '</td></tr>';
+	}
+	if ( ! $over ) {
+		cic_expo_space_row_html(
+			$e['id'],
+			[
+				'id'       => 0,
+				'name'     => '',
+				'capacity' => 0,
+				'sort'     => count( $spaces ) + 1,
+			],
+			false
+		);
+	}
+	echo '</tbody></table>';
+
+	echo '<h4>Schedule Entries</h4>';
+	echo '<div style="overflow-x:auto"><table class="widefat striped" id="expo-entries"><thead><tr><th>Title</th><th>Kind</th><th>Start</th><th>End</th><th>Space</th><th>For</th><th>Fixed</th><th></th></tr></thead><tbody>';
+	foreach ( $entries as $en ) {
+		cic_expo_entry_row_html( $e['id'], $en, $spaces, $over );
+	}
+	if ( ! $entries ) {
+		echo '<tr><td colspan="8">No Schedule Entries yet.</td></tr>';
+	}
+	if ( ! $over ) {
+		cic_expo_entry_row_html(
+			$e['id'],
+			[
+				'id'       => 0,
+				'kind'     => 'other',
+				'title'    => '',
+				'start_ts' => 0,
+				'end_ts'   => 0,
+				'space_id' => 0,
+				'audience' => 'everyone',
+				'fixed'    => 0,
+			],
+			$spaces,
+			false
+		);
+	}
+	echo '</tbody></table></div></div>';
+}
+
+/** One row of the Spaces table; its inputs belong to the form in the last cell. */
+function cic_expo_space_row_html( int $expo_id, array $sp, bool $over ) {
+	$sid  = (int) $sp['id'];
+	$form = 'expo-space-' . ( $sid ? $sid : 'new' );
+	$f    = ' form="' . esc_attr( $form ) . '"';
+	$who  = $sid ? $sp['name'] : 'the new Space';
+	echo '<tr id="' . esc_attr( $form . '-row' ) . '">';
+	if ( $over ) {
+		echo '<td>' . esc_html( $sp['name'] ) . '</td><td>' . esc_html( $sp['capacity'] ? (string) $sp['capacity'] : '' ) . '</td><td>' . (int) $sp['sort'] . '</td><td></td></tr>';
+		return;
+	}
+	echo '<td><input type="text" name="name"' . $f . ' maxlength="120" value="' . esc_attr( (string) $sp['name'] ) . '" aria-label="' . esc_attr( 'Name of ' . $who ) . '"' . ( $sid ? '' : ' placeholder="New Space"' ) . '></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $f is escaped above
+	echo '<td><input type="number" name="capacity"' . $f . ' min="0" step="1" class="small-text" value="' . esc_attr( $sp['capacity'] ? (string) $sp['capacity'] : '' ) . '" placeholder="None" aria-label="' . esc_attr( 'Capacity of ' . $who ) . '"></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	echo '<td><input type="number" name="sort"' . $f . ' step="1" class="small-text" value="' . esc_attr( (string) $sp['sort'] ) . '" aria-label="' . esc_attr( 'Order of ' . $who ) . '"></td><td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	cic_expo_form( 'space_save', $expo_id, [ 'id' => $sid ], 'cic-inline', $form );
+	echo '<button class="button' . ( $sid ? '' : ' button-primary' ) . '">' . ( $sid ? 'Save' : 'Add Space' ) . '</button></form>';
+	if ( $sid ) {
+		echo ' ';
+		cic_expo_form( 'space_delete', $expo_id, [ 'id' => $sid ], 'cic-inline' );
+		echo '<button class="button-link-delete button">Delete<span class="screen-reader-text"> ' . esc_html( $sp['name'] ) . '</span></button></form>';
+	}
+	echo '</td></tr>';
+}
+
+/** One row of the Schedule Entries table; its inputs belong to the form in the last cell. */
+function cic_expo_entry_row_html( int $expo_id, array $en, array $spaces, bool $over ) {
+	$tz    = cic_ev_tz();
+	$eid   = (int) $en['id'];
+	$form  = 'expo-entry-' . ( $eid ? $eid : 'new' );
+	$f     = ' form="' . esc_attr( $form ) . '"';
+	$who   = $eid ? ( '' !== $en['title'] ? $en['title'] : 'the entry' ) : 'the new entry';
+	$hm    = fn( $ts ) => $ts ? wp_date( 'H:i', (int) $ts, $tz ) : '';
+	$space = (string) ( $spaces[ (int) $en['space_id'] ]['name'] ?? '' );
+	echo '<tr id="' . esc_attr( $form . '-row' ) . '" data-kind="' . esc_attr( $en['kind'] ) . '">';
+	if ( $over ) {
+		echo '<td>' . esc_html( $en['title'] ) . '</td><td>' . esc_html( cic_expo_entry_kind_label( $en['kind'] ) ) . '</td><td>' . esc_html( wp_date( 'g:i a', (int) $en['start_ts'], $tz ) ) . '</td><td>' . esc_html( wp_date( 'g:i a', (int) $en['end_ts'], $tz ) ) . '</td><td>' . esc_html( $space ) . '</td><td>' . esc_html( cic_expo_audience_label( $en['audience'] ) ) . '</td><td>' . ( $en['fixed'] ? 'Fixed' : '' ) . '</td><td></td></tr>';
+		return;
+	}
+	echo '<td><input type="text" name="title"' . $f . ' maxlength="190" value="' . esc_attr( (string) $en['title'] ) . '" aria-label="' . esc_attr( 'Title of ' . $who ) . '"' . ( $eid ? '' : ' placeholder="New entry"' ) . '></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $f is escaped above
+	echo '<td>' . esc_html( cic_expo_entry_kind_label( $en['kind'] ) ) . '</td>';
+	echo '<td><input type="time" name="start"' . $f . ' value="' . esc_attr( $hm( $en['start_ts'] ) ) . '" aria-label="' . esc_attr( 'Start of ' . $who ) . '"></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	echo '<td><input type="time" name="end"' . $f . ' value="' . esc_attr( $hm( $en['end_ts'] ) ) . '" aria-label="' . esc_attr( 'End of ' . $who ) . '"></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	echo '<td><select name="space_id"' . $f . ' aria-label="' . esc_attr( 'Space of ' . $who ) . '"><option value="0">No Space</option>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	foreach ( $spaces as $sp ) {
+		echo '<option value="' . (int) $sp['id'] . '"' . selected( (int) $en['space_id'], $sp['id'], false ) . '>' . esc_html( $sp['name'] ) . '</option>';
+	}
+	echo '</select></td><td><select name="audience"' . $f . ' aria-label="' . esc_attr( 'Who ' . $who . ' is for' ) . '">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	foreach ( CIC_EXPO_AUDIENCES as $a ) {
+		echo '<option value="' . esc_attr( $a ) . '"' . selected( $en['audience'], $a, false ) . '>' . esc_html( cic_expo_audience_label( $a ) ) . '</option>';
+	}
+	echo '</select></td>';
+	echo '<td><input type="checkbox" name="fixed" value="1"' . $f . checked( ! empty( $en['fixed'] ), true, false ) . ' aria-label="' . esc_attr( $who . ' is a Fixed Entry' ) . '"></td><td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	cic_expo_form( 'entry_save', $expo_id, [ 'id' => $eid ], 'cic-inline', $form );
+	echo '<button class="button' . ( $eid ? '' : ' button-primary' ) . '">' . ( $eid ? 'Save' : 'Add entry' ) . '</button></form>';
+	if ( $eid && ! in_array( $en['kind'], [ 'fair', 'review' ], true ) ) {
+		echo ' ';
+		cic_expo_form( 'entry_delete', $expo_id, [ 'id' => $eid ], 'cic-inline' );
+		echo '<button class="button-link-delete button">Delete<span class="screen-reader-text"> ' . esc_html( $who ) . '</span></button></form>';
+	}
+	echo '</td></tr>';
 }
 
 /** The Sponsorship Packages table: each row its own form, then a row to add one. */
@@ -807,6 +1083,7 @@ function cic_expo_admin_regs( array $e ) {
 	$view   = cic_expo_get_view();
 	$counts = cic_expo_reg_counts( $e['id'] );
 	$regs   = cic_expo_regs_of( $e['id'], $view );
+	$spaces = cic_expo_spaces( $e['id'] );
 	echo '<h3 style="margin-top:28px">Table Registrations</h3><p class="description" style="max-width:820px">Confirm or decline each registration. The organization’s members are emailed when you confirm, decline, answer a request to withdraw, or mark it invoiced or paid. Only confirmed organizations are listed on the Expo page as Exhibitors.</p>';
 	echo '<ul class="subsubsub" id="expo-filter">';
 	$links = [ '' => 'All (' . array_sum( $counts ) . ')' ];
@@ -841,7 +1118,15 @@ function cic_expo_admin_regs( array $e ) {
 		}
 		echo '</td><td>';
 		cic_expo_form( 'reg_table', $e['id'], [ 'id' => $rid ], 'cic-inline' );
-		echo '<label class="screen-reader-text" for="expo-tbl-' . (int) $rid . '">Table for ' . esc_html( $org ) . '</label><input type="text" id="expo-tbl-' . (int) $rid . '" name="tbl" value="' . esc_attr( (string) $r['tbl'] ) . '" maxlength="20" class="small-text" placeholder="A1"> <button class="button button-small">Save</button></form></td>';
+		echo '<label class="screen-reader-text" for="expo-tbl-' . (int) $rid . '">Table for ' . esc_html( $org ) . '</label><input type="text" id="expo-tbl-' . (int) $rid . '" name="tbl" value="' . esc_attr( (string) $r['tbl'] ) . '" maxlength="20" class="small-text" placeholder="A1">';
+		if ( $spaces ) {
+			echo ' <label class="screen-reader-text" for="expo-tsp-' . (int) $rid . '">Space of ' . esc_html( $org ) . '’s table</label><select id="expo-tsp-' . (int) $rid . '" name="space_id"><option value="0">No Space</option>';
+			foreach ( $spaces as $sp ) {
+				echo '<option value="' . (int) $sp['id'] . '"' . selected( (int) ( $r['space_id'] ?? 0 ), $sp['id'], false ) . '>' . esc_html( $sp['name'] ) . '</option>';
+			}
+			echo '</select>';
+		}
+		echo ' <button class="button button-small">Save</button></form></td>';
 		echo '<td style="max-width:240px">' . esc_html( (string) $r['looking'] ) . '</td>';
 		echo '<td>' . esc_html( implode( ', ', cic_expo_discipline_labels( $r['disciplines'] ) ) ) . '</td>';
 		echo '<td>' . ( '' !== $r['website'] ? '<a href="' . esc_url( $r['website'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( preg_replace( '#^https?://#i', '', untrailingslashit( $r['website'] ) ) ) . '</a>' : '' ) . '</td>';

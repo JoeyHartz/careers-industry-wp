@@ -497,29 +497,32 @@ function cic_expo_reg_set_pay( int $rid, string $pay ): bool {
 }
 
 /**
- * Give a Table Registration its table label (up to 20 characters; '' clears it), holding the Expo's lock.
+ * Give a Table Registration its table label (up to 20 characters; '' clears it) and, when $space_id isn't null, the Space
+ * its table is in (0 = none; it must be one of its Expo's Spaces), holding the Expo's lock.
  *
- * @return bool|WP_Error True when saved, false when there's no such registration, cic_expo_busy when the Expo stayed busy.
+ * @return bool|WP_Error True when saved, false when there's no such registration, cic_expo_busy when the Expo stayed busy,
+ *                       cic_expo_space when the Space isn't the Expo's.
  */
-function cic_expo_reg_set_table( int $rid, string $tbl ) {
+function cic_expo_reg_set_table( int $rid, string $tbl, ?int $space_id = null ) {
 	$reg = cic_expo_reg_get( $rid );
 	if ( ! $reg ) {
 		return false;
 	}
+	if ( $space_id && ! isset( cic_expo_spaces( $reg['expo_id'] )[ $space_id ] ) ) {
+		return new WP_Error( 'cic_expo_space', 'Choose one of this Expo’s Spaces.', [ 'status' => 400 ] );
+	}
 	$tbl = mb_substr( trim( sanitize_text_field( $tbl ) ), 0, 20 );
+	$set = [ 'tbl' => $tbl ] + ( null === $space_id ? [] : [ 'space_id' => $space_id ] );
 	$ok  = cic_expo_locked(
 		$reg['expo_id'],
-		function () use ( $rid, $tbl ) {
+		function () use ( $rid, $set ) {
 			global $wpdb;
 			if ( ! cic_expo_reg_get( $rid ) ) {
 				return false;
 			}
 			return false !== $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
 				cic_expo_tables()['regs'],
-				[
-					'tbl'     => $tbl,
-					'updated' => current_time( 'mysql', true ),
-				],
+				$set + [ 'updated' => current_time( 'mysql', true ) ],
 				[ 'id' => $rid ]
 			);
 		}

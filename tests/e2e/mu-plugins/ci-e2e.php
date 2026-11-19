@@ -612,7 +612,7 @@ add_action(
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
 					global $wpdb;
-					foreach ( cic_expo_tables() as $t ) { // Expos, packages, Table Registrations and Expo Attendees
+					foreach ( cic_expo_tables() as $t ) { // Expos, packages, Table Registrations, Expo Attendees, Spaces, entries, the Program
 						$wpdb->query( "DELETE FROM $t" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					}
 					// the Expos' own Review Events, with their Reviewers, sessions, survey answers and waitlists
@@ -673,12 +673,36 @@ add_action(
 							'sort'     => 2,
 						]
 					);
+					if ( 'defaults' === $r['schedule'] ) { // ?schedule=defaults: the three Fixed Entries a new Expo starts with
+						cic_expo_schedule_defaults( $id );
+					}
 					return new WP_REST_Response(
 						[
 							'id'      => $id,
 							'table'   => $table,
 							'sponsor' => $sponsor,
 						]
+					);
+				},
+			]
+		);
+		// An Expo's Spaces and Schedule Entries: ?expo=<id>, or the current Expo's.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-schedule',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$e = $r['expo'] ? cic_expo_get( (int) $r['expo'] ) : cic_expo_current();
+					return new WP_REST_Response(
+						$e ? [
+							'expo'    => $e,
+							'spaces'  => array_values( cic_expo_spaces( $e['id'] ) ),
+							'entries' => cic_expo_entries( $e['id'] ),
+							// how many Review Event rows the Expo has (always one once staff create it)
+							'reviews' => (int) $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SELECT COUNT(*) FROM ' . cic_rev_tables()['events'] . ' WHERE uid = %s', cic_expo_review_uid( $e['id'] ) ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
+						] : null
 					);
 				},
 			]

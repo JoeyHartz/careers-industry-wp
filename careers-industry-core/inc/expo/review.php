@@ -120,7 +120,23 @@ function cic_expo_review_create( int $expo_id ) {
 					'updated'  => $now,
 				] + $text
 			);
-			return $ok ? $id : new WP_Error( 'cic_expo_db', 'The portfolio review couldn’t be created. Please try again.', [ 'status' => 500 ] );
+			if ( ! $ok ) {
+				return new WP_Error( 'cic_expo_db', 'The portfolio review couldn’t be created. Please try again.', [ 'status' => 500 ] );
+			}
+			if ( ! cic_expo_entry_of_kind( $expo_id, 'review' ) ) { // its Schedule Entry: the Expo's hours, fixed for Reviewers
+				cic_expo_entry_put(
+					$expo_id,
+					[
+						'kind'     => 'review',
+						'title'    => $text['title'],
+						'start_ts' => (int) $expo['start_ts'],
+						'end_ts'   => (int) $expo['end_ts'],
+						'audience' => 'reviewers',
+						'fixed'    => 1,
+					]
+				);
+			}
+			return $id;
 		}
 	);
 	if ( is_wp_error( $id ) ) {
@@ -133,14 +149,14 @@ function cic_expo_review_create( int $expo_id ) {
 
 /**
  * After staff saved the Expo ($before and $after are its rows): its Review Event follows it. A cancelled Expo cancels it
- * (event_cancelled); new hours or a new day move it (event_moved), with every Reviewer's times and booked session, and
- * everyone booked gets an updated invite. Its title, place and description follow the Expo's too. The move is compared
- * with the Review Event itself, so saving again finishes a move that couldn't be made before.
+ * (event_cancelled). Its time is its Schedule Entry's when it has one (spec point 22), else the Expo's hours: a new time
+ * moves it (event_moved), with every Reviewer's times and booked session, and everyone booked gets an updated invite. Its
+ * title, place and description follow the Expo's too. The move is compared with the Review Event itself, so saving again
+ * finishes a move that couldn't be made before.
  *
  * @return string '' when all is done; otherwise what staff need to do, for a warning.
  */
 function cic_expo_review_follow( array $before, array $after ): string {
-	global $wpdb;
 	$row = cic_expo_review( (int) $after['id'] );
 	if ( ! $row || cic_rev_is_cancelled( $row ) ) {
 		return '';
@@ -148,12 +164,52 @@ function cic_expo_review_follow( array $before, array $after ): string {
 	if ( 'cancelled' === $after['status'] ) {
 		return cic_rev_cancel_event( $row['id'] ) ? '' : 'The Expo is cancelled, but its portfolio review couldn’t be cancelled yet: someone else is changing it. Cancel it from Portfolio reviews.';
 	}
-	$start = (int) $after['start_ts'];
-	$end   = (int) $after['end_ts'];
-	$moved = (int) $before['start_ts'] !== $start || (int) $before['end_ts'] !== $end || (int) $row['start_ts'] !== $start || (int) $row['end_ts'] !== $end;
-	$text  = cic_expo_review_text( $after, cic_expo_page_url() );
+	$entry = cic_expo_entry_of_kind( (int) $after['id'], 'review' );
+	if ( $entry ) {
+		$start = $entry['start_ts'];
+		$end   = $entry['end_ts'];
+		$moved = false;
+	} else {
+		$start = (int) $after['start_ts'];
+		$end   = (int) $after['end_ts'];
+		$moved = (int) $before['start_ts'] !== $start || (int) $before['end_ts'] !== $end;
+	}
+	return cic_expo_review_move( $row, $after, $start, $end, $moved, 'The Expo’s new date and time are saved, but its portfolio review couldn’t move with it yet' );
+}
+
+/**
+ * Staff changed the Review Event's Schedule Entry: the Review Event moves to the entry's times (event_moved), as when the
+ * Expo moves.
+ *
+ * @return string '' when all is done; otherwise what staff need to do, for a warning.
+ */
+function cic_expo_review_follow_entry( array $entry ): string {
+	$expo = cic_expo_get( (int) $entry['expo_id'] );
+	$row  = $expo ? cic_expo_review( $expo['id'] ) : null;
+	if ( ! $row || cic_rev_is_cancelled( $row ) || 'cancelled' === $expo['status'] ) {
+		return '';
+	}
+	return cic_expo_review_move( $row, $expo, (int) $entry['start_ts'], (int) $entry['end_ts'], false, 'The entry’s new time is saved, but the portfolio review couldn’t move with it yet' );
+}
+
+/**
+ * Bring the Expo's Review Event to $start–$end and the Expo's words: write what event_moved asks for (the new times,
+ * waiting to be applied, as cic_rev_calendar_apply writes them), then ask for the Session Change.
+ *
+ * @param array  $row   The Review Event.
+ * @param array  $expo  The Expo, for its words.
+ * @param int    $start The new start.
+ * @param int    $end   The new end.
+ * @param bool   $moved Move it even when its times already match (the Expo's hours changed).
+ * @param string $busy  The start of the warning when the move can't be made yet.
+ * @return string '' when all is done; otherwise a warning for staff.
+ */
+function cic_expo_review_move( array $row, array $expo, int $start, int $end, bool $moved, string $busy ): string {
+	global $wpdb;
+	$moved = $moved || (int) $row['start_ts'] !== $start || (int) $row['end_ts'] !== $end;
+	$text  = cic_expo_review_text( $expo, cic_expo_page_url() );
 	$set   = array_diff_assoc( $text, array_intersect_key( $row, $text ) );
-	if ( $moved ) { // what event_moved asks for (as cic_rev_calendar_apply writes it): the new times, waiting to be applied
+	if ( $moved ) {
 		$set += [
 			'status'    => 'moved',
 			'new_start' => $start,
@@ -170,7 +226,7 @@ function cic_expo_review_follow( array $before, array $after ): string {
 	}
 	$ok = cic_rev_change( 'event_moved', [ 'event' => $row['id'] ] );
 	if ( is_wp_error( $ok ) ) {
-		return 'The Expo’s new date and time are saved, but its portfolio review couldn’t move with it yet (' . $ok->get_error_message() . ') Open it in Portfolio reviews and shift every time to match.';
+		return $busy . ' (' . $ok->get_error_message() . ') Open it in Portfolio reviews and shift every time to match.';
 	}
 	cic_log( 'rev_shift', 0, $row['title'] . ' moved with the Expo' );
 	return '';

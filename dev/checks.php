@@ -685,6 +685,17 @@ check( 'shift: across DST keeps 12:00', cic_expo_shift_ts( ( new DateTime( '2027
 check( 'pitch close default', cic_expo_pitch_close_default( ( new DateTime( '2027-04-16 10:00', $tz ) )->getTimestamp(), $tz ) === ( new DateTime( '2027-03-17 23:59', $tz ) )->getTimestamp() );
 [ $c, $e ] = cic_expo_pitch_clean( [ 'format' => 'panel', 'title' => '', 'descr' => 'x', 'length' => 50, 'copresenters' => [ [ 'name' => 'A', 'email' => 'a@x.com' ], [ 'name' => 'B', 'email' => 'A@x.com' ] ] ] );
 check( 'pitch clean errors', isset( $e['format'], $e['title'], $e['length'] ) && count( $c['copresenters'] ) === 1 );
+foreach ( [ 'cic_expo_schedule_default_rows', 'cic_expo_runofshow_grid' ] as $f ) lift( "$core/expo/schedule.php", $f );
+if ( ! defined( 'MINUTE_IN_SECONDS' ) ) define( 'MINUTE_IN_SECONDS', 60 );
+if ( ! defined( 'HOUR_IN_SECONDS' ) ) define( 'HOUR_IN_SECONDS', 3600 );
+$ds = ( new DateTime( '2027-04-16 10:00', $tz ) )->getTimestamp();
+$dr = cic_expo_schedule_default_rows( $ds, $ds + 6 * 3600, $tz );
+check( 'schedule defaults: check-in, fair, lunch', array_column( $dr, 'title' ) === [ 'Check-in', 'Career fair', 'Lunch' ] && $dr[0]['end_ts'] === $ds + 1800 && $dr[1]['kind'] === 'fair' && $dr[2]['start_ts'] === $ds + 7200 && ! in_array( 0, array_column( $dr, 'fixed' ), true ) );
+check( 'schedule defaults: no lunch outside the hours', count( cic_expo_schedule_default_rows( $ds + 3 * 3600, $ds + 6 * 3600, $tz ) ) === 2 );
+$g = cic_expo_runofshow_grid( [ [ 'id' => 1, 'start_ts' => 0, 'end_ts' => 3600, 'space_id' => 5 ], [ 'id' => 2, 'start_ts' => 1800, 'end_ts' => 2700, 'space_id' => 5 ], [ 'id' => 3, 'start_ts' => 3600, 'end_ts' => 4500, 'space_id' => 5 ], [ 'id' => 4, 'start_ts' => 600, 'end_ts' => 1200, 'space_id' => 99 ] ], [ 5, 6 ] );
+check( 'run of show: 15-minute rows', count( $g['rows'] ) === 5 );
+check( 'run of show: overlapping entries get a second lane; an unknown Space is No Space', $g['cols'] === [ [ 5, 0 ], [ 5, 1 ], [ 6, 0 ], [ 0, 0 ] ] );
+check( 'run of show: spans', $g['cells'][5][0][0] === [ 'id' => 1, 'span' => 4 ] && $g['cells'][5][1][2] === [ 'id' => 2, 'span' => 1 ] && $g['cells'][5][0][4]['id'] === 3 && $g['cells'][0][0][0] === [ 'id' => 4, 'span' => 2 ] );
 check( 'counts: withdraw_req holds its place', cic_expo_counts_toward_limit( 'withdraw_req' ) && ! cic_expo_counts_toward_limit( 'declined' ) );
 $pk = [ 7 => [ 'id' => 7, 'qty' => 1, 'active' => 1 ], 8 => [ 'id' => 8, 'qty' => 0, 'active' => 0 ] ];
 $ok = [ 'package_id' => 7, 'looking' => ' UX interns ', 'disciplines' => [ 'gd', 'zz' ], 'website' => 'javascript:alert(1)', 'reps' => [ [ 'name' => 'Emma', 'email' => 'E@x.com' ], [ 'name' => 'Dup', 'email' => 'e@x.com' ] ] ];
