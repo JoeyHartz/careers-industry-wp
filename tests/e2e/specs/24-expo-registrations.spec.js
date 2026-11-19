@@ -369,6 +369,9 @@ test.describe('staff screens', () => {
     await clearMail(request);
     const row = admin.locator('#expo-regs tbody tr', { hasText: 'Waiting to confirm' });
     await expect(row).toHaveCount(1);
+    // it isn't confirmed, so it can't be invoiced yet
+    await expect(row.locator('select[name=pay]')).toHaveCount(0);
+    await expect(row).toContainText('Not invoiced');
     await row.locator('textarea[name=note]').fill('Sponsor places went fast this year.');
     await submit(admin, row.getByRole('button', { name: /^Decline/ }));
     await expect(admin.locator('.notice-success')).toContainText('Declined');
@@ -391,5 +394,41 @@ test.describe('staff screens', () => {
     const html = await (await admin.request.get('/wp-admin/post.php?action=edit&post=' + id)).text();
     expect(html).toMatch(/value="Illinois Design Expo" checked/);
     expect(html).toMatch(/value="Hiring" checked/); // the others stay
+  });
+
+  test('an Expo that is over keeps its details and packages, but payment and tables can still change', async ({ request }) => {
+    await admin.goto(EXPO_ADMIN + '&expo=' + PK.id);
+    // nonces from the forms while they're still there, to post them after the Expo is over
+    const nonce = async (sel) => admin.locator(sel + ' input[name=_wpnonce]').first().getAttribute('value');
+    const pkgNonce = await nonce('#expo-pkg-new');
+    const actNonce = await nonce('#expo-regs form.cic-expo-act:has(input[name=act][value=reopen])');
+    const declined = await admin.locator('#expo-regs form.cic-expo-act:has(input[name=act][value=reopen]) input[name=id]').first().getAttribute('value');
+    try {
+      await admin.selectOption('#expo-status', 'past');
+      await submit(admin, admin.getByRole('button', { name: 'Save details' }));
+      await expect(admin.locator('#expo-over')).toContainText('This Expo is over; its details are kept for reports.');
+      await expect(admin.locator('#expo-details input, #expo-details select, #expo-details textarea')).toHaveCount(0);
+      await expect(admin.getByRole('button', { name: 'Save details' })).toHaveCount(0);
+      await expect(admin.locator('#expo-packages input, #expo-packages textarea, #expo-packages button')).toHaveCount(0);
+      await expect(admin.locator('#expo-packages')).toContainText('Sponsor');
+      await expect(admin.locator('#expo-regs form.cic-expo-act:has(input[name=act])')).toHaveCount(0);
+      await expect(acme().locator('select[name=pay]')).toHaveCount(1); // invoicing after the day
+      await expect(acme().locator('input[name=tbl]')).toHaveCount(1);
+
+      const post = (form) => admin.request.post(EXPO_ADMIN + '&expo=' + PK.id, { form: { expo: String(PK.id), view: '', ...form } });
+      const p = await post({ _wpnonce: pkgNonce, cic_expo_do: 'save_package', id: '0', name: 'Too late', price: '0', tables: '1', qty: '', sort: '9', active: '1' });
+      expect(await p.text()).toContain('This Expo is over; its details are kept for reports.');
+      const a = await post({ _wpnonce: actNonce, cic_expo_do: 'reg_act', id: declined, act: 'reopen' });
+      expect(await a.text()).toContain('This Expo is over; its details are kept for reports.');
+      await admin.reload();
+      await expect(admin.locator('#expo-packages')).not.toContainText('Too late');
+      await expect(admin.locator('#expo-regs tr#expo-reg-' + declined)).toContainText('Declined');
+
+      await acme().locator('input[name=tbl]').fill('B2');
+      await submit(admin, acme().locator('form:has(input[name=tbl]) button'));
+      await expect(admin.locator('.notice-success')).toContainText('Acme Labs is at table B2.');
+    } finally {
+      expect((await request.post('/wp-json/ci-e2e/v1/expo-status?id=' + PK.id + '&status=published')).ok()).toBeTruthy();
+    }
   });
 });

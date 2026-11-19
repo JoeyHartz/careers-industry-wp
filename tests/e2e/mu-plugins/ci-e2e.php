@@ -559,6 +559,19 @@ add_action(
 				},
 			]
 		);
+		// Set an Expo's status directly (to undo marking it past in the staff screens): ?id=<id>&status=<status>
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-status',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id = cic_expo_save( [ 'status' => (string) $r['status'] ], (int) $r['id'] );
+					return is_wp_error( $id ) ? $id : new WP_REST_Response( [ 'status' => cic_expo_get( $id )['status'] ] );
+				},
+			]
+		);
 		// Give an organization a logo chosen from the Media Library (no cic_expo_logo marker): ?org=<name>. Returns its id.
 		register_rest_route(
 			'ci-e2e/v1',
