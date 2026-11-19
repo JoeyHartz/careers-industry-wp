@@ -461,6 +461,45 @@ test.describe('attending students', () => {
     expect((await api(stu, 'GET', 'expo/attendees')).status).toBe(403);
   });
 
+  test('a member of a confirmed Exhibitor whose own permissions leave out the directory is told why', async ({ browser }) => {
+    // staff switch "See the student directory" off for employer3 alone (Acme's other member), on their account page
+    const admin = await signedIn(browser, 'admin');
+    const nonce = (await (await admin.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+    const hdr = { 'X-WP-Nonce': nonce };
+    const id = (await (await admin.request.get('/wp-json/wp/v2/users?search=employer3&context=edit', { headers: hdr })).json()).find((u) => u.slug === 'employer3').id;
+    const setDir = async (v) => {
+      await admin.goto('/wp-admin/admin.php?page=cic-accounts&user=' + id);
+      const form = admin.locator('form', { has: admin.locator('select[name="over[directory]"]') });
+      await form.locator('select[name="over[directory]"]').selectOption(v);
+      await submit(admin, form.getByRole('button', { name: 'Save permissions' }));
+    };
+    let pg = null;
+    await setDir('deny');
+    try {
+      const p = await signedIn(browser, 'employer3');
+      const me = (await api(p, 'GET', 'expo/me')).body;
+      expect(me.exhibitor).toBe(true); // still an Exhibitor: only the directory is off
+      expect(me.students).toBe('cic_expo_dir_perm');
+      const r = await api(p, 'GET', 'expo/attendees');
+      expect(r.status).toBe(403);
+      expect(r.body.code).toBe('cic_expo_dir_perm');
+      expect(r.body.message).toBe('Your account can’t see student profiles. Ask Industry Relations.');
+      // a page with the attending students feature shows them the explanation, and no students
+      const made = await admin.request.post('/wp-json/wp/v2/pages', { headers: hdr, data: { title: 'ci-e2e expo-perm ' + Date.now(), status: 'publish', content: '<!-- wp:ci/section {"s":"expo.attendees","c":true} /-->' } });
+      expect(made.status()).toBe(201);
+      pg = await made.json();
+      await p.goto(pg.link);
+      const box = p.locator('[data-ci-sec="expo.attendees"]');
+      await expect(box).toContainText('Your account can’t see student profiles. Ask Industry Relations.');
+      await expect(box.locator('.expo-att')).toHaveCount(0);
+      await p.context().close();
+    } finally {
+      if (pg) await admin.request.delete('/wp-json/wp/v2/pages/' + pg.id + '?force=true', { headers: hdr });
+      await setDir('');
+      await admin.context().close();
+    }
+  });
+
   test('attending faculty see students; attending alumni need the terms; staff see them', async ({ browser, request }) => {
     const fac = await api(await signedIn(browser, 'faculty2'), 'GET', 'expo/attendees');
     expect(fac.status).toBe(200);
