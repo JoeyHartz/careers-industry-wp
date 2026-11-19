@@ -105,6 +105,11 @@ add_filter(
 				'content' => (string) $a[0],
 			];
 		}
+		// two requests sending at once (two people choosing one Workshop Place) must not lose a message: one at a time
+		global $wpdb;
+		$wpdb->get_var( "SELECT GET_LOCK( 'ci_e2e_mail', 10 )" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		wp_cache_delete( 'ci_e2e_mail', 'options' ); // read afresh: another request may have added one
+		wp_cache_delete( 'notoptions', 'options' );
 		$all   = (array) get_option( 'ci_e2e_mail', [] );
 		$all[] = [
 			'to'          => is_array( $atts['to'] ) ? implode( ',', $atts['to'] ) : (string) $atts['to'],
@@ -114,6 +119,7 @@ add_filter(
 			'at'          => time(),
 		];
 		update_option( 'ci_e2e_mail', $all, false );
+		$wpdb->get_var( "SELECT RELEASE_LOCK( 'ci_e2e_mail' )" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		return true;
 	},
 	1,
