@@ -841,7 +841,7 @@ add_action(
 			]
 		);
 		// End an Expo now, the way its day passing does (its day moves to two hours ago, still published): ?id=<id>&on=1.
-		// ?on=0 puts its day back. Returns its start and end.
+		// ?days_ago=<n> ends it n days ago. ?on=0 puts its day back. Returns its start and end.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/expo-end',
@@ -860,7 +860,8 @@ add_action(
 						if ( ! get_option( $key ) ) {
 							update_option( $key, [ $e['start_ts'], $e['end_ts'] ], false );
 						}
-						$day = [ time() - 2 * HOUR_IN_SECONDS, time() - HOUR_IN_SECONDS ];
+						$ago = max( 0, (int) $r['days_ago'] ) * DAY_IN_SECONDS; // ?days_ago=<n>: ended n days ago
+						$day = [ time() - $ago - 2 * HOUR_IN_SECONDS, time() - $ago - HOUR_IN_SECONDS ];
 					} else {
 						$day = get_option( $key ) ? get_option( $key ) : [ $e['start_ts'], $e['end_ts'] ];
 						delete_option( $key );

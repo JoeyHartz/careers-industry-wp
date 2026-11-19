@@ -189,6 +189,9 @@ function cic_expo_students_viewer( int $uid, int $expo_id ): string {
 	}
 	if ( ! user_can( $uid, 'manage_options' ) ) {
 		$expo = cic_expo_get( $expo_id );
+		if ( $expo && cic_expo_students_over( (int) $expo['end_ts'], time() ) ) {
+			return 'cic_expo_dir_over';
+		}
 		$oid  = cic_user_org( $uid );
 		$reg  = $expo && $oid && in_array( cic_expo_can( $uid, $oid, $expo ), [ '', 'closed' ], true ) ? cic_expo_reg_for_org( $expo_id, $oid ) : null;
 		$att  = cic_expo_attendee( $expo_id, $uid );
@@ -209,6 +212,7 @@ function cic_expo_students_message( string $code ): string {
 	return [
 		'cic_expo_dir_signin'    => 'Sign in first.',
 		'cic_expo_dir_not_yours' => 'Attending students are shown to confirmed Exhibitors and to faculty and alumni who are attending.',
+		'cic_expo_dir_over'      => 'Attending students are shown until 30 days after the Expo.',
 		'cic_expo_dir_perm'      => 'Your account can’t see student profiles. Ask Industry Relations.',
 		'cic_expo_dir_terms'     => 'Agree to the student information terms first.',
 	][ $code ] ?? '';

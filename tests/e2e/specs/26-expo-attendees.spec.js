@@ -446,6 +446,21 @@ test.describe('attending students', () => {
     expect((await api(f, 'GET', 'expo/attendees')).body.code).toBe('cic_expo_dir_not_yours');
   });
 
+  test('attending students are shown until 30 days after the Expo; staff always see them', async ({ browser, request }) => {
+    const p = await signedIn(browser, 'employer2');
+    const end = async (days) => (await request.post(E2E + 'expo-end?id=' + PK.id + '&on=1&days_ago=' + days)).ok();
+    expect(await end(29)).toBeTruthy();
+    expect((await api(p, 'GET', 'expo/attendees')).status).toBe(200);
+    expect(await end(31)).toBeTruthy();
+    const r = await api(p, 'GET', 'expo/attendees');
+    expect(r.status).toBe(403);
+    expect(r.body.code).toBe('cic_expo_dir_over');
+    expect(r.body.message).toBe('Attending students are shown until 30 days after the Expo.');
+    expect((await api(await signedIn(browser, 'admin'), 'GET', 'expo/attendees')).status).toBe(200);
+    expect((await request.post(E2E + 'expo-end?id=' + PK.id + '&on=0')).ok()).toBeTruthy();
+    expect((await api(p, 'GET', 'expo/attendees')).status).toBe(200);
+  });
+
   test('opening a profile is logged as Student profile viewed', async ({ browser }) => {
     const p = await signedIn(browser, 'employer2');
     const r = await api(p, 'GET', 'directory/' + ada);

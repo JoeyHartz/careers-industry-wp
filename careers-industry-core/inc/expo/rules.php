@@ -244,6 +244,17 @@ function cic_expo_signup_close_default( int $start_ts, DateTimeZone $tz ): int {
 }
 
 /**
+ * Whether attending students are no longer shown (to anyone but staff): 30 days after the Expo ends.
+ *
+ * @param int $end_ts The Expo's end.
+ * @param int $now    The time now.
+ * @return bool
+ */
+function cic_expo_students_over( int $end_ts, int $now ): bool {
+	return $now > $end_ts + 30 * DAY_IN_SECONDS;
+}
+
+/**
  * Next status of an Expo Attendee for an action, or null when the move isn't allowed.
  *
  * @param string|null $status Current status (null when never signed up).
