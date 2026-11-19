@@ -680,7 +680,9 @@ check( 'clean keeps https website', $c['website'] === 'https://x.org/a' );
 check( 'clean strips tags from looking', strpos( $c['looking'], '<' ) === false && strpos( $c['looking'], 'UX' ) === 0 );
 
 /* Expo admin: the date fields, and the Table Registration deadline following the date */
-foreach ( [ 'cic_expo_local_ts', 'cic_expo_deadline_pick' ] as $f ) lift( "$core/expo/admin.php", $f );
+foreach ( [ 'cic_expo_local_ts', 'cic_expo_deadline_pick', 'cic_expo_date_passed' ] as $f ) lift( "$core/expo/admin.php", $f );
+check( 'expo date passed: a day that ended is refused', cic_expo_date_passed( 100, 'published', 200 ) && cic_expo_date_passed( 100, 'draft', 200 ) );
+check( 'expo date passed: allowed when marked past, or still to come', ! cic_expo_date_passed( 100, 'past', 200 ) && ! cic_expo_date_passed( 300, 'published', 200 ) && ! cic_expo_date_passed( 0, 'draft', 200 ) );
 check( 'expo local ts', cic_expo_local_ts( '2027-04-16', '10:00', $tz ) === $s );
 check( 'expo local ts refuses a date that rolls over', cic_expo_local_ts( '2027-02-30', '10:00', $tz ) === 0 && cic_expo_local_ts( '2027-04-16', '25:00', $tz ) === 0 && cic_expo_local_ts( '', '10:00', $tz ) === 0 );
 $s3 = ( new DateTime( '2027-04-23 10:00', $tz ) )->getTimestamp();

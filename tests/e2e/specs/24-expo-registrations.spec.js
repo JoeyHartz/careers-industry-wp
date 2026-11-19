@@ -299,6 +299,32 @@ test.describe('staff screens', () => {
     await expect(rows.filter({ has: admin.locator('input[name=name][value="Community"]') })).toContainText('Sold 0 (no limit)');
   });
 
+  test('an Expo dated in the past by mistake is refused, so it never becomes read-only', async () => {
+    const yesterday = addDays(new Date().toISOString().slice(0, 10), -2); // two days back: yesterday in Chicago, whatever the hour
+    const passed = 'That date has already passed. Check the year, or mark the Expo past.';
+    // a new one: refused, and nothing is created
+    await admin.goto(EXPO_ADMIN);
+    const before = await admin.locator('#expo-list tbody tr').count();
+    await admin.getByRole('link', { name: 'New Expo' }).click();
+    await admin.fill('#expo-title', 'Illinois Design Expo (wrong year)');
+    await admin.fill('#expo-date', yesterday);
+    await submit(admin, admin.getByRole('button', { name: 'Create Expo' }));
+    await expect(admin.locator('.notice-error')).toContainText(passed);
+    await expect(admin.getByRole('button', { name: 'Create Expo' })).toBeVisible();
+    await admin.goto(EXPO_ADMIN);
+    await expect(admin.locator('#expo-list tbody tr')).toHaveCount(before);
+    await expect(admin.locator('#expo-list')).not.toContainText('wrong year');
+    // the seeded one: refused, and it keeps its date and stays editable
+    await admin.goto(EXPO_ADMIN + '&expo=' + PK.id);
+    const date = await admin.inputValue('#expo-date');
+    await admin.fill('#expo-date', yesterday);
+    await submit(admin, admin.getByRole('button', { name: 'Save details' }));
+    await expect(admin.locator('.notice-error')).toContainText(passed);
+    await expect(admin.locator('#expo-date')).toHaveValue(date);
+    await expect(admin.locator('#expo-over')).toHaveCount(0);
+    await expect(admin.getByRole('button', { name: 'Save details' })).toBeVisible();
+  });
+
   test('the dashboard counts the Table Registrations waiting for staff', async () => {
     await admin.goto('/wp-admin/admin.php?page=cic-collections');
     await expect(admin.locator('.cic-card', { hasText: 'Illinois Design Expo' })).toContainText('1 table registration to confirm');

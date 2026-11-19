@@ -59,6 +59,19 @@ function cic_expo_deadline_pick( string $ymd, int $old_start, int $new_start, Da
 	return $given;
 }
 
+/**
+ * Whether the details form gives a day that has already ended without marking the Expo past. Saving it would make the
+ * Expo read-only at once (it would be over), so a mistyped year or day could never be corrected.
+ *
+ * @param int    $end    When the doors close, as entered.
+ * @param string $status The status chosen.
+ * @param int    $now    Unix timestamp.
+ * @return bool
+ */
+function cic_expo_date_passed( int $end, string $status, int $now ): bool {
+	return $end > 0 && $end < $now && 'past' !== $status;
+}
+
 /* ---------- Small helpers ---------- */
 
 /** A Table Registration's status as staff read it. */
@@ -190,6 +203,8 @@ function cic_expo_details_in( array $in, ?array $was ) {
 		$errors[] = 'Give the time the doors close.';
 	} elseif ( $end <= $start ) {
 		$errors[] = 'The doors must close after they open.';
+	} elseif ( cic_expo_date_passed( $end, $status, time() ) ) {
+		$errors[] = 'That date has already passed. Check the year, or mark the Expo past.';
 	}
 	if ( ! in_array( $status, CIC_EXPO_STATUSES, true ) ) {
 		$errors[] = 'Choose a status.';
