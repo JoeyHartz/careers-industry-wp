@@ -10,14 +10,12 @@
 
   var TZ = 'America/Chicago';
   var MAX_REPS = 6, MAX_LOOKING = 400, LOGO_MAX = 2 * 1024 * 1024, LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
-  /* The program list (CIC_MAJORS): keys for the form, names as the server sends them for the Exhibitors. */
+  /* The program list (CIC_MAJORS, as CI.site.majors): [ key, name as the server sends it, name drawn as text ]. */
   function disciplines() {
-    return [
-      ['id', 'Industrial Design', T('Illinois Design Expo|Disciplines › Industrial Design', 'Industrial Design')],
-      ['gd', 'Graphic Design', T('Illinois Design Expo|Disciplines › Graphic Design', 'Graphic Design')]
-    ];
+    var m = (A.CI.site && A.CI.site.majors) || {};
+    return Object.keys(m).map(function (k) { var l = String((m[k] && m[k].label) || k); return [k, l, esc(l)]; });
   }
-  function discLabel(name) { var d = disciplines().filter(function (x) { return x[1] === name; })[0]; return d ? d[2] : esc(name); }
+  function discLabel(name) { return esc(name); }
 
   /* State shared by the four features: the person's /expo/me answer and the registration form. */
   var X = { me: null, loading: false, failed: false, edit: false, busy: false, err: '', fields: {}, draft: null, filter: '', saved: '' };
@@ -38,14 +36,9 @@
   function signinLink(label) {
     return A.ACCT && A.ACCT.signin ? '<a class="btn hot expo-signin" href="' + esc(A.signinHref()) + '">' + label + ' ' + A.ARR + '</a>' : '';
   }
-  /* Who is looking: a partner may register (an alum only once /expo/me says so); students and faculty never see it. */
+  /* Who is looking: students and faculty never see Table registration; everyone else signed in asks /expo/me. */
   function kind() { return A.ME ? A.ME.kind : ''; }
   function neverPartner() { var k = kind(); return k === 'student' || k === 'faculty'; }
-  function isPartner() {
-    var k = kind();
-    if (k === 'employer' || k === 'community') return !X.me || X.me.can !== 'not_partner';
-    return !!(X.me && X.me.can !== 'not_partner' && X.me.can !== 'signin');
-  }
 
   function rest(path, opts) {
     opts = opts || {};
@@ -115,7 +108,8 @@
     var e = expo();
     if (p.left === 0 || now() > (e.reg_close || 0) || A.CI.editor) return '';
     if (!A.ME) return signinLink(T('Illinois Design Expo|Packages › Sign in button', 'Sign in to register'));
-    if (!isPartner() || (X.me && (X.me.can !== '' || X.me.reg))) return '';
+    // signed in: only once /expo/me says this person may register now (no button flashing up for anyone it isn't for)
+    if (!X.me || X.me.can !== '' || X.me.reg) return '';
     return '<button class="btn expo-pick" type="button" data-action="expo-pick" data-pkg="' + (+p.id) + '">' + T('Illinois Design Expo|Packages › Register button', 'Register') + ' ' + A.ARR + '</button>';
   }
   function pkgsInner() {
@@ -305,18 +299,30 @@
     if (X.fields.logo) { X.err = T('Illinois Design Expo|Table registration › Check fields', 'Check the highlighted fields.'); drawAll(); return; }
     X.busy = true; drawAll();
     var body = { package_id: d.package_id, looking: d.looking, disciplines: d.disciplines, website: d.website, reps: d.reps.filter(function (r) { return r.name.trim() || r.email.trim(); }) };
-    var up = file ? (function () { var fd = new FormData(); fd.append('logo', file); return rest('expo/registration/logo', { method: 'POST', body: fd }).catch(function (er) { er.logo = true; throw er; }); })() : Promise.resolve();
-    up.then(function () { return rest('expo/registration', { method: reg ? 'PATCH' : 'POST', body: body }); })
+    // the registration first: the logo is stored on the organization only once the registration is saved
+    rest('expo/registration', { method: reg ? 'PATCH' : 'POST', body: body })
       .then(function (r) {
-        X.busy = false; X.edit = false; X.draft = null;
-        X.saved = reg ? T('Illinois Design Expo|Table registration › Saved', 'Saved.') : T('Illinois Design Expo|Table registration › Received', 'Thanks: we got your registration and emailed you a copy. We’ll be in touch once staff have looked at it.');
         if (X.me) X.me.reg = r.reg;
+        if (!file) return {};
+        var fd = new FormData(); fd.append('logo', file);
+        return rest('expo/registration/logo', { method: 'POST', body: fd }).then(function () { return {}; }, function (er) { return { logoErr: er }; });
+      })
+      .then(function (res) {
+        X.busy = false;
+        if (res.logoErr) { // saved, but the logo wasn't: keep the form open (now editing the saved registration) with the logo's error
+          X.edit = true; X.saved = '';
+          X.fields = { logo: res.logoErr.message || 'Please try again.' };
+          X.err = T('Illinois Design Expo|Table registration › Saved, logo failed', 'Your registration is saved, but the logo couldn’t be. See below.');
+          rest('expo').then(function (x) { A.CI.expo = x; }).catch(function () {}).then(function () { drawAll(); });
+          return;
+        }
+        X.edit = false; X.draft = null;
+        X.saved = reg ? T('Illinois Design Expo|Table registration › Saved', 'Saved.') : T('Illinois Design Expo|Table registration › Received', 'Thanks: we got your registration and emailed you a copy. We’ll be in touch once staff have looked at it.');
         refresh();
       })
       .catch(function (er) {
         X.busy = false;
-        if (er.logo) { X.fields = { logo: er.message || 'Please try again.' }; X.err = T('Illinois Design Expo|Table registration › Check fields', 'Check the highlighted fields.'); }
-        else showErrors(er);
+        showErrors(er);
         drawAll();
         var first = document.querySelector('#expo-reg-form .bad input, #expo-reg-form .bad textarea'); if (first) first.focus();
       });

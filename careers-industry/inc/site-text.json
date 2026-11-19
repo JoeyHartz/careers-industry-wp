@@ -455,12 +455,10 @@
    "Illinois Design Expo|Packages ›"
   ],
   "expo.register": [
-   "Illinois Design Expo|Table registration ›",
-   "Illinois Design Expo|Disciplines ›"
+   "Illinois Design Expo|Table registration ›"
   ],
   "expo.exhibitors": [
-   "Illinois Design Expo|Exhibitors ›",
-   "Illinois Design Expo|Disciplines ›"
+   "Illinois Design Expo|Exhibitors ›"
   ],
   "employers.head": [
    "Employers|Page label",
@@ -2819,14 +2817,6 @@
    "d": "Ask about the Expo"
   },
   {
-   "k": "Illinois Design Expo|Disciplines › Industrial Design",
-   "d": "Industrial Design"
-  },
-  {
-   "k": "Illinois Design Expo|Disciplines › Graphic Design",
-   "d": "Graphic Design"
-  },
-  {
    "k": "Illinois Design Expo|Packages › Table, one",
    "d": "table"
   },
@@ -3121,6 +3111,10 @@
   {
    "k": "Illinois Design Expo|Table registration › Check fields",
    "d": "Check the highlighted fields."
+  },
+  {
+   "k": "Illinois Design Expo|Table registration › Saved, logo failed",
+   "d": "Your registration is saved, but the logo couldn’t be. See below."
   },
   {
    "k": "Illinois Design Expo|Table registration › Saved",

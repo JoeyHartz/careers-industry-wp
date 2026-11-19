@@ -30,6 +30,31 @@ function cic_expo_locked( int $expo_id, callable $fn ) {
 	}
 }
 
+/**
+ * The kind of account the Expo's rules see. An account waiting for approval, declined or suspended has the Pending role
+ * (kind 'pending'); it counts as the kind it had (suspended) or asked for (a new sign-up), so a pending partner hears
+ * "not active yet" and a pending student or alum hears nothing about tables.
+ */
+function cic_expo_kind( int $uid ): string {
+	$k = (string) cic_user_kind( $uid );
+	if ( 'pending' !== $k ) {
+		return $k;
+	}
+	$prev = (string) get_user_meta( $uid, 'cic_prev_role', true );
+	$k    = '' !== $prev ? preg_replace( '/^ci_/', '', $prev ) : (string) get_user_meta( $uid, 'cic_req_role', true );
+	return in_array( $k, [ 'student', 'faculty', 'employer', 'community', 'alumni' ], true ) ? $k : 'pending';
+}
+
+/** An alum with employer status, whatever their account's status (cic_is_alum_employer() asks only of approved alumni). */
+function cic_expo_alum_employer( int $uid ): bool {
+	return 'alumni' === cic_expo_kind( $uid ) && 'approved' === ( cic_emp_req( $uid )['status'] ?? '' );
+}
+
+/** Whether this person may register a table for their organization now: '' or a cic_expo_can_register() code. */
+function cic_expo_can( int $uid, int $org_id, array $expo ): string {
+	return cic_expo_can_register( cic_expo_kind( $uid ), (string) cic_user_status( $uid ), cic_expo_alum_employer( $uid ), $org_id, time(), cic_expo_close_ts( $expo ) );
+}
+
 /** A Partner Organization's logo at the medium size, or ''. */
 function cic_expo_org_logo( int $org_id ): string {
 	$att = $org_id ? (int) get_post_meta( $org_id, '_thumbnail_id', true ) : 0;
@@ -215,7 +240,7 @@ function cic_expo_reg_create( int $expo_id, int $uid, array $in ) {
 		function () use ( $expo, $uid, $in ) {
 			global $wpdb;
 			$org  = cic_user_org( $uid );
-			$code = cic_expo_can_register( cic_user_kind( $uid ), cic_user_status( $uid ), cic_is_alum_employer( $uid ), $org, time(), cic_expo_close_ts( $expo ) );
+			$code = cic_expo_can( $uid, $org, $expo );
 			if ( '' !== $code ) {
 				return new WP_Error( 'cic_expo_' . $code, cic_expo_can_message( $code ), [ 'status' => 'closed' === $code ? 409 : 403 ] );
 			}

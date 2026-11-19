@@ -670,6 +670,10 @@ check( 'can: alum not employer', cic_expo_can_register( 'alumni', 'approved', fa
 check( 'can: no org', cic_expo_can_register( 'employer', 'approved', false, 0, 0, 9 ) === 'no_org' );
 check( 'can: closed', cic_expo_can_register( 'community', 'approved', false, 5, 10, 9 ) === 'closed' );
 check( 'can: removed member', cic_expo_can_register( 'employer', 'removed', false, 5, 0, 9 ) === 'inactive' );
+check( 'can: pending alum not employer → not_partner', cic_expo_can_register( 'alumni', 'pending', false, 5, 0, 9 ) === 'not_partner' );
+check( 'can: pending student → not_partner', cic_expo_can_register( 'student', 'pending', false, 0, 0, 9 ) === 'not_partner' );
+check( 'can: pending community → inactive', cic_expo_can_register( 'community', 'pending', false, 5, 0, 9 ) === 'inactive' );
+check( 'can: pending alum employer → inactive', cic_expo_can_register( 'alumni', 'pending', true, 5, 0, 9 ) === 'inactive' );
 
 check( 'expo current: a past row never beats a published one', cic_expo_pick_current( [ [ 'id' => 9, 'status' => 'past', 'start_ts' => 10, 'end_ts' => 9000 ], [ 'id' => 2, 'status' => 'published', 'start_ts' => 5000, 'end_ts' => 6000 ] ], 100 )['id'] === 2 );
 $s2 = ( new DateTime( '2027-04-04 10:00', $tz ) )->getTimestamp();

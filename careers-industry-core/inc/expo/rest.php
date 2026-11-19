@@ -77,7 +77,7 @@ add_action(
 					}
 					$uid   = get_current_user_id();
 					$oid   = cic_user_org( $uid );
-					$can   = cic_expo_can_register( cic_user_kind( $uid ), cic_user_status( $uid ), cic_is_alum_employer( $uid ), $oid, time(), cic_expo_close_ts( $expo ) );
+					$can   = cic_expo_can( $uid, $oid, $expo );
 					$mine  = in_array( $can, [ '', 'closed' ], true ); // an active partner with an organization: they may see its registration
 					$reg   = $mine ? cic_expo_reg_for_org( $expo['id'], $oid ) : null;
 					$table = current_user_can( 'manage_options' ) || ( $reg && 'confirmed' === $reg['status'] );
@@ -181,7 +181,7 @@ add_action(
 						return new WP_Error( 'cic_expo_none', 'There’s no Expo right now.', [ 'status' => 404 ] );
 					}
 					$org  = cic_user_org( $uid );
-					$code = cic_expo_can_register( cic_user_kind( $uid ), cic_user_status( $uid ), cic_is_alum_employer( $uid ), $org, time(), cic_expo_close_ts( $expo ) );
+					$code = cic_expo_can( $uid, $org, $expo );
 					if ( ! in_array( $code, [ '', 'closed' ], true ) ) { // the same people who may see and change their registration
 						return new WP_Error( 'cic_expo_' . $code, cic_expo_can_message( $code ), [ 'status' => 403 ] );
 					}

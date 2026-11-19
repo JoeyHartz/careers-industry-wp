@@ -180,11 +180,13 @@ function cic_expo_can_register( string $kind, string $status, bool $alum_employe
 	if ( '' === $kind ) {
 		return 'signin';
 	}
-	if ( 'approved' !== $status ) {
-		return 'inactive';
-	}
+	// someone who can never be a partner (a student, faculty, an alum without employer status) is told so whatever
+	// their account's status, so a pending account is never promised a table it can't register
 	if ( ! in_array( $kind, array( 'employer', 'community' ), true ) && ! ( 'alumni' === $kind && $alum_employer ) ) {
 		return 'not_partner';
+	}
+	if ( 'approved' !== $status ) {
+		return 'inactive';
 	}
 	if ( 0 === $org_id ) {
 		return 'no_org';

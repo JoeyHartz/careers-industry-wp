@@ -635,6 +635,45 @@ add_action(
 				},
 			]
 		);
+		// Put an approved account back to waiting for approval, the way a new sign-up waits (Pending role, the role it asked
+		// for in cic_req_role): ?login=<login>&on=1. ?on=0 approves it again with its own role.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/pending-account',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$u = get_user_by( 'login', (string) $r['login'] );
+					if ( ! $u ) {
+						return new WP_Error( 'e2e_no_user', 'No such user.', [ 'status' => 404 ] );
+					}
+					if ( (int) $r['on'] ) {
+						$role = (string) reset( $u->roles );
+						if ( 'ci_pending' !== $role ) {
+							update_user_meta( $u->ID, 'ci_e2e_role', $role );
+							update_user_meta( $u->ID, 'cic_req_role', preg_replace( '/^ci_/', '', $role ) );
+						}
+						$u->set_role( 'ci_pending' );
+						update_user_meta( $u->ID, 'cic_status', 'pending' );
+					} else {
+						$role = (string) get_user_meta( $u->ID, 'ci_e2e_role', true );
+						if ( '' !== $role ) {
+							$u->set_role( $role );
+						}
+						update_user_meta( $u->ID, 'cic_status', 'approved' );
+						delete_user_meta( $u->ID, 'ci_e2e_role' );
+						delete_user_meta( $u->ID, 'cic_req_role' );
+					}
+					return new WP_REST_Response(
+						[
+							'kind'   => cic_user_kind( $u->ID ),
+							'status' => cic_user_status( $u->ID ),
+						]
+					);
+				},
+			]
+		);
 		// Give a Table Registration its table label, the way staff do: ?rid=<id>&tbl=<label>
 		register_rest_route(
 			'ci-e2e/v1',

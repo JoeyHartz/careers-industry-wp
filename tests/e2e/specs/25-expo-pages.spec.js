@@ -10,6 +10,8 @@ test.describe.configure({ mode: 'serial' });
 const REST = '/wp-json/ci/v1/';
 let PK = {};
 let LINK = '';
+// A 10x10 PNG (as in 24-expo-registrations).
+const PNG_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGNQaDiABzGMSmNDAAgTiYE58p90AAAAAElFTkSuQmCC';
 
 async function api(page, method, path, body) {
   const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
@@ -78,14 +80,21 @@ test('a partner registers a table through the form and sees it pending', async (
   // the packages' Register button picks that package in the form
   await page.locator('.expo-pkg:has(.eyebrow:text-is("Table"))').locator('[data-action="expo-pick"]').click();
   await expect(box.locator('input[name="package_id"][value="' + PK.table + '"]')).toBeChecked();
-  // sending without "looking for" shows the field's error from the server
+  // sending without "looking for" shows the field's error from the server, and the logo isn't stored
+  const thumb = async () => (await (await page.request.get('/wp-json/ci-e2e/v1/expo-thumb?org=Beta%20Co&att=0')).json()).thumb;
+  const before = await thumb();
+  const logo = { name: 'beta.png', mimeType: 'image/png', buffer: Buffer.from(PNG_B64, 'base64') };
+  await box.locator('#expo-logo').setInputFiles(logo);
   await box.locator('[type=submit]').click();
   await expect(box.locator('#expo-f-looking .err')).not.toBeEmpty();
+  expect(await thumb()).toBe(before);
+  await box.locator('#expo-logo').setInputFiles(logo); // the file box is drawn again empty
   await box.locator('#expo-looking').fill('Graphic design interns for the summer');
   await expect(box.locator('.expo-count')).toHaveText('37/400');
   await box.locator('input[name="disciplines"][value="gd"]').check();
   await box.locator('[type=submit]').click();
   await expect(box.locator('.expo-sum .expo-chip').first()).toHaveText('Pending');
+  expect(await thumb()).not.toBe(before); // stored once the registration was saved
   await expect(box.locator('.expo-sum')).toContainText('Table');
   await expect(box.locator('.expo-sum')).toContainText('Graphic design interns for the summer');
   // the packages offer no Register button once the organization has registered
@@ -119,4 +128,37 @@ test('a student sees no registration panel and no Register buttons', async ({ pa
   await expect(page.locator('[data-action="expo-pick"], a.expo-signin')).toHaveCount(0);
   await expect(page.locator('.expo-tbl')).toHaveCount(0);
   expect(errs).toEqual([]);
+});
+
+test('waiting for approval: an alum without employer status sees no panel, a partner is told to wait', async ({ browser, request }) => {
+  const pend = async (login, on) => (await request.post('/wp-json/ci-e2e/v1/pending-account?login=' + login + '&on=' + (on ? 1 : 0))).json();
+  try {
+    expect(await pend('alum2', true)).toEqual({ kind: 'pending', status: 'pending' });
+    expect(await pend('employer5', true)).toEqual({ kind: 'pending', status: 'pending' });
+
+    // the alum: /expo/me says not_partner (not "waiting for approval"), so the feature and its heading hide
+    const alum = await (await browser.newContext()).newPage();
+    const errs = watchErrors(alum);
+    await login(alum, 'alum2');
+    await alum.goto(LINK);
+    await expect(alum.locator('[data-ci-sec="expo.packages"] .expo-pkg')).toHaveCount(2);
+    expect((await api(alum, 'GET', 'expo/me')).body.can).toBe('not_partner');
+    await expect(alum.locator('.expo-reg')).toHaveCount(0);
+    await expect(alum.locator('[data-action="expo-pick"], a.expo-signin')).toHaveCount(0);
+    expect(errs).toEqual([]);
+    await alum.context().close();
+
+    // the partner (Gamma Studio, asked for an employer account): told the account is waiting, offered no form or button
+    const partner = await (await browser.newContext()).newPage();
+    await login(partner, 'employer5');
+    await partner.goto(LINK);
+    expect((await api(partner, 'GET', 'expo/me')).body.can).toBe('inactive');
+    await expect(partner.locator('.expo-reg')).toContainText('waiting for approval');
+    await expect(partner.locator('.expo-reg form')).toHaveCount(0);
+    await expect(partner.locator('[data-action="expo-pick"]')).toHaveCount(0);
+    await partner.context().close();
+  } finally {
+    await pend('alum2', false);
+    await pend('employer5', false);
+  }
 });
