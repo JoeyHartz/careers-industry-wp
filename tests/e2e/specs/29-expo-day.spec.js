@@ -328,8 +328,9 @@ test('someone waiting who was skipped for a clash keeps their turn against a new
   expect(entry(await my(w), 'Weaving')).toMatchObject({ mine: 'place', position: null });
   await flushQueue(request);
   await waitForMail(request, (x) => PLACE_MAIL.promoted.test(x.subject) && x.subject.includes('Weaving') && x.to.includes(waiting + '@'));
-  // tidy: what they hold here clashes with nothing later tests use
-  for (const [p, it] of [[w, weave], [w, knot]]) await api(p, 'DELETE', 'expo/choose', { item: it.id });
+  // tidy: later tests count the Program's Workshops
+  for (const it of [weave, knot]) expect((await (await request.post(E2E + 'expo-item?cancel=' + it.id)).json()).status).toBe('cancelled');
+  await flushQueue(request);
 });
 
 test('Exhibitor members and a Representative’s link see the Exhibitors’ entries and the table', async ({ browser, request }) => {

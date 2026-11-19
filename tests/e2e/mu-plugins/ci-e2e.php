@@ -755,7 +755,8 @@ add_action(
 			return is_wp_error( $id ) ? 0 : (int) $id;
 		};
 		// A published Program Item of the current Expo with its time, as staff make it: POST ?format=&title=&capacity=
-		// &start=HH:MM&end=HH:MM&space=<name>&presenter=<login>. Returns its id and its entry's id.
+		// &start=HH:MM&end=HH:MM&space=<name>&presenter=<login>. Returns its id and its entry's id. POST ?cancel=<id>
+		// cancels that item instead, as staff do.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/expo-item',
@@ -763,6 +764,10 @@ add_action(
 				'methods'             => 'POST',
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) use ( $expo_at, $expo_space ) {
+					if ( $r['cancel'] ) {
+						cic_expo_item_cancel( (int) $r['cancel'] );
+						return new WP_REST_Response( [ 'status' => cic_expo_item( (int) $r['cancel'] )['status'] ?? '' ] );
+					}
 					$e = cic_expo_current();
 					if ( ! $e ) {
 						return new WP_Error( 'e2e_no_expo', 'No Expo.', [ 'status' => 404 ] );
