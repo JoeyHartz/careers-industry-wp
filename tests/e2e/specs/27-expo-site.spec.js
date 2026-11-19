@@ -284,6 +284,8 @@ test.describe('status, sign-up, attending students, menu and Representative feat
     await expect(sec(page, 'attendees')).not.toContainText('student2');
     await card.click();
     await expect(page.locator('#ax-m-h')).toHaveText('Ada Student');
+    await expect.poll(() => page.url()).not.toContain('student='); // a reload doesn't open it again
+    expect(page.url()).toMatch(/#students$/);
     expect(errs).toEqual([]);
     await page.context().close();
   });
@@ -323,6 +325,8 @@ test.describe('status, sign-up, attending students, menu and Representative feat
     expect(await box.locator('a.expo-join').getAttribute('href')).toMatch(/\/join\//);
     const t = q.match(/t=(\w+)/)[1];
     expect(await page.locator('main').innerHTML()).not.toContain(t); // the token is never drawn
+    await expect.poll(() => page.url()).not.toContain('t=' + t); // and leaves the address bar once answered
+    expect(page.url()).not.toContain('rep=');
     expect(errs).toEqual([]);
     await page.goto(pg.link + '?' + q.replace(t, t.slice(0, -1) + (t.endsWith('a') ? 'b' : 'a')));
     await expect(sec(page, 'rep')).toContainText('That link isn’t valid any more. Ask your organization for a new one.');

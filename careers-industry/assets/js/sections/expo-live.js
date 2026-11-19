@@ -356,7 +356,7 @@
     if (!isAttendeeKind() && kind() !== 'pending') return ''; // partners and staff never sign up
     if (!X.me) return X.failed ? '<p class="err" role="alert">' + T('Illinois Design Expo|Sign-up › Load failed', 'Your sign-up couldn’t be loaded. Reload to try again.') + '</p>' : '';
     var m = X.me, err = X.attErr ? '<p class="err" role="alert">' + esc(X.attErr) + '</p>' : '';
-    var note = X.attNote ? '<p class="expo-saved" role="status">' + esc(X.attNote) + '</p>' : '';
+    var note = X.attNote ? '<p class="expo-saved" role="status">' + X.attNote + '</p>' : ''; // built from wording and escaped text
     if (m.attending) {
       return line(T('Illinois Design Expo|Sign-up › Signed up', 'You’re signed up for the Expo.')) + note +
         acts('<button class="btn expo-unattend" type="button" data-action="expo-unattend"' + (X.attBusy ? ' disabled' : '') + '>' + T('Illinois Design Expo|Sign-up › Cancel button', 'Cancel my sign-up') + '</button>') + err;
@@ -422,7 +422,7 @@
     if (!list.length) return '';
     return '<nav class="expo-menu" aria-label="' + attr(T('Illinois Design Expo|Menu › Label', 'Illinois Design Expo pages')) + '"><ul>' + list.map(function (i) {
       var u = String(i.url || '');
-      if (!/^(https?:\/\/|\/)/i.test(u)) return '';
+      if (!/^(https?:\/\/|\/(?!\/))/i.test(u)) return ''; // a full address or a path on this site, never //host
       return '<li><a class="chip" href="' + esc(u) + '"' + (i.current ? ' aria-current="page"' : '') + '>' + esc(i.label) + '</a></li>';
     }).join('') + '</ul></nav>';
   }
@@ -430,15 +430,29 @@
 
   /* ---------- Representative's table: what a Representative's own link (?rep=&t=) shows. The token stays in the address. ---------- */
   var REP = { data: null, err: '', loading: false };
+  /* Read once from the address and kept in memory: the address loses it once GET /expo/rep has answered. */
+  var REP_Q;
   function repQuery() {
-    try { var q = new URLSearchParams(location.search), r = q.get('rep'), t = q.get('t'); return r && t ? { rep: r, t: t } : null; } catch (e) { return null; }
+    if (REP_Q === undefined) {
+      try { var q = new URLSearchParams(location.search), r = q.get('rep'), t = q.get('t'); REP_Q = r && t ? { rep: r, t: t } : null; } catch (e) { REP_Q = null; }
+    }
+    return REP_Q;
+  }
+  /* Take rep and t out of the address bar, so the token stays out of the history and same-origin Referers. */
+  function dropRepFromUrl() {
+    try {
+      var u = new URL(location.href);
+      if (!u.searchParams.has('t') && !u.searchParams.has('rep')) return;
+      u.searchParams.delete('rep'); u.searchParams.delete('t');
+      history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+    } catch (e) { /* the address keeps it */ }
   }
   function loadRep(q) {
     if (REP.loading || REP.data || REP.err) return;
     REP.loading = true;
     rest('expo/rep?rep=' + encodeURIComponent(q.rep) + '&t=' + encodeURIComponent(q.t)).then(function (d) { REP.data = d; })
       .catch(function (er) { REP.err = er.message || 'Please try again.'; })
-      .then(function () { REP.loading = false; drawAll(); });
+      .then(function () { REP.loading = false; dropRepFromUrl(); drawAll(); });
   }
   function repInner() {
     var q = repQuery();
@@ -495,7 +509,7 @@
       X.attBusy = true; X.attErr = ''; X.attNote = ''; drawAll();
       rest('expo/attend', { method: off ? 'DELETE' : 'POST' }).then(function (d) {
         X.attBusy = false;
-        X.attNote = off ? (d.review_kept && d.review_kept.when ? T('Illinois Design Expo|Sign-up › Review kept', 'Your sign-up is cancelled, but your portfolio review at') + ' ' + d.review_kept.when + ' ' + T('Illinois Design Expo|Sign-up › Review kept, end', 'is still booked. Please write to Industry Relations to cancel it.') : T('Illinois Design Expo|Sign-up › Cancelled', 'Your sign-up is cancelled.'))
+        X.attNote = off ? (d.review_kept && d.review_kept.when ? T('Illinois Design Expo|Sign-up › Review kept', 'Your sign-up is cancelled, but your portfolio review at') + ' ' + esc(d.review_kept.when) + ' ' + T('Illinois Design Expo|Sign-up › Review kept, end', 'is still booked. Please write to Industry Relations to cancel it.') : T('Illinois Design Expo|Sign-up › Cancelled', 'Your sign-up is cancelled.'))
           : T('Illinois Design Expo|Sign-up › Done', 'You’re signed up. We emailed you the details.');
         X.me = null; X.again = true; loadMe(); drawAll();
       }).catch(function (er) { X.attBusy = false; X.attErr = er.message || 'Please try again.'; drawAll(); });

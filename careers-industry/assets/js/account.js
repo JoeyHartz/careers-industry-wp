@@ -1000,7 +1000,13 @@
   }
   /* ?student=<id>#students (the Expo's Attending students link here): that student's profile opens once. */
   var DEEP_DONE = false;
-  function openDeep() { var sid = +(QS.get('student') || 0); if (DEEP_DONE || !sid || DIR.err) return; DEEP_DONE = true; openStudent(sid); }
+  function openDeep() {
+    var sid = +(QS.get('student') || 0);
+    if (DEEP_DONE || !sid || DIR.err) return;
+    DEEP_DONE = true; openStudent(sid);
+    // a reload doesn't open it again (and log another view)
+    try { var u = new URL(location.href); u.searchParams.delete('student'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) { /* kept */ }
+  }
   function openStudent(id) {
     openModal('<p class="muted">Loading…</p>');
     api('directory/' + id).then(function (s) {
