@@ -107,9 +107,10 @@ function ci_conv_expo_landing( $w, $from, $out ) {
 			$top[] = $feat[ $id ]; // no banner to hold it: under the page heading
 		}
 	}
-	// "For students" and "For partners": once for their people, once for signed-out visitors (a sign-in in place of the forms)
+	// "For students" and "For partners": once for their people, once for signed-out visitors (a sign-in in place of the forms).
+	// Table registration is placed once, after both: in each group, a partner would get two live forms (Show to only hides).
 	$students = array_filter( [ $s( 'expo.students' ) ] );
-	$partners = array_filter( [ $s( 'expo.employers' ), ci_expo_feature_split( $w, 'Packages', $f( 'expo.packages' ) ), ci_expo_feature_split( $w, 'Table registration', $f( 'expo.register' ) ) ] );
+	$partners = array_filter( [ $s( 'expo.employers' ), ci_expo_feature_split( $w, 'Packages', $f( 'expo.packages' ) ) ] );
 	$landing  = array_merge(
 		[ $s( 'expo.head' ) ],
 		$top,
@@ -127,6 +128,8 @@ function ci_conv_expo_landing( $w, $from, $out ) {
 			ci_expo_feature_split( $w, 'Sign-up', $f( 'expo.signup' ) ),
 			ci_b_show_to( 'partners', $partners ),
 			ci_b_show_to( 'signed-out', $partners ),
+			// for everyone: the form for partners who may register, a sign-in for signed-out visitors, nothing for others
+			ci_expo_feature_split( $w, 'Table registration', $f( 'expo.register' ) ),
 			// attending students: drawn only for those allowed to see them (confirmed Exhibitors, attending faculty and alumni, staff)
 			ci_expo_feature_split( $w, 'Attending students', $f( 'expo.attendees' ) ),
 			ci_expo_recap(),

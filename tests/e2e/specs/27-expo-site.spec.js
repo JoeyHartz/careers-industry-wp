@@ -405,13 +405,13 @@ test.describe('status, sign-up, attending students, menu and Representative feat
     const f = (id) => '<!-- wp:ci/section {"s":"expo.' + id + '","c":true} /-->';
     const order = ['wp:ci/breadcrumbs', 'is-style-photo-hero', f('when'), f('status'), f('my'), f('rep'), f('menu'), 'How it <i>runs</i>', f('exhibitors'),
       '"ciShowTo":"students"', 'Come <i>ready</i>', '"ciShowTo":"signed-out"', 'Come <i>ready</i>', f('signup'),
-      '"ciShowTo":"partners"', 'Meet Illinois <i>designers</i>', f('packages'), f('register'), '"ciShowTo":"signed-out"', f('packages'), f('register'),
+      '"ciShowTo":"partners"', 'Meet Illinois <i>designers</i>', f('packages'), '"ciShowTo":"signed-out"', f('packages'), f('register'),
       f('attendees'), 'is-style-mosaic', 'is-style-faq', 'Save the <i>season</i>'];
     let at = -1;
     for (const m of order) { const n = c.indexOf(m, at + 1); expect(n, m + ' after ' + at).toBeGreaterThan(at); at = n; }
     expect(c.split('"ciShowTo":"signed-out"').length - 1).toBe(2);
-    // the sign-up and the attending students once each, for everyone: each draws only for those it's for
-    for (const id of ['rep', 'signup', 'attendees', 'when', 'status', 'my']) expect(c.split(f(id)).length - 1, id).toBe(1);
+    // the sign-up, the table registration and the attending students once each, for everyone: each draws only for those it's for
+    for (const id of ['rep', 'signup', 'register', 'attendees', 'when', 'status', 'my']) expect(c.split(f(id)).length - 1, id).toBe(1);
     expect(c).not.toContain('"ciShowTo":"exhibitors"');
   });
 
@@ -498,6 +498,25 @@ test.describe('status, sign-up, attending students, menu and Representative feat
         else await expect(around(x), who).toBeHidden();
         await x.context().close();
       }
+      // a partner who may register gets one registration form (not one in each "Show to" copy), one with a registration
+      // one summary; a student gets none
+      const reg = await signedIn(browser, 'employer5');
+      await reg.goto('/events/illinois-design-expo/');
+      await expect(reg.locator('#expo-reg-form')).toHaveCount(1);
+      await expect(reg.locator('#expo-reg-form')).toBeVisible();
+      await expect(reg.locator('.expo-reg-box')).toHaveCount(1);
+      await reg.context().close();
+      const pend = await signedIn(browser, 'employer4');
+      await pend.goto('/events/illinois-design-expo/');
+      await expect(pend.locator('.expo-reg-box .expo-reg')).toHaveCount(1);
+      await expect(pend.locator('.expo-reg-box .expo-reg')).toBeVisible();
+      await pend.context().close();
+      const st2 = await signedIn(browser, 'student');
+      await st2.goto('/events/illinois-design-expo/');
+      await expect(sec(st2, 'status').first().locator('.expo-line')).toBeVisible();
+      await expect(st2.locator('#expo-reg-form')).toHaveCount(0);
+      await expect(st2.getByRole('heading', { name: 'Register a table' })).toBeHidden();
+      await st2.context().close();
     } finally {
       await ctx.close();
       await convert('Restore');

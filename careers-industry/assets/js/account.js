@@ -245,10 +245,11 @@
   function stat(v, label, sub, href) { return '<a class="ac-stat" href="' + href + '"><span class="v tabnum">' + v + '</span><b>' + esc(label) + '</b>' + (sub ? '<span class="small">' + esc(sub) + '</span>' : '') + '</a>'; }
 
   /* My Expo next to the other sign-ups (spec 38): a card linking to the My Expo page, once GET /expo/me says the person
-     takes part in the current Expo. Asked once per page load; nothing is shown while it's on its way or if it fails. */
+     takes part in the current Expo, until the Expo ends. Asked once per page load; nothing shows while it's on its way or if it fails. */
+  function expoOver() { var x = CI.expo; return !x || (x.end && Date.now() / 1000 > x.end); }
   var MYX = null, MYX_LOADING = false;
   function loadMyExpo() {
-    if (MYX || MYX_LOADING || !CI.expo || !ROUTES['expo-my']) return;
+    if (MYX || MYX_LOADING || expoOver() || !ROUTES['expo-my']) return;
     MYX_LOADING = true;
     api('expo/me').then(function (d) { MYX = d || {}; }).catch(function () { MYX = {}; }).then(function () {
       MYX_LOADING = false;
@@ -257,7 +258,7 @@
   }
   function myExpoCard() {
     loadMyExpo();
-    if (!MYX || !MYX.taking_part) return '';
+    if (!MYX || !MYX.taking_part || expoOver()) return '';
     var x = CI.expo || {};
     return '<div id="ac-myexpo">' + sec('My <i>Expo</i>', 'Your day at ' + esc(x.title || 'the Illinois Design Expo') + ', in time order: what you chose from the Program, your Workshop Places, and anything you present or review.',
       '<p style="margin:0"><a class="btn solid" href="' + esc(ROUTES['expo-my']) + '">Open My Expo ' + ARR + '</a></p>') + '</div>';

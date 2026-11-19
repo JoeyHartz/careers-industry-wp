@@ -394,7 +394,7 @@ check( 'pitch clean errors', isset( $e['format'], $e['title'], $e['length'] ) &&
 - [ ] **Step 1: Write the failing e2e tests:**
   - Staff create a Panel and invite the Representative of an Exhibitor without an account (employer2's registration confirmed) and `faculty2` (attending).
   - The invitation mail arrives with both links.
-  - Following the decline link with `do=accept` gets 403, and a changed `s` gets 403.
+  - Following the decline link with `do=accept` gets 403, and a changed `sig` gets 403.
   - Accepting through POST makes the person shown in `GET /expo` (public).
   - A second answer gets 409.
   - The reminder: age the invitation 6 days (ci-e2e route `expo-invite-age`), run `cic_expo_daily` (runCron) and expect exactly one reminder. Running it again sends none.

@@ -331,10 +331,13 @@ function ci_expo_menu_v2() {
 	if ( ! $menu || ! wp_get_nav_menu_object( $menu ) ) {
 		return;
 	}
-	$have   = array_map( fn( $i ) => (int) $i->object_id, (array) wp_get_nav_menu_items( $menu, [ 'post_status' => 'any' ] ) );
+	// an item for the page, or a custom link to its address, is already there
+	$items  = (array) wp_get_nav_menu_items( $menu, [ 'post_status' => 'any' ] );
+	$have   = array_map( fn( $i ) => 'custom' === $i->type ? '' : (int) $i->object_id, $items );
+	$urls   = array_map( fn( $i ) => 'custom' === $i->type ? untrailingslashit( strtok( (string) $i->url, '?#' ) ) : '', $items );
 	$labels = array_column( CI_EXPO_MENU, 1, 0 );
 	foreach ( CI_EXPO_MENU_V2 as $v ) {
-		if ( ! in_array( (int) $ids[ $v ], $have, true ) ) {
+		if ( ! in_array( (int) $ids[ $v ], $have, true ) && ! in_array( untrailingslashit( (string) get_permalink( (int) $ids[ $v ] ) ), $urls, true ) ) {
 			ci_menu_add_page_item( $menu, $v, $labels[ $v ] );
 		}
 	}

@@ -222,18 +222,6 @@
 <div class="wp-block-column"><!-- wp:ci/section {"s":"expo.packages","c":true} /--></div>
 <!-- /wp:column --></div>
 <!-- /wp:columns --></div>
-<!-- /wp:group --><!-- wp:group {"align":"wide","className":"is-style-section"} -->
-<div class="wp-block-group alignwide is-style-section"><!-- wp:columns {"align":"wide","className":"is-style-split"} -->
-<div class="wp-block-columns alignwide is-style-split"><!-- wp:column -->
-<div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
-<p class="is-style-eyebrow">Partners</p>
-<!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
-<h2 class="wp-block-heading is-style-aside">Register a <i>table</i></h2>
-<!-- /wp:heading --></div>
-<!-- /wp:column --><!-- wp:column -->
-<div class="wp-block-column"><!-- wp:ci/section {"s":"expo.register","c":true} /--></div>
-<!-- /wp:column --></div>
-<!-- /wp:columns --></div>
 <!-- /wp:group --></div>
 <!-- /wp:group -->
 
@@ -272,7 +260,10 @@
 <div class="wp-block-column"><!-- wp:ci/section {"s":"expo.packages","c":true} /--></div>
 <!-- /wp:column --></div>
 <!-- /wp:columns --></div>
-<!-- /wp:group --><!-- wp:group {"align":"wide","className":"is-style-section"} -->
+<!-- /wp:group --></div>
+<!-- /wp:group -->
+
+<!-- wp:group {"align":"wide","className":"is-style-section"} -->
 <div class="wp-block-group alignwide is-style-section"><!-- wp:columns {"align":"wide","className":"is-style-split"} -->
 <div class="wp-block-columns alignwide is-style-split"><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
@@ -284,7 +275,6 @@
 <div class="wp-block-column"><!-- wp:ci/section {"s":"expo.register","c":true} /--></div>
 <!-- /wp:column --></div>
 <!-- /wp:columns --></div>
-<!-- /wp:group --></div>
 <!-- /wp:group -->
 
 <!-- wp:group {"align":"wide","className":"is-style-section"} -->
