@@ -92,7 +92,8 @@ test('signed out: only "Everyone" and "Signed out" show, and the hidden groups a
 test('a student sees "Everyone" and "Students"', async ({ browser }) => {
   const page = await signedIn(browser, 'student');
   const calls = [];
-  page.on('request', (q) => { if (q.url().includes('/ci/v1/expo/me')) calls.push(q.url()); });
+  // this page's requests only (signing in lands on Your Account, whose My Expo card asks too)
+  page.on('request', (q) => { if (q.url().includes('/ci/v1/expo/me') && q.frame().url().startsWith(PAGE.link)) calls.push(q.url()); });
   expect(await shown(page)).toEqual(['', 'students']);
   // a student can be an Expo Attendee, so the "Expo Attendees" group asks GET /expo/me once
   expect(calls.length).toBe(1);
@@ -197,7 +198,7 @@ test.describe('status, sign-up, attending students, menu and Representative feat
   const FEATURES = ['menu', 'status', 'signup', 'attendees', 'rep'];
   const sec = (page, id) => page.locator('[data-ci-sec="expo.' + id + '"]');
   let admin, hdr, pg;
-  const MENU = ['Overview', 'Exhibitors', 'For partners', 'For students'];
+  const MENU = ['Overview', 'Exhibitors', 'Program', 'For partners', 'For students', 'My Expo'];
 
   test.beforeAll(async ({ browser, request }) => {
     await request.delete(E2E + 'limits');
@@ -258,7 +259,7 @@ test.describe('status, sign-up, attending students, menu and Representative feat
     await expect(page.locator('[data-action="expo-attend"]')).toHaveCount(0);
     await expect(page.locator('.expo-at-box, .expo-att')).toHaveCount(0);
     await expect(page.locator('.expo-rp-box')).toHaveCount(0); // no Representative's link
-    await expect(sec(page, 'menu').locator('a.chip')).toHaveCount(4); // the Expo menu, with no page of it marked (this page isn't in it)
+    await expect(sec(page, 'menu').locator('a.chip')).toHaveCount(6); // the Expo menu, with no page of it marked (this page isn't in it)
     await expect(sec(page, 'menu').locator('a[aria-current]')).toHaveCount(0);
     expect(calls).toEqual([]);
     const html = await (await request.get(pg.link)).text();
@@ -375,7 +376,7 @@ test.describe('status, sign-up, attending students, menu and Representative feat
 
   test('the Expo menu: the Expo menu (Appearance › Menus) as chips, the current page marked', async ({ page }) => {
     const errs = watchErrors(page);
-    for (const [path, cur] of [['/events/illinois-design-expo/exhibitors/', 'Exhibitors'], ['/events/illinois-design-expo/for-partners/', 'For partners'], ['/events/illinois-design-expo/for-students/', 'For students']]) {
+    for (const [path, cur] of [['/events/illinois-design-expo/exhibitors/', 'Exhibitors'], ['/events/illinois-design-expo/program/', 'Program'], ['/events/illinois-design-expo/for-partners/', 'For partners'], ['/events/illinois-design-expo/for-students/', 'For students']]) {
       await page.goto(path);
       const nav = sec(page, 'menu').locator('nav.expo-menu');
       await expect(nav.locator('a.chip'), path).toHaveText(MENU);
@@ -402,7 +403,7 @@ test.describe('status, sign-up, attending students, menu and Representative feat
     expect(r.converted).toEqual(expect.arrayContaining(['expo.head', 'expo.banner', 'expo.day', 'expo.students', 'expo.employers', 'expo.posted']));
     const c = r.content;
     const f = (id) => '<!-- wp:ci/section {"s":"expo.' + id + '","c":true} /-->';
-    const order = ['wp:ci/breadcrumbs', 'is-style-photo-hero', f('when'), f('status'), f('rep'), f('menu'), 'How it <i>runs</i>', f('exhibitors'),
+    const order = ['wp:ci/breadcrumbs', 'is-style-photo-hero', f('when'), f('status'), f('my'), f('rep'), f('menu'), 'How it <i>runs</i>', f('exhibitors'),
       '"ciShowTo":"students"', 'Come <i>ready</i>', '"ciShowTo":"signed-out"', 'Come <i>ready</i>', f('signup'),
       '"ciShowTo":"partners"', 'Meet Illinois <i>designers</i>', f('packages'), f('register'), '"ciShowTo":"signed-out"', f('packages'), f('register'),
       f('attendees'), 'is-style-mosaic', 'is-style-faq', 'Save the <i>season</i>'];
@@ -410,7 +411,7 @@ test.describe('status, sign-up, attending students, menu and Representative feat
     for (const m of order) { const n = c.indexOf(m, at + 1); expect(n, m + ' after ' + at).toBeGreaterThan(at); at = n; }
     expect(c.split('"ciShowTo":"signed-out"').length - 1).toBe(2);
     // the sign-up and the attending students once each, for everyone: each draws only for those it's for
-    for (const id of ['rep', 'signup', 'attendees', 'when', 'status']) expect(c.split(f(id)).length - 1, id).toBe(1);
+    for (const id of ['rep', 'signup', 'attendees', 'when', 'status', 'my']) expect(c.split(f(id)).length - 1, id).toBe(1);
     expect(c).not.toContain('"ciShowTo":"exhibitors"');
   });
 
@@ -504,13 +505,15 @@ test.describe('status, sign-up, attending students, menu and Representative feat
   });
 });
 
-// Exhibitors, For partners and For students: block pages under the Expo, made by the theme with core blocks and features
+// Exhibitors, Program, For partners, For students and My Expo: block pages under the Expo, made by the theme with core blocks and features
 // only, so Appearance › Convert pages never lists them.
 test.describe('the Expo pages', () => {
   const PAGES = [
     ['expo-exhibitors', '/events/illinois-design-expo/exhibitors/', 'Exhibitors', ['menu', 'exhibitors'], ['partners']],
     ['expo-partners', '/events/illinois-design-expo/for-partners/', 'For partners', ['menu', 'packages', 'register'], ['partners', 'signed-out']],
     ['expo-students', '/events/illinois-design-expo/for-students/', 'For students', ['menu', 'signup'], []],
+    ['expo-program', '/events/illinois-design-expo/program/', 'Program', ['menu', 'program', 'pitch'], []],
+    ['expo-my', '/events/illinois-design-expo/my-expo/', 'My Expo', ['menu', 'my', 'panel'], []],
   ];
   const sec = (page, id) => page.locator('[data-ci-sec="expo.' + id + '"]');
   let admin, hdr;

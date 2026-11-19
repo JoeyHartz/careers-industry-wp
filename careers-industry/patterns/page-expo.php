@@ -3,7 +3,7 @@
  * Title: Illinois Design Expo
  * Slug: careers-industry/page-expo
  * Categories: careers-industry-pages
- * Description: The Expo landing page: a photo hero with the date and the viewer’s status, the Expo menu, the day, the Exhibitors, parts for students and partners, the sign-up, the attending students, a recap and questions.
+ * Description: The Expo landing page: a photo hero with the date and the viewer’s status, My Expo, the Expo menu, the day, the Exhibitors, parts for students and partners, the sign-up, the attending students, a recap and questions.
  * Keywords: page, expo, landing, template, photo
  * Viewport Width: 1360
  * Block Types: core/post-content
@@ -56,6 +56,20 @@
 <!-- /wp:group --></div>
 <!-- /wp:group --></div></div>
 <!-- /wp:cover -->
+
+<!-- wp:group {"align":"wide","className":"is-style-section"} -->
+<div class="wp-block-group alignwide is-style-section"><!-- wp:columns {"align":"wide","className":"is-style-split"} -->
+<div class="wp-block-columns alignwide is-style-split"><!-- wp:column -->
+<div class="wp-block-column"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
+<p class="is-style-eyebrow">My Expo</p>
+<!-- /wp:paragraph --><!-- wp:heading {"className":"is-style-aside"} -->
+<h2 class="wp-block-heading is-style-aside">Your <i>day</i></h2>
+<!-- /wp:heading --></div>
+<!-- /wp:column --><!-- wp:column -->
+<div class="wp-block-column"><!-- wp:ci/section {"s":"expo.my","c":true} /--></div>
+<!-- /wp:column --></div>
+<!-- /wp:columns --></div>
+<!-- /wp:group -->
 
 <!-- wp:ci/section {"s":"expo.rep","c":true} /-->
 

@@ -1467,6 +1467,53 @@ add_action(
 				},
 			]
 		);
+		// The Expo menu (the ci-expo location's menu): GET its items' labels in order and whether the 1.44.0 migration ran.
+		// POST ?do=reset takes the Program and My Expo out of it and forgets the migration (a menu made before them);
+		// ?do=remove&view=… removes that page's item, as an editor would; ?do=restore makes it again as a new site has it.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-menu',
+			[
+				'methods'             => 'GET, POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$menu  = (int) ( get_nav_menu_locations()['ci-expo'] ?? 0 );
+					$ids   = (array) get_option( 'ci_pages', [] );
+					$items = fn() => $menu ? (array) wp_get_nav_menu_items( $menu, [ 'post_status' => 'any' ] ) : [];
+					if ( ! $menu ) {
+						return new WP_Error( 'ci_e2e', 'No Expo menu.', [ 'status' => 404 ] );
+					}
+					$do = (string) $r['do'];
+					if ( 'reset' === $do || 'remove' === $do ) {
+						$drop = 'reset' === $do ? CI_EXPO_MENU_V2 : [ (string) $r['view'] ];
+						$drop = array_map( fn( $v ) => (int) ( $ids[ $v ] ?? -1 ), $drop );
+						foreach ( $items() as $i ) {
+							if ( in_array( (int) $i->object_id, $drop, true ) ) {
+								wp_delete_post( $i->ID, true );
+							}
+						}
+						if ( 'reset' === $do ) {
+							delete_option( 'ci_expo_menu_v2' );
+						}
+					} elseif ( 'restore' === $do ) {
+						foreach ( $items() as $i ) {
+							wp_delete_post( $i->ID, true );
+						}
+						foreach ( CI_EXPO_MENU as [ $v, $label ] ) {
+							ci_menu_add_page_item( $menu, $v, $label );
+						}
+						update_option( 'ci_expo_menu_v2', 1, false );
+					}
+					wp_cache_flush();
+					return new WP_REST_Response(
+						[
+							'labels' => array_map( fn( $i ) => $i->title, $items() ),
+							'v2'     => (bool) get_option( 'ci_expo_menu_v2' ),
+						]
+					);
+				},
+			]
+		);
 		// A published page "Expo features test" holding the four Expo features (created once, then kept up to date). Returns its link.
 		// DELETE removes it, so later specs that count pages (15-convert) don't see it.
 		register_rest_route(

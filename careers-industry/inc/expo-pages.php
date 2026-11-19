@@ -3,13 +3,14 @@
  * The Illinois Design Expo's pages (1.43.0).
  *
  *  - The landing page (view expo): what Appearance › Convert pages makes of it, in the order of spec 47: the Photo
- *    hero with the date and the viewer's status, the Representative's table, the Expo menu, how the day runs, the
+ *    hero with the date and the viewer's status, My Expo (drawn only for people taking part), the Representative's table, the Expo menu, how the day runs, the
  *    Exhibitors, a "For students" part, the sign-up, a "For partners" part (each part once for its people and once
  *    for signed-out visitors, with "Show to"), the attending students (drawn only for those allowed to see them), the
  *    recap, questions and "Stay posted".
- *  - Exhibitors, For partners and For students (views expo-exhibitors, expo-partners, expo-students): block pages from
- *    the start (ci_page_defs()' 'blocks'), so they're never offered on Appearance › Convert pages. Each starts with the
- *    page heading and the Expo menu. Their wording is a starting point for editors.
+ *  - Exhibitors, Program, For partners, For students and My Expo (views expo-exhibitors, expo-program, expo-partners,
+ *    expo-students, expo-my): block pages from the start (ci_page_defs()' 'blocks'), so they're never offered on
+ *    Appearance › Convert pages. Each starts with the page heading and the Expo menu. Their wording is a starting point
+ *    for editors.
  *
  * Built from core blocks and features only (the ci_b_* helpers, convert*.php).
  */
@@ -18,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /** The features the landing page places itself (any already on the page are put in their places). */
-const CI_EXPO_LANDING_FEATURES = [ 'expo.when', 'expo.status', 'expo.rep', 'expo.menu', 'expo.exhibitors', 'expo.signup', 'expo.packages', 'expo.register', 'expo.attendees' ];
+const CI_EXPO_LANDING_FEATURES = [ 'expo.when', 'expo.status', 'expo.my', 'expo.rep', 'expo.menu', 'expo.exhibitors', 'expo.signup', 'expo.packages', 'expo.register', 'expo.attendees' ];
 /** The landing page's own sections, converted (each is placed once, in the landing order). */
 const CI_EXPO_LANDING_SECTIONS = [ 'expo.head', 'expo.banner', 'expo.day', 'expo.students', 'expo.employers', 'expo.posted' ];
 
@@ -114,6 +115,8 @@ function ci_conv_expo_landing( $w, $from, $out ) {
 		$top,
 		[
 			$hero,
+			// My Expo first for people taking part (spec 38): on the landing it draws nothing for anyone else (expo-live.js)
+			ci_expo_feature_split( $w, 'My Expo', $f( 'expo.my' ) ),
 			$f( 'expo.rep' ),
 			ci_expo_menu_block( $f( 'expo.menu' ) ),
 			$s( 'expo.day' ),
@@ -174,6 +177,60 @@ function ci_page_blocks_for( $view ) {
 								ci_b_p( 'Want your studio or company on this list? Pick a Sponsorship Package and register your table. We’ll confirm it and be in touch.', 'lede' ),
 								ci_conv_btns( [ 'Register a table', ci_page_url( 'expo-partners' ), 'solid' ] ),
 							]
+						),
+					]
+				),
+			];
+			break;
+		case 'expo-program':
+			$b = [
+				ci_b_split(
+					'The Program',
+					'Learn something <em>new</em>',
+					[
+						ci_b_p( 'Alongside the tables, designers, alumni and faculty lead Workshops, give Talks and sit on Panels about their work and how they got there.', 'lede' ),
+						ci_b_list(
+							[
+								'<strong>Workshops</strong> Hands-on and small. Places are limited: if one is full, join its waitlist.',
+								'<strong>Talks</strong> Designers and alumni on their work and how they do it, with time for questions.',
+								'<strong>Panels</strong> A conversation between Panelists from studios, companies and the School.',
+							],
+							'rows'
+						),
+						ci_b_p( 'Signed up for the Expo? Add the ones you want, and you’ll see when and where each one happens on My Expo.' ),
+					]
+				),
+				ci_b_group( [ ci_b_feature( 'expo.program' ) ], '', 'wide' ),
+				// a Program Pitch, for partners and alumni: the feature draws only for people who may pitch now (or whose pitch
+				// staff sent back), and its heading hides with it. Not in "Show to" groups: two copies of the form would be drawn.
+				ci_b_split(
+					'Pitch',
+					'Pitch a <em>workshop or talk</em>',
+					[
+						ci_b_p( 'Have something to teach or a story to tell? Pitch a Workshop or a Talk for the Program, and Industry Relations will be in touch.', 'lede' ),
+						ci_b_feature( 'expo.pitch' ),
+					]
+				),
+			];
+			break;
+		case 'expo-my':
+			$b = [
+				ci_b_group( [ ci_b_feature( 'expo.my' ) ], '', 'wide' ),
+				// Panel invitations: drawn only for someone with one to answer (its heading hides with it)
+				ci_b_split( 'Panels', 'Your <em>invitations</em>', [ ci_b_feature( 'expo.panel' ) ] ),
+				ci_b_split(
+					'How it works',
+					'What’s on <em>My Expo</em>',
+					[
+						ci_b_p( 'My Expo is your own day at the Illinois Design Expo, in time order, for everyone taking part: students, faculty and alumni who signed up, Exhibitors and their Representatives, presenters, Panelists and Reviewers.', 'lede' ),
+						ci_b_list(
+							[
+								'<strong>The day itself</strong> Check-in, the career fair and lunch are on everyone’s day.',
+								'<strong>What you chose</strong> The Workshops, Talks and Panels you added from the <a href="' . esc_url( ci_page_url( 'expo-program' ) ) . '">Program</a>, with your Workshop Places and waitlist positions.',
+								'<strong>Your part</strong> Your table, your portfolio review, and anything you present or are a Panelist for.',
+								'<strong>Your calendar</strong> Add the whole day to your calendar in one file. If a time or a Space changes, we’ll email you.',
+							],
+							'rows'
 						),
 					]
 				),

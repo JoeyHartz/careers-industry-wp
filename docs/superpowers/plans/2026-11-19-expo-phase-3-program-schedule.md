@@ -381,12 +381,12 @@ check( 'pitch clean errors', isset( $e['format'], $e['title'], $e['length'] ) &&
 
 **Interfaces — produces:**
 - `cic_expo_panel_pool( int $expo_id ): array`. Returns people to invite: `[ key, name, email, user_id, pool, org ]`. They are the Representatives of confirmed Exhibitors, plus attending alumni and faculty.
-- `cic_expo_invite_link( array $person, string $action ): string`. It is `cic_expo_page_url()` plus `?panel=<id>&do=<accept|decline>&s=` plus `cic_sign( 'expo-panel|' . $do . '|' . $id . '|' . $invited )`.
+- `cic_expo_invite_link( array $person, string $action ): string`. It is `cic_expo_page_url()` plus `?panel=<id>&do=<accept|decline>&sig=` plus `cic_sign( 'expo-panel|' . $do . '|' . $id . '|' . $invited )`.
 - `cic_expo_invite_check( int $id, string $do, string $sig ): ?array`. It uses `cic_verify`. A bad signature is rate-limited (`cic_rate_ok( 'expo_panel_bad', 30, HOUR_IN_SECONDS )`).
 - `cic_expo_invite_answer( int $id, string $do, string $sig ): array|WP_Error`. It runs under the lock and uses `cic_expo_invite_next`. A second answer gets 409, together with the current answer. Staff are alerted with `expo_alert_panel_declined` on a decline.
 - **REST:**
   - `GET /expo/panel?panel=&do=&sig=` is public with a valid signature, `no-store`. It returns `{ item: { title, format }, expo: { title, start, end, venue }, name, status, do }`. It never changes anything.
-  - `POST /expo/panel` takes `{ panel, do, s }` and answers. Signed-in invitees can also answer from their account, through `GET /expo/my` (Task 6) and `POST /expo/panel/mine { id, do }`.
+  - `POST /expo/panel` takes `{ panel, do, sig }` and answers. Signed-in invitees can also answer from their account, through `GET /expo/my` (Task 6) and `POST /expo/panel/mine { id, do }`.
 - **Emails:** `expo_panel_invite` to the invitee, with Accept and Decline links, the item, and the Expo. `expo_panel_reminder` is the same plus "We haven't heard back."
 - **Cron:** `cic_expo_daily`, scheduled hourly-safe at 9:00 Chicago, the same way `cic_acct_daily` schedules. It sends one reminder per invitation that is still `invited` 5 days or more after `invited`, then sets `reminded`. Add it to `CIC_WIPE_CRON` and `cic_deactivate`.
 - **Theme:** `nocache_headers()` for `?panel=` on Expo pages, extending the reps hook scope check.

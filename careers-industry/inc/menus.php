@@ -264,6 +264,7 @@ add_action(
 	function () {
 		if ( current_user_can( 'edit_theme_options' ) ) {
 			ci_expo_menu_seed();
+			ci_expo_menu_v2();
 		}
 		if ( get_option( 'ci_menus_seeded' ) || ! current_user_can( 'edit_theme_options' ) || ! get_option( 'ci_pages' ) ) {
 			return;
@@ -274,7 +275,9 @@ add_action(
 );
 
 /** The Expo's pages, in the Expo menu's order: [ view, label ]. */
-const CI_EXPO_MENU = [ [ 'expo', 'Overview' ], [ 'expo-exhibitors', 'Exhibitors' ], [ 'expo-partners', 'For partners' ], [ 'expo-students', 'For students' ] ];
+const CI_EXPO_MENU = [ [ 'expo', 'Overview' ], [ 'expo-exhibitors', 'Exhibitors' ], [ 'expo-program', 'Program' ], [ 'expo-partners', 'For partners' ], [ 'expo-students', 'For students' ], [ 'expo-my', 'My Expo' ] ];
+/** The pages the Expo menu gained in 1.44.0 (ci_expo_menu_v2()). */
+const CI_EXPO_MENU_V2 = [ 'expo-program', 'expo-my' ];
 /**
  * The Expo menu (1.43.0), made once its pages exist (ci_create_pages(), and the dashboard): a menu named "Expo" in the
  * Illinois Design Expo menu location, unless that location already has one. Done once (option ci_expo_menu_seeded),
@@ -304,6 +307,37 @@ function ci_expo_menu_seed() {
 	}
 	$locs['ci-expo'] = (int) $m;
 	set_theme_mod( 'nav_menu_locations', $locs );
+}
+
+/**
+ * The Program and My Expo in an Expo menu made before them (1.44.0): once both pages are published, each one that isn't
+ * an item of the menu in the Illinois Design Expo menu location yet is added at its end. Done once (option
+ * ci_expo_menu_v2), so an item an editor removes doesn't come back. With no menu in the location there's nothing to do
+ * (a new site's menu, ci_expo_menu_seed(), has them). Only in the dashboard (admin_init, or ci_create_pages() there).
+ */
+function ci_expo_menu_v2() {
+	if ( get_option( 'ci_expo_menu_v2' ) || ! ( is_admin() || ( defined( 'WP_CLI' ) && WP_CLI ) ) ) {
+		return;
+	}
+	$ids = (array) get_option( 'ci_pages', [] );
+	foreach ( CI_EXPO_MENU_V2 as $v ) {
+		if ( empty( $ids[ $v ] ) || get_post_status( (int) $ids[ $v ] ) !== 'publish' ) {
+			return; // not yet: once the pages exist
+		}
+	}
+	update_option( 'ci_expo_menu_v2', 1, false );
+	$locs = get_nav_menu_locations();
+	$menu = (int) ( $locs['ci-expo'] ?? 0 );
+	if ( ! $menu || ! wp_get_nav_menu_object( $menu ) ) {
+		return;
+	}
+	$have   = array_map( fn( $i ) => (int) $i->object_id, (array) wp_get_nav_menu_items( $menu, [ 'post_status' => 'any' ] ) );
+	$labels = array_column( CI_EXPO_MENU, 1, 0 );
+	foreach ( CI_EXPO_MENU_V2 as $v ) {
+		if ( ! in_array( (int) $ids[ $v ], $have, true ) ) {
+			ci_menu_add_page_item( $menu, $v, $labels[ $v ] );
+		}
+	}
 }
 
 /**

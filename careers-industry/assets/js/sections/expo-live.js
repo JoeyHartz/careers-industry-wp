@@ -622,6 +622,8 @@
   function icsButton(action) {
     return '<button class="btn expo-ics" type="button" data-action="' + action + '"' + (ICS.busy ? ' disabled' : '') + '>' + T('Illinois Design Expo|My Expo › Calendar button', 'Add to calendar') + '</button>' + (ICS.err ? '<p class="err" role="alert">' + esc(ICS.err) + '</p>' : '');
   }
+  /* On the landing page My Expo comes first for people taking part (spec 38), and draws nothing for anyone else. */
+  function onLanding() { var u = (A.CI.routes || {}).expo; return !!u && samePage(location.href, u); }
   function myInner() {
     var e = expo();
     if (!e || A.CI.editor) return '';
@@ -632,11 +634,11 @@
       if (!REP.data) return '<p class="muted">' + T('Illinois Design Expo|My Expo › Loading', 'Loading…') + '</p>';
       return '<p class="expo-line">' + T('Illinois Design Expo|My Expo › Representative heading', 'Your day at') + ' ' + esc((REP.data.expo || {}).title) + '</p>' + dayList(REP.data.my, false) + acts(icsButton('expo-rep-ics'));
     }
-    if (!A.ME) return isPast(e) ? '' : line(T('Illinois Design Expo|My Expo › Signed out', 'Sign in to see your day at the Expo')) + acts(signinLink(T('Illinois Design Expo|My Expo › Sign in button', 'Sign in')));
+    if (!A.ME) return isPast(e) || onLanding() ? '' : line(T('Illinois Design Expo|My Expo › Signed out', 'Sign in to see your day at the Expo')) + acts(signinLink(T('Illinois Design Expo|My Expo › Sign in button', 'Sign in')));
     loadMe();
-    if (!X.me) return X.failed ? '<p class="err" role="alert">' + T('Illinois Design Expo|My Expo › Load failed', 'Your day couldn’t be loaded. Reload to try again.') + '</p>' : '';
+    if (!X.me) return X.failed && !onLanding() ? '<p class="err" role="alert">' + T('Illinois Design Expo|My Expo › Load failed', 'Your day couldn’t be loaded. Reload to try again.') + '</p>' : '';
     if (!X.me.taking_part) {
-      if (isPast(e)) return '';
+      if (isPast(e) || onLanding()) return '';
       var go = '';
       if (X.me.attend === '') go = attendButton();
       else if (X.me.can === '') {

@@ -244,12 +244,31 @@
   function empty(t, d, btn) { return '<div class="ac-empty"><b>' + t + '</b>' + (d ? '<p style="margin:0">' + d + '</p>' : '') + (btn ? '<div style="margin-top:12px">' + btn + '</div>' : '') + '</div>'; }
   function stat(v, label, sub, href) { return '<a class="ac-stat" href="' + href + '"><span class="v tabnum">' + v + '</span><b>' + esc(label) + '</b>' + (sub ? '<span class="small">' + esc(sub) + '</span>' : '') + '</a>'; }
 
+  /* My Expo next to the other sign-ups (spec 38): a card linking to the My Expo page, once GET /expo/me says the person
+     takes part in the current Expo. Asked once per page load; nothing is shown while it's on its way or if it fails. */
+  var MYX = null, MYX_LOADING = false;
+  function loadMyExpo() {
+    if (MYX || MYX_LOADING || !CI.expo || !ROUTES['expo-my']) return;
+    MYX_LOADING = true;
+    api('expo/me').then(function (d) { MYX = d || {}; }).catch(function () { MYX = {}; }).then(function () {
+      MYX_LOADING = false;
+      if (MYX.taking_part && TAB === 'overview' && $('#ac-body')) renderTab();
+    });
+  }
+  function myExpoCard() {
+    loadMyExpo();
+    if (!MYX || !MYX.taking_part) return '';
+    var x = CI.expo || {};
+    return '<div id="ac-myexpo">' + sec('My <i>Expo</i>', 'Your day at ' + esc(x.title || 'the Illinois Design Expo') + ', in time order: what you chose from the Program, your Workshop Places, and anything you present or review.',
+      '<p style="margin:0"><a class="btn solid" href="' + esc(ROUTES['expo-my']) + '">Open My Expo ' + ARR + '</a></p>') + '</div>';
+  }
+
   function overviewTab() {
     var u = D.user, k = u.kind;
     var up = D.signups.filter(function (s) { return !s.past; });
     var adv = D.advising.filter(function (a) { return a.start * 1000 > Date.now() && (a.status === 'pending' || a.status === 'confirmed'); });
     if (k === 'faculty') {
-      return '<div class="ac-stats">' + stat(up.length, 'Event sign-ups', '', '#events') + '</div>' +
+      return '<div class="ac-stats">' + stat(up.length, 'Event sign-ups', '', '#events') + '</div>' + myExpoCard() +
         sec('Coming <i>next</i>', 'Faculty tools for submitting jobs and events, inviting partners and seeing shared student profiles arrive in the next update.', '<p style="margin:0"><a class="btn" href="' + esc(ROUTES.events || '#') + '">Browse events ' + ARR + '</a></p>');
     }
     var p = D.profile, files = D.files || {};
@@ -266,7 +285,7 @@
     var done = steps.filter(function (s) { return s[0]; }).length;
     var progs = u.major === 'id' ? ['Industrial Design', 'ID + GD'] : u.major === 'gd' ? ['Graphic Design', 'ID + GD', 'UI/UX & Digital Product'] : null;
     var rec = (JOBS || []).filter(function (j) { return (!progs || progs.indexOf(j.program) > -1) && D.saved.indexOf(j.key) < 0; }).sort(function (a, b) { return (b.found || 0) - (a.found || 0); }).slice(0, 3);
-    return '<div class="ac-stats">' + stat(JOBS_LOADED && JOBS && JOBS.length ? D.saved.filter(jobByKey).length : D.saved.length, 'Saved jobs', '', '#saved') + stat(active.length, 'Active applications', ints ? ints + ' interviewing' : '', '#apps') + stat(up.length, 'Event sign-ups', '', '#events') + stat(adv.length, 'Advising', adv.length ? 'upcoming' : 'none booked', '#advising') + '</div>' +
+    return '<div class="ac-stats">' + stat(JOBS_LOADED && JOBS && JOBS.length ? D.saved.filter(jobByKey).length : D.saved.length, 'Saved jobs', '', '#saved') + stat(active.length, 'Active applications', ints ? ints + ' interviewing' : '', '#apps') + stat(up.length, 'Event sign-ups', '', '#events') + stat(adv.length, 'Advising', adv.length ? 'upcoming' : 'none booked', '#advising') + '</div>' + myExpoCard() +
       '<div class="ac-two">' + (steps.length ? sec('Next <i>steps</i>', done + ' of ' + steps.length + ' done.', '<ol class="ac-steps">' + steps.map(function (s, i) { return '<li class="' + (s[0] ? 'is-done' : '') + '"><span><span class="ac-dot">' + (s[0] ? '✓' : i + 1) + '</span>' + esc(s[1]) + '</span>' + (s[0] ? '' : s[2]) + '</li>'; }).join('') + '</ol>') : sec('Administrator <i>tools</i>', 'Approve accounts, see sign-ups and check people in from the WordPress dashboard.', '<p style="margin:0;display:flex;flex-wrap:wrap;gap:10px"><a class="btn solid" href="' + esc(ACCT.admin) + '">Accounts ' + ARR + '</a><a class="btn" href="' + esc(String(ACCT.admin || '').replace('cic-accounts', 'cic-signups')) + '">Event sign-ups</a></p>')) +
       sec('New <i>roles</i>', progs ? 'Recent roles for ' + esc(u.majorLabel) + ' students that you haven’t saved.' : 'Recent roles you haven’t saved.', !JOBS_LOADED ? '<p class="muted">Loading roles…</p>' : rec.length ? '<div class="ac-list">' + rec.map(function (j) { return jobRow(j, true); }).join('') + '</div><p style="margin:16px 0 0"><a class="link" href="' + esc(ROUTES.jobs || '#') + '">All open roles ' + ARR + '</a></p>' : empty('Nothing new right now.', 'Check the job board for everything that’s open.', '<a class="btn" href="' + esc(ROUTES.jobs || '#') + '">Open roles</a>')) + '</div>';
   }
@@ -965,7 +984,7 @@
         '<form class="ac-form ax-tight" id="ax-emp" novalidate><div class="form-grid">' + field('emp-company', 'Company', { req: 1, value: u.company }) + field('emp-title', 'Your job title', { req: 1, value: u.title }) + '</div>' + field('emp-email', 'Work email', { req: 1, type: 'email', ph: 'you@company.com' }) + '<button class="btn" type="submit">Ask to be an Employer Partner</button></form>');
     }
     setTimeout(dirCount, 0);
-    return '<div class="ac-stats">' + stats + '</div><div class="ac-two">' + sec('Next <i>steps</i>', done + ' of ' + steps.length + ' done.', '<ol class="ac-steps">' + steps.map(function (s, i) { return '<li class="' + (s[0] ? 'is-done' : '') + '"><span><span class="ac-dot">' + (s[0] ? '✓' : i + 1) + '</span>' + esc(s[1]) + '</span>' + (s[0] ? '' : s[2]) + '</li>'; }).join('') + '</ol>') +
+    return '<div class="ac-stats">' + stats + '</div>' + myExpoCard() + '<div class="ac-two">' + sec('Next <i>steps</i>', done + ' of ' + steps.length + ' done.', '<ol class="ac-steps">' + steps.map(function (s, i) { return '<li class="' + (s[0] ? 'is-done' : '') + '"><span><span class="ac-dot">' + (s[0] ? '✓' : i + 1) + '</span>' + esc(s[1]) + '</span>' + (s[0] ? '' : s[2]) + '</li>'; }).join('') + '</ol>') +
       (emp || sec('What’s <i>new</i>', '', '<p class="muted" style="margin:0 0 12px">See what’s coming up and who’s hiring.</p><p style="display:flex;gap:10px;flex-wrap:wrap;margin:0"><a class="btn" href="' + esc(ROUTES.events || '#') + '">Events ' + ARR + '</a><a class="btn" href="' + esc(ROUTES.jobs || '#') + '">Job board ' + ARR + '</a></p>')) + '</div>';
   }
 

@@ -333,9 +333,10 @@ check( 'motion styles are registered and brought to life (1.32.0)', strpos( (str
 lift( "$theme/pages.php", 'ci_page_defs' );
 lift( "$theme/pages.php", 'ci_page_path' );
 check( 'page path: a grandchild', ci_page_path( 'expo-exhibitors', ci_page_defs() ) === 'events/illinois-design-expo/exhibitors' );
+check( 'page path: the Program and My Expo (1.44.0)', ci_page_path( 'expo-program', ci_page_defs() ) === 'events/illinois-design-expo/program' && ci_page_path( 'expo-my', ci_page_defs() ) === 'events/illinois-design-expo/my-expo' );
 check( 'page path: a child and a top-level page', ci_page_path( 'expo', ci_page_defs() ) === 'events/illinois-design-expo' && ci_page_path( 'jobs', ci_page_defs() ) === 'jobs' );
 check( 'page path: an unknown view, and a loop, end', ci_page_path( 'nope', ci_page_defs() ) === '' && ci_page_path( 'a', [ 'a' => [ 'A', '', 'a', 'b' ], 'b' => [ 'B', '', 'b', 'a' ] ] ) === 'b/a' );
-check( 'the three Expo pages are block pages under the Expo', ! array_diff( [ 'expo-exhibitors', 'expo-partners', 'expo-students' ], array_keys( array_filter( ci_page_defs(), fn( $d ) => ( $d[3] ?? '' ) === 'expo' && ( $d[4] ?? '' ) === 'blocks' ) ) ) );
+check( 'the five Expo pages are block pages under the Expo', ! array_diff( [ 'expo-exhibitors', 'expo-program', 'expo-partners', 'expo-students', 'expo-my' ], array_keys( array_filter( ci_page_defs(), fn( $d ) => ( $d[3] ?? '' ) === 'expo' && ( $d[4] ?? '' ) === 'blocks' ) ) ) );
 check( 'new pages are saved slashed (guide steps keep their \\u003c)', strpos( (string) file_get_contents( "$theme/pages.php" ), "'post_content' => wp_slash(" ) !== false );
 
 /* Personal data: every exporter group can also be erased (each group is [ label, export, erase ]). */

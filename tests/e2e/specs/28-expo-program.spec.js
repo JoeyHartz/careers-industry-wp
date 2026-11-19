@@ -622,7 +622,7 @@ test('after the Pitches close date, a pitch is closed; the date follows the form
 const PANEL = 'Careers in design';
 const INVITE = 'Illinois Design Expo: will you be a Panelist on ' + PANEL + '?';
 const REMINDER = 'Illinois Design Expo: a reminder about the Panel ' + PANEL;
-/** A link's query as an object: { panel, do, s }. */
+/** A link's query as an object: { panel, do, sig }. */
 const params = (url) => Object.fromEntries(new URL(url).searchParams);
 const look = (request, q) => request.get(REST + 'expo/panel?' + new URLSearchParams(q));
 const answer = (request, q) => request.post(REST + 'expo/panel', { data: q });

@@ -35,8 +35,12 @@ function ci_page_defs() {
 		'expo'            => [ 'Illinois Design Expo', 'Our Chicago employer fair and networking event for Industrial Design and Graphic Design students: a fair by day, portfolio reviews throughout, and a reception by evening.', 'illinois-design-expo', 'events' ],
 		// the Expo's own pages (1.43.0): block pages from the start, kept from year to year
 		'expo-exhibitors' => [ 'Exhibitors', 'The studios, companies and organizations with a table at this year’s Illinois Design Expo, and what each is looking for.', 'exhibitors', 'expo', 'blocks' ],
+		// the Program (1.44.0)
+		'expo-program'    => [ 'Program', 'Workshops, Talks and Panels at this year’s Illinois Design Expo, led by designers, alumni and faculty. Add the ones you want to My Expo.', 'program', 'expo', 'blocks' ],
 		'expo-partners'   => [ 'For partners', 'Meet Illinois designers in Chicago: pick a Sponsorship Package, register your table and tell us who’s coming.', 'for-partners', 'expo', 'blocks' ],
 		'expo-students'   => [ 'For students', 'Sign up for the Illinois Design Expo, get your resume and portfolio ready, and book a portfolio review on the day.', 'for-students', 'expo', 'blocks' ],
+		// My Expo (1.44.0): one person's day
+		'expo-my'         => [ 'My Expo', 'Your day at the Illinois Design Expo in one place: what you chose from the Program, what you present, your table or portfolio review, and when each one happens.', 'my-expo', 'expo', 'blocks' ],
 	];
 }
 
@@ -130,6 +134,7 @@ function ci_create_pages() {
 	update_option( 'ci_pages', $ids );
 	if ( function_exists( 'ci_expo_menu_seed' ) ) {
 		ci_expo_menu_seed(); // the Expo menu, once its pages exist
+		ci_expo_menu_v2(); // and the Program and My Expo in a menu made before them (in the dashboard only)
 	}
 	if ( ! empty( $ids['home'] ) ) {
 		update_option( 'show_on_front', 'page' );

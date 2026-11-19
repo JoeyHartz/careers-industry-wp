@@ -593,3 +593,178 @@ test('a Representative’s link shows their day read-only and downloads it, the 
   expect(errs).toEqual([]);
   await page.context().close();
 });
+
+/* ---------- The Program and My Expo pages, the Expo menu, My Expo on the landing and in the account ---------- */
+
+const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+/** WCAG 2 A/AA problems in the page's main area, once it has drawn and scrolled through. */
+async function axe(page) {
+  await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 700) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } window.scrollTo(0, 0); });
+  await page.waitForTimeout(600);
+  await page.addScriptTag({ content: AXE });
+  return page.evaluate(async () => (await window.axe.run('main', { runOnly: ['wcag2a', 'wcag2aa'] })).violations
+    .map((x) => x.id + ': ' + x.nodes.slice(0, 3).map((n) => n.target.join(' ') + ' (' + ((n.any[0] || n.all[0] || {}).message || '').slice(0, 110) + ')').join('; ')));
+}
+const EXPO_PAGES = [
+  ['expo-program', '/events/illinois-design-expo/program/', 'Program', ['menu', 'program', 'pitch'], []],
+  ['expo-my', '/events/illinois-design-expo/my-expo/', 'My Expo', ['menu', 'my', 'panel'], []],
+];
+const MENU_ALL = ['Overview', 'Exhibitors', 'Program', 'For partners', 'For students', 'My Expo'];
+
+test('the Program and My Expo pages: under the Expo, published, with their heading and features; not on Convert pages', async ({ browser, request }) => {
+  const a = await as(browser, 'admin');
+  const hdr = { 'X-WP-Nonce': (await (await a.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+  const page = await (await browser.newContext()).newPage();
+  for (const [view, path, title, feats, show] of EXPO_PAGES) {
+    const id = (await (await request.get(E2E + 'page/' + view)).json()).id;
+    expect(id, view).toBeGreaterThan(0);
+    const p = await (await a.request.get('/wp-json/wp/v2/pages/' + id + '?context=edit', { headers: hdr })).json();
+    expect(p.status, view).toBe('publish');
+    expect(new URL(p.link).pathname, view).toBe(path);
+    expect(p.title.raw).toBe(title);
+    const c = p.content.raw;
+    expect(c.indexOf('"s":"expo.menu","c":true'), view + ': the menu under the heading').toBeGreaterThan(c.indexOf('wp:post-title'));
+    for (const f of feats) expect(c.split('<!-- wp:ci/section {"s":"expo.' + f + '","c":true} /-->').length - 1, view + ': ' + f).toBe(1);
+    expect(c).not.toMatch(/"s":"[a-z.-]+"(?!,"c":true)[,}]/); // no section that isn't a feature
+    for (const w of show) expect(c, view).toContain('"ciShowTo":"' + w + '"');
+    // signed out
+    const errs = watchErrors(page);
+    await page.goto(path);
+    await expect(page.locator('h1')).toHaveText(title);
+    expect((await page.locator('#view').innerText()).length, view).toBeGreaterThan(100);
+    for (const f of feats) await expect(sec(page, f), view + ': ' + f).toHaveCount(1);
+    if (feats.includes('pitch')) await expect(page.getByRole('heading', { name: 'Pitch a workshop or talk' }), 'signed out: no pitch').toBeHidden();
+    expect(errs).toEqual([]);
+  }
+  // the Program's items, without times; My Expo asks them to sign in
+  await page.goto('/events/illinois-design-expo/program/');
+  await expect(card(page, 'Design systems at scale')).toBeVisible();
+  await expect(sec(page, 'program').locator('.expo-item-when')).toHaveCount(0);
+  await page.goto('/events/illinois-design-expo/my-expo/');
+  await expect(sec(page, 'my').locator('.expo-line')).toHaveText('Sign in to see your day at the Expo');
+  await expect(page.getByRole('heading', { name: 'What’s on My Expo' })).toBeVisible();
+  await page.context().close();
+
+  // neither is listed on Appearance › Convert pages
+  await a.goto('/wp-admin/themes.php?page=ci-convert');
+  const names = await a.locator('.ci-convert tbody tr td:first-child strong').allTextContents();
+  expect(names).toContain('Illinois Design Expo');
+  for (const [, , title] of EXPO_PAGES) expect(names).not.toContain(title);
+});
+
+test('signed in: the Program page offers a pitch to a partner, not to faculty; My Expo shows the day', async ({ browser }) => {
+  const e = await as(browser, 'employer2');
+  await e.goto('/events/illinois-design-expo/program/');
+  await expect(e.locator('#expo-pitch-form')).toHaveCount(1);
+  await expect(e.getByRole('heading', { name: 'Pitch a workshop or talk' })).toBeVisible();
+  const s = await as(browser, 'faculty2'); // a presenter and a Panelist
+  const errs = watchErrors(s);
+  await s.goto('/events/illinois-design-expo/program/');
+  await expect(card(s, 'Design systems at scale').locator('.expo-item-when')).toHaveText(at('11:00 AM – 11:45 AM · Room 101'));
+  await expect(s.locator('#expo-pitch-form')).toHaveCount(0);
+  await expect(s.getByRole('heading', { name: 'Pitch a workshop or talk' })).toBeHidden();
+  await s.goto('/events/illinois-design-expo/my-expo/');
+  await expect(dayRows(s).filter({ hasText: 'Teaching design' }).locator('.expo-mine')).toHaveText('Panelist');
+  await expect(sec(s, 'menu').locator('a.chip', { hasText: 'My Expo' })).toHaveAttribute('aria-current', 'page');
+  expect(errs).toEqual([]);
+});
+
+test('an Expo menu made before them gains Program and My Expo once, in the dashboard; an editor’s removal sticks', async ({ browser, request }) => {
+  const menu = async (q) => (await (q ? request.post(E2E + 'expo-menu?' + q) : request.get(E2E + 'expo-menu'))).json();
+  try {
+    const before = await menu('do=reset');
+    expect(before.labels).toEqual(['Overview', 'Exhibitors', 'For partners', 'For students']);
+    expect(before.v2).toBe(false);
+    // the front of the site never runs it
+    await request.get('/events/illinois-design-expo/');
+    expect(await menu()).toEqual(before);
+    const a = await as(browser, 'admin');
+    for (let i = 0; i < 2; i++) await a.goto('/wp-admin/');
+    const after = await menu();
+    expect(after.labels).toEqual(['Overview', 'Exhibitors', 'For partners', 'For students', 'Program', 'My Expo']);
+    expect(after.v2).toBe(true);
+    // an editor removes My Expo: it doesn't come back
+    expect((await menu('do=remove&view=expo-my')).labels).not.toContain('My Expo');
+    await a.goto('/wp-admin/');
+    expect((await menu()).labels).toEqual(['Overview', 'Exhibitors', 'For partners', 'For students', 'Program']);
+  } finally {
+    expect((await menu('do=restore')).labels).toEqual(MENU_ALL);
+  }
+});
+
+test('the landing conversion puts My Expo right after the status; on the landing it draws only for people taking part', async ({ browser, request }) => {
+  const c = (await (await request.get(E2E + 'convert/expo')).json()).content;
+  const f = (id) => c.indexOf('<!-- wp:ci/section {"s":"expo.' + id + '","c":true} /-->');
+  expect(f('status')).toBeGreaterThan(-1);
+  expect(f('my')).toBeGreaterThan(f('status'));
+  expect(f('my')).toBeLessThan(f('rep'));
+  expect(c.indexOf('Your <i>day</i>')).toBeGreaterThan(f('status'));
+  expect(c.split('"s":"expo.my"').length - 1).toBe(1);
+  // the features page as if it were the landing page (CI.routes.expo)
+  const asLanding = async (page) => {
+    await page.route((u) => u.pathname === new URL(pg.link).pathname, async (r) => {
+      const res = await r.fetch();
+      await r.fulfill({ response: res, body: (await res.text()).replace(/("routes":\{[^}]*?"expo":")[^"]*(")/, '$1' + pg.link + '$2') });
+    });
+  };
+  const out = await (await browser.newContext()).newPage();
+  await asLanding(out);
+  const errs = watchErrors(out);
+  await out.goto(pg.link);
+  expect(await out.evaluate(() => window.CI.routes.expo)).toBe(pg.link);
+  await expect(sec(out, 'program').locator('.expo-item').first()).toBeVisible();
+  await expect(sec(out, 'my').locator('.expo-my-box')).toBeHidden();
+  await expect(sec(out, 'my').locator('.expo-line')).toHaveCount(0);
+  expect(errs).toEqual([]);
+  await out.context().close();
+  const r = await (await browser.newContext()).newPage();
+  await login(r, 'reviewer');
+  expect((await api(r, 'GET', 'expo/me')).body.taking_part).toBe(false);
+  await asLanding(r);
+  await r.goto(pg.link);
+  await expect(sec(r, 'program').locator('.expo-item').first()).toBeVisible();
+  await r.waitForLoadState('networkidle');
+  await expect(sec(r, 'my').locator('.expo-my-box')).toBeHidden();
+  await r.context().close();
+  const s = await (await browser.newContext()).newPage();
+  await login(s, 'faculty2');
+  await asLanding(s);
+  await s.goto(pg.link);
+  await expect(dayRows(s).filter({ hasText: 'Teaching design' })).toHaveCount(1);
+  await s.context().close();
+});
+
+test('the account shows a My Expo card to someone taking part, and not to anyone else', async ({ browser }) => {
+  for (const [who, shows] of [['faculty2', true], ['reviewer', false]]) {
+    const p = await (await browser.newContext()).newPage();
+    await login(p, who);
+    expect((await api(p, 'GET', 'expo/me')).body.taking_part, who).toBe(shows);
+    const errs = watchErrors(p);
+    const me = p.waitForResponse((x) => /\/ci\/v1\/expo\/me/.test(x.url()));
+    await p.goto('/account/');
+    await me;
+    await expect(p.locator('.ac-stats'), who).toBeVisible();
+    if (shows) {
+      const card = p.locator('#ac-myexpo');
+      await expect(card.getByRole('heading', { name: 'My Expo' })).toBeVisible();
+      expect(new URL(await card.getByRole('link', { name: /Open My Expo/ }).getAttribute('href'), 'http://x').pathname).toBe('/events/illinois-design-expo/my-expo/');
+    } else {
+      await p.waitForTimeout(300);
+      await expect(p.locator('#ac-myexpo'), who).toHaveCount(0);
+    }
+    expect(errs, who).toEqual([]);
+    await p.context().close();
+  }
+});
+
+for (const theme of ['light', 'dark']) {
+  test('axe passes on the Program and My Expo pages in ' + theme, async ({ browser, baseURL }) => {
+    const ctx = await browser.newContext({ baseURL, colorScheme: theme });
+    const page = await ctx.newPage();
+    for (const [view, path] of EXPO_PAGES) {
+      await page.goto(path);
+      expect(await axe(page), view + ' (' + theme + ')').toEqual([]);
+    }
+    await ctx.close();
+  });
+}
