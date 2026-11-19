@@ -257,7 +257,10 @@ function cic_expo_taken( int $expo_id ): array {
 	return $out;
 }
 
-/** The public data for the Expo pages (CI.expo and GET /expo): no people and no table labels. Null when there's no Expo. */
+/**
+ * The public data for the Expo pages (CI.expo and GET /expo): no table labels, and of people only the Program's shown
+ * presenters and Panelists by name and organization. Null when there's no Expo.
+ */
 function cic_expo_front(): ?array {
 	$e = cic_expo_current();
 	if ( ! $e ) {
@@ -290,5 +293,6 @@ function cic_expo_front(): ?array {
 		'review'       => cic_expo_review_front( $e['id'] ), // the Expo's Review Event as { url, title } while it's listed, else null
 		'packages'     => $pkgs,
 		'exhibitors'   => $past ? [] : cic_expo_exhibitors( $e['id'] ),
+		'program'      => cic_expo_program_front( $e['id'] ), // published Program Items and their shown people: no times, Spaces or emails
 	];
 }

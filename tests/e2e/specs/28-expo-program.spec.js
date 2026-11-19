@@ -1,7 +1,9 @@
 // Illinois Design Expo, phase 3: Spaces, the Expo Schedule and the run of show. A new Expo starts with three Fixed
 // Entries; staff add Spaces and entries and are warned of clashes; moving the Expo moves every entry; the Review Event
 // follows its own entry (its "event moved" Session Change); the run of show and the CSV list the day; New Expo copies
-// the Spaces and the schedule. Serial: later tests rely on what earlier ones make.
+// the Spaces and the schedule. Program Items: staff add a Workshop and its presenters, publish it and time it; GET /expo
+// shows it without a time or Space; moving it or the Expo emails its presenters; a Panel shows only accepted Panelists;
+// cancelling an item emails its presenters and takes it off the Program. Serial: later tests rely on what earlier ones make.
 const { test, expect } = require('@playwright/test');
 const { login, waitForMail, clearMail, runCron } = require('../helpers');
 
@@ -284,4 +286,138 @@ test('New Expo copies Spaces and entries', async ({ request }) => {
     ['Check-in', '13:00', '13:30', 1],
     ['Career fair', '13:00', '18:00', 1],
   ]); // lunch (12:00–13:00) isn't within its hours
+});
+
+/* ---------- Program Items and their presenters (staff) ---------- */
+
+const ITEM = 'Cardboard prototyping';
+const itemEntry = (page) => page.locator('#expo-entries tr[data-kind="item"]', { hasText: ITEM });
+const program = async (request) => (await (await request.get(REST + 'expo')).json()).program;
+
+test('staff create a Workshop with presenters, publish it and give it a time', async ({ request }) => {
+  await admin.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  const add = admin.locator('#expo-item-new');
+  await add.locator('#expo-item-format').selectOption('workshop');
+  await add.locator('#expo-item-title').fill(ITEM);
+  await add.locator('#expo-item-descr').fill('Build a chair from one sheet.');
+  await add.locator('#expo-item-audience').fill('Industrial Design students');
+  await add.locator('#expo-item-capacity').fill('2');
+  await submit(admin, add.getByRole('button', { name: 'Add Program Item' }));
+  await expect(admin.locator('.notice-success')).toContainText('Added ' + ITEM + '. It’s a draft');
+  expect(new URL(admin.url()).searchParams.get('item')).toBeTruthy();
+
+  // presenters: a partner and a faculty member, by email; the same one twice is refused
+  for (const [email, name] of [['employer2@acme-e2e.example', 'Emma Ployer'], ['faculty2@illinois.edu', 'Fay Culty']]) {
+    await admin.fill('#expo-person-email', email);
+    await submit(admin, admin.getByRole('button', { name: 'Add presenter' }));
+    await expect(admin.locator('.notice-success')).toContainText('Added ' + name + ' as a presenter.');
+  }
+  await admin.fill('#expo-person-email', 'EMPLOYER2@acme-e2e.example');
+  await submit(admin, admin.getByRole('button', { name: 'Add presenter' }));
+  await expect(admin.locator('.notice-error')).toContainText('Emma Ployer is already on this Program Item.');
+  await expect(admin.locator('#expo-people tbody tr[data-person]')).toHaveCount(2);
+  expect((await program(request)).find((x) => x.title === ITEM)).toBeUndefined(); // a draft isn't public
+
+  // publishing gives it a Schedule Entry with no time yet
+  await admin.locator('#expo-item-status').selectOption('published');
+  await submit(admin, admin.getByRole('button', { name: 'Save Program Item' }));
+  await expect(admin.locator('.notice-success')).toContainText('give it a time and a Space in the Expo Schedule');
+  const it = admin.locator('#expo-items tbody tr', { hasText: ITEM });
+  await expect(it).toContainText('Emma Ployer, Fay Culty');
+  await expect(it.locator('.expo-item-when')).toHaveText('No time yet');
+  await expect(it.locator('.expo-item-interest')).toHaveText('0 chose · 0 places of 2 · 0 waiting');
+  const en = itemEntry(admin);
+  await expect(en).toHaveCount(1);
+  await expect(en).toContainText('Give it a time.');
+  await expect(en.getByRole('button', { name: /^Delete/ })).toHaveCount(0);
+  const s = (await schedule(request, PK.id)).entries.find((x) => x.kind === 'item');
+  expect(s).toMatchObject({ title: ITEM, start_ts: 0, audience: 'everyone', fixed: 0 });
+
+  // staff give it a time and a Space
+  await en.locator('input[name=start]').fill('14:30');
+  await en.locator('input[name=end]').fill('15:30');
+  await en.locator('select[name=space_id]').selectOption({ label: 'Room 101' });
+  await submit(admin, en.getByRole('button', { name: 'Save' }));
+  await expect(admin.locator('.notice-success')).toContainText('Saved ' + ITEM + '.');
+  await expect(admin.locator('#expo-items tbody tr', { hasText: ITEM }).locator('.expo-item-when')).toHaveText('2:30–3:30 pm · Room 101');
+});
+
+test('GET /expo lists the published Workshop with its presenters, and no time or Space', async ({ request }) => {
+  const it = (await program(request)).find((x) => x.title === ITEM);
+  expect(Object.keys(it).sort()).toEqual(['audience', 'descr', 'format', 'id', 'image', 'people', 'title']);
+  expect(it).toMatchObject({ format: 'workshop', descr: 'Build a chair from one sheet.', audience: 'Industrial Design students', image: '' });
+  expect(it.people).toEqual([
+    { name: 'Emma Ployer', org: 'Acme Labs', role: 'presenter' },
+    { name: 'Fay Culty', org: 'Faculty', role: 'presenter' },
+  ]);
+  expect(JSON.stringify(it)).not.toMatch(/start|end_ts|space|@/);
+});
+
+test('moving its entry emails the presenters', async ({ request }) => {
+  await flushQueue(request);
+  await clearMail(request);
+  await admin.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  const en = itemEntry(admin);
+  await en.locator('input[name=start]').fill('15:00');
+  await en.locator('input[name=end]').fill('16:00');
+  await submit(admin, en.getByRole('button', { name: 'Save' }));
+  await expect(admin.locator('.notice-success')).toContainText('Saved ' + ITEM + '.');
+  expect((await schedule(request, PK.id)).entries.find((x) => x.kind === 'item').seq).toBe(2);
+  await flushQueue(request);
+  for (const to of ['employer2@', 'faculty2@']) {
+    const m = await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: ' + ITEM + ' has moved' && x.to.includes(to));
+    expect(m.message).toContain('3:00 – 4:00 pm, Room 101');
+    expect(m.message).toContain('It was ');
+  }
+});
+
+test('moving the Expo to a new date emails the presenters of its Program Items', async ({ request }) => {
+  await flushQueue(request);
+  await clearMail(request);
+  await admin.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  const day = await admin.inputValue('#expo-date');
+  await admin.fill('#expo-date', addDays(day, 1));
+  await submit(admin, admin.getByRole('button', { name: 'Save details' }));
+  await expect(admin.locator('.notice-success, .notice-warning').first()).toContainText('Schedule Entries moved to the new date.');
+  await flushQueue(request);
+  const m = await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: ' + ITEM + ' has moved' && x.to.includes('employer2@'));
+  expect(m.message).toContain('The Expo moved to a new date.');
+});
+
+test('a Panel shows only accepted Panelists, with one moderator', async ({ request }) => {
+  await admin.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  const add = admin.locator('#expo-item-new');
+  await add.locator('#expo-item-format').selectOption('panel');
+  await add.locator('#expo-item-title').fill('Careers in design');
+  await add.locator('#expo-item-capacity').fill('40'); // only a Workshop holds places
+  await add.locator('#expo-item-status').selectOption('published');
+  await submit(admin, add.getByRole('button', { name: 'Add Program Item' }));
+  await expect(admin.locator('.notice-success')).toContainText('Added Careers in design.');
+  await expect(admin.locator('#expo-item-capacity')).toHaveValue('');
+  await admin.fill('#expo-person-email', 'alum2@alum-e2e.example');
+  await admin.locator('#expo-person-pool').selectOption('alumni');
+  await submit(admin, admin.getByRole('button', { name: 'Invite Panelist' }));
+  await expect(admin.locator('.notice-success')).toContainText('Invited Al Umna to be a Panelist.');
+  const p = admin.locator('#expo-people tr', { hasText: 'Al Umna' });
+  await expect(p).toContainText('Invited');
+  await submit(admin, p.getByRole('button', { name: /^Make moderator/ }));
+  await expect(admin.locator('.notice-success')).toContainText('Al Umna is the moderator.');
+  await expect(admin.locator('#expo-people tr', { hasText: 'Al Umna' })).toContainText('Moderator');
+  const panel = (await program(request)).find((x) => x.title === 'Careers in design');
+  expect(panel.people).toEqual([]); // invited, not accepted
+});
+
+test('cancelling the item emails its presenters and takes it off the Program', async ({ request }) => {
+  await clearMail(request);
+  await admin.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  await admin.locator('#expo-items tbody tr', { hasText: ITEM }).getByRole('link', { name: /^Edit/ }).click();
+  admin.once('dialog', (d) => d.accept());
+  await submit(admin, admin.getByRole('button', { name: 'Cancel this Program Item' }));
+  await expect(admin.locator('.notice-success')).toContainText('Cancelled ' + ITEM + '.');
+  await expect(admin.locator('#expo-items tbody tr', { hasText: ITEM })).toContainText('Cancelled');
+  await expect(itemEntry(admin)).toHaveCount(0);
+  await flushQueue(request);
+  await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: ' + ITEM + ' is cancelled' && x.to.includes('employer2@'));
+  expect((await program(request)).find((x) => x.title === ITEM)).toBeUndefined();
+  expect((await schedule(request, PK.id)).entries.filter((x) => x.kind === 'item' && x.title === ITEM)).toEqual([]);
 });

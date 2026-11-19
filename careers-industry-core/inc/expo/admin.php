@@ -261,6 +261,17 @@ function cic_expo_error_text( WP_Error $e ): string {
 	return $fields ? implode( ' ', array_values( $fields ) ) : $e->get_error_message();
 }
 
+/** When each of an Expo's Program Items starts: item id => start (0 = no time yet). */
+function cic_expo_item_times( int $expo_id ): array {
+	$out = [];
+	foreach ( cic_expo_entries( $expo_id ) as $en ) {
+		if ( 'item' === $en['kind'] && $en['item_id'] ) {
+			$out[ $en['item_id'] ] = $en['start_ts'];
+		}
+	}
+	return $out;
+}
+
 /** Save an Expo's details. Returns [ ok, message ]. */
 function cic_expo_do_save( int $expo_id, array $in ): array {
 	$was = cic_expo_get( $expo_id );
@@ -279,8 +290,13 @@ function cic_expo_do_save( int $expo_id, array $in ): array {
 		return [ false, cic_expo_error_text( $res ) ];
 	}
 	$now   = cic_expo_get( $expo_id );
+	$times = cic_expo_item_times( $expo_id );
 	$moved = cic_expo_schedule_follow( $was, $now ); // a new day moves every Schedule Entry to the same time of day
-	$warn  = trim( cic_expo_schedule_note() . ' ' . cic_expo_review_follow( $was, $now ) ); // its Review Event follows its entry, or a cancellation
+	$items = array_keys( array_diff_assoc( cic_expo_item_times( $expo_id ), $times ) );
+	if ( $items ) {
+		cic_expo_items_moved_mail( $expo_id, $items ); // their presenters and Panelists; everyone who chose one gets expo_attend_moved
+	}
+	$warn = trim( cic_expo_schedule_note() . ' ' . cic_expo_review_follow( $was, $now ) ); // its Review Event follows its entry, or a cancellation
 	if ( $now['start_ts'] !== $was['start_ts'] || $now['end_ts'] !== $was['end_ts'] ) {
 		$out = cic_expo_schedule_outside( $now );
 		if ( $out ) {
@@ -594,6 +610,8 @@ function cic_expo_do_entry( int $expo_id, int $entry_id, array $in ): array {
 	];
 	if ( ! $entry_id ) {
 		$row['kind'] = 'other';
+	} elseif ( 'item' === $was['kind'] ) {
+		unset( $row['title'] ); // a Program Item's entry is titled by the item
 	}
 	$res = cic_expo_entry_save( $expo_id, $row, $entry_id );
 	if ( is_wp_error( $res ) ) {
@@ -619,6 +637,9 @@ function cic_expo_do_entry_delete( int $expo_id, int $entry_id ): array {
 	}
 	if ( in_array( $en['kind'], [ 'fair', 'review' ], true ) ) {
 		return [ false, 'The ' . strtolower( cic_expo_entry_kind_label( $en['kind'] ) ) . ' entry can’t be deleted; change its time instead.' ];
+	}
+	if ( 'item' === $en['kind'] ) {
+		return [ false, 'A Program Item’s entry can’t be deleted; cancel the Program Item instead.' ];
 	}
 	if ( ! cic_expo_entry_delete( $entry_id ) ) {
 		return [ false, 'Someone else is changing this Expo right now. Please try again in a moment.' ];
@@ -692,6 +713,26 @@ function cic_expo_admin_actions() {
 			break;
 		case 'entry_delete':
 			$res = cic_expo_do_entry_delete( $expo, $id );
+			break;
+		case 'item_save':
+			$res = cic_expo_do_item( $expo, $id, $in );
+			$to  = cic_expo_item_admin_url( $expo, $res[0] ? (int) $res[2] : $id );
+			break;
+		case 'item_cancel':
+			$res = cic_expo_do_item_cancel( $expo, $id );
+			$to  = cic_expo_item_admin_url( $expo, $id );
+			break;
+		case 'person_add':
+			$res = cic_expo_do_person_add( $expo, $id, $in );
+			$to  = cic_expo_item_admin_url( $expo, $id );
+			break;
+		case 'person_remove':
+			$res = cic_expo_do_person_remove( $expo, $id, absint( $in['person'] ?? 0 ) );
+			$to  = cic_expo_item_admin_url( $expo, $id );
+			break;
+		case 'person_moderator':
+			$res = cic_expo_do_person_moderator( $expo, $id, absint( $in['person'] ?? 0 ) );
+			$to  = cic_expo_item_admin_url( $expo, $id );
 			break;
 		default:
 			$res = [ false, 'Nothing was done.' ];
@@ -845,6 +886,7 @@ function cic_expo_admin_expo( array $e ) {
 		echo '<p><button class="button button-primary">Save details</button></p></form>';
 	}
 	cic_expo_admin_review( $e );
+	cic_expo_admin_program( $e );
 	cic_expo_admin_schedule( $e );
 	cic_expo_admin_packages( $e );
 	cic_expo_admin_regs( $e );
@@ -982,12 +1024,17 @@ function cic_expo_entry_row_html( int $expo_id, array $en, array $spaces, bool $
 	$who   = $eid ? ( '' !== $en['title'] ? $en['title'] : 'the entry' ) : 'the new entry';
 	$hm    = fn( $ts ) => $ts ? wp_date( 'H:i', (int) $ts, $tz ) : '';
 	$space = (string) ( $spaces[ (int) $en['space_id'] ]['name'] ?? '' );
-	echo '<tr id="' . esc_attr( $form . '-row' ) . '" data-kind="' . esc_attr( $en['kind'] ) . '">';
+	$ro    = 'review' === $en['kind'] ? ' disabled' : ''; // the Review Event's entry is always for its Reviewers, fixed
+	echo '<tr id="' . esc_attr( $form . '-row' ) . '" data-kind="' . esc_attr( $en['kind'] ) . '"' . ( 'item' === $en['kind'] ? ' data-item="' . (int) $en['item_id'] . '"' : '' ) . '>';
 	if ( $over ) {
-		echo '<td>' . esc_html( $en['title'] ) . '</td><td>' . esc_html( cic_expo_entry_kind_label( $en['kind'] ) ) . '</td><td>' . esc_html( wp_date( 'g:i a', (int) $en['start_ts'], $tz ) ) . '</td><td>' . esc_html( wp_date( 'g:i a', (int) $en['end_ts'], $tz ) ) . '</td><td>' . esc_html( $space ) . '</td><td>' . esc_html( cic_expo_audience_label( $en['audience'] ) ) . '</td><td>' . ( $en['fixed'] ? 'Fixed' : '' ) . '</td><td></td></tr>';
+		echo '<td>' . esc_html( $en['title'] ) . '</td><td>' . esc_html( cic_expo_entry_kind_label( $en['kind'] ) ) . '</td><td>' . esc_html( $en['start_ts'] ? wp_date( 'g:i a', (int) $en['start_ts'], $tz ) : '' ) . '</td><td>' . esc_html( $en['end_ts'] ? wp_date( 'g:i a', (int) $en['end_ts'], $tz ) : '' ) . '</td><td>' . esc_html( $space ) . '</td><td>' . esc_html( cic_expo_audience_label( $en['audience'] ) ) . '</td><td>' . ( $en['fixed'] ? 'Fixed' : '' ) . '</td><td></td></tr>';
 		return;
 	}
-	echo '<td><input type="text" name="title"' . $f . ' maxlength="190" value="' . esc_attr( (string) $en['title'] ) . '" aria-label="' . esc_attr( 'Title of ' . $who ) . '"' . ( $eid ? '' : ' placeholder="New entry"' ) . '></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $f is escaped above
+	if ( 'item' === $en['kind'] ) { // titled by its Program Item, changed there
+		echo '<td><a href="' . esc_url( cic_expo_item_admin_url( $expo_id, (int) $en['item_id'] ) ) . '">' . esc_html( $en['title'] ) . '</a>' . ( $en['start_ts'] ? '' : '<br><span class="description">Give it a time.</span>' ) . '</td>';
+	} else {
+		echo '<td><input type="text" name="title"' . $f . ' maxlength="190" value="' . esc_attr( (string) $en['title'] ) . '" aria-label="' . esc_attr( 'Title of ' . $who ) . '"' . ( $eid ? '' : ' placeholder="New entry"' ) . '></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $f is escaped above
+	}
 	echo '<td>' . esc_html( cic_expo_entry_kind_label( $en['kind'] ) ) . '</td>';
 	echo '<td><input type="time" name="start"' . $f . ' value="' . esc_attr( $hm( $en['start_ts'] ) ) . '" aria-label="' . esc_attr( 'Start of ' . $who ) . '"></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	echo '<td><input type="time" name="end"' . $f . ' value="' . esc_attr( $hm( $en['end_ts'] ) ) . '" aria-label="' . esc_attr( 'End of ' . $who ) . '"></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -995,20 +1042,284 @@ function cic_expo_entry_row_html( int $expo_id, array $en, array $spaces, bool $
 	foreach ( $spaces as $sp ) {
 		echo '<option value="' . (int) $sp['id'] . '"' . selected( (int) $en['space_id'], $sp['id'], false ) . '>' . esc_html( $sp['name'] ) . '</option>';
 	}
-	echo '</select></td><td><select name="audience"' . $f . ' aria-label="' . esc_attr( 'Who ' . $who . ' is for' ) . '">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	echo '</select></td><td><select name="audience"' . $f . $ro . ' aria-label="' . esc_attr( 'Who ' . $who . ' is for' ) . '">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	foreach ( CIC_EXPO_AUDIENCES as $a ) {
 		echo '<option value="' . esc_attr( $a ) . '"' . selected( $en['audience'], $a, false ) . '>' . esc_html( cic_expo_audience_label( $a ) ) . '</option>';
 	}
 	echo '</select></td>';
-	echo '<td><input type="checkbox" name="fixed" value="1"' . $f . checked( ! empty( $en['fixed'] ), true, false ) . ' aria-label="' . esc_attr( $who . ' is a Fixed Entry' ) . '"></td><td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	echo '<td><input type="checkbox" name="fixed" value="1"' . $f . $ro . checked( ! empty( $en['fixed'] ), true, false ) . ' aria-label="' . esc_attr( $who . ' is a Fixed Entry' ) . '"></td><td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	cic_expo_form( 'entry_save', $expo_id, [ 'id' => $eid ], 'cic-inline', $form );
 	echo '<button class="button' . ( $eid ? '' : ' button-primary' ) . '">' . ( $eid ? 'Save' : 'Add entry' ) . '</button></form>';
-	if ( $eid && ! in_array( $en['kind'], [ 'fair', 'review' ], true ) ) {
+	if ( $eid && ! in_array( $en['kind'], [ 'fair', 'review', 'item' ], true ) ) { // a Program Item's entry goes when the item is cancelled
 		echo ' ';
 		cic_expo_form( 'entry_delete', $expo_id, [ 'id' => $eid ], 'cic-inline' );
 		echo '<button class="button-link-delete button">Delete<span class="screen-reader-text"> ' . esc_html( $who ) . '</span></button></form>';
 	}
 	echo '</td></tr>';
+}
+
+/* ---------- The Program ---------- */
+
+/** One Program Item on the Expo's screen (0: the Program section), at the Program section. */
+function cic_expo_item_admin_url( int $expo_id, int $item_id = 0 ): string {
+	return cic_expo_admin_url( $expo_id, $item_id ? [ 'item' => $item_id ] : [] ) . '#expo-program-h';
+}
+
+/** A Program Item of this Expo, or null. */
+function cic_expo_item_of( int $expo_id, int $item_id ): ?array {
+	$it = $item_id ? cic_expo_item( $item_id ) : null;
+	return $it && $it['expo_id'] === $expo_id ? $it : null;
+}
+
+/** Add or change a Program Item. Returns [ ok, message, item id ]. */
+function cic_expo_do_item( int $expo_id, int $item_id, array $in ): array {
+	$e = cic_expo_get( $expo_id );
+	if ( ! $e ) {
+		return [ false, 'That Expo wasn’t found.', 0 ];
+	}
+	if ( cic_expo_is_over( $e ) ) {
+		return [ false, CIC_EXPO_OVER, 0 ];
+	}
+	if ( $item_id && ! cic_expo_item_of( $expo_id, $item_id ) ) {
+		return [ false, 'That Program Item wasn’t found.', 0 ];
+	}
+	$was = $item_id ? cic_expo_item( $item_id ) : null;
+	$res = cic_expo_item_save(
+		$expo_id,
+		[
+			'format'   => (string) ( $in['format'] ?? '' ),
+			'title'    => (string) ( $in['title'] ?? '' ),
+			'descr'    => (string) ( $in['descr'] ?? '' ),
+			'audience' => (string) ( $in['audience'] ?? '' ),
+			'capacity' => (string) ( $in['capacity'] ?? '' ),
+			'image_id' => absint( $in['image_id'] ?? 0 ),
+			'status'   => (string) ( $in['status'] ?? 'draft' ),
+		],
+		$item_id
+	);
+	if ( is_wp_error( $res ) ) {
+		return [ false, cic_expo_error_text( $res ), 0 ];
+	}
+	$it  = cic_expo_item( (int) $res );
+	$msg = ( $item_id ? 'Saved ' : 'Added ' ) . $it['title'] . '.';
+	if ( 'published' === $it['status'] && ( ! $was || 'published' !== $was['status'] ) ) {
+		$en   = cic_expo_item_entry( $it['id'] );
+		$msg .= $en && ! $en['start_ts'] ? ' It’s in the Program; give it a time and a Space in the Expo Schedule.' : ' It’s in the Program.';
+	} elseif ( 'draft' === $it['status'] ) {
+		$msg .= ' It’s a draft, so it isn’t on the site until you publish it.';
+	}
+	return [ true, $msg, $it['id'] ];
+}
+
+/** Cancel a Program Item. Returns [ ok, message ]. */
+function cic_expo_do_item_cancel( int $expo_id, int $item_id ): array {
+	$it = cic_expo_item_of( $expo_id, $item_id );
+	if ( ! $it ) {
+		return [ false, 'That Program Item wasn’t found.' ];
+	}
+	if ( cic_expo_is_over( (array) cic_expo_get( $expo_id ) ) ) {
+		return [ false, CIC_EXPO_OVER ];
+	}
+	cic_expo_item_cancel( $item_id );
+	if ( 'cancelled' !== cic_expo_item( $item_id )['status'] ) {
+		return [ false, 'Someone else is changing this Expo right now. Please try again in a moment.' ];
+	}
+	return [ true, 'Cancelled ' . $it['title'] . '. It’s gone from the Program and the Expo Schedule' . ( 'published' === $it['status'] ? ', and its people and everyone who chose it are being emailed.' : '.' ) ];
+}
+
+/** Add a presenter to a Workshop or Talk, or invite a Panelist to a Panel. Returns [ ok, message ]. */
+function cic_expo_do_person_add( int $expo_id, int $item_id, array $in ): array {
+	$it = cic_expo_item_of( $expo_id, $item_id );
+	if ( ! $it ) {
+		return [ false, 'That Program Item wasn’t found.' ];
+	}
+	if ( cic_expo_is_over( (array) cic_expo_get( $expo_id ) ) ) {
+		return [ false, CIC_EXPO_OVER ];
+	}
+	$panel = 'panel' === $it['format'];
+	$res   = cic_expo_person_add(
+		$item_id,
+		[
+			'role'  => $panel ? 'panelist' : 'presenter',
+			'email' => (string) ( $in['email'] ?? '' ),
+			'name'  => (string) ( $in['name'] ?? '' ),
+			'pool'  => (string) ( $in['pool'] ?? '' ),
+		]
+	);
+	if ( is_wp_error( $res ) ) {
+		return [ false, cic_expo_error_text( $res ) ];
+	}
+	$p = cic_expo_person_get( (int) $res );
+	return [ true, $panel ? 'Invited ' . $p['name'] . ' to be a Panelist. They’re shown once they accept.' : 'Added ' . $p['name'] . ' as a presenter.' ];
+}
+
+/** Take a person off a Program Item. Returns [ ok, message ]. */
+function cic_expo_do_person_remove( int $expo_id, int $item_id, int $person_id ): array {
+	$p = cic_expo_person_get( $person_id );
+	if ( ! cic_expo_item_of( $expo_id, $item_id ) || ! $p || $p['item_id'] !== $item_id ) {
+		return [ false, 'That person wasn’t found.' ];
+	}
+	if ( cic_expo_is_over( (array) cic_expo_get( $expo_id ) ) ) {
+		return [ false, CIC_EXPO_OVER ];
+	}
+	if ( ! cic_expo_person_remove( $person_id ) ) {
+		return [ false, 'Someone else is changing this Expo right now. Please try again in a moment.' ];
+	}
+	return [ true, 'Removed ' . $p['name'] . '.' ];
+}
+
+/** Make a Panelist the Panel's moderator (0: no moderator). Returns [ ok, message ]. */
+function cic_expo_do_person_moderator( int $expo_id, int $item_id, int $person_id ): array {
+	$p = $person_id ? cic_expo_person_get( $person_id ) : null;
+	if ( ! cic_expo_item_of( $expo_id, $item_id ) || ( $person_id && ( ! $p || $p['item_id'] !== $item_id ) ) ) {
+		return [ false, 'That Panelist wasn’t found.' ];
+	}
+	if ( cic_expo_is_over( (array) cic_expo_get( $expo_id ) ) ) {
+		return [ false, CIC_EXPO_OVER ];
+	}
+	if ( ! cic_expo_person_set_moderator( $item_id, $person_id ) ) {
+		return [ false, 'Only a Panel’s Panelists can moderate it.' ];
+	}
+	return [ true, $p ? $p['name'] . ' is the moderator.' : 'The Panel has no moderator now.' ];
+}
+
+/** The interest in an item as staff read it: "n chose · m places · k waiting" for a Workshop with places, else "n chose". */
+function cic_expo_interest_text( array $it, array $counts ): string {
+	[ $n, $m, $k ] = $counts + [ 0, 0, 0 ];
+	return $n . ' chose' . ( 'workshop' === $it['format'] && $it['capacity'] > 0 ? ' · ' . $m . ( 1 === $m ? ' place' : ' places' ) . ' of ' . $it['capacity'] . ' · ' . $k . ' waiting' : '' );
+}
+
+/** The Program: its items with their people, time and interest, then one item's form and people, or a form to add one. */
+function cic_expo_admin_program( array $e ) {
+	$tz       = cic_ev_tz();
+	$over     = cic_expo_is_over( $e );
+	$items    = cic_expo_items( $e['id'] );
+	$interest = cic_expo_item_interest( array_column( $items, 'id' ) );
+	$spaces   = cic_expo_spaces( $e['id'] );
+	$open     = cic_expo_item_of( $e['id'], absint( $_GET['item'] ?? 0 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which item to show
+	echo '<h3 style="margin-top:28px" id="expo-program-h">Program</h3><div id="expo-program">';
+	echo '<p class="description" style="max-width:820px">The Expo’s Workshops, Talks and Panels. A published Program Item is on the site (its title, format, description, presenters and image) and gets a Schedule Entry: set its time and Space in the Expo Schedule below. Only people taking part see times and Spaces. A Workshop with a capacity holds Workshop Places; leave it empty for an open Workshop.</p>';
+	echo '<div style="overflow-x:auto"><table class="widefat striped" id="expo-items"><thead><tr><th>Format</th><th>Title</th><th>Status</th><th>People</th><th>Time</th><th>Interest</th><th></th></tr></thead><tbody>';
+	foreach ( $items as $it ) {
+		$people = cic_expo_item_people( $it['id'] );
+		$shown  = array_filter( $people, 'cic_expo_person_shown' );
+		$wait   = count( $people ) - count( $shown );
+		$en     = 'cancelled' === $it['status'] ? null : cic_expo_item_entry( $it['id'] );
+		$when   = $en ? ( $en['start_ts'] ? wp_date( 'g:i', $en['start_ts'], $tz ) . '–' . wp_date( 'g:i a', $en['end_ts'], $tz ) . ( isset( $spaces[ $en['space_id'] ] ) ? ' · ' . $spaces[ $en['space_id'] ]['name'] : '' ) : 'No time yet' ) : '—';
+		echo '<tr data-item="' . (int) $it['id'] . '"><td>' . esc_html( cic_expo_format_label( $it['format'] ) ) . '</td><td><strong>' . esc_html( $it['title'] ) . '</strong></td><td>' . esc_html( cic_expo_item_status_label( $it['status'] ) ) . '</td>';
+		echo '<td>' . esc_html( implode( ', ', array_column( $shown, 'name' ) ) ) . ( $wait ? ' <span class="description">(' . (int) $wait . ' invited)</span>' : '' ) . '</td>';
+		echo '<td class="expo-item-when">' . esc_html( $when ) . '</td><td class="expo-item-interest">' . esc_html( cic_expo_interest_text( $it, $interest[ $it['id'] ] ?? [] ) ) . '</td>';
+		echo '<td><a class="button" href="' . esc_url( cic_expo_item_admin_url( $e['id'], $it['id'] ) ) . '">' . ( $over || 'cancelled' === $it['status'] ? 'View' : 'Edit' ) . '<span class="screen-reader-text"> ' . esc_html( $it['title'] ) . '</span></a></td></tr>';
+	}
+	if ( ! $items ) {
+		echo '<tr><td colspan="7">No Program Items yet.</td></tr>';
+	}
+	echo '</tbody></table></div>';
+	if ( $open ) {
+		cic_expo_admin_item( $e, $open );
+	} elseif ( ! $over ) {
+		echo '<h4>Add a Program Item</h4>';
+		cic_expo_form( 'item_save', $e['id'], [ 'id' => 0 ], '', 'expo-item-new' );
+		cic_expo_item_rows(
+			[
+				'format'   => 'workshop',
+				'title'    => '',
+				'descr'    => '',
+				'audience' => '',
+				'capacity' => 0,
+				'image_id' => 0,
+				'status'   => 'draft',
+			]
+		);
+		echo '<p><button class="button button-primary">Add Program Item</button></p></form>';
+	}
+	echo '</div>';
+}
+
+/** The rows of a Program Item's form. */
+function cic_expo_item_rows( array $it ) {
+	$img = $it['image_id'] ? (string) wp_get_attachment_image_url( $it['image_id'], 'medium' ) : '';
+	echo '<table class="form-table" role="presentation" id="expo-item" style="max-width:860px"><tbody>';
+	echo '<tr><th scope="row"><label for="expo-item-format">Program Format</label></th><td><select id="expo-item-format" name="format">';
+	foreach ( CIC_EXPO_FORMATS as $f ) {
+		echo '<option value="' . esc_attr( $f ) . '"' . selected( $it['format'], $f, false ) . '>' . esc_html( cic_expo_format_label( $f ) ) . '</option>';
+	}
+	echo '</select></td></tr>';
+	echo '<tr><th scope="row"><label for="expo-item-title">Title</label></th><td><input type="text" id="expo-item-title" name="title" class="regular-text" maxlength="190" value="' . esc_attr( $it['title'] ) . '"></td></tr>';
+	echo '<tr><th scope="row"><label for="expo-item-descr">Description</label></th><td><textarea id="expo-item-descr" name="descr" rows="4" class="large-text">' . esc_textarea( $it['descr'] ) . '</textarea></td></tr>';
+	echo '<tr><th scope="row"><label for="expo-item-audience">Who it’s for</label></th><td><input type="text" id="expo-item-audience" name="audience" class="regular-text" maxlength="190" value="' . esc_attr( $it['audience'] ) . '"><p class="description">In a few words, such as “Graphic Design students”. Optional.</p></td></tr>';
+	echo '<tr><th scope="row"><label for="expo-item-capacity">Capacity</label></th><td><input type="number" id="expo-item-capacity" name="capacity" min="0" step="1" class="small-text" value="' . esc_attr( $it['capacity'] ? (string) $it['capacity'] : '' ) . '" placeholder="Open"><p class="description">Workshops only: how many Workshop Places it holds. Leave it empty for an open Workshop.</p></td></tr>';
+	echo '<tr><th scope="row"><label for="expo-item-image">Image</label></th><td><div data-cic-photo><img src="' . esc_url( $img ) . '" alt="" style="max-width:240px;height:auto;display:block;margin-bottom:6px"' . ( '' === $img ? ' hidden' : '' ) . '>';
+	echo '<input type="number" id="expo-item-image" name="image_id" min="0" step="1" class="small-text" value="' . esc_attr( $it['image_id'] ? (string) $it['image_id'] : '' ) . '"> <button type="button" class="button" data-cic-pick>Choose image</button> <button type="button" class="button-link" data-cic-clear' . ( '' === $img ? ' hidden' : '' ) . '>Remove</button>';
+	echo '<p class="description">From the Media Library (its ID). Optional.</p></div></td></tr>';
+	echo '<tr><th scope="row"><label for="expo-item-status">Status</label></th><td><select id="expo-item-status" name="status">';
+	foreach ( [ 'draft', 'published' ] as $s ) {
+		echo '<option value="' . esc_attr( $s ) . '"' . selected( $it['status'], $s, false ) . '>' . esc_html( cic_expo_item_status_label( $s ) ) . '</option>';
+	}
+	echo '</select></td></tr></tbody></table>';
+}
+
+/** One Program Item: its form (or its details when it can't change), Cancel, and its people. */
+function cic_expo_admin_item( array $e, array $it ) {
+	$fixed = cic_expo_is_over( $e ) || 'cancelled' === $it['status'];
+	$panel = 'panel' === $it['format'];
+	echo '<div id="expo-item-box" style="border-left:4px solid #2271b1;padding-left:16px;margin-top:16px">';
+	echo '<h4>' . esc_html( cic_expo_format_label( $it['format'] ) . ': ' . $it['title'] ) . ' <a href="' . esc_url( cic_expo_item_admin_url( $e['id'] ) ) . '" style="font-weight:normal">Close</a></h4>';
+	if ( $fixed ) {
+		echo '<p>' . esc_html( cic_expo_item_status_label( $it['status'] ) . ( '' !== $it['audience'] ? ' · For ' . $it['audience'] : '' ) . ( $it['capacity'] ? ' · ' . $it['capacity'] . ' places' : '' ) ) . '</p><p style="white-space:pre-wrap;max-width:820px">' . esc_html( $it['descr'] ) . '</p>';
+	} else {
+		cic_expo_form( 'item_save', $e['id'], [ 'id' => $it['id'] ], '', 'expo-item-save' );
+		cic_expo_item_rows( $it );
+		echo '<p><button class="button button-primary">Save Program Item</button></p></form>';
+		cic_expo_form( 'item_cancel', $e['id'], [ 'id' => $it['id'] ], '', 'expo-item-cancel' );
+		echo '<p><button class="button button-link-delete" onclick="return confirm(\'Cancel this Program Item? Its people and everyone who chose it are emailed, and its Workshop Places are released.\')">Cancel this Program Item</button></p></form>';
+	}
+	$people = cic_expo_item_people( $it['id'] );
+	echo '<h4>' . ( $panel ? 'Panelists' : 'Presenters' ) . '</h4>';
+	echo '<table class="widefat striped" id="expo-people" style="max-width:960px"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>';
+	foreach ( $people as $p ) {
+		echo '<tr data-person="' . (int) $p['id'] . '"><td>' . esc_html( $p['name'] ) . '</td><td>' . esc_html( $p['email'] ) . '</td><td>' . esc_html( cic_expo_person_role_label( $p['role'] ) ) . '</td><td>' . esc_html( ucfirst( $p['status'] ) ) . '</td><td>';
+		if ( ! $fixed ) {
+			if ( $panel ) {
+				cic_expo_form(
+					'person_moderator',
+					$e['id'],
+					[
+						'id'     => $it['id'],
+						'person' => 'moderator' === $p['role'] ? 0 : $p['id'],
+					],
+					'cic-inline'
+				);
+				echo '<button class="button">' . ( 'moderator' === $p['role'] ? 'Not the moderator' : 'Make moderator' ) . '<span class="screen-reader-text"> ' . esc_html( $p['name'] ) . '</span></button></form> ';
+			}
+			cic_expo_form(
+				'person_remove',
+				$e['id'],
+				[
+					'id'     => $it['id'],
+					'person' => $p['id'],
+				],
+				'cic-inline'
+			);
+			echo '<button class="button button-link-delete">Remove<span class="screen-reader-text"> ' . esc_html( $p['name'] ) . '</span></button></form>';
+		}
+		echo '</td></tr>';
+	}
+	if ( ! $people ) {
+		echo '<tr><td colspan="5">' . ( $panel ? 'No Panelists yet.' : 'No presenters yet.' ) . '</td></tr>';
+	}
+	echo '</tbody></table>';
+	if ( $fixed ) {
+		echo '</div>';
+		return;
+	}
+	cic_expo_form( 'person_add', $e['id'], [ 'id' => $it['id'] ], '', 'expo-person-add' );
+	echo '<p style="margin-top:12px"><label for="expo-person-email">Email</label> <input type="email" id="expo-person-email" name="email" class="regular-text" maxlength="190"> <label for="expo-person-name">Name</label> <input type="text" id="expo-person-name" name="name" maxlength="190">';
+	if ( $panel ) {
+		echo ' <label for="expo-person-pool">From</label> <select id="expo-person-pool" name="pool"><option value="rep">Representatives of Exhibitors</option><option value="alumni">Alumni Expo Attendees</option><option value="faculty">Faculty Expo Attendees</option></select>';
+	}
+	echo ' <button class="button button-primary">' . ( $panel ? 'Invite Panelist' : 'Add presenter' ) . '</button></p>';
+	echo '<p class="description">' . ( $panel ? 'They get an invitation to accept or decline, and are shown on the Panel once they accept.' : 'An email with an account (a partner, alum or faculty member) is linked to it, and the name comes from the account; for someone without one, give their name.' ) . '</p></form></div>';
 }
 
 /** The Sponsorship Packages table: each row its own form, then a row to add one. */

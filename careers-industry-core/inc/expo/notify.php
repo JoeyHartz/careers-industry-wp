@@ -440,3 +440,57 @@ function cic_expo_alert( string $id, array $reg ): void {
 	$vars['admin_url']   = admin_url( 'admin.php?page=cic-events&tab=expo&expo=' . (int) $reg['expo_id'] );
 	cic_email( $id, cic_notify_to( 'expo' ), $vars );
 }
+
+/* ---------- The Program ---------- */
+
+/** A Program email's definition: the shared placeholder help and samples. */
+function cic_expo_program_def( string $label, string $subject, string $body, array $more = [] ): array {
+	return [
+		'group'   => 'Illinois Design Expo',
+		'label'   => $label,
+		'to'      => 'Its presenters and accepted Panelists, and everyone who chose it',
+		'subject' => $subject,
+		'body'    => $body,
+		'vars'    => [
+			'first'    => 'Their first name',
+			'title'    => 'The Program Item’s title',
+			'format'   => 'Workshop, Talk or Panel',
+			'expo'     => 'The Expo’s name',
+			'expo_url' => 'The Expo’s page',
+		] + ( $more['vars'] ?? [] ),
+		'sample'  => [
+			'first'    => 'Pat',
+			'title'    => 'Prototyping with cardboard',
+			'format'   => 'Workshop',
+			'expo'     => 'Illinois Design Expo 2027',
+			'expo_url' => 'https://example.com/events/illinois-design-expo/',
+		] + ( $more['sample'] ?? [] ),
+	];
+}
+
+cic_email_def(
+	'expo_program_changed',
+	cic_expo_program_def(
+		'Program Item moved (new time or Space)',
+		'Illinois Design Expo: {title} has moved',
+		"# {title} has moved.\n\nHi {first}, the {format} {title} at {expo} is now on {when}. {was}\n\nYour My Expo and calendar file show the new time.\n\n[See the Expo]({expo_url})",
+		[
+			'vars'   => [
+				'when' => 'Its new day, time and Space',
+				'was'  => 'Where it was before, or that the Expo moved to a new date',
+			],
+			'sample' => [
+				'when' => 'Thursday, April 22, 1:00 – 2:00 pm, Room 101',
+				'was'  => 'It was Thursday, April 22, 11:00 – 12:00 pm, Room 101.',
+			],
+		]
+	)
+);
+cic_email_def(
+	'expo_program_cancelled',
+	cic_expo_program_def(
+		'Program Item cancelled',
+		'Illinois Design Expo: {title} is cancelled',
+		"# {title} is cancelled.\n\nHi {first}, we’re sorry: the {format} {title} at {expo} won’t take place. It’s gone from the Program and from your My Expo, and any Workshop Place you held is released.\n\n[See the rest of the Program]({expo_url})"
+	)
+);

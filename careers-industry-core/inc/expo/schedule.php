@@ -177,7 +177,12 @@ function cic_expo_entry_row( array $r ): array {
 	return $r;
 }
 
-/** One Expo's Schedule Entries, by start, then end, then id. */
+/** Only the entries that have a time (a published Program Item has none until staff set it). */
+function cic_expo_timed( array $entries ): array {
+	return array_values( array_filter( $entries, fn( $en ) => (int) $en['start_ts'] > 0 ) );
+}
+
+/** One Expo's Schedule Entries, by start, then end, then id (those with no time yet first). */
 function cic_expo_entries( int $expo_id ): array {
 	global $wpdb;
 	$t = cic_expo_tables()['entries'];
@@ -244,7 +249,7 @@ function cic_expo_entry_save( int $expo_id, array $in, int $id = 0 ) {
 	$start           = (int) ( $in['start_ts'] ?? 0 );
 	$end             = (int) ( $in['end_ts'] ?? 0 );
 	$space           = (int) ( $in['space_id'] ?? 0 );
-	$audience        = sanitize_key( (string) ( $in['audience'] ?? 'everyone' ) );
+	$audience        = 'review' === $kind ? 'reviewers' : sanitize_key( (string) ( $in['audience'] ?? 'everyone' ) ); // the Review Event's entry stays for its Reviewers, fixed
 	[ $day0, $day1 ] = cic_expo_day_bounds( $expo );
 	$errors          = [];
 	if ( ! in_array( $kind, CIC_EXPO_ENTRY_KINDS, true ) ) {
@@ -263,9 +268,6 @@ function cic_expo_entry_save( int $expo_id, array $in, int $id = 0 ) {
 	if ( ! in_array( $audience, CIC_EXPO_AUDIENCES, true ) ) {
 		$errors['audience'] = 'Choose who the entry is for.';
 	}
-	if ( $space && ! isset( cic_expo_spaces( $expo_id )[ $space ] ) ) {
-		$errors['space_id'] = 'Choose one of this Expo’s Spaces.';
-	}
 	if ( $errors ) {
 		return new WP_Error(
 			'cic_expo_invalid',
@@ -282,14 +284,31 @@ function cic_expo_entry_save( int $expo_id, array $in, int $id = 0 ) {
 		'end_ts'   => $end,
 		'space_id' => $space,
 		'audience' => $audience,
-		'fixed'    => empty( $in['fixed'] ) ? 0 : 1,
-		'item_id'  => (int) ( $in['item_id'] ?? 0 ),
+		'fixed'    => 'review' === $kind || ! empty( $in['fixed'] ) ? 1 : 0,
+		'item_id'  => $was ? $was['item_id'] : (int) ( $in['item_id'] ?? 0 ), // an entry's Program Item never changes
 	];
-	$moved = $was && ( $was['start_ts'] !== $start || $was['end_ts'] !== $end || $was['space_id'] !== $space );
+	$moved = false;
 	$res   = cic_expo_locked(
 		$expo_id,
-		function () use ( $expo_id, $id, $was, $kind, $row, $moved ) {
+		function () use ( $expo_id, $id, $kind, $row, &$was, &$moved ) {
 			global $wpdb;
+			if ( $row['space_id'] && ! isset( cic_expo_spaces( $expo_id )[ $row['space_id'] ] ) ) { // under the lock: a Space can't go meanwhile
+				return new WP_Error(
+					'cic_expo_invalid',
+					'Check the highlighted fields.',
+					[
+						'status' => 400,
+						'fields' => [ 'space_id' => 'Choose one of this Expo’s Spaces.' ],
+					]
+				);
+			}
+			if ( $id ) { // read again under the lock: seq and the "moved" email go from what is stored now
+				$was = cic_expo_entry_get( $id );
+				if ( ! $was ) {
+					return new WP_Error( 'cic_expo_none', 'No such Schedule Entry.', [ 'status' => 404 ] );
+				}
+				$moved = $was['start_ts'] !== $row['start_ts'] || $was['end_ts'] !== $row['end_ts'] || $was['space_id'] !== $row['space_id'];
+			}
 			if ( ! $was ) {
 				if ( in_array( $kind, [ 'fair', 'review' ], true ) && cic_expo_entry_of_kind( $expo_id, $kind ) ) {
 					return new WP_Error( 'cic_expo_entry_exists', 'The Expo already has its ' . strtolower( cic_expo_entry_kind_label( $kind ) ) . ' entry.', [ 'status' => 409 ] );
@@ -459,7 +478,7 @@ function cic_expo_schedule_follow( array $before, array $after ): int {
 			$tz = cic_ev_tz();
 			$n  = 0;
 			foreach ( cic_expo_entries( (int) $after['id'] ) as $en ) {
-				if ( cic_expo_same_date( $en['start_ts'], $new ) ) {
+				if ( $en['start_ts'] <= 0 || cic_expo_same_date( $en['start_ts'], $new ) ) { // a Program Item with no time yet has nothing to move
 					continue;
 				}
 				$old = cic_expo_same_date( $en['start_ts'], (int) $before['start_ts'] ) ? (int) $before['start_ts'] : $en['start_ts'];
@@ -487,7 +506,7 @@ function cic_expo_schedule_follow( array $before, array $after ): int {
 
 /** An Expo's entries that fall outside its hours (doors open to close). */
 function cic_expo_schedule_outside( array $expo ): array {
-	return array_values( array_filter( cic_expo_entries( (int) $expo['id'] ), fn( $en ) => $en['start_ts'] < (int) $expo['start_ts'] || $en['end_ts'] > (int) $expo['end_ts'] ) );
+	return array_values( array_filter( cic_expo_entries( (int) $expo['id'] ), fn( $en ) => $en['start_ts'] > 0 && $en['start_ts'] < (int) $expo['start_ts'] || $en['end_ts'] > (int) $expo['end_ts'] ) );
 }
 
 /* ---------- Clashes ---------- */
@@ -516,7 +535,7 @@ function cic_expo_schedule_people( int $expo_id, array $entries ): array {
 	}
 	if ( $items ) {
 		$ids  = implode( ',', array_map( 'intval', array_keys( $items ) ) );
-		$rows = (array) $wpdb->get_results( "SELECT item_id, user_id, name, email, role, status FROM {$t['people']} WHERE item_id IN ($ids) AND ( role = 'presenter' OR status = 'accepted' )", ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table; ids are ints
+		$rows = (array) $wpdb->get_results( "SELECT item_id, user_id, name, email, role, status FROM {$t['people']} WHERE item_id IN ($ids) AND ( role = 'presenter' OR ( role IN ( 'panelist', 'moderator' ) AND status = 'accepted' ) )", ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table; ids are ints
 		foreach ( $rows as $p ) {
 			$key = cic_expo_person_key( (int) $p['user_id'], (string) $p['email'] );
 			if ( '' === $key ) {
@@ -551,7 +570,7 @@ function cic_expo_schedule_people( int $expo_id, array $entries ): array {
  */
 function cic_expo_schedule_clashes( int $expo_id ): array {
 	global $wpdb;
-	$entries  = cic_expo_entries( $expo_id );
+	$entries  = cic_expo_timed( cic_expo_entries( $expo_id ) );
 	$spaces   = cic_expo_spaces( $expo_id );
 	$t        = cic_expo_tables();
 	$caps     = [];
@@ -671,7 +690,7 @@ function cic_expo_runofshow( int $expo_id ): void {
 		return;
 	}
 	$tz      = cic_ev_tz();
-	$entries = cic_expo_entries( $expo_id );
+	$entries = cic_expo_timed( cic_expo_entries( $expo_id ) );
 	$spaces  = cic_expo_spaces( $expo_id );
 	$byid    = array_column( $entries, null, 'id' );
 	$people  = cic_expo_schedule_presenters( $expo_id, $entries );
@@ -764,8 +783,8 @@ function cic_expo_schedule_csv( int $expo_id ): void {
 			array_map(
 				'cic_csv_safe',
 				[
-					wp_date( 'Y-m-d H:i', $en['start_ts'], $tz ),
-					wp_date( 'Y-m-d H:i', $en['end_ts'], $tz ),
+					$en['start_ts'] > 0 ? wp_date( 'Y-m-d H:i', $en['start_ts'], $tz ) : '',
+					$en['end_ts'] > 0 ? wp_date( 'Y-m-d H:i', $en['end_ts'], $tz ) : '',
 					(string) ( $spaces[ $en['space_id'] ]['name'] ?? '' ),
 					$en['title'],
 					cic_expo_entry_kind_label( $en['kind'] ),
