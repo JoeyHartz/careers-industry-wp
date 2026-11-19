@@ -58,6 +58,30 @@ _Avoid_: proposal (that is the general submission for event and sponsored-projec
 A person staff invite to a Panel, from an Exhibitor's Representatives or the faculty and alumni Expo Attendees. They accept or decline; one may be the moderator. Only accepted Panelists are shown.
 _Avoid_: speaker (for a Panel), guest
 
+**Expo Schedule**:
+The timeline of one Expo's day, made of Schedule Entries that may run at the same time. It is the one place staff set when the career fair, the Expo's Review Event and each Program Item happen.
+_Avoid_: agenda, run of show (that is the staff printout of it), program (that is only the Workshops, Talks and Panels)
+
+**Schedule Entry**:
+One block of time in the Expo Schedule, in one Space, meant for one audience (everyone taking part, Exhibitors, presenters and Panelists, Reviewers, or staff). It is the career fair, the Review Event, a Program Item, or something staff add, such as check-in or lunch. People see only the entries meant for them.
+_Avoid_: slot (that is part of a Review Event), session, block
+
+**Fixed Entry**:
+A Schedule Entry that staff put on the My Expo of everyone in its audience, which they cannot remove. Check-in, the career fair and lunch are fixed unless staff say otherwise.
+_Avoid_: pinned, mandatory, required
+
+**Space**:
+A room or hall at one Expo, with an optional capacity. Exhibitors' tables are numbered within the career fair's Space.
+_Avoid_: room (on its own), venue, location
+
+**My Expo**:
+One person's own day at an Expo: the Fixed Entries for their audience, the Program Items they chose, their Workshop places, their Review Session, their table, and what they present.
+_Avoid_: itinerary, my schedule, personal agenda
+
+**Workshop Place**:
+An Expo Attendee's reserved place in a Workshop that has a capacity. Choosing such a Workshop for My Expo reserves one, or joins its waitlist.
+_Avoid_: seat, booking, RSVP
+
 ## Portfolio reviews
 
 **Review Event**:
