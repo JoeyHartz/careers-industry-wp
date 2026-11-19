@@ -378,7 +378,9 @@ test('Exhibitor members and a Representative’s link see the Exhibitors’ entr
   expect(ics.headers()['content-type']).toContain('text/calendar');
   expect((await ics.text()).split('\r\n').filter((l) => l === 'BEGIN:VEVENT')).toHaveLength(4);
   // a wrong token gets no calendar
-  expect((await request.get(REST + 'expo/rep?' + q.replace(/t=\w/, 't=Z') + '&ics=1')).status()).toBe(403);
+  // (flip the token's first character, so the wrong token is never the real one by chance)
+  const badQ = q.replace(/t=(\w)/, (_, c) => 't=' + (c === 'Z' ? 'Y' : 'Z'));
+  expect((await request.get(REST + 'expo/rep?' + badQ + '&ics=1')).status()).toBe(403);
   // the signed-in member sees the table too
   expect((await my(e2)).notes).toEqual([{ type: 'table', table: 'B7', space: '', text: 'Your table: B7.' }]);
 });
