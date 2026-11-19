@@ -141,6 +141,22 @@ test('cancelling a sign-up', async ({ page, request }) => {
   expect(again.body.code).toBe('cic_expo_not_attending');
 });
 
+test('once the Expo has ended a sign-up can no longer be cancelled', async ({ page, request }) => {
+  await login(page, 'student');
+  expect((await api(page, 'POST', 'expo/attend')).status).toBe(201);
+  expect((await request.post(E2E + 'expo-end?id=' + PK.id + '&on=1&days_ago=1')).ok()).toBeTruthy();
+  try {
+    const r = await api(page, 'DELETE', 'expo/attend');
+    expect(r.status).toBe(409);
+    expect(r.body.code).toBe('cic_expo_over');
+    expect(r.body.message).toBe('This Expo is over.');
+    expect((await api(page, 'GET', 'expo/me')).body.attending).toBe(true);
+  } finally {
+    expect((await request.post(E2E + 'expo-end?id=' + PK.id + '&on=0')).ok()).toBeTruthy();
+  }
+  expect((await api(page, 'DELETE', 'expo/attend')).status).toBe(200);
+});
+
 test('after the sign-up deadline a student cannot sign up but staff can add them', async ({ browser, request }) => {
   await seed(request, '?signup_close=past');
   await clearMail(request);
@@ -308,8 +324,8 @@ test('a busy review keeps the move, and staff shift it from Portfolio reviews', 
   const prev = new Date(day + 'T12:00:00Z');
   prev.setUTCDate(prev.getUTCDate() - 1);
   await page.fill('#expo-date', prev.toISOString().slice(0, 10));
-  // someone else is changing the Review Event (a booking in progress holds its lock) while staff save
-  const hold = request.post(E2E + 'rev-hold/' + REV.id + '?secs=13');
+  // someone else is changing the Review Event (a booking in progress holds its lock) while staff save: held well past the save's wait, so a slow run can't outlast it
+  const hold = request.post(E2E + 'rev-hold/' + REV.id + '?secs=20');
   await page.waitForTimeout(1000);
   await submit(page, page.getByRole('button', { name: 'Save details' }));
   await expect(page.locator('.notice-warning')).toContainText('couldn’t move with it yet');
@@ -348,7 +364,7 @@ test('a busy Review Event is not "too late": the review stays booked and the wor
   expect((await (await request.post(E2E + 'rev-session?reviewer=' + RID + '&login=student&slot=' + REV.start_ts)).json()).id).toBeGreaterThan(0);
   await clearMail(request);
   // someone else is changing the Review Event for longer than the two tries wait
-  const hold = request.post(E2E + 'rev-hold/' + REV.id + '?secs=14');
+  const hold = request.post(E2E + 'rev-hold/' + REV.id + '?secs=20');
   await new Promise((r) => setTimeout(r, 1000));
   const r = await api(stu, 'DELETE', 'expo/attend');
   expect(r.status).toBe(200);
@@ -621,6 +637,31 @@ test.describe('Representative links', () => {
     expect(r.status).toBeLessThan(300);
     await waitForMail(request, (x) => /^Illinois Design Expo: your table at /.test(x.subject) && x.to.includes('newt@'));
     expect((await mail(request)).filter((x) => /your table at/.test(x.subject) && x.to.includes('nora.nobody@'))).toEqual([]);
+  });
+
+  test('while a withdrawal waits they are not an Exhibitor, the link still works, and a Representative added meanwhile is mailed once it is refused', async ({ browser, request }) => {
+    await clearMail(request);
+    const p = await signedIn(browser, 'employer4');
+    expect((await api(p, 'POST', 'expo/registration/withdraw')).status).toBeLessThan(300);
+    const me = (await api(p, 'GET', 'expo/me')).body;
+    expect(me.reg.status).toBe('withdraw_req');
+    expect(me.exhibitor).toBe(false); // an Exhibitor is confirmed: the same rule as the Exhibitors list
+    expect(me.tables_visible).toBe(false);
+    expect(me.students).toBe('cic_expo_dir_not_yours');
+    expect((await request.get(REST + 'expo/rep?' + link.split('?')[1])).status()).toBe(200); // a request to withdraw: still theirs
+    const r = await api(p, 'PATCH', 'expo/registration', {
+      reps: [
+        { name: 'Nora Nobody', email: 'nora.nobody@rep-e2e.example' },
+        { name: 'Newt Newcomer', email: 'newt@rep-e2e.example' },
+        { name: 'Wren Waiting', email: 'wren@rep-e2e.example' },
+      ],
+    });
+    expect(r.status).toBeLessThan(300);
+    expect((await mail(request)).filter((x) => x.to.includes('wren@'))).toEqual([]); // not while it waits
+    expect((await request.post(E2E + 'expo-act?rid=' + rid + '&action=refuse_withdraw&note=Please+stay')).ok()).toBeTruthy();
+    await waitForMail(request, (x) => /^Illinois Design Expo: your table at /.test(x.subject) && x.to.includes('wren@'));
+    expect((await mail(request)).filter((x) => /your table at/.test(x.subject) && /nora\.nobody@|newt@/.test(x.to))).toEqual([]);
+    expect((await api(p, 'GET', 'expo/me')).body.exhibitor).toBe(true);
   });
 
   test('after a withdrawal is approved the link gets 403', async ({ browser, request }) => {

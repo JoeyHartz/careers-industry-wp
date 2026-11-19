@@ -370,6 +370,9 @@ test.describe('status, sign-up, attending students, menu and Representative feat
     });
     await page.goto('/events/illinois-design-expo/for-students/');
     await expect(sec(page, 'menu').locator('a.chip')).toHaveText(['Overview']);
+    // a page without the Expo menu feature isn't sent the menu
+    await page.goto('/');
+    expect(await page.evaluate(() => window.CI.expoMenu)).toBeNull();
     expect(errs).toEqual([]);
   });
 
@@ -457,6 +460,22 @@ test.describe('status, sign-up, attending students, menu and Representative feat
         await x.goto('/events/illinois-design-expo/');
         await expect(sec(x, 'signup').locator('.expo-su-box'), who).toBeVisible();
         await expect(sec(x, 'signup').locator('[data-action="expo-attend"], [data-action="expo-unattend"]'), who).toHaveCount(1);
+        await x.context().close();
+      }
+      // the attending students' heading never flashes: hidden while GET /expo/me is on its way, shown only if they draw
+      const around = (pg2) => pg2.locator('.wp-block-group.is-style-section', { has: sec(pg2, 'attendees') });
+      for (const [who, shows] of [['employer4', false], ['employer2', true]]) {
+        const x = await signedIn(browser, who);
+        let release;
+        const wait = new Promise((r) => { release = r; });
+        await x.route('**/ci/v1/expo/me*', async (r) => { await wait; await r.continue(); });
+        await x.goto('/events/illinois-design-expo/');
+        await expect(sec(x, 'attendees'), who).toHaveCount(1);
+        await expect(around(x), who + ' while waiting').toBeHidden();
+        release();
+        await expect(sec(x, 'status').first().locator('.expo-line'), who).toBeVisible();
+        if (shows) await expect(around(x), who).toBeVisible();
+        else await expect(around(x), who).toBeHidden();
         await x.context().close();
       }
     } finally {

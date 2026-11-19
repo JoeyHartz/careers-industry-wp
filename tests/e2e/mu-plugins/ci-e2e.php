@@ -572,7 +572,7 @@ add_action(
 					if ( ! cic_lock( $lock, 0 ) ) {
 						return new WP_REST_Response( [ 'held' => false ] );
 					}
-					sleep( min( 15, max( 1, (int) $r['secs'] ) ) );
+					sleep( min( 25, max( 1, (int) $r['secs'] ) ) );
 					cic_unlock( $lock );
 					return new WP_REST_Response( [ 'held' => true ] );
 				},
@@ -595,7 +595,7 @@ add_action(
 					if ( ! cic_lock( $lock, 0 ) ) {
 						return new WP_REST_Response( [ 'held' => false ] );
 					}
-					sleep( min( 15, max( 1, (int) $r['secs'] ) ) );
+					sleep( min( 25, max( 1, (int) $r['secs'] ) ) );
 					cic_unlock( $lock );
 					return new WP_REST_Response( [ 'held' => true ] );
 				},

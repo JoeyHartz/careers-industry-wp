@@ -306,6 +306,18 @@ function ci_expo_menu_seed() {
 	set_theme_mod( 'nav_menu_locations', $locs );
 }
 
+/**
+ * Whether this page may draw the Expo menu feature: a page whose blocks hold it (<!-- wp:ci/section {"s":"expo.menu"} -->),
+ * or one with a synced pattern, which might.
+ */
+function ci_expo_menu_wanted() {
+	$post = is_singular() ? get_queried_object() : null;
+	if ( ! $post instanceof WP_Post ) {
+		return false;
+	}
+	return false !== strpos( (string) $post->post_content, '"s":"expo.menu"' ) || has_block( 'core/block', $post );
+}
+
 /** The Expo menu for the Expo menu feature (CI.expoMenu): [ [ url, label, current ] ], or null with no menu. */
 function ci_expo_menu_front() {
 	$tree = ci_menu_tree( 'ci-expo' );

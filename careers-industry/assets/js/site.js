@@ -1069,9 +1069,10 @@ window.CI_SITE = function (CI_IN) {
     try {
       var html = renderSection(b);
       m.innerHTML = html;
-      // a feature with nothing to show (no partners yet…) hides the heading around it, as the whole section did
+      // a feature with nothing to show (no partners yet…, or a box drawn hidden until GET /expo/me answers) hides the
+      // heading around it, as the whole section did; the Expo features reveal it when their box fills (expo-live.js)
       var around = b.c && m.closest('.wp-block-group.is-style-section');
-      if (around) around.hidden = !html.trim();
+      if (around) around.hidden = !html.trim() || (m.children.length === 1 && m.firstElementChild.hidden);
     } catch (e) { if (window.console) console.error('[Careers & Industry] section ' + b.s + ':', e); }
     BODY_ONLY = false; NUM_FIX = '';
     if (keep) { SEC_N = keep[0]; HOME_N = keep[1]; }

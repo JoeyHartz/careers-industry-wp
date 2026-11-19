@@ -84,14 +84,18 @@ function cic_expo_reps_mail( array $reg ): void {
 		if ( ! is_email( $r['email'] ) ) {
 			continue;
 		}
-		$rep   = [
+		$rep = [
 			'id'    => (int) $r['id'],
 			'token' => (string) $r['token'],
 		];
+		$url = cic_expo_rep_link( $rep );
+		if ( '' === $url ) { // no Expo page to link to: leave them unsent, so a later save sends it
+			continue;
+		}
 		$first = trim( (string) strtok( trim( (string) $r['name'] ), ' ' ) );
 		$has   = (bool) get_user_by( 'email', $r['email'] );
 		$vars  = cic_expo_mail_vars( $reg, $expo, $org_name, $first, cic_expo_page_url() ) + [
-			'rep_url'      => cic_expo_rep_link( $rep ),
+			'rep_url'      => $url,
 			'account_line' => $has ? '' : 'Want to see more of the Expo? You can create an account with this email address.',
 			'join_url'     => $has ? '' : cic_join_url(),
 		];
@@ -142,7 +146,7 @@ add_action(
 		if ( ! isset( $_GET['rep'] ) || ! is_page() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides caching
 			return;
 		}
-		$page = get_page_by_path( 'events/illinois-design-expo' );
+		$page = cic_expo_page();
 		$id   = (int) get_queried_object_id();
 		if ( $page && ( $id === (int) $page->ID || in_array( (int) $page->ID, array_map( 'intval', get_post_ancestors( $id ) ), true ) ) ) {
 			nocache_headers();

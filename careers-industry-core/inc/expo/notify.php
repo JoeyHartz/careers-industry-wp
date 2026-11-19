@@ -370,9 +370,26 @@ function cic_expo_attend_moved_mail( int $expo_id ): void {
 	}
 }
 
+/**
+ * The Expo page: the one the theme's page list (the ci_pages option, as ci_page_url( 'expo' ) reads it) names when it
+ * is published, else the page at its usual address. Null when there's none.
+ */
+function cic_expo_page(): ?WP_Post {
+	$ids = (array) get_option( 'ci_pages', [] );
+	$id  = (int) ( $ids['expo'] ?? 0 );
+	if ( $id && 'publish' === get_post_status( $id ) ) {
+		$p = get_post( $id );
+		if ( $p instanceof WP_Post ) {
+			return $p;
+		}
+	}
+	$p = get_page_by_path( 'events/illinois-design-expo' );
+	return $p instanceof WP_Post ? $p : null;
+}
+
 /** The Expo page's permalink ('' when the page isn't there). */
 function cic_expo_page_url(): string {
-	$p = get_page_by_path( 'events/illinois-design-expo' );
+	$p = cic_expo_page();
 	return $p ? (string) get_permalink( $p ) : '';
 }
 

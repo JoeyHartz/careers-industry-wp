@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** A stored Expo Attendee with numbers as ints; created is true only on the row a call just made. */
+/** A stored Expo Attendee row, its ids as ints. (cic_expo_attend() adds created to the row it returns.) */
 function cic_expo_attendee_row( array $r ): array {
 	foreach ( [ 'id', 'expo_id', 'user_id' ] as $k ) {
 		$r[ $k ] = (int) $r[ $k ];
@@ -104,6 +104,7 @@ function cic_expo_attend( int $expo_id, int $uid, string $source = 'signup', boo
 
 /**
  * Cancel this person's attendance, then cancel their booked Review Sessions at the Expo's Review Event and email them.
+ * Refused (cic_expo_over) once the Expo isn't published or its day has ended, as signing up is.
  *
  * @return array|WP_Error The row, with review_kept: { when } when a review stays booked (too late to cancel online, or the event stayed busy), else null.
  */
@@ -111,6 +112,10 @@ function cic_expo_attend_cancel( int $expo_id, int $uid ) {
 	$row = cic_expo_locked(
 		$expo_id,
 		function () use ( $expo_id, $uid ) {
+			$expo = cic_expo_get( $expo_id );
+			if ( ! $expo || 'published' !== $expo['status'] || time() > (int) $expo['end_ts'] ) {
+				return new WP_Error( 'cic_expo_over', cic_expo_attend_message( 'over' ), [ 'status' => 409 ] );
+			}
 			$was = cic_expo_attendee( $expo_id, $uid );
 			if ( null === cic_expo_attend_next( $was['status'] ?? null, 'cancel' ) ) {
 				return new WP_Error( 'cic_expo_not_attending', cic_expo_attend_message( 'not_attending' ), [ 'status' => 409 ] );

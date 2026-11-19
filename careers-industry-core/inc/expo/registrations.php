@@ -442,6 +442,7 @@ function cic_expo_reg_act( int $rid, string $action, bool $staff, string $note =
 			break;
 		case 'refuse_withdraw':
 			cic_expo_mail( 'expo_reg_withdraw_refused', $out, $why );
+			cic_expo_reps_mail( $out ); // confirmed again: a Representative added while it waited gets their link now
 			break;
 		case 'withdraw':
 			if ( 'withdrawn' === $out['status'] ) {
