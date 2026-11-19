@@ -967,7 +967,7 @@ check( 'expo review: its id is the uid and the Expo\'s day', cic_rev_id( cic_exp
 $rsrc = (string) file_get_contents( "$core/expo/rules.php" );
 check( 'phase 4 constants declared', preg_match( "/^const CIC_EXPO_SURVEY_GROUPS = (\\[[^;]*\\]);/m", $rsrc, $m1 ) && preg_match( "/^const CIC_EXPO_SURVEY_TYPES = (\\[[^;]*\\]);/m", $rsrc, $m2 ) );
 if ( ! empty( $m1 ) && ! empty( $m2 ) ) { define( 'CIC_EXPO_SURVEY_GROUPS', eval( 'return ' . $m1[1] . ';' ) ); define( 'CIC_EXPO_SURVEY_TYPES', eval( 'return ' . $m2[1] . ';' ) ); }
-foreach ( [ 'cic_expo_local_at', 'cic_expo_checkin_open', 'cic_expo_day_before_due', 'cic_expo_survey_due', 'cic_expo_survey_remind_due', 'cic_expo_survey_open', 'cic_expo_survey_groups', 'cic_expo_survey_clean', 'cic_expo_survey_for', 'cic_expo_rating_summary', 'cic_expo_return_group', 'cic_expo_early_blocks' ] as $f ) lift( "$core/expo/rules.php", $f );
+foreach ( [ 'cic_expo_local_at', 'cic_expo_checkin_open', 'cic_expo_day_before_due', 'cic_expo_day_before_reset', 'cic_expo_survey_due', 'cic_expo_survey_remind_due', 'cic_expo_survey_open', 'cic_expo_survey_groups', 'cic_expo_survey_clean', 'cic_expo_survey_for', 'cic_expo_rating_summary', 'cic_expo_return_group', 'cic_expo_early_blocks' ] as $f ) lift( "$core/expo/rules.php", $f );
 $tz = new DateTimeZone( 'America/Chicago' ); $at = fn( $s ) => ( new DateTime( $s, $tz ) )->getTimestamp();
 $st = $at( '2027-04-22 10:00' ); $en = $at( '2027-04-22 16:00' );
 check( 'checkin: day before closed', ! cic_expo_checkin_open( $at( '2027-04-21 23:59' ), $st, 0, $tz ) );
@@ -976,6 +976,11 @@ check( 'checkin: closed once sent', ! cic_expo_checkin_open( $at( '2027-04-24 10
 check( 'day before: 8:59 no', ! cic_expo_day_before_due( $at( '2027-04-21 08:59' ), $st, $tz ) );
 check( 'day before: 9:00 yes', cic_expo_day_before_due( $at( '2027-04-21 09:00' ), $st, $tz ) );
 check( 'day before: started no', ! cic_expo_day_before_due( $st, $st, $tz ) );
+$now0 = $at( '2027-04-21 12:00' );
+check( 'day before reset: later day to come', cic_expo_day_before_reset( $st, $at( '2027-04-29 10:00' ), $now0, $tz ) );
+check( 'day before reset: same day, other time no', ! cic_expo_day_before_reset( $st, $at( '2027-04-22 08:00' ), $now0, $tz ) );
+check( 'day before reset: earlier day no', ! cic_expo_day_before_reset( $st, $at( '2027-04-20 10:00' ), $at( '2027-04-01 12:00' ), $tz ) );
+check( 'day before reset: later day already gone no', ! cic_expo_day_before_reset( $at( '2027-04-10 10:00' ), $at( '2027-04-12 10:00' ), $at( '2027-04-13 12:00' ), $tz ) );
 check( 'survey due: 9:00 next day', cic_expo_survey_due( $at( '2027-04-23 09:00' ), $en, $tz ) && ! cic_expo_survey_due( $at( '2027-04-23 08:59' ), $en, $tz ) );
 check( 'survey due: not 8 days on', ! cic_expo_survey_due( $at( '2027-05-01 09:00' ), $en, $tz ) );
 check( 'remind: 3 days', cic_expo_survey_remind_due( 1000 + 3 * 86400, 1000 ) && ! cic_expo_survey_remind_due( 999 + 3 * 86400, 1000 ) && ! cic_expo_survey_remind_due( PHP_INT_MAX, 0 ) );

@@ -726,6 +726,14 @@ function cic_expo_day_before_due( int $now, int $start_ts, DateTimeZone $tz ): b
 	return $now >= cic_expo_local_at( $start_ts, -1, 9, $tz ) && $now < $start_ts;
 }
 
+/**
+ * Whether moving the Expo from $was_start to $new_start clears its day-before milestone: the new date is a later
+ * calendar day (local) and still to come, so the new date gets its own day-before email.
+ */
+function cic_expo_day_before_reset( int $was_start, int $new_start, int $now, DateTimeZone $tz ): bool {
+	return $new_start > $now && cic_expo_local_at( $new_start, 0, 0, $tz ) > cic_expo_local_at( $was_start, 0, 0, $tz );
+}
+
 /** The Expo Survey is due from 09:00 local the day after the Expo ends, for 7 days (so an old Expo is never surveyed). */
 function cic_expo_survey_due( int $now, int $end_ts, DateTimeZone $tz ): bool {
 	$from = cic_expo_local_at( $end_ts, 1, 9, $tz );

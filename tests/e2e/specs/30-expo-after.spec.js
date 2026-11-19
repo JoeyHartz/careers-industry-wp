@@ -573,6 +573,53 @@ test('the day before: two ticks at once at 9:10 send nothing more', async ({ req
   expect(await mailsOf(request, DAY_BEFORE)).toEqual([]);
 });
 
+test('saving the details takes the Expo’s lock, and keeps the day-before milestone; a tick after it sends nothing', async ({ page, request }) => {
+  const sent = (await schedule(request)).expo.settings.day_before_sent;
+  expect(sent).toBeGreaterThan(0);
+  await login(page, 'admin');
+  await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  // while something else holds the Expo's lock (longer than a save waits), Save details is refused, not written over it
+  const hold = request.post(E2E + 'expo-hold/' + PK.id + '?secs=13');
+  await expect.poll(async () => (await (await request.get(E2E + 'expo-hold/' + PK.id)).json()).held, { timeout: 5000 }).toBe(true);
+  await submit(page, page.getByRole('button', { name: 'Save details' }));
+  await expect(page.locator('.notice-error')).toContainText('Someone else is changing this Expo right now');
+  expect((await (await hold).json()).held).toBe(true);
+  await submit(page, page.getByRole('button', { name: 'Save details' }));
+  await expect(page.locator('.notice-success')).toContainText('Saved.');
+  expect((await schedule(request)).expo.settings.day_before_sent).toBe(sent);
+  await clearMail(request);
+  const start = (await schedule(request)).expo.start_ts;
+  expect(await tick(request, dayBefore(start, 15))).toEqual({ day_before: 0, survey: 0, reminder: 0 });
+  await flushQueue(request);
+  expect(await mailsOf(request, DAY_BEFORE)).toEqual([]);
+});
+
+test('moving the Expo to a later day clears the day-before milestone, so the new day gets its email; moving it back keeps it', async ({ page, request }) => {
+  await login(page, 'admin');
+  await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  const day = await page.inputValue('#expo-date');
+  const later = new Date(day + 'T12:00:00Z');
+  later.setUTCDate(later.getUTCDate() + 7);
+  await page.fill('#expo-date', later.toISOString().slice(0, 10));
+  await submit(page, page.getByRole('button', { name: 'Save details' }));
+  await expect(page.locator('.notice-success, .notice-warning')).toContainText('Saved.');
+  const moved = (await schedule(request)).expo;
+  expect(moved.settings.day_before_sent || 0).toBe(0);
+  await flushQueue(request);
+  await clearMail(request);
+  expect(await tick(request, dayBefore(moved.start_ts, 5))).toEqual({ day_before: 1, survey: 0, reminder: 0 });
+  await flushQueue(request);
+  expect((await mailsOf(request, DAY_BEFORE)).length).toBeGreaterThan(0);
+  // back to the first day (an earlier one): the milestone stays, and nothing more is sent
+  await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  await page.fill('#expo-date', day);
+  await submit(page, page.getByRole('button', { name: 'Save details' }));
+  await expect(page.locator('.notice-success, .notice-warning')).toContainText('Saved.');
+  expect((await schedule(request)).expo.settings.day_before_sent).toBe(dayBefore(moved.start_ts, 5));
+  await flushQueue(request);
+  await clearMail(request);
+});
+
 test('on the day: the student and alum2 check in, Acme Labs’ table arrives', async ({ page, request }) => {
   expect((await request.post(E2E + 'expo-end?id=' + PK.id + '&on=1')).ok()).toBeTruthy(); // its day is today
   ended = true;

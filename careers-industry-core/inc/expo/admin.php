@@ -349,7 +349,25 @@ function cic_expo_do_save( int $expo_id, array $in ): array {
 	if ( is_wp_error( $row ) ) {
 		return [ false, $row->get_error_message() ];
 	}
-	$res = cic_expo_save( $row, $expo_id );
+	// Under the Expo's lock, read again, so a save never writes back a stale copy over a milestone or a cancellation
+	// claimed meanwhile. The follow-ups and mail below come after the lock (never nested with the reviews lock).
+	$res = cic_expo_locked(
+		$expo_id,
+		function () use ( $expo_id, $row, &$was ) {
+			$cur = cic_expo_get( $expo_id );
+			if ( ! $cur ) {
+				return new WP_Error( 'cic_expo_none', 'That Expo wasn’t found.' );
+			}
+			if ( cic_expo_is_closed( $cur ) ) {
+				return new WP_Error( 'cic_expo_closed', cic_expo_closed_text( $cur ) );
+			}
+			if ( ! empty( $cur['settings']['day_before_sent'] ) && cic_expo_day_before_reset( (int) $cur['start_ts'], (int) $row['start_ts'], time(), cic_ev_tz() ) ) {
+				$row['settings']['day_before_sent'] = 0; // a later day still to come gets its own day-before email
+			}
+			$was = $cur; // the follow-ups compare with the Expo as it was just before this save
+			return cic_expo_save( $row, $expo_id );
+		}
+	);
 	if ( is_wp_error( $res ) ) {
 		return [ false, cic_expo_error_text( $res ) ];
 	}
@@ -387,7 +405,16 @@ function cic_expo_do_unpast( int $expo_id ): array {
 	if ( ! $e || 'past' !== $e['status'] || $e['end_ts'] < time() ) {
 		return [ false, $e && $e['end_ts'] < time() ? CIC_EXPO_OVER : 'Nothing was done.' ];
 	}
-	$res = cic_expo_save( [ 'status' => 'published' ], $expo_id );
+	$res = cic_expo_locked(
+		$expo_id,
+		function () use ( $expo_id ) {
+			$cur = cic_expo_get( $expo_id ); // read again under the lock: still marked past, and its day not over
+			if ( ! $cur || 'past' !== $cur['status'] || $cur['end_ts'] < time() ) {
+				return new WP_Error( 'cic_expo_unpast', $cur && $cur['end_ts'] < time() ? CIC_EXPO_OVER : 'Nothing was done.' );
+			}
+			return cic_expo_save( [ 'status' => 'published' ], $expo_id );
+		}
+	);
 	return is_wp_error( $res ) ? [ false, cic_expo_error_text( $res ) ] : [ true, 'Set back to published. Its details and Sponsorship Packages can be changed again.' ];
 }
 
