@@ -37,13 +37,15 @@
     var c = (A.CI.routes || {}).contact || '/contact/';
     return c + (c.indexOf('?') > -1 ? '&' : '?') + 'interest=' + encodeURIComponent('Career fair');
   }
-  /* Back to this page after signing in, without a Representative's link token (?rep=&t=) in the address it carries. */
+  /* Back to this page after signing in, without a Representative's link token (?rep=&t=) or a Panel invitation's
+     signature (?panel=&do=&sig=) in the address it carries. */
+  var LINK_KEYS = ['rep', 't', 'panel', 'do', 'sig'];
   function signinHref() {
     var s = A.ACCT.signin;
     try {
       var u = new URL(location.href);
-      if (!u.searchParams.has('t')) return A.signinHref();
-      u.searchParams.delete('rep'); u.searchParams.delete('t');
+      if (!LINK_KEYS.some(function (k) { return u.searchParams.has(k); })) return A.signinHref();
+      LINK_KEYS.forEach(function (k) { u.searchParams.delete(k); });
       return s + (s.indexOf('?') > -1 ? '&' : '?') + 'to=' + encodeURIComponent(u.href);
     } catch (e) { return A.signinHref(); }
   }
@@ -612,7 +614,8 @@
       return '<li class="expo-day-e" data-key="' + esc(en.key) + '"><span class="expo-day-t">' + (en.start ? esc(slotText(en.start, en.end)) : T('Illinois Design Expo|My Expo › No time', 'Time to be announced')) + '</span>' +
         '<span class="expo-day-w"><b>' + esc(en.title) + '</b>' + (en.format ? ' <span class="expo-tag">' + fmtLabel(en.format) + '</span>' : '') +
         (en.space ? '<span class="small muted expo-day-s">' + esc(en.space) + '</span>' : '') + '</span>' +
-        '<span class="expo-day-a">' + mineChip(en) + (rm ? ' <button class="link expo-unchoose" type="button" data-action="expo-unchoose" data-item="' + (+en.item_id) + '" data-st="' + esc(en.mine) + '"' + (PG.busy[en.item_id] ? ' disabled' : '') + '>' + T('Illinois Design Expo|My Expo › Remove button', 'Remove') + '</button>' : '') + '</span></li>';
+        '<span class="expo-day-a">' + mineChip(en) + (rm ? ' <button class="link expo-unchoose" type="button" data-action="expo-unchoose" data-item="' + (+en.item_id) + '" data-st="' + esc(en.mine) + '"' + (PG.busy[en.item_id] ? ' disabled' : '') + '>' + T('Illinois Design Expo|My Expo › Remove button', 'Remove') + '</button>' : '') + '</span>' +
+        (removable && en.item_id && PG.err[en.item_id] ? '<span class="err expo-day-err" role="alert">' + esc(PG.err[en.item_id]) + '</span>' : '') + '</li>';
     }).join('') + '</ol>';
   }
   var ICS = { busy: false, err: '' };
@@ -727,7 +730,6 @@
     if (!PI.list) return '';
     var saved = PI.saved ? '<p class="expo-saved" role="status">' + esc(PI.saved) + '</p>' : '';
     if (code === 'closed') { // after the deadline: only a pitch staff asked to change can be sent again
-      if (!PI.list.length) return '';
       return line(T('Illinois Design Expo|Program Pitch › Closed', 'Program Pitches are closed.')) + acts(contactUs()) + saved + pitchList() + (PI.edit && PI.draft ? pitchForm() : '');
     }
     if (!PI.draft) PI.draft = blankPitch();
@@ -739,21 +741,21 @@
     return h ? split(T('Illinois Design Expo|Program Pitch › Eyebrow', 'Pitch'), T('Illinois Design Expo|Program Pitch › Heading', 'Pitch a <i>workshop or talk</i>'), h) : '';
   }, { extra: true, core: function () { return pitchBox(); } });
 
-  /* ---------- Panel invitations: an invitation's signed link (?panel=&do=&s=), or a signed-in invitee's open invitations.
+  /* ---------- Panel invitations: an invitation's signed link (?panel=&do=&sig=), or a signed-in invitee's open invitations.
      The link's values are read once and kept in memory: the address loses them once GET /expo/panel has answered. ---------- */
   var PN = { data: null, err: '', loading: false, busy: false, done: '', note: '', inv: {} };
   var PN_Q;
   function panelQuery() {
     if (PN_Q === undefined) {
-      try { var q = new URLSearchParams(location.search), p = q.get('panel'), d = q.get('do'), s = q.get('s'); PN_Q = p && d && s ? { panel: p, do: d, s: s } : null; } catch (e) { PN_Q = null; }
+      try { var q = new URLSearchParams(location.search), p = q.get('panel'), d = q.get('do'), s = q.get('sig'); PN_Q = p && d && s ? { panel: p, do: d, sig: s } : null; } catch (e) { PN_Q = null; }
     }
     return PN_Q;
   }
   function dropPanelFromUrl() {
     try {
       var u = new URL(location.href);
-      if (!u.searchParams.has('panel') && !u.searchParams.has('s') && !u.searchParams.has('do')) return;
-      ['panel', 'do', 's'].forEach(function (k) { u.searchParams.delete(k); });
+      if (!u.searchParams.has('panel') && !u.searchParams.has('sig') && !u.searchParams.has('do')) return;
+      ['panel', 'do', 'sig'].forEach(function (k) { u.searchParams.delete(k); });
       history.replaceState(history.state, '', u.pathname + u.search + u.hash);
     } catch (e) { /* the address keeps them */ }
   }
@@ -877,7 +879,7 @@
         if (prog) { if (un) delete prog[id]; else prog[id] = d.status; }
         PG.pos[id] = un ? null : d.position;
         PG.notes[id] = un ? null : d.notes || [];
-      }).catch(function (er) { PG.err[id] = er.message || 'Please try again.'; })
+      }).catch(function (er) { PG.err[id] = er.message || 'Please try again.'; reMe(); }) // what stands now: the buttons follow it
         .then(function () { PG.busy[id] = false; loadMy(true); drawAll(); });
     }
     else if (a === 'expo-ics' || a === 'expo-rep-ics') {
@@ -909,7 +911,7 @@
       var pq = panelQuery();
       if (!pq || !PN.data) return;
       PN.busy = true; PN.note = ''; drawAll();
-      rest('expo/panel', { method: 'POST', body: { panel: pq.panel, do: PN.data.do, s: pq.s } })
+      rest('expo/panel', { method: 'POST', body: { panel: pq.panel, do: PN.data.do, sig: pq.sig } })
         .then(function (d) { PN.data = d; PN.done = d.status; })
         .catch(function (er) {
           var d = er.data || {};

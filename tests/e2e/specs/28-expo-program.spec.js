@@ -672,7 +672,7 @@ test('staff invite Panelists from the pool: Representatives of confirmed Exhibit
     inv[k] = { url: linkIn(m, /do=accept/), accept: params(linkIn(m, /do=accept/)), decline: params(linkIn(m, /do=decline/)), message: m.message };
   }
   expect(inv.rhea.message).toContain('Hi Rhea');
-  expect(inv.rhea.url).toMatch(/\/illinois-design-expo\/\?panel=\d+&do=accept&s=[0-9a-f]{64}$/);
+  expect(inv.rhea.url).toMatch(/\/illinois-design-expo\/\?panel=\d+&do=accept&sig=[0-9a-f]{64}$/);
   expect(inv.rhea.decline.panel).toBe(inv.rhea.accept.panel);
 });
 
@@ -685,8 +685,8 @@ test('an invitation link shows the invitation and changes nothing; a wrong link 
   expect(b).toMatchObject({ item: { title: PANEL, format: 'panel' }, expo: { title: 'Illinois Design Expo (e2e)', venue: 'Krannert Center' }, name: 'Rhea Rep', status: 'invited', do: 'accept' });
   expect(JSON.stringify(b)).not.toContain('@');
   // the decline link with do=accept, and a changed signature: the same 403, to GET and to POST
-  const s = inv.rhea.accept.s;
-  for (const q of [{ ...inv.rhea.decline, do: 'accept' }, { ...inv.rhea.accept, s: s.slice(0, -1) + (s.endsWith('a') ? 'b' : 'a') }]) {
+  const s = inv.rhea.accept.sig;
+  for (const q of [{ ...inv.rhea.decline, do: 'accept' }, { ...inv.rhea.accept, sig: s.slice(0, -1) + (s.endsWith('a') ? 'b' : 'a') }]) {
     for (const r of [await look(request, q), await answer(request, q)]) {
       expect(r.status()).toBe(403);
       expect((await r.json()).code).toBe('cic_expo_panel_bad');

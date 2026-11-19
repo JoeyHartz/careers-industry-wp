@@ -652,8 +652,8 @@ function cic_expo_panel_def( string $label, string $subject, string $body ): arr
 			],
 			'sample' => [
 				'title'       => 'Careers in design',
-				'accept_url'  => 'https://example.com/events/illinois-design-expo/?panel=7&do=accept&s=0123456789abcdef',
-				'decline_url' => 'https://example.com/events/illinois-design-expo/?panel=7&do=decline&s=0123456789abcdef',
+				'accept_url'  => 'https://example.com/events/illinois-design-expo/?panel=7&do=accept&sig=0123456789abcdef',
+				'decline_url' => 'https://example.com/events/illinois-design-expo/?panel=7&do=decline&sig=0123456789abcdef',
 			],
 		]
 	);

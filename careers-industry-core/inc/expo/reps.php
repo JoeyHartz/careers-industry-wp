@@ -161,7 +161,7 @@ add_action(
 add_action(
 	'template_redirect',
 	function () {
-		if ( ( ! isset( $_GET['rep'] ) && ! isset( $_GET['panel'] ) ) || ! is_page() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides caching
+		if ( ( ! isset( $_GET['rep'] ) && ! isset( $_GET['panel'] ) && ! isset( $_GET['sig'] ) ) || ! is_page() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides caching
 			return;
 		}
 		$page = cic_expo_page();

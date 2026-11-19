@@ -429,6 +429,10 @@ test('a student signs up from the Program, sees the times, adds a Talk, reserves
   await expect(dayRows(p).filter({ hasText: 'Clay modelling' }).locator('.expo-day-t')).toHaveText(at('1:30 PM – 2:30 PM'));
   await expect(dayRows(p).filter({ hasText: 'Clay modelling' }).locator('.expo-day-s')).toHaveText('Room 103');
   await expect(sec(p, 'my').locator('.expo-note')).toContainText(['Clay modelling and Lightning talks overlap.']);
+  // a Remove the server refuses shows its message on the row
+  await p.route('**/ci/v1/expo/choose', (r) => (r.request().method() === 'DELETE' ? r.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ code: 'cic_expo_over', message: 'This Expo is over', data: { status: 409 } }) }) : r.continue()), { times: 1 });
+  await dayRows(p).filter({ hasText: 'Lightning talks' }).getByRole('button', { name: 'Remove' }).click();
+  await expect(dayRows(p).filter({ hasText: 'Lightning talks' }).locator('.expo-day-err')).toHaveText('This Expo is over');
   await dayRows(p).filter({ hasText: 'Lightning talks' }).getByRole('button', { name: 'Remove' }).click();
   await expect(dayRows(p).filter({ hasText: 'Lightning talks' })).toHaveCount(0);
   await expect(light.getByRole('button', { name: 'Add to My Expo' })).toBeVisible();
@@ -502,17 +506,28 @@ test('people who may not pitch see no pitch form', async ({ browser }) => {
 
 test('a Panelist accepts through the invitation link; the link leaves the address; a second answer shows what stands; a bad link gets the server’s message', async ({ browser, request }) => {
   const inv = await (await request.post(E2E + 'expo-invite?' + new URLSearchParams({ login: 'alum2', title: 'Careers in research' }))).json();
-  expect(inv.accept.s).toMatch(/^[0-9a-f]{64}$/);
+  expect(inv.accept.sig).toMatch(/^[0-9a-f]{64}$/);
   const page = await (await browser.newContext()).newPage();
   const errs = watchErrors(page);
+  // while GET /expo/panel is held, the link is still in the address: the sign-in links never carry it
+  let release;
+  const held = new Promise((r) => { release = r; });
+  await page.route('**/ci/v1/expo/panel?*', async (r) => { await held; await r.continue(); }, { times: 1 });
   const res = await page.goto(pg.link + '?' + new URLSearchParams(inv.accept));
-  expect(res.status()).toBe(200); // its ?s= isn't a search
+  expect(res.status()).toBe(200);
+  expect(new URL(page.url()).searchParams.get('sig')).toBe(inv.accept.sig);
+  const signin = card(page, 'Design systems at scale').locator('a.expo-signin');
+  await expect(signin).toBeVisible();
+  const href = decodeURIComponent(await signin.getAttribute('href'));
+  expect(href).toContain('to=');
+  expect(href).not.toMatch(/sig=|panel=|[?&]do=/);
+  release();
   const box = sec(page, 'panel');
   await expect(box.locator('.expo-invite')).toContainText('Careers in research');
   await expect(box.locator('.expo-invite')).toContainText('Illinois Design Expo (e2e)');
   await expect(box.locator('.expo-invite')).toContainText('Krannert Center');
   expect(new URL(page.url()).search).toBe(''); // panel, do and s are gone from the address
-  expect(await page.content()).not.toContain(inv.accept.s);
+  expect(await page.content()).not.toContain(inv.accept.sig);
   await box.getByRole('button', { name: 'Accept the invitation' }).click();
   await expect(box.locator('.expo-line').last()).toHaveText('You’ve accepted. Thank you for joining the Panel.');
   await expect(box.getByRole('button')).toHaveCount(0);
@@ -532,7 +547,7 @@ test('a Panelist accepts through the invitation link; the link leaves the addres
   await expect(box.locator('.expo-line').last()).toHaveText('You’ve declined. Thank you for letting us know.');
 
   // a bad link: the server's message
-  await page.goto(pg.link + '?' + new URLSearchParams({ ...inv.accept, s: '0'.repeat(64) }));
+  await page.goto(pg.link + '?' + new URLSearchParams({ ...inv.accept, sig: '0'.repeat(64) }));
   await expect(box.locator('.err')).toHaveText('That link isn’t valid any more. Write to Industry Relations for a new one.');
   expect(new URL(page.url()).search).toBe('');
   expect(errs).toEqual([]);

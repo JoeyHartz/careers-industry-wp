@@ -1357,7 +1357,7 @@ add_action(
 					$link = fn( $do ) => [
 						'panel' => (string) $p,
 						'do'    => $do,
-						's'     => cic_sign( cic_expo_invite_data( $p, $do, (string) $row['invited'] ) ),
+						'sig'   => cic_sign( cic_expo_invite_data( $p, $do, (string) $row['invited'] ) ),
 					];
 					return new WP_REST_Response(
 						[

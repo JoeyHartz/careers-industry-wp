@@ -826,7 +826,7 @@ function cic_expo_invite_data( int $id, string $do, string $invited ): string {
 	return 'expo-panel|' . $do . '|' . $id . '|' . $invited;
 }
 
-/** A Panelist's Accept or Decline link: the Expo page with ?panel=&do=&s= ('' when the page isn't there). */
+/** A Panelist's Accept or Decline link: the Expo page with ?panel=&do=&sig= ('' when the page isn't there). */
 function cic_expo_invite_link( array $person, string $action ): string {
 	$url = cic_expo_page_url();
 	if ( '' === $url || ! in_array( $action, [ 'accept', 'decline' ], true ) ) {
@@ -836,26 +836,11 @@ function cic_expo_invite_link( array $person, string $action ): string {
 		[
 			'panel' => (int) $person['id'],
 			'do'    => $action,
-			's'     => cic_sign( cic_expo_invite_data( (int) $person['id'], $action, (string) $person['invited'] ) ),
+			'sig'   => cic_sign( cic_expo_invite_data( (int) $person['id'], $action, (string) $person['invited'] ) ),
 		],
 		$url
 	);
 }
-
-/*
- * The link's signature is ?s=, which WordPress reads as a search: without this, the Expo page it opens would be a
- * search with no results (a 404). Only a link with all three of panel, do and s loses the search.
- */
-add_filter(
-	'request',
-	function ( $qv ) {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only reads whether the link's parameters are there
-		if ( ! is_admin() && isset( $qv['s'], $_GET['panel'], $_GET['do'], $_GET['s'] ) ) {
-			unset( $qv['s'] );
-		}
-		return $qv;
-	}
-);
 
 /**
  * The invitation a signed link is for, or null: the same answer for a wrong signature, a wrong answer, someone no

@@ -470,7 +470,7 @@ add_action(
 					'permission_callback' => '__return_true', // the signature is the key
 					'callback'            => function ( WP_REST_Request $q ) {
 						$do = sanitize_key( (string) $q->get_param( 'do' ) );
-						$p  = cic_expo_invite_check( absint( $q->get_param( 'panel' ) ), $do, sanitize_text_field( (string) $q->get_param( 's' ) ) );
+						$p  = cic_expo_invite_check( absint( $q->get_param( 'panel' ) ), $do, sanitize_text_field( (string) $q->get_param( 'sig' ) ) );
 						return $p ? cic_expo_private( cic_expo_invite_front( $p, $do ) ) : cic_expo_invite_bad();
 					},
 				],
@@ -479,7 +479,7 @@ add_action(
 					'permission_callback' => '__return_true', // the signature is the key
 					'callback'            => function ( WP_REST_Request $q ) {
 						$in  = cic_expo_rest_body( $q );
-						$res = cic_expo_invite_answer( absint( $in['panel'] ?? 0 ), sanitize_key( (string) ( $in['do'] ?? '' ) ), sanitize_text_field( (string) ( $in['s'] ?? '' ) ) );
+						$res = cic_expo_invite_answer( absint( $in['panel'] ?? 0 ), sanitize_key( (string) ( $in['do'] ?? '' ) ), sanitize_text_field( (string) ( $in['sig'] ?? '' ) ) );
 						return is_wp_error( $res ) ? $res : cic_expo_private( $res );
 					},
 				],
