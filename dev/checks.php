@@ -658,7 +658,7 @@ check( 'reg: confirmed withdraw is a request', cic_expo_reg_next( 'confirmed', '
 check( 'reg: pending withdraw is immediate', cic_expo_reg_next( 'pending', 'withdraw', false ) === 'withdrawn' );
 check( 'reg: refuse withdraw', cic_expo_reg_next( 'withdraw_req', 'refuse_withdraw', true ) === 'confirmed' );
 check( 'reg: withdrawn cannot confirm', cic_expo_reg_next( 'withdrawn', 'confirm', true ) === null );
-foreach ( [ 'cic_expo_overlaps', 'cic_expo_clashes', 'cic_expo_place_decide', 'cic_expo_promote_next', 'cic_expo_wait_position', 'cic_expo_my_notes', 'cic_expo_pitch_next', 'cic_expo_invite_next', 'cic_expo_entry_visible', 'cic_expo_shift_ts', 'cic_expo_pitch_close_default', 'cic_expo_pitch_clean' ] as $f ) lift( "$core/expo/rules.php", $f );
+foreach ( [ 'cic_expo_overlaps', 'cic_expo_clashes', 'cic_expo_place_decide', 'cic_expo_promote_next', 'cic_expo_wait_position', 'cic_expo_my_notes', 'cic_expo_person_email', 'cic_expo_pitch_next', 'cic_expo_invite_next', 'cic_expo_entry_visible', 'cic_expo_shift_ts', 'cic_expo_pitch_close_default', 'cic_expo_pitch_clean' ] as $f ) lift( "$core/expo/rules.php", $f );
 check( 'overlap: touching', ! cic_expo_overlaps( 0, 10, 10, 20 ) );
 check( 'overlap: inside', cic_expo_overlaps( 0, 10, 5, 6 ) );
 $en = [ [ 'id' => 1, 'start_ts' => 0, 'end_ts' => 60, 'space_id' => 7, 'capacity' => 40, 'space_capacity' => 30 ], [ 'id' => 2, 'start_ts' => 30, 'end_ts' => 90, 'space_id' => 7, 'capacity' => 0, 'space_capacity' => 30 ], [ 'id' => 3, 'start_ts' => 30, 'end_ts' => 90, 'space_id' => 8, 'capacity' => 0, 'space_capacity' => 0 ] ];
@@ -680,6 +680,14 @@ $mn = cic_expo_my_notes( [
 	[ 'key' => 'e4', 'title' => 'Later', 'start' => null, 'end' => null, 'mine' => 'chosen' ],
 ] );
 check( 'my notes: overlaps and review overlaps, never with Fixed Entries or untimed ones', array_map( fn( $x ) => [ $x['type'], $x['a'], $x['b'] ], $mn ) === [ [ 'overlaps', 'e2', 'e3' ], [ 'review_overlap', 'e3', 'r7' ] ] && 'Panel overlaps your portfolio review.' === $mn[1]['text'] );
+check( 'people email: lowercased and trimmed', 'pat.doe@x.com' === cic_expo_person_email( "  Pat.Doe@X.COM \n" ) && 190 === mb_strlen( cic_expo_person_email( str_repeat( 'A', 200 ) ) ) );
+$pe_src = '';
+foreach ( glob( "$core/expo/*.php" ) as $pe_f ) {
+	$pe_src .= (string) file_get_contents( $pe_f );
+}
+// people rows are written in one place (cic_expo_person_add, used by staff, pitch approval and Panel invitations), with
+// the email through cic_expo_person_email(); the other writes change only status, role, user_id, invited or reminded
+check( 'people email: the only insert stores it lowercased', 1 === preg_match_all( "/insert\(\s*cic_expo_tables\(\)\['people'\]/", $pe_src ) && str_contains( $pe_src, "'email'    => cic_expo_person_email( \$email )" ) && ! preg_match( "/update\([^;]*\['people'\][^;]*'email'/", $pe_src ) );
 check( 'pitch: staff approve', cic_expo_pitch_next( 'submitted', 'approve', true ) === 'approved' );
 check( 'pitch: owner cannot approve', cic_expo_pitch_next( 'submitted', 'approve', false ) === null );
 check( 'pitch: resubmit', cic_expo_pitch_next( 'changes', 'resubmit', false ) === 'submitted' );

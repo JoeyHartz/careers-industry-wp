@@ -95,6 +95,8 @@ function cic_expo_item_entry( int $item_id ): ?array {
  * Add or change a Program Item. $in: format, title, descr, audience (who it's for, in words), capacity (a Workshop's
  * only; 0 or empty = open), image_id (a Media Library image; 0 = none) and status (draft or published; cancelled goes
  * through cic_expo_item_cancel()). Publishing gives it its Schedule Entry when it has none; a new title is copied to it.
+ * A Workshop given more places promotes its waitlist, first come first (emailed expo_place_promoted after the lock); one
+ * made open (capacity 0) turns its places and waitlist into plain choices.
  *
  * @return int|WP_Error The item's id.
  */
@@ -146,7 +148,7 @@ function cic_expo_item_save( int $expo_id, array $in, int $id = 0 ) {
 			]
 		);
 	}
-	$row = [
+	$row      = [
 		'expo_id'  => $expo_id,
 		'format'   => $format,
 		'title'    => $title,
@@ -157,9 +159,10 @@ function cic_expo_item_save( int $expo_id, array $in, int $id = 0 ) {
 		'status'   => $status,
 		'updated'  => current_time( 'mysql', true ),
 	];
-	return cic_expo_locked(
+	$promoted = [];
+	$res      = cic_expo_locked(
 		$expo_id,
-		function () use ( $expo_id, $id, $row ) {
+		function () use ( $expo_id, $id, $row, &$promoted ) {
 			global $wpdb;
 			$t = cic_expo_tables();
 			if ( $id ) {
@@ -179,6 +182,12 @@ function cic_expo_item_save( int $expo_id, array $in, int $id = 0 ) {
 					);
 				}
 				$wpdb->update( $t['items'], $row, [ 'id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+				if ( 0 === $row['capacity'] && $cur['capacity'] > 0 ) {
+					// open now: every place and every waiting person simply has it on their My Expo
+					$wpdb->query( $wpdb->prepare( "UPDATE {$t['choices']} SET status = 'chosen' WHERE item_id = %d AND status IN ( 'place', 'waitlist' )", $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
+				} elseif ( $row['capacity'] > $cur['capacity'] && $cur['capacity'] > 0 && function_exists( 'cic_expo_promote_locked' ) ) {
+					$promoted = cic_expo_promote_locked( $id ); // more places: the waitlist moves up first come, first served
+				}
 			} else {
 				$row['created'] = $row['updated'];
 				$row['descr']   = (string) $row['descr'];
@@ -208,6 +217,13 @@ function cic_expo_item_save( int $expo_id, array $in, int $id = 0 ) {
 			return $id;
 		}
 	);
+	if ( ! is_wp_error( $res ) && $promoted && function_exists( 'cic_expo_place_mail' ) ) { // after the lock
+		$item = cic_expo_item( (int) $res );
+		foreach ( $promoted as $who ) {
+			cic_expo_place_mail( 'expo_place_promoted', $who, $item );
+		}
+	}
+	return $res;
 }
 
 /**
@@ -323,7 +339,7 @@ function cic_expo_person_add( int $item_id, array $in ) {
 		'item_id'  => $item_id,
 		'user_id'  => $u ? (int) $u->ID : 0,
 		'name'     => $name,
-		'email'    => mb_substr( strtolower( $email ), 0, 190 ),
+		'email'    => cic_expo_person_email( $email ), // lowercased, so matching by email is exact
 		'role'     => $role,
 		'status'   => 'presenter' === $role ? 'accepted' : 'invited',
 		'pool'     => 'panelist' === $role ? $pool : ( 'pitch' === $pool ? 'pitch' : '' ), // a presenter from an approved Program Pitch
@@ -948,6 +964,9 @@ function cic_expo_invite_remind(): int {
 /** The Expo's daily task, at 9:00 am Chicago: the Panel invitation reminders. */
 function cic_expo_daily(): void {
 	cic_expo_invite_remind();
+	if ( function_exists( 'cic_expo_release_stale' ) ) {
+		cic_expo_release_stale();
+	}
 }
 add_action( 'cic_expo_daily', 'cic_expo_daily' );
 

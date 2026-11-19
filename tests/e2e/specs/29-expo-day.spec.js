@@ -1,7 +1,8 @@
 // Illinois Design Expo, phase 3: My Expo. Only people taking part have a My Expo and see the Program's times; a student
 // who signs up sees the three Fixed Entries; Expo Attendees add Talks, and a Workshop with a capacity gives Workshop
 // Places first come first, then a waitlist that is promoted (and emailed) when a place frees up, also when the place
-// holder cancels their sign-up; two places can't overlap; a presenter sees what they present; the day downloads as one
+// holder cancels their sign-up, or when staff give it more places (an open Workshop's waiting list just joins it); two
+// places can't overlap; a presenter sees what they present; the day downloads as one
 // calendar file with stable UIDs; Exhibitor members and a Representative's link see the Exhibitors' entries and the
 // table. Serial: later tests rely on what earlier ones make.
 const { test, expect } = require('@playwright/test');
@@ -223,6 +224,34 @@ test('a presenter takes part and sees what they present', async ({ browser }) =>
   expect(m.entries.map((e) => e.title)).toContain('Check-in');
   // a presenter who isn't an Expo Attendee can't choose other items
   expect((await api(p, 'POST', 'expo/choose', { item: IT.clay.id })).body.code).toBe('cic_expo_not_attending');
+});
+
+test('staff giving a Workshop more places promote its waitlist; making it open turns places and waiting into choices', async ({ browser, request }) => {
+  const x = await request.post(E2E + 'expo-item?' + new URLSearchParams({ format: 'workshop', title: 'Bookbinding', capacity: '1', start: '15:00', end: '15:30', space: 'Room 102' }));
+  expect(x.ok()).toBeTruthy();
+  const book = await x.json();
+  const first = await as(browser, waiting); // still signed up
+  const s3 = await as(browser, 'student3');
+  expect((await api(first, 'POST', 'expo/choose', { item: book.id })).body.status).toBe('place');
+  expect((await api(s3, 'POST', 'expo/choose', { item: book.id })).body).toMatchObject({ status: 'waitlist', position: 1 });
+
+  await clearMail(request);
+  const cap = async (n) => {
+    const r = await request.post(E2E + 'expo-item-cap?id=' + book.id + '&capacity=' + n);
+    expect(r.ok(), await r.text()).toBeTruthy();
+  };
+  await cap(2);
+  expect(entry(await my(s3), 'Bookbinding')).toMatchObject({ mine: 'place', position: null });
+  const pm = await waitForMail(request, (x) => PLACE_MAIL.promoted.test(x.subject) && x.to.includes('student3@'));
+  expect(pm.message).toContain('Bookbinding');
+
+  // full again with a third person waiting; then staff make it an open Workshop
+  const f2 = await as(browser, 'faculty2');
+  expect((await api(f2, 'POST', 'expo/attend')).status).toBe(201);
+  expect((await api(f2, 'POST', 'expo/choose', { item: book.id })).body).toMatchObject({ status: 'waitlist', position: 1 });
+  await cap(0);
+  for (const p of [first, s3, f2]) expect(entry(await my(p), 'Bookbinding')).toMatchObject({ mine: 'chosen', position: null });
+  expect((await api(f2, 'GET', 'expo/me')).body.program[book.id]).toBe('chosen');
 });
 
 test('Exhibitor members and a Representative’s link see the Exhibitors’ entries and the table', async ({ browser, request }) => {

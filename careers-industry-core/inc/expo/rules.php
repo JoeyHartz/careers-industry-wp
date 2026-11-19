@@ -441,6 +441,11 @@ function cic_expo_promote_next( array $waitlist_rows ): int {
 	return $best ? (int) ( $best['id'] ?? 0 ) : 0;
 }
 
+/** A person's email as stored on a Program Item (cic_expo_people.email): trimmed, lowercased, at most 190 characters. */
+function cic_expo_person_email( string $email ): string {
+	return mb_substr( mb_strtolower( trim( $email ) ), 0, 190 );
+}
+
 /** A waitlist row's place in the queue: 1 + the rows ahead of it (earlier by created, then id); 0 when it isn't there. */
 function cic_expo_wait_position( array $waitlist_rows, int $id ): int {
 	$me = null;

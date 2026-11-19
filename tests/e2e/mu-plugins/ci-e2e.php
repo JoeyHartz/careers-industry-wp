@@ -784,6 +784,23 @@ add_action(
 				},
 			]
 		);
+		// Change a Program Item's capacity, as staff do on its form: POST ?id=<item id>&capacity=<n>
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-item-cap',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$it = cic_expo_item( (int) $r['id'] );
+					if ( ! $it ) {
+						return new WP_Error( 'e2e_no_item', 'No such item.', [ 'status' => 404 ] );
+					}
+					$id = cic_expo_item_save( $it['expo_id'], [ 'capacity' => (string) $r['capacity'] ], $it['id'] );
+					return is_wp_error( $id ) ? $id : new WP_REST_Response( [ 'capacity' => cic_expo_item( $id )['capacity'] ] );
+				},
+			]
+		);
 		// A Schedule Entry of the current Expo, as staff add it: POST ?title=&start=HH:MM&end=HH:MM&audience=&fixed=1&space=<name>.
 		register_rest_route(
 			'ci-e2e/v1',

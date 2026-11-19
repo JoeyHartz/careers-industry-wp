@@ -118,8 +118,9 @@ function cic_expo_taking_part( int $uid, array $expo ): bool {
 }
 
 /**
- * A Representative's link seen as a person: an Exhibitor member taking part, with the Panels they accepted (matched by
- * their own email, or their account when they have one). They have no choices and no Review Session.
+ * A Representative's link seen as a person: an Exhibitor member taking part, with the Panels they accepted and anything
+ * they present, matched by the Representative's own email (people rows store it lowercased), or by their account when
+ * they have one. They have no choices and no Review Session.
  */
 function cic_expo_rep_who( array $rep, array $reg, array $expo ): array {
 	$roles = cic_expo_roles( (int) $expo['id'], (int) $rep['user_id'], strtolower( trim( (string) $rep['email'] ) ) );
@@ -363,24 +364,26 @@ function cic_expo_unchoose( int $uid, int $item_id ) {
  * Workshop Places they held go to the waitlists, under the lock, and those promoted are emailed after it.
  */
 function cic_expo_release_places( int $expo_id, int $uid ): void {
-	$res = cic_expo_locked(
-		$expo_id,
-		function () use ( $expo_id, $uid ) {
-			global $wpdb;
-			$out = [];
-			foreach ( cic_expo_choices_of( $expo_id, $uid ) as $iid => $c ) {
-				$wpdb->delete( cic_expo_tables()['choices'], [ 'id' => $c['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
-				if ( 'place' === $c['status'] ) {
-					foreach ( cic_expo_promote_locked( $iid ) as $who ) {
-						$out[] = [ $who, $iid ];
-					}
+	$fn  = function () use ( $expo_id, $uid ) {
+		global $wpdb;
+		$out = [];
+		foreach ( cic_expo_choices_of( $expo_id, $uid ) as $iid => $c ) {
+			$wpdb->delete( cic_expo_tables()['choices'], [ 'id' => $c['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+			if ( 'place' === $c['status'] ) {
+				foreach ( cic_expo_promote_locked( $iid ) as $who ) {
+					$out[] = [ $who, $iid ];
 				}
 			}
-			return $out;
 		}
-	);
+		return $out;
+	};
+	$res = cic_expo_locked( $expo_id, $fn );
+	if ( is_wp_error( $res ) ) { // busy: wait once more
+		$res = cic_expo_locked( $expo_id, $fn );
+	}
 	if ( is_wp_error( $res ) ) {
 		cic_log( 'expo_places', $uid, 'Workshop Places weren’t released (the Expo was busy): ' . $res->get_error_message() );
+		cic_expo_places_busy_alert( $expo_id, $uid );
 		return;
 	}
 	foreach ( $res as [ $who, $iid ] ) {
@@ -389,6 +392,39 @@ function cic_expo_release_places( int $expo_id, int $uid ): void {
 			cic_expo_place_mail( 'expo_place_promoted', $who, $item );
 		}
 	}
+}
+
+/**
+ * The daily task: release the choices (and Workshop Places) still held at the current Expo by anyone no longer
+ * attending it, which a sign-up cancelled while the Expo stayed busy leaves behind.
+ */
+function cic_expo_release_stale(): void {
+	global $wpdb;
+	$expo = cic_expo_current();
+	if ( ! $expo ) {
+		return;
+	}
+	$t   = cic_expo_tables();
+	$ids = (array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT c.user_id FROM {$t['choices']} c LEFT JOIN {$t['attendees']} a ON a.expo_id = c.expo_id AND a.user_id = c.user_id AND a.status = 'attending' WHERE c.expo_id = %d AND a.id IS NULL", (int) $expo['id'] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables
+	foreach ( array_map( 'intval', $ids ) as $uid ) {
+		cic_expo_release_places( (int) $expo['id'], $uid );
+	}
+}
+
+/** Tell staff that a person's choices (and Workshop Places) at an Expo couldn't be released because the Expo stayed busy. */
+function cic_expo_places_busy_alert( int $expo_id, int $uid ): void {
+	$expo = cic_expo_get( $expo_id );
+	$u    = get_userdata( $uid );
+	cic_email(
+		'expo_alert_places_busy',
+		cic_notify_to( 'expo' ),
+		[
+			'name'      => $u ? (string) $u->display_name : 'Account #' . $uid,
+			'email'     => $u ? (string) $u->user_email : '',
+			'expo'      => $expo ? trim( (string) $expo['title'] ) : 'Expo #' . $expo_id,
+			'admin_url' => admin_url( 'admin.php?page=cic-events&tab=expo&expo=' . $expo_id . '#expo-program-h' ),
+		]
+	);
 }
 
 /** Email one person about their Workshop Place: expo_place_reserved, expo_place_waitlisted ($position) or expo_place_promoted. */
