@@ -12,6 +12,8 @@ Each phase ships on its own and has its own plan.
 
 1. **Expo, Sponsorship Packages, Table Registrations, Exhibitors** (points 1–17, 52–55).
 2. **Expo Attendees, the Expo's Review Event, the pages, "Show to", photos** (points 18–24, 44–51).
+   - The Program and My Expo pages, the "Presenters" choice in "Show to", and the Representative's view of My Expo come with phase 3. Their content doesn't exist until then.
+   - Until then, a Representative's link shows their table and the Expo's details.
 3. **Program, Pitches, Panels, Expo Schedule, My Expo** (points 25–39).
 4. **Day-of check-in, reports, Expo Survey, Return Invitations** (points 40–43, 56–60).
 
