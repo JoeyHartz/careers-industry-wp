@@ -558,6 +558,21 @@ function cic_expo_exhibitors( int $expo_id, bool $with_tables = false ): array {
 	return $out;
 }
 
+/**
+ * Whether this person is an Exhibitor at this Expo: an approved partner (cic_expo_can() lets them see their
+ * organization's registration) whose organization's Table Registration for it is confirmed. One rule for the
+ * attending students, the table labels and "Show to: Exhibitors".
+ */
+function cic_expo_is_exhibitor( int $uid, int $expo_id ): bool {
+	$expo = $uid ? cic_expo_get( $expo_id ) : null;
+	$oid  = $expo ? cic_user_org( $uid ) : 0;
+	if ( ! $oid || ! in_array( cic_expo_can( $uid, $oid, $expo ), [ '', 'closed' ], true ) ) {
+		return false;
+	}
+	$reg = cic_expo_reg_for_org( $expo_id, $oid );
+	return $reg && 'confirmed' === $reg['status'];
+}
+
 /** What an organization's members see of its Table Registration. */
 function cic_expo_reg_front( array $reg ): array {
 	$expo = cic_expo_get( $reg['expo_id'] );

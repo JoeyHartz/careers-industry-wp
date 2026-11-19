@@ -424,7 +424,10 @@ test.describe('attending students', () => {
 
   test('a confirmed Exhibitor who agreed to the terms sees only attending students who share', async ({ browser }) => {
     const p = await signedIn(browser, 'employer2');
-    expect((await api(p, 'GET', 'expo/me')).body.students).toBe('');
+    const me = (await api(p, 'GET', 'expo/me')).body;
+    expect(me.students).toBe('');
+    expect(me.exhibitor).toBe(true);
+    expect(me.tables_visible).toBe(true);
     const r = await api(p, 'GET', 'expo/attendees');
     expect(r.status).toBe(200);
     expect(r.cache).toContain('no-store');
@@ -436,7 +439,10 @@ test.describe('attending students', () => {
 
   test('a pending registration, no terms, and students are turned away', async ({ browser }) => {
     const pending = await signedIn(browser, 'employer4');
-    expect((await api(pending, 'GET', 'expo/me')).body.students).toBe('cic_expo_dir_not_yours');
+    const pme = (await api(pending, 'GET', 'expo/me')).body;
+    expect(pme.students).toBe('cic_expo_dir_not_yours');
+    expect(pme.exhibitor).toBe(false); // an Exhibitor only once confirmed
+    expect(pme.tables_visible).toBe(false);
     const a = await api(pending, 'GET', 'expo/attendees');
     expect(a.status).toBe(403);
     expect(a.body.code).toBe('cic_expo_dir_not_yours');

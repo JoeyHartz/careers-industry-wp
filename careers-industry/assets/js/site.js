@@ -1254,8 +1254,7 @@ window.CI_SITE = function (CI_IN) {
     var later = groups.filter(function (g) { var s = g.getAttribute('data-ci-show'); if (needs(s)) return true; set(g, ciShowMatch(s, v)); return false; });
     if (!later.length) return;
     expoMe().then(function (d) {
-      var reg = d && d.reg;
-      v.exhibitor = !!(reg && (reg.status === 'confirmed' || reg.status === 'withdraw_req'));
+      v.exhibitor = !!(d && d.exhibitor); // the server's one Exhibitor rule (cic_expo_is_exhibitor())
       v.attending = !!(d && d.attending);
       later.forEach(function (g) { set(g, ciShowMatch(g.getAttribute('data-ci-show'), v)); });
     }).catch(function () { later.forEach(function (g) { set(g, false); }); });

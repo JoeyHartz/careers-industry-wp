@@ -317,8 +317,9 @@ function cic_expo_attend_message( string $code ): string {
  * pending (not approved) account matches only everyone; staff see every group.
  *
  * @param string $show   '', 'signed-out', 'students', 'faculty', 'alumni', 'partners', 'exhibitors' or 'attendees'.
- * @param array  $viewer [ 'signed_in', 'kind', 'approved', 'alum_employer', 'exhibitor', 'attending' ]: exhibitor is a
- *                       member of an organization with a confirmed Table Registration; attending is an Expo Attendee.
+ * @param array  $viewer [ 'signed_in', 'kind', 'approved', 'alum_employer', 'exhibitor', 'attending' ]: exhibitor is
+ *                       cic_expo_is_exhibitor() (an approved partner whose organization's Table Registration is
+ *                       confirmed; GET /expo/me's exhibitor); attending is an Expo Attendee.
  * @return bool
  */
 function cic_expo_show_match( string $show, array $viewer ): bool {

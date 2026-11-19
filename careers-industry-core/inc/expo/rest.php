@@ -92,7 +92,8 @@ add_action(
 					$can             = cic_expo_can( $uid, $oid, $expo );
 					$mine            = in_array( $can, [ '', 'closed' ], true ); // an active partner with an organization: they may see its registration
 					$reg             = $mine ? cic_expo_reg_for_org( $expo['id'], $oid ) : null;
-					$table           = current_user_can( 'manage_options' ) || ( $reg && 'confirmed' === $reg['status'] );
+					$exhibitor       = cic_expo_is_exhibitor( $uid, (int) $expo['id'] );
+					$table           = current_user_can( 'manage_options' ) || $exhibitor;
 					$out             = [
 						'can'            => $can,
 						// the caller's own organization only: its website and logo prefill the form before the first save
@@ -103,6 +104,7 @@ add_action(
 							'logo'    => cic_expo_org_logo( $oid ),
 						] : null,
 						'reg'            => $reg ? cic_expo_reg_front( $reg ) : null,
+						'exhibitor'      => $exhibitor,
 						'tables_visible' => $table,
 					];
 					$att             = cic_expo_attendee( $expo['id'], $uid );
