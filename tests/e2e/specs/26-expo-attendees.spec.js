@@ -606,7 +606,7 @@ test.describe('Representative links', () => {
     expect(r.headers()['cache-control']).toContain('no-store');
     const b = await r.json();
     expect(b).toMatchObject({ name: 'Nora Nobody', org: 'Beta Co', status: 'confirmed', table: 'B7' });
-    expect(Object.keys(b).sort()).toEqual(['expo', 'name', 'org', 'status', 'table']);
+    expect(Object.keys(b).sort()).toEqual(['expo', 'my', 'name', 'org', 'status', 'table']);
     expect(Object.keys(b.expo).sort()).toEqual(['address', 'end', 'start', 'title', 'venue']);
     for (const k of ['email', 'reps', 'students', 'token']) expect(JSON.stringify(b)).not.toContain('"' + k + '"');
     // the Expo page itself is never cached when it carries ?rep=

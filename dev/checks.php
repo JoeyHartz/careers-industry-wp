@@ -658,7 +658,7 @@ check( 'reg: confirmed withdraw is a request', cic_expo_reg_next( 'confirmed', '
 check( 'reg: pending withdraw is immediate', cic_expo_reg_next( 'pending', 'withdraw', false ) === 'withdrawn' );
 check( 'reg: refuse withdraw', cic_expo_reg_next( 'withdraw_req', 'refuse_withdraw', true ) === 'confirmed' );
 check( 'reg: withdrawn cannot confirm', cic_expo_reg_next( 'withdrawn', 'confirm', true ) === null );
-foreach ( [ 'cic_expo_overlaps', 'cic_expo_clashes', 'cic_expo_place_decide', 'cic_expo_promote_next', 'cic_expo_pitch_next', 'cic_expo_invite_next', 'cic_expo_entry_visible', 'cic_expo_shift_ts', 'cic_expo_pitch_close_default', 'cic_expo_pitch_clean' ] as $f ) lift( "$core/expo/rules.php", $f );
+foreach ( [ 'cic_expo_overlaps', 'cic_expo_clashes', 'cic_expo_place_decide', 'cic_expo_promote_next', 'cic_expo_wait_position', 'cic_expo_my_notes', 'cic_expo_pitch_next', 'cic_expo_invite_next', 'cic_expo_entry_visible', 'cic_expo_shift_ts', 'cic_expo_pitch_close_default', 'cic_expo_pitch_clean' ] as $f ) lift( "$core/expo/rules.php", $f );
 check( 'overlap: touching', ! cic_expo_overlaps( 0, 10, 10, 20 ) );
 check( 'overlap: inside', cic_expo_overlaps( 0, 10, 5, 6 ) );
 $en = [ [ 'id' => 1, 'start_ts' => 0, 'end_ts' => 60, 'space_id' => 7, 'capacity' => 40, 'space_capacity' => 30 ], [ 'id' => 2, 'start_ts' => 30, 'end_ts' => 90, 'space_id' => 7, 'capacity' => 0, 'space_capacity' => 30 ], [ 'id' => 3, 'start_ts' => 30, 'end_ts' => 90, 'space_id' => 8, 'capacity' => 0, 'space_capacity' => 0 ] ];
@@ -670,6 +670,16 @@ check( 'place: open', cic_expo_place_decide( 0, 99 ) === 'chosen' );
 check( 'place: room', cic_expo_place_decide( 2, 1 ) === 'place' );
 check( 'place: full', cic_expo_place_decide( 2, 2 ) === 'waitlist' );
 check( 'promote: first', cic_expo_promote_next( [ [ 'id' => 9, 'created' => '2027-01-02' ], [ 'id' => 4, 'created' => '2027-01-01' ] ] ) === 4 );
+$wl = [ [ 'id' => 9, 'created' => '2027-01-02' ], [ 'id' => 4, 'created' => '2027-01-01' ], [ 'id' => 5, 'created' => '2027-01-01' ] ];
+check( 'waitlist: positions by created, then id', cic_expo_wait_position( $wl, 4 ) === 1 && cic_expo_wait_position( $wl, 5 ) === 2 && cic_expo_wait_position( $wl, 9 ) === 3 && cic_expo_wait_position( $wl, 7 ) === 0 );
+$mn = cic_expo_my_notes( [
+	[ 'key' => 'e1', 'title' => 'Fair', 'start' => 0, 'end' => 100, 'mine' => 'fixed' ],
+	[ 'key' => 'e2', 'title' => 'Talk', 'start' => 10, 'end' => 34, 'mine' => 'chosen' ],
+	[ 'key' => 'e3', 'title' => 'Panel', 'start' => 30, 'end' => 60, 'mine' => 'presenting' ],
+	[ 'key' => 'r7', 'title' => 'Review', 'start' => 35, 'end' => 55, 'mine' => 'review_session' ],
+	[ 'key' => 'e4', 'title' => 'Later', 'start' => null, 'end' => null, 'mine' => 'chosen' ],
+] );
+check( 'my notes: overlaps and review overlaps, never with Fixed Entries or untimed ones', array_map( fn( $x ) => [ $x['type'], $x['a'], $x['b'] ], $mn ) === [ [ 'overlaps', 'e2', 'e3' ], [ 'review_overlap', 'e3', 'r7' ] ] && 'Panel overlaps your portfolio review.' === $mn[1]['text'] );
 check( 'pitch: staff approve', cic_expo_pitch_next( 'submitted', 'approve', true ) === 'approved' );
 check( 'pitch: owner cannot approve', cic_expo_pitch_next( 'submitted', 'approve', false ) === null );
 check( 'pitch: resubmit', cic_expo_pitch_next( 'changes', 'resubmit', false ) === 'submitted' );

@@ -1,7 +1,8 @@
 <?php
 /**
  * Illinois Design Expo: Representatives. A Representative is a named person staffing the table; they may have no account,
- * so each carries a token and gets a link of their own (spec point 23) that shows their table and the Expo's details.
+ * so each carries a token and gets a link of their own (spec point 23) that shows their table, the Expo's details and a
+ * read-only My Expo, which ?ics=1 gives as a calendar file.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -38,16 +39,27 @@ function cic_expo_rep_link( array $rep ): string {
 	return '' === $url ? '' : $url . '?rep=' . (int) $rep['id'] . '&t=' . $rep['token'];
 }
 
-/** What a Representative's link shows: their name, the organization, the table, the Expo's details and the registration's status. Nothing else. */
-function cic_expo_rep_front( array $rep ): ?array {
+/** A Representative's confirmed (or withdraw_req) Table Registration and its Expo: [ reg, expo ], or null. */
+function cic_expo_rep_context( array $rep ): ?array {
 	$reg = cic_expo_reg_get( $rep['reg_id'] );
 	if ( ! $reg || ! in_array( $reg['status'], [ 'confirmed', 'withdraw_req' ], true ) ) {
 		return null;
 	}
 	$expo = cic_expo_get( $reg['expo_id'] );
-	if ( ! $expo ) {
+	return $expo ? [ $reg, $expo ] : null;
+}
+
+/**
+ * What a Representative's link shows: their name, the organization, the table, the Expo's details, the registration's
+ * status and their read-only My Expo (my: the Fixed Entries for Exhibitors, their table and any Panel they accepted).
+ * Nothing else.
+ */
+function cic_expo_rep_front( array $rep ): ?array {
+	$ctx = cic_expo_rep_context( $rep );
+	if ( ! $ctx ) {
 		return null;
 	}
+	[ $reg, $expo ] = $ctx;
 	return [
 		'name'   => $rep['name'],
 		'org'    => cic_expo_org_name( $reg['org_id'] ),
@@ -60,6 +72,7 @@ function cic_expo_rep_front( array $rep ): ?array {
 			'address' => $expo['address'],
 		],
 		'status' => $reg['status'],
+		'my'     => cic_expo_my_for( cic_expo_rep_who( $rep, $reg, $expo ), $expo ),
 	];
 }
 
@@ -122,6 +135,7 @@ add_action(
 				'args'                => [
 					'rep' => [ 'sanitize_callback' => 'absint' ],
 					't'   => [ 'sanitize_callback' => 'sanitize_text_field' ],
+					'ics' => [ 'sanitize_callback' => 'absint' ],
 				],
 				'callback'            => function ( WP_REST_Request $q ) {
 					$rep  = cic_expo_rep_by_token( (int) $q->get_param( 'rep' ), (string) $q->get_param( 't' ) );
@@ -131,6 +145,10 @@ add_action(
 							return new WP_Error( 'cic_expo_slow', 'Too many tries. Try again later.', [ 'status' => 429 ] );
 						}
 						return new WP_Error( 'cic_expo_rep_bad', 'That link isn’t valid any more. Ask your organization for a new one.', [ 'status' => 403 ] );
+					}
+					if ( $q->get_param( 'ics' ) ) { // ?ics=1: the same day as a calendar file
+						$expo = cic_expo_rep_context( $rep )[1];
+						return cic_expo_ics_response( cic_expo_my_ics( $data['my'], $expo ), $expo );
 					}
 					return cic_expo_private( $data );
 				},

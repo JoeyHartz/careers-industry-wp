@@ -441,6 +441,67 @@ function cic_expo_promote_next( array $waitlist_rows ): int {
 	return $best ? (int) ( $best['id'] ?? 0 ) : 0;
 }
 
+/** A waitlist row's place in the queue: 1 + the rows ahead of it (earlier by created, then id); 0 when it isn't there. */
+function cic_expo_wait_position( array $waitlist_rows, int $id ): int {
+	$me = null;
+	foreach ( $waitlist_rows as $r ) {
+		if ( is_array( $r ) && (int) ( $r['id'] ?? 0 ) === $id ) {
+			$me = $r;
+		}
+	}
+	if ( ! $me ) {
+		return 0;
+	}
+	$key = array( (string) ( $me['created'] ?? '' ), $id );
+	$n   = 1;
+	foreach ( $waitlist_rows as $r ) {
+		if ( is_array( $r ) && array( (string) ( $r['created'] ?? '' ), (int) ( $r['id'] ?? 0 ) ) < $key ) {
+			++$n;
+		}
+	}
+	return $n;
+}
+
+/**
+ * The notes on one person's My Expo: an `overlaps` note for two of their own entries at once (items they chose or
+ * present, the Review Event they review at), and a `review_overlap` note for anything at the same time as their own
+ * Review Session. Fixed Entries never make a note (the career fair spans the day). Each pair is listed once.
+ *
+ * @param array $entries Rows with key, title, start, end (null when not set) and mine.
+ * @return array[] type, a (key), b (key), text
+ */
+function cic_expo_my_notes( array $entries ): array {
+	$own  = array( 'chosen', 'place', 'waitlist', 'presenting', 'reviewing', 'review_session' );
+	$rows = array_values(
+		array_filter(
+			$entries,
+			fn( $en ) => is_array( $en ) && in_array( $en['mine'] ?? '', $own, true ) && ! empty( $en['start'] ) && ! empty( $en['end'] )
+		)
+	);
+	$out  = array();
+	$n    = count( $rows );
+	for ( $i = 0; $i < $n; $i++ ) {
+		for ( $j = $i + 1; $j < $n; $j++ ) {
+			$a = $rows[ $i ];
+			$b = $rows[ $j ];
+			if ( ! cic_expo_overlaps( (int) $a['start'], (int) $a['end'], (int) $b['start'], (int) $b['end'] ) ) {
+				continue;
+			}
+			$review = 'review_session' === $a['mine'] || 'review_session' === $b['mine'];
+			if ( 'review_session' === $a['mine'] ) {
+				list( $a, $b ) = array( $b, $a ); // the other entry first: "<it> overlaps your portfolio review"
+			}
+			$out[] = array(
+				'type' => $review ? 'review_overlap' : 'overlaps',
+				'a'    => (string) $a['key'],
+				'b'    => (string) $b['key'],
+				'text' => $review ? $a['title'] . ' overlaps your portfolio review.' : $a['title'] . ' and ' . $b['title'] . ' overlap.',
+			);
+		}
+	}
+	return $out;
+}
+
 /**
  * The status table for a Program Pitch: where an action takes it, or null when the move isn't allowed.
  *

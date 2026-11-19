@@ -1240,9 +1240,11 @@ function cic_expo_do_person_moderator( int $expo_id, int $item_id, int $person_i
 	return [ true, $p ? $p['name'] . ' is the moderator.' : 'The Panel has no moderator now.' ];
 }
 
-/** The interest in an item as staff read it: "n chose · m places · k waiting" for a Workshop with places, else "n chose". */
+/** The interest in an item (a cic_expo_interest() row) as staff read it: "n chose · m places of c · k waiting" for a Workshop with places, else "n chose". */
 function cic_expo_interest_text( array $it, array $counts ): string {
-	[ $n, $m, $k ] = $counts + [ 0, 0, 0 ];
+	$n = (int) ( $counts['chosen'] ?? 0 );
+	$m = (int) ( $counts['places'] ?? 0 );
+	$k = (int) ( $counts['waiting'] ?? 0 );
 	return $n . ' chose' . ( 'workshop' === $it['format'] && $it['capacity'] > 0 ? ' · ' . $m . ( 1 === $m ? ' place' : ' places' ) . ' of ' . $it['capacity'] . ' · ' . $k . ' waiting' : '' );
 }
 
@@ -1251,7 +1253,7 @@ function cic_expo_admin_program( array $e ) {
 	$tz       = cic_ev_tz();
 	$over     = cic_expo_is_over( $e );
 	$items    = cic_expo_items( $e['id'] );
-	$interest = cic_expo_item_interest( array_column( $items, 'id' ) );
+	$interest = cic_expo_interest( $e['id'] );
 	$spaces   = cic_expo_spaces( $e['id'] );
 	$open     = cic_expo_item_of( $e['id'], absint( $_GET['item'] ?? 0 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which item to show
 	echo '<h3 style="margin-top:28px" id="expo-program-h">Program</h3><div id="expo-program">';

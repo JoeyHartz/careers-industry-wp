@@ -2,8 +2,8 @@
 /**
  * Illinois Design Expo: the ci/v1/expo routes. The public one carries no people; the others answer only about the
  * caller's own sign-up to attend, or their own organization's Table Registration, for the current Expo, so no id is
- * ever taken from the request. The exceptions: a pitch or a Panel invitation by id, which must be the caller's own, and
- * a Panel invitation by its signed link.
+ * ever taken from the request. The exceptions: a pitch or a Panel invitation by id, which must be the caller's own, a
+ * Panel invitation by its signed link, and a Program Item of the current Expo to add to My Expo.
  * Who may do what is decided in registrations.php and attendees.php; these routes only ask that someone is signed in.
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -63,6 +63,18 @@ function cic_expo_rest_my_pitch( int $uid, int $pid ) {
 	$expo  = cic_expo_current();
 	$pitch = $expo ? cic_expo_pitch_get( $pid ) : null;
 	return $pitch && $pitch['user_id'] === $uid && $pitch['expo_id'] === (int) $expo['id'] ? $pitch : new WP_Error( 'cic_expo_none', 'No such pitch.', [ 'status' => 404 ] );
+}
+
+/**
+ * The current Expo when this person takes part in it, or a WP_Error: cic_expo_none (404) with no Expo, else
+ * cic_expo_not_taking_part (403).
+ */
+function cic_expo_rest_taking_part( int $uid ) {
+	$expo = cic_expo_current();
+	if ( ! $expo ) {
+		return new WP_Error( 'cic_expo_none', 'There’s no Expo right now.', [ 'status' => 404 ] );
+	}
+	return cic_expo_taking_part( $uid, $expo ) ? $expo : new WP_Error( 'cic_expo_not_taking_part', 'My Expo is for people taking part in the Expo: sign up to attend, or register your organization’s table.', [ 'status' => 403 ] );
 }
 
 /** The request's fields: JSON or form. */
@@ -130,6 +142,13 @@ add_action(
 					$out            += $att;
 					$out['pitch']    = cic_expo_pitch_can( $uid, $expo ); // '' or why not: signin, inactive, not_pitcher, closed
 					$out['students'] = cic_expo_students_viewer( $uid, $expo['id'] );
+					$who             = cic_expo_who( $uid, $expo );
+					$out            += [
+						'taking_part' => $who['viewer']['taking_part'],
+						'presenter'   => $who['viewer']['presenter'],
+						'reviewer'    => $who['viewer']['reviewer'],
+						'program'     => (object) cic_expo_program_status( $uid, $expo ), // item id => chosen, place or waitlist
+					];
 					if ( current_user_can( 'manage_options' ) && function_exists( 'cic_expo_admin_url' ) ) { // staff: the Expo's screen
 						$out['admin'] = cic_expo_admin_url( (int) $expo['id'] );
 					}
@@ -368,6 +387,75 @@ add_action(
 					}
 					$p = cic_expo_pitch_act( $mine['id'], 'withdraw', false );
 					return is_wp_error( $p ) ? $p : cic_expo_private( [ 'pitch' => cic_expo_pitch_front( $p ) ] );
+				},
+			]
+		);
+
+		// My Expo: the caller's own day at the current Expo, for people taking part, with their unanswered Panel invitations.
+		register_rest_route(
+			'ci/v1',
+			'/expo/my',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => 'cic_expo_rest_signed_in',
+				'callback'            => function () {
+					$expo = cic_expo_rest_taking_part( get_current_user_id() );
+					if ( is_wp_error( $expo ) ) {
+						return $expo;
+					}
+					return cic_expo_private( cic_expo_my( get_current_user_id(), $expo ) + [ 'invitations' => cic_expo_my_invitations( get_current_user_id(), $expo ) ] );
+				},
+			]
+		);
+
+		// The same day as a calendar file to download. (The route is a pattern: its dot matches itself too.)
+		register_rest_route(
+			'ci/v1',
+			'/expo/my.ics',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => 'cic_expo_rest_signed_in',
+				'callback'            => function () {
+					$expo = cic_expo_rest_taking_part( get_current_user_id() );
+					return is_wp_error( $expo ) ? $expo : cic_expo_ics_response( cic_expo_day_ics( get_current_user_id(), $expo ), $expo );
+				},
+			]
+		);
+
+		// The times and Spaces of the Program, only for people taking part: item id => { start, end, space }.
+		register_rest_route(
+			'ci/v1',
+			'/expo/program-times',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => 'cic_expo_rest_signed_in',
+				'callback'            => function () {
+					$expo = cic_expo_rest_taking_part( get_current_user_id() );
+					return is_wp_error( $expo ) ? $expo : cic_expo_private( (object) cic_expo_program_times( (int) $expo['id'] ) );
+				},
+			]
+		);
+
+		// Add a Program Item of the current Expo to My Expo (POST), or take it off (DELETE): { item }.
+		register_rest_route(
+			'ci/v1',
+			'/expo/choose',
+			[
+				'methods'             => 'POST, DELETE',
+				'permission_callback' => 'cic_expo_rest_signed_in',
+				'callback'            => function ( WP_REST_Request $q ) {
+					$uid = get_current_user_id();
+					if ( ! cic_rate_ok( 'expo_c_' . $uid, 60, HOUR_IN_SECONDS ) ) {
+						return new WP_Error( 'cic_expo_slow', 'Too many changes in a short time. Try again later.', [ 'status' => 429 ] );
+					}
+					$expo = cic_expo_current();
+					$in   = cic_expo_rest_body( $q );
+					$item = cic_expo_item( absint( $in['item'] ?? $q->get_param( 'item' ) ?? 0 ) );
+					if ( ! $expo || ! $item || $item['expo_id'] !== (int) $expo['id'] ) {
+						return new WP_Error( 'cic_expo_none', 'No such Program Item.', [ 'status' => 404 ] );
+					}
+					$res = 'DELETE' === $q->get_method() ? cic_expo_unchoose( $uid, $item['id'] ) : cic_expo_choose( $uid, $item['id'] );
+					return is_wp_error( $res ) ? $res : cic_expo_private( $res );
 				},
 			]
 		);

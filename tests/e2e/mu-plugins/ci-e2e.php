@@ -707,6 +707,111 @@ add_action(
 				},
 			]
 		);
+		// A time on the current Expo's date, from "HH:MM" (Chicago).
+		$expo_at = function ( array $e, string $hm ): int {
+			$d = new DateTime( '@' . $e['start_ts'] );
+			$d->setTimezone( new DateTimeZone( 'America/Chicago' ) );
+			[ $h, $m ] = array_map( 'intval', explode( ':', $hm . ':0' ) );
+			return $d->setTime( $h, $m )->getTimestamp();
+		};
+		// The current Expo's Space with this name, added when it has none. Returns its id (0 for '').
+		$expo_space = function ( array $e, string $name ): int {
+			if ( '' === $name ) {
+				return 0;
+			}
+			foreach ( cic_expo_spaces( $e['id'] ) as $sp ) {
+				if ( $sp['name'] === $name ) {
+					return (int) $sp['id'];
+				}
+			}
+			$id = cic_expo_space_save( $e['id'], [ 'name' => $name ] );
+			return is_wp_error( $id ) ? 0 : (int) $id;
+		};
+		// A published Program Item of the current Expo with its time, as staff make it: POST ?format=&title=&capacity=
+		// &start=HH:MM&end=HH:MM&space=<name>&presenter=<login>. Returns its id and its entry's id.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-item',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) use ( $expo_at, $expo_space ) {
+					$e = cic_expo_current();
+					if ( ! $e ) {
+						return new WP_Error( 'e2e_no_expo', 'No Expo.', [ 'status' => 404 ] );
+					}
+					$id = cic_expo_item_save(
+						$e['id'],
+						[
+							'format'   => (string) ( $r['format'] ?? 'talk' ),
+							'title'    => (string) $r['title'],
+							'descr'    => 'About ' . $r['title'] . '.',
+							'capacity' => (string) ( $r['capacity'] ?? '' ),
+							'status'   => 'published',
+						]
+					);
+					if ( is_wp_error( $id ) ) {
+						return $id;
+					}
+					if ( $r['presenter'] ) {
+						$u = get_user_by( 'login', (string) $r['presenter'] );
+						$p = $u ? cic_expo_person_add( $id, [ 'role' => 'presenter', 'user_id' => $u->ID ] ) : null;
+						if ( is_wp_error( $p ) ) {
+							return $p;
+						}
+					}
+					$entry = cic_expo_item_entry( $id );
+					if ( $r['start'] ) {
+						$ok = cic_expo_entry_save(
+							$e['id'],
+							[
+								'start_ts' => $expo_at( $e, (string) $r['start'] ),
+								'end_ts'   => $expo_at( $e, (string) $r['end'] ),
+								'space_id' => $expo_space( $e, (string) $r['space'] ),
+							],
+							$entry['id']
+						);
+						if ( is_wp_error( $ok ) ) {
+							return $ok;
+						}
+					}
+					return new WP_REST_Response(
+						[
+							'id'    => $id,
+							'entry' => $entry['id'],
+						]
+					);
+				},
+			]
+		);
+		// A Schedule Entry of the current Expo, as staff add it: POST ?title=&start=HH:MM&end=HH:MM&audience=&fixed=1&space=<name>.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-entry',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) use ( $expo_at, $expo_space ) {
+					$e = cic_expo_current();
+					if ( ! $e ) {
+						return new WP_Error( 'e2e_no_expo', 'No Expo.', [ 'status' => 404 ] );
+					}
+					$id = cic_expo_entry_save(
+						$e['id'],
+						[
+							'kind'     => 'other',
+							'title'    => (string) $r['title'],
+							'start_ts' => $expo_at( $e, (string) $r['start'] ),
+							'end_ts'   => $expo_at( $e, (string) $r['end'] ),
+							'space_id' => $expo_space( $e, (string) $r['space'] ),
+							'audience' => (string) ( $r['audience'] ?? 'everyone' ),
+							'fixed'    => (int) $r['fixed'],
+						]
+					);
+					return is_wp_error( $id ) ? $id : new WP_REST_Response( [ 'id' => $id ] );
+				},
+			]
+		);
 		// An Expo's own Review Event (null when it has none): ?expo=<id>, or the current Expo's. POST ?book_days=<n> opens
 		// booking that many days before it (the seeded Expo is 40 days out; the default is 7); ?close_hours=<n> closes it.
 		register_rest_route(

@@ -495,6 +495,52 @@ cic_email_def(
 	)
 );
 
+/* ---------- Workshop Places ---------- */
+
+/** A Workshop Place email's definition: the Program placeholders, its time and the waitlist position. */
+function cic_expo_place_def( string $label, string $subject, string $body ): array {
+	return [ 'to' => 'The Expo Attendee who chose the Workshop' ] + cic_expo_program_def(
+		$label,
+		$subject,
+		$body,
+		[
+			'vars'   => [
+				'when'     => 'Its day, time and Space, or “time to be announced”',
+				'position' => 'Their number on the waitlist',
+			],
+			'sample' => [
+				'when'     => 'Thursday, April 22, 1:00 – 2:00 pm, Room 101',
+				'position' => '3',
+			],
+		]
+	);
+}
+
+cic_email_def(
+	'expo_place_reserved',
+	cic_expo_place_def(
+		'Workshop Place reserved',
+		'Illinois Design Expo: your place in {title}',
+		"# Your Workshop Place is reserved.\n\nHi {first}, you have a place in the {format} {title} at {expo}: {when}. It’s on your My Expo.\n\nIf you can’t come after all, remove it from My Expo so the next person on the waitlist gets your place.\n\n[See the Expo]({expo_url})"
+	)
+);
+cic_email_def(
+	'expo_place_waitlisted',
+	cic_expo_place_def(
+		'On a Workshop’s waitlist',
+		'Illinois Design Expo: you’re on the waitlist for {title}',
+		"# You’re on the waitlist.\n\nHi {first}, the {format} {title} at {expo} ({when}) is full, so you’re number {position} on its waitlist. If a place opens up, it’s yours: we’ll reserve it for you and email you.\n\nChanged your mind? Remove it from My Expo.\n\n[See the Expo]({expo_url})"
+	)
+);
+cic_email_def(
+	'expo_place_promoted',
+	cic_expo_place_def(
+		'Workshop Place opened up (from the waitlist)',
+		'Illinois Design Expo: a place opened up in {title}',
+		"# A place opened up.\n\nHi {first}, a place opened up in the {format} {title} at {expo} ({when}), and we’ve reserved it for you. It’s on your My Expo.\n\nIf you can’t come, remove it from My Expo so the next person on the waitlist gets it.\n\n[See the Expo]({expo_url})"
+	)
+);
+
 /* ---------- Panels ---------- */
 
 /** A Panel invitation email's definition: the shared placeholder help and samples. */

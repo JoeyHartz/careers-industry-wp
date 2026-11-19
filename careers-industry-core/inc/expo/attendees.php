@@ -103,7 +103,8 @@ function cic_expo_attend( int $expo_id, int $uid, string $source = 'signup', boo
 }
 
 /**
- * Cancel this person's attendance, then cancel their booked Review Sessions at the Expo's Review Event and email them.
+ * Cancel this person's attendance, then release their Workshop Places (cic_expo_release_places()) and cancel their booked
+ * Review Sessions at the Expo's Review Event, and email them.
  * Refused (cic_expo_over) once the Expo isn't published or its day has ended, as signing up is.
  *
  * @return array|WP_Error The row, with review_kept: { when } when a review stays booked (too late to cancel online, or the event stayed busy), else null.
@@ -137,6 +138,10 @@ function cic_expo_attend_cancel( int $expo_id, int $uid ) {
 	);
 	if ( is_wp_error( $row ) ) {
 		return $row;
+	}
+	// after the lock (it takes the lock again): their choices go, and the Workshop Places they held go to the waitlists
+	if ( function_exists( 'cic_expo_release_places' ) ) {
+		cic_expo_release_places( $expo_id, $uid );
 	}
 	// after the lock: it takes the Review Event's own locks. A review too close to cancel online stays booked: say so.
 	$kept               = function_exists( 'cic_expo_review_cancel_for' ) ? cic_expo_review_cancel_for( $expo_id, $uid ) : [];

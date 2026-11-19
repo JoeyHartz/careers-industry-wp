@@ -232,32 +232,6 @@ function cic_expo_item_change_refused( array $item, string $format, string $stat
 	return '';
 }
 
-/* ---------- Choices (Task 6 fills them) ---------- */
-
-/** How many people chose each item, and how many of those hold a Workshop Place or wait: item id => [ chose, places, waiting ]. */
-function cic_expo_item_interest( array $item_ids ): array {
-	global $wpdb;
-	$out = [];
-	$ids = array_filter( array_map( 'intval', $item_ids ) );
-	if ( ! $ids ) {
-		return $out;
-	}
-	$t    = cic_expo_tables()['choices'];
-	$list = implode( ',', $ids );
-	foreach ( (array) $wpdb->get_results( "SELECT item_id, status, COUNT(*) AS n FROM $t WHERE item_id IN ($list) GROUP BY item_id, status", ARRAY_A ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table; ids are ints
-		$i             = (int) $r['item_id'];
-		$out[ $i ]     = $out[ $i ] ?? [ 0, 0, 0 ];
-		$n             = (int) $r['n'];
-		$out[ $i ][0] += $n;
-		if ( 'place' === $r['status'] ) {
-			$out[ $i ][1] += $n;
-		} elseif ( 'waitlist' === $r['status'] ) {
-			$out[ $i ][2] += $n;
-		}
-	}
-	return $out;
-}
-
 /* ---------- People ---------- */
 
 /** A stored person with numbers as ints. */
