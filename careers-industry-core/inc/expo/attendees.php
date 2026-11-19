@@ -1,0 +1,169 @@
+<?php
+/**
+ * Illinois Design Expo: Expo Attendees (students, faculty and alumni signed up to attend). Every change that reads and
+ * then writes holds the Expo's lock.
+ */
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/** A stored Expo Attendee with numbers as ints; created is true only on the row a call just made. */
+function cic_expo_attendee_row( array $r ): array {
+	foreach ( [ 'id', 'expo_id', 'user_id' ] as $k ) {
+		$r[ $k ] = (int) $r[ $k ];
+	}
+	return $r;
+}
+
+/** One person's row for one Expo (any status), or null. */
+function cic_expo_attendee( int $expo_id, int $uid ): ?array {
+	global $wpdb;
+	$t   = cic_expo_tables()['attendees'];
+	$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE expo_id = %d AND user_id = %d", $expo_id, $uid ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
+	return $row ? cic_expo_attendee_row( $row ) : null;
+}
+
+/** When sign-up closes for this Expo. */
+function cic_expo_signup_close_ts( array $expo ): int {
+	$c = (int) ( $expo['settings']['signup_close'] ?? 0 );
+	return $c > 0 ? $c : cic_expo_signup_close_default( (int) $expo['start_ts'], cic_ev_tz() );
+}
+
+/**
+ * Sign this person up to attend. A booking (source 'booking') may sign a student up after the deadline.
+ *
+ * @param int    $expo_id The Expo.
+ * @param int    $uid     The user.
+ * @param string $source  'signup' or 'booking'.
+ * @return array|WP_Error The row, with created true when it was new or reopened.
+ */
+function cic_expo_attend( int $expo_id, int $uid, string $source = 'signup' ) {
+	return cic_expo_locked(
+		$expo_id,
+		function () use ( $expo_id, $uid, $source ) {
+			$kind = cic_expo_kind( $uid );
+			$why  = cic_expo_attend_kind( $kind, (string) cic_user_status( $uid ) );
+			if ( '' !== $why ) {
+				return new WP_Error( 'cic_expo_' . $why, 'Only approved students, faculty and alumni can attend the Expo.', [ 'status' => 403 ] );
+			}
+			$expo = cic_expo_get( $expo_id );
+			if ( ! $expo || 'published' !== $expo['status'] || time() > (int) $expo['end_ts'] ) {
+				return new WP_Error( 'cic_expo_over', 'This Expo is not open for sign-up.', [ 'status' => 409 ] );
+			}
+			if ( 'booking' !== $source && time() > cic_expo_signup_close_ts( $expo ) ) {
+				return new WP_Error( 'cic_expo_closed', 'Sign-up for this Expo has closed.', [ 'status' => 409 ] );
+			}
+			$was = cic_expo_attendee( $expo_id, $uid );
+			if ( null === cic_expo_attend_next( $was['status'] ?? null, 'attend' ) ) {
+				return new WP_Error( 'cic_expo_already', 'You are already signed up to attend.', [ 'status' => 409 ] );
+			}
+			global $wpdb;
+			$t   = cic_expo_tables()['attendees'];
+			$now = current_time( 'mysql', true );
+			if ( $was ) {
+				$ok = false !== $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+					$t,
+					[
+						'status'  => 'attending',
+						'kind'    => $kind,
+						'source'  => $source,
+						'updated' => $now,
+					],
+					[ 'id' => $was['id'] ]
+				);
+			} else {
+				$ok = false !== $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+					$t,
+					[
+						'expo_id' => $expo_id,
+						'user_id' => $uid,
+						'kind'    => $kind,
+						'source'  => $source,
+						'status'  => 'attending',
+						'created' => $now,
+						'updated' => $now,
+					]
+				);
+			}
+			$row = $ok ? cic_expo_attendee( $expo_id, $uid ) : null;
+			if ( ! $row ) {
+				return new WP_Error( 'cic_expo_save', 'Your sign-up couldn’t be saved. Please try again.', [ 'status' => 500 ] );
+			}
+			$row['created'] = true;
+			return $row;
+		}
+	);
+}
+
+/**
+ * Cancel this person's attendance, then cancel their booked Review Sessions at the Expo's Review Event.
+ *
+ * @return array|WP_Error The row.
+ */
+function cic_expo_attend_cancel( int $expo_id, int $uid ) {
+	$row = cic_expo_locked(
+		$expo_id,
+		function () use ( $expo_id, $uid ) {
+			$was = cic_expo_attendee( $expo_id, $uid );
+			if ( null === cic_expo_attend_next( $was['status'] ?? null, 'cancel' ) ) {
+				return new WP_Error( 'cic_expo_not_attending', 'You are not signed up to attend.', [ 'status' => 409 ] );
+			}
+			global $wpdb;
+			$ok = $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+				cic_expo_tables()['attendees'],
+				[
+					'status'  => 'cancelled',
+					'updated' => current_time( 'mysql', true ),
+				],
+				[ 'id' => $was['id'] ]
+			);
+			if ( false === $ok ) {
+				return new WP_Error( 'cic_expo_save', 'Your change couldn’t be saved. Please try again.', [ 'status' => 500 ] );
+			}
+			return cic_expo_attendee( $expo_id, $uid );
+		}
+	);
+	if ( is_wp_error( $row ) ) {
+		return $row;
+	}
+	if ( function_exists( 'cic_expo_review_cancel_for' ) ) { // after the lock: it takes the Review Event's own locks
+		cic_expo_review_cancel_for( $expo_id, $uid );
+	}
+	return $row;
+}
+
+/**
+ * Ids of the users attending an Expo, in sign-up order.
+ *
+ * @param int    $expo_id The Expo.
+ * @param string $kind    'student', 'faculty' or 'alumni' to narrow; '' for all.
+ * @return int[]
+ */
+function cic_expo_attendee_ids( int $expo_id, string $kind = '' ): array {
+	global $wpdb;
+	$t = cic_expo_tables()['attendees'];
+	if ( '' === $kind ) {
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT user_id FROM $t WHERE expo_id = %d AND status = 'attending' ORDER BY id", $expo_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
+	} else {
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT user_id FROM $t WHERE expo_id = %d AND status = 'attending' AND kind = %s ORDER BY id", $expo_id, $kind ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
+	}
+	return array_map( 'intval', (array) $ids );
+}
+
+/** How many students, faculty and alumni attend. For staff only; never public. */
+function cic_expo_attend_counts( int $expo_id ): array {
+	global $wpdb;
+	$t    = cic_expo_tables()['attendees'];
+	$out  = [
+		'student' => 0,
+		'faculty' => 0,
+		'alumni'  => 0,
+	];
+	$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT kind, COUNT(*) AS n FROM $t WHERE expo_id = %d AND status = 'attending' GROUP BY kind", $expo_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
+	foreach ( $rows as $r ) {
+		if ( isset( $out[ $r['kind'] ] ) ) {
+			$out[ $r['kind'] ] = (int) $r['n'];
+		}
+	}
+	return $out;
+}

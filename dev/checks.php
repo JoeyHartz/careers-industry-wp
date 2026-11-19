@@ -628,7 +628,7 @@ check( 'list link: another event links nothing', null === cic_rev_pick( [ 'uid' 
 
 /* Expo rules */
 if ( ! defined( 'CIC_MAJORS' ) ) define( 'CIC_MAJORS', [ 'id' => 'Industrial Design', 'gd' => 'Graphic Design' ] );
-foreach ( [ 'cic_expo_pick_current', 'cic_expo_reg_close_default', 'cic_expo_pkg_left', 'cic_expo_reg_next', 'cic_expo_counts_toward_limit', 'cic_expo_reg_clean', 'cic_expo_can_register' ] as $f ) lift( "$core/expo/rules.php", $f );
+foreach ( [ 'cic_expo_pick_current', 'cic_expo_reg_close_default', 'cic_expo_pkg_left', 'cic_expo_reg_next', 'cic_expo_counts_toward_limit', 'cic_expo_reg_clean', 'cic_expo_can_register', 'cic_expo_attend_kind', 'cic_expo_signup_close_default', 'cic_expo_attend_next' ] as $f ) lift( "$core/expo/rules.php", $f );
 $ex = [
   [ 'id' => 1, 'status' => 'past',      'start_ts' => 100,  'end_ts' => 200 ],
   [ 'id' => 2, 'status' => 'published', 'start_ts' => 1000, 'end_ts' => 1100 ],
@@ -678,6 +678,20 @@ check( 'can: pending alum employer → inactive', cic_expo_can_register( 'alumni
 check( 'expo current: a past row never beats a published one', cic_expo_pick_current( [ [ 'id' => 9, 'status' => 'past', 'start_ts' => 10, 'end_ts' => 9000 ], [ 'id' => 2, 'status' => 'published', 'start_ts' => 5000, 'end_ts' => 6000 ] ], 100 )['id'] === 2 );
 $s2 = ( new DateTime( '2027-04-04 10:00', $tz ) )->getTimestamp();
 check( 'expo reg close default across DST', cic_expo_reg_close_default( $s2, $tz ) === ( new DateTime( '2027-03-14 23:59', $tz ) )->getTimestamp() );
+check( 'attend: signin', cic_expo_attend_kind( '', '' ) === 'signin' );
+check( 'attend: student ok', cic_expo_attend_kind( 'student', 'approved' ) === '' );
+check( 'attend: alumni ok', cic_expo_attend_kind( 'alumni', 'approved' ) === '' );
+check( 'attend: faculty pending', cic_expo_attend_kind( 'faculty', 'pending' ) === 'inactive' );
+check( 'attend: employer no', cic_expo_attend_kind( 'employer', 'approved' ) === 'not_attendee' );
+check( 'attend: staff no', cic_expo_attend_kind( 'admin', 'approved' ) === 'not_attendee' );
+check( 'attend: pending with no role no', cic_expo_attend_kind( 'pending', 'pending' ) === 'not_attendee' );
+check( 'signup close default', cic_expo_signup_close_default( ( new DateTime( '2027-04-16 10:00', $tz ) )->getTimestamp(), $tz ) === ( new DateTime( '2027-04-15 23:59', $tz ) )->getTimestamp() );
+check( 'signup close default across DST', cic_expo_signup_close_default( $s2, $tz ) === ( new DateTime( '2027-04-03 23:59', $tz ) )->getTimestamp() );
+check( 'attend next: new', cic_expo_attend_next( null, 'attend' ) === 'attending' );
+check( 'attend next: again', cic_expo_attend_next( 'cancelled', 'attend' ) === 'attending' );
+check( 'attend next: cancel', cic_expo_attend_next( 'attending', 'cancel' ) === 'cancelled' );
+check( 'attend next: double', cic_expo_attend_next( 'attending', 'attend' ) === null );
+check( 'attend next: cancel none', cic_expo_attend_next( null, 'cancel' ) === null );
 [ $c, $e ] = cic_expo_reg_clean( [ 'website' => 'https://x.org/a' ] + $ok, $pk, [], null );
 check( 'clean keeps https website', $c['website'] === 'https://x.org/a' );
 [ $c, $e ] = cic_expo_reg_clean( [ 'looking' => '<b>UX</b> <script>x</script>interns' ] + $ok, $pk, [], null );

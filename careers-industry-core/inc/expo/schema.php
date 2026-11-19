@@ -8,15 +8,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const CIC_EXPO_DB = 1; // bump when a table changes
+const CIC_EXPO_DB = 2; // bump when a table changes
 
 function cic_expo_tables() {
 	global $wpdb;
 	return [
-		'expos'    => $wpdb->prefix . 'cic_expo_expos',
-		'packages' => $wpdb->prefix . 'cic_expo_packages',
-		'regs'     => $wpdb->prefix . 'cic_expo_regs',
-		'reps'     => $wpdb->prefix . 'cic_expo_reps',
+		'expos'     => $wpdb->prefix . 'cic_expo_expos',
+		'packages'  => $wpdb->prefix . 'cic_expo_packages',
+		'regs'      => $wpdb->prefix . 'cic_expo_regs',
+		'reps'      => $wpdb->prefix . 'cic_expo_reps',
+		'attendees' => $wpdb->prefix . 'cic_expo_attendees',
 	];
 }
 
@@ -88,6 +89,22 @@ function cic_expo_install_tables() {
 		PRIMARY KEY  (id),
 		KEY reg_id (reg_id),
 		KEY email (email)
+	) $c;"
+	);
+	dbDelta(
+		"CREATE TABLE {$t['attendees']} (
+		id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+		expo_id bigint(20) unsigned NOT NULL,
+		user_id bigint(20) unsigned NOT NULL,
+		kind varchar(12) NOT NULL DEFAULT '',
+		source varchar(12) NOT NULL DEFAULT 'signup',
+		status varchar(12) NOT NULL DEFAULT 'attending',
+		checked_in datetime NULL DEFAULT NULL,
+		created datetime NOT NULL,
+		updated datetime NOT NULL,
+		PRIMARY KEY  (id),
+		UNIQUE KEY expo_user (expo_id,user_id),
+		KEY user_id (user_id)
 	) $c;"
 	);
 	update_option( 'cic_expo_db', CIC_EXPO_DB, true ); // autoloaded: it's checked on every request

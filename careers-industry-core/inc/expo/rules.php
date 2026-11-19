@@ -209,3 +209,53 @@ function cic_expo_can_register( string $kind, string $status, bool $alum_employe
 	}
 	return $now > $close ? 'closed' : '';
 }
+
+/**
+ * Whether this person may sign up to attend an Expo now; '' when allowed, else why not. An Expo Attendee is an approved
+ * student, faculty member or alumnus/alumna.
+ *
+ * @param string $kind   Account kind ('' when signed out; a pending account's asked-for kind from cic_expo_kind()).
+ * @param string $status Account status.
+ * @return string '', 'signin', 'inactive' or 'not_attendee'.
+ */
+function cic_expo_attend_kind( string $kind, string $status ): string {
+	if ( '' === $kind ) {
+		return 'signin';
+	}
+	if ( ! in_array( $kind, array( 'student', 'faculty', 'alumni' ), true ) ) {
+		return 'not_attendee';
+	}
+	return 'approved' === $status ? '' : 'inactive';
+}
+
+/**
+ * Default close of Expo sign-up: 23:59 local time on the day before the Expo's start date.
+ *
+ * @param int          $start_ts Expo start.
+ * @param DateTimeZone $tz       Display zone.
+ * @return int
+ */
+function cic_expo_signup_close_default( int $start_ts, DateTimeZone $tz ): int {
+	$d = new DateTime( '@' . $start_ts );
+	$d->setTimezone( $tz );
+	$d->modify( '-1 day' );
+	$d->setTime( 23, 59, 0 );
+	return $d->getTimestamp();
+}
+
+/**
+ * Next status of an Expo Attendee for an action, or null when the move isn't allowed.
+ *
+ * @param string|null $status Current status (null when never signed up).
+ * @param string      $action 'attend' or 'cancel'.
+ * @return string|null
+ */
+function cic_expo_attend_next( ?string $status, string $action ): ?string {
+	if ( 'attend' === $action && ( null === $status || 'cancelled' === $status ) ) {
+		return 'attending';
+	}
+	if ( 'cancel' === $action && 'attending' === $status ) {
+		return 'cancelled';
+	}
+	return null;
+}

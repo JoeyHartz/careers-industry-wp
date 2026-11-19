@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 const CIC_WIPE_POST_TYPES = [ 'ci_adv_request', 'ci_inquiry', 'ci_org', 'ci_job_sub', 'ci_proposal', 'ci_portfolio', 'ci_employer', 'ci_community', 'ci_alumni', 'ci_role', 'ci_industry' ];
 const CIC_WIPE_ROLES      = [ 'ci_pending', 'ci_student', 'ci_faculty', 'ci_employer', 'ci_community', 'ci_alumni' ];
 const CIC_WIPE_CAPS       = [ 'cic_manage_accounts', 'cic_events', 'cic_track_jobs', 'cic_submit_jobs', 'cic_propose', 'cic_directory', 'cic_invite' ];
-const CIC_WIPE_TABLES     = [ 'cic_log', 'cic_consent', 'cic_signups', 'cic_mailq', 'cic_invites', 'cic_rev_events', 'cic_rev_reviewers', 'cic_rev_sessions', 'cic_rev_waitlist', 'cic_rev_answers', 'cic_expo_expos', 'cic_expo_packages', 'cic_expo_regs', 'cic_expo_reps' ];
+const CIC_WIPE_TABLES     = [ 'cic_log', 'cic_consent', 'cic_signups', 'cic_mailq', 'cic_invites', 'cic_rev_events', 'cic_rev_reviewers', 'cic_rev_sessions', 'cic_rev_waitlist', 'cic_rev_answers', 'cic_expo_expos', 'cic_expo_packages', 'cic_expo_regs', 'cic_expo_reps', 'cic_expo_attendees' ];
 const CIC_WIPE_CRON       = [ 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_mailq', 'cic_acct_daily', 'cic_rev_hourly', 'cic_adv_refresh', 'cic_jobs_refresh', 'cic_ev_refresh' ];
 /** Option names the plugin uses (LIKE patterns, underscores escaped): its settings, its transients, the shared updater's. */
 const CIC_WIPE_OPTION_LIKE = [ 'cic\_%', '\_transient\_cic\_%', '\_transient\_timeout\_cic\_%', '\_site\_transient\_ci\_gh\_%', '\_site\_transient\_timeout\_ci\_gh\_%' ];
