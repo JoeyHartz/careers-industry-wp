@@ -745,6 +745,41 @@ $staff = [ 'signed_in' => true, 'kind' => 'admin', 'approved' => true ];
 check( 'show to: staff see every group', ! array_filter( array_merge( array_keys( $sm ), [ 'faculty' ] ), fn( $s ) => ! cic_expo_show_match( (string) $s, $staff ) ) );
 check( 'show to: an unknown value shows to nobody signed in', ! cic_expo_show_match( 'presenters', $sv['employer confirmed'] ) );
 
+/* site.js's ciShowMatch() gives the same answers as cic_expo_show_match() for every case above: run it with node */
+$js_cases = [];
+foreach ( array_merge( array_keys( $sm ), [ 'faculty', 'presenters' ] ) as $show ) {
+	foreach ( array_merge( array_values( $sv ), [ [ 'signed_in' => true, 'kind' => 'faculty', 'approved' => true ], [ 'signed_in' => true, 'kind' => 'community', 'approved' => true ], $pend, $staff ] ) as $v ) {
+		$js_cases[] = [ (string) $show, $v ];
+	}
+}
+$site_js = file_get_contents( "$ROOT/careers-industry/assets/js/site.js" );
+$js_fn   = '';
+if ( preg_match( '/^\s*function ciShowMatch\s*\(/m', $site_js, $m, PREG_OFFSET_CAPTURE ) ) {
+	$i = strpos( $site_js, '{', $m[0][1] ); $depth = 0;
+	for ( $len = strlen( $site_js ); $i < $len; $i++ ) {
+		if ( $site_js[ $i ] === '{' ) $depth++;
+		elseif ( $site_js[ $i ] === '}' && --$depth === 0 ) break;
+	}
+	$js_fn = substr( $site_js, $m[0][1], $i - $m[0][1] + 1 );
+}
+check( 'show to: ciShowMatch() found in site.js', '' !== $js_fn );
+$js_out = null;
+$proc   = '' !== $js_fn ? @proc_open( [ 'node', '-' ], [ [ 'pipe', 'r' ], [ 'pipe', 'w' ], [ 'pipe', 'w' ] ], $pipes ) : false;
+if ( is_resource( $proc ) ) {
+	// each case's viewer goes in as a JS object, so an empty PHP array is {} there, not []
+	fwrite( $pipes[0], trim( $js_fn ) . "\nconst cases = " . json_encode( array_map( fn( $c ) => [ $c[0], (object) $c[1] ], $js_cases ) ) . ";\nprocess.stdout.write(JSON.stringify(cases.map(([s, v]) => ciShowMatch(s, v))));\n" );
+	fclose( $pipes[0] );
+	$js_out = json_decode( (string) stream_get_contents( $pipes[1] ), true );
+	fclose( $pipes[1] ); fclose( $pipes[2] );
+	proc_close( $proc );
+}
+check( 'show to: node ran ciShowMatch() (node is needed for this check)', is_array( $js_out ) && count( $js_out ) === count( $js_cases ) );
+if ( is_array( $js_out ) ) {
+	foreach ( $js_cases as $k => [ $show, $v ] ) {
+		check( "show to: ciShowMatch( '$show', " . json_encode( $v ) . ' ) matches PHP', ( $js_out[ $k ] ?? null ) === cic_expo_show_match( $show, $v ) );
+	}
+}
+
 /* Expo admin: the date fields, and the Table Registration deadline following the date */
 foreach ( [ 'cic_expo_local_ts', 'cic_expo_deadline_pick', 'cic_expo_date_passed', 'cic_expo_deadline_ok' ] as $f ) lift( "$core/expo/admin.php", $f );
 check( 'expo date passed: a day that ended is refused', cic_expo_date_passed( 100, 'published', 200 ) && cic_expo_date_passed( 100, 'draft', 200 ) );

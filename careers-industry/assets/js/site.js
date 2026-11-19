@@ -1217,7 +1217,7 @@ window.CI_SITE = function (CI_IN) {
      The server marks each group (data-ci-show, inc/block-styles.php) and blocks.css hides it until this decides: it
      reveals the groups whose audience matches the viewer (data-ci-show-on) and hides the rest (data-ci-show-off).
      Page tailoring, not access control. ciShowMatch() mirrors cic_expo_show_match() (careers-industry-core
-     inc/expo/rules.php) exactly; dev/checks.php pins its matrix. */
+     inc/expo/rules.php) exactly; dev/checks.php runs both on one matrix (this one with node). */
   function ciShowMatch(show, v) {
     var k = v.kind || '';
     if (show === '' || (v.signed_in && k === 'admin')) return true;

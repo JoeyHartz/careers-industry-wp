@@ -160,12 +160,12 @@ An **Expo Attendee** is an approved student, faculty member or alum who signed u
 - **The deadline.** Sign-up closes at **Attendee sign-up closes** on the Expo's screen: empty means 11:59 pm the day before the Expo, and it follows the Expo's date if you move it. It can only be set before the Expo starts. Booking a review still signs the student up.
 - **Add an Expo Attendee.** In the Expo's **Expo Attendees** section, enter the person's account email. It works after the deadline too, and they are emailed as if they had signed up. The section lists everyone by group, and **Download CSV** gives the list.
 - **Emails** (Settings › Email, group *Illinois Design Expo*): a confirmation with a calendar invite (.ics), a cancellation (which says if a portfolio review stays booked), a note when you move the Expo's date, and a staff alert when someone cancels their sign-up but keeps a review.
-- **Attending students.** The **Attending students** feature shows the students who are Expo Attendees and share their profile through the directory. It is shown only to Exhibitors (members of an organization with a Confirmed Table Registration), to attending faculty and alumni, and to staff, and only to those who have the directory permission and agreed to the student terms. It stays up until 30 days after the Expo, then the list closes. Students never see it.
+- **Attending students.** The **Attending students** feature shows the students who are Expo Attendees and share their profile through the directory. It is shown only to Exhibitors (approved members of an organization whose Table Registration is Confirmed; not while a withdrawal waits), to attending faculty and alumni, and to staff, and only to those who have the directory permission and agreed to the student terms. It stays up until 30 days after the Expo, then the list closes. Students never see it.
 - **Representatives.** When a registration is Confirmed, or a Representative is added to a Confirmed one, each Representative is emailed once a link to their table (`?rep=&t=`). The **Representative's table** feature draws that page; it needs the link and shows nothing to anyone else.
 
 ### The Expo's portfolio review (1.43.0)
 
-The Expo has its own Review Event, "Portfolio reviews at" the Expo's title, at the Expo's venue and hours. On the Expo's screen, **Create / link** makes it (or links one you already have). A draft Expo says it isn't on the site yet.
+The Expo has its own Review Event, "Portfolio reviews at" the Expo's title, at the Expo's venue and hours. On the Expo's screen, **Create the Expo's portfolio review** makes it; once it exists, the screen links to it on Portfolio reviews. A draft Expo asks you to publish it first.
 
 - It is never marked missing by the calendar sync, and you aren't alerted about it.
 - **Moving the Expo** moves the Review Event with it, as a Session Change (booked people get an updated invite). If a session is busy, you are told and move it from **Portfolio reviews** with **Shift**. **Cancelling the Expo** cancels the Review Event and its sessions.
@@ -175,7 +175,7 @@ The Expo has its own Review Event, "Portfolio reviews at" the Expo's title, at t
 
 Phase 2 gives the Expo three pages under the Illinois Design Expo page: **Exhibitors**, **For partners** and **For students**. They are created when the site is upgraded, never over a page of that name, and are block pages from the start, so Convert pages doesn't offer them. Each starts with a heading and the **Expo menu**. The menu is a row of links drawn by the **Expo menu** feature from **Appearance › Menus › Illinois Design Expo menu**; it was filled once with a menu called "Expo", and you can change it like any menu.
 
-To give the Expo page the new landing layout, use Appearance › **Convert pages** on it. It keeps the wording already there and any date or status feature you placed, and puts the parts in order: photo hero with the date and the visitor's status, the Representative's table, the Expo menu, how the day runs, Exhibitors, a part for students and one for partners (each shown with **Show to**), sign-up, attending students, the recap, questions and "Stay posted".
+To give the Expo page the new landing layout, use Appearance › **Convert pages** on it. It keeps the wording already there and any date or status feature you placed, and puts the parts in order: photo hero with the date and the visitor's status, the Representative's table, the Expo menu, how the day runs, Exhibitors, a part for students, sign-up, a part for partners (each part shown with **Show to**), attending students, the recap, questions and "Stay posted".
 
 Features, in the block inserter's **Careers & Industry** group:
 
