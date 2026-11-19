@@ -328,6 +328,16 @@ foreach ( [ 'home.path', 'home.partners', 'home.strip', 'partners.ways', 'partne
 }
 check( 'every animated or drawn section becomes blocks (1.30.0)', $drawn_ok );
 check( 'every section has a pattern, and the inserter offers features only (1.31.0)', strpos( (string) file_get_contents( "$theme/section-patterns.php" ), 'register_block_pattern(' ) !== false && strpos( (string) file_get_contents( "$ROOT/careers-industry/assets/js/editor.js" ), "scope: [], keywords" ) !== false && strpos( $feat_php, 'function ci_feature_list' ) !== false );
+/* The Expo Survey and opt-out features (1.45.0): features like the others, in expo-live.js (still 17 section files). */
+$sec_php  = (string) file_get_contents( "$theme/sections.php" );
+$only     = preg_match( '/const CI_FEATURE_ONLY = \[([^\]]*)\]/', $sec_php, $om ) ? $om[1] : '';
+$live_js  = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/expo-live.js" );
+$after_ok = count( glob( "$ROOT/careers-industry/assets/js/sections/*.js" ) ) - count( glob( "$ROOT/careers-industry/assets/js/sections/*.min.js" ) ) === 17;
+foreach ( [ 'expo.survey', 'expo.optout' ] as $id ) {
+	$after_ok = $after_ok && strpos( $only, "'$id'" ) !== false && strpos( $feat_php, "[ '$id', " ) !== false && strpos( $site_js, "'$id': ['Illinois Design Expo|" ) !== false && strpos( $live_js, "SECTION('$id', " ) !== false;
+}
+check( 'the Expo Survey and opt-out are features in CI_FEATURE_ONLY, ci_feature_list, SEC_KEYS and expo-live.js; 17 section files', $after_ok );
+check( 'My Expo gains the two features once, in the dashboard (ci_expo_my_v2)', (bool) preg_match( "/function ci_expo_my_v2\(\) \{\s*if \( get_option\( 'ci_expo_my_v2' \) \|\| ! \( is_admin\(\)/", (string) file_get_contents( "$theme/expo-pages.php" ) ) );
 check( 'motion styles are registered and brought to life (1.32.0)', strpos( (string) file_get_contents( "$theme/block-styles.php" ), "'rising'" ) !== false && strpos( (string) file_get_contents( "$theme/block-styles.php" ), "'ciShapes'" ) !== false && strpos( (string) file_get_contents( "$ROOT/careers-industry/assets/js/site.js" ), 'function setupMotion(' ) !== false );
 /* Page paths walk every parent (1.43.0): the Expo's pages sit two levels down. */
 lift( "$theme/pages.php", 'ci_page_defs' );

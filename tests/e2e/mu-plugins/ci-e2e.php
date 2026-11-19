@@ -900,7 +900,8 @@ add_action(
 		);
 		// An Expo's Expo Survey rows: GET ?expo=<id> (items decoded, each with its link's sig) and the Expo's answers. POST
 		// ?answered=<row id> marks that row answered now; POST ?expo=<id>&make=<email>&items=<ids, comma-separated> adds a
-		// student's row sent when the survey went out (nothing is emailed).
+		// student's row sent when the survey went out (nothing is emailed); POST ?unanswer=<row id> removes its answers and
+		// marks it unanswered again.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/expo-surveys',
@@ -926,6 +927,11 @@ add_action(
 							]
 						);
 						return new WP_REST_Response( [ 'id' => (int) $wpdb->insert_id ] );
+					}
+					if ( 'POST' === $r->get_method() && null !== $r['unanswer'] ) { // ?unanswer=<id>: its answers go, and it can be answered again
+						$wpdb->delete( cic_expo_tables()['answers'], [ 'survey_id' => (int) $r['unanswer'] ] );
+						$n = $wpdb->query( $wpdb->prepare( "UPDATE $t SET answered = NULL WHERE id = %d", (int) $r['unanswer'] ) );
+						return new WP_REST_Response( [ 'updated' => (int) $n ] );
 					}
 					if ( 'POST' === $r->get_method() ) {
 						$n = $wpdb->update( $t, [ 'answered' => current_time( 'mysql', true ) ], [ 'id' => (int) $r['answered'] ] );
@@ -1993,6 +1999,67 @@ add_action(
 						[
 							'labels' => array_map( fn( $i ) => $i->title, $items() ),
 							'v2'     => (bool) get_option( 'ci_expo_menu_v2' ),
+						]
+					);
+				},
+			]
+		);
+		// The My Expo page and the 1.45.0 migration (ci_expo_my_v2): GET whether the Expo Survey and opt-out features are
+		// on it, whether the migration ran, its revision count and its content. POST ?do=reset takes both features out (all
+		// but ?keep=<id>) and forgets the migration, as a page made before them; ?do=remove&s=<id> removes that feature, as
+		// an editor would; ?do=restore puts back what the page had before the first reset.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-my-page',
+			[
+				'methods'             => 'GET, POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id = (int) ( ( (array) get_option( 'ci_pages', [] ) )['expo-my'] ?? 0 );
+					if ( ! $id || ! get_post( $id ) ) {
+						return new WP_Error( 'ci_e2e', 'No My Expo page.', [ 'status' => 404 ] );
+					}
+					$content = fn() => (string) get_post_field( 'post_content', $id, 'raw' );
+					$block   = fn( $s ) => '<!-- wp:ci/section {"s":"' . $s . '","c":true} /-->';
+					$save    = function ( $c ) use ( $id ) {
+						wp_update_post(
+							[
+								'ID'           => $id,
+								'post_content' => wp_slash( $c ),
+							]
+						);
+						clean_post_cache( $id );
+					};
+					$do = (string) $r['do'];
+					if ( 'reset' === $do ) {
+						if ( false === get_option( 'ci_e2e_my_page_was' ) ) {
+							update_option( 'ci_e2e_my_page_was', $content(), false );
+						}
+						$c = $content();
+						foreach ( array_diff( [ 'expo.survey', 'expo.optout' ], [ (string) $r['keep'] ] ) as $s ) {
+							$c = str_replace( [ "\n\n" . $block( $s ), $block( $s ) ], '', $c );
+						}
+						$save( $c );
+						delete_option( 'ci_expo_my_v2' );
+					} elseif ( 'remove' === $do ) {
+						$save( str_replace( [ "\n\n" . $block( (string) $r['s'] ), $block( (string) $r['s'] ) ], '', $content() ) );
+					} elseif ( 'restore' === $do ) {
+						$was = get_option( 'ci_e2e_my_page_was' );
+						if ( false !== $was ) {
+							$save( (string) $was );
+							delete_option( 'ci_e2e_my_page_was' );
+						}
+						update_option( 'ci_expo_my_v2', 1, false );
+					}
+					wp_cache_flush();
+					$c = $content();
+					return new WP_REST_Response(
+						[
+							'survey'    => false !== strpos( $c, '"s":"expo.survey"' ),
+							'optout'    => false !== strpos( $c, '"s":"expo.optout"' ),
+							'v2'        => (bool) get_option( 'ci_expo_my_v2' ),
+							'revisions' => count( wp_get_post_revisions( $id ) ),
+							'content'   => $c,
 						]
 					);
 				},

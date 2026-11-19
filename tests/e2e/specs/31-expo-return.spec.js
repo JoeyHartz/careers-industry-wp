@@ -5,7 +5,7 @@
 // emailed. Then the early window: while it's on, only invited organizations can register.
 // Serial: later tests rely on what earlier ones make. afterAll puts the accounts back and reseeds the Expo.
 const { test, expect } = require('@playwright/test');
-const { login, clearMail, mail, runCron } = require('../helpers');
+const { login, clearMail, mail, runCron, watchErrors } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -301,6 +301,43 @@ test('the account opt-out is saved once however often it is sent', async ({ brow
   expect((await api(page, 'GET', 'me')).body.user.expoInvites).toBe(false);
   const r = await api(page, 'POST', 'me/expo-invites', { out: true }); // doing it twice changes nothing more
   expect(r.body).toEqual({ out: true });
+});
+
+test('on My Expo, the opt-out link shows the masked email; Stop and Undo work, and the address loses the signature', async ({ browser, request }) => {
+  const { u, sig } = optoutParts((await invites(request)).find((m) => m.to === 'student@illinois.edu'));
+  const out = async () => (await (await request.get(REST + 'expo/optout?u=' + u + '&sig=' + sig)).json()).out;
+  expect(await out()).toBe(false); // as the account test left it
+  // the test page keeps Table registration for the early-window tests below
+  LINK = (await (await request.post(E2E + 'expo-page?features=register,my,panel,optout')).json()).link;
+  const url = LINK + (LINK.includes('?') ? '&' : '?') + 'optout=' + u + '&sig=' + sig;
+  const page = await (await browser.newContext()).newPage();
+  const errs = watchErrors(page);
+  await page.goto(url);
+  const box = page.locator('[data-ci-sec="expo.optout"]');
+  await expect(box.locator('.expo-line')).toHaveText('Stop inviting s•••@illinois.edu to future Illinois Design Expos?');
+  await expect.poll(() => [...new URL(page.url()).searchParams.keys()]).toEqual([]);
+  // My Expo and Panel invitations draw nothing on an opt-out link
+  await expect(page.locator('.expo-my-box')).toBeHidden();
+  await expect(page.locator('.expo-pn-box')).toBeHidden();
+  await box.getByRole('button', { name: 'Stop inviting me' }).click();
+  await expect(box.locator('[role=status]')).toHaveText('Done. You won’t get Return Invitations.');
+  expect(await out()).toBe(true);
+  // the link again: already out, with Undo
+  await page.goto(url);
+  await expect(box.locator('[role=status]')).toHaveText('Done. You won’t get Return Invitations.');
+  await box.getByRole('button', { name: 'Undo' }).click();
+  await expect(box.getByRole('button', { name: 'Stop inviting me' })).toBeVisible();
+  await expect(box.locator('[role=status]')).toHaveText('We’ll invite you to future Expos again.');
+  expect(await out()).toBe(false);
+  // a changed signature: one line
+  await page.goto(LINK + (LINK.includes('?') ? '&' : '?') + 'optout=' + u + '&sig=' + sig.replace(/.$/, (c) => (c === '0' ? '1' : '0')));
+  await expect(box.locator('.err')).toHaveText('This link doesn’t work. Open the whole link from your email, or change this in your account.');
+  await expect(box.getByRole('button')).toHaveCount(0);
+  // without a link the feature draws nothing
+  await page.goto(LINK);
+  await expect(page.locator('.expo-oo-box')).toBeHidden();
+  expect(errs).toEqual([]);
+  await page.context().close();
 });
 
 test('while the early window is on, only invited organizations can register', async ({ browser }) => {

@@ -195,6 +195,8 @@ function ci_feature_list() {
 		[ 'expo.my', 'My Expo', 'The viewer’s own day at the Expo, in time order, with a calendar file.' ],
 		[ 'expo.pitch', 'Program Pitch', 'Partners with a table, and alumni, pitch a Workshop or Talk and follow their pitches.' ],
 		[ 'expo.panel', 'Panel invitations', 'A Panelist answers their invitation, from its email link or signed in.' ],
+		[ 'expo.survey', 'Expo Survey', 'The Expo Survey, from its email link; signed in, presenters see how people rated what they presented.' ],
+		[ 'expo.optout', 'Expo invitations', 'From the link in a Return Invitation, people stop invitations to future Expos, or undo that.' ],
 	];
 	foreach ( CI_EVENT_VIEWS as $v => $name ) {
 		$f[] = [ $v . '.next', 'Next event: ' . $name, 'The next ' . strtolower( $name ) . ' date.' ];

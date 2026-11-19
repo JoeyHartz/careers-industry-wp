@@ -1,4 +1,4 @@
-/*! Careers & Industry: Illinois Design Expo features (date and countdown, Sponsorship Packages, Table Registration, Exhibitors, status, sign-up, Attending students, menu, Representative's table, Program, My Expo, Program Pitch, Panel invitations). */
+/*! Careers & Industry: Illinois Design Expo features (date and countdown, Sponsorship Packages, Table Registration, Exhibitors, status, sign-up, Attending students, menu, Representative's table, Program, My Expo, Program Pitch, Panel invitations, Expo Survey, Expo invitations). */
 /* Loaded on pages that hold an expo.* section (inc/sections.php, ci_section_files()). Each is a feature: placed by
    editors in the inserter, drawn as its live part only, with its heading and intro as blocks around it.
    The Expo's public details come with the page (CI.expo, cic_expo_front()); a signed-in person's own organization and
@@ -41,9 +41,9 @@
     var c = (A.CI.routes || {}).contact || '/contact/';
     return c + (c.indexOf('?') > -1 ? '&' : '?') + 'interest=' + encodeURIComponent('Career fair');
   }
-  /* Back to this page after signing in, without a Representative's link token (?rep=&t=) or a Panel invitation's
-     signature (?panel=&do=&sig=) in the address it carries. */
-  var LINK_KEYS = ['rep', 't', 'panel', 'do', 'sig'];
+  /* Back to this page after signing in, without a Representative's link token (?rep=&t=), a Panel invitation's
+     signature (?panel=&do=&sig=) or an Expo Survey or opt-out link's (?survey=&sig=, ?optout=&sig=) in the address it carries. */
+  var LINK_KEYS = ['rep', 't', 'panel', 'do', 'sig', 'survey', 'optout'];
   function signinHref() {
     var s = A.ACCT.signin;
     try {
@@ -89,8 +89,9 @@
   function drawAll(kept) {
     if (kept !== true) keepDraft(); // what's typed in the forms survives the redraw (unless the caller just changed that draft)
     if (kept !== 'pitch') keepPitch();
+    keepSurvey(); // and the Expo Survey's answers
     [['.expo-reg-box', regInner], ['.expo-pk-box', pkgsInner], ['.expo-ex-box', exInner], ['.expo-st-box', statusInner], ['.expo-su-box', signupInner], ['.expo-at-box', attInner], ['.expo-rp-box', repInner],
-      ['.expo-pg-box', progInner], ['.expo-my-box', myInner], ['.expo-pi-box', pitchInner], ['.expo-pn-box', panelInner]].forEach(function (x) {
+      ['.expo-pg-box', progInner], ['.expo-my-box', myInner], ['.expo-pi-box', pitchInner], ['.expo-pn-box', panelInner], ['.expo-sv-box', surveyInner], ['.expo-oo-box', optoutInner]].forEach(function (x) {
       Array.prototype.forEach.call(document.querySelectorAll(x[0]), function (box) {
         var html = x[1]();
         box.innerHTML = html;
@@ -643,7 +644,7 @@
   function onLanding() { var u = (A.CI.routes || {}).expo; return !!u && samePage(location.href, u); }
   function myInner() {
     var e = expo();
-    if (!e || A.CI.editor) return '';
+    if (!e || A.CI.editor || AFTER_Q) return ''; // an Expo Survey or opt-out link: only that is drawn (R15)
     if (isCancelled(e)) { // only to people taking part (a Representative's link included)
       if (repQuery()) return cancelledClosed();
       if (!A.ME) return '';
@@ -831,7 +832,7 @@
       }).join('') + '</ul>';
   }
   function panelInner() {
-    if (A.CI.editor || !expo() || !A.CI.rest) return '';
+    if (A.CI.editor || !expo() || !A.CI.rest || AFTER_Q) return ''; // an Expo Survey or opt-out link: only that is drawn (R15)
     var q = panelQuery();
     if (isCancelled(expo())) { // only to an invitation's link, or to people taking part
       if (q) return cancelledClosed();
@@ -849,6 +850,173 @@
     var h = panelBox();
     return h ? split(T('Illinois Design Expo|Panel invitations › Eyebrow', 'Panels'), T('Illinois Design Expo|Panel invitations › Heading', 'Your <i>invitation</i>'), h) : '';
   }, { extra: true, core: function () { return panelBox(); } });
+
+  /* ---------- The Expo Survey and the opt-out, on My Expo (R15): each by its email's signed link (?survey=<id>&sig=,
+     ?optout=<user>&sig=). The link's values are read once and kept in memory: the address loses them once the link is
+     loaded. On such a link My Expo and Panel invitations draw nothing. ---------- */
+  var AFTER_Q = (function () {
+    try {
+      var q = new URLSearchParams(location.search);
+      if (q.has('survey')) return { survey: q.get('survey') || '', sig: q.get('sig') || '' };
+      if (q.has('optout')) return { optout: q.get('optout') || '', sig: q.get('sig') || '' };
+    } catch (e) { /* no link */ }
+    return null;
+  })();
+  function dropAfterFromUrl() {
+    try {
+      var u = new URL(location.href), had = false;
+      ['survey', 'optout', 'sig'].forEach(function (k) { if (u.searchParams.has(k)) { u.searchParams.delete(k); had = true; } });
+      if (had) history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+    } catch (e) { /* the address keeps them */ }
+  }
+  function sub(t, vals) { Object.keys(vals).forEach(function (k) { t = t.split('{' + k + '}').join(vals[k]); }); return t; }
+
+  /* The Expo Survey: the questions in the Session Survey's markup (rev-sq, rev-opts) and its wording for Required, Yes,
+     No and the rating hint; then the Program Items to rate. What's chosen or typed is kept (SV.draft, by field name)
+     while the form is drawn again. Signed in without a link: a presenter's averages (R8), once the survey has gone out. */
+  var SV = { data: null, bad: false, err: '', loading: false, busy: false, thanks: false, errs: {}, msg: '', draft: {}, rates: null, rLoading: false, rFailed: false };
+  function svQ() { return AFTER_Q && AFTER_Q.survey !== undefined ? AFTER_Q : null; }
+  function svPath() { var q = svQ(); return 'expo/survey?' + new URLSearchParams({ survey: q.survey, sig: q.sig }).toString(); }
+  function loadSurvey() {
+    if (SV.loading || SV.data || SV.bad || SV.err) return;
+    SV.loading = true;
+    rest(svPath()).then(function (d) { SV.data = d; })
+      .catch(function (er) { if ((er.data || {}).code === 'cic_expo_survey_bad') SV.bad = true; else SV.err = er.message || 'Please try again.'; })
+      .then(function () { SV.loading = false; dropAfterFromUrl(); drawAll(); });
+  }
+  function fieldsNamed(f, name) { return Array.prototype.filter.call(f.elements, function (el) { return el.name === name; }); }
+  function keepSurvey() {
+    var f = document.getElementById('expo-sv-form');
+    if (!f) return;
+    var d = {};
+    Array.prototype.forEach.call(f.elements, function (el) {
+      if (!el.name || d[el.name] !== undefined) return;
+      var all = fieldsNamed(f, el.name), on = all.filter(function (x) { return x.checked; })[0];
+      d[el.name] = el.type === 'radio' ? (on ? on.value : '') : el.value;
+    });
+    SV.draft = d;
+  }
+  function svRadios(name, opts) {
+    var cur = SV.draft[name] || '';
+    return '<div class="rev-opts">' + opts.map(function (o) { return '<label><input type="radio" name="' + esc(name) + '" value="' + esc(o[0]) + '"' + (cur === String(o[0]) ? ' checked' : '') + '> ' + esc(o[1]) + '</label>'; }).join('') + '</div>';
+  }
+  var STARS = [1, 2, 3, 4, 5].map(function (n) { return [String(n), String(n)]; });
+  function svHint() { return '<p class="small muted expo-sv-hint">' + T('Survey|Rating hint', '1 is low and 5 is high.') + '</p>'; }
+  function svQuestion(q) {
+    var name = 'q-' + q.id, id = 'expo-sv-' + esc(q.id), bad = SV.errs[q.id];
+    var req = q.required ? ' <span class="muted small">' + T('Survey|Required', '(required)') + '</span>' : '';
+    var err = bad ? '<span class="err" aria-live="polite">' + esc(bad) + '</span>' : '';
+    if (q.type === 'short' || q.type === 'long') {
+      var v = SV.draft[name] || '';
+      return '<div class="field' + (bad ? ' bad' : '') + '"><label for="' + id + '">' + esc(q.label) + req + '</label>' +
+        (q.type === 'long' ? '<textarea id="' + id + '" name="' + esc(name) + '" rows="4" maxlength="3000">' + esc(v) + '</textarea>' : '<input id="' + id + '" name="' + esc(name) + '" maxlength="300" value="' + esc(v) + '">') + err + '</div>';
+    }
+    var opts = q.type === 'yesno' ? [['yes', T('Survey|Yes', 'Yes')], ['no', T('Survey|No', 'No')]] : q.type === 'rating' ? STARS : (q.options || []).map(function (o) { return [o, o]; });
+    return '<fieldset class="rev-sq' + (bad ? ' bad' : '') + '"><legend>' + esc(q.label) + req + '</legend>' + (q.type === 'rating' ? svHint() : '') + svRadios(name, opts) + err + '</fieldset>';
+  }
+  function svItem(it) {
+    return '<fieldset class="rev-sq"><legend>' + esc(it.title) + ' <span class="expo-tag">' + fmtLabel(it.format) + '</span></legend>' + svRadios('item-' + it.id, STARS) + '</fieldset>';
+  }
+  function surveyForm(d) {
+    var items = d.items || [];
+    var hi = d.name ? sub(T('Illinois Design Expo|Expo Survey › Greeting', 'Hi {name}, a few questions about {expo}'), { name: esc(d.name), expo: esc(d.expo) })
+      : sub(T('Illinois Design Expo|Expo Survey › Greeting, no name', 'A few questions about {expo}'), { expo: esc(d.expo) });
+    return '<form id="expo-sv-form" class="rev-sv expo-sv-form" novalidate><p class="expo-line expo-sv-hi">' + hi + '</p>' +
+      (d.questions || []).map(svQuestion).join('') +
+      (items.length ? '<div class="expo-sv-items"><p class="expo-line">' + T('Illinois Design Expo|Expo Survey › Rate heading', 'Rate what you went to') + '</p>' + svHint() + items.map(svItem).join('') + '</div>' : '') +
+      '<p class="err expo-err" role="alert">' + esc(SV.msg) + '</p>' +
+      '<div class="expo-acts"><button class="btn hot" type="submit"' + (SV.busy ? ' disabled' : '') + '>' + T('Illinois Design Expo|Expo Survey › Send button', 'Send answers') + ' ' + A.ARR + '</button></div></form>';
+  }
+  function loadRates() {
+    if (SV.rates || SV.rLoading || SV.rFailed) return;
+    SV.rLoading = true;
+    rest('expo/survey/ratings').then(function (d) { SV.rates = d.items || []; }).catch(function () { SV.rFailed = true; })
+      .then(function () { SV.rLoading = false; drawAll(); });
+  }
+  /* A presenter's averages: only once the Expo is over (the survey goes out the day after), for what they presented. */
+  function ratingsHtml() {
+    var e = expo();
+    if (!A.ME || !e || !isPast(e) || isCancelled(e)) return '';
+    loadRates();
+    if (!SV.rates || !SV.rates.length) return '';
+    return '<p class="expo-line">' + T('Illinois Design Expo|Expo Survey › Ratings heading', 'How people rated what you presented') + '</p><ul class="expo-ratings">' + SV.rates.map(function (it) {
+      var v = it.average === null || it.average === undefined ? T('Illinois Design Expo|Expo Survey › Not enough ratings', 'Not enough ratings yet')
+        : sub(T('Illinois Design Expo|Expo Survey › Average', '{average} average from {count} ratings'), { average: esc(Number(it.average).toFixed(1)), count: esc(+it.count) });
+      return '<li class="expo-rating"><span class="expo-rating-t"><b>' + esc(it.title) + '</b> <span class="expo-tag">' + fmtLabel(it.format) + '</span></span><span class="expo-rating-v">' + v + '</span></li>';
+    }).join('') + '</ul>';
+  }
+  function surveyInner() {
+    if (A.CI.editor || !A.CI.rest) return '';
+    if (!svQ()) return AFTER_Q ? '' : ratingsHtml();
+    loadSurvey();
+    if (SV.bad) return '<p class="err" role="alert">' + T('Illinois Design Expo|Expo Survey › Bad link', 'This survey link doesn’t work. Open the whole link from your email, or ask Careers staff for help.') + '</p>';
+    if (SV.err) return '<p class="err" role="alert">' + esc(SV.err) + '</p>';
+    var d = SV.data;
+    if (!d) return '<p class="muted">' + T('Illinois Design Expo|Expo Survey › Loading', 'Loading…') + '</p>';
+    if (SV.thanks) return '<p class="expo-saved" role="status">' + T('Illinois Design Expo|Expo Survey › Thanks', 'Thank you. Your answers are in.') + '</p>';
+    if (d.done) return '<p class="expo-line">' + T('Illinois Design Expo|Expo Survey › Already', 'You’ve already sent your answers. Thank you.') + '</p>';
+    if (d.closed || (!(d.questions || []).length && !(d.items || []).length)) return '<p class="expo-line">' + T('Illinois Design Expo|Expo Survey › Closed', 'This survey has closed.') + '</p>';
+    return surveyForm(d);
+  }
+  function sendSurvey() {
+    if (SV.busy || !SV.data || !svQ()) return;
+    keepSurvey();
+    var answers = {}, ratings = {};
+    (SV.data.questions || []).forEach(function (q) { var v = String(SV.draft['q-' + q.id] || '').trim(); if (v) answers[q.id] = v; });
+    (SV.data.items || []).forEach(function (it) { var v = SV.draft['item-' + it.id]; if (v) ratings[it.id] = +v; });
+    SV.busy = true; SV.msg = ''; SV.errs = {}; drawAll();
+    rest(svPath(), { method: 'POST', body: { answers: answers, ratings: ratings } }).then(function (d) { SV.data = d; SV.thanks = true; })
+      .catch(function (er) {
+        var x = er.data || {};
+        if (x.code === 'cic_expo_survey_done') SV.data.done = true;
+        else if (x.code === 'cic_expo_survey_closed') SV.data.closed = true;
+        else if (x.code === 'cic_expo_survey_bad') SV.bad = true;
+        else { SV.errs = (x.data && x.data.fields) || {}; SV.msg = er.message || 'Please try again.'; }
+      })
+      .then(function () {
+        SV.busy = false; drawAll();
+        var to = document.querySelector('#expo-sv-form .bad input, #expo-sv-form .bad textarea') || document.querySelector('.expo-sv-box [role=status], .expo-sv-box .expo-line');
+        if (to) { if (!/^(INPUT|TEXTAREA)$/.test(to.tagName)) to.setAttribute('tabindex', '-1'); to.focus(); }
+      });
+  }
+  function surveyBox() { return A.CI.editor ? '' : box('expo-sv-box', surveyInner()); }
+  SECTION('expo.survey', 'Expo Survey', function () {
+    var h = surveyBox();
+    return h ? split(T('Illinois Design Expo|Expo Survey › Eyebrow', 'Expo Survey'), T('Illinois Design Expo|Expo Survey › Heading', 'How did the <i>Expo</i> go?'), h) : '';
+  }, { extra: true, core: function () { return surveyBox(); } });
+
+  /* Expo invitations: a Return Invitation's opt-out link (R14). Stop, and Undo; signed in, the account has the checkbox. */
+  var OO = { data: null, bad: false, err: '', loading: false, busy: false, undone: false, actErr: '' };
+  function ooQ() { return AFTER_Q && AFTER_Q.optout !== undefined ? AFTER_Q : null; }
+  function ooPath(on) { var q = ooQ(), p = { u: q.optout, sig: q.sig }; if (on) p.on = '1'; return 'expo/optout?' + new URLSearchParams(p).toString(); }
+  function loadOptout() {
+    if (OO.loading || OO.data || OO.bad || OO.err) return;
+    OO.loading = true;
+    rest(ooPath(false)).then(function (d) { OO.data = d; })
+      .catch(function (er) { if ((er.data || {}).code === 'cic_expo_optout_bad') OO.bad = true; else OO.err = er.message || 'Please try again.'; })
+      .then(function () { OO.loading = false; dropAfterFromUrl(); drawAll(); });
+  }
+  function optoutInner() {
+    if (A.CI.editor || !A.CI.rest || !ooQ()) return '';
+    loadOptout();
+    if (OO.bad) return '<p class="err" role="alert">' + T('Illinois Design Expo|Expo invitations › Bad link', 'This link doesn’t work. Open the whole link from your email, or change this in your account.') + '</p>';
+    if (OO.err) return '<p class="err" role="alert">' + esc(OO.err) + '</p>';
+    var d = OO.data;
+    if (!d) return '<p class="muted">' + T('Illinois Design Expo|Expo invitations › Loading', 'Loading…') + '</p>';
+    var dis = OO.busy ? ' disabled' : '', err = OO.actErr ? '<p class="err" role="alert">' + esc(OO.actErr) + '</p>' : '';
+    if (d.out) {
+      return '<p class="expo-saved" role="status">' + T('Illinois Design Expo|Expo invitations › Done', 'Done. You won’t get Return Invitations.') + '</p>' +
+        acts('<button class="btn" type="button" data-action="expo-optout-undo"' + dis + '>' + T('Illinois Design Expo|Expo invitations › Undo button', 'Undo') + '</button>') + err;
+    }
+    return (OO.undone ? '<p class="expo-saved" role="status">' + T('Illinois Design Expo|Expo invitations › Undone', 'We’ll invite you to future Expos again.') + '</p>' : '') +
+      '<p class="expo-line">' + sub(T('Illinois Design Expo|Expo invitations › Question', 'Stop inviting {email} to future Illinois Design Expos?'), { email: esc(d.email) }) + '</p>' +
+      acts('<button class="btn hot" type="button" data-action="expo-optout"' + dis + '>' + T('Illinois Design Expo|Expo invitations › Stop button', 'Stop inviting me') + '</button>') + err;
+  }
+  function optoutBox() { return A.CI.editor ? '' : box('expo-oo-box', optoutInner()); }
+  SECTION('expo.optout', 'Expo invitations', function () {
+    var h = optoutBox();
+    return h ? split(T('Illinois Design Expo|Expo invitations › Eyebrow', 'Invitations'), T('Illinois Design Expo|Expo invitations › Heading', 'Future <i>Expos</i>'), h) : '';
+  }, { extra: true, core: function () { return optoutBox(); } });
 
   /* ---------- The For students page's portfolio review band: its button goes to the Expo's Review Event, once it has
      one (CI.expo.review), while it still points at the Portfolio Reviews page: a link an editor set stays ---------- */
@@ -963,6 +1131,14 @@
         .catch(function (er) { var d = er.data || {}; if (d.data && d.data.answer) st.done = d.data.answer; else st.err = er.message || 'Please try again.'; })
         .then(function () { st.busy = false; if (st.done === 'accepted') reMe(); loadMy(true); drawAll(); });
     }
+    else if (a === 'expo-optout' || a === 'expo-optout-undo') {
+      if (!ooQ() || OO.busy) return;
+      var undo = a === 'expo-optout-undo';
+      OO.busy = true; OO.actErr = ''; drawAll();
+      rest(ooPath(undo), { method: 'POST' }).then(function (d) { OO.data = d; OO.undone = undo && !d.out; })
+        .catch(function (er) { if ((er.data || {}).code === 'cic_expo_optout_bad') OO.bad = true; else OO.actErr = er.message || 'Please try again.'; })
+        .then(function () { OO.busy = false; drawAll(); var ob = document.querySelector('.expo-oo-box button'); if (ob) ob.focus(); });
+    }
     else if (a === 'expo-withdraw') {
       var confirmed = b.getAttribute('data-st') === 'confirmed';
       if (!window.confirm(confirmed ? T('Illinois Design Expo|Table registration › Withdraw confirm, confirmed', 'Ask to withdraw your table? Your table is confirmed, so Industry Relations will look at your request and be in touch.') : T('Illinois Design Expo|Table registration › Withdraw confirm, pending', 'Withdraw your table registration? It’s withdrawn straight away.'))) return;
@@ -982,6 +1158,7 @@
   document.addEventListener('submit', function (e) {
     var f = e.target;
     if (f && f.id === 'expo-pitch-form') { e.preventDefault(); sendPitch(); return; }
+    if (f && f.id === 'expo-sv-form') { e.preventDefault(); sendSurvey(); return; }
     if (!f || f.id !== 'expo-reg-form') return;
     e.preventDefault();
     if (X.busy) return;

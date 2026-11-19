@@ -532,7 +532,7 @@ test.describe('the Expo pages', () => {
     ['expo-partners', '/events/illinois-design-expo/for-partners/', 'For partners', ['menu', 'packages', 'register'], ['partners', 'signed-out']],
     ['expo-students', '/events/illinois-design-expo/for-students/', 'For students', ['menu', 'signup'], []],
     ['expo-program', '/events/illinois-design-expo/program/', 'Program', ['menu', 'program', 'pitch'], []],
-    ['expo-my', '/events/illinois-design-expo/my-expo/', 'My Expo', ['menu', 'my', 'panel'], []],
+    ['expo-my', '/events/illinois-design-expo/my-expo/', 'My Expo', ['menu', 'my', 'panel', 'survey', 'optout'], []],
   ];
   const sec = (page, id) => page.locator('[data-ci-sec="expo.' + id + '"]');
   let admin, hdr;
@@ -569,6 +569,33 @@ test.describe('the Expo pages', () => {
     await expect(page.locator('.ci-expo-review a.wp-block-button__link')).toHaveAttribute('href', /portfolio-reviews/);
     await expect(page.locator('a', { hasText: 'Work through the resume guide' })).toHaveAttribute('href', /\/resume\/$/);
     await expect(page.locator('.wp-block-gallery.is-style-strip img')).toHaveCount(5);
+  });
+
+  test('a My Expo page made before them gains the Expo Survey and opt-out once, in the dashboard; an editor’s removal sticks', async ({ request }) => {
+    const my = async (q) => (await (q ? request.post(E2E + 'expo-my-page?' + q) : request.get(E2E + 'expo-my-page'))).json();
+    try {
+      const before = await my('do=reset');
+      expect(before).toMatchObject({ survey: false, optout: false, v2: false });
+      // the front of the site never runs it
+      await request.get('/events/illinois-design-expo/my-expo/');
+      expect(await my()).toEqual(before);
+      for (let i = 0; i < 2; i++) await admin.goto('/wp-admin/');
+      const after = await my();
+      expect(after).toMatchObject({ survey: true, optout: true, v2: true, revisions: before.revisions + 1 });
+      expect(after.content.endsWith('\n\n<!-- wp:ci/section {"s":"expo.survey","c":true} /-->\n\n<!-- wp:ci/section {"s":"expo.optout","c":true} /-->')).toBe(true);
+      // an editor removes the Expo Survey: it doesn't come back
+      expect(await my('do=remove&s=expo.survey')).toMatchObject({ survey: false, optout: true });
+      await admin.goto('/wp-admin/');
+      expect(await my()).toMatchObject({ survey: false, optout: true, v2: true });
+      // one already on the page isn't added again
+      await my('do=reset&keep=expo.optout');
+      await admin.goto('/wp-admin/');
+      const once = await my();
+      expect(once).toMatchObject({ survey: true, optout: true, v2: true });
+      expect(once.content.split('"s":"expo.optout"').length - 1).toBe(1);
+    } finally {
+      expect(await my('do=restore')).toMatchObject({ survey: true, optout: true, v2: true });
+    }
   });
 
   test('are not listed on Appearance › Convert pages', async () => {

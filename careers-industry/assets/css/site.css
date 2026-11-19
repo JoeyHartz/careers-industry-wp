@@ -812,5 +812,17 @@ i, em { font-style: italic; }
 .expo-pst-approved { background: var(--navy); border-color: var(--navy); color: var(--on-navy); }
 .expo-pst-changes, .expo-pst-submitted { background: var(--tint); border-color: var(--tint); color: var(--on-bright); }
 .expo-invite p { margin: 0; }
+/* Phase 4: the Expo Survey and the opt-out, on My Expo */
+.expo-sv-box, .expo-oo-box { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+.expo-sv-box > p, .expo-oo-box > p { margin: 0; }
+.expo-sv-form { align-self: stretch; }
+.expo-sv-form > p, .expo-sv-hint { margin: 0; }
+.expo-sv-items { display: flex; flex-direction: column; gap: 20px; padding-top: var(--space-4); border-top: 1px solid var(--rule); }
+.expo-sv-items > p { margin: 0; }
+.expo-sv-form .rev-sq .expo-tag { margin: 0 0 0 var(--space-1); vertical-align: middle; }
+.expo-ratings { list-style: none; margin: 0; padding: 0; align-self: stretch; max-width: var(--measure); border-top: 1px solid var(--rule); }
+.expo-rating { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-2) var(--space-4); padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); }
+.expo-rating-t { overflow-wrap: anywhere; }
+.expo-rating-v { font: 700 15px/1.3 var(--sans); color: var(--ink); }
 @media (max-width: 600px) { .expo-day-e { grid-template-columns: 1fr; } .expo-day-a { justify-content: flex-start; } }
 @media (max-width: 600px) { .expo-date { font-size: 26px; } .expo-sum { padding: var(--space-3) var(--space-4); } }

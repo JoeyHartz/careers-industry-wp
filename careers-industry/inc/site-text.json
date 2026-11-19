@@ -250,6 +250,14 @@
    "Panel invitations"
   ],
   [
+   "expo.survey",
+   "Expo Survey"
+  ],
+  [
+   "expo.optout",
+   "Expo invitations"
+  ],
+  [
    "employers.head",
    "Page heading"
   ],
@@ -522,6 +530,16 @@
   ],
   "expo.panel": [
    "Illinois Design Expo|Panel invitations ›"
+  ],
+  "expo.survey": [
+   "Illinois Design Expo|Expo Survey ›",
+   "Survey|Required",
+   "Survey|Yes",
+   "Survey|No",
+   "Survey|Rating hint"
+  ],
+  "expo.optout": [
+   "Illinois Design Expo|Expo invitations ›"
   ],
   "employers.head": [
    "Employers|Page label",
@@ -3698,6 +3716,98 @@
   {
    "k": "Illinois Design Expo|Panel invitations › Heading",
    "d": "Your <i>invitation</i>"
+  },
+  {
+   "k": "Illinois Design Expo|Expo Survey › Greeting",
+   "d": "Hi {name}, a few questions about {expo}"
+  },
+  {
+   "k": "Illinois Design Expo|Expo Survey › Greeting, no name",
+   "d": "A few questions about {expo}"
+  },
+  {
+   "k": "Illinois Design Expo|Expo Survey › Rate heading",
+   "d": "Rate what you went to"
+  },
+  {
+   "k": "Illinois Design Expo|Expo Survey › Send button",
+   "d": "Send answers"
+  },
+  {
+   "k": "Illinois Design Expo|Expo Survey › Ratings heading",
+   "d": "How people rated what you presented"
+  },
+  {
+   "k": "Illinois Design Expo|Expo Survey › Not enough ratings",
+   "d": "Not enough ratings yet"
+  },
+  {
+   "k": "Illinois Design Expo|Expo Survey › Average",
+   "d": "{average} average from {count} ratings"
+  },
+  {
+   "k": "Illinois Design Expo|Expo Survey › Bad link",
+   "d": "This survey link doesn’t work. Open the whole link from your email, or ask Careers staff for help."
+  },
+  {
+   "k": "Illinois Design Expo|Expo Survey › Loading",
+   "d": "Loading…"
+  },
+  {
+   "k": "Illinois Design Expo|Expo Survey › Thanks",
+   "d": "Thank you. Your answers are in."
+  },
+  {
+   "k": "Illinois Design Expo|Expo Survey › Already",
+   "d": "You’ve already sent your answers. Thank you."
+  },
+  {
+   "k": "Illinois Design Expo|Expo Survey › Closed",
+   "d": "This survey has closed."
+  },
+  {
+   "k": "Illinois Design Expo|Expo Survey › Eyebrow",
+   "d": "Expo Survey"
+  },
+  {
+   "k": "Illinois Design Expo|Expo Survey › Heading",
+   "d": "How did the <i>Expo</i> go?"
+  },
+  {
+   "k": "Illinois Design Expo|Expo invitations › Bad link",
+   "d": "This link doesn’t work. Open the whole link from your email, or change this in your account."
+  },
+  {
+   "k": "Illinois Design Expo|Expo invitations › Loading",
+   "d": "Loading…"
+  },
+  {
+   "k": "Illinois Design Expo|Expo invitations › Done",
+   "d": "Done. You won’t get Return Invitations."
+  },
+  {
+   "k": "Illinois Design Expo|Expo invitations › Undo button",
+   "d": "Undo"
+  },
+  {
+   "k": "Illinois Design Expo|Expo invitations › Undone",
+   "d": "We’ll invite you to future Expos again."
+  },
+  {
+   "k": "Illinois Design Expo|Expo invitations › Question",
+   "d": "Stop inviting {email} to future Illinois Design Expos?"
+  },
+  {
+   "k": "Illinois Design Expo|Expo invitations › Stop button",
+   "d": "Stop inviting me"
+  },
+  {
+   "k": "Illinois Design Expo|Expo invitations › Eyebrow",
+   "d": "Invitations"
+  },
+  {
+   "k": "Illinois Design Expo|Expo invitations › Heading",
+   "d": "Future <i>Expos</i>"
   },
   {
    "k": "Illinois Design Expo|Sign-up › Cancel confirm",

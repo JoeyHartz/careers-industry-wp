@@ -7,7 +7,9 @@
 // day-before email (R1), the Expo Survey (R5–R7, R9) and its reminder, each sent once even when two runs overlap.
 // Serial: later tests rely on what earlier ones make. The last test reseeds the Expo.
 const { test, expect } = require('@playwright/test');
-const { login, clearMail, mail, runCron } = require('../helpers');
+const fs = require('fs');
+const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const { login, clearMail, mail, runCron, watchErrors } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -794,6 +796,110 @@ test('staff see the counts, each question’s summary, the item ratings and ever
   expect(lines).toHaveLength(9);
   expect(lines.filter((l) => l.includes('Type in motion'))).toHaveLength(3);
   expect(lines.find((l) => l.startsWith('"Rater rater1"') || l.startsWith('Rater rater1'))).toContain('rater1@example.com');
+});
+
+// ---------- The Expo Survey on My Expo (R15): the link's page, and a presenter's averages ----------
+
+/** WCAG 2 A/AA problems in the page's main area. */
+async function axe(page) {
+  await page.addScriptTag({ content: AXE });
+  return page.evaluate(async () => (await window.axe.run('main', { runOnly: ['wcag2a', 'wcag2aa'] })).violations
+    .map((x) => x.id + ': ' + x.nodes.slice(0, 3).map((n) => n.target.join(' ') + ' (' + ((n.any[0] || n.all[0] || {}).message || '').slice(0, 110) + ')').join('; ')));
+}
+
+/** A page address with these query values added. */
+const withQuery = (link, q) => link + (link.includes('?') ? '&' : '?') + new URLSearchParams(q).toString();
+
+test('on My Expo, the student’s link shows the Expo Survey and not My Expo; answering it says thank you, and the address loses the signature', async ({ browser, request }) => {
+  // open again (the 410 test aged it), and the student's answers from the tests above taken back
+  expect((await request.post(E2E + 'expo-survey-age?id=' + PK.id + '&days=-31')).ok()).toBeTruthy();
+  const st = await rowOf(request, 'student@illinois.edu');
+  expect((await (await request.post(E2E + 'expo-surveys?unanswer=' + st.id)).json()).updated).toBe(1);
+  LINK = (await (await request.post(E2E + 'expo-page?features=my,panel,survey')).json()).link;
+  // the form passes axe in light and dark (opening the link changes nothing)
+  for (const colorScheme of ['light', 'dark']) {
+    const ctx = await browser.newContext({ colorScheme });
+    const v = await ctx.newPage();
+    await v.goto(withQuery(LINK, { survey: String(st.id), sig: st.sig }));
+    await expect(v.locator('[data-ci-sec="expo.survey"] form')).toBeVisible();
+    expect(await axe(v), 'survey (' + colorScheme + ')').toEqual([]);
+    await ctx.close();
+  }
+  const p = await as(browser, 'student');
+  const errs = watchErrors(p);
+  await p.goto(withQuery(LINK, { survey: String(st.id), sig: st.sig }));
+  const sv = p.locator('[data-ci-sec="expo.survey"]');
+  await expect(sv.locator('.expo-sv-hi')).toHaveText('Hi ' + st.name + ', a few questions about Illinois Design Expo (e2e)');
+  // My Expo and Panel invitations draw nothing on a survey link
+  await expect(p.locator('.expo-my-box')).toBeHidden();
+  await expect(p.locator('.expo-pn-box')).toBeHidden();
+  expect(await p.locator('.expo-my-box').innerHTML()).toBe('');
+  // the link's values are gone from the address once the survey is loaded
+  await expect.poll(() => [...new URL(p.url()).searchParams.keys()]).toEqual([]);
+  // the Session Survey's markup and wording: required, Yes and No, the rating hint
+  const q = (name) => sv.locator('fieldset.rev-sq', { has: p.locator('legend', { hasText: name }) });
+  await expect(q('How useful was the Expo for you?').locator('legend')).toContainText('(required)');
+  await expect(q('How useful was the Expo for you?')).toContainText('1 is low and 5 is high.');
+  await expect(q('How useful was the Expo for you?').locator('.rev-opts input[type=radio]')).toHaveCount(5);
+  await expect(q('Did you talk with an Exhibitor').locator('.rev-opts label')).toHaveText(['Yes', 'No']);
+  // what they went to, to rate
+  await expect(sv).toContainText('Rate what you went to');
+  await expect(q('Type in motion').locator('.rev-opts input[type=radio]')).toHaveCount(5);
+  // a required question left out: its error, and what was typed stays
+  await sv.locator('textarea').fill('More time for portfolios');
+  await q('Did you talk with an Exhibitor').getByLabel('Yes').check();
+  await sv.getByRole('button', { name: 'Send answers' }).click();
+  await expect(q('How useful was the Expo for you?').locator('.err')).toHaveText('Please answer this one.');
+  await expect(sv.locator('textarea')).toHaveValue('More time for portfolios');
+  await expect(q('Did you talk with an Exhibitor').getByLabel('Yes')).toBeChecked();
+  expect(await answersOf(request, st.id)).toEqual([]);
+  await q('How useful was the Expo for you?').getByLabel('4', { exact: true }).check();
+  await q('Type in motion').getByLabel('4', { exact: true }).check();
+  await sv.getByRole('button', { name: 'Send answers' }).click();
+  await expect(sv.locator('[role=status]')).toHaveText('Thank you. Your answers are in.');
+  const as1 = await answersOf(request, st.id);
+  expect(as1.map((a) => [a.q_id, a.item_id, a.value])).toEqual([['useful', 0, '4'], ['met', 0, 'yes'], ['better', 0, 'More time for portfolios'], ['item', TALK_ID, '4']]);
+  // the same link again: already answered
+  await p.goto(withQuery(LINK, { survey: String(st.id), sig: st.sig }));
+  await expect(sv).toContainText('You’ve already sent your answers. Thank you.');
+  await expect(sv.locator('form')).toHaveCount(0);
+  // a changed signature: the bad-link line
+  await p.goto(withQuery(LINK, { survey: String(st.id), sig: st.sig.replace(/^./, (c) => (c === 'a' ? 'b' : 'a')) }));
+  await expect(sv.locator('.err')).toHaveText('This survey link doesn’t work. Open the whole link from your email, or ask Careers staff for help.');
+  await expect(p.locator('.expo-my-box')).toBeHidden();
+  expect(errs).toEqual([]);
+});
+
+test('on My Expo, a presenter sees how people rated what they presented; nobody else does', async ({ browser }) => {
+  const f2 = await as(browser, 'faculty2');
+  const errs = watchErrors(f2);
+  await f2.goto(LINK);
+  const sv = f2.locator('[data-ci-sec="expo.survey"]');
+  await expect(sv).toContainText('How people rated what you presented');
+  await expect(sv.locator('.expo-rating', { hasText: 'Type in motion' })).toContainText('4.3 average from 3 ratings');
+  await expect(f2.locator('.expo-my-box')).toBeVisible(); // no link: My Expo draws as usual
+  // alum2's Talk has no ratings yet
+  const a = await as(browser, 'alum2');
+  await a.goto(LINK);
+  await expect(a.locator('[data-ci-sec="expo.survey"] .expo-rating', { hasText: 'From studio to startup' })).toContainText('Not enough ratings yet');
+  // the student presents nothing
+  const s = await as(browser, 'student');
+  await s.goto(LINK);
+  await expect(s.locator('.expo-my-box')).toBeVisible();
+  await expect(s.locator('.expo-sv-box')).toBeHidden();
+  expect(errs).toEqual([]);
+});
+
+test('on My Expo, a link more than 30 days after sending says the survey has closed', async ({ browser, request }) => {
+  expect((await request.post(E2E + 'expo-survey-age?id=' + PK.id + '&days=31')).ok()).toBeTruthy();
+  const alum = await rowOf(request, ALUM2);
+  const p = await (await browser.newContext()).newPage();
+  const errs = watchErrors(p);
+  await p.goto(withQuery(LINK, { survey: String(alum.id), sig: alum.sig }));
+  await expect(p.locator('[data-ci-sec="expo.survey"]')).toContainText('This survey has closed.');
+  await expect(p.locator('[data-ci-sec="expo.survey"] form')).toHaveCount(0);
+  expect(errs).toEqual([]);
+  await p.context().close();
 });
 
 test('an Expo that ended eight days ago is never surveyed', async ({ browser, page, request }) => {
