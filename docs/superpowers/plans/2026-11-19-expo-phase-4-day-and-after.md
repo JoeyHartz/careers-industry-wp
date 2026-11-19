@@ -103,6 +103,9 @@ Vocabulary: `CONTEXT.md` › Illinois Design Expo. ADR 0003 governs the Review E
   - An existing My Expo page gets the two new blocks once (`ci_expo_my_v2()`, dashboard only).
   - *Cost:* the plugin edits an editor's page once (a revision is kept).
 - **R16 Report.** The Report section shows from the Expo's start (live during the day) and stays afterwards. It has one CSV with columns `Section, Label, Count, Checked in`.
+- **R17 A cancelled Expo stays on the pages until its day ends.** `cic_expo_pick_current` treats `cancelled` like `published` while its `end_ts` hasn't passed (a published Expo still wins if both qualify), and like `past` afterwards only if nothing else qualifies. The Expo pages then show a "This year's Expo is cancelled" notice in `expo.when` and `expo.status`, and every feature that takes part (register, signup, pitch, my, panel) shows a closed message instead of its form. The server already refuses writes through `cic_expo_is_closed`.
+  - *Why:* otherwise the pages quietly fall back to last year's Expo, and visitors never learn this year's was cancelled.
+  - *Cost:* the landing shows the cancellation until the day passes or staff publish another Expo.
 
 **Personal data.** Survey rows and answers, Return Invitation rows and the opt-out are exported. Rows are erased by account and by email under each Expo's lock. They are in `CIC_WIPE_TABLES` (24 tables).
 
@@ -261,6 +264,7 @@ check( 'early: blocks uninvited', cic_expo_early_blocks( 50, 10, 100, false ) &&
   - The Review Event is cancelled, with one row and status `cancelled`.
   - Pressing Cancel again changes nothing and sends nothing.
   - A Panel invitation answered after cancelling gets 410.
+  - (R17) Signed out, the landing shows the cancelled notice, not last year's Expo; a signed-in student sees no sign-up form. A check in `dev/checks.php` covers `cic_expo_pick_current` with a cancelled Expo before and after its day.
   - The test reseeds at its end (`expo-seed`).
 - [ ] **Step 2: Run** `npx playwright test --config tests/e2e/playwright.config.js 30-expo-after --workers=1`. Expected: FAIL.
 - [ ] **Step 3: Implement.**
