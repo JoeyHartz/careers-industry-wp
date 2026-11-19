@@ -681,3 +681,183 @@ function cic_expo_pitch_clean( array $in ): array {
 	}
 	return array( $clean, $errors );
 }
+
+/* ---------- Phase 4: check-in, the Expo Survey, Return Invitations, the early window ---------- */
+
+/** Who an Expo Survey is for, in this order. */
+const CIC_EXPO_SURVEY_GROUPS = [ 'student', 'faculty', 'alumni', 'exhibitor', 'presenter' ];
+/** The Expo Survey's question types (the Session Survey's). */
+const CIC_EXPO_SURVEY_TYPES = [ 'rating', 'yesno', 'choice', 'short', 'long' ];
+
+/** 00:00 local on the date of $ts, shifted by $days calendar days, at $hour o'clock. */
+function cic_expo_local_at( int $ts, int $days, int $hour, DateTimeZone $tz ): int {
+	$d = ( new DateTime( '@' . $ts ) )->setTimezone( $tz );
+	$d->setTime( 0, 0, 0 );
+	if ( $days ) {
+		$d->modify( ( $days > 0 ? '+' : '' ) . $days . ' day' );
+	}
+	$d->setTime( $hour, 0, 0 );
+	return $d->getTimestamp();
+}
+
+/** Check-in is open from 00:00 local on the Expo's date until the survey is sent (0 = not sent). */
+function cic_expo_checkin_open( int $now, int $start_ts, int $survey_sent, DateTimeZone $tz ): bool {
+	return $now >= cic_expo_local_at( $start_ts, 0, 0, $tz ) && ( 0 === $survey_sent || $now < $survey_sent );
+}
+
+/** The day-before reminder is due from 09:00 local the calendar day before the Expo's start, until it starts. */
+function cic_expo_day_before_due( int $now, int $start_ts, DateTimeZone $tz ): bool {
+	return $now >= cic_expo_local_at( $start_ts, -1, 9, $tz ) && $now < $start_ts;
+}
+
+/** The Expo Survey is due from 09:00 local the day after the Expo ends, for 7 days (so an old Expo is never surveyed). */
+function cic_expo_survey_due( int $now, int $end_ts, DateTimeZone $tz ): bool {
+	$from = cic_expo_local_at( $end_ts, 1, 9, $tz );
+	return $now >= $from && $now < $from + 7 * 86400;
+}
+
+/** The reminder is due 3 days after the survey was sent. */
+function cic_expo_survey_remind_due( int $now, int $sent ): bool {
+	return $sent > 0 && $now >= $sent + 3 * 86400;
+}
+
+/** Survey links accept answers for 30 days after sending. */
+function cic_expo_survey_open( int $now, int $sent ): bool {
+	return $sent > 0 && $now < $sent + 30 * 86400;
+}
+
+/**
+ * The survey groups one person is in (R5): attending and checked in gives their kind; a Representative of a table that
+ * arrived is an exhibitor; a presenter only counts on top of one of those.
+ *
+ * @param array $p attendee_kind ('' when not attending), checked_in, rep, arrived, presenter.
+ * @return string[] In CIC_EXPO_SURVEY_GROUPS order, or [] when they don't qualify.
+ */
+function cic_expo_survey_groups( array $p ): array {
+	$out = [];
+	if ( in_array( $p['attendee_kind'] ?? '', [ 'student', 'faculty', 'alumni' ], true ) && ! empty( $p['checked_in'] ) ) {
+		$out[] = $p['attendee_kind'];
+	}
+	if ( ! empty( $p['rep'] ) && ! empty( $p['arrived'] ) ) {
+		$out[] = 'exhibitor';
+	}
+	if ( $out && ! empty( $p['presenter'] ) ) {
+		$out[] = 'presenter';
+	}
+	return array_values( array_intersect( CIC_EXPO_SURVEY_GROUPS, $out ) );
+}
+
+/**
+ * Clean the Expo Survey's questions from an editor. Unknown types are dropped; a question with a problem is kept (so the
+ * editor can show it) and the problem is listed.
+ *
+ * @return array [ $clean, $errors ]
+ */
+function cic_expo_survey_clean( array $new ): array {
+	$errors = [];
+	$clean  = [];
+	$seen   = [];
+	$cut    = fn( string $s, int $n ): string => function_exists( 'mb_substr' ) ? mb_substr( $s, 0, $n ) : substr( $s, 0, $n );
+	foreach ( $new as $q ) {
+		if ( ! is_array( $q ) ) {
+			continue;
+		}
+		$type = is_scalar( $q['type'] ?? null ) ? (string) $q['type'] : '';
+		if ( ! in_array( $type, CIC_EXPO_SURVEY_TYPES, true ) ) {
+			continue;
+		}
+		if ( count( $clean ) >= 40 ) {
+			$errors[] = 'Keep the survey to 40 questions.';
+			break;
+		}
+		$id = is_scalar( $q['id'] ?? null ) ? strtolower( (string) $q['id'] ) : '';
+		while ( ! preg_match( '/^[a-z0-9_]{1,24}$/', $id ) || isset( $seen[ $id ] ) ) {
+			$id = 'q' . bin2hex( random_bytes( 3 ) );
+		}
+		$seen[ $id ] = true;
+		$label       = is_scalar( $q['label'] ?? null ) ? trim( (string) preg_replace( '/\s+/u', ' ', sanitize_text_field( (string) $q['label'] ) ) ) : '';
+		$label       = $cut( $label, 255 );
+		$groups      = array_values( array_intersect( CIC_EXPO_SURVEY_GROUPS, array_map( 'strval', array_filter( (array) ( $q['groups'] ?? [] ), 'is_scalar' ) ) ) );
+		$options     = [];
+		if ( 'choice' === $type ) {
+			$raw = $q['options'] ?? [];
+			$raw = is_array( $raw ) ? $raw : preg_split( '/\R/', (string) $raw );
+			foreach ( $raw as $o ) {
+				$o = is_scalar( $o ) ? trim( (string) preg_replace( '/\s+/u', ' ', sanitize_text_field( (string) $o ) ) ) : '';
+				if ( '' !== $o ) {
+					$options[] = $cut( $o, 100 );
+				}
+			}
+		}
+		$shown = '' !== $label ? '“' . $label . '”' : 'A question';
+		if ( '' === $label ) {
+			$errors[] = 'Every question needs wording.';
+		}
+		if ( ! $groups ) {
+			$errors[] = $shown . ' needs at least one group.';
+		}
+		if ( 'choice' === $type && ( count( $options ) < 2 || count( $options ) > 10 ) ) {
+			$errors[] = $shown . ' needs 2 to 10 choices, one on each line.';
+		}
+		$clean[] = [
+			'id'       => $id,
+			'groups'   => $groups,
+			'type'     => $type,
+			'label'    => $label,
+			'options'  => $options,
+			'required' => ! empty( $q['required'] ),
+		];
+	}
+	return [ $clean, $errors ];
+}
+
+/** The questions that meet any of $groups, in order, each once. */
+function cic_expo_survey_for( array $questions, array $groups ): array {
+	$out = [];
+	foreach ( $questions as $q ) {
+		if ( array_intersect( (array) ( $q['groups'] ?? [] ), $groups ) ) {
+			$out[] = $q;
+		}
+	}
+	return $out;
+}
+
+/** Count and average of 1–5 ratings; the average (one decimal) is null below $min ratings. */
+function cic_expo_rating_summary( array $values, int $min = 3 ): array {
+	$n   = 0;
+	$sum = 0;
+	foreach ( $values as $v ) {
+		if ( is_scalar( $v ) && preg_match( '/^[1-5]$/', trim( (string) $v ) ) ) {
+			++$n;
+			$sum += (int) $v;
+		}
+	}
+	return [
+		'count'   => $n,
+		'average' => $n >= max( 1, $min ) ? round( $sum / $n, 1 ) : null,
+	];
+}
+
+/**
+ * The Return Invitation group for one person (R11): '' for nobody, else exhibitor, student, faculty or alumni.
+ *
+ * @param array $f kind, status, opted_out, member, attendee_kind ('' when not attending), already.
+ */
+function cic_expo_return_group( array $f ): string {
+	$kind = (string) ( $f['kind'] ?? '' );
+	if ( 'approved' !== ( $f['status'] ?? '' ) || ! empty( $f['opted_out'] ) || ! empty( $f['already'] ) || 'admin' === $kind ) {
+		return '';
+	}
+	if ( ! empty( $f['member'] ) ) {
+		return 'exhibitor';
+	}
+	if ( '' !== ( $f['attendee_kind'] ?? '' ) && in_array( $kind, [ 'student', 'faculty', 'alumni' ], true ) ) {
+		return $kind;
+	}
+	return '';
+}
+
+/** While the early window is on ($from > 0, $from <= $now < $to), an organization that wasn't invited is blocked. */
+function cic_expo_early_blocks( int $now, int $from, int $to, bool $invited ): bool {
+	return $from > 0 && $now >= $from && $now < $to && ! $invited;
+}

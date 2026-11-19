@@ -80,17 +80,17 @@ test('the privacy guide has the plugin’s summary, and deleting the plugin keep
   await expect(page.getByLabel('Also delete all of its data')).not.toBeChecked();
 
   // off: uninstalling leaves every table in place
-  expect((await run(request, 'uninstall-off')).tables).toBe(21);
+  expect((await run(request, 'uninstall-off')).tables).toBe(24);
   // what turning it on would remove (not run on the shared test site)
   const dry = await run(request, 'uninstall-dry');
-  expect(dry.tables.map((t) => t.replace(/^.*?cic_/, 'cic_')).sort()).toEqual(['cic_consent', 'cic_expo_attendees', 'cic_expo_choices', 'cic_expo_entries', 'cic_expo_expos', 'cic_expo_items', 'cic_expo_packages', 'cic_expo_people', 'cic_expo_pitches', 'cic_expo_regs', 'cic_expo_reps', 'cic_expo_spaces', 'cic_invites', 'cic_log', 'cic_mailq', 'cic_rev_answers', 'cic_rev_events', 'cic_rev_reviewers', 'cic_rev_sessions', 'cic_rev_waitlist', 'cic_signups']);
+  expect(dry.tables.map((t) => t.replace(/^.*?cic_/, 'cic_')).sort()).toEqual(['cic_consent', 'cic_expo_answers', 'cic_expo_attendees', 'cic_expo_choices', 'cic_expo_entries', 'cic_expo_expos', 'cic_expo_items', 'cic_expo_packages', 'cic_expo_people', 'cic_expo_pitches', 'cic_expo_regs', 'cic_expo_reps', 'cic_expo_returns', 'cic_expo_spaces', 'cic_expo_surveys', 'cic_invites', 'cic_log', 'cic_mailq', 'cic_rev_answers', 'cic_rev_events', 'cic_rev_reviewers', 'cic_rev_sessions', 'cic_rev_waitlist', 'cic_signups']);
   expect(dry.post_types).toEqual(expect.arrayContaining(['ci_adv_request', 'ci_inquiry', 'ci_job_sub', 'ci_employer', 'ci_alumni']));
   expect(dry.roles).toEqual(expect.arrayContaining(['ci_student', 'ci_employer', 'ci_alumni']));
   expect(dry.posts).toBeGreaterThan(0);
   expect(dry.options).toBeGreaterThan(5);
   expect(dry.folders.length).toBeGreaterThan(0);
   // and the dry run removed nothing
-  expect((await run(request, 'uninstall-off')).tables).toBe(21);
+  expect((await run(request, 'uninstall-off')).tables).toBe(24);
 });
 
 test('Portfolio review sign-ups are exported and erased by email, with or without an account', async ({ request }) => {

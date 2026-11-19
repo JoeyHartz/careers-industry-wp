@@ -933,5 +933,43 @@ $rt = cic_expo_review_text( [ 'title' => 'Illinois Design Expo 2027', 'venue' =>
 check( 'expo review text', $rt === [ 'title' => 'Portfolio reviews at Illinois Design Expo 2027', 'loc' => 'Krannert Center', 'descr' => 'Meet the designers.', 'url' => 'https://example.com/events/illinois-design-expo/' ] );
 check( 'expo review: its id is the uid and the Expo\'s day', cic_rev_id( cic_expo_review_uid( 3 ), $t0, $tz ) === md5( 'expo-3|' . wp_date( 'Y-m-d', $t0, $tz ) ) );
 
+/* Expo phase 4: check-in, survey, Return Invitation and early-window rules */
+$rsrc = (string) file_get_contents( "$core/expo/rules.php" );
+check( 'phase 4 constants declared', preg_match( "/^const CIC_EXPO_SURVEY_GROUPS = (\\[[^;]*\\]);/m", $rsrc, $m1 ) && preg_match( "/^const CIC_EXPO_SURVEY_TYPES = (\\[[^;]*\\]);/m", $rsrc, $m2 ) );
+if ( ! empty( $m1 ) && ! empty( $m2 ) ) { define( 'CIC_EXPO_SURVEY_GROUPS', eval( 'return ' . $m1[1] . ';' ) ); define( 'CIC_EXPO_SURVEY_TYPES', eval( 'return ' . $m2[1] . ';' ) ); }
+foreach ( [ 'cic_expo_local_at', 'cic_expo_checkin_open', 'cic_expo_day_before_due', 'cic_expo_survey_due', 'cic_expo_survey_remind_due', 'cic_expo_survey_open', 'cic_expo_survey_groups', 'cic_expo_survey_clean', 'cic_expo_survey_for', 'cic_expo_rating_summary', 'cic_expo_return_group', 'cic_expo_early_blocks' ] as $f ) lift( "$core/expo/rules.php", $f );
+$tz = new DateTimeZone( 'America/Chicago' ); $at = fn( $s ) => ( new DateTime( $s, $tz ) )->getTimestamp();
+$st = $at( '2027-04-22 10:00' ); $en = $at( '2027-04-22 16:00' );
+check( 'checkin: day before closed', ! cic_expo_checkin_open( $at( '2027-04-21 23:59' ), $st, 0, $tz ) );
+check( 'checkin: midnight open', cic_expo_checkin_open( $at( '2027-04-22 00:00' ), $st, 0, $tz ) );
+check( 'checkin: closed once sent', ! cic_expo_checkin_open( $at( '2027-04-24 10:00' ), $st, $at( '2027-04-23 09:05' ), $tz ) );
+check( 'day before: 8:59 no', ! cic_expo_day_before_due( $at( '2027-04-21 08:59' ), $st, $tz ) );
+check( 'day before: 9:00 yes', cic_expo_day_before_due( $at( '2027-04-21 09:00' ), $st, $tz ) );
+check( 'day before: started no', ! cic_expo_day_before_due( $st, $st, $tz ) );
+check( 'survey due: 9:00 next day', cic_expo_survey_due( $at( '2027-04-23 09:00' ), $en, $tz ) && ! cic_expo_survey_due( $at( '2027-04-23 08:59' ), $en, $tz ) );
+check( 'survey due: not 8 days on', ! cic_expo_survey_due( $at( '2027-05-01 09:00' ), $en, $tz ) );
+check( 'remind: 3 days', cic_expo_survey_remind_due( 1000 + 3 * 86400, 1000 ) && ! cic_expo_survey_remind_due( 999 + 3 * 86400, 1000 ) && ! cic_expo_survey_remind_due( PHP_INT_MAX, 0 ) );
+check( 'survey open 30 days', cic_expo_survey_open( 1000 + 30 * 86400 - 1, 1000 ) && ! cic_expo_survey_open( 1000 + 30 * 86400, 1000 ) );
+$g = fn( $o ) => cic_expo_survey_groups( $o + [ 'attendee_kind' => '', 'checked_in' => false, 'rep' => false, 'arrived' => false, 'presenter' => false ] );
+check( 'groups: no-show', $g( [ 'attendee_kind' => 'student' ] ) === [] );
+check( 'groups: checked in', $g( [ 'attendee_kind' => 'student', 'checked_in' => true ] ) === [ 'student' ] );
+check( 'groups: rep, table not arrived', $g( [ 'rep' => true ] ) === [] );
+check( 'groups: alum rep presenter', $g( [ 'attendee_kind' => 'alumni', 'checked_in' => true, 'rep' => true, 'arrived' => true, 'presenter' => true ] ) === [ 'alumni', 'exhibitor', 'presenter' ] );
+check( 'groups: presenter alone', $g( [ 'presenter' => true ] ) === [] );
+[ $c, $e ] = cic_expo_survey_clean( [ [ 'type' => 'rating', 'label' => ' How  useful? ', 'groups' => [ 'student', 'nope' ] ], [ 'type' => 'choice', 'label' => 'Pick', 'groups' => [], 'options' => "A" ], [ 'type' => 'essay', 'label' => 'x', 'groups' => [ 'student' ] ] ] );
+check( 'survey clean', 2 === count( $c ) && 'How useful?' === $c[0]['label'] && [ 'student' ] === $c[0]['groups'] && 2 === count( $e ) );
+$qs = [ [ 'id' => 'a', 'groups' => [ 'student' ] ], [ 'id' => 'b', 'groups' => [ 'exhibitor', 'alumni' ] ], [ 'id' => 'c', 'groups' => [ 'presenter' ] ] ];
+check( 'survey for: union, once', array_column( cic_expo_survey_for( $qs, [ 'alumni', 'exhibitor' ] ), 'id' ) === [ 'b' ] );
+check( 'rating: under 3', cic_expo_rating_summary( [ '5', '4' ] ) === [ 'count' => 2, 'average' => null ] );
+check( 'rating: average', cic_expo_rating_summary( [ '5', '4', '4', 'x', '9' ] ) === [ 'count' => 3, 'average' => 4.3 ] );
+$r = fn( $o ) => cic_expo_return_group( $o + [ 'kind' => 'student', 'status' => 'approved', 'opted_out' => false, 'member' => false, 'attendee_kind' => 'student', 'already' => false ] );
+check( 'return: still a student', 'student' === $r( [] ) );
+check( 'return: now alumni', 'alumni' === $r( [ 'kind' => 'alumni' ] ) );
+check( 'return: now employer, no org', '' === $r( [ 'kind' => 'employer' ] ) );
+check( 'return: exhibitor first', 'exhibitor' === $r( [ 'kind' => 'alumni', 'member' => true ] ) );
+check( 'return: never', '' === $r( [ 'opted_out' => true ] ) && '' === $r( [ 'status' => 'suspended' ] ) && '' === $r( [ 'already' => true ] ) && '' === $r( [ 'kind' => 'admin' ] ) );
+check( 'early: off', ! cic_expo_early_blocks( 50, 0, 0, false ) );
+check( 'early: blocks uninvited', cic_expo_early_blocks( 50, 10, 100, false ) && ! cic_expo_early_blocks( 50, 10, 100, true ) && ! cic_expo_early_blocks( 100, 10, 100, false ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
