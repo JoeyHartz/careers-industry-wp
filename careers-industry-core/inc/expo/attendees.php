@@ -194,10 +194,10 @@ function cic_expo_students_viewer( int $uid, int $expo_id ): string {
 		if ( $expo && cic_expo_students_over( (int) $expo['end_ts'], time() ) ) {
 			return 'cic_expo_dir_over';
 		}
-		$oid  = cic_user_org( $uid );
-		$reg  = $expo && $oid && in_array( cic_expo_can( $uid, $oid, $expo ), [ '', 'closed' ], true ) ? cic_expo_reg_for_org( $expo_id, $oid ) : null;
-		$att  = cic_expo_attendee( $expo_id, $uid );
-		$yes  = ( $reg && 'confirmed' === $reg['status'] )
+		$oid = cic_user_org( $uid );
+		$reg = $expo && $oid && in_array( cic_expo_can( $uid, $oid, $expo ), [ '', 'closed' ], true ) ? cic_expo_reg_for_org( $expo_id, $oid ) : null;
+		$att = cic_expo_attendee( $expo_id, $uid );
+		$yes = ( $reg && 'confirmed' === $reg['status'] )
 			|| ( $att && 'attending' === $att['status'] && in_array( $att['kind'], [ 'faculty', 'alumni' ], true ) && 'approved' === cic_user_status( $uid ) );
 		if ( ! $yes ) {
 			return 'cic_expo_dir_not_yours';

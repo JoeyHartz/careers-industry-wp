@@ -99,6 +99,33 @@ test('a partner sees "Partners"; once their Table Registration is confirmed, "Ex
   await page.context().close();
 });
 
+test('an alum with employer status sees "Alumni" and "Partners", even with no Expo', async ({ browser, request }) => {
+  const set = async (status) => expect((await (await request.post(E2E + 'expo-alum-employer?login=alum2&to=employer2&status=' + status)).json()).alum_employer).toBe(status === 'approved');
+  await set('approved');
+  const page = await signedIn(browser, 'alum2');
+  try {
+    // in employer2's organization, whose Table Registration is confirmed: an Exhibitor too
+    expect(await shown(page)).toEqual(['', 'alumni', 'partners', 'exhibitors']);
+    // Partners is decided from the account (CI.me), not GET /expo/me, so it holds outside an Expo season (GET /expo/me answers 404)
+    await page.route('**/ci/v1/expo/me*', (r) => r.fulfill({ status: 404, contentType: 'application/json', body: '{"code":"cic_expo_none"}' }));
+    expect(await shown(page)).toEqual(['', 'alumni', 'partners']);
+    await set('off');
+    expect(await shown(page)).toEqual(['', 'alumni']);
+  } finally {
+    await set('off');
+    await page.context().close();
+  }
+});
+
+test('signed in, a "Signed out" group is hidden by the stylesheet before site.js runs', async ({ browser }) => {
+  const page = await signedIn(browser, 'student');
+  await page.route('**/assets/js/site.js*', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+  await page.goto(PAGE.link);
+  await expect(page.getByText('Group for everyone', { exact: true })).toBeVisible();
+  await expect(page.getByText('Group for signed-out visitors only', { exact: true })).toBeHidden();
+  await page.context().close();
+});
+
 test('an Expo Attendee sees "Expo Attendees"', async ({ browser }) => {
   const page = await signedIn(browser, 'student');
   const r = await api(page, 'POST', 'expo/attend');

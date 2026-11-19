@@ -1240,12 +1240,11 @@ window.CI_SITE = function (CI_IN) {
     var groups = $$('[data-ci-show]:not([data-ci-show-on]):not([data-ci-show-off])');
     if (!groups.length) return;
     var k = ME ? ME.kind || '' : '', ok = !!(ME && ME.status === 'approved');
-    var v = { signed_in: !!ME, kind: k, approved: ok, alum_employer: false, exhibitor: false, attending: false };
+    var v = { signed_in: !!ME, kind: k, approved: ok, alum_employer: !!(ME && ME.alumEmployer), exhibitor: false, attending: false };
     var set = function (g, on) { g.removeAttribute(on ? 'data-ci-show-off' : 'data-ci-show-on'); g.setAttribute(on ? 'data-ci-show-on' : 'data-ci-show-off', ''); };
     // only these need /expo/me, and only for viewers who could match: they stay hidden until it answers (or if it fails)
     var needs = function (s) {
       if (!ME || !ok || k === 'admin') return false;
-      if (s === 'partners') return k === 'alumni';
       if (s === 'exhibitors') return k === 'employer' || k === 'community' || k === 'alumni';
       if (s === 'attendees') return k === 'student' || k === 'faculty' || k === 'alumni';
       return false;
@@ -1254,7 +1253,6 @@ window.CI_SITE = function (CI_IN) {
     if (!later.length) return;
     expoMe().then(function (d) {
       var reg = d && d.reg;
-      v.alum_employer = k === 'alumni' && !!d && ['', 'closed', 'no_org'].indexOf(d.can) > -1; // an alum the Expo counts as a partner
       v.exhibitor = !!(reg && (reg.status === 'confirmed' || reg.status === 'withdraw_req'));
       v.attending = !!(d && d.attending);
       later.forEach(function (g) { set(g, ciShowMatch(g.getAttribute('data-ci-show'), v)); });
