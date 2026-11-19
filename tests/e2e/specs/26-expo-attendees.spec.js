@@ -342,6 +342,32 @@ test("cancelling the sign-up cancels the student's Review Session", async ({ bro
   await waitForMail(request, (x) => x.subject === 'Portfolio review: Ada Student cancelled' && x.to.includes('reviewer@'));
 });
 
+test('a busy Review Event is not "too late": the review stays booked and the wording is neutral', async ({ browser, request }) => {
+  const stu = await signedIn(browser, 'student');
+  expect((await api(stu, 'POST', 'expo/attend')).status).toBe(201);
+  expect((await (await request.post(E2E + 'rev-session?reviewer=' + RID + '&login=student&slot=' + REV.start_ts)).json()).id).toBeGreaterThan(0);
+  await clearMail(request);
+  // someone else is changing the Review Event for longer than the two tries wait
+  const hold = request.post(E2E + 'rev-hold/' + REV.id + '?secs=14');
+  await new Promise((r) => setTimeout(r, 1000));
+  const r = await api(stu, 'DELETE', 'expo/attend');
+  expect(r.status).toBe(200);
+  expect(r.body.review_kept.when).toMatch(/ · /);
+  expect((await (await hold).json()).held).toBe(true);
+  expect((await api(stu, 'GET', 'reviews/' + REV.slug)).body.sessions).toHaveLength(1);
+  const m = await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: your sign-up is cancelled' && x.to.includes('student@'));
+  expect(m.message).toContain('Your portfolio review at ' + r.body.review_kept.when + ' couldn’t be cancelled online right now — please write to Industry Relations.');
+  expect(m.message).not.toContain('too late');
+  const staff = await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: Ada Student’s portfolio review is still booked');
+  expect(staff.message).toContain('couldn’t be cancelled (the review was busy)');
+  expect(staff.message).not.toContain('too late');
+  // once it isn't busy, cancelling again takes the review with it
+  expect((await api(stu, 'POST', 'expo/attend')).status).toBe(201);
+  const again = await api(stu, 'DELETE', 'expo/attend');
+  expect(again.body.review_kept).toBeNull();
+  expect((await api(stu, 'GET', 'reviews/' + REV.slug)).body.sessions).toHaveLength(0);
+});
+
 test('a review too close to cancel online stays booked, and the student and staff are told', async ({ browser, request }) => {
   const stu = await signedIn(browser, 'student');
   expect((await api(stu, 'POST', 'expo/attend')).status).toBe(201);

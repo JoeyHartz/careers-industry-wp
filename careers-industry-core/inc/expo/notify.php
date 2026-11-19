@@ -262,7 +262,7 @@ cic_email_def(
 		'Illinois Design Expo: your sign-up is cancelled',
 		"# Your sign-up is cancelled.\n\nHi {first}, you’re no longer signed up to attend {expo} ({expo_when}). If you added it to your calendar, you can remove it. Changed your mind? Sign up again on the Expo page while sign-up is open.\n\n{review_note}\n\n[See the Expo]({expo_url})",
 		[
-			'vars'   => [ 'review_note' => 'When a portfolio review at the Expo stays booked (too late to cancel online): what to do; otherwise nothing' ],
+			'vars'   => [ 'review_note' => 'When a portfolio review at the Expo stays booked (too late to cancel online, or couldn’t be cancelled right now): what to do; otherwise nothing' ],
 			'sample' => [ 'review_note' => 'Your portfolio review at Thu, Apr 22 · 10:20 am is still booked — it’s too late to cancel it online, so please write to Industry Relations.' ],
 		]
 	)
@@ -274,16 +274,18 @@ cic_email_def(
 		'label'   => 'Expo sign-up cancelled with a review still booked (to staff)',
 		'to'      => 'Industry Relations (Settings › Email › Who gets notified › Illinois Design Expo)',
 		'subject' => 'Illinois Design Expo: {student}’s portfolio review is still booked',
-		'body'    => "# A review is still booked.\n\n{student} cancelled their sign-up for {expo}, but their portfolio review at {when} is still booked: it was too late to cancel it online. Cancel it from Portfolio reviews if they won’t come.\n\n[Open it in Portfolio reviews]({admin_url})",
+		'body'    => "# A review is still booked.\n\n{student} cancelled their sign-up for {expo}, but their portfolio review at {when} is still booked: {why}. Cancel it from Portfolio reviews if they won’t come.\n\n[Open it in Portfolio reviews]({admin_url})",
 		'vars'    => [
 			'student'   => 'The student’s name',
 			'when'      => 'The review’s time',
+			'why'       => 'Why it stays booked (too late to cancel it online, or it couldn’t be cancelled because the review was busy)',
 			'expo'      => 'The Expo’s name',
 			'admin_url' => 'The Expo’s Review Event in wp-admin',
 		],
 		'sample'  => [
 			'student'   => 'Ada Student',
 			'when'      => 'Thu, Apr 22 · 10:20 am',
+			'why'       => 'it was too late to cancel it online',
 			'expo'      => 'Illinois Design Expo 2027',
 			'admin_url' => 'https://example.com/wp-admin/admin.php?page=cic-events&tab=reviews&ev=0123456789abcdef0123456789abcdef',
 		],

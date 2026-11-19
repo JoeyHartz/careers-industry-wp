@@ -105,7 +105,7 @@ function cic_expo_attend( int $expo_id, int $uid, string $source = 'signup', boo
 /**
  * Cancel this person's attendance, then cancel their booked Review Sessions at the Expo's Review Event and email them.
  *
- * @return array|WP_Error The row, with review_kept: { when } when a review stays booked (too late to cancel online), else null.
+ * @return array|WP_Error The row, with review_kept: { when } when a review stays booked (too late to cancel online, or the event stayed busy), else null.
  */
 function cic_expo_attend_cancel( int $expo_id, int $uid ) {
 	$row = cic_expo_locked(
@@ -135,13 +135,15 @@ function cic_expo_attend_cancel( int $expo_id, int $uid ) {
 	}
 	// after the lock: it takes the Review Event's own locks. A review too close to cancel online stays booked: say so.
 	$kept               = function_exists( 'cic_expo_review_cancel_for' ) ? cic_expo_review_cancel_for( $expo_id, $uid ) : [];
-	$when               = $kept ? cic_rev_slot_label( min( $kept ) ) : '';
+	$first              = $kept ? min( array_keys( $kept ) ) : 0; // the earliest one stays named; its reason is the one given
+	$why                = $kept ? $kept[ $first ] : 'closed';
+	$when               = $kept ? cic_rev_slot_label( $first ) : '';
 	$row['review_kept'] = $kept ? [ 'when' => $when ] : null;
 	if ( function_exists( 'cic_expo_attend_mail' ) ) {
-		cic_expo_attend_mail( 'expo_attend_cancelled', $expo_id, $uid, false, [ 'review_note' => $kept ? cic_expo_review_kept_note( $when ) : '' ] );
+		cic_expo_attend_mail( 'expo_attend_cancelled', $expo_id, $uid, false, [ 'review_note' => $kept ? cic_expo_review_kept_note( $when, $why ) : '' ] );
 	}
 	if ( $kept ) {
-		cic_expo_review_kept_alert( $expo_id, $uid, $when );
+		cic_expo_review_kept_alert( $expo_id, $uid, $when, $why );
 	}
 	return $row;
 }
