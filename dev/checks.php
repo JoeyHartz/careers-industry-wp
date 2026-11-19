@@ -599,6 +599,10 @@ $GLOBALS['__opt']['cic_ev_over'] = [ cic_ev_key( [ 'title' => 'y', 'location' =>
 check( 'expo override ignored', cic_ev_page_for( [ 'title' => 'y', 'location' => '', 'cats' => '' ] ) === 'calendar' );
 $GLOBALS['__opt']['cic_ev_over'] = [ cic_ev_key( [ 'title' => 'z', 'location' => '' ] ) => [ 'page' => 'hide' ] ];
 check( 'hide override kept', cic_ev_page_for( [ 'title' => 'z', 'location' => '', 'cats' => '' ] ) === 'hide' );
+$GLOBALS['__opt']['cic_ev_over'] = [ cic_ev_key( [ 'title' => 'r', 'location' => '' ] ) => [ 'page' => 'reviews' ] ];
+check( 'reviews override still wins', cic_ev_page_for( [ 'title' => 'r', 'location' => '', 'cats' => 'Exhibition' ] ) === 'reviews' );
+$GLOBALS['__opt']['cic_ev_over'] = [ cic_ev_key( [ 'title' => 'c', 'location' => '' ] ) => [ 'page' => 'calendar' ] ];
+check( 'calendar override kept', cic_ev_page_for( [ 'title' => 'c', 'location' => '', 'cats' => 'Exhibition' ] ) === 'calendar' );
 check( 'expo not offered as a page', ! isset( cic_ev_pages()['expo'] ) && ! isset( CIC_EV_MAP_DEFAULTS['Professional Development'] ) );
 unset( $GLOBALS['__opt']['cic_ev_map'], $GLOBALS['__opt']['cic_ev_over'] );
 

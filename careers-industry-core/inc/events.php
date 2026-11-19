@@ -1000,7 +1000,7 @@ if ( strtolower( $t ) === $type ) {
 $auto = $p;
 			}
 			}
-			$auto_l = $auto ? $pages[ $auto ] : 'Full calendar only';
+			$auto_l = $auto && isset( $pages[ $auto ] ) ? $pages[ $auto ] : 'Full calendar only';
 			$chg    = ! empty( array_filter( (array) ( $ov[ $k ] ?? [] ) ) ); ?>
 			<tr class="cic-ev-row" data-month="<?php echo esc_attr( wp_date( 'Y-m', $ev['start'], cic_ev_tz() ) ); ?>" data-changed="<?php echo $chg ? '1' : '0'; ?>" data-q="<?php echo esc_attr( strtolower( $ev['title'] . ' ' . $ev['location'] . ' ' . $type ) ); ?>">
 				<td><?php echo esc_html( wp_date( 'D, M j', $ev['start'], cic_ev_tz() ) ); ?><?php if ( ! empty( $ev['series'] ) ) {
