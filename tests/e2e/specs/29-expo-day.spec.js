@@ -7,7 +7,7 @@
 // calendar file with stable UIDs; Exhibitor members and a Representative's link see the Exhibitors' entries and the
 // table. Serial: later tests rely on what earlier ones make.
 const { test, expect } = require('@playwright/test');
-const { login, waitForMail, clearMail, mail } = require('../helpers');
+const { login, waitForMail, clearMail, mail, runCron } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -308,9 +308,20 @@ test('Exhibitor members and a Representative’s link see the Exhibitors’ entr
   expect((await my(e2)).notes).toEqual([{ type: 'table', table: 'B7', space: '', text: 'Your table: B7.' }]);
 });
 
+test('a person who cancels, signs up again and chooses keeps the new choice when the daily task releases old ones', async ({ browser, request }) => {
+  const p = await as(browser, waiting);
+  expect((await api(p, 'DELETE', 'expo/attend')).status).toBe(200);
+  expect((await api(p, 'POST', 'expo/attend')).status).toBe(201);
+  expect(entry(await my(p), 'Bookbinding')).toBeUndefined(); // released when they cancelled
+  expect((await api(p, 'POST', 'expo/choose', { item: IT.talk.id })).body.status).toBe('chosen');
+  await runCron(request, 'cic_expo_daily');
+  expect(entry(await my(p), 'Design systems at scale')).toMatchObject({ mine: 'chosen' });
+  expect((await api(p, 'GET', 'expo/me')).body.program).toEqual({ [IT.talk.id]: 'chosen' });
+});
+
 test('staff see the interest in each item', async ({ browser }) => {
   const a = await as(browser, 'admin');
   await a.goto('/wp-admin/admin.php?page=cic-events&tab=expo&expo=' + PK.id);
   await expect(a.locator('#expo-items tr[data-item="' + IT.cardboard.id + '"] .expo-item-interest')).toHaveText('1 chose · 1 place of 1 · 0 waiting');
-  await expect(a.locator('#expo-items tr[data-item="' + IT.talk.id + '"] .expo-item-interest')).toHaveText(holder === 'student' ? '0 chose' : '1 chose'); // the student who chose it may have cancelled their sign-up
+  await expect(a.locator('#expo-items tr[data-item="' + IT.talk.id + '"] .expo-item-interest')).toHaveText('1 chose'); // whichever student still chose it, or chose it again
 });

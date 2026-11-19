@@ -455,7 +455,7 @@ function cic_expo_program_front( int $expo_id ): array {
 	if ( $emails ) {
 		$in = implode( ',', array_fill( 0, count( $emails ), '%s' ) );
 		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT r.email, g.org_id FROM {$t['reps']} r JOIN {$t['regs']} g ON g.id = r.reg_id WHERE g.expo_id = %d AND g.status = 'confirmed' AND r.email IN ($in) ORDER BY r.id", array_merge( [ $expo_id ], $emails ) ), ARRAY_A ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own tables; one %s per email
-			$rep_of[ strtolower( $r['email'] ) ] = $rep_of[ strtolower( $r['email'] ) ] ?? cic_expo_org_name( (int) $r['org_id'] );
+			$rep_of[ cic_expo_person_email( $r['email'] ) ] = $rep_of[ cic_expo_person_email( $r['email'] ) ] ?? cic_expo_org_name( (int) $r['org_id'] );
 		}
 	}
 	foreach ( $shown as $p ) {
@@ -651,15 +651,15 @@ function cic_expo_panel_pool( int $expo_id, int $item_id = 0 ): array {
 	$on = [];
 	foreach ( $item_id ? cic_expo_item_people( $item_id ) : [] as $p ) {
 		$on[ cic_expo_person_key( $p['user_id'], $p['email'] ) ] = true;
-		$on[ 'e:' . strtolower( $p['email'] ) ]                  = true;
+		$on[ 'e:' . cic_expo_person_email( $p['email'] ) ]       = true;
 	}
 	$out  = [];
 	$add  = function ( int $uid, string $name, string $email, string $pool, string $org ) use ( &$out, $on ) {
-		$email = strtolower( trim( $email ) );
+		$email = cic_expo_person_email( $email );
 		$u     = $uid ? get_userdata( $uid ) : cic_expo_account_for( $email );
 		if ( $u ) {
 			$uid   = (int) $u->ID;
-			$email = strtolower( (string) $u->user_email );
+			$email = cic_expo_person_email( (string) $u->user_email );
 			$name  = (string) $u->display_name;
 		}
 		$key = cic_expo_person_key( $u ? $uid : 0, $email );
@@ -866,7 +866,7 @@ function cic_expo_invite_mine( int $uid, int $id ): ?array {
 	if ( ! $p || ! in_array( $p['role'], [ 'panelist', 'moderator' ], true ) ) {
 		return null;
 	}
-	$mine = $p['user_id'] ? $p['user_id'] === $uid : '' !== $p['email'] && strtolower( (string) $u->user_email ) === $p['email'] && cic_email_verified( $u );
+	$mine = $p['user_id'] ? $p['user_id'] === $uid : '' !== $p['email'] && cic_expo_person_email( (string) $u->user_email ) === $p['email'] && cic_email_verified( $u );
 	return $mine ? $p : null;
 }
 

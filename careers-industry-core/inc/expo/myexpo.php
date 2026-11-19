@@ -19,7 +19,7 @@ const CIC_EXPO_MEMBER_STATUSES = [ 'pending', 'confirmed', 'withdraw_req' ];
 /** The account's email address when it's verified (as cic_expo_account_for() trusts it), else ''. */
 function cic_expo_verified_email( int $uid ): string {
 	$u = $uid ? get_userdata( $uid ) : null;
-	return $u && is_email( $u->user_email ) && cic_email_verified( $u ) ? strtolower( (string) $u->user_email ) : '';
+	return $u && is_email( $u->user_email ) && cic_email_verified( $u ) ? cic_expo_person_email( (string) $u->user_email ) : ''; // as people rows store it
 }
 
 /**
@@ -123,7 +123,7 @@ function cic_expo_taking_part( int $uid, array $expo ): bool {
  * they have one. They have no choices and no Review Session.
  */
 function cic_expo_rep_who( array $rep, array $reg, array $expo ): array {
-	$roles = cic_expo_roles( (int) $expo['id'], (int) $rep['user_id'], strtolower( trim( (string) $rep['email'] ) ) );
+	$roles = cic_expo_roles( (int) $expo['id'], (int) $rep['user_id'], cic_expo_person_email( (string) $rep['email'] ) );
 	return [
 		'uid'       => 0,
 		'attending' => false,
@@ -391,11 +391,24 @@ function cic_expo_unchoose( int $uid, int $item_id ) {
 
 /**
  * Take every Program Item off this person's My Expo at one Expo (they cancelled their sign-up, or are being erased): the
- * Workshop Places they held go to the waitlists, under the lock, and those promoted are emailed after it.
+ * Workshop Places they held go to the waitlists, under the lock, and those promoted are emailed after it. Unless $force
+ * (erasure), nothing happens when they're attending again by the time the lock is held: a fresh sign-up keeps its
+ * choices. A busy Expo is waited for twice, then staff are alerted.
  */
-function cic_expo_release_places( int $expo_id, int $uid ): void {
-	$fn  = function () use ( $expo_id, $uid ) {
+function cic_expo_release_places( int $expo_id, int $uid, bool $force = false ): void {
+	if ( ! cic_expo_release_try( $expo_id, $uid, $force ) ) {
+		cic_expo_places_busy_alert( $expo_id, [ $uid ] );
+	}
+}
+
+/** cic_expo_release_places() without the alert: false when the Expo stayed busy (two tries). */
+function cic_expo_release_try( int $expo_id, int $uid, bool $force = false ): bool {
+	$fn  = function () use ( $expo_id, $uid, $force ) {
 		global $wpdb;
+		$att = cic_expo_attendee( $expo_id, $uid );
+		if ( ! $force && $att && 'attending' === $att['status'] ) {
+			return []; // signed up again meanwhile: their choices are theirs
+		}
 		$out = [];
 		foreach ( cic_expo_choices_of( $expo_id, $uid ) as $iid => $c ) {
 			$wpdb->delete( cic_expo_tables()['choices'], [ 'id' => $c['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
@@ -413,8 +426,7 @@ function cic_expo_release_places( int $expo_id, int $uid ): void {
 	}
 	if ( is_wp_error( $res ) ) {
 		cic_log( 'expo_places', $uid, 'Workshop Places weren’t released (the Expo was busy): ' . $res->get_error_message() );
-		cic_expo_places_busy_alert( $expo_id, $uid );
-		return;
+		return false;
 	}
 	foreach ( $res as [ $who, $iid ] ) {
 		$item = cic_expo_item( $iid );
@@ -422,11 +434,13 @@ function cic_expo_release_places( int $expo_id, int $uid ): void {
 			cic_expo_place_mail( 'expo_place_promoted', $who, $item );
 		}
 	}
+	return true;
 }
 
 /**
  * The daily task: release the choices (and Workshop Places) still held at the current Expo by anyone no longer
- * attending it, which a sign-up cancelled while the Expo stayed busy leaves behind.
+ * attending it, which a sign-up cancelled while the Expo stayed busy leaves behind. Each person is checked again under
+ * the lock. At most one alert to staff, naming everyone whose release found the Expo busy.
  */
 function cic_expo_release_stale(): void {
 	global $wpdb;
@@ -434,23 +448,32 @@ function cic_expo_release_stale(): void {
 	if ( ! $expo ) {
 		return;
 	}
-	$t   = cic_expo_tables();
-	$ids = (array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT c.user_id FROM {$t['choices']} c LEFT JOIN {$t['attendees']} a ON a.expo_id = c.expo_id AND a.user_id = c.user_id AND a.status = 'attending' WHERE c.expo_id = %d AND a.id IS NULL", (int) $expo['id'] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables
+	$t    = cic_expo_tables();
+	$ids  = (array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT c.user_id FROM {$t['choices']} c LEFT JOIN {$t['attendees']} a ON a.expo_id = c.expo_id AND a.user_id = c.user_id AND a.status = 'attending' WHERE c.expo_id = %d AND a.id IS NULL", (int) $expo['id'] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables
+	$busy = [];
 	foreach ( array_map( 'intval', $ids ) as $uid ) {
-		cic_expo_release_places( (int) $expo['id'], $uid );
+		if ( ! cic_expo_release_try( (int) $expo['id'], $uid ) ) {
+			$busy[] = $uid;
+		}
+	}
+	if ( $busy ) {
+		cic_expo_places_busy_alert( (int) $expo['id'], $busy );
 	}
 }
 
-/** Tell staff that a person's choices (and Workshop Places) at an Expo couldn't be released because the Expo stayed busy. */
-function cic_expo_places_busy_alert( int $expo_id, int $uid ): void {
-	$expo = cic_expo_get( $expo_id );
-	$u    = get_userdata( $uid );
+/** Tell staff, in one email, that these people's choices (and Workshop Places) at an Expo couldn't be released because the Expo stayed busy. */
+function cic_expo_places_busy_alert( int $expo_id, array $uids ): void {
+	$expo   = cic_expo_get( $expo_id );
+	$people = [];
+	foreach ( $uids as $uid ) {
+		$u        = get_userdata( (int) $uid );
+		$people[] = $u ? $u->display_name . ' (' . $u->user_email . ')' : 'Account #' . (int) $uid;
+	}
 	cic_email(
 		'expo_alert_places_busy',
 		cic_notify_to( 'expo' ),
 		[
-			'name'      => $u ? (string) $u->display_name : 'Account #' . $uid,
-			'email'     => $u ? (string) $u->user_email : '',
+			'people'    => implode( ', ', $people ),
 			'expo'      => $expo ? trim( (string) $expo['title'] ) : 'Expo #' . $expo_id,
 			'admin_url' => admin_url( 'admin.php?page=cic-events&tab=expo&expo=' . $expo_id . '#expo-program-h' ),
 		]

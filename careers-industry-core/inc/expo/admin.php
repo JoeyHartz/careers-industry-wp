@@ -1130,6 +1130,8 @@ function cic_expo_do_item( int $expo_id, int $item_id, array $in ): array {
 	} elseif ( 'draft' === $it['status'] ) {
 		$msg .= ' It’s a draft, so it isn’t on the site until you publish it.';
 	}
+	$over = cic_expo_capacity_note( $it['capacity'], cic_expo_places_taken( $it['id'] ) );
+	$msg .= '' !== $over ? ' ' . $over : '';
 	return [ true, $msg, $it['id'] ];
 }
 

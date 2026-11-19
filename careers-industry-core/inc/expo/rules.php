@@ -446,6 +446,14 @@ function cic_expo_person_email( string $email ): string {
 	return mb_substr( mb_strtolower( trim( $email ) ), 0, 190 );
 }
 
+/** What staff are told after saving a Workshop whose capacity is now below the places already held; '' otherwise. */
+function cic_expo_capacity_note( int $capacity, int $held ): string {
+	if ( $capacity <= 0 || $held <= $capacity ) {
+		return '';
+	}
+	return $held . ' places are held, more than its capacity of ' . $capacity . '; nobody is bumped — new choosers join the waitlist.';
+}
+
 /** A waitlist row's place in the queue: 1 + the rows ahead of it (earlier by created, then id); 0 when it isn't there. */
 function cic_expo_wait_position( array $waitlist_rows, int $id ): int {
 	$me = null;
