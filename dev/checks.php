@@ -610,5 +610,50 @@ check( 'list link: by UID and date, whatever the title says now', cic_rev_pick( 
 check( 'list link: a series listed once links its next Review Event', cic_rev_pick( [ 'uid' => 'pr-1@x', 'start' => $t0 - 86400, 'title' => 'x', 'location' => '' ], $rows, $tz )['start_ts'] === $t0 );
 check( 'list link: another event links nothing', null === cic_rev_pick( [ 'uid' => 'other@x', 'start' => $t0, 'title' => 'Old title', 'location' => '' ], $rows, $tz ) );
 
+/* Expo rules */
+if ( ! defined( 'CIC_MAJORS' ) ) define( 'CIC_MAJORS', [ 'id' => 'Industrial Design', 'gd' => 'Graphic Design' ] );
+foreach ( [ 'cic_expo_pick_current', 'cic_expo_reg_close_default', 'cic_expo_pkg_left', 'cic_expo_reg_next', 'cic_expo_counts_toward_limit', 'cic_expo_reg_clean', 'cic_expo_can_register' ] as $f ) lift( "$core/expo/rules.php", $f );
+$ex = [
+  [ 'id' => 1, 'status' => 'past',      'start_ts' => 100,  'end_ts' => 200 ],
+  [ 'id' => 2, 'status' => 'published', 'start_ts' => 1000, 'end_ts' => 1100 ],
+  [ 'id' => 3, 'status' => 'draft',     'start_ts' => 900,  'end_ts' => 950 ],
+  [ 'id' => 4, 'status' => 'cancelled', 'start_ts' => 800,  'end_ts' => 850 ],
+];
+check( 'expo current: next published', cic_expo_pick_current( $ex, 500 )['id'] === 2 );
+check( 'expo current: during the day', cic_expo_pick_current( $ex, 1050 )['id'] === 2 );
+check( 'expo current: after, latest ended', cic_expo_pick_current( $ex, 5000 )['id'] === 2 );
+check( 'expo current: none', cic_expo_pick_current( [ $ex[2], $ex[3] ], 0 ) === null );
+$tz = new DateTimeZone( 'America/Chicago' );
+$s  = ( new DateTime( '2027-04-16 10:00', $tz ) )->getTimestamp();
+check( 'expo reg close default', cic_expo_reg_close_default( $s, $tz ) === ( new DateTime( '2027-03-26 23:59', $tz ) )->getTimestamp() );
+check( 'pkg no limit', cic_expo_pkg_left( [ 'qty' => 0 ], 9 ) === null );
+check( 'pkg left', cic_expo_pkg_left( [ 'qty' => 5 ], 3 ) === 2 );
+check( 'pkg over-sold reads 0', cic_expo_pkg_left( [ 'qty' => 2 ], 3 ) === 0 );
+check( 'reg: staff confirm', cic_expo_reg_next( 'pending', 'confirm', true ) === 'confirmed' );
+check( 'reg: partner cannot confirm', cic_expo_reg_next( 'pending', 'confirm', false ) === null );
+check( 'reg: confirmed withdraw is a request', cic_expo_reg_next( 'confirmed', 'withdraw', false ) === 'withdraw_req' );
+check( 'reg: pending withdraw is immediate', cic_expo_reg_next( 'pending', 'withdraw', false ) === 'withdrawn' );
+check( 'reg: refuse withdraw', cic_expo_reg_next( 'withdraw_req', 'refuse_withdraw', true ) === 'confirmed' );
+check( 'reg: withdrawn cannot confirm', cic_expo_reg_next( 'withdrawn', 'confirm', true ) === null );
+check( 'counts: withdraw_req holds its place', cic_expo_counts_toward_limit( 'withdraw_req' ) && ! cic_expo_counts_toward_limit( 'declined' ) );
+$pk = [ 7 => [ 'id' => 7, 'qty' => 1, 'active' => 1 ], 8 => [ 'id' => 8, 'qty' => 0, 'active' => 0 ] ];
+$ok = [ 'package_id' => 7, 'looking' => ' UX interns ', 'disciplines' => [ 'gd', 'zz' ], 'website' => 'javascript:alert(1)', 'reps' => [ [ 'name' => 'Emma', 'email' => 'E@x.com' ], [ 'name' => 'Dup', 'email' => 'e@x.com' ] ] ];
+[ $c, $e ] = cic_expo_reg_clean( $ok, $pk, [], null );
+check( 'clean ok', $e === [] && $c['looking'] === 'UX interns' && $c['disciplines'] === [ 'gd' ] && $c['website'] === '' && count( $c['reps'] ) === 1 );
+[ , $e ] = cic_expo_reg_clean( $ok, $pk, [ 7 => 1 ], null );
+check( 'clean sold out', isset( $e['package_id'] ) );
+[ , $e ] = cic_expo_reg_clean( $ok, $pk, [ 7 => 1 ], [ 'package_id' => 7 ] );
+check( 'clean keeps own place', ! isset( $e['package_id'] ) );
+[ , $e ] = cic_expo_reg_clean( [ 'package_id' => 8 ] + $ok, $pk, [], null );
+check( 'clean inactive package', isset( $e['package_id'] ) );
+[ , $e ] = cic_expo_reg_clean( [ 'looking' => str_repeat( 'a', 401 ), 'reps' => [] ] + $ok, $pk, [], null );
+check( 'clean looking and reps', isset( $e['looking'], $e['reps'] ) );
+check( 'can: signin', cic_expo_can_register( '', '', false, 0, 0, 9 ) === 'signin' );
+check( 'can: alum employer', cic_expo_can_register( 'alumni', 'approved', true, 5, 0, 9 ) === '' );
+check( 'can: alum not employer', cic_expo_can_register( 'alumni', 'approved', false, 5, 0, 9 ) === 'not_partner' );
+check( 'can: no org', cic_expo_can_register( 'employer', 'approved', false, 0, 0, 9 ) === 'no_org' );
+check( 'can: closed', cic_expo_can_register( 'community', 'approved', false, 5, 10, 9 ) === 'closed' );
+check( 'can: removed member', cic_expo_can_register( 'employer', 'removed', false, 5, 0, 9 ) === 'inactive' );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

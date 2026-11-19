@@ -3,3 +3,187 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+/**
+ * Pick the current Expo: the soonest published Expo not yet over, else the latest one that ended.
+ *
+ * @param array $expos Rows with status, start_ts and end_ts.
+ * @param int   $now   Unix timestamp.
+ * @return array|null
+ */
+function cic_expo_pick_current( array $expos, int $now ): ?array {
+	$next = null;
+	$last = null;
+	foreach ( $expos as $e ) {
+		if ( ! in_array( $e['status'], array( 'published', 'past' ), true ) ) {
+			continue;
+		}
+		if ( (int) $e['end_ts'] >= $now ) {
+			if ( null === $next || (int) $e['start_ts'] < (int) $next['start_ts'] ) {
+				$next = $e;
+			}
+		} elseif ( null === $last || (int) $e['end_ts'] > (int) $last['end_ts'] ) {
+			$last = $e;
+		}
+	}
+	return $next ?? $last;
+}
+
+/**
+ * Default close of Table Registration: 23:59 local time, 21 days before the Expo's start date.
+ *
+ * @param int          $start_ts Expo start.
+ * @param DateTimeZone $tz       Display zone.
+ * @return int
+ */
+function cic_expo_reg_close_default( int $start_ts, DateTimeZone $tz ): int {
+	$d = new DateTime( '@' . $start_ts );
+	$d->setTimezone( $tz );
+	$d->modify( '-21 days' );
+	$d->setTime( 23, 59, 0 );
+	return $d->getTimestamp();
+}
+
+/**
+ * Places left in a Sponsorship Package; null when it has no limit.
+ *
+ * @param array $pkg   Package row with qty (0 = no limit).
+ * @param int   $taken Registrations that count toward the limit.
+ * @return int|null
+ */
+function cic_expo_pkg_left( array $pkg, int $taken ): ?int {
+	$qty = (int) ( $pkg['qty'] ?? 0 );
+	return 0 === $qty ? null : max( 0, $qty - $taken );
+}
+
+/**
+ * Next status of a Table Registration for an action, or null when the move isn't allowed.
+ *
+ * @param string $status Current status.
+ * @param string $action Action name.
+ * @param bool   $staff  True when staff acts, false for the partner.
+ * @return string|null
+ */
+function cic_expo_reg_next( string $status, string $action, bool $staff ): ?string {
+	$map = array(
+		'pending|confirm|1'               => 'confirmed',
+		'pending|decline|1'               => 'declined',
+		'pending|withdraw|0'              => 'withdrawn',
+		'confirmed|withdraw|0'            => 'withdraw_req',
+		'withdraw_req|approve_withdraw|1' => 'withdrawn',
+		'withdraw_req|refuse_withdraw|1'  => 'confirmed',
+		'declined|reopen|1'               => 'pending',
+		'withdrawn|reopen|1'              => 'pending',
+	);
+	return $map[ $status . '|' . $action . '|' . ( $staff ? 1 : 0 ) ] ?? null;
+}
+
+/**
+ * Whether a Table Registration in this status uses up a place in its package.
+ *
+ * @param string $status Registration status.
+ * @return bool
+ */
+function cic_expo_counts_toward_limit( string $status ): bool {
+	return in_array( $status, array( 'pending', 'confirmed', 'withdraw_req' ), true );
+}
+
+/**
+ * Clean and check a Table Registration form.
+ *
+ * @param array      $in     Raw input.
+ * @param array      $pkgs   Packages by id (id, qty, active).
+ * @param array      $taken  Counted registrations by package id.
+ * @param array|null $was    The saved registration being edited, if any.
+ * @return array [ clean, errors ]
+ */
+function cic_expo_reg_clean( array $in, array $pkgs, array $taken, ?array $was ): array {
+	$clean  = array();
+	$errors = array();
+
+	$pid                 = (int) ( $in['package_id'] ?? 0 );
+	$pkg                 = $pkgs[ $pid ] ?? null;
+	$clean['package_id'] = $pid;
+	if ( ! $pkg || empty( $pkg['active'] ) ) {
+		$errors['package_id'] = 'Choose a Sponsorship Package.';
+	} elseif ( ! $was || (int) ( $was['package_id'] ?? 0 ) !== $pid ) {
+		$qty = (int) ( $pkg['qty'] ?? 0 );
+		if ( $qty > 0 && (int) ( $taken[ $pid ] ?? 0 ) >= $qty ) {
+			$errors['package_id'] = 'That package is sold out.';
+		}
+	}
+
+	$looking          = trim( wp_strip_all_tags( (string) ( $in['looking'] ?? '' ) ) );
+	$clean['looking'] = $looking;
+	$len              = mb_strlen( $looking );
+	if ( $len < 1 || $len > 400 ) {
+		$errors['looking'] = 'Say what you are looking for, in 400 characters or fewer.';
+	}
+
+	$disc                 = is_array( $in['disciplines'] ?? null ) ? $in['disciplines'] : array();
+	$clean['disciplines'] = array_values( array_intersect( array_keys( CIC_MAJORS ), array_map( 'strval', $disc ) ) );
+
+	$site = esc_url_raw( trim( (string) ( $in['website'] ?? '' ) ) );
+	if ( ! preg_match( '#^https?://#i', $site ) ) {
+		$site = '';
+	}
+	$clean['website'] = $site;
+
+	$reps = array();
+	$seen = array();
+	foreach ( is_array( $in['reps'] ?? null ) ? $in['reps'] : array() as $r ) {
+		$name  = trim( wp_strip_all_tags( (string) ( $r['name'] ?? '' ) ) );
+		$email = trim( (string) ( $r['email'] ?? '' ) );
+		$key   = strtolower( $email );
+		if ( '' === $name && '' === $email ) {
+			continue;
+		}
+		if ( mb_strlen( $name ) < 1 || mb_strlen( $name ) > 190 || ! is_email( $email ) ) {
+			$errors['reps'] = 'Each Representative needs a name and a valid email.';
+			continue;
+		}
+		if ( isset( $seen[ $key ] ) ) {
+			continue;
+		}
+		$seen[ $key ] = true;
+		$reps[]       = array(
+			'name'  => $name,
+			'email' => $email,
+		);
+	}
+	if ( ! $reps && ! isset( $errors['reps'] ) ) {
+		$errors['reps'] = 'Add at least one Representative.';
+	} elseif ( count( $reps ) > 6 ) {
+		$errors['reps'] = 'Add no more than 6 Representatives.';
+	}
+	$clean['reps'] = $reps;
+
+	return array( $clean, $errors );
+}
+
+/**
+ * Whether this person may register a table now; '' when allowed, else why not.
+ *
+ * @param string $kind          Account kind ('' when signed out).
+ * @param string $status        Account status.
+ * @param bool   $alum_employer True when an alumnus is flagged as an employer.
+ * @param int    $org_id        Organization id (0 = none).
+ * @param int    $now           Unix timestamp.
+ * @param int    $close         Registration close timestamp.
+ * @return string
+ */
+function cic_expo_can_register( string $kind, string $status, bool $alum_employer, int $org_id, int $now, int $close ): string {
+	if ( '' === $kind ) {
+		return 'signin';
+	}
+	if ( 'approved' !== $status ) {
+		return 'inactive';
+	}
+	if ( ! in_array( $kind, array( 'employer', 'community' ), true ) && ! ( 'alumni' === $kind && $alum_employer ) ) {
+		return 'not_partner';
+	}
+	if ( 0 === $org_id ) {
+		return 'no_org';
+	}
+	return $now > $close ? 'closed' : '';
+}
