@@ -674,5 +674,17 @@ check( 'clean keeps own package though now inactive', ! isset( $e['package_id'] 
 [ , $e ] = cic_expo_reg_clean( [ 'package_id' => 8 ] + $ok, $pk, [], [ 'package_id' => 7 ] );
 check( 'clean other inactive package still an error', isset( $e['package_id'] ) );
 
+/* Table Registration email placeholders. */
+lift( "$core/expo/notify.php", 'cic_expo_mail_vars' );
+$mv = cic_expo_mail_vars(
+	[ 'note' => 'Sorry, full.', 'package' => [ 'name' => 'Gold', 'price' => 2500, 'tables' => 2 ] ],
+	[ 'title' => 'Illinois Design Expo', 'start_ts' => 1795219200 ], // Nov 20, 6 pm Chicago
+	'Acme Co', 'Pat', 'https://example.com/events/illinois-design-expo/'
+);
+check( 'expo mail: expo is title and Chicago date', $mv['expo'] === 'Illinois Design Expo · Fri, Nov 20' );
+check( 'expo mail: price formatted', $mv['price'] === '$2,500' && $mv['package'] === 'Gold' );
+check( 'expo mail: names and links', $mv['first'] === 'Pat' && $mv['org'] === 'Acme Co' && $mv['expo_url'] === 'https://example.com/events/illinois-design-expo/' && $mv['note'] === 'Sorry, full.' );
+check( 'expo mail: $0 is No charge', cic_expo_mail_vars( [ 'package' => [ 'name' => 'Friend', 'price' => 0 ] ], [ 'title' => 'X', 'start_ts' => 0 ], 'A', 'B', '' )['price'] === 'No charge' );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
