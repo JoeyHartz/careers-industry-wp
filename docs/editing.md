@@ -186,12 +186,109 @@ Features, in the block inserter's **Careers & Industry** group:
 - **Exhibitors** lists the Confirmed organizations with their logos. Table labels show only to Confirmed Exhibitors and staff.
 - **Expo sign-up** is the Expo Attendee's sign-up and cancel button.
 - **Attending students**, **Expo menu** and **Representative's table** are described above.
+- **Program**, **My Expo**, **Program Pitch** and **Panel invitations** are described below.
 
-The Program and **My Expo** pages come later. The spring fair countdown on other pages is unrelated: that is the FAA Spring Career & Internship Fair, not the Expo.
+The spring fair countdown on other pages is unrelated: that is the FAA Spring Career & Internship Fair, not the Expo.
+
+### The Expo Schedule (1.44.0)
+
+The day's timetable. It is on the Expo's screen (**Careers & Industry › Events › Illinois Design Expo**, then the Expo), in the **Expo Schedule** section. It is a list of **Schedule Entries**, all on the Expo's date, in Chicago time.
+
+- **Spaces.** The rooms and halls in use: a name, an optional **Capacity** and an **Order**. Add one with **Add Space**. A Space that an entry or a table uses can't be deleted.
+- **Schedule Entries.** Each has a title, start and end, a Space, who it's **For** and a **Fixed** tick. An entry that ends before it starts, or is off the Expo's date, is refused. A Program Item gets its own entry when it's published, titled by the item; give it a time and a Space here. The career fair's entry and the portfolio review's entry can't be deleted, only edited.
+- **Fixed Entries.** A Fixed Entry is on the My Expo of everyone it's for, and nobody can remove it. A new Expo starts with three for everyone taking part: **Check-in** (doors open to 30 minutes later), **Career fair** (doors open to close) and **Lunch** (12:00 to 13:00; left out if that is outside the hours). Untick **Fixed** on any of them to make it optional.
+- **Who an entry is for.** *Everyone taking part*, *Exhibitors* (organizations with a pending or confirmed table, and their Representatives), *Presenters and Panelists*, *Reviewers* (approved Reviewers at the Expo's portfolio review) or *Staff*. Staff see every entry.
+- **Clash warnings.** **Check the schedule** lists two entries in one Space at the same time, a person in two entries at once, and a Workshop that holds more people than its Space. They are warnings; nothing is blocked.
+- **Moving the Expo.** When you save a new date, every entry moves to the same time of day on it, and everyone who has it is told (a Program Item's presenters, Panelists and the people who chose it get an email; calendar files follow). Changing only the hours leaves the entries where they are and warns you about any now outside them, so you can change them.
+- **The portfolio review's entry.** The Expo's Review Event has its own entry, always for Reviewers and always fixed. Moving it moves the review, its Reviewers' times and its booked sessions (everyone booked gets an updated invite). You can't change who it is for.
+- **Run of show.** The **Run of show** button opens a plain page to print: the Spaces across, the day down in 15-minute rows, with each entry's presenters. **Download schedule CSV** gives a row for each entry (start, end, Space, title, kind, audience, fixed and presenters), safe to open in a spreadsheet. "Run of show" always means this printout.
+- **New Expo.** Ticked **Copy Spaces and the schedule** copies the Spaces, the career fair and the other entries staff added, at the same times on the new date. Program Items and the portfolio review aren't copied. Untick it to start with Check-in, Career fair and Lunch. An Expo that has ended can't change its schedule.
+
+### The Program (1.44.0)
+
+The Program is the Expo's Workshops, Talks and Panels. Staff run it from the **Program** section of the Expo's screen.
+
+- **Program Items.** **Add a Program Item** takes a **Program Format** (Workshop, Talk or Panel), a title, a description, **Who it's for** (a few words, optional), a **Capacity** (Workshops only; empty is an open Workshop), an **Image** (choose one from the Media Library, optional) and a **Status**. The list shows each item's people, time and how many have chosen it.
+- **Publishing.** Only a published item is on the site: its title, format, description, presenters and image, with no time and no Space for anyone who isn't taking part. Publishing gives it an entry in the Expo Schedule. A published item can't go back to draft: **Cancel this Program Item** instead.
+- **Cancelling.** Its presenters, Panelists and everyone who chose it are emailed, its entry goes and its Workshop Places are released. A cancelled item can't be changed.
+- **The format is fixed once it has people.** Remove its presenters or Panelists (and nobody may have chosen it) before you change a Program Item's format.
+- **Presenters.** On a Workshop or Talk, enter an **Email** and a **Name** and choose **Add presenter**. An email that belongs to an account (a partner, alum or faculty member) is linked to it and takes the account's name. Someone without an account is named by you. Presenters are shown once the item is published.
+- **Time or Space changes.** When a published item's time or Space changes, its presenters, its accepted Panelists and everyone who chose it get an email with the new time.
+- **Alerts.** If erasing someone's personal data leaves a published Workshop or Talk with no presenters, or a published Panel with no accepted Panelists, staff get an email.
+
+### Program Pitches (1.44.0)
+
+Partners and alumni suggest Workshops and Talks with the **Program Pitch** feature (on the Program page). They are listed in the **Program Pitches** section of the Expo's screen.
+
+- **Who can pitch.** Approved members of an organization with a Table Registration (pending is enough; declined or withdrawn is not) and approved alumni. A pitch from an alum who hasn't signed up for the Expo signs them up. Faculty and students can't pitch.
+- **The form.** Workshop or Talk, a title, a description, who it's for, a length of 30, 45, 60 or 90 minutes, up to four co-presenters (name and email) and anything it needs.
+- **The deadline.** **Pitches close** on the Expo's screen. Empty means 30 days before the Expo, at 11:59 pm Chicago time; it moves with the Expo's date unless you type a date. After it, and once the Expo has ended, nobody can send a pitch.
+- **What you can do.** **Approve** makes a draft Program Item with the pitcher and the co-presenters as presenters: publish it and give it a time and a Space. **Ask for changes** (with a note) lets the pitcher edit and send it again. **Decline** (with a note) ends it. Each emails the pitcher. A staff email tells you when a new pitch arrives (Settings › Email, group *Illinois Design Expo*).
+- **Withdrawn.** A pitcher can take their pitch back. It is then shown as Declined with **Withdrawn by the pitcher**, never with a staff note.
+
+### Panels (1.44.0)
+
+A Panel's people are Panelists, invited by staff.
+
+- **Invite a Panelist.** Open the Panel in the Program section and choose someone under **Invite a Panelist**. The pool is the Representatives of confirmed Exhibitors, alumni Expo Attendees and faculty Expo Attendees, each listed once, and nobody already on the Panel.
+- **The invitation.** They get an email with a link to accept and a link to decline; each link is signed and opens the Expo page (it works without signing in, and stops working if you invite them again). Someone signed in also sees their open invitations on My Expo.
+- **The reminder.** One reminder goes out 5 days after the invitation if there is no answer.
+- **Moderator.** **Make moderator** on one Panelist; there is at most one, and **Not the moderator** takes it back.
+- **Who is shown.** Only Panelists who accepted. Staff see everyone with their status and when the invitation was sent.
+- **A decline** emails staff (*Panelist declined*) and takes the moderator's role away from that person. **Send again** on someone who hasn't answered, or has declined, sends a new invitation and voids the old links. **Remove** takes them off.
+
+### Workshop Places and the waitlist (1.44.0)
+
+A Workshop with a **Capacity** holds Workshop Places. Talks, Panels and Workshops with no capacity just go on someone's My Expo.
+
+- When an Expo Attendee adds a full Workshop they join its waitlist, first come, first served, and are emailed their position. When a place frees up (someone removes it, cancels their sign-up or is erased) the first on the waitlist gets it and is emailed.
+- A person can't hold two Workshop Places that overlap in time. A person who would clash keeps their turn on the waitlist for when the clash goes. Talks and Panels may overlap, and My Expo notes it. My Expo also notes anything that overlaps the person's own portfolio review.
+- **Raising the capacity** moves the waitlist up. **Making it open** (emptying Capacity) turns every place and waitlisted person into a plain choice. **Giving an open Workshop a capacity** turns the choices into places in the order they were made and the rest into the waitlist, each emailed.
+- **Lowering the capacity below the places already held** takes nobody's place away: no one is promoted until the number held is under the new capacity.
+- Cancelling an Expo sign-up takes the person's choices off My Expo and releases their places, and the waitlists move up. A daily job (below) catches any that couldn't be released at the time.
+
+### My Expo (1.44.0)
+
+**My Expo** is one person's day at the Expo, in time order. A Program Item with no time yet is listed last as "Time to be announced".
+
+- **Who has one.** Only people taking part: Expo Attendees, members of an organization with a pending, confirmed or withdrawal-requested table, Representatives (through their link), presenters of a published item, accepted Panelists, approved Reviewers at the Expo's portfolio review, and staff. Only they see times and Spaces; everyone else is refused.
+- **What's on it.** The Fixed Entries for them, every Workshop, Talk or Panel they added (with their place or waitlist position), what they present, their portfolio review session, a Reviewer's review entry, and an Exhibitor's table (the table label once the registration is confirmed). Staff see how many have chosen each item.
+- **Adding and removing.** Expo Attendees add Program Items from the Program page (**Add to My Expo**, **Reserve a place** or **Join the waitlist**) and take them off with **Remove from My Expo** (on the Program page) or **Remove** (on My Expo); giving up a Workshop Place asks first. Fixed Entries and the review session can't be removed here.
+- **Calendar download.** **Add to calendar** downloads one calendar file (.ics) with one event for each entry that has a time. Each event keeps its identity, and its sequence goes up when its time or Space changes, so importing it again updates the events.
+- **A Representative's day.** A Representative opens their link from the table-confirmed email and sees a read-only day for the Exhibitors, with the table and a calendar download; no account is needed.
+
+### The Program and My Expo pages (1.44.0)
+
+Two block pages join the Expo's pages, created when the site is upgraded and never over a page of that name:
+
+- **Program** (under Illinois Design Expo, at `program`): the **Program** feature lists the Workshops, Talks and Panels, with places left for Workshops; the **Program Pitch** form follows it.
+- **My Expo** (at `my-expo`): the **My Expo** feature, then **Panel invitations** for anyone with one to answer.
+
+**The Expo menu** (Appearance › Menus › Illinois Design Expo menu) gains **Program** and **My Expo** once, when the upgrade runs in the dashboard, unless the menu already has them (as a page or a custom link to the page). Remove them and they stay removed. **My Expo** in the menu shows only to people taking part. On a new site the menu starts with all six pages.
+
+On the Expo page, use Appearance › **Convert pages** to rebuild the landing: **My Expo** sits after the status line (it draws nothing for people who aren't taking part), and **Table registration** is placed once, after the two partner groups. A card **My Expo** on the account's overview links to the page for people taking part, until the Expo ends.
+
+**Show to: Presenters.** A Group's **Advanced › Show to** also offers **Presenters**: people presenting a published Program Item and accepted Panelists. Like the others it tailors the page and is not access control.
+
+### The new emails (1.44.0)
+
+In Settings › Email, group *Illinois Design Expo*:
+
+- **Program Item moved**, **Program Item cancelled** (to its people and everyone who chose it);
+- **Workshop Place reserved**, **On a Workshop's waitlist**, **Workshop Place opened up**;
+- **Program Pitch received**, **approved**, **declined** and **staff ask for changes** (to the pitcher), and **New Program Pitch** (to staff);
+- **Panelist invitation**, **Panelist invitation reminder (after 5 days)** and **Panelist declined** (to staff);
+- staff alerts: **Panel has no Panelists**, **Program Item has no presenters** and **Workshop Places not released** (sent when the Expo was too busy to release someone's places).
+
+The staff alerts go to the address set on the *Illinois Design Expo* line of Settings › Email › Who gets notified.
+
+### The daily job (1.44.0)
+
+Once a day at 9:00 am Chicago time the site sends the Panel reminders (invitations unanswered 5 days after they were sent, on a published Panel of an Expo that isn't over) and releases the Workshop Places of anyone no longer signed up for the current Expo. Nothing to run by hand; deactivating the plugin removes the job.
 
 ## Personal data and removing the plugin
 
-- **Someone asks for their data, or for it to be erased:** Tools › **Export Personal Data** or **Erase Personal Data**, with their email address. They cover the account and profile, uploaded files (listed, not copied), consent, event sign-ups, saved and tracked jobs, advising requests, inquiries, job postings and proposals they sent, invitations, Portfolio review sign-ups, sessions, waitlists and Session Survey answers, Illinois Design Expo registrations and Representative entries, emails the site sent them, and the account activity log. Secrets (two-factor keys, sign-in codes) are never exported.
+- **Someone asks for their data, or for it to be erased:** Tools › **Export Personal Data** or **Erase Personal Data**, with their email address. They cover the account and profile, uploaded files (listed, not copied), consent, event sign-ups, saved and tracked jobs, advising requests, inquiries, job postings and proposals they sent, invitations, Portfolio review sign-ups, sessions, waitlists and Session Survey answers, Illinois Design Expo registrations, Representative entries, Expo sign-ups, Program Pitches (including a pitch that names them as a co-presenter), their rows on Program Items and My Expo choices, emails the site sent them, and the account activity log. Secrets (two-factor keys, sign-in codes) are never exported.
 - **Erasing keeps the account** itself (name, email address, role) so it still works; delete the user to remove it. Job postings and proposals stay with their organization, no longer linked to the person; the activity log keeps what happened and when for its 90 days, without details. Administrators' data isn't erased this way. Erasing a Reviewer withdraws them first, as if they had withdrawn themselves: their students are emailed and staff get one alert. If someone is booking at that Review Event at that moment, the eraser waits and WordPress runs it again until the event is free.
 - **Deleting an account** (by the person on their account page, or in Users) also removes their files, sign-ups, consent, advising requests, inquiries, invitations, Portfolio review records and queued emails. A student's upcoming reviews are cancelled first, and a Reviewer's, so the other person is emailed (with a calendar cancellation) and the time is free again.
 - **The privacy policy:** Settings › Privacy › Policy Guide has a summary of what the plugin keeps and for how long, to copy into the privacy notice.
