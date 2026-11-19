@@ -240,6 +240,7 @@ test.describe('Old generic sign-ups for Review Events', () => {
       await seed(other);
       await seed(night);
       expect(await mine()).toEqual(expect.arrayContaining([night.id + ':' + night.ts, other.id + ':' + other.ts]));
+      await runCron(request, 'cic_acct_mailq'); // send what earlier specs queued, so it isn't counted as this cleanup's
       await clearMail(request);
       await runCron(request, 'cic_ev_refresh');
       await runCron(request, 'cic_rev_hourly');

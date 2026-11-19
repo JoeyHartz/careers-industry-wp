@@ -12,6 +12,7 @@ const PAGES = ['/', '/jobs/', '/events/', '/internship-credit/', '/employers/', 
 
 for (const theme of ['light', 'dark']) {
   test(`main pages meet WCAG 2 AA (${theme} theme)`, async ({ page }) => {
+    test.setTimeout(150000); // sixteen pages, each drawn, scrolled and checked
     await page.addInitScript((t) => { try { localStorage.setItem('ci-theme', JSON.stringify(t)); } catch (e) {} }, theme);
     const problems = [];
     for (const path of PAGES) {
