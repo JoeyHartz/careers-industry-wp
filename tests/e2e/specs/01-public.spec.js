@@ -14,6 +14,8 @@ test('the feeds come through from the fixtures', async ({ request }) => {
 test('every page draws its content', async ({ page, request }) => {
   const pages = await (await request.get('/wp-json/wp/v2/pages?per_page=100&_fields=link,slug')).json();
   expect(pages.length).toBeGreaterThan(15);
+  // the Illinois Design Expo's own pages (1.43.0) are among them
+  expect(pages.map((p) => new URL(p.link).pathname)).toEqual(expect.arrayContaining(['/events/illinois-design-expo/exhibitors/', '/events/illinois-design-expo/for-partners/', '/events/illinois-design-expo/for-students/']));
   for (const p of pages) {
     const errs = watchErrors(page);
     const res = await page.goto(p.link);

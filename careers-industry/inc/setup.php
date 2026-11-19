@@ -243,6 +243,8 @@ function ci_front_data() {
 	}
 	// the Illinois Design Expo's public details (no people but its Exhibitors): any page may show the date feature
 	$data['expo'] = function_exists( 'cic_expo_front' ) ? cic_expo_front() : null;
+	// the Expo menu (Appearance › Menus, "Illinois Design Expo menu"), drawn by the Expo menu feature
+	$data['expoMenu'] = ci_expo_menu_front();
 	if ( is_singular() && ! is_front_page() ) {
 		$p            = get_queried_object();
 		$data['page'] = [

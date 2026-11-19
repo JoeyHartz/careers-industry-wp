@@ -143,12 +143,22 @@ ul.is-style-checklist { list-style: none; padding: 0; }
 .wp-block-cover.is-style-rounded { border-radius: var(--radius-lg); overflow: hidden; }
 /* Photo hero: the photo under a navy overlay (from the navy token, so dark mode follows), white text on top */
 .wp-block-cover.is-style-photo-hero { min-height: clamp(360px, 48vw, 560px); padding: clamp(32px, 6vw, 80px) 16px; color: var(--on-navy); --ci-accent: var(--accent-on-navy); }
+/* the overlay is always the navy token at .88, whatever the block's overlay color and opacity slider say: white text on
+   any photo needs that contrast (WCAG AA), so the slider is overridden on purpose */
 .wp-block-cover.is-style-photo-hero > .wp-block-cover__background { background-color: var(--navy) !important; opacity: .88 !important; }
 .wp-block-cover.is-style-photo-hero :is(h1, h2, h3, p) { color: var(--on-navy); }
 .wp-block-cover.is-style-photo-hero p.is-style-eyebrow { color: var(--accent-on-navy); }
 .wp-block-cover.is-style-photo-hero p.is-style-lede { color: var(--on-navy-muted); }
 .wp-block-cover.is-style-photo-hero .wp-block-button:not([class*="is-style-hot"]):not([class*="is-style-solid"]) .wp-block-button__link { border-color: var(--on-navy); color: var(--on-navy); }
 .wp-block-cover.is-style-photo-hero .wp-block-button:not([class*="is-style-hot"]):not([class*="is-style-solid"]) .wp-block-button__link:hover { background: var(--on-navy); color: var(--navy); }
+/* the Expo landing page's hero (1.43.0): its figures, and the date, countdown and status features drawn on it */
+.wp-block-cover.is-style-photo-hero p.is-style-muted, .wp-block-cover.is-style-photo-hero .expo-venue { color: var(--on-navy-muted); }
+.wp-block-cover.is-style-photo-hero .is-style-facts p.is-style-big-number { color: var(--on-navy); }
+.wp-block-cover.is-style-photo-hero .wp-block-group.is-style-facts, .wp-block-cover.is-style-photo-hero .wp-block-group.is-style-facts > * { border-color: var(--on-navy-muted); }
+.wp-block-cover.is-style-photo-hero .cd div { background: var(--deep); }
+.wp-block-cover.is-style-photo-hero .btn:not(.hot) { border-color: var(--on-navy); color: var(--on-navy); }
+.wp-block-cover.is-style-photo-hero .btn:not(.hot):hover { background: var(--on-navy); color: var(--navy); }
+.wp-block-columns.ci-expo-hero-live { margin-block: var(--space-6); }
 
 /* ---------- Motion (Advanced › Reveal on scroll / Magnetic, added by inc/block-styles.php) ---------- */
 .editor-styles-wrapper [data-reveal] { opacity: 1 !important; transform: none !important; }

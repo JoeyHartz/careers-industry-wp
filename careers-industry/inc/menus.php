@@ -7,6 +7,8 @@
  *    Give one item the CSS class "see-all" to make it the "see everything" link at the bottom of the panel.
  *  Footer columns: each top-level item is a column heading; the items under it are its links.
  *  Footer "Elsewhere": links to other sites (an arrow is added to links that leave the site).
+ *  Illinois Design Expo menu (1.43.0): the Expo's pages, drawn by the Expo menu feature (expo.menu) as a row of
+ *    links under each Expo page's heading, the current page marked.
  *
  * The first time this version runs, the three menus are created from the theme's built-in navigation (ci_nav() in
  * chrome.php) and assigned. If a location has no menu, the built-in navigation is used.
@@ -23,6 +25,7 @@ add_action(
 				'ci-main'      => 'Main navigation (header)',
 				'ci-footer'    => 'Footer columns',
 				'ci-elsewhere' => 'Footer: Elsewhere links',
+				'ci-expo'      => 'Illinois Design Expo menu',
 			]
 		);
 	}
@@ -259,6 +262,9 @@ function ci_menus_seed() {
 add_action(
 	'admin_init',
 	function () {
+		if ( current_user_can( 'edit_theme_options' ) ) {
+			ci_expo_menu_seed();
+		}
 		if ( get_option( 'ci_menus_seeded' ) || ! current_user_can( 'edit_theme_options' ) || ! get_option( 'ci_pages' ) ) {
 			return;
 		}
@@ -266,3 +272,54 @@ add_action(
 		ci_menus_seed();
 	}
 );
+
+/** The Expo's pages, in the Expo menu's order: [ view, label ]. */
+const CI_EXPO_MENU = [ [ 'expo', 'Overview' ], [ 'expo-exhibitors', 'Exhibitors' ], [ 'expo-partners', 'For partners' ], [ 'expo-students', 'For students' ] ];
+/**
+ * The Expo menu (1.43.0), made once its pages exist (ci_create_pages(), and the dashboard): a menu named "Expo" in the
+ * Illinois Design Expo menu location, unless that location already has one. Done once (option ci_expo_menu_seeded),
+ * so a menu someone removed doesn't come back.
+ */
+function ci_expo_menu_seed() {
+	if ( get_option( 'ci_expo_menu_seeded' ) ) {
+		return;
+	}
+	$ids = (array) get_option( 'ci_pages', [] );
+	foreach ( CI_EXPO_MENU as [ $v ] ) {
+		if ( empty( $ids[ $v ] ) || get_post_status( (int) $ids[ $v ] ) !== 'publish' ) {
+			return; // not yet: once the pages exist
+		}
+	}
+	update_option( 'ci_expo_menu_seeded', 1, false );
+	$locs = get_nav_menu_locations();
+	if ( ! empty( $locs['ci-expo'] ) || wp_get_nav_menu_object( 'Expo' ) ) {
+		return;
+	}
+	$m = wp_create_nav_menu( 'Expo' );
+	if ( ! $m || is_wp_error( $m ) ) {
+		return;
+	}
+	foreach ( CI_EXPO_MENU as [ $v, $label ] ) {
+		ci_menu_add_page_item( (int) $m, $v, $label );
+	}
+	$locs['ci-expo'] = (int) $m;
+	set_theme_mod( 'nav_menu_locations', $locs );
+}
+
+/** The Expo menu for the Expo menu feature (CI.expoMenu): [ [ url, label, current ] ], or null with no menu. */
+function ci_expo_menu_front() {
+	$tree = ci_menu_tree( 'ci-expo' );
+	if ( ! $tree ) {
+		return null;
+	}
+	$here = trailingslashit( strtok( (string) ( ( is_ssl() ? 'https://' : 'http://' ) . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ?? '' ) ) . esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ) ), '?#' ) );
+	$cur  = ci_current_view();
+	return array_map(
+		fn( $n ) => [
+			'url'     => $n['url'],
+			'label'   => ci_plain( $n['label'] ),
+			'current' => ( $n['view'] && $n['view'] === $cur ) || ( $n['url'] && trailingslashit( strtok( $n['url'], '?#' ) ) === $here ),
+		],
+		$tree
+	);
+}

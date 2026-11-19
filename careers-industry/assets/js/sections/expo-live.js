@@ -473,6 +473,15 @@
   function repBox() { return repQuery() && !A.CI.editor ? box('expo-rp-box', repInner()) : ''; }
   SECTION('expo.rep', 'Representative’s table', function () { return repBox(); }, { extra: true, core: function () { return repBox(); } });
 
+  /* ---------- The For students page's portfolio review band: its button goes to the Expo's Review Event, once it has
+     one (CI.expo.review); until then it keeps the editor's link (the Portfolio Reviews page) ---------- */
+  function reviewLinks() {
+    var r = expo() && expo().review, u = r && webUrl(r.url);
+    if (!u || A.CI.editor) return;
+    Array.prototype.forEach.call(document.querySelectorAll('.ci-expo-review a.wp-block-button__link'), function (a) { a.href = u; });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', reviewLinks); else reviewLinks();
+
   /* ---------- What people do ---------- */
   function showErrors(er) {
     X.fields = (er.data && er.data.data && er.data.data.fields) || {};

@@ -24,6 +24,18 @@ function ci_conv_feature( $b ) {
 	$b['attrs'] = $attrs;
 	return serialize_block( $b );
 }
+/** A feature by its section id, with the original wording: <!-- wp:ci/section {"s":"expo.when","c":true} /--> */
+function ci_b_feature( $s ) {
+	return ci_conv_feature(
+		[
+			'blockName'    => 'ci/section',
+			'attrs'        => [ 's' => (string) $s ],
+			'innerBlocks'  => [],
+			'innerHTML'    => '',
+			'innerContent' => [],
+		]
+	);
+}
 /** A section with a pinned heading whose left side carries more than the heading ($left: blocks after it). */
 function ci_b_split_x( $eyebrow, $heading, $left, $body ) {
 	return ci_b_group( [ ci_b_cols( [ array_merge( [ $eyebrow !== '' ? ci_b_p( $eyebrow, 'eyebrow' ) : '', ci_b_h( $heading, 2, 'aside' ) ], (array) $left ), (array) $body ], 'split', 'wide' ) ], 'section', 'wide' );

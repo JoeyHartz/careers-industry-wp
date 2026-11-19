@@ -329,6 +329,13 @@ foreach ( [ 'home.path', 'home.partners', 'home.strip', 'partners.ways', 'partne
 check( 'every animated or drawn section becomes blocks (1.30.0)', $drawn_ok );
 check( 'every section has a pattern, and the inserter offers features only (1.31.0)', strpos( (string) file_get_contents( "$theme/section-patterns.php" ), 'register_block_pattern(' ) !== false && strpos( (string) file_get_contents( "$ROOT/careers-industry/assets/js/editor.js" ), "scope: [], keywords" ) !== false && strpos( $feat_php, 'function ci_feature_list' ) !== false );
 check( 'motion styles are registered and brought to life (1.32.0)', strpos( (string) file_get_contents( "$theme/block-styles.php" ), "'rising'" ) !== false && strpos( (string) file_get_contents( "$theme/block-styles.php" ), "'ciShapes'" ) !== false && strpos( (string) file_get_contents( "$ROOT/careers-industry/assets/js/site.js" ), 'function setupMotion(' ) !== false );
+/* Page paths walk every parent (1.43.0): the Expo's pages sit two levels down. */
+lift( "$theme/pages.php", 'ci_page_defs' );
+lift( "$theme/pages.php", 'ci_page_path' );
+check( 'page path: a grandchild', ci_page_path( 'expo-exhibitors', ci_page_defs() ) === 'events/illinois-design-expo/exhibitors' );
+check( 'page path: a child and a top-level page', ci_page_path( 'expo', ci_page_defs() ) === 'events/illinois-design-expo' && ci_page_path( 'jobs', ci_page_defs() ) === 'jobs' );
+check( 'page path: an unknown view, and a loop, end', ci_page_path( 'nope', ci_page_defs() ) === '' && ci_page_path( 'a', [ 'a' => [ 'A', '', 'a', 'b' ], 'b' => [ 'B', '', 'b', 'a' ] ] ) === 'b/a' );
+check( 'the three Expo pages are block pages under the Expo', ! array_diff( [ 'expo-exhibitors', 'expo-partners', 'expo-students' ], array_keys( array_filter( ci_page_defs(), fn( $d ) => ( $d[3] ?? '' ) === 'expo' && ( $d[4] ?? '' ) === 'blocks' ) ) ) );
 check( 'new pages are saved slashed (guide steps keep their \\u003c)', strpos( (string) file_get_contents( "$theme/pages.php" ), "'post_content' => wp_slash(" ) !== false );
 
 /* Personal data: every exporter group can also be erased (each group is [ label, export, erase ]). */

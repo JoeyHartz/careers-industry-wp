@@ -11,7 +11,7 @@ const GUIDES = ['resume', 'portfolio']; // the pages that load guides.js
 const PAGES = {
   home: 'home', jobs: 'jobs', credit: 'credit', events: 'events', portfolio: 'portfolio', resume: 'resume', advising: 'advising',
   pathways: 'pathways', partners: 'partners', contact: 'contact', expo: ['expo', 'expo-live'], employers: 'employers', community: 'community',
-  alumni: 'alumni', workshops: 'event-pages', speakers: 'event-pages', exhibitions: 'event-pages', reviews: ['event-pages', 'review-event'], 'field-trips': 'event-pages',
+  alumni: 'alumni', 'expo-exhibitors': ['expo', 'expo-live'], 'expo-partners': ['expo', 'expo-live'], 'expo-students': ['expo', 'expo-live'], workshops: 'event-pages', speakers: 'event-pages', exhibitions: 'event-pages', reviews: ['event-pages', 'review-event'], 'field-trips': 'event-pages',
 };
 
 test('each page loads only its own section file, and draws every section', async ({ page, request }) => {

@@ -4,7 +4,9 @@ const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-const PAGES = ['/', '/jobs/', '/events/', '/internship-credit/', '/employers/', '/advising/', '/contact/', '/resume/', '/portfolio/', '/pathways/', '/sign-in/'];
+const PAGES = ['/', '/jobs/', '/events/', '/internship-credit/', '/employers/', '/advising/', '/contact/', '/resume/', '/portfolio/', '/pathways/', '/sign-in/',
+  // the Illinois Design Expo's pages (1.43.0)
+  '/events/illinois-design-expo/exhibitors/', '/events/illinois-design-expo/for-partners/', '/events/illinois-design-expo/for-students/'];
 
 for (const theme of ['light', 'dark']) {
   test(`main pages meet WCAG 2 AA (${theme} theme)`, async ({ page }) => {

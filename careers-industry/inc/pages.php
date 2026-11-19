@@ -1,7 +1,8 @@
 <?php
 /**
  * Every page on the site: its view (the coded section the theme renders), title, lede (the page excerpt),
- * slug and parent. ci_create_pages() makes any that are missing when the theme is activated; it never
+ * slug, parent and, for a page made of blocks from the start, 'blocks' (its content is ci_page_blocks_for( view ),
+ * in inc/expo-pages.php). ci_create_pages() makes any that are missing when the theme is activated; it never
  * overwrites a page you have edited.
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -10,29 +11,45 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 function ci_page_defs() {
 	return [
-		'home'        => [ 'Home', '', 'home', '' ],
-		'jobs'        => [ 'Jobs & Internships', 'Internships, co-ops and entry-level roles for Industrial Design and Graphic Design students, including UI/UX and digital product roles, in the US and abroad. Checked every weekday morning; each listing links straight to the employer or the board it came from.', 'jobs', '' ],
-		'credit'      => [ 'Internships for Credit', 'Earn academic credit for learning outside the curriculum through an external partner or sponsor, such as an internship, commission, fellowship or exhibition. Your program’s faculty decide whether an activity qualifies.', 'internship-credit', '' ],
-		'portfolio'   => [ 'Portfolio', 'Build a portfolio project by project, with guidance for your program, then bring it in for review.', 'portfolio', '' ],
-		'resume'      => [ 'Resume', 'Build a design resume section by section with the workshop template, then bring it in for feedback.', 'resume', '' ],
-		'advising'    => [ 'Career Advising', 'Book a one-on-one with Industry Relations & Careers: resumes, portfolios, internship credit, job searches and offers.', 'advising', '' ],
-		'pathways'    => [ 'Pathways', 'Where a Graphic Design or Industrial Design degree can take you. Titles vary by company, so search for every version of the role you want.', 'pathways', '' ],
-		'partners'    => [ 'Partner With Us', 'From a single job posting to a multi-year program partnership, there’s a way to engage at every scale.', 'partners', '' ],
-		'employers'   => [ 'Employers', 'Recruit Illinois designers, bring a real brief to a studio course, and meet students at our fairs.', 'employers', '' ],
-		'community'   => [ 'Community', 'Nonprofits and public organizations in Champaign-Urbana and across Champaign County, working with students on real community needs.', 'community', '' ],
-		'alumni'      => [ 'Alumni', 'Stay connected to the School of Art & Design, and help the next class of designers find their way in.', 'alumni', '' ],
-		'contact'     => [ 'Start an Inquiry', 'Tell us what you’re looking for. Industry Relations follows up within three business days.', 'contact', '' ],
-		'events'      => [ 'Fairs & Events', 'Career fairs, industry days, portfolio nights and the Illinois Design Expo in Chicago.', 'events', '' ],
-		'workshops'   => [ 'Workshops', 'Short, hands-on sessions on resumes, LinkedIn, internship credit and job offers. Bring a draft and leave with a better one.', 'workshops', 'events' ],
-		'speakers'    => [ 'Guest Speakers', 'Designers, alumni and industry leaders talk about their work, their paths, and what they look for in new designers.', 'guest-speakers', 'events' ],
-		'exhibitions' => [ 'Exhibitions', 'Showcases, open studios and senior shows where students present their work, and where partners meet them before they graduate.', 'exhibitions', 'events' ],
-		'reviews'     => [ 'Portfolio Reviews', 'Get feedback on your portfolio from faculty and visiting designers, at review nights and in one-on-one appointments.', 'portfolio-reviews', 'events' ],
-		'field-trips' => [ 'Field Trips', 'Visits to design studios and companies, to see how design work happens day to day and who does it.', 'field-trips', 'events' ],
-		'account'     => [ 'Your Account', 'Your saved jobs, applications, events and profile, in one place.', 'account', '' ],
-		'signin'      => [ 'Sign In', 'Students and faculty sign in with their Illinois NetID.', 'sign-in', '' ],
-		'join'        => [ 'Create an Account', 'Accounts for employer partners, community partners and School of Art & Design alumni.', 'join', '' ],
-		'expo'        => [ 'Illinois Design Expo', 'Our Chicago employer fair and networking event for Industrial Design and Graphic Design students: a fair by day, portfolio reviews throughout, and a reception by evening.', 'illinois-design-expo', 'events' ],
+		'home'            => [ 'Home', '', 'home', '' ],
+		'jobs'            => [ 'Jobs & Internships', 'Internships, co-ops and entry-level roles for Industrial Design and Graphic Design students, including UI/UX and digital product roles, in the US and abroad. Checked every weekday morning; each listing links straight to the employer or the board it came from.', 'jobs', '' ],
+		'credit'          => [ 'Internships for Credit', 'Earn academic credit for learning outside the curriculum through an external partner or sponsor, such as an internship, commission, fellowship or exhibition. Your program’s faculty decide whether an activity qualifies.', 'internship-credit', '' ],
+		'portfolio'       => [ 'Portfolio', 'Build a portfolio project by project, with guidance for your program, then bring it in for review.', 'portfolio', '' ],
+		'resume'          => [ 'Resume', 'Build a design resume section by section with the workshop template, then bring it in for feedback.', 'resume', '' ],
+		'advising'        => [ 'Career Advising', 'Book a one-on-one with Industry Relations & Careers: resumes, portfolios, internship credit, job searches and offers.', 'advising', '' ],
+		'pathways'        => [ 'Pathways', 'Where a Graphic Design or Industrial Design degree can take you. Titles vary by company, so search for every version of the role you want.', 'pathways', '' ],
+		'partners'        => [ 'Partner With Us', 'From a single job posting to a multi-year program partnership, there’s a way to engage at every scale.', 'partners', '' ],
+		'employers'       => [ 'Employers', 'Recruit Illinois designers, bring a real brief to a studio course, and meet students at our fairs.', 'employers', '' ],
+		'community'       => [ 'Community', 'Nonprofits and public organizations in Champaign-Urbana and across Champaign County, working with students on real community needs.', 'community', '' ],
+		'alumni'          => [ 'Alumni', 'Stay connected to the School of Art & Design, and help the next class of designers find their way in.', 'alumni', '' ],
+		'contact'         => [ 'Start an Inquiry', 'Tell us what you’re looking for. Industry Relations follows up within three business days.', 'contact', '' ],
+		'events'          => [ 'Fairs & Events', 'Career fairs, industry days, portfolio nights and the Illinois Design Expo in Chicago.', 'events', '' ],
+		'workshops'       => [ 'Workshops', 'Short, hands-on sessions on resumes, LinkedIn, internship credit and job offers. Bring a draft and leave with a better one.', 'workshops', 'events' ],
+		'speakers'        => [ 'Guest Speakers', 'Designers, alumni and industry leaders talk about their work, their paths, and what they look for in new designers.', 'guest-speakers', 'events' ],
+		'exhibitions'     => [ 'Exhibitions', 'Showcases, open studios and senior shows where students present their work, and where partners meet them before they graduate.', 'exhibitions', 'events' ],
+		'reviews'         => [ 'Portfolio Reviews', 'Get feedback on your portfolio from faculty and visiting designers, at review nights and in one-on-one appointments.', 'portfolio-reviews', 'events' ],
+		'field-trips'     => [ 'Field Trips', 'Visits to design studios and companies, to see how design work happens day to day and who does it.', 'field-trips', 'events' ],
+		'account'         => [ 'Your Account', 'Your saved jobs, applications, events and profile, in one place.', 'account', '' ],
+		'signin'          => [ 'Sign In', 'Students and faculty sign in with their Illinois NetID.', 'sign-in', '' ],
+		'join'            => [ 'Create an Account', 'Accounts for employer partners, community partners and School of Art & Design alumni.', 'join', '' ],
+		'expo'            => [ 'Illinois Design Expo', 'Our Chicago employer fair and networking event for Industrial Design and Graphic Design students: a fair by day, portfolio reviews throughout, and a reception by evening.', 'illinois-design-expo', 'events' ],
+		// the Expo's own pages (1.43.0): block pages from the start, kept from year to year
+		'expo-exhibitors' => [ 'Exhibitors', 'The studios, companies and organizations with a table at this year’s Illinois Design Expo, and what each is looking for.', 'exhibitors', 'expo', 'blocks' ],
+		'expo-partners'   => [ 'For partners', 'Meet Illinois designers in Chicago: pick a Sponsorship Package, register your table and tell us who’s coming.', 'for-partners', 'expo', 'blocks' ],
+		'expo-students'   => [ 'For students', 'Sign up for the Illinois Design Expo, get your resume and portfolio ready, and book a portfolio review on the day.', 'for-students', 'expo', 'blocks' ],
 	];
+}
+
+/** A view's page path from the site root, through every parent: 'events/illinois-design-expo/exhibitors'. */
+function ci_page_path( string $view, array $defs ): string {
+	$parts = [];
+	$seen  = [];
+	while ( isset( $defs[ $view ] ) && empty( $seen[ $view ] ) ) {
+		$seen[ $view ] = true;
+		array_unshift( $parts, (string) $defs[ $view ][2] );
+		$view = (string) ( $defs[ $view ][3] ?? '' );
+	}
+	return implode( '/', $parts );
 }
 
 /** URL of a view's page (falls back to the expected path before pages exist). */
@@ -52,7 +69,7 @@ function ci_page_url( $view ) {
 	if ( $view === 'home' ) {
 		return $cache[ $view ] = home_url( '/' );
 	}
-	return $cache[ $view ] = home_url( '/' . ( $d[3] ? ci_page_defs()[ $d[3] ][2] . '/' : '' ) . $d[2] . '/' );
+	return $cache[ $view ] = home_url( '/' . ci_page_path( $view, ci_page_defs() ) . '/' );
 }
 
 /** Which view the current page renders (from its ci/view block), or ''. */
@@ -77,16 +94,18 @@ function ci_current_view() {
 function ci_create_pages() {
 	$ids  = (array) get_option( 'ci_pages', [] );
 	$defs = ci_page_defs();
-	// parents first
-	uksort( $defs, fn( $a, $b ) => ( $defs[ $a ][3] ? 1 : 0 ) <=> ( $defs[ $b ][3] ? 1 : 0 ) );
+	// parents first (a page's depth is the number of slashes in its path)
+	$all = $defs;
+	uksort( $defs, fn( $a, $b ) => substr_count( ci_page_path( $a, $all ), '/' ) <=> substr_count( ci_page_path( $b, $all ), '/' ) );
 	$order = 0;
-	foreach ( $defs as $view => [ $title, $lede, $slug, $parent ] ) {
+	foreach ( $defs as $view => $d ) {
+		[ $title, $lede, $slug, $parent ] = $d;
 		$order++;
 		if ( ! empty( $ids[ $view ] ) && get_post( $ids[ $view ] ) && get_post_status( $ids[ $view ] ) !== 'trash' ) {
 			continue;
 		}
 		$parent_id = $parent ? (int) ( $ids[ $parent ] ?? 0 ) : 0;
-		$existing  = get_page_by_path( ( $parent ? $defs[ $parent ][2] . '/' : '' ) . $slug );
+		$existing  = get_page_by_path( ci_page_path( $view, $all ) );
 		if ( $existing ) {
 			$ids[ $view ] = $existing->ID;
 			continue; }
@@ -100,7 +119,7 @@ function ci_create_pages() {
 				'post_excerpt' => $lede,
 				'menu_order'   => $order,
 				// slashed: WordPress unslashes what it saves, which would turn the steps' \u003c into "u003c" (fixed in 1.29.0)
-				'post_content' => wp_slash( ( function_exists( 'ci_view_to_sections' ) ? ci_view_to_sections( $view, null ) : '' ) ?: '<!-- wp:ci/view {"view":"' . $view . '"} /-->' ),
+				'post_content' => wp_slash( 'blocks' === ( $d[4] ?? '' ) ? ci_page_blocks_for( $view ) : ( ( function_exists( 'ci_view_to_sections' ) ? ci_view_to_sections( $view, null ) : '' ) ?: '<!-- wp:ci/view {"view":"' . $view . '"} /-->' ) ),
 			]
 		);
 		if ( $id && ! is_wp_error( $id ) ) {
@@ -108,6 +127,9 @@ function ci_create_pages() {
 		}
 	}
 	update_option( 'ci_pages', $ids );
+	if ( function_exists( 'ci_expo_menu_seed' ) ) {
+		ci_expo_menu_seed(); // the Expo menu, once its pages exist
+	}
 	if ( ! empty( $ids['home'] ) ) {
 		update_option( 'show_on_front', 'page' );
 		update_option( 'page_on_front', $ids['home'] );

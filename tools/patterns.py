@@ -66,7 +66,7 @@ def image(alt, caption=None, style=None, align=None):
     cap=f'<figcaption class="wp-element-caption">{caption}</figcaption>' if caption else ''
     return f'<!-- wp:image{attrs(a)} -->\n<figure class="{cls("wp-block-image","size-large","align"+align if align else "","is-style-"+style if style else "")}"><img src="{IMG}" alt="{alt}"/>{cap}</figure>\n<!-- /wp:image -->'
 def gallery(images, style):
-    # a gallery of core/image blocks (so the drawn-art placeholders apply); images = [(alt, caption), ...]
+    # a gallery of core/image blocks (so the drawn-art placeholders apply); images = [alt, ...], one alt text per photo
     n=''.join(f'<!-- wp:image {{"sizeSlug":"large","linkDestination":"none"}} -->\n<figure class="wp-block-image size-large"><img src="{IMG}" alt="{alt}"/></figure>\n<!-- /wp:image -->' for alt in images)
     return f'<!-- wp:gallery {{"linkTo":"none","className":"is-style-{style}"}} -->\n<figure class="wp-block-gallery has-nested-images columns-default is-cropped is-style-{style}">'+n+'</figure>\n<!-- /wp:gallery -->'
 def cover(inner, style=None, dim=70, align='full'):
@@ -159,12 +159,32 @@ pattern('page-landing','Landing page','A page heading, an introduction, cards, f
 BASIC=PH+'\n\n'+SPLIT+'\n\n'+FAQ
 pattern('page-basic','Simple page','A page heading, one section and questions.','careers-industry-pages',BASIC,'page, basic, template','core/post-content')
 # Expo photo patterns
+def alts(n): return ['Describe photo %d' % i for i in range(1, n+1)]
 HERO=cover([p('Illinois Design Expo','eyebrow'), h('Where design <em>meets</em> industry',2,'display'), p('Saturday, April 18, 2026 · Illini Union','lede'), btns(btn('Register a table','/expo/','hot'), btn('Attend the Expo','/expo/','light'))], 'photo-hero')
 pattern('photo-hero','Photo hero','A full-width photo with a navy overlay, an eyebrow, big heading, date line and two buttons.','careers-industry',HERO,'photo, expo, hero, cover, banner','core/post-content')
-STRIP=group([h('Around the <em>Expo</em>',2,'section'), gallery(['Describe the first photo']*5,'strip')], align='wide', style='section')
+STRIP=group([h('Around the <em>Expo</em>',2,'section'), gallery(alts(5),'strip')], align='wide', style='section')
 pattern('photo-strip','Photo strip','A heading and a row of five photos that scrolls sideways.','careers-industry',STRIP,'photo, expo, gallery, strip, scroll')
 PF=group([cols([[image('Describe the image for people who can’t see it',None,'soft')],[p('42','big-number'), p('<strong>Exhibitors</strong>'), p('87','big-number'), p('<strong>Portfolio reviews</strong>'), p('600','big-number'), p('<strong>Visitors</strong>')]], align='wide')], align='wide', style='section')
 pattern('photo-figures','Photo and figures','A photo on one side and three big numbers on the other.','careers-industry',PF,'photo, expo, figures, numbers, stats')
-RECAP=group([p('Recap','eyebrow'), h('Last year in <em>photos</em>',2,'section'), gallery(['Describe the photo']*6,'mosaic'), grid([fact('42','Exhibitors','Tabled at the Expo.'), fact('87','Portfolio reviews','Held across the day.'), fact('600','Visitors','Students, faculty and alumni.')])], align='wide', style='section')
+RECAP=group([p('Recap','eyebrow'), h('Last year in <em>photos</em>',2,'section'), gallery(alts(6),'mosaic'), grid([fact('42','Exhibitors','Tabled at the Expo.'), fact('87','Portfolio reviews','Held across the day.'), fact('600','Visitors','Students, faculty and alumni.')])], align='wide', style='section')
 pattern('recap','Recap','A heading, a mosaic of six photos and a row of big numbers.','careers-industry',RECAP,'photo, expo, recap, gallery, mosaic, last year')
+# the Illinois Design Expo landing page (as Appearance › Convert pages writes it, inc/expo-pages.php): the hero with the
+# date and the viewer's status, the Expo menu, the day, the Exhibitors, a part for students and one for partners (each
+# once for its people and once for signed-out visitors), the attending students for Exhibitors, the recap and questions
+def feature(s): return '<!-- wp:ci/section {"s":"%s","c":true} /-->' % s
+def show(who, inner): return group(inner, align='wide', layout={'type':'constrained'}, extra={'ciShowTo':who})
+def fsplit(eyebrow, heading, s): return split(eyebrow, heading, [feature(s)])
+def plain_fact(k, v, t): return group([p(k,'eyebrow'), p(v,'big-number'), p(t,'muted')])
+EXPO_HEAD=group(['<!-- wp:ci/breadcrumbs /-->', p('Events — Illinois Design Expo','eyebrow'), '<!-- wp:post-title {"level":1} /-->', p('Our Chicago employer fair and networking event for Industrial Design and Graphic Design students: a fair by day, portfolio reviews throughout, and a reception by evening.','lede')], align='wide')
+EXPO_HERO=cover([p('Spring · Chicago','eyebrow'), h('One day in Chicago. <i>Every door.</i>',2,'display'), cols([[feature('expo.when')],[feature('expo.status')]]),
+  group([plain_fact('Where','Chicago','The venue is announced with the date.'), plain_fact('Employers','20–35','Studios, brands and companies'), plain_fact('Students','ID + GD','Industrial Design and Graphic Design')], style='facts')], 'photo-hero')
+EXPO_DAY=split('The day','How it <i>runs</i>',[lst(['<strong>Employer fair</strong> By day. Employers host tables to meet and recruit students for internships and full-time roles.','<strong>Portfolio reviews</strong> Through the day. Visiting designers review student portfolios and give feedback on the spot.','<strong>Reception</strong> By evening. A relaxed evening of conversation between students, alumni and employers.'],'steps',True)])
+EXPO_STUDENTS=[split('Students','Come <i>ready</i>',[p('Bring a portfolio you’re proud of and a resume that fits on one page. Sign up below so we know you’re coming.','lede'), lst(['<strong>Portfolio</strong> Tighten it with the guide for your program.','<strong>Feedback first</strong> Get a review before the Expo.'],'rows'), btns(btn('Prep my portfolio','/portfolio/','hot'), btn('Book a review','/events/portfolio-reviews/'))]), fsplit('Come along','Sign up to <i>attend</i>','expo.signup')]
+EXPO_PARTNERS=[split('Employers','Meet Illinois <i>designers</i>',[p('Host a table, recruit for internships and full-time roles, and review student portfolios. Space is limited, so register early.','lede'), lst(['<strong>Recruit</strong> Meet Industrial Design and Graphic Design students in one place.','<strong>Review</strong> Join the portfolio reviews and see work first-hand.','<strong>Connect</strong> Stay for the evening reception with students and alumni.'],'rows')]), fsplit('Packages','Sponsorship <i>packages</i>','expo.packages'), fsplit('Partners','Register a <i>table</i>','expo.register')]
+EXPO_FAQ=split('Questions','Good to <em>know</em>',[details('Who can come?','Industrial Design and Graphic Design students, faculty and alumni of the School of Art &amp; Design sign up to attend. Employer and community partners register a table.'), details('Does it cost anything to attend?','No. Attending is free for students, faculty and alumni. Partners choose a Sponsorship Package, and we invoice them after we confirm their table.'), details('Where is it?','In Chicago. The venue, the address and the hours are at the top of this page, and in the email you get when you sign up.')])
+EXPO_POSTED=split('Stay posted','Save the <i>season</i>',[p('The date and venue are announced here first. Questions in the meantime? Industry Relations replies within three business days.','lede'), btns(btn('Ask about the Expo','/contact/?interest=Career%20fair','solid'))])
+EXPO='\n\n'.join([EXPO_HEAD, EXPO_HERO, feature('expo.rep'), group([feature('expo.menu')], align='wide'), EXPO_DAY, fsplit('Exhibitors','Who’s <i>coming</i>','expo.exhibitors'),
+  show('students',EXPO_STUDENTS), show('signed-out',EXPO_STUDENTS), show('partners',EXPO_PARTNERS), show('signed-out',EXPO_PARTNERS),
+  show('exhibitors',[fsplit('Students','Who’s <i>attending</i>','expo.attendees')]), RECAP, EXPO_FAQ, EXPO_POSTED])
+pattern('page-expo','Illinois Design Expo','The Expo landing page: a photo hero with the date and the viewer’s status, the Expo menu, the day, the Exhibitors, parts for students and partners, the attending students for Exhibitors, a recap and questions.','careers-industry-pages',EXPO,'page, expo, landing, template, photo','core/post-content')
 print('ok', len(os.listdir(OUT)))

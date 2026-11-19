@@ -24,6 +24,15 @@ const WHO = {
 let PK = {};
 let PAGE = {};
 
+/** WCAG 2 A/AA problems in the page's main area, once it has drawn and scrolled through. */
+async function axe(page) {
+  await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 700) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } window.scrollTo(0, 0); });
+  await page.waitForTimeout(600);
+  await page.addScriptTag({ content: AXE });
+  return page.evaluate(async () => (await window.axe.run('main', { runOnly: ['wcag2a', 'wcag2aa'] })).violations
+    .map((x) => x.id + ': ' + x.nodes.slice(0, 3).map((n) => n.target.join(' ') + ' (' + ((n.any[0] || n.all[0] || {}).message || '').slice(0, 110) + ')').join('; ')));
+}
+
 /** A signed-in person in a browser context of their own. */
 async function signedIn(browser, who) {
   const page = await (await browser.newContext()).newPage();
@@ -169,7 +178,7 @@ test.describe('status, sign-up, attending students, menu and Representative feat
   const FEATURES = ['menu', 'status', 'signup', 'attendees', 'rep'];
   const sec = (page, id) => page.locator('[data-ci-sec="expo.' + id + '"]');
   let admin, hdr, pg;
-  const MENU = [{ url: '/events/illinois-design-expo/', label: 'Overview', current: false }, { url: '/events/illinois-design-expo/students/', label: 'For students', current: true }];
+  const MENU = ['Overview', 'Exhibitors', 'For partners', 'For students'];
 
   test.beforeAll(async ({ browser, request }) => {
     await request.delete(E2E + 'limits');
@@ -229,7 +238,9 @@ test.describe('status, sign-up, attending students, menu and Representative feat
     await expect(sec(page, 'signup').locator('a.expo-signin')).toHaveText(/Sign in to sign up/);
     await expect(page.locator('[data-action="expo-attend"]')).toHaveCount(0);
     await expect(page.locator('.expo-at-box, .expo-att')).toHaveCount(0);
-    await expect(page.locator('.expo-rp-box, .expo-menu')).toHaveCount(0); // no link, no menu yet (Task 10 fills CI.expoMenu)
+    await expect(page.locator('.expo-rp-box')).toHaveCount(0); // no Representative's link
+    await expect(sec(page, 'menu').locator('a.chip')).toHaveCount(4); // the Expo menu, with no page of it marked (this page isn't in it)
+    await expect(sec(page, 'menu').locator('a[aria-current]')).toHaveCount(0);
     expect(calls).toEqual([]);
     const html = await (await request.get(pg.link)).text();
     for (const s of ['Ada Student', 'Sam', 'Nora Nobody', '"tbl"']) expect(html).not.toContain(s);
@@ -343,19 +354,153 @@ test.describe('status, sign-up, attending students, menu and Representative feat
     await page.context().close();
   });
 
-  test('the Expo menu draws CI.expoMenu as chips with the current page marked', async ({ page }) => {
-    await page.route(pg.link, async (r) => {
-      const res = await r.fetch();
-      await r.fulfill({ response: res, body: (await res.text()).replace('window.CI = {', 'window.CI = {"expoMenu":' + JSON.stringify(MENU) + ',') });
-    });
+  test('the Expo menu: the Expo menu (Appearance › Menus) as chips, the current page marked', async ({ page }) => {
     const errs = watchErrors(page);
-    await page.goto(pg.link);
-    const nav = sec(page, 'menu').locator('nav.expo-menu');
-    await expect(nav.locator('a.chip')).toHaveText(['Overview', 'For students']);
-    await expect(nav.locator('a[aria-current="page"]')).toHaveText('For students');
-    expect(await nav.locator('a').first().getAttribute('href')).toBe('/events/illinois-design-expo/');
+    for (const [path, cur] of [['/events/illinois-design-expo/exhibitors/', 'Exhibitors'], ['/events/illinois-design-expo/for-partners/', 'For partners'], ['/events/illinois-design-expo/for-students/', 'For students']]) {
+      await page.goto(path);
+      const nav = sec(page, 'menu').locator('nav.expo-menu');
+      await expect(nav.locator('a.chip'), path).toHaveText(MENU);
+      await expect(nav.locator('a[aria-current="page"]'), path).toHaveText(cur);
+      expect(new URL(await nav.locator('a').first().getAttribute('href')).pathname).toBe('/events/illinois-design-expo/');
+    }
+    // only a full address or a path on this site is drawn as a link
+    await page.route('**/events/illinois-design-expo/for-students/', async (r) => {
+      const res = await r.fetch();
+      await r.fulfill({ response: res, body: (await res.text()).replace(/"expoMenu":\[[^\]]*\]/, '"expoMenu":[{"url":"/events/illinois-design-expo/","label":"Overview","current":false},{"url":"//evil.example/","label":"Away","current":false},{"url":"javascript:alert(1)","label":"Script","current":true}]') });
+    });
+    await page.goto('/events/illinois-design-expo/for-students/');
+    await expect(sec(page, 'menu').locator('a.chip')).toHaveText(['Overview']);
     expect(errs).toEqual([]);
   });
+
+  // The landing page as Appearance › Convert pages writes it (spec 47): converted, Representatives' links point at it.
+  test('converting the Expo page gives the landing order, with its "Show to" groups and the Representative\'s table', async ({ request }) => {
+    const r = await (await request.get(E2E + 'convert/expo')).json();
+    expect(r.kept).toEqual([]);
+    expect(r.converted).toEqual(expect.arrayContaining(['expo.head', 'expo.banner', 'expo.day', 'expo.students', 'expo.employers', 'expo.posted']));
+    const c = r.content;
+    const f = (id) => '<!-- wp:ci/section {"s":"expo.' + id + '","c":true} /-->';
+    const order = ['wp:ci/breadcrumbs', 'is-style-photo-hero', f('when'), f('status'), f('rep'), f('menu'), 'How it <i>runs</i>', f('exhibitors'),
+      '"ciShowTo":"students"', 'Come <i>ready</i>', f('signup'), '"ciShowTo":"signed-out"', 'Come <i>ready</i>', f('signup'),
+      '"ciShowTo":"partners"', 'Meet Illinois <i>designers</i>', f('packages'), f('register'), '"ciShowTo":"signed-out"', f('packages'), f('register'),
+      '"ciShowTo":"exhibitors"', f('attendees'), 'is-style-mosaic', 'is-style-faq', 'Save the <i>season</i>'];
+    let at = -1;
+    for (const m of order) { const n = c.indexOf(m, at + 1); expect(n, m + ' after ' + at).toBeGreaterThan(at); at = n; }
+    expect(c.split('"ciShowTo":"signed-out"').length - 1).toBe(2);
+    expect(c.split(f('rep')).length - 1).toBe(1);
+  });
+
+  test("on the converted landing, a Representative's link shows their table, and signed-out visitors see their parts", async ({ browser, baseURL }) => {
+    test.setTimeout(90000);
+    const m = await waitForMail(admin.request, (x) => /^Illinois Design Expo: your table at /.test(x.subject) && x.to.includes('nora.nobody@'));
+    const link = linkIn(m, /[?&]rep=\d+&t=\w{32}$/);
+    expect(new URL(link).pathname).toBe('/events/illinois-design-expo/');
+    const convert = async (label) => {
+      await admin.goto('/wp-admin/themes.php?page=ci-convert');
+      const row = admin.locator('tr', { has: admin.locator('strong', { hasText: /^Illinois Design Expo$/ }) });
+      if (label === 'Restore') admin.once('dialog', (d) => d.accept());
+      await Promise.all([admin.waitForNavigation(), row.locator('button', { hasText: label }).click()]);
+      await expect(admin.locator('.notice-success')).toBeVisible();
+    };
+    await convert('Convert');
+    const ctx = await browser.newContext({ baseURL });
+    try {
+      const page = await ctx.newPage();
+      const errs = watchErrors(page);
+      await page.goto(link);
+      await expect(page.locator('#view.ci-native')).toHaveCount(1);
+      const box = sec(page, 'rep').locator('.expo-rep-table');
+      await expect(box).toContainText('Your table at Illinois Design Expo (e2e)');
+      for (const s of ['Nora Nobody', 'Acme Labs', 'A7']) await expect(box).toContainText(s);
+      // the hero's date and status, the menu with Overview marked, and the signed-out parts only
+      await expect(page.locator('.is-style-photo-hero [data-ci-sec="expo.when"] .expo-date')).toBeVisible();
+      await expect(page.locator('.is-style-photo-hero [data-ci-sec="expo.status"] .expo-line')).toHaveText('Sign in to sign up or register a table');
+      await expect(sec(page, 'menu').locator('a[aria-current="page"]')).toHaveText('Overview');
+      await expect(page.locator('[data-ci-show="signed-out"]:visible')).toHaveCount(2);
+      for (const who of ['students', 'partners', 'exhibitors']) await expect(page.locator('[data-ci-show="' + who + '"]'), who).toBeHidden();
+      expect(errs).toEqual([]);
+      for (const theme of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme: theme });
+        await page.goto('/events/illinois-design-expo/');
+        expect(await axe(page), 'converted landing (' + theme + ')').toEqual([]);
+      }
+      // a student sees the students' part, not the signed-out one
+      const st = await signedIn(browser, 'student');
+      await st.goto('/events/illinois-design-expo/');
+      await expect(st.locator('[data-ci-show="students"]')).toBeVisible();
+      await expect(st.locator('[data-ci-show="signed-out"]').first()).toBeHidden();
+      await expect(st.locator('[data-ci-show="partners"]')).toBeHidden();
+      await st.context().close();
+    } finally {
+      await ctx.close();
+      await convert('Restore');
+    }
+  });
+});
+
+// Exhibitors, For partners and For students: block pages under the Expo, made by the theme with core blocks and features
+// only, so Appearance › Convert pages never lists them.
+test.describe('the Expo pages', () => {
+  const PAGES = [
+    ['expo-exhibitors', '/events/illinois-design-expo/exhibitors/', 'Exhibitors', ['menu', 'exhibitors'], ['partners']],
+    ['expo-partners', '/events/illinois-design-expo/for-partners/', 'For partners', ['menu', 'packages', 'register'], ['partners', 'signed-out']],
+    ['expo-students', '/events/illinois-design-expo/for-students/', 'For students', ['menu', 'signup'], []],
+  ];
+  const sec = (page, id) => page.locator('[data-ci-sec="expo.' + id + '"]');
+  let admin, hdr;
+  test.beforeAll(async ({ browser }) => {
+    admin = await signedIn(browser, 'admin');
+    await admin.goto('/wp-admin/');
+    hdr = { 'X-WP-Nonce': (await (await admin.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+  });
+  test.afterAll(async () => { await admin.context().close(); });
+
+  test('exist under the Expo, published, with their heading, features and "Show to" groups', async ({ page, request }) => {
+    for (const [view, path, title, feats, show] of PAGES) {
+      const id = (await (await request.get(E2E + 'page/' + view)).json()).id;
+      expect(id, view).toBeGreaterThan(0);
+      const p = await (await admin.request.get('/wp-json/wp/v2/pages/' + id + '?context=edit', { headers: hdr })).json();
+      expect(p.status, view).toBe('publish');
+      expect(new URL(p.link).pathname, view).toBe(path);
+      expect(p.title.raw).toBe(title);
+      const c = p.content.raw;
+      expect(c.indexOf('<!-- wp:ci/breadcrumbs /-->'), view).toBeGreaterThan(-1);
+      expect(c.indexOf('"s":"expo.menu","c":true'), view + ': the menu under the heading').toBeGreaterThan(c.indexOf('wp:post-title'));
+      for (const f of feats) expect(c, view).toContain('<!-- wp:ci/section {"s":"expo.' + f + '","c":true} /-->');
+      expect(c).not.toMatch(/"s":"[a-z.-]+"(?!,"c":true)[,}]/); // no section that isn't a feature
+      for (const w of show) expect(c, view).toContain('"ciShowTo":"' + w + '"');
+      const errs = watchErrors(page);
+      await page.goto(path);
+      await expect(page.locator('h1')).toHaveText(title);
+      expect((await page.locator('#view').innerText()).length, view).toBeGreaterThan(100);
+      for (const f of feats) await expect(sec(page, f), view + ': ' + f).toHaveCount(1);
+      expect(errs).toEqual([]);
+    }
+    // the review band and the guides on For students
+    await page.goto('/events/illinois-design-expo/for-students/');
+    await expect(page.locator('.ci-expo-review a.wp-block-button__link')).toHaveAttribute('href', /portfolio-reviews/);
+    await expect(page.locator('a', { hasText: 'Work through the resume guide' })).toHaveAttribute('href', /\/resume\/$/);
+    await expect(page.locator('.wp-block-gallery.is-style-strip img')).toHaveCount(5);
+  });
+
+  test('are not listed on Appearance › Convert pages', async () => {
+    await admin.goto('/wp-admin/themes.php?page=ci-convert');
+    const names = await admin.locator('.ci-convert tbody tr td:first-child strong').allTextContents();
+    expect(names).toContain('Illinois Design Expo');
+    for (const [, , title] of PAGES) expect(names).not.toContain(title);
+  });
+
+  for (const theme of ['light', 'dark']) {
+    test('axe passes in ' + theme, async ({ browser, baseURL }) => {
+      const ctx = await browser.newContext({ baseURL, colorScheme: theme });
+      const page = await ctx.newPage();
+      for (const [view, path] of PAGES) {
+        await page.goto(path);
+        expect(await axe(page), view + ' (' + theme + ')').toEqual([]);
+      }
+      await ctx.close();
+    });
+  }
 });
 
 // Photo styles and patterns (Photo hero, Photo strip, Photo and figures, Recap): each is inserted into a removable test page.
