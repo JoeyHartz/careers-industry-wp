@@ -62,6 +62,8 @@ async function setEarly(page, from, to) {
 
 test.beforeAll(async ({ request, browser }) => {
   await request.delete(E2E + 'limits');
+  // a retry starts from a clean slate: no opt-out left from an earlier attempt
+  for (const who of ['student', 'student2']) await request.post(E2E + 'expo-kind?user=' + who + '&optout=0');
   await flushQueue(request); // what earlier runs left queued isn't this spec's
   await clearMail(request);
   const r = await request.post(E2E + 'expo-seed');
@@ -106,7 +108,7 @@ test.afterAll(async ({ request }) => {
   await request.delete(E2E + 'expo-page');
   await request.post(E2E + 'expo-kind?user=student3&kind=');
   await request.post(E2E + 'expo-kind?user=employer3&kind=');
-  await request.post(E2E + 'expo-kind?user=student2&optout=0');
+  for (const who of ['student', 'student2']) await request.post(E2E + 'expo-kind?user=' + who + '&optout=0');
   if (GAMMA) await request.post(E2E + 'expo-relink?login=employer5&org=' + GAMMA);
   await request.post(E2E + 'expo-seed');
   await flushQueue(request); // nothing this spec queued is left for the next
@@ -276,9 +278,10 @@ test('the account shows the opt-out ticked, unticking turns invitations back on,
   const box = page.getByLabel('Don’t invite me to future Illinois Design Expos');
   await expect(box).toBeChecked();
   await expect(sec).toBeVisible();
-  // a save that fails: the box goes back
-  await page.route('**/ci/v1/me/expo-invites*', (r) => r.abort());
-  await box.uncheck();
+  // a save that fails: the box goes back. (click, not uncheck: uncheck insists the box stays unticked, and a
+  // failure answered at once can put it back before Playwright looks; the failure is also held a moment)
+  await page.route('**/ci/v1/me/expo-invites*', async (r) => { await new Promise((ok) => setTimeout(ok, 300)); await r.abort(); });
+  await box.click();
   await expect(box).toBeChecked();
   await page.unroute('**/ci/v1/me/expo-invites*');
   // a save that works
