@@ -705,6 +705,47 @@ add_action(
 				},
 			]
 		);
+		// Move an Expo's day to today, with hours that contain now (check-in is open, the report shows): POST ?id=&on=1.
+		// ?on=0 puts back the start and end it had (kept in an option). Only the Expo row changes; nothing is emailed.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/expo-day',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$id = (int) $r['id'];
+					$e  = cic_expo_get( $id );
+					if ( ! $e ) {
+						return new WP_Error( 'e2e_no_expo', 'No Expo.', [ 'status' => 404 ] );
+					}
+					$kept = (array) get_option( 'ci_e2e_expo_day', [] );
+					if ( $r['on'] ) {
+						$kept[ $id ] = $kept[ $id ] ?? [ (int) $e['start_ts'], (int) $e['end_ts'] ];
+						$midnight    = ( new DateTime( 'today', new DateTimeZone( 'America/Chicago' ) ) )->getTimestamp();
+						$start       = max( $midnight, time() - HOUR_IN_SECONDS );
+						$end         = min( time() + 3 * HOUR_IN_SECONDS, $midnight + DAY_IN_SECONDS - 1 );
+						update_option( 'ci_e2e_expo_day', $kept, false );
+					} elseif ( isset( $kept[ $id ] ) ) {
+						[ $start, $end ] = $kept[ $id ];
+						unset( $kept[ $id ] );
+						update_option( 'ci_e2e_expo_day', $kept, false );
+					} else {
+						return new WP_REST_Response( [ 'expo' => $e ] );
+					}
+					$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						cic_expo_tables()['expos'],
+						[
+							'start_ts' => $start,
+							'end_ts'   => $end,
+						],
+						[ 'id' => $id ]
+					);
+					return new WP_REST_Response( [ 'expo' => cic_expo_get( $id ) ] );
+				},
+			]
+		);
 		// An Expo's Spaces and Schedule Entries: ?expo=<id>, or the current Expo's.
 		register_rest_route(
 			'ci-e2e/v1',

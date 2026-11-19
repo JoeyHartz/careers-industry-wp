@@ -1,8 +1,9 @@
-// Illinois Design Expo, phase 4: cancelling an Expo, and (in later tasks) the day and after it. Staff cancel with a
-// button, once: everyone taking part gets one expo_cancelled (Expo Attendees with a METHOD:CANCEL calendar file,
-// organizations told about payment), a Reviewer only hears from the Review Event, which is cancelled through its own
-// Session Change; an unanswered Panel invitation gets 410; the Expo pages keep showing the cancelled Expo (R17), not
-// last year's. Serial: later tests rely on what earlier ones make. The last test reseeds the Expo.
+// Illinois Design Expo, phase 4: cancelling an Expo, check-in and the report, and (in later tasks) the rest of the day and
+// after it. Staff cancel with a button, once: everyone taking part gets one expo_cancelled (Expo Attendees with a
+// METHOD:CANCEL calendar file, organizations told about payment), a Reviewer only hears from the Review Event, which is
+// cancelled through its own Session Change; an unanswered Panel invitation gets 410; the Expo pages keep showing the
+// cancelled Expo (R17), not last year's. Then, on a fresh Expo, check-in (R4: refused before the day; expo-day moves the
+// day to today) and the report (R16). Serial: later tests rely on what earlier ones make. The last test reseeds the Expo.
 const { test, expect } = require('@playwright/test');
 const { login, clearMail, mail, runCron } = require('../helpers');
 
@@ -204,5 +205,142 @@ test('a cancelled draft emails no one and never shows on the pages', async ({ br
 });
 
 test('reseed', async ({ request }) => {
+  expect((await request.post(E2E + 'expo-seed')).ok()).toBeTruthy();
+});
+
+// ---------- Check-in and the report (R4, R16) ----------
+
+const CLOSED = 'Check-in opens on the Expo’s day and closes when the Expo Survey is sent.';
+const TALK = '=Type at scale'; // a title a spreadsheet would read as a formula
+const checkinUrl = () => EXPO_ADMIN + '&expo=' + PK.id + '&checkin=1';
+const findRow = (page, text) => page.locator('tr[data-find]', { hasText: text });
+let dayMoved = false;
+
+test('check-in: a fresh Expo with two students, two confirmed tables and a Talk student3 chose', async ({ browser, request }) => {
+  const r = await request.post(E2E + 'expo-seed?schedule=defaults');
+  expect(r.ok()).toBeTruthy();
+  PK = await r.json();
+  for (const who of ['student2', 'student3']) expect((await api(await as(browser, who), 'POST', 'expo/attend')).status).toBe(201);
+  const talk = await request.post(E2E + 'expo-item?' + new URLSearchParams({ format: 'talk', title: TALK, start: '11:00', end: '11:45', space: 'Room 101' }));
+  expect(talk.ok(), await talk.text()).toBeTruthy();
+  const chose = await api(await as(browser, 'student3'), 'POST', 'expo/choose', { item: (await talk.json()).id });
+  expect(chose.status, JSON.stringify(chose.body)).toBe(200);
+  for (const [who, email] of [['employer2', 'employer2@acme-e2e.example'], ['employer4', 'employer4@beta-e2e.example']]) {
+    const reg = await api(await as(browser, who), 'POST', 'expo/registration', { package_id: PK.table, looking: 'UX interns', reps: [{ name: 'Rep ' + who, email }] });
+    expect(reg.status, JSON.stringify(reg.body)).toBe(201);
+    expect((await request.post(E2E + 'expo-act?rid=' + reg.body.reg.id + '&action=confirm')).ok()).toBeTruthy();
+  }
+  await flushQueue(request);
+  await clearMail(request);
+});
+
+test('before the Expo’s day, Check in is refused, and there is no report yet', async ({ page }) => {
+  await login(page, 'admin');
+  await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  await expect(page.locator('#expo-report')).toHaveCount(0);
+  await submit(page, page.getByRole('link', { name: 'Check-in', exact: true }));
+  await expect(page).toHaveURL(/checkin=1/);
+  await expect(page.locator('#expo-checkin h2')).toContainText('0 of 2 checked in · 0 of 2 tables arrived');
+  await submit(page, findRow(page, 'student2').getByRole('button', { name: /^Check in/ }));
+  await expect(page.locator('.notice-error')).toContainText(CLOSED);
+  await expect(findRow(page, 'student2')).not.toContainText('✓');
+});
+
+test('on the day, at phone width: find, Check in keeps the search, Undo clears it', async ({ browser, baseURL, request }) => {
+  const d = await request.post(E2E + 'expo-day?id=' + PK.id + '&on=1');
+  expect(d.ok(), await d.text()).toBeTruthy();
+  dayMoved = true;
+  const ctx = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  await login(page, 'admin');
+  await page.goto(checkinUrl());
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  const find = page.locator('#expo-find');
+  await expect(find).toHaveAttribute('type', 'search');
+  expect(await find.evaluate((el) => getComputedStyle(el).fontSize)).toBe('16px');
+  await find.fill('student2');
+  await expect(page.locator('tr[data-find]:visible')).toHaveCount(1);
+  await submit(page, findRow(page, 'student2').getByRole('button', { name: /^Check in/ }));
+  await expect(page).toHaveURL(/[?&]q=student2/);
+  await expect(find).toHaveValue('student2');
+  await expect(page.locator('tr[data-find]:visible')).toHaveCount(1);
+  const row = findRow(page, 'student2');
+  await expect(row).toContainText(/✓ \d{1,2}:\d\d [ap]m/);
+  await expect(page.locator('#expo-checkin h2')).toContainText('1 of 2 checked in');
+  await submit(page, row.getByRole('button', { name: /^Undo/ }));
+  await expect(findRow(page, 'student2')).not.toContainText('✓');
+  await expect(page.locator('#expo-checkin h2')).toContainText('0 of 2 checked in');
+  // and in again, for the report
+  await submit(page, findRow(page, 'student2').getByRole('button', { name: /^Check in/ }));
+  await expect(findRow(page, 'student2')).toContainText('✓');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await ctx.close();
+});
+
+test('marking a table arrived, and the CSVs say who checked in and which tables arrived', async ({ page }) => {
+  await login(page, 'admin');
+  await page.goto(checkinUrl());
+  await page.locator('#expo-find').fill('Acme');
+  const row = findRow(page, 'Acme Labs');
+  await submit(page, row.getByRole('button', { name: /^Arrived/ }));
+  await expect(findRow(page, 'Acme Labs')).toContainText('✓');
+  await expect(findRow(page, 'Acme Labs').getByRole('button', { name: /^Undo/ })).toBeVisible();
+  await expect(page.locator('#expo-checkin h2')).toContainText('1 of 2 checked in · 1 of 2 tables arrived');
+
+  await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  const regs = await (await page.request.get(await page.locator('#expo-csv').getAttribute('href'))).text();
+  const rl = regs.slice(1).trim().split('\n');
+  expect(rl[0]).toMatch(/,Arrived\r?$/);
+  expect(rl.find((l) => l.includes('Acme Labs'))).toMatch(/,"\d{4}-\d\d-\d\d \d\d:\d\d"\r?$/);
+  expect(rl.find((l) => l.includes('Beta Co'))).toMatch(/,\r?$/);
+  const att = await (await page.request.get(await page.locator('#expo-attend-csv').getAttribute('href'))).text();
+  const al = att.slice(1).trim().split('\n');
+  expect(al[0]).toMatch(/,"Checked in"\r?$/);
+  expect(al.find((l) => l.includes('student2@'))).toMatch(/,"\d{4}-\d\d-\d\d \d\d:\d\d"\r?$/);
+  expect(al.find((l) => l.includes('student3@'))).toMatch(/,\r?$/);
+});
+
+test('Add and check in: a walk-in is added and checked in', async ({ page }) => {
+  await login(page, 'admin');
+  await page.goto(checkinUrl());
+  await page.locator('#expo-checkin-email').fill('alum2@alum-e2e.example');
+  await submit(page, page.getByRole('button', { name: 'Add and check in' }));
+  await expect(page.locator('.notice-success')).toContainText('Al Umna');
+  await expect(findRow(page, 'Al Umna')).toContainText('✓');
+  await expect(page.locator('#expo-checkin h2')).toContainText('2 of 3 checked in');
+});
+
+test('the report: groups, interest against check-ins, tables that didn’t arrive', async ({ page }) => {
+  await login(page, 'admin');
+  await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  const rep = page.locator('#expo-report');
+  await expect(rep).toContainText('Students 2 / 1');
+  await expect(rep).toContainText('Alumni 1 / 1');
+  await expect(rep.locator('#expo-report-absent')).toContainText('Beta Co');
+  await expect(rep.locator('#expo-report-absent')).not.toContainText('Acme Labs');
+  const talk = rep.locator('#expo-report-items tr', { hasText: TALK });
+  await expect(talk.locator('td')).toHaveText(['Talk', '1', '0']);
+});
+
+test('the report CSV: four columns, and formulas are defused', async ({ page, request }) => {
+  await login(page, 'admin');
+  await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  const href = await page.locator('#expo-report-csv').getAttribute('href');
+  const res = await page.request.get(href);
+  expect(res.status()).toBe(200);
+  const text = await res.text();
+  expect(text.charCodeAt(0)).toBe(0xfeff);
+  const lines = text.slice(1).trim().split('\n').map((l) => l.replace(/\r$/, ''));
+  expect(lines[0]).toBe('Section,Label,Count,"Checked in"');
+  expect(lines).toContain('Attendees,Students,2,1');
+  expect(lines).toContain('Interest,"\'' + TALK + '",1,0');
+  expect(lines.some((l) => l.startsWith('"Not arrived","Beta Co"'))).toBe(true);
+  // signed out, it's refused
+  expect((await request.get(href, { maxRedirects: 0 })).status()).not.toBe(200);
+});
+
+test('put the Expo’s day back and reseed', async ({ request }) => {
+  if (dayMoved) expect((await request.post(E2E + 'expo-day?id=' + PK.id + '&on=0')).ok()).toBeTruthy();
+  await flushQueue(request);
   expect((await request.post(E2E + 'expo-seed')).ok()).toBeTruthy();
 });

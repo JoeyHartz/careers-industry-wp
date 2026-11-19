@@ -781,6 +781,16 @@ function cic_expo_admin_actions() {
 			$res = cic_expo_do_person_moderator( $expo, $id, absint( $in['person'] ?? 0 ) );
 			$to  = cic_expo_item_admin_url( $expo, $id );
 			break;
+		case 'checkin':
+		case 'arrived':
+		case 'checkin_add':
+			if ( 'arrived' === $do ) { // the registration's own Expo, whatever the form said
+				$reg  = cic_expo_reg_get( $id );
+				$expo = $reg ? $reg['expo_id'] : $expo;
+			}
+			$res = cic_expo_do_checkin( $do, $expo, $id, $in );
+			$to  = cic_expo_checkin_url( $expo, sanitize_text_field( (string) ( $in['q'] ?? '' ) ) );
+			break;
 		default:
 			$res = [ false, 'Nothing was done.' ];
 	}
@@ -809,6 +819,11 @@ function cic_expo_admin_page() {
 	}
 	if ( $id ) {
 		$e = cic_expo_get( $id );
+		if ( $e && ! empty( $_GET['checkin'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which screen to show
+			cic_expo_admin_checkin( $e );
+			echo '</div>';
+			return;
+		}
 		if ( $e ) {
 			cic_expo_admin_expo( $e );
 			echo '</div>';
@@ -909,7 +924,11 @@ function cic_expo_admin_expo( array $e ) {
 	$page = cic_expo_page_url();
 	echo '<p><a href="' . esc_url( cic_expo_admin_url() ) . '">← All Expos</a></p>';
 	echo '<h2>' . esc_html( $e['title'] ) . '</h2><p>' . esc_html( wp_date( 'l, F j, Y', $e['start_ts'], cic_ev_tz() ) . ' · ' . cic_expo_hours( $e ) ) . ( '' !== $e['venue'] ? ' · ' . esc_html( $e['venue'] ) : '' ) . ' · ' . esc_html( cic_expo_status_label( $e['status'] ) ) . '</p>';
-	echo '<p>' . ( '' !== $page ? '<a class="button" href="' . esc_url( $page ) . '" target="_blank" rel="noopener">Open the Expo page</a> ' : '' ) . '<a class="button" id="expo-csv" href="' . esc_url( $csv ) . '">Download CSV</a></p>';
+	$checkin = in_array( $e['status'], [ 'published', 'past' ], true ) ? ' <a class="button" id="expo-checkin-link" href="' . esc_url( cic_expo_checkin_url( $e['id'] ) ) . '">Check-in</a>' : '';
+	echo '<p>' . ( '' !== $page ? '<a class="button" href="' . esc_url( $page ) . '" target="_blank" rel="noopener">Open the Expo page</a> ' : '' ) . '<a class="button" id="expo-csv" href="' . esc_url( $csv ) . '">Download CSV</a>' . $checkin . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $checkin is escaped above
+	if ( time() >= (int) $e['start_ts'] ) {
+		cic_expo_admin_report( $e );
+	}
 	echo '<h3 style="margin-top:24px">Details</h3>';
 	if ( 'cancelled' === $e['status'] ) {
 		$at = (int) ( $e['settings']['cancelled_at'] ?? 0 );
@@ -1778,6 +1797,173 @@ function cic_expo_admin_attendees( array $e ) {
 	echo '</tbody></table></div>';
 }
 
+/* ---------- Check-in (R4) and the report (R16) ---------- */
+
+/** The check-in screen's address, with the search ($q) that filters it. */
+function cic_expo_checkin_url( int $expo_id, string $q = '' ): string {
+	return cic_expo_admin_url( $expo_id, [ 'checkin' => 1 ] + ( '' !== $q ? [ 'q' => $q ] : [] ) );
+}
+
+/**
+ * The check-in screen's actions: checkin (an Expo Attendee in, or on=0 to undo), arrived (a confirmed table, or on=0 to
+ * undo) and checkin_add (Add and check in, by email). Returns [ ok, message ].
+ */
+function cic_expo_do_checkin( string $do, int $expo_id, int $id, array $in ): array {
+	if ( 'checkin_add' === $do ) {
+		return cic_expo_checkin_add( $expo_id, (string) ( $in['email'] ?? '' ) );
+	}
+	$on = ! empty( $in['on'] );
+	if ( 'arrived' === $do ) {
+		$reg  = cic_expo_reg_get( $id );
+		$name = $reg ? cic_expo_org_name( $reg['org_id'] ) : 'That table';
+		$res  = cic_expo_arrived( $id, $on );
+		$says = $on ? [ $name . '’s table arrived.', $name . '’s table was already marked arrived.' ] : [ $name . '’s table is no longer marked arrived.', $name . '’s table wasn’t marked arrived.' ];
+	} else {
+		$u    = get_userdata( $id );
+		$name = $u ? $u->display_name : 'That person';
+		$res  = cic_expo_checkin( $expo_id, $id, $on );
+		$says = $on ? [ $name . ' is checked in.', $name . ' is already checked in.' ] : [ $name . '’s check-in is undone.', $name . ' wasn’t checked in.' ];
+	}
+	if ( is_wp_error( $res ) ) {
+		return [ false, $res->get_error_message() ];
+	}
+	return $res ? [ true, $says[0] ] : [ 'warning', $says[1] ];
+}
+
+/** Does this check-in row match the search? Its words (name, email, organization) against $q, ignoring case. */
+function cic_expo_find_hit( string $words, string $q ): bool {
+	return '' === $q || false !== mb_strpos( $words, mb_strtolower( $q ) );
+}
+
+/**
+ * The check-in screen (R4), for a phone: "n of m checked in · k of j tables arrived", a 16px search box (#expo-find) that
+ * filters the rows in place (assets/admin.js), the Expo Attendees with Check in or ✓ time · Undo, the confirmed tables with
+ * Arrived or ✓ · Undo, and Add and check in for walk-ins. Each row is a plain POST form carrying q, so the search survives
+ * the reload.
+ */
+function cic_expo_admin_checkin( array $e ): void {
+	$q    = sanitize_text_field( wp_unslash( $_GET['q'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the search that filters the rows
+	$tz   = cic_ev_tz();
+	$atts = cic_expo_attendees_of( $e['id'] );
+	$regs = cic_expo_regs_of( $e['id'], 'confirmed' );
+	$in   = count( array_filter( $atts, fn( $a ) => ! empty( $a['checked_in'] ) ) );
+	$came = count( array_filter( $regs, fn( $r ) => ! empty( $r['arrived'] ) ) );
+	echo '<p><a href="' . esc_url( cic_expo_admin_url( $e['id'] ) ) . '">← ' . esc_html( $e['title'] ) . '</a></p>';
+	echo '<div id="expo-checkin" class="cic-checkin">';
+	echo '<h2>' . esc_html( $in . ' of ' . count( $atts ) . ' checked in · ' . $came . ' of ' . count( $regs ) . ( 1 === count( $regs ) ? ' table' : ' tables' ) . ' arrived' ) . '</h2>';
+	if ( ! cic_expo_checkin_ok( $e ) ) {
+		echo '<div class="notice notice-info inline"><p>' . esc_html( CIC_EXPO_CHECKIN_CLOSED ) . '</p></div>';
+	}
+	echo '<p class="cic-checkin__find"><label for="expo-find">Find someone</label><input type="search" id="expo-find" value="' . esc_attr( $q ) . '" placeholder="Name, email or organization" autocomplete="off"></p>';
+	echo '<h3>Expo Attendees</h3><table class="widefat striped cic-checkin__list" id="expo-checkin-people"><tbody>';
+	foreach ( $atts as $a ) {
+		$u     = $a['user'];
+		$words = mb_strtolower( $u->display_name . ' ' . $u->user_email );
+		echo '<tr data-find="' . esc_attr( $words ) . '"' . ( cic_expo_find_hit( $words, $q ) ? '' : ' hidden' ) . '><td><strong>' . esc_html( $u->display_name ) . '</strong><br><span class="description">' . esc_html( $u->user_email . ' · ' . cic_expo_attend_group_label( (string) $a['kind'] ) ) . '</span></td><td class="cic-checkin__act">';
+		$done = ! empty( $a['checked_in'] );
+		cic_expo_form(
+			'checkin',
+			$e['id'],
+			[
+				'id' => $u->ID,
+				'on' => $done ? 0 : 1,
+				'q'  => $q,
+			]
+		);
+		if ( $done ) {
+			echo '<span class="cic-checkin__done">✓ ' . esc_html( wp_date( 'g:i a', (int) strtotime( $a['checked_in'] . ' UTC' ), $tz ) ) . ' · </span><button class="button">Undo<span class="screen-reader-text"> the check-in of ' . esc_html( $u->display_name ) . '</span></button>';
+		} else {
+			echo '<button class="button button-primary">Check in<span class="screen-reader-text"> ' . esc_html( $u->display_name ) . '</span></button>';
+		}
+		echo '</form></td></tr>';
+	}
+	if ( ! $atts ) {
+		echo '<tr><td colspan="2">No Expo Attendees yet.</td></tr>';
+	}
+	echo '</tbody></table>';
+	echo '<h3>Tables</h3><table class="widefat striped cic-checkin__list" id="expo-checkin-tables"><tbody>';
+	foreach ( $regs as $r ) {
+		$org   = cic_expo_org_name( $r['org_id'] );
+		$reps  = implode( ', ', array_map( fn( $x ) => $x['name'], $r['reps'] ) );
+		$words = mb_strtolower( $org . ' ' . implode( ' ', array_map( fn( $x ) => $x['name'] . ' ' . $x['email'], $r['reps'] ) ) );
+		echo '<tr data-find="' . esc_attr( $words ) . '"' . ( cic_expo_find_hit( $words, $q ) ? '' : ' hidden' ) . '><td><strong>' . esc_html( $org ) . '</strong>' . ( '' !== (string) $r['tbl'] ? ' <span class="description">Table ' . esc_html( $r['tbl'] ) . '</span>' : '' ) . ( '' !== $reps ? '<br><span class="description">' . esc_html( $reps ) . '</span>' : '' ) . '</td><td class="cic-checkin__act">';
+		$done = ! empty( $r['arrived'] );
+		cic_expo_form(
+			'arrived',
+			$e['id'],
+			[
+				'id' => $r['id'],
+				'on' => $done ? 0 : 1,
+				'q'  => $q,
+			]
+		);
+		if ( $done ) {
+			echo '<span class="cic-checkin__done">✓ · </span><button class="button">Undo<span class="screen-reader-text"> ' . esc_html( $org ) . '’s arrival</span></button>';
+		} else {
+			echo '<button class="button button-primary">Arrived<span class="screen-reader-text"> ' . esc_html( $org ) . '</span></button>';
+		}
+		echo '</form></td></tr>';
+	}
+	if ( ! $regs ) {
+		echo '<tr><td colspan="2">No confirmed Table Registrations.</td></tr>';
+	}
+	echo '</tbody></table>';
+	cic_expo_form( 'checkin_add', $e['id'], [ 'q' => $q ], '', 'expo-checkin-add' );
+	echo '<h3>Walk-ins</h3><p class="cic-checkin__find"><label for="expo-checkin-email">Their account’s email address</label><input type="email" id="expo-checkin-email" name="email" autocomplete="off"></p>';
+	echo '<p><button class="button button-primary">Add and check in</button></p>';
+	echo '<p class="description">They need an approved student, faculty or alumni account. They’re added as an Expo Attendee (the sign-up deadline doesn’t apply), emailed as if they had signed up, and checked in.</p></form>';
+	echo '</div>';
+}
+
+/**
+ * The Report section (R16), from the Expo's start: Expo Attendees signed up and checked in by group, tables arrived,
+ * interest in each published Program Item against how many of those who chose it checked in, the tables that didn't
+ * arrive, pitch counts, and the report CSV.
+ */
+function cic_expo_admin_report( array $e ): void {
+	$r   = cic_expo_report( $e['id'] );
+	$csv = wp_nonce_url(
+		add_query_arg(
+			[
+				'action' => 'cic_expo_report_csv',
+				'expo'   => $e['id'],
+			],
+			admin_url( 'admin-post.php' )
+		),
+		'cic_expo_report_csv'
+	);
+	echo '<h3 style="margin-top:24px" id="expo-report-h">Report</h3><div id="expo-report" style="max-width:860px">';
+	echo '<p class="description">Live during the day, and kept afterwards. Expo Attendees are shown as signed up / checked in.</p>';
+	echo '<ul id="expo-report-groups" style="display:flex;flex-wrap:wrap;gap:16px;margin:8px 0">';
+	foreach ( $r['groups'] as $k => $g ) {
+		echo '<li>' . esc_html( cic_expo_attend_group_label( $k ) . ' ' . $g['signed_up'] . ' / ' . $g['checked_in'] ) . '</li>';
+	}
+	echo '<li id="expo-report-tables">' . esc_html( $r['tables']['arrived'] . ' of ' . $r['tables']['confirmed'] . ( 1 === $r['tables']['confirmed'] ? ' table' : ' tables' ) . ' arrived' ) . '</li></ul>';
+	echo '<h4>Interest</h4><div style="overflow-x:auto"><table class="widefat striped" id="expo-report-items"><thead><tr><th>Program Item</th><th>Format</th><th>Chose</th><th>Of them checked in</th></tr></thead><tbody>';
+	foreach ( $r['items'] as $it ) {
+		echo '<tr><th scope="row">' . esc_html( $it['title'] ) . '</th><td>' . esc_html( cic_expo_format_label( $it['format'] ) ) . '</td><td>' . (int) $it['chose'] . '</td><td>' . (int) $it['chose_checked_in'] . '</td></tr>';
+	}
+	if ( ! $r['items'] ) {
+		echo '<tr><td colspan="4">No published Program Items.</td></tr>';
+	}
+	echo '</tbody></table></div>';
+	echo '<h4>Tables that didn’t arrive</h4><div id="expo-report-absent">';
+	if ( $r['not_arrived'] ) {
+		echo '<ul>';
+		foreach ( $r['not_arrived'] as $org ) {
+			echo '<li>' . esc_html( $org ) . '</li>';
+		}
+		echo '</ul>';
+	} else {
+		echo '<p>' . ( $r['tables']['confirmed'] ? 'Every confirmed table arrived.' : 'No confirmed tables.' ) . '</p>';
+	}
+	echo '</div><h4>Pitches</h4><ul id="expo-report-pitches" style="display:flex;flex-wrap:wrap;gap:16px;margin:8px 0">';
+	foreach ( $r['pitches'] as $k => $n ) {
+		echo '<li>' . esc_html( cic_expo_report_pitch_label( $k ) . ' ' . $n ) . '</li>';
+	}
+	echo '</ul><p><a class="button" id="expo-report-csv" href="' . esc_url( $csv ) . '">Download report CSV</a></p></div>';
+}
+
 /* ---------- CSV and the dashboard ---------- */
 
 /** Download CSV: one row for each of an Expo's Table Registrations. Every cell goes through cic_csv_safe(). */
@@ -1792,7 +1978,7 @@ function cic_expo_csv( int $expo_id ): void {
 	header( 'Content-Disposition: attachment; filename="illinois-design-expo-' . wp_date( 'Y-m-d', $e['start_ts'], $tz ) . '.csv"' );
 	$out = fopen( 'php://output', 'w' );
 	fwrite( $out, "\xEF\xBB\xBF" ); // so a spreadsheet reads it as UTF-8 (names with accents, curly quotes)
-	fputcsv( $out, [ 'Organization', 'Package', 'Price', 'Tables', 'Status', 'Payment', 'Table', 'Looking for', 'Disciplines', 'Website', 'Representatives', 'Registered by', 'Registered at' ] );
+	fputcsv( $out, [ 'Organization', 'Package', 'Price', 'Tables', 'Status', 'Payment', 'Table', 'Looking for', 'Disciplines', 'Website', 'Representatives', 'Registered by', 'Registered at', 'Arrived' ] );
 	foreach ( cic_expo_regs_of( $expo_id ) as $r ) {
 		$by = get_userdata( $r['created_by'] );
 		fputcsv(
@@ -1813,6 +1999,7 @@ function cic_expo_csv( int $expo_id ): void {
 					implode( '; ', array_map( fn( $x ) => $x['name'] . ' <' . $x['email'] . '>', $r['reps'] ) ),
 					$by ? $by->display_name : '',
 					wp_date( 'Y-m-d H:i', (int) strtotime( $r['created'] . ' UTC' ), $tz ),
+					empty( $r['arrived'] ) ? '' : wp_date( 'Y-m-d H:i', (int) strtotime( $r['arrived'] . ' UTC' ), $tz ),
 				]
 			)
 		);
@@ -1848,7 +2035,7 @@ function cic_expo_attend_csv( int $expo_id ): void {
 	header( 'Content-Disposition: attachment; filename="illinois-design-expo-attendees-' . wp_date( 'Y-m-d', $e['start_ts'], $tz ) . '.csv"' );
 	$out = fopen( 'php://output', 'w' );
 	fwrite( $out, "\xEF\xBB\xBF" ); // so a spreadsheet reads it as UTF-8
-	fputcsv( $out, [ 'Name', 'Email', 'Group', 'Source', 'Signed up at' ] );
+	fputcsv( $out, [ 'Name', 'Email', 'Group', 'Source', 'Signed up at', 'Checked in' ] );
 	foreach ( cic_expo_attendees_of( $expo_id ) as $r ) {
 		fputcsv(
 			$out,
@@ -1860,6 +2047,7 @@ function cic_expo_attend_csv( int $expo_id ): void {
 					cic_expo_attend_group_label( (string) $r['kind'] ),
 					cic_expo_attend_source_label( (string) $r['source'] ),
 					wp_date( 'Y-m-d H:i', (int) strtotime( $r['updated'] . ' UTC' ), $tz ),
+					empty( $r['checked_in'] ) ? '' : wp_date( 'Y-m-d H:i', (int) strtotime( $r['checked_in'] . ' UTC' ), $tz ),
 				]
 			)
 		);

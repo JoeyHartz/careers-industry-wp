@@ -1,11 +1,15 @@
 <?php
 /**
- * Illinois Design Expo, phase 4: the people taking part in an Expo (cic_expo_people()) and cancelling it (R2, R3). Check-in,
- * the report and the day-before reminder are filled in by later tasks.
+ * Illinois Design Expo, phase 4: the people taking part in an Expo (cic_expo_people()), cancelling it (R2, R3), check-in
+ * and tables arrived (R4) and the report (R16). The day-before reminder is filled in by a later task.
  *
  * Cancelling is final: under the Expo's lock it is marked cancelled (settings.cancelled_at) and who to tell is read; after
  * the lock its Review Event follows (cic_expo_review_follow() → the event_cancelled Session Change, ADR 0003) and each
  * person taking part gets one expo_cancelled through the mail queue.
+ *
+ * Check-in is open from 00:00 Chicago on the Expo's date until the Expo Survey is sent, for a published or past Expo. Each
+ * check-in or arrival is a conditional update under the Expo's lock, as cic_rev_checkin() is. The staff screens (the
+ * check-in screen and the Report section) are in admin.php.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -200,3 +204,248 @@ function cic_expo_do_cancel( int $expo_id ): array {
 	$msg = $after['title'] . ' is cancelled. ' . ( $n ? ( 1 === $n ? 'One person taking part is' : $n . ' people taking part are' ) . ' being emailed.' : ( 'draft' === $before['status'] ? 'It was a draft, so no one was emailed.' : 'No one was taking part, so no one was emailed.' ) );
 	return '' !== $warn ? [ 'warning', $msg . ' ' . $warn ] : [ true, $msg ];
 }
+
+/* ---------- Check-in (R4) ---------- */
+
+/** What staff are told when check-in isn't open. */
+const CIC_EXPO_CHECKIN_CLOSED = 'Check-in opens on the Expo’s day and closes when the Expo Survey is sent.';
+
+/**
+ * Is check-in open for this Expo now (R4)? Only for a published or past Expo (never a draft or a cancelled one), from 00:00
+ * Chicago on its date until the Expo Survey is sent (settings.survey_sent).
+ */
+function cic_expo_checkin_ok( array $e ): bool {
+	return in_array( $e['status'] ?? '', [ 'published', 'past' ], true )
+		&& cic_expo_checkin_open( time(), (int) $e['start_ts'], (int) ( $e['settings']['survey_sent'] ?? 0 ), cic_ev_tz() );
+}
+
+/** The refusal when check-in isn't open: 409 cic_expo_checkin_closed. */
+function cic_expo_checkin_closed(): WP_Error {
+	return new WP_Error( 'cic_expo_checkin_closed', CIC_EXPO_CHECKIN_CLOSED, [ 'status' => 409 ] );
+}
+
+/**
+ * Check an Expo Attendee in ($on) or undo it, under the Expo's lock, with a conditional update (as cic_rev_checkin()):
+ * only an attending row changes, and only when it isn't already that way. Refused (409 cic_expo_checkin_closed) unless
+ * check-in is open (cic_expo_checkin_ok()).
+ *
+ * @return bool|WP_Error Whether the row changed.
+ */
+function cic_expo_checkin( int $expo_id, int $uid, bool $on ) {
+	return cic_expo_locked(
+		$expo_id,
+		function () use ( $expo_id, $uid, $on ) {
+			$e = cic_expo_get( $expo_id );
+			if ( ! $e || ! cic_expo_checkin_ok( $e ) ) {
+				return cic_expo_checkin_closed();
+			}
+			global $wpdb;
+			$t = cic_expo_tables()['attendees'];
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+			if ( $on ) {
+				$n = $wpdb->query( $wpdb->prepare( "UPDATE $t SET checked_in = %s WHERE expo_id = %d AND user_id = %d AND status = 'attending' AND checked_in IS NULL", current_time( 'mysql', true ), $expo_id, $uid ) );
+			} else {
+				$n = $wpdb->query( $wpdb->prepare( "UPDATE $t SET checked_in = NULL WHERE expo_id = %d AND user_id = %d AND status = 'attending' AND checked_in IS NOT NULL", $expo_id, $uid ) );
+			}
+			// phpcs:enable
+			return (bool) $n;
+		}
+	);
+}
+
+/**
+ * Mark a confirmed Table Registration's table arrived ($on) or undo it, under its Expo's lock, with a conditional update.
+ * The same window as check-in (409 cic_expo_checkin_closed); any other registration status changes nothing.
+ *
+ * @return bool|WP_Error Whether the row changed.
+ */
+function cic_expo_arrived( int $reg_id, bool $on ) {
+	$reg = cic_expo_reg_get( $reg_id );
+	if ( ! $reg ) {
+		return new WP_Error( 'cic_expo_none', 'No such Table Registration.', [ 'status' => 404 ] );
+	}
+	return cic_expo_locked(
+		$reg['expo_id'],
+		function () use ( $reg, $reg_id, $on ) {
+			$e = cic_expo_get( $reg['expo_id'] );
+			if ( ! $e || ! cic_expo_checkin_ok( $e ) ) {
+				return cic_expo_checkin_closed();
+			}
+			global $wpdb;
+			$t = cic_expo_tables()['regs'];
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+			if ( $on ) {
+				$n = $wpdb->query( $wpdb->prepare( "UPDATE $t SET arrived = %s WHERE id = %d AND status = 'confirmed' AND arrived IS NULL", current_time( 'mysql', true ), $reg_id ) );
+			} else {
+				$n = $wpdb->query( $wpdb->prepare( "UPDATE $t SET arrived = NULL WHERE id = %d AND status = 'confirmed' AND arrived IS NOT NULL", $reg_id ) );
+			}
+			// phpcs:enable
+			return (bool) $n;
+		}
+	);
+}
+
+/**
+ * Add and check in: a walk-in is added through the staff add (cic_expo_do_attend_add(): the sign-up deadline doesn't
+ * apply, and they're emailed as if they had signed up), then checked in. Someone already attending is just checked in.
+ *
+ * @return array [ ok, message ] for cic_flash().
+ */
+function cic_expo_checkin_add( int $expo_id, string $email ): array {
+	$e = cic_expo_get( $expo_id );
+	if ( ! $e || ! cic_expo_checkin_ok( $e ) ) {
+		return [ false, CIC_EXPO_CHECKIN_CLOSED ];
+	}
+	$email = sanitize_email( trim( $email ) );
+	$u     = is_email( $email ) ? get_user_by( 'email', $email ) : false;
+	$att   = $u ? cic_expo_attendee( $expo_id, (int) $u->ID ) : null;
+	$added = false;
+	if ( ! $att || 'attending' !== $att['status'] ) {
+		$res = cic_expo_do_attend_add( $expo_id, $email );
+		if ( true !== $res[0] ) {
+			return $res;
+		}
+		$added = true;
+		$u     = get_user_by( 'email', $email );
+	}
+	$name = $u->display_name;
+	$ok   = cic_expo_checkin( $expo_id, (int) $u->ID, true );
+	if ( is_wp_error( $ok ) ) {
+		return [ false, ( $added ? 'Added ' . $name . ' as an Expo Attendee (they were emailed), but they couldn’t be checked in: ' : '' ) . $ok->get_error_message() ];
+	}
+	if ( $added ) {
+		return [ true, 'Added ' . $name . ' as an Expo Attendee and checked them in. They were emailed.' ];
+	}
+	return [ true, $ok ? $name . ' was already an Expo Attendee and is now checked in.' : $name . ' is already checked in.' ];
+}
+
+/* ---------- The report (R16) ---------- */
+
+/**
+ * An Expo's report, live from its start:
+ * - groups: student, faculty, alumni => { signed_up, checked_in } (attending Expo Attendees);
+ * - tables: { confirmed, arrived } (confirmed Table Registrations);
+ * - items: each published Program Item as { id, title, format, chose, chose_checked_in }, where chose counts its
+ *   `chosen` and `place` choices (not the waitlist) and chose_checked_in those of them who checked in;
+ * - not_arrived: the organization names of confirmed registrations whose table didn't arrive;
+ * - pitches: { submitted, changes, approved, declined, withdrawn } (a pitch the pitcher took back counts as withdrawn).
+ */
+function cic_expo_report( int $expo_id ): array {
+	global $wpdb;
+	$t      = cic_expo_tables();
+	$groups = [];
+	foreach ( [ 'student', 'faculty', 'alumni' ] as $k ) {
+		$groups[ $k ] = [
+			'signed_up'  => 0,
+			'checked_in' => 0,
+		];
+	}
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables
+	foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT kind, COUNT(*) AS n, SUM( checked_in IS NOT NULL ) AS c FROM {$t['attendees']} WHERE expo_id = %d AND status = 'attending' GROUP BY kind", $expo_id ), ARRAY_A ) as $r ) {
+		if ( isset( $groups[ $r['kind'] ] ) ) {
+			$groups[ $r['kind'] ] = [
+				'signed_up'  => (int) $r['n'],
+				'checked_in' => (int) $r['c'],
+			];
+		}
+	}
+	$chose = [];
+	foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT c.item_id, COUNT(*) AS n, SUM( a.checked_in IS NOT NULL ) AS ci FROM {$t['choices']} c LEFT JOIN {$t['attendees']} a ON a.expo_id = c.expo_id AND a.user_id = c.user_id AND a.status = 'attending' WHERE c.expo_id = %d AND c.status IN ( 'chosen', 'place' ) GROUP BY c.item_id", $expo_id ), ARRAY_A ) as $r ) {
+		$chose[ (int) $r['item_id'] ] = [ (int) $r['n'], (int) $r['ci'] ];
+	}
+	$regs    = (array) $wpdb->get_results( $wpdb->prepare( "SELECT org_id, arrived FROM {$t['regs']} WHERE expo_id = %d AND status = 'confirmed'", $expo_id ), ARRAY_A );
+	$pitches = (array) $wpdb->get_results( $wpdb->prepare( "SELECT status, note FROM {$t['pitches']} WHERE expo_id = %d", $expo_id ), ARRAY_A );
+	// phpcs:enable
+	$items = [];
+	foreach ( cic_expo_items( $expo_id, true ) as $it ) {
+		$items[] = [
+			'id'               => (int) $it['id'],
+			'title'            => (string) $it['title'],
+			'format'           => (string) $it['format'],
+			'chose'            => $chose[ (int) $it['id'] ][0] ?? 0,
+			'chose_checked_in' => $chose[ (int) $it['id'] ][1] ?? 0,
+		];
+	}
+	$absent = [];
+	foreach ( $regs as $r ) {
+		if ( empty( $r['arrived'] ) ) {
+			$absent[] = cic_expo_org_name( (int) $r['org_id'] );
+		}
+	}
+	natcasesort( $absent );
+	$p = array_fill_keys( [ 'submitted', 'changes', 'approved', 'declined', 'withdrawn' ], 0 );
+	foreach ( $pitches as $r ) {
+		$k = 'declined' === $r['status'] && CIC_EXPO_PITCH_WITHDRAWN === $r['note'] ? 'withdrawn' : (string) $r['status'];
+		if ( isset( $p[ $k ] ) ) {
+			++$p[ $k ];
+		}
+	}
+	return [
+		'groups'      => $groups,
+		'tables'      => [
+			'confirmed' => count( $regs ),
+			'arrived'   => count( $regs ) - count( $absent ),
+		],
+		'items'       => $items,
+		'not_arrived' => array_values( $absent ),
+		'pitches'     => $p,
+	];
+}
+
+/** A pitch count's name in the report. */
+function cic_expo_report_pitch_label( string $k ): string {
+	return 'withdrawn' === $k ? 'Withdrawn' : cic_expo_pitch_status_label( $k );
+}
+
+/**
+ * Download the report as a CSV (R16): Section, Label, Count, Checked in, with a BOM, every cell through cic_csv_safe().
+ * Sections: Attendees (by group), Tables (confirmed, and how many arrived), Interest (per Program Item), Not arrived
+ * (one organization a row) and Pitches.
+ */
+function cic_expo_report_csv( int $expo_id ): void {
+	$e = cic_expo_get( $expo_id );
+	if ( ! $e ) {
+		return;
+	}
+	$r    = cic_expo_report( $expo_id );
+	$rows = [];
+	foreach ( $r['groups'] as $k => $g ) {
+		$rows[] = [ 'Attendees', cic_expo_attend_group_label( $k ), $g['signed_up'], $g['checked_in'] ];
+	}
+	$rows[] = [ 'Tables', 'Confirmed', $r['tables']['confirmed'], $r['tables']['arrived'] ];
+	foreach ( $r['items'] as $it ) {
+		$rows[] = [ 'Interest', $it['title'], $it['chose'], $it['chose_checked_in'] ];
+	}
+	foreach ( $r['not_arrived'] as $org ) {
+		$rows[] = [ 'Not arrived', $org, '', '' ];
+	}
+	foreach ( $r['pitches'] as $k => $n ) {
+		$rows[] = [ 'Pitches', cic_expo_report_pitch_label( $k ), $n, '' ];
+	}
+	nocache_headers();
+	header( 'Content-Type: text/csv; charset=utf-8' );
+	header( 'Content-Disposition: attachment; filename="illinois-design-expo-report-' . wp_date( 'Y-m-d', $e['start_ts'], cic_ev_tz() ) . '.csv"' );
+	$out = fopen( 'php://output', 'w' );
+	fwrite( $out, "\xEF\xBB\xBF" ); // so a spreadsheet reads it as UTF-8
+	fputcsv( $out, [ 'Section', 'Label', 'Count', 'Checked in' ] );
+	foreach ( $rows as $row ) {
+		fputcsv( $out, array_map( 'cic_csv_safe', $row ) );
+	}
+	fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- php://output
+}
+
+add_action(
+	'admin_post_cic_expo_report_csv',
+	function () {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( 'Not allowed.', 'Careers &amp; Industry', [ 'response' => 403 ] );
+		}
+		check_admin_referer( 'cic_expo_report_csv' );
+		$id = absint( $_GET['expo'] ?? 0 );
+		if ( ! cic_expo_get( $id ) ) {
+			wp_die( 'No such Expo.', 'Careers &amp; Industry', [ 'response' => 404 ] );
+		}
+		cic_expo_report_csv( $id );
+		exit;
+	}
+);
