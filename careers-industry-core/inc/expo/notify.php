@@ -539,7 +539,11 @@ cic_email_def(
 		'Program Pitch approved',
 		'The person who made the pitch',
 		'Illinois Design Expo: your pitch is approved',
-		"# Your pitch is approved.\n\nHi {first}, we’d love to have {title} at {expo}. You and your co-presenters are down as its presenters. Staff will schedule it and write to you with its time and place.\n\n[See the Expo]({expo_url})"
+		"# Your pitch is approved.\n\nHi {first}, we’d love to have {title} at {expo}. You’re down as a presenter. {copresenters_line}Staff will schedule it and write to you with its time and place.\n\n[See the Expo]({expo_url})",
+		[
+			'vars'   => [ 'copresenters_line' => 'Who the co-presenters are, or nothing when there are none' ],
+			'sample' => [ 'copresenters_line' => 'Your co-presenters, Cora Presenter, are down as presenters too. ' ],
+		]
 	)
 );
 cic_email_def(
@@ -591,13 +595,14 @@ cic_email_def(
 /** The placeholders of a Program Pitch email. */
 function cic_expo_pitch_vars( array $p, array $expo, string $first ): array {
 	return [
-		'first'    => $first,
-		'title'    => $p['title'],
-		'format'   => cic_expo_format_label( $p['format'] ),
-		'length'   => (string) $p['length'],
-		'expo'     => trim( (string) $expo['title'] ),
-		'expo_url' => cic_expo_page_url(),
-		'note'     => '',
+		'first'             => $first,
+		'title'             => $p['title'],
+		'format'            => cic_expo_format_label( $p['format'] ),
+		'length'            => (string) $p['length'],
+		'copresenters_line' => $p['copresenters'] ? 'Your co-presenters, ' . implode( ', ', array_column( $p['copresenters'], 'name' ) ) . ', are down as presenters too. ' : '',
+		'expo'              => trim( (string) $expo['title'] ),
+		'expo_url'          => cic_expo_page_url(),
+		'note'              => '',
 	];
 }
 

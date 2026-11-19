@@ -483,7 +483,7 @@ test('a pitch is checked, then received: the pitcher gets a receipt and staff an
   expect(r.status).toBe(201);
   pitchId = r.body.pitch.id;
   expect(r.body.pitch).toMatchObject({ format: 'talk', title: PITCH, length: 45, status: 'submitted', note: '', copresenters: [{ name: 'Cora Presenter', email: 'cora@presenters-e2e.example' }] });
-  expect(Object.keys(r.body.pitch).sort()).toEqual(['audience', 'copresenters', 'descr', 'format', 'id', 'length', 'needs', 'note', 'status', 'title']);
+  expect(Object.keys(r.body.pitch).sort()).toEqual(['audience', 'copresenters', 'descr', 'format', 'id', 'length', 'needs', 'note', 'status', 'title', 'withdrawn']);
   const got = await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: we got your pitch' && x.to.includes('employer2@'));
   expect(got.message).toContain(PITCH);
   await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: a new pitch, ' + PITCH && !x.to.includes('employer2@'));
@@ -542,6 +542,7 @@ test('staff ask for changes, the pitcher resubmits, staff approve: a draft item 
   await expect(pitchRow(admin, PITCH)).toContainText('Approved');
   const approved = await mailBody(request, (x) => x.subject === 'Illinois Design Expo: your pitch is approved' && x.to.includes('employer2@'));
   expect(approved).not.toContain('wp-admin');
+  expect(approved).toContain('Your co-presenters, Cora Presenter, are down as presenters too.');
   expect((await program(request)).find((x) => x.title === PITCH)).toBeUndefined(); // a draft isn't public
 
   // the item: a draft Talk, with the pitcher and the co-presenter as presenters
@@ -554,7 +555,7 @@ test('staff ask for changes, the pitcher resubmits, staff approve: a draft item 
   await expect(people).toHaveCount(2);
   await expect(people.nth(0)).toContainText('Emma Ployer');
   await expect(people.nth(1)).toContainText('Cora Presenter');
-  // approving twice does nothing more
+  // an approved pitch can't be withdrawn or changed any more
   const done = await api(emma, 'POST', 'expo/pitches/' + pitchId + '/withdraw');
   expect(done.status).toBe(409);
 });
@@ -585,7 +586,11 @@ test('an owner can withdraw a pitch that is waiting', async () => {
   expect(r.status).toBe(201);
   const w = await api(alum, 'POST', 'expo/pitches/' + r.body.pitch.id + '/withdraw');
   expect(w.status).toBe(200);
-  expect(w.body.pitch).toMatchObject({ status: 'declined', note: '' });
+  expect(w.body.pitch).toMatchObject({ status: 'declined', note: '', withdrawn: true });
+  await admin.goto(EXPO_ADMIN + '&expo=' + PK.id);
+  await expect(pitchRow(admin, 'Changed my mind')).toContainText('Withdrawn by the pitcher');
+  await expect(pitchRow(admin, 'Changed my mind')).not.toContainText('Note:');
+  expect((await api(alum, 'GET', 'expo/pitches')).body.pitches.find((x) => x.title === 'Changed my mind').withdrawn).toBe(true);
 });
 
 test('after the Pitches close date, a pitch is closed; the date follows the form', async () => {
@@ -601,6 +606,8 @@ test('after the Pitches close date, a pitch is closed; the date follows the form
   expect(r.status).toBe(409);
   expect(r.body.code).toBe('cic_expo_closed');
   expect(r.body.message).toBe('Program Pitches are closed.');
+  const pub = (await api(emma, 'GET', 'expo')).body;
+  expect(chicago(pub.pitch_close).day).toBe(yesterday); // the public data carries the close date for the form
   const student = await signedIn(admin.context().browser(), 'student');
   expect((await api(student, 'GET', 'expo/me')).body.pitch).toBe('not_pitcher'); // not closed to people who may never pitch
   // a close date on or after the Expo is refused

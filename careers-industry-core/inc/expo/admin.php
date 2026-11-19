@@ -1296,7 +1296,7 @@ function cic_expo_admin_pitches( array $e ) {
 			echo '<span class="description">Needs: ' . esc_html( $p['needs'] ) . '</span>';
 		}
 		echo '</td><td>' . esc_html( $u ? $u->display_name : 'Someone' ) . ( '' !== $org ? '<br><span class="description">' . esc_html( $org ) . '</span>' : '' ) . '<br><span class="description">' . esc_html( wp_date( 'M j, Y g:i a', (int) strtotime( $p['created'] . ' UTC' ), $tz ) ) . '</span></td>';
-		echo '<td>' . (int) $p['length'] . ' min</td><td class="expo-pitch-status">' . esc_html( cic_expo_pitch_status_label( $p['status'] ) ) . ( '' !== trim( $p['note'] ) ? '<br><span class="description">Note: ' . esc_html( $p['note'] ) . '</span>' : '' ) . '</td><td>';
+		echo '<td>' . (int) $p['length'] . ' min</td><td class="expo-pitch-status">' . esc_html( cic_expo_pitch_status_label( $p['status'] ) ) . ( CIC_EXPO_PITCH_WITHDRAWN === $p['note'] ? ( 'declined' === $p['status'] ? '<br><span class="description">Withdrawn by the pitcher</span>' : '' ) : ( '' !== trim( $p['note'] ) ? '<br><span class="description">Note: ' . esc_html( $p['note'] ) . '</span>' : '' ) ) . '</td><td>';
 		if ( $item ) {
 			echo '<a class="button" href="' . esc_url( cic_expo_item_admin_url( $e['id'], $item['id'] ) ) . '">Open the Program Item<span class="screen-reader-text"> ' . esc_html( $item['title'] ) . '</span></a>';
 		}

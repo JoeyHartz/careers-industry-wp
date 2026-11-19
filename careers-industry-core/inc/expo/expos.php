@@ -293,6 +293,7 @@ function cic_expo_front(): ?array {
 		'status'       => $e['status'],
 		'reg_close'    => cic_expo_close_ts( $e ),
 		'signup_close' => cic_expo_signup_close_ts( $e ),
+		'pitch_close'  => cic_expo_pitch_close_ts( $e ),
 		'review'       => cic_expo_review_front( $e['id'] ), // the Expo's Review Event as { url, title } while it's listed, else null
 		'packages'     => $pkgs,
 		'exhibitors'   => $past ? [] : cic_expo_exhibitors( $e['id'] ),

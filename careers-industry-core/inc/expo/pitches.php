@@ -10,6 +10,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/** What a withdrawal leaves in the note field, so it reads as the pitcher's own act and never as a staff note. */
+const CIC_EXPO_PITCH_WITHDRAWN = '(withdrawn)';
+
 const CIC_EXPO_PITCH_STATUSES = [ 'submitted', 'changes', 'approved', 'declined' ];
 
 /** A Program Pitch's status as people read it. */
@@ -126,7 +129,8 @@ function cic_expo_pitch_front( array $p ): array {
 		'copresenters' => $p['copresenters'],
 		'needs'        => $p['needs'],
 		'status'       => $p['status'],
-		'note'         => in_array( $p['status'], [ 'changes', 'declined' ], true ) ? $p['note'] : '',
+		'note'         => in_array( $p['status'], [ 'changes', 'declined' ], true ) && CIC_EXPO_PITCH_WITHDRAWN !== $p['note'] ? $p['note'] : '',
+		'withdrawn'    => CIC_EXPO_PITCH_WITHDRAWN === $p['note'] && 'declined' === $p['status'], // the pitcher took it back
 	];
 }
 
@@ -156,7 +160,7 @@ function cic_expo_pitch_create( int $uid, array $in ) {
 	}
 	if ( 'alumni' === cic_expo_kind( $uid ) && 'attending' !== ( cic_expo_attendee( (int) $expo['id'], $uid )['status'] ?? '' ) ) {
 		$att = cic_expo_attend( (int) $expo['id'], $uid, 'signup' ); // takes the Expo's lock itself, so before ours
-		if ( is_wp_error( $att ) ) {
+		if ( is_wp_error( $att ) && 'cic_expo_already' !== $att->get_error_code() ) { // already attending (a second tab, say) is fine
 			return $att;
 		}
 	}
@@ -203,6 +207,8 @@ function cic_expo_pitch_create( int $uid, array $in ) {
 
 /**
  * Resubmit a pitch the staff asked changes to. Only its owner, and only in status changes; fields not sent keep what's stored.
+ * The pitcher must still be eligible (cic_expo_pitch_can), but the Pitches close date doesn't apply: when staff asked for
+ * changes, resubmitting after the deadline is allowed (until the Expo is over).
  *
  * @return array|WP_Error The pitch.
  */
@@ -210,6 +216,10 @@ function cic_expo_pitch_update( int $pid, int $uid, array $in ) {
 	$pitch = cic_expo_pitch_get( $pid );
 	if ( ! $pitch || $pitch['user_id'] !== $uid ) { // someone else's pitch is no pitch of theirs
 		return new WP_Error( 'cic_expo_none', 'No such pitch.', [ 'status' => 404 ] );
+	}
+	$can = cic_expo_pitch_can( $uid, (array) cic_expo_get( $pitch['expo_id'] ) );
+	if ( ! in_array( $can, [ '', 'closed' ], true ) ) { // 'closed' is the deadline (or an Expo that isn't open); the lock below checks the Expo's end
+		return cic_expo_pitch_refused( $can );
 	}
 	$in                 = array_intersect_key( $in, array_flip( [ 'format', 'title', 'descr', 'audience', 'length', 'copresenters', 'needs' ] ) ) + $pitch;
 	[ $clean, $errors ] = cic_expo_pitch_clean( $in );
@@ -342,8 +352,8 @@ function cic_expo_pitch_act( int $pid, string $action, bool $staff, string $note
 				'status'  => $next,
 				'updated' => current_time( 'mysql', true ),
 			];
-			if ( in_array( $action, [ 'decline', 'changes', 'withdraw' ], true ) ) { // a withdrawal clears the note
-				$set['note'] = $note;
+			if ( in_array( $action, [ 'decline', 'changes', 'withdraw' ], true ) ) {
+				$set['note'] = 'withdraw' === $action ? CIC_EXPO_PITCH_WITHDRAWN : $note;
 			}
 			if ( $item ) {
 				$set['item_id'] = $item;
