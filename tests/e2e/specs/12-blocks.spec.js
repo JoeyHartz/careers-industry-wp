@@ -88,3 +88,27 @@ test('the editor shows the page title field, unless the content has its own Titl
   await page.evaluate(() => wp.data.dispatch('core/block-editor').insertBlocks(wp.blocks.createBlock('core/post-title', { level: 1 })));
   await expect(title).toBeHidden();
 });
+
+test('a page with its own H1 heading gets no page heading from the theme; one without still does', async ({ page }) => {
+  const h = await admin(page);
+  const make = async (title, content) => (await (await page.request.post('/wp-json/wp/v2/pages', { headers: h, data: { title, status: 'publish', excerpt: 'An excerpt that must not show', content } })).json());
+  const cover = (level) => '<!-- wp:cover {"dimRatio":50,"className":"is-style-photo-hero"} --><div class="wp-block-cover is-style-photo-hero"><span aria-hidden="true" class="wp-block-cover__background has-background-dim"></span><div class="wp-block-cover__inner-container">'
+    + '<!-- wp:heading {"level":' + level + '} --><h' + level + ' class="wp-block-heading">Hero heading</h' + level + '><!-- /wp:heading -->'
+    + '</div></div><!-- /wp:cover --><!-- wp:paragraph --><p>More content.</p><!-- /wp:paragraph -->';
+  const own = await make('Own H1 ' + Date.now(), cover(1));
+  const none = await make('Only H2 ' + Date.now(), cover(2));
+  try {
+    // (the excerpt is still the page's search snippet in <head>; it just isn't drawn in the page)
+    const main = (html) => html.slice(html.indexOf('<main'), html.indexOf('</main>'));
+    const a = main(await (await page.request.get(own.link)).text());
+    expect(a).not.toContain('class="wrap phead"');
+    expect(a).not.toContain('An excerpt that must not show');
+    expect(a.match(/<h1[\s>]/g) || []).toHaveLength(1); // the page's own, and only it
+    expect(a).toContain('<h1 class="wp-block-heading">Hero heading</h1>');
+    const b = main(await (await page.request.get(none.link)).text());
+    expect(b).toContain('class="wrap phead"');
+    expect(b).toContain('An excerpt that must not show');
+  } finally {
+    for (const p of [own, none]) await page.request.delete('/wp-json/wp/v2/pages/' + p.id + '?force=true', { headers: h });
+  }
+});
