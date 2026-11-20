@@ -213,7 +213,7 @@ test('asking to be listed waits in the Review queue; approving lists it and emai
   const dash = await api(admin, 'GET', 'me/admin');
   expect(dash.body.queue).toEqual(expect.arrayContaining([expect.objectContaining({ type: 'Listing', name: 'Beta Co', detail: 'Bea Four' })]));
   await clearMail(request);
-  await row.locator('button[value=list_approve]').click();
+  await Promise.all([admin.waitForNavigation(), row.locator('button[value=list_approve]').click()]);
   await admin.goto(`/wp-admin/post.php?post=${id}&action=edit`);
   await expect(admin.locator('[name="cic_org_listed"]')).toBeChecked();
   await expect(admin.locator('#cic-org-request')).toHaveCount(0);
@@ -230,7 +230,7 @@ test('declining a listing request clears it and emails the Member the note', asy
   await admin.goto('/wp-admin/admin.php?page=cic-accounts');
   const row = admin.locator('tr', { hasText: 'Beta Co', has: admin.locator('button[value=list_decline]') });
   await row.locator('input[name=note]').fill('Not yet, sorry.');
-  await row.locator('button[value=list_decline]').click();
+  await Promise.all([admin.waitForNavigation(), row.locator('button[value=list_decline]').click()]);
   const m = await waitForMail(request, (x) => x.to.includes('employer4'));
   expect(m.message).toContain('Not yet, sorry.');
   const me = await api(page, 'GET', 'me');
@@ -262,6 +262,7 @@ test('asking to be removed unlists at once and tells staff', async ({ browser, r
   await page.click('[data-ax="org-unlist"]');
   await expect(page.locator('.ax-listing')).toContainText('Not listed');
   const m = await waitForMail(request, (x) => /Beta Co/.test(x.subject + x.message) && !x.to.includes('employer4'));
+  expect(m.to).toContain('admin@example.com'); // cic_notify_to('accounts') on the e2e site
   expect(m.message).toContain('Beta Co');
   const me = await api(page, 'GET', 'me');
   expect(me.body.org.details.listed).toBe(false);

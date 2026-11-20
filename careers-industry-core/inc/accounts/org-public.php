@@ -374,14 +374,17 @@ function cic_org_list_requests(): array {
 	return $out;
 }
 
-/** Remove the waiting requests a user made (they were erased, or their account was deleted). */
+/** Remove the waiting requests a user made (they were erased, or their account was deleted), whatever the organization's state. */
 function cic_org_list_req_drop( int $uid ): void {
+	global $wpdb;
 	if ( ! $uid ) {
 		return;
 	}
-	foreach ( cic_org_list_requests() as $oid => $r ) {
-		if ( $r['by'] === $uid ) {
-			delete_post_meta( $oid, 'cic_org_list_req' );
+	$rows = $wpdb->get_results( $wpdb->prepare( "SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s", 'cic_org_list_req' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	foreach ( (array) $rows as $r ) {
+		$req = maybe_unserialize( $r->meta_value );
+		if ( is_array( $req ) && (int) ( $req['by'] ?? 0 ) === $uid ) {
+			delete_post_meta( (int) $r->post_id, 'cic_org_list_req' );
 		}
 	}
 }
@@ -479,31 +482,44 @@ cic_email_def(
 
 /** A Member asks for the organization to be Listed. Returns true, or a WP_Error (409 when Listed or already waiting). */
 function cic_org_list_ask( int $oid, int $uid ) {
+	$lock = 'org_list_' . $oid;
+	if ( ! cic_lock( $lock, 5 ) ) {
+		return new WP_Error( 'cic_org_busy', 'Lots of requests right now. Please try again in a moment.', [ 'status' => 503 ] );
+	}
+	try {
+		$res = cic_org_list_ask_locked( $oid, $uid );
+	} finally {
+		cic_unlock( $lock );
+	}
+	if ( true === $res ) {
+		$u = get_userdata( $uid );
+		cic_log( 'org_list_asked', $oid, cic_ptitle( $oid ), $uid );
+		cic_email(
+			'org_listing_request',
+			cic_notify_to( 'accounts' ),
+			[
+				'org'        => cic_ptitle( $oid ),
+				'name'       => $u ? $u->display_name : '',
+				'review_url' => admin_url( 'admin.php?page=cic-accounts' ),
+			]
+		);
+	}
+	return $res;
+}
+/** The check and the write of cic_org_list_ask(), under its lock. */
+function cic_org_list_ask_locked( int $oid, int $uid ) {
 	if ( (int) get_post_meta( $oid, 'cic_org_listed', true ) ) {
 		return new WP_Error( 'cic_org_listed', 'Your organization is already listed.', [ 'status' => 409 ] );
 	}
-	// add_post_meta( unique ) refuses a second request even from a simultaneous call
-	$ok = add_post_meta(
+	if ( is_array( get_post_meta( $oid, 'cic_org_list_req', true ) ) ) {
+		return new WP_Error( 'cic_org_waiting', 'You’ve already asked. Industry Relations will get back to you.', [ 'status' => 409 ] );
+	}
+	update_post_meta(
 		$oid,
 		'cic_org_list_req',
 		[
 			'by' => $uid,
 			'at' => time(),
-		],
-		true
-	);
-	if ( ! $ok ) {
-		return new WP_Error( 'cic_org_waiting', 'You’ve already asked. Industry Relations will get back to you.', [ 'status' => 409 ] );
-	}
-	$u = get_userdata( $uid );
-	cic_log( 'org_list_asked', $oid, cic_ptitle( $oid ), $uid );
-	cic_email(
-		'org_listing_request',
-		cic_notify_to( 'accounts' ),
-		[
-			'org'        => cic_ptitle( $oid ),
-			'name'       => $u ? $u->display_name : '',
-			'review_url' => admin_url( 'admin.php?page=cic-accounts' ),
 		]
 	);
 	return true;
@@ -511,11 +527,19 @@ function cic_org_list_ask( int $oid, int $uid ) {
 
 /** A Member takes the organization off the page: unlisted at once, any waiting request removed, staff told. */
 function cic_org_unlist( int $oid, int $uid ) {
-	if ( ! (int) get_post_meta( $oid, 'cic_org_listed', true ) ) {
-		return new WP_Error( 'cic_org_not_listed', 'Your organization isn’t listed.', [ 'status' => 409 ] );
+	$lock = 'org_list_' . $oid;
+	if ( ! cic_lock( $lock, 5 ) ) {
+		return new WP_Error( 'cic_org_busy', 'Lots of requests right now. Please try again in a moment.', [ 'status' => 503 ] );
 	}
-	delete_post_meta( $oid, 'cic_org_listed' );
-	delete_post_meta( $oid, 'cic_org_list_req' );
+	try {
+		if ( ! (int) get_post_meta( $oid, 'cic_org_listed', true ) ) {
+			return new WP_Error( 'cic_org_not_listed', 'Your organization isn’t listed.', [ 'status' => 409 ] );
+		}
+		delete_post_meta( $oid, 'cic_org_listed' );
+		delete_post_meta( $oid, 'cic_org_list_req' );
+	} finally {
+		cic_unlock( $lock );
+	}
 	cic_bust_site_data();
 	$u = get_userdata( $uid );
 	cic_log( 'org_unlisted', $oid, cic_ptitle( $oid ), $uid );
@@ -533,13 +557,21 @@ function cic_org_unlist( int $oid, int $uid ) {
 
 /** Staff decide a waiting request to be listed. Approving lists the organization now. The requester is emailed. */
 function cic_org_list_decide( int $oid, bool $approve, string $note = '' ) {
-	$req = 'ci_org' === get_post_type( $oid ) ? get_post_meta( $oid, 'cic_org_list_req', true ) : null;
-	if ( ! is_array( $req ) || ! $req ) {
-		return new WP_Error( 'cic_acct', 'There’s no request waiting.' );
+	$lock = 'org_list_' . $oid;
+	if ( ! cic_lock( $lock, 5 ) ) {
+		return new WP_Error( 'cic_org_busy', 'Lots of requests right now. Please try again in a moment.', [ 'status' => 503 ] );
 	}
-	delete_post_meta( $oid, 'cic_org_list_req' );
-	if ( $approve && ! (int) get_post_meta( $oid, 'cic_org_listed', true ) ) {
-		update_post_meta( $oid, 'cic_org_listed', time() );
+	try {
+		$req = 'ci_org' === get_post_type( $oid ) ? get_post_meta( $oid, 'cic_org_list_req', true ) : null;
+		if ( ! is_array( $req ) || ! $req ) {
+			return new WP_Error( 'cic_acct', 'There’s no request waiting.' );
+		}
+		delete_post_meta( $oid, 'cic_org_list_req' );
+		if ( $approve && ! (int) get_post_meta( $oid, 'cic_org_listed', true ) ) {
+			update_post_meta( $oid, 'cic_org_listed', time() );
+		}
+	} finally {
+		cic_unlock( $lock );
 	}
 	cic_bust_site_data();
 	$org = cic_ptitle( $oid );
