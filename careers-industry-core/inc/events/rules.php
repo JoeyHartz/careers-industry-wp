@@ -134,3 +134,34 @@ function cic_event_path( string $type, string $slug, array $bases ): string {
 	$base = $bases[ $type ] ?? ( $bases[''] ?? '' );
 	return trim( $base . '/' . $slug, '/' );
 }
+
+/**
+ * The Details box's date and time inputs for stored facts (start, end, allday): date, end_date, from, to.
+ * An all-day Event ends at the midnight after its last day, so its last day is the one holding end - 1 second
+ * (a day is not always 86400 seconds). Empty strings where there is nothing to show.
+ */
+function cic_event_form_values( array $facts, DateTimeZone $tz ): array {
+	$out   = [
+		'date'     => '',
+		'end_date' => '',
+		'from'     => '',
+		'to'       => '',
+	];
+	$start = (int) ( $facts['start'] ?? 0 );
+	$end   = (int) ( $facts['end'] ?? 0 );
+	if ( ! $start ) {
+		return $out;
+	}
+	$fmt         = fn( int $ts, string $f ) => ( new DateTime( '@' . $ts ) )->setTimezone( $tz )->format( $f );
+	$allday      = ! empty( $facts['allday'] );
+	$out['date'] = $fmt( $start, 'Y-m-d' );
+	if ( $end ) {
+		$last            = $fmt( $allday ? $end - 1 : $end, 'Y-m-d' );
+		$out['end_date'] = $last !== $out['date'] ? $last : '';
+	}
+	if ( ! $allday ) {
+		$out['from'] = $fmt( $start, 'H:i' );
+		$out['to']   = $end ? $fmt( $end, 'H:i' ) : '';
+	}
+	return $out;
+}

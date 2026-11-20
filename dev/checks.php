@@ -1150,9 +1150,24 @@ check( 'event path', cic_event_path( 'workshops', 'a-2027-02-09', $bases ) === '
 /* Events: the record (Task 2). */
 check( 'uninstall removes Events', in_array( 'ci_event', $list( 'CIC_WIPE_POST_TYPES' ), true ) );
 lift( "$core/events/store.php", 'cic_event_key' );
+lift( "$core/events/rules.php", 'cic_event_form_values' );
 check( 'event key is 32 hex and stable', cic_event_key( 7 ) === md5( 'ci_event:7' ) );
 $su = (string) file_get_contents( "$core/accounts/signups.php" );
 check( 'sign-up settings come from the Event, not the old overrides', strpos( $su, 'cic_ev_over' ) === false && strpos( $su, 'cic_event_by_key' ) !== false );
+
+/* Events: stored facts back into the Details box (fix round 1). */
+$fv = fn( $d, $e, $ad ) => [ 'start' => $t( $d ), 'end' => $t( $e ), 'allday' => $ad ];
+$one = $fv( '2027-03-14 00:00', '2027-03-15 00:00', true ); // the spring-forward day is 23 hours long
+$run = $fv( '2027-03-03 00:00', '2027-04-12 00:00', true );
+$tmd = $fv( '2027-02-09 16:00', '2027-02-09 17:00', false );
+check( 'form values: all-day spring-forward day', cic_event_form_values( $one, $tz ) === [ 'date' => '2027-03-14', 'end_date' => '', 'from' => '', 'to' => '' ] );
+check( 'form values: all-day run', cic_event_form_values( $run, $tz )['end_date'] === '2027-04-11' );
+check( 'form values: timed', cic_event_form_values( $tmd, $tz ) === [ 'date' => '2027-02-09', 'end_date' => '', 'from' => '16:00', 'to' => '17:00' ] );
+check( 'form values: no date', cic_event_form_values( [ 'start' => 0, 'end' => 0, 'allday' => false ], $tz ) === [ 'date' => '', 'end_date' => '', 'from' => '', 'to' => '' ] );
+foreach ( [ 'spring-forward day' => $one, 'run' => $run, 'timed' => $tmd ] as $lbl => $fx ) {
+	$rt = cic_event_clean( cic_event_form_values( $fx, $tz ) + [ 'allday' => $fx['allday'] ? '1' : '' ], $tz );
+	check( "form values round-trip: $lbl", ! is_wp_error( $rt ) && $rt['start'] === $fx['start'] && $rt['end'] === $fx['end'] );
+}
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

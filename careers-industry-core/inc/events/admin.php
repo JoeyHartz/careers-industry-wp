@@ -12,19 +12,13 @@ add_action(
 );
 
 function cic_event_details_box( $post ) {
-	$f    = cic_event_facts( (int) $post->ID );
-	$tz   = cic_ev_tz();
-	$day  = fn( int $ts ) => $ts ? wp_date( 'Y-m-d', $ts, $tz ) : '';
-	$time = fn( int $ts ) => $ts ? wp_date( 'H:i', $ts, $tz ) : '';
-	$last = $f['end'] ? ( $f['allday'] ? $f['end'] - DAY_IN_SECONDS : $f['end'] ) : 0; // an all-day Event ends at the midnight after its last day
-	$from = $f['allday'] ? '' : $time( $f['start'] );
-	$to   = $f['allday'] ? '' : $time( $f['end'] );
-	$sd   = $day( $f['start'] );
-	$ed   = $day( $last );
+	$f  = cic_event_facts( (int) $post->ID );
+	$tz = cic_ev_tz();
+	$v  = cic_event_form_values( $f, $tz );
 	wp_nonce_field( 'cic_event_details', 'cic_event_nonce' );
 	echo '<table class="form-table" role="presentation"><tbody>';
-	echo '<tr><th scope="row"><label for="cic-ev-date">Date</label></th><td><input type="date" id="cic-ev-date" name="cic_ev[date]" value="' . esc_attr( $sd ) . '"> <label for="cic-ev-end-date">End date</label> <input type="date" id="cic-ev-end-date" name="cic_ev[end_date]" value="' . esc_attr( $ed !== $sd ? $ed : '' ) . '"> <span class="description">Optional, for an Event that runs more than one day.</span></td></tr>';
-	echo '<tr><th scope="row"><label for="cic-ev-from">From</label></th><td><input type="time" id="cic-ev-from" name="cic_ev[from]" value="' . esc_attr( $from ) . '"> <label for="cic-ev-to">To</label> <input type="time" id="cic-ev-to" name="cic_ev[to]" value="' . esc_attr( $to ) . '"> <span class="description">Chicago time</span><br><label><input type="checkbox" name="cic_ev[allday]" value="1"' . checked( $f['allday'], true, false ) . '> All day</label></td></tr>';
+	echo '<tr><th scope="row"><label for="cic-ev-date">Date</label></th><td><input type="date" id="cic-ev-date" name="cic_ev[date]" value="' . esc_attr( $v['date'] ) . '"> <label for="cic-ev-end-date">End date</label> <input type="date" id="cic-ev-end-date" name="cic_ev[end_date]" value="' . esc_attr( $v['end_date'] ) . '"> <span class="description">Optional, for an Event that runs more than one day.</span></td></tr>';
+	echo '<tr><th scope="row"><label for="cic-ev-from">From</label></th><td><input type="time" id="cic-ev-from" name="cic_ev[from]" value="' . esc_attr( $v['from'] ) . '"> <label for="cic-ev-to">To</label> <input type="time" id="cic-ev-to" name="cic_ev[to]" value="' . esc_attr( $v['to'] ) . '"> <span class="description">Chicago time</span><br><label><input type="checkbox" name="cic_ev[allday]" value="1"' . checked( $f['allday'], true, false ) . '> All day</label></td></tr>';
 	echo '<tr><th scope="row"><label for="cic-ev-loc">Place</label></th><td><input type="text" id="cic-ev-loc" name="cic_ev[loc]" class="regular-text" maxlength="200" value="' . esc_attr( $f['loc'] ) . '"></td></tr>';
 	echo '<tr><th scope="row"><label for="cic-ev-desc">Description</label></th><td><textarea id="cic-ev-desc" name="cic_ev[desc]" rows="6" class="large-text" maxlength="5000">' . esc_textarea( $f['desc'] ) . '</textarea><p class="description">Plain text. A blank line starts a new paragraph.</p></td></tr>';
 	echo '<tr><th scope="row"><label for="cic-ev-type">Event Type</label></th><td><select id="cic-ev-type" name="cic_ev[type]"><option value="">None</option>';
