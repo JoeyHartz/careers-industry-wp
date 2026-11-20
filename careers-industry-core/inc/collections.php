@@ -1,6 +1,6 @@
 <?php
 /**
- * Content collections: Student Portfolios, Employers, Community Partners, Alumni, Roles, Industries
+ * Content collections: Student Portfolios, Roles, Industries (Partner Organizations are in accounts/orgs.php)
  * (+ private Advising Requests, see advising.php). Each has a simple edit form (no block editor).
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -47,94 +47,6 @@ function cic_fields() {
 				'help'  => 'Use Featured image for the cover. ' . $majors_note . ' Publish only once the student has agreed by email.',
 			],
 		],
-		'ci_employer'  => [
-			'website'    => [
-				'label' => 'Website',
-				'type'  => 'url',
-			],
-			'location'   => [
-				'label' => 'Location',
-				'type'  => 'text',
-			],
-			'level'      => [
-				'label'   => 'Partnership level',
-				'type'    => 'select',
-				'options' => [ '', 'Supporter', 'Studio Partner', 'Program Partner' ],
-			],
-			'engaged'    => [
-				'label'   => 'Ways engaged',
-				'type'    => 'checks',
-				'options' => [ 'Hiring', 'Sponsored studio', 'Career fair', 'Illinois Design Expo', 'Portfolio reviews' ],
-			],
-			'industries' => [
-				'label'     => 'Industries',
-				'type'      => 'relation',
-				'post_type' => 'ci_industry',
-			],
-			'marquee'    => [
-				'label'   => 'Show in the "Students and alumni have joined" strip',
-				'type'    => 'bool',
-				'default' => 1,
-			],
-			'_note'      => [
-				'label' => 'Logo',
-				'type'  => 'note',
-				'help'  => 'Use Featured image for the logo. Majors hired: the Major box on the right.',
-			],
-		],
-		'ci_community' => [
-			'focus'     => [
-				'label' => 'Focus area',
-				'type'  => 'text',
-				'help'  => 'e.g. Food access, Libraries, Public health',
-			],
-			'location'  => [
-				'label' => 'Location',
-				'type'  => 'text',
-			],
-			'website'   => [
-				'label' => 'Website',
-				'type'  => 'url',
-			],
-			'summary'   => [
-				'label' => 'Project or engagement summary',
-				'type'  => 'textarea',
-			],
-			'semesters' => [
-				'label' => 'Semester(s) active',
-				'type'  => 'text',
-				'help'  => 'e.g. Fall 2026, Spring 2027',
-			],
-			'_note'     => [
-				'label' => 'Logo',
-				'type'  => 'note',
-				'help'  => 'Use Featured image for the logo.',
-			],
-		],
-		'ci_alumni'    => [
-			'grad_year' => [
-				'label' => 'Graduation year',
-				'type'  => 'number',
-			],
-			'job_title' => [
-				'label' => 'Current title',
-				'type'  => 'text',
-			],
-			'company'   => [
-				'label' => 'Company',
-				'type'  => 'text',
-			],
-			'ways'      => [
-				'label'   => 'Ways involved',
-				'type'    => 'checks',
-				'options' => [ 'Mentoring', 'Portfolio reviews', 'Speaking', 'Hiring' ],
-			],
-			'_note'     => [
-				'label' => 'Photo',
-				'type'  => 'note',
-				'help'  => 'Use Featured image for the photo. ' . $majors_note . ' Publish only once the person has agreed by email.',
-			],
-		],
 		'ci_role'      => [
 			'area_id'    => [
 				'label' => 'Area for Industrial Design',
@@ -170,7 +82,7 @@ function cic_fields() {
 			'_note' => [
 				'label' => 'Major',
 				'type'  => 'note',
-				'help'  => 'Set the Major box on the right. Example employers are the Employers that list this industry.',
+				'help'  => 'Majors: the Major box on the right.',
 			],
 		],
 	];
@@ -190,9 +102,6 @@ function cic_register_collections() {
 	];
 	$types  = [
 		'ci_portfolio' => [ 'Student Portfolios', 'Student Portfolio', 'Student name' ],
-		'ci_employer'  => [ 'Employers', 'Employer', 'Company name' ],
-		'ci_community' => [ 'Community Partners', 'Community Partner', 'Organization name' ],
-		'ci_alumni'    => [ 'Alumni', 'Alumni Profile', 'Name' ],
 		'ci_role'      => [ 'Roles', 'Role', 'Role title' ],
 		'ci_industry'  => [ 'Industries', 'Industry', 'Industry name' ],
 	];
@@ -221,7 +130,7 @@ function cic_register_collections() {
 
 	register_taxonomy(
 		'ci_major',
-		[ 'ci_portfolio', 'ci_employer', 'ci_alumni', 'ci_role', 'ci_industry' ],
+		[ 'ci_portfolio', 'ci_role', 'ci_industry' ],
 		[
 			'labels'            => [
 				'name'          => 'Majors',
@@ -492,7 +401,7 @@ add_action(
 ); // a deleted major comes back on the next request
 
 /* Admin list columns: show the key fields at a glance. */
-foreach ( [ 'ci_portfolio', 'ci_employer', 'ci_alumni', 'ci_role', 'ci_industry', 'ci_community' ] as $pt ) {
+foreach ( [ 'ci_portfolio', 'ci_role', 'ci_industry' ] as $pt ) {
 	add_filter(
 		"manage_{$pt}_posts_columns",
 		function ( $c ) use ( $pt ) {
@@ -501,23 +410,11 @@ foreach ( [ 'ci_portfolio', 'ci_employer', 'ci_alumni', 'ci_role', 'ci_industry'
 					'ci_grad_year' => 'Year',
 					'ci_format'    => 'Format',
 				],
-				'ci_employer'  => [
-					'ci_level'    => 'Level',
-					'ci_location' => 'Location',
-				],
-				'ci_alumni'    => [
-					'ci_job_title' => 'Title',
-					'ci_company'   => 'Company',
-				],
 				'ci_role'      => [
 					'ci_area_id' => 'ID area',
 					'ci_area_gd' => 'GD area',
 				],
 				'ci_industry'  => [ 'ci_blurb' => 'Description' ],
-				'ci_community' => [
-					'ci_focus'     => 'Focus',
-					'ci_semesters' => 'Active',
-				],
 			][ $pt ];
 			$out   = [];
 			foreach ( $c as $k => $v ) {

@@ -1527,6 +1527,175 @@ add_action(
 				},
 			]
 		);
+		// The old Employers, Community Partners and Alumni entries, as raw posts (their post types aren't registered any
+		// more): legacy-seed clears what an earlier seed and move left, then adds an Employers "acme labs" (website
+		// www.acme.test, which joins Acme Labs' domains), an Employers "Wilson Sporting Goods", a Community "Food Bank"
+		// (draft) and two Alumni. legacy-clean removes them, the organizations a move made from them, and restores
+		// Acme Labs' domains.
+		$legacy_names = [ 'acme labs', 'Wilson Sporting Goods', 'Food Bank' ];
+		$legacy_clean = function () use ( $legacy_names ) {
+			foreach ( [ 'ci_employer', 'ci_community', 'ci_alumni' ] as $pt ) {
+				foreach ( get_posts(
+					[
+						'post_type'   => $pt,
+						'post_status' => [ 'publish', 'draft', 'pending', 'private' ],
+						'numberposts' => -1,
+						'fields'      => 'ids',
+					]
+				) as $id ) {
+					wp_delete_object_term_relationships( $id, 'ci_major' );
+					wp_delete_post( $id, true );
+				}
+			}
+			$mark = (int) get_option( 'ci_e2e_legacy_mark', 0 );
+			if ( $mark ) {
+				foreach ( get_posts(
+					[
+						'post_type'   => 'ci_org',
+						'post_status' => 'any',
+						'numberposts' => -1,
+					]
+				) as $o ) {
+					if ( $o->ID > $mark && in_array( $o->post_title, $legacy_names, true ) ) {
+						wp_delete_post( $o->ID, true );
+					}
+				}
+			}
+			$acme = get_page_by_title( 'Acme Labs', OBJECT, 'ci_org' ); // phpcs:ignore WordPress.WP.DeprecatedFunctions
+			$was  = get_option( 'ci_e2e_legacy_acme_domains', null );
+			if ( $acme && is_array( $was ) ) {
+				update_post_meta( $acme->ID, 'cic_domains', $was );
+			}
+			foreach ( [ 'ci_e2e_legacy_mark', 'ci_e2e_legacy_acme_domains', 'cic_orgs_moved' ] as $k ) {
+				delete_option( $k );
+			}
+			cic_bust_site_data();
+		};
+		register_rest_route(
+			'ci-e2e/v1',
+			'/legacy-seed',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () use ( $legacy_clean ) {
+					global $wpdb;
+					$legacy_clean();
+					update_option( 'ci_e2e_legacy_mark', (int) $wpdb->get_var( "SELECT MAX(ID) FROM {$wpdb->posts}" ), false ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$acme = get_page_by_title( 'Acme Labs', OBJECT, 'ci_org' ); // phpcs:ignore WordPress.WP.DeprecatedFunctions
+					if ( ! $acme ) {
+						return new WP_Error( 'e2e_no_org', 'No Acme Labs.', [ 'status' => 404 ] );
+					}
+					$doms = array_values( (array) ( get_post_meta( $acme->ID, 'cic_domains', true ) ?: [] ) );
+					update_option( 'ci_e2e_legacy_acme_domains', $doms, false );
+					update_post_meta( $acme->ID, 'cic_domains', array_values( array_unique( array_merge( $doms, [ 'acme.test' ] ) ) ) );
+					$add = function ( $type, $title, $status, $meta, $majors = [] ) {
+						$id = (int) wp_insert_post(
+							[
+								'post_type'   => $type,
+								'post_title'  => $title,
+								'post_status' => $status,
+							]
+						);
+						foreach ( $meta as $k => $v ) {
+							update_post_meta( $id, 'ci_' . $k, $v );
+						}
+						if ( $majors ) {
+							wp_set_object_terms( $id, $majors, 'ci_major' );
+						}
+						return $id;
+					};
+					return new WP_REST_Response(
+						[
+							'acme'   => $add(
+								'ci_employer',
+								'acme labs',
+								'publish',
+								[
+									'website'  => 'https://www.acme.test',
+									'location' => 'Champaign, IL',
+									'level'    => 'Studio Partner',
+									'marquee'  => 1,
+									'engaged'  => [ 'Hiring', 'Sponsored studio' ],
+								],
+								[ 'id' ]
+							),
+							'wilson' => $add( 'ci_employer', 'Wilson Sporting Goods', 'publish', [ 'location' => 'Chicago, IL' ] ),
+							'food'   => $add(
+								'ci_community',
+								'Food Bank',
+								'draft',
+								[
+									'focus'    => 'Food access',
+									'location' => 'Urbana, IL',
+									'summary'  => 'Students designed a pantry guide.',
+								]
+							),
+							'alum1'  => $add(
+								'ci_alumni',
+								'Pat Legacy',
+								'publish',
+								[
+									'grad_year' => 2019,
+									'job_title' => 'Senior Industrial Designer',
+									'company'   => 'MillerKnoll',
+									'ways'      => [ 'Mentoring', 'Portfolio reviews' ],
+								],
+								[ 'id' ]
+							),
+							'alum2'  => $add(
+								'ci_alumni',
+								'Dana Legacy',
+								'draft',
+								[
+									'grad_year' => 2021,
+									'job_title' => 'Brand Designer',
+									'company'   => '=HYPERLINK("http://x.test")',
+									'ways'      => [ 'Speaking' ],
+								],
+								[ 'gd' ]
+							),
+						]
+					);
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/legacy-clean',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () use ( $legacy_clean ) {
+					$legacy_clean();
+					return new WP_REST_Response( [ 'ok' => true ] );
+				},
+			]
+		);
+		// The ids of every organization named ?name= exactly, in any status.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/org-find',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => fn( WP_REST_Request $r ) => new WP_REST_Response(
+					[
+						'ids' => array_map(
+							'intval',
+							get_posts(
+								[
+									'post_type'   => 'ci_org',
+									'post_status' => 'any',
+									'numberposts' => -1,
+									'fields'      => 'ids',
+									'title'       => (string) $r['name'],
+								]
+							)
+						),
+					]
+				),
+			]
+		);
 		// A dated activity row for the organization named ?name=: ?what=job|expo|reviewer, ?days_ago=N. The reviewer is
 		// one of its approved Members. org-reset removes what this made.
 		register_rest_route(

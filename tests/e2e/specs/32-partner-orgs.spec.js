@@ -54,6 +54,7 @@ async function activity(request, name, what, days) {
 }
 
 test.afterAll(async ({ request }) => {
+  expect((await request.post(R + 'legacy-clean')).ok()).toBeTruthy(); // the orgs the move made, Acme Labs' domains
   for (const n of ORGS) await reset(request, n);
 });
 
@@ -385,4 +386,132 @@ test('a draft organization that is Listed and In the Strip does not go public', 
     await request.post(R + 'org-status', { params: { name: 'Beta Co', status: 'publish' } });
     await reset(request, 'Beta Co');
   }
+});
+
+/* ---------- Moving the old Employers, Community Partners and Alumni lists, once ---------- */
+const MOVE = '/wp-admin/admin.php?page=cic-accounts&tab=orgs&move=1';
+/** Old entries as raw posts (an Employers "acme labs" and "Wilson Sporting Goods", a Community "Food Bank", two alumni). */
+async function legacySeed(request) {
+  const r = await request.post(R + 'legacy-seed');
+  expect(r.ok(), await r.text()).toBeTruthy();
+  return r.json();
+}
+async function orgIds(request, name) {
+  return (await (await request.get(R + 'org-find', { params: { name } })).json()).ids;
+}
+async function latest(request, type) {
+  return (await (await request.get(R + 'latest/' + type)).json()).id;
+}
+const moveButton = (page) => page.getByRole('button', { name: 'Move', exact: true });
+
+test('the move proposes matches, staff correct one, and every entry lands once', async ({ browser, request }) => {
+  const acme = await reset(request, 'Acme Labs');
+  const beta = await reset(request, 'Beta Co');
+  const admin = await signedIn(browser, 'admin');
+  // Acme Labs has a website of its own, which the entry's must not replace
+  await admin.goto(`/wp-admin/post.php?post=${acme}&action=edit`);
+  await admin.fill('[name="cic_pub[site]"]', 'https://acme-labs.example');
+  await Promise.all([admin.waitForNavigation(), admin.click('#publish, #save-post')]);
+  const ids = await legacySeed(request);
+
+  await admin.goto('/wp-admin/admin.php?page=cic-accounts&tab=orgs');
+  await expect(admin.locator('.notice', { hasText: 'old Employers' }).locator(`a[href*="move=1"]`)).toBeVisible();
+  await admin.goto(MOVE);
+  await expect(admin.locator(`select[name="to[${ids.acme}]"]`)).toHaveValue(String(acme));
+  await expect(admin.locator(`select[name="to[${ids.food}]"]`)).toHaveValue('new');
+  await expect(admin.locator(`select[name="to[${ids.food}]"] option`, { hasText: 'Beta Co' })).toHaveCount(0); // employers aren't offered for a community entry
+  await admin.selectOption(`select[name="to[${ids.wilson}]"]`, String(beta));
+  await expect(admin.locator('#cic-move-form')).toContainText('2 alumni entries');
+  await admin.check('[name="alumni_ok"]');
+  await Promise.all([admin.waitForNavigation(), moveButton(admin).click()]);
+  await expect(admin.locator('.notice-success')).toContainText('Moved 3 organizations; removed 2 alumni entries.');
+
+  await admin.goto(`/wp-admin/post.php?post=${acme}&action=edit`);
+  await expect(admin.locator('[name="cic_org_level"]')).toHaveValue('Studio Partner');
+  await expect(admin.locator('[name="cic_org_listed"]')).toBeChecked();
+  await expect(admin.locator('[name="cic_org_strip"]')).toBeChecked();
+  await expect(admin.locator('[name="cic_org_ticks[]"][value="studio"]')).toBeChecked();
+  await expect(admin.locator('[name="cic_pub[site]"]')).toHaveValue('https://acme-labs.example');
+  await expect(admin.locator('[name="cic_pub[loc]"]')).toHaveValue('Champaign, IL'); // empty before: filled from the entry
+  await admin.goto(`/wp-admin/post.php?post=${beta}&action=edit`);
+  await expect(admin.locator('[name="cic_org_listed"]')).toBeChecked();
+  const food = await orgIds(request, 'Food Bank');
+  expect(food).toHaveLength(1);
+  await admin.goto(`/wp-admin/post.php?post=${food[0]}&action=edit`);
+  await expect(admin.locator('[name="cic_org_listed"]')).not.toBeChecked();
+  await expect(admin.locator('[name="cic_pub[focus]"]')).toHaveValue('Food access');
+  expect(await latest(request, 'ci_alumni')).toBe(0);
+  expect(await latest(request, 'ci_employer')).toBe(0);
+  expect(await latest(request, 'ci_community')).toBe(0);
+  // done: no more notice, and the screen says so
+  await admin.goto('/wp-admin/admin.php?page=cic-accounts&tab=orgs');
+  await expect(admin.locator('.notice', { hasText: 'old Employers' })).toHaveCount(0);
+  await admin.goto(MOVE);
+  await expect(moveButton(admin)).toHaveCount(0);
+});
+
+test('moving twice does nothing the second time', async ({ browser, request }) => {
+  await legacySeed(request);
+  expect(await orgIds(request, 'Food Bank')).toHaveLength(0);
+  const admin = await signedIn(browser, 'admin');
+  await admin.goto(MOVE);
+  await admin.check('[name="alumni_ok"]');
+  const form = await admin.locator('#cic-move-form').evaluate((f) => Object.fromEntries(new FormData(f)));
+  const post = () => admin.request.post(MOVE, { form, maxRedirects: 0 });
+  const rs = await Promise.all([post(), post()]);
+  expect(rs.map((r) => r.status())).toEqual([302, 302]);
+  expect(await orgIds(request, 'Food Bank')).toHaveLength(1);
+  expect(await latest(request, 'ci_community')).toBe(0);
+});
+
+test('the Move button needs the alumni box when alumni entries exist', async ({ browser, request }) => {
+  await legacySeed(request);
+  const admin = await signedIn(browser, 'admin');
+  await admin.goto(MOVE);
+  await expect(admin.locator('[name="alumni_ok"]')).toHaveAttribute('required', '');
+  // sent without it all the same: refused, nothing moved
+  await admin.locator('[name="alumni_ok"]').evaluate((e) => e.removeAttribute('required'));
+  await Promise.all([admin.waitForNavigation(), moveButton(admin).click()]);
+  await expect(admin.locator('.notice-error')).toContainText('downloaded the alumni list');
+  expect(await latest(request, 'ci_alumni')).toBeGreaterThan(0);
+  expect(await latest(request, 'ci_employer')).toBeGreaterThan(0);
+  expect(await orgIds(request, 'Food Bank')).toHaveLength(0);
+  await expect(moveButton(admin)).toHaveCount(1);
+});
+
+test('the alumni CSV has its header and both entries', async ({ browser, request }) => {
+  await legacySeed(request);
+  const admin = await signedIn(browser, 'admin');
+  await admin.goto(MOVE);
+  const href = await admin.getByRole('link', { name: 'Download the alumni list (CSV)' }).getAttribute('href');
+  const r = await admin.request.get(href);
+  expect(r.status()).toBe(200);
+  expect(r.headers()['content-type']).toContain('text/csv');
+  const lines = (await r.text()).trim().split(/\r?\n/);
+  expect(lines[0].replace(/"/g, '')).toBe('Name,Program,Class year,Title,Company,Ways involved,Status');
+  expect(lines).toHaveLength(3);
+  const pat = lines.find((l) => l.includes('Pat Legacy'));
+  expect(pat).toContain('Industrial Design');
+  expect(pat).toContain('2019');
+  expect(pat).toContain('Mentoring, Portfolio reviews');
+  expect(pat).toMatch(/Published$/);
+  const dana = lines.find((l) => l.includes('Dana Legacy'));
+  expect(dana).toContain(`'=HYPERLINK`); // a formula is defused
+  expect(dana).toMatch(/Draft$/);
+  // the link needs its nonce, and an Administrator
+  expect((await admin.request.get(href.replace(/_wpnonce=[^&]+/, '_wpnonce=bad'))).status()).toBe(403);
+  const ed = await signedIn(browser, 'editor');
+  expect((await ed.request.get(href)).headers()['content-type'] || '').not.toContain('text/csv');
+});
+
+test('Site Content no longer lists Employers, Community Partners or Alumni', async ({ browser }) => {
+  const admin = await signedIn(browser, 'admin');
+  await admin.goto('/wp-admin/admin.php?page=cic-content');
+  const table = admin.locator('#wpbody-content table.widefat');
+  await expect(table).toContainText('Student Portfolios');
+  for (const t of ['Employers', 'Community Partners', 'Alumni']) await expect(table).not.toContainText(t);
+  await expect(table.getByRole('link', { name: 'Partner organizations' })).toHaveAttribute('href', /page=cic-accounts&tab=orgs/);
+  await expect(table).toContainText('Logos and details are managed in Organizations');
+  for (const pt of ['ci_employer', 'ci_community', 'ci_alumni']) await expect(admin.locator(`#adminmenu a[href*="post_type=${pt}"]`)).toHaveCount(0);
+  await expect(admin.locator('#wpbody-content .description').first()).not.toContainText(/partner logos|alumni cards/i);
 });

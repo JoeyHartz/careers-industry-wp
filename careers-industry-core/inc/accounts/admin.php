@@ -256,6 +256,15 @@ function cic_accounts_actions() {
 		$org = sanitize_key( wp_unslash( $_POST['org'] ?? '' ) ) === 'new' ? 'new' : absint( $_POST['org'] ?? 0 );
 		$res = cic_emp_decide( absint( $_POST['user'] ?? 0 ), $do === 'emp_approve', $org, $note );
 		$msg = is_wp_error( $res ) ? $res->get_error_message() : ( $do === 'emp_approve' ? 'Approved as an Employer Partner. They’ve been emailed.' : 'Declined. They’ve been emailed.' );
+	} elseif ( $do === 'orgs_move' ) {
+		[ $ok, $text ] = cic_org_move_run( array_map( 'sanitize_key', (array) wp_unslash( $_POST['to'] ?? [] ) ), ! empty( $_POST['alumni_ok'] ) );
+		cic_flash( $ok, $text );
+		$back = [ 'tab' => 'orgs' ];
+		if ( ! $ok ) {
+			$back['move'] = 1; // back to the move screen to fix it
+		}
+		wp_safe_redirect( cic_acct_url( $back ) );
+		exit;
 	} elseif ( $do === 'list_approve' || $do === 'list_decline' ) {
 		$res = cic_org_list_decide( absint( $_POST['org'] ?? 0 ), 'list_approve' === $do, $note );
 		$msg = is_wp_error( $res ) ? $res->get_error_message() : ( 'list_approve' === $do ? 'Listed. They’ve been emailed.' : 'Declined. They’ve been emailed.' );
@@ -869,6 +878,13 @@ function cic_accounts_settings() {
 
 /* ---------- Organizations, jobs and proposals, invitations ---------- */
 function cic_accounts_orgs() {
+	if ( ! empty( $_GET['move'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which screen to show
+		cic_org_move_page();
+		return;
+	}
+	if ( ! get_option( 'cic_orgs_moved' ) && cic_org_legacy_left() ) {
+		echo '<div class="notice notice-warning inline"><p>The old Employers, Community Partners and Alumni lists still have entries. <a href="' . esc_url( admin_url( 'admin.php?page=cic-accounts&tab=orgs&move=1' ) ) . '">Move them to Organizations</a> to keep their details and logos.</p></div>';
+	}
 	echo '<p>Employer and community partners belong to an organization. Colleagues can join only with an email at one of its domains, and everything the organization submits stays with it when someone leaves. <a class="button" href="' . esc_url( admin_url( 'post-new.php?post_type=ci_org' ) ) . '">Add organization</a></p>';
 	$orgs = cic_orgs_all();
 	if ( ! $orgs ) {

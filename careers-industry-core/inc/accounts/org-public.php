@@ -737,6 +737,292 @@ add_action(
 	}
 );
 
+/* ---------- Moving the old Employers, Community Partners and Alumni lists onto organizations, once ---------- */
+
+/**
+ * What moving one old Employers or Community entry onto an organization does (R9): the entry fills each detail the
+ * organization doesn't have yet and never overwrites one; Partnership level, Listed (a published entry is Listed at
+ * the move time) and In the Strip always come from the entry; "Sponsored studio" adds the studio tick; the entry's
+ * image becomes the logo only when the organization has none.
+ *
+ * @param array $entry kind, published, site, loc, summary, focus, level, strip, engaged, industries, majors, thumb.
+ * @param array $org   The organization now: site, loc, summary, focus, industries, majors, ticks, thumb.
+ * @return array fill (details to set), level, listed (time, or 0), strip, ticks, thumb (an attachment id, or 0 to keep).
+ */
+function cic_org_move_plan( array $entry, array $org, int $now ): array {
+	$kind  = 'community' === ( $entry['kind'] ?? '' ) ? 'community' : 'employer';
+	$empty = fn( $v ) => in_array( $v, [ '', [], null ], true );
+	$fill  = [];
+	foreach ( 'community' === $kind ? [ 'site', 'loc', 'summary', 'focus' ] : [ 'site', 'loc', 'summary', 'industries', 'majors' ] as $k ) {
+		if ( $empty( $org[ $k ] ?? '' ) && ! $empty( $entry[ $k ] ?? '' ) ) {
+			$fill[ $k ] = $entry[ $k ];
+		}
+	}
+	$studio = in_array( 'Sponsored studio', (array) ( $entry['engaged'] ?? [] ), true ) ? [ 'studio' ] : [];
+	return [
+		'fill'   => $fill,
+		'level'  => in_array( (string) ( $entry['level'] ?? '' ), CIC_ORG_LEVELS, true ) ? (string) $entry['level'] : '',
+		'listed' => empty( $entry['published'] ) ? 0 : $now,
+		'strip'  => ! empty( $entry['strip'] ),
+		'ticks'  => array_values( array_intersect( array_keys( CIC_ORG_TICKS ), array_merge( (array) ( $org['ticks'] ?? [] ), $studio ) ) ),
+		'thumb'  => (int) ( $org['thumb'] ?? 0 ) ? 0 : (int) ( $entry['thumb'] ?? 0 ),
+	];
+}
+
+/** The old posts of these types, drafts included. Their post types aren't registered any more; the rows are still there. */
+function cic_org_legacy_posts( array $types, int $limit = -1 ): array {
+	return get_posts(
+		[
+			'post_type'     => $types,
+			'post_status'   => [ 'publish', 'draft', 'pending', 'private' ],
+			'numberposts'   => $limit,
+			'orderby'       => 'title',
+			'order'         => 'ASC',
+			'no_found_rows' => true,
+		]
+	);
+}
+
+/** Whether any old Employers, Community Partners or Alumni entry is left. */
+function cic_org_legacy_left(): bool {
+	return (bool) cic_org_legacy_posts( [ 'ci_employer', 'ci_community', 'ci_alumni' ], 1 );
+}
+
+/** The old Employers and Community entries, as cic_org_match() and cic_org_move_plan() read them. */
+function cic_org_legacy_entries(): array {
+	$out = [];
+	foreach ( [
+		'ci_employer'  => 'employer',
+		'ci_community' => 'community',
+	] as $pt => $kind ) {
+		foreach ( cic_org_legacy_posts( [ $pt ] ) as $p ) {
+			$m     = fn( string $k ) => get_post_meta( $p->ID, 'ci_' . $k, true );
+			$out[] = [
+				'id'         => (int) $p->ID,
+				'kind'       => $kind,
+				'name'       => (string) $p->post_title,
+				'status'     => (string) $p->post_status,
+				'published'  => 'publish' === $p->post_status,
+				'url'        => (string) $m( 'website' ),
+				'site'       => (string) $m( 'website' ),
+				'loc'        => (string) $m( 'location' ),
+				'summary'    => (string) $m( 'summary' ),
+				'focus'      => (string) $m( 'focus' ),
+				'level'      => (string) $m( 'level' ),
+				'strip'      => 'employer' === $kind && 1 === (int) $m( 'marquee' ),
+				'engaged'    => array_map( 'strval', (array) ( $m( 'engaged' ) ?: [] ) ),
+				'industries' => array_map( 'intval', (array) ( $m( 'industries' ) ?: [] ) ),
+				'majors'     => 'employer' === $kind ? cic_majors_of( $p->ID ) : [],
+				'thumb'      => (int) get_post_meta( $p->ID, '_thumbnail_id', true ),
+			];
+		}
+	}
+	return $out;
+}
+
+/** Every organization, with the old entry an Expo linked it to (for cic_org_match()). */
+function cic_org_move_orgs(): array {
+	return array_map(
+		fn( $o ) => $o + [ 'linked' => (int) get_post_meta( $o['id'], 'cic_org_employer', true ) ],
+		array_values( array_filter( cic_orgs_all() ) )
+	);
+}
+
+/** Delete one old entry for good: its Major links (WordPress no longer knows its taxonomies) and the post. Its images stay. */
+function cic_org_legacy_delete( int $id ): void {
+	wp_delete_object_term_relationships( $id, 'ci_major' );
+	wp_delete_post( $id, true );
+}
+
+/** Apply one entry to its organization (R9). */
+function cic_org_move_apply( array $entry, int $oid, int $now, array $industry_ids ): void {
+	$org          = cic_org_details( $oid );
+	$org['thumb'] = (int) get_post_meta( $oid, '_thumbnail_id', true );
+	$plan         = cic_org_move_plan( $entry, $org, $now );
+	[ $clean ]    = cic_org_clean_details( $plan['fill'], (string) ( cic_org_get( $oid )['type'] ?? 'employer' ), $industry_ids, array_keys( CIC_MAJORS ) );
+	cic_org_save_details( $oid, array_filter( $clean, fn( $v ) => ! in_array( $v, [ '', [] ], true ) ) ); // an entry never clears a detail
+	$set = function ( string $key, $value ) use ( $oid ) {
+		if ( $value ) {
+			update_post_meta( $oid, $key, $value );
+		} else {
+			delete_post_meta( $oid, $key );
+		}
+	};
+	$set( 'cic_org_level', $plan['level'] );
+	$set( 'cic_org_listed', $plan['listed'] );
+	$set( 'cic_org_strip', $plan['strip'] ? 1 : 0 );
+	$set( 'cic_org_ticks', $plan['ticks'] );
+	if ( $plan['listed'] ) {
+		delete_post_meta( $oid, 'cic_org_list_req' ); // Listed now: a waiting request to be listed is answered
+	}
+	if ( $plan['thumb'] && wp_attachment_is_image( $plan['thumb'] ) ) {
+		update_post_meta( $oid, '_thumbnail_id', $plan['thumb'] );
+		if ( (int) get_post_field( 'post_parent', $plan['thumb'] ) === (int) $entry['id'] ) {
+			wp_update_post(
+				[
+					'ID'          => $plan['thumb'],
+					'post_parent' => $oid, // the organization's now: removing the plugin removes it with the organization
+				]
+			);
+		}
+	}
+}
+
+/**
+ * Move every old Employers and Community entry onto the organization chosen for it ($to: entry id => organization
+ * id or 'new'; an entry with no choice takes cic_org_match()'s), delete the entries and the Alumni entries, drop the
+ * old Expo links, and record the move. Runs once: under a lock, and only while cic_orgs_moved is unset; the option is
+ * written only after everything is moved. Each entry is deleted as soon as it's moved, so a move that stops halfway
+ * can be run again for the rest without making anything twice.
+ *
+ * @return array [ ok, message ].
+ */
+function cic_org_move_run( array $to, bool $alumni_ok ): array {
+	global $wpdb;
+	if ( ! cic_lock( 'orgs_move', 30 ) ) {
+		return [ false, 'Another move is running. Try again in a minute.' ];
+	}
+	try {
+		// read from the database, not the option cache: another request may have just finished the move
+		if ( null !== $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", 'cic_orgs_moved' ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			return [ false, 'The old lists were already moved. Nothing was done.' ];
+		}
+		$entries = cic_org_legacy_entries();
+		$alumni  = wp_list_pluck( cic_org_legacy_posts( [ 'ci_alumni' ] ), 'ID' );
+		if ( $alumni && ! $alumni_ok ) {
+			return [ false, 'Tick “I’ve downloaded the alumni list” first: moving deletes the alumni entries.' ];
+		}
+		$orgs  = cic_org_move_orgs();
+		$by_id = array_column( $orgs, null, 'id' );
+		$plan  = [];
+		foreach ( $entries as $e ) { // every choice is checked before anything changes
+			$pick = isset( $to[ $e['id'] ] ) ? (string) $to[ $e['id'] ] : ( cic_org_match( $e, $orgs ) ?: 'new' );
+			if ( 'new' !== $pick ) {
+				$pick = absint( $pick );
+				if ( ( $by_id[ $pick ]['type'] ?? '' ) !== $e['kind'] ) {
+					return [ false, 'Choose an organization of the same type for ' . $e['name'] . ', or Create new. Nothing was moved.' ];
+				}
+			}
+			$plan[] = [ $e, $pick ];
+		}
+		$now  = time();
+		$inds = array_column( cic_org_industry_choices(), 0 );
+		foreach ( $plan as [ $e, $pick ] ) {
+			$oid = 'new' === $pick ? cic_org_create( $e['name'], $e['kind'] ) : $pick;
+			if ( is_wp_error( $oid ) || ! $oid ) {
+				return [ false, 'Couldn’t create ' . $e['name'] . '. The entries before it were moved; press Move again to finish.' ];
+			}
+			cic_org_move_apply( $e, (int) $oid, $now, $inds );
+			cic_org_legacy_delete( $e['id'] );
+		}
+		foreach ( $alumni as $id ) {
+			cic_org_legacy_delete( (int) $id );
+		}
+		delete_post_meta_by_key( 'cic_org_employer' ); // the old Expo links point at entries that are gone
+		update_option( 'cic_orgs_moved', $now, false );
+		cic_bust_site_data();
+		$n   = count( $plan );
+		$a   = count( $alumni );
+		$msg = sprintf( 'Moved %d %s; removed %d alumni %s.', $n, 1 === $n ? 'organization' : 'organizations', $a, 1 === $a ? 'entry' : 'entries' );
+		cic_log( 'orgs_moved', 0, $msg );
+		return [ true, $msg ];
+	} finally {
+		cic_unlock( 'orgs_move' );
+	}
+}
+
+/** The download link for the old Alumni entries. */
+function cic_org_alumni_csv_url(): string {
+	return add_query_arg(
+		[
+			'cic_orgs_alumni_csv' => 1,
+			'_wpnonce'            => wp_create_nonce( 'cic_orgs_alumni_csv' ),
+		],
+		admin_url( 'admin.php?page=cic-accounts&tab=orgs&move=1' )
+	);
+}
+
+/** Organizations › Move the old lists: each entry with the organization it goes to, the alumni list, and Move. */
+function cic_org_move_page(): void {
+	echo '<p><a href="' . esc_url( cic_acct_url( [ 'tab' => 'orgs' ] ) ) . '">← Organizations</a></p><h2>Move the old partner lists</h2>';
+	$moved = (int) get_option( 'cic_orgs_moved' );
+	if ( $moved ) {
+		echo '<p>The old Employers, Community Partners and Alumni lists were moved on ' . esc_html( cic_fmt_time( $moved ) ) . '. Logos and details are managed here in Organizations.</p>';
+		return;
+	}
+	$entries = cic_org_legacy_entries();
+	$alumni  = cic_org_legacy_posts( [ 'ci_alumni' ] );
+	if ( ! $entries && ! $alumni ) {
+		echo '<p>The old Employers, Community Partners and Alumni lists are empty. There’s nothing to move.</p>';
+		return;
+	}
+	$orgs = cic_org_move_orgs();
+	echo '<p style="max-width:820px">The public pages now show Partner Organizations. Choose the organization each entry from the old Employers, Community Partners and Alumni lists belongs to, then Move. An entry fills only the details its organization doesn’t have yet; its Partnership level, Listed (published entries) and In the Strip are set from the entry, and its image becomes the logo if there’s none. The old entries are then deleted. This happens once.</p>';
+	echo '<form method="post" id="cic-move-form">';
+	wp_nonce_field( 'cic_acct_do' );
+	echo '<input type="hidden" name="cic_acct_do" value="orgs_move">';
+	if ( $entries ) {
+		echo '<table class="widefat striped" id="cic-move-orgs" style="max-width:1100px"><thead><tr><th>Entry</th><th>List</th><th>Status</th><th>Website</th><th>Moves to</th></tr></thead><tbody>';
+		foreach ( $entries as $e ) {
+			$match = cic_org_match( $e, $orgs );
+			$sel   = '<select name="to[' . (int) $e['id'] . ']" aria-label="' . esc_attr( 'Organization for ' . $e['name'] ) . '"><option value="new">Create new</option>';
+			foreach ( $orgs as $o ) {
+				if ( $o['type'] === $e['kind'] ) {
+					$sel .= '<option value="' . (int) $o['id'] . '"' . selected( $match, (int) $o['id'], false ) . '>' . esc_html( $o['name'] ) . '</option>';
+				}
+			}
+			$sel .= '</select>';
+			echo '<tr><td><strong>' . esc_html( $e['name'] ) . '</strong></td><td>' . ( 'community' === $e['kind'] ? 'Community Partners' : 'Employers' ) . '</td><td>' . ( $e['published'] ? 'Published' : 'Draft' ) . '</td><td>' . esc_html( $e['site'] ) . '</td><td>' . $sel . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $sel is built from escaped parts
+		}
+		echo '</tbody></table>';
+	}
+	if ( $alumni ) {
+		$n = count( $alumni );
+		echo '<h3>Alumni</h3><p>' . (int) $n . ' alumni ' . ( 1 === $n ? 'entry' : 'entries' ) . '. Alumni now show from their own Public Alumni Profiles, so moving deletes these. Keep a copy first: <a href="' . esc_url( cic_org_alumni_csv_url() ) . '">Download the alumni list (CSV)</a></p>';
+		echo '<p><label><input type="checkbox" name="alumni_ok" value="1" required> I’ve downloaded the alumni list</label></p>';
+	}
+	echo '<p><button class="button button-primary">Move</button></p></form>';
+}
+
+/* The old Alumni entries as a CSV, for staff to keep before the move deletes them. */
+add_action(
+	'admin_init',
+	function () {
+		if ( empty( $_GET['cic_orgs_alumni_csv'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- checked below
+			return;
+		}
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( 'Not allowed.', 'Careers &amp; Industry', [ 'response' => 403 ] );
+		}
+		check_admin_referer( 'cic_orgs_alumni_csv' );
+		nocache_headers();
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="alumni-list-' . wp_date( 'Y-m-d' ) . '.csv"' );
+		$out = fopen( 'php://output', 'w' );
+		fputcsv( $out, [ 'Name', 'Program', 'Class year', 'Title', 'Company', 'Ways involved', 'Status' ] );
+		foreach ( cic_org_legacy_posts( [ 'ci_alumni' ] ) as $p ) {
+			$m = fn( string $k ) => get_post_meta( $p->ID, 'ci_' . $k, true );
+			fputcsv(
+				$out,
+				array_map(
+					'cic_csv_safe',
+					[
+						$p->post_title,
+						implode( ', ', array_map( fn( $k ) => CIC_MAJORS[ $k ], cic_majors_of( $p->ID ) ) ),
+						(string) $m( 'grad_year' ),
+						(string) $m( 'job_title' ),
+						(string) $m( 'company' ),
+						implode( ', ', array_map( 'strval', (array) ( $m( 'ways' ) ?: [] ) ) ),
+						'publish' === $p->post_status ? 'Published' : 'Draft',
+					]
+				)
+			);
+		}
+		fclose( $out );
+		exit;
+	}
+);
+
 /* Deleting or trashing an organization takes it off the public pages. */
 foreach ( [ 'before_delete_post', 'wp_trash_post' ] as $cic_hook ) {
 	add_action(

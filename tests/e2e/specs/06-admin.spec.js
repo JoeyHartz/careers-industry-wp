@@ -15,7 +15,7 @@ const SCREENS = [
   'admin.php?page=cic-content',
   'themes.php?page=ci-snapshots',
   'edit.php?post_type=ci_inquiry',
-  'edit.php?post_type=ci_employer',
+  'admin.php?page=cic-accounts&tab=orgs&move=1',
   'edit.php?post_type=page',
   'index.php',
 ];

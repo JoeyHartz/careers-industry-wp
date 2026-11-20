@@ -293,7 +293,7 @@ function cic_dash_links() {
 		[ 'Job board feed', 'Where the job board reads its postings', cic_admin_url( 'cic-settings', 'jobs' ) ],
 		[ 'Events calendar', 'The Illinois calendar feed and event pages', cic_admin_url( 'cic-events', 'calendar' ) ],
 		[ 'Pages', 'Edit any page’s sections and wording', $a( 'edit.php?post_type=page' ) ],
-		[ 'Site Content', 'Partner logos, alumni cards, portfolios, pathways', $a( 'admin.php?page=cic-content' ) ],
+		[ 'Site Content', 'Pages, portfolios, pathways and menus', $a( 'admin.php?page=cic-content' ) ],
 		[ 'Menus and footer', 'Header and footer links and wording', $a( 'nav-menus.php' ) ],
 		[ 'Settings', 'Sign-in, permissions, advising hours, inquiries, email', cic_admin_url( 'cic-settings' ) ],
 	];

@@ -1047,6 +1047,25 @@ check( 'match: normalized name', cic_org_match( [ 'id' => 9, 'kind' => 'employer
 check( 'match: not a prefix', cic_org_match( [ 'id' => 9, 'kind' => 'employer', 'name' => 'Acme', 'url' => '' ], $orgs ) === 0 );
 check( 'match: type must agree', cic_org_match( [ 'id' => 9, 'kind' => 'employer', 'name' => 'Food Bank', 'url' => '' ], $orgs ) === 0 );
 
+/* Moving the old Employers and Community entries onto organizations (R9): fill what's empty, set level, Listed, In the Strip. */
+lift( "$core/accounts/org-public.php", 'cic_org_move_plan' );
+$ent = [ 'kind' => 'employer', 'published' => true, 'site' => 'https://www.acme.test', 'loc' => 'Chicago, IL', 'summary' => '', 'focus' => 'Food', 'level' => 'Studio Partner', 'strip' => true, 'engaged' => [ 'Hiring', 'Sponsored studio' ], 'industries' => [ 4 ], 'majors' => [ 'id' ], 'thumb' => 12 ];
+$own = [ 'site' => 'https://acme.example', 'loc' => '', 'summary' => 'Ours', 'focus' => '', 'industries' => [], 'majors' => [ 'gd' ], 'ticks' => [ 'trip' ], 'thumb' => 0 ];
+$mp  = cic_org_move_plan( $ent, $own, 1000 );
+check( 'move: fills only empty fields', $mp['fill'] === [ 'loc' => 'Chicago, IL', 'industries' => [ 4 ] ] );
+check( 'move: level, Listed at move time, In the Strip from the entry', $mp['level'] === 'Studio Partner' && $mp['listed'] === 1000 && $mp['strip'] === true );
+check( 'move: Sponsored studio becomes the studio tick, others kept', $mp['ticks'] === [ 'studio', 'trip' ] );
+check( 'move: the entry image becomes the logo only when there is none', $mp['thumb'] === 12 && cic_org_move_plan( $ent, [ 'thumb' => 3 ] + $own, 1 )['thumb'] === 0 );
+$mp  = cic_org_move_plan( [ 'kind' => 'community', 'published' => false, 'level' => 'Gold', 'strip' => false, 'focus' => 'Food access', 'industries' => [ 4 ], 'majors' => [ 'id' ] ] + $ent, [ 'site' => '', 'loc' => '', 'summary' => '', 'focus' => '', 'industries' => [], 'majors' => [], 'ticks' => [], 'thumb' => 0 ], 5 );
+check( 'move: a draft community entry is not Listed; focus kept, industries and majors not', $mp['listed'] === 0 && $mp['strip'] === false && $mp['level'] === '' && ( $mp['fill']['focus'] ?? '' ) === 'Food access' && ! isset( $mp['fill']['industries'] ) && ! isset( $mp['fill']['majors'] ) );
+
+/* The three old collections are gone from the admin; the uninstall wipe still names them (R12). */
+$coll_php = (string) file_get_contents( "$core/collections.php" );
+check( 'collections: Employers, Community Partners and Alumni no longer registered', ! preg_match( "/'ci_(employer|community|alumni)'/", $coll_php ) );
+check( 'uninstall wipe: the old post types stay listed', ! array_diff( [ 'ci_employer', 'ci_community', 'ci_alumni' ], $list( 'CIC_WIPE_POST_TYPES' ) ) );
+$seed_php = (string) file_get_contents( "$core/seed.php" );
+check( 'seed: the five partners are organizations, no alumni or community drafts', strpos( $seed_php, "cic_org_create(" ) !== false && ! preg_match( "/'ci_(employer|community|alumni)'/", $seed_php ) );
+
 /* The public pages read Partner Organizations: the strip is the In the Strip list, not a flag on each entry. */
 $sd_php = (string) file_get_contents( "$core/site-data.php" );
 check( 'site.js reads the strip from SITE.strip', strpos( $site_js, 'SITE.strip' ) !== false && strpos( $site_js, 'filter(function (p) { return p.marquee; })' ) === false );

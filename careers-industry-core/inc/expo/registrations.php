@@ -60,7 +60,7 @@ function cic_expo_open_for_changes( ?array $expo ): bool {
 	return $expo && 'published' === $expo['status'] && time() <= (int) $expo['end_ts'];
 }
 
-/** Is this attachment the thumbnail of any other post (a ci_employer post included)? */
+/** Is this attachment the thumbnail of any other post? */
 function cic_expo_logo_in_use( int $att, int $org_id ): bool {
 	global $wpdb;
 	return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $wpdb->postmeta WHERE meta_key = '_thumbnail_id' AND meta_value = %d AND post_id <> %d", $att, $org_id ) ) > 0; // phpcs:ignore WordPress.DB.DirectDatabaseQuery

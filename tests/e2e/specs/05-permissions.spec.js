@@ -20,9 +20,9 @@ test('a Contributor can’t store a javascript: link through the API', async ({ 
   await page.goto('/wp-admin/');
   const res = await page.evaluate(async () => {
     const nonce = await (await fetch('/wp-admin/admin-ajax.php?action=rest-nonce', { credentials: 'same-origin' })).text();
-    const r = await fetch('/wp-json/wp/v2/ci_employer', {
+    const r = await fetch('/wp-json/wp/v2/ci_portfolio', {
       method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': nonce },
-      body: JSON.stringify({ title: 'Evil Co', status: 'draft', meta: { ci_website: 'javascript:alert(document.domain)' } }),
+      body: JSON.stringify({ title: 'Evil Student', status: 'draft', meta: { ci_url: 'javascript:alert(document.domain)' } }),
     });
     return { status: r.status, body: await r.json() };
   });
@@ -31,7 +31,7 @@ test('a Contributor can’t store a javascript: link through the API', async ({ 
   await page.context().clearCookies();
   await login(page, 'admin');
   await page.goto('/wp-admin/post.php?post=' + res.body.id + '&action=edit');
-  const stored = await page.locator('[name="cic[website]"]').inputValue();
+  const stored = await page.locator('[name="cic[url]"]').inputValue();
   expect(stored).not.toMatch(/javascript/i);
 });
 

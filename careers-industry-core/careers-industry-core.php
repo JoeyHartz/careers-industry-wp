@@ -58,12 +58,12 @@ register_deactivation_hook( __FILE__, 'cic_deactivate' );
 function cic_activate() {
 	$fresh = ! get_option( 'cic_seeded' );
 	cic_register_collections();
+	cic_acct_install_tables(); // before seeding: creating the partner organizations writes to the activity log
 	cic_seed_all();
 	if ( $fresh ) {
 		update_option( 'cic_adv_v', '2', true ); // a new site starts with blank advising settings (see advising.php)
 	}
 	cic_schedule_cron();
-	cic_acct_install_tables();
 	cic_rev_install_tables();
 	cic_acct_install_roles();
 	cic_policy_pages_install();

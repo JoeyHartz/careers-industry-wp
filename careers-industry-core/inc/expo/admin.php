@@ -2,7 +2,7 @@
 /**
  * Illinois Design Expo: the staff screens (Administrators only). Events › Illinois Design Expo lists the Expos and opens
  * one: its details and deadlines, its Sponsorship Packages, its Table Registrations, which staff confirm or decline, mark
- * invoiced or paid, give a table, and link to a public partner logo, and its Expo Attendees, whom staff can add. Every
+ * invoiced or paid, and give a table, and its Expo Attendees, whom staff can add. Every
  * action is a POST with its own nonce (cic_expo_<action>), reports through cic_flash(), and goes back to the screen it
  * came from. The changes that email anyone send those emails themselves (inc/expo/registrations.php, attendees.php,
  * the Review Sessions' Session Changes); the one email started here is every Expo Attendee's "new date or time" when
@@ -188,23 +188,6 @@ function cic_expo_regs_of( int $expo_id, string $status = '' ): array {
 		ARRAY_A
 	);
 	return array_map( 'cic_expo_reg_row', $rows );
-}
-
-/** The public partner logo entries (ci_employer posts) staff can link an organization to: id => title. */
-function cic_expo_employer_entries(): array {
-	$out = [];
-	foreach ( get_posts(
-		[
-			'post_type'   => 'ci_employer',
-			'post_status' => 'publish',
-			'numberposts' => -1,
-			'orderby'     => 'title',
-			'order'       => 'ASC',
-		]
-	) as $p ) {
-		$out[ (int) $p->ID ] = get_the_title( $p );
-	}
-	return $out;
 }
 
 /** The start of a form that posts one staff action: its nonce, the action, the Expo, the filter, and any hidden fields. */
@@ -580,34 +563,6 @@ function cic_expo_do_table( int $rid, string $tbl, ?int $space_id = null ): arra
 }
 
 /**
- * Link a confirmed Table Registration's organization to its public partner logo entry, and add "Illinois Design Expo"
- * to that entry's Ways engaged (keeping the others). Entry 0 removes the link. Returns [ ok, message ].
- */
-function cic_expo_do_link_logo( int $rid, int $entry ): array {
-	$reg = cic_expo_reg_get( $rid );
-	if ( ! $reg || ! in_array( $reg['status'], [ 'confirmed', 'withdraw_req' ], true ) ) {
-		return [ false, 'Only a confirmed Table Registration can be linked to a partner logo.' ];
-	}
-	$org = cic_expo_org_name( $reg['org_id'] );
-	if ( ! $entry ) {
-		delete_post_meta( $reg['org_id'], 'cic_org_employer' );
-		return [ true, $org . ' is no longer linked to a partner logo.' ];
-	}
-	$p = get_post( $entry );
-	if ( ! $p || 'ci_employer' !== $p->post_type ) {
-		return [ false, 'Choose a partner logo.' ];
-	}
-	update_post_meta( $reg['org_id'], 'cic_org_employer', (int) $p->ID );
-	$ways = array_values( array_filter( array_map( 'strval', (array) get_post_meta( $p->ID, 'ci_engaged', true ) ), 'strlen' ) );
-	if ( ! in_array( 'Illinois Design Expo', $ways, true ) ) {
-		$ways[] = 'Illinois Design Expo';
-		update_post_meta( $p->ID, 'ci_engaged', $ways );
-		cic_bust_site_data();
-	}
-	return [ true, $org . ' is linked to the partner logo ' . get_the_title( $p ) . ', which now lists Illinois Design Expo in its Ways engaged.' ];
-}
-
-/**
  * Add an Expo Attendee by their account's email address, after the sign-up deadline too (they're emailed as if they had
  * signed up). Returns [ ok, message ].
  */
@@ -819,9 +774,6 @@ function cic_expo_admin_actions() {
 			break;
 		case 'reg_table':
 			$res = cic_expo_do_table( $id, (string) ( $in['tbl'] ?? '' ), isset( $in['space_id'] ) ? absint( $in['space_id'] ) : null );
-			break;
-		case 'reg_link_logo':
-			$res = cic_expo_do_link_logo( $id, absint( $in['entry'] ?? 0 ) );
 			break;
 		case 'attend_add':
 			$res = cic_expo_do_attend_add( $expo, (string) ( $in['email'] ?? '' ) );
@@ -1809,16 +1761,6 @@ function cic_expo_admin_regs( array $e ) {
 				echo '<label class="screen-reader-text" for="expo-note-' . esc_attr( $act . '-' . $rid ) . '">Note to ' . esc_html( $org ) . ' (optional)</label><textarea id="expo-note-' . esc_attr( $act . '-' . $rid ) . '" name="note" rows="2" cols="24" placeholder="Note to them (optional)"></textarea><br>';
 			}
 			echo '<button class="button' . ( $primary ? ' button-primary' : '' ) . '">' . esc_html( $label ) . '<span class="screen-reader-text"> ' . esc_html( $org ) . '</span></button></form>';
-		}
-		if ( in_array( $r['status'], [ 'confirmed', 'withdraw_req' ], true ) ) {
-			$entries = $entries ?? cic_expo_employer_entries();
-			$linked  = (int) get_post_meta( $r['org_id'], 'cic_org_employer', true );
-			cic_expo_form( 'reg_link_logo', $e['id'], [ 'id' => $rid ], 'cic-expo-act' );
-			echo '<label for="expo-entry-' . (int) $rid . '">Partner logo</label><br><select id="expo-entry-' . (int) $rid . '" name="entry"><option value="0">Not linked</option>';
-			foreach ( $entries as $pid => $title ) {
-				echo '<option value="' . (int) $pid . '"' . selected( $linked, $pid, false ) . '>' . esc_html( $title ) . '</option>';
-			}
-			echo '</select> <button class="button button-small">Link</button></form>';
 		}
 		echo '</td></tr>';
 	}
