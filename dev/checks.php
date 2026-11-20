@@ -1050,6 +1050,7 @@ check( 'event: limit, link and lengths are bounded', $d['cap'] === 10000 && $d['
 check( 'event: description is plain text with its paragraphs', $d['desc'] === "One two\n\nthree" );
 check( 'event: link label defaults', cic_event_clean( [ 'link' => 'https://example.org/r' ] + $ok, $tz )['link_label'] === 'More information' );
 check( 'event slug', cic_event_slug( 'Resume Clinic', $t( '2027-02-09 16:00' ), $tz ) === 'resume-clinic-2027-02-09' && cic_event_slug( '!!!', $t( '2027-02-09 16:00' ), $tz ) === 'event-2027-02-09' );
+check( 'event slug: only what the address rule matches (no underscores or %-encoded letters)', cic_event_slug( '<script>window.__x=1</script>Clinic', $t( '2027-02-09 16:00' ), $tz ) === 'window-x-1clinic-2027-02-09' && cic_event_slug( '中文 Night_Owls', $t( '2027-02-09 16:00' ), $tz ) === 'night-owls-2027-02-09' && cic_event_slug( '中文', $t( '2027-02-09 16:00' ), $tz ) === 'event-2027-02-09' );
 $now = $t( '2027-03-10 12:00' );
 check( 'event state', cic_event_state( 'draft', 0, $now ) === 'draft' && cic_event_state( 'publish', $now + 1, $now ) === 'published' && cic_event_state( 'publish', $now - 1, $now ) === 'past' && cic_event_state( 'publish', $now - 1, $now, true ) === 'cancelled' && cic_event_state( 'trash', $now + 1, $now ) === 'draft' );
 check( 'when: one day with times', cic_event_when( $t( '2027-03-16 16:00' ), $t( '2027-03-16 17:00' ), false, $now, $tz ) === [ 'text' => 'Tue, Mar 16 · 4–5 pm', 'on' => false ] );
@@ -1138,7 +1139,7 @@ preg_match_all( '/DELETE FROM \{\$rt\[[^\n]*/', $clr, $rdel );
 check( 'one-time clear: every Review Event delete keeps the Expo\'s', count( $rdel[0] ) === 3 && ! array_filter( $rdel[0], fn( $l ) => strpos( $l, "NOT LIKE 'expo-%'" ) === false && strpos( $l, '($fc)' ) === false ) && strpos( $clr, "\$fc = \"SELECT id FROM {\$rt['events']} WHERE LOWER(TRIM(uid)) NOT LIKE 'expo-%'\"" ) !== false );
 $r7 = [ "'cic_events'", "'cic_ev_over'", "'cic_ev_photos'", "'cic_ev_map'", "'cic_ev_stale'", "'cic_ev_log'", "'cic_rev_rewrite'", "wp_clear_scheduled_hook( 'cic_ev_refresh' )", 'cic\\\\_ev\\\\_%', 'cic\\\\_evimg\\\\_%', 'DELETE FROM $su"' ];
 check( 'one-time clear: the sign-ups, options, cached copies and schedule R7 lists', ! array_filter( $r7, fn( $x ) => strpos( $clr, $x ) === false ) );
-check( 'the e2e Event helper saves through the Details box\'s save', strpos( (string) file_get_contents( "$core/events/admin.php" ), '$res = cic_event_apply( (int) $post_id, $in );' ) !== false && strpos( (string) file_get_contents( "$ROOT/tests/e2e/mu-plugins/ci-e2e.php" ), 'cic_event_apply( $id, $cur )' ) !== false );
+check( 'the e2e Event helper saves through the Details box\'s save', strpos( (string) file_get_contents( "$core/events/admin.php" ), 'cic_event_apply( (int) $post_id, $in );' ) !== false && strpos( (string) file_get_contents( "$ROOT/tests/e2e/mu-plugins/ci-e2e.php" ), 'cic_event_apply( $id, $cur )' ) !== false );
 
 /* Events: fix round 1. A Portfolio Reviews Event is an ordinary Event and may use ordinary sign-up (spec 38); an Event that ended since the list was cached is not listed. */
 check( 'row: a Portfolio Reviews Event with sign-up on offers sign-up', cic_event_row( [ 'type' => 'reviews' ] + $ev, $now, $tz )['signup'] === true && cic_event_row( [ 'type' => 'reviews' ] + $ev, $now, $tz )['page'] === 'reviews' );
@@ -1190,6 +1191,12 @@ check( 'sign-ups cell: no limit', cic_event_signup_cell( [ 'confirmed' => 3, 'wa
 check( 'sign-ups cell: with a limit', cic_event_signup_cell( [ 'confirmed' => 3, 'waitlist' => 0 ], 10, true ) === '3 / 10' );
 check( 'sign-ups cell: with waiting', cic_event_signup_cell( [ 'confirmed' => 10, 'waitlist' => 2 ], 10, true ) === '10 / 10, +2 waiting' );
 check( 'sign-ups cell: none yet', cic_event_signup_cell( [ 'confirmed' => 0, 'waitlist' => 0 ], 0, true ) === '0' );
+
+/* Events: found by the end-to-end tests (task 7). */
+$adm7 = (string) file_get_contents( "$core/events/admin.php" );
+check( 'a refused save is kept on the Event until one goes through, and shown in the Details box', strpos( $adm7, 'update_post_meta( $post_id, \'_cic_ev_refused\', $out->get_error_message() );' ) !== false && strpos( $adm7, 'delete_post_meta( $post_id, \'_cic_ev_refused\' );' ) !== false && strpos( $adm7, 'get_post_meta( (int) $post->ID, \'_cic_ev_refused\', true )' ) !== false );
+check( 'the block editor reads the Event again after the Details box saves, and shows a refusal', strpos( $adm7, "'enqueue_block_editor_assets'" ) !== false && strpos( $adm7, 'isSavingMetaBoxes()' ) !== false && strpos( $adm7, 'createErrorNotice' ) !== false && preg_match( "/register_rest_field\(\s*'ci_event',\s*'cic_refused'/", $adm7 ) === 1 );
+check( 'a restored Event gets back the state it had (spec 11a)', preg_match( '/\'wp_untrash_post_status\',\s*function \( \$status, \$id, \$previous \) \{\s*return \'ci_event\' === get_post_type\( \$id \)/', (string) file_get_contents( "$core/events/store.php" ) ) === 1 );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

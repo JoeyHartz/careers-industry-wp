@@ -217,6 +217,16 @@ add_action(
 	3
 );
 
+/* Spec 11a: restoring a trashed Event brings its page back. WordPress restores posts as Drafts; an Event gets back the state it had. */
+add_filter(
+	'wp_untrash_post_status',
+	function ( $status, $id, $previous ) {
+		return 'ci_event' === get_post_type( $id ) && in_array( $previous, [ 'publish', 'future', 'draft', 'pending', 'private' ], true ) ? $previous : $status;
+	},
+	10,
+	3
+);
+
 /**
  * Events as posts. $args: state (upcoming = Published and not yet over, the default; past; draft; all), type, limit, page (1-based, with limit),
  * peek (true: one row more than limit, to learn whether another page exists).

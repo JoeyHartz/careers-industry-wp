@@ -17,6 +17,10 @@ function cic_event_details_box( $post ) {
 	$v  = cic_event_form_values( $f, $tz );
 	wp_nonce_field( 'cic_event_details', 'cic_event_nonce' );
 	echo '<p style="margin:8px 0 0"><a href="' . esc_url( cic_admin_url( 'cic-events', 'events' ) ) . '">← Back to all events</a></p>';
+	$refused = (string) get_post_meta( (int) $post->ID, '_cic_ev_refused', true );
+	if ( '' !== $refused ) {
+		echo '<div class="notice notice-error inline"><p>' . esc_html( $refused ) . '</p></div>';
+	}
 	echo '<table class="form-table" role="presentation"><tbody>';
 	echo '<tr><th scope="row"><label for="cic-ev-date">Date</label></th><td><input type="date" id="cic-ev-date" name="cic_ev[date]" value="' . esc_attr( $v['date'] ) . '"> <label for="cic-ev-end-date">End date</label> <input type="date" id="cic-ev-end-date" name="cic_ev[end_date]" value="' . esc_attr( $v['end_date'] ) . '"> <span class="description">Optional, for an Event that runs more than one day.</span></td></tr>';
 	echo '<tr><th scope="row"><label for="cic-ev-from">From</label></th><td><input type="time" id="cic-ev-from" name="cic_ev[from]" value="' . esc_attr( $v['from'] ) . '"> <label for="cic-ev-to">To</label> <input type="time" id="cic-ev-to" name="cic_ev[to]" value="' . esc_attr( $v['to'] ) . '"> <span class="description">Chicago time</span><br><label><input type="checkbox" name="cic_ev[allday]" value="1"' . checked( $f['allday'], true, false ) . '> All day</label></td></tr>';
@@ -45,7 +49,9 @@ function cic_event_details_box( $post ) {
  * Save an Event's facts: the Details box's save, and the end-to-end tests' helper. $in holds the box's fields as strings
  * (date, end_date, from, to, allday, loc, desc, type, aud, signup, cap, link, link_label), cleaned by cic_event_clean().
  * R1: a Published (or scheduled) Event whose facts are refused is put back to Draft, written straight to the row so
- * save_post is not entered again; a Draft may have no date yet. Returns true, or a WP_Error saying what happened.
+ * save_post is not entered again; a Draft may have no date yet. Returns true, or a WP_Error saying what happened. What a
+ * refused save said is kept on the Event (_cic_ev_refused) until a save goes through, so the Details box and the block
+ * editor can show it: the editor saves the box in the background and never reloads to show an admin notice.
  *
  * @return true|WP_Error
  */
@@ -89,6 +95,11 @@ function cic_event_apply( int $post_id, array $in ) {
 	if ( '' === (string) get_post_meta( $post_id, 'cic_ev_key', true ) ) {
 		update_post_meta( $post_id, 'cic_ev_key', cic_event_key( $post_id ) );
 	}
+	if ( is_wp_error( $out ) ) {
+		update_post_meta( $post_id, '_cic_ev_refused', $out->get_error_message() );
+	} else {
+		delete_post_meta( $post_id, '_cic_ev_refused' );
+	}
 	cic_ev_site_bust();
 	return $out;
 }
@@ -106,14 +117,74 @@ add_action(
 		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['cic_event_nonce'] ) ), 'cic_event_details' ) || ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
-		$in  = isset( $_POST['cic_ev'] ) && is_array( $_POST['cic_ev'] ) ? wp_unslash( $_POST['cic_ev'] ) : []; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- cleaned by cic_event_clean()
-		$res = cic_event_apply( (int) $post_id, $in );
-		if ( is_wp_error( $res ) ) {
-			cic_flash( false, $res->get_error_message() );
-		}
+		$in = isset( $_POST['cic_ev'] ) && is_array( $_POST['cic_ev'] ) ? wp_unslash( $_POST['cic_ev'] ) : []; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- cleaned by cic_event_clean()
+		cic_event_apply( (int) $post_id, $in ); // a refusal is shown by the Details box and the block editor (_cic_ev_refused)
 	},
 	10,
 	2
+);
+
+/* What the last save of an Event refused, for the block editor (edit context only: staff). */
+add_action(
+	'rest_api_init',
+	function () {
+		register_rest_field(
+			'ci_event',
+			'cic_refused',
+			[
+				'get_callback' => fn( $p ) => (string) get_post_meta( (int) $p['id'], '_cic_ev_refused', true ),
+				'schema'       => [
+					'type'     => 'string',
+					'context'  => [ 'edit' ],
+					'readonly' => true,
+				],
+			]
+		);
+	}
+);
+
+/**
+ * R1 in the block editor. It saves the post over REST, then posts the Details box in the background, so a publish the
+ * box refuses would still read "Published" with an address from before the facts. When the box's save ends, the Event is
+ * read again (its state and address as saved) and a refusal is shown as an editor notice, also on opening the Event.
+ */
+add_action(
+	'enqueue_block_editor_assets',
+	function () {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || 'ci_event' !== $screen->post_type ) {
+			return;
+		}
+		wp_add_inline_script(
+			'wp-edit-post',
+			'(function (wp) {
+	var data = wp.data, ID = "cic-event-refused", was = false, opened = false;
+	function tell(msg) {
+		var n = data.dispatch("core/notices");
+		if (!msg) { n.removeNotice(ID); return; }
+		n.removeNotice("editor-save"); n.removeNotice("SAVE_POST_NOTICE_ID"); // not "published": it was kept a Draft
+		n.createErrorNotice(msg, { id: ID });
+	}
+	data.subscribe(function () {
+		var p = opened ? null : data.select("core/editor").getCurrentPost();
+		if (p && p.id) { opened = true; tell(p.cic_refused || ""); } // on opening the Event
+		var now = data.select("core/edit-post").isSavingMetaBoxes();
+		if (was && !now) {
+			wp.apiFetch({ path: "/wp/v2/ci_event/" + data.select("core/editor").getCurrentPostId() + "?context=edit" }).then(function (p) {
+				data.dispatch("core").receiveEntityRecords("postType", "ci_event", p);
+				data.select("core/notices").getNotices().forEach(function (x) { // "View" in the saved notice: the address as saved
+					if ((x.id === "editor-save" || x.id === "SAVE_POST_NOTICE_ID") && x.actions && x.actions.length && p.link) {
+						data.dispatch("core/notices").createNotice(x.status, x.content, { id: x.id, type: x.type, actions: x.actions.map(function (a) { return a.url ? Object.assign({}, a, { url: p.link }) : a; }) });
+					}
+				});
+				tell(p.cic_refused || "");
+			});
+		}
+		was = now;
+	});
+})(window.wp);'
+		);
+	}
 );
 
 /**

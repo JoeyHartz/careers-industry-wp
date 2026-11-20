@@ -12,7 +12,7 @@ function cic_help_tabs() {
 	$s = fn( $t ) => esc_url( cic_admin_url( 'cic-settings', $t ) );
 	return [
 		'cic-collections' => [
-			'This dashboard' => '<p><b>Needs attention</b> counts what’s waiting for you: accounts to review, advising requests, new inquiries and event sign-ups. Each card opens the list.</p><p><b>Health</b> shows whether the job feed, the events calendar, the advising calendar, email and updates are working. A red line says what to fix and where.</p>',
+			'This dashboard' => '<p><b>Needs attention</b> counts what’s waiting for you: accounts to review, advising requests, new inquiries and event sign-ups. Each card opens the list.</p><p><b>Health</b> shows whether the job feed, the advising calendar, email and updates are working. A red line says what to fix and where.</p>',
 		],
 		'cic-accounts'    => [
 			'Reviewing accounts' => '<p>The <b>Review queue</b> lists people waiting for an account. For each one, choose their role (and, for partners, their organization) and press <b>Approve</b> or <b>Decline</b>. An optional note goes into the email they get.</p><p>NetID students can be approved together: tick them and use <b>Approve selected</b>.</p>',
@@ -25,7 +25,7 @@ function cic_help_tabs() {
 		],
 		'cic-events'      => [
 			'Sign-ups and check-in' => '<p>Everyone signed up for each upcoming event, with a search box and one-click check-in. <b>Download CSV</b> exports the list.</p>',
-			'Illinois Design Expo'  => '<p>Each year’s Expo is made here, not in the calendar. <b>New Expo</b> can copy last year’s Sponsorship Packages. Open an Expo to change its details and packages, and to confirm or decline Table Registrations, mark them invoiced or paid, and give each a table. The organization’s members are emailed when their registration changes. <b>Download CSV</b> exports the registrations.</p>',
+			'Illinois Design Expo'  => '<p>Each year’s Expo is made here; it is not an Event. <b>New Expo</b> can copy last year’s Sponsorship Packages. Open an Expo to change its details and packages, and to confirm or decline Table Registrations, mark them invoiced or paid, and give each a table. The organization’s members are emailed when their registration changes. <b>Download CSV</b> exports the registrations.</p>',
 			'All events'            => '<p>Every Event made on this site. <b>Upcoming</b>, <b>Past</b>, <b>Drafts</b> and <b>All</b> filter the list, and the Event Type menu narrows it to one kind. <b>Add event</b> opens the editor: write the title and description, then fill in the Details box (date, time, place, Event Type, who it’s for, sign-up and its limit). A Draft is only visible to staff; <b>Publish</b> puts it on the site. The Sign-ups column shows who has signed up out of the limit, and opens the list for check-in.</p>',
 		],
 		'cic-reports'     => [

@@ -506,13 +506,13 @@ function cic_rev_admin_list() {
 	$up   = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE status <> 'cancelled' AND IF( end_ts > start_ts, end_ts, start_ts ) >= %d ORDER BY start_ts", $now ), ARRAY_A );
 	$past = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE status = 'cancelled' OR IF( end_ts > start_ts, end_ts, start_ts ) < %d ORDER BY start_ts DESC LIMIT 20", $now ), ARRAY_A );
 	// phpcs:enable
-	echo '<p class="description" style="max-width:820px">Calendar events the Events settings send to the Reviews page are Review Events. Open one to approve Reviewers, add or move sessions, check students in and print the run-of-show. Expertise Areas are in <a href="' . esc_url( cic_admin_url( 'cic-settings', 'review-areas' ) ) . '">Settings › Expertise Areas</a>.</p>';
+	echo '<p class="description" style="max-width:820px">Each Review Event is listed here: the Expo’s portfolio review, made on the Expo’s screen (Events › Illinois Design Expo). Open one to approve Reviewers, add or move sessions, check students in and print the run-of-show. Expertise Areas are in <a href="' . esc_url( cic_admin_url( 'cic-settings', 'review-areas' ) ) . '">Settings › Expertise Areas</a>.</p>';
 	echo '<h2>Upcoming</h2><table class="widefat striped" id="rev-events" style="max-width:1100px"><thead><tr><th>Date</th><th>Event</th><th>Held</th><th>Reviewers</th><th>Sessions</th><th>Alert</th><th></th></tr></thead><tbody>';
 	foreach ( $up as $r ) {
 		$r['settings'] = array_merge( cic_rev_settings_defaults(), (array) json_decode( (string) $r['settings'], true ) );
 		$st            = cic_rev_stats( $r );
 		$alert         = [
-			'moved'   => 'The time moved on the calendar',
+			'moved'   => 'The time moved',
 			'missing' => 'No longer on the calendar',
 		][ $r['status'] ] ?? '';
 		echo '<tr><td>' . esc_html( wp_date( 'D, M j', (int) $r['start_ts'], cic_ev_tz() ) ) . '<br><span class="description">' . esc_html( cic_rev_time( $r ) ) . '</span></td>';
@@ -523,7 +523,7 @@ function cic_rev_admin_list() {
 		echo '<td><a class="button' . ( '' !== $alert ? ' button-primary' : '' ) . '" href="' . esc_url( cic_rev_admin_url( $r['id'] ) ) . '">Open<span class="screen-reader-text"> ' . esc_html( $r['title'] ) . '</span></a></td></tr>';
 	}
 	if ( ! $up ) {
-		echo '<tr><td colspan="7">No upcoming Review Events. A calendar event shows up here once the Events settings send it to the Reviews page.</td></tr>';
+		echo '<tr><td colspan="7">No upcoming Review Events. The Expo’s portfolio review shows up here once it is made on the Expo’s screen.</td></tr>';
 	}
 	echo '</tbody></table>';
 	if ( $past ) {

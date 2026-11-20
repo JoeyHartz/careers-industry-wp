@@ -55,7 +55,8 @@ function get_permalink() { return ''; }
 function wp_list_pluck( $l, $k ) { return array_column( $l, $k ); }
 function wp_trim_words( $t, $n = 55, $m = '…' ) { $w = preg_split( '/\s+/', trim( $t ) ); return count( $w ) > $n ? implode( ' ', array_slice( $w, 0, $n ) ) . $m : implode( ' ', $w ); }
 function wp_strip_all_tags( $s ) { return trim( strip_tags( preg_replace( '@<(script|style)[^>]*?>.*?</\\1>@si', '', (string) $s ) ) ); }
-function sanitize_title( $s ) { return trim( preg_replace( '/[^a-z0-9]+/', '-', strtolower( (string) $s ) ), '-' ); }
+// like WordPress's: tags go, underscores stay, letters of other scripts are %-encoded
+function sanitize_title( $s ) { $s = strtolower( strip_tags( (string) $s ) ); $s = preg_replace_callback( '/[\x80-\xff]/', fn( $m ) => '%' . bin2hex( $m[0] ), $s ); return trim( preg_replace( '/-+/', '-', preg_replace( '/[^%a-z0-9_-]+/', '-', $s ) ), '-' ); }
 function size_format( $b ) { return round( $b / 1024 ) . ' KB'; }
 function plugin_dir_path( $f ) { return dirname( $f ) . '/'; }
 function plugin_dir_url( $f ) { return 'http://localhost:8099/plugin/'; }

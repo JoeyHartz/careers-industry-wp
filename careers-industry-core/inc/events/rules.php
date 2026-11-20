@@ -78,9 +78,12 @@ function cic_event_clean( array $in, DateTimeZone $tz ) {
 	];
 }
 
-/** The Event's address name: its title, then its Chicago start date. */
+/**
+ * The Event's address name: its title, then its Chicago start date. Only a-z, 0-9 and hyphens, which is what the address
+ * rules match: WordPress's slugs may also hold underscores and %-encoded letters of other scripts.
+ */
 function cic_event_slug( string $title, int $start, DateTimeZone $tz ): string {
-	$base = sanitize_title( $title );
+	$base = trim( (string) preg_replace( '/[^a-z0-9]+/', '-', (string) preg_replace( '/%[0-9a-f]{2}/', '', sanitize_title( $title ) ) ), '-' );
 	return ( '' !== $base ? $base : 'event' ) . '-' . wp_date( 'Y-m-d', $start, $tz );
 }
 
