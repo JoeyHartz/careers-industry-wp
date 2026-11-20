@@ -167,7 +167,9 @@ function ci_render_page_area() {
 		$own_head = has_block( 'ci/breadcrumbs', $post ) || has_block( 'core/post-title', $post ) || ci_has_h1_block( parse_blocks( $post->post_content ) ) || is_front_page();
 		$head     = '';
 		if ( ! $own_head ) {
-			$lede    = has_excerpt( $post ) ? ci_plain( get_the_excerpt( $post ) ) : '';
+			// the title alone on a page (1.46.0: the excerpt is no longer its intro; a page that wants one uses the Page
+			// heading pattern); a news post keeps its excerpt under the title
+			$lede    = is_singular( 'post' ) && has_excerpt( $post ) ? ci_plain( get_the_excerpt( $post ) ) : '';
 			$eyebrow = is_page() && $post->post_parent ? ci_plain( get_the_title( $post->post_parent ) ) : ( is_singular( 'post' ) ? get_the_date() : '' );
 			$head    = ci_phead( $eyebrow, ci_plain( get_the_title( $post ) ), $lede );
 		}

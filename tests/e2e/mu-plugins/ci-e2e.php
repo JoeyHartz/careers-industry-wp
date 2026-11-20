@@ -15,6 +15,10 @@ if ( ! defined( 'CI_E2E' ) || ! CI_E2E ) {
 
 const CI_E2E_FIX = WP_CONTENT_DIR . '/ci-e2e-fixtures/';
 
+// A published page needs a Search snippet (1.46.0). The specs make pages without one all the time, so on this site the
+// check runs only for requests that send the header X-CI-Snippet-Check (spec 09 tests it).
+add_filter( 'ci_snippet_required', fn( $on ) => $on && ! empty( $_SERVER['HTTP_X_CI_SNIPPET_CHECK'] ) );
+
 /**
  * A forced failure for the Expo Survey's all-or-nothing save: while the option ci_e2e_answers_fail is n > 0, the n-th
  * INSERT into the Expo answers table in a request is broken (it names a column that doesn't exist), so that insert fails.
@@ -1457,6 +1461,23 @@ add_action(
 					delete_user_meta( $u->ID, 'cic_prev_role' );
 					cic_org_link( $u->ID, $oid );
 					return new WP_REST_Response( [ 'org' => cic_user_org( $u->ID ) ] );
+				},
+			]
+		);
+		// The Search snippet's one-time copy from excerpts (1.46.0): run it now, as an upgrade would. ?again=1 runs it
+		// without clearing its done-flag first, to show a second run changes nothing.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/snippet-migrate',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					if ( ! $r['again'] ) {
+						delete_option( 'ci_snippet_v1' );
+					}
+					ci_snippet_from_excerpts();
+					return [ 'done' => (bool) get_option( 'ci_snippet_v1' ) ];
 				},
 			]
 		);

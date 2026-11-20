@@ -874,11 +874,12 @@
       el('div', { ref: ref }));
   }
 
-  /* Section pages take their intro from the heading section, so the excerpt box is hidden there. */
+  /* Pages have no excerpt to edit (1.46.0): the Search snippet is what search results show, and a page's intro is part
+     of its heading, so WordPress's Excerpt box is hidden on every page. */
   data.subscribe(function () {
-    var be = data.select('core/block-editor'), ed = data.select('core/editor'), d = data.dispatch('core/editor');
-    if (!be || !ed || !ed.isEditorPanelRemoved || !d.removeEditorPanel || ed.isEditorPanelRemoved('post-excerpt')) return;
-    if (be.getBlocks().some(function (b) { return b.name === 'ci/section'; })) d.removeEditorPanel('post-excerpt');
+    var ed = data.select('core/editor'), d = data.dispatch('core/editor');
+    if (!ed || !ed.isEditorPanelRemoved || !d.removeEditorPanel || ed.isEditorPanelRemoved('post-excerpt')) return;
+    if (ed.getCurrentPostType() === 'page') d.removeEditorPanel('post-excerpt');
   });
 
   /* Find wording (1.19.0): search every section on the page by label or words, and jump to the one that has it. */
@@ -908,16 +909,17 @@
     });
   })();
 
-  /* Search snippet (1.19.0): what search results and link previews show. Empty: the page's intro (its first section). */
+  /* Search snippet (1.19.0): what search results and link previews show, on every page. Since 1.46.0 nothing stands in
+     for it, and a page can't be published without one (inc/snippet.php). */
   (function () {
     var PDSP = (wp.editor && wp.editor.PluginDocumentSettingPanel) || (wp.editPost && wp.editPost.PluginDocumentSettingPanel);
     if (!wp.plugins || !PDSP) return;
     wp.plugins.registerPlugin('ci-snippet', {
       render: function () {
         var info = data.useSelect(function (select) {
-          var ed = select('core/editor'), be = select('core/block-editor');
+          var ed = select('core/editor');
           return {
-            page: ed.getCurrentPostType() === 'page' && be.getBlocks().some(function (b) { return b.name === 'ci/section'; }),
+            page: ed.getCurrentPostType() === 'page',
             v: ((ed.getEditedPostAttribute('meta') || {})._ci_snippet) || ''
           };
         }, []);
@@ -925,7 +927,7 @@
         return el(PDSP, { name: 'ci-snippet', title: 'Search snippet' },
           el(C.TextareaControl, {
             label: 'Shown in search results and link previews', value: info.v, rows: 3, __nextHasNoMarginBottom: true,
-            help: info.v ? (info.v.length > 160 ? 'Search engines show about 160 characters; this is ' + info.v.length + '.' : 'Clear it to use the page’s intro again.') : 'Empty: the page’s intro (the text under its title) is used, and follows it when you change it.',
+            help: info.v.trim() ? (info.v.length > 160 ? 'Search engines show about 160 characters; this is ' + info.v.length + '.' : 'Search engines show about 160 characters.') : 'A page needs a search snippet to be published.',
             onChange: function (v) { data.dispatch('core/editor').editPost({ meta: { _ci_snippet: v } }); }
           }));
       }
