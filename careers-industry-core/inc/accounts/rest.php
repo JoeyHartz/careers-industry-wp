@@ -129,7 +129,8 @@ function cic_me_data( $uid ) {
 			'external'       => function_exists( 'cic_is_external' ) && cic_is_external( $u ),
 			'twofa'          => function_exists( 'cic_2fa_method' ) ? cic_2fa_method( $uid ) : '',
 			'title'          => (string) get_user_meta( $uid, 'cic_title', true ),
-			'company'        => (string) get_user_meta( $uid, 'cic_alum_company', true ),
+			'company'        => cic_user_org( $uid ) ? cic_ptitle( cic_user_org( $uid ) ) : (string) get_user_meta( $uid, 'cic_alum_company', true ),
+			'companyLocked'  => (bool) cic_user_org( $uid ),
 			'program'        => (string) get_user_meta( $uid, 'cic_alum_program', true ),
 			'alumYear'       => (int) get_user_meta( $uid, 'cic_alum_year', true ) ?: null,
 			'orgName'        => (string) get_user_meta( $uid, 'cic_org_name', true ),
@@ -447,7 +448,7 @@ add_action(
 						update_user_meta( $uid, 'cic_title', mb_substr( sanitize_text_field( (string) $q->get_param( 'title' ) ), 0, 150 ) );
 					}
 					if ( $kind === 'alumni' ) {
-						if ( $q->has_param( 'company' ) ) {
+						if ( $q->has_param( 'company' ) && ! cic_user_org( $uid ) ) { // a Member's company is the organization's (R14)
 							update_user_meta( $uid, 'cic_alum_company', mb_substr( sanitize_text_field( (string) $q->get_param( 'company' ) ), 0, 150 ) );
 						}
 						if ( $q->has_param( 'program' ) && isset( CIC_ACCT_MAJORS[ (string) $q->get_param( 'program' ) ] ) ) {

@@ -486,17 +486,16 @@ test.describe('staff screens', () => {
     await expect(admin.locator('#expo-regs')).not.toContainText('Acme Labs');
   });
 
-  test('staff link Acme Labs to its partner logo, which then lists the Expo in its Ways engaged', async () => {
+  test("a confirmed Exhibitor's logo shows on the Expo page without any linking step", async ({ browser, request }) => {
     await admin.goto(EXPO_ADMIN + '&expo=' + PK.id + '&status=confirmed');
-    await acme().locator('select[name=entry]').selectOption({ label: 'Innovative Marketing Solutions' });
-    await submit(admin, acme().getByRole('button', { name: 'Link' }));
-    await expect(admin.locator('.notice-success')).toContainText('linked to the partner logo Innovative Marketing Solutions');
-    await expect(acme().locator('select[name=entry] option:checked')).toHaveText('Innovative Marketing Solutions');
-    const id = await acme().locator('select[name=entry] option:checked').getAttribute('value');
-    // the entry's edit screen: its Ways engaged boxes
-    const html = await (await admin.request.get('/wp-admin/post.php?action=edit&post=' + id)).text();
-    expect(html).toMatch(/value="Illinois Design Expo" checked/);
-    expect(html).toMatch(/value="Hiring" checked/); // the others stay
+    await expect(acme()).toContainText('Confirmed');
+    await expect(acme().locator('select[name=entry]')).toHaveCount(0); // no "Partner logo" select
+    await expect(admin.locator('#expo-regs')).not.toContainText('Partner logo');
+    const member = await signedIn(browser, 'employer2');
+    const up = await postLogo(member, 'logo.png', 'image/png', Buffer.from(PNG_B64, 'base64'));
+    expect(up.status).toBe(200);
+    const ex = (await (await request.get(REST + 'expo')).json()).exhibitors.find((x) => x.org === 'Acme Labs');
+    expect(ex.logo).toBe(up.body.logo);
   });
 
   test('an Expo that is over keeps its details and packages, but payment and tables can still change', async ({ request }) => {

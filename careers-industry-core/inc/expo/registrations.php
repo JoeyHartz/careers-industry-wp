@@ -60,69 +60,10 @@ function cic_expo_open_for_changes( ?array $expo ): bool {
 	return $expo && 'published' === $expo['status'] && time() <= (int) $expo['end_ts'];
 }
 
-/** A Partner Organization's logo at the medium size, or ''. */
-function cic_expo_org_logo( int $org_id ): string {
-	$att = $org_id ? (int) get_post_meta( $org_id, '_thumbnail_id', true ) : 0;
-	return $att ? (string) wp_get_attachment_image_url( $att, 'medium' ) : '';
-}
-
-/** Is this attachment the thumbnail of any other post (a ci_employer post included)? */
+/** Is this attachment the thumbnail of any other post? */
 function cic_expo_logo_in_use( int $att, int $org_id ): bool {
 	global $wpdb;
 	return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $wpdb->postmeta WHERE meta_key = '_thumbnail_id' AND meta_value = %d AND post_id <> %d", $att, $org_id ) ) > 0; // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-}
-
-/**
- * Keep an uploaded logo (a $_FILES entry) as the Partner Organization's thumbnail: PNG, JPEG or WebP, at most 2 MB, a
- * real image. The old logo is deleted if nothing else uses it.
- *
- * @return string|WP_Error The logo's URL (medium size).
- */
-function cic_expo_logo_store( int $org_id, array $file ) {
-	$err = (int) ( $file['error'] ?? UPLOAD_ERR_NO_FILE );
-	if ( UPLOAD_ERR_INI_SIZE === $err || UPLOAD_ERR_FORM_SIZE === $err ) { // over what PHP accepts
-		return new WP_Error( 'cic_expo_logo_size', 'The logo must be 2 MB or smaller.', [ 'status' => 400 ] );
-	}
-	if ( UPLOAD_ERR_OK !== $err || empty( $file['tmp_name'] ) || ! file_exists( (string) $file['tmp_name'] ) ) {
-		return new WP_Error( 'cic_expo_logo_none', 'Choose a logo to upload.', [ 'status' => 400 ] );
-	}
-	if ( (int) ( $file['size'] ?? 0 ) > 2 * MB_IN_BYTES || filesize( $file['tmp_name'] ) > 2 * MB_IN_BYTES ) {
-		return new WP_Error( 'cic_expo_logo_size', 'The logo must be 2 MB or smaller.', [ 'status' => 400 ] );
-	}
-	$mimes = [
-		'png'      => 'image/png',
-		'jpg|jpeg' => 'image/jpeg',
-		'webp'     => 'image/webp',
-	];
-	$type  = wp_check_filetype_and_ext( $file['tmp_name'], (string) ( $file['name'] ?? '' ), $mimes );
-	if ( empty( $type['ext'] ) || empty( $type['type'] ) || ! @getimagesize( $file['tmp_name'] ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
-		return new WP_Error( 'cic_expo_logo_type', 'The logo must be a PNG, JPEG or WebP image.', [ 'status' => 400 ] );
-	}
-	require_once ABSPATH . 'wp-admin/includes/file.php';
-	require_once ABSPATH . 'wp-admin/includes/media.php';
-	require_once ABSPATH . 'wp-admin/includes/image.php';
-	$file['name'] = sanitize_file_name( pathinfo( (string) $file['name'], PATHINFO_FILENAME ) . '.' . $type['ext'] );
-	$att          = media_handle_sideload(
-		$file,
-		$org_id, // the organization's: removing the plugin removes it with the organization
-		cic_expo_org_name( $org_id ) . ' logo'
-	);
-	if ( is_wp_error( $att ) ) {
-		return new WP_Error( 'cic_expo_logo_type', 'The logo couldn’t be saved. Use a PNG, JPEG or WebP image.', [ 'status' => 400 ] );
-	}
-	wp_update_post( // nobody's own upload: deleting the member who sent it keeps the organization's logo
-		[
-			'ID'          => $att,
-			'post_author' => 0,
-		]
-	);
-	update_post_meta( $att, 'cic_expo_logo', 1 ); // ours: the only kind of logo this route may delete later
-	$old = (int) get_post_meta( $org_id, '_thumbnail_id', true );
-	update_post_meta( $org_id, '_thumbnail_id', $att );
-	if ( $old && $old !== (int) $att && get_post_meta( $old, 'cic_expo_logo', true ) && ! cic_expo_logo_in_use( $old, $org_id ) ) {
-		wp_delete_attachment( $old, true );
-	}
-	return cic_expo_org_logo( $org_id );
 }
 
 /** The Representatives of one Table Registration: id, name, email, user_id. */
@@ -298,6 +239,7 @@ function cic_expo_reg_create( int $expo_id, int $uid, array $in ) {
 			cic_expo_reps_save( $rid, $clean['reps'] );
 			if ( '' !== $clean['website'] ) {
 				update_post_meta( $org, 'cic_org_site', $clean['website'] );
+				cic_bust_site_data(); // the website is on the public Employers card
 			}
 			return cic_expo_reg_get( $rid );
 		}
@@ -378,6 +320,7 @@ function cic_expo_reg_update( int $rid, int $uid, array $in ) {
 			cic_expo_reps_save( $rid, $clean['reps'] );
 			if ( '' !== $clean['website'] ) {
 				update_post_meta( $was['org_id'], 'cic_org_site', $clean['website'] );
+				cic_bust_site_data(); // the website is on the public Employers card
 			}
 			return cic_expo_reg_get( $rid );
 		}
@@ -559,7 +502,7 @@ function cic_expo_exhibitors( int $expo_id, bool $with_tables = false ): array {
 	foreach ( $rows as $r ) {
 		$e = [
 			'org'         => cic_expo_org_name( (int) $r['org_id'] ),
-			'logo'        => cic_expo_org_logo( (int) $r['org_id'] ),
+			'logo'        => cic_org_logo( (int) $r['org_id'] ),
 			'website'     => (string) $r['website'],
 			'looking'     => (string) $r['looking'],
 			'disciplines' => cic_expo_discipline_labels( array_filter( explode( ',', (string) $r['disciplines'] ), 'strlen' ) ),
@@ -604,7 +547,7 @@ function cic_expo_reg_front( array $reg ): array {
 		'looking'      => $reg['looking'],
 		'disciplines'  => $reg['disciplines'],
 		'website'      => $reg['website'],
-		'logo'         => cic_expo_org_logo( $reg['org_id'] ),
+		'logo'         => cic_org_logo( $reg['org_id'] ),
 		'reps'         => array_map(
 			fn( $r ) => [
 				'id'    => $r['id'],

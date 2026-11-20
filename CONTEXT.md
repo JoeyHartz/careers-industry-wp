@@ -2,6 +2,32 @@
 
 The website of Industry Relations & Careers, School of Art & Design, University of Illinois Urbana-Champaign: events, jobs, advising and accounts for students, faculty, partners and alumni.
 
+## Partners and alumni
+
+**Partner Organization**:
+A company (employer) or nonprofit or public body (community) the program works with, kept as one record whether or not anyone from it holds an account. Its Members manage it equally.
+_Avoid_: company, employer (on its own), org, partner logo, Employers entry
+
+**Member**:
+A person with an account who belongs to a Partner Organization.
+_Avoid_: rep, contact, employee
+
+**Partnership level**:
+Supporter, Studio Partner or Program Partner: a Partner Organization's year-round relationship with the program, set by staff.
+_Avoid_: tier, sponsorship level
+
+**Listed**:
+A Partner Organization staff have chosen to show on the site's Employers or Community page. Members may ask to be listed or removed; only staff decide.
+_Avoid_: public, featured, published
+
+**In the Strip**:
+A Partner Organization staff have marked as somewhere students and alumni have gone to work, shown in the "Students and alumni have joined" strip of names. It is separate from Listed.
+_Avoid_: marquee, featured
+
+**Public Alumni Profile**:
+An alumnus/alumna's own account profile that they chose to show on the Alumni page. Only alumni with an account can have one.
+_Avoid_: alumni card, alumni entry
+
 ## Events
 
 **Webtools calendar**:
@@ -149,6 +175,8 @@ _Avoid_: update, notification, cancellation (for the whole idea)
 ## Distinctions
 
 - The **Expo** is not the **spring fair** (the FAA Spring Career & Internship Fair at the Illini Union, with its own countdown on the events page). The Expo is in Chicago and is run on the site.
+
+- **Listed** means "we work with them"; **In the Strip** means "our graduates work there". An Exhibitor is shown on the Expo page whether or not it is Listed.
 
 - A **Sponsorship Package** belongs to one Expo. A **Partnership level** (Supporter, Studio Partner, Program Partner) describes a partner's year-round relationship and is unrelated.
 

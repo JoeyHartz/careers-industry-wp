@@ -1021,5 +1021,92 @@ lift( "$core/helpers.php", 'cic_mail_unsub_headers' );
 check( 'unsubscribe headers: https gives both', cic_mail_unsub_headers( 'https://x.test/u' ) === [ 'List-Unsubscribe: <https://x.test/u>', 'List-Unsubscribe-Post: List-Unsubscribe=One-Click' ] );
 check( 'unsubscribe headers: http and junk give none', [] === cic_mail_unsub_headers( 'http://x' ) && [] === cic_mail_unsub_headers( '' ) && [] === cic_mail_unsub_headers( "https://x.test/\r\nBcc: a@b.c" ) );
 
+/* Partner Organizations: public details */
+if ( ! defined( 'CIC_ORG_LEVELS' ) && preg_match( '/^const CIC_ORG_LEVELS = (\[.*?\]);/ms', file_get_contents( "$core/accounts/org-public.php" ), $cm ) ) define( 'CIC_ORG_LEVELS', eval( 'return ' . $cm[1] . ';' ) );
+if ( ! defined( 'CIC_ORG_TICKS' ) && preg_match( '/^const CIC_ORG_TICKS = (\[.*?\n\]);/ms', file_get_contents( "$core/accounts/org-public.php" ), $cm ) ) define( 'CIC_ORG_TICKS', eval( 'return ' . $cm[1] . ';' ) );
+foreach ( [ 'cic_org_clean_details', 'cic_org_ways_since', 'cic_org_ways_labels', 'cic_org_compare', 'cic_org_match' ] as $f ) lift( "$core/accounts/org-public.php", $f );
+[ $c, $e ] = cic_org_clean_details( [ 'site' => 'javascript:alert(1)', 'summary' => '<b>Hi</b>', 'level' => 'Program Partner', 'focus' => 'Food' ], 'employer', [ 7 ], [ 'gd', 'id' ] );
+check( 'org details: javascript site refused, and no site key so the stored website is kept', isset( $e['site'] ) && ! array_key_exists( 'site', $c ) );
+check( 'org details: html stripped', $c['summary'] === 'Hi' );
+check( 'org details: level ignored', ! isset( $c['level'] ) );
+check( 'org details: focus only for community', ! isset( $c['focus'] ) );
+[ $c, $e ] = cic_org_clean_details( [ 'site' => 'acme.com' ], 'employer', [], [] );
+check( 'org details: a bare host gets https://', ! $e && 'https://acme.com' === $c['site'] );
+[ $c, $e ] = cic_org_clean_details( [ 'site' => 'www.acme.com/about?x=1' ], 'employer', [], [] );
+check( 'org details: a bare host with a path gets https://', ! $e && 'https://www.acme.com/about?x=1' === $c['site'] );
+[ $c, $e ] = cic_org_clean_details( [ 'site' => 'not a website' ], 'employer', [], [] );
+check( 'org details: other junk is refused and the key dropped', isset( $e['site'] ) && ! array_key_exists( 'site', $c ) );
+[ $c, $e ] = cic_org_clean_details( [ 'site' => '' ], 'employer', [], [] );
+check( 'org details: an empty website clears it', ! $e && '' === $c['site'] );
+[ $c ] = cic_org_clean_details( [ 'industries' => [ 7, 9, 'x' ], 'majors' => [ 'gd', 'zz' ] ], 'employer', [ 7 ], [ 'gd', 'id' ] );
+check( 'org details: unknown industries and majors dropped', $c['industries'] === [ 7 ] && $c['majors'] === [ 'gd' ] );
+$tz = new DateTimeZone( 'America/Chicago' ); $at = fn( $s ) => ( new DateTime( $s, $tz ) )->getTimestamp();
+check( 'ways window: November', cic_org_ways_since( $at( '2026-11-20 12:00' ), $tz ) === $at( '2025-08-01 00:00' ) );
+check( 'ways window: March', cic_org_ways_since( $at( '2027-03-01 12:00' ), $tz ) === $at( '2025-08-01 00:00' ) );
+check( 'ways window: 1 August', cic_org_ways_since( $at( '2027-08-01 00:00' ), $tz ) === $at( '2026-08-01 00:00' ) );
+check( 'ways labels: order', cic_org_ways_labels( [ 'hiring' => true, 'expo' => true, 'reviews' => false ], [ 'trip', 'studio' ] ) === [ 'Hiring', 'Illinois Design Expo', 'Sponsored studio', 'Field trip' ] );
+$l = [ [ 'name' => 'beta', 'level' => '' ], [ 'name' => 'Zed', 'level' => 'Program Partner' ], [ 'name' => 'Alpha', 'level' => '' ], [ 'name' => 'Mid', 'level' => 'Supporter' ] ];
+usort( $l, 'cic_org_compare' );
+check( 'org order: level then name', array_column( $l, 'name' ) === [ 'Zed', 'Mid', 'Alpha', 'beta' ] );
+$orgs = [ [ 'id' => 1, 'type' => 'employer', 'name' => 'ACME Labs', 'domains' => [ 'acme.com' ], 'linked' => 0 ], [ 'id' => 2, 'type' => 'employer', 'name' => 'Wilson', 'domains' => [], 'linked' => 55 ], [ 'id' => 3, 'type' => 'community', 'name' => 'Food Bank', 'domains' => [], 'linked' => 0 ] ];
+check( 'match: old Expo link first', cic_org_match( [ 'id' => 55, 'kind' => 'employer', 'name' => 'Other', 'url' => '' ], $orgs ) === 2 );
+check( 'match: website host', cic_org_match( [ 'id' => 9, 'kind' => 'employer', 'name' => 'X', 'url' => 'https://www.acme.com/about' ], $orgs ) === 1 );
+check( 'match: normalized name', cic_org_match( [ 'id' => 9, 'kind' => 'employer', 'name' => 'acme labs!', 'url' => '' ], $orgs ) === 1 );
+check( 'match: not a prefix', cic_org_match( [ 'id' => 9, 'kind' => 'employer', 'name' => 'Acme', 'url' => '' ], $orgs ) === 0 );
+check( 'match: type must agree', cic_org_match( [ 'id' => 9, 'kind' => 'employer', 'name' => 'Food Bank', 'url' => '' ], $orgs ) === 0 );
+
+/* Moving the old Employers and Community entries onto organizations: fill what's empty, never take anything away. */
+lift( "$core/accounts/org-move.php", 'cic_org_move_plan' );
+$ent = [ 'kind' => 'employer', 'published' => true, 'site' => 'https://www.acme.test', 'loc' => 'Chicago, IL', 'summary' => '', 'focus' => 'Food', 'level' => 'Studio Partner', 'strip' => true, 'engaged' => [ 'Hiring', 'Sponsored studio' ], 'industries' => [ 4 ], 'majors' => [ 'id' ], 'thumb' => 12 ];
+$own = [ 'site' => 'https://acme.example', 'loc' => '', 'summary' => 'Ours', 'focus' => '', 'industries' => [], 'majors' => [ 'gd' ], 'ticks' => [ 'trip' ], 'thumb' => 0 ];
+$mp  = cic_org_move_plan( $ent, $own, 1000 );
+check( 'move: fills only empty fields', $mp['fill'] === [ 'loc' => 'Chicago, IL', 'industries' => [ 4 ] ] );
+check( 'move: level, Listed at move time, In the Strip from the entry onto a bare organization', $mp['level'] === 'Studio Partner' && $mp['listed'] === 1000 && $mp['strip'] === true );
+check( 'move: Sponsored studio becomes the studio tick, others kept', $mp['ticks'] === [ 'studio', 'trip' ] );
+check( 'move: the entry image becomes the logo only when there is none', $mp['thumb'] === 12 && cic_org_move_plan( $ent, [ 'thumb' => 3 ] + $own, 1 )['thumb'] === 0 );
+$mp  = cic_org_move_plan( [ 'kind' => 'community', 'published' => false, 'level' => 'Gold', 'strip' => false, 'focus' => 'Food access', 'industries' => [ 4 ], 'majors' => [ 'id' ] ] + $ent, [ 'site' => '', 'loc' => '', 'summary' => '', 'focus' => '', 'industries' => [], 'majors' => [], 'ticks' => [], 'thumb' => 0 ], 5 );
+check( 'move: a draft community entry is not Listed; focus kept, industries and majors not', $mp['listed'] === 0 && $mp['strip'] === false && $mp['level'] === '' && ( $mp['fill']['focus'] ?? '' ) === 'Food access' && ! isset( $mp['fill']['industries'] ) && ! isset( $mp['fill']['majors'] ) );
+
+$bare = [ 'site' => '', 'loc' => '', 'summary' => '', 'focus' => '', 'industries' => [], 'majors' => [], 'level' => '', 'listed' => 0, 'strip' => false, 'ticks' => [], 'thumb' => 0 ];
+$mp  = cic_org_move_plan( [ 'published' => false, 'level' => '', 'strip' => false ] + $ent, [ 'level' => 'Supporter', 'listed' => 77, 'strip' => true ] + $bare, 1000 );
+check( 'move: a draft entry with no level leaves a Listed org Listed, its level and its Strip', $mp['listed'] === 77 && $mp['level'] === 'Supporter' && $mp['strip'] === true );
+check( 'move: a published entry keeps an earlier Listed time', cic_org_move_plan( $ent, [ 'listed' => 77 ] + $bare, 1000 )['listed'] === 77 );
+$lv  = function ( array $levels ) use ( $ent, $bare ) {
+	$o = $bare;
+	foreach ( $levels as $l ) {
+		$o['level'] = cic_org_move_plan( [ 'level' => $l ] + $ent, $o, 1 )['level'];
+	}
+	return $o['level'];
+};
+check( 'move: the strongest level wins, in either order', $lv( [ 'Supporter', 'Program Partner' ] ) === 'Program Partner' && $lv( [ 'Program Partner', 'Supporter' ] ) === 'Program Partner' );
+check( 'move: a weaker entry level never lowers the organization\'s', cic_org_move_plan( [ 'level' => 'Supporter' ] + $ent, [ 'level' => 'Studio Partner' ] + $bare, 1 )['level'] === 'Studio Partner' );
+lift( "$core/accounts/org-move.php", 'cic_org_move_cuts' );
+$cuts = cic_org_move_cuts( [ 'kind' => 'community', 'site' => 'javascript:alert(1)', 'loc' => str_repeat( 'l', 120 ), 'summary' => str_repeat( 's', 400 ), 'focus' => 'Food', 'semesters' => 'Fall 2025' ] );
+check( 'move cuts: website, location, summary and semesters flagged', $cuts === [ 'Website dropped (not a web address): javascript:alert(1)', 'Location cut to 100 characters (it has 120)', 'Summary cut to 300 characters (it has 400)', 'Semesters active not kept: Fall 2025' ] );
+check( 'move cuts: nothing for an entry that fits', [] === cic_org_move_cuts( [ 'kind' => 'employer', 'site' => 'acme.com', 'loc' => 'Chicago, IL', 'summary' => str_repeat( 's', 300 ), 'focus' => str_repeat( 'f', 200 ) ] ) );
+
+/* The three old collections are gone from the admin; the uninstall wipe still names them (R12). */
+$coll_php = (string) file_get_contents( "$core/collections.php" );
+check( 'collections: Employers, Community Partners and Alumni no longer registered', ! preg_match( "/'ci_(employer|community|alumni)'/", $coll_php ) );
+check( 'uninstall wipe: the old post types stay listed', ! array_diff( [ 'ci_employer', 'ci_community', 'ci_alumni' ], $list( 'CIC_WIPE_POST_TYPES' ) ) );
+$seed_php = (string) file_get_contents( "$core/seed.php" );
+check( 'seed: the five partners are organizations, no alumni or community drafts', strpos( $seed_php, "cic_org_create(" ) !== false && ! preg_match( "/'ci_(employer|community|alumni)'/", $seed_php ) );
+
+/* The public pages read Partner Organizations: the strip is the In the Strip list, not a flag on each entry. */
+$sd_php = (string) file_get_contents( "$core/site-data.php" );
+check( 'site.js reads the strip from SITE.strip', strpos( $site_js, 'SITE.strip' ) !== false && strpos( $site_js, 'filter(function (p) { return p.marquee; })' ) === false );
+check( 'site-data builds the lists from organizations, not the old post types', strpos( $sd_php, 'cic_org_public_lists()' ) !== false && strpos( $sd_php, "cic_q( 'ci_employer' )" ) === false && strpos( $sd_php, "cic_q( 'ci_community' )" ) === false );
+
+/* Every activity the Partner Organization code logs has a label in the activity log. */
+lift( "$core/accounts/core.php", 'cic_log_label' );
+$org_acts = [];
+foreach ( glob( "$core/accounts/org*.php" ) as $f ) {
+	preg_match_all( '/cic_log\(\s*(?:\$approve \? )?\'([a-z0-9_]+)\'(?: : \'([a-z0-9_]+)\')?/', (string) file_get_contents( $f ), $lm );
+	$org_acts = array_merge( $org_acts, $lm[1], array_filter( $lm[2] ) );
+}
+$org_acts = array_unique( $org_acts );
+check( 'org activity: the code logs the listing actions', ! array_diff( [ 'org_list_asked', 'org_list_approved', 'org_list_declined', 'org_unlisted', 'org_details_saved' ], $org_acts ) );
+foreach ( $org_acts as $act ) check( "activity log label for $act", cic_log_label( $act ) !== $act );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

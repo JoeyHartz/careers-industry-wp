@@ -59,7 +59,7 @@ function cic_pending_subs( $type ) {
 }
 /** Everything waiting for a decision: accounts, Employer Partner requests, jobs and proposals. */
 function cic_pending_count() {
-	return count( cic_pending_users() ) + count( cic_emp_requests() ) + count( cic_pending_subs( 'ci_job_sub' ) ) + count( cic_pending_subs( 'ci_proposal' ) );
+	return count( cic_pending_users() ) + count( cic_emp_requests() ) + count( cic_pending_subs( 'ci_job_sub' ) ) + count( cic_pending_subs( 'ci_proposal' ) ) + count( cic_org_list_requests() );
 }
 /** How many posts of a type each organization has: [ org id => n ]. */
 function cic_count_by_org( $type ) {
@@ -131,7 +131,7 @@ function cic_fmt_time( $ts ) {
 function cic_fmt_mysql( $dt ) {
 	return $dt ? wp_date( 'M j, Y g:i a', strtotime( $dt . ' UTC' ) ) : ''; }
 
-/** Handle the Accounts screen's forms. */
+/** Handle the Accounts screen's forms. Returns the message to show, a WP_Error when a decision was refused, or ''. */
 function cic_accounts_actions() {
 	if ( empty( $_POST['cic_acct_do'] ) || ! current_user_can( 'manage_options' ) ) {
 		return '';
@@ -256,6 +256,18 @@ function cic_accounts_actions() {
 		$org = sanitize_key( wp_unslash( $_POST['org'] ?? '' ) ) === 'new' ? 'new' : absint( $_POST['org'] ?? 0 );
 		$res = cic_emp_decide( absint( $_POST['user'] ?? 0 ), $do === 'emp_approve', $org, $note );
 		$msg = is_wp_error( $res ) ? $res->get_error_message() : ( $do === 'emp_approve' ? 'Approved as an Employer Partner. They’ve been emailed.' : 'Declined. They’ve been emailed.' );
+	} elseif ( $do === 'orgs_move' ) {
+		[ $ok, $text ] = cic_org_move_run( array_map( 'sanitize_key', (array) wp_unslash( $_POST['to'] ?? [] ) ), ! empty( $_POST['alumni_ok'] ) );
+		cic_flash( $ok, $text );
+		$back = [ 'tab' => 'orgs' ];
+		if ( ! $ok ) {
+			$back['move'] = 1; // back to the move screen to fix it
+		}
+		wp_safe_redirect( cic_acct_url( $back ) );
+		exit;
+	} elseif ( $do === 'list_approve' || $do === 'list_decline' ) {
+		$res = cic_org_list_decide( absint( $_POST['org'] ?? 0 ), 'list_approve' === $do, $note );
+		$msg = is_wp_error( $res ) ? $res : ( 'list_approve' === $do ? 'Listed. They’ve been emailed.' : 'Declined. They’ve been emailed.' ); // an error shows as one
 	} elseif ( $do === 'sub_approve' || $do === 'sub_decline' ) {
 		$edits = [];
 		foreach ( [ 'title', 'company', 'location', 'term', 'pay', 'note' ] as $k ) {
@@ -307,7 +319,9 @@ function cic_accounts_page() {
 	if ( empty( cic_acct_opts()['live'] ) ) {
 		echo '<div class="notice notice-info inline"><p><strong>Preview mode.</strong> Visitors don’t see Sign in yet; people who are signed in see everything. Switch accounts on for everyone in <a href="' . esc_url( cic_admin_url( 'cic-settings', 'accounts' ) ) . '">Settings › Accounts and sign-in</a>.</p></div>';
 	}
-	if ( $msg ) {
+	if ( is_wp_error( $msg ) ) { // only when the forms ran here, not before the page (admin-menu.php)
+		echo '<div class="notice notice-error is-dismissible"><p>' . esc_html( $msg->get_error_message() ) . '</p></div>';
+	} elseif ( $msg ) {
 		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $msg ) . '</p></div>';
 	}
 	echo '<nav class="nav-tab-wrapper">';
@@ -371,14 +385,18 @@ function cic_accounts_queue() {
 	$emp     = cic_emp_requests();
 	$jobs    = cic_pending_subs( 'ci_job_sub' );
 	$props   = cic_pending_subs( 'ci_proposal' );
-	if ( ! $all && ! $emp && ! $jobs && ! $props ) {
-		echo '<div class="cic-empty"><p><strong>All caught up.</strong> New accounts, jobs and proposals appear here when they need a decision.</p></div>';
+	$lists   = cic_org_list_requests();
+	if ( ! $all && ! $emp && ! $jobs && ! $props && ! $lists ) {
+		echo '<div class="cic-empty"><p><strong>All caught up.</strong> New accounts, jobs, proposals and listing requests appear here when they need a decision.</p></div>';
 	}
 	if ( $ext ) {
 		cic_queue_external( $ext );
 	}
 	if ( $emp ) {
 		cic_queue_emp( $emp );
+	}
+	if ( $lists ) {
+		cic_queue_listing( $lists );
 	}
 	if ( $jobs ) {
 		cic_queue_jobs( $jobs );
@@ -448,6 +466,20 @@ function cic_queue_emp( $list ) {
 		echo '<form method="post" class="cic-decide">';
 		wp_nonce_field( 'cic_acct_do' );
 		echo '<input type="hidden" name="user" value="' . (int) $u->ID . '">' . cic_org_select( 'org', cic_org_for_email( $r['email'] ), $r['company'], cic_email_domain( $r['email'] ) ) . ' <input type="text" name="note" placeholder="Optional note" class="regular-text"> <button class="button button-primary" name="cic_acct_do" value="emp_approve">Approve</button> <button class="button" name="cic_acct_do" value="emp_decline">Decline</button></form></td></tr>';
+	}
+	echo '</tbody></table>';
+}
+
+function cic_queue_listing( $list ) {
+	echo '<h2 style="margin-top:28px">Asking to be listed</h2><p class="description">A Member asked for their organization to be Listed on the public page. Approving lists it now and emails them. An organization that isn’t published can’t be approved until it is.</p><table class="widefat striped cic-queue"><thead><tr><th>Organization</th><th>Asked by</th><th>Asked</th><th style="width:44%">Decision</th></tr></thead><tbody>';
+	foreach ( $list as $oid => $r ) {
+		$by      = get_userdata( $r['by'] );
+		$blocked = cic_org_list_blocked( (int) $oid );
+		echo '<tr><td><strong><a href="' . esc_url( get_edit_post_link( $oid, 'raw' ) ) . '">' . esc_html( cic_ptitle( $oid ) ) . '</a></strong>' . ( $blocked ? '<br><span class="cic-unpublished" style="color:#b32d2e">Not published: publish it before approving.</span>' : '' ) . '</td><td>' . esc_html( $by ? $by->display_name : 'A former Member' ) . '</td><td>' . esc_html( wp_date( 'M j, Y', $r['at'] ) ) . '</td><td>';
+		echo '<form method="post" class="cic-decide">';
+		wp_nonce_field( 'cic_acct_do' );
+		// Enter in the note does nothing: it would press Approve (the first button) while a decline note is being typed
+		echo '<input type="hidden" name="org" value="' . (int) $oid . '"><input type="text" name="note" placeholder="Optional note to them" class="regular-text" onkeydown="if(event.key===\'Enter\'){event.preventDefault();}"> <button class="button button-primary" name="cic_acct_do" value="list_approve">Approve</button> <button class="button" name="cic_acct_do" value="list_decline">Decline</button></form></td></tr>';
 	}
 	echo '</tbody></table>';
 }
@@ -850,12 +882,16 @@ function cic_accounts_settings() {
 
 /* ---------- Organizations, jobs and proposals, invitations ---------- */
 function cic_accounts_orgs() {
+	if ( ! empty( $_GET['move'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which screen to show
+		cic_org_move_page();
+		return;
+	}
 	echo '<p>Employer and community partners belong to an organization. Colleagues can join only with an email at one of its domains, and everything the organization submits stays with it when someone leaves. <a class="button" href="' . esc_url( admin_url( 'post-new.php?post_type=ci_org' ) ) . '">Add organization</a></p>';
 	$orgs = cic_orgs_all();
 	if ( ! $orgs ) {
 		echo '<div class="cic-empty"><p>No organizations yet. They’re created when you approve a partner’s account.</p></div>';
 		return; }
-	echo '<table class="widefat striped" style="max-width:1100px"><thead><tr><th>Organization</th><th>Type</th><th>Domains</th><th>Members</th><th>Jobs</th><th>Proposals</th></tr></thead><tbody>';
+	echo '<table class="widefat striped" style="max-width:1100px"><thead><tr><th>Organization</th><th>Type</th><th>Domains</th><th>Members</th><th>Jobs</th><th>Proposals</th><th>Listed</th><th>In the Strip</th></tr></thead><tbody>';
 	$jobs_by  = cic_count_by_org( 'ci_job_sub' );
 	$props_by = cic_count_by_org( 'ci_proposal' ); // two queries for the whole table
 	foreach ( $orgs as $o ) {
@@ -864,7 +900,7 @@ function cic_accounts_orgs() {
 		$props = $props_by[ $o['id'] ] ?? 0;
 		echo '<tr><td><strong><a href="' . esc_url( get_edit_post_link( $o['id'] ) ) . '">' . esc_html( $o['name'] ) . '</a></strong></td><td>' . ( $o['type'] === 'community' ? 'Community' : 'Employer' ) . '</td><td>' . esc_html( $o['domains'] ? implode( ', ', $o['domains'] ) : '— (add one so colleagues can join)' ) . '</td>';
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- every link and name is escaped inside the map
-		echo '<td>' . implode( ', ', array_map( fn( $u ) => '<a href="' . esc_url( cic_acct_url( [ 'user' => $u->ID ] ) ) . '">' . esc_html( $u->display_name ) . '</a>', $m ) ) . '</td><td>' . (int) $jobs . '</td><td>' . (int) $props . '</td></tr>';
+		echo '<td>' . implode( ', ', array_map( fn( $u ) => '<a href="' . esc_url( cic_acct_url( [ 'user' => $u->ID ] ) ) . '">' . esc_html( $u->display_name ) . '</a>', $m ) ) . '</td><td>' . (int) $jobs . '</td><td>' . (int) $props . '</td><td>' . esc_html( (int) get_post_meta( $o['id'], 'cic_org_listed', true ) ? 'Listed' : ( get_post_meta( $o['id'], 'cic_org_list_req', true ) ? 'Asked' : '—' ) ) . '</td><td>' . ( get_post_meta( $o['id'], 'cic_org_strip', true ) ? '✓' : '—' ) . '</td></tr>';
 	}
 	echo '</tbody></table>';
 }

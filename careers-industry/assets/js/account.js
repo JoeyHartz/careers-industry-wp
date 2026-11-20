@@ -935,6 +935,15 @@
     api('me/photo', { form: fd }).then(function (d) { D = d; toast('<b>Photo saved.</b>'); renderTab(); }).catch(function (er) { busy(lbl, false); t.value = ''; if (err) err.textContent = er.message; });
   });
 
+  document.addEventListener('change', function (e) {
+    var t = e.target; if (!t.dataset || !t.dataset.axOrglogo) return;
+    var file = t.files && t.files[0]; if (!file) return;
+    var err = $('#orglogo-err'); if (err) err.textContent = '';
+    var lbl = t.nextElementSibling; busy(lbl, true, 'Uploading…');
+    var fd = new FormData(); fd.append('logo', file);
+    api('me/org/logo', { form: fd }).then(function (d) { D = d; toast('<b>Logo saved.</b>'); renderTab(); }).catch(function (er) { busy(lbl, false); t.value = ''; if (err) err.textContent = er.message; });
+  });
+
   /* ================= ACCOUNT: tabs for faculty, partners, alumni ================= */
   function tabsFor2(k) {
     var c = D.can || {}, t = [['overview', 'Overview']];
@@ -1132,7 +1141,27 @@
       '<p class="muted" style="margin:0 0 14px">Everyone here manages your organization’s jobs and proposals equally. If someone leaves, Industry Relations removes their access; everything they submitted stays with the organization.</p>' +
       '<div class="ac-list">' + o.members.map(function (m) { return '<div class="ac-item"><div><h3>' + esc(m.name) + (m.you ? ' <span class="small muted">(you)</span>' : '') + '</h3><p class="muted">' + esc([m.title, m.email].filter(Boolean).join(' · ')) + '</p></div>' + (m.status !== 'approved' ? '<div class="ac-acts"><span class="ac-pill closed">' + esc(m.status) + '</span></div>' : '') + '</div>'; }).join('') + '</div>' +
       ((D.can.invite || []).length ? '<p style="margin:16px 0 0"><a class="btn" href="#invite">Invite a colleague</a></p>' : '') +
-      '<p class="small muted" style="margin:12px 0 0">Someone left? <a class="link" href="' + esc(ROUTES.contact || '#') + '">Tell Industry Relations</a>.</p>');
+      '<p class="small muted" style="margin:12px 0 0">Someone left? <a class="link" href="' + esc(ROUTES.contact || '#') + '">Tell Industry Relations</a>.</p>') +
+      (o.canEdit ? orgPublic(o) : '');
+  }
+  /* The public details a Member keeps (website, location, summary, focus, industries, majors, logo) and the Listed status. */
+  function orgPublic(o) {
+    var d = o.details || {}, emp = o.type !== 'community', page = emp ? 'Employers' : 'Community';
+    var status = d.listed ? 'Listed on the ' + page + ' page' : d.request ? 'Waiting for Industry Relations' : 'Not listed';
+    var act = d.listed ? '<button class="btn" type="button" data-ax="org-unlist">Remove us from the page</button>' : d.request ? '' : '<button class="btn solid" type="button" data-ax="org-list">Ask to be listed</button>';
+    var listing = '<div class="ax-listing" aria-live="polite"><span class="ac-pill ' + (d.listed ? 'confirmed' : d.request ? 'pending' : 'closed') + '">' + esc(status) + '</span> ' + act + '</div>' +
+      '<p class="small muted" style="margin:8px 0 0">' + (d.listed ? 'Anyone can see the details below on the ' + esc(page) + ' page.' : 'Industry Relations approves each organization before it appears on the ' + esc(page) + ' page.') + '</p>';
+    var grp = function (legend, name, choices, picked) { return '<fieldset class="ac-grp"><legend>' + esc(legend) + '</legend>' + choices.map(function (c) { return '<label class="ac-check"><input type="checkbox" name="' + name + '" value="' + esc(c[0]) + '"' + (picked.indexOf(c[0]) > -1 ? ' checked' : '') + '><span>' + esc(c[1]) + '</span></label>'; }).join('') + '</fieldset>'; };
+    var logo = '<div class="ax-photo ax-logo">' + (d.logo ? '<img src="' + esc(d.logo) + '" alt="' + esc(o.name) + ' logo" style="max-width:160px;height:auto">' : '<span class="ac-av lg" aria-hidden="true">' + esc(initials(o.name)) + '</span>') +
+      '<div class="acts"><input type="file" id="up-orglogo" accept="image/png,image/jpeg,image/webp" data-ax-orglogo="1"><label class="btn' + (d.logo ? '' : ' solid') + '" for="up-orglogo">' + (d.logo ? 'Replace logo' : 'Upload logo') + '</label>' + (d.logo ? '<button class="chip" type="button" data-ax="org-logo-del">Remove</button>' : '') + '</div></div><span class="ac-err" id="orglogo-err" aria-live="polite"></span>';
+    var form = '<form class="ac-form" id="ax-org" novalidate>' +
+      field('org-site', 'Website', { type: 'url', value: d.site, ph: 'https://', hint: 'Optional' }) +
+      '<div class="form-grid">' + field('org-loc', 'Location', { value: d.loc, extra: ' maxlength="100"', hint: 'City, state' }) + (emp ? '' : field('org-focus', 'Focus area', { value: d.focus, extra: ' maxlength="80"' })) + '</div>' +
+      field('org-summary', 'Summary', { rows: 3, value: d.summary, hint: 'Up to 300 characters', ph: 'What your organization does' }) +
+      (emp ? grp('Industries', 'orgind', o.industryChoices || [], d.industries || []) + grp('Majors you hire', 'orgmaj', o.majorChoices || [], d.majors || []) : '') +
+      '<button class="btn solid" type="submit">Save details</button></form>';
+    return sec('On the <i>' + esc(page.toLowerCase()) + ' page</i>', 'Your colleagues can all change these. Level, Listed and the logo strip are set by Industry Relations.', listing) +
+      sec('Logo and <i>details</i>', 'PNG, JPEG or WebP, up to 2 MB.', logo + form);
   }
 
   /* ---- Profile for faculty, partners, alumni ---- */
@@ -1158,7 +1187,7 @@
     return photo + sec('Your <i>profile</i>', 'Only Industry Relations sees what you don’t choose to make public below.',
       '<form class="ac-form" id="ax-prof" novalidate>' + who +
       '<div class="form-grid">' + field('pf-program', 'Program', { options: [['id', 'Industrial Design'], ['gd', 'Graphic Design'], ['other', 'Other']], value: u.program }) + field('pf-year', 'Graduation year', { options: years(1960, THIS_YEAR).reverse(), value: u.alumYear || '' }) + '</div>' +
-      '<div class="form-grid">' + field('pf-title', 'Job title', { value: u.title }) + field('pf-company', 'Company', { value: u.company }) + '</div>' +
+      '<div class="form-grid">' + field('pf-title', 'Job title', { value: u.title }) + field('pf-company', 'Company', u.companyLocked ? { value: u.company, ro: 1, hint: 'Set by your organization, ' + u.company + '.' } : { value: u.company }) + '</div>' +
       field('pf-about', 'About you', { rows: 3, value: p.about }) + field('pf-experience', 'Experience', { rows: 4, value: p.experience }) + field('pf-education', 'Education', { rows: 2, value: p.education }) +
       '<div class="form-grid">' + field('pf-portfolio', 'Portfolio or website', { type: 'url', value: p.portfolio, ph: 'https://' }) + field('pf-phone', 'Phone', { type: 'tel', value: p.phone, hint: 'Optional' }) + '</div>' +
       '<button class="btn solid" type="submit">Save profile</button></form>') + pubSec + deleteSec();
@@ -1213,6 +1242,9 @@
     }
     if (act === '2fa-cancel') { SEC.setup = null; renderTab(); return; }
     if (act === 'emp-again') { D.empReq = null; renderTab(); return; }
+    if (act === 'org-list') { a.disabled = true; api('me/org/listing', { body: { ask: 'list' } }).then(function (d) { D = d; toast('<b>Sent.</b> Industry Relations will email you when they decide.'); renderTab(); }).catch(function (er) { a.disabled = false; toast(esc(er.message)); }); return; }
+    if (act === 'org-unlist') { if (!window.confirm('Take your organization off the public page? It comes off right away. You can ask to be listed again later.')) return; a.disabled = true; api('me/org/listing', { body: { ask: 'remove' } }).then(function (d) { D = d; toast('<b>Done.</b> Your organization is no longer listed.'); renderTab(); }).catch(function (er) { a.disabled = false; toast(esc(er.message)); }); return; }
+    if (act === 'org-logo-del') { if (!window.confirm('Remove your organization’s logo?')) return; api('me/org/logo', { body: { remove: 1 } }).then(function (d) { D = d; toast('Logo removed.'); renderTab(); }).catch(function (er) { toast(esc(er.message)); }); return; }
     if (act === 'photo-del') { if (!window.confirm('Remove your photo? Your public profile will be hidden until you add another.')) return; api('me/photo', { body: { remove: 1 } }).then(function (d) { D = d; toast('Photo removed.'); renderTab(); }); return; }
   });
 
@@ -1306,6 +1338,14 @@
       if (D.user.kind === 'alumni') ['program', 'year', 'company', 'about', 'experience', 'education', 'portfolio'].forEach(function (k) { pr[k] = val('pf-' + k); });
       busy(btn, true, 'Saving…');
       api('me/profile', { body: pr }).then(done('<b>Saved.</b>')).catch(function (er) { busy(btn, false); var fx = {}; Object.keys((er.data && er.data.fields) || {}).forEach(function (k) { fx['pf-' + k] = er.data.fields[k]; }); if (Object.keys(fx).length) showBad(f, fx); else siErr(er, f); });
+      return;
+    }
+    if (f.id === 'ax-org') {
+      var ob = { site: val('org-site'), loc: val('org-loc'), summary: val('org-summary') };
+      if ($('#f-org-focus')) ob.focus = val('org-focus');
+      if ($('input[name=orgind]', f) || $('input[name=orgmaj]', f)) { ob.industries = $$('input[name=orgind]:checked', f).map(function (c) { return +c.value; }); ob.majors = $$('input[name=orgmaj]:checked', f).map(function (c) { return c.value; }); }
+      busy(btn, true, 'Saving…');
+      api('me/org', { body: ob }).then(done('<b>Saved.</b> Your details are updated.')).catch(function (er) { busy(btn, false); var fx = {}; Object.keys((er.data && er.data.fields) || {}).forEach(function (k) { fx['org-' + k] = er.data.fields[k]; }); if (Object.keys(fx).length) showBad(f, fx); else siErr(er, f); });
       return;
     }
     if (f.id === 'ax-emp') {

@@ -184,6 +184,11 @@ function cic_priv_groups() {
 			if ( is_array( $req ) && $req ) {
 				$data['Employer account request'] = array_intersect_key( $req, array_flip( [ 'company', 'title', 'email', 'status' ] ) );
 			}
+			if ( function_exists( 'cic_org_list_reqs_by' ) ) { // a waiting request to list an organization names them
+				foreach ( cic_org_list_reqs_by( (int) $u->ID ) as $oid => $at ) {
+					$data[ 'Request to list ' . cic_ptitle( $oid ) ] = 'Asked ' . cic_priv_date( $at ) . ', waiting';
+				}
+			}
 			return [
 				[
 					'group_id'    => 'cic-account',
@@ -203,6 +208,9 @@ function cic_priv_groups() {
 					delete_user_meta( $u->ID, $k );
 					++$n;
 				}
+			}
+			if ( function_exists( 'cic_org_list_req_drop' ) ) {
+				cic_org_list_req_drop( (int) $u->ID ); // a waiting request to list an organization names them
 			}
 			if ( function_exists( 'cic_bust_site_data' ) ) {
 				cic_bust_site_data(); // an alumni profile may have been on the site

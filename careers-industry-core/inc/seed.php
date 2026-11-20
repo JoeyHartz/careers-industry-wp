@@ -1,8 +1,8 @@
 <?php
 /**
  * One-time starter content, run on activation. Each part runs once and never overwrites edits:
- * Majors, Pathways roles + industries (from the site prototype), the five current partners,
- * and clearly labelled sample drafts for Student Portfolios, Alumni and Community Partners.
+ * Majors, Pathways roles + industries (from the site prototype), the five current partners as Partner
+ * Organizations (Listed and In the Strip, with no Members), and clearly labelled sample Student Portfolio drafts.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -110,19 +110,15 @@ function cic_seed_employers() {
 		[ 'Wilson Sporting Goods', 'Chicago, IL', [ 'id', 'gd' ] ],
 		[ 'Innovative Marketing Solutions', 'Champaign, IL', [ 'gd' ] ],
 	];
-	foreach ( $list as $i => [ $name, $loc, $maj ] ) {
-		cic_seed_post(
-			'ci_employer',
-			$name,
-			[
-				'location' => $loc,
-				'marquee'  => 1,
-				'engaged'  => [ 'Hiring' ],
-			],
-			$maj,
-			'publish',
-			$i
-		);
+	foreach ( $list as [ $name, $loc, $maj ] ) {
+		$oid = cic_org_create( $name, 'employer' );
+		if ( is_wp_error( $oid ) ) {
+			continue;
+		}
+		update_post_meta( $oid, 'cic_org_loc', $loc );
+		update_post_meta( $oid, 'cic_org_majors', $maj );
+		update_post_meta( $oid, 'cic_org_listed', time() );
+		update_post_meta( $oid, 'cic_org_strip', 1 );
 	}
 }
 
@@ -153,43 +149,4 @@ function cic_seed_samples() {
 			$i
 		);
 	}
-	cic_seed_post(
-		'ci_alumni',
-		'Sample alum 1 (replace)',
-		[
-			'grad_year' => 2019,
-			'job_title' => 'Senior Industrial Designer',
-			'company'   => '[Company]',
-			'ways'      => [ 'Mentoring', 'Portfolio reviews' ],
-		],
-		[ 'id' ],
-		'draft',
-		0
-	);
-	cic_seed_post(
-		'ci_alumni',
-		'Sample alum 2 (replace)',
-		[
-			'grad_year' => 2021,
-			'job_title' => 'Brand Designer',
-			'company'   => '[Company]',
-			'ways'      => [ 'Speaking', 'Hiring' ],
-		],
-		[ 'gd' ],
-		'draft',
-		1
-	);
-	cic_seed_post(
-		'ci_community',
-		'Sample community partner (replace)',
-		[
-			'focus'     => 'Community gardens',
-			'location'  => 'Urbana, IL',
-			'summary'   => 'Graphic Design students designed signage and wayfinding for neighborhood gardens.',
-			'semesters' => 'Fall 2026',
-		],
-		[],
-		'draft',
-		0
-	);
 }

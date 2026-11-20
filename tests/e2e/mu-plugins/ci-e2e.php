@@ -1093,7 +1093,13 @@ add_action(
 					}
 					if ( $r['presenter'] ) {
 						$u = get_user_by( 'login', (string) $r['presenter'] );
-						$p = $u ? cic_expo_person_add( $id, [ 'role' => 'presenter', 'user_id' => $u->ID ] ) : null;
+						$p = $u ? cic_expo_person_add(
+							$id,
+							[
+								'role'    => 'presenter',
+								'user_id' => $u->ID,
+							]
+						) : null;
 						if ( is_wp_error( $p ) ) {
 							return $p;
 						}
@@ -1245,7 +1251,10 @@ add_action(
 					// Expo Survey rows with answers (one is a Program Item rating), a Return Invitation and the opt-out; the waiting
 					// person gets a survey row and a Return Invitation of their own, which erasing must leave alone
 					$tt = cic_expo_tables();
-					foreach ( [ $uid => $u->user_email, (int) $w->ID => $w->user_email ] as $who => $mail ) {
+					foreach ( [
+						$uid         => $u->user_email,
+						(int) $w->ID => $w->user_email,
+					] as $who => $mail ) {
 						$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 							$tt['surveys'],
 							[
@@ -1422,6 +1431,524 @@ add_action(
 						$row = cic_expo_review( $e['id'] );
 					}
 					return new WP_REST_Response( $row );
+				},
+			]
+		);
+		// Partner Organization public details: clear every cic_org_* meta and the logo from the organization named
+		// ?name=, and delete the activity rows org-activity made for it. Returns its id.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/org-reset',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$o = get_page_by_title( (string) $r['name'], OBJECT, 'ci_org' ); // phpcs:ignore WordPress.WP.DeprecatedFunctions
+					if ( ! $o ) {
+						return new WP_Error( 'e2e_no_org', 'No such organization.', [ 'status' => 404 ] );
+					}
+					$oid = (int) $o->ID;
+					// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared
+					$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->postmeta} WHERE post_id = %d AND (meta_key LIKE %s OR meta_key = '_thumbnail_id')", $oid, 'cic\_org\_%' ) );
+					$et   = cic_expo_tables();
+					$rt   = cic_rev_tables();
+					$like = $wpdb->esc_like( "e2e-org-$oid-" ) . '%';
+					$wpdb->query( $wpdb->prepare( "DELETE r FROM {$et['regs']} r JOIN {$et['expos']} e ON e.id = r.expo_id WHERE e.title LIKE %s", $like ) );
+					$wpdb->query( $wpdb->prepare( "DELETE FROM {$et['expos']} WHERE title LIKE %s", $like ) );
+					$wpdb->query( $wpdb->prepare( "DELETE x FROM {$rt['reviewers']} x JOIN {$rt['events']} e ON e.id = x.event_id WHERE e.uid LIKE %s", $like ) );
+					$wpdb->query( $wpdb->prepare( "DELETE FROM {$rt['events']} WHERE uid LIKE %s", $like ) );
+					// phpcs:enable
+					foreach ( get_posts(
+						[
+							'post_type'   => 'ci_job_sub',
+							'post_status' => 'any',
+							'numberposts' => -1,
+							'fields'      => 'ids',
+							'meta_key'    => 'cic_e2e_org_activity',
+							'meta_value'  => $oid,
+						]
+					) as $jid ) {
+						wp_delete_post( $jid, true );
+					}
+					clean_post_cache( $oid );
+					cic_bust_site_data();
+					return new WP_REST_Response( [ 'id' => $oid ] );
+				},
+			]
+		);
+		// Set the organization named ?name= to the post status ?status= (publish, draft, private), then refresh the public data.
+		// ?quiet=1 leaves the public data alone, as Quick Edit does: whatever the plugin's own hooks clear is all that clears.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/org-status',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$o = get_page_by_title( (string) $r['name'], OBJECT, 'ci_org' ); // phpcs:ignore WordPress.WP.DeprecatedFunctions
+					$s = (string) $r['status'];
+					if ( ! $o || ! in_array( $s, [ 'publish', 'draft', 'private', 'pending' ], true ) ) {
+						return new WP_Error( 'e2e_no_org', 'No such organization or status.', [ 'status' => 404 ] );
+					}
+					wp_update_post(
+						[
+							'ID'          => $o->ID,
+							'post_status' => $s,
+						]
+					);
+					if ( ! $r['quiet'] ) {
+						cic_bust_site_data();
+					}
+					return new WP_REST_Response( [ 'id' => $o->ID ] );
+				},
+			]
+		);
+		// A waiting request to be listed for the organization named ?name=, by the user ?uid= (POST), and what it holds now (GET).
+		register_rest_route(
+			'ci-e2e/v1',
+			'/org-request',
+			[
+				'methods'             => [ 'GET', 'POST' ],
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$o = get_page_by_title( (string) $r['name'], OBJECT, 'ci_org' ); // phpcs:ignore WordPress.WP.DeprecatedFunctions
+					if ( ! $o ) {
+						return new WP_Error( 'e2e_no_org', 'No such organization.', [ 'status' => 404 ] );
+					}
+					if ( 'POST' === $r->get_method() ) {
+						update_post_meta(
+							$o->ID,
+							'cic_org_list_req',
+							[
+								'by' => (int) $r['uid'],
+								'at' => time(),
+							]
+						);
+					}
+					return new WP_REST_Response( [ 'req' => get_post_meta( $o->ID, 'cic_org_list_req', true ) ?: null ] );
+				},
+			]
+		);
+		// The old Employers, Community Partners and Alumni entries, as raw posts (their post types aren't registered any
+		// more): legacy-seed clears what an earlier seed and move left, then adds an Employers "acme labs" (website
+		// www.acme.test, which joins Acme Labs' domains), an Employers "Wilson Sporting Goods", a Community "Food Bank"
+		// (draft) and two Alumni. legacy-clean removes them and the organizations a move made from them, and puts back
+		// Acme Labs' domains and the public details (every cic_org_* meta and the logo) of the organizations a move can
+		// reach (Acme Labs, Beta Co and the seeded Wilson Sporting Goods) as they were at legacy-seed.
+		$legacy_names = [ 'acme labs', 'Wilson Sporting Goods', 'Food Bank' ];
+		$legacy_reach = [ 'Acme Labs', 'Beta Co', 'Wilson Sporting Goods' ];
+		$org_meta     = function ( int $oid ): array {
+			global $wpdb;
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT meta_key, meta_value FROM {$wpdb->postmeta} WHERE post_id = %d AND (meta_key LIKE %s OR meta_key = '_thumbnail_id') ORDER BY meta_key, meta_id", $oid, 'cic\_org\_%' ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$out  = [];
+			foreach ( $rows as $r ) {
+				$out[ $r['meta_key'] ][] = maybe_unserialize( $r['meta_value'] );
+			}
+			return $out;
+		};
+		$legacy_clean = function () use ( $legacy_names ) {
+			global $wpdb;
+			foreach ( (array) get_option( 'ci_e2e_legacy_snap', [] ) as $oid => $meta ) {
+				if ( 'ci_org' !== get_post_type( (int) $oid ) ) {
+					continue;
+				}
+				$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->postmeta} WHERE post_id = %d AND (meta_key LIKE %s OR meta_key = '_thumbnail_id')", $oid, 'cic\_org\_%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				foreach ( (array) $meta as $k => $vals ) {
+					foreach ( (array) $vals as $v ) {
+						add_post_meta( (int) $oid, $k, $v );
+					}
+				}
+				clean_post_cache( (int) $oid );
+			}
+			foreach ( [ 'ci_employer', 'ci_community', 'ci_alumni' ] as $pt ) {
+				foreach ( get_posts(
+					[
+						'post_type'   => $pt,
+						'post_status' => [ 'publish', 'draft', 'pending', 'private' ],
+						'numberposts' => -1,
+						'fields'      => 'ids',
+					]
+				) as $id ) {
+					wp_delete_object_term_relationships( $id, 'ci_major' );
+					wp_delete_post( $id, true );
+				}
+			}
+			$mark = (int) get_option( 'ci_e2e_legacy_mark', 0 );
+			if ( $mark ) {
+				foreach ( get_posts(
+					[
+						'post_type'   => 'ci_org',
+						'post_status' => 'any',
+						'numberposts' => -1,
+					]
+				) as $o ) {
+					if ( $o->ID > $mark && in_array( $o->post_title, $legacy_names, true ) ) {
+						wp_delete_post( $o->ID, true );
+					}
+				}
+			}
+			$acme = get_page_by_title( 'Acme Labs', OBJECT, 'ci_org' ); // phpcs:ignore WordPress.WP.DeprecatedFunctions
+			$was  = get_option( 'ci_e2e_legacy_acme_domains', null );
+			if ( $acme && is_array( $was ) ) {
+				update_post_meta( $acme->ID, 'cic_domains', $was );
+			}
+			foreach ( [ 'ci_e2e_legacy_mark', 'ci_e2e_legacy_acme_domains', 'ci_e2e_legacy_snap', 'cic_orgs_moved' ] as $k ) {
+				delete_option( $k );
+			}
+			cic_bust_site_data();
+			if ( function_exists( 'cic_org_legacy_forget' ) ) {
+				cic_org_legacy_forget(); // "is a move pending?" is asked again
+			}
+		};
+		register_rest_route(
+			'ci-e2e/v1',
+			'/legacy-seed',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) use ( $legacy_clean, $legacy_reach, $org_meta ) {
+					global $wpdb;
+					$legacy_clean();
+					// ?long=1: the Food Bank entry's summary is 400 characters, ending "ENDS-HERE" (the move keeps 300)
+					$summary = $r['long'] ? substr( str_repeat( 'Students designed a pantry guide. ', 12 ), 0, 391 ) . 'ENDS-HERE' : 'Students designed a pantry guide.';
+					$snap = [];
+					foreach ( $legacy_reach as $name ) {
+						foreach ( get_posts(
+							[
+								'post_type'   => 'ci_org',
+								'post_status' => 'any',
+								'numberposts' => -1,
+								'fields'      => 'ids',
+								'title'       => $name,
+							]
+						) as $oid ) {
+							$snap[ (int) $oid ] = $org_meta( (int) $oid );
+						}
+					}
+					update_option( 'ci_e2e_legacy_snap', $snap, false );
+					update_option( 'ci_e2e_legacy_mark', (int) $wpdb->get_var( "SELECT MAX(ID) FROM {$wpdb->posts}" ), false ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$acme = get_page_by_title( 'Acme Labs', OBJECT, 'ci_org' ); // phpcs:ignore WordPress.WP.DeprecatedFunctions
+					if ( ! $acme ) {
+						return new WP_Error( 'e2e_no_org', 'No Acme Labs.', [ 'status' => 404 ] );
+					}
+					$doms = array_values( (array) ( get_post_meta( $acme->ID, 'cic_domains', true ) ?: [] ) );
+					update_option( 'ci_e2e_legacy_acme_domains', $doms, false );
+					update_post_meta( $acme->ID, 'cic_domains', array_values( array_unique( array_merge( $doms, [ 'acme.test' ] ) ) ) );
+					$add = function ( $type, $title, $status, $meta, $majors = [] ) {
+						$id = (int) wp_insert_post(
+							[
+								'post_type'   => $type,
+								'post_title'  => $title,
+								'post_status' => $status,
+							]
+						);
+						foreach ( $meta as $k => $v ) {
+							update_post_meta( $id, 'ci_' . $k, $v );
+						}
+						if ( $majors ) {
+							wp_set_object_terms( $id, $majors, 'ci_major' );
+						}
+						return $id;
+					};
+					return new WP_REST_Response(
+						[
+							'acme'   => $add(
+								'ci_employer',
+								'acme labs',
+								'publish',
+								[
+									'website'  => 'https://www.acme.test',
+									'location' => 'Champaign, IL',
+									'level'    => 'Studio Partner',
+									'marquee'  => 1,
+									'engaged'  => [ 'Hiring', 'Sponsored studio' ],
+								],
+								[ 'id' ]
+							),
+							'wilson' => $add(
+								'ci_employer',
+								'Wilson Sporting Goods',
+								'publish',
+								[
+									'location' => 'Chicago, IL',
+									'website'  => 'https://wilson.test',
+									'level'    => 'Supporter',
+								]
+							),
+							'food'   => $add(
+								'ci_community',
+								'Food Bank',
+								'draft',
+								[
+									'focus'    => 'Food access',
+									'location' => 'Urbana, IL',
+									'summary'  => $summary,
+								]
+							),
+							'alum1'  => $add(
+								'ci_alumni',
+								'Pat Legacy',
+								'publish',
+								[
+									'grad_year' => 2019,
+									'job_title' => 'Senior Industrial Designer',
+									'company'   => 'MillerKnoll',
+									'ways'      => [ 'Mentoring', 'Portfolio reviews' ],
+								],
+								[ 'id' ]
+							),
+							'alum2'  => $add(
+								'ci_alumni',
+								'Dana Legacy',
+								'draft',
+								[
+									'grad_year' => 2021,
+									'job_title' => 'Brand Designer',
+									'company'   => '=HYPERLINK("http://x.test")',
+									'ways'      => [ 'Speaking' ],
+								],
+								[ 'gd' ]
+							),
+						]
+					);
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/legacy-clean',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () use ( $legacy_clean ) {
+					$legacy_clean();
+					return new WP_REST_Response( [ 'ok' => true ] );
+				},
+			]
+		);
+		// Site data as a plugin before 1.47.0 cached it: no strip, and employers without Ways engaged (each has the old
+		// marquee flag). Stored the old way (the data itself) by default; ?stamped=1 stamps it with this version, as if the
+		// cache had kept it across the update, so the page's own fallbacks are what draw it. ?clear=1 removes it.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/site-data-old',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					cic_bust_site_data();
+					if ( $r['clear'] ) {
+						return new WP_REST_Response( [ 'ok' => true ] );
+					}
+					$old = cic_site_data();
+					cic_bust_site_data();
+					unset( $old['strip'] );
+					$old['employers'] = array_map(
+						function ( $e ) {
+							unset( $e['engaged'] );
+							return $e + [ 'marquee' => true ];
+						},
+						$old['employers']
+					);
+					set_transient( 'cic_site_data', $r['stamped'] ? [ 'v' => CIC_VERSION, 'data' => $old ] : $old, HOUR_IN_SECONDS );
+					return new WP_REST_Response( [ 'employers' => count( $old['employers'] ) ] );
+				},
+			]
+		);
+		// Page snapshots of the pages ?views= (comma-separated ci_pages keys): GET says each one's state; POST gives each a
+		// fresh made-up snapshot, keeping what it had; POST ?restore=1 puts back what they had.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/snap-fake',
+			[
+				'methods'             => [ 'GET', 'POST' ],
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$ids = (array) get_option( 'ci_pages', [] );
+					$out = [];
+					foreach ( array_filter( explode( ',', (string) $r['views'] ) ) as $v ) {
+						$id = (int) ( $ids[ $v ] ?? 0 );
+						if ( ! $id ) {
+							continue;
+						}
+						if ( 'POST' === $r->get_method() ) {
+							$keep = (array) get_option( 'ci_e2e_snap_keep', [] );
+							if ( $r['restore'] ) {
+								foreach ( [ CI_SNAP_META, CI_SNAP_INFO ] as $k ) {
+									delete_post_meta( $id, $k );
+									if ( isset( $keep[ $id ][ $k ] ) && '' !== $keep[ $id ][ $k ] ) {
+										update_post_meta( $id, $k, wp_slash( $keep[ $id ][ $k ] ) );
+									}
+								}
+								unset( $keep[ $id ] );
+							} else {
+								if ( ! isset( $keep[ $id ] ) ) {
+									$keep[ $id ] = [
+										CI_SNAP_META => get_post_meta( $id, CI_SNAP_META, true ),
+										CI_SNAP_INFO => get_post_meta( $id, CI_SNAP_INFO, true ),
+									];
+								}
+								$sig = ci_snapshot_sig( $id );
+								update_post_meta( $id, CI_SNAP_META, wp_slash( [ 'html' => '<p>Old cards</p>', 'mounts' => [], 'sig' => $sig, 'v' => CI_THEME_VERSION, 'at' => time() ] ) );
+								update_post_meta( $id, CI_SNAP_INFO, [ 'sig' => $sig, 'v' => CI_THEME_VERSION, 'at' => time() ] );
+							}
+							update_option( 'ci_e2e_snap_keep', $keep, false );
+						}
+						$out[ $v ] = ci_snapshot_state( $id );
+					}
+					return new WP_REST_Response( $out );
+				},
+			]
+		);
+		// Every cic_org_* meta and the logo of the organization named ?name= (the first, if several).
+		register_rest_route(
+			'ci-e2e/v1',
+			'/org-meta',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) use ( $org_meta ) {
+					$o = get_page_by_title( (string) $r['name'], OBJECT, 'ci_org' ); // phpcs:ignore WordPress.WP.DeprecatedFunctions
+					return $o ? new WP_REST_Response( (object) $org_meta( (int) $o->ID ) ) : new WP_Error( 'e2e_no_org', 'No such organization.', [ 'status' => 404 ] );
+				},
+			]
+		);
+		// The ids of every organization named ?name= exactly, in any status.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/org-find',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => fn( WP_REST_Request $r ) => new WP_REST_Response(
+					[
+						'ids' => array_map(
+							'intval',
+							get_posts(
+								[
+									'post_type'   => 'ci_org',
+									'post_status' => 'any',
+									'numberposts' => -1,
+									'fields'      => 'ids',
+									'title'       => (string) $r['name'],
+								]
+							)
+						),
+					]
+				),
+			]
+		);
+		// A dated activity row for the organization named ?name=: ?what=job|expo|reviewer, ?days_ago=N. The reviewer is
+		// one of its approved Members. org-reset removes what this made.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/org-activity',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$o = get_page_by_title( (string) $r['name'], OBJECT, 'ci_org' ); // phpcs:ignore WordPress.WP.DeprecatedFunctions
+					if ( ! $o ) {
+						return new WP_Error( 'e2e_no_org', 'No such organization.', [ 'status' => 404 ] );
+					}
+					$oid  = (int) $o->ID;
+					$what = (string) $r['what'];
+					$ts   = time() - (int) $r['days_ago'] * DAY_IN_SECONDS;
+					$key  = "e2e-org-$oid-" . wp_generate_password( 8, false );
+					if ( 'job' === $what ) {
+						$jid = wp_insert_post(
+							[
+								'post_type'   => 'ci_job_sub',
+								'post_status' => 'private',
+								'post_title'  => 'E2E org activity job',
+								'meta_input'  => [
+									'cic_org'              => $oid,
+									'cic_live_at'          => $ts,
+									'cic_e2e_org_activity' => $oid,
+								],
+							]
+						);
+						return new WP_REST_Response( [ 'id' => (int) $jid ] );
+					}
+					if ( 'expo' === $what ) {
+						$now = current_time( 'mysql', true );
+						// phpcs:disable WordPress.DB.DirectDatabaseQuery
+						$wpdb->insert(
+							cic_expo_tables()['expos'],
+							[
+								'title'    => $key,
+								'start_ts' => $ts,
+								'end_ts'   => $ts + 6 * HOUR_IN_SECONDS,
+								'intro'    => '',
+								'status'   => 'published',
+								'settings' => '',
+								'created'  => $now,
+								'updated'  => $now,
+							]
+						);
+						$eid = (int) $wpdb->insert_id;
+						$wpdb->insert(
+							cic_expo_tables()['regs'],
+							[
+								'expo_id' => $eid,
+								'org_id'  => $oid,
+								'status'  => 'confirmed',
+								'note'    => '',
+								'created' => $now,
+								'updated' => $now,
+							]
+						);
+						// phpcs:enable
+						return new WP_REST_Response( [ 'id' => $eid ] );
+					}
+					if ( 'reviewer' === $what ) {
+						$uid = 0;
+						foreach ( cic_org_members( $oid ) as $m ) {
+							if ( 'approved' === cic_user_status( $m ) ) {
+								$uid = (int) $m->ID;
+								break;
+							}
+						}
+						if ( ! $uid ) {
+							return new WP_Error( 'e2e_no_member', 'No approved Member.', [ 'status' => 400 ] );
+						}
+						$now = current_time( 'mysql', true );
+						$eid = md5( $key );
+						// phpcs:disable WordPress.DB.DirectDatabaseQuery
+						$wpdb->insert(
+							cic_rev_tables()['events'],
+							[
+								'id'       => $eid,
+								'uid'      => $key,
+								'slug'     => $key,
+								'title'    => 'E2E org activity review',
+								'start_ts' => $ts,
+								'end_ts'   => $ts + HOUR_IN_SECONDS,
+								'status'   => 'active',
+								'settings' => '',
+								'zoom'     => '',
+								'descr'    => '',
+								'created'  => $now,
+								'updated'  => $now,
+							]
+						);
+						$wpdb->insert(
+							cic_rev_tables()['reviewers'],
+							[
+								'event_id' => $eid,
+								'user_id'  => $uid,
+								'status'   => 'approved',
+								'bio'      => '',
+								'areas'    => '',
+								'slots'    => '',
+							]
+						);
+						// phpcs:enable
+						return new WP_REST_Response( [ 'id' => $eid ] );
+					}
+					return new WP_Error( 'e2e_what', 'what= is job, expo or reviewer.', [ 'status' => 400 ] );
 				},
 			]
 		);
@@ -2083,7 +2610,7 @@ add_action(
 						);
 						clean_post_cache( $id );
 					};
-					$do = (string) $r['do'];
+					$do      = (string) $r['do'];
 					if ( 'reset' === $do ) {
 						if ( false === get_option( 'ci_e2e_my_page_was' ) ) {
 							update_option( 'ci_e2e_my_page_was', $content(), false );

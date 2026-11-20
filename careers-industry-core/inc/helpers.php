@@ -234,8 +234,9 @@ function cic_is_post() {
  * and the notice shows once there. Refreshing the page then can't repeat the action.
  */
 /** A notice for staff on the next screen. $ok: true, false, or 'warning' (done, but staff have something left to do). */
-function cic_flash( $ok, $text ) {
-	set_transient( 'cic_flash_' . get_current_user_id(), [ 'warning' === $ok ? 'warning' : ( $ok ? 'success' : 'error' ), (string) $text ], 5 * MINUTE_IN_SECONDS );
+function cic_flash( $ok, $text, $html = '' ) {
+	// $html: the same notice as already-escaped HTML with links, shown instead of $text
+	set_transient( 'cic_flash_' . get_current_user_id(), [ 'warning' === $ok ? 'warning' : ( $ok ? 'success' : 'error' ), (string) $text, (string) $html ], 5 * MINUTE_IN_SECONDS );
 }
 function cic_flash_back() {
 	wp_safe_redirect( wp_get_referer() ?: admin_url() );
@@ -247,7 +248,7 @@ add_action(
 		$f = get_transient( 'cic_flash_' . get_current_user_id() );
 		if ( is_array( $f ) ) {
 			delete_transient( 'cic_flash_' . get_current_user_id() );
-			echo '<div class="notice notice-' . esc_attr( $f[0] ) . ' is-dismissible"><p>' . esc_html( $f[1] ) . '</p></div>';
+			echo '<div class="notice notice-' . esc_attr( $f[0] ) . ' is-dismissible"><p>' . ( ! empty( $f[2] ) ? wp_kses( $f[2], [ 'a' => [ 'href' => [] ] ] ) : esc_html( $f[1] ) ) . '</p></div>';
 		}
 	}
 );

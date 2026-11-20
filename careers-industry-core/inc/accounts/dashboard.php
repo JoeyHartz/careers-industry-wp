@@ -42,6 +42,16 @@ function cic_dash_queue() {
 			'url'    => cic_acct_url( [ 'user' => $u->ID ] ),
 		];
 	}
+	foreach ( cic_org_list_requests() as $oid => $r ) {
+		$by    = get_userdata( $r['by'] );
+		$out[] = [
+			'type'   => 'Listing',
+			'name'   => cic_ptitle( $oid ),
+			'detail' => $by ? $by->display_name : '',
+			'since'  => $r['at'],
+			'url'    => get_edit_post_link( $oid, 'raw' ),
+		];
+	}
 	foreach ( [
 		'ci_job_sub'  => 'Job to approve',
 		'ci_proposal' => 'Proposal to review',
@@ -283,7 +293,7 @@ function cic_dash_links() {
 		[ 'Job board feed', 'Where the job board reads its postings', cic_admin_url( 'cic-settings', 'jobs' ) ],
 		[ 'Events calendar', 'The Illinois calendar feed and event pages', cic_admin_url( 'cic-events', 'calendar' ) ],
 		[ 'Pages', 'Edit any page’s sections and wording', $a( 'edit.php?post_type=page' ) ],
-		[ 'Site Content', 'Partner logos, alumni cards, portfolios, pathways', $a( 'admin.php?page=cic-content' ) ],
+		[ 'Site Content', 'Pages, portfolios, pathways and menus', $a( 'admin.php?page=cic-content' ) ],
 		[ 'Menus and footer', 'Header and footer links and wording', $a( 'nav-menus.php' ) ],
 		[ 'Settings', 'Sign-in, permissions, advising hours, inquiries, email', cic_admin_url( 'cic-settings' ) ],
 	];

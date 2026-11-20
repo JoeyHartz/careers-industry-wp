@@ -371,6 +371,14 @@ function cic_log_label( $action ) {
 		'deleted'             => 'Account deleted',
 		'settings'            => 'Account settings changed',
 		'org_created'         => 'Organization created',
+		'orgs_moved'          => 'Old partner lists moved to organizations',
+		'org_public_saved'    => 'Organization’s public details saved',
+		'org_details_saved'   => 'Organization’s details saved by a Member',
+		'org_list_asked'      => 'Asked for the organization to be Listed',
+		'org_list_approved'   => 'Organization Listed (request approved)',
+		'org_list_declined'   => 'Request to be Listed declined',
+		'org_unlisted'        => 'Organization taken off the public page by a Member',
+		'org_move_cut'        => 'Moving an old entry cut or left out details',
 		'email_confirmed'     => 'Confirmed email',
 		'ready_for_review'    => 'Ready for review',
 		'signed_in'           => 'Signed in',
@@ -535,6 +543,9 @@ function cic_acct_delete_user_data( $uid ) {
 		}
 	}
 	$wpdb->delete( $t['consent'], [ 'user_id' => $uid ] );
+	if ( function_exists( 'cic_org_list_req_drop' ) ) { // a waiting request to list an organization names them
+		cic_org_list_req_drop( (int) $uid );
+	}
 	if ( function_exists( 'cic_expo_tables' ) ) { // Expo Attendee rows (the privacy eraser takes them under each Expo's lock first)
 		$wpdb->delete( cic_expo_tables()['attendees'], [ 'user_id' => $uid ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		if ( function_exists( 'cic_expo_erase_person' ) ) { // Program Pitches, Program roles and choices; Workshop Places go to the waitlists

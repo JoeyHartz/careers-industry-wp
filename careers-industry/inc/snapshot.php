@@ -365,3 +365,30 @@ function ci_snapshot_infos( $ids ) {
 foreach ( [ 'save_post_page', 'deleted_post', 'switch_theme', 'upgrader_process_complete', 'update_option_ci_shared_frozen' ] as $ci_hook ) {
 	add_action( $ci_hook, fn() => delete_transient( 'ci_snap_due' ) );
 }
+
+/**
+ * Mark the snapshots of these pages (ci_pages keys, such as 'employers') stale, so they aren't printed until rebuilt:
+ * for when what a page's lists draw changed for good although the page didn't (the plugin fires
+ * cic_snapshots_stale, for example after moving the old partner lists). Returns how many were marked.
+ */
+function ci_snapshot_mark_stale( $views ) {
+	$ids = (array) get_option( 'ci_pages', [] );
+	$n   = 0;
+	foreach ( (array) $views as $v ) {
+		$id = (int) ( $ids[ $v ] ?? 0 );
+		$s  = $id ? ci_snapshot_get( $id ) : null;
+		if ( ! $s ) {
+			continue;
+		}
+		$s['sig'] = 'stale';
+		update_post_meta( $id, CI_SNAP_META, wp_slash( $s ) );
+		$info        = get_post_meta( $id, CI_SNAP_INFO, true );
+		$info        = is_array( $info ) ? $info : [];
+		$info['sig'] = 'stale';
+		update_post_meta( $id, CI_SNAP_INFO, $info );
+		++$n;
+	}
+	delete_transient( 'ci_snap_due' );
+	return $n;
+}
+add_action( 'cic_snapshots_stale', 'ci_snapshot_mark_stale' );
