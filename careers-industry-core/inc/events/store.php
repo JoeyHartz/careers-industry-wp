@@ -73,6 +73,51 @@ add_action(
 	}
 );
 
+/**
+ * What an Event's own page shows, from the record: title, state, when, place, audience, description, photo (the Event's
+ * own, else the theme's default for its type), the breadcrumb and the outside link. Plain text throughout: the theme escapes.
+ */
+function cic_event_view( int $id ): array {
+	$post   = get_post( $id );
+	$facts  = cic_event_facts( $id );
+	$now    = time();
+	$tz     = cic_ev_tz();
+	$when   = $facts['start'] > 0 ? cic_event_when( $facts['start'], max( $facts['end'], $facts['start'] ), $facts['allday'], $now, $tz ) : [
+		'text' => '',
+		'on'   => false,
+	];
+	$types  = cic_ev_pages();
+	$type   = isset( $types[ $facts['type'] ] ) ? $facts['type'] : '';
+	$bases  = cic_event_bases();
+	$crumbs = [ [ 'Home', home_url( '/' ) ] ];
+	if ( isset( $bases[''] ) ) {
+		$crumbs[] = [ 'Fairs & Events', home_url( '/' . trim( $bases[''], '/' ) . '/' ) ];
+	}
+	if ( '' !== $type && isset( $bases[ $type ] ) ) {
+		$crumbs[] = [ $types[ $type ], home_url( '/' . trim( $bases[ $type ], '/' ) . '/' ) ];
+	}
+	$thumb = $post ? get_post_thumbnail_id( $post ) : 0;
+	$img   = $thumb ? (string) wp_get_attachment_image_url( $thumb, 'large' ) : '';
+	$alt   = $thumb ? trim( (string) get_post_meta( $thumb, '_wp_attachment_image_alt', true ) ) : '';
+	if ( '' === $img ) {
+		$img = (string) apply_filters( 'cic_event_default_img', '', $type );
+	}
+	return [
+		'title'   => $post ? (string) $post->post_title : '',
+		'state'   => cic_event_state( $post ? (string) $post->post_status : 'draft', $facts['end'], $now ),
+		'when'    => $when['text'],
+		'on'      => $when['on'],
+		'loc'     => $facts['loc'],
+		'aud'     => $facts['aud'],
+		'desc'    => $facts['desc'],
+		'img'     => $img,
+		'img_alt' => $alt,
+		'type'    => $type,
+		'crumbs'  => $crumbs,
+		'link'    => '' !== $facts['link'] ? [ $facts['link'], $facts['link_label'] ] : null,
+	];
+}
+
 /** The sign-up key of an Event (stable, 32 hex). */
 function cic_event_key( int $id ): string {
 	return md5( 'ci_event:' . $id );

@@ -1148,5 +1148,31 @@ $lr = cic_event_rows_live( [ [ 'id' => 'a', 'end' => $now + 1 ], [ 'id' => 'b', 
 check( 'live rows: ended dropped, still on kept, order kept', array_column( $lr, 'id' ) === [ 'a', 'c', 'e' ] );
 check( 'live rows: applied to the cached list before the filter', strpos( (string) file_get_contents( "$core/events.php" ), "apply_filters( 'cic_events_for_site', cic_event_rows_live( (array) \$out, time() ) )" ) !== false );
 
+/* Events: the Event page and the lists in the theme (task 5). */
+lift( "$theme/event-page.php", 'ci_event_html' );
+$v = [ 'title' => 'A <script>alert(1)</script>', 'state' => 'past', 'when' => 'Tue, Mar 16 · 4–5 pm', 'on' => false, 'loc' => '<b>Room</b>', 'aud' => 'S', 'desc' => "One\n\n</script>Two", 'img' => 'https://x.test/a.svg', 'img_alt' => '', 'type' => 'workshops', 'crumbs' => [ [ 'Home', 'https://x.test/' ], [ 'Workshops', 'https://x.test/events/workshops/' ] ], 'link' => [ 'https://example.org/r', 'Register' ] ];
+$h = ci_event_html( $v, '<p>free area</p>' );
+check( 'event page: facts are text, never markup', strpos( $h, '<script>' ) === false && strpos( $h, '<b>Room</b>' ) === false && strpos( $h, '&lt;b&gt;Room' ) !== false );
+check( 'event page: one h1, the notice, the paragraphs, the link, then the free area', substr_count( $h, '<h1' ) === 1 && strpos( $h, 'This event has passed.' ) !== false && substr_count( $h, '<p class="ev-desc">' ) === 2 && strpos( $h, 'href="https://example.org/r"' ) !== false && strpos( $h, '<p>free area</p>' ) > strpos( $h, 'ev-desc' ) );
+check( 'event page: students-only says so; both says nothing', strpos( $h, 'For students' ) !== false && strpos( ci_event_html( [ 'aud' => 'SP', 'state' => 'published' ] + $v, '' ), 'For students' ) === false );
+check( 'event page: no passed notice on an upcoming Event', strpos( ci_event_html( [ 'state' => 'published' ] + $v, '' ), 'This event has passed.' ) === false );
+check( 'event page: breadcrumb ends in the title, not a link', strpos( $h, '<span aria-current="page">A &lt;script&gt;' ) !== false && strpos( $h, '>Workshops</a>' ) !== false );
+check( 'event page: partners line; no link when none', strpos( ci_event_html( [ 'aud' => 'P' ] + $v, '' ), 'For partners' ) !== false && strpos( ci_event_html( [ 'link' => null ] + $v, '' ), 'example.org' ) === false );
+$js = (string) file_get_contents( "$ROOT/careers-industry/assets/js/site.js" ) . file_get_contents( "$ROOT/careers-industry/assets/js/sections/events.js" );
+check( 'the theme no longer links to the Webtools calendar', strpos( $js, 'calendars.illinois.edu' ) === false && strpos( $js, 'Full Illinois calendar' ) === false );
+check( 'the lists link to the Event\'s own page, in the same tab', strpos( $js, 'CAL_URL' ) === false && strpos( $js, 'opens the Illinois calendar' ) === false );
+$all = [];
+foreach ( [ 'workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips', 'default' ] as $k ) {
+	$f = "$ROOT/careers-industry/assets/img/events/$k.svg";
+	$svg = is_file( $f ) ? (string) file_get_contents( $f ) : '';
+	check( "default image $k: small SVG, 3:2, site colours, no text, no script", $svg !== '' && strlen( $svg ) < 3000 && strpos( $svg, 'viewBox="0 0 600 400"' ) !== false && strpos( $svg, '#13294b' ) !== false && strpos( $svg, '#ff5f05' ) !== false && ! preg_match( '/<text|<script|<image|href=/i', $svg ) );
+	$all[] = md5( $svg );
+}
+check( 'default images are each different', count( array_unique( $all ) ) === 6 );
+$bl = (string) file_get_contents( "$ROOT/careers-industry/inc/blocks.php" );
+check( 'the page area hands an Event to ci_render_event, before any snapshot', preg_match( '/ci_event.*?ci_render_event/s', $bl ) && strpos( $bl, 'ci_render_event' ) < strpos( $bl, 'ci_is_section_page( $post )' ) );
+check( 'snapshots are only read for pages, never the Event', strpos( (string) file_get_contents( "$ROOT/careers-industry/inc/snapshot.php" ), "'ci_event'" ) !== false || strpos( $bl, 'ci_render_event' ) < strpos( $bl, 'ci_render_view( [' ) );
+check( 'the plugin asks the theme for default images; the theme answers', preg_match( "/add_filter\(\s*'cic_event_default_img'/", (string) file_get_contents( "$ROOT/careers-industry/inc/event-page.php" ) ) && strpos( (string) file_get_contents( "$ROOT/careers-industry/functions.php" ), "inc/event-page.php" ) !== false && strpos( (string) file_get_contents( "$core/events/store.php" ), 'function cic_event_view( int $id ): array' ) !== false );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

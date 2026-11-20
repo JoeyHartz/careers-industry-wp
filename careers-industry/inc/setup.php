@@ -305,6 +305,8 @@ function ci_meta_description() {
 	$snip = is_singular() ? trim( (string) get_post_meta( get_queried_object_id(), '_ci_snippet', true ) ) : '';
 	if ( $snip !== '' ) {
 		$d = $snip;
+	} elseif ( is_singular( 'ci_event' ) && function_exists( 'cic_event_view' ) ) {
+		$d = mb_substr( trim( preg_replace( '/\s+/', ' ', (string) cic_event_view( get_queried_object_id() )['desc'] ) ), 0, 155 ); // the Event's own description
 	} elseif ( is_singular( 'post' ) && has_excerpt() ) {
 		$d = ci_plain( get_the_excerpt() ); // news posts keep their excerpt
 	} else {
