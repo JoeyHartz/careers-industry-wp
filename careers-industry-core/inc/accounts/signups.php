@@ -67,8 +67,8 @@ function cic_signup_cap( $key ) {
 	if ( $key === cic_test_event_key() ) {
 		return max( 0, (int) cic_acct_opts()['test_cap'] );
 	}
-	$ov = (array) get_option( 'cic_ev_over', [] );
-	return max( 0, (int) ( $ov[ $key ]['cap'] ?? 0 ) );
+	$ev = cic_event_by_key( (string) $key );
+	return $ev ? cic_event_facts( $ev->ID )['cap'] : 0;
 }
 
 /** Whether sign-ups are open for an event key ('off' hides the button). */
@@ -76,8 +76,8 @@ function cic_signup_enabled( $key ) {
 	if ( $key === cic_test_event_key() ) {
 		return empty( cic_acct_opts()['test_off'] );
 	}
-	$ov = (array) get_option( 'cic_ev_over', [] );
-	return ( $ov[ $key ]['signup'] ?? '' ) !== 'off';
+	$ev = cic_event_by_key( (string) $key );
+	return $ev && cic_event_facts( $ev->ID )['signup'];
 }
 
 /** Find an upcoming site event by key + start time. */

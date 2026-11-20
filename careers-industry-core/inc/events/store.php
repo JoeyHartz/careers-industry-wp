@@ -1,0 +1,193 @@
+<?php
+/**
+ * Events on the site: the record. The ci_event post type, its meta and the lookups every other part uses.
+ */
+defined( 'ABSPATH' ) || exit;
+
+/** The meta keys of an Event, without the cic_ev_ prefix, and how each is stored. */
+const CIC_EVENT_META = [
+	'key'        => 'string',
+	'start'      => 'integer',
+	'end'        => 'integer',
+	'allday'     => 'string',
+	'loc'        => 'string',
+	'desc'       => 'string',
+	'type'       => 'string',
+	'aud'        => 'string',
+	'signup'     => 'string',
+	'cap'        => 'integer',
+	'link'       => 'string',
+	'link_label' => 'string',
+	'old_slugs'  => 'array',
+];
+
+add_action(
+	'init',
+	function () {
+		$caps = [];
+		foreach ( [ 'edit_post', 'read_post', 'delete_post', 'edit_posts', 'edit_others_posts', 'delete_posts', 'publish_posts', 'read_private_posts', 'delete_private_posts', 'delete_published_posts', 'delete_others_posts', 'edit_private_posts', 'edit_published_posts', 'create_posts' ] as $c ) {
+			$caps[ $c ] = 'manage_options';
+		}
+		register_post_type(
+			'ci_event',
+			[
+				'labels'             => [
+					'name'                  => 'Events',
+					'singular_name'         => 'Event',
+					'menu_name'             => 'Events',
+					'all_items'             => 'Events',
+					'add_new_item'          => 'Add Event',
+					'edit_item'             => 'Edit Event',
+					'new_item'              => 'New Event',
+					'search_items'          => 'Search Events',
+					'not_found'             => 'No Events yet.',
+					'featured_image'        => 'Event photo',
+					'set_featured_image'    => 'Set Event photo',
+					'remove_featured_image' => 'Remove Event photo',
+					'use_featured_image'    => 'Use as Event photo',
+				],
+				'public'             => false,
+				'publicly_queryable' => true,
+				'query_var'          => 'ci_event',
+				'rewrite'            => false,
+				'has_archive'        => false,
+				'show_ui'            => true,
+				'show_in_menu'       => false,
+				'show_in_rest'       => true,
+				'supports'           => [ 'title', 'editor', 'thumbnail', 'revisions' ],
+				'capabilities'       => $caps,
+				'map_meta_cap'       => false,
+			]
+		);
+		foreach ( CIC_EVENT_META as $k => $type ) {
+			register_post_meta(
+				'ci_event',
+				'cic_ev_' . $k,
+				[
+					'type'         => $type,
+					'single'       => 'array' !== $type,
+					'show_in_rest' => false,
+				]
+			);
+		}
+	}
+);
+
+/** The sign-up key of an Event (stable, 32 hex). */
+function cic_event_key( int $id ): string {
+	return md5( 'ci_event:' . $id );
+}
+
+/** The Event holding this sign-up key, in any status but trash. */
+function cic_event_by_key( string $key ): ?WP_Post {
+	if ( ! preg_match( '/^[0-9a-f]{32}$/', $key ) ) {
+		return null;
+	}
+	$found = get_posts(
+		[
+			'post_type'        => 'ci_event',
+			'post_status'      => [ 'publish', 'future', 'draft', 'pending', 'private' ],
+			'meta_key'         => 'cic_ev_key',
+			'meta_value'       => $key,
+			'posts_per_page'   => 1,
+			'no_found_rows'    => true,
+			'suppress_filters' => true,
+		]
+	);
+	return $found ? $found[0] : null;
+}
+
+/** Every fact of an Event, typed, without the meta prefix. A new Event has the defaults: everyone, sign-up on. */
+function cic_event_facts( int $id ): array {
+	$get = function ( string $k, $default ) use ( $id ) {
+		return metadata_exists( 'post', $id, 'cic_ev_' . $k ) ? get_post_meta( $id, 'cic_ev_' . $k, true ) : $default;
+	};
+	$old = get_post_meta( $id, 'cic_ev_old_slugs', true );
+	return [
+		'key'        => (string) $get( 'key', '' ),
+		'start'      => (int) $get( 'start', 0 ),
+		'end'        => (int) $get( 'end', 0 ),
+		'allday'     => (bool) $get( 'allday', false ),
+		'loc'        => (string) $get( 'loc', '' ),
+		'desc'       => (string) $get( 'desc', '' ),
+		'type'       => (string) $get( 'type', '' ),
+		'aud'        => (string) ( $get( 'aud', '' ) ?: 'SP' ),
+		'signup'     => (bool) (int) $get( 'signup', 1 ),
+		'cap'        => (int) $get( 'cap', 0 ),
+		'link'       => (string) $get( 'link', '' ),
+		'link_label' => (string) ( $get( 'link_label', '' ) ?: 'More information' ),
+		'old_slugs'  => is_array( $old ) ? array_values( $old ) : [],
+	];
+}
+
+/** Store the cleaned facts (the output of cic_event_clean(), or the same with start and end 0 for a Draft with no date). */
+function cic_event_save_facts( int $id, array $clean ): void {
+	update_post_meta( $id, 'cic_ev_start', (int) $clean['start'] );
+	update_post_meta( $id, 'cic_ev_end', (int) $clean['end'] );
+	if ( ! empty( $clean['allday'] ) ) {
+		update_post_meta( $id, 'cic_ev_allday', 1 );
+	} else {
+		delete_post_meta( $id, 'cic_ev_allday' );
+	}
+	foreach ( [ 'loc', 'desc', 'type', 'aud', 'link', 'link_label' ] as $k ) {
+		update_post_meta( $id, 'cic_ev_' . $k, (string) $clean[ $k ] );
+	}
+	update_post_meta( $id, 'cic_ev_signup', empty( $clean['signup'] ) ? 0 : 1 );
+	update_post_meta( $id, 'cic_ev_cap', (int) $clean['cap'] );
+}
+
+/**
+ * Events as posts. $args: state (upcoming = Published and not yet over, the default; past; draft; all), type, limit.
+ * Ordered by start, earliest first (past: latest first). Every saved Event has cic_ev_start (0 for a Draft with no date).
+ *
+ * @return WP_Post[]
+ */
+function cic_events_query( array $args = [] ): array {
+	$state = (string) ( $args['state'] ?? 'upcoming' );
+	$now   = time();
+	$meta  = [];
+	$order = 'ASC';
+	if ( 'past' === $state ) {
+		$status = 'publish';
+		$meta[] = [
+			'key'     => 'cic_ev_end',
+			'value'   => $now,
+			'type'    => 'NUMERIC',
+			'compare' => '<=',
+		];
+		$order  = 'DESC';
+	} elseif ( 'draft' === $state ) {
+		$status = [ 'draft', 'pending' ];
+	} elseif ( 'all' === $state ) {
+		$status = [ 'publish', 'future', 'draft', 'pending', 'private' ];
+	} else {
+		$status = 'publish';
+		$meta[] = [
+			'key'     => 'cic_ev_end',
+			'value'   => $now,
+			'type'    => 'NUMERIC',
+			'compare' => '>',
+		];
+	}
+	if ( ! empty( $args['type'] ) ) {
+		$meta[] = [
+			'key'   => 'cic_ev_type',
+			'value' => (string) $args['type'],
+		];
+	}
+	$q = [
+		'post_type'      => 'ci_event',
+		'post_status'    => $status,
+		'posts_per_page' => ! empty( $args['limit'] ) ? max( 1, (int) $args['limit'] ) : -1,
+		'meta_key'       => 'cic_ev_start',
+		'orderby'        => [
+			'meta_value_num' => $order,
+			'ID'             => $order,
+		],
+		'no_found_rows'  => true,
+	];
+	if ( $meta ) {
+		$q['meta_query'] = array_merge( [ 'relation' => 'AND' ], $meta ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+	}
+	return get_posts( $q );
+}

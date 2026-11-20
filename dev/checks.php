@@ -1147,5 +1147,12 @@ check( 'when: another year is named', cic_event_when( $t( '2028-01-05 00:00' ), 
 $bases = [ '' => 'events', 'workshops' => 'events/workshops' ];
 check( 'event path', cic_event_path( 'workshops', 'a-2027-02-09', $bases ) === 'events/workshops/a-2027-02-09' && cic_event_path( '', 'a-2027-02-09', $bases ) === 'events/a-2027-02-09' && cic_event_path( 'speakers', 'a', $bases ) === 'events/a' );
 
+/* Events: the record (Task 2). */
+check( 'uninstall removes Events', in_array( 'ci_event', $list( 'CIC_WIPE_POST_TYPES' ), true ) );
+lift( "$core/events/store.php", 'cic_event_key' );
+check( 'event key is 32 hex and stable', cic_event_key( 7 ) === md5( 'ci_event:7' ) );
+$su = (string) file_get_contents( "$core/accounts/signups.php" );
+check( 'sign-up settings come from the Event, not the old overrides', strpos( $su, 'cic_ev_over' ) === false && strpos( $su, 'cic_event_by_key' ) !== false );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
