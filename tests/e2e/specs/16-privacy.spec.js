@@ -96,7 +96,7 @@ test('the privacy guide has the plugin’s summary, and deleting the plugin keep
 test('Portfolio review sign-ups are exported and erased by email, with or without an account', async ({ request }) => {
   await request.delete('/wp-json/ci-e2e/v1/limits');
   const email = 'rev.priv.' + Date.now() + '@example.com';
-  await runCron(request, 'cic_ev_refresh'); // a new site has no Review Event until the feed is read
+  await request.post('/wp-json/ci-e2e/v1/rev-seed'); // a new site has no Review Event until the test ones are made
   await runCron(request, 'cic_rev_hourly');
   const ev = await (await request.get('/wp-json/ci-e2e/v1/rev-event')).json();
   const r = await request.post('/wp-json/ci/v1/reviews/' + ev.id + '/reviewers', { data: { name: 'Pri Vacy', email, areas: ['Motion'], bio: 'Private bio text' } });
@@ -115,7 +115,7 @@ test('Portfolio review sign-ups are exported and erased by email, with or withou
 
 test('Portfolio review sessions are exported and erased for the student; erasing a Reviewer cancels their booked sessions', async ({ request }) => {
   await request.delete('/wp-json/ci-e2e/v1/limits');
-  await runCron(request, 'cic_ev_refresh');
+  await request.post('/wp-json/ci-e2e/v1/rev-seed');
   await runCron(request, 'cic_rev_hourly');
   const ev = await (await request.get('/wp-json/ci-e2e/v1/rev-event')).json();
   const email = 'rev.sess.' + Date.now() + '@example.com';
@@ -206,7 +206,7 @@ test('Portfolio review sessions are exported and erased for the student; erasing
 
 test('erasing a Reviewer is one withdrawal for staff: one alert, however many reviews it cancels', async ({ request }) => {
   await request.delete('/wp-json/ci-e2e/v1/limits');
-  await runCron(request, 'cic_ev_refresh');
+  await request.post('/wp-json/ci-e2e/v1/rev-seed');
   await runCron(request, 'cic_rev_hourly');
   const ev = await (await request.get('/wp-json/ci-e2e/v1/rev-event')).json();
   const email = 'rev.erase1.' + Date.now() + '@example.com';
@@ -235,7 +235,7 @@ test('erasing a Reviewer is one withdrawal for staff: one alert, however many re
 
 test('erasing someone while their Review Event is busy changes nothing and asks to be run again', async ({ request }) => {
   await request.delete('/wp-json/ci-e2e/v1/limits');
-  await runCron(request, 'cic_ev_refresh');
+  await request.post('/wp-json/ci-e2e/v1/rev-seed');
   await runCron(request, 'cic_rev_hourly');
   const ev = await (await request.get('/wp-json/ci-e2e/v1/rev-event')).json();
   const email = 'rev.erase2.' + Date.now() + '@example.com';

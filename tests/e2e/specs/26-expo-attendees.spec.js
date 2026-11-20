@@ -244,8 +244,7 @@ test("staff create the Expo's portfolio review and it is never flagged missing",
   expect(Number(REV.end_ts)).toBe(pub.end);
   expect(pub.review).toEqual({ url: expect.stringContaining('/events/portfolio-reviews/' + REV.slug + '/'), title: REVIEW_TITLE });
 
-  // the calendar sync (twice) leaves it alone: it isn't in the feed, and that isn't "missing"
-  await runCron(request, 'cic_ev_refresh');
+  // the hourly run (twice) leaves it alone: it is never "missing"
   await runCron(request, 'cic_rev_hourly');
   await runCron(request, 'cic_rev_hourly');
   await flushQueue(request);

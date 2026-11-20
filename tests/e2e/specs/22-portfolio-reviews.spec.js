@@ -7,8 +7,8 @@ const { login, runCron, watchErrors, waitForMail, mail, clearMail, linkIn } = re
 test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async ({ request }) => {
-  // read the calendar now, then sync the Review Events from it (the site's WP-Cron is off in tests)
-  await runCron(request, 'cic_ev_refresh');
+  // make the test Review Events, then run the hourly tasks (the site's WP-Cron is off in tests)
+  await request.post('/wp-json/ci-e2e/v1/rev-seed');
   await runCron(request, 'cic_rev_hourly');
 });
 
@@ -242,7 +242,7 @@ test.describe('Old generic sign-ups for Review Events', () => {
       expect(await mine()).toEqual(expect.arrayContaining([night.id + ':' + night.ts, other.id + ':' + other.ts]));
       await runCron(request, 'cic_acct_mailq'); // send what earlier specs queued, so it isn't counted as this cleanup's
       await clearMail(request);
-      await runCron(request, 'cic_ev_refresh');
+      await request.post('/wp-json/ci-e2e/v1/rev-seed');
       await runCron(request, 'cic_rev_hourly');
       await runCron(request, 'cic_acct_mailq');
       const after = await mine();
@@ -1068,7 +1068,7 @@ test.describe('Emails', () => {
     await clearMail(request);
     const before = await nightEvent(page, request);
     const shift = async (on) => expect((await request.post('/wp-json/ci-e2e/v1/shift-review', { data: { on } })).ok()).toBeTruthy();
-    const sync = async () => { await runCron(request, 'cic_ev_refresh'); await runCron(request, 'cic_rev_hourly'); };
+    const sync = async () => { await request.post('/wp-json/ci-e2e/v1/rev-seed'); await runCron(request, 'cic_rev_hourly'); };
     const timeOnPage = async (url) => { await page.goto(url); return ((await page.locator('#view .lede').first().innerText()).split(' · ')[1] || '').trim(); };
     const timeInList = async () => { await page.goto(LIST); return ((await page.locator('#view article.ev', { hasText: 'Portfolio Review Night' }).first().locator('.eyebrow').innerText()).split(' · ')[2] || '').trim(); };
     const wasOnPage = await timeOnPage(before.url);
@@ -1379,7 +1379,7 @@ test.describe('Staff', () => {
     const stu = await who(browser, baseURL, 'student');
     const tsOf = async () => (await (await stu.page.request.get(REST + 'reviews/' + ev.slug, { headers: stu.h })).json()).sessions[0].ts;
     const shift = async (on) => expect((await request.post('/wp-json/ci-e2e/v1/shift-review', { data: { on } })).ok()).toBeTruthy();
-    const sync = async () => { await runCron(request, 'cic_ev_refresh'); await runCron(request, 'cic_rev_hourly'); };
+    const sync = async () => { await request.post('/wp-json/ci-e2e/v1/rev-seed'); await runCron(request, 'cic_rev_hourly'); };
     const seq = (m) => +/SEQUENCE:(\d+)/.exec(invite(m, 'REQUEST').content)[1];
     const updates = async () => (await mail(request)).filter((x) => x.to.includes('student@illinois.edu') && invite(x, 'REQUEST') && invite(x, 'REQUEST').content.includes('UID:rev-' + sid + '@'));
     try {
@@ -1427,7 +1427,7 @@ test.describe('Staff', () => {
     const stu = await who(browser, baseURL, 'student');
     const sessions = async () => (await (await stu.page.request.get(REST + 'reviews/' + ev.slug, { headers: stu.h })).json()).sessions;
     const fixture = async (end) => expect((await request.post('/wp-json/ci-e2e/v1/shift-review', { data: { on: false, end } })).ok()).toBeTruthy();
-    const sync = async () => { await runCron(request, 'cic_ev_refresh'); await runCron(request, 'cic_rev_hourly'); };
+    const sync = async () => { await request.post('/wp-json/ci-e2e/v1/rev-seed'); await runCron(request, 'cic_rev_hourly'); };
     try {
       const before = (await sessions())[0].ts;
       await clearMail(request);
@@ -1452,7 +1452,7 @@ test.describe('Staff', () => {
   test('a calendar move to another day renews its ID everywhere', async ({ page, request }) => {
     const counts = async (id) => (await request.get('/wp-json/ci-e2e/v1/rev-counts?event=' + id)).json();
     const fixture = async (days) => expect((await request.post('/wp-json/ci-e2e/v1/shift-review', { data: { on: false, days } })).ok()).toBeTruthy();
-    const sync = async () => { await runCron(request, 'cic_ev_refresh'); await runCron(request, 'cic_rev_hourly'); };
+    const sync = async () => { await request.post('/wp-json/ci-e2e/v1/rev-seed'); await runCron(request, 'cic_rev_hourly'); };
     expect((await request.post('/wp-json/ci-e2e/v1/rev-wait', { data: { event: ev.id, login: 'student3' } })).ok()).toBeTruthy();
     const before = await counts(ev.id);
     expect(before.reviewers).toBeGreaterThan(0);

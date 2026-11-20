@@ -161,8 +161,8 @@ test('Expertise Areas are edited in Settings, and the page reports once', async 
 });
 
 test('the dashboard shows Review Events that need a look', async ({ page, request }) => {
-  // read the calendar and sync the Review Events from it (the site's WP-Cron is off in tests)
-  await runCron(request, 'cic_ev_refresh');
+  // make the test Review Events and run the hourly tasks (the site's WP-Cron is off in tests)
+  await request.post('/wp-json/ci-e2e/v1/rev-seed');
   await runCron(request, 'cic_rev_hourly');
   await login(page, 'admin');
   await page.goto('/wp-admin/admin.php?page=cic-collections');
