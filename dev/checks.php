@@ -1140,5 +1140,13 @@ $r7 = [ "'cic_events'", "'cic_ev_over'", "'cic_ev_photos'", "'cic_ev_map'", "'ci
 check( 'one-time clear: the sign-ups, options, cached copies and schedule R7 lists', ! array_filter( $r7, fn( $x ) => strpos( $clr, $x ) === false ) );
 check( 'the e2e Event helper saves through the Details box\'s save', strpos( (string) file_get_contents( "$core/events/admin.php" ), '$res = cic_event_apply( (int) $post_id, $in );' ) !== false && strpos( (string) file_get_contents( "$ROOT/tests/e2e/mu-plugins/ci-e2e.php" ), 'cic_event_apply( $id, $cur )' ) !== false );
 
+/* Events: fix round 1. A Portfolio Reviews Event is an ordinary Event and may use ordinary sign-up (spec 38); an Event that ended since the list was cached is not listed. */
+check( 'row: a Portfolio Reviews Event with sign-up on offers sign-up', cic_event_row( [ 'type' => 'reviews' ] + $ev, $now, $tz )['signup'] === true && cic_event_row( [ 'type' => 'reviews' ] + $ev, $now, $tz )['page'] === 'reviews' );
+check( 'sign-up no longer refuses a Portfolio Reviews Event', strpos( (string) file_get_contents( "$core/accounts/signups.php" ), 'Book or volunteer for this one on its own page.' ) === false );
+lift( "$core/events/rules.php", 'cic_event_rows_live' );
+$lr = cic_event_rows_live( [ [ 'id' => 'a', 'end' => $now + 1 ], [ 'id' => 'b', 'end' => $now - 1 ], [ 'id' => 'c' ], [ 'id' => 'd', 'end' => $now ], [ 'id' => 'e', 'end' => $now + 99 ] ], $now );
+check( 'live rows: ended dropped, still on kept, order kept', array_column( $lr, 'id' ) === [ 'a', 'c', 'e' ] );
+check( 'live rows: applied to the cached list before the filter', strpos( (string) file_get_contents( "$core/events.php" ), "apply_filters( 'cic_events_for_site', cic_event_rows_live( (array) \$out, time() ) )" ) !== false );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

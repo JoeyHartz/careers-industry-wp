@@ -38,7 +38,7 @@ function cic_events_for_site() {
 		$out = cic_events_for_site_build();
 		set_transient( 'cic_ev_site', $out, 10 * MINUTE_IN_SECONDS );
 	}
-	return apply_filters( 'cic_events_for_site', (array) $out );
+	return apply_filters( 'cic_events_for_site', cic_event_rows_live( (array) $out, time() ) ); // an Event that ended since the list was cached is not listed
 }
 
 /** The Events list before the cic_events_for_site filter. */

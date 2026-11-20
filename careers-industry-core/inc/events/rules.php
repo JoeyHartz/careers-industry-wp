@@ -198,3 +198,8 @@ function cic_event_row( array $ev, int $now, DateTimeZone $tz ): array {
 		'on'     => $when['on'],
 	];
 }
+
+/** The cached rows still to list at $now: a row whose end has passed is dropped (one without an end is kept), order kept. */
+function cic_event_rows_live( array $rows, int $now ): array {
+	return array_values( array_filter( $rows, fn( $r ) => ! isset( $r['end'] ) || (int) $r['end'] > $now ) );
+}
