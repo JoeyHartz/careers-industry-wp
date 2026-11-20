@@ -26,6 +26,7 @@ require_once CIC_DIR . 'inc/emails.php';
 require_once CIC_DIR . 'inc/ics.php';
 require_once CIC_DIR . 'inc/collections.php';
 require_once CIC_DIR . 'inc/jobs.php';
+require_once CIC_DIR . 'inc/events/rules.php';
 require_once CIC_DIR . 'inc/events.php';
 require_once CIC_DIR . 'inc/advising.php';
 require_once CIC_DIR . 'inc/contact.php';

@@ -482,11 +482,7 @@ function cic_ev_time( $e ) {
 	if ( $e['allday'] ) {
 return 'All day';
 	}
-	$t = wp_date( 'g:i a', $e['start'], $tz );
-	if ( $e['end'] && $e['end'] > $e['start'] && $e['end'] - $e['start'] < DAY_IN_SECONDS ) {
-$t .= '–' . wp_date( 'g:i a', $e['end'], $tz );
-	}
-	return str_replace( ':00', '', $t );
+	return cic_event_times( (int) $e['start'], (int) $e['end'], $tz );
 }
 
 /* Featured photo: feed image → og:image on the event's page (cached 1 day) → none (navy date panel). */

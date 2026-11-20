@@ -1,0 +1,134 @@
+<?php
+/**
+ * Events on the site: the rules. Pure functions of their arguments, no database.
+ * Times are entered and shown in the zone passed in (Chicago), never the WordPress site zone.
+ */
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * The facts of an Event, cleaned. $in keys: date, end_date, allday, from, to, loc, desc,
+ * type, aud, signup, cap, link, link_label. Returns start, end (Unix), allday and the
+ * cleaned others, or a WP_Error (code cic_event) saying what to fix.
+ */
+function cic_event_clean( array $in, DateTimeZone $tz ) {
+	foreach ( [ 'date', 'end_date', 'allday', 'from', 'to', 'loc', 'desc', 'type', 'aud', 'signup', 'cap', 'link', 'link_label' ] as $k ) {
+		$in[ $k ] = $in[ $k ] ?? '';
+	}
+	$err = fn( $m ) => new WP_Error( 'cic_event', $m );
+	$day = function ( $s ) use ( $tz ) {
+		$d = DateTime::createFromFormat( '!Y-m-d', trim( (string) $s ), $tz );
+		return $d && ! DateTime::getLastErrors() ? $d : null;
+	};
+
+	$first = $day( $in['date'] );
+	if ( ! $first ) {
+		return $err( 'Give the event a date.' );
+	}
+	$last = $in['end_date'] !== '' ? $day( $in['end_date'] ) : $first;
+	if ( ! $last || $last < $first ) {
+		return $err( 'The end date is before the start date.' );
+	}
+
+	$at = function ( $d, $hm ) use ( $tz ) {
+		$t = DateTime::createFromFormat( '!Y-m-d H:i', $d->format( 'Y-m-d' ) . ' ' . trim( (string) $hm ), $tz );
+		return $t && ! DateTime::getLastErrors() ? $t->getTimestamp() : null;
+	};
+
+	$allday = ! empty( $in['allday'] ) && '0' !== (string) $in['allday'];
+	if ( $allday ) {
+		$start = $first->getTimestamp();
+		$end   = ( clone $last )->modify( '+1 day' )->setTime( 0, 0 )->getTimestamp();
+	} else {
+		$start = $at( $first, $in['from'] );
+		if ( null === $start ) {
+			return $err( 'Give the event a start time, or tick All day.' );
+		}
+		if ( '' === trim( (string) $in['to'] ) ) {
+			$end = $start + HOUR_IN_SECONDS;
+		} else {
+			$end = $at( $last, $in['to'] );
+			if ( null === $end || $end < $start ) {
+				return $err( 'The end time is before the start time.' );
+			}
+			if ( $end === $start ) {
+				$end = $start + HOUR_IN_SECONDS;
+			}
+		}
+	}
+
+	$link  = esc_url_raw( trim( (string) $in['link'] ) );
+	$label = mb_substr( sanitize_text_field( (string) $in['link_label'] ), 0, 40 );
+	$desc  = wp_strip_all_tags( str_replace( [ "\r\n", "\r" ], "\n", (string) $in['desc'] ) );
+	$desc  = trim( preg_replace( "/\n{3,}/", "\n\n", $desc ) );
+
+	return [
+		'start'      => $start,
+		'end'        => $end,
+		'allday'     => $allday,
+		'loc'        => mb_substr( sanitize_text_field( (string) $in['loc'] ), 0, 200 ),
+		'desc'       => mb_substr( $desc, 0, 5000 ),
+		'type'       => in_array( $in['type'], [ 'workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips' ], true ) ? $in['type'] : '',
+		'aud'        => in_array( $in['aud'], [ 'S', 'P', 'SP' ], true ) ? $in['aud'] : 'SP',
+		'signup'     => ! empty( $in['signup'] ) && '0' !== (string) $in['signup'] ? 1 : 0,
+		'cap'        => max( 0, min( 10000, (int) $in['cap'] ) ),
+		'link'       => preg_match( '#^https?://#i', $link ) ? $link : '',
+		'link_label' => '' !== $label ? $label : 'More information',
+	];
+}
+
+/** The Event's address name: its title, then its Chicago start date. */
+function cic_event_slug( string $title, int $start, DateTimeZone $tz ): string {
+	$base = sanitize_title( $title );
+	return ( '' !== $base ? $base : 'event' ) . '-' . wp_date( 'Y-m-d', $start, $tz );
+}
+
+/** draft, published, past or cancelled. Anything not Published is a Draft; cancelled wins over past. */
+function cic_event_state( string $post_status, int $end, int $now, bool $cancelled = false ): string {
+	if ( 'publish' !== $post_status ) {
+		return 'draft';
+	}
+	if ( $end <= $now ) {
+		return $cancelled ? 'cancelled' : 'past';
+	}
+	return $cancelled ? 'cancelled' : 'published';
+}
+
+/** "4–5 pm", "10 am–3:30 pm", "4 pm": the time of day of one Event, in $tz. */
+function cic_event_times( int $start, int $end, DateTimeZone $tz ): string {
+	$a = wp_date( 'g:i a', $start, $tz );
+	if ( $end > $start && $end - $start < DAY_IN_SECONDS ) {
+		$b = wp_date( 'g:i a', $end, $tz );
+		if ( substr( $a, -2 ) === substr( $b, -2 ) ) {
+			$a = substr( $a, 0, -3 );
+		}
+		$a .= '–' . $b;
+	}
+	return str_replace( ':00', '', $a );
+}
+
+/** What visitors read for when an Event is: [ 'text' => …, 'on' => started and not yet over ]. */
+function cic_event_when( int $start, int $end, bool $allday, int $now, DateTimeZone $tz ): array {
+	$year = wp_date( 'Y', $now, $tz );
+	$d    = fn( $ts ) => wp_date( wp_date( 'Y', $ts, $tz ) === $year ? 'M j' : 'M j, Y', $ts, $tz );
+	$last = $allday ? $end - 1 : $end; // an all-day end is the next midnight; its last day is the day before
+	$one  = wp_date( 'Y-m-d', $start, $tz ) === wp_date( 'Y-m-d', $last, $tz );
+	$on   = $start <= $now && $now < $end;
+
+	if ( $one ) {
+		$text = $allday ? $d( $start ) : wp_date( 'D, ', $start, $tz ) . $d( $start ) . ' · ' . cic_event_times( $start, $end, $tz );
+	} elseif ( $on ) {
+		$text = 'On now, until ' . $d( $last );
+	} else {
+		$text = $d( $start ) . ' – ' . $d( $last );
+	}
+	return [
+		'text' => $text,
+		'on'   => $on,
+	];
+}
+
+/** The path of an Event under its page: $bases maps '' and each type key to a page path. */
+function cic_event_path( string $type, string $slug, array $bases ): string {
+	$base = $bases[ $type ] ?? ( $bases[''] ?? '' );
+	return trim( $base . '/' . $slug, '/' );
+}

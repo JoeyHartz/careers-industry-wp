@@ -1108,5 +1108,40 @@ $org_acts = array_unique( $org_acts );
 check( 'org activity: the code logs the listing actions', ! array_diff( [ 'org_list_asked', 'org_list_approved', 'org_list_declined', 'org_unlisted', 'org_details_saved' ], $org_acts ) );
 foreach ( $org_acts as $act ) check( "activity log label for $act", cic_log_label( $act ) !== $act );
 
+/* Events on the site: rules */
+$tz = new DateTimeZone( 'America/Chicago' );
+$t = fn( $s ) => ( new DateTime( $s, $tz ) )->getTimestamp();
+foreach ( [ 'cic_event_clean', 'cic_event_times', 'cic_event_slug', 'cic_event_state', 'cic_event_when', 'cic_event_path' ] as $fn ) lift( "$core/events/rules.php", $fn );
+$ok = [ 'date' => '2027-02-09', 'from' => '16:00', 'to' => '17:00', 'type' => 'workshops', 'aud' => 'S', 'signup' => '1' ];
+$c = cic_event_clean( $ok, $tz );
+check( 'event: start and end in Chicago time', $c['start'] === $t( '2027-02-09 16:00' ) && $c['end'] === $t( '2027-02-09 17:00' ) && ! $c['allday'] );
+check( 'event: no end time means one hour', cic_event_clean( [ 'to' => '' ] + $ok, $tz )['end'] === $t( '2027-02-09 17:00' ) );
+check( 'event: 11:30 pm stays on its Chicago date', cic_event_slug( 'Late', cic_event_clean( [ 'from' => '23:30', 'to' => '' ] + $ok, $tz )['start'], $tz ) === 'late-2027-02-09' );
+$ad = cic_event_clean( [ 'date' => '2027-03-14', 'allday' => '1' ], $tz ); // clocks change that day
+check( 'event: all-day ends at the next local midnight', $ad['allday'] && $ad['start'] === $t( '2027-03-14 00:00' ) && $ad['end'] === $t( '2027-03-15 00:00' ) );
+$run = cic_event_clean( [ 'date' => '2027-03-03', 'end_date' => '2027-04-11', 'allday' => '1' ], $tz );
+check( 'event: a run of days', $run['end'] === $t( '2027-04-12 00:00' ) );
+foreach ( [ 'Give the event a date.' => [ 'date' => '' ] + $ok, 'The end date is before the start date.' => [ 'end_date' => '2027-02-08' ] + $ok, 'Give the event a start time, or tick All day.' => [ 'from' => '' ] + $ok, 'The end time is before the start time.' => [ 'to' => '15:00' ] + $ok ] as $msg => $in ) {
+	$e = cic_event_clean( $in, $tz );
+	check( "event refused: $msg", is_wp_error( $e ) && $e->get_error_message() === $msg );
+}
+$d = cic_event_clean( [ 'type' => 'expo', 'aud' => 'X', 'cap' => '99999', 'link' => 'javascript:alert(1)', 'loc' => str_repeat( 'a', 300 ), 'desc' => "One <b>two</b>\n\n<script>x</script>three" ] + $ok, $tz );
+check( 'event: unknown type and audience fall back', $d['type'] === '' && $d['aud'] === 'SP' );
+check( 'event: limit, link and lengths are bounded', $d['cap'] === 10000 && $d['link'] === '' && strlen( $d['loc'] ) === 200 );
+check( 'event: description is plain text with its paragraphs', $d['desc'] === "One two\n\nthree" );
+check( 'event: link label defaults', cic_event_clean( [ 'link' => 'https://example.org/r' ] + $ok, $tz )['link_label'] === 'More information' );
+check( 'event slug', cic_event_slug( 'Resume Clinic', $t( '2027-02-09 16:00' ), $tz ) === 'resume-clinic-2027-02-09' && cic_event_slug( '!!!', $t( '2027-02-09 16:00' ), $tz ) === 'event-2027-02-09' );
+$now = $t( '2027-03-10 12:00' );
+check( 'event state', cic_event_state( 'draft', 0, $now ) === 'draft' && cic_event_state( 'publish', $now + 1, $now ) === 'published' && cic_event_state( 'publish', $now - 1, $now ) === 'past' && cic_event_state( 'publish', $now - 1, $now, true ) === 'cancelled' && cic_event_state( 'trash', $now + 1, $now ) === 'draft' );
+check( 'when: one day with times', cic_event_when( $t( '2027-03-16 16:00' ), $t( '2027-03-16 17:00' ), false, $now, $tz ) === [ 'text' => 'Tue, Mar 16 · 4–5 pm', 'on' => false ] );
+check( 'when: across noon', cic_event_when( $t( '2027-03-16 10:00' ), $t( '2027-03-16 15:30' ), false, $now, $tz )['text'] === 'Tue, Mar 16 · 10 am–3:30 pm' );
+check( 'when: all day', cic_event_when( $t( '2027-03-16 00:00' ), $t( '2027-03-17 00:00' ), true, $now, $tz )['text'] === 'Mar 16' );
+check( 'when: a run not yet started', cic_event_when( $t( '2027-03-20 00:00' ), $t( '2027-04-12 00:00' ), true, $now, $tz )['text'] === 'Mar 20 – Apr 11' );
+check( 'when: a run that is on', cic_event_when( $t( '2027-03-03 00:00' ), $t( '2027-04-12 00:00' ), true, $now, $tz ) === [ 'text' => 'On now, until Apr 11', 'on' => true ] );
+check( 'when: timed across days', cic_event_when( $t( '2027-03-20 18:00' ), $t( '2027-03-21 10:00' ), false, $now, $tz )['text'] === 'Mar 20 – Mar 21' );
+check( 'when: another year is named', cic_event_when( $t( '2028-01-05 00:00' ), $t( '2028-01-06 00:00' ), true, $now, $tz )['text'] === 'Jan 5, 2028' );
+$bases = [ '' => 'events', 'workshops' => 'events/workshops' ];
+check( 'event path', cic_event_path( 'workshops', 'a-2027-02-09', $bases ) === 'events/workshops/a-2027-02-09' && cic_event_path( '', 'a-2027-02-09', $bases ) === 'events/a-2027-02-09' && cic_event_path( 'speakers', 'a', $bases ) === 'events/a' );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
