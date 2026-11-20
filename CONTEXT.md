@@ -38,6 +38,26 @@ _Avoid_: series, listing
 Workshops, Guest Speakers, Exhibitions, Portfolio Reviews or Field Trips: the page an Event's own page sits under. An Event may have none, and then its page sits directly under Fairs & Events.
 _Avoid_: category, Webtools category, kind
 
+**Draft**:
+An Event only staff can see.
+_Avoid_: hidden, unpublished
+
+**Published**:
+An Event shown on the site and in the Site calendar.
+_Avoid_: live, visible
+
+**Cancelled**:
+A Published Event that staff have called off. Its page stays and says so, and the people signed up are told once staff confirm.
+_Avoid_: deleted, removed
+
+**Past**:
+A Published Event whose date has gone by. Its page stays public; it leaves the lists and takes no more sign-ups.
+_Avoid_: archived, expired
+
+**Site calendar**:
+The calendar of every Published Event, the Expo and its Review Event, which anyone can subscribe to from their own calendar app. Each Event page also offers that one Event to add.
+_Avoid_: feed, ICS, full calendar
+
 **Webtools calendar**:
 The university calendar (calendars.illinois.edu). The site neither reads from it nor sends to it; staff may enter an Event there by hand when they want campus reach.
 _Avoid_: feed, source, calendar (on its own)
