@@ -451,10 +451,12 @@ test('the move proposes matches, staff correct one, and every entry lands once',
 });
 
 test('moving twice does nothing the second time', async ({ browser, request }) => {
-  await legacySeed(request);
+  const beta = await reset(request, 'Beta Co');
+  const ids = await legacySeed(request);
   expect(await orgIds(request, 'Food Bank')).toHaveLength(0);
   const admin = await signedIn(browser, 'admin');
   await admin.goto(MOVE);
+  await admin.selectOption(`select[name="to[${ids.wilson}]"]`, String(beta)); // not the seeded Wilson Sporting Goods
   await admin.check('[name="alumni_ok"]');
   const form = await admin.locator('#cic-move-form').evaluate((f) => Object.fromEntries(new FormData(f)));
   const post = () => admin.request.post(MOVE, { form, maxRedirects: 0 });
@@ -462,6 +464,20 @@ test('moving twice does nothing the second time', async ({ browser, request }) =
   expect(rs.map((r) => r.status())).toEqual([302, 302]);
   expect(await orgIds(request, 'Food Bank')).toHaveLength(1);
   expect(await latest(request, 'ci_community')).toBe(0);
+});
+
+test('legacy-clean puts back every organization a move touched', async ({ browser, request }) => {
+  const meta = async (name) => (await request.get(R + 'org-meta', { params: { name } })).json();
+  await legacySeed(request);
+  const before = await meta('Wilson Sporting Goods');
+  const admin = await signedIn(browser, 'admin');
+  await admin.goto(MOVE);
+  await admin.check('[name="alumni_ok"]');
+  await Promise.all([admin.waitForNavigation(), moveButton(admin).click()]); // the default picks: the seeded Wilson gets the entry
+  await expect(admin.locator('.notice-success')).toContainText('Moved 3 organizations');
+  expect(await meta('Wilson Sporting Goods')).not.toEqual(before); // its website and level came from the entry
+  expect((await request.post(R + 'legacy-clean')).ok()).toBeTruthy();
+  expect(await meta('Wilson Sporting Goods')).toEqual(before);
 });
 
 test('the Move button needs the alumni box when alumni entries exist', async ({ browser, request }) => {

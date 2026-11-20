@@ -1530,10 +1530,34 @@ add_action(
 		// The old Employers, Community Partners and Alumni entries, as raw posts (their post types aren't registered any
 		// more): legacy-seed clears what an earlier seed and move left, then adds an Employers "acme labs" (website
 		// www.acme.test, which joins Acme Labs' domains), an Employers "Wilson Sporting Goods", a Community "Food Bank"
-		// (draft) and two Alumni. legacy-clean removes them, the organizations a move made from them, and restores
-		// Acme Labs' domains.
+		// (draft) and two Alumni. legacy-clean removes them and the organizations a move made from them, and puts back
+		// Acme Labs' domains and the public details (every cic_org_* meta and the logo) of the organizations a move can
+		// reach (Acme Labs, Beta Co and the seeded Wilson Sporting Goods) as they were at legacy-seed.
 		$legacy_names = [ 'acme labs', 'Wilson Sporting Goods', 'Food Bank' ];
+		$legacy_reach = [ 'Acme Labs', 'Beta Co', 'Wilson Sporting Goods' ];
+		$org_meta     = function ( int $oid ): array {
+			global $wpdb;
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT meta_key, meta_value FROM {$wpdb->postmeta} WHERE post_id = %d AND (meta_key LIKE %s OR meta_key = '_thumbnail_id') ORDER BY meta_key, meta_id", $oid, 'cic\_org\_%' ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$out  = [];
+			foreach ( $rows as $r ) {
+				$out[ $r['meta_key'] ][] = maybe_unserialize( $r['meta_value'] );
+			}
+			return $out;
+		};
 		$legacy_clean = function () use ( $legacy_names ) {
+			global $wpdb;
+			foreach ( (array) get_option( 'ci_e2e_legacy_snap', [] ) as $oid => $meta ) {
+				if ( 'ci_org' !== get_post_type( (int) $oid ) ) {
+					continue;
+				}
+				$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->postmeta} WHERE post_id = %d AND (meta_key LIKE %s OR meta_key = '_thumbnail_id')", $oid, 'cic\_org\_%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				foreach ( (array) $meta as $k => $vals ) {
+					foreach ( (array) $vals as $v ) {
+						add_post_meta( (int) $oid, $k, $v );
+					}
+				}
+				clean_post_cache( (int) $oid );
+			}
 			foreach ( [ 'ci_employer', 'ci_community', 'ci_alumni' ] as $pt ) {
 				foreach ( get_posts(
 					[
@@ -1566,7 +1590,7 @@ add_action(
 			if ( $acme && is_array( $was ) ) {
 				update_post_meta( $acme->ID, 'cic_domains', $was );
 			}
-			foreach ( [ 'ci_e2e_legacy_mark', 'ci_e2e_legacy_acme_domains', 'cic_orgs_moved' ] as $k ) {
+			foreach ( [ 'ci_e2e_legacy_mark', 'ci_e2e_legacy_acme_domains', 'ci_e2e_legacy_snap', 'cic_orgs_moved' ] as $k ) {
 				delete_option( $k );
 			}
 			cic_bust_site_data();
@@ -1577,9 +1601,24 @@ add_action(
 			[
 				'methods'             => 'POST',
 				'permission_callback' => $open,
-				'callback'            => function () use ( $legacy_clean ) {
+				'callback'            => function () use ( $legacy_clean, $legacy_reach, $org_meta ) {
 					global $wpdb;
 					$legacy_clean();
+					$snap = [];
+					foreach ( $legacy_reach as $name ) {
+						foreach ( get_posts(
+							[
+								'post_type'   => 'ci_org',
+								'post_status' => 'any',
+								'numberposts' => -1,
+								'fields'      => 'ids',
+								'title'       => $name,
+							]
+						) as $oid ) {
+							$snap[ (int) $oid ] = $org_meta( (int) $oid );
+						}
+					}
+					update_option( 'ci_e2e_legacy_snap', $snap, false );
 					update_option( 'ci_e2e_legacy_mark', (int) $wpdb->get_var( "SELECT MAX(ID) FROM {$wpdb->posts}" ), false ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					$acme = get_page_by_title( 'Acme Labs', OBJECT, 'ci_org' ); // phpcs:ignore WordPress.WP.DeprecatedFunctions
 					if ( ! $acme ) {
@@ -1619,7 +1658,16 @@ add_action(
 								],
 								[ 'id' ]
 							),
-							'wilson' => $add( 'ci_employer', 'Wilson Sporting Goods', 'publish', [ 'location' => 'Chicago, IL' ] ),
+							'wilson' => $add(
+								'ci_employer',
+								'Wilson Sporting Goods',
+								'publish',
+								[
+									'location' => 'Chicago, IL',
+									'website'  => 'https://wilson.test',
+									'level'    => 'Supporter',
+								]
+							),
 							'food'   => $add(
 								'ci_community',
 								'Food Bank',
@@ -1668,6 +1716,19 @@ add_action(
 				'callback'            => function () use ( $legacy_clean ) {
 					$legacy_clean();
 					return new WP_REST_Response( [ 'ok' => true ] );
+				},
+			]
+		);
+		// Every cic_org_* meta and the logo of the organization named ?name= (the first, if several).
+		register_rest_route(
+			'ci-e2e/v1',
+			'/org-meta',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) use ( $org_meta ) {
+					$o = get_page_by_title( (string) $r['name'], OBJECT, 'ci_org' ); // phpcs:ignore WordPress.WP.DeprecatedFunctions
+					return $o ? new WP_REST_Response( (object) $org_meta( (int) $o->ID ) ) : new WP_Error( 'e2e_no_org', 'No such organization.', [ 'status' => 404 ] );
 				},
 			]
 		);
