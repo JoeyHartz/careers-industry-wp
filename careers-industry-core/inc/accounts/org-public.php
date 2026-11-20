@@ -324,7 +324,7 @@ function cic_org_public_lists(): array {
 	$com   = [];
 	$strip = [];
 	foreach ( cic_orgs_all() as $o ) {
-		if ( ! $o ) {
+		if ( ! $o || 'publish' !== get_post_status( (int) $o['id'] ) ) { // drafts, pending and private organizations never go public
 			continue;
 		}
 		$d = cic_org_details( (int) $o['id'] );

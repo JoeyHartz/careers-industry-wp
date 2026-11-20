@@ -1477,6 +1477,30 @@ add_action(
 				},
 			]
 		);
+		// Set the organization named ?name= to the post status ?status= (publish, draft, private), then refresh the public data.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/org-status',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$o = get_page_by_title( (string) $r['name'], OBJECT, 'ci_org' ); // phpcs:ignore WordPress.WP.DeprecatedFunctions
+					$s = (string) $r['status'];
+					if ( ! $o || ! in_array( $s, [ 'publish', 'draft', 'private', 'pending' ], true ) ) {
+						return new WP_Error( 'e2e_no_org', 'No such organization or status.', [ 'status' => 404 ] );
+					}
+					wp_update_post(
+						[
+							'ID'          => $o->ID,
+							'post_status' => $s,
+						]
+					);
+					cic_bust_site_data();
+					return new WP_REST_Response( [ 'id' => $o->ID ] );
+				},
+			]
+		);
 		// A waiting request to be listed for the organization named ?name=, by the user ?uid= (POST), and what it holds now (GET).
 		register_rest_route(
 			'ci-e2e/v1',

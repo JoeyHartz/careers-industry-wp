@@ -369,3 +369,20 @@ test('confirming a registration for an org that isn’t Listed suggests listing 
   await expect(n).toContainText(/isn['’]t Listed/);
   await expect(n.locator(`a[href*="post=${beta}"]`)).toHaveText('List it');
 });
+
+test('a draft organization that is Listed and In the Strip does not go public', async ({ browser, request, page }) => {
+  const beta = await reset(request, 'Beta Co');
+  await staffSet(browser, beta, { listed: true, strip: true });
+  try {
+    expect((await request.post(R + 'org-status', { params: { name: 'Beta Co', status: 'draft' } })).ok()).toBeTruthy();
+    await page.goto('/employers/');
+    await expect(page.locator('main')).toBeVisible();
+    expect(await cardNames(page)).not.toContain('Beta Co');
+    await page.goto('/');
+    expect(await page.evaluate(() => (window.CI && window.CI.site ? window.CI.site.strip : null) || [])).not.toContain('Beta Co');
+    expect((await page.locator('.marquee').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')).join('|')))).not.toContain('Beta Co');
+  } finally {
+    await request.post(R + 'org-status', { params: { name: 'Beta Co', status: 'publish' } });
+    await reset(request, 'Beta Co');
+  }
+});
