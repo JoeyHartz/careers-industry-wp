@@ -166,10 +166,10 @@ test('the editor shows the Search snippet on every page, never the Excerpt, and 
   try {
     await page.goto('/wp-admin/post.php?post=' + id + '&action=edit');
     await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/editor').getCurrentPostId());
-    const welcome = page.getByRole('button', { name: 'Close' });
-    if (await welcome.isVisible().catch(() => false)) await welcome.click();
-    const open = await page.evaluate(() => { const d = wp.data.dispatch('core/edit-post') || wp.data.dispatch('core/editor'); (d.openGeneralSidebar || d.enableComplementaryArea)?.call(d, 'edit-post/document'); return true; });
-    expect(open).toBe(true);
+    // no welcome guide, and the settings sidebar open on the Page tab (never a "Close" button: it can be the sidebar's
+    // own, and a closed sidebar is remembered for the later specs' editors)
+    await page.evaluate(() => { const p = wp.data.dispatch('core/preferences'); p && p.set('core/edit-post', 'welcomeGuide', false); });
+    await page.evaluate(() => wp.data.dispatch('core/edit-post').openGeneralSidebar('edit-post/document'));
     const panel = page.getByRole('button', { name: 'Search snippet' });
     if ((await panel.getAttribute('aria-expanded')) !== 'true') await panel.click();
     await expect(page.getByText('Shown in search results and link previews')).toBeVisible();
