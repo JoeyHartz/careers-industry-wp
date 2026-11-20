@@ -1743,7 +1743,7 @@ function cic_expo_admin_regs( array $e ) {
 	foreach ( $regs as $r ) {
 		$rid  = (int) $r['id'];
 		$org  = cic_expo_org_name( $r['org_id'] );
-		$logo = cic_expo_org_logo( $r['org_id'] );
+		$logo = cic_org_logo( $r['org_id'] );
 		$by   = get_userdata( $r['created_by'] );
 		echo '<tr id="expo-reg-' . (int) $rid . '">';
 		echo '<td>' . ( '' !== $logo ? '<img src="' . esc_url( $logo ) . '" alt="" width="40" height="40" style="object-fit:contain;vertical-align:middle;margin-right:6px">' : '' ) . '<strong>' . esc_html( $org ) . '</strong></td>';

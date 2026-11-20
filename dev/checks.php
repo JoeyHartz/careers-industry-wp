@@ -1021,5 +1021,31 @@ lift( "$core/helpers.php", 'cic_mail_unsub_headers' );
 check( 'unsubscribe headers: https gives both', cic_mail_unsub_headers( 'https://x.test/u' ) === [ 'List-Unsubscribe: <https://x.test/u>', 'List-Unsubscribe-Post: List-Unsubscribe=One-Click' ] );
 check( 'unsubscribe headers: http and junk give none', [] === cic_mail_unsub_headers( 'http://x' ) && [] === cic_mail_unsub_headers( '' ) && [] === cic_mail_unsub_headers( "https://x.test/\r\nBcc: a@b.c" ) );
 
+/* Partner Organizations: public details */
+if ( ! defined( 'CIC_ORG_LEVELS' ) && preg_match( '/^const CIC_ORG_LEVELS = (\[.*?\]);/ms', file_get_contents( "$core/accounts/org-public.php" ), $cm ) ) define( 'CIC_ORG_LEVELS', eval( 'return ' . $cm[1] . ';' ) );
+if ( ! defined( 'CIC_ORG_TICKS' ) && preg_match( '/^const CIC_ORG_TICKS = (\[.*?\n\]);/ms', file_get_contents( "$core/accounts/org-public.php" ), $cm ) ) define( 'CIC_ORG_TICKS', eval( 'return ' . $cm[1] . ';' ) );
+foreach ( [ 'cic_org_clean_details', 'cic_org_ways_since', 'cic_org_ways_labels', 'cic_org_compare', 'cic_org_match' ] as $f ) lift( "$core/accounts/org-public.php", $f );
+[ $c, $e ] = cic_org_clean_details( [ 'site' => 'javascript:alert(1)', 'summary' => '<b>Hi</b>', 'level' => 'Program Partner', 'focus' => 'Food' ], 'employer', [ 7 ], [ 'gd', 'id' ] );
+check( 'org details: javascript site refused', isset( $e['site'] ) && empty( $c['site'] ) );
+check( 'org details: html stripped', $c['summary'] === 'Hi' );
+check( 'org details: level ignored', ! isset( $c['level'] ) );
+check( 'org details: focus only for community', ! isset( $c['focus'] ) );
+[ $c ] = cic_org_clean_details( [ 'industries' => [ 7, 9, 'x' ], 'majors' => [ 'gd', 'zz' ] ], 'employer', [ 7 ], [ 'gd', 'id' ] );
+check( 'org details: unknown industries and majors dropped', $c['industries'] === [ 7 ] && $c['majors'] === [ 'gd' ] );
+$tz = new DateTimeZone( 'America/Chicago' ); $at = fn( $s ) => ( new DateTime( $s, $tz ) )->getTimestamp();
+check( 'ways window: November', cic_org_ways_since( $at( '2026-11-20 12:00' ), $tz ) === $at( '2025-08-01 00:00' ) );
+check( 'ways window: March', cic_org_ways_since( $at( '2027-03-01 12:00' ), $tz ) === $at( '2025-08-01 00:00' ) );
+check( 'ways window: 1 August', cic_org_ways_since( $at( '2027-08-01 00:00' ), $tz ) === $at( '2026-08-01 00:00' ) );
+check( 'ways labels: order', cic_org_ways_labels( [ 'hiring' => true, 'expo' => true, 'reviews' => false ], [ 'trip', 'studio' ] ) === [ 'Hiring', 'Illinois Design Expo', 'Sponsored studio', 'Field trip' ] );
+$l = [ [ 'name' => 'beta', 'level' => '' ], [ 'name' => 'Zed', 'level' => 'Program Partner' ], [ 'name' => 'Alpha', 'level' => '' ], [ 'name' => 'Mid', 'level' => 'Supporter' ] ];
+usort( $l, 'cic_org_compare' );
+check( 'org order: level then name', array_column( $l, 'name' ) === [ 'Zed', 'Mid', 'Alpha', 'beta' ] );
+$orgs = [ [ 'id' => 1, 'type' => 'employer', 'name' => 'ACME Labs', 'domains' => [ 'acme.com' ], 'linked' => 0 ], [ 'id' => 2, 'type' => 'employer', 'name' => 'Wilson', 'domains' => [], 'linked' => 55 ], [ 'id' => 3, 'type' => 'community', 'name' => 'Food Bank', 'domains' => [], 'linked' => 0 ] ];
+check( 'match: old Expo link first', cic_org_match( [ 'id' => 55, 'kind' => 'employer', 'name' => 'Other', 'url' => '' ], $orgs ) === 2 );
+check( 'match: website host', cic_org_match( [ 'id' => 9, 'kind' => 'employer', 'name' => 'X', 'url' => 'https://www.acme.com/about' ], $orgs ) === 1 );
+check( 'match: normalized name', cic_org_match( [ 'id' => 9, 'kind' => 'employer', 'name' => 'acme labs!', 'url' => '' ], $orgs ) === 1 );
+check( 'match: not a prefix', cic_org_match( [ 'id' => 9, 'kind' => 'employer', 'name' => 'Acme', 'url' => '' ], $orgs ) === 0 );
+check( 'match: type must agree', cic_org_match( [ 'id' => 9, 'kind' => 'employer', 'name' => 'Food Bank', 'url' => '' ], $orgs ) === 0 );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

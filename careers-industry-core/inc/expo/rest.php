@@ -134,7 +134,7 @@ add_action(
 							'id'      => $oid,
 							'name'    => cic_expo_org_name( $oid ),
 							'website' => (string) get_post_meta( $oid, 'cic_org_site', true ),
-							'logo'    => cic_expo_org_logo( $oid ),
+							'logo'    => cic_org_logo( $oid ),
 						] : null,
 						'reg'            => $reg ? cic_expo_reg_front( $reg ) : null,
 						'exhibitor'      => $exhibitor,
@@ -324,7 +324,7 @@ add_action(
 						return new WP_Error( 'cic_expo_' . $code, cic_expo_can_message( $code ), [ 'status' => 403 ] );
 					}
 					$files = $q->get_file_params();
-					$url   = cic_expo_logo_store( $org, is_array( $files['logo'] ?? null ) ? $files['logo'] : [] );
+					$url   = cic_org_logo_store( $org, is_array( $files['logo'] ?? null ) ? $files['logo'] : [] );
 					return is_wp_error( $url ) ? $url : cic_expo_private( [ 'logo' => $url ] );
 				},
 			]

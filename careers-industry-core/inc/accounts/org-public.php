@@ -1,0 +1,242 @@
+<?php
+/**
+ * Partner Organizations, public side: the details a Member keeps on the organization (website, location, summary,
+ * focus, industries, majors, logo), and the pure rules the public Employers and Community pages use (the Ways
+ * engaged window and tags, the listing order, matching old entries to organizations). The rules take facts and
+ * return answers, and are checked in dev/checks.php.
+ */
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/** Partnership levels, in rank order. */
+const CIC_ORG_LEVELS = [ 'Program Partner', 'Studio Partner', 'Supporter' ];
+/** The ticks staff set by hand (no date), with their tag wording. */
+const CIC_ORG_TICKS = [
+	'studio' => 'Sponsored studio',
+	'trip'   => 'Field trip',
+];
+
+/**
+ * Check the details a Member may edit. Only site, loc, summary, focus, industries and majors are read; any other
+ * key (level, Listed, ticks, type, domains) is ignored. Focus is kept for community organizations, industries and
+ * majors for employers.
+ *
+ * @param array  $in           Submitted values.
+ * @param string $type         'employer' or 'community'.
+ * @param int[]  $industry_ids Published ci_industry ids.
+ * @param string[] $major_keys CIC_MAJORS keys.
+ * @return array [ clean values, errors keyed by field ].
+ */
+function cic_org_clean_details( array $in, string $type, array $industry_ids, array $major_keys ): array {
+	$clean  = [];
+	$errors = [];
+	$cut    = fn( string $s, int $n ): string => mb_substr( $s, 0, $n );
+	if ( array_key_exists( 'site', $in ) ) {
+		$site = trim( (string) $in['site'] );
+		$url  = '' === $site ? '' : esc_url_raw( $site );
+		if ( '' !== $site && ( ! preg_match( '#^https?://[^\s/]+#i', $url ) || strlen( $url ) > 200 ) ) {
+			$errors['site'] = 'Enter a web address starting with https://';
+			$url            = '';
+		}
+		$clean['site'] = $url;
+	}
+	if ( array_key_exists( 'loc', $in ) ) {
+		$clean['loc'] = $cut( sanitize_text_field( (string) $in['loc'] ), 100 );
+	}
+	if ( array_key_exists( 'summary', $in ) ) {
+		$clean['summary'] = $cut( sanitize_textarea_field( (string) $in['summary'] ), 300 );
+	}
+	if ( 'community' === $type && array_key_exists( 'focus', $in ) ) {
+		$clean['focus'] = $cut( sanitize_text_field( (string) $in['focus'] ), 80 );
+	}
+	if ( 'employer' === $type ) {
+		if ( array_key_exists( 'industries', $in ) ) {
+			$ids                 = array_map( 'intval', array_filter( (array) $in['industries'], 'is_numeric' ) );
+			$clean['industries'] = array_values( array_unique( array_intersect( $ids, array_map( 'intval', $industry_ids ) ) ) );
+		}
+		if ( array_key_exists( 'majors', $in ) ) {
+			$keys            = array_map( 'strval', array_filter( (array) $in['majors'], 'is_string' ) );
+			$clean['majors'] = array_values( array_unique( array_intersect( $keys, $major_keys ) ) );
+		}
+	}
+	return [ $clean, $errors ];
+}
+
+/**
+ * Where the Ways engaged window starts: 1 August of the previous academic year (an academic year starts 1 August in
+ * the site's time zone), so it always covers this year so far and all of last.
+ */
+function cic_org_ways_since( int $now, DateTimeZone $tz ): int {
+	$d     = ( new DateTime( '@' . $now ) )->setTimezone( $tz );
+	$year  = (int) $d->format( 'Y' ) - ( (int) $d->format( 'n' ) >= 8 ? 0 : 1 ); // the academic year we're in
+	$start = new DateTime( sprintf( '%04d-08-01 00:00:00', $year - 1 ), $tz );
+	return $start->getTimestamp();
+}
+
+/**
+ * The Ways engaged tags, in their fixed order: Hiring, Illinois Design Expo, Portfolio reviews, then the staff ticks.
+ *
+ * @param array $hits  Bools: hiring, expo, reviews.
+ * @param array $ticks Tick keys staff set.
+ * @return string[]
+ */
+function cic_org_ways_labels( array $hits, array $ticks ): array {
+	$out = [];
+	foreach ( [
+		'hiring'  => 'Hiring',
+		'expo'    => 'Illinois Design Expo',
+		'reviews' => 'Portfolio reviews',
+	] as $k => $label ) {
+		if ( ! empty( $hits[ $k ] ) ) {
+			$out[] = $label;
+		}
+	}
+	foreach ( CIC_ORG_TICKS as $k => $label ) {
+		if ( in_array( $k, $ticks, true ) ) {
+			$out[] = $label;
+		}
+	}
+	return $out;
+}
+
+/** Listing order: Partnership level rank (none last), then name, ignoring case. For usort(). */
+function cic_org_compare( array $a, array $b ): int {
+	$rank = function ( $l ) {
+		$i = array_search( (string) $l, CIC_ORG_LEVELS, true );
+		return false === $i ? count( CIC_ORG_LEVELS ) : $i;
+	};
+	return $rank( $a['level'] ?? '' ) <=> $rank( $b['level'] ?? '' ) ?: strnatcasecmp( (string) $a['name'], (string) $b['name'] );
+}
+
+/**
+ * Which Partner Organization an old Employers or Community entry belongs to: the one the entry was linked to from
+ * an Expo, else one whose domains hold the entry's website host, else the same name once reduced to letters and
+ * digits. The type must agree. Returns the organization id, or 0 for "create new".
+ *
+ * @param array $entry id, kind, name, url.
+ * @param array $orgs  Each: id, type, name, domains, linked.
+ */
+function cic_org_match( array $entry, array $orgs ): int {
+	$orgs = array_values( array_filter( $orgs, fn( $o ) => ( $o['type'] ?? '' ) === ( $entry['kind'] ?? '' ) ) );
+	foreach ( $orgs as $o ) {
+		if ( (int) ( $o['linked'] ?? 0 ) && (int) $o['linked'] === (int) $entry['id'] ) {
+			return (int) $o['id'];
+		}
+	}
+	$host = strtolower( (string) wp_parse_url( (string) ( $entry['url'] ?? '' ), PHP_URL_HOST ) );
+	$host = preg_replace( '/^www\./', '', $host );
+	if ( '' !== $host ) {
+		foreach ( $orgs as $o ) {
+			if ( in_array( $host, array_map( 'strtolower', (array) ( $o['domains'] ?? [] ) ), true ) ) {
+				return (int) $o['id'];
+			}
+		}
+	}
+	$norm = fn( $s ) => preg_replace( '/[^a-z0-9]/', '', strtolower( (string) $s ) );
+	$name = $norm( $entry['name'] ?? '' );
+	if ( '' !== $name ) {
+		foreach ( $orgs as $o ) {
+			if ( $norm( $o['name'] ?? '' ) === $name ) {
+				return (int) $o['id'];
+			}
+		}
+	}
+	return 0;
+}
+
+/** A Partner Organization's logo at the medium size, or ''. */
+function cic_org_logo( int $org_id ): string {
+	$att = $org_id ? (int) get_post_meta( $org_id, '_thumbnail_id', true ) : 0;
+	return $att ? (string) wp_get_attachment_image_url( $att, 'medium' ) : '';
+}
+
+/**
+ * Keep an uploaded logo (a $_FILES entry) as the Partner Organization's thumbnail: PNG, JPEG or WebP, at most 2 MB, a
+ * real image. The old logo is deleted if nothing else uses it.
+ *
+ * @return string|WP_Error The logo's URL (medium size).
+ */
+function cic_org_logo_store( int $org_id, array $file ) {
+	$err = (int) ( $file['error'] ?? UPLOAD_ERR_NO_FILE );
+	if ( UPLOAD_ERR_INI_SIZE === $err || UPLOAD_ERR_FORM_SIZE === $err ) { // over what PHP accepts
+		return new WP_Error( 'cic_expo_logo_size', 'The logo must be 2 MB or smaller.', [ 'status' => 400 ] );
+	}
+	if ( UPLOAD_ERR_OK !== $err || empty( $file['tmp_name'] ) || ! file_exists( (string) $file['tmp_name'] ) ) {
+		return new WP_Error( 'cic_expo_logo_none', 'Choose a logo to upload.', [ 'status' => 400 ] );
+	}
+	if ( (int) ( $file['size'] ?? 0 ) > 2 * MB_IN_BYTES || filesize( $file['tmp_name'] ) > 2 * MB_IN_BYTES ) {
+		return new WP_Error( 'cic_expo_logo_size', 'The logo must be 2 MB or smaller.', [ 'status' => 400 ] );
+	}
+	$mimes = [
+		'png'      => 'image/png',
+		'jpg|jpeg' => 'image/jpeg',
+		'webp'     => 'image/webp',
+	];
+	$type  = wp_check_filetype_and_ext( $file['tmp_name'], (string) ( $file['name'] ?? '' ), $mimes );
+	if ( empty( $type['ext'] ) || empty( $type['type'] ) || ! @getimagesize( $file['tmp_name'] ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		return new WP_Error( 'cic_expo_logo_type', 'The logo must be a PNG, JPEG or WebP image.', [ 'status' => 400 ] );
+	}
+	require_once ABSPATH . 'wp-admin/includes/file.php';
+	require_once ABSPATH . 'wp-admin/includes/media.php';
+	require_once ABSPATH . 'wp-admin/includes/image.php';
+	$file['name'] = sanitize_file_name( pathinfo( (string) $file['name'], PATHINFO_FILENAME ) . '.' . $type['ext'] );
+	$att          = media_handle_sideload(
+		$file,
+		$org_id, // the organization's: removing the plugin removes it with the organization
+		cic_expo_org_name( $org_id ) . ' logo'
+	);
+	if ( is_wp_error( $att ) ) {
+		return new WP_Error( 'cic_expo_logo_type', 'The logo couldn’t be saved. Use a PNG, JPEG or WebP image.', [ 'status' => 400 ] );
+	}
+	wp_update_post( // nobody's own upload: deleting the member who sent it keeps the organization's logo
+		[
+			'ID'          => $att,
+			'post_author' => 0,
+		]
+	);
+	update_post_meta( $att, 'cic_expo_logo', 1 ); // ours: the only kind of logo this route may delete later
+	$old = (int) get_post_meta( $org_id, '_thumbnail_id', true );
+	update_post_meta( $org_id, '_thumbnail_id', $att );
+	if ( $old && $old !== (int) $att && get_post_meta( $old, 'cic_expo_logo', true ) && ! cic_expo_logo_in_use( $old, $org_id ) ) {
+		wp_delete_attachment( $old, true );
+	}
+	return cic_org_logo( $org_id );
+}
+
+
+/** Everything the public pages and the Member's form know about one organization. */
+function cic_org_details( int $oid ): array {
+	$m       = fn( string $k ) => get_post_meta( $oid, $k, true );
+	$ticks   = array_values( array_intersect( array_keys( CIC_ORG_TICKS ), (array) ( $m( 'cic_org_ticks' ) ?: [] ) ) );
+	$request = $m( 'cic_org_list_req' );
+	return [
+		'site'       => (string) $m( 'cic_org_site' ),
+		'loc'        => (string) $m( 'cic_org_loc' ),
+		'summary'    => (string) $m( 'cic_org_summary' ),
+		'focus'      => (string) $m( 'cic_org_focus' ),
+		'industries' => array_values( array_map( 'intval', (array) ( $m( 'cic_org_industries' ) ?: [] ) ) ),
+		'majors'     => array_values( array_map( 'strval', (array) ( $m( 'cic_org_majors' ) ?: [] ) ) ),
+		'logo'       => cic_org_logo( $oid ),
+		'level'      => (string) $m( 'cic_org_level' ),
+		'listed'     => (bool) (int) $m( 'cic_org_listed' ),
+		'strip'      => (bool) $m( 'cic_org_strip' ),
+		'ticks'      => $ticks,
+		'request'    => is_array( $request ) && $request ? $request : null,
+	];
+}
+
+/** Save what cic_org_clean_details() returned (only the fields it holds), then refresh the public data. */
+function cic_org_save_details( int $oid, array $clean ): void {
+	foreach ( [ 'site', 'loc', 'summary', 'focus', 'industries', 'majors' ] as $f ) {
+		if ( ! array_key_exists( $f, $clean ) ) {
+			continue;
+		}
+		if ( in_array( $clean[ $f ], [ '', [] ], true ) ) {
+			delete_post_meta( $oid, 'cic_org_' . $f );
+		} else {
+			update_post_meta( $oid, 'cic_org_' . $f, $clean[ $f ] );
+		}
+	}
+	cic_bust_site_data();
+}
