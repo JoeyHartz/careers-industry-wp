@@ -1180,5 +1180,25 @@ check( 'address: going back to an old one', cic_event_next_slugs( 'b-2027-02-09'
 check( 'address: unchanged', cic_event_next_slugs( 'a', 'a', [ 'x' ] ) === [ 'slug' => 'a', 'old' => [ 'x' ] ] );
 check( 'address: no empty current and no repeat', cic_event_next_slugs( '', 'a', [ 'x' ] ) === [ 'slug' => 'a', 'old' => [ 'x' ] ] && cic_event_next_slugs( 'b', 'a', [ 'b' ] ) === [ 'slug' => 'a', 'old' => [ 'b' ] ] );
 
+/* Events: the request decision (Task 3, fix round 1). */
+lift( "$core/events/routes.php", 'cic_event_route_vars' );
+$pg  = fn( $p ) => $p === 'events/workshops' ? 9 : 0;
+$rv  = fn( $s ) => $s === 'rev-1';
+$rs  = fn( $s ) => $s === 'b-2027-02-09' ? [ 'id' => 5, 'redirect' => false ] : ( $s === 'a-2027-02-09' ? [ 'id' => 5, 'redirect' => true ] : [ 'id' => 0, 'redirect' => false ] );
+$so  = fn( $id ) => 'b-2027-02-09';
+$ev  = [ 'ci_event' => 'b-2027-02-09', 'name' => 'b-2027-02-09', 'post_type' => 'ci_event' ];
+$r1  = cic_event_route_vars( [ 'ci_event' => 'a-2027-02-09', 'name' => 'a-2027-02-09', 'post_type' => 'ci_event' ], 'events/a-2027-02-09', $pg, $rv, $rs, $so );
+check( 'route: an old slug asks for the current Event and a redirect', $r1['qv'] == $ev && $r1['route'] === [ 'id' => 5, 'redirect' => true ] );
+$r2 = cic_event_route_vars( [ 'page_id' => '4', 'ci_rev' => 'b-2027-02-09' ], 'events/reviews/b-2027-02-09', $pg, $rv, $rs, $so );
+check( 'route: an Event under the Reviews base', $r2['qv'] == $ev && ! isset( $r2['qv']['ci_rev'] ) && ! isset( $r2['qv']['page_id'] ) && $r2['route']['id'] === 5 );
+$q3 = [ 'page_id' => '4', 'ci_rev' => 'rev-1' ];
+check( 'route: a Review Event is left alone', cic_event_route_vars( $q3, 'events/reviews/rev-1', $pg, $rv, $rs, $so )['qv'] === $q3 );
+$r4 = cic_event_route_vars( [ 'ci_event' => 'workshops', 'name' => 'workshops', 'post_type' => 'ci_event', 'preview' => 'true' ], 'events/workshops', $pg, $rv, $rs, $so );
+check( 'route: a real page wins, in preview too', $r4['qv'] === [ 'preview' => 'true', 'page_id' => 9 ] );
+$q5 = [ 'ci_event' => 'zzz', 'name' => 'zzz', 'post_type' => 'ci_event' ];
+check( 'route: an unknown slug is left alone', cic_event_route_vars( $q5, 'events/zzz', $pg, $rv, $rs, $so )['qv'] === $q5 );
+$q6 = [ 'ci_event' => 'a-2027-02-09', 'preview' => 'true' ];
+check( 'route: a preview of an Event is left alone', cic_event_route_vars( $q6, '', $pg, $rv, $rs, $so )['qv'] === $q6 );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

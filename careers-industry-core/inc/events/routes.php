@@ -40,7 +40,7 @@ function cic_event_url( $event ): string {
 add_filter(
 	'post_type_link',
 	function ( $link, $post ) {
-		return $post instanceof WP_Post && 'ci_event' === $post->post_type ? cic_event_url( $post ) : $link;
+		return $post instanceof WP_Post && 'ci_event' === $post->post_type && 'publish' === $post->post_status ? cic_event_url( $post ) : $link;
 	},
 	10,
 	2
@@ -155,46 +155,81 @@ $GLOBALS['cic_event_route'] = [
 	'redirect' => false,
 ];
 
-/*
- * R3 steps 1 to 4. A published page at the path wins; under the Reviews page a Review Event keeps its address (its own
- * rule sends it as ci_rev); otherwise a Published Event, then an old address. Unknown addresses are left to WordPress,
- * which also lets staff preview a Draft.
+/**
+ * R3 steps 1 to 4 as a decision on the query variables. $path is the request path. $page_at( $path ) is a published
+ * page's ID or 0; $is_review( $slug ) tells whether a Review Event has that address; $resolve( $slug ) is
+ * cic_event_resolve() for it; $slug_of( $id ) the Event's current address. Returns [ 'qv' => variables to use,
+ * 'route' => the resolve result or null ]. An Event is asked for with post_type and name as well as ci_event, because
+ * WP_Query matches on those, WordPress having copied the query var into them before the request filter runs.
  */
+function cic_event_route_vars( array $qv, string $path, callable $page_at, callable $is_review, callable $resolve, callable $slug_of ): array {
+	$same  = [
+		'qv'    => $qv,
+		'route' => null,
+	];
+	$slug  = '';
+	$moved = false;
+	if ( ! empty( $qv['ci_rev'] ) && is_string( $qv['ci_rev'] ) && empty( $qv['ci_event'] ) ) {
+		if ( $is_review( $qv['ci_rev'] ) || ! $resolve( $qv['ci_rev'] )['id'] ) {
+			return $same;
+		}
+		$slug  = $qv['ci_rev'];
+		$moved = true;
+	} elseif ( ! empty( $qv['ci_event'] ) && is_string( $qv['ci_event'] ) ) {
+		$slug = $qv['ci_event'];
+	} else {
+		return $same;
+	}
+	$rest = $qv;
+	unset( $rest['ci_event'], $rest['ci_rev'], $rest['name'], $rest['post_type'], $rest['page_id'] );
+	$page = '' !== $path ? (int) $page_at( $path ) : 0;
+	if ( $page ) { // step 1: a published page at the path wins, previews of it included
+		return [
+			'qv'    => $rest + [ 'page_id' => $page ],
+			'route' => null,
+		];
+	}
+	if ( ! empty( $qv['preview'] ) ) {
+		return $same;
+	}
+	$hit = $resolve( $slug );
+	if ( ! $hit['id'] ) {
+		return $same;
+	}
+	$current = (string) $slug_of( $hit['id'] );
+	return [
+		'qv'    => $rest + [
+			'ci_event'  => $current,
+			'post_type' => 'ci_event',
+			'name'      => $current,
+		],
+		'route' => $moved ? [
+			'id'       => $hit['id'],
+			'redirect' => $hit['redirect'],
+		] : $hit,
+	];
+}
+
 add_filter(
 	'request',
 	function ( $qv ) {
 		global $wp;
-		if ( ! empty( $qv['preview'] ) ) {
-			return $qv;
-		}
 		$path = isset( $wp->request ) ? trim( (string) $wp->request, '/' ) : '';
-		if ( ! empty( $qv['ci_rev'] ) && empty( $qv['ci_event'] ) ) {
-			$slug = (string) $qv['ci_rev'];
-			if ( cic_rev_event( $slug ) ) {
-				return $qv;
-			}
-			$hit = cic_event_resolve( $slug, 'cic_event_id_by_slug', 'cic_event_id_by_old_slug' );
-			if ( ! $hit['id'] ) {
-				return $qv;
-			}
-			unset( $qv['ci_rev'], $qv['page_id'] );
-			$qv['ci_event'] = $slug;
+		$out  = cic_event_route_vars(
+			$qv,
+			$path,
+			function ( $p ) {
+				$page = get_page_by_path( $p );
+				return $page && 'publish' === $page->post_status ? (int) $page->ID : 0;
+			},
+			fn( $slug ) => (bool) cic_rev_event( $slug ),
+			fn( $slug ) => cic_event_resolve( $slug, 'cic_event_id_by_slug', 'cic_event_id_by_old_slug' ),
+			fn( $id ) => (string) get_post_field( 'post_name', $id )
+		);
+		if ( $out['route'] ) {
+			$GLOBALS['cic_event_route'] = $out['route'];
 		}
-		if ( empty( $qv['ci_event'] ) || ! is_string( $qv['ci_event'] ) ) {
-			return $qv;
-		}
-		if ( '' !== $path ) {
-			$page = get_page_by_path( $path );
-			if ( $page && 'publish' === $page->post_status ) {
-				return [ 'page_id' => $page->ID ];
-			}
-		}
-		$hit = cic_event_resolve( $qv['ci_event'], 'cic_event_id_by_slug', 'cic_event_id_by_old_slug' );
-		if ( $hit['id'] ) {
-			$GLOBALS['cic_event_route'] = $hit;
-			$qv['ci_event']             = (string) get_post_field( 'post_name', $hit['id'] );
-		}
-		return $qv;
+		return $out['qv'];
 	},
 	11
 );

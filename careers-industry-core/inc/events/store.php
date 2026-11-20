@@ -160,6 +160,18 @@ function cic_event_upkeep_slug( int $id ): void {
 	}
 }
 
+/* Whatever way an Event becomes Published (a scheduled one included), it is addressed at that moment. */
+add_action(
+	'transition_post_status',
+	function ( $new, $old, $post ) {
+		if ( 'publish' === $new && 'publish' !== $old && $post instanceof WP_Post && 'ci_event' === $post->post_type ) {
+			cic_event_upkeep_slug( (int) $post->ID );
+		}
+	},
+	10,
+	3
+);
+
 /**
  * Events as posts. $args: state (upcoming = Published and not yet over, the default; past; draft; all), type, limit.
  * Ordered by start, earliest first (past: latest first). Every saved Event has cic_ev_start (0 for a Draft with no date).
