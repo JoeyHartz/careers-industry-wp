@@ -41,10 +41,14 @@ function cic_q( $pt ) {
 	return $posts;
 }
 
+/**
+ * What the front end needs, cached for 12 hours. The cache is stamped with the plugin's version: data cached by another
+ * version (an update changes its shape, and nothing else clears it then) counts as no cache.
+ */
 function cic_site_data() {
 	$c = get_transient( 'cic_site_data' );
-	if ( is_array( $c ) ) {
-		return $c;
+	if ( is_array( $c ) && CIC_VERSION === ( $c['v'] ?? null ) && is_array( $c['data'] ?? null ) ) {
+		return $c['data'];
 	}
 
 	/* Majors */
@@ -118,6 +122,13 @@ function cic_site_data() {
 		'email'      => $site['public_email'],
 		'calendar'   => cic_ev_calendar_url(),
 	];
-	set_transient( 'cic_site_data', $data, 12 * HOUR_IN_SECONDS );
+	set_transient(
+		'cic_site_data',
+		[
+			'v'    => CIC_VERSION,
+			'data' => $data,
+		],
+		12 * HOUR_IN_SECONDS
+	);
 	return $data;
 }

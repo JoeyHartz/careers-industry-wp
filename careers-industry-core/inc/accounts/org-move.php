@@ -49,6 +49,42 @@ function cic_org_move_plan( array $entry, array $org, int $now ): array {
 	];
 }
 
+/**
+ * What moving this entry would cut or leave behind for good, whichever organization it goes to: text over the
+ * organization's limits (location 100, summary 300, focus 80 characters), a website that isn't one, and the semesters
+ * active (organizations don't keep them). One line each, for staff; empty when nothing is lost.
+ *
+ * @param array $entry kind, site, loc, summary, focus, semesters.
+ * @return string[]
+ */
+function cic_org_move_cuts( array $entry ): array {
+	$kind = 'community' === ( $entry['kind'] ?? '' ) ? 'community' : 'employer';
+	$in   = [];
+	foreach ( [ 'site', 'loc', 'summary', 'focus' ] as $k ) {
+		if ( '' !== trim( (string) ( $entry[ $k ] ?? '' ) ) ) {
+			$in[ $k ] = (string) $entry[ $k ];
+		}
+	}
+	[ $clean, $errors ] = cic_org_clean_details( $in, $kind, [], [] );
+	$out                = [];
+	if ( isset( $errors['site'] ) ) {
+		$out[] = 'Website dropped (not a web address): ' . $in['site'];
+	}
+	foreach ( [
+		'loc'     => [ 'Location', 100 ],
+		'summary' => [ 'Summary', 300 ],
+		'focus'   => [ 'Focus area', 80 ],
+	] as $k => [ $label, $max ] ) {
+		if ( isset( $clean[ $k ] ) && mb_strlen( trim( $in[ $k ] ) ) > $max ) {
+			$out[] = sprintf( '%s cut to %d characters (it has %d)', $label, $max, mb_strlen( trim( $in[ $k ] ) ) );
+		}
+	}
+	if ( '' !== trim( (string) ( $entry['semesters'] ?? '' ) ) ) {
+		$out[] = 'Semesters active not kept: ' . trim( (string) $entry['semesters'] );
+	}
+	return $out;
+}
+
 /** The old posts of these types, drafts included. Their post types aren't registered any more; the rows are still there. */
 function cic_org_legacy_posts( array $types, int $limit = -1 ): array {
 	return get_posts(
@@ -63,10 +99,45 @@ function cic_org_legacy_posts( array $types, int $limit = -1 ): array {
 	);
 }
 
-/** Whether any old Employers, Community Partners or Alumni entry is left. */
+/** Whether any old Employers, Community Partners or Alumni entry is left. Remembered for ten minutes (it's asked on
+ * every Careers & Industry screen and the Dashboard); the move forgets it. */
 function cic_org_legacy_left(): bool {
-	return (bool) cic_org_legacy_posts( [ 'ci_employer', 'ci_community', 'ci_alumni' ], 1 );
+	$c = get_transient( 'cic_org_legacy_left' );
+	if ( 'y' === $c || 'n' === $c ) {
+		return 'y' === $c;
+	}
+	$left = (bool) cic_org_legacy_posts( [ 'ci_employer', 'ci_community', 'ci_alumni' ], 1 );
+	set_transient( 'cic_org_legacy_left', $left ? 'y' : 'n', 10 * MINUTE_IN_SECONDS );
+	return $left;
 }
+function cic_org_legacy_forget(): void {
+	delete_transient( 'cic_org_legacy_left' );
+}
+
+/** Whether staff still have to move the old lists: they haven't, and entries are left. */
+function cic_org_move_pending(): bool {
+	return ! get_option( 'cic_orgs_moved' ) && cic_org_legacy_left();
+}
+
+/*
+ * Until the move, the Employers, Community and Alumni pages don't show the old entries: tell Administrators on the
+ * Dashboard and every Careers & Industry screen (not the move screen itself).
+ */
+add_action(
+	'admin_notices',
+	function () {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		$page   = sanitize_key( wp_unslash( $_GET['page'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which screen this is
+		$ours   = 0 === strpos( $page, 'cic-' ) || ( $screen && ( 'dashboard' === $screen->id || 'ci_org' === $screen->post_type ) );
+		if ( ! $ours || ( 'cic-accounts' === $page && ! empty( $_GET['move'] ) ) || ! cic_org_move_pending() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			return;
+		}
+		echo '<div class="notice notice-warning" id="cic-move-notice"><p><strong>Move the old partner lists.</strong> The Employers, Community and Alumni pages show Partner Organizations and Public Alumni Profiles now, and won’t show the entries in the old Employers, Community Partners and Alumni lists until you move them. <a href="' . esc_url( admin_url( 'admin.php?page=cic-accounts&tab=orgs&move=1' ) ) . '">Move them to Partner Organizations</a></p></div>';
+	}
+);
 
 /** The old Employers and Community entries, as cic_org_match() and cic_org_move_plan() read them. */
 function cic_org_legacy_entries(): array {
@@ -88,6 +159,7 @@ function cic_org_legacy_entries(): array {
 				'loc'        => (string) $m( 'location' ),
 				'summary'    => (string) $m( 'summary' ),
 				'focus'      => (string) $m( 'focus' ),
+				'semesters'  => (string) $m( 'semesters' ),
 				'level'      => (string) $m( 'level' ),
 				'strip'      => 'employer' === $kind && 1 === (int) $m( 'marquee' ),
 				'engaged'    => array_map( 'strval', (array) ( $m( 'engaged' ) ?: [] ) ),
@@ -193,6 +265,10 @@ function cic_org_move_run( array $to, bool $alumni_ok ): array {
 				return [ false, 'Couldn’t create ' . $e['name'] . '. The entries before it were moved; press Move again to finish.' ];
 			}
 			cic_org_move_apply( $e, (int) $oid, $now, $inds );
+			$cuts = cic_org_move_cuts( $e );
+			if ( $cuts ) { // the entry is deleted next: the activity log keeps what didn't make it
+				cic_log( 'org_move_cut', (int) $oid, $e['name'] . ': ' . implode( '; ', $cuts ) );
+			}
 			if ( ! cic_org_legacy_delete( $e['id'] ) ) { // left in place, a second Move would make it again
 				return [ false, 'Couldn’t remove the old entry ' . $e['name'] . ' after moving it. The entries before it were moved; nothing after it was. Check it, then press Move again.' ];
 			}
@@ -205,11 +281,13 @@ function cic_org_move_run( array $to, bool $alumni_ok ): array {
 		delete_post_meta_by_key( 'cic_org_employer' ); // the old Expo links point at entries that are gone
 		update_option( 'cic_orgs_moved', $now, false );
 		cic_bust_site_data();
+		cic_org_legacy_forget();
+		do_action( 'cic_snapshots_stale', [ 'employers', 'community', 'alumni' ] ); // their snapshots show the old cards
 		$n   = count( $plan );
 		$a   = count( $alumni );
 		$msg = sprintf( 'Moved %d %s; removed %d alumni %s.', $n, 1 === $n ? 'organization' : 'organizations', $a, 1 === $a ? 'entry' : 'entries' );
 		cic_log( 'orgs_moved', 0, $msg );
-		return [ true, $msg ];
+		return [ true, $msg . ' Rebuild the Employers, Community and Alumni page snapshots in Appearance › Page snapshots.' ];
 	} finally {
 		cic_unlock( 'orgs_move' );
 	}
@@ -221,6 +299,17 @@ function cic_org_alumni_csv_url(): string {
 		[
 			'cic_orgs_alumni_csv' => 1,
 			'_wpnonce'            => wp_create_nonce( 'cic_orgs_alumni_csv' ),
+		],
+		admin_url( 'admin.php?page=cic-accounts&tab=orgs&move=1' )
+	);
+}
+
+/** The download link for every old Employers and Community entry, all fields. */
+function cic_org_entries_csv_url(): string {
+	return add_query_arg(
+		[
+			'cic_orgs_entries_csv' => 1,
+			'_wpnonce'             => wp_create_nonce( 'cic_orgs_entries_csv' ),
 		],
 		admin_url( 'admin.php?page=cic-accounts&tab=orgs&move=1' )
 	);
@@ -256,9 +345,13 @@ function cic_org_move_page(): void {
 				}
 			}
 			$sel .= '</select>';
-			echo '<tr><td><strong>' . esc_html( $e['name'] ) . '</strong></td><td>' . ( 'community' === $e['kind'] ? 'Community Partners' : 'Employers' ) . '</td><td>' . ( $e['published'] ? 'Published' : 'Draft' ) . '</td><td>' . esc_html( $e['site'] ) . '</td><td>' . $sel . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $sel is built from escaped parts
+			$cuts = cic_org_move_cuts( $e );
+			$flag = $cuts ? '<br><span class="cic-move-cut" style="color:#b32d2e">' . implode( '<br>', array_map( 'esc_html', $cuts ) ) . '</span>' : '';
+			echo '<tr><td><strong>' . esc_html( $e['name'] ) . '</strong>' . $flag . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $flag is built from escaped parts
+			echo '<td>' . ( 'community' === $e['kind'] ? 'Community Partners' : 'Employers' ) . '</td><td>' . ( $e['published'] ? 'Published' : 'Draft' ) . '</td><td>' . esc_html( $e['site'] ) . '</td><td>' . $sel . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $sel is built from escaped parts
 		}
 		echo '</tbody></table>';
+		echo '<p>The notes under an entry’s name say what the move cuts or leaves behind. Keep a full copy of every entry first: <a href="' . esc_url( cic_org_entries_csv_url() ) . '">Download the Employers and Community entries (CSV)</a></p>';
 	}
 	if ( $alumni ) {
 		$n = count( $alumni );
@@ -298,6 +391,51 @@ add_action(
 						(string) $m( 'company' ),
 						implode( ', ', array_map( 'strval', (array) ( $m( 'ways' ) ?: [] ) ) ),
 						'publish' === $p->post_status ? 'Published' : 'Draft',
+					]
+				)
+			);
+		}
+		fclose( $out );
+		exit;
+	}
+);
+
+/* The old Employers and Community entries as a CSV, every field, for staff to keep before the move deletes them. */
+add_action(
+	'admin_init',
+	function () {
+		if ( empty( $_GET['cic_orgs_entries_csv'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- checked below
+			return;
+		}
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( 'Not allowed.', 'Careers &amp; Industry', [ 'response' => 403 ] );
+		}
+		check_admin_referer( 'cic_orgs_entries_csv' );
+		nocache_headers();
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="partner-entries-' . wp_date( 'Y-m-d' ) . '.csv"' );
+		$out = fopen( 'php://output', 'w' );
+		fputcsv( $out, [ 'Name', 'List', 'Status', 'Website', 'Location', 'Summary', 'Focus area', 'Semesters active', 'Partnership level', 'In the old strip', 'Ways engaged', 'Industries', 'Majors', 'Logo' ] );
+		foreach ( cic_org_legacy_entries() as $e ) {
+			fputcsv(
+				$out,
+				array_map(
+					'cic_csv_safe',
+					[
+						$e['name'],
+						'community' === $e['kind'] ? 'Community Partners' : 'Employers',
+						$e['published'] ? 'Published' : 'Draft',
+						$e['site'],
+						$e['loc'],
+						$e['summary'],
+						$e['focus'],
+						$e['semesters'],
+						$e['level'],
+						$e['strip'] ? 'Yes' : '',
+						implode( ', ', $e['engaged'] ),
+						implode( ', ', array_filter( array_map( fn( $id ) => $id ? get_the_title( $id ) : '', $e['industries'] ) ) ),
+						implode( ', ', array_map( fn( $k ) => CIC_MAJORS[ $k ] ?? $k, $e['majors'] ) ),
+						$e['thumb'] ? (string) wp_get_attachment_url( $e['thumb'] ) : '',
 					]
 				)
 			);

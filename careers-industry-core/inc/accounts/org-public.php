@@ -20,7 +20,8 @@ const CIC_ORG_TICKS = [
 /**
  * Check the details a Member may edit. Only site, loc, summary, focus, industries and majors are read; any other
  * key (level, Listed, ticks, type, domains) is ignored. Focus is kept for community organizations, industries and
- * majors for employers.
+ * majors for employers. A website without a scheme gets https://; a website that still isn't one (javascript:, junk,
+ * over 200 characters) is an error and is left out of the clean values, so saving them keeps the stored website.
  *
  * @param array  $in           Submitted values.
  * @param string $type         'employer' or 'community'.
@@ -34,12 +35,15 @@ function cic_org_clean_details( array $in, string $type, array $industry_ids, ar
 	$cut    = fn( string $s, int $n ): string => mb_substr( $s, 0, $n );
 	if ( array_key_exists( 'site', $in ) ) {
 		$site = trim( (string) $in['site'] );
-		$url  = '' === $site ? '' : esc_url_raw( $site );
-		if ( '' !== $site && ( ! preg_match( '#^https?://[^\s/]+#i', $url ) || strlen( $url ) > 200 ) ) {
-			$errors['site'] = 'Enter a web address starting with https://';
-			$url            = '';
+		if ( preg_match( '#^(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[:/?\#]|$)#i', $site ) ) { // "acme.com": a host with no scheme, as the Expo form takes it
+			$site = 'https://' . $site;
 		}
-		$clean['site'] = $url;
+		$url = '' === $site ? '' : esc_url_raw( $site );
+		if ( '' !== $site && ( ! preg_match( '#^https?://[^\s/]+#i', $url ) || strlen( $url ) > 200 ) ) {
+			$errors['site'] = 'Enter a web address such as https://example.com';
+		} else {
+			$clean['site'] = $url; // left out on an error, so a saved website is kept
+		}
 	}
 	if ( array_key_exists( 'loc', $in ) ) {
 		$clean['loc'] = $cut( sanitize_text_field( (string) $in['loc'] ), 100 );
@@ -201,6 +205,7 @@ function cic_org_logo_store( int $org_id, array $file ) {
 	if ( $old && $old !== (int) $att && get_post_meta( $old, 'cic_expo_logo', true ) && ! cic_expo_logo_in_use( $old, $org_id ) ) {
 		wp_delete_attachment( $old, true );
 	}
+	cic_bust_site_data(); // the logo is on the public Employers and Community cards, from any upload route
 	return cic_org_logo( $org_id );
 }
 
@@ -428,19 +433,38 @@ function cic_org_list_requests(): array {
 	return $out;
 }
 
-/** Remove the waiting requests a user made (they were erased, or their account was deleted), whatever the organization's state. */
-function cic_org_list_req_drop( int $uid ): void {
+/** The waiting requests to be listed a user made, whatever the organization's state: [ org id => time asked ]. */
+function cic_org_list_reqs_by( int $uid ): array {
 	global $wpdb;
+	$out = [];
 	if ( ! $uid ) {
-		return;
+		return $out;
 	}
 	$rows = $wpdb->get_results( $wpdb->prepare( "SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s", 'cic_org_list_req' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	foreach ( (array) $rows as $r ) {
 		$req = maybe_unserialize( $r->meta_value );
 		if ( is_array( $req ) && (int) ( $req['by'] ?? 0 ) === $uid ) {
-			delete_post_meta( (int) $r->post_id, 'cic_org_list_req' );
+			$out[ (int) $r->post_id ] = (int) ( $req['at'] ?? 0 );
 		}
 	}
+	return $out;
+}
+
+/**
+ * Remove the waiting requests a user made: everywhere (they were erased, or their account was deleted), or for one
+ * organization ($oid: they left it, so nobody should be emailed about it on their behalf).
+ */
+function cic_org_list_req_drop( int $uid, int $oid = 0 ): void {
+	foreach ( array_keys( cic_org_list_reqs_by( $uid ) ) as $id ) {
+		if ( ! $oid || $id === $oid ) {
+			delete_post_meta( $id, 'cic_org_list_req' );
+		}
+	}
+}
+
+/** Why approving a request to be listed must wait, or '' when it needn't: only a published organization shows. */
+function cic_org_list_blocked( int $oid ): string {
+	return 'publish' === get_post_status( $oid ) ? '' : cic_ptitle( $oid ) . ' isn’t published, so it can’t show on the public page. Publish it, then approve the request.';
 }
 
 /** The public page an organization is Listed on. */
@@ -609,7 +633,10 @@ function cic_org_unlist( int $oid, int $uid ) {
 	return true;
 }
 
-/** Staff decide a waiting request to be listed. Approving lists the organization now. The requester is emailed. */
+/**
+ * Staff decide a waiting request to be listed. Approving lists the organization now, and is refused while it isn't
+ * published. The requester is emailed.
+ */
 function cic_org_list_decide( int $oid, bool $approve, string $note = '' ) {
 	$lock = 'org_list_' . $oid;
 	if ( ! cic_lock( $lock, 5 ) ) {
@@ -619,6 +646,9 @@ function cic_org_list_decide( int $oid, bool $approve, string $note = '' ) {
 		$req = 'ci_org' === get_post_type( $oid ) ? get_post_meta( $oid, 'cic_org_list_req', true ) : null;
 		if ( ! is_array( $req ) || ! $req ) {
 			return new WP_Error( 'cic_acct', 'There’s no request waiting.' );
+		}
+		if ( $approve && cic_org_list_blocked( $oid ) ) { // a draft or private organization never shows: "now Listed" would be untrue
+			return new WP_Error( 'cic_acct', cic_org_list_blocked( $oid ) . ' The request is still waiting.' );
 		}
 		delete_post_meta( $oid, 'cic_org_list_req' );
 		if ( $approve && ! (int) get_post_meta( $oid, 'cic_org_listed', true ) ) {
@@ -708,11 +738,7 @@ add_action(
 					}
 					$files = $q->get_file_params();
 					$res   = cic_org_logo_store( $oid, is_array( $files['logo'] ?? null ) ? $files['logo'] : [] );
-					if ( is_wp_error( $res ) ) {
-						return $res;
-					}
-					cic_bust_site_data();
-					return cic_ok( $uid );
+					return is_wp_error( $res ) ? $res : cic_ok( $uid );
 				},
 			]
 		);
@@ -736,15 +762,3 @@ add_action(
 		);
 	}
 );
-
-/* Deleting or trashing an organization takes it off the public pages. */
-foreach ( [ 'before_delete_post', 'wp_trash_post' ] as $cic_hook ) {
-	add_action(
-		$cic_hook,
-		function ( $post_id ) {
-			if ( 'ci_org' === get_post_type( $post_id ) ) {
-				cic_bust_site_data();
-			}
-		}
-	);
-}

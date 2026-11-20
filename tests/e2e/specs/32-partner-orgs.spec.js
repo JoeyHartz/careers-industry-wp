@@ -3,7 +3,7 @@
 const { test, expect } = require('@playwright/test');
 const path = require('path');
 const fs = require('fs');
-const { login, clearMail, waitForMail } = require('../helpers');
+const { login, clearMail, waitForMail, watchErrors } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -91,14 +91,39 @@ test("staff set Beta Co's details, level, Listed and In the Strip, and they stay
   await expect(row).toContainText('✓');
 });
 
-test('a javascript: website from staff is not saved', async ({ page, request }) => {
+test('a javascript: website from staff is not saved, the saved one stays, and staff are told', async ({ page, request }) => {
+  const id = await reset(request, 'Beta Co');
+  await login(page, 'admin');
+  const save = async (site) => {
+    await page.goto(`/wp-admin/post.php?post=${id}&action=edit`);
+    await page.fill('[name="cic_pub[site]"]', site);
+    await Promise.all([page.waitForNavigation(), page.click('#publish, #save-post')]);
+  };
+  await save('javascript:alert(1)'); // nothing saved before: it stays empty
+  await expect(page.locator('.notice-error', { hasText: 'Website not saved' })).toBeVisible();
+  await expect(page.locator('[name="cic_pub[site]"]')).toHaveValue('');
+  await save('https://beta.example.com');
+  await save('javascript:alert(1)');
+  await expect(page.locator('.notice-error', { hasText: 'Website not saved' })).toBeVisible();
+  await page.goto(`/wp-admin/post.php?post=${id}&action=edit`);
+  await expect(page.locator('[name="cic_pub[site]"]')).toHaveValue('https://beta.example.com');
+});
+
+test('a website typed without https:// is saved with it, by staff and by a Member', async ({ browser, page, request }) => {
   const id = await reset(request, 'Beta Co');
   await login(page, 'admin');
   await page.goto(`/wp-admin/post.php?post=${id}&action=edit`);
-  await page.fill('[name="cic_pub[site]"]', 'javascript:alert(1)');
+  await page.fill('[name="cic_pub[site]"]', 'beta.example.com');
   await Promise.all([page.waitForNavigation(), page.click('#publish, #save-post')]);
-  await page.goto(`/wp-admin/post.php?post=${id}&action=edit`);
-  await expect(page.locator('[name="cic_pub[site]"]')).toHaveValue('');
+  await expect(page.locator('[name="cic_pub[site]"]')).toHaveValue('https://beta.example.com');
+  const member = await signedIn(browser, 'employer4');
+  const r = await api(member, 'POST', 'me/org', { site: 'www.beta-two.example/about' });
+  expect(r.status).toBe(200);
+  expect(r.body.org.details.site).toBe('https://www.beta-two.example/about');
+  expect((await api(member, 'POST', 'me/org', { site: 'javascript:alert(1)' })).status).toBe(400);
+  expect((await api(member, 'GET', 'me')).body.org.details.site).toBe('https://www.beta-two.example/about'); // kept
+  await member.context().close();
+  await reset(request, 'Beta Co');
 });
 
 test('Ways engaged counts the last two academic years', async ({ page, request }) => {
@@ -388,11 +413,156 @@ test('a draft organization that is Listed and In the Strip does not go public', 
   }
 });
 
+test('a draft made outside the edit screen (as Quick Edit does) takes the card off at once', async ({ browser, request, page }) => {
+  const beta = await reset(request, 'Beta Co');
+  await staffSet(browser, beta, { listed: true });
+  try {
+    await page.goto('/employers/');
+    expect(await cardNames(page)).toContain('Beta Co'); // the site data is cached now
+    expect((await request.post(R + 'org-status', { params: { name: 'Beta Co', status: 'draft', quiet: 1 } })).ok()).toBeTruthy();
+    await page.goto('/employers/');
+    await expect(page.locator('main')).toBeVisible();
+    expect(await cardNames(page)).not.toContain('Beta Co');
+    expect((await request.post(R + 'org-status', { params: { name: 'Beta Co', status: 'publish', quiet: 1 } })).ok()).toBeTruthy();
+    await page.goto('/employers/');
+    expect(await cardNames(page)).toContain('Beta Co');
+  } finally {
+    await request.post(R + 'org-status', { params: { name: 'Beta Co', status: 'publish' } });
+    await reset(request, 'Beta Co');
+  }
+});
+
+test('an Exhibitor’s Expo logo shows on the Employers page at once', async ({ browser, request, page }) => {
+  const beta = await reset(request, 'Beta Co');
+  await staffSet(browser, beta, { listed: true });
+  expect((await request.post(R + 'expo-seed')).ok()).toBeTruthy();
+  try {
+    await page.goto('/employers/');
+    const card = page.locator('.pt-card', { hasText: 'Beta Co' });
+    await expect(card.locator('.pt-mono')).toBeVisible(); // initials, no logo yet; the site data is cached now
+    const emp = await signedIn(browser, 'employer4');
+    const nonce = (await (await emp.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+    const up = await emp.request.post(REST + 'expo/registration/logo', { headers: { 'X-WP-Nonce': nonce }, multipart: { logo: { name: 'logo.png', mimeType: 'image/png', buffer: LOGO } } });
+    expect(up.status(), await up.text()).toBe(200);
+    await emp.context().close();
+    await page.goto('/employers/');
+    await expect(card.locator('.pt-logo img')).toHaveAttribute('src', /\/wp-content\/uploads\//);
+  } finally {
+    await reset(request, 'Beta Co');
+  }
+});
+
+/* ---------- Site data cached by the plugin before 1.47.0 ---------- */
+
+test('site data cached before the update is rebuilt, and the home and Pathways pages draw', async ({ page, request }) => {
+  try {
+    const old = await request.post(R + 'site-data-old');
+    expect(old.ok(), await old.text()).toBeTruthy();
+    for (const path of ['/', '/pathways/', '/employers/']) {
+      const errs = watchErrors(page);
+      await page.goto(path);
+      await expect(page.locator('#view')).not.toBeEmpty();
+      await expect(page.locator('#view [data-sec]').first()).toBeAttached();
+      await page.waitForTimeout(300);
+      expect(errs, path).toEqual([]);
+    }
+    expect(await page.evaluate(() => Array.isArray(window.CI.site.strip))).toBe(true); // a fresh build, not the old cache
+  } finally {
+    await request.post(R + 'site-data-old', { params: { clear: 1 } });
+  }
+});
+
+test('the pages draw even from site data that has no strip and no Ways engaged', async ({ page, request }) => {
+  try {
+    const old = await request.post(R + 'site-data-old', { params: { stamped: 1 } });
+    expect(old.ok(), await old.text()).toBeTruthy();
+    expect((await old.json()).employers).toBeGreaterThan(0);
+    for (const path of ['/', '/pathways/', '/employers/']) {
+      const errs = watchErrors(page);
+      await page.goto(path);
+      await expect(page.locator('#view')).not.toBeEmpty();
+      await expect(page.locator('#view [data-sec]').first()).toBeAttached();
+      await page.waitForTimeout(300);
+      expect(errs, path).toEqual([]);
+    }
+    expect(await page.evaluate(() => window.CI.site.strip)).toBeUndefined(); // the old data was what drew
+    await expect(page.locator('.pt-card').first()).toBeVisible();
+  } finally {
+    await request.post(R + 'site-data-old', { params: { clear: 1 } });
+  }
+});
+
+/* ---------- Deciding requests to be listed ---------- */
+
+test('Enter in the note never approves a request to be listed', async ({ browser, request }) => {
+  const id = await reset(request, 'Beta Co');
+  const page = await signedIn(browser, 'employer4');
+  expect((await api(page, 'POST', 'me/org/listing', { ask: 'list' })).status).toBe(200);
+  const admin = await signedIn(browser, 'admin');
+  await admin.goto('/wp-admin/admin.php?page=cic-accounts');
+  const row = admin.locator('tr', { hasText: 'Beta Co', has: admin.locator('button[value=list_approve]') });
+  await row.locator('input[name=note]').fill('Please add a summary first');
+  await row.locator('input[name=note]').press('Enter');
+  await admin.waitForTimeout(1500);
+  expect((await api(page, 'GET', 'me')).body.org.details).toMatchObject({ listed: false, request: expect.anything() });
+  await admin.goto(`/wp-admin/post.php?post=${id}&action=edit`);
+  const box = admin.locator('#cic-org-request');
+  await box.locator('input[name=note]').fill('Not yet');
+  await box.locator('input[name=note]').press('Enter');
+  await admin.waitForTimeout(1500);
+  expect(admin.url()).toContain(`post=${id}`);
+  expect((await api(page, 'GET', 'me')).body.org.details).toMatchObject({ listed: false, request: expect.anything() });
+  await reset(request, 'Beta Co');
+});
+
+test('a Member who leaves takes their waiting request with them', async ({ browser, request }) => {
+  const gamma = await reset(request, 'Gamma Studio');
+  try {
+    const page = await signedIn(browser, 'employer5');
+    expect((await api(page, 'POST', 'me/org/listing', { ask: 'list' })).status).toBe(200);
+    expect((await (await request.get(R + 'org-request', { params: { name: 'Gamma Studio' } })).json()).req).toBeTruthy();
+    expect((await request.post(R + 'expo-unlink?login=employer5')).ok()).toBeTruthy();
+    expect((await (await request.get(R + 'org-request', { params: { name: 'Gamma Studio' } })).json()).req).toBeNull();
+  } finally {
+    expect((await request.post(R + 'expo-relink?login=employer5&org=' + gamma)).ok()).toBeTruthy();
+    await reset(request, 'Gamma Studio');
+  }
+});
+
+test('a request for an organization that isn’t published can’t be approved until it is', async ({ browser, request }) => {
+  const id = await reset(request, 'Beta Co');
+  const page = await signedIn(browser, 'employer4');
+  expect((await api(page, 'POST', 'me/org/listing', { ask: 'list' })).status).toBe(200);
+  try {
+    expect((await request.post(R + 'org-status', { params: { name: 'Beta Co', status: 'draft' } })).ok()).toBeTruthy();
+    await clearMail(request);
+    const admin = await signedIn(browser, 'admin');
+    await admin.goto('/wp-admin/admin.php?page=cic-accounts');
+    const row = admin.locator('tr', { hasText: 'Beta Co', has: admin.locator('button[value=list_approve]') });
+    await expect(row.locator('.cic-unpublished')).toContainText('Not published');
+    await Promise.all([admin.waitForNavigation(), row.locator('button[value=list_approve]').click()]);
+    await expect(admin.locator('.notice-error', { hasText: 'isn’t published' })).toContainText('The request is still waiting');
+    expect((await api(page, 'GET', 'me')).body.org.details).toMatchObject({ listed: false, request: expect.anything() });
+    await admin.goto(`/wp-admin/post.php?post=${id}&action=edit`);
+    await expect(admin.locator('#cic-org-request .cic-unpublished')).toContainText('isn’t published');
+    // ticking Listed and saving the draft doesn't approve it either
+    await admin.check('[name="cic_org_listed"]');
+    await Promise.all([admin.waitForNavigation(), admin.click('#save-post')]);
+    await expect(admin.locator('.notice-warning', { hasText: 'Not Listed' })).toBeVisible();
+    expect((await api(page, 'GET', 'me')).body.org.details).toMatchObject({ listed: false, request: expect.anything() });
+    const sent = await (await request.get(R + 'mail')).json();
+    expect(JSON.stringify(sent)).not.toMatch(/is now listed/i);
+  } finally {
+    await request.post(R + 'org-status', { params: { name: 'Beta Co', status: 'publish' } });
+    await reset(request, 'Beta Co');
+  }
+});
+
 /* ---------- Moving the old Employers, Community Partners and Alumni lists, once ---------- */
 const MOVE = '/wp-admin/admin.php?page=cic-accounts&tab=orgs&move=1';
 /** Old entries as raw posts (an Employers "acme labs" and "Wilson Sporting Goods", a Community "Food Bank", two alumni). */
-async function legacySeed(request) {
-  const r = await request.post(R + 'legacy-seed');
+async function legacySeed(request, params) {
+  const r = await request.post(R + 'legacy-seed', { params });
   expect(r.ok(), await r.text()).toBeTruthy();
   return r.json();
 }
@@ -520,7 +690,82 @@ test('the alumni CSV has its header and both entries', async ({ browser, request
   expect((await ed.request.get(href)).headers()['content-type'] || '').not.toContain('text/csv');
 });
 
-test('Site Content no longer lists Employers, Community Partners or Alumni', async ({ browser }) => {
+test('staff are told on the Dashboard and Careers & Industry screens until the old lists are moved', async ({ browser, request }) => {
+  await legacySeed(request);
+  try {
+    const admin = await signedIn(browser, 'admin');
+    for (const path of ['/wp-admin/', '/wp-admin/admin.php?page=cic-collections', '/wp-admin/admin.php?page=cic-accounts', '/wp-admin/admin.php?page=cic-content']) {
+      await admin.goto(path);
+      const n = admin.locator('#cic-move-notice');
+      await expect(n, path).toContainText('won’t show the entries in the old Employers, Community Partners and Alumni lists');
+      await expect(n.locator('a[href*="move=1"]'), path).toBeVisible();
+    }
+    await expect(admin.locator('#wpbody-content table.widefat .cic-move-pending')).toContainText('aren’t on the public pages until they’re moved');
+    await admin.goto(MOVE);
+    await expect(admin.locator('#cic-move-notice')).toHaveCount(0); // not on the move screen itself
+    await admin.check('[name="alumni_ok"]');
+    await Promise.all([admin.waitForNavigation(), moveButton(admin).click()]);
+    await expect(admin.locator('.notice-success')).toContainText('Moved 3 organizations');
+    await admin.goto('/wp-admin/');
+    await expect(admin.locator('#cic-move-notice')).toHaveCount(0);
+    await admin.goto('/wp-admin/admin.php?page=cic-content');
+    await expect(admin.locator('.cic-move-pending')).toHaveCount(0);
+  } finally {
+    expect((await request.post(R + 'legacy-clean')).ok()).toBeTruthy();
+  }
+});
+
+test('the move screen flags what an entry loses, and the entries CSV has every field in full', async ({ browser, request }) => {
+  await legacySeed(request, { long: 1 });
+  try {
+    const admin = await signedIn(browser, 'admin');
+    await admin.goto(MOVE);
+    const row = admin.locator('#cic-move-orgs tr', { hasText: 'Food Bank' });
+    await expect(row.locator('.cic-move-cut')).toContainText('Summary cut to 300 characters (it has 400)');
+    await expect(admin.locator('#cic-move-orgs tr', { hasText: 'Wilson Sporting Goods' }).locator('.cic-move-cut')).toHaveCount(0);
+    const href = await admin.getByRole('link', { name: 'Download the Employers and Community entries (CSV)' }).getAttribute('href');
+    const r = await admin.request.get(href);
+    expect(r.status()).toBe(200);
+    expect(r.headers()['content-type']).toContain('text/csv');
+    const text = await r.text();
+    const lines = text.trim().split(/\r?\n/);
+    expect(lines[0].replace(/"/g, '')).toBe('Name,List,Status,Website,Location,Summary,Focus area,Semesters active,Partnership level,In the old strip,Ways engaged,Industries,Majors,Logo');
+    expect(lines).toHaveLength(4);
+    const food = lines.find((l) => l.includes('Food Bank'));
+    expect(food).toContain('ENDS-HERE'); // the whole 400-character summary
+    expect(food).toContain('Community Partners');
+    expect(lines.find((l) => l.startsWith('"acme labs"') || l.startsWith('acme labs'))).toContain('Studio Partner');
+    expect((await admin.request.get(href.replace(/_wpnonce=[^&]+/, '_wpnonce=bad'))).status()).toBe(403);
+    const ed = await signedIn(browser, 'editor');
+    expect((await ed.request.get(href)).headers()['content-type'] || '').not.toContain('text/csv');
+  } finally {
+    expect((await request.post(R + 'legacy-clean')).ok()).toBeTruthy();
+  }
+});
+
+test('after the move, the Employers, Community and Alumni page snapshots are out of date', async ({ browser, request }) => {
+  const SNAP = R + 'snap-fake';
+  const views = 'employers,community,alumni';
+  await legacySeed(request);
+  try {
+    expect(await (await request.post(SNAP, { params: { views } })).json()).toEqual({ employers: 'fresh', community: 'fresh', alumni: 'fresh' });
+    const admin = await signedIn(browser, 'admin');
+    await admin.goto(MOVE);
+    await admin.check('[name="alumni_ok"]');
+    await Promise.all([admin.waitForNavigation(), moveButton(admin).click()]);
+    await expect(admin.locator('.notice-success')).toContainText('Appearance › Page snapshots');
+    expect(await (await request.get(SNAP, { params: { views } })).json()).toEqual({ employers: 'stale', community: 'stale', alumni: 'stale' });
+    const pub = await (await browser.newContext()).newPage();
+    const html = await (await pub.request.get('/employers/')).text();
+    expect(html).not.toContain('Old cards'); // a stale snapshot isn't printed
+  } finally {
+    await request.post(SNAP, { params: { views, restore: 1 } });
+    expect((await request.post(R + 'legacy-clean')).ok()).toBeTruthy();
+  }
+});
+
+test('Site Content no longer lists Employers, Community Partners or Alumni', async ({ browser, request }) => {
+  expect((await request.post(R + 'legacy-clean')).ok()).toBeTruthy(); // no move pending: its note names the old lists
   const admin = await signedIn(browser, 'admin');
   await admin.goto('/wp-admin/admin.php?page=cic-content');
   const table = admin.locator('#wpbody-content table.widefat');

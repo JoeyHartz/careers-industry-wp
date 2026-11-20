@@ -130,7 +130,7 @@ These have their own screens in the Core plugin (Careers & Industry in the admin
 The Employers page, the Community page and the partner strip come from Partner Organizations (Accounts › Organizations). Each organization has a few public details and three staff choices.
 
 - **Listed.** Tick it to show the organization on its page. An organization that isn't Listed, and any draft or private one, never shows.
-- **In the Strip.** Tick it to add the organization's logo to the strip on the home and Pathways pages.
+- **In the Strip.** Tick it to add the organization's name to the strip on the home and Pathways pages (the strip shows names, not logos). It doesn't need Listed.
 - **Partnership level.** Program Partner, Studio Partner, Supporter or none. Pages show the levels in that order, then each by name.
 - **Details.** Website, location, summary, logo, focus area (community), industries and majors (employers). A Member can edit these on the account page's **Organization** tab; staff can edit them on the organization's screen. An alum who is a Member shows the organization's name as their company, and can't change it.
 - **Ways engaged.** Tags on the organization: *Hiring*, *Illinois Design Expo*, *Portfolio reviews*, *Sponsored studio*, *Field trip*. They count the last two academic years (from 1 August of the previous academic year).
@@ -144,9 +144,11 @@ The Employers page, the Community page and the partner strip come from Partner O
 
 **The one-time move.** Accounts › Organizations has a move screen (`admin.php?page=cic-accounts&tab=orgs&move=1`) that turns the old Employers, Community Partners and Alumni entries into Partner Organizations.
 
-1. Download the alumni list (CSV). The Move button won't work until you tick that you have.
-2. Check each match, or choose **Create new**. The move never takes anything away from an organization: a published entry makes it Listed (a draft never unlists it), the level is only raised, In the Strip is only added, and empty fields are filled while nothing is overwritten.
-3. Press **Move**. The old entries are deleted, and the move runs once.
+1. Download the alumni list (CSV). The Move button won't work until you tick that you have. Download the Employers and Community entries (CSV) too: it has every field of every entry.
+2. Check each match, or choose **Create new**. The move never takes anything away from an organization: a published entry makes it Listed (a draft never unlists it), the level is only raised, In the Strip is only added, and empty fields are filled while nothing is overwritten. A note under an entry's name says what the move cuts or leaves behind (a summary over 300 characters, a location over 100, a website that isn't one, the semesters active); the CSV keeps the full text, and the activity log records what was cut.
+3. Press **Move**. The old entries are deleted, and the move runs once. Then rebuild the Employers, Community and Alumni page snapshots in **Appearance › Page snapshots**: the move marks them out of date, so they aren't shown until rebuilt.
+
+**Upgrading to 1.47.0.** On a site that already had content, updating doesn't create any Partner Organizations, and the organizations you have aren't Listed yet. Until you run the move, the Employers and Community pages are empty, the strip on the home and Pathways pages is gone, and the Alumni page shows only Public Alumni Profiles: the old entries stay in the database but don't show. A warning on the Dashboard and the Careers & Industry screens links to the move screen until it's done. Run the move soon after updating.
 
 ## Portfolio reviews
 

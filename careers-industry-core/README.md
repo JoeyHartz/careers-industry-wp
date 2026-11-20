@@ -189,7 +189,7 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 The Employers page, the Community page and the partner strip come from Partner Organizations (Accounts › Organizations). There is no separate collection to keep in step.
 
 - **Listed:** a Partner Organization appears on its page only when staff tick **Listed**. A draft or private organization never shows.
-- **In the Strip:** tick it to add the organization to the strip on the home and Pathways pages.
+- **In the Strip:** tick it to add the organization's name to the strip on the home and Pathways pages (names, not logos).
 - **Partnership level:** Program Partner, Studio Partner, Supporter or none. Pages show Program Partners first, then Studio Partners, Supporters and the rest, each group by name.
 - **Details:** website, location, summary, logo, focus area (community), industries and majors (employers). Staff and Members can edit them.
 - **Ways engaged:** shown as tags: Hiring, Illinois Design Expo, Portfolio reviews, Sponsored studio, Field trip. They count the last two academic years (from 1 August of the previous academic year).

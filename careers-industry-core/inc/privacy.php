@@ -184,6 +184,11 @@ function cic_priv_groups() {
 			if ( is_array( $req ) && $req ) {
 				$data['Employer account request'] = array_intersect_key( $req, array_flip( [ 'company', 'title', 'email', 'status' ] ) );
 			}
+			if ( function_exists( 'cic_org_list_reqs_by' ) ) { // a waiting request to list an organization names them
+				foreach ( cic_org_list_reqs_by( (int) $u->ID ) as $oid => $at ) {
+					$data[ 'Request to list ' . cic_ptitle( $oid ) ] = 'Asked ' . cic_priv_date( $at ) . ', waiting';
+				}
+			}
 			return [
 				[
 					'group_id'    => 'cic-account',

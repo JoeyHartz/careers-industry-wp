@@ -474,3 +474,19 @@ test('erasing or deleting a requester removes their organization’s waiting req
   await run(request, 'delete', a.email);
   await run(request, 'delete', other.email);
 });
+
+test('export lists a waiting request to list an organization the person made', async ({ request }) => {
+  const R = '/wp-json/ci-e2e/v1/org-request';
+  const a = await setup(request);
+  try {
+    expect((await run(request, 'export', a.email))['cic-account'].map((i) => JSON.stringify(i.data)).join(' ')).not.toContain('Request to list');
+    await request.post(R + '?name=Beta%20Co&uid=' + a.uid);
+    const data = (await run(request, 'export', a.email))['cic-account'][0].data;
+    const row = data.find((d) => d.name === 'Request to list Beta Co');
+    expect(row, JSON.stringify(data)).toBeTruthy();
+    expect(row.value).toMatch(/^Asked \d{4}-\d{2}-\d{2} \d{2}:\d{2}, waiting$/);
+  } finally {
+    await run(request, 'delete', a.email); // deleting the account removes the request too
+  }
+  expect((await (await request.get(R + '?name=Beta%20Co')).json()).req).toBeNull();
+});

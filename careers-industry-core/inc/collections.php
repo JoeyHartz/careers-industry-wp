@@ -342,11 +342,12 @@ function cic_role_sync_majors( $post_id ) {
 	wp_set_object_terms( $post_id, $terms, 'ci_major' );
 }
 
-/* Any change to a collection clears the cached site data. Other post types (pages, revisions, autosaves, advising
-	requests, inquiries, job submissions) don't feed it, so saving them leaves the cache alone. */
+/* Any change to a collection or a Partner Organization (publishing, unpublishing, a rename or Quick Edit while
+	published, trash, untrash, delete) clears the cached site data. Other post types (pages, revisions, autosaves,
+	advising requests, inquiries, job submissions) don't feed it, so saving them leaves the cache alone. */
 function cic_is_collection_post( $post ) {
 	$post = get_post( $post );
-	return $post && ( isset( cic_fields()[ $post->post_type ] ) || $post->post_type === 'ci_industry' || $post->post_type === 'ci_role' );
+	return $post && ( isset( cic_fields()[ $post->post_type ] ) || in_array( $post->post_type, [ 'ci_industry', 'ci_role', 'ci_org' ], true ) );
 }
 add_action(
 	'transition_post_status',

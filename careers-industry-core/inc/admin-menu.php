@@ -266,6 +266,10 @@ add_action(
 		}
 		foreach ( [ 'cic_accounts_actions', 'cic_perms_actions', 'cic_convert_actions', 'cic_admins_actions' ] as $f ) {
 			$msg = function_exists( $f ) ? $f() : '';
+			if ( is_wp_error( $msg ) ) { // a handler that refused shows as an error
+				cic_flash( false, $msg->get_error_message() );
+				cic_flash_back();
+			}
 			if ( $msg ) {
 				cic_flash( true, wp_strip_all_tags( html_entity_decode( $msg, ENT_QUOTES, 'UTF-8' ) ) );
 				cic_flash_back();
@@ -439,7 +443,8 @@ function cic_content_page() {
 		} [ $pub, $dr ] = $cnt( $pt );
 		echo '<tr><td><a href="' . esc_url( admin_url( 'edit.php?post_type=' . $pt ) ) . '"><b>' . esc_html( $o->labels->name ) . '</b></a></td><td>' . (int) $pub . '</td><td>' . (int) $dr . '</td><td>' . esc_html( $where ) . '</td></tr>';
 	}
-	echo '<tr><td>' . ( current_user_can( 'manage_options' ) ? '<a href="' . esc_url( cic_acct_url( [ 'tab' => 'orgs' ] ) ) . '"><b>Partner organizations</b></a>' : '<b>Partner organizations</b>' ) . '</td><td colspan="3">Logos and details are managed in Organizations</td></tr>';
+	$pending = function_exists( 'cic_org_move_pending' ) && cic_org_move_pending() ? ' <strong class="cic-move-pending">The old Employers, Community Partners and Alumni entries aren’t on the public pages until they’re moved to Partner Organizations' . ( current_user_can( 'manage_options' ) ? ': <a href="' . esc_url( admin_url( 'admin.php?page=cic-accounts&tab=orgs&move=1' ) ) . '">move them</a>' : ' (an Administrator moves them)' ) . '.</strong>' : '';
+	echo '<tr><td>' . ( current_user_can( 'manage_options' ) ? '<a href="' . esc_url( cic_acct_url( [ 'tab' => 'orgs' ] ) ) . '"><b>Partner organizations</b></a>' : '<b>Partner organizations</b>' ) . '</td><td colspan="3">Logos and details are managed in Organizations.' . $pending . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $pending is built from escaped parts
 	echo '<tr><td><a href="' . esc_url( admin_url( 'edit-tags.php?taxonomy=ci_major' ) ) . '"><b>Majors</b></a></td><td colspan="2">' . (int) wp_count_terms(
 		[
 			'taxonomy'   => 'ci_major',

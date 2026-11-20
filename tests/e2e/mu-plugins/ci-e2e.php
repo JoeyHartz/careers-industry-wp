@@ -1478,6 +1478,7 @@ add_action(
 			]
 		);
 		// Set the organization named ?name= to the post status ?status= (publish, draft, private), then refresh the public data.
+		// ?quiet=1 leaves the public data alone, as Quick Edit does: whatever the plugin's own hooks clear is all that clears.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/org-status',
@@ -1496,7 +1497,9 @@ add_action(
 							'post_status' => $s,
 						]
 					);
-					cic_bust_site_data();
+					if ( ! $r['quiet'] ) {
+						cic_bust_site_data();
+					}
 					return new WP_REST_Response( [ 'id' => $o->ID ] );
 				},
 			]
@@ -1594,6 +1597,9 @@ add_action(
 				delete_option( $k );
 			}
 			cic_bust_site_data();
+			if ( function_exists( 'cic_org_legacy_forget' ) ) {
+				cic_org_legacy_forget(); // "is a move pending?" is asked again
+			}
 		};
 		register_rest_route(
 			'ci-e2e/v1',
@@ -1601,9 +1607,11 @@ add_action(
 			[
 				'methods'             => 'POST',
 				'permission_callback' => $open,
-				'callback'            => function () use ( $legacy_clean, $legacy_reach, $org_meta ) {
+				'callback'            => function ( WP_REST_Request $r ) use ( $legacy_clean, $legacy_reach, $org_meta ) {
 					global $wpdb;
 					$legacy_clean();
+					// ?long=1: the Food Bank entry's summary is 400 characters, ending "ENDS-HERE" (the move keeps 300)
+					$summary = $r['long'] ? substr( str_repeat( 'Students designed a pantry guide. ', 12 ), 0, 391 ) . 'ENDS-HERE' : 'Students designed a pantry guide.';
 					$snap = [];
 					foreach ( $legacy_reach as $name ) {
 						foreach ( get_posts(
@@ -1675,7 +1683,7 @@ add_action(
 								[
 									'focus'    => 'Food access',
 									'location' => 'Urbana, IL',
-									'summary'  => 'Students designed a pantry guide.',
+									'summary'  => $summary,
 								]
 							),
 							'alum1'  => $add(
@@ -1716,6 +1724,80 @@ add_action(
 				'callback'            => function () use ( $legacy_clean ) {
 					$legacy_clean();
 					return new WP_REST_Response( [ 'ok' => true ] );
+				},
+			]
+		);
+		// Site data as a plugin before 1.47.0 cached it: no strip, and employers without Ways engaged (each has the old
+		// marquee flag). Stored the old way (the data itself) by default; ?stamped=1 stamps it with this version, as if the
+		// cache had kept it across the update, so the page's own fallbacks are what draw it. ?clear=1 removes it.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/site-data-old',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					cic_bust_site_data();
+					if ( $r['clear'] ) {
+						return new WP_REST_Response( [ 'ok' => true ] );
+					}
+					$old = cic_site_data();
+					cic_bust_site_data();
+					unset( $old['strip'] );
+					$old['employers'] = array_map(
+						function ( $e ) {
+							unset( $e['engaged'] );
+							return $e + [ 'marquee' => true ];
+						},
+						$old['employers']
+					);
+					set_transient( 'cic_site_data', $r['stamped'] ? [ 'v' => CIC_VERSION, 'data' => $old ] : $old, HOUR_IN_SECONDS );
+					return new WP_REST_Response( [ 'employers' => count( $old['employers'] ) ] );
+				},
+			]
+		);
+		// Page snapshots of the pages ?views= (comma-separated ci_pages keys): GET says each one's state; POST gives each a
+		// fresh made-up snapshot, keeping what it had; POST ?restore=1 puts back what they had.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/snap-fake',
+			[
+				'methods'             => [ 'GET', 'POST' ],
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$ids = (array) get_option( 'ci_pages', [] );
+					$out = [];
+					foreach ( array_filter( explode( ',', (string) $r['views'] ) ) as $v ) {
+						$id = (int) ( $ids[ $v ] ?? 0 );
+						if ( ! $id ) {
+							continue;
+						}
+						if ( 'POST' === $r->get_method() ) {
+							$keep = (array) get_option( 'ci_e2e_snap_keep', [] );
+							if ( $r['restore'] ) {
+								foreach ( [ CI_SNAP_META, CI_SNAP_INFO ] as $k ) {
+									delete_post_meta( $id, $k );
+									if ( isset( $keep[ $id ][ $k ] ) && '' !== $keep[ $id ][ $k ] ) {
+										update_post_meta( $id, $k, wp_slash( $keep[ $id ][ $k ] ) );
+									}
+								}
+								unset( $keep[ $id ] );
+							} else {
+								if ( ! isset( $keep[ $id ] ) ) {
+									$keep[ $id ] = [
+										CI_SNAP_META => get_post_meta( $id, CI_SNAP_META, true ),
+										CI_SNAP_INFO => get_post_meta( $id, CI_SNAP_INFO, true ),
+									];
+								}
+								$sig = ci_snapshot_sig( $id );
+								update_post_meta( $id, CI_SNAP_META, wp_slash( [ 'html' => '<p>Old cards</p>', 'mounts' => [], 'sig' => $sig, 'v' => CI_THEME_VERSION, 'at' => time() ] ) );
+								update_post_meta( $id, CI_SNAP_INFO, [ 'sig' => $sig, 'v' => CI_THEME_VERSION, 'at' => time() ] );
+							}
+							update_option( 'ci_e2e_snap_keep', $keep, false );
+						}
+						$out[ $v ] = ci_snapshot_state( $id );
+					}
+					return new WP_REST_Response( $out );
 				},
 			]
 		);

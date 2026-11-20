@@ -239,6 +239,7 @@ function cic_expo_reg_create( int $expo_id, int $uid, array $in ) {
 			cic_expo_reps_save( $rid, $clean['reps'] );
 			if ( '' !== $clean['website'] ) {
 				update_post_meta( $org, 'cic_org_site', $clean['website'] );
+				cic_bust_site_data(); // the website is on the public Employers card
 			}
 			return cic_expo_reg_get( $rid );
 		}
@@ -319,6 +320,7 @@ function cic_expo_reg_update( int $rid, int $uid, array $in ) {
 			cic_expo_reps_save( $rid, $clean['reps'] );
 			if ( '' !== $clean['website'] ) {
 				update_post_meta( $was['org_id'], 'cic_org_site', $clean['website'] );
+				cic_bust_site_data(); // the website is on the public Employers card
 			}
 			return cic_expo_reg_get( $rid );
 		}

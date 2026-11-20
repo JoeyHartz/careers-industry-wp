@@ -135,6 +135,9 @@ function cic_org_remove_member( $uid ) {
 	}
 	$oid = cic_user_org( $uid );
 	delete_user_meta( $uid, 'cic_org' );
+	if ( $oid && function_exists( 'cic_org_list_req_drop' ) ) {
+		cic_org_list_req_drop( (int) $uid, $oid ); // their request to list it goes with them: nobody to tell any more
+	}
 	if ( ! cic_is_admin_user( $u ) ) {
 		$prev = reset( $u->roles );
 		if ( $prev && $prev !== 'ci_pending' ) {
@@ -269,7 +272,7 @@ function cic_org_public_fields( int $oid, string $type ): void {
 		echo '</select></label></p>';
 	}
 	echo '<p><label><input type="checkbox" name="cic_org_listed" value="1"' . checked( (bool) $listed, true, false ) . '> <b>Listed</b>: Show on the ' . ( $emp ? 'Employers' : 'Community' ) . ' page</label></p>';
-	echo '<p><label><input type="checkbox" name="cic_org_strip" value="1"' . checked( $d['strip'], true, false ) . '> <b>In the Strip</b>: show the logo in the “Students and alumni have joined” strip</label></p>';
+	echo '<p><label><input type="checkbox" name="cic_org_strip" value="1"' . checked( $d['strip'], true, false ) . '> <b>In the Strip</b>: show the organization’s name in the “Students and alumni have joined” strip on the home and Pathways pages, Listed or not</label></p>';
 	echo '<p><b>Ways engaged</b> staff ticks (no date; untick when stale)<br>';
 	foreach ( CIC_ORG_TICKS as $k => $label ) {
 		echo '<label style="margin-right:14px"><input type="checkbox" name="cic_org_ticks[]" value="' . esc_attr( $k ) . '"' . checked( in_array( $k, $d['ticks'], true ), true, false ) . '> ' . esc_html( $label ) . '</label>';
@@ -279,11 +282,13 @@ function cic_org_public_fields( int $oid, string $type ): void {
 	echo '<p>Ways engaged (last two academic years): <strong id="cic-org-ways">' . esc_html( $ways ? implode( ', ', $ways ) : 'None yet' ) . '</strong></p>';
 	$req = $d['request'];
 	if ( $req && ! $listed ) {
-		$by = get_userdata( (int) ( $req['by'] ?? 0 ) );
-		echo '<div class="notice notice-info inline" id="cic-org-request"><p>' . esc_html( ( $by ? $by->display_name : 'A Member' ) . ' asked to be listed on ' . wp_date( 'M j, Y', (int) ( $req['at'] ?? 0 ) ) ) . '. ';
+		$by      = get_userdata( (int) ( $req['by'] ?? 0 ) );
+		$blocked = cic_org_list_blocked( $oid );
+		echo '<div class="notice notice-' . ( $blocked ? 'warning' : 'info' ) . ' inline" id="cic-org-request"><p>' . esc_html( ( $by ? $by->display_name : 'A Member' ) . ' asked to be listed on ' . wp_date( 'M j, Y', (int) ( $req['at'] ?? 0 ) ) ) . '. ' . ( $blocked ? '<strong class="cic-unpublished">' . esc_html( $blocked ) . '</strong> ' : '' );
 		// These buttons sit inside the post form, where a nested form is invalid: the form= attribute attaches them to
 		// the separate form printed in the page footer.
-		echo '<input type="text" form="cic-org-list-form" name="note" class="regular-text" placeholder="Optional note to them"> <button type="submit" form="cic-org-list-form" class="button button-primary" name="cic_acct_do" value="list_approve">Approve</button> <button type="submit" form="cic-org-list-form" class="button" name="cic_acct_do" value="list_decline">Decline</button></p></div>';
+		// Enter in the note does nothing: it would press Approve (the first button) while a decline note is being typed
+		echo '<input type="text" form="cic-org-list-form" name="note" class="regular-text" placeholder="Optional note to them" onkeydown="if(event.key===\'Enter\'){event.preventDefault();}"> <button type="submit" form="cic-org-list-form" class="button button-primary" name="cic_acct_do" value="list_approve">Approve</button> <button type="submit" form="cic-org-list-form" class="button" name="cic_acct_do" value="list_decline">Decline</button></p></div>';
 		add_action(
 			'admin_footer',
 			function () use ( $oid ) {
@@ -308,8 +313,11 @@ function cic_org_save_public_fields( int $id, string $type ): void {
 			]
 		);
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- every field is cleaned by cic_org_clean_details()
-		[ $clean ] = cic_org_clean_details( wp_unslash( $_POST['cic_pub'] ), $type, $inds, array_keys( CIC_MAJORS ) );
-		cic_org_save_details( $id, $clean );
+		[ $clean, $errors ] = cic_org_clean_details( wp_unslash( $_POST['cic_pub'] ), $type, $inds, array_keys( CIC_MAJORS ) );
+		cic_org_save_details( $id, $clean ); // a website with an error isn't in $clean: the saved one stays
+		if ( ! empty( $errors['site'] ) ) {
+			cic_flash( false, 'Website not saved: ' . $errors['site'] . '. The organization’s other changes were saved.' );
+		}
 	}
 	$level = sanitize_text_field( wp_unslash( $_POST['cic_org_level'] ?? '' ) );
 	if ( 'employer' === $type && in_array( $level, CIC_ORG_LEVELS, true ) ) {
@@ -320,14 +328,17 @@ function cic_org_save_public_fields( int $id, string $type ): void {
 	if ( empty( $_POST['cic_org_listed'] ) ) {
 		delete_post_meta( $id, 'cic_org_listed' );
 	} else {
-		if ( ! (int) get_post_meta( $id, 'cic_org_listed', true ) ) {
-			if ( ! empty( cic_org_list_requests()[ $id ] ) ) {
-				cic_org_list_decide( $id, true ); // Listed answers a waiting request: it's approved, and the Member is told
-			} else {
+		$waiting = ! (int) get_post_meta( $id, 'cic_org_listed', true ) && ! empty( cic_org_list_requests()[ $id ] );
+		if ( $waiting && cic_org_list_blocked( $id ) ) { // not published: approving would tell the Member "listed" untruly
+			cic_flash( 'warning', 'Not Listed: ' . cic_org_list_blocked( $id ) . ' The Member’s request is still waiting.' );
+		} elseif ( $waiting ) {
+			cic_org_list_decide( $id, true ); // Listed answers a waiting request: it's approved, and the Member is told
+		} else {
+			if ( ! (int) get_post_meta( $id, 'cic_org_listed', true ) ) {
 				update_post_meta( $id, 'cic_org_listed', time() );
 			}
+			delete_post_meta( $id, 'cic_org_list_req' );
 		}
-		delete_post_meta( $id, 'cic_org_list_req' );
 	}
 	if ( empty( $_POST['cic_org_strip'] ) ) {
 		delete_post_meta( $id, 'cic_org_strip' );
