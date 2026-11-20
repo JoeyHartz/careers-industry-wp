@@ -65,7 +65,7 @@ add_action(
 				'cic_ev_' . $k,
 				[
 					'type'         => $type,
-					'single'       => 'array' !== $type,
+					'single'       => true,
 					'show_in_rest' => false,
 				]
 			);
@@ -134,6 +134,30 @@ function cic_event_save_facts( int $id, array $clean ): void {
 	}
 	update_post_meta( $id, 'cic_ev_signup', empty( $clean['signup'] ) ? 0 : 1 );
 	update_post_meta( $id, 'cic_ev_cap', (int) $clean['cap'] );
+}
+
+/**
+ * R2: a Published Event's address follows its title and start date, unique among Events. The one it had goes to
+ * cic_ev_old_slugs so it keeps arriving. The row is written directly so save_post is not entered again. An Event not
+ * yet addressed (no cic_ev_old_slugs) has only WordPress's draft slug, which was never public, so none is kept.
+ */
+function cic_event_upkeep_slug( int $id ): void {
+	$post  = get_post( $id );
+	$facts = cic_event_facts( $id );
+	if ( ! $post || 'publish' !== $post->post_status || $facts['start'] <= 0 ) {
+		return;
+	}
+	$addressed = metadata_exists( 'post', $id, 'cic_ev_old_slugs' );
+	$wanted    = wp_unique_post_slug( cic_event_slug( (string) $post->post_title, $facts['start'], cic_ev_tz() ), $id, 'publish', 'ci_event', 0 );
+	$next      = cic_event_next_slugs( $addressed ? (string) $post->post_name : '', $wanted, $facts['old_slugs'] );
+	if ( $wanted !== $post->post_name ) {
+		global $wpdb;
+		$wpdb->update( $wpdb->posts, [ 'post_name' => $next['slug'] ], [ 'ID' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		clean_post_cache( $id );
+	}
+	if ( ! $addressed || $next['old'] !== $facts['old_slugs'] ) {
+		update_post_meta( $id, 'cic_ev_old_slugs', $next['old'] );
+	}
 }
 
 /**

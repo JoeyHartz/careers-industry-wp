@@ -84,6 +84,7 @@ add_action(
 				$clean['allday'] = ! empty( $in['allday'] ) && '0' !== $in['allday'];
 			}
 			cic_event_save_facts( $post_id, $clean );
+			cic_event_upkeep_slug( (int) $post_id );
 		}
 		if ( '' === (string) get_post_meta( $post_id, 'cic_ev_key', true ) ) {
 			update_post_meta( $post_id, 'cic_ev_key', cic_event_key( (int) $post_id ) );

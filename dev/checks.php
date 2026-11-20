@@ -1169,5 +1169,16 @@ foreach ( [ 'spring-forward day' => $one, 'run' => $run, 'timed' => $tmd ] as $l
 	check( "form values round-trip: $lbl", ! is_wp_error( $rt ) && $rt['start'] === $fx['start'] && $rt['end'] === $fx['end'] );
 }
 
+/* Events: addresses (Task 3). */
+foreach ( [ 'cic_event_resolve', 'cic_event_next_slugs' ] as $fn ) lift( "$core/events/routes.php", $fn );
+$cur = fn( $s ) => $s === 'b-2027-02-09' ? 5 : 0; $old = fn( $s ) => $s === 'a-2027-02-09' ? 5 : 0;
+check( 'address: the current one resolves', cic_event_resolve( 'b-2027-02-09', $cur, $old ) === [ 'id' => 5, 'redirect' => false ] );
+check( 'address: an old one redirects', cic_event_resolve( 'a-2027-02-09', $cur, $old ) === [ 'id' => 5, 'redirect' => true ] );
+check( 'address: unknown', cic_event_resolve( 'zzz', $cur, $old ) === [ 'id' => 0, 'redirect' => false ] );
+check( 'address: a retitle keeps the old one', cic_event_next_slugs( 'a-2027-02-09', 'b-2027-02-09', [] ) === [ 'slug' => 'b-2027-02-09', 'old' => [ 'a-2027-02-09' ] ] );
+check( 'address: going back to an old one', cic_event_next_slugs( 'b-2027-02-09', 'a-2027-02-09', [ 'a-2027-02-09' ] ) === [ 'slug' => 'a-2027-02-09', 'old' => [ 'b-2027-02-09' ] ] );
+check( 'address: unchanged', cic_event_next_slugs( 'a', 'a', [ 'x' ] ) === [ 'slug' => 'a', 'old' => [ 'x' ] ] );
+check( 'address: no empty current and no repeat', cic_event_next_slugs( '', 'a', [ 'x' ] ) === [ 'slug' => 'a', 'old' => [ 'x' ] ] && cic_event_next_slugs( 'b', 'a', [ 'b' ] ) === [ 'slug' => 'a', 'old' => [ 'b' ] ] );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
