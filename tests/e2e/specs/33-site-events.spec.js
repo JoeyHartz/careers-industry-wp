@@ -1,0 +1,412 @@
+// Events created on the site: staff make them in wp-admin (Events › All events), each has its own page under its Event
+// Type's page, the lists read them, and the addresses keep working when the title, date or type changes.
+// Each test makes its own Events through the test helper (the Details box's own save) unless it says "in wp-admin".
+const { test, expect } = require('@playwright/test');
+const { login, watchErrors, ourPhpErrors, runCron } = require('../helpers');
+
+/** A date n days from today, in Chicago (where Events are entered and shown), as YYYY-MM-DD. */
+const day = (n) => new Date(Date.now() + n * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+/** A word no other run of this file has used, so titles and addresses are new each time. */
+const uniq = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/** Make (or, with id, change) an Event through the helper; returns { id, key, url, slug, error }. */
+async function event(request, body) {
+  const r = await request.post('/wp-json/ci-e2e/v1/event', { data: body });
+  expect(r.ok(), await r.text()).toBeTruthy();
+  return r.json();
+}
+const workshop = (title, more = {}) => ({ title, date: day(1), from: '16:00', to: '17:00', loc: 'Art & Design Building, Room 145', type: 'workshops', ...more });
+const pathOf = (url) => new URL(url).pathname;
+/** The status of a GET without following redirects, and where it points. */
+async function head(request, url) {
+  const r = await request.get(url, { maxRedirects: 0 });
+  return { status: r.status(), to: r.headers().location || '' };
+}
+const listed = async (request) => (await (await request.get('/wp-json/ci/v1/events')).json());
+/** A signed-in browser of its own. */
+async function as(browser, baseURL, who) {
+  const ctx = await browser.newContext({ baseURL });
+  const page = await ctx.newPage();
+  await login(page, who);
+  return { ctx, page };
+}
+/** The block editor for a new Event, with the Details box showing. */
+async function newEventEditor(page) {
+  await page.goto('/wp-admin/post-new.php?post_type=ci_event');
+  await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/editor') && wp.data.select('core/editor').getCurrentPostId());
+  await page.evaluate(() => { const p = wp.data.dispatch('core/preferences'); p && p.set('core/edit-post', 'welcomeGuide', false); });
+  const date = page.locator('#cic-ev-date');
+  if (!(await date.isVisible())) {
+    // newer editors fold the boxes into a pane below the content; its toggle sits under the resize handle, so use the keyboard
+    const toggle = page.getByRole('button', { name: /Meta Boxes/ }).first();
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+  }
+  await expect(date).toBeVisible();
+}
+/** Press Publish, and Publish again on the check panel. */
+async function publish(page) {
+  await page.locator('.editor-header, .edit-post-header').getByRole('button', { name: 'Publish', exact: true }).click();
+  await page.locator('.editor-post-publish-panel').getByRole('button', { name: 'Publish', exact: true }).click();
+  // the editor saves the post, then the Details box in the background
+  await page.waitForFunction(() => !wp.data.select('core/editor').isSavingPost() && !wp.data.select('core/edit-post').isSavingMetaBoxes());
+}
+
+test.describe('Making Events', () => {
+  test('staff create and publish an Event in wp-admin', async ({ page, request }) => {
+    const errs = watchErrors(page);
+    const title = 'Resume clinic ' + uniq();
+    await login(page, 'admin');
+    await newEventEditor(page);
+    await page.evaluate((t) => wp.data.dispatch('core/editor').editPost({ title: t }), title);
+    await page.fill('#cic-ev-date', day(1));
+    await page.fill('#cic-ev-from', '16:00');
+    await page.fill('#cic-ev-to', '17:00');
+    await page.fill('#cic-ev-loc', 'Art & Design Building, Room 145');
+    await page.selectOption('#cic-ev-type', 'workshops');
+    await publish(page);
+    // every View link the editor offers (the panel's and the saved notice's) is the Event's dated address under Workshops
+    const views = page.locator('.editor-post-publish-panel a, .components-snackbar a').filter({ hasText: /View/ });
+    await expect(views.first()).toBeVisible();
+    const hrefs = await views.evaluateAll((as) => as.map((a) => a.href));
+    expect(hrefs.length).toBeGreaterThan(0);
+    for (const h of hrefs) expect(pathOf(h)).toMatch(/^\/events\/workshops\/[a-z0-9-]+-\d{4}-\d{2}-\d{2}\/$/);
+    expect(pathOf(hrefs[0])).toBe('/events/workshops/' + title.toLowerCase().replace(/ /g, '-') + '-' + day(1) + '/');
+    const res = await page.goto(hrefs[0]);
+    expect(res.status()).toBe(200);
+    await expect(page.locator('h1')).toHaveText(title);
+    expect(errs).toEqual([]);
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('publishing an Event with no date in wp-admin keeps it a Draft and says why', async ({ page, request }) => {
+    const title = 'No date yet ' + uniq();
+    await login(page, 'admin');
+    await newEventEditor(page);
+    await page.evaluate((t) => wp.data.dispatch('core/editor').editPost({ title: t }), title);
+    await page.selectOption('#cic-ev-type', 'workshops');
+    await publish(page);
+    // told at once, in the editor, and not told it was published
+    await expect(page.locator('.components-notice').filter({ hasText: 'Give the event a date.' })).toBeVisible();
+    await expect(page.locator('.components-snackbar', { hasText: /published/i })).toHaveCount(0);
+    expect(await page.evaluate(() => wp.data.select('core/editor').getEditedPostAttribute('status'))).toBe('draft');
+    const id = await page.evaluate(() => wp.data.select('core/editor').getCurrentPostId());
+    // after a reload: still a Draft, and still told (in the editor and in the Details box)
+    await page.reload();
+    await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/editor') && wp.data.select('core/editor').getCurrentPostId());
+    expect(await page.evaluate(() => wp.data.select('core/editor').getEditedPostAttribute('status'))).toBe('draft');
+    await expect(page.locator('.components-notice').filter({ hasText: 'Give the event a date.' })).toBeVisible();
+    await expect(page.locator('#cic_event_details')).toContainText('Give the event a date.');
+    // not on the public list, and its address is not public
+    expect((await listed(request)).map((e) => e.t)).not.toContain(title);
+    expect((await request.get('/?post_type=ci_event&p=' + id)).status()).toBe(404);
+    // given a date and published again, it goes through and the message goes
+    await page.evaluate(() => { const p = wp.data.dispatch('core/preferences'); p && p.set('core/edit-post', 'welcomeGuide', false); });
+    if (!(await page.locator('#cic-ev-date').isVisible())) {
+      await page.getByRole('button', { name: /Meta Boxes/ }).first().focus();
+      await page.keyboard.press('Enter');
+    }
+    await page.fill('#cic-ev-date', day(2));
+    await page.check('input[name="cic_ev[allday]"]');
+    await publish(page);
+    await expect(page.locator('.components-notice').filter({ hasText: 'Give the event a date.' })).toHaveCount(0);
+    expect(await page.evaluate(() => wp.data.select('core/editor').getEditedPostAttribute('status'))).toBe('publish');
+    await expect.poll(async () => (await listed(request)).map((e) => e.t)).toContain(title);
+  });
+
+  test('a scheduled Event gets its dated address when it becomes Published', async ({ request }) => {
+    const title = 'Scheduled talk ' + uniq();
+    const at = new Date(Date.now() + 3600e3).toISOString().slice(0, 19).replace('T', ' ');
+    const ev = await event(request, { title, status: 'future', date_gmt: at, date: day(3), from: '12:00', to: '13:00', type: 'speakers' });
+    expect(ev.error).toBe('');
+    expect((await listed(request)).map((e) => e.t), 'not listed while scheduled').not.toContain(title);
+    // what WP-Cron does when the time comes
+    expect((await request.post('/wp-json/ci-e2e/v1/event-publish/' + ev.id)).ok()).toBeTruthy();
+    const now = await event(request, { id: ev.id });
+    expect(pathOf(now.url)).toBe('/events/guest-speakers/' + title.toLowerCase().replace(/ /g, '-') + '-' + day(3) + '/');
+    expect((await request.get(now.url)).status()).toBe(200);
+  });
+});
+
+test.describe('An Event\'s page', () => {
+  test('an Event\'s page shows its facts and free area', async ({ page }) => {
+    const errs = watchErrors(page);
+    const title = 'Portfolio clinic ' + uniq();
+    const ev = await event(page.request, workshop(title, { content: '<!-- wp:paragraph --><p>Bring a draft.</p><!-- /wp:paragraph -->' }));
+    const res = await page.goto(ev.url);
+    expect(res.status()).toBe(200);
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(page.locator('h1')).toHaveText(title);
+    await expect(page.locator('.ev-facts')).toContainText(/4\s*[–-]\s*5\s*pm/);
+    await expect(page.locator('.ev-facts')).toContainText('Art & Design Building, Room 145');
+    await expect(page.locator('.ev-free')).toContainText('Bring a draft.');
+    await expect(page.locator('.crumbs a', { hasText: 'Workshops' })).toHaveAttribute('href', /\/events\/workshops\/$/);
+    expect(errs).toEqual([]);
+  });
+
+  test('a title with markup is shown as text', async ({ page }) => {
+    const title = '<script>window.__x=1</script>Clinic ' + uniq();
+    const ev = await event(page.request, workshop(title));
+    for (const path of [pathOf(ev.url), '/events/workshops/']) {
+      await page.goto(path);
+      await expect(page.locator('#view').getByText(title).first(), path).toBeVisible();
+      expect(await page.evaluate(() => window.__x), path).toBeUndefined();
+    }
+  });
+
+  test('Events with no photo use the type\'s default image', async ({ page }) => {
+    const ev = await event(page.request, workshop('Photo-less ' + uniq()));
+    await page.goto(ev.url);
+    await expect(page.locator('.ev-photo img')).toHaveAttribute('src', /\/assets\/img\/events\/workshops\.svg$/);
+  });
+
+  test('a Past Event keeps its page and leaves the lists', async ({ request, page }) => {
+    const title = 'Last week\'s talk ' + uniq();
+    const ev = await event(request, { title, date: day(-1), from: '10:00', to: '11:00', type: 'speakers' });
+    const res = await page.goto(ev.url);
+    expect(res.status()).toBe(200);
+    await expect(page.locator('#view')).toContainText('This event has passed.');
+    expect((await listed(request)).map((e) => e.id)).not.toContain(ev.key);
+  });
+
+  test('staff preview a Draft, and a page under Fairs & Events still previews as itself', async ({ page, request }) => {
+    const title = 'Draft preview ' + uniq();
+    const ev = await event(request, workshop(title, { status: 'draft' }));
+    await login(page, 'admin');
+    const res = await page.goto('/?post_type=ci_event&p=' + ev.id + '&preview=true');
+    expect(res.status()).toBe(200);
+    await expect(page.locator('h1')).toHaveText(title);
+    // the editor's own preview link for it
+    const link = await page.evaluate(async (id) => {
+      const r = await fetch('/wp-json/wp/v2/ci_event/' + id + '?context=edit', { headers: { 'X-WP-Nonce': wpApiSettings.nonce } });
+      return (await r.json()).link;
+    }, ev.id).catch(() => '');
+    if (link) {
+      await page.goto(link + (link.includes('?') ? '&' : '?') + 'preview=true');
+      await expect(page.locator('h1')).toHaveText(title);
+    }
+    const wsp = await page.goto('/events/workshops/?preview=true');
+    expect(wsp.status()).toBe(200);
+    await expect(page.locator('#view h1').first()).toContainText('Workshops');
+  });
+});
+
+test.describe('Addresses', () => {
+  test('an untyped Event sits under Fairs & Events', async ({ page, request }) => {
+    const title = 'Open studio ' + uniq();
+    const ev = await event(request, { title, date: day(2), from: '13:00', to: '15:00' });
+    expect(pathOf(ev.url)).toMatch(/^\/events\/[a-z0-9-]+\/$/);
+    expect((await request.get(ev.url)).status()).toBe(200);
+    await page.goto('/events/');
+    await expect(page.locator('#view article.ev', { hasText: title }).first()).toBeVisible();
+    for (const p of ['workshops', 'guest-speakers', 'exhibitions', 'portfolio-reviews', 'field-trips']) {
+      await page.goto('/events/' + p + '/');
+      await expect(page.locator('#view article.ev').first(), p).toBeVisible().catch(() => {}); // the list has drawn (or is empty)
+      await expect(page.locator('#view', { hasText: title }), p).toHaveCount(0);
+    }
+  });
+
+  test('the type page lists its Events and links to their pages', async ({ page, request }) => {
+    const title = 'Interview practice ' + uniq();
+    const ev = await event(request, workshop(title));
+    await page.goto('/events/workshops/');
+    const row = page.locator('#view article.ev', { hasText: title }).first();
+    await expect(row).toBeVisible();
+    const details = row.locator('a', { hasText: 'Details' });
+    await expect(details).toHaveAttribute('href', ev.url);
+    // the Details link opens the Event's own page, in the same tab
+    const pages = page.context().pages().length;
+    await Promise.all([page.waitForURL(ev.url), details.click()]);
+    expect(page.context().pages().length).toBe(pages);
+    await expect(page.locator('h1')).toHaveText(title);
+  });
+
+  test('a Draft is not public', async ({ request }) => {
+    const title = 'Not yet ' + uniq();
+    const draft = await event(request, workshop(title, { status: 'draft' }));
+    if (draft.slug) expect((await request.get('/?ci_event=' + draft.slug)).status()).toBe(404);
+    expect((await request.get('/?post_type=ci_event&p=' + draft.id)).status()).toBe(404);
+    expect((await listed(request)).map((e) => e.id)).not.toContain(draft.key);
+    // an Event put back to Draft loses its public address too
+    const pub = await event(request, workshop('Pulled ' + uniq()));
+    expect((await request.get(pub.url)).status()).toBe(200);
+    await event(request, { id: pub.id, status: 'draft' });
+    expect((await request.get('/?ci_event=' + pub.slug)).status()).toBe(404);
+    expect((await request.get(pub.url, { maxRedirects: 0 })).status()).toBe(404);
+    expect((await listed(request)).map((e) => e.id)).not.toContain(pub.key);
+  });
+
+  test('two Events with the same title on the same day', async ({ request }) => {
+    const title = 'Twin session ' + uniq();
+    const a = await event(request, workshop(title));
+    const b = await event(request, workshop(title, { from: '18:00', to: '19:00' }));
+    expect(b.slug).toBe(a.slug + '-2');
+    expect((await request.get(a.url)).status()).toBe(200);
+    expect((await request.get(b.url)).status()).toBe(200);
+  });
+
+  test('a retitled Event\'s old address redirects', async ({ request }) => {
+    const ev = await event(request, workshop('Before ' + uniq()));
+    const moved = await event(request, { id: ev.id, title: 'After ' + uniq() });
+    expect(moved.url).not.toBe(ev.url);
+    expect(await head(request, ev.url)).toEqual({ status: 301, to: moved.url });
+    expect((await request.get(moved.url)).status()).toBe(200);
+  });
+
+  test('a retyped Event\'s old address redirects', async ({ request }) => {
+    const ev = await event(request, workshop('Changing rooms ' + uniq()));
+    expect(pathOf(ev.url)).toBe('/events/workshops/' + ev.slug + '/');
+    const moved = await event(request, { id: ev.id, type: 'speakers' });
+    expect(moved.slug).toBe(ev.slug);
+    expect(pathOf(moved.url)).toBe('/events/guest-speakers/' + ev.slug + '/');
+    expect(await head(request, '/events/workshops/' + ev.slug + '/')).toEqual({ status: 301, to: moved.url });
+  });
+
+  test('a real page wins over an Event address', async ({ page }) => {
+    const res = await page.goto('/events/workshops/');
+    expect(res.status()).toBe(200);
+    await expect(page.locator('#view h1').first()).toContainText('Workshops');
+  });
+
+  test('a Portfolio Reviews Event lives under Portfolio Reviews, and a Review Event\'s page still loads', async ({ page, request }) => {
+    await request.post('/wp-json/ci-e2e/v1/rev-seed');
+    const title = 'Portfolio drop-in ' + uniq();
+    const ev = await event(request, { title, date: day(4), from: '15:00', to: '17:00', type: 'reviews' });
+    expect(pathOf(ev.url)).toBe('/events/portfolio-reviews/' + ev.slug + '/');
+    let res = await page.goto(ev.url);
+    expect(res.status()).toBe(200);
+    await expect(page.locator('h1')).toHaveText(title);
+    await page.goto('/events/portfolio-reviews/');
+    const rev = await page.locator('#view a[href*="/events/portfolio-reviews/20"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')).find((h) => /portfolio-review-night/.test(h)));
+    expect(rev).toBeTruthy();
+    res = await page.goto(rev);
+    expect(res.status()).toBe(200);
+    await expect(page.locator('h1')).toContainText('Portfolio Review Night');
+  });
+});
+
+test.describe('The lists', () => {
+  test('the Portfolio Reviews page shows Review Events and Portfolio Reviews Events', async ({ page, request }) => {
+    await request.post('/wp-json/ci-e2e/v1/rev-seed');
+    const title = 'Review prep ' + uniq();
+    const ev = await event(request, { title, date: day(5), from: '15:00', to: '16:00', type: 'reviews' });
+    await page.goto('/events/portfolio-reviews/');
+    const list = page.locator('#view .ev-list').first();
+    const night = list.locator('article.ev', { hasText: 'Portfolio Review Night' }).first();
+    const plain = list.locator('article.ev', { hasText: title }).first();
+    await expect(night).toBeVisible();
+    await expect(plain).toBeVisible();
+    await expect(night.locator('a[href*="/events/portfolio-reviews/20"]')).toHaveCount(1);
+    await expect(plain.locator('a', { hasText: 'Details' })).toHaveAttribute('href', ev.url);
+  });
+
+  test('an exhibition that is on shows "On now"', async ({ browser, baseURL, request }) => {
+    const title = 'Senior show ' + uniq();
+    await event(request, { title, date: day(-3), end_date: day(10), allday: '1', type: 'exhibitions', loc: 'Krannert Art Museum' });
+    const u = await as(browser, baseURL, 'student'); // signed in, so a sign-up button would show if there were one
+    try {
+      await u.page.goto('/events/exhibitions/');
+      const row = u.page.locator('#view article.ev', { hasText: title }).first();
+      await expect(row).toBeVisible();
+      await expect(row).toContainText(/On now, until/i);
+      await expect(row.locator('[data-action=ev-signup]')).toHaveCount(0);
+    } finally {
+      await u.ctx.close();
+    }
+  });
+
+  test('sign-up from the list respects the Event\'s limit', async ({ browser, baseURL, request }) => {
+    const title = 'One seat ' + uniq();
+    await event(request, workshop(title, { cap: 1 }));
+    const signUp = async (who, want) => {
+      const u = await as(browser, baseURL, who);
+      try {
+        await u.page.goto('/events/workshops/');
+        const btn = u.page.locator('#view article.ev', { hasText: title }).first().locator('[data-action=ev-signup]');
+        await expect(btn).toHaveText('Sign up');
+        await btn.click();
+        await expect(btn).toHaveText(want);
+      } finally {
+        await u.ctx.close();
+      }
+    };
+    await signUp('student', '✓ Signed up');
+    await signUp('student2', '✓ On the waitlist');
+  });
+
+  test('a student signs up from the list for a Portfolio Reviews Event', async ({ browser, baseURL, request }) => {
+    const title = 'Review drop-in ' + uniq();
+    await event(request, { title, date: day(6), from: '15:00', to: '16:00', type: 'reviews', signup: '1' });
+    const u = await as(browser, baseURL, 'student');
+    try {
+      await u.page.goto('/events/portfolio-reviews/');
+      const btn = u.page.locator('#view article.ev', { hasText: title }).first().locator('[data-action=ev-signup]');
+      await expect(btn).toHaveText('Sign up');
+      await btn.click();
+      await expect(btn).toHaveText('✓ Signed up');
+    } finally {
+      await u.ctx.close();
+    }
+  });
+});
+
+test.describe('Staff', () => {
+  test('the calendar settings screen is gone', async ({ page }) => {
+    await login(page, 'admin');
+    await page.goto('/wp-admin/admin.php?page=cic-events');
+    const tabs = page.locator('.nav-tab-wrapper a.nav-tab');
+    await expect(tabs.filter({ hasText: 'All events' })).toHaveCount(1);
+    await expect(tabs.filter({ hasText: 'Calendar and event pages' })).toHaveCount(0);
+    await page.goto('/wp-admin/admin.php?page=cic-events&tab=calendar');
+    await expect(page.locator('.nav-tab-wrapper a.nav-tab-active')).toHaveText('All events');
+  });
+
+  test('All events: the filters, the Trash link, and Restore bringing the page back', async ({ page, request }) => {
+    const tag = uniq();
+    const up = await event(request, workshop('Upcoming ' + tag));
+    const talk = await event(request, { title: 'Talk ' + tag, date: day(2), from: '12:00', to: '13:00', type: 'speakers' });
+    const past = await event(request, workshop('Past ' + tag, { date: day(-2) }));
+    const draft = await event(request, workshop('Draft ' + tag, { status: 'draft' }));
+    await login(page, 'admin');
+    const rows = () => page.locator('table.widefat tbody tr').filter({ hasText: tag });
+    const titles = async () => (await rows().locator('td:nth-child(2) strong').allInnerTexts()).sort();
+    await page.goto('/wp-admin/admin.php?page=cic-events&tab=events');
+    expect(await titles()).toEqual(['Talk ' + tag, 'Upcoming ' + tag]);
+    await page.locator('.subsubsub a', { hasText: 'Past' }).click();
+    expect(await titles()).toEqual(['Past ' + tag]);
+    await page.locator('.subsubsub a', { hasText: 'Drafts' }).click();
+    expect(await titles()).toEqual(['Draft ' + tag]);
+    await expect(rows().first()).toContainText('Draft');
+    await page.locator('.subsubsub a', { hasText: /^All$/ }).click();
+    expect(await titles()).toEqual(['Draft ' + tag, 'Past ' + tag, 'Talk ' + tag, 'Upcoming ' + tag]);
+    await page.selectOption('#cic-ev-filter-type', 'speakers');
+    await page.getByRole('button', { name: 'Filter' }).click();
+    expect(await titles()).toEqual(['Talk ' + tag]);
+    await expect(page.locator('.subsubsub a.current')).toHaveText('All');
+
+    // trash the upcoming one from its editor: its page goes, a Trash link appears, and Restore brings both back
+    expect(draft.id && past.id && talk.id).toBeTruthy();
+    await page.goto('/wp-admin/post.php?post=' + up.id + '&action=edit');
+    await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/editor') && wp.data.select('core/editor').getCurrentPostId());
+    await page.evaluate(() => { const p = wp.data.dispatch('core/preferences'); p && p.set('core/edit-post', 'welcomeGuide', false); });
+    await page.getByRole('button', { name: 'Move to trash' }).first().click();
+    // newer editors ask first
+    const confirm = page.getByRole('dialog').getByRole('button', { name: /^(Move to trash|Trash)$/ });
+    await Promise.race([page.waitForURL(/page=cic-events/), confirm.waitFor().then(() => confirm.click()).catch(() => {})]);
+    await page.waitForURL(/page=cic-events/);
+    expect((await request.get(up.url)).status()).toBe(404);
+    await page.goto('/wp-admin/admin.php?page=cic-events&tab=events');
+    const trash = page.locator('.subsubsub a', { hasText: /^Trash \(\d+\)$/ });
+    await expect(trash).toBeVisible();
+    await trash.click();
+    const trow = page.locator('#the-list tr', { hasText: 'Upcoming ' + tag });
+    await expect(trow).toBeVisible();
+    await trow.hover();
+    await trow.locator('a', { hasText: 'Restore' }).click();
+    await expect(page.locator('#message, .notice').filter({ hasText: /restored from the Trash/ })).toBeVisible();
+    expect((await request.get(up.url)).status()).toBe(200);
+    await page.goto('/wp-admin/admin.php?page=cic-events&tab=events');
+    expect(await titles()).toEqual(['Talk ' + tag, 'Upcoming ' + tag]);
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+});

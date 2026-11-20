@@ -120,20 +120,6 @@ test('advising requests can be filtered and searched', async ({ page, request })
   await expect(page.locator('text=No requests match.')).toBeVisible();
 });
 
-test('the upcoming events list can be narrowed without losing anything on save', async ({ page }) => {
-  await login(page, 'admin');
-  await page.goto('/wp-admin/admin.php?page=cic-events&tab=calendar');
-  const all = await page.locator('.cic-ev-row').count();
-  expect(all).toBeGreaterThan(2);
-  await page.fill('#cic-ev-q', 'career fair');
-  await expect(page.locator('.cic-ev-row:not([hidden])')).toHaveCount(1);
-  await page.fill('#cic-ev-q', '');
-  await page.check('#cic-ev-c');
-  expect(await page.locator('.cic-ev-row:not([hidden])').count()).toBeLessThan(all);
-  // hidden rows are still in the form
-  expect(await page.locator('.cic-ev-row[hidden] select').count()).toBeGreaterThan(0);
-});
-
 test('Expertise Areas are edited in Settings, and the page reports once', async ({ page, request }) => {
   await login(page, 'admin');
   await page.goto('/wp-admin/admin.php?page=cic-settings&tab=review-areas');

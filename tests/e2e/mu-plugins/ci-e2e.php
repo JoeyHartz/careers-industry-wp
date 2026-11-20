@@ -636,6 +636,7 @@ add_action(
 						'title'   => 'post_title',
 						'content' => 'post_content',
 						'status'  => 'post_status',
+						'date_gmt' => 'post_date_gmt', // with status future: a scheduled Event
 					] as $k => $col ) {
 						if ( array_key_exists( $k, $body ) ) {
 							$fields[ $col ] = (string) $body[ $k ];
@@ -689,6 +690,23 @@ add_action(
 							'error' => is_wp_error( $res ) ? $res->get_error_message() : '',
 						]
 					);
+				},
+			]
+		);
+		// Publish a scheduled Event now, as WP-Cron does when its time comes.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/event-publish/(?P<id>\d+)',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id = (int) $r['id'];
+					if ( 'ci_event' !== get_post_type( $id ) ) {
+						return new WP_Error( 'ci_e2e', 'No such Event.', [ 'status' => 404 ] );
+					}
+					wp_publish_post( $id );
+					return new WP_REST_Response( [ 'status' => get_post_status( $id ) ] );
 				},
 			]
 		);
@@ -3015,7 +3033,6 @@ add_action(
 						],
 						[ 'id' => $r['id'] ]
 					); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-					update_option( 'ci_e2e_rev_nosync', $r['start'] ? 0 : 1 ); // while the time is faked, the calendar sync must not put it back (it now applies a changed time by itself)
 					return new WP_REST_Response(
 						[
 							'updated' => (int) $n,
@@ -3059,57 +3076,7 @@ add_action(
 				},
 			]
 		);
-		// The calendar moves Portfolio Review Night by 30 minutes (on) or puts it back (off); the next feed read shows it.
-		register_rest_route(
-			'ci-e2e/v1',
-			'/shift-review',
-			[
-				'methods'             => 'POST',
-				'permission_callback' => $open,
-				'callback'            => function ( WP_REST_Request $r ) {
-					update_option( 'ci_e2e_shift_review', $r['on'] ? 1 : 0 );
-					update_option( 'ci_e2e_shift_days', (int) $r['days'] );
-					update_option( 'ci_e2e_end_extra', (int) $r['end'] );
-					return new WP_REST_Response(
-						[
-							'on'   => (bool) $r['on'],
-							'days' => (int) $r['days'],
-						]
-					);
-				},
-			]
-		);
-		// Seed a generic event sign-up for a student (as the old "Sign up" button made) and re-arm the one-time cleanup.
-		register_rest_route(
-			'ci-e2e/v1',
-			'/signup-seed',
-			[
-				'methods'             => 'POST',
-				'permission_callback' => $open,
-				'callback'            => function ( WP_REST_Request $r ) {
-					global $wpdb;
-					$u   = get_user_by( 'login', (string) $r['login'] );
-					$now = current_time( 'mysql' );
-					$wpdb->insert(
-						cic_acct_tables()['signups'],
-						[
-							'event_key'   => (string) $r['key'],
-							'event_ts'    => (int) $r['ts'],
-							'event_title' => (string) $r['title'],
-							'event_when'  => 'Soon',
-							'event_loc'   => 'Room',
-							'user_id'     => (int) $u->ID,
-							'status'      => 'confirmed',
-							'created'     => $now,
-							'updated'     => $now,
-						]
-					); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-					delete_option( 'cic_rev_signup_cleanup_v' );
-					return new WP_REST_Response( [ 'ok' => true ] );
-				},
-			]
-		);
-		// Run a background task now (the mail queue, the feed refresh) instead of waiting for WP-Cron.
+		// Run a background task now (the mail queue, the job feed refresh) instead of waiting for WP-Cron.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/cron/(?P<hook>[a-z_]+)',

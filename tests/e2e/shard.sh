@@ -4,8 +4,8 @@
 # Expo's pages and site specs, 25 and 27: about 90, the Expo Program spec, 28: about 100, and the Expo Return Invitations
 # spec, 31: about 80, with the others at about 160), and shard 2 about 410 with the Expo Attendees spec (about 120 seconds
 # alone) and the Expo after spec (30: about 130); shard 3 is every other spec, so a new spec is always run: the Portfolio
-# reviews spec (about 160 seconds alone), Meetings, the Expo registrations spec (24) and the Expo day spec (29: about
-# 100), about 330 in all. The timings of 28 to 31 are estimates from their size.
+# reviews spec (about 160 seconds alone), Meetings, the Expo registrations spec (24), the Expo day spec (29: about
+# 100) and the Events spec (33: about 90), about 420 in all. The timings of 28 to 31 are estimates from their size.
 # Usage: bash tests/e2e/shard.sh 1|2|3
 set -euo pipefail
 cd "$(dirname "$0")/specs"

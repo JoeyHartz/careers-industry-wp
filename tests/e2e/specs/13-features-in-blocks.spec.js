@@ -17,7 +17,10 @@ async function makePage(page, h, parts) {
   return r.json();
 }
 
-test('features fill their places among blocks and work', async ({ page, browser, baseURL }) => {
+test('features fill their places among blocks and work', async ({ page, browser, baseURL, request }) => {
+  // an upcoming Event for the events section to list (a new site has none)
+  const date = new Date(Date.now() + 3 * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+  expect((await request.post('/wp-json/ci-e2e/v1/event', { data: { title: 'Portfolio workshop ' + Date.now(), date, from: '16:00', to: '17:00', type: 'workshops' } })).ok()).toBeTruthy();
   const h = await admin(page);
   const pg = await makePage(page, h, [para('Intro text in a paragraph block.'), sec('jobs.board'), para('Between two sections.'), sec('events.season', { h: true }), sec('credit.faq'), sec('advising.times'), sec('advising.form'), sec('contact.form')]);
   const errs = [];
