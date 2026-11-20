@@ -31,12 +31,16 @@ _Avoid_: alumni card, alumni entry
 ## Events
 
 **Event**:
-One dated occurrence that staff create and maintain on the site, which is the only place its details are kept. A repeat of it on another date is a separate Event. Each Event has its own page. The Expo and its Review Event are not Events.
-_Avoid_: series, listing
+One occurrence, with a start and an end that may be on different days, that staff create and maintain on the site, which is the only place its details are kept. A repeat of it on another date is a separate Event. Each Event has its own page. The Expo and its Review Event are not Events.
+_Avoid_: series (that is several linked Events), listing
 
 **Event Type**:
 Workshops, Guest Speakers, Exhibitions, Portfolio Reviews or Field Trips: the page an Event's own page sits under. An Event may have none, and then its page sits directly under Fairs & Events.
 _Avoid_: category, Webtools category, kind
+
+**Series**:
+Events that staff made by duplicating one another and that stay linked, so the lists show them as one entry with several dates. Staff can unlink one. Each Event in it still has its own page and its own sign-ups.
+_Avoid_: recurring event, repeat, group
 
 **Draft**:
 An Event only staff can see.
@@ -51,7 +55,7 @@ A Published Event that staff have called off. Its page stays and says so, and th
 _Avoid_: deleted, removed
 
 **Past**:
-A Published Event whose date has gone by. Its page stays public; it leaves the lists and takes no more sign-ups.
+A Published Event whose end has gone by. Its page stays public; it leaves the lists and takes no more sign-ups.
 _Avoid_: archived, expired
 
 **Site calendar**:
