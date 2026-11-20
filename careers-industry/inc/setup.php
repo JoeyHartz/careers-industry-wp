@@ -301,17 +301,12 @@ add_action(
  * home page. Left to an SEO plugin when one is active, so there's never two.
  */
 function ci_meta_description() {
+	// a page's Search snippet (inc/snippet.php), set in the editor's Search snippet panel; never its intro or excerpt (1.46.0)
 	$snip = is_singular() ? trim( (string) get_post_meta( get_queried_object_id(), '_ci_snippet', true ) ) : '';
 	if ( $snip !== '' ) {
-		$d = $snip; // set in the editor's Search snippet panel
-	} elseif ( is_singular() && ! is_front_page() && has_excerpt() ) {
-		$d = ci_plain( get_the_excerpt() );
-	} elseif ( is_front_page() ) {
-		// the home page's excerpt is often just its eyebrow line; a short one makes a poor search snippet
-		$d = has_excerpt( get_queried_object_id() ) ? ci_plain( get_the_excerpt( get_queried_object_id() ) ) : '';
-		if ( mb_strlen( $d ) < 70 ) {
-			$d = '';
-		}
+		$d = $snip;
+	} elseif ( is_singular( 'post' ) && has_excerpt() ) {
+		$d = ci_plain( get_the_excerpt() ); // news posts keep their excerpt
 	} else {
 		$d = get_bloginfo( 'description' );
 	}

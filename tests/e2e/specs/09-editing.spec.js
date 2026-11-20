@@ -89,23 +89,94 @@ test('wording shared between pages is edited on its owner page and shows on the 
   }
 });
 
-test('the page intro is its search snippet, unless a snippet is set', async ({ page }) => {
+// The Search snippet (1.46.0) is the only text search results and link previews show: the intro and the excerpt never
+// stand in for it. Publishing a page needs one. The e2e site turns that check on only for requests that ask for it
+// (header X-CI-Snippet-Check), so the other specs can make pages without one.
+const CHECK = { 'X-CI-Snippet-Check': '1' };
+const desc = async (page, url) => { await page.goto(url); return page.locator('meta[name=description]').getAttribute('content'); };
+
+test('search results show the page’s Search snippet, never its intro or excerpt', async ({ page }) => {
   const h = await admin(page);
   const id = await pageId(page.request, 'contact');
   const intro = 'Write to Industry Relations about anything, intro check ' + Date.now() + '.';
   const old = await setWording(page, h, id, 'contact.head', { 'Contact|Intro': intro });
   try {
-    const p = await (await page.request.get('/wp-json/wp/v2/pages/' + id + '?context=edit', { headers: h })).json();
-    expect(p.excerpt.raw).toBe(intro);
-    await page.goto('/contact/');
-    expect(await page.locator('meta[name=description]').getAttribute('content')).toBe(intro);
-    // a search snippet wins
+    await page.request.post('/wp-json/wp/v2/pages/' + id, { headers: h, data: { meta: { _ci_snippet: '' } } });
+    expect(await desc(page, '/contact/')).not.toBe(intro); // no snippet: the site's description, not the intro
     const r = await page.request.post('/wp-json/wp/v2/pages/' + id, { headers: h, data: { meta: { _ci_snippet: 'A snippet just for search results.' } } });
     expect(r.status()).toBe(200);
-    await page.goto('/contact/');
-    expect(await page.locator('meta[name=description]').getAttribute('content')).toBe('A snippet just for search results.');
+    expect(await desc(page, '/contact/')).toBe('A snippet just for search results.');
   } finally {
     await restore(page, h, id, old, { meta: { _ci_snippet: '' } });
+  }
+});
+
+test('a page can’t be published, or stay published, without a Search snippet; a draft can be saved', async ({ page }) => {
+  const h = { ...(await admin(page)), ...CHECK };
+  const made = [];
+  try {
+    const bare = await page.request.post('/wp-json/wp/v2/pages', { headers: h, data: { title: 'No snippet ' + Date.now(), status: 'publish', excerpt: 'An excerpt is not enough' } });
+    expect(bare.status()).toBe(400);
+    expect((await bare.json()).code).toBe('ci_snippet_required');
+    const draft = await page.request.post('/wp-json/wp/v2/pages', { headers: h, data: { title: 'Draft ' + Date.now(), status: 'draft' } });
+    expect(draft.status()).toBe(201);
+    made.push((await draft.json()).id);
+    const pub = await page.request.post('/wp-json/wp/v2/pages/' + made[0], { headers: h, data: { status: 'publish' } });
+    expect(pub.status()).toBe(400); // publishing the draft needs one too
+    const ok = await page.request.post('/wp-json/wp/v2/pages/' + made[0], { headers: h, data: { status: 'publish', meta: { _ci_snippet: '  ' } } });
+    expect(ok.status()).toBe(400); // spaces aren't a snippet
+    const good = await page.request.post('/wp-json/wp/v2/pages/' + made[0], { headers: h, data: { status: 'publish', meta: { _ci_snippet: 'What this page is for.' } } });
+    expect(good.status()).toBe(200);
+    const clear = await page.request.post('/wp-json/wp/v2/pages/' + made[0], { headers: h, data: { meta: { _ci_snippet: '' } } });
+    expect(clear.status()).toBe(400); // a published page keeps its snippet
+    const title = await page.request.post('/wp-json/wp/v2/pages/' + made[0], { headers: h, data: { title: 'Renamed ' + Date.now() } });
+    expect(title.status()).toBe(200); // other edits are fine while it has one
+  } finally {
+    for (const id of made) await page.request.delete('/wp-json/wp/v2/pages/' + id + '?force=true', { headers: h });
+  }
+});
+
+test('once, on upgrade, each page’s excerpt becomes its Search snippet when it has none; the Pages list shows which lack one', async ({ page }) => {
+  const h = await admin(page);
+  const mk = async (data) => (await (await page.request.post('/wp-json/wp/v2/pages', { headers: h, data: { status: 'publish', ...data } })).json()).id;
+  const withEx = await mk({ title: 'Has excerpt ' + Date.now(), excerpt: 'The old excerpt, kept for search.' });
+  const kept = await mk({ title: 'Has both ' + Date.now(), excerpt: 'Not this one', meta: { _ci_snippet: 'Its own snippet stays.' } });
+  const none = await mk({ title: 'Has neither ' + Date.now() });
+  try {
+    expect((await page.request.post('/wp-json/ci-e2e/v1/snippet-migrate')).ok()).toBeTruthy();
+    const meta = async (id) => (await (await page.request.get('/wp-json/wp/v2/pages/' + id + '?context=edit', { headers: h })).json()).meta._ci_snippet;
+    expect(await meta(withEx)).toBe('The old excerpt, kept for search.');
+    expect(await meta(kept)).toBe('Its own snippet stays.');
+    expect(await meta(none)).toBe('');
+    // run again: nothing changes (it runs once; a snippet cleared since stays cleared)
+    await page.request.post('/wp-json/wp/v2/pages/' + withEx, { headers: h, data: { meta: { _ci_snippet: '' } } });
+    await page.request.post('/wp-json/ci-e2e/v1/snippet-migrate?again=1');
+    expect(await meta(withEx)).toBe('');
+    await page.goto('/wp-admin/edit.php?post_type=page&orderby=date&order=desc');
+    await expect(page.locator('#post-' + none + ' .column-ci_snippet')).toContainText('Missing');
+    await expect(page.locator('#post-' + kept + ' .column-ci_snippet')).toContainText('Its own snippet stays.');
+  } finally {
+    for (const id of [withEx, kept, none]) await page.request.delete('/wp-json/wp/v2/pages/' + id + '?force=true', { headers: h });
+  }
+});
+
+test('the editor shows the Search snippet on every page, never the Excerpt, and says a page needs one', async ({ page }) => {
+  const h = await admin(page);
+  const id = (await (await page.request.post('/wp-json/wp/v2/pages', { headers: h, data: { title: 'Blocks only ' + Date.now(), status: 'draft', content: '<!-- wp:paragraph --><p>Just blocks.</p><!-- /wp:paragraph -->' } })).json()).id;
+  try {
+    await page.goto('/wp-admin/post.php?post=' + id + '&action=edit');
+    await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/editor').getCurrentPostId());
+    // no welcome guide, and the settings sidebar open on the Page tab (never a "Close" button: it can be the sidebar's
+    // own, and a closed sidebar is remembered for the later specs' editors)
+    await page.evaluate(() => { const p = wp.data.dispatch('core/preferences'); p && p.set('core/edit-post', 'welcomeGuide', false); });
+    await page.evaluate(() => wp.data.dispatch('core/edit-post').openGeneralSidebar('edit-post/document'));
+    const panel = page.getByRole('button', { name: 'Search snippet' });
+    if ((await panel.getAttribute('aria-expanded')) !== 'true') await panel.click();
+    await expect(page.getByText('Shown in search results and link previews')).toBeVisible();
+    await expect(page.getByText('A page needs a search snippet to be published.')).toBeVisible();
+    expect(await page.evaluate(() => wp.data.select('core/editor').isEditorPanelRemoved('post-excerpt'))).toBe(true);
+  } finally {
+    await page.request.delete('/wp-json/wp/v2/pages/' + id + '?force=true', { headers: h });
   }
 });
 
