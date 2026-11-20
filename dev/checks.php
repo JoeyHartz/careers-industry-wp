@@ -82,11 +82,6 @@ $tz = new DateTimeZone( 'America/Chicago' );
 $occ = cic_ics_expand( cic_ics_parse( $ics ), ( new DateTime( '2026-11-01', $tz ) )->getTimestamp(), ( new DateTime( '2026-12-31', $tz ) )->getTimestamp() );
 check( 'weekly event expands to 4 occurrences', count( $occ ) === 4 );
 
-/* Event photos from feeds and pages: plain https links only. */
-lift( "$core/events.php", 'cic_ev_img_ok' );
-check( 'event image: https ok', cic_ev_img_ok( 'https://calendars.illinois.edu/a.jpg' ) );
-foreach ( [ 'http://x.test/a.jpg', 'javascript:alert(1)', 'data:image/png;base64,AA', '//x.test/a.jpg', 'https://x.test/a b.jpg', 'https://x.test/"onerror=' ] as $u ) check( 'event image refused: ' . $u, ! cic_ev_img_ok( $u ) );
-
 /* Inquiries and partner organizations: every capability is an Administrator's. */
 lift( "$core/helpers.php", 'cic_admin_only_caps' );
 $caps = cic_admin_only_caps( 'do_not_allow' );
@@ -159,8 +154,8 @@ check( 'uninstall wipe: every role', $rm[1] && ! array_diff( $rm[1], $list( 'CIC
 check( 'uninstall wipe: removes a files folder only with this site\'s mark, never a link', strpos( $wipe, "is_file( \$d . '/.cic-private' )" ) !== false && strpos( $wipe, '! is_link( $d )' ) !== false && strpos( (string) file_get_contents( "$core/accounts/files.php" ), "'/.cic-private'" ) !== false );
 check( 'uninstall wipe: option patterns are the plugin\'s own prefixes', strpos( $wipe, "'\\_transient\\_%cic" ) === false && strpos( $wipe, "'cic\\_%'" ) !== false );
 
-/* Portfolio reviews: identity, occurrences, sync */
-foreach ( [ 'cic_rev_id', 'cic_rev_occurrences', 'cic_rev_match', 'cic_rev_slug' ] as $fn ) lift( "$core/reviews/events.php", $fn );
+/* Portfolio reviews: identity, occurrences, addresses */
+foreach ( [ 'cic_rev_id', 'cic_rev_occurrences', 'cic_rev_slug' ] as $fn ) lift( "$core/reviews/events.php", $fn );
 foreach ( [ 'cic_ics_tzmap', 'cic_ics_tz', 'cic_ics_dt', 'cic_ics_wd', 'cic_ics_rrule_starts' ] as $fn ) lift( "$core/ics.php", $fn );
 $tz = new DateTimeZone( 'America/Chicago' );
 $t0 = ( new DateTimeImmutable( '2030-03-12 17:00', $tz ) )->getTimestamp();
@@ -177,36 +172,11 @@ check( 'occurrences: series shared', count( array_unique( array_column( $occ, 's
 check( 'occurrences: a moved instance replaces the generated one', count( cic_rev_occurrences( array_merge( $evs, [ [ 'uid' => 'r1@x', 'title' => 'Review Night', 'location' => 'Room 120', 'desc' => '', 'url' => '', 'start' => $t0 + 7 * 86400 + 3600, 'end' => $t0 + 7 * 86400 + 7200, 'allday' => false, 'cats' => 'Meeting', 'rrule' => '', 'rid' => $t0 + 7 * 86400 ] ] ), fn( $e ) => $e['cats'] === 'Meeting', $t0 - 3600, $t0 + 60 * 86400, $tz ) ) === 3 );
 check( 'occurrences: allday is carried', $occ[0]['allday'] === false && cic_rev_occurrences( [ array_merge( $evs[1], [ 'allday' => true ] ) ], fn( $e ) => true, $t0 - 3600, $t0 + 86400, $tz )[0]['allday'] === true );
 check( 'occurrences: single event has no series', cic_rev_occurrences( [ $evs[1] ], fn( $e ) => true, $t0 - 3600, $t0 + 86400, $tz )[0]['series'] === '' );
-if ( ! function_exists( 'cic_ev_opts' ) ) { function cic_ev_opts() { return [ 'calendar' => '8214', 'cache' => 30, 'tz' => 'America/Chicago', 'group' => 0 ]; } }
-foreach ( [ 'cic_ev_tz', 'cic_ev_parse_dt', 'cic_ev_unescape', 'cic_ev_parse_ics' ] as $fn ) lift( "$core/events.php", $fn );
-$feed = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:ex1@x\r\nSUMMARY:Review Night\r\nCATEGORIES:Meeting\r\nDTSTART;TZID=America/Chicago:20300312T170000\r\nDTEND;TZID=America/Chicago:20300312T190000\r\nRRULE:FREQ=WEEKLY;COUNT=6\r\n"
-	. "EXDATE;TZID=America/Chicago:20300319T170000,20300326T170000\r\nEXDATE:20300402T220000Z\r\nEXDATE;VALUE=DATE:20300409\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
-$parsed = cic_ev_parse_ics( $feed );
-check( 'EXDATE: lines, comma lists, TZID and UTC values are read', count( $parsed ) === 1 && count( $parsed[0]['exdates'] ) === 3 && in_array( $t0 + 7 * 86400, $parsed[0]['exdates'], true ) && in_array( $t0 + 21 * 86400, $parsed[0]['exdates'], true ) );
-check( 'EXDATE: a date-only value skips that whole day', $parsed[0]['exdays'] === [ '2030-04-09' ] );
-$exocc = cic_rev_occurrences( $parsed, fn( $e ) => true, $t0 - 3600, $t0 + 60 * 86400, $tz );
-check( 'EXDATE: skipped dates are not Review Events (6 weekly, 4 skipped, 2 left)', count( $exocc ) === 2 && $exocc[0]['start'] === $t0 && $exocc[1]['start'] === $t0 + 35 * 86400 );
-check( 'match: new occurrence inserted', count( cic_rev_match( [], $occ, true, $t0 - 3600 )['insert'] ) === 3 );
-$rows = [ [ 'id' => $occ[0]['id'], 'uid' => 'r1@x', 'start_ts' => $occ[0]['start'], 'end_ts' => $occ[0]['end'], 'status' => 'active' ] ];
-$o2 = $occ; $o2[0]['start'] += 1800;
-check( 'match: same day, new time → moved', isset( cic_rev_match( $rows, $o2, true, $t0 - 3600 )['moved'][ $occ[0]['id'] ] ) );
-$o3 = $occ; $o3[0]['title'] = 'Renamed';
-check( 'match: title change → update, not moved', isset( cic_rev_match( $rows, $o3, true, $t0 - 3600 )['update'][ $occ[0]['id'] ] ) && ! cic_rev_match( $rows, $o3, true, $t0 - 3600 )['moved'] );
-$mc = cic_rev_match( [ [ 'status' => 'cancelled' ] + $rows[0] ], $o2, true, $t0 - 3600 );
-check( 'match: a cancelled event whose time changed is not moved', ! $mc['moved'] && isset( $mc['update'][ $occ[0]['id'] ] ) );
-check( 'match: gone from a good feed → missing', cic_rev_match( $rows, [], true, $t0 - 3600 )['missing'] === [ $occ[0]['id'] ] );
-check( 'match: empty feed marks nothing missing', cic_rev_match( $rows, [], false, $t0 - 3600 )['missing'] === [] );
-check( 'match: a past event is never missing', cic_rev_match( $rows, [], true, $t0 + 86400 )['missing'] === [] );
-check( 'match: a cancelled event is never missing', cic_rev_match( [ [ 'status' => 'cancelled' ] + $rows[0] ], [], true, $t0 - 3600 )['missing'] === [] );
-$single = [ [ 'id' => cic_rev_id( 's@x', $t0, $tz ), 'uid' => 's@x', 'start_ts' => $t0, 'end_ts' => $t0 + 3600, 'status' => 'active' ] ];
-$moved  = [ [ 'id' => cic_rev_id( 's@x', $t0 + 2 * 86400, $tz ), 'uid' => 's@x', 'start' => $t0 + 2 * 86400, 'end' => $t0 + 2 * 86400 + 3600, 'title' => 'x', 'loc' => '', 'desc' => '', 'url' => '', 'series' => '' ] ];
-$m = cic_rev_match( $single, $moved, true, $t0 - 3600 );
-check( 'match: single event moved to another date → moved under old id', isset( $m['moved'][ $single[0]['id'] ] ) && ! $m['insert'] && ! $m['missing'] );
+lift( "$core/events.php", 'cic_ev_tz' );
 check( 'slug: date + title', cic_rev_slug( 'Portfolio Review Night!', $t0, $tz, [] ) === wp_date( 'Y-m-d', $t0, $tz ) . '-portfolio-review-night' );
 check( 'slug: taken gets -2', substr( cic_rev_slug( 'Portfolio Review Night', $t0, $tz, [ wp_date( 'Y-m-d', $t0, $tz ) . '-portfolio-review-night' ] ), -2 ) === '-2' );
 $rev_schema = (string) file_get_contents( "$core/reviews/schema.php" );
 check( 'reviews: all five tables are defined', preg_match_all( "/'(events|reviewers|sessions|waitlist|answers)'\s*=>\s*\\\$wpdb->prefix \. 'cic_rev_/", $rev_schema ) === 5 );
-check( 'reviews: sync runs on a good fetch and hourly', strpos( (string) file_get_contents( "$core/reviews/events.php" ), "'update_option_cic_ev_stale'" ) !== false && strpos( (string) file_get_contents( "$core/reviews/events.php" ), "'cic_rev_hourly'" ) !== false );
 
 /* Portfolio reviews: Reviewer sign-up wording is cleaned (no line breaks into mail headers, only known Expertise Areas) */
 foreach ( [ 'cic_rev_line', 'cic_rev_reviewer_clean' ] as $fn ) lift( "$core/reviews/reviewers.php", $fn );
@@ -588,61 +558,6 @@ check( 'person: nobody matches nothing', cic_rev_person_where( 0, '' )[0] === '0
 check( 'token: only the sign-up\'s own token, never an empty one', cic_rev_token_ok( [ 'token' => 'abc' ], 'abc' ) && ! cic_rev_token_ok( [ 'token' => 'abc' ], 'abd' ) && ! cic_rev_token_ok( [ 'token' => '' ], '' ) && ! cic_rev_token_ok( [ 'token' => 'abc' ], '' ) );
 $sess = [ 'student_id' => 55, 'reviewer_id' => 3 ];
 check( 'actor: the session\'s student, else staff, else its Reviewer', 'student' === cic_rev_actor( $sess, 55, false ) && 'staff' === cic_rev_actor( $sess, 9, true ) && 'reviewer' === cic_rev_actor( $sess, 0, false ) && 'student' === cic_rev_actor( $sess, 55, true ) );
-
-/* An emptied calendar (its last event unpublished or deleted) replaces the saved copy; a feed that fails keeps it. */
-if ( ! defined( 'CIC_EV_DEFAULTS' ) ) define( 'CIC_EV_DEFAULTS', [ 'calendar' => '8214', 'cache' => 30, 'tz' => 'America/Chicago', 'group' => 0, 'default_img' => 0 ] );
-function cic_ev_get( $url ) { return $GLOBALS['__evhttp']( $url ); }
-foreach ( [ 'cic_ev_opts', 'cic_ev_ids', 'cic_ev_parse_rss', 'cic_ev_key_for', 'cic_ev_fetch' ] as $fn ) lift( "$core/events.php", $fn );
-$old_ev = [ [ 'title' => 'Portfolio Review', 'location' => 'Art', 'start' => time() + DAY_IN_SECONDS, 'end' => 0 ] ];
-$empty_ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//x//EN\r\nEND:VCALENDAR\r\n";
-$empty_rss = '<?xml version="1.0"?><rss version="2.0"><channel><title>Cal</title></channel></rss>';
-$GLOBALS['__evhttp'] = fn( $u ) => [ 'code' => 200, 'body' => strpos( $u, '/rss/' ) ? $empty_rss : $empty_ics ];
-$GLOBALS['__tr'] = []; update_option( 'cic_ev_stale', $old_ev );
-$r = cic_ev_fetch( true );
-check( 'events: an emptied calendar reads as no events, not the last saved copy', $r === [] && get_option( 'cic_ev_stale' ) === [] && cic_ev_fetch() === [] );
-$GLOBALS['__evhttp'] = fn( $u ) => new WP_Error( 'http', 'timed out' );
-$GLOBALS['__tr'] = []; update_option( 'cic_ev_stale', $old_ev );
-check( 'events: a feed that can\'t be reached keeps the saved copy', cic_ev_fetch( true ) === $old_ev );
-$GLOBALS['__evhttp'] = fn( $u ) => strpos( $u, '/rss/' ) ? new WP_Error( 'http', 'timed out' ) : [ 'code' => 200, 'body' => '<html>Maintenance</html>' ];
-$GLOBALS['__tr'] = []; update_option( 'cic_ev_stale', $old_ev );
-check( 'events: a page that isn\'t a calendar keeps the saved copy', cic_ev_fetch( true ) === $old_ev );
-$GLOBALS['__tr'] = []; delete_option( 'cic_ev_stale' );
-
-/* The Expo is not a calendar destination: a stored map or override naming it lands on the full calendar */
-foreach ( [ 'cic_ev_pages', 'cic_ev_page_for', 'cic_ev_type', 'cic_ev_map', 'cic_ev_key' ] as $fn ) lift( "$core/events.php", $fn );
-if ( ! defined( 'CIC_EV_MAP_DEFAULTS' ) && preg_match( '/^const CIC_EV_MAP_DEFAULTS = (\[.*?\n\]);/ms', file_get_contents( "$core/events.php" ), $cm ) ) define( 'CIC_EV_MAP_DEFAULTS', eval( 'return ' . $cm[1] . ';' ) );
-$GLOBALS['__opt']['cic_ev_map'] = [ 'Professional Development' => 'expo' ];
-check( 'expo map ignored', cic_ev_page_for( [ 'title' => 'x', 'location' => '', 'cats' => 'Professional Development' ] ) === 'calendar' );
-$GLOBALS['__opt']['cic_ev_over'] = [ cic_ev_key( [ 'title' => 'y', 'location' => '' ] ) => [ 'page' => 'expo' ] ];
-check( 'expo override ignored', cic_ev_page_for( [ 'title' => 'y', 'location' => '', 'cats' => '' ] ) === 'calendar' );
-$GLOBALS['__opt']['cic_ev_over'] = [ cic_ev_key( [ 'title' => 'z', 'location' => '' ] ) => [ 'page' => 'hide' ] ];
-check( 'hide override kept', cic_ev_page_for( [ 'title' => 'z', 'location' => '', 'cats' => '' ] ) === 'hide' );
-$GLOBALS['__opt']['cic_ev_over'] = [ cic_ev_key( [ 'title' => 'r', 'location' => '' ] ) => [ 'page' => 'reviews' ] ];
-check( 'reviews override still wins', cic_ev_page_for( [ 'title' => 'r', 'location' => '', 'cats' => 'Exhibition' ] ) === 'reviews' );
-$GLOBALS['__opt']['cic_ev_over'] = [ cic_ev_key( [ 'title' => 'c', 'location' => '' ] ) => [ 'page' => 'calendar' ] ];
-check( 'calendar override kept', cic_ev_page_for( [ 'title' => 'c', 'location' => '', 'cats' => 'Exhibition' ] ) === 'calendar' );
-check( 'expo not offered as a page', ! isset( cic_ev_pages()['expo'] ) && ! isset( CIC_EV_MAP_DEFAULTS['Professional Development'] ) );
-unset( $GLOBALS['__opt']['cic_ev_map'], $GLOBALS['__opt']['cic_ev_over'] );
-
-/* The calendar read says whether it's live (the Review Event sync acts on a live read only), and lists link a Review Event by its UID and date */
-foreach ( [ 'cic_ev_fresh', 'cic_ev_read' ] as $fn ) lift( "$core/events.php", $fn );
-$one_ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//x//EN\r\nBEGIN:VEVENT\r\nUID:pr-1@x\r\nSUMMARY:Portfolio Review\r\nDTSTART:" . gmdate( 'Ymd\THis\Z', time() + 3 * DAY_IN_SECONDS ) . "\r\nDTEND:" . gmdate( 'Ymd\THis\Z', time() + 3 * DAY_IN_SECONDS + 7200 ) . "\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
-$GLOBALS['__evhttp'] = fn( $u ) => [ 'code' => 200, 'body' => $one_ics ];
-$GLOBALS['__tr'] = []; delete_option( 'cic_ev_stale' );
-$rd = cic_ev_read( true );
-check( 'calendar read: a good read is live', $rd['live'] && 1 === count( $rd['events'] ) && cic_ev_read()['live'] );
-$GLOBALS['__evhttp'] = fn( $u ) => new WP_Error( 'http', 'timed out' );
-$GLOBALS['__tr'] = [];
-$rd = cic_ev_read( true );
-check( 'calendar read: a failed read gives the saved copy, not live', ! $rd['live'] && 1 === count( $rd['events'] ) && ! cic_ev_read()['live'] );
-$GLOBALS['__tr'] = []; delete_option( 'cic_ev_stale' ); delete_option( 'cic_ev_log' );
-check( 'calendar read: nothing read at all is an error, not live', is_wp_error( cic_ev_read( true )['events'] ) && ! cic_ev_read()['live'] );
-
-lift( "$core/reviews/events.php", 'cic_rev_pick' );
-$rows = [ [ 'id' => cic_rev_id( 'pr-1@x', $t0, $tz ), 'uid' => 'pr-1@x', 'start_ts' => $t0, 'title' => 'Old title' ], [ 'id' => cic_rev_id( 'pr-1@x', $t0 + 7 * 86400, $tz ), 'uid' => 'pr-1@x', 'start_ts' => $t0 + 7 * 86400, 'title' => 'Old title' ] ];
-check( 'list link: by UID and date, whatever the title says now', cic_rev_pick( [ 'uid' => 'PR-1@x', 'start' => $t0 + 7 * 86400, 'title' => 'New title', 'location' => 'Elsewhere' ], $rows, $tz )['start_ts'] === $t0 + 7 * 86400 );
-check( 'list link: a series listed once links its next Review Event', cic_rev_pick( [ 'uid' => 'pr-1@x', 'start' => $t0 - 86400, 'title' => 'x', 'location' => '' ], $rows, $tz )['start_ts'] === $t0 );
-check( 'list link: another event links nothing', null === cic_rev_pick( [ 'uid' => 'other@x', 'start' => $t0, 'title' => 'Old title', 'location' => '' ], $rows, $tz ) );
 
 /* Expo rules */
 if ( ! defined( 'CIC_MAJORS' ) ) define( 'CIC_MAJORS', [ 'id' => 'Industrial Design', 'gd' => 'Graphic Design' ] );
@@ -1199,6 +1114,31 @@ $q5 = [ 'ci_event' => 'zzz', 'name' => 'zzz', 'post_type' => 'ci_event' ];
 check( 'route: an unknown slug is left alone', cic_event_route_vars( $q5, 'events/zzz', $pg, $rv, $rs, $so )['qv'] === $q5 );
 $q6 = [ 'ci_event' => 'a-2027-02-09', 'preview' => 'true' ];
 check( 'route: a preview of an Event is left alone', cic_event_route_vars( $q6, '', $pg, $rv, $rs, $so )['qv'] === $q6 );
+
+/* Events: the lists read Events; the feed is gone (Task 4). */
+$now = $t( '2027-03-10 12:00' );
+lift( "$core/events/rules.php", 'cic_event_row' );
+$ev = [ 'key' => str_repeat( 'a', 32 ), 'title' => 'Clinic </script>', 'url' => 'https://x.test/events/workshops/clinic-2027-03-16/', 'img' => '', 'start' => $t( '2027-03-16 16:00' ), 'end' => $t( '2027-03-16 17:00' ), 'allday' => false, 'loc' => 'Room 145', 'desc' => str_repeat( 'word ', 60 ), 'type' => 'workshops', 'aud' => 'S', 'signup' => true ];
+$r = cic_event_row( $ev, $now, $tz );
+check( 'row: the keys the theme reads', array_keys( $r ) === [ 'id', 'date', 'ts', 'time', 't', 'loc', 'desc', 'aud', 'page', 'type', 'url', 'img', 'series', 'rev', 'signup', 'end', 'on' ] );
+check( 'row: a one-day Event', $r['date'] === '2027-03-16' && $r['time'] === '4–5 pm' && $r['page'] === 'workshops' && $r['id'] === $ev['key'] && $r['signup'] === true && $r['on'] === false );
+check( 'row: description is trimmed to 40 words', str_word_count( $r['desc'] ) === 40 );
+$on = cic_event_row( [ 'start' => $t( '2027-03-03 00:00' ), 'end' => $t( '2027-04-12 00:00' ), 'allday' => true ] + $ev, $now, $tz );
+check( 'row: an Event that is on is dated today and keeps its real start', $on['date'] === '2027-03-10' && $on['time'] === 'On now, until Apr 11' && $on['on'] === true && $on['ts'] === $t( '2027-03-03 00:00' ) );
+$evphp = (string) file_get_contents( "$core/events.php" );
+foreach ( [ 'calendars.illinois.edu', 'cic_ev_fetch', 'cic_ev_over', 'cic_ev_map', 'wp_remote_get' ] as $gone ) check( "events.php no longer has $gone", strpos( $evphp, $gone ) === false );
+$all = ''; foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( "$ROOT/careers-industry-core" ) ) as $f ) if ( substr( (string) $f, -4 ) === '.php' && strpos( (string) $f, 'uninstall-wipe.php' ) === false ) $all .= file_get_contents( (string) $f );
+foreach ( [ 'cic_ev_fetch', 'cic_ev_upcoming', 'cic_ev_key(', 'cic_rev_sync(', "'cic_rev_sync'", 'cic_ev_calendar_url' ] as $gone ) check( "the plugin no longer calls $gone", strpos( $all, $gone ) === false );
+
+$store = (string) file_get_contents( "$core/events/store.php" );
+preg_match( '/^function cic_events_v2_clear\(.*?^}/ms', $store, $clr );
+$clr = $clr[0] ?? '';
+check( 'one-time clear: guarded by cic_events_v, run early and on activation', strpos( $clr, "get_option( 'cic_events_v', 0 ) >= 2" ) !== false && strpos( $clr, "update_option( 'cic_events_v', 2" ) !== false && strpos( $store, "add_action( 'plugins_loaded', 'cic_events_v2_clear', 6 );" ) !== false && strpos( (string) file_get_contents( "$ROOT/careers-industry-core/careers-industry-core.php" ), 'cic_events_v2_clear();' ) !== false );
+preg_match_all( '/DELETE FROM \{\$rt\[[^\n]*/', $clr, $rdel );
+check( 'one-time clear: every Review Event delete keeps the Expo\'s', count( $rdel[0] ) === 3 && ! array_filter( $rdel[0], fn( $l ) => strpos( $l, "NOT LIKE 'expo-%'" ) === false && strpos( $l, '($fc)' ) === false ) && strpos( $clr, "\$fc = \"SELECT id FROM {\$rt['events']} WHERE LOWER(TRIM(uid)) NOT LIKE 'expo-%'\"" ) !== false );
+$r7 = [ "'cic_events'", "'cic_ev_over'", "'cic_ev_photos'", "'cic_ev_map'", "'cic_ev_stale'", "'cic_ev_log'", "'cic_rev_rewrite'", "wp_clear_scheduled_hook( 'cic_ev_refresh' )", 'cic\\\\_ev\\\\_%', 'cic\\\\_evimg\\\\_%', 'DELETE FROM $su"' ];
+check( 'one-time clear: the sign-ups, options, cached copies and schedule R7 lists', ! array_filter( $r7, fn( $x ) => strpos( $clr, $x ) === false ) );
+check( 'the e2e Event helper saves through the Details box\'s save', strpos( (string) file_get_contents( "$core/events/admin.php" ), '$res = cic_event_apply( (int) $post_id, $in );' ) !== false && strpos( (string) file_get_contents( "$ROOT/tests/e2e/mu-plugins/ci-e2e.php" ), 'cic_event_apply( $id, $cur )' ) !== false );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

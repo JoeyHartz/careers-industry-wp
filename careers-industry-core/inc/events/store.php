@@ -227,3 +227,34 @@ function cic_events_query( array $args = [] ): array {
 	}
 	return get_posts( $q );
 }
+
+/**
+ * R7, once (option cic_events_v below 2): what the Webtools calendar left behind goes. Every generic sign-up (each was for
+ * a calendar event); every Review Event made from the calendar, with its Reviewers, sessions, waitlist and answers (the
+ * Expo's, uid expo-…, stay with all of theirs); the calendar's options and cached copies; its refresh schedule.
+ */
+function cic_events_v2_clear(): void {
+	global $wpdb;
+	if ( (int) get_option( 'cic_events_v', 0 ) >= 2 ) {
+		return;
+	}
+	$su = cic_acct_tables()['signups'];
+	$rt = cic_rev_tables();
+	$fc = "SELECT id FROM {$rt['events']} WHERE LOWER(TRIM(uid)) NOT LIKE 'expo-%'"; // the calendar's Review Events
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables, no input
+	$wpdb->query( "DELETE FROM $su" );
+	$wpdb->query( "DELETE FROM {$rt['answers']} WHERE session_id IN (SELECT id FROM {$rt['sessions']} WHERE event_id IN ($fc))" );
+	foreach ( [ 'sessions', 'reviewers', 'waitlist' ] as $k ) {
+		$wpdb->query( "DELETE FROM {$rt[ $k ]} WHERE event_id IN ($fc)" );
+	}
+	$wpdb->query( "DELETE FROM {$rt['events']} WHERE LOWER(TRIM(uid)) NOT LIKE 'expo-%'" );
+	foreach ( [ 'cic_events', 'cic_ev_over', 'cic_ev_photos', 'cic_ev_map', 'cic_ev_stale', 'cic_ev_log', 'cic_rev_rewrite' ] as $o ) {
+		delete_option( $o );
+	}
+	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_cic\\_ev\\_%' OR option_name LIKE '\\_transient\\_timeout\\_cic\\_ev\\_%' OR option_name LIKE '\\_transient\\_cic\\_evimg\\_%' OR option_name LIKE '\\_transient\\_timeout\\_cic\\_evimg\\_%'" );
+	// phpcs:enable
+	delete_transient( 'cic_ev_site' ); // with an object cache transients are not in the options table; this one would show the old list
+	wp_clear_scheduled_hook( 'cic_ev_refresh' );
+	update_option( 'cic_events_v', 2, true );
+}
+add_action( 'plugins_loaded', 'cic_events_v2_clear', 6 );

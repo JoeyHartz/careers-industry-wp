@@ -41,9 +41,60 @@ function cic_event_details_box( $post ) {
 }
 
 /**
+ * Save an Event's facts: the Details box's save, and the end-to-end tests' helper. $in holds the box's fields as strings
+ * (date, end_date, from, to, allday, loc, desc, type, aud, signup, cap, link, link_label), cleaned by cic_event_clean().
+ * R1: a Published (or scheduled) Event whose facts are refused is put back to Draft, written straight to the row so
+ * save_post is not entered again; a Draft may have no date yet. Returns true, or a WP_Error saying what happened.
+ *
+ * @return true|WP_Error
+ */
+function cic_event_apply( int $post_id, array $in ) {
+	$post = get_post( $post_id );
+	if ( ! $post || 'ci_event' !== $post->post_type ) {
+		return new WP_Error( 'cic_event', 'No such Event.' );
+	}
+	$in         = array_map( fn( $v ) => is_scalar( $v ) ? (string) $v : '', $in );
+	$publishing = in_array( $post->post_status, [ 'publish', 'future' ], true );
+	$dateless   = '' === trim( $in['date'] ?? '' );
+	$clean      = cic_event_clean(
+		$dateless && ! $publishing ? array_merge(
+			$in,
+			[
+				'date'   => '2000-01-01',
+				'allday' => '1',
+			]
+		) : $in,
+		cic_ev_tz()
+	);
+	$out        = true;
+	if ( is_wp_error( $clean ) ) {
+		if ( $publishing ) {
+			global $wpdb;
+			$wpdb->update( $wpdb->posts, [ 'post_status' => 'draft' ], [ 'ID' => $post_id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			clean_post_cache( $post_id );
+			$out = new WP_Error( 'cic_event', 'This Event was not published: ' . $clean->get_error_message() );
+		} else {
+			$out = new WP_Error( 'cic_event', 'The Details were not saved: ' . $clean->get_error_message() );
+		}
+	} else {
+		if ( $dateless && ! $publishing ) { // a Draft may have no date yet (R1)
+			$clean['start']  = 0;
+			$clean['end']    = 0;
+			$clean['allday'] = ! empty( $in['allday'] ) && '0' !== $in['allday'];
+		}
+		cic_event_save_facts( $post_id, $clean );
+		cic_event_upkeep_slug( $post_id );
+	}
+	if ( '' === (string) get_post_meta( $post_id, 'cic_ev_key', true ) ) {
+		update_post_meta( $post_id, 'cic_ev_key', cic_event_key( $post_id ) );
+	}
+	cic_ev_site_bust();
+	return $out;
+}
+
+/**
  * Save the Details box. The block editor saves the post over REST and then posts the boxes to post.php, so this runs for
- * both and acts only on the request that carries the box (its nonce). R1: a Published Event whose facts are refused is
- * put back to Draft, written straight to the row so this hook is not entered again.
+ * both and acts only on the request that carries the box (its nonce).
  */
 add_action(
 	'save_post_ci_event',
@@ -54,40 +105,10 @@ add_action(
 		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['cic_event_nonce'] ) ), 'cic_event_details' ) || ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
-		$in         = isset( $_POST['cic_ev'] ) && is_array( $_POST['cic_ev'] ) ? wp_unslash( $_POST['cic_ev'] ) : []; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- cleaned by cic_event_clean()
-		$in         = array_map( fn( $v ) => is_scalar( $v ) ? (string) $v : '', $in );
-		$publishing = in_array( $post->post_status, [ 'publish', 'future' ], true );
-		$dateless   = '' === trim( $in['date'] ?? '' );
-		$clean      = cic_event_clean(
-			$dateless && ! $publishing ? array_merge(
-				$in,
-				[
-					'date'   => '2000-01-01',
-					'allday' => '1',
-				]
-			) : $in,
-			cic_ev_tz()
-		);
-		if ( is_wp_error( $clean ) ) {
-			if ( $publishing ) {
-				global $wpdb;
-				$wpdb->update( $wpdb->posts, [ 'post_status' => 'draft' ], [ 'ID' => $post_id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				clean_post_cache( $post_id );
-				cic_flash( false, 'This Event was not published: ' . $clean->get_error_message() );
-			} else {
-				cic_flash( false, 'The Details were not saved: ' . $clean->get_error_message() );
-			}
-		} else {
-			if ( $dateless && ! $publishing ) { // a Draft may have no date yet (R1)
-				$clean['start']  = 0;
-				$clean['end']    = 0;
-				$clean['allday'] = ! empty( $in['allday'] ) && '0' !== $in['allday'];
-			}
-			cic_event_save_facts( $post_id, $clean );
-			cic_event_upkeep_slug( (int) $post_id );
-		}
-		if ( '' === (string) get_post_meta( $post_id, 'cic_ev_key', true ) ) {
-			update_post_meta( $post_id, 'cic_ev_key', cic_event_key( (int) $post_id ) );
+		$in  = isset( $_POST['cic_ev'] ) && is_array( $_POST['cic_ev'] ) ? wp_unslash( $_POST['cic_ev'] ) : []; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- cleaned by cic_event_clean()
+		$res = cic_event_apply( (int) $post_id, $in );
+		if ( is_wp_error( $res ) ) {
+			cic_flash( false, $res->get_error_message() );
 		}
 	},
 	10,

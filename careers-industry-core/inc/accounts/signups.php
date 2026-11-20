@@ -55,7 +55,10 @@ add_filter(
 			'url'    => '',
 			'img'    => '',
 			'series' => false,
+			'rev'    => '',
 			'signup' => cic_signup_enabled( cic_test_event_key() ),
+			'end'    => $ts + HOUR_IN_SECONDS,
+			'on'     => false,
 		];
 		usort( $out, fn( $a, $b ) => $a['ts'] <=> $b['ts'] );
 		return $out;

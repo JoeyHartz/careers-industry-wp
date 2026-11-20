@@ -165,3 +165,36 @@ function cic_event_form_values( array $facts, DateTimeZone $tz ): array {
 	}
 	return $out;
 }
+
+/**
+ * One Event as the lists read it. $ev: key, title, url, img, and the facts (start, end, allday, loc, desc, type, aud,
+ * signup). The keys are the ones the theme reads, plus end and on. R5: an Event that has started and not ended is dated
+ * today with "On now, until …", and keeps its real start in ts so sign-up stays closed.
+ */
+function cic_event_row( array $ev, int $now, DateTimeZone $tz ): array {
+	$start  = (int) ( $ev['start'] ?? 0 );
+	$end    = (int) ( $ev['end'] ?? 0 );
+	$allday = ! empty( $ev['allday'] );
+	$when   = cic_event_when( $start, $end, $allday, $now, $tz );
+	$cut    = strpos( $when['text'], ' · ' ); // only a one-day timed Event's text has a day part before its times
+	$type   = (string) ( $ev['type'] ?? '' );
+	return [
+		'id'     => (string) ( $ev['key'] ?? '' ),
+		'date'   => wp_date( 'Y-m-d', $when['on'] ? $now : $start, $tz ),
+		'ts'     => $start,
+		'time'   => false === $cut ? $when['text'] : substr( $when['text'], $cut + strlen( ' · ' ) ),
+		't'      => (string) ( $ev['title'] ?? '' ),
+		'loc'    => (string) ( $ev['loc'] ?? '' ),
+		'desc'   => wp_trim_words( wp_strip_all_tags( (string) ( $ev['desc'] ?? '' ) ), 40, '…' ),
+		'aud'    => in_array( $ev['aud'] ?? '', [ 'S', 'P', 'SP' ], true ) ? $ev['aud'] : 'SP',
+		'page'   => $type,
+		'type'   => '',
+		'url'    => (string) ( $ev['url'] ?? '' ),
+		'img'    => (string) ( $ev['img'] ?? '' ),
+		'series' => false,
+		'rev'    => '',
+		'signup' => ! empty( $ev['signup'] ),
+		'end'    => $end,
+		'on'     => $when['on'],
+	];
+}

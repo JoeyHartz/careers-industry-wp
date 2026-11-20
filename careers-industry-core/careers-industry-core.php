@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       Careers & Industry Core
- * Description:       Accounts, content collections, the job board and events feeds, the advising scheduler and the inquiry form for the Careers & Industry site (Illinois School of Art & Design). Pairs with the Careers & Industry theme.
+ * Description:       Accounts, content collections, the job board feed, Events, the advising scheduler and the inquiry form for the Careers & Industry site (Illinois School of Art & Design). Pairs with the Careers & Industry theme.
  * Version:           1.5.1
  * Requires at least: 6.6
  * Tested up to:      7.1
@@ -74,13 +74,13 @@ function cic_activate() {
 	flush_rewrite_rules();
 	// Warm the feeds so the site works the moment it loads. Failures are logged on each settings page.
 	cic_jobs_fetch( true );
-	cic_ev_fetch( true );
 	cic_adv_fetch( true );
+	cic_events_v2_clear(); // a site upgraded from the Webtools calendar drops what it left behind (R7)
 	update_option( 'cic_activated_at', time(), false );
 }
 
 function cic_deactivate() {
-	foreach ( [ 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_mailq', 'cic_acct_daily', 'cic_expo_daily', 'cic_expo_hourly', 'cic_rev_hourly', 'cic_adv_refresh', 'cic_jobs_refresh', 'cic_ev_refresh' ] as $hook ) {
+	foreach ( [ 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_mailq', 'cic_acct_daily', 'cic_expo_daily', 'cic_expo_hourly', 'cic_rev_hourly', 'cic_adv_refresh', 'cic_jobs_refresh' ] as $hook ) {
 		wp_clear_scheduled_hook( $hook );
 	}
 }
@@ -109,16 +109,13 @@ add_filter(
 	}
 );
 
-/* Cron keeps every feed warm in the background so visitors never wait on GitHub, the calendar or Outlook. */
+/* Cron keeps every feed warm in the background so visitors never wait on GitHub or Outlook. */
 add_action(
 	'cic_cron_feeds',
 	function () {
 		// each feed is fetched once its "Refresh every" time has passed, not on every run
 		if ( ! cic_jobs_fresh() ) {
 			cic_jobs_fetch( true );
-		}
-		if ( ! cic_ev_fresh() ) {
-			cic_ev_fetch( true );
 		}
 	}
 );

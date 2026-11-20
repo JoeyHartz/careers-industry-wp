@@ -237,10 +237,9 @@ function cic_events_hub() {
 		'cic-events',
 		'Events',
 		[
-			'signups'  => [ 'Sign-ups and check-in', 'cic_signups_page' ],
-			'reviews'  => [ 'Portfolio reviews', 'cic_rev_admin_page' ],
-			'expo'     => [ 'Illinois Design Expo', 'cic_expo_admin_page' ],
-			'calendar' => [ 'Calendar and event pages', 'cic_ev_settings_page' ],
+			'signups' => [ 'Sign-ups and check-in', 'cic_signups_page' ],
+			'reviews' => [ 'Portfolio reviews', 'cic_rev_admin_page' ],
+			'expo'    => [ 'Illinois Design Expo', 'cic_expo_admin_page' ],
 		]
 	);
 }
@@ -458,14 +457,12 @@ function cic_content_page() {
 function cic_dashboard_health() {
 	echo '<h2 class="title" style="margin-top:28px">Is everything working?</h2>';
 	$jobs = cic_jobs_fetch();
-	$ev   = cic_ev_fetch();
 	$adv  = cic_adv_fetch();
 	echo '<table class="widefat striped" style="max-width:1000px"><tbody>';
 	$row = fn( $label, $url, $line ) => '<tr><td style="width:170px;white-space:nowrap"><a href="' . esc_url( $url ) . '"><b>' . esc_html( $label ) . '</b></a></td><td>' . $line . '</td></tr>';
 	// $row() escapes its label and link; every status comes from cic_status_line(), which escapes its text
 	// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped
 	echo $row( 'Job board feed', cic_admin_url( 'cic-settings', 'jobs' ), is_wp_error( $jobs ) ? cic_status_line( false, $jobs->get_error_message() ) : cic_status_line( true, count( $jobs ) . ' postings' ) );
-	echo $row( 'Events calendar', cic_admin_url( 'cic-events', 'calendar' ), is_wp_error( $ev ) ? cic_status_line( false, $ev->get_error_message() ) : cic_status_line( true, count( $ev ) . ' events read' ) );
 	echo $row( 'Advising calendar', cic_admin_url( 'cic-settings', 'advising' ), is_wp_error( $adv ) ? cic_status_line( false, $adv->get_error_message() ) : cic_status_line( true, 'Busy times are being read' ) );
 	echo $row( 'Email', cic_admin_url( 'cic-settings', 'email' ), cic_smtp_ready() ? cic_status_line( true, 'An SMTP mailer is active' ) : cic_status_line( false, 'No SMTP plugin found; email may not arrive. Install WP Mail SMTP or similar.' ) );
 	if ( class_exists( 'CI_GitHub_Updater' ) ) {
