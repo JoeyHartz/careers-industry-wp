@@ -121,6 +121,19 @@ function ci_render_view( $a ) {
 	return '<main id="view" class="ci-view" data-view="' . esc_attr( $view ) . '" tabindex="-1"><noscript>' . $fallback . '</noscript></main>';
 }
 
+/** Whether these blocks, or any inside them, hold a Heading block set to H1: the page's own main heading. */
+function ci_has_h1_block( array $blocks ) {
+	foreach ( $blocks as $b ) {
+		if ( 'core/heading' === ( $b['blockName'] ?? '' ) && 1 === (int) ( $b['attrs']['level'] ?? 2 ) ) {
+			return true;
+		}
+		if ( ! empty( $b['innerBlocks'] ) && ci_has_h1_block( $b['innerBlocks'] ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
 /** Page heading in the site's style, for ordinary pages and archives. */
 function ci_phead( $eyebrow, $title, $lede = '' ) {
 	return '<section class="wrap phead"><div class="crumbs"><a href="' . esc_url( home_url( '/' ) ) . '">Home</a><span aria-hidden="true">/</span><span>' . esc_html( $title ) . '</span></div>'
@@ -149,9 +162,9 @@ function ci_render_page_area() {
 		}
 		// A page built from blocks (1.22.0): WordPress draws its content with the theme's layout (content and wide
 		// widths, full-width sections). It gets the site's page heading unless it has its own (the Page heading
-		// pattern: a Breadcrumbs or Title block).
+		// pattern: a Breadcrumbs or Title block), or a Heading block set to H1, such as a photo hero's (1.45.1).
 		// (the home page has no page heading: its first section is its hero)
-		$own_head = has_block( 'ci/breadcrumbs', $post ) || has_block( 'core/post-title', $post ) || is_front_page();
+		$own_head = has_block( 'ci/breadcrumbs', $post ) || has_block( 'core/post-title', $post ) || ci_has_h1_block( parse_blocks( $post->post_content ) ) || is_front_page();
 		$head     = '';
 		if ( ! $own_head ) {
 			$lede    = has_excerpt( $post ) ? ci_plain( get_the_excerpt( $post ) ) : '';
