@@ -1093,7 +1093,13 @@ add_action(
 					}
 					if ( $r['presenter'] ) {
 						$u = get_user_by( 'login', (string) $r['presenter'] );
-						$p = $u ? cic_expo_person_add( $id, [ 'role' => 'presenter', 'user_id' => $u->ID ] ) : null;
+						$p = $u ? cic_expo_person_add(
+							$id,
+							[
+								'role'    => 'presenter',
+								'user_id' => $u->ID,
+							]
+						) : null;
 						if ( is_wp_error( $p ) ) {
 							return $p;
 						}
@@ -1245,7 +1251,10 @@ add_action(
 					// Expo Survey rows with answers (one is a Program Item rating), a Return Invitation and the opt-out; the waiting
 					// person gets a survey row and a Return Invitation of their own, which erasing must leave alone
 					$tt = cic_expo_tables();
-					foreach ( [ $uid => $u->user_email, (int) $w->ID => $w->user_email ] as $who => $mail ) {
+					foreach ( [
+						$uid         => $u->user_email,
+						(int) $w->ID => $w->user_email,
+					] as $who => $mail ) {
 						$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 							$tt['surveys'],
 							[
@@ -1422,6 +1431,162 @@ add_action(
 						$row = cic_expo_review( $e['id'] );
 					}
 					return new WP_REST_Response( $row );
+				},
+			]
+		);
+		// Partner Organization public details: clear every cic_org_* meta and the logo from the organization named
+		// ?name=, and delete the activity rows org-activity made for it. Returns its id.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/org-reset',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$o = get_page_by_title( (string) $r['name'], OBJECT, 'ci_org' ); // phpcs:ignore WordPress.WP.DeprecatedFunctions
+					if ( ! $o ) {
+						return new WP_Error( 'e2e_no_org', 'No such organization.', [ 'status' => 404 ] );
+					}
+					$oid = (int) $o->ID;
+					// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared
+					$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->postmeta} WHERE post_id = %d AND (meta_key LIKE %s OR meta_key = '_thumbnail_id')", $oid, 'cic\_org\_%' ) );
+					$et   = cic_expo_tables();
+					$rt   = cic_rev_tables();
+					$like = $wpdb->esc_like( "e2e-org-$oid-" ) . '%';
+					$wpdb->query( $wpdb->prepare( "DELETE r FROM {$et['regs']} r JOIN {$et['expos']} e ON e.id = r.expo_id WHERE e.title LIKE %s", $like ) );
+					$wpdb->query( $wpdb->prepare( "DELETE FROM {$et['expos']} WHERE title LIKE %s", $like ) );
+					$wpdb->query( $wpdb->prepare( "DELETE x FROM {$rt['reviewers']} x JOIN {$rt['events']} e ON e.id = x.event_id WHERE e.uid LIKE %s", $like ) );
+					$wpdb->query( $wpdb->prepare( "DELETE FROM {$rt['events']} WHERE uid LIKE %s", $like ) );
+					// phpcs:enable
+					foreach ( get_posts(
+						[
+							'post_type'   => 'ci_job_sub',
+							'post_status' => 'any',
+							'numberposts' => -1,
+							'fields'      => 'ids',
+							'meta_key'    => 'cic_e2e_org_activity',
+							'meta_value'  => $oid,
+						]
+					) as $jid ) {
+						wp_delete_post( $jid, true );
+					}
+					clean_post_cache( $oid );
+					cic_bust_site_data();
+					return new WP_REST_Response( [ 'id' => $oid ] );
+				},
+			]
+		);
+		// A dated activity row for the organization named ?name=: ?what=job|expo|reviewer, ?days_ago=N. The reviewer is
+		// one of its approved Members. org-reset removes what this made.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/org-activity',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$o = get_page_by_title( (string) $r['name'], OBJECT, 'ci_org' ); // phpcs:ignore WordPress.WP.DeprecatedFunctions
+					if ( ! $o ) {
+						return new WP_Error( 'e2e_no_org', 'No such organization.', [ 'status' => 404 ] );
+					}
+					$oid  = (int) $o->ID;
+					$what = (string) $r['what'];
+					$ts   = time() - (int) $r['days_ago'] * DAY_IN_SECONDS;
+					$key  = "e2e-org-$oid-" . wp_generate_password( 8, false );
+					if ( 'job' === $what ) {
+						$jid = wp_insert_post(
+							[
+								'post_type'   => 'ci_job_sub',
+								'post_status' => 'private',
+								'post_title'  => 'E2E org activity job',
+								'meta_input'  => [
+									'cic_org'              => $oid,
+									'cic_live_at'          => $ts,
+									'cic_e2e_org_activity' => $oid,
+								],
+							]
+						);
+						return new WP_REST_Response( [ 'id' => (int) $jid ] );
+					}
+					if ( 'expo' === $what ) {
+						$now = current_time( 'mysql', true );
+						// phpcs:disable WordPress.DB.DirectDatabaseQuery
+						$wpdb->insert(
+							cic_expo_tables()['expos'],
+							[
+								'title'    => $key,
+								'start_ts' => $ts,
+								'end_ts'   => $ts + 6 * HOUR_IN_SECONDS,
+								'intro'    => '',
+								'status'   => 'published',
+								'settings' => '',
+								'created'  => $now,
+								'updated'  => $now,
+							]
+						);
+						$eid = (int) $wpdb->insert_id;
+						$wpdb->insert(
+							cic_expo_tables()['regs'],
+							[
+								'expo_id' => $eid,
+								'org_id'  => $oid,
+								'status'  => 'confirmed',
+								'note'    => '',
+								'created' => $now,
+								'updated' => $now,
+							]
+						);
+						// phpcs:enable
+						return new WP_REST_Response( [ 'id' => $eid ] );
+					}
+					if ( 'reviewer' === $what ) {
+						$uid = 0;
+						foreach ( cic_org_members( $oid ) as $m ) {
+							if ( 'approved' === cic_user_status( $m ) ) {
+								$uid = (int) $m->ID;
+								break;
+							}
+						}
+						if ( ! $uid ) {
+							return new WP_Error( 'e2e_no_member', 'No approved Member.', [ 'status' => 400 ] );
+						}
+						$now = current_time( 'mysql', true );
+						$eid = md5( $key );
+						// phpcs:disable WordPress.DB.DirectDatabaseQuery
+						$wpdb->insert(
+							cic_rev_tables()['events'],
+							[
+								'id'       => $eid,
+								'uid'      => $key,
+								'slug'     => $key,
+								'title'    => 'E2E org activity review',
+								'start_ts' => $ts,
+								'end_ts'   => $ts + HOUR_IN_SECONDS,
+								'status'   => 'active',
+								'settings' => '',
+								'zoom'     => '',
+								'descr'    => '',
+								'created'  => $now,
+								'updated'  => $now,
+							]
+						);
+						$wpdb->insert(
+							cic_rev_tables()['reviewers'],
+							[
+								'event_id' => $eid,
+								'user_id'  => $uid,
+								'status'   => 'approved',
+								'bio'      => '',
+								'areas'    => '',
+								'slots'    => '',
+							]
+						);
+						// phpcs:enable
+						return new WP_REST_Response( [ 'id' => $eid ] );
+					}
+					return new WP_Error( 'e2e_what', 'what= is job, expo or reviewer.', [ 'status' => 400 ] );
 				},
 			]
 		);
@@ -2083,7 +2248,7 @@ add_action(
 						);
 						clean_post_cache( $id );
 					};
-					$do = (string) $r['do'];
+					$do      = (string) $r['do'];
 					if ( 'reset' === $do ) {
 						if ( false === get_option( 'ci_e2e_my_page_was' ) ) {
 							update_option( 'ci_e2e_my_page_was', $content(), false );

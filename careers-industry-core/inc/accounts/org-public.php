@@ -240,3 +240,74 @@ function cic_org_save_details( int $oid, array $clean ): void {
 	}
 	cic_bust_site_data();
 }
+
+/**
+ * Which Ways engaged facts hold for each organization, from the three dated sources (R6), in one query each.
+ *
+ * @return array[] [ org id => [ 'hiring' => bool, 'expo' => bool, 'reviews' => bool ] ], only for organizations with a hit.
+ */
+function cic_org_ways_hits( int $now = 0 ): array {
+	global $wpdb;
+	$now   = $now ?: time();
+	$since = cic_org_ways_since( $now, cic_ev_tz() );
+	$et    = cic_expo_tables();
+	$rt    = cic_rev_tables();
+	$hits  = [];
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared
+	$sources = [
+		'expo'    => $wpdb->prepare(
+			"SELECT DISTINCT r.org_id FROM {$et['regs']} r JOIN {$et['expos']} e ON e.id = r.expo_id
+			WHERE r.status IN ('confirmed','withdraw_req') AND e.status NOT IN ('cancelled','draft') AND e.start_ts BETWEEN %d AND %d",
+			$since,
+			$now
+		),
+		'reviews' => $wpdb->prepare(
+			"SELECT DISTINCT um.meta_value FROM {$rt['reviewers']} v
+			JOIN {$rt['events']} e ON e.id = v.event_id
+			JOIN {$wpdb->usermeta} um ON um.user_id = v.user_id AND um.meta_key = 'cic_org'
+			WHERE v.status = 'approved' AND e.status <> 'cancelled' AND e.start_ts BETWEEN %d AND %d",
+			$since,
+			$now
+		),
+		'hiring'  => $wpdb->prepare(
+			"SELECT DISTINCT o.meta_value FROM {$wpdb->posts} p
+			JOIN {$wpdb->postmeta} o ON o.post_id = p.ID AND o.meta_key = 'cic_org'
+			JOIN {$wpdb->postmeta} l ON l.post_id = p.ID AND l.meta_key = 'cic_live_at'
+			WHERE p.post_type = 'ci_job_sub' AND p.post_status <> 'trash' AND CAST(l.meta_value AS UNSIGNED) BETWEEN %d AND %d",
+			$since,
+			$now
+		),
+	];
+	foreach ( $sources as $k => $sql ) {
+		foreach ( $wpdb->get_col( $sql ) as $oid ) {
+			$hits[ (int) $oid ][ $k ] = true;
+		}
+	}
+	// phpcs:enable
+	return $hits;
+}
+
+/** One organization's Ways engaged tags, in their fixed order. $now 0 = now. */
+function cic_org_ways( int $oid, int $now = 0 ): array {
+	$hits = cic_org_ways_hits( $now );
+	return cic_org_ways_labels( $hits[ $oid ] ?? [], cic_org_details( $oid )['ticks'] );
+}
+
+/** Every organization's Ways engaged tags: [ org id => tags ], three queries for the dated sources in all. */
+function cic_org_ways_all( int $now = 0 ): array {
+	$hits = cic_org_ways_hits( $now );
+	$ids  = get_posts(
+		[
+			'post_type'   => 'ci_org',
+			'post_status' => 'any',
+			'numberposts' => -1,
+			'fields'      => 'ids',
+		]
+	);
+	update_meta_cache( 'post', $ids ); // the ticks, for all of them at once
+	$out = [];
+	foreach ( $ids as $oid ) {
+		$out[ (int) $oid ] = cic_org_ways_labels( $hits[ (int) $oid ] ?? [], cic_org_details( (int) $oid )['ticks'] );
+	}
+	return $out;
+}

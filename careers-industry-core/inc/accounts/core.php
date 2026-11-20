@@ -371,6 +371,7 @@ function cic_log_label( $action ) {
 		'deleted'             => 'Account deleted',
 		'settings'            => 'Account settings changed',
 		'org_created'         => 'Organization created',
+		'org_public_saved'    => 'Organization’s public details saved',
 		'email_confirmed'     => 'Confirmed email',
 		'ready_for_review'    => 'Ready for review',
 		'signed_in'           => 'Signed in',

@@ -17,18 +17,22 @@ add_action(
 			'ci_org',
 			[
 				'labels'           => [
-					'name'          => 'Partner Organizations',
-					'singular_name' => 'Partner Organization',
-					'add_new_item'  => 'Add organization',
-					'edit_item'     => 'Edit organization',
-					'search_items'  => 'Search organizations',
-					'not_found'     => 'No organizations yet',
+					'name'                  => 'Partner Organizations',
+					'singular_name'         => 'Partner Organization',
+					'add_new_item'          => 'Add organization',
+					'edit_item'             => 'Edit organization',
+					'search_items'          => 'Search organizations',
+					'not_found'             => 'No organizations yet',
+					'featured_image'        => 'Logo',
+					'set_featured_image'    => 'Set logo',
+					'remove_featured_image' => 'Remove logo',
+					'use_featured_image'    => 'Use as logo',
 				],
 				'public'           => false,
 				'show_ui'          => true,
 				'show_in_menu'     => false,
 				'show_in_rest'     => false,
-				'supports'         => [ 'title' ],
+				'supports'         => [ 'title', 'thumbnail' ],
 				'delete_with_user' => false,
 				'capability_type'  => [ 'cic_org', 'cic_orgs' ],
 				'capabilities'     => cic_admin_only_caps(),
@@ -181,6 +185,9 @@ add_action(
 				wp_nonce_field( 'cic_org_save', 'cic_org_nonce' );
 				echo '<p><label><b>Type</b><br><select name="cic_type"><option value="employer"' . selected( $o['type'], 'employer', false ) . '>Employer</option><option value="community"' . selected( $o['type'], 'community', false ) . '>Community organization</option></select></label></p>';
 				echo '<p><label><b>Email domains</b><br><input type="text" class="large-text" name="cic_domains" value="' . esc_attr( implode( ', ', $o['domains'] ) ) . '" placeholder="example.com, example.org"></label><br><span class="description">Colleagues can be invited, and are matched at sign-up, only with an email at one of these domains. Personal domains such as gmail.com can’t be added.</span></p>';
+				if ( $p->ID ) {
+					cic_org_public_fields( $p->ID, $o['type'] );
+				}
 				$m = $p->ID ? cic_org_members( $p->ID ) : [];
 				echo '<h3>Members</h3>';
 				if ( ! $m ) {
@@ -207,6 +214,7 @@ add_action(
 		}
 		update_post_meta( $id, 'cic_type', sanitize_key( wp_unslash( $_POST['cic_type'] ?? '' ) ) === 'community' ? 'community' : 'employer' );
 		update_post_meta( $id, 'cic_domains', cic_clean_domains( explode( ',', sanitize_text_field( wp_unslash( $_POST['cic_domains'] ?? '' ) ) ) ) );
+		cic_org_save_public_fields( (int) $id, sanitize_key( wp_unslash( $_POST['cic_type'] ?? '' ) ) === 'community' ? 'community' : 'employer' );
 		if ( ! empty( $_POST['cic_remove_member'] ) ) {
 			$uid = absint( $_POST['cic_remove_member'] );
 			if ( cic_user_org( $uid ) === $id ) {
@@ -215,6 +223,117 @@ add_action(
 		}
 	}
 );
+/** The public details, Partnership level, Listed, In the Strip, ticks and Ways engaged, on the organization screen. */
+function cic_org_public_fields( int $oid, string $type ): void {
+	$d      = cic_org_details( $oid );
+	$emp    = 'employer' === $type;
+	$listed = (int) get_post_meta( $oid, 'cic_org_listed', true );
+	echo '<h3>On the public pages</h3>';
+	echo '<p class="description">The logo is the Logo box on the right. Members can edit the website, location, summary, focus, industries and majors themselves.</p>';
+	echo '<p><label><b>Website</b><br><input type="text" class="large-text" name="cic_pub[site]" value="' . esc_attr( $d['site'] ) . '" placeholder="https://example.com"></label></p>';
+	echo '<p><label><b>Location</b><br><input type="text" class="large-text" maxlength="100" name="cic_pub[loc]" value="' . esc_attr( $d['loc'] ) . '"></label></p>';
+	echo '<p><label><b>Summary</b><br><textarea class="large-text" rows="3" maxlength="300" name="cic_pub[summary]">' . esc_textarea( $d['summary'] ) . '</textarea></label></p>';
+	echo '<p><label><b>Focus area</b> (community organizations)<br><input type="text" class="large-text" maxlength="80" name="cic_pub[focus]" value="' . esc_attr( $d['focus'] ) . '"></label></p>';
+	echo '<fieldset><legend><b>Industries</b> (employers)</legend><input type="hidden" name="cic_pub[industries][]" value="">';
+	$inds = get_posts(
+		[
+			'post_type'   => 'ci_industry',
+			'post_status' => 'publish',
+			'numberposts' => -1,
+			'orderby'     => 'title',
+			'order'       => 'ASC',
+		]
+	);
+	foreach ( $inds as $i ) {
+		echo '<label style="margin-right:14px;white-space:nowrap"><input type="checkbox" name="cic_pub[industries][]" value="' . (int) $i->ID . '"' . checked( in_array( (int) $i->ID, $d['industries'], true ), true, false ) . '> ' . esc_html( $i->post_title ) . '</label> ';
+	}
+	if ( ! $inds ) {
+		echo '<span class="description">No Industries are published yet.</span>';
+	}
+	echo '</fieldset><fieldset style="margin-top:10px"><legend><b>Majors</b> (employers)</legend><input type="hidden" name="cic_pub[majors][]" value="">';
+	foreach ( CIC_MAJORS as $k => $label ) {
+		echo '<label style="margin-right:14px;white-space:nowrap"><input type="checkbox" name="cic_pub[majors][]" value="' . esc_attr( $k ) . '"' . checked( in_array( $k, $d['majors'], true ), true, false ) . '> ' . esc_html( $label ) . '</label> ';
+	}
+	echo '</fieldset>';
+	if ( $emp ) {
+		echo '<p><label><b>Partnership level</b><br><select name="cic_org_level"><option value="">None</option>';
+		foreach ( CIC_ORG_LEVELS as $l ) {
+			echo '<option' . selected( $d['level'], $l, false ) . '>' . esc_html( $l ) . '</option>';
+		}
+		echo '</select></label></p>';
+	}
+	echo '<p><label><input type="checkbox" name="cic_org_listed" value="1"' . checked( (bool) $listed, true, false ) . '> <b>Listed</b>: Show on the ' . ( $emp ? 'Employers' : 'Community' ) . ' page</label></p>';
+	echo '<p><label><input type="checkbox" name="cic_org_strip" value="1"' . checked( $d['strip'], true, false ) . '> <b>In the Strip</b>: show the logo in the “Students and alumni have joined” strip</label></p>';
+	echo '<p><b>Ways engaged</b> staff ticks (no date; untick when stale)<br>';
+	foreach ( CIC_ORG_TICKS as $k => $label ) {
+		echo '<label style="margin-right:14px"><input type="checkbox" name="cic_org_ticks[]" value="' . esc_attr( $k ) . '"' . checked( in_array( $k, $d['ticks'], true ), true, false ) . '> ' . esc_html( $label ) . '</label>';
+	}
+	echo '</p>';
+	$ways = cic_org_ways( $oid );
+	echo '<p>Ways engaged (last two academic years): <strong id="cic-org-ways">' . esc_html( $ways ? implode( ', ', $ways ) : 'None yet' ) . '</strong></p>';
+	$req = $d['request'];
+	if ( $req && ! $listed ) {
+		$by = get_userdata( (int) ( $req['by'] ?? 0 ) );
+		echo '<div class="notice notice-info inline" id="cic-org-request"><p>' . esc_html( ( $by ? $by->display_name : 'A Member' ) . ' asked to be listed on ' . wp_date( 'M j, Y', (int) ( $req['at'] ?? 0 ) ) ) . '. ';
+		// These buttons sit inside the post form, where a nested form is invalid: the form= attribute attaches them to
+		// the separate form printed in the page footer.
+		echo '<input type="text" form="cic-org-list-form" name="note" class="regular-text" placeholder="Optional note to them"> <button type="submit" form="cic-org-list-form" class="button button-primary" name="cic_acct_do" value="list_approve">Approve</button> <button type="submit" form="cic-org-list-form" class="button" name="cic_acct_do" value="list_decline">Decline</button></p></div>';
+		add_action(
+			'admin_footer',
+			function () use ( $oid ) {
+				echo '<form id="cic-org-list-form" method="post" action="' . esc_url( admin_url( 'admin.php?page=cic-accounts&tab=orgs' ) ) . '">';
+				wp_nonce_field( 'cic_acct_do' );
+				echo '<input type="hidden" name="org" value="' . (int) $oid . '"></form>';
+			}
+		);
+	}
+}
+
+// phpcs:disable WordPress.Security.NonceVerification.Missing -- the save_post_ci_org handler verified cic_org_save
+/** Save what cic_org_public_fields() showed. Staff only: the caller has checked the nonce and capability. */
+function cic_org_save_public_fields( int $id, string $type ): void {
+	if ( isset( $_POST['cic_pub'] ) && is_array( $_POST['cic_pub'] ) ) {
+		$inds = get_posts(
+			[
+				'post_type'   => 'ci_industry',
+				'post_status' => 'publish',
+				'numberposts' => -1,
+				'fields'      => 'ids',
+			]
+		);
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- every field is cleaned by cic_org_clean_details()
+		[ $clean ] = cic_org_clean_details( wp_unslash( $_POST['cic_pub'] ), $type, $inds, array_keys( CIC_MAJORS ) );
+		cic_org_save_details( $id, $clean );
+	}
+	$level = sanitize_text_field( wp_unslash( $_POST['cic_org_level'] ?? '' ) );
+	if ( 'employer' === $type && in_array( $level, CIC_ORG_LEVELS, true ) ) {
+		update_post_meta( $id, 'cic_org_level', $level );
+	} else {
+		delete_post_meta( $id, 'cic_org_level' );
+	}
+	if ( empty( $_POST['cic_org_listed'] ) ) {
+		delete_post_meta( $id, 'cic_org_listed' );
+	} else {
+		if ( ! (int) get_post_meta( $id, 'cic_org_listed', true ) ) {
+			update_post_meta( $id, 'cic_org_listed', time() );
+		}
+		delete_post_meta( $id, 'cic_org_list_req' ); // Listed answers any waiting request
+	}
+	if ( empty( $_POST['cic_org_strip'] ) ) {
+		delete_post_meta( $id, 'cic_org_strip' );
+	} else {
+		update_post_meta( $id, 'cic_org_strip', 1 );
+	}
+	$ticks = array_values( array_intersect( array_keys( CIC_ORG_TICKS ), array_map( 'sanitize_key', (array) wp_unslash( $_POST['cic_org_ticks'] ?? [] ) ) ) );
+	if ( $ticks ) {
+		update_post_meta( $id, 'cic_org_ticks', $ticks );
+	} else {
+		delete_post_meta( $id, 'cic_org_ticks' );
+	}
+	cic_log( 'org_public_saved', $id, get_the_title( $id ) );
+	cic_bust_site_data();
+}
+// phpcs:enable WordPress.Security.NonceVerification.Missing
 add_filter(
 	'parent_file',
 	function ( $f ) {
