@@ -57,10 +57,10 @@ After every run, any PHP notice, warning or error from the theme or plugin in Wo
 
 `mu-plugins/ci-e2e.php` exists only in the test site and makes it self-contained:
 
-- **Outside requests** (the Illinois calendar, the job feed, Outlook) are answered from `fixtures/` and from events dated relative to today. Every other outside host is refused.
+- **Outside requests** (the job feed, Outlook) are answered from `fixtures/` and from busy times dated relative to today. Every other outside host is refused.
 - **Email** is captured instead of sent.
 - **Test-only REST routes** let the tests read the mail and the debug log, clear rate limits, look up ids and run background tasks.
-- **A hostile calendar event** (a `</script><script>` title and markup in its location) comes through the real feed, for the security tests.
+- **Events and Review Events** are made directly: `POST /ci-e2e/v1/event` makes or changes an Event through the Details box's own save, and `POST /ci-e2e/v1/rev-seed` makes the test Review Events (Portfolio Review Night and two Virtual Portfolio Reviews).
 
 **What it can't cover:** NetID/Duo sign-in (the student signs in with a password here), real email delivery, Cloudflare Turnstile, and host-level protections (HTTPS, security headers, the web server's handling of the private-files folder).
 
