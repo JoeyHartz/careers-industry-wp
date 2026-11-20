@@ -16,6 +16,7 @@ function cic_event_details_box( $post ) {
 	$tz = cic_ev_tz();
 	$v  = cic_event_form_values( $f, $tz );
 	wp_nonce_field( 'cic_event_details', 'cic_event_nonce' );
+	echo '<p style="margin:8px 0 0"><a href="' . esc_url( cic_admin_url( 'cic-events', 'events' ) ) . '">← Back to all events</a></p>';
 	echo '<table class="form-table" role="presentation"><tbody>';
 	echo '<tr><th scope="row"><label for="cic-ev-date">Date</label></th><td><input type="date" id="cic-ev-date" name="cic_ev[date]" value="' . esc_attr( $v['date'] ) . '"> <label for="cic-ev-end-date">End date</label> <input type="date" id="cic-ev-end-date" name="cic_ev[end_date]" value="' . esc_attr( $v['end_date'] ) . '"> <span class="description">Optional, for an Event that runs more than one day.</span></td></tr>';
 	echo '<tr><th scope="row"><label for="cic-ev-from">From</label></th><td><input type="time" id="cic-ev-from" name="cic_ev[from]" value="' . esc_attr( $v['from'] ) . '"> <label for="cic-ev-to">To</label> <input type="time" id="cic-ev-to" name="cic_ev[to]" value="' . esc_attr( $v['to'] ) . '"> <span class="description">Chicago time</span><br><label><input type="checkbox" name="cic_ev[allday]" value="1"' . checked( $f['allday'], true, false ) . '> All day</label></td></tr>';
@@ -114,3 +115,103 @@ add_action(
 	10,
 	2
 );
+
+/**
+ * PURE. What the Sign-ups cell says: "3 / 10" (confirmed and limit), "3" with no limit, ", +2 waiting" when some wait,
+ * and a dash when sign-up is off.
+ */
+function cic_event_signup_cell( array $counts, int $cap, bool $on ): string {
+	if ( ! $on ) {
+		return '—';
+	}
+	$confirmed = (int) ( $counts['confirmed'] ?? 0 );
+	$waiting   = (int) ( $counts['waitlist'] ?? 0 );
+	return $confirmed . ( $cap > 0 ? ' / ' . $cap : '' ) . ( $waiting > 0 ? ', +' . $waiting . ' waiting' : '' );
+}
+
+/* The editor's "back" (W) button and WordPress's own redirects after a trash or restore go to the post type's list; send them to All events. */
+add_action(
+	'admin_init',
+	function () {
+		global $pagenow;
+		if ( 'edit.php' === $pagenow && 'ci_event' === sanitize_key( $_GET['post_type'] ?? '' ) && current_user_can( 'manage_options' ) && ! wp_doing_ajax() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read-only redirect
+			wp_safe_redirect( cic_admin_url( 'cic-events', 'events' ) );
+			exit;
+		}
+	}
+);
+
+/** The All events tab in Events: Upcoming (the default), Past, Drafts or All, and one Event Type. */
+function cic_events_admin_page() {
+	$views = [
+		'upcoming' => [ 'Upcoming', 'upcoming' ],
+		'past'     => [ 'Past', 'past' ],
+		'drafts'   => [ 'Drafts', 'draft' ],
+		'all'      => [ 'All', 'all' ],
+	];
+	$view  = sanitize_key( $_GET['view'] ?? 'upcoming' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read-only list
+	$view  = isset( $views[ $view ] ) ? $view : 'upcoming';
+	$types = cic_ev_pages();
+	$type  = sanitize_key( $_GET['type'] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$type  = isset( $types[ $type ] ) ? $type : '';
+	$tz    = cic_ev_tz();
+	$now   = time();
+	$args  = [ 'state' => $views[ $view ][1] ];
+	if ( '' !== $type ) {
+		$args['type'] = $type;
+	}
+	$events = cic_events_query( $args );
+	$tab    = fn( $v ) => cic_admin_url( 'cic-events', 'events', [ 'view' => $v ] + ( '' !== $type ? [ 'type' => $type ] : [] ) );
+
+	echo '<div class="cic-tabbody"><p><a class="button button-primary" href="' . esc_url( admin_url( 'post-new.php?post_type=ci_event' ) ) . '">Add event</a></p>';
+	echo '<ul class="subsubsub">';
+	$links = [];
+	foreach ( $views as $k => [ $label ] ) {
+		$links[] = '<li><a href="' . esc_url( $tab( $k ) ) . '"' . ( $view === $k ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html( $label ) . '</a>';
+	}
+	echo implode( ' | </li>', $links ) . '</li></ul>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- each link is escaped above
+	echo '<form method="get" style="clear:both;margin:8px 0"><input type="hidden" name="page" value="cic-events"><input type="hidden" name="tab" value="events"><input type="hidden" name="view" value="' . esc_attr( $view ) . '">';
+	echo '<label for="cic-ev-filter-type" class="screen-reader-text">Event Type</label><select id="cic-ev-filter-type" name="type"><option value="">All Event Types</option>';
+	foreach ( $types as $k => $label ) {
+		echo '<option value="' . esc_attr( $k ) . '"' . selected( $type, $k, false ) . '>' . esc_html( $label ) . '</option>';
+	}
+	echo '</select> <button class="button">Filter</button></form>';
+
+	echo '<table class="widefat striped" style="max-width:1100px"><thead><tr><th style="width:200px">Date</th><th>Title</th><th>Type</th><th>State</th><th>Sign-ups</th></tr></thead><tbody>';
+	$names = [
+		'draft'     => 'Draft',
+		'published' => 'Published',
+		'past'      => 'Past',
+	];
+	foreach ( $events as $p ) {
+		$f     = cic_event_facts( (int) $p->ID );
+		$state = cic_event_state( (string) $p->post_status, $f['end'], $now );
+		$when  = $f['start'] > 0 ? cic_event_when( $f['start'], max( $f['end'], $f['start'] ), $f['allday'], $now, $tz )['text'] : 'No date yet';
+		$edit  = get_edit_post_link( $p->ID, 'raw' );
+		$sign  = cic_event_signup_cell( cic_signup_counts( cic_event_key( (int) $p->ID ), $f['start'] ), $f['cap'], $f['signup'] );
+		if ( $f['signup'] && $f['start'] > 0 ) {
+			$sign = '<a href="' . esc_url(
+				cic_admin_url(
+					'cic-events',
+					'signups',
+					[
+						'key' => cic_event_key( (int) $p->ID ),
+						'ts'  => $f['start'],
+					]
+				)
+			) . '">' . esc_html( $sign ) . '</a>';
+		} else {
+			$sign = esc_html( $sign );
+		}
+		$acts = [ '<a href="' . esc_url( $edit ) . '">Edit</a>' ];
+		if ( 'publish' === $p->post_status ) {
+			$acts[] = '<a href="' . esc_url( cic_event_url( $p ) ) . '">View</a>';
+		}
+		echo '<tr><td>' . esc_html( $when ) . '</td><td><strong><a href="' . esc_url( $edit ) . '">' . esc_html( '' !== $p->post_title ? $p->post_title : '(no title)' ) . '</a></strong><div class="row-actions" style="position:static">' . implode( ' | ', $acts ) . '</div></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- each action is escaped above
+		echo '<td>' . esc_html( $types[ $f['type'] ] ?? '—' ) . '</td><td>' . esc_html( $names[ $state ] ?? ucfirst( $state ) ) . '</td><td>' . $sign . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $sign is escaped above
+	}
+	if ( ! $events ) {
+		echo '<tr><td colspan="5">No events here. <a href="' . esc_url( admin_url( 'post-new.php?post_type=ci_event' ) ) . '">Add one</a>.</td></tr>';
+	}
+	echo '</tbody></table></div>';
+}

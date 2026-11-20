@@ -1174,5 +1174,16 @@ check( 'the page area hands an Event to ci_render_event, before any snapshot', p
 check( 'snapshots are only read for pages, never the Event', strpos( (string) file_get_contents( "$ROOT/careers-industry/inc/snapshot.php" ), "'ci_event'" ) !== false || strpos( $bl, 'ci_render_event' ) < strpos( $bl, 'ci_render_view( [' ) );
 check( 'the plugin asks the theme for default images; the theme answers', preg_match( "/add_filter\(\s*'cic_event_default_img'/", (string) file_get_contents( "$ROOT/careers-industry/inc/event-page.php" ) ) && strpos( (string) file_get_contents( "$ROOT/careers-industry/functions.php" ), "inc/event-page.php" ) !== false && strpos( (string) file_get_contents( "$core/events/store.php" ), 'function cic_event_view( int $id ): array' ) !== false );
 
+/* Staff screens: All events. */
+$adm = ''; foreach ( [ 'admin-menu.php', 'admin-help.php', 'events/admin.php', 'accounts/signups.php', 'accounts/admin.php', 'accounts/dashboard.php' ] as $f ) $adm .= file_get_contents( "$core/$f" );
+check( 'staff screens: the All events tab exists and the calendar screen is gone', strpos( $adm, 'cic_events_admin_page' ) !== false && strpos( $adm, 'cic_ev_settings_page' ) === false );
+check( 'staff wording no longer mentions Webtools or the calendar screen', stripos( $adm, 'webtools' ) === false && strpos( $adm, 'Calendar and event pages' ) === false && strpos( $adm, 'tab=calendar' ) === false && stripos( $adm, 'Illinois calendar' ) === false );
+lift( "$core/events/admin.php", 'cic_event_signup_cell' );
+check( 'sign-ups cell: off shows a dash', cic_event_signup_cell( [ 'confirmed' => 3, 'waitlist' => 1 ], 10, false ) === '—' );
+check( 'sign-ups cell: no limit', cic_event_signup_cell( [ 'confirmed' => 3, 'waitlist' => 0 ], 0, true ) === '3' );
+check( 'sign-ups cell: with a limit', cic_event_signup_cell( [ 'confirmed' => 3, 'waitlist' => 0 ], 10, true ) === '3 / 10' );
+check( 'sign-ups cell: with waiting', cic_event_signup_cell( [ 'confirmed' => 10, 'waitlist' => 2 ], 10, true ) === '10 / 10, +2 waiting' );
+check( 'sign-ups cell: none yet', cic_event_signup_cell( [ 'confirmed' => 0, 'waitlist' => 0 ], 0, true ) === '0' );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

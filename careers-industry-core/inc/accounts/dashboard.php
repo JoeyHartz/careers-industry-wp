@@ -291,7 +291,7 @@ function cic_dash_links() {
 		[ 'Advising', 'Requests waiting to confirm and open times', $a( 'admin.php?page=cic-advising' ) ],
 		[ 'Inquiries', 'Everything sent through the contact form', $a( 'edit.php?post_type=ci_inquiry' ) ],
 		[ 'Job board feed', 'Where the job board reads its postings', cic_admin_url( 'cic-settings', 'jobs' ) ],
-		[ 'Events calendar', 'The Illinois calendar feed and event pages', cic_admin_url( 'cic-events', 'calendar' ) ],
+		[ 'All events', 'Add and change Events, and see their sign-ups', cic_admin_url( 'cic-events', 'events' ) ],
 		[ 'Pages', 'Edit any page’s sections and wording', $a( 'edit.php?post_type=page' ) ],
 		[ 'Site Content', 'Pages, portfolios, pathways and menus', $a( 'admin.php?page=cic-content' ) ],
 		[ 'Menus and footer', 'Header and footer links and wording', $a( 'nav-menus.php' ) ],

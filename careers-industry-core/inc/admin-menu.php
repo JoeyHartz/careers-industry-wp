@@ -7,14 +7,14 @@
  *    Accounts         review queue, all accounts, organizations, jobs & proposals, invitations, graduating, Administrators
  *    Advising         requests and appointments
  *    Inquiries        messages from the contact form
- *    Events           sign-ups and check-in · the calendar feed and event pages
+ *    Events           all events · sign-ups and check-in · portfolio reviews · the Illinois Design Expo
  *    Reports          reports · activity log
  *    Settings         accounts & sign-in · permissions · advising hours · inquiries · email · job board feed · personal data
  *
  *  Site Content         (what the pages show)
  *    Overview, Pages, Student Portfolios, Roles, Industries, Majors, Menus, Footer
  *
- * Old addresses (page=cic-jobs, cic-signups, cic-site, and the Accounts tabs that moved) redirect to their new place.
+ * Old addresses (page=cic-jobs, cic-signups, cic-site, the Events calendar tab, and the Accounts tabs that moved) redirect to their new place.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -144,6 +144,9 @@ add_action(
 		if ( $p === 'cic-signups' ) {
 			$to = cic_admin_url( 'cic-events', 'signups', $keep );
 		}
+		if ( $p === 'cic-events' && $tab === 'calendar' ) { // the calendar screen is gone; its place is All events
+			$to = cic_admin_url( 'cic-events', 'events', $keep );
+		}
 		if ( $p === 'cic-jobs' ) {
 			$to = cic_admin_url( 'cic-settings', 'jobs' );
 		}
@@ -237,6 +240,7 @@ function cic_events_hub() {
 		'cic-events',
 		'Events',
 		[
+			'events'  => [ 'All events', 'cic_events_admin_page' ],
 			'signups' => [ 'Sign-ups and check-in', 'cic_signups_page' ],
 			'reviews' => [ 'Portfolio reviews', 'cic_rev_admin_page' ],
 			'expo'    => [ 'Illinois Design Expo', 'cic_expo_admin_page' ],
@@ -292,7 +296,7 @@ function cic_settings_hub() {
 			'jobs'          => [ 'Job board feed', 'cic_jobs_settings_page' ],
 			'data'          => [ 'Personal data', 'cic_privacy_settings' ],
 		] + $guides,
-		'Everything that changes how the site works. The events calendar’s settings are with the events, in <a href="' . esc_url( cic_admin_url( 'cic-events', 'calendar' ) ) . '">Events › Calendar and event pages</a>.'
+		'Everything that changes how the site works. Events are added and changed in <a href="' . esc_url( cic_admin_url( 'cic-events', 'events' ) ) . '">Events › All events</a>.'
 	);
 }
 
@@ -347,7 +351,7 @@ function cic_dashboard_page() {
 		[ 'Accounts', 'Review queue, all accounts, organizations, jobs and proposals, invitations, graduating seniors, Administrators.', cic_acct_url() ],
 		[ 'Advising', 'Requests waiting to confirm, upcoming appointments and open times.', cic_admin_url( 'cic-advising' ) ],
 		[ 'Inquiries', 'Messages from the contact form, with their status (New, Replied, Closed).', admin_url( 'edit.php?post_type=ci_inquiry' ) ],
-		[ 'Events', 'Sign-ups and check-in, portfolio reviews, the Illinois Design Expo; the calendar feed and which page each event appears on.', cic_admin_url( 'cic-events' ) ],
+		[ 'Events', 'All events (add and change them here), sign-ups and check-in, portfolio reviews, the Illinois Design Expo.', cic_admin_url( 'cic-events' ) ],
 		[ 'Reports', 'Measures of success and other reports (with CSV), and the activity log.', cic_admin_url( 'cic-reports' ) ],
 		[ 'Settings', 'Accounts and sign-in, permissions, advising hours, inquiries, email, job board feed.', cic_admin_url( 'cic-settings' ) ],
 		[ 'Site Content', 'Pages and their wording, portfolios, pathways, menus, and the header, footer and messages.', admin_url( 'admin.php?page=cic-content' ) ],

@@ -26,7 +26,7 @@ function cic_help_tabs() {
 		'cic-events'      => [
 			'Sign-ups and check-in' => '<p>Everyone signed up for each upcoming event, with a search box and one-click check-in. <b>Download CSV</b> exports the list.</p>',
 			'Illinois Design Expo'  => '<p>Each year’s Expo is made here, not in the calendar. <b>New Expo</b> can copy last year’s Sponsorship Packages. Open an Expo to change its details and packages, and to confirm or decline Table Registrations, mark them invoiced or paid, and give each a table. The organization’s members are emailed when their registration changes. <b>Download CSV</b> exports the registrations.</p>',
-			'Calendar and pages'    => '<p>Events come from the Illinois calendar. <b>Type → page</b> decides which site page each kind of event appears on. In <b>Upcoming events</b>, change one event: which page it’s on, who it’s for, a sign-up limit, or hide it.</p>',
+			'All events'            => '<p>Every Event made on this site. <b>Upcoming</b>, <b>Past</b>, <b>Drafts</b> and <b>All</b> filter the list, and the Event Type menu narrows it to one kind. <b>Add event</b> opens the editor: write the title and description, then fill in the Details box (date, time, place, Event Type, who it’s for, sign-up and its limit). A Draft is only visible to staff; <b>Publish</b> puts it on the site. The Sign-ups column shows who has signed up out of the limit, and opens the list for check-in.</p>',
 		],
 		'cic-reports'     => [
 			'Reports' => '<p>Counts of accounts, sign-ups, advising and inquiries for a date range, with a CSV download. The <b>Activity log</b> records approvals, edits and sign-ins, newest first.</p>',
