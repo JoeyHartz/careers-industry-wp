@@ -17,7 +17,8 @@ function cic_event_clean( array $in, DateTimeZone $tz ) {
 	$err = fn( $m ) => new WP_Error( 'cic_event', $m );
 	$day = function ( $s ) use ( $tz ) {
 		$d = DateTime::createFromFormat( '!Y-m-d', trim( (string) $s ), $tz );
-		return $d && ! DateTime::getLastErrors() ? $d : null;
+		$e = DateTime::getLastErrors();
+		return $d && ! ( $e && ( $e['warning_count'] || $e['error_count'] ) ) ? $d : null;
 	};
 
 	$first = $day( $in['date'] );
@@ -31,7 +32,8 @@ function cic_event_clean( array $in, DateTimeZone $tz ) {
 
 	$at = function ( $d, $hm ) use ( $tz ) {
 		$t = DateTime::createFromFormat( '!Y-m-d H:i', $d->format( 'Y-m-d' ) . ' ' . trim( (string) $hm ), $tz );
-		return $t && ! DateTime::getLastErrors() ? $t->getTimestamp() : null;
+		$e = DateTime::getLastErrors();
+		return $t && ! ( $e && ( $e['warning_count'] || $e['error_count'] ) ) ? $t->getTimestamp() : null;
 	};
 
 	$allday = ! empty( $in['allday'] ) && '0' !== (string) $in['allday'];

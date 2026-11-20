@@ -1125,6 +1125,10 @@ foreach ( [ 'Give the event a date.' => [ 'date' => '' ] + $ok, 'The end date is
 	$e = cic_event_clean( $in, $tz );
 	check( "event refused: $msg", is_wp_error( $e ) && $e->get_error_message() === $msg );
 }
+$e = cic_event_clean( [ 'date' => '2027-02-30' ] + $ok, $tz );
+check( 'event refused: an invalid calendar date', is_wp_error( $e ) && $e->get_error_message() === 'Give the event a date.' );
+$e = cic_event_clean( [ 'from' => '25:00' ] + $ok, $tz );
+check( 'event refused: an invalid time', is_wp_error( $e ) && $e->get_error_message() === 'Give the event a start time, or tick All day.' );
 $d = cic_event_clean( [ 'type' => 'expo', 'aud' => 'X', 'cap' => '99999', 'link' => 'javascript:alert(1)', 'loc' => str_repeat( 'a', 300 ), 'desc' => "One <b>two</b>\n\n<script>x</script>three" ] + $ok, $tz );
 check( 'event: unknown type and audience fall back', $d['type'] === '' && $d['aud'] === 'SP' );
 check( 'event: limit, link and lengths are bounded', $d['cap'] === 10000 && $d['link'] === '' && strlen( $d['loc'] ) === 200 );
