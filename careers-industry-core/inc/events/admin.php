@@ -129,17 +129,31 @@ function cic_event_signup_cell( array $counts, int $cap, bool $on ): string {
 	return $confirmed . ( $cap > 0 ? ' / ' . $cap : '' ) . ( $waiting > 0 ? ', +' . $waiting . ' waiting' : '' );
 }
 
-/* The editor's "back" (W) button and WordPress's own redirects after a trash or restore go to the post type's list; send them to All events. */
+/* The editor's "back" (W) button and WordPress's own redirects after a trash or restore go to the post type's list; send them to All events. The Trash list is let through, so a trashed Event can be restored. */
 add_action(
 	'admin_init',
 	function () {
 		global $pagenow;
-		if ( 'edit.php' === $pagenow && 'ci_event' === sanitize_key( $_GET['post_type'] ?? '' ) && current_user_can( 'manage_options' ) && ! wp_doing_ajax() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read-only redirect
+		if ( 'edit.php' === $pagenow && 'ci_event' === sanitize_key( $_GET['post_type'] ?? '' ) && 'trash' !== sanitize_key( $_GET['post_status'] ?? '' ) && current_user_can( 'manage_options' ) && ! wp_doing_ajax() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read-only redirect
 			wp_safe_redirect( cic_admin_url( 'cic-events', 'events' ) );
 			exit;
 		}
 	}
 );
+
+/**
+ * PURE. Paging for the All events list. $got is how many rows came back when one more than $per was asked for.
+ * Returns the page (at least 1), how many rows to show, and whether Previous and Next links are wanted.
+ */
+function cic_event_page_window( int $page, int $got, int $per = 50 ): array {
+	$page = max( 1, $page );
+	return [
+		'page'     => $page,
+		'show'     => min( $got, $per ),
+		'has_prev' => $page > 1,
+		'has_next' => $got > $per,
+	];
+}
 
 /** The All events tab in Events: Upcoming (the default), Past, Drafts or All, and one Event Type. */
 function cic_events_admin_page() {
@@ -160,7 +174,17 @@ function cic_events_admin_page() {
 	if ( '' !== $type ) {
 		$args['type'] = $type;
 	}
-	$events = cic_events_query( $args );
+	$per    = 50;
+	$page   = max( 1, absint( $_GET['paged'] ?? 1 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$events = cic_events_query(
+		$args + [
+			'limit' => $per,
+			'page'  => $page,
+			'peek'  => true,
+		]
+	);
+	$win    = cic_event_page_window( $page, count( $events ), $per );
+	$events = array_slice( $events, 0, $win['show'] );
 	$tab    = fn( $v ) => cic_admin_url( 'cic-events', 'events', [ 'view' => $v ] + ( '' !== $type ? [ 'type' => $type ] : [] ) );
 
 	echo '<div class="cic-tabbody"><p><a class="button button-primary" href="' . esc_url( admin_url( 'post-new.php?post_type=ci_event' ) ) . '">Add event</a></p>';
@@ -168,6 +192,10 @@ function cic_events_admin_page() {
 	$links = [];
 	foreach ( $views as $k => [ $label ] ) {
 		$links[] = '<li><a href="' . esc_url( $tab( $k ) ) . '"' . ( $view === $k ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html( $label ) . '</a>';
+	}
+	$trashed = (int) ( wp_count_posts( 'ci_event' )->trash ?? 0 );
+	if ( $trashed > 0 ) {
+		$links[] = '<li><a href="' . esc_url( admin_url( 'edit.php?post_type=ci_event&post_status=trash' ) ) . '">Trash (' . $trashed . ')</a>';
 	}
 	echo implode( ' | </li>', $links ) . '</li></ul>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- each link is escaped above
 	echo '<form method="get" style="clear:both;margin:8px 0"><input type="hidden" name="page" value="cic-events"><input type="hidden" name="tab" value="events"><input type="hidden" name="view" value="' . esc_attr( $view ) . '">';
@@ -188,8 +216,9 @@ function cic_events_admin_page() {
 		$state = cic_event_state( (string) $p->post_status, $f['end'], $now );
 		$when  = $f['start'] > 0 ? cic_event_when( $f['start'], max( $f['end'], $f['start'] ), $f['allday'], $now, $tz )['text'] : 'No date yet';
 		$edit  = get_edit_post_link( $p->ID, 'raw' );
-		$sign  = cic_event_signup_cell( cic_signup_counts( cic_event_key( (int) $p->ID ), $f['start'] ), $f['cap'], $f['signup'] );
+		$sign  = '—';
 		if ( $f['signup'] && $f['start'] > 0 ) {
+			$sign = cic_event_signup_cell( cic_signup_counts( cic_event_key( (int) $p->ID ), $f['start'] ), $f['cap'], true );
 			$sign = '<a href="' . esc_url(
 				cic_admin_url(
 					'cic-events',
@@ -213,5 +242,17 @@ function cic_events_admin_page() {
 	if ( ! $events ) {
 		echo '<tr><td colspan="5">No events here. <a href="' . esc_url( admin_url( 'post-new.php?post_type=ci_event' ) ) . '">Add one</a>.</td></tr>';
 	}
-	echo '</tbody></table></div>';
+	echo '</tbody></table>';
+	if ( $win['has_prev'] || $win['has_next'] ) {
+		$keep = [ 'view' => $view ] + ( '' !== $type ? [ 'type' => $type ] : [] );
+		echo '<p class="tablenav-pages" style="margin-top:10px">';
+		if ( $win['has_prev'] ) {
+			echo '<a class="button" href="' . esc_url( cic_admin_url( 'cic-events', 'events', $keep + [ 'paged' => $page - 1 ] ) ) . '">← Previous</a> ';
+		}
+		if ( $win['has_next'] ) {
+			echo '<a class="button" href="' . esc_url( cic_admin_url( 'cic-events', 'events', $keep + [ 'paged' => $page + 1 ] ) ) . '">Next →</a>';
+		}
+		echo '</p>';
+	}
+	echo '</div>';
 }

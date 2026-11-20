@@ -1179,6 +1179,12 @@ $adm = ''; foreach ( [ 'admin-menu.php', 'admin-help.php', 'events/admin.php', '
 check( 'staff screens: the All events tab exists and the calendar screen is gone', strpos( $adm, 'cic_events_admin_page' ) !== false && strpos( $adm, 'cic_ev_settings_page' ) === false );
 check( 'staff wording no longer mentions Webtools or the calendar screen', stripos( $adm, 'webtools' ) === false && strpos( $adm, 'Calendar and event pages' ) === false && strpos( $adm, 'tab=calendar' ) === false && stripos( $adm, 'Illinois calendar' ) === false );
 lift( "$core/events/admin.php", 'cic_event_signup_cell' );
+lift( "$core/events/admin.php", 'cic_event_page_window' );
+$w = cic_event_page_window( 1, 51 ); check( 'paging: first page with more', $w['page'] === 1 && $w['show'] === 50 && ! $w['has_prev'] && $w['has_next'] );
+$w = cic_event_page_window( 2, 51 ); check( 'paging: middle page', $w['show'] === 50 && $w['has_prev'] && $w['has_next'] );
+$w = cic_event_page_window( 3, 7 ); check( 'paging: last page', $w['show'] === 7 && $w['has_prev'] && ! $w['has_next'] );
+$w = cic_event_page_window( 1, 50 ); check( 'paging: exactly 50 rows has no Next', $w['show'] === 50 && ! $w['has_prev'] && ! $w['has_next'] );
+$w = cic_event_page_window( 0, 0 ); check( 'paging: empty and page 0', $w['page'] === 1 && $w['show'] === 0 && ! $w['has_prev'] && ! $w['has_next'] );
 check( 'sign-ups cell: off shows a dash', cic_event_signup_cell( [ 'confirmed' => 3, 'waitlist' => 1 ], 10, false ) === '—' );
 check( 'sign-ups cell: no limit', cic_event_signup_cell( [ 'confirmed' => 3, 'waitlist' => 0 ], 0, true ) === '3' );
 check( 'sign-ups cell: with a limit', cic_event_signup_cell( [ 'confirmed' => 3, 'waitlist' => 0 ], 10, true ) === '3 / 10' );

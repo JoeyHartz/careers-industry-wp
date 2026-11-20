@@ -218,7 +218,8 @@ add_action(
 );
 
 /**
- * Events as posts. $args: state (upcoming = Published and not yet over, the default; past; draft; all), type, limit.
+ * Events as posts. $args: state (upcoming = Published and not yet over, the default; past; draft; all), type, limit, page (1-based, with limit),
+ * peek (true: one row more than limit, to learn whether another page exists).
  * Ordered by start, earliest first (past: latest first). Every saved Event has cic_ev_start (0 for a Draft with no date).
  *
  * @return WP_Post[]
@@ -259,7 +260,7 @@ function cic_events_query( array $args = [] ): array {
 	$q = [
 		'post_type'      => 'ci_event',
 		'post_status'    => $status,
-		'posts_per_page' => ! empty( $args['limit'] ) ? max( 1, (int) $args['limit'] ) : -1,
+		'posts_per_page' => ! empty( $args['limit'] ) ? max( 1, (int) $args['limit'] ) + ( ! empty( $args['peek'] ) ? 1 : 0 ) : -1,
 		'meta_key'       => 'cic_ev_start',
 		'orderby'        => [
 			'meta_value_num' => $order,
@@ -267,6 +268,9 @@ function cic_events_query( array $args = [] ): array {
 		],
 		'no_found_rows'  => true,
 	];
+	if ( ! empty( $args['limit'] ) && ! empty( $args['page'] ) && (int) $args['page'] > 1 ) {
+		$q['offset'] = ( (int) $args['page'] - 1 ) * max( 1, (int) $args['limit'] );
+	}
 	if ( $meta ) {
 		$q['meta_query'] = array_merge( [ 'relation' => 'AND' ], $meta ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 	}
