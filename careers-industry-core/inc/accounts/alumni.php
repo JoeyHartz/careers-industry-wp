@@ -86,12 +86,14 @@ function cic_alumni_public() {
 		$pr    = cic_public_prefs( $u->ID );
 		$p     = cic_profile( $u->ID );
 		$prog  = get_user_meta( $u->ID, 'cic_alum_program', true );
+		$oid   = cic_user_org( $u->ID ); // a Member's company is the organization's name (R14)
+		$co    = $oid ? cic_ptitle( $oid ) : (string) get_user_meta( $u->ID, 'cic_alum_company', true );
 		$out[] = [
 			'name'    => $u->display_name,
 			'photo'   => cic_photo_url( $u->ID ),
 			'year'    => (int) get_user_meta( $u->ID, 'cic_alum_year', true ),
 			'title'   => $pr['title'] ? (string) get_user_meta( $u->ID, 'cic_title', true ) : '',
-			'company' => $pr['title'] ? (string) get_user_meta( $u->ID, 'cic_alum_company', true ) : '',
+			'company' => $pr['title'] ? $co : '',
 			'ways'    => array_values( array_intersect( (array) $pr['ways'], array_keys( CIC_ALUM_WAYS ) ) ),
 			'majors'  => in_array( $prog, [ 'id', 'gd' ], true ) ? [ $prog ] : [],
 			'about'   => $pr['about'] ? wp_trim_words( $p['about'], 45, '…' ) : '',
@@ -198,6 +200,29 @@ add_action(
 	function ( $mid, $uid, $key ) {
 		if ( in_array( $key, [ 'cic_public', 'cic_profile', 'cic_title', 'cic_alum_company', 'cic_alum_program', 'cic_alum_year' ], true ) && function_exists( 'cic_bust_site_data' ) && cic_user_kind( $uid ) === 'alumni' ) {
 			cic_bust_site_data();
+		}
+	},
+	10,
+	3
+);
+/* A Member's company on the Alumni page is the organization's name: joining or leaving one refreshes it. */
+foreach ( [ 'updated_user_meta', 'added_user_meta' ] as $cic_hook ) {
+	add_action(
+		$cic_hook,
+		function ( $mid, $uid, $key ) {
+			if ( 'cic_org' === $key && function_exists( 'cic_bust_site_data' ) && cic_user_kind( $uid ) === 'alumni' ) {
+				cic_bust_site_data();
+			}
+		},
+		10,
+		3
+	);
+}
+add_action(
+	'deleted_user_meta',
+	function ( $mids, $uid, $key ) {
+		if ( 'cic_org' === $key && function_exists( 'cic_bust_site_data' ) ) {
+			cic_bust_site_data(); // the user may already be an alum no more; a stale cache costs more than a rebuild
 		}
 	},
 	10,

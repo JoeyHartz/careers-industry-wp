@@ -1187,7 +1187,7 @@
     return photo + sec('Your <i>profile</i>', 'Only Industry Relations sees what you don’t choose to make public below.',
       '<form class="ac-form" id="ax-prof" novalidate>' + who +
       '<div class="form-grid">' + field('pf-program', 'Program', { options: [['id', 'Industrial Design'], ['gd', 'Graphic Design'], ['other', 'Other']], value: u.program }) + field('pf-year', 'Graduation year', { options: years(1960, THIS_YEAR).reverse(), value: u.alumYear || '' }) + '</div>' +
-      '<div class="form-grid">' + field('pf-title', 'Job title', { value: u.title }) + field('pf-company', 'Company', { value: u.company }) + '</div>' +
+      '<div class="form-grid">' + field('pf-title', 'Job title', { value: u.title }) + field('pf-company', 'Company', u.companyLocked ? { value: u.company, ro: 1, hint: 'Set by your organization, ' + u.company + '.' } : { value: u.company }) + '</div>' +
       field('pf-about', 'About you', { rows: 3, value: p.about }) + field('pf-experience', 'Experience', { rows: 4, value: p.experience }) + field('pf-education', 'Education', { rows: 2, value: p.education }) +
       '<div class="form-grid">' + field('pf-portfolio', 'Portfolio or website', { type: 'url', value: p.portfolio, ph: 'https://' }) + field('pf-phone', 'Phone', { type: 'tel', value: p.phone, hint: 'Optional' }) + '</div>' +
       '<button class="btn solid" type="submit">Save profile</button></form>') + pubSec + deleteSec();

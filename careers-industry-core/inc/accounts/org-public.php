@@ -312,6 +312,60 @@ function cic_org_ways_all( int $now = 0 ): array {
 	return $out;
 }
 
+/**
+ * What the public pages show (R7): Listed organizations by Partnership level then name, split into employers and
+ * community, plus the strip (In the Strip organizations of either type, by name).
+ *
+ * @return array [ 'employers' => [...], 'community' => [...], 'strip' => [ names ] ]
+ */
+function cic_org_public_lists(): array {
+	$ways  = cic_org_ways_all();
+	$emp   = [];
+	$com   = [];
+	$strip = [];
+	foreach ( cic_orgs_all() as $o ) {
+		if ( ! $o ) {
+			continue;
+		}
+		$d = cic_org_details( (int) $o['id'] );
+		if ( $d['strip'] ) {
+			$strip[] = (string) $o['name'];
+		}
+		if ( ! $d['listed'] ) {
+			continue;
+		}
+		if ( 'community' === $o['type'] ) {
+			$com[] = [
+				'name'    => (string) $o['name'],
+				'url'     => $d['site'],
+				'logo'    => $d['logo'],
+				'level'   => $d['level'],
+				'focus'   => $d['focus'],
+				'loc'     => $d['loc'],
+				'summary' => $d['summary'],
+			];
+		} else {
+			$emp[] = [
+				'name'    => (string) $o['name'],
+				'url'     => $d['site'],
+				'logo'    => $d['logo'],
+				'level'   => $d['level'],
+				'loc'     => $d['loc'],
+				'majors'  => $d['majors'],
+				'engaged' => $ways[ (int) $o['id'] ] ?? [],
+			];
+		}
+	}
+	usort( $emp, 'cic_org_compare' );
+	usort( $com, 'cic_org_compare' );
+	usort( $strip, 'strnatcasecmp' );
+	return [
+		'employers' => $emp,
+		'community' => $com,
+		'strip'     => $strip,
+	];
+}
+
 /* ---------- Members editing, and asking to be listed or removed ---------- */
 
 /**
@@ -682,3 +736,15 @@ add_action(
 		);
 	}
 );
+
+/* Deleting or trashing an organization takes it off the public pages. */
+foreach ( [ 'before_delete_post', 'wp_trash_post' ] as $cic_hook ) {
+	add_action(
+		$cic_hook,
+		function ( $post_id ) {
+			if ( 'ci_org' === get_post_type( $post_id ) ) {
+				cic_bust_site_data();
+			}
+		}
+	);
+}

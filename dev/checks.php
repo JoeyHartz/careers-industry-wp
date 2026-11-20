@@ -1047,5 +1047,10 @@ check( 'match: normalized name', cic_org_match( [ 'id' => 9, 'kind' => 'employer
 check( 'match: not a prefix', cic_org_match( [ 'id' => 9, 'kind' => 'employer', 'name' => 'Acme', 'url' => '' ], $orgs ) === 0 );
 check( 'match: type must agree', cic_org_match( [ 'id' => 9, 'kind' => 'employer', 'name' => 'Food Bank', 'url' => '' ], $orgs ) === 0 );
 
+/* The public pages read Partner Organizations: the strip is the In the Strip list, not a flag on each entry. */
+$sd_php = (string) file_get_contents( "$core/site-data.php" );
+check( 'site.js reads the strip from SITE.strip', strpos( $site_js, 'SITE.strip' ) !== false && strpos( $site_js, 'filter(function (p) { return p.marquee; })' ) === false );
+check( 'site-data builds the lists from organizations, not the old post types', strpos( $sd_php, 'cic_org_public_lists()' ) !== false && strpos( $sd_php, "cic_q( 'ci_employer' )" ) === false && strpos( $sd_php, "cic_q( 'ci_community' )" ) === false );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

@@ -529,7 +529,18 @@ function cic_expo_do_act( int $rid, string $action, string $note ): array {
 	if ( is_wp_error( $reg ) ) {
 		return [ false, $reg->get_error_message() ];
 	}
-	return [ true, sprintf( $msgs[ $action ], cic_expo_org_name( $reg['org_id'] ) ) ];
+	$msg = sprintf( $msgs[ $action ], cic_expo_org_name( $reg['org_id'] ) );
+	if ( 'confirm' === $action && 'ci_org' === get_post_type( (int) $reg['org_id'] ) && ! (int) get_post_meta( (int) $reg['org_id'], 'cic_org_listed', true ) ) {
+		// R13: the notice also points to the organization's edit screen; the 'html' item is the notice as safe HTML (the link)
+		$link = get_edit_post_link( (int) $reg['org_id'], 'raw' );
+		$html = esc_html( $msg . " It isn't Listed on the Employers page yet: " ) . '<a href="' . esc_url( (string) $link ) . '">List it</a>.';
+		return [
+			true,
+			$msg . " It isn't Listed on the Employers page yet: List it.",
+			'html' => $html,
+		];
+	}
+	return [ true, $msg ];
 }
 
 /** Mark a Table Registration not invoiced, invoiced or paid. Returns [ ok, message ]. */
@@ -871,7 +882,7 @@ function cic_expo_admin_actions() {
 		default:
 			$res = [ false, 'Nothing was done.' ];
 	}
-	cic_flash( $res[0], $res[1] );
+	cic_flash( $res[0], $res[1], (string) ( $res['html'] ?? '' ) );
 	wp_safe_redirect( $to );
 	exit;
 }

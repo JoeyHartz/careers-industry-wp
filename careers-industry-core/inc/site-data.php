@@ -85,50 +85,8 @@ function cic_site_data() {
 		$pathways[] = [ $name, $majors[ $slug ]['degree'], $majors[ $slug ]['summary'], array_map( null, array_keys( $groups ), array_values( $groups ) ), $ind, $slug ];
 	}
 
-	/* Partners */
-	$employers  = array_map(
-		function ( $p ) {
-			return [
-				'name'    => $p->post_title,
-				'url'     => get_post_meta( $p->ID, 'ci_website', true ),
-				'logo'    => cic_thumb( $p->ID, 'medium' ),
-				'level'   => get_post_meta( $p->ID, 'ci_level', true ),
-				'loc'     => get_post_meta( $p->ID, 'ci_location', true ),
-				'engaged' => (array) get_post_meta( $p->ID, 'ci_engaged', true ),
-				'majors'  => cic_majors_of( $p->ID ),
-				'marquee' => (int) get_post_meta( $p->ID, 'ci_marquee', true ) === 1,
-			];
-		},
-		cic_q( 'ci_employer' )
-	);
-	$community  = array_map(
-		function ( $p ) {
-			return [
-				'name'    => $p->post_title,
-				'url'     => get_post_meta( $p->ID, 'ci_website', true ),
-				'logo'    => cic_thumb( $p->ID, 'medium' ),
-				'focus'   => get_post_meta( $p->ID, 'ci_focus', true ),
-				'loc'     => get_post_meta( $p->ID, 'ci_location', true ),
-				'summary' => get_post_meta( $p->ID, 'ci_summary', true ),
-				'when'    => get_post_meta( $p->ID, 'ci_semesters', true ),
-			];
-		},
-		cic_q( 'ci_community' )
-	);
-	$alumni     = array_map(
-		function ( $p ) {
-			return [
-				'name'    => $p->post_title,
-				'photo'   => cic_thumb( $p->ID, 'medium' ),
-				'year'    => get_post_meta( $p->ID, 'ci_grad_year', true ),
-				'title'   => get_post_meta( $p->ID, 'ci_job_title', true ),
-				'company' => get_post_meta( $p->ID, 'ci_company', true ),
-				'ways'    => (array) get_post_meta( $p->ID, 'ci_ways', true ),
-				'majors'  => cic_majors_of( $p->ID ),
-			];
-		},
-		cic_q( 'ci_alumni' )
-	);
+	/* Partners: Partner Organizations that are Listed; the strip is the ones In the Strip; Alumni are public profiles */
+	$orgs       = cic_org_public_lists();
 	$portfolios = array_map(
 		function ( $p ) {
 			$m = cic_majors_of( $p->ID );
@@ -149,9 +107,10 @@ function cic_site_data() {
 	$data = [
 		'majors'     => $majors,
 		'pathways'   => $pathways,
-		'employers'  => $employers,
-		'community'  => $community,
-		'alumni'     => array_merge( $alumni, function_exists( 'cic_alumni_public' ) ? cic_alumni_public() : [] ), // collection entries, then alumni who made their account profile public
+		'employers'  => $orgs['employers'],
+		'community'  => $orgs['community'],
+		'strip'      => $orgs['strip'],
+		'alumni'     => function_exists( 'cic_alumni_public' ) ? cic_alumni_public() : [], // alumni who made their account profile public
 		'portfolios' => $portfolios,
 		'interests'  => cic_interests(),
 		'hints'      => cic_interest_map(),

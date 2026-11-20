@@ -7,7 +7,7 @@ const { login, clearMail, waitForMail } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
-const ORGS = ['Beta Co', 'Gamma Studio'];
+const ORGS = ['Acme Labs', 'Beta Co', 'Gamma Studio'];
 const R = '/wp-json/ci-e2e/v1/';
 const REST = '/wp-json/ci/v1/';
 
@@ -266,4 +266,106 @@ test('asking to be removed unlists at once and tells staff', async ({ browser, r
   expect(m.message).toContain('Beta Co');
   const me = await api(page, 'GET', 'me');
   expect(me.body.org.details.listed).toBe(false);
+});
+
+/* ---------- the public pages read Partner Organizations ---------- */
+
+/** Staff set an organization's public state on its edit screen: { level, listed, strip, ticks }. */
+async function staffSet(browser, id, o) {
+  const admin = await signedIn(browser, 'admin');
+  await admin.goto(`/wp-admin/post.php?post=${id}&action=edit`);
+  await admin.selectOption('[name="cic_org_level"]', o.level || '');
+  await (o.listed ? admin.check('[name="cic_org_listed"]') : admin.uncheck('[name="cic_org_listed"]'));
+  await (o.strip ? admin.check('[name="cic_org_strip"]') : admin.uncheck('[name="cic_org_strip"]'));
+  for (const t of ['studio', 'trip']) await (((o.ticks || []).includes(t)) ? admin.check(`[name="cic_org_ticks[]"][value="${t}"]`) : admin.uncheck(`[name="cic_org_ticks[]"][value="${t}"]`));
+  await Promise.all([admin.waitForNavigation(), admin.click('#publish, #save-post')]);
+  await admin.context().close();
+}
+const cardNames = (page) => page.locator('.pt-card b').allInnerTexts().then((a) => a.map((s) => s.replace(/\s*↗\s*$/, '').trim()));
+
+test('only Listed organizations show, strongest level first', async ({ browser, request, page }) => {
+  const gamma = await reset(request, 'Gamma Studio');
+  const beta = await reset(request, 'Beta Co');
+  const acme = await reset(request, 'Acme Labs');
+  await staffSet(browser, gamma, { level: 'Program Partner', listed: true, ticks: ['trip'] });
+  await staffSet(browser, beta, { listed: true });
+  await staffSet(browser, acme, { strip: true });
+  await page.goto('/employers/');
+  await expect(page.locator('.pt-card').first()).toBeVisible();
+  const names = await cardNames(page);
+  expect(names.filter((n) => ['Gamma Studio', 'Beta Co', 'Acme Labs'].includes(n))).toEqual(['Gamma Studio', 'Beta Co']);
+  const card = page.locator('.pt-card', { hasText: 'Gamma Studio' });
+  await expect(card).toContainText('Program Partner');
+  await expect(card.locator('.pt-ways')).toContainText('Field trip');
+});
+
+test('the strip lists In the Strip organizations, Listed or not', async ({ browser, request, page }) => {
+  const acme = await reset(request, 'Acme Labs');
+  await staffSet(browser, acme, { strip: true });
+  await page.goto('/');
+  await expect(page.locator('.marquee').first()).toHaveAttribute('aria-label', /Acme Labs/);
+  await page.goto('/employers/');
+  expect(await cardNames(page)).not.toContain('Acme Labs');
+});
+
+test('the Employers page never draws a javascript: link', async ({ browser, request, page }) => {
+  const beta = await reset(request, 'Beta Co');
+  await staffSet(browser, beta, { listed: true });
+  const admin = await signedIn(browser, 'admin');
+  await admin.goto(`/wp-admin/post.php?post=${beta}&action=edit`);
+  await admin.fill('[name="cic_pub[site]"]', 'javascript:alert(1)');
+  await Promise.all([admin.waitForNavigation(), admin.click('#publish, #save-post')]);
+  await page.goto('/employers/');
+  await expect(page.locator('.pt-card', { hasText: 'Beta Co' })).toBeVisible();
+  expect(await page.content()).not.toContain('javascript:');
+});
+
+test('an alum who is a Member shows the organization’s name, and can’t change it', async ({ browser, request }) => {
+  const acme = await reset(request, 'Acme Labs');
+  const alum = await signedIn(browser, 'alum2');
+  const pr = await api(alum, 'POST', 'me/profile', { program: 'id', year: '2020', title: 'Designer', company: 'Own Co' });
+  expect(pr.status, JSON.stringify(pr.body)).toBe(200);
+  const nonce = (await (await alum.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const ph = await alum.request.post(REST + 'me/photo', { headers: { 'X-WP-Nonce': nonce }, multipart: { file: { name: 'a.png', mimeType: 'image/png', buffer: LOGO } } });
+  expect(ph.ok(), await ph.text()).toBeTruthy();
+  const pub = await api(alum, 'POST', 'me/public', { on: true, title: true });
+  expect(pub.status, JSON.stringify(pub.body)).toBe(200);
+  try {
+    await request.post(R + 'expo-alum-employer', { params: { login: 'alum2', status: 'approved', to: 'employer2' } });
+    const pg = await (await browser.newContext()).newPage();
+    await pg.goto('/alumni/');
+    await expect(pg.locator('.pt-card', { hasText: 'Designer' })).toContainText('Acme Labs');
+    await alum.goto('/account/#profile');
+    await alum.reload();
+    const f = alum.locator('#f-pf-company');
+    await expect(f).toHaveAttribute('readonly', '');
+    await expect(alum.locator('#ff-pf-company')).toContainText('Set by your organization');
+    expect((await api(alum, 'POST', 'me/profile', { company: 'Other' })).status).toBe(200);
+    await pg.goto('/alumni/');
+    await expect(pg.locator('.pt-card', { hasText: 'Designer' })).toContainText('Acme Labs');
+    await expect(pg.locator('.pt-card', { hasText: 'Designer' })).not.toContainText('Other');
+  } finally {
+    await request.post(R + 'expo-alum-employer', { params: { login: 'alum2', status: 'off' } });
+    await api(alum, 'POST', 'me/public', { on: false });
+    await alum.request.post(REST + 'me/photo', { headers: { 'X-WP-Nonce': nonce }, data: { remove: 1 } });
+    await reset(request, 'Acme Labs');
+  }
+});
+
+test('confirming a registration for an org that isn’t Listed suggests listing it', async ({ browser, request }) => {
+  const beta = await reset(request, 'Beta Co');
+  const seed = await request.post(R + 'expo-seed');
+  expect(seed.ok()).toBeTruthy();
+  const PK = await seed.json();
+  const emp = await signedIn(browser, 'employer4');
+  const reg = await api(emp, 'POST', 'expo/registration', { package_id: PK.table, looking: 'UX interns', reps: [{ name: 'Em Ployer', email: 'employer4@beta-e2e.example' }] });
+  expect(reg.status, JSON.stringify(reg.body)).toBe(201);
+  const admin = await signedIn(browser, 'admin');
+  await admin.goto('/wp-admin/admin.php?page=cic-events&tab=expo&expo=' + PK.id);
+  const row = admin.locator('#expo-regs tbody tr', { hasText: 'Beta Co' });
+  await Promise.all([admin.waitForNavigation(), row.getByRole('button', { name: /^Confirm/ }).click()]);
+  const n = admin.locator('.notice-success');
+  await expect(n).toContainText('Confirmed Beta Co.');
+  await expect(n).toContainText(/isn['’]t Listed/);
+  await expect(n.locator(`a[href*="post=${beta}"]`)).toHaveText('List it');
 });
