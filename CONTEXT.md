@@ -2,6 +2,28 @@
 
 The website of Industry Relations & Careers, School of Art & Design, University of Illinois Urbana-Champaign: events, jobs, advising and accounts for students, faculty, partners and alumni.
 
+## Partners and alumni
+
+**Partner Organization**:
+A company (employer) or nonprofit or public body (community) the program works with, kept as one record whether or not anyone from it holds an account. Its Members manage it equally.
+_Avoid_: company, employer (on its own), org, partner logo, Employers entry
+
+**Member**:
+A person with an account who belongs to a Partner Organization.
+_Avoid_: rep, contact, employee
+
+**Partnership level**:
+Supporter, Studio Partner or Program Partner: a Partner Organization's year-round relationship with the program, set by staff.
+_Avoid_: tier, sponsorship level
+
+**Listed**:
+A Partner Organization staff have chosen to show on the site's Employers or Community page. Members may ask to be listed or removed; only staff decide.
+_Avoid_: public, featured, published
+
+**Public Alumni Profile**:
+An alumnus/alumna's own account profile that they chose to show on the Alumni page. Only alumni with an account can have one.
+_Avoid_: alumni card, alumni entry
+
 ## Events
 
 **Webtools calendar**:
