@@ -389,7 +389,17 @@ test.describe('Staff', () => {
     await page.goto('/wp-admin/post.php?post=' + up.id + '&action=edit');
     await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/editor') && wp.data.select('core/editor').getCurrentPostId());
     await page.evaluate(() => { const p = wp.data.dispatch('core/preferences'); p && p.set('core/edit-post', 'welcomeGuide', false); });
-    await page.getByRole('button', { name: 'Move to trash' }).first().click();
+    // the button is in the Event's settings sidebar: open it (older editors start with it closed)
+    await page.evaluate(() => { const d = wp.data.dispatch('core/edit-post'); d && d.openGeneralSidebar && d.openGeneralSidebar('edit-post/document'); });
+    // newer editors have a Move to trash button; older ones keep it in the post's Actions menu
+    const trashBtn = page.getByRole('button', { name: 'Move to trash' }).first();
+    const actions = page.locator('.editor-sidebar').getByRole('button', { name: /^Actions$/ }).first();
+    await expect(trashBtn.or(actions).first()).toBeVisible();
+    if (await trashBtn.isVisible()) await trashBtn.click();
+    else {
+      await actions.click();
+      await page.getByRole('menuitem', { name: /Move to trash/i }).click();
+    }
     // newer editors ask first
     const confirm = page.getByRole('dialog').getByRole('button', { name: /^(Move to trash|Trash)$/ });
     await Promise.race([page.waitForURL(/page=cic-events/), confirm.waitFor().then(() => confirm.click()).catch(() => {})]);
