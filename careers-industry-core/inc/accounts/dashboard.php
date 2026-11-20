@@ -42,6 +42,16 @@ function cic_dash_queue() {
 			'url'    => cic_acct_url( [ 'user' => $u->ID ] ),
 		];
 	}
+	foreach ( cic_org_list_requests() as $oid => $r ) {
+		$by    = get_userdata( $r['by'] );
+		$out[] = [
+			'type'   => 'Listing',
+			'name'   => cic_ptitle( $oid ),
+			'detail' => $by ? $by->display_name : '',
+			'since'  => $r['at'],
+			'url'    => get_edit_post_link( $oid, 'raw' ),
+		];
+	}
 	foreach ( [
 		'ci_job_sub'  => 'Job to approve',
 		'ci_proposal' => 'Proposal to review',

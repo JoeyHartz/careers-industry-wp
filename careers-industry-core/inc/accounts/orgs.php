@@ -167,6 +167,12 @@ function cic_org_front( $uid ) {
 		],
 		cic_org_members( $oid )
 	);
+	if ( function_exists( 'cic_org_details' ) ) { // the public details a Member may keep, and what they may choose from
+		$o['details']         = array_diff_key( cic_org_details( $oid ), array_flip( [ 'level', 'strip', 'ticks' ] ) );
+		$o['canEdit']         = cic_org_can_edit( (int) $uid ) === $oid;
+		$o['industryChoices'] = cic_org_industry_choices();
+		$o['majorChoices']    = cic_org_major_choices();
+	}
 	return $o;
 }
 
@@ -315,9 +321,13 @@ function cic_org_save_public_fields( int $id, string $type ): void {
 		delete_post_meta( $id, 'cic_org_listed' );
 	} else {
 		if ( ! (int) get_post_meta( $id, 'cic_org_listed', true ) ) {
-			update_post_meta( $id, 'cic_org_listed', time() );
+			if ( ! empty( cic_org_list_requests()[ $id ] ) ) {
+				cic_org_list_decide( $id, true ); // Listed answers a waiting request: it's approved, and the Member is told
+			} else {
+				update_post_meta( $id, 'cic_org_listed', time() );
+			}
 		}
-		delete_post_meta( $id, 'cic_org_list_req' ); // Listed answers any waiting request
+		delete_post_meta( $id, 'cic_org_list_req' );
 	}
 	if ( empty( $_POST['cic_org_strip'] ) ) {
 		delete_post_meta( $id, 'cic_org_strip' );

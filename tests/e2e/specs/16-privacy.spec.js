@@ -454,3 +454,23 @@ test.describe('Illinois Design Expo Table Registrations', () => {
     expect(s).toMatchObject({ pitches: 0, people: 0, choices: 0, waiting: 'place' });
   });
 });
+
+// A waiting request to list an organization names the Member who made it (cic_org_list_req.by): erasing or deleting
+// that person removes it, and another person's request stays.
+test('erasing or deleting a requester removes their organization’s waiting request', async ({ request }) => {
+  const R = '/wp-json/ci-e2e/v1/org-request';
+  const a = await setup(request);
+  const b = await setup(request);
+  const other = await setup(request);
+  await request.post(R + '?name=Beta%20Co&uid=' + a.uid);
+  expect((await (await request.get(R + '?name=Beta%20Co')).json()).req.by).toBe(a.uid);
+  await run(request, 'erase', other.email); // someone else: the request stays
+  expect((await (await request.get(R + '?name=Beta%20Co')).json()).req.by).toBe(a.uid);
+  await run(request, 'erase', a.email);
+  expect((await (await request.get(R + '?name=Beta%20Co')).json()).req).toBeNull();
+  await request.post(R + '?name=Beta%20Co&uid=' + b.uid);
+  expect((await run(request, 'delete', b.email)).deleted).toBe(true);
+  expect((await (await request.get(R + '?name=Beta%20Co')).json()).req).toBeNull();
+  await run(request, 'delete', a.email);
+  await run(request, 'delete', other.email);
+});

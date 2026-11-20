@@ -536,6 +536,9 @@ function cic_acct_delete_user_data( $uid ) {
 		}
 	}
 	$wpdb->delete( $t['consent'], [ 'user_id' => $uid ] );
+	if ( function_exists( 'cic_org_list_req_drop' ) ) { // a waiting request to list an organization names them
+		cic_org_list_req_drop( (int) $uid );
+	}
 	if ( function_exists( 'cic_expo_tables' ) ) { // Expo Attendee rows (the privacy eraser takes them under each Expo's lock first)
 		$wpdb->delete( cic_expo_tables()['attendees'], [ 'user_id' => $uid ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		if ( function_exists( 'cic_expo_erase_person' ) ) { // Program Pitches, Program roles and choices; Workshop Places go to the waitlists

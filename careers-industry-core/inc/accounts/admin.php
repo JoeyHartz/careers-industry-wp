@@ -59,7 +59,7 @@ function cic_pending_subs( $type ) {
 }
 /** Everything waiting for a decision: accounts, Employer Partner requests, jobs and proposals. */
 function cic_pending_count() {
-	return count( cic_pending_users() ) + count( cic_emp_requests() ) + count( cic_pending_subs( 'ci_job_sub' ) ) + count( cic_pending_subs( 'ci_proposal' ) );
+	return count( cic_pending_users() ) + count( cic_emp_requests() ) + count( cic_pending_subs( 'ci_job_sub' ) ) + count( cic_pending_subs( 'ci_proposal' ) ) + count( cic_org_list_requests() );
 }
 /** How many posts of a type each organization has: [ org id => n ]. */
 function cic_count_by_org( $type ) {
@@ -256,6 +256,9 @@ function cic_accounts_actions() {
 		$org = sanitize_key( wp_unslash( $_POST['org'] ?? '' ) ) === 'new' ? 'new' : absint( $_POST['org'] ?? 0 );
 		$res = cic_emp_decide( absint( $_POST['user'] ?? 0 ), $do === 'emp_approve', $org, $note );
 		$msg = is_wp_error( $res ) ? $res->get_error_message() : ( $do === 'emp_approve' ? 'Approved as an Employer Partner. They’ve been emailed.' : 'Declined. They’ve been emailed.' );
+	} elseif ( $do === 'list_approve' || $do === 'list_decline' ) {
+		$res = cic_org_list_decide( absint( $_POST['org'] ?? 0 ), 'list_approve' === $do, $note );
+		$msg = is_wp_error( $res ) ? $res->get_error_message() : ( 'list_approve' === $do ? 'Listed. They’ve been emailed.' : 'Declined. They’ve been emailed.' );
 	} elseif ( $do === 'sub_approve' || $do === 'sub_decline' ) {
 		$edits = [];
 		foreach ( [ 'title', 'company', 'location', 'term', 'pay', 'note' ] as $k ) {
@@ -371,14 +374,18 @@ function cic_accounts_queue() {
 	$emp     = cic_emp_requests();
 	$jobs    = cic_pending_subs( 'ci_job_sub' );
 	$props   = cic_pending_subs( 'ci_proposal' );
-	if ( ! $all && ! $emp && ! $jobs && ! $props ) {
-		echo '<div class="cic-empty"><p><strong>All caught up.</strong> New accounts, jobs and proposals appear here when they need a decision.</p></div>';
+	$lists   = cic_org_list_requests();
+	if ( ! $all && ! $emp && ! $jobs && ! $props && ! $lists ) {
+		echo '<div class="cic-empty"><p><strong>All caught up.</strong> New accounts, jobs, proposals and listing requests appear here when they need a decision.</p></div>';
 	}
 	if ( $ext ) {
 		cic_queue_external( $ext );
 	}
 	if ( $emp ) {
 		cic_queue_emp( $emp );
+	}
+	if ( $lists ) {
+		cic_queue_listing( $lists );
 	}
 	if ( $jobs ) {
 		cic_queue_jobs( $jobs );
@@ -448,6 +455,18 @@ function cic_queue_emp( $list ) {
 		echo '<form method="post" class="cic-decide">';
 		wp_nonce_field( 'cic_acct_do' );
 		echo '<input type="hidden" name="user" value="' . (int) $u->ID . '">' . cic_org_select( 'org', cic_org_for_email( $r['email'] ), $r['company'], cic_email_domain( $r['email'] ) ) . ' <input type="text" name="note" placeholder="Optional note" class="regular-text"> <button class="button button-primary" name="cic_acct_do" value="emp_approve">Approve</button> <button class="button" name="cic_acct_do" value="emp_decline">Decline</button></form></td></tr>';
+	}
+	echo '</tbody></table>';
+}
+
+function cic_queue_listing( $list ) {
+	echo '<h2 style="margin-top:28px">Asking to be listed</h2><p class="description">A Member asked for their organization to be Listed on the public page. Approving lists it now and emails them.</p><table class="widefat striped cic-queue"><thead><tr><th>Organization</th><th>Asked by</th><th>Asked</th><th style="width:44%">Decision</th></tr></thead><tbody>';
+	foreach ( $list as $oid => $r ) {
+		$by = get_userdata( $r['by'] );
+		echo '<tr><td><strong><a href="' . esc_url( get_edit_post_link( $oid, 'raw' ) ) . '">' . esc_html( cic_ptitle( $oid ) ) . '</a></strong></td><td>' . esc_html( $by ? $by->display_name : 'A former Member' ) . '</td><td>' . esc_html( wp_date( 'M j, Y', $r['at'] ) ) . '</td><td>';
+		echo '<form method="post" class="cic-decide">';
+		wp_nonce_field( 'cic_acct_do' );
+		echo '<input type="hidden" name="org" value="' . (int) $oid . '"><input type="text" name="note" placeholder="Optional note to them" class="regular-text"> <button class="button button-primary" name="cic_acct_do" value="list_approve">Approve</button> <button class="button" name="cic_acct_do" value="list_decline">Decline</button></form></td></tr>';
 	}
 	echo '</tbody></table>';
 }

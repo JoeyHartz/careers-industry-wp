@@ -204,6 +204,9 @@ function cic_priv_groups() {
 					++$n;
 				}
 			}
+			if ( function_exists( 'cic_org_list_req_drop' ) ) {
+				cic_org_list_req_drop( (int) $u->ID ); // a waiting request to list an organization names them
+			}
 			if ( function_exists( 'cic_bust_site_data' ) ) {
 				cic_bust_site_data(); // an alumni profile may have been on the site
 			}

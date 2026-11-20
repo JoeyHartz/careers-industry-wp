@@ -1477,6 +1477,32 @@ add_action(
 				},
 			]
 		);
+		// A waiting request to be listed for the organization named ?name=, by the user ?uid= (POST), and what it holds now (GET).
+		register_rest_route(
+			'ci-e2e/v1',
+			'/org-request',
+			[
+				'methods'             => [ 'GET', 'POST' ],
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$o = get_page_by_title( (string) $r['name'], OBJECT, 'ci_org' ); // phpcs:ignore WordPress.WP.DeprecatedFunctions
+					if ( ! $o ) {
+						return new WP_Error( 'e2e_no_org', 'No such organization.', [ 'status' => 404 ] );
+					}
+					if ( 'POST' === $r->get_method() ) {
+						update_post_meta(
+							$o->ID,
+							'cic_org_list_req',
+							[
+								'by' => (int) $r['uid'],
+								'at' => time(),
+							]
+						);
+					}
+					return new WP_REST_Response( [ 'req' => get_post_meta( $o->ID, 'cic_org_list_req', true ) ?: null ] );
+				},
+			]
+		);
 		// A dated activity row for the organization named ?name=: ?what=job|expo|reviewer, ?days_ago=N. The reviewer is
 		// one of its approved Members. org-reset removes what this made.
 		register_rest_route(

@@ -311,3 +311,342 @@ function cic_org_ways_all( int $now = 0 ): array {
 	}
 	return $out;
 }
+
+/* ---------- Members editing, and asking to be listed or removed ---------- */
+
+/**
+ * The organization this person may edit (R1): theirs, and only while their account is approved. Anyone else gets 0.
+ */
+function cic_org_can_edit( int $uid ): int {
+	$oid = $uid ? cic_user_org( $uid ) : 0;
+	return $oid && 'approved' === cic_user_status( get_userdata( $uid ) ) ? $oid : 0;
+}
+
+/** The published Industries a Member may choose from: [ [ id, name ] ]. */
+function cic_org_industry_choices(): array {
+	return array_map(
+		fn( $p ) => [ (int) $p->ID, $p->post_title ],
+		get_posts(
+			[
+				'post_type'   => 'ci_industry',
+				'post_status' => 'publish',
+				'numberposts' => -1,
+				'orderby'     => 'title',
+				'order'       => 'ASC',
+			]
+		)
+	);
+}
+
+/** The Majors a Member may choose from: [ [ key, label ] ]. */
+function cic_org_major_choices(): array {
+	$out = [];
+	foreach ( CIC_MAJORS as $k => $label ) {
+		$out[] = [ (string) $k, (string) $label ];
+	}
+	return $out;
+}
+
+/** Organizations with a request to be listed waiting: [ org id => [ 'by' => user id, 'at' => time ] ], oldest first. */
+function cic_org_list_requests(): array {
+	$ids = get_posts(
+		[
+			'post_type'   => 'ci_org',
+			'post_status' => 'any',
+			'numberposts' => 200,
+			'fields'      => 'ids',
+			'meta_key'    => 'cic_org_list_req', // phpcs:ignore WordPress.DB.SlowDBQuery
+			'orderby'     => 'ID',
+			'order'       => 'ASC',
+		]
+	);
+	$out = [];
+	foreach ( $ids as $oid ) {
+		$r = get_post_meta( $oid, 'cic_org_list_req', true );
+		if ( is_array( $r ) && $r && ! (int) get_post_meta( $oid, 'cic_org_listed', true ) ) {
+			$out[ (int) $oid ] = [
+				'by' => (int) ( $r['by'] ?? 0 ),
+				'at' => (int) ( $r['at'] ?? 0 ),
+			];
+		}
+	}
+	uasort( $out, fn( $a, $b ) => $a['at'] <=> $b['at'] );
+	return $out;
+}
+
+/** Remove the waiting requests a user made (they were erased, or their account was deleted). */
+function cic_org_list_req_drop( int $uid ): void {
+	if ( ! $uid ) {
+		return;
+	}
+	foreach ( cic_org_list_requests() as $oid => $r ) {
+		if ( $r['by'] === $uid ) {
+			delete_post_meta( $oid, 'cic_org_list_req' );
+		}
+	}
+}
+
+/** The public page an organization is Listed on. */
+function cic_org_page_url( int $oid ): string {
+	$o = cic_org_get( $oid );
+	return home_url( $o && 'community' === $o['type'] ? '/community/' : '/employers/' );
+}
+
+cic_email_def(
+	'org_listing_request',
+	[
+		'group'   => 'Partners',
+		'label'   => 'A Member asked for their organization to be listed (to you)',
+		'to'      => 'Industry Relations (Notifications › New accounts)',
+		'subject' => '{org} asked to be listed',
+		'body'    => "# {org} asked to be listed\n\n{name} asked for **{org}** to be Listed on the public page.\n\n[Review it]({review_url})",
+		'vars'    => [
+			'org'        => 'The organization’s name',
+			'name'       => 'The Member who asked',
+			'review_url' => 'The Accounts review queue',
+		],
+		'sample'  => [
+			'org'        => 'Acme Labs',
+			'name'       => 'Sam Rivera',
+			'review_url' => admin_url( 'admin.php?page=cic-accounts' ),
+		],
+	]
+);
+cic_email_def(
+	'org_listing_approved',
+	[
+		'group'   => 'Partners',
+		'label'   => 'Organization listed',
+		'to'      => 'The Member who asked',
+		'subject' => '{org} is now listed',
+		'body'    => "# {org} is listed, {first}.\n\nYour organization is now Listed on the public page.\n\n{note}\n\n[See the page]({org_url})",
+		'vars'    => [
+			'org'     => 'The organization’s name',
+			'first'   => 'Their first name',
+			'note'    => 'Your note, if you wrote one when approving',
+			'org_url' => 'The public page the organization is on',
+		],
+		'sample'  => [
+			'org'     => 'Acme Labs',
+			'first'   => 'Sam',
+			'note'    => 'Welcome aboard!',
+			'org_url' => home_url( '/employers/' ),
+		],
+	]
+);
+cic_email_def(
+	'org_listing_declined',
+	[
+		'group'   => 'Partners',
+		'label'   => 'Request to be listed declined',
+		'to'      => 'The Member who asked',
+		'subject' => 'About listing {org}',
+		'body'    => "# About listing {org}\n\nWe weren’t able to list {org} on the public page this time, {first}. Nothing else about your organization changed.\n\n{note}\n\n[Go to your account]({account_url})",
+		'vars'    => [
+			'org'         => 'The organization’s name',
+			'first'       => 'Their first name',
+			'note'        => 'Your note, if you wrote one when declining',
+			'account_url' => 'Their account page',
+		],
+		'sample'  => [
+			'org'         => 'Acme Labs',
+			'first'       => 'Sam',
+			'note'        => 'Please add a summary first.',
+			'account_url' => home_url( '/account/' ),
+		],
+	]
+);
+cic_email_def(
+	'org_unlisted',
+	[
+		'group'   => 'Partners',
+		'label'   => 'A Member removed their organization from the page (to you)',
+		'to'      => 'Industry Relations (Notifications › New accounts)',
+		'subject' => '{org} was removed from the public page',
+		'body'    => "# {org} is no longer listed\n\n{name} asked for **{org}** to come off the public page. It's already unlisted; nothing is waiting for you.\n\n[See the organization]({review_url})",
+		'vars'    => [
+			'org'        => 'The organization’s name',
+			'name'       => 'The Member who asked',
+			'review_url' => 'The organization’s edit screen',
+		],
+		'sample'  => [
+			'org'        => 'Acme Labs',
+			'name'       => 'Sam Rivera',
+			'review_url' => admin_url( 'edit.php?post_type=ci_org' ),
+		],
+	]
+);
+
+/** A Member asks for the organization to be Listed. Returns true, or a WP_Error (409 when Listed or already waiting). */
+function cic_org_list_ask( int $oid, int $uid ) {
+	if ( (int) get_post_meta( $oid, 'cic_org_listed', true ) ) {
+		return new WP_Error( 'cic_org_listed', 'Your organization is already listed.', [ 'status' => 409 ] );
+	}
+	// add_post_meta( unique ) refuses a second request even from a simultaneous call
+	$ok = add_post_meta(
+		$oid,
+		'cic_org_list_req',
+		[
+			'by' => $uid,
+			'at' => time(),
+		],
+		true
+	);
+	if ( ! $ok ) {
+		return new WP_Error( 'cic_org_waiting', 'You’ve already asked. Industry Relations will get back to you.', [ 'status' => 409 ] );
+	}
+	$u = get_userdata( $uid );
+	cic_log( 'org_list_asked', $oid, cic_ptitle( $oid ), $uid );
+	cic_email(
+		'org_listing_request',
+		cic_notify_to( 'accounts' ),
+		[
+			'org'        => cic_ptitle( $oid ),
+			'name'       => $u ? $u->display_name : '',
+			'review_url' => admin_url( 'admin.php?page=cic-accounts' ),
+		]
+	);
+	return true;
+}
+
+/** A Member takes the organization off the page: unlisted at once, any waiting request removed, staff told. */
+function cic_org_unlist( int $oid, int $uid ) {
+	if ( ! (int) get_post_meta( $oid, 'cic_org_listed', true ) ) {
+		return new WP_Error( 'cic_org_not_listed', 'Your organization isn’t listed.', [ 'status' => 409 ] );
+	}
+	delete_post_meta( $oid, 'cic_org_listed' );
+	delete_post_meta( $oid, 'cic_org_list_req' );
+	cic_bust_site_data();
+	$u = get_userdata( $uid );
+	cic_log( 'org_unlisted', $oid, cic_ptitle( $oid ), $uid );
+	cic_email(
+		'org_unlisted',
+		cic_notify_to( 'accounts' ),
+		[
+			'org'        => cic_ptitle( $oid ),
+			'name'       => $u ? $u->display_name : '',
+			'review_url' => get_edit_post_link( $oid, 'raw' ),
+		]
+	);
+	return true;
+}
+
+/** Staff decide a waiting request to be listed. Approving lists the organization now. The requester is emailed. */
+function cic_org_list_decide( int $oid, bool $approve, string $note = '' ) {
+	$req = 'ci_org' === get_post_type( $oid ) ? get_post_meta( $oid, 'cic_org_list_req', true ) : null;
+	if ( ! is_array( $req ) || ! $req ) {
+		return new WP_Error( 'cic_acct', 'There’s no request waiting.' );
+	}
+	delete_post_meta( $oid, 'cic_org_list_req' );
+	if ( $approve && ! (int) get_post_meta( $oid, 'cic_org_listed', true ) ) {
+		update_post_meta( $oid, 'cic_org_listed', time() );
+	}
+	cic_bust_site_data();
+	$org = cic_ptitle( $oid );
+	cic_log( $approve ? 'org_list_approved' : 'org_list_declined', $oid, $org . ( $note ? '. Note: ' . $note : '' ) );
+	$u = get_userdata( (int) ( $req['by'] ?? 0 ) );
+	if ( $u ) {
+		cic_email(
+			$approve ? 'org_listing_approved' : 'org_listing_declined',
+			$u->user_email,
+			[
+				'org'         => $org,
+				'first'       => $u->first_name ?: $u->display_name,
+				'note'        => cic_email_note( $note ),
+				'org_url'     => cic_org_page_url( $oid ),
+				'account_url' => cic_account_url(),
+			]
+		);
+	}
+	return true;
+}
+
+/** Remove a logo a Member (or staff) set: the file goes too if it's ours and no other organization uses it. */
+function cic_org_logo_remove( int $oid ): void {
+	$old = (int) get_post_meta( $oid, '_thumbnail_id', true );
+	delete_post_meta( $oid, '_thumbnail_id' );
+	if ( $old && get_post_meta( $old, 'cic_expo_logo', true ) && ! cic_expo_logo_in_use( $old, $oid ) ) {
+		wp_delete_attachment( $old, true );
+	}
+	cic_bust_site_data();
+}
+
+add_action(
+	'rest_api_init',
+	function () {
+		$can = function () {
+			if ( ! is_user_logged_in() ) {
+				return new WP_Error( 'rest_forbidden', 'Sign in first.', [ 'status' => 401 ] );
+			}
+			return cic_org_can_edit( get_current_user_id() )
+				? true
+				: new WP_Error( 'cic_org_forbidden', 'Only an approved Member of an organization can change it.', [ 'status' => 403 ] );
+		};
+		register_rest_route(
+			'ci/v1',
+			'/me/org',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $can,
+				'callback'            => function ( WP_REST_Request $q ) {
+					$uid  = get_current_user_id();
+					$oid  = cic_org_can_edit( $uid );
+					$org  = cic_org_get( $oid );
+					$inds = array_column( cic_org_industry_choices(), 0 );
+					// only the Member's own fields are read: level, Listed, In the Strip, ticks, type and domains are ignored (R2)
+					[ $clean, $errors ] = cic_org_clean_details( (array) $q->get_params(), (string) ( $org['type'] ?? 'employer' ), $inds, array_keys( CIC_MAJORS ) );
+					if ( $errors ) {
+						return cic_bad( 'Check the highlighted fields.', $errors );
+					}
+					cic_org_save_details( $oid, $clean );
+					cic_log( 'org_details_saved', $oid, cic_ptitle( $oid ), $uid );
+					return cic_ok( $uid );
+				},
+			]
+		);
+		register_rest_route(
+			'ci/v1',
+			'/me/org/logo',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $can,
+				'callback'            => function ( WP_REST_Request $q ) {
+					$uid = get_current_user_id();
+					$oid = cic_org_can_edit( $uid );
+					if ( $q->get_param( 'remove' ) ) {
+						cic_org_logo_remove( $oid );
+						return cic_ok( $uid );
+					}
+					if ( ! cic_rate_ok( 'orglogo' . $uid, 20, HOUR_IN_SECONDS ) ) {
+						return new WP_Error( 'cic_rate', 'Too many uploads. Try again later.', [ 'status' => 429 ] );
+					}
+					$files = $q->get_file_params();
+					$res   = cic_org_logo_store( $oid, is_array( $files['logo'] ?? null ) ? $files['logo'] : [] );
+					if ( is_wp_error( $res ) ) {
+						return $res;
+					}
+					cic_bust_site_data();
+					return cic_ok( $uid );
+				},
+			]
+		);
+		register_rest_route(
+			'ci/v1',
+			'/me/org/listing',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $can,
+				'callback'            => function ( WP_REST_Request $q ) {
+					$uid = get_current_user_id();
+					$oid = cic_org_can_edit( $uid );
+					$ask = sanitize_key( (string) $q->get_param( 'ask' ) );
+					if ( 'list' !== $ask && 'remove' !== $ask ) {
+						return cic_bad( 'Choose what to ask for.' );
+					}
+					$res = 'list' === $ask ? cic_org_list_ask( $oid, $uid ) : cic_org_unlist( $oid, $uid );
+					return is_wp_error( $res ) ? $res : cic_ok( $uid );
+				},
+			]
+		);
+	}
+);
