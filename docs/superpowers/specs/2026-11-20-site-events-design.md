@@ -14,7 +14,7 @@ Make the site the one place Events are created and kept. Today the site reads ev
 - No recurrence rules. A repeat is a separate Event.
 - No carrying over of feed events, their sign-ups or their Review Events. The site is not released; the switch starts empty.
 - Approved proposals do not become Events. Proposals stay as they are.
-- The Expo, its Schedule, and its Review Event do not change, except that they appear in the Site calendar and the full list (points 33, 36).
+- The Expo, its Schedule, and its Review Event do not change, except that they appear in the Site calendar and the full list (points 21, 36).
 - No per-type calendars and no private (signed-in only) Events.
 
 ## Anti-goals
@@ -27,8 +27,8 @@ Make the site the one place Events are created and kept. Today the site reads ev
 
 Three ways to store and edit an Event were considered.
 
-- **A private content type (chosen).** An Event is a WordPress post of a new private type; the facts are fields in a Details box, as Portfolios, Roles and Industries are edited now; the free area is the post's own content, edited with the same section editor the site's pages use. Drafts, revisions and trash come with it. Its page is served by an address rule under the type page, as a Review Event's page is today.
-- **A custom table and hand-built form**, as the Expo has. Good for the facts, but the section editor only works on post content, so the free area would need a hidden companion post per Event: two records per Event again.
+- **A private content type (chosen).** An Event is a WordPress post of a new private type; the facts are fields in a Details box, as Portfolios, Roles and Industries are edited now; the free area is the post's own content, edited in the block editor with the site's blocks, styles and patterns, as pages are. Drafts, revisions and trash come with it. No screen combines a Details box with the block editor today (the Details-box types have the block editor switched off), so this is a new combination. Its page is served by an address rule under the type page, as a Review Event's page is today.
+- **A custom table and hand-built form**, as the Expo has. Good for the facts, but the block editor only works on post content, so the free area would need a hidden companion post per Event: two records per Event again.
 - **A real page per Event**, child of the type page. The address is free, but Events would crowd the Pages list, a type change is a re-parenting, and the theme's page set-up assumes it owns every page.
 
 For Review Events and sign-ups: the Expo's Review Event already runs without Webtools (a site-made identity; staff changes on the Expo are the "moved" and "cancelled" changes). An Event with booking on uses that same path. Sign-ups keep their table and are keyed to the Event.
@@ -47,18 +47,19 @@ For Review Events and sign-ups: the Expo's Review Event already runs without Web
    - sign-up: off or on, with an optional limit (see Sign-ups)
    - outside link: optional URL and button label (for example a registration page elsewhere)
    - booking: off or on; only offered when the type is Portfolio Reviews (see Review Events)
-3. **Free area.** Below the facts, staff may add any of the site's sections that are allowed on any page (the `any.*` sections and feature sections), in the section editor. It is one area, editable at any time; staff swap promotion for a recap themselves. It may be empty.
+3. **Free area.** Below the facts, staff may add WordPress's own blocks in the site's styles and the site's patterns (Recap, Photo strip, Callout, Promo, Cards and the rest of the **Careers & Industry** pattern group), as on any page. WordPress draws it. It is one area, editable at any time; staff swap promotion for a recap themselves. It may be empty. The site's live *features* (job board, events lists, Expo parts, forms) are not offered in an Event's free area **(builder's call, made here)**: they stay page-only, as the theme has them now, and can be opened up later.
 4. **Identity.** An Event is identified by its permanent ID. Nothing else (title, date, place, type) is part of its identity.
-5. **Only staff** create and edit Events (the same people who manage Site Content today **(builder's call, made here)**).
+5. **Only administrators** create, edit, publish, cancel and duplicate Events: the same people who can use the Events menu, Review Events and the Expo screens today (`manage_options`), not everyone who can edit Site Content **(builder's call, made here)**. Publishing and cancelling can send email, which is why it follows the Events menu.
 
 ## States
 
 6. **Draft:** staff only. Its address returns "not found" to everyone else.
 7. **Published:** on its page, the lists and the Site calendar.
 8. **Cancelled:** a Published Event staff have called off. The page stays and says "Cancelled" prominently; sign-up and booking are closed; it leaves the lists; in the Site calendar it is marked cancelled for 30 days and then dropped **(builder's call, made here)**. Cancelling is its own action with a confirmation screen that says how many people will be emailed. Nothing else cancels an Event.
-9. **Past:** a Published Event whose end has gone by. Worked out from the clock, not set by staff. The page stays public and says the event has passed; it leaves the lists; sign-up is closed.
+9. **Past:** a Published Event whose end has gone by. Worked out from the clock, not set by staff. The page stays public and says the event has passed; it leaves the lists.
 10. A Cancelled Event can be restored to Published only while nobody has been emailed about it, i.e. it had no sign-ups and no booking **(builder's call, made here)**. Otherwise staff duplicate it.
-11. Moving a Published Event back to Draft, or to the trash, is refused while it has live sign-ups, Reviewers or Review Sessions; the screen says to cancel it instead. With none, both are allowed.
+11. Moving a Published Event that is not yet Past back to Draft, or to the trash, is refused while it has live sign-ups, Reviewers or Review Sessions; the screen says to cancel it instead. With none, both are allowed.
+11a. A Past or Cancelled Event may be moved to the trash: its page then returns "not found", its sign-up and review records are kept, and restoring it brings the page back. Deleting it permanently also deletes its sign-ups and, for a Review Event, everything that hangs off it, after a confirmation that says how many records go **(builder's call, made here)**.
 
 ## Addresses
 
@@ -86,7 +87,7 @@ For Review Events and sign-ups: the Expo's Review Event already runs without Web
 ## Lists
 
 20. **Each type page** (Workshops and the others) shows that type's upcoming Published Events in its existing "next" and "dates" sections. Each entry links to the Event's page.
-21. **Fairs & Events** lists every upcoming Published Event, typed or not, plus the Expo. The "Full calendar" buttons that opened the Webtools list are replaced by a link to this list and a "Subscribe" link to the Site calendar.
+21. **Fairs & Events** lists every upcoming Published Event, typed or not, plus the Expo. The one link that opens Webtools today, "Full Illinois calendar" on that list, is replaced by a "Subscribe" link to the Site calendar. The home page's "Full calendar" tiles already go to Fairs & Events and stay.
 22. Order is by start. A multi-day Event that has started sorts as starting now, and stays until its end.
 23. Other places that show events today (the home page, the account's events, the staff sign-up screens) read from the same Events.
 
@@ -99,12 +100,13 @@ For Review Events and sign-ups: the Expo's Review Event already runs without Web
 
 ## Sign-ups
 
-28. Sign-up keeps what it has: any approved account can sign up; an optional limit; a waitlist that moves up on its own; confirmation at once; a reminder the day before; check-in on the staff screen. The on/off switch and the limit move from the calendar settings screen to the Event's own edit screen.
+28. Sign-up keeps what it has: any approved account with the "Sign up for events" permission can sign up, until the Event starts (also for a multi-day Event: nobody signs up or moves off the waitlist once it is "On now"); an optional limit; a waitlist that moves up on its own; confirmation at once; a reminder the day before; check-in on the staff screen. The on/off switch and the limit move from the calendar settings screen to the Event's own edit screen. A new Event has sign-up on with no limit, as every event has today **(builder's call, made here)**. People can sign up from the Event's page and, as now, from its entry on the lists.
 29. A sign-up belongs to the Event by its ID. The copies of title, time and place kept on each sign-up are refreshed when the Event changes.
 30. **Time or place changed** on a Published Event with live sign-ups: applied at once, and everyone confirmed or on the waitlist gets an "event changed" email showing the old and new details. A change of title, description, photo, audience, type or free area sends nothing. The edit screen says, before saving, "N people are signed up and will be emailed about a change of time or place."
 31. **Cancelled:** everyone confirmed or on the waitlist gets a cancellation email, and their sign-ups are closed.
 32. Lowering the limit below the number confirmed removes nobody; it only stops new confirmations. Turning sign-up off with live sign-ups is refused; cancel the Event, or leave it on **(builder's call, made here)**.
-33. A multi-day Event's sign-up is for the whole Event; the reminder goes out the day before its start. The test event for trying sign-ups stays.
+33. A multi-day Event's sign-up is for the whole Event; the reminder goes out the day before its start.
+33a. The test event for trying sign-ups stays as it is: an entry added to the lists for administrators and test accounts only, with no record and no page of its own, signed up for from the list **(builder's call, made here)**.
 
 ## Site calendar
 
@@ -132,7 +134,7 @@ For Review Events and sign-ups: the Expo's Review Event already runs without Web
 
 ## What goes
 
-49. Reading the Webtools feed in every form: fetching, caching, the stale copy, the fallback feeds, the calendar parser and recurrence expander if nothing else uses them, the type-to-page mapping, per-event overrides, photo look-ups from the feed or event pages, the feed log, and their options and scheduled jobs.
+49. Reading the Webtools feed in every form: fetching, caching, the stale copy, the fallback feeds, the feed's own parser (the shared calendar parser and recurrence expander stay; advising uses them), the type-to-page mapping, per-event overrides, photo look-ups from the feed or event pages, the feed log, and their options and scheduled jobs.
 50. The title-and-place hash as an event's identity.
 51. Feed matching for Review Events (point 44).
 52. Stored data from the old model is cleared on upgrade: sign-ups, Review Events and what hangs off them, except the Expo's Review Event and its data, which is kept **(builder's call, made here)**.
