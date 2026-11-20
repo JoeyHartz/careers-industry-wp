@@ -30,18 +30,22 @@ _Avoid_: alumni card, alumni entry
 
 ## Events
 
-**Webtools calendar**:
-The university calendar (calendars.illinois.edu) that is the source of the site's events, except the Expo and its Review Event. Staff create and edit those events there, not on the site.
-_Avoid_: feed, ICS, calendar (on its own)
-
 **Event**:
-One dated occurrence from the Webtools calendar. Each date of a recurring series is a separate Event.
+One dated occurrence that staff create and maintain on the site, which is the only place its details are kept. A repeat of it on another date is a separate Event. Each Event has its own page. The Expo and its Review Event are not Events.
 _Avoid_: series, listing
+
+**Event Type**:
+Workshops, Guest Speakers, Exhibitions, Portfolio Reviews or Field Trips: the page an Event's own page sits under. An Event may have none, and then its page sits directly under Fairs & Events.
+_Avoid_: category, Webtools category, kind
+
+**Webtools calendar**:
+The university calendar (calendars.illinois.edu). The site neither reads from it nor sends to it; staff may enter an Event there by hand when they want campus reach.
+_Avoid_: feed, source, calendar (on its own)
 
 ## Illinois Design Expo
 
 **Expo**:
-One year's Illinois Design Expo: a one-day career and networking fair that staff create on the site, not in the Webtools calendar. The Expo page always shows the next one; past ones are kept for staff.
+One year's Illinois Design Expo: a one-day career and networking fair that staff create on the site as its own thing, not as an Event. The Expo page always shows the next one; past ones are kept for staff.
 _Avoid_: fair, spring fair, career fair, Expo event
 
 **Sponsorship Package**:
@@ -119,7 +123,7 @@ _Avoid_: re-invite, reminder, save the date
 ## Portfolio reviews
 
 **Review Event**:
-An Event that the site files under Portfolio Reviews, through its Webtools category or a staff override, or the one staff create for an Expo, which takes the Expo's date. Each one has its own page where reviewers offer times and students book them.
+An Event of the Portfolio Reviews type that staff have turned booking on for, or the one staff create for an Expo, which takes the Expo's date. Reviewers offer times and students book them on its page, which for an Event is the Event's own page.
 _Avoid_: review night, portfolio review (on its own)
 
 **Reviewer**:
