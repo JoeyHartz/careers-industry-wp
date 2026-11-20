@@ -10,11 +10,11 @@ Everything is under **Careers & Industry** in the WordPress admin menu.
 - **Accounts**: Review queue · All accounts · Organizations · Jobs and proposals · Invitations · Graduating · Administrators.
 - **Advising**: requests waiting to confirm, upcoming appointments and open times.
 - **Inquiries**: messages from the contact form.
-- **Events**: Sign-ups and check-in · Portfolio reviews · Illinois Design Expo (each year's Expo, its Sponsorship Packages and Table Registrations: confirm or decline, payment, table, partner logo link, CSV) · Calendar and event pages (the feed, event type → page, per-event photos and limits).
+- **Events**: Sign-ups and check-in · Portfolio reviews · Illinois Design Expo (each year's Expo, its Sponsorship Packages and Table Registrations: confirm or decline, payment, table, CSV; the logo shows from the organization) · Calendar and event pages (the feed, event type → page, per-event photos and limits).
 - **Reports**: Reports (with CSV) · Activity log.
 - **Settings**: Accounts and sign-in · Permissions · Advising (hours, calendar link, booking rules) · Inquiries (recipients, topics, confirmation email) · Email · Job board feed.
 
-**Site Content** (what the pages show): Overview · Pages · Student Portfolios · Employers · Community Partners · Alumni · Roles · Industries · Majors · Menus · Footer.
+**Site Content** (what the pages show): Overview · Pages · Student Portfolios · Roles · Industries · Majors · Menus · Footer.
 
 Menus are registered in `inc/admin-menu.php`. Old addresses (`page=cic-jobs`, `cic-signups`, `cic-site`, and the Accounts tabs that moved) redirect to the new ones. The header's account menu on the site lists the same tabs as the person's account page (`cic_account_tabs()` in `inc/accounts/rest.php`).
 
@@ -96,17 +96,16 @@ Each collection uses a simple form, not the block editor.
 | Collection | Shows on | Fields |
 |---|---|---|
 | Student Portfolios | Portfolio › Student portfolios | name, Major, year, link, format, length, featured work, cover (featured image) |
-| Employers | Employers, the partner strip | website, location, level, ways engaged, industries, majors hired, logo |
-| Community Partners | Community | focus, location, website, summary, semesters, logo |
-| Alumni | Alumni | name, Major, year, title, company, ways involved, photo |
 | Roles | Pathways | title, area for ID, area for GD (sets the Major), level, industries |
 | Industries | Pathways | name, Major, one-line description |
 
 **Starter content:**
 
 - Roles and Industries come pre-filled with the roles and industries from the site.
-- The five current partners are added as published Employers.
-- Sample drafts are added for Student Portfolios, Alumni and Community Partners. Drafts never appear on the site: replace their details, then publish once you have the person's consent by email.
+- The five current partners are added as Partner Organizations that are Listed and In the Strip, with no Members.
+- A sample draft is added for Student Portfolios. Drafts never appear on the site: replace its details, then publish once you have the person's consent by email.
+
+Employers, Community Partners and Alumni are no longer collections. Those pages are built from **Partner Organizations** (Accounts › Organizations) and Public Alumni Profiles. See "Partner Organizations on the public pages" below.
 
 ## Other
 
@@ -168,7 +167,7 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 
 ## Alumni, conversion and reporting (stage 3)
 
-- **Public alumni profiles:** alumni upload a photo (cropped square, stored privately) and switch on "Show my profile on the Alumni page" once name, program, graduation year and photo are in. They choose whether to show job title and company, about, and a portfolio link, plus ways they can help. Public profiles appear with the Alumni collection on the Alumni page; the photo is served only while the profile is public.
+- **Public alumni profiles:** alumni upload a photo (cropped square, stored privately) and switch on "Show my profile on the Alumni page" once name, program, graduation year and photo are in. They choose whether to show job title and company, about, and a portfolio link, plus ways they can help. Public profiles appear on the Alumni page. An alum who is a Member of an organization shows the organization's name as their company, and can't change it; the photo is served only while the profile is public.
 - **June conversion** (Accounts › Graduating, Settings › June alumni conversion): on or after June 1 (configurable), every student whose graduation year is this year and who has a personal email becomes an Alumni account. Profile, files, saved jobs and tracker carry over; sharing with partners ends; they're emailed a 14-day link to choose a password, then set up 2FA at first sign-in. Their NetID keeps working through Illinois Login until it expires. Seniors without a personal email stay students. The Graduating tab previews both lists and can convert one person early (for a test) or everyone.
 - **Act on behalf:** "Act as" on any non-Administrator account. A banner shows throughout; the log records the Administrator and the person; password, 2FA, deleting the account and agreeing to the student information terms are blocked; "Switch back" returns to the account page. Sessions end after 4 hours.
 - **Administrators** (Accounts › Administrators): make someone an Administrator by NetID (promotes an existing account or pre-creates one that links at first NetID sign-in), or remove one. You can't remove yourself or the last Administrator.
@@ -185,9 +184,34 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 - **Upcoming events** (Events › Calendar and event pages) can be narrowed by words, month, or only the ones you've changed; hidden rows still save.
 - **Activity log** (Reports) shows 100 entries a page.
 
+## Partner Organizations on the public pages
+
+The Employers page, the Community page and the partner strip come from Partner Organizations (Accounts › Organizations). There is no separate collection to keep in step.
+
+- **Listed:** a Partner Organization appears on its page only when staff tick **Listed**. A draft or private organization never shows.
+- **In the Strip:** tick it to add the organization to the strip on the home and Pathways pages.
+- **Partnership level:** Program Partner, Studio Partner, Supporter or none. Pages show Program Partners first, then Studio Partners, Supporters and the rest, each group by name.
+- **Details:** website, location, summary, logo, focus area (community), industries and majors (employers). Staff and Members can edit them.
+- **Ways engaged:** shown as tags: Hiring, Illinois Design Expo, Portfolio reviews, Sponsored studio, Field trip. They count the last two academic years (from 1 August of the previous academic year).
+  - **Hiring:** a job the organization posted that went live in that time.
+  - **Illinois Design Expo:** a confirmed Table Registration (or one asking to withdraw) for an Expo that has started.
+  - **Portfolio reviews:** an approved Reviewer from the organization at a Review Event that has started.
+  - **Sponsored studio, Field trip:** staff tick these by hand, and untick them when they're stale.
+  - Tags can lag by up to 12 hours. Saving an organization updates them at once.
+- **Members:** an approved Member edits the details and logo on the account page's **Organization** tab. They can't change level, Listed, In the Strip, the ticks, type or domains.
+  - **Ask to be listed** waits in the Review queue. Staff get the email `org_listing_request`; the Member gets `org_listing_approved` or `org_listing_declined`. If staff tick **Listed** while a request waits, that counts as approving it.
+  - **Remove us** takes the organization off the pages at once. Staff get the email `org_unlisted` for information.
+- **Table Registrations:** confirming one for an organization that isn't Listed suggests listing it. Nothing else changes.
+
+**One-time move (Accounts › Organizations › move screen, `admin.php?page=cic-accounts&tab=orgs&move=1`):** moves the old Employers, Community Partners and Alumni entries to Partner Organizations, then deletes them.
+
+- Download the alumni list (CSV) first. The Move button waits for you to tick that you have.
+- Staff confirm each match (or choose Create new). The move never takes anything away from an organization: a published entry makes it Listed (a draft never unlists it), the level is only raised, In the Strip is only added, and empty fields are filled but nothing is overwritten.
+- It runs once. The code is `inc/accounts/org-move.php` and can be removed in a later release.
+
 ## Emails
 
-Every automatic email (76 of them: accounts, sign-in, partners, invitations, jobs and proposals, alumni, advising, meetings, events, inquiries, Portfolio reviews) is listed in **Settings › Email**, grouped by area, with a search box.
+Every automatic email (106 of them: accounts, sign-in, partners, invitations, jobs and proposals, alumni, advising, meetings, events, inquiries, Portfolio reviews) is listed in **Settings › Email**, grouped by area, with a search box.
 
 - **Open one** to change its subject and wording. Click a placeholder such as `{first}` to insert it; it's filled in when the email is sent. **Preview** shows it with example details, **Send me a test** sends that version to you, and **Back to the original** undoes your changes. Nothing changes for recipients until you press **Save**.
 - **Wording format:** a blank line starts a new paragraph; `# ` makes the heading; `**words**` are bold; `[words](address)` is a link, and a paragraph of only links shows them as buttons; `~ ` makes a small grey line.
