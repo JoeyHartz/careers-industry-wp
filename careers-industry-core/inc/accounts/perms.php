@@ -26,7 +26,7 @@ function cic_perm_features() {
 		'events'           => [ 'Sign up for events', 'Event sign-ups, waitlists and reminders.', [ 'faculty', 'employer', 'community', 'alumni', 'student' ], [] ],
 		'track'            => [ 'Save and track jobs', 'Saved jobs and the application tracker.', [ 'alumni', 'student' ], [] ],
 		'job'              => [ 'Post jobs', 'Submit jobs for the job board (still reviewed by you).', [ 'faculty', 'employer', 'community' ], [] ],
-		'event'            => [ 'Submit upcoming events', 'Send events for the calendar (still reviewed by you).', [ 'faculty' ], [] ],
+		'event'            => [ 'Submit upcoming events', 'Send upcoming events for you to make into Events on the site.', [ 'faculty' ], [] ],
 		'idea'             => [ 'Propose event ideas', 'Talks, workshops, studio visits, reviews (still reviewed by you).', [ 'faculty', 'employer', 'community', 'alumni' ], [] ],
 		'project'          => [ 'Propose sponsored projects', 'Sponsored project ideas (still reviewed by you).', [ 'employer', 'community' ], [] ],
 		'directory'        => [ 'See the student directory', 'Students who chose to share, after agreeing to the student information terms.', [ 'faculty', 'employer', 'community', 'alumni' ], [ 'student' ] ],

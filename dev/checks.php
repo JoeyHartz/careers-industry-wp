@@ -1201,6 +1201,7 @@ check( 'the plugin asks the theme for default images; the theme answers', preg_m
 $adm = ''; foreach ( [ 'admin-menu.php', 'admin-help.php', 'events/admin.php', 'accounts/signups.php', 'accounts/admin.php', 'accounts/dashboard.php' ] as $f ) $adm .= file_get_contents( "$core/$f" );
 check( 'staff screens: the All events tab exists and the calendar screen is gone', strpos( $adm, 'cic_events_admin_page' ) !== false && strpos( $adm, 'cic_ev_settings_page' ) === false );
 check( 'staff wording no longer mentions Webtools or the calendar screen', stripos( $adm, 'webtools' ) === false && strpos( $adm, 'Calendar and event pages' ) === false && strpos( $adm, 'tab=calendar' ) === false && stripos( $adm, 'Illinois calendar' ) === false );
+foreach ( [ 'accounts/admin.php', 'accounts/perms.php', 'admin-menu.php' ] as $f ) check( "$f no longer says events are on or for the calendar", ! preg_match( '/(on|for) the calendar/', (string) file_get_contents( "$core/$f" ) ) );
 lift( "$core/events/admin.php", 'cic_event_signup_cell' );
 lift( "$core/events/admin.php", 'cic_event_page_window' );
 $w = cic_event_page_window( 1, 51 ); check( 'paging: first page with more', $w['page'] === 1 && $w['show'] === 50 && ! $w['has_prev'] && $w['has_next'] );

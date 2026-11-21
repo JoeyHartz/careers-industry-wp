@@ -1068,7 +1068,7 @@ function cic_signups_page() {
 		) . '">People and check-in</a></td></tr>';
 	}
 	if ( ! $events ) {
-		echo '<tr><td colspan="5">No upcoming events on the calendar.</td></tr>';
+		echo '<tr><td colspan="5">No upcoming Events. Make one in Events › All events.</td></tr>';
 	}
 	echo '</tbody></table></div>';
 }

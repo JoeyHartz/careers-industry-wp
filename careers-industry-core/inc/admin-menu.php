@@ -323,7 +323,7 @@ function cic_dashboard_page() {
 		if ( $rv['events'] ) {
 			$bits = array_filter(
 				[
-					$rv['alerts'] ? $rv['alerts'] . ( 1 === $rv['alerts'] ? ' event changed on the calendar' : ' events changed on the calendar' ) : '',
+					$rv['alerts'] ? $rv['alerts'] . ( 1 === $rv['alerts'] ? ' Review Event changed' : ' Review Events changed' ) : '',
 					$rv['people'] ? $rv['people'] . ( 1 === $rv['people'] ? ' event has Reviewers waiting' : ' events have Reviewers waiting' ) : '',
 				]
 			);
