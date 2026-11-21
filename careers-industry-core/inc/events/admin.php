@@ -147,7 +147,7 @@ function cic_event_form_typed( array $facts, array $in ): array {
  * P2: the facts before the save are read first; after a save that goes through, cic_event_after_save() moves the sign-ups
  * and queues the change emails. When the sign-ups could not be moved, the time and place stay as they were and staff are
  * told to save again (CIC_EVENT_MOVE_BUSY); the other facts stand. An Event's Review Event follows it the same way (B2):
- * when it was busy, the time stays as it was (CIC_EVENT_REV_BUSY).
+ * when it was busy, the time and place stay as they were (cic_event_moved_says()).
  *
  * @return true|WP_Error
  */
@@ -175,11 +175,15 @@ function cic_event_apply( int $post_id, array $in ) {
 	);
 	$live       = fn() => cic_signup_live( '' !== $old['key'] ? $old['key'] : cic_event_key( $post_id ) );
 	$rev        = cic_event_rev( $post_id );
-	if ( ! is_wp_error( $clean ) ) { // B5 and Review Focus 3: booking stays while anything hangs off the Review Event, and cannot start over sign-ups
+	$rev_n      = $rev ? cic_event_rev_counts( (string) $rev['id'] ) : [
+		'reviewers' => 0,
+		'sessions'  => 0,
+	];
+	if ( ! is_wp_error( $clean ) ) { // B5 and Review Focus 3: booking stays while anyone hangs off the Review Event, and cannot start over sign-ups
 		$why = cic_event_booking_refusal(
 			$old,
 			$clean,
-			$rev ? cic_event_rev_counts( (string) $rev['id'] ) : [],
+			$rev ? $rev_n : [],
 			! $old['booking'] && ! empty( $clean['booking'] ) ? $live() : 0
 		);
 		if ( '' !== $why ) {
@@ -190,8 +194,8 @@ function cic_event_apply( int $post_id, array $in ) {
 		$clean = new WP_Error( 'cic_event', 'People are signed up, so sign-up cannot be turned off. Cancel the Event instead, or leave sign-up on.' );
 	}
 	$now = time();
-	if ( ! is_wp_error( $clean ) && $old['end'] > 0 && $old['end'] <= $now && (int) $clean['end'] > $now ) { // a Past Event given a date to come
-		$why = cic_event_redate_refusal( $old['end'], (int) $clean['end'], $now, $live() );
+	if ( ! is_wp_error( $clean ) && $old['end'] > 0 && $old['end'] <= $now && (int) $clean['end'] > $now ) { // a Past Event given a date to come (I1: its Review Event's people count too)
+		$why = cic_event_redate_refusal( $old['end'], (int) $clean['end'], $now, $live(), $rev_n['reviewers'] + $rev_n['sessions'] );
 		if ( '' !== $why ) {
 			$clean = new WP_Error( 'cic_event', $why );
 		}
@@ -225,7 +229,7 @@ function cic_event_apply( int $post_id, array $in ) {
 		delete_post_meta( $post_id, '_cic_ev_first' ); // a save went through: from now on a refusal keeps it Published
 		$moved = cic_event_after_save( $post_id, $old, $old_title, $old_state );
 		if ( $moved < 0 ) {
-			$out = new WP_Error( 'cic_event', -2 === $moved ? CIC_EVENT_REV_BUSY : ( -3 === $moved ? CIC_EVENT_REV_ALLDAY : CIC_EVENT_MOVE_BUSY ) );
+			$out = new WP_Error( 'cic_event', cic_event_moved_says( $moved ) );
 		}
 		cic_event_rev_ensure( $post_id ); // B1: a Published Event with booking on has its Review Event from now on
 	}

@@ -12,6 +12,27 @@ const CIC_EVENT_MOVE_BUSY = 'The time and place were not changed, because people
 /** What a refused move tells staff when the Event's Review Event was busy (B2): the Event keeps its time. */
 const CIC_EVENT_REV_BUSY = 'The time was not changed: its Review Event is busy right now. Save again in a moment.';
 
+/** The same, when the save changed only the place (I2): the Event keeps its place, and nobody was sent an invite. */
+const CIC_EVENT_REV_PLACE_BUSY = 'The place was not changed: its Review Event is busy right now. Save again in a moment.';
+
+/** The same, when the save changed the time and the place. */
+const CIC_EVENT_REV_BOTH_BUSY = 'The time and place were not changed: its Review Event is busy right now. Save again in a moment.';
+
+/**
+ * PURE. What staff are told when cic_event_after_save() could not move the Event's people: -1 the sign-ups were busy,
+ * -2 its Review Event was busy for a change of time, -3 someone was attached before a change between all day and set
+ * times, -4 its Review Event was busy for a change of place, -5 for a change of both.
+ */
+function cic_event_moved_says( int $moved ): string {
+	return match ( $moved ) {
+		-2      => CIC_EVENT_REV_BUSY,
+		-3      => CIC_EVENT_REV_ALLDAY,
+		-4      => CIC_EVENT_REV_PLACE_BUSY,
+		-5      => CIC_EVENT_REV_BOTH_BUSY,
+		default => CIC_EVENT_MOVE_BUSY,
+	};
+}
+
 /**
  * PURE. The Details box's notice for an Event with a Review Event (B4's people: Reviewers, booked Review Sessions still
  * to come, the waitlist): '' when there is nobody.
@@ -20,7 +41,7 @@ function cic_event_change_notice_rev( int $people ): string {
 	if ( $people <= 0 ) {
 		return '';
 	}
-	return 1 === $people ? '1 person is booked or reviewing and will be sent an updated invite if the time changes.' : $people . ' people are booked or reviewing and will be sent updated invites if the time changes.';
+	return 1 === $people ? '1 person is booked or reviewing and will be sent an updated invite if the time or place changes.' : $people . ' people are booked or reviewing and will be sent updated invites if the time or place changes.';
 }
 
 /** PURE. The Details box's notice before a save (spec 30): '' when nobody is signed up. */
@@ -61,8 +82,8 @@ function cic_event_signup_copy( string $title, array $facts, int $now, DateTimeZ
 
 /**
  * A save's move could not be made: the Event's start, end and all day are put back as they were ($old), and its place
- * too when $place (sign-ups copy the place; a Review Event has already taken the new one), and its address follows the
- * start it kept.
+ * too when $place (sign-ups copy the place; a Review Event's booked people are told of a new place, so it goes back when
+ * they could not be), and its address follows the start it kept.
  */
 function cic_event_put_time_back( int $id, array $old, bool $place ): void {
 	update_post_meta( $id, 'cic_ev_start', (int) $old['start'] );
@@ -86,9 +107,11 @@ function cic_event_put_time_back( int $id, array $old, bool $place ): void {
  * were emailed, or -1 when the rows could not be moved even on a second try: the time and place are then put back as
  * they were (so the sign-ups and the Event agree), and nobody is emailed; the caller tells staff (CIC_EVENT_MOVE_BUSY).
  * An Event with booking on has no sign-ups (B3): its Review Event follows it instead (cic_event_rev_follow(), B2), and
- * nobody is sent event_changed; event_moved tells the people booked. When the Review Event was busy, the start, end and
- * all day are put back, the row takes the Event's words as it ends up, and -2 is returned (CIC_EVENT_REV_BUSY); -3 when
- * someone was attached to it between the save's check and a change between all day and set times (CIC_EVENT_REV_ALLDAY).
+ * nobody is sent event_changed; event_moved (or event_place_changed, for a new place alone) tells the people booked.
+ * When the Review Event was busy, what the save changed of the start, end and all day, and of the place, is put back, the
+ * row takes the Event's words as it ends up, and -2 (the time), -4 (the place) or -5 (both) is returned
+ * (cic_event_moved_says()); -3 when someone was attached to it between the save's check and a change between all day and
+ * set times (CIC_EVENT_REV_ALLDAY).
  */
 function cic_event_after_save( int $id, array $old, string $old_title, string $old_state ): int {
 	$post = get_post( $id );
@@ -103,9 +126,19 @@ function cic_event_after_save( int $id, array $old, string $old_title, string $o
 	if ( $new['booking'] ) { // B2, B3: no sign-ups to move or email; the Review Event (when it has one yet) follows the Event
 		$followed = cic_event_rev( $id ) ? cic_event_rev_follow( $id, $old ) : true;
 		if ( is_wp_error( $followed ) ) {
-			cic_event_put_time_back( $id, $old, false );
-			cic_event_rev_follow( $id, $old ); // the time is as the row has it again: only the words (the address too) are copied
-			return 'cic_event_allday' === $followed->get_error_code() ? -3 : -2;
+			$d     = (array) $followed->get_error_data();
+			$time  = 'cic_event_allday' === $followed->get_error_code() || ! empty( $d['time'] );
+			$place = ! empty( $d['place'] );
+			if ( $time ) {
+				cic_event_put_time_back( $id, $old, $place );
+			} elseif ( $place ) {
+				update_post_meta( $id, 'cic_ev_loc', (string) $old['loc'] );
+			}
+			cic_event_rev_follow( $id, $old ); // the time and place are as the row has them again: only the words (the address too) are copied
+			if ( 'cic_event_allday' === $followed->get_error_code() ) {
+				return -3;
+			}
+			return $place ? ( $time ? -5 : -4 ) : -2;
 		}
 		return 0;
 	}
@@ -431,7 +464,7 @@ function cic_event_delete_says( string $title, int $records, int $reviewers = 0,
 
 /** PURE. What Empty Trash (or a bulk Delete Permanently) says about the Events it kept (P9). */
 function cic_event_kept_says( int $kept ): string {
-	return 1 === $kept ? '1 Event with sign-up records was kept. Delete it from its row to confirm.' : $kept . ' Events with sign-up records were kept. Delete each one from its row to confirm.';
+	return 1 === $kept ? '1 Event with sign-up or review records was kept. Delete it from its row to confirm.' : $kept . ' Events with sign-up or review records were kept. Delete each one from its row to confirm.';
 }
 
 /**

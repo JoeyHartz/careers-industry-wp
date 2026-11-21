@@ -7,8 +7,8 @@
  *
  * B1: the row is made the first time the Event is saved, or becomes Published, with booking on. A Draft has none yet.
  * B2: the row follows its Event's words and time, keeping its ID (cic_event_rev_follow()).
- * B5: once the row has any Reviewer or Review Session, booking stays on and the Event Type stays; with none, turning
- * booking off deletes the row and its waitlist.
+ * B5: once the row has any Reviewer, Review Session or anyone on its waitlist, booking stays on and the Event Type
+ * stays; with none, turning booking off deletes the row.
  */
 defined( 'ABSPATH' ) || exit;
 
@@ -98,16 +98,30 @@ function cic_event_rev_ensure( int $event_id ): ?array {
 }
 
 /**
- * B2: after a save of an Event that has a Review Event, the row follows it. Its words (title, place, description, the
- * Event's address, all day) are copied every time. When its start or end differ from the row's (so a row left behind
- * catches up; $old_facts, the Event's facts before the save, are the caller's record and not needed here), the row is marked moved (status, new_start, new_end, as the Expo's is) and event_moved
- * is asked at once (cic_rev_change(), under the Review Event's own lock): its Reviewers' Slots and booked Review Sessions
- * move by the same Slot of the day, its ID stays (cic_rev_next_id()), and the people booked get updated invites (B3).
- * A change between all day and set times is refused while anyone is attached (cic_event_booking_refusal()); with nobody
- * attached, and for a Cancelled row, the row just takes the new times and all day (cic_event_rev_move_kind() 'set'), so
- * event_moved only ever sees the same all day before and after. On a WP_Error (the Review Event stayed busy, the move was
- * refused, or someone was attached since the save's check: cic_event_allday) nothing moved: this save's mark (status,
- * new_start, new_end) is put back, and the caller puts the Event's time back.
+ * PURE. Whether a change of an Event's place is told to the people booked on its Review Event (spec 41): the place,
+ * trimmed, differs from the row's, the Event is Published (not a Draft, not Past, not Cancelled: $state as
+ * cic_event_state() gives it) and the row is not Cancelled ($status). Otherwise the row just takes the new place.
+ */
+function cic_event_rev_place_told( string $was, string $now, string $state, string $status ): bool {
+	return trim( $was ) !== trim( $now ) && 'published' === $state && 'cancelled' !== $status;
+}
+
+/**
+ * B2: after a save of an Event that has a Review Event, the row follows it. Its words (title, description, the Event's
+ * address, all day) are copied every time, and its place too unless the people booked are told of it. When its start or
+ * end differ from the row's (so a row left behind catches up; $old_facts, the Event's facts before the save, are the
+ * caller's record and not needed here), the row is marked moved (status, new_start, new_end, as the Expo's is) and
+ * event_moved is asked at once (cic_rev_change(), under the Review Event's own lock): its Reviewers' Slots and booked
+ * Review Sessions move by the same Slot of the day, its ID stays (cic_rev_next_id()), and the people booked get updated
+ * invites (B3). A change of place on a Published Event that is not Past (cic_event_rev_place_told(), spec 41) is written
+ * by a Session Change too, so the invites carry it: by event_moved with the time when both changed (one invite each, of
+ * both), else by event_place_changed. A change between all day and set times is refused while anyone is attached
+ * (cic_event_booking_refusal()); with nobody attached, and for a Cancelled row, the row just takes the new times, all day
+ * and place (cic_event_rev_move_kind() 'set'), so event_moved only ever sees the same all day before and after. A row
+ * left marked moved whose times are already the Event's ('none' or 'set') has the mark cleared under the Review Event's
+ * lock. On a WP_Error (the Review Event stayed busy, the change was refused, or someone was attached since the save's
+ * check: cic_event_allday) nothing moved and the place was not written: this save's mark (status, new_start, new_end) is
+ * put back, and the caller puts the Event's time and place back as the error's data (time, place) say.
  *
  * @return true|WP_Error
  */
@@ -125,6 +139,11 @@ function cic_event_rev_follow( int $event_id, array $old_facts ) {
 	if ( 'move' === $kind ) {
 		unset( $copy['allday'] ); // the same before and after: the planner builds both Slot grids from it
 	}
+	$loc  = $copy['loc'];
+	$told = 'set' !== $kind && cic_event_rev_place_told( (string) $row['loc'], $loc, cic_event_state( (string) $post->post_status, (int) $new['end'], time(), $new['cancelled'] > 0 ), (string) $row['status'] );
+	if ( $told ) {
+		unset( $copy['loc'] ); // written by the Session Change that tells the people booked, under the Review Event's lock
+	}
 	$set = array_diff_assoc( $copy, array_intersect_key( $row, $copy ) );
 	if ( 'set' === $kind ) { // checked again under the Review Event's lock: nobody may have been added since the save's check
 		$done = cic_rev_with_event(
@@ -134,13 +153,18 @@ function cic_event_rev_follow( int $event_id, array $old_facts ) {
 				if ( ! cic_rev_is_cancelled( $row ) && $n['reviewers'] + $n['sessions'] > 0 ) {
 					return new WP_Error( 'cic_event_allday', CIC_EVENT_REV_ALLDAY );
 				}
+				$now = cic_rev_event( (string) $row['id'] );
 				$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
 					$t,
 					$set + [
 						'start_ts' => (int) $new['start'],
 						'end_ts'   => (int) $new['end'],
 						'updated'  => current_time( 'mysql', true ),
-					],
+					] + ( $now && 'moved' === (string) $now['status'] ? [
+						'status'    => 'active',
+						'new_start' => 0,
+						'new_end'   => 0,
+					] : [] ), // a mark a save left before it stopped
 					[ 'id' => $row['id'] ]
 				);
 				return true;
@@ -148,6 +172,16 @@ function cic_event_rev_follow( int $event_id, array $old_facts ) {
 		);
 		cic_ev_site_bust();
 		return $done;
+	}
+	if ( 'none' === $kind && 'moved' === (string) $row['status'] ) { // a mark a save left before it stopped, though the row already has the Event's times
+		cic_rev_with_event(
+			(string) $row['id'],
+			function () use ( $wpdb, $t, $row ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+				$wpdb->query( $wpdb->prepare( "UPDATE $t SET status = 'active', new_start = 0, new_end = 0, updated = %s WHERE id = %s AND status = 'moved' AND start_ts = %d AND end_ts = %d", current_time( 'mysql', true ), $row['id'], (int) $row['start_ts'], (int) $row['end_ts'] ) );
+			}
+		); // busy: it stays marked, and the next save clears it
+		cic_ev_site_bust();
 	}
 	$moved = 'move' === $kind;
 	if ( $moved ) {
@@ -157,24 +191,33 @@ function cic_event_rev_follow( int $event_id, array $old_facts ) {
 			'new_end'   => $new['end'],
 		];
 	}
-	if ( ! $set ) {
-		return true;
-	}
-	$wpdb->update( $t, $set + [ 'updated' => current_time( 'mysql', true ) ], [ 'id' => $row['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
-	cic_ev_site_bust();
-	if ( ! $moved ) {
-		return true;
-	}
-	$ok = cic_rev_change( 'event_moved', [ 'event' => $row['id'] ] );
-	if ( is_wp_error( $ok ) ) {
-		// only this save's mark is put back: not a row another change (a cancel, a Shift) took meanwhile
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
-		$wpdb->query( $wpdb->prepare( "UPDATE $t SET status = %s, new_start = %d, new_end = %d, updated = %s WHERE id = %s AND status = 'moved' AND new_start = %d AND new_end = %d", (string) $row['status'], (int) $row['new_start'], (int) $row['new_end'], current_time( 'mysql', true ), $row['id'], (int) $new['start'], (int) $new['end'] ) );
+	if ( $set ) {
+		$wpdb->update( $t, $set + [ 'updated' => current_time( 'mysql', true ) ], [ 'id' => $row['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
 		cic_ev_site_bust();
-		cic_log( 'rev_event', 0, 'The Review Event of Event #' . $event_id . ' did not move: ' . $ok->get_error_message() );
-		return $ok;
 	}
-	cic_log( 'rev_shift', 0, $copy['title'] . ' moved with its Event' );
+	if ( ! $moved && ! $told ) {
+		return true;
+	}
+	$ask = [ 'event' => $row['id'] ] + ( $told ? [ 'loc' => $loc ] : [] );
+	$ok  = cic_rev_change( $moved ? 'event_moved' : 'event_place_changed', $ask );
+	if ( is_wp_error( $ok ) ) {
+		if ( $moved ) {
+			// only this save's mark is put back: not a row another change (a cancel, a Shift) took meanwhile
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+			$wpdb->query( $wpdb->prepare( "UPDATE $t SET status = %s, new_start = %d, new_end = %d, updated = %s WHERE id = %s AND status = 'moved' AND new_start = %d AND new_end = %d", (string) $row['status'], (int) $row['new_start'], (int) $row['new_end'], current_time( 'mysql', true ), $row['id'], (int) $new['start'], (int) $new['end'] ) );
+			cic_ev_site_bust();
+		}
+		cic_log( 'rev_event', 0, 'The Review Event of Event #' . $event_id . ' did not ' . ( $moved ? 'move' : 'take its new place' ) . ': ' . $ok->get_error_message() );
+		return new WP_Error(
+			$ok->get_error_code(),
+			$ok->get_error_message(),
+			[
+				'time'  => $moved,
+				'place' => $told,
+			]
+		);
+	}
+	cic_log( 'rev_shift', 0, $copy['title'] . ( $moved ? ' moved with its Event' : ' took its Event\'s new place' ) );
 	return true;
 }
 
@@ -203,13 +246,15 @@ function cic_event_rev_counts( string $rev_id ): array {
  * PURE. Why a save may not change an Event's booking, or '' when it may. $old are its stored facts, $new the cleaned ones
  * (booking, type), $counts what hangs off its Review Event (cic_event_rev_counts(); zeros when it has none), $signups its
  * live sign-ups. B5: booking cannot be turned off, nor the Event Type changed, once there is any Reviewer or Review
- * Session. Review Focus 3: booking cannot be turned on while people are signed up.
+ * Session, or anyone on the waitlist (they are waiting to be told, as B4 has it for a Draft). Review Focus 3: booking
+ * cannot be turned on while people are signed up. A change between all day and set times counts Reviewers and Review
+ * Sessions only (their Slots would not line up; a waitlist has none).
  */
 function cic_event_booking_refusal( array $old, array $new, array $counts, int $signups ): string {
 	$was = ! empty( $old['booking'] );
 	$is  = ! empty( $new['booking'] );
-	if ( ( ( $was && ! $is ) || (string) ( $old['type'] ?? '' ) !== (string) ( $new['type'] ?? '' ) ) && (int) ( $counts['reviewers'] ?? 0 ) + (int) ( $counts['sessions'] ?? 0 ) > 0 ) {
-		return 'This Event has Reviewers or Review Sessions, so booking stays on and it stays a Portfolio Reviews Event. Cancel the Event instead.';
+	if ( ( ( $was && ! $is ) || (string) ( $old['type'] ?? '' ) !== (string) ( $new['type'] ?? '' ) ) && (int) ( $counts['reviewers'] ?? 0 ) + (int) ( $counts['sessions'] ?? 0 ) + (int) ( $counts['waitlist'] ?? 0 ) > 0 ) {
+		return 'This Event has Reviewers, Review Sessions or people on its waitlist, so booking stays on and it stays a Portfolio Reviews Event. Cancel the Event instead.';
 	}
 	if ( ! $was && $is && $signups > 0 ) {
 		return 'People are signed up, so booking cannot be turned on. Cancel the Event instead, or leave it as it is.';
@@ -237,9 +282,11 @@ function cic_event_rev_move_kind( array $row, array $copy, int $start, int $end 
 }
 
 /**
- * B5: booking turned off (or the type changed) with nothing attached: the Event's Review Event and its waitlist are
- * deleted, quietly. It is counted again under the Review Event's lock, so a booking or a waitlist join cannot land between
- * the check and the delete. Returns '' when it is gone (or there was none), else why it stays, for the refusal.
+ * B5: booking turned off (or the type changed) with nobody attached (no Reviewer, Review Session or waitlist entry): the
+ * Event's Review Event is deleted, quietly. It is counted again under the Review Event's lock, so a booking, a Reviewer or
+ * a waitlist join cannot land between the check and the delete (the waitlist delete then finds nothing; it stays so no
+ * row is left pointing at a Review Event that is gone). Returns '' when it is gone (or there was none), else why it
+ * stays, for the refusal.
  */
 function cic_event_rev_drop( int $event_id, array $old, array $new ): string {
 	$row = cic_event_rev( $event_id );

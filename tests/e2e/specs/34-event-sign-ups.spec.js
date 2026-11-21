@@ -304,7 +304,7 @@ test.describe('Leaving Published, and deleting for good', () => {
     await plainRow.hover();
     expect(await plainRow.locator('a.submitdelete', { hasText: 'Delete Permanently' }).getAttribute('href')).toContain('action=delete'); // WordPress's own
     await page.locator('#delete_all').first().click();
-    await expect(page.locator('.notice').filter({ hasText: /^(1 Event with sign-up records was kept\. Delete it from its row to confirm\.|\d+ Events with sign-up records were kept\. Delete each one from its row to confirm\.)$/ })).toBeVisible();
+    await expect(page.locator('.notice').filter({ hasText: /^(1 Event with sign-up or review records was kept\. Delete it from its row to confirm\.|\d+ Events with sign-up or review records were kept\. Delete each one from its row to confirm\.)$/ })).toBeVisible();
     await expect(page.locator('#the-list tr', { hasText: 'Keep me ' + tag })).toBeVisible();
     await expect(page.locator('#the-list tr', { hasText: 'Nobody came ' + tag })).toHaveCount(0);
     expect((await rest(page, 'GET', '/wp/v2/ci_event/' + plain.id + '?context=edit')).status).toBe(404);
@@ -347,7 +347,7 @@ test.describe('Leaving Published, and deleting for good', () => {
     for (const t of ['Bulk keep ' + tag, 'Bulk go ' + tag]) await page.locator('#the-list tr', { hasText: t }).locator('input[type="checkbox"]').check();
     await page.selectOption('#bulk-action-selector-top', 'delete');
     await page.locator('#doaction').click();
-    await expect(page.locator('.notice').filter({ hasText: '1 Event with sign-up records was kept. Delete it from its row to confirm.' })).toBeVisible();
+    await expect(page.locator('.notice').filter({ hasText: '1 Event with sign-up or review records was kept. Delete it from its row to confirm.' })).toBeVisible();
     await expect(page.locator('#the-list tr', { hasText: 'Bulk keep ' + tag })).toBeVisible();
     await expect(page.locator('#the-list tr', { hasText: 'Bulk go ' + tag })).toHaveCount(0);
     expect((await rest(page, 'GET', '/wp/v2/ci_event/' + plain.id + '?context=edit')).status).toBe(404);

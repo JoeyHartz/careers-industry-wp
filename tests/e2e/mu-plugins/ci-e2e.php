@@ -840,7 +840,8 @@ add_action(
 		);
 		// Leave an Event's Review Event as a save that stopped between marking and moving it would: POST { id (the Event) }
 		// puts the row, its Reviewers' Slots and its sessions a day earlier than the Event, and marks it moved to the Event's
-		// time (status moved, new_start, new_end), as cic_event_rev_follow() does just before it asks for event_moved.
+		// time (status moved, new_start, new_end), as cic_event_rev_follow() does just before it asks for event_moved. With
+		// same: true only the mark is left, on a row that already has the Event's times (the time put back by hand since).
 		register_rest_route(
 			'ci-e2e/v1',
 			'/event-rev-stuck',
@@ -856,6 +857,19 @@ add_action(
 					}
 					$t = cic_rev_tables();
 					// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables
+					if ( ! empty( $body['same'] ) ) {
+						$wpdb->update(
+							$t['events'],
+							[
+								'status'    => 'moved',
+								'new_start' => (int) $row['start_ts'],
+								'new_end'   => (int) $row['end_ts'],
+							],
+							[ 'id' => $row['id'] ]
+						);
+						cic_ev_site_bust();
+						return new WP_REST_Response( cic_event_rev( (int) $body['id'] ) );
+					}
 					$wpdb->update(
 						$t['events'],
 						[

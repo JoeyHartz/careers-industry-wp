@@ -142,15 +142,16 @@ function cic_event_signup_open( string $state, bool $signup, int $start, int $no
 /**
  * Why a save may not give an Event that has passed a date still to come, or '' when it may. $old_end is its stored end
  * before the save (0: no date yet), $new_end the end the save would store, $live its live sign-ups (confirmed or
- * waitlist). Those people signed up for the day that has gone by: carried to the new date they would be counted, reminded
- * and moved off the waitlist without being told, so staff are asked for a new Event instead. Without live sign-ups the
- * Event may be re-dated.
+ * waitlist), $reviews its Review Event's Reviewers plus Review Sessions, all of them, past or future
+ * (cic_event_rev_counts()). Those people signed up for, reviewed at or were reviewed on the day that has gone by: carried
+ * to the new date they would be counted, reminded, moved off the waitlist or sent updated invites for a review they
+ * already had, so staff are asked for a new Event instead. With none of them the Event may be re-dated.
  */
-function cic_event_redate_refusal( int $old_end, int $new_end, int $now, int $live ): string {
-	if ( $live <= 0 || $old_end <= 0 || $old_end > $now || $new_end <= $now ) {
+function cic_event_redate_refusal( int $old_end, int $new_end, int $now, int $live, int $reviews = 0 ): string {
+	if ( ( $live <= 0 && $reviews <= 0 ) || $old_end <= 0 || $old_end > $now || $new_end <= $now ) {
 		return '';
 	}
-	return 'This Event has passed and people were signed up for it. Make a new Event for the new date.';
+	return $reviews > 0 ? 'This Event has passed and has Reviewers or Review Sessions. Make a new Event for the new date.' : 'This Event has passed and people were signed up for it. Make a new Event for the new date.';
 }
 
 /**
