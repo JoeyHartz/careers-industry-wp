@@ -47,6 +47,10 @@ function ci_event_html( array $v, string $content ): string {
 				$h .= '<p class="ev-desc">' . nl2br( esc_html( trim( $para ) ), false ) . '</p>';
 			}
 		}
+		$su = $v['signup'] ?? null;
+		if ( is_array( $su ) && ! in_array( $v['state'] ?? '', [ 'cancelled', 'past' ], true ) ) { // P11: site.js draws the lists' button here; empty without scripts
+			$h .= '<p class="ev-signup" data-ev-signup data-key="' . esc_attr( (string) ( $su['key'] ?? '' ) ) . '" data-ts="' . (int) ( $su['ts'] ?? 0 ) . '"></p>';
+		}
 		if ( ! empty( $v['link'] ) ) {
 			$h .= '<p><a class="btn" href="' . esc_url( (string) $v['link'][0] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( (string) $v['link'][1] ) . ' <span class="arr" aria-hidden="true">↗</span></a></p>';
 		}

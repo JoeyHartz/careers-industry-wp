@@ -2,7 +2,7 @@
 // Each test makes its own Events through the test helper (the Details box's own save) and writes its sign-up rows with
 // /event-signups, so no confirmation email is sent and accounts need no approval.
 const { test, expect } = require('@playwright/test');
-const { login, mail, clearMail, runCron, ourPhpErrors } = require('../helpers');
+const { login, mail, clearMail, runCron, ourPhpErrors, watchErrors } = require('../helpers');
 
 /** A date n days from today, in Chicago, as YYYY-MM-DD. */
 const day = (n) => {
@@ -322,5 +322,120 @@ test.describe('Leaving Published, and deleting for good', () => {
     expect((await rest(page, 'GET', '/wp/v2/ci_event/' + plain.id + '?context=edit')).status).toBe(404);
     expect((await signups(request, kept.id)).rows.length).toBe(2);
     expect(await ourPhpErrors(request)).toEqual([]);
+  });
+});
+
+test.describe('Sign up on the Event page', () => {
+  /** A signed-in browser of its own. */
+  async function as(browser, baseURL, who) {
+    const ctx = await browser.newContext({ baseURL });
+    const page = await ctx.newPage();
+    await login(page, who);
+    return { ctx, page };
+  }
+  const workshop = (title, more = {}) => ({ title, date: day(4), from: '16:00', to: '17:00', loc: 'Room 145', type: 'workshops', ...more });
+  const mount = (page) => page.locator('#view.ci-event [data-ev-signup]');
+  const inList = (page, title) => page.locator('#view article.ev', { hasText: title }).first();
+
+  test('a student signs up from the Event\'s page, sees it there and in the list, and cancels from the page', async ({ browser, baseURL, request }) => {
+    const title = 'Page sign-up ' + uniq();
+    const e = await event(request, workshop(title));
+    const u = await as(browser, baseURL, 'student');
+    try {
+      const errs = watchErrors(u.page);
+      await u.page.goto(e.url);
+      const btn = mount(u.page).locator('[data-action=ev-signup]');
+      await expect(btn).toHaveText('Sign up');
+      await expect(btn).toHaveAttribute('aria-pressed', 'false');
+      await btn.click();
+      await expect(btn).toHaveText('✓ Signed up');
+      expect((await signups(request, e.id)).rows.map((r) => r.status)).toEqual(['confirmed']);
+
+      await u.page.reload();
+      await expect(btn).toHaveText('✓ Signed up');
+      await expect(btn).toHaveAttribute('aria-pressed', 'true');
+      await u.page.goto('/events/workshops/');
+      await expect(inList(u.page, title).locator('[data-action=ev-signup]')).toHaveText('✓ Signed up');
+
+      // cancelling from the page asks first, naming the Event
+      await u.page.goto(e.url);
+      let asked = '';
+      u.page.once('dialog', (d) => { asked = d.message(); d.accept(); });
+      await btn.click();
+      await expect(btn).toHaveText('Sign up');
+      expect(asked).toBe('Cancel your sign-up for ' + title + '?');
+      expect((await signups(request, e.id)).rows.map((r) => r.status)).toEqual(['cancelled']);
+      await u.page.reload();
+      await expect(btn).toHaveText('Sign up');
+      expect(errs).toEqual([]);
+    } finally {
+      await u.ctx.close();
+    }
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('a signed-out visitor sees what the list shows them, with accounts in preview and on for everyone, and no error', async ({ browser, baseURL, page, request }) => {
+    const title = 'Signed out ' + uniq();
+    const e = await event(request, workshop(title));
+    const errs = watchErrors(page);
+    page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+    const signInLink = (loc) => loc.locator('a', { hasText: 'Sign in to sign up' });
+
+    // accounts in preview (the test site's setting): neither the list nor the page offers anything
+    await page.goto('/events/workshops/');
+    await expect(inList(page, title)).toBeVisible();
+    await expect(inList(page, title).locator('.ev-acts')).toHaveCount(0);
+    await page.goto(e.url);
+    await expect(page.locator('#view.ci-event h1')).toHaveText(title);
+    await expect(mount(page)).toHaveCount(1);
+    await expect(mount(page)).toBeEmpty();
+    await expect(mount(page)).toBeHidden();
+
+    // accounts on for everyone: both say Sign in to sign up, and come back here after signing in
+    const admin = await as(browser, baseURL, 'admin');
+    const setLive = async (on) => {
+      await admin.page.goto('/wp-admin/admin.php?page=cic-settings&tab=accounts');
+      await admin.page.locator('input[name="cic_acct[live]"]').setChecked(on);
+      await Promise.all([admin.page.waitForNavigation(), admin.page.locator('form[action="options.php"] [type=submit]').first().click()]);
+      await expect(admin.page.locator('input[name="cic_acct[live]"]')).toBeChecked({ checked: on });
+    };
+    try {
+      await setLive(true);
+      await page.goto('/events/workshops/');
+      await expect(signInLink(inList(page, title))).toHaveCount(1);
+      await page.goto(e.url);
+      const link = signInLink(mount(page));
+      await expect(link).toHaveCount(1);
+      await expect(mount(page).locator('> *')).toHaveCount(1);
+      expect(new URL(await link.getAttribute('href'), page.url()).searchParams.get('to')).toBe(page.url());
+      await expect(mount(page).locator('[data-action=ev-signup]')).toHaveCount(0);
+    } finally {
+      await setLive(false);
+      await admin.ctx.close();
+    }
+    expect(errs).toEqual([]);
+  });
+
+  test('a Cancelled, a Past and a sign-up-off Event\'s page has no button', async ({ browser, baseURL, request }) => {
+    const tag = uniq();
+    const off = await event(request, workshop('Called off ' + tag));
+    expect(await cancel(request, off.id)).toEqual({ mailed: 0 });
+    const past = await event(request, workshop('Gone by ' + tag, { date: day(-2) }));
+    const closed = await event(request, workshop('No sign-up ' + tag, { signup: '0' }));
+    const open = await event(request, workshop('Open ' + tag));
+    const u = await as(browser, baseURL, 'student');
+    try {
+      await u.page.goto(open.url); // the same account sees a button where sign-up is open
+      await expect(mount(u.page).locator('[data-action=ev-signup]')).toHaveText('Sign up');
+      for (const e of [off, past, closed]) {
+        const res = await u.page.goto(e.url);
+        expect(res.status(), e.url).toBe(200);
+        await expect(u.page.locator('#view.ci-event h1')).toBeVisible();
+        await expect(u.page.locator('[data-ev-signup]'), e.url).toHaveCount(0);
+        await expect(u.page.locator('[data-action=ev-signup]'), e.url).toHaveCount(0);
+      }
+    } finally {
+      await u.ctx.close();
+    }
   });
 });

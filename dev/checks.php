@@ -1471,6 +1471,16 @@ $hc = ci_event_html( [ 'state' => 'cancelled' ] + $v, '' );
 check( 'event page: a Cancelled Event says Cancelled, above the facts, and not that it has passed', strpos( $hc, '<p class="ev-notice ev-cancelled" role="status">Cancelled</p>' ) !== false && strpos( $hc, 'This event has passed.' ) === false && strpos( $hc, 'ev-cancelled' ) < strpos( $hc, 'ev-facts' ) );
 check( 'event page: a Past Event is unchanged', strpos( ci_event_html( $v, '' ), '<p class="ev-notice" role="status">This event has passed.</p>' ) !== false && strpos( ci_event_html( $v, '' ), 'ev-cancelled' ) === false );
 check( 'event page: Cancelled is styled, stronger than the Past notice', preg_match( '/\.ev-notice\.ev-cancelled\s*\{[^}]*background:/', (string) file_get_contents( "$ROOT/careers-industry/assets/css/site.css" ) ) === 1 );
+/* Events: sign up on the Event's own page (phase 2, task 5, P11). */
+$vs = [ 'state' => 'published', 'signup' => [ 'key' => '0123456789abcdef0123456789abcdef', 'ts' => 1893456000 ] ] + $v;
+$hs = ci_event_html( $vs, '' );
+check( 'event page: a sign-up mount with the key and the start, before the outside link', strpos( $hs, '<p class="ev-signup" data-ev-signup data-key="0123456789abcdef0123456789abcdef" data-ts="1893456000"></p>' ) !== false && strpos( $hs, 'data-ev-signup' ) < strpos( $hs, 'href="https://example.org/r"' ) );
+check( 'event page: the mount\'s key is escaped', strpos( ci_event_html( [ 'signup' => [ 'key' => '"><script>', 'ts' => 5 ] ] + $vs, '' ), '<script>' ) === false );
+check( 'event page: no mount without sign-up, or when Cancelled or Past', strpos( ci_event_html( [ 'signup' => null ] + $vs, '' ), 'data-ev-signup' ) === false && strpos( ci_event_html( [ 'state' => 'cancelled' ] + $vs, '' ), 'data-ev-signup' ) === false && strpos( ci_event_html( [ 'state' => 'past' ] + $vs, '' ), 'data-ev-signup' ) === false );
+check( 'event page: the mount holds no button of its own (site.js draws the lists\' one)', strpos( $hs, 'Sign up' ) === false && strpos( $hs, 'ev-signup"' ) !== false );
+$sjs = (string) file_get_contents( "$ROOT/careers-industry/assets/js/site.js" );
+preg_match( '/function fillEvSignups\(\) \{.*?\n  \}/s', $sjs, $fe );
+check( 'site.js: the page\'s mount is filled with the lists\' builder, on every draw', strpos( $fe[0] ?? '', "evSignup({ ekey: m.dataset.key, ts: +m.dataset.ts, signup: true }, 'btn solid')" ) !== false && strpos( $sjs, "if ($('[data-ev-signup]')) fillEvSignups();" ) !== false && substr_count( $sjs, 'Sign in to sign up' ) === 1 && substr_count( $sjs, 'data-action="ev-signup"' ) === 1 );
 check( 'activity log: Event cancelled and Event restored', cic_log_label( 'event_cancelled' ) === 'Event cancelled' && cic_log_label( 'event_restored' ) === 'Event restored' );
 foreach ( [ 'cic_event_cancel_says', 'cic_event_mailed_says' ] as $fn ) lift( $lc, $fn );
 check( 'cancel screen: says how many will be emailed', cic_event_cancel_says( 4 ) === 'Cancelling emails 4 people who are signed up or on the waitlist. This cannot be undone once they are emailed.' && cic_event_cancel_says( 1 ) === 'Cancelling emails 1 person who is signed up or on the waitlist. This cannot be undone once they are emailed.' );

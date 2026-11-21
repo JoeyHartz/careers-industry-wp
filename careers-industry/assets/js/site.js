@@ -245,9 +245,13 @@ window.CI_SITE = function (CI_IN) {
     var label = st === 'confirmed' ? '✓ Signed up' : st === 'waitlist' ? '✓ On the waitlist' : 'Sign up';
     return '<button class="' + (small ? 'remind' : cls) + '" type="button" data-action="ev-signup" data-key="' + esc(e.ekey) + '" data-ts="' + e.ts + '" aria-pressed="' + (!!st) + '"' + (st ? ' title="Cancel your sign-up"' : '') + '>' + label + '</button>';
   }
+  /* An Event's own page (inc/event-page.php) prints a mount while sign-up is open: it holds the lists' button, full size (P11). */
+  function fillEvSignups() {
+    $$('[data-ev-signup]').forEach(function (m) { m.innerHTML = evSignup({ ekey: m.dataset.key, ts: +m.dataset.ts, signup: true }, 'btn solid'); });
+  }
   function evSignupClick(a) {
     var key = a.dataset.key, ts = +a.dataset.ts, k = key + ':' + ts, st = ME && ME.signups[k];
-    var ev = EVENTS.filter(function (x) { return x.ekey === key && +x.ts === ts; })[0] || { t: 'this event' };
+    var ev = EVENTS.filter(function (x) { return x.ekey === key && +x.ts === ts; })[0] || { t: (a.closest('[data-ev-signup]') && CI.page && CI.page.title) || 'this event' }; // an Event's own page has no list: its title is the page's
     if (st && !window.confirm('Cancel your sign-up for ' + ev.t + '?')) return;
     $$('[data-action=ev-signup][data-key="' + key + '"][data-ts="' + ts + '"]').forEach(function (b) { b.disabled = true; });
     api('signups', { method: 'POST', body: { key: key, ts: ts, cancel: !!st } }).then(function (d) {
@@ -1098,6 +1102,7 @@ window.CI_SITE = function (CI_IN) {
     if ($('#elig-result')) renderElig();
     if ($('#fair-panel')) renderFairPanel();
     if ($('#ev-list')) renderEvents();
+    if ($('[data-ev-signup]')) fillEvSignups();
     if ($('#cd-d')) { tickCountdown(); if (!cdTimer) cdTimer = setInterval(tickCountdown, 1000); }
     if ($('#pg')) G.renderPG();
     if ($('#sp-grid')) renderSP();
