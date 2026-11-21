@@ -300,10 +300,41 @@ function cic_events_query( array $args = [] ): array {
 	return get_posts( $q );
 }
 
+/** PURE. The sign-up event keys the one-time clear removes: each that is no Event's key (in any state) and not the test event's. */
+function cic_events_v2_stale_keys( array $signup_keys, array $event_keys, string $test_key ): array {
+	$keep = array_flip( array_map( 'strval', $event_keys ) );
+	$out  = [];
+	foreach ( $signup_keys as $k ) {
+		$k = (string) $k;
+		if ( $k !== $test_key && ! isset( $keep[ $k ] ) && ! in_array( $k, $out, true ) ) {
+			$out[] = $k;
+		}
+	}
+	return $out;
+}
+
 /**
- * R7, once (option cic_events_v below 2): what the Webtools calendar left behind goes. Every generic sign-up (each was for
- * a calendar event); every Review Event made from the calendar, with its Reviewers, sessions, waitlist and answers (the
- * Expo's, uid expo-…, stay with all of theirs); the calendar's options and cached copies; its refresh schedule.
+ * PURE. Whether the one-time clear keeps a Review Event: the Expo's (uid expo-…), or one tied to an Event on the site, its
+ * uid being that Event's key (cic_ev_key) or event-<ID>. Phase 3, which makes Review Events from Events, keys them one of
+ * these ways or changes this.
+ */
+function cic_events_v2_keeps_rev( string $uid, array $event_keys, array $event_ids ): bool {
+	$uid = strtolower( trim( $uid ) );
+	if ( 0 === strpos( $uid, 'expo-' ) ) {
+		return true;
+	}
+	if ( '' !== $uid && in_array( $uid, array_map( 'strval', $event_keys ), true ) ) {
+		return true;
+	}
+	return 1 === preg_match( '/^event-(\d+)$/', $uid, $m ) && in_array( (int) $m[1], array_map( 'intval', $event_ids ), true );
+}
+
+/**
+ * R7, once (option cic_events_v below 2): what the Webtools calendar left behind goes. Only what belongs to no Event on
+ * the site is removed, so a run after release (an options table restored from before the upgrade, a staging copy pushed
+ * over the live site) removes nothing real: the sign-ups whose event key is no Event's (the test event's stay); the
+ * Review Events neither the Expo's nor tied to an Event, with their Reviewers, sessions, waitlist and answers; the
+ * calendar's options and cached copies; its refresh schedule.
  */
 function cic_events_v2_clear(): void {
 	global $wpdb;
@@ -312,14 +343,28 @@ function cic_events_v2_clear(): void {
 	}
 	$su = cic_acct_tables()['signups'];
 	$rt = cic_rev_tables();
-	$fc = "SELECT id FROM {$rt['events']} WHERE LOWER(TRIM(uid)) NOT LIKE 'expo-%'"; // the calendar's Review Events
-	// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables, no input
-	$wpdb->query( "DELETE FROM $su" );
-	$wpdb->query( "DELETE FROM {$rt['answers']} WHERE session_id IN (SELECT id FROM {$rt['sessions']} WHERE event_id IN ($fc))" );
-	foreach ( [ 'sessions', 'reviewers', 'waitlist' ] as $k ) {
-		$wpdb->query( "DELETE FROM {$rt[ $k ]} WHERE event_id IN ($fc)" );
-	}
-	$wpdb->query( "DELETE FROM {$rt['events']} WHERE LOWER(TRIM(uid)) NOT LIKE 'expo-%'" );
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own tables; the lists are prepared
+	$ids   = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s", 'ci_event' ) ) ); // every Event, in any state (a trashed one may come back)
+	$keys  = array_merge( array_map( 'cic_event_key', $ids ), array_map( 'strval', (array) $wpdb->get_col( "SELECT meta_value FROM {$wpdb->postmeta} WHERE meta_key = 'cic_ev_key'" ) ) );
+	$gone  = function ( string $sql, array $list ) use ( $wpdb ) {
+		foreach ( array_chunk( $list, 200 ) as $part ) {
+			$in = implode( ', ', array_fill( 0, count( $part ), '%s' ) );
+			$wpdb->query( $wpdb->prepare( str_replace( '$in', $in, $sql ), ...$part ) );
+		}
+	};
+	$stale = cic_events_v2_stale_keys( (array) $wpdb->get_col( "SELECT DISTINCT event_key FROM $su" ), $keys, cic_test_event_key() );
+	$gone( "DELETE FROM $su WHERE event_key IN ( \$in )", $stale );
+	$revs = array_values(
+		array_map(
+			fn( $r ) => (string) $r['id'],
+			array_filter( (array) $wpdb->get_results( "SELECT id, uid FROM {$rt['events']}", ARRAY_A ), fn( $r ) => ! cic_events_v2_keeps_rev( (string) $r['uid'], $keys, $ids ) )
+		)
+	);
+	$gone( "DELETE FROM {$rt['answers']} WHERE session_id IN ( SELECT id FROM {$rt['sessions']} WHERE event_id IN ( \$in ) )", $revs );
+	$gone( "DELETE FROM {$rt['sessions']} WHERE event_id IN ( \$in )", $revs );
+	$gone( "DELETE FROM {$rt['reviewers']} WHERE event_id IN ( \$in )", $revs );
+	$gone( "DELETE FROM {$rt['waitlist']} WHERE event_id IN ( \$in )", $revs );
+	$gone( "DELETE FROM {$rt['events']} WHERE id IN ( \$in )", $revs );
 	foreach ( [ 'cic_events', 'cic_ev_over', 'cic_ev_photos', 'cic_ev_map', 'cic_ev_stale', 'cic_ev_log', 'cic_rev_rewrite' ] as $o ) {
 		delete_option( $o );
 	}

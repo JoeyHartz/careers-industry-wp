@@ -1149,10 +1149,18 @@ $store = (string) file_get_contents( "$core/events/store.php" );
 preg_match( '/^function cic_events_v2_clear\(.*?^}/ms', $store, $clr );
 $clr = $clr[0] ?? '';
 check( 'one-time clear: guarded by cic_events_v, run early and on activation', strpos( $clr, "get_option( 'cic_events_v', 0 ) >= 2" ) !== false && strpos( $clr, "update_option( 'cic_events_v', 2" ) !== false && strpos( $store, "add_action( 'plugins_loaded', 'cic_events_v2_clear', 6 );" ) !== false && strpos( (string) file_get_contents( "$ROOT/careers-industry-core/careers-industry-core.php" ), 'cic_events_v2_clear();' ) !== false );
-preg_match_all( '/DELETE FROM \{\$rt\[[^\n]*/', $clr, $rdel );
-check( 'one-time clear: every Review Event delete keeps the Expo\'s', count( $rdel[0] ) === 3 && ! array_filter( $rdel[0], fn( $l ) => strpos( $l, "NOT LIKE 'expo-%'" ) === false && strpos( $l, '($fc)' ) === false ) && strpos( $clr, "\$fc = \"SELECT id FROM {\$rt['events']} WHERE LOWER(TRIM(uid)) NOT LIKE 'expo-%'\"" ) !== false );
-$r7 = [ "'cic_events'", "'cic_ev_over'", "'cic_ev_photos'", "'cic_ev_map'", "'cic_ev_stale'", "'cic_ev_log'", "'cic_rev_rewrite'", "wp_clear_scheduled_hook( 'cic_ev_refresh' )", 'cic\\\\_ev\\\\_%', 'cic\\\\_evimg\\\\_%', 'DELETE FROM $su"' ];
-check( 'one-time clear: the sign-ups, options, cached copies and schedule R7 lists', ! array_filter( $r7, fn( $x ) => strpos( $clr, $x ) === false ) );
+lift( "$core/events/store.php", 'cic_events_v2_stale_keys' );
+lift( "$core/events/store.php", 'cic_events_v2_keeps_rev' );
+$k1 = md5( 'ci_event:1' ); $k2 = md5( 'ci_event:2' ); $tk = md5( 'cic-test-event' ); $cal = md5( 'calendar-uid|x' );
+check( 'one-time clear: only sign-ups of no Event go (and not the test event\'s)', cic_events_v2_stale_keys( [ $k1, $cal, $tk, $k2, $cal ], [ $k1, $k2 ], $tk ) === [ $cal ] );
+check( 'one-time clear: with no Events every calendar sign-up goes', cic_events_v2_stale_keys( [ $cal, $tk ], [], $tk ) === [ $cal ] );
+check( 'one-time clear: a second run over Events\' sign-ups removes nothing', cic_events_v2_stale_keys( [ $k1, $k2 ], [ $k1, $k2 ], $tk ) === [] );
+check( 'one-time clear: the Expo\'s Review Event is kept', cic_events_v2_keeps_rev( 'expo-12', [], [] ) && cic_events_v2_keeps_rev( ' EXPO-3 ', [], [] ) );
+check( 'one-time clear: a calendar Review Event goes', ! cic_events_v2_keeps_rev( 'abc@calendars.illinois.edu', [ $k1 ], [ 1 ] ) && ! cic_events_v2_keeps_rev( '', [ $k1 ], [ 1 ] ) );
+check( 'one-time clear: a Review Event tied to an existing Event is kept (its key, or event-<ID>)', cic_events_v2_keeps_rev( $k1, [ $k1 ], [ 1 ] ) && cic_events_v2_keeps_rev( 'event-1', [ $k1 ], [ 1 ] ) && ! cic_events_v2_keeps_rev( 'event-9', [ $k1 ], [ 1 ] ) && ! cic_events_v2_keeps_rev( $k2, [ $k1 ], [ 1 ] ) );
+check( 'one-time clear: no delete without a list of what goes', strpos( $clr, 'DELETE FROM $su"' ) === false && strpos( $clr, "NOT LIKE 'expo-%'" ) === false && substr_count( $clr, 'IN ( \$in )' ) === 6 && strpos( $clr, 'cic_events_v2_stale_keys(' ) !== false && strpos( $clr, 'cic_events_v2_keeps_rev(' ) !== false );
+$r7 = [ "'cic_events'", "'cic_ev_over'", "'cic_ev_photos'", "'cic_ev_map'", "'cic_ev_stale'", "'cic_ev_log'", "'cic_rev_rewrite'", "wp_clear_scheduled_hook( 'cic_ev_refresh' )", 'cic\\\\_ev\\\\_%', 'cic\\\\_evimg\\\\_%' ];
+check( 'one-time clear: the options, cached copies and schedule R7 lists', ! array_filter( $r7, fn( $x ) => strpos( $clr, $x ) === false ) );
 check( 'the e2e Event helper saves through the Details box\'s save', strpos( (string) file_get_contents( "$core/events/admin.php" ), 'cic_event_apply( (int) $post_id, $in );' ) !== false && strpos( (string) file_get_contents( "$ROOT/tests/e2e/mu-plugins/ci-e2e.php" ), 'cic_event_apply( $id, $cur )' ) !== false );
 
 /* Events: fix round 1. A Portfolio Reviews Event is an ordinary Event and may use ordinary sign-up (spec 38); an Event that ended since the list was cached is not listed. */
