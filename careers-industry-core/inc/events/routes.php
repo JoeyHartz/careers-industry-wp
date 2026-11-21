@@ -258,6 +258,20 @@ function cic_event_needs_redirect( string $have, string $to, string $home_path, 
 }
 
 /**
+ * PURE. The name PHP gives a raw query key in $_GET: decoded (a + is a space), leading spaces dropped, then a space or a
+ * dot becomes _; an array key (a[b]) is named by the part before its [, and a lone [ (no ] after it) becomes _ as well,
+ * along with any space or dot after it.
+ */
+function cic_query_key_name( string $raw ): string {
+	$k  = ltrim( urldecode( $raw ), ' ' );
+	$at = strpos( $k, '[' );
+	if ( false !== $at && false !== strpos( $k, ']', $at ) ) {
+		return strtr( substr( $k, 0, $at ), ' .', '__' );
+	}
+	return strtr( $k, ' .[', '___' );
+}
+
+/**
  * PURE. Where a redirect to an Event's own address $to goes, keeping the query the visitor asked with ($query, the raw query
  * string as received): a Reviewer's ?r=&t= link and a survey's ?survey=&w=&t= link must arrive with their tokens after the
  * Event's address changed. Each part is kept byte for byte (nothing is decoded or encoded again); the site's own routing
@@ -270,7 +284,9 @@ function cic_event_redirect_to( string $to, string $query ): string {
 		if ( '' === $part ) {
 			continue;
 		}
-		$key = strtolower( rawurldecode( strtok( $part, '=' ) ) );
+		// compared as PHP names it in $_GET (ci.event, ci+event and ci[event are all ci_event): carrying one on would make
+		// the new address resolve the old slug again and redirect to itself for ever
+		$key = strtolower( cic_query_key_name( (string) strtok( $part, '=' ) ) );
 		if ( ! in_array( $key, $internal, true ) ) {
 			$keep[] = $part;
 		}

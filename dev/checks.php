@@ -1794,6 +1794,7 @@ preg_match( '/^function cic_events_for_site_build\(.*?^}/ms', $ev5 = (string) fi
 check( 'lists (B10): an Event with a live Review Event links to its own page with the format', strpos( $sb4[0] ?? '', "'rev'    => cic_event_url( \$post )" ) !== false && strpos( $sb4[0], "'format' => cic_rev_format( \$row )" ) !== false );
 
 /* Task 4, fix round 1: a redirect to an Event's own address keeps the visitor's query (personal links). */
+lift( "$core/events/routes.php", 'cic_query_key_name' );
 lift( "$core/events/routes.php", 'cic_event_redirect_to' );
 $to4 = 'https://x.test/events/portfolio-reviews/night-2027-02-09/';
 check( 'redirect query: none gives the bare address', cic_event_redirect_to( $to4, '' ) === $to4 && cic_event_redirect_to( $to4, '?' ) === $to4 );
@@ -1801,6 +1802,16 @@ check( 'redirect query: a Reviewer\'s link keeps r and t', cic_event_redirect_to
 check( 'redirect query: internal routing variables are dropped', cic_event_redirect_to( $to4, 'ci_event=old-slug&survey=5&ci_rev=x&post_type=ci_event&name=n&page_id=3&p=4&preview=true&w=student' ) === $to4 . '?survey=5&w=student' && cic_event_redirect_to( $to4, 'ci_event=old-slug' ) === $to4 && cic_event_redirect_to( $to4, 'CI%5FEVENT=x&a=1' ) === $to4 . '?a=1' );
 check( 'redirect query: encoded values, & and # inside values survive unchanged', cic_event_redirect_to( $to4, 't=a%26b%23c%2Bd%20e&w=x+y&u=%E2%9C%93' ) === $to4 . '?t=a%26b%23c%2Bd%20e&w=x+y&u=%E2%9C%93' );
 check( 'redirect query: an address that is itself ?ci_event= gets & and keeps its #', cic_event_redirect_to( 'https://x.test/?ci_event=n', 'r=1' ) === 'https://x.test/?ci_event=n&r=1' && cic_event_redirect_to( $to4 . '#book', 'r=1' ) === $to4 . '?r=1#book' );
+/* Fix round 2: a key PHP turns into a routing variable is dropped too (no redirect loop). */
+try { lift( "$core/events/routes.php", 'cic_query_key_name' ); } catch ( Throwable $e ) { check( 'cic_query_key_name exists', false ); }
+if ( function_exists( 'cic_query_key_name' ) ) {
+	check( 'query key name: as PHP names it ( . space + and a lone [ become _ )', cic_query_key_name( 'ci.event' ) === 'ci_event' && cic_query_key_name( 'ci+event' ) === 'ci_event' && cic_query_key_name( 'ci%5Bevent' ) === 'ci_event' && cic_query_key_name( 'ci%2Eevent' ) === 'ci_event' && cic_query_key_name( 'ci%20event' ) === 'ci_event' && cic_query_key_name( '%20ci_event' ) === 'ci_event' );
+	check( 'query key name: an array key is named by the part before [', cic_query_key_name( 'a[b]' ) === 'a' && cic_query_key_name( 'ci.event[x]' ) === 'ci_event' && cic_query_key_name( 'r' ) === 'r' );
+}
+foreach ( [ 'ci.event', 'ci+event', 'ci%5Bevent', 'ci%2Eevent', 'CI.Event', 'post.type', 'page.id', 'ci.event[0]' ] as $k4 ) {
+	check( "redirect query: $k4= is dropped (PHP reads it as a routing variable)", cic_event_redirect_to( $to4, $k4 . '=old-slug&r=1' ) === $to4 . '?r=1' );
+}
+check( 'redirect query: a real array key is carried unchanged', cic_event_redirect_to( $to4, 'a[b]=1&a%5Bc%5D=2' ) === $to4 . '?a[b]=1&a%5Bc%5D=2' );
 $rt4 = (string) file_get_contents( "$core/events/routes.php" );
 check( 'redirect query: the 301 uses it, safely, and is not cached when it carries a query', strpos( $rt4, '$dest  = cic_event_redirect_to( $to, $query );' ) !== false && strpos( $rt4, "nocache_headers();\n\t\t\t}\n\t\t\twp_safe_redirect( \$dest, 301 );" ) !== false && substr_count( $rt4, 'wp_redirect(' ) === 0 );
 

@@ -517,6 +517,12 @@ test.describe('The Event\'s page and the lists', () => {
     const moved = await event(request, { id: e.id, date: day(4) });
     const to = new URL(moved.url).pathname;
     expect(to).not.toBe(new URL(e.url).pathname); // its address follows its date
+    // the old slug asked for again under a name PHP reads as ci_event ends at the Event's page within two answers, no loop
+    const oldSlug = new URL(e.url).pathname.replace(/\/$/, '').split('/').pop();
+    let hop = await request.get(to + '?ci.event=' + oldSlug, { maxRedirects: 0 });
+    if (hop.status() === 301) hop = await request.get(new URL(hop.headers().location, baseURL).href, { maxRedirects: 0 });
+    expect(hop.status()).toBe(200);
+    expect(await hop.text()).toContain('data-ev-booking data-rev="' + (await rev(request, e.id)).row.id + '"');
     // the old address sends each link on with its own query, and that answer is not cached
     for (const link of [seed.link, seed.survey]) {
       const r = await request.get(link, { maxRedirects: 0 });
