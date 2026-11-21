@@ -266,7 +266,8 @@ function ci_front_data() {
 		// Events are only printed on pages that show them.
 		$q = is_singular() ? get_queried_object() : null;
 		if ( in_array( $view, [ 'home', 'events', 'workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips', 'expo', 'alumni' ], true ) || ( $q && has_block( 'ci/section', $q ) && ( '' === $view || ! ci_is_section_page( $q ) ) ) ) { // a page built from blocks may hold any section
-			$data['events'] = function_exists( 'cic_events_for_lists' ) ? cic_events_for_lists() : cic_events_for_site(); // a Series once, and the Expo (S4, S11)
+			$data['events']   = function_exists( 'cic_events_for_lists' ) ? cic_events_for_lists() : cic_events_for_site(); // a Series once, and the Expo (S4, S11)
+			$data['calendar'] = function_exists( 'cic_event_cal_url' ) ? cic_event_cal_url() : ''; // Subscribe, at the end of Fairs & Events (S12)
 			if ( function_exists( 'cic_rev_for_site' ) ) {
 				$data['revs'] = cic_rev_for_site(); // the Reviews page lists each Review Event date, not the calendar's grouped rows
 			}

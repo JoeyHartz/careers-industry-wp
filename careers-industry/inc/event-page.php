@@ -59,6 +59,9 @@ function ci_event_html( array $v, string $content ): string {
 		if ( ! empty( $v['link'] ) ) {
 			$h .= '<p><a class="btn" href="' . esc_url( (string) $v['link'][0] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( (string) $v['link'][1] ) . ' <span class="arr" aria-hidden="true">↗</span></a></p>';
 		}
+		if ( ! empty( $v['ics'] ) ) { // S10: this one Event as a calendar file
+			$h .= '<p><a class="btn ghost" href="' . esc_url( (string) $v['ics'] ) . '">Add to calendar</a></p>';
+		}
 		$h .= '</div></div>';
 		if ( '' !== trim( $content ) ) {
 			$h .= '<div class="wrap ci-prose ev-free">' . $content . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the_content of the Event, filtered by WordPress

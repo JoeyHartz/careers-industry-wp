@@ -87,8 +87,10 @@ function cic_events_for_lists() {
 	return cic_event_rows_folded( $rows, cic_ev_tz() );
 }
 
+/** An Event changed: the lists and the Site calendar (calendar.php) are built again. */
 function cic_ev_site_bust() {
 	delete_transient( 'cic_ev_site' );
+	delete_transient( 'cic_ev_cal' );
 }
 
 /* An Event saved, published, trashed or deleted, or its photo changed, changes the lists. */

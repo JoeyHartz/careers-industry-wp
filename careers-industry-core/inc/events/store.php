@@ -83,6 +83,7 @@ add_action(
  * signup is [ key, ts ] when the Event takes sign-ups now (cic_event_signup_open()), else null; whether the visitor's
  * account may sign up is the page script's to decide. booking is whether the Event has booking on; rev is the ID of its
  * Review Event while that is open to the public (B7) and not Cancelled (B6), else ''; signup is null whenever rev is set.
+ * ics is the Add to calendar download (S10) for a Published Event that is not Cancelled or Past (no password), else ''.
  */
 function cic_event_view( int $id ): array {
 	$post   = get_post( $id );
@@ -130,6 +131,7 @@ function cic_event_view( int $id ): array {
 			break;
 		}
 	}
+	$ics = $post && 'published' === $state && $facts['start'] > 0 && '' === (string) $post->post_password ? add_query_arg( 'ics', '1', cic_event_url( $post ) ) : '';
 	return [
 		'title'   => $post ? (string) $post->post_title : '',
 		'state'   => $state,
@@ -147,6 +149,7 @@ function cic_event_view( int $id ): array {
 		'booking' => (bool) $facts['booking'],
 		'rev'     => $rev_id,
 		'others'  => $others,
+		'ics'     => $ics,
 	];
 }
 

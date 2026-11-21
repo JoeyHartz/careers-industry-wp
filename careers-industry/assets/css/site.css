@@ -39,6 +39,8 @@ i, em { font-style: italic; }
 .btn.hot:hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .btn.light { border-color: var(--on-navy); color: var(--on-navy); }
 .btn.light:hover { background: var(--on-navy); color: var(--navy); }
+.btn.ghost { border-color: transparent; padding-inline: 4px; text-decoration: underline; text-underline-offset: 4px; }
+.btn.ghost:hover { background: transparent; color: var(--ink); text-decoration-thickness: 2px; }
 .btn.big { min-height: 76px; padding: 0 28px; font-size: 19px; justify-content: space-between; }
 .btn[disabled] { opacity: .45; cursor: not-allowed; }
 .chip { min-height: var(--touch); padding: 0 15px; border-radius: var(--radius-pill); border: 1px solid var(--ink); background: var(--card); color: var(--ink); font: 600 14px/1 var(--sans); cursor: pointer; transition: background .2s, color .2s, transform .15s; }
@@ -420,6 +422,9 @@ i, em { font-style: italic; }
 #view .ev-others ul { margin: 0; padding: 0; list-style: none; max-width: 760px; } /* over the block lists' indent (blocks.css) */
 .ev-others li { padding: 12px 0; border-top: 1px solid var(--ink); font-size: 18px; }
 .ev-others a { text-decoration: underline; text-underline-offset: 3px; }
+/* the end of Fairs & Events: Subscribe to the Site calendar, and its address (S12) */
+.ev-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 28px 0 0; padding-top: 22px; border-top: 1px solid var(--ink); }
+.ev-sub-copy { display: inline-flex; align-items: center; min-height: var(--touch); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
 @media (max-width: 760px) { .ev-body { grid-template-columns: minmax(0, 1fr); padding-block: 28px 8px; } .ev-facts { font-size: 17px; } }
 .split { display: flex; flex-wrap: wrap; gap: 0 64px; align-items: flex-start; padding-block: 52px 24px; }
 .split > aside { flex: 1 1 260px; position: sticky; top: calc(var(--hdr) + 24px); display: flex; flex-direction: column; gap: 12px; }

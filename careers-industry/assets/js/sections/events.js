@@ -16,6 +16,13 @@
   SECTION('events.expo', 'Chicago Expo', function () {
     return split(SN() + ' · ' + T('Fairs & events|Chicago Expo › Eyebrow', 'Spring 2027'), T('Fairs & events|Chicago Expo › Heading', 'Chicago <i>Expo</i>'), '<div class="expo"><span class="orb" aria-hidden="true"></span><span class="q" aria-hidden="true"></span><div style="flex:999 1 320px"><h3 style="margin:0 0 8px;font:700 40px/1 var(--serif)">' + T('Fairs & events|Chicago Expo › Name', 'Illinois Design Expo') + '</h3><span style="color:var(--mist)">' + T('Fairs & events|Chicago Expo › Text', 'A daytime employer fair and evening reception for Industrial Design and Graphic Design students, with portfolio reviews from visiting designers. Date [TBA].') + '</span></div><a class="btn hot magnetic" href="#expo">' + T('Fairs & events|Chicago Expo › Button', 'About the Expo') + ' ' + A.ARR + '</a></div>');
   });
+  /* S12: the end of the list, the Site calendar to subscribe to (webcal: the same address with its scheme swapped) and its
+     plain address to copy. Only the site's own address (the page data's), and none without the Core plugin. */
+  function evSubscribe() {
+    var u = String((A.CI && A.CI.calendar) || '');
+    if (!/^https?:\/\//i.test(u)) return '';
+    return '<p class="ev-sub"><a class="btn solid" href="' + esc(u.replace(/^https?:\/\//, 'webcal://')) + '">' + T('Fairs & events|The season › Subscribe', 'Subscribe') + '</a> <a class="ev-sub-copy" href="' + esc(u) + '">' + T('Fairs & events|The season › Copy the address', 'Copy the address') + '</a></p>';
+  }
   SECTION('events.season', 'The season (calendar)', function () {
     var chips = ['All', 'Students', 'Partners'].map(function (a) { return '<button class="chip" type="button" data-action="ev-aud" data-v="' + a + '" aria-pressed="' + (A.S.evAud === a) + '">' + a + '</button>'; }).join('');
     return '<div class="wrap"><div class="split"><aside><p class="eyebrow">' + SN() + '</p><h2>' +
@@ -24,9 +31,9 @@
       chips +
       '</div><p class="small muted" style="margin:0">' +
       T('Fairs & events|The season › Help', 'Open any event for details and to add it to your calendar.') +
-      '</p></aside><div class="body" id="ev-list" aria-live="polite"></div></div></div>';
+      '</p></aside><div class="body"><div id="ev-list" aria-live="polite"></div>' + evSubscribe() + '</div></div></div>';
   }, { core: function (b, full) {
     var h = full(b), chips = (h.match(/<div class="row" role="group"[\s\S]*?<\/div>/) || [''])[0];
-    return '<div class="split ci-core"><div class="body">' + chips + '<div id="ev-list" aria-live="polite"></div></div></div>';
+    return '<div class="split ci-core"><div class="body">' + chips + '<div id="ev-list" aria-live="polite"></div>' + evSubscribe() + '</div></div>';
   } });
 });

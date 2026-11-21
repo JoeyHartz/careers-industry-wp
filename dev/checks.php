@@ -2067,5 +2067,91 @@ $js7 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/site.js" );
 check( 'theme: a folded entry draws its dates; the Expo entry stays off the home page and alumni lists', strpos( $js7, "x.dates || [], x.more || 0]" ) !== false && substr_count( $js7, "'</h3>' + evDates(e) + '" ) === 2 && strpos( $js7, "e.dt >= today && e.type !== 'expo'" ) !== false && strpos( (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/alumni.js" ), "e.type !== 'expo'" ) !== false );
 check( 'event page: no Other dates when there are none', strpos( ci_event_html( [ 'others' => [] ] + $vo7, '' ), 'ev-others' ) === false && strpos( ci_event_html( $v, '' ), 'ev-others' ) === false );
 
+/* Phase 4, task 3: the Site calendar (S6–S9) and Add to calendar (S10). */
+lift( "$core/advising.php", 'cic_ics_fold' );
+foreach ( [ 'cic_event_cal_plain', 'cic_event_cal_entry', 'cic_event_cal_text', 'cic_event_cal_window', 'cic_event_cal_expo_shown', 'cic_event_cal_path_ok', 'cic_event_cal_filename' ] as $fn ) {
+	try { lift( "$core/events/calendar.php", $fn ); } catch ( Throwable $e ) { check( "calendar: $fn exists", false ); }
+}
+if ( function_exists( 'cic_event_cal_entry' ) && function_exists( 'cic_event_cal_text' ) ) {
+	$tz8  = new DateTimeZone( 'America/Chicago' );
+	$at8  = fn( $s ) => ( new DateTimeImmutable( $s, $tz8 ) )->getTimestamp();
+	$e8   = [ 'uid' => 'k1@x.test', 'title' => 'Portfolio clinic', 'start' => $at8( '2027-02-09 16:00' ), 'end' => $at8( '2027-02-09 17:00' ), 'allday' => false, 'loc' => 'Room 145', 'desc' => 'Bring three pieces.', 'url' => 'https://x.test/events/workshops/clinic/', 'modified' => $at8( '2027-01-02 09:30' ), 'cancelled' => false, 'tz' => $tz8 ];
+	$l8   = cic_event_cal_entry( $e8 );
+	check( 'calendar entry: a timed Event in UTC, its UID and title', in_array( 'DTSTART:20270209T220000Z', $l8, true ) && in_array( 'DTEND:20270209T230000Z', $l8, true ) && in_array( 'UID:k1@x.test', $l8, true ) && in_array( 'SUMMARY:Portfolio clinic', $l8, true ) );
+	check( 'calendar entry: BEGIN to END, the stamp and last change from the Event\'s last change, the place and the page', 'BEGIN:VEVENT' === $l8[0] && 'END:VEVENT' === end( $l8 ) && in_array( 'DTSTAMP:20270102T153000Z', $l8, true ) && in_array( 'LAST-MODIFIED:20270102T153000Z', $l8, true ) && in_array( 'LOCATION:Room 145', $l8, true ) && in_array( 'URL:https://x.test/events/workshops/clinic/', $l8, true ) && in_array( 'DESCRIPTION:Bring three pieces.\n\nhttps://x.test/events/workshops/clinic/', $l8, true ) );
+	check( 'calendar entry: no attendee, organiser or alarm', ! preg_grep( '/^(ATTENDEE|ORGANIZER|BEGIN:VALARM)/', $l8 ) );
+	$ad8 = cic_event_cal_entry( [ 'allday' => true, 'start' => $at8( '2027-03-03' ), 'end' => $at8( '2027-03-04' ) ] + $e8 );
+	check( 'calendar entry: an all-day day is a DATE that ends the next day', in_array( 'DTSTART;VALUE=DATE:20270303', $ad8, true ) && in_array( 'DTEND;VALUE=DATE:20270304', $ad8, true ) && ! preg_grep( '/^DT(START|END):/', $ad8 ) );
+	check( 'calendar entry: three all-day days end the day after the last', in_array( 'DTEND;VALUE=DATE:20270306', cic_event_cal_entry( [ 'allday' => true, 'start' => $at8( '2027-03-03' ), 'end' => $at8( '2027-03-06' ) ] + $e8 ), true ) );
+	$dst8 = cic_event_cal_entry( [ 'allday' => true, 'start' => $at8( '2027-03-14' ), 'end' => $at8( '2027-03-15' ) ] + $e8 );
+	check( 'calendar entry: all day on the day clocks change is still one day', in_array( 'DTSTART;VALUE=DATE:20270314', $dst8, true ) && in_array( 'DTEND;VALUE=DATE:20270315', $dst8, true ) );
+	check( 'calendar entry: 11:30 pm Chicago is the next UTC day', in_array( 'DTSTART:20270210T053000Z', cic_event_cal_entry( [ 'start' => $at8( '2027-02-09 23:30' ), 'end' => $at8( '2027-02-10 00:30' ) ] + $e8 ), true ) );
+	$h8 = cic_event_cal_entry( [ 'title' => "Meet, greet; repeat\\now\nEND:VEVENT", 'loc' => "A;B,\r\nBEGIN:VEVENT", 'desc' => '' ] + $e8 );
+	check( 'calendar entry: a hostile title is one SUMMARY property, escaped', in_array( 'SUMMARY:Meet\, greet\; repeat\\\\now\nEND:VEVENT', $h8, true ) && 1 === count( array_keys( $h8, 'END:VEVENT', true ) ) && 1 === count( preg_grep( '/^SUMMARY:/', $h8 ) ) && ! preg_grep( "/[\r\n]/", $h8 ) );
+	check( 'calendar entry: a hostile place cannot start an entry', in_array( 'LOCATION:A\;B\,\nBEGIN:VEVENT', $h8, true ) && 1 === count( array_keys( $h8, 'BEGIN:VEVENT', true ) ) );
+	check( 'calendar entry: tags stripped and entities decoded from the text', in_array( 'SUMMARY:Tom & Jerry’s <b> night', cic_event_cal_entry( [ 'title' => 'Tom &amp; Jerry&#8217;s &lt;b&gt; <i>night</i><script>x()</script>' ] + $e8 ), true ) );
+	check( 'calendar entry: Cancelled is STATUS:CANCELLED; otherwise not', in_array( 'STATUS:CANCELLED', cic_event_cal_entry( [ 'cancelled' => true ] + $e8 ), true ) && ! in_array( 'STATUS:CANCELLED', $l8, true ) );
+	check( 'calendar entry: no place, no LOCATION', ! preg_grep( '/^LOCATION/', cic_event_cal_entry( [ 'loc' => '  ' ] + $e8 ) ) );
+	$long8 = str_repeat( 'abcdefghij', 50 );
+	$d8    = preg_grep( '/^DESCRIPTION:/', cic_event_cal_entry( [ 'desc' => $long8 ] + $e8 ) );
+	check( 'calendar entry: the description is its first 300 characters, a blank line, then the page', [ 'DESCRIPTION:' . substr( $long8, 0, 300 ) . '\n\nhttps://x.test/events/workshops/clinic/' ] === array_values( $d8 ) );
+	check( 'calendar entry: 300 characters, not bytes', in_array( 'DESCRIPTION:' . str_repeat( 'é', 300 ) . '\n\nhttps://x.test/events/workshops/clinic/', cic_event_cal_entry( [ 'desc' => str_repeat( 'é', 400 ) ] + $e8 ), true ) );
+	check( 'calendar entry: a page address cannot carry a line break', in_array( 'URL:https://x.test/a/BEGIN:VEVENT', cic_event_cal_entry( [ 'url' => "https://x.test/a/\r\nBEGIN:VEVENT" ] + $e8 ), true ) );
+	$t8 = cic_event_cal_text( [ cic_event_cal_entry( [ 'title' => str_repeat( 'Long title ✨ ', 16 ) ] + $e8 ) ], 'Careers & Industry events' );
+	$ls8 = explode( "\r\n", $t8 );
+	check( 'calendar text: begins and ends the calendar, ending CRLF', 0 === strpos( $t8, "BEGIN:VCALENDAR\r\n" ) && "END:VCALENDAR\r\n" === substr( $t8, -15 ) && '' === array_pop( $ls8 ) );
+	check( 'calendar text: no line over 75 bytes; every line ends CRLF', ! array_filter( $ls8, fn( $x ) => strlen( $x ) > 75 ) && false === strpos( str_replace( "\r\n", '', $t8 ), "\n" ) && false === strpos( str_replace( "\r\n", '', $t8 ), "\r" ) );
+	check( 'calendar text: a fold does not split a character', ! array_filter( $ls8, fn( $x ) => ! mb_check_encoding( $x, 'UTF-8' ) ) );
+	check( 'calendar text: the header lines, in order', array_slice( $ls8, 0, 8 ) === [ 'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Careers & Industry//Site calendar//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Careers & Industry events', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H' ] );
+	check( 'calendar text: the name is calendar text', false !== strpos( cic_event_cal_text( [], "A, B;\nC" ), "X-WR-CALNAME:A\\, B\;\\nC\r\n" ) );
+	check( 'calendar text: a one-Event download has no name and asks for no refresh', false === strpos( cic_event_cal_text( [ $l8 ], 'x', false ), 'X-WR-CALNAME' ) && false === strpos( cic_event_cal_text( [ $l8 ], 'x', false ), 'REFRESH-INTERVAL' ) && 1 === substr_count( cic_event_cal_text( [ $l8 ], 'x', false ), 'BEGIN:VEVENT' ) );
+	// read back with the plugin's own calendar reader
+	$p8 = cic_ics_parse(
+		cic_event_cal_text(
+			[
+				cic_event_cal_entry( [ 'title' => str_repeat( 'Long title ✨ ', 16 ) ] + $e8 ),
+				cic_event_cal_entry( [ 'uid' => 'k2@x.test', 'title' => 'Day', 'allday' => true, 'start' => $at8( '2027-03-14' ), 'end' => $at8( '2027-03-15' ) ] + $e8 ),
+				cic_event_cal_entry( [ 'uid' => 'k3@x.test', 'title' => 'Three days', 'allday' => true, 'start' => $at8( '2027-03-03' ), 'end' => $at8( '2027-03-06' ), 'cancelled' => true ] + $e8 ),
+			],
+			'x'
+		)
+	);
+	check( 'calendar text: the plugin\'s reader reads every entry back with its start, end and title', 3 === count( $p8 ) && [ 'k1@x.test', 'k2@x.test', 'k3@x.test' ] === array_column( $p8, 'uid' ) && rtrim( str_repeat( 'Long title ✨ ', 16 ) ) === $p8[0]['summary'] && $e8['start'] === $p8[0]['start']->getTimestamp() && $e8['end'] === $p8[0]['end']->getTimestamp() && true === $p8[1]['allday'] && $at8( '2027-03-14' ) === $p8[1]['start']->getTimestamp() && $at8( '2027-03-15' ) === $p8[1]['end']->getTimestamp() && $at8( '2027-03-06' ) === $p8[2]['end']->getTimestamp() && true === $p8[2]['cancelled'] && false === $p8[1]['cancelled'] );
+}
+if ( function_exists( 'cic_event_cal_window' ) ) {
+	$n8 = 1800000000;
+	check( 'calendar window: ended 29 days ago, in; 31 days ago, out; upcoming, in', cic_event_cal_window( $n8 - 29 * 86400, 0, $n8 ) && ! cic_event_cal_window( $n8 - 31 * 86400, 0, $n8 ) && cic_event_cal_window( $n8 + 86400, 0, $n8 ) );
+	check( 'calendar window: cancelled 29 days ago with its end next month, in; cancelled 31 days ago, out, whatever its end', cic_event_cal_window( $n8 + 30 * 86400, $n8 - 29 * 86400, $n8 ) && ! cic_event_cal_window( $n8 + 30 * 86400, $n8 - 31 * 86400, $n8 ) );
+}
+if ( function_exists( 'cic_event_cal_expo_shown' ) ) {
+	$n8 = 1800000000;
+	$x8 = [ 'id' => 3, 'status' => 'published', 'start_ts' => $n8 + 86400, 'end_ts' => $n8 + 90000 ];
+	check( 'calendar Expo: a public one still to come, or over less than 30 days, is in', cic_event_cal_expo_shown( $x8, $n8 ) && cic_event_cal_expo_shown( [ 'start_ts' => $n8 - 29 * 86400 - 3600, 'end_ts' => $n8 - 29 * 86400 ] + $x8, $n8 ) && cic_event_cal_expo_shown( [ 'status' => 'past', 'start_ts' => $n8 - 86400, 'end_ts' => $n8 - 80000 ] + $x8, $n8 ) );
+	check( 'calendar Expo: a Draft, a Cancelled, a dateless or long-over one, or none, is out', ! cic_event_cal_expo_shown( [ 'status' => 'draft' ] + $x8, $n8 ) && ! cic_event_cal_expo_shown( [ 'status' => 'cancelled' ] + $x8, $n8 ) && ! cic_event_cal_expo_shown( [ 'start_ts' => 0 ] + $x8, $n8 ) && ! cic_event_cal_expo_shown( [ 'start_ts' => $n8 - 40 * 86400, 'end_ts' => $n8 - 31 * 86400 ] + $x8, $n8 ) && ! cic_event_cal_expo_shown( null, $n8 ) );
+}
+if ( function_exists( 'cic_event_cal_path_ok' ) && function_exists( 'cic_event_cal_filename' ) ) {
+	check( 'calendar address: only the home address or site-calendar.ics answers', cic_event_cal_path_ok( '' ) && cic_event_cal_path_ok( 'site-calendar.ics' ) && cic_event_cal_path_ok( '/site-calendar.ics/' ) && ! cic_event_cal_path_ok( 'about' ) && ! cic_event_cal_path_ok( 'events/workshops/clinic' ) );
+	check( 'download name: letters, digits and hyphens of the slug, .ics', 'portfolio-clinic-2.ics' === cic_event_cal_filename( 'portfolio-clinic-2' ) && 'caf-night.ics' === cic_event_cal_filename( 'caf%c3%a9-night' ) && 'event.ics' === cic_event_cal_filename( '";=%20' ) && 'abc.ics' === cic_event_cal_filename( "a\"b\r\nc" ) );
+}
+$cal8 = (string) @file_get_contents( "$core/events/calendar.php" );
+$plug8 = (string) file_get_contents( "$ROOT/careers-industry-core/careers-industry-core.php" );
+check( 'calendar: loaded after series.php', false !== strpos( $plug8, "inc/events/calendar.php" ) && strpos( $plug8, "inc/events/calendar.php" ) > strpos( $plug8, "inc/events/series.php" ) );
+check( 'calendar: served with its type, cache and robots headers; the download as an attachment', false !== strpos( $cal8, "'Content-Type: text/calendar; charset=utf-8'" ) && false !== strpos( $cal8, "'Cache-Control: public, max-age=900'" ) && false !== strpos( $cal8, "'X-Robots-Tag: noindex'" ) && false !== strpos( $cal8, "'X-Content-Type-Options: nosniff'" ) && false !== strpos( $cal8, 'Content-Disposition: attachment; filename="' ) );
+check( 'calendar: Published Events only, never one with a password; the free area is never read', false !== strpos( $cal8, "'post_status'      => 'publish'" ) && false !== strpos( $cal8, "'has_password'     => false" ) && false === strpos( $cal8, 'post_content' ) && false === strpos( $cal8, 'cic_event_people' ) );
+check( 'calendar: its rule is at site-calendar.ics, and the rules are flushed once for it', false !== strpos( $cal8, "add_rewrite_rule( '^site-calendar\\.ics$', 'index.php?ci_calendar=1', 'top' )" ) && false !== strpos( (string) file_get_contents( "$core/events/routes.php" ), "\$sig = 'cal1|' . implode(" ) );
+check( 'calendar: every Event change clears its cache', (bool) preg_match( "/function cic_ev_site_bust\(\) \{[^}]*delete_transient\( 'cic_ev_cal' \)/", (string) file_get_contents( "$core/events.php" ) ) );
+if ( function_exists( 'cic_event_redirect_to' ) ) {
+	check( 'redirect query: ci_calendar is a routing variable; ics=1 is carried on', cic_event_redirect_to( 'https://x.test/e/', 'ci_calendar=1&ics=1' ) === 'https://x.test/e/?ics=1' );
+}
+preg_match( '/^function cic_event_view\(.*?^}/ms', (string) file_get_contents( "$core/events/store.php" ), $vw8 );
+check( 'view: ics is the download address for a Published Event that is not Cancelled or Past, else empty', false !== strpos( $vw8[0] ?? '', "'ics'     => \$ics" ) && false !== strpos( $vw8[0] ?? '', "'published' === \$state" ) );
+$va8 = [ 'state' => 'published', 'ics' => 'https://x.test/events/clinic/?ics=1&x="' ] + $v;
+$ha8 = ci_event_html( $va8, '' );
+check( 'event page: Add to calendar after the outside link, its address escaped', false !== strpos( $ha8, '<a class="btn ghost" href="https://x.test/events/clinic/?ics=1&amp;x=&quot;">Add to calendar</a>' ) && strpos( $ha8, 'Add to calendar' ) > strpos( $ha8, 'example.org/r' ) );
+check( 'event page: no Add to calendar without the address', false === strpos( ci_event_html( [ 'ics' => '' ] + $va8, '' ), 'Add to calendar' ) && false === strpos( ci_event_html( $v, '' ), 'Add to calendar' ) );
+$evj8 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/events.js" );
+check( 'Fairs & Events: Subscribe (webcal) and Copy the address end the list, in both forms of the section', 2 === substr_count( $evj8, "' + evSubscribe() + '" ) && false !== strpos( $evj8, "replace(/^https?:\\/\\//, 'webcal://')" ) && false !== strpos( $evj8, "T('Fairs & events|The season › Subscribe', 'Subscribe')" ) && false !== strpos( $evj8, "T('Fairs & events|The season › Copy the address', 'Copy the address')" ) );
+check( 'Fairs & Events: the page data carries the Site calendar\'s address', false !== strpos( (string) file_get_contents( "$theme/setup.php" ), "\$data['calendar'] = function_exists( 'cic_event_cal_url' ) ? cic_event_cal_url() : '';" ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

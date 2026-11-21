@@ -492,3 +492,217 @@ test.describe('A Series on the lists', () => {
     expect(await ourPhpErrors(request)).toEqual([]);
   });
 });
+
+test.describe('The Site calendar', () => {
+  const CAL = '/site-calendar.ics';
+  /** The calendar text read as a calendar app reads it: lines unfolded, each split into its name, parameters and value. */
+  function parseCal(text) {
+    const cal = { props: {}, events: [] };
+    let cur = null;
+    for (const line of text.replace(/\r\n[ \t]/g, '').split('\r\n')) {
+      if (line === '') continue;
+      const colon = line.indexOf(':'), semi = line.indexOf(';');
+      const end = semi > -1 && semi < colon ? semi : colon;
+      const name = line.slice(0, end), params = line.slice(end, colon), value = line.slice(colon + 1);
+      if (name === 'BEGIN' && value === 'VEVENT') { cur = {}; cal.events.push(cur); continue; }
+      if (name === 'END' && value === 'VEVENT') { cur = null; continue; }
+      const into = cur || cal.props;
+      (into[name] = into[name] || []).push({ params, value });
+    }
+    return cal;
+  }
+  /** A calendar text value with its escapes undone. */
+  const text = (v) => v.replace(/\\([\\;,nN])/g,(m, c) => (c === 'n' || c === 'N' ? '\n' : c));
+  const one = (ev, name) => (ev[name] || []).map((p) => p.value);
+  /** The calendar as anyone reads it: { res, raw, cal }. */
+  async function calendar(request, path = CAL) {
+    const res = await request.get(path);
+    const raw = await res.text();
+    return { res, raw, cal: parseCal(raw) };
+  }
+  /** The entries whose UID is $uid. */
+  const byUid = (cal, uid) => cal.events.filter((e) => one(e, 'UID')[0] === uid);
+  /** day(n) as a calendar DATE value. */
+  const ymd = (n) => day(n).replace(/-/g, '');
+  /** YYYY-MM-DD and HH:MM in Chicago as a calendar UTC value. */
+  function utc(date, hm) {
+    const [y, m, d] = date.split('-').map(Number), [h, mi] = hm.split(':').map(Number);
+    for (const off of [5, 6]) {
+      const t = new Date(Date.UTC(y, m - 1, d, h + off, mi));
+      const back = t.toLocaleString('sv-SE', { timeZone: 'America/Chicago', hour12: false }).slice(0, 16);
+      if (back === date + ' ' + hm) return t.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+    }
+    throw new Error('No such Chicago time: ' + date + ' ' + hm);
+  }
+  const unixUtc = (ts) => new Date(ts * 1000).toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+
+  test('the address answers with the calendar: its type and cache, lines of at most 75 bytes ending CRLF; each Published Event once with its page; no Draft, scheduled or trashed Event, no free area, nobody signed up', async ({ page, baseURL, request }) => {
+    const host = new URL(baseURL).hostname;
+    const tag = uniq();
+    const pub = await event(request, { title: 'Calendar workshop ' + tag, date: day(6), from: '16:00', to: '17:30', loc: 'Room 145', desc: 'Bring <b>three</b> pieces &amp; a pen.', type: 'workshops', content: '<!-- wp:paragraph --><p>Free area secret ' + tag + '</p><!-- /wp:paragraph -->' });
+    await signups(request, pub.id, [{ login: 'student', status: 'confirmed' }]);
+    const draft = await event(request, { title: 'Calendar draft ' + tag, status: 'draft', date: day(7), from: '10:00', to: '11:00', type: 'workshops' });
+    const future = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 19).replace('T', ' ');
+    await event(request, { title: 'Calendar scheduled ' + tag, status: 'future', date_gmt: future, date: day(8), from: '10:00', to: '11:00', type: 'workshops' });
+    // two that were in it (read once, so it is cached) leave it: one put back to Draft, one moved to the Trash
+    const back = await event(request, { title: 'Calendar unpublished ' + tag, date: day(9), from: '10:00', to: '11:00', type: 'workshops' });
+    const gone = await event(request, { title: 'Calendar trashed ' + tag, date: day(9), from: '12:00', to: '13:00', type: 'workshops' });
+    const before = (await calendar(request)).cal;
+    expect(byUid(before, back.key + '@' + host)).toHaveLength(1);
+    expect(byUid(before, gone.key + '@' + host)).toHaveLength(1);
+    await event(request, { id: back.id, status: 'draft' });
+    await login(page, 'admin');
+    expect((await rest(page, 'DELETE', '/wp/v2/ci_event/' + gone.id)).status).toBe(200);
+
+    const { res, raw, cal } = await calendar(request);
+    expect(res.status()).toBe(200);
+    expect(res.headers()['content-type']).toBe('text/calendar; charset=utf-8');
+    expect(res.headers()['cache-control']).toBe('public, max-age=900');
+    expect(res.headers()['x-robots-tag']).toBe('noindex');
+    expect(res.headers()['x-content-type-options']).toBe('nosniff');
+    expect(raw.endsWith('\r\n')).toBeTruthy();
+    expect(raw.replace(/\r\n/g, '')).not.toMatch(/[\r\n]/);
+    const long = raw.split('\r\n').filter((l) => Buffer.byteLength(l, 'utf8') > 75);
+    expect(long).toEqual([]);
+    expect(one(cal.props, 'X-WR-CALNAME')[0]).toMatch(/ events$/);
+    expect(one(cal.props, 'REFRESH-INTERVAL')).toEqual(['PT1H']);
+    // the Published one, once, with its page and its own times
+    const mine = byUid(cal, pub.key + '@' + host);
+    expect(mine).toHaveLength(1);
+    expect(one(mine[0], 'URL')).toEqual([pub.url]);
+    expect(one(mine[0], 'SUMMARY').map(text)).toEqual(['Calendar workshop ' + tag]);
+    expect(one(mine[0], 'DTSTART')).toEqual([utc(day(6), '16:00')]);
+    expect(one(mine[0], 'DTEND')).toEqual([utc(day(6), '17:30')]);
+    expect(one(mine[0], 'LOCATION').map(text)).toEqual(['Room 145']);
+    expect(one(mine[0], 'DESCRIPTION').map(text)).toEqual(['Bring three pieces & a pen.\n\n' + pub.url]);
+    // every Published Event is there once: no UID twice
+    const uids = cal.events.map((e) => one(e, 'UID')[0]);
+    expect(uids.length).toBe(new Set(uids).size);
+    expect(byUid(cal, back.key + '@' + host)).toHaveLength(0);
+    expect(byUid(cal, gone.key + '@' + host)).toHaveLength(0);
+    expect(draft.id).toBeGreaterThan(0);
+    for (const t of ['Calendar draft ', 'Calendar scheduled ', 'Calendar unpublished ', 'Calendar trashed ']) {
+      expect(cal.events.filter((e) => one(e, 'SUMMARY').map(text).join('') === t + tag), t).toHaveLength(0);
+      expect(raw).not.toContain(t + tag);
+    }
+    expect(raw).not.toContain('Free area secret');
+    expect(raw).not.toContain('Ada Student');
+    expect(raw).not.toContain('student@illinois.edu');
+    // the plain form of the address answers the same
+    const plain = await calendar(request, '/?ci_calendar=1');
+    expect(plain.res.headers()['content-type']).toBe('text/calendar; charset=utf-8');
+    expect(byUid(plain.cal, pub.key + '@' + host)).toHaveLength(1);
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('a hostile title is one SUMMARY; a change of time keeps the UID with the new time; Cancel marks it CANCELLED; all-day and multi-day Events are dates', async ({ baseURL, request }) => {
+    const host = new URL(baseURL).hostname;
+    const tag = uniq();
+    // two backslashes reach WordPress, which takes one off as it saves (wp_unslash): the title has one
+    const e = await event(request, { title: 'Meet, greet; repeat\\\\now\nEND:VEVENT ✨ ' + tag, date: day(10), from: '16:00', to: '17:00', type: 'workshops' });
+    let { cal } = await calendar(request);
+    let mine = byUid(cal, e.key + '@' + host);
+    expect(mine).toHaveLength(1);
+    expect(mine[0].SUMMARY).toHaveLength(1);
+    expect(text(mine[0].SUMMARY[0].value)).toBe('Meet, greet; repeat\\now\nEND:VEVENT ✨ ' + tag);
+    expect(cal.events.filter((x) => (x.SUMMARY || []).some((s) => text(s.value).includes(tag)))).toHaveLength(1);
+
+    await event(request, { id: e.id, date: day(11), from: '09:30', to: '10:15' });
+    ({ cal } = await calendar(request));
+    mine = byUid(cal, e.key + '@' + host);
+    expect(mine).toHaveLength(1);
+    expect(one(mine[0], 'DTSTART')).toEqual([utc(day(11), '09:30')]);
+    expect(one(mine[0], 'DTEND')).toEqual([utc(day(11), '10:15')]);
+    expect(one(mine[0], 'STATUS')).toEqual(['CONFIRMED']);
+
+    expect((await request.post(E2E + 'event-cancel', { data: { id: e.id } })).ok()).toBeTruthy();
+    ({ cal } = await calendar(request));
+    mine = byUid(cal, e.key + '@' + host);
+    expect(mine).toHaveLength(1);
+    expect(one(mine[0], 'STATUS')).toEqual(['CANCELLED']);
+
+    const ad = await event(request, { title: 'All day ' + tag, date: day(12), allday: true, type: 'exhibitions' });
+    const md = await event(request, { title: 'Three days ' + tag, date: day(12), end_date: day(14), allday: true, type: 'exhibitions' });
+    ({ cal } = await calendar(request));
+    const a = byUid(cal, ad.key + '@' + host)[0], m = byUid(cal, md.key + '@' + host)[0];
+    expect(a.DTSTART).toEqual([{ params: ';VALUE=DATE', value: ymd(12) }]);
+    expect(a.DTEND).toEqual([{ params: ';VALUE=DATE', value: ymd(13) }]);
+    expect(m.DTSTART).toEqual([{ params: ';VALUE=DATE', value: ymd(12) }]);
+    expect(m.DTEND).toEqual([{ params: ';VALUE=DATE', value: ymd(15) }]);
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('a public Expo is an all-day entry on its day linking to the Expo page, and its Review Event an entry at its own times', async ({ baseURL, request }) => {
+    const host = new URL(baseURL).hostname;
+    expect((await request.post(E2E + 'expo-seed')).ok()).toBeTruthy();
+    const expoUrl = (await (await request.get('/wp-json/ci/v1/events')).json()).find((x) => x.type === 'expo').url;
+    let { cal } = await calendar(request);
+    const expo = cal.events.filter((e) => /^expo-\d+@/.test(one(e, 'UID')[0]));
+    expect(expo).toHaveLength(1);
+    expect(one(expo[0], 'UID')[0].endsWith('@' + host)).toBeTruthy();
+    expect(one(expo[0], 'SUMMARY').map(text)).toEqual(['Illinois Design Expo (e2e)']);
+    expect(expo[0].DTSTART).toEqual([{ params: ';VALUE=DATE', value: ymd(40) }]);
+    expect(expo[0].DTEND).toEqual([{ params: ';VALUE=DATE', value: ymd(41) }]);
+    expect(one(expo[0], 'URL')).toEqual([expoUrl]);
+    expect(one(expo[0], 'LOCATION').map(text)).toEqual(['Krannert Center']);
+
+    const row = await (await request.post(E2E + 'expo-review?create=1')).json();
+    expect(row.id).toBeTruthy();
+    ({ cal } = await calendar(request));
+    const r = byUid(cal, row.id + '@' + host);
+    expect(r).toHaveLength(1);
+    expect(one(r[0], 'DTSTART')).toEqual([unixUtc(Number(row.start_ts))]);
+    expect(one(r[0], 'DTEND')).toEqual([unixUtc(Number(row.end_ts))]);
+    expect(one(r[0], 'URL')[0]).toMatch(/^https?:\/\/[^/]+\/events\//);
+    expect(cal.events.filter((e) => /^expo-\d+@/.test(one(e, 'UID')[0]))).toHaveLength(1);
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('an Event\'s page has Add to calendar, whose download is that one Event; a Draft\'s download is not found; Fairs & Events ends with Subscribe', async ({ page, baseURL, request }) => {
+    const host = new URL(baseURL).hostname;
+    const tag = uniq();
+    const errs = watchErrors(page);
+    const e = await event(request, { title: 'Download me ' + tag, date: day(13), from: '13:00', to: '14:00', type: 'workshops' });
+    await page.goto(e.url);
+    const add = page.locator('#view a.btn.ghost', { hasText: 'Add to calendar' });
+    await expect(add).toHaveCount(1);
+    const href = await add.getAttribute('href');
+    expect(href).toBe(e.url + '?ics=1');
+    const dl = await request.get(href);
+    expect(dl.status()).toBe(200);
+    expect(dl.headers()['content-type']).toBe('text/calendar; charset=utf-8');
+    expect(dl.headers()['content-disposition']).toBe('attachment; filename="' + e.slug + '.ics"');
+    expect(dl.headers()['x-robots-tag']).toBe('noindex');
+    const got = parseCal(await dl.text());
+    expect(got.events).toHaveLength(1);
+    expect(one(got.events[0], 'UID')).toEqual([e.key + '@' + host]);
+    expect(one(got.events[0], 'DTSTART')).toEqual([utc(day(13), '13:00')]);
+
+    // a Draft: not found, to anyone, the signed-in staff who can open its page included
+    // (published first and then put back to Draft, so it has an address, ?ci_event=<slug>, that staff can open)
+    const was = await event(request, { title: 'Draft download ' + tag, date: day(13), from: '13:00', to: '14:00', type: 'workshops' });
+    const d = await event(request, { id: was.id, status: 'draft' });
+    expect(d.url).toContain('?ci_event=' + was.slug);
+    const dURL = d.url + (d.url.includes('?') ? '&' : '?') + 'ics=1';
+    expect((await request.get(dURL)).status()).toBe(404);
+    await login(page, 'admin');
+    const asStaff = await page.request.get(dURL);
+    expect(asStaff.status()).toBe(404);
+    expect(asStaff.headers()['content-type']).not.toContain('text/calendar');
+
+    // a Cancelled one keeps its download but offers no link
+    expect((await request.post(E2E + 'event-cancel', { data: { id: e.id } })).ok()).toBeTruthy();
+    await page.goto(e.url);
+    await expect(page.locator('#view .ev-cancelled')).toBeVisible();
+    await expect(page.locator('#view', { hasText: 'Add to calendar' })).toHaveCount(0);
+    expect((await request.get(href)).status()).toBe(200);
+
+    await page.goto('/events/');
+    await expect(page.locator('#ev-list article.ev').first()).toBeVisible();
+    const sub = page.locator('#view .ev-sub a', { hasText: 'Subscribe' });
+    await expect(sub).toHaveAttribute('href', 'webcal://' + new URL(baseURL).host + CAL);
+    await expect(page.locator('#view .ev-sub a', { hasText: 'Copy the address' })).toHaveAttribute('href', new URL(CAL, baseURL).href);
+    expect(errs).toEqual([]);
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+});

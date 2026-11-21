@@ -126,7 +126,8 @@ function cic_event_id_by_old_slug( string $slug ): int {
 /**
  * One rule per base page, flushed only when the set of bases changes. Added before the Reviews page's own rule
  * (priority 20) so that rule is tried first under its page; a ci_rev request that is no Review Event is turned into an
- * Event below. The flush check runs after both have added theirs.
+ * Event below. The flush check runs after both have added theirs, and after the Site calendar's rule (calendar.php): the
+ * signature's cal1 flushed the rules once when that rule was added.
  */
 add_action(
 	'init',
@@ -140,7 +141,7 @@ add_action(
 add_action(
 	'init',
 	function () {
-		$sig = implode( '|', array_map( fn( $k, $v ) => $k . '=' . $v, array_keys( cic_event_bases() ), cic_event_bases() ) );
+		$sig = 'cal1|' . implode( '|', array_map( fn( $k, $v ) => $k . '=' . $v, array_keys( cic_event_bases() ), cic_event_bases() ) );
 		if ( get_option( 'cic_event_rewrite' ) !== $sig ) {
 			update_option( 'cic_event_rewrite', $sig, true );
 			flush_rewrite_rules( false );
@@ -279,7 +280,7 @@ function cic_query_key_name( string $part ): string {
  * variables are dropped, since $to already names the Event. No query left gives $to itself.
  */
 function cic_event_redirect_to( string $to, string $query ): string {
-	$internal = [ 'ci_event', 'ci_rev', 'post_type', 'name', 'page_id', 'p', 'preview' ];
+	$internal = [ 'ci_event', 'ci_rev', 'post_type', 'name', 'page_id', 'p', 'preview', 'ci_calendar' ]; // ci_calendar: the Site calendar's own; ics=1 (the download) is carried
 	$keep     = [];
 	foreach ( explode( '&', ltrim( $query, '?' ) ) as $part ) {
 		if ( '' === $part ) {
