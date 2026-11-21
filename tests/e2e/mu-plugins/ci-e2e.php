@@ -746,7 +746,8 @@ add_action(
 				},
 			]
 		);
-		// An Event's sign-up rows, and whether it is Cancelled: GET ?id= -> { cancelled, mailed, rows: [ { user_id, status } ] }.
+		// An Event's sign-up rows, and whether it is Cancelled: GET ?id= -> { cancelled, mailed, rows: [ { user_id, status } ] }
+		// (for an Event deleted since: the rows still under its key, and gone: true).
 		// POST { id, rows: [ { login | user_id, status } ] } writes rows straight into the table at the Event's start, as if
 		// those people had signed up (no email; a user_id of no account stands for an account deleted since).
 		register_rest_route(
@@ -760,7 +761,8 @@ add_action(
 					$t    = cic_acct_tables()['signups'];
 					$body = (array) $r->get_json_params() + (array) $r->get_body_params() + (array) $r->get_query_params();
 					$id   = (int) ( $body['id'] ?? 0 );
-					if ( 'ci_event' !== get_post_type( $id ) ) {
+					$gone = ! get_post( $id );
+					if ( $id <= 0 || ( ! $gone && 'ci_event' !== get_post_type( $id ) ) || ( $gone && 'POST' === $r->get_method() ) ) {
 						return new WP_Error( 'ci_e2e', 'No such Event.', [ 'status' => 404 ] );
 					}
 					$key = cic_event_key( $id );
@@ -790,6 +792,7 @@ add_action(
 					wp_cache_delete( $id, 'post_meta' );
 					return new WP_REST_Response(
 						[
+							'gone'      => $gone,
 							'cancelled' => metadata_exists( 'post', $id, 'cic_ev_cancelled' ),
 							'mailed'    => metadata_exists( 'post', $id, 'cic_ev_cancel_mailed' ) ? (int) get_post_meta( $id, 'cic_ev_cancel_mailed', true ) : null,
 							'rows'      => array_map(

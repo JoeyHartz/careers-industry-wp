@@ -117,6 +117,9 @@ function cic_event_after_save( int $id, array $old, string $old_title, string $o
 	return $sent;
 }
 
+/** How a P5 refusal (cic_event_guard()) ends. */
+const CIC_EVENT_GUARD_TAIL = ' signed up for this Event. Cancel it instead, so they are told.';
+
 /** P7: what staff read when a Cancelled Event cannot be restored. */
 const CIC_EVENT_NO_RESTORE = 'People were emailed that this Event is cancelled, so it cannot be restored. Duplicate it to run it again.';
 
@@ -180,6 +183,9 @@ function cic_event_cancel( int $id ) {
 			$mailed = count( $rows );
 			update_post_meta( $id, 'cic_ev_cancelled', time() );
 			update_post_meta( $id, 'cic_ev_cancel_mailed', $mailed );
+			if ( str_ends_with( (string) get_post_meta( $id, '_cic_ev_refused', true ), CIC_EVENT_GUARD_TAIL ) ) {
+				delete_post_meta( $id, '_cic_ev_refused' ); // a refused move out of Published (P5) told staff to cancel: now they have
+			}
 			cic_ev_site_bust(); // before a waiting sign-up looks: the Event is no longer listed
 		} finally {
 			cic_unlock( $lock );
@@ -230,3 +236,324 @@ function cic_event_restore( int $id ) {
 		cic_unlock( 'event_cancel_' . $id );
 	}
 }
+
+/*
+ * P5 and P9: an Event with people signed up cannot leave Published by any route, and a permanent delete confirms and
+ * takes the Event's sign-up records with it.
+ */
+
+/**
+ * PURE. P5: '' unless an Event that is Published ($old_status) would leave it ($new_status: draft, pending, private,
+ * future or trash) while cic_event_guard() holds it (Published, not Past, not Cancelled, people signed up); then the
+ * sentence that refuses it.
+ */
+function cic_event_leave_decision( string $old_status, string $new_status, string $state, int $people ): string {
+	if ( 'publish' !== $old_status || 'publish' === $new_status ) {
+		return '';
+	}
+	return cic_event_guard( $state, $people );
+}
+
+/**
+ * P5 for an Event as it is stored now: '' or the sentence that refuses taking it from Published to $to (any status but
+ * publish; a permanent delete counts as leaving).
+ */
+function cic_event_leave_refusal( int $id, string $to = 'trash' ): string {
+	$post = get_post( $id );
+	if ( ! $post || 'ci_event' !== $post->post_type || 'publish' !== $post->post_status || 'publish' === $to ) {
+		return '';
+	}
+	$f = cic_event_facts( $id );
+	return cic_event_leave_decision( 'publish', $to, cic_event_state( 'publish', $f['end'], time(), $f['cancelled'] > 0 ), cic_event_people( $id ) );
+}
+
+/** The P5 refusal this request made of a save of the Event ('' for none); with $why, records one. */
+function cic_event_held( int $id, string $why = '' ): string {
+	static $held = [];
+	if ( '' !== $why ) {
+		$held[ $id ] = $why;
+	}
+	return $held[ $id ] ?? '';
+}
+
+/** What a refusal leaves for the Details box and the block editor (_cic_ev_refused), as a refused save does. */
+function cic_event_leave_record( int $id, string $why ): void {
+	update_post_meta( $id, '_cic_ev_refused', $why );
+}
+
+/** P9: how many sign-up records an Event has, in every status (the rows a permanent delete removes). */
+function cic_event_delete_count( int $id ): int {
+	global $wpdb;
+	$t = cic_acct_tables()['signups'];
+	return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t WHERE event_key = %s", cic_event_key( $id ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+}
+
+/** PURE. The permanent delete confirmation's sentence (P9). */
+function cic_event_delete_says( string $title, int $records ): string {
+	return 'Deleting "' . $title . '" permanently also deletes ' . ( 1 === $records ? '1 sign-up record' : max( 0, $records ) . ' sign-up records' ) . '. This cannot be undone.';
+}
+
+/** PURE. What Empty Trash (or a bulk Delete Permanently) says about the Events it kept (P9). */
+function cic_event_kept_says( int $kept ): string {
+	return 1 === $kept ? '1 Event with sign-up records was kept. Delete it from its row to confirm.' : $kept . ' Events with sign-up records were kept. Delete each one from its row to confirm.';
+}
+
+/**
+ * P9: whether this request confirmed the permanent delete of an Event (the confirmation screen's POST). With $allow it
+ * confirms one; the flag lasts only as long as the request.
+ */
+function cic_event_delete_allowed( int $id, bool $allow = false ): bool {
+	static $ok = [];
+	if ( $allow ) {
+		$ok[ $id ] = true;
+	}
+	return ! empty( $ok[ $id ] );
+}
+
+/** The status a REST save of an Event asks for: its own, or the one sent; a Published date ahead of now makes it scheduled, as wp_insert_post() does. */
+function cic_event_rest_status( $prepared, WP_Post $stored ): string {
+	$to = isset( $prepared->post_status ) ? (string) $prepared->post_status : (string) $stored->post_status;
+	if ( 'publish' === $to ) {
+		$gmt = ! empty( $prepared->post_date_gmt ) && '0000-00-00 00:00:00' !== $prepared->post_date_gmt ? (string) $prepared->post_date_gmt : ( ! empty( $prepared->post_date ) ? get_gmt_from_date( (string) $prepared->post_date ) : '' );
+		if ( '' !== $gmt && strtotime( $gmt . ' UTC' ) - time() >= MINUTE_IN_SECONDS ) {
+			$to = 'future';
+		}
+	}
+	return $to;
+}
+
+/* The block editor and any REST client: a status other than Published asked for on a held Event is refused before anything is written. */
+add_filter(
+	'rest_pre_insert_ci_event',
+	function ( $prepared, $request ) {
+		$id     = (int) ( $prepared->ID ?? 0 );
+		$stored = $id ? get_post( $id ) : null;
+		if ( is_wp_error( $prepared ) || ! $stored ) {
+			return $prepared;
+		}
+		$why = cic_event_leave_refusal( $id, cic_event_rest_status( $prepared, $stored ) );
+		return '' !== $why ? new WP_Error( 'cic_event_guard', $why, [ 'status' => 409 ] ) : $prepared;
+	},
+	10,
+	2
+);
+
+/*
+ * The backstop for every other save (wp_update_post() from a form or from code): a held Event stays Published, with the
+ * date it had, and what was refused is recorded. Writes made straight to the row (the Draft fallback of a refused first
+ * publish, the address upkeep) do not pass through here; neither needs to, as nobody is signed up then or the status is
+ * not changed.
+ */
+add_filter(
+	'wp_insert_post_data',
+	function ( $data, $postarr, $unsanitized = [], $update = false ) {
+		$id = (int) ( $postarr['ID'] ?? 0 );
+		if ( ! $update || ! $id || 'ci_event' !== ( $data['post_type'] ?? '' ) ) {
+			return $data;
+		}
+		$why = cic_event_leave_refusal( $id, (string) ( $data['post_status'] ?? '' ) );
+		if ( '' === $why ) {
+			return $data;
+		}
+		$stored                = get_post( $id );
+		$data['post_status']   = 'publish';
+		$data['post_date']     = $stored->post_date;
+		$data['post_date_gmt'] = $stored->post_date_gmt;
+		cic_event_leave_record( $id, $why );
+		cic_event_held( $id, $why ); // the Details box's save, later in this request, keeps saying so
+		return $data;
+	},
+	10,
+	4
+);
+
+/* Move to Trash, from anywhere: a held Event is not trashed. */
+add_filter(
+	'pre_trash_post',
+	function ( $trash, $post ) {
+		if ( null !== $trash || ! $post instanceof WP_Post || 'ci_event' !== $post->post_type ) {
+			return $trash;
+		}
+		$why = cic_event_leave_refusal( (int) $post->ID, 'trash' );
+		if ( '' === $why ) {
+			return $trash;
+		}
+		cic_event_leave_record( (int) $post->ID, $why );
+		return false;
+	},
+	10,
+	2
+);
+
+/*
+ * DELETE /wp/v2/ci_event/<id> (the block editor's Move to trash, or a REST client): the refusal as a 409 with its
+ * sentence, before WordPress tries, so the editor shows the sentence rather than "The post cannot be deleted". A permanent
+ * delete of an Event with sign-up records is sent to the Trash list, where it is confirmed.
+ */
+add_filter(
+	'rest_request_before_callbacks',
+	function ( $response, $handler, $request ) {
+		if ( is_wp_error( $response ) || ! $request instanceof WP_REST_Request || 'DELETE' !== $request->get_method() ) {
+			return $response;
+		}
+		$type = get_post_type_object( 'ci_event' );
+		$base = $type && $type->rest_base ? $type->rest_base : 'ci_event';
+		if ( ! preg_match( '#^/wp/v2/' . preg_quote( $base, '#' ) . '/(\d+)$#', $request->get_route(), $m ) || 'ci_event' !== get_post_type( (int) $m[1] ) ) {
+			return $response;
+		}
+		$id = (int) $m[1];
+		if ( ! current_user_can( 'delete_post', $id ) ) {
+			return $response; // WordPress refuses it, and says nothing about who is signed up
+		}
+		$why = cic_event_leave_refusal( $id, 'trash' );
+		$n   = '' === $why && rest_sanitize_boolean( $request['force'] ) && ! cic_event_delete_allowed( $id ) ? cic_event_delete_count( $id ) : 0;
+		if ( $n > 0 ) {
+			$why = cic_event_delete_says( (string) get_post_field( 'post_title', $id, 'raw' ), $n ) . ' Delete it from the Trash, where you are asked to confirm.';
+		}
+		return '' !== $why ? new WP_Error( 'cic_event_guard', $why, [ 'status' => 409 ] ) : $response;
+	},
+	10,
+	3
+);
+
+/*
+ * A permanent delete. A held Event (P5) is never deleted; an Event with sign-up records only when this request
+ * confirmed it (P9: the confirmation screen), so Empty Trash and WordPress's own clean-up of old Trash leave it.
+ * The plugin's uninstall removes Events with direct queries, not through here.
+ */
+add_filter(
+	'pre_delete_post',
+	function ( $delete, $post ) {
+		if ( null !== $delete || ! $post instanceof WP_Post || 'ci_event' !== $post->post_type ) {
+			return $delete;
+		}
+		if ( '' !== cic_event_leave_refusal( (int) $post->ID, 'trash' ) ) {
+			return false;
+		}
+		if ( ! cic_event_delete_allowed( (int) $post->ID ) && cic_event_delete_count( (int) $post->ID ) > 0 ) {
+			return false;
+		}
+		return $delete;
+	},
+	10,
+	2
+);
+
+/* P9: an Event deleted permanently takes its sign-up records, in every status. */
+add_action(
+	'before_delete_post',
+	function ( $id, $post = null ) {
+		$post = $post instanceof WP_Post ? $post : get_post( (int) $id );
+		if ( ! $post || 'ci_event' !== $post->post_type ) {
+			return;
+		}
+		global $wpdb;
+		$wpdb->delete( cic_acct_tables()['signups'], [ 'event_key' => cic_event_key( (int) $post->ID ) ], [ '%s' ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		cic_ev_site_bust();
+	},
+	10,
+	2
+);
+
+/* The Trash list: an Event with sign-up records is deleted permanently from its confirmation screen. */
+add_filter(
+	'post_row_actions',
+	function ( $actions, $post ) {
+		if ( $post instanceof WP_Post && 'ci_event' === $post->post_type && 'trash' === $post->post_status && isset( $actions['delete'] ) && cic_event_delete_count( (int) $post->ID ) > 0 ) {
+			$actions['delete'] = '<a href="' . esc_url( cic_admin_url( 'cic-events', 'events', [ 'delete' => (int) $post->ID ] ) ) . '" class="submitdelete" aria-label="' . esc_attr( 'Delete “' . $post->post_title . '” permanently' ) . '">Delete Permanently</a>';
+		}
+		return $actions;
+	},
+	10,
+	2
+);
+
+/*
+ * Trash and delete links that bypass the screens above (post.php?action=trash|delete): a held Event says why it was not
+ * moved, and a permanent delete of an Event with sign-up records goes to its confirmation, rather than WordPress's
+ * "Error in moving the item to Trash".
+ */
+add_action(
+	'admin_action_trash',
+	function () {
+		foreach ( array_map( 'intval', (array) ( $_REQUEST['post'] ?? [] ) ) as $id ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- refuses only; WordPress checks the nonce of what it does
+			$why = current_user_can( 'delete_post', $id ) ? cic_event_leave_refusal( $id, 'trash' ) : '';
+			if ( '' !== $why ) {
+				wp_die(
+					esc_html( $why ),
+					'Not moved to the Trash',
+					[
+						'response'  => 409,
+						'back_link' => true,
+					]
+				);
+			}
+		}
+	}
+);
+add_action(
+	'admin_action_delete',
+	function () {
+		global $pagenow;
+		$id = 'post.php' === $pagenow && isset( $_GET['post'] ) && is_scalar( $_GET['post'] ) ? (int) $_GET['post'] : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- refuses or redirects to a read-only screen
+		if ( ! $id || 'ci_event' !== get_post_type( $id ) || ! current_user_can( 'delete_post', $id ) ) {
+			return;
+		}
+		$why = cic_event_leave_refusal( $id, 'trash' );
+		if ( '' !== $why ) {
+			wp_die(
+				esc_html( $why ),
+				'Not deleted',
+				[
+					'response'  => 409,
+					'back_link' => true,
+				]
+			);
+		}
+		if ( cic_event_delete_count( $id ) > 0 ) {
+			wp_safe_redirect( cic_admin_url( 'cic-events', 'events', [ 'delete' => $id ] ) );
+			exit;
+		}
+	}
+);
+
+/*
+ * Empty Trash, and Delete Permanently on several Events in the Trash list. WordPress stops at the first delete refused,
+ * so when some of them have sign-up records this does the deleting: the others go, those are kept, and the list says how
+ * many it kept.
+ */
+add_action(
+	'load-edit.php',
+	function () {
+		global $typenow, $wpdb;
+		if ( 'ci_event' !== $typenow || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- checked below, before anything is deleted
+		$all = isset( $_REQUEST['delete_all'] ) || isset( $_REQUEST['delete_all2'] );
+		$ids = [];
+		if ( $all ) {
+			$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_status = 'trash'", 'ci_event' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		} elseif ( 'delete' === sanitize_key( $_REQUEST['action'] ?? '' ) && ! empty( $_REQUEST['post'] ) ) {
+			$ids = array_map( 'intval', (array) $_REQUEST['post'] );
+		}
+		// phpcs:enable
+		if ( ! $ids ) {
+			return;
+		}
+		$kept = array_values( array_filter( $ids, fn( $id ) => 'ci_event' === get_post_type( $id ) && cic_event_delete_count( $id ) > 0 ) );
+		if ( ! $kept ) {
+			return; // WordPress deletes them its own way
+		}
+		check_admin_referer( 'bulk-posts' );
+		$deleted = 0;
+		foreach ( array_diff( $ids, $kept ) as $id ) {
+			if ( current_user_can( 'delete_post', $id ) && wp_delete_post( $id, true ) ) {
+				++$deleted;
+			}
+		}
+		cic_event_flash( cic_event_kept_says( count( $kept ) ), false );
+		wp_safe_redirect( add_query_arg( [ 'deleted' => $deleted ], admin_url( 'edit.php?post_type=ci_event&post_status=trash' ) ) );
+		exit;
+	}
+);

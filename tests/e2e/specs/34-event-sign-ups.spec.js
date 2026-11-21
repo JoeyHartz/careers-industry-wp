@@ -127,3 +127,152 @@ test.describe('Cancel and restore', () => {
     expect(await ourPhpErrors(request)).toEqual([]);
   });
 });
+
+test.describe('Leaving Published, and deleting for good', () => {
+  const P5 = (n) => (n === 1 ? '1 person is' : n + ' people are') + ' signed up for this Event. Cancel it instead, so they are told.';
+  /** A REST request as the signed-in browser (with its nonce): { status, body }. */
+  async function rest(page, method, path, data) {
+    const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+    const r = await page.request.fetch('/wp-json' + path, { method, data, headers: { 'X-WP-Nonce': nonce } });
+    return { status: r.status(), body: await r.json() };
+  }
+  async function openEditor(page, id) {
+    await page.goto('/wp-admin/post.php?post=' + id + '&action=edit');
+    await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/editor') && wp.data.select('core/editor').getCurrentPostId());
+    await page.evaluate(() => { const p = wp.data.dispatch('core/preferences'); p && p.set('core/edit-post', 'welcomeGuide', false); });
+  }
+  const saved = (page) => page.waitForFunction(() => !wp.data.select('core/editor').isSavingPost() && !wp.data.select('core/edit-post').isSavingMetaBoxes());
+  const trashList = (page) => page.goto('/wp-admin/edit.php?post_type=ci_event&post_status=trash');
+
+  test('every door out of Published meets the refusal, and the Event stays Published and serving', async ({ page, request }) => {
+    const title = 'Held ' + uniq();
+    const e = await event(request, { title, date: day(5), from: '16:00', to: '17:00', loc: 'Room 2' });
+    await signups(request, e.id, [{ login: 'student', status: 'confirmed' }, { login: 'student2', status: 'waitlist' }]);
+    await login(page, 'admin');
+    const before = (await rest(page, 'GET', '/wp/v2/ci_event/' + e.id + '?context=edit')).body;
+    const future = new Date(Date.now() + 40 * 86400000).toISOString().slice(0, 19);
+
+    // a direct REST request: each status but Published, a future date (scheduling), Move to trash, a permanent delete
+    for (const data of [{ status: 'draft' }, { status: 'pending' }, { status: 'private' }, { status: 'future', date: future }, { date: future }]) {
+      const r = await rest(page, 'POST', '/wp/v2/ci_event/' + e.id, data);
+      expect([r.status, r.body.code, r.body.message], JSON.stringify(data)).toEqual([409, 'cic_event_guard', P5(2)]);
+    }
+    for (const q of ['', '?force=true']) {
+      const r = await rest(page, 'DELETE', '/wp/v2/ci_event/' + e.id + q);
+      expect([r.status, r.body.code, r.body.message], 'DELETE' + q).toEqual([409, 'cic_event_guard', P5(2)]);
+    }
+    // WordPress's own trash and delete links say why, rather than "Error in moving the item to Trash"
+    for (const act of ['trash', 'delete']) {
+      const r = await page.request.get(`/wp-admin/post.php?post=${e.id}&action=${act}&_wpnonce=x`, { maxRedirects: 0 });
+      expect(r.status(), act).toBe(409);
+      expect(await r.text()).toContain(P5(2));
+    }
+    // a save outside REST (wp_update_post, as a form or code does) keeps it Published and records why
+    await event(request, { id: e.id, status: 'draft' });
+    let now = (await rest(page, 'GET', '/wp/v2/ci_event/' + e.id + '?context=edit')).body;
+    expect([now.status, now.cic_refused]).toEqual(['publish', P5(2)]);
+
+    // the block editor: switching to Draft, scheduling by a future date, and Move to trash each show the sentence
+    await openEditor(page, e.id);
+    const notice = page.locator('.components-notice, .components-snackbar').filter({ hasText: P5(2) });
+    await page.evaluate(() => { wp.data.dispatch('core/notices').removeNotice('cic-event-refused'); wp.data.dispatch('core/editor').editPost({ status: 'draft' }); return wp.data.dispatch('core/editor').savePost(); });
+    await saved(page);
+    await expect(notice.first()).toBeVisible();
+    await page.evaluate(() => wp.data.dispatch('core/notices').removeNotice('editor-save'));
+    await expect(notice).toHaveCount(0);
+    await page.evaluate((d) => { wp.data.dispatch('core/editor').editPost({ status: 'publish', date: d }); return wp.data.dispatch('core/editor').savePost(); }, future);
+    await saved(page);
+    await expect(notice.first()).toBeVisible();
+    await page.evaluate(() => { wp.data.dispatch('core/notices').removeNotice('editor-save'); wp.data.dispatch('core/editor').editPost({ status: 'publish', date: null }); });
+    await page.evaluate(() => { const d = wp.data.dispatch('core/edit-post'); d && d.openGeneralSidebar && d.openGeneralSidebar('edit-post/document'); });
+    const trashBtn = page.getByRole('button', { name: 'Move to trash' }).first();
+    const actions = page.locator('.editor-sidebar').getByRole('button', { name: /^Actions$/ }).first();
+    await expect(trashBtn.or(actions).first()).toBeVisible();
+    if (await trashBtn.isVisible()) await trashBtn.click();
+    else {
+      await actions.click();
+      await page.getByRole('menuitem', { name: /Move to trash/i }).click();
+    }
+    // older editors stay and show the sentence; newer ones go to All events whatever the answer, which then says it
+    const confirm = page.getByRole('dialog').getByRole('button', { name: /^(Move to trash|Trash)$/ });
+    const told = page.locator('.components-notice, .components-snackbar, .notice').filter({ hasText: P5(2) });
+    await Promise.race([told.first().waitFor(), confirm.waitFor().then(() => confirm.click()).catch(() => {})]);
+    await expect(told.first()).toBeVisible();
+    if (page.url().includes('page=cic-events')) await expect(page.locator('.notice-error').filter({ hasText: `“${title}” was not moved to the Trash. ${P5(2)}` })).toBeVisible();
+
+    // nothing changed: Published, the same date, its page served, still listed, both sign-ups kept
+    now = (await rest(page, 'GET', '/wp/v2/ci_event/' + e.id + '?context=edit')).body;
+    expect([now.status, now.date_gmt]).toEqual(['publish', before.date_gmt]);
+    expect((await request.get(e.url)).status()).toBe(200);
+    expect(await listed(request)).toContain(e.key);
+    const rows = (await signups(request, e.id)).rows; // (no limit: the save outside REST moved the waitlisted person up, P4)
+    expect(rows.length).toBe(2);
+    expect(rows.every((r) => ['confirmed', 'waitlist'].includes(r.status))).toBe(true);
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('a Past or Cancelled Event can be trashed; deleting it for good asks first, naming its sign-up records, and takes them', async ({ page, request }) => {
+    const tag = uniq();
+    const past = await event(request, { title: 'Gone by ' + tag, date: day(-2), from: '10:00', to: '11:00' });
+    await signups(request, past.id, [{ login: 'student', status: 'confirmed' }]);
+    const title = 'Called off ' + tag;
+    const off = await event(request, { title, date: day(5), from: '10:00', to: '11:00' });
+    await signups(request, off.id, [{ login: 'student', status: 'confirmed' }, { login: 'student2', status: 'waitlist' }, { user_id: 987654321, status: 'cancelled' }]);
+    expect(await cancel(request, off.id)).toEqual({ mailed: 2 });
+    await login(page, 'admin');
+    for (const id of [past.id, off.id]) {
+      const r = await rest(page, 'DELETE', '/wp/v2/ci_event/' + id);
+      expect([r.status, r.body.status]).toEqual([200, 'trash']);
+    }
+    const says = `Deleting "${title}" permanently also deletes 3 sign-up records. This cannot be undone.`;
+    // a REST permanent delete is sent to the confirmation
+    const forced = await rest(page, 'DELETE', '/wp/v2/ci_event/' + off.id + '?force=true');
+    expect([forced.status, forced.body.code]).toEqual([409, 'cic_event_guard']);
+    expect(forced.body.message).toContain(says);
+    expect((await signups(request, off.id)).rows.length).toBe(3);
+
+    // the Trash list's Delete Permanently goes to the confirmation; Keep it keeps it
+    await trashList(page);
+    const row = page.locator('#the-list tr', { hasText: title });
+    await row.hover();
+    const del = row.locator('a.submitdelete', { hasText: 'Delete Permanently' });
+    expect(await del.getAttribute('href')).toContain('delete=' + off.id);
+    await del.click();
+    await expect(page.getByText(says)).toBeVisible();
+    await page.getByRole('link', { name: 'Keep it' }).click();
+    await expect(page.locator('#the-list tr', { hasText: title })).toBeVisible();
+    expect((await signups(request, off.id)).rows.length).toBe(3);
+
+    // confirmed: the Event and every one of its sign-up records go
+    await page.goto('/wp-admin/admin.php?page=cic-events&tab=events&delete=' + off.id);
+    await page.getByRole('button', { name: 'Delete permanently' }).click();
+    await expect(page.locator('.notice').filter({ hasText: `Deleted “${title}” permanently, with 3 sign-up records.` })).toBeVisible();
+    await expect(page.locator('#the-list tr', { hasText: title })).toHaveCount(0);
+    const s = await signups(request, off.id);
+    expect([s.gone, s.rows]).toEqual([true, []]);
+    // the other Event's records are untouched
+    expect((await signups(request, past.id)).rows.length).toBe(1);
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('Empty Trash keeps an Event with sign-up records and says so; one without goes as WordPress deletes it', async ({ page, request }) => {
+    const tag = uniq();
+    const kept = await event(request, { title: 'Keep me ' + tag, date: day(-3), from: '10:00', to: '11:00' });
+    await signups(request, kept.id, [{ login: 'student', status: 'confirmed' }]);
+    const plain = await event(request, { title: 'Nobody came ' + tag, date: day(8), from: '10:00', to: '11:00' });
+    await login(page, 'admin');
+    for (const id of [kept.id, plain.id]) expect((await rest(page, 'DELETE', '/wp/v2/ci_event/' + id)).status).toBe(200);
+
+    await trashList(page);
+    const plainRow = page.locator('#the-list tr', { hasText: 'Nobody came ' + tag });
+    await plainRow.hover();
+    expect(await plainRow.locator('a.submitdelete', { hasText: 'Delete Permanently' }).getAttribute('href')).toContain('action=delete'); // WordPress's own
+    await page.locator('#delete_all').first().click();
+    await expect(page.locator('.notice').filter({ hasText: /^(1 Event with sign-up records was kept\. Delete it from its row to confirm\.|\d+ Events with sign-up records were kept\. Delete each one from its row to confirm\.)$/ })).toBeVisible();
+    await expect(page.locator('#the-list tr', { hasText: 'Keep me ' + tag })).toBeVisible();
+    await expect(page.locator('#the-list tr', { hasText: 'Nobody came ' + tag })).toHaveCount(0);
+    expect((await rest(page, 'GET', '/wp/v2/ci_event/' + plain.id + '?context=edit')).status).toBe(404);
+    expect((await signups(request, kept.id)).rows.length).toBe(1);
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+});

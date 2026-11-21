@@ -1500,5 +1500,36 @@ check( 'cancel screen: says how many, posts with its own nonce, and has a Keep i
 $e2e = (string) file_get_contents( "$ROOT/tests/e2e/mu-plugins/ci-e2e.php" );
 check( 'e2e helpers: event-cancel and event-restore, through the functions', strpos( $e2e, "'/event-cancel'" ) !== false && strpos( $e2e, "'/event-restore'" ) !== false && strpos( $e2e, 'cic_event_cancel( ' ) !== false && strpos( $e2e, 'cic_event_restore( ' ) !== false );
 
+/* Task 4: an Event with people signed up cannot leave Published (P5); a permanent delete confirms and takes its sign-ups (P9). */
+lift( $lc, 'cic_event_leave_decision' );
+$two = '2 people are signed up for this Event. Cancel it instead, so they are told.';
+check( 'leave: Published to Draft with 2 people is refused', cic_event_leave_decision( 'publish', 'draft', 'published', 2 ) === $two );
+check( 'leave: Published to the Trash is refused', cic_event_leave_decision( 'publish', 'trash', 'published', 2 ) === $two );
+check( 'leave: Published to scheduled (a future date) is refused', cic_event_leave_decision( 'publish', 'future', 'published', 1 ) === '1 person is signed up for this Event. Cancel it instead, so they are told.' );
+foreach ( [ 'pending', 'private' ] as $to ) check( "leave: Published to $to is refused", cic_event_leave_decision( 'publish', $to, 'published', 2 ) === $two );
+check( 'leave: Published staying Published is allowed', cic_event_leave_decision( 'publish', 'publish', 'published', 2 ) === '' );
+check( 'leave: a Draft may go to the Trash', cic_event_leave_decision( 'draft', 'trash', 'draft', 2 ) === '' );
+check( 'leave: nobody signed up lets it go to Draft', cic_event_leave_decision( 'publish', 'draft', 'published', 0 ) === '' );
+foreach ( [ 'past', 'cancelled' ] as $st ) check( "leave: a $st Event may go to Draft or the Trash", cic_event_leave_decision( 'publish', 'draft', $st, 4 ) === '' && cic_event_leave_decision( 'publish', 'trash', $st, 4 ) === '' );
+lift( $lc, 'cic_event_delete_count' );
+lift( $lc, 'cic_event_delete_says' );
+$GLOBALS['wpdb'] = new class {
+	public $prefix = 'wp_'; public $asked = [];
+	function prepare( $q, ...$a ) { return [ $q, $a ]; }
+	function get_var( $q ) { $this->asked[] = $q; return is_array( $q ) ? '3' : null; }
+};
+$dn = cic_event_delete_count( 5 );
+$dq = $GLOBALS['wpdb']->asked[0] ?? [ '', [] ];
+check( 'delete count: one prepared query, keyed by cic_event_key, every status', 3 === $dn && count( $GLOBALS['wpdb']->asked ) === 1 && is_array( $dq ) && $dq[1] === [ md5( 'ci_event:5' ) ] && preg_match( '/^SELECT COUNT\(\*\) FROM wp_cic_signups WHERE event_key = %s$/', $dq[0] ) === 1 );
+check( 'delete screen: says how many sign-up records go', cic_event_delete_says( 'Clinic', 3 ) === 'Deleting "Clinic" permanently also deletes 3 sign-up records. This cannot be undone.' && cic_event_delete_says( 'Clinic', 1 ) === 'Deleting "Clinic" permanently also deletes 1 sign-up record. This cannot be undone.' );
+lift( $lc, 'cic_event_kept_says' );
+check( 'Empty Trash: says how many Events it kept', cic_event_kept_says( 2 ) === '2 Events with sign-up records were kept. Delete each one from its row to confirm.' && cic_event_kept_says( 1 ) === '1 Event with sign-up records was kept. Delete it from its row to confirm.' );
+$lc4 = (string) file_get_contents( $lc );
+foreach ( [ "'rest_pre_insert_ci_event'", "'wp_insert_post_data'", "'pre_trash_post'", "'rest_request_before_callbacks'", "'pre_delete_post'", "'before_delete_post'", "'post_row_actions'", "'load-edit.php'" ] as $h ) check( "guards: hooked on $h", strpos( $lc4, $h ) !== false );
+check( 'guards: the REST refusals are 409s with the code cic_event_guard', substr_count( $lc4, "'cic_event_guard'" ) >= 2 && strpos( $lc4, "'status' => 409" ) !== false );
+preg_match( '/^function cic_event_delete_screen\(.*?^}/ms', (string) file_get_contents( "$core/events/admin.php" ), $ds );
+$ds = $ds[0] ?? '';
+check( 'delete screen: only for a trashed Event, posts with its own nonce, and has Keep it', strpos( $ds, "'trash' !== \$post->post_status" ) !== false && strpos( $ds, "'cic_event_delete_' . \$id" ) !== false && strpos( $ds, 'Delete permanently' ) !== false && strpos( $ds, 'Keep it' ) !== false && stripos( $ds, 'method="post"' ) !== false && strpos( $ds, 'cic_event_delete_says(' ) !== false );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

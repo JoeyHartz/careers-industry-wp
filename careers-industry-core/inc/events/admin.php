@@ -170,6 +170,9 @@ function cic_event_apply( int $post_id, array $in ) {
 	if ( is_wp_error( $out ) ) {
 		update_post_meta( $post_id, '_cic_ev_refused', $out->get_error_message() );
 		update_post_meta( $post_id, '_cic_ev_refused_in', wp_slash( $in ) );
+	} elseif ( '' !== cic_event_held( $post_id ) ) { // the same save's move out of Published was refused (P5): the Details went through, the move did not
+		update_post_meta( $post_id, '_cic_ev_refused', cic_event_held( $post_id ) );
+		delete_post_meta( $post_id, '_cic_ev_refused_in' );
 	} else {
 		delete_post_meta( $post_id, '_cic_ev_refused' );
 		delete_post_meta( $post_id, '_cic_ev_refused_in' );
@@ -295,12 +298,23 @@ function cic_event_signup_cell( array $counts, int $cap, bool $on ): string {
 	return $confirmed . ( $cap > 0 ? ' / ' . $cap : '' ) . ( $waiting > 0 ? ', +' . $waiting . ' waiting' : '' );
 }
 
-/* The editor's "back" (W) button and WordPress's own redirects after a trash or restore go to the post type's list; send them to All events. The Trash list is let through, so a trashed Event can be restored. */
+/*
+ * The editor's "back" (W) button and WordPress's own redirects after a trash or restore go to the post type's list; send
+ * them to All events. The Trash list is let through, so a trashed Event can be restored. The block editor's Move to trash
+ * comes here even when the trash was refused (P5), so All events says why the Event is still Published.
+ */
 add_action(
 	'admin_init',
 	function () {
 		global $pagenow;
 		if ( 'edit.php' === $pagenow && 'ci_event' === sanitize_key( $_GET['post_type'] ?? '' ) && 'trash' !== sanitize_key( $_GET['post_status'] ?? '' ) && current_user_can( 'manage_options' ) && ! wp_doing_ajax() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read-only redirect
+			foreach ( isset( $_GET['trashed'] ) ? array_map( 'intval', explode( ',', sanitize_text_field( wp_unslash( $_GET['ids'] ?? '' ) ) ) ) : [] as $id ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				$why = 'ci_event' === get_post_type( $id ) && 'trash' !== get_post_status( $id ) ? cic_event_leave_refusal( $id, 'trash' ) : '';
+				if ( '' !== $why ) {
+					cic_event_flash( '“' . get_post_field( 'post_title', $id, 'raw' ) . '” was not moved to the Trash. ' . $why, false );
+					break;
+				}
+			}
 			wp_safe_redirect( cic_admin_url( 'cic-events', 'events' ) );
 			exit;
 		}
@@ -323,11 +337,16 @@ function cic_event_page_window( int $page, int $got, int $per = 50 ): array {
 
 /**
  * The All events tab in Events: Upcoming (the default), Past, Drafts, Cancelled or All, and one Event Type. With
- * ?cancel=<ID> it is that Event's cancel confirmation instead (cic_event_cancel_screen()).
+ * ?cancel=<ID> it is that Event's cancel confirmation instead (cic_event_cancel_screen()), and with ?delete=<ID> a
+ * trashed Event's permanent delete confirmation (cic_event_delete_screen()).
  */
 function cic_events_admin_page() {
 	if ( isset( $_GET['cancel'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read-only screen; its form has its own nonce
 		cic_event_cancel_screen();
+		return;
+	}
+	if ( isset( $_GET['delete'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read-only screen; its form has its own nonce
+		cic_event_delete_screen();
 		return;
 	}
 	$views = [
@@ -471,6 +490,32 @@ function cic_event_cancel_screen() {
 }
 
 /**
+ * Delete a trashed Event permanently (P9): the confirmation at ?delete=<ID> on All events, reached from the Trash list's
+ * Delete Permanently when the Event has sign-up records. It says how many go with it. The form posts to admin-post.php
+ * (cic_event_delete), which deletes it and its records and goes back to the Trash list.
+ */
+function cic_event_delete_screen() {
+	$id    = absint( $_GET['delete'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read-only screen
+	$post  = $id ? get_post( $id ) : null;
+	$trash = admin_url( 'edit.php?post_type=ci_event&post_status=trash' );
+	echo '<div class="cic-tabbody" style="max-width:720px">';
+	if ( ! $post || 'ci_event' !== $post->post_type ) {
+		echo '<div class="notice notice-error inline"><p>No such Event.</p></div><p><a href="' . esc_url( cic_admin_url( 'cic-events', 'events' ) ) . '">← Back to all events</a></p></div>';
+		return;
+	}
+	$title = '' !== $post->post_title ? (string) $post->post_title : '(no title)';
+	echo '<h2>Delete ' . esc_html( $title ) . ' permanently?</h2>';
+	if ( 'trash' !== $post->post_status ) {
+		echo '<div class="notice notice-error inline"><p>Only an Event in the Trash can be deleted permanently.</p></div><p><a href="' . esc_url( cic_admin_url( 'cic-events', 'events' ) ) . '">← Back to all events</a></p></div>';
+		return;
+	}
+	echo '<p>' . esc_html( cic_event_delete_says( $title, cic_event_delete_count( $id ) ) ) . '</p>';
+	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="cic_event_delete"><input type="hidden" name="id" value="' . (int) $id . '">';
+	wp_nonce_field( 'cic_event_delete_' . $id );
+	echo '<p><button type="submit" class="button button-primary">Delete permanently</button> <a class="button" href="' . esc_url( $trash ) . '">Keep it</a></p></form></div>';
+}
+
+/**
  * The hidden fields of a Restore form for a Cancelled Event nobody was told about (P7), posting to admin-post.php. The
  * nonce is written by hand: wp_nonce_field() gives it id="_wpnonce", which the editor's own form and every row repeat.
  */
@@ -505,16 +550,27 @@ function cic_event_flash( string $msg, bool $ok ): void {
 		5 * MINUTE_IN_SECONDS
 	);
 }
-function cic_event_flash_show(): void {
+function cic_event_flash_show( bool $inline = true ): void {
 	$key   = 'cic_ev_flash_' . get_current_user_id();
 	$flash = get_transient( $key );
 	if ( is_array( $flash ) && '' !== (string) ( $flash['msg'] ?? '' ) ) {
 		delete_transient( $key );
-		echo '<div class="notice ' . ( ! empty( $flash['ok'] ) ? 'notice-success' : 'notice-error' ) . ' inline"><p>' . esc_html( (string) $flash['msg'] ) . '</p></div>';
+		echo '<div class="notice ' . ( ! empty( $flash['ok'] ) ? 'notice-success' : 'notice-error' ) . ( $inline ? ' inline' : ' is-dismissible' ) . '"><p>' . esc_html( (string) $flash['msg'] ) . '</p></div>';
 	}
 }
 
-/* The two POSTs (P6, P7): staff only, each with its own nonce; both go back to All events, where what happened is shown. */
+/* The Trash list is WordPress's own: what a permanent delete or Empty Trash said is shown at its top. */
+add_action(
+	'admin_notices',
+	function () {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( $screen && 'edit-ci_event' === $screen->id ) {
+			cic_event_flash_show( false );
+		}
+	}
+);
+
+/* The three POSTs (P6, P7, P9): staff only, each with its own nonce; each goes back to a list, where what happened is shown. */
 add_action(
 	'admin_post_cic_event_cancel',
 	function () {
@@ -547,6 +603,32 @@ add_action(
 		$res = cic_event_restore( $id );
 		cic_event_flash( is_wp_error( $res ) ? $res->get_error_message() : 'Restored: ' . get_post_field( 'post_title', $id, 'raw' ) . '.', ! is_wp_error( $res ) );
 		wp_safe_redirect( cic_admin_url( 'cic-events', 'events' ) );
+		exit;
+	}
+);
+add_action(
+	'admin_post_cic_event_delete',
+	function () {
+		if ( 'POST' !== strtoupper( sanitize_key( $_SERVER['REQUEST_METHOD'] ?? '' ) ) ) { // an irreversible change: never from a link
+			wp_die( 'Use the Delete permanently button to delete an Event.', '', [ 'response' => 405 ] );
+		}
+		$id = absint( $_POST['id'] ?? 0 );
+		check_admin_referer( 'cic_event_delete_' . $id );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( 'You can’t delete Events.' );
+		}
+		$post = get_post( $id );
+		if ( ! $post || 'ci_event' !== $post->post_type ) {
+			cic_event_flash( 'This Event has already been deleted.', false );
+		} elseif ( 'trash' !== $post->post_status ) {
+			cic_event_flash( 'Only an Event in the Trash can be deleted permanently.', false );
+		} else {
+			$n = cic_event_delete_count( $id );
+			cic_event_delete_allowed( $id, true );
+			$gone = wp_delete_post( $id, true );
+			cic_event_flash( $gone ? 'Deleted “' . $post->post_title . '” permanently, with ' . ( 1 === $n ? '1 sign-up record' : $n . ' sign-up records' ) . '.' : 'The Event could not be deleted. Try again.', (bool) $gone );
+		}
+		wp_safe_redirect( admin_url( 'edit.php?post_type=ci_event&post_status=trash' ) );
 		exit;
 	}
 );
