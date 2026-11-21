@@ -1,5 +1,6 @@
-// Events phase 4: Duplicate makes a linked Draft copy of an Event, and the copies are a Series (S1–S3); the Site
-// calendar (task 4 adds its tests here). Each test makes its own Events through the test helper (the Details box's own
+// Events phase 4: Duplicate makes a linked Draft copy of an Event, and the copies are a Series (S1–S3); a Series is one
+// entry on the lists and Other dates on each page (S4, S5), the Expo on Fairs & Events (S11); the Site calendar, Add to
+// calendar and Subscribe (S6–S10, S12). Each test makes its own Events through the test helper (the Details box's own
 // save) unless it says otherwise, and duplicates through the real buttons or /event-duplicate (cic_event_duplicate).
 const { test, expect } = require('@playwright/test');
 const { login, ourPhpErrors, watchErrors } = require('../helpers');
@@ -397,7 +398,7 @@ test.describe('A Series on the lists', () => {
     expect((await othersOf(page)).map((x) => x[1])).toEqual(ev.slice(0, 4).map((o) => o.url));
   });
 
-  test('an unlinked Event is its own entry again; a Cancelled or Draft member is in no dates and no Other dates', async ({ page, request }) => {
+  test('an unlinked Event is its own entry again; a Cancelled or Draft member is in no dates and no Other dates; cancelling one of the last two that fold leaves an ordinary entry', async ({ page, request }) => {
     const title = 'Series unlink ' + uniq();
     const [a, b, c, d, e] = await series(request, title, [10, 17, 24, 31, 38]);
     await login(page, 'admin');
@@ -417,6 +418,17 @@ test.describe('A Series on the lists', () => {
     await page.goto(d.url);
     expect((await othersOf(page)).map((x) => x[1])).toEqual([a.url, c.url]);
     await page.goto(c.url);
+    expect((await othersOf(page)).map((x) => x[1])).toEqual([a.url]);
+    // cancelling one of the two that still fold leaves the other an ordinary entry, and its date leaves Other dates
+    expect((await request.post(E2E + 'event-cancel', { data: { id: c.id } })).ok()).toBeTruthy();
+    await page.goto('/events/workshops/');
+    await expect(onType(page, title)).toHaveCount(2);
+    await expect(onType(page, title).locator('.ev-dates')).toHaveCount(0);
+    await expect(onType(page, title).first().locator('a[href="' + a.url + '"]')).not.toHaveCount(0);
+    await expect(page.locator('#view a[href="' + c.url + '"]')).toHaveCount(0);
+    await page.goto(a.url);
+    await expect(page.locator('#view .ev-others')).toHaveCount(0);
+    await page.goto(d.url);
     expect((await othersOf(page)).map((x) => x[1])).toEqual([a.url]);
     expect(await ourPhpErrors(request)).toEqual([]);
   });
