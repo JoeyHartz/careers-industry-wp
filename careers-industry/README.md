@@ -43,11 +43,11 @@ Every page starts out made of *Careers & Industry section* blocks that draw it; 
 | Partner With Us | `/partners/` | sections |
 | Employers / Community / Alumni | `/employers/`, `/community/`, `/alumni/` | Partner Organizations, Public Alumni Profiles + events |
 | Start an Inquiry | `/contact/` | inquiry form |
-| Fairs & Events | `/events/` | Events made on the site (every upcoming Published Event) |
+| Fairs & Events | `/events/` | Events made on the site (every upcoming Published Event; a Series as one entry with its dates; the current Expo), then Subscribe to the Site calendar |
 | Sign In / Your Account / Create an Account | `/sign-in/`, `/account/`, `/join/` | Core plugin accounts (never cached) |
 | Workshops, Guest Speakers, Exhibitions, Portfolio Reviews, Field Trips | `/events/…/` | the upcoming Published Events of that Event Type (Portfolio Reviews: the Expo's Review Event first) |
 | Illinois Design Expo | `/events/illinois-design-expo/` | the Expo (Events › Illinois Design Expo) |
-| An Event's own page | `/events/<type page>/<title>-<YYYY-MM-DD>/` | that Event (see [docs/editing.md](../docs/editing.md#events)) |
+| An Event's own page | `/events/<type page>/<title>-<YYYY-MM-DD>/` | that Event, its Series' other dates and Add to calendar (see [docs/editing.md](../docs/editing.md#events)) |
 
 
 ## Editing and developing

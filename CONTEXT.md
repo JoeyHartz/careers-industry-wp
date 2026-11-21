@@ -31,7 +31,7 @@ _Avoid_: alumni card, alumni entry
 ## Events
 
 **Event**:
-One occurrence, with a start and an end that may be on different days, that staff create and maintain on the site, which is the only place its details are kept. A repeat of it on another date is a separate Event. Each Event has its own page. The Expo and its Review Event are not Events.
+One occurrence, with a start and an end that may be on different days, that staff create and maintain on the site, which is the only place its details are kept. A repeat of it on another date is a separate Event, made by duplicating it (a Draft copy with no date, nobody signed up and the same times of day). Each Event has its own page. The Expo and its Review Event are not Events.
 _Avoid_: series (that is several linked Events), listing
 
 **Event Type**:
@@ -39,7 +39,7 @@ Workshops, Guest Speakers, Exhibitions, Portfolio Reviews or Field Trips: the pa
 _Avoid_: category, Webtools category, kind
 
 **Series**:
-Events that staff made by duplicating one another and that stay linked, so the lists show them as one entry with several dates. Staff can unlink one. Each Event in it still has its own page and its own sign-ups.
+Events that staff made by duplicating one another and that stay linked. On a list, its upcoming Published Events with the same Event Type and the same audience are one entry with several dates, led by the earliest; a date for a different Event Type or audience is its own entry. Each Event's page lists the Series' other upcoming dates. Staff can unlink one; an Event unlinked and duplicated later starts a new Series. Each Event in it still has its own page and its own sign-ups.
 _Avoid_: recurring event, repeat, group
 
 **Draft**:
@@ -59,7 +59,7 @@ A Published Event whose end has gone by. Its page stays public; it leaves the li
 _Avoid_: archived, expired
 
 **Site calendar**:
-The calendar of every Published Event, the Expo and its Review Event, which anyone can subscribe to from their own calendar app. Each Event page also offers that one Event to add.
+The calendar of the site's Events that anyone can subscribe to from their own calendar app, at one address: every Published Event until 30 days after its end, a Cancelled one marked cancelled for 30 days, and the Expo, once public and until 30 days after it, with its Review Event. It never holds a Draft, a scheduled or trashed Event, or anyone's name. Each Event page also offers that one Event to add (Add to calendar).
 _Avoid_: feed, ICS, full calendar
 
 **Webtools calendar**:
