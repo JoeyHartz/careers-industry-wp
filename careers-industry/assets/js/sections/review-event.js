@@ -10,7 +10,7 @@
 
   /* Reviewers. The public details come with the page (CI.revEvent); the people come from the API for signed-in viewers only,
      so no one's name is ever in HTML that could be cached. Everything that came from a person is drawn as text. */
-  var RS = { data: null, form: false, done: null, loading: false, err: '', saved: '', bad: false, areas: [], pick: null, draft: { note: '', url: '', pdf: null }, bookErr: '', bookFields: {}, booking: false };
+  var RS = { data: null, form: false, done: null, loading: false, err: '', saved: '', bad: false, areas: [], pick: null, draft: { note: '', url: '', pdf: null }, bookErr: '', bookFields: {}, booking: false, ticks: null };
   /* A Reviewer without an account manages their sign-up with the link in their email (?r=<id>&t=<token>). The token stays in the
      address and in each call: it is never in the page's HTML. */
   var TOK = (function () { try { var q = new URLSearchParams(location.search), r = q.get('r'), t = q.get('t'); return r && t && /^\d+$/.test(r) ? { r: r, t: t } : null; } catch (e) { return null; } })();
@@ -40,6 +40,7 @@
     if (!m.grid) return '';
     var on = {}, n = (m.slots || []).length;
     (m.slots || []).forEach(function (t) { on[t] = true; });
+    Object.keys(RS.ticks || {}).forEach(function (t) { on[t] = RS.ticks[t]; }); // ticked or unticked since the last save: a redraw keeps them
     var h = '<div class="rev-avail"><h3>' + T('Review event|Availability heading', 'Your availability') + '</h3><p class="small">' + T('Review event|Availability hint', 'Tick the times you can meet students. Each time is one short session.') + '</p>' +
       '<p class="rev-count"><b>' + n + ' ' + (n === 1 ? T('Review event|Offered, one', 'time offered') : T('Review event|Offered, many', 'times offered')) + '</b></p>';
     if (!m.grid.length) return h + '<p class="muted">' + T('Review event|No slots', 'This event has no times to choose yet.') + '</p></div>';
@@ -235,7 +236,7 @@
     var body = { slots: slots }; if (TOK) body.token = TOK.t;
     var err = box.querySelector('.rev-err'); if (err) err.textContent = '';
     btn.disabled = true;
-    var done = function (d, added) { RS.data.mine = d.mine; RS.saved = copy ? (added ? T('Review event|Saved and copied', 'Saved. You’re also signed up for') + ' ' + added + ' ' + (added === 1 ? T('Review event|Other date', 'other date.') : T('Review event|Other dates', 'other dates.')) : T('Review event|Saved, nothing to copy', 'Saved. There are no other dates to copy to.')) : T('Review event|Saved', 'Saved.'); draw(); };
+    var done = function (d, added) { RS.data.mine = d.mine; RS.ticks = null; RS.saved = copy ? (added ? T('Review event|Saved and copied', 'Saved. You’re also signed up for') + ' ' + added + ' ' + (added === 1 ? T('Review event|Other date', 'other date.') : T('Review event|Other dates', 'other dates.')) : T('Review event|Saved, nothing to copy', 'Saved. There are no other dates to copy to.')) : T('Review event|Saved', 'Saved.'); draw(); };
     rest(base, { method: 'PATCH', body: body }).then(function (d) {
       if (!copy) return done(d, 0);
       return rest(base + '/copy', { method: 'POST', body: TOK ? { token: TOK.t } : {} }).then(function (c) { done(c, c.added); });
@@ -271,7 +272,7 @@
     else if (a === 'rev-withdraw') {
       if (!window.confirm(T('Review event|Withdraw confirm', 'Withdraw from this event? Every student booked with you will be told, and the times you offered will close.'))) return;
       b.disabled = true;
-      rest(mineBase(), { method: 'DELETE', body: TOK ? { token: TOK.t } : {} }).then(function (d) { RS.data.mine = d.mine; RS.loading = false; draw(); load(); })
+      rest(mineBase(), { method: 'DELETE', body: TOK ? { token: TOK.t } : {} }).then(function (d) { RS.data.mine = d.mine; RS.ticks = null; RS.loading = false; draw(); load(); })
         .catch(function (e2) { b.disabled = false; var m = document.querySelector('#rev-box .rev-werr'); if (m) m.textContent = e2.message || 'Please try again.'; });
     }
     else if (a === 'rev-wait' || a === 'rev-wait-leave') {
@@ -285,6 +286,13 @@
       rest('reviews/session/' + b.getAttribute('data-sid'), { method: 'DELETE', body: body }).then(function () { RS.loading = false; RS.saved = ''; if (TOK) RS.data = null; load(); })
         .catch(function (e2) { b.disabled = false; var m = document.querySelector('#rev-box .rev-rerr'); if (m) m.textContent = e2.message || 'Please try again.'; });
     }
+  });
+  /* A time ticked or unticked is kept until it is saved, so a redraw (the event fetched again after a sign-up, say) never loses it. */
+  document.addEventListener('change', function (e) {
+    var i = e.target;
+    if (!i || i.type !== 'checkbox' || !i.closest || !i.closest('#rev-box .rev-slots')) return;
+    RS.ticks = RS.ticks || {};
+    RS.ticks[i.value] = i.checked;
   });
   document.addEventListener('submit', function (e) {
     var f = e.target;

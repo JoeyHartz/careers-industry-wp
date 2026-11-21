@@ -428,13 +428,32 @@ test.describe('Reviewers', () => {
     const hrefs = await subLinks(page).evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute('href')).filter((h) => /virtual-portfolio-reviews/.test(h)))]);
     expect(hrefs.length).toBe(2);
     await page.goto(hrefs[0]);
+    // after the sign-up the page fetches the event again and draws it anew; hold that answer until two times are ticked,
+    // so the redraw lands between the ticks and the save, as on a slow connection: the ticks must survive it
+    let release;
+    const held = new Promise((r) => { release = r; });
+    let armed = false;
+    const again = (url) => /\/ci\/v1\/reviews\/[a-z0-9-]+$/.test(new URL(url).pathname);
+    const match = (url) => again(url.href);
+    await page.route(match, async (route) => {
+      if (armed && route.request().method() === 'GET') { armed = false; await held; }
+      await route.continue();
+    });
     await page.locator('.rev-volunteer').click();
     await page.locator('#rev-form .chip', { hasText: 'Motion' }).click();
+    armed = true;
     await page.locator('#rev-form [type=submit]').click();
     await expect(page.locator('.rev-mine')).toContainText("You're reviewing");
     const boxes = page.locator('.rev-slots input[type=checkbox]');
     await boxes.nth(0).check();
     await boxes.nth(1).check();
+    await page.evaluate(() => { document.querySelector('.rev-slots').dataset.before = '1'; });
+    const answered = page.waitForResponse((r) => again(r.url()) && r.request().method() === 'GET');
+    release();
+    await answered;
+    await expect(page.locator('.rev-slots[data-before]')).toHaveCount(0); // drawn again
+    await expect(page.locator('.rev-slots input:checked')).toHaveCount(2);
+    await page.unroute(match);
     await page.locator('.rev-copy').click();
     await expect(page.locator('.rev-saved')).toBeVisible();
     await page.goto(hrefs[1]);
