@@ -261,11 +261,11 @@ add_action(
 );
 
 /* A Session Survey link is personal (the page asks one person about one session): never cache it, on the Expo's Review
-	Event page or on an Event's page that holds its booking area. */
+	Event page or on any Event's page (one whose Review Event is not open says so, and is not cached either). */
 add_action(
 	'template_redirect',
 	function () {
-		if ( isset( $_GET['survey'] ) && ( cic_rev_requested() || ( is_singular( 'ci_event' ) && cic_rev_front() ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides caching
+		if ( isset( $_GET['survey'] ) && ( cic_rev_requested() || is_singular( 'ci_event' ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides caching
 			nocache_headers();
 		}
 	},

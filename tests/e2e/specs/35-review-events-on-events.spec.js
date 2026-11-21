@@ -245,7 +245,8 @@ async function publicly(request, student, e) {
   if (join.status === 200) await rest(student, 'DELETE', '/ci/v1/reviews/' + key + '/waitlist'); // leaves nobody on it
   const sign = await request.post('/wp-json/ci/v1/reviews/' + key + '/reviewers', { data: { name: 'Nadia Nope', email: 'nope.' + uniq() + '@example.com', areas: ['Motion'] }, failOnStatusCode: false });
   const page = await request.get('/events/portfolio-reviews/event-' + e.id + '/', { maxRedirects: 0 });
-  return { live: r.live, dates: r.dates, data: data.status(), book: [book.status, book.body.message], join: join.status, sign: sign.status(), page: page.status() };
+  const own = await request.get(e.url, { maxRedirects: 0 }); // the Event's own page, where its booking area lives
+  return { live: r.live, dates: r.dates, data: data.status(), book: [book.status, book.body.message], join: join.status, sign: sign.status(), page: page.status(), event: own.status() };
 }
 
 test.describe('Cancel, guards and delete', () => {
@@ -335,8 +336,9 @@ test.describe('Cancel, guards and delete', () => {
     await login(page, 'admin');
     // open: a made-up Reviewer is refused as such, the waitlist is joined (no times offered yet), a Reviewer signs up
     // (page: an Event's Review Event has no page under Portfolio Reviews, open or not; its page is the Event's, B9)
-    const open = { live: true, dates: true, data: 200, book: [404, 'No such reviewer at this event.'], join: 200, sign: 201, page: 404 };
-    const shut = { live: false, dates: false, data: 404, book: [404, 'No such review event.'], join: 400, sign: 404, page: 404 };
+    // (event: the Event's own page, open while Published, not found as a Draft or in the Trash, B7)
+    const open = { live: true, dates: true, data: 200, book: [404, 'No such reviewer at this event.'], join: 200, sign: 201, page: 404, event: 200 };
+    const shut = { live: false, dates: false, data: 404, book: [404, 'No such review event.'], join: 400, sign: 404, page: 404, event: 404 };
     // each made with booking open now (within its 7 days, more than a day before) and nobody on it, so it may leave Published
     const make = (t) => event(request, reviews(t + ' ' + uniq(), { booking: '1', date: day(3) }));
 
@@ -364,7 +366,7 @@ test.describe('Cancel, guards and delete', () => {
     const c = await make('Cancelled shut');
     expect(await cancelEvent(request, c.id)).toEqual({ mailed: 0 });
     expect((await rev(request, c.id)).row.status).toBe('cancelled');
-    expect(await publicly(request, student, c)).toEqual({ ...shut, join: 404 }); // its row is cancelled too: no such review event to wait for
+    expect(await publicly(request, student, c)).toEqual({ ...shut, join: 404, event: 200 }); // its row is cancelled too: no such review event to wait for; a Cancelled Event's page stays (P8)
     expect(await restoreEvent(request, c.id)).toEqual({ ok: true });
     expect((await rev(request, c.id)).row.status).toBe('active');
     expect(await publicly(request, student, c)).toEqual(open);
@@ -508,6 +510,39 @@ test.describe('The Event\'s page and the lists', () => {
     }
   });
 
+  test('after the Event moves to another day, a Reviewer\'s link and a survey link sent before still open on its new address', async ({ browser, baseURL, request }) => {
+    const e = await event(request, reviews('Moved links ' + uniq(), { booking: '1', date: day(3) }));
+    const seed = await (await request.post(E2E + 'event-rev-seed', { data: { id: e.id, login: 'student' } })).json();
+    expect(new URL(seed.link).pathname).toBe(new URL(e.url).pathname);
+    const moved = await event(request, { id: e.id, date: day(4) });
+    const to = new URL(moved.url).pathname;
+    expect(to).not.toBe(new URL(e.url).pathname); // its address follows its date
+    // the old address sends each link on with its own query, and that answer is not cached
+    for (const link of [seed.link, seed.survey]) {
+      const r = await request.get(link, { maxRedirects: 0 });
+      expect(r.status()).toBe(301);
+      const loc = new URL(r.headers().location, baseURL);
+      expect(loc.pathname).toBe(to);
+      expect(loc.search).toBe(new URL(link).search);
+      expect(r.headers()['cache-control']).toContain('no-store');
+    }
+    const ctx = await browser.newContext({ baseURL });
+    const page = await ctx.newPage();
+    try {
+      await page.goto(seed.link);
+      expect(new URL(page.url()).pathname).toBe(to);
+      await expect(page.locator('.rev-mine')).toContainText('You\'re reviewing at this event.');
+      await expect(page.locator('.rev-slots input:checked')).toHaveCount(3);
+      await page.goto(seed.survey);
+      expect(new URL(page.url()).pathname).toBe(to);
+      await expect(page.locator('#rev-survey')).toBeVisible();
+      await expect(page.locator('#rev-survey')).not.toContainText('doesn’t work');
+    } finally {
+      await ctx.close();
+    }
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
   test('the Portfolio Reviews page and Fairs & Events each list the Review Event once, linking to the Event\'s page', async ({ page, request }) => {
     const t = 'Listed once ' + uniq();
     const e = await event(request, reviews(t, { booking: '1', date: day(5) }));
@@ -542,6 +577,14 @@ test.describe('The Event\'s page and the lists', () => {
       await expect(page.locator('.ev-booking .rev-gone')).toContainText(NOT_AVAILABLE);
       await expect(page.locator('#rev-box, #rev-survey')).toHaveCount(0);
     }
+    // in the Trash its address is not found to anyone (spec 6, 11a), a personal link included: ruled, deliberate
+    const admin = await signedIn(browser, baseURL, 'admin');
+    try {
+      expect((await rest(admin.page, 'DELETE', '/wp/v2/ci_event/' + e.id)).status).toBe(200);
+    } finally {
+      await admin.ctx.close();
+    }
+    for (const link of [seed.link, seed.survey]) expect((await page.goto(link)).status()).toBe(404);
     expect(await ourPhpErrors(request)).toEqual([]);
   });
 

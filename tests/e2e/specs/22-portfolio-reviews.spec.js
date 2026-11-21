@@ -94,14 +94,16 @@ test.describe('Event lists', () => {
   };
   const nightRow = (page) => page.locator('#view article.ev', { hasText: 'Portfolio Review Night' });
 
-  test('the events API lists no Review Event: the Reviews page lists them itself', async ({ request }) => {
+  test('the events API lists no Review Event of its own; an Event\'s Review Event is listed as its Event, linking to the Event\'s page', async ({ request }) => {
     // an ordinary Event with sign-up on, so the list has something in it
     const t = 'Open portfolio hour ' + Date.now();
     const d = new Date(Date.now() + 2 * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
     expect((await request.post('/wp-json/ci-e2e/v1/event', { data: { title: t, date: d, from: '15:00', to: '16:00', type: 'workshops' } })).ok()).toBeTruthy();
     const list = await (await request.get('/wp-json/ci/v1/events')).json();
-    // (an Event with booking is listed, as its Event, linking to its own page: B10, spec 35)
+    // the Review Events that are not an Event's are not in it (the Reviews page lists them itself); any entry with a
+    // Review Event is an Event with booking, and its link is that Event's own page (B10, spec 35)
     expect(list.filter((e) => /Portfolio Review Night|Virtual Portfolio Reviews/.test(e.t))).toEqual([]);
+    for (const e of list.filter((x) => x.rev)) expect(e.rev).toBe(e.url);
     expect(list.find((e) => e.t === t), 'other events keep their sign-up').toMatchObject({ signup: true });
   });
 

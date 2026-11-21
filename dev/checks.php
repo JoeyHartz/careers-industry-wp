@@ -1799,7 +1799,7 @@ check( 'address (B9): the Reviews page address serves no Event\'s row', strpos( 
 check( 'address (B9): an Event under Portfolio Reviews is not mistaken for a Review Event by an Event row\'s slug', strpos( (string) file_get_contents( "$core/events/routes.php" ), 'fn( $slug ) => null !== cic_rev_page_row( $slug ),' ) !== false );
 preg_match( '/^function cic_rev_front\(.*?^}/ms', $rv4, $fr4 );
 check( 'page data (task 4): an Event page with booking gets its one Review Event, as the old page did', strpos( $fr4[0] ?? '', "is_singular( 'ci_event' )" ) !== false && strpos( $fr4[0], 'cic_event_view( $post )[\'rev\']' ) !== false && strpos( $fr4[0], 'cic_rev_public( $row ) + [' ) !== false );
-check( 'no-cache (task 4): a survey link to an Event page is never cached', preg_match( "/isset\( \\\$_GET\['survey'\] \) && \( cic_rev_requested\(\) \|\| \( is_singular\( 'ci_event' \) && cic_rev_front\(\) \) \)/", $rv4 ) === 1 );
+check( 'no-cache (task 4): a survey link to an Event page is never cached', preg_match( "/isset\( \\\$_GET\['survey'\] \) && \( cic_rev_requested\(\) \|\| is_singular\( 'ci_event' \) \)/", $rv4 ) === 1 );
 lift( "$core/events/store.php", 'cic_events_v3_slugs' );
 $r3 = [
 	[ 'id' => 'a', 'uid' => 'expo-4', 'slug' => wp_date( 'Y-m-d', $pn, $tz ) . '-portfolio-night', 'title' => 'Portfolio Night', 'start_ts' => $pn ],
@@ -1811,6 +1811,7 @@ check( 're-slug (B9): Expo rows take the new form, an Event\'s row is left alone
 $r3b = array_map( fn( $r ) => isset( $s3[ $r['id'] ] ) ? [ 'slug' => $s3[ $r['id'] ] ] + $r : $r, $r3 );
 check( 're-slug (B9): a second run changes nothing', cic_events_v3_slugs( $r3b, $tz ) === [] );
 preg_match( '/^function cic_events_v3_reslug\(.*?^}/ms', $st4, $rs4 );
+check( 're-slug (B9): a failed update leaves the option at 2, so it is tried again', strpos( $rs4[0] ?? '', "if ( \$failed ) {" ) !== false && strpos( $rs4[0], 'if ( $failed )' ) < strpos( $rs4[0], "update_option( 'cic_events_v', 3" ) );
 check( 're-slug (B9): once, guarded by cic_events_v below 3, after the clear', strpos( $rs4[0] ?? '', "get_option( 'cic_events_v', 0 ) >= 3" ) !== false && strpos( $rs4[0], "update_option( 'cic_events_v', 3" ) !== false && strpos( $st4, "add_action( 'plugins_loaded', 'cic_events_v3_reslug', 7 );" ) !== false && strpos( (string) file_get_contents( "$ROOT/careers-industry-core/careers-industry-core.php" ), 'cic_events_v3_reslug();' ) !== false );
 $re4 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/review-event.js" );
 check( 'renderer (task 4): one renderer for the Expo\'s page and the Event\'s mount, its state kept per Review Event', strpos( $re4, "SECTION('reviews.event'" ) !== false && strpos( $re4, 'core: function (b)' ) !== false && preg_match( '/function scope\(id\) \{\s*if \(RS\.id !== id\)/', $re4 ) === 1 );
@@ -1818,6 +1819,17 @@ check( 'site.js (task 4): the Event page\'s booking mount is drawn by the Review
 check( 'theme (task 4): an Event page with booking loads the Review Event script (its booking area, or a personal link\'s "not available")', strpos( (string) file_get_contents( "$theme/sections.php" ), "is_singular( 'ci_event' ) && function_exists( 'cic_event_view' ) && cic_event_view( (int) get_queried_object_id() )['booking']" ) !== false );
 preg_match( '/^function cic_events_for_site_build\(.*?^}/ms', $ev5 = (string) file_get_contents( "$core/events.php" ), $sb4 );
 check( 'lists (B10): an Event with a live Review Event links to its own page with the format', strpos( $sb4[0] ?? '', "'rev'    => cic_event_url( \$post )" ) !== false && strpos( $sb4[0], "'format' => cic_rev_format( \$row )" ) !== false );
+
+/* Task 4, fix round 1: a redirect to an Event's own address keeps the visitor's query (personal links). */
+lift( "$core/events/routes.php", 'cic_event_redirect_to' );
+$to4 = 'https://x.test/events/portfolio-reviews/night-2027-02-09/';
+check( 'redirect query: none gives the bare address', cic_event_redirect_to( $to4, '' ) === $to4 && cic_event_redirect_to( $to4, '?' ) === $to4 );
+check( 'redirect query: a Reviewer\'s link keeps r and t', cic_event_redirect_to( $to4, 'r=12&t=abc' ) === $to4 . '?r=12&t=abc' );
+check( 'redirect query: internal routing variables are dropped', cic_event_redirect_to( $to4, 'ci_event=old-slug&survey=5&ci_rev=x&post_type=ci_event&name=n&page_id=3&p=4&preview=true&w=student' ) === $to4 . '?survey=5&w=student' && cic_event_redirect_to( $to4, 'ci_event=old-slug' ) === $to4 && cic_event_redirect_to( $to4, 'CI%5FEVENT=x&a=1' ) === $to4 . '?a=1' );
+check( 'redirect query: encoded values, & and # inside values survive unchanged', cic_event_redirect_to( $to4, 't=a%26b%23c%2Bd%20e&w=x+y&u=%E2%9C%93' ) === $to4 . '?t=a%26b%23c%2Bd%20e&w=x+y&u=%E2%9C%93' );
+check( 'redirect query: an address that is itself ?ci_event= gets & and keeps its #', cic_event_redirect_to( 'https://x.test/?ci_event=n', 'r=1' ) === 'https://x.test/?ci_event=n&r=1' && cic_event_redirect_to( $to4 . '#book', 'r=1' ) === $to4 . '?r=1#book' );
+$rt4 = (string) file_get_contents( "$core/events/routes.php" );
+check( 'redirect query: the 301 uses it, safely, and is not cached when it carries a query', strpos( $rt4, '$dest  = cic_event_redirect_to( $to, $query );' ) !== false && strpos( $rt4, "nocache_headers();\n\t\t\t}\n\t\t\twp_safe_redirect( \$dest, 301 );" ) !== false && substr_count( $rt4, 'wp_redirect(' ) === 0 );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

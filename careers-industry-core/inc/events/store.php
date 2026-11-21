@@ -460,11 +460,15 @@ function cic_events_v3_reslug(): void {
 	}
 	$t = cic_rev_tables()['events'];
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
-	$rows = (array) $wpdb->get_results( "SELECT id, uid, slug, title, start_ts FROM $t ORDER BY start_ts, id", ARRAY_A );
+	$rows   = (array) $wpdb->get_results( "SELECT id, uid, slug, title, start_ts FROM $t ORDER BY start_ts, id", ARRAY_A );
+	$failed = 0;
 	foreach ( cic_events_v3_slugs( $rows, cic_ev_tz() ) as $id => $slug ) {
-		$wpdb->update( $t, [ 'slug' => $slug ], [ 'id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
+		$failed += false === $wpdb->update( $t, [ 'slug' => $slug ], [ 'id' => $id ] ) ? 1 : 0; // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
 	}
 	cic_ev_site_bust(); // the Reviews page lists the new addresses
+	if ( $failed ) { // tried again on the next load; the rows done already are left as they are
+		return;
+	}
 	update_option( 'cic_events_v', 3, true );
 }
 add_action( 'plugins_loaded', 'cic_events_v3_reslug', 7 );

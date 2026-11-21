@@ -257,7 +257,37 @@ function cic_event_needs_redirect( string $have, string $to, string $home_path, 
 	return '' !== $want && false === strpos( $to, '?' );
 }
 
-/* An old address, or a Published Event reached under the wrong base, goes to its own address. */
+/**
+ * PURE. Where a redirect to an Event's own address $to goes, keeping the query the visitor asked with ($query, the raw query
+ * string as received): a Reviewer's ?r=&t= link and a survey's ?survey=&w=&t= link must arrive with their tokens after the
+ * Event's address changed. Each part is kept byte for byte (nothing is decoded or encoded again); the site's own routing
+ * variables are dropped, since $to already names the Event. No query left gives $to itself.
+ */
+function cic_event_redirect_to( string $to, string $query ): string {
+	$internal = [ 'ci_event', 'ci_rev', 'post_type', 'name', 'page_id', 'p', 'preview' ];
+	$keep     = [];
+	foreach ( explode( '&', ltrim( $query, '?' ) ) as $part ) {
+		if ( '' === $part ) {
+			continue;
+		}
+		$key = strtolower( rawurldecode( strtok( $part, '=' ) ) );
+		if ( ! in_array( $key, $internal, true ) ) {
+			$keep[] = $part;
+		}
+	}
+	if ( ! $keep ) {
+		return $to;
+	}
+	$hash = '';
+	if ( false !== ( $at = strpos( $to, '#' ) ) ) { // phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition.Found
+		$hash = substr( $to, $at );
+		$to   = substr( $to, 0, $at );
+	}
+	return $to . ( false === strpos( $to, '?' ) ? '?' : '&' ) . implode( '&', $keep ) . $hash;
+}
+
+/* An old address, or a Published Event reached under the wrong base, goes to its own address, with the visitor's query
+	(a personal link's tokens). A redirect that carries a query is never cached: it may hold a token. */
 add_action(
 	'template_redirect',
 	function () {
@@ -272,7 +302,12 @@ add_action(
 		$to   = cic_event_url( $post );
 		$have = isset( $wp->request ) ? (string) $wp->request : '';
 		if ( cic_event_needs_redirect( $have, $to, (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), ! empty( $GLOBALS['cic_event_route']['redirect'] ) ) ) {
-			wp_safe_redirect( $to, 301 );
+			$query = isset( $_SERVER['QUERY_STRING'] ) ? (string) wp_unslash( $_SERVER['QUERY_STRING'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- kept byte for byte on a same-site address; wp_safe_redirect checks the host
+			$dest  = cic_event_redirect_to( $to, $query );
+			if ( $dest !== $to ) {
+				nocache_headers();
+			}
+			wp_safe_redirect( $dest, 301 );
 			exit;
 		}
 	},
