@@ -353,7 +353,7 @@ cic_email_def(
 	[
 		'group'    => 'Portfolio reviews',
 		'label'    => 'Review Event alert (to staff)',
-		'to'       => 'Industry Relations (Settings › Email › Who gets notified), when an event moves or leaves the calendar, or a Reviewer cancels or withdraws',
+		'to'       => 'Industry Relations (Settings › Email › Who gets notified), when a Reviewer cancels a review or withdraws',
 		'subject'  => 'Portfolio reviews: staff alert, {event_title}',
 		'body'     => "# A Review Event needs a look.\n\n{what}\n\n{event}\n\n[Open it in Portfolio reviews]({admin_link})",
 		'vars'     => [
@@ -366,7 +366,7 @@ cic_email_def(
 		'sample'   => [
 			'event'       => 'Portfolio Review Night · Thu, Dec 3 · 5–7 pm · Art + Design 120',
 			'event_title' => 'Portfolio Review Night',
-			'what'        => 'The calendar now shows this event at 5:30–7:30 pm, not 5–7 pm. Nothing has changed here yet: shift every time to match, or cancel the event.',
+			'what'        => 'Rae Reviewer withdrew from this event. 2 booked reviews were cancelled and the students were emailed a link to book another time.',
 			'admin_link'  => 'https://example.com/wp-admin/admin.php?page=cic-events&tab=reviews',
 		],
 	]

@@ -124,17 +124,24 @@ test.describe('Event lists', () => {
     });
   }
 
-  test('the generic sign-up refuses a Review Event, even from an old page', async ({ browser, baseURL, request, page }) => {
-    const ev = await nightEvent(page, request);
-    const night = { id: ev.id, ts: ev.start };
-    expect(night.id).toBeTruthy();
+  test('the generic sign-up refuses a Review Event: booking on turns an Event\'s sign-up off', async ({ browser, baseURL, request }) => {
+    // a Portfolio Reviews Event with booking on, saved with sign-up ticked too: booking replaces sign-up (spec 39)
+    const d = new Date(Date.now() + 10 * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+    const r = await request.post('/wp-json/ci-e2e/v1/event', { data: { title: 'Booked portfolio reviews ' + Date.now(), date: d, from: '10:00', to: '12:00', type: 'reviews', booking: '1', signup: '1' } });
+    expect(r.ok(), await r.text()).toBeTruthy();
+    const ev = await r.json();
+    expect(ev.error).toBe('');
+    const row = (await (await request.get('/wp-json/ci-e2e/v1/event-rev?id=' + ev.id)).json()).row;
+    expect(row).toMatchObject({ id: ev.key, uid: 'event-' + ev.id, status: 'active' });
+    const start = Number(row.start_ts);
     const u = await asUser(browser, baseURL, 'student');
     try {
       const h = { 'X-WP-Nonce': await nonceOf(u.page) };
       const mine = async () => JSON.stringify((await (await u.page.request.get('/wp-json/ci/v1/me', { headers: h })).json()).signups || {});
       const before = await mine();
-      const res = await u.page.request.post('/wp-json/ci/v1/signups', { headers: h, data: { key: night.id, ts: night.ts } });
-      expect(res.ok(), 'no generic sign-up is made').toBeFalsy();
+      const res = await u.page.request.post('/wp-json/ci/v1/signups', { headers: h, data: { key: ev.key, ts: start } });
+      expect(res.status(), 'no generic sign-up is made').toBe(409);
+      expect((await res.json()).message).toBe('Sign-ups aren’t open for this event.');
       expect(await mine()).toBe(before);
     } finally {
       await u.ctx.close();

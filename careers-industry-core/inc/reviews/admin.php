@@ -59,6 +59,28 @@ function cic_rev_get_ev(): string {
 	return preg_replace( '/[^a-f0-9]/', '', strtolower( sanitize_text_field( wp_unslash( $_GET['ev'] ?? '' ) ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- reading which screen to show
 }
 
+/**
+ * PURE. Why staff can't do $do on this Review Event's screen ('' when they can). An Event's Review Event (uid event-<ID>)
+ * takes its date, time and place from its Event, and is cancelled with it: its screen neither shifts nor cancels it, even
+ * when asked by a forged request. The Expo's keeps its Shift and Cancel.
+ */
+function cic_rev_admin_refusal( string $do, array $row ): string {
+	if ( in_array( $do, [ 'shift', 'cancel_event' ], true ) && cic_event_rev_event_id( (string) ( $row['uid'] ?? '' ) ) > 0 ) {
+		return 'Its date, time and place are the Event\'s. Change or cancel them there.';
+	}
+	return '';
+}
+
+/** The link to an Event's edit screen for its Review Event (`Edit the Event`), or '' for the Expo's or an Event gone. */
+function cic_rev_admin_event_link( array $row, string $class = '' ): string {
+	$event_id = cic_event_rev_event_id( (string) $row['uid'] );
+	$edit     = $event_id > 0 && 'ci_event' === get_post_type( $event_id ) ? get_edit_post_link( $event_id, 'raw' ) : '';
+	if ( ! $edit ) {
+		return '';
+	}
+	return '<a' . ( '' !== $class ? ' class="' . esc_attr( $class ) . '"' : '' ) . ' href="' . esc_url( $edit ) . '">Edit the Event<span class="screen-reader-text"> ' . esc_html( $row['title'] ) . '</span></a>';
+}
+
 /** A time of day in the site's time zone: "5:20 pm". */
 function cic_rev_clock( $ts ): string {
 	return wp_date( 'g:i a', (int) $ts, cic_ev_tz() );
@@ -168,7 +190,7 @@ function cic_rev_checkin( int $sid, bool $in = true ): bool {
 	return (bool) $n;
 }
 
-/* Shifting a moved event, cancelling and keeping one: inc/reviews/lifecycle.php. */
+/* Shifting a moved event and cancelling one: inc/reviews/lifecycle.php. */
 
 /**
  * What a Review Event's Reviewers on Zoom or in the room must change to follow its Event Format (a virtual event is all Zoom,
@@ -402,6 +424,14 @@ function cic_rev_admin_actions() {
 	$ev = preg_replace( '/[^a-f0-9]/', '', strtolower( (string) ( $in['ev'] ?? '' ) ) );
 	$id = absint( $in['id'] ?? 0 );
 	$to = cic_rev_admin_url( $ev );
+
+	$own = $ev ? cic_rev_event( $ev ) : null;
+	$why = $own ? cic_rev_admin_refusal( $do, $own ) : '';
+	if ( '' !== $why ) { // an Event's Review Event: its date, time and place, and cancelling it, are the Event's
+		cic_flash( false, $why );
+		wp_safe_redirect( $to );
+		exit;
+	}
 	switch ( $do ) {
 		case 'settings':
 			$res = cic_rev_do_settings( $ev, $in );
@@ -448,15 +478,6 @@ function cic_rev_admin_actions() {
 				break;
 			}
 			$res = [ true, 'The Review Event was cancelled. ' . ( $n ? $n . ( 1 === $n ? ' review was' : ' reviews were' ) . ' cancelled and everyone' : 'Everyone' ) . ' was emailed.' ];
-			break;
-		case 'keep':
-			$row = cic_rev_event( $ev );
-			if ( ! $row || 'missing' !== $row['status'] ) {
-				$res = [ false, 'This Review Event isn’t flagged.' ];
-				break;
-			}
-			cic_rev_keep( $row );
-			$res = [ true, 'Kept. You won’t be told about it again unless the calendar changes.' ];
 			break;
 		case 'survey':
 			$res = cic_rev_do_survey( (array) ( $in['q'] ?? [] ) );
@@ -506,31 +527,29 @@ function cic_rev_admin_list() {
 	$up   = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE status <> 'cancelled' AND IF( end_ts > start_ts, end_ts, start_ts ) >= %d ORDER BY start_ts", $now ), ARRAY_A );
 	$past = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE status = 'cancelled' OR IF( end_ts > start_ts, end_ts, start_ts ) < %d ORDER BY start_ts DESC LIMIT 20", $now ), ARRAY_A );
 	// phpcs:enable
-	echo '<p class="description" style="max-width:820px">Each Review Event is listed here: the Expo’s portfolio review, made on the Expo’s screen (Events › Illinois Design Expo). Open one to approve Reviewers, add or move sessions, check students in and print the run-of-show. Expertise Areas are in <a href="' . esc_url( cic_admin_url( 'cic-settings', 'review-areas' ) ) . '">Settings › Expertise Areas</a>.</p>';
+	echo '<p><a class="button button-primary" href="' . esc_url( admin_url( 'post-new.php?post_type=ci_event&cic_new=review' ) ) . '">Add a Review Event</a></p>';
+	echo '<p class="description" style="max-width:820px">Each Review Event is listed here: each Portfolio Reviews Event with booking on (Add a Review Event starts one), and the Expo’s portfolio review, made on the Expo’s screen (Events › Illinois Design Expo). An Event’s date, time and place are changed, and it is cancelled, on the Event itself (Edit the Event). Open one to approve Reviewers, add or move sessions, check students in and print the run-of-show. Expertise Areas are in <a href="' . esc_url( cic_admin_url( 'cic-settings', 'review-areas' ) ) . '">Settings › Expertise Areas</a>.</p>';
 	echo '<h2>Upcoming</h2><table class="widefat striped" id="rev-events" style="max-width:1100px"><thead><tr><th>Date</th><th>Event</th><th>Held</th><th>Reviewers</th><th>Sessions</th><th>Alert</th><th></th></tr></thead><tbody>';
 	foreach ( $up as $r ) {
 		$r['settings'] = array_merge( cic_rev_settings_defaults(), (array) json_decode( (string) $r['settings'], true ) );
 		$st            = cic_rev_stats( $r );
-		$alert         = [
-			'moved'   => 'The time moved',
-			'missing' => 'No longer on the calendar',
-		][ $r['status'] ] ?? '';
+		$alert         = 'moved' === $r['status'] ? 'The time moved' : '';
 		echo '<tr><td>' . esc_html( wp_date( 'D, M j', (int) $r['start_ts'], cic_ev_tz() ) ) . '<br><span class="description">' . esc_html( cic_rev_time( $r ) ) . '</span></td>';
 		echo '<td><strong>' . esc_html( $r['title'] ) . '</strong></td><td>' . esc_html( cic_rev_format_label( cic_rev_format( $r ) ) ) . '</td>';
 		echo '<td>' . (int) $st['approved'] . ' approved' . ( $st['pending'] ? ', <strong>' . (int) $st['pending'] . ' waiting</strong>' : '' ) . '</td>';
 		echo '<td>' . (int) $st['booked'] . ' of ' . (int) $st['offered'] . ' Slots booked</td>';
 		echo '<td>' . ( '' !== $alert ? '<span class="cic-src cic-src--default">' . esc_html( $alert ) . '</span>' : '' ) . '</td>';
-		echo '<td><a class="button' . ( '' !== $alert ? ' button-primary' : '' ) . '" href="' . esc_url( cic_rev_admin_url( $r['id'] ) ) . '">Open<span class="screen-reader-text"> ' . esc_html( $r['title'] ) . '</span></a></td></tr>';
+		echo '<td><a class="button' . ( '' !== $alert ? ' button-primary' : '' ) . '" href="' . esc_url( cic_rev_admin_url( $r['id'] ) ) . '">Open<span class="screen-reader-text"> ' . esc_html( $r['title'] ) . '</span></a> ' . cic_rev_admin_event_link( $r, 'button' ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the link is escaped where it is built
 	}
 	if ( ! $up ) {
-		echo '<tr><td colspan="7">No upcoming Review Events. The Expo’s portfolio review shows up here once it is made on the Expo’s screen.</td></tr>';
+		echo '<tr><td colspan="7">No upcoming Review Events. Add a Review Event to start one; the Expo’s portfolio review shows up here once it is made on the Expo’s screen.</td></tr>';
 	}
 	echo '</tbody></table>';
 	if ( $past ) {
 		echo '<h2 style="margin-top:28px">Past and cancelled</h2><table class="widefat striped" id="rev-past" style="max-width:1100px"><thead><tr><th>Date</th><th>Event</th><th>Status</th><th></th></tr></thead><tbody>';
 		foreach ( $past as $r ) {
 			echo '<tr><td>' . esc_html( wp_date( 'D, M j, Y', (int) $r['start_ts'], cic_ev_tz() ) ) . '</td><td><strong>' . esc_html( $r['title'] ) . '</strong></td><td>' . ( 'cancelled' === $r['status'] ? 'Cancelled' : 'Done' ) . '</td>';
-			echo '<td><a class="button" href="' . esc_url( cic_rev_admin_url( $r['id'] ) ) . '">Open<span class="screen-reader-text"> ' . esc_html( $r['title'] ) . '</span></a></td></tr>';
+			echo '<td><a class="button" href="' . esc_url( cic_rev_admin_url( $r['id'] ) ) . '">Open<span class="screen-reader-text"> ' . esc_html( $r['title'] ) . '</span></a> ' . cic_rev_admin_event_link( $r, 'button' ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the link is escaped where it is built
 		}
 		echo '</tbody></table>';
 	}
@@ -542,6 +561,10 @@ function cic_rev_admin_event( array $row ) {
 	$format = cic_rev_format( $row );
 	echo '<p><a href="' . esc_url( cic_rev_admin_url() ) . '">← All Review Events</a></p>';
 	echo '<h2>' . esc_html( $row['title'] ) . '</h2><p>' . esc_html( wp_date( 'l, F j, Y', (int) $row['start_ts'], cic_ev_tz() ) . ' · ' . cic_rev_time( $row ) ) . ' · ' . esc_html( cic_rev_format_label( $format ) ) . ( '' !== trim( (string) $row['loc'] ) ? ' · ' . esc_html( $row['loc'] ) : '' ) . '</p>';
+	$event = cic_rev_admin_event_link( $row );
+	if ( cic_event_rev_event_id( (string) $row['uid'] ) > 0 ) { // an Event's: its date, time and place, and cancelling it, are the Event's
+		echo '<p id="rev-owner">' . esc_html( cic_rev_admin_refusal( 'shift', $row ) ) . ( '' !== $event ? ' ' . $event : '' ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the link is escaped where it is built
+	}
 	if ( cic_rev_is_cancelled( $row ) ) {
 		echo '<div class="notice notice-warning inline"><p>This Review Event was cancelled. Its sessions were cancelled and everyone was emailed.</p></div>';
 		return;
@@ -562,7 +585,7 @@ function cic_rev_admin_event( array $row ) {
 	cic_rev_admin_reviewers( $row );
 	cic_rev_admin_grid( $row );
 	cic_rev_admin_survey( $row );
-	if ( cic_rev_takes_changes( $row ) ) {
+	if ( cic_rev_takes_changes( $row ) && '' === cic_rev_admin_refusal( 'cancel_event', $row ) ) {
 		echo '<h3 style="margin-top:28px">Cancel this event</h3><p class="description" style="max-width:720px">Use this if the event isn’t happening. Every booked review is cancelled, and the students and Reviewers are emailed.</p>';
 		cic_rev_form( 'cancel_event', $id, [], 'Cancel this Review Event? Every booked review is cancelled and everyone is emailed. This can’t be undone.' );
 		echo '<button class="button">Cancel this Review Event</button></form>';
@@ -601,36 +624,40 @@ function cic_rev_admin_survey( array $row ) {
 	echo '</tbody></table></div>';
 }
 
-/** The alert box for a Review Event the calendar moved, or that left the calendar. */
+/**
+ * The alert box for a Review Event marked moved. The Expo's: staff Shift it (or cancel it) here. An Event's is moved by
+ * saving its Event (cic_event_rev_follow()): one left marked moved (a save that stopped part way) catches up when the
+ * Event is saved again, so the box says to do that.
+ */
 function cic_rev_admin_alert( array $row ) {
 	$id = $row['id'];
-	if ( 'moved' === $row['status'] ) {
-		$by  = (int) $row['new_start'] - (int) $row['start_ts'];
-		$why = cic_rev_shift_blocked( $row );
-		$was = wp_date( 'D, M j', (int) $row['start_ts'], cic_ev_tz() ) . ' · ' . cic_rev_time( $row );
-		$now = wp_date( 'D, M j', (int) $row['new_start'], cic_ev_tz() ) . ' · ' . cic_rev_time(
-			[
-				'start_ts' => $row['new_start'],
-				'end_ts'   => $row['new_end'],
-			]
-		);
-		$who = cic_rev_is_expo_uid( (string) $row['uid'] ) ? 'The Expo moved' : 'The calendar moved this event'; // the Expo's own (inc/expo/review.php)
-		echo '<div class="notice notice-warning inline" id="rev-alert"><p><strong>' . esc_html( $who ) . ' ' . esc_html( cic_rev_delta_text( $by ) ) . '.</strong> It now shows ' . esc_html( $now ) . ', not ' . esc_html( $was ) . '. Nothing here has changed yet. Shift every time to match, or cancel the event.</p><p>';
-		if ( '' === $why ) {
-			cic_rev_form( 'shift', $id, [], '', 'cic-inline' );
-			echo '<button class="button button-primary">Shift every time ' . esc_html( cic_rev_delta_text( $by ) ) . '</button></form> ';
-		} else {
-			echo esc_html( $why ) . ' ';
-		}
-		cic_rev_form( 'cancel_event', $id, [], 'Cancel this Review Event? Every booked review is cancelled and everyone is emailed. This can’t be undone.', 'cic-inline' );
-		echo '<button class="button">Cancel this Review Event</button></form></p></div>';
-	} elseif ( 'missing' === $row['status'] ) {
-		echo '<div class="notice notice-warning inline" id="rev-alert"><p><strong>This event is no longer on the calendar.</strong> Nothing has been cancelled. Cancel it, or keep it: it stays here and you won’t be told again unless the calendar changes.</p><p>';
-		cic_rev_form( 'cancel_event', $id, [], 'Cancel this Review Event? Every booked review is cancelled and everyone is emailed. This can’t be undone.', 'cic-inline' );
-		echo '<button class="button">Cancel this Review Event</button></form> ';
-		cic_rev_form( 'keep', $id, [], '', 'cic-inline' );
-		echo '<button class="button button-primary">Keep it</button></form></p></div>';
+	if ( 'moved' !== $row['status'] ) {
+		return;
 	}
+	if ( cic_event_rev_event_id( (string) $row['uid'] ) > 0 ) {
+		$event = cic_rev_admin_event_link( $row );
+		echo '<div class="notice notice-warning inline" id="rev-alert"><p><strong>This Review Event has not caught up with its Event’s new time yet.</strong> Open the Event and save it: the time, the Slots and the booked reviews then move together.' . ( '' !== $event ? ' ' . $event : '' ) . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the link is escaped where it is built
+		return;
+	}
+	$by  = (int) $row['new_start'] - (int) $row['start_ts'];
+	$why = cic_rev_shift_blocked( $row );
+	$was = wp_date( 'D, M j', (int) $row['start_ts'], cic_ev_tz() ) . ' · ' . cic_rev_time( $row );
+	$now = wp_date( 'D, M j', (int) $row['new_start'], cic_ev_tz() ) . ' · ' . cic_rev_time(
+		[
+			'start_ts' => $row['new_start'],
+			'end_ts'   => $row['new_end'],
+		]
+	);
+	$who = cic_rev_is_expo_uid( (string) $row['uid'] ) ? 'The Expo moved' : 'This Review Event moved'; // the Expo's own (inc/expo/review.php)
+	echo '<div class="notice notice-warning inline" id="rev-alert"><p><strong>' . esc_html( $who ) . ' ' . esc_html( cic_rev_delta_text( $by ) ) . '.</strong> It now shows ' . esc_html( $now ) . ', not ' . esc_html( $was ) . '. Nothing here has changed yet. Shift every time to match, or cancel the event.</p><p>';
+	if ( '' === $why ) {
+		cic_rev_form( 'shift', $id, [], '', 'cic-inline' );
+		echo '<button class="button button-primary">Shift every time ' . esc_html( cic_rev_delta_text( $by ) ) . '</button></form> ';
+	} else {
+		echo esc_html( $why ) . ' ';
+	}
+	cic_rev_form( 'cancel_event', $id, [], 'Cancel this Review Event? Every booked review is cancelled and everyone is emailed. This can’t be undone.', 'cic-inline' );
+	echo '<button class="button">Cancel this Review Event</button></form></p></div>';
 }
 
 /** The settings form: every key of cic_rev_settings_defaults(), and the Event Zoom Link. */
@@ -1052,7 +1079,7 @@ function cic_rev_dash(): array {
 	$need   = 0;
 	$people = 0;
 	foreach ( $events as $e ) {
-		$flag    = in_array( $e['status'], [ 'moved', 'missing' ], true );
+		$flag    = 'moved' === $e['status'];
 		$wait    = in_array( $e['id'], $waiting, true );
 		$alerts += $flag ? 1 : 0;
 		$people += $wait ? 1 : 0;

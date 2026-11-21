@@ -11,8 +11,27 @@ add_action(
 	}
 );
 
+/**
+ * PURE. The Details box of a new Event opened with a preset (?cic_new=): 'review', from Add a Review Event on the staff
+ * Review Events list, is a Portfolio Reviews Event with booking on (and so no ordinary sign-up). Only a new Event
+ * ($post_status auto-draft) takes it, and only as what the form shows: nothing is saved until staff save.
+ */
+function cic_event_preset( array $facts, string $preset, string $post_status ): array {
+	if ( 'review' !== $preset || 'auto-draft' !== $post_status ) {
+		return $facts;
+	}
+	return array_merge(
+		$facts,
+		[
+			'type'    => 'reviews',
+			'booking' => true,
+			'signup'  => false,
+		]
+	);
+}
+
 function cic_event_details_box( $post ) {
-	$f     = cic_event_facts( (int) $post->ID );
+	$f     = cic_event_preset( cic_event_facts( (int) $post->ID ), sanitize_key( wp_unslash( $_GET['cic_new'] ?? '' ) ), (string) $post->post_status ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only fills the form of a new Event
 	$tz    = cic_ev_tz();
 	$state = cic_event_state( (string) $post->post_status, $f['end'], time(), $f['cancelled'] > 0 );
 	$v     = cic_event_form_values( $f, $tz );
@@ -344,6 +363,11 @@ function cic_event_signup_cell( array $counts, int $cap, bool $on ): string {
 	return $confirmed . ( $cap > 0 ? ' / ' . $cap : '' ) . ( $waiting > 0 ? ', +' . $waiting . ' waiting' : '' );
 }
 
+/** PURE. What the Sign-ups cell says for an Event with booking: its Reviewers and booked Review Sessions. */
+function cic_event_booking_cell( int $reviewers, int $booked ): string {
+	return 'Booking: ' . $reviewers . ' ' . ( 1 === $reviewers ? 'Reviewer' : 'Reviewers' ) . ', ' . $booked . ' booked';
+}
+
 /*
  * The editor's "back" (W) button and WordPress's own redirects after a trash or restore go to the post type's list; send
  * them to All events. The Trash list is let through, so a trashed Event can be restored. The block editor's Move to trash
@@ -459,7 +483,11 @@ function cic_events_admin_page() {
 		$when  = $f['start'] > 0 ? cic_event_when( $f['start'], max( $f['end'], $f['start'] ), $f['allday'], $now, $tz )['text'] : 'No date yet';
 		$edit  = get_edit_post_link( $p->ID, 'raw' );
 		$sign  = '—';
-		if ( $f['signup'] && $f['start'] > 0 ) {
+		$row   = $f['booking'] ? cic_event_rev( (int) $p->ID ) : null; // B1: a Draft has none yet
+		if ( $row ) {
+			$st   = cic_rev_stats( $row );
+			$sign = '<a href="' . esc_url( cic_rev_admin_url( $row['id'] ) ) . '">' . esc_html( cic_event_booking_cell( $st['approved'], $st['booked'] ) ) . '</a>';
+		} elseif ( $f['signup'] && $f['start'] > 0 ) {
 			$sign = cic_event_signup_cell( cic_signup_counts( cic_event_key( (int) $p->ID ), $f['start'] ), $f['cap'], true );
 			$sign = '<a href="' . esc_url(
 				cic_admin_url(

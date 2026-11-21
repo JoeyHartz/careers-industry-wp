@@ -2,8 +2,9 @@
 /**
  * Portfolio reviews: Review Events, their pages under the Portfolio Reviews page, and the Reviews page's dates.
  *
- * Review Events are no longer read from the Webtools calendar; the Expo's (uid expo-<id>) is made on the site
- * (inc/expo/review.php). A Review Event's ID is a UID plus its local date (ADR 0001).
+ * Each Review Event is made on the site: a Portfolio Reviews Event's with booking on (uid event-<ID>, inc/events/booking.php)
+ * or the Expo's (uid expo-<id>, inc/expo/review.php). A Review Event's ID is a UID plus its local date (ADR 0001); an
+ * Event's keeps its Event's key for life.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -22,85 +23,7 @@ function cic_rev_next_id( array $row, int $start, DateTimeZone $tz ): string {
 	return cic_event_rev_event_id( (string) $row['uid'] ) > 0 ? (string) $row['id'] : cic_rev_id( $row['uid'], $start, $tz );
 }
 
-/**
- * Every Review Event occurrence in [$from, $to), from the raw feed list. A recurring event is expanded, and an instance
- * the calendar moved (RECURRENCE-ID) replaces the one it was generated for. A missing end stays 0.
- *
- * @return array[] id, uid, start, end, allday, title, loc, desc, url, series ('' unless the event repeats)
- */
-function cic_rev_occurrences( array $events, callable $is_review, $from, $to, DateTimeZone $tz ) {
-	$events     = array_values( array_filter( $events, $is_review ) );
-	$uid_of     = fn( $e ) => (string) ( $e['uid'] ?? '' ) !== '' ? (string) $e['uid'] : 'k-' . md5( strtolower( trim( ( $e['title'] ?? '' ) . '|' . ( $e['location'] ?? '' ) ) ) );
-	$overridden = [];
-	foreach ( $events as $e ) {
-		if ( ! empty( $e['rid'] ) ) {
-			$overridden[ strtolower( trim( $uid_of( $e ) ) ) ][ (int) $e['rid'] ] = true;
-		}
-	}
-	$out  = [];
-	$push = function ( $e, $s, $end, $series ) use ( &$out, $uid_of, $tz ) {
-		$uid = $uid_of( $e );
-		$id  = cic_rev_id( $uid, $s, $tz );
-		if ( isset( $out[ $id ] ) ) {
-			return;
-		}
-		$out[ $id ] = [
-			'id'     => $id,
-			'uid'    => $uid,
-			'start'  => $s,
-			'end'    => $end,
-			'allday' => ! empty( $e['allday'] ),
-			'title'  => (string) ( $e['title'] ?? '' ),
-			'loc'    => (string) ( $e['location'] ?? '' ),
-			'desc'   => (string) ( $e['desc'] ?? '' ),
-			'url'    => (string) ( $e['url'] ?? '' ),
-			'series' => $series ? strtolower( trim( $uid ) ) : '',
-		];
-	};
-	foreach ( $events as $e ) {
-		$start = (int) $e['start'];
-		$end   = (int) ( $e['end'] ?? 0 );
-		$dur   = $end > $start ? $end - $start : 0;
-		$rule  = [];
-		foreach ( explode( ';', (string) ( $e['rrule'] ?? '' ) ) as $kv ) {
-			$x = explode( '=', $kv, 2 );
-			if ( count( $x ) === 2 ) {
-				$rule[ strtoupper( $x[0] ) ] = $x[1];
-			}
-		}
-		if ( empty( $e['rid'] ) && $rule ) {
-			$ics = [
-				'rrule' => $rule,
-				'start' => ( new DateTimeImmutable( '@' . $start ) )->setTimezone( $tz ),
-			];
-			$key = strtolower( trim( $uid_of( $e ) ) );
-			foreach ( cic_ics_rrule_starts( $ics, $from - $dur, $to ) as $s ) {
-				$skipped = in_array( $s, (array) ( $e['exdates'] ?? [] ), true ) || in_array( wp_date( 'Y-m-d', $s, $tz ), (array) ( $e['exdays'] ?? [] ), true ); // EXDATE: the calendar dropped this date
-				if ( ! $skipped && ! isset( $overridden[ $key ][ $s ] ) ) {
-					$push( $e, $s, $dur ? $s + $dur : 0, true );
-				}
-			}
-			continue;
-		}
-		if ( $start < $to && max( $end, $start + 1 ) > $from ) {
-			$push( $e, $start, $end, ! empty( $e['rid'] ) );
-		}
-	}
-	$out = array_values( $out );
-	usort( $out, fn( $a, $b ) => $a['start'] <=> $b['start'] );
-	return $out;
-}
-
-/**
- * PURE. The stored Review Events the calendar sync compares with the feed: all but the Expo's (uid expo-<id>, ADR 0001's
- * 2026-11-18 amendment). That one is made on the site, not in Webtools, so it is never missing from the feed and its moves
- * come from the Expo (inc/expo/review.php).
- */
-function cic_rev_sync_rows( array $rows ): array {
-	return array_values( array_filter( $rows, fn( $r ) => ! cic_rev_is_expo_uid( (string) $r['uid'] ) ) );
-}
-
-/** PURE. Whether a Review Event's uid is one the site made for an Expo (expo-<Expo id>), not a Webtools one. */
+/** PURE. Whether a Review Event's uid is one the site made for an Expo (expo-<Expo id>). */
 function cic_rev_is_expo_uid( string $uid ): bool {
 	return 1 === preg_match( '/^expo-\d+$/', strtolower( trim( $uid ) ) );
 }

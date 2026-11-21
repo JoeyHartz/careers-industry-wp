@@ -628,3 +628,147 @@ test.describe('The Event\'s page and the lists', () => {
     expect(await ourPhpErrors(request)).toEqual([]);
   });
 });
+
+const ADMIN = '/wp-admin/admin.php?page=cic-events&tab=reviews';
+const OWNS = "Its date, time and place are the Event's. Change or cancel them there.";
+/** The same sentence as a flash notice in a page's HTML (esc_html writes the apostrophe as &#039;). */
+const OWNS_FLASH = /class="notice notice-error is-dismissible"><p>Its date, time and place are the Event(&#039;|')s\. Change or cancel them there\.<\/p>/;
+const editLink = (id) => new RegExp('post\\.php\\?post=' + id + '&action=edit$');
+/** The block editor's Details box, shown (newer editors fold the boxes into a pane below the content). */
+async function detailsBox(page) {
+  await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/editor') && wp.data.select('core/editor').getCurrentPostId());
+  await page.evaluate(() => { const p = wp.data.dispatch('core/preferences'); p && p.set('core/edit-post', 'welcomeGuide', false); });
+  const date = page.locator('#cic-ev-date');
+  if (!(await date.isVisible())) {
+    const toggle = page.getByRole('button', { name: /Meta Boxes/ }).first();
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+  }
+  await expect(date).toBeVisible();
+}
+
+test.describe('Staff screens', () => {
+  test.beforeEach(async ({ request }) => { await request.delete(E2E + 'limits'); });
+
+  test('the staff Review Events list links an Event\'s row to Edit the Event', async ({ page, request }) => {
+    const t = 'Listed reviews ' + uniq();
+    const e = await event(request, reviews(t, { booking: '1' }));
+    const { row } = await rev(request, e.id);
+    await login(page, 'admin');
+    await page.goto(ADMIN);
+    const tr = page.locator('#rev-events tbody tr', { hasText: t });
+    await expect(tr.locator('a', { hasText: 'Edit the Event' })).toHaveAttribute('href', editLink(e.id));
+    await expect(tr.locator('a', { hasText: 'Open' })).toHaveAttribute('href', new RegExp('ev=' + row.id));
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('Add a Review Event opens a new Event with the type and booking set; an existing Event ignores it', async ({ page, request }) => {
+    await login(page, 'admin');
+    await page.goto(ADMIN);
+    await page.getByRole('link', { name: 'Add a Review Event' }).click();
+    await expect(page).toHaveURL(/\/wp-admin\/post-new\.php\?post_type=ci_event&cic_new=review$/);
+    await detailsBox(page);
+    await expect(page.locator('#cic-ev-type')).toHaveValue('reviews');
+    await expect(page.locator('input[name="cic_ev[booking]"]')).toBeChecked();
+    await expect(page.locator('input[name="cic_ev[signup]"]')).not.toBeChecked();
+    await expect(page.locator('#cic_event_details')).toContainText('Publish the Event to set up its Reviewers and Slots.');
+    const id = await page.evaluate(() => wp.data.select('core/editor').getCurrentPostId());
+    expect((await rev(request, id)).row, 'nothing is made before staff save').toBeNull();
+    // staff fill it in and publish: it is a Portfolio Reviews Event with booking, and has its Review Event
+    const t = 'Added reviews ' + uniq();
+    await page.evaluate((x) => wp.data.dispatch('core/editor').editPost({ title: x }), t);
+    await page.fill('#cic-ev-date', day(12));
+    await page.fill('#cic-ev-from', '10:00');
+    await page.fill('#cic-ev-to', '12:00');
+    await page.locator('.editor-header, .edit-post-header').getByRole('button', { name: 'Publish', exact: true }).click();
+    await page.locator('.editor-post-publish-panel').getByRole('button', { name: 'Publish', exact: true }).click();
+    await page.waitForFunction(() => !wp.data.select('core/editor').isSavingPost() && !wp.data.select('core/edit-post').isSavingMetaBoxes());
+    await expect.poll(async () => (await rev(request, id)).row).toMatchObject({ uid: 'event-' + id, status: 'active', title: t });
+
+    // on an Event that exists, the preset is ignored
+    const w = await event(request, reviews('Workshop ' + uniq(), { type: 'workshops' }));
+    await page.goto('/wp-admin/post.php?post=' + w.id + '&action=edit&cic_new=review');
+    await detailsBox(page);
+    await expect(page.locator('#cic-ev-type')).toHaveValue('workshops');
+    await expect(page.locator('input[name="cic_ev[booking]"]')).not.toBeChecked();
+    await expect(page.locator('input[name="cic_ev[signup]"]')).toBeChecked();
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('an Event\'s Review Event screen has no time, place or cancel controls, and a forged request for them is refused', async ({ page, request }) => {
+    const t = 'Owned reviews ' + uniq();
+    const e = await event(request, reviews(t, { booking: '1' }));
+    const seed = await (await request.post(E2E + 'event-rev-seed', { data: { id: e.id, login: 'student' } })).json();
+    const { row } = await rev(request, e.id);
+    await login(page, 'admin');
+    const screen = ADMIN + '&ev=' + row.id;
+    await page.goto(screen);
+    await expect(page.locator('#rev-owner')).toContainText(OWNS);
+    await expect(page.locator('#rev-owner a', { hasText: 'Edit the Event' })).toHaveAttribute('href', editLink(e.id));
+    await expect(page.locator('input[name=cic_rev_do][value=cancel_event], input[name=cic_rev_do][value=shift]')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Cancel this Review Event|Shift every time/ })).toHaveCount(0);
+    await expect(page.locator('#rev-settings')).toBeVisible(); // its booking settings stay here (B1)
+    await flushQueue(request);
+    await clearMail(request);
+
+    // a request the screen does not offer, with a valid nonce, is refused: cancel, and Shift of a row marked moved
+    const h = { 'X-WP-Nonce': (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+    const forge = async (what) => {
+      const nonce = (await (await page.request.get(E2E + 'nonce?action=cic_rev_' + what, { headers: h })).json()).nonce;
+      const res = await page.request.post(screen, { form: { _wpnonce: nonce, cic_rev_do: what, ev: row.id } });
+      expect(res.ok()).toBeTruthy();
+      expect(await res.text()).toMatch(OWNS_FLASH);
+    };
+    await forge('cancel_event');
+    let now = await rev(request, e.id);
+    expect(now.row.status).toBe('active');
+    expect(now.sessions.find((x) => x.id === seed.sid).status).toBe('booked');
+    const stuck = await (await request.post(E2E + 'event-rev-stuck', { data: { id: e.id } })).json();
+    expect(stuck.status).toBe('moved');
+    await forge('shift');
+    now = await rev(request, e.id);
+    expect(now.row).toMatchObject({ status: 'moved', start_ts: String(stuck.start_ts) });
+    await flushQueue(request);
+    expect(await about(request, t)).toEqual([]);
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('All events shows an Event with booking as "Booking: …", linking to its Review Event screen', async ({ page, request }) => {
+    const t = 'Counted reviews ' + uniq();
+    const e = await event(request, reviews(t, { booking: '1', date: day(2) }));
+    const { row } = await rev(request, e.id);
+    await login(page, 'admin');
+    await page.goto('/wp-admin/admin.php?page=cic-events&tab=events&type=reviews');
+    const tr = page.locator('table.widefat tbody tr', { hasText: t });
+    await expect(tr.locator('a', { hasText: 'Booking: 0 Reviewers, 0 booked' })).toHaveAttribute('href', new RegExp('tab=reviews&ev=' + row.id + '$'));
+    await request.post(E2E + 'event-rev-seed', { data: { id: e.id, login: 'student' } });
+    await page.reload();
+    await expect(tr.locator('a', { hasText: 'Booking: 1 Reviewer, 1 booked' })).toHaveAttribute('href', new RegExp('tab=reviews&ev=' + row.id + '$'));
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('a Review Event left marked moved says to save its Event, and saving the Event moves it', async ({ page, request }) => {
+    const t = 'Stuck reviews ' + uniq();
+    const e = await event(request, reviews(t, { booking: '1' }));
+    const seed = await (await request.post(E2E + 'event-rev-seed', { data: { id: e.id, login: 'student' } })).json();
+    const before = await rev(request, e.id);
+    // a save that marked the row moved and stopped before moving it: the row, its Slots and its session are a day behind
+    const stuck = await (await request.post(E2E + 'event-rev-stuck', { data: { id: e.id } })).json();
+    expect(stuck).toMatchObject({ status: 'moved', new_start: before.row.start_ts });
+    await login(page, 'admin');
+    await page.goto(ADMIN + '&ev=' + before.row.id);
+    await expect(page.locator('#rev-alert')).toContainText('Open the Event and save it');
+    await expect(page.locator('#rev-alert a', { hasText: 'Edit the Event' })).toHaveAttribute('href', editLink(e.id));
+    await expect(page.locator('#rev-alert button')).toHaveCount(0);
+
+    // staff save the Event as it is: the row catches up, keeping its ID, with the Slots and the booking at the Event's time
+    await event(request, { id: e.id });
+    const after = await rev(request, e.id);
+    expect(after.row).toMatchObject({ id: before.row.id, status: 'active', start_ts: before.row.start_ts, end_ts: before.row.end_ts, new_start: '0', new_end: '0' });
+    expect(after.sessions.find((x) => x.id === seed.sid)).toMatchObject({ slot_ts: seed.slots[1], status: 'booked' });
+    expect(after.reviewers.find((r) => r.id === seed.rid).slots).toEqual(seed.slots);
+    await page.reload();
+    await expect(page.locator('#rev-alert')).toHaveCount(0);
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+});

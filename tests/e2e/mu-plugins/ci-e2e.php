@@ -838,6 +838,57 @@ add_action(
 				},
 			]
 		);
+		// Leave an Event's Review Event as a save that stopped between marking and moving it would: POST { id (the Event) }
+		// puts the row, its Reviewers' Slots and its sessions a day earlier than the Event, and marks it moved to the Event's
+		// time (status moved, new_start, new_end), as cic_event_rev_follow() does just before it asks for event_moved.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/event-rev-stuck',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$body = (array) $r->get_json_params() + (array) $r->get_body_params();
+					$row  = cic_event_rev( (int) ( $body['id'] ?? 0 ) );
+					if ( ! $row ) {
+						return new WP_Error( 'ci_e2e', 'No such Review Event.', [ 'status' => 404 ] );
+					}
+					$t = cic_rev_tables();
+					// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables
+					$wpdb->update(
+						$t['events'],
+						[
+							'start_ts'  => (int) $row['start_ts'] - DAY_IN_SECONDS,
+							'end_ts'    => (int) $row['end_ts'] - DAY_IN_SECONDS,
+							'status'    => 'moved',
+							'new_start' => (int) $row['start_ts'],
+							'new_end'   => (int) $row['end_ts'],
+						],
+						[ 'id' => $row['id'] ]
+					);
+					foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, slots FROM {$t['reviewers']} WHERE event_id = %s", $row['id'] ), ARRAY_A ) as $x ) {
+						$slots = array_map( fn( $s ) => (int) $s - DAY_IN_SECONDS, (array) json_decode( (string) $x['slots'], true ) );
+						$wpdb->update( $t['reviewers'], [ 'slots' => wp_json_encode( $slots ) ], [ 'id' => (int) $x['id'] ] );
+					}
+					$wpdb->query( $wpdb->prepare( "UPDATE {$t['sessions']} SET slot_ts = slot_ts - %d WHERE event_id = %s", DAY_IN_SECONDS, $row['id'] ) );
+					// phpcs:enable
+					cic_ev_site_bust();
+					return new WP_REST_Response( cic_event_rev( (int) $body['id'] ) );
+				},
+			]
+		);
+		// A nonce for ?action=, for the person whose REST nonce (X-WP-Nonce) the request carries: for a test that forges a
+		// staff form the screen does not show, with a nonce that is otherwise valid.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/nonce',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => fn( WP_REST_Request $r ) => new WP_REST_Response( [ 'nonce' => wp_create_nonce( sanitize_key( (string) $r['action'] ) ) ] ),
+			]
+		);
 		// Publish a scheduled Event now, as WP-Cron does when its time comes.
 		register_rest_route(
 			'ci-e2e/v1',

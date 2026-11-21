@@ -2,7 +2,7 @@
 /**
  * Illinois Design Expo: the Expo's own portfolio Review Event (ADR 0001, amended 2026-11-18). Staff create it from the
  * Expo screen; it has the site-made uid expo-<Expo id>, so it is always found by uid, never by its id (which changes when
- * the Expo's date does). The calendar sync leaves it alone (cic_rev_sync_rows). Moving the Expo is its "event moved"
+ * the Expo's date does). Moving the Expo is its "event moved"
  * change and cancelling the Expo its "event cancelled" change, both applied as Session Changes (ADR 0003): this file
  * decides and asks; cic_rev_change writes the sessions.
  */
@@ -194,7 +194,7 @@ function cic_expo_review_follow_entry( array $entry ): string {
 
 /**
  * Bring the Expo's Review Event to $start–$end and the Expo's words: write what event_moved asks for (the new times,
- * waiting to be applied, as cic_rev_calendar_apply writes them), then ask for the Session Change.
+ * waiting to be applied: status moved, new_start, new_end), then ask for the Session Change.
  *
  * @param array  $row   The Review Event.
  * @param array  $expo  The Expo, for its words.

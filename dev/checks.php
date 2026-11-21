@@ -158,24 +158,13 @@ check( 'uninstall wipe: every role', $rm[1] && ! array_diff( $rm[1], $list( 'CIC
 check( 'uninstall wipe: removes a files folder only with this site\'s mark, never a link', strpos( $wipe, "is_file( \$d . '/.cic-private' )" ) !== false && strpos( $wipe, '! is_link( $d )' ) !== false && strpos( (string) file_get_contents( "$core/accounts/files.php" ), "'/.cic-private'" ) !== false );
 check( 'uninstall wipe: option patterns are the plugin\'s own prefixes', strpos( $wipe, "'\\_transient\\_%cic" ) === false && strpos( $wipe, "'cic\\_%'" ) !== false );
 
-/* Portfolio reviews: identity, occurrences, addresses */
-foreach ( [ 'cic_rev_id', 'cic_rev_occurrences', 'cic_rev_slug' ] as $fn ) lift( "$core/reviews/events.php", $fn );
+/* Portfolio reviews: identity, addresses */
+foreach ( [ 'cic_rev_id', 'cic_rev_slug' ] as $fn ) lift( "$core/reviews/events.php", $fn );
 foreach ( [ 'cic_ics_tzmap', 'cic_ics_tz', 'cic_ics_dt', 'cic_ics_wd', 'cic_ics_rrule_starts' ] as $fn ) lift( "$core/ics.php", $fn );
 $tz = new DateTimeZone( 'America/Chicago' );
 $t0 = ( new DateTimeImmutable( '2030-03-12 17:00', $tz ) )->getTimestamp();
 check( 'rev id: same uid, same day, different time → same id', cic_rev_id( 'A@x', $t0, $tz ) === cic_rev_id( ' a@X ', $t0 + 7200, $tz ) );
 check( 'rev id: same uid, next day → different id', cic_rev_id( 'a@x', $t0, $tz ) !== cic_rev_id( 'a@x', $t0 + 86400, $tz ) );
-$evs = [
-	[ 'uid' => 'r1@x', 'title' => 'Review Night', 'location' => 'Room 120', 'desc' => '', 'url' => '', 'start' => $t0, 'end' => $t0 + 7200, 'allday' => false, 'cats' => 'Meeting', 'rrule' => 'FREQ=WEEKLY;COUNT=3', 'rid' => 0 ],
-	[ 'uid' => 'w1@x', 'title' => 'Workshop', 'location' => '', 'desc' => '', 'url' => '', 'start' => $t0, 'end' => $t0 + 3600, 'allday' => false, 'cats' => 'Conference/Workshop', 'rrule' => '', 'rid' => 0 ],
-];
-$occ = cic_rev_occurrences( $evs, fn( $e ) => $e['cats'] === 'Meeting', $t0 - 3600, $t0 + 60 * 86400, $tz );
-check( 'occurrences: weekly COUNT=3 gives 3, workshop excluded', count( $occ ) === 3 );
-check( 'occurrences: each date has its own id', count( array_unique( array_column( $occ, 'id' ) ) ) === 3 );
-check( 'occurrences: series shared', count( array_unique( array_column( $occ, 'series' ) ) ) === 1 && $occ[0]['series'] !== '' );
-check( 'occurrences: a moved instance replaces the generated one', count( cic_rev_occurrences( array_merge( $evs, [ [ 'uid' => 'r1@x', 'title' => 'Review Night', 'location' => 'Room 120', 'desc' => '', 'url' => '', 'start' => $t0 + 7 * 86400 + 3600, 'end' => $t0 + 7 * 86400 + 7200, 'allday' => false, 'cats' => 'Meeting', 'rrule' => '', 'rid' => $t0 + 7 * 86400 ] ] ), fn( $e ) => $e['cats'] === 'Meeting', $t0 - 3600, $t0 + 60 * 86400, $tz ) ) === 3 );
-check( 'occurrences: allday is carried', $occ[0]['allday'] === false && cic_rev_occurrences( [ array_merge( $evs[1], [ 'allday' => true ] ) ], fn( $e ) => true, $t0 - 3600, $t0 + 86400, $tz )[0]['allday'] === true );
-check( 'occurrences: single event has no series', cic_rev_occurrences( [ $evs[1] ], fn( $e ) => true, $t0 - 3600, $t0 + 86400, $tz )[0]['series'] === '' );
 lift( "$core/events.php", 'cic_ev_tz' );
 check( 'slug: title + date (spec 12)', cic_rev_slug( 'Portfolio Review Night!', $t0, $tz, [] ) === 'portfolio-review-night-' . wp_date( 'Y-m-d', $t0, $tz ) );
 check( 'slug: taken gets -2', cic_rev_slug( 'Portfolio Review Night', $t0, $tz, [ 'portfolio-review-night-' . wp_date( 'Y-m-d', $t0, $tz ) ] ) === 'portfolio-review-night-' . wp_date( 'Y-m-d', $t0, $tz ) . '-2' );
@@ -384,7 +373,7 @@ foreach ( [ 'cic_event_rev_live_for', 'cic_event_rev_live' ] as $fn ) { // B7: t
 	try { lift( "$core/events/booking.php", $fn ); } catch ( Throwable $e ) { check( "$fn exists", false ); }
 }
 try { lift( "$core/reviews/events.php", 'cic_rev_next_id' ); } catch ( Throwable $e ) { check( 'cic_rev_next_id exists', false ); }
-foreach ( [ 'cic_rev_calendar_decide', 'cic_rev_takes_changes', 'cic_rev_is_bookable', 'cic_rev_is_listed', 'cic_rev_is_cancelled', 'cic_rev_timing', 'cic_rev_session_end', 'cic_rev_same_day' ] as $fn ) lift( "$core/reviews/lifecycle.php", $fn );
+foreach ( [ 'cic_rev_takes_changes', 'cic_rev_is_bookable', 'cic_rev_is_listed', 'cic_rev_is_cancelled', 'cic_rev_timing', 'cic_rev_session_end', 'cic_rev_same_day' ] as $fn ) lift( "$core/reviews/lifecycle.php", $fn );
 lift( "$core/reviews/sessions.php", 'cic_rev_slot_label' );
 lift( "$core/reviews/reviewers.php", 'cic_rev_offered' );
 $T  = $t0;
@@ -532,26 +521,11 @@ check( 'change: a Reviewer\'s room changes: their sessions get an updated invite
 $p = cic_rev_change_plan( 'reviewer_room_changed', [ 'reviewer' => 3, 'set' => [ 'public' => 1 ] ], $z, $before );
 check( 'change: a change that isn\'t where tells no one', ! $p['error'] && $p['reviewers'][3]['public'] === 1 && ! $p['mail'] && ! $p['sessions'] );
 
-/* The Review Event lifecycle: what each calendar change means, and what a Review Event's status allows */
+/* The Review Event lifecycle: what a Review Event's status allows */
 $row = [ 'id' => 'e1', 'status' => 'active', 'start_ts' => $T, 'end_ts' => $T + 7200, 'new_start' => 0, 'new_end' => 0, 'settings' => [ 'book_days' => 14, 'close_hours' => 24 ] ];
-$occ = fn( $a, $b ) => [ 'start' => $a, 'end' => $b ];
-check( 'calendar: same time, new wording: only the text changes', 'text_only' === cic_rev_calendar_decide( $row, 'update', $occ( $T, $T + 7200 ), true, $before )['outcome'] );
-$d = cic_rev_calendar_decide( [ 'status' => 'missing' ] + $row, 'update', $occ( $T, $T + 7200 ), true, $before );
-check( 'calendar: back in the feed at its first time: active again', 'back_in_feed' === $d['outcome'] && 'active' === $d['set']['status'] && 0 === $d['set']['new_start'] );
-$d = cic_rev_calendar_decide( $row, 'moved', $occ( $T + 3600, $T + 10800 ), true, $before );
-check( 'calendar: a new time from a fresh read of an upcoming event is applied', 'apply_move' === $d['outcome'] && $d['apply'] && 'moved' === $d['set']['status'] && $T + 3600 === $d['set']['new_start'] );
-check( 'calendar: only the end moved: applied, as its own outcome', 'end_only' === cic_rev_calendar_decide( $row, 'moved', $occ( $T, $T + 9000 ), true, $before )['outcome'] );
-$d = cic_rev_calendar_decide( $row, 'moved', $occ( $T + 3600, $T + 10800 ), false, $before );
-check( 'calendar: a new time from a stale copy is only flagged, and staff are told', 'flag_moved' === $d['outcome'] && ! $d['apply'] && $d['tell'] );
-check( 'calendar: a new time for an event under way is only flagged', 'flag_moved' === cic_rev_calendar_decide( $row, 'moved', $occ( $T + 3600, $T + 10800 ), true, $T + 60 )['outcome'] );
-$d = cic_rev_calendar_decide( [ 'status' => 'moved', 'new_start' => $T + 3600, 'new_end' => $T + 10800 ] + $row, 'moved', $occ( $T + 3600, $T + 10800 ), false, $before );
-check( 'calendar: staff are told about a flagged move once', 'flag_moved' === $d['outcome'] && ! $d['tell'] );
-$d = cic_rev_calendar_decide( $row, 'missing', null, true, $before );
-check( 'calendar: gone from the calendar: flagged for staff, never cancelled', 'flag_missing' === $d['outcome'] && 'missing' === $d['set']['status'] && $d['tell'] );
-check( 'calendar: flagged as missing already, or kept by staff: nothing more', 'unchanged' === cic_rev_calendar_decide( [ 'status' => 'missing' ] + $row, 'missing', null, true, $before )['outcome'] && 'unchanged' === cic_rev_calendar_decide( [ 'settings' => [ 'kept' => 1 ] + $row['settings'] ] + $row, 'missing', null, true, $before )['outcome'] );
 check( 'status: only an active Review Event takes bookings and changes', cic_rev_takes_changes( $row ) && ! cic_rev_takes_changes( [ 'status' => 'moved' ] + $row ) && ! cic_rev_takes_changes( [ 'status' => 'cancelled' ] + $row ) );
-check( 'status: bookable inside the booking window only', cic_rev_is_bookable( $row, $before ) && ! cic_rev_is_bookable( $row, $T - 15 * 86400 ) && ! cic_rev_is_bookable( $row, $T - 3600 ) && ! cic_rev_is_bookable( [ 'status' => 'missing' ] + $row, $before ) );
-check( 'status: listed while active or waiting on a move', cic_rev_is_listed( $row ) && cic_rev_is_listed( [ 'status' => 'moved' ] + $row ) && ! cic_rev_is_listed( [ 'status' => 'missing' ] + $row ) && ! cic_rev_is_listed( [ 'status' => 'cancelled' ] + $row ) );
+check( 'status: bookable inside the booking window only', cic_rev_is_bookable( $row, $before ) && ! cic_rev_is_bookable( $row, $T - 15 * 86400 ) && ! cic_rev_is_bookable( $row, $T - 3600 ) && ! cic_rev_is_bookable( [ 'status' => 'moved' ] + $row, $before ) );
+check( 'status: listed while active or waiting on a move', cic_rev_is_listed( $row ) && cic_rev_is_listed( [ 'status' => 'moved' ] + $row ) && ! cic_rev_is_listed( [ 'status' => 'cancelled' ] + $row ) );
 
 /* Review Event timing: every "when" about a Review Event and its sessions, from one place, at a given now */
 foreach ( [ 'cic_rev_timing', 'cic_rev_session_end', 'cic_rev_same_day' ] as $fn ) lift( "$core/reviews/lifecycle.php", $fn );
@@ -882,10 +856,9 @@ check( 'expo mail: a paid package mentions the invoice', $mv['invoice'] === 'We�
 check( 'expo mail: a free package mentions no invoice', cic_expo_mail_vars( [ 'package' => [ 'name' => 'Friend', 'price' => 0 ] ], [ 'title' => 'X', 'start_ts' => 0 ], 'A', 'B', '' )['invoice'] === '' );
 check( 'expo mail: $0 is No charge', cic_expo_mail_vars( [ 'package' => [ 'name' => 'Friend', 'price' => 0 ] ], [ 'title' => 'X', 'start_ts' => 0 ], 'A', 'B', '' )['price'] === 'No charge' );
 
-/* The Expo's own Review Event: never compared with the calendar feed, found by its uid. */
-foreach ( [ 'cic_rev_sync_rows', 'cic_rev_is_expo_uid' ] as $f ) lift( "$core/reviews/events.php", $f );
-$sr = cic_rev_sync_rows( [ [ 'id' => 'a', 'uid' => 'expo-3' ], [ 'id' => 'b', 'uid' => 'abc@x' ], [ 'id' => 'c', 'uid' => ' EXPO-12 ' ], [ 'id' => 'd', 'uid' => 'k-expo-3' ], [ 'id' => 'e', 'uid' => 'expo-night@x' ] ] );
-check( 'sync rows: the Expo\'s Review Events are dropped, Webtools ones kept (expo-night@x too)', array_column( $sr, 'id' ) === [ 'b', 'd', 'e' ] );
+/* The Expo's own Review Event: found by its uid. */
+lift( "$core/reviews/events.php", 'cic_rev_is_expo_uid' );
+check( 'expo uid: only expo-<number>, any case and spaces', cic_rev_is_expo_uid( 'expo-3' ) && cic_rev_is_expo_uid( ' EXPO-12 ' ) && ! cic_rev_is_expo_uid( 'k-expo-3' ) && ! cic_rev_is_expo_uid( 'expo-night@x' ) && ! cic_rev_is_expo_uid( 'event-3' ) );
 foreach ( [ 'cic_expo_review_uid', 'cic_expo_review_expo_id', 'cic_expo_review_text', 'cic_expo_review_kept_note', 'cic_expo_review_kept_why' ] as $f ) lift( "$core/expo/review.php", $f );
 check( 'expo review: uid parse is the same rule', cic_expo_review_expo_id( ' EXPO-12 ' ) === 12 && cic_expo_review_expo_id( 'expo-night@x' ) === 0 );
 check( 'expo review: kept note', cic_expo_review_kept_note( 'Thu, Apr 22 · 10:20 am' ) === 'Your portfolio review at Thu, Apr 22 · 10:20 am is still booked — it’s too late to cancel it online, so please write to Industry Relations.' );
@@ -1830,6 +1803,49 @@ check( 'redirect query: encoded values, & and # inside values survive unchanged'
 check( 'redirect query: an address that is itself ?ci_event= gets & and keeps its #', cic_event_redirect_to( 'https://x.test/?ci_event=n', 'r=1' ) === 'https://x.test/?ci_event=n&r=1' && cic_event_redirect_to( $to4 . '#book', 'r=1' ) === $to4 . '?r=1#book' );
 $rt4 = (string) file_get_contents( "$core/events/routes.php" );
 check( 'redirect query: the 301 uses it, safely, and is not cached when it carries a query', strpos( $rt4, '$dest  = cic_event_redirect_to( $to, $query );' ) !== false && strpos( $rt4, "nocache_headers();\n\t\t\t}\n\t\t\twp_safe_redirect( \$dest, 301 );" ) !== false && substr_count( $rt4, 'wp_redirect(' ) === 0 );
+
+/* Task 5: the staff screens point at the Event; what the calendar matching left goes (B11). */
+foreach ( [ 'cic_event_booking_cell', 'cic_event_preset' ] as $fn ) {
+	try { lift( "$core/events/admin.php", $fn ); } catch ( Throwable $e ) { check( "$fn exists", false ); }
+}
+if ( function_exists( 'cic_event_booking_cell' ) ) {
+	check( 'booking cell: Reviewers and booked', cic_event_booking_cell( 3, 5 ) === 'Booking: 3 Reviewers, 5 booked' );
+	check( 'booking cell: one Reviewer, none booked', cic_event_booking_cell( 1, 0 ) === 'Booking: 1 Reviewer, 0 booked' );
+}
+if ( function_exists( 'cic_event_preset' ) ) {
+	$nf5 = [ 'type' => '', 'booking' => false, 'signup' => true, 'loc' => '' ];
+	check( 'preset: a new Event opened with cic_new=review is a Portfolio Reviews Event with booking, sign-up off', cic_event_preset( $nf5, 'review', 'auto-draft' ) === [ 'type' => 'reviews', 'booking' => true, 'signup' => false, 'loc' => '' ] );
+	check( 'preset: ignored on an existing Event, and for any other value', cic_event_preset( $nf5, 'review', 'draft' ) === $nf5 && cic_event_preset( $nf5, 'review', 'publish' ) === $nf5 && cic_event_preset( $nf5, '', 'auto-draft' ) === $nf5 && cic_event_preset( $nf5, 'other', 'auto-draft' ) === $nf5 );
+}
+try { lift( "$core/reviews/admin.php", 'cic_rev_admin_refusal' ); } catch ( Throwable $e ) { check( 'cic_rev_admin_refusal exists', false ); }
+if ( function_exists( 'cic_rev_admin_refusal' ) ) {
+	$own5 = 'Its date, time and place are the Event\'s. Change or cancel them there.';
+	foreach ( [ 'shift', 'cancel_event' ] as $do5 ) {
+		check( "staff screen: an Event's Review Event refuses $do5 (the Event owns it)", cic_rev_admin_refusal( $do5, [ 'uid' => 'event-12' ] ) === $own5 );
+		check( "staff screen: the Expo's Review Event still takes $do5", cic_rev_admin_refusal( $do5, [ 'uid' => 'expo-3' ] ) === '' );
+	}
+	check( 'staff screen: an Event\'s Review Event keeps its settings, Reviewers and sessions', cic_rev_admin_refusal( 'settings', [ 'uid' => 'event-12' ] ) === '' && cic_rev_admin_refusal( 'move', [ 'uid' => 'event-12' ] ) === '' && cic_rev_admin_refusal( 'cancel', [ 'uid' => 'event-12' ] ) === '' );
+}
+$b11 = [ 'cic_rev_occurrences', 'cic_rev_sync_rows', 'cic_rev_calendar_decide', 'cic_rev_calendar_note', 'cic_rev_calendar_apply', 'cic_rev_keep', 'ci_e2e_rev_nosync' ];
+$src5 = '';
+foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( "$ROOT/careers-industry-core", FilesystemIterator::SKIP_DOTS ) ) as $f5 ) {
+	if ( substr( (string) $f5, -4 ) === '.php' && strpos( (string) $f5, '/vendor/' ) === false ) $src5 .= file_get_contents( (string) $f5 ) . "\n";
+}
+$src5 .= (string) file_get_contents( "$ROOT/tests/e2e/mu-plugins/ci-e2e.php" );
+foreach ( $b11 as $fn ) check( "B11: $fn is gone (defined nowhere, called nowhere)", preg_match( '/\b' . preg_quote( $fn, '/' ) . '\b/', $src5 ) === 0 );
+check( 'B11: no /shift-review helper', strpos( $src5, "'/shift-review" ) === false );
+check( 'B11: no "missing" status, and no Keep decision, on the staff screens or in the lifecycle', strpos( (string) file_get_contents( "$core/reviews/admin.php" ) . file_get_contents( "$core/reviews/lifecycle.php" ), "'missing'" ) === false && strpos( $src5, "case 'keep':" ) === false );
+/* Staff-facing words in inc/reviews/ never say Review Events come from a calendar (calendar invites and cancellations are another thing). */
+$cal5 = [];
+foreach ( glob( "$core/reviews/*.php" ) as $f5 ) {
+	foreach ( token_get_all( (string) file_get_contents( $f5 ) ) as $tk ) {
+		if ( is_array( $tk ) && in_array( $tk[0], [ T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE ], true ) && stripos( $tk[1], 'calendar' ) !== false ) {
+			$left = preg_replace( '/VCALENDAR|calendar (invite|cancellation)s?|cancellation for the calendar/i', '', $tk[1] );
+			if ( stripos( $left, 'calendar' ) !== false ) $cal5[] = basename( $f5 ) . ':' . $tk[2] . ' ' . substr( $tk[1], 0, 80 );
+		}
+	}
+}
+check( 'wording: no staff-facing string in inc/reviews/ says "calendar" for where Review Events come from' . ( $cal5 ? ' (' . implode( '; ', $cal5 ) . ')' : '' ), ! $cal5 );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

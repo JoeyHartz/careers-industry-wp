@@ -435,7 +435,7 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 			return $plan;
 
 		case 'event_moved':
-			// The calendar moved it (ADR 0001): its start and end, every Reviewer's offered Slots and every booked session move
+			// Its Event or the Expo moved it (ADR 0001): its start and end, every Reviewer's offered Slots and every booked session move
 			// by the same Slot of the day, wherever the new one falls (a clock change in between included).
 			if ( 'moved' !== $row['status'] || (int) $row['new_start'] <= 0 ) {
 				return $fail( 'not_moved', 'This Review Event isn’t waiting to be shifted.' );
