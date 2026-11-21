@@ -1273,26 +1273,56 @@ foreach ( [ 'cic_signup_get', 'cic_signup_live', 'cic_signup_move', 'cic_signup_
 lift( "$core/events/store.php", 'cic_event_people' );
 lift( "$core/events.php", 'cic_ev_site_bust' );
 $GLOBALS['wpdb'] = new class {
-	public $prefix = 'wp_'; public $rows = []; public $id = 0; public $held = []; public $locks = []; public $bad = [];
+	public $prefix = 'wp_'; public $rows = []; public $id = 0; public $held = []; public $locks = []; public $bad = []; public $need = 0;
+	public $fail = ''; public $txn = null; public $log = []; // $fail: a write whose SQL holds this text fails, as a database error would
 	function suppress_errors( $s = true ) { return false; }
 	function prepare( $q, ...$a ) { return [ $q, $a ]; }
 	function add( $key, $ts, $uid, $status, $more = [] ) { $this->rows[ ++$this->id ] = (object) ( [ 'id' => $this->id, 'event_key' => $key, 'event_ts' => $ts, 'user_id' => $uid, 'status' => $status, 'event_title' => 'Old', 'event_when' => 'Old when', 'event_loc' => 'Old loc', 'reminded' => 1, 'checked_in' => null, 'updated' => '' ] + $more ); return $this->id; }
 	function where( $f ) { return array_values( array_filter( $this->rows, $f ) ); }
+	function copy_rows() { return array_map( fn( $r ) => clone $r, $this->rows ); }
 	function get_var( $q ) {
 		if ( strpos( $q[0], 'GET_LOCK' ) !== false ) { $this->locks[] = $q[1][0]; if ( isset( $this->held[ $q[1][0] ] ) ) return '0'; $this->held[ $q[1][0] ] = 1; return '1'; }
 		if ( strpos( $q[0], "COUNT(*)" ) !== false && strpos( $q[0], "status IN ('confirmed','waitlist')" ) !== false ) return (string) count( $this->where( fn( $r ) => $r->event_key === $q[1][0] && in_array( $r->status, [ 'confirmed', 'waitlist' ], true ) ) );
+		if ( preg_match( '/^SELECT COUNT\(\*\) FROM \S+ WHERE event_key = %s AND event_ts = %d$/', $q[0] ) ) return (string) count( $this->where( fn( $r ) => $r->event_key === $q[1][0] && (int) $r->event_ts === (int) $q[1][1] ) );
 		$this->bad[] = $q[0]; return null;
 	}
-	function query( $q ) { if ( is_array( $q ) && strpos( $q[0], 'RELEASE_LOCK' ) !== false ) { unset( $this->held[ $q[1][0] ] ); return; } $this->bad[] = $q; }
+	function wrote( $sql ) {
+		if ( count( $this->held ) < $this->need ) $this->bad[] = 'write without the locks';
+		if ( null === $this->txn ) $this->bad[] = 'write outside a transaction';
+		return '' === $this->fail || strpos( $sql, $this->fail ) === false;
+	}
+	function query( $q ) {
+		if ( is_string( $q ) && in_array( $q, [ 'START TRANSACTION', 'COMMIT', 'ROLLBACK' ], true ) ) {
+			$this->log[] = $q;
+			if ( 'START TRANSACTION' === $q ) { $this->txn = $this->copy_rows(); return true; }
+			if ( '' !== $this->fail && strpos( $q, $this->fail ) !== false ) return false;
+			if ( 'ROLLBACK' === $q && null !== $this->txn ) $this->rows = $this->txn;
+			$this->txn = null; return true;
+		}
+		if ( is_array( $q ) && strpos( $q[0], 'RELEASE_LOCK' ) !== false ) { unset( $this->held[ $q[1][0] ] ); return; }
+		$sets = [
+			'/^UPDATE \S+ SET event_ts = %d, updated = %s WHERE event_key = %s AND event_ts = %d$/' => fn( $a ) => [ fn( $r ) => $r->event_key === $a[2] && (int) $r->event_ts === (int) $a[3], [ 'event_ts' => $a[0], 'updated' => $a[1] ] ],
+			'/^UPDATE \S+ SET event_title = %s, event_when = %s, event_loc = %s, updated = %s WHERE event_key = %s AND event_ts = %d$/' => fn( $a ) => [ fn( $r ) => $r->event_key === $a[4] && (int) $r->event_ts === (int) $a[5], [ 'event_title' => $a[0], 'event_when' => $a[1], 'event_loc' => $a[2], 'updated' => $a[3] ] ],
+			"/^UPDATE \\S+ SET reminded = 0 WHERE event_key = %s AND event_ts = %d AND status IN \\('confirmed','waitlist'\\)$/" => fn( $a ) => [ fn( $r ) => $r->event_key === $a[0] && (int) $r->event_ts === (int) $a[1] && in_array( $r->status, [ 'confirmed', 'waitlist' ], true ), [ 'reminded' => 0 ] ],
+		];
+		foreach ( $sets as $re => $mk ) {
+			if ( ! is_array( $q ) || ! preg_match( $re, $q[0] ) ) continue;
+			if ( ! $this->wrote( $q[0] ) ) return false;
+			[ $match, $set ] = $mk( $q[1] ); $before = $this->copy_rows(); $n = 0;
+			foreach ( $this->rows as $r ) if ( $match( $r ) ) { foreach ( $set as $k => $v ) $r->$k = $v; $n++; }
+			if ( ! $this->unique_ok() ) { $this->rows = $before; $this->bad[] = 'duplicate entry'; return false; } // one statement is all or nothing
+			return $n;
+		}
+		$this->bad[] = $q; return false;
+	}
 	function get_row( $q ) { $w = $this->where( fn( $r ) => $r->event_key === $q[1][0] && (int) $r->event_ts === (int) $q[1][1] && (int) $r->user_id === (int) $q[1][2] ); return $w ? clone $w[0] : null; }
 	function get_results( $q ) {
 		if ( preg_match( '/^SELECT \* FROM \S+ WHERE event_key = %s AND event_ts = %d ORDER BY id ASC$/', $q[0] ) ) return array_map( fn( $r ) => clone $r, $this->where( fn( $r ) => $r->event_key === $q[1][0] && (int) $r->event_ts === (int) $q[1][1] ) );
 		$this->bad[] = $q[0]; return [];
 	}
 	function unique_ok() { $seen = []; foreach ( $this->rows as $r ) { $k = $r->event_key . '|' . $r->event_ts . '|' . $r->user_id; if ( isset( $seen[ $k ] ) ) return false; $seen[ $k ] = 1; } return true; }
-	function update( $t, $set, $w ) { if ( count( $this->held ) < $this->need ) $this->bad[] = 'write without the locks'; if ( array_keys( $w ) !== [ 'id' ] || ! isset( $this->rows[ $w['id'] ] ) ) { $this->bad[] = 'update ' . json_encode( $w ); return false; } $old = clone $this->rows[ $w['id'] ]; foreach ( $set as $k => $v ) $this->rows[ $w['id'] ]->$k = $v; if ( ! $this->unique_ok() ) { $this->rows[ $w['id'] ] = $old; $this->bad[] = 'duplicate entry'; return false; } return 1; }
-	function delete( $t, $w ) { if ( count( $this->held ) < $this->need ) $this->bad[] = 'write without the locks'; if ( array_keys( $w ) !== [ 'id' ] ) { $this->bad[] = 'delete ' . json_encode( $w ); return false; } unset( $this->rows[ $w['id'] ] ); return 1; }
-	public $need = 0;
+	function update( $t, $set, $w ) { $this->bad[] = 'a row-by-row update'; return false; }
+	function delete( $t, $w ) { if ( ! $this->wrote( 'DELETE' ) ) return false; if ( array_keys( $w ) !== [ 'id' ] ) { $this->bad[] = 'delete ' . json_encode( $w ); return false; } unset( $this->rows[ $w['id'] ] ); return 1; }
 };
 $db = $GLOBALS['wpdb'];
 $ka = md5( 'ci_event:41' ); $kb = md5( 'ci_event:42' );
@@ -1335,6 +1365,19 @@ $db->held[ cic_lock_name( 'signup_' . md5( $kc . '|' . $t2 ) ) ] = 1; // a sign-
 $db->locks = []; $before = serialize( $db->rows );
 $moved = cic_signup_move( $kc, $t2, $t0, $copy, true );
 check( 'move: when a lock cannot be had nothing is written, the lock taken is let go, and it says so (-1)', $moved === -1 && serialize( $db->rows ) === $before && count( $db->locks ) === 2 && array_keys( $db->held ) === [ cic_lock_name( 'signup_' . md5( $kc . '|' . $t2 ) ) ] );
+check( 'move: in one transaction, committed', ! in_array( 'ROLLBACK', $db->log, true ) && count( array_keys( $db->log, 'START TRANSACTION', true ) ) === 4 && count( array_keys( $db->log, 'COMMIT', true ) ) === 4 );
+$db->held = [];
+// A database error at any write: nothing is left half-moved, the caller is told (-1), the locks go and the cache stays.
+$kd = md5( 'ci_event:44' );
+$db->add( $kd, $t1, 20, 'confirmed' ); $db->add( $kd, $t1, 21, 'waitlist' ); $db->add( $kd, $t1, 22, 'cancelled' ); $db->add( $kd, $t2, 22, 'confirmed' );
+foreach ( [ 'DELETE', 'SET event_ts', 'SET event_title', 'SET reminded', 'COMMIT' ] as $at_fail ) {
+	$db->fail = $at_fail; $db->log = []; $db->bad = []; $before = serialize( $db->rows ); $GLOBALS['__tr']['cic_ev_site'] = [ 'cached' ];
+	$moved = cic_signup_move( $kd, $t1, $t2, $copy, true );
+	check( "move: a failed write ($at_fail) is undone and says so", $moved === -1 && serialize( $db->rows ) === $before && end( $db->log ) === 'ROLLBACK' && ! $db->held && isset( $GLOBALS['__tr']['cic_ev_site'] ) && ! $db->bad );
+}
+$db->fail = '';
+$moved = cic_signup_move( $kd, $t1, $t2, $copy, true );
+check( 'move: the same move goes through once the database is well', $moved === 4 && count( $at( $kd, $t1 ) ) === 0 && count( $at( $kd, $t2 ) ) === 3 && ! $db->bad );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

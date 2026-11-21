@@ -127,7 +127,10 @@ function cic_signup_live( string $key ): int {
  * $new_ts gets the copies from $copy (title, when, loc); $rearm sets reminded back to 0 on the live ones (P3). With
  * $old_ts === $new_ts only the copies are refreshed. Holds the sign-up lock of both starts (in ascending order, so two
  * moves never wait on each other) and clears the list cache before letting go, so a sign-up waiting on the old start
- * finds no Event there. Returns the rows touched, or -1 when a lock could not be had (nothing is written then).
+ * finds no Event there. All of it is one transaction: it happens whole or not at all.
+ * Returns the rows touched, or -1 when nothing was changed: a lock could not be had (each is waited on for up to 10 s) or
+ * a write failed and was rolled back. On -1 the rows are all still at $old_ts with their old copies, so the caller must not
+ * act as if they moved (retry, or refuse the save and say so).
  */
 function cic_signup_move( string $key, int $old_ts, int $new_ts, array $copy, bool $rearm ): int {
 	$starts = array_unique( [ $old_ts, $new_ts ] );
@@ -145,7 +148,7 @@ function cic_signup_move( string $key, int $old_ts, int $new_ts, array $copy, bo
 	}
 	try {
 		$n = cic_signup_move_locked( $key, $old_ts, $new_ts, $copy, $rearm );
-		if ( $old_ts !== $new_ts && function_exists( 'cic_ev_site_bust' ) ) {
+		if ( $n >= 0 && $old_ts !== $new_ts ) {
 			cic_ev_site_bust();
 		}
 		return $n;
@@ -164,44 +167,44 @@ function cic_signup_move_locked( string $key, int $old_ts, int $new_ts, array $c
 		'confirmed' => 2,
 		'waitlist'  => 1,
 	][ $r->status ] ?? 0;
-	$hit  = [];
+	$undo = function () use ( $wpdb ) {
+		$wpdb->query( 'ROLLBACK' );
+		return -1;
+	};
 	$gone = 0;
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table, under its sign-up locks
+	$wpdb->query( 'START TRANSACTION' );
 	if ( $old_ts !== $new_ts ) {
 		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE event_key = %s AND event_ts = %d ORDER BY id ASC", $key, $old_ts ) ) as $r ) {
 			// the same person already has a row at the new start (the Event was moved back while they signed up again):
-			// one row stays, the live one (the one already there when both are, or neither is)
+			// one row stays, the live one (the one already there when both are, or neither is). Both being confirmed can
+			// leave more confirmed than the limit, which removes nobody (P4).
 			$there = cic_signup_get( $key, $new_ts, (int) $r->user_id );
 			if ( $there ) {
-				$drop = $rank( $r ) > $rank( $there ) ? $there : $r;
-				$wpdb->delete( $t, [ 'id' => (int) $drop->id ] );
-				++$gone;
-				if ( $drop === $r ) {
-					continue;
+				if ( false === $wpdb->delete( $t, [ 'id' => (int) ( $rank( $r ) > $rank( $there ) ? $there->id : $r->id ) ] ) ) {
+					return $undo();
 				}
+				++$gone;
 			}
-			$wpdb->update(
-				$t,
-				[
-					'event_ts' => $new_ts,
-					'updated'  => $now,
-				],
-				[ 'id' => (int) $r->id ]
-			);
-			$hit[ (int) $r->id ] = true;
+		}
+		// one statement moves the rest; with each person's second row gone it cannot meet the unique key
+		if ( false === $wpdb->query( $wpdb->prepare( "UPDATE $t SET event_ts = %d, updated = %s WHERE event_key = %s AND event_ts = %d", $new_ts, $now, $key, $old_ts ) ) ) {
+			return $undo();
 		}
 	}
-	$set = [
-		'event_title' => mb_substr( (string) ( $copy['title'] ?? '' ), 0, 255 ),
-		'event_when'  => mb_substr( (string) ( $copy['when'] ?? '' ), 0, 120 ),
-		'event_loc'   => mb_substr( (string) ( $copy['loc'] ?? '' ), 0, 255 ),
-		'updated'     => $now,
-	];
-	foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE event_key = %s AND event_ts = %d ORDER BY id ASC", $key, $new_ts ) ) as $r ) {
-		$live = in_array( $r->status, [ 'confirmed', 'waitlist' ], true );
-		$wpdb->update( $t, $set + ( $rearm && $live ? [ 'reminded' => 0 ] : [] ), [ 'id' => (int) $r->id ] );
-		$hit[ (int) $r->id ] = true;
+	$sql = "UPDATE $t SET event_title = %s, event_when = %s, event_loc = %s, updated = %s WHERE event_key = %s AND event_ts = %d";
+	if ( false === $wpdb->query( $wpdb->prepare( $sql, mb_substr( (string) ( $copy['title'] ?? '' ), 0, 255 ), mb_substr( (string) ( $copy['when'] ?? '' ), 0, 120 ), mb_substr( (string) ( $copy['loc'] ?? '' ), 0, 255 ), $now, $key, $new_ts ) ) ) {
+		return $undo();
 	}
-	return count( $hit ) + $gone;
+	if ( $rearm && false === $wpdb->query( $wpdb->prepare( "UPDATE $t SET reminded = 0 WHERE event_key = %s AND event_ts = %d AND status IN ('confirmed','waitlist')", $key, $new_ts ) ) ) {
+		return $undo();
+	}
+	$n = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t WHERE event_key = %s AND event_ts = %d", $key, $new_ts ) );
+	if ( false === $wpdb->query( 'COMMIT' ) ) {
+		return $undo();
+	}
+	// phpcs:enable
+	return $n + $gone;
 }
 
 /** The user's live sign-ups as { "key:ts": "confirmed"|"waitlist" } for the site script. */
