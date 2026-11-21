@@ -518,6 +518,9 @@ function cic_event_flash_show(): void {
 add_action(
 	'admin_post_cic_event_cancel',
 	function () {
+		if ( 'POST' !== strtoupper( sanitize_key( $_SERVER['REQUEST_METHOD'] ?? '' ) ) ) { // an irreversible change: never from a link
+			wp_die( 'Use the Cancel button to cancel an Event.', '', [ 'response' => 405 ] );
+		}
 		$id = absint( $_POST['id'] ?? 0 );
 		check_admin_referer( 'cic_event_cancel_' . $id );
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -533,6 +536,9 @@ add_action(
 add_action(
 	'admin_post_cic_event_restore',
 	function () {
+		if ( 'POST' !== strtoupper( sanitize_key( $_SERVER['REQUEST_METHOD'] ?? '' ) ) ) { // an irreversible change: never from a link
+			wp_die( 'Use the Restore button to restore an Event.', '', [ 'response' => 405 ] );
+		}
 		$id = absint( $_POST['id'] ?? 0 );
 		check_admin_referer( 'cic_event_restore_' . $id );
 		if ( ! current_user_can( 'manage_options' ) ) {

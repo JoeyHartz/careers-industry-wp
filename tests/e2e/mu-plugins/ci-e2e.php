@@ -746,6 +746,64 @@ add_action(
 				},
 			]
 		);
+		// An Event's sign-up rows, and whether it is Cancelled: GET ?id= -> { cancelled, mailed, rows: [ { user_id, status } ] }.
+		// POST { id, rows: [ { login | user_id, status } ] } writes rows straight into the table at the Event's start, as if
+		// those people had signed up (no email; a user_id of no account stands for an account deleted since).
+		register_rest_route(
+			'ci-e2e/v1',
+			'/event-signups',
+			[
+				'methods'             => 'GET, POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$t    = cic_acct_tables()['signups'];
+					$body = (array) $r->get_json_params() + (array) $r->get_body_params() + (array) $r->get_query_params();
+					$id   = (int) ( $body['id'] ?? 0 );
+					if ( 'ci_event' !== get_post_type( $id ) ) {
+						return new WP_Error( 'ci_e2e', 'No such Event.', [ 'status' => 404 ] );
+					}
+					$key = cic_event_key( $id );
+					if ( 'POST' === $r->get_method() ) {
+						$f   = cic_event_facts( $id );
+						$now = current_time( 'mysql', true );
+						foreach ( (array) ( $body['rows'] ?? [] ) as $row ) {
+							$u   = isset( $row['login'] ) ? get_user_by( 'login', (string) $row['login'] ) : null;
+							$uid = $u ? (int) $u->ID : (int) ( $row['user_id'] ?? 0 );
+							$wpdb->replace( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+								$t,
+								[
+									'event_key'   => $key,
+									'event_ts'    => $f['start'],
+									'event_title' => get_the_title( $id ),
+									'event_when'  => cic_event_signup_copy( get_the_title( $id ), $f, time(), cic_ev_tz() )['when'],
+									'event_loc'   => $f['loc'],
+									'user_id'     => $uid,
+									'status'      => (string) ( $row['status'] ?? 'confirmed' ),
+									'reminded'    => 0,
+									'created'     => $now,
+									'updated'     => $now,
+								]
+							);
+						}
+					}
+					wp_cache_delete( $id, 'post_meta' );
+					return new WP_REST_Response(
+						[
+							'cancelled' => metadata_exists( 'post', $id, 'cic_ev_cancelled' ),
+							'mailed'    => metadata_exists( 'post', $id, 'cic_ev_cancel_mailed' ) ? (int) get_post_meta( $id, 'cic_ev_cancel_mailed', true ) : null,
+							'rows'      => array_map(
+								fn( $x ) => [
+									'user_id' => (int) $x->user_id,
+									'status'  => (string) $x->status,
+								],
+								(array) $wpdb->get_results( $wpdb->prepare( "SELECT user_id, status FROM $t WHERE event_key = %s ORDER BY id", $key ) ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+							),
+						]
+					);
+				},
+			]
+		);
 		// Make the test Review Events (ci_e2e_seed_rev_events) if they are not there.
 		register_rest_route(
 			'ci-e2e/v1',
