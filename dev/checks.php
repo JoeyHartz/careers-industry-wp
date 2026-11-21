@@ -2175,8 +2175,13 @@ if ( function_exists( 'cic_event_cal_entry' ) && function_exists( 'cic_event_cal
 	check( 'calendar utf8: valid text unchanged, a stray byte replaced', 'Café ✨' === cic_event_cal_utf8( 'Café ✨' ) && 'a?b' === cic_event_cal_utf8( "a\x80b" ) );
 }
 $cal9 = (string) @file_get_contents( "$core/events/calendar.php" );
+check( 'routes: a change of type pages flushes the rules and clears the cached lists and Site calendar with them', 1 === preg_match( '/flush_rewrite_rules\( false \);\s*cic_ev_site_bust\(\);/', (string) @file_get_contents( "$core/events/routes.php" ) ) );
 $lif9 = (string) @file_get_contents( "$core/events/lifecycle.php" );
-check( 'calendar: the Expo entry is site-expo-<id>, never the Attendee invite\'s expo-<id>', false !== strpos( $cal9, "'site-expo-' . (int) \$expo['id'] . '@'" ) && false === strpos( $cal9, "=> 'expo-' ." ) );
+try { lift( "$core/events/calendar.php", 'cic_event_cal_expo_uids' ); } catch ( Throwable $e ) { check( 'cic_event_cal_expo_uids exists', false ); }
+if ( function_exists( 'cic_event_cal_expo_uids' ) ) {
+	check( 'calendar: the Expo entry is site-expo-<id>, never the Attendee invite\'s expo-<id>', [ 'expo' => 'site-expo-12@ci.test', 'review' => 'site-expo-12-review@ci.test' ] === cic_event_cal_expo_uids( 12, 'ci.test' ) );
+}
+check( 'calendar: both Expo entries take their UIDs from cic_event_cal_expo_uids() (the Expo\'s ID), never the Review Event\'s row id', false !== strpos( $cal9, "'uid'       => \$uids['expo']," ) && false !== strpos( $cal9, "'uid'       => \$uids['review']," ) && false === strpos( $cal9, "\$row['id'] . '@'" ) && false === strpos( $cal9, "=> 'expo-' ." ) );
 check( 'calendar: UID and URL go through cic_event_cal_utf8()', false !== strpos( $cal9, "cic_ics_escape( cic_event_cal_utf8( \$e['uid']" ) && false !== strpos( $cal9, "cic_event_cal_utf8( \$e['url']" ) );
 check( 'calendar: an entry\'s stamp reads _cic_ev_touched; Cancel and Restore set it', false !== strpos( $cal9, "cic_event_cal_stamp(" ) && false !== strpos( $cal9, "'_cic_ev_touched'" ) && 2 === substr_count( $lif9, "update_post_meta( \$id, '_cic_ev_touched', time() )" ) );
 check( 'duplicate: _cic_ev_touched is not a fact and is never copied', false === strpos( (string) @file_get_contents( "$core/events/series.php" ), '_cic_ev_touched' ) );

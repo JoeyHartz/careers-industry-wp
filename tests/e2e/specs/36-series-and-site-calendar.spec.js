@@ -694,9 +694,11 @@ test.describe('The Site calendar', () => {
     expect(await ourPhpErrors(request)).toEqual([]);
   });
 
-  test('a public Expo is an all-day entry on its day linking to the Expo page, and its Review Event an entry at its own times', async ({ baseURL, request }) => {
+  test('a public Expo is an all-day entry on its day linking to the Expo page, and its Review Event an entry at its own times, whose UID stays when the Expo moves', async ({ baseURL, page, request }) => {
     const host = new URL(baseURL).hostname;
-    expect((await request.post(E2E + 'expo-seed')).ok()).toBeTruthy();
+    const seeded = await request.post(E2E + 'expo-seed');
+    expect(seeded.ok()).toBeTruthy();
+    const expoId = (await seeded.json()).id;
     const expoUrl = (await (await request.get('/wp-json/ci/v1/events')).json()).find((x) => x.type === 'expo').url;
     let { cal } = await calendar(request);
     const expo = cal.events.filter((e) => /^site-expo-\d+@/.test(one(e, 'UID')[0]));
@@ -711,12 +713,28 @@ test.describe('The Site calendar', () => {
     const row = await (await request.post(E2E + 'expo-review?create=1')).json();
     expect(row.id).toBeTruthy();
     ({ cal } = await calendar(request));
-    const r = byUid(cal, row.id + '@' + host);
+    const uid = 'site-expo-' + expoId + '-review@' + host; // the Expo's, not the row's id, which a new date changes
+    const r = byUid(cal, uid);
     expect(r).toHaveLength(1);
+    expect(byUid(cal, row.id + '@' + host)).toHaveLength(0);
     expect(one(r[0], 'DTSTART')).toEqual([unixUtc(Number(row.start_ts))]);
     expect(one(r[0], 'DTEND')).toEqual([unixUtc(Number(row.end_ts))]);
     expect(one(r[0], 'URL')[0]).toMatch(/^https?:\/\/[^/]+\/events\//);
     expect(cal.events.filter((e) => /^site-expo-\d+@/.test(one(e, 'UID')[0]))).toHaveLength(1);
+    // staff move the Expo a day later: its Review Event moves with it and gets a new row id (ADR 0001); the entry keeps its UID
+    await login(page, 'admin');
+    await page.goto('/wp-admin/admin.php?page=cic-events&tab=expo&expo=' + expoId);
+    await page.fill('#expo-date', day(41));
+    await Promise.all([page.waitForNavigation(), page.getByRole('button', { name: 'Save details' }).click()]);
+    await expect(page.locator('.notice-success')).toContainText('Saved.');
+    const moved = await (await request.get(E2E + 'expo-review')).json();
+    expect(moved.id).not.toBe(row.id);
+    expect(new Date(Number(moved.start_ts) * 1000).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' })).toBe(day(41));
+    ({ cal } = await calendar(request));
+    const after = byUid(cal, uid);
+    expect(after).toHaveLength(1);
+    expect(one(after[0], 'DTSTART')).toEqual([unixUtc(Number(moved.start_ts))]);
+    expect(byUid(cal, moved.id + '@' + host)).toHaveLength(0);
     expect(await ourPhpErrors(request)).toEqual([]);
   });
 
@@ -763,7 +781,28 @@ test.describe('The Site calendar', () => {
     await expect(page.locator('#ev-list article.ev').first()).toBeVisible();
     const sub = page.locator('#view .ev-sub a', { hasText: 'Subscribe' });
     await expect(sub).toHaveAttribute('href', 'webcal://' + new URL(baseURL).host + CAL);
-    await expect(page.locator('#view .ev-sub a', { hasText: 'Copy the address' })).toHaveAttribute('href', new URL(CAL, baseURL).href);
+    const address = new URL(CAL, baseURL).href;
+    const copy = page.locator('#view .ev-sub a', { hasText: 'Copy the address' });
+    await expect(copy).toHaveAttribute('href', address); // a real link, for a browser without script
+    // pressed: the address is on the clipboard, the page says so to everyone (a status), and nothing is opened
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(baseURL).origin });
+    const said = page.locator('#view .ev-sub [role=status]');
+    await expect(said).toHaveText('');
+    await copy.click();
+    await expect(said).toHaveText('Address copied.');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(address);
+    expect(new URL(page.url()).pathname).toBe('/events/');
+    // a browser with no clipboard to write to: the link opens the address, as it always did
+    const bare = await page.context().newPage();
+    try {
+      await bare.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'clipboard', { configurable: true, get: () => undefined }); });
+      await bare.goto('/events/');
+      const opened = bare.waitForRequest((r) => r.url() === address && r.isNavigationRequest());
+      await bare.locator('#view .ev-sub a', { hasText: 'Copy the address' }).click();
+      await opened;
+    } finally {
+      await bare.close();
+    }
     expect(errs).toEqual([]);
     expect(await ourPhpErrors(request)).toEqual([]);
   });

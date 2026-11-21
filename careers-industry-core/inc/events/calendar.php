@@ -216,6 +216,21 @@ function cic_event_cal_events(): array {
 }
 
 /**
+ * PURE. The UIDs of the current Expo's two entries in the Site calendar (S8): the Expo's site-expo-<id> (not expo-<id>,
+ * the Expo Attendee's own emailed invite) and its Review Event's site-expo-<id>-review, both from the Expo's ID, which
+ * never changes (the Review Event's row id does whenever the Expo's date moves, ADR 0001), so a subscriber's entry is
+ * updated, never doubled.
+ *
+ * @return array{expo: string, review: string}
+ */
+function cic_event_cal_expo_uids( int $expo_id, string $host ): array {
+	return [
+		'expo'   => 'site-expo-' . $expo_id . '@' . $host,
+		'review' => 'site-expo-' . $expo_id . '-review@' . $host,
+	];
+}
+
+/**
  * The current Expo's entries (S7), read each time (an Expo's changes do not clear the Events' cache): the Expo as one
  * all-day entry on its day linking to the Expo page, and its Review Event, when it has one that is not Cancelled, at its
  * own times linking to its page.
@@ -225,10 +240,10 @@ function cic_event_cal_expo(): array {
 	if ( ! cic_event_cal_expo_shown( $expo, time() ) ) {
 		return [];
 	}
-	$host = cic_event_cal_host();
+	$uids = cic_event_cal_expo_uids( (int) $expo['id'], cic_event_cal_host() );
 	$out  = [
 		[
-			'uid'       => 'site-expo-' . (int) $expo['id'] . '@' . $host, // not expo-<id>: that is the Expo Attendee's own invite
+			'uid'       => $uids['expo'],
 			'title'     => (string) $expo['title'],
 			'start'     => (int) $expo['start_ts'],
 			'end'       => (int) $expo['end_ts'],
@@ -243,7 +258,7 @@ function cic_event_cal_expo(): array {
 	$row  = function_exists( 'cic_expo_review' ) ? cic_expo_review( (int) $expo['id'] ) : null;
 	if ( $row && ! cic_rev_is_cancelled( $row ) && (int) $row['start_ts'] > 0 && cic_event_cal_window( (int) $row['end_ts'], 0, time() ) ) {
 		$out[] = [
-			'uid'       => (string) $row['id'] . '@' . $host,
+			'uid'       => $uids['review'],
 			'title'     => (string) $row['title'],
 			'start'     => (int) $row['start_ts'],
 			'end'       => (int) $row['end_ts'],

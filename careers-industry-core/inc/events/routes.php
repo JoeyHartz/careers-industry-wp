@@ -127,7 +127,8 @@ function cic_event_id_by_old_slug( string $slug ): int {
  * One rule per base page, flushed only when the set of bases changes. Added before the Reviews page's own rule
  * (priority 20) so that rule is tried first under its page; a ci_rev request that is no Review Event is turned into an
  * Event below. The flush check runs after both have added theirs, and after the Site calendar's rule (calendar.php): the
- * signature's cal1 flushed the rules once when that rule was added.
+ * signature's cal1 flushed the rules once when that rule was added. A change of bases also clears the cached lists and
+ * Site calendar (cic_ev_site_bust()), whose addresses are built from the bases.
  */
 add_action(
 	'init',
@@ -145,6 +146,7 @@ add_action(
 		if ( get_option( 'cic_event_rewrite' ) !== $sig ) {
 			update_option( 'cic_event_rewrite', $sig, true );
 			flush_rewrite_rules( false );
+			cic_ev_site_bust(); // the cached lists and Site calendar hold addresses under the old paths
 		}
 	},
 	21
