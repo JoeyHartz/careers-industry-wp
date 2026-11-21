@@ -249,7 +249,8 @@ function cic_event_apply( int $post_id, array $in ) {
 	} else {
 		delete_post_meta( $post_id, '_cic_ev_refused' );
 		if ( $dateless && ! $publishing && empty( $clean['allday'] ) && '' !== trim( ( $in['from'] ?? '' ) . ( $in['to'] ?? '' ) ) ) {
-			update_post_meta( $post_id, '_cic_ev_refused_in', wp_slash( $in ) ); // S2: a Draft with no date yet keeps the times typed (a duplicate's) until it has one
+			// S2: a Draft with no date yet keeps the times typed (a duplicate's) until it has one, over the facts as saved
+			update_post_meta( $post_id, '_cic_ev_refused_in', wp_slash( cic_event_duplicate_form( $clean, cic_event_duplicate_times( $clean, $in, '', cic_ev_tz() ) ) ) );
 		} else {
 			delete_post_meta( $post_id, '_cic_ev_refused_in' );
 		}

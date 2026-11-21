@@ -5,9 +5,50 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-/** PURE. S3: the Series an Event's copy joins: the Event's own ($current) when it has one, else one named after it. */
-function cic_event_series_id( int $post_id, string $current ): string {
-	return '' !== $current ? $current : 's' . $post_id;
+/**
+ * PURE. S3: the Series an Event's copy joins: the Event's own ($current) when it has one, else a new one named after the
+ * Event, s<$post_id>. A new Series must be new: when another Event (in any state, the Trash included) already carries
+ * s<$post_id> ($taken: the Event was unlinked from the Series it started), it is named after the copy, s<$copy_id>,
+ * which nothing can carry yet.
+ */
+function cic_event_series_id( int $post_id, string $current, bool $taken = false, int $copy_id = 0 ): string {
+	if ( '' !== $current ) {
+		return $current;
+	}
+	return $taken && $copy_id > 0 ? 's' . $copy_id : 's' . $post_id;
+}
+
+/** Whether any Event but $except, in any state, the Trash included, carries the Series ID $series. */
+function cic_event_series_taken( string $series, int $except ): bool {
+	global $wpdb;
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM {$wpdb->postmeta} m JOIN {$wpdb->posts} p ON p.ID = m.post_id WHERE m.meta_key = 'cic_ev_series' AND m.meta_value = %s AND p.post_type = 'ci_event' AND p.ID <> %d LIMIT 1", $series, $except ) );
+}
+
+/**
+ * PURE. S2: the time of day a copy's form shows: from, to (H:i in $tz, '' for none) and allday. An original with a date
+ * gives its own. One with no date yet (a copy not yet given one) gives the times its form keeps ($typed, its
+ * _cic_ev_refused_in), only when it carries no refusal message ($refused): a refused form is not a fact. Nothing else is
+ * ever taken from $typed, and a time that is not HH:MM is none.
+ *
+ * @return array{from: string, to: string, allday: bool}
+ */
+function cic_event_duplicate_times( array $facts, $typed, string $refused, DateTimeZone $tz ): array {
+	if ( (int) ( $facts['start'] ?? 0 ) > 0 || '' !== $refused || ! is_array( $typed ) || ! $typed ) {
+		$v = cic_event_form_values( $facts, $tz );
+		return [
+			'from'   => $v['from'],
+			'to'     => $v['to'],
+			'allday' => ! empty( $facts['allday'] ),
+		];
+	}
+	$hm     = fn( string $k ) => isset( $typed[ $k ] ) && is_scalar( $typed[ $k ] ) && preg_match( '/^\d{2}:\d{2}$/', (string) $typed[ $k ] ) ? (string) $typed[ $k ] : '';
+	$allday = isset( $typed['allday'] ) && is_scalar( $typed['allday'] ) && '' !== (string) $typed['allday'] && '0' !== (string) $typed['allday'];
+	return [
+		'from'   => $allday ? '' : $hm( 'from' ),
+		'to'     => $allday ? '' : $hm( 'to' ),
+		'allday' => $allday,
+	];
 }
 
 /**
@@ -35,18 +76,19 @@ function cic_event_duplicate_meta( array $facts, string $series ): array {
 
 /**
  * PURE. S2: what the copy's Details box shows, as the form posts it (the fields cic_event_form_typed() reads): no date,
- * the original's From and To in $tz (none when all day) and the other facts it was given. Kept in _cic_ev_refused_in
+ * the time of day $times (cic_event_duplicate_times()) and the other facts it was given. Kept in _cic_ev_refused_in
  * without a refusal message, so the box is filled and says nothing is wrong.
+ *
+ * @param array $times from, to, allday.
  */
-function cic_event_duplicate_form( array $facts, DateTimeZone $tz ): array {
-	$times = cic_event_form_values( $facts, $tz );
-	$on    = fn( string $k ) => ! empty( $facts[ $k ] ) ? '1' : '';
+function cic_event_duplicate_form( array $facts, array $times ): array {
+	$on = fn( string $k ) => ! empty( $facts[ $k ] ) ? '1' : '';
 	return [
 		'date'       => '',
 		'end_date'   => '',
-		'from'       => $times['from'],
-		'to'         => $times['to'],
-		'allday'     => $on( 'allday' ),
+		'from'       => (string) ( $times['from'] ?? '' ),
+		'to'         => (string) ( $times['to'] ?? '' ),
+		'allday'     => ! empty( $times['allday'] ) ? '1' : '',
 		'loc'        => (string) ( $facts['loc'] ?? '' ),
 		'desc'       => (string) ( $facts['desc'] ?? '' ),
 		'type'       => (string) ( $facts['type'] ?? '' ),
@@ -102,10 +144,8 @@ function cic_event_duplicate( int $id ) {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return new WP_Error( 'cic_event', 'You can’t duplicate Events.' );
 	}
-	$facts  = cic_event_facts( $id );
-	$series = cic_event_series_id( $id, $facts['series'] );
-	$meta   = cic_event_duplicate_meta( $facts, $series );
-	$copy   = wp_insert_post(
+	$facts = cic_event_facts( $id );
+	$copy  = wp_insert_post(
 		wp_slash(
 			[
 				'post_type'    => 'ci_event',
@@ -120,11 +160,13 @@ function cic_event_duplicate( int $id ) {
 	if ( is_wp_error( $copy ) || ! $copy ) {
 		return new WP_Error( 'cic_event', 'The Event could not be duplicated. Try again.' );
 	}
-	$copy = (int) $copy;
-	cic_event_save_facts( $copy, $meta );
+	$copy   = (int) $copy;
+	$series = cic_event_series_id( $id, $facts['series'], '' === $facts['series'] && cic_event_series_taken( 's' . $id, $id ), $copy ); // known once the copy has its ID
+	$times  = cic_event_duplicate_times( $facts, get_post_meta( $id, '_cic_ev_refused_in', true ), (string) get_post_meta( $id, '_cic_ev_refused', true ), cic_ev_tz() );
+	cic_event_save_facts( $copy, cic_event_duplicate_meta( $facts, $series ) );
 	update_post_meta( $copy, 'cic_ev_series', $series );
 	update_post_meta( $copy, 'cic_ev_key', cic_event_key( $copy ) );
-	update_post_meta( $copy, '_cic_ev_refused_in', wp_slash( cic_event_duplicate_form( $facts, cic_ev_tz() ) ) );
+	update_post_meta( $copy, '_cic_ev_refused_in', wp_slash( cic_event_duplicate_form( $facts, $times ) ) );
 	$thumb = (int) get_post_thumbnail_id( $post );
 	if ( $thumb > 0 ) {
 		set_post_thumbnail( $copy, $thumb );

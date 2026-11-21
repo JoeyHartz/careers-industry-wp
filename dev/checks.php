@@ -1917,12 +1917,14 @@ check( 'wording: no staff-facing string in inc/reviews/ says "calendar" for wher
 
 /* Events phase 4, task 1: Duplicate makes a linked Draft copy; the copies are a Series (S1–S3). */
 $se = "$core/events/series.php";
-foreach ( [ 'cic_event_series_id', 'cic_event_duplicate_meta', 'cic_event_duplicate_form', 'cic_event_duplicate_rev_settings', 'cic_event_series_cell' ] as $fn ) {
+foreach ( [ 'cic_event_series_id', 'cic_event_duplicate_meta', 'cic_event_duplicate_times', 'cic_event_duplicate_form', 'cic_event_duplicate_rev_settings', 'cic_event_series_cell' ] as $fn ) {
 	try { lift( $se, $fn ); } catch ( Throwable $e ) { check( "series: $fn exists", false ); }
 }
 if ( function_exists( 'cic_event_series_id' ) ) {
 	check( 'series id: an Event in no Series starts one named after itself (S3)', 's412' === cic_event_series_id( 412, '' ) );
 	check( 'series id: an Event already in a Series keeps it (S3)', 's412' === cic_event_series_id( 500, 's412' ) );
+	check( 'series id: a new Series is new: s<original> carried by another Event names it after the copy', 's900' === cic_event_series_id( 412, '', true, 900 ) && 's412' === cic_event_series_id( 412, '', false, 900 ) );
+	check( 'series id: an Event in a Series keeps it, whatever else carries s<itself>', 's300' === cic_event_series_id( 412, 's300', true, 900 ) );
 }
 $df = [ 'key' => str_repeat( 'a', 32 ), 'start' => 1801000000, 'end' => 1801003600, 'allday' => false, 'loc' => 'Room 1', 'desc' => 'Bring work.', 'type' => 'reviews', 'aud' => 'S', 'signup' => true, 'cap' => 12, 'link' => 'https://x.test/more', 'link_label' => 'Tickets', 'old_slugs' => [ 'a' ], 'cancelled' => 1700000000, 'cancel_mailed' => 3, 'booking' => true, 'series' => '' ];
 if ( function_exists( 'cic_event_duplicate_meta' ) ) {
@@ -1936,11 +1938,21 @@ if ( function_exists( 'cic_event_duplicate_meta' ) ) {
 }
 if ( function_exists( 'cic_event_duplicate_form' ) ) {
 	lift( "$core/events/rules.php", 'cic_event_form_values' );
-	$dform = cic_event_duplicate_form( $df, $tz );
+	$dform = cic_event_duplicate_form( $df, cic_event_duplicate_times( $df, null, '', $tz ) );
 	check( 'duplicate form: the original\'s time of day, no date (S2)', '' === $dform['date'] && '' === $dform['end_date'] && wp_date( 'H:i', 1801000000, $tz ) === $dform['from'] && wp_date( 'H:i', 1801003600, $tz ) === $dform['to'] );
 	check( 'duplicate form: the other fields as the form posts them', '' === $dform['allday'] && '1' === $dform['signup'] && '12' === $dform['cap'] && '1' === $dform['booking'] && 'Room 1' === $dform['loc'] && 'reviews' === $dform['type'] && 'S' === $dform['aud'] && 'Tickets' === $dform['link_label'] );
-	check( 'duplicate form: an all-day Event has no times; unticked boxes are empty', ( $dfa = cic_event_duplicate_form( [ 'allday' => true, 'signup' => false, 'booking' => false, 'cap' => 0 ] + $df, $tz ) ) && '1' === $dfa['allday'] && '' === $dfa['from'] && '' === $dfa['to'] && '' === $dfa['signup'] && '' === $dfa['booking'] && '' === $dfa['cap'] );
-	check( 'duplicate form: no outside link, no label', '' === cic_event_duplicate_form( [ 'link' => '', 'link_label' => 'More information' ] + $df, $tz )['link_label'] );
+	check( 'duplicate form: an all-day Event has no times; unticked boxes are empty', ( $dfa = cic_event_duplicate_form( $dfa0 = [ 'allday' => true, 'signup' => false, 'booking' => false, 'cap' => 0 ] + $df, cic_event_duplicate_times( $dfa0, null, '', $tz ) ) ) && '1' === $dfa['allday'] && '' === $dfa['from'] && '' === $dfa['to'] && '' === $dfa['signup'] && '' === $dfa['booking'] && '' === $dfa['cap'] );
+	check( 'duplicate form: no outside link, no label', '' === cic_event_duplicate_form( [ 'link' => '', 'link_label' => 'More information' ] + $df, [] )['link_label'] );
+	$dl  = [ 'start' => 0, 'end' => 0 ] + $df; // an original with no date yet: a copy not yet given one
+	$dty = [ 'from' => '16:00', 'to' => '17:30', 'allday' => '', 'loc' => 'Typed room', 'cap' => '99', 'date' => '2027-01-01' ];
+	check( 'duplicate times: an original with a date gives its own (its form is not read)', [ 'from' => wp_date( 'H:i', 1801000000, $tz ), 'to' => wp_date( 'H:i', 1801003600, $tz ), 'allday' => false ] === cic_event_duplicate_times( $df, [ 'from' => '01:00' ] + $dty, '', $tz ) );
+	check( 'duplicate times: one with no date gives the times its form keeps', [ 'from' => '16:00', 'to' => '17:30', 'allday' => false ] === cic_event_duplicate_times( $dl, $dty, '', $tz ) );
+	check( 'duplicate times: nothing from a refused form (it is not a fact)', [ 'from' => '', 'to' => '', 'allday' => false ] === cic_event_duplicate_times( $dl, $dty, 'This Event was not published: Give the event a date.', $tz ) );
+	check( 'duplicate times: no form, no times', [ 'from' => '', 'to' => '', 'allday' => false ] === cic_event_duplicate_times( $dl, '', '', $tz ) );
+	check( 'duplicate times: all day as its form keeps it, with no times', [ 'from' => '', 'to' => '', 'allday' => true ] === cic_event_duplicate_times( $dl, [ 'allday' => '1' ] + $dty, '', $tz ) );
+	check( 'duplicate times: a time that is not HH:MM is none', [ 'from' => '', 'to' => '17:30', 'allday' => false ] === cic_event_duplicate_times( $dl, [ 'from' => '4pm<script>' ] + $dty, '', $tz ) );
+	$dlf = cic_event_duplicate_form( $dl, cic_event_duplicate_times( $dl, $dty, '', $tz ) );
+	check( 'duplicate times: only the time of day comes from its form; the rest are the facts', '16:00' === $dlf['from'] && 'Room 1' === $dlf['loc'] && '12' === $dlf['cap'] && '' === $dlf['date'] );
 	if ( function_exists( 'cic_event_form_typed' ) ) {
 		$dt = cic_event_form_typed( cic_event_duplicate_meta( $df, 's1' ) + $df, $dform );
 		check( 'duplicate form: the Details box reads it back as the copy\'s facts and times', $dt['values']['from'] === $dform['from'] && '' === $dt['values']['date'] && 12 === $dt['facts']['cap'] && true === $dt['facts']['booking'] && 'Room 1' === $dt['facts']['loc'] );
@@ -1962,8 +1974,10 @@ $dup = $dup[0] ?? '';
 check( 'duplicate: staff only, Events only', strpos( $dup, "current_user_can( 'manage_options' )" ) !== false && strpos( $dup, "'ci_event' !== \$post->post_type" ) !== false );
 check( 'duplicate: always a Draft, with the title, the free area and the same photo', strpos( $dup, "'post_status'  => 'draft'" ) !== false && strpos( $dup, 'post_content' ) !== false && strpos( $dup, 'set_post_thumbnail(' ) !== false );
 check( 'duplicate: the meta comes from the allow-list, never from all the original\'s meta', strpos( $dup, 'cic_event_duplicate_meta(' ) !== false && strpos( $dup, 'get_post_meta( $id )' ) === false && strpos( $dup, 'get_post_custom' ) === false && strpos( $dup, 'cic_event_save_facts(' ) !== false );
+check( 'duplicate: a new Series is new: whether s<original> is taken (any state, the Trash included) is asked, and the Series is set after the insert', strpos( $dup, "cic_event_series_taken( 's' . \$id, \$id )" ) !== false && strpos( $dup, 'wp_insert_post(' ) < strpos( $dup, 'cic_event_series_id(' ) && preg_match( "/^function cic_event_series_taken\\(.*?^}/ms", $ses, $tk ) === 1 && strpos( $tk[0], "post_status" ) === false && strpos( $tk[0], "'ci_event'" ) !== false );
+check( 'duplicate: the time of day of a dateless original from its form, only without a refusal', strpos( $dup, "cic_event_duplicate_times( \$facts, get_post_meta( \$id, '_cic_ev_refused_in', true ), (string) get_post_meta( \$id, '_cic_ev_refused', true )" ) !== false );
 check( 'duplicate: the copy has its own key; the original joins the Series when it had none', strpos( $dup, "'cic_ev_key', cic_event_key( \$copy )" ) !== false && strpos( $dup, "update_post_meta( \$id, 'cic_ev_series'" ) !== false );
-check( 'duplicate: the times go to the form\'s prefill, with no refusal message (S2)', strpos( $dup, "'_cic_ev_refused_in'" ) !== false && strpos( $dup, "'_cic_ev_refused'," ) === false );
+check( 'duplicate: the times go to the form\'s prefill, with no refusal message (S2)', strpos( $dup, "update_post_meta( \$copy, '_cic_ev_refused_in'" ) !== false && strpos( $dup, "update_post_meta( \$copy, '_cic_ev_refused'," ) === false );
 check( 'duplicate: the Review Event\'s booking settings travel in _cic_ev_rev_settings', strpos( $dup, "'_cic_ev_rev_settings'" ) !== false && strpos( $dup, 'cic_event_duplicate_rev_settings(' ) !== false );
 foreach ( [ 'duplicate' => 'Duplicate', 'unlink' => 'Unlink' ] as $a4 => $w4 ) {
 	preg_match( "/'admin_post_cic_event_$a4',.*?^\\t\\}\\n\\);/ms", $ses, $h4 );
@@ -1986,7 +2000,7 @@ preg_match( '/^function cic_event_details_box\(.*?^}/ms', $adm6, $bx6 );
 check( 'details box: Duplicate, the Series row, and the notice for this Event', strpos( $bx6[0] ?? '', 'cic_event_series_box(' ) !== false && strpos( $bx6[0] ?? '', 'cic_event_flash_show( true, (int) $post->ID )' ) !== false );
 check( 'details box: Duplicate for any saved Event, the Series row with Unlink', strpos( $ses, '>Duplicate</button>' ) !== false && strpos( $ses, 'Unlink from this Series' ) !== false && strpos( $ses, 'No date yet' ) !== false );
 preg_match( '/^function cic_event_apply\(.*?^}/ms', $adm6, $ap6 );
-check( 'apply: a Draft saved with no date keeps the times typed, with no message (S2)', preg_match( "/if \\( \\\$dateless && ! \\\$publishing && empty\\( \\\$clean\\['allday'\\] \\).*?\\n\\t+update_post_meta\\( \\\$post_id, '_cic_ev_refused_in', wp_slash\\( \\\$in \\) \\);/s", $ap6[0] ?? '' ) === 1 );
+check( 'apply: a Draft saved with no date keeps the times typed, over the facts as saved, with no message (S2)', preg_match( "/if \\( \\\$dateless && ! \\\$publishing && empty\\( \\\$clean\\['allday'\\] \\).*?update_post_meta\\( \\\$post_id, '_cic_ev_refused_in', wp_slash\\( cic_event_duplicate_form\\( \\\$clean, cic_event_duplicate_times\\( \\\$clean, \\\$in, '', cic_ev_tz\\(\\) \\) \\) \\) \\);/s", $ap6[0] ?? '' ) === 1 );
 check( 'e2e helper: event-duplicate', strpos( (string) file_get_contents( "$ROOT/tests/e2e/mu-plugins/ci-e2e.php" ), "'/event-duplicate'" ) !== false );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";

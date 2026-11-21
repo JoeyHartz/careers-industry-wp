@@ -161,6 +161,10 @@ test.describe('Duplicate and Series', () => {
     const c = await leaveFor(page, draftRow.getByRole('button', { name: 'Duplicate', exact: true }));
     await editor(page);
     await expect(page.locator('#cic_event_details .notice-success')).toHaveText(DUPLICATED);
+    // a copy of a copy that has no date yet still has the first one's time of day
+    await expect(page.locator('#cic-ev-date')).toHaveValue('');
+    await expect(page.locator('#cic-ev-from')).toHaveValue('12:00');
+    await expect(page.locator('#cic-ev-to')).toHaveValue('13:00');
     for (const id of [b.id, c]) expect(id).not.toBe(a.id);
     // All events: each copy says "3 dates", linking to the list of that Series alone, where all three say so
     const copies = await rows(page, '&view=drafts', title);
@@ -191,6 +195,30 @@ test.describe('Duplicate and Series', () => {
     expect(await ourPhpErrors(request)).toEqual([]);
   });
 
+  test('the original of a Series, unlinked and duplicated again, starts a new Series of two; the other two stay together', async ({ page, request }) => {
+    const title = 'Studio hours ' + uniq();
+    const a = await event(request, { title, date: day(7), from: '15:00', to: '16:00', type: 'workshops' });
+    const b = await duplicate(request, a.id);
+    const c = await duplicate(request, a.id);
+    await login(page, 'admin');
+    await editor(page, a.id);
+    expect(await leaveFor(page, page.locator('#cic_event_details').getByRole('button', { name: 'Unlink from this Series' }))).toBe(a.id);
+    const d = await duplicate(request, a.id);
+    // the new pair: its own Series, named after the new copy (s<a> is still the old one's)
+    await page.goto(ALL + '&view=all&series=s' + d.id);
+    await expect(page.locator('table.widefat tbody tr td:nth-child(2) strong')).toHaveText([title, title]);
+    await expect(page.locator('table.widefat tbody tr td:nth-child(6)')).toHaveText(['2 dates', '2 dates']);
+    await editor(page, a.id);
+    await expect(page.locator('#cic_event_details tr', { hasText: 'Series' }).locator('li')).toHaveCount(1);
+    await expect(page.locator('#cic_event_details tr', { hasText: 'Series' }).locator('a')).toHaveAttribute('href', new RegExp('post=' + d.id + '&'));
+    // the other two still show each other, and only each other
+    await page.goto(ALL + '&view=all&series=s' + a.id);
+    await expect(page.locator('table.widefat tbody tr td:nth-child(6)')).toHaveText(['2 dates', '2 dates']);
+    await editor(page, b.id);
+    await expect(page.locator('#cic_event_details tr', { hasText: 'Series' }).locator('a')).toHaveAttribute('href', new RegExp('post=' + c.id + '&'));
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
   test('Duplicate and Unlink are POSTs with their own Event\'s nonce, for staff only', async ({ page, browser, baseURL, request }) => {
     const title = 'Guarded ' + uniq();
     const a = await event(request, { title, date: day(5), from: '09:00', to: '10:00' });
@@ -215,7 +243,8 @@ test.describe('Duplicate and Series', () => {
     const rn = (await (await student.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
     const own = (await (await student.request.get(E2E + 'nonce?action=cic_event_duplicate_' + a.id, { headers: { 'X-WP-Nonce': rn } })).json()).nonce;
     const r = await student.request.post('/wp-admin/admin-post.php', { form: { action: 'cic_event_duplicate', id: String(a.id), _wpnonce: own }, maxRedirects: 0 });
-    expect(r.status()).not.toBe(302);
+    expect(r.status()).toBe(500); // wp_die
+    expect(await r.text()).toContain('You can’t duplicate Events.');
     await ctx.close();
     expect(await drafts()).toBe(0);
     expect(await ourPhpErrors(request)).toEqual([]);

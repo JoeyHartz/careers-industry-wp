@@ -51,7 +51,8 @@ function cic_event_rev_copy( string $title, array $facts, string $url ): array {
 /**
  * B1: make an Event's Review Event when the Event is Published (not Past, not Cancelled), has booking on and has none,
  * with the Event's times and words and the default settings (cic_rev_settings_defaults(), edited on the staff Review Event
- * screen), or, for a duplicate, the booking settings it carried (_cic_ev_rev_settings, S1), which then go. Its id is the primary key, so two saves at once make one row. Returns the row, or null when it should have none
+ * screen), or, for a duplicate, the booking settings it carried (_cic_ev_rev_settings, S1), which go once the row
+ * exists. Its id is the primary key, so two saves at once make one row. Returns the row, or null when it should have none
  * (booking off, or not Published yet).
  */
 function cic_event_rev_ensure( int $event_id ): ?array {
@@ -92,8 +93,8 @@ function cic_event_rev_ensure( int $event_id ): ?array {
 		] + cic_event_rev_copy( (string) $post->post_title, $facts, cic_event_url( $post ) )
 	);
 	$wpdb->suppress_errors( $hide );
+	delete_post_meta( $event_id, '_cic_ev_rev_settings' ); // applied, or another save made the row first: never needed again
 	if ( $ok ) {
-		delete_post_meta( $event_id, '_cic_ev_rev_settings' );
 		cic_log( 'rev_event', 0, 'Made the Review Event of Event #' . $event_id . ' (' . $post->post_title . ')' );
 		cic_ev_site_bust();
 	}
