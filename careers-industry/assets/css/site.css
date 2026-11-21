@@ -148,6 +148,8 @@ i, em { font-style: italic; }
 .nextup.none { flex-direction: column; align-items: flex-start; gap: 12px; }
 .nextup.none > span:not(.eyebrow) { color: var(--on-navy-muted); }
 .nextup .btn.light[aria-pressed="true"] { background: var(--on-navy); color: var(--navy); }
+/* Event text is typed by staff: a long unbroken word breaks the same way on an original page and on a converted one (there, WordPress's column block sets word-break: break-word, which also lets the Next up box keep its date beside the text) */
+.nu-tx, .ev > div { min-width: 0; overflow-wrap: anywhere; word-break: normal; }
 .ev.past { opacity: .75; }
 .callout { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: center; justify-content: space-between; margin-top: 28px; padding: 22px 24px; background: var(--tint); color: var(--on-bright); border-radius: var(--radius-lg); }
 .callout > div { display: flex; flex-direction: column; gap: 4px; }
