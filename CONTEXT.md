@@ -147,7 +147,7 @@ _Avoid_: re-invite, reminder, save the date
 ## Portfolio reviews
 
 **Review Event**:
-An Event of the Portfolio Reviews type that staff have turned booking on for, or the one staff create for an Expo, which takes the Expo's date. Reviewers offer times and students book them on its page, which for an Event is the Event's own page.
+The Reviewers, Slots and Review Sessions of one Portfolio Reviews Event that staff have turned booking on for, or of the Expo. An Event's comes into being when the Event is first Published with booking on, keeps one ID for life and follows the Event's title, place and time; the Expo's is created by staff on the Expo's screen and takes the Expo's date. Reviewers offer times and students book them on its page, which for an Event is the Event's own page.
 _Avoid_: review night, portfolio review (on its own)
 
 **Reviewer**:
