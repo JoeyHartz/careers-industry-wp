@@ -71,10 +71,15 @@ async function leaveFor(page, button) {
   await page.waitForLoadState();
   return Number(new URL(page.url()).searchParams.get('post'));
 }
-/** The rows of All events (one view, optionally one Series) whose title is $title. */
+/** The rows of All events (one view, optionally one Series) whose title is $title, on the first page of it that has any. */
 async function rows(page, query, title) {
   await page.goto(ALL + query);
-  return page.locator('table.widefat tbody tr').filter({ has: page.locator('td:nth-child(2) strong', { hasText: title }) });
+  for (;;) {
+    const found = page.locator('table.widefat tbody tr').filter({ has: page.locator('td:nth-child(2) strong', { hasText: title }) });
+    const next = page.locator('.tablenav-pages a', { hasText: 'Next' });
+    if ((await found.count()) || !(await next.count())) return found;
+    await next.click();
+  }
 }
 
 test.describe('Duplicate and Series', () => {
@@ -157,13 +162,15 @@ test.describe('Duplicate and Series', () => {
     await editor(page);
     await expect(page.locator('#cic_event_details .notice-success')).toHaveText(DUPLICATED);
     for (const id of [b.id, c]) expect(id).not.toBe(a.id);
-    // All events: each of the three says "3 dates", linking to the list of that Series alone
-    const all = await rows(page, '&view=all', title);
-    await expect(all).toHaveCount(3);
-    await expect(all.locator('td:nth-child(6)')).toHaveText(['3 dates', '3 dates', '3 dates']);
-    await all.first().locator('td:nth-child(6) a').click();
+    // All events: each copy says "3 dates", linking to the list of that Series alone, where all three say so
+    const copies = await rows(page, '&view=drafts', title);
+    await expect(copies).toHaveCount(2);
+    await expect(copies.locator('td:nth-child(6)')).toHaveText(['3 dates', '3 dates']);
+    await copies.first().locator('td:nth-child(6) a').click();
     expect(new URL(page.url()).searchParams.get('series')).toBe('s' + a.id);
+    expect(new URL(page.url()).searchParams.get('view')).toBe('all');
     await expect(page.locator('table.widefat tbody tr')).toHaveCount(3);
+    await expect(page.locator('table.widefat tbody tr td:nth-child(6)')).toHaveText(['3 dates', '3 dates', '3 dates']);
     await expect(page.locator('table.widefat tbody tr td:nth-child(2) strong')).toHaveText([title, title, title]);
     await expect(page.locator('form input[name="series"]')).toHaveValue('s' + a.id);
     // the original's Details box lists the others: the title when it differs, when, state
@@ -188,9 +195,9 @@ test.describe('Duplicate and Series', () => {
     const title = 'Guarded ' + uniq();
     const a = await event(request, { title, date: day(5), from: '09:00', to: '10:00' });
     const b = await event(request, { title: 'Other ' + uniq(), date: day(5), from: '09:00', to: '10:00' });
-    const drafts = async () => (await rows(page, '&view=all', title)).count();
+    const drafts = async () => (await rows(page, '&view=drafts', title)).count(); // a copy would be a Draft
     await login(page, 'admin');
-    expect(await drafts()).toBe(1);
+    expect(await drafts()).toBe(0);
     for (const act of ['duplicate', 'unlink']) {
       // never from a link
       expect((await page.request.get('/wp-admin/admin-post.php?action=cic_event_' + act + '&id=' + a.id)).status()).toBe(405);
@@ -200,7 +207,7 @@ test.describe('Duplicate and Series', () => {
       const forged = await page.request.post('/wp-admin/admin-post.php', { form: { action: 'cic_event_' + act, id: String(a.id), _wpnonce: other }, maxRedirects: 0 });
       expect(forged.status()).toBe(403);
     }
-    expect(await drafts()).toBe(1);
+    expect(await drafts()).toBe(0);
     // a student is not staff
     const ctx = await browser.newContext({ baseURL });
     const student = await ctx.newPage();
@@ -210,7 +217,7 @@ test.describe('Duplicate and Series', () => {
     const r = await student.request.post('/wp-admin/admin-post.php', { form: { action: 'cic_event_duplicate', id: String(a.id), _wpnonce: own }, maxRedirects: 0 });
     expect(r.status()).not.toBe(302);
     await ctx.close();
-    expect(await drafts()).toBe(1);
+    expect(await drafts()).toBe(0);
     expect(await ourPhpErrors(request)).toEqual([]);
   });
 

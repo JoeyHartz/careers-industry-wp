@@ -127,7 +127,7 @@ test.describe('Cancel and restore', () => {
     // cancelled (nobody signed up), then a GET to restore with its real nonce leaves it Cancelled
     await page.getByRole('button', { name: 'Cancel this Event' }).click();
     await expect(page.getByText('Cancelled. 0 people were emailed.')).toBeVisible();
-    const rnonce = await page.locator('table.widefat tbody tr').filter({ hasText: title }).locator('input[name="_wpnonce"]').inputValue();
+    const rnonce = await page.locator('table.widefat tbody tr').filter({ hasText: title }).locator('form:has(input[name="action"][value="cic_event_restore"]) input[name="_wpnonce"]').inputValue(); // the row's Restore form (it has a Duplicate form too)
     const rget = await page.request.get(`/wp-admin/admin-post.php?action=cic_event_restore&id=${e.id}&_wpnonce=${rnonce}`, { maxRedirects: 0 });
     expect(rget.status()).toBe(405);
     expect((await signups(request, e.id)).cancelled).toBe(true);
