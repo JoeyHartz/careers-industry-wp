@@ -28,7 +28,10 @@ function cic_event_details_box( $post ) {
 	if ( '' !== $refused ) {
 		echo '<div class="notice notice-error inline"><p>' . esc_html( $refused ) . '</p></div>';
 	}
-	$notice = 'published' === $state ? cic_event_change_notice( cic_event_people( (int) $post->ID ) ) : '';
+	$notice = '';
+	if ( 'published' === $state ) { // an Event with a Review Event says who gets updated invites (B4), any other who is emailed
+		$notice = cic_event_rev( (int) $post->ID ) ? cic_event_change_notice_rev( cic_event_people( (int) $post->ID ) ) : cic_event_change_notice( cic_event_people( (int) $post->ID ) );
+	}
 	if ( '' !== $notice ) {
 		echo '<div class="notice notice-info inline"><p>' . esc_html( $notice ) . '</p></div>';
 	}
@@ -124,7 +127,8 @@ function cic_event_form_typed( array $facts, array $in ): array {
  * admin notice.
  * P2: the facts before the save are read first; after a save that goes through, cic_event_after_save() moves the sign-ups
  * and queues the change emails. When the sign-ups could not be moved, the time and place stay as they were and staff are
- * told to save again (CIC_EVENT_MOVE_BUSY); the other facts stand.
+ * told to save again (CIC_EVENT_MOVE_BUSY); the other facts stand. An Event's Review Event follows it the same way (B2):
+ * when it was busy, the time stays as it was (CIC_EVENT_REV_BUSY).
  *
  * @return true|WP_Error
  */
@@ -200,8 +204,9 @@ function cic_event_apply( int $post_id, array $in ) {
 		cic_event_save_facts( $post_id, $clean );
 		cic_event_upkeep_slug( $post_id );
 		delete_post_meta( $post_id, '_cic_ev_first' ); // a save went through: from now on a refusal keeps it Published
-		if ( cic_event_after_save( $post_id, $old, $old_title, $old_state ) < 0 ) {
-			$out = new WP_Error( 'cic_event', CIC_EVENT_MOVE_BUSY );
+		$moved = cic_event_after_save( $post_id, $old, $old_title, $old_state );
+		if ( $moved < 0 ) {
+			$out = new WP_Error( 'cic_event', -2 === $moved ? CIC_EVENT_REV_BUSY : CIC_EVENT_MOVE_BUSY );
 		}
 		cic_event_rev_ensure( $post_id ); // B1: a Published Event with booking on has its Review Event from now on
 	}

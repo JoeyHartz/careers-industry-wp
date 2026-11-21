@@ -6,6 +6,7 @@
  * (cic_rev_url()); its slug is its uid, which no Expo's or other Event's slug can be.
  *
  * B1: the row is made the first time the Event is saved, or becomes Published, with booking on. A Draft has none yet.
+ * B2: the row follows its Event's words and time, keeping its ID (cic_event_rev_follow()).
  * B5: once the row has any Reviewer or Review Session, booking stays on and the Event Type stays; with none, turning
  * booking off deletes the row and its waitlist.
  */
@@ -94,6 +95,73 @@ function cic_event_rev_ensure( int $event_id ): ?array {
 		cic_ev_site_bust();
 	}
 	return cic_event_rev( $event_id );
+}
+
+/**
+ * B2: after a save of an Event that has a Review Event, the row follows it. Its words (title, place, description, the
+ * Event's address, all day) are copied every time. When its start or end changed (from $old_facts, the Event's facts
+ * before the save, or from the row), the row is marked moved (status, new_start, new_end, as the Expo's is) and event_moved
+ * is asked at once (cic_rev_change(), under the Review Event's own lock): its Reviewers' Slots and booked Review Sessions
+ * move by the same Slot of the day, its ID stays (cic_rev_next_id()), and the people booked get updated invites (B3).
+ * A change between all day and timed is a move like any other, with the row's all day copied first. A Cancelled row has
+ * nobody to move or tell: it just takes the new times. On a WP_Error (the Review Event stayed busy, or the move was
+ * refused) nothing moved: the row's status, new_start, new_end and all day are put back, and the caller puts the
+ * Event's time back.
+ *
+ * @return true|WP_Error
+ */
+function cic_event_rev_follow( int $event_id, array $old_facts ) {
+	$post = get_post( $event_id );
+	$row  = cic_event_rev( $event_id );
+	if ( ! $post || ! $row ) {
+		return true;
+	}
+	global $wpdb;
+	$t     = cic_rev_tables()['events'];
+	$new   = cic_event_facts( $event_id );
+	$copy  = cic_event_rev_copy( (string) $post->post_title, $new, cic_event_url( $post ) );
+	$set   = array_diff_assoc( $copy, array_intersect_key( $row, $copy ) );
+	$moved = $new['start'] > 0 && ( (int) $old_facts['start'] !== $new['start'] || (int) $old_facts['end'] !== $new['end'] || (int) $row['start_ts'] !== $new['start'] || (int) $row['end_ts'] !== $new['end'] );
+	if ( $moved && cic_rev_is_cancelled( $row ) ) {
+		$set  += [
+			'start_ts' => $new['start'],
+			'end_ts'   => $new['end'],
+		];
+		$moved = false;
+	} elseif ( $moved ) {
+		$set += [
+			'status'    => 'moved',
+			'new_start' => $new['start'],
+			'new_end'   => $new['end'],
+		];
+	}
+	if ( ! $set ) {
+		return true;
+	}
+	$wpdb->update( $t, $set + [ 'updated' => current_time( 'mysql', true ) ], [ 'id' => $row['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
+	cic_ev_site_bust();
+	if ( ! $moved ) {
+		return true;
+	}
+	$ok = cic_rev_change( 'event_moved', [ 'event' => $row['id'] ] );
+	if ( is_wp_error( $ok ) ) {
+		$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
+			$t,
+			[
+				'status'    => (string) $row['status'],
+				'new_start' => (int) $row['new_start'],
+				'new_end'   => (int) $row['new_end'],
+				'allday'    => (int) $row['allday'],
+				'updated'   => current_time( 'mysql', true ),
+			],
+			[ 'id' => $row['id'] ]
+		);
+		cic_ev_site_bust();
+		cic_log( 'rev_event', 0, 'The Review Event of Event #' . $event_id . ' did not move: ' . $ok->get_error_message() );
+		return $ok;
+	}
+	cic_log( 'rev_shift', 0, $copy['title'] . ' moved with its Event' );
+	return true;
 }
 
 /**

@@ -703,7 +703,8 @@ add_action(
 			]
 		);
 		// An Event's Review Event: ?id=<Event ID>. Returns key (the Event's), row (id, uid, slug, status, start_ts, end_ts,
-		// title, url; null when it has none) and counts (cic_event_rev_counts(), all zero without a row).
+		// new_start, new_end, allday, title, loc, url; null when it has none), counts (cic_event_rev_counts(), null without a
+		// row), reviewers ([ { id, slots } ]) and sessions ([ { id, slot_ts, seq, status } ]).
 		register_rest_route(
 			'ci-e2e/v1',
 			'/event-rev',
@@ -711,15 +712,121 @@ add_action(
 				'methods'             => 'GET',
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
-					$id  = (int) $r['id'];
-					$row = cic_event_rev( $id );
+					global $wpdb;
+					$id   = (int) $r['id'];
+					$row  = cic_event_rev( $id );
+					$t    = cic_rev_tables();
+					$rid  = $row ? (string) $row['id'] : '';
+					$revs = (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, slots FROM {$t['reviewers']} WHERE event_id = %s ORDER BY id", $rid ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$sess = (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, slot_ts, seq, status FROM {$t['sessions']} WHERE event_id = %s ORDER BY id", $rid ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					return new WP_REST_Response(
 						[
-							'key'    => cic_event_key( $id ),
-							'row'    => $row ? array_intersect_key( $row, array_flip( [ 'id', 'uid', 'slug', 'status', 'start_ts', 'end_ts', 'title', 'url' ] ) ) : null,
-							'counts' => $row ? cic_event_rev_counts( (string) $row['id'] ) : null,
+							'key'       => cic_event_key( $id ),
+							'row'       => $row ? array_intersect_key( $row, array_flip( [ 'id', 'uid', 'slug', 'status', 'start_ts', 'end_ts', 'new_start', 'new_end', 'allday', 'title', 'loc', 'url' ] ) ) : null,
+							'counts'    => $row ? cic_event_rev_counts( $rid ) : null,
+							'reviewers' => array_map(
+								fn( $x ) => [
+									'id'    => (int) $x['id'],
+									'slots' => array_map( 'intval', (array) json_decode( (string) $x['slots'], true ) ),
+								],
+								$revs
+							),
+							'sessions'  => array_map( fn( $x ) => array_map( 'intval', array_intersect_key( $x, array_flip( [ 'id', 'slot_ts', 'seq' ] ) ) ) + [ 'status' => (string) $x['status'] ], $sess ),
 						]
 					);
+				},
+			]
+		);
+		// An Event's Review Event with someone on it, written straight into the tables: POST { id (the Event), login (the
+		// student) } adds an approved Reviewer (a new example.com address) offering the first three Slots, and a booked
+		// Review Session for the student at the second. Returns { rid, sid, slots }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/event-rev-seed',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$body = (array) $r->get_json_params() + (array) $r->get_body_params();
+					$row  = cic_event_rev( (int) ( $body['id'] ?? 0 ) );
+					$stu  = get_user_by( 'login', (string) ( $body['login'] ?? 'student' ) );
+					if ( ! $row || ! $stu ) {
+						return new WP_Error( 'ci_e2e', 'No such Review Event or student.', [ 'status' => 404 ] );
+					}
+					$t     = cic_rev_tables();
+					$now   = current_time( 'mysql', true );
+					$grid  = cic_rev_slots( (int) $row['start_ts'], (int) $row['end_ts'], ! empty( $row['allday'] ), (int) $row['settings']['len'], (int) $row['settings']['gap'], cic_ev_tz() );
+					$slots = array_slice( $grid, 0, 3 );
+					// phpcs:disable WordPress.DB.DirectDatabaseQuery -- the plugin's own tables
+					$wpdb->insert(
+						$t['reviewers'],
+						[
+							'event_id' => $row['id'],
+							'name'     => 'Rory Reviewer',
+							'email'    => 'rory.' . wp_generate_password( 8, false ) . '@example.com',
+							'bio'      => '',
+							'areas'    => wp_json_encode( [ 'Motion' ] ),
+							'slots'    => wp_json_encode( $slots ),
+							'status'   => 'approved',
+							'token'    => bin2hex( random_bytes( 32 ) ),
+							'created'  => $now,
+							'updated'  => $now,
+						]
+					);
+					$rid = (int) $wpdb->insert_id;
+					$wpdb->insert(
+						$t['sessions'],
+						[
+							'event_id'    => $row['id'],
+							'reviewer_id' => $rid,
+							'student_id'  => (int) $stu->ID,
+							'slot_ts'     => $slots[1],
+							'status'      => 'booked',
+							'areas'       => wp_json_encode( [ 'Motion' ] ),
+							'note'        => 'Packaging case study',
+							'url'         => 'https://example.com/portfolio',
+							'created'     => $now,
+							'updated'     => $now,
+						]
+					);
+					// phpcs:enable
+					return new WP_REST_Response(
+						[
+							'rid'   => $rid,
+							'sid'   => (int) $wpdb->insert_id,
+							'slots' => $slots,
+						]
+					);
+				},
+			]
+		);
+		// Hold an Event's Review Event's lock (rev_book_<id>), as a booking in progress does, so a save that moves the Event
+		// cannot move its Review Event: POST { id (the Event), seconds } takes it, keeps it that long and answers when it
+		// lets go; GET ?id= says whether someone holds it now.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/event-rev-hold',
+			[
+				'methods'             => 'GET, POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$body = (array) $r->get_json_params() + (array) $r->get_body_params() + (array) $r->get_query_params();
+					$row  = cic_event_rev( (int) ( $body['id'] ?? 0 ) );
+					if ( ! $row ) {
+						return new WP_Error( 'ci_e2e', 'No such Review Event.', [ 'status' => 404 ] );
+					}
+					$lock = 'rev_book_' . $row['id'];
+					if ( 'GET' === $r->get_method() ) {
+						return new WP_REST_Response( [ 'held' => null !== $wpdb->get_var( $wpdb->prepare( 'SELECT IS_USED_LOCK(%s)', cic_lock_name( $lock ) ) ) ] );
+					}
+					if ( ! cic_lock( $lock, 1 ) ) {
+						return new WP_REST_Response( [ 'held' => false ] );
+					}
+					sleep( max( 1, min( 60, (int) ( $body['seconds'] ?? 5 ) ) ) );
+					cic_unlock( $lock );
+					return new WP_REST_Response( [ 'held' => true ] );
 				},
 			]
 		);

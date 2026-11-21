@@ -379,6 +379,8 @@ check( 'survey: both attendance answers stay required (No-show counts need them)
 
 /* Session Change (ADR 0003): one cause, one Review Event; the planner decides what is written and who is told, from facts and now. */
 foreach ( [ 'cic_rev_change_plan' ] as $fn ) lift( "$core/reviews/change.php", $fn );
+lift( "$core/events/booking.php", 'cic_event_rev_event_id' );
+try { lift( "$core/reviews/events.php", 'cic_rev_next_id' ); } catch ( Throwable $e ) { check( 'cic_rev_next_id exists', false ); }
 foreach ( [ 'cic_rev_calendar_decide', 'cic_rev_takes_changes', 'cic_rev_is_bookable', 'cic_rev_is_listed', 'cic_rev_is_cancelled', 'cic_rev_timing', 'cic_rev_session_end', 'cic_rev_same_day' ] as $fn ) lift( "$core/reviews/lifecycle.php", $fn );
 lift( "$core/reviews/sessions.php", 'cic_rev_slot_label' );
 lift( "$core/reviews/reviewers.php", 'cic_rev_offered' );
@@ -498,6 +500,17 @@ $x = $m; $x['event']['status'] = 'active';
 check( 'change: a Review Event the calendar didn\'t move can\'t be shifted', 'This Review Event isn’t waiting to be shifted.' === cic_rev_change_plan( 'event_moved', [ 'event' => 'e1' ], $x, $before )['error']['message'] );
 $p = cic_rev_change_plan( 'event_moved', [ 'event' => 'e1' ], $m, $T + 4000 ); // Pat's session moves to before now, Sam's after
 check( 'change: a session that already happened moves too, but no one is told about it', $p['sessions'][7]['slot_ts'] === $T + 3600 && ! isset( $p['sessions'][7]['seq'] ) && 2 === count( $p['mail'] ) );
+
+/* Events phase 3, task 2 (B2): an Event's Review Event keeps its ID when it moves; the Expo's takes its new date's. */
+if ( function_exists( 'cic_rev_next_id' ) ) {
+	$ev7 = [ 'id' => 'k-event-7', 'uid' => 'event-7' ];
+	check( 'next id: an Event\'s row keeps its own ID, whatever the start', 'k-event-7' === cic_rev_next_id( $ev7, $T, $tz ) && 'k-event-7' === cic_rev_next_id( $ev7, $T + 86400 * 30, $tz ) );
+	$ex3 = [ 'id' => cic_rev_id( 'expo-3', $T, $tz ), 'uid' => 'expo-3' ];
+	check( 'next id: the Expo\'s row takes its new date\'s ID (ADR 0001)', cic_rev_id( 'expo-3', $T + 86400, $tz ) === cic_rev_next_id( $ex3, $T + 86400, $tz ) && $ex3['id'] === cic_rev_next_id( $ex3, $T + 600, $tz ) );
+}
+$x = $m; $x['event']['id'] = 'k-event-7'; $x['event']['uid'] = 'event-7'; $x['event']['new_start'] = $T + 86400; $x['event']['new_end'] = $T + 86400 + 7200;
+$p = cic_rev_change_plan( 'event_moved', [ 'event' => 'k-event-7' ], $x, $before );
+check( 'change: an Event\'s Review Event moved to another day keeps its ID and re-points nothing (B2)', ! $p['error'] && '' === $p['rekey'] && $p['event']['start_ts'] === $T + 86400 && $p['sessions'][7]['slot_ts'] === $T + 86400 && 0 === $p['sessions'][7]['reminded'] && json_decode( $p['reviewers'][3]['slots'], true ) === [ $T + 86400, $T + 87600, $T + 88800 ] );
 
 $z = $w;
 $z['event'] += [ 'zoom' => '', 'loc' => 'Room 120' ];
@@ -1334,7 +1347,12 @@ $t1 = $t( '2027-04-06 16:00' ); $t2 = $t( '2027-04-07 16:00' ); $t0 = $t( '2027-
 $db->add( $ka, $t1, 1, 'confirmed' ); $db->add( $ka, $t1, 2, 'waitlist' ); $db->add( $ka, $t1, 3, 'cancelled' );
 $db->add( $ka, $t( '2026-01-01 10:00' ), 4, 'confirmed' ); $db->add( $kb, $t1, 5, 'confirmed' );
 check( 'live sign-ups: confirmed and waitlist of the key, at any start', cic_signup_live( $ka ) === 3 && cic_signup_live( $kb ) === 1 && cic_signup_live( md5( 'none' ) ) === 0 );
+if ( ! function_exists( 'cic_event_rev' ) ) { function cic_event_rev( int $id ): ?array { return $GLOBALS['__rev'][ $id ] ?? null; } } // stand-ins: an Event's Review Event and B4's people of it
+if ( ! function_exists( 'cic_event_rev_counts' ) ) { function cic_event_rev_counts( string $rev_id ): array { return [ 'people' => $GLOBALS['__rev_people'][ $rev_id ] ?? 0 ]; } }
 check( 'people of an Event: its live sign-ups', cic_event_people( 41 ) === 3 && cic_event_people( 42 ) === 1 );
+$GLOBALS['__rev'][42] = [ 'id' => 'k42' ]; $GLOBALS['__rev_people']['k42'] = 4;
+check( 'people of an Event: plus B4\'s people of its Review Event', cic_event_people( 42 ) === 5 && cic_event_people( 41 ) === 3 );
+unset( $GLOBALS['__rev'][42] );
 $GLOBALS['__tr']['cic_ev_site'] = [ 'cached' ];
 $copy = [ 'title' => 'New title', 'when' => 'Wednesday, April 7 · 4–5 pm', 'loc' => 'Room 2' ];
 $db->need = 2; $db->locks = [];
@@ -1645,6 +1663,27 @@ check( 'reviewer sign-up: the event is read and the Reviewer written under the e
 preg_match( '/^function cic_rev_wait_join\(.*?^}/ms', (string) file_get_contents( "$core/reviews/sessions.php" ), $wj );
 $wj = substr( $wj[0] ?? '', (int) strpos( $wj[0] ?? '', 'cic_rev_with_event(' ) );
 check( 'waitlist join: the event is read again inside the lock, before the insert', strpos( $wj, 'cic_rev_event( $event_id )' ) !== false && strpos( $wj, 'cic_rev_event( $event_id )' ) < strpos( $wj, 'INSERT IGNORE' ) );
+
+/* Events phase 3, task 2: the Details box's notice for an Event with a Review Event. */
+try { lift( $lc, 'cic_event_change_notice_rev' ); } catch ( Throwable $e ) { check( 'cic_event_change_notice_rev exists', false ); }
+if ( function_exists( 'cic_event_change_notice_rev' ) ) {
+	check( 'rev notice: nobody says nothing', '' === cic_event_change_notice_rev( 0 ) );
+	check( 'rev notice: one person', '1 person is booked or reviewing and will be sent an updated invite if the time changes.' === cic_event_change_notice_rev( 1 ) );
+	check( 'rev notice: five people', '5 people are booked or reviewing and will be sent updated invites if the time changes.' === cic_event_change_notice_rev( 5 ) );
+}
+
+preg_match( '/^function cic_event_after_save\(.*?^}/ms', (string) file_get_contents( $lc ), $as3 );
+$as3 = $as3[0] ?? '';
+check( 'after save: an Event with booking on follows its Review Event, before (and instead of) the sign-up move and the change email (B2, B3)', strpos( $as3, "if ( \$new['booking'] )" ) !== false && strpos( $as3, 'cic_event_rev_follow( $id, $old )' ) > strpos( $as3, "if ( \$new['booking'] )" ) && strpos( $as3, "if ( \$new['booking'] )" ) < strpos( $as3, 'cic_event_move_plan(' ) && strpos( $as3, 'return 0;' ) < strpos( $as3, 'cic_event_move_plan(' ) );
+check( 'after save: a busy Review Event puts the time back (not the place) and says -2', strpos( $as3, 'cic_event_put_time_back( $id, $old, false )' ) !== false && strpos( $as3, 'return -2;' ) !== false && strpos( $as3, 'cic_event_put_time_back( $id, $old, true )' ) !== false );
+check( 'apply: -2 tells staff the Review Event was busy', strpos( (string) file_get_contents( "$core/events/admin.php" ), "-2 === \$moved ? CIC_EVENT_REV_BUSY : CIC_EVENT_MOVE_BUSY" ) !== false && strpos( (string) file_get_contents( $lc ), "'The time was not changed: its Review Event is busy right now. Save again in a moment.'" ) !== false );
+check( 'details box: an Event with a Review Event shows the updated-invite notice', strpos( $bx3, 'cic_event_rev( (int) $post->ID ) ? cic_event_change_notice_rev( cic_event_people( (int) $post->ID ) )' ) !== false );
+preg_match( '/^function cic_event_rev_follow\(.*?^}/ms', (string) file_get_contents( $bk ), $fw );
+$fw = $fw[0] ?? '';
+check( 'follow: marks the move as the Expo does, asks event_moved, and on a refusal puts status, new_start, new_end back', strpos( $fw, "'status'    => 'moved'" ) !== false && strpos( $fw, "cic_rev_change( 'event_moved', [ 'event' => \$row['id'] ] )" ) > strpos( $fw, "'status'    => 'moved'" ) && strpos( $fw, "'status'    => (string) \$row['status']" ) > strpos( $fw, 'is_wp_error( $ok )' ) && strpos( $fw, "'new_start' => (int) \$row['new_start']" ) !== false );
+foreach ( [ "$core/reviews/change.php", "$core/reviews/lifecycle.php", "$core/reviews/admin.php" ] as $f ) {
+	check( 'next id: ' . basename( dirname( $f ) ) . '/' . basename( $f ) . ' asks cic_rev_next_id after a move', ! preg_match( "/cic_rev_id\\( \\\$(row|facts)\\[/", (string) file_get_contents( $f ) ) && strpos( (string) file_get_contents( $f ), 'cic_rev_next_id(' ) !== false );
+}
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

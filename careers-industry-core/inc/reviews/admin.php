@@ -438,7 +438,7 @@ function cic_rev_admin_actions() {
 				$res = [ false, 'This Review Event is busy right now, so nothing was changed. Try again in a moment.' ];
 				break;
 			}
-			$to  = cic_rev_admin_url( cic_rev_id( $row['uid'], (int) $row['new_start'], cic_ev_tz() ) );
+			$to  = cic_rev_admin_url( cic_rev_next_id( $row, (int) $row['new_start'], cic_ev_tz() ) );
 			$res = [ true, 'Shifted every time ' . cic_rev_delta_text( $by ) . '. ' . ( $n ? $n . ( 1 === $n ? ' booked review was' : ' booked reviews were' ) . ' emailed an updated invite.' : 'No reviews were booked.' ) ];
 			break;
 		case 'cancel_event':

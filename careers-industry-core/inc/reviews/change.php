@@ -184,7 +184,7 @@ function cic_rev_change_facts( string $cause, array $what, string $event_id ): a
 		}
 	}
 	if ( 'event_moved' === $cause && $facts['event'] && (int) $facts['event']['new_start'] > 0 ) {
-		$new_id         = cic_rev_id( $facts['event']['uid'], (int) $facts['event']['new_start'], $facts['tz'] );
+		$new_id         = cic_rev_next_id( $facts['event'], (int) $facts['event']['new_start'], $facts['tz'] );
 		$facts['clash'] = $new_id !== $event_id && (bool) cic_rev_event( $new_id );
 	}
 	$facts['reviewers'] = array_filter( $facts['reviewers'] );
@@ -491,8 +491,8 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 				'new_end'   => 0,
 				'status'    => 'active',
 			];
-			$new_id        = cic_rev_id( $row['uid'], $start, $tz );
-			$plan['rekey'] = $new_id !== $row['id'] ? $new_id : ''; // a new date is a new ID: everything that points at the event follows it
+			$new_id        = cic_rev_next_id( $row, $start, $tz );
+			$plan['rekey'] = $new_id !== $row['id'] ? $new_id : ''; // the Expo's new date is a new ID: everything that points at the event follows it (an Event's keeps its own)
 			return $plan;
 
 		case 'zoom_changed':

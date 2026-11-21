@@ -180,7 +180,7 @@ function cic_rev_shift_blocked( array $row ): string {
 	if ( 'moved' !== $row['status'] || (int) $row['new_start'] <= 0 ) {
 		return 'This Review Event isn’t waiting to be shifted.';
 	}
-	$new_id = cic_rev_id( $row['uid'], (int) $row['new_start'], cic_ev_tz() );
+	$new_id = cic_rev_next_id( $row, (int) $row['new_start'], cic_ev_tz() );
 	if ( $new_id !== $row['id'] && cic_rev_event( $new_id ) ) {
 		return 'Another Review Event is already on that date, so this one can’t move there. Cancel this one instead.';
 	}

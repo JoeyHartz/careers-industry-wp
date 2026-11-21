@@ -15,6 +15,14 @@ function cic_rev_id( $uid, $start, DateTimeZone $tz ) {
 }
 
 /**
+ * PURE. A Review Event's ID once it starts at $start: an Event's (uid event-<ID>) keeps its own for life (B2), the Expo's
+ * takes its new date's (ADR 0001).
+ */
+function cic_rev_next_id( array $row, int $start, DateTimeZone $tz ): string {
+	return cic_event_rev_event_id( (string) $row['uid'] ) > 0 ? (string) $row['id'] : cic_rev_id( $row['uid'], $start, $tz );
+}
+
+/**
  * Every Review Event occurrence in [$from, $to), from the raw feed list. A recurring event is expanded, and an instance
  * the calendar moved (RECURRENCE-ID) replaces the one it was generated for. A missing end stays 0.
  *

@@ -179,9 +179,13 @@ function cic_event_facts( int $id ): array {
 	];
 }
 
-/** How many people are signed up for an Event now (live sign-ups, any start). */
+/**
+ * How many people an Event has now: its live sign-ups (any start), plus B4's people of its Review Event when it has one
+ * (Reviewers not declined or withdrawn, booked Review Sessions still to come, its waitlist).
+ */
 function cic_event_people( int $id ): int {
-	return cic_signup_live( cic_event_key( $id ) );
+	$row = cic_event_rev( $id );
+	return cic_signup_live( cic_event_key( $id ) ) + ( $row ? cic_event_rev_counts( (string) $row['id'] )['people'] : 0 );
 }
 
 /** Store the cleaned facts (the output of cic_event_clean(), or the same with start and end 0 for a Draft with no date). */

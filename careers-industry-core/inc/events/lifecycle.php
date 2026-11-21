@@ -9,6 +9,20 @@ defined( 'ABSPATH' ) || exit;
 /** What a refused move tells staff: the sign-ups could not be moved, so the Event keeps its time and place. */
 const CIC_EVENT_MOVE_BUSY = 'The time and place were not changed, because people were signing up for this Event at that moment. Its other details were saved. Save again to change the time or place.';
 
+/** What a refused move tells staff when the Event's Review Event was busy (B2): the Event keeps its time. */
+const CIC_EVENT_REV_BUSY = 'The time was not changed: its Review Event is busy right now. Save again in a moment.';
+
+/**
+ * PURE. The Details box's notice for an Event with a Review Event (B4's people: Reviewers, booked Review Sessions still
+ * to come, the waitlist): '' when there is nobody.
+ */
+function cic_event_change_notice_rev( int $people ): string {
+	if ( $people <= 0 ) {
+		return '';
+	}
+	return 1 === $people ? '1 person is booked or reviewing and will be sent an updated invite if the time changes.' : $people . ' people are booked or reviewing and will be sent updated invites if the time changes.';
+}
+
 /** PURE. The Details box's notice before a save (spec 30): '' when nobody is signed up. */
 function cic_event_change_notice( int $people ): string {
 	if ( $people <= 0 ) {
@@ -46,12 +60,34 @@ function cic_event_signup_copy( string $title, array $facts, int $now, DateTimeZ
 }
 
 /**
+ * A save's move could not be made: the Event's start, end and all day are put back as they were ($old), and its place
+ * too when $place (sign-ups copy the place; a Review Event has already taken the new one), and its address follows the
+ * start it kept.
+ */
+function cic_event_put_time_back( int $id, array $old, bool $place ): void {
+	update_post_meta( $id, 'cic_ev_start', (int) $old['start'] );
+	update_post_meta( $id, 'cic_ev_end', (int) $old['end'] );
+	if ( ! empty( $old['allday'] ) ) {
+		update_post_meta( $id, 'cic_ev_allday', 1 );
+	} else {
+		delete_post_meta( $id, 'cic_ev_allday' );
+	}
+	if ( $place ) {
+		update_post_meta( $id, 'cic_ev_loc', (string) $old['loc'] );
+	}
+	cic_event_upkeep_slug( $id );
+}
+
+/**
  * After a save of an Event's facts went through (cic_event_apply(), P2): its sign-up rows follow its start and get the
  * new title, time and place (P3); a Published Event that is not Cancelled moves people up its waitlist (P4); and when
  * cic_event_change_mails() says so, everyone signed up is sent event_changed through the queue. $old are the facts before
  * the save, $old_title the title then, $old_state its state then (a first publish counts as a Draft). Returns how many
  * were emailed, or -1 when the rows could not be moved even on a second try: the time and place are then put back as
  * they were (so the sign-ups and the Event agree), and nobody is emailed; the caller tells staff (CIC_EVENT_MOVE_BUSY).
+ * An Event with booking on has no sign-ups (B3): its Review Event follows it instead (cic_event_rev_follow(), B2), and
+ * nobody is sent event_changed; event_moved tells the people booked. When the Review Event was busy, the start, end and
+ * all day are put back, the row takes the Event's words as it ends up, and -2 is returned (CIC_EVENT_REV_BUSY).
  */
 function cic_event_after_save( int $id, array $old, string $old_title, string $old_state ): int {
 	$post = get_post( $id );
@@ -63,7 +99,15 @@ function cic_event_after_save( int $id, array $old, string $old_title, string $o
 	$key   = '' !== $new['key'] ? $new['key'] : cic_event_key( $id );
 	$title = (string) $post->post_title;
 	$live  = 'publish' === $post->post_status && $new['cancelled'] <= 0;
-	$plan  = cic_event_move_plan( $old, $new, $old_title !== $title, 'publish' === $post->post_status, $tz );
+	if ( $new['booking'] ) { // B2, B3: no sign-ups to move or email; the Review Event (when it has one yet) follows the Event
+		if ( cic_event_rev( $id ) && is_wp_error( cic_event_rev_follow( $id, $old ) ) ) {
+			cic_event_put_time_back( $id, $old, false );
+			cic_event_rev_follow( $id, $old ); // the time is as the row has it again: only the words (the address too) are copied
+			return -2;
+		}
+		return 0;
+	}
+	$plan = cic_event_move_plan( $old, $new, $old_title !== $title, 'publish' === $post->post_status, $tz );
 	if ( $plan['move'] ) {
 		$copy  = cic_event_signup_copy( $title, $new, time(), $tz );
 		$moved = cic_signup_move( $key, (int) $old['start'], $new['start'], $copy, $plan['rearm'] );
@@ -71,15 +115,7 @@ function cic_event_after_save( int $id, array $old, string $old_title, string $o
 			$moved = cic_signup_move( $key, (int) $old['start'], $new['start'], $copy, $plan['rearm'] );
 		}
 		if ( $moved < 0 ) {
-			update_post_meta( $id, 'cic_ev_start', (int) $old['start'] );
-			update_post_meta( $id, 'cic_ev_end', (int) $old['end'] );
-			if ( ! empty( $old['allday'] ) ) {
-				update_post_meta( $id, 'cic_ev_allday', 1 );
-			} else {
-				delete_post_meta( $id, 'cic_ev_allday' );
-			}
-			update_post_meta( $id, 'cic_ev_loc', (string) $old['loc'] );
-			cic_event_upkeep_slug( $id ); // the address follows the start it kept
+			cic_event_put_time_back( $id, $old, true );
 			return -1;
 		}
 	}

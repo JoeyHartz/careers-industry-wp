@@ -1,6 +1,7 @@
 // Portfolio Reviews Events with booking own their Review Event (phase 3). Each test makes its own Events through the test
 // helper (the Details box's own save, cic_event_apply) and reads the Event's Review Event with /event-rev.
 const { test, expect } = require('@playwright/test');
+const { login, mail, clearMail, waitForMail, runCron, ourPhpErrors } = require('../helpers');
 
 /** A date n days from today, in Chicago, as YYYY-MM-DD. */
 const day = (n) => {
@@ -94,5 +95,97 @@ test.describe('An Event with booking owns its Review Event (task 1)', () => {
     expect((await rev(request, e.id)).row).toBeNull();
     const rows = (await (await request.get(E2E + 'event-signups?id=' + e.id)).json()).all;
     expect(rows.map((x) => x.status)).toEqual(['confirmed']);
+  });
+});
+
+const REV_BUSY = 'The time was not changed: its Review Event is busy right now. Save again in a moment.';
+/** A time as Chicago's clock shows it: [ 'YYYY-MM-DD', 'HH:MM' ]. */
+const chicago = (ts) => {
+  const d = new Date(ts * 1000);
+  return [d.toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }), d.toLocaleTimeString('en-GB', { timeZone: 'America/Chicago', hour: '2-digit', minute: '2-digit' })];
+};
+/** Send what the mail queue holds (Review Session emails go through it). */
+const flushQueue = (request) => runCron(request, 'cic_acct_mailq');
+/** Mail to the student, or about this Event. */
+const about = async (request, title) => (await mail(request)).filter((m) => m.to.includes('student@') || m.subject.includes(title) || m.message.includes(title));
+
+test.describe('The Review Event follows its Event', () => {
+  test.beforeEach(async ({ request }) => { await request.delete(E2E + 'limits'); });
+
+  test('new words reach the row quietly; another day keeps its ID and moves the Slots and the booking with it', async ({ request }) => {
+    const t = 'Following reviews ' + uniq();
+    const e = await event(request, reviews(t, { booking: '1' }));
+    const { key } = await rev(request, e.id);
+    const seed = await (await request.post(E2E + 'event-rev-seed', { data: { id: e.id, login: 'student' } })).json();
+    expect(seed.slots.map((x) => chicago(x)[1])).toEqual(['10:00', '10:20', '10:40']);
+    await flushQueue(request);
+    await clearMail(request);
+
+    // a new title and place: copied to the row, nobody is emailed
+    const t2 = 'Followed reviews ' + uniq();
+    const e2 = await event(request, { id: e.id, title: t2, loc: 'Room 300' });
+    const a = await rev(request, e.id);
+    expect(a.row).toMatchObject({ id: key, status: 'active', title: t2, loc: 'Room 300', url: e2.url });
+    await flushQueue(request);
+    expect(await about(request, t2)).toEqual([]);
+
+    // another day: the same Review Event ID; its Slots and the booked session at the same time of day on the new date
+    await event(request, { id: e.id, date: day(15) });
+    const b = await rev(request, e.id);
+    expect(b.row).toMatchObject({ id: key, status: 'active', new_start: '0', new_end: '0' });
+    expect(chicago(Number(b.row.start_ts))).toEqual([day(15), '10:00']);
+    expect(chicago(Number(b.row.end_ts))).toEqual([day(15), '14:00']);
+    expect(await carried(request, key)).toMatchObject({ events: 1, reviewers: 1, sessions: 1 });
+    expect(b.reviewers.find((r) => r.id === seed.rid).slots.map(chicago)).toEqual([[day(15), '10:00'], [day(15), '10:20'], [day(15), '10:40']]);
+    const s = b.sessions.find((x) => x.id === seed.sid);
+    expect(chicago(s.slot_ts)).toEqual([day(15), '10:20']);
+    expect(s).toMatchObject({ status: 'booked', seq: 1 });
+
+    // the student is sent one updated invite, saying it moved with the event; no "event changed" email
+    await flushQueue(request);
+    const inv = await waitForMail(request, (x) => /^Portfolio review: you[’']re booked with/.test(x.subject) && x.to.includes('student@'));
+    expect(inv.message).toContain('moved with the event');
+    expect((await mail(request)).filter((x) => x.to.includes('student@'))).toHaveLength(1);
+    expect((await mail(request)).filter((x) => x.subject.startsWith('Changed: '))).toEqual([]);
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('the Details box says who will be sent updated invites', async ({ page, request }) => {
+    const e = await event(request, reviews('Noticed reviews ' + uniq(), { booking: '1' }));
+    await request.post(E2E + 'event-rev-seed', { data: { id: e.id, login: 'student' } });
+    expect((await rev(request, e.id)).counts.people).toBe(2); // the Reviewer and the booked session
+    await login(page, 'admin');
+    await page.goto('/wp-admin/post.php?post=' + e.id + '&action=edit');
+    await expect(page.locator('#cic_event_details .notice-info')).toHaveText('2 people are booked or reviewing and will be sent updated invites if the time changes.');
+  });
+
+  test('while its Review Event is busy, the save puts the time back, says so and emails nobody', async ({ request }) => {
+    test.setTimeout(120000);
+    const t = 'Busy reviews ' + uniq();
+    const e = await event(request, reviews(t, { booking: '1' }));
+    const seed = await (await request.post(E2E + 'event-rev-seed', { data: { id: e.id, login: 'student' } })).json();
+    const before = await rev(request, e.id);
+    await flushQueue(request);
+    await clearMail(request);
+    // a booking is in progress for longer than the save waits for it (10 s)
+    const hold = request.post(E2E + 'event-rev-hold', { data: { id: e.id, seconds: 25 }, timeout: 60000 });
+    await expect.poll(async () => (await (await request.get(E2E + 'event-rev-hold?id=' + e.id)).json()).held).toBe(true);
+    const no = await save(request, { id: e.id, date: day(16), loc: 'Room 400' });
+    expect(no.error).toBe(REV_BUSY);
+    expect((await (await hold).json()).held).toBe(true);
+
+    // the Event and its Review Event keep their time; the new place stands on both; the booking is where it was
+    const now = await rev(request, e.id);
+    expect(now.row).toMatchObject({ id: before.row.id, status: 'active', start_ts: before.row.start_ts, end_ts: before.row.end_ts, new_start: '0', new_end: '0', loc: 'Room 400', url: e.url });
+    expect(now.sessions.find((x) => x.id === seed.sid)).toMatchObject({ slot_ts: seed.slots[1], seq: 0 });
+    const listed = (await (await request.get('/wp-json/ci/v1/events')).json()).find((x) => x.id === e.key);
+    expect([listed.date, listed.loc]).toEqual([day(14), 'Room 400']);
+    await flushQueue(request);
+    expect(await about(request, t)).toEqual([]);
+
+    // saved again once it is free, it moves
+    await event(request, { id: e.id, date: day(16) });
+    expect(chicago(Number((await rev(request, e.id)).row.start_ts))).toEqual([day(16), '10:00']);
+    expect(await ourPhpErrors(request)).toEqual([]);
   });
 });
