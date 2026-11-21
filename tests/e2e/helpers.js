@@ -80,4 +80,16 @@ function watchErrors(page) {
   return errs;
 }
 
-module.exports = { USERS, login, mail, clearMail, waitForMail, linkIn, runCron, ourPhpErrors, watchErrors };
+/**
+ * Take every page this browser has open in the dashboard (wp-admin) off it, in every context. An open dashboard page
+ * keeps making dashboard requests of its own (WordPress's Heartbeat posts to admin-ajax.php every 60 s), and each one
+ * runs admin_init: a test that checks what does, or does not, happen until the dashboard is visited calls this first,
+ * so the only dashboard requests are its own. The pages stay signed in.
+ */
+async function leaveDashboard(browser) {
+  for (const p of browser.contexts().flatMap((c) => c.pages())) {
+    if (/\/wp-admin\//.test(new URL(p.url(), 'http://localhost/').pathname)) await p.goto('about:blank');
+  }
+}
+
+module.exports = { USERS, login, mail, clearMail, waitForMail, linkIn, runCron, ourPhpErrors, watchErrors, leaveDashboard };
