@@ -775,10 +775,12 @@ add_action(
 				},
 			]
 		);
-		// An Event's sign-up rows, and whether it is Cancelled: GET ?id= -> { cancelled, mailed, rows: [ { user_id, status } ] }
-		// (for an Event deleted since: the rows still under its key, and gone: true).
-		// POST { id, rows: [ { login | user_id, status } ] } writes rows straight into the table at the Event's start, as if
-		// those people had signed up (no email; a user_id of no account stands for an account deleted since).
+		// An Event's sign-up rows, and whether it is Cancelled: GET ?id= -> { cancelled, mailed, start, rows: [ { user_id,
+		// status } ], all: [ { user_id, status, ts, reminded } ] } (for an Event deleted since: the rows still under its key,
+		// and gone: true).
+		// POST { id, rows: [ { login | user_id, status, ts } ] } writes rows straight into the table at the Event's start (or
+		// at ts, a start it no longer has), as if those people had signed up (no email; a user_id of no account stands for
+		// an account deleted since). With test: true instead of id, the rows are the test event's, each at its ts.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/event-signups',
@@ -789,25 +791,28 @@ add_action(
 					global $wpdb;
 					$t    = cic_acct_tables()['signups'];
 					$body = (array) $r->get_json_params() + (array) $r->get_body_params() + (array) $r->get_query_params();
-					$id   = (int) ( $body['id'] ?? 0 );
-					$gone = ! get_post( $id );
-					if ( $id <= 0 || ( ! $gone && 'ci_event' !== get_post_type( $id ) ) || ( $gone && 'POST' === $r->get_method() ) ) {
+					$test = ! empty( $body['test'] );
+					$id   = $test ? 0 : (int) ( $body['id'] ?? 0 );
+					$gone = ! $test && ! get_post( $id );
+					if ( ! $test && ( $id <= 0 || ( ! $gone && 'ci_event' !== get_post_type( $id ) ) || ( $gone && 'POST' === $r->get_method() ) ) ) {
 						return new WP_Error( 'ci_e2e', 'No such Event.', [ 'status' => 404 ] );
 					}
-					$key = cic_event_key( $id );
+					$key = $test ? cic_test_event_key() : cic_event_key( $id );
+					$f   = $test ? [ 'start' => 0, 'end' => HOUR_IN_SECONDS, 'loc' => 'Art & Design Building' ] : cic_event_facts( $id );
 					if ( 'POST' === $r->get_method() ) {
-						$f   = cic_event_facts( $id );
-						$now = current_time( 'mysql', true );
+						$now   = current_time( 'mysql', true );
+						$title = $test ? CIC_TEST_EVENT_TITLE : get_the_title( $id );
 						foreach ( (array) ( $body['rows'] ?? [] ) as $row ) {
 							$u   = isset( $row['login'] ) ? get_user_by( 'login', (string) $row['login'] ) : null;
 							$uid = $u ? (int) $u->ID : (int) ( $row['user_id'] ?? 0 );
+							$ts  = (int) ( $row['ts'] ?? $f['start'] );
 							$wpdb->replace( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 								$t,
 								[
 									'event_key'   => $key,
-									'event_ts'    => $f['start'],
-									'event_title' => get_the_title( $id ),
-									'event_when'  => cic_event_signup_copy( get_the_title( $id ), $f, time(), cic_ev_tz() )['when'],
+									'event_ts'    => $ts,
+									'event_title' => $title,
+									'event_when'  => cic_event_signup_copy( $title, [ 'start' => $ts, 'end' => $ts + $f['end'] - $f['start'] ] + $f, time(), cic_ev_tz() )['when'],
 									'event_loc'   => $f['loc'],
 									'user_id'     => $uid,
 									'status'      => (string) ( $row['status'] ?? 'confirmed' ),
@@ -819,20 +824,76 @@ add_action(
 						}
 					}
 					wp_cache_delete( $id, 'post_meta' );
+					$all = (array) $wpdb->get_results( $wpdb->prepare( "SELECT user_id, status, event_ts, reminded FROM $t WHERE event_key = %s ORDER BY id", $key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					return new WP_REST_Response(
 						[
 							'gone'      => $gone,
-							'cancelled' => metadata_exists( 'post', $id, 'cic_ev_cancelled' ),
-							'mailed'    => metadata_exists( 'post', $id, 'cic_ev_cancel_mailed' ) ? (int) get_post_meta( $id, 'cic_ev_cancel_mailed', true ) : null,
+							'cancelled' => ! $test && metadata_exists( 'post', $id, 'cic_ev_cancelled' ),
+							'mailed'    => ! $test && metadata_exists( 'post', $id, 'cic_ev_cancel_mailed' ) ? (int) get_post_meta( $id, 'cic_ev_cancel_mailed', true ) : null,
+							'start'     => $test ? 0 : (int) cic_event_facts( $id )['start'],
 							'rows'      => array_map(
 								fn( $x ) => [
 									'user_id' => (int) $x->user_id,
 									'status'  => (string) $x->status,
 								],
-								(array) $wpdb->get_results( $wpdb->prepare( "SELECT user_id, status FROM $t WHERE event_key = %s ORDER BY id", $key ) ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+								$all
+							),
+							'all'       => array_map(
+								fn( $x ) => [
+									'user_id'  => (int) $x->user_id,
+									'status'   => (string) $x->status,
+									'ts'       => (int) $x->event_ts,
+									'reminded' => (int) $x->reminded,
+								],
+								$all
 							),
 						]
 					);
+				},
+			]
+		);
+		// Run the day-before reminder of sign-ups now (cic_signup_queue_reminders), with the Accounts "Event reminders"
+		// setting it checks turned on (or off with on: false) for the run and put back as it was after:
+		// POST { on } -> { was }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/signup-reminders',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$body = (array) $r->get_json_params() + (array) $r->get_body_params();
+					$had  = get_option( 'cic_acct', null );
+					$was  = ! empty( cic_acct_opts()['reminders'] );
+					update_option( 'cic_acct', [ 'reminders' => array_key_exists( 'on', $body ) && ! $body['on'] ? 0 : 1 ] + (array) $had );
+					try {
+						cic_signup_queue_reminders();
+					} finally {
+						if ( null === $had ) {
+							delete_option( 'cic_acct' );
+						} else {
+							update_option( 'cic_acct', $had );
+						}
+					}
+					return new WP_REST_Response( [ 'was' => $was ] );
+				},
+			]
+		);
+		// The cached list of Events (cic_events_for_site()): GET -> { rows } (built if it is not cached), POST { rows } puts
+		// rows back in the cache as they were, as a page view that began before a save would.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/events-cache',
+			[
+				'methods'             => 'GET, POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					if ( 'POST' === $r->get_method() ) {
+						$body = (array) $r->get_json_params();
+						set_transient( 'cic_ev_site', array_values( (array) ( $body['rows'] ?? [] ) ), 10 * MINUTE_IN_SECONDS );
+					}
+					cic_events_for_site();
+					return new WP_REST_Response( [ 'rows' => array_values( (array) get_transient( 'cic_ev_site' ) ) ] );
 				},
 			]
 		);

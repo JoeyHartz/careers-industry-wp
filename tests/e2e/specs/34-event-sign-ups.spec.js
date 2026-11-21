@@ -173,8 +173,11 @@ test.describe('Leaving Published, and deleting for good', () => {
 
   test('every door out of Published meets the refusal, and the Event stays Published and serving', async ({ page, request }) => {
     const title = 'Held ' + uniq();
-    const e = await event(request, { title, date: day(5), from: '16:00', to: '17:00', loc: 'Room 2' });
-    await signups(request, e.id, [{ login: 'student', status: 'confirmed' }, { login: 'student2', status: 'waitlist' }]);
+    // a limit of one, so a save that went through would not move the waitlisted person up: the rows stay exactly as seeded
+    const e = await event(request, { title, date: day(5), from: '16:00', to: '17:00', loc: 'Room 2', cap: '1' });
+    const seeded = (await signups(request, e.id, [{ login: 'student', status: 'confirmed' }, { login: 'student2', status: 'waitlist' }])).all;
+    expect(seeded.map((r) => r.status)).toEqual(['confirmed', 'waitlist']);
+    await clearMail(request);
     await login(page, 'admin');
     const before = (await rest(page, 'GET', '/wp/v2/ci_event/' + e.id + '?context=edit')).body;
     const future = new Date(Date.now() + 40 * 86400000).toISOString().slice(0, 19);
@@ -237,9 +240,9 @@ test.describe('Leaving Published, and deleting for good', () => {
     expect([now.status, now.date_gmt]).toEqual(['publish', before.date_gmt]);
     expect((await request.get(e.url)).status()).toBe(200);
     expect(await listed(request)).toContain(e.key);
-    const rows = (await signups(request, e.id)).rows; // (no limit: the save outside REST moved the waitlisted person up, P4)
-    expect(rows.length).toBe(2);
-    expect(rows.every((r) => ['confirmed', 'waitlist'].includes(r.status))).toBe(true);
+    expect((await signups(request, e.id)).all).toEqual(seeded); // the same people, statuses, start and reminders
+    await runCron(request, 'cic_acct_mailq');
+    expect((await mail(request)).filter((m) => m.subject.includes(title))).toEqual([]);
     expect(await ourPhpErrors(request)).toEqual([]);
   });
 
@@ -626,6 +629,40 @@ test.describe('Changing an Event people signed up for', () => {
     expect(await ourPhpErrors(request)).toEqual([]);
   });
 
+  test('a Past Event people were signed up for cannot be given a date to come, also by way of a Draft; one nobody is signed up for can', async ({ request }) => {
+    const tag = uniq();
+    const I1 = 'This Event has passed and people were signed up for it. Make a new Event for the new date.';
+    const held = await event(request, workshop('Ran before ' + tag, { date: day(-3) }));
+    const free = await event(request, workshop('Ran before, nobody now ' + tag, { date: day(-3) }));
+    const seeded = (await signups(request, held.id, [{ login: 'student', status: 'confirmed' }, { login: 'student2', status: 'waitlist' }])).all;
+    await signups(request, free.id, [{ login: 'student3', status: 'cancelled' }]); // someone who left holds nothing
+    await clearMail(request);
+    const save = async (body) => (await (await request.post('/wp-json/ci-e2e/v1/event', { data: body })).json()).error;
+
+    // refused: the date, the rows and the lists stay as they were, and nobody is emailed
+    expect(await save({ id: held.id, date: day(6), loc: 'Room 9' })).toBe('The Details were not saved: ' + I1 + ' The Event is still Published with the details it had.');
+    let s = await signups(request, held.id);
+    expect(s.all).toEqual(seeded);
+    expect(s.start).toBe(seeded[0].ts);
+    expect(await listed(request)).not.toContain(held.key);
+    // the same through a Draft (a Past Event may leave Published): the Draft keeps its past date
+    expect(await save({ id: held.id, status: 'draft' })).toBe('');
+    expect(await save({ id: held.id, date: day(6) })).toBe('The Details were not saved: ' + I1);
+    s = await signups(request, held.id);
+    expect([s.start, s.all]).toEqual([seeded[0].ts, seeded]);
+    // a change on its own past day still goes through
+    expect(await save({ id: held.id, date: day(-3), from: '09:00', to: '10:00' })).toBe('');
+
+    // allowed without live sign-ups: it is upcoming again and listed
+    expect(await save({ id: free.id, date: day(6) })).toBe('');
+    expect(await listed(request)).toContain(free.key);
+    expect((await signups(request, free.id)).rows.map((r) => r.status)).toEqual(['cancelled']);
+
+    await runCron(request, 'cic_acct_mailq');
+    expect((await mail(request)).filter((m) => m.subject.includes(tag))).toEqual([]);
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
   test('when the sign-ups cannot be moved, the time is put back, staff are told and nobody is emailed', async ({ page, request }) => {
     test.setTimeout(120000);
     const title = 'Busy ' + uniq();
@@ -707,6 +744,117 @@ test.describe('Cancelling from All events', () => {
       expect((await account(u.page)).map((s) => s.title)).not.toContain(title);
     } finally {
       await u.ctx.close();
+    }
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+});
+
+test.describe('Sign-ups follow the Event itself', () => {
+  const workshop = (title, more = {}) => ({ title, date: day(5), from: '16:00', to: '17:00', loc: 'Room 145', type: 'workshops', ...more });
+
+  test('a sign-up is decided by the Event, not by a list cached before it was cancelled or moved', async ({ browser, baseURL, request }) => {
+    const tag = uniq();
+    const gone = await event(request, workshop('Stale cancel ' + tag));
+    const moved = await event(request, workshop('Stale move ' + tag));
+    const cache = (await (await request.get('/wp-json/ci-e2e/v1/events-cache')).json()).rows;
+    const was = { gone: cache.find((x) => x.id === gone.key), moved: cache.find((x) => x.id === moved.key) };
+    expect(was.gone && was.moved).toBeTruthy();
+    expect(await cancel(request, gone.id)).toEqual({ mailed: 0 });
+    await event(request, { id: moved.id, date: day(6) });
+    const start = (await signups(request, moved.id)).start;
+    expect(start).not.toBe(was.moved.ts);
+    // a page view that began building the list before those saves stores it after them
+    await request.post('/wp-json/ci-e2e/v1/events-cache', { data: { rows: cache } });
+    expect(await listed(request)).toContain(gone.key);
+
+    const ctx = await browser.newContext({ baseURL });
+    const u = await ctx.newPage();
+    try {
+      await login(u, 'student3');
+      const h = { 'X-WP-Nonce': (await (await u.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+      const signUp = (key, ts, more = {}) => u.request.post('/wp-json/ci/v1/signups', { headers: h, data: { key, ts, ...more } });
+      // the Cancelled Event, and the start the other Event moved from, take nobody
+      for (const [key, ts] of [[gone.key, was.gone.ts], [moved.key, was.moved.ts]]) {
+        const r = await signUp(key, ts);
+        expect([r.status(), (await r.json()).message]).toEqual([404, 'That event isn’t open for sign-up.']);
+      }
+      expect((await signups(request, gone.id)).rows).toEqual([]);
+      expect((await signups(request, moved.id)).rows).toEqual([]);
+      // the Event's own start does
+      expect((await signUp(moved.key, start)).ok()).toBe(true);
+      expect((await signups(request, moved.id)).all.map((r) => [r.status, r.ts])).toEqual([['confirmed', start]]);
+      await signUp(moved.key, start, { cancel: 1 });
+    } finally {
+      await ctx.close();
+      await event(request, { id: moved.id }); // a save clears the stale list
+    }
+    expect(await listed(request)).not.toContain(gone.key);
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+});
+
+test.describe('The day before', () => {
+  const TEST_EVENT = 'Test event (only you can see this)';
+  const workshop = (title, more = {}) => ({ title, date: day(1), from: '16:00', to: '17:00', loc: 'Room 145', type: 'workshops', ...more });
+  /** Run the day-before reminder now, with the Accounts "Event reminders" setting on (or off) for the run only. */
+  const remind = async (request, on = true) => {
+    const r = await request.post('/wp-json/ci-e2e/v1/signup-reminders', { data: { on } });
+    expect(r.ok(), await r.text()).toBeTruthy();
+    return (await r.json()).was;
+  };
+  /** Who each subject went to, after sending the queue. */
+  async function told(request, subjects) {
+    await runCron(request, 'cic_acct_mailq');
+    const all = await mail(request);
+    return Object.fromEntries(subjects.map((s) => [s, all.filter((m) => m.subject === s).map((m) => m.to).sort()]));
+  }
+
+  test('confirmed people of a Published Event at its start are reminded once; a Cancelled or Draft Event and a start it moved from are not', async ({ request }) => {
+    const tag = uniq();
+    const pub = await event(request, workshop('Tomorrow ' + tag));
+    const off = await event(request, workshop('Tomorrow, cancelled ' + tag));
+    const draft = await event(request, workshop('Tomorrow, a Draft ' + tag, { status: 'draft' }));
+    const moved = await event(request, workshop('Tomorrow, moved ' + tag, { from: '10:00', to: '11:00' }));
+    const before = (await signups(request, moved.id)).start;
+    expect(await event(request, { id: moved.id, from: '15:00', to: '16:00' })).toBeTruthy(); // nobody signed up yet: nothing moves
+    const after = (await signups(request, moved.id)).start;
+    expect(after).toBe(before + 5 * 3600);
+
+    await signups(request, pub.id, [{ login: 'student', status: 'confirmed' }, { login: 'student2', status: 'waitlist' }, { login: 'student3', status: 'cancelled' }]);
+    expect(await cancel(request, off.id)).toEqual({ mailed: 0 });
+    await signups(request, off.id, [{ login: 'student', status: 'confirmed' }]); // a live row all the same
+    await signups(request, draft.id, [{ login: 'student', status: 'confirmed' }]);
+    // one at the Event's start, and a stray one at the start it moved from
+    await signups(request, moved.id, [{ login: 'student2', status: 'confirmed' }, { login: 'student3', status: 'confirmed', ts: before }]);
+    const testRow = (status) => request.post('/wp-json/ci-e2e/v1/event-signups', { data: { test: true, rows: [{ login: 'student3', status, ts: before }] } });
+    expect((await testRow('confirmed')).ok()).toBe(true);
+    const subjects = [pub, off, draft, moved].map((e, i) => 'Tomorrow: ' + ['Tomorrow ', 'Tomorrow, cancelled ', 'Tomorrow, a Draft ', 'Tomorrow, moved '][i] + tag);
+    subjects.push('Tomorrow: ' + TEST_EVENT);
+    const none = Object.fromEntries(subjects.map((s) => [s, []]));
+    try {
+      // with the setting off, nobody; and the setting is put back after each run
+      await clearMail(request);
+      const was = await remind(request, false);
+      expect(await told(request, subjects)).toEqual(none);
+      expect(await remind(request, true)).toBe(was);
+      expect(await told(request, subjects)).toEqual({
+        ...none,
+        [subjects[0]]: ['student@illinois.edu'],
+        [subjects[3]]: ['student2@illinois.edu'],
+        [subjects[4]]: ['student3@illinois.edu'],
+      });
+      // the reminded rows are marked; the others are left as they were (an Event published again still reminds)
+      expect((await signups(request, pub.id)).all.map((r) => [r.status, r.reminded])).toEqual([['confirmed', 1], ['waitlist', 0], ['cancelled', 0]]);
+      expect((await signups(request, off.id)).all.map((r) => [r.status, r.reminded])).toEqual([['confirmed', 0]]);
+      expect((await signups(request, draft.id)).all.map((r) => [r.status, r.reminded])).toEqual([['confirmed', 0]]);
+      expect((await signups(request, moved.id)).all.map((r) => [r.ts, r.reminded])).toEqual([[after, 1], [before, 0]]);
+
+      // a second run reminds nobody
+      await clearMail(request);
+      expect(await remind(request, true)).toBe(was);
+      expect(await told(request, subjects)).toEqual(none);
+    } finally {
+      await testRow('cancelled'); // the test event's row goes, so no account lists it
     }
     expect(await ourPhpErrors(request)).toEqual([]);
   });
