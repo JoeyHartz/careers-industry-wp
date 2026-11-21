@@ -16,7 +16,9 @@ function ci_event_html( array $v, string $content ): string {
 	}
 	$h .= '<span aria-current="page">' . esc_html( (string) ( $v['title'] ?? '' ) ) . '</span></div>';
 	$h .= '<h1>' . esc_html( (string) ( $v['title'] ?? '' ) ) . '</h1>';
-	if ( 'past' === ( $v['state'] ?? '' ) ) {
+	if ( 'cancelled' === ( $v['state'] ?? '' ) ) { // Cancelled wins over Past (P8)
+		$h .= '<p class="ev-notice ev-cancelled" role="status">Cancelled</p>';
+	} elseif ( 'past' === ( $v['state'] ?? '' ) ) {
 		$h .= '<p class="ev-notice" role="status">This event has passed.</p>';
 	}
 	$aud   = (string) ( $v['aud'] ?? 'SP' );

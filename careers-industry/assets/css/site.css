@@ -397,6 +397,7 @@ i, em { font-style: italic; }
 /* An Event's own page (inc/event-page.php): the page heading, a photo beside the text, then the Event's free area */
 .phead.ev-head h1 { margin: 12px 0 18px; font: 800 clamp(36px, 5.4vw, 80px)/.98 var(--serif); letter-spacing: -.035em; overflow-wrap: anywhere; }
 .ev-notice { display: inline-block; margin: 0 0 16px; padding: 6px 14px; border: 2px solid var(--ink); border-radius: var(--radius-pill); font: 700 14px/1.3 var(--sans); }
+.ev-notice.ev-cancelled { background: var(--ink); color: var(--paper); font-size: 16px; letter-spacing: .02em; }
 .ev-facts { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0; font-size: 19px; color: var(--slate); }
 .ev-body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 56px); align-items: start; padding-block: 40px 24px; }
 .ev-photo { margin: 0; border-radius: var(--radius-md); overflow: hidden; background: var(--paper-2); aspect-ratio: 3 / 2; }

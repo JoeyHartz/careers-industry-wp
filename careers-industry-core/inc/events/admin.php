@@ -32,6 +32,19 @@ function cic_event_details_box( $post ) {
 	if ( '' !== $notice ) {
 		echo '<div class="notice notice-info inline"><p>' . esc_html( $notice ) . '</p></div>';
 	}
+	if ( 'cancelled' === $state ) {
+		echo '<div class="notice notice-warning inline"><p>Cancelled on ' . esc_html( wp_date( 'F j, Y', $f['cancelled'], $tz ) ) . '. ' . esc_html( cic_event_mailed_says( $f['cancel_mailed'] ) ) . ' ';
+		if ( cic_event_can_restore( true, $f['cancel_mailed'] ) ) {
+			// the box sits inside the editor's own form, so the button submits a form printed after it, in the page's footer
+			$GLOBALS['cic_event_restore_form'] = (int) $post->ID;
+			echo '<button type="submit" class="button" form="cic-ev-restore-' . (int) $post->ID . '">Restore</button>';
+		} else {
+			echo esc_html( CIC_EVENT_NO_RESTORE );
+		}
+		echo '</p></div>';
+	} elseif ( 'published' === $state ) {
+		echo '<p><a href="' . esc_url( cic_admin_url( 'cic-events', 'events', [ 'cancel' => (int) $post->ID ] ) ) . '">Cancel this Event…</a></p>';
+	}
 	echo '<table class="form-table" role="presentation"><tbody>';
 	echo '<tr><th scope="row"><label for="cic-ev-date">Date</label></th><td><input type="date" id="cic-ev-date" name="cic_ev[date]" value="' . esc_attr( $v['date'] ) . '"> <label for="cic-ev-end-date">End date</label> <input type="date" id="cic-ev-end-date" name="cic_ev[end_date]" value="' . esc_attr( $v['end_date'] ) . '"> <span class="description">Optional, for an Event that runs more than one day.</span></td></tr>';
 	echo '<tr><th scope="row"><label for="cic-ev-from">From</label></th><td><input type="time" id="cic-ev-from" name="cic_ev[from]" value="' . esc_attr( $v['from'] ) . '"> <label for="cic-ev-to">To</label> <input type="time" id="cic-ev-to" name="cic_ev[to]" value="' . esc_attr( $v['to'] ) . '"> <span class="description">Chicago time</span><br><label><input type="checkbox" name="cic_ev[allday]" value="1"' . checked( $f['allday'], true, false ) . '> All day</label></td></tr>';
@@ -308,13 +321,21 @@ function cic_event_page_window( int $page, int $got, int $per = 50 ): array {
 	];
 }
 
-/** The All events tab in Events: Upcoming (the default), Past, Drafts or All, and one Event Type. */
+/**
+ * The All events tab in Events: Upcoming (the default), Past, Drafts, Cancelled or All, and one Event Type. With
+ * ?cancel=<ID> it is that Event's cancel confirmation instead (cic_event_cancel_screen()).
+ */
 function cic_events_admin_page() {
+	if ( isset( $_GET['cancel'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read-only screen; its form has its own nonce
+		cic_event_cancel_screen();
+		return;
+	}
 	$views = [
-		'upcoming' => [ 'Upcoming', 'upcoming' ],
-		'past'     => [ 'Past', 'past' ],
-		'drafts'   => [ 'Drafts', 'draft' ],
-		'all'      => [ 'All', 'all' ],
+		'upcoming'  => [ 'Upcoming', 'upcoming' ],
+		'past'      => [ 'Past', 'past' ],
+		'drafts'    => [ 'Drafts', 'draft' ],
+		'cancelled' => [ 'Cancelled', 'cancelled' ],
+		'all'       => [ 'All', 'all' ],
 	];
 	$view  = sanitize_key( $_GET['view'] ?? 'upcoming' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read-only list
 	$view  = isset( $views[ $view ] ) ? $view : 'upcoming';
@@ -340,7 +361,9 @@ function cic_events_admin_page() {
 	$events = array_slice( $events, 0, $win['show'] );
 	$tab    = fn( $v ) => cic_admin_url( 'cic-events', 'events', [ 'view' => $v ] + ( '' !== $type ? [ 'type' => $type ] : [] ) );
 
-	echo '<div class="cic-tabbody"><p><a class="button button-primary" href="' . esc_url( admin_url( 'post-new.php?post_type=ci_event' ) ) . '">Add event</a></p>';
+	echo '<div class="cic-tabbody">';
+	cic_event_flash_show();
+	echo '<p><a class="button button-primary" href="' . esc_url( admin_url( 'post-new.php?post_type=ci_event' ) ) . '">Add event</a></p>';
 	echo '<ul class="subsubsub">';
 	$links = [];
 	foreach ( $views as $k => [ $label ] ) {
@@ -363,10 +386,11 @@ function cic_events_admin_page() {
 		'draft'     => 'Draft',
 		'published' => 'Published',
 		'past'      => 'Past',
+		'cancelled' => 'Cancelled',
 	];
 	foreach ( $events as $p ) {
 		$f     = cic_event_facts( (int) $p->ID );
-		$state = cic_event_state( (string) $p->post_status, $f['end'], $now );
+		$state = cic_event_state( (string) $p->post_status, $f['end'], $now, $f['cancelled'] > 0 );
 		$when  = $f['start'] > 0 ? cic_event_when( $f['start'], max( $f['end'], $f['start'] ), $f['allday'], $now, $tz )['text'] : 'No date yet';
 		$edit  = get_edit_post_link( $p->ID, 'raw' );
 		$sign  = '—';
@@ -389,6 +413,11 @@ function cic_events_admin_page() {
 		if ( 'publish' === $p->post_status ) {
 			$acts[] = '<a href="' . esc_url( cic_event_url( $p ) ) . '">View</a>';
 		}
+		if ( 'published' === $state ) { // P6
+			$acts[] = '<a href="' . esc_url( cic_admin_url( 'cic-events', 'events', [ 'cancel' => (int) $p->ID ] ) ) . '">Cancel</a>';
+		} elseif ( 'cancelled' === $state && cic_event_can_restore( true, $f['cancel_mailed'] ) ) { // P7
+			$acts[] = cic_event_restore_button( (int) $p->ID, 'button-link' );
+		}
 		echo '<tr><td>' . esc_html( $when ) . '</td><td><strong><a href="' . esc_url( $edit ) . '">' . esc_html( '' !== $p->post_title ? $p->post_title : '(no title)' ) . '</a></strong><div class="row-actions" style="position:static">' . implode( ' | ', $acts ) . '</div></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- each action is escaped above
 		echo '<td>' . esc_html( $types[ $f['type'] ] ?? '—' ) . '</td><td>' . esc_html( $names[ $state ] ?? ucfirst( $state ) ) . '</td><td>' . $sign . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $sign is escaped above
 	}
@@ -409,3 +438,109 @@ function cic_events_admin_page() {
 	}
 	echo '</div>';
 }
+
+/**
+ * Cancel an Event (P6): the confirmation at ?cancel=<ID> on All events. It names the Event and when it is, and says how
+ * many people cancelling emails (its live sign-ups, the count cic_event_cancel() stores). The form posts to
+ * admin-post.php (cic_event_cancel), which redirects to All events with what happened.
+ */
+function cic_event_cancel_screen() {
+	$id   = absint( $_GET['cancel'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read-only screen
+	$post = $id ? get_post( $id ) : null;
+	$back = cic_admin_url( 'cic-events', 'events' );
+	echo '<div class="cic-tabbody" style="max-width:720px">';
+	if ( ! $post || 'ci_event' !== $post->post_type ) {
+		echo '<div class="notice notice-error inline"><p>No such Event.</p></div><p><a href="' . esc_url( $back ) . '">← Back to all events</a></p></div>';
+		return;
+	}
+	$f     = cic_event_facts( $id );
+	$tz    = cic_ev_tz();
+	$state = cic_event_state( (string) $post->post_status, $f['end'], time(), $f['cancelled'] > 0 );
+	$title = '' !== $post->post_title ? (string) $post->post_title : '(no title)';
+	$when  = $f['start'] > 0 ? cic_event_when( $f['start'], max( $f['end'], $f['start'] ), $f['allday'], time(), $tz )['text'] : 'No date yet';
+	echo '<h2>Cancel ' . esc_html( $title ) . '?</h2><p><strong>' . esc_html( $title ) . '</strong><br>' . esc_html( $when ) . '</p>';
+	if ( 'published' !== $state ) {
+		echo '<div class="notice notice-error inline"><p>' . esc_html( 'cancelled' === $state ? 'This Event is already Cancelled.' : 'Only a Published Event that has not passed can be cancelled.' ) . '</p></div>';
+		echo '<p><a href="' . esc_url( $back ) . '">← Back to all events</a></p></div>';
+		return;
+	}
+	echo '<p>' . esc_html( cic_event_cancel_says( cic_event_people( $id ) ) ) . '</p>';
+	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="cic_event_cancel"><input type="hidden" name="id" value="' . (int) $id . '">';
+	wp_nonce_field( 'cic_event_cancel_' . $id );
+	echo '<p><button type="submit" class="button button-primary">Cancel this Event</button> <a class="button" href="' . esc_url( $back ) . '">Keep it</a></p></form></div>';
+}
+
+/**
+ * The hidden fields of a Restore form for a Cancelled Event nobody was told about (P7), posting to admin-post.php. The
+ * nonce is written by hand: wp_nonce_field() gives it id="_wpnonce", which the editor's own form and every row repeat.
+ */
+function cic_event_restore_fields( int $id ): string {
+	return '<input type="hidden" name="action" value="cic_event_restore"><input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="_wpnonce" value="' . esc_attr( wp_create_nonce( 'cic_event_restore_' . $id ) ) . '">';
+}
+
+/** A Restore button in a form of its own (All events' row). */
+function cic_event_restore_button( int $id, string $class = 'button' ): string {
+	return '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline">' . cic_event_restore_fields( $id ) . '<button type="submit" class="' . esc_attr( $class ) . '">Restore</button></form>';
+}
+
+/* The Details box's Restore button submits this form, printed after the editor's own form (forms cannot nest). */
+add_action(
+	'admin_footer',
+	function () {
+		$id = (int) ( $GLOBALS['cic_event_restore_form'] ?? 0 );
+		if ( $id ) {
+			echo '<form id="cic-ev-restore-' . (int) $id . '" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" hidden>' . cic_event_restore_fields( $id ) . '</form>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the fields are escaped where they are built
+		}
+	}
+);
+
+/** What the last cancel or restore said, for the next All events page this person opens. */
+function cic_event_flash( string $msg, bool $ok ): void {
+	set_transient(
+		'cic_ev_flash_' . get_current_user_id(),
+		[
+			'msg' => $msg,
+			'ok'  => $ok,
+		],
+		5 * MINUTE_IN_SECONDS
+	);
+}
+function cic_event_flash_show(): void {
+	$key   = 'cic_ev_flash_' . get_current_user_id();
+	$flash = get_transient( $key );
+	if ( is_array( $flash ) && '' !== (string) ( $flash['msg'] ?? '' ) ) {
+		delete_transient( $key );
+		echo '<div class="notice ' . ( ! empty( $flash['ok'] ) ? 'notice-success' : 'notice-error' ) . ' inline"><p>' . esc_html( (string) $flash['msg'] ) . '</p></div>';
+	}
+}
+
+/* The two POSTs (P6, P7): staff only, each with its own nonce; both go back to All events, where what happened is shown. */
+add_action(
+	'admin_post_cic_event_cancel',
+	function () {
+		$id = absint( $_POST['id'] ?? 0 );
+		check_admin_referer( 'cic_event_cancel_' . $id );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( 'You can’t cancel Events.' );
+		}
+		$res = cic_event_cancel( $id );
+		$was = is_wp_error( $res ) ? cic_event_facts( $id ) : null; // a second submit replaces the first's notice: keep the count
+		cic_event_flash( is_wp_error( $res ) ? $res->get_error_message() . ( $was['cancelled'] > 0 ? ' ' . cic_event_mailed_says( $was['cancel_mailed'] ) : '' ) : 'Cancelled. ' . cic_event_mailed_says( $res ), ! is_wp_error( $res ) );
+		wp_safe_redirect( cic_admin_url( 'cic-events', 'events', [ 'view' => 'cancelled' ] ) );
+		exit;
+	}
+);
+add_action(
+	'admin_post_cic_event_restore',
+	function () {
+		$id = absint( $_POST['id'] ?? 0 );
+		check_admin_referer( 'cic_event_restore_' . $id );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( 'You can’t restore Events.' );
+		}
+		$res = cic_event_restore( $id );
+		cic_event_flash( is_wp_error( $res ) ? $res->get_error_message() : 'Restored: ' . get_post_field( 'post_title', $id, 'raw' ) . '.', ! is_wp_error( $res ) );
+		wp_safe_redirect( cic_admin_url( 'cic-events', 'events' ) );
+		exit;
+	}
+);

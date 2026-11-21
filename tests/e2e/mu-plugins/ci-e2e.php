@@ -718,6 +718,34 @@ add_action(
 				},
 			]
 		);
+		// Cancel an Event as the confirmation screen does (cic_event_cancel): POST { id } -> { mailed }, or { error }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/event-cancel',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$body = (array) $r->get_json_params() + (array) $r->get_body_params();
+					$res  = cic_event_cancel( (int) ( $body['id'] ?? 0 ) );
+					return new WP_REST_Response( is_wp_error( $res ) ? [ 'error' => $res->get_error_message() ] : [ 'mailed' => $res ] );
+				},
+			]
+		);
+		// Restore a Cancelled Event as its Restore button does (cic_event_restore): POST { id } -> { ok }, or { error }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/event-restore',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$body = (array) $r->get_json_params() + (array) $r->get_body_params();
+					$res  = cic_event_restore( (int) ( $body['id'] ?? 0 ) );
+					return new WP_REST_Response( is_wp_error( $res ) ? [ 'error' => $res->get_error_message() ] : [ 'ok' => true ] );
+				},
+			]
+		);
 		// Make the test Review Events (ci_e2e_seed_rev_events) if they are not there.
 		register_rest_route(
 			'ci-e2e/v1',

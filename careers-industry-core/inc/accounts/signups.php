@@ -525,8 +525,32 @@ cic_email_def(
 		],
 	]
 );
+cic_email_def(
+	'event_cancelled',
+	[
+		'group'   => 'Events',
+		'label'   => 'Event cancelled (to the person)',
+		'to'      => 'Everyone signed up or on the waitlist',
+		'subject' => 'Cancelled: {event_title}',
+		'body'    => "# This event has been cancelled.\n\nHi {first}, sorry: an event you signed up for has been cancelled. There’s nothing you need to do.\n\n{event}",
+		'vars'    => [
+			'first'       => 'Their first name',
+			'event'       => 'The event’s name, time and place',
+			'event_title' => 'The event’s name',
+			'event_when'  => 'When it was to be',
+			'event_loc'   => 'Where it was to be, if set',
+		],
+		'sample'  => [
+			'first'       => 'Ada',
+			'event'       => 'Portfolio Night · Thu, Dec 3 · 6–8 pm · Art + Design 140',
+			'event_title' => 'Portfolio Night',
+			'event_when'  => 'Thu, Dec 3 · 6–8 pm',
+			'event_loc'   => 'Art + Design 140',
+		],
+	]
+);
 /**
- * An email about a sign-up, as [ id, to, vars ]. $kind = confirmed | waitlist | promoted | reminder | changed. $extra is
+ * An email about a sign-up, as [ id, to, vars ]. $kind = confirmed | waitlist | promoted | reminder | changed | cancelled. $extra is
  * merged into the vars (changed: old_when, old_loc).
  */
 function cic_signup_mail_args( $uid, $row, $kind, $pos = 0, array $extra = [] ) {
