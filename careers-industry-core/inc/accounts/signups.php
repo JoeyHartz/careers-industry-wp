@@ -263,6 +263,46 @@ function cic_signup_add( $uid, $key, $ts ) {
 	}
 }
 
+/**
+ * Whether a sign-up for $key at $ts can be taken now, and what its row keeps of the event (title, when, loc), or the
+ * WP_Error that refuses it. Called under the sign-up lock of that start, which a move, a cancel and a promotion also take.
+ * An Event is read itself (its state, sign-up and stored start), never from the cached list, which can be up to ten
+ * minutes behind a save; the test event lives only in the list.
+ *
+ * @return array{title: string, when: string, loc: string}|WP_Error
+ */
+function cic_signup_open_copy( string $key, int $ts ) {
+	$closed = new WP_Error( 'cic_signup', 'That event isn’t open for sign-up.', [ 'status' => 404 ] );
+	if ( cic_test_event_key() === $key ) {
+		$e = cic_signup_event( $key, $ts );
+		if ( ! $e ) {
+			return $closed;
+		}
+		$why = (int) $e['ts'] < time() ? 'started' : ( cic_signup_enabled( $key ) ? '' : 'off' );
+		$out = [
+			'title' => (string) $e['t'],
+			'when'  => cic_signup_when( $e ),
+			'loc'   => (string) $e['loc'],
+		];
+	} else {
+		$ev = cic_event_by_key( $key );
+		if ( ! $ev ) {
+			return $closed;
+		}
+		$f   = cic_event_facts( (int) $ev->ID );
+		$now = time();
+		$why = cic_event_signup_refusal( cic_event_state( (string) $ev->post_status, $f['end'], $now, $f['cancelled'] > 0 ), $f['signup'], $f['start'], $ts, $now );
+		$out = cic_event_signup_copy( (string) $ev->post_title, $f, $now, cic_ev_tz() );
+	}
+	if ( 'started' === $why ) {
+		return new WP_Error( 'cic_signup', 'That event has already started.', [ 'status' => 409 ] );
+	}
+	if ( 'off' === $why ) {
+		return new WP_Error( 'cic_signup', 'Sign-ups aren’t open for this event.', [ 'status' => 409 ] );
+	}
+	return '' === $why ? $out : $closed;
+}
+
 function cic_signup_add_locked( $uid, $key, $ts ) {
 	global $wpdb;
 	$t = cic_acct_tables()['signups'];
@@ -272,15 +312,9 @@ function cic_signup_add_locked( $uid, $key, $ts ) {
 	if ( function_exists( 'cic_can' ) && ! cic_can( $uid, 'events' ) ) {
 		return new WP_Error( 'cic_signup', 'Your account can’t sign up for events. Contact Industry Relations.', [ 'status' => 403 ] );
 	}
-	$e = cic_signup_event( $key, $ts );
-	if ( ! $e ) {
-		return new WP_Error( 'cic_signup', 'That event isn’t open for sign-up.', [ 'status' => 404 ] );
-	}
-	if ( (int) $e['ts'] < time() ) {
-		return new WP_Error( 'cic_signup', 'That event has already started.', [ 'status' => 409 ] );
-	}
-	if ( ! cic_signup_enabled( $key ) ) {
-		return new WP_Error( 'cic_signup', 'Sign-ups aren’t open for this event.', [ 'status' => 409 ] );
+	$copy = cic_signup_open_copy( (string) $key, (int) $ts );
+	if ( is_wp_error( $copy ) ) {
+		return $copy;
 	}
 	$cur = cic_signup_get( $key, $ts, $uid );
 	if ( $cur && in_array( $cur->status, [ 'confirmed', 'waitlist' ], true ) ) {
@@ -296,9 +330,9 @@ function cic_signup_add_locked( $uid, $key, $ts ) {
 	$row    = [
 		'event_key'   => $key,
 		'event_ts'    => (int) $ts,
-		'event_title' => mb_substr( $e['t'], 0, 255 ),
-		'event_when'  => mb_substr( cic_signup_when( $e ), 0, 120 ),
-		'event_loc'   => mb_substr( (string) $e['loc'], 0, 255 ),
+		'event_title' => mb_substr( $copy['title'], 0, 255 ),
+		'event_when'  => mb_substr( $copy['when'], 0, 120 ),
+		'event_loc'   => mb_substr( $copy['loc'], 0, 255 ),
 		'user_id'     => $uid,
 		'status'      => $status,
 		'reminded'    => 0,
@@ -316,7 +350,7 @@ function cic_signup_add_locked( $uid, $key, $ts ) {
 	} else {
 		$wpdb->insert( $t, $row + [ 'created' => $now ] );
 	}
-	cic_log( 'signup', $uid, $e['t'] . ' (' . cic_signup_when( $e ) . ')' . ( $status === 'waitlist' ? ', waitlist' : '' ) );
+	cic_log( 'signup', $uid, $copy['title'] . ' (' . $copy['when'] . ')' . ( $status === 'waitlist' ? ', waitlist' : '' ) );
 	$pos = $status === 'waitlist' ? $c['waitlist'] + 1 : 0;
 	cic_signup_mail( $uid, $row, $status === 'confirmed' ? 'confirmed' : 'waitlist', $pos );
 	return [
@@ -588,10 +622,11 @@ function cic_signup_mail( $uid, $row, $kind, $pos = 0 ) {
 
 /**
  * PURE. P10: whether a sign-up's Event takes reminders. The test event always does; an Event only while Published and not
- * Cancelled. $event_status is '' when the key is no Event's (one in the Trash included).
+ * Cancelled, and only for a row at the Event's stored start ($at_start): a row left at a start the Event has moved from
+ * is for a time nobody holds. $event_status is '' when the key is no Event's (one in the Trash included).
  */
-function cic_signup_reminder_wanted( bool $is_test, string $event_status, bool $cancelled ): bool {
-	return $is_test || ( 'publish' === $event_status && ! $cancelled );
+function cic_signup_reminder_wanted( bool $is_test, string $event_status, bool $cancelled, bool $at_start ): bool {
+	return $is_test || ( 'publish' === $event_status && ! $cancelled && $at_start );
 }
 
 /** Daily: queue reminders for confirmed sign-ups whose event is tomorrow (Central time) and still on (P10). */
@@ -606,14 +641,16 @@ function cic_signup_queue_reminders() {
 	$end   = clone $start;
 	$end->modify( '+1 day' );
 	$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE status = 'confirmed' AND reminded = 0 AND event_ts >= %d AND event_ts < %d", $start->getTimestamp(), $end->getTimestamp() ) );
-	$open = []; // event key => whether its Event takes reminders (P10)
+	$evs  = []; // event key => [ is the test event, its Event's status, Cancelled, stored start ]
 	foreach ( (array) $rows as $r ) {
 		$k = (string) $r->event_key;
-		if ( ! isset( $open[ $k ] ) ) {
-			$ev         = cic_test_event_key() === $k ? null : cic_event_by_key( $k );
-			$open[ $k ] = cic_signup_reminder_wanted( cic_test_event_key() === $k, $ev ? (string) $ev->post_status : '', $ev && cic_event_facts( (int) $ev->ID )['cancelled'] > 0 );
+		if ( ! isset( $evs[ $k ] ) ) {
+			$ev        = cic_test_event_key() === $k ? null : cic_event_by_key( $k );
+			$f         = $ev ? cic_event_facts( (int) $ev->ID ) : null;
+			$evs[ $k ] = [ cic_test_event_key() === $k, $ev ? (string) $ev->post_status : '', $f && $f['cancelled'] > 0, $f ? $f['start'] : 0 ];
 		}
-		if ( ! $open[ $k ] ) {
+		[ $is_test, $status, $cancelled, $at ] = $evs[ $k ];
+		if ( ! cic_signup_reminder_wanted( $is_test, $status, $cancelled, (int) $r->event_ts === $at ) ) {
 			continue; // left unmarked: an Event published again before its day still reminds
 		}
 		$m = cic_signup_mail_args( $r->user_id, (array) $r, 'reminder' );

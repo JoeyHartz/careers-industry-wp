@@ -1426,13 +1426,42 @@ check( 'mail args: no such account, no email', cic_signup_mail_args( 99, $mrow, 
 
 // P10: the reminder checks the Event
 lift( "$core/accounts/signups.php", 'cic_signup_reminder_wanted' );
-check( 'reminder: a Published Event that is not Cancelled', cic_signup_reminder_wanted( false, 'publish', false ) === true );
-check( 'reminder: not for a Cancelled Event', cic_signup_reminder_wanted( false, 'publish', true ) === false );
-foreach ( [ 'draft', 'pending', 'private', 'future', '' ] as $st ) check( "reminder: not for an Event that is \"$st\"", cic_signup_reminder_wanted( false, $st, false ) === false );
-check( 'reminder: the test event is untouched', cic_signup_reminder_wanted( true, '', false ) === true );
+check( 'reminder: a Published Event that is not Cancelled', cic_signup_reminder_wanted( false, 'publish', false, true ) === true );
+check( 'reminder: not for a Cancelled Event', cic_signup_reminder_wanted( false, 'publish', true, true ) === false );
+foreach ( [ 'draft', 'pending', 'private', 'future', '' ] as $st ) check( "reminder: not for an Event that is \"$st\"", cic_signup_reminder_wanted( false, $st, false, true ) === false );
+check( 'reminder: the test event is untouched', cic_signup_reminder_wanted( true, '', false, false ) === true );
+check( 'reminder: not for a row at a start its Event no longer has (I2)', cic_signup_reminder_wanted( false, 'publish', false, false ) === false );
 $su2 = (string) file_get_contents( "$core/accounts/signups.php" );
 preg_match( '/^function cic_signup_queue_reminders\(.*?^}/ms', $su2, $qr );
-check( 'reminder: the daily run asks cic_signup_reminder_wanted for each Event, before queueing', ( $qa = strpos( $qr[0] ?? '', 'cic_signup_reminder_wanted(' ) ) !== false && $qa < strpos( $qr[0], 'cic_email_queue(' ) );
+check( 'reminder: the daily run asks cic_signup_reminder_wanted for each row, with whether it is at its Event\'s start, before queueing', ( $qa = strpos( $qr[0] ?? '', 'cic_signup_reminder_wanted(' ) ) !== false && $qa < strpos( $qr[0], 'cic_email_queue(' ) && strpos( $qr[0], '(int) $r->event_ts === ' ) !== false );
+
+// I1: a Past Event with live sign-ups is not given a date still to come
+lift( "$core/events/rules.php", 'cic_event_redate_refusal' );
+$i1 = 'This Event has passed and people were signed up for it. Make a new Event for the new date.';
+check( 'redate: a Past Event with a live sign-up given a date to come is refused', cic_event_redate_refusal( $now - 60, $now + DAY_IN_SECONDS, $now, 1 ) === $i1 );
+check( 'redate: an Event that ends exactly now has passed', cic_event_redate_refusal( $now, $now + 60, $now, 2 ) === $i1 );
+check( 'redate: with nobody live it may be re-dated', cic_event_redate_refusal( $now - 60, $now + DAY_IN_SECONDS, $now, 0 ) === '' );
+check( 'redate: a Past Event changed on its own past day is not refused', cic_event_redate_refusal( $now - 3600, $now - 60, $now, 3 ) === '' );
+check( 'redate: an Event still to come may move', cic_event_redate_refusal( $now + 60, $now + DAY_IN_SECONDS, $now, 3 ) === '' );
+check( 'redate: an Event with no date yet is not Past', cic_event_redate_refusal( 0, $now + DAY_IN_SECONDS, $now, 3 ) === '' );
+$adm1 = (string) file_get_contents( "$core/events/admin.php" );
+preg_match( '/^function cic_event_apply\(.*?^}/ms', $adm1, $ap1 );
+check( 'redate: cic_event_apply asks before it saves, through the refusal path', ( $ra = strpos( $ap1[0] ?? '', 'cic_event_redate_refusal(' ) ) !== false && $ra < strpos( $ap1[0], 'cic_event_save_facts(' ) && $ra < strpos( $ap1[0], 'cic_event_refusal(' ) );
+
+// I2: a sign-up is decided from the Event itself, not from the cached list
+lift( "$core/events/rules.php", 'cic_event_signup_refusal' );
+check( 'sign-up refusal: open', cic_event_signup_refusal( 'published', true, $now + 60, $now + 60, $now ) === '' );
+check( 'sign-up refusal: a start the Event no longer has', cic_event_signup_refusal( 'published', true, $now + 120, $now + 60, $now ) === 'closed' );
+foreach ( [ 'cancelled', 'draft', 'past' ] as $st ) check( "sign-up refusal: a $st Event", cic_event_signup_refusal( $st, true, $now + 60, $now + 60, $now ) === 'closed' );
+check( 'sign-up refusal: started', cic_event_signup_refusal( 'published', true, $now - 60, $now - 60, $now ) === 'started' );
+check( 'sign-up refusal: sign-up off', cic_event_signup_refusal( 'published', false, $now + 60, $now + 60, $now ) === 'off' );
+foreach ( [ [ 'published', true, 60 ], [ 'published', false, 60 ], [ 'published', true, -60 ], [ 'cancelled', true, 60 ], [ 'past', true, 60 ] ] as [ $st, $on, $d ] ) {
+	check( "sign-up refusal agrees with cic_event_signup_open ($st, " . ( $on ? 'on' : 'off' ) . ", $d)", ( '' === cic_event_signup_refusal( $st, $on, $now + $d, $now + $d, $now ) ) === cic_event_signup_open( $st, $on, $now + $d, $now ) );
+}
+preg_match( '/^function cic_signup_open_copy\(.*?^}/ms', $su2, $oc );
+preg_match( '/^function cic_signup_add_locked\(.*?^}/ms', $su2, $al );
+check( 'sign-up: an Event\'s key is read from the Event, the test event from its list', strpos( $oc[0] ?? '', 'cic_event_by_key(' ) !== false && strpos( $oc[0], 'cic_event_signup_refusal(' ) !== false && strpos( $oc[0], 'cic_test_event_key() === $key' ) !== false );
+check( 'sign-up: decided under the lock, before anything is written', ( $oa = strpos( $al[0] ?? '', 'cic_signup_open_copy(' ) ) !== false && $oa < strpos( $al[0], '$wpdb->insert(' ) && strpos( $al[0], 'cic_signup_event(' ) === false );
 
 // P12: a refused save keeps what was typed
 lift( "$core/events/admin.php", 'cic_event_form_typed' );

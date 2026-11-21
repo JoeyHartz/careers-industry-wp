@@ -134,6 +134,35 @@ function cic_event_signup_open( string $state, bool $signup, int $start, int $no
 	return 'published' === $state && $signup && $start > $now;
 }
 
+/**
+ * Why a save may not give an Event that has passed a date still to come, or '' when it may. $old_end is its stored end
+ * before the save (0: no date yet), $new_end the end the save would store, $live its live sign-ups (confirmed or
+ * waitlist). Those people signed up for the day that has gone by: carried to the new date they would be counted, reminded
+ * and moved off the waitlist without being told, so staff are asked for a new Event instead. Without live sign-ups the
+ * Event may be re-dated.
+ */
+function cic_event_redate_refusal( int $old_end, int $new_end, int $now, int $live ): string {
+	if ( $live <= 0 || $old_end <= 0 || $old_end > $now || $new_end <= $now ) {
+		return '';
+	}
+	return 'This Event has passed and people were signed up for it. Make a new Event for the new date.';
+}
+
+/**
+ * Why a sign-up for an Event at start $ts is refused, read from the Event itself, or '' when it is taken: 'closed' (not
+ * Published, Past or Cancelled, or $ts is not the Event's start), 'started' or 'off' (sign-up turned off). '' exactly
+ * when cic_event_signup_open() says the Event is open and $ts is its start.
+ */
+function cic_event_signup_refusal( string $state, bool $signup, int $start, int $ts, int $now ): string {
+	if ( 'published' !== $state || $start !== $ts ) {
+		return 'closed';
+	}
+	if ( $start <= $now ) {
+		return 'started';
+	}
+	return $signup ? '' : 'off';
+}
+
 /** "4–5 pm", "10 am–3:30 pm", "4 pm": the time of day of one Event, in $tz. */
 function cic_event_times( int $start, int $end, DateTimeZone $tz ): string {
 	$a = wp_date( 'g:i a', $start, $tz );

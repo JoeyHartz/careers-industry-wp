@@ -104,7 +104,8 @@ function cic_event_form_typed( array $facts, array $in ): array {
  * to the row so save_post is not entered again. An Event that was already Published stays Published with the facts it
  * had, so its page and its place in the lists are kept (cic_event_refusal()); its address still follows its title, which
  * the block editor saved in its first request, and the facts kept. A Draft may have no date yet. Sign-up cannot be turned
- * off while people are signed up (spec 32). Returns true, or a WP_Error saying what happened. What a refused save said is
+ * off while people are signed up (spec 32), and an Event that has passed cannot be given a date to come while people are
+ * signed up for it (cic_event_redate_refusal()). Returns true, or a WP_Error saying what happened. What a refused save said is
  * kept on the Event (_cic_ev_refused), and what was typed (_cic_ev_refused_in, P12), until a save goes through, so the
  * Details box and the block editor can show it: the editor saves the box in the background and never reloads to show an
  * admin notice.
@@ -136,8 +137,16 @@ function cic_event_apply( int $post_id, array $in ) {
 		) : $in,
 		cic_ev_tz()
 	);
-	if ( ! is_wp_error( $clean ) && $old['signup'] && empty( $clean['signup'] ) && cic_signup_live( '' !== $old['key'] ? $old['key'] : cic_event_key( $post_id ) ) > 0 ) {
+	$live       = fn() => cic_signup_live( '' !== $old['key'] ? $old['key'] : cic_event_key( $post_id ) );
+	if ( ! is_wp_error( $clean ) && $old['signup'] && empty( $clean['signup'] ) && $live() > 0 ) {
 		$clean = new WP_Error( 'cic_event', 'People are signed up, so sign-up cannot be turned off. Cancel the Event instead, or leave sign-up on.' );
+	}
+	$now = time();
+	if ( ! is_wp_error( $clean ) && $old['end'] > 0 && $old['end'] <= $now && (int) $clean['end'] > $now ) { // a Past Event given a date to come
+		$why = cic_event_redate_refusal( $old['end'], (int) $clean['end'], $now, $live() );
+		if ( '' !== $why ) {
+			$clean = new WP_Error( 'cic_event', $why );
+		}
 	}
 	$out = true;
 	if ( is_wp_error( $clean ) ) {
