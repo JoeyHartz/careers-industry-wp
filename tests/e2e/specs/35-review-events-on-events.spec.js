@@ -303,6 +303,30 @@ test.describe('Cancel, guards and delete', () => {
     expect(await ourPhpErrors(request)).toEqual([]);
   });
 
+  test('someone who joins while the cancel waits for the Review Event is told, counted, and keeps Restore refused (fix round 1)', async ({ request }) => {
+    test.setTimeout(120000);
+    const t = 'Joined late ' + uniq();
+    const e = await event(request, reviews(t, { booking: '1' }));
+    const { key } = await rev(request, e.id);
+    await flushQueue(request);
+    await clearMail(request);
+    // a booking is in progress (shorter than the 10 s the cancel waits): the cancel counts nobody, then waits for it
+    const hold = request.post(E2E + 'event-rev-hold', { data: { id: e.id, seconds: 6 }, timeout: 60000 });
+    await expect.poll(async () => (await (await request.get(E2E + 'event-rev-hold?id=' + e.id)).json()).held).toBe(true);
+    const cancelling = cancelEvent(request, e.id);
+    await new Promise((r) => setTimeout(r, 1500));
+    // meanwhile someone joins the waitlist (written straight in, as a join that took the lock first would leave it)
+    await request.post(E2E + 'rev-wait?event=' + key + '&login=student2');
+    expect((await (await hold).json()).held).toBe(true);
+    const done = await cancelling;
+    expect(done.mailed).toBeGreaterThanOrEqual(1);
+    expect((await rev(request, e.id)).row.status).toBe('cancelled');
+    expect((await restoreEvent(request, e.id)).error).toContain('cannot be restored');
+    await flushQueue(request);
+    expect((await about(request, t)).filter((m) => m.subject === 'Portfolio review: ' + t + ' was cancelled').length).toBe(1); // the person who joined was told
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
   test('a Cancelled, Draft or trashed Event\'s Review Event takes no booking, waitlist or Reviewer and leaves the Reviews dates; restored, it is open again', async ({ browser, page, request }) => {
     test.setTimeout(120000);
     const ctx = await browser.newContext();

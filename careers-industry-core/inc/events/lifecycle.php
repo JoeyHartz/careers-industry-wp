@@ -183,6 +183,16 @@ function cic_event_cancel_sentence( int $people, bool $booking ): string {
 	return 'Cancelling emails ' . ( 1 === $people ? '1 person who is' : $people . ' people who are' ) . ' booked, reviewing or on the waitlist.';
 }
 
+/**
+ * PURE. B6, P7: how many of a Review Event's people its cancellation told, for cic_ev_cancel_mailed. $before is B4's
+ * people counted before the cancel took the Review Event's lock; $after B4's people after it (its Reviewers not declined
+ * or withdrawn and its waitlist stay, its sessions still to come are 0 by then), $cancelled the Review Sessions it
+ * cancelled. Never fewer than either count: someone who joined in between was told, and must keep Restore refused.
+ */
+function cic_event_rev_told( int $before, int $after, int $cancelled ): int {
+	return max( 0, $before, $after + $cancelled );
+}
+
 /** PURE. "N people were emailed." after a cancel, and on a Cancelled Event's Details box. */
 function cic_event_mailed_says( int $mailed ): string {
 	return 1 === $mailed ? '1 person was emailed.' : max( 0, $mailed ) . ' people were emailed.';
@@ -232,9 +242,16 @@ function cic_event_cancel( int $id ) {
 		}
 		try {
 			$row        = cic_event_rev( $id );
-			$rev_people = $row ? cic_event_rev_counts( (string) $row['id'] )['people'] : 0; // counted before it is cancelled: who it emails
-			if ( $row && ! cic_rev_cancel_event( (string) $row['id'] ) ) {
-				return new WP_Error( 'cic_event', CIC_EVENT_CANCEL_REV_BUSY );
+			$rev_people = 0;
+			if ( $row ) {
+				$before = cic_event_rev_counts( (string) $row['id'] )['people'];
+				// cic_rev_cancel_event(), keeping the Session Change's answer: the Review Sessions it cancelled (and so told about)
+				$done = cic_rev_change( 'event_cancelled', [ 'event' => (string) $row['id'] ] );
+				if ( is_wp_error( $done ) ) {
+					return new WP_Error( 'cic_event', CIC_EVENT_CANCEL_REV_BUSY );
+				}
+				// someone who joined between the first count and the Review Event's lock was told too: count after, never fewer
+				$rev_people = cic_event_rev_told( $before, cic_event_rev_counts( (string) $row['id'] )['people'], count( (array) ( $done['sessions'] ?? [] ) ) );
 			}
 			// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table, under the sign-up lock
 			$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE event_key = %s AND status IN ('confirmed','waitlist') ORDER BY id ASC", $key ) );

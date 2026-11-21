@@ -1739,8 +1739,15 @@ preg_match( '/^function cic_event_leave_refusal\(.*?^}/ms', $lc5, $lr );
 check( 'leave refusal: the sentence is chosen by whether the Event has a Review Event', strpos( $lr[0] ?? '', 'null !== cic_event_rev( $id )' ) !== false );
 preg_match( '/^function cic_event_cancel\(.*?^}/ms', $lc5, $cx5 );
 $cx5 = $cx5[0] ?? '';
-check( 'cancel (B6): the Review Event is cancelled first, and when it is busy nothing is', ( $q1 = strpos( $cx5, 'cic_rev_cancel_event(' ) ) !== false && $q1 < strpos( $cx5, "status = 'closed'" ) && $q1 < strpos( $cx5, "update_post_meta( \$id, 'cic_ev_cancelled'" ) && strpos( $cx5, 'CIC_EVENT_CANCEL_REV_BUSY' ) > $q1 );
+check( 'cancel (B6): the Review Event is cancelled first, and when it is busy nothing is', ( $q1 = strpos( $cx5, "cic_rev_change( 'event_cancelled'" ) ) !== false && $q1 < strpos( $cx5, "status = 'closed'" ) && $q1 < strpos( $cx5, "update_post_meta( \$id, 'cic_ev_cancelled'" ) && strpos( $cx5, 'CIC_EVENT_CANCEL_REV_BUSY' ) > $q1 );
 check( 'cancel (B6): the count stored is the sign-ups plus B4\'s people, and only sign-ups get phase 2\'s email', strpos( $cx5, "cic_event_rev_counts( (string) \$row['id'] )['people']" ) !== false && strpos( $cx5, 'count( $rows ) + $rev_people' ) !== false && 1 === substr_count( $cx5, 'cic_signup_mail_args(' ) );
+try { lift( $lc, 'cic_event_rev_told' ); } catch ( Throwable $e ) { check( 'cic_event_rev_told exists', false ); }
+if ( function_exists( 'cic_event_rev_told' ) ) {
+	check( 'told (fix 1): the people counted before, when nobody came in between', 2 === cic_event_rev_told( 2, 1, 1 ) && 0 === cic_event_rev_told( 0, 0, 0 ) );
+	check( 'told (fix 1): someone who joined between the count and the lock is counted', 1 === cic_event_rev_told( 0, 1, 0 ) && 3 === cic_event_rev_told( 1, 2, 1 ) );
+	check( 'told (fix 1): never fewer than the first count', 4 === cic_event_rev_told( 4, 0, 0 ) );
+}
+check( 'cancel (fix 1): the people are counted again after the Review Event\'s cancel, with the sessions it cancelled, and that is what is stored', ( $q3 = strpos( $cx5, 'cic_event_rev_told( $before, cic_event_rev_counts(' ) ) !== false && $q3 > $q1 && strpos( $cx5, "\$done['sessions']" ) > $q1 && $q3 < strpos( $cx5, "'cic_ev_cancel_mailed', \$mailed" ) );
 preg_match( '/^function cic_event_restore\(.*?^}/ms', $lc5, $rx5 );
 $rx5 = $rx5[0] ?? '';
 check( 'restore (B6): a Review Event cancelled with its Event is made active again, before the keys go', ( $q2 = strpos( $rx5, "'status'  => 'active'" ) ) !== false && strpos( $rx5, 'cic_rev_with_event(' ) !== false && $q2 < strpos( $rx5, "delete_post_meta( \$id, 'cic_ev_cancelled' )" ) );
