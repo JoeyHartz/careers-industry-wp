@@ -212,11 +212,55 @@
     if (!f) return;
     RS.draft = { note: f.elements.note ? f.elements.note.value : '', url: f.elements.url ? f.elements.url.value : '', pdf: f.elements.pdf ? f.elements.pdf.checked : RS.draft.pdf }; // the box only exists when there's a PDF
   }
+  /* What a visitor has typed or chosen in the booking area's open forms (the booking form, the volunteer form), read just
+     before the area is drawn again and put back into the same forms once it is: each field's text, each box or choice
+     ticked, each area chip pressed, and the field they were typing in with its caret. A redraw (an answer that lands late,
+     a filter, a refresh of the times) then never loses a word, and never takes the keyboard away mid-word. A form that is
+     no longer drawn (sent, or closed with Cancel) has nothing put back, so a form opened afresh starts empty. */
+  function fieldKey(f, el) {
+    if (el.tagName === 'BUTTON') return el.hasAttribute('aria-pressed') && el.getAttribute('data-v') != null ? f.id + '|chip|' + el.getAttribute('data-action') + '|' + el.getAttribute('data-v') : '';
+    var n = el.name || el.id;
+    if (!n || el.type === 'hidden' || el.type === 'submit' || el.type === 'button') return '';
+    return f.id + '|' + n + (el.type === 'radio' || el.type === 'checkbox' ? '|' + el.value : '');
+  }
+  function formState(box) {
+    var s = { fields: {}, focus: null };
+    Array.prototype.forEach.call(box.querySelectorAll('form[id]'), function (f) {
+      Array.prototype.forEach.call(f.elements, function (el) {
+        var k = fieldKey(f, el);
+        if (!k) return;
+        s.fields[k] = el.tagName === 'BUTTON' ? { pressed: el.getAttribute('aria-pressed') } : el.type === 'radio' || el.type === 'checkbox' ? { checked: el.checked } : { value: el.value };
+        if (el === document.activeElement) {
+          s.focus = { key: k, from: null, to: null };
+          try { s.focus.from = el.selectionStart; s.focus.to = el.selectionEnd; } catch (e) {} // a field without a caret
+        }
+      });
+    });
+    return s;
+  }
+  function putFormState(box, s) {
+    var focus = null;
+    Array.prototype.forEach.call(box.querySelectorAll('form[id]'), function (f) {
+      Array.prototype.forEach.call(f.elements, function (el) {
+        var k = fieldKey(f, el), v = k && s.fields[k];
+        if (!v) return;
+        if ('pressed' in v) el.setAttribute('aria-pressed', v.pressed);
+        else if ('checked' in v) el.checked = v.checked;
+        else el.value = v.value;
+        if (s.focus && s.focus.key === k) focus = el;
+      });
+    });
+    if (!focus) return;
+    try { focus.focus({ preventScroll: true }); } catch (e) { focus.focus(); }
+    try { if (s.focus.from != null) focus.setSelectionRange(s.focus.from, s.focus.to); } catch (e) {}
+  }
   function draw() {
     var box = document.getElementById('rev-box');
     if (!box) return;
     keepDraft();
+    var kept = formState(box);
     box.innerHTML = peopleHtml();
+    putFormState(box, kept);
     box.setAttribute('aria-busy', RS.loading ? 'true' : 'false');
     A.tsMount(box);
   }

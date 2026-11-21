@@ -446,20 +446,35 @@ test.describe('Reviewers', () => {
     await page.goto(LIST);
     const hrefs = await subLinks(page).evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute('href')).filter((h) => /virtual-portfolio-reviews/.test(h)))]);
     expect(hrefs.length).toBe(2);
-    await page.goto(hrefs[0]);
     // after the sign-up the page fetches the event again and draws it anew; hold that answer until two times are ticked,
     // so the redraw lands between the ticks and the save, as on a slow connection: the ticks must survive it
     let release;
     const held = new Promise((r) => { release = r; });
     let armed = false;
+    // the page's own first answer is held too, so the volunteer form is opened and filled in before it lands
+    let releaseFirst;
+    const firstHeld = new Promise((r) => { releaseFirst = r; });
+    let opening = true;
     const again = (url) => /\/ci\/v1\/reviews\/[a-z0-9-]+$/.test(new URL(url).pathname);
     const match = (url) => again(url.href);
     await page.route(match, async (route) => {
-      if (armed && route.request().method() === 'GET') { armed = false; await held; }
+      if (route.request().method() === 'GET' && opening) { opening = false; await firstHeld; }
+      else if (armed && route.request().method() === 'GET') { armed = false; await held; }
       await route.continue();
     });
+    await page.goto(hrefs[0]);
     await page.locator('.rev-volunteer').click();
     await page.locator('#rev-form .chip', { hasText: 'Motion' }).click();
+    await page.locator('#rev-bio').click();
+    await page.keyboard.type('Motion designer');
+    await page.evaluate(() => { document.getElementById('rev-form').dataset.before = '1'; });
+    const opened = page.waitForResponse((r) => again(r.url()) && r.request().method() === 'GET');
+    releaseFirst();
+    await opened;
+    await expect(page.locator('#rev-form[data-before]')).toHaveCount(0); // drawn again
+    await page.keyboard.type(', ten years'); // still in the bio
+    await expect(page.locator('#rev-bio')).toHaveValue('Motion designer, ten years');
+    await expect(page.locator('#rev-form .chip', { hasText: 'Motion' })).toHaveAttribute('aria-pressed', 'true');
     armed = true;
     await page.locator('#rev-form [type=submit]').click();
     await expect(page.locator('.rev-mine')).toContainText("You're reviewing");
@@ -576,12 +591,40 @@ test.describe('Booking', () => {
     await login(page, 'student');
     await uploadPortfolio(page, { 'X-WP-Nonce': await nonceOf(page) });
     await page.goto(ev.url);
-    await page.locator('.rev-filter .chip', { hasText: 'Packaging' }).click();
-    await expect(page.locator('.rev-reviewer').first()).toContainText('Rae Viewer');
-    const first = page.locator('.rev-reviewer').first().locator('.rev-time').first();
+    const chip = page.locator('.rev-filter .chip', { hasText: 'Packaging' });
+    await expect(chip).toBeVisible(); // the first answer is drawn
+    // the filter fetches the Reviewers again and draws the booking area anew when they come; hold that answer while the
+    // student picks a time and types, as on a slow connection: the time, the area, what they typed, the box they
+    // unticked and the field they are typing in must all survive the redraw
+    let release;
+    const held = new Promise((r) => { release = r; });
+    const filtered = (u) => /\/ci\/v1\/reviews\/[a-z0-9-]+$/.test(u.pathname) && u.searchParams.has('areas[]');
+    const hold = async (route) => { await held; await route.continue(); };
+    await page.route(filtered, hold);
+    await chip.click();
+    const first = page.locator('.rev-reviewer', { hasText: 'Rae Viewer' }).locator('.rev-time').first();
     const label = (await first.innerText()).trim();
     await first.click();
-    await page.fill('#rev-book [name=note]', 'Packaging case study');
+    await page.fill('#rev-book [name=url]', 'https://example.com/case');
+    await page.getByLabel('Use my portfolio PDF').uncheck();
+    const note = page.locator('#rev-book [name=note]');
+    await note.click();
+    await page.keyboard.type('Packaging ');
+    await page.evaluate(() => { document.getElementById('rev-book').dataset.before = '1'; });
+    const answered = page.waitForResponse((r) => filtered(new URL(r.url())));
+    release();
+    await answered;
+    await expect(page.locator('#rev-book[data-before]')).toHaveCount(0); // drawn again
+    await expect(page.locator('#rev-book')).toHaveCount(1);
+    await page.keyboard.type('case study'); // still in the note, where the student was typing
+    await expect(note).toHaveValue('Packaging case study');
+    await expect(page.locator('#rev-book [name=url]')).toHaveValue('https://example.com/case');
+    await expect(page.getByLabel('Use my portfolio PDF')).not.toBeChecked();
+    await expect(chip).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.rev-reviewer').first()).toContainText('Rae Viewer'); // best match first
+    await expect(page.locator('.rev-reviewer').first().locator('.rev-time[aria-pressed=true]')).toHaveText(label);
+    await page.unroute(filtered, hold);
+    await page.locator('#rev-book [name=url]').fill('');
     await page.getByLabel('Use my portfolio PDF').check();
     await page.locator('#rev-book .rev-book').click();
     await expect(page.locator('.rev-mine', { hasText: 'Your review' })).toContainText(label);
