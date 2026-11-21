@@ -1638,5 +1638,13 @@ preg_match( '/^function cic_rev_url\(.*?^}/ms', (string) file_get_contents( "$co
 check( 'cic_rev_url: an Event\'s row is at the Event\'s own address (B9)', strpos( $ru[0] ?? '', "cic_event_rev_event_id( (string) \$row['uid'] )" ) !== false && strpos( $ru[0] ?? '', 'cic_event_url(' ) !== false );
 check( 'e2e helper: the Event route passes booking through', strpos( (string) file_get_contents( "$ROOT/tests/e2e/mu-plugins/ci-e2e.php" ), "'signup', 'cap', 'booking'" ) !== false );
 
+/* Task 1 fix round 1: nothing can be added to a Review Event between the B5 count and the delete. */
+preg_match( '/^function cic_rev_signup\(.*?^}/ms', (string) file_get_contents( "$core/reviews/reviewers.php" ), $rs );
+$rs = $rs[0] ?? '';
+check( 'reviewer sign-up: the event is read and the Reviewer written under the event\'s lock; the hook after it', strpos( $rs, 'cic_rev_with_event(' ) !== false && strpos( $rs, 'cic_rev_with_event(' ) < strpos( $rs, 'cic_rev_event( $event_id )' ) && strpos( $rs, '$wpdb->insert(' ) < strpos( $rs, "do_action( 'cic_rev_reviewer_added'" ) && strrpos( $rs, '},' ) < strpos( $rs, "do_action( 'cic_rev_reviewer_added'" ) );
+preg_match( '/^function cic_rev_wait_join\(.*?^}/ms', (string) file_get_contents( "$core/reviews/sessions.php" ), $wj );
+$wj = substr( $wj[0] ?? '', (int) strpos( $wj[0] ?? '', 'cic_rev_with_event(' ) );
+check( 'waitlist join: the event is read again inside the lock, before the insert', strpos( $wj, 'cic_rev_event( $event_id )' ) !== false && strpos( $wj, 'cic_rev_event( $event_id )' ) < strpos( $wj, 'INSERT IGNORE' ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

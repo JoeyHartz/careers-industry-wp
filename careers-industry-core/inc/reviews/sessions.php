@@ -322,6 +322,10 @@ function cic_rev_wait_join( string $event_id, int $uid ) {
 	$ok = cic_rev_with_event(
 		$event_id,
 		function () use ( $wpdb, $event_id, $uid ) {
+			$now = cic_rev_event( $event_id ); // read again under the lock: the event may have gone or changed while this waited
+			if ( ! $now || $now['id'] !== $event_id || ! cic_rev_takes_changes( $now ) ) {
+				return new WP_Error( 'cic_rev_none', 'No such review event.', [ 'status' => 404 ] );
+			}
 			if ( cic_rev_event_open( $event_id ) > 0 ) {
 				return cic_bad( 'There are times open. Book one instead.' );
 			}

@@ -1,0 +1,98 @@
+// Portfolio Reviews Events with booking own their Review Event (phase 3). Each test makes its own Events through the test
+// helper (the Details box's own save, cic_event_apply) and reads the Event's Review Event with /event-rev.
+const { test, expect } = require('@playwright/test');
+
+/** A date n days from today, in Chicago, as YYYY-MM-DD. */
+const day = (n) => {
+  const [y, m, d] = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }).split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+};
+const uniq = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const E2E = '/wp-json/ci-e2e/v1/';
+
+/** Save an Event (make one, or with id change one); returns the helper's answer, error included. */
+async function save(request, body) {
+  const r = await request.post(E2E + 'event', { data: body });
+  expect(r.ok(), await r.text()).toBeTruthy();
+  return r.json();
+}
+/** Save an Event that must go through. */
+async function event(request, body) {
+  const e = await save(request, body);
+  expect(e.error).toBe('');
+  return e;
+}
+/** An Event's Review Event: { key, row, counts }. */
+const rev = async (request, id) => (await request.get(E2E + 'event-rev?id=' + id)).json();
+/** What carries a Review Event's ID, in every table. */
+const carried = async (request, revId) => (await request.get(E2E + 'rev-counts?event=' + revId)).json();
+const reviews = (title, extra = {}) => ({ title, date: day(14), from: '10:00', to: '14:00', type: 'reviews', loc: 'Art and Design 145', ...extra });
+
+const B5 = 'This Event has Reviewers or Review Sessions, so booking stays on and it stays a Portfolio Reviews Event. Cancel the Event instead.';
+const RF3 = 'People are signed up, so booking cannot be turned on. Cancel the Event instead, or leave it as it is.';
+
+test.describe('An Event with booking owns its Review Event (task 1)', () => {
+  test.beforeEach(async ({ request }) => { await request.delete(E2E + 'limits'); });
+
+  test('publishing with booking makes the Review Event, keyed by the Event; booking replaces sign-up', async ({ request }) => {
+    const t = 'Booked reviews ' + uniq();
+    const e = await event(request, reviews(t, { booking: '1', signup: '1', cap: '12' }));
+    const { key, row, counts } = await rev(request, e.id);
+    expect(row).toMatchObject({ id: key, uid: 'event-' + e.id, slug: 'event-' + e.id, status: 'active', title: t, url: e.url });
+    expect(key).toBe(e.key);
+    expect(counts).toEqual({ reviewers: 0, sessions: 0, upcoming: 0, waitlist: 0, people: 0 });
+    // saving again makes no second row and keeps the same one
+    await event(request, { id: e.id, loc: 'Room 9' });
+    expect((await rev(request, e.id)).row.id).toBe(key);
+    expect((await carried(request, key)).events).toBe(1);
+    // booking is only for a Portfolio Reviews Event: elsewhere it is ignored and no row is made
+    const w = await event(request, reviews('Workshop ' + uniq(), { type: 'workshops', booking: '1' }));
+    expect((await rev(request, w.id)).row).toBeNull();
+  });
+
+  test('a Draft with booking has no Review Event until it is published', async ({ request }) => {
+    const e = await event(request, reviews('Draft reviews ' + uniq(), { status: 'draft', booking: '1' }));
+    expect((await rev(request, e.id)).row).toBeNull();
+    await event(request, { id: e.id, status: 'publish' });
+    const { key, row } = await rev(request, e.id);
+    expect(row).toMatchObject({ id: key, uid: 'event-' + e.id, status: 'active' });
+  });
+
+  test('turning booking off with nothing attached removes the Review Event and its waitlist', async ({ request }) => {
+    const e = await event(request, reviews('Off again ' + uniq(), { booking: '1' }));
+    const { key } = await rev(request, e.id);
+    await request.post(E2E + 'rev-wait?event=' + key + '&login=student');
+    expect((await rev(request, e.id)).counts).toMatchObject({ waitlist: 1, people: 1, reviewers: 0, sessions: 0 });
+    await event(request, { id: e.id, booking: '0' });
+    expect((await rev(request, e.id)).row).toBeNull();
+    expect(await carried(request, key)).toMatchObject({ events: 0, waitlist: 0, reviewers: 0, sessions: 0 });
+  });
+
+  test('with a Reviewer, booking cannot be turned off nor the Event Type changed (B5)', async ({ request }) => {
+    const e = await event(request, reviews('Kept reviews ' + uniq(), { booking: '1' }));
+    const { key } = await rev(request, e.id);
+    const email = 'kept.' + uniq() + '@example.com';
+    const r = await request.post('/wp-json/ci/v1/reviews/' + key + '/reviewers', { data: { name: 'Kay Kept', email, areas: ['Motion'] } });
+    expect(r.status(), await r.text()).toBe(201);
+    expect((await rev(request, e.id)).counts).toMatchObject({ reviewers: 1, sessions: 0 });
+    for (const change of [{ booking: '0' }, { type: 'workshops' }]) {
+      const no = await save(request, { id: e.id, ...change });
+      expect(no.error).toContain(B5);
+      expect(no.error).toContain('The Event is still Published with the details it had.');
+      const now = await rev(request, e.id);
+      expect(now.row).toMatchObject({ id: key, status: 'active' });
+      expect(now.counts.reviewers).toBe(1);
+    }
+  });
+
+  test('booking cannot be turned on while people are signed up (Review Focus 3)', async ({ request }) => {
+    const e = await event(request, reviews('Signed up ' + uniq(), { signup: '1' }));
+    const r = await request.post(E2E + 'event-signups', { data: { id: e.id, rows: [{ login: 'student', status: 'confirmed' }] } });
+    expect(r.ok(), await r.text()).toBeTruthy();
+    const no = await save(request, { id: e.id, booking: '1' });
+    expect(no.error).toContain(RF3);
+    expect((await rev(request, e.id)).row).toBeNull();
+    const rows = (await (await request.get(E2E + 'event-signups?id=' + e.id)).json()).all;
+    expect(rows.map((x) => x.status)).toEqual(['confirmed']);
+  });
+});

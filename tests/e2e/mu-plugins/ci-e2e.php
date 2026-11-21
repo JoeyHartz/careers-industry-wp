@@ -702,6 +702,27 @@ add_action(
 				},
 			]
 		);
+		// An Event's Review Event: ?id=<Event ID>. Returns key (the Event's), row (id, uid, slug, status, start_ts, end_ts,
+		// title, url; null when it has none) and counts (cic_event_rev_counts(), all zero without a row).
+		register_rest_route(
+			'ci-e2e/v1',
+			'/event-rev',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id  = (int) $r['id'];
+					$row = cic_event_rev( $id );
+					return new WP_REST_Response(
+						[
+							'key'    => cic_event_key( $id ),
+							'row'    => $row ? array_intersect_key( $row, array_flip( [ 'id', 'uid', 'slug', 'status', 'start_ts', 'end_ts', 'title', 'url' ] ) ) : null,
+							'counts' => $row ? cic_event_rev_counts( (string) $row['id'] ) : null,
+						]
+					);
+				},
+			]
+		);
 		// Publish a scheduled Event now, as WP-Cron does when its time comes.
 		register_rest_route(
 			'ci-e2e/v1',

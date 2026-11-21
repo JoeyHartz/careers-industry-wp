@@ -150,51 +150,63 @@ function cic_rev_next_room( $event_id ) {
 
 /**
  * Add a Reviewer to a Review Event. $clean is from cic_rev_reviewer_clean(); $uid is the account (0 for none).
- * Returns the new Reviewer's ID, or a WP_Error (cic_rev_dupe when that email already signed up for this event).
+ * Returns the new Reviewer's ID, or a WP_Error (cic_rev_dupe when that email already signed up for this event; cic_rev_busy
+ * when the event stayed busy). The event is read and the Reviewer written under the event's lock, so a change that
+ * removes or empties the event (an Event's booking turned off) cannot land between the two; the caller emails after.
  */
 function cic_rev_signup( $event_id, array $clean, $uid ) {
-	global $wpdb;
-	$row = cic_rev_event( $event_id );
-	if ( ! $row || $row['id'] !== $event_id ) {
-		return new WP_Error( 'cic_rev_none', 'No such review event.', [ 'status' => 404 ] );
-	}
-	$t = cic_rev_tables()['reviewers'];
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
-	$dupe = $wpdb->get_row( $wpdb->prepare( "SELECT id, status FROM $t WHERE event_id = %s AND email = %s", $event_id, $clean['email'] ), ARRAY_A );
-	if ( $dupe ) {
-		// a withdrawn Reviewer keeps their row (one per event and email): only staff can bring them back
-		$msg = 'withdrawn' === $dupe['status'] ? 'You withdrew from this review. Ask Careers staff to reinstate you.' : 'That email address has already signed up to review at this event.';
-		return new WP_Error( 'cic_rev_dupe', $msg, [ 'status' => 400 ] );
-	}
-	$approved = $uid > 0 && cic_rev_account_ok( $uid ) && empty( $row['settings']['approve_all'] );
-	$now      = current_time( 'mysql', true );
-	$ok       = $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$t,
-		[
-			'event_id' => $event_id,
-			'user_id'  => $uid,
-			'name'     => $clean['name'],
-			'email'    => $clean['email'],
-			'org'      => $clean['org'],
-			'title'    => $clean['title'],
-			'bio'      => $clean['bio'],
-			'areas'    => wp_json_encode( $clean['areas'] ),
-			'mode'     => $clean['mode'],
-			'room'     => 'zoom' === $clean['mode'] ? cic_rev_next_room( $event_id ) : 0,
-			'tbl'      => '',
-			'public'   => $clean['public'] ? 1 : 0,
-			'slots'    => '[]',
-			'status'   => $approved ? 'approved' : 'pending',
-			'token'    => $uid > 0 ? '' : bin2hex( random_bytes( 32 ) ),
-			'created'  => $now,
-			'updated'  => $now,
-		]
+	$id = cic_rev_with_event(
+		(string) $event_id,
+		function () use ( $event_id, $clean, $uid ) {
+			global $wpdb;
+			$row = cic_rev_event( $event_id );
+			if ( ! $row || $row['id'] !== $event_id ) {
+				return new WP_Error( 'cic_rev_none', 'No such review event.', [ 'status' => 404 ] );
+			}
+			$t = cic_rev_tables()['reviewers'];
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+			$dupe = $wpdb->get_row( $wpdb->prepare( "SELECT id, status FROM $t WHERE event_id = %s AND email = %s", $event_id, $clean['email'] ), ARRAY_A );
+			if ( $dupe ) {
+				// a withdrawn Reviewer keeps their row (one per event and email): only staff can bring them back
+				$msg = 'withdrawn' === $dupe['status'] ? 'You withdrew from this review. Ask Careers staff to reinstate you.' : 'That email address has already signed up to review at this event.';
+				return new WP_Error( 'cic_rev_dupe', $msg, [ 'status' => 400 ] );
+			}
+			$approved = $uid > 0 && cic_rev_account_ok( $uid ) && empty( $row['settings']['approve_all'] );
+			$now      = current_time( 'mysql', true );
+			$ok       = $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$t,
+				[
+					'event_id' => $event_id,
+					'user_id'  => $uid,
+					'name'     => $clean['name'],
+					'email'    => $clean['email'],
+					'org'      => $clean['org'],
+					'title'    => $clean['title'],
+					'bio'      => $clean['bio'],
+					'areas'    => wp_json_encode( $clean['areas'] ),
+					'mode'     => $clean['mode'],
+					'room'     => 'zoom' === $clean['mode'] ? cic_rev_next_room( $event_id ) : 0,
+					'tbl'      => '',
+					'public'   => $clean['public'] ? 1 : 0,
+					'slots'    => '[]',
+					'status'   => $approved ? 'approved' : 'pending',
+					'token'    => $uid > 0 ? '' : bin2hex( random_bytes( 32 ) ),
+					'created'  => $now,
+					'updated'  => $now,
+				]
+			);
+			if ( ! $ok ) {
+				return new WP_Error( 'cic_rev_save', 'Your sign-up couldn’t be saved. Please try again.', [ 'status' => 500 ] );
+			}
+			return (int) $wpdb->insert_id;
+		},
+		[ 'busy' => 'A lot of people are signing up right now. Please try again in a moment.' ]
 	);
-	if ( ! $ok ) {
-		return new WP_Error( 'cic_rev_save', 'Your sign-up couldn’t be saved. Please try again.', [ 'status' => 500 ] );
+	if ( is_wp_error( $id ) ) {
+		return $id;
 	}
-	do_action( 'cic_rev_reviewer_added', (int) $wpdb->insert_id, $event_id );
-	return (int) $wpdb->insert_id;
+	do_action( 'cic_rev_reviewer_added', $id, $event_id );
+	return $id;
 }
 
 /** A Reviewer row by ID. */
