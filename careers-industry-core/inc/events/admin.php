@@ -48,8 +48,11 @@ function cic_event_details_box( $post ) {
 /**
  * Save an Event's facts: the Details box's save, and the end-to-end tests' helper. $in holds the box's fields as strings
  * (date, end_date, from, to, allday, loc, desc, type, aud, signup, cap, link, link_label), cleaned by cic_event_clean().
- * R1: a Published (or scheduled) Event whose facts are refused is put back to Draft, written straight to the row so
- * save_post is not entered again; a Draft may have no date yet. Returns true, or a WP_Error saying what happened. What a
+ * R1: on a first publish (or a scheduled Event) whose facts are refused, the Event is put back to Draft, written straight
+ * to the row so save_post is not entered again. An Event that was already Published stays Published with the facts it
+ * had, so its page and its place in the lists are kept (cic_event_refusal()); its address still follows its title, which
+ * the block editor saved in its first request, and the facts kept. A Draft may have no date yet. Returns true, or a
+ * WP_Error saying what happened. What a
  * refused save said is kept on the Event (_cic_ev_refused) until a save goes through, so the Details box and the block
  * editor can show it: the editor saves the box in the background and never reloads to show an admin notice.
  *
@@ -74,14 +77,17 @@ function cic_event_apply( int $post_id, array $in ) {
 		cic_ev_tz()
 	);
 	$out        = true;
+	$first      = metadata_exists( 'post', $post_id, '_cic_ev_first' );
 	if ( is_wp_error( $clean ) ) {
-		if ( $publishing ) {
+		$no  = cic_event_refusal( (string) $post->post_status, $first, $clean->get_error_message() );
+		$out = new WP_Error( 'cic_event', $no['message'] );
+		if ( $no['draft'] ) {
 			global $wpdb;
 			$wpdb->update( $wpdb->posts, [ 'post_status' => 'draft' ], [ 'ID' => $post_id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			clean_post_cache( $post_id );
-			$out = new WP_Error( 'cic_event', 'This Event was not published: ' . $clean->get_error_message() );
+			delete_post_meta( $post_id, '_cic_ev_first' );
 		} else {
-			$out = new WP_Error( 'cic_event', 'The Details were not saved: ' . $clean->get_error_message() );
+			cic_event_upkeep_slug( $post_id ); // a kept Published Event: the address matches the title and the facts it kept
 		}
 	} else {
 		if ( $dateless && ! $publishing ) { // a Draft may have no date yet (R1)
@@ -91,6 +97,7 @@ function cic_event_apply( int $post_id, array $in ) {
 		}
 		cic_event_save_facts( $post_id, $clean );
 		cic_event_upkeep_slug( $post_id );
+		delete_post_meta( $post_id, '_cic_ev_first' ); // a save went through: from now on a refusal keeps it Published
 	}
 	if ( '' === (string) get_post_meta( $post_id, 'cic_ev_key', true ) ) {
 		update_post_meta( $post_id, 'cic_ev_key', cic_event_key( $post_id ) );
@@ -102,6 +109,27 @@ function cic_event_apply( int $post_id, array $in ) {
 	}
 	cic_ev_site_bust();
 	return $out;
+}
+
+/**
+ * PURE. What a refused save does to an Event (R1, narrowed by the final review). $status is its state as the save found
+ * it; $first is true from the moment it became Published until a save of its facts went through (its first publish). A
+ * first publish, or a scheduled Event, goes back to Draft. An Event already Published stays Published with the facts it
+ * had, and staff are told so they can correct the form and save again. A Draft stays a Draft.
+ *
+ * @return array{draft: bool, message: string}
+ */
+function cic_event_refusal( string $status, bool $first, string $why ): array {
+	if ( 'future' === $status || ( 'publish' === $status && $first ) ) {
+		return [
+			'draft'   => true,
+			'message' => 'This Event was not published: ' . $why,
+		];
+	}
+	return [
+		'draft'   => false,
+		'message' => 'The Details were not saved: ' . $why . ( 'publish' === $status ? ' The Event is still Published with the details it had.' : '' ),
+	];
 }
 
 /**
@@ -162,7 +190,7 @@ add_action(
 	function tell(msg) {
 		var n = data.dispatch("core/notices");
 		if (!msg) { n.removeNotice(ID); return; }
-		n.removeNotice("editor-save"); n.removeNotice("SAVE_POST_NOTICE_ID"); // not "published": it was kept a Draft
+		n.removeNotice("editor-save"); n.removeNotice("SAVE_POST_NOTICE_ID"); // not "published" or "updated": the Details were refused
 		n.createErrorNotice(msg, { id: ID });
 	}
 	data.subscribe(function () {

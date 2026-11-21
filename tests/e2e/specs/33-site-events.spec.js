@@ -116,6 +116,58 @@ test.describe('Making Events', () => {
     await expect.poll(async () => (await listed(request)).map((e) => e.t)).toContain(title);
   });
 
+  test('a refused edit of a Published Event in wp-admin keeps its page and says why', async ({ page, request }) => {
+    const title = 'Live clinic ' + uniq();
+    const ev = await event(request, workshop(title));
+    expect(ev.error).toBe('');
+    await login(page, 'admin');
+    await page.goto('/wp-admin/post.php?post=' + ev.id + '&action=edit');
+    await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/editor') && wp.data.select('core/editor').getCurrentPostId());
+    await page.evaluate(() => { const p = wp.data.dispatch('core/preferences'); p && p.set('core/edit-post', 'welcomeGuide', false); });
+    if (!(await page.locator('#cic-ev-to').isVisible())) {
+      await page.getByRole('button', { name: /Meta Boxes/ }).first().focus();
+      await page.keyboard.press('Enter');
+    }
+    const save = async () => {
+      await page.locator('.editor-header, .edit-post-header').getByRole('button', { name: /^(Update|Save)$/ }).click();
+      await page.waitForFunction(() => !wp.data.select('core/editor').isSavingPost() && !wp.data.select('core/edit-post').isSavingMetaBoxes());
+    };
+    // one save that renames it (the editor's own request) and gives it an end before its start (the Details box's)
+    const renamed = 'Live clinic renamed ' + uniq();
+    await page.evaluate((t) => wp.data.dispatch('core/editor').editPost({ title: t }), renamed);
+    await page.fill('#cic-ev-to', '15:00');
+    await save();
+    const msg = page.locator('.components-notice').filter({ hasText: 'The end time is before the start time.' });
+    await expect(msg).toBeVisible();
+    await expect(msg).toContainText('still Published');
+    expect(await page.evaluate(() => wp.data.select('core/editor').getEditedPostAttribute('status'))).toBe('publish');
+    // still Published: its address follows the new title with the date it kept, the old one arrives there, and the page shows the facts it had
+    const now = (await (await request.get('/wp-json/wp/v2/ci_event/' + ev.id)).json()).link;
+    expect(pathOf(now)).toBe('/events/workshops/' + renamed.toLowerCase().replace(/ /g, '-') + '-' + day(1) + '/');
+    expect(await head(request, ev.url)).toEqual({ status: 301, to: now });
+    const pub = await request.get(now);
+    expect(pub.status()).toBe(200);
+    expect(await pub.text()).toMatch(/4\s*(–|&#8211;|&ndash;|-)\s*5\s*pm/);
+    const row = (await listed(request)).find((e) => e.id === ev.key);
+    expect(row && row.t).toBe(renamed);
+    expect(row.time).toMatch(/4\s*[–-]\s*5\s*pm/);
+    // told again after a reload, with the facts it kept in the form
+    await page.reload();
+    await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/editor') && wp.data.select('core/editor').getCurrentPostId());
+    await expect(page.locator('#cic_event_details')).toContainText('The end time is before the start time.');
+    await expect(page.locator('#cic-ev-to')).toHaveValue('17:00');
+    // corrected and saved again, it goes through and the message goes
+    if (!(await page.locator('#cic-ev-to').isVisible())) {
+      await page.getByRole('button', { name: /Meta Boxes/ }).first().focus();
+      await page.keyboard.press('Enter');
+    }
+    await page.fill('#cic-ev-to', '18:00');
+    await save();
+    await expect(page.locator('.components-notice').filter({ hasText: 'The end time is before the start time.' })).toHaveCount(0);
+    await expect.poll(async () => ((await listed(request)).find((e) => e.id === ev.key) || {}).time).toMatch(/4\s*[–-]\s*6\s*pm/);
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
   test('a scheduled Event gets its dated address when it becomes Published', async ({ request }) => {
     const title = 'Scheduled talk ' + uniq();
     const at = new Date(Date.now() + 3600e3).toISOString().slice(0, 19).replace('T', ' ');

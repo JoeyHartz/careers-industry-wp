@@ -205,12 +205,25 @@ function cic_event_upkeep_slug( int $id ): void {
 	}
 }
 
-/* Whatever way an Event becomes Published (a scheduled one included), it is addressed at that moment. */
+/*
+ * Whatever way an Event becomes Published (a scheduled one included), it is addressed at that moment. Becoming Published
+ * from Draft (or new) is a first publish until a save of its facts goes through (_cic_ev_first, cleared by
+ * cic_event_apply()): a refused save then puts it back to Draft (R1). A scheduled Event's facts were checked when it was
+ * scheduled, and a restored one's before it was trashed, so neither is marked. Leaving Published clears the mark.
+ */
 add_action(
 	'transition_post_status',
 	function ( $new, $old, $post ) {
-		if ( 'publish' === $new && 'publish' !== $old && $post instanceof WP_Post && 'ci_event' === $post->post_type ) {
+		if ( ! $post instanceof WP_Post || 'ci_event' !== $post->post_type ) {
+			return;
+		}
+		if ( 'publish' === $new && 'publish' !== $old ) {
+			if ( ! in_array( $old, [ 'future', 'trash' ], true ) ) {
+				update_post_meta( (int) $post->ID, '_cic_ev_first', 1 );
+			}
 			cic_event_upkeep_slug( (int) $post->ID );
+		} elseif ( 'publish' !== $new ) {
+			delete_post_meta( (int) $post->ID, '_cic_ev_first' );
 		}
 	},
 	10,

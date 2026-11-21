@@ -1210,6 +1210,18 @@ check( 'sign-ups cell: none yet', cic_event_signup_cell( [ 'confirmed' => 0, 'wa
 $adm7 = (string) file_get_contents( "$core/events/admin.php" );
 check( 'a refused save is kept on the Event until one goes through, and shown in the Details box', strpos( $adm7, 'update_post_meta( $post_id, \'_cic_ev_refused\', $out->get_error_message() );' ) !== false && strpos( $adm7, 'delete_post_meta( $post_id, \'_cic_ev_refused\' );' ) !== false && strpos( $adm7, 'get_post_meta( (int) $post->ID, \'_cic_ev_refused\', true )' ) !== false );
 check( 'the block editor reads the Event again after the Details box saves, and shows a refusal', strpos( $adm7, "'enqueue_block_editor_assets'" ) !== false && strpos( $adm7, 'isSavingMetaBoxes()' ) !== false && strpos( $adm7, 'createErrorNotice' ) !== false && preg_match( "/register_rest_field\(\s*'ci_event',\s*'cic_refused'/", $adm7 ) === 1 );
+/* Events: a refused save of an Event that is already Published keeps its page (final review 2, R1 narrowed). */
+lift( "$core/events/admin.php", 'cic_event_refusal' );
+$why = 'Give the event a date.';
+check( 'refusal: a first publish goes back to Draft and says so', cic_event_refusal( 'publish', true, $why ) === [ 'draft' => true, 'message' => 'This Event was not published: ' . $why ] );
+check( 'refusal: a scheduled Event goes back to Draft', cic_event_refusal( 'future', false, $why )['draft'] === true && cic_event_refusal( 'future', true, $why )['draft'] === true );
+$kept = cic_event_refusal( 'publish', false, $why );
+check( 'refusal: an Event already Published stays Published and says its page keeps its details', $kept['draft'] === false && strpos( $kept['message'], 'The Details were not saved: ' . $why ) === 0 && strpos( $kept['message'], 'still Published' ) !== false );
+check( 'refusal: a Draft stays a Draft', cic_event_refusal( 'draft', false, $why ) === [ 'draft' => false, 'message' => 'The Details were not saved: ' . $why ] );
+check( 'refusal: cic_event_apply asks cic_event_refusal and keeps the address in step on a kept Event', strpos( $adm7, 'cic_event_refusal( (string) $post->post_status, $first, $clean->get_error_message() )' ) !== false && preg_match( '/\$no\[\'draft\'\].*?else \{\s*cic_event_upkeep_slug\( \$post_id \);/s', $adm7 ) === 1 );
+$st7 = (string) file_get_contents( "$core/events/store.php" );
+check( 'refusal: becoming Published from Draft marks a first publish; leaving Published or a save that goes through clears it', strpos( $st7, "update_post_meta( (int) \$post->ID, '_cic_ev_first', 1 );" ) !== false && strpos( $st7, "delete_post_meta( (int) \$post->ID, '_cic_ev_first' );" ) !== false && strpos( $adm7, "delete_post_meta( \$post_id, '_cic_ev_first' );" ) !== false );
+
 check( 'a restored Event gets back the state it had (spec 11a)', preg_match( '/\'wp_untrash_post_status\',\s*function \( \$status, \$id, \$previous \) \{\s*return \'ci_event\' === get_post_type\( \$id \)/', (string) file_get_contents( "$core/events/store.php" ) ) === 1 );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
