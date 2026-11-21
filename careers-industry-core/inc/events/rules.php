@@ -98,6 +98,42 @@ function cic_event_state( string $post_status, int $end, int $now, bool $cancell
 	return $cancelled ? 'cancelled' : 'published';
 }
 
+/**
+ * P1: whether a save emails the people signed up. Only a Published Event (the state before the save) whose start, end,
+ * all-day or place (after trimming) differs between the stored facts before and after. A Draft, Past or Cancelled Event
+ * emails nobody.
+ */
+function cic_event_change_mails( array $old, array $new, string $state ): bool {
+	if ( 'published' !== $state ) {
+		return false;
+	}
+	return (int) ( $old['start'] ?? 0 ) !== (int) ( $new['start'] ?? 0 )
+		|| (int) ( $old['end'] ?? 0 ) !== (int) ( $new['end'] ?? 0 )
+		|| ! empty( $old['allday'] ) !== ! empty( $new['allday'] )
+		|| trim( (string) ( $old['loc'] ?? '' ) ) !== trim( (string) ( $new['loc'] ?? '' ) );
+}
+
+/**
+ * P5: why an Event may not leave Published, or '' when it may. Only a Published Event (not Past, not Cancelled) with
+ * people signed up is held. $state: draft, published, past or cancelled.
+ */
+function cic_event_guard( string $state, int $people ): string {
+	if ( 'published' !== $state || $people <= 0 ) {
+		return '';
+	}
+	return ( 1 === $people ? '1 person is' : $people . ' people are' ) . ' signed up for this Event. Cancel it instead, so they are told.';
+}
+
+/** P7: a Cancelled Event can be restored only when its cancellation emailed nobody. */
+function cic_event_can_restore( bool $cancelled, int $mailed ): bool {
+	return $cancelled && 0 === $mailed;
+}
+
+/** P11, the Event's part: Published (not Past, not Cancelled), sign-up on, and not yet started. The account's part is the caller's. */
+function cic_event_signup_open( string $state, bool $signup, int $start, int $now ): bool {
+	return 'published' === $state && $signup && $start > $now;
+}
+
 /** "4–5 pm", "10 am–3:30 pm", "4 pm": the time of day of one Event, in $tz. */
 function cic_event_times( int $start, int $end, DateTimeZone $tz ): string {
 	$a = wp_date( 'g:i a', $start, $tz );

@@ -1233,5 +1233,108 @@ check( 'refusal: becoming Published from Draft marks a first publish; leaving Pu
 
 check( 'a restored Event gets back the state it had (spec 11a)', preg_match( '/\'wp_untrash_post_status\',\s*function \( \$status, \$id, \$previous \) \{\s*return \'ci_event\' === get_post_type\( \$id \)/', (string) file_get_contents( "$core/events/store.php" ) ) === 1 );
 
+/* Events phase 2, task 1: the rules for changes, cancelling and the guards; sign-ups follow an Event's start. */
+foreach ( [ 'cic_event_change_mails', 'cic_event_guard', 'cic_event_can_restore', 'cic_event_signup_open' ] as $fn ) lift( "$core/events/rules.php", $fn );
+$f0 = [ 'start' => $t( '2027-03-16 16:00' ), 'end' => $t( '2027-03-16 17:00' ), 'allday' => false, 'loc' => 'Room 1' ];
+check( 'change mails: the start moved', cic_event_change_mails( $f0, [ 'start' => $f0['start'] + 1800 ] + $f0, 'published' ) === true );
+check( 'change mails: the end moved', cic_event_change_mails( $f0, [ 'end' => $f0['end'] + 1800 ] + $f0, 'published' ) === true );
+check( 'change mails: all day flipped', cic_event_change_mails( $f0, [ 'allday' => true ] + $f0, 'published' ) === true );
+check( 'change mails: the same place with other spacing is no change', cic_event_change_mails( $f0, [ 'loc' => ' Room 1 ' ] + $f0, 'published' ) === false );
+check( 'change mails: another place', cic_event_change_mails( $f0, [ 'loc' => 'Room 2' ] + $f0, 'published' ) === true );
+check( 'change mails: nothing differs', cic_event_change_mails( $f0, $f0, 'published' ) === false );
+foreach ( [ 'draft', 'past', 'cancelled' ] as $st ) check( "change mails: a $st Event emails nobody", ! cic_event_change_mails( $f0, [ 'start' => $f0['start'] + 1800, 'loc' => 'Room 2', 'allday' => true ] + $f0, $st ) );
+check( 'guard: nobody signed up lets it leave Published', cic_event_guard( 'published', 0 ) === '' );
+check( 'guard: one person', cic_event_guard( 'published', 1 ) === '1 person is signed up for this Event. Cancel it instead, so they are told.' );
+check( 'guard: three people', cic_event_guard( 'published', 3 ) === '3 people are signed up for this Event. Cancel it instead, so they are told.' );
+foreach ( [ 'past', 'cancelled', 'draft' ] as $st ) check( "guard: a $st Event may change status", cic_event_guard( $st, 3 ) === '' );
+check( 'restore: Cancelled and nobody emailed', cic_event_can_restore( true, 0 ) === true );
+check( 'restore: people were emailed', cic_event_can_restore( true, 2 ) === false );
+check( 'restore: not Cancelled', cic_event_can_restore( false, 0 ) === false );
+check( 'sign-up open: Published, on, in the future', cic_event_signup_open( 'published', true, $now + 60, $now ) === true );
+check( 'sign-up open: not once it starts', cic_event_signup_open( 'published', true, $now, $now ) === false && cic_event_signup_open( 'published', true, $now - 60, $now ) === false );
+check( 'sign-up open: not with sign-up off', cic_event_signup_open( 'published', false, $now + 60, $now ) === false );
+foreach ( [ 'cancelled', 'past', 'draft' ] as $st ) check( "sign-up open: not for a $st Event", cic_event_signup_open( $st, true, $now + 60, $now ) === false );
+check( 'event state: a Published Event still to come that is Cancelled is cancelled', cic_event_state( 'publish', $now + 3600, $now, true ) === 'cancelled' );
+
+$st1 = (string) file_get_contents( "$core/events/store.php" );
+preg_match( '/^function cic_events_query\(.*?^}/ms', $st1, $q1 );
+$q1 = $q1[0] ?? '';
+check( 'query: a cancelled view of Published Events holding cic_ev_cancelled', (bool) preg_match( "/'cancelled' === \\\$state.*?'key'\s*=>\s*'cic_ev_cancelled',\s*'compare'\s*=>\s*'EXISTS'/s", $q1 ) );
+check( 'query: upcoming and past leave Cancelled Events out', substr_count( $q1, "'compare' => 'NOT EXISTS'" ) === 1 && (bool) preg_match( "/in_array\( \\\$state, \[ 'upcoming', 'past' \], true \)/", $q1 ) );
+check( 'facts: cancelled and cancel_mailed, 0 when absent', strpos( $st1, "'cancelled'     => (int) \$get( 'cancelled', 0 )," ) !== false && strpos( $st1, "'cancel_mailed' => (int) \$get( 'cancel_mailed', 0 )," ) !== false );
+preg_match( '/^function cic_event_view\(.*?^}/ms', $st1, $v1 );
+$v1 = $v1[0] ?? '';
+check( 'view: the state knows Cancelled, and sign-up is offered only when open', strpos( $v1, "\$facts['end'], \$now, (bool) \$facts['cancelled'] )" ) !== false && strpos( $v1, 'cic_event_signup_open( $state, $facts[\'signup\'], $facts[\'start\'], $now )' ) !== false && strpos( $v1, "'signup'  => \$signup," ) !== false );
+check( 'site list: Cancelled Events are left out', (bool) preg_match( "/\\\$facts\['start'\] <= 0 \|\| \\\$facts\['cancelled'\]/", (string) file_get_contents( "$core/events.php" ) ) );
+
+/* The sign-up table, against an in-memory table that keeps the unique key (event_key, event_ts, user_id). */
+if ( ! function_exists( 'cic_acct_tables' ) ) { function cic_acct_tables() { return [ 'signups' => 'wp_cic_signups' ]; } }
+foreach ( [ 'cic_signup_get', 'cic_signup_live', 'cic_signup_move', 'cic_signup_move_locked' ] as $fn ) lift( "$core/accounts/signups.php", $fn );
+lift( "$core/events/store.php", 'cic_event_people' );
+lift( "$core/events.php", 'cic_ev_site_bust' );
+$GLOBALS['wpdb'] = new class {
+	public $prefix = 'wp_'; public $rows = []; public $id = 0; public $held = []; public $locks = []; public $bad = [];
+	function suppress_errors( $s = true ) { return false; }
+	function prepare( $q, ...$a ) { return [ $q, $a ]; }
+	function add( $key, $ts, $uid, $status, $more = [] ) { $this->rows[ ++$this->id ] = (object) ( [ 'id' => $this->id, 'event_key' => $key, 'event_ts' => $ts, 'user_id' => $uid, 'status' => $status, 'event_title' => 'Old', 'event_when' => 'Old when', 'event_loc' => 'Old loc', 'reminded' => 1, 'checked_in' => null, 'updated' => '' ] + $more ); return $this->id; }
+	function where( $f ) { return array_values( array_filter( $this->rows, $f ) ); }
+	function get_var( $q ) {
+		if ( strpos( $q[0], 'GET_LOCK' ) !== false ) { $this->locks[] = $q[1][0]; if ( isset( $this->held[ $q[1][0] ] ) ) return '0'; $this->held[ $q[1][0] ] = 1; return '1'; }
+		if ( strpos( $q[0], "COUNT(*)" ) !== false && strpos( $q[0], "status IN ('confirmed','waitlist')" ) !== false ) return (string) count( $this->where( fn( $r ) => $r->event_key === $q[1][0] && in_array( $r->status, [ 'confirmed', 'waitlist' ], true ) ) );
+		$this->bad[] = $q[0]; return null;
+	}
+	function query( $q ) { if ( is_array( $q ) && strpos( $q[0], 'RELEASE_LOCK' ) !== false ) { unset( $this->held[ $q[1][0] ] ); return; } $this->bad[] = $q; }
+	function get_row( $q ) { $w = $this->where( fn( $r ) => $r->event_key === $q[1][0] && (int) $r->event_ts === (int) $q[1][1] && (int) $r->user_id === (int) $q[1][2] ); return $w ? clone $w[0] : null; }
+	function get_results( $q ) {
+		if ( preg_match( '/^SELECT \* FROM \S+ WHERE event_key = %s AND event_ts = %d ORDER BY id ASC$/', $q[0] ) ) return array_map( fn( $r ) => clone $r, $this->where( fn( $r ) => $r->event_key === $q[1][0] && (int) $r->event_ts === (int) $q[1][1] ) );
+		$this->bad[] = $q[0]; return [];
+	}
+	function unique_ok() { $seen = []; foreach ( $this->rows as $r ) { $k = $r->event_key . '|' . $r->event_ts . '|' . $r->user_id; if ( isset( $seen[ $k ] ) ) return false; $seen[ $k ] = 1; } return true; }
+	function update( $t, $set, $w ) { if ( count( $this->held ) < $this->need ) $this->bad[] = 'write without the locks'; if ( array_keys( $w ) !== [ 'id' ] || ! isset( $this->rows[ $w['id'] ] ) ) { $this->bad[] = 'update ' . json_encode( $w ); return false; } $old = clone $this->rows[ $w['id'] ]; foreach ( $set as $k => $v ) $this->rows[ $w['id'] ]->$k = $v; if ( ! $this->unique_ok() ) { $this->rows[ $w['id'] ] = $old; $this->bad[] = 'duplicate entry'; return false; } return 1; }
+	function delete( $t, $w ) { if ( count( $this->held ) < $this->need ) $this->bad[] = 'write without the locks'; if ( array_keys( $w ) !== [ 'id' ] ) { $this->bad[] = 'delete ' . json_encode( $w ); return false; } unset( $this->rows[ $w['id'] ] ); return 1; }
+	public $need = 0;
+};
+$db = $GLOBALS['wpdb'];
+$ka = md5( 'ci_event:41' ); $kb = md5( 'ci_event:42' );
+$t1 = $t( '2027-04-06 16:00' ); $t2 = $t( '2027-04-07 16:00' ); $t0 = $t( '2027-04-07 10:00' );
+$db->add( $ka, $t1, 1, 'confirmed' ); $db->add( $ka, $t1, 2, 'waitlist' ); $db->add( $ka, $t1, 3, 'cancelled' );
+$db->add( $ka, $t( '2026-01-01 10:00' ), 4, 'confirmed' ); $db->add( $kb, $t1, 5, 'confirmed' );
+check( 'live sign-ups: confirmed and waitlist of the key, at any start', cic_signup_live( $ka ) === 3 && cic_signup_live( $kb ) === 1 && cic_signup_live( md5( 'none' ) ) === 0 );
+check( 'people of an Event: its live sign-ups', cic_event_people( 41 ) === 3 && cic_event_people( 42 ) === 1 );
+$GLOBALS['__tr']['cic_ev_site'] = [ 'cached' ];
+$copy = [ 'title' => 'New title', 'when' => 'Wednesday, April 7 · 4–5 pm', 'loc' => 'Room 2' ];
+$db->need = 2; $db->locks = [];
+$moved = cic_signup_move( $ka, $t1, $t2, $copy, true );
+$at = fn( $k, $ts ) => $db->where( fn( $r ) => $r->event_key === $k && (int) $r->event_ts === $ts );
+check( 'move: every row at the old start moves, whatever its status', $moved === 3 && count( $at( $ka, $t1 ) ) === 0 && array_column( $at( $ka, $t2 ), 'status' ) === [ 'confirmed', 'waitlist', 'cancelled' ] );
+check( 'move: the copies are refreshed and live rows re-armed', ! array_filter( $at( $ka, $t2 ), fn( $r ) => $r->event_title !== 'New title' || $r->event_when !== $copy['when'] || $r->event_loc !== 'Room 2' ) && array_column( $at( $ka, $t2 ), 'reminded' ) === [ 0, 0, 1 ] );
+check( 'move: another Event\'s rows and other starts are untouched', $at( $kb, $t1 )[0]->event_title === 'Old' && count( $at( $ka, $t( '2026-01-01 10:00' ) ) ) === 1 );
+check( 'move: takes both sign-up locks, earlier start first, and lets them go', $db->locks === [ cic_lock_name( 'signup_' . md5( $ka . '|' . $t1 ) ), cic_lock_name( 'signup_' . md5( $ka . '|' . $t2 ) ) ] && ! $db->held );
+check( 'move: the list cache is cleared, so no sign-up arrives for the old start', ! isset( $GLOBALS['__tr']['cic_ev_site'] ) );
+$db->locks = [];
+$moved = cic_signup_move( $ka, $t2, $t0, $copy, false );
+check( 'move: to an earlier start, locks in ascending order (the new one first)', $moved === 3 && $db->locks === [ cic_lock_name( 'signup_' . md5( $ka . '|' . $t0 ) ), cic_lock_name( 'signup_' . md5( $ka . '|' . $t2 ) ) ] );
+check( 'move: without re-arming, reminded is kept', array_column( $at( $ka, $t0 ), 'reminded' ) === [ 0, 0, 1 ] );
+$db->need = 1; $db->locks = [];
+$copy2 = [ 'title' => 'Newer', 'when' => 'x', 'loc' => '' ];
+$moved = cic_signup_move( $ka, $t0, $t0, $copy2, false );
+check( 'move to the same start only refreshes the copies, under one lock', $moved === 3 && count( $at( $ka, $t0 ) ) === 3 && ! array_filter( $at( $ka, $t0 ), fn( $r ) => $r->event_title !== 'Newer' ) && count( $db->locks ) === 1 );
+// Moved back and forth while people re-signed: rows already at the new start for the same person.
+$kc = md5( 'ci_event:43' );
+$a1 = $db->add( $kc, $t1, 10, 'confirmed' ); $b1 = $db->add( $kc, $t2, 10, 'cancelled' ); // live at old, left at new: keep the live one
+$a2 = $db->add( $kc, $t1, 11, 'cancelled' ); $b2 = $db->add( $kc, $t2, 11, 'waitlist' );  // left at old, live at new: keep the live one
+$a3 = $db->add( $kc, $t1, 12, 'confirmed' ); $b3 = $db->add( $kc, $t2, 12, 'confirmed' ); // live at both: one row stays
+$a4 = $db->add( $kc, $t1, 13, 'cancelled' ); $b4 = $db->add( $kc, $t2, 13, 'cancelled' ); // left at both: one row stays
+$db->need = 2;
+$moved = cic_signup_move( $kc, $t1, $t2, $copy, true );
+$got = []; foreach ( $at( $kc, $t2 ) as $r ) $got[ $r->user_id ] = $r->status;
+ksort( $got );
+check( 'move: a person with a row at both starts keeps one row, the live one', $got === [ 10 => 'confirmed', 11 => 'waitlist', 12 => 'confirmed', 13 => 'cancelled' ] && count( $at( $kc, $t1 ) ) === 0 && isset( $db->rows[ $a1 ] ) && isset( $db->rows[ $b2 ] ) );
+check( 'move: the unique key never fails, every write under the locks', $db->unique_ok() && ! $db->bad && $moved === 8 );
+$db->held[ cic_lock_name( 'signup_' . md5( $kc . '|' . $t2 ) ) ] = 1; // a sign-up for the later start holds its lock
+$db->locks = []; $before = serialize( $db->rows );
+$moved = cic_signup_move( $kc, $t2, $t0, $copy, true );
+check( 'move: when a lock cannot be had nothing is written, the lock taken is let go, and it says so (-1)', $moved === -1 && serialize( $db->rows ) === $before && count( $db->locks ) === 2 && array_keys( $db->held ) === [ cic_lock_name( 'signup_' . md5( $kc . '|' . $t2 ) ) ] );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

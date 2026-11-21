@@ -6,19 +6,21 @@ defined( 'ABSPATH' ) || exit;
 
 /** The meta keys of an Event, without the cic_ev_ prefix, and how each is stored. */
 const CIC_EVENT_META = [
-	'key'        => 'string',
-	'start'      => 'integer',
-	'end'        => 'integer',
-	'allday'     => 'string',
-	'loc'        => 'string',
-	'desc'       => 'string',
-	'type'       => 'string',
-	'aud'        => 'string',
-	'signup'     => 'string',
-	'cap'        => 'integer',
-	'link'       => 'string',
-	'link_label' => 'string',
-	'old_slugs'  => 'array',
+	'key'           => 'string',
+	'start'         => 'integer',
+	'end'           => 'integer',
+	'allday'        => 'string',
+	'loc'           => 'string',
+	'desc'          => 'string',
+	'type'          => 'string',
+	'aud'           => 'string',
+	'signup'        => 'string',
+	'cap'           => 'integer',
+	'link'          => 'string',
+	'link_label'    => 'string',
+	'old_slugs'     => 'array',
+	'cancelled'     => 'integer', // Unix time it was cancelled; absent when not Cancelled
+	'cancel_mailed' => 'integer', // how many people the cancellation emailed; set and removed with cancelled
 ];
 
 add_action(
@@ -76,6 +78,8 @@ add_action(
 /**
  * What an Event's own page shows, from the record: title, state, when, place, audience, description, photo (the Event's
  * own, else the theme's default for its type), the breadcrumb and the outside link. Plain text throughout: the theme escapes.
+ * signup is [ key, ts ] when the Event takes sign-ups now (cic_event_signup_open()), else null; whether the visitor's
+ * account may sign up is the page script's to decide.
  */
 function cic_event_view( int $id ): array {
 	$post   = get_post( $id );
@@ -102,9 +106,14 @@ function cic_event_view( int $id ): array {
 	if ( '' === $img ) {
 		$img = (string) apply_filters( 'cic_event_default_img', '', $type );
 	}
+	$state  = cic_event_state( $post ? (string) $post->post_status : 'draft', $facts['end'], $now, (bool) $facts['cancelled'] );
+	$signup = cic_event_signup_open( $state, $facts['signup'], $facts['start'], $now ) ? [
+		'key' => '' !== $facts['key'] ? $facts['key'] : cic_event_key( $id ),
+		'ts'  => $facts['start'],
+	] : null;
 	return [
 		'title'   => $post ? (string) $post->post_title : '',
-		'state'   => cic_event_state( $post ? (string) $post->post_status : 'draft', $facts['end'], $now ),
+		'state'   => $state,
 		'when'    => $when['text'],
 		'on'      => $when['on'],
 		'loc'     => $facts['loc'],
@@ -115,6 +124,7 @@ function cic_event_view( int $id ): array {
 		'type'    => $type,
 		'crumbs'  => $crumbs,
 		'link'    => '' !== $facts['link'] ? [ $facts['link'], $facts['link_label'] ] : null,
+		'signup'  => $signup,
 	];
 }
 
@@ -149,20 +159,27 @@ function cic_event_facts( int $id ): array {
 	};
 	$old = get_post_meta( $id, 'cic_ev_old_slugs', true );
 	return [
-		'key'        => (string) $get( 'key', '' ),
-		'start'      => (int) $get( 'start', 0 ),
-		'end'        => (int) $get( 'end', 0 ),
-		'allday'     => (bool) $get( 'allday', false ),
-		'loc'        => (string) $get( 'loc', '' ),
-		'desc'       => (string) $get( 'desc', '' ),
-		'type'       => (string) $get( 'type', '' ),
-		'aud'        => (string) ( $get( 'aud', '' ) ?: 'SP' ),
-		'signup'     => (bool) (int) $get( 'signup', 1 ),
-		'cap'        => (int) $get( 'cap', 0 ),
-		'link'       => (string) $get( 'link', '' ),
-		'link_label' => (string) ( $get( 'link_label', '' ) ?: 'More information' ),
-		'old_slugs'  => is_array( $old ) ? array_values( $old ) : [],
+		'key'           => (string) $get( 'key', '' ),
+		'start'         => (int) $get( 'start', 0 ),
+		'end'           => (int) $get( 'end', 0 ),
+		'allday'        => (bool) $get( 'allday', false ),
+		'loc'           => (string) $get( 'loc', '' ),
+		'desc'          => (string) $get( 'desc', '' ),
+		'type'          => (string) $get( 'type', '' ),
+		'aud'           => (string) ( $get( 'aud', '' ) ?: 'SP' ),
+		'signup'        => (bool) (int) $get( 'signup', 1 ),
+		'cap'           => (int) $get( 'cap', 0 ),
+		'link'          => (string) $get( 'link', '' ),
+		'link_label'    => (string) ( $get( 'link_label', '' ) ?: 'More information' ),
+		'old_slugs'     => is_array( $old ) ? array_values( $old ) : [],
+		'cancelled'     => (int) $get( 'cancelled', 0 ),
+		'cancel_mailed' => (int) $get( 'cancel_mailed', 0 ),
 	];
+}
+
+/** How many people are signed up for an Event now (live sign-ups, any start). */
+function cic_event_people( int $id ): int {
+	return cic_signup_live( cic_event_key( $id ) );
 }
 
 /** Store the cleaned facts (the output of cic_event_clean(), or the same with start and end 0 for a Draft with no date). */
@@ -241,7 +258,8 @@ add_filter(
 );
 
 /**
- * Events as posts. $args: state (upcoming = Published and not yet over, the default; past; draft; all), type, limit, page (1-based, with limit),
+ * Events as posts. $args: state (upcoming = Published, not Cancelled and not yet over, the default; past = Published, not
+ * Cancelled and over; cancelled = Published and Cancelled, over or not; draft; all), type, limit, page (1-based, with limit),
  * peek (true: one row more than limit, to learn whether another page exists).
  * Ordered by start, earliest first (past: latest first). Every saved Event has cic_ev_start (0 for a Draft with no date).
  *
@@ -249,6 +267,7 @@ add_filter(
  */
 function cic_events_query( array $args = [] ): array {
 	$state = (string) ( $args['state'] ?? 'upcoming' );
+	$state = in_array( $state, [ 'past', 'cancelled', 'draft', 'all' ], true ) ? $state : 'upcoming';
 	$now   = time();
 	$meta  = [];
 	$order = 'ASC';
@@ -261,6 +280,12 @@ function cic_events_query( array $args = [] ): array {
 			'compare' => '<=',
 		];
 		$order  = 'DESC';
+	} elseif ( 'cancelled' === $state ) {
+		$status = 'publish';
+		$meta[] = [
+			'key'     => 'cic_ev_cancelled',
+			'compare' => 'EXISTS',
+		];
 	} elseif ( 'draft' === $state ) {
 		$status = [ 'draft', 'pending' ];
 	} elseif ( 'all' === $state ) {
@@ -272,6 +297,12 @@ function cic_events_query( array $args = [] ): array {
 			'value'   => $now,
 			'type'    => 'NUMERIC',
 			'compare' => '>',
+		];
+	}
+	if ( in_array( $state, [ 'upcoming', 'past' ], true ) ) {
+		$meta[] = [
+			'key'     => 'cic_ev_cancelled',
+			'compare' => 'NOT EXISTS',
 		];
 	}
 	if ( ! empty( $args['type'] ) ) {

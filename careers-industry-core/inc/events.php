@@ -1,6 +1,6 @@
 <?php
 /**
- * Events for the site's lists: every upcoming Published Event (inc/events/), shaped for the theme and cached.
+ * Events for the site's lists: every upcoming Published Event that is not Cancelled (inc/events/), shaped for the theme and cached.
  * Served at /wp-json/ci/v1/events.
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -48,7 +48,7 @@ function cic_events_for_site_build() {
 	$out = [];
 	foreach ( cic_events_query( [ 'state' => 'upcoming' ] ) as $post ) {
 		$facts = cic_event_facts( (int) $post->ID );
-		if ( $facts['start'] <= 0 ) {
+		if ( $facts['start'] <= 0 || $facts['cancelled'] ) { // P8: a Cancelled Event keeps its page but is not listed
 			continue;
 		}
 		$img   = get_the_post_thumbnail_url( $post, 'large' );
