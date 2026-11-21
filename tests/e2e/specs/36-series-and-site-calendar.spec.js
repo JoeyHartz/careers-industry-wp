@@ -1,0 +1,282 @@
+// Events phase 4: Duplicate makes a linked Draft copy of an Event, and the copies are a Series (S1–S3); the Site
+// calendar (task 4 adds its tests here). Each test makes its own Events through the test helper (the Details box's own
+// save) unless it says otherwise, and duplicates through the real buttons or /event-duplicate (cic_event_duplicate).
+const { test, expect } = require('@playwright/test');
+const { login, ourPhpErrors, watchErrors } = require('../helpers');
+
+/** A date n days from today, in Chicago, as YYYY-MM-DD (by calendar day, so a clock change can't skip or repeat one). */
+const day = (n) => {
+  const [y, m, d] = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }).split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+};
+const uniq = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const E2E = '/wp-json/ci-e2e/v1/';
+const ALL = '/wp-admin/admin.php?page=cic-events&tab=events';
+const REVIEWS = '/wp-admin/admin.php?page=cic-events&tab=reviews';
+const DUPLICATED = 'Duplicated. Give this one its date, then publish it.';
+
+/** Save an Event (make one, or with id change one) that must go through; returns { id, key, url, slug, thumb }. */
+async function event(request, body) {
+  const r = await request.post(E2E + 'event', { data: body });
+  expect(r.ok(), await r.text()).toBeTruthy();
+  const e = await r.json();
+  expect(e.error).toBe('');
+  return e;
+}
+/** Duplicate an Event as its Duplicate button does; returns the copy's { id, key }. */
+async function duplicate(request, id) {
+  const r = await (await request.post(E2E + 'event-duplicate', { data: { id } })).json();
+  expect(r.error).toBeUndefined();
+  return r;
+}
+/** Write sign-up rows for an Event, and/or read its rows and whether it is Cancelled. */
+async function signups(request, id, rows) {
+  const r = rows ? await request.post(E2E + 'event-signups', { data: { id, rows } }) : await request.get(E2E + 'event-signups?id=' + id);
+  expect(r.ok(), await r.text()).toBeTruthy();
+  return r.json();
+}
+const rev = async (request, id) => (await request.get(E2E + 'event-rev?id=' + id)).json();
+const exists = async (request, id) => (await (await request.get(E2E + 'post-exists?id=' + id)).json()).exists;
+/** A REST request as the signed-in browser (with its nonce): { status, body }. */
+async function rest(page, method, path, data) {
+  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const r = await page.request.fetch('/wp-json' + path, { method, data, headers: { 'X-WP-Nonce': nonce } });
+  return { status: r.status(), body: await r.json() };
+}
+/** Open an Event's block editor, with the Details box showing (newer editors fold the boxes into a pane below the content). */
+async function editor(page, id) {
+  if (id) await page.goto('/wp-admin/post.php?post=' + id + '&action=edit');
+  await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/editor') && wp.data.select('core/editor').getCurrentPostId());
+  await page.evaluate(() => { const p = wp.data.dispatch('core/preferences'); p && p.set('core/edit-post', 'welcomeGuide', false); });
+  const date = page.locator('#cic-ev-date');
+  if (!(await date.isVisible())) {
+    await page.getByRole('button', { name: /Meta Boxes/ }).first().focus();
+    await page.keyboard.press('Enter');
+  }
+  await expect(date).toBeVisible();
+}
+/** The ID of the Event whose editor is open. */
+const editing = (page) => page.evaluate(() => wp.data.select('core/editor').getCurrentPostId());
+/** Press Publish, and Publish again on the check panel; wait for the post and the Details box to be saved. */
+async function publish(page) {
+  await page.locator('.editor-header, .edit-post-header').getByRole('button', { name: 'Publish', exact: true }).click();
+  await page.locator('.editor-post-publish-panel').getByRole('button', { name: 'Publish', exact: true }).click();
+  await page.waitForFunction(() => !wp.data.select('core/editor').isSavingPost() && !wp.data.select('core/edit-post').isSavingMetaBoxes());
+}
+/** Press a button that posts a form and lands on an Event's editor (another's, or this one again); returns that Event's ID. */
+async function leaveFor(page, button) {
+  const landed = page.waitForEvent('framenavigated', (f) => f === page.mainFrame() && /post\.php\?post=\d+&action=edit/.test(f.url()));
+  await button.click();
+  await landed;
+  await page.waitForLoadState();
+  return Number(new URL(page.url()).searchParams.get('post'));
+}
+/** The rows of All events (one view, optionally one Series) whose title is $title. */
+async function rows(page, query, title) {
+  await page.goto(ALL + query);
+  return page.locator('table.widefat tbody tr').filter({ has: page.locator('td:nth-child(2) strong', { hasText: title }) });
+}
+
+test.describe('Duplicate and Series', () => {
+  test('Duplicate on an Event with a sign-up, a limit and a photo: a Draft with the same facts and photo, the times of day, no date, nobody signed up, its own key; it publishes only with a date, at its own address', async ({ page, request }) => {
+    const errs = watchErrors(page);
+    const title = 'Portfolio clinic ' + uniq();
+    const e = await event(request, { title, date: day(3), from: '16:00', to: '17:30', loc: 'Art & Design Building, Room 145', desc: 'Bring three pieces.', type: 'workshops', aud: 'S', cap: '12', link: 'https://example.com/more', link_label: 'Read more', content: '<!-- wp:paragraph --><p>Free area words.</p><!-- /wp:paragraph -->', photo: true });
+    expect(e.thumb).toBeGreaterThan(0);
+    await signups(request, e.id, [{ login: 'student', status: 'confirmed' }]);
+
+    await login(page, 'admin');
+    await editor(page, e.id);
+    const copy = await leaveFor(page, page.locator('#cic_event_details').getByRole('button', { name: 'Duplicate', exact: true }));
+    expect(copy).not.toBe(e.id);
+    await editor(page);
+    const box = page.locator('#cic_event_details');
+    await expect(box.locator('.notice-success')).toHaveText(DUPLICATED);
+    // a Draft with the title, free area and photo, the facts and the original's time of day, and no date
+    const post = await page.evaluate(() => { const s = wp.data.select('core/editor'); return { status: s.getEditedPostAttribute('status'), title: s.getEditedPostAttribute('title'), content: s.getEditedPostContent(), photo: s.getEditedPostAttribute('featured_media') }; });
+    expect(post).toMatchObject({ status: 'draft', title, photo: e.thumb });
+    expect(post.content).toContain('Free area words.');
+    await expect(page.locator('#cic-ev-date')).toHaveValue('');
+    await expect(page.locator('#cic-ev-end-date')).toHaveValue('');
+    await expect(page.locator('#cic-ev-from')).toHaveValue('16:00');
+    await expect(page.locator('#cic-ev-to')).toHaveValue('17:30');
+    await expect(page.locator('#cic-ev-loc')).toHaveValue('Art & Design Building, Room 145');
+    await expect(page.locator('#cic-ev-desc')).toHaveValue('Bring three pieces.');
+    await expect(page.locator('#cic-ev-type')).toHaveValue('workshops');
+    await expect(page.locator('#cic-ev-aud')).toHaveValue('S');
+    await expect(page.locator('#cic-ev-cap')).toHaveValue('12');
+    await expect(page.locator('input[name="cic_ev[signup]"]')).toBeChecked();
+    await expect(page.locator('input[name="cic_ev[allday]"]')).not.toBeChecked();
+    await expect(page.locator('#cic-ev-link')).toHaveValue('https://example.com/more');
+    await expect(page.locator('#cic-ev-link-label')).toHaveValue('Read more');
+    // nothing is wrong with it: no refusal in the box or the editor
+    await expect(box.locator('.notice-error')).toHaveCount(0);
+    await expect(page.locator('.components-notice.is-error')).toHaveCount(0);
+    // it is in the original's Series, and lists it
+    await expect(box.locator('tr', { hasText: 'Series' }).locator('li')).toHaveText([/· Published$/]);
+    // nobody signed up; the original keeps its person
+    expect((await signups(request, copy)).rows).toEqual([]);
+    expect((await signups(request, e.id)).rows.map((r) => r.status)).toEqual(['confirmed']);
+
+    // publishing without a date is refused, and it stays a Draft with its times
+    await publish(page);
+    await expect(page.locator('.components-notice').filter({ hasText: 'This Event was not published: Give the event a date.' })).toBeVisible();
+    expect(await page.evaluate(() => wp.data.select('core/editor').getEditedPostAttribute('status'))).toBe('draft');
+    await page.reload();
+    await editor(page);
+    await expect(page.locator('#cic-ev-from')).toHaveValue('16:00');
+    // with a date it publishes, at its own address
+    await page.fill('#cic-ev-date', day(10));
+    await publish(page);
+    expect(await page.evaluate(() => wp.data.select('core/editor').getEditedPostAttribute('status'))).toBe('publish');
+    const own = '/events/workshops/' + title.toLowerCase().replace(/ /g, '-') + '-' + day(10) + '/';
+    const res = await page.goto(own);
+    expect(res.status()).toBe(200);
+    await expect(page.locator('h1')).toHaveText(title);
+    const photo = await page.locator('.ev-photo img').getAttribute('src');
+    await page.goto(e.url);
+    expect(await page.locator('.ev-photo img').getAttribute('src')).toBe(photo);
+    // its own sign-up key, never the original's
+    const saved = await event(request, { id: copy });
+    expect(saved.key).toMatch(/^[0-9a-f]{32}$/);
+    expect(saved.key).not.toBe(e.key);
+    expect(saved.url).not.toBe(e.url);
+    expect(errs).toEqual([]);
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('duplicating a copy joins the same Series; All events shows the Series and filters by it; Unlink takes one out', async ({ page, request }) => {
+    const title = 'Weekly drop-in ' + uniq();
+    const a = await event(request, { title, date: day(4), from: '12:00', to: '13:00', type: 'workshops' });
+    const b = await duplicate(request, a.id);
+    await login(page, 'admin');
+    // Duplicate on the copy's row in All events (Drafts) makes a third, in the same Series
+    const draftRow = await rows(page, '&view=drafts', title);
+    await expect(draftRow).toHaveCount(1);
+    const c = await leaveFor(page, draftRow.getByRole('button', { name: 'Duplicate', exact: true }));
+    await editor(page);
+    await expect(page.locator('#cic_event_details .notice-success')).toHaveText(DUPLICATED);
+    for (const id of [b.id, c]) expect(id).not.toBe(a.id);
+    // All events: each of the three says "3 dates", linking to the list of that Series alone
+    const all = await rows(page, '&view=all', title);
+    await expect(all).toHaveCount(3);
+    await expect(all.locator('td:nth-child(6)')).toHaveText(['3 dates', '3 dates', '3 dates']);
+    await all.first().locator('td:nth-child(6) a').click();
+    expect(new URL(page.url()).searchParams.get('series')).toBe('s' + a.id);
+    await expect(page.locator('table.widefat tbody tr')).toHaveCount(3);
+    await expect(page.locator('table.widefat tbody tr td:nth-child(2) strong')).toHaveText([title, title, title]);
+    await expect(page.locator('form input[name="series"]')).toHaveValue('s' + a.id);
+    // the original's Details box lists the others: the title when it differs, when, state
+    const other = 'Evening drop-in ' + uniq();
+    await event(request, { id: c, title: other });
+    await editor(page, a.id);
+    await expect(page.locator('#cic_event_details tr', { hasText: 'Series' }).locator('li')).toHaveText(['No date yet · Draft', other + ', No date yet · Draft']);
+    // Unlink from this Series, on the third: it leaves; the others stay linked
+    await editor(page, c);
+    expect(await leaveFor(page, page.locator('#cic_event_details').getByRole('button', { name: 'Unlink from this Series' }))).toBe(c);
+    await editor(page);
+    await expect(page.locator('#cic_event_details .notice-success')).toHaveText('Unlinked from its Series.');
+    await expect(page.locator('#cic_event_details').getByRole('button', { name: 'Unlink from this Series' })).toHaveCount(0);
+    await page.goto(ALL + '&view=all&series=s' + a.id);
+    await expect(page.locator('table.widefat tbody tr td:nth-child(2) strong')).toHaveText([title, title]);
+    await expect(page.locator('table.widefat tbody tr td:nth-child(6)')).toHaveText(['2 dates', '2 dates']);
+    await expect((await rows(page, '&view=drafts', other)).locator('td:nth-child(6)')).toHaveText('—');
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('Duplicate and Unlink are POSTs with their own Event\'s nonce, for staff only', async ({ page, browser, baseURL, request }) => {
+    const title = 'Guarded ' + uniq();
+    const a = await event(request, { title, date: day(5), from: '09:00', to: '10:00' });
+    const b = await event(request, { title: 'Other ' + uniq(), date: day(5), from: '09:00', to: '10:00' });
+    const drafts = async () => (await rows(page, '&view=all', title)).count();
+    await login(page, 'admin');
+    expect(await drafts()).toBe(1);
+    for (const act of ['duplicate', 'unlink']) {
+      // never from a link
+      expect((await page.request.get('/wp-admin/admin-post.php?action=cic_event_' + act + '&id=' + a.id)).status()).toBe(405);
+      // another Event's nonce does not do
+      const rn = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+      const other = (await (await page.request.get(E2E + 'nonce?action=cic_event_' + act + '_' + b.id, { headers: { 'X-WP-Nonce': rn } })).json()).nonce;
+      const forged = await page.request.post('/wp-admin/admin-post.php', { form: { action: 'cic_event_' + act, id: String(a.id), _wpnonce: other }, maxRedirects: 0 });
+      expect(forged.status()).toBe(403);
+    }
+    expect(await drafts()).toBe(1);
+    // a student is not staff
+    const ctx = await browser.newContext({ baseURL });
+    const student = await ctx.newPage();
+    await login(student, 'student');
+    const rn = (await (await student.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+    const own = (await (await student.request.get(E2E + 'nonce?action=cic_event_duplicate_' + a.id, { headers: { 'X-WP-Nonce': rn } })).json()).nonce;
+    const r = await student.request.post('/wp-admin/admin-post.php', { form: { action: 'cic_event_duplicate', id: String(a.id), _wpnonce: own }, maxRedirects: 0 });
+    expect(r.status()).not.toBe(302);
+    await ctx.close();
+    expect(await drafts()).toBe(1);
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('a copy of a Cancelled Event is a Draft and not Cancelled; deleting the original keeps the shared photo', async ({ page, request }) => {
+    const title = 'Called off talk ' + uniq();
+    const e = await event(request, { title, date: day(6), from: '18:00', to: '19:00', type: 'speakers', photo: true });
+    expect((await (await request.post(E2E + 'event-cancel', { data: { id: e.id } })).json())).toEqual({ mailed: 0 });
+    await login(page, 'admin');
+    const row = await rows(page, '&view=cancelled', title);
+    const copy = await leaveFor(page, row.getByRole('button', { name: 'Duplicate', exact: true }));
+    await editor(page);
+    await expect(page.locator('#cic_event_details .notice-success')).toHaveText(DUPLICATED);
+    await expect(page.locator('#cic_event_details')).not.toContainText('Cancelled on');
+    expect(await page.evaluate(() => wp.data.select('core/editor').getEditedPostAttribute('status'))).toBe('draft');
+    expect((await signups(request, copy)).cancelled).toBe(false);
+    // given a date it is an ordinary Published Event, on the public list
+    const pub = await event(request, { id: copy, date: day(13), from: '18:00', to: '19:00', status: 'publish' }); // the times its form shows
+    expect((await signups(request, copy)).cancelled).toBe(false);
+    expect((await (await request.get('/wp-json/ci/v1/events')).json()).map((x) => x.id)).toContain(pub.key); // listed by its own key
+    expect(pub.thumb).toBe(e.thumb);
+    // the original goes for good; the photo it was uploaded to stays, and the copy still shows it
+    expect((await rest(page, 'DELETE', '/wp/v2/ci_event/' + e.id)).status).toBe(200);
+    expect((await rest(page, 'DELETE', '/wp/v2/ci_event/' + e.id + '?force=true')).status).toBe(200);
+    expect(await exists(request, e.id)).toBe(false);
+    expect(await exists(request, e.thumb)).toBe(true);
+    await page.goto(pub.url);
+    await expect(page.locator('.ev-photo img')).toHaveAttribute('src', /ci-e2e-event-/);
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('a copy of an Event with booking and a Reviewer has booking on and nobody; published, its Review Event has the original\'s settings but not its Zoom link', async ({ page, request }) => {
+    const title = 'Spring reviews ' + uniq();
+    const e = await event(request, { title, date: day(14), from: '10:00', to: '14:00', type: 'reviews', loc: 'Art and Design 145', booking: '1' });
+    const orig = (await rev(request, e.id)).row;
+    expect(orig).toBeTruthy();
+    await login(page, 'admin');
+    await page.goto(REVIEWS + '&ev=' + orig.id);
+    await page.fill('#rev-len', '30');
+    await page.selectOption('#rev-format', 'hybrid');
+    await page.fill('#rev-zoom', 'https://illinois.zoom.us/j/5550001');
+    await page.getByRole('button', { name: 'Save settings' }).click();
+    await expect(page.locator('.notice-success')).toContainText('Saved');
+    const seeded = await request.post(E2E + 'event-rev-seed', { data: { id: e.id, login: 'student' } });
+    expect(seeded.ok(), await seeded.text()).toBeTruthy();
+    expect((await rev(request, e.id)).counts).toMatchObject({ reviewers: 1, sessions: 1 });
+
+    const copy = (await duplicate(request, e.id)).id;
+    // a Draft with booking on, and no Review Event until it is Published (B1)
+    expect((await rev(request, copy)).row).toBeNull();
+    await editor(page, copy);
+    await expect(page.locator('input[name="cic_ev[booking]"]')).toBeChecked();
+    await expect(page.locator('#cic_event_details')).toContainText('Publish the Event to set up its Reviewers and Slots.');
+    await expect(page.locator('#cic-ev-from')).toHaveValue('10:00');
+    await expect(page.locator('#cic-ev-to')).toHaveValue('14:00');
+    // published with a date: its own Review Event, with nobody on it, the original's Slot length and format
+    await event(request, { id: copy, date: day(21), from: '10:00', to: '14:00', status: 'publish' }); // the times its form shows
+    const made = await rev(request, copy);
+    expect(made.row).toMatchObject({ uid: 'event-' + copy, status: 'active' });
+    expect(made.row.id).not.toBe(orig.id);
+    expect(made.counts).toEqual({ reviewers: 0, sessions: 0, upcoming: 0, waitlist: 0, people: 0 });
+    await page.goto(REVIEWS + '&ev=' + made.row.id);
+    await expect(page.locator('#rev-len')).toHaveValue('30');
+    await expect(page.locator('#rev-format')).toHaveValue('hybrid');
+    await expect(page.locator('#rev-zoom')).toHaveValue('');
+    // the original keeps its Reviewer and session
+    expect((await rev(request, e.id)).counts).toMatchObject({ reviewers: 1, sessions: 1 });
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+});

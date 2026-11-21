@@ -22,6 +22,7 @@ const CIC_EVENT_META = [
 	'cancelled'     => 'integer', // Unix time it was cancelled; absent when not Cancelled
 	'cancel_mailed' => 'integer', // how many people the cancellation emailed; set and removed with cancelled
 	'booking'       => 'string', // 1 when students book Review Sessions (a Portfolio Reviews Event); absent otherwise
+	'series'        => 'string', // the Series' ID (s<post ID of the Event first duplicated>); absent when in no Series (S3)
 ];
 
 add_action(
@@ -158,7 +159,7 @@ function cic_event_by_key( string $key ): ?WP_Post {
 	return $found ? $found[0] : null;
 }
 
-/** Every fact of an Event, typed, without the meta prefix. A new Event has the defaults: everyone, sign-up on, no booking. */
+/** Every fact of an Event, typed, without the meta prefix. A new Event has the defaults: everyone, sign-up on, no booking, no Series. */
 function cic_event_facts( int $id ): array {
 	$get = function ( string $k, $default ) use ( $id ) {
 		return metadata_exists( 'post', $id, 'cic_ev_' . $k ) ? get_post_meta( $id, 'cic_ev_' . $k, true ) : $default;
@@ -181,6 +182,7 @@ function cic_event_facts( int $id ): array {
 		'cancelled'     => (int) $get( 'cancelled', 0 ),
 		'cancel_mailed' => (int) $get( 'cancel_mailed', 0 ),
 		'booking'       => (bool) $get( 'booking', false ),
+		'series'        => (string) $get( 'series', '' ),
 	];
 }
 
@@ -275,8 +277,8 @@ add_filter(
 
 /**
  * Events as posts. $args: state (upcoming = Published, not Cancelled and not yet over, the default; past = Published, not
- * Cancelled and over; cancelled = Published and Cancelled, over or not; draft; all), type, limit, page (1-based, with limit),
- * peek (true: one row more than limit, to learn whether another page exists).
+ * Cancelled and over; cancelled = Published and Cancelled, over or not; draft; all), type, series (a Series' ID), limit,
+ * page (1-based, with limit), peek (true: one row more than limit, to learn whether another page exists).
  * Ordered by start, earliest first (past: latest first). Every saved Event has cic_ev_start (0 for a Draft with no date).
  *
  * @return WP_Post[]
@@ -325,6 +327,12 @@ function cic_events_query( array $args = [] ): array {
 		$meta[] = [
 			'key'   => 'cic_ev_type',
 			'value' => (string) $args['type'],
+		];
+	}
+	if ( ! empty( $args['series'] ) ) {
+		$meta[] = [
+			'key'   => 'cic_ev_series',
+			'value' => (string) $args['series'],
 		];
 	}
 	$q = [

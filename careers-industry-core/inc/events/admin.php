@@ -43,6 +43,7 @@ function cic_event_details_box( $post ) {
 	}
 	wp_nonce_field( 'cic_event_details', 'cic_event_nonce' );
 	echo '<p style="margin:8px 0 0"><a href="' . esc_url( cic_admin_url( 'cic-events', 'events' ) ) . '">← Back to all events</a></p>';
+	cic_event_flash_show( true, (int) $post->ID ); // what Duplicate or Unlink said about this Event
 	$refused = (string) get_post_meta( (int) $post->ID, '_cic_ev_refused', true );
 	if ( '' !== $refused ) {
 		echo '<div class="notice notice-error inline"><p>' . esc_html( $refused ) . '</p></div>';
@@ -67,6 +68,7 @@ function cic_event_details_box( $post ) {
 	} elseif ( 'published' === $state ) {
 		echo '<p><a href="' . esc_url( cic_admin_url( 'cic-events', 'events', [ 'cancel' => (int) $post->ID ] ) ) . '">Cancel this Event…</a></p>';
 	}
+	cic_event_series_box( $post, 'button' );
 	echo '<table class="form-table" role="presentation"><tbody>';
 	echo '<tr><th scope="row"><label for="cic-ev-date">Date</label></th><td><input type="date" id="cic-ev-date" name="cic_ev[date]" value="' . esc_attr( $v['date'] ) . '"> <label for="cic-ev-end-date">End date</label> <input type="date" id="cic-ev-end-date" name="cic_ev[end_date]" value="' . esc_attr( $v['end_date'] ) . '"> <span class="description">Optional, for an Event that runs more than one day.</span></td></tr>';
 	echo '<tr><th scope="row"><label for="cic-ev-from">From</label></th><td><input type="time" id="cic-ev-from" name="cic_ev[from]" value="' . esc_attr( $v['from'] ) . '"> <label for="cic-ev-to">To</label> <input type="time" id="cic-ev-to" name="cic_ev[to]" value="' . esc_attr( $v['to'] ) . '"> <span class="description">Chicago time</span><br><label><input type="checkbox" name="cic_ev[allday]" value="1"' . checked( $f['allday'], true, false ) . '> All day</label></td></tr>';
@@ -96,6 +98,7 @@ function cic_event_details_box( $post ) {
 	}
 	echo '</td></tr>';
 	echo '<tr><th scope="row"><label for="cic-ev-link">Outside link</label></th><td><input type="url" id="cic-ev-link" name="cic_ev[link]" class="regular-text" value="' . esc_attr( $f['link'] ) . '"> <label for="cic-ev-link-label">Label</label> <input type="text" id="cic-ev-link-label" name="cic_ev[link_label]" maxlength="40" value="' . esc_attr( $f['link'] ? $f['link_label'] : '' ) . '" placeholder="More information"></td></tr>';
+	cic_event_series_box( $post, 'series' );
 	echo '</tbody></table>';
 }
 
@@ -141,7 +144,8 @@ function cic_event_form_typed( array $facts, array $in ): array {
  * signed up (cic_event_booking_refusal()); turned off with nothing attached, the Review Event goes (cic_event_rev_drop()).
  * A save that goes through gives a Published Event with booking on its Review Event (cic_event_rev_ensure(), B1).
  * Returns true, or a WP_Error saying what happened. What a refused save said is
- * kept on the Event (_cic_ev_refused), and what was typed (_cic_ev_refused_in, P12), until a save goes through, so the
+ * kept on the Event (_cic_ev_refused), and what was typed (_cic_ev_refused_in, P12), until a save goes through (a Draft
+ * saved with no date keeps the times typed there too, with no message: S2, a duplicate's time of day), so the
  * Details box and the block editor can show it: the editor saves the box in the background and never reloads to show an
  * admin notice.
  * P2: the facts before the save are read first; after a save that goes through, cic_event_after_save() moves the sign-ups
@@ -244,7 +248,11 @@ function cic_event_apply( int $post_id, array $in ) {
 		delete_post_meta( $post_id, '_cic_ev_refused_in' );
 	} else {
 		delete_post_meta( $post_id, '_cic_ev_refused' );
-		delete_post_meta( $post_id, '_cic_ev_refused_in' );
+		if ( $dateless && ! $publishing && empty( $clean['allday'] ) && '' !== trim( ( $in['from'] ?? '' ) . ( $in['to'] ?? '' ) ) ) {
+			update_post_meta( $post_id, '_cic_ev_refused_in', wp_slash( $in ) ); // S2: a Draft with no date yet keeps the times typed (a duplicate's) until it has one
+		} else {
+			delete_post_meta( $post_id, '_cic_ev_refused_in' );
+		}
 	}
 	cic_ev_site_bust();
 	return $out;
@@ -410,7 +418,8 @@ function cic_event_page_window( int $page, int $got, int $per = 50 ): array {
 }
 
 /**
- * The All events tab in Events: Upcoming (the default), Past, Drafts, Cancelled or All, and one Event Type. With
+ * The All events tab in Events: Upcoming (the default), Past, Drafts, Cancelled or All, one Event Type, and one Series
+ * (?series=, from a row's Series cell). Each row offers Duplicate (cic_event_duplicate_button()). With
  * ?cancel=<ID> it is that Event's cancel confirmation instead (cic_event_cancel_screen()), and with ?delete=<ID> a
  * trashed Event's permanent delete confirmation (cic_event_delete_screen()).
  */
@@ -435,11 +444,16 @@ function cic_events_admin_page() {
 	$types = cic_ev_pages();
 	$type  = sanitize_key( $_GET['type'] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	$type  = isset( $types[ $type ] ) ? $type : '';
+	$ser   = sanitize_key( $_GET['series'] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$ser   = preg_match( '/^s\d+$/', $ser ) ? $ser : '';
 	$tz    = cic_ev_tz();
 	$now   = time();
 	$args  = [ 'state' => $views[ $view ][1] ];
 	if ( '' !== $type ) {
 		$args['type'] = $type;
+	}
+	if ( '' !== $ser ) {
+		$args['series'] = $ser;
 	}
 	$per    = 50;
 	$page   = max( 1, absint( $_GET['paged'] ?? 1 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -452,7 +466,8 @@ function cic_events_admin_page() {
 	);
 	$win    = cic_event_page_window( $page, count( $events ), $per );
 	$events = array_slice( $events, 0, $win['show'] );
-	$tab    = fn( $v ) => cic_admin_url( 'cic-events', 'events', [ 'view' => $v ] + ( '' !== $type ? [ 'type' => $type ] : [] ) );
+	$keep   = ( '' !== $type ? [ 'type' => $type ] : [] ) + ( '' !== $ser ? [ 'series' => $ser ] : [] );
+	$tab    = fn( $v ) => cic_admin_url( 'cic-events', 'events', [ 'view' => $v ] + $keep );
 
 	echo '<div class="cic-tabbody">';
 	cic_event_flash_show();
@@ -472,15 +487,23 @@ function cic_events_admin_page() {
 	foreach ( $types as $k => $label ) {
 		echo '<option value="' . esc_attr( $k ) . '"' . selected( $type, $k, false ) . '>' . esc_html( $label ) . '</option>';
 	}
-	echo '</select> <button class="button">Filter</button></form>';
+	echo '</select> ';
+	if ( '' !== $ser ) {
+		echo '<input type="hidden" name="series" value="' . esc_attr( $ser ) . '">';
+	}
+	echo '<button class="button">Filter</button></form>';
+	if ( '' !== $ser ) {
+		echo '<p>Showing one Series. <a href="' . esc_url( cic_admin_url( 'cic-events', 'events', [ 'view' => $view ] + ( '' !== $type ? [ 'type' => $type ] : [] ) ) ) . '">Show every Event</a></p>';
+	}
 
-	echo '<table class="widefat striped" style="max-width:1100px"><thead><tr><th style="width:200px">Date</th><th>Title</th><th>Type</th><th>State</th><th>Sign-ups</th></tr></thead><tbody>';
+	echo '<table class="widefat striped" style="max-width:1100px"><thead><tr><th style="width:200px">Date</th><th>Title</th><th>Type</th><th>State</th><th>Sign-ups</th><th>Series</th></tr></thead><tbody>';
 	$names = [
 		'draft'     => 'Draft',
 		'published' => 'Published',
 		'past'      => 'Past',
 		'cancelled' => 'Cancelled',
 	];
+	$sizes = []; // how many Events each Series on this page has
 	foreach ( $events as $p ) {
 		$f     = cic_event_facts( (int) $p->ID );
 		$state = cic_event_state( (string) $p->post_status, $f['end'], $now, $f['cancelled'] > 0 );
@@ -515,15 +538,30 @@ function cic_events_admin_page() {
 		} elseif ( 'cancelled' === $state && cic_event_can_restore( true, $f['cancel_mailed'] ) ) { // P7
 			$acts[] = cic_event_restore_button( (int) $p->ID, 'button-link' );
 		}
+		$acts[] = cic_event_duplicate_button( (int) $p->ID, 'button-link' );
+		$cell   = esc_html( '—' );
+		if ( '' !== $f['series'] ) {
+			$sizes[ $f['series'] ] = $sizes[ $f['series'] ] ?? count( cic_event_series_members( $f['series'] ) );
+			$dates                 = cic_event_series_cell( $sizes[ $f['series'] ] );
+			$only                  = cic_admin_url(
+				'cic-events',
+				'events',
+				[
+					'view'   => 'all',
+					'series' => $f['series'],
+				]
+			);
+			$cell                  = '—' === $dates ? esc_html( $dates ) : '<a href="' . esc_url( $only ) . '">' . esc_html( $dates ) . '</a>';
+		}
 		echo '<tr><td>' . esc_html( $when ) . '</td><td><strong><a href="' . esc_url( $edit ) . '">' . esc_html( '' !== $p->post_title ? $p->post_title : '(no title)' ) . '</a></strong><div class="row-actions" style="position:static">' . implode( ' | ', $acts ) . '</div></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- each action is escaped above
-		echo '<td>' . esc_html( $types[ $f['type'] ] ?? '—' ) . '</td><td>' . esc_html( $names[ $state ] ?? ucfirst( $state ) ) . '</td><td>' . $sign . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $sign is escaped above
+		echo '<td>' . esc_html( $types[ $f['type'] ] ?? '—' ) . '</td><td>' . esc_html( $names[ $state ] ?? ucfirst( $state ) ) . '</td><td>' . $sign . '</td><td>' . $cell . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $sign and $cell are escaped above
 	}
 	if ( ! $events ) {
-		echo '<tr><td colspan="5">No events here. <a href="' . esc_url( admin_url( 'post-new.php?post_type=ci_event' ) ) . '">Add one</a>.</td></tr>';
+		echo '<tr><td colspan="6">No events here. <a href="' . esc_url( admin_url( 'post-new.php?post_type=ci_event' ) ) . '">Add one</a>.</td></tr>';
 	}
 	echo '</tbody></table>';
 	if ( $win['has_prev'] || $win['has_next'] ) {
-		$keep = [ 'view' => $view ] + ( '' !== $type ? [ 'type' => $type ] : [] );
+		$keep = [ 'view' => $view ] + $keep;
 		echo '<p class="tablenav-pages" style="margin-top:10px">';
 		if ( $win['has_prev'] ) {
 			echo '<a class="button" href="' . esc_url( cic_admin_url( 'cic-events', 'events', $keep + [ 'paged' => $page - 1 ] ) ) . '">← Previous</a> ';
@@ -619,21 +657,25 @@ add_action(
 	}
 );
 
-/** What the last cancel or restore said, for the next All events page this person opens. */
-function cic_event_flash( string $msg, bool $ok ): void {
+/**
+ * What the last cancel, restore, duplicate or unlink said, for the next All events page this person opens, or with $for
+ * the next Details box of that Event (a duplicate's, an unlinked one's).
+ */
+function cic_event_flash( string $msg, bool $ok, int $for = 0 ): void {
 	set_transient(
 		'cic_ev_flash_' . get_current_user_id(),
 		[
 			'msg' => $msg,
 			'ok'  => $ok,
+			'for' => $for,
 		],
 		5 * MINUTE_IN_SECONDS
 	);
 }
-function cic_event_flash_show( bool $inline = true ): void {
+function cic_event_flash_show( bool $inline = true, int $for = 0 ): void {
 	$key   = 'cic_ev_flash_' . get_current_user_id();
 	$flash = get_transient( $key );
-	if ( is_array( $flash ) && '' !== (string) ( $flash['msg'] ?? '' ) ) {
+	if ( is_array( $flash ) && '' !== (string) ( $flash['msg'] ?? '' ) && (int) ( $flash['for'] ?? 0 ) === $for ) {
 		delete_transient( $key );
 		echo '<div class="notice ' . ( ! empty( $flash['ok'] ) ? 'notice-success' : 'notice-error' ) . ( $inline ? ' inline' : ' is-dismissible' ) . '"><p>' . esc_html( (string) $flash['msg'] ) . '</p></div>';
 	}

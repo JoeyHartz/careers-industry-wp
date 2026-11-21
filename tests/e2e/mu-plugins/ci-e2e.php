@@ -627,7 +627,8 @@ add_action(
 		);
 		// Make an Event, or with id change one (only the keys sent), through the Details box's own save (cic_event_apply).
 		// Body: title, date, from, to, end_date, allday, type, aud, status (publish), loc, desc, signup, cap, booking, content
-		// (and link, link_label). Returns id, key, url, slug, and error ('' or what the save refused).
+		// (and link, link_label; photo: true gives it an Event photo). Returns id, key, url, slug, thumb (its photo's
+		// attachment, 0 for none), and error ('' or what the save refused).
 		register_rest_route(
 			'ci-e2e/v1',
 			'/event',
@@ -688,7 +689,22 @@ add_action(
 							$cur[ $k ] = is_bool( $body[ $k ] ) ? ( $body[ $k ] ? '1' : '0' ) : (string) $body[ $k ];
 						}
 					}
-					$res  = cic_event_apply( $id, $cur );
+					$res = cic_event_apply( $id, $cur );
+					if ( ! empty( $body['photo'] ) ) { // an Event photo from the Media Library, uploaded to (attached to) this Event
+						$up   = wp_upload_dir();
+						$file = trailingslashit( $up['path'] ) . 'ci-e2e-event-' . $id . '-' . wp_generate_password( 6, false, false ) . '.png';
+						copy( CI_E2E_FIX . 'logo.png', $file );
+						$att = wp_insert_attachment(
+							[
+								'post_title'     => 'Event photo',
+								'post_mime_type' => 'image/png',
+								'post_status'    => 'inherit',
+							],
+							$file,
+							$id
+						);
+						set_post_thumbnail( $id, $att );
+					}
 					$post = get_post( $id );
 					return new WP_REST_Response(
 						[
@@ -696,10 +712,49 @@ add_action(
 							'key'   => (string) get_post_meta( $id, 'cic_ev_key', true ),
 							'url'   => cic_event_url( $post ),
 							'slug'  => (string) $post->post_name,
+							'thumb' => (int) get_post_thumbnail_id( $id ),
 							'error' => is_wp_error( $res ) ? $res->get_error_message() : '',
 						]
 					);
 				},
+			]
+		);
+		// Duplicate an Event as its Duplicate button does (cic_event_duplicate), as the Administrator: POST { id } -> { id,
+		// key } of the copy, or { error }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/event-duplicate',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$body = (array) $r->get_json_params() + (array) $r->get_body_params();
+					$was  = get_current_user_id();
+					wp_set_current_user( get_user_by( 'login', 'admin' )->ID );
+					$copy = cic_event_duplicate( (int) ( $body['id'] ?? 0 ) );
+					wp_set_current_user( $was );
+					return new WP_REST_Response(
+						is_wp_error( $copy ) ? [ 'error' => $copy->get_error_message() ] : [
+							'id'  => $copy,
+							'key' => (string) get_post_meta( $copy, 'cic_ev_key', true ),
+						]
+					);
+				},
+			]
+		);
+		// Whether a post (an Event photo's attachment, say) still exists: GET ?id= -> { exists, type }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/post-exists',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => fn( WP_REST_Request $r ) => new WP_REST_Response(
+					[
+						'exists' => (bool) get_post( (int) $r['id'] ),
+						'type'   => (string) get_post_type( (int) $r['id'] ),
+					]
+				),
 			]
 		);
 		// An Event's Review Event: ?id=<Event ID>. Returns key (the Event's), row (id, uid, slug, status, start_ts, end_ts,

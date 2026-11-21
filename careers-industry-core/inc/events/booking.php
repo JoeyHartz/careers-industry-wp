@@ -51,7 +51,7 @@ function cic_event_rev_copy( string $title, array $facts, string $url ): array {
 /**
  * B1: make an Event's Review Event when the Event is Published (not Past, not Cancelled), has booking on and has none,
  * with the Event's times and words and the default settings (cic_rev_settings_defaults(), edited on the staff Review Event
- * screen). Its id is the primary key, so two saves at once make one row. Returns the row, or null when it should have none
+ * screen), or, for a duplicate, the booking settings it carried (_cic_ev_rev_settings, S1), which then go. Its id is the primary key, so two saves at once make one row. Returns the row, or null when it should have none
  * (booking off, or not Published yet).
  */
 function cic_event_rev_ensure( int $event_id ): ?array {
@@ -73,6 +73,8 @@ function cic_event_rev_ensure( int $event_id ): ?array {
 	global $wpdb;
 	$uid  = cic_event_rev_uid( $event_id );
 	$now  = current_time( 'mysql', true );
+	$set  = get_post_meta( $event_id, '_cic_ev_rev_settings', true ); // a duplicate's carried settings (S1)
+	$set  = is_array( $set ) ? cic_event_duplicate_rev_settings( $set ) : [];
 	$hide = $wpdb->suppress_errors( true ); // another save made it first: the primary key refuses the second
 	$ok   = $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
 		cic_rev_tables()['events'],
@@ -83,7 +85,7 @@ function cic_event_rev_ensure( int $event_id ): ?array {
 			'start_ts' => (int) $facts['start'],
 			'end_ts'   => (int) $facts['end'],
 			'status'   => 'active',
-			'settings' => '{}',
+			'settings' => wp_json_encode( (object) $set ),
 			'zoom'     => '',
 			'created'  => $now,
 			'updated'  => $now,
@@ -91,6 +93,7 @@ function cic_event_rev_ensure( int $event_id ): ?array {
 	);
 	$wpdb->suppress_errors( $hide );
 	if ( $ok ) {
+		delete_post_meta( $event_id, '_cic_ev_rev_settings' );
 		cic_log( 'rev_event', 0, 'Made the Review Event of Event #' . $event_id . ' (' . $post->post_title . ')' );
 		cic_ev_site_bust();
 	}

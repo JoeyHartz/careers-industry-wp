@@ -368,6 +368,7 @@ function cic_log_label( $action ) {
 		'signup_cancel'       => 'Event sign-up cancelled',
 		'event_cancelled'     => 'Event cancelled',
 		'event_restored'      => 'Event restored',
+		'event_duplicated'    => 'Event duplicated',
 		'waitlist_promoted'   => 'Moved off the waitlist',
 		'checked_in'          => 'Checked in',
 		'deleted'             => 'Account deleted',
