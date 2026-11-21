@@ -626,8 +626,8 @@ add_action(
 			]
 		);
 		// Make an Event, or with id change one (only the keys sent), through the Details box's own save (cic_event_apply).
-		// Body: title, date, from, to, end_date, allday, type, aud, status (publish), loc, desc, signup, cap, content (and
-		// link, link_label). Returns id, key, url, slug, and error ('' or what the save refused).
+		// Body: title, date, from, to, end_date, allday, type, aud, status (publish), loc, desc, signup, cap, booking, content
+		// (and link, link_label). Returns id, key, url, slug, and error ('' or what the save refused).
 		register_rest_route(
 			'ci-e2e/v1',
 			'/event',
@@ -636,7 +636,7 @@ add_action(
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
 					$body   = (array) $r->get_json_params() + (array) $r->get_body_params();
-					$facts  = [ 'date', 'end_date', 'from', 'to', 'allday', 'loc', 'desc', 'type', 'aud', 'signup', 'cap', 'link', 'link_label' ];
+					$facts  = [ 'date', 'end_date', 'from', 'to', 'allday', 'loc', 'desc', 'type', 'aud', 'signup', 'cap', 'booking', 'link', 'link_label' ];
 					$id     = (int) ( $body['id'] ?? 0 );
 					$fields = [];
 					kses_remove_filters(); // as an Administrator saves it (unfiltered_html): a hostile title is kept, for the tests that show it as text
@@ -663,6 +663,7 @@ add_action(
 							'aud'        => $f['aud'],
 							'signup'     => $f['signup'] ? '1' : '0',
 							'cap'        => (string) $f['cap'],
+							'booking'    => $f['booking'] ? '1' : '',
 							'link'       => $f['link'],
 							'link_label' => $f['link'] ? $f['link_label'] : '',
 						];

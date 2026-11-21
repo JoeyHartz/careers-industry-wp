@@ -1,0 +1,182 @@
+<?php
+/**
+ * Events on the site: booking. A Portfolio Reviews Event with booking on (cic_ev_booking) owns a Review Event, a row in
+ * cic_rev_events whose id is the Event's key (cic_event_key(), fixed for life) and whose uid is event-<ID>. Reviewers,
+ * Slots and Review Sessions hang off that row as they do off the Expo's. Its public address is the Event's own
+ * (cic_rev_url()); its slug is its uid, which no Expo's or other Event's slug can be.
+ *
+ * B1: the row is made the first time the Event is saved, or becomes Published, with booking on. A Draft has none yet.
+ * B5: once the row has any Reviewer or Review Session, booking stays on and the Event Type stays; with none, turning
+ * booking off deletes the row and its waitlist.
+ */
+defined( 'ABSPATH' ) || exit;
+
+/** PURE. The uid of an Event's Review Event. */
+function cic_event_rev_uid( int $event_id ): string {
+	return 'event-' . $event_id;
+}
+
+/** PURE. The Event a Review Event's uid belongs to, or 0 when it isn't an Event's. */
+function cic_event_rev_event_id( string $uid ): int {
+	return 1 === preg_match( '/^event-(\d+)$/', $uid, $m ) ? (int) $m[1] : 0;
+}
+
+/** An Event's Review Event (the row, settings decoded, as cic_rev_event() returns it), or null when it has none. */
+function cic_event_rev( int $event_id ): ?array {
+	if ( $event_id <= 0 ) {
+		return null;
+	}
+	$row = cic_rev_event( cic_event_key( $event_id ) );
+	return $row && cic_event_rev_uid( $event_id ) === (string) $row['uid'] ? $row : null;
+}
+
+/**
+ * PURE. What a Review Event copies from its Event: the title, place, description and page address, and whether it is all
+ * day, bounded to the table's columns.
+ *
+ * @param array $facts The Event's facts (loc, desc, allday).
+ * @return array title, loc, descr, url, allday
+ */
+function cic_event_rev_copy( string $title, array $facts, string $url ): array {
+	return [
+		'title'  => mb_substr( $title, 0, 255 ),
+		'loc'    => mb_substr( (string) ( $facts['loc'] ?? '' ), 0, 255 ),
+		'descr'  => (string) ( $facts['desc'] ?? '' ),
+		'url'    => mb_substr( $url, 0, 500 ),
+		'allday' => empty( $facts['allday'] ) ? 0 : 1,
+	];
+}
+
+/**
+ * B1: make an Event's Review Event when the Event is Published (not Past, not Cancelled), has booking on and has none,
+ * with the Event's times and words and the default settings (cic_rev_settings_defaults(), edited on the staff Review Event
+ * screen). Its id is the primary key, so two saves at once make one row. Returns the row, or null when it should have none
+ * (booking off, or not Published yet).
+ */
+function cic_event_rev_ensure( int $event_id ): ?array {
+	$post = get_post( $event_id );
+	if ( ! $post || 'ci_event' !== $post->post_type ) {
+		return null;
+	}
+	$facts = cic_event_facts( $event_id );
+	if ( ! $facts['booking'] ) {
+		return null;
+	}
+	$row = cic_event_rev( $event_id );
+	if ( $row ) {
+		return $row;
+	}
+	if ( 'published' !== cic_event_state( (string) $post->post_status, $facts['end'], time(), $facts['cancelled'] > 0 ) ) {
+		return null;
+	}
+	global $wpdb;
+	$uid  = cic_event_rev_uid( $event_id );
+	$now  = current_time( 'mysql', true );
+	$hide = $wpdb->suppress_errors( true ); // another save made it first: the primary key refuses the second
+	$ok   = $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
+		cic_rev_tables()['events'],
+		[
+			'id'       => cic_event_key( $event_id ),
+			'uid'      => $uid,
+			'slug'     => $uid,
+			'start_ts' => (int) $facts['start'],
+			'end_ts'   => (int) $facts['end'],
+			'status'   => 'active',
+			'settings' => '{}',
+			'zoom'     => '',
+			'created'  => $now,
+			'updated'  => $now,
+		] + cic_event_rev_copy( (string) $post->post_title, $facts, cic_event_url( $post ) )
+	);
+	$wpdb->suppress_errors( $hide );
+	if ( $ok ) {
+		cic_log( 'rev_event', 0, 'Made the Review Event of Event #' . $event_id . ' (' . $post->post_title . ')' );
+		cic_ev_site_bust();
+	}
+	return cic_event_rev( $event_id );
+}
+
+/**
+ * What hangs off a Review Event: all its Reviewers and all its Review Sessions ever (B5, B8), its booked sessions still to
+ * come and its waitlist, and B4's people (Reviewers not declined or withdrawn, plus upcoming sessions, plus the waitlist).
+ *
+ * @return array{reviewers: int, sessions: int, upcoming: int, waitlist: int, people: int}
+ */
+function cic_event_rev_counts( string $rev_id ): array {
+	global $wpdb;
+	$t = cic_rev_tables();
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables
+	$r = (array) $wpdb->get_row( $wpdb->prepare( "SELECT ( SELECT COUNT(*) FROM {$t['reviewers']} WHERE event_id = %s ) AS reviewers, ( SELECT COUNT(*) FROM {$t['reviewers']} WHERE event_id = %s AND status NOT IN ( 'declined', 'withdrawn' ) ) AS active, ( SELECT COUNT(*) FROM {$t['sessions']} WHERE event_id = %s ) AS sessions, ( SELECT COUNT(*) FROM {$t['sessions']} WHERE event_id = %s AND status = 'booked' AND slot_ts > %d ) AS upcoming, ( SELECT COUNT(*) FROM {$t['waitlist']} WHERE event_id = %s ) AS waitlist", $rev_id, $rev_id, $rev_id, $rev_id, time(), $rev_id ), ARRAY_A );
+	$n = fn( string $k ) => (int) ( $r[ $k ] ?? 0 );
+	return [
+		'reviewers' => $n( 'reviewers' ),
+		'sessions'  => $n( 'sessions' ),
+		'upcoming'  => $n( 'upcoming' ),
+		'waitlist'  => $n( 'waitlist' ),
+		'people'    => $n( 'active' ) + $n( 'upcoming' ) + $n( 'waitlist' ),
+	];
+}
+
+/**
+ * PURE. Why a save may not change an Event's booking, or '' when it may. $old are its stored facts, $new the cleaned ones
+ * (booking, type), $counts what hangs off its Review Event (cic_event_rev_counts(); zeros when it has none), $signups its
+ * live sign-ups. B5: booking cannot be turned off, nor the Event Type changed, once there is any Reviewer or Review
+ * Session. Review Focus 3: booking cannot be turned on while people are signed up.
+ */
+function cic_event_booking_refusal( array $old, array $new, array $counts, int $signups ): string {
+	$was = ! empty( $old['booking'] );
+	$is  = ! empty( $new['booking'] );
+	if ( ( ( $was && ! $is ) || (string) ( $old['type'] ?? '' ) !== (string) ( $new['type'] ?? '' ) ) && (int) ( $counts['reviewers'] ?? 0 ) + (int) ( $counts['sessions'] ?? 0 ) > 0 ) {
+		return 'This Event has Reviewers or Review Sessions, so booking stays on and it stays a Portfolio Reviews Event. Cancel the Event instead.';
+	}
+	if ( ! $was && $is && $signups > 0 ) {
+		return 'People are signed up, so booking cannot be turned on. Cancel the Event instead, or leave it as it is.';
+	}
+	return '';
+}
+
+/**
+ * B5: booking turned off (or the type changed) with nothing attached: the Event's Review Event and its waitlist are
+ * deleted, quietly. It is counted again under the Review Event's lock, so a booking or a waitlist join cannot land between
+ * the check and the delete. Returns '' when it is gone (or there was none), else why it stays, for the refusal.
+ */
+function cic_event_rev_drop( int $event_id, array $old, array $new ): string {
+	$row = cic_event_rev( $event_id );
+	if ( ! $row ) {
+		return '';
+	}
+	$why = cic_rev_with_event(
+		(string) $row['id'],
+		function () use ( $row, $old, $new ) {
+			global $wpdb;
+			$why = cic_event_booking_refusal( $old, $new, cic_event_rev_counts( (string) $row['id'] ), 0 );
+			if ( '' !== $why ) {
+				return $why;
+			}
+			$t = cic_rev_tables();
+			$wpdb->delete( $t['waitlist'], [ 'event_id' => $row['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
+			$wpdb->delete( $t['events'], [ 'id' => $row['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
+			return '';
+		}
+	);
+	if ( is_wp_error( $why ) ) {
+		return $why->get_error_message();
+	}
+	if ( '' === $why ) {
+		cic_log( 'rev_event', 0, 'Deleted the Review Event of Event #' . $event_id . ': booking was turned off' );
+		cic_ev_site_bust();
+	}
+	return (string) $why;
+}
+
+/* B1: a scheduled Event with booking on gets its Review Event when it becomes Published (its facts were saved when it was scheduled). */
+add_action(
+	'transition_post_status',
+	function ( $new, $old, $post ) {
+		if ( $post instanceof WP_Post && 'ci_event' === $post->post_type && 'publish' === $new && 'future' === $old ) {
+			cic_event_rev_ensure( (int) $post->ID );
+		}
+	},
+	20,
+	3
+);

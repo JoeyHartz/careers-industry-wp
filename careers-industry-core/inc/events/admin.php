@@ -64,7 +64,15 @@ function cic_event_details_box( $post ) {
 		echo '<option value="' . esc_attr( $k ) . '"' . selected( $f['aud'], $k, false ) . '>' . esc_html( $label ) . '</option>';
 	}
 	echo '</select></td></tr>';
-	echo '<tr><th scope="row">Sign-up</th><td><label><input type="checkbox" name="cic_ev[signup]" value="1"' . checked( $f['signup'], true, false ) . '> People can sign up</label><br><label for="cic-ev-cap">Limit</label> <input type="number" id="cic-ev-cap" name="cic_ev[cap]" min="0" max="10000" class="small-text" value="' . esc_attr( $f['cap'] ? (string) $f['cap'] : '' ) . '"> <span class="description">0 or empty for no limit</span></td></tr>';
+	echo '<tr><th scope="row">Sign-up</th><td><label><input type="checkbox" name="cic_ev[signup]" value="1"' . checked( $f['signup'], true, false ) . '> People can sign up</label><br><label for="cic-ev-cap">Limit</label> <input type="number" id="cic-ev-cap" name="cic_ev[cap]" min="0" max="10000" class="small-text" value="' . esc_attr( $f['cap'] ? (string) $f['cap'] : '' ) . '"> <span class="description">0 or empty for no limit</span>';
+	echo '<br><label><input type="checkbox" name="cic_ev[booking]" value="1"' . checked( $f['booking'], true, false ) . '> Students book Review Sessions (booking)</label> <span class="description">For a Portfolio Reviews Event. Replaces ordinary sign-up.</span>';
+	$row = $f['booking'] ? cic_event_rev( (int) $post->ID ) : null; // B1: a Draft has no Review Event yet
+	if ( $row ) {
+		echo '<br><a href="' . esc_url( cic_rev_admin_url( $row['id'] ) ) . '">Reviewers, Slots and settings</a>';
+	} elseif ( $f['booking'] && 'draft' === $state ) {
+		echo '<br><span class="description">Publish the Event to set up its Reviewers and Slots.</span>';
+	}
+	echo '</td></tr>';
 	echo '<tr><th scope="row"><label for="cic-ev-link">Outside link</label></th><td><input type="url" id="cic-ev-link" name="cic_ev[link]" class="regular-text" value="' . esc_attr( $f['link'] ) . '"> <label for="cic-ev-link-label">Label</label> <input type="text" id="cic-ev-link-label" name="cic_ev[link_label]" maxlength="40" value="' . esc_attr( $f['link'] ? $f['link_label'] : '' ) . '" placeholder="More information"></td></tr>';
 	echo '</tbody></table>';
 }
@@ -79,9 +87,10 @@ function cic_event_form_typed( array $facts, array $in ): array {
 	$s   = fn( string $k ) => isset( $in[ $k ] ) && is_scalar( $in[ $k ] ) ? (string) $in[ $k ] : '';
 	$on  = fn( string $k ) => '' !== $s( $k ) && '0' !== $s( $k );
 	$out = [
-		'allday' => $on( 'allday' ),
-		'signup' => $on( 'signup' ),
-		'cap'    => max( 0, (int) $s( 'cap' ) ),
+		'allday'  => $on( 'allday' ),
+		'signup'  => $on( 'signup' ),
+		'cap'     => max( 0, (int) $s( 'cap' ) ),
+		'booking' => $on( 'booking' ),
 	];
 	foreach ( [ 'loc', 'desc', 'type', 'aud', 'link', 'link_label' ] as $k ) {
 		$out[ $k ] = $s( $k );
@@ -99,13 +108,17 @@ function cic_event_form_typed( array $facts, array $in ): array {
 
 /**
  * Save an Event's facts: the Details box's save, and the end-to-end tests' helper. $in holds the box's fields as strings
- * (date, end_date, from, to, allday, loc, desc, type, aud, signup, cap, link, link_label), cleaned by cic_event_clean().
- * R1: on a first publish (or a scheduled Event) whose facts are refused, the Event is put back to Draft, written straight
+ * (date, end_date, from, to, allday, loc, desc, type, aud, signup, cap, link, link_label, booking), cleaned by
+ * cic_event_clean(). R1: on a first publish (or a scheduled Event) whose facts are refused, the Event is put back to Draft, written straight
  * to the row so save_post is not entered again. An Event that was already Published stays Published with the facts it
  * had, so its page and its place in the lists are kept (cic_event_refusal()); its address still follows its title, which
  * the block editor saved in its first request, and the facts kept. A Draft may have no date yet. Sign-up cannot be turned
  * off while people are signed up (spec 32), and an Event that has passed cannot be given a date to come while people are
- * signed up for it (cic_event_redate_refusal()). Returns true, or a WP_Error saying what happened. What a refused save said is
+ * signed up for it (cic_event_redate_refusal()). Booking (a Portfolio Reviews Event's Review Sessions) cannot be turned off,
+ * nor the Event Type changed, once its Review Event has a Reviewer or a Review Session, nor turned on while people are
+ * signed up (cic_event_booking_refusal()); turned off with nothing attached, the Review Event goes (cic_event_rev_drop()).
+ * A save that goes through gives a Published Event with booking on its Review Event (cic_event_rev_ensure(), B1).
+ * Returns true, or a WP_Error saying what happened. What a refused save said is
  * kept on the Event (_cic_ev_refused), and what was typed (_cic_ev_refused_in, P12), until a save goes through, so the
  * Details box and the block editor can show it: the editor saves the box in the background and never reloads to show an
  * admin notice.
@@ -138,12 +151,30 @@ function cic_event_apply( int $post_id, array $in ) {
 		cic_ev_tz()
 	);
 	$live       = fn() => cic_signup_live( '' !== $old['key'] ? $old['key'] : cic_event_key( $post_id ) );
+	$rev        = cic_event_rev( $post_id );
+	if ( ! is_wp_error( $clean ) ) { // B5 and Review Focus 3: booking stays while anything hangs off the Review Event, and cannot start over sign-ups
+		$why = cic_event_booking_refusal(
+			$old,
+			$clean,
+			$rev ? cic_event_rev_counts( (string) $rev['id'] ) : [],
+			! $old['booking'] && ! empty( $clean['booking'] ) ? $live() : 0
+		);
+		if ( '' !== $why ) {
+			$clean = new WP_Error( 'cic_event', $why );
+		}
+	}
 	if ( ! is_wp_error( $clean ) && $old['signup'] && empty( $clean['signup'] ) && $live() > 0 ) {
 		$clean = new WP_Error( 'cic_event', 'People are signed up, so sign-up cannot be turned off. Cancel the Event instead, or leave sign-up on.' );
 	}
 	$now = time();
 	if ( ! is_wp_error( $clean ) && $old['end'] > 0 && $old['end'] <= $now && (int) $clean['end'] > $now ) { // a Past Event given a date to come
 		$why = cic_event_redate_refusal( $old['end'], (int) $clean['end'], $now, $live() );
+		if ( '' !== $why ) {
+			$clean = new WP_Error( 'cic_event', $why );
+		}
+	}
+	if ( ! is_wp_error( $clean ) && $rev && empty( $clean['booking'] ) ) { // B5: booking off with nothing attached: the Review Event goes
+		$why = cic_event_rev_drop( $post_id, $old, $clean );
 		if ( '' !== $why ) {
 			$clean = new WP_Error( 'cic_event', $why );
 		}
@@ -172,6 +203,7 @@ function cic_event_apply( int $post_id, array $in ) {
 		if ( cic_event_after_save( $post_id, $old, $old_title, $old_state ) < 0 ) {
 			$out = new WP_Error( 'cic_event', CIC_EVENT_MOVE_BUSY );
 		}
+		cic_event_rev_ensure( $post_id ); // B1: a Published Event with booking on has its Review Event from now on
 	}
 	if ( '' === (string) get_post_meta( $post_id, 'cic_ev_key', true ) ) {
 		update_post_meta( $post_id, 'cic_ev_key', cic_event_key( $post_id ) );

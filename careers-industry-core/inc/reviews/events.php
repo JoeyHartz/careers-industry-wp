@@ -157,8 +157,13 @@ function cic_rev_page() {
 	return $path ? [ $id, $path ] : null;
 }
 
-/** A Review Event's page address. */
+/** A Review Event's page address: an Event's (uid event-<ID>) is the Event's own page (B9). */
 function cic_rev_url( array $row ) {
+	$event_id = cic_event_rev_event_id( (string) $row['uid'] );
+	$event    = $event_id > 0 ? get_post( $event_id ) : null; // get_post( 0 ) would be the page being shown
+	if ( $event && 'ci_event' === $event->post_type ) {
+		return cic_event_url( $event );
+	}
 	if ( function_exists( 'ci_page_url' ) && cic_rev_page() ) {
 		return ci_page_url( 'reviews' ) . $row['slug'] . '/';
 	}

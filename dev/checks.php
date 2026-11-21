@@ -1583,5 +1583,60 @@ preg_match( '/^function cic_event_delete_screen\(.*?^}/ms', (string) file_get_co
 $ds = $ds[0] ?? '';
 check( 'delete screen: only for a trashed Event, posts with its own nonce, and has Keep it', strpos( $ds, "'trash' !== \$post->post_status" ) !== false && strpos( $ds, "'cic_event_delete_' . \$id" ) !== false && strpos( $ds, 'Delete permanently' ) !== false && strpos( $ds, 'Keep it' ) !== false && stripos( $ds, 'method="post"' ) !== false && strpos( $ds, 'cic_event_delete_says(' ) !== false );
 
+/* Phase 3: a Portfolio Reviews Event with booking owns its Review Event (B1, B5, Review Focus 3). */
+$bk = "$core/events/booking.php";
+$bok = [ 'date' => '2027-02-09', 'from' => '16:00', 'to' => '17:00', 'aud' => 'S', 'signup' => '1', 'cap' => '20' ];
+$bc = cic_event_clean( [ 'type' => 'reviews', 'booking' => '1' ] + $bok, $tz );
+check( 'booking: on for a Portfolio Reviews Event, which then takes no sign-ups and has no limit', ! is_wp_error( $bc ) && true === $bc['booking'] && 0 === $bc['signup'] && 0 === $bc['cap'] );
+$bw = cic_event_clean( [ 'type' => 'workshops', 'booking' => '1' ] + $bok, $tz );
+$bn = cic_event_clean( [ 'type' => '', 'booking' => '1' ] + $bok, $tz );
+check( 'booking: off for any other Event Type, which keeps its sign-up as given', false === $bw['booking'] && 1 === $bw['signup'] && 20 === $bw['cap'] && false === $bn['booking'] && 1 === $bn['signup'] );
+check( 'booking: absent is off', false === cic_event_clean( [ 'type' => 'reviews' ] + $bok, $tz )['booking'] && false === cic_event_clean( [ 'type' => 'reviews', 'booking' => '0' ] + $bok, $tz )['booking'] );
+foreach ( [ 'cic_event_rev_uid', 'cic_event_rev_event_id', 'cic_event_rev_copy', 'cic_event_booking_refusal' ] as $fn ) {
+	try { lift( $bk, $fn ); } catch ( Throwable $e ) { check( "booking: $fn exists", false ); }
+}
+if ( function_exists( 'cic_event_rev_uid' ) && function_exists( 'cic_event_rev_event_id' ) ) {
+	check( 'booking: the uid of an Event\'s Review Event', 'event-42' === cic_event_rev_uid( 42 ) );
+	check( 'booking: the Event a uid names', 42 === cic_event_rev_event_id( 'event-42' ) && 0 === cic_event_rev_event_id( 'expo-3' ) && 0 === cic_event_rev_event_id( 'event-' ) && 0 === cic_event_rev_event_id( 'event-4x' ) );
+}
+if ( function_exists( 'cic_event_rev_copy' ) ) {
+	$cp = cic_event_rev_copy( str_repeat( 'T', 300 ), [ 'loc' => 'Room 9', 'desc' => 'Bring work.', 'allday' => true ], 'https://x.test/events/portfolio-reviews/r-2027-02-09/' );
+	check( 'booking: the row copies the Event, its title cut to 255', 255 === mb_strlen( $cp['title'] ) && 'Room 9' === $cp['loc'] && 'Bring work.' === $cp['descr'] && 'https://x.test/events/portfolio-reviews/r-2027-02-09/' === $cp['url'] );
+	check( 'booking: the row is all day when the Event is', 1 === (int) $cp['allday'] && 0 === (int) cic_event_rev_copy( 'R', [ 'loc' => '', 'desc' => '', 'allday' => false ], 'u' )['allday'] );
+	check( 'booking: the row copies exactly title, loc, descr, url, allday', [ 'allday', 'descr', 'loc', 'title', 'url' ] === ( function ( $k ) { sort( $k ); return $k; } )( array_keys( $cp ) ) );
+}
+if ( function_exists( 'cic_event_booking_refusal' ) ) {
+	$b5  = 'This Event has Reviewers or Review Sessions, so booking stays on and it stays a Portfolio Reviews Event. Cancel the Event instead.';
+	$rf3 = 'People are signed up, so booking cannot be turned on. Cancel the Event instead, or leave it as it is.';
+	$on  = [ 'booking' => true, 'type' => 'reviews' ];
+	$off = [ 'booking' => false, 'type' => 'reviews' ];
+	$z   = [ 'reviewers' => 0, 'sessions' => 0, 'upcoming' => 0, 'waitlist' => 0, 'people' => 0 ];
+	check( 'booking refusal: turning booking off with a Reviewer (B5)', $b5 === cic_event_booking_refusal( $on, $off, [ 'reviewers' => 1 ] + $z, 0 ) );
+	check( 'booking refusal: changing the Event Type with a Review Session (B5)', $b5 === cic_event_booking_refusal( $on, [ 'booking' => false, 'type' => 'workshops' ], [ 'sessions' => 1 ] + $z, 0 ) );
+	check( 'booking refusal: turning booking off with nothing attached is allowed', '' === cic_event_booking_refusal( $on, $off, $z, 0 ) );
+	check( 'booking refusal: turning booking on with people signed up (Review Focus 3)', $rf3 === cic_event_booking_refusal( $off, $on, $z, 2 ) );
+	check( 'booking refusal: turning booking on with nobody signed up is allowed', '' === cic_event_booking_refusal( $off, $on, $z, 0 ) );
+	check( 'booking refusal: nothing changed', '' === cic_event_booking_refusal( $on, $on, [ 'reviewers' => 3, 'sessions' => 4 ] + $z, 5 ) );
+}
+$bks = is_file( $bk ) ? (string) file_get_contents( $bk ) : '';
+check( 'the plugin loads booking.php after lifecycle.php', strpos( $main, "inc/events/lifecycle.php" ) < (int) strpos( $main, "inc/events/booking.php" ) );
+preg_match( '/^function cic_event_rev_ensure\(.*?^}/ms', $bks, $en );
+$en = $en[0] ?? '';
+check( 'ensure: the row is keyed by the Event (id cic_event_key, uid event-<ID>), active, default settings, its own address', strpos( $en, 'cic_event_key( $event_id )' ) !== false && strpos( $en, 'cic_event_rev_uid( $event_id )' ) !== false && strpos( $en, "'status'   => 'active'" ) !== false && strpos( $en, "'settings' => '{}'" ) !== false && strpos( $en, 'cic_event_url(' ) !== false );
+check( 'ensure: only a Published Event with booking on gets a row (B1)', strpos( $en, "'published' !== " ) !== false && strpos( $en, "['booking']" ) !== false );
+preg_match( '/^function cic_event_apply\(.*?^}/ms', (string) file_get_contents( "$core/events/admin.php" ), $ap3 );
+$ap3 = $ap3[0] ?? '';
+check( 'apply: the booking refusal goes through the refusal path, before the save', strpos( $ap3, 'cic_event_booking_refusal(' ) !== false && strpos( $ap3, 'cic_event_booking_refusal(' ) < strpos( $ap3, 'cic_event_save_facts(' ) && strpos( $ap3, 'cic_event_booking_refusal(' ) < strpos( $ap3, 'cic_event_refusal(' ) );
+check( 'apply: a save that goes through ensures the Review Event', strpos( $ap3, 'cic_event_rev_ensure( $post_id )' ) > strpos( $ap3, 'cic_event_save_facts(' ) );
+preg_match( '/^function cic_event_details_box\(.*?^}/ms', (string) file_get_contents( "$core/events/admin.php" ), $bx3 );
+$bx3 = $bx3[0] ?? '';
+check( 'details box: the booking checkbox, its description, the Draft sentence and the link to the Review Event', strpos( $bx3, 'name="cic_ev[booking]"' ) !== false && strpos( $bx3, 'Students book Review Sessions (booking)' ) !== false && strpos( $bx3, 'For a Portfolio Reviews Event. Replaces ordinary sign-up.' ) !== false && strpos( $bx3, 'Publish the Event to set up its Reviewers and Slots.' ) !== false && strpos( $bx3, 'Reviewers, Slots and settings' ) !== false && strpos( $bx3, "cic_rev_admin_url( \$row['id'] )" ) !== false );
+check( 'typed form: the booking box as typed', function_exists( 'cic_event_form_typed' ) && true === cic_event_form_typed( $ff, [ 'booking' => '1' ] + $typed )['facts']['booking'] && false === cic_event_form_typed( $ff, $typed )['facts']['booking'] );
+$st3 = (string) file_get_contents( "$core/events/store.php" );
+check( 'store: booking is a fact, stored as cic_ev_booking 1 or absent', strpos( $st3, "'booking'       => 'string'" ) !== false && strpos( $st3, "'booking'       => (bool) \$get( 'booking', false )" ) !== false && strpos( $st3, "update_post_meta( \$id, 'cic_ev_booking', 1 )" ) !== false && strpos( $st3, "delete_post_meta( \$id, 'cic_ev_booking' )" ) !== false );
+preg_match( '/^function cic_rev_url\(.*?^}/ms', (string) file_get_contents( "$core/reviews/events.php" ), $ru );
+check( 'cic_rev_url: an Event\'s row is at the Event\'s own address (B9)', strpos( $ru[0] ?? '', "cic_event_rev_event_id( (string) \$row['uid'] )" ) !== false && strpos( $ru[0] ?? '', 'cic_event_url(' ) !== false );
+check( 'e2e helper: the Event route passes booking through', strpos( (string) file_get_contents( "$ROOT/tests/e2e/mu-plugins/ci-e2e.php" ), "'signup', 'cap', 'booking'" ) !== false );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

@@ -7,11 +7,12 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * The facts of an Event, cleaned. $in keys: date, end_date, allday, from, to, loc, desc,
- * type, aud, signup, cap, link, link_label. Returns start, end (Unix), allday and the
- * cleaned others, or a WP_Error (code cic_event) saying what to fix.
+ * type, aud, signup, cap, link, link_label, booking. Returns start, end (Unix), allday and the
+ * cleaned others, or a WP_Error (code cic_event) saying what to fix. Booking (students book Review Sessions) is only for
+ * a Portfolio Reviews Event and replaces ordinary sign-up: when it is on, sign-up is off and there is no limit (spec 39).
  */
 function cic_event_clean( array $in, DateTimeZone $tz ) {
-	foreach ( [ 'date', 'end_date', 'allday', 'from', 'to', 'loc', 'desc', 'type', 'aud', 'signup', 'cap', 'link', 'link_label' ] as $k ) {
+	foreach ( [ 'date', 'end_date', 'allday', 'from', 'to', 'loc', 'desc', 'type', 'aud', 'signup', 'cap', 'link', 'link_label', 'booking' ] as $k ) {
 		$in[ $k ] = $in[ $k ] ?? '';
 	}
 	$err = fn( $m ) => new WP_Error( 'cic_event', $m );
@@ -62,6 +63,8 @@ function cic_event_clean( array $in, DateTimeZone $tz ) {
 	$label = mb_substr( sanitize_text_field( (string) $in['link_label'] ), 0, 40 );
 	$desc  = wp_strip_all_tags( str_replace( [ "\r\n", "\r" ], "\n", (string) $in['desc'] ) );
 	$desc  = trim( preg_replace( "/\n{3,}/", "\n\n", $desc ) );
+	$type  = in_array( $in['type'], [ 'workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips' ], true ) ? $in['type'] : '';
+	$book  = 'reviews' === $type && ! empty( $in['booking'] ) && '0' !== (string) $in['booking'];
 
 	return [
 		'start'      => $start,
@@ -69,12 +72,13 @@ function cic_event_clean( array $in, DateTimeZone $tz ) {
 		'allday'     => $allday,
 		'loc'        => mb_substr( sanitize_text_field( (string) $in['loc'] ), 0, 200 ),
 		'desc'       => mb_substr( $desc, 0, 5000 ),
-		'type'       => in_array( $in['type'], [ 'workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips' ], true ) ? $in['type'] : '',
+		'type'       => $type,
 		'aud'        => in_array( $in['aud'], [ 'S', 'P', 'SP' ], true ) ? $in['aud'] : 'SP',
-		'signup'     => ! empty( $in['signup'] ) && '0' !== (string) $in['signup'] ? 1 : 0,
-		'cap'        => max( 0, min( 10000, (int) $in['cap'] ) ),
+		'signup'     => ! $book && ! empty( $in['signup'] ) && '0' !== (string) $in['signup'] ? 1 : 0,
+		'cap'        => $book ? 0 : max( 0, min( 10000, (int) $in['cap'] ) ),
 		'link'       => preg_match( '#^https?://#i', $link ) ? $link : '',
 		'link_label' => '' !== $label ? $label : 'More information',
+		'booking'    => $book,
 	];
 }
 

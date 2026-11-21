@@ -21,6 +21,7 @@ const CIC_EVENT_META = [
 	'old_slugs'     => 'array',
 	'cancelled'     => 'integer', // Unix time it was cancelled; absent when not Cancelled
 	'cancel_mailed' => 'integer', // how many people the cancellation emailed; set and removed with cancelled
+	'booking'       => 'string', // 1 when students book Review Sessions (a Portfolio Reviews Event); absent otherwise
 ];
 
 add_action(
@@ -152,7 +153,7 @@ function cic_event_by_key( string $key ): ?WP_Post {
 	return $found ? $found[0] : null;
 }
 
-/** Every fact of an Event, typed, without the meta prefix. A new Event has the defaults: everyone, sign-up on. */
+/** Every fact of an Event, typed, without the meta prefix. A new Event has the defaults: everyone, sign-up on, no booking. */
 function cic_event_facts( int $id ): array {
 	$get = function ( string $k, $default ) use ( $id ) {
 		return metadata_exists( 'post', $id, 'cic_ev_' . $k ) ? get_post_meta( $id, 'cic_ev_' . $k, true ) : $default;
@@ -174,6 +175,7 @@ function cic_event_facts( int $id ): array {
 		'old_slugs'     => is_array( $old ) ? array_values( $old ) : [],
 		'cancelled'     => (int) $get( 'cancelled', 0 ),
 		'cancel_mailed' => (int) $get( 'cancel_mailed', 0 ),
+		'booking'       => (bool) $get( 'booking', false ),
 	];
 }
 
@@ -196,6 +198,11 @@ function cic_event_save_facts( int $id, array $clean ): void {
 	}
 	update_post_meta( $id, 'cic_ev_signup', empty( $clean['signup'] ) ? 0 : 1 );
 	update_post_meta( $id, 'cic_ev_cap', (int) $clean['cap'] );
+	if ( ! empty( $clean['booking'] ) ) {
+		update_post_meta( $id, 'cic_ev_booking', 1 );
+	} else {
+		delete_post_meta( $id, 'cic_ev_booking' );
+	}
 }
 
 /**
