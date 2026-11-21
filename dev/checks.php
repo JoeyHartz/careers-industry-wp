@@ -1756,6 +1756,41 @@ if ( function_exists( 'cic_event_rev_live_for' ) ) {
 if ( function_exists( 'cic_event_rev_live' ) ) {
 	check( 'live: a row with no Event uid (the Expo\'s) is live without asking WordPress', true === cic_event_rev_live( [ 'uid' => 'expo-3' ] ) && true === cic_event_rev_live( [] ) );
 }
+
+/* A Reviewer's "Save and copy to the other dates": which Review Events are the other dates of one (cic_rev_other_dates_pick()). */
+try { lift( "$core/reviews/reviewers.php", 'cic_rev_other_dates_pick' ); } catch ( Throwable $e ) { check( 'cic_rev_other_dates_pick exists', false ); }
+if ( function_exists( 'cic_rev_other_dates_pick' ) ) {
+	$od_now = 1900000000;
+	$od_ev  = fn( $series, $status = 'publish', $cancelled = false, $booking = true ) => [ 'series' => $series, 'status' => $status, 'cancelled' => $cancelled, 'booking' => $booking ];
+	$od_row = fn( $id, $uid, $start, $event = null, $status = 'active' ) => [ 'id' => $id, 'uid' => $uid, 'status' => $status, 'start_ts' => $start ] + ( $event ? [ 'event' => $event ] : [] );
+	$od_me  = $od_row( 'a', 'event-10', $od_now + 100, $od_ev( 's10' ) );
+	$od_all = [
+		$od_me,
+		$od_row( 'c', 'event-12', $od_now + 300, $od_ev( 's10' ) ),
+		$od_row( 'b', 'event-11', $od_now + 200, $od_ev( 's10' ) ),
+		$od_row( 'x', 'event-13', $od_now + 400, $od_ev( 's99' ) ),                  // another Series
+		$od_row( 'd', 'event-14', $od_now + 500, $od_ev( '' ) ),                     // unlinked
+		$od_row( 'e', 'event-15', $od_now + 600, $od_ev( 's10', 'publish', true ) ), // Cancelled
+		$od_row( 'f', 'event-16', $od_now + 700, $od_ev( 's10', 'draft' ) ),         // a Draft
+		$od_row( 'g', 'event-17', $od_now + 800, $od_ev( 's10', 'future' ) ),        // scheduled
+		$od_row( 'h', 'event-18', $od_now + 900, $od_ev( 's10', 'publish', false, false ) ), // booking off
+		$od_row( 'i', 'event-19', $od_now - 50, $od_ev( 's10' ) ),                    // already begun
+		$od_row( 'j', 'event-20', $od_now + 950, $od_ev( 's10' ), 'cancelled' ),      // its Review Event cancelled
+		$od_row( 'k', 'event-21', $od_now + 960 ),                                    // its Event gone
+		$od_row( 'l', 'expo-3', $od_now + 970 ),                                      // not an Event's
+	];
+	check( 'other dates: an Event\'s are its Series\' other Published, not Cancelled, upcoming Events with booking, earliest first', [ 'b', 'c' ] === cic_rev_other_dates_pick( $od_me, $od_all, $od_now ) );
+	check( 'other dates: an Event in no Series has none', [] === cic_rev_other_dates_pick( $od_row( 'a', 'event-10', $od_now + 100, $od_ev( '' ) ), $od_all, $od_now ) );
+	check( 'other dates: an Event never counts itself, even under another row id', [ 'c' ] === cic_rev_other_dates_pick( $od_me, [ $od_row( 'z', 'event-10', $od_now + 150, $od_ev( 's10' ) ), $od_all[1] ], $od_now ) );
+	$od_ex = $od_row( 'p', ' Expo-3 ', $od_now + 100 );
+	$od_xs = [ $od_ex, $od_row( 'r', 'expo-3', $od_now + 300 ), $od_row( 'q', 'EXPO-3', $od_now + 200 ), $od_row( 's', 'expo-3', $od_now - 1 ), $od_row( 't', 'expo-3', $od_now + 400, null, 'cancelled' ), $od_row( 'u', 'expo-4', $od_now + 500 ), $od_row( 'v', 'event-3', $od_now + 600, $od_ev( 's10' ) ) ];
+	check( 'other dates: a row not an Event\'s keeps matching by uid (trimmed, any case), active and upcoming only', [ 'q', 'r' ] === cic_rev_other_dates_pick( $od_ex, $od_xs, $od_now ) );
+	check( 'other dates: a row with no uid has none', [] === cic_rev_other_dates_pick( $od_row( 'p', ' ', $od_now ), $od_xs, $od_now ) );
+	check( 'other dates: an Event\'s never reach a uid-matched row, nor the reverse', [] === cic_rev_other_dates_pick( $od_row( 'a', 'event-3', $od_now, $od_ev( 's10' ) ), [ $od_row( 'm', 'event-3', $od_now + 9 ) ], $od_now ) );
+	$od_src = file_get_contents( "$core/reviews/reviewers.php" );
+	check( 'other dates: the page\'s count and the copy both ask cic_rev_series_targets(), which asks cic_rev_other_dates()', 1 === substr_count( $od_src, "'copies'   => count( cic_rev_series_targets( \$r ) )" ) && 1 === substr_count( $od_src, 'foreach ( cic_rev_series_targets( $r ) as $ev )' ) && 1 === substr_count( $od_src, 'foreach ( cic_rev_other_dates( $row ) as $ev )' ) );
+	check( 'other dates: the copy signs up and saves Slots through cic_rev_signup() and cic_rev_set_slots(), never writing Slots itself', preg_match( '/function cic_rev_copy_slots\(.*?\n}\n/s', $od_src, $od_fn ) && str_contains( $od_fn[0], 'cic_rev_signup(' ) && str_contains( $od_fn[0], 'cic_rev_set_slots(' ) && ! str_contains( $od_fn[0], '$wpdb' ) && str_contains( $od_fn[0], 'cic_event_rev_live( $ev )' ) );
+}
 $gb = '3 people are booked, reviewing or on the waitlist for this Event. Cancel it instead, so they are told.';
 check( 'guard: an Event with a Review Event names B4\'s people', $gb === cic_event_guard( 'published', 3, true ) && '1 person is booked, reviewing or on the waitlist for this Event. Cancel it instead, so they are told.' === cic_event_guard( 'published', 1, true ) && '' === cic_event_guard( 'published', 0, true ) && '' === cic_event_guard( 'cancelled', 3, true ) );
 check( 'leave: the booking sentence reaches the refusal', $gb === cic_event_leave_decision( 'publish', 'draft', 'published', 3, true ) && $two === cic_event_leave_decision( 'publish', 'draft', 'published', 2 ) );

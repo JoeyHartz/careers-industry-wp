@@ -550,21 +550,104 @@ function cic_rev_set_profile( $reviewer_id, array $in ) {
 	return true;
 }
 
-/** The other dates of the same series a Reviewer could join: upcoming, active, open for sign-up, and not joined yet. */
+/**
+ * PURE. Which Review Events are the other dates of $self, among $rows (each: id, uid, status, start_ts, and for an Event's
+ * Review Event `event`: its Event's series, post status, cancelled and booking; null when that Event is gone), still to
+ * come at $now. For an Event's Review Event they are the Review Events of the other Events in its Series that are
+ * Published, not Cancelled, have booking on and are active and upcoming; an Event in no Series has none. For any other
+ * row (the Expo's) they are the other active, upcoming rows with the same uid, as when repeats came from the old
+ * calendar. Returns their IDs, earliest first.
+ *
+ * @return string[]
+ */
+function cic_rev_other_dates_pick( array $self, array $rows, int $now ): array {
+	$mine   = cic_event_rev_event_id( (string) ( $self['uid'] ?? '' ) );
+	$series = $mine > 0 ? (string) ( $self['event']['series'] ?? '' ) : '';
+	$uid    = strtolower( trim( (string) ( $self['uid'] ?? '' ) ) );
+	if ( ( $mine > 0 && '' === $series ) || ( $mine <= 0 && '' === $uid ) ) {
+		return [];
+	}
+	$keep = [];
+	foreach ( $rows as $r ) {
+		if ( (string) $r['id'] === (string) $self['id'] || 'active' !== (string) $r['status'] || (int) $r['start_ts'] <= $now ) {
+			continue;
+		}
+		$theirs = cic_event_rev_event_id( (string) $r['uid'] );
+		if ( $mine > 0 ) {
+			$ev = $r['event'] ?? null;
+			$ok = $theirs > 0 && $theirs !== $mine && is_array( $ev ) && (string) $ev['series'] === $series && 'publish' === (string) $ev['status'] && empty( $ev['cancelled'] ) && ! empty( $ev['booking'] );
+		} else {
+			$ok = $theirs <= 0 && strtolower( trim( (string) $r['uid'] ) ) === $uid;
+		}
+		if ( $ok ) {
+			$keep[] = $r;
+		}
+	}
+	usort( $keep, fn( $a, $b ) => [ (int) $a['start_ts'], (string) $a['id'] ] <=> [ (int) $b['start_ts'], (string) $b['id'] ] );
+	return array_map( fn( $r ) => (string) $r['id'], $keep );
+}
+
+/** What cic_rev_other_dates_pick() needs to know of an Event: its Series, post status, whether it is Cancelled, booking. */
+function cic_rev_other_dates_event( WP_Post $post ): array {
+	$facts = cic_event_facts( (int) $post->ID );
+	return [
+		'series'    => $facts['series'],
+		'status'    => (string) $post->post_status,
+		'cancelled' => $facts['cancelled'] > 0,
+		'booking'   => $facts['booking'],
+	];
+}
+
+/**
+ * The other dates of a Review Event (cic_rev_other_dates_pick()), as rows: for an Event's, the Review Events of the other
+ * Events in its Series (cic_event_series_members()); for any other, the rows with the same uid.
+ *
+ * @return array[]
+ */
+function cic_rev_other_dates( array $row ): array {
+	global $wpdb;
+	$self = $row;
+	$rows = [];
+	$eid  = cic_event_rev_event_id( (string) $row['uid'] );
+	if ( $eid > 0 ) {
+		$post = get_post( $eid );
+		if ( ! $post || 'ci_event' !== $post->post_type ) {
+			return [];
+		}
+		$self['event'] = cic_rev_other_dates_event( $post );
+		foreach ( cic_event_series_members( $self['event']['series'], $eid ) as $p ) {
+			$x = cic_event_rev( (int) $p->ID );
+			if ( $x ) {
+				$rows[] = $x + [ 'event' => cic_rev_other_dates_event( $p ) ];
+			}
+		}
+	} elseif ( '' !== trim( (string) $row['uid'] ) ) {
+		$e = cic_rev_tables()['events'];
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+		foreach ( (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM $e WHERE LOWER(TRIM(uid)) = %s AND id <> %s", strtolower( trim( (string) $row['uid'] ) ), $row['id'] ) ) as $id ) {
+			$x = cic_rev_event( $id );
+			if ( $x ) {
+				$rows[] = $x;
+			}
+		}
+	}
+	$by = array_column( $rows, null, 'id' );
+	return array_values( array_map( fn( $id ) => $by[ $id ], cic_rev_other_dates_pick( $self, $rows, time() ) ) );
+}
+
+/** The other dates (cic_rev_other_dates()) a Reviewer could join: open to the public, open for sign-up, and not joined yet. */
 function cic_rev_series_targets( array $r ) {
 	global $wpdb;
 	$row = cic_rev_event( $r['event_id'] );
-	if ( ! $row || '' === trim( (string) $row['uid'] ) ) {
+	if ( ! $row ) {
 		return [];
 	}
-	$e = cic_rev_tables()['events'];
-	$t = cic_rev_tables()['reviewers'];
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables
-	$ids = (array) $wpdb->get_col( $wpdb->prepare( "SELECT e.id FROM $e e WHERE LOWER(TRIM(e.uid)) = %s AND e.id <> %s AND e.status = 'active' AND e.start_ts > %d AND NOT EXISTS ( SELECT 1 FROM $t x WHERE x.event_id = e.id AND x.email = %s ) ORDER BY e.start_ts", strtolower( trim( $row['uid'] ) ), $row['id'], time(), $r['email'] ) );
+	$t   = cic_rev_tables()['reviewers'];
 	$out = [];
-	foreach ( $ids as $id ) {
-		$ev = cic_rev_event( $id );
-		if ( $ev && cic_rev_timing( $ev, time() )['signup_open'] ) {
+	foreach ( cic_rev_other_dates( $row ) as $ev ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+		$joined = $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM $t WHERE event_id = %s AND email = %s", $ev['id'], $r['email'] ) );
+		if ( ! $joined && cic_event_rev_live( $ev ) && cic_rev_timing( $ev, time() )['signup_open'] ) {
 			$out[] = $ev;
 		}
 	}
@@ -572,11 +655,12 @@ function cic_rev_series_targets( array $r ) {
 }
 
 /**
- * Sign the same person up for every other date of the series they haven't joined: the same profile, and the same local
- * times wherever that date has a Slot at that time. Returns the new Reviewer IDs.
+ * Sign the same person up for every other date (cic_rev_series_targets()) they haven't joined: the same profile, through
+ * the sign-up (cic_rev_signup()), and the same local times wherever that date has a Slot at that time, through the
+ * Slot saving (cic_rev_set_slots()); each takes that date's own lock. A date that stopped being open to the public is
+ * left alone. Returns the new Reviewer IDs.
  */
 function cic_rev_copy_slots( $reviewer_id ) {
-	global $wpdb;
 	$r = cic_rev_reviewer( (int) $reviewer_id );
 	if ( ! $r ) {
 		return [];
@@ -585,7 +669,6 @@ function cic_rev_copy_slots( $reviewer_id ) {
 	$clock = fn( $ts ) => wp_date( 'H:i', $ts, $tz );
 	$times = array_map( $clock, cic_rev_offered( $r ) );
 	$new   = [];
-	$t     = cic_rev_tables()['reviewers'];
 	foreach ( cic_rev_series_targets( $r ) as $ev ) {
 		[ $clean, $errors ] = cic_rev_reviewer_clean(
 			[
@@ -601,7 +684,7 @@ function cic_rev_copy_slots( $reviewer_id ) {
 			cic_rev_areas(),
 			cic_rev_format( $ev )
 		);
-		if ( $errors ) {
+		if ( $errors || ! cic_event_rev_live( $ev ) ) {
 			continue;
 		}
 		$id = cic_rev_signup( $ev['id'], $clean, (int) $r['user_id'] );
@@ -609,12 +692,11 @@ function cic_rev_copy_slots( $reviewer_id ) {
 			continue;
 		}
 		$slots = array_values( array_filter( cic_rev_event_slots( $ev ), fn( $ts ) => in_array( $clock( $ts ), $times, true ) ) );
-		$wpdb->update( $t, [ 'slots' => wp_json_encode( $slots ) ], [ 'id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		if ( $slots ) {
+			cic_rev_set_slots( $id, $slots ); // only that date's own Slots are kept; new Availability tells people waiting
+		}
 		if ( 'approved' === $r['status'] && empty( $ev['settings']['approve_all'] ) ) {
 			cic_rev_set_status( $id, 'approved' ); // staff already approved this person; no-account Reviewers get their own link for the date
-		}
-		if ( $slots ) {
-			do_action( 'cic_rev_slots_added', $ev['id'], $id );
 		}
 		$new[] = $id;
 	}

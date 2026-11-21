@@ -474,6 +474,47 @@ test.describe('A Series on the lists', () => {
     expect((await othersOf(page)).map((x) => x[1])).toEqual([b.url, c.url]);
   });
 
+  test('a Reviewer who saves and copies on one date of a Series with booking is signed up on its other live dates at the same times of day; a time that is no Slot there is skipped; an unlinked or Cancelled member is left alone', async ({ browser, baseURL, page, request }) => {
+    const title = 'Series reviews ' + uniq();
+    const [a, b, was, d, e] = await series(request, title, [20, 27, 34, 41, 48], { type: 'reviews', booking: '1' });
+    const c = await event(request, { id: was.id, from: '16:20', to: '17:00' }); // 4:00 pm is no Slot on this one
+    await login(page, 'admin');
+    await unlink(page, d.id);
+    expect((await request.post(E2E + 'event-cancel', { data: { id: e.id } })).ok()).toBeTruthy();
+    for (const x of [a, b, c, d, e]) expect((await rev(request, x.id)).row, x.url).toBeTruthy();
+    const clock = (ts) => new Date(ts * 1000).toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' });
+    const times = async (x) => (await rev(request, x.id)).reviewers.map((r) => r.slots.map(clock));
+    const r = await as(browser, baseURL, 'reviewer');
+    try {
+      await r.page.goto(a.url);
+      await r.page.locator('.rev-volunteer').click();
+      await r.page.locator('#rev-form .chip').first().click();
+      await r.page.locator('#rev-form [type=submit]').click();
+      await expect(r.page.locator('.rev-mine')).toContainText("You're reviewing");
+      await r.page.locator('.rev-slots label', { hasText: '4:00 pm' }).locator('input').check();
+      await r.page.locator('.rev-slots label', { hasText: '4:40 pm' }).locator('input').check();
+      // the page offers the copy, counting the other live dates of the Series: b and c
+      const rid = (await (await request.get(E2E + 'rev-reviewer?email=reviewer@illinois.edu&event=' + (await rev(request, a.id)).row.id)).json()).id;
+      expect(rid).toBeGreaterThan(0);
+      expect((await rest(r.page, 'GET', '/ci/v1/reviews/reviewer/' + rid)).body.mine.copies).toBe(2);
+      await r.page.locator('.rev-copy').click();
+      await expect(r.page.locator('.rev-saved')).toHaveText('Saved. You’re also signed up for 2 other dates.');
+      expect(await times(a)).toEqual([['4:00 PM', '4:40 PM']]);
+      expect(await times(b)).toEqual([['4:00 PM', '4:40 PM']]);
+      expect(await times(c)).toEqual([['4:40 PM']]);
+      expect(await times(d)).toEqual([]);
+      expect(await times(e)).toEqual([]);
+      // on the next date they are reviewing, with those times ticked, and nothing is left to copy to
+      await r.page.goto(b.url);
+      await expect(r.page.locator('.rev-mine')).toContainText("You're reviewing at this event.");
+      await expect(r.page.locator('.rev-slots input:checked')).toHaveCount(2);
+      await expect(r.page.locator('.rev-copy')).toHaveCount(0);
+    } finally {
+      await r.ctx.close();
+    }
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
   test('a public Expo is on Fairs & Events once, linking to the Expo page, with no sign-up; not on a type page or the home page', async ({ browser, baseURL, request }) => {
     expect((await request.post(E2E + 'expo-seed')).ok()).toBeTruthy();
     const expo = (await (await request.get('/wp-json/ci/v1/events')).json()).filter((x) => x.type === 'expo');
