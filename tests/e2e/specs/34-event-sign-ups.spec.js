@@ -174,6 +174,9 @@ test.describe('Leaving Published, and deleting for good', () => {
 
     // the block editor: switching to Draft, scheduling by a future date, and Move to trash each show the sentence
     await openEditor(page, e.id);
+    // a refused save is not followed by the Details box's save (post.php): nothing of the Event changes
+    const boxSaves = [];
+    page.on('request', (q) => { if (q.method() === 'POST' && /\/wp-admin\/post\.php/.test(q.url())) boxSaves.push(q.url()); });
     const notice = page.locator('.components-notice, .components-snackbar').filter({ hasText: P5(2) });
     await page.evaluate(() => { wp.data.dispatch('core/notices').removeNotice('cic-event-refused'); wp.data.dispatch('core/editor').editPost({ status: 'draft' }); return wp.data.dispatch('core/editor').savePost(); });
     await saved(page);
@@ -199,6 +202,8 @@ test.describe('Leaving Published, and deleting for good', () => {
     await Promise.race([told.first().waitFor(), confirm.waitFor().then(() => confirm.click()).catch(() => {})]);
     await expect(told.first()).toBeVisible();
     if (page.url().includes('page=cic-events')) await expect(page.locator('.notice-error').filter({ hasText: `“${title}” was not moved to the Trash. ${P5(2)}` })).toBeVisible();
+
+    expect(boxSaves).toEqual([]);
 
     // nothing changed: Published, the same date, its page served, still listed, both sign-ups kept
     now = (await rest(page, 'GET', '/wp/v2/ci_event/' + e.id + '?context=edit')).body;
@@ -273,6 +278,49 @@ test.describe('Leaving Published, and deleting for good', () => {
     await expect(page.locator('#the-list tr', { hasText: 'Nobody came ' + tag })).toHaveCount(0);
     expect((await rest(page, 'GET', '/wp/v2/ci_event/' + plain.id + '?context=edit')).status).toBe(404);
     expect((await signups(request, kept.id)).rows.length).toBe(1);
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('a bulk Delete Permanently deletes only Events in the Trash, keeps those with records, and a delete link of one goes to its confirmation', async ({ page, request }) => {
+    const tag = uniq();
+    const kept = await event(request, { title: 'Bulk keep ' + tag, date: day(-3), from: '10:00', to: '11:00' });
+    await signups(request, kept.id, [{ login: 'student', status: 'confirmed' }, { login: 'student2', status: 'cancelled' }]);
+    const plain = await event(request, { title: 'Bulk go ' + tag, date: day(9), from: '10:00', to: '11:00' });
+    const live = await event(request, { title: 'Bulk live ' + tag, date: day(9), from: '12:00', to: '13:00' });
+    await login(page, 'admin');
+    for (const id of [kept.id, plain.id]) expect((await rest(page, 'DELETE', '/wp/v2/ci_event/' + id)).status).toBe(200);
+    const pg = await rest(page, 'POST', '/wp/v2/pages', { title: 'Not an Event ' + tag, status: 'publish' });
+    expect(pg.status).toBe(201);
+
+    // WordPress's delete link for a trashed Event with records lands on the confirmation and deletes nothing
+    await page.goto(`/wp-admin/post.php?post=${kept.id}&action=delete&_wpnonce=x`);
+    expect(page.url()).toContain('delete=' + kept.id);
+    await expect(page.getByText(`Deleting "Bulk keep ${tag}" permanently also deletes 2 sign-up records. This cannot be undone.`)).toBeVisible();
+    expect((await signups(request, kept.id)).rows.length).toBe(2);
+
+    // a crafted bulk request carrying a page and a Published Event among the Events: only the trashed ones are touched
+    await trashList(page);
+    const nonce = await page.locator('#posts-filter input[name="_wpnonce"]').inputValue();
+    const ids = [kept.id, pg.body.id, live.id].map((i) => 'post[]=' + i).join('&');
+    await page.request.get(`/wp-admin/edit.php?post_type=ci_event&post_status=trash&action=delete&${ids}&_wpnonce=${nonce}`);
+    const pgNow = await rest(page, 'GET', '/wp/v2/pages/' + pg.body.id + '?context=edit');
+    expect([pgNow.status, pgNow.body.status]).toEqual([200, 'publish']);
+    const liveNow = await rest(page, 'GET', '/wp/v2/ci_event/' + live.id + '?context=edit');
+    expect([liveNow.status, liveNow.body.status]).toEqual([200, 'publish']);
+    expect((await request.get(live.url)).status()).toBe(200);
+    expect((await signups(request, kept.id)).rows.length).toBe(2);
+    expect((await rest(page, 'DELETE', '/wp/v2/pages/' + pg.body.id + '?force=true')).status).toBe(200); // tidy
+
+    // the ordinary way: select both in the Trash list and Delete Permanently
+    await trashList(page);
+    for (const t of ['Bulk keep ' + tag, 'Bulk go ' + tag]) await page.locator('#the-list tr', { hasText: t }).locator('input[type="checkbox"]').check();
+    await page.selectOption('#bulk-action-selector-top', 'delete');
+    await page.locator('#doaction').click();
+    await expect(page.locator('.notice').filter({ hasText: '1 Event with sign-up records was kept. Delete it from its row to confirm.' })).toBeVisible();
+    await expect(page.locator('#the-list tr', { hasText: 'Bulk keep ' + tag })).toBeVisible();
+    await expect(page.locator('#the-list tr', { hasText: 'Bulk go ' + tag })).toHaveCount(0);
+    expect((await rest(page, 'GET', '/wp/v2/ci_event/' + plain.id + '?context=edit')).status).toBe(404);
+    expect((await signups(request, kept.id)).rows.length).toBe(2);
     expect(await ourPhpErrors(request)).toEqual([]);
   });
 });

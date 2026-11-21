@@ -299,6 +299,27 @@ function cic_event_kept_says( int $kept ): string {
 }
 
 /**
+ * PURE. P9: what Empty Trash or a bulk Delete Permanently of Events does, from each requested post's type, status and
+ * sign-up records ([ id => [ type, status, records ] ]). Only Events in the Trash are touched: those with records are
+ * kept, the others deleted. Anything else in the request (a page, a post, an Event not in the Trash) is neither.
+ *
+ * @return array{delete: int[], keep: int[]}
+ */
+function cic_event_bulk_delete_split( array $posts ): array {
+	$out = [
+		'delete' => [],
+		'keep'   => [],
+	];
+	foreach ( $posts as $id => $p ) {
+		if ( 'ci_event' !== ( $p['type'] ?? '' ) || 'trash' !== ( $p['status'] ?? '' ) ) {
+			continue;
+		}
+		$out[ (int) ( $p['records'] ?? 0 ) > 0 ? 'keep' : 'delete' ][] = (int) $id;
+	}
+	return $out;
+}
+
+/**
  * P9: whether this request confirmed the permanent delete of an Event (the confirmation screen's POST). With $allow it
  * confirms one; the flag lasts only as long as the request.
  */
@@ -541,13 +562,24 @@ add_action(
 		if ( ! $ids ) {
 			return;
 		}
-		$kept = array_values( array_filter( $ids, fn( $id ) => 'ci_event' === get_post_type( $id ) && cic_event_delete_count( $id ) > 0 ) );
-		if ( ! $kept ) {
+		$found = [];
+		foreach ( array_unique( $ids ) as $id ) {
+			$type         = (string) get_post_type( $id );
+			$status       = (string) get_post_status( $id );
+			$found[ $id ] = [
+				'type'    => $type,
+				'status'  => $status,
+				'records' => 'ci_event' === $type && 'trash' === $status ? cic_event_delete_count( $id ) : 0,
+			];
+		}
+		$split = cic_event_bulk_delete_split( $found );
+		if ( ! $split['keep'] ) {
 			return; // WordPress deletes them its own way
 		}
 		check_admin_referer( 'bulk-posts' );
+		$kept    = $split['keep'];
 		$deleted = 0;
-		foreach ( array_diff( $ids, $kept ) as $id ) {
+		foreach ( $split['delete'] as $id ) {
 			if ( current_user_can( 'delete_post', $id ) && wp_delete_post( $id, true ) ) {
 				++$deleted;
 			}

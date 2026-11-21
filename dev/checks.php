@@ -1524,7 +1524,20 @@ check( 'delete count: one prepared query, keyed by cic_event_key, every status',
 check( 'delete screen: says how many sign-up records go', cic_event_delete_says( 'Clinic', 3 ) === 'Deleting "Clinic" permanently also deletes 3 sign-up records. This cannot be undone.' && cic_event_delete_says( 'Clinic', 1 ) === 'Deleting "Clinic" permanently also deletes 1 sign-up record. This cannot be undone.' );
 lift( $lc, 'cic_event_kept_says' );
 check( 'Empty Trash: says how many Events it kept', cic_event_kept_says( 2 ) === '2 Events with sign-up records were kept. Delete each one from its row to confirm.' && cic_event_kept_says( 1 ) === '1 Event with sign-up records was kept. Delete it from its row to confirm.' );
+lift( $lc, 'cic_event_bulk_delete_split' );
+$bs = cic_event_bulk_delete_split( [
+	7  => [ 'type' => 'page', 'status' => 'publish', 'records' => 0 ],
+	8  => [ 'type' => 'ci_event', 'status' => 'publish', 'records' => 2 ],
+	9  => [ 'type' => 'ci_event', 'status' => 'trash', 'records' => 3 ],
+	10 => [ 'type' => 'ci_event', 'status' => 'trash', 'records' => 0 ],
+	11 => [ 'type' => 'post', 'status' => 'trash', 'records' => 0 ],
+	12 => [ 'type' => 'ci_event', 'status' => 'draft', 'records' => 0 ],
+] );
+check( 'bulk delete: only trashed Events; with records kept, without deleted; a page, a post or a Published Event is neither', $bs === [ 'delete' => [ 10 ], 'keep' => [ 9 ] ] );
+check( 'bulk delete: nothing to keep leaves it to WordPress', cic_event_bulk_delete_split( [ 10 => [ 'type' => 'ci_event', 'status' => 'trash', 'records' => 0 ] ] ) === [ 'delete' => [ 10 ], 'keep' => [] ] );
 $lc4 = (string) file_get_contents( $lc );
+preg_match( "/'load-edit.php',.*?^\);/ms", $lc4, $le );
+check( 'bulk delete: the takeover deletes only what cic_event_bulk_delete_split chose', strpos( $le[0] ?? '', "foreach ( \$split['delete'] as \$id )" ) !== false && strpos( $le[0] ?? '', 'array_diff(' ) === false );
 foreach ( [ "'rest_pre_insert_ci_event'", "'wp_insert_post_data'", "'pre_trash_post'", "'rest_request_before_callbacks'", "'pre_delete_post'", "'before_delete_post'", "'post_row_actions'", "'load-edit.php'" ] as $h ) check( "guards: hooked on $h", strpos( $lc4, $h ) !== false );
 check( 'guards: the REST refusals are 409s with the code cic_event_guard', substr_count( $lc4, "'cic_event_guard'" ) >= 2 && strpos( $lc4, "'status' => 409" ) !== false );
 preg_match( '/^function cic_event_delete_screen\(.*?^}/ms', (string) file_get_contents( "$core/events/admin.php" ), $ds );
