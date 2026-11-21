@@ -206,7 +206,7 @@ function cic_event_apply( int $post_id, array $in ) {
 		delete_post_meta( $post_id, '_cic_ev_first' ); // a save went through: from now on a refusal keeps it Published
 		$moved = cic_event_after_save( $post_id, $old, $old_title, $old_state );
 		if ( $moved < 0 ) {
-			$out = new WP_Error( 'cic_event', -2 === $moved ? CIC_EVENT_REV_BUSY : CIC_EVENT_MOVE_BUSY );
+			$out = new WP_Error( 'cic_event', -2 === $moved ? CIC_EVENT_REV_BUSY : ( -3 === $moved ? CIC_EVENT_REV_ALLDAY : CIC_EVENT_MOVE_BUSY ) );
 		}
 		cic_event_rev_ensure( $post_id ); // B1: a Published Event with booking on has its Review Event from now on
 	}

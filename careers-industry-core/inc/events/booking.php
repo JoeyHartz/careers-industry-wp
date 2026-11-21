@@ -99,14 +99,15 @@ function cic_event_rev_ensure( int $event_id ): ?array {
 
 /**
  * B2: after a save of an Event that has a Review Event, the row follows it. Its words (title, place, description, the
- * Event's address, all day) are copied every time. When its start or end changed (from $old_facts, the Event's facts
- * before the save, or from the row), the row is marked moved (status, new_start, new_end, as the Expo's is) and event_moved
+ * Event's address, all day) are copied every time. When its start or end differ from the row's (so a row left behind
+ * catches up; $old_facts, the Event's facts before the save, are the caller's record and not needed here), the row is marked moved (status, new_start, new_end, as the Expo's is) and event_moved
  * is asked at once (cic_rev_change(), under the Review Event's own lock): its Reviewers' Slots and booked Review Sessions
  * move by the same Slot of the day, its ID stays (cic_rev_next_id()), and the people booked get updated invites (B3).
- * A change between all day and timed is a move like any other, with the row's all day copied first. A Cancelled row has
- * nobody to move or tell: it just takes the new times. On a WP_Error (the Review Event stayed busy, or the move was
- * refused) nothing moved: the row's status, new_start, new_end and all day are put back, and the caller puts the
- * Event's time back.
+ * A change between all day and set times is refused while anyone is attached (cic_event_booking_refusal()); with nobody
+ * attached, and for a Cancelled row, the row just takes the new times and all day (cic_event_rev_move_kind() 'set'), so
+ * event_moved only ever sees the same all day before and after. On a WP_Error (the Review Event stayed busy, the move was
+ * refused, or someone was attached since the save's check: cic_event_allday) nothing moved: this save's mark (status,
+ * new_start, new_end) is put back, and the caller puts the Event's time back.
  *
  * @return true|WP_Error
  */
@@ -117,18 +118,39 @@ function cic_event_rev_follow( int $event_id, array $old_facts ) {
 		return true;
 	}
 	global $wpdb;
-	$t     = cic_rev_tables()['events'];
-	$new   = cic_event_facts( $event_id );
-	$copy  = cic_event_rev_copy( (string) $post->post_title, $new, cic_event_url( $post ) );
-	$set   = array_diff_assoc( $copy, array_intersect_key( $row, $copy ) );
-	$moved = $new['start'] > 0 && ( (int) $old_facts['start'] !== $new['start'] || (int) $old_facts['end'] !== $new['end'] || (int) $row['start_ts'] !== $new['start'] || (int) $row['end_ts'] !== $new['end'] );
-	if ( $moved && cic_rev_is_cancelled( $row ) ) {
-		$set  += [
-			'start_ts' => $new['start'],
-			'end_ts'   => $new['end'],
-		];
-		$moved = false;
-	} elseif ( $moved ) {
+	$t    = cic_rev_tables()['events'];
+	$new  = cic_event_facts( $event_id );
+	$copy = cic_event_rev_copy( (string) $post->post_title, $new, cic_event_url( $post ) );
+	$kind = cic_event_rev_move_kind( $row, $copy, (int) $new['start'], (int) $new['end'] );
+	if ( 'move' === $kind ) {
+		unset( $copy['allday'] ); // the same before and after: the planner builds both Slot grids from it
+	}
+	$set = array_diff_assoc( $copy, array_intersect_key( $row, $copy ) );
+	if ( 'set' === $kind ) { // checked again under the Review Event's lock: nobody may have been added since the save's check
+		$done = cic_rev_with_event(
+			(string) $row['id'],
+			function () use ( $wpdb, $t, $row, $set, $new ) {
+				$n = cic_event_rev_counts( (string) $row['id'] );
+				if ( ! cic_rev_is_cancelled( $row ) && $n['reviewers'] + $n['sessions'] > 0 ) {
+					return new WP_Error( 'cic_event_allday', CIC_EVENT_REV_ALLDAY );
+				}
+				$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
+					$t,
+					$set + [
+						'start_ts' => (int) $new['start'],
+						'end_ts'   => (int) $new['end'],
+						'updated'  => current_time( 'mysql', true ),
+					],
+					[ 'id' => $row['id'] ]
+				);
+				return true;
+			}
+		);
+		cic_ev_site_bust();
+		return $done;
+	}
+	$moved = 'move' === $kind;
+	if ( $moved ) {
 		$set += [
 			'status'    => 'moved',
 			'new_start' => $new['start'],
@@ -145,17 +167,9 @@ function cic_event_rev_follow( int $event_id, array $old_facts ) {
 	}
 	$ok = cic_rev_change( 'event_moved', [ 'event' => $row['id'] ] );
 	if ( is_wp_error( $ok ) ) {
-		$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
-			$t,
-			[
-				'status'    => (string) $row['status'],
-				'new_start' => (int) $row['new_start'],
-				'new_end'   => (int) $row['new_end'],
-				'allday'    => (int) $row['allday'],
-				'updated'   => current_time( 'mysql', true ),
-			],
-			[ 'id' => $row['id'] ]
-		);
+		// only this save's mark is put back: not a row another change (a cancel, a Shift) took meanwhile
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+		$wpdb->query( $wpdb->prepare( "UPDATE $t SET status = %s, new_start = %d, new_end = %d, updated = %s WHERE id = %s AND status = 'moved' AND new_start = %d AND new_end = %d", (string) $row['status'], (int) $row['new_start'], (int) $row['new_end'], current_time( 'mysql', true ), $row['id'], (int) $new['start'], (int) $new['end'] ) );
 		cic_ev_site_bust();
 		cic_log( 'rev_event', 0, 'The Review Event of Event #' . $event_id . ' did not move: ' . $ok->get_error_message() );
 		return $ok;
@@ -200,7 +214,26 @@ function cic_event_booking_refusal( array $old, array $new, array $counts, int $
 	if ( ! $was && $is && $signups > 0 ) {
 		return 'People are signed up, so booking cannot be turned on. Cancel the Event instead, or leave it as it is.';
 	}
+	if ( $was && $is && empty( $old['allday'] ) !== empty( $new['allday'] ) && (int) ( $counts['reviewers'] ?? 0 ) + (int) ( $counts['sessions'] ?? 0 ) > 0 ) {
+		return CIC_EVENT_REV_ALLDAY;
+	}
 	return '';
+}
+
+/** Why an Event with Reviewers or Review Sessions cannot switch between all day and set times (its Slots would not line up). */
+const CIC_EVENT_REV_ALLDAY = 'This Event has Reviewers or Review Sessions, so it cannot change between all-day and set times. Cancel it and make a new Event instead.';
+
+/**
+ * PURE. What a save does to an Event's Review Event's time: 'none' (start and end as the row has them), 'set' (the row
+ * just takes the new start, end and all day: it is Cancelled, or it changes between all day and set times, which
+ * cic_event_booking_refusal() allows only with nobody attached) or 'move' (event_moved, whose Slot grids need the same
+ * all day before and after). $copy is cic_event_rev_copy()'s.
+ */
+function cic_event_rev_move_kind( array $row, array $copy, int $start, int $end ): string {
+	if ( $start <= 0 || ( (int) $row['start_ts'] === $start && (int) $row['end_ts'] === $end && (int) $row['allday'] === (int) $copy['allday'] ) ) {
+		return 'none';
+	}
+	return 'cancelled' === (string) $row['status'] || (int) $row['allday'] !== (int) $copy['allday'] ? 'set' : 'move';
 }
 
 /**

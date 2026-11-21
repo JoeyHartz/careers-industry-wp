@@ -1610,7 +1610,8 @@ $bw = cic_event_clean( [ 'type' => 'workshops', 'booking' => '1' ] + $bok, $tz )
 $bn = cic_event_clean( [ 'type' => '', 'booking' => '1' ] + $bok, $tz );
 check( 'booking: off for any other Event Type, which keeps its sign-up as given', false === $bw['booking'] && 1 === $bw['signup'] && 20 === $bw['cap'] && false === $bn['booking'] && 1 === $bn['signup'] );
 check( 'booking: absent is off', false === cic_event_clean( [ 'type' => 'reviews' ] + $bok, $tz )['booking'] && false === cic_event_clean( [ 'type' => 'reviews', 'booking' => '0' ] + $bok, $tz )['booking'] );
-foreach ( [ 'cic_event_rev_uid', 'cic_event_rev_event_id', 'cic_event_rev_copy', 'cic_event_booking_refusal' ] as $fn ) {
+if ( ! defined( 'CIC_EVENT_REV_ALLDAY' ) && preg_match( "/^const CIC_EVENT_REV_ALLDAY = '([^']*)';/m", is_file( $bk ) ? (string) file_get_contents( $bk ) : '', $ad ) ) define( 'CIC_EVENT_REV_ALLDAY', $ad[1] );
+foreach ( [ 'cic_event_rev_uid', 'cic_event_rev_event_id', 'cic_event_rev_copy', 'cic_event_booking_refusal', 'cic_event_rev_move_kind' ] as $fn ) {
 	try { lift( $bk, $fn ); } catch ( Throwable $e ) { check( "booking: $fn exists", false ); }
 }
 if ( function_exists( 'cic_event_rev_uid' ) && function_exists( 'cic_event_rev_event_id' ) ) {
@@ -1635,6 +1636,19 @@ if ( function_exists( 'cic_event_booking_refusal' ) ) {
 	check( 'booking refusal: turning booking on with people signed up (Review Focus 3)', $rf3 === cic_event_booking_refusal( $off, $on, $z, 2 ) );
 	check( 'booking refusal: turning booking on with nobody signed up is allowed', '' === cic_event_booking_refusal( $off, $on, $z, 0 ) );
 	check( 'booking refusal: nothing changed', '' === cic_event_booking_refusal( $on, $on, [ 'reviewers' => 3, 'sessions' => 4 ] + $z, 5 ) );
+	$adr = 'This Event has Reviewers or Review Sessions, so it cannot change between all-day and set times. Cancel it and make a new Event instead.';
+	$ad1 = [ 'allday' => true ] + $on; $ad0 = [ 'allday' => false ] + $on;
+	check( 'booking refusal: all day to set times with a Reviewer is refused (fix round 1)', defined( 'CIC_EVENT_REV_ALLDAY' ) && $adr === CIC_EVENT_REV_ALLDAY && $adr === cic_event_booking_refusal( $ad1, $ad0, [ 'reviewers' => 1 ] + $z, 0 ) );
+	check( 'booking refusal: set times to all day with a Review Session is refused', $adr === cic_event_booking_refusal( $ad0, $ad1, [ 'sessions' => 1 ] + $z, 0 ) );
+	check( 'booking refusal: either way with nobody attached is allowed', '' === cic_event_booking_refusal( $ad1, $ad0, $z, 0 ) && '' === cic_event_booking_refusal( $ad0, $ad1, [ 'waitlist' => 2, 'people' => 2 ] + $z, 0 ) );
+	check( 'booking refusal: a plain change of time with people attached is not this rule', '' === cic_event_booking_refusal( [ 'start' => 100 ] + $ad0, [ 'start' => 86500 ] + $ad0, [ 'reviewers' => 2, 'sessions' => 3 ] + $z, 0 ) );
+}
+if ( function_exists( 'cic_event_rev_move_kind' ) ) {
+	$mr = [ 'start_ts' => 1000, 'end_ts' => 2000, 'allday' => 0, 'status' => 'active' ];
+	check( 'move kind: the same times and all day: nothing', 'none' === cic_event_rev_move_kind( $mr, [ 'allday' => 0 ], 1000, 2000 ) && 'none' === cic_event_rev_move_kind( $mr, [ 'allday' => 0 ], 0, 0 ) );
+	check( 'move kind: a new time, the same all day: event_moved', 'move' === cic_event_rev_move_kind( $mr, [ 'allday' => 0 ], 5000, 6000 ) && 'move' === cic_event_rev_move_kind( [ 'allday' => 1 ] + $mr, [ 'allday' => 1 ], 87400, 88400 ) );
+	check( 'move kind: between all day and set times the row only takes the new times (event_moved never sees a changed all day)', 'set' === cic_event_rev_move_kind( $mr, [ 'allday' => 1 ], 1000, 2000 ) && 'set' === cic_event_rev_move_kind( [ 'allday' => 1 ] + $mr, [ 'allday' => 0 ], 5000, 6000 ) );
+	check( 'move kind: a Cancelled row only takes the new times', 'set' === cic_event_rev_move_kind( [ 'status' => 'cancelled' ] + $mr, [ 'allday' => 0 ], 5000, 6000 ) );
 }
 $bks = is_file( $bk ) ? (string) file_get_contents( $bk ) : '';
 check( 'the plugin loads booking.php after lifecycle.php', strpos( $main, "inc/events/lifecycle.php" ) < (int) strpos( $main, "inc/events/booking.php" ) );
@@ -1675,12 +1689,14 @@ if ( function_exists( 'cic_event_change_notice_rev' ) ) {
 preg_match( '/^function cic_event_after_save\(.*?^}/ms', (string) file_get_contents( $lc ), $as3 );
 $as3 = $as3[0] ?? '';
 check( 'after save: an Event with booking on follows its Review Event, before (and instead of) the sign-up move and the change email (B2, B3)', strpos( $as3, "if ( \$new['booking'] )" ) !== false && strpos( $as3, 'cic_event_rev_follow( $id, $old )' ) > strpos( $as3, "if ( \$new['booking'] )" ) && strpos( $as3, "if ( \$new['booking'] )" ) < strpos( $as3, 'cic_event_move_plan(' ) && strpos( $as3, 'return 0;' ) < strpos( $as3, 'cic_event_move_plan(' ) );
-check( 'after save: a busy Review Event puts the time back (not the place) and says -2', strpos( $as3, 'cic_event_put_time_back( $id, $old, false )' ) !== false && strpos( $as3, 'return -2;' ) !== false && strpos( $as3, 'cic_event_put_time_back( $id, $old, true )' ) !== false );
-check( 'apply: -2 tells staff the Review Event was busy', strpos( (string) file_get_contents( "$core/events/admin.php" ), "-2 === \$moved ? CIC_EVENT_REV_BUSY : CIC_EVENT_MOVE_BUSY" ) !== false && strpos( (string) file_get_contents( $lc ), "'The time was not changed: its Review Event is busy right now. Save again in a moment.'" ) !== false );
+check( 'after save: a busy Review Event puts the time back (not the place) and says -2', strpos( $as3, 'cic_event_put_time_back( $id, $old, false )' ) !== false && strpos( $as3, '? -3 : -2;' ) !== false && strpos( $as3, 'cic_event_put_time_back( $id, $old, true )' ) !== false );
+check( 'apply: -2 tells staff the Review Event was busy', strpos( (string) file_get_contents( "$core/events/admin.php" ), "-2 === \$moved ? CIC_EVENT_REV_BUSY : ( -3 === \$moved ? CIC_EVENT_REV_ALLDAY : CIC_EVENT_MOVE_BUSY )" ) !== false && strpos( (string) file_get_contents( $lc ), "'The time was not changed: its Review Event is busy right now. Save again in a moment.'" ) !== false );
 check( 'details box: an Event with a Review Event shows the updated-invite notice', strpos( $bx3, 'cic_event_rev( (int) $post->ID ) ? cic_event_change_notice_rev( cic_event_people( (int) $post->ID ) )' ) !== false );
 preg_match( '/^function cic_event_rev_follow\(.*?^}/ms', (string) file_get_contents( $bk ), $fw );
 $fw = $fw[0] ?? '';
-check( 'follow: marks the move as the Expo does, asks event_moved, and on a refusal puts status, new_start, new_end back', strpos( $fw, "'status'    => 'moved'" ) !== false && strpos( $fw, "cic_rev_change( 'event_moved', [ 'event' => \$row['id'] ] )" ) > strpos( $fw, "'status'    => 'moved'" ) && strpos( $fw, "'status'    => (string) \$row['status']" ) > strpos( $fw, 'is_wp_error( $ok )' ) && strpos( $fw, "'new_start' => (int) \$row['new_start']" ) !== false );
+check( 'follow: marks the move as the Expo does, asks event_moved, and on a refusal puts back only its own mark', strpos( $fw, "'status'    => 'moved'" ) !== false && strpos( $fw, "cic_rev_change( 'event_moved', [ 'event' => \$row['id'] ] )" ) > strpos( $fw, "'status'    => 'moved'" ) && strpos( $fw, "AND status = 'moved' AND new_start = %d AND new_end = %d" ) > strpos( $fw, 'is_wp_error( $ok )' ) );
+check( 'follow: event_moved is asked only for a move with the same all day (all day is not copied before it; a change of all day is a set under the lock)', 1 === substr_count( $fw, "cic_rev_change( 'event_moved'" ) && strpos( $fw, "\$moved = 'move' === \$kind;" ) < strpos( $fw, "cic_rev_change( 'event_moved'" ) && strpos( $fw, "unset( \$copy['allday'] )" ) < strpos( $fw, 'array_diff_assoc(' ) && strpos( $fw, "if ( 'set' === \$kind )" ) < strpos( $fw, "\$moved = 'move' === \$kind;" ) && strpos( $fw, 'CIC_EVENT_REV_ALLDAY' ) !== false );
+check( 'after save: someone attached since the check turns a change of all day into -3', strpos( $as3, "'cic_event_allday' === \$followed->get_error_code() ? -3 : -2" ) !== false );
 foreach ( [ "$core/reviews/change.php", "$core/reviews/lifecycle.php", "$core/reviews/admin.php" ] as $f ) {
 	check( 'next id: ' . basename( dirname( $f ) ) . '/' . basename( $f ) . ' asks cic_rev_next_id after a move', ! preg_match( "/cic_rev_id\\( \\\$(row|facts)\\[/", (string) file_get_contents( $f ) ) && strpos( (string) file_get_contents( $f ), 'cic_rev_next_id(' ) !== false );
 }

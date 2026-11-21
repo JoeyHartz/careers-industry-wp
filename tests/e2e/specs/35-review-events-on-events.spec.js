@@ -98,6 +98,7 @@ test.describe('An Event with booking owns its Review Event (task 1)', () => {
   });
 });
 
+const ALLDAY = 'This Event has Reviewers or Review Sessions, so it cannot change between all-day and set times. Cancel it and make a new Event instead.';
 const REV_BUSY = 'The time was not changed: its Review Event is busy right now. Save again in a moment.';
 /** A time as Chicago's clock shows it: [ 'YYYY-MM-DD', 'HH:MM' ]. */
 const chicago = (ts) => {
@@ -157,6 +158,37 @@ test.describe('The Review Event follows its Event', () => {
     await login(page, 'admin');
     await page.goto('/wp-admin/post.php?post=' + e.id + '&action=edit');
     await expect(page.locator('#cic_event_details .notice-info')).toHaveText('2 people are booked or reviewing and will be sent updated invites if the time changes.');
+  });
+
+  test('with someone attached it cannot change between all-day and set times; with nobody it simply takes the new times', async ({ request }) => {
+    const t = 'All day reviews ' + uniq();
+    const e = await event(request, reviews(t, { booking: '1' }));
+    const seed = await (await request.post(E2E + 'event-rev-seed', { data: { id: e.id, login: 'student' } })).json();
+    const before = await rev(request, e.id);
+    await flushQueue(request);
+    await clearMail(request);
+    const no = await save(request, { id: e.id, allday: '1' });
+    expect(no.error).toContain(ALLDAY);
+    const now = await rev(request, e.id);
+    expect(now.row).toMatchObject({ id: before.row.id, status: 'active', allday: '0', start_ts: before.row.start_ts, end_ts: before.row.end_ts });
+    expect(now.sessions).toEqual(before.sessions);
+    expect(now.reviewers.find((r) => r.id === seed.rid).slots).toEqual(seed.slots);
+    await flushQueue(request);
+    expect(await about(request, t)).toEqual([]);
+
+    // with nobody attached: all day, then set times again, and the row follows each time with the same ID
+    const f = await event(request, reviews('Free all day ' + uniq(), { booking: '1' }));
+    const key = (await rev(request, f.id)).row.id;
+    await event(request, { id: f.id, allday: '1' });
+    const a = await rev(request, f.id);
+    expect(a.row).toMatchObject({ id: key, status: 'active', allday: '1', new_start: '0' });
+    expect(chicago(Number(a.row.start_ts))).toEqual([day(14), '00:00']);
+    await event(request, { id: f.id, allday: '', from: '13:00', to: '15:00' });
+    const b = await rev(request, f.id);
+    expect(b.row).toMatchObject({ id: key, status: 'active', allday: '0', new_start: '0' });
+    expect(chicago(Number(b.row.start_ts))).toEqual([day(14), '13:00']);
+    expect(chicago(Number(b.row.end_ts))).toEqual([day(14), '15:00']);
+    expect(await ourPhpErrors(request)).toEqual([]);
   });
 
   test('while its Review Event is busy, the save puts the time back, says so and emails nobody', async ({ request }) => {

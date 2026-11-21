@@ -87,7 +87,8 @@ function cic_event_put_time_back( int $id, array $old, bool $place ): void {
  * they were (so the sign-ups and the Event agree), and nobody is emailed; the caller tells staff (CIC_EVENT_MOVE_BUSY).
  * An Event with booking on has no sign-ups (B3): its Review Event follows it instead (cic_event_rev_follow(), B2), and
  * nobody is sent event_changed; event_moved tells the people booked. When the Review Event was busy, the start, end and
- * all day are put back, the row takes the Event's words as it ends up, and -2 is returned (CIC_EVENT_REV_BUSY).
+ * all day are put back, the row takes the Event's words as it ends up, and -2 is returned (CIC_EVENT_REV_BUSY); -3 when
+ * someone was attached to it between the save's check and a change between all day and set times (CIC_EVENT_REV_ALLDAY).
  */
 function cic_event_after_save( int $id, array $old, string $old_title, string $old_state ): int {
 	$post = get_post( $id );
@@ -100,10 +101,11 @@ function cic_event_after_save( int $id, array $old, string $old_title, string $o
 	$title = (string) $post->post_title;
 	$live  = 'publish' === $post->post_status && $new['cancelled'] <= 0;
 	if ( $new['booking'] ) { // B2, B3: no sign-ups to move or email; the Review Event (when it has one yet) follows the Event
-		if ( cic_event_rev( $id ) && is_wp_error( cic_event_rev_follow( $id, $old ) ) ) {
+		$followed = cic_event_rev( $id ) ? cic_event_rev_follow( $id, $old ) : true;
+		if ( is_wp_error( $followed ) ) {
 			cic_event_put_time_back( $id, $old, false );
 			cic_event_rev_follow( $id, $old ); // the time is as the row has it again: only the words (the address too) are copied
-			return -2;
+			return 'cic_event_allday' === $followed->get_error_code() ? -3 : -2;
 		}
 		return 0;
 	}
