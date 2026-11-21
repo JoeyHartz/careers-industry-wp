@@ -1,7 +1,7 @@
 <?php
 /**
  * Events for the site's lists: every upcoming Published Event that is not Cancelled (inc/events/), shaped for the theme and cached.
- * Served at /wp-json/ci/v1/events.
+ * Served at /wp-json/ci/v1/events, as the lists show it (cic_events_for_lists()).
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -74,6 +74,46 @@ function cic_events_for_site_build() {
 	return $out;
 }
 
+/**
+ * The rows the site's lists show (the theme's page data and /ci/v1/events): cic_events_for_site() with each Series
+ * folded into one entry (S4), plus the current public Expo while it is still to come, as one entry linking to its page
+ * with no sign-up (S11; the theme shows it on Fairs & Events only). Sign-up, the account page and the staff screens
+ * read cic_events_for_site(), one row per Event.
+ */
+function cic_events_for_lists() {
+	$rows = (array) cic_events_for_site();
+	$expo = function_exists( 'cic_expo_current' ) ? cic_expo_current() : null;
+	$now  = time();
+	if ( $expo && 'published' === ( $expo['status'] ?? '' ) && (int) $expo['start_ts'] > 0 && (int) $expo['end_ts'] > $now ) {
+		$row    = array_merge(
+			cic_event_row(
+				[
+					'title'  => (string) $expo['title'],
+					'url'    => function_exists( 'cic_expo_page_url' ) ? cic_expo_page_url() : '',
+					'start'  => (int) $expo['start_ts'],
+					'end'    => (int) $expo['end_ts'],
+					'allday' => false,
+					'loc'    => (string) $expo['venue'],
+					'aud'    => 'SP',
+				],
+				$now,
+				cic_ev_tz()
+			),
+			[
+				'type'   => 'expo',
+				'signup' => false,
+			]
+		);
+		$at     = 0;
+		$starts = array_map( fn( $r ) => (int) ( $r['ts'] ?? 0 ), $rows );
+		while ( $at < count( $starts ) && $starts[ $at ] <= $row['ts'] ) {
+			++$at;
+		}
+		array_splice( $rows, $at, 0, [ $row ] );
+	}
+	return cic_event_rows_folded( $rows, cic_ev_tz() );
+}
+
 function cic_ev_site_bust() {
 	delete_transient( 'cic_ev_site' );
 }
@@ -116,7 +156,7 @@ add_action(
 				'methods'             => 'GET',
 				'permission_callback' => '__return_true',
 				'callback'            => function () {
-					$res = new WP_REST_Response( cic_events_for_site() );
+					$res = new WP_REST_Response( cic_events_for_lists() );
 					$res->header( 'Cache-Control', 'public, max-age=300' );
 					return $res;
 				},

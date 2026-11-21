@@ -447,7 +447,7 @@ add_action(
 		if ( function_exists( 'cic_site_data' ) ) {
 			$base['site'] = cic_site_data();
 			if ( function_exists( 'cic_events_for_site' ) ) {
-				$base['events'] = cic_events_for_site();
+				$base['events'] = function_exists( 'cic_events_for_lists' ) ? cic_events_for_lists() : cic_events_for_site(); // as the site's lists show them
 			}
 		}
 		if ( function_exists( 'cic_expo_front' ) ) {

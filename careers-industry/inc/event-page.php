@@ -63,6 +63,14 @@ function ci_event_html( array $v, string $content ): string {
 		if ( '' !== trim( $content ) ) {
 			$h .= '<div class="wrap ci-prose ev-free">' . $content . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the_content of the Event, filtered by WordPress
 		}
+		$others = (array) ( $v['others'] ?? [] );
+		if ( $others ) { // S5: the other dates of its Series, each linking to its page
+			$h .= '<section class="wrap ev-others"><h2>Other dates</h2><ul>';
+			foreach ( $others as $o ) {
+				$h .= '<li><a href="' . esc_url( (string) ( $o['url'] ?? '' ) ) . '">' . esc_html( (string) ( $o['when'] ?? '' ) ) . '</a></li>';
+			}
+			$h .= '</ul></section>';
+		}
 		return $h;
 }
 

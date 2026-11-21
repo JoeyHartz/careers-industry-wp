@@ -316,3 +316,157 @@ test.describe('Duplicate and Series', () => {
     expect(await ourPhpErrors(request)).toEqual([]);
   });
 });
+
+test.describe('A Series on the lists', () => {
+  /** A signed-in browser of its own. */
+  async function as(browser, baseURL, who) {
+    const ctx = await browser.newContext({ baseURL });
+    const p = await ctx.newPage();
+    await login(p, who);
+    return { ctx, page: p };
+  }
+  /** A Published workshop on day(days[0]) and, duplicated from it and published, one more of its Series on each other day. */
+  async function series(request, title, days, more = {}) {
+    const first = await event(request, { title, date: day(days[0]), from: '16:00', to: '17:00', loc: 'Room 145', type: 'workshops', ...more });
+    const out = [first];
+    for (const n of days.slice(1)) {
+      const c = await duplicate(request, first.id);
+      out.push(await event(request, { id: c.id, date: day(n), from: '16:00', to: '17:00', status: 'publish' }));
+    }
+    return out;
+  }
+  /** "Feb 9" for day(n), as the lists write a date. */
+  const label = (n) => new Date(day(n) + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const onType = (page, title) => page.locator('#view .ev-list article.ev', { hasText: title });
+  const onAll = (page, title) => page.locator('#ev-list article.ev', { hasText: title });
+  /** The dates an entry lists: [ text, href ]. */
+  const datesOf = (entry) => entry.locator('.ev-dates a').evaluateAll((as) => as.map((a) => [a.textContent, a.href]));
+  const othersOf = (page) => page.locator('#view .ev-others li a').evaluateAll((as) => as.map((a) => [a.textContent, a.href]));
+  const unlink = async (page, id) => {
+    await editor(page, id);
+    expect(await leaveFor(page, page.locator('#cic_event_details').getByRole('button', { name: 'Unlink from this Series' }))).toBe(id);
+  };
+
+  test('a Series of three is one entry with its three dates, each linking to its own page; signing up from it signs up for the first only', async ({ browser, baseURL, page, request }) => {
+    const title = 'Series three ' + uniq();
+    const [a, b, c] = await series(request, title, [8, 15, 22]);
+    const errs = watchErrors(page);
+    for (const [path, entry] of [['/events/workshops/', onType], ['/events/', onAll]]) {
+      await page.goto(path);
+      await expect(entry(page, title), path).toHaveCount(1);
+      expect(await datesOf(entry(page, title)), path).toEqual([[label(8), a.url], [label(15), b.url], [label(22), c.url]]);
+      await expect(entry(page, title).locator('.ev-dates')).not.toContainText('more');
+    }
+    // the list's API has the Series once, led by its first Event
+    const api = (await (await request.get('/wp-json/ci/v1/events')).json()).filter((x) => x.t === title);
+    expect(api.map((x) => [x.id, x.dates.length, x.more])).toEqual([[a.key, 3, 0]]);
+    expect(errs).toEqual([]);
+
+    const u = await as(browser, baseURL, 'student');
+    try {
+      await u.page.goto('/events/workshops/');
+      const btn = onType(u.page, title).locator('[data-action=ev-signup]');
+      await expect(btn).toHaveAttribute('data-key', a.key);
+      await btn.click();
+      await expect(btn).toHaveText('✓ Signed up');
+      expect((await signups(request, a.id)).rows.map((r) => r.status)).toEqual(['confirmed']);
+      expect((await signups(request, b.id)).rows).toEqual([]);
+      expect((await signups(request, c.id)).rows).toEqual([]);
+    } finally {
+      await u.ctx.close();
+    }
+    // each Event's page lists the others, earliest first, linking to their pages
+    for (const [me, others] of [[a, [b, c]], [b, [a, c]], [c, [a, b]]]) {
+      await page.goto(me.url);
+      await expect(page.locator('#view .ev-others h2')).toHaveText('Other dates');
+      expect((await othersOf(page)).map((x) => x[1])).toEqual(others.map((o) => o.url));
+    }
+    await page.goto(a.url);
+    expect((await othersOf(page))[0][0]).toContain(label(15));
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('a Series of five shows three dates and "and 2 more"', async ({ page, request }) => {
+    const title = 'Series five ' + uniq();
+    const ev = await series(request, title, [9, 16, 23, 30, 37]);
+    await page.goto('/events/workshops/');
+    await expect(onType(page, title)).toHaveCount(1);
+    expect(await datesOf(onType(page, title))).toEqual([[label(9), ev[0].url], [label(16), ev[1].url], [label(23), ev[2].url]]);
+    await expect(onType(page, title).locator('.ev-dates')).toHaveText(label(9) + ', ' + label(16) + ', ' + label(23) + ' and 2 more');
+    await page.goto(ev[4].url);
+    expect((await othersOf(page)).map((x) => x[1])).toEqual(ev.slice(0, 4).map((o) => o.url));
+  });
+
+  test('an unlinked Event is its own entry again; a Cancelled or Draft member is in no dates and no Other dates', async ({ page, request }) => {
+    const title = 'Series unlink ' + uniq();
+    const [a, b, c, d, e] = await series(request, title, [10, 17, 24, 31, 38]);
+    await login(page, 'admin');
+    await unlink(page, b.id);
+    expect((await request.post(E2E + 'event-cancel', { data: { id: d.id } })).ok()).toBeTruthy();
+    await event(request, { id: e.id, status: 'draft' });
+    await page.goto('/events/workshops/');
+    await expect(onType(page, title)).toHaveCount(2);
+    expect(await datesOf(onType(page, title).first())).toEqual([[label(10), a.url], [label(24), c.url]]);
+    await expect(onType(page, title).nth(1).locator('.ev-dates')).toHaveCount(0);
+    await expect(onType(page, title).nth(1).locator('a[href="' + b.url + '"]')).toHaveCount(1);
+    await page.goto(a.url);
+    expect((await othersOf(page)).map((x) => x[1])).toEqual([c.url]);
+    await page.goto(b.url);
+    await expect(page.locator('#view .ev-others')).toHaveCount(0);
+    // the Cancelled one's own page lists the live ones; no page lists it or the Draft
+    await page.goto(d.url);
+    expect((await othersOf(page)).map((x) => x[1])).toEqual([a.url, c.url]);
+    await page.goto(c.url);
+    expect((await othersOf(page)).map((x) => x[1])).toEqual([a.url]);
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('members with different Event Types fold only within each list', async ({ page, request }) => {
+    const title = 'Series types ' + uniq();
+    const [a, b, was] = await series(request, title, [11, 18, 25]);
+    const c = await event(request, { id: was.id, type: 'speakers' });
+    await page.goto('/events/workshops/');
+    await expect(onType(page, title)).toHaveCount(1);
+    expect(await datesOf(onType(page, title))).toEqual([[label(11), a.url], [label(18), b.url]]);
+    await page.goto('/events/guest-speakers/');
+    await expect(onType(page, title)).toHaveCount(1);
+    await expect(onType(page, title).locator('.ev-dates')).toHaveCount(0);
+    await page.goto('/events/');
+    await expect(onAll(page, title)).toHaveCount(2);
+    expect(await datesOf(onAll(page, title).first())).toEqual([[label(11), a.url], [label(18), b.url]]);
+    await expect(onAll(page, title).nth(1).locator('.ev-dates')).toHaveCount(0);
+    // a Series is one Series on an Event's page, whatever its Type
+    await page.goto(c.url);
+    expect((await othersOf(page)).map((x) => x[1])).toEqual([a.url, b.url]);
+  });
+
+  test('a public Expo is on Fairs & Events once, linking to the Expo page, with no sign-up; not on a type page or the home page', async ({ browser, baseURL, request }) => {
+    expect((await request.post(E2E + 'expo-seed')).ok()).toBeTruthy();
+    const expo = (await (await request.get('/wp-json/ci/v1/events')).json()).filter((x) => x.type === 'expo');
+    expect(expo).toHaveLength(1);
+    expect(expo[0]).toMatchObject({ id: '', signup: false, page: '', t: 'Illinois Design Expo (e2e)', loc: 'Krannert Center' });
+    expect(new URL(expo[0].url).pathname).toBe('/events/illinois-design-expo/');
+    const u = await as(browser, baseURL, 'student');
+    try {
+      const errs = watchErrors(u.page);
+      await u.page.goto('/events/');
+      const entry = onAll(u.page, 'Illinois Design Expo (e2e)');
+      await expect(entry).toHaveCount(1);
+      await expect(entry.locator('a')).toHaveCount(1);
+      await expect(entry.locator('a')).toHaveAttribute('href', expo[0].url);
+      await expect(entry.locator('[data-action=ev-signup]')).toHaveCount(0);
+      await expect(entry).not.toContainText('Sign in to sign up');
+      for (const path of ['/events/workshops/', '/events/portfolio-reviews/']) {
+        await u.page.goto(path);
+        await expect(u.page.locator('#view .ev-list').first(), path).toBeVisible();
+        await expect(onType(u.page, 'Illinois Design Expo (e2e)'), path).toHaveCount(0);
+      }
+      await u.page.goto('/');
+      await expect(u.page.locator('#view .dcard', { hasText: 'Illinois Design Expo (e2e)' })).toHaveCount(0);
+      expect(errs).toEqual([]);
+    } finally {
+      await u.ctx.close();
+    }
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+});

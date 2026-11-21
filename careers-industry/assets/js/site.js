@@ -134,7 +134,7 @@ window.CI_SITE = function (CI_IN) {
   var TAGL = { ID: 'ID', GD: 'GD', UX: 'UI/UX', Both: 'ID+GD' };
 
   var PAGE_KIND = { workshops: 'workshop', speakers: 'speaker', exhibitions: 'exhibition', reviews: 'review', 'field-trips': 'trip', expo: 'expo' };
-  var EVENTS = (CI.events ? CI.events.map(function (x) { return [x.date, x.time, x.t, x.loc, x.aud || 'SP', x.desc, PAGE_KIND[x.page] || '', x.url || '', x.type || '', x.id || '', x.ts || 0, !!x.signup, x.rev || '']; }) : [
+  var EVENTS = (CI.events ? CI.events.map(function (x) { return [x.date, x.time, x.t, x.loc, x.aud || 'SP', x.desc, PAGE_KIND[x.page] || '', x.url || '', x.type || '', x.id || '', x.ts || 0, !!x.signup, x.rev || '', x.dates || [], x.more || 0]; }) : [
     ['2026-11-12', '4–5:30 pm', 'Resume & LinkedIn Lab', 'Online', 'S', 'A hands-on session with FAA Career Services. Bring a draft resume.', 'workshop'],
     ['2026-11-18', '5–6 pm', 'Alumni Panel: Life in a Product Studio', 'Art & Design Building, Room 145', 'S', 'Recent ID and GD alumni talk about their first two years in industry.', 'speaker'],
     ['2026-12-02', '12–1 pm', 'Sponsored Project Showcase', 'Art & Design Building Atrium', 'SP', 'Final presentations from this semester’s sponsored studio projects.', 'exhibition'],
@@ -147,13 +147,14 @@ window.CI_SITE = function (CI_IN) {
     ['2027-04-21', '4–5 pm', 'Negotiating Your First Offer', 'Online', 'S', 'Salary data, benefits and how to respond to an offer.', 'workshop']
   ]).map(function (r, i) {
     var dt = new Date(r[0] + 'T12:00:00');
-    return { id: i, dt: dt, time: r[1], t: r[2], loc: r[3], aud: r[4], desc: r[5], kind: r[6] || '', url: r[7] || '', type: r[8] || '', ekey: r[9] || '', ts: r[10] || 0, signup: !!r[11], rev: r[12] || '',
+    return { id: i, dt: dt, time: r[1], t: r[2], loc: r[3], aud: r[4], desc: r[5], kind: r[6] || '', url: r[7] || '', type: r[8] || '', ekey: r[9] || '', ts: r[10] || 0, signup: !!r[11], rev: r[12] || '', dates: r[13] || [], more: r[14] || 0,
       mon: dt.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(), day: dt.getDate(),
       monthLong: dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
       dow: dt.toLocaleDateString('en-US', { weekday: 'long' }) };
   });
   var AUDL = { S: 'Students', P: 'Partners', SP: 'Students & partners' };
-  var upcoming = EVENTS.filter(function (e) { return e.dt >= today; });
+  // the Expo's entry (type expo, S11) is for the Fairs & Events list only: the home page's lists keep to Events
+  var upcoming = EVENTS.filter(function (e) { return e.dt >= today && e.type !== 'expo'; });
   if (!upcoming.length && !CI.events) upcoming = EVENTS.slice(-3);
 
   var MODES = TD('Internship credit|What can count', ['Internships', 'Commissions', 'Community collaborations', 'Corporate partnerships', 'Exchange programs', 'Exhibitions & expositions', 'Fellowships', 'Lab or studio work', 'Student organizations', 'Summer jobs', 'Travel', 'Workshops'], 'One per line');
@@ -521,7 +522,7 @@ window.CI_SITE = function (CI_IN) {
     rows.forEach(function (e, i) {
       if (e.monthLong !== last) { html += '<div class="month">' + esc(e.monthLong.toUpperCase()) + '</div>'; last = e.monthLong; }
       var on = S.remind.indexOf(e.id) > -1, past = e.dt < today;
-      html += '<article class="ev" style="--i:' + i + (past ? ';opacity:.5' : '') + '"><span class="day' + (e.aud !== 'S' ? ' p' : '') + '">' + e.day + '</span><div><span class="eyebrow">' + esc(e.dow.toUpperCase()) + ' · ' + esc(e.time.toUpperCase()) + '</span><h3>' + esc(e.t) + '</h3><span>' + esc(e.loc) + ' · ' + AUDL[e.aud] + '</span><p class="muted" style="margin:6px 0 0">' + esc(e.desc) + '</p></div>' +
+      html += '<article class="ev" style="--i:' + i + (past ? ';opacity:.5' : '') + '"><span class="day' + (e.aud !== 'S' ? ' p' : '') + '">' + e.day + '</span><div><span class="eyebrow">' + esc(e.dow.toUpperCase()) + ' · ' + esc(e.time.toUpperCase()) + '</span><h3>' + esc(e.t) + '</h3>' + evDates(e) + '<span>' + esc(e.loc) + ' · ' + AUDL[e.aud] + '</span><p class="muted" style="margin:6px 0 0">' + esc(e.desc) + '</p></div>' +
         (past ? '<span class="small muted">' + T('Event pages|Shared › Past label', 'Past') + '</span>' : evLink(e, 'remind')) + '</article>';
     });
     box.innerHTML = html || '<p class="empty">' + T('Fairs & events|The season › No events', 'No events for this audience yet.') + '</p>';
@@ -695,9 +696,18 @@ window.CI_SITE = function (CI_IN) {
     if (!list.length) return '<p class="empty" style="margin:0">' + T('Event pages|Shared › No more dates', 'More dates to be announced') + ' <span class="muted">[TBA]</span>.</p>';
     return list.map(function (e, i) {
       var on = S.remind.indexOf(e.id) > -1, past = e.dt < today;
-      return '<article class="ev' + (past ? ' past' : '') + '" style="--i:' + i + '"><span class="day' + (e.aud !== 'S' ? ' p' : '') + '">' + e.day + '</span><div><span class="eyebrow">' + esc(e.mon) + ' · ' + esc(e.dow.toUpperCase()) + ' · ' + esc(e.time.toUpperCase()) + '</span><h3>' + esc(e.t) + '</h3><span>' + esc(e.loc) + ' · ' + AUDL[e.aud] + '</span><p class="muted" style="margin:6px 0 0">' + esc(e.desc) + '</p></div>' +
+      return '<article class="ev' + (past ? ' past' : '') + '" style="--i:' + i + '"><span class="day' + (e.aud !== 'S' ? ' p' : '') + '">' + e.day + '</span><div><span class="eyebrow">' + esc(e.mon) + ' · ' + esc(e.dow.toUpperCase()) + ' · ' + esc(e.time.toUpperCase()) + '</span><h3>' + esc(e.t) + '</h3>' + evDates(e) + '<span>' + esc(e.loc) + ' · ' + AUDL[e.aud] + '</span><p class="muted" style="margin:6px 0 0">' + esc(e.desc) + '</p></div>' +
         (past ? '<span class="small muted">' + T('Event pages|Shared › Past label', 'Past') + '</span>' : evLink(e, 'remind')) + '</article>';
     }).join('');
+  }
+  /* A Series folded into one entry (S4): its first dates, each linking to its own page, and how many more. The entry's
+     title, time, place and sign-up button are its first Event's. */
+  function evDates(e) {
+    if (!e.dates || e.dates.length < 2) return '';
+    return '<p class="ev-dates">' + e.dates.map(function (d) {
+      var u = safeUrl(d.url);
+      return u ? '<a href="' + esc(u) + '" aria-label="' + esc(e.t + ', ' + d.d) + '">' + esc(d.d) + '</a>' : esc(d.d);
+    }).join(', ') + (e.more ? ' and ' + (+e.more) + ' more' : '') + '</p>';
   }
   function nextUp(list, emptyText) {
     var nx = list.filter(function (e) { return e.dt >= today; })[0];

@@ -116,6 +116,20 @@ function cic_event_view( int $id ): array {
 		'key' => '' !== $facts['key'] ? $facts['key'] : cic_event_key( $id ),
 		'ts'  => $facts['start'],
 	] : null;
+	$others = [];
+	foreach ( '' !== $facts['series'] ? cic_event_series_members( $facts['series'], $id ) : [] as $m ) { // S5: Published, not Cancelled, not Past; earliest first
+		$mf = cic_event_facts( (int) $m->ID );
+		if ( 'published' !== cic_event_state( (string) $m->post_status, $mf['end'], $now, (bool) $mf['cancelled'] ) || $mf['start'] <= 0 ) {
+			continue;
+		}
+		$others[] = [
+			'when' => cic_event_when( $mf['start'], max( $mf['end'], $mf['start'] ), $mf['allday'], $now, $tz )['text'],
+			'url'  => cic_event_url( $m ),
+		];
+		if ( count( $others ) >= 12 ) {
+			break;
+		}
+	}
 	return [
 		'title'   => $post ? (string) $post->post_title : '',
 		'state'   => $state,
@@ -132,6 +146,7 @@ function cic_event_view( int $id ): array {
 		'signup'  => $signup,
 		'booking' => (bool) $facts['booking'],
 		'rev'     => $rev_id,
+		'others'  => $others,
 	];
 }
 

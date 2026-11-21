@@ -242,7 +242,7 @@ function cic_event_form_values( array $facts, DateTimeZone $tz ): array {
 
 /**
  * One Event as the lists read it. $ev: key, title, url, img, and the facts (start, end, allday, loc, desc, type, aud,
- * signup). The keys are the ones the theme reads, plus end and on. R5: an Event that has started and not ended is dated
+ * signup, series). The keys are the ones the theme reads, plus end and on. R5: an Event that has started and not ended is dated
  * today with "On now, until …", and keeps its real start in ts so sign-up stays closed.
  */
 function cic_event_row( array $ev, int $now, DateTimeZone $tz ): array {
@@ -265,7 +265,7 @@ function cic_event_row( array $ev, int $now, DateTimeZone $tz ): array {
 		'type'   => '',
 		'url'    => (string) ( $ev['url'] ?? '' ),
 		'img'    => (string) ( $ev['img'] ?? '' ),
-		'series' => false,
+		'series' => (string) ( $ev['series'] ?? '' ),
 		'rev'    => '',
 		'signup' => ! empty( $ev['signup'] ),
 		'end'    => $end,
@@ -276,4 +276,48 @@ function cic_event_row( array $ev, int $now, DateTimeZone $tz ): array {
 /** The cached rows still to list at $now: a row whose end has passed is dropped (one without an end is kept), order kept. */
 function cic_event_rows_live( array $rows, int $now ): array {
 	return array_values( array_filter( $rows, fn( $r ) => ! isset( $r['end'] ) || (int) $r['end'] > $now ) );
+}
+
+/**
+ * S4: a list's rows with each Series shown once. Rows with the same non-empty series and the same page fold into the
+ * first of them (its place in the list, its title, photo, time, sign-up and link), which gains dates (the first three,
+ * [ 'd' => 'Feb 9', 'url' => its address ], from each row's list date) and more (how many further ones). A row that
+ * folds nothing, alone in its Series or in none, has dates [] and more 0. Order kept.
+ */
+function cic_event_rows_folded( array $rows, DateTimeZone $tz ): array {
+	$lead = [];
+	$out  = [];
+	foreach ( array_values( $rows ) as $r ) {
+		$series = (string) ( $r['series'] ?? '' );
+		$group  = '' !== $series ? $series . '|' . (string) ( $r['page'] ?? '' ) : '';
+		$date   = [
+			'd'   => ( new DateTime( (string) ( $r['date'] ?? '' ) . ' 12:00', $tz ) )->format( 'M j' ),
+			'url' => (string) ( $r['url'] ?? '' ),
+		];
+		if ( '' !== $group && isset( $lead[ $group ] ) ) {
+			$i = $lead[ $group ];
+			if ( count( $out[ $i ]['dates'] ) < 3 ) {
+				$out[ $i ]['dates'][] = $date;
+			} else {
+				++$out[ $i ]['more'];
+			}
+			continue;
+		}
+		if ( '' !== $group ) {
+			$lead[ $group ] = count( $out );
+		}
+		$out[] = array_merge(
+			$r,
+			[
+				'dates' => [ $date ],
+				'more'  => 0,
+			]
+		);
+	}
+	foreach ( $out as $i => $r ) {
+		if ( count( $r['dates'] ) < 2 ) {
+			$out[ $i ]['dates'] = [];
+		}
+	}
+	return $out;
 }
