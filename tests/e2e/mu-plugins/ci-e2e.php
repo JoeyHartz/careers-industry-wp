@@ -704,7 +704,8 @@ add_action(
 		);
 		// An Event's Review Event: ?id=<Event ID>. Returns key (the Event's), row (id, uid, slug, status, start_ts, end_ts,
 		// new_start, new_end, allday, title, loc, url; null when it has none), counts (cic_event_rev_counts(), null without a
-		// row), reviewers ([ { id, slots } ]) and sessions ([ { id, slot_ts, seq, status } ]).
+		// row), reviewers ([ { id, slots } ]), sessions ([ { id, slot_ts, seq, status } ]), live (cic_event_rev_live(), B7)
+		// and dates (whether the Reviews page's dates, cic_rev_for_site(), hold it).
 		register_rest_route(
 			'ci-e2e/v1',
 			'/event-rev',
@@ -732,6 +733,8 @@ add_action(
 								$revs
 							),
 							'sessions'  => array_map( fn( $x ) => array_map( 'intval', array_intersect_key( $x, array_flip( [ 'id', 'slot_ts', 'seq' ] ) ) ) + [ 'status' => (string) $x['status'] ], $sess ),
+							'live'      => $row ? cic_event_rev_live( $row ) : null,
+							'dates'     => $row && in_array( (string) $row['slug'], array_column( cic_rev_for_site(), 'slug' ), true ),
 						]
 					);
 				},
@@ -3296,7 +3299,8 @@ add_action(
 				},
 			]
 		);
-		// How many Reviewers, sessions, waitlist rows and events carry a Review Event's ID: ?event=<id>
+		// How many Reviewers, sessions, waitlist rows and events carry a Review Event's ID: ?event=<id>; with &sessions=<id,id>
+		// also how many survey answers those Review Sessions have (answers).
 		register_rest_route(
 			'ci-e2e/v1',
 			'/rev-counts',
@@ -3313,6 +3317,10 @@ add_action(
 						'waitlist'  => 'event_id',
 					] as $t => $col ) {
 						$out[ $t ] = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . cic_rev_tables()[ $t ] . " WHERE $col = %s", (string) $r['event'] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
+					}
+					$sids = array_filter( array_map( 'intval', explode( ',', (string) $r['sessions'] ) ) );
+					if ( $sids ) {
+						$out['answers'] = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . cic_rev_tables()['answers'] . ' WHERE session_id IN (' . implode( ',', $sids ) . ')' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- integers
 					}
 					$out['all'] = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . cic_rev_tables()['events'] . " WHERE uid NOT LIKE 'expo-%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- the Expo's own (spec 26) comes and goes
 					return new WP_REST_Response( $out );

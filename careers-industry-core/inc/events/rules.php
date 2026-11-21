@@ -119,13 +119,14 @@ function cic_event_change_mails( array $old, array $new, string $state ): bool {
 
 /**
  * P5: why an Event may not leave Published, or '' when it may. Only a Published Event (not Past, not Cancelled) with
- * people signed up is held. $state: draft, published, past or cancelled.
+ * people signed up is held. $state: draft, published, past or cancelled. $booking: the Event has a Review Event, whose
+ * people (B4) are booked, reviewing or on its waitlist rather than signed up.
  */
-function cic_event_guard( string $state, int $people ): string {
+function cic_event_guard( string $state, int $people, bool $booking = false ): string {
 	if ( 'published' !== $state || $people <= 0 ) {
 		return '';
 	}
-	return ( 1 === $people ? '1 person is' : $people . ' people are' ) . ' signed up for this Event. Cancel it instead, so they are told.';
+	return ( 1 === $people ? '1 person is' : $people . ' people are' ) . ( $booking ? ' booked, reviewing or on the waitlist' : ' signed up' ) . ' for this Event. Cancel it instead, so they are told.';
 }
 
 /** P7: a Cancelled Event can be restored only when its cancellation emailed nobody. */

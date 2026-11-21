@@ -221,3 +221,174 @@ test.describe('The Review Event follows its Event', () => {
     expect(await ourPhpErrors(request)).toEqual([]);
   });
 });
+
+const GUARD = (n) => (n === 1 ? '1 person is' : n + ' people are') + ' booked, reviewing or on the waitlist for this Event. Cancel it instead, so they are told.';
+const CANCEL_BUSY = 'The Event was not cancelled: its Review Event is busy right now. Try again in a moment.';
+const cancelEvent = async (request, id) => (await request.post(E2E + 'event-cancel', { data: { id } })).json();
+const restoreEvent = async (request, id) => (await request.post(E2E + 'event-restore', { data: { id } })).json();
+/** A REST request as the signed-in browser (with its nonce): { status, body }. */
+async function rest(page, method, path, data) {
+  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const r = await page.request.fetch('/wp-json' + path, { method, data, headers: { 'X-WP-Nonce': nonce } });
+  return { status: r.status(), body: await r.json() };
+}
+/**
+ * What the public can do with an Event's Review Event (B7), $student signed in: its page data, booking, joining the
+ * waitlist, a Reviewer signing up, and its old address under the Portfolio Reviews page; and whether the Reviews dates hold it.
+ */
+async function publicly(request, student, e) {
+  const r = await rev(request, e.id);
+  const key = r.row.id;
+  const data = await request.get('/wp-json/ci/v1/reviews/event-' + e.id);
+  const book = await rest(student, 'POST', '/ci/v1/reviews/' + key + '/book', { reviewer: 999999999, slot: 1 });
+  const join = await rest(student, 'POST', '/ci/v1/reviews/' + key + '/waitlist');
+  if (join.status === 200) await rest(student, 'DELETE', '/ci/v1/reviews/' + key + '/waitlist'); // leaves nobody on it
+  const sign = await request.post('/wp-json/ci/v1/reviews/' + key + '/reviewers', { data: { name: 'Nadia Nope', email: 'nope.' + uniq() + '@example.com', areas: ['Motion'] }, failOnStatusCode: false });
+  const page = await request.get('/events/portfolio-reviews/event-' + e.id + '/', { maxRedirects: 0 });
+  return { live: r.live, dates: r.dates, data: data.status(), book: [book.status, book.body.message], join: join.status, sign: sign.status(), page: page.status() };
+}
+
+test.describe('Cancel, guards and delete', () => {
+  test.beforeEach(async ({ request }) => { await request.delete(E2E + 'limits'); });
+
+  test('cancelling says who it emails, cancels the Review Event first, and emails the student and the Reviewer once each through the reviews code', async ({ page, request }) => {
+    const t = 'Cancelled reviews ' + uniq();
+    const e = await event(request, reviews(t, { booking: '1' }));
+    const seed = await (await request.post(E2E + 'event-rev-seed', { data: { id: e.id, login: 'student' } })).json();
+    await flushQueue(request);
+    await clearMail(request);
+    await login(page, 'admin');
+    await page.goto('/wp-admin/admin.php?page=cic-events&tab=events&cancel=' + e.id);
+    await expect(page.getByText('Cancelling emails 2 people who are booked, reviewing or on the waitlist.', { exact: true })).toBeVisible();
+
+    expect(await cancelEvent(request, e.id)).toEqual({ mailed: 2 });
+    const now = await rev(request, e.id);
+    expect(now.row.status).toBe('cancelled');
+    expect(now.sessions.find((x) => x.id === seed.sid).status).toBe('cancelled');
+    expect((await (await request.get(E2E + 'event-signups?id=' + e.id)).json()).cancelled).toBe(true);
+    await flushQueue(request);
+    const sent = await about(request, t);
+    const told = sent.filter((m) => m.subject === 'Portfolio review: ' + t + ' was cancelled');
+    expect(told.map((m) => (m.to.includes('student@') ? 'student' : /rory\./.test(m.to) ? 'reviewer' : m.to)).sort()).toEqual(['reviewer', 'student']);
+    expect(sent.filter((m) => m.subject.startsWith('Cancelled: '))).toEqual([]); // never the sign-ups' email
+    expect(sent).toHaveLength(2);
+    // the Reviewer's own page takes no more changes (as for a sign-up that does not exist), but still reads
+    const patch = await rest(page, 'PATCH', '/ci/v1/reviews/reviewer/' + seed.rid, { name: 'Rory Changed' });
+    expect([patch.status, patch.body.message]).toEqual([404, 'No such sign-up.']);
+    expect((await rest(page, 'GET', '/ci/v1/reviews/reviewer/' + seed.rid)).status).toBe(200);
+    // told, so it cannot be restored
+    expect((await restoreEvent(request, e.id)).error).toContain('cannot be restored');
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('while its Review Event is busy, cancelling changes nothing and emails nobody', async ({ request }) => {
+    test.setTimeout(120000);
+    const t = 'Busy cancel ' + uniq();
+    const e = await event(request, reviews(t, { booking: '1' }));
+    await request.post(E2E + 'event-rev-seed', { data: { id: e.id, login: 'student' } });
+    await flushQueue(request);
+    await clearMail(request);
+    const hold = request.post(E2E + 'event-rev-hold', { data: { id: e.id, seconds: 25 }, timeout: 60000 });
+    await expect.poll(async () => (await (await request.get(E2E + 'event-rev-hold?id=' + e.id)).json()).held).toBe(true);
+    expect(await cancelEvent(request, e.id)).toEqual({ error: CANCEL_BUSY });
+    expect((await (await hold).json()).held).toBe(true);
+    const now = await rev(request, e.id);
+    expect(now.row.status).toBe('active');
+    expect(now.sessions.map((x) => x.status)).toEqual(['booked']);
+    expect((await (await request.get(E2E + 'event-signups?id=' + e.id)).json()).cancelled).toBe(false);
+    await flushQueue(request);
+    expect(await about(request, t)).toEqual([]);
+    // once it is free, it cancels
+    expect(await cancelEvent(request, e.id)).toEqual({ mailed: 2 });
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('a Cancelled, Draft or trashed Event\'s Review Event takes no booking, waitlist or Reviewer and leaves the Reviews dates; restored, it is open again', async ({ browser, page, request }) => {
+    test.setTimeout(120000);
+    const ctx = await browser.newContext();
+    const student = await ctx.newPage();
+    await login(student, 'student');
+    await login(page, 'admin');
+    // open: a made-up Reviewer is refused as such, the waitlist is joined (no times offered yet), a Reviewer signs up
+    const open = { live: true, dates: true, data: 200, book: [404, 'No such reviewer at this event.'], join: 200, sign: 201, page: 200 };
+    const shut = { live: false, dates: false, data: 404, book: [404, 'No such review event.'], join: 400, sign: 404, page: 404 };
+    // each made with booking open now (within its 7 days, more than a day before) and nobody on it, so it may leave Published
+    const make = (t) => event(request, reviews(t + ' ' + uniq(), { booking: '1', date: day(3) }));
+
+    // a Draft: refused everywhere public, its row kept as it was; Published again, open again
+    const d = await make('Draft shut');
+    await event(request, { id: d.id, status: 'draft' });
+    expect(await publicly(request, student, d)).toEqual(shut);
+    expect((await rev(request, d.id)).row.status).toBe('active');
+    await event(request, { id: d.id, status: 'publish' });
+    expect(await publicly(request, student, d)).toEqual(open);
+
+    // in the Trash: refused; restored from the Trash (to its earlier status), open again with no other step
+    const tt = 'Trashed shut ' + uniq();
+    const h = await event(request, reviews(tt, { booking: '1', date: day(3) }));
+    expect((await rest(page, 'DELETE', '/wp/v2/ci_event/' + h.id)).status).toBe(200);
+    expect(await publicly(request, student, h)).toEqual(shut);
+    await page.goto('/wp-admin/edit.php?post_type=ci_event&post_status=trash');
+    const row = page.locator('#the-list tr', { hasText: tt });
+    await row.hover();
+    await row.getByRole('link', { name: /Restore/ }).click();
+    await expect.poll(async () => (await rest(page, 'GET', '/wp/v2/ci_event/' + h.id + '?context=edit')).body.status).toBe('publish');
+    expect(await publicly(request, student, h)).toEqual(open);
+
+    // Cancelled, nobody told: refused; restored, its Review Event is active and open again
+    const c = await make('Cancelled shut');
+    expect(await cancelEvent(request, c.id)).toEqual({ mailed: 0 });
+    expect((await rev(request, c.id)).row.status).toBe('cancelled');
+    expect(await publicly(request, student, c)).toEqual({ ...shut, join: 404 }); // its row is cancelled too: no such review event to wait for
+    expect(await restoreEvent(request, c.id)).toEqual({ ok: true });
+    expect((await rev(request, c.id)).row.status).toBe('active');
+    expect(await publicly(request, student, c)).toEqual(open);
+    await ctx.close();
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('leaving Published is refused with the sentence about the Review Event\'s people', async ({ page, request }) => {
+    const e = await event(request, reviews('Held reviews ' + uniq(), { booking: '1' }));
+    await request.post(E2E + 'event-rev-seed', { data: { id: e.id, login: 'student' } });
+    await login(page, 'admin');
+    const r = await rest(page, 'POST', '/wp/v2/ci_event/' + e.id, { status: 'draft' });
+    expect([r.status, r.body.code, r.body.message]).toEqual([409, 'cic_event_guard', GUARD(2)]);
+    const d = await rest(page, 'DELETE', '/wp/v2/ci_event/' + e.id);
+    expect([d.status, d.body.message]).toEqual([409, GUARD(2)]);
+    await event(request, { id: e.id, status: 'draft' });
+    const now = (await rest(page, 'GET', '/wp/v2/ci_event/' + e.id + '?context=edit')).body;
+    expect([now.status, now.cic_refused]).toEqual(['publish', GUARD(2)]);
+    // cancelling clears that refusal: it was what staff were told to do
+    expect(await cancelEvent(request, e.id)).toEqual({ mailed: 2 });
+    expect((await rest(page, 'GET', '/wp/v2/ci_event/' + e.id + '?context=edit')).body.cic_refused).toBeFalsy();
+  });
+
+  test('deleting for good names the Reviewers and Review Sessions, and afterwards nothing of the Review Event remains', async ({ page, request }) => {
+    const t = 'Deleted reviews ' + uniq();
+    const e = await event(request, reviews(t, { booking: '1' }));
+    const { key } = await rev(request, e.id);
+    const seed = await (await request.post(E2E + 'event-rev-seed', { data: { id: e.id, login: 'student' } })).json();
+    await request.post(E2E + 'rev-wait?event=' + key + '&login=student2');
+    await request.post(E2E + 'rev-answer?session=' + seed.sid + '&who=student&q=q1&label=Helpful&value=Yes');
+    expect(await carried(request, key + '&sessions=' + seed.sid)).toMatchObject({ events: 1, reviewers: 1, sessions: 1, waitlist: 1, answers: 1 });
+    expect(await cancelEvent(request, e.id)).toEqual({ mailed: 3 });
+    await login(page, 'admin');
+    expect((await rest(page, 'DELETE', '/wp/v2/ci_event/' + e.id)).status).toBe(200); // a Cancelled Event can be trashed
+    const says = `Deleting "${t}" permanently also deletes 1 Reviewer and 1 Review Session. This cannot be undone.`;
+    const forced = await rest(page, 'DELETE', '/wp/v2/ci_event/' + e.id + '?force=true');
+    expect([forced.status, forced.body.code]).toEqual([409, 'cic_event_guard']);
+    expect(forced.body.message).toContain(says);
+    // Empty Trash keeps it, as an Event with records
+    await page.goto('/wp-admin/edit.php?post_type=ci_event&post_status=trash');
+    const tr = page.locator('#the-list tr', { hasText: t });
+    await tr.hover();
+    expect(await tr.locator('a.submitdelete', { hasText: 'Delete Permanently' }).getAttribute('href')).toContain('delete=' + e.id);
+    await page.goto('/wp-admin/admin.php?page=cic-events&tab=events&delete=' + e.id);
+    await expect(page.getByText(says)).toBeVisible();
+    await page.getByRole('button', { name: 'Delete permanently' }).click();
+    await expect(page.locator('.notice').filter({ hasText: `Deleted “${t}” permanently, with 1 Reviewer and 1 Review Session.` })).toBeVisible();
+    expect((await rev(request, e.id)).row).toBeNull();
+    expect(await carried(request, key + '&sessions=' + seed.sid)).toMatchObject({ events: 0, reviewers: 0, sessions: 0, waitlist: 0, answers: 0 });
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+});

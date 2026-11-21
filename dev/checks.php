@@ -380,6 +380,9 @@ check( 'survey: both attendance answers stay required (No-show counts need them)
 /* Session Change (ADR 0003): one cause, one Review Event; the planner decides what is written and who is told, from facts and now. */
 foreach ( [ 'cic_rev_change_plan' ] as $fn ) lift( "$core/reviews/change.php", $fn );
 lift( "$core/events/booking.php", 'cic_event_rev_event_id' );
+foreach ( [ 'cic_event_rev_live_for', 'cic_event_rev_live' ] as $fn ) { // B7: the lifecycle's gates ask it (true for any row not an Event's)
+	try { lift( "$core/events/booking.php", $fn ); } catch ( Throwable $e ) { check( "$fn exists", false ); }
+}
 try { lift( "$core/reviews/events.php", 'cic_rev_next_id' ); } catch ( Throwable $e ) { check( 'cic_rev_next_id exists', false ); }
 foreach ( [ 'cic_rev_calendar_decide', 'cic_rev_takes_changes', 'cic_rev_is_bookable', 'cic_rev_is_listed', 'cic_rev_is_cancelled', 'cic_rev_timing', 'cic_rev_session_end', 'cic_rev_same_day' ] as $fn ) lift( "$core/reviews/lifecycle.php", $fn );
 lift( "$core/reviews/sessions.php", 'cic_rev_slot_label' );
@@ -1553,7 +1556,7 @@ $bx3 = $bx3[0] ?? '';
 check( 'details box: Cancel this Event… only per P6; a Cancelled Event says when and how many were emailed, with Restore or the P7 sentence', strpos( $bx3, 'Cancel this Event…' ) !== false && strpos( $bx3, 'cic_event_mailed_says(' ) !== false && strpos( $bx3, 'CIC_EVENT_NO_RESTORE' ) !== false && strpos( $bx3, 'Cancelled on ' ) !== false );
 preg_match( '/^function cic_event_cancel_screen\(.*?^}/ms', $adm3, $cs );
 $cs = $cs[0] ?? '';
-check( 'cancel screen: says how many, posts with its own nonce, and has a Keep it link', strpos( $cs, 'cic_event_cancel_says(' ) !== false && strpos( $cs, "'cic_event_cancel_' . \$id" ) !== false && strpos( $cs, 'Cancel this Event' ) !== false && strpos( $cs, 'Keep it' ) !== false && stripos( $cs, 'method="post"' ) !== false );
+check( 'cancel screen: says how many, posts with its own nonce, and has a Keep it link', strpos( $cs, 'cic_event_cancel_sentence(' ) !== false && strpos( $cs, "'cic_event_cancel_' . \$id" ) !== false && strpos( $cs, 'Cancel this Event' ) !== false && strpos( $cs, 'Keep it' ) !== false && stripos( $cs, 'method="post"' ) !== false );
 $e2e = (string) file_get_contents( "$ROOT/tests/e2e/mu-plugins/ci-e2e.php" );
 check( 'e2e helpers: event-cancel and event-restore, through the functions', strpos( $e2e, "'/event-cancel'" ) !== false && strpos( $e2e, "'/event-restore'" ) !== false && strpos( $e2e, 'cic_event_cancel( ' ) !== false && strpos( $e2e, 'cic_event_restore( ' ) !== false );
 
@@ -1568,8 +1571,9 @@ check( 'leave: Published staying Published is allowed', cic_event_leave_decision
 check( 'leave: a Draft may go to the Trash', cic_event_leave_decision( 'draft', 'trash', 'draft', 2 ) === '' );
 check( 'leave: nobody signed up lets it go to Draft', cic_event_leave_decision( 'publish', 'draft', 'published', 0 ) === '' );
 foreach ( [ 'past', 'cancelled' ] as $st ) check( "leave: a $st Event may go to Draft or the Trash", cic_event_leave_decision( 'publish', 'draft', $st, 4 ) === '' && cic_event_leave_decision( 'publish', 'trash', $st, 4 ) === '' );
-lift( $lc, 'cic_event_delete_count' );
-lift( $lc, 'cic_event_delete_says' );
+foreach ( [ 'cic_event_delete_counts', 'cic_event_delete_count', 'cic_event_delete_parts', 'cic_event_delete_says' ] as $fn ) {
+	try { lift( $lc, $fn ); } catch ( Throwable $e ) { check( "$fn exists", false ); }
+}
 $GLOBALS['wpdb'] = new class {
 	public $prefix = 'wp_'; public $asked = [];
 	function prepare( $q, ...$a ) { return [ $q, $a ]; }
@@ -1700,6 +1704,65 @@ check( 'after save: someone attached since the check turns a change of all day i
 foreach ( [ "$core/reviews/change.php", "$core/reviews/lifecycle.php", "$core/reviews/admin.php" ] as $f ) {
 	check( 'next id: ' . basename( dirname( $f ) ) . '/' . basename( $f ) . ' asks cic_rev_next_id after a move', ! preg_match( "/cic_rev_id\\( \\\$(row|facts)\\[/", (string) file_get_contents( $f ) ) && strpos( (string) file_get_contents( $f ), 'cic_rev_next_id(' ) !== false );
 }
+
+/* Events phase 3, task 3: cancel, the guards, delete (B6, B8), and a Review Event open only while its Event is (B7). */
+foreach ( [ 'cic_event_delete_parts', 'cic_event_cancel_sentence' ] as $fn ) {
+	try { lift( $lc, $fn ); } catch ( Throwable $e ) { check( "$fn exists", false ); }
+}
+if ( function_exists( 'cic_event_delete_parts' ) ) {
+	check( 'delete parts: sign-up records only', '2 sign-up records' === cic_event_delete_parts( 2, 0, 0 ) && '1 sign-up record' === cic_event_delete_parts( 1, 0, 0 ) );
+	check( 'delete parts: Reviewers and Review Sessions only', '3 Reviewers and 5 Review Sessions' === cic_event_delete_parts( 0, 3, 5 ) );
+	check( 'delete parts: one of each', '1 sign-up record, 1 Reviewer and 1 Review Session' === cic_event_delete_parts( 1, 1, 1 ) );
+	check( 'delete parts: only the non-zero parts are named', '2 sign-up records and 4 Review Sessions' === cic_event_delete_parts( 2, 0, 4 ) && '1 Reviewer' === cic_event_delete_parts( 0, 1, 0 ) && '' === cic_event_delete_parts( 0, 0, 0 ) );
+	check( 'delete screen: B8\'s sentence', 'Deleting "Clinic" permanently also deletes 3 Reviewers and 5 Review Sessions. This cannot be undone.' === cic_event_delete_says( 'Clinic', 0, 3, 5 ) && 'Deleting "Clinic" permanently also deletes 2 sign-up records. This cannot be undone.' === cic_event_delete_says( 'Clinic', 2 ) );
+}
+if ( function_exists( 'cic_event_cancel_sentence' ) ) {
+	check( 'cancel sentence: without booking, phase 2\'s', cic_event_cancel_says( 4 ) === cic_event_cancel_sentence( 4, false ) && cic_event_cancel_says( 1 ) === cic_event_cancel_sentence( 1, false ) && cic_event_cancel_says( 0 ) === cic_event_cancel_sentence( 0, false ) );
+	check( 'cancel sentence: with booking, B6\'s', 'Cancelling emails 5 people who are booked, reviewing or on the waitlist.' === cic_event_cancel_sentence( 5, true ) );
+	check( 'cancel sentence: with booking, one person', 'Cancelling emails 1 person who is booked, reviewing or on the waitlist.' === cic_event_cancel_sentence( 1, true ) );
+	check( 'cancel sentence: with booking and nobody, phase 2\'s "Nobody…"', 'Nobody is signed up, so nobody will be emailed. You can restore the Event afterwards.' === cic_event_cancel_sentence( 0, true ) );
+}
+if ( function_exists( 'cic_event_rev_live_for' ) ) {
+	check( 'live: a row that is not an Event\'s', true === cic_event_rev_live_for( 0, '', false ) );
+	check( 'live: a Published Event not Cancelled', true === cic_event_rev_live_for( 7, 'publish', false ) );
+	check( 'live: not a Draft, a trashed or a Cancelled Event', false === cic_event_rev_live_for( 7, 'draft', false ) && false === cic_event_rev_live_for( 7, 'trash', false ) && false === cic_event_rev_live_for( 7, 'publish', true ) && false === cic_event_rev_live_for( 7, 'future', false ) && false === cic_event_rev_live_for( 7, 'pending', false ) );
+}
+if ( function_exists( 'cic_event_rev_live' ) ) {
+	check( 'live: a row with no Event uid (the Expo\'s) is live without asking WordPress', true === cic_event_rev_live( [ 'uid' => 'expo-3' ] ) && true === cic_event_rev_live( [] ) );
+}
+$gb = '3 people are booked, reviewing or on the waitlist for this Event. Cancel it instead, so they are told.';
+check( 'guard: an Event with a Review Event names B4\'s people', $gb === cic_event_guard( 'published', 3, true ) && '1 person is booked, reviewing or on the waitlist for this Event. Cancel it instead, so they are told.' === cic_event_guard( 'published', 1, true ) && '' === cic_event_guard( 'published', 0, true ) && '' === cic_event_guard( 'cancelled', 3, true ) );
+check( 'leave: the booking sentence reaches the refusal', $gb === cic_event_leave_decision( 'publish', 'draft', 'published', 3, true ) && $two === cic_event_leave_decision( 'publish', 'draft', 'published', 2 ) );
+$lc5 = (string) file_get_contents( $lc );
+check( 'guard tail: both P5 sentences end with it (a cancel clears either refusal)', preg_match( "/^const CIC_EVENT_GUARD_TAIL = '([^']*)';/m", $lc5, $gt ) === 1 && str_ends_with( $gb, $gt[1] ) && str_ends_with( $two, $gt[1] ) );
+preg_match( '/^function cic_event_leave_refusal\(.*?^}/ms', $lc5, $lr );
+check( 'leave refusal: the sentence is chosen by whether the Event has a Review Event', strpos( $lr[0] ?? '', 'null !== cic_event_rev( $id )' ) !== false );
+preg_match( '/^function cic_event_cancel\(.*?^}/ms', $lc5, $cx5 );
+$cx5 = $cx5[0] ?? '';
+check( 'cancel (B6): the Review Event is cancelled first, and when it is busy nothing is', ( $q1 = strpos( $cx5, 'cic_rev_cancel_event(' ) ) !== false && $q1 < strpos( $cx5, "status = 'closed'" ) && $q1 < strpos( $cx5, "update_post_meta( \$id, 'cic_ev_cancelled'" ) && strpos( $cx5, 'CIC_EVENT_CANCEL_REV_BUSY' ) > $q1 );
+check( 'cancel (B6): the count stored is the sign-ups plus B4\'s people, and only sign-ups get phase 2\'s email', strpos( $cx5, "cic_event_rev_counts( (string) \$row['id'] )['people']" ) !== false && strpos( $cx5, 'count( $rows ) + $rev_people' ) !== false && 1 === substr_count( $cx5, 'cic_signup_mail_args(' ) );
+preg_match( '/^function cic_event_restore\(.*?^}/ms', $lc5, $rx5 );
+$rx5 = $rx5[0] ?? '';
+check( 'restore (B6): a Review Event cancelled with its Event is made active again, before the keys go', ( $q2 = strpos( $rx5, "'status'  => 'active'" ) ) !== false && strpos( $rx5, 'cic_rev_with_event(' ) !== false && $q2 < strpos( $rx5, "delete_post_meta( \$id, 'cic_ev_cancelled' )" ) );
+preg_match( "/'before_delete_post',.*?^\);/ms", $lc5, $bd );
+check( 'delete (B8): an Event deleted permanently takes its Review Event and everything of it', strpos( $bd[0] ?? '', "cic_event_rev_delete( (string) \$row['id'] )" ) !== false );
+preg_match( '/^function cic_event_rev_delete\(.*?^}/ms', $bks5 = (string) file_get_contents( $bk ), $rd );
+$rd = $rd[0] ?? '';
+check( 'delete (B8): answers, sessions, Reviewers, waitlist and the row go, under the Review Event\'s lock', strpos( $rd, 'cic_rev_with_event(' ) !== false && strpos( $rd, "'force' => true" ) !== false && strpos( $rd, "{\$t['answers']}" ) < strpos( $rd, "\$t['sessions']," ) && strpos( $rd, "\$t['reviewers']," ) !== false && strpos( $rd, "\$t['waitlist']," ) !== false && strpos( $rd, "\$t['events']," ) !== false );
+check( 'delete (B8): the count staff confirm includes the Review Event\'s Reviewers and Review Sessions', preg_match( '/^function cic_event_delete_counts\(.*?^}/ms', $lc5, $dc ) === 1 && strpos( $dc[0], 'cic_event_rev_counts(' ) !== false && strpos( $lc5, 'array_sum( cic_event_delete_counts( $id ) )' ) !== false );
+$adm5 = (string) file_get_contents( "$core/events/admin.php" );
+preg_match( '/^function cic_event_cancel_screen\(.*?^}/ms', $adm5, $cs5 );
+check( 'cancel screen (B6): the sentence follows whether the Event has a Review Event', strpos( $cs5[0] ?? '', 'cic_event_cancel_sentence( cic_event_people( $id ), null !== cic_event_rev( $id ) )' ) !== false );
+preg_match( '/^function cic_event_delete_screen\(.*?^}/ms', $adm5, $ds5 );
+check( 'delete screen (B8): names the Reviewers and Review Sessions', strpos( $ds5[0] ?? '', 'cic_event_delete_counts( $id )' ) !== false && strpos( $adm5, "cic_event_delete_parts( \$c['signups'], \$c['reviewers'], \$c['sessions'] )" ) !== false );
+$rlc = (string) file_get_contents( "$core/reviews/lifecycle.php" );
+check( 'B7: booking and listing ask whether the Review Event\'s Event is live', preg_match( '/^function cic_rev_is_bookable\(.*?^}/ms', $rlc, $ib ) === 1 && strpos( $ib[0], 'cic_event_rev_live( $row )' ) !== false && preg_match( '/^function cic_rev_is_listed\(.*?^}/ms', $rlc, $il ) === 1 && strpos( $il[0], 'cic_event_rev_live( $row )' ) !== false );
+$rev5 = (string) file_get_contents( "$core/reviews/events.php" );
+check( 'B7: the old page address serves a row only while its Event is live', preg_match( '/^function cic_rev_requested\(.*?^}/ms', $rev5, $rq ) === 1 && strpos( $rq[0], 'cic_event_rev_live( $row )' ) !== false );
+$rst5 = (string) file_get_contents( "$core/reviews/rest.php" );
+check( 'B7: the public page data refuses a row whose Event is not live', preg_match( "#'/reviews/\(\?P<slug>.*?cic_rev_is_cancelled\( \\\$row \) \|\| ! cic_event_rev_live\( \\\$row \)#s", $rst5 ) === 1 );
+check( 'B7: booking, and a Reviewer\'s or student\'s changes, refuse a Review Event whose Event is not live', substr_count( $rst5, 'cic_rev_rest_live(' ) >= 4 && preg_match( "#'/reviews/\(\?P<id>\[a-f0-9\]\{32\}\)/book'.*?cic_rev_rest_live\( \(string\) \\\$q\['id'\] \).*?cic_rev_book\(#s", $rst5 ) === 1 );
+check( 'B7: Reviewer sign-up refuses a row that is not listed', strpos( (string) file_get_contents( "$core/reviews/reviewers.php" ), "cic_rev_is_cancelled( \$row ) || ! cic_rev_is_listed( \$row )" ) !== false );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

@@ -155,8 +155,11 @@ function cic_event_after_save( int $id, array $old, string $old_title, string $o
 	return $sent;
 }
 
-/** How a P5 refusal (cic_event_guard()) ends. */
-const CIC_EVENT_GUARD_TAIL = ' signed up for this Event. Cancel it instead, so they are told.';
+/** How a P5 refusal (cic_event_guard()) ends, for sign-ups and for a Review Event's people alike. */
+const CIC_EVENT_GUARD_TAIL = ' for this Event. Cancel it instead, so they are told.';
+
+/** B6: what staff read when an Event's Review Event was busy, so the Event was not cancelled. */
+const CIC_EVENT_CANCEL_REV_BUSY = 'The Event was not cancelled: its Review Event is busy right now. Try again in a moment.';
 
 /** P7: what staff read when a Cancelled Event cannot be restored. */
 const CIC_EVENT_NO_RESTORE = 'People were emailed that this Event is cancelled, so it cannot be restored. Duplicate it to run it again.';
@@ -167,6 +170,17 @@ function cic_event_cancel_says( int $people ): string {
 		return 'Nobody is signed up, so nobody will be emailed. You can restore the Event afterwards.';
 	}
 	return 'Cancelling emails ' . ( 1 === $people ? '1 person who is' : $people . ' people who are' ) . ' signed up or on the waitlist. This cannot be undone once they are emailed.';
+}
+
+/**
+ * PURE. The cancel confirmation's sentence: phase 2's (cic_event_cancel_says()) for an Event without a Review Event; for
+ * one with ($booking), B6's, naming B4's people, who are booked, reviewing or on its waitlist. Nobody: phase 2's.
+ */
+function cic_event_cancel_sentence( int $people, bool $booking ): string {
+	if ( ! $booking || $people <= 0 ) {
+		return cic_event_cancel_says( $people );
+	}
+	return 'Cancelling emails ' . ( 1 === $people ? '1 person who is' : $people . ' people who are' ) . ' booked, reviewing or on the waitlist.';
 }
 
 /** PURE. "N people were emailed." after a cancel, and on a Cancelled Event's Details box. */
@@ -183,6 +197,11 @@ function cic_event_mailed_says( int $mailed ): string {
  * (a double submit, the confirmation sent again) changes nothing and emails nobody. The rows are closed under the sign-up
  * lock of the Event's start, the one a sign-up takes, so nobody signs up between the count and the close. Returns how many
  * were emailed (that same count), or a WP_Error when nothing was changed.
+ *
+ * B6: an Event with a Review Event cancels that first (cic_rev_cancel_event(), a Session Change that emails everyone it
+ * touches with the reviews code's own emails); when it is busy, nothing is cancelled. Its people (B4: Reviewers, booked
+ * Review Sessions still to come, the waitlist) are counted into cic_ev_cancel_mailed with the sign-ups, and are never sent
+ * the sign-ups' event_cancelled.
  *
  * @return int|WP_Error
  */
@@ -212,13 +231,18 @@ function cic_event_cancel( int $id ) {
 			return new WP_Error( 'cic_event', 'People were signing up for this Event at that moment, so it was not cancelled. Try again.' );
 		}
 		try {
+			$row        = cic_event_rev( $id );
+			$rev_people = $row ? cic_event_rev_counts( (string) $row['id'] )['people'] : 0; // counted before it is cancelled: who it emails
+			if ( $row && ! cic_rev_cancel_event( (string) $row['id'] ) ) {
+				return new WP_Error( 'cic_event', CIC_EVENT_CANCEL_REV_BUSY );
+			}
 			// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table, under the sign-up lock
 			$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE event_key = %s AND status IN ('confirmed','waitlist') ORDER BY id ASC", $key ) );
 			if ( $rows && false === $wpdb->query( $wpdb->prepare( "UPDATE $t SET status = 'closed', updated = %s WHERE event_key = %s AND status IN ('confirmed','waitlist')", current_time( 'mysql', true ), $key ) ) ) {
 				return new WP_Error( 'cic_event', 'The sign-ups could not be closed, so the Event was not cancelled. Try again.' );
 			}
 			// phpcs:enable
-			$mailed = count( $rows );
+			$mailed = count( $rows ) + $rev_people;
 			update_post_meta( $id, 'cic_ev_cancelled', time() );
 			update_post_meta( $id, 'cic_ev_cancel_mailed', $mailed );
 			if ( str_ends_with( (string) get_post_meta( $id, '_cic_ev_refused', true ), CIC_EVENT_GUARD_TAIL ) ) {
@@ -244,7 +268,8 @@ function cic_event_cancel( int $id ) {
 
 /**
  * P7: restore a Cancelled Event whose cancellation emailed nobody. The two keys are removed, not set to 0: the lists ask
- * whether cic_ev_cancelled exists. Returns true, or a WP_Error when nothing was changed.
+ * whether cic_ev_cancelled exists. B6: its Review Event, cancelled with it, is made active again first, under its own
+ * lock (busy: nothing changes). Returns true, or a WP_Error when nothing was changed.
  *
  * @return true|WP_Error
  */
@@ -265,6 +290,29 @@ function cic_event_restore( int $id ) {
 		if ( ! cic_event_can_restore( true, $f['cancel_mailed'] ) ) {
 			return new WP_Error( 'cic_event', CIC_EVENT_NO_RESTORE );
 		}
+		$row = cic_event_rev( $id );
+		if ( $row && cic_rev_is_cancelled( $row ) ) {
+			$back = cic_rev_with_event(
+				(string) $row['id'],
+				function () use ( $row ) {
+					global $wpdb;
+					return false !== $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
+						cic_rev_tables()['events'],
+						[
+							'status'  => 'active',
+							'updated' => current_time( 'mysql', true ),
+						],
+						[
+							'id'     => $row['id'],
+							'status' => 'cancelled',
+						]
+					);
+				}
+			);
+			if ( true !== $back ) {
+				return new WP_Error( 'cic_event', 'The Event was not restored: its Review Event is busy right now. Try again in a moment.' );
+			}
+		}
 		delete_post_meta( $id, 'cic_ev_cancelled' );
 		delete_post_meta( $id, 'cic_ev_cancel_mailed' );
 		cic_ev_site_bust();
@@ -283,13 +331,13 @@ function cic_event_restore( int $id ) {
 /**
  * PURE. P5: '' unless an Event that is Published ($old_status) would leave it ($new_status: draft, pending, private,
  * future or trash) while cic_event_guard() holds it (Published, not Past, not Cancelled, people signed up); then the
- * sentence that refuses it.
+ * sentence that refuses it ($booking: the Event has a Review Event, and its sentence names B4's people).
  */
-function cic_event_leave_decision( string $old_status, string $new_status, string $state, int $people ): string {
+function cic_event_leave_decision( string $old_status, string $new_status, string $state, int $people, bool $booking = false ): string {
 	if ( 'publish' !== $old_status || 'publish' === $new_status ) {
 		return '';
 	}
-	return cic_event_guard( $state, $people );
+	return cic_event_guard( $state, $people, $booking );
 }
 
 /**
@@ -302,7 +350,7 @@ function cic_event_leave_refusal( int $id, string $to = 'trash' ): string {
 		return '';
 	}
 	$f = cic_event_facts( $id );
-	return cic_event_leave_decision( 'publish', $to, cic_event_state( 'publish', $f['end'], time(), $f['cancelled'] > 0 ), cic_event_people( $id ) );
+	return cic_event_leave_decision( 'publish', $to, cic_event_state( 'publish', $f['end'], time(), $f['cancelled'] > 0 ), cic_event_people( $id ), null !== cic_event_rev( $id ) );
 }
 
 /** The P5 refusal this request made of a save of the Event ('' for none); with $why, records one. */
@@ -319,16 +367,49 @@ function cic_event_leave_record( int $id, string $why ): void {
 	update_post_meta( $id, '_cic_ev_refused', $why );
 }
 
-/** P9: how many sign-up records an Event has, in every status (the rows a permanent delete removes). */
-function cic_event_delete_count( int $id ): int {
+/**
+ * P9, B8: what a permanent delete of an Event takes that staff confirm: its sign-up records, in every status, and its
+ * Review Event's Reviewers and Review Sessions, past or not (its waitlist and survey answers go too, unnamed).
+ *
+ * @return array{signups: int, reviewers: int, sessions: int}
+ */
+function cic_event_delete_counts( int $id ): array {
 	global $wpdb;
-	$t = cic_acct_tables()['signups'];
-	return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t WHERE event_key = %s", cic_event_key( $id ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+	$t   = cic_acct_tables()['signups'];
+	$row = cic_event_rev( $id );
+	$rev = $row ? cic_event_rev_counts( (string) $row['id'] ) : [];
+	return [
+		'signups'   => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t WHERE event_key = %s", cic_event_key( $id ) ) ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+		'reviewers' => (int) ( $rev['reviewers'] ?? 0 ),
+		'sessions'  => (int) ( $rev['sessions'] ?? 0 ),
+	];
 }
 
-/** PURE. The permanent delete confirmation's sentence (P9). */
-function cic_event_delete_says( string $title, int $records ): string {
-	return 'Deleting "' . $title . '" permanently also deletes ' . ( 1 === $records ? '1 sign-up record' : max( 0, $records ) . ' sign-up records' ) . '. This cannot be undone.';
+/** P9, B8: how many records an Event has that a permanent delete must confirm (0: it is deleted as WordPress deletes it). */
+function cic_event_delete_count( int $id ): int {
+	return array_sum( cic_event_delete_counts( $id ) );
+}
+
+/** PURE. B8: what a permanent delete also takes, naming only the parts it has ('' for none). */
+function cic_event_delete_parts( int $signups, int $reviewers, int $sessions ): string {
+	$parts = [];
+	foreach ( [
+		[ $signups, 'sign-up record', 'sign-up records' ],
+		[ $reviewers, 'Reviewer', 'Reviewers' ],
+		[ $sessions, 'Review Session', 'Review Sessions' ],
+	] as [ $n, $one, $many ] ) {
+		if ( $n > 0 ) {
+			$parts[] = $n . ' ' . ( 1 === $n ? $one : $many );
+		}
+	}
+	$last = array_pop( $parts );
+	return $parts ? implode( ', ', $parts ) . ' and ' . $last : (string) $last;
+}
+
+/** PURE. The permanent delete confirmation's sentence (P9, B8). */
+function cic_event_delete_says( string $title, int $records, int $reviewers = 0, int $sessions = 0 ): string {
+	$parts = cic_event_delete_parts( $records, $reviewers, $sessions );
+	return 'Deleting "' . $title . '" permanently ' . ( '' !== $parts ? 'also deletes ' . $parts . '. This cannot be undone.' : 'cannot be undone.' );
 }
 
 /** PURE. What Empty Trash (or a bulk Delete Permanently) says about the Events it kept (P9). */
@@ -465,9 +546,9 @@ add_filter(
 			return $response; // WordPress refuses it, and says nothing about who is signed up
 		}
 		$why = cic_event_leave_refusal( $id, 'trash' );
-		$n   = '' === $why && rest_sanitize_boolean( $request['force'] ) && ! cic_event_delete_allowed( $id ) ? cic_event_delete_count( $id ) : 0;
-		if ( $n > 0 ) {
-			$why = cic_event_delete_says( (string) get_post_field( 'post_title', $id, 'raw' ), $n ) . ' Delete it from the Trash, where you are asked to confirm.';
+		$c   = '' === $why && rest_sanitize_boolean( $request['force'] ) && ! cic_event_delete_allowed( $id ) ? cic_event_delete_counts( $id ) : [];
+		if ( array_sum( $c ) > 0 ) {
+			$why = cic_event_delete_says( (string) get_post_field( 'post_title', $id, 'raw' ), $c['signups'], $c['reviewers'], $c['sessions'] ) . ' Delete it from the Trash, where you are asked to confirm.';
 		}
 		return '' !== $why ? new WP_Error( 'cic_event_guard', $why, [ 'status' => 409 ] ) : $response;
 	},
@@ -498,7 +579,7 @@ add_filter(
 	2
 );
 
-/* P9: an Event deleted permanently takes its sign-up records, in every status. */
+/* P9, B8: an Event deleted permanently takes its sign-up records, in every status, and its Review Event with everything of it. */
 add_action(
 	'before_delete_post',
 	function ( $id, $post = null ) {
@@ -508,6 +589,11 @@ add_action(
 		}
 		global $wpdb;
 		$wpdb->delete( cic_acct_tables()['signups'], [ 'event_key' => cic_event_key( (int) $post->ID ) ], [ '%s' ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$row = cic_event_rev( (int) $post->ID );
+		if ( $row ) {
+			$n = cic_event_rev_delete( (string) $row['id'] );
+			cic_log( 'rev_event', 0, 'Deleted the Review Event of Event #' . (int) $post->ID . ' with it: ' . $n['reviewers'] . ' Reviewers, ' . $n['sessions'] . ' Review Sessions, ' . $n['waitlist'] . ' waitlist entries, ' . $n['answers'] . ' survey answers' );
+		}
 		cic_ev_site_bust();
 	},
 	10,

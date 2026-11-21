@@ -506,8 +506,8 @@ function cic_events_admin_page() {
 
 /**
  * Cancel an Event (P6): the confirmation at ?cancel=<ID> on All events. It names the Event and when it is, and says how
- * many people cancelling emails (its live sign-ups, the count cic_event_cancel() stores). The form posts to
- * admin-post.php (cic_event_cancel), which redirects to All events with what happened.
+ * many people cancelling emails (its live sign-ups, or B4's people of its Review Event: the count cic_event_cancel()
+ * stores). The form posts to admin-post.php (cic_event_cancel), which redirects to All events with what happened.
  */
 function cic_event_cancel_screen() {
 	$id   = absint( $_GET['cancel'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read-only screen
@@ -529,7 +529,7 @@ function cic_event_cancel_screen() {
 		echo '<p><a href="' . esc_url( $back ) . '">← Back to all events</a></p></div>';
 		return;
 	}
-	echo '<p>' . esc_html( cic_event_cancel_says( cic_event_people( $id ) ) ) . '</p>';
+	echo '<p>' . esc_html( cic_event_cancel_sentence( cic_event_people( $id ), null !== cic_event_rev( $id ) ) ) . '</p>';
 	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="cic_event_cancel"><input type="hidden" name="id" value="' . (int) $id . '">';
 	wp_nonce_field( 'cic_event_cancel_' . $id );
 	echo '<p><button type="submit" class="button button-primary">Cancel this Event</button> <a class="button" href="' . esc_url( $back ) . '">Keep it</a></p></form></div>';
@@ -537,8 +537,9 @@ function cic_event_cancel_screen() {
 
 /**
  * Delete a trashed Event permanently (P9): the confirmation at ?delete=<ID> on All events, reached from the Trash list's
- * Delete Permanently when the Event has sign-up records. It says how many go with it. The form posts to admin-post.php
- * (cic_event_delete), which deletes it and its records and goes back to the Trash list.
+ * Delete Permanently when the Event has sign-up records, or a Review Event with Reviewers or Review Sessions (B8). It
+ * says how many go with it. The form posts to admin-post.php (cic_event_delete), which deletes it and its records and
+ * goes back to the Trash list.
  */
 function cic_event_delete_screen() {
 	$id    = absint( $_GET['delete'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read-only screen
@@ -555,7 +556,8 @@ function cic_event_delete_screen() {
 		echo '<div class="notice notice-error inline"><p>Only an Event in the Trash can be deleted permanently.</p></div><p><a href="' . esc_url( cic_admin_url( 'cic-events', 'events' ) ) . '">← Back to all events</a></p></div>';
 		return;
 	}
-	echo '<p>' . esc_html( cic_event_delete_says( $title, cic_event_delete_count( $id ) ) ) . '</p>';
+	$c = cic_event_delete_counts( $id );
+	echo '<p>' . esc_html( cic_event_delete_says( $title, $c['signups'], $c['reviewers'], $c['sessions'] ) ) . '</p>';
 	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="cic_event_delete"><input type="hidden" name="id" value="' . (int) $id . '">';
 	wp_nonce_field( 'cic_event_delete_' . $id );
 	echo '<p><button type="submit" class="button button-primary">Delete permanently</button> <a class="button" href="' . esc_url( $trash ) . '">Keep it</a></p></form></div>';
@@ -669,10 +671,11 @@ add_action(
 		} elseif ( 'trash' !== $post->post_status ) {
 			cic_event_flash( 'Only an Event in the Trash can be deleted permanently.', false );
 		} else {
-			$n = cic_event_delete_count( $id );
+			$c     = cic_event_delete_counts( $id );
+			$parts = cic_event_delete_parts( $c['signups'], $c['reviewers'], $c['sessions'] );
 			cic_event_delete_allowed( $id, true );
 			$gone = wp_delete_post( $id, true );
-			cic_event_flash( $gone ? 'Deleted “' . $post->post_title . '” permanently, with ' . ( 1 === $n ? '1 sign-up record' : $n . ' sign-up records' ) . '.' : 'The Event could not be deleted. Try again.', (bool) $gone );
+			cic_event_flash( $gone ? 'Deleted “' . $post->post_title . '” permanently' . ( '' !== $parts ? ', with ' . $parts : '' ) . '.' : 'The Event could not be deleted. Try again.', (bool) $gone );
 		}
 		wp_safe_redirect( admin_url( 'edit.php?post_type=ci_event&post_status=trash' ) );
 		exit;

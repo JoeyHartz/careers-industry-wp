@@ -717,7 +717,7 @@ add_action(
 				'permission_callback' => '__return_true', // open to people without an account; the callback guards it
 				'callback'            => function ( WP_REST_Request $q ) {
 					$row = cic_rev_event( (string) $q['id'] );
-					if ( ! $row || $row['id'] !== $q['id'] || cic_rev_is_cancelled( $row ) ) {
+					if ( ! $row || $row['id'] !== $q['id'] || cic_rev_is_cancelled( $row ) || ! cic_rev_is_listed( $row ) ) { // B7: not while its Event isn't live
 						return new WP_Error( 'cic_rev_none', 'No such review event.', [ 'status' => 404 ] );
 					}
 					$uid = is_user_logged_in() ? get_current_user_id() : 0;

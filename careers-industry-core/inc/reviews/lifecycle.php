@@ -55,14 +55,20 @@ function cic_rev_takes_changes( array $row ): bool {
 	return 'active' === $row['status'];
 }
 
-/** Whether students can book a Review Event now: it takes changes and booking is open. */
+/**
+ * Whether students can book a Review Event now: it takes changes, booking is open, and (an Event's) its Event is open to
+ * the public (B7, cic_event_rev_live()).
+ */
 function cic_rev_is_bookable( array $row, int $now ): bool {
-	return cic_rev_timing( $row, $now )['bookable'];
+	return cic_rev_timing( $row, $now )['bookable'] && cic_event_rev_live( $row );
 }
 
-/** Whether a Review Event shows in the lists: active, or waiting on a calendar move staff will see to. */
+/**
+ * Whether a Review Event shows in the lists: active, or waiting on a calendar move staff will see to, and (an Event's)
+ * only while its Event is open to the public (B7).
+ */
 function cic_rev_is_listed( array $row ): bool {
-	return in_array( $row['status'], [ 'active', 'moved' ], true );
+	return in_array( $row['status'], [ 'active', 'moved' ], true ) && cic_event_rev_live( $row );
 }
 
 /** Whether staff cancelled a Review Event (its page and public route are gone). */

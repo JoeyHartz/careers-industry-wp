@@ -270,6 +270,71 @@ function cic_event_rev_drop( int $event_id, array $old, array $new ): string {
 	return (string) $why;
 }
 
+/**
+ * PURE. B7: whether a Review Event is open to the public, from its Event (0: the row is not an Event's, the Expo's say)
+ * and that Event's post status and whether it is Cancelled. Only a Published Event that is not Cancelled is; a Past one
+ * still is (its surveys and people's own sessions stay).
+ */
+function cic_event_rev_live_for( int $event_id, string $post_status, bool $cancelled ): bool {
+	return $event_id <= 0 || ( 'publish' === $post_status && ! $cancelled );
+}
+
+/**
+ * B7: whether a Review Event (a row of cic_rev_events) is open to the public. A row that is not an Event's always is; an
+ * Event's only while that Event is Published, not Cancelled and not in the Trash (an Event deleted since: never). It is
+ * computed from the Event each time, so restoring an Event from the Trash, or a Cancelled one, opens its row again.
+ */
+function cic_event_rev_live( array $row ): bool {
+	$event_id = cic_event_rev_event_id( (string) ( $row['uid'] ?? '' ) );
+	if ( $event_id <= 0 ) {
+		return true;
+	}
+	$post = get_post( $event_id );
+	if ( ! $post || 'ci_event' !== $post->post_type ) {
+		return false;
+	}
+	return cic_event_rev_live_for( $event_id, (string) $post->post_status, (int) get_post_meta( $event_id, 'cic_ev_cancelled', true ) > 0 );
+}
+
+/**
+ * B8: delete a Review Event and everything of it: its Review Sessions' survey answers, its Review Sessions, its Reviewers,
+ * its waitlist and the row itself. A session's pdf is a flag (the student shares their account's portfolio file), so no
+ * upload belongs to the Review Event and none is deleted. There is no erase helper per Review Event in the reviews code
+ * (privacy.php erases per person, through Session Changes that email), so this deletes straight from the tables, as
+ * privacy.php does after its Session Changes. It runs under the Review Event's lock, waiting for it and then going ahead
+ * (a permanent delete is not tried again). Returns how many rows went from each table.
+ *
+ * @return array{answers: int, sessions: int, reviewers: int, waitlist: int, events: int}
+ */
+function cic_event_rev_delete( string $rev_id ): array {
+	$out = cic_rev_with_event(
+		$rev_id,
+		function () use ( $rev_id ) {
+			global $wpdb;
+			$t = cic_rev_tables();
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables
+			$n = [
+				'answers'   => (int) $wpdb->query( $wpdb->prepare( "DELETE FROM {$t['answers']} WHERE session_id IN ( SELECT id FROM {$t['sessions']} WHERE event_id = %s )", $rev_id ) ),
+				'sessions'  => (int) $wpdb->delete( $t['sessions'], [ 'event_id' => $rev_id ] ),
+				'reviewers' => (int) $wpdb->delete( $t['reviewers'], [ 'event_id' => $rev_id ] ),
+				'waitlist'  => (int) $wpdb->delete( $t['waitlist'], [ 'event_id' => $rev_id ] ),
+				'events'    => (int) $wpdb->delete( $t['events'], [ 'id' => $rev_id ] ),
+			];
+			// phpcs:enable
+			return $n;
+		},
+		[ 'force' => true ]
+	);
+	cic_ev_site_bust();
+	return is_array( $out ) ? $out : [
+		'answers'   => 0,
+		'sessions'  => 0,
+		'reviewers' => 0,
+		'waitlist'  => 0,
+		'events'    => 0,
+	];
+}
+
 /* B1: a scheduled Event with booking on gets its Review Event when it becomes Published (its facts were saved when it was scheduled). */
 add_action(
 	'transition_post_status',
