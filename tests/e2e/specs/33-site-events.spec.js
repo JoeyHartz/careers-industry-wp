@@ -266,6 +266,25 @@ test.describe('Addresses', () => {
     expect(await head(request, '/events/workshops/' + ev.slug + '/')).toEqual({ status: 301, to: moved.url });
   });
 
+  test('on a site whose home address is in a folder, an Event\'s page is served at its address', async ({ request }) => {
+    // the test site's home address seen as http://<host>/careers for these requests only (the helper's X-CI-Home-Folder)
+    const folder = { headers: { 'X-CI-Home-Folder': 'careers' } };
+    const title = 'In a folder ' + uniq();
+    const ev = await event(request, workshop(title));
+    const own = '/careers' + pathOf(ev.url);
+    const r = await request.get(own, { ...folder, maxRedirects: 0 });
+    expect(r.status(), 'not sent to itself').toBe(200);
+    expect(await r.text()).toContain(title);
+    // an Event reached under the wrong base still goes to its own address, in the folder
+    const wrong = await request.get('/careers/events/' + ev.slug + '/', { ...folder, maxRedirects: 0 });
+    expect(wrong.status()).toBe(301);
+    expect(pathOf(wrong.headers().location || 'http://x/')).toBe(own);
+    // and /?ci_event= goes to the dated address in the folder
+    const q = await request.get('/careers/?ci_event=' + ev.slug, { ...folder, maxRedirects: 0 });
+    expect(q.status()).toBe(301);
+    expect(pathOf(q.headers().location || 'http://x/')).toBe(own);
+  });
+
   test('a real page wins over an Event address', async ({ page }) => {
     const res = await page.goto('/events/workshops/');
     expect(res.status()).toBe(200);

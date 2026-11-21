@@ -234,6 +234,29 @@ add_filter(
 	11
 );
 
+/**
+ * PURE. Whether a request for a Published Event is sent (301) to its own address $to. $have is the path asked for as
+ * WordPress reads it ($wp->request), which is relative to the home address; $home_path is the home address's own path
+ * ('/' at a root, '/careers/' for a site in a folder), taken off $to's path so the two are compared like with like.
+ * $moved: the address asked for was an old one or under the wrong base. Asked for as /?ci_event=<slug> ($have empty),
+ * it goes to the dated address, unless that is itself a ?ci_event= one (plain permalinks, R4).
+ */
+function cic_event_needs_redirect( string $have, string $to, string $home_path, bool $moved ): bool {
+	if ( $moved ) {
+		return true;
+	}
+	$have = trim( $have, '/' );
+	$home = trim( $home_path, '/' );
+	$want = trim( (string) wp_parse_url( $to, PHP_URL_PATH ), '/' );
+	if ( '' !== $home && ( $want === $home || 0 === strpos( $want, $home . '/' ) ) ) {
+		$want = (string) substr( $want, strlen( $home ) + 1 );
+	}
+	if ( '' !== $have ) {
+		return $have !== $want;
+	}
+	return '' !== $want && false === strpos( $to, '?' );
+}
+
 /* An old address, or a Published Event reached under the wrong base, goes to its own address. */
 add_action(
 	'template_redirect',
@@ -247,9 +270,8 @@ add_action(
 			return;
 		}
 		$to   = cic_event_url( $post );
-		$have = isset( $wp->request ) ? trim( (string) $wp->request, '/' ) : '';
-		$want = trim( (string) wp_parse_url( $to, PHP_URL_PATH ), '/' );
-		if ( ! empty( $GLOBALS['cic_event_route']['redirect'] ) || ( '' !== $have && $have !== $want ) || ( '' === $have && $want !== '' && false === strpos( $to, '?' ) ) ) {
+		$have = isset( $wp->request ) ? (string) $wp->request : '';
+		if ( cic_event_needs_redirect( $have, $to, (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), ! empty( $GLOBALS['cic_event_route']['redirect'] ) ) ) {
 			wp_safe_redirect( $to, 301 );
 			exit;
 		}

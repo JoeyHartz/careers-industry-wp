@@ -1116,6 +1116,20 @@ check( 'route: an unknown slug is left alone', cic_event_route_vars( $q5, 'event
 $q6 = [ 'ci_event' => 'a-2027-02-09', 'preview' => 'true' ];
 check( 'route: a preview of an Event is left alone', cic_event_route_vars( $q6, '', $pg, $rv, $rs, $so )['qv'] === $q6 );
 
+/* Events: an Event's own address is not sent to itself, also when the home address is in a folder (final review 1). */
+lift( "$core/events/routes.php", 'cic_event_needs_redirect' );
+$own = 'https://x.test/events/workshops/a-2027-02-09/';
+$sub = 'https://x.test/careers/events/workshops/a-2027-02-09/';
+check( 'redirect: its own address at a root home stays', ! cic_event_needs_redirect( 'events/workshops/a-2027-02-09', $own, '', false ) );
+check( 'redirect: its own address in a folder stays', ! cic_event_needs_redirect( 'events/workshops/a-2027-02-09', $sub, '/careers/', false ) && ! cic_event_needs_redirect( 'events/workshops/a-2027-02-09', $sub, 'careers', false ) );
+check( 'redirect: the wrong base in a folder goes', cic_event_needs_redirect( 'events/a-2027-02-09', $sub, 'careers', false ) );
+check( 'redirect: an old address goes', cic_event_needs_redirect( 'events/workshops/a-2027-02-09', $own, '', true ) );
+check( 'redirect: ?ci_event= goes to the pretty address, root and folder', cic_event_needs_redirect( '', $own, '', false ) && cic_event_needs_redirect( '', $sub, 'careers', false ) );
+check( 'redirect: plain permalinks stay, root and folder', ! cic_event_needs_redirect( '', 'https://x.test/?ci_event=a-2027-02-09', '', false ) && ! cic_event_needs_redirect( '', 'https://x.test/careers/?ci_event=a-2027-02-09', 'careers', false ) );
+check( 'redirect: only a whole leading folder is taken off', cic_event_needs_redirect( 'events/a', 'https://x.test/careersx/events/a/', 'careers', false ) );
+$rt = (string) file_get_contents( "$core/events/routes.php" );
+check( 'redirect: template_redirect asks cic_event_needs_redirect with the home path', strpos( $rt, "cic_event_needs_redirect( \$have, \$to, (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), ! empty( \$GLOBALS['cic_event_route']['redirect'] ) )" ) !== false );
+
 /* Events: the lists read Events; the feed is gone (Task 4). */
 $now = $t( '2027-03-10 12:00' );
 lift( "$core/events/rules.php", 'cic_event_row' );
