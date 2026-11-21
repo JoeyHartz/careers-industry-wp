@@ -67,13 +67,12 @@ function ci_conv_feature_generators() {
 		$g[ $id ] = fn( $w, $num, $post, $b ) => ci_b_split( $k[0] !== '' ? $w( $k[0], 'html' ) : $num, $w( $k[1], 'html' ), [ $f( $b ) ] );
 	}
 
-	/* the season: its help and calendar link stay on the left, under the heading */
+	/* the season: its help stays on the left, under the heading */
 	$g['events.season'] = fn( $w, $num, $post, $b ) => ci_b_split_x(
 		$num,
 		$w( 'Fairs & events|The season › Heading', 'html' ),
 		[
 			ci_b_p( $w( 'Fairs & events|The season › Help', 'html' ), 'muted' ),
-			ci_b_p( '<a href="' . esc_url( function_exists( 'cic_ev_calendar_url' ) && cic_ev_calendar_url() ? cic_ev_calendar_url() : 'https://calendars.illinois.edu/' ) . '" target="_blank" rel="noreferrer noopener">' . $w( 'Fairs & events|The season › Calendar link', 'html' ) . '</a>' ),
 		],
 		[ $f( $b ) ]
 	);

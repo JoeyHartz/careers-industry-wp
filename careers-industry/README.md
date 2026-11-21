@@ -4,7 +4,7 @@ Industry Relations & Careers, School of Art & Design, University of Illinois Urb
 Block theme built from the Careers & Industry design system and the site prototype. Requires WordPress 6.6+ and PHP 8.0+.
 
 The theme is the design: templates, header and footer, every page's coded section, the scrolling portfolio and resume guides, Quick find and dark mode.
-All live data comes from the companion plugin, **Careers & Industry Core**: jobs, events, advising, inquiries and the content collections. Install both.
+All live data comes from the companion plugin, **Careers & Industry Core**: jobs, Events, advising, inquiries and the content collections. Install both. Each Event's own page is drawn by the theme (`inc/event-page.php`), with a default image per Event Type (`assets/img/events/`) when it has no photo.
 
 ## Install (fresh WordPress)
 
@@ -12,7 +12,7 @@ All live data comes from the companion plugin, **Careers & Industry Core**: jobs
    Activation does three things:
    - Creates the content collections and loads the Pathways roles and industries.
    - Adds the five current partners as Partner Organizations (Listed, In the Strip), plus a sample Student Portfolios draft.
-   - Loads the jobs feed, calendar 8214 and your published Outlook calendar once.
+   - Loads the jobs feed and your published Outlook calendar once. Events are made on the site (Careers & Industry › Events › All events), so there is nothing to load for them.
 2. **Appearance › Themes › Add New › Upload:** `careers-industry.zip`, then Activate.
    Activation creates all 19 pages and sets Home as the front page. It also sets permalinks to *Post name* and the time zone to Chicago.
 3. **Email.** Install **WP Mail SMTP**, or use the campus mail relay, so these are actually delivered:
@@ -43,9 +43,11 @@ Every page starts out made of *Careers & Industry section* blocks that draw it; 
 | Partner With Us | `/partners/` | sections |
 | Employers / Community / Alumni | `/employers/`, `/community/`, `/alumni/` | Partner Organizations, Public Alumni Profiles + events |
 | Start an Inquiry | `/contact/` | inquiry form |
-| Fairs & Events | `/events/` | Illinois calendar |
+| Fairs & Events | `/events/` | Events made on the site (every upcoming Published Event; a Series as one entry with its dates; the current Expo), then Subscribe to the Site calendar |
 | Sign In / Your Account / Create an Account | `/sign-in/`, `/account/`, `/join/` | Core plugin accounts (never cached) |
-| Workshops, Guest Speakers, Exhibitions, Portfolio Reviews, Field Trips, Illinois Design Expo | `/events/…/` | Illinois calendar, by event type |
+| Workshops, Guest Speakers, Exhibitions, Portfolio Reviews, Field Trips | `/events/…/` | the upcoming Published Events of that Event Type (Portfolio Reviews: the Expo's Review Event first) |
+| Illinois Design Expo | `/events/illinois-design-expo/` | the Expo (Events › Illinois Design Expo) |
+| An Event's own page | `/events/<type page>/<title>-<YYYY-MM-DD>/` | that Event, its Series' other dates and Add to calendar (see [docs/editing.md](../docs/editing.md#events)) |
 
 
 ## Editing and developing

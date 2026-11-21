@@ -30,18 +30,46 @@ _Avoid_: alumni card, alumni entry
 
 ## Events
 
-**Webtools calendar**:
-The university calendar (calendars.illinois.edu) that is the source of the site's events, except the Expo and its Review Event. Staff create and edit those events there, not on the site.
-_Avoid_: feed, ICS, calendar (on its own)
-
 **Event**:
-One dated occurrence from the Webtools calendar. Each date of a recurring series is a separate Event.
-_Avoid_: series, listing
+One occurrence, with a start and an end that may be on different days, that staff create and maintain on the site, which is the only place its details are kept. A repeat of it on another date is a separate Event, made by duplicating it (a Draft copy with no date, nobody signed up and the same times of day). Each Event has its own page. The Expo and its Review Event are not Events.
+_Avoid_: series (that is several linked Events), listing
+
+**Event Type**:
+Workshops, Guest Speakers, Exhibitions, Portfolio Reviews or Field Trips: the page an Event's own page sits under. An Event may have none, and then its page sits directly under Fairs & Events.
+_Avoid_: category, Webtools category, kind
+
+**Series**:
+Events that staff made by duplicating one another and that stay linked. On a list, its upcoming Published Events with the same Event Type and the same audience are one entry with several dates, led by the earliest; a date for a different Event Type or audience is its own entry. Each Event's page lists the Series' other upcoming dates. Staff can unlink one; an Event unlinked and duplicated later starts a new Series. Each Event in it still has its own page and its own sign-ups.
+_Avoid_: recurring event, repeat, group
+
+**Draft**:
+An Event only staff can see.
+_Avoid_: hidden, unpublished
+
+**Published**:
+An Event shown on the site and in the Site calendar.
+_Avoid_: live, visible
+
+**Cancelled**:
+A Published Event that staff have called off. Its page stays and says so, and the people signed up are told once staff confirm.
+_Avoid_: deleted, removed
+
+**Past**:
+A Published Event whose end has gone by. Its page stays public; it leaves the lists and takes no more sign-ups.
+_Avoid_: archived, expired
+
+**Site calendar**:
+The calendar of the site's Events that anyone can subscribe to from their own calendar app, at one address: every Published Event until 30 days after its end, a Cancelled one marked cancelled for 30 days, and the Expo, once public and until 30 days after it, with its Review Event. It never holds a Draft, a scheduled or trashed Event, or anyone's name. Each Event page also offers that one Event to add (Add to calendar).
+_Avoid_: feed, ICS, full calendar
+
+**Webtools calendar**:
+The university calendar (calendars.illinois.edu). The site neither reads from it nor sends to it; staff may enter an Event there by hand when they want campus reach.
+_Avoid_: feed, source, calendar (on its own)
 
 ## Illinois Design Expo
 
 **Expo**:
-One year's Illinois Design Expo: a one-day career and networking fair that staff create on the site, not in the Webtools calendar. The Expo page always shows the next one; past ones are kept for staff.
+One year's Illinois Design Expo: a one-day career and networking fair that staff create on the site as its own thing, not as an Event. The Expo page always shows the next one; past ones are kept for staff.
 _Avoid_: fair, spring fair, career fair, Expo event
 
 **Sponsorship Package**:
@@ -119,7 +147,7 @@ _Avoid_: re-invite, reminder, save the date
 ## Portfolio reviews
 
 **Review Event**:
-An Event that the site files under Portfolio Reviews, through its Webtools category or a staff override, or the one staff create for an Expo, which takes the Expo's date. Each one has its own page where reviewers offer times and students book them.
+The Reviewers, Slots and Review Sessions of one Portfolio Reviews Event that staff have turned booking on for, or of the Expo. An Event's comes into being when the Event is first Published with booking on, keeps one ID for life and follows the Event's title, place and time; the Expo's is created by staff on the Expo's screen and takes the Expo's date. Reviewers offer times and students book them on its page, which for an Event is the Event's own page.
 _Avoid_: review night, portfolio review (on its own)
 
 **Reviewer**:
@@ -169,7 +197,7 @@ _Avoid_: evaluation, feedback form
 A Review Session that one side missed, as reported in the other side's Session Survey.
 
 **Session Change**:
-Something that happens to one or more Review Sessions for one cause: a student books or cancels, a Reviewer cancels or withdraws, staff cancel a session or the whole Review Event, the Review Event moves, a person's data is erased. The cause decides who is emailed and whether staff are alerted, once per Session Change rather than once per session.
+Something that happens to one or more Review Sessions for one cause: a student books or cancels, a Reviewer cancels or withdraws, staff cancel a session or the whole Review Event, the Review Event moves or its place changes, a person's data is erased. The cause decides who is emailed and whether staff are alerted, once per Session Change rather than once per session.
 _Avoid_: update, notification, cancellation (for the whole idea)
 
 ## Distinctions

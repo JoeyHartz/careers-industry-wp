@@ -1,6 +1,8 @@
-/*! Careers & Industry: a Review Event's own page (under Portfolio Reviews). */
-/* Loaded with the Portfolio Reviews page (inc/setup.php, ci_section_files()). Drawn instead of that page's list sections
-   when the address is a Review Event's (CI.rev); its details are CI.revEvent. Everything from the calendar is shown as text. */
+/*! Careers & Industry: a Review Event's booking area, on the Expo's Review Event page and on an Event's own page. */
+/* Loaded with the Portfolio Reviews page, and on an Event's page with booking (inc/sections.php, ci_section_files()). On the
+   Portfolio Reviews page it draws the whole page instead of the list sections when the address is the Expo's Review
+   Event's (CI.rev). On an Event's page (inc/event-page.php) site.js asks for its core into [data-ev-booking]: the booking
+   area alone, since the Event's page shows the heading, facts and description. Either way its details are CI.revEvent. */
 (window.CI_SECS = window.CI_SECS || []).push(function (A) {
   'use strict';
   var SECTION = A.SECTION, T = A.T, esc = A.esc, split = A.split;
@@ -10,7 +12,10 @@
 
   /* Reviewers. The public details come with the page (CI.revEvent); the people come from the API for signed-in viewers only,
      so no one's name is ever in HTML that could be cached. Everything that came from a person is drawn as text. */
-  var RS = { data: null, form: false, done: null, loading: false, err: '', saved: '', bad: false, areas: [], pick: null, draft: { note: '', url: '', pdf: null }, bookErr: '', bookFields: {}, booking: false };
+  /* What this page holds for one Review Event: what came from the API, the form, the ticked times, the pick. It belongs to
+     that Review Event (id): drawing another one starts afresh, so nothing carries from one Event's page to another's. */
+  function fresh(id) { return { id: id, data: null, form: false, done: null, loading: false, failed: false, err: '', saved: '', bad: false, areas: [], pick: null, draft: { note: '', url: '', pdf: null }, bookErr: '', bookFields: {}, booking: false, ticks: null }; }
+  var RS = fresh('');
   /* A Reviewer without an account manages their sign-up with the link in their email (?r=<id>&t=<token>). The token stays in the
      address and in each call: it is never in the page's HTML. */
   var TOK = (function () { try { var q = new URLSearchParams(location.search), r = q.get('r'), t = q.get('t'); return r && t && /^\d+$/.test(r) ? { r: r, t: t } : null; } catch (e) { return null; } })();
@@ -40,6 +45,7 @@
     if (!m.grid) return '';
     var on = {}, n = (m.slots || []).length;
     (m.slots || []).forEach(function (t) { on[t] = true; });
+    Object.keys(RS.ticks || {}).forEach(function (t) { on[t] = RS.ticks[t]; }); // ticked or unticked since the last save: a redraw keeps them
     var h = '<div class="rev-avail"><h3>' + T('Review event|Availability heading', 'Your availability') + '</h3><p class="small">' + T('Review event|Availability hint', 'Tick the times you can meet students. Each time is one short session.') + '</p>' +
       '<p class="rev-count"><b>' + n + ' ' + (n === 1 ? T('Review event|Offered, one', 'time offered') : T('Review event|Offered, many', 'times offered')) + '</b></p>';
     if (!m.grid.length) return h + '<p class="muted">' + T('Review event|No slots', 'This event has no times to choose yet.') + '</p></div>';
@@ -206,11 +212,55 @@
     if (!f) return;
     RS.draft = { note: f.elements.note ? f.elements.note.value : '', url: f.elements.url ? f.elements.url.value : '', pdf: f.elements.pdf ? f.elements.pdf.checked : RS.draft.pdf }; // the box only exists when there's a PDF
   }
+  /* What a visitor has typed or chosen in the booking area's open forms (the booking form, the volunteer form), read just
+     before the area is drawn again and put back into the same forms once it is: each field's text, each box or choice
+     ticked, each area chip pressed, and the field they were typing in with its caret. A redraw (an answer that lands late,
+     a filter, a refresh of the times) then never loses a word, and never takes the keyboard away mid-word. A form that is
+     no longer drawn (sent, or closed with Cancel) has nothing put back, so a form opened afresh starts empty. */
+  function fieldKey(f, el) {
+    if (el.tagName === 'BUTTON') return el.hasAttribute('aria-pressed') && el.getAttribute('data-v') != null ? f.id + '|chip|' + el.getAttribute('data-action') + '|' + el.getAttribute('data-v') : '';
+    var n = el.name || el.id;
+    if (!n || el.type === 'hidden' || el.type === 'submit' || el.type === 'button') return '';
+    return f.id + '|' + n + (el.type === 'radio' || el.type === 'checkbox' ? '|' + el.value : '');
+  }
+  function formState(box) {
+    var s = { fields: {}, focus: null };
+    Array.prototype.forEach.call(box.querySelectorAll('form[id]'), function (f) {
+      Array.prototype.forEach.call(f.elements, function (el) {
+        var k = fieldKey(f, el);
+        if (!k) return;
+        s.fields[k] = el.tagName === 'BUTTON' ? { pressed: el.getAttribute('aria-pressed') } : el.type === 'radio' || el.type === 'checkbox' ? { checked: el.checked } : { value: el.value };
+        if (el === document.activeElement) {
+          s.focus = { key: k, from: null, to: null };
+          try { s.focus.from = el.selectionStart; s.focus.to = el.selectionEnd; } catch (e) {} // a field without a caret
+        }
+      });
+    });
+    return s;
+  }
+  function putFormState(box, s) {
+    var focus = null;
+    Array.prototype.forEach.call(box.querySelectorAll('form[id]'), function (f) {
+      Array.prototype.forEach.call(f.elements, function (el) {
+        var k = fieldKey(f, el), v = k && s.fields[k];
+        if (!v) return;
+        if ('pressed' in v) el.setAttribute('aria-pressed', v.pressed);
+        else if ('checked' in v) el.checked = v.checked;
+        else el.value = v.value;
+        if (s.focus && s.focus.key === k) focus = el;
+      });
+    });
+    if (!focus) return;
+    try { focus.focus({ preventScroll: true }); } catch (e) { focus.focus(); }
+    try { if (s.focus.from != null) focus.setSelectionRange(s.focus.from, s.focus.to); } catch (e) {}
+  }
   function draw() {
     var box = document.getElementById('rev-box');
     if (!box) return;
     keepDraft();
+    var kept = formState(box);
     box.innerHTML = peopleHtml();
+    putFormState(box, kept);
     box.setAttribute('aria-busy', RS.loading ? 'true' : 'false');
     A.tsMount(box);
   }
@@ -218,14 +268,15 @@
     var r = A.CI.revEvent;
     if (!r || RS.loading || A.CI.editor) return;
     if (!A.ME && !TOK) return;
-    RS.loading = true;
+    var st = RS; // an answer for another Review Event's page is dropped (scope())
+    st.loading = true;
     var jobs = [];
-    if (A.ME) jobs.push(rest('reviews/' + encodeURIComponent(r.slug) + (RS.areas.length ? '?' + RS.areas.map(function (a) { return 'areas[]=' + encodeURIComponent(a); }).join('&') : '')).then(function (d) { RS.data = d; RS.failed = false; }).catch(function () { RS.failed = true; }));
+    if (A.ME) jobs.push(rest('reviews/' + encodeURIComponent(r.slug) + (st.areas.length ? '?' + st.areas.map(function (a) { return 'areas[]=' + encodeURIComponent(a); }).join('&') : '')).then(function (d) { st.data = d; st.failed = false; }).catch(function () { st.failed = true; }));
     if (TOK) jobs.push(rest('reviews/reviewer/' + TOK.r + '?t=' + encodeURIComponent(TOK.t)).then(function (d) {
       if (!d.mine || d.mine.event !== r.id) throw new Error('wrong event'); // a link for another date
-      RS.data = RS.data || {}; RS.data.mine = d.mine;
-    }).catch(function () { RS.bad = true; }));
-    Promise.all(jobs).then(function () { RS.loading = false; draw(); });
+      st.data = st.data || {}; st.data.mine = d.mine;
+    }).catch(function () { st.bad = true; }));
+    Promise.all(jobs).then(function () { st.loading = false; if (st === RS) draw(); });
   }
   /* Save the ticked times (and, with copy, offer the same times on the series' other dates). */
   function saveTimes(copy, btn) {
@@ -235,7 +286,7 @@
     var body = { slots: slots }; if (TOK) body.token = TOK.t;
     var err = box.querySelector('.rev-err'); if (err) err.textContent = '';
     btn.disabled = true;
-    var done = function (d, added) { RS.data.mine = d.mine; RS.saved = copy ? (added ? T('Review event|Saved and copied', 'Saved. You’re also signed up for') + ' ' + added + ' ' + (added === 1 ? T('Review event|Other date', 'other date.') : T('Review event|Other dates', 'other dates.')) : T('Review event|Saved, nothing to copy', 'Saved. There are no other dates to copy to.')) : T('Review event|Saved', 'Saved.'); draw(); };
+    var done = function (d, added) { RS.data.mine = d.mine; RS.ticks = null; RS.saved = copy ? (added ? T('Review event|Saved and copied', 'Saved. You’re also signed up for') + ' ' + added + ' ' + (added === 1 ? T('Review event|Other date', 'other date.') : T('Review event|Other dates', 'other dates.')) : T('Review event|Saved, nothing to copy', 'Saved. There are no other dates to copy to.')) : T('Review event|Saved', 'Saved.'); draw(); };
     rest(base, { method: 'PATCH', body: body }).then(function (d) {
       if (!copy) return done(d, 0);
       return rest(base + '/copy', { method: 'POST', body: TOK ? { token: TOK.t } : {} }).then(function (c) { done(c, c.added); });
@@ -271,7 +322,7 @@
     else if (a === 'rev-withdraw') {
       if (!window.confirm(T('Review event|Withdraw confirm', 'Withdraw from this event? Every student booked with you will be told, and the times you offered will close.'))) return;
       b.disabled = true;
-      rest(mineBase(), { method: 'DELETE', body: TOK ? { token: TOK.t } : {} }).then(function (d) { RS.data.mine = d.mine; RS.loading = false; draw(); load(); })
+      rest(mineBase(), { method: 'DELETE', body: TOK ? { token: TOK.t } : {} }).then(function (d) { RS.data.mine = d.mine; RS.ticks = null; RS.loading = false; draw(); load(); })
         .catch(function (e2) { b.disabled = false; var m = document.querySelector('#rev-box .rev-werr'); if (m) m.textContent = e2.message || 'Please try again.'; });
     }
     else if (a === 'rev-wait' || a === 'rev-wait-leave') {
@@ -285,6 +336,13 @@
       rest('reviews/session/' + b.getAttribute('data-sid'), { method: 'DELETE', body: body }).then(function () { RS.loading = false; RS.saved = ''; if (TOK) RS.data = null; load(); })
         .catch(function (e2) { b.disabled = false; var m = document.querySelector('#rev-box .rev-rerr'); if (m) m.textContent = e2.message || 'Please try again.'; });
     }
+  });
+  /* A time ticked or unticked is kept until it is saved, so a redraw (the event fetched again after a sign-up, say) never loses it. */
+  document.addEventListener('change', function (e) {
+    var i = e.target;
+    if (!i || i.type !== 'checkbox' || !i.closest || !i.closest('#rev-box .rev-slots')) return;
+    RS.ticks = RS.ticks || {};
+    RS.ticks[i.value] = i.checked;
   });
   document.addEventListener('submit', function (e) {
     var f = e.target;
@@ -334,7 +392,12 @@
   /* The Session Survey: the link in a survey email opens this Review Event's page with ?survey=<session>&w=<student|reviewer>&t=<signature>.
      The questions and answers go through the survey route only; nothing about the session is in the page's HTML. */
   var SV = (function () { try { var q = new URLSearchParams(location.search), s = q.get('survey'), w = q.get('w'), t = q.get('t'); return s && t && /^\d+$/.test(s) && (w === 'student' || w === 'reviewer') ? { sid: s, w: w, t: t } : null; } catch (e) { return null; } })();
-  var SS = { data: null, bad: false, done: false, errs: {}, msg: '', busy: false };
+  function freshSurvey() { return { data: null, bad: false, done: false, errs: {}, msg: '', busy: false }; }
+  var SS = freshSurvey();
+  /* Start afresh when the Review Event drawn is another one than last time. */
+  function scope(id) {
+    if (RS.id !== id) { RS = fresh(id); SS = freshSurvey(); }
+  }
   function svPath() { return 'reviews/survey/' + SV.sid + '?w=' + SV.w + '&t=' + encodeURIComponent(SV.t); }
   function svQuestion(q) {
     var id = 'sv-' + esc(q.id), req = q.required ? ' <span class="muted small">' + T('Survey|Required', '(required)') + '</span>' : '', err = SS.errs[q.id] ? '<span class="err" aria-live="polite">' + esc(SS.errs[q.id]) + '</span>' : '';
@@ -358,7 +421,8 @@
   }
   function svDraw() { var b = document.getElementById('rev-survey'); if (b) { b.innerHTML = svHtml(); b.setAttribute('aria-busy', SS.data || SS.bad ? 'false' : 'true'); } }
   function svLoad() {
-    rest(svPath()).then(function (d) { SS.data = d; svDraw(); }).catch(function () { SS.bad = true; svDraw(); });
+    var st = SS;
+    rest(svPath()).then(function (d) { st.data = d; if (st === SS) svDraw(); }).catch(function () { st.bad = true; if (st === SS) svDraw(); });
   }
   document.addEventListener('submit', function (e) {
     var f = e.target;
@@ -384,26 +448,15 @@
       });
   });
 
-  SECTION('reviews.event', 'Review Event', function () {
-    var r = A.CI.revEvent;
-    if (!r) return '';
-    var w = r.windows || {};
-    var fmt = r.format === 'virtual' ? T('Review event|Format, virtual', 'On Zoom') : r.format === 'hybrid' ? T('Review event|Format, hybrid', 'In person and on Zoom') : T('Review event|Format, in person', 'In person');
-    var d = new Date(r.date + 'T12:00:00');
-    var when = d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + ' · ' + esc(r.time);
-    var open;
-    if (Date.now() / 1000 < (w.book_open || 0)) open = T('Review event|Booking opens', 'Booking opens') + ' ' + esc(day(w.book_open));
-    else open = r.open + ' ' + (r.open === 1 ? T('Review event|Time open', 'time open') : T('Review event|Times open', 'times open'));
-    var head = '<section class="wrap phead"><div class="crumbs"><a href="#home">' + T('Review event|Crumb, home', 'Home') + '</a><span aria-hidden="true">/</span><a href="#reviews">' + T('Review event|Crumb, reviews', 'Portfolio reviews') + '</a><span aria-hidden="true">/</span><span>' + esc(r.title) + '</span></div>' +
-      '<p class="eyebrow">' + T('Review event|Eyebrow', 'Portfolio review') + '</p><h1><span class="ovf"><span>' + esc(r.title) + '</span></span></h1>' +
-      '<p class="lede">' + esc(when) + '</p>' +
-      '<p class="small"><b class="rev-format">' + fmt + '</b>' + (r.loc ? ' · ' + esc(r.loc) : '') + '</p>' +
-      '<p class="small"><b class="rev-open">' + open + '</b></p></section>';
-    if (SV) { // a survey link: the page is the survey, nothing else
+  /* The booking area: the survey when its link is followed, otherwise the way to book or volunteer for who is looking and
+     how it works. On the Expo's Review Event page each part is a section with its heading; on an Event's page (onEvent)
+     each part is a heading and its body inside the Event's text. */
+  function bookingParts(onEvent) {
+    var part = function (eyebrow, heading, body) { return onEvent ? '<div class="ev-book-part"><h2>' + heading + '</h2>' + body + '</div>' : split(eyebrow, heading, body); };
+    if (SV) { // a survey link: the booking area is the survey, nothing else
       setTimeout(svLoad, 0);
-      return head + split(T('Survey|Eyebrow', 'Session Survey'), T('Survey|Heading', 'How did it <i>go?</i>'), '<div id="rev-survey" aria-live="polite" aria-busy="true">' + svHtml() + '</div>');
+      return { action: part(T('Survey|Eyebrow', 'Session Survey'), T('Survey|Heading', 'How did it <i>go?</i>'), '<div id="rev-survey" aria-live="polite" aria-busy="true">' + svHtml() + '</div>'), steps: '' };
     }
-    var desc = (r.desc || '').split(/\n+/).filter(function (p) { return p.trim(); }).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
     var role = roleOf();
     var steps = role === 'student' ? [
       T('Review event|How it works › Student 1', 'Sign in with your Illinois NetID.'),
@@ -426,13 +479,49 @@
     ];
     setTimeout(function () { draw(); load(); }, 0); // after the page is drawn: the people come from the API
     var box = '<div id="sec-book"></div><div id="rev-box" aria-live="polite">' + peopleHtml() + '</div>';
-    var action = role === 'student' ? split(T('Review event|Student eyebrow', 'Book a review'), T('Review event|Student heading', 'Book your <i>review</i>'), '<p class="muted">' + T('Review event|Student intro', 'Pick what you want feedback on, then a reviewer and a time.') + '</p>' + box)
-      : role === 'pending' ? split(T('Review event|Pending eyebrow', 'Your account'), T('Review event|Pending heading', 'Waiting for <i>approval</i>'), box)
-      : role === 'inactive' ? split(T('Review event|Pending eyebrow', 'Your account'), T('Review event|Inactive heading', 'Not <i>active</i>'), box)
-      : role === 'visitor' ? split(T('Review event|Visitor eyebrow', 'Take part'), T('Review event|Visitor heading', 'Book or <i>volunteer</i>'), box)
-      : split(T('Review event|Reviewers eyebrow', 'Reviewers'), T('Review event|Reviewers heading, big', 'Review <i>portfolios</i>'), '<p class="muted">' + T('Review event|Reviewers intro', 'Designers, partners and alumni give students feedback on their portfolios.') + '</p>' + box);
-    return head + action +
-      (desc ? split(T('Review event|About eyebrow', 'About'), T('Review event|About heading', 'About this <i>review</i>'), '<div class="lead-p">' + desc + '</div>') : '') +
-      split(T('Review event|How it works eyebrow', 'How it works'), T('Review event|How it works heading', 'How it <i>works</i>'), '<ol class="is-style-steps ci-steps-live"><li class="ci-steps-line" aria-hidden="true"><span></span></li>' + steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>');
-  }, { extra: true });
+    var action = role === 'student' ? part(T('Review event|Student eyebrow', 'Book a review'), T('Review event|Student heading', 'Book your <i>review</i>'), '<p class="muted">' + T('Review event|Student intro', 'Pick what you want feedback on, then a reviewer and a time.') + '</p>' + box)
+      : role === 'pending' ? part(T('Review event|Pending eyebrow', 'Your account'), T('Review event|Pending heading', 'Waiting for <i>approval</i>'), box)
+      : role === 'inactive' ? part(T('Review event|Pending eyebrow', 'Your account'), T('Review event|Inactive heading', 'Not <i>active</i>'), box)
+      : role === 'visitor' ? part(T('Review event|Visitor eyebrow', 'Take part'), T('Review event|Visitor heading', 'Book or <i>volunteer</i>'), box)
+      : part(T('Review event|Reviewers eyebrow', 'Reviewers'), T('Review event|Reviewers heading, big', 'Review <i>portfolios</i>'), '<p class="muted">' + T('Review event|Reviewers intro', 'Designers, partners and alumni give students feedback on their portfolios.') + '</p>' + box);
+    return { action: action, steps: part(T('Review event|How it works eyebrow', 'How it works'), T('Review event|How it works heading', 'How it <i>works</i>'), '<ol class="is-style-steps ci-steps-live"><li class="ci-steps-line" aria-hidden="true"><span></span></li>' + steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>') };
+  }
+  /* A personal link (a Reviewer's ?r=&t=, a survey link) that arrives at an Event's page whose Review Event is not open
+     (Cancelled, or no longer the Event's): say so rather than show nothing. */
+  function goneHtml() {
+    return '<div class="rev-mine rev-gone" role="status"><p><b>' + T('Review event|Not available', 'This portfolio review isn’t available.') + '</b></p><p class="small">' + T('Review event|Not available, detail', 'It may have been cancelled. Write to Industry Relations if that’s a surprise.') + '</p></div>';
+  }
+
+  SECTION('reviews.event', 'Review Event', function () {
+    var r = A.CI.revEvent;
+    if (!r) return '';
+    scope(r.id);
+    var w = r.windows || {};
+    var fmt = r.format === 'virtual' ? T('Review event|Format, virtual', 'On Zoom') : r.format === 'hybrid' ? T('Review event|Format, hybrid', 'In person and on Zoom') : T('Review event|Format, in person', 'In person');
+    var d = new Date(r.date + 'T12:00:00');
+    var when = d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + ' · ' + esc(r.time);
+    var open;
+    if (Date.now() / 1000 < (w.book_open || 0)) open = T('Review event|Booking opens', 'Booking opens') + ' ' + esc(day(w.book_open));
+    else open = r.open + ' ' + (r.open === 1 ? T('Review event|Time open', 'time open') : T('Review event|Times open', 'times open'));
+    var head = '<section class="wrap phead"><div class="crumbs"><a href="#home">' + T('Review event|Crumb, home', 'Home') + '</a><span aria-hidden="true">/</span><a href="#reviews">' + T('Review event|Crumb, reviews', 'Portfolio reviews') + '</a><span aria-hidden="true">/</span><span>' + esc(r.title) + '</span></div>' +
+      '<p class="eyebrow">' + T('Review event|Eyebrow', 'Portfolio review') + '</p><h1><span class="ovf"><span>' + esc(r.title) + '</span></span></h1>' +
+      '<p class="lede">' + esc(when) + '</p>' +
+      '<p class="small"><b class="rev-format">' + fmt + '</b>' + (r.loc ? ' · ' + esc(r.loc) : '') + '</p>' +
+      '<p class="small"><b class="rev-open">' + open + '</b></p></section>';
+    var p = bookingParts(false);
+    if (SV) return head + p.action;
+    var desc = (r.desc || '').split(/\n+/).filter(function (x) { return x.trim(); }).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('');
+    return head + p.action +
+      (desc ? split(T('Review event|About eyebrow', 'About'), T('Review event|About heading', 'About this <i>review</i>'), '<div class="lead-p">' + desc + '</div>') : '') + p.steps;
+  }, {
+    extra: true,
+    /* An Event's page: the booking area of the Review Event its mount names (b.rev), when that is the one this page has. */
+    core: function (b) {
+      var r = A.CI.revEvent;
+      if (!b.rev || !r || r.id !== b.rev) return TOK || SV ? goneHtml() : '';
+      scope(r.id);
+      var p = bookingParts(true);
+      return '<div class="rev-on-event">' + p.action + p.steps + '</div>';
+    }
+  });
 });

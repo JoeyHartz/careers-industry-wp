@@ -5,7 +5,7 @@ Industry Relations & Careers, School of Art & Design, University of Illinois Urb
 | Folder | What it is |
 |---|---|
 | `careers-industry/` | Block theme: design, page sections, header and footer. See its README. |
-| `careers-industry-core/` | Plugin: Partner Organizations, collections, jobs feed, events calendar, advising scheduler, inquiries, NetID accounts. See its README. |
+| `careers-industry-core/` | Plugin: Partner Organizations, collections, jobs feed, Events (made and kept on the site, with a Site calendar to subscribe to), advising scheduler, inquiries, NetID accounts. See its README. |
 | `dev/` | `checks.php`: pass/fail checks run by CI, with a small WordPress stand-in (`wp_shim.php`). Not shipped. |
 | `docs/` | How to edit the site (`editing.md`) and how to work on the code (`developing.md`). |
 | `tests/e2e/` | End-to-end tests in a real WordPress (Docker + Playwright). Required before every release. See its README. |

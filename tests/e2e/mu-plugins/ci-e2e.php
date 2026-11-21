@@ -3,7 +3,7 @@
  * Plugin Name: Careers & Industry end-to-end test helpers
  * Description: Loaded only in the wp-env test site (tests/e2e). Never shipped: it lives outside the theme and plugin.
  *
- * - Answers the site's outside requests from fixtures (Illinois calendar, job feed, Outlook), so tests never touch the
+ * - Answers the site's outside requests from fixtures (job feed, Outlook), so tests never touch the
  *   internet and always see the same data. Any other outside host is refused.
  * - Captures email instead of sending it.
  * - Adds /ci-e2e/v1 REST routes the tests use: read and clear captured mail, run a background task now.
@@ -18,6 +18,14 @@ const CI_E2E_FIX = WP_CONTENT_DIR . '/ci-e2e-fixtures/';
 // A published page needs a Search snippet (1.46.0). The specs make pages without one all the time, so on this site the
 // check runs only for requests that send the header X-CI-Snippet-Check (spec 09 tests it).
 add_filter( 'ci_snippet_required', fn( $on ) => $on && ! empty( $_SERVER['HTTP_X_CI_SNIPPET_CHECK'] ) );
+
+// A site whose home address is in a folder (https://example.edu/careers/): a request that sends the header
+// X-CI-Home-Folder: <name> sees the home address as http://<host>/<name>, so WordPress reads its path relative to that
+// folder. The web server already hands every unknown path to index.php, so /<name>/events/… reaches WordPress. Only that
+// request changes; the site's own option is never written. Spec 33 uses it.
+if ( ! empty( $_SERVER['HTTP_X_CI_HOME_FOLDER'] ) && preg_match( '/^[a-z0-9-]{1,40}$/', (string) $_SERVER['HTTP_X_CI_HOME_FOLDER'] ) ) {
+	add_filter( 'option_home', fn( $home ) => untrailingslashit( (string) $home ) . '/' . $_SERVER['HTTP_X_CI_HOME_FOLDER'] );
+}
 
 /**
  * A forced failure for the Expo Survey's all-or-nothing save: while the option ci_e2e_answers_fail is n > 0, the n-th
@@ -95,28 +103,54 @@ function ci_e2e_ics_time( $days, $hour, $min = 0 ) {
 	return $d->format( 'Ymd\THis\Z' );
 }
 
-/** The Illinois calendar: a few events dated from today, so they're always upcoming. */
-function ci_e2e_events_ics() {
-	$ev = [
-		[ 'Portfolio Review Night', 3, 17, 'Art and Design Building, Room 120', 'Bring your portfolio for feedback from alumni and partners.', 'e2e-review', 'Meeting' ],
-		[ 'Virtual Portfolio Reviews', 6, 18, 'https://illinois.zoom.us/j/1', 'Online reviews.', 'e2e-vreview', 'Meeting', 'FREQ=WEEKLY;COUNT=2' ],
-		[ 'Resume Workshop', 5, 12, 'Art and Design Building, Room 222', 'Build a design resume section by section.', 'e2e-resume' ],
-		[ 'Industry Speaker: Product Design at Scale', 9, 16, 'Krannert Art Museum', 'A talk from an alum about shipping products.', 'e2e-speaker' ],
-		[ 'Career Fair', 20, 10, 'Illini Union Ballroom', 'Meet employers hiring designers.', 'e2e-fair' ],
-		// a hostile title from the calendar: the security tests check it shows as text and never runs
-		[ 'Open studio </script><script>window.__ciXss=1</script><img src=x id=ci-xss onerror=window.__ciXss=2>', 12, 15, 'Room <b id=ci-xss-b>101</b>', 'Drop in.', 'e2e-xss' ],
+/**
+ * The Review Events the specs book against, made directly (Events no longer come from a calendar feed): Portfolio Review
+ * Night in 3 days (in person) and Virtual Portfolio Reviews in 6 and 13 days. A row already there is left as it is.
+ */
+function ci_e2e_seed_rev_events() {
+	global $wpdb;
+	$tz    = cic_ev_tz();
+	$t     = cic_rev_tables()['events'];
+	$stamp = current_time( 'mysql', true );
+	$at    = function ( $days, $hour ) use ( $tz ) {
+		$d = new DateTime( 'today', $tz );
+		$d->modify( "+{$days} days" )->setTime( $hour, 0 );
+		return $d->getTimestamp();
+	};
+	$rows = [
+		[ 'e2e-review@e2e', 'Portfolio Review Night', $at( 3, 17 ), 'Art and Design Building, Room 120', 'Bring your portfolio for feedback from alumni and partners.' ],
+		[ 'e2e-vreview@e2e', 'Virtual Portfolio Reviews', $at( 6, 18 ), 'https://illinois.zoom.us/j/1', 'Online reviews.' ],
+		[ 'e2e-vreview@e2e', 'Virtual Portfolio Reviews', $at( 13, 18 ), 'https://illinois.zoom.us/j/1', 'Online reviews.' ],
 	];
-	$o = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//ci-e2e//EN\r\n";
-	foreach ( $ev as $row ) {
-		[ $t, $d, $h, $loc, $desc, $uid, $cats, $rrule ] = array_pad( $row, 8, '' ); // categories and a repeat rule are optional
-		$m = ( 'e2e-review' === $uid && get_option( 'ci_e2e_shift_review' ) ) ? 30 : 0; // the calendar moved Portfolio Review Night by 30 minutes
-		if ( 'e2e-review' === $uid ) {
-			$d += (int) get_option( 'ci_e2e_shift_days' ); // ...or to another day
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+	foreach ( $rows as [ $uid, $title, $start, $loc, $desc ] ) {
+		$id = cic_rev_id( $uid, $start, $tz );
+		if ( $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE id = %s", $id ) ) ) {
+			continue;
 		}
-		$e  = ( 'e2e-review' === $uid ) ? (int) get_option( 'ci_e2e_end_extra' ) : 0; // ...or only its end time moved
-		$o .= "BEGIN:VEVENT\r\nUID:{$uid}@e2e\r\nSUMMARY:{$t}\r\nDTSTART:" . ci_e2e_ics_time( $d, $h, $m ) . "\r\nDTEND:" . ci_e2e_ics_time( $d, $h + 2, $m + $e ) . "\r\nLOCATION:" . str_replace( ',', '\\,', $loc ) . "\r\nDESCRIPTION:{$desc}\r\nURL:https://calendars.illinois.edu/detail/8214?eventId={$uid}\r\n" . ( $cats ? "CATEGORIES:{$cats}\r\n" : '' ) . ( $rrule ? "RRULE:{$rrule}\r\n" : '' ) . "END:VEVENT\r\n";
+		$wpdb->insert(
+			$t,
+			[
+				'id'       => $id,
+				'uid'      => $uid,
+				'slug'     => cic_rev_slug( $title, $start, $tz, (array) $wpdb->get_col( "SELECT slug FROM $t" ) ),
+				'title'    => $title,
+				'loc'      => $loc,
+				'descr'    => $desc,
+				'url'      => '',
+				'start_ts' => $start,
+				'end_ts'   => $start + 2 * HOUR_IN_SECONDS,
+				'allday'   => 0,
+				'status'   => 'active',
+				'settings' => '{}',
+				'zoom'     => '',
+				'created'  => $stamp,
+				'updated'  => $stamp,
+			]
+		);
 	}
-	return $o . "END:VCALENDAR\r\n";
+	// phpcs:enable
+	cic_ev_site_bust();
 }
 
 /** The adviser's Outlook calendar: busy tomorrow morning, otherwise free. */
@@ -144,9 +178,6 @@ add_filter(
 				'filename' => null,
 			];
 		};
-		if ( 'calendars.illinois.edu' === $host && preg_match( '#\.ics#', $url ) ) {
-			return $ok( ci_e2e_events_ics(), 'text/calendar' );
-		}
 		if ( 'outlook.e2e.test' === $host ) {
 			return $ok( ci_e2e_outlook_ics(), 'text/calendar' );
 		}
@@ -197,18 +228,6 @@ add_filter(
 	},
 	1,
 	2
-);
-
-/* While a test has faked a Review Event's time (rev-shift), the sync leaves it alone. */
-add_action(
-	'init',
-	function () {
-		if ( get_option( 'ci_e2e_rev_nosync' ) ) {
-			remove_action( 'cic_rev_hourly', 'cic_rev_sync' );
-			remove_action( 'update_option_cic_ev_stale', 'cic_rev_sync' );
-		}
-	},
-	99
 );
 
 add_action(
@@ -586,7 +605,7 @@ add_action(
 				},
 			]
 		);
-		// The id of an upcoming Review Event (the privacy tests sign a Reviewer up to it).
+		// The id of an upcoming Review Event (the privacy tests sign a Reviewer up to it); the test ones are made if missing.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/rev-event',
@@ -595,8 +614,569 @@ add_action(
 				'permission_callback' => $open,
 				'callback'            => function () {
 					global $wpdb;
-					$t = cic_rev_tables()['events'];
-					return new WP_REST_Response( [ 'id' => (string) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE status = 'active' AND start_ts > %d AND uid NOT LIKE 'expo-%%' ORDER BY start_ts LIMIT 1", time() + 2 * DAY_IN_SECONDS ) ) ] ); // never the Expo's own (spec 26 makes one) // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$t    = cic_rev_tables()['events'];
+					$find = fn() => (string) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE status = 'active' AND start_ts > %d AND uid NOT LIKE 'expo-%%' ORDER BY start_ts LIMIT 1", time() + 2 * DAY_IN_SECONDS ) ); // never the Expo's own (spec 26 makes one) // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$id   = $find();
+					if ( '' === $id ) {
+						ci_e2e_seed_rev_events();
+						$id = $find();
+					}
+					return new WP_REST_Response( [ 'id' => $id ] );
+				},
+			]
+		);
+		// Make an Event, or with id change one (only the keys sent), through the Details box's own save (cic_event_apply).
+		// Body: title, date, from, to, end_date, allday, type, aud, status (publish), loc, desc, signup, cap, booking, content
+		// (and link, link_label; photo: true gives it an Event photo). Returns id, key, url, slug, thumb (its photo's
+		// attachment, 0 for none), and error ('' or what the save refused).
+		register_rest_route(
+			'ci-e2e/v1',
+			'/event',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$body   = (array) $r->get_json_params() + (array) $r->get_body_params();
+					$facts  = [ 'date', 'end_date', 'from', 'to', 'allday', 'loc', 'desc', 'type', 'aud', 'signup', 'cap', 'booking', 'link', 'link_label' ];
+					$id     = (int) ( $body['id'] ?? 0 );
+					$fields = [];
+					kses_remove_filters(); // as an Administrator saves it (unfiltered_html): a hostile title is kept, for the tests that show it as text
+					foreach ( [
+						'title'   => 'post_title',
+						'content' => 'post_content',
+						'status'  => 'post_status',
+						'date_gmt' => 'post_date_gmt', // with status future: a scheduled Event
+					] as $k => $col ) {
+						if ( array_key_exists( $k, $body ) ) {
+							$fields[ $col ] = (string) $body[ $k ];
+						}
+					}
+					if ( $id ) {
+						if ( 'ci_event' !== get_post_type( $id ) ) {
+							return new WP_Error( 'ci_e2e', 'No such Event.', [ 'status' => 404 ] );
+						}
+						$f   = cic_event_facts( $id );
+						$cur = cic_event_form_values( $f, cic_ev_tz() ) + [
+							'allday'     => $f['allday'] ? '1' : '',
+							'loc'        => $f['loc'],
+							'desc'       => $f['desc'],
+							'type'       => $f['type'],
+							'aud'        => $f['aud'],
+							'signup'     => $f['signup'] ? '1' : '0',
+							'cap'        => (string) $f['cap'],
+							'booking'    => $f['booking'] ? '1' : '',
+							'link'       => $f['link'],
+							'link_label' => $f['link'] ? $f['link_label'] : '',
+						];
+						if ( $fields ) {
+							wp_update_post( [ 'ID' => $id ] + $fields );
+						}
+					} else {
+						$cur = [ 'signup' => '1' ]; // a new Event takes sign-ups
+						$id  = (int) wp_insert_post(
+							$fields + [
+								'post_type'   => 'ci_event',
+								'post_status' => 'publish',
+								'post_title'  => 'Event',
+							]
+						);
+						if ( ! $id ) {
+							return new WP_Error( 'ci_e2e', 'The Event could not be made.', [ 'status' => 500 ] );
+						}
+					}
+					foreach ( $facts as $k ) {
+						if ( array_key_exists( $k, $body ) ) {
+							$cur[ $k ] = is_bool( $body[ $k ] ) ? ( $body[ $k ] ? '1' : '0' ) : (string) $body[ $k ];
+						}
+					}
+					$res = cic_event_apply( $id, $cur );
+					if ( ! empty( $body['photo'] ) ) { // an Event photo from the Media Library, uploaded to (attached to) this Event
+						$up   = wp_upload_dir();
+						$file = trailingslashit( $up['path'] ) . 'ci-e2e-event-' . $id . '-' . wp_generate_password( 6, false, false ) . '.png';
+						copy( CI_E2E_FIX . 'logo.png', $file );
+						$att = wp_insert_attachment(
+							[
+								'post_title'     => 'Event photo',
+								'post_mime_type' => 'image/png',
+								'post_status'    => 'inherit',
+							],
+							$file,
+							$id
+						);
+						set_post_thumbnail( $id, $att );
+					}
+					$post = get_post( $id );
+					return new WP_REST_Response(
+						[
+							'id'    => $id,
+							'key'   => (string) get_post_meta( $id, 'cic_ev_key', true ),
+							'url'   => cic_event_url( $post ),
+							'slug'  => (string) $post->post_name,
+							'thumb' => (int) get_post_thumbnail_id( $id ),
+							'error' => is_wp_error( $res ) ? $res->get_error_message() : '',
+						]
+					);
+				},
+			]
+		);
+		// Duplicate an Event as its Duplicate button does (cic_event_duplicate), as the Administrator: POST { id } -> { id,
+		// key } of the copy, or { error }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/event-duplicate',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$body = (array) $r->get_json_params() + (array) $r->get_body_params();
+					$was  = get_current_user_id();
+					wp_set_current_user( get_user_by( 'login', 'admin' )->ID );
+					$copy = cic_event_duplicate( (int) ( $body['id'] ?? 0 ) );
+					wp_set_current_user( $was );
+					return new WP_REST_Response(
+						is_wp_error( $copy ) ? [ 'error' => $copy->get_error_message() ] : [
+							'id'  => $copy,
+							'key' => (string) get_post_meta( $copy, 'cic_ev_key', true ),
+						]
+					);
+				},
+			]
+		);
+		// Whether a post (an Event photo's attachment, say) still exists: GET ?id= -> { exists, type }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/post-exists',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => fn( WP_REST_Request $r ) => new WP_REST_Response(
+					[
+						'exists' => (bool) get_post( (int) $r['id'] ),
+						'type'   => (string) get_post_type( (int) $r['id'] ),
+					]
+				),
+			]
+		);
+		// An Event's Review Event: ?id=<Event ID>. Returns key (the Event's), row (id, uid, slug, status, start_ts, end_ts,
+		// new_start, new_end, allday, title, loc, url; null when it has none), counts (cic_event_rev_counts(), null without a
+		// row), reviewers ([ { id, slots } ]), sessions ([ { id, slot_ts, seq, status } ]), live (cic_event_rev_live(), B7)
+		// and dates (whether the Reviews page's dates, cic_rev_for_site(), hold it).
+		register_rest_route(
+			'ci-e2e/v1',
+			'/event-rev',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$id   = (int) $r['id'];
+					$row  = cic_event_rev( $id );
+					$t    = cic_rev_tables();
+					$rid  = $row ? (string) $row['id'] : '';
+					$revs = (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, slots FROM {$t['reviewers']} WHERE event_id = %s ORDER BY id", $rid ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$sess = (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, slot_ts, seq, status FROM {$t['sessions']} WHERE event_id = %s ORDER BY id", $rid ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					return new WP_REST_Response(
+						[
+							'key'       => cic_event_key( $id ),
+							'row'       => $row ? array_intersect_key( $row, array_flip( [ 'id', 'uid', 'slug', 'status', 'start_ts', 'end_ts', 'new_start', 'new_end', 'allday', 'title', 'loc', 'url' ] ) ) : null,
+							'counts'    => $row ? cic_event_rev_counts( $rid ) : null,
+							'reviewers' => array_map(
+								fn( $x ) => [
+									'id'    => (int) $x['id'],
+									'slots' => array_map( 'intval', (array) json_decode( (string) $x['slots'], true ) ),
+								],
+								$revs
+							),
+							'sessions'  => array_map( fn( $x ) => array_map( 'intval', array_intersect_key( $x, array_flip( [ 'id', 'slot_ts', 'seq' ] ) ) ) + [ 'status' => (string) $x['status'] ], $sess ),
+							'live'      => $row ? cic_event_rev_live( $row ) : null,
+							// on the Reviews page's dates: as its Event's entry, linking to the Event's page (B10)
+							'dates'     => $row && in_array( cic_event_url( $id ), array_column( cic_events_for_site(), 'rev' ), true ),
+						]
+					);
+				},
+			]
+		);
+		// An Event's Review Event with someone on it, written straight into the tables: POST { id (the Event), login (the
+		// student) } adds an approved Reviewer (a new example.com address) offering the first three Slots, and a booked
+		// Review Session for the student at the second. Returns { rid, sid, slots, link (the Reviewer's own link), survey (the
+		// student's survey link for that session) }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/event-rev-seed',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$body = (array) $r->get_json_params() + (array) $r->get_body_params();
+					$row  = cic_event_rev( (int) ( $body['id'] ?? 0 ) );
+					$stu  = get_user_by( 'login', (string) ( $body['login'] ?? 'student' ) );
+					if ( ! $row || ! $stu ) {
+						return new WP_Error( 'ci_e2e', 'No such Review Event or student.', [ 'status' => 404 ] );
+					}
+					$t     = cic_rev_tables();
+					$now   = current_time( 'mysql', true );
+					$grid  = cic_rev_slots( (int) $row['start_ts'], (int) $row['end_ts'], ! empty( $row['allday'] ), (int) $row['settings']['len'], (int) $row['settings']['gap'], cic_ev_tz() );
+					$slots = array_slice( $grid, 0, 3 );
+					// phpcs:disable WordPress.DB.DirectDatabaseQuery -- the plugin's own tables
+					$wpdb->insert(
+						$t['reviewers'],
+						[
+							'event_id' => $row['id'],
+							'name'     => 'Rory Reviewer',
+							'email'    => 'rory.' . wp_generate_password( 8, false ) . '@example.com',
+							'bio'      => '',
+							'areas'    => wp_json_encode( [ 'Motion' ] ),
+							'slots'    => wp_json_encode( $slots ),
+							'status'   => 'approved',
+							'token'    => bin2hex( random_bytes( 32 ) ),
+							'created'  => $now,
+							'updated'  => $now,
+						]
+					);
+					$rid = (int) $wpdb->insert_id;
+					$wpdb->insert(
+						$t['sessions'],
+						[
+							'event_id'    => $row['id'],
+							'reviewer_id' => $rid,
+							'student_id'  => (int) $stu->ID,
+							'slot_ts'     => $slots[1],
+							'status'      => 'booked',
+							'areas'       => wp_json_encode( [ 'Motion' ] ),
+							'note'        => 'Packaging case study',
+							'url'         => 'https://example.com/portfolio',
+							'created'     => $now,
+							'updated'     => $now,
+						]
+					);
+					// phpcs:enable
+					$sid = (int) $wpdb->insert_id;
+					return new WP_REST_Response(
+						[
+							'rid'    => $rid,
+							'sid'    => $sid,
+							'slots'  => $slots,
+							'link'   => cic_rev_manage_link( cic_rev_reviewer( $rid ), $row ), // the Reviewer's own link, as their emails carry it
+							'survey' => cic_rev_survey_link( $sid, 'student' ), // the student's survey link for that session
+						]
+					);
+				},
+			]
+		);
+		// Hold an Event's Review Event's lock (rev_book_<id>), as a booking in progress does, so a save that moves the Event
+		// cannot move its Review Event: POST { id (the Event), seconds } takes it, keeps it that long and answers when it
+		// lets go; GET ?id= says whether someone holds it now.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/event-rev-hold',
+			[
+				'methods'             => 'GET, POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$body = (array) $r->get_json_params() + (array) $r->get_body_params() + (array) $r->get_query_params();
+					$row  = cic_event_rev( (int) ( $body['id'] ?? 0 ) );
+					if ( ! $row ) {
+						return new WP_Error( 'ci_e2e', 'No such Review Event.', [ 'status' => 404 ] );
+					}
+					$lock = 'rev_book_' . $row['id'];
+					if ( 'GET' === $r->get_method() ) {
+						return new WP_REST_Response( [ 'held' => null !== $wpdb->get_var( $wpdb->prepare( 'SELECT IS_USED_LOCK(%s)', cic_lock_name( $lock ) ) ) ] );
+					}
+					if ( ! cic_lock( $lock, 1 ) ) {
+						return new WP_REST_Response( [ 'held' => false ] );
+					}
+					sleep( max( 1, min( 60, (int) ( $body['seconds'] ?? 5 ) ) ) );
+					cic_unlock( $lock );
+					return new WP_REST_Response( [ 'held' => true ] );
+				},
+			]
+		);
+		// Leave an Event's Review Event as a save that stopped between marking and moving it would: POST { id (the Event) }
+		// puts the row, its Reviewers' Slots and its sessions a day earlier than the Event, and marks it moved to the Event's
+		// time (status moved, new_start, new_end), as cic_event_rev_follow() does just before it asks for event_moved. With
+		// same: true only the mark is left, on a row that already has the Event's times (the time put back by hand since).
+		register_rest_route(
+			'ci-e2e/v1',
+			'/event-rev-stuck',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$body = (array) $r->get_json_params() + (array) $r->get_body_params();
+					$row  = cic_event_rev( (int) ( $body['id'] ?? 0 ) );
+					if ( ! $row ) {
+						return new WP_Error( 'ci_e2e', 'No such Review Event.', [ 'status' => 404 ] );
+					}
+					$t = cic_rev_tables();
+					// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables
+					if ( ! empty( $body['same'] ) ) {
+						$wpdb->update(
+							$t['events'],
+							[
+								'status'    => 'moved',
+								'new_start' => (int) $row['start_ts'],
+								'new_end'   => (int) $row['end_ts'],
+							],
+							[ 'id' => $row['id'] ]
+						);
+						cic_ev_site_bust();
+						return new WP_REST_Response( cic_event_rev( (int) $body['id'] ) );
+					}
+					$wpdb->update(
+						$t['events'],
+						[
+							'start_ts'  => (int) $row['start_ts'] - DAY_IN_SECONDS,
+							'end_ts'    => (int) $row['end_ts'] - DAY_IN_SECONDS,
+							'status'    => 'moved',
+							'new_start' => (int) $row['start_ts'],
+							'new_end'   => (int) $row['end_ts'],
+						],
+						[ 'id' => $row['id'] ]
+					);
+					foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, slots FROM {$t['reviewers']} WHERE event_id = %s", $row['id'] ), ARRAY_A ) as $x ) {
+						$slots = array_map( fn( $s ) => (int) $s - DAY_IN_SECONDS, (array) json_decode( (string) $x['slots'], true ) );
+						$wpdb->update( $t['reviewers'], [ 'slots' => wp_json_encode( $slots ) ], [ 'id' => (int) $x['id'] ] );
+					}
+					$wpdb->query( $wpdb->prepare( "UPDATE {$t['sessions']} SET slot_ts = slot_ts - %d WHERE event_id = %s", DAY_IN_SECONDS, $row['id'] ) );
+					// phpcs:enable
+					cic_ev_site_bust();
+					return new WP_REST_Response( cic_event_rev( (int) $body['id'] ) );
+				},
+			]
+		);
+		// A nonce for ?action=, for the person whose REST nonce (X-WP-Nonce) the request carries: for a test that forges a
+		// staff form the screen does not show, with a nonce that is otherwise valid.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/nonce',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => fn( WP_REST_Request $r ) => new WP_REST_Response( [ 'nonce' => wp_create_nonce( sanitize_key( (string) $r['action'] ) ) ] ),
+			]
+		);
+		// Publish a scheduled Event now, as WP-Cron does when its time comes.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/event-publish/(?P<id>\d+)',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$id = (int) $r['id'];
+					if ( 'ci_event' !== get_post_type( $id ) ) {
+						return new WP_Error( 'ci_e2e', 'No such Event.', [ 'status' => 404 ] );
+					}
+					wp_publish_post( $id );
+					return new WP_REST_Response( [ 'status' => get_post_status( $id ) ] );
+				},
+			]
+		);
+		// Cancel an Event as the confirmation screen does (cic_event_cancel): POST { id } -> { mailed }, or { error }. With
+		// { ago: <seconds> } the cancel, and the Event's last change, are then put that long in the past, as if it was
+		// cancelled then (so a later Restore is a later change by more than the same second).
+		register_rest_route(
+			'ci-e2e/v1',
+			'/event-cancel',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$body = (array) $r->get_json_params() + (array) $r->get_body_params();
+					$id   = (int) ( $body['id'] ?? 0 );
+					$res  = cic_event_cancel( $id );
+					$ago  = (int) ( $body['ago'] ?? 0 );
+					if ( ! is_wp_error( $res ) && $ago > 0 ) {
+						$then = time() - $ago;
+						update_post_meta( $id, 'cic_ev_cancelled', $then );
+						update_post_meta( $id, '_cic_ev_touched', $then );
+						$wpdb->update( $wpdb->posts, [ 'post_modified_gmt' => gmdate( 'Y-m-d H:i:s', $then ), 'post_modified' => get_date_from_gmt( gmdate( 'Y-m-d H:i:s', $then ) ) ], [ 'ID' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						clean_post_cache( $id );
+						cic_ev_site_bust();
+					}
+					return new WP_REST_Response( is_wp_error( $res ) ? [ 'error' => $res->get_error_message() ] : [ 'mailed' => $res ] );
+				},
+			]
+		);
+		// Restore a Cancelled Event as its Restore button does (cic_event_restore): POST { id } -> { ok }, or { error }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/event-restore',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$body = (array) $r->get_json_params() + (array) $r->get_body_params();
+					$res  = cic_event_restore( (int) ( $body['id'] ?? 0 ) );
+					return new WP_REST_Response( is_wp_error( $res ) ? [ 'error' => $res->get_error_message() ] : [ 'ok' => true ] );
+				},
+			]
+		);
+		// Hold the sign-up lock of an Event's start, as a sign-up in progress does, so a save that moves the start cannot
+		// move its sign-ups: POST { id, seconds } takes it, keeps it that long and answers when it lets go; GET ?id= says
+		// whether someone holds it now (so a test can wait until it is held).
+		register_rest_route(
+			'ci-e2e/v1',
+			'/event-hold',
+			[
+				'methods'             => 'GET, POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$body = (array) $r->get_json_params() + (array) $r->get_body_params() + (array) $r->get_query_params();
+					$id   = (int) ( $body['id'] ?? 0 );
+					if ( 'ci_event' !== get_post_type( $id ) ) {
+						return new WP_Error( 'ci_e2e', 'No such Event.', [ 'status' => 404 ] );
+					}
+					$lock = 'signup_' . md5( cic_event_key( $id ) . '|' . cic_event_facts( $id )['start'] );
+					if ( 'GET' === $r->get_method() ) {
+						return new WP_REST_Response( [ 'held' => null !== $wpdb->get_var( $wpdb->prepare( 'SELECT IS_USED_LOCK(%s)', cic_lock_name( $lock ) ) ) ] );
+					}
+					if ( ! cic_lock( $lock, 1 ) ) {
+						return new WP_REST_Response( [ 'held' => false ] );
+					}
+					sleep( max( 1, min( 60, (int) ( $body['seconds'] ?? 5 ) ) ) );
+					cic_unlock( $lock );
+					return new WP_REST_Response( [ 'held' => true ] );
+				},
+			]
+		);
+		// An Event's sign-up rows, and whether it is Cancelled: GET ?id= -> { cancelled, mailed, start, rows: [ { user_id,
+		// status } ], all: [ { user_id, status, ts, reminded } ] } (for an Event deleted since: the rows still under its key,
+		// and gone: true).
+		// POST { id, rows: [ { login | user_id, status, ts } ] } writes rows straight into the table at the Event's start (or
+		// at ts, a start it no longer has), as if those people had signed up (no email; a user_id of no account stands for
+		// an account deleted since). With test: true instead of id, the rows are the test event's, each at its ts.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/event-signups',
+			[
+				'methods'             => 'GET, POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$t    = cic_acct_tables()['signups'];
+					$body = (array) $r->get_json_params() + (array) $r->get_body_params() + (array) $r->get_query_params();
+					$test = ! empty( $body['test'] );
+					$id   = $test ? 0 : (int) ( $body['id'] ?? 0 );
+					$gone = ! $test && ! get_post( $id );
+					if ( ! $test && ( $id <= 0 || ( ! $gone && 'ci_event' !== get_post_type( $id ) ) || ( $gone && 'POST' === $r->get_method() ) ) ) {
+						return new WP_Error( 'ci_e2e', 'No such Event.', [ 'status' => 404 ] );
+					}
+					$key = $test ? cic_test_event_key() : cic_event_key( $id );
+					$f   = $test ? [ 'start' => 0, 'end' => HOUR_IN_SECONDS, 'loc' => 'Art & Design Building' ] : cic_event_facts( $id );
+					if ( 'POST' === $r->get_method() ) {
+						$now   = current_time( 'mysql', true );
+						$title = $test ? CIC_TEST_EVENT_TITLE : get_the_title( $id );
+						foreach ( (array) ( $body['rows'] ?? [] ) as $row ) {
+							$u   = isset( $row['login'] ) ? get_user_by( 'login', (string) $row['login'] ) : null;
+							$uid = $u ? (int) $u->ID : (int) ( $row['user_id'] ?? 0 );
+							$ts  = (int) ( $row['ts'] ?? $f['start'] );
+							$wpdb->replace( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+								$t,
+								[
+									'event_key'   => $key,
+									'event_ts'    => $ts,
+									'event_title' => $title,
+									'event_when'  => cic_event_signup_copy( $title, [ 'start' => $ts, 'end' => $ts + $f['end'] - $f['start'] ] + $f, time(), cic_ev_tz() )['when'],
+									'event_loc'   => $f['loc'],
+									'user_id'     => $uid,
+									'status'      => (string) ( $row['status'] ?? 'confirmed' ),
+									'reminded'    => 0,
+									'created'     => $now,
+									'updated'     => $now,
+								]
+							);
+						}
+					}
+					wp_cache_delete( $id, 'post_meta' );
+					$all = (array) $wpdb->get_results( $wpdb->prepare( "SELECT user_id, status, event_ts, reminded FROM $t WHERE event_key = %s ORDER BY id", $key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					return new WP_REST_Response(
+						[
+							'gone'      => $gone,
+							'cancelled' => ! $test && metadata_exists( 'post', $id, 'cic_ev_cancelled' ),
+							'mailed'    => ! $test && metadata_exists( 'post', $id, 'cic_ev_cancel_mailed' ) ? (int) get_post_meta( $id, 'cic_ev_cancel_mailed', true ) : null,
+							'start'     => $test ? 0 : (int) cic_event_facts( $id )['start'],
+							'rows'      => array_map(
+								fn( $x ) => [
+									'user_id' => (int) $x->user_id,
+									'status'  => (string) $x->status,
+								],
+								$all
+							),
+							'all'       => array_map(
+								fn( $x ) => [
+									'user_id'  => (int) $x->user_id,
+									'status'   => (string) $x->status,
+									'ts'       => (int) $x->event_ts,
+									'reminded' => (int) $x->reminded,
+								],
+								$all
+							),
+						]
+					);
+				},
+			]
+		);
+		// Run the day-before reminder of sign-ups now (cic_signup_queue_reminders), with the Accounts "Event reminders"
+		// setting it checks turned on (or off with on: false) for the run and put back as it was after:
+		// POST { on } -> { was }.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/signup-reminders',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$body = (array) $r->get_json_params() + (array) $r->get_body_params();
+					$had  = get_option( 'cic_acct', null );
+					$was  = ! empty( cic_acct_opts()['reminders'] );
+					update_option( 'cic_acct', [ 'reminders' => array_key_exists( 'on', $body ) && ! $body['on'] ? 0 : 1 ] + (array) $had );
+					try {
+						cic_signup_queue_reminders();
+					} finally {
+						if ( null === $had ) {
+							delete_option( 'cic_acct' );
+						} else {
+							update_option( 'cic_acct', $had );
+						}
+					}
+					return new WP_REST_Response( [ 'was' => $was ] );
+				},
+			]
+		);
+		// The cached list of Events (cic_events_for_site()): GET -> { rows } (built if it is not cached), POST { rows } puts
+		// rows back in the cache as they were, as a page view that began before a save would.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/events-cache',
+			[
+				'methods'             => 'GET, POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					if ( 'POST' === $r->get_method() ) {
+						$body = (array) $r->get_json_params();
+						set_transient( 'cic_ev_site', array_values( (array) ( $body['rows'] ?? [] ) ), 10 * MINUTE_IN_SECONDS );
+					}
+					cic_events_for_site();
+					return new WP_REST_Response( [ 'rows' => array_values( (array) get_transient( 'cic_ev_site' ) ) ] );
+				},
+			]
+		);
+		// Make the test Review Events (ci_e2e_seed_rev_events) if they are not there.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/rev-seed',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					ci_e2e_seed_rev_events();
+					return new WP_REST_Response( [ 'ok' => true ] );
 				},
 			]
 		);
@@ -2857,7 +3437,8 @@ add_action(
 				},
 			]
 		);
-		// How many Reviewers, sessions, waitlist rows and events carry a Review Event's ID: ?event=<id>
+		// How many Reviewers, sessions, waitlist rows and events carry a Review Event's ID: ?event=<id>; with &sessions=<id,id>
+		// also how many survey answers those Review Sessions have (answers).
 		register_rest_route(
 			'ci-e2e/v1',
 			'/rev-counts',
@@ -2874,6 +3455,10 @@ add_action(
 						'waitlist'  => 'event_id',
 					] as $t => $col ) {
 						$out[ $t ] = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . cic_rev_tables()[ $t ] . " WHERE $col = %s", (string) $r['event'] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared
+					}
+					$sids = array_filter( array_map( 'intval', explode( ',', (string) $r['sessions'] ) ) );
+					if ( $sids ) {
+						$out['answers'] = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . cic_rev_tables()['answers'] . ' WHERE session_id IN (' . implode( ',', $sids ) . ')' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- integers
 					}
 					$out['all'] = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . cic_rev_tables()['events'] . " WHERE uid NOT LIKE 'expo-%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- the Expo's own (spec 26) comes and goes
 					return new WP_REST_Response( $out );
@@ -2910,7 +3495,6 @@ add_action(
 						],
 						[ 'id' => $r['id'] ]
 					); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-					update_option( 'ci_e2e_rev_nosync', $r['start'] ? 0 : 1 ); // while the time is faked, the calendar sync must not put it back (it now applies a changed time by itself)
 					return new WP_REST_Response(
 						[
 							'updated' => (int) $n,
@@ -2954,57 +3538,7 @@ add_action(
 				},
 			]
 		);
-		// The calendar moves Portfolio Review Night by 30 minutes (on) or puts it back (off); the next feed read shows it.
-		register_rest_route(
-			'ci-e2e/v1',
-			'/shift-review',
-			[
-				'methods'             => 'POST',
-				'permission_callback' => $open,
-				'callback'            => function ( WP_REST_Request $r ) {
-					update_option( 'ci_e2e_shift_review', $r['on'] ? 1 : 0 );
-					update_option( 'ci_e2e_shift_days', (int) $r['days'] );
-					update_option( 'ci_e2e_end_extra', (int) $r['end'] );
-					return new WP_REST_Response(
-						[
-							'on'   => (bool) $r['on'],
-							'days' => (int) $r['days'],
-						]
-					);
-				},
-			]
-		);
-		// Seed a generic event sign-up for a student (as the old "Sign up" button made) and re-arm the one-time cleanup.
-		register_rest_route(
-			'ci-e2e/v1',
-			'/signup-seed',
-			[
-				'methods'             => 'POST',
-				'permission_callback' => $open,
-				'callback'            => function ( WP_REST_Request $r ) {
-					global $wpdb;
-					$u   = get_user_by( 'login', (string) $r['login'] );
-					$now = current_time( 'mysql' );
-					$wpdb->insert(
-						cic_acct_tables()['signups'],
-						[
-							'event_key'   => (string) $r['key'],
-							'event_ts'    => (int) $r['ts'],
-							'event_title' => (string) $r['title'],
-							'event_when'  => 'Soon',
-							'event_loc'   => 'Room',
-							'user_id'     => (int) $u->ID,
-							'status'      => 'confirmed',
-							'created'     => $now,
-							'updated'     => $now,
-						]
-					); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-					delete_option( 'cic_rev_signup_cleanup_v' );
-					return new WP_REST_Response( [ 'ok' => true ] );
-				},
-			]
-		);
-		// Run a background task now (the mail queue, the feed refresh) instead of waiting for WP-Cron.
+		// Run a background task now (the mail queue, the job feed refresh) instead of waiting for WP-Cron.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/cron/(?P<hook>[a-z_]+)',
@@ -3012,7 +3546,7 @@ add_action(
 				'methods'             => 'POST',
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
-					$allowed = [ 'cic_acct_mailq', 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_daily', 'cic_ev_refresh', 'cic_rev_hourly', 'cic_expo_daily' ];
+					$allowed = [ 'cic_acct_mailq', 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_daily', 'cic_rev_hourly', 'cic_expo_daily' ];
 					if ( ! in_array( $r['hook'], $allowed, true ) ) {
 						return new WP_Error( 'ci_e2e', 'Not a test task.', [ 'status' => 400 ] );
 					}

@@ -1,5 +1,9 @@
 # Review Events are identified by Webtools UID and date, not by title and location
 
+_Superseded by [ADR 0005](0005-events-are-created-on-the-site-not-read-from-webtools.md) (2026-11-20): Events are created on the site and identified by their own ID._
+
+_Since 1.50.0 (2026-11-21) this describes the Expo's Review Event only: an Event's Review Event is identified by its Event's key (`cic_event_key()`, uid `event-<ID>`), which never changes, so a move keeps its ID. A move of either sends booked people updated invites; staff are not sent an FYI._
+
 Elsewhere on the site an Event's key is a hash of its title and location (`cic_ev_key()`), and event sign-ups add its start time. A Review Event carries far more state: Reviewers, Availability, Review Sessions, surveys. With the usual key, any staff edit in Webtools (a reworded title, a new room, a time shifted by 15 minutes) would orphan all of it and look like one event deleted and another created. So a Review Event is identified by the Webtools UID (the ICS `UID`, or the RSS `guid` on the fallback feed) plus the date of the occurrence. The UID survives edits, and the date separates the occurrences of a recurring series.
 
 ## Consequences

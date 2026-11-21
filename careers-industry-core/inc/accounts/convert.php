@@ -341,7 +341,7 @@ add_action(
 		}
 		$uid = absint( $_GET['cic_pemail'] );
 		$t   = sanitize_text_field( wp_unslash( $_GET['t'] ?? '' ) );
-		nocache_headers();
+		cic_no_store();
 		// opening the link only asks; confirming takes the button, so a mail scanner can't confirm on its own
 		if ( ! cic_is_post() ) {
 			if ( ! $uid || ! cic_link_use( $uid, 'pemail', $t, false ) ) {

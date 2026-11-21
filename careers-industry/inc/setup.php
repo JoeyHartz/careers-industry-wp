@@ -235,10 +235,11 @@ function ci_front_data() {
 		$walk( array_merge( ...array_map( fn( $t ) => $t['kids'] ?: [ $t ], $tree ) ) );
 		$data['palPages'] = $pal;
 	}
-	// a Review Event's own page (under Portfolio Reviews): its address and details
+	// a Review Event's own page (under Portfolio Reviews): its address and details; an Event's page with its Review Event's
+	// booking area: that one Review Event's details only (rev stays '': the page is the Event's, not a Reviews sub-page)
 	$data['rev'] = '';
 	if ( function_exists( 'cic_rev_front' ) && ( $rev = cic_rev_front() ) ) {
-		$data['rev']      = $rev['slug'];
+		$data['rev']      = is_singular( 'ci_event' ) ? '' : $rev['slug'];
 		$data['revEvent'] = $rev;
 	}
 	// the Illinois Design Expo's public details (no people but its Exhibitors): any page may show the date feature
@@ -265,7 +266,8 @@ function ci_front_data() {
 		// Events are only printed on pages that show them.
 		$q = is_singular() ? get_queried_object() : null;
 		if ( in_array( $view, [ 'home', 'events', 'workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips', 'expo', 'alumni' ], true ) || ( $q && has_block( 'ci/section', $q ) && ( '' === $view || ! ci_is_section_page( $q ) ) ) ) { // a page built from blocks may hold any section
-			$data['events'] = cic_events_for_site();
+			$data['events']   = function_exists( 'cic_events_for_lists' ) ? cic_events_for_lists() : cic_events_for_site(); // a Series once, and the Expo (S4, S11)
+			$data['calendar'] = function_exists( 'cic_event_cal_url' ) ? cic_event_cal_url() : ''; // Subscribe, at the end of Fairs & Events (S12)
 			if ( function_exists( 'cic_rev_for_site' ) ) {
 				$data['revs'] = cic_rev_for_site(); // the Reviews page lists each Review Event date, not the calendar's grouped rows
 			}
@@ -305,6 +307,8 @@ function ci_meta_description() {
 	$snip = is_singular() ? trim( (string) get_post_meta( get_queried_object_id(), '_ci_snippet', true ) ) : '';
 	if ( $snip !== '' ) {
 		$d = $snip;
+	} elseif ( is_singular( 'ci_event' ) && function_exists( 'cic_event_view' ) ) {
+		$d = mb_substr( trim( preg_replace( '/\s+/', ' ', (string) cic_event_view( get_queried_object_id() )['desc'] ) ), 0, 155 ); // the Event's own description
 	} elseif ( is_singular( 'post' ) && has_excerpt() ) {
 		$d = ci_plain( get_the_excerpt() ); // news posts keep their excerpt
 	} else {

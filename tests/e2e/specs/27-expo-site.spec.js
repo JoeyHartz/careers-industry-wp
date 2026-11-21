@@ -5,7 +5,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-const { login, clearMail, watchErrors, waitForMail, linkIn } = require('../helpers');
+const { login, clearMail, watchErrors, waitForMail, linkIn, leaveDashboard } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -571,9 +571,10 @@ test.describe('the Expo pages', () => {
     await expect(page.locator('.wp-block-gallery.is-style-strip img')).toHaveCount(5);
   });
 
-  test('a My Expo page made before them gains the Expo Survey and opt-out once, in the dashboard; an editor’s removal sticks', async ({ request }) => {
+  test('a My Expo page made before them gains the Expo Survey and opt-out once, in the dashboard; an editor’s removal sticks', async ({ browser, request }) => {
     const my = async (q) => (await (q ? request.post(E2E + 'expo-my-page?' + q) : request.get(E2E + 'expo-my-page'))).json();
     try {
+      await leaveDashboard(browser); // an admin page left open (this describe's own) would run the upgrade from its Heartbeat
       const before = await my('do=reset');
       expect(before).toMatchObject({ survey: false, optout: false, v2: false });
       // the front of the site never runs it

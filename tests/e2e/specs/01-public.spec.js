@@ -2,9 +2,13 @@
 const { test, expect } = require('@playwright/test');
 const { watchErrors } = require('../helpers');
 
-test('the feeds come through from the fixtures', async ({ request }) => {
+test('the job feed, the Events and advising times come through', async ({ request }) => {
   const jobs = await (await request.get('/wp-json/ci/v1/jobs')).json();
   expect(Array.isArray(jobs) ? jobs.length : (jobs.jobs || []).length).toBeGreaterThan(5);
+  // Events are made on the site (here through the test helper, as the Details box saves them)
+  const date = new Date(Date.now() + 7 * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+  const made = await request.post('/wp-json/ci-e2e/v1/event', { data: { title: 'Career Fair', date, from: '10:00', to: '15:00', loc: 'Illini Union' } });
+  expect(made.ok()).toBeTruthy();
   const events = await (await request.get('/wp-json/ci/v1/events')).json();
   expect(events.map((e) => e.t)).toContain('Career Fair');
   const adv = await (await request.get('/wp-json/ci/v1/advising')).json();

@@ -167,7 +167,7 @@ add_action(
 		$page = cic_expo_page();
 		$id   = (int) get_queried_object_id();
 		if ( $page && ( $id === (int) $page->ID || in_array( (int) $page->ID, array_map( 'intval', get_post_ancestors( $id ) ), true ) ) ) {
-			nocache_headers();
+			cic_no_store();
 		}
 	},
 	1

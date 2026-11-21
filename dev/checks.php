@@ -38,9 +38,13 @@ check( 'ics escape output', $e === 'a\\nATTENDEE:x\\;y\\,z\\\\w\\nq' );
 /* Every inline script built from JSON escapes "<" so a "</script>" in the data can't end the tag. */
 /** Each wp_add_inline_script( … ) call in a file, whole (it may span lines), with the line it starts on. */
 function inline_script_calls( $file ) {
+	return fn_calls( $file, 'wp_add_inline_script' );
+}
+/** Each call of $name in a file: [ line, its arguments in their parentheses ]. */
+function fn_calls( $file, $name ) {
 	$t = token_get_all( file_get_contents( $file ) ); $out = [];
 	for ( $i = 0, $n = count( $t ); $i < $n; $i++ ) {
-		if ( ! is_array( $t[ $i ] ) || $t[ $i ][0] !== T_STRING || $t[ $i ][1] !== 'wp_add_inline_script' ) continue;
+		if ( ! is_array( $t[ $i ] ) || $t[ $i ][0] !== T_STRING || $t[ $i ][1] !== $name ) continue;
 		$line = $t[ $i ][2]; $src = ''; $depth = 0;
 		for ( $j = $i + 1; $j < $n; $j++ ) {
 			$x = is_array( $t[ $j ] ) ? $t[ $j ][1] : $t[ $j ]; $src .= $x;
@@ -81,11 +85,6 @@ $ics = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:w\r\nSUMMARY:Busy\r\nDTSTART;TZID
 $tz = new DateTimeZone( 'America/Chicago' );
 $occ = cic_ics_expand( cic_ics_parse( $ics ), ( new DateTime( '2026-11-01', $tz ) )->getTimestamp(), ( new DateTime( '2026-12-31', $tz ) )->getTimestamp() );
 check( 'weekly event expands to 4 occurrences', count( $occ ) === 4 );
-
-/* Event photos from feeds and pages: plain https links only. */
-lift( "$core/events.php", 'cic_ev_img_ok' );
-check( 'event image: https ok', cic_ev_img_ok( 'https://calendars.illinois.edu/a.jpg' ) );
-foreach ( [ 'http://x.test/a.jpg', 'javascript:alert(1)', 'data:image/png;base64,AA', '//x.test/a.jpg', 'https://x.test/a b.jpg', 'https://x.test/"onerror=' ] as $u ) check( 'event image refused: ' . $u, ! cic_ev_img_ok( $u ) );
 
 /* Inquiries and partner organizations: every capability is an Administrator's. */
 lift( "$core/helpers.php", 'cic_admin_only_caps' );
@@ -159,54 +158,18 @@ check( 'uninstall wipe: every role', $rm[1] && ! array_diff( $rm[1], $list( 'CIC
 check( 'uninstall wipe: removes a files folder only with this site\'s mark, never a link', strpos( $wipe, "is_file( \$d . '/.cic-private' )" ) !== false && strpos( $wipe, '! is_link( $d )' ) !== false && strpos( (string) file_get_contents( "$core/accounts/files.php" ), "'/.cic-private'" ) !== false );
 check( 'uninstall wipe: option patterns are the plugin\'s own prefixes', strpos( $wipe, "'\\_transient\\_%cic" ) === false && strpos( $wipe, "'cic\\_%'" ) !== false );
 
-/* Portfolio reviews: identity, occurrences, sync */
-foreach ( [ 'cic_rev_id', 'cic_rev_occurrences', 'cic_rev_match', 'cic_rev_slug' ] as $fn ) lift( "$core/reviews/events.php", $fn );
+/* Portfolio reviews: identity, addresses */
+foreach ( [ 'cic_rev_id', 'cic_rev_slug' ] as $fn ) lift( "$core/reviews/events.php", $fn );
 foreach ( [ 'cic_ics_tzmap', 'cic_ics_tz', 'cic_ics_dt', 'cic_ics_wd', 'cic_ics_rrule_starts' ] as $fn ) lift( "$core/ics.php", $fn );
 $tz = new DateTimeZone( 'America/Chicago' );
 $t0 = ( new DateTimeImmutable( '2030-03-12 17:00', $tz ) )->getTimestamp();
 check( 'rev id: same uid, same day, different time → same id', cic_rev_id( 'A@x', $t0, $tz ) === cic_rev_id( ' a@X ', $t0 + 7200, $tz ) );
 check( 'rev id: same uid, next day → different id', cic_rev_id( 'a@x', $t0, $tz ) !== cic_rev_id( 'a@x', $t0 + 86400, $tz ) );
-$evs = [
-	[ 'uid' => 'r1@x', 'title' => 'Review Night', 'location' => 'Room 120', 'desc' => '', 'url' => '', 'start' => $t0, 'end' => $t0 + 7200, 'allday' => false, 'cats' => 'Meeting', 'rrule' => 'FREQ=WEEKLY;COUNT=3', 'rid' => 0 ],
-	[ 'uid' => 'w1@x', 'title' => 'Workshop', 'location' => '', 'desc' => '', 'url' => '', 'start' => $t0, 'end' => $t0 + 3600, 'allday' => false, 'cats' => 'Conference/Workshop', 'rrule' => '', 'rid' => 0 ],
-];
-$occ = cic_rev_occurrences( $evs, fn( $e ) => $e['cats'] === 'Meeting', $t0 - 3600, $t0 + 60 * 86400, $tz );
-check( 'occurrences: weekly COUNT=3 gives 3, workshop excluded', count( $occ ) === 3 );
-check( 'occurrences: each date has its own id', count( array_unique( array_column( $occ, 'id' ) ) ) === 3 );
-check( 'occurrences: series shared', count( array_unique( array_column( $occ, 'series' ) ) ) === 1 && $occ[0]['series'] !== '' );
-check( 'occurrences: a moved instance replaces the generated one', count( cic_rev_occurrences( array_merge( $evs, [ [ 'uid' => 'r1@x', 'title' => 'Review Night', 'location' => 'Room 120', 'desc' => '', 'url' => '', 'start' => $t0 + 7 * 86400 + 3600, 'end' => $t0 + 7 * 86400 + 7200, 'allday' => false, 'cats' => 'Meeting', 'rrule' => '', 'rid' => $t0 + 7 * 86400 ] ] ), fn( $e ) => $e['cats'] === 'Meeting', $t0 - 3600, $t0 + 60 * 86400, $tz ) ) === 3 );
-check( 'occurrences: allday is carried', $occ[0]['allday'] === false && cic_rev_occurrences( [ array_merge( $evs[1], [ 'allday' => true ] ) ], fn( $e ) => true, $t0 - 3600, $t0 + 86400, $tz )[0]['allday'] === true );
-check( 'occurrences: single event has no series', cic_rev_occurrences( [ $evs[1] ], fn( $e ) => true, $t0 - 3600, $t0 + 86400, $tz )[0]['series'] === '' );
-if ( ! function_exists( 'cic_ev_opts' ) ) { function cic_ev_opts() { return [ 'calendar' => '8214', 'cache' => 30, 'tz' => 'America/Chicago', 'group' => 0 ]; } }
-foreach ( [ 'cic_ev_tz', 'cic_ev_parse_dt', 'cic_ev_unescape', 'cic_ev_parse_ics' ] as $fn ) lift( "$core/events.php", $fn );
-$feed = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:ex1@x\r\nSUMMARY:Review Night\r\nCATEGORIES:Meeting\r\nDTSTART;TZID=America/Chicago:20300312T170000\r\nDTEND;TZID=America/Chicago:20300312T190000\r\nRRULE:FREQ=WEEKLY;COUNT=6\r\n"
-	. "EXDATE;TZID=America/Chicago:20300319T170000,20300326T170000\r\nEXDATE:20300402T220000Z\r\nEXDATE;VALUE=DATE:20300409\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
-$parsed = cic_ev_parse_ics( $feed );
-check( 'EXDATE: lines, comma lists, TZID and UTC values are read', count( $parsed ) === 1 && count( $parsed[0]['exdates'] ) === 3 && in_array( $t0 + 7 * 86400, $parsed[0]['exdates'], true ) && in_array( $t0 + 21 * 86400, $parsed[0]['exdates'], true ) );
-check( 'EXDATE: a date-only value skips that whole day', $parsed[0]['exdays'] === [ '2030-04-09' ] );
-$exocc = cic_rev_occurrences( $parsed, fn( $e ) => true, $t0 - 3600, $t0 + 60 * 86400, $tz );
-check( 'EXDATE: skipped dates are not Review Events (6 weekly, 4 skipped, 2 left)', count( $exocc ) === 2 && $exocc[0]['start'] === $t0 && $exocc[1]['start'] === $t0 + 35 * 86400 );
-check( 'match: new occurrence inserted', count( cic_rev_match( [], $occ, true, $t0 - 3600 )['insert'] ) === 3 );
-$rows = [ [ 'id' => $occ[0]['id'], 'uid' => 'r1@x', 'start_ts' => $occ[0]['start'], 'end_ts' => $occ[0]['end'], 'status' => 'active' ] ];
-$o2 = $occ; $o2[0]['start'] += 1800;
-check( 'match: same day, new time → moved', isset( cic_rev_match( $rows, $o2, true, $t0 - 3600 )['moved'][ $occ[0]['id'] ] ) );
-$o3 = $occ; $o3[0]['title'] = 'Renamed';
-check( 'match: title change → update, not moved', isset( cic_rev_match( $rows, $o3, true, $t0 - 3600 )['update'][ $occ[0]['id'] ] ) && ! cic_rev_match( $rows, $o3, true, $t0 - 3600 )['moved'] );
-$mc = cic_rev_match( [ [ 'status' => 'cancelled' ] + $rows[0] ], $o2, true, $t0 - 3600 );
-check( 'match: a cancelled event whose time changed is not moved', ! $mc['moved'] && isset( $mc['update'][ $occ[0]['id'] ] ) );
-check( 'match: gone from a good feed → missing', cic_rev_match( $rows, [], true, $t0 - 3600 )['missing'] === [ $occ[0]['id'] ] );
-check( 'match: empty feed marks nothing missing', cic_rev_match( $rows, [], false, $t0 - 3600 )['missing'] === [] );
-check( 'match: a past event is never missing', cic_rev_match( $rows, [], true, $t0 + 86400 )['missing'] === [] );
-check( 'match: a cancelled event is never missing', cic_rev_match( [ [ 'status' => 'cancelled' ] + $rows[0] ], [], true, $t0 - 3600 )['missing'] === [] );
-$single = [ [ 'id' => cic_rev_id( 's@x', $t0, $tz ), 'uid' => 's@x', 'start_ts' => $t0, 'end_ts' => $t0 + 3600, 'status' => 'active' ] ];
-$moved  = [ [ 'id' => cic_rev_id( 's@x', $t0 + 2 * 86400, $tz ), 'uid' => 's@x', 'start' => $t0 + 2 * 86400, 'end' => $t0 + 2 * 86400 + 3600, 'title' => 'x', 'loc' => '', 'desc' => '', 'url' => '', 'series' => '' ] ];
-$m = cic_rev_match( $single, $moved, true, $t0 - 3600 );
-check( 'match: single event moved to another date → moved under old id', isset( $m['moved'][ $single[0]['id'] ] ) && ! $m['insert'] && ! $m['missing'] );
-check( 'slug: date + title', cic_rev_slug( 'Portfolio Review Night!', $t0, $tz, [] ) === wp_date( 'Y-m-d', $t0, $tz ) . '-portfolio-review-night' );
-check( 'slug: taken gets -2', substr( cic_rev_slug( 'Portfolio Review Night', $t0, $tz, [ wp_date( 'Y-m-d', $t0, $tz ) . '-portfolio-review-night' ] ), -2 ) === '-2' );
+lift( "$core/events.php", 'cic_ev_tz' );
+check( 'slug: title + date (spec 12)', cic_rev_slug( 'Portfolio Review Night!', $t0, $tz, [] ) === 'portfolio-review-night-' . wp_date( 'Y-m-d', $t0, $tz ) );
+check( 'slug: taken gets -2', cic_rev_slug( 'Portfolio Review Night', $t0, $tz, [ 'portfolio-review-night-' . wp_date( 'Y-m-d', $t0, $tz ) ] ) === 'portfolio-review-night-' . wp_date( 'Y-m-d', $t0, $tz ) . '-2' );
 $rev_schema = (string) file_get_contents( "$core/reviews/schema.php" );
 check( 'reviews: all five tables are defined', preg_match_all( "/'(events|reviewers|sessions|waitlist|answers)'\s*=>\s*\\\$wpdb->prefix \. 'cic_rev_/", $rev_schema ) === 5 );
-check( 'reviews: sync runs on a good fetch and hourly', strpos( (string) file_get_contents( "$core/reviews/events.php" ), "'update_option_cic_ev_stale'" ) !== false && strpos( (string) file_get_contents( "$core/reviews/events.php" ), "'cic_rev_hourly'" ) !== false );
 
 /* Portfolio reviews: Reviewer sign-up wording is cleaned (no line breaks into mail headers, only known Expertise Areas) */
 foreach ( [ 'cic_rev_line', 'cic_rev_reviewer_clean' ] as $fn ) lift( "$core/reviews/reviewers.php", $fn );
@@ -405,7 +368,13 @@ check( 'survey: both attendance answers stay required (No-show counts need them)
 
 /* Session Change (ADR 0003): one cause, one Review Event; the planner decides what is written and who is told, from facts and now. */
 foreach ( [ 'cic_rev_change_plan' ] as $fn ) lift( "$core/reviews/change.php", $fn );
-foreach ( [ 'cic_rev_calendar_decide', 'cic_rev_takes_changes', 'cic_rev_is_bookable', 'cic_rev_is_listed', 'cic_rev_is_cancelled', 'cic_rev_timing', 'cic_rev_session_end', 'cic_rev_same_day' ] as $fn ) lift( "$core/reviews/lifecycle.php", $fn );
+if ( ! defined( 'CIC_REV_PLACE_TOLD' ) && preg_match( "/^const CIC_REV_PLACE_TOLD = '([^']*)';/m", $rev_change_src, $ptm ) ) define( 'CIC_REV_PLACE_TOLD', $ptm[1] );
+lift( "$core/events/booking.php", 'cic_event_rev_event_id' );
+foreach ( [ 'cic_event_rev_live_for', 'cic_event_rev_live' ] as $fn ) { // B7: the lifecycle's gates ask it (true for any row not an Event's)
+	try { lift( "$core/events/booking.php", $fn ); } catch ( Throwable $e ) { check( "$fn exists", false ); }
+}
+try { lift( "$core/reviews/events.php", 'cic_rev_next_id' ); } catch ( Throwable $e ) { check( 'cic_rev_next_id exists', false ); }
+foreach ( [ 'cic_rev_takes_changes', 'cic_rev_is_bookable', 'cic_rev_is_listed', 'cic_rev_is_cancelled', 'cic_rev_timing', 'cic_rev_session_end', 'cic_rev_same_day' ] as $fn ) lift( "$core/reviews/lifecycle.php", $fn );
 lift( "$core/reviews/sessions.php", 'cic_rev_slot_label' );
 lift( "$core/reviews/reviewers.php", 'cic_rev_offered' );
 $T  = $t0;
@@ -525,6 +494,17 @@ check( 'change: a Review Event the calendar didn\'t move can\'t be shifted', 'Th
 $p = cic_rev_change_plan( 'event_moved', [ 'event' => 'e1' ], $m, $T + 4000 ); // Pat's session moves to before now, Sam's after
 check( 'change: a session that already happened moves too, but no one is told about it', $p['sessions'][7]['slot_ts'] === $T + 3600 && ! isset( $p['sessions'][7]['seq'] ) && 2 === count( $p['mail'] ) );
 
+/* Events phase 3, task 2 (B2): an Event's Review Event keeps its ID when it moves; the Expo's takes its new date's. */
+if ( function_exists( 'cic_rev_next_id' ) ) {
+	$ev7 = [ 'id' => 'k-event-7', 'uid' => 'event-7' ];
+	check( 'next id: an Event\'s row keeps its own ID, whatever the start', 'k-event-7' === cic_rev_next_id( $ev7, $T, $tz ) && 'k-event-7' === cic_rev_next_id( $ev7, $T + 86400 * 30, $tz ) );
+	$ex3 = [ 'id' => cic_rev_id( 'expo-3', $T, $tz ), 'uid' => 'expo-3' ];
+	check( 'next id: the Expo\'s row takes its new date\'s ID (ADR 0001)', cic_rev_id( 'expo-3', $T + 86400, $tz ) === cic_rev_next_id( $ex3, $T + 86400, $tz ) && $ex3['id'] === cic_rev_next_id( $ex3, $T + 600, $tz ) );
+}
+$x = $m; $x['event']['id'] = 'k-event-7'; $x['event']['uid'] = 'event-7'; $x['event']['new_start'] = $T + 86400; $x['event']['new_end'] = $T + 86400 + 7200;
+$p = cic_rev_change_plan( 'event_moved', [ 'event' => 'k-event-7' ], $x, $before );
+check( 'change: an Event\'s Review Event moved to another day keeps its ID and re-points nothing (B2)', ! $p['error'] && '' === $p['rekey'] && $p['event']['start_ts'] === $T + 86400 && $p['sessions'][7]['slot_ts'] === $T + 86400 && 0 === $p['sessions'][7]['reminded'] && json_decode( $p['reviewers'][3]['slots'], true ) === [ $T + 86400, $T + 87600, $T + 88800 ] );
+
 $z = $w;
 $z['event'] += [ 'zoom' => '', 'loc' => 'Room 120' ];
 $z['reviewers'][3]['mode'] = 'zoom'; $z['reviewers'][3]['room'] = 2;
@@ -537,31 +517,40 @@ check( 'change: the same link again tells no one', ! cic_rev_change_plan( 'zoom_
 $p = cic_rev_change_plan( 'zoom_changed', [ 'event' => 'e1', 'zoom' => '' ], $x, $before );
 check( 'change: taking the link away tells no one', $p['event']['zoom'] === '' && ! $p['mail'] && ! $p['sessions'] );
 
+/* Phase 3 final review I2 (spec 41): an Event's place changed: every in-person Review Session still to come gets an updated invite. */
+$p = cic_rev_change_plan( 'event_place_changed', [ 'event' => 'e1', 'loc' => 'Room 300' ], $z, $before );
+check( 'change: a new place reaches each in-person session still to come: its student and its Reviewer, one updated invite each', ! $p['error'] && [ 'loc' => 'Room 300' ] === $p['event'] && $tpl( $p ) === [ 'rev_booked_student>student:57/REQUEST', 'rev_booked_reviewer>reviewer:6/REQUEST' ] && $p['mail'][0]['sessions'] === [ 10 ] && [ 10 ] === array_keys( $p['sessions'] ) && 1 === $p['sessions'][10]['seq'] && [ 10 ] === $p['changed'] && str_contains( $p['mail'][0]['changed'], 'Where your review happens has changed' ) && $p['mail'][0]['changed'] === $p['mail'][1]['changed'] && '' === $p['alert'] && '' === $p['rekey'] );
+check( 'change: a Zoom session is not told about the place (its Where is the link)', ! isset( $p['sessions'][7] ) && ! isset( $p['sessions'][8] ) );
+$p = cic_rev_change_plan( 'event_place_changed', [ 'event' => 'e1', 'loc' => '  Room 120 ' ], $z, $before );
+check( 'change: the same place but for spaces is written and tells no one', [ 'loc' => '  Room 120 ' ] === $p['event'] && ! $p['mail'] && ! $p['sessions'] );
+check( 'change: the very same place writes nothing', ! cic_rev_change_plan( 'event_place_changed', [ 'event' => 'e1', 'loc' => 'Room 120' ], $z, $before )['event'] );
+$p = cic_rev_change_plan( 'event_place_changed', [ 'event' => 'e1', 'loc' => 'Room 300' ], $z, $T + 60 );
+check( 'change: a session that already started is not told about a new place', [ 'loc' => 'Room 300' ] === $p['event'] && ! $p['mail'] && ! $p['sessions'] );
+$x = $z; $x['event']['status'] = 'cancelled';
+$p = cic_rev_change_plan( 'event_place_changed', [ 'event' => 'e1', 'loc' => 'Room 300' ], $x, $before );
+check( 'change: a Cancelled Review Event takes the place and tells no one', [ 'loc' => 'Room 300' ] === $p['event'] && ! $p['mail'] && ! $p['sessions'] );
+check( 'change: event_place_changed is a cause that touches one Review Event', 1 === preg_match( "/^\\t'event_place_changed'\\s+=> 'event',$/m", $rev_change_src ) );
+// time and place in one save: event_moved carries the place, so each person is told once, of both
+$p = cic_rev_change_plan( 'event_moved', [ 'event' => 'e1', 'loc' => 'Room 300' ], $m, $before );
+check( 'change: a move that also changes the place writes the place with the move and tells each person once, of both', ! $p['error'] && 'Room 300' === $p['event']['loc'] && $p['event']['start_ts'] === $T + 3600 && 4 === count( $p['mail'] ) && str_contains( $p['mail'][0]['changed'], 'moved with the event' ) && str_contains( $p['mail'][0]['changed'], 'Where it happens has changed too' ) && $p['sessions'][7]['seq'] === 3 );
+$p = cic_rev_change_plan( 'event_moved', [ 'event' => 'e1' ], $m, $before );
+check( 'change: a move without a place (the Expo\'s) leaves the place alone and says only the time', ! isset( $p['event']['loc'] ) && ! str_contains( $p['mail'][0]['changed'], 'Where' ) );
+$x = $m; $x['event']['new_start'] = $T; $x['event']['new_end'] = $T + 9000;
+$p = cic_rev_change_plan( 'event_moved', [ 'event' => 'e1', 'loc' => 'Room 300' ], $x, $before );
+check( 'change: only the end moved but the place changed: sessions keep their time and are told of the place', ! $p['error'] && 'Room 300' === $p['event']['loc'] && ! isset( $p['sessions'][7]['slot_ts'] ) && $p['sessions'][7]['seq'] === 3 && 4 === count( $p['mail'] ) && str_contains( $p['mail'][0]['changed'], 'Where your review happens has changed' ) );
+$p = cic_rev_change_plan( 'event_moved', [ 'event' => 'e1', 'loc' => 'Room 120' ], $x, $before );
+check( 'change: only the end moved and the same place: still nobody is told', ! $p['sessions'] && ! $p['mail'] && ! isset( $p['event']['loc'] ) );
+
 $p = cic_rev_change_plan( 'reviewer_room_changed', [ 'reviewer' => 3, 'set' => [ 'room' => 5 ] ], $z, $before );
 check( 'change: a Reviewer\'s room changes: their sessions get an updated invite saying where', ! $p['error'] && $p['reviewers'][3]['room'] === 5 && array_keys( $p['sessions'] ) === [ 7, 8 ] && 4 === count( $p['mail'] ) && str_contains( $p['mail'][0]['changed'], 'Where your review happens has changed' ) );
 $p = cic_rev_change_plan( 'reviewer_room_changed', [ 'reviewer' => 3, 'set' => [ 'public' => 1 ] ], $z, $before );
 check( 'change: a change that isn\'t where tells no one', ! $p['error'] && $p['reviewers'][3]['public'] === 1 && ! $p['mail'] && ! $p['sessions'] );
 
-/* The Review Event lifecycle: what each calendar change means, and what a Review Event's status allows */
+/* The Review Event lifecycle: what a Review Event's status allows */
 $row = [ 'id' => 'e1', 'status' => 'active', 'start_ts' => $T, 'end_ts' => $T + 7200, 'new_start' => 0, 'new_end' => 0, 'settings' => [ 'book_days' => 14, 'close_hours' => 24 ] ];
-$occ = fn( $a, $b ) => [ 'start' => $a, 'end' => $b ];
-check( 'calendar: same time, new wording: only the text changes', 'text_only' === cic_rev_calendar_decide( $row, 'update', $occ( $T, $T + 7200 ), true, $before )['outcome'] );
-$d = cic_rev_calendar_decide( [ 'status' => 'missing' ] + $row, 'update', $occ( $T, $T + 7200 ), true, $before );
-check( 'calendar: back in the feed at its first time: active again', 'back_in_feed' === $d['outcome'] && 'active' === $d['set']['status'] && 0 === $d['set']['new_start'] );
-$d = cic_rev_calendar_decide( $row, 'moved', $occ( $T + 3600, $T + 10800 ), true, $before );
-check( 'calendar: a new time from a fresh read of an upcoming event is applied', 'apply_move' === $d['outcome'] && $d['apply'] && 'moved' === $d['set']['status'] && $T + 3600 === $d['set']['new_start'] );
-check( 'calendar: only the end moved: applied, as its own outcome', 'end_only' === cic_rev_calendar_decide( $row, 'moved', $occ( $T, $T + 9000 ), true, $before )['outcome'] );
-$d = cic_rev_calendar_decide( $row, 'moved', $occ( $T + 3600, $T + 10800 ), false, $before );
-check( 'calendar: a new time from a stale copy is only flagged, and staff are told', 'flag_moved' === $d['outcome'] && ! $d['apply'] && $d['tell'] );
-check( 'calendar: a new time for an event under way is only flagged', 'flag_moved' === cic_rev_calendar_decide( $row, 'moved', $occ( $T + 3600, $T + 10800 ), true, $T + 60 )['outcome'] );
-$d = cic_rev_calendar_decide( [ 'status' => 'moved', 'new_start' => $T + 3600, 'new_end' => $T + 10800 ] + $row, 'moved', $occ( $T + 3600, $T + 10800 ), false, $before );
-check( 'calendar: staff are told about a flagged move once', 'flag_moved' === $d['outcome'] && ! $d['tell'] );
-$d = cic_rev_calendar_decide( $row, 'missing', null, true, $before );
-check( 'calendar: gone from the calendar: flagged for staff, never cancelled', 'flag_missing' === $d['outcome'] && 'missing' === $d['set']['status'] && $d['tell'] );
-check( 'calendar: flagged as missing already, or kept by staff: nothing more', 'unchanged' === cic_rev_calendar_decide( [ 'status' => 'missing' ] + $row, 'missing', null, true, $before )['outcome'] && 'unchanged' === cic_rev_calendar_decide( [ 'settings' => [ 'kept' => 1 ] + $row['settings'] ] + $row, 'missing', null, true, $before )['outcome'] );
 check( 'status: only an active Review Event takes bookings and changes', cic_rev_takes_changes( $row ) && ! cic_rev_takes_changes( [ 'status' => 'moved' ] + $row ) && ! cic_rev_takes_changes( [ 'status' => 'cancelled' ] + $row ) );
-check( 'status: bookable inside the booking window only', cic_rev_is_bookable( $row, $before ) && ! cic_rev_is_bookable( $row, $T - 15 * 86400 ) && ! cic_rev_is_bookable( $row, $T - 3600 ) && ! cic_rev_is_bookable( [ 'status' => 'missing' ] + $row, $before ) );
-check( 'status: listed while active or waiting on a move', cic_rev_is_listed( $row ) && cic_rev_is_listed( [ 'status' => 'moved' ] + $row ) && ! cic_rev_is_listed( [ 'status' => 'missing' ] + $row ) && ! cic_rev_is_listed( [ 'status' => 'cancelled' ] + $row ) );
+check( 'status: bookable inside the booking window only', cic_rev_is_bookable( $row, $before ) && ! cic_rev_is_bookable( $row, $T - 15 * 86400 ) && ! cic_rev_is_bookable( $row, $T - 3600 ) && ! cic_rev_is_bookable( [ 'status' => 'moved' ] + $row, $before ) );
+check( 'status: listed while active or waiting on a move', cic_rev_is_listed( $row ) && cic_rev_is_listed( [ 'status' => 'moved' ] + $row ) && ! cic_rev_is_listed( [ 'status' => 'cancelled' ] + $row ) );
 
 /* Review Event timing: every "when" about a Review Event and its sessions, from one place, at a given now */
 foreach ( [ 'cic_rev_timing', 'cic_rev_session_end', 'cic_rev_same_day' ] as $fn ) lift( "$core/reviews/lifecycle.php", $fn );
@@ -588,61 +577,6 @@ check( 'person: nobody matches nothing', cic_rev_person_where( 0, '' )[0] === '0
 check( 'token: only the sign-up\'s own token, never an empty one', cic_rev_token_ok( [ 'token' => 'abc' ], 'abc' ) && ! cic_rev_token_ok( [ 'token' => 'abc' ], 'abd' ) && ! cic_rev_token_ok( [ 'token' => '' ], '' ) && ! cic_rev_token_ok( [ 'token' => 'abc' ], '' ) );
 $sess = [ 'student_id' => 55, 'reviewer_id' => 3 ];
 check( 'actor: the session\'s student, else staff, else its Reviewer', 'student' === cic_rev_actor( $sess, 55, false ) && 'staff' === cic_rev_actor( $sess, 9, true ) && 'reviewer' === cic_rev_actor( $sess, 0, false ) && 'student' === cic_rev_actor( $sess, 55, true ) );
-
-/* An emptied calendar (its last event unpublished or deleted) replaces the saved copy; a feed that fails keeps it. */
-if ( ! defined( 'CIC_EV_DEFAULTS' ) ) define( 'CIC_EV_DEFAULTS', [ 'calendar' => '8214', 'cache' => 30, 'tz' => 'America/Chicago', 'group' => 0, 'default_img' => 0 ] );
-function cic_ev_get( $url ) { return $GLOBALS['__evhttp']( $url ); }
-foreach ( [ 'cic_ev_opts', 'cic_ev_ids', 'cic_ev_parse_rss', 'cic_ev_key_for', 'cic_ev_fetch' ] as $fn ) lift( "$core/events.php", $fn );
-$old_ev = [ [ 'title' => 'Portfolio Review', 'location' => 'Art', 'start' => time() + DAY_IN_SECONDS, 'end' => 0 ] ];
-$empty_ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//x//EN\r\nEND:VCALENDAR\r\n";
-$empty_rss = '<?xml version="1.0"?><rss version="2.0"><channel><title>Cal</title></channel></rss>';
-$GLOBALS['__evhttp'] = fn( $u ) => [ 'code' => 200, 'body' => strpos( $u, '/rss/' ) ? $empty_rss : $empty_ics ];
-$GLOBALS['__tr'] = []; update_option( 'cic_ev_stale', $old_ev );
-$r = cic_ev_fetch( true );
-check( 'events: an emptied calendar reads as no events, not the last saved copy', $r === [] && get_option( 'cic_ev_stale' ) === [] && cic_ev_fetch() === [] );
-$GLOBALS['__evhttp'] = fn( $u ) => new WP_Error( 'http', 'timed out' );
-$GLOBALS['__tr'] = []; update_option( 'cic_ev_stale', $old_ev );
-check( 'events: a feed that can\'t be reached keeps the saved copy', cic_ev_fetch( true ) === $old_ev );
-$GLOBALS['__evhttp'] = fn( $u ) => strpos( $u, '/rss/' ) ? new WP_Error( 'http', 'timed out' ) : [ 'code' => 200, 'body' => '<html>Maintenance</html>' ];
-$GLOBALS['__tr'] = []; update_option( 'cic_ev_stale', $old_ev );
-check( 'events: a page that isn\'t a calendar keeps the saved copy', cic_ev_fetch( true ) === $old_ev );
-$GLOBALS['__tr'] = []; delete_option( 'cic_ev_stale' );
-
-/* The Expo is not a calendar destination: a stored map or override naming it lands on the full calendar */
-foreach ( [ 'cic_ev_pages', 'cic_ev_page_for', 'cic_ev_type', 'cic_ev_map', 'cic_ev_key' ] as $fn ) lift( "$core/events.php", $fn );
-if ( ! defined( 'CIC_EV_MAP_DEFAULTS' ) && preg_match( '/^const CIC_EV_MAP_DEFAULTS = (\[.*?\n\]);/ms', file_get_contents( "$core/events.php" ), $cm ) ) define( 'CIC_EV_MAP_DEFAULTS', eval( 'return ' . $cm[1] . ';' ) );
-$GLOBALS['__opt']['cic_ev_map'] = [ 'Professional Development' => 'expo' ];
-check( 'expo map ignored', cic_ev_page_for( [ 'title' => 'x', 'location' => '', 'cats' => 'Professional Development' ] ) === 'calendar' );
-$GLOBALS['__opt']['cic_ev_over'] = [ cic_ev_key( [ 'title' => 'y', 'location' => '' ] ) => [ 'page' => 'expo' ] ];
-check( 'expo override ignored', cic_ev_page_for( [ 'title' => 'y', 'location' => '', 'cats' => '' ] ) === 'calendar' );
-$GLOBALS['__opt']['cic_ev_over'] = [ cic_ev_key( [ 'title' => 'z', 'location' => '' ] ) => [ 'page' => 'hide' ] ];
-check( 'hide override kept', cic_ev_page_for( [ 'title' => 'z', 'location' => '', 'cats' => '' ] ) === 'hide' );
-$GLOBALS['__opt']['cic_ev_over'] = [ cic_ev_key( [ 'title' => 'r', 'location' => '' ] ) => [ 'page' => 'reviews' ] ];
-check( 'reviews override still wins', cic_ev_page_for( [ 'title' => 'r', 'location' => '', 'cats' => 'Exhibition' ] ) === 'reviews' );
-$GLOBALS['__opt']['cic_ev_over'] = [ cic_ev_key( [ 'title' => 'c', 'location' => '' ] ) => [ 'page' => 'calendar' ] ];
-check( 'calendar override kept', cic_ev_page_for( [ 'title' => 'c', 'location' => '', 'cats' => 'Exhibition' ] ) === 'calendar' );
-check( 'expo not offered as a page', ! isset( cic_ev_pages()['expo'] ) && ! isset( CIC_EV_MAP_DEFAULTS['Professional Development'] ) );
-unset( $GLOBALS['__opt']['cic_ev_map'], $GLOBALS['__opt']['cic_ev_over'] );
-
-/* The calendar read says whether it's live (the Review Event sync acts on a live read only), and lists link a Review Event by its UID and date */
-foreach ( [ 'cic_ev_fresh', 'cic_ev_read' ] as $fn ) lift( "$core/events.php", $fn );
-$one_ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//x//EN\r\nBEGIN:VEVENT\r\nUID:pr-1@x\r\nSUMMARY:Portfolio Review\r\nDTSTART:" . gmdate( 'Ymd\THis\Z', time() + 3 * DAY_IN_SECONDS ) . "\r\nDTEND:" . gmdate( 'Ymd\THis\Z', time() + 3 * DAY_IN_SECONDS + 7200 ) . "\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
-$GLOBALS['__evhttp'] = fn( $u ) => [ 'code' => 200, 'body' => $one_ics ];
-$GLOBALS['__tr'] = []; delete_option( 'cic_ev_stale' );
-$rd = cic_ev_read( true );
-check( 'calendar read: a good read is live', $rd['live'] && 1 === count( $rd['events'] ) && cic_ev_read()['live'] );
-$GLOBALS['__evhttp'] = fn( $u ) => new WP_Error( 'http', 'timed out' );
-$GLOBALS['__tr'] = [];
-$rd = cic_ev_read( true );
-check( 'calendar read: a failed read gives the saved copy, not live', ! $rd['live'] && 1 === count( $rd['events'] ) && ! cic_ev_read()['live'] );
-$GLOBALS['__tr'] = []; delete_option( 'cic_ev_stale' ); delete_option( 'cic_ev_log' );
-check( 'calendar read: nothing read at all is an error, not live', is_wp_error( cic_ev_read( true )['events'] ) && ! cic_ev_read()['live'] );
-
-lift( "$core/reviews/events.php", 'cic_rev_pick' );
-$rows = [ [ 'id' => cic_rev_id( 'pr-1@x', $t0, $tz ), 'uid' => 'pr-1@x', 'start_ts' => $t0, 'title' => 'Old title' ], [ 'id' => cic_rev_id( 'pr-1@x', $t0 + 7 * 86400, $tz ), 'uid' => 'pr-1@x', 'start_ts' => $t0 + 7 * 86400, 'title' => 'Old title' ] ];
-check( 'list link: by UID and date, whatever the title says now', cic_rev_pick( [ 'uid' => 'PR-1@x', 'start' => $t0 + 7 * 86400, 'title' => 'New title', 'location' => 'Elsewhere' ], $rows, $tz )['start_ts'] === $t0 + 7 * 86400 );
-check( 'list link: a series listed once links its next Review Event', cic_rev_pick( [ 'uid' => 'pr-1@x', 'start' => $t0 - 86400, 'title' => 'x', 'location' => '' ], $rows, $tz )['start_ts'] === $t0 );
-check( 'list link: another event links nothing', null === cic_rev_pick( [ 'uid' => 'other@x', 'start' => $t0, 'title' => 'Old title', 'location' => '' ], $rows, $tz ) );
 
 /* Expo rules */
 if ( ! defined( 'CIC_MAJORS' ) ) define( 'CIC_MAJORS', [ 'id' => 'Industrial Design', 'gd' => 'Graphic Design' ] );
@@ -947,10 +881,9 @@ check( 'expo mail: a paid package mentions the invoice', $mv['invoice'] === 'We�
 check( 'expo mail: a free package mentions no invoice', cic_expo_mail_vars( [ 'package' => [ 'name' => 'Friend', 'price' => 0 ] ], [ 'title' => 'X', 'start_ts' => 0 ], 'A', 'B', '' )['invoice'] === '' );
 check( 'expo mail: $0 is No charge', cic_expo_mail_vars( [ 'package' => [ 'name' => 'Friend', 'price' => 0 ] ], [ 'title' => 'X', 'start_ts' => 0 ], 'A', 'B', '' )['price'] === 'No charge' );
 
-/* The Expo's own Review Event: never compared with the calendar feed, found by its uid. */
-foreach ( [ 'cic_rev_sync_rows', 'cic_rev_is_expo_uid' ] as $f ) lift( "$core/reviews/events.php", $f );
-$sr = cic_rev_sync_rows( [ [ 'id' => 'a', 'uid' => 'expo-3' ], [ 'id' => 'b', 'uid' => 'abc@x' ], [ 'id' => 'c', 'uid' => ' EXPO-12 ' ], [ 'id' => 'd', 'uid' => 'k-expo-3' ], [ 'id' => 'e', 'uid' => 'expo-night@x' ] ] );
-check( 'sync rows: the Expo\'s Review Events are dropped, Webtools ones kept (expo-night@x too)', array_column( $sr, 'id' ) === [ 'b', 'd', 'e' ] );
+/* The Expo's own Review Event: found by its uid. */
+lift( "$core/reviews/events.php", 'cic_rev_is_expo_uid' );
+check( 'expo uid: only expo-<number>, any case and spaces', cic_rev_is_expo_uid( 'expo-3' ) && cic_rev_is_expo_uid( ' EXPO-12 ' ) && ! cic_rev_is_expo_uid( 'k-expo-3' ) && ! cic_rev_is_expo_uid( 'expo-night@x' ) && ! cic_rev_is_expo_uid( 'event-3' ) );
 foreach ( [ 'cic_expo_review_uid', 'cic_expo_review_expo_id', 'cic_expo_review_text', 'cic_expo_review_kept_note', 'cic_expo_review_kept_why' ] as $f ) lift( "$core/expo/review.php", $f );
 check( 'expo review: uid parse is the same rule', cic_expo_review_expo_id( ' EXPO-12 ' ) === 12 && cic_expo_review_expo_id( 'expo-night@x' ) === 0 );
 check( 'expo review: kept note', cic_expo_review_kept_note( 'Thu, Apr 22 · 10:20 am' ) === 'Your portfolio review at Thu, Apr 22 · 10:20 am is still booked — it’s too late to cancel it online, so please write to Industry Relations.' );
@@ -1107,6 +1040,1206 @@ foreach ( glob( "$core/accounts/org*.php" ) as $f ) {
 $org_acts = array_unique( $org_acts );
 check( 'org activity: the code logs the listing actions', ! array_diff( [ 'org_list_asked', 'org_list_approved', 'org_list_declined', 'org_unlisted', 'org_details_saved' ], $org_acts ) );
 foreach ( $org_acts as $act ) check( "activity log label for $act", cic_log_label( $act ) !== $act );
+
+/* Events on the site: rules */
+$tz = new DateTimeZone( 'America/Chicago' );
+$t = fn( $s ) => ( new DateTime( $s, $tz ) )->getTimestamp();
+foreach ( [ 'cic_event_clean', 'cic_event_times', 'cic_event_slug', 'cic_event_state', 'cic_event_when', 'cic_event_path' ] as $fn ) lift( "$core/events/rules.php", $fn );
+$ok = [ 'date' => '2027-02-09', 'from' => '16:00', 'to' => '17:00', 'type' => 'workshops', 'aud' => 'S', 'signup' => '1' ];
+$c = cic_event_clean( $ok, $tz );
+check( 'event: start and end in Chicago time', $c['start'] === $t( '2027-02-09 16:00' ) && $c['end'] === $t( '2027-02-09 17:00' ) && ! $c['allday'] );
+check( 'event: no end time means one hour', cic_event_clean( [ 'to' => '' ] + $ok, $tz )['end'] === $t( '2027-02-09 17:00' ) );
+check( 'event: 11:30 pm stays on its Chicago date', cic_event_slug( 'Late', cic_event_clean( [ 'from' => '23:30', 'to' => '' ] + $ok, $tz )['start'], $tz ) === 'late-2027-02-09' );
+$ad = cic_event_clean( [ 'date' => '2027-03-14', 'allday' => '1' ], $tz ); // clocks change that day
+check( 'event: all-day ends at the next local midnight', $ad['allday'] && $ad['start'] === $t( '2027-03-14 00:00' ) && $ad['end'] === $t( '2027-03-15 00:00' ) );
+$run = cic_event_clean( [ 'date' => '2027-03-03', 'end_date' => '2027-04-11', 'allday' => '1' ], $tz );
+check( 'event: a run of days', $run['end'] === $t( '2027-04-12 00:00' ) );
+foreach ( [ 'Give the event a date.' => [ 'date' => '' ] + $ok, 'The end date is before the start date.' => [ 'end_date' => '2027-02-08' ] + $ok, 'Give the event a start time, or tick All day.' => [ 'from' => '' ] + $ok, 'The end time is before the start time.' => [ 'to' => '15:00' ] + $ok ] as $msg => $in ) {
+	$e = cic_event_clean( $in, $tz );
+	check( "event refused: $msg", is_wp_error( $e ) && $e->get_error_message() === $msg );
+}
+$e = cic_event_clean( [ 'date' => '2027-02-30' ] + $ok, $tz );
+check( 'event refused: an invalid calendar date', is_wp_error( $e ) && $e->get_error_message() === 'Give the event a date.' );
+$e = cic_event_clean( [ 'from' => '25:00' ] + $ok, $tz );
+check( 'event refused: an invalid time', is_wp_error( $e ) && $e->get_error_message() === 'Give the event a start time, or tick All day.' );
+$d = cic_event_clean( [ 'type' => 'expo', 'aud' => 'X', 'cap' => '99999', 'link' => 'javascript:alert(1)', 'loc' => str_repeat( 'a', 300 ), 'desc' => "One <b>two</b>\n\n<script>x</script>three" ] + $ok, $tz );
+check( 'event: unknown type and audience fall back', $d['type'] === '' && $d['aud'] === 'SP' );
+check( 'event: limit, link and lengths are bounded', $d['cap'] === 10000 && $d['link'] === '' && strlen( $d['loc'] ) === 200 );
+check( 'event: description is plain text with its paragraphs', $d['desc'] === "One two\n\nthree" );
+check( 'event: link label defaults', cic_event_clean( [ 'link' => 'https://example.org/r' ] + $ok, $tz )['link_label'] === 'More information' );
+check( 'event slug', cic_event_slug( 'Resume Clinic', $t( '2027-02-09 16:00' ), $tz ) === 'resume-clinic-2027-02-09' && cic_event_slug( '!!!', $t( '2027-02-09 16:00' ), $tz ) === 'event-2027-02-09' );
+check( 'event slug: only what the address rule matches (no underscores or %-encoded letters)', cic_event_slug( '<script>window.__x=1</script>Clinic', $t( '2027-02-09 16:00' ), $tz ) === 'window-x-1clinic-2027-02-09' && cic_event_slug( '中文 Night_Owls', $t( '2027-02-09 16:00' ), $tz ) === 'night-owls-2027-02-09' && cic_event_slug( '中文', $t( '2027-02-09 16:00' ), $tz ) === 'event-2027-02-09' );
+$now = $t( '2027-03-10 12:00' );
+check( 'event state', cic_event_state( 'draft', 0, $now ) === 'draft' && cic_event_state( 'publish', $now + 1, $now ) === 'published' && cic_event_state( 'publish', $now - 1, $now ) === 'past' && cic_event_state( 'publish', $now - 1, $now, true ) === 'cancelled' && cic_event_state( 'trash', $now + 1, $now ) === 'draft' );
+check( 'when: one day with times', cic_event_when( $t( '2027-03-16 16:00' ), $t( '2027-03-16 17:00' ), false, $now, $tz ) === [ 'text' => 'Tue, Mar 16 · 4–5 pm', 'on' => false ] );
+check( 'when: across noon', cic_event_when( $t( '2027-03-16 10:00' ), $t( '2027-03-16 15:30' ), false, $now, $tz )['text'] === 'Tue, Mar 16 · 10 am–3:30 pm' );
+check( 'when: all day', cic_event_when( $t( '2027-03-16 00:00' ), $t( '2027-03-17 00:00' ), true, $now, $tz )['text'] === 'Mar 16' );
+check( 'when: a run not yet started', cic_event_when( $t( '2027-03-20 00:00' ), $t( '2027-04-12 00:00' ), true, $now, $tz )['text'] === 'Mar 20 – Apr 11' );
+check( 'when: a run that is on', cic_event_when( $t( '2027-03-03 00:00' ), $t( '2027-04-12 00:00' ), true, $now, $tz ) === [ 'text' => 'On now, until Apr 11', 'on' => true ] );
+check( 'when: timed across days', cic_event_when( $t( '2027-03-20 18:00' ), $t( '2027-03-21 10:00' ), false, $now, $tz )['text'] === 'Mar 20 – Mar 21' );
+check( 'when: another year is named', cic_event_when( $t( '2028-01-05 00:00' ), $t( '2028-01-06 00:00' ), true, $now, $tz )['text'] === 'Jan 5, 2028' );
+$bases = [ '' => 'events', 'workshops' => 'events/workshops' ];
+check( 'event path', cic_event_path( 'workshops', 'a-2027-02-09', $bases ) === 'events/workshops/a-2027-02-09' && cic_event_path( '', 'a-2027-02-09', $bases ) === 'events/a-2027-02-09' && cic_event_path( 'speakers', 'a', $bases ) === 'events/a' );
+
+/* Events: the record (Task 2). */
+check( 'uninstall removes Events', in_array( 'ci_event', $list( 'CIC_WIPE_POST_TYPES' ), true ) );
+lift( "$core/events/store.php", 'cic_event_key' );
+lift( "$core/events/rules.php", 'cic_event_form_values' );
+check( 'event key is 32 hex and stable', cic_event_key( 7 ) === md5( 'ci_event:7' ) );
+$su = (string) file_get_contents( "$core/accounts/signups.php" );
+check( 'sign-up settings come from the Event, not the old overrides', strpos( $su, 'cic_ev_over' ) === false && strpos( $su, 'cic_event_by_key' ) !== false );
+
+/* Events: stored facts back into the Details box (fix round 1). */
+$fv = fn( $d, $e, $ad ) => [ 'start' => $t( $d ), 'end' => $t( $e ), 'allday' => $ad ];
+$one = $fv( '2027-03-14 00:00', '2027-03-15 00:00', true ); // the spring-forward day is 23 hours long
+$run = $fv( '2027-03-03 00:00', '2027-04-12 00:00', true );
+$tmd = $fv( '2027-02-09 16:00', '2027-02-09 17:00', false );
+check( 'form values: all-day spring-forward day', cic_event_form_values( $one, $tz ) === [ 'date' => '2027-03-14', 'end_date' => '', 'from' => '', 'to' => '' ] );
+check( 'form values: all-day run', cic_event_form_values( $run, $tz )['end_date'] === '2027-04-11' );
+check( 'form values: timed', cic_event_form_values( $tmd, $tz ) === [ 'date' => '2027-02-09', 'end_date' => '', 'from' => '16:00', 'to' => '17:00' ] );
+check( 'form values: no date', cic_event_form_values( [ 'start' => 0, 'end' => 0, 'allday' => false ], $tz ) === [ 'date' => '', 'end_date' => '', 'from' => '', 'to' => '' ] );
+foreach ( [ 'spring-forward day' => $one, 'run' => $run, 'timed' => $tmd ] as $lbl => $fx ) {
+	$rt = cic_event_clean( cic_event_form_values( $fx, $tz ) + [ 'allday' => $fx['allday'] ? '1' : '' ], $tz );
+	check( "form values round-trip: $lbl", ! is_wp_error( $rt ) && $rt['start'] === $fx['start'] && $rt['end'] === $fx['end'] );
+}
+
+/* Events: addresses (Task 3). */
+foreach ( [ 'cic_event_resolve', 'cic_event_next_slugs' ] as $fn ) lift( "$core/events/routes.php", $fn );
+$cur = fn( $s ) => $s === 'b-2027-02-09' ? 5 : 0; $old = fn( $s ) => $s === 'a-2027-02-09' ? 5 : 0;
+check( 'address: the current one resolves', cic_event_resolve( 'b-2027-02-09', $cur, $old ) === [ 'id' => 5, 'redirect' => false ] );
+check( 'address: an old one redirects', cic_event_resolve( 'a-2027-02-09', $cur, $old ) === [ 'id' => 5, 'redirect' => true ] );
+check( 'address: unknown', cic_event_resolve( 'zzz', $cur, $old ) === [ 'id' => 0, 'redirect' => false ] );
+check( 'address: a retitle keeps the old one', cic_event_next_slugs( 'a-2027-02-09', 'b-2027-02-09', [] ) === [ 'slug' => 'b-2027-02-09', 'old' => [ 'a-2027-02-09' ] ] );
+check( 'address: going back to an old one', cic_event_next_slugs( 'b-2027-02-09', 'a-2027-02-09', [ 'a-2027-02-09' ] ) === [ 'slug' => 'a-2027-02-09', 'old' => [ 'b-2027-02-09' ] ] );
+check( 'address: unchanged', cic_event_next_slugs( 'a', 'a', [ 'x' ] ) === [ 'slug' => 'a', 'old' => [ 'x' ] ] );
+check( 'address: no empty current and no repeat', cic_event_next_slugs( '', 'a', [ 'x' ] ) === [ 'slug' => 'a', 'old' => [ 'x' ] ] && cic_event_next_slugs( 'b', 'a', [ 'b' ] ) === [ 'slug' => 'a', 'old' => [ 'b' ] ] );
+
+/* Events: the request decision (Task 3, fix round 1). */
+lift( "$core/events/routes.php", 'cic_event_route_vars' );
+$pg  = fn( $p ) => $p === 'events/workshops' ? 9 : 0;
+$rv  = fn( $s ) => $s === 'rev-1';
+$rs  = fn( $s ) => $s === 'b-2027-02-09' ? [ 'id' => 5, 'redirect' => false ] : ( $s === 'a-2027-02-09' ? [ 'id' => 5, 'redirect' => true ] : [ 'id' => 0, 'redirect' => false ] );
+$so  = fn( $id ) => 'b-2027-02-09';
+$ev  = [ 'ci_event' => 'b-2027-02-09', 'name' => 'b-2027-02-09', 'post_type' => 'ci_event' ];
+$r1  = cic_event_route_vars( [ 'ci_event' => 'a-2027-02-09', 'name' => 'a-2027-02-09', 'post_type' => 'ci_event' ], 'events/a-2027-02-09', $pg, $rv, $rs, $so );
+check( 'route: an old slug asks for the current Event and a redirect', $r1['qv'] == $ev && $r1['route'] === [ 'id' => 5, 'redirect' => true ] );
+$r2 = cic_event_route_vars( [ 'page_id' => '4', 'ci_rev' => 'b-2027-02-09' ], 'events/reviews/b-2027-02-09', $pg, $rv, $rs, $so );
+check( 'route: an Event under the Reviews base', $r2['qv'] == $ev && ! isset( $r2['qv']['ci_rev'] ) && ! isset( $r2['qv']['page_id'] ) && $r2['route']['id'] === 5 );
+$q3 = [ 'page_id' => '4', 'ci_rev' => 'rev-1' ];
+check( 'route: a Review Event is left alone', cic_event_route_vars( $q3, 'events/reviews/rev-1', $pg, $rv, $rs, $so )['qv'] === $q3 );
+$r4 = cic_event_route_vars( [ 'ci_event' => 'workshops', 'name' => 'workshops', 'post_type' => 'ci_event', 'preview' => 'true' ], 'events/workshops', $pg, $rv, $rs, $so );
+check( 'route: a real page wins, in preview too', $r4['qv'] === [ 'preview' => 'true', 'page_id' => 9 ] );
+$q5 = [ 'ci_event' => 'zzz', 'name' => 'zzz', 'post_type' => 'ci_event' ];
+check( 'route: an unknown slug is left alone', cic_event_route_vars( $q5, 'events/zzz', $pg, $rv, $rs, $so )['qv'] === $q5 );
+$q6 = [ 'ci_event' => 'a-2027-02-09', 'preview' => 'true' ];
+check( 'route: a preview of an Event is left alone', cic_event_route_vars( $q6, '', $pg, $rv, $rs, $so )['qv'] === $q6 );
+
+/* Events: an Event's own address is not sent to itself, also when the home address is in a folder (final review 1). */
+lift( "$core/events/routes.php", 'cic_event_needs_redirect' );
+$own = 'https://x.test/events/workshops/a-2027-02-09/';
+$sub = 'https://x.test/careers/events/workshops/a-2027-02-09/';
+check( 'redirect: its own address at a root home stays', ! cic_event_needs_redirect( 'events/workshops/a-2027-02-09', $own, '', false ) );
+check( 'redirect: its own address in a folder stays', ! cic_event_needs_redirect( 'events/workshops/a-2027-02-09', $sub, '/careers/', false ) && ! cic_event_needs_redirect( 'events/workshops/a-2027-02-09', $sub, 'careers', false ) );
+check( 'redirect: the wrong base in a folder goes', cic_event_needs_redirect( 'events/a-2027-02-09', $sub, 'careers', false ) );
+check( 'redirect: an old address goes', cic_event_needs_redirect( 'events/workshops/a-2027-02-09', $own, '', true ) );
+check( 'redirect: ?ci_event= goes to the pretty address, root and folder', cic_event_needs_redirect( '', $own, '', false ) && cic_event_needs_redirect( '', $sub, 'careers', false ) );
+check( 'redirect: plain permalinks stay, root and folder', ! cic_event_needs_redirect( '', 'https://x.test/?ci_event=a-2027-02-09', '', false ) && ! cic_event_needs_redirect( '', 'https://x.test/careers/?ci_event=a-2027-02-09', 'careers', false ) );
+check( 'redirect: only a whole leading folder is taken off', cic_event_needs_redirect( 'events/a', 'https://x.test/careersx/events/a/', 'careers', false ) );
+$rt = (string) file_get_contents( "$core/events/routes.php" );
+check( 'redirect: template_redirect asks cic_event_needs_redirect with the home path', strpos( $rt, "cic_event_needs_redirect( \$have, \$to, (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), ! empty( \$GLOBALS['cic_event_route']['redirect'] ) )" ) !== false );
+
+/* Events: the lists read Events; the feed is gone (Task 4). */
+$now = $t( '2027-03-10 12:00' );
+lift( "$core/events/rules.php", 'cic_event_row' );
+$ev = [ 'key' => str_repeat( 'a', 32 ), 'title' => 'Clinic </script>', 'url' => 'https://x.test/events/workshops/clinic-2027-03-16/', 'img' => '', 'start' => $t( '2027-03-16 16:00' ), 'end' => $t( '2027-03-16 17:00' ), 'allday' => false, 'loc' => 'Room 145', 'desc' => str_repeat( 'word ', 60 ), 'type' => 'workshops', 'aud' => 'S', 'signup' => true ];
+$r = cic_event_row( $ev, $now, $tz );
+check( 'row: the keys the theme reads', array_keys( $r ) === [ 'id', 'date', 'ts', 'time', 't', 'loc', 'desc', 'aud', 'page', 'type', 'url', 'img', 'series', 'rev', 'signup', 'end', 'on' ] );
+check( 'row: a one-day Event', $r['date'] === '2027-03-16' && $r['time'] === '4–5 pm' && $r['page'] === 'workshops' && $r['id'] === $ev['key'] && $r['signup'] === true && $r['on'] === false );
+check( 'row: description is trimmed to 40 words', str_word_count( $r['desc'] ) === 40 );
+$on = cic_event_row( [ 'start' => $t( '2027-03-03 00:00' ), 'end' => $t( '2027-04-12 00:00' ), 'allday' => true ] + $ev, $now, $tz );
+check( 'row: an Event that is on is dated today and keeps its real start', $on['date'] === '2027-03-10' && $on['time'] === 'On now, until Apr 11' && $on['on'] === true && $on['ts'] === $t( '2027-03-03 00:00' ) );
+$evphp = (string) file_get_contents( "$core/events.php" );
+foreach ( [ 'calendars.illinois.edu', 'cic_ev_fetch', 'cic_ev_over', 'cic_ev_map', 'wp_remote_get' ] as $gone ) check( "events.php no longer has $gone", strpos( $evphp, $gone ) === false );
+$all = ''; foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( "$ROOT/careers-industry-core" ) ) as $f ) if ( substr( (string) $f, -4 ) === '.php' && strpos( (string) $f, 'uninstall-wipe.php' ) === false ) $all .= file_get_contents( (string) $f );
+foreach ( [ 'cic_ev_fetch', 'cic_ev_upcoming', 'cic_ev_key(', 'cic_rev_sync(', "'cic_rev_sync'", 'cic_ev_calendar_url' ] as $gone ) check( "the plugin no longer calls $gone", strpos( $all, $gone ) === false );
+
+$store = (string) file_get_contents( "$core/events/store.php" );
+preg_match( '/^function cic_events_v2_clear\(.*?^}/ms', $store, $clr );
+$clr = $clr[0] ?? '';
+check( 'one-time clear: guarded by cic_events_v, run early and on activation', strpos( $clr, "get_option( 'cic_events_v', 0 ) >= 2" ) !== false && strpos( $clr, "update_option( 'cic_events_v', 2" ) !== false && strpos( $store, "add_action( 'plugins_loaded', 'cic_events_v2_clear', 6 );" ) !== false && strpos( (string) file_get_contents( "$ROOT/careers-industry-core/careers-industry-core.php" ), 'cic_events_v2_clear();' ) !== false );
+lift( "$core/events/store.php", 'cic_events_v2_stale_keys' );
+lift( "$core/events/store.php", 'cic_events_v2_keeps_rev' );
+$k1 = md5( 'ci_event:1' ); $k2 = md5( 'ci_event:2' ); $tk = md5( 'cic-test-event' ); $cal = md5( 'calendar-uid|x' );
+check( 'one-time clear: only sign-ups of no Event go (and not the test event\'s)', cic_events_v2_stale_keys( [ $k1, $cal, $tk, $k2, $cal ], [ $k1, $k2 ], $tk ) === [ $cal ] );
+check( 'one-time clear: with no Events every calendar sign-up goes', cic_events_v2_stale_keys( [ $cal, $tk ], [], $tk ) === [ $cal ] );
+check( 'one-time clear: a second run over Events\' sign-ups removes nothing', cic_events_v2_stale_keys( [ $k1, $k2 ], [ $k1, $k2 ], $tk ) === [] );
+check( 'one-time clear: the Expo\'s Review Event is kept', cic_events_v2_keeps_rev( 'expo-12', [], [] ) && cic_events_v2_keeps_rev( ' EXPO-3 ', [], [] ) );
+check( 'one-time clear: a calendar Review Event goes', ! cic_events_v2_keeps_rev( 'abc@calendars.illinois.edu', [ $k1 ], [ 1 ] ) && ! cic_events_v2_keeps_rev( '', [ $k1 ], [ 1 ] ) );
+check( 'one-time clear: a Review Event tied to an existing Event is kept (its key, or event-<ID>)', cic_events_v2_keeps_rev( $k1, [ $k1 ], [ 1 ] ) && cic_events_v2_keeps_rev( 'event-1', [ $k1 ], [ 1 ] ) && ! cic_events_v2_keeps_rev( 'event-9', [ $k1 ], [ 1 ] ) && ! cic_events_v2_keeps_rev( $k2, [ $k1 ], [ 1 ] ) );
+check( 'one-time clear: no delete without a list of what goes', strpos( $clr, 'DELETE FROM $su"' ) === false && strpos( $clr, "NOT LIKE 'expo-%'" ) === false && substr_count( $clr, 'IN ( \$in )' ) === 6 && strpos( $clr, 'cic_events_v2_stale_keys(' ) !== false && strpos( $clr, 'cic_events_v2_keeps_rev(' ) !== false );
+$r7 = [ "'cic_events'", "'cic_ev_over'", "'cic_ev_photos'", "'cic_ev_map'", "'cic_ev_stale'", "'cic_ev_log'", "'cic_rev_rewrite'", "wp_clear_scheduled_hook( 'cic_ev_refresh' )", 'cic\\\\_ev\\\\_%', 'cic\\\\_evimg\\\\_%' ];
+check( 'one-time clear: the options, cached copies and schedule R7 lists', ! array_filter( $r7, fn( $x ) => strpos( $clr, $x ) === false ) );
+check( 'the e2e Event helper saves through the Details box\'s save', strpos( (string) file_get_contents( "$core/events/admin.php" ), 'cic_event_apply( (int) $post_id, $in );' ) !== false && strpos( (string) file_get_contents( "$ROOT/tests/e2e/mu-plugins/ci-e2e.php" ), 'cic_event_apply( $id, $cur )' ) !== false );
+
+/* Events: fix round 1. A Portfolio Reviews Event is an ordinary Event and may use ordinary sign-up (spec 38); an Event that ended since the list was cached is not listed. */
+check( 'row: a Portfolio Reviews Event with sign-up on offers sign-up', cic_event_row( [ 'type' => 'reviews' ] + $ev, $now, $tz )['signup'] === true && cic_event_row( [ 'type' => 'reviews' ] + $ev, $now, $tz )['page'] === 'reviews' );
+check( 'sign-up no longer refuses a Portfolio Reviews Event', strpos( (string) file_get_contents( "$core/accounts/signups.php" ), 'Book or volunteer for this one on its own page.' ) === false );
+lift( "$core/events/rules.php", 'cic_event_rows_live' );
+$lr = cic_event_rows_live( [ [ 'id' => 'a', 'end' => $now + 1 ], [ 'id' => 'b', 'end' => $now - 1 ], [ 'id' => 'c' ], [ 'id' => 'd', 'end' => $now ], [ 'id' => 'e', 'end' => $now + 99 ] ], $now );
+check( 'live rows: ended dropped, still on kept, order kept', array_column( $lr, 'id' ) === [ 'a', 'c', 'e' ] );
+check( 'live rows: applied to the cached list before the filter', strpos( (string) file_get_contents( "$core/events.php" ), "apply_filters( 'cic_events_for_site', cic_event_rows_live( (array) \$out, time() ) )" ) !== false );
+
+/* Events: the Event page and the lists in the theme (task 5). */
+lift( "$theme/event-page.php", 'ci_event_html' );
+$v = [ 'title' => 'A <script>alert(1)</script>', 'state' => 'past', 'when' => 'Tue, Mar 16 · 4–5 pm', 'on' => false, 'loc' => '<b>Room</b>', 'aud' => 'S', 'desc' => "One\n\n</script>Two", 'img' => 'https://x.test/a.svg', 'img_alt' => '', 'type' => 'workshops', 'crumbs' => [ [ 'Home', 'https://x.test/' ], [ 'Workshops', 'https://x.test/events/workshops/' ] ], 'link' => [ 'https://example.org/r', 'Register' ] ];
+$h = ci_event_html( $v, '<p>free area</p>' );
+check( 'event page: facts are text, never markup', strpos( $h, '<script>' ) === false && strpos( $h, '<b>Room</b>' ) === false && strpos( $h, '&lt;b&gt;Room' ) !== false );
+check( 'event page: one h1, the notice, the paragraphs, the link, then the free area', substr_count( $h, '<h1' ) === 1 && strpos( $h, 'This event has passed.' ) !== false && substr_count( $h, '<p class="ev-desc">' ) === 2 && strpos( $h, 'href="https://example.org/r"' ) !== false && strpos( $h, '<p>free area</p>' ) > strpos( $h, 'ev-desc' ) );
+check( 'event page: students-only says so; both says nothing', strpos( $h, 'For students' ) !== false && strpos( ci_event_html( [ 'aud' => 'SP', 'state' => 'published' ] + $v, '' ), 'For students' ) === false );
+check( 'event page: no passed notice on an upcoming Event', strpos( ci_event_html( [ 'state' => 'published' ] + $v, '' ), 'This event has passed.' ) === false );
+check( 'event page: breadcrumb ends in the title, not a link', strpos( $h, '<span aria-current="page">A &lt;script&gt;' ) !== false && strpos( $h, '>Workshops</a>' ) !== false );
+check( 'event page: partners line; no link when none', strpos( ci_event_html( [ 'aud' => 'P' ] + $v, '' ), 'For partners' ) !== false && strpos( ci_event_html( [ 'link' => null ] + $v, '' ), 'example.org' ) === false );
+$js = (string) file_get_contents( "$ROOT/careers-industry/assets/js/site.js" ) . file_get_contents( "$ROOT/careers-industry/assets/js/sections/events.js" );
+check( 'the theme no longer links to the Webtools calendar', strpos( $js, 'calendars.illinois.edu' ) === false && strpos( $js, 'Full Illinois calendar' ) === false );
+check( 'the lists link to the Event\'s own page, in the same tab', strpos( $js, 'CAL_URL' ) === false && strpos( $js, 'opens the Illinois calendar' ) === false );
+$all = [];
+foreach ( [ 'workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips', 'default' ] as $k ) {
+	$f = "$ROOT/careers-industry/assets/img/events/$k.svg";
+	$svg = is_file( $f ) ? (string) file_get_contents( $f ) : '';
+	check( "default image $k: small SVG, 3:2, site colours, no text, no script", $svg !== '' && strlen( $svg ) < 3000 && strpos( $svg, 'viewBox="0 0 600 400"' ) !== false && strpos( $svg, '#13294b' ) !== false && strpos( $svg, '#ff5f05' ) !== false && ! preg_match( '/<text|<script|<image|href=/i', $svg ) );
+	$all[] = md5( $svg );
+}
+check( 'default images are each different', count( array_unique( $all ) ) === 6 );
+$bl = (string) file_get_contents( "$ROOT/careers-industry/inc/blocks.php" );
+check( 'the page area hands an Event to ci_render_event, before any snapshot', preg_match( '/ci_event.*?ci_render_event/s', $bl ) && strpos( $bl, 'ci_render_event' ) < strpos( $bl, 'ci_is_section_page( $post )' ) );
+check( 'snapshots are only read for pages, never the Event', strpos( (string) file_get_contents( "$ROOT/careers-industry/inc/snapshot.php" ), "'ci_event'" ) !== false || strpos( $bl, 'ci_render_event' ) < strpos( $bl, 'ci_render_view( [' ) );
+check( 'the plugin asks the theme for default images; the theme answers', preg_match( "/add_filter\(\s*'cic_event_default_img'/", (string) file_get_contents( "$ROOT/careers-industry/inc/event-page.php" ) ) && strpos( (string) file_get_contents( "$ROOT/careers-industry/functions.php" ), "inc/event-page.php" ) !== false && strpos( (string) file_get_contents( "$core/events/store.php" ), 'function cic_event_view( int $id ): array' ) !== false );
+
+/* Staff screens: All events. */
+$adm = ''; foreach ( [ 'admin-menu.php', 'admin-help.php', 'events/admin.php', 'accounts/signups.php', 'accounts/admin.php', 'accounts/dashboard.php' ] as $f ) $adm .= file_get_contents( "$core/$f" );
+check( 'staff screens: the All events tab exists and the calendar screen is gone', strpos( $adm, 'cic_events_admin_page' ) !== false && strpos( $adm, 'cic_ev_settings_page' ) === false );
+$said = 'The site neither reads from nor sends to the university’s Webtools calendar'; // the Help says so, once (1.51.0)
+check( 'the Help says once that the site neither reads from nor sends to the Webtools calendar', 1 === substr_count( (string) file_get_contents( "$core/admin-help.php" ), $said ) && 1 === substr_count( $adm, $said ) );
+check( 'staff wording no longer mentions Webtools or the calendar screen', stripos( str_replace( $said, '', $adm ), 'webtools' ) === false && strpos( $adm, 'Calendar and event pages' ) === false && strpos( $adm, 'tab=calendar' ) === false && stripos( $adm, 'Illinois calendar' ) === false );
+foreach ( [ 'accounts/admin.php', 'accounts/perms.php', 'admin-menu.php' ] as $f ) check( "$f no longer says events are on or for the calendar", ! preg_match( '/(on|for) the calendar/', (string) file_get_contents( "$core/$f" ) ) );
+lift( "$core/events/admin.php", 'cic_event_signup_cell' );
+lift( "$core/events/admin.php", 'cic_event_page_window' );
+$w = cic_event_page_window( 1, 51 ); check( 'paging: first page with more', $w['page'] === 1 && $w['show'] === 50 && ! $w['has_prev'] && $w['has_next'] );
+$w = cic_event_page_window( 2, 51 ); check( 'paging: middle page', $w['show'] === 50 && $w['has_prev'] && $w['has_next'] );
+$w = cic_event_page_window( 3, 7 ); check( 'paging: last page', $w['show'] === 7 && $w['has_prev'] && ! $w['has_next'] );
+$w = cic_event_page_window( 1, 50 ); check( 'paging: exactly 50 rows has no Next', $w['show'] === 50 && ! $w['has_prev'] && ! $w['has_next'] );
+$w = cic_event_page_window( 0, 0 ); check( 'paging: empty and page 0', $w['page'] === 1 && $w['show'] === 0 && ! $w['has_prev'] && ! $w['has_next'] );
+check( 'sign-ups cell: off shows a dash', cic_event_signup_cell( [ 'confirmed' => 3, 'waitlist' => 1 ], 10, false ) === '—' );
+check( 'sign-ups cell: no limit', cic_event_signup_cell( [ 'confirmed' => 3, 'waitlist' => 0 ], 0, true ) === '3' );
+check( 'sign-ups cell: with a limit', cic_event_signup_cell( [ 'confirmed' => 3, 'waitlist' => 0 ], 10, true ) === '3 / 10' );
+check( 'sign-ups cell: with waiting', cic_event_signup_cell( [ 'confirmed' => 10, 'waitlist' => 2 ], 10, true ) === '10 / 10, +2 waiting' );
+check( 'sign-ups cell: none yet', cic_event_signup_cell( [ 'confirmed' => 0, 'waitlist' => 0 ], 0, true ) === '0' );
+
+/* Events: found by the end-to-end tests (task 7). */
+$adm7 = (string) file_get_contents( "$core/events/admin.php" );
+check( 'a refused save is kept on the Event until one goes through, and shown in the Details box', strpos( $adm7, 'update_post_meta( $post_id, \'_cic_ev_refused\', $out->get_error_message() );' ) !== false && strpos( $adm7, 'delete_post_meta( $post_id, \'_cic_ev_refused\' );' ) !== false && strpos( $adm7, 'get_post_meta( (int) $post->ID, \'_cic_ev_refused\', true )' ) !== false );
+check( 'the block editor reads the Event again after the Details box saves, and shows a refusal', strpos( $adm7, "'enqueue_block_editor_assets'" ) !== false && strpos( $adm7, 'isSavingMetaBoxes()' ) !== false && strpos( $adm7, 'createErrorNotice' ) !== false && preg_match( "/register_rest_field\(\s*'ci_event',\s*'cic_refused'/", $adm7 ) === 1 );
+/* Events: a refused save of an Event that is already Published keeps its page (final review 2, R1 narrowed). */
+lift( "$core/events/admin.php", 'cic_event_refusal' );
+$why = 'Give the event a date.';
+check( 'refusal: a first publish goes back to Draft and says so', cic_event_refusal( 'publish', true, $why ) === [ 'draft' => true, 'message' => 'This Event was not published: ' . $why ] );
+check( 'refusal: a scheduled Event goes back to Draft', cic_event_refusal( 'future', false, $why )['draft'] === true && cic_event_refusal( 'future', true, $why )['draft'] === true );
+$kept = cic_event_refusal( 'publish', false, $why );
+check( 'refusal: an Event already Published stays Published and says its page keeps its details', $kept['draft'] === false && strpos( $kept['message'], 'The Details were not saved: ' . $why ) === 0 && strpos( $kept['message'], 'still Published' ) !== false );
+check( 'refusal: a Draft stays a Draft', cic_event_refusal( 'draft', false, $why ) === [ 'draft' => false, 'message' => 'The Details were not saved: ' . $why ] );
+check( 'refusal: cic_event_apply asks cic_event_refusal and keeps the address in step on a kept Event', strpos( $adm7, 'cic_event_refusal( (string) $post->post_status, $first, $clean->get_error_message() )' ) !== false && preg_match( '/\$no\[\'draft\'\].*?else \{\s*cic_event_upkeep_slug\( \$post_id \);/s', $adm7 ) === 1 );
+$st7 = (string) file_get_contents( "$core/events/store.php" );
+check( 'refusal: becoming Published from Draft marks a first publish; leaving Published or a save that goes through clears it', strpos( $st7, "update_post_meta( (int) \$post->ID, '_cic_ev_first', 1 );" ) !== false && strpos( $st7, "delete_post_meta( (int) \$post->ID, '_cic_ev_first' );" ) !== false && strpos( $adm7, "delete_post_meta( \$post_id, '_cic_ev_first' );" ) !== false );
+
+check( 'a restored Event gets back the state it had (spec 11a)', preg_match( '/\'wp_untrash_post_status\',\s*function \( \$status, \$id, \$previous \) \{\s*return \'ci_event\' === get_post_type\( \$id \)/', (string) file_get_contents( "$core/events/store.php" ) ) === 1 );
+
+/* Events phase 2, task 1: the rules for changes, cancelling and the guards; sign-ups follow an Event's start. */
+foreach ( [ 'cic_event_change_mails', 'cic_event_guard', 'cic_event_can_restore', 'cic_event_signup_open' ] as $fn ) lift( "$core/events/rules.php", $fn );
+$f0 = [ 'start' => $t( '2027-03-16 16:00' ), 'end' => $t( '2027-03-16 17:00' ), 'allday' => false, 'loc' => 'Room 1' ];
+check( 'change mails: the start moved', cic_event_change_mails( $f0, [ 'start' => $f0['start'] + 1800 ] + $f0, 'published' ) === true );
+check( 'change mails: the end moved', cic_event_change_mails( $f0, [ 'end' => $f0['end'] + 1800 ] + $f0, 'published' ) === true );
+check( 'change mails: all day flipped', cic_event_change_mails( $f0, [ 'allday' => true ] + $f0, 'published' ) === true );
+check( 'change mails: the same place with other spacing is no change', cic_event_change_mails( $f0, [ 'loc' => ' Room 1 ' ] + $f0, 'published' ) === false );
+check( 'change mails: another place', cic_event_change_mails( $f0, [ 'loc' => 'Room 2' ] + $f0, 'published' ) === true );
+check( 'change mails: nothing differs', cic_event_change_mails( $f0, $f0, 'published' ) === false );
+foreach ( [ 'draft', 'past', 'cancelled' ] as $st ) check( "change mails: a $st Event emails nobody", ! cic_event_change_mails( $f0, [ 'start' => $f0['start'] + 1800, 'loc' => 'Room 2', 'allday' => true ] + $f0, $st ) );
+check( 'guard: nobody signed up lets it leave Published', cic_event_guard( 'published', 0 ) === '' );
+check( 'guard: one person', cic_event_guard( 'published', 1 ) === '1 person is signed up for this Event. Cancel it instead, so they are told.' );
+check( 'guard: three people', cic_event_guard( 'published', 3 ) === '3 people are signed up for this Event. Cancel it instead, so they are told.' );
+foreach ( [ 'past', 'cancelled', 'draft' ] as $st ) check( "guard: a $st Event may change status", cic_event_guard( $st, 3 ) === '' );
+check( 'restore: Cancelled and nobody emailed', cic_event_can_restore( true, 0 ) === true );
+check( 'restore: people were emailed', cic_event_can_restore( true, 2 ) === false );
+check( 'restore: not Cancelled', cic_event_can_restore( false, 0 ) === false );
+check( 'sign-up open: Published, on, in the future', cic_event_signup_open( 'published', true, $now + 60, $now ) === true );
+check( 'sign-up open: not once it starts', cic_event_signup_open( 'published', true, $now, $now ) === false && cic_event_signup_open( 'published', true, $now - 60, $now ) === false );
+check( 'sign-up open: not with sign-up off', cic_event_signup_open( 'published', false, $now + 60, $now ) === false );
+foreach ( [ 'cancelled', 'past', 'draft' ] as $st ) check( "sign-up open: not for a $st Event", cic_event_signup_open( $st, true, $now + 60, $now ) === false );
+check( 'event state: a Published Event still to come that is Cancelled is cancelled', cic_event_state( 'publish', $now + 3600, $now, true ) === 'cancelled' );
+
+$st1 = (string) file_get_contents( "$core/events/store.php" );
+preg_match( '/^function cic_events_query\(.*?^}/ms', $st1, $q1 );
+$q1 = $q1[0] ?? '';
+check( 'query: a cancelled view of Published Events holding cic_ev_cancelled', (bool) preg_match( "/'cancelled' === \\\$state.*?'key'\s*=>\s*'cic_ev_cancelled',\s*'compare'\s*=>\s*'EXISTS'/s", $q1 ) );
+check( 'query: upcoming and past leave Cancelled Events out', substr_count( $q1, "'compare' => 'NOT EXISTS'" ) === 1 && (bool) preg_match( "/in_array\( \\\$state, \[ 'upcoming', 'past' \], true \)/", $q1 ) );
+check( 'facts: cancelled and cancel_mailed, 0 when absent', strpos( $st1, "'cancelled'     => (int) \$get( 'cancelled', 0 )," ) !== false && strpos( $st1, "'cancel_mailed' => (int) \$get( 'cancel_mailed', 0 )," ) !== false );
+preg_match( '/^function cic_event_view\(.*?^}/ms', $st1, $v1 );
+$v1 = $v1[0] ?? '';
+check( 'view: the state knows Cancelled, and sign-up is offered only when open', strpos( $v1, "\$facts['end'], \$now, (bool) \$facts['cancelled'] )" ) !== false && strpos( $v1, 'cic_event_signup_open( $state, $facts[\'signup\'], $facts[\'start\'], $now )' ) !== false && strpos( $v1, "'signup'  => \$signup," ) !== false );
+check( 'site list: Cancelled Events are left out', (bool) preg_match( "/\\\$facts\['start'\] <= 0 \|\| \\\$facts\['cancelled'\]/", (string) file_get_contents( "$core/events.php" ) ) );
+
+/* The sign-up table, against an in-memory table that keeps the unique key (event_key, event_ts, user_id). */
+if ( ! function_exists( 'cic_acct_tables' ) ) { function cic_acct_tables() { return [ 'signups' => 'wp_cic_signups' ]; } }
+foreach ( [ 'cic_signup_get', 'cic_signup_live', 'cic_signup_move', 'cic_signup_move_locked' ] as $fn ) lift( "$core/accounts/signups.php", $fn );
+lift( "$core/events/store.php", 'cic_event_people' );
+lift( "$core/events.php", 'cic_ev_site_bust' );
+$GLOBALS['wpdb'] = new class {
+	public $prefix = 'wp_'; public $rows = []; public $id = 0; public $held = []; public $locks = []; public $bad = []; public $need = 0;
+	public $fail = ''; public $txn = null; public $log = []; // $fail: a write whose SQL holds this text fails, as a database error would
+	function suppress_errors( $s = true ) { return false; }
+	function prepare( $q, ...$a ) { return [ $q, $a ]; }
+	function add( $key, $ts, $uid, $status, $more = [] ) { $this->rows[ ++$this->id ] = (object) ( [ 'id' => $this->id, 'event_key' => $key, 'event_ts' => $ts, 'user_id' => $uid, 'status' => $status, 'event_title' => 'Old', 'event_when' => 'Old when', 'event_loc' => 'Old loc', 'reminded' => 1, 'checked_in' => null, 'updated' => '' ] + $more ); return $this->id; }
+	function where( $f ) { return array_values( array_filter( $this->rows, $f ) ); }
+	function copy_rows() { return array_map( fn( $r ) => clone $r, $this->rows ); }
+	function get_var( $q ) {
+		if ( strpos( $q[0], 'GET_LOCK' ) !== false ) { $this->locks[] = $q[1][0]; if ( isset( $this->held[ $q[1][0] ] ) ) return '0'; $this->held[ $q[1][0] ] = 1; return '1'; }
+		if ( strpos( $q[0], "COUNT(*)" ) !== false && strpos( $q[0], "status IN ('confirmed','waitlist')" ) !== false ) return (string) count( $this->where( fn( $r ) => $r->event_key === $q[1][0] && in_array( $r->status, [ 'confirmed', 'waitlist' ], true ) ) );
+		if ( preg_match( '/^SELECT COUNT\(\*\) FROM \S+ WHERE event_key = %s AND event_ts = %d$/', $q[0] ) ) return (string) count( $this->where( fn( $r ) => $r->event_key === $q[1][0] && (int) $r->event_ts === (int) $q[1][1] ) );
+		$this->bad[] = $q[0]; return null;
+	}
+	function wrote( $sql ) {
+		if ( count( $this->held ) < $this->need ) $this->bad[] = 'write without the locks';
+		if ( null === $this->txn ) $this->bad[] = 'write outside a transaction';
+		return '' === $this->fail || strpos( $sql, $this->fail ) === false;
+	}
+	function query( $q ) {
+		if ( is_string( $q ) && in_array( $q, [ 'START TRANSACTION', 'COMMIT', 'ROLLBACK' ], true ) ) {
+			$this->log[] = $q;
+			if ( 'START TRANSACTION' === $q ) { $this->txn = $this->copy_rows(); return true; }
+			if ( '' !== $this->fail && strpos( $q, $this->fail ) !== false ) return false;
+			if ( 'ROLLBACK' === $q && null !== $this->txn ) $this->rows = $this->txn;
+			$this->txn = null; return true;
+		}
+		if ( is_array( $q ) && strpos( $q[0], 'RELEASE_LOCK' ) !== false ) { unset( $this->held[ $q[1][0] ] ); return; }
+		$sets = [
+			'/^UPDATE \S+ SET event_ts = %d, updated = %s WHERE event_key = %s AND event_ts = %d$/' => fn( $a ) => [ fn( $r ) => $r->event_key === $a[2] && (int) $r->event_ts === (int) $a[3], [ 'event_ts' => $a[0], 'updated' => $a[1] ] ],
+			'/^UPDATE \S+ SET event_title = %s, event_when = %s, event_loc = %s, updated = %s WHERE event_key = %s AND event_ts = %d$/' => fn( $a ) => [ fn( $r ) => $r->event_key === $a[4] && (int) $r->event_ts === (int) $a[5], [ 'event_title' => $a[0], 'event_when' => $a[1], 'event_loc' => $a[2], 'updated' => $a[3] ] ],
+			"/^UPDATE \\S+ SET reminded = 0 WHERE event_key = %s AND event_ts = %d AND status IN \\('confirmed','waitlist'\\)$/" => fn( $a ) => [ fn( $r ) => $r->event_key === $a[0] && (int) $r->event_ts === (int) $a[1] && in_array( $r->status, [ 'confirmed', 'waitlist' ], true ), [ 'reminded' => 0 ] ],
+		];
+		foreach ( $sets as $re => $mk ) {
+			if ( ! is_array( $q ) || ! preg_match( $re, $q[0] ) ) continue;
+			if ( ! $this->wrote( $q[0] ) ) return false;
+			[ $match, $set ] = $mk( $q[1] ); $before = $this->copy_rows(); $n = 0;
+			foreach ( $this->rows as $r ) if ( $match( $r ) ) { foreach ( $set as $k => $v ) $r->$k = $v; $n++; }
+			if ( ! $this->unique_ok() ) { $this->rows = $before; $this->bad[] = 'duplicate entry'; return false; } // one statement is all or nothing
+			return $n;
+		}
+		$this->bad[] = $q; return false;
+	}
+	function get_row( $q ) { $w = $this->where( fn( $r ) => $r->event_key === $q[1][0] && (int) $r->event_ts === (int) $q[1][1] && (int) $r->user_id === (int) $q[1][2] ); return $w ? clone $w[0] : null; }
+	function get_results( $q ) {
+		if ( preg_match( '/^SELECT \* FROM \S+ WHERE event_key = %s AND event_ts = %d ORDER BY id ASC$/', $q[0] ) ) return array_map( fn( $r ) => clone $r, $this->where( fn( $r ) => $r->event_key === $q[1][0] && (int) $r->event_ts === (int) $q[1][1] ) );
+		$this->bad[] = $q[0]; return [];
+	}
+	function unique_ok() { $seen = []; foreach ( $this->rows as $r ) { $k = $r->event_key . '|' . $r->event_ts . '|' . $r->user_id; if ( isset( $seen[ $k ] ) ) return false; $seen[ $k ] = 1; } return true; }
+	function update( $t, $set, $w ) { $this->bad[] = 'a row-by-row update'; return false; }
+	function delete( $t, $w ) { if ( ! $this->wrote( 'DELETE' ) ) return false; if ( array_keys( $w ) !== [ 'id' ] ) { $this->bad[] = 'delete ' . json_encode( $w ); return false; } unset( $this->rows[ $w['id'] ] ); return 1; }
+};
+$db = $GLOBALS['wpdb'];
+$ka = md5( 'ci_event:41' ); $kb = md5( 'ci_event:42' );
+$t1 = $t( '2027-04-06 16:00' ); $t2 = $t( '2027-04-07 16:00' ); $t0 = $t( '2027-04-07 10:00' );
+$db->add( $ka, $t1, 1, 'confirmed' ); $db->add( $ka, $t1, 2, 'waitlist' ); $db->add( $ka, $t1, 3, 'cancelled' );
+$db->add( $ka, $t( '2026-01-01 10:00' ), 4, 'confirmed' ); $db->add( $kb, $t1, 5, 'confirmed' );
+check( 'live sign-ups: confirmed and waitlist of the key, at any start', cic_signup_live( $ka ) === 3 && cic_signup_live( $kb ) === 1 && cic_signup_live( md5( 'none' ) ) === 0 );
+if ( ! function_exists( 'cic_event_rev' ) ) { function cic_event_rev( int $id ): ?array { return $GLOBALS['__rev'][ $id ] ?? null; } } // stand-ins: an Event's Review Event and B4's people of it
+if ( ! function_exists( 'cic_event_rev_counts' ) ) { function cic_event_rev_counts( string $rev_id ): array { return [ 'people' => $GLOBALS['__rev_people'][ $rev_id ] ?? 0 ]; } }
+check( 'people of an Event: its live sign-ups', cic_event_people( 41 ) === 3 && cic_event_people( 42 ) === 1 );
+$GLOBALS['__rev'][42] = [ 'id' => 'k42' ]; $GLOBALS['__rev_people']['k42'] = 4;
+check( 'people of an Event: plus B4\'s people of its Review Event', cic_event_people( 42 ) === 5 && cic_event_people( 41 ) === 3 );
+unset( $GLOBALS['__rev'][42] );
+$GLOBALS['__tr']['cic_ev_site'] = [ 'cached' ];
+$copy = [ 'title' => 'New title', 'when' => 'Wednesday, April 7 · 4–5 pm', 'loc' => 'Room 2' ];
+$db->need = 2; $db->locks = [];
+$moved = cic_signup_move( $ka, $t1, $t2, $copy, true );
+$at = fn( $k, $ts ) => $db->where( fn( $r ) => $r->event_key === $k && (int) $r->event_ts === $ts );
+check( 'move: every row at the old start moves, whatever its status', $moved === 3 && count( $at( $ka, $t1 ) ) === 0 && array_column( $at( $ka, $t2 ), 'status' ) === [ 'confirmed', 'waitlist', 'cancelled' ] );
+check( 'move: the copies are refreshed and live rows re-armed', ! array_filter( $at( $ka, $t2 ), fn( $r ) => $r->event_title !== 'New title' || $r->event_when !== $copy['when'] || $r->event_loc !== 'Room 2' ) && array_column( $at( $ka, $t2 ), 'reminded' ) === [ 0, 0, 1 ] );
+check( 'move: another Event\'s rows and other starts are untouched', $at( $kb, $t1 )[0]->event_title === 'Old' && count( $at( $ka, $t( '2026-01-01 10:00' ) ) ) === 1 );
+check( 'move: takes both sign-up locks, earlier start first, and lets them go', $db->locks === [ cic_lock_name( 'signup_' . md5( $ka . '|' . $t1 ) ), cic_lock_name( 'signup_' . md5( $ka . '|' . $t2 ) ) ] && ! $db->held );
+check( 'move: the list cache is cleared, so no sign-up arrives for the old start', ! isset( $GLOBALS['__tr']['cic_ev_site'] ) );
+$db->locks = [];
+$moved = cic_signup_move( $ka, $t2, $t0, $copy, false );
+check( 'move: to an earlier start, locks in ascending order (the new one first)', $moved === 3 && $db->locks === [ cic_lock_name( 'signup_' . md5( $ka . '|' . $t0 ) ), cic_lock_name( 'signup_' . md5( $ka . '|' . $t2 ) ) ] );
+check( 'move: without re-arming, reminded is kept', array_column( $at( $ka, $t0 ), 'reminded' ) === [ 0, 0, 1 ] );
+$db->need = 1; $db->locks = [];
+$copy2 = [ 'title' => 'Newer', 'when' => 'x', 'loc' => '' ];
+$moved = cic_signup_move( $ka, $t0, $t0, $copy2, false );
+check( 'move to the same start only refreshes the copies, under one lock', $moved === 3 && count( $at( $ka, $t0 ) ) === 3 && ! array_filter( $at( $ka, $t0 ), fn( $r ) => $r->event_title !== 'Newer' ) && count( $db->locks ) === 1 );
+// Moved back and forth while people re-signed: rows already at the new start for the same person.
+$kc = md5( 'ci_event:43' );
+$a1 = $db->add( $kc, $t1, 10, 'confirmed' ); $b1 = $db->add( $kc, $t2, 10, 'cancelled' ); // live at old, left at new: keep the live one
+$a2 = $db->add( $kc, $t1, 11, 'cancelled' ); $b2 = $db->add( $kc, $t2, 11, 'waitlist' );  // left at old, live at new: keep the live one
+$a3 = $db->add( $kc, $t1, 12, 'confirmed' ); $b3 = $db->add( $kc, $t2, 12, 'confirmed' ); // live at both: one row stays
+$a4 = $db->add( $kc, $t1, 13, 'cancelled' ); $b4 = $db->add( $kc, $t2, 13, 'cancelled' ); // left at both: one row stays
+$db->need = 2;
+$moved = cic_signup_move( $kc, $t1, $t2, $copy, true );
+$got = []; foreach ( $at( $kc, $t2 ) as $r ) $got[ $r->user_id ] = $r->status;
+ksort( $got );
+check( 'move: a person with a row at both starts keeps one row, the live one', $got === [ 10 => 'confirmed', 11 => 'waitlist', 12 => 'confirmed', 13 => 'cancelled' ] && count( $at( $kc, $t1 ) ) === 0 && isset( $db->rows[ $a1 ] ) && isset( $db->rows[ $b2 ] ) );
+check( 'move: the unique key never fails, every write under the locks', $db->unique_ok() && ! $db->bad && $moved === 8 );
+$db->held[ cic_lock_name( 'signup_' . md5( $kc . '|' . $t2 ) ) ] = 1; // a sign-up for the later start holds its lock
+$db->locks = []; $before = serialize( $db->rows );
+$moved = cic_signup_move( $kc, $t2, $t0, $copy, true );
+check( 'move: when a lock cannot be had nothing is written, the lock taken is let go, and it says so (-1)', $moved === -1 && serialize( $db->rows ) === $before && count( $db->locks ) === 2 && array_keys( $db->held ) === [ cic_lock_name( 'signup_' . md5( $kc . '|' . $t2 ) ) ] );
+check( 'move: in one transaction, committed', ! in_array( 'ROLLBACK', $db->log, true ) && count( array_keys( $db->log, 'START TRANSACTION', true ) ) === 4 && count( array_keys( $db->log, 'COMMIT', true ) ) === 4 );
+$db->held = [];
+// A database error at any write: nothing is left half-moved, the caller is told (-1), the locks go and the cache stays.
+$kd = md5( 'ci_event:44' );
+$db->add( $kd, $t1, 20, 'confirmed' ); $db->add( $kd, $t1, 21, 'waitlist' ); $db->add( $kd, $t1, 22, 'cancelled' ); $db->add( $kd, $t2, 22, 'confirmed' );
+foreach ( [ 'DELETE', 'SET event_ts', 'SET event_title', 'SET reminded', 'COMMIT' ] as $at_fail ) {
+	$db->fail = $at_fail; $db->log = []; $db->bad = []; $before = serialize( $db->rows ); $GLOBALS['__tr']['cic_ev_site'] = [ 'cached' ];
+	$moved = cic_signup_move( $kd, $t1, $t2, $copy, true );
+	check( "move: a failed write ($at_fail) is undone and says so", $moved === -1 && serialize( $db->rows ) === $before && end( $db->log ) === 'ROLLBACK' && ! $db->held && isset( $GLOBALS['__tr']['cic_ev_site'] ) && ! $db->bad );
+}
+$db->fail = '';
+$moved = cic_signup_move( $kd, $t1, $t2, $copy, true );
+check( 'move: the same move goes through once the database is well', $moved === 4 && count( $at( $kd, $t1 ) ) === 0 && count( $at( $kd, $t2 ) ) === 3 && ! $db->bad );
+
+/* Events phase 2, task 2: a change of time or place moves the sign-ups and emails them; a refused save keeps what was typed. */
+$lc = "$core/events/lifecycle.php";
+foreach ( [ 'cic_event_change_notice', 'cic_event_move_plan', 'cic_event_signup_copy' ] as $fn ) lift( $lc, $fn );
+lift( "$core/events.php", 'cic_ev_tz' );
+lift( "$core/events/rules.php", 'cic_event_row' );
+lift( "$core/accounts/signups.php", 'cic_signup_when' );
+check( 'change notice: nobody signed up says nothing', cic_event_change_notice( 0 ) === '' );
+check( 'change notice: one person', cic_event_change_notice( 1 ) === '1 person is signed up and will be emailed about a change of time or place.' );
+check( 'change notice: four people', cic_event_change_notice( 4 ) === '4 people are signed up and will be emailed about a change of time or place.' );
+$p0 = [ 'start' => $t( '2027-03-16 16:00' ), 'end' => $t( '2027-03-16 17:00' ), 'allday' => false, 'loc' => 'Room 1' ];
+$plan = fn( $new, $retitled = false, $pub = true ) => cic_event_move_plan( $p0, $new + $p0, $retitled, $pub, $tz );
+check( 'move plan: a Published Event saved unchanged still refreshes the copies, on the same start, no re-arm', $plan( [] ) === [ 'move' => true, 'rearm' => false ] );
+check( 'move plan: a later time the same day moves without re-arming the reminder (P3)', $plan( [ 'start' => $p0['start'] + 3600, 'end' => $p0['end'] + 3600 ] ) === [ 'move' => true, 'rearm' => false ] );
+check( 'move plan: another day re-arms the reminder (P3)', $plan( [ 'start' => $p0['start'] + DAY_IN_SECONDS, 'end' => $p0['end'] + DAY_IN_SECONDS ] ) === [ 'move' => true, 'rearm' => true ] );
+check( 'move plan: a Chicago date change near midnight re-arms (the date is Chicago\'s, not UTC\'s)', cic_event_move_plan( [ 'start' => $t( '2027-03-16 23:00' ) ] + $p0, [ 'start' => $t( '2027-03-17 00:30' ) ] + $p0, false, true, $tz )['rearm'] === true && cic_event_move_plan( [ 'start' => $t( '2027-03-16 18:00' ) ] + $p0, [ 'start' => $t( '2027-03-16 20:00' ) ] + $p0, false, true, $tz )['rearm'] === false );
+check( 'move plan: a Draft whose copies say nothing new is left alone', $plan( [], false, false ) === [ 'move' => false, 'rearm' => false ] );
+check( 'move plan: a Draft or Past Event still moves its rows when its start moves, and refreshes them when its title or place changes', $plan( [ 'start' => $p0['start'] + DAY_IN_SECONDS ], false, false )['move'] && $plan( [], true, false )['move'] && $plan( [ 'loc' => 'Room 2' ], false, false )['move'] );
+check( 'move plan: without a start before and after there is nothing to move', cic_event_move_plan( [ 'start' => 0 ] + $p0, $p0, true, true, $tz )['move'] === false && cic_event_move_plan( $p0, [ 'start' => 0, 'end' => 0 ] + $p0, true, false, $tz )['move'] === false );
+$cp = cic_event_signup_copy( 'Portfolio Night', [ 'start' => $t( '2027-03-16 18:00' ), 'end' => $t( '2027-03-16 20:00' ), 'allday' => false, 'loc' => 'Art + Design 140' ], $t( '2027-03-10 12:00' ), $tz );
+check( 'sign-up copy: the title, the when a sign-up stores, and the place', $cp === [ 'title' => 'Portfolio Night', 'when' => 'Tuesday, March 16 · 6–8 pm', 'loc' => 'Art + Design 140' ] );
+
+// the email: defined next to the other four, every placeholder described and sampled
+foreach ( [ 'cic_email_def', 'cic_email_defs', 'cic_email_block' ] as $fn ) lift( "$core/emails.php", $fn );
+foreach ( fn_calls( "$core/accounts/signups.php", 'cic_email_def' ) as [ , $call ] ) eval( 'cic_email_def' . $call . ';' );
+$ed = cic_email_defs()['event_changed'] ?? [];
+$ev_vars = [ 'first', 'event', 'event_title', 'event_when', 'event_loc', 'old_when', 'old_loc', 'signups_url' ];
+check( 'email event_changed: in Events, subject Changed: {event_title}', ( $ed['group'] ?? '' ) === 'Events' && ( $ed['subject'] ?? '' ) === 'Changed: {event_title}' );
+check( 'email event_changed: every placeholder has a description and a sample', array_keys( $ed['vars'] ?? [] ) === $ev_vars && array_keys( $ed['sample'] ?? [] ) === $ev_vars && ! in_array( '', array_map( 'strval', $ed['vars'] ), true ) && ! in_array( '', array_map( 'strval', $ed['sample'] ), true ) );
+$body = (string) ( $ed['body'] ?? '' );
+check( 'email event_changed: the new details, then Before: {old_when} and the old place, then the sign-ups link', ( $a = strpos( $body, "\n\n{event}\n\n" ) ) !== false && ( $b = strpos( $body, 'Before: {old_when}' ) ) > $a && ( $c = strpos( $body, '{old_loc}' ) ) > $b && strpos( $body, '({signups_url})' ) > $c );
+check( 'email: the four sign-up emails are still there', count( array_intersect( [ 'event_confirmed', 'event_waitlist', 'event_promoted', 'event_reminder' ], array_keys( cic_email_defs() ) ) ) === 4 );
+if ( ! function_exists( 'get_userdata' ) ) { function get_userdata( $id ) { return $GLOBALS['__users'][ $id ] ?? false; } }
+lift( "$core/accounts/signin.php", 'cic_account_url' );
+lift( "$core/accounts/signups.php", 'cic_signup_mail_args' );
+$GLOBALS['__users'][7] = (object) [ 'user_email' => 'ada@example.com', 'first_name' => 'Ada', 'display_name' => 'Ada L' ];
+$mrow = [ 'event_title' => 'Portfolio Night', 'event_when' => 'Tuesday, March 16 · 6–8 pm', 'event_loc' => 'Art + Design 140' ];
+$m = cic_signup_mail_args( 7, $mrow, 'changed', 0, [ 'old_when' => 'Monday, March 15 · 6–8 pm', 'old_loc' => 'Room 1' ] );
+check( 'mail args: event_changed to the person, with the old time and place passed through', $m[0] === 'event_changed' && $m[1] === 'ada@example.com' && $m[2]['old_when'] === 'Monday, March 15 · 6–8 pm' && $m[2]['old_loc'] === 'Room 1' && $m[2]['event_when'] === 'Tuesday, March 16 · 6–8 pm' && $m[2]['first'] === 'Ada' );
+check( 'mail args: without extras the vars are as before', array_keys( cic_signup_mail_args( 7, $mrow, 'reminder' )[2] ) === [ 'first', 'position', 'event', 'event_title', 'event_when', 'event_loc', 'signups_url' ] );
+check( 'mail args: no such account, no email', cic_signup_mail_args( 99, $mrow, 'changed', 0, [ 'old_when' => 'x' ] ) === null );
+
+// P10: the reminder checks the Event
+lift( "$core/accounts/signups.php", 'cic_signup_reminder_wanted' );
+check( 'reminder: a Published Event that is not Cancelled', cic_signup_reminder_wanted( false, 'publish', false, true ) === true );
+check( 'reminder: not for a Cancelled Event', cic_signup_reminder_wanted( false, 'publish', true, true ) === false );
+foreach ( [ 'draft', 'pending', 'private', 'future', '' ] as $st ) check( "reminder: not for an Event that is \"$st\"", cic_signup_reminder_wanted( false, $st, false, true ) === false );
+check( 'reminder: the test event is untouched', cic_signup_reminder_wanted( true, '', false, false ) === true );
+check( 'reminder: not for a row at a start its Event no longer has (I2)', cic_signup_reminder_wanted( false, 'publish', false, false ) === false );
+$su2 = (string) file_get_contents( "$core/accounts/signups.php" );
+preg_match( '/^function cic_signup_queue_reminders\(.*?^}/ms', $su2, $qr );
+check( 'reminder: the daily run asks cic_signup_reminder_wanted for each row, with whether it is at its Event\'s start, before queueing', ( $qa = strpos( $qr[0] ?? '', 'cic_signup_reminder_wanted(' ) ) !== false && $qa < strpos( $qr[0], 'cic_email_queue(' ) && strpos( $qr[0], '(int) $r->event_ts === ' ) !== false );
+
+// I1: a Past Event with live sign-ups is not given a date still to come
+lift( "$core/events/rules.php", 'cic_event_redate_refusal' );
+$i1 = 'This Event has passed and people were signed up for it. Make a new Event for the new date.';
+check( 'redate: a Past Event with a live sign-up given a date to come is refused', cic_event_redate_refusal( $now - 60, $now + DAY_IN_SECONDS, $now, 1 ) === $i1 );
+check( 'redate: an Event that ends exactly now has passed', cic_event_redate_refusal( $now, $now + 60, $now, 2 ) === $i1 );
+check( 'redate: with nobody live it may be re-dated', cic_event_redate_refusal( $now - 60, $now + DAY_IN_SECONDS, $now, 0 ) === '' );
+check( 'redate: a Past Event changed on its own past day is not refused', cic_event_redate_refusal( $now - 3600, $now - 60, $now, 3 ) === '' );
+check( 'redate: an Event still to come may move', cic_event_redate_refusal( $now + 60, $now + DAY_IN_SECONDS, $now, 3 ) === '' );
+check( 'redate: an Event with no date yet is not Past', cic_event_redate_refusal( 0, $now + DAY_IN_SECONDS, $now, 3 ) === '' );
+// phase 3 final review I1: a Past Event's Reviewers and Review Sessions (any, past or future) count too, in their own words
+$i1r = 'This Event has passed and has Reviewers or Review Sessions. Make a new Event for the new date.';
+check( 'redate: a Past Event with a Reviewer or a Review Session given a date to come is refused', cic_event_redate_refusal( $now - 60, $now + DAY_IN_SECONDS, $now, 0, 1 ) === $i1r && cic_event_redate_refusal( $now - 60, $now + DAY_IN_SECONDS, $now, 0, 5 ) === $i1r );
+check( 'redate: a Past Event whose Review Event has nobody may be re-dated', cic_event_redate_refusal( $now - 60, $now + DAY_IN_SECONDS, $now, 0, 0 ) === '' );
+check( 'redate: a Past Event with Review Sessions changed on its own past day, or one still to come, is not refused', cic_event_redate_refusal( $now - 3600, $now - 60, $now, 0, 2 ) === '' && cic_event_redate_refusal( $now + 60, $now + DAY_IN_SECONDS, $now, 0, 2 ) === '' );
+$adm1 = (string) file_get_contents( "$core/events/admin.php" );
+preg_match( '/^function cic_event_apply\(.*?^}/ms', $adm1, $ap1 );
+check( 'redate: cic_event_apply asks before it saves, through the refusal path', ( $ra = strpos( $ap1[0] ?? '', 'cic_event_redate_refusal(' ) ) !== false && $ra < strpos( $ap1[0], 'cic_event_save_facts(' ) && $ra < strpos( $ap1[0], 'cic_event_refusal(' ) );
+check( 'redate: cic_event_apply counts the Review Event\'s Reviewers and Review Sessions, all of them (I1)', strpos( $ap1[0] ?? '', "cic_event_redate_refusal( \$old['end'], (int) \$clean['end'], \$now, \$live(), \$rev_n['reviewers'] + \$rev_n['sessions'] )" ) !== false && 1 === preg_match( "/\\\$rev_n\\s+= \\\$rev \\? cic_event_rev_counts\\( \\(string\\) \\\$rev\\['id'\\] \\) : \\[/", $ap1[0] ?? '' ) );
+
+// I2: a sign-up is decided from the Event itself, not from the cached list
+lift( "$core/events/rules.php", 'cic_event_signup_refusal' );
+check( 'sign-up refusal: open', cic_event_signup_refusal( 'published', true, $now + 60, $now + 60, $now ) === '' );
+check( 'sign-up refusal: a start the Event no longer has', cic_event_signup_refusal( 'published', true, $now + 120, $now + 60, $now ) === 'closed' );
+foreach ( [ 'cancelled', 'draft', 'past' ] as $st ) check( "sign-up refusal: a $st Event", cic_event_signup_refusal( $st, true, $now + 60, $now + 60, $now ) === 'closed' );
+check( 'sign-up refusal: started', cic_event_signup_refusal( 'published', true, $now - 60, $now - 60, $now ) === 'started' );
+check( 'sign-up refusal: sign-up off', cic_event_signup_refusal( 'published', false, $now + 60, $now + 60, $now ) === 'off' );
+foreach ( [ [ 'published', true, 60 ], [ 'published', false, 60 ], [ 'published', true, -60 ], [ 'cancelled', true, 60 ], [ 'past', true, 60 ] ] as [ $st, $on, $d ] ) {
+	check( "sign-up refusal agrees with cic_event_signup_open ($st, " . ( $on ? 'on' : 'off' ) . ", $d)", ( '' === cic_event_signup_refusal( $st, $on, $now + $d, $now + $d, $now ) ) === cic_event_signup_open( $st, $on, $now + $d, $now ) );
+}
+preg_match( '/^function cic_signup_open_copy\(.*?^}/ms', $su2, $oc );
+preg_match( '/^function cic_signup_add_locked\(.*?^}/ms', $su2, $al );
+check( 'sign-up: an Event\'s key is read from the Event, the test event from its list', strpos( $oc[0] ?? '', 'cic_event_by_key(' ) !== false && strpos( $oc[0], 'cic_event_signup_refusal(' ) !== false && strpos( $oc[0], 'cic_test_event_key() === $key' ) !== false );
+check( 'sign-up: decided under the lock, before anything is written', ( $oa = strpos( $al[0] ?? '', 'cic_signup_open_copy(' ) ) !== false && $oa < strpos( $al[0], '$wpdb->insert(' ) && strpos( $al[0], 'cic_signup_event(' ) === false );
+
+// P12: a refused save keeps what was typed
+lift( "$core/events/admin.php", 'cic_event_form_typed' );
+$ff = [ 'allday' => false, 'loc' => 'Room 1', 'desc' => 'Old', 'type' => 'workshops', 'aud' => 'SP', 'signup' => true, 'cap' => 10, 'link' => '', 'link_label' => 'More information' ] + $p0;
+$typed = [ 'date' => '2027-03-20', 'end_date' => '', 'from' => '09:00', 'to' => '', 'loc' => 'Room 9 <b>', 'desc' => 'New', 'type' => 'speakers', 'aud' => 'S', 'cap' => '5', 'link' => 'nope', 'link_label' => 'More' ];
+$ft = cic_event_form_typed( $ff, $typed );
+check( 'typed form: the dates and times as typed', $ft['values'] === [ 'date' => '2027-03-20', 'end_date' => '', 'from' => '09:00', 'to' => '' ] );
+check( 'typed form: the other fields as typed; an unticked box is off', $ft['facts']['loc'] === 'Room 9 <b>' && $ft['facts']['desc'] === 'New' && $ft['facts']['type'] === 'speakers' && $ft['facts']['aud'] === 'S' && $ft['facts']['cap'] === 5 && $ft['facts']['link'] === 'nope' && $ft['facts']['link_label'] === 'More' && $ft['facts']['signup'] === false && $ft['facts']['allday'] === false );
+check( 'typed form: ticked boxes are on', cic_event_form_typed( $ff, [ 'signup' => '1', 'allday' => '1' ] + $typed )['facts']['signup'] === true && cic_event_form_typed( $ff, [ 'signup' => '1', 'allday' => '1' ] + $typed )['facts']['allday'] === true );
+$adm2 = (string) file_get_contents( "$core/events/admin.php" );
+preg_match( '/^function cic_event_apply\(.*?^}/ms', $adm2, $ap );
+$ap = $ap[0] ?? '';
+check( 'apply: sign-up cannot be turned off while people are signed up', strpos( $ap, "'People are signed up, so sign-up cannot be turned off. Cancel the Event instead, or leave sign-up on.'" ) !== false && strpos( $ap, 'cic_signup_live(' ) !== false && strpos( $ap, 'cic_signup_live(' ) < strpos( $ap, 'cic_event_save_facts(' ) );
+check( 'apply: every refusal keeps the typed fields; a save that goes through drops them (P12)', strpos( $ap, "update_post_meta( \$post_id, '_cic_ev_refused_in', wp_slash( \$in ) );" ) !== false && strpos( $ap, "delete_post_meta( \$post_id, '_cic_ev_refused_in' );" ) !== false );
+check( 'apply: the old facts are read before the save, and the sign-ups follow after it (P2)', preg_match( '/\$old\s+= cic_event_facts\( \$post_id \);/', $ap, $om, PREG_OFFSET_CAPTURE ) === 1 && $om[0][1] < strpos( $ap, 'cic_event_save_facts(' ) && strpos( $ap, 'cic_event_save_facts(' ) < strpos( $ap, 'cic_event_after_save(' ) );
+preg_match( '/^function cic_event_details_box\(.*?^}/ms', $adm2, $bx );
+$bx = $bx[0] ?? '';
+check( 'details box: the typed fields of a refused save fill the form', strpos( $bx, "get_post_meta( (int) \$post->ID, '_cic_ev_refused_in', true )" ) !== false && strpos( $bx, 'cic_event_form_typed(' ) !== false );
+check( 'details box: the change notice above the Date row, for a Published Event still to come', strpos( $bx, 'cic_event_change_notice( cic_event_people( (int) $post->ID ) )' ) !== false && strpos( $bx, "'published' === \$state" ) !== false && strpos( $bx, 'cic_event_change_notice(' ) < strpos( $bx, 'for="cic-ev-date"' ) );
+check( 'the plugin loads lifecycle.php after routes.php and before admin.php', ( $main = (string) file_get_contents( "$ROOT/careers-industry-core/careers-industry-core.php" ) ) && strpos( $main, "inc/events/routes.php" ) < strpos( $main, "inc/events/lifecycle.php" ) && strpos( $main, "inc/events/lifecycle.php" ) < strpos( $main, "inc/events/admin.php" ) );
+$lcs = is_file( $lc ) ? (string) file_get_contents( $lc ) : '';
+preg_match( '/^function cic_event_after_save\(.*?^}/ms', $lcs, $as );
+$as = $as[0] ?? '';
+check( 'after save: moves, then promotes, then queues the change emails (P2, P4)', ( $o1 = strpos( $as, 'cic_signup_move(' ) ) !== false && ( $o2 = strpos( $as, 'cic_signup_promote(' ) ) > $o1 && ( $o3 = strpos( $as, 'cic_email_queue(' ) ) > $o2 && strpos( $as, 'cic_event_change_mails(' ) !== false );
+check( 'after save: a move that did not happen is tried once more, then the time and place go back and nobody is emailed', substr_count( $as, 'cic_signup_move(' ) === 2 && strpos( $as, 'return -1;' ) !== false && strpos( $as, 'return -1;' ) < $o3 );
+
+/* Events: cancel and restore (phase 2, task 3). */
+$ec = cic_email_defs()['event_cancelled'] ?? [];
+$ec_vars = [ 'first', 'event', 'event_title', 'event_when', 'event_loc' ];
+check( 'email event_cancelled: in Events, subject Cancelled: {event_title}', ( $ec['group'] ?? '' ) === 'Events' && ( $ec['subject'] ?? '' ) === 'Cancelled: {event_title}' );
+check( 'email event_cancelled: every placeholder has a description and a sample', array_keys( $ec['vars'] ?? [] ) === $ec_vars && array_keys( $ec['sample'] ?? [] ) === $ec_vars && ! in_array( '', array_map( 'strval', $ec['vars'] ?? [ '' ] ), true ) && ! in_array( '', array_map( 'strval', $ec['sample'] ?? [ '' ] ), true ) );
+$ecb = (string) ( $ec['body'] ?? '' );
+check( 'email event_cancelled: says it is cancelled and nothing needs doing, and shows the Event', stripos( $ecb, 'cancelled' ) !== false && strpos( $ecb, 'nothing' ) !== false && strpos( $ecb, "\n\n{event}" ) !== false );
+check( 'mail args: event_cancelled to the person', cic_signup_mail_args( 7, $mrow, 'cancelled' )[0] === 'event_cancelled' );
+$hc = ci_event_html( [ 'state' => 'cancelled' ] + $v, '' );
+check( 'event page: a Cancelled Event says Cancelled, above the facts, and not that it has passed', strpos( $hc, '<p class="ev-notice ev-cancelled" role="status">Cancelled</p>' ) !== false && strpos( $hc, 'This event has passed.' ) === false && strpos( $hc, 'ev-cancelled' ) < strpos( $hc, 'ev-facts' ) );
+check( 'event page: a Past Event is unchanged', strpos( ci_event_html( $v, '' ), '<p class="ev-notice" role="status">This event has passed.</p>' ) !== false && strpos( ci_event_html( $v, '' ), 'ev-cancelled' ) === false );
+check( 'event page: Cancelled is styled, stronger than the Past notice', preg_match( '/\.ev-notice\.ev-cancelled\s*\{[^}]*background:/', (string) file_get_contents( "$ROOT/careers-industry/assets/css/site.css" ) ) === 1 );
+/* Events: sign up on the Event's own page (phase 2, task 5, P11). */
+$vs = [ 'state' => 'published', 'signup' => [ 'key' => '0123456789abcdef0123456789abcdef', 'ts' => 1893456000 ] ] + $v;
+$hs = ci_event_html( $vs, '' );
+check( 'event page: a sign-up mount with the key and the start, before the outside link', strpos( $hs, '<p class="ev-signup" data-ev-signup data-key="0123456789abcdef0123456789abcdef" data-ts="1893456000"></p>' ) !== false && strpos( $hs, 'data-ev-signup' ) < strpos( $hs, 'href="https://example.org/r"' ) );
+check( 'event page: the mount\'s key is escaped', strpos( ci_event_html( [ 'signup' => [ 'key' => '"><script>', 'ts' => 5 ] ] + $vs, '' ), '<script>' ) === false );
+check( 'event page: no mount without sign-up, or when Cancelled or Past', strpos( ci_event_html( [ 'signup' => null ] + $vs, '' ), 'data-ev-signup' ) === false && strpos( ci_event_html( [ 'state' => 'cancelled' ] + $vs, '' ), 'data-ev-signup' ) === false && strpos( ci_event_html( [ 'state' => 'past' ] + $vs, '' ), 'data-ev-signup' ) === false );
+check( 'event page: the mount holds no button of its own (site.js draws the lists\' one)', strpos( $hs, 'Sign up' ) === false && strpos( $hs, 'ev-signup"' ) !== false );
+$sjs = (string) file_get_contents( "$ROOT/careers-industry/assets/js/site.js" );
+preg_match( '/function fillEvSignups\(\) \{.*?\n  \}/s', $sjs, $fe );
+check( 'site.js: the page\'s mount is filled with the lists\' builder, on every draw', strpos( $fe[0] ?? '', "evSignup({ ekey: m.dataset.key, ts: +m.dataset.ts, signup: true }, 'btn solid')" ) !== false && strpos( $sjs, "if ($('[data-ev-signup]')) fillEvSignups();" ) !== false && substr_count( $sjs, 'Sign in to sign up' ) === 1 && substr_count( $sjs, 'data-action="ev-signup"' ) === 1 );
+check( 'activity log: Event cancelled and Event restored', cic_log_label( 'event_cancelled' ) === 'Event cancelled' && cic_log_label( 'event_restored' ) === 'Event restored' );
+foreach ( [ 'cic_event_cancel_says', 'cic_event_mailed_says' ] as $fn ) lift( $lc, $fn );
+check( 'cancel screen: says how many will be emailed', cic_event_cancel_says( 4 ) === 'Cancelling emails 4 people who are signed up or on the waitlist. This cannot be undone once they are emailed.' && cic_event_cancel_says( 1 ) === 'Cancelling emails 1 person who is signed up or on the waitlist. This cannot be undone once they are emailed.' );
+check( 'cancel screen: nobody signed up', cic_event_cancel_says( 0 ) === 'Nobody is signed up, so nobody will be emailed. You can restore the Event afterwards.' );
+check( 'cancelled: how many were emailed', cic_event_mailed_says( 3 ) === '3 people were emailed.' && cic_event_mailed_says( 1 ) === '1 person was emailed.' && cic_event_mailed_says( 0 ) === '0 people were emailed.' );
+$lcs = (string) file_get_contents( $lc );
+preg_match( '/^function cic_event_cancel\(.*?^}/ms', $lcs, $cx );
+$cx = $cx[0] ?? '';
+check( 'cancel: one at a time per Event (event_cancel_<ID>), and it reads the Event again inside the lock', strpos( $cx, "cic_lock( 'event_cancel_' . \$id" ) !== false && strpos( $cx, 'cic_event_facts(' ) > strpos( $cx, "cic_lock( 'event_cancel_'" ) );
+check( 'cancel: refuses an Event already Cancelled, or not Published and still to come, before writing anything', ( $r1 = strpos( $cx, "'This Event is already Cancelled.'" ) ) !== false && ( $r2 = strpos( $cx, "'Only a Published Event that has not passed can be cancelled.'" ) ) !== false && max( $r1, $r2 ) < strpos( $cx, 'update_post_meta(' ) && max( $r1, $r2 ) < strpos( $cx, "'closed'" ) );
+check( 'cancel: closes the live rows under the sign-up lock, stores the count, then queues the emails', ( $c1 = strpos( $cx, "'signup_' . md5(" ) ) !== false && ( $c2 = strpos( $cx, "status = 'closed'" ) ) > $c1 && ( $c3 = strpos( $cx, "'cic_ev_cancel_mailed'" ) ) > $c2 && strpos( $cx, 'cic_email_queue(' ) > $c3 && strpos( $cx, "'cancelled'" ) !== false && strpos( $cx, 'cic_ev_site_bust()' ) !== false && strpos( $cx, "cic_log( 'event_cancelled'" ) !== false );
+preg_match( '/^function cic_event_restore\(.*?^}/ms', $lcs, $rx );
+$rx = $rx[0] ?? '';
+check( 'restore: only when nobody was emailed (P7), and it removes the two keys rather than zeroing them', strpos( $rx, 'cic_event_can_restore(' ) !== false && strpos( $rx, "delete_post_meta( \$id, 'cic_ev_cancelled' )" ) !== false && strpos( $rx, "delete_post_meta( \$id, 'cic_ev_cancel_mailed' )" ) !== false && strpos( $rx, "update_post_meta( \$id, 'cic_ev_cancel" ) === false && strpos( $rx, "cic_log( 'event_restored'" ) !== false );
+check( 'restore: the P7 sentence', strpos( $lcs, "'People were emailed that this Event is cancelled, so it cannot be restored. Duplicate it to run it again.'" ) !== false );
+$adm3 = (string) file_get_contents( "$core/events/admin.php" );
+preg_match( '/^function cic_events_admin_page\(.*?^}/ms', $adm3, $lp );
+$lp = $lp[0] ?? '';
+check( 'All events: a Cancelled view after Drafts, and the State column knows Cancelled', preg_match( "/'drafts'\s*=> \[ 'Drafts', 'draft' \],\s*'cancelled' => \[ 'Cancelled', 'cancelled' \],/", $lp ) === 1 && strpos( $lp, "'cancelled' => 'Cancelled'" ) !== false && strpos( $lp, "cic_event_state( (string) \$p->post_status, \$f['end'], \$now, \$f['cancelled'] > 0 )" ) !== false );
+check( 'All events: Cancel only per P6, Restore only per P7, and the confirmation at ?cancel=', strpos( $lp, "'published' === \$state" ) !== false && strpos( $lp, 'cic_event_can_restore(' ) !== false && strpos( $lp, 'cic_event_cancel_screen(' ) !== false );
+preg_match( '/^function cic_event_details_box\(.*?^}/ms', $adm3, $bx3 );
+$bx3 = $bx3[0] ?? '';
+check( 'details box: Cancel this Event… only per P6; a Cancelled Event says when and how many were emailed, with Restore or the P7 sentence', strpos( $bx3, 'Cancel this Event…' ) !== false && strpos( $bx3, 'cic_event_mailed_says(' ) !== false && strpos( $bx3, 'CIC_EVENT_NO_RESTORE' ) !== false && strpos( $bx3, 'Cancelled on ' ) !== false );
+preg_match( '/^function cic_event_cancel_screen\(.*?^}/ms', $adm3, $cs );
+$cs = $cs[0] ?? '';
+check( 'cancel screen: says how many, posts with its own nonce, and has a Keep it link', strpos( $cs, 'cic_event_cancel_sentence(' ) !== false && strpos( $cs, "'cic_event_cancel_' . \$id" ) !== false && strpos( $cs, 'Cancel this Event' ) !== false && strpos( $cs, 'Keep it' ) !== false && stripos( $cs, 'method="post"' ) !== false );
+$e2e = (string) file_get_contents( "$ROOT/tests/e2e/mu-plugins/ci-e2e.php" );
+check( 'e2e helpers: event-cancel and event-restore, through the functions', strpos( $e2e, "'/event-cancel'" ) !== false && strpos( $e2e, "'/event-restore'" ) !== false && strpos( $e2e, 'cic_event_cancel( ' ) !== false && strpos( $e2e, 'cic_event_restore( ' ) !== false );
+
+/* Task 4: an Event with people signed up cannot leave Published (P5); a permanent delete confirms and takes its sign-ups (P9). */
+lift( $lc, 'cic_event_leave_decision' );
+$two = '2 people are signed up for this Event. Cancel it instead, so they are told.';
+check( 'leave: Published to Draft with 2 people is refused', cic_event_leave_decision( 'publish', 'draft', 'published', 2 ) === $two );
+check( 'leave: Published to the Trash is refused', cic_event_leave_decision( 'publish', 'trash', 'published', 2 ) === $two );
+check( 'leave: Published to scheduled (a future date) is refused', cic_event_leave_decision( 'publish', 'future', 'published', 1 ) === '1 person is signed up for this Event. Cancel it instead, so they are told.' );
+foreach ( [ 'pending', 'private' ] as $to ) check( "leave: Published to $to is refused", cic_event_leave_decision( 'publish', $to, 'published', 2 ) === $two );
+check( 'leave: Published staying Published is allowed', cic_event_leave_decision( 'publish', 'publish', 'published', 2 ) === '' );
+check( 'leave: a Draft may go to the Trash', cic_event_leave_decision( 'draft', 'trash', 'draft', 2 ) === '' );
+check( 'leave: nobody signed up lets it go to Draft', cic_event_leave_decision( 'publish', 'draft', 'published', 0 ) === '' );
+foreach ( [ 'past', 'cancelled' ] as $st ) check( "leave: a $st Event may go to Draft or the Trash", cic_event_leave_decision( 'publish', 'draft', $st, 4 ) === '' && cic_event_leave_decision( 'publish', 'trash', $st, 4 ) === '' );
+foreach ( [ 'cic_event_delete_counts', 'cic_event_delete_count', 'cic_event_delete_parts', 'cic_event_delete_says' ] as $fn ) {
+	try { lift( $lc, $fn ); } catch ( Throwable $e ) { check( "$fn exists", false ); }
+}
+$GLOBALS['wpdb'] = new class {
+	public $prefix = 'wp_'; public $asked = [];
+	function prepare( $q, ...$a ) { return [ $q, $a ]; }
+	function get_var( $q ) { $this->asked[] = $q; return is_array( $q ) ? '3' : null; }
+};
+$dn = cic_event_delete_count( 5 );
+$dq = $GLOBALS['wpdb']->asked[0] ?? [ '', [] ];
+check( 'delete count: one prepared query, keyed by cic_event_key, every status', 3 === $dn && count( $GLOBALS['wpdb']->asked ) === 1 && is_array( $dq ) && $dq[1] === [ md5( 'ci_event:5' ) ] && preg_match( '/^SELECT COUNT\(\*\) FROM wp_cic_signups WHERE event_key = %s$/', $dq[0] ) === 1 );
+check( 'delete screen: says how many sign-up records go', cic_event_delete_says( 'Clinic', 3 ) === 'Deleting "Clinic" permanently also deletes 3 sign-up records. This cannot be undone.' && cic_event_delete_says( 'Clinic', 1 ) === 'Deleting "Clinic" permanently also deletes 1 sign-up record. This cannot be undone.' );
+lift( $lc, 'cic_event_kept_says' );
+check( 'Empty Trash: says how many Events it kept, for sign-up or review records', cic_event_kept_says( 2 ) === '2 Events with sign-up or review records were kept. Delete each one from its row to confirm.' && cic_event_kept_says( 1 ) === '1 Event with sign-up or review records was kept. Delete it from its row to confirm.' );
+lift( $lc, 'cic_event_bulk_delete_split' );
+$bs = cic_event_bulk_delete_split( [
+	7  => [ 'type' => 'page', 'status' => 'publish', 'records' => 0 ],
+	8  => [ 'type' => 'ci_event', 'status' => 'publish', 'records' => 2 ],
+	9  => [ 'type' => 'ci_event', 'status' => 'trash', 'records' => 3 ],
+	10 => [ 'type' => 'ci_event', 'status' => 'trash', 'records' => 0 ],
+	11 => [ 'type' => 'post', 'status' => 'trash', 'records' => 0 ],
+	12 => [ 'type' => 'ci_event', 'status' => 'draft', 'records' => 0 ],
+] );
+check( 'bulk delete: only trashed Events; with records kept, without deleted; a page, a post or a Published Event is neither', $bs === [ 'delete' => [ 10 ], 'keep' => [ 9 ] ] );
+check( 'bulk delete: nothing to keep leaves it to WordPress', cic_event_bulk_delete_split( [ 10 => [ 'type' => 'ci_event', 'status' => 'trash', 'records' => 0 ] ] ) === [ 'delete' => [ 10 ], 'keep' => [] ] );
+$lc4 = (string) file_get_contents( $lc );
+preg_match( "/'load-edit.php',.*?^\);/ms", $lc4, $le );
+check( 'bulk delete: the takeover deletes only what cic_event_bulk_delete_split chose', strpos( $le[0] ?? '', "foreach ( \$split['delete'] as \$id )" ) !== false && strpos( $le[0] ?? '', 'array_diff(' ) === false );
+foreach ( [ "'rest_pre_insert_ci_event'", "'wp_insert_post_data'", "'pre_trash_post'", "'rest_request_before_callbacks'", "'pre_delete_post'", "'before_delete_post'", "'post_row_actions'", "'load-edit.php'" ] as $h ) check( "guards: hooked on $h", strpos( $lc4, $h ) !== false );
+check( 'guards: the REST refusals are 409s with the code cic_event_guard', substr_count( $lc4, "'cic_event_guard'" ) >= 2 && strpos( $lc4, "'status' => 409" ) !== false );
+preg_match( '/^function cic_event_delete_screen\(.*?^}/ms', (string) file_get_contents( "$core/events/admin.php" ), $ds );
+$ds = $ds[0] ?? '';
+check( 'delete screen: only for a trashed Event, posts with its own nonce, and has Keep it', strpos( $ds, "'trash' !== \$post->post_status" ) !== false && strpos( $ds, "'cic_event_delete_' . \$id" ) !== false && strpos( $ds, 'Delete permanently' ) !== false && strpos( $ds, 'Keep it' ) !== false && stripos( $ds, 'method="post"' ) !== false && strpos( $ds, 'cic_event_delete_says(' ) !== false );
+
+/* Phase 3: a Portfolio Reviews Event with booking owns its Review Event (B1, B5, Review Focus 3). */
+$bk = "$core/events/booking.php";
+$bok = [ 'date' => '2027-02-09', 'from' => '16:00', 'to' => '17:00', 'aud' => 'S', 'signup' => '1', 'cap' => '20' ];
+$bc = cic_event_clean( [ 'type' => 'reviews', 'booking' => '1' ] + $bok, $tz );
+check( 'booking: on for a Portfolio Reviews Event, which then takes no sign-ups and has no limit', ! is_wp_error( $bc ) && true === $bc['booking'] && 0 === $bc['signup'] && 0 === $bc['cap'] );
+$bw = cic_event_clean( [ 'type' => 'workshops', 'booking' => '1' ] + $bok, $tz );
+$bn = cic_event_clean( [ 'type' => '', 'booking' => '1' ] + $bok, $tz );
+check( 'booking: off for any other Event Type, which keeps its sign-up as given', false === $bw['booking'] && 1 === $bw['signup'] && 20 === $bw['cap'] && false === $bn['booking'] && 1 === $bn['signup'] );
+check( 'booking: absent is off', false === cic_event_clean( [ 'type' => 'reviews' ] + $bok, $tz )['booking'] && false === cic_event_clean( [ 'type' => 'reviews', 'booking' => '0' ] + $bok, $tz )['booking'] );
+if ( ! defined( 'CIC_EVENT_REV_ALLDAY' ) && preg_match( "/^const CIC_EVENT_REV_ALLDAY = '([^']*)';/m", is_file( $bk ) ? (string) file_get_contents( $bk ) : '', $ad ) ) define( 'CIC_EVENT_REV_ALLDAY', $ad[1] );
+foreach ( [ 'cic_event_rev_uid', 'cic_event_rev_event_id', 'cic_event_rev_copy', 'cic_event_booking_refusal', 'cic_event_rev_move_kind' ] as $fn ) {
+	try { lift( $bk, $fn ); } catch ( Throwable $e ) { check( "booking: $fn exists", false ); }
+}
+if ( function_exists( 'cic_event_rev_uid' ) && function_exists( 'cic_event_rev_event_id' ) ) {
+	check( 'booking: the uid of an Event\'s Review Event', 'event-42' === cic_event_rev_uid( 42 ) );
+	check( 'booking: the Event a uid names', 42 === cic_event_rev_event_id( 'event-42' ) && 0 === cic_event_rev_event_id( 'expo-3' ) && 0 === cic_event_rev_event_id( 'event-' ) && 0 === cic_event_rev_event_id( 'event-4x' ) );
+}
+if ( function_exists( 'cic_event_rev_copy' ) ) {
+	$cp = cic_event_rev_copy( str_repeat( 'T', 300 ), [ 'loc' => 'Room 9', 'desc' => 'Bring work.', 'allday' => true ], 'https://x.test/events/portfolio-reviews/r-2027-02-09/' );
+	check( 'booking: the row copies the Event, its title cut to 255', 255 === mb_strlen( $cp['title'] ) && 'Room 9' === $cp['loc'] && 'Bring work.' === $cp['descr'] && 'https://x.test/events/portfolio-reviews/r-2027-02-09/' === $cp['url'] );
+	check( 'booking: the row is all day when the Event is', 1 === (int) $cp['allday'] && 0 === (int) cic_event_rev_copy( 'R', [ 'loc' => '', 'desc' => '', 'allday' => false ], 'u' )['allday'] );
+	check( 'booking: the row copies exactly title, loc, descr, url, allday', [ 'allday', 'descr', 'loc', 'title', 'url' ] === ( function ( $k ) { sort( $k ); return $k; } )( array_keys( $cp ) ) );
+}
+if ( function_exists( 'cic_event_booking_refusal' ) ) {
+	$b5  = 'This Event has Reviewers, Review Sessions or people on its waitlist, so booking stays on and it stays a Portfolio Reviews Event. Cancel the Event instead.';
+	$rf3 = 'People are signed up, so booking cannot be turned on. Cancel the Event instead, or leave it as it is.';
+	$on  = [ 'booking' => true, 'type' => 'reviews' ];
+	$off = [ 'booking' => false, 'type' => 'reviews' ];
+	$z   = [ 'reviewers' => 0, 'sessions' => 0, 'upcoming' => 0, 'waitlist' => 0, 'people' => 0 ];
+	check( 'booking refusal: turning booking off with a Reviewer (B5)', $b5 === cic_event_booking_refusal( $on, $off, [ 'reviewers' => 1 ] + $z, 0 ) );
+	check( 'booking refusal: changing the Event Type with a Review Session (B5)', $b5 === cic_event_booking_refusal( $on, [ 'booking' => false, 'type' => 'workshops' ], [ 'sessions' => 1 ] + $z, 0 ) );
+	check( 'booking refusal: turning booking off with nothing attached is allowed', '' === cic_event_booking_refusal( $on, $off, $z, 0 ) );
+	check( 'booking refusal: turning booking off, or changing the type, with only someone on the waitlist (M1)', $b5 === cic_event_booking_refusal( $on, $off, [ 'waitlist' => 1, 'people' => 1 ] + $z, 0 ) && $b5 === cic_event_booking_refusal( $on, [ 'booking' => false, 'type' => '' ], [ 'waitlist' => 2, 'people' => 2 ] + $z, 0 ) );
+	check( 'booking refusal: turning booking on with people signed up (Review Focus 3)', $rf3 === cic_event_booking_refusal( $off, $on, $z, 2 ) );
+	check( 'booking refusal: turning booking on with nobody signed up is allowed', '' === cic_event_booking_refusal( $off, $on, $z, 0 ) );
+	check( 'booking refusal: nothing changed', '' === cic_event_booking_refusal( $on, $on, [ 'reviewers' => 3, 'sessions' => 4 ] + $z, 5 ) );
+	$adr = 'This Event has Reviewers or Review Sessions, so it cannot change between all-day and set times. Cancel it and make a new Event instead.';
+	$ad1 = [ 'allday' => true ] + $on; $ad0 = [ 'allday' => false ] + $on;
+	check( 'booking refusal: all day to set times with a Reviewer is refused (fix round 1)', defined( 'CIC_EVENT_REV_ALLDAY' ) && $adr === CIC_EVENT_REV_ALLDAY && $adr === cic_event_booking_refusal( $ad1, $ad0, [ 'reviewers' => 1 ] + $z, 0 ) );
+	check( 'booking refusal: set times to all day with a Review Session is refused', $adr === cic_event_booking_refusal( $ad0, $ad1, [ 'sessions' => 1 ] + $z, 0 ) );
+	check( 'booking refusal: either way with nobody attached is allowed', '' === cic_event_booking_refusal( $ad1, $ad0, $z, 0 ) && '' === cic_event_booking_refusal( $ad0, $ad1, [ 'waitlist' => 2, 'people' => 2 ] + $z, 0 ) );
+	check( 'booking refusal: a plain change of time with people attached is not this rule', '' === cic_event_booking_refusal( [ 'start' => 100 ] + $ad0, [ 'start' => 86500 ] + $ad0, [ 'reviewers' => 2, 'sessions' => 3 ] + $z, 0 ) );
+}
+if ( function_exists( 'cic_event_rev_move_kind' ) ) {
+	$mr = [ 'start_ts' => 1000, 'end_ts' => 2000, 'allday' => 0, 'status' => 'active' ];
+	check( 'move kind: the same times and all day: nothing', 'none' === cic_event_rev_move_kind( $mr, [ 'allday' => 0 ], 1000, 2000 ) && 'none' === cic_event_rev_move_kind( $mr, [ 'allday' => 0 ], 0, 0 ) );
+	check( 'move kind: a new time, the same all day: event_moved', 'move' === cic_event_rev_move_kind( $mr, [ 'allday' => 0 ], 5000, 6000 ) && 'move' === cic_event_rev_move_kind( [ 'allday' => 1 ] + $mr, [ 'allday' => 1 ], 87400, 88400 ) );
+	check( 'move kind: between all day and set times the row only takes the new times (event_moved never sees a changed all day)', 'set' === cic_event_rev_move_kind( $mr, [ 'allday' => 1 ], 1000, 2000 ) && 'set' === cic_event_rev_move_kind( [ 'allday' => 1 ] + $mr, [ 'allday' => 0 ], 5000, 6000 ) );
+	check( 'move kind: a Cancelled row only takes the new times', 'set' === cic_event_rev_move_kind( [ 'status' => 'cancelled' ] + $mr, [ 'allday' => 0 ], 5000, 6000 ) );
+}
+$bks = is_file( $bk ) ? (string) file_get_contents( $bk ) : '';
+check( 'the plugin loads booking.php after lifecycle.php', strpos( $main, "inc/events/lifecycle.php" ) < (int) strpos( $main, "inc/events/booking.php" ) );
+preg_match( '/^function cic_event_rev_ensure\(.*?^}/ms', $bks, $en );
+$en = $en[0] ?? '';
+check( 'ensure: the row is keyed by the Event (id cic_event_key, uid event-<ID>), active, default (or carried) settings, its own address', strpos( $en, 'cic_event_key( $event_id )' ) !== false && strpos( $en, 'cic_event_rev_uid( $event_id )' ) !== false && strpos( $en, "'status'   => 'active'" ) !== false && strpos( $en, "'settings' => wp_json_encode( (object) \$set )" ) !== false && strpos( $en, 'cic_event_url(' ) !== false );
+check( 'ensure: only a Published Event with booking on gets a row (B1)', strpos( $en, "'published' !== " ) !== false && strpos( $en, "['booking']" ) !== false );
+preg_match( '/^function cic_event_apply\(.*?^}/ms', (string) file_get_contents( "$core/events/admin.php" ), $ap3 );
+$ap3 = $ap3[0] ?? '';
+check( 'apply: the booking refusal goes through the refusal path, before the save', strpos( $ap3, 'cic_event_booking_refusal(' ) !== false && strpos( $ap3, 'cic_event_booking_refusal(' ) < strpos( $ap3, 'cic_event_save_facts(' ) && strpos( $ap3, 'cic_event_booking_refusal(' ) < strpos( $ap3, 'cic_event_refusal(' ) );
+check( 'apply: a save that goes through ensures the Review Event', strpos( $ap3, 'cic_event_rev_ensure( $post_id )' ) > strpos( $ap3, 'cic_event_save_facts(' ) );
+preg_match( '/^function cic_event_details_box\(.*?^}/ms', (string) file_get_contents( "$core/events/admin.php" ), $bx3 );
+$bx3 = $bx3[0] ?? '';
+check( 'details box: the booking checkbox, its description, the Draft sentence and the link to the Review Event', strpos( $bx3, 'name="cic_ev[booking]"' ) !== false && strpos( $bx3, 'Students book Review Sessions (booking)' ) !== false && strpos( $bx3, 'For a Portfolio Reviews Event. Replaces ordinary sign-up.' ) !== false && strpos( $bx3, 'Publish the Event to set up its Reviewers and Slots.' ) !== false && strpos( $bx3, 'Reviewers, Slots and settings' ) !== false && strpos( $bx3, "cic_rev_admin_url( \$row['id'] )" ) !== false );
+check( 'typed form: the booking box as typed', function_exists( 'cic_event_form_typed' ) && true === cic_event_form_typed( $ff, [ 'booking' => '1' ] + $typed )['facts']['booking'] && false === cic_event_form_typed( $ff, $typed )['facts']['booking'] );
+$st3 = (string) file_get_contents( "$core/events/store.php" );
+check( 'store: booking is a fact, stored as cic_ev_booking 1 or absent', strpos( $st3, "'booking'       => 'string'" ) !== false && strpos( $st3, "'booking'       => (bool) \$get( 'booking', false )" ) !== false && strpos( $st3, "update_post_meta( \$id, 'cic_ev_booking', 1 )" ) !== false && strpos( $st3, "delete_post_meta( \$id, 'cic_ev_booking' )" ) !== false );
+preg_match( '/^function cic_rev_url\(.*?^}/ms', (string) file_get_contents( "$core/reviews/events.php" ), $ru );
+check( 'cic_rev_url: an Event\'s row is at the Event\'s own address (B9)', strpos( $ru[0] ?? '', "cic_event_rev_event_id( (string) \$row['uid'] )" ) !== false && strpos( $ru[0] ?? '', 'cic_event_url(' ) !== false );
+check( 'e2e helper: the Event route passes booking through', strpos( (string) file_get_contents( "$ROOT/tests/e2e/mu-plugins/ci-e2e.php" ), "'signup', 'cap', 'booking'" ) !== false );
+
+/* Task 1 fix round 1: nothing can be added to a Review Event between the B5 count and the delete. */
+preg_match( '/^function cic_rev_signup\(.*?^}/ms', (string) file_get_contents( "$core/reviews/reviewers.php" ), $rs );
+$rs = $rs[0] ?? '';
+check( 'reviewer sign-up: the event is read and the Reviewer written under the event\'s lock; the hook after it', strpos( $rs, 'cic_rev_with_event(' ) !== false && strpos( $rs, 'cic_rev_with_event(' ) < strpos( $rs, 'cic_rev_event( $event_id )' ) && strpos( $rs, '$wpdb->insert(' ) < strpos( $rs, "do_action( 'cic_rev_reviewer_added'" ) && strrpos( $rs, '},' ) < strpos( $rs, "do_action( 'cic_rev_reviewer_added'" ) );
+preg_match( '/^function cic_rev_wait_join\(.*?^}/ms', (string) file_get_contents( "$core/reviews/sessions.php" ), $wj );
+$wj = substr( $wj[0] ?? '', (int) strpos( $wj[0] ?? '', 'cic_rev_with_event(' ) );
+check( 'waitlist join: the event is read again inside the lock, before the insert', strpos( $wj, 'cic_rev_event( $event_id )' ) !== false && strpos( $wj, 'cic_rev_event( $event_id )' ) < strpos( $wj, 'INSERT IGNORE' ) );
+
+/* Events phase 3, task 2: the Details box's notice for an Event with a Review Event. */
+try { lift( $lc, 'cic_event_change_notice_rev' ); } catch ( Throwable $e ) { check( 'cic_event_change_notice_rev exists', false ); }
+if ( function_exists( 'cic_event_change_notice_rev' ) ) {
+	check( 'rev notice: nobody says nothing', '' === cic_event_change_notice_rev( 0 ) );
+	check( 'rev notice: one person', '1 person is booked or reviewing and will be sent an updated invite if the time or place changes.' === cic_event_change_notice_rev( 1 ) );
+	check( 'rev notice: five people', '5 people are booked or reviewing and will be sent updated invites if the time or place changes.' === cic_event_change_notice_rev( 5 ) );
+}
+/* Phase 3 final review I2: a place change on an Event with a Review Event, and what a busy Review Event leaves unchanged. */
+foreach ( [ 'cic_event_rev_place_told', 'cic_event_moved_says' ] as $fn ) {
+	try { lift( $fn === 'cic_event_rev_place_told' ? $bk : $lc, $fn ); } catch ( Throwable $e ) { check( "$fn exists", false ); }
+}
+if ( function_exists( 'cic_event_rev_place_told' ) ) {
+	check( 'place: a new place on a Published Event that is not Past tells the people booked', true === cic_event_rev_place_told( 'Room 1', 'Room 2', 'published', 'active' ) );
+	check( 'place: the same place but for spaces, a Past, Cancelled or Draft Event, or a Cancelled row tells nobody', false === cic_event_rev_place_told( 'Room 1', ' Room 1 ', 'published', 'active' ) && false === cic_event_rev_place_told( 'Room 1', 'Room 2', 'past', 'active' ) && false === cic_event_rev_place_told( 'Room 1', 'Room 2', 'cancelled', 'active' ) && false === cic_event_rev_place_told( 'Room 1', 'Room 2', 'draft', 'active' ) && false === cic_event_rev_place_told( 'Room 1', 'Room 2', 'published', 'cancelled' ) );
+	check( 'place: a first place, or a place taken away, is a change', true === cic_event_rev_place_told( '', 'Room 2', 'published', 'active' ) && true === cic_event_rev_place_told( 'Room 1', '', 'published', 'active' ) );
+}
+if ( function_exists( 'cic_event_moved_says' ) ) {
+	foreach ( [ 'CIC_EVENT_MOVE_BUSY', 'CIC_EVENT_REV_BUSY', 'CIC_EVENT_REV_PLACE_BUSY', 'CIC_EVENT_REV_BOTH_BUSY', 'CIC_EVENT_REV_ALLDAY' ] as $cn ) {
+		if ( ! defined( $cn ) && preg_match( "/^const $cn = '([^']*)';/m", (string) file_get_contents( $cn === 'CIC_EVENT_REV_ALLDAY' ? $bk : $lc ), $cm ) ) define( $cn, $cm[1] );
+	}
+	check( 'moved says: the place alone was not changed', 'The place was not changed: its Review Event is busy right now. Save again in a moment.' === cic_event_moved_says( -4 ) );
+	check( 'moved says: time and place together were not changed', 'The time and place were not changed: its Review Event is busy right now. Save again in a moment.' === cic_event_moved_says( -5 ) );
+	check( 'moved says: the time, all day and the sign-ups as before', CIC_EVENT_REV_BUSY === cic_event_moved_says( -2 ) && CIC_EVENT_REV_ALLDAY === cic_event_moved_says( -3 ) && CIC_EVENT_MOVE_BUSY === cic_event_moved_says( -1 ) && 'The time was not changed: its Review Event is busy right now. Save again in a moment.' === CIC_EVENT_REV_BUSY );
+}
+
+preg_match( '/^function cic_event_after_save\(.*?^}/ms', (string) file_get_contents( $lc ), $as3 );
+$as3 = $as3[0] ?? '';
+check( 'after save: an Event with booking on follows its Review Event, before (and instead of) the sign-up move and the change email (B2, B3)', strpos( $as3, "if ( \$new['booking'] )" ) !== false && strpos( $as3, 'cic_event_rev_follow( $id, $old )' ) > strpos( $as3, "if ( \$new['booking'] )" ) && strpos( $as3, "if ( \$new['booking'] )" ) < strpos( $as3, 'cic_event_move_plan(' ) && strpos( $as3, 'return 0;' ) < strpos( $as3, 'cic_event_move_plan(' ) );
+check( 'after save: a busy Review Event puts back what the save changed of the time and the place, and says -2, -4 or -5 (I2)', strpos( $as3, 'cic_event_put_time_back( $id, $old, $place )' ) !== false && strpos( $as3, "update_post_meta( \$id, 'cic_ev_loc', (string) \$old['loc'] )" ) !== false && strpos( $as3, 'return $place ? ( $time ? -5 : -4 ) : -2;' ) !== false && strpos( $as3, 'cic_event_put_time_back( $id, $old, true )' ) !== false );
+check( 'apply: what a refused move says comes from cic_event_moved_says', strpos( (string) file_get_contents( "$core/events/admin.php" ), "new WP_Error( 'cic_event', cic_event_moved_says( \$moved ) )" ) !== false );
+check( 'details box: an Event with a Review Event shows the updated-invite notice', strpos( $bx3, 'cic_event_rev( (int) $post->ID ) ? cic_event_change_notice_rev( cic_event_people( (int) $post->ID ) )' ) !== false );
+preg_match( '/^function cic_event_rev_follow\(.*?^}/ms', (string) file_get_contents( $bk ), $fw );
+$fw = $fw[0] ?? '';
+check( 'follow: marks the move as the Expo does, asks event_moved (or event_place_changed), and on a refusal puts back only its own mark', strpos( $fw, "'status'    => 'moved'" ) !== false && strpos( $fw, "cic_rev_change( \$moved ? 'event_moved' : 'event_place_changed', \$ask )" ) > strpos( $fw, "'status'    => 'moved'" ) && strpos( $fw, "AND status = 'moved' AND new_start = %d AND new_end = %d" ) > strpos( $fw, 'is_wp_error( $ok )' ) );
+check( 'follow: event_moved is asked only for a move with the same all day (all day is not copied before it; a change of all day is a set under the lock)', 1 === substr_count( $fw, "cic_rev_change(" ) && strpos( $fw, "\$moved = 'move' === \$kind;" ) < strpos( $fw, "cic_rev_change( \$moved" ) && strpos( $fw, "unset( \$copy['allday'] )" ) < strpos( $fw, 'array_diff_assoc(' ) && strpos( $fw, "if ( 'set' === \$kind )" ) < strpos( $fw, "\$moved = 'move' === \$kind;" ) && strpos( $fw, 'CIC_EVENT_REV_ALLDAY' ) !== false );
+check( 'follow: a place the people booked are told of is not copied straight to the row but asked with the change (I2)', strpos( $fw, "unset( \$copy['loc'] )" ) !== false && strpos( $fw, "unset( \$copy['loc'] )" ) < strpos( $fw, 'array_diff_assoc(' ) && strpos( $fw, "[ 'loc' => \$loc ]" ) !== false && strpos( $fw, 'cic_event_rev_place_told(' ) < strpos( $fw, "unset( \$copy['loc'] )" ) && strpos( $fw, "'place' => \$told" ) !== false );
+check( 'follow: a move mark left on a row that already has the Event\'s times is cleared, under the Review Event\'s lock (M2)', strpos( $fw, "if ( 'none' === \$kind && 'moved' === (string) \$row['status'] )" ) !== false && strpos( $fw, "SET status = 'active', new_start = 0, new_end = 0" ) > strpos( $fw, "if ( 'none' === \$kind && 'moved'" ) && 2 === substr_count( $fw, 'cic_rev_with_event(' ) && strpos( $fw, "'moved' === (string) \$now['status']" ) !== false );
+check( 'after save: someone attached since the check turns a change of all day into -3', strpos( $as3, "if ( 'cic_event_allday' === \$followed->get_error_code() ) {\n\t\t\t\treturn -3;" ) !== false );
+foreach ( [ "$core/reviews/change.php", "$core/reviews/lifecycle.php", "$core/reviews/admin.php" ] as $f ) {
+	check( 'next id: ' . basename( dirname( $f ) ) . '/' . basename( $f ) . ' asks cic_rev_next_id after a move', ! preg_match( "/cic_rev_id\\( \\\$(row|facts)\\[/", (string) file_get_contents( $f ) ) && strpos( (string) file_get_contents( $f ), 'cic_rev_next_id(' ) !== false );
+}
+
+/* Events phase 3, task 3: cancel, the guards, delete (B6, B8), and a Review Event open only while its Event is (B7). */
+foreach ( [ 'cic_event_delete_parts', 'cic_event_cancel_sentence' ] as $fn ) {
+	try { lift( $lc, $fn ); } catch ( Throwable $e ) { check( "$fn exists", false ); }
+}
+if ( function_exists( 'cic_event_delete_parts' ) ) {
+	check( 'delete parts: sign-up records only', '2 sign-up records' === cic_event_delete_parts( 2, 0, 0 ) && '1 sign-up record' === cic_event_delete_parts( 1, 0, 0 ) );
+	check( 'delete parts: Reviewers and Review Sessions only', '3 Reviewers and 5 Review Sessions' === cic_event_delete_parts( 0, 3, 5 ) );
+	check( 'delete parts: one of each', '1 sign-up record, 1 Reviewer and 1 Review Session' === cic_event_delete_parts( 1, 1, 1 ) );
+	check( 'delete parts: only the non-zero parts are named', '2 sign-up records and 4 Review Sessions' === cic_event_delete_parts( 2, 0, 4 ) && '1 Reviewer' === cic_event_delete_parts( 0, 1, 0 ) && '' === cic_event_delete_parts( 0, 0, 0 ) );
+	check( 'delete screen: B8\'s sentence', 'Deleting "Clinic" permanently also deletes 3 Reviewers and 5 Review Sessions. This cannot be undone.' === cic_event_delete_says( 'Clinic', 0, 3, 5 ) && 'Deleting "Clinic" permanently also deletes 2 sign-up records. This cannot be undone.' === cic_event_delete_says( 'Clinic', 2 ) );
+}
+if ( function_exists( 'cic_event_cancel_sentence' ) ) {
+	check( 'cancel sentence: without booking, phase 2\'s', cic_event_cancel_says( 4 ) === cic_event_cancel_sentence( 4, false ) && cic_event_cancel_says( 1 ) === cic_event_cancel_sentence( 1, false ) && cic_event_cancel_says( 0 ) === cic_event_cancel_sentence( 0, false ) );
+	check( 'cancel sentence: with booking, B6\'s', 'Cancelling emails 5 people who are booked, reviewing or on the waitlist.' === cic_event_cancel_sentence( 5, true ) );
+	check( 'cancel sentence: with booking, one person', 'Cancelling emails 1 person who is booked, reviewing or on the waitlist.' === cic_event_cancel_sentence( 1, true ) );
+	check( 'cancel sentence: with booking and nobody, phase 2\'s "Nobody…"', 'Nobody is signed up, so nobody will be emailed. You can restore the Event afterwards.' === cic_event_cancel_sentence( 0, true ) );
+}
+if ( function_exists( 'cic_event_rev_live_for' ) ) {
+	check( 'live: a row that is not an Event\'s', true === cic_event_rev_live_for( 0, '', false ) );
+	check( 'live: a Published Event not Cancelled', true === cic_event_rev_live_for( 7, 'publish', false ) );
+	check( 'live: not a Draft, a trashed or a Cancelled Event', false === cic_event_rev_live_for( 7, 'draft', false ) && false === cic_event_rev_live_for( 7, 'trash', false ) && false === cic_event_rev_live_for( 7, 'publish', true ) && false === cic_event_rev_live_for( 7, 'future', false ) && false === cic_event_rev_live_for( 7, 'pending', false ) );
+}
+if ( function_exists( 'cic_event_rev_live' ) ) {
+	check( 'live: a row with no Event uid (the Expo\'s) is live without asking WordPress', true === cic_event_rev_live( [ 'uid' => 'expo-3' ] ) && true === cic_event_rev_live( [] ) );
+}
+
+/* A Reviewer's "Save and copy to the other dates": which Review Events are the other dates of one (cic_rev_other_dates_pick()). */
+try { lift( "$core/reviews/reviewers.php", 'cic_rev_other_dates_pick' ); } catch ( Throwable $e ) { check( 'cic_rev_other_dates_pick exists', false ); }
+if ( function_exists( 'cic_rev_other_dates_pick' ) ) {
+	$od_now = 1900000000;
+	$od_ev  = fn( $series, $status = 'publish', $cancelled = false, $booking = true ) => [ 'series' => $series, 'status' => $status, 'cancelled' => $cancelled, 'booking' => $booking ];
+	$od_row = fn( $id, $uid, $start, $event = null, $status = 'active' ) => [ 'id' => $id, 'uid' => $uid, 'status' => $status, 'start_ts' => $start ] + ( $event ? [ 'event' => $event ] : [] );
+	$od_me  = $od_row( 'a', 'event-10', $od_now + 100, $od_ev( 's10' ) );
+	$od_all = [
+		$od_me,
+		$od_row( 'c', 'event-12', $od_now + 300, $od_ev( 's10' ) ),
+		$od_row( 'b', 'event-11', $od_now + 200, $od_ev( 's10' ) ),
+		$od_row( 'x', 'event-13', $od_now + 400, $od_ev( 's99' ) ),                  // another Series
+		$od_row( 'd', 'event-14', $od_now + 500, $od_ev( '' ) ),                     // unlinked
+		$od_row( 'e', 'event-15', $od_now + 600, $od_ev( 's10', 'publish', true ) ), // Cancelled
+		$od_row( 'f', 'event-16', $od_now + 700, $od_ev( 's10', 'draft' ) ),         // a Draft
+		$od_row( 'g', 'event-17', $od_now + 800, $od_ev( 's10', 'future' ) ),        // scheduled
+		$od_row( 'h', 'event-18', $od_now + 900, $od_ev( 's10', 'publish', false, false ) ), // booking off
+		$od_row( 'i', 'event-19', $od_now - 50, $od_ev( 's10' ) ),                    // already begun
+		$od_row( 'j', 'event-20', $od_now + 950, $od_ev( 's10' ), 'cancelled' ),      // its Review Event cancelled
+		$od_row( 'k', 'event-21', $od_now + 960 ),                                    // its Event gone
+		$od_row( 'l', 'expo-3', $od_now + 970 ),                                      // not an Event's
+	];
+	check( 'other dates: an Event\'s are its Series\' other Published, not Cancelled, upcoming Events with booking, earliest first', [ 'b', 'c' ] === cic_rev_other_dates_pick( $od_me, $od_all, $od_now ) );
+	check( 'other dates: an Event in no Series has none', [] === cic_rev_other_dates_pick( $od_row( 'a', 'event-10', $od_now + 100, $od_ev( '' ) ), $od_all, $od_now ) );
+	check( 'other dates: an Event never counts itself, even under another row id', [ 'c' ] === cic_rev_other_dates_pick( $od_me, [ $od_row( 'z', 'event-10', $od_now + 150, $od_ev( 's10' ) ), $od_all[1] ], $od_now ) );
+	$od_ex = $od_row( 'p', ' Expo-3 ', $od_now + 100 );
+	$od_xs = [ $od_ex, $od_row( 'r', 'expo-3', $od_now + 300 ), $od_row( 'q', 'EXPO-3', $od_now + 200 ), $od_row( 's', 'expo-3', $od_now - 1 ), $od_row( 't', 'expo-3', $od_now + 400, null, 'cancelled' ), $od_row( 'u', 'expo-4', $od_now + 500 ), $od_row( 'v', 'event-3', $od_now + 600, $od_ev( 's10' ) ) ];
+	check( 'other dates: a row not an Event\'s keeps matching by uid (trimmed, any case), active and upcoming only', [ 'q', 'r' ] === cic_rev_other_dates_pick( $od_ex, $od_xs, $od_now ) );
+	check( 'other dates: a row with no uid has none', [] === cic_rev_other_dates_pick( $od_row( 'p', ' ', $od_now ), $od_xs, $od_now ) );
+	check( 'other dates: an Event\'s never reach a uid-matched row, nor the reverse', [] === cic_rev_other_dates_pick( $od_row( 'a', 'event-3', $od_now, $od_ev( 's10' ) ), [ $od_row( 'm', 'event-3', $od_now + 9 ) ], $od_now ) );
+	$od_src = file_get_contents( "$core/reviews/reviewers.php" );
+	check( 'other dates: the page\'s count and the copy both ask cic_rev_series_targets(), which asks cic_rev_other_dates()', 1 === substr_count( $od_src, "'copies'   => count( cic_rev_series_targets( \$r ) )" ) && 1 === substr_count( $od_src, 'foreach ( cic_rev_series_targets( $r ) as $ev )' ) && 1 === substr_count( $od_src, 'foreach ( cic_rev_other_dates( $row ) as $ev )' ) );
+	check( 'other dates: the copy signs up and saves Slots through cic_rev_signup() and cic_rev_set_slots(), never writing Slots itself', preg_match( '/function cic_rev_copy_slots\(.*?\n}\n/s', $od_src, $od_fn ) && str_contains( $od_fn[0], 'cic_rev_signup(' ) && str_contains( $od_fn[0], 'cic_rev_set_slots(' ) && ! str_contains( $od_fn[0], '$wpdb' ) && str_contains( $od_fn[0], 'cic_event_rev_live( $ev )' ) );
+}
+$gb = '3 people are booked, reviewing or on the waitlist for this Event. Cancel it instead, so they are told.';
+check( 'guard: an Event with a Review Event names B4\'s people', $gb === cic_event_guard( 'published', 3, true ) && '1 person is booked, reviewing or on the waitlist for this Event. Cancel it instead, so they are told.' === cic_event_guard( 'published', 1, true ) && '' === cic_event_guard( 'published', 0, true ) && '' === cic_event_guard( 'cancelled', 3, true ) );
+check( 'leave: the booking sentence reaches the refusal', $gb === cic_event_leave_decision( 'publish', 'draft', 'published', 3, true ) && $two === cic_event_leave_decision( 'publish', 'draft', 'published', 2 ) );
+$lc5 = (string) file_get_contents( $lc );
+check( 'guard tail: both P5 sentences end with it (a cancel clears either refusal)', preg_match( "/^const CIC_EVENT_GUARD_TAIL = '([^']*)';/m", $lc5, $gt ) === 1 && str_ends_with( $gb, $gt[1] ) && str_ends_with( $two, $gt[1] ) );
+preg_match( '/^function cic_event_leave_refusal\(.*?^}/ms', $lc5, $lr );
+check( 'leave refusal: the sentence is chosen by whether the Event has a Review Event', strpos( $lr[0] ?? '', 'null !== cic_event_rev( $id )' ) !== false );
+preg_match( '/^function cic_event_cancel\(.*?^}/ms', $lc5, $cx5 );
+$cx5 = $cx5[0] ?? '';
+check( 'cancel (B6): the Review Event is cancelled first, and when it is busy nothing is', ( $q1 = strpos( $cx5, "cic_rev_change( 'event_cancelled'" ) ) !== false && $q1 < strpos( $cx5, "status = 'closed'" ) && $q1 < strpos( $cx5, "update_post_meta( \$id, 'cic_ev_cancelled'" ) && strpos( $cx5, 'CIC_EVENT_CANCEL_REV_BUSY' ) > $q1 );
+check( 'cancel (B6): the count stored is the sign-ups plus B4\'s people, and only sign-ups get phase 2\'s email', strpos( $cx5, "cic_event_rev_counts( (string) \$row['id'] )['people']" ) !== false && strpos( $cx5, 'count( $rows ) + $rev_people' ) !== false && 1 === substr_count( $cx5, 'cic_signup_mail_args(' ) );
+try { lift( $lc, 'cic_event_rev_told' ); } catch ( Throwable $e ) { check( 'cic_event_rev_told exists', false ); }
+if ( function_exists( 'cic_event_rev_told' ) ) {
+	check( 'told (fix 1): the people counted before, when nobody came in between', 2 === cic_event_rev_told( 2, 1, 1 ) && 0 === cic_event_rev_told( 0, 0, 0 ) );
+	check( 'told (fix 1): someone who joined between the count and the lock is counted', 1 === cic_event_rev_told( 0, 1, 0 ) && 3 === cic_event_rev_told( 1, 2, 1 ) );
+	check( 'told (fix 1): never fewer than the first count', 4 === cic_event_rev_told( 4, 0, 0 ) );
+}
+check( 'cancel (fix 1): the people are counted again after the Review Event\'s cancel, with the sessions it cancelled, and that is what is stored', ( $q3 = strpos( $cx5, 'cic_event_rev_told( $before, cic_event_rev_counts(' ) ) !== false && $q3 > $q1 && strpos( $cx5, "\$done['sessions']" ) > $q1 && $q3 < strpos( $cx5, "'cic_ev_cancel_mailed', \$mailed" ) );
+preg_match( '/^function cic_event_restore\(.*?^}/ms', $lc5, $rx5 );
+$rx5 = $rx5[0] ?? '';
+check( 'restore (B6): a Review Event cancelled with its Event is made active again, before the keys go', ( $q2 = strpos( $rx5, "'status'  => 'active'" ) ) !== false && strpos( $rx5, 'cic_rev_with_event(' ) !== false && $q2 < strpos( $rx5, "delete_post_meta( \$id, 'cic_ev_cancelled' )" ) );
+preg_match( "/'before_delete_post',.*?^\);/ms", $lc5, $bd );
+check( 'delete (B8): an Event deleted permanently takes its Review Event and everything of it', strpos( $bd[0] ?? '', "cic_event_rev_delete( (string) \$row['id'] )" ) !== false );
+preg_match( '/^function cic_event_rev_delete\(.*?^}/ms', $bks5 = (string) file_get_contents( $bk ), $rd );
+$rd = $rd[0] ?? '';
+check( 'delete (B8): answers, sessions, Reviewers, waitlist and the row go, under the Review Event\'s lock', strpos( $rd, 'cic_rev_with_event(' ) !== false && strpos( $rd, "'force' => true" ) !== false && strpos( $rd, "{\$t['answers']}" ) < strpos( $rd, "\$t['sessions']," ) && strpos( $rd, "\$t['reviewers']," ) !== false && strpos( $rd, "\$t['waitlist']," ) !== false && strpos( $rd, "\$t['events']," ) !== false );
+check( 'delete (B8): the count staff confirm includes the Review Event\'s Reviewers and Review Sessions', preg_match( '/^function cic_event_delete_counts\(.*?^}/ms', $lc5, $dc ) === 1 && strpos( $dc[0], 'cic_event_rev_counts(' ) !== false && strpos( $lc5, 'array_sum( cic_event_delete_counts( $id ) )' ) !== false );
+$adm5 = (string) file_get_contents( "$core/events/admin.php" );
+preg_match( '/^function cic_event_cancel_screen\(.*?^}/ms', $adm5, $cs5 );
+check( 'cancel screen (B6): the sentence follows whether the Event has a Review Event', strpos( $cs5[0] ?? '', 'cic_event_cancel_sentence( cic_event_people( $id ), null !== cic_event_rev( $id ) )' ) !== false );
+preg_match( '/^function cic_event_delete_screen\(.*?^}/ms', $adm5, $ds5 );
+check( 'delete screen (B8): names the Reviewers and Review Sessions', strpos( $ds5[0] ?? '', 'cic_event_delete_counts( $id )' ) !== false && strpos( $adm5, "cic_event_delete_parts( \$c['signups'], \$c['reviewers'], \$c['sessions'] )" ) !== false );
+$rlc = (string) file_get_contents( "$core/reviews/lifecycle.php" );
+check( 'B7: booking and listing ask whether the Review Event\'s Event is live', preg_match( '/^function cic_rev_is_bookable\(.*?^}/ms', $rlc, $ib ) === 1 && strpos( $ib[0], 'cic_event_rev_live( $row )' ) !== false && preg_match( '/^function cic_rev_is_listed\(.*?^}/ms', $rlc, $il ) === 1 && strpos( $il[0], 'cic_event_rev_live( $row )' ) !== false );
+$rev5 = (string) file_get_contents( "$core/reviews/events.php" );
+check( 'B7: the old page address serves a row only while its Event is live', preg_match( '/^function cic_rev_requested\(.*?^}/ms', $rev5, $rq ) === 1 && strpos( $rq[0], 'cic_event_rev_live( $row )' ) !== false );
+$rst5 = (string) file_get_contents( "$core/reviews/rest.php" );
+check( 'B7: the public page data refuses a row whose Event is not live', preg_match( "#'/reviews/\(\?P<slug>.*?cic_rev_is_cancelled\( \\\$row \) \|\| ! cic_event_rev_live\( \\\$row \)#s", $rst5 ) === 1 );
+check( 'B7: booking, and a Reviewer\'s or student\'s changes, refuse a Review Event whose Event is not live', substr_count( $rst5, 'cic_rev_rest_live(' ) >= 4 && preg_match( "#'/reviews/\(\?P<id>\[a-f0-9\]\{32\}\)/book'.*?cic_rev_rest_live\( \(string\) \\\$q\['id'\] \).*?cic_rev_book\(#s", $rst5 ) === 1 );
+check( 'B7: Reviewer sign-up refuses a row that is not listed', strpos( (string) file_get_contents( "$core/reviews/reviewers.php" ), "cic_rev_is_cancelled( \$row ) || ! cic_rev_is_listed( \$row )" ) !== false );
+
+
+/* Phase 3, task 4: the Event's page and the lists (B9, B10). */
+$pn = ( new DateTimeImmutable( '2027-02-09 18:00', $tz ) )->getTimestamp();
+check( 'slug (B9): Portfolio Night on 2027-02-09 is portfolio-night-2027-02-09', cic_rev_slug( 'Portfolio Night', $pn, $tz, [] ) === 'portfolio-night-2027-02-09' );
+check( 'slug (B9): with that taken, -2', cic_rev_slug( 'Portfolio Night', $pn, $tz, [ 'portfolio-night-2027-02-09' ] ) === 'portfolio-night-2027-02-09-2' );
+check( 'slug (B9): a long title is cut before the date, which always stays', preg_match( '/^[a-z0-9-]+-2027-02-09$/', $ls = cic_rev_slug( str_repeat( 'Long title ', 30 ), $pn, $tz, [] ) ) === 1 && strlen( $ls ) <= 141 && strpos( $ls, '--' ) === false );
+$rid = '0123456789abcdef0123456789abcdef';
+$vb  = [ 'state' => 'published', 'signup' => null, 'rev' => $rid, 'booking' => true ] + $v;
+$hb  = ci_event_html( $vb, '' );
+check( 'event page (task 4): a live Review Event gets the booking mount with its ID, and no sign-up mount', strpos( $hb, '<div class="ev-booking" data-ev-booking data-rev="' . $rid . '"></div>' ) !== false && strpos( $hb, 'data-ev-signup' ) === false );
+check( 'event page (task 4): the booking mount wins over a sign-up the view should not have', strpos( ci_event_html( [ 'signup' => [ 'key' => $rid, 'ts' => 5 ] ] + $vb, '' ), 'data-ev-signup' ) === false );
+check( 'event page (task 4): with rev empty, phase 2\'s page is unchanged', ci_event_html( [ 'rev' => '' ] + $vs, '' ) === ci_event_html( $vs, '' ) && ci_event_html( [ 'rev' => '' ] + $v, '<p>x</p>' ) === ci_event_html( $v, '<p>x</p>' ) );
+check( 'event page (task 4): a Past Event keeps its booking area (surveys, own sessions: B7)', strpos( ci_event_html( [ 'state' => 'past' ] + $vb, '' ), 'data-rev="' . $rid . '"' ) !== false );
+$hx = ci_event_html( [ 'state' => 'cancelled', 'rev' => '' ] + $vb, '' );
+check( 'event page (B6): a Cancelled Event with booking says Cancelled and has no booking area, only a hidden place for "not available"', strpos( $hx, '>Cancelled</p>' ) !== false && strpos( $hx, '<div class="ev-booking" data-ev-booking data-rev="" hidden></div>' ) !== false && strpos( $hx, 'data-rev="' . $rid ) === false );
+check( 'event page (task 4): the Review Event\'s ID is escaped', strpos( ci_event_html( [ 'rev' => '"><script>' ] + $vb, '' ), '<script>' ) === false );
+$st4 = (string) file_get_contents( "$core/events/store.php" );
+preg_match( '/^function cic_event_view\(.*?^}/ms', $st4, $ev4 );
+$ev4 = $ev4[0] ?? '';
+check( 'view (task 4): rev is the live row\'s ID, else empty; signup is null when rev is set', strpos( $ev4, "'rev'     => \$rev_id" ) !== false && strpos( $ev4, 'cic_event_rev_live( $row )' ) !== false && strpos( $ev4, "'cancelled' !== \$row['status']" ) !== false && preg_match( "/\\\$signup\s*=\s*''\s*===\s*\\\$rev_id\s*&&\s*cic_event_signup_open\(/", $ev4 ) === 1 && strpos( $ev4, "'booking' => (bool) \$facts['booking']" ) !== false );
+$rv4 = (string) file_get_contents( "$core/reviews/events.php" );
+preg_match( '/^function cic_rev_for_site\(.*?^}/ms', $rv4, $fs4 );
+check( 'lists (B10): the Reviews page\'s own dates are the Review Events that are not an Event\'s (the Expo\'s)', strpos( $fs4[0] ?? '', "cic_event_rev_event_id( (string) \$r['uid'] ) > 0" ) !== false );
+preg_match( '/^function cic_rev_requested\(.*?^}/ms', $rv4, $rq4 );
+check( 'address (B9): the Reviews page address serves no Event\'s row', strpos( $rq4[0] ?? '', 'cic_rev_page_row( $slug )' ) !== false && preg_match( '/^function cic_rev_page_row\(.*?^}/ms', $rv4, $pr4 ) === 1 && strpos( $pr4[0], "cic_event_rev_event_id( (string) \$row['uid'] ) === 0" ) !== false && strpos( $pr4[0], "\$row['slug'] === \$slug" ) !== false );
+check( 'address (B9): an Event under Portfolio Reviews is not mistaken for a Review Event by an Event row\'s slug', strpos( (string) file_get_contents( "$core/events/routes.php" ), 'fn( $slug ) => null !== cic_rev_page_row( $slug ),' ) !== false );
+preg_match( '/^function cic_rev_front\(.*?^}/ms', $rv4, $fr4 );
+check( 'page data (task 4): an Event page with booking gets its one Review Event, as the old page did', strpos( $fr4[0] ?? '', "is_singular( 'ci_event' )" ) !== false && strpos( $fr4[0], 'cic_event_view( $post )[\'rev\']' ) !== false && strpos( $fr4[0], 'cic_rev_public( $row ) + [' ) !== false );
+check( 'no-cache (task 4): a survey link to an Event page is never cached', strpos( $rv4, "\$personal = isset( \$_GET['survey'] )" ) !== false && strpos( $rv4, "if ( \$personal && ( cic_rev_requested() || is_singular( 'ci_event' ) ) ) {\n\t\t\tcic_no_store();" ) !== false );
+lift( "$core/events/store.php", 'cic_events_v3_slugs' );
+$r3 = [
+	[ 'id' => 'a', 'uid' => 'expo-4', 'slug' => wp_date( 'Y-m-d', $pn, $tz ) . '-portfolio-night', 'title' => 'Portfolio Night', 'start_ts' => $pn ],
+	[ 'id' => 'b', 'uid' => 'event-9', 'slug' => 'event-9', 'title' => 'Portfolio Night', 'start_ts' => $pn ],
+	[ 'id' => 'c', 'uid' => 'expo-5', 'slug' => 'old-c', 'title' => 'Portfolio Night', 'start_ts' => $pn ],
+];
+$s3 = cic_events_v3_slugs( $r3, $tz );
+check( 're-slug (B9): Expo rows take the new form, an Event\'s row is left alone, a clash gets -2', $s3 === [ 'a' => 'portfolio-night-2027-02-09', 'c' => 'portfolio-night-2027-02-09-2' ] );
+$r3b = array_map( fn( $r ) => isset( $s3[ $r['id'] ] ) ? [ 'slug' => $s3[ $r['id'] ] ] + $r : $r, $r3 );
+check( 're-slug (B9): a second run changes nothing', cic_events_v3_slugs( $r3b, $tz ) === [] );
+preg_match( '/^function cic_events_v3_reslug\(.*?^}/ms', $st4, $rs4 );
+check( 're-slug (B9): a failed update leaves the option at 2, so it is tried again', strpos( $rs4[0] ?? '', "if ( \$failed ) {" ) !== false && strpos( $rs4[0], 'if ( $failed )' ) < strpos( $rs4[0], "update_option( 'cic_events_v', 3" ) );
+check( 're-slug (B9): once, guarded by cic_events_v below 3, after the clear', strpos( $rs4[0] ?? '', "get_option( 'cic_events_v', 0 ) >= 3" ) !== false && strpos( $rs4[0], "update_option( 'cic_events_v', 3" ) !== false && strpos( $st4, "add_action( 'plugins_loaded', 'cic_events_v3_reslug', 7 );" ) !== false && strpos( (string) file_get_contents( "$ROOT/careers-industry-core/careers-industry-core.php" ), 'cic_events_v3_reslug();' ) !== false );
+$re4 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/review-event.js" );
+check( 'renderer (task 4): one renderer for the Expo\'s page and the Event\'s mount, its state kept per Review Event', strpos( $re4, "SECTION('reviews.event'" ) !== false && strpos( $re4, 'core: function (b)' ) !== false && preg_match( '/function scope\(id\) \{\s*if \(RS\.id !== id\)/', $re4 ) === 1 );
+check( 'site.js (task 4): the Event page\'s booking mount is drawn by the Review Event section', strpos( $sjs, "if ($('[data-ev-booking]')) fillEvBooking();" ) !== false && strpos( $sjs, "renderSection({ s: 'reviews.event', c: 1, rev: m.getAttribute('data-rev') || '' })" ) !== false );
+check( 'theme (task 4): an Event page with booking loads the Review Event script (its booking area, or a personal link\'s "not available")', strpos( (string) file_get_contents( "$theme/sections.php" ), "is_singular( 'ci_event' ) && function_exists( 'cic_event_view' ) && cic_event_view( (int) get_queried_object_id() )['booking']" ) !== false );
+preg_match( '/^function cic_events_for_site_build\(.*?^}/ms', $ev5 = (string) file_get_contents( "$core/events.php" ), $sb4 );
+check( 'lists (B10): an Event with a live Review Event links to its own page with the format', strpos( $sb4[0] ?? '', "'rev'    => cic_event_url( \$post )" ) !== false && strpos( $sb4[0], "'format' => cic_rev_format( \$row )" ) !== false );
+
+/* Task 4, fix round 1: a redirect to an Event's own address keeps the visitor's query (personal links). */
+lift( "$core/events/routes.php", 'cic_query_key_name' );
+lift( "$core/events/routes.php", 'cic_event_redirect_to' );
+$to4 = 'https://x.test/events/portfolio-reviews/night-2027-02-09/';
+check( 'redirect query: none gives the bare address', cic_event_redirect_to( $to4, '' ) === $to4 && cic_event_redirect_to( $to4, '?' ) === $to4 );
+check( 'redirect query: a Reviewer\'s link keeps r and t', cic_event_redirect_to( $to4, 'r=12&t=abc' ) === $to4 . '?r=12&t=abc' );
+check( 'redirect query: internal routing variables are dropped', cic_event_redirect_to( $to4, 'ci_event=old-slug&survey=5&ci_rev=x&post_type=ci_event&name=n&page_id=3&p=4&preview=true&w=student' ) === $to4 . '?survey=5&w=student' && cic_event_redirect_to( $to4, 'ci_event=old-slug' ) === $to4 && cic_event_redirect_to( $to4, 'CI%5FEVENT=x&a=1' ) === $to4 . '?a=1' );
+check( 'redirect query: encoded values, & and # inside values survive unchanged', cic_event_redirect_to( $to4, 't=a%26b%23c%2Bd%20e&w=x+y&u=%E2%9C%93' ) === $to4 . '?t=a%26b%23c%2Bd%20e&w=x+y&u=%E2%9C%93' );
+check( 'redirect query: an address that is itself ?ci_event= gets & and keeps its #', cic_event_redirect_to( 'https://x.test/?ci_event=n', 'r=1' ) === 'https://x.test/?ci_event=n&r=1' && cic_event_redirect_to( $to4 . '#book', 'r=1' ) === $to4 . '?r=1#book' );
+/* Fix round 2: a key PHP turns into a routing variable is dropped too (no redirect loop). */
+try { lift( "$core/events/routes.php", 'cic_query_key_name' ); } catch ( Throwable $e ) { check( 'cic_query_key_name exists', false ); }
+if ( function_exists( 'cic_query_key_name' ) ) {
+	check( 'query key name: as PHP names it ( . space + and a lone [ become _ )', cic_query_key_name( 'ci.event' ) === 'ci_event' && cic_query_key_name( 'ci+event' ) === 'ci_event' && cic_query_key_name( 'ci%5Bevent' ) === 'ci_event' && cic_query_key_name( 'ci%2Eevent' ) === 'ci_event' && cic_query_key_name( 'ci%20event' ) === 'ci_event' && cic_query_key_name( '%20ci_event' ) === 'ci_event' );
+	check( 'query key name: an array key is named by the part before [', cic_query_key_name( 'a[b]' ) === 'a' && cic_query_key_name( 'ci.event[x]' ) === 'ci_event' && cic_query_key_name( 'r' ) === 'r' );
+}
+foreach ( [ 'ci.event', 'ci+event', 'ci%5Bevent', 'ci%2Eevent', 'CI.Event', 'post.type', 'page.id', 'ci.event[0]' ] as $k4 ) {
+	check( "redirect query: $k4= is dropped (PHP reads it as a routing variable)", cic_event_redirect_to( $to4, $k4 . '=old-slug&r=1' ) === $to4 . '?r=1' );
+}
+check( 'redirect query: a real array key is carried unchanged', cic_event_redirect_to( $to4, 'a[b]=1&a%5Bc%5D=2' ) === $to4 . '?a[b]=1&a%5Bc%5D=2' );
+/* Fix round 3: the name is PHP's own (parse_str), so a NUL that cuts the name short cannot carry a routing variable on. */
+foreach ( [ 'ci_event%00x', 'ci.event%00', 'ci_event%00', '%00ci_event', 'ci_event[%00]', 'a%00[b]' ] as $k5 ) {
+	check( "redirect query: $k5= is dropped (a NUL in a key)", cic_event_redirect_to( $to4, $k5 . '=old-slug&r=1' ) === $to4 . '?r=1' );
+}
+check( 'query key name: from PHP\'s parser; a part naming nothing, or with a NUL in its key, names nothing', cic_query_key_name( 'ci_event%00x=1' ) === '' && cic_query_key_name( '=1' ) === '' && cic_query_key_name( 'ci[event=1' ) === 'ci_event' && cic_query_key_name( 'x=a%00b' ) === 'x' );
+check( 'redirect query: r=33&t=abc and a[b]=1 are still carried, byte for byte; a part naming nothing is dropped', cic_event_redirect_to( $to4, 'r=33&t=abc&a[b]=1&=x' ) === $to4 . '?r=33&t=abc&a[b]=1' );
+$rt4 = (string) file_get_contents( "$core/events/routes.php" );
+check( 'redirect query: the 301 uses it, safely, and is not cached when it carries a query', strpos( $rt4, '$dest  = cic_event_redirect_to( $to, $query );' ) !== false && strpos( $rt4, "cic_no_store();\n\t\t\t}\n\t\t\twp_safe_redirect( \$dest, 301 );" ) !== false && substr_count( $rt4, 'wp_redirect(' ) === 0 );
+
+/* Task 5: the staff screens point at the Event; what the calendar matching left goes (B11). */
+foreach ( [ 'cic_event_booking_cell', 'cic_event_preset' ] as $fn ) {
+	try { lift( "$core/events/admin.php", $fn ); } catch ( Throwable $e ) { check( "$fn exists", false ); }
+}
+if ( function_exists( 'cic_event_booking_cell' ) ) {
+	check( 'booking cell: Reviewers and booked', cic_event_booking_cell( 3, 5 ) === 'Booking: 3 Reviewers, 5 booked' );
+	check( 'booking cell: one Reviewer, none booked', cic_event_booking_cell( 1, 0 ) === 'Booking: 1 Reviewer, 0 booked' );
+}
+if ( function_exists( 'cic_event_preset' ) ) {
+	$nf5 = [ 'type' => '', 'booking' => false, 'signup' => true, 'loc' => '' ];
+	check( 'preset: a new Event opened with cic_new=review is a Portfolio Reviews Event with booking, sign-up off', cic_event_preset( $nf5, 'review', 'auto-draft' ) === [ 'type' => 'reviews', 'booking' => true, 'signup' => false, 'loc' => '' ] );
+	check( 'preset: ignored on an existing Event, and for any other value', cic_event_preset( $nf5, 'review', 'draft' ) === $nf5 && cic_event_preset( $nf5, 'review', 'publish' ) === $nf5 && cic_event_preset( $nf5, '', 'auto-draft' ) === $nf5 && cic_event_preset( $nf5, 'other', 'auto-draft' ) === $nf5 );
+}
+try { lift( "$core/reviews/admin.php", 'cic_rev_admin_refusal' ); } catch ( Throwable $e ) { check( 'cic_rev_admin_refusal exists', false ); }
+if ( function_exists( 'cic_rev_admin_refusal' ) ) {
+	$own5 = 'Its date, time and place are the Event\'s. Change or cancel them there.';
+	foreach ( [ 'shift', 'cancel_event' ] as $do5 ) {
+		check( "staff screen: an Event's Review Event refuses $do5 (the Event owns it)", cic_rev_admin_refusal( $do5, [ 'uid' => 'event-12' ] ) === $own5 );
+		check( "staff screen: the Expo's Review Event still takes $do5", cic_rev_admin_refusal( $do5, [ 'uid' => 'expo-3' ] ) === '' );
+	}
+	check( 'staff screen: an Event\'s Review Event keeps its settings, Reviewers and sessions', cic_rev_admin_refusal( 'settings', [ 'uid' => 'event-12' ] ) === '' && cic_rev_admin_refusal( 'move', [ 'uid' => 'event-12' ] ) === '' && cic_rev_admin_refusal( 'cancel', [ 'uid' => 'event-12' ] ) === '' );
+}
+$b11 = [ 'cic_rev_occurrences', 'cic_rev_sync_rows', 'cic_rev_calendar_decide', 'cic_rev_calendar_note', 'cic_rev_calendar_apply', 'cic_rev_keep', 'ci_e2e_rev_nosync' ];
+$src5 = '';
+foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( "$ROOT/careers-industry-core", FilesystemIterator::SKIP_DOTS ) ) as $f5 ) {
+	if ( substr( (string) $f5, -4 ) === '.php' && strpos( (string) $f5, '/vendor/' ) === false ) $src5 .= file_get_contents( (string) $f5 ) . "\n";
+}
+$src5 .= (string) file_get_contents( "$ROOT/tests/e2e/mu-plugins/ci-e2e.php" );
+foreach ( $b11 as $fn ) check( "B11: $fn is gone (defined nowhere, called nowhere)", preg_match( '/\b' . preg_quote( $fn, '/' ) . '\b/', $src5 ) === 0 );
+check( 'B11: no /shift-review helper', strpos( $src5, "'/shift-review" ) === false );
+check( 'B11: no "missing" status, and no Keep decision, on the staff screens or in the lifecycle', strpos( (string) file_get_contents( "$core/reviews/admin.php" ) . file_get_contents( "$core/reviews/lifecycle.php" ), "'missing'" ) === false && strpos( $src5, "case 'keep':" ) === false );
+/* Staff-facing words in inc/reviews/ never say Review Events come from a calendar (calendar invites and cancellations are another thing). */
+$cal5 = [];
+foreach ( glob( "$core/reviews/*.php" ) as $f5 ) {
+	foreach ( token_get_all( (string) file_get_contents( $f5 ) ) as $tk ) {
+		if ( is_array( $tk ) && in_array( $tk[0], [ T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE ], true ) && stripos( $tk[1], 'calendar' ) !== false ) {
+			$left = preg_replace( '/VCALENDAR|calendar (invite|cancellation)s?|cancellation for the calendar/i', '', $tk[1] );
+			if ( stripos( $left, 'calendar' ) !== false ) $cal5[] = basename( $f5 ) . ':' . $tk[2] . ' ' . substr( $tk[1], 0, 80 );
+		}
+	}
+}
+check( 'wording: no staff-facing string in inc/reviews/ says "calendar" for where Review Events come from' . ( $cal5 ? ' (' . implode( '; ', $cal5 ) . ')' : '' ), ! $cal5 );
+
+/* Events phase 4, task 1: Duplicate makes a linked Draft copy; the copies are a Series (S1–S3). */
+$se = "$core/events/series.php";
+foreach ( [ 'cic_event_series_id', 'cic_event_duplicate_meta', 'cic_event_duplicate_times', 'cic_event_duplicate_form', 'cic_event_duplicate_rev_settings', 'cic_event_series_cell' ] as $fn ) {
+	try { lift( $se, $fn ); } catch ( Throwable $e ) { check( "series: $fn exists", false ); }
+}
+if ( function_exists( 'cic_event_series_id' ) ) {
+	check( 'series id: an Event in no Series starts one named after itself (S3)', 's412' === cic_event_series_id( 412, '' ) );
+	check( 'series id: an Event already in a Series keeps it (S3)', 's412' === cic_event_series_id( 500, 's412' ) );
+	check( 'series id: a new Series is new: s<original> carried by another Event names it after the copy', 's900' === cic_event_series_id( 412, '', true, 900 ) && 's412' === cic_event_series_id( 412, '', false, 900 ) );
+	check( 'series id: an Event in a Series keeps it, whatever else carries s<itself>', 's300' === cic_event_series_id( 412, 's300', true, 900 ) );
+}
+$df = [ 'key' => str_repeat( 'a', 32 ), 'start' => 1801000000, 'end' => 1801003600, 'allday' => false, 'loc' => 'Room 1', 'desc' => 'Bring work.', 'type' => 'reviews', 'aud' => 'S', 'signup' => true, 'cap' => 12, 'link' => 'https://x.test/more', 'link_label' => 'Tickets', 'old_slugs' => [ 'a' ], 'cancelled' => 1700000000, 'cancel_mailed' => 3, 'booking' => true, 'series' => '' ];
+if ( function_exists( 'cic_event_duplicate_meta' ) ) {
+	$dm = cic_event_duplicate_meta( $df, 's412' );
+	check( 'duplicate meta: no date (S2)', 0 === $dm['start'] && 0 === $dm['end'] );
+	check( 'duplicate meta: the facts S1 copies', 12 === $dm['cap'] && true === $dm['signup'] && true === $dm['booking'] && 'reviews' === $dm['type'] && 'Room 1' === $dm['loc'] && 'Bring work.' === $dm['desc'] && 'S' === $dm['aud'] && 'https://x.test/more' === $dm['link'] && 'Tickets' === $dm['link_label'] && false === $dm['allday'] );
+	check( 'duplicate meta: the Series as given', 's412' === $dm['series'] );
+	check( 'duplicate meta: none of what S1 never copies', ! array_intersect( [ 'key', 'cancelled', 'cancel_mailed', 'old_slugs', 'first', 'refused', 'refused_in' ], array_keys( $dm ) ) );
+	check( 'duplicate meta: exactly the allow-list', [ 'allday', 'aud', 'booking', 'cap', 'desc', 'end', 'link', 'link_label', 'loc', 'series', 'signup', 'start', 'type' ] === ( function ( $k ) { sort( $k ); return $k; } )( array_keys( $dm ) ) );
+	check( 'duplicate meta: all day is copied', true === cic_event_duplicate_meta( [ 'allday' => true ] + $df, 's1' )['allday'] );
+}
+if ( function_exists( 'cic_event_duplicate_form' ) ) {
+	lift( "$core/events/rules.php", 'cic_event_form_values' );
+	$dform = cic_event_duplicate_form( $df, cic_event_duplicate_times( $df, null, '', $tz ) );
+	check( 'duplicate form: the original\'s time of day, no date (S2)', '' === $dform['date'] && '' === $dform['end_date'] && wp_date( 'H:i', 1801000000, $tz ) === $dform['from'] && wp_date( 'H:i', 1801003600, $tz ) === $dform['to'] );
+	check( 'duplicate form: the other fields as the form posts them', '' === $dform['allday'] && '1' === $dform['signup'] && '12' === $dform['cap'] && '1' === $dform['booking'] && 'Room 1' === $dform['loc'] && 'reviews' === $dform['type'] && 'S' === $dform['aud'] && 'Tickets' === $dform['link_label'] );
+	check( 'duplicate form: an all-day Event has no times; unticked boxes are empty', ( $dfa = cic_event_duplicate_form( $dfa0 = [ 'allday' => true, 'signup' => false, 'booking' => false, 'cap' => 0 ] + $df, cic_event_duplicate_times( $dfa0, null, '', $tz ) ) ) && '1' === $dfa['allday'] && '' === $dfa['from'] && '' === $dfa['to'] && '' === $dfa['signup'] && '' === $dfa['booking'] && '' === $dfa['cap'] );
+	check( 'duplicate form: no outside link, no label', '' === cic_event_duplicate_form( [ 'link' => '', 'link_label' => 'More information' ] + $df, [] )['link_label'] );
+	$dl  = [ 'start' => 0, 'end' => 0 ] + $df; // an original with no date yet: a copy not yet given one
+	$dty = [ 'from' => '16:00', 'to' => '17:30', 'allday' => '', 'loc' => 'Typed room', 'cap' => '99', 'date' => '2027-01-01' ];
+	check( 'duplicate times: an original with a date gives its own (its form is not read)', [ 'from' => wp_date( 'H:i', 1801000000, $tz ), 'to' => wp_date( 'H:i', 1801003600, $tz ), 'allday' => false ] === cic_event_duplicate_times( $df, [ 'from' => '01:00' ] + $dty, '', $tz ) );
+	check( 'duplicate times: one with no date gives the times its form keeps', [ 'from' => '16:00', 'to' => '17:30', 'allday' => false ] === cic_event_duplicate_times( $dl, $dty, '', $tz ) );
+	check( 'duplicate times: nothing from a refused form (it is not a fact)', [ 'from' => '', 'to' => '', 'allday' => false ] === cic_event_duplicate_times( $dl, $dty, 'This Event was not published: Give the event a date.', $tz ) );
+	check( 'duplicate times: no form, no times', [ 'from' => '', 'to' => '', 'allday' => false ] === cic_event_duplicate_times( $dl, '', '', $tz ) );
+	check( 'duplicate times: all day as its form keeps it, with no times', [ 'from' => '', 'to' => '', 'allday' => true ] === cic_event_duplicate_times( $dl, [ 'allday' => '1' ] + $dty, '', $tz ) );
+	check( 'duplicate times: a time that is not HH:MM is none', [ 'from' => '', 'to' => '17:30', 'allday' => false ] === cic_event_duplicate_times( $dl, [ 'from' => '4pm<script>' ] + $dty, '', $tz ) );
+	$dlf = cic_event_duplicate_form( $dl, cic_event_duplicate_times( $dl, $dty, '', $tz ) );
+	check( 'duplicate times: only the time of day comes from its form; the rest are the facts', '16:00' === $dlf['from'] && 'Room 1' === $dlf['loc'] && '12' === $dlf['cap'] && '' === $dlf['date'] );
+	if ( function_exists( 'cic_event_form_typed' ) ) {
+		$dt = cic_event_form_typed( cic_event_duplicate_meta( $df, 's1' ) + $df, $dform );
+		check( 'duplicate form: the Details box reads it back as the copy\'s facts and times', $dt['values']['from'] === $dform['from'] && '' === $dt['values']['date'] && 12 === $dt['facts']['cap'] && true === $dt['facts']['booking'] && 'Room 1' === $dt['facts']['loc'] );
+	}
+}
+if ( function_exists( 'cic_event_duplicate_rev_settings' ) ) {
+	$rs1 = cic_event_duplicate_rev_settings( [ 'len' => '30', 'gap' => 5, 'format' => 'virtual', 'per_student' => 2, 'book_days' => 10, 'close_hours' => 12, 'approve_all' => 1, 'zoom' => 'https://zoom.us/j/1', 'signup_close' => 5 ] );
+	check( 'duplicate settings: the seven booking settings, typed; nothing else (no Zoom link)', [ 'len' => 30, 'gap' => 5, 'format' => 'virtual', 'per_student' => 2, 'book_days' => 10, 'close_hours' => 12, 'approve_all' => true ] === $rs1 );
+	check( 'duplicate settings: missing ones are left out (the defaults apply)', [ 'len' => 25 ] === cic_event_duplicate_rev_settings( [ 'len' => 25 ] ) );
+}
+if ( function_exists( 'cic_event_series_cell' ) ) {
+	check( 'series cell: a dash when in no Series, or alone in it', '—' === cic_event_series_cell( 0 ) && '—' === cic_event_series_cell( 1 ) );
+	check( 'series cell: N dates', '3 dates' === cic_event_series_cell( 3 ) && '2 dates' === cic_event_series_cell( 2 ) );
+}
+$ses = is_file( $se ) ? (string) file_get_contents( $se ) : '';
+check( 'the plugin loads series.php after booking.php and before admin.php', ( $p4 = strpos( $main, "inc/events/series.php" ) ) !== false && strpos( $main, "inc/events/booking.php" ) < $p4 && $p4 < strpos( $main, "inc/events/admin.php" ) );
+preg_match( '/^function cic_event_duplicate\(.*?^}/ms', $ses, $dup );
+$dup = $dup[0] ?? '';
+check( 'duplicate: staff only, Events only', strpos( $dup, "current_user_can( 'manage_options' )" ) !== false && strpos( $dup, "'ci_event' !== \$post->post_type" ) !== false );
+check( 'duplicate: always a Draft, with the title, the free area and the same photo', strpos( $dup, "'post_status'  => 'draft'" ) !== false && strpos( $dup, 'post_content' ) !== false && strpos( $dup, 'set_post_thumbnail(' ) !== false );
+check( 'duplicate: the meta comes from the allow-list, never from all the original\'s meta', strpos( $dup, 'cic_event_duplicate_meta(' ) !== false && strpos( $dup, 'get_post_meta( $id )' ) === false && strpos( $dup, 'get_post_custom' ) === false && strpos( $dup, 'cic_event_save_facts(' ) !== false );
+check( 'duplicate: a new Series is new: whether s<original> is taken (any state, the Trash included) is asked, and the Series is set after the insert', strpos( $dup, "cic_event_series_taken( 's' . \$id, \$id )" ) !== false && strpos( $dup, 'wp_insert_post(' ) < strpos( $dup, 'cic_event_series_id(' ) && preg_match( "/^function cic_event_series_taken\\(.*?^}/ms", $ses, $tk ) === 1 && strpos( $tk[0], "post_status" ) === false && strpos( $tk[0], "'ci_event'" ) !== false );
+check( 'duplicate: the time of day of a dateless original from its form, only without a refusal', strpos( $dup, "cic_event_duplicate_times( \$facts, get_post_meta( \$id, '_cic_ev_refused_in', true ), (string) get_post_meta( \$id, '_cic_ev_refused', true )" ) !== false );
+check( 'duplicate: the copy has its own key; the original joins the Series when it had none', strpos( $dup, "'cic_ev_key', cic_event_key( \$copy )" ) !== false && strpos( $dup, "update_post_meta( \$id, 'cic_ev_series'" ) !== false );
+check( 'duplicate: the times go to the form\'s prefill, with no refusal message (S2)', strpos( $dup, "update_post_meta( \$copy, '_cic_ev_refused_in'" ) !== false && strpos( $dup, "update_post_meta( \$copy, '_cic_ev_refused'," ) === false );
+check( 'duplicate: the Review Event\'s booking settings travel in _cic_ev_rev_settings', strpos( $dup, "'_cic_ev_rev_settings'" ) !== false && strpos( $dup, 'cic_event_duplicate_rev_settings(' ) !== false );
+foreach ( [ 'duplicate' => 'Duplicate', 'unlink' => 'Unlink' ] as $a4 => $w4 ) {
+	preg_match( "/'admin_post_cic_event_$a4',.*?^\\t\\}\\n\\);/ms", $ses, $h4 );
+	$h4 = $h4[0] ?? '';
+	check( "$a4: a POST only, with its per-Event nonce, staff only", strpos( $h4, "'POST' !== strtoupper(" ) !== false && strpos( $h4, "check_admin_referer( 'cic_event_{$a4}_' . \$id )" ) !== false && strpos( $h4, "current_user_can( 'manage_options' )" ) !== false );
+}
+check( 'duplicate: the notice on the copy\'s edit screen', strpos( $ses, "'Duplicated. Give this one its date, then publish it.'" ) !== false );
+$bks4 = (string) file_get_contents( $bk );
+preg_match( '/^function cic_event_rev_ensure\(.*?^}/ms', $bks4, $en4 );
+$en4 = $en4[0] ?? '';
+check( 'ensure: a new row takes the settings a duplicate carried, then they go', strpos( $en4, "get_post_meta( \$event_id, '_cic_ev_rev_settings', true )" ) !== false && strpos( $en4, "delete_post_meta( \$event_id, '_cic_ev_rev_settings' )" ) !== false );
+$st5 = (string) file_get_contents( "$core/events/store.php" );
+check( 'store: the Series is a fact, registered, \'\' when none', strpos( $st5, "'series'        => 'string'" ) !== false && strpos( $st5, "'series'        => (string) \$get( 'series', '' )" ) !== false );
+check( 'query: the series argument', strpos( $st5, "'key'   => 'cic_ev_series'" ) !== false );
+$adm6 = (string) file_get_contents( "$core/events/admin.php" );
+preg_match( '/^function cic_events_admin_page\(.*?^}/ms', $adm6, $lp6 );
+$lp6 = $lp6[0] ?? '';
+check( 'All events: the Series column, the Duplicate row action and the series filter', strpos( $lp6, '<th>Series</th>' ) !== false && strpos( $lp6, 'cic_event_duplicate_button(' ) !== false && strpos( $lp6, "\$_GET['series']" ) !== false && strpos( $lp6, 'cic_event_series_cell(' ) !== false );
+preg_match( '/^function cic_event_details_box\(.*?^}/ms', $adm6, $bx6 );
+check( 'details box: Duplicate, the Series row, and the notice for this Event', strpos( $bx6[0] ?? '', 'cic_event_series_box(' ) !== false && strpos( $bx6[0] ?? '', 'cic_event_flash_show( true, (int) $post->ID )' ) !== false );
+check( 'details box: Duplicate for any saved Event, the Series row with Unlink', strpos( $ses, '>Duplicate</button>' ) !== false && strpos( $ses, 'Unlink from this Series' ) !== false && strpos( $ses, 'No date yet' ) !== false );
+preg_match( '/^function cic_event_apply\(.*?^}/ms', $adm6, $ap6 );
+check( 'apply: a Draft saved with no date keeps the times typed, over the facts as saved, with no message (S2)', preg_match( "/if \\( \\\$dateless && ! \\\$publishing && empty\\( \\\$clean\\['allday'\\] \\).*?update_post_meta\\( \\\$post_id, '_cic_ev_refused_in', wp_slash\\( cic_event_duplicate_form\\( \\\$clean, cic_event_duplicate_times\\( \\\$clean, \\\$in, '', cic_ev_tz\\(\\) \\) \\) \\) \\);/s", $ap6[0] ?? '' ) === 1 );
+check( 'e2e helper: event-duplicate', strpos( (string) file_get_contents( "$ROOT/tests/e2e/mu-plugins/ci-e2e.php" ), "'/event-duplicate'" ) !== false );
+
+/* Events phase 4, task 2: a Series is one entry on a list (S4); Other dates on an Event's page (S5); the Expo on Fairs & Events (S11). */
+$tz7 = new DateTimeZone( 'America/Chicago' );
+$at7 = fn( string $d ) => ( new DateTime( $d . ' 16:00', $tz7 ) )->getTimestamp();
+$ev7 = [ 'key' => str_repeat( 'b', 32 ), 'title' => 'Clinic', 'url' => 'https://x.test/events/workshops/clinic/', 'img' => '', 'start' => $at7( '2027-02-09' ), 'end' => $at7( '2027-02-09' ) + 3600, 'allday' => false, 'loc' => '', 'desc' => '', 'type' => 'workshops', 'aud' => 'S', 'signup' => true ];
+check( 'row: series is the Series ID, \'\' when none', cic_event_row( $ev7, $at7( '2027-01-01' ), $tz7 )['series'] === '' && cic_event_row( [ 'series' => 's412' ] + $ev7, $at7( '2027-01-01' ), $tz7 )['series'] === 's412' );
+lift( "$core/events/rules.php", 'cic_event_rows_folded' );
+$rw7 = fn( string $id, string $d, string $series, string $page = 'workshops' ) => [ 'id' => $id, 'date' => $d, 'ts' => $at7( $d ), 't' => 'T ' . $id, 'page' => $page, 'series' => $series, 'url' => "https://x.test/e/$id/" ];
+$f7  = cic_event_rows_folded( [ $rw7( 'a', '2027-02-09', 's1' ), $rw7( 'x', '2027-02-12', '' ), $rw7( 'b', '2027-02-16', 's1' ), $rw7( 'c', '2027-02-23', 's1' ), $rw7( 'd', '2027-03-02', 's1' ), $rw7( 'e', '2027-03-09', 's1' ) ], $tz7 );
+check( 'fold: five of a Series and one other make two entries, in order, led by the first', array_column( $f7, 'id' ) === [ 'a', 'x' ] );
+check(
+	'fold: the Series entry has its first three dates, each with its own address, and 2 more',
+	( $f7[0]['dates'] ?? null ) === [
+		[ 'd' => 'Feb 9', 'url' => 'https://x.test/e/a/' ],
+		[ 'd' => 'Feb 16', 'url' => 'https://x.test/e/b/' ],
+		[ 'd' => 'Feb 23', 'url' => 'https://x.test/e/c/' ],
+	] && 2 === ( $f7[0]['more'] ?? null ) && 'T a' === $f7[0]['t']
+);
+check( 'fold: a row in no Series is untouched, with no dates', ( $f7[1]['dates'] ?? null ) === [] && 0 === ( $f7[1]['more'] ?? null ) && $f7[1]['t'] === 'T x' );
+$g7 = cic_event_rows_folded( [ $rw7( 'a', '2027-02-09', 's1' ), $rw7( 'b', '2027-02-16', 's1', 'speakers' ) ], $tz7 );
+check( 'fold: the same Series on two pages is not folded', array_column( $g7, 'id' ) === [ 'a', 'b' ] && [] === $g7[0]['dates'] && [] === $g7[1]['dates'] );
+$au7 = cic_event_rows_folded( [ [ 'aud' => 'S' ] + $rw7( 'a', '2027-02-09', 's1' ), [ 'aud' => 'P' ] + $rw7( 'b', '2027-02-16', 's1' ), [ 'aud' => 'S' ] + $rw7( 'c', '2027-02-23', 's1' ) ], $tz7 );
+check(
+	'fold: a member for another audience is its own entry; the others fold without its date',
+	array_column( $au7, 'id' ) === [ 'a', 'b' ] && $au7[0]['dates'] === [
+		[ 'd' => 'Feb 9', 'url' => 'https://x.test/e/a/' ],
+		[ 'd' => 'Feb 23', 'url' => 'https://x.test/e/c/' ],
+	] && 0 === $au7[0]['more'] && [] === $au7[1]['dates'] && 'P' === $au7[1]['aud']
+);
+$nw7 = $at7( '2027-02-10' );
+$on7 = cic_event_rows_folded(
+	[
+		cic_event_row( [ 'series' => 's1', 'key' => 'k1', 'url' => 'https://x.test/e/1/', 'start' => $at7( '2027-02-03' ) - 16 * 3600, 'end' => $at7( '2027-02-13' ) - 16 * 3600, 'allday' => true ] + $ev7, $nw7, $tz7 ),
+		cic_event_row( [ 'series' => 's1', 'key' => 'k2', 'url' => 'https://x.test/e/2/', 'start' => $at7( '2027-02-17' ) - 16 * 3600, 'end' => $at7( '2027-02-20' ) - 16 * 3600, 'allday' => true ] + $ev7, $nw7, $tz7 ),
+	],
+	$tz7
+);
+check( 'fold: an Event that is On now leads its Series, dated today, keeping its real start for sign-up', 1 === count( $on7 ) && 'k1' === $on7[0]['id'] && true === $on7[0]['on'] && '2027-02-10' === $on7[0]['date'] && $at7( '2027-02-03' ) - 16 * 3600 === $on7[0]['ts'] && [ 'Feb 10', 'Feb 17' ] === array_column( $on7[0]['dates'], 'd' ) );
+$o7 = cic_event_rows_folded( [ $rw7( 'a', '2027-02-09', 's1' ) ], $tz7 );
+check( 'fold: one Event of a Series is an ordinary entry', 1 === count( $o7 ) && [] === $o7[0]['dates'] && 0 === $o7[0]['more'] );
+$h7 = cic_event_rows_folded( [ $rw7( 'a', '2027-02-09', 's1' ), $rw7( 'b', '2027-02-16', 's1' ) ], $tz7 );
+check( 'fold: two of a Series, two dates and none more', 1 === count( $h7 ) && 2 === count( $h7[0]['dates'] ) && 0 === $h7[0]['more'] );
+$vo7 = [ 'state' => 'published', 'others' => [ [ 'when' => 'Tue, Feb 16 · 4–5 pm', 'url' => 'https://x.test/e/b/?a=1&b=2' ], [ 'when' => 'Feb 23 <b>', 'url' => 'https://x.test/e/c/' ] ] ] + $v;
+$ho7 = ci_event_html( $vo7, '<p>free area</p>' );
+check( 'event page: Other dates, each linking to its page, escaped, after the free area', strpos( $ho7, '<section class="wrap ev-others"><h2>Other dates</h2><ul>' ) !== false && strpos( $ho7, 'href="https://x.test/e/b/?a=1' ) !== false && strpos( $ho7, '?a=1&b=2"' ) === false && strpos( $ho7, 'Tue, Feb 16 · 4–5 pm' ) !== false && strpos( $ho7, 'Feb 23 &lt;b&gt;' ) !== false && strpos( $ho7, '<b>' ) === false && strpos( $ho7, 'ev-others' ) > strpos( $ho7, '<p>free area</p>' ) );
+$evp7 = (string) file_get_contents( "$core/events.php" );
+check( 'lists: the page data, the editor and /ci/v1/events read the folded list with the Expo', strpos( (string) file_get_contents( "$theme/setup.php" ), "cic_events_for_lists()" ) !== false && strpos( (string) file_get_contents( "$theme/sections.php" ), "cic_events_for_lists()" ) !== false && strpos( $evp7, 'new WP_REST_Response( cic_events_for_lists() )' ) !== false && strpos( $evp7, 'return cic_event_rows_folded( $rows, cic_ev_tz() );' ) !== false );
+lift( "$core/events/rules.php", 'cic_event_rows_with_expo' );
+$xn7 = $at7( '2027-01-01' );
+$xr7 = [ $rw7( 'a', '2027-02-09', '' ), $rw7( 'b', '2027-02-16', '' ), $rw7( 'c', '2027-02-23', '' ) ];
+$xe7 = [ 'id' => 3, 'title' => 'Illinois Design Expo', 'venue' => 'Krannert Center', 'status' => 'published', 'start_ts' => $at7( '2027-02-16' ), 'end_ts' => $at7( '2027-02-16' ) + 6 * 3600 ];
+$xo7 = cic_event_rows_with_expo( $xr7, $xe7, 'https://x.test/events/illinois-design-expo/', $xn7, $tz7 );
+check( 'expo entry: a public Expo still to come lands in date order (after an Event at the same start)', array_column( $xo7, 'id' ) === [ 'a', 'b', '', 'c' ] && 'expo' === $xo7[2]['type'] );
+check( 'expo entry: no id, no page, no sign-up, linking to the Expo page, its title, place and day', '' === $xo7[2]['id'] && '' === $xo7[2]['page'] && false === $xo7[2]['signup'] && 'https://x.test/events/illinois-design-expo/' === $xo7[2]['url'] && 'Illinois Design Expo' === $xo7[2]['t'] && 'Krannert Center' === $xo7[2]['loc'] && '2027-02-16' === $xo7[2]['date'] && '' === $xo7[2]['series'] );
+check( 'expo entry: first on an empty list', array_column( cic_event_rows_with_expo( [], $xe7, '', $xn7, $tz7 ), 'type' ) === [ 'expo' ] );
+check( 'expo entry: none for a Draft, a Cancelled, a past-status or a finished Expo, or none at all', cic_event_rows_with_expo( $xr7, [ 'status' => 'draft' ] + $xe7, '', $xn7, $tz7 ) === $xr7 && cic_event_rows_with_expo( $xr7, [ 'status' => 'cancelled' ] + $xe7, '', $xn7, $tz7 ) === $xr7 && cic_event_rows_with_expo( $xr7, [ 'status' => 'past' ] + $xe7, '', $xn7, $tz7 ) === $xr7 && cic_event_rows_with_expo( $xr7, $xe7, '', $xe7['end_ts'], $tz7 ) === $xr7 && cic_event_rows_with_expo( $xr7, null, '', $xn7, $tz7 ) === $xr7 );
+check( 'expo entry: one that has started and is not over is still listed', 'expo' === ( cic_event_rows_with_expo( [], $xe7, '', $xe7['start_ts'] + 60, $tz7 )[0]['type'] ?? '' ) );
+check( 'lists: the Expo decision is the pure one', strpos( $evp7, 'cic_event_rows_with_expo( (array) cic_events_for_site(), $expo, $url, time(), cic_ev_tz() )' ) !== false );
+check( 'lists: sign-up, the account page and the staff Sign-ups screen keep one row per Event', strpos( (string) file_get_contents( "$core/accounts/signups.php" ), 'cic_events_for_lists' ) === false && strpos( (string) file_get_contents( "$core/accounts/manage.php" ), 'cic_events_for_lists' ) === false && strpos( (string) file_get_contents( "$core/accounts/admin.php" ), 'cic_events_for_lists' ) === false );
+preg_match( '/^function cic_event_view\(.*?^}/ms', (string) file_get_contents( "$core/events/store.php" ), $vw7 );
+check( 'view: others are the Series\' other Events that are Published, not Cancelled, not Past, at most 12', strpos( $vw7[0] ?? '', 'cic_event_series_members( $facts[\'series\'], $id )' ) !== false && strpos( $vw7[0] ?? '', "'published' !== cic_event_state(" ) !== false && strpos( $vw7[0] ?? '', 'count( $others ) >= 12' ) !== false && strpos( $vw7[0] ?? '', "'others'  => \$others" ) !== false );
+$js7 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/site.js" );
+check( 'theme: a folded entry draws its dates; the Expo entry stays off the home page and alumni lists', strpos( $js7, "x.dates || [], x.more || 0]" ) !== false && substr_count( $js7, "'</h3>' + evDates(e) + '" ) === 2 && strpos( $js7, "e.dt >= today && e.type !== 'expo'" ) !== false && strpos( (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/alumni.js" ), "e.type !== 'expo'" ) !== false );
+check( 'event page: no Other dates when there are none', strpos( ci_event_html( [ 'others' => [] ] + $vo7, '' ), 'ev-others' ) === false && strpos( ci_event_html( $v, '' ), 'ev-others' ) === false );
+
+/* Phase 4, task 3: the Site calendar (S6–S9) and Add to calendar (S10). */
+lift( "$core/advising.php", 'cic_ics_fold' );
+foreach ( [ 'cic_event_cal_utf8', 'cic_event_cal_stamp', 'cic_event_cal_plain', 'cic_event_cal_entry', 'cic_event_cal_text', 'cic_event_cal_window', 'cic_event_cal_expo_shown', 'cic_event_cal_path_ok', 'cic_event_cal_filename' ] as $fn ) {
+	try { lift( "$core/events/calendar.php", $fn ); } catch ( Throwable $e ) { check( "calendar: $fn exists", false ); }
+}
+if ( function_exists( 'cic_event_cal_entry' ) && function_exists( 'cic_event_cal_text' ) ) {
+	$tz8  = new DateTimeZone( 'America/Chicago' );
+	$at8  = fn( $s ) => ( new DateTimeImmutable( $s, $tz8 ) )->getTimestamp();
+	$e8   = [ 'uid' => 'k1@x.test', 'title' => 'Portfolio clinic', 'start' => $at8( '2027-02-09 16:00' ), 'end' => $at8( '2027-02-09 17:00' ), 'allday' => false, 'loc' => 'Room 145', 'desc' => 'Bring three pieces.', 'url' => 'https://x.test/events/workshops/clinic/', 'modified' => $at8( '2027-01-02 09:30' ), 'cancelled' => false, 'tz' => $tz8 ];
+	$l8   = cic_event_cal_entry( $e8 );
+	check( 'calendar entry: a timed Event in UTC, its UID and title', in_array( 'DTSTART:20270209T220000Z', $l8, true ) && in_array( 'DTEND:20270209T230000Z', $l8, true ) && in_array( 'UID:k1@x.test', $l8, true ) && in_array( 'SUMMARY:Portfolio clinic', $l8, true ) );
+	check( 'calendar entry: BEGIN to END, the stamp and last change from the Event\'s last change, the place and the page', 'BEGIN:VEVENT' === $l8[0] && 'END:VEVENT' === end( $l8 ) && in_array( 'DTSTAMP:20270102T153000Z', $l8, true ) && in_array( 'LAST-MODIFIED:20270102T153000Z', $l8, true ) && in_array( 'LOCATION:Room 145', $l8, true ) && in_array( 'URL:https://x.test/events/workshops/clinic/', $l8, true ) && in_array( 'DESCRIPTION:Bring three pieces.\n\nhttps://x.test/events/workshops/clinic/', $l8, true ) );
+	check( 'calendar entry: no attendee, organiser or alarm', ! preg_grep( '/^(ATTENDEE|ORGANIZER|BEGIN:VALARM)/', $l8 ) );
+	$ad8 = cic_event_cal_entry( [ 'allday' => true, 'start' => $at8( '2027-03-03' ), 'end' => $at8( '2027-03-04' ) ] + $e8 );
+	check( 'calendar entry: an all-day day is a DATE that ends the next day', in_array( 'DTSTART;VALUE=DATE:20270303', $ad8, true ) && in_array( 'DTEND;VALUE=DATE:20270304', $ad8, true ) && ! preg_grep( '/^DT(START|END):/', $ad8 ) );
+	check( 'calendar entry: three all-day days end the day after the last', in_array( 'DTEND;VALUE=DATE:20270306', cic_event_cal_entry( [ 'allday' => true, 'start' => $at8( '2027-03-03' ), 'end' => $at8( '2027-03-06' ) ] + $e8 ), true ) );
+	$dst8 = cic_event_cal_entry( [ 'allday' => true, 'start' => $at8( '2027-03-14' ), 'end' => $at8( '2027-03-15' ) ] + $e8 );
+	check( 'calendar entry: all day on the day clocks change is still one day', in_array( 'DTSTART;VALUE=DATE:20270314', $dst8, true ) && in_array( 'DTEND;VALUE=DATE:20270315', $dst8, true ) );
+	check( 'calendar entry: 11:30 pm Chicago is the next UTC day', in_array( 'DTSTART:20270210T053000Z', cic_event_cal_entry( [ 'start' => $at8( '2027-02-09 23:30' ), 'end' => $at8( '2027-02-10 00:30' ) ] + $e8 ), true ) );
+	$h8 = cic_event_cal_entry( [ 'title' => "Meet, greet; repeat\\now\nEND:VEVENT", 'loc' => "A;B,\r\nBEGIN:VEVENT", 'desc' => '' ] + $e8 );
+	check( 'calendar entry: a hostile title is one SUMMARY property, escaped', in_array( 'SUMMARY:Meet\, greet\; repeat\\\\now\nEND:VEVENT', $h8, true ) && 1 === count( array_keys( $h8, 'END:VEVENT', true ) ) && 1 === count( preg_grep( '/^SUMMARY:/', $h8 ) ) && ! preg_grep( "/[\r\n]/", $h8 ) );
+	check( 'calendar entry: a hostile place cannot start an entry', in_array( 'LOCATION:A\;B\,\nBEGIN:VEVENT', $h8, true ) && 1 === count( array_keys( $h8, 'BEGIN:VEVENT', true ) ) );
+	check( 'calendar entry: tags stripped and entities decoded from the text', in_array( 'SUMMARY:Tom & Jerry’s <b> night', cic_event_cal_entry( [ 'title' => 'Tom &amp; Jerry&#8217;s &lt;b&gt; <i>night</i><script>x()</script>' ] + $e8 ), true ) );
+	check( 'calendar entry: Cancelled is STATUS:CANCELLED; otherwise not', in_array( 'STATUS:CANCELLED', cic_event_cal_entry( [ 'cancelled' => true ] + $e8 ), true ) && ! in_array( 'STATUS:CANCELLED', $l8, true ) );
+	check( 'calendar entry: no place, no LOCATION', ! preg_grep( '/^LOCATION/', cic_event_cal_entry( [ 'loc' => '  ' ] + $e8 ) ) );
+	$long8 = str_repeat( 'abcdefghij', 50 );
+	$d8    = preg_grep( '/^DESCRIPTION:/', cic_event_cal_entry( [ 'desc' => $long8 ] + $e8 ) );
+	check( 'calendar entry: the description is its first 300 characters, a blank line, then the page', [ 'DESCRIPTION:' . substr( $long8, 0, 300 ) . '\n\nhttps://x.test/events/workshops/clinic/' ] === array_values( $d8 ) );
+	check( 'calendar entry: 300 characters, not bytes', in_array( 'DESCRIPTION:' . str_repeat( 'é', 300 ) . '\n\nhttps://x.test/events/workshops/clinic/', cic_event_cal_entry( [ 'desc' => str_repeat( 'é', 400 ) ] + $e8 ), true ) );
+	check( 'calendar entry: a page address cannot carry a line break', in_array( 'URL:https://x.test/a/BEGIN:VEVENT', cic_event_cal_entry( [ 'url' => "https://x.test/a/\r\nBEGIN:VEVENT" ] + $e8 ), true ) );
+	$t8 = cic_event_cal_text( [ cic_event_cal_entry( [ 'title' => str_repeat( 'Long title ✨ ', 16 ) ] + $e8 ) ], 'Careers & Industry events' );
+	$ls8 = explode( "\r\n", $t8 );
+	check( 'calendar text: begins and ends the calendar, ending CRLF', 0 === strpos( $t8, "BEGIN:VCALENDAR\r\n" ) && "END:VCALENDAR\r\n" === substr( $t8, -15 ) && '' === array_pop( $ls8 ) );
+	check( 'calendar text: no line over 75 bytes; every line ends CRLF', ! array_filter( $ls8, fn( $x ) => strlen( $x ) > 75 ) && false === strpos( str_replace( "\r\n", '', $t8 ), "\n" ) && false === strpos( str_replace( "\r\n", '', $t8 ), "\r" ) );
+	check( 'calendar text: a fold does not split a character', ! array_filter( $ls8, fn( $x ) => ! mb_check_encoding( $x, 'UTF-8' ) ) );
+	check( 'calendar text: the header lines, in order', array_slice( $ls8, 0, 8 ) === [ 'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Careers & Industry//Site calendar//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Careers & Industry events', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H' ] );
+	check( 'calendar text: the name is calendar text', false !== strpos( cic_event_cal_text( [], "A, B;\nC" ), "X-WR-CALNAME:A\\, B\;\\nC\r\n" ) );
+	check( 'calendar text: a one-Event download has no name and asks for no refresh', false === strpos( cic_event_cal_text( [ $l8 ], 'x', false ), 'X-WR-CALNAME' ) && false === strpos( cic_event_cal_text( [ $l8 ], 'x', false ), 'REFRESH-INTERVAL' ) && 1 === substr_count( cic_event_cal_text( [ $l8 ], 'x', false ), 'BEGIN:VEVENT' ) );
+	// read back with the plugin's own calendar reader
+	$p8 = cic_ics_parse(
+		cic_event_cal_text(
+			[
+				cic_event_cal_entry( [ 'title' => str_repeat( 'Long title ✨ ', 16 ) ] + $e8 ),
+				cic_event_cal_entry( [ 'uid' => 'k2@x.test', 'title' => 'Day', 'allday' => true, 'start' => $at8( '2027-03-14' ), 'end' => $at8( '2027-03-15' ) ] + $e8 ),
+				cic_event_cal_entry( [ 'uid' => 'k3@x.test', 'title' => 'Three days', 'allday' => true, 'start' => $at8( '2027-03-03' ), 'end' => $at8( '2027-03-06' ), 'cancelled' => true ] + $e8 ),
+			],
+			'x'
+		)
+	);
+	check( 'calendar text: the plugin\'s reader reads every entry back with its start, end and title', 3 === count( $p8 ) && [ 'k1@x.test', 'k2@x.test', 'k3@x.test' ] === array_column( $p8, 'uid' ) && rtrim( str_repeat( 'Long title ✨ ', 16 ) ) === $p8[0]['summary'] && $e8['start'] === $p8[0]['start']->getTimestamp() && $e8['end'] === $p8[0]['end']->getTimestamp() && true === $p8[1]['allday'] && $at8( '2027-03-14' ) === $p8[1]['start']->getTimestamp() && $at8( '2027-03-15' ) === $p8[1]['end']->getTimestamp() && $at8( '2027-03-06' ) === $p8[2]['end']->getTimestamp() && true === $p8[2]['cancelled'] && false === $p8[1]['cancelled'] );
+}
+/* Task 3's review, the four Minors: a Restore is newer than its cancel, no DTEND at or before DTSTART, no stray byte reaches the folding, the Expo's UID is its own. */
+if ( function_exists( 'cic_event_cal_entry' ) && function_exists( 'cic_event_cal_stamp' ) ) {
+	$m9 = $at8( '2027-01-02 09:30' );
+	$c9 = $at8( '2027-01-05 10:00' ); // cancelled
+	$r9 = $at8( '2027-01-06 11:00' ); // restored: cic_ev_cancelled gone, _cic_ev_touched set
+	$lm = fn( $lines ) => (string) current( preg_grep( '/^LAST-MODIFIED:/', $lines ) );
+	$cancelled9 = cic_event_cal_entry( [ 'modified' => cic_event_cal_stamp( $m9, $c9, $c9 ), 'cancelled' => true ] + $e8 );
+	$restored9  = cic_event_cal_entry( [ 'modified' => cic_event_cal_stamp( $m9, 0, $r9 ) ] + $e8 );
+	check( 'calendar stamp: the latest of modified, cancelled and touched', cic_event_cal_stamp( 5, 9, 7 ) === 9 && cic_event_cal_stamp( 5, 0, 7 ) === 7 && cic_event_cal_stamp( 8, 0, 0 ) === 8 );
+	check( 'calendar stamp: restored after cancelled is later than the cancelled entry', $lm( $restored9 ) > $lm( $cancelled9 ) && 'LAST-MODIFIED:' . gmdate( 'Ymd\THis\Z', $r9 ) === $lm( $restored9 ) && in_array( 'DTSTAMP:' . gmdate( 'Ymd\THis\Z', $r9 ), $restored9, true ) );
+	$z9 = cic_event_cal_entry( [ 'end' => $e8['start'] ] + $e8 );
+	$b9 = cic_event_cal_entry( [ 'end' => $e8['start'] - 3600 ] + $e8 );
+	check( 'calendar entry: a timed end not after the start has no DTEND (RFC 5545), its DTSTART kept', ! preg_grep( '/^DTEND/', $z9 ) && ! preg_grep( '/^DTEND/', $b9 ) && in_array( 'DTSTART:20270209T220000Z', $z9, true ) && preg_grep( '/^DTEND:/', $l8 ) );
+	check( 'calendar entry: an all-day end at its start still ends the next day', in_array( 'DTEND;VALUE=DATE:20270304', cic_event_cal_entry( [ 'allday' => true, 'start' => $at8( '2027-03-03' ), 'end' => $at8( '2027-03-03' ) ] + $e8 ), true ) );
+	$bad9 = str_repeat( "\x80", 200 );
+	$t9   = cic_event_cal_text( [ cic_event_cal_entry( [ 'uid' => $bad9, 'url' => $bad9, 'title' => $bad9, 'loc' => $bad9, 'desc' => $bad9 ] + $e8 ) ], $bad9 );
+	check( 'calendar text: 200 bytes of 0x80 in every value give valid UTF-8 lines of at most 75 bytes, and return', (bool) preg_match( '//u', $t9 ) && ! array_filter( explode( "\r\n", $t9 ), fn( $x ) => strlen( $x ) > 75 ) && 1 === substr_count( $t9, 'BEGIN:VEVENT' ) );
+	check( 'calendar utf8: valid text unchanged, a stray byte replaced', 'Café ✨' === cic_event_cal_utf8( 'Café ✨' ) && 'a?b' === cic_event_cal_utf8( "a\x80b" ) );
+}
+$cal9 = (string) @file_get_contents( "$core/events/calendar.php" );
+check( 'routes: a change of type pages flushes the rules and clears the cached lists and Site calendar with them', 1 === preg_match( '/flush_rewrite_rules\( false \);\s*cic_ev_site_bust\(\);/', (string) @file_get_contents( "$core/events/routes.php" ) ) );
+$lif9 = (string) @file_get_contents( "$core/events/lifecycle.php" );
+try { lift( "$core/events/calendar.php", 'cic_event_cal_expo_uids' ); } catch ( Throwable $e ) { check( 'cic_event_cal_expo_uids exists', false ); }
+if ( function_exists( 'cic_event_cal_expo_uids' ) ) {
+	check( 'calendar: the Expo entry is site-expo-<id>, never the Attendee invite\'s expo-<id>', [ 'expo' => 'site-expo-12@ci.test', 'review' => 'site-expo-12-review@ci.test' ] === cic_event_cal_expo_uids( 12, 'ci.test' ) );
+}
+check( 'calendar: both Expo entries take their UIDs from cic_event_cal_expo_uids() (the Expo\'s ID), never the Review Event\'s row id', false !== strpos( $cal9, "'uid'       => \$uids['expo']," ) && false !== strpos( $cal9, "'uid'       => \$uids['review']," ) && false === strpos( $cal9, "\$row['id'] . '@'" ) && false === strpos( $cal9, "=> 'expo-' ." ) );
+check( 'calendar: UID and URL go through cic_event_cal_utf8()', false !== strpos( $cal9, "cic_ics_escape( cic_event_cal_utf8( \$e['uid']" ) && false !== strpos( $cal9, "cic_event_cal_utf8( \$e['url']" ) );
+check( 'calendar: an entry\'s stamp reads _cic_ev_touched; Cancel and Restore set it', false !== strpos( $cal9, "cic_event_cal_stamp(" ) && false !== strpos( $cal9, "'_cic_ev_touched'" ) && 2 === substr_count( $lif9, "update_post_meta( \$id, '_cic_ev_touched', time() )" ) );
+check( 'duplicate: _cic_ev_touched is not a fact and is never copied', false === strpos( (string) @file_get_contents( "$core/events/series.php" ), '_cic_ev_touched' ) );
+if ( function_exists( 'cic_event_cal_window' ) ) {
+	$n8 = 1800000000;
+	check( 'calendar window: ended 29 days ago, in; 31 days ago, out; upcoming, in', cic_event_cal_window( $n8 - 29 * 86400, 0, $n8 ) && ! cic_event_cal_window( $n8 - 31 * 86400, 0, $n8 ) && cic_event_cal_window( $n8 + 86400, 0, $n8 ) );
+	check( 'calendar window: cancelled 29 days ago with its end next month, in; cancelled 31 days ago, out, whatever its end', cic_event_cal_window( $n8 + 30 * 86400, $n8 - 29 * 86400, $n8 ) && ! cic_event_cal_window( $n8 + 30 * 86400, $n8 - 31 * 86400, $n8 ) );
+}
+if ( function_exists( 'cic_event_cal_expo_shown' ) ) {
+	$n8 = 1800000000;
+	$x8 = [ 'id' => 3, 'status' => 'published', 'start_ts' => $n8 + 86400, 'end_ts' => $n8 + 90000 ];
+	check( 'calendar Expo: a public one still to come, or over less than 30 days, is in', cic_event_cal_expo_shown( $x8, $n8 ) && cic_event_cal_expo_shown( [ 'start_ts' => $n8 - 29 * 86400 - 3600, 'end_ts' => $n8 - 29 * 86400 ] + $x8, $n8 ) && cic_event_cal_expo_shown( [ 'status' => 'past', 'start_ts' => $n8 - 86400, 'end_ts' => $n8 - 80000 ] + $x8, $n8 ) );
+	check( 'calendar Expo: a Draft, a Cancelled, a dateless or long-over one, or none, is out', ! cic_event_cal_expo_shown( [ 'status' => 'draft' ] + $x8, $n8 ) && ! cic_event_cal_expo_shown( [ 'status' => 'cancelled' ] + $x8, $n8 ) && ! cic_event_cal_expo_shown( [ 'start_ts' => 0 ] + $x8, $n8 ) && ! cic_event_cal_expo_shown( [ 'start_ts' => $n8 - 40 * 86400, 'end_ts' => $n8 - 31 * 86400 ] + $x8, $n8 ) && ! cic_event_cal_expo_shown( null, $n8 ) );
+}
+if ( function_exists( 'cic_event_cal_path_ok' ) && function_exists( 'cic_event_cal_filename' ) ) {
+	check( 'calendar address: only the home address or site-calendar.ics answers', cic_event_cal_path_ok( '' ) && cic_event_cal_path_ok( 'site-calendar.ics' ) && cic_event_cal_path_ok( '/site-calendar.ics/' ) && ! cic_event_cal_path_ok( 'about' ) && ! cic_event_cal_path_ok( 'events/workshops/clinic' ) );
+	check( 'download name: letters, digits and hyphens of the slug, .ics', 'portfolio-clinic-2.ics' === cic_event_cal_filename( 'portfolio-clinic-2' ) && 'caf-night.ics' === cic_event_cal_filename( 'caf%c3%a9-night' ) && 'event.ics' === cic_event_cal_filename( '";=%20' ) && 'abc.ics' === cic_event_cal_filename( "a\"b\r\nc" ) );
+}
+$cal8 = (string) @file_get_contents( "$core/events/calendar.php" );
+$plug8 = (string) file_get_contents( "$ROOT/careers-industry-core/careers-industry-core.php" );
+check( 'calendar: loaded after series.php', false !== strpos( $plug8, "inc/events/calendar.php" ) && strpos( $plug8, "inc/events/calendar.php" ) > strpos( $plug8, "inc/events/series.php" ) );
+check( 'calendar: served with its type, cache and robots headers; the download as an attachment', false !== strpos( $cal8, "'Content-Type: text/calendar; charset=utf-8'" ) && false !== strpos( $cal8, "'Cache-Control: public, max-age=900'" ) && false !== strpos( $cal8, "'X-Robots-Tag: noindex'" ) && false !== strpos( $cal8, "'X-Content-Type-Options: nosniff'" ) && false !== strpos( $cal8, 'Content-Disposition: attachment; filename="' ) );
+check( 'calendar: Published Events only, never one with a password; the free area is never read', false !== strpos( $cal8, "'post_status'      => 'publish'" ) && false !== strpos( $cal8, "'has_password'     => false" ) && false === strpos( $cal8, 'post_content' ) && false === strpos( $cal8, 'cic_event_people' ) );
+check( 'calendar: its rule is at site-calendar.ics, and the rules are flushed once for it', false !== strpos( $cal8, "add_rewrite_rule( '^site-calendar\\.ics$', 'index.php?ci_calendar=1', 'top' )" ) && false !== strpos( (string) file_get_contents( "$core/events/routes.php" ), "\$sig = 'cal1|' . implode(" ) );
+check( 'calendar: every Event change clears its cache', (bool) preg_match( "/function cic_ev_site_bust\(\) \{[^}]*delete_transient\( 'cic_ev_cal' \)/", (string) file_get_contents( "$core/events.php" ) ) );
+if ( function_exists( 'cic_event_redirect_to' ) ) {
+	check( 'redirect query: ci_calendar is a routing variable; ics=1 is carried on', cic_event_redirect_to( 'https://x.test/e/', 'ci_calendar=1&ics=1' ) === 'https://x.test/e/?ics=1' );
+}
+preg_match( '/^function cic_event_view\(.*?^}/ms', (string) file_get_contents( "$core/events/store.php" ), $vw8 );
+check( 'view: ics is the download address for a Published Event that is not Cancelled or Past, else empty', false !== strpos( $vw8[0] ?? '', "'ics'     => \$ics" ) && false !== strpos( $vw8[0] ?? '', "'published' === \$state" ) );
+$va8 = [ 'state' => 'published', 'ics' => 'https://x.test/events/clinic/?ics=1&x="' ] + $v;
+$ha8 = ci_event_html( $va8, '' );
+check( 'event page: Add to calendar after the outside link, its address escaped', false !== strpos( $ha8, '<a class="btn ghost" href="https://x.test/events/clinic/?ics=1&amp;x=&quot;">Add to calendar</a>' ) && strpos( $ha8, 'Add to calendar' ) > strpos( $ha8, 'example.org/r' ) );
+check( 'event page: no Add to calendar without the address', false === strpos( ci_event_html( [ 'ics' => '' ] + $va8, '' ), 'Add to calendar' ) && false === strpos( ci_event_html( $v, '' ), 'Add to calendar' ) );
+$evj8 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/events.js" );
+check( 'Fairs & Events: Subscribe (webcal) and Copy the address end the list, in both forms of the section', 2 === substr_count( $evj8, "' + evSubscribe() + '" ) && false !== strpos( $evj8, "replace(/^https?:\\/\\//, 'webcal://')" ) && false !== strpos( $evj8, "T('Fairs & events|The season › Subscribe', 'Subscribe')" ) && false !== strpos( $evj8, "T('Fairs & events|The season › Copy the address', 'Copy the address')" ) );
+check( 'Fairs & Events: the page data carries the Site calendar\'s address', false !== strpos( (string) file_get_contents( "$theme/setup.php" ), "\$data['calendar'] = function_exists( 'cic_event_cal_url' ) ? cic_event_cal_url() : '';" ) );
+
+/* A page or redirect carrying a personal link is never stored, on every supported WordPress: cic_no_store() sends WordPress's
+	no-cache headers and then Cache-Control with no-store and private (WordPress 6.6 sends those only to signed-in people),
+	and the personal and token-bearing responses use it, not nocache_headers() alone. */
+preg_match( '/^function cic_no_store\(.*?^}/ms', (string) file_get_contents( "$core/helpers.php" ), $ns9 );
+check( 'no-store helper: no-cache headers, then Cache-Control with no-store and private', false !== strpos( $ns9[0] ?? '', 'nocache_headers();' ) && false !== strpos( $ns9[0] ?? '', "header( 'Cache-Control: no-cache, must-revalidate, max-age=0, no-store, private' );" ) && strpos( $ns9[0] ?? '', 'nocache_headers();' ) < strpos( $ns9[0] ?? '', "header( 'Cache-Control:" ) );
+$ns9_sites = [
+	'reviews/events.php'    => [ 'unknown or closed Review Event page' => "status_header( 404 );\n\t\t\tcic_no_store();", 'survey and Reviewer links on a Review Event or Event page' => "if ( \$personal && ( cic_rev_requested() || is_singular( 'ci_event' ) ) ) {\n\t\t\tcic_no_store();" ],
+	'events/routes.php'     => [ 'an Event\'s redirect that carries a query' => "if ( \$dest !== \$to ) {\n\t\t\t\tcic_no_store();" ],
+	'reviews/rest.php'      => [ 'the Reviewer\'s portfolio redirect' => "cic_no_store();\n\t\t\t\t\twp_redirect( cic_rev_portfolio_link( \$s ) );" ],
+	'expo/reps.php'         => [ 'Representative, Panel and signed Expo links' => "in_array( (int) \$page->ID, array_map( 'intval', get_post_ancestors( \$id ) ), true ) ) ) {\n\t\t\tcic_no_store();" ],
+	'accounts/external.php' => [ 'the email confirmation link' => "\$t   = sanitize_text_field( wp_unslash( \$_GET['t'] ?? '' ) );\n\t\tcic_no_store();\n\t\t\$signin = function_exists", 'the two-step reset link' => "\$t   = sanitize_text_field( wp_unslash( \$_GET['t'] ?? '' ) );\n\t\tcic_no_store();\n\t\t\$signin = cic_signin_url();" ],
+	'accounts/orgs.php'     => [ 'the organization email link' => "\$t   = sanitize_text_field( wp_unslash( \$_GET['t'] ?? '' ) );\n\t\tcic_no_store();" ],
+	'accounts/convert.php'  => [ 'the personal email link' => "\$t   = sanitize_text_field( wp_unslash( \$_GET['t'] ?? '' ) );\n\t\tcic_no_store();" ],
+	'accounts/files.php'    => [ 'the signed file link' => "\$sig   = sanitize_text_field( wp_unslash( \$_GET['s'] ?? '' ) );\n\t\tcic_no_store();" ],
+];
+foreach ( $ns9_sites as $f => $want ) {
+	$src9 = (string) file_get_contents( "$core/$f" );
+	foreach ( $want as $what => $needle ) check( "no-store: $what ($f) uses cic_no_store()", false !== strpos( $src9, $needle ) );
+}
+check( 'no-store: the survey and Reviewer link check reads survey, or r and t together', false !== strpos( (string) file_get_contents( "$core/reviews/events.php" ), "\$personal = isset( \$_GET['survey'] ) || ( isset( \$_GET['r'], \$_GET['t'] ) );" ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

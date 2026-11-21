@@ -200,7 +200,7 @@ add_action(
 		$slot  = sanitize_key( $_GET['slot'] ?? '' );
 		$exp   = absint( $_GET['e'] ?? 0 );
 		$sig   = sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) );
-		nocache_headers();
+		cic_no_store();
 		$deny = function ( $code, $msg ) {
 			status_header( $code );
 			wp_die( esc_html( $msg ), esc_html( 'Careers & Industry' ), [ 'response' => (int) $code ] );

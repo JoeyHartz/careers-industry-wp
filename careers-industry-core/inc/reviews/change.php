@@ -25,8 +25,12 @@ const CIC_REV_CAUSES = [
 	'event_cancelled'       => 'event',
 	'event_moved'           => 'event',
 	'zoom_changed'          => 'event',
+	'event_place_changed'   => 'event',
 	'reviewer_room_changed' => 'reviewer',
 ];
+
+/** What an updated invite says when only where a Review Session happens changed (a Reviewer's room, the Event's place). */
+const CIC_REV_PLACE_TOLD = 'Where your review happens has changed: see Where below.';
 
 /**
  * Run $fn while holding a Review Event's lock: the one lock every change to a Review Event, its Reviewers' times or its
@@ -184,7 +188,7 @@ function cic_rev_change_facts( string $cause, array $what, string $event_id ): a
 		}
 	}
 	if ( 'event_moved' === $cause && $facts['event'] && (int) $facts['event']['new_start'] > 0 ) {
-		$new_id         = cic_rev_id( $facts['event']['uid'], (int) $facts['event']['new_start'], $facts['tz'] );
+		$new_id         = cic_rev_next_id( $facts['event'], (int) $facts['event']['new_start'], $facts['tz'] );
 		$facts['clash'] = $new_id !== $event_id && (bool) cic_rev_event( $new_id );
 	}
 	$facts['reviewers'] = array_filter( $facts['reviewers'] );
@@ -435,7 +439,7 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 			return $plan;
 
 		case 'event_moved':
-			// The calendar moved it (ADR 0001): its start and end, every Reviewer's offered Slots and every booked session move
+			// Its Event or the Expo moved it (ADR 0001): its start and end, every Reviewer's offered Slots and every booked session move
 			// by the same Slot of the day, wherever the new one falls (a clock change in between included).
 			if ( 'moved' !== $row['status'] || (int) $row['new_start'] <= 0 ) {
 				return $fail( 'not_moved', 'This Review Event isn’t waiting to be shifted.' );
@@ -458,22 +462,25 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 			$delta  = $start - (int) $row['start_ts'];
 			$move   = fn( $ts ) => $map[ (int) $ts ] ?? (int) $ts + $delta;
 			$booked = [];
+			// an Event's save that also changed its place (what loc): written with the move, and told in the same invite
+			$placed = isset( $what['loc'] ) && trim( (string) $what['loc'] ) !== trim( (string) $row['loc'] );
 			foreach ( $facts['sessions'] as $sid => $s ) {
 				if ( 'booked' !== $s['status'] ) {
 					continue;
 				}
 				$to                                  = $move( $s['slot_ts'] );
 				$booked[ (int) $s['reviewer_id'] ][] = $to;
-				if ( $to === (int) $s['slot_ts'] ) {
-					continue; // only the event's end moved: this session's time is the same, so nobody is told
+				$here                                = $placed && 'zoom' !== ( $facts['reviewers'][ (int) $s['reviewer_id'] ]['mode'] ?? '' ); // a Zoom review's Where is the link
+				if ( $to === (int) $s['slot_ts'] && ! ( $here && $to > $now ) ) {
+					continue; // only the event's end moved: this session's time (and place) is the same, so nobody is told
 				}
-				$set = [ 'slot_ts' => $to ];
+				$set = $to === (int) $s['slot_ts'] ? [] : [ 'slot_ts' => $to ];
 				if ( ! cic_rev_same_day( $to, (int) $s['slot_ts'], $tz ) ) {
 					$set['reminded'] = 0; // another day: the day-before reminder is still to come
 				}
 				if ( $to > $now ) { // one still to come: an updated invite
 					$set['seq'] = (int) $s['seq'] + 1;
-					$told       = 'Your review has moved with the event: it is now at ' . cic_rev_slot_label( $to ) . ', not ' . cic_rev_slot_label( (int) $s['slot_ts'] ) . '.';
+					$told       = $to === (int) $s['slot_ts'] ? CIC_REV_PLACE_TOLD : 'Your review has moved with the event: it is now at ' . cic_rev_slot_label( $to ) . ', not ' . cic_rev_slot_label( (int) $s['slot_ts'] ) . '.' . ( $here ? ' Where it happens has changed too: see Where below.' : '' );
 					$mail( 'rev_booked_student', 'student', (int) $s['student_id'], [ (int) $sid ], 'REQUEST', [ 'changed' => $told ] );
 					$mail( 'rev_booked_reviewer', 'reviewer', (int) $s['reviewer_id'], [ (int) $sid ], 'REQUEST', [ 'changed' => $told ] );
 				}
@@ -490,9 +497,9 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 				'new_start' => 0,
 				'new_end'   => 0,
 				'status'    => 'active',
-			];
-			$new_id        = cic_rev_id( $row['uid'], $start, $tz );
-			$plan['rekey'] = $new_id !== $row['id'] ? $new_id : ''; // a new date is a new ID: everything that points at the event follows it
+			] + ( $placed ? [ 'loc' => (string) $what['loc'] ] : [] );
+			$new_id        = cic_rev_next_id( $row, $start, $tz );
+			$plan['rekey'] = $new_id !== $row['id'] ? $new_id : ''; // the Expo's new date is a new ID: everything that points at the event follows it (an Event's keeps its own)
 			return $plan;
 
 		case 'zoom_changed':
@@ -521,6 +528,29 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 			}
 			return $plan;
 
+		case 'event_place_changed':
+			// Its Event's place changed (spec 41): each in-person session still to come gets an updated invite whose Where is
+			// the new place, sent to its student and its Reviewer, as for a Reviewer's room. A Zoom session's Where is the link.
+			$loc = (string) ( $what['loc'] ?? '' );
+			if ( $loc === (string) $row['loc'] ) {
+				return $plan;
+			}
+			$plan['event'] = [ 'loc' => $loc ];
+			if ( trim( $loc ) === trim( (string) $row['loc'] ) || cic_rev_is_cancelled( $row ) ) {
+				return $plan; // only spaces changed, or nobody is booked any more: the row just takes it
+			}
+			foreach ( $facts['sessions'] as $sid => $s ) {
+				$rv = $facts['reviewers'][ (int) $s['reviewer_id'] ] ?? null;
+				if ( ! $rv || 'zoom' === ( $rv['mode'] ?? '' ) || 'booked' !== $s['status'] || (int) $s['slot_ts'] <= $now ) {
+					continue;
+				}
+				$plan['sessions'][ (int) $sid ] = [ 'seq' => (int) $s['seq'] + 1 ];
+				$plan['changed'][]              = (int) $sid;
+				$mail( 'rev_booked_student', 'student', (int) $s['student_id'], [ (int) $sid ], 'REQUEST', [ 'changed' => CIC_REV_PLACE_TOLD ] );
+				$mail( 'rev_booked_reviewer', 'reviewer', (int) $rv['id'], [ (int) $sid ], 'REQUEST', [ 'changed' => CIC_REV_PLACE_TOLD ] );
+			}
+			return $plan;
+
 		case 'reviewer_room_changed':
 			$rv  = $facts['reviewers'][ (int) ( $what['reviewer'] ?? 0 ) ] ?? null;
 			$set = (array) ( $what['set'] ?? [] );
@@ -540,9 +570,8 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 				}
 				$plan['sessions'][ (int) $sid ] = [ 'seq' => (int) $s['seq'] + 1 ];
 				$plan['changed'][]              = (int) $sid;
-				$told                           = 'Where your review happens has changed: see Where below.';
-				$mail( 'rev_booked_student', 'student', (int) $s['student_id'], [ (int) $sid ], 'REQUEST', [ 'changed' => $told ] );
-				$mail( 'rev_booked_reviewer', 'reviewer', (int) $rv['id'], [ (int) $sid ], 'REQUEST', [ 'changed' => $told ] );
+				$mail( 'rev_booked_student', 'student', (int) $s['student_id'], [ (int) $sid ], 'REQUEST', [ 'changed' => CIC_REV_PLACE_TOLD ] );
+				$mail( 'rev_booked_reviewer', 'reviewer', (int) $rv['id'], [ (int) $sid ], 'REQUEST', [ 'changed' => CIC_REV_PLACE_TOLD ] );
 			}
 			return $plan;
 

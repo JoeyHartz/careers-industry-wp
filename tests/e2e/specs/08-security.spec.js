@@ -1,5 +1,5 @@
 // Security: who can reach which route, cross-site requests, private files, sign-in and two-step verification,
-// lockouts, acting on someone's behalf, and hostile text from the calendar and the contact form.
+// lockouts, acting on someone's behalf, and hostile text in an Event and the contact form.
 const { test, expect, request: pwRequest } = require('@playwright/test');
 const { login, clearMail, waitForMail, linkIn } = require('../helpers');
 
@@ -201,12 +201,17 @@ test.describe('acting on someone’s behalf', () => {
 });
 
 test.describe('hostile text', () => {
-  test('a script in a calendar event title shows as text and never runs', async ({ page }) => {
-    for (const path of ['/', '/events/', '/workshops/']) {
+  test('a script in an Event title shows as text and never runs', async ({ page, request }) => {
+    // as an Administrator may save it (raw HTML allowed): the title is kept as typed
+    const date = new Date(Date.now() + 2 * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+    const r = await request.post('/wp-json/ci-e2e/v1/event', { data: { title: 'Open studio </script><script>window.__ciXss=1</script><img src=x id=ci-xss onerror=window.__ciXss=2>', date, from: '12:00', to: '15:00', loc: 'Studio <b id=ci-xss-b>7</b>' /* not a Program Space's name: 29-expo-day looks for those */, desc: 'Drop in.', type: 'workshops' } });
+    expect(r.ok()).toBeTruthy();
+    const ev = await r.json();
+    for (const path of ['/', '/events/', '/events/workshops/', new URL(ev.url).pathname]) {
       await page.goto(path);
       await page.waitForTimeout(800);
       expect(await page.evaluate(() => window.__ciXss), path).toBeUndefined();
-      expect(await page.locator('#ci-xss, #ci-xss-b').count(), path + ': markup from the calendar became elements').toBe(0);
+      expect(await page.locator('#ci-xss, #ci-xss-b').count(), path + ': markup from the Event became elements').toBe(0);
     }
     // and the title still shows, as text
     await page.goto('/events/');

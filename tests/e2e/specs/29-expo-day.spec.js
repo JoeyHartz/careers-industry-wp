@@ -11,7 +11,7 @@
 // Serial: later tests rely on what earlier ones make.
 const fs = require('fs');
 const { test, expect } = require('@playwright/test');
-const { login, waitForMail, clearMail, mail, runCron, watchErrors } = require('../helpers');
+const { login, waitForMail, clearMail, mail, runCron, watchErrors, leaveDashboard } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -737,6 +737,7 @@ test('signed in: the Program page offers a pitch to a partner, not to faculty; M
 test('an Expo menu made before them gains Program and My Expo once, in the dashboard; an editor’s removal sticks', async ({ browser, request }) => {
   const menu = async (q) => (await (q ? request.post(E2E + 'expo-menu?' + q) : request.get(E2E + 'expo-menu'))).json();
   try {
+    await leaveDashboard(browser); // an admin page left open by an earlier test would run the upgrade from its Heartbeat
     const before = await menu('do=reset');
     expect(before.labels).toEqual(['Overview', 'Exhibitors', 'For partners', 'For students']);
     expect(before.v2).toBe(false);

@@ -134,7 +134,7 @@ window.CI_SITE = function (CI_IN) {
   var TAGL = { ID: 'ID', GD: 'GD', UX: 'UI/UX', Both: 'ID+GD' };
 
   var PAGE_KIND = { workshops: 'workshop', speakers: 'speaker', exhibitions: 'exhibition', reviews: 'review', 'field-trips': 'trip', expo: 'expo' };
-  var EVENTS = (CI.events ? CI.events.map(function (x) { return [x.date, x.time, x.t, x.loc, x.aud || 'SP', x.desc, PAGE_KIND[x.page] || '', x.url || '', x.type || '', x.id || '', x.ts || 0, !!x.signup, x.rev || '']; }) : [
+  var EVENTS = (CI.events ? CI.events.map(function (x) { return [x.date, x.time, x.t, x.loc, x.aud || 'SP', x.desc, PAGE_KIND[x.page] || '', x.url || '', x.type || '', x.id || '', x.ts || 0, !!x.signup, x.rev || '', x.dates || [], x.more || 0]; }) : [
     ['2026-11-12', '4–5:30 pm', 'Resume & LinkedIn Lab', 'Online', 'S', 'A hands-on session with FAA Career Services. Bring a draft resume.', 'workshop'],
     ['2026-11-18', '5–6 pm', 'Alumni Panel: Life in a Product Studio', 'Art & Design Building, Room 145', 'S', 'Recent ID and GD alumni talk about their first two years in industry.', 'speaker'],
     ['2026-12-02', '12–1 pm', 'Sponsored Project Showcase', 'Art & Design Building Atrium', 'SP', 'Final presentations from this semester’s sponsored studio projects.', 'exhibition'],
@@ -147,15 +147,15 @@ window.CI_SITE = function (CI_IN) {
     ['2027-04-21', '4–5 pm', 'Negotiating Your First Offer', 'Online', 'S', 'Salary data, benefits and how to respond to an offer.', 'workshop']
   ]).map(function (r, i) {
     var dt = new Date(r[0] + 'T12:00:00');
-    return { id: i, dt: dt, time: r[1], t: r[2], loc: r[3], aud: r[4], desc: r[5], kind: r[6] || '', url: r[7] || '', type: r[8] || '', ekey: r[9] || '', ts: r[10] || 0, signup: !!r[11], rev: r[12] || '',
+    return { id: i, dt: dt, time: r[1], t: r[2], loc: r[3], aud: r[4], desc: r[5], kind: r[6] || '', url: r[7] || '', type: r[8] || '', ekey: r[9] || '', ts: r[10] || 0, signup: !!r[11], rev: r[12] || '', dates: r[13] || [], more: r[14] || 0,
       mon: dt.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(), day: dt.getDate(),
       monthLong: dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
       dow: dt.toLocaleDateString('en-US', { weekday: 'long' }) };
   });
   var AUDL = { S: 'Students', P: 'Partners', SP: 'Students & partners' };
-  var upcoming = EVENTS.filter(function (e) { return e.dt >= today; });
+  // the Expo's entry (type expo, S11) is for the Fairs & Events list only: the home page's lists keep to Events
+  var upcoming = EVENTS.filter(function (e) { return e.dt >= today && e.type !== 'expo'; });
   if (!upcoming.length && !CI.events) upcoming = EVENTS.slice(-3);
-  var CAL_URL = (SITE && SITE.calendar) || 'https://calendars.illinois.edu/';
 
   var MODES = TD('Internship credit|What can count', ['Internships', 'Commissions', 'Community collaborations', 'Corporate partnerships', 'Exchange programs', 'Exhibitions & expositions', 'Fellowships', 'Lab or studio work', 'Student organizations', 'Summer jobs', 'Travel', 'Workshops'], 'One per line');
   var OUTCOMES = (SITE && SITE.pathways && SITE.pathways.some(function (o) { return o[3].length; })) ? SITE.pathways.filter(function (o) { return o[3].length || o[4].length; }) : [['Graphic Design', 'BFA', ['Brand designer', 'UX/UI designer', 'Art director', 'Motion designer'], [['Brand & identity', ['Brand designer', 'Visual identity designer', 'Brand identity designer', 'Brand strategist', 'Brand experience designer', 'Packaging designer', 'Brand marketing designer']], ['Advertising & marketing', ['Graphic designer', 'Junior art director', 'Art director', 'Creative director', 'Marketing designer', 'Campaign designer', 'Social media designer', 'Email designer', 'Presentation designer', 'Copywriter and designer']], ['Digital, UI/UX & product', ['UI designer', 'UX designer', 'Product designer', 'Visual designer', 'Interaction designer', 'Web designer', 'Design systems designer', 'Accessibility designer', 'UX researcher']], ['Editorial & publishing', ['Editorial designer', 'Publication designer', 'Book designer', 'Book cover designer', 'Magazine designer', 'Layout designer', 'Newsroom graphics designer']], ['Type & lettering', ['Type designer', 'Lettering artist', 'Typographer', 'Font production designer']], ['Motion, film & media', ['Motion designer', 'Motion graphics artist', 'Animator', 'Title designer', 'Broadcast designer', 'Video editor', '3D artist']], ['Environmental & experiential', ['Environmental graphic designer', 'Wayfinding designer', 'Exhibit designer', 'Signage designer', 'Experiential designer', 'Retail and visual merchandising designer', 'Event designer']], ['Illustration & information', ['Illustrator', 'Information designer', 'Data visualization designer', 'Infographic designer', 'Icon designer', 'Map designer']], ['Production & print', ['Production artist', 'Prepress specialist', 'Print production manager', 'Packaging production artist', 'Digital production designer']], ['Leadership & independent work', ['Senior designer', 'Design lead', 'Design manager', 'Design director', 'Creative operations manager', 'Design strategist', 'Freelance designer', 'Studio founder', 'Design educator']]], ['Branding and design agencies', 'Advertising agencies', 'In-house corporate design teams', 'Tech and software', 'Publishing', 'News and journalism', 'Film, TV and streaming', 'Video games', 'Music and live events', 'Consumer packaged goods', 'Food and beverage', 'Retail and e-commerce', 'Fashion and beauty', 'Sports and athletics', 'Healthcare and pharma', 'Financial services', 'Higher education', 'Nonprofits and cultural organizations', 'Museums and exhibitions', 'Government and civic services', 'Architecture and real estate', 'Hospitality and travel', 'Print and packaging production', 'Freelance and independent studios']], ['Industrial Design', 'BFA', ['Product designer', 'CMF designer', 'Design researcher', 'Medical device designer'], [['Product design', ['Industrial designer', 'Product designer', 'Consumer product designer', 'Housewares designer', 'Furniture designer', 'Lighting designer', 'Toy designer', 'Sporting goods designer', 'Consumer electronics designer', 'Structural packaging designer', 'Packaging designer']], ['Soft goods & footwear', ['Footwear designer', 'Soft goods designer', 'Bag and accessories designer', 'Outdoor gear designer', 'Technical designer', 'Apparel product developer']], ['CMF & trends', ['CMF designer', 'Color and materials designer', 'Trend forecaster', 'Materials specialist', 'Textile designer', 'Finish and surface designer']], ['Engineering & manufacturing', ['Design engineer', 'CAD designer', 'Mechanical designer', 'Product development engineer', 'Product developer', 'Sourcing and development specialist', 'Prototyping specialist', 'Model maker']], ['Visualization', ['3D visualization artist', 'Rendering specialist', 'Concept artist', 'Digital sculptor', '3D artist']], ['Transportation & mobility', ['Transportation designer', 'Automotive exterior designer', 'Automotive interior designer', 'Clay modeler', 'Micromobility designer', 'Aircraft interior designer']], ['Medical, health & accessibility', ['Medical device designer', 'Human factors specialist', 'Ergonomics specialist', 'Assistive technology designer', 'Healthcare experience designer']], ['Research & strategy', ['Design researcher', 'UX researcher', 'Design strategist', 'Innovation consultant', 'Service designer', 'Product strategist']], ['Digital & interaction', ['UX designer', 'UI designer', 'Interaction designer', 'AR and VR designer', 'Connected product designer']], ['Spaces & experiences', ['Exhibit designer', 'Retail fixture designer', 'Point-of-purchase display designer', 'Experiential designer', 'Set and prop designer', 'Environmental designer']], ['Leadership & independent work', ['Senior industrial designer', 'Lead designer', 'Design manager', 'Design director', 'Product manager', 'Creative director', 'Freelance designer', 'Studio founder', 'Design educator']]], ['Consumer products', 'Housewares and kitchen appliances', 'Consumer electronics', 'Smart home and connected devices', 'Furniture and interiors', 'Lighting', 'Toys and juvenile products', 'Sporting goods and outdoor', 'Footwear and apparel', 'Bags and accessories', 'Beauty and personal care', 'Pet products', 'Medical devices and healthcare', 'Automotive and transportation', 'Aerospace and aviation', 'Agriculture and heavy equipment', 'Industrial and commercial equipment', 'Tools and hardware', 'Packaging', 'Retail fixtures and displays', 'Exhibits and museums', 'Design and innovation consultancies', 'Contract manufacturing and product development', 'Materials and plastics suppliers', 'Freelance and independent studios']]];
@@ -246,9 +246,25 @@ window.CI_SITE = function (CI_IN) {
     var label = st === 'confirmed' ? '✓ Signed up' : st === 'waitlist' ? '✓ On the waitlist' : 'Sign up';
     return '<button class="' + (small ? 'remind' : cls) + '" type="button" data-action="ev-signup" data-key="' + esc(e.ekey) + '" data-ts="' + e.ts + '" aria-pressed="' + (!!st) + '"' + (st ? ' title="Cancel your sign-up"' : '') + '>' + label + '</button>';
   }
+  /* An Event's own page (inc/event-page.php) prints a mount while sign-up is open: it holds the lists' button, full size (P11). */
+  function fillEvSignups() {
+    $$('[data-ev-signup]').forEach(function (m) { m.innerHTML = evSignup({ ekey: m.dataset.key, ts: +m.dataset.ts, signup: true }, 'btn solid'); });
+  }
+  /* An Event's own page with booking (inc/event-page.php) prints a mount for its Review Event's booking area: the Review
+     Event section draws its core there (assets/js/sections/review-event.js), once; the section keeps it up to date. An
+     empty one (no booking area, nothing to say) stays hidden. */
+  function fillEvBooking() {
+    $$('[data-ev-booking]').forEach(function (m) {
+      if (m.hasAttribute('data-drawn')) return;
+      m.setAttribute('data-drawn', '');
+      var html = renderSection({ s: 'reviews.event', c: 1, rev: m.getAttribute('data-rev') || '' });
+      m.innerHTML = html;
+      m.hidden = !html.trim();
+    });
+  }
   function evSignupClick(a) {
     var key = a.dataset.key, ts = +a.dataset.ts, k = key + ':' + ts, st = ME && ME.signups[k];
-    var ev = EVENTS.filter(function (x) { return x.ekey === key && +x.ts === ts; })[0] || { t: 'this event' };
+    var ev = EVENTS.filter(function (x) { return x.ekey === key && +x.ts === ts; })[0] || { t: (a.closest('[data-ev-signup]') && CI.page && CI.page.title) || 'this event' }; // an Event's own page has no list: its title is the page's
     if (st && !window.confirm('Cancel your sign-up for ' + ev.t + '?')) return;
     $$('[data-action=ev-signup][data-key="' + key + '"][data-ts="' + ts + '"]').forEach(function (b) { b.disabled = true; });
     api('signups', { method: 'POST', body: { key: key, ts: ts, cancel: !!st } }).then(function (d) {
@@ -358,7 +374,6 @@ window.CI_SITE = function (CI_IN) {
     signinHref: signinHref,
     get ALUMNI() { return ALUMNI; },
     get ARR() { return ARR; },
-    get CAL_URL() { return CAL_URL; },
     get CI() { return CI; },
     get COMMUNITY() { return COMMUNITY; },
     get EMPLOYERS() { return EMPLOYERS; },
@@ -507,7 +522,7 @@ window.CI_SITE = function (CI_IN) {
     rows.forEach(function (e, i) {
       if (e.monthLong !== last) { html += '<div class="month">' + esc(e.monthLong.toUpperCase()) + '</div>'; last = e.monthLong; }
       var on = S.remind.indexOf(e.id) > -1, past = e.dt < today;
-      html += '<article class="ev" style="--i:' + i + (past ? ';opacity:.5' : '') + '"><span class="day' + (e.aud !== 'S' ? ' p' : '') + '">' + e.day + '</span><div><span class="eyebrow">' + esc(e.dow.toUpperCase()) + ' · ' + esc(e.time.toUpperCase()) + '</span><h3>' + esc(e.t) + '</h3><span>' + esc(e.loc) + ' · ' + AUDL[e.aud] + '</span><p class="muted" style="margin:6px 0 0">' + esc(e.desc) + '</p></div>' +
+      html += '<article class="ev" style="--i:' + i + (past ? ';opacity:.5' : '') + '"><span class="day' + (e.aud !== 'S' ? ' p' : '') + '">' + e.day + '</span><div><span class="eyebrow">' + esc(e.dow.toUpperCase()) + ' · ' + esc(e.time.toUpperCase()) + '</span><h3>' + esc(e.t) + '</h3>' + evDates(e) + '<span>' + esc(e.loc) + ' · ' + AUDL[e.aud] + '</span><p class="muted" style="margin:6px 0 0">' + esc(e.desc) + '</p></div>' +
         (past ? '<span class="small muted">' + T('Event pages|Shared › Past label', 'Past') + '</span>' : evLink(e, 'remind')) + '</article>';
     });
     box.innerHTML = html || '<p class="empty">' + T('Fairs & events|The season › No events', 'No events for this audience yet.') + '</p>';
@@ -681,9 +696,18 @@ window.CI_SITE = function (CI_IN) {
     if (!list.length) return '<p class="empty" style="margin:0">' + T('Event pages|Shared › No more dates', 'More dates to be announced') + ' <span class="muted">[TBA]</span>.</p>';
     return list.map(function (e, i) {
       var on = S.remind.indexOf(e.id) > -1, past = e.dt < today;
-      return '<article class="ev' + (past ? ' past' : '') + '" style="--i:' + i + '"><span class="day' + (e.aud !== 'S' ? ' p' : '') + '">' + e.day + '</span><div><span class="eyebrow">' + esc(e.mon) + ' · ' + esc(e.dow.toUpperCase()) + ' · ' + esc(e.time.toUpperCase()) + '</span><h3>' + esc(e.t) + '</h3><span>' + esc(e.loc) + ' · ' + AUDL[e.aud] + '</span><p class="muted" style="margin:6px 0 0">' + esc(e.desc) + '</p></div>' +
+      return '<article class="ev' + (past ? ' past' : '') + '" style="--i:' + i + '"><span class="day' + (e.aud !== 'S' ? ' p' : '') + '">' + e.day + '</span><div><span class="eyebrow">' + esc(e.mon) + ' · ' + esc(e.dow.toUpperCase()) + ' · ' + esc(e.time.toUpperCase()) + '</span><h3>' + esc(e.t) + '</h3>' + evDates(e) + '<span>' + esc(e.loc) + ' · ' + AUDL[e.aud] + '</span><p class="muted" style="margin:6px 0 0">' + esc(e.desc) + '</p></div>' +
         (past ? '<span class="small muted">' + T('Event pages|Shared › Past label', 'Past') + '</span>' : evLink(e, 'remind')) + '</article>';
     }).join('');
+  }
+  /* A Series folded into one entry (S4): its first dates, each linking to its own page, and how many more. The entry's
+     title, time, place and sign-up button are its first Event's. */
+  function evDates(e) {
+    if (!e.dates || e.dates.length < 2) return '';
+    return '<p class="ev-dates">' + e.dates.map(function (d) {
+      var u = safeUrl(d.url);
+      return u ? '<a href="' + esc(u) + '" aria-label="' + esc(e.t + ', ' + d.d) + '">' + esc(d.d) + '</a>' : esc(d.d);
+    }).join(', ') + (e.more ? ' and ' + (+e.more) + ' more' : '') + '</p>';
   }
   function nextUp(list, emptyText) {
     var nx = list.filter(function (e) { return e.dt >= today; })[0];
@@ -704,13 +728,14 @@ window.CI_SITE = function (CI_IN) {
     return kd === 'student' ? T('Event pages|Review Event › Book a review', 'Book a review') : /^(faculty|employer|community|alumni)$/.test(kd) ? T('Event pages|Review Event › Volunteer to review', 'Volunteer to review') : T('Event pages|Review Event › Details', 'Details');
   }
   function evDetails(e, cls) {
-    var u = safeUrl(e.url) || CAL_URL;
+    var u = safeUrl(e.url);
     var big = cls.indexOf('btn') > -1;
     if (e.rev) { // a Review Event has its own page; the label says what the signed-in person does there
       var lab = revLabel();
       return '<a class="' + cls + '" href="' + esc(e.rev) + '" aria-label="' + esc((e.t || 'Event') + ': ' + lab.replace(/<[^>]*>/g, '')) + '">' + lab + ' ' + ARR + '</a>';
     }
-    return '<a class="' + cls + '" href="' + esc(u) + '" target="_blank" rel="noopener" aria-label="' + esc((e.t || 'Event') + ': details and add to calendar (opens the Illinois calendar)') + '">' + (big ? 'Event details' : 'Details') + ' <span aria-hidden="true">↗</span></a>';
+    if (!u) return '';
+    return '<a class="' + cls + '" href="' + esc(u) + '" aria-label="' + esc((e.t || 'Event') + ': details') + '">' + (big ? 'Event details' : 'Details') + ' ' + ARR + '</a>';
   }
   function hostBlock(text, label, interest) {
     return '<p class="lead-p">' + text + '</p><button class="btn solid magnetic" type="button" data-action="inquire" data-interest="' + esc(interest) + '">' + esc(label) + ' ' + ARR + '</button>';
@@ -1099,6 +1124,8 @@ window.CI_SITE = function (CI_IN) {
     if ($('#elig-result')) renderElig();
     if ($('#fair-panel')) renderFairPanel();
     if ($('#ev-list')) renderEvents();
+    if ($('[data-ev-signup]')) fillEvSignups();
+    if ($('[data-ev-booking]')) fillEvBooking();
     if ($('#cd-d')) { tickCountdown(); if (!cdTimer) cdTimer = setInterval(tickCountdown, 1000); }
     if ($('#pg')) G.renderPG();
     if ($('#sp-grid')) renderSP();

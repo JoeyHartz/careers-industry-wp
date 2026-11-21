@@ -29,7 +29,7 @@
     return (A.ALUMNI.length ? split(T('Alumni|Where they are now › Eyebrow', 'Alumni'), T('Alumni|Where they are now › Heading', 'Where they <i>are now</i>'), alumniCards(A.ALUMNI)) : '');
   });
   SECTION('alumni.events', 'Come back (events)', function () {
-    var alumEv = A.EVENTS.filter(function (e) { return /alumni/i.test(e.t + ' ' + e.desc) || e.kind === 'review'; });
+    var alumEv = A.EVENTS.filter(function (e) { return e.type !== 'expo' && (/alumni/i.test(e.t + ' ' + e.desc) || e.kind === 'review'); });
     return split(T('Alumni|Come back › Eyebrow', 'Alumni events'), T('Alumni|Come back › Heading', 'Come <i>back</i>'), '<div class="ev-list">' + evRows(alumEv) + '</div>');
   });
   SECTION('alumni.touch', 'Stay in touch', function () {

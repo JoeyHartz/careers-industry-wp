@@ -120,7 +120,6 @@ function cic_site_data() {
 		'hints'      => cic_interest_map(),
 		'followup'   => $site['followup'],
 		'email'      => $site['public_email'],
-		'calendar'   => cic_ev_calendar_url(),
 	];
 	set_transient(
 		'cic_site_data',

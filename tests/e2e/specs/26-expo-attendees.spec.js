@@ -226,7 +226,7 @@ const revCounts = async (request, id) => (await request.get(E2E + 'rev-counts?ev
 /** Send what the mail queue holds (Review Session emails and the Expo's "new date" emails go through it). */
 const flushQueue = (request) => runCron(request, 'cic_acct_mailq');
 
-test("staff create the Expo's portfolio review and it is never flagged missing", async ({ page, request }) => {
+test("staff create the Expo's portfolio review and the hourly run leaves it alone", async ({ page, request }) => {
   await seed(request);
   await flushQueue(request); // what earlier runs left queued isn't this test's
   await clearMail(request);
@@ -244,8 +244,7 @@ test("staff create the Expo's portfolio review and it is never flagged missing",
   expect(Number(REV.end_ts)).toBe(pub.end);
   expect(pub.review).toEqual({ url: expect.stringContaining('/events/portfolio-reviews/' + REV.slug + '/'), title: REVIEW_TITLE });
 
-  // the calendar sync (twice) leaves it alone: it isn't in the feed, and that isn't "missing"
-  await runCron(request, 'cic_ev_refresh');
+  // the hourly run (twice) leaves it alone: still active, and no staff alert
   await runCron(request, 'cic_rev_hourly');
   await runCron(request, 'cic_rev_hourly');
   await flushQueue(request);

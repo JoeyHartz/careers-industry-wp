@@ -148,6 +148,10 @@ function ci_render_page_area() {
 	}
 	if ( is_singular() ) {
 		$post = get_queried_object();
+		// An Event (before the snapshot and page branches: they are for pages, so an Event never shows a stale state)
+		if ( $post instanceof WP_Post && 'ci_event' === $post->post_type ) {
+			return ci_render_event( $post );
+		}
 		// one of the site's own pages, made only of its sections: site.js draws the whole page. A page someone made from
 		// sections alone has no view to draw, so it's drawn like any page built from blocks, below (1.28.0: it showed
 		// the home page's sections before 1.27.0, and nothing after).

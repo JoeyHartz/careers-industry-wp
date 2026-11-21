@@ -1,9 +1,10 @@
 <?php
 /**
- * Portfolio reviews: finding Review Events in the Webtools calendar feed and keeping them in sync.
+ * Portfolio reviews: Review Events, their pages under the Portfolio Reviews page, and the Reviews page's dates.
  *
- * A Review Event is an occurrence of a calendar event that the Events settings send to the Reviews page. Its ID is the
- * event's UID plus its local date (ADR 0001), so a time change on the same day keeps the ID and a series gets one ID per date.
+ * Each Review Event is made on the site: a Portfolio Reviews Event's with booking on (uid event-<ID>, inc/events/booking.php)
+ * or the Expo's (uid expo-<id>, inc/expo/review.php). A Review Event's ID is a UID plus its local date (ADR 0001); an
+ * Event's keeps its Event's key for life.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -15,148 +16,22 @@ function cic_rev_id( $uid, $start, DateTimeZone $tz ) {
 }
 
 /**
- * Every Review Event occurrence in [$from, $to), from the raw feed list. A recurring event is expanded, and an instance
- * the calendar moved (RECURRENCE-ID) replaces the one it was generated for. A missing end stays 0.
- *
- * @return array[] id, uid, start, end, allday, title, loc, desc, url, series ('' unless the event repeats)
+ * PURE. A Review Event's ID once it starts at $start: an Event's (uid event-<ID>) keeps its own for life (B2), the Expo's
+ * takes its new date's (ADR 0001).
  */
-function cic_rev_occurrences( array $events, callable $is_review, $from, $to, DateTimeZone $tz ) {
-	$events     = array_values( array_filter( $events, $is_review ) );
-	$uid_of     = fn( $e ) => (string) ( $e['uid'] ?? '' ) !== '' ? (string) $e['uid'] : 'k-' . md5( strtolower( trim( ( $e['title'] ?? '' ) . '|' . ( $e['location'] ?? '' ) ) ) );
-	$overridden = [];
-	foreach ( $events as $e ) {
-		if ( ! empty( $e['rid'] ) ) {
-			$overridden[ strtolower( trim( $uid_of( $e ) ) ) ][ (int) $e['rid'] ] = true;
-		}
-	}
-	$out  = [];
-	$push = function ( $e, $s, $end, $series ) use ( &$out, $uid_of, $tz ) {
-		$uid = $uid_of( $e );
-		$id  = cic_rev_id( $uid, $s, $tz );
-		if ( isset( $out[ $id ] ) ) {
-			return;
-		}
-		$out[ $id ] = [
-			'id'     => $id,
-			'uid'    => $uid,
-			'start'  => $s,
-			'end'    => $end,
-			'allday' => ! empty( $e['allday'] ),
-			'title'  => (string) ( $e['title'] ?? '' ),
-			'loc'    => (string) ( $e['location'] ?? '' ),
-			'desc'   => (string) ( $e['desc'] ?? '' ),
-			'url'    => (string) ( $e['url'] ?? '' ),
-			'series' => $series ? strtolower( trim( $uid ) ) : '',
-		];
-	};
-	foreach ( $events as $e ) {
-		$start = (int) $e['start'];
-		$end   = (int) ( $e['end'] ?? 0 );
-		$dur   = $end > $start ? $end - $start : 0;
-		$rule  = [];
-		foreach ( explode( ';', (string) ( $e['rrule'] ?? '' ) ) as $kv ) {
-			$x = explode( '=', $kv, 2 );
-			if ( count( $x ) === 2 ) {
-				$rule[ strtoupper( $x[0] ) ] = $x[1];
-			}
-		}
-		if ( empty( $e['rid'] ) && $rule ) {
-			$ics = [
-				'rrule' => $rule,
-				'start' => ( new DateTimeImmutable( '@' . $start ) )->setTimezone( $tz ),
-			];
-			$key = strtolower( trim( $uid_of( $e ) ) );
-			foreach ( cic_ics_rrule_starts( $ics, $from - $dur, $to ) as $s ) {
-				$skipped = in_array( $s, (array) ( $e['exdates'] ?? [] ), true ) || in_array( wp_date( 'Y-m-d', $s, $tz ), (array) ( $e['exdays'] ?? [] ), true ); // EXDATE: the calendar dropped this date
-				if ( ! $skipped && ! isset( $overridden[ $key ][ $s ] ) ) {
-					$push( $e, $s, $dur ? $s + $dur : 0, true );
-				}
-			}
-			continue;
-		}
-		if ( $start < $to && max( $end, $start + 1 ) > $from ) {
-			$push( $e, $start, $end, ! empty( $e['rid'] ) );
-		}
-	}
-	$out = array_values( $out );
-	usort( $out, fn( $a, $b ) => $a['start'] <=> $b['start'] );
-	return $out;
+function cic_rev_next_id( array $row, int $start, DateTimeZone $tz ): string {
+	return cic_event_rev_event_id( (string) $row['uid'] ) > 0 ? (string) $row['id'] : cic_rev_id( $row['uid'], $start, $tz );
 }
 
-/**
- * Pair stored Review Events (rows: id, uid, start_ts, end_ts, status) with the feed's occurrences.
- *
- * @return array insert: occurrences; update: id => occurrence (same times); moved: id => occurrence (new times);
- *               missing: ids gone from a good feed, still to come and not cancelled
- */
-function cic_rev_match( array $rows, array $occs, $feed_ok, $now ) {
-	$res = [
-		'insert'  => [],
-		'update'  => [],
-		'moved'   => [],
-		'missing' => [],
-	];
-	$by  = [];
-	foreach ( $occs as $o ) {
-		$by[ $o['id'] ] = $o;
-	}
-	$free = []; // rows with no occurrence under their ID
-	foreach ( $rows as $r ) {
-		if ( isset( $by[ $r['id'] ] ) ) {
-			$o = $by[ $r['id'] ];
-			unset( $by[ $r['id'] ] );
-			if ( $r['status'] === 'cancelled' || ( (int) $o['start'] === (int) $r['start_ts'] && (int) $o['end'] === (int) $r['end_ts'] ) ) { // staff cancelled it: wording only, never moved
-				$res['update'][ $r['id'] ] = $o;
-			} else {
-				$res['moved'][ $r['id'] ] = $o;
-			}
-		} else {
-			$free[] = $r;
-		}
-	}
-	// A single event that now sits on another date: it's the same Review Event, moved.
-	$by_uid = [];
-	foreach ( $by as $o ) {
-		if ( $o['series'] === '' ) {
-			$by_uid[ strtolower( trim( $o['uid'] ) ) ][] = $o;
-		}
-	}
-	$free_uid = [];
-	foreach ( $free as $r ) {
-		$free_uid[ strtolower( trim( $r['uid'] ) ) ][] = $r;
-	}
-	foreach ( $free as $r ) {
-		$u = strtolower( trim( $r['uid'] ) );
-		if ( $r['status'] !== 'cancelled' && (int) $r['start_ts'] > $now && count( $free_uid[ $u ] ) === 1 && isset( $by_uid[ $u ] ) && count( $by_uid[ $u ] ) === 1 ) {
-			$o = $by_uid[ $u ][0];
-			unset( $by[ $o['id'] ] );
-			$res['moved'][ $r['id'] ] = $o;
-		} elseif ( $feed_ok && $r['status'] !== 'cancelled' && (int) $r['start_ts'] > $now ) {
-			$res['missing'][] = $r['id'];
-		}
-	}
-	$res['insert'] = array_values( $by );
-	return $res;
-}
-
-/**
- * PURE. The stored Review Events the calendar sync compares with the feed: all but the Expo's (uid expo-<id>, ADR 0001's
- * 2026-11-18 amendment). That one is made on the site, not in Webtools, so it is never missing from the feed and its moves
- * come from the Expo (inc/expo/review.php).
- */
-function cic_rev_sync_rows( array $rows ): array {
-	return array_values( array_filter( $rows, fn( $r ) => ! cic_rev_is_expo_uid( (string) $r['uid'] ) ) );
-}
-
-/** PURE. Whether a Review Event's uid is one the site made for an Expo (expo-<Expo id>), not a Webtools one. */
+/** PURE. Whether a Review Event's uid is one the site made for an Expo (expo-<Expo id>). */
 function cic_rev_is_expo_uid( string $uid ): bool {
 	return 1 === preg_match( '/^expo-\d+$/', strtolower( trim( $uid ) ) );
 }
 
-/** A Review Event's address: its date and title, with -2, -3… when that's taken. */
+/** A Review Event's address under the Portfolio Reviews page (spec 12): its title, then its date, with -2, -3… when that's taken. */
 function cic_rev_slug( $title, $start, DateTimeZone $tz, array $taken ) {
-	$base = substr( wp_date( 'Y-m-d', $start, $tz ) . '-' . sanitize_title( $title ), 0, 130 );
-	$base = rtrim( $base, '-' );
+	$name = trim( substr( sanitize_title( $title ), 0, 119 ), '-' ); // the date always fits after it
+	$base = ( '' !== $name ? $name . '-' : '' ) . wp_date( 'Y-m-d', $start, $tz );
 	$slug = $base;
 	for ( $n = 2; in_array( $slug, $taken, true ); $n++ ) {
 		$slug = $base . '-' . $n;
@@ -190,150 +65,7 @@ function cic_rev_event( $id_or_slug ) {
 	return $r;
 }
 
-/**
- * Compare the calendar with the stored Review Events: add new ones, refresh wording, apply a changed time (cic_rev_shift;
- * it is flagged 'moved' only while that can't be done, and retried on the next sync) and flag one that left the calendar
- * (missing). Nothing is cancelled or removed here; staff decide about a missing one (lifecycle.php).
- *
- * A move is applied, and an event flagged missing, only from a live read (cic_ev_read()): a failed read hands back the
- * last saved copy, which is never live.
- */
-function cic_rev_sync() {
-	global $wpdb;
-	static $running = false;
-	if ( $running || ! cic_lock( 'rev_sync', 0 ) ) { // one sync at a time: an overlapping one (feed refresh and cron) would apply and announce a change twice
-		return;
-	}
-	$running = true;
-	$read    = cic_ev_read( ! cic_ev_fresh() ); // a cold cache is read live here, so a stale copy isn't taken for the feed
-	$events  = $read['events'];
-	$ok      = $read['live'] && $events; // only a live read that found events can apply a move or flag one missing
-	if ( ! is_array( $events ) ) {
-		$running = false;
-		cic_unlock( 'rev_sync' );
-		return;
-	}
-	$tz   = cic_ev_tz();
-	$now  = time();
-	$occs = cic_rev_occurrences( $events, fn( $e ) => cic_ev_page_for( $e ) === 'reviews', $now - DAY_IN_SECONDS, $now + 180 * DAY_IN_SECONDS, $tz );
-	$t    = cic_rev_tables()['events'];
-	// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
-	$rows  = (array) $wpdb->get_results( "SELECT id, uid, slug, title, allday, start_ts, end_ts, new_start, new_end, status, settings FROM $t", ARRAY_A );
-	$taken = array_column( $rows, 'slug' ); // every address, the Expo's Review Event's too
-	$rows  = cic_rev_sync_rows( $rows );
-	$m     = cic_rev_match( $rows, $occs, $ok, $now );
-	$stamp = current_time( 'mysql', true );
-	$by_id = array_column( $rows, null, 'id' );
-	$text  = fn( $o ) => [
-		'title'  => $o['title'],
-		'loc'    => $o['loc'],
-		'descr'  => $o['desc'],
-		'url'    => $o['url'],
-		'allday' => (int) $o['allday'],
-	];
-	foreach ( $m['insert'] as $o ) {
-		$slug    = cic_rev_slug( $o['title'], $o['start'], $tz, $taken );
-		$taken[] = $slug;
-		$wpdb->insert(
-			$t,
-			[
-				'id'       => $o['id'],
-				'uid'      => $o['uid'],
-				'slug'     => $slug,
-				'start_ts' => $o['start'],
-				'end_ts'   => $o['end'],
-				'status'   => 'active',
-				'settings' => '{}',
-				'zoom'     => '',
-				'created'  => $stamp,
-				'updated'  => $stamp,
-			] + $text( $o )
-		);
-	}
-	// staff chose "Keep it" for an event that left the calendar: it is ignored until the calendar shows it again
-	$unkeep = function ( $id ) use ( $by_id ) {
-		$cur = (array) json_decode( (string) $by_id[ $id ]['settings'], true );
-		if ( ! isset( $cur['kept'] ) ) {
-			return [];
-		}
-		unset( $cur['kept'] );
-		return [ 'settings' => wp_json_encode( (object) $cur ) ];
-	};
-	// what each change means is the lifecycle's to decide (cic_rev_calendar_decide); a move is applied as a Session Change
-	$row_of = function ( $id ) use ( $by_id ) {
-		$r             = $by_id[ $id ];
-		$r['settings'] = (array) json_decode( (string) $r['settings'], true );
-		return $r;
-	};
-	foreach ( [ 'update', 'moved', 'missing' ] as $bucket ) {
-		foreach ( $m[ $bucket ] as $k => $v ) {
-			$id = 'missing' === $bucket ? $v : $k;
-			$o  = 'missing' === $bucket ? null : $v;
-			$r  = $row_of( $id );
-			// the wording follows the calendar, and "Keep it" lasts until the calendar shows the event again
-			cic_rev_calendar_apply( $r, cic_rev_calendar_decide( $r, $bucket, $o, $ok, $now ), $o ? $text( $o ) + $unkeep( $id ) : [] );
-		}
-	}
-	// phpcs:enable
-	if ( $ok ) {
-		cic_rev_signup_cleanup( $events );
-	}
-	$running = false;
-	cic_unlock( 'rev_sync' );
-	do_action( 'cic_rev_synced' );
-}
-
-/**
- * Once (option cic_rev_signup_cleanup_v): remove the generic event sign-ups that were made for Review Events before they got
- * their own page (the old "Sign up" button on the lists). They were never bookings, so it's silent (no emails, no waitlist
- * promotion); each person affected gets one activity-log line. Review Events are told by the feed's events on the Reviews page
- * and by the stored Review Events' title and location (event key), so past ones are caught too. Only runs from a good feed read.
- */
-function cic_rev_signup_cleanup( array $events ) {
-	global $wpdb;
-	if ( get_option( 'cic_rev_signup_cleanup_v' ) === '1' || ! function_exists( 'cic_acct_tables' ) ) {
-		return;
-	}
-	$keys = [];
-	foreach ( $events as $e ) {
-		if ( cic_ev_page_for( $e ) === 'reviews' ) {
-			$keys[ cic_ev_key( $e ) ] = true;
-		}
-	}
-	$t = cic_rev_tables()['events'];
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
-	foreach ( (array) $wpdb->get_results( "SELECT title, loc FROM $t", ARRAY_A ) as $r ) {
-		$keys[ cic_ev_key(
-			[
-				'title'    => $r['title'],
-				'location' => $r['loc'],
-			]
-		) ] = true;
-	}
-	$keys = array_keys( $keys );
-	if ( $keys ) {
-		$su = cic_acct_tables()['signups'];
-		$in = implode( ',', array_fill( 0, count( $keys ), '%s' ) );
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own table
-		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT user_id, event_title FROM $su WHERE event_key IN ($in)", $keys ), ARRAY_A );
-		if ( $rows ) {
-			$wpdb->query( $wpdb->prepare( "DELETE FROM $su WHERE event_key IN ($in)", $keys ) );
-		}
-		// phpcs:enable
-		$by_user = [];
-		foreach ( $rows as $r ) {
-			$by_user[ (int) $r['user_id'] ][] = $r['event_title'];
-		}
-		foreach ( $by_user as $uid => $titles ) {
-			cic_log( 'rev_signup_cleanup', $uid, 'Removed ' . count( $titles ) . ' generic event sign-up(s) for Review Events: ' . implode( ', ', array_unique( $titles ) ) );
-		}
-	}
-	update_option( 'cic_rev_signup_cleanup_v', '1', true );
-}
-
-/* A good read of the calendar saves its copy (the option only changes when the feed did); the hourly run is the safety net. */
-add_action( 'update_option_cic_ev_stale', 'cic_rev_sync' );
-add_action( 'cic_rev_hourly', 'cic_rev_sync' );
+/* Hourly: reminders (notify.php) and Session Surveys (survey.php). */
 add_action(
 	'init',
 	function () {
@@ -356,8 +88,13 @@ function cic_rev_page() {
 	return $path ? [ $id, $path ] : null;
 }
 
-/** A Review Event's page address. */
+/** A Review Event's page address: an Event's (uid event-<ID>) is the Event's own page (B9). */
 function cic_rev_url( array $row ) {
+	$event_id = cic_event_rev_event_id( (string) $row['uid'] );
+	$event    = $event_id > 0 ? get_post( $event_id ) : null; // get_post( 0 ) would be the page being shown
+	if ( $event && 'ci_event' === $event->post_type ) {
+		return cic_event_url( $event );
+	}
 	if ( function_exists( 'ci_page_url' ) && cic_rev_page() ) {
 		return ci_page_url( 'reviews' ) . $row['slug'] . '/';
 	}
@@ -414,14 +151,23 @@ add_filter(
 	}
 );
 
-/** The Review Event a page request is for: the row, or null (none asked for, unknown, or cancelled). */
+/**
+ * The Review Event whose page is $slug under the Portfolio Reviews page, or null. Only a Review Event that is not an
+ * Event's has a page there (B9: the Expo's); an Event's is on the Event's own page, so its slug there is not found.
+ */
+function cic_rev_page_row( string $slug ): ?array {
+	$row = '' !== $slug ? cic_rev_event( $slug ) : null;
+	return $row && $row['slug'] === $slug && cic_event_rev_event_id( (string) $row['uid'] ) === 0 ? $row : null;
+}
+
+/** The Review Event a page request is for: the row, or null (none asked for, unknown, an Event's, cancelled, or its Event not live: B7). */
 function cic_rev_requested() {
 	$slug = (string) get_query_var( 'ci_rev' );
 	if ( $slug === '' ) {
 		return null;
 	}
-	$row = cic_rev_event( $slug );
-	return $row && $row['slug'] === $slug && $row['status'] !== 'cancelled' ? $row : null;
+	$row = cic_rev_page_row( $slug );
+	return $row && $row['status'] !== 'cancelled' && cic_event_rev_live( $row ) ? $row : null;
 }
 
 add_action(
@@ -431,18 +177,21 @@ add_action(
 			global $wp_query;
 			$wp_query->set_404();
 			status_header( 404 );
-			nocache_headers();
+			cic_no_store();
 		}
 	},
 	1
 );
 
-/* A Session Survey link is personal (the page asks one person about one session): never cache it. */
+/* A Session Survey link and a Reviewer's own link (r and t) are personal (the page asks one person about one session, or
+	opens one Reviewer's times): never store them, on the Expo's Review Event page or on any Event's page (one whose
+	Review Event is not open says so, and is not stored either), on every WordPress version. */
 add_action(
 	'template_redirect',
 	function () {
-		if ( isset( $_GET['survey'] ) && cic_rev_requested() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides caching
-			nocache_headers();
+		$personal = isset( $_GET['survey'] ) || ( isset( $_GET['r'], $_GET['t'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides caching
+		if ( $personal && ( cic_rev_requested() || is_singular( 'ci_event' ) ) ) {
+			cic_no_store();
 		}
 	},
 	1
@@ -501,20 +250,20 @@ function cic_rev_upcoming_rows() {
 
 /** One line for a Review Event's date row or heading: its times in the site's time zone. */
 function cic_rev_time( array $row ) {
-	return cic_ev_time(
-		[
-			'allday' => ! empty( $row['allday'] ),
-			'start'  => (int) $row['start_ts'],
-			'end'    => (int) $row['end_ts'],
-		]
-	);
+	return ! empty( $row['allday'] ) ? 'All day' : cic_event_times( (int) $row['start_ts'], (int) $row['end_ts'], cic_ev_tz() );
 }
 
-/** The Reviews page's date rows: one per upcoming Review Event, each with its own page (the calendar list groups a series). */
+/**
+ * The Reviews page's own date rows: one per upcoming Review Event that is not an Event's (the Expo's), each with its own
+ * page. An Event's Review Event is listed as its Event (cic_events_for_site_build(), B10), so it appears once.
+ */
 function cic_rev_for_site() {
 	$tz  = cic_ev_tz();
 	$out = [];
 	foreach ( cic_rev_upcoming_rows() as $r ) {
+		if ( cic_event_rev_event_id( (string) $r['uid'] ) > 0 ) {
+			continue;
+		}
 		$out[] = [
 			'slug'   => $r['slug'],
 			'rev'    => cic_rev_url( $r ),
@@ -532,27 +281,22 @@ function cic_rev_for_site() {
 }
 
 /**
- * PURE. The Review Event a calendar event in a list stands for (ADR 0001: by UID and date, never by title): the one on its
- * date, or for a series listed once, the next one of that UID. $rows are Review Events (id, uid, start_ts), soonest first.
+ * The Review Event this page shows, for the theme (the public fields, plus its date and time as the site shows them): the
+ * Expo's on its page under Portfolio Reviews, or on an Event's page the Event's own while it is live (its view's rev).
+ * Nothing about any other Review Event.
  */
-function cic_rev_pick( array $e, array $rows, DateTimeZone $tz ): ?array {
-	$id  = cic_rev_id( (string) ( $e['uid'] ?? '' ), (int) $e['start'], $tz );
-	$uid = strtolower( trim( (string) ( $e['uid'] ?? '' ) ) );
-	$any = null;
-	foreach ( $rows as $r ) {
-		if ( $r['id'] === $id ) {
-			return $r;
-		}
-		if ( '' !== $uid && null === $any && strtolower( trim( (string) $r['uid'] ) ) === $uid ) {
-			$any = $r;
-		}
-	}
-	return $any;
-}
-
-/** The sub-page's Review Event for the theme (the public fields, plus its date and time as the site shows them). */
 function cic_rev_front() {
+	static $on_event = [];
+
 	$row = cic_rev_requested();
+	if ( ! $row && is_singular( 'ci_event' ) && function_exists( 'cic_event_view' ) ) {
+		$post = (int) get_queried_object_id();
+		if ( ! array_key_exists( $post, $on_event ) ) { // asked for by the page data, the section scripts and the no-cache check
+			$id                = cic_event_view( $post )['rev'];
+			$on_event[ $post ] = '' !== $id ? cic_rev_event( $id ) : null;
+		}
+		$row = $on_event[ $post ];
+	}
 	if ( ! $row ) {
 		return null;
 	}
@@ -561,6 +305,3 @@ function cic_rev_front() {
 		'time' => cic_rev_time( $row ),
 	];
 }
-
-/* A synced calendar changes the Review Events the Reviews page links to. */
-add_action( 'cic_rev_synced', 'cic_ev_site_bust' );

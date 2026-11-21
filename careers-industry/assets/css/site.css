@@ -39,6 +39,8 @@ i, em { font-style: italic; }
 .btn.hot:hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .btn.light { border-color: var(--on-navy); color: var(--on-navy); }
 .btn.light:hover { background: var(--on-navy); color: var(--navy); }
+.btn.ghost { border-color: transparent; padding-inline: 4px; text-decoration: underline; text-underline-offset: 4px; }
+.btn.ghost:hover { background: transparent; color: var(--ink); text-decoration-thickness: 2px; }
 .btn.big { min-height: 76px; padding: 0 28px; font-size: 19px; justify-content: space-between; }
 .btn[disabled] { opacity: .45; cursor: not-allowed; }
 .chip { min-height: var(--touch); padding: 0 15px; border-radius: var(--radius-pill); border: 1px solid var(--ink); background: var(--card); color: var(--ink); font: 600 14px/1 var(--sans); cursor: pointer; transition: background .2s, color .2s, transform .15s; }
@@ -148,6 +150,8 @@ i, em { font-style: italic; }
 .nextup.none { flex-direction: column; align-items: flex-start; gap: 12px; }
 .nextup.none > span:not(.eyebrow) { color: var(--on-navy-muted); }
 .nextup .btn.light[aria-pressed="true"] { background: var(--on-navy); color: var(--navy); }
+/* Event text is typed by staff: a long unbroken word breaks the same way on an original page and on a converted one (there, WordPress's column block sets word-break: break-word, which also lets the Next up box keep its date beside the text) */
+.nu-tx, .ev > div { min-width: 0; overflow-wrap: anywhere; word-break: normal; }
 .ev.past { opacity: .75; }
 .callout { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: center; justify-content: space-between; margin-top: 28px; padding: 22px 24px; background: var(--tint); color: var(--on-bright); border-radius: var(--radius-lg); }
 .callout > div { display: flex; flex-direction: column; gap: 4px; }
@@ -392,6 +396,36 @@ i, em { font-style: italic; }
 .phead .ovf > span { display: inline-block; animation: rise 1s var(--ease) both; }
 .phead .ovf { display: block; overflow: hidden; }
 .phead p.lede { margin: 0; max-width: 720px; font-size: 21px; color: var(--slate); animation: fadeUp .8s .25s var(--ease) both; }
+/* An Event's own page (inc/event-page.php): the page heading, a photo beside the text, then the Event's free area */
+.phead.ev-head h1 { margin: 12px 0 18px; font: 800 clamp(36px, 5.4vw, 80px)/.98 var(--serif); letter-spacing: -.035em; overflow-wrap: anywhere; }
+.ev-notice { display: inline-block; margin: 0 0 16px; padding: 6px 14px; border: 2px solid var(--ink); border-radius: var(--radius-pill); font: 700 14px/1.3 var(--sans); }
+.ev-notice.ev-cancelled { background: var(--ink); color: var(--paper); font-size: 16px; letter-spacing: .02em; }
+.ev-facts { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0; font-size: 19px; color: var(--slate); }
+.ev-body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 56px); align-items: start; padding-block: 40px 24px; }
+.ev-photo { margin: 0; border-radius: var(--radius-md); overflow: hidden; background: var(--paper-2); aspect-ratio: 3 / 2; }
+.ev-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ev-text > * { margin: 0 0 1em; }
+.ev-desc { font-size: 18px; line-height: 1.6; max-width: 62ch; overflow-wrap: anywhere; }
+.ev-signup:empty { display: none; } /* filled by site.js; empty without scripts, or for an account that cannot sign up */
+/* a Portfolio Reviews Event's booking area (its Review Event's, drawn by review-event.js): each part a heading and its body */
+.ev-booking:empty, .ev-booking[hidden] { display: none; }
+.ev-booking { margin-top: 1.6em; }
+.ev-book-part + .ev-book-part { margin-top: 32px; }
+.ev-book-part > h2 { margin: 0 0 12px; font: 800 clamp(26px, 3vw, 36px)/1.05 var(--serif); letter-spacing: -.02em; }
+.ci-event { padding-bottom: clamp(40px, 6vw, 72px); }
+.wrap.ev-free { max-width: var(--container); padding-block: 8px 0; }
+.ev-free > * { max-width: 760px; }
+.ev-free > * + * { margin-top: 1em; }
+/* the other dates of its Series (S5), after the free area */
+.wrap.ev-others { max-width: var(--container); padding-block: 32px 0; }
+.ev-others h2 { margin: 0 0 12px; font: 800 clamp(26px, 3vw, 36px)/1.05 var(--serif); letter-spacing: -.02em; }
+#view .ev-others ul { margin: 0; padding: 0; list-style: none; max-width: 760px; } /* over the block lists' indent (blocks.css) */
+.ev-others li { padding: 12px 0; border-top: 1px solid var(--ink); font-size: 18px; }
+.ev-others a { text-decoration: underline; text-underline-offset: 3px; }
+/* the end of Fairs & Events: Subscribe to the Site calendar, and its address (S12) */
+.ev-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 28px 0 0; padding-top: 22px; border-top: 1px solid var(--ink); }
+.ev-sub-copy { display: inline-flex; align-items: center; min-height: var(--touch); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+@media (max-width: 760px) { .ev-body { grid-template-columns: minmax(0, 1fr); padding-block: 28px 8px; } .ev-facts { font-size: 17px; } }
 .split { display: flex; flex-wrap: wrap; gap: 0 64px; align-items: flex-start; padding-block: 52px 24px; }
 .split > aside { flex: 1 1 260px; position: sticky; top: calc(var(--hdr) + 24px); display: flex; flex-direction: column; gap: 12px; }
 .split > aside h2 { margin: 0; font: 800 48px/.95 var(--serif); letter-spacing: -.03em; }
@@ -534,6 +568,8 @@ i, em { font-style: italic; }
 .ev .day { font: 800 72px/.85 var(--serif); letter-spacing: -.05em; }
 .ev .day.p { color: var(--orange-ink); }
 .ev h3 { margin: 4px 0; font: 700 28px/1.05 var(--serif); }
+.ev-dates { margin: 2px 0 6px; font-weight: 600; } /* a Series' dates under its title (S4) */
+.ev-dates a { text-decoration: underline; text-underline-offset: 3px; }
 .remind { min-height: var(--touch); padding: 0 14px; border-radius: var(--radius-pill); border: 1px solid var(--ink); background: var(--card); cursor: pointer; font: 600 13px/1 var(--sans); white-space: nowrap; transition: background .2s, color .2s; }
 .remind[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 @media (max-width: 640px) { .ev { grid-template-columns: 72px minmax(0, 1fr); } .ev .day { font-size: 54px; } .ev .remind { grid-column: 2; justify-self: start; } }

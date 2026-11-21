@@ -6,11 +6,11 @@ Everything is under **Careers & Industry** in the WordPress admin menu.
 ## Where things are in WordPress
 
 **Careers & Industry** (running the program)
-- **Dashboard**: what needs attention (review queue, advising requests, inquiries, sign-ups) and whether the feeds, email and updates are working.
+- **Dashboard**: what needs attention (review queue, advising requests, inquiries, sign-ups) and whether the job feed, the advising calendar, email and updates are working.
 - **Accounts**: Review queue · All accounts · Organizations · Jobs and proposals · Invitations · Graduating · Administrators.
 - **Advising**: requests waiting to confirm, upcoming appointments and open times.
 - **Inquiries**: messages from the contact form.
-- **Events**: Sign-ups and check-in · Portfolio reviews · Illinois Design Expo (each year's Expo, its Sponsorship Packages and Table Registrations: confirm or decline, payment, table, CSV; the logo shows from the organization) · Calendar and event pages (the feed, event type → page, per-event photos and limits).
+- **Events**: All events (make and change Events: see Events below) · Sign-ups and check-in · Portfolio reviews · Illinois Design Expo (each year's Expo, its Sponsorship Packages and Table Registrations: confirm or decline, payment, table, CSV; the logo shows from the organization).
 - **Reports**: Reports (with CSV) · Activity log.
 - **Settings**: Accounts and sign-in · Permissions · Advising (hours, calendar link, booking rules) · Inquiries (recipients, topics, confirmation email) · Email · Job board feed.
 
@@ -23,32 +23,23 @@ Menus are registered in `inc/admin-menu.php`. Old addresses (`page=cic-jobs`, `c
 | Settings page | What it reads | Notes |
 |---|---|---|
 | **Job Board** | `postings.json` from `github.com/JoeyHartz/design-job-board-feed` | Accepts a repo link, a GitHub file link, or a direct JSON link. Refreshed every 10 min in the background and cached. Keeps a last good copy if GitHub is down. Served at `/wp-json/ci/v1/jobs`. |
-| **Events Calendar** | Illinois calendar **8214** | Accepts the list link, the number, or the iCal link. If one fails it tries the calendar's other feeds, then RSS. Keeps a last good copy when the feeds can't be read, but a calendar that answers with no events (its last event unpublished or deleted) shows none. Repeating series show once. |
 | **Advising** | Your published Outlook calendar (ICS, busy times only) | See below. |
 
-### Events: type → page
+## Events
 
-Every event shows on Fairs & Events. Its calendar event type (the first category) also places it on one page by default:
+Events are made and kept on the site (1.48.0); nothing is read from the university's Webtools calendar any more. Each is a post of the private type `ci_event`, edited in the block editor: its facts in the **Details** box, its free area in the content, its photo as the featured image. Staff do this in **Events › All events** (Add event, Upcoming, Past, Drafts, Cancelled, All, a filter by Event Type, a Series column and filter, Duplicate on each row, and a Trash link while any is trashed). How to use it is in [docs/editing.md](../docs/editing.md#events).
 
-| Calendar type | Page |
-|---|---|
-| Conference/Workshop | Workshops |
-| Lectures | Guest Speakers |
-| Exhibition | Exhibitions |
-| Meeting | Portfolio Reviews |
-| Informational | Field Trips |
-| Professional Development | Illinois Design Expo |
-| anything else | full calendar only |
-
-The table is editable on the settings page.
-
-Each upcoming event can also be changed on its own:
-
-- **Page:** any of the six pages, *Full calendar only*, or *Hide from site*
-- **Audience:** students, partners or both
-- **Photo**
-
-Choices apply to every date of a repeating series.
+- **Details:** date (and end date), from and to in Chicago time or all day, place, description, Event Type (Workshops, Guest Speakers, Exhibitions, Portfolio Reviews, Field Trips or none), audience (students, partners or both), sign-up on or off and its limit, booking (a Portfolio Reviews Event only, 1.50.0), and an outside link. Publishing with Details that are refused (no date, an end before the start) keeps the Event a Draft and says why, in the Details box and as an editor notice.
+- **States:** a **Draft** only staff see; **Published** on the lists and its own page; **Past** once it has ended: its page stays, it leaves the lists and takes no sign-ups; **Cancelled** (1.49.0) once staff cancel it: its page stays and says *Cancelled*, it leaves the lists and takes no sign-ups (Cancelled wins over Past). A trashed Event's page is not found; restoring it brings it back as it was.
+- **Lists:** every upcoming Published Event (cached for 10 minutes, and cleared whenever an Event or its photo changes), as the lists show it at `/wp-json/ci/v1/events`: the Events of a Series with the same Event Type and audience as one entry, under the earliest, with its first three dates and how many more; and the current Expo, while it is public and still to come, as one entry linking to its page with no sign-up. Fairs & Events lists them all (the Expo only there); each type page lists its Event Type. An Event's page lists the other dates of its Series that are Published and to come, under *Other dates*. Sign-up, the account page and the staff screens read one row per Event. The Portfolio Reviews page lists the Expo's Review Event first; an Event with booking is listed once, as its Event.
+- **Pages and addresses:** `<Event Type's page>/<title>-<YYYY-MM-DD>/` (directly under Fairs & Events with no Event Type); the same title on the same day gets `-2`. A new title, date or Event Type changes the address, and every earlier one redirects to it (301). A real page at that path wins. Without pretty permalinks, `/?ci_event=<address>`.
+- **Sign-up:** any approved account allowed to sign up for events (Settings › Permissions) can sign up from the lists, or on the Event's own page with the same button (1.49.0), until the Event starts; a full Event takes a waitlist.
+- **Changing an Event people signed up for (1.49.0):** for a Published Event that has not passed, the Details box says how many will be emailed. A new date, time, all-day or place on a Published Event that has not passed moves their sign-ups with it and emails each once (*Changed:*, new and old details); a new title or anything else emails nobody, but their account shows it. A Draft, Past or Cancelled Event emails nobody. A higher limit moves the waitlist up; sign-up can't be turned off while people are signed up. An Event that has passed can't be given a date still to come while people are signed up for it (*This Event has passed and people were signed up for it. Make a new Event for the new date.*); with nobody signed up it can. A refused save shows what was typed until a save goes through.
+- **Cancelling (1.49.0):** **Cancel** on a Published Event that has not passed opens a confirmation naming the Event, its date and how many people will be emailed; it emails each once (*Cancelled:*) and closes their sign-ups. **Restore** only when it emailed nobody. A Published Event that has not passed and has people signed up can't leave Published any other way (Draft, Pending, Private, scheduling, Trash): staff are told to cancel it. A Past or Cancelled Event can be moved to the Trash. **Delete Permanently** of an Event with sign-up records asks first and deletes them with it; Empty Trash keeps such Events (and those with Reviewers or Review Sessions) and says how many (*N Events with sign-up or review records were kept.*).
+- **Booking (1.50.0):** a Portfolio Reviews Event with **Students book Review Sessions (booking)** on owns a Review Event (Reviewers, Slots, Review Sessions, waitlist), made when it is Published (**Add a Review Event** on Events › Portfolio reviews starts one). Booking replaces sign-up, and its booking area is on the Event's page. The Review Event takes the Event's title, place, description and time and keeps its ID when the Event moves, so every booking and personal link stays good; when the time or the place changes, booked students and their Reviewers get updated invites (one each when both change in one save; a new title emails nobody). With a Reviewer, a Review Session or anyone on its waitlist, booking stays on and the Event Type stays (*This Event has Reviewers, Review Sessions or people on its waitlist, so booking stays on and it stays a Portfolio Reviews Event. Cancel the Event instead.*); with a Reviewer or Review Session all-day can't be switched, and once it has passed it can't be given a date to come (*This Event has passed and has Reviewers or Review Sessions. Make a new Event for the new date.*); while people are booked, reviewing or waiting, the Event can't leave Published, and **Cancel** emails them through the Portfolio review cancellation. Delete Permanently deletes the Review Event and its records too. A Reviewer's **Save and copy to the other dates** signs them up for the Review Events of the Series' other Events that are Published, not Cancelled, still to come and have booking, at the same times of day where those dates have such a Slot (the Expo's Review Event keeps matching its other dates by uid). How to use it is in [docs/editing.md](../docs/editing.md#portfolio-reviews).
+- **Duplicate and Series (1.51.0):** **Duplicate** (the Details box, or a row of All events; staff only) makes a Draft copy with the same title, content, photo, place, description, Event Type, audience, sign-up and limit, outside link and booking, the original's times of day already in the form, no date, nobody signed up and its own key; it publishes only once given a date. A copy of an Event with booking gets the original's booking settings (not its Event Zoom Link) when its Review Event is made on publishing, and none of its people. An Event and its copies are a **Series** (post meta `cic_ev_series`); **Unlink from this Series** takes one out, and duplicating an unlinked Event starts a new Series. Each Event keeps its own page, sign-ups and emails.
+- **The Site calendar (1.51.0):** `<home>/site-calendar.ics` (`/?ci_calendar=1` without pretty permalinks; a real page or file there wins) is one calendar for everyone: every Published Event until 30 days after its end, a Cancelled one with `STATUS:CANCELLED` for 30 days after it was cancelled (the others carry `STATUS:CONFIRMED`), and the current Expo from when it is public until 30 days after it (all day, linking to the Expo page) with its Review Event at its own times. Each entry has a fixed `UID` (`<Event key>@<host>`; the Expo `site-expo-<id>@<host>` and its Review Event `site-expo-<id>-review@<host>`, which stay when the Expo moves), so an edit updates subscribers' copies; the title, times (UTC, or dates for all day), place, the first 300 characters of the description and the page's address; no people, no free area. Never a Draft, scheduled, private or trashed Event. Sent with `Cache-Control: public, max-age=900` and rebuilt after any Event changes or a type page moves; it asks calendar apps to check hourly. Fairs & Events ends with **Subscribe** (`webcal://`) and **Copy the address** (a link to its https address that copies it to the clipboard and says *Address copied.*; without a clipboard it opens the address). An Event's page, while Published and neither Cancelled nor Past, has **Add to calendar**: `<its address>?ics=1` downloads that one Event as `<slug>.ics` (the address answers for any Published Event and is not found for any other, staff included). Nothing is sent to the Webtools calendar.
+- **Upgrading to 1.48.0** clears, once, what the Webtools calendar left: every event sign-up, every Review Event made from it with its records (the Expo's stay), and the calendar's settings, cached copies and refresh task.
 
 ## Advising scheduler
 
@@ -114,7 +105,7 @@ Employers, Community Partners and Alumni are no longer collections. Those pages 
 - **Settings › Inquiries:** the public contact email, where inquiries go, the inquiry topics, and the confirmation email.
 - **Settings › Expertise Areas** and **Settings › Session Survey:** the areas Reviewers and students pick from, and the short survey after a Portfolio review.
 - **Settings › Email:** the "From" name and address, who gets notified, and every email's wording (see Emails below).
-- **Dashboard:** what needs attention, the status of every feed, and a check that email (SMTP) is set up.
+- **Dashboard:** what needs attention, the status of the job feed and the advising calendar, and a check that email (SMTP) is set up.
 
 ## Security
 
@@ -142,7 +133,7 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
   - **Advising** (students; meetings for partners and alumni): change the time (the old time is cancelled and the new one waits for your confirmation) or cancel.
   - **Inquiries** (partners and alumni): read what they sent and add a follow-up, which is emailed to the inquiry address with Reply-To set to them.
 - **Private files:** stored outside the web folder (`cic-private` next to the WordPress folder; set `CIC_PRIVATE_DIR` in `wp-config.php` to choose another place). Links last 10 minutes, work only for the owner and Administrators, and every opening by someone else is logged.
-- **Event sign-ups:** set a limit or turn sign-up off per event on the **Events Calendar** screen. Full events take a waitlist; when someone cancels, the next person moves up and is emailed. Reminders go out the day before. **Event Sign-ups** lists people, check-in and a CSV.
+- **Event sign-ups:** set a limit or turn sign-up off (while nobody is signed up) in each Event's Details box (Events › All events). Full events take a waitlist; when someone cancels, or the limit is raised, the next person moves up and is emailed. Reminders go out the day before (not for a Cancelled Event). A change of time or place, and a cancellation, email everyone signed up (see Events above). **Event Sign-ups** lists people, check-in and a CSV.
 - **Seniors** (graduating this year) are asked to add a personal email: a banner, and an email in March, April and May.
 - **Privacy notice and terms of use** are the pages `/privacy-notice/` and `/terms-of-use/`. After changing them, use **Ask everyone to agree again** in Settings.
 - **Activity:** sign-ups, approvals, file views and changes are logged; logs and declined accounts are deleted after 90 days.
@@ -157,7 +148,7 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 - **Alumni → Employer Partner:** alumni confirm a work email and you approve it a second time; then they can post jobs and propose sponsored projects.
 - **Invitations:** faculty invite employers, community partners, alumni and students; partners invite colleagues at their domain; alumni invite alumni. The inviter is emailed when the person joins and when they're approved.
 - **Jobs:** faculty and partners submit jobs; once approved they join the job board feed until their apply-by date or until closed.
-- **Proposals:** upcoming events (faculty), event ideas (everyone but students) and sponsored project ideas (partners). Accepted events still need adding to the Illinois calendar.
+- **Proposals:** upcoming events (faculty), event ideas (everyone but students) and sponsored project ideas (partners). An accepted event still needs making as an Event (Events › All events).
 - **Student directory:** faculty, partners and alumni see only students who chose to share, after agreeing to the student information terms. Opening a profile is logged (Activity › Student profile viewed).
 - **Review queue:** one screen for new accounts, Employer Partner requests, jobs and proposals; the Accounts menu shows how many are waiting.
 
@@ -181,7 +172,7 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 - **Advising requests** can be filtered (Upcoming, Waiting for you, Past, Declined, Cancelled, All), searched by name or email, and are shown 25 a page.
 - **Partner and alumni requests** can be approved or declined together: tick them and use **Approve selected** or **Decline selected**. Each person gets the role, organization and note chosen on their row. NetID students have **Approve selected as chosen**.
 - **Weekly advising hours** (Settings › Advising) are time pickers: **Add a range** for each block you're available, a second for a break.
-- **Upcoming events** (Events › Calendar and event pages) can be narrowed by words, month, or only the ones you've changed; hidden rows still save.
+- **All events** (Events) shows 50 Events a page: Upcoming, Past, Drafts or All, narrowed to one Event Type.
 - **Activity log** (Reports) shows 100 entries a page.
 
 ## Partner Organizations on the public pages
@@ -211,20 +202,20 @@ The Employers page, the Community page and the partner strip come from Partner O
 
 ## Emails
 
-Every automatic email (106 of them: accounts, sign-in, partners, invitations, jobs and proposals, alumni, advising, meetings, events, inquiries, Portfolio reviews) is listed in **Settings › Email**, grouped by area, with a search box.
+Every automatic email (118 of them: accounts, sign-in, partners, invitations, jobs and proposals, alumni, advising, meetings, events, inquiries, Portfolio reviews) is listed in **Settings › Email**, grouped by area, with a search box.
 
 - **Open one** to change its subject and wording. Click a placeholder such as `{first}` to insert it; it's filled in when the email is sent. **Preview** shows it with example details, **Send me a test** sends that version to you, and **Back to the original** undoes your changes. Nothing changes for recipients until you press **Save**.
 - **Wording format:** a blank line starts a new paragraph; `# ` makes the heading; `**words**` are bold; `[words](address)` is a link, and a paragraph of only links shows them as buttons; `~ ` makes a small grey line.
 - **Emails that need a link or code** (sign-in codes, verification, password and two-step resets, invitations, advising confirm/cancel links) can't be saved without it.
-- **Who gets notified:** separate addresses for *new accounts to review* and *jobs and proposals to review*, and *Portfolio reviews* (a Review Event moves or leaves the calendar, or a Reviewer cancels or withdraws) (empty: the advising address, as before). Advising and inquiry recipients stay on their own tabs.
+- **Who gets notified:** separate addresses for *new accounts to review* and *jobs and proposals to review*, and *Portfolio reviews* (a Reviewer cancels a review or withdraws) (empty: the advising address, as before). Advising and inquiry recipients stay on their own tabs.
 - **The frame** around every email (the heading and footer) stays in code. The inquiry confirmation is edited on **Settings › Inquiries**.
 - **For developers:** each email is defined next to the code that sends it with `cic_email_def()` and sent with `cic_email()` (`inc/emails.php` explains the fields).
 
 ## Background tasks (WordPress Cron)
 
-- **Every 10 minutes:** the job and event feeds refresh.
+- **Every 10 minutes:** the job feed refreshes.
 - **Every 5 minutes:** the advising calendar refreshes, unanswered requests are released, and queued account emails go out in batches.
-- **Every hour:** Portfolio reviews: the calendar is read for Review Events, Session Surveys (and their one reminder) go out, and review reminders go out (each student once; each Reviewer's schedule once, after booking has closed).
+- **Every hour:** Portfolio reviews: Session Surveys (and their one reminder) go out, and review reminders go out (each student once; each Reviewer's schedule once, after booking has closed).
 - **Daily at 7 am:** event reminders, senior reminders, the same Portfolio review reminders, the June alumni conversion (once a year), and clearing out old logs.
 
 These run through WordPress Cron, which needs no server setup but only runs when the site gets a visit. The site doesn't rely on it alone:

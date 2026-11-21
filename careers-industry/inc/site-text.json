@@ -1347,16 +1347,24 @@
    "d": "About the Expo"
   },
   {
+   "k": "Fairs & events|The season › Subscribe",
+   "d": "Subscribe"
+  },
+  {
+   "k": "Fairs & events|The season › Copy the address",
+   "d": "Copy the address"
+  },
+  {
+   "k": "Fairs & events|The season › Address copied",
+   "d": "Address copied."
+  },
+  {
    "k": "Fairs & events|The season › Heading",
    "d": "The <i>season</i>"
   },
   {
    "k": "Fairs & events|The season › Help",
    "d": "Open any event for details and to add it to your calendar."
-  },
-  {
-   "k": "Fairs & events|The season › Calendar link",
-   "d": "Full Illinois calendar ↗"
   },
   {
    "k": "Portfolio|Page label",
@@ -2565,30 +2573,6 @@
    "d": "Please answer the questions marked required."
   },
   {
-   "k": "Review event|Format, virtual",
-   "d": "On Zoom"
-  },
-  {
-   "k": "Review event|Format, hybrid",
-   "d": "In person and on Zoom"
-  },
-  {
-   "k": "Review event|Format, in person",
-   "d": "In person"
-  },
-  {
-   "k": "Review event|Crumb, home",
-   "d": "Home"
-  },
-  {
-   "k": "Review event|Crumb, reviews",
-   "d": "Portfolio reviews"
-  },
-  {
-   "k": "Review event|Eyebrow",
-   "d": "Portfolio review"
-  },
-  {
    "k": "Survey|Eyebrow",
    "d": "Session Survey"
   },
@@ -2701,20 +2685,52 @@
    "d": "Designers, partners and alumni give students feedback on their portfolios."
   },
   {
-   "k": "Review event|About eyebrow",
-   "d": "About"
-  },
-  {
-   "k": "Review event|About heading",
-   "d": "About this <i>review</i>"
-  },
-  {
    "k": "Review event|How it works eyebrow",
    "d": "How it works"
   },
   {
    "k": "Review event|How it works heading",
    "d": "How it <i>works</i>"
+  },
+  {
+   "k": "Review event|Not available",
+   "d": "This portfolio review isn’t available."
+  },
+  {
+   "k": "Review event|Not available, detail",
+   "d": "It may have been cancelled. Write to Industry Relations if that’s a surprise."
+  },
+  {
+   "k": "Review event|Format, virtual",
+   "d": "On Zoom"
+  },
+  {
+   "k": "Review event|Format, hybrid",
+   "d": "In person and on Zoom"
+  },
+  {
+   "k": "Review event|Format, in person",
+   "d": "In person"
+  },
+  {
+   "k": "Review event|Crumb, home",
+   "d": "Home"
+  },
+  {
+   "k": "Review event|Crumb, reviews",
+   "d": "Portfolio reviews"
+  },
+  {
+   "k": "Review event|Eyebrow",
+   "d": "Portfolio review"
+  },
+  {
+   "k": "Review event|About eyebrow",
+   "d": "About"
+  },
+  {
+   "k": "Review event|About heading",
+   "d": "About this <i>review</i>"
   },
   {
    "k": "Illinois Design Expo|Page label",

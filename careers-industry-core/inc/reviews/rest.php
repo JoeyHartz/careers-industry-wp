@@ -43,7 +43,7 @@ add_action(
 				'permission_callback' => '__return_true',
 				'callback'            => function ( WP_REST_Request $r ) {
 					$row = cic_rev_event( (string) $r['slug'] );
-					if ( ! $row || $row['slug'] !== $r['slug'] || cic_rev_is_cancelled( $row ) ) {
+					if ( ! $row || $row['slug'] !== $r['slug'] || cic_rev_is_cancelled( $row ) || ! cic_event_rev_live( $row ) ) { // B7
 						return new WP_Error( 'cic_rev_none', 'No such review event.', [ 'status' => 404 ] );
 					}
 					$out = cic_rev_public( $row );
@@ -80,6 +80,16 @@ function cic_rev_rest_can( WP_REST_Request $q ) {
 	return new WP_Error( 'cic_rev_forbidden', 'This link doesn’t work.', [ 'status' => $uid ? 403 : 401 ] );
 }
 
+/**
+ * B7: whether the Review Event $event_id (a Reviewer's, a Review Session's) is open to the public: it exists and, when it
+ * is an Event's, that Event is Published, not Cancelled and not in the Trash. A route that books or changes something
+ * for someone answers as it does for a Review Event that does not exist when it is not.
+ */
+function cic_rev_rest_live( string $event_id ): bool {
+	$row = cic_rev_event( $event_id );
+	return $row && $row['id'] === $event_id && cic_event_rev_live( $row );
+}
+
 /** An answer about one person's sign-up: never cached. */
 function cic_rev_private( $data, $status = 200 ) {
 	$resp = new WP_REST_Response( $data, $status );
@@ -106,6 +116,10 @@ add_action(
 					'permission_callback' => 'cic_rev_rest_can',
 					'callback'            => function ( WP_REST_Request $q ) {
 						$rid = (int) $q['rid'];
+						$rv  = cic_rev_reviewer( $rid );
+						if ( ! $rv || ! cic_rev_rest_live( (string) $rv['event_id'] ) ) {
+							return new WP_Error( 'cic_rev_none', 'No such sign-up.', [ 'status' => 404 ] );
+						}
 						if ( is_array( $q->get_param( 'slots' ) ) ) {
 							$ok = cic_rev_set_slots( $rid, $q->get_param( 'slots' ) );
 							if ( is_wp_error( $ok ) ) {
@@ -150,6 +164,10 @@ add_action(
 				'permission_callback' => 'cic_rev_rest_can',
 				'callback'            => function ( WP_REST_Request $q ) {
 					$rid = (int) $q['rid'];
+					$rv  = cic_rev_reviewer( $rid );
+					if ( ! $rv || ! cic_rev_rest_live( (string) $rv['event_id'] ) ) {
+						return new WP_Error( 'cic_rev_none', 'No such sign-up.', [ 'status' => 404 ] );
+					}
 					$new = cic_rev_copy_slots( $rid );
 					return cic_rev_private(
 						[
@@ -195,6 +213,9 @@ add_action(
 				'methods'             => 'POST',
 				'permission_callback' => 'cic_rev_rest_student',
 				'callback'            => function ( WP_REST_Request $q ) {
+					if ( ! cic_rev_rest_live( (string) $q['id'] ) ) { // B7: not while its Event isn't live
+						return new WP_Error( 'cic_rev_none', 'No such review event.', [ 'status' => 404 ] );
+					}
 					$rid = (int) $q->get_param( 'reviewer' );
 					$r   = cic_rev_reviewer( $rid );
 					if ( ! $r || $r['event_id'] !== $q['id'] ) {
@@ -265,6 +286,10 @@ add_action(
 					'methods'             => 'PATCH',
 					'permission_callback' => 'cic_rev_rest_student',
 					'callback'            => function ( WP_REST_Request $q ) {
+						$s = cic_rev_session( (int) $q['sid'] );
+						if ( ! $s || ! cic_rev_rest_live( (string) $s['event_id'] ) ) {
+							return new WP_Error( 'cic_rev_none', 'No such review.', [ 'status' => 404 ] );
+						}
 						$ok = cic_rev_session_update(
 							(int) $q['sid'],
 							get_current_user_id(),
@@ -343,7 +368,7 @@ add_action(
 				'callback'            => function ( WP_REST_Request $q ) {
 					$s = cic_rev_session( (int) $q['sid'] );
 					cic_log( 'rev_file', (int) $s['student_id'], 'Reviewer #' . (int) $s['reviewer_id'] . ' opened the portfolio (Review Session #' . (int) $s['id'] . ')', 0 );
-					nocache_headers();
+					cic_no_store();
 					wp_redirect( cic_rev_portfolio_link( $s ) ); // phpcs:ignore WordPress.Security.SafeRedirect -- the site's own signed link
 					exit;
 				},
