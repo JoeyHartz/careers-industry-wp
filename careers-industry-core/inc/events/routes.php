@@ -258,17 +258,18 @@ function cic_event_needs_redirect( string $have, string $to, string $home_path, 
 }
 
 /**
- * PURE. The name PHP gives a raw query key in $_GET: decoded (a + is a space), leading spaces dropped, then a space or a
- * dot becomes _; an array key (a[b]) is named by the part before its [, and a lone [ (no ] after it) becomes _ as well,
- * along with any space or dot after it.
+ * PURE. The name PHP gives one raw query part (key, or key=value) in $_GET, found with PHP's own parser (parse_str), so
+ * every rule of its (a dot, space or lone [ becoming _, an array key named by the part before its [, a name cut at a NUL)
+ * is PHP's and not copied here. '' when the part names nothing, and when its key holds a NUL anywhere: parse_str and the
+ * request parser disagree on some of those (a%00[b] is a in one and nothing in the other), and no real link has one.
  */
-function cic_query_key_name( string $raw ): string {
-	$k  = ltrim( urldecode( $raw ), ' ' );
-	$at = strpos( $k, '[' );
-	if ( false !== $at && false !== strpos( $k, ']', $at ) ) {
-		return strtr( substr( $k, 0, $at ), ' .', '__' );
+function cic_query_key_name( string $part ): string {
+	if ( false !== strpos( urldecode( explode( '=', $part, 2 )[0] ), "\0" ) ) {
+		return '';
 	}
-	return strtr( $k, ' .[', '___' );
+	$out = [];
+	parse_str( $part, $out );
+	return 1 === count( $out ) ? (string) array_key_first( $out ) : '';
 }
 
 /**
@@ -284,10 +285,11 @@ function cic_event_redirect_to( string $to, string $query ): string {
 		if ( '' === $part ) {
 			continue;
 		}
-		// compared as PHP names it in $_GET (ci.event, ci+event and ci[event are all ci_event): carrying one on would make
-		// the new address resolve the old slug again and redirect to itself for ever
-		$key = strtolower( cic_query_key_name( (string) strtok( $part, '=' ) ) );
-		if ( ! in_array( $key, $internal, true ) ) {
+		// compared as PHP names it in $_GET (ci.event, ci+event, ci[event and ci_event%00x are all ci_event): carrying one
+		// on would make the new address resolve the old slug again and redirect to itself for ever; a part that names
+		// nothing (or holds a NUL in its key) is dropped
+		$key = strtolower( cic_query_key_name( $part ) );
+		if ( '' !== $key && ! in_array( $key, $internal, true ) ) {
 			$keep[] = $part;
 		}
 	}

@@ -1812,6 +1812,12 @@ foreach ( [ 'ci.event', 'ci+event', 'ci%5Bevent', 'ci%2Eevent', 'CI.Event', 'pos
 	check( "redirect query: $k4= is dropped (PHP reads it as a routing variable)", cic_event_redirect_to( $to4, $k4 . '=old-slug&r=1' ) === $to4 . '?r=1' );
 }
 check( 'redirect query: a real array key is carried unchanged', cic_event_redirect_to( $to4, 'a[b]=1&a%5Bc%5D=2' ) === $to4 . '?a[b]=1&a%5Bc%5D=2' );
+/* Fix round 3: the name is PHP's own (parse_str), so a NUL that cuts the name short cannot carry a routing variable on. */
+foreach ( [ 'ci_event%00x', 'ci.event%00', 'ci_event%00', '%00ci_event', 'ci_event[%00]', 'a%00[b]' ] as $k5 ) {
+	check( "redirect query: $k5= is dropped (a NUL in a key)", cic_event_redirect_to( $to4, $k5 . '=old-slug&r=1' ) === $to4 . '?r=1' );
+}
+check( 'query key name: from PHP\'s parser; a part naming nothing, or with a NUL in its key, names nothing', cic_query_key_name( 'ci_event%00x=1' ) === '' && cic_query_key_name( '=1' ) === '' && cic_query_key_name( 'ci[event=1' ) === 'ci_event' && cic_query_key_name( 'x=a%00b' ) === 'x' );
+check( 'redirect query: r=33&t=abc and a[b]=1 are still carried, byte for byte; a part naming nothing is dropped', cic_event_redirect_to( $to4, 'r=33&t=abc&a[b]=1&=x' ) === $to4 . '?r=33&t=abc&a[b]=1' );
 $rt4 = (string) file_get_contents( "$core/events/routes.php" );
 check( 'redirect query: the 301 uses it, safely, and is not cached when it carries a query', strpos( $rt4, '$dest  = cic_event_redirect_to( $to, $query );' ) !== false && strpos( $rt4, "nocache_headers();\n\t\t\t}\n\t\t\twp_safe_redirect( \$dest, 301 );" ) !== false && substr_count( $rt4, 'wp_redirect(' ) === 0 );
 
