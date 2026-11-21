@@ -502,7 +502,7 @@ add_action(
 		}
 		$uid = absint( $_GET['cic_empmail'] );
 		$t   = sanitize_text_field( wp_unslash( $_GET['t'] ?? '' ) );
-		nocache_headers();
+		cic_no_store();
 		$r = cic_emp_req( $uid );
 		if ( ! $uid || ( $r['status'] ?? '' ) !== 'confirm' || ! cic_link_use( $uid, 'empmail', $t ) ) {
 			wp_safe_redirect( add_query_arg( 'm', 'link-expired', cic_account_url() ) );

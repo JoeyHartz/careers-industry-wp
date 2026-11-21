@@ -1604,7 +1604,7 @@ test.describe('Session Survey, answered', () => {
       const rp = await ctx.newPage();
       const errs = watchErrors(rp);
       const res = await rp.goto(rLink);
-      expect(res.headers()['cache-control'] || '').toMatch(/no-store|private|no-cache/);
+      expect(res.headers()['cache-control']).toContain('no-store'); // signed out, on every WordPress version
       const form = rp.locator('#rev-survey form');
       await expect(form).toContainText('Did the student attend?');
       await expect(form).toContainText('Sam student2'); // {other} is filled in where a question uses it, and the page names the student

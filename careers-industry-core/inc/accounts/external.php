@@ -464,7 +464,7 @@ add_action(
 		}
 		$uid = absint( $_GET['cic_verify'] );
 		$t   = sanitize_text_field( wp_unslash( $_GET['t'] ?? '' ) );
-		nocache_headers();
+		cic_no_store();
 		$signin = function_exists( 'cic_signin_url' ) ? cic_signin_url() : wp_login_url();
 		if ( ! $uid || ! cic_is_external( $uid ) || ! cic_link_use( $uid, 'verify', $t ) ) {
 			if ( $uid && get_user_meta( $uid, 'cic_email_ok', true ) ) {
@@ -516,7 +516,7 @@ add_action(
 		}
 		$uid = absint( $_GET['cic_2fa_reset'] );
 		$t   = sanitize_text_field( wp_unslash( $_GET['t'] ?? '' ) );
-		nocache_headers();
+		cic_no_store();
 		$signin = cic_signin_url();
 		// Opening the link only asks; the reset needs the button (a POST), so an email scanner that follows links can't trigger it.
 		if ( ! cic_is_post() ) {

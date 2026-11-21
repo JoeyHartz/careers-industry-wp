@@ -326,7 +326,7 @@ add_action(
 			$query = isset( $_SERVER['QUERY_STRING'] ) ? (string) wp_unslash( $_SERVER['QUERY_STRING'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- kept byte for byte on a same-site address; wp_safe_redirect checks the host
 			$dest  = cic_event_redirect_to( $to, $query );
 			if ( $dest !== $to ) {
-				nocache_headers();
+				cic_no_store();
 			}
 			wp_safe_redirect( $dest, 301 );
 			exit;

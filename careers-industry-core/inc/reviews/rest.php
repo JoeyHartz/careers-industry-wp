@@ -368,7 +368,7 @@ add_action(
 				'callback'            => function ( WP_REST_Request $q ) {
 					$s = cic_rev_session( (int) $q['sid'] );
 					cic_log( 'rev_file', (int) $s['student_id'], 'Reviewer #' . (int) $s['reviewer_id'] . ' opened the portfolio (Review Session #' . (int) $s['id'] . ')', 0 );
-					nocache_headers();
+					cic_no_store();
 					wp_redirect( cic_rev_portfolio_link( $s ) ); // phpcs:ignore WordPress.Security.SafeRedirect -- the site's own signed link
 					exit;
 				},

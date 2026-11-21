@@ -1860,7 +1860,7 @@ check( 'address (B9): the Reviews page address serves no Event\'s row', strpos( 
 check( 'address (B9): an Event under Portfolio Reviews is not mistaken for a Review Event by an Event row\'s slug', strpos( (string) file_get_contents( "$core/events/routes.php" ), 'fn( $slug ) => null !== cic_rev_page_row( $slug ),' ) !== false );
 preg_match( '/^function cic_rev_front\(.*?^}/ms', $rv4, $fr4 );
 check( 'page data (task 4): an Event page with booking gets its one Review Event, as the old page did', strpos( $fr4[0] ?? '', "is_singular( 'ci_event' )" ) !== false && strpos( $fr4[0], 'cic_event_view( $post )[\'rev\']' ) !== false && strpos( $fr4[0], 'cic_rev_public( $row ) + [' ) !== false );
-check( 'no-cache (task 4): a survey link to an Event page is never cached', preg_match( "/isset\( \\\$_GET\['survey'\] \) && \( cic_rev_requested\(\) \|\| is_singular\( 'ci_event' \) \)/", $rv4 ) === 1 );
+check( 'no-cache (task 4): a survey link to an Event page is never cached', strpos( $rv4, "\$personal = isset( \$_GET['survey'] )" ) !== false && strpos( $rv4, "if ( \$personal && ( cic_rev_requested() || is_singular( 'ci_event' ) ) ) {\n\t\t\tcic_no_store();" ) !== false );
 lift( "$core/events/store.php", 'cic_events_v3_slugs' );
 $r3 = [
 	[ 'id' => 'a', 'uid' => 'expo-4', 'slug' => wp_date( 'Y-m-d', $pn, $tz ) . '-portfolio-night', 'title' => 'Portfolio Night', 'start_ts' => $pn ],
@@ -1907,7 +1907,7 @@ foreach ( [ 'ci_event%00x', 'ci.event%00', 'ci_event%00', '%00ci_event', 'ci_eve
 check( 'query key name: from PHP\'s parser; a part naming nothing, or with a NUL in its key, names nothing', cic_query_key_name( 'ci_event%00x=1' ) === '' && cic_query_key_name( '=1' ) === '' && cic_query_key_name( 'ci[event=1' ) === 'ci_event' && cic_query_key_name( 'x=a%00b' ) === 'x' );
 check( 'redirect query: r=33&t=abc and a[b]=1 are still carried, byte for byte; a part naming nothing is dropped', cic_event_redirect_to( $to4, 'r=33&t=abc&a[b]=1&=x' ) === $to4 . '?r=33&t=abc&a[b]=1' );
 $rt4 = (string) file_get_contents( "$core/events/routes.php" );
-check( 'redirect query: the 301 uses it, safely, and is not cached when it carries a query', strpos( $rt4, '$dest  = cic_event_redirect_to( $to, $query );' ) !== false && strpos( $rt4, "nocache_headers();\n\t\t\t}\n\t\t\twp_safe_redirect( \$dest, 301 );" ) !== false && substr_count( $rt4, 'wp_redirect(' ) === 0 );
+check( 'redirect query: the 301 uses it, safely, and is not cached when it carries a query', strpos( $rt4, '$dest  = cic_event_redirect_to( $to, $query );' ) !== false && strpos( $rt4, "cic_no_store();\n\t\t\t}\n\t\t\twp_safe_redirect( \$dest, 301 );" ) !== false && substr_count( $rt4, 'wp_redirect(' ) === 0 );
 
 /* Task 5: the staff screens point at the Event; what the calendar matching left goes (B11). */
 foreach ( [ 'cic_event_booking_cell', 'cic_event_preset' ] as $fn ) {
@@ -2219,6 +2219,27 @@ check( 'event page: no Add to calendar without the address', false === strpos( c
 $evj8 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/events.js" );
 check( 'Fairs & Events: Subscribe (webcal) and Copy the address end the list, in both forms of the section', 2 === substr_count( $evj8, "' + evSubscribe() + '" ) && false !== strpos( $evj8, "replace(/^https?:\\/\\//, 'webcal://')" ) && false !== strpos( $evj8, "T('Fairs & events|The season › Subscribe', 'Subscribe')" ) && false !== strpos( $evj8, "T('Fairs & events|The season › Copy the address', 'Copy the address')" ) );
 check( 'Fairs & Events: the page data carries the Site calendar\'s address', false !== strpos( (string) file_get_contents( "$theme/setup.php" ), "\$data['calendar'] = function_exists( 'cic_event_cal_url' ) ? cic_event_cal_url() : '';" ) );
+
+/* A page or redirect carrying a personal link is never stored, on every supported WordPress: cic_no_store() sends WordPress's
+	no-cache headers and then Cache-Control with no-store and private (WordPress 6.6 sends those only to signed-in people),
+	and the personal and token-bearing responses use it, not nocache_headers() alone. */
+preg_match( '/^function cic_no_store\(.*?^}/ms', (string) file_get_contents( "$core/helpers.php" ), $ns9 );
+check( 'no-store helper: no-cache headers, then Cache-Control with no-store and private', false !== strpos( $ns9[0] ?? '', 'nocache_headers();' ) && false !== strpos( $ns9[0] ?? '', "header( 'Cache-Control: no-cache, must-revalidate, max-age=0, no-store, private' );" ) && strpos( $ns9[0] ?? '', 'nocache_headers();' ) < strpos( $ns9[0] ?? '', "header( 'Cache-Control:" ) );
+$ns9_sites = [
+	'reviews/events.php'    => [ 'unknown or closed Review Event page' => "status_header( 404 );\n\t\t\tcic_no_store();", 'survey and Reviewer links on a Review Event or Event page' => "if ( \$personal && ( cic_rev_requested() || is_singular( 'ci_event' ) ) ) {\n\t\t\tcic_no_store();" ],
+	'events/routes.php'     => [ 'an Event\'s redirect that carries a query' => "if ( \$dest !== \$to ) {\n\t\t\t\tcic_no_store();" ],
+	'reviews/rest.php'      => [ 'the Reviewer\'s portfolio redirect' => "cic_no_store();\n\t\t\t\t\twp_redirect( cic_rev_portfolio_link( \$s ) );" ],
+	'expo/reps.php'         => [ 'Representative, Panel and signed Expo links' => "in_array( (int) \$page->ID, array_map( 'intval', get_post_ancestors( \$id ) ), true ) ) ) {\n\t\t\tcic_no_store();" ],
+	'accounts/external.php' => [ 'the email confirmation link' => "\$t   = sanitize_text_field( wp_unslash( \$_GET['t'] ?? '' ) );\n\t\tcic_no_store();\n\t\t\$signin = function_exists", 'the two-step reset link' => "\$t   = sanitize_text_field( wp_unslash( \$_GET['t'] ?? '' ) );\n\t\tcic_no_store();\n\t\t\$signin = cic_signin_url();" ],
+	'accounts/orgs.php'     => [ 'the organization email link' => "\$t   = sanitize_text_field( wp_unslash( \$_GET['t'] ?? '' ) );\n\t\tcic_no_store();" ],
+	'accounts/convert.php'  => [ 'the personal email link' => "\$t   = sanitize_text_field( wp_unslash( \$_GET['t'] ?? '' ) );\n\t\tcic_no_store();" ],
+	'accounts/files.php'    => [ 'the signed file link' => "\$sig   = sanitize_text_field( wp_unslash( \$_GET['s'] ?? '' ) );\n\t\tcic_no_store();" ],
+];
+foreach ( $ns9_sites as $f => $want ) {
+	$src9 = (string) file_get_contents( "$core/$f" );
+	foreach ( $want as $what => $needle ) check( "no-store: $what ($f) uses cic_no_store()", false !== strpos( $src9, $needle ) );
+}
+check( 'no-store: the survey and Reviewer link check reads survey, or r and t together', false !== strpos( (string) file_get_contents( "$core/reviews/events.php" ), "\$personal = isset( \$_GET['survey'] ) || ( isset( \$_GET['r'], \$_GET['t'] ) );" ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

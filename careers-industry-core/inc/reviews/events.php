@@ -177,19 +177,21 @@ add_action(
 			global $wp_query;
 			$wp_query->set_404();
 			status_header( 404 );
-			nocache_headers();
+			cic_no_store();
 		}
 	},
 	1
 );
 
-/* A Session Survey link is personal (the page asks one person about one session): never cache it, on the Expo's Review
-	Event page or on any Event's page (one whose Review Event is not open says so, and is not cached either). */
+/* A Session Survey link and a Reviewer's own link (r and t) are personal (the page asks one person about one session, or
+	opens one Reviewer's times): never store them, on the Expo's Review Event page or on any Event's page (one whose
+	Review Event is not open says so, and is not stored either), on every WordPress version. */
 add_action(
 	'template_redirect',
 	function () {
-		if ( isset( $_GET['survey'] ) && ( cic_rev_requested() || is_singular( 'ci_event' ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides caching
-			nocache_headers();
+		$personal = isset( $_GET['survey'] ) || ( isset( $_GET['r'], $_GET['t'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides caching
+		if ( $personal && ( cic_rev_requested() || is_singular( 'ci_event' ) ) ) {
+			cic_no_store();
 		}
 	},
 	1

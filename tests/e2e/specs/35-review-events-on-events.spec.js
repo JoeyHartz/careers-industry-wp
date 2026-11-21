@@ -591,7 +591,8 @@ test.describe('The Event\'s page and the lists', () => {
     const ctx = await browser.newContext({ baseURL });
     const page = await ctx.newPage();
     try {
-      await page.goto(seed.link);
+      const mine = await page.goto(seed.link);
+      expect(mine.headers()['cache-control']).toContain('no-store'); // signed out, on every WordPress version
       await expect(page.locator('.rev-mine')).toContainText('You\'re reviewing at this event.');
       await expect(page.locator('.rev-slots input:checked')).toHaveCount(3);
       expect(new URL(seed.survey).pathname).toBe(new URL(e.url).pathname);

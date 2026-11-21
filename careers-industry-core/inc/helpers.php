@@ -42,6 +42,19 @@ function cic_verify( $data, $sig ) {
 	return is_string( $sig ) && hash_equals( cic_sign( $data ), $sig );
 }
 
+/**
+ * Never stored, by a browser or a proxy: for a page or redirect that carries a personal link (a token, a signed survey
+ * or Reviewer link). WordPress's no-cache headers, then an explicit Cache-Control with no-store and private, because
+ * older WordPress (6.6 among the versions supported) sends those two only to signed-in people, and these links are
+ * opened signed out. The same header on every WordPress version.
+ */
+function cic_no_store() {
+	nocache_headers();
+	if ( ! headers_sent() ) {
+		header( 'Cache-Control: no-cache, must-revalidate, max-age=0, no-store, private' );
+	}
+}
+
 /** Status line used on every feed settings page. */
 function cic_status_line( $ok, $text ) {
 	$color = $ok ? '#1e7d32' : '#b3261e';
