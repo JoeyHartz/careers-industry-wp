@@ -12,14 +12,25 @@ add_action(
 );
 
 function cic_event_details_box( $post ) {
-	$f  = cic_event_facts( (int) $post->ID );
-	$tz = cic_ev_tz();
-	$v  = cic_event_form_values( $f, $tz );
+	$f     = cic_event_facts( (int) $post->ID );
+	$tz    = cic_ev_tz();
+	$state = cic_event_state( (string) $post->post_status, $f['end'], time(), $f['cancelled'] > 0 );
+	$v     = cic_event_form_values( $f, $tz );
+	$typed = get_post_meta( (int) $post->ID, '_cic_ev_refused_in', true );
+	if ( is_array( $typed ) && $typed ) { // P12: a refused save shows what was typed until a save goes through
+		$form = cic_event_form_typed( $f, $typed );
+		$f    = $form['facts'];
+		$v    = $form['values'];
+	}
 	wp_nonce_field( 'cic_event_details', 'cic_event_nonce' );
 	echo '<p style="margin:8px 0 0"><a href="' . esc_url( cic_admin_url( 'cic-events', 'events' ) ) . '">← Back to all events</a></p>';
 	$refused = (string) get_post_meta( (int) $post->ID, '_cic_ev_refused', true );
 	if ( '' !== $refused ) {
 		echo '<div class="notice notice-error inline"><p>' . esc_html( $refused ) . '</p></div>';
+	}
+	$notice = 'published' === $state ? cic_event_change_notice( cic_event_people( (int) $post->ID ) ) : '';
+	if ( '' !== $notice ) {
+		echo '<div class="notice notice-info inline"><p>' . esc_html( $notice ) . '</p></div>';
 	}
 	echo '<table class="form-table" role="presentation"><tbody>';
 	echo '<tr><th scope="row"><label for="cic-ev-date">Date</label></th><td><input type="date" id="cic-ev-date" name="cic_ev[date]" value="' . esc_attr( $v['date'] ) . '"> <label for="cic-ev-end-date">End date</label> <input type="date" id="cic-ev-end-date" name="cic_ev[end_date]" value="' . esc_attr( $v['end_date'] ) . '"> <span class="description">Optional, for an Event that runs more than one day.</span></td></tr>';
@@ -46,15 +57,47 @@ function cic_event_details_box( $post ) {
 }
 
 /**
+ * PURE. P12: the Details box filled from the fields of a refused save, as typed ($in, strings; a checkbox left unticked
+ * is absent), over the stored $facts. Returns the facts the box reads and its date and time values.
+ *
+ * @return array{facts: array, values: array}
+ */
+function cic_event_form_typed( array $facts, array $in ): array {
+	$s   = fn( string $k ) => isset( $in[ $k ] ) && is_scalar( $in[ $k ] ) ? (string) $in[ $k ] : '';
+	$on  = fn( string $k ) => '' !== $s( $k ) && '0' !== $s( $k );
+	$out = [
+		'allday' => $on( 'allday' ),
+		'signup' => $on( 'signup' ),
+		'cap'    => max( 0, (int) $s( 'cap' ) ),
+	];
+	foreach ( [ 'loc', 'desc', 'type', 'aud', 'link', 'link_label' ] as $k ) {
+		$out[ $k ] = $s( $k );
+	}
+	return [
+		'facts'  => $out + $facts,
+		'values' => [
+			'date'     => $s( 'date' ),
+			'end_date' => $s( 'end_date' ),
+			'from'     => $s( 'from' ),
+			'to'       => $s( 'to' ),
+		],
+	];
+}
+
+/**
  * Save an Event's facts: the Details box's save, and the end-to-end tests' helper. $in holds the box's fields as strings
  * (date, end_date, from, to, allday, loc, desc, type, aud, signup, cap, link, link_label), cleaned by cic_event_clean().
  * R1: on a first publish (or a scheduled Event) whose facts are refused, the Event is put back to Draft, written straight
  * to the row so save_post is not entered again. An Event that was already Published stays Published with the facts it
  * had, so its page and its place in the lists are kept (cic_event_refusal()); its address still follows its title, which
- * the block editor saved in its first request, and the facts kept. A Draft may have no date yet. Returns true, or a
- * WP_Error saying what happened. What a
- * refused save said is kept on the Event (_cic_ev_refused) until a save goes through, so the Details box and the block
- * editor can show it: the editor saves the box in the background and never reloads to show an admin notice.
+ * the block editor saved in its first request, and the facts kept. A Draft may have no date yet. Sign-up cannot be turned
+ * off while people are signed up (spec 32). Returns true, or a WP_Error saying what happened. What a refused save said is
+ * kept on the Event (_cic_ev_refused), and what was typed (_cic_ev_refused_in, P12), until a save goes through, so the
+ * Details box and the block editor can show it: the editor saves the box in the background and never reloads to show an
+ * admin notice.
+ * P2: the facts before the save are read first; after a save that goes through, cic_event_after_save() moves the sign-ups
+ * and queues the change emails. When the sign-ups could not be moved, the time and place stay as they were and staff are
+ * told to save again (CIC_EVENT_MOVE_BUSY); the other facts stand.
  *
  * @return true|WP_Error
  */
@@ -64,6 +107,10 @@ function cic_event_apply( int $post_id, array $in ) {
 		return new WP_Error( 'cic_event', 'No such Event.' );
 	}
 	$in         = array_map( fn( $v ) => is_scalar( $v ) ? (string) $v : '', $in );
+	$first      = metadata_exists( 'post', $post_id, '_cic_ev_first' );
+	$old        = cic_event_facts( $post_id );
+	$old_title  = (string) $post->post_title;
+	$old_state  = $first ? 'draft' : cic_event_state( (string) $post->post_status, $old['end'], time(), $old['cancelled'] > 0 ); // a first publish was a Draft until now
 	$publishing = in_array( $post->post_status, [ 'publish', 'future' ], true );
 	$dateless   = '' === trim( $in['date'] ?? '' );
 	$clean      = cic_event_clean(
@@ -76,8 +123,10 @@ function cic_event_apply( int $post_id, array $in ) {
 		) : $in,
 		cic_ev_tz()
 	);
-	$out        = true;
-	$first      = metadata_exists( 'post', $post_id, '_cic_ev_first' );
+	if ( ! is_wp_error( $clean ) && $old['signup'] && empty( $clean['signup'] ) && cic_signup_live( '' !== $old['key'] ? $old['key'] : cic_event_key( $post_id ) ) > 0 ) {
+		$clean = new WP_Error( 'cic_event', 'People are signed up, so sign-up cannot be turned off. Cancel the Event instead, or leave sign-up on.' );
+	}
+	$out = true;
 	if ( is_wp_error( $clean ) ) {
 		$no  = cic_event_refusal( (string) $post->post_status, $first, $clean->get_error_message() );
 		$out = new WP_Error( 'cic_event', $no['message'] );
@@ -98,14 +147,19 @@ function cic_event_apply( int $post_id, array $in ) {
 		cic_event_save_facts( $post_id, $clean );
 		cic_event_upkeep_slug( $post_id );
 		delete_post_meta( $post_id, '_cic_ev_first' ); // a save went through: from now on a refusal keeps it Published
+		if ( cic_event_after_save( $post_id, $old, $old_title, $old_state ) < 0 ) {
+			$out = new WP_Error( 'cic_event', CIC_EVENT_MOVE_BUSY );
+		}
 	}
 	if ( '' === (string) get_post_meta( $post_id, 'cic_ev_key', true ) ) {
 		update_post_meta( $post_id, 'cic_ev_key', cic_event_key( $post_id ) );
 	}
 	if ( is_wp_error( $out ) ) {
 		update_post_meta( $post_id, '_cic_ev_refused', $out->get_error_message() );
+		update_post_meta( $post_id, '_cic_ev_refused_in', wp_slash( $in ) );
 	} else {
 		delete_post_meta( $post_id, '_cic_ev_refused' );
+		delete_post_meta( $post_id, '_cic_ev_refused_in' );
 	}
 	cic_ev_site_bust();
 	return $out;

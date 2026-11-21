@@ -151,11 +151,11 @@ test.describe('Making Events', () => {
     const row = (await listed(request)).find((e) => e.id === ev.key);
     expect(row && row.t).toBe(renamed);
     expect(row.time).toMatch(/4\s*[–-]\s*5\s*pm/);
-    // told again after a reload, with the facts it kept in the form
+    // told again after a reload, with what was typed in the form (P12): the page above kept the facts it had
     await page.reload();
     await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/editor') && wp.data.select('core/editor').getCurrentPostId());
     await expect(page.locator('#cic_event_details')).toContainText('The end time is before the start time.');
-    await expect(page.locator('#cic-ev-to')).toHaveValue('17:00');
+    await expect(page.locator('#cic-ev-to')).toHaveValue('15:00');
     // corrected and saved again, it goes through and the message goes
     if (!(await page.locator('#cic-ev-to').isVisible())) {
       await page.getByRole('button', { name: /Meta Boxes/ }).first().focus();

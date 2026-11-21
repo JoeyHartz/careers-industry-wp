@@ -30,6 +30,7 @@ require_once CIC_DIR . 'inc/events/rules.php';
 require_once CIC_DIR . 'inc/events.php';
 require_once CIC_DIR . 'inc/events/store.php';
 require_once CIC_DIR . 'inc/events/routes.php';
+require_once CIC_DIR . 'inc/events/lifecycle.php';
 require_once CIC_DIR . 'inc/events/admin.php';
 require_once CIC_DIR . 'inc/advising.php';
 require_once CIC_DIR . 'inc/contact.php';

@@ -495,8 +495,41 @@ cic_email_def(
 		],
 	]
 );
-/** An email about a sign-up, as [ id, to, vars ]. $kind = confirmed | waitlist | promoted | reminder. */
-function cic_signup_mail_args( $uid, $row, $kind, $pos = 0 ) {
+cic_email_def(
+	'event_changed',
+	[
+		'group'   => 'Events',
+		'label'   => 'Time or place changed (to the person)',
+		'to'      => 'Everyone signed up or on the waitlist',
+		'subject' => 'Changed: {event_title}',
+		'body'    => "# The time or place has changed.\n\nHi {first}, an event you signed up for has a new time or place. Here are the new details.\n\n{event}\n\nBefore: {old_when}\n{old_loc}\n\nCan’t make it now? Cancel from your account so someone else can have your spot.\n\n[Your sign-ups]({signups_url})",
+		'vars'    => [
+			'first'       => 'Their first name',
+			'event'       => 'The event’s name, new time and new place',
+			'event_title' => 'The event’s name',
+			'event_when'  => 'When it is now',
+			'event_loc'   => 'Where it is now, if set',
+			'old_when'    => 'When it was before',
+			'old_loc'     => 'Where it was before, if set',
+			'signups_url' => 'Their sign-ups in their account',
+		],
+		'sample'  => [
+			'first'       => 'Ada',
+			'event'       => 'Portfolio Night · Fri, Dec 4 · 6–8 pm · Art + Design 140',
+			'event_title' => 'Portfolio Night',
+			'event_when'  => 'Fri, Dec 4 · 6–8 pm',
+			'event_loc'   => 'Art + Design 140',
+			'old_when'    => 'Thu, Dec 3 · 6–8 pm',
+			'old_loc'     => 'Art + Design 120',
+			'signups_url' => home_url( '/account/#events' ),
+		],
+	]
+);
+/**
+ * An email about a sign-up, as [ id, to, vars ]. $kind = confirmed | waitlist | promoted | reminder | changed. $extra is
+ * merged into the vars (changed: old_when, old_loc).
+ */
+function cic_signup_mail_args( $uid, $row, $kind, $pos = 0, array $extra = [] ) {
 	$u = get_userdata( $uid );
 	if ( ! $u ) {
 		return null;
@@ -507,15 +540,18 @@ function cic_signup_mail_args( $uid, $row, $kind, $pos = 0 ) {
 	return [
 		'event_' . $kind,
 		$u->user_email,
-		[
-			'first'       => $u->first_name ?: ( explode( ' ', (string) $u->display_name )[0] ?: 'there' ),
-			'position'    => (int) $pos,
-			'event'       => cic_email_block( $card ),
-			'event_title' => $row['event_title'],
-			'event_when'  => $row['event_when'],
-			'event_loc'   => (string) $row['event_loc'],
-			'signups_url' => cic_account_url() . '#events',
-		],
+		array_merge(
+			[
+				'first'       => $u->first_name ?: ( explode( ' ', (string) $u->display_name )[0] ?: 'there' ),
+				'position'    => (int) $pos,
+				'event'       => cic_email_block( $card ),
+				'event_title' => $row['event_title'],
+				'event_when'  => $row['event_when'],
+				'event_loc'   => (string) $row['event_loc'],
+				'signups_url' => cic_account_url() . '#events',
+			],
+			$extra
+		),
 	];
 }
 
@@ -526,7 +562,15 @@ function cic_signup_mail( $uid, $row, $kind, $pos = 0 ) {
 	}
 }
 
-/** Daily: queue reminders for confirmed sign-ups whose event is tomorrow (Central time). */
+/**
+ * PURE. P10: whether a sign-up's Event takes reminders. The test event always does; an Event only while Published and not
+ * Cancelled. $event_status is '' when the key is no Event's (one in the Trash included).
+ */
+function cic_signup_reminder_wanted( bool $is_test, string $event_status, bool $cancelled ): bool {
+	return $is_test || ( 'publish' === $event_status && ! $cancelled );
+}
+
+/** Daily: queue reminders for confirmed sign-ups whose event is tomorrow (Central time) and still on (P10). */
 function cic_signup_queue_reminders() {
 	if ( empty( cic_acct_opts()['reminders'] ) ) {
 		return;
@@ -538,7 +582,16 @@ function cic_signup_queue_reminders() {
 	$end   = clone $start;
 	$end->modify( '+1 day' );
 	$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE status = 'confirmed' AND reminded = 0 AND event_ts >= %d AND event_ts < %d", $start->getTimestamp(), $end->getTimestamp() ) );
+	$open = []; // event key => whether its Event takes reminders (P10)
 	foreach ( (array) $rows as $r ) {
+		$k = (string) $r->event_key;
+		if ( ! isset( $open[ $k ] ) ) {
+			$ev         = cic_test_event_key() === $k ? null : cic_event_by_key( $k );
+			$open[ $k ] = cic_signup_reminder_wanted( cic_test_event_key() === $k, $ev ? (string) $ev->post_status : '', $ev && cic_event_facts( (int) $ev->ID )['cancelled'] > 0 );
+		}
+		if ( ! $open[ $k ] ) {
+			continue; // left unmarked: an Event published again before its day still reminds
+		}
 		$m = cic_signup_mail_args( $r->user_id, (array) $r, 'reminder' );
 		if ( $m && is_email( $m[1] ) ) {
 			cic_email_queue( ...$m );

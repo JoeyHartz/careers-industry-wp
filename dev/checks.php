@@ -38,9 +38,13 @@ check( 'ics escape output', $e === 'a\\nATTENDEE:x\\;y\\,z\\\\w\\nq' );
 /* Every inline script built from JSON escapes "<" so a "</script>" in the data can't end the tag. */
 /** Each wp_add_inline_script( … ) call in a file, whole (it may span lines), with the line it starts on. */
 function inline_script_calls( $file ) {
+	return fn_calls( $file, 'wp_add_inline_script' );
+}
+/** Each call of $name in a file: [ line, its arguments in their parentheses ]. */
+function fn_calls( $file, $name ) {
 	$t = token_get_all( file_get_contents( $file ) ); $out = [];
 	for ( $i = 0, $n = count( $t ); $i < $n; $i++ ) {
-		if ( ! is_array( $t[ $i ] ) || $t[ $i ][0] !== T_STRING || $t[ $i ][1] !== 'wp_add_inline_script' ) continue;
+		if ( ! is_array( $t[ $i ] ) || $t[ $i ][0] !== T_STRING || $t[ $i ][1] !== $name ) continue;
 		$line = $t[ $i ][2]; $src = ''; $depth = 0;
 		for ( $j = $i + 1; $j < $n; $j++ ) {
 			$x = is_array( $t[ $j ] ) ? $t[ $j ][1] : $t[ $j ]; $src .= $x;
@@ -1378,6 +1382,82 @@ foreach ( [ 'DELETE', 'SET event_ts', 'SET event_title', 'SET reminded', 'COMMIT
 $db->fail = '';
 $moved = cic_signup_move( $kd, $t1, $t2, $copy, true );
 check( 'move: the same move goes through once the database is well', $moved === 4 && count( $at( $kd, $t1 ) ) === 0 && count( $at( $kd, $t2 ) ) === 3 && ! $db->bad );
+
+/* Events phase 2, task 2: a change of time or place moves the sign-ups and emails them; a refused save keeps what was typed. */
+$lc = "$core/events/lifecycle.php";
+foreach ( [ 'cic_event_change_notice', 'cic_event_move_plan', 'cic_event_signup_copy' ] as $fn ) lift( $lc, $fn );
+lift( "$core/events.php", 'cic_ev_tz' );
+lift( "$core/events/rules.php", 'cic_event_row' );
+lift( "$core/accounts/signups.php", 'cic_signup_when' );
+check( 'change notice: nobody signed up says nothing', cic_event_change_notice( 0 ) === '' );
+check( 'change notice: one person', cic_event_change_notice( 1 ) === '1 person is signed up and will be emailed about a change of time or place.' );
+check( 'change notice: four people', cic_event_change_notice( 4 ) === '4 people are signed up and will be emailed about a change of time or place.' );
+$p0 = [ 'start' => $t( '2027-03-16 16:00' ), 'end' => $t( '2027-03-16 17:00' ), 'allday' => false, 'loc' => 'Room 1' ];
+$plan = fn( $new, $retitled = false, $pub = true ) => cic_event_move_plan( $p0, $new + $p0, $retitled, $pub, $tz );
+check( 'move plan: a Published Event saved unchanged still refreshes the copies, on the same start, no re-arm', $plan( [] ) === [ 'move' => true, 'rearm' => false ] );
+check( 'move plan: a later time the same day moves without re-arming the reminder (P3)', $plan( [ 'start' => $p0['start'] + 3600, 'end' => $p0['end'] + 3600 ] ) === [ 'move' => true, 'rearm' => false ] );
+check( 'move plan: another day re-arms the reminder (P3)', $plan( [ 'start' => $p0['start'] + DAY_IN_SECONDS, 'end' => $p0['end'] + DAY_IN_SECONDS ] ) === [ 'move' => true, 'rearm' => true ] );
+check( 'move plan: a Chicago date change near midnight re-arms (the date is Chicago\'s, not UTC\'s)', cic_event_move_plan( [ 'start' => $t( '2027-03-16 23:00' ) ] + $p0, [ 'start' => $t( '2027-03-17 00:30' ) ] + $p0, false, true, $tz )['rearm'] === true && cic_event_move_plan( [ 'start' => $t( '2027-03-16 18:00' ) ] + $p0, [ 'start' => $t( '2027-03-16 20:00' ) ] + $p0, false, true, $tz )['rearm'] === false );
+check( 'move plan: a Draft whose copies say nothing new is left alone', $plan( [], false, false ) === [ 'move' => false, 'rearm' => false ] );
+check( 'move plan: a Draft or Past Event still moves its rows when its start moves, and refreshes them when its title or place changes', $plan( [ 'start' => $p0['start'] + DAY_IN_SECONDS ], false, false )['move'] && $plan( [], true, false )['move'] && $plan( [ 'loc' => 'Room 2' ], false, false )['move'] );
+check( 'move plan: without a start before and after there is nothing to move', cic_event_move_plan( [ 'start' => 0 ] + $p0, $p0, true, true, $tz )['move'] === false && cic_event_move_plan( $p0, [ 'start' => 0, 'end' => 0 ] + $p0, true, false, $tz )['move'] === false );
+$cp = cic_event_signup_copy( 'Portfolio Night', [ 'start' => $t( '2027-03-16 18:00' ), 'end' => $t( '2027-03-16 20:00' ), 'allday' => false, 'loc' => 'Art + Design 140' ], $t( '2027-03-10 12:00' ), $tz );
+check( 'sign-up copy: the title, the when a sign-up stores, and the place', $cp === [ 'title' => 'Portfolio Night', 'when' => 'Tuesday, March 16 · 6–8 pm', 'loc' => 'Art + Design 140' ] );
+
+// the email: defined next to the other four, every placeholder described and sampled
+foreach ( [ 'cic_email_def', 'cic_email_defs', 'cic_email_block' ] as $fn ) lift( "$core/emails.php", $fn );
+foreach ( fn_calls( "$core/accounts/signups.php", 'cic_email_def' ) as [ , $call ] ) eval( 'cic_email_def' . $call . ';' );
+$ed = cic_email_defs()['event_changed'] ?? [];
+$ev_vars = [ 'first', 'event', 'event_title', 'event_when', 'event_loc', 'old_when', 'old_loc', 'signups_url' ];
+check( 'email event_changed: in Events, subject Changed: {event_title}', ( $ed['group'] ?? '' ) === 'Events' && ( $ed['subject'] ?? '' ) === 'Changed: {event_title}' );
+check( 'email event_changed: every placeholder has a description and a sample', array_keys( $ed['vars'] ?? [] ) === $ev_vars && array_keys( $ed['sample'] ?? [] ) === $ev_vars && ! in_array( '', array_map( 'strval', $ed['vars'] ), true ) && ! in_array( '', array_map( 'strval', $ed['sample'] ), true ) );
+$body = (string) ( $ed['body'] ?? '' );
+check( 'email event_changed: the new details, then Before: {old_when} and the old place, then the sign-ups link', ( $a = strpos( $body, "\n\n{event}\n\n" ) ) !== false && ( $b = strpos( $body, 'Before: {old_when}' ) ) > $a && ( $c = strpos( $body, '{old_loc}' ) ) > $b && strpos( $body, '({signups_url})' ) > $c );
+check( 'email: the four sign-up emails are still there', count( array_intersect( [ 'event_confirmed', 'event_waitlist', 'event_promoted', 'event_reminder' ], array_keys( cic_email_defs() ) ) ) === 4 );
+if ( ! function_exists( 'get_userdata' ) ) { function get_userdata( $id ) { return $GLOBALS['__users'][ $id ] ?? false; } }
+lift( "$core/accounts/signin.php", 'cic_account_url' );
+lift( "$core/accounts/signups.php", 'cic_signup_mail_args' );
+$GLOBALS['__users'][7] = (object) [ 'user_email' => 'ada@example.com', 'first_name' => 'Ada', 'display_name' => 'Ada L' ];
+$mrow = [ 'event_title' => 'Portfolio Night', 'event_when' => 'Tuesday, March 16 · 6–8 pm', 'event_loc' => 'Art + Design 140' ];
+$m = cic_signup_mail_args( 7, $mrow, 'changed', 0, [ 'old_when' => 'Monday, March 15 · 6–8 pm', 'old_loc' => 'Room 1' ] );
+check( 'mail args: event_changed to the person, with the old time and place passed through', $m[0] === 'event_changed' && $m[1] === 'ada@example.com' && $m[2]['old_when'] === 'Monday, March 15 · 6–8 pm' && $m[2]['old_loc'] === 'Room 1' && $m[2]['event_when'] === 'Tuesday, March 16 · 6–8 pm' && $m[2]['first'] === 'Ada' );
+check( 'mail args: without extras the vars are as before', array_keys( cic_signup_mail_args( 7, $mrow, 'reminder' )[2] ) === [ 'first', 'position', 'event', 'event_title', 'event_when', 'event_loc', 'signups_url' ] );
+check( 'mail args: no such account, no email', cic_signup_mail_args( 99, $mrow, 'changed', 0, [ 'old_when' => 'x' ] ) === null );
+
+// P10: the reminder checks the Event
+lift( "$core/accounts/signups.php", 'cic_signup_reminder_wanted' );
+check( 'reminder: a Published Event that is not Cancelled', cic_signup_reminder_wanted( false, 'publish', false ) === true );
+check( 'reminder: not for a Cancelled Event', cic_signup_reminder_wanted( false, 'publish', true ) === false );
+foreach ( [ 'draft', 'pending', 'private', 'future', '' ] as $st ) check( "reminder: not for an Event that is \"$st\"", cic_signup_reminder_wanted( false, $st, false ) === false );
+check( 'reminder: the test event is untouched', cic_signup_reminder_wanted( true, '', false ) === true );
+$su2 = (string) file_get_contents( "$core/accounts/signups.php" );
+preg_match( '/^function cic_signup_queue_reminders\(.*?^}/ms', $su2, $qr );
+check( 'reminder: the daily run asks cic_signup_reminder_wanted for each Event, before queueing', ( $qa = strpos( $qr[0] ?? '', 'cic_signup_reminder_wanted(' ) ) !== false && $qa < strpos( $qr[0], 'cic_email_queue(' ) );
+
+// P12: a refused save keeps what was typed
+lift( "$core/events/admin.php", 'cic_event_form_typed' );
+$ff = [ 'allday' => false, 'loc' => 'Room 1', 'desc' => 'Old', 'type' => 'workshops', 'aud' => 'SP', 'signup' => true, 'cap' => 10, 'link' => '', 'link_label' => 'More information' ] + $p0;
+$typed = [ 'date' => '2027-03-20', 'end_date' => '', 'from' => '09:00', 'to' => '', 'loc' => 'Room 9 <b>', 'desc' => 'New', 'type' => 'speakers', 'aud' => 'S', 'cap' => '5', 'link' => 'nope', 'link_label' => 'More' ];
+$ft = cic_event_form_typed( $ff, $typed );
+check( 'typed form: the dates and times as typed', $ft['values'] === [ 'date' => '2027-03-20', 'end_date' => '', 'from' => '09:00', 'to' => '' ] );
+check( 'typed form: the other fields as typed; an unticked box is off', $ft['facts']['loc'] === 'Room 9 <b>' && $ft['facts']['desc'] === 'New' && $ft['facts']['type'] === 'speakers' && $ft['facts']['aud'] === 'S' && $ft['facts']['cap'] === 5 && $ft['facts']['link'] === 'nope' && $ft['facts']['link_label'] === 'More' && $ft['facts']['signup'] === false && $ft['facts']['allday'] === false );
+check( 'typed form: ticked boxes are on', cic_event_form_typed( $ff, [ 'signup' => '1', 'allday' => '1' ] + $typed )['facts']['signup'] === true && cic_event_form_typed( $ff, [ 'signup' => '1', 'allday' => '1' ] + $typed )['facts']['allday'] === true );
+$adm2 = (string) file_get_contents( "$core/events/admin.php" );
+preg_match( '/^function cic_event_apply\(.*?^}/ms', $adm2, $ap );
+$ap = $ap[0] ?? '';
+check( 'apply: sign-up cannot be turned off while people are signed up', strpos( $ap, "'People are signed up, so sign-up cannot be turned off. Cancel the Event instead, or leave sign-up on.'" ) !== false && strpos( $ap, 'cic_signup_live(' ) !== false && strpos( $ap, 'cic_signup_live(' ) < strpos( $ap, 'cic_event_save_facts(' ) );
+check( 'apply: every refusal keeps the typed fields; a save that goes through drops them (P12)', strpos( $ap, "update_post_meta( \$post_id, '_cic_ev_refused_in', wp_slash( \$in ) );" ) !== false && strpos( $ap, "delete_post_meta( \$post_id, '_cic_ev_refused_in' );" ) !== false );
+check( 'apply: the old facts are read before the save, and the sign-ups follow after it (P2)', preg_match( '/\$old\s+= cic_event_facts\( \$post_id \);/', $ap, $om, PREG_OFFSET_CAPTURE ) === 1 && $om[0][1] < strpos( $ap, 'cic_event_save_facts(' ) && strpos( $ap, 'cic_event_save_facts(' ) < strpos( $ap, 'cic_event_after_save(' ) );
+preg_match( '/^function cic_event_details_box\(.*?^}/ms', $adm2, $bx );
+$bx = $bx[0] ?? '';
+check( 'details box: the typed fields of a refused save fill the form', strpos( $bx, "get_post_meta( (int) \$post->ID, '_cic_ev_refused_in', true )" ) !== false && strpos( $bx, 'cic_event_form_typed(' ) !== false );
+check( 'details box: the change notice above the Date row, for a Published Event still to come', strpos( $bx, 'cic_event_change_notice( cic_event_people( (int) $post->ID ) )' ) !== false && strpos( $bx, "'published' === \$state" ) !== false && strpos( $bx, 'cic_event_change_notice(' ) < strpos( $bx, 'for="cic-ev-date"' ) );
+check( 'the plugin loads lifecycle.php after routes.php and before admin.php', ( $main = (string) file_get_contents( "$ROOT/careers-industry-core/careers-industry-core.php" ) ) && strpos( $main, "inc/events/routes.php" ) < strpos( $main, "inc/events/lifecycle.php" ) && strpos( $main, "inc/events/lifecycle.php" ) < strpos( $main, "inc/events/admin.php" ) );
+$lcs = is_file( $lc ) ? (string) file_get_contents( $lc ) : '';
+preg_match( '/^function cic_event_after_save\(.*?^}/ms', $lcs, $as );
+$as = $as[0] ?? '';
+check( 'after save: moves, then promotes, then queues the change emails (P2, P4)', ( $o1 = strpos( $as, 'cic_signup_move(' ) ) !== false && ( $o2 = strpos( $as, 'cic_signup_promote(' ) ) > $o1 && ( $o3 = strpos( $as, 'cic_email_queue(' ) ) > $o2 && strpos( $as, 'cic_event_change_mails(' ) !== false );
+check( 'after save: a move that did not happen is tried once more, then the time and place go back and nobody is emailed', substr_count( $as, 'cic_signup_move(' ) === 2 && strpos( $as, 'return -1;' ) !== false && strpos( $as, 'return -1;' ) < $o3 );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
