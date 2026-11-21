@@ -105,10 +105,10 @@ function cic_rev_is_expo_uid( string $uid ): bool {
 	return 1 === preg_match( '/^expo-\d+$/', strtolower( trim( $uid ) ) );
 }
 
-/** A Review Event's address: its date and title, with -2, -3… when that's taken. */
+/** A Review Event's address under the Portfolio Reviews page (spec 12): its title, then its date, with -2, -3… when that's taken. */
 function cic_rev_slug( $title, $start, DateTimeZone $tz, array $taken ) {
-	$base = substr( wp_date( 'Y-m-d', $start, $tz ) . '-' . sanitize_title( $title ), 0, 130 );
-	$base = rtrim( $base, '-' );
+	$name = trim( substr( sanitize_title( $title ), 0, 119 ), '-' ); // the date always fits after it
+	$base = ( '' !== $name ? $name . '-' : '' ) . wp_date( 'Y-m-d', $start, $tz );
 	$slug = $base;
 	for ( $n = 2; in_array( $slug, $taken, true ); $n++ ) {
 		$slug = $base . '-' . $n;
@@ -228,14 +228,23 @@ add_filter(
 	}
 );
 
-/** The Review Event a page request is for: the row, or null (none asked for, unknown, cancelled, or its Event not live: B7). */
+/**
+ * The Review Event whose page is $slug under the Portfolio Reviews page, or null. Only a Review Event that is not an
+ * Event's has a page there (B9: the Expo's); an Event's is on the Event's own page, so its slug there is not found.
+ */
+function cic_rev_page_row( string $slug ): ?array {
+	$row = '' !== $slug ? cic_rev_event( $slug ) : null;
+	return $row && $row['slug'] === $slug && cic_event_rev_event_id( (string) $row['uid'] ) === 0 ? $row : null;
+}
+
+/** The Review Event a page request is for: the row, or null (none asked for, unknown, an Event's, cancelled, or its Event not live: B7). */
 function cic_rev_requested() {
 	$slug = (string) get_query_var( 'ci_rev' );
 	if ( $slug === '' ) {
 		return null;
 	}
-	$row = cic_rev_event( $slug );
-	return $row && $row['slug'] === $slug && $row['status'] !== 'cancelled' && cic_event_rev_live( $row ) ? $row : null;
+	$row = cic_rev_page_row( $slug );
+	return $row && $row['status'] !== 'cancelled' && cic_event_rev_live( $row ) ? $row : null;
 }
 
 add_action(
@@ -251,11 +260,12 @@ add_action(
 	1
 );
 
-/* A Session Survey link is personal (the page asks one person about one session): never cache it. */
+/* A Session Survey link is personal (the page asks one person about one session): never cache it, on the Expo's Review
+	Event page or on an Event's page that holds its booking area. */
 add_action(
 	'template_redirect',
 	function () {
-		if ( isset( $_GET['survey'] ) && cic_rev_requested() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides caching
+		if ( isset( $_GET['survey'] ) && ( cic_rev_requested() || ( is_singular( 'ci_event' ) && cic_rev_front() ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides caching
 			nocache_headers();
 		}
 	},
@@ -318,11 +328,17 @@ function cic_rev_time( array $row ) {
 	return ! empty( $row['allday'] ) ? 'All day' : cic_event_times( (int) $row['start_ts'], (int) $row['end_ts'], cic_ev_tz() );
 }
 
-/** The Reviews page's date rows: one per upcoming Review Event, each with its own page (the calendar list groups a series). */
+/**
+ * The Reviews page's own date rows: one per upcoming Review Event that is not an Event's (the Expo's), each with its own
+ * page. An Event's Review Event is listed as its Event (cic_events_for_site_build(), B10), so it appears once.
+ */
 function cic_rev_for_site() {
 	$tz  = cic_ev_tz();
 	$out = [];
 	foreach ( cic_rev_upcoming_rows() as $r ) {
+		if ( cic_event_rev_event_id( (string) $r['uid'] ) > 0 ) {
+			continue;
+		}
 		$out[] = [
 			'slug'   => $r['slug'],
 			'rev'    => cic_rev_url( $r ),
@@ -339,9 +355,23 @@ function cic_rev_for_site() {
 	return $out;
 }
 
-/** The sub-page's Review Event for the theme (the public fields, plus its date and time as the site shows them). */
+/**
+ * The Review Event this page shows, for the theme (the public fields, plus its date and time as the site shows them): the
+ * Expo's on its page under Portfolio Reviews, or on an Event's page the Event's own while it is live (its view's rev).
+ * Nothing about any other Review Event.
+ */
 function cic_rev_front() {
+	static $on_event = [];
+
 	$row = cic_rev_requested();
+	if ( ! $row && is_singular( 'ci_event' ) && function_exists( 'cic_event_view' ) ) {
+		$post = (int) get_queried_object_id();
+		if ( ! array_key_exists( $post, $on_event ) ) { // asked for by the page data, the section scripts and the no-cache check
+			$id                = cic_event_view( $post )['rev'];
+			$on_event[ $post ] = '' !== $id ? cic_rev_event( $id ) : null;
+		}
+		$row = $on_event[ $post ];
+	}
 	if ( ! $row ) {
 		return null;
 	}

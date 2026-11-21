@@ -734,7 +734,8 @@ add_action(
 							),
 							'sessions'  => array_map( fn( $x ) => array_map( 'intval', array_intersect_key( $x, array_flip( [ 'id', 'slot_ts', 'seq' ] ) ) ) + [ 'status' => (string) $x['status'] ], $sess ),
 							'live'      => $row ? cic_event_rev_live( $row ) : null,
-							'dates'     => $row && in_array( (string) $row['slug'], array_column( cic_rev_for_site(), 'slug' ), true ),
+							// on the Reviews page's dates: as its Event's entry, linking to the Event's page (B10)
+							'dates'     => $row && in_array( cic_event_url( $id ), array_column( cic_events_for_site(), 'rev' ), true ),
 						]
 					);
 				},
@@ -742,7 +743,8 @@ add_action(
 		);
 		// An Event's Review Event with someone on it, written straight into the tables: POST { id (the Event), login (the
 		// student) } adds an approved Reviewer (a new example.com address) offering the first three Slots, and a booked
-		// Review Session for the student at the second. Returns { rid, sid, slots }.
+		// Review Session for the student at the second. Returns { rid, sid, slots, link (the Reviewer's own link), survey (the
+		// student's survey link for that session) }.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/event-rev-seed',
@@ -794,11 +796,14 @@ add_action(
 						]
 					);
 					// phpcs:enable
+					$sid = (int) $wpdb->insert_id;
 					return new WP_REST_Response(
 						[
-							'rid'   => $rid,
-							'sid'   => (int) $wpdb->insert_id,
-							'slots' => $slots,
+							'rid'    => $rid,
+							'sid'    => $sid,
+							'slots'  => $slots,
+							'link'   => cic_rev_manage_link( cic_rev_reviewer( $rid ), $row ), // the Reviewer's own link, as their emails carry it
+							'survey' => cic_rev_survey_link( $sid, 'student' ), // the student's survey link for that session
 						]
 					);
 				},

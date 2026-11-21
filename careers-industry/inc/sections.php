@@ -110,6 +110,11 @@ function ci_section_files() {
 			$out[] = $file;
 		}
 	}
+	// an Event's page with booking (inc/event-page.php) draws its booking area, or a personal link's "not available", with
+	// the Review Event section
+	if ( ! in_array( 'review-event', $out, true ) && is_singular( 'ci_event' ) && function_exists( 'cic_event_view' ) && cic_event_view( (int) get_queried_object_id() )['booking'] ) {
+		$out[] = 'review-event';
+	}
 	return $out;
 }
 

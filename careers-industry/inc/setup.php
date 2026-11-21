@@ -235,10 +235,11 @@ function ci_front_data() {
 		$walk( array_merge( ...array_map( fn( $t ) => $t['kids'] ?: [ $t ], $tree ) ) );
 		$data['palPages'] = $pal;
 	}
-	// a Review Event's own page (under Portfolio Reviews): its address and details
+	// a Review Event's own page (under Portfolio Reviews): its address and details; an Event's page with its Review Event's
+	// booking area: that one Review Event's details only (rev stays '': the page is the Event's, not a Reviews sub-page)
 	$data['rev'] = '';
 	if ( function_exists( 'cic_rev_front' ) && ( $rev = cic_rev_front() ) ) {
-		$data['rev']      = $rev['slug'];
+		$data['rev']      = is_singular( 'ci_event' ) ? '' : $rev['slug'];
 		$data['revEvent'] = $rev;
 	}
 	// the Illinois Design Expo's public details (no people but its Exhibitors): any page may show the date feature

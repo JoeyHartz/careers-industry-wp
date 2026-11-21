@@ -177,8 +177,8 @@ check( 'occurrences: a moved instance replaces the generated one', count( cic_re
 check( 'occurrences: allday is carried', $occ[0]['allday'] === false && cic_rev_occurrences( [ array_merge( $evs[1], [ 'allday' => true ] ) ], fn( $e ) => true, $t0 - 3600, $t0 + 86400, $tz )[0]['allday'] === true );
 check( 'occurrences: single event has no series', cic_rev_occurrences( [ $evs[1] ], fn( $e ) => true, $t0 - 3600, $t0 + 86400, $tz )[0]['series'] === '' );
 lift( "$core/events.php", 'cic_ev_tz' );
-check( 'slug: date + title', cic_rev_slug( 'Portfolio Review Night!', $t0, $tz, [] ) === wp_date( 'Y-m-d', $t0, $tz ) . '-portfolio-review-night' );
-check( 'slug: taken gets -2', substr( cic_rev_slug( 'Portfolio Review Night', $t0, $tz, [ wp_date( 'Y-m-d', $t0, $tz ) . '-portfolio-review-night' ] ), -2 ) === '-2' );
+check( 'slug: title + date (spec 12)', cic_rev_slug( 'Portfolio Review Night!', $t0, $tz, [] ) === 'portfolio-review-night-' . wp_date( 'Y-m-d', $t0, $tz ) );
+check( 'slug: taken gets -2', cic_rev_slug( 'Portfolio Review Night', $t0, $tz, [ 'portfolio-review-night-' . wp_date( 'Y-m-d', $t0, $tz ) ] ) === 'portfolio-review-night-' . wp_date( 'Y-m-d', $t0, $tz ) . '-2' );
 $rev_schema = (string) file_get_contents( "$core/reviews/schema.php" );
 check( 'reviews: all five tables are defined', preg_match_all( "/'(events|reviewers|sessions|waitlist|answers)'\s*=>\s*\\\$wpdb->prefix \. 'cic_rev_/", $rev_schema ) === 5 );
 
@@ -1770,6 +1770,54 @@ $rst5 = (string) file_get_contents( "$core/reviews/rest.php" );
 check( 'B7: the public page data refuses a row whose Event is not live', preg_match( "#'/reviews/\(\?P<slug>.*?cic_rev_is_cancelled\( \\\$row \) \|\| ! cic_event_rev_live\( \\\$row \)#s", $rst5 ) === 1 );
 check( 'B7: booking, and a Reviewer\'s or student\'s changes, refuse a Review Event whose Event is not live', substr_count( $rst5, 'cic_rev_rest_live(' ) >= 4 && preg_match( "#'/reviews/\(\?P<id>\[a-f0-9\]\{32\}\)/book'.*?cic_rev_rest_live\( \(string\) \\\$q\['id'\] \).*?cic_rev_book\(#s", $rst5 ) === 1 );
 check( 'B7: Reviewer sign-up refuses a row that is not listed', strpos( (string) file_get_contents( "$core/reviews/reviewers.php" ), "cic_rev_is_cancelled( \$row ) || ! cic_rev_is_listed( \$row )" ) !== false );
+
+
+/* Phase 3, task 4: the Event's page and the lists (B9, B10). */
+$pn = ( new DateTimeImmutable( '2027-02-09 18:00', $tz ) )->getTimestamp();
+check( 'slug (B9): Portfolio Night on 2027-02-09 is portfolio-night-2027-02-09', cic_rev_slug( 'Portfolio Night', $pn, $tz, [] ) === 'portfolio-night-2027-02-09' );
+check( 'slug (B9): with that taken, -2', cic_rev_slug( 'Portfolio Night', $pn, $tz, [ 'portfolio-night-2027-02-09' ] ) === 'portfolio-night-2027-02-09-2' );
+check( 'slug (B9): a long title is cut before the date, which always stays', preg_match( '/^[a-z0-9-]+-2027-02-09$/', $ls = cic_rev_slug( str_repeat( 'Long title ', 30 ), $pn, $tz, [] ) ) === 1 && strlen( $ls ) <= 141 && strpos( $ls, '--' ) === false );
+$rid = '0123456789abcdef0123456789abcdef';
+$vb  = [ 'state' => 'published', 'signup' => null, 'rev' => $rid, 'booking' => true ] + $v;
+$hb  = ci_event_html( $vb, '' );
+check( 'event page (task 4): a live Review Event gets the booking mount with its ID, and no sign-up mount', strpos( $hb, '<div class="ev-booking" data-ev-booking data-rev="' . $rid . '"></div>' ) !== false && strpos( $hb, 'data-ev-signup' ) === false );
+check( 'event page (task 4): the booking mount wins over a sign-up the view should not have', strpos( ci_event_html( [ 'signup' => [ 'key' => $rid, 'ts' => 5 ] ] + $vb, '' ), 'data-ev-signup' ) === false );
+check( 'event page (task 4): with rev empty, phase 2\'s page is unchanged', ci_event_html( [ 'rev' => '' ] + $vs, '' ) === ci_event_html( $vs, '' ) && ci_event_html( [ 'rev' => '' ] + $v, '<p>x</p>' ) === ci_event_html( $v, '<p>x</p>' ) );
+check( 'event page (task 4): a Past Event keeps its booking area (surveys, own sessions: B7)', strpos( ci_event_html( [ 'state' => 'past' ] + $vb, '' ), 'data-rev="' . $rid . '"' ) !== false );
+$hx = ci_event_html( [ 'state' => 'cancelled', 'rev' => '' ] + $vb, '' );
+check( 'event page (B6): a Cancelled Event with booking says Cancelled and has no booking area, only a hidden place for "not available"', strpos( $hx, '>Cancelled</p>' ) !== false && strpos( $hx, '<div class="ev-booking" data-ev-booking data-rev="" hidden></div>' ) !== false && strpos( $hx, 'data-rev="' . $rid ) === false );
+check( 'event page (task 4): the Review Event\'s ID is escaped', strpos( ci_event_html( [ 'rev' => '"><script>' ] + $vb, '' ), '<script>' ) === false );
+$st4 = (string) file_get_contents( "$core/events/store.php" );
+preg_match( '/^function cic_event_view\(.*?^}/ms', $st4, $ev4 );
+$ev4 = $ev4[0] ?? '';
+check( 'view (task 4): rev is the live row\'s ID, else empty; signup is null when rev is set', strpos( $ev4, "'rev'     => \$rev_id" ) !== false && strpos( $ev4, 'cic_event_rev_live( $row )' ) !== false && strpos( $ev4, "'cancelled' !== \$row['status']" ) !== false && preg_match( "/\\\$signup\s*=\s*''\s*===\s*\\\$rev_id\s*&&\s*cic_event_signup_open\(/", $ev4 ) === 1 && strpos( $ev4, "'booking' => (bool) \$facts['booking']" ) !== false );
+$rv4 = (string) file_get_contents( "$core/reviews/events.php" );
+preg_match( '/^function cic_rev_for_site\(.*?^}/ms', $rv4, $fs4 );
+check( 'lists (B10): the Reviews page\'s own dates are the Review Events that are not an Event\'s (the Expo\'s)', strpos( $fs4[0] ?? '', "cic_event_rev_event_id( (string) \$r['uid'] ) > 0" ) !== false );
+preg_match( '/^function cic_rev_requested\(.*?^}/ms', $rv4, $rq4 );
+check( 'address (B9): the Reviews page address serves no Event\'s row', strpos( $rq4[0] ?? '', 'cic_rev_page_row( $slug )' ) !== false && preg_match( '/^function cic_rev_page_row\(.*?^}/ms', $rv4, $pr4 ) === 1 && strpos( $pr4[0], "cic_event_rev_event_id( (string) \$row['uid'] ) === 0" ) !== false && strpos( $pr4[0], "\$row['slug'] === \$slug" ) !== false );
+check( 'address (B9): an Event under Portfolio Reviews is not mistaken for a Review Event by an Event row\'s slug', strpos( (string) file_get_contents( "$core/events/routes.php" ), 'fn( $slug ) => null !== cic_rev_page_row( $slug ),' ) !== false );
+preg_match( '/^function cic_rev_front\(.*?^}/ms', $rv4, $fr4 );
+check( 'page data (task 4): an Event page with booking gets its one Review Event, as the old page did', strpos( $fr4[0] ?? '', "is_singular( 'ci_event' )" ) !== false && strpos( $fr4[0], 'cic_event_view( $post )[\'rev\']' ) !== false && strpos( $fr4[0], 'cic_rev_public( $row ) + [' ) !== false );
+check( 'no-cache (task 4): a survey link to an Event page is never cached', preg_match( "/isset\( \\\$_GET\['survey'\] \) && \( cic_rev_requested\(\) \|\| \( is_singular\( 'ci_event' \) && cic_rev_front\(\) \) \)/", $rv4 ) === 1 );
+lift( "$core/events/store.php", 'cic_events_v3_slugs' );
+$r3 = [
+	[ 'id' => 'a', 'uid' => 'expo-4', 'slug' => wp_date( 'Y-m-d', $pn, $tz ) . '-portfolio-night', 'title' => 'Portfolio Night', 'start_ts' => $pn ],
+	[ 'id' => 'b', 'uid' => 'event-9', 'slug' => 'event-9', 'title' => 'Portfolio Night', 'start_ts' => $pn ],
+	[ 'id' => 'c', 'uid' => 'expo-5', 'slug' => 'old-c', 'title' => 'Portfolio Night', 'start_ts' => $pn ],
+];
+$s3 = cic_events_v3_slugs( $r3, $tz );
+check( 're-slug (B9): Expo rows take the new form, an Event\'s row is left alone, a clash gets -2', $s3 === [ 'a' => 'portfolio-night-2027-02-09', 'c' => 'portfolio-night-2027-02-09-2' ] );
+$r3b = array_map( fn( $r ) => isset( $s3[ $r['id'] ] ) ? [ 'slug' => $s3[ $r['id'] ] ] + $r : $r, $r3 );
+check( 're-slug (B9): a second run changes nothing', cic_events_v3_slugs( $r3b, $tz ) === [] );
+preg_match( '/^function cic_events_v3_reslug\(.*?^}/ms', $st4, $rs4 );
+check( 're-slug (B9): once, guarded by cic_events_v below 3, after the clear', strpos( $rs4[0] ?? '', "get_option( 'cic_events_v', 0 ) >= 3" ) !== false && strpos( $rs4[0], "update_option( 'cic_events_v', 3" ) !== false && strpos( $st4, "add_action( 'plugins_loaded', 'cic_events_v3_reslug', 7 );" ) !== false && strpos( (string) file_get_contents( "$ROOT/careers-industry-core/careers-industry-core.php" ), 'cic_events_v3_reslug();' ) !== false );
+$re4 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/review-event.js" );
+check( 'renderer (task 4): one renderer for the Expo\'s page and the Event\'s mount, its state kept per Review Event', strpos( $re4, "SECTION('reviews.event'" ) !== false && strpos( $re4, 'core: function (b)' ) !== false && preg_match( '/function scope\(id\) \{\s*if \(RS\.id !== id\)/', $re4 ) === 1 );
+check( 'site.js (task 4): the Event page\'s booking mount is drawn by the Review Event section', strpos( $sjs, "if ($('[data-ev-booking]')) fillEvBooking();" ) !== false && strpos( $sjs, "renderSection({ s: 'reviews.event', c: 1, rev: m.getAttribute('data-rev') || '' })" ) !== false );
+check( 'theme (task 4): an Event page with booking loads the Review Event script (its booking area, or a personal link\'s "not available")', strpos( (string) file_get_contents( "$theme/sections.php" ), "is_singular( 'ci_event' ) && function_exists( 'cic_event_view' ) && cic_event_view( (int) get_queried_object_id() )['booking']" ) !== false );
+preg_match( '/^function cic_events_for_site_build\(.*?^}/ms', $ev5 = (string) file_get_contents( "$core/events.php" ), $sb4 );
+check( 'lists (B10): an Event with a live Review Event links to its own page with the format', strpos( $sb4[0] ?? '', "'rev'    => cic_event_url( \$post )" ) !== false && strpos( $sb4[0], "'format' => cic_rev_format( \$row )" ) !== false );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

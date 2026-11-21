@@ -14,8 +14,8 @@ test.beforeAll(async ({ request }) => {
 });
 
 const LIST = '/events/portfolio-reviews/';
-// links in the page itself (the menu also links to the Reviews page); a date's address starts with the year
-const subLinks = (page) => page.locator('#view a[href*="/events/portfolio-reviews/20"]');
+// links in the page itself (the menu also links to the Reviews page); a date's address ends with its date (spec 12)
+const subLinks = (page) => page.locator('#view a[href*="/events/portfolio-reviews/"][href*="-20"]');
 /** The Unix time of hh:mm in Chicago, `days` calendar days from today in Chicago (not 24-hour steps, not UTC). */
 function chicagoAt(days, hh, mm) {
   const wall = (ts) => Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' })
@@ -59,7 +59,7 @@ test.describe('Review Event pages', () => {
   });
 
   test('an unknown Review Event is a 404', async ({ page }) => {
-    const res = await page.goto('/events/portfolio-reviews/2000-01-01-nothing/');
+    const res = await page.goto('/events/portfolio-reviews/nothing-2000-01-01/');
     expect(res.status()).toBe(404);
   });
 
@@ -100,7 +100,8 @@ test.describe('Event lists', () => {
     const d = new Date(Date.now() + 2 * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
     expect((await request.post('/wp-json/ci-e2e/v1/event', { data: { title: t, date: d, from: '15:00', to: '16:00', type: 'workshops' } })).ok()).toBeTruthy();
     const list = await (await request.get('/wp-json/ci/v1/events')).json();
-    expect(list.filter((e) => e.rev || /Portfolio Review Night|Virtual Portfolio Reviews/.test(e.t))).toEqual([]);
+    // (an Event with booking is listed, as its Event, linking to its own page: B10, spec 35)
+    expect(list.filter((e) => /Portfolio Review Night|Virtual Portfolio Reviews/.test(e.t))).toEqual([]);
     expect(list.find((e) => e.t === t), 'other events keep their sign-up').toMatchObject({ signup: true });
   });
 
@@ -113,7 +114,7 @@ test.describe('Event lists', () => {
         const row = nightRow(u.page).first();
         await expect(row).toBeVisible();
         await expect(row.locator('[data-action=ev-signup]')).toHaveCount(0);
-        await expect(row.locator('a', { hasText: label })).toHaveAttribute('href', /\/events\/portfolio-reviews\/20[\d-]+portfolio-review-night/);
+        await expect(row.locator('a', { hasText: label })).toHaveAttribute('href', /\/events\/portfolio-reviews\/portfolio-review-night-20[\d-]+\/$/);
         await expect(row).not.toContainText('Sign up');
       } finally {
         await u.ctx.close();

@@ -51,8 +51,8 @@ function cic_events_for_site_build() {
 		if ( $facts['start'] <= 0 || $facts['cancelled'] ) { // P8: a Cancelled Event keeps its page but is not listed
 			continue;
 		}
-		$img   = get_the_post_thumbnail_url( $post, 'large' );
-		$out[] = cic_event_row(
+		$img = get_the_post_thumbnail_url( $post, 'large' );
+		$ev  = cic_event_row(
 			[
 				'key'   => '' !== $facts['key'] ? $facts['key'] : cic_event_key( (int) $post->ID ),
 				'title' => (string) $post->post_title,
@@ -62,6 +62,14 @@ function cic_events_for_site_build() {
 			$now,
 			$tz
 		);
+		$row = $facts['booking'] ? cic_event_rev( (int) $post->ID ) : null;
+		if ( $row && 'cancelled' !== $row['status'] && cic_event_rev_live( $row ) ) { // B10: its Review Event is listed as the Event, booked on its page
+			$ev = [
+				'rev'    => cic_event_url( $post ),
+				'format' => cic_rev_format( $row ),
+			] + $ev;
+		}
+		$out[] = $ev;
 	}
 	return $out;
 }

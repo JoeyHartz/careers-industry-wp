@@ -80,7 +80,8 @@ add_action(
  * What an Event's own page shows, from the record: title, state, when, place, audience, description, photo (the Event's
  * own, else the theme's default for its type), the breadcrumb and the outside link. Plain text throughout: the theme escapes.
  * signup is [ key, ts ] when the Event takes sign-ups now (cic_event_signup_open()), else null; whether the visitor's
- * account may sign up is the page script's to decide.
+ * account may sign up is the page script's to decide. booking is whether the Event has booking on; rev is the ID of its
+ * Review Event while that is open to the public (B7) and not Cancelled (B6), else ''; signup is null whenever rev is set.
  */
 function cic_event_view( int $id ): array {
 	$post   = get_post( $id );
@@ -108,7 +109,9 @@ function cic_event_view( int $id ): array {
 		$img = (string) apply_filters( 'cic_event_default_img', '', $type );
 	}
 	$state  = cic_event_state( $post ? (string) $post->post_status : 'draft', $facts['end'], $now, (bool) $facts['cancelled'] );
-	$signup = cic_event_signup_open( $state, $facts['signup'], $facts['start'], $now ) ? [
+	$row    = $facts['booking'] ? cic_event_rev( $id ) : null;
+	$rev_id = $row && 'cancelled' !== $row['status'] && cic_event_rev_live( $row ) ? (string) $row['id'] : ''; // B6, B7: no booking area once Cancelled
+	$signup = '' === $rev_id && cic_event_signup_open( $state, $facts['signup'], $facts['start'], $now ) ? [
 		'key' => '' !== $facts['key'] ? $facts['key'] : cic_event_key( $id ),
 		'ts'  => $facts['start'],
 	] : null;
@@ -126,6 +129,8 @@ function cic_event_view( int $id ): array {
 		'crumbs'  => $crumbs,
 		'link'    => '' !== $facts['link'] ? [ $facts['link'], $facts['link_label'] ] : null,
 		'signup'  => $signup,
+		'booking' => (bool) $facts['booking'],
+		'rev'     => $rev_id,
 	];
 }
 
@@ -417,3 +422,49 @@ function cic_events_v2_clear(): void {
 	update_option( 'cic_events_v', 2, true );
 }
 add_action( 'plugins_loaded', 'cic_events_v2_clear', 6 );
+
+/**
+ * PURE. B9: the new addresses of the Review Events that have a page under Portfolio Reviews (every one that is not an
+ * Event's: the Expo's), in spec 12's form (cic_rev_slug()), as id => slug for those whose address changes. Rows are taken
+ * in order; an address already taken (by an Event's row, a row before, or a row left as it is) gets -2, -3…, so running it
+ * on its own result changes nothing.
+ *
+ * @param array[] $rows id, uid, slug, title, start_ts.
+ */
+function cic_events_v3_slugs( array $rows, DateTimeZone $tz ): array {
+	$taken = array_map( fn( $r ) => (string) $r['slug'], $rows );
+	$out   = [];
+	foreach ( $rows as $i => $r ) {
+		if ( cic_event_rev_event_id( (string) $r['uid'] ) > 0 ) {
+			continue;
+		}
+		$others = $taken;
+		unset( $others[ $i ] ); // its own address is not taken from it
+		$slug = cic_rev_slug( (string) $r['title'], (int) $r['start_ts'], $tz, array_values( $others ) );
+		if ( $slug !== (string) $r['slug'] ) {
+			$out[ (string) $r['id'] ] = $slug;
+			$taken[ $i ]              = $slug;
+		}
+	}
+	return $out;
+}
+
+/**
+ * B9, once (option cic_events_v below 3): the Expo's Review Events take the new address form. No redirect from the old
+ * form (spec 14); links in emails are built when sent (cic_rev_url()), so later ones carry the new address.
+ */
+function cic_events_v3_reslug(): void {
+	global $wpdb;
+	if ( (int) get_option( 'cic_events_v', 0 ) >= 3 || (int) get_option( 'cic_events_v', 0 ) < 2 ) { // after the clear (R7)
+		return;
+	}
+	$t = cic_rev_tables()['events'];
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+	$rows = (array) $wpdb->get_results( "SELECT id, uid, slug, title, start_ts FROM $t ORDER BY start_ts, id", ARRAY_A );
+	foreach ( cic_events_v3_slugs( $rows, cic_ev_tz() ) as $id => $slug ) {
+		$wpdb->update( $t, [ 'slug' => $slug ], [ 'id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
+	}
+	cic_ev_site_bust(); // the Reviews page lists the new addresses
+	update_option( 'cic_events_v', 3, true );
+}
+add_action( 'plugins_loaded', 'cic_events_v3_reslug', 7 );

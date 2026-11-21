@@ -405,6 +405,11 @@ i, em { font-style: italic; }
 .ev-text > * { margin: 0 0 1em; }
 .ev-desc { font-size: 18px; line-height: 1.6; max-width: 62ch; overflow-wrap: anywhere; }
 .ev-signup:empty { display: none; } /* filled by site.js; empty without scripts, or for an account that cannot sign up */
+/* a Portfolio Reviews Event's booking area (its Review Event's, drawn by review-event.js): each part a heading and its body */
+.ev-booking:empty, .ev-booking[hidden] { display: none; }
+.ev-booking { margin-top: 1.6em; }
+.ev-book-part + .ev-book-part { margin-top: 32px; }
+.ev-book-part > h2 { margin: 0 0 12px; font: 800 clamp(26px, 3vw, 36px)/1.05 var(--serif); letter-spacing: -.02em; }
 .ci-event { padding-bottom: clamp(40px, 6vw, 72px); }
 .wrap.ev-free { max-width: var(--container); padding-block: 8px 0; }
 .ev-free > * { max-width: 760px; }

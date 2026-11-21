@@ -222,7 +222,7 @@ add_filter(
 				$page = get_page_by_path( $p );
 				return $page && 'publish' === $page->post_status ? (int) $page->ID : 0;
 			},
-			fn( $slug ) => (bool) cic_rev_event( $slug ),
+			fn( $slug ) => null !== cic_rev_page_row( $slug ),
 			fn( $slug ) => cic_event_resolve( $slug, 'cic_event_id_by_slug', 'cic_event_id_by_old_slug' ),
 			fn( $id ) => (string) get_post_field( 'post_name', $id )
 		);

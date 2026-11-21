@@ -47,8 +47,13 @@ function ci_event_html( array $v, string $content ): string {
 				$h .= '<p class="ev-desc">' . nl2br( esc_html( trim( $para ) ), false ) . '</p>';
 			}
 		}
-		$su = $v['signup'] ?? null;
-		if ( is_array( $su ) && ! in_array( $v['state'] ?? '', [ 'cancelled', 'past' ], true ) ) { // P11: site.js draws the lists' button here; empty without scripts
+		$su  = $v['signup'] ?? null;
+		$rev = (string) ( $v['rev'] ?? '' );
+		if ( '' !== $rev ) { // its Review Event's booking area, drawn by site.js with the Review Event section (Past too: surveys, own sessions)
+			$h .= '<div class="ev-booking" data-ev-booking data-rev="' . esc_attr( $rev ) . '"></div>';
+		} elseif ( ! empty( $v['booking'] ) ) { // B6: no booking area; a personal link that arrives here is told it is not available
+			$h .= '<div class="ev-booking" data-ev-booking data-rev="" hidden></div>';
+		} elseif ( is_array( $su ) && ! in_array( $v['state'] ?? '', [ 'cancelled', 'past' ], true ) ) { // P11: site.js draws the lists' button here; empty without scripts
 			$h .= '<p class="ev-signup" data-ev-signup data-key="' . esc_attr( (string) ( $su['key'] ?? '' ) ) . '" data-ts="' . (int) ( $su['ts'] ?? 0 ) . '"></p>';
 		}
 		if ( ! empty( $v['link'] ) ) {

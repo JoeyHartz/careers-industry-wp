@@ -334,7 +334,8 @@ test.describe('Cancel, guards and delete', () => {
     await login(student, 'student');
     await login(page, 'admin');
     // open: a made-up Reviewer is refused as such, the waitlist is joined (no times offered yet), a Reviewer signs up
-    const open = { live: true, dates: true, data: 200, book: [404, 'No such reviewer at this event.'], join: 200, sign: 201, page: 200 };
+    // (page: an Event's Review Event has no page under Portfolio Reviews, open or not; its page is the Event's, B9)
+    const open = { live: true, dates: true, data: 200, book: [404, 'No such reviewer at this event.'], join: 200, sign: 201, page: 404 };
     const shut = { live: false, dates: false, data: 404, book: [404, 'No such review event.'], join: 400, sign: 404, page: 404 };
     // each made with booking open now (within its 7 days, more than a day before) and nobody on it, so it may leave Published
     const make = (t) => event(request, reviews(t + ' ' + uniq(), { booking: '1', date: day(3) }));
@@ -413,6 +414,174 @@ test.describe('Cancel, guards and delete', () => {
     await expect(page.locator('.notice').filter({ hasText: `Deleted “${t}” permanently, with 1 Reviewer and 1 Review Session.` })).toBeVisible();
     expect((await rev(request, e.id)).row).toBeNull();
     expect(await carried(request, key + '&sessions=' + seed.sid)).toMatchObject({ events: 0, reviewers: 0, sessions: 0, waitlist: 0, answers: 0 });
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+});
+
+/** A signed-in browser of its own: { ctx, page }. */
+async function signedIn(browser, baseURL, who) {
+  const ctx = await browser.newContext({ baseURL });
+  const page = await ctx.newPage();
+  await login(page, who);
+  return { ctx, page };
+}
+/** The open times a student sees for an Event's Review Event, from its page data. */
+const timesOf = async (page, id) => (await rest(page, 'GET', '/ci/v1/reviews/event-' + id)).body.reviewers.flatMap((r) => r.times.map((t) => t.label));
+const NOT_AVAILABLE = 'This portfolio review isn’t available.';
+
+test.describe('The Event\'s page and the lists', () => {
+  test.beforeEach(async ({ request }) => { await request.delete(E2E + 'limits'); });
+
+  test('the Event\'s page shows the booking area and no sign-up button', async ({ browser, baseURL, page, request }) => {
+    const t = 'Booking page ' + uniq();
+    const e = await event(request, reviews(t, { booking: '1', signup: '1', date: day(3) }));
+    await request.post(E2E + 'event-rev-seed', { data: { id: e.id, login: 'student' } });
+    // signed out: the Event's own heading and facts once, then the way to book or volunteer
+    const res = await page.goto(e.url);
+    expect(res.status()).toBe(200);
+    await expect(page.locator('.ev-booking .rev-on-event')).toBeVisible();
+    await expect(page.locator('.ev-booking h2').first()).toHaveText('Book or volunteer');
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(page.locator('.rev-format, .rev-open')).toHaveCount(0); // the Event's page shows its own facts
+    await expect(page.locator('[data-ev-signup], [data-action=ev-signup]')).toHaveCount(0);
+    // a student: the Reviewers with their times
+    const u = await signedIn(browser, baseURL, 'student2');
+    try {
+      await u.page.goto(e.url);
+      await expect(u.page.locator('.ev-booking h2').first()).toHaveText('Book your review');
+      await expect(u.page.locator('.rev-reviewer', { hasText: 'Rory Reviewer' })).toBeVisible();
+      await expect(u.page.locator('.rev-reviewer .rev-time')).toHaveCount(2); // three offered, one booked
+      await expect(u.page.locator('[data-action=ev-signup]')).toHaveCount(0);
+    } finally {
+      await u.ctx.close();
+    }
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('a student books and cancels a Slot from the Event\'s page', async ({ browser, baseURL, request }) => {
+    const t = 'Book here ' + uniq();
+    const e = await event(request, reviews(t, { booking: '1', date: day(3) }));
+    await request.post(E2E + 'event-rev-seed', { data: { id: e.id, login: 'student' } });
+    const u = await signedIn(browser, baseURL, 'student2');
+    try {
+      await u.page.goto(e.url);
+      const first = u.page.locator('.rev-reviewer').first().locator('.rev-time').first();
+      const label = (await first.innerText()).trim();
+      await first.click();
+      await u.page.fill('#rev-book [name=note]', 'Branding case study');
+      await u.page.fill('#rev-book [name=url]', 'https://example.com/my-work');
+      await u.page.locator('#rev-book .rev-book').click();
+      await expect(u.page.locator('.rev-mine', { hasText: 'Your review' })).toContainText(label);
+      expect(await timesOf(u.page, e.id)).not.toContain(label);
+      // cancelled where the page sends them (their account), the time is open again on the Event's page
+      await u.page.locator('.rev-mine a', { hasText: 'Change or cancel it in your account' }).click();
+      const mine = u.page.locator('#ac-body .ac-item', { hasText: t }); // the student may hold reviews from other specs
+      await expect(mine).toHaveCount(1);
+      u.page.once('dialog', (d) => d.accept());
+      await mine.locator('.rev-cancel').click();
+      await expect(mine.locator('.rev-cancel')).toHaveCount(0);
+      await u.page.goto(e.url);
+      await expect(u.page.locator('.rev-mine', { hasText: 'Your review' })).toHaveCount(0);
+      await expect(u.page.locator('.rev-reviewer .rev-time', { hasText: label })).toBeVisible();
+    } finally {
+      await u.ctx.close();
+    }
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('a Reviewer\'s personal link opens their own view on the Event\'s page; a survey link there is never cached', async ({ browser, baseURL, request }) => {
+    const e = await event(request, reviews('Reviewer link ' + uniq(), { booking: '1', date: day(3) }));
+    const seed = await (await request.post(E2E + 'event-rev-seed', { data: { id: e.id, login: 'student' } })).json();
+    expect(new URL(seed.link).pathname).toBe(new URL(e.url).pathname);
+    const ctx = await browser.newContext({ baseURL });
+    const page = await ctx.newPage();
+    try {
+      await page.goto(seed.link);
+      await expect(page.locator('.rev-mine')).toContainText('You\'re reviewing at this event.');
+      await expect(page.locator('.rev-slots input:checked')).toHaveCount(3);
+      expect(new URL(seed.survey).pathname).toBe(new URL(e.url).pathname);
+      const res = await page.goto(seed.survey);
+      expect(res.headers()['cache-control']).toContain('no-store');
+      await expect(page.locator('#rev-survey')).toBeVisible();
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  test('the Portfolio Reviews page and Fairs & Events each list the Review Event once, linking to the Event\'s page', async ({ page, request }) => {
+    const t = 'Listed once ' + uniq();
+    const e = await event(request, reviews(t, { booking: '1', date: day(5) }));
+    await page.goto('/events/portfolio-reviews/');
+    const dates = page.locator('#view .ev-list article.ev', { hasText: t });
+    await expect(dates).toHaveCount(1);
+    await expect(dates.locator('a')).toHaveAttribute('href', e.url);
+    await page.goto('/events/');
+    const all = page.locator('#ev-list article.ev', { hasText: t });
+    await expect(all).toHaveCount(1);
+    await expect(all.locator('a')).toHaveAttribute('href', e.url);
+    await expect(all.locator('[data-action=ev-signup]')).toHaveCount(0);
+  });
+
+  test('after Cancel the page says Cancelled with no booking area; a personal link there says it is not available', async ({ browser, baseURL, page, request }) => {
+    const e = await event(request, reviews('Cancelled page ' + uniq(), { booking: '1', date: day(3) }));
+    const seed = await (await request.post(E2E + 'event-rev-seed', { data: { id: e.id, login: 'student' } })).json();
+    expect(await cancelEvent(request, e.id)).toEqual({ mailed: 2 });
+    expect((await page.goto(e.url)).status()).toBe(200);
+    await expect(page.locator('.ev-cancelled')).toHaveText('Cancelled');
+    await expect(page.locator('#rev-box, .rev-on-event, .rev-gone')).toHaveCount(0);
+    await expect(page.locator('.ev-booking')).toBeHidden();
+    const u = await signedIn(browser, baseURL, 'student2');
+    try {
+      await u.page.goto(e.url);
+      await expect(u.page.locator('#rev-box, .rev-time')).toHaveCount(0);
+    } finally {
+      await u.ctx.close();
+    }
+    for (const link of [seed.link, seed.survey]) {
+      await page.goto(link);
+      await expect(page.locator('.ev-booking .rev-gone')).toContainText(NOT_AVAILABLE);
+      await expect(page.locator('#rev-box, #rev-survey')).toHaveCount(0);
+    }
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('two Review Events\' pages visited one after the other each show their own Reviewers and Slots', async ({ browser, baseURL, request }) => {
+    const ta = 'First of two ' + uniq(), tb = 'Second of two ' + uniq();
+    const a = await event(request, reviews(ta, { booking: '1', date: day(4), from: '10:00', to: '12:00' }));
+    const b = await event(request, reviews(tb, { booking: '1', date: day(4), from: '15:00', to: '17:00' }));
+    for (const x of [a, b]) await request.post(E2E + 'event-rev-seed', { data: { id: x.id, login: 'student' } });
+    const u = await signedIn(browser, baseURL, 'student2');
+    try {
+      const shown = async () => { await expect(u.page.locator('.rev-reviewer').first()).toBeVisible(); return u.page.locator('.rev-reviewer .rev-time').allInnerTexts(); };
+      await u.page.goto('/events/portfolio-reviews/');
+      await u.page.locator('#view .ev-list article.ev', { hasText: ta }).locator('a').click();
+      await expect(u.page.locator('h1')).toHaveText(ta);
+      const first = await shown();
+      expect(first.map((x) => x.trim())).toEqual(await timesOf(u.page, a.id));
+      await u.page.goBack();
+      await u.page.locator('#view .ev-list article.ev', { hasText: tb }).locator('a').click();
+      await expect(u.page.locator('h1')).toHaveText(tb);
+      const second = await shown();
+      expect(second.map((x) => x.trim())).toEqual(await timesOf(u.page, b.id));
+      expect(second.filter((x) => first.includes(x))).toEqual([]);
+      await expect(u.page.locator('.rev-reviewer')).toHaveCount(1);
+    } finally {
+      await u.ctx.close();
+    }
+  });
+
+  test('the Expo\'s Review Event answers at its new-form address; the old form is not found', async ({ page, request }) => {
+    expect((await request.post(E2E + 'expo-seed')).ok()).toBeTruthy();
+    const row = await (await request.post(E2E + 'expo-review?create=1')).json();
+    const date = new Date(Number(row.start_ts) * 1000).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+    expect(row.slug).toMatch(new RegExp('^[a-z0-9-]+-' + date + '$'));
+    const name = row.slug.slice(0, -(date.length + 1));
+    let res = await page.goto('/events/portfolio-reviews/' + row.slug + '/');
+    expect(res.status()).toBe(200);
+    await expect(page.locator('h1')).toContainText(row.title);
+    res = await page.goto('/events/portfolio-reviews/' + date + '-' + name + '/');
+    expect(res.status()).toBe(404);
+    expect((await (await request.get('/wp-json/ci/v1/expo')).json()).review.url).toContain('/events/portfolio-reviews/' + row.slug + '/');
     expect(await ourPhpErrors(request)).toEqual([]);
   });
 });

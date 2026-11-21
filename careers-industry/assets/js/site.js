@@ -249,6 +249,18 @@ window.CI_SITE = function (CI_IN) {
   function fillEvSignups() {
     $$('[data-ev-signup]').forEach(function (m) { m.innerHTML = evSignup({ ekey: m.dataset.key, ts: +m.dataset.ts, signup: true }, 'btn solid'); });
   }
+  /* An Event's own page with booking (inc/event-page.php) prints a mount for its Review Event's booking area: the Review
+     Event section draws its core there (assets/js/sections/review-event.js), once; the section keeps it up to date. An
+     empty one (no booking area, nothing to say) stays hidden. */
+  function fillEvBooking() {
+    $$('[data-ev-booking]').forEach(function (m) {
+      if (m.hasAttribute('data-drawn')) return;
+      m.setAttribute('data-drawn', '');
+      var html = renderSection({ s: 'reviews.event', c: 1, rev: m.getAttribute('data-rev') || '' });
+      m.innerHTML = html;
+      m.hidden = !html.trim();
+    });
+  }
   function evSignupClick(a) {
     var key = a.dataset.key, ts = +a.dataset.ts, k = key + ':' + ts, st = ME && ME.signups[k];
     var ev = EVENTS.filter(function (x) { return x.ekey === key && +x.ts === ts; })[0] || { t: (a.closest('[data-ev-signup]') && CI.page && CI.page.title) || 'this event' }; // an Event's own page has no list: its title is the page's
@@ -1103,6 +1115,7 @@ window.CI_SITE = function (CI_IN) {
     if ($('#fair-panel')) renderFairPanel();
     if ($('#ev-list')) renderEvents();
     if ($('[data-ev-signup]')) fillEvSignups();
+    if ($('[data-ev-booking]')) fillEvBooking();
     if ($('#cd-d')) { tickCountdown(); if (!cdTimer) cdTimer = setInterval(tickCountdown, 1000); }
     if ($('#pg')) G.renderPG();
     if ($('#sp-grid')) renderSP();

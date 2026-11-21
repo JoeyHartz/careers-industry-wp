@@ -396,7 +396,7 @@ test.describe('Addresses', () => {
     expect(res.status()).toBe(200);
     await expect(page.locator('h1')).toHaveText(title);
     await page.goto('/events/portfolio-reviews/');
-    const rev = await page.locator('#view a[href*="/events/portfolio-reviews/20"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')).find((h) => /portfolio-review-night/.test(h)));
+    const rev = await page.locator('#view a[href*="/events/portfolio-reviews/"][href*="-20"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')).find((h) => /portfolio-review-night/.test(h)));
     expect(rev).toBeTruthy();
     res = await page.goto(rev);
     expect(res.status()).toBe(200);
@@ -415,7 +415,7 @@ test.describe('The lists', () => {
     const plain = list.locator('article.ev', { hasText: title }).first();
     await expect(night).toBeVisible();
     await expect(plain).toBeVisible();
-    await expect(night.locator('a[href*="/events/portfolio-reviews/20"]')).toHaveCount(1);
+    await expect(night.locator('a[href*="/events/portfolio-reviews/"][href*="-20"]')).toHaveCount(1);
     await expect(plain.locator('a', { hasText: 'Details' })).toHaveAttribute('href', ev.url);
   });
 

@@ -78,6 +78,7 @@ function cic_activate() {
 	cic_jobs_fetch( true );
 	cic_adv_fetch( true );
 	cic_events_v2_clear(); // a site upgraded from the Webtools calendar drops what it left behind (R7)
+	cic_events_v3_reslug(); // the Expo's Review Events take the new address form (B9)
 	update_option( 'cic_activated_at', time(), false );
 }
 
