@@ -292,6 +292,50 @@ test.describe('Addresses', () => {
     expect((await listed(request)).map((e) => e.id)).not.toContain(pub.key);
   });
 
+  test('a signed-in account that is not staff gets nothing of a Draft', async ({ browser, baseURL, request }) => {
+    const title = 'Not for students ' + uniq();
+    const draft = await event(request, workshop(title, { status: 'draft' }));
+    const was = await event(request, workshop('Pulled for students ' + uniq())); // Published once, so it has had an address
+    await event(request, { id: was.id, status: 'draft' });
+    const u = await as(browser, baseURL, 'student');
+    try {
+      const r = u.page.request;
+      // the REST nonce makes its REST requests the student's own, not a visitor's
+      const nonce = (await (await r.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+      expect(nonce, 'signed in').toMatch(/^[0-9a-f]{10}$/);
+      const me = await (await r.get('/wp-json/wp/v2/users/me', { headers: { 'X-WP-Nonce': nonce } })).json();
+      expect(me.slug).toBe('student');
+      // refused, or (WordPress's way with a preview link it will not show) sent on to an address that is refused
+      const nothing = async (path, opts = {}) => {
+        const res = await r.get(path, opts);
+        expect([401, 403, 404], path + ' ' + res.status() + ' at ' + res.url()).toContain(res.status());
+        return res.text();
+      };
+      for (const ev of [draft, was]) {
+        const pages = ['/?post_type=ci_event&p=' + ev.id, '/?post_type=ci_event&p=' + ev.id + '&preview=true'];
+        if (ev.slug) pages.push('/?ci_event=' + ev.slug, '/?ci_event=' + ev.slug + '&preview=true', '/events/workshops/' + ev.slug + '/', '/events/workshops/' + ev.slug + '/?preview=true');
+        for (const p of pages) {
+          const body = await nothing(p);
+          expect(body, p).not.toContain(ev === draft ? title : 'Pulled for students');
+        }
+        const auth = { headers: { 'X-WP-Nonce': nonce } };
+        await nothing('/wp-json/wp/v2/ci_event/' + ev.id, auth);
+        await nothing('/wp-json/wp/v2/ci_event/' + ev.id + '?context=edit', auth);
+      }
+      // the collection: a Draft is never listed, asked for by state or not
+      const auth = { headers: { 'X-WP-Nonce': nonce } };
+      const all = await r.get('/wp-json/wp/v2/ci_event?per_page=100', auth);
+      if (all.ok()) expect((await all.json()).map((e) => e.id)).not.toContain(draft.id);
+      for (const q of ['?status=draft', '?status=draft&context=edit', '?context=edit']) {
+        const res = await r.get('/wp-json/wp/v2/ci_event' + q, auth);
+        expect([400, 401, 403], q + ' ' + res.status()).toContain(res.status());
+      }
+      expect((await (await r.get('/wp-json/ci/v1/events')).json()).map((e) => e.id)).not.toContain(draft.key);
+    } finally {
+      await u.ctx.close();
+    }
+  });
+
   test('two Events with the same title on the same day', async ({ request }) => {
     const title = 'Twin session ' + uniq();
     const a = await event(request, workshop(title));
