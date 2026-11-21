@@ -211,12 +211,13 @@ test.describe('Leaving Published, and deleting for good', () => {
     await page.evaluate(() => { wp.data.dispatch('core/notices').removeNotice('cic-event-refused'); wp.data.dispatch('core/editor').editPost({ status: 'draft' }); return wp.data.dispatch('core/editor').savePost(); });
     await saved(page);
     await expect(notice.first()).toBeVisible();
-    await page.evaluate(() => wp.data.dispatch('core/notices').removeNotice('editor-save'));
+    // the editor's own notice of the refused save ("editor-save"; "SAVE_POST_NOTICE_ID" on older WordPress, 6.6 among them)
+    await page.evaluate(() => { const n = wp.data.dispatch('core/notices'); n.removeNotice('editor-save'); n.removeNotice('SAVE_POST_NOTICE_ID'); });
     await expect(notice).toHaveCount(0);
     await page.evaluate((d) => { wp.data.dispatch('core/editor').editPost({ status: 'publish', date: d }); return wp.data.dispatch('core/editor').savePost(); }, future);
     await saved(page);
     await expect(notice.first()).toBeVisible();
-    await page.evaluate(() => { wp.data.dispatch('core/notices').removeNotice('editor-save'); wp.data.dispatch('core/editor').editPost({ status: 'publish', date: null }); });
+    await page.evaluate(() => { const n = wp.data.dispatch('core/notices'); n.removeNotice('editor-save'); n.removeNotice('SAVE_POST_NOTICE_ID'); wp.data.dispatch('core/editor').editPost({ status: 'publish', date: null }); });
     await page.evaluate(() => { const d = wp.data.dispatch('core/edit-post'); d && d.openGeneralSidebar && d.openGeneralSidebar('edit-post/document'); });
     const trashBtn = page.getByRole('button', { name: 'Move to trash' }).first();
     const actions = page.locator('.editor-sidebar').getByRole('button', { name: /^Actions$/ }).first();
@@ -304,7 +305,8 @@ test.describe('Leaving Published, and deleting for good', () => {
     await plainRow.hover();
     expect(await plainRow.locator('a.submitdelete', { hasText: 'Delete Permanently' }).getAttribute('href')).toContain('action=delete'); // WordPress's own
     await page.locator('#delete_all').first().click();
-    await expect(page.locator('.notice').filter({ hasText: /^(1 Event with sign-up or review records was kept\. Delete it from its row to confirm\.|\d+ Events with sign-up or review records were kept\. Delete each one from its row to confirm\.)$/ })).toBeVisible();
+    // the sentence itself: WordPress adds a Dismiss button's text to the notice once its script has run
+    await expect(page.locator('.notice > p').filter({ hasText: /^(1 Event with sign-up or review records was kept\. Delete it from its row to confirm\.|\d+ Events with sign-up or review records were kept\. Delete each one from its row to confirm\.)$/ })).toBeVisible();
     await expect(page.locator('#the-list tr', { hasText: 'Keep me ' + tag })).toBeVisible();
     await expect(page.locator('#the-list tr', { hasText: 'Nobody came ' + tag })).toHaveCount(0);
     expect((await rest(page, 'GET', '/wp/v2/ci_event/' + plain.id + '?context=edit')).status).toBe(404);
