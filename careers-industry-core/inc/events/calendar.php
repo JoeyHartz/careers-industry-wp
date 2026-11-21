@@ -10,27 +10,44 @@ defined( 'ABSPATH' ) || exit;
 /** PURE. Text as a calendar shows it: valid UTF-8, without tags (and the insides of script and style), entities decoded. */
 function cic_event_cal_plain( $s ): string {
 	$s = (string) $s;
-	$s = function_exists( 'mb_scrub' ) ? mb_scrub( $s, 'UTF-8' ) : $s; // a broken byte must not reach the folding
+	$s = cic_event_cal_utf8( $s ); // a broken byte must not reach the folding
 	$s = (string) preg_replace( '@<(script|style)[^>]*?>.*?</\1>@si', '', $s );
 	return html_entity_decode( strip_tags( $s ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 }
 
 /**
+ * PURE. A value as the calendar writes it: valid UTF-8 (each invalid byte becomes "?", as in cic_event_cal_plain()), so
+ * no run of stray bytes can reach cic_ics_fold(), which steps back over them and would never end.
+ */
+function cic_event_cal_utf8( $s ): string {
+	return mb_scrub( (string) $s, 'UTF-8' );
+}
+
+/**
+ * PURE (S8, as amended). An entry's last change: the latest of the post's modified time, when it was cancelled, and
+ * _cic_ev_touched (set by Cancel and Restore), so a Restore is always newer than the cancel it undoes.
+ */
+function cic_event_cal_stamp( int $modified, int $cancelled, int $touched ): int {
+	return max( $modified, $cancelled, $touched );
+}
+
+/**
  * PURE (S8). One entry's lines, BEGIN:VEVENT to END:VEVENT, escaped and not yet folded. $e: uid, title, start, end,
  * allday, loc, desc, url, modified (Unix), cancelled (bool), tz (DateTimeZone: the days of an all-day Event). A timed
- * Event is in UTC; an all-day one is dates, ending the day after its last (an all-day end is the midnight after it).
+ * Event is in UTC, with no DTEND when its end is not after its start (RFC 5545: DTEND must be later); an all-day one is
+ * dates, ending the day after its last (an all-day end is the midnight after it). Every value is valid UTF-8.
  */
 function cic_event_cal_entry( array $e ): array {
 	$tz    = ( $e['tz'] ?? null ) instanceof DateTimeZone ? $e['tz'] : new DateTimeZone( 'America/Chicago' );
 	$start = (int) ( $e['start'] ?? 0 );
 	$end   = max( (int) ( $e['end'] ?? 0 ), $start );
 	$mod   = (int) ( $e['modified'] ?? 0 ) > 0 ? (int) $e['modified'] : $start;
-	$url   = (string) preg_replace( '/[\x00-\x20\x7F]/', '', (string) ( $e['url'] ?? '' ) ); // a URI: no spaces, no line breaks
+	$url   = (string) preg_replace( '/[\x00-\x20\x7F]/', '', cic_event_cal_utf8( $e['url'] ?? '' ) ); // a URI: no spaces, no line breaks
 	$utc   = fn( $ts ) => gmdate( 'Ymd\THis\Z', $ts );
 	$day   = fn( $ts ) => ( new DateTimeImmutable( '@' . $ts ) )->setTimezone( $tz )->setTime( 12, 0 ); // noon: a clock change can't move the day
 	$lines = [
 		'BEGIN:VEVENT',
-		'UID:' . cic_ics_escape( (string) ( $e['uid'] ?? '' ) ),
+		'UID:' . cic_ics_escape( cic_event_cal_utf8( $e['uid'] ?? '' ) ),
 		'DTSTAMP:' . $utc( $mod ),
 		'LAST-MODIFIED:' . $utc( $mod ),
 	];
@@ -39,7 +56,9 @@ function cic_event_cal_entry( array $e ): array {
 		$lines[] = 'DTEND;VALUE=DATE:' . $day( max( $start, $end - 1 ) )->modify( '+1 day' )->format( 'Ymd' );
 	} else {
 		$lines[] = 'DTSTART:' . $utc( $start );
-		$lines[] = 'DTEND:' . $utc( $end );
+		if ( $end > $start ) {
+			$lines[] = 'DTEND:' . $utc( $end );
+		}
 	}
 	$lines[] = 'SUMMARY:' . cic_ics_escape( trim( cic_event_cal_plain( $e['title'] ?? '' ) ) );
 	$loc     = trim( cic_event_cal_plain( $e['loc'] ?? '' ) );
@@ -125,7 +144,7 @@ function cic_event_cal_name(): string {
 
 /** One Published Event's entry (cic_event_cal_entry()'s $e, without tz). */
 function cic_event_cal_input( WP_Post $post, array $facts ): array {
-	$mod = (int) strtotime( (string) $post->post_modified_gmt . ' UTC' );
+	$mod = cic_event_cal_stamp( (int) strtotime( (string) $post->post_modified_gmt . ' UTC' ), (int) $facts['cancelled'], (int) get_post_meta( (int) $post->ID, '_cic_ev_touched', true ) );
 	return [
 		'uid'       => ( '' !== $facts['key'] ? $facts['key'] : cic_event_key( (int) $post->ID ) ) . '@' . cic_event_cal_host(),
 		'title'     => (string) $post->post_title,
@@ -135,7 +154,7 @@ function cic_event_cal_input( WP_Post $post, array $facts ): array {
 		'loc'       => (string) $facts['loc'],
 		'desc'      => (string) $facts['desc'],
 		'url'       => cic_event_url( $post ),
-		'modified'  => max( $mod, (int) $facts['cancelled'] ), // a cancel is a change
+		'modified'  => $mod,
 		'cancelled' => (int) $facts['cancelled'] > 0,
 	];
 }
@@ -209,7 +228,7 @@ function cic_event_cal_expo(): array {
 	$host = cic_event_cal_host();
 	$out  = [
 		[
-			'uid'       => 'expo-' . (int) $expo['id'] . '@' . $host,
+			'uid'       => 'site-expo-' . (int) $expo['id'] . '@' . $host, // not expo-<id>: that is the Expo Attendee's own invite
 			'title'     => (string) $expo['title'],
 			'start'     => (int) $expo['start_ts'],
 			'end'       => (int) $expo['end_ts'],

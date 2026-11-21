@@ -632,6 +632,15 @@ test.describe('The Site calendar', () => {
     mine = byUid(cal, e.key + '@' + host);
     expect(mine).toHaveLength(1);
     expect(one(mine[0], 'STATUS')).toEqual(['CANCELLED']);
+    // Restore (nobody was told) makes it CONFIRMED again, stamped no earlier than the cancel (same second at most here;
+    // dev/checks.php shows a later Restore is a later stamp)
+    const stampCancelled = one(mine[0], 'LAST-MODIFIED')[0];
+    expect(await (await request.post(E2E + 'event-restore', { data: { id: e.id } })).json()).toEqual({ ok: true });
+    ({ cal } = await calendar(request));
+    mine = byUid(cal, e.key + '@' + host);
+    expect(one(mine[0], 'STATUS')).toEqual(['CONFIRMED']);
+    expect(one(mine[0], 'LAST-MODIFIED')[0] >= stampCancelled).toBeTruthy();
+    expect(one(mine[0], 'DTSTAMP')).toEqual(one(mine[0], 'LAST-MODIFIED'));
 
     const ad = await event(request, { title: 'All day ' + tag, date: day(12), allday: true, type: 'exhibitions' });
     const md = await event(request, { title: 'Three days ' + tag, date: day(12), end_date: day(14), allday: true, type: 'exhibitions' });
@@ -649,7 +658,7 @@ test.describe('The Site calendar', () => {
     expect((await request.post(E2E + 'expo-seed')).ok()).toBeTruthy();
     const expoUrl = (await (await request.get('/wp-json/ci/v1/events')).json()).find((x) => x.type === 'expo').url;
     let { cal } = await calendar(request);
-    const expo = cal.events.filter((e) => /^expo-\d+@/.test(one(e, 'UID')[0]));
+    const expo = cal.events.filter((e) => /^site-expo-\d+@/.test(one(e, 'UID')[0]));
     expect(expo).toHaveLength(1);
     expect(one(expo[0], 'UID')[0].endsWith('@' + host)).toBeTruthy();
     expect(one(expo[0], 'SUMMARY').map(text)).toEqual(['Illinois Design Expo (e2e)']);
@@ -666,7 +675,7 @@ test.describe('The Site calendar', () => {
     expect(one(r[0], 'DTSTART')).toEqual([unixUtc(Number(row.start_ts))]);
     expect(one(r[0], 'DTEND')).toEqual([unixUtc(Number(row.end_ts))]);
     expect(one(r[0], 'URL')[0]).toMatch(/^https?:\/\/[^/]+\/events\//);
-    expect(cal.events.filter((e) => /^expo-\d+@/.test(one(e, 'UID')[0]))).toHaveLength(1);
+    expect(cal.events.filter((e) => /^site-expo-\d+@/.test(one(e, 'UID')[0]))).toHaveLength(1);
     expect(await ourPhpErrors(request)).toEqual([]);
   });
 

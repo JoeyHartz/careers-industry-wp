@@ -295,6 +295,7 @@ function cic_event_cancel( int $id ) {
 			$mailed = count( $rows ) + $rev_people;
 			update_post_meta( $id, 'cic_ev_cancelled', time() );
 			update_post_meta( $id, 'cic_ev_cancel_mailed', $mailed );
+			update_post_meta( $id, '_cic_ev_touched', time() ); // the Site calendar's last change (cic_event_cal_stamp())
 			if ( str_ends_with( (string) get_post_meta( $id, '_cic_ev_refused', true ), CIC_EVENT_GUARD_TAIL ) ) {
 				delete_post_meta( $id, '_cic_ev_refused' ); // a refused move out of Published (P5) told staff to cancel: now they have
 			}
@@ -365,6 +366,7 @@ function cic_event_restore( int $id ) {
 		}
 		delete_post_meta( $id, 'cic_ev_cancelled' );
 		delete_post_meta( $id, 'cic_ev_cancel_mailed' );
+		update_post_meta( $id, '_cic_ev_touched', time() ); // later than the cancel, so a calendar app takes the Restore
 		cic_ev_site_bust();
 		cic_log( 'event_restored', 0, (string) $post->post_title );
 		return true;

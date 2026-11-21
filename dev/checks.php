@@ -2069,7 +2069,7 @@ check( 'event page: no Other dates when there are none', strpos( ci_event_html( 
 
 /* Phase 4, task 3: the Site calendar (S6–S9) and Add to calendar (S10). */
 lift( "$core/advising.php", 'cic_ics_fold' );
-foreach ( [ 'cic_event_cal_plain', 'cic_event_cal_entry', 'cic_event_cal_text', 'cic_event_cal_window', 'cic_event_cal_expo_shown', 'cic_event_cal_path_ok', 'cic_event_cal_filename' ] as $fn ) {
+foreach ( [ 'cic_event_cal_utf8', 'cic_event_cal_stamp', 'cic_event_cal_plain', 'cic_event_cal_entry', 'cic_event_cal_text', 'cic_event_cal_window', 'cic_event_cal_expo_shown', 'cic_event_cal_path_ok', 'cic_event_cal_filename' ] as $fn ) {
 	try { lift( "$core/events/calendar.php", $fn ); } catch ( Throwable $e ) { check( "calendar: $fn exists", false ); }
 }
 if ( function_exists( 'cic_event_cal_entry' ) && function_exists( 'cic_event_cal_text' ) ) {
@@ -2118,6 +2118,31 @@ if ( function_exists( 'cic_event_cal_entry' ) && function_exists( 'cic_event_cal
 	);
 	check( 'calendar text: the plugin\'s reader reads every entry back with its start, end and title', 3 === count( $p8 ) && [ 'k1@x.test', 'k2@x.test', 'k3@x.test' ] === array_column( $p8, 'uid' ) && rtrim( str_repeat( 'Long title ✨ ', 16 ) ) === $p8[0]['summary'] && $e8['start'] === $p8[0]['start']->getTimestamp() && $e8['end'] === $p8[0]['end']->getTimestamp() && true === $p8[1]['allday'] && $at8( '2027-03-14' ) === $p8[1]['start']->getTimestamp() && $at8( '2027-03-15' ) === $p8[1]['end']->getTimestamp() && $at8( '2027-03-06' ) === $p8[2]['end']->getTimestamp() && true === $p8[2]['cancelled'] && false === $p8[1]['cancelled'] );
 }
+/* Task 3's review, the four Minors: a Restore is newer than its cancel, no DTEND at or before DTSTART, no stray byte reaches the folding, the Expo's UID is its own. */
+if ( function_exists( 'cic_event_cal_entry' ) && function_exists( 'cic_event_cal_stamp' ) ) {
+	$m9 = $at8( '2027-01-02 09:30' );
+	$c9 = $at8( '2027-01-05 10:00' ); // cancelled
+	$r9 = $at8( '2027-01-06 11:00' ); // restored: cic_ev_cancelled gone, _cic_ev_touched set
+	$lm = fn( $lines ) => (string) current( preg_grep( '/^LAST-MODIFIED:/', $lines ) );
+	$cancelled9 = cic_event_cal_entry( [ 'modified' => cic_event_cal_stamp( $m9, $c9, $c9 ), 'cancelled' => true ] + $e8 );
+	$restored9  = cic_event_cal_entry( [ 'modified' => cic_event_cal_stamp( $m9, 0, $r9 ) ] + $e8 );
+	check( 'calendar stamp: the latest of modified, cancelled and touched', cic_event_cal_stamp( 5, 9, 7 ) === 9 && cic_event_cal_stamp( 5, 0, 7 ) === 7 && cic_event_cal_stamp( 8, 0, 0 ) === 8 );
+	check( 'calendar stamp: restored after cancelled is later than the cancelled entry', $lm( $restored9 ) > $lm( $cancelled9 ) && 'LAST-MODIFIED:' . gmdate( 'Ymd\THis\Z', $r9 ) === $lm( $restored9 ) && in_array( 'DTSTAMP:' . gmdate( 'Ymd\THis\Z', $r9 ), $restored9, true ) );
+	$z9 = cic_event_cal_entry( [ 'end' => $e8['start'] ] + $e8 );
+	$b9 = cic_event_cal_entry( [ 'end' => $e8['start'] - 3600 ] + $e8 );
+	check( 'calendar entry: a timed end not after the start has no DTEND (RFC 5545), its DTSTART kept', ! preg_grep( '/^DTEND/', $z9 ) && ! preg_grep( '/^DTEND/', $b9 ) && in_array( 'DTSTART:20270209T220000Z', $z9, true ) && preg_grep( '/^DTEND:/', $l8 ) );
+	check( 'calendar entry: an all-day end at its start still ends the next day', in_array( 'DTEND;VALUE=DATE:20270304', cic_event_cal_entry( [ 'allday' => true, 'start' => $at8( '2027-03-03' ), 'end' => $at8( '2027-03-03' ) ] + $e8 ), true ) );
+	$bad9 = str_repeat( "\x80", 200 );
+	$t9   = cic_event_cal_text( [ cic_event_cal_entry( [ 'uid' => $bad9, 'url' => $bad9, 'title' => $bad9, 'loc' => $bad9, 'desc' => $bad9 ] + $e8 ) ], $bad9 );
+	check( 'calendar text: 200 bytes of 0x80 in every value give valid UTF-8 lines of at most 75 bytes, and return', (bool) preg_match( '//u', $t9 ) && ! array_filter( explode( "\r\n", $t9 ), fn( $x ) => strlen( $x ) > 75 ) && 1 === substr_count( $t9, 'BEGIN:VEVENT' ) );
+	check( 'calendar utf8: valid text unchanged, a stray byte replaced', 'Café ✨' === cic_event_cal_utf8( 'Café ✨' ) && 'a?b' === cic_event_cal_utf8( "a\x80b" ) );
+}
+$cal9 = (string) @file_get_contents( "$core/events/calendar.php" );
+$lif9 = (string) @file_get_contents( "$core/events/lifecycle.php" );
+check( 'calendar: the Expo entry is site-expo-<id>, never the Attendee invite\'s expo-<id>', false !== strpos( $cal9, "'site-expo-' . (int) \$expo['id'] . '@'" ) && false === strpos( $cal9, "=> 'expo-' ." ) );
+check( 'calendar: UID and URL go through cic_event_cal_utf8()', false !== strpos( $cal9, "cic_ics_escape( cic_event_cal_utf8( \$e['uid']" ) && false !== strpos( $cal9, "cic_event_cal_utf8( \$e['url']" ) );
+check( 'calendar: an entry\'s stamp reads _cic_ev_touched; Cancel and Restore set it', false !== strpos( $cal9, "cic_event_cal_stamp(" ) && false !== strpos( $cal9, "'_cic_ev_touched'" ) && 2 === substr_count( $lif9, "update_post_meta( \$id, '_cic_ev_touched', time() )" ) );
+check( 'duplicate: _cic_ev_touched is not a fact and is never copied', false === strpos( (string) @file_get_contents( "$core/events/series.php" ), '_cic_ev_touched' ) );
 if ( function_exists( 'cic_event_cal_window' ) ) {
 	$n8 = 1800000000;
 	check( 'calendar window: ended 29 days ago, in; 31 days ago, out; upcoming, in', cic_event_cal_window( $n8 - 29 * 86400, 0, $n8 ) && ! cic_event_cal_window( $n8 - 31 * 86400, 0, $n8 ) && cic_event_cal_window( $n8 + 86400, 0, $n8 ) );
