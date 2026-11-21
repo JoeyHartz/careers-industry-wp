@@ -975,7 +975,9 @@ add_action(
 				},
 			]
 		);
-		// Cancel an Event as the confirmation screen does (cic_event_cancel): POST { id } -> { mailed }, or { error }.
+		// Cancel an Event as the confirmation screen does (cic_event_cancel): POST { id } -> { mailed }, or { error }. With
+		// { ago: <seconds> } the cancel, and the Event's last change, are then put that long in the past, as if it was
+		// cancelled then (so a later Restore is a later change by more than the same second).
 		register_rest_route(
 			'ci-e2e/v1',
 			'/event-cancel',
@@ -983,8 +985,19 @@ add_action(
 				'methods'             => 'POST',
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
 					$body = (array) $r->get_json_params() + (array) $r->get_body_params();
-					$res  = cic_event_cancel( (int) ( $body['id'] ?? 0 ) );
+					$id   = (int) ( $body['id'] ?? 0 );
+					$res  = cic_event_cancel( $id );
+					$ago  = (int) ( $body['ago'] ?? 0 );
+					if ( ! is_wp_error( $res ) && $ago > 0 ) {
+						$then = time() - $ago;
+						update_post_meta( $id, 'cic_ev_cancelled', $then );
+						update_post_meta( $id, '_cic_ev_touched', $then );
+						$wpdb->update( $wpdb->posts, [ 'post_modified_gmt' => gmdate( 'Y-m-d H:i:s', $then ), 'post_modified' => get_date_from_gmt( gmdate( 'Y-m-d H:i:s', $then ) ) ], [ 'ID' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						clean_post_cache( $id );
+						cic_ev_site_bust();
+					}
 					return new WP_REST_Response( is_wp_error( $res ) ? [ 'error' => $res->get_error_message() ] : [ 'mailed' => $res ] );
 				},
 			]

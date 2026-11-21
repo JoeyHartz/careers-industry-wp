@@ -1219,7 +1219,7 @@ check( 'the plugin asks the theme for default images; the theme answers', preg_m
 $adm = ''; foreach ( [ 'admin-menu.php', 'admin-help.php', 'events/admin.php', 'accounts/signups.php', 'accounts/admin.php', 'accounts/dashboard.php' ] as $f ) $adm .= file_get_contents( "$core/$f" );
 check( 'staff screens: the All events tab exists and the calendar screen is gone', strpos( $adm, 'cic_events_admin_page' ) !== false && strpos( $adm, 'cic_ev_settings_page' ) === false );
 $said = 'The site neither reads from nor sends to the university’s Webtools calendar'; // the Help says so, once (1.51.0)
-check( 'the Help says once that the site neither reads from nor sends to the Webtools calendar', 1 === substr_count( $adm, $said ) );
+check( 'the Help says once that the site neither reads from nor sends to the Webtools calendar', 1 === substr_count( (string) file_get_contents( "$core/admin-help.php" ), $said ) && 1 === substr_count( $adm, $said ) );
 check( 'staff wording no longer mentions Webtools or the calendar screen', stripos( str_replace( $said, '', $adm ), 'webtools' ) === false && strpos( $adm, 'Calendar and event pages' ) === false && strpos( $adm, 'tab=calendar' ) === false && stripos( $adm, 'Illinois calendar' ) === false );
 foreach ( [ 'accounts/admin.php', 'accounts/perms.php', 'admin-menu.php' ] as $f ) check( "$f no longer says events are on or for the calendar", ! preg_match( '/(on|for) the calendar/', (string) file_get_contents( "$core/$f" ) ) );
 lift( "$core/events/admin.php", 'cic_event_signup_cell' );

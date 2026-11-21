@@ -668,19 +668,23 @@ test.describe('The Site calendar', () => {
     expect(one(mine[0], 'DTEND')).toEqual([utc(day(11), '10:15')]);
     expect(one(mine[0], 'STATUS')).toEqual(['CONFIRMED']);
 
-    expect((await request.post(E2E + 'event-cancel', { data: { id: e.id } })).ok()).toBeTruthy();
+    // cancelled a day ago (the cancel and the Event's last change put back a day), so the Restore below is plainly later
+    expect((await request.post(E2E + 'event-cancel', { data: { id: e.id, ago: 86400 } })).ok()).toBeTruthy();
     ({ cal } = await calendar(request));
     mine = byUid(cal, e.key + '@' + host);
     expect(mine).toHaveLength(1);
     expect(one(mine[0], 'STATUS')).toEqual(['CANCELLED']);
-    // Restore (nobody was told) makes it CONFIRMED again, stamped no earlier than the cancel (same second at most here;
-    // dev/checks.php shows a later Restore is a later stamp)
+    // Restore (nobody was told) makes it CONFIRMED again, stamped strictly later than the cancel: a subscriber's app takes
+    // the change (with the Restore's stamp left out, the entry would fall back to the day-old last change)
     const stampCancelled = one(mine[0], 'LAST-MODIFIED')[0];
+    const stampMs = (v) => Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(9, 11), +v.slice(11, 13), +v.slice(13, 15));
+    expect(stampMs(stampCancelled)).toBeLessThan(Date.now() - 23 * 3600 * 1000); // the day-old cancel
     expect(await (await request.post(E2E + 'event-restore', { data: { id: e.id } })).json()).toEqual({ ok: true });
     ({ cal } = await calendar(request));
     mine = byUid(cal, e.key + '@' + host);
     expect(one(mine[0], 'STATUS')).toEqual(['CONFIRMED']);
-    expect(one(mine[0], 'LAST-MODIFIED')[0] >= stampCancelled).toBeTruthy();
+    expect(stampMs(one(mine[0], 'LAST-MODIFIED')[0])).toBeGreaterThan(Date.now() - 3600 * 1000); // now, not the day-old stamp
+    expect(one(mine[0], 'LAST-MODIFIED')[0] > stampCancelled).toBeTruthy();
     expect(one(mine[0], 'DTSTAMP')).toEqual(one(mine[0], 'LAST-MODIFIED'));
 
     const ad = await event(request, { title: 'All day ' + tag, date: day(12), allday: true, type: 'exhibitions' });
@@ -757,6 +761,10 @@ test.describe('The Site calendar', () => {
     expect(got.events).toHaveLength(1);
     expect(one(got.events[0], 'UID')).toEqual([e.key + '@' + host]);
     expect(one(got.events[0], 'DTSTART')).toEqual([utc(day(13), '13:00')]);
+    // the same UID as the Site calendar's own entry for that Event (found by its page), so the two never make two entries
+    const inCal = (await calendar(request)).cal.events.filter((x) => one(x, 'URL')[0] === e.url);
+    expect(inCal).toHaveLength(1);
+    expect(one(got.events[0], 'UID')).toEqual(one(inCal[0], 'UID'));
 
     // a Draft: not found, to anyone, the signed-in staff who can open its page included
     // (published first and then put back to Draft, so it has an address, ?ci_event=<slug>, that staff can open)
