@@ -5,7 +5,10 @@ const { test, expect } = require('@playwright/test');
 const { login, watchErrors, ourPhpErrors, runCron } = require('../helpers');
 
 /** A date n days from today, in Chicago (where Events are entered and shown), as YYYY-MM-DD. */
-const day = (n) => new Date(Date.now() + n * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+const day = (n) => {
+  const [y, m, d] = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }).split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); // by calendar day, so a clock change can't skip or repeat one
+};
 /** A word no other run of this file has used, so titles and addresses are new each time. */
 const uniq = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -66,13 +69,12 @@ test.describe('Making Events', () => {
     await page.selectOption('#cic-ev-type', 'workshops');
     await publish(page);
     // every View link the editor offers (the panel's and the saved notice's) is the Event's dated address under Workshops
+    // (the editor reads the Event again after the Details box's save and corrects the links: wait for that, retrying)
+    const want = '/events/workshops/' + title.toLowerCase().replace(/ /g, '-') + '-' + day(1) + '/';
     const views = page.locator('.editor-post-publish-panel a, .components-snackbar a').filter({ hasText: /View/ });
     await expect(views.first()).toBeVisible();
-    const hrefs = await views.evaluateAll((as) => as.map((a) => a.href));
-    expect(hrefs.length).toBeGreaterThan(0);
-    for (const h of hrefs) expect(pathOf(h)).toMatch(/^\/events\/workshops\/[a-z0-9-]+-\d{4}-\d{2}-\d{2}\/$/);
-    expect(pathOf(hrefs[0])).toBe('/events/workshops/' + title.toLowerCase().replace(/ /g, '-') + '-' + day(1) + '/');
-    const res = await page.goto(hrefs[0]);
+    await expect.poll(async () => (await views.evaluateAll((as) => as.map((a) => new URL(a.href).pathname))).filter((p) => p !== want)).toEqual([]);
+    const res = await page.goto(want);
     expect(res.status()).toBe(200);
     await expect(page.locator('h1')).toHaveText(title);
     expect(errs).toEqual([]);
@@ -122,7 +124,9 @@ test.describe('Making Events', () => {
     expect((await listed(request)).map((e) => e.t), 'not listed while scheduled').not.toContain(title);
     // what WP-Cron does when the time comes
     expect((await request.post('/wp-json/ci-e2e/v1/event-publish/' + ev.id)).ok()).toBeTruthy();
-    const now = await event(request, { id: ev.id });
+    // read as it is (WordPress's own REST view), never through the helper, whose save would recompute the address itself
+    const now = { url: (await (await request.get('/wp-json/wp/v2/ci_event/' + ev.id)).json()).link };
+    expect(now.url, 'published and addressed').toBeTruthy();
     expect(pathOf(now.url)).toBe('/events/guest-speakers/' + title.toLowerCase().replace(/ /g, '-') + '-' + day(3) + '/');
     expect((await request.get(now.url)).status()).toBe(200);
   });
@@ -201,7 +205,7 @@ test.describe('Addresses', () => {
     await expect(page.locator('#view article.ev', { hasText: title }).first()).toBeVisible();
     for (const p of ['workshops', 'guest-speakers', 'exhibitions', 'portfolio-reviews', 'field-trips']) {
       await page.goto('/events/' + p + '/');
-      await expect(page.locator('#view article.ev').first(), p).toBeVisible().catch(() => {}); // the list has drawn (or is empty)
+      await expect(page.locator('#view .ev-list').first(), p).toBeVisible(); // the dates list has drawn (an empty one says so)
       await expect(page.locator('#view', { hasText: title }), p).toHaveCount(0);
     }
   });
@@ -369,7 +373,19 @@ test.describe('Staff', () => {
     const draft = await event(request, workshop('Draft ' + tag, { status: 'draft' }));
     await login(page, 'admin');
     const rows = () => page.locator('table.widefat tbody tr').filter({ hasText: tag });
-    const titles = async () => (await rows().locator('td:nth-child(2) strong').allInnerTexts()).sort();
+    // every page of the list (50 a page: a site that has run this before has many Events), then back to the first
+    const titles = async () => {
+      const start = page.url();
+      const out = [];
+      for (;;) {
+        out.push(...(await rows().locator('td:nth-child(2) strong').allInnerTexts()));
+        const next = page.locator('.tablenav-pages a', { hasText: 'Next' });
+        if (!(await next.count())) break;
+        await next.click();
+      }
+      if (page.url() !== start) await page.goto(start);
+      return out.sort();
+    };
     await page.goto('/wp-admin/admin.php?page=cic-events&tab=events');
     expect(await titles()).toEqual(['Talk ' + tag, 'Upcoming ' + tag]);
     await page.locator('.subsubsub a', { hasText: 'Past' }).click();
