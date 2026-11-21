@@ -16,6 +16,15 @@ test.beforeAll(async ({ request }) => {
 const LIST = '/events/portfolio-reviews/';
 // links in the page itself (the menu also links to the Reviews page); a date's address starts with the year
 const subLinks = (page) => page.locator('#view a[href*="/events/portfolio-reviews/20"]');
+/** The Unix time of hh:mm in Chicago, `days` calendar days from today in Chicago (not 24-hour steps, not UTC). */
+function chicagoAt(days, hh, mm) {
+  const wall = (ts) => Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' })
+    .formatToParts(new Date(ts * 1000)).filter((p) => p.type !== 'literal').map((p) => [p.type, +p.value]));
+  const today = wall(Date.now() / 1000);
+  const guess = Date.UTC(today.year, today.month - 1, today.day + days, hh, mm) / 1000; // that wall time read as UTC
+  const w = wall(guess);
+  return guess - (Date.UTC(w.year, w.month - 1, w.day, w.hour, w.minute) / 1000 - guess); // less Chicago's offset then
+}
 
 test.describe('Review Event pages', () => {
   test('the reviews page links each date to its own page', async ({ page }) => {
@@ -983,13 +992,15 @@ test.describe('Emails', () => {
     const move = async (id, ts) => expect((await request.post('/wp-json/ci-e2e/v1/rev-session-move/' + id, { data: { ts } })).ok()).toBeTruthy();
     const late = await who(browser, baseURL, 'student3');
     let lateId;
-    // the Slots are tomorrow (Chicago) at about noon
-    const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date());
-    const noon = Math.floor(Date.now() / 1000) + (24 + 12 - +parts.find((p) => p.type === 'hour').value) * 3600 - +parts.find((p) => p.type === 'minute').value * 60;
+    // the Slots are tomorrow (by the Chicago calendar) at 10:00 and 10:20: within the 36 hours the reminder looks ahead at
+    // any time of today, the first minutes after midnight and a 25-hour day included (noon and 12:20 were 36 h 20 min
+    // away at 00:00, so the later one was not reminded in the first 20 minutes of the day)
+    const slot = chicagoAt(1, 10, 0);
+    expect(slot + 1200 - Date.now() / 1000).toBeLessThanOrEqual(36 * 3600);
     try {
       // booking is still open (the Review Event is 30 hours away; it closes 24 hours before): the 7 am run and the hourly run send nothing
       await shift(30);
-      await move(sid, noon);
+      await move(sid, slot);
       await clearMail(request);
       await runCron(request, 'cic_acct_daily');
       await runCron(request, 'cic_rev_hourly');
@@ -997,11 +1008,11 @@ test.describe('Emails', () => {
       expect(await subjectCount(request, /Your reviews tomorrow/, 'reviewer@illinois.edu')).toBe(0);
       expect(await subjectCount(request, /tomorrow/i, 'student2@illinois.edu')).toBe(0);
       // a booking made after those runs (a student booking late in the open window)
-      lateId = (await (await request.post('/wp-json/ci-e2e/v1/rev-session', { data: { reviewer: rae, login: 'student3', slot: noon + 1200 } })).json()).id;
+      lateId = (await (await request.post('/wp-json/ci-e2e/v1/rev-session', { data: { reviewer: rae, login: 'student3', slot: slot + 1200 } })).json()).id;
       // booking closes: the next runs remind both students and send the Reviewer one schedule that has both
       await shift(20);
-      await move(sid, noon);
-      await move(lateId, noon + 1200);
+      await move(sid, slot);
+      await move(lateId, slot + 1200);
       await Promise.all([runCron(request, 'cic_rev_hourly'), runCron(request, 'cic_rev_hourly')]); // two overlapping runs send once
       await runCron(request, 'cic_acct_daily');
       await runCron(request, 'cic_acct_mailq');
