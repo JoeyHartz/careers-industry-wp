@@ -1,7 +1,7 @@
 // Portfolio Reviews Events with booking own their Review Event (phase 3). Each test makes its own Events through the test
 // helper (the Details box's own save, cic_event_apply) and reads the Event's Review Event with /event-rev.
 const { test, expect } = require('@playwright/test');
-const { login, mail, clearMail, waitForMail, runCron, ourPhpErrors } = require('../helpers');
+const { login, mail, clearMail, waitForMail, linkIn, runCron, ourPhpErrors } = require('../helpers');
 
 /** A date n days from today, in Chicago, as YYYY-MM-DD. */
 const day = (n) => {
@@ -59,14 +59,21 @@ test.describe('An Event with booking owns its Review Event (task 1)', () => {
     expect(row).toMatchObject({ id: key, uid: 'event-' + e.id, status: 'active' });
   });
 
-  test('turning booking off with nothing attached removes the Review Event and its waitlist', async ({ request }) => {
-    const e = await event(request, reviews('Off again ' + uniq(), { booking: '1' }));
+  test('turning booking off with nothing attached removes the Review Event and its waitlist, and its row leaves the staff list', async ({ page, request }) => {
+    const t = 'Off again ' + uniq();
+    const e = await event(request, reviews(t, { booking: '1' }));
     const { key } = await rev(request, e.id);
     await request.post(E2E + 'rev-wait?event=' + key + '&login=student');
     expect((await rev(request, e.id)).counts).toMatchObject({ waitlist: 1, people: 1, reviewers: 0, sessions: 0 });
+    await login(page, 'admin');
+    await page.goto(ADMIN);
+    await expect(page.locator('#rev-events tbody tr', { hasText: t })).toHaveCount(1);
     await event(request, { id: e.id, booking: '0' });
     expect((await rev(request, e.id)).row).toBeNull();
     expect(await carried(request, key)).toMatchObject({ events: 0, waitlist: 0, reviewers: 0, sessions: 0 });
+    await page.reload();
+    await expect(page.locator('#rev-events')).toBeVisible();
+    await expect(page.locator('#rev-events tbody tr, #rev-past tbody tr').filter({ hasText: t })).toHaveCount(0);
   });
 
   test('with a Reviewer, booking cannot be turned off nor the Event Type changed (B5)', async ({ request }) => {
@@ -622,8 +629,10 @@ test.describe('The Event\'s page and the lists', () => {
     }
   });
 
-  test('the Expo\'s Review Event answers at its new-form address; the old form is not found', async ({ page, request }) => {
-    expect((await request.post(E2E + 'expo-seed')).ok()).toBeTruthy();
+  test('the Expo\'s Review Event answers at its new-form address; the old form is not found; moving the Expo still moves it', async ({ page, request }) => {
+    const seeded = await request.post(E2E + 'expo-seed');
+    expect(seeded.ok()).toBeTruthy();
+    const expo = (await seeded.json()).id;
     const row = await (await request.post(E2E + 'expo-review?create=1')).json();
     const date = new Date(Number(row.start_ts) * 1000).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
     expect(row.slug).toMatch(new RegExp('^[a-z0-9-]+-' + date + '$'));
@@ -634,6 +643,28 @@ test.describe('The Event\'s page and the lists', () => {
     res = await page.goto('/events/portfolio-reviews/' + date + '-' + name + '/');
     expect(res.status()).toBe(404);
     expect((await (await request.get('/wp-json/ci/v1/expo')).json()).review.url).toContain('/events/portfolio-reviews/' + row.slug + '/');
+
+    // moving the Expo still moves it (a new date gives it a new id, ADR 0001), and its address still answers; then back
+    await login(page, 'admin');
+    const moveExpo = async (days) => {
+      await page.goto('/wp-admin/admin.php?page=cic-events&tab=expo&expo=' + expo);
+      const was = await page.inputValue('#expo-date');
+      const next = new Date(was + 'T12:00:00Z');
+      next.setUTCDate(next.getUTCDate() + days);
+      await page.fill('#expo-date', next.toISOString().slice(0, 10));
+      await Promise.all([page.waitForNavigation(), page.getByRole('button', { name: 'Save details' }).click()]);
+      await expect(page.locator('.notice-success')).toContainText('Saved.');
+      const pub = await (await request.get('/wp-json/ci/v1/expo')).json();
+      const now = await (await request.get(E2E + 'expo-review')).json();
+      expect(now).toMatchObject({ uid: row.uid, slug: row.slug, status: 'active', new_start: '0' });
+      expect([Number(now.start_ts), Number(now.end_ts)]).toEqual([pub.start, pub.end]);
+      return now;
+    };
+    const moved = await moveExpo(1);
+    expect(Number(moved.start_ts)).toBe(Number(row.start_ts) + 86400);
+    expect((await page.goto('/events/portfolio-reviews/' + row.slug + '/')).status()).toBe(200);
+    const back = await moveExpo(-1);
+    expect(Number(back.start_ts)).toBe(Number(row.start_ts));
     expect(await ourPhpErrors(request)).toEqual([]);
   });
 });
@@ -778,6 +809,168 @@ test.describe('Staff screens', () => {
     expect(after.reviewers.find((r) => r.id === seed.rid).slots).toEqual(seed.slots);
     await page.reload();
     await expect(page.locator('#rev-alert')).toHaveCount(0);
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+});
+
+test.describe('End to end (task 6)', () => {
+  test.beforeEach(async ({ request }) => { await request.delete(E2E + 'limits'); });
+
+  test('staff add a Review Event; a Reviewer is approved and a student books; the Event moves; the Event is cancelled', async ({ browser, baseURL, page, request }) => {
+    test.setTimeout(240000);
+    const t = 'Journey reviews ' + uniq();
+    const email = 'jo.' + uniq() + '@example.com';
+    await flushQueue(request);
+    await clearMail(request);
+
+    // 1. staff start from Add a Review Event and publish it, three days out (booking is open)
+    await login(page, 'admin');
+    await page.goto(ADMIN);
+    await page.getByRole('link', { name: 'Add a Review Event' }).click();
+    await detailsBox(page);
+    const id = await page.evaluate(() => wp.data.select('core/editor').getCurrentPostId());
+    await page.evaluate((x) => wp.data.dispatch('core/editor').editPost({ title: x }), t);
+    await page.fill('#cic-ev-date', day(3));
+    await page.fill('#cic-ev-from', '10:00');
+    await page.fill('#cic-ev-to', '12:00');
+    await page.locator('.editor-header, .edit-post-header').getByRole('button', { name: 'Publish', exact: true }).click();
+    await page.locator('.editor-post-publish-panel').getByRole('button', { name: 'Publish', exact: true }).click();
+    await page.waitForFunction(() => !wp.data.select('core/editor').isSavingPost() && !wp.data.select('core/edit-post').isSavingMetaBoxes());
+    await expect.poll(async () => (await rev(request, id)).row).toMatchObject({ uid: 'event-' + id, status: 'active', title: t });
+    const first = await rev(request, id);
+    const key = first.row.id;
+    const url = first.row.url;
+    // its page shows the booking area and no sign-up button; each list has it once, linking to the Event's page
+    const out = await browser.newContext({ baseURL });
+    const visitor = await out.newPage();
+    try {
+      expect((await visitor.goto(url)).status()).toBe(200);
+      await expect(visitor.locator('.ev-booking .rev-on-event')).toBeVisible();
+      await expect(visitor.locator('[data-ev-signup], [data-action=ev-signup]')).toHaveCount(0);
+      for (const [list, items] of [['/events/portfolio-reviews/', '#view .ev-list article.ev'], ['/events/', '#ev-list article.ev']]) {
+        await visitor.goto(list);
+        const it = visitor.locator(items, { hasText: t });
+        await expect(it, list).toHaveCount(1);
+        await expect(it.locator('a')).toHaveAttribute('href', url);
+      }
+
+      // 2. a Reviewer without an account volunteers from the Event's page, and staff approve them
+      await visitor.goto(url);
+      await visitor.locator('.rev-volunteer').click();
+      await visitor.fill('#rev-form [name=name]', 'Jo Journey');
+      await visitor.fill('#rev-form [name=email]', email);
+      await visitor.locator('#rev-form .chip').first().click();
+      await visitor.locator('#rev-form [type=submit]').click();
+      await expect(visitor.locator('.rev-thanks')).toBeVisible();
+    } finally {
+      await out.close();
+    }
+    await page.goto(ADMIN + '&ev=' + key);
+    const jo = page.locator('#rev-reviewers tbody tr', { hasText: 'Jo Journey' });
+    await jo.getByRole('button', { name: 'Approve' }).click();
+    await expect(page.locator('.notice-success')).toContainText('Approved');
+    await flushQueue(request);
+    const yes = await waitForMail(request, (x) => x.to.includes(email) && /you.re reviewing/i.test(x.subject));
+    const joLink = linkIn(yes, /\?r=\d+&t=/);
+    expect(new URL(joLink).pathname).toBe(new URL(url).pathname); // their own link opens on the Event's page
+
+    // the Reviewer offers three times from their link
+    const rctx = await browser.newContext({ baseURL });
+    const reviewer = await rctx.newPage();
+    const sctx = await browser.newContext({ baseURL });
+    const student = await sctx.newPage();
+    try {
+      await reviewer.goto(joLink);
+      await expect(reviewer.locator('.rev-mine')).toContainText('You\'re reviewing at this event.');
+      const boxes = reviewer.locator('.rev-slots input[type=checkbox]');
+      for (let i = 0; i < 3; i++) await boxes.nth(i).check();
+      await reviewer.locator('.rev-save').click();
+      await expect(reviewer.locator('.rev-saved')).toBeVisible();
+
+      // a student books one of them from the Event's page
+      await login(student, 'student2');
+      await student.goto(url);
+      const time = student.locator('.rev-reviewer', { hasText: 'Jo Journey' }).locator('.rev-time').first();
+      const label = (await time.innerText()).trim();
+      await time.click();
+      await student.fill('#rev-book [name=note]', 'Journey case study');
+      await student.fill('#rev-book [name=url]', 'https://example.com/journey');
+      await student.locator('#rev-book .rev-book').click();
+      await expect(student.locator('.rev-mine', { hasText: 'Your review' })).toContainText(label);
+      const booked = await waitForMail(request, (x) => x.to.includes('student2@') && /^Portfolio review: you[’']re booked with Jo Journey/.test(x.subject));
+      const studentLink = linkIn(booked, /\/events\//); // "See the Review Event", as the first email carries it
+      expect(new URL(studentLink).pathname).toBe(new URL(url).pathname);
+      const before = (await rev(request, id)).sessions;
+      expect(before).toHaveLength(1);
+      const at = chicago(before[0].slot_ts)[1];
+
+      // both see the session: the Reviewer (after agreeing to the terms, as a Reviewer without an account does once)
+      await reviewer.goto(joLink);
+      await reviewer.locator('.rev-terms [name=rev-agree]').check();
+      await reviewer.locator('.rev-agree').click();
+      await expect(reviewer.locator('.rev-booked .rev-session')).toHaveCount(1);
+      await expect(reviewer.locator('.rev-booked .rev-session')).toContainText('Journey case study');
+      // and staff see it on the Review Event screen, which sends them to the Event for its date, time and place
+      await page.goto(ADMIN + '&ev=' + key);
+      await expect(page.locator('#rev-grid')).toContainText('student2');
+      await expect(page.locator('#rev-owner a', { hasText: 'Edit the Event' })).toHaveAttribute('href', editLink(id));
+
+      // 3. staff move the Event to the next day: the Details box first says who will be sent updated invites
+      await flushQueue(request);
+      await clearMail(request);
+      await page.goto('/wp-admin/post.php?post=' + id + '&action=edit');
+      await detailsBox(page);
+      await expect(page.locator('#cic_event_details .notice-info')).toHaveText('2 people are booked or reviewing and will be sent updated invites if the time changes.');
+      await page.fill('#cic-ev-date', day(4));
+      await page.locator('.editor-header, .edit-post-header').getByRole('button', { name: /^(Update|Save)$/ }).click();
+      await page.waitForFunction(() => !wp.data.select('core/editor').isSavingPost() && !wp.data.select('core/edit-post').isSavingMetaBoxes());
+      await expect.poll(async () => chicago(Number((await rev(request, id)).row.start_ts))).toEqual([day(4), '10:00']);
+      const moved = await rev(request, id);
+      expect(moved.row).toMatchObject({ id: key, status: 'active' }); // the same Review Event ID
+      expect(moved.sessions.map((s) => [s.id, s.status, ...chicago(s.slot_ts)])).toEqual([[before[0].id, 'booked', day(4), at]]);
+      const to = new URL(moved.row.url).pathname;
+      expect(to).not.toBe(new URL(url).pathname);
+      // the student is sent an updated invite
+      await flushQueue(request);
+      const inv = await waitForMail(request, (x) => x.to.includes('student2@') && /^Portfolio review: you[’']re booked with/.test(x.subject));
+      expect(inv.message).toContain('moved with the event');
+      // the old address redirects; the link in the student's first email still arrives at the booking area
+      const old = await request.get(url, { maxRedirects: 0 });
+      expect(old.status()).toBe(301);
+      expect(new URL(old.headers().location, baseURL).pathname).toBe(to);
+      await student.goto(studentLink);
+      expect(new URL(student.url()).pathname).toBe(to);
+      await expect(student.locator('.ev-booking .rev-mine', { hasText: 'Your review' })).toBeVisible();
+
+      // 7. staff cancel it: the confirmation counts the Reviewer and the student
+      await flushQueue(request);
+      await clearMail(request);
+      await page.goto('/wp-admin/admin.php?page=cic-events&tab=events&cancel=' + id);
+      await expect(page.getByText('Cancelling emails 2 people who are booked, reviewing or on the waitlist.', { exact: true })).toBeVisible();
+      await page.getByRole('button', { name: 'Cancel this Event' }).click();
+      await expect(page.locator('.notice-success')).toContainText('Cancelled. 2 people were emailed.');
+      await flushQueue(request);
+      const told = (await mail(request)).filter((m) => m.subject === 'Portfolio review: ' + t + ' was cancelled');
+      expect(told.map((m) => (m.to.includes('student2@') ? 'student' : m.to.includes(email) ? 'reviewer' : m.to)).sort()).toEqual(['reviewer', 'student']);
+      // the page says Cancelled, with no booking area
+      await student.goto(moved.row.url);
+      await expect(student.locator('.ev-cancelled')).toHaveText('Cancelled');
+      await expect(student.locator('.ev-booking')).toBeHidden();
+      await expect(student.locator('#rev-box, .rev-time')).toHaveCount(0);
+      // public booking and joining the waitlist are refused
+      const book = await rest(student, 'POST', '/ci/v1/reviews/' + key + '/book', { reviewer: 1, slot: before[0].slot_ts });
+      expect([book.status, book.body.message]).toEqual([404, 'No such review event.']);
+      expect((await rest(student, 'POST', '/ci/v1/reviews/' + key + '/waitlist')).status).toBe(404);
+      // and it is gone from both lists
+      for (const [list, items] of [['/events/portfolio-reviews/', '#view .ev-list'], ['/events/', '#ev-list']]) {
+        await student.goto(list);
+        await expect(student.locator(items).first()).toBeVisible();
+        await expect(student.locator(items + ' article.ev', { hasText: t }), list).toHaveCount(0);
+      }
+    } finally {
+      await rctx.close();
+      await sctx.close();
+    }
     expect(await ourPhpErrors(request)).toEqual([]);
   });
 });
