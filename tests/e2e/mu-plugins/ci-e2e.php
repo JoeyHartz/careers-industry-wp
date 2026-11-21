@@ -746,6 +746,35 @@ add_action(
 				},
 			]
 		);
+		// Hold the sign-up lock of an Event's start, as a sign-up in progress does, so a save that moves the start cannot
+		// move its sign-ups: POST { id, seconds } takes it, keeps it that long and answers when it lets go; GET ?id= says
+		// whether someone holds it now (so a test can wait until it is held).
+		register_rest_route(
+			'ci-e2e/v1',
+			'/event-hold',
+			[
+				'methods'             => 'GET, POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					global $wpdb;
+					$body = (array) $r->get_json_params() + (array) $r->get_body_params() + (array) $r->get_query_params();
+					$id   = (int) ( $body['id'] ?? 0 );
+					if ( 'ci_event' !== get_post_type( $id ) ) {
+						return new WP_Error( 'ci_e2e', 'No such Event.', [ 'status' => 404 ] );
+					}
+					$lock = 'signup_' . md5( cic_event_key( $id ) . '|' . cic_event_facts( $id )['start'] );
+					if ( 'GET' === $r->get_method() ) {
+						return new WP_REST_Response( [ 'held' => null !== $wpdb->get_var( $wpdb->prepare( 'SELECT IS_USED_LOCK(%s)', cic_lock_name( $lock ) ) ) ] );
+					}
+					if ( ! cic_lock( $lock, 1 ) ) {
+						return new WP_REST_Response( [ 'held' => false ] );
+					}
+					sleep( max( 1, min( 60, (int) ( $body['seconds'] ?? 5 ) ) ) );
+					cic_unlock( $lock );
+					return new WP_REST_Response( [ 'held' => true ] );
+				},
+			]
+		);
 		// An Event's sign-up rows, and whether it is Cancelled: GET ?id= -> { cancelled, mailed, rows: [ { user_id, status } ] }
 		// (for an Event deleted since: the rows still under its key, and gone: true).
 		// POST { id, rows: [ { login | user_id, status } ] } writes rows straight into the table at the Event's start, as if

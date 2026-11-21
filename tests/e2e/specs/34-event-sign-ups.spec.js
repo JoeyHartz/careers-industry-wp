@@ -46,6 +46,33 @@ async function titlesIn(page, view, tag) {
   return out;
 }
 const P7 = 'People were emailed that this Event is cancelled, so it cannot be restored. Duplicate it to run it again.';
+/** An Event's row in All events (the view's pages are walked until it is found). */
+async function rowIn(page, view, title) {
+  await page.goto('/wp-admin/admin.php?page=cic-events&tab=events&view=' + view);
+  for (;;) {
+    const row = page.locator('table.widefat tbody tr').filter({ has: page.locator('td:nth-child(2) strong', { hasText: title }) });
+    if (await row.count()) return row;
+    const next = page.locator('.tablenav-pages a', { hasText: 'Next' });
+    expect(await next.count(), title + ' is in ' + view).toBeGreaterThan(0);
+    await next.click();
+  }
+}
+/** The emails of the people the staff Sign-ups screen lists for an Event, reached from its row in All events. */
+async function staffSees(page, title) {
+  await (await rowIn(page, 'upcoming', title)).locator('td:nth-child(5) a').click();
+  await expect(page.getByRole('heading', { level: 2, name: title, exact: true })).toBeVisible();
+  await expect(page.locator('table.cic-people')).toBeVisible();
+  return (await page.locator('table.cic-people tbody tr .description').allInnerTexts()).map((t) => t.split(' · ').pop());
+}
+/** The titles and times of a student's upcoming sign-ups, as their account's Events tab shows them. */
+async function account(page) {
+  await page.goto('/account/?at=' + Date.now() + '#events'); // a new load each time: a change of hash alone does not reload
+  await expect(page.getByRole('heading', { name: /Your sign-ups/ })).toBeVisible();
+  const items = page.locator('.ac-item').filter({ has: page.locator('[data-ac=ev-cancel]') });
+  return items.evaluateAll((els) => els.map((el) => ({ title: el.querySelector('h3').textContent, when: el.querySelector('.eyebrow').textContent, loc: (el.querySelector('p.muted') || {}).textContent || '' })));
+}
+/** "Friday, November 27" for a YYYY-MM-DD, as sign-ups word the day. */
+const dayName = (ymd) => new Date(ymd + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
 test.describe('Cancel and restore', () => {
   test('cancel emails everyone who can be emailed, counts every live sign-up, and a second cancel emails nobody', async ({ request }) => {
@@ -229,6 +256,7 @@ test.describe('Leaving Published, and deleting for good', () => {
       const r = await rest(page, 'DELETE', '/wp/v2/ci_event/' + id);
       expect([r.status, r.body.status]).toEqual([200, 'trash']);
     }
+    for (const e of [past, off]) expect((await request.get(e.url, { maxRedirects: 0 })).status(), e.url).toBe(404); // in the Trash: its address is not found
     const says = `Deleting "${title}" permanently also deletes 3 sign-up records. This cannot be undone.`;
     // a REST permanent delete is sent to the confirmation
     const forced = await rest(page, 'DELETE', '/wp/v2/ci_event/' + off.id + '?force=true');
@@ -337,7 +365,7 @@ test.describe('Sign up on the Event page', () => {
   const mount = (page) => page.locator('#view.ci-event [data-ev-signup]');
   const inList = (page, title) => page.locator('#view article.ev', { hasText: title }).first();
 
-  test('a student signs up from the Event\'s page, sees it there and in the list, and cancels from the page', async ({ browser, baseURL, request }) => {
+  test('a student signs up from the Event\'s page, sees it there, in the list and on the staff Sign-ups screen, and cancels from the page', async ({ browser, baseURL, page, request }) => {
     const title = 'Page sign-up ' + uniq();
     const e = await event(request, workshop(title));
     const u = await as(browser, baseURL, 'student');
@@ -356,6 +384,8 @@ test.describe('Sign up on the Event page', () => {
       await expect(btn).toHaveAttribute('aria-pressed', 'true');
       await u.page.goto('/events/workshops/');
       await expect(inList(u.page, title).locator('[data-action=ev-signup]')).toHaveText('✓ Signed up');
+      await login(page, 'admin');
+      expect(await staffSees(page, title)).toEqual(['student@illinois.edu']);
 
       // cancelling from the page asks first, naming the Event
       await u.page.goto(e.url);
@@ -437,5 +467,247 @@ test.describe('Sign up on the Event page', () => {
     } finally {
       await u.ctx.close();
     }
+  });
+});
+
+test.describe('Changing an Event people signed up for', () => {
+  const MOVE_BUSY = 'The time and place were not changed, because people were signing up for this Event at that moment. Its other details were saved. Save again to change the time or place.';
+  /** A signed-in browser of its own. */
+  async function as(browser, baseURL, who) {
+    const ctx = await browser.newContext({ baseURL });
+    const p = await ctx.newPage();
+    await login(p, who);
+    return { ctx, page: p };
+  }
+  /** The block editor for an Event, with the Details box showing. */
+  async function openDetails(page, id) {
+    await page.goto('/wp-admin/post.php?post=' + id + '&action=edit');
+    await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/editor') && wp.data.select('core/editor').getCurrentPostId());
+    await page.evaluate(() => { const p = wp.data.dispatch('core/preferences'); p && p.set('core/edit-post', 'welcomeGuide', false); });
+    if (!(await page.locator('#cic-ev-date').isVisible())) {
+      // newer editors fold the boxes into a pane below the content; its toggle sits under the resize handle, so use the keyboard
+      await page.getByRole('button', { name: /Meta Boxes/ }).first().focus();
+      await page.keyboard.press('Enter');
+    }
+    await expect(page.locator('#cic-ev-date')).toBeVisible();
+  }
+  /** Press Save (or Update) and wait for the editor's save and the Details box's save after it. */
+  async function save(page) {
+    await page.locator('.editor-header, .edit-post-header').getByRole('button', { name: /^(Update|Save)$/ }).click();
+    await page.waitForFunction(() => !wp.data.select('core/editor').isSavingPost() && !wp.data.select('core/edit-post').isSavingMetaBoxes());
+  }
+  const row = async (request, key) => (await (await request.get('/wp-json/ci/v1/events')).json()).find((x) => x.id === key);
+  const workshop = (title, more = {}) => ({ title, date: day(5), from: '16:00', to: '17:00', loc: 'Room 145', type: 'workshops', ...more });
+
+  test('moving the start to another day in the editor tells the person, moves their sign-up and the address', async ({ browser, baseURL, page, request }) => {
+    const title = 'Moved ' + uniq();
+    const e = await event(request, workshop(title));
+    await signups(request, e.id, [{ login: 'student', status: 'confirmed' }]);
+    await clearMail(request);
+    await login(page, 'admin');
+    await openDetails(page, e.id);
+    await expect(page.locator('#cic_event_details .notice-info')).toHaveText('1 person is signed up and will be emailed about a change of time or place.');
+    await page.fill('#cic-ev-date', day(8));
+    await save(page);
+    await expect(page.locator('.components-notice.is-error')).toHaveCount(0);
+
+    // one email (the editor's own save and the Details box's are one change), with the new time and the old
+    const out = await sent(request, 'Changed: ' + title);
+    expect(out.map((m) => m.to)).toEqual(['student@illinois.edu']);
+    const msg = out[0].message;
+    expect(msg).toContain(dayName(day(8)));
+    expect(msg).toContain('Before:');
+    expect(msg.indexOf(dayName(day(8)))).toBeLessThan(msg.indexOf('Before:'));
+    expect(msg.indexOf('Before:')).toBeLessThan(msg.indexOf(dayName(day(5))));
+
+    // the Event and its address moved; the old address arrives at the new one
+    const now = await row(request, e.key);
+    expect(now.date).toBe(day(8));
+    expect(now.url).not.toBe(e.url);
+    const old = await request.get(e.url, { maxRedirects: 0 });
+    expect([old.status(), old.headers().location]).toEqual([301, now.url]);
+    expect((await request.get(now.url)).status()).toBe(200);
+
+    // the sign-up moved with it: the student's account shows the new day, and staff still see them
+    const u = await as(browser, baseURL, 'student');
+    try {
+      const mine = (await account(u.page)).filter((s) => s.title === title);
+      expect(mine.length).toBe(1);
+      expect(mine[0].when).toContain(dayName(day(8)));
+    } finally {
+      await u.ctx.close();
+    }
+    expect(await staffSees(page, title)).toEqual(['student@illinois.edu']);
+    expect((await signups(request, e.id)).rows.map((r) => r.status)).toEqual(['confirmed']);
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('a new title emails nobody but shows in the account; a new place emails once, naming the old; the same place re-spaced emails nobody', async ({ browser, baseURL, request }) => {
+    const title = 'Renamed ' + uniq();
+    const e = await event(request, workshop(title));
+    await signups(request, e.id, [{ login: 'student', status: 'confirmed' }]);
+    await clearMail(request);
+    const renamed = title + ' (new name)';
+    await event(request, { id: e.id, title: renamed });
+    await runCron(request, 'cic_acct_mailq');
+    expect((await mail(request)).filter((m) => m.subject.startsWith('Changed:'))).toEqual([]);
+    const u = await as(browser, baseURL, 'student');
+    try {
+      const mine = (await account(u.page)).filter((s) => s.title.startsWith(title));
+      expect(mine.map((s) => s.title)).toEqual([renamed]);
+
+      await event(request, { id: e.id, loc: 'Room 200' });
+      const out = await sent(request, 'Changed: ' + renamed);
+      expect(out.map((m) => m.to)).toEqual(['student@illinois.edu']);
+      expect(out[0].message).toContain('Room 200');
+      expect(out[0].message.indexOf('Before:')).toBeLessThan(out[0].message.indexOf('Room 145'));
+      expect((await account(u.page)).find((s) => s.title === renamed).loc).toBe('Room 200');
+
+      await clearMail(request);
+      await event(request, { id: e.id, loc: '  Room 200 ' });
+      expect(await sent(request, 'Changed: ' + renamed)).toEqual([]);
+    } finally {
+      await u.ctx.close();
+    }
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('raising the limit moves the next person off the waitlist and sends them the usual email', async ({ request }) => {
+    const title = 'Room for one ' + uniq();
+    const e = await event(request, workshop(title, { cap: '1' }));
+    await signups(request, e.id, [{ login: 'student', status: 'confirmed' }, { login: 'student2', status: 'waitlist' }]);
+    await clearMail(request);
+    await event(request, { id: e.id, cap: '2' });
+    expect((await signups(request, e.id)).rows.map((r) => r.status)).toEqual(['confirmed', 'confirmed']);
+    expect((await sent(request, 'You’re in: ' + title)).map((m) => m.to)).toEqual(['student2@illinois.edu']);
+    expect(await sent(request, 'Changed: ' + title)).toEqual([]);
+    // lowering it again removes nobody
+    await event(request, { id: e.id, cap: '1' });
+    expect((await signups(request, e.id)).rows.map((r) => r.status)).toEqual(['confirmed', 'confirmed']);
+  });
+
+  test('turning sign-up off while people are signed up is refused; the form keeps what was typed and the Event keeps sign-up', async ({ page, request }) => {
+    const title = 'Keep sign-up ' + uniq();
+    const e = await event(request, workshop(title));
+    await signups(request, e.id, [{ login: 'student', status: 'confirmed' }]);
+    const why = 'People are signed up, so sign-up cannot be turned off. Cancel the Event instead, or leave sign-up on.';
+    await login(page, 'admin');
+    await openDetails(page, e.id);
+    await page.uncheck('input[name="cic_ev[signup]"]');
+    await save(page);
+    await expect(page.locator('.components-notice').filter({ hasText: why })).toBeVisible();
+    expect(await page.evaluate(() => wp.data.select('core/editor').getEditedPostAttribute('status'))).toBe('publish');
+    // after a reload: still told, the box shows sign-up unticked as typed (P12), and what is stored still takes sign-ups
+    await openDetails(page, e.id);
+    await expect(page.locator('#cic_event_details')).toContainText(why);
+    await expect(page.locator('input[name="cic_ev[signup]"]')).not.toBeChecked();
+    const now = await row(request, e.key);
+    expect(now && now.signup).toBe(true);
+    expect((await request.get(e.url)).status()).toBe(200);
+    expect((await signups(request, e.id)).rows.map((r) => r.status)).toEqual(['confirmed']);
+  });
+
+  test('a change of time or place to a Draft, a Past or a Cancelled Event emails nobody', async ({ request }) => {
+    const tag = uniq();
+    const draft = await event(request, workshop('Draft ' + tag, { status: 'draft' }));
+    const past = await event(request, workshop('Past ' + tag, { date: day(-2) }));
+    const off = await event(request, workshop('Off ' + tag));
+    for (const e of [draft, past, off]) await signups(request, e.id, [{ login: 'student', status: 'confirmed' }, { login: 'student2', status: 'waitlist' }]);
+    expect(await cancel(request, off.id)).toEqual({ mailed: 2 });
+    await runCron(request, 'cic_acct_mailq'); // the Cancelled emails go now, before the mail is cleared
+    // a live row on the Cancelled Event as well, so only its being Cancelled keeps the email from going
+    await signups(request, off.id, [{ login: 'student3', status: 'confirmed' }]);
+    await clearMail(request);
+    await event(request, { id: draft.id, date: day(9), loc: 'Somewhere else' });
+    await event(request, { id: past.id, from: '09:00', to: '10:00', loc: 'Somewhere else' });
+    await event(request, { id: off.id, date: day(9), loc: 'Somewhere else' });
+    await runCron(request, 'cic_acct_mailq');
+    expect((await mail(request)).filter((m) => m.subject.includes(tag))).toEqual([]);
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
+  test('when the sign-ups cannot be moved, the time is put back, staff are told and nobody is emailed', async ({ page, request }) => {
+    test.setTimeout(120000);
+    const title = 'Busy ' + uniq();
+    const e = await event(request, workshop(title));
+    await signups(request, e.id, [{ login: 'student', status: 'confirmed' }]);
+    await clearMail(request);
+    // someone is signing up at the Event's start for longer than the save waits for it (twice 10 s)
+    const hold = request.post('/wp-json/ci-e2e/v1/event-hold', { data: { id: e.id, seconds: 30 }, timeout: 60000 });
+    await expect.poll(async () => (await (await request.get('/wp-json/ci-e2e/v1/event-hold?id=' + e.id)).json()).held).toBe(true);
+    const r = await request.post('/wp-json/ci-e2e/v1/event', { data: { id: e.id, date: day(8), loc: 'Room 300', desc: 'Bring a pen.' }, timeout: 60000 });
+    expect((await r.json()).error).toBe(MOVE_BUSY);
+    expect((await (await hold).json()).held).toBe(true);
+
+    // the time and place it had, at the address it had; the other details saved; the sign-up where it was; nobody emailed
+    const now = await row(request, e.key);
+    expect([now.date, now.time, now.loc, now.desc, now.url]).toEqual([day(5), '4–5 pm', 'Room 145', 'Bring a pen.', e.url]);
+    expect((await request.get(e.url, { maxRedirects: 0 })).status()).toBe(200);
+    expect((await signups(request, e.id)).rows.map((r) => r.status)).toEqual(['confirmed']);
+    await runCron(request, 'cic_acct_mailq');
+    expect((await mail(request)).filter((m) => m.subject.includes(title))).toEqual([]);
+    // staff see why in the Details box, with what they typed, and saving again goes through
+    await login(page, 'admin');
+    await openDetails(page, e.id);
+    await expect(page.locator('#cic_event_details .notice-error')).toHaveText(MOVE_BUSY);
+    await expect(page.locator('#cic-ev-date')).toHaveValue(day(8));
+    await save(page);
+    await expect.poll(async () => (await row(request, e.key)).date).toBe(day(8));
+    expect((await sent(request, 'Changed: ' + title)).map((m) => m.to)).toEqual(['student@illinois.edu']);
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+});
+
+test.describe('Cancelling from All events', () => {
+  test('the confirmation names the Event and the people; both are emailed once, the Event leaves the lists and keeps its page', async ({ browser, baseURL, page, request }) => {
+    const title = 'Called off from the list ' + uniq();
+    const e = await event(request, { title, date: day(6), from: '16:00', to: '17:00', loc: 'Room 145', type: 'workshops' });
+    const keptTitle = 'Still on ' + uniq();
+    await event(request, { title: keptTitle, date: day(6), from: '18:00', to: '19:00', type: 'workshops' }); // the list's control
+    await signups(request, e.id, [{ login: 'student', status: 'confirmed' }, { login: 'student2', status: 'waitlist' }]);
+    await clearMail(request);
+    await login(page, 'admin');
+    await (await rowIn(page, 'upcoming', title)).getByRole('link', { name: 'Cancel', exact: true }).click();
+    await expect(page.locator('h2')).toHaveText('Cancel ' + title + '?');
+    await expect(page.locator('.cic-tabbody strong').first()).toHaveText(title);
+    await expect(page.getByText('Cancelling emails 2 people who are signed up or on the waitlist. This cannot be undone once they are emailed.')).toBeVisible();
+    const form = page.locator('form[action*="admin-post.php"]');
+    const again = { action: 'cic_event_cancel', id: String(e.id), _wpnonce: await form.locator('input[name="_wpnonce"]').inputValue() };
+    await page.getByRole('button', { name: 'Cancel this Event' }).click();
+    await expect(page.locator('.notice-success')).toHaveText('Cancelled. 2 people were emailed.');
+
+    const out = await sent(request, 'Cancelled: ' + title);
+    expect(out.map((m) => m.to).sort()).toEqual(['student2@illinois.edu', 'student@illinois.edu']);
+
+    // the confirmation sent again: nothing changes, nobody is emailed, and staff are told
+    await clearMail(request);
+    expect((await page.request.post('/wp-admin/admin-post.php', { form: again, maxRedirects: 0 })).status()).toBe(302); // the notice waits for the next page
+    expect(await sent(request, 'Cancelled: ' + title)).toEqual([]);
+    expect((await signups(request, e.id)).mailed).toBe(2);
+    await page.goto('/wp-admin/admin.php?page=cic-events&tab=events&view=cancelled');
+    await expect(page.locator('.notice-error')).toHaveText('This Event is already Cancelled. 2 people were emailed.');
+
+    // All events › Cancelled lists it, with no Restore (people were told)
+    const r = await rowIn(page, 'cancelled', title);
+    await expect(r.locator('td:nth-child(4)')).toHaveText('Cancelled');
+    await expect(r.getByRole('button', { name: 'Restore' })).toHaveCount(0);
+    await expect(r.getByRole('link', { name: 'Cancel', exact: true })).toHaveCount(0);
+
+    // its page says Cancelled and offers no sign-up; it is on no list; the student's account no longer lists it
+    expect(await listed(request)).not.toContain(e.key);
+    const u = await (async () => { const ctx = await browser.newContext({ baseURL }); const p = await ctx.newPage(); await login(p, 'student'); return { ctx, page: p }; })();
+    try {
+      const res = await u.page.goto(e.url);
+      expect(res.status()).toBe(200);
+      await expect(u.page.locator('#view .ev-cancelled')).toHaveText('Cancelled');
+      await expect(u.page.locator('[data-action=ev-signup]')).toHaveCount(0);
+      await u.page.goto('/events/workshops/');
+      await expect(u.page.locator('#view article.ev', { hasText: keptTitle }).first()).toBeVisible();
+      await expect(u.page.locator('#view article.ev', { hasText: title })).toHaveCount(0);
+      expect((await account(u.page)).map((s) => s.title)).not.toContain(title);
+    } finally {
+      await u.ctx.close();
+    }
+    expect(await ourPhpErrors(request)).toEqual([]);
   });
 });
