@@ -81,36 +81,9 @@ function cic_events_for_site_build() {
  * read cic_events_for_site(), one row per Event.
  */
 function cic_events_for_lists() {
-	$rows = (array) cic_events_for_site();
 	$expo = function_exists( 'cic_expo_current' ) ? cic_expo_current() : null;
-	$now  = time();
-	if ( $expo && 'published' === ( $expo['status'] ?? '' ) && (int) $expo['start_ts'] > 0 && (int) $expo['end_ts'] > $now ) {
-		$row    = array_merge(
-			cic_event_row(
-				[
-					'title'  => (string) $expo['title'],
-					'url'    => function_exists( 'cic_expo_page_url' ) ? cic_expo_page_url() : '',
-					'start'  => (int) $expo['start_ts'],
-					'end'    => (int) $expo['end_ts'],
-					'allday' => false,
-					'loc'    => (string) $expo['venue'],
-					'aud'    => 'SP',
-				],
-				$now,
-				cic_ev_tz()
-			),
-			[
-				'type'   => 'expo',
-				'signup' => false,
-			]
-		);
-		$at     = 0;
-		$starts = array_map( fn( $r ) => (int) ( $r['ts'] ?? 0 ), $rows );
-		while ( $at < count( $starts ) && $starts[ $at ] <= $row['ts'] ) {
-			++$at;
-		}
-		array_splice( $rows, $at, 0, [ $row ] );
-	}
+	$url  = $expo && function_exists( 'cic_expo_page_url' ) ? cic_expo_page_url() : '';
+	$rows = cic_event_rows_with_expo( (array) cic_events_for_site(), $expo, $url, time(), cic_ev_tz() );
 	return cic_event_rows_folded( $rows, cic_ev_tz() );
 }
 

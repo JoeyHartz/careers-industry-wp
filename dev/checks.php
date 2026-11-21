@@ -2023,6 +2023,23 @@ check(
 check( 'fold: a row in no Series is untouched, with no dates', ( $f7[1]['dates'] ?? null ) === [] && 0 === ( $f7[1]['more'] ?? null ) && $f7[1]['t'] === 'T x' );
 $g7 = cic_event_rows_folded( [ $rw7( 'a', '2027-02-09', 's1' ), $rw7( 'b', '2027-02-16', 's1', 'speakers' ) ], $tz7 );
 check( 'fold: the same Series on two pages is not folded', array_column( $g7, 'id' ) === [ 'a', 'b' ] && [] === $g7[0]['dates'] && [] === $g7[1]['dates'] );
+$au7 = cic_event_rows_folded( [ [ 'aud' => 'S' ] + $rw7( 'a', '2027-02-09', 's1' ), [ 'aud' => 'P' ] + $rw7( 'b', '2027-02-16', 's1' ), [ 'aud' => 'S' ] + $rw7( 'c', '2027-02-23', 's1' ) ], $tz7 );
+check(
+	'fold: a member for another audience is its own entry; the others fold without its date',
+	array_column( $au7, 'id' ) === [ 'a', 'b' ] && $au7[0]['dates'] === [
+		[ 'd' => 'Feb 9', 'url' => 'https://x.test/e/a/' ],
+		[ 'd' => 'Feb 23', 'url' => 'https://x.test/e/c/' ],
+	] && 0 === $au7[0]['more'] && [] === $au7[1]['dates'] && 'P' === $au7[1]['aud']
+);
+$nw7 = $at7( '2027-02-10' );
+$on7 = cic_event_rows_folded(
+	[
+		cic_event_row( [ 'series' => 's1', 'key' => 'k1', 'url' => 'https://x.test/e/1/', 'start' => $at7( '2027-02-03' ) - 16 * 3600, 'end' => $at7( '2027-02-13' ) - 16 * 3600, 'allday' => true ] + $ev7, $nw7, $tz7 ),
+		cic_event_row( [ 'series' => 's1', 'key' => 'k2', 'url' => 'https://x.test/e/2/', 'start' => $at7( '2027-02-17' ) - 16 * 3600, 'end' => $at7( '2027-02-20' ) - 16 * 3600, 'allday' => true ] + $ev7, $nw7, $tz7 ),
+	],
+	$tz7
+);
+check( 'fold: an Event that is On now leads its Series, dated today, keeping its real start for sign-up', 1 === count( $on7 ) && 'k1' === $on7[0]['id'] && true === $on7[0]['on'] && '2027-02-10' === $on7[0]['date'] && $at7( '2027-02-03' ) - 16 * 3600 === $on7[0]['ts'] && [ 'Feb 10', 'Feb 17' ] === array_column( $on7[0]['dates'], 'd' ) );
 $o7 = cic_event_rows_folded( [ $rw7( 'a', '2027-02-09', 's1' ) ], $tz7 );
 check( 'fold: one Event of a Series is an ordinary entry', 1 === count( $o7 ) && [] === $o7[0]['dates'] && 0 === $o7[0]['more'] );
 $h7 = cic_event_rows_folded( [ $rw7( 'a', '2027-02-09', 's1' ), $rw7( 'b', '2027-02-16', 's1' ) ], $tz7 );
@@ -2032,7 +2049,17 @@ $ho7 = ci_event_html( $vo7, '<p>free area</p>' );
 check( 'event page: Other dates, each linking to its page, escaped, after the free area', strpos( $ho7, '<section class="wrap ev-others"><h2>Other dates</h2><ul>' ) !== false && strpos( $ho7, 'href="https://x.test/e/b/?a=1' ) !== false && strpos( $ho7, '?a=1&b=2"' ) === false && strpos( $ho7, 'Tue, Feb 16 · 4–5 pm' ) !== false && strpos( $ho7, 'Feb 23 &lt;b&gt;' ) !== false && strpos( $ho7, '<b>' ) === false && strpos( $ho7, 'ev-others' ) > strpos( $ho7, '<p>free area</p>' ) );
 $evp7 = (string) file_get_contents( "$core/events.php" );
 check( 'lists: the page data, the editor and /ci/v1/events read the folded list with the Expo', strpos( (string) file_get_contents( "$theme/setup.php" ), "cic_events_for_lists()" ) !== false && strpos( (string) file_get_contents( "$theme/sections.php" ), "cic_events_for_lists()" ) !== false && strpos( $evp7, 'new WP_REST_Response( cic_events_for_lists() )' ) !== false && strpos( $evp7, 'return cic_event_rows_folded( $rows, cic_ev_tz() );' ) !== false );
-check( 'lists: the Expo entry only when it is published and still to come, with no sign-up', strpos( $evp7, "'published' === ( \$expo['status'] ?? '' )" ) !== false && strpos( $evp7, "(int) \$expo['end_ts'] > \$now" ) !== false && strpos( $evp7, "'type'   => 'expo'" ) !== false && strpos( $evp7, "'signup' => false" ) !== false );
+lift( "$core/events/rules.php", 'cic_event_rows_with_expo' );
+$xn7 = $at7( '2027-01-01' );
+$xr7 = [ $rw7( 'a', '2027-02-09', '' ), $rw7( 'b', '2027-02-16', '' ), $rw7( 'c', '2027-02-23', '' ) ];
+$xe7 = [ 'id' => 3, 'title' => 'Illinois Design Expo', 'venue' => 'Krannert Center', 'status' => 'published', 'start_ts' => $at7( '2027-02-16' ), 'end_ts' => $at7( '2027-02-16' ) + 6 * 3600 ];
+$xo7 = cic_event_rows_with_expo( $xr7, $xe7, 'https://x.test/events/illinois-design-expo/', $xn7, $tz7 );
+check( 'expo entry: a public Expo still to come lands in date order (after an Event at the same start)', array_column( $xo7, 'id' ) === [ 'a', 'b', '', 'c' ] && 'expo' === $xo7[2]['type'] );
+check( 'expo entry: no id, no page, no sign-up, linking to the Expo page, its title, place and day', '' === $xo7[2]['id'] && '' === $xo7[2]['page'] && false === $xo7[2]['signup'] && 'https://x.test/events/illinois-design-expo/' === $xo7[2]['url'] && 'Illinois Design Expo' === $xo7[2]['t'] && 'Krannert Center' === $xo7[2]['loc'] && '2027-02-16' === $xo7[2]['date'] && '' === $xo7[2]['series'] );
+check( 'expo entry: first on an empty list', array_column( cic_event_rows_with_expo( [], $xe7, '', $xn7, $tz7 ), 'type' ) === [ 'expo' ] );
+check( 'expo entry: none for a Draft, a Cancelled, a past-status or a finished Expo, or none at all', cic_event_rows_with_expo( $xr7, [ 'status' => 'draft' ] + $xe7, '', $xn7, $tz7 ) === $xr7 && cic_event_rows_with_expo( $xr7, [ 'status' => 'cancelled' ] + $xe7, '', $xn7, $tz7 ) === $xr7 && cic_event_rows_with_expo( $xr7, [ 'status' => 'past' ] + $xe7, '', $xn7, $tz7 ) === $xr7 && cic_event_rows_with_expo( $xr7, $xe7, '', $xe7['end_ts'], $tz7 ) === $xr7 && cic_event_rows_with_expo( $xr7, null, '', $xn7, $tz7 ) === $xr7 );
+check( 'expo entry: one that has started and is not over is still listed', 'expo' === ( cic_event_rows_with_expo( [], $xe7, '', $xe7['start_ts'] + 60, $tz7 )[0]['type'] ?? '' ) );
+check( 'lists: the Expo decision is the pure one', strpos( $evp7, 'cic_event_rows_with_expo( (array) cic_events_for_site(), $expo, $url, time(), cic_ev_tz() )' ) !== false );
 check( 'lists: sign-up, the account page and the staff Sign-ups screen keep one row per Event', strpos( (string) file_get_contents( "$core/accounts/signups.php" ), 'cic_events_for_lists' ) === false && strpos( (string) file_get_contents( "$core/accounts/manage.php" ), 'cic_events_for_lists' ) === false && strpos( (string) file_get_contents( "$core/accounts/admin.php" ), 'cic_events_for_lists' ) === false );
 preg_match( '/^function cic_event_view\(.*?^}/ms', (string) file_get_contents( "$core/events/store.php" ), $vw7 );
 check( 'view: others are the Series\' other Events that are Published, not Cancelled, not Past, at most 12', strpos( $vw7[0] ?? '', 'cic_event_series_members( $facts[\'series\'], $id )' ) !== false && strpos( $vw7[0] ?? '', "'published' !== cic_event_state(" ) !== false && strpos( $vw7[0] ?? '', 'count( $others ) >= 12' ) !== false && strpos( $vw7[0] ?? '', "'others'  => \$others" ) !== false );

@@ -440,6 +440,28 @@ test.describe('A Series on the lists', () => {
     expect((await othersOf(page)).map((x) => x[1])).toEqual([a.url, b.url]);
   });
 
+  test('members for different audiences fold only within each audience: each chip shows its own Events and dates', async ({ page, request }) => {
+    const title = 'Series audiences ' + uniq();
+    const [a, was, c] = await series(request, title, [12, 19, 26], { aud: 'S' });
+    const b = await event(request, { id: was.id, aud: 'P' });
+    const chip = (v) => page.locator('button[data-action=ev-aud][data-v="' + v + '"]');
+    await page.goto('/events/');
+    await expect(onAll(page, title)).toHaveCount(2);
+    await chip('Partners').click();
+    await expect(chip('Partners')).toHaveAttribute('aria-pressed', 'true');
+    await expect(onAll(page, title)).toHaveCount(1);
+    await expect(onAll(page, title).locator('a[href="' + b.url + '"]')).toHaveCount(1);
+    await expect(onAll(page, title).locator('.ev-dates')).toHaveCount(0);
+    await chip('Students').click();
+    await expect(chip('Students')).toHaveAttribute('aria-pressed', 'true');
+    await expect(onAll(page, title)).toHaveCount(1);
+    expect(await datesOf(onAll(page, title))).toEqual([[label(12), a.url], [label(26), c.url]]);
+    await expect(onAll(page, title).locator('a[href="' + b.url + '"]')).toHaveCount(0);
+    // an Event's page lists the whole Series, whoever each date is for
+    await page.goto(a.url);
+    expect((await othersOf(page)).map((x) => x[1])).toEqual([b.url, c.url]);
+  });
+
   test('a public Expo is on Fairs & Events once, linking to the Expo page, with no sign-up; not on a type page or the home page', async ({ browser, baseURL, request }) => {
     expect((await request.post(E2E + 'expo-seed')).ok()).toBeTruthy();
     const expo = (await (await request.get('/wp-json/ci/v1/events')).json()).filter((x) => x.type === 'expo');

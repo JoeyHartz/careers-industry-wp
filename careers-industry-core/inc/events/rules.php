@@ -279,8 +279,9 @@ function cic_event_rows_live( array $rows, int $now ): array {
 }
 
 /**
- * S4: a list's rows with each Series shown once. Rows with the same non-empty series and the same page fold into the
- * first of them (its place in the list, its title, photo, time, sign-up and link), which gains dates (the first three,
+ * S4: a list's rows with each Series shown once. Rows with the same non-empty series, the same page (Event Type) and
+ * the same audience fold into the first of them, so a list filtered by Event Type or by audience never hides a member
+ * behind another's entry (its place in the list, its title, photo, time, sign-up and link), which gains dates (the first three,
  * [ 'd' => 'Feb 9', 'url' => its address ], from each row's list date) and more (how many further ones). A row that
  * folds nothing, alone in its Series or in none, has dates [] and more 0. Order kept.
  */
@@ -289,7 +290,7 @@ function cic_event_rows_folded( array $rows, DateTimeZone $tz ): array {
 	$out  = [];
 	foreach ( array_values( $rows ) as $r ) {
 		$series = (string) ( $r['series'] ?? '' );
-		$group  = '' !== $series ? $series . '|' . (string) ( $r['page'] ?? '' ) : '';
+		$group  = '' !== $series ? $series . '|' . (string) ( $r['page'] ?? '' ) . '|' . (string) ( $r['aud'] ?? '' ) : '';
 		$date   = [
 			'd'   => ( new DateTime( (string) ( $r['date'] ?? '' ) . ' 12:00', $tz ) )->format( 'M j' ),
 			'url' => (string) ( $r['url'] ?? '' ),
@@ -320,4 +321,41 @@ function cic_event_rows_folded( array $rows, DateTimeZone $tz ): array {
 		}
 	}
 	return $out;
+}
+
+/**
+ * S11: the list rows with the current Expo's entry, or the rows unchanged. $expo is cic_expo_current()'s row (or null);
+ * only a published one with a start, not yet over at $now, gets an entry: a row (cic_event_row()) with id '', page '',
+ * type 'expo', no sign-up, linking to $url, put among the rows by its start (after rows starting at the same time).
+ */
+function cic_event_rows_with_expo( array $rows, ?array $expo, string $url, int $now, DateTimeZone $tz ): array {
+	$rows = array_values( $rows );
+	if ( ! $expo || 'published' !== ( $expo['status'] ?? '' ) || (int) ( $expo['start_ts'] ?? 0 ) <= 0 || (int) ( $expo['end_ts'] ?? 0 ) <= $now ) {
+		return $rows;
+	}
+	$row = array_merge(
+		cic_event_row(
+			[
+				'title'  => (string) ( $expo['title'] ?? '' ),
+				'url'    => $url,
+				'start'  => (int) $expo['start_ts'],
+				'end'    => (int) $expo['end_ts'],
+				'allday' => false,
+				'loc'    => (string) ( $expo['venue'] ?? '' ),
+				'aud'    => 'SP',
+			],
+			$now,
+			$tz
+		),
+		[
+			'type'   => 'expo',
+			'signup' => false,
+		]
+	);
+	$at  = 0;
+	while ( $at < count( $rows ) && (int) ( $rows[ $at ]['ts'] ?? 0 ) <= $row['ts'] ) {
+		++$at;
+	}
+	array_splice( $rows, $at, 0, [ $row ] );
+	return $rows;
 }
