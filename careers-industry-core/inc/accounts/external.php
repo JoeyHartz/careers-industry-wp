@@ -293,7 +293,8 @@ function cic_email_code_check( $uid, $code ) {
 }
 
 /* ---------- One-time links (email verification 24 h, 2FA reset 30 min, password reset 30 min) ---------- */
-function cic_link_make( $uid, $purpose, $ttl ) {
+/** A new one-time link's token. $more is kept with it (such as the address a link was sent to). */
+function cic_link_make( $uid, $purpose, $ttl, $more = [] ) {
 	$t = wp_generate_password( 32, false );
 	update_user_meta(
 		$uid,
@@ -301,7 +302,7 @@ function cic_link_make( $uid, $purpose, $ttl ) {
 		[
 			'h'   => hash_hmac( 'sha256', $t, wp_salt( 'auth' ) ),
 			'exp' => time() + $ttl,
-		]
+		] + (array) $more
 	);
 	return $t;
 }

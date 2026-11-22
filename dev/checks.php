@@ -2309,5 +2309,10 @@ $is13 = fn_body( "$core/accounts/invites.php", 'cic_invite_send' );
 check( 'invite: counted first, and no "already has an account"', false !== strpos( $is13, "cic_rate_ok( 'invite'" ) && false !== strpos( $is13, "get_user_by( 'email'" ) && strpos( $is13, "cic_rate_ok( 'invite'" ) < strpos( $is13, "get_user_by( 'email'" ) && strpos( $is13, "cic_rate_ok( 'invite'" ) < strpos( $is13, 'cic_invite_roles_for(' ) && false === strpos( $is13, 'already has an account.\'' ) );
 // S14: an invitation is used up by one request
 check( 'invite: claimed with a conditional update, before the account is made', false !== strpos( fn_body( "$core/accounts/invites.php", 'cic_invite_claim' ), "WHERE id = %d AND status = 'sent'" ) && false !== strpos( $ext26, '! cic_invite_claim( $invite->id )' ) && strpos( $ext26, '! cic_invite_claim( $invite->id )' ) < strpos( $ext26, '$uid = cic_ext_create( $d );' ) );
+// S15: the personal email link confirms only the address it was sent to
+$cv15 = (string) file_get_contents( "$core/accounts/convert.php" );
+$pr15 = fn_body( "$core/accounts/convert.php", 'cic_pemail_request' );
+check( 'personal email: the link keeps its address, and a refused send removes the old link', false !== strpos( $pr15, "[ 'email' => strtolower( (string) \$email ) ]" ) && false !== strpos( $pr15, "delete_user_meta( \$uid, 'cic_link_pemail' )" ) && strpos( $pr15, "delete_user_meta( \$uid, 'cic_link_pemail' )" ) < strpos( $pr15, 'cic_link_make(' ) );
+check( 'personal email: opening and confirming both compare the address', 2 === substr_count( $cv15, '! cic_pemail_link_matches( $uid )' ) );
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

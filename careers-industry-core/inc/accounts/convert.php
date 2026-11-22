@@ -312,9 +312,11 @@ cic_email_def(
 function cic_pemail_request( $uid, $email ) {
 	update_user_meta( $uid, 'cic_pemail_ok', '' );
 	if ( ! cic_send_cap( $email, 'pemail', 3, 300 ) ) {
+		delete_user_meta( $uid, 'cic_link_pemail' ); // a link sent to an earlier address no longer confirms anything
 		return;
 	}
-	$t   = cic_link_make( $uid, 'pemail', 7 * DAY_IN_SECONDS );
+	// the link remembers the address it was sent to, and confirms only that one
+	$t   = cic_link_make( $uid, 'pemail', 7 * DAY_IN_SECONDS, [ 'email' => strtolower( (string) $email ) ] );
 	$u   = get_userdata( $uid );
 	$url = add_query_arg(
 		[
@@ -333,6 +335,11 @@ function cic_pemail_request( $uid, $email ) {
 	);
 	cic_log( 'pemail_sent', $uid, $email, $uid );
 }
+/** Whether the personal email link was sent to the address the profile holds now (a link sent before the address was kept with it doesn't count). */
+function cic_pemail_link_matches( $uid ) {
+	$l = cic_umeta_arr( $uid, 'cic_link_pemail' );
+	return ! empty( $l['email'] ) && strtolower( (string) $l['email'] ) === strtolower( (string) cic_profile( $uid )['personal_email'] );
+}
 add_action(
 	'template_redirect',
 	function () {
@@ -344,13 +351,13 @@ add_action(
 		cic_no_store();
 		// opening the link only asks; confirming takes the button, so a mail scanner can't confirm on its own
 		if ( ! cic_is_post() ) {
-			if ( ! $uid || ! cic_link_use( $uid, 'pemail', $t, false ) ) {
+			if ( ! $uid || ! cic_link_use( $uid, 'pemail', $t, false ) || ! cic_pemail_link_matches( $uid ) ) {
 				wp_die( '<h1>Link not valid</h1><p>This link is incomplete or has expired. Add the email again on your account page to get a new one.</p>', 'Careers & Industry', [ 'response' => 403 ] );
 			}
 			$e = cic_profile( $uid )['personal_email'];
 			wp_die( '<h1>Confirm your personal email?</h1><p>Confirm <b>' . esc_html( $e ) . '</b> as the personal email on this Careers &amp; Industry account.</p><form method="post"><p><button type="submit" class="button button-primary">Confirm</button></p></form>', 'Careers & Industry', [ 'response' => 200 ] );
 		}
-		if ( ! $uid || ! cic_link_use( $uid, 'pemail', $t ) ) {
+		if ( ! $uid || ! cic_link_use( $uid, 'pemail', $t, false ) || ! cic_pemail_link_matches( $uid ) || ! cic_link_use( $uid, 'pemail', $t ) ) {
 			wp_die( '<h1>Link not valid</h1><p>This link is incomplete or has expired.</p>', 'Careers & Industry', [ 'response' => 403 ] );
 		}
 		$e = strtolower( (string) cic_profile( $uid )['personal_email'] );
