@@ -3084,5 +3084,10 @@ foreach ( array_values( $sb9_cases ) as $k => $want ) {
 }
 check( 'S21: signinHref() carries signinBack( location.href )', false !== strpos( js_fn_src( $sj9, 'signinHref' ), "'to=' + encodeURIComponent(signinBack(location.href))" ) );
 
+// S22: plain wording put in an attribute is escaped at each sink, and the text section's button link must be a safe address
+$hj9 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/home.js" ) . file_get_contents( "$ROOT/careers-industry/assets/js/sections/jobs.js" ) . file_get_contents( "$ROOT/careers-industry/assets/js/sections/pathways.js" ) . file_get_contents( "$ROOT/careers-industry/assets/js/sections/partners.js" );
+check( 'S22: no wording goes straight into an attribute in the named sections', ! preg_match( "/(placeholder|aria-label|href|class)=\"' \+\s*(T|TR)\(/", $hj9 . $rj9 ) && false !== strpos( $hj9, "href=\"#' + esc(p[4]) + '\"" ) && false !== strpos( $hj9, "'<div class=\"tier ' + esc(t[4]) + '\">" ) );
+check( 'S22: site.js escapes the job filters\' label and the quick-find page, and the text section\'s link goes through safeUrl()', false !== strpos( $sj9, "aria-label=\"' + esc(label) + '\"" ) && false !== strpos( $sj9, "data-r=\"' + esc(it[1]) + '\"" ) && false !== strpos( $sj9, "esc(safeUrl(bh) || '#contact')" ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

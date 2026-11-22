@@ -20,7 +20,7 @@
       '<div class="pw-find"><label for="pw-q">' +
       T('Pathways|Search › Label', 'Find a role or industry') +
       '</label><div class="find-field"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="pw-q" type="search" autocomplete="off" placeholder="' +
-      T('Pathways|Search › Placeholder', 'Try “packaging”, “medical” or “director”') +
+      esc(T('Pathways|Search › Placeholder', 'Try “packaging”, “medical” or “director”')) +
       '"></div><p class="muted small" id="pw-count" aria-live="polite"></p></div></div>';
   });
   SECTION('pathways.programs', 'Programs: roles and industries', function () {
