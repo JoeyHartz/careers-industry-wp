@@ -2247,6 +2247,17 @@ function fn_body( $file, $fn ) {
 	return preg_match( '/^function ' . preg_quote( $fn, '/' ) . '\s*\(.*?^}/ms', (string) file_get_contents( $file ), $m ) ? $m[0] : '';
 }
 $ext26 = (string) file_get_contents( "$core/accounts/external.php" );
+// S8: a run of wrong passwords that stops for 15 minutes starts again from one, as an unknown email's count does
+lift( "$core/accounts/external.php", 'cic_fails_next' );
+$T1 = 1700000000;
+$f1 = cic_fails_next( [], $T1 );
+check( 'fails: the first wrong try counts one, no lock', 1 === $f1['n'] && 0 === $f1['until'] && $T1 === $f1['at'] );
+$f4 = [ 'n' => 4, 'until' => 0, 'at' => $T1 ];
+check( 'fails: a fifth try within 15 minutes of the last locks for 15 minutes', 5 === cic_fails_next( $f4, $T1 + 14 * 60 )['n'] && $T1 + 14 * 60 + 15 * 60 === cic_fails_next( $f4, $T1 + 14 * 60 )['until'] );
+check( 'fails: four old tries and 16 minutes quiet: the next counts one', 1 === cic_fails_next( $f4, $T1 + 16 * 60 )['n'] && 0 === cic_fails_next( $f4, $T1 + 16 * 60 )['until'] );
+check( 'fails: a count saved before the window (no time) starts again', 1 === cic_fails_next( [ 'n' => 4, 'until' => 0 ], $T1 )['n'] );
+check( 'fails: after a lock ends, the next try counts one', 1 === cic_fails_next( [ 'n' => 5, 'until' => $T1 - 1, 'at' => $T1 - 900 ], $T1 )['n'] );
+check( 'fails: during a lock, a try keeps it locked', cic_fails_next( [ 'n' => 5, 'until' => $T1 + 60, 'at' => $T1 - 60 ], $T1 )['n'] >= 5 );
 // S9: a per-person bucket is the account's alone; a per-connection one is the client address's, through cic_client_ip
 lift( "$core/helpers.php", 'cic_client_ip' );
 lift( "$core/helpers.php", 'cic_rate_key' );
@@ -2274,6 +2285,10 @@ $ac5 = (string) file_get_contents( "$core/accounts/actas.php" );
 check( 'acting: read from the current session token, never a cookie', false !== strpos( $aa5, 'wp_get_session_token()' ) && false !== strpos( $aa5, "\$s['cic_actas']" ) && false === strpos( $aa5, '$_COOKIE' ) );
 check( 'acting: the session is tagged and lasts 4 hours', false !== strpos( $as5, "add_filter( 'attach_session_information', \$tag" ) && false !== strpos( $as5, "add_filter( 'auth_cookie_expiration', \$life" ) && false !== strpos( $as5, 'CIC_ACTAS_HOURS * HOUR_IN_SECONDS' ) && strpos( $as5, "add_filter( 'attach_session_information'" ) < strpos( $as5, 'wp_set_auth_cookie(' ) );
 check( 'acting: switching back is a POST with a nonce, and destroys the acting session', false === strpos( $ac5, "\$_GET['cic_switch_back']" ) && false !== strpos( $ac5, "check_admin_referer( 'cic_switch_back' )" ) && false !== strpos( $ac5, '->destroy( wp_get_session_token() )' ) && false !== strpos( $ac5, "wp_nonce_field( 'cic_switch_back'" ) );
+// S10: the emailed code's tries and the sign-in count are taken under a lock
+$ec10 = fn_body( "$core/accounts/external.php", 'cic_email_code_check' );
+check( 'code check: counted under a lock', false !== strpos( $ec10, "cic_lock( '2fa_'" ) && false !== strpos( $ec10, "cic_umeta_arr( \$uid, 'cic_ecode' )" ) && strpos( $ec10, "cic_lock( '2fa_'" ) < strpos( $ec10, "cic_umeta_arr( \$uid, 'cic_ecode' )" ) && false !== strpos( $ec10, 'cic_unlock(' ) );
+check( 'sign-in and verify: the lockout is read and counted under the address\'s lock', 2 === substr_count( $ext26, '$lk  = cic_fails_lock(' ) + substr_count( $ext26, '$lk = cic_fails_lock(' ) && 2 === substr_count( $ext26, 'cic_unlock( $lk );' ) );
 // S11: a successful wp-login sign-in doesn't clear the wrong-password count
 check( 'wp-login: the count isn\'t cleared on success', false === strpos( $sec1, 'delete_transient( cic_login_key() )' ) );
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";

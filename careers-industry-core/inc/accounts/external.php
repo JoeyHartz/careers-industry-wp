@@ -269,19 +269,27 @@ function cic_email_code_send( $uid, $why = 'sign in' ) {
 		[ 'system' => true ]
 	);
 }
+/** Whether $code is the emailed code. Each try is counted under a lock, so parallel tries can't get past the five. */
 function cic_email_code_check( $uid, $code ) {
-	$c = cic_umeta_arr( $uid, 'cic_ecode' );
-	if ( ! $c || $c['exp'] < time() || $c['tries'] >= 5 ) {
+	if ( ! cic_lock( '2fa_' . (int) $uid ) ) {
 		return false;
 	}
-	$c['tries']++;
-	update_user_meta( $uid, 'cic_ecode', $c );
-	$code = preg_replace( '/\D/', '', (string) $code );
-	if ( strlen( $code ) !== 6 || ! wp_check_password( $code, $c['h'] ) ) {
-		return false;
+	try {
+		$c = cic_umeta_arr( $uid, 'cic_ecode' );
+		if ( ! $c || $c['exp'] < time() || $c['tries'] >= 5 ) {
+			return false;
+		}
+		$c['tries']++;
+		update_user_meta( $uid, 'cic_ecode', $c );
+		$code = preg_replace( '/\D/', '', (string) $code );
+		if ( strlen( $code ) !== 6 || ! wp_check_password( $code, $c['h'] ) ) {
+			return false;
+		}
+		delete_user_meta( $uid, 'cic_ecode' );
+		return true;
+	} finally {
+		cic_unlock( '2fa_' . (int) $uid );
 	}
-	delete_user_meta( $uid, 'cic_ecode' );
-	return true;
 }
 
 /* ---------- One-time links (email verification 24 h, 2FA reset 30 min, password reset 30 min) ---------- */
@@ -667,19 +675,25 @@ function cic_lc_end() {
 	);
 }
 
+/**
+ * The failed-tries record after one more failure at $now. A count starts again once a lock has ended, or after 15
+ * minutes with no failure (as an unknown email's count does at sign-in), so the answers don't tell the two apart.
+ */
+function cic_fails_next( $f, $now ) {
+	$f     = is_array( $f ) ? $f : [];
+	$stale = $f && ( (int) ( $f['n'] ?? 0 ) >= 5 ? (int) ( $f['until'] ?? 0 ) < $now : (int) ( $f['at'] ?? 0 ) < $now - 15 * MINUTE_IN_SECONDS );
+	$n     = $stale ? 1 : (int) ( $f['n'] ?? 0 ) + 1;
+	return [
+		'n'     => $n,
+		'until' => $n >= 5 ? $now + 15 * MINUTE_IN_SECONDS : 0,
+		'at'    => $now,
+	];
+}
 /** Account lockout after repeated failed passwords or codes: 5 tries, then 15 minutes. */
 function cic_lock_hit( $uid ) {
-	$f = cic_umeta_arr( $uid, 'cic_fails' );
-	$f = ( $f && $f['until'] < time() && $f['n'] >= 5 ) ? [] : $f;
-	$n = (int) ( $f['n'] ?? 0 ) + 1;
-	update_user_meta(
-		$uid,
-		'cic_fails',
-		[
-			'n'     => $n,
-			'until' => $n >= 5 ? time() + 15 * MINUTE_IN_SECONDS : 0,
-		]
-	);
+	$f = cic_fails_next( cic_umeta_arr( $uid, 'cic_fails' ), time() );
+	$n = $f['n'];
+	update_user_meta( $uid, 'cic_fails', $f );
 	if ( $n === 5 ) {
 		cic_log( 'locked', $uid, 'Too many failed sign-in attempts', $uid );
 	}
@@ -691,6 +705,10 @@ function cic_dummy_hash() {
 		$h = wp_hash_password( wp_generate_password( 24 ) );
 		update_option( 'cic_dummy_hash', $h, false ); }
 	return $h;
+}
+/** The lock one address's sign-in tries are counted under (by address, so an unknown email waits the same way). */
+function cic_fails_lock( $email ) {
+	return 'fails_' . md5( strtolower( trim( (string) $email ) ) );
 }
 function cic_lock_active( $uid ) {
 	$f = cic_umeta_arr( $uid, 'cic_fails' );
@@ -963,24 +981,33 @@ add_action(
 						return new WP_Error( 'cic_signin', 'Illinois addresses sign in with NetID. Use “Sign in with Illinois NetID”.', [ 'status' => 400 ] );
 					}
 					$u = $email ? get_user_by( 'email', $email ) : null;
-					if ( ! $u ) {
-						// An unknown email gets exactly what an account would: the same password check (so the same timing) and,
-						// after five tries, the same "too many tries", so neither answer tells anyone whether the account exists.
-						$k = 'cic_nf_' . md5( strtolower( $email ) );
-						$n = (int) get_transient( $k );
-						if ( $n >= 5 ) {
-							return new WP_Error( 'cic_locked', 'Too many tries. Wait 15 minutes, or reset your password.', [ 'status' => 429 ] );
-						}
-						wp_check_password( $pw, cic_dummy_hash() );
-						set_transient( $k, $n + 1, 15 * MINUTE_IN_SECONDS );
-						return $bad;
-					}
-					if ( cic_lock_active( $u->ID ) ) {
+					// one address's tries are counted one at a time, so parallel guesses can't all read the same count
+					$lk = cic_fails_lock( $email );
+					if ( ! cic_lock( $lk ) ) {
 						return new WP_Error( 'cic_locked', 'Too many tries. Wait 15 minutes, or reset your password.', [ 'status' => 429 ] );
 					}
-					if ( ! wp_check_password( $pw, $u->user_pass, $u->ID ) ) {
-						cic_lock_hit( $u->ID );
-						return $bad; }
+					try {
+						if ( ! $u ) {
+							// An unknown email gets exactly what an account would: the same password check (so the same timing) and,
+							// after five tries, the same "too many tries", so neither answer tells anyone whether the account exists.
+							$k = 'cic_nf_' . md5( strtolower( $email ) );
+							$n = (int) get_transient( $k );
+							if ( $n >= 5 ) {
+								return new WP_Error( 'cic_locked', 'Too many tries. Wait 15 minutes, or reset your password.', [ 'status' => 429 ] );
+							}
+							wp_check_password( $pw, cic_dummy_hash() );
+							set_transient( $k, $n + 1, 15 * MINUTE_IN_SECONDS );
+							return $bad;
+						}
+						if ( cic_lock_active( $u->ID ) ) {
+							return new WP_Error( 'cic_locked', 'Too many tries. Wait 15 minutes, or reset your password.', [ 'status' => 429 ] );
+						}
+						if ( ! wp_check_password( $pw, $u->user_pass, $u->ID ) ) {
+							cic_lock_hit( $u->ID );
+							return $bad; }
+					} finally {
+						cic_unlock( $lk );
+					}
 					// Staff and NetID accounts don't sign in here. Only said after the right password, so it doesn't reveal that the account exists.
 					if ( ! cic_is_external( $u ) ) {
 						return new WP_Error( 'cic_signin', 'Use “Sign in with a site account” at the bottom of this page.', [ 'status' => 400 ] );
@@ -1039,7 +1066,9 @@ add_action(
 						);
 					}
 					$uid = (int) $c['uid'];
-					if ( cic_lock_active( $uid ) ) {
+					$vu  = get_userdata( $uid );
+					$lk  = cic_fails_lock( $vu ? $vu->user_email : (string) $uid );
+					if ( ! cic_lock( $lk ) ) {
 						return new WP_Error(
 							'cic_locked',
 							'Too many tries. Wait 15 minutes and start again.',
@@ -1049,20 +1078,34 @@ add_action(
 							]
 						);
 					}
-					$code = (string) $q->get_param( 'code' );
-					$use  = (string) $q->get_param( 'method' ) === 'email' ? 'email' : cic_2fa_method( $uid );
-					$ok   = false;
-					if ( $use === 'app' ) {
-						$s = cic_totp_check( cic_unseal( get_user_meta( $uid, 'cic_2fa_secret', true ) ), $code, (int) get_user_meta( $uid, 'cic_2fa_step', true ) );
-						if ( $s !== false ) {
-							update_user_meta( $uid, 'cic_2fa_step', $s );
-							$ok = true; }
-					} else {
-						$ok = cic_email_code_check( $uid, $code );
+					try {
+						if ( cic_lock_active( $uid ) ) {
+							return new WP_Error(
+								'cic_locked',
+								'Too many tries. Wait 15 minutes and start again.',
+								[
+									'status'  => 429,
+									'restart' => true,
+								]
+							);
+						}
+						$code = (string) $q->get_param( 'code' );
+						$use  = (string) $q->get_param( 'method' ) === 'email' ? 'email' : cic_2fa_method( $uid );
+						$ok   = false;
+						if ( $use === 'app' ) {
+							$s = cic_totp_check( cic_unseal( get_user_meta( $uid, 'cic_2fa_secret', true ) ), $code, (int) get_user_meta( $uid, 'cic_2fa_step', true ) );
+							if ( $s !== false ) {
+								update_user_meta( $uid, 'cic_2fa_step', $s );
+								$ok = true; }
+						} else {
+							$ok = cic_email_code_check( $uid, $code );
+						}
+						if ( ! $ok ) {
+							cic_lock_hit( $uid );
+							return cic_bad( 'That code didn’t work. Check it and try again.', [ 'code' => 'That code didn’t work.' ] ); }
+					} finally {
+						cic_unlock( $lk );
 					}
-					if ( ! $ok ) {
-						cic_lock_hit( $uid );
-						return cic_bad( 'That code didn’t work. Check it and try again.', [ 'code' => 'That code didn’t work.' ] ); }
 					return cic_ext_signin_done( $uid, ! empty( $c['remember'] ) );
 				},
 			]
