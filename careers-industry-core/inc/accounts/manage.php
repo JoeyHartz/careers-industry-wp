@@ -198,7 +198,7 @@ add_action(
 					if ( is_wp_error( $new ) ) {
 						return cic_bad( $new->get_error_message() . ' Your appointment is unchanged.' );
 					}
-					$tz  = cic_adv_tz();
+					$tz   = cic_adv_tz();
 					$res  = cic_adv_set_status( $id, 'cancelled', 'Moved to ' . wp_date( 'l, F j, g:i a', $ts, $tz ) . ' at your request. We’ve sent you a separate email about the new time.' );
 					$note = '';
 					if ( is_wp_error( $res ) ) {
