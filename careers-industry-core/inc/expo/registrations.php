@@ -230,7 +230,7 @@ function cic_expo_reg_create( int $expo_id, int $uid, array $in ) {
 			];
 			if ( $was ) { // registering again: the withdrawn row starts over, as a new registration by this member
 				$rid = $was['id'];
-				$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+				$ok  = $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
 					cic_expo_tables()['regs'],
 					$row + [ // nor its Space or arrival, which staff set
 						'space_id' => 0,
@@ -238,12 +238,18 @@ function cic_expo_reg_create( int $expo_id, int $uid, array $in ) {
 					],
 					[ 'id' => $rid ]
 				);
+				if ( false === $ok ) {
+					return new WP_Error( 'cic_expo_db', 'Your registration couldn’t be saved. Please try again.', [ 'status' => 500 ] );
+				}
 			} else {
 				$sup = $wpdb->suppress_errors( true );
 				$ok  = $wpdb->insert( cic_expo_tables()['regs'], $row ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
 				$wpdb->suppress_errors( $sup );
-				if ( ! $ok ) { // the unique key (one per organization per Expo) is the last word
+				if ( ! $ok && cic_expo_reg_for_org( $expo['id'], $org ) ) { // the unique key (one per organization per Expo) is the last word
 					return new WP_Error( 'cic_expo_exists', 'Your organization has already registered for this Expo.', [ 'status' => 409 ] );
+				}
+				if ( ! $ok ) {
+					return new WP_Error( 'cic_expo_db', 'Your registration couldn’t be saved. Please try again.', [ 'status' => 500 ] );
 				}
 				$rid = (int) $wpdb->insert_id;
 			}
@@ -330,7 +336,9 @@ function cic_expo_reg_update( int $rid, int $uid, array $in ) {
 			if ( $errors ) {
 				return cic_expo_invalid( $errors );
 			}
-			$wpdb->update( cic_expo_tables()['regs'], cic_expo_reg_cols( $clean ), [ 'id' => $rid ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+			if ( false === $wpdb->update( cic_expo_tables()['regs'], cic_expo_reg_cols( $clean ), [ 'id' => $rid ] ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+				return new WP_Error( 'cic_expo_db', 'Your changes couldn’t be saved. Please try again.', [ 'status' => 500 ] );
+			}
 			cic_expo_reps_save( $rid, $clean['reps'] );
 			if ( '' !== $clean['website'] ) {
 				update_post_meta( $was['org_id'], 'cic_org_site', $clean['website'] );
@@ -388,7 +396,9 @@ function cic_expo_reg_act( int $rid, string $action, bool $staff, string $note =
 			if ( in_array( $action, [ 'decline', 'refuse_withdraw' ], true ) ) {
 				$set['note'] = $note;
 			}
-			$wpdb->update( cic_expo_tables()['regs'], $set, [ 'id' => $rid ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+			if ( false === $wpdb->update( cic_expo_tables()['regs'], $set, [ 'id' => $rid ] ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+				return new WP_Error( 'cic_expo_db', 'The registration couldn’t be changed. Please try again.', [ 'status' => 500 ] );
+			}
 			return cic_expo_reg_get( $rid );
 		}
 	);

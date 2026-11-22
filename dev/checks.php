@@ -2561,5 +2561,12 @@ check( 'Q18: its kept Representatives are marked unsent, after they are saved', 
 // S9: registering again on a withdrawn row is capped at 3 a day per organization and Expo, before anything is written
 check( 'S9: re-registration is capped per organization and Expo before the row is written', ( $c9 = strpos( $rc18, "if ( \$was && ! cic_rate_ok( 'expo_rereg_' . \$expo['id'], 3, DAY_IN_SECONDS, \$org ) ) {" ) ) !== false && $c9 < strpos( $rc18, '$wpdb->update(' ) && $c9 > strpos( $rc18, 'return cic_expo_invalid( $errors );' ) );
 
+// Q24: a failed write is an error, not "Saved." or "already registered"
+check( 'Q24: saving an Expo or a package checks the update', false !== strpos( fn_body( "$core/expo/expos.php", 'cic_expo_save' ), "if ( false === \$wpdb->update( \$t, \$row, [ 'id' => \$id ] ) ) {" ) && false !== strpos( fn_body( "$core/expo/expos.php", 'cic_expo_package_save' ), "if ( false === \$wpdb->update( \$t, \$row, [ 'id' => \$id ] ) ) {" ) );
+$rc24 = fn_body( "$core/expo/registrations.php", 'cic_expo_reg_create' );
+check( 'Q24: a registration\'s failed insert is "already registered" only when the row is there', false !== strpos( $rc24, "if ( ! \$ok && cic_expo_reg_for_org( \$expo['id'], \$org ) ) {" ) && 2 === substr_count( $rc24, "'Your registration couldn’t be saved. Please try again.'" ) && false !== strpos( $rc24, 'if ( false === $ok ) {' ) );
+check( 'Q24: changing a registration and moving its status check the update', false !== strpos( fn_body( "$core/expo/registrations.php", 'cic_expo_reg_update' ), "if ( false === \$wpdb->update( cic_expo_tables()['regs'], cic_expo_reg_cols( \$clean ), [ 'id' => \$rid ] ) ) {" ) && false !== strpos( fn_body( "$core/expo/registrations.php", 'cic_expo_reg_act' ), "if ( false === \$wpdb->update( cic_expo_tables()['regs'], \$set, [ 'id' => \$rid ] ) ) {" ) );
+check( 'Q24: the Expo\'s Review Event that couldn\'t be written warns staff', false !== strpos( fn_body( "$core/expo/review.php", 'cic_expo_review_move' ), "if ( false === \$wpdb->update( cic_rev_tables()['events']," ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

@@ -219,7 +219,9 @@ function cic_expo_review_move( array $row, array $expo, int $start, int $end, bo
 	if ( ! $set ) {
 		return '';
 	}
-	$wpdb->update( cic_rev_tables()['events'], $set + [ 'updated' => current_time( 'mysql', true ) ], [ 'id' => $row['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
+	if ( false === $wpdb->update( cic_rev_tables()['events'], $set + [ 'updated' => current_time( 'mysql', true ) ], [ 'id' => $row['id'] ] ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
+		return $busy . ' (it couldn’t be saved). Save again, or open it in Portfolio reviews and shift every time to match.';
+	}
 	cic_ev_site_bust();
 	if ( ! $moved ) {
 		return '';

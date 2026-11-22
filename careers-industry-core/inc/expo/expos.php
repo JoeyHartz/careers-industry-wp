@@ -113,7 +113,9 @@ function cic_expo_save( array $in, int $id = 0 ) {
 		'updated'  => $now,
 	];
 	if ( $was ) {
-		$wpdb->update( $t, $row, [ 'id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+		if ( false === $wpdb->update( $t, $row, [ 'id' => $id ] ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+			return new WP_Error( 'cic_expo_db', 'The Expo couldn’t be saved.', [ 'status' => 500 ] );
+		}
 		return $id;
 	}
 	$row['created'] = $now;
@@ -199,7 +201,9 @@ function cic_expo_package_save( int $expo_id, array $in, int $id = 0 ) {
 		);
 	}
 	if ( $was ) {
-		$wpdb->update( $t, $row, [ 'id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+		if ( false === $wpdb->update( $t, $row, [ 'id' => $id ] ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+			return new WP_Error( 'cic_expo_db', 'The package couldn’t be saved.', [ 'status' => 500 ] );
+		}
 		return $id;
 	}
 	if ( ! $wpdb->insert( $t, $row ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
