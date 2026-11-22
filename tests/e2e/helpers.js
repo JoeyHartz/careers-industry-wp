@@ -67,6 +67,17 @@ async function login(page, who) {
     await ctx.clearCookies({ name: /^wordpress_(?!test_cookie)/ });
   }
   await formLogin(page, who);
+  await saveLogin(page, who); // the next login() reuses this sign-in, not the dead one
+}
+
+/** Save the sign-in this page's context now holds as who's, for login() to reuse. */
+async function saveLogin(page, who) {
+  fs.mkdirSync(AUTH_DIR, { recursive: true });
+  const u = new URL(page.url());
+  const state = await page.context().storageState();
+  // only who's sign-in cookies: the context may hold other cookies a test set
+  state.cookies = state.cookies.filter((c) => /^wordpress_/.test(c.name));
+  fs.writeFileSync(path.join(AUTH_DIR, who + '.json'), JSON.stringify({ landing: u.pathname + u.search, state }));
 }
 
 /** Sign each fixture user in once through the form and save the sign-in for login() (global-setup.js). */

@@ -89,9 +89,11 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: e2e-report-${{ matrix.wp }}-${{ matrix.shard }}
+          # not the saved sign-ins (e2e-results/.auth: session cookies)
           path: |
             e2e-report
             e2e-results
+            !e2e-results/.auth
             wordpress.log
             debug.log
           retention-days: 14
