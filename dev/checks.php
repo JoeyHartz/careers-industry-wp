@@ -2493,5 +2493,12 @@ check( 'S4: the schedule email to such a Reviewer lists times and where, and say
 $sp6 = fn_body( "$core/reviews/reviewers.php", 'cic_rev_set_profile' );
 check( 'Q6: the profile save sends mode and room through reviewer_room_changed and writes neither itself', false !== strpos( $sp6, "cic_rev_change(\n\t\t\t'reviewer_room_changed'," ) && false === strpos( $sp6, "'mode'    =>" ) && false === strpos( $sp6, "'room'    =>" ) && false === strpos( $sp6, 'cic_rev_next_room(' ) && false !== strpos( fn_body( "$core/reviews/change.php", 'cic_rev_change_facts' ), "\$facts['next_room'] = cic_rev_next_room( \$event_id );" ) );
 
+// Q16, P14: what is read again under the lock is checked before use; the waitlist is told after the lock
+$ss16 = fn_body( "$core/reviews/reviewers.php", 'cic_rev_set_slots' );
+check( 'Q16: saving times checks the Reviewer and the Review Event read again under the lock before using them', ( $q1 = strpos( $ss16, "if ( ! \$row || \$row['id'] !== \$event_id ) {" ) ) !== false && $q1 < strpos( $ss16, 'cic_rev_event_slots( $row )' ) && $q1 > strpos( $ss16, 'cic_rev_with_event(' ) );
+check( 'P14: new Availability is told after the lock is let go', ( $q2 = strpos( $ss16, "do_action( 'cic_rev_slots_added'" ) ) !== false && $q2 > strrpos( $ss16, "\t\t}\n\t);" ) );
+$ds16 = fn_body( "$core/reviews/admin.php", 'cic_rev_do_settings' );
+check( 'Q16: saving the settings checks the Review Event read again under the lock', ( $q3 = strpos( $ds16, "if ( ! \$row || \$row['id'] !== \$event_id || cic_rev_is_cancelled( \$row ) ) {" ) ) !== false && $q3 < strpos( $ds16, "\$row['settings']['len']" ) && $q3 > strpos( $ds16, 'cic_rev_with_event(' ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

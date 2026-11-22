@@ -485,7 +485,7 @@ function cic_rev_withdraw( int $reviewer_id, int $actor_uid, string $token ) {
 /**
  * Save the times a Reviewer offers, under the event's lock (so a booking can't land between the check and the write). Only
  * Slots of the event are kept. A Slot a student has booked can't be removed: that refuses with cic_rev_booked, and
- * data.slots lists the booked starts being removed.
+ * data.slots lists the booked starts being removed. New Availability tells the waitlist after the lock is let go.
  */
 function cic_rev_set_slots( $reviewer_id, array $slots ) {
 	global $wpdb;
@@ -493,11 +493,15 @@ function cic_rev_set_slots( $reviewer_id, array $slots ) {
 	if ( ! $r || ! cic_rev_event( $r['event_id'] ) ) {
 		return new WP_Error( 'cic_rev_none', 'No such sign-up.', [ 'status' => 404 ] );
 	}
-	return cic_rev_with_event(
-		$r['event_id'],
-		function () use ( $wpdb, $reviewer_id, $slots ) {
-			$r       = cic_rev_reviewer( (int) $reviewer_id );
-			$row     = cic_rev_event( $r['event_id'] );
+	$event_id = (string) $r['event_id'];
+	$ok       = cic_rev_with_event(
+		$event_id,
+		function () use ( $wpdb, $reviewer_id, $slots, $event_id ) {
+			$r   = cic_rev_reviewer( (int) $reviewer_id ); // read again under the lock: either may have gone while this waited (Q16)
+			$row = $r && $r['event_id'] === $event_id ? cic_rev_event( $event_id ) : null;
+			if ( ! $row || $row['id'] !== $event_id ) {
+				return new WP_Error( 'cic_rev_none', 'No such sign-up.', [ 'status' => 404 ] );
+			}
 			$keep    = array_values( array_intersect( cic_rev_event_slots( $row ), array_map( 'intval', $slots ) ) );
 			$removed = array_values( array_diff( array_intersect( cic_rev_booked( (int) $r['id'] ), cic_rev_offered( $r ) ), $keep ) );
 			if ( $removed ) {
@@ -518,12 +522,16 @@ function cic_rev_set_slots( $reviewer_id, array $slots ) {
 				],
 				[ 'id' => (int) $r['id'] ]
 			);
-			if ( array_diff( $keep, cic_rev_offered( $r ) ) ) {
-				do_action( 'cic_rev_slots_added', $r['event_id'], (int) $r['id'] ); // new Availability: people waiting for a time are told (cic_rev_slot_opened)
-			}
-			return true;
+			return (bool) array_diff( $keep, cic_rev_offered( $r ) ); // whether it offers a new time
 		}
 	);
+	if ( is_wp_error( $ok ) ) {
+		return $ok;
+	}
+	if ( $ok ) { // after the lock (P14): new Availability, so people waiting for a time are told (cic_rev_slot_opened)
+		do_action( 'cic_rev_slots_added', $event_id, (int) $reviewer_id );
+	}
+	return true;
 }
 
 /**

@@ -232,7 +232,10 @@ function cic_rev_do_settings( string $event_id, array $in ): array {
 	$changed = cic_rev_with_event(
 		$event_id,
 		function () use ( $wpdb, $event_id, $clean ) {
-			$row   = cic_rev_event( $event_id );
+			$row = cic_rev_event( $event_id ); // read again under the lock: it may have gone or been cancelled while this waited (Q16)
+			if ( ! $row || $row['id'] !== $event_id || cic_rev_is_cancelled( $row ) ) {
+				return new WP_Error( 'cic_rev_none', 'This Review Event can’t be changed.' );
+			}
 			$times = (int) $clean['len'] !== (int) $row['settings']['len'] || (int) $clean['gap'] !== (int) $row['settings']['gap'];
 			if ( $times && cic_rev_booked_count( $event_id ) > 0 ) {
 				return new WP_Error( 'cic_rev_booked', 'Sessions are booked, so the Slot length and the gap can’t change: the times would no longer match. Cancel or move the sessions first.' );
