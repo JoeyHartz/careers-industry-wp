@@ -2720,6 +2720,23 @@ check( 'P13: another person or another Expo is worked out on its own', 3 === $GL
 cic_expo_front_bust();
 cic_expo_who( 7, [ 'id' => 2 ] );
 check( 'P13: a change (cic_expo_front_bust(), or the Expo\'s lock taken) forgets it', 4 === $GLOBALS['who13'] );
+// P7: what each person rates is read for the whole Expo in two queries, not by building each person's My Expo
+lift( "$core/expo/survey.php", 'cic_expo_survey_chosen' );
+lift( "$core/expo/survey.php", 'cic_expo_survey_items' );
+$GLOBALS['wpdb'] = new class {
+	public $prefix = 'wp_'; public $asked = [];
+	function prepare( $q, ...$a ) { return vsprintf( $q, $a ); }
+	function get_results( $q, $o = null ) {
+		$this->asked[] = $q;
+		if ( false !== strpos( $q, 'FROM wp_cic_expo_choices' ) ) return [ [ 'user_id' => '3', 'item_id' => '5' ], [ 'user_id' => '3', 'item_id' => '6' ], [ 'user_id' => '3', 'item_id' => '5' ], [ 'user_id' => '4', 'item_id' => '6' ], [ 'user_id' => '4', 'item_id' => '7' ], [ 'user_id' => '5', 'item_id' => '7' ] ];
+		return [ [ 'item_id' => '6', 'user_id' => '3', 'email' => 'c@x.test' ], [ 'item_id' => '7', 'user_id' => '0', 'email' => 'P@x.test' ], [ 'item_id' => '5', 'user_id' => '9', 'email' => 'p@x.test' ] ];
+	}
+};
+$sc7 = cic_expo_survey_chosen( 2 );
+check( 'P7: two queries for the whole Expo: the chosen and placed published items with an entry, in My Expo order, and who presents', 2 === count( $GLOBALS['wpdb']->asked ) && false !== strpos( $GLOBALS['wpdb']->asked[0], "c.expo_id = 2 AND i.status = 'published' AND c.status IN ( 'chosen', 'place' )" ) && false !== strpos( $GLOBALS['wpdb']->asked[0], "JOIN wp_cic_expo_entries e ON e.kind = 'item' AND e.item_id = c.item_id" ) && false !== strpos( $GLOBALS['wpdb']->asked[0], 'ORDER BY e.start_ts = 0, e.start_ts, e.end_ts, e.id' ) && false !== strpos( $GLOBALS['wpdb']->asked[1], "i.expo_id = 2 AND i.status = 'published' AND ( p.role = 'presenter' OR ( p.role IN ( 'panelist', 'moderator' ) AND p.status = 'accepted' ) )" ) );
+check( 'P7: each item once; not what they present, by account or by their verified email on a row with no account', [ 3 => [ 5 ], 4 => [ 6 ] ] === $sc7 );
+check( 'P7: a person gets their own list, and a Representative without an account none', [ 5 ] === cic_expo_survey_items( [ 'user_id' => 3 ], $sc7 ) && [] === cic_expo_survey_items( [ 'user_id' => 5 ], $sc7 ) && [] === cic_expo_survey_items( [ 'user_id' => 0 ], $sc7 ) );
+check( 'P7: the survey send reads them once, before its loop over people', ( $c7 = strpos( $ss7 = fn_body( "$core/expo/survey.php", 'cic_expo_survey_send' ), 'cic_expo_survey_chosen( (int) $x[\'id\'] )' ) ) !== false && $c7 < strpos( $ss7, 'foreach ( cic_expo_people( (int) $x[\'id\'] ) as $p ) {' ) && false === strpos( fn_body( "$core/expo/survey.php", 'cic_expo_survey_items' ), 'cic_expo_my(' ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

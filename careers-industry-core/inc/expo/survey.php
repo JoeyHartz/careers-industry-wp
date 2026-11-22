@@ -286,23 +286,56 @@ function cic_expo_milestone_claim( int $expo_id, string $key, int $now, callable
 }
 
 /**
- * The Program Items one person rates (R7): those on their My Expo, published, that they chose or have a Workshop Place
- * in. Not the waitlist, and not what they present. A Representative without an account has none.
+ * What each account rates (R7), for the whole Expo at once: user id => the ids of the Program Items on their My Expo,
+ * published, that they chose or have a Workshop Place in, in their My Expo's order. Not the waitlist, and not what they
+ * present (as cic_expo_roles() matches it: by account, or by their verified email on a row with none). Two queries.
  *
- * @param array $person A cic_expo_people() row.
- * @return int[]
+ * @return array<int,int[]>
  */
-function cic_expo_survey_items( array $person, array $expo ): array {
-	if ( empty( $person['user_id'] ) ) {
-		return [];
-	}
-	$ids = [];
-	foreach ( cic_expo_my( (int) $person['user_id'], $expo )['entries'] as $en ) {
-		if ( 'item' === $en['kind'] && in_array( $en['mine'], [ 'chosen', 'place' ], true ) ) {
-			$ids[] = (int) $en['item_id'];
+function cic_expo_survey_chosen( int $expo_id ): array {
+	global $wpdb;
+	$t = cic_expo_tables();
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables
+	$rows  = (array) $wpdb->get_results( $wpdb->prepare( "SELECT c.user_id, c.item_id FROM {$t['choices']} c JOIN {$t['items']} i ON i.id = c.item_id JOIN {$t['entries']} e ON e.kind = 'item' AND e.item_id = c.item_id WHERE c.expo_id = %d AND i.status = 'published' AND c.status IN ( 'chosen', 'place' ) ORDER BY e.start_ts = 0, e.start_ts, e.end_ts, e.id", $expo_id ), ARRAY_A );
+	$roles = (array) $wpdb->get_results( $wpdb->prepare( "SELECT p.item_id, p.user_id, p.email FROM {$t['people']} p JOIN {$t['items']} i ON i.id = p.item_id WHERE i.expo_id = %d AND i.status = 'published' AND ( p.role = 'presenter' OR ( p.role IN ( 'panelist', 'moderator' ) AND p.status = 'accepted' ) )", $expo_id ), ARRAY_A );
+	// phpcs:enable
+	$by_uid  = [];
+	$by_mail = [];
+	foreach ( $roles as $r ) {
+		if ( (int) $r['user_id'] ) {
+			$by_uid[ (int) $r['user_id'] ][ (int) $r['item_id'] ] = true;
+		} elseif ( '' !== (string) $r['email'] ) {
+			$by_mail[ cic_expo_person_email( (string) $r['email'] ) ][ (int) $r['item_id'] ] = true;
 		}
 	}
-	return array_values( array_unique( $ids ) );
+	$mail = [];
+	$out  = [];
+	foreach ( $rows as $r ) {
+		$uid = (int) $r['user_id'];
+		$iid = (int) $r['item_id'];
+		if ( isset( $by_uid[ $uid ][ $iid ] ) ) {
+			continue; // they present it
+		}
+		if ( $by_mail && ! isset( $mail[ $uid ] ) ) {
+			$mail[ $uid ] = cic_expo_verified_email( $uid );
+		}
+		if ( '' !== ( $mail[ $uid ] ?? '' ) && isset( $by_mail[ $mail[ $uid ] ][ $iid ] ) ) {
+			continue;
+		}
+		$out[ $uid ][ $iid ] = $iid; // each item once (an item can have more than one entry)
+	}
+	return array_map( 'array_values', $out );
+}
+
+/**
+ * The Program Items one person rates (R7), from cic_expo_survey_chosen(). A Representative without an account has none.
+ *
+ * @param array $person A cic_expo_people() row.
+ * @param array $chosen cic_expo_survey_chosen() of their Expo.
+ * @return int[]
+ */
+function cic_expo_survey_items( array $person, array $chosen ): array {
+	return empty( $person['user_id'] ) ? [] : ( $chosen[ (int) $person['user_id'] ] ?? [] );
 }
 
 /** A survey row's own link (R15): the My Expo page with ?survey=<id>&sig=, signed over the id and the address. */
@@ -374,13 +407,15 @@ function cic_expo_survey_send( array $expo, int $now ): int {
 			$made = []; // the rows this attempt inserted, removed again if one fails
 			$fail = '';
 			$sup  = $wpdb->suppress_errors( true );
+			// what each person rates, read once for everyone
+			$chosen = $rate ? cic_expo_survey_chosen( (int) $x['id'] ) : [];
 			foreach ( cic_expo_people( (int) $x['id'] ) as $p ) {
 				$groups = cic_expo_survey_groups( $p );
 				if ( ! $groups ) {
 					continue;
 				}
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table; one row per address (UNIQUE expo_email): a duplicate is ignored (0 rows), anything else fails
-				$ok = $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO $t ( expo_id, user_id, rep_id, email, name, grps, items, sent ) VALUES ( %d, %d, %d, %s, %s, %s, %s, %s )", (int) $x['id'], (int) $p['user_id'], (int) $p['rep_id'], cic_expo_person_email( $p['email'] ), mb_substr( (string) $p['name'], 0, 190 ), implode( ',', $groups ), wp_json_encode( $rate ? cic_expo_survey_items( $p, $x ) : [] ), gmdate( 'Y-m-d H:i:s', $now ) ) );
+				$ok = $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO $t ( expo_id, user_id, rep_id, email, name, grps, items, sent ) VALUES ( %d, %d, %d, %s, %s, %s, %s, %s )", (int) $x['id'], (int) $p['user_id'], (int) $p['rep_id'], cic_expo_person_email( $p['email'] ), mb_substr( (string) $p['name'], 0, 190 ), implode( ',', $groups ), wp_json_encode( $rate ? cic_expo_survey_items( $p, $chosen ) : [] ), gmdate( 'Y-m-d H:i:s', $now ) ) );
 				if ( false === $ok ) {
 					$fail = '' !== (string) $wpdb->last_error ? (string) $wpdb->last_error : 'insert failed';
 					break;
