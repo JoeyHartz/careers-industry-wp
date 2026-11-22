@@ -467,14 +467,24 @@ test.describe('Reviewers', () => {
     const rid = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=reviewer@illinois.edu&event=' + ev.id)).json()).id;
     expect(rid).toBeGreaterThan(0);
     const url = '/wp-json/ci/v1/reviews/reviewer/' + rid;
-    // anonymous, with no token or a wrong one
-    expect([401, 403]).toContain((await request.patch(url, { data: { slots: [] } })).status());
-    expect([401, 403]).toContain((await request.patch(url, { data: { slots: [], token: 'nope' } })).status());
-    expect([401, 403]).toContain((await request.post(url + '/copy', { data: {} })).status());
+    /** The sign-up as staff read it: its name, status and the times it offers. */
+    const signUp = async () => {
+      await login(page, 'admin');
+      const n = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+      const { mine } = await (await page.request.get(url, { headers: { 'X-WP-Nonce': n } })).json();
+      return JSON.stringify([mine.name, mine.status, mine.slots]);
+    };
+    const before = await signUp();
+    // anonymous, with no token or a wrong one: 401 (cic_rev_rest_can(), reviews/rest.php: 403 is for a signed-in person)
+    expect((await request.patch(url, { data: { slots: [] } })).status()).toBe(401);
+    expect((await request.patch(url, { data: { slots: [], token: 'nope' } })).status()).toBe(401);
+    expect((await request.post(url + '/copy', { data: {} })).status()).toBe(401);
     // another account
     await login(page, 'student');
     const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
     expect((await page.request.patch(url, { headers: { 'X-WP-Nonce': nonce }, data: { slots: [] } })).status()).toBe(403);
+    // and nothing changed
+    expect(await signUp()).toBe(before);
   });
 
   test('copy to the other dates in the series', async ({ page, browser, baseURL }) => {

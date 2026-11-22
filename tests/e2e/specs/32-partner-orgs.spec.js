@@ -201,11 +201,14 @@ test('a removed Member gets 403', async ({ browser, request }) => {
   try {
     expect((await request.post(R + 'expo-unlink?login=employer5')).ok()).toBeTruthy();
     const gone = await signedIn(browser, 'employer5');
+    const meta = async () => (await request.get(R + 'org-meta', { params: { name: 'Gamma Studio' } })).json();
+    const before = await meta();
     const r = await api(gone, 'POST', 'me/org', { loc: 'Nowhere' });
     expect(r.status).toBe(403);
     expect(r.body.code).toBe('cic_org_forbidden');
     expect((await api(gone, 'POST', 'me/org/listing', { ask: 'list' })).status).toBe(403);
     expect((await postLogo(gone, 'logo.png', 'image/png', LOGO)).status).toBe(403);
+    expect(await meta()).toEqual(before); // nothing changed: no new place, no request to be listed, the same logo
   } finally {
     expect((await request.post(R + 'expo-relink?login=employer5&org=' + gamma)).ok()).toBeTruthy();
   }

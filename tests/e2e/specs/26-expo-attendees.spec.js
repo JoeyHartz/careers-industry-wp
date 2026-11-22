@@ -641,7 +641,7 @@ test.describe('Representative links', () => {
         { name: 'Newt Newcomer', email: 'newt@rep-e2e.example' },
       ],
     });
-    expect(r.status).toBeLessThan(300);
+    expect(r.status).toBe(200); // PATCH expo/registration answers 200 (expo/rest.php)
     await runCron(request, 'cic_acct_mailq'); // a Representative's link goes through the mail queue
     await waitForMail(request, (x) => /^Illinois Design Expo: your table at /.test(x.subject) && x.to.includes('newt@'));
     expect((await mail(request)).filter((x) => /your table at/.test(x.subject) && x.to.includes('nora.nobody@'))).toEqual([]);
@@ -650,7 +650,7 @@ test.describe('Representative links', () => {
   test('while a withdrawal waits they are not an Exhibitor, the link still works, and a Representative added meanwhile is mailed once it is refused', async ({ browser, request }) => {
     await clearMail(request);
     const p = await signedIn(browser, 'employer4');
-    expect((await api(p, 'POST', 'expo/registration/withdraw')).status).toBeLessThan(300);
+    expect((await api(p, 'POST', 'expo/registration/withdraw')).status).toBe(200); // expo/rest.php
     const me = (await api(p, 'GET', 'expo/me')).body;
     expect(me.reg.status).toBe('withdraw_req');
     expect(me.exhibitor).toBe(false); // an Exhibitor is confirmed: the same rule as the Exhibitors list
@@ -664,7 +664,7 @@ test.describe('Representative links', () => {
         { name: 'Wren Waiting', email: 'wren@rep-e2e.example' },
       ],
     });
-    expect(r.status).toBeLessThan(300);
+    expect(r.status).toBe(200); // PATCH expo/registration answers 200 (expo/rest.php)
     await runCron(request, 'cic_acct_mailq'); // what is queued goes out first, or "nothing" proves nothing
     expect((await mail(request)).filter((x) => x.to.includes('wren@'))).toEqual([]); // not while it waits
     expect((await request.post(E2E + 'expo-act?rid=' + rid + '&action=refuse_withdraw&note=Please+stay')).ok()).toBeTruthy();
@@ -676,7 +676,7 @@ test.describe('Representative links', () => {
 
   test('after a withdrawal is approved the link gets 403', async ({ browser, request }) => {
     const p = await signedIn(browser, 'employer4');
-    expect((await api(p, 'POST', 'expo/registration/withdraw')).status).toBeLessThan(300);
+    expect((await api(p, 'POST', 'expo/registration/withdraw')).status).toBe(200); // expo/rest.php
     expect((await request.get(REST + 'expo/rep?' + link.split('?')[1])).status()).toBe(200); // a request to withdraw: still theirs
     expect((await request.post(E2E + 'expo-act?rid=' + rid + '&action=approve_withdraw')).ok()).toBeTruthy();
     const r = await request.get(REST + 'expo/rep?' + link.split('?')[1]);

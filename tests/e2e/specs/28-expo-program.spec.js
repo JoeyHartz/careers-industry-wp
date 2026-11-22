@@ -188,7 +188,7 @@ test('the Review Event follows its entry', async ({ browser, request }) => {
   expect((await (await request.post(E2E + 'rev-session?reviewer=' + RID + '&login=student&slot=' + REV.start_ts)).json()).id).toBeGreaterThan(0);
   // a booking signs the student up (the seam skips that, so they sign up themselves): the session is on their My Expo
   const stu = await signedIn(browser, 'student');
-  expect([200, 201, 409]).toContain((await api(stu, 'POST', 'expo/attend')).status);
+  expect((await api(stu, 'POST', 'expo/attend')).status).toBe(201); // not signed up yet (the seam made the session only)
   const mySession = async () => (await api(stu, 'GET', 'expo/my')).body.entries.find((x) => x.mine === 'review_session');
   expect((await mySession()).title).toMatch(/^Your portfolio review/);
   expect((await mySession()).start).toBe(Number(REV.start_ts));
@@ -683,6 +683,9 @@ test('staff invite Panelists from the pool: Representatives of confirmed Exhibit
   await admin.locator('#expo-panel-pick').selectOption('e:stranger@example.com');
   await submit(admin, admin.getByRole('button', { name: 'Invite Panelist' }));
   await expect(admin.locator('.notice-error')).toContainText('Choose someone from the list.');
+  await flushQueue(request);
+  expect((await mail(request)).filter((x) => x.to.includes('stranger@'))).toEqual([]); // and nobody was invited
+  await expect(admin.locator('#expo-panel-pick option', { hasText: 'Stranger' })).toHaveCount(0); // nor added to the pool
 
   for (const name of ['Rhea Rep', 'Fay Culty', 'Al Umna']) {
     const v = await admin.locator('#expo-panel-pick option', { hasText: name }).getAttribute('value');

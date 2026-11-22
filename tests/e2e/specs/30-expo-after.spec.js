@@ -629,7 +629,8 @@ test('moving the Expo to a later day clears the day-before milestone, so the new
   await clearMail(request);
   expect(await tick(request, dayBefore(moved.start_ts, 5))).toEqual({ day_before: 1, survey: 0, reminder: 0 });
   await flushQueue(request);
-  expect((await mailsOf(request, DAY_BEFORE)).length).toBeGreaterThan(0);
+  // the same people as on the first day (the 9:05 test above): one email each
+  expect((await mailsOf(request, DAY_BEFORE)).map((m) => m.to).sort()).toEqual([ALUM2, 'faculty2@illinois.edu', 'rep30@example.com', 'rep40@example.com', 'student2@illinois.edu', 'student3@illinois.edu', 'student@illinois.edu']);
   // back to the first day (an earlier one): the milestone stays, and nothing more is sent
   await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
   await page.fill('#expo-date', day);
