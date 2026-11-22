@@ -34,7 +34,7 @@ function cic_expo_rest_signed_in() {
 
 /** The write routes' shared limit, per person. */
 function cic_expo_rest_rate( int $uid ) {
-	return cic_rate_ok( 'expo_w_' . $uid, 30, HOUR_IN_SECONDS ) ? true : new WP_Error( 'cic_expo_slow', 'Too many changes in a short time. Try again later.', [ 'status' => 429 ] );
+	return cic_rate_ok( 'expo_w', 30, HOUR_IN_SECONDS, $uid ) ? true : new WP_Error( 'cic_expo_slow', 'Too many changes in a short time. Try again later.', [ 'status' => 429 ] );
 }
 
 /**
@@ -459,7 +459,7 @@ add_action(
 				'permission_callback' => 'cic_expo_rest_signed_in',
 				'callback'            => function ( WP_REST_Request $q ) {
 					$uid = get_current_user_id();
-					if ( ! cic_rate_ok( 'expo_c_' . $uid, 60, HOUR_IN_SECONDS ) ) {
+					if ( ! cic_rate_ok( 'expo_c', 60, HOUR_IN_SECONDS, $uid ) ) {
 						return new WP_Error( 'cic_expo_slow', 'Too many changes in a short time. Try again later.', [ 'status' => 429 ] );
 					}
 					$expo = cic_expo_current();

@@ -221,7 +221,7 @@ add_action(
 					if ( mb_strlen( $msg ) > 3000 ) {
 						return cic_bad( 'Keep it under 3,000 characters.', [ 'msg' => 'Keep it under 3,000 characters.' ] );
 					}
-					if ( ! cic_rate_ok( 'fu' . $uid, 10, HOUR_IN_SECONDS ) ) {
+					if ( ! cic_rate_ok( 'fu', 10, HOUR_IN_SECONDS, $uid ) ) {
 						return new WP_Error( 'cic_rate', 'Too many follow-ups. Try again later.', [ 'status' => 429 ] );
 					}
 					$f   = (array) ( get_post_meta( $id, 'ci_followups', true ) ?: [] );

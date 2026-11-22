@@ -551,7 +551,7 @@ add_action(
 					}
 					$slot  = sanitize_key( (string) $q->get_param( 'slot' ) );
 					$files = $q->get_file_params();
-					if ( ! cic_rate_ok( 'file' . $uid, 30, HOUR_IN_SECONDS ) ) {
+					if ( ! cic_rate_ok( 'file', 30, HOUR_IN_SECONDS, $uid ) ) {
 						return new WP_Error( 'cic_rate', 'Too many uploads. Try again later.', [ 'status' => 429 ] );
 					}
 					$res = cic_file_store( $uid, $slot, $files['file'] ?? [] );

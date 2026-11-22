@@ -81,7 +81,7 @@ function cic_turnstile_check( WP_REST_Request $q ) {
 			'body'    => [
 				'secret'   => CI_TURNSTILE_SECRET,
 				'response' => $token,
-				'remoteip' => sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' ) ),
+				'remoteip' => 'x' === cic_client_ip() ? '' : cic_client_ip(),
 			],
 		]
 	);
@@ -1087,7 +1087,7 @@ add_action(
 							]
 						);
 					}
-					if ( ! cic_rate_ok( 'ecode' . $c['uid'], 5, HOUR_IN_SECONDS ) ) {
+					if ( ! cic_rate_ok( 'ecode', 5, HOUR_IN_SECONDS, (int) $c['uid'] ) ) {
 						return new WP_Error( 'cic_rate', 'Too many codes sent. Try again in an hour.', [ 'status' => 429 ] );
 					}
 					cic_email_code_send( (int) $c['uid'], $c['step'] === 'setup' ? 'set up two-step verification' : 'sign in' );
@@ -1118,7 +1118,7 @@ add_action(
 					$uid = (int) $c['uid'];
 					$u   = get_userdata( $uid );
 					if ( (string) $q->get_param( 'method' ) === 'email' ) {
-						if ( ! cic_rate_ok( 'ecode' . $uid, 5, HOUR_IN_SECONDS ) ) {
+						if ( ! cic_rate_ok( 'ecode', 5, HOUR_IN_SECONDS, $uid ) ) {
 							return new WP_Error( 'cic_rate', 'Too many codes sent. Try again in an hour.', [ 'status' => 429 ] );
 						}
 						$c['pending'] = 'email';
@@ -1209,7 +1209,7 @@ add_action(
 							]
 						);
 					}
-					if ( ! cic_rate_ok( 'lost2fa' . $c['uid'], 3, HOUR_IN_SECONDS ) ) {
+					if ( ! cic_rate_ok( 'lost2fa', 3, HOUR_IN_SECONDS, (int) $c['uid'] ) ) {
 						return new WP_Error( 'cic_rate', 'A reset link was already sent. Check your email.', [ 'status' => 429 ] );
 					}
 					$u = get_userdata( (int) $c['uid'] );

@@ -114,8 +114,7 @@ add_filter(
 
 /* ---------- Limit wrong passwords at wp-login.php: 10 from one connection in 15 minutes ---------- */
 function cic_login_key() {
-	$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'x';
-	return 'cic_lf_' . md5( $ip );
+	return 'cic_lf_' . md5( cic_client_ip() );
 }
 add_action(
 	'wp_login_failed',
@@ -135,12 +134,7 @@ add_filter(
 	99,
 	3
 ); // after WordPress checks the password, so its answer can't replace this one
-add_action(
-	'wp_login',
-	function () {
-		delete_transient( cic_login_key() );
-	}
-);
+// A successful sign-in doesn't clear the count: otherwise anyone with an account could alternate guesses with signing in.
 
 /* ---------- .htaccess: compression, caching and xmlrpc.php blocked (Apache and LiteSpeed) ---------- */
 const CIC_HTACCESS_REV = 1;

@@ -733,7 +733,7 @@ add_action(
 						cic_org_logo_remove( $oid );
 						return cic_ok( $uid );
 					}
-					if ( ! cic_rate_ok( 'orglogo' . $uid, 20, HOUR_IN_SECONDS ) ) {
+					if ( ! cic_rate_ok( 'orglogo', 20, HOUR_IN_SECONDS, $uid ) ) {
 						return new WP_Error( 'cic_rate', 'Too many uploads. Try again later.', [ 'status' => 429 ] );
 					}
 					$files = $q->get_file_params();

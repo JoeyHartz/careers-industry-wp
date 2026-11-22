@@ -340,7 +340,7 @@ add_action(
 					if ( $e ) {
 						return cic_bad( 'Check the highlighted fields.', $e );
 					}
-					if ( ! cic_rate_ok( 'job' . $uid, 30, DAY_IN_SECONDS ) ) {
+					if ( ! cic_rate_ok( 'job', 30, DAY_IN_SECONDS, $uid ) ) {
 						return new WP_Error( 'cic_rate', 'That’s a lot of jobs for one day. Try again tomorrow.', [ 'status' => 429 ] );
 					}
 					$pid = wp_insert_post(
@@ -433,7 +433,7 @@ add_action(
 					if ( $e ) {
 						return cic_bad( 'Check the highlighted fields.', $e );
 					}
-					if ( ! cic_rate_ok( 'prop' . $uid, 20, DAY_IN_SECONDS ) ) {
+					if ( ! cic_rate_ok( 'prop', 20, DAY_IN_SECONDS, $uid ) ) {
 						return new WP_Error( 'cic_rate', 'That’s a lot for one day. Try again tomorrow.', [ 'status' => 429 ] );
 					}
 					$pid = wp_insert_post(

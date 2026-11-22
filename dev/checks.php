@@ -2247,6 +2247,19 @@ function fn_body( $file, $fn ) {
 	return preg_match( '/^function ' . preg_quote( $fn, '/' ) . '\s*\(.*?^}/ms', (string) file_get_contents( $file ), $m ) ? $m[0] : '';
 }
 $ext26 = (string) file_get_contents( "$core/accounts/external.php" );
+// S9: a per-person bucket is the account's alone; a per-connection one is the client address's, through cic_client_ip
+lift( "$core/helpers.php", 'cic_client_ip' );
+lift( "$core/helpers.php", 'cic_rate_key' );
+$_SERVER['REMOTE_ADDR'] = '192.0.2.1';
+$rk1 = cic_rate_key( 'file', 7 );
+$rk3 = cic_rate_key( 'join' );
+$_SERVER['REMOTE_ADDR'] = '192.0.2.2';
+check( 'rate key: a per-person bucket doesn\'t change with the address', $rk1 === cic_rate_key( 'file', 7 ) && $rk1 !== cic_rate_key( 'file', 8 ) );
+check( 'rate key: a per-connection bucket follows the address', $rk3 !== cic_rate_key( 'join' ) && cic_rate_key( 'join' ) === cic_rate_key( 'join' ) );
+check( 'rate key: per-person and per-connection buckets never share a key', cic_rate_key( 'file', 7 ) !== cic_rate_key( 'file' ) );
+check( 'client address: REMOTE_ADDR, through the cic_client_ip filter', '192.0.2.2' === cic_client_ip() && false !== strpos( fn_body( "$core/helpers.php", 'cic_client_ip' ), "apply_filters( 'cic_client_ip'" ) );
+unset( $_SERVER['REMOTE_ADDR'] );
+check( 'rate limits and the wp-login count read the client address from cic_client_ip()', false !== strpos( fn_body( "$core/helpers.php", 'cic_rate_key' ), 'cic_client_ip()' ) && false !== strpos( fn_body( "$core/security.php", 'cic_login_key' ), 'cic_client_ip()' ) && false === strpos( fn_body( "$core/security.php", 'cic_login_key' ), 'REMOTE_ADDR' ) );
 // S1: WordPress's users route changes accounts only for people who manage them; an external account's changed email is unconfirmed
 $sec1 = (string) file_get_contents( "$core/security.php" );
 $s1   = (string) substr( $sec1, (int) strpos( $sec1, "'rest_request_before_callbacks'" ), 700 );
@@ -2261,5 +2274,7 @@ $ac5 = (string) file_get_contents( "$core/accounts/actas.php" );
 check( 'acting: read from the current session token, never a cookie', false !== strpos( $aa5, 'wp_get_session_token()' ) && false !== strpos( $aa5, "\$s['cic_actas']" ) && false === strpos( $aa5, '$_COOKIE' ) );
 check( 'acting: the session is tagged and lasts 4 hours', false !== strpos( $as5, "add_filter( 'attach_session_information', \$tag" ) && false !== strpos( $as5, "add_filter( 'auth_cookie_expiration', \$life" ) && false !== strpos( $as5, 'CIC_ACTAS_HOURS * HOUR_IN_SECONDS' ) && strpos( $as5, "add_filter( 'attach_session_information'" ) < strpos( $as5, 'wp_set_auth_cookie(' ) );
 check( 'acting: switching back is a POST with a nonce, and destroys the acting session', false === strpos( $ac5, "\$_GET['cic_switch_back']" ) && false !== strpos( $ac5, "check_admin_referer( 'cic_switch_back' )" ) && false !== strpos( $ac5, '->destroy( wp_get_session_token() )' ) && false !== strpos( $ac5, "wp_nonce_field( 'cic_switch_back'" ) );
+// S11: a successful wp-login sign-in doesn't clear the wrong-password count
+check( 'wp-login: the count isn\'t cleared on success', false === strpos( $sec1, 'delete_transient( cic_login_key() )' ) );
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
