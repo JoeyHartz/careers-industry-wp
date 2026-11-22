@@ -567,8 +567,8 @@ function cic_queue_declined() {
 }
 
 function cic_accounts_all() {
-	$f    = sanitize_key( $_GET['f'] ?? 'all' );
-	$s    = sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) );
+	$f = sanitize_key( $_GET['f'] ?? 'all' );
+	$s = sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) );
 	// 100 a page, with the total (it stopped at 500 before, without saying so)
 	[ $paged ] = cic_list_q();
 	$per       = 100;
