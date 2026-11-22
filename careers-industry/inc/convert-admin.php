@@ -232,11 +232,11 @@ function ci_conv_apply( $post_id ) {
 	return true;
 }
 function ci_conv_restore( $post_id ) {
-	$rev    = (int) get_post_meta( $post_id, CI_CONV_FROM, true );
-	$before = ci_conv_before_get( $post_id );
 	if ( ! current_user_can( 'edit_page', $post_id ) ) {
 		return 'There’s no version to put back.';
 	}
+	$rev    = (int) get_post_meta( $post_id, CI_CONV_FROM, true );
+	$before = ci_conv_before_get( $post_id ); // may move content kept in meta to its post: only for someone who may edit the page
 	if ( is_string( $before ) && '' !== $before ) { // the content kept when it was converted
 		$r = wp_update_post(
 			[
