@@ -271,6 +271,19 @@ function cic_expo_students_over( int $end_ts, int $now ): bool {
 }
 
 /**
+ * Whether a Representative's link still works for its Expo: until 7 days after the Expo ends, and never once the Expo is
+ * cancelled.
+ *
+ * @param string $status The Expo's status.
+ * @param int    $end_ts The Expo's end.
+ * @param int    $now    The time now.
+ * @return bool
+ */
+function cic_expo_rep_link_live( string $status, int $end_ts, int $now ): bool {
+	return 'cancelled' !== $status && $now <= $end_ts + 7 * DAY_IN_SECONDS;
+}
+
+/**
  * Next status of an Expo Attendee for an action, or null when the move isn't allowed.
  *
  * @param string|null $status Current status (null when never signed up).

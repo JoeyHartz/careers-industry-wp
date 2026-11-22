@@ -39,14 +39,17 @@ function cic_expo_rep_link( array $rep ): string {
 	return '' === $url ? '' : $url . '?rep=' . (int) $rep['id'] . '&t=' . $rep['token'];
 }
 
-/** A Representative's confirmed (or withdraw_req) Table Registration and its Expo: [ reg, expo ], or null. */
+/**
+ * A Representative's confirmed (or withdraw_req) Table Registration and its Expo: [ reg, expo ], or null. Null too once
+ * the link no longer works for the Expo (cic_expo_rep_link_live(): it's cancelled, or ended more than 7 days ago).
+ */
 function cic_expo_rep_context( array $rep ): ?array {
 	$reg = cic_expo_reg_get( $rep['reg_id'] );
 	if ( ! $reg || ! in_array( $reg['status'], [ 'confirmed', 'withdraw_req' ], true ) ) {
 		return null;
 	}
 	$expo = cic_expo_get( $reg['expo_id'] );
-	return $expo ? [ $reg, $expo ] : null;
+	return $expo && cic_expo_rep_link_live( (string) $expo['status'], (int) $expo['end_ts'], time() ) ? [ $reg, $expo ] : null;
 }
 
 /**
@@ -138,6 +141,9 @@ add_action(
 					'ics' => [ 'sanitize_callback' => 'absint' ],
 				],
 				'callback'            => function ( WP_REST_Request $q ) {
+					if ( (int) get_transient( cic_rate_key( 'expo_rep_bad' ) ) >= 30 ) { // ask the limiter first: after 30 wrong tries, even a right token waits
+						return new WP_Error( 'cic_expo_slow', 'Too many tries. Try again later.', [ 'status' => 429 ] );
+					}
 					$rep  = cic_expo_rep_by_token( (int) $q->get_param( 'rep' ), (string) $q->get_param( 't' ) );
 					$data = $rep ? cic_expo_rep_front( $rep ) : null;
 					if ( ! $data ) {

@@ -2538,5 +2538,14 @@ foreach ( [ 'https://acme.com', 'http://www.acme.co.uk/jobs?x=1', 'https://acme.
 	check( "T6: org details keep $in", ! $e && $in === $c['site'] );
 }
 
+// S18: a Representative's link works until 7 days after the Expo, and never once it is cancelled
+lift( "$core/expo/rules.php", 'cic_expo_rep_link_live' );
+check( 'S18: a Representative link works before and on the day', cic_expo_rep_link_live( 'published', 1000000, 900000 ) && cic_expo_rep_link_live( 'published', 1000000, 1000000 ) );
+check( 'S18: a Representative link works through 7 days after the Expo, then stops', cic_expo_rep_link_live( 'past', 1000000, 1000000 + 7 * DAY_IN_SECONDS ) && ! cic_expo_rep_link_live( 'past', 1000000, 1000000 + 7 * DAY_IN_SECONDS + 1 ) && ! cic_expo_rep_link_live( 'published', 1000000, 1000000 + 7 * DAY_IN_SECONDS + 1 ) );
+check( 'S18: a cancelled Expo\'s Representative links stop at once', ! cic_expo_rep_link_live( 'cancelled', 1000000, 900000 ) );
+$rp18 = (string) file_get_contents( "$core/expo/reps.php" );
+check( 'S18: the link\'s registration and Expo are refused once the link is no longer live', false !== strpos( fn_body( "$core/expo/reps.php", 'cic_expo_rep_context' ), "cic_expo_rep_link_live( (string) \$expo['status'], (int) \$expo['end_ts'], time() )" ) );
+check( 'S18: GET /expo/rep asks the limiter before it looks at the token', ( $l18 = strpos( $rp18, "get_transient( cic_rate_key( 'expo_rep_bad' ) ) >= 30" ) ) !== false && ( $t18 = strpos( $rp18, 'cic_expo_rep_by_token( (int) $q->get_param' ) ) !== false && $l18 < $t18 );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
