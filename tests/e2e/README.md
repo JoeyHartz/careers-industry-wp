@@ -47,7 +47,7 @@ They run twice, on the newest WordPress and on the oldest the theme and plugin s
 
 After every run, any PHP notice, warning or error from the theme or plugin in WordPress's debug log fails the run (`global-teardown.js` throws, which Playwright counts as a failed run).
 
-Each test user signs in through `wp-login.php` once, before the specs (`global-setup.js`), and `login()` in `helpers.js` reuses that sign-in, saved in `e2e-results/.auth/`, ending on the page the form would have. A saved sign-in that no longer works (that person's sessions were ended, say by a suspension) falls back to the form, so `login()` always signs in.
+Each test user signs in through `wp-login.php` once, before the specs (`global-setup.js`), and `login()` in `helpers.js` reuses that sign-in, saved in `e2e-results/.auth/`, ending on the page the form would have. A saved sign-in that no longer works (that person's sessions were ended, say by a suspension) falls back to the form, so `login()` always signs in. Every `login()` of one person shares that one session, so a test that signs one page out while another page of the same person carries on signs that other page in with `formLogin()`, which makes a session of its own.
 
 ## The test site
 
