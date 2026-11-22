@@ -1425,14 +1425,14 @@ test.describe('Staff', () => {
     expect(csv).not.toMatch(/(^|,)"?=HYPERLINK/m);
     // the CSV needs the nonce in its link
     expect((await page.request.get(href.replace(/_wpnonce=[0-9a-f]+/, '_wpnonce=bad'))).status()).toBe(403);
-    // the Reviewer withdraws with their own link; they can't sign up again, and the error says what to do
+    // the Reviewer withdraws with their own link; they can't sign up again, and the error says what to do without saying they withdrew (S17)
     await runCron(request, 'cic_acct_mailq');
     const m = await waitForMail(request, (x) => x.to.includes(email) && /you.re reviewing/i.test(x.subject));
     const token = linkIn(m, /\?r=\d+&t=/).match(/t=([0-9a-f]+)/)[1];
     expect((await request.delete(REST + 'reviews/reviewer/' + rid + '?token=' + token)).status()).toBe(200);
     const again = await request.post(ev.route, { data: { name: 'Again', email, areas: ['Branding'] } });
     expect(again.status()).toBe(400);
-    expect((await again.json()).message).toContain('You withdrew from this review. Ask Careers staff to reinstate you.');
+    expect((await again.json()).message).toBe('That email address can’t sign up again for this event. If you signed up before, use the link in your email, or ask Careers staff.');
     // staff reinstate them
     await page.goto(screen(ev));
     await expect(row()).toContainText('Withdrew');

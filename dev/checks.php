@@ -2448,5 +2448,9 @@ check( 'P5: a save promotes through cic_signup_promote_now(), never mailing unde
 $rsc10 = (string) file_get_contents( "$core/reviews/schema.php" );
 check( 'P10: Review Events have a uid key, Reviewers an email key, Review Sessions a status and Slot key; the schema version is 7', false !== strpos( $rsc10, "\t\tKEY uid (uid(191))\n" ) && false !== strpos( $rsc10, "\t\tKEY email (email)\n" ) && false !== strpos( $rsc10, "\t\tKEY status_slot (status,slot_ts)\n" ) && false !== strpos( $rsc10, 'const CIC_REV_DB = 7;' ) );
 
+// S17: a duplicate Reviewer sign-up gets one answer, whatever the earlier sign-up's status
+$su17 = fn_body( "$core/reviews/reviewers.php", 'cic_rev_signup' );
+check( 'S17: one answer for every duplicate sign-up, never one that names a withdrawal', false !== strpos( $su17, "return new WP_Error( 'cic_rev_dupe', CIC_REV_DUPE, [ 'status' => 400 ] );" ) && false === strpos( $su17, "\$dupe['status']" ) && false === stripos( (string) file_get_contents( "$core/reviews/reviewers.php" ), 'You withdrew from this review' ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

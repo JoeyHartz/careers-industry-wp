@@ -135,6 +135,9 @@ function cic_rev_agree_terms( int $rid ): void {
 	cic_log( 'student_terms', 0, 'Reviewer #' . $rid . ' (no account) agreed, version ' . CIC_STUDENT_TERMS_VERSION, 0 );
 }
 
+/** What a sign-up with an address already signed up for the Review Event is told, whatever that sign-up's status (S17). */
+const CIC_REV_DUPE = 'That email address can’t sign up again for this event. If you signed up before, use the link in your email, or ask Careers staff.';
+
 /** The next free Reviewer Room number among the Reviewers on Zoom at an event. */
 function cic_rev_next_room( $event_id ) {
 	global $wpdb;
@@ -167,9 +170,9 @@ function cic_rev_signup( $event_id, array $clean, $uid ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
 			$dupe = $wpdb->get_row( $wpdb->prepare( "SELECT id, status FROM $t WHERE event_id = %s AND email = %s", $event_id, $clean['email'] ), ARRAY_A );
 			if ( $dupe ) {
-				// a withdrawn Reviewer keeps their row (one per event and email): only staff can bring them back
-				$msg = 'withdrawn' === $dupe['status'] ? 'You withdrew from this review. Ask Careers staff to reinstate you.' : 'That email address has already signed up to review at this event.';
-				return new WP_Error( 'cic_rev_dupe', $msg, [ 'status' => 400 ] );
+				// a withdrawn Reviewer keeps their row (one per event and email): only staff can bring them back. One answer for
+				// every row (S17), so the form never says whether an address signed up, or withdrew
+				return new WP_Error( 'cic_rev_dupe', CIC_REV_DUPE, [ 'status' => 400 ] );
 			}
 			$approved = $uid > 0 && cic_rev_account_ok( $uid ) && empty( $row['settings']['approve_all'] );
 			$now      = current_time( 'mysql', true );
