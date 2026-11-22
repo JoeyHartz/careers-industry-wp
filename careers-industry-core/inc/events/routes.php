@@ -4,8 +4,14 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-/** Where each page an Event can live under is: '' is Fairs & Events, then one entry per Event Type. Published pages only. */
+/**
+ * Where each page an Event can live under is: '' is Fairs & Events, then one entry per Event Type. Published pages only.
+ * Worked out once a request (P17) and again after a page or the site's list of pages is saved.
+ */
 function cic_event_bases(): array {
+	if ( is_array( $GLOBALS['cic_event_bases'] ?? null ) ) {
+		return $GLOBALS['cic_event_bases'];
+	}
 	$ids   = (array) get_option( 'ci_pages', [] );
 	$views = array_merge( [ '' => 'events' ], array_combine( array_keys( cic_ev_pages() ), array_keys( cic_ev_pages() ) ) );
 	$out   = [];
@@ -19,7 +25,26 @@ function cic_event_bases(): array {
 			$out[ $type ] = $path;
 		}
 	}
+	$GLOBALS['cic_event_bases'] = $out;
 	return $out;
+}
+add_action(
+	'clean_post_cache',
+	function ( $id, $post = null ) {
+		if ( $post instanceof WP_Post && 'page' === $post->post_type ) { // saved, trashed or deleted; a parent's address is in its children's paths
+			$GLOBALS['cic_event_bases'] = null;
+		}
+	},
+	10,
+	2
+);
+foreach ( [ 'add_option_ci_pages', 'update_option_ci_pages' ] as $cic_hook ) {
+	add_action(
+		$cic_hook,
+		function () {
+			$GLOBALS['cic_event_bases'] = null;
+		}
+	);
 }
 
 /** An Event's address. R4: without pretty permalinks, or when its base page is not published, the plain form. */
@@ -96,8 +121,17 @@ function cic_event_id_by_slug( string $slug ): int {
 	return $ids ? (int) $ids[0] : 0;
 }
 
-/** The ID of the Published Event that once had the address $slug, or 0. */
+/**
+ * The ID of the Published Event that once had the address $slug, or 0. P17: a slug no Event had is remembered for five
+ * minutes (cic_ev_old_miss, at most 500 of them), so a run of unknown addresses does not search every Event each time;
+ * cic_ev_site_bust() forgets them when an Event changes.
+ */
 function cic_event_id_by_old_slug( string $slug ): int {
+	$miss = get_transient( 'cic_ev_old_miss' );
+	$miss = is_array( $miss ) ? $miss : [];
+	if ( isset( $miss[ $slug ] ) ) {
+		return 0;
+	}
 	$ids = get_posts(
 		[
 			'post_type'        => 'ci_event',
@@ -119,6 +153,10 @@ function cic_event_id_by_old_slug( string $slug ): int {
 		if ( in_array( $slug, (array) get_post_meta( $id, 'cic_ev_old_slugs', true ), true ) ) {
 			return (int) $id;
 		}
+	}
+	if ( count( $miss ) < 500 && strlen( $slug ) <= 200 ) {
+		$miss[ $slug ] = 1;
+		set_transient( 'cic_ev_old_miss', $miss, 5 * MINUTE_IN_SECONDS );
 	}
 	return 0;
 }

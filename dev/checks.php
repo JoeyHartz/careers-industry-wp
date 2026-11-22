@@ -2427,5 +2427,16 @@ check( 'S2: no description or Review Event details behind the password form', fa
 // S20: /ci/v1/events is cached in shared caches only when it is the same for everyone (signed out)
 check( 'S20: the Events route is private and not stored for a signed-in person', false !== strpos( (string) file_get_contents( "$core/events.php" ), "\$res->header( 'Cache-Control', is_user_logged_in() ? 'private, no-store' : 'public, max-age=300' );" ) );
 
+// P17: the base pages are worked out once a request, a missed earlier address is remembered, the photos are read at once
+$rt17 = (string) file_get_contents( "$core/events/routes.php" );
+$eb17 = fn_body( "$core/events/routes.php", 'cic_event_bases' );
+check( 'P17: the base pages are remembered for the request', ( $b1 = strpos( $eb17, "return \$GLOBALS['cic_event_bases'];" ) ) !== false && ( $b2 = strpos( $eb17, "get_option( 'ci_pages', [] )" ) ) > $b1 && strpos( $eb17, "\$GLOBALS['cic_event_bases'] = \$out;" ) > $b2 );
+check( 'P17: and worked out again after a page or the list of pages is saved', 1 === preg_match( "/'clean_post_cache',\\s*function \\( \\\$id, \\\$post = null \\) \\{\\s*if \\( \\\$post instanceof WP_Post && 'page' === \\\$post->post_type \\) \\{[^\\n]*\\n\\s*\\\$GLOBALS\\['cic_event_bases'\\] = null;/", $rt17 ) && false !== strpos( $rt17, "foreach ( [ 'add_option_ci_pages', 'update_option_ci_pages' ] as \$cic_hook ) {" ) );
+$os17 = fn_body( "$core/events/routes.php", 'cic_event_id_by_old_slug' );
+check( 'P17: an earlier address no Event had is answered from the misses, and a new miss is kept', ( $m1 = strpos( $os17, "if ( isset( \$miss[ \$slug ] ) ) {\n\t\treturn 0;" ) ) !== false && ( $m2 = strpos( $os17, 'get_posts(' ) ) > $m1 && strpos( $os17, "set_transient( 'cic_ev_old_miss', \$miss, 5 * MINUTE_IN_SECONDS );" ) > $m2 && false !== strpos( $os17, 'count( $miss ) < 500' ) );
+check( 'P17: an Event changed forgets the misses', false !== strpos( fn_body( "$core/events.php", 'cic_ev_site_bust' ), "delete_transient( 'cic_ev_old_miss' );" ) );
+$fb17 = fn_body( "$core/events.php", 'cic_events_for_site_build' );
+check( 'P17: the list reads every photo before its loop', ( $p1 = strpos( $fb17, 'update_post_thumbnail_cache( $prime );' ) ) !== false && ( $p2 = strpos( $fb17, 'foreach ( $list as $post ) {' ) ) > $p1 && false !== strpos( $fb17, '$prime->posts = $list;' ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

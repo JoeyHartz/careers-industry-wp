@@ -52,6 +52,9 @@ function cic_events_for_site_build() {
 			'public' => true,
 		]
 	);
+	$prime        = new WP_Query();
+	$prime->posts = $list;
+	update_post_thumbnail_cache( $prime ); // P17: every photo in one query, not one per Event
 	foreach ( $list as $post ) {
 		$facts = cic_event_facts( (int) $post->ID );
 		if ( $facts['start'] <= 0 || $facts['cancelled'] ) { // P8: a Cancelled Event keeps its page but is not listed
@@ -93,10 +96,11 @@ function cic_events_for_lists() {
 	return cic_event_rows_folded( $rows, cic_ev_tz() );
 }
 
-/** An Event changed: the lists and the Site calendar (calendar.php) are built again. */
+/** An Event changed: the lists and the Site calendar (calendar.php) are built again, and earlier addresses looked up afresh (routes.php). */
 function cic_ev_site_bust() {
 	delete_transient( 'cic_ev_site' );
 	delete_transient( 'cic_ev_cal' );
+	delete_transient( 'cic_ev_old_miss' );
 }
 
 /* An Event saved, published, trashed or deleted, or its photo changed, changes the lists. */
