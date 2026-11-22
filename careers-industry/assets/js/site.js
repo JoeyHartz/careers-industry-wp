@@ -1573,9 +1573,9 @@ window.CI_SITE = function (CI_IN) {
     // focus stays in the search box; screen readers follow the highlighted result through aria-activedescendant
     if (cur) q.setAttribute('aria-activedescendant', cur); else q.removeAttribute('aria-activedescendant');
   }
-  /* Tab and Shift+Tab stay inside an open dialog (job details, quick find) until it's closed. */
+  /* Tab and Shift+Tab stay inside an open dialog (job details, quick find, an account page's dialog) until it's closed. */
   function trapTab(e) {
-    var box = !$('#pal').hidden ? $('#pal .box') : (!$('#drawer').hidden ? $('#drawer-panel') : null);
+    var box = $('#ac-modal [role=dialog]') || (!$('#pal').hidden ? $('#pal .box') : (!$('#drawer').hidden ? $('#drawer-panel') : null));
     if (!box) return;
     var f = $$('a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]', box).filter(function (x) { return x.tabIndex >= 0 && x.offsetParent !== null; });
     if (!f.length) return;
