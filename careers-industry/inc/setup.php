@@ -361,6 +361,22 @@ function ci_needs_guides() {
 	return strpos( $c, 'resume.guide' ) !== false || strpos( $c, 'portfolio.guide' ) !== false || strpos( $c, 'portfolio.students' ) !== false;
 }
 
+/**
+ * A "done once" flag (P20), such as ci_menus_seeded: read from the autoloaded options, so checking it on every admin
+ * request costs no query. One saved with autoload off (before 2.x) is read once more and switched to autoloaded.
+ */
+function ci_flag( $name ) {
+	$all = wp_load_alloptions();
+	if ( isset( $all[ $name ] ) ) {
+		return $all[ $name ];
+	}
+	$v = get_option( $name );
+	if ( false !== $v ) {
+		wp_set_option_autoload( $name, true );
+	}
+	return $v;
+}
+
 function ci_plain( $s ) {
 	return html_entity_decode( wp_strip_all_tags( (string) $s ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 }

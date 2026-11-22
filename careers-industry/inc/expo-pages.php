@@ -379,14 +379,14 @@ function ci_expo_my_v2_block( $s ) {
  * on a new page: ci_expo_my_v2_block()), with wp_update_post() (which keeps a revision). Done once (option ci_expo_my_v2), so a feature an editor removes doesn't come back. Only in the dashboard.
  */
 function ci_expo_my_v2() {
-	if ( get_option( 'ci_expo_my_v2' ) || ! ( is_admin() || ( defined( 'WP_CLI' ) && WP_CLI ) ) ) {
+	if ( ci_flag( 'ci_expo_my_v2' ) || ! ( is_admin() || ( defined( 'WP_CLI' ) && WP_CLI ) ) ) {
 		return;
 	}
 	$id = (int) ( ( (array) get_option( 'ci_pages', [] ) )['expo-my'] ?? 0 );
 	if ( ! $id || 'publish' !== get_post_status( $id ) ) {
 		return; // not yet: once the page exists
 	}
-	update_option( 'ci_expo_my_v2', 1, false );
+	update_option( 'ci_expo_my_v2', 1, true );
 	$content = (string) get_post_field( 'post_content', $id, 'raw' );
 	$add     = '';
 	foreach ( array_keys( CI_EXPO_MY_V2 ) as $s ) {

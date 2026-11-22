@@ -266,10 +266,10 @@ add_action(
 			ci_expo_menu_seed();
 			ci_expo_menu_v2();
 		}
-		if ( get_option( 'ci_menus_seeded' ) || ! current_user_can( 'edit_theme_options' ) || ! get_option( 'ci_pages' ) ) {
+		if ( ci_flag( 'ci_menus_seeded' ) || ! current_user_can( 'edit_theme_options' ) || ! get_option( 'ci_pages' ) ) {
 			return;
 		}
-		update_option( 'ci_menus_seeded', 1, false );
+		update_option( 'ci_menus_seeded', 1, true );
 		ci_menus_seed();
 	}
 );
@@ -284,7 +284,7 @@ const CI_EXPO_MENU_V2 = [ 'expo-program', 'expo-my' ];
  * so a menu someone removed doesn't come back.
  */
 function ci_expo_menu_seed() {
-	if ( get_option( 'ci_expo_menu_seeded' ) ) {
+	if ( ci_flag( 'ci_expo_menu_seeded' ) ) {
 		return;
 	}
 	$ids = (array) get_option( 'ci_pages', [] );
@@ -293,7 +293,7 @@ function ci_expo_menu_seed() {
 			return; // not yet: once the pages exist
 		}
 	}
-	update_option( 'ci_expo_menu_seeded', 1, false );
+	update_option( 'ci_expo_menu_seeded', 1, true );
 	$locs = get_nav_menu_locations();
 	if ( ! empty( $locs['ci-expo'] ) || wp_get_nav_menu_object( 'Expo' ) ) {
 		return;
@@ -316,7 +316,7 @@ function ci_expo_menu_seed() {
  * (a new site's menu, ci_expo_menu_seed(), has them). Only in the dashboard (admin_init, or ci_create_pages() there).
  */
 function ci_expo_menu_v2() {
-	if ( get_option( 'ci_expo_menu_v2' ) || ! ( is_admin() || ( defined( 'WP_CLI' ) && WP_CLI ) ) ) {
+	if ( ci_flag( 'ci_expo_menu_v2' ) || ! ( is_admin() || ( defined( 'WP_CLI' ) && WP_CLI ) ) ) {
 		return;
 	}
 	$ids = (array) get_option( 'ci_pages', [] );
@@ -325,7 +325,7 @@ function ci_expo_menu_v2() {
 			return; // not yet: once the pages exist
 		}
 	}
-	update_option( 'ci_expo_menu_v2', 1, false );
+	update_option( 'ci_expo_menu_v2', 1, true );
 	$locs = get_nav_menu_locations();
 	$menu = (int) ( $locs['ci-expo'] ?? 0 );
 	if ( ! $menu || ! wp_get_nav_menu_object( $menu ) ) {

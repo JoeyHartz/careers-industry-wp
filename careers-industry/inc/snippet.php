@@ -46,7 +46,7 @@ add_filter(
  * search results keep showing what they did. Pages with neither are left for staff (the Pages list marks them).
  */
 function ci_snippet_from_excerpts() {
-	if ( get_option( 'ci_snippet_v1' ) ) {
+	if ( ci_flag( 'ci_snippet_v1' ) ) {
 		return;
 	}
 	foreach ( get_pages( [ 'post_status' => 'publish,future,draft,pending,private' ] ) as $p ) {
@@ -55,7 +55,7 @@ function ci_snippet_from_excerpts() {
 			update_post_meta( $p->ID, CI_SNIPPET_META, sanitize_textarea_field( $ex ) );
 		}
 	}
-	update_option( 'ci_snippet_v1', time(), false );
+	update_option( 'ci_snippet_v1', time(), true );
 }
 add_action( 'admin_init', 'ci_snippet_from_excerpts' );
 

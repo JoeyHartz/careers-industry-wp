@@ -300,7 +300,7 @@ foreach ( [ 'expo.survey', 'expo.optout' ] as $id ) {
 	$after_ok = $after_ok && strpos( $only, "'$id'" ) !== false && strpos( $feat_php, "[ '$id', " ) !== false && strpos( $site_js, "'$id': ['Illinois Design Expo|" ) !== false && strpos( $live_js, "SECTION('$id', " ) !== false;
 }
 check( 'the Expo Survey and opt-out are features in CI_FEATURE_ONLY, ci_feature_list, SEC_KEYS and expo-live.js; 17 section files', $after_ok );
-check( 'My Expo gains the two features once, in the dashboard (ci_expo_my_v2)', (bool) preg_match( "/function ci_expo_my_v2\(\) \{\s*if \( get_option\( 'ci_expo_my_v2' \) \|\| ! \( is_admin\(\)/", (string) file_get_contents( "$theme/expo-pages.php" ) ) );
+check( 'My Expo gains the two features once, in the dashboard (ci_expo_my_v2)', (bool) preg_match( "/function ci_expo_my_v2\(\) \{\s*if \( ci_flag\( 'ci_expo_my_v2' \) \|\| ! \( is_admin\(\)/", (string) file_get_contents( "$theme/expo-pages.php" ) ) );
 check( 'motion styles are registered and brought to life (1.32.0)', strpos( (string) file_get_contents( "$theme/block-styles.php" ), "'rising'" ) !== false && strpos( (string) file_get_contents( "$theme/block-styles.php" ), "'ciShapes'" ) !== false && strpos( (string) file_get_contents( "$ROOT/careers-industry/assets/js/site.js" ), 'function setupMotion(' ) !== false );
 /* Page paths walk every parent (1.43.0): the Expo's pages sit two levels down. */
 lift( "$theme/pages.php", 'ci_page_defs' );
@@ -2934,6 +2934,17 @@ $sk8t = strpos( $sk8, "\$c   = get_transient( 'ci_section_keys' );" );
 $sk8j = strpos( $sk8, "ci_sections_json()['sectionKeys']" );
 check( 'P19: the section keys come from their cache, site-text.json only when it changed', false !== $sk8t && false !== $sk8j && $sk8t < $sk8j && false !== strpos( $sk8, "( \$c['sig'] ?? '' ) === \$sig" ) && false !== strpos( $sk8, "filemtime( CI_THEME_DIR . 'inc/site-text.json' )" ) );
 check( 'P19: the page view\'s block checks share one parse', false !== strpos( fn_body( "$theme/sections.php", 'ci_is_section_page_check' ), 'ci_parsed_blocks( $post )' ) && false !== strpos( fn_body( "$theme/shared-text.php", 'ci_shared_borrowed_check' ), 'ci_parsed_blocks( $post )' ) && false !== strpos( fn_body( "$theme/sections.php", 'ci_parsed_blocks' ), 'static $memo' ) );
+// P20: the "done once" flags are autoloaded (ci_flag() switches one saved before), so checking them costs no query
+$fl8 = fn_body( "$theme/setup.php", 'ci_flag' );
+check( 'P20: ci_flag reads the autoloaded options, and switches an old flag to autoload', false !== strpos( $fl8, '$all = wp_load_alloptions();' ) && false !== strpos( $fl8, 'wp_set_option_autoload( $name, true );' ) );
+$fl8ok = true;
+foreach ( [ 'menus.php' => [ 'ci_menus_seeded', 'ci_expo_menu_seeded', 'ci_expo_menu_v2' ], 'expo-pages.php' => [ 'ci_expo_my_v2' ], 'snippet.php' => [ 'ci_snippet_v1' ] ] as $f8 => $names ) {
+	$src8 = (string) file_get_contents( "$theme/$f8" );
+	foreach ( $names as $o8 ) {
+		$fl8ok = $fl8ok && false !== strpos( $src8, "ci_flag( '$o8' )" ) && false === strpos( $src8, "get_option( '$o8' )" ) && (bool) preg_match( "/update_option\( '$o8', [^;]*, true \);/", $src8 ) && ! preg_match( "/update_option\( '$o8', [^;]*, false \);/", $src8 );
+	}
+}
+check( 'P20: each done flag is read with ci_flag() and saved autoloaded', $fl8ok );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
