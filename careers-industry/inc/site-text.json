@@ -2365,8 +2365,16 @@
    "d": "Feedback offered in"
   },
   {
+   "k": "Review event|Link doesn't work",
+   "d": "This link doesn't work."
+  },
+  {
    "k": "Review event|Link, what now",
    "d": "Open the link from your latest email from us again. If it still fails, write to Industry Relations."
+  },
+  {
+   "k": "Review event|Reviewer, you're in",
+   "d": "You're reviewing at this event."
   },
   {
    "k": "Review event|Reviewer, waiting",
@@ -2383,6 +2391,10 @@
   {
    "k": "Review event|Reviewer, not active",
    "d": "Your sign-up for this event isn’t active. Write to Industry Relations if that’s a surprise."
+  },
+  {
+   "k": "Review event|Reviewer, thanks",
+   "d": "Thanks: we'll email you once staff have looked at your sign-up."
   },
   {
    "k": "Review event|Reviewer, create account",

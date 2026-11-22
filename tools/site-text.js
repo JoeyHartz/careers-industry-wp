@@ -65,7 +65,7 @@ const SOURCES = [];
   SOURCES.push([JS[0], site.slice(sat, at), lines(site.slice(0, sat))], [JS[1], guides, 0], [JS[0], site.slice(at), lines(site.slice(0, at))]);
 }
 for (const [rel, s, off] of SOURCES) {
-  const re = /(^|[^\w$.])(T[DR]?)\(\s*'/g; let m;
+  const re = /(^|[^\w$.])(T[DR]?)\(\s*['"]/g; let m; // a key in single or double quotes
   while ((m = re.exec(s))) {
     let i = m.index + m[0].length - 1; const args = [];
     const line = off + s.slice(0, i).split('\n').length, where = rel + ':' + line;
