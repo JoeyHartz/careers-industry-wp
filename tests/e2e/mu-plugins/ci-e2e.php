@@ -1138,7 +1138,7 @@ add_action(
 				},
 			]
 		);
-		// An Event's sign-up rows, and whether it is Cancelled: GET ?id= -> { cancelled, mailed, start, rows: [ { user_id,
+		// An Event's sign-up rows, and whether it is Cancelled: GET ?id= -> { cancelled, mailed, start, series, rows: [ { user_id,
 		// status } ], all: [ { user_id, status, ts, reminded } ] } (for an Event deleted since: the rows still under its key,
 		// and gone: true).
 		// POST { id, rows: [ { login | user_id, status, ts } ] } writes rows straight into the table at the Event's start (or
@@ -1196,6 +1196,7 @@ add_action(
 							'cancelled' => ! $test && metadata_exists( 'post', $id, 'cic_ev_cancelled' ),
 							'mailed'    => ! $test && metadata_exists( 'post', $id, 'cic_ev_cancel_mailed' ) ? (int) get_post_meta( $id, 'cic_ev_cancel_mailed', true ) : null,
 							'start'     => $test ? 0 : (int) cic_event_facts( $id )['start'],
+							'series'    => $test ? '' : (string) get_post_meta( $id, 'cic_ev_series', true ), // its Series ID ('' for none)
 							'rows'      => array_map(
 								fn( $x ) => [
 									'user_id' => (int) $x->user_id,

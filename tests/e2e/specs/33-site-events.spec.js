@@ -357,7 +357,9 @@ test.describe('Addresses', () => {
       expect(er.live).toBe(false); // cic_event_rev_live(): not with a password (events/booking.php)
       const key = er.key;
       const b = await u.page.request.post('/wp-json/ci/v1/reviews/' + key + '/book', { headers: h, data: { reviewer: 1, slot: 1 } });
-      expect([b.status(), (await b.json()).code]).toEqual([404, 'cic_rev_none']);
+      // the live check's own words: past it, an unknown Reviewer gets 'No such reviewer at this event.' (the same 404 code)
+      const bj = await b.json();
+      expect([b.status(), bj.code, bj.message]).toEqual([404, 'cic_rev_none', 'No such review event.']);
     } finally {
       await u.ctx.close();
     }

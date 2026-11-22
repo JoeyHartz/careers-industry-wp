@@ -240,6 +240,16 @@ test.describe('Duplicate and Series', () => {
     const r = await student.request.post('/wp-admin/admin-post.php', { form: { action: 'cic_event_duplicate', id: String(a.id), _wpnonce: own }, maxRedirects: 0 });
     expect(r.status()).toBe(500); // wp_die
     expect(await r.text()).toContain('You can’t duplicate Events.');
+    // nor unlink one from its Series, with their own nonce for it (events/series.php: the nonce, then wp_die, 500)
+    await duplicate(request, b.id); // b and its copy share a Series
+    const seriesOf = async (id) => (await (await request.get(E2E + 'event-signups?id=' + id)).json()).series;
+    const was = await seriesOf(b.id);
+    expect(was).toMatch(/^s\d+$/);
+    const ownU = (await (await student.request.get(E2E + 'nonce?action=cic_event_unlink_' + b.id, { headers: { 'X-WP-Nonce': rn } })).json()).nonce;
+    const u = await student.request.post('/wp-admin/admin-post.php', { form: { action: 'cic_event_unlink', id: String(b.id), _wpnonce: ownU }, maxRedirects: 0 });
+    expect(u.status()).toBe(500); // wp_die
+    expect(await u.text()).toContain('You can’t change Events.');
+    expect(await seriesOf(b.id)).toBe(was);
     await ctx.close();
     expect(await drafts()).toBe(0);
     expect(await ourPhpErrors(request)).toEqual([]);
