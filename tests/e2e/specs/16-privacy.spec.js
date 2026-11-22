@@ -276,8 +276,14 @@ test('erasing someone while their Review Event is busy changes nothing and asks 
 // employer3 stay as other specs expect them.
 test.describe('Illinois Design Expo Table Registrations', () => {
   const REST = '/wp-json/ci/v1/';
+  const contexts = []; // each register()'s, closed after the last test here
+  test.afterAll(async () => {
+    for (const ctx of contexts.splice(0)) await ctx.close();
+  });
   async function register(browser, who, body) {
-    const page = await (await browser.newContext()).newPage();
+    const ctx = await browser.newContext();
+    contexts.push(ctx);
+    const page = await ctx.newPage();
     await login(page, who);
     const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
     const call = async (method, path, data) => {

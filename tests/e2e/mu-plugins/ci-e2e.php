@@ -1270,6 +1270,7 @@ add_action(
 				'methods'             => 'POST',
 				'permission_callback' => $open,
 				'callback'            => function () {
+					delete_option( 'cic_rev_survey' ); // the Session Survey questions go back to the starting ones (spec 22 changes them)
 					$made = ci_e2e_seed_rev_events();
 					if ( is_wp_error( $made ) ) {
 						return $made;

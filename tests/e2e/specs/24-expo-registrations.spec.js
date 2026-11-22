@@ -9,9 +9,19 @@ test.describe.configure({ mode: 'serial' });
 const REST = '/wp-json/ci/v1/';
 let PK = {};
 
+/** Every browser context this file opens, closed after its last test (a context left open lives as long as the worker). */
+const contexts = [];
+async function newContext(browser) {
+  const ctx = await browser.newContext();
+  contexts.push(ctx);
+  return ctx;
+}
+test.afterAll(async () => {
+  for (const ctx of contexts.splice(0)) await ctx.close();
+});
 /** A signed-in person in a browser context of their own. */
 async function signedIn(browser, who) {
-  const page = await (await browser.newContext()).newPage();
+  const page = await (await newContext(browser)).newPage();
   await login(page, who);
   return page;
 }

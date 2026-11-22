@@ -11,9 +11,19 @@ const ORGS = ['Acme Labs', 'Beta Co', 'Gamma Studio'];
 const R = '/wp-json/ci-e2e/v1/';
 const REST = '/wp-json/ci/v1/';
 
+/** Every browser context this file opens, closed after its last test (a context left open lives as long as the worker). */
+const contexts = [];
+async function newContext(browser) {
+  const ctx = await browser.newContext();
+  contexts.push(ctx);
+  return ctx;
+}
+test.afterAll(async () => {
+  for (const ctx of contexts.splice(0)) await ctx.close();
+});
 /** A signed-in person in a browser context of their own. */
 async function signedIn(browser, who) {
-  const page = await (await browser.newContext()).newPage();
+  const page = await (await newContext(browser)).newPage();
   await login(page, who);
   return page;
 }
@@ -361,7 +371,7 @@ test('an alum who is a Member shows the organization’s name, and can’t chang
   expect(pub.status, JSON.stringify(pub.body)).toBe(200);
   try {
     await request.post(R + 'expo-alum-employer', { params: { login: 'alum2', status: 'approved', to: 'employer2' } });
-    const pg = await (await browser.newContext()).newPage();
+    const pg = await (await newContext(browser)).newPage();
     await pg.goto('/alumni/');
     await expect(pg.locator('.pt-card', { hasText: 'Designer' })).toContainText('Acme Labs');
     await alum.goto('/account/#profile');
@@ -775,7 +785,7 @@ test('after the move, the Employers, Community and Alumni page snapshots are out
     await Promise.all([admin.waitForNavigation(), moveButton(admin).click()]);
     await expect(admin.locator('.notice-success')).toContainText('Appearance › Page snapshots');
     expect(await (await request.get(SNAP, { params: { views } })).json()).toEqual({ employers: 'stale', community: 'stale', alumni: 'stale' });
-    const pub = await (await browser.newContext()).newPage();
+    const pub = await (await newContext(browser)).newPage();
     const html = await (await pub.request.get('/employers/')).text();
     expect(html).not.toContain('Old cards'); // a stale snapshot isn't printed
   } finally {
