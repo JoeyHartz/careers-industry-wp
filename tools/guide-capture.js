@@ -21,6 +21,7 @@ const OUT = path.join(__dirname, '..', 'careers-industry', 'assets', 'data');
 if (args.includes('--validate')) {
   const st = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'careers-industry', 'inc', 'site-text.json'), 'utf8'));
   const types = (st.fields.find((f) => f.k === 'Portfolio guide|Design types') || { d: [] }).d.map((t) => t[0]); let bad = 0;
+  if (!types.length) { console.error('No design types: the "Portfolio guide|Design types" field is missing from site-text.json or empty, so there is nothing to validate'); process.exit(1); }
   const num = (v) => typeof v === 'number' && isFinite(v);
   types.forEach((k) => {
     const file = path.join(OUT, 'pg-layout-' + k + '.json'); let d;
