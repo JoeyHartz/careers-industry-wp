@@ -3088,6 +3088,8 @@ check( 'S21: signinHref() carries signinBack( location.href )', false !== strpos
 $hj9 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/home.js" ) . file_get_contents( "$ROOT/careers-industry/assets/js/sections/jobs.js" ) . file_get_contents( "$ROOT/careers-industry/assets/js/sections/pathways.js" ) . file_get_contents( "$ROOT/careers-industry/assets/js/sections/partners.js" );
 check( 'S22: no wording goes straight into an attribute in the named sections', ! preg_match( "/(placeholder|aria-label|href|class)=\"' \+\s*(T|TR)\(/", $hj9 . $rj9 ) && false !== strpos( $hj9, "href=\"#' + esc(p[4]) + '\"" ) && false !== strpos( $hj9, "'<div class=\"tier ' + esc(t[4]) + '\">" ) );
 check( 'S22: site.js escapes the job filters\' label and the quick-find page, and the text section\'s link goes through safeUrl()', false !== strpos( $sj9, "aria-label=\"' + esc(label) + '\"" ) && false !== strpos( $sj9, "data-r=\"' + esc(it[1]) + '\"" ) && false !== strpos( $sj9, "esc(safeUrl(bh) || '#contact')" ) );
+// Q27, Q30, Q8, Q28: the section scripts get initials(); Tab stays in an account dialog; the Session Survey keeps its answers; an unchanged Expo box isn't written
+check( 'Q27: initials() is passed to the section scripts', (bool) preg_match( '/\n\s+initials: initials,/', $sj9 ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

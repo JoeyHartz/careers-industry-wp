@@ -426,6 +426,7 @@ window.CI_SITE = function (CI_IN) {
     esc: esc,
     evRows: evRows,
     hostBlock: hostBlock,
+    initials: initials,
     marquee: marquee,
     nextUp: nextUp,
     opts: opts,
