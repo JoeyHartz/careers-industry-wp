@@ -1515,7 +1515,7 @@ check( 'the plugin loads lifecycle.php after routes.php and before admin.php', (
 $lcs = is_file( $lc ) ? (string) file_get_contents( $lc ) : '';
 preg_match( '/^function cic_event_after_save\(.*?^}/ms', $lcs, $as );
 $as = $as[0] ?? '';
-check( 'after save: moves, then promotes, then queues the change emails (P2, P4)', ( $o1 = strpos( $as, 'cic_signup_move(' ) ) !== false && ( $o2 = strpos( $as, 'cic_signup_promote(' ) ) > $o1 && ( $o3 = strpos( $as, 'cic_email_queue(' ) ) > $o2 && strpos( $as, 'cic_event_change_mails(' ) !== false );
+check( 'after save: moves, then promotes, then queues the change emails (P2, P4)', ( $o1 = strpos( $as, 'cic_signup_move(' ) ) !== false && ( $o2 = strpos( $as, 'cic_signup_promote_now(' ) ) > $o1 && ( $o3 = strpos( $as, 'cic_email_queue(' ) ) > $o2 && strpos( $as, 'cic_event_change_mails(' ) !== false );
 check( 'after save: a move that did not happen is tried once more, then the time and place go back and nobody is emailed', substr_count( $as, 'cic_signup_move(' ) === 2 && strpos( $as, 'return -1;' ) !== false && strpos( $as, 'return -1;' ) < $o3 );
 
 /* Events: cancel and restore (phase 2, task 3). */
@@ -2437,6 +2437,9 @@ check( 'P17: an earlier address no Event had is answered from the misses, and a 
 check( 'P17: an Event changed forgets the misses', false !== strpos( fn_body( "$core/events.php", 'cic_ev_site_bust' ), "delete_transient( 'cic_ev_old_miss' );" ) );
 $fb17 = fn_body( "$core/events.php", 'cic_events_for_site_build' );
 check( 'P17: the list reads every photo before its loop', ( $p1 = strpos( $fb17, 'update_post_thumbnail_cache( $prime );' ) ) !== false && ( $p2 = strpos( $fb17, 'foreach ( $list as $post ) {' ) ) > $p1 && false !== strpos( $fb17, '$prime->posts = $list;' ) );
+
+// P5 (lifecycle.php): a save promotes the waitlist under the sign-up lock and emails whoever moved up after it
+check( 'P5: a save promotes through cic_signup_promote_now(), never mailing under the lock itself', false !== strpos( $as, "cic_signup_promote_now( \$key, \$new['start'] );" ) && false === strpos( $as, 'cic_signup_promote( ' ) && false === strpos( $as, 'cic_lock(' ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
