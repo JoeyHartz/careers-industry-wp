@@ -260,14 +260,16 @@ function cic_expo_signup_close_default( int $start_ts, DateTimeZone $tz ): int {
 }
 
 /**
- * Whether attending students are no longer shown (to anyone but staff): 30 days after the Expo ends.
+ * Whether attending students are no longer shown (to anyone but staff): 30 days after the Expo ends, or once it is
+ * cancelled.
  *
- * @param int $end_ts The Expo's end.
- * @param int $now    The time now.
+ * @param int    $end_ts The Expo's end.
+ * @param int    $now    The time now.
+ * @param string $status The Expo's status ('' when not known).
  * @return bool
  */
-function cic_expo_students_over( int $end_ts, int $now ): bool {
-	return $now > $end_ts + 30 * DAY_IN_SECONDS;
+function cic_expo_students_over( int $end_ts, int $now, string $status = '' ): bool {
+	return 'cancelled' === $status || $now > $end_ts + 30 * DAY_IN_SECONDS;
 }
 
 /**
