@@ -1,7 +1,7 @@
 // Security: who can reach which route, cross-site requests, private files, sign-in and two-step verification,
 // lockouts, acting on someone's behalf, and hostile text in an Event and the contact form.
 const { test, expect, request: pwRequest } = require('@playwright/test');
-const { login, clearMail, waitForMail, linkIn } = require('../helpers');
+const { USERS, login, formLogin, clearMail, waitForMail, linkIn } = require('../helpers');
 
 const BASE = process.env.E2E_URL || 'http://localhost:8888';
 const json = async (r) => { try { return await r.json(); } catch (e) { return {}; } };
@@ -63,6 +63,11 @@ test.describe('who can reach which route', () => {
     await page.request.post('/wp-json/batch/v1', { headers: h, data: { requests: [{ method: 'POST', path: '/wp/v2/users/me', body: change }] } });
     const after = await (await page.request.get('/wp-json/wp/v2/users/me?context=edit', { headers: h })).json();
     expect(after.email).toBe(before.email);
+    // and the password is the one it was: it still signs in
+    const fresh = await pwRequest.newContext({ baseURL: BASE });
+    await fresh.post('/wp-login.php', { form: { log: 'student', pwd: USERS.student[1], testcookie: '1' }, headers: { Cookie: 'wordpress_test_cookie=WP+Cookie+check' } });
+    expect((await (await fresh.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim(), 'the old password signs in').toMatch(/^[0-9a-f]{10}$/);
+    await fresh.dispose();
     // but their own account's meta alone (how the block editor saves its preferences) still saves
     const prefs = await page.request.post('/wp-json/wp/v2/users/me', { headers: h, data: { meta: { persisted_preferences: {} } } });
     expect(prefs.status(), await prefs.text()).toBe(200);
@@ -82,14 +87,17 @@ test.describe('who can reach which route', () => {
     ];
     for (const [m, path, data] of checks) {
       const r = await page.request.fetch('/wp-json' + path, { method: m, headers: h, data });
-      expect([401, 403], m + ' ' + path).toContain(r.status());
+      expect(r.status(), m + ' ' + path).toBe(403); // signed in, so a refused permission is 403 (401 would mean signed out)
     }
   });
 
   test('a student can’t cancel or move someone else’s advising request', async ({ page, request }) => {
     await request.delete('/wp-json/ci-e2e/v1/limits');
     const adv = await (await request.get('/wp-json/ci/v1/advising')).json();
-    const slot = adv.days.flatMap((d) => d.slots).filter((s) => s.open)[3];
+    const open = adv.days.flatMap((d) => d.slots).filter((s) => s.open);
+    expect(open.length, 'two open advising times').toBeGreaterThan(1);
+    const slot = open[Math.min(3, open.length - 2)];
+    const other = open[open.length - 1]; // the move asks for a different open time, so only the ownership check can refuse it
     const made = await request.post('/wp-json/ci/v1/advising/request', { data: { ts: slot.ts, name: 'Someone Else', email: 'someone.else.' + Date.now() + '@illinois.edu', topic: adv.topics ? adv.topics[0] : 'Resume', format: 'in-person' } });
     expect(made.status(), JSON.stringify(await json(made))).toBe(201);
     const { id } = await (await request.get('/wp-json/ci-e2e/v1/latest/ci_adv_request')).json();
@@ -98,13 +106,16 @@ test.describe('who can reach which route', () => {
     await login(page, 'student');
     const h = { 'X-WP-Nonce': await nonceFor(page) };
     for (const path of ['/ci/v1/me/advising/cancel', '/ci/v1/me/advising/move']) {
-      const r = await page.request.post('/wp-json' + path, { headers: h, data: { id, ts: slot.ts } });
-      expect(r.status(), path + ' ' + JSON.stringify(await json(r))).toBeGreaterThanOrEqual(400);
+      const r = await page.request.post('/wp-json' + path, { headers: h, data: { id, ts: other.ts } });
+      const body = await json(r);
+      // someone else's request is answered as one that doesn't exist (cic_me_owns(), accounts/manage.php)
+      expect(r.status(), path + ' ' + JSON.stringify(body)).toBe(404);
+      expect(body.code, path).toBe('cic_none');
     }
-    // and it's still held for its owner
-    const after = await (await request.get('/wp-json/ci/v1/advising')).json();
-    const same = after.days.flatMap((d) => d.slots).find((s) => s.ts === slot.ts);
-    expect(same && same.open).toBeFalsy();
+    // and it's still held for its owner, and the move took no new time (only open times are listed: cic_adv_public())
+    const after = (await (await request.get('/wp-json/ci/v1/advising')).json()).days.flatMap((d) => d.slots).map((s) => s.ts);
+    expect(after).not.toContain(slot.ts);
+    expect(after).toContain(other.ts);
   });
 });
 
@@ -181,7 +192,13 @@ test.describe('sign-in', () => {
     expect(r.status(), JSON.stringify(await json(r))).toBe(200);
 
     // signed in, but waiting for review: none of a partner's tools yet
-    const me = await (await request.get('/wp-json/ci/v1/me')).json().catch(() => ({}));
+    // (with the REST nonce: without it a signed-in request counts as signed out, and the answer would be a 401)
+    const nonce = (await (await request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+    const meR = await request.get('/wp-json/ci/v1/me', { headers: { 'X-WP-Nonce': nonce } });
+    expect(meR.status(), await meR.text()).toBe(200);
+    const me = await meR.json();
+    // the Pending role until staff approve (accounts/external.php join; cic_user_kind(), cic_user_status())
+    expect(me.user).toMatchObject({ email, kind: 'pending', status: 'pending', requestedRole: 'employer' });
     expect(JSON.stringify(me)).not.toMatch(/"kind":"employer"/);
   });
 
@@ -230,6 +247,34 @@ test.describe('acting on someone’s behalf', () => {
     await old.goto('/wp-admin/');
     await expect(old).toHaveURL(/wp-login/);
     await ctx.close();
+  });
+
+  test('acting holds with no cookie but the sign-in: removing a cic_actas cookie mid-session changes nothing', async ({ page, request }) => {
+    const { id } = await (await request.get('/wp-json/ci-e2e/v1/user/student')).json();
+    await formLogin(page, 'admin'); // a session of its own: acting replaces this context's sign-in, and switching back ends it
+    await page.goto('/wp-admin/admin.php?page=cic-accounts&user=' + id);
+    await page.locator('button[name=cic_actas_start]').click();
+    await page.waitForURL(/account/);
+    await expect(page.locator('.cic-actas')).toBeVisible();
+    // a cic_actas cookie (as versions before the session was tagged set) is removed, with every other cookie but the
+    // sign-in's: the guards read the session's tag (cic_acting_admin(), accounts/actas.php)
+    await page.context().addCookies([{ name: 'cic_actas', value: 'x', url: BASE }]);
+    await page.context().clearCookies({ name: /^(?!wordpress_)/ });
+    expect((await page.context().cookies()).map((c) => c.name).filter((n) => !/^wordpress_/.test(n))).toEqual([]);
+    // the banner and its attribution are still there
+    await page.goto('/account/');
+    await expect(page.locator('.cic-actas')).toContainText('Everything you do is recorded under both your names');
+    // and what nobody may do on someone's behalf is still refused
+    const h = { 'X-WP-Nonce': (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+    for (const path of ['/ci/v1/me/password', '/ci/v1/me/2fa', '/ci/v1/me/delete', '/ci/v1/me/share']) {
+      const r = await page.request.post('/wp-json' + path, { headers: h, data: { current: 'x', password: 'New-pass-123!!', confirm: true } });
+      expect(r.status(), path).toBe(403);
+      expect((await json(r)).code, path).toBe('cic_actas');
+    }
+    // switching back still works, and ends the acting session
+    await Promise.all([page.waitForURL(/page=cic-accounts/), page.locator('.cic-actas button[name=cic_switch_back]').click()]);
+    await page.goto('/');
+    await expect(page.locator('.cic-actas')).toHaveCount(0);
   });
 });
 
