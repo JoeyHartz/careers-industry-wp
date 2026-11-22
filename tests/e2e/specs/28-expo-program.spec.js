@@ -497,6 +497,7 @@ test('a pitch is checked, then received: the pitcher gets a receipt and staff an
   expect(Object.keys(r.body.pitch).sort()).toEqual(['audience', 'copresenters', 'descr', 'format', 'id', 'length', 'needs', 'note', 'status', 'title', 'withdrawn']);
   const got = await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: we got your pitch' && x.to.includes('employer2@'));
   expect(got.message).toContain(PITCH);
+  await flushQueue(request); // staff's alert goes through the mail queue
   await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: a new pitch, ' + PITCH && !x.to.includes('employer2@'));
 });
 
@@ -544,6 +545,7 @@ test('staff ask for changes, the pitcher resubmits, staff approve: a draft item 
   const re = await api(emma, 'PATCH', 'expo/pitches/' + pitchId, { length: 30 });
   expect(re.status).toBe(200);
   expect(re.body.pitch).toMatchObject({ status: 'submitted', length: 30, note: '', title: PITCH });
+  await flushQueue(request); // staff's alert goes through the mail queue
   await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: a new pitch, ' + PITCH && !x.to.includes('employer2@'));
 
   await clearMail(request);

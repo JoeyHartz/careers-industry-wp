@@ -626,18 +626,26 @@ function cic_expo_item_recipients( int $item_id, bool $choosers = true ): array 
 			$out[ $email ] = [ $email, $first ];
 		}
 	};
-	foreach ( cic_expo_item_people( $item_id, true ) as $p ) {
+	// its shown people and its choosers, with their accounts read in one go
+	$people = cic_expo_item_people( $item_id, true );
+	$chose  = [];
+	if ( $choosers ) {
+		$t     = cic_expo_tables()['choices'];
+		$chose = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT user_id FROM $t WHERE item_id = %d ORDER BY id", $item_id ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
+	}
+	$all = array_filter( array_merge( array_column( $people, 'user_id' ), $chose ) );
+	if ( $all ) {
+		cache_users( $all ); // their accounts and meta in two queries, not two each (a cancel asks this under the lock)
+	}
+	foreach ( $people as $p ) {
 		$u     = $p['user_id'] ? get_userdata( $p['user_id'] ) : null;
 		$first = $u ? ( trim( (string) get_user_meta( $u->ID, 'first_name', true ) ) ?: (string) $u->display_name ) : (string) strtok( trim( $p['name'] ), ' ' );
 		$add( $u ? (string) $u->user_email : $p['email'], $first );
 	}
-	if ( $choosers ) {
-		$t = cic_expo_tables()['choices'];
-		foreach ( (array) $wpdb->get_col( $wpdb->prepare( "SELECT user_id FROM $t WHERE item_id = %d ORDER BY id", $item_id ) ) as $uid ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
-			$u = get_userdata( (int) $uid );
-			if ( $u ) {
-				$add( (string) $u->user_email, trim( (string) get_user_meta( $u->ID, 'first_name', true ) ) ?: (string) $u->display_name );
-			}
+	foreach ( $chose as $uid ) {
+		$u = get_userdata( $uid );
+		if ( $u ) {
+			$add( (string) $u->user_email, trim( (string) get_user_meta( $u->ID, 'first_name', true ) ) ?: (string) $u->display_name );
 		}
 	}
 	return array_values( $out );

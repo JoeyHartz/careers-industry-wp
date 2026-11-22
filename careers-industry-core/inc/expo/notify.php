@@ -411,7 +411,11 @@ function cic_expo_cancel_mail( array $expo, array $p ): void {
 
 /** The Expo's day or hours changed: every Expo Attendee gets the new time and an updated calendar file, through the queue. */
 function cic_expo_attend_moved_mail( int $expo_id ): void {
-	foreach ( cic_expo_attendee_ids( $expo_id ) as $uid ) {
+	$ids = array_map( 'intval', cic_expo_attendee_ids( $expo_id ) );
+	if ( $ids ) {
+		cache_users( $ids ); // their accounts and meta in two queries, not two each, in staff's Save
+	}
+	foreach ( $ids as $uid ) {
 		cic_expo_attend_mail( 'expo_attend_moved', $expo_id, $uid, true );
 	}
 }
@@ -886,7 +890,7 @@ function cic_expo_pitch_mail( string $id, array $p, array $extra = [] ): void {
 	cic_email( $id, $u->user_email, $extra + cic_expo_pitch_vars( $p, $expo, $first ) );
 }
 
-/** Alert staff to a pitch waiting for them. */
+/** Alert staff to a pitch waiting for them, through the mail queue. */
 function cic_expo_pitch_alert( array $p ): void {
 	$expo = cic_expo_get( $p['expo_id'] );
 	$u    = get_userdata( $p['user_id'] );
@@ -897,7 +901,7 @@ function cic_expo_pitch_alert( array $p ): void {
 	$vars              = cic_expo_pitch_vars( $p, $expo, '' );
 	$vars['who']       = $u->display_name . ( '' !== $org ? ' (' . $org . ')' : '' );
 	$vars['admin_url'] = admin_url( 'admin.php?page=cic-events&tab=expo&expo=' . (int) $p['expo_id'] . '#expo-pitches-h' );
-	cic_email( 'expo_alert_pitch', cic_notify_to( 'expo' ), $vars );
+	cic_email_queue( 'expo_alert_pitch', cic_notify_to( 'expo' ), $vars );
 }
 
 /* ---------- The day before and the Expo Survey (phase 4) ---------- */
