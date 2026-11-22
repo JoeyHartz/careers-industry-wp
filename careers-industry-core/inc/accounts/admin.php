@@ -843,14 +843,15 @@ function cic_accounts_activity() {
 function cic_accounts_settings() {
 	global $wpdb;
 	$o      = cic_acct_opts();
-	$q      = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . cic_acct_tables()['mailq'] . ' WHERE sent_at IS NULL AND tries < 3' );
+	$q      = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . cic_acct_tables()['mailq'] . ' WHERE sent_at IS NULL AND tries < %d', CIC_MAILQ_TRIES ) );
+	$gave   = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . cic_acct_tables()['mailq'] . ' WHERE sent_at IS NULL AND tries >= %d', CIC_MAILQ_TRIES ) );
 	$create = function_exists( 'shibboleth_getoption' ) ? shibboleth_getoption( 'shibboleth_create_accounts' ) : null;
 	$dir    = cic_private_dir();
 	echo '<h2 class="title">Setup check</h2><table class="widefat striped" style="max-width:900px"><tbody>';
 	echo '<tr><td style="width:240px"><b>Illinois Login plugin</b></td><td>' . ( cic_shib_active() ? cic_status_line( true, 'Shibboleth plugin is active' ) : cic_status_line( false, 'Install and activate the Shibboleth plugin' ) ) . '</td></tr>';
 	echo '<tr><td><b>Create accounts</b></td><td>' . ( $create ? cic_status_line( true, 'Shibboleth › User › Automatically Create Accounts is on; new NetIDs start as Pending' ) : cic_status_line( false, 'Turn on Settings › Shibboleth › User › Automatically Create Accounts, so new NetIDs can sign in (they start as Pending)' ) ) . '</td></tr>';
 	echo '<tr><td><b>Private file storage</b></td><td>' . ( ! $dir ? cic_status_line( false, 'No writable folder found. Create one next to public_html named cic-private, or define CIC_PRIVATE_DIR in wp-config.php.' ) : ( cic_private_dir_outside_web() ? cic_status_line( true, 'Outside the web root: ' . $dir ) : cic_status_line( true, 'Inside the web root, blocked by the server: ' . $dir ) ) ) . '</td></tr>';
-	echo '<tr><td><b>Email queue</b></td><td>' . esc_html( $q ? $q . ' waiting to send (up to ' . $o['batch'] . ' every 5 minutes)' : 'Nothing waiting' ) . ( $q ? ' <form method="post" style="display:inline">' . wp_nonce_field( 'cic_acct_do', '_wpnonce', true, false ) . '<button class="button button-small" name="cic_acct_do" value="mailq">Send next batch now</button></form>' : '' ) . '</td></tr>';
+	echo '<tr><td><b>Email queue</b></td><td>' . esc_html( $q ? $q . ' waiting to send (up to ' . $o['batch'] . ' every 5 minutes; one that fails is tried again after 5, 30 and 120 minutes)' : 'Nothing waiting' ) . ( $q ? ' <form method="post" style="display:inline">' . wp_nonce_field( 'cic_acct_do', '_wpnonce', true, false ) . '<button class="button button-small" name="cic_acct_do" value="mailq">Send next batch now</button></form>' : '' ) . ( $gave ? '<br>' . cic_status_line( false, $gave . ( 1 === $gave ? ' email' : ' emails' ) . ' couldn’t be sent after ' . CIC_MAILQ_TRIES . ' tries (check the mail relay; they’re deleted after 90 days)' ) : '' ) . '</td></tr>';
 	echo '<tr><td><b>Bot check (Turnstile)</b></td><td>' . ( cic_turnstile_ready() ? cic_status_line( true, 'Secret key found in wp-config.php; sign-up, sign-in and reset forms are checked' ) : cic_status_line( false, 'Add define( \'CI_TURNSTILE_SECRET\', \'…\' ); to wp-config.php. Until then the hidden trap field and attempt limits still apply' ) ) . '</td></tr>';
 	if ( function_exists( 'cic_htaccess_status_html' ) ) {
 		echo '<tr><td><b>Compression and caching</b></td><td>' . cic_htaccess_status_html() . '</td></tr>';

@@ -2337,6 +2337,21 @@ check( 'onboard: refuses external accounts before writing anything', false !== s
 check( 'test event: not for partners and alumni', false !== strpos( fn_body( "$core/accounts/signups.php", 'cic_test_event_visible' ), 'cic_is_external( $uid )' ) );
 // Q26: sign-in turns away every illinois.edu address, subdomains too, as Join does
 check( 'sign-in: illinois.edu subdomains go to NetID too', false !== strpos( $ext26, "if ( preg_match( '/@([\\w-]+\\.)*illinois\\.edu$/i', \$email ) ) {" ) );
+// Q4: a queued email that fails waits 5, 30 then 120 minutes, gives up after five tries, is claimed before it's sent, and is shown and cleared once it gives up
+$core4 = (string) file_get_contents( "$core/accounts/core.php" );
+if ( ! defined( 'CIC_MAILQ_TRIES' ) && preg_match( '/^const CIC_MAILQ_TRIES\s*=\s*(\d+);/m', $core4, $cm ) ) define( 'CIC_MAILQ_TRIES', (int) $cm[1] );
+lift( "$core/accounts/core.php", 'cic_mailq_wait' );
+check( 'mail queue: five tries', 5 === CIC_MAILQ_TRIES );
+check( 'mail queue: tried again 5, 30, 120 and 120 minutes after each failure', [ 300, 1800, 7200, 7200 ] === array_map( 'cic_mailq_wait', [ 1, 2, 3, 4 ] ) );
+check( 'mail queue: gives up after the fifth try', null === cic_mailq_wait( 5 ) && null === cic_mailq_wait( 6 ) );
+$mr4 = fn_body( "$core/accounts/core.php", 'cic_mailq_run' );
+$claim4 = 'WHERE id = %d AND sent_at IS NULL AND tries = %d';
+check( 'mail queue: a row is claimed with a conditional update before it is sent, and only a claimed row is sent', false !== strpos( $mr4, $claim4 ) && false !== strpos( $mr4, 'if ( 1 !== (int) $claimed ) {' ) && false !== strpos( $mr4, 'cic_mail_system(' ) && strpos( $mr4, $claim4 ) < strpos( $mr4, 'if ( 1 !== (int) $claimed ) {' ) && strpos( $mr4, 'if ( 1 !== (int) $claimed ) {' ) < strpos( $mr4, 'cic_mail_system(' ) );
+check( 'mail queue: picks only rows that are due and have tries left', false !== strpos( $mr4, 'sent_at IS NULL AND tries < %d AND ( next_try IS NULL OR next_try <= %s )' ) );
+check( 'mail queue: the table has next_try', false !== strpos( fn_body( "$core/accounts/core.php", 'cic_acct_install_tables' ), 'next_try datetime NULL DEFAULT NULL,' ) );
+check( 'mail queue: given-up rows are deleted on the sent rows\' 90 days', false !== strpos( fn_body( "$core/accounts/core.php", 'cic_acct_retention' ), 'WHERE sent_at IS NULL AND tries >= %d AND next_try < %s' ) );
+$st4 = fn_body( "$core/accounts/admin.php", 'cic_accounts_settings' );
+check( 'mail queue: the settings screen counts waiting and couldn\'t-be-sent apart', false !== strpos( $st4, 'sent_at IS NULL AND tries < %d' ) && false !== strpos( $st4, 'sent_at IS NULL AND tries >= %d' ) && false !== strpos( $st4, 'couldn’t be sent' ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

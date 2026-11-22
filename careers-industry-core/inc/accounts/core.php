@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const CIC_ACCT_DB    = 6;           // bump when a table changes
+const CIC_ACCT_DB    = 7;           // bump when a table changes
 const CIC_ACCT_ROLES = 3;        // bump when a role or capability changes
 
 /* ---------- Tables ---------- */
@@ -86,6 +86,7 @@ function cic_acct_install_tables() {
 		created datetime NOT NULL,
 		sent_at datetime NULL DEFAULT NULL,
 		tries tinyint(3) unsigned NOT NULL DEFAULT 0,
+		next_try datetime NULL DEFAULT NULL,
 		PRIMARY KEY  (id),
 		KEY sent_at (sent_at),
 		KEY to_addr (to_addr(191))
@@ -111,6 +112,8 @@ function cic_acct_install_tables() {
 		KEY email (email)
 	) $c;"
 	);
+	// Rows the old queue gave up on (three tries, no next_try yet) stay given up, so they aren't sent late; they're deleted 90 days on
+	$wpdb->query( $wpdb->prepare( "UPDATE {$t['mailq']} SET tries = %d, next_try = created WHERE sent_at IS NULL AND tries >= 3 AND next_try IS NULL", CIC_MAILQ_TRIES ) );
 	update_option( 'cic_acct_db', CIC_ACCT_DB, true ); // autoloaded: it's checked on every request
 }
 
@@ -446,26 +449,38 @@ function cic_mailq_add( $to, $subject, $html, $args = [] ) {
 	);
 }
 
+/** Tries a queued email gets before it's given up: shown as "couldn't be sent" and deleted 90 days on. */
+const CIC_MAILQ_TRIES = 5;
+
+/** PURE. Seconds before a queued email is tried again after its $tries-th failed try (5, 30, then 120 minutes), or null once it has had all its tries. */
+function cic_mailq_wait( $tries ) {
+	if ( $tries >= CIC_MAILQ_TRIES ) {
+		return null;
+	}
+	return [
+		1 => 5 * 60,
+		2 => 30 * 60,
+	][ $tries ] ?? 120 * 60;
+}
+
 function cic_mailq_run() {
 	global $wpdb;
 	$t    = cic_acct_tables()['mailq'];
 	$n    = max( 1, min( 100, (int) cic_acct_opts()['batch'] ) );
-	$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE sent_at IS NULL AND tries < 3 ORDER BY id ASC LIMIT %d", $n ) );
+	$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE sent_at IS NULL AND tries < %d AND ( next_try IS NULL OR next_try <= %s ) ORDER BY id ASC LIMIT %d", CIC_MAILQ_TRIES, current_time( 'mysql', true ), $n ) );
 	foreach ( (array) $rows as $r ) {
+		$tries = (int) $r->tries + 1;
+		// Claim the row before sending: only the run whose update changes it sends it. The next try is set now, so a failed
+		// send (or a run that stops mid-send) waits as long as cic_mailq_wait() says; the last try's time is when it gave up.
+		$claimed = $wpdb->query( $wpdb->prepare( "UPDATE $t SET tries = %d, next_try = %s WHERE id = %d AND sent_at IS NULL AND tries = %d", $tries, gmdate( 'Y-m-d H:i:s', time() + (int) cic_mailq_wait( $tries ) ), $r->id, $r->tries ) );
+		if ( 1 !== (int) $claimed ) {
+			continue; // another run has it
+		}
 		$a = (array) json_decode( $r->args, true );
 		// a sign-in email (a reset or confirmation link) comes from the site's own address, as when it's sent straight away
 		$ok = ! empty( $a['system'] ) && function_exists( 'cic_mail_system' ) ? cic_mail_system( $r->to_addr, $r->subject, $r->body ) : cic_mail( $r->to_addr, $r->subject, $r->body, $a );
 		if ( $ok ) {
-			$wpdb->update(
-				$t,
-				[
-					'sent_at' => current_time( 'mysql', true ),
-					'tries'   => $r->tries + 1,
-				],
-				[ 'id' => $r->id ]
-			);
-		} else {
-			$wpdb->update( $t, [ 'tries' => $r->tries + 1 ], [ 'id' => $r->id ] );
+			$wpdb->update( $t, [ 'sent_at' => current_time( 'mysql', true ) ], [ 'id' => $r->id ] );
 		}
 	}
 }
@@ -513,6 +528,7 @@ function cic_acct_retention() {
 	$cut = gmdate( 'Y-m-d H:i:s', time() - 90 * DAY_IN_SECONDS );
 	$wpdb->query( $wpdb->prepare( "DELETE FROM {$t['log']} WHERE at < %s", $cut ) );
 	$wpdb->query( $wpdb->prepare( "DELETE FROM {$t['mailq']} WHERE sent_at IS NOT NULL AND sent_at < %s", $cut ) );
+	$wpdb->query( $wpdb->prepare( "DELETE FROM {$t['mailq']} WHERE sent_at IS NULL AND tries >= %d AND next_try < %s", CIC_MAILQ_TRIES, $cut ) ); // gave up: 90 days after the last try
 	$declined = get_users(
 		[
 			'role'       => 'ci_pending',
