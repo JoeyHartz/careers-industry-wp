@@ -2558,5 +2558,8 @@ $rc18 = fn_body( "$core/expo/registrations.php", 'cic_expo_reg_create' );
 check( 'Q18: the withdrawn row starts over without its Space or arrival', false !== strpos( $rc18, "'space_id' => 0," ) && false !== strpos( $rc18, "'arrived'  => null," ) );
 check( 'Q18: its kept Representatives are marked unsent, after they are saved', ( $s18 = strpos( $rc18, "\$wpdb->update( cic_expo_tables()['reps'], [ 'sent' => 0 ], [ 'reg_id' => \$rid ] );" ) ) !== false && $s18 > strpos( $rc18, "cic_expo_reps_save( \$rid, \$clean['reps'] );" ) );
 
+// S9: registering again on a withdrawn row is capped at 3 a day per organization and Expo, before anything is written
+check( 'S9: re-registration is capped per organization and Expo before the row is written', ( $c9 = strpos( $rc18, "if ( \$was && ! cic_rate_ok( 'expo_rereg_' . \$expo['id'], 3, DAY_IN_SECONDS, \$org ) ) {" ) ) !== false && $c9 < strpos( $rc18, '$wpdb->update(' ) && $c9 > strpos( $rc18, 'return cic_expo_invalid( $errors );' ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

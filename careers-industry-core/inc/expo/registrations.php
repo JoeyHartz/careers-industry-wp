@@ -215,6 +215,9 @@ function cic_expo_reg_create( int $expo_id, int $uid, array $in ) {
 			if ( $errors ) {
 				return cic_expo_invalid( $errors );
 			}
+			if ( $was && ! cic_rate_ok( 'expo_rereg_' . $expo['id'], 3, DAY_IN_SECONDS, $org ) ) { // each time emails staff and every member: the organization's own count, whichever member
+				return new WP_Error( 'cic_expo_slow', 'Your organization has registered again three times today. Try again tomorrow, or contact us.', [ 'status' => 429 ] );
+			}
 			$row = cic_expo_reg_cols( $clean ) + [
 				'expo_id'    => $expo['id'],
 				'org_id'     => $org,
