@@ -2467,5 +2467,22 @@ check( 'S3: the token path asks cic_rev_token_live() with the Review Event\'s en
 $cl3 = fn_body( "$core/reviews/reviewers.php", 'cic_rev_claim' );
 check( 'S3: claiming a sign-up blanks its token', ( $c1 = strpos( $cl3, "'user_id' => (int) \$uid," ) ) !== false && false !== strpos( $cl3, "'token'   => ''," ) && false !== strpos( $cl3, "\$r['token']   = '';" ) );
 
+// S4: a Reviewer without an account who has not agreed to the student information terms is emailed no student's details
+if ( ! defined( 'CIC_STUDENT_TERMS_VERSION' ) ) define( 'CIC_STUDENT_TERMS_VERSION', '2026-01' );
+lift( "$core/reviews/sessions.php", 'cic_rev_terms_ok' );
+try { lift( "$core/reviews/notify.php", 'cic_rev_hides_students' ); } catch ( Throwable $e ) { check( 'cic_rev_hides_students exists', false ); }
+if ( function_exists( 'cic_rev_hides_students' ) ) {
+	check( 'S4: no account and the terms not agreed: students are hidden; agreed, or with an account, they are not', cic_rev_hides_students( [ 'user_id' => 0, 'terms' => '' ] ) && cic_rev_hides_students( [ 'user_id' => 0, 'terms' => 'old' ] ) && ! cic_rev_hides_students( [ 'user_id' => 0, 'terms' => CIC_STUDENT_TERMS_VERSION ] ) && ! cic_rev_hides_students( [ 'user_id' => 4, 'terms' => '' ] ) );
+}
+$ics4  = cic_rev_ics( $rev_ev, $rev_s, $rev_r, 'REQUEST', true );
+check( 'S4: the hidden invite has no student name, email or note, and the Reviewer still attends', false === strpos( $ics4, 'Ada' ) && false === strpos( $ics4, 'ada@illinois.edu' ) && false === strpos( $ics4, 'a\\;b' ) && 1 === substr_count( $ics4, "\nATTENDEE" ) && false !== strpos( $ics4, 'mailto:jo@example.com' ) && false !== strpos( $ics4, 'UID:rev-7@localhost' ) );
+check( 'S4: the invite for everyone else is unchanged', cic_rev_ics( $rev_ev, $rev_s, $rev_r, 'REQUEST' ) === cic_rev_ics( $rev_ev, $rev_s, $rev_r, 'REQUEST', false ) && false !== strpos( cic_rev_ics( $rev_ev, $rev_s, $rev_r, 'REQUEST' ), 'ada@illinois.edu' ) );
+$vr4 = fn_body( "$core/reviews/notify.php", 'cic_rev_vars_reviewer' );
+check( 'S4: the booking email to such a Reviewer names no student and shares no note or portfolio, and says to open their link', false !== strpos( $vr4, 'if ( cic_rev_hides_students( $c[\'rv\'] ) ) {' ) && false !== strpos( $vr4, "'student'        => 'A student'," ) && false !== strpos( $vr4, "'note'           => cic_email_note( CIC_REV_HIDDEN_TOLD )," ) && false !== strpos( $vr4, "'portfolio_link' => cic_rev_manage_link( \$c['rv'], \$c['row'] )," ) );
+$cm4 = fn_body( "$core/reviews/change.php", 'cic_rev_change_mail' );
+check( 'S4: every invite a Session Change sends such a Reviewer is the hidden one', false !== strpos( $cm4, "\$hide = 'reviewer' === \$m['to'] && \$rv && cic_rev_hides_students( \$rv );" ) && false !== strpos( $cm4, "cic_rev_ical_args( \$c, \$m['method'], \$hide ) : cic_rev_ical_many( \$ctx, \$m['method'], \$hide )" ) );
+$sh4 = fn_body( "$core/reviews/notify.php", 'cic_rev_schedule_html' );
+check( 'S4: the schedule email to such a Reviewer lists times and where, and says to open their link', false !== strpos( fn_body( "$core/reviews/notify.php", 'cic_rev_remind_run' ), 'cic_rev_schedule_html( $list, cic_rev_hides_students( $rv ) )' ) && ( $h1 = strpos( $sh4, 'if ( $hide ) {' ) ) !== false && strpos( $sh4, 'esc_html( $c[\'stu\']->display_name )' ) > $h1 && false !== strpos( $sh4, 'CIC_REV_HIDDEN_TOLD' ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

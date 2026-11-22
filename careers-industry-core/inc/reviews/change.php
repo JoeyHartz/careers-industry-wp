@@ -746,6 +746,7 @@ function cic_rev_change_mail( array $m, array $facts ): void {
 	if ( ! is_email( $to ) || ( $m['sessions'] && ! $ctx ) ) {
 		return;
 	}
+	$hide = 'reviewer' === $m['to'] && $rv && cic_rev_hides_students( $rv ); // S4: their invites carry no student's details
 	$c = $ctx[0] ?? null;
 	if ( ! empty( $m['was'] ) && $c ) { // the Reviewer a session moved away from: the old Reviewer and time
 		$old = $facts['reviewers'][ $m['was']['reviewer'] ] ?? null;
@@ -800,7 +801,7 @@ function cic_rev_change_mail( array $m, array $facts ): void {
 	}
 	$ical = [];
 	if ( $m['method'] && $ctx ) {
-		$ical = 1 === count( $ctx ) ? cic_rev_ical_args( $c, $m['method'] ) : cic_rev_ical_many( $ctx, $m['method'] );
+		$ical = 1 === count( $ctx ) ? cic_rev_ical_args( $c, $m['method'], $hide ) : cic_rev_ical_many( $ctx, $m['method'], $hide );
 	}
 	if ( 'now' === $m['send'] ) {
 		cic_email( $m['template'], $to, $vars, $ical );
