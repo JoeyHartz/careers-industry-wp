@@ -2314,5 +2314,7 @@ $cv15 = (string) file_get_contents( "$core/accounts/convert.php" );
 $pr15 = fn_body( "$core/accounts/convert.php", 'cic_pemail_request' );
 check( 'personal email: the link keeps its address, and a refused send removes the old link', false !== strpos( $pr15, "[ 'email' => strtolower( (string) \$email ) ]" ) && false !== strpos( $pr15, "delete_user_meta( \$uid, 'cic_link_pemail' )" ) && strpos( $pr15, "delete_user_meta( \$uid, 'cic_link_pemail' )" ) < strpos( $pr15, 'cic_link_make(' ) );
 check( 'personal email: opening and confirming both compare the address', 2 === substr_count( $cv15, '! cic_pemail_link_matches( $uid )' ) );
+// S16: a bad verify link always says expired
+check( 'verify link: no answer that depends on the account', false === strpos( $ext26, "if ( \$uid && get_user_meta( \$uid, 'cic_email_ok', true ) ) {" ) );
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

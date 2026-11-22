@@ -478,9 +478,7 @@ add_action(
 		cic_no_store();
 		$signin = function_exists( 'cic_signin_url' ) ? cic_signin_url() : wp_login_url();
 		if ( ! $uid || ! cic_is_external( $uid ) || ! cic_link_use( $uid, 'verify', $t ) ) {
-			if ( $uid && get_user_meta( $uid, 'cic_email_ok', true ) ) {
-				wp_safe_redirect( add_query_arg( 'm', 'verified', $signin ) );
-				exit; }
+			// the same answer for every bad link, so a link can't be used to learn which accounts are confirmed
 			wp_safe_redirect( add_query_arg( 'm', 'link-expired', $signin ) );
 			exit;
 		}
