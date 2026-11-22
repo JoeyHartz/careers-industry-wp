@@ -247,7 +247,7 @@ test('erasing someone while their Review Event is busy changes nothing and asks 
   await clearMail(request);
   // someone is booking at this event: its lock is held while the student and the Reviewer are erased
   const hold = request.post('/wp-json/ci-e2e/v1/rev-hold/' + ev.id + '?secs=8');
-  await new Promise((r) => setTimeout(r, 1000));
+  await expect.poll(async () => (await (await request.get('/wp-json/ci-e2e/v1/rev-hold/' + ev.id)).json()).held, { timeout: 5000 }).toBe(true);
   const er = await run(request, 'erase', p.email);
   expect(er['rev_sessions'].done).toBe(false);
   const erR = await run(request, 'erase', email);

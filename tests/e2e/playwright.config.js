@@ -9,6 +9,9 @@ module.exports = defineConfig({
   timeout: 60000,
   expect: { timeout: 10000 },
   retries: process.env.CI ? 1 : 0,
+  // a test that passes only on its retry fails the run in CI: the race tests (two requests at once, one winner) fail only
+  // now and then when a lock is missing, and a retry would report that as flaky and pass
+  failOnFlakyTests: !!process.env.CI,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never', outputFolder: '../../e2e-report' }]] : 'list',
   globalSetup: require.resolve('./global-setup.js'),
   globalTeardown: require.resolve('./global-teardown.js'),

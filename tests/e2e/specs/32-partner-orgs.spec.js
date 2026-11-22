@@ -501,15 +501,20 @@ test('Enter in the note never approves a request to be listed', async ({ browser
   const admin = await signedIn(browser, 'admin');
   await admin.goto('/wp-admin/admin.php?page=cic-accounts');
   const row = admin.locator('tr', { hasText: 'Beta Co', has: admin.locator('button[value=list_approve]') });
+  // a form sent by Enter starts its request at once, however slowly the site answers: none may start
+  const sent = [];
+  admin.on('request', (r) => { if (r.isNavigationRequest() && r.method() === 'POST') sent.push(r.url()); });
   await row.locator('input[name=note]').fill('Please add a summary first');
   await row.locator('input[name=note]').press('Enter');
   await admin.waitForTimeout(1500);
+  expect(sent).toEqual([]);
   expect((await api(page, 'GET', 'me')).body.org.details).toMatchObject({ listed: false, request: expect.anything() });
   await admin.goto(`/wp-admin/post.php?post=${id}&action=edit`);
   const box = admin.locator('#cic-org-request');
   await box.locator('input[name=note]').fill('Not yet');
   await box.locator('input[name=note]').press('Enter');
   await admin.waitForTimeout(1500);
+  expect(sent).toEqual([]);
   expect(admin.url()).toContain(`post=${id}`);
   expect((await api(page, 'GET', 'me')).body.org.details).toMatchObject({ listed: false, request: expect.anything() });
   await reset(request, 'Beta Co');
@@ -620,20 +625,24 @@ test('the move proposes matches, staff correct one, and every entry lands once',
   await expect(moveButton(admin)).toHaveCount(0);
 });
 
-test('moving twice does nothing the second time', async ({ browser, request }) => {
-  const beta = await reset(request, 'Beta Co');
-  const ids = await legacySeed(request);
-  expect(await orgIds(request, 'Food Bank')).toHaveLength(0);
-  const admin = await signedIn(browser, 'admin');
-  await admin.goto(MOVE);
-  await admin.selectOption(`select[name="to[${ids.wilson}]"]`, String(beta)); // not the seeded Wilson Sporting Goods
-  await admin.check('[name="alumni_ok"]');
-  const form = await admin.locator('#cic-move-form').evaluate((f) => Object.fromEntries(new FormData(f)));
-  const post = () => admin.request.post(MOVE, { form, maxRedirects: 0 });
-  const rs = await Promise.all([post(), post()]);
-  expect(rs.map((r) => r.status())).toEqual([302, 302]);
-  expect(await orgIds(request, 'Food Bank')).toHaveLength(1);
-  expect(await latest(request, 'ci_community')).toBe(0);
+// two runs at once, one winner: a retry would hide a missing lock, and there is no hold helper for this one
+test.describe('Moving twice', () => {
+  test.describe.configure({ retries: 0 });
+  test('moving twice does nothing the second time', async ({ browser, request }) => {
+    const beta = await reset(request, 'Beta Co');
+    const ids = await legacySeed(request);
+    expect(await orgIds(request, 'Food Bank')).toHaveLength(0);
+    const admin = await signedIn(browser, 'admin');
+    await admin.goto(MOVE);
+    await admin.selectOption(`select[name="to[${ids.wilson}]"]`, String(beta)); // not the seeded Wilson Sporting Goods
+    await admin.check('[name="alumni_ok"]');
+    const form = await admin.locator('#cic-move-form').evaluate((f) => Object.fromEntries(new FormData(f)));
+    const post = () => admin.request.post(MOVE, { form, maxRedirects: 0 });
+    const rs = await Promise.all([post(), post()]);
+    expect(rs.map((r) => r.status())).toEqual([302, 302]);
+    expect(await orgIds(request, 'Food Bank')).toHaveLength(1);
+    expect(await latest(request, 'ci_community')).toBe(0);
+  });
 });
 
 test('legacy-clean puts back every organization a move touched', async ({ browser, request }) => {

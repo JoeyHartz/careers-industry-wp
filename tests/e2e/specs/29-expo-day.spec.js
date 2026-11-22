@@ -153,7 +153,12 @@ test('two students choose a one-place Workshop at once: one gets the place, the 
   expect((await api(s2, 'POST', 'expo/attend')).status).toBe(201);
   const s1 = await as(browser, 'student');
   await clearMail(request);
+  // both choices wait on the Expo's lock (held here, as a change in progress does; a choice waits up to 10 s,
+  // cic_expo_locked()) and go ahead together when it is let go, so they overlap however fast the runner is
+  const hold = request.post(E2E + 'expo-hold/' + PK.id + '?secs=3');
+  await expect.poll(async () => (await (await request.get(E2E + 'expo-hold/' + PK.id)).json()).held, { timeout: 5000 }).toBe(true);
   const [a, b] = await Promise.all([api(s1, 'POST', 'expo/choose', { item: IT.cardboard.id }), api(s2, 'POST', 'expo/choose', { item: IT.cardboard.id })]);
+  expect((await (await hold).json()).held).toBe(true);
   expect([a.status, b.status]).toEqual([200, 200]);
   expect([a.body.status, b.body.status].sort()).toEqual(['place', 'waitlist']);
   holder = a.body.status === 'place' ? 'student' : 'student2';

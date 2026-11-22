@@ -23,6 +23,17 @@ async function api(page, method, path, body) {
   return { status: r.status(), body: await r.json().catch(() => null) };
 }
 
+/**
+ * Hold the Expo's lock (as a registration in progress does) until it is held, and return the hold: requests sent now wait
+ * on it (up to 10 s, cic_expo_locked()) and go ahead together when it is let go, so they overlap however fast the runner is.
+ * Returns { done }, the hold's answer once it lets go (in an object: an async function would wait for a promise it returns).
+ */
+async function holdExpo(request, secs) {
+  const hold = request.post('/wp-json/ci-e2e/v1/expo-hold/' + PK.id + '?secs=' + secs);
+  await expect.poll(async () => (await (await request.get('/wp-json/ci-e2e/v1/expo-hold/' + PK.id)).json()).held, { timeout: 5000 }).toBe(true);
+  return { done: hold };
+}
+
 const form = (pkg, who) => ({ package_id: pkg, looking: 'UX interns', reps: [{ name: 'Emma Ployer', email: who }] });
 
 test.beforeAll(async ({ request }) => {
@@ -36,10 +47,12 @@ test.beforeAll(async ({ request }) => {
 test.describe('storage', () => {
   let winner = '';
 
-  test('two members registering at once make one registration', async ({ browser }) => {
+  test('two members registering at once make one registration', async ({ browser, request }) => {
     const [a, b] = await Promise.all(['employer2', 'employer3'].map((who) => signedIn(browser, who)));
     const body = form(PK.table, 'employer2@acme-e2e.example');
+    const hold = await holdExpo(request, 3);
     const [r1, r2] = await Promise.all([api(a, 'POST', 'expo/registration', body), api(b, 'POST', 'expo/registration', body)]);
+    expect((await (await hold.done).json()).held).toBe(true);
     expect([r1.status, r2.status].sort()).toEqual([201, 409]);
     const lost = r1.status === 409 ? r1 : r2;
     expect(lost.body.code).toBe('cic_expo_exists');
@@ -54,12 +67,14 @@ test.describe('storage', () => {
     await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: Acme Labs registered for a table');
   });
 
-  test('the last limited package goes to one organization', async ({ browser }) => {
+  test('the last limited package goes to one organization', async ({ browser, request }) => {
     const [a, b] = await Promise.all(['employer4', 'employer5'].map((who) => signedIn(browser, who)));
+    const hold = await holdExpo(request, 3);
     const [r1, r2] = await Promise.all([
       api(a, 'POST', 'expo/registration', form(PK.sponsor, 'employer4@beta-e2e.example')),
       api(b, 'POST', 'expo/registration', form(PK.sponsor, 'employer5@gamma-e2e.example')),
     ]);
+    expect((await (await hold.done).json()).held).toBe(true);
     expect([r1.status, r2.status].sort()).toEqual([201, 400]);
     const lost = r1.status === 400 ? r1 : r2;
     expect(lost.body.code).toBe('cic_expo_invalid');

@@ -413,7 +413,7 @@ test.describe('Cancel, guards and delete', () => {
     await request.post(E2E + 'rev-wait?event=' + key + '&login=student2');
     expect((await (await hold).json()).held).toBe(true);
     const done = await cancelling;
-    expect(done.mailed).toBeGreaterThanOrEqual(1);
+    expect(done.mailed).toBe(1); // student2, the only person it has: counted whether they joined before or after the first count
     expect((await rev(request, e.id)).row.status).toBe('cancelled');
     expect((await restoreEvent(request, e.id)).error).toContain('cannot be restored');
     await flushQueue(request);

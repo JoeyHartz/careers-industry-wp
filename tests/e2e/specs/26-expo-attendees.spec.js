@@ -325,7 +325,7 @@ test('a busy review keeps the move, and staff shift it from Portfolio reviews', 
   await page.fill('#expo-date', prev.toISOString().slice(0, 10));
   // someone else is changing the Review Event (a booking in progress holds its lock) while staff save: held well past the save's wait, so a slow run can't outlast it
   const hold = request.post(E2E + 'rev-hold/' + REV.id + '?secs=20');
-  await page.waitForTimeout(1000);
+  await expect.poll(async () => (await (await request.get(E2E + 'rev-hold/' + REV.id)).json()).held, { timeout: 5000 }).toBe(true);
   await submit(page, page.getByRole('button', { name: 'Save details' }));
   await expect(page.locator('.notice-warning')).toContainText('couldn’t move with it yet');
   expect((await (await hold).json()).held).toBe(true);
@@ -364,7 +364,7 @@ test('a busy Review Event is not "too late": the review stays booked and the wor
   await clearMail(request);
   // someone else is changing the Review Event for longer than the two tries wait
   const hold = request.post(E2E + 'rev-hold/' + REV.id + '?secs=20');
-  await new Promise((r) => setTimeout(r, 1000));
+  await expect.poll(async () => (await (await request.get(E2E + 'rev-hold/' + REV.id)).json()).held, { timeout: 5000 }).toBe(true);
   const r = await api(stu, 'DELETE', 'expo/attend');
   expect(r.status).toBe(200);
   expect(r.body.review_kept.when).toMatch(/ · /);

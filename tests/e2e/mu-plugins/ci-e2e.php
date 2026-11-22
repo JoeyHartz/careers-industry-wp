@@ -1316,15 +1316,20 @@ add_action(
 				},
 			]
 		);
-		// Hold a Review Event's lock for a few seconds, the way a booking in progress does (the privacy tests erase someone meanwhile): ?secs=<n>
+		// Hold a Review Event's lock for a few seconds, the way a booking in progress does (the privacy tests erase someone meanwhile): POST ?secs=<n>.
+		// GET says whether it's held now (by anyone), so a test can wait for the hold to start instead of sleeping.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/rev-hold/(?P<id>[a-f0-9]{32})',
 			[
-				'methods'             => 'POST',
+				'methods'             => 'GET, POST',
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
 					$lock = 'rev_book_' . (string) $r['id'];
+					if ( 'GET' === $r->get_method() ) { // asks without taking it, so it never gets in the hold's way
+						global $wpdb;
+						return new WP_REST_Response( [ 'held' => null !== $wpdb->get_var( $wpdb->prepare( 'SELECT IS_USED_LOCK(%s)', cic_lock_name( $lock ) ) ) ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					}
 					if ( ! cic_lock( $lock, 0 ) ) {
 						return new WP_REST_Response( [ 'held' => false ] );
 					}

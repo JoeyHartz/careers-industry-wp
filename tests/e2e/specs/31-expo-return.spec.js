@@ -200,7 +200,15 @@ test('Send: once, to the ticked people only, even from two tabs at once or a sta
     tabs.push(p);
   }
   const send = (p) => submit(p, p.locator('#expo-returns').getByRole('button', { name: /^Send/ }));
+  // both Sends wait on the Expo's lock (held here, as a change in progress does; a Send waits up to 10 s,
+  // cic_expo_locked()) and go ahead together when it is let go, so they overlap however fast the runner is
+  const hold = request.post(E2E + 'expo-hold/' + NEXT.id + '?secs=3');
+  await expect.poll(async () => (await (await request.get(E2E + 'expo-hold/' + NEXT.id)).json()).held, { timeout: 5000 }).toBe(true);
   await Promise.all([send(tabs[0]), send(tabs[1])]);
+  expect((await (await hold).json()).held).toBe(true);
+  // one of the two sent, and the other was told they already had been (cic_expo_return_refusal(), expo/returns.php)
+  const told = await Promise.all([tabs[0], tabs[1]].map((p) => p.locator('.notice-error', { hasText: 'Return Invitations were already sent.' }).count()));
+  expect(told.sort()).toEqual([0, 1]);
   await send(tabs[2]);
   await expect(tabs[2].locator('.notice-error')).toContainText('Return Invitations were already sent.');
 

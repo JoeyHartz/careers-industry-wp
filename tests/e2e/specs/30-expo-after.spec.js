@@ -535,11 +535,17 @@ test('the day before and the survey: a fresh Expo with Attendees, two confirmed 
   await clearMail(request);
 });
 
-test('the day before: nothing at 8:59 Chicago; at 9:05 one run, one email each with the day’s calendar file', async ({ request }) => {
+test('the day before: nothing at 8:59 Chicago; at 9:05 two runs at once, one email each with the day’s calendar file', async ({ request }) => {
   const start = (await schedule(request)).expo.start_ts;
   expect(await tick(request, dayBefore(start, -1))).toEqual({ day_before: 0, survey: 0, reminder: 0 });
   expect((await schedule(request)).expo.settings.day_before_sent).toBeUndefined();
-  expect(await tick(request, dayBefore(start, 5))).toEqual({ day_before: 1, survey: 0, reminder: 0 });
+  // both runs find the milestone unset, then wait on the Expo's lock (held here) to claim it, so they overlap
+  const hold = request.post(E2E + 'expo-hold/' + PK.id + '?secs=3');
+  await expect.poll(async () => (await (await request.get(E2E + 'expo-hold/' + PK.id)).json()).held, { timeout: 5000 }).toBe(true);
+  const both = await Promise.all([tick(request, dayBefore(start, 5)), tick(request, dayBefore(start, 5))]);
+  expect((await (await hold).json()).held).toBe(true);
+  expect(sum(both, 'day_before')).toBe(1);
+  expect(sum(both, 'survey') + sum(both, 'reminder')).toBe(0);
   expect((await schedule(request)).expo.settings.day_before_sent).toBe(dayBefore(start, 5));
   await flushQueue(request);
   const ms = await mailsOf(request, DAY_BEFORE);
@@ -579,7 +585,8 @@ test('saving the details takes the Expo’s lock, and keeps the day-before miles
   await login(page, 'admin');
   await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
   // while something else holds the Expo's lock (longer than a save waits), Save details is refused, not written over it
-  const hold = request.post(E2E + 'expo-hold/' + PK.id + '?secs=13');
+  // 20 s: the save waits 10 s for the lock (cic_expo_locked()), so it is refused however long it takes to reach it
+  const hold = request.post(E2E + 'expo-hold/' + PK.id + '?secs=20');
   await expect.poll(async () => (await (await request.get(E2E + 'expo-hold/' + PK.id)).json()).held, { timeout: 5000 }).toBe(true);
   await submit(page, page.getByRole('button', { name: 'Save details' }));
   await expect(page.locator('.notice-error')).toContainText('Someone else is changing this Expo right now');
@@ -654,7 +661,11 @@ test('the survey: a row that can’t be written claims nothing and leaves no row
 test('the survey: two ticks at once, two days after; one email each to who was there', async ({ request }) => {
   expect((await request.post(E2E + 'expo-end?id=' + PK.id + '&on=1&days_ago=2')).ok()).toBeTruthy();
   await clearMail(request);
+  // both runs find the survey unsent, then wait on the Expo's lock (held here) to claim it, so they overlap
+  const hold = request.post(E2E + 'expo-hold/' + PK.id + '?secs=3');
+  await expect.poll(async () => (await (await request.get(E2E + 'expo-hold/' + PK.id)).json()).held, { timeout: 5000 }).toBe(true);
   const rs = await Promise.all([tick(request), tick(request)]);
+  expect((await (await hold).json()).held).toBe(true);
   expect(sum(rs, 'survey')).toBe(1);
   expect(sum(rs, 'day_before')).toBe(0);
   const s = (await schedule(request)).expo.settings;
