@@ -409,18 +409,18 @@ function cic_expo_survey_rows( int $expo_id, bool $unanswered = false ): array {
  * the survey is never marked sent with its emails unqueued. Returns how many were queued.
  */
 function cic_expo_survey_send( array $expo, int $now ): int {
-	$n = 0;
-	$e = cic_expo_milestone_claim(
+	$n    = 0;
+	$fail = ''; // why this attempt's rows couldn't be written, logged once its transaction is rolled back
+	$e    = cic_expo_milestone_claim(
 		(int) $expo['id'],
 		'survey_sent',
 		$now,
 		fn( $x ) => cic_expo_survey_due( $now, (int) $x['end_ts'], cic_ev_tz() ),
-		function ( $x ) use ( $now, &$n ) {
+		function ( $x ) use ( $now, &$n, &$fail ) {
 			global $wpdb;
 			$t    = cic_expo_tables()['surveys'];
 			$rate = cic_expo_survey_rate( $x );
 			$made = []; // the rows this attempt inserted, removed again if one fails
-			$fail = '';
 			$sup  = $wpdb->suppress_errors( true );
 			// what each person rates, read once for everyone
 			$chosen = $rate ? cic_expo_survey_chosen( (int) $x['id'] ) : [];
@@ -444,7 +444,6 @@ function cic_expo_survey_send( array $expo, int $now ): int {
 				if ( $made ) {
 					$wpdb->query( "DELETE FROM $t WHERE id IN ( " . implode( ',', $made ) . ' )' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- own table; the ids are ints
 				}
-				cic_log( 'expo_survey_failed', 0, 'Expo #' . (int) $x['id'] . ': ' . $fail );
 				return new WP_Error( 'cic_expo_survey_failed', $fail );
 			}
 			$claimed                            = $x;
@@ -457,6 +456,9 @@ function cic_expo_survey_send( array $expo, int $now ): int {
 		}
 	);
 	if ( ! $e ) {
+		if ( '' !== $fail ) {
+			cic_log( 'expo_survey_failed', 0, 'Expo #' . (int) $expo['id'] . ': ' . $fail );
+		}
 		return 0;
 	}
 	cic_log( 'expo_survey_sent', 0, $e['title'] . ' (Expo #' . $e['id'] . '): ' . $n . ' emailed' );
