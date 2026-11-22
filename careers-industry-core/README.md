@@ -3,6 +3,8 @@
 This plugin holds the data and logic for the Careers & Industry site. Pair it with the **Careers & Industry** theme.
 Everything is under **Careers & Industry** in the WordPress admin menu.
 
+**Database:** MySQL 5.7 or later, or MariaDB 10.0.2 or later. Some changes, such as moving an Event's sign-ups to a new start, hold more than one named lock at a time (`GET_LOCK`, nested), which older versions can't do.
+
 ## Where things are in WordPress
 
 **Careers & Industry** (running the program)
@@ -242,7 +244,7 @@ These run through WordPress Cron, which needs no server setup but only runs when
 
 A quiet stretch never shows visitors out-of-date times or keeps a stale hold.
 
-If the site ever gets very little traffic, a server cron job hitting `wp-cron.php` makes the timing exact. It's optional.
+The mail queue, the advising calendar and the jobs feed need WordPress Cron to run: emails wait in the queue, and the calendar and feed go stale, while it doesn't. If `DISABLE_WP_CRON` is set in `wp-config.php`, a server cron job must call `wp-cron.php` every 5 minutes. Otherwise a server cron job is optional, and makes the timing exact on a site that gets very little traffic.
 
 ## Personal data and uninstalling (1.26.0)
 
