@@ -2945,6 +2945,9 @@ foreach ( [ 'menus.php' => [ 'ci_menus_seeded', 'ci_expo_menu_seeded', 'ci_expo_
 	}
 }
 check( 'P20: each done flag is read with ci_flag() and saved autoloaded', $fl8ok );
+// Q7: the Portfolio guide's history builds each revision's blocks from its own content (ci_page_blocks() answers [] for a revision)
+$gh8 = fn_body( "$theme/guide-layout.php", 'ci_gl_history' );
+check( 'Q7: guide history reads wording and steps from the revision\'s content', false !== strpos( $gh8, 'foreach ( ci_page_blocks_build( $rv ) as $b ) {' ) && false === strpos( $gh8, 'ci_page_blocks( $rv )' ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
