@@ -330,8 +330,10 @@ test('the account shows the opt-out ticked, unticking turns invitations back on,
   expect((await api(page, 'GET', 'me')).body.user.expoInvites).toBe(false);
   const again = await api(page, 'POST', 'me/expo-invites', { out: false });
   expect(again).toMatchObject({ status: 200, body: { out: false } });
-  // restored: a signed-in POST with no nonce is refused
-  expect((await request.post(REST + 'me/expo-invites', { data: { out: true } })).status()).toBe(401);
+  // restored: a signed-in POST with no nonce is refused (the student's own cookies: WordPress treats a REST request with
+  // no nonce as signed out), and changes nothing
+  expect((await page.request.post(REST + 'me/expo-invites', { data: { out: true } })).status()).toBe(401);
+  expect((await api(page, 'GET', 'me')).body.user.expoInvites).toBe(true); // still on, as { out: false } just put it
 });
 
 test('the account opt-out is saved once however often it is sent', async ({ browser }) => {
@@ -339,6 +341,8 @@ test('the account opt-out is saved once however often it is sent', async ({ brow
   expect((await api(page, 'GET', 'me')).body.user.expoInvites).toBe(false);
   const r = await api(page, 'POST', 'me/expo-invites', { out: true }); // doing it twice changes nothing more
   expect(r.body).toEqual({ out: true });
+  expect((await api(page, 'POST', 'me/expo-invites', { out: true })).body).toEqual({ out: true });
+  expect((await api(page, 'GET', 'me')).body.user.expoInvites).toBe(false);
 });
 
 test('on My Expo, the opt-out link shows the masked email; Stop and Undo work, and the address loses the signature', async ({ browser, request }) => {

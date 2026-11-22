@@ -666,8 +666,17 @@ test.describe('photo patterns', () => {
     expect(strip[0]).toBeGreaterThan(strip[1]);
     expect(strip[2]).toContain('x');
     // the hero overlay is the navy token, not an inline color
-    const ov = await page.locator('.is-style-photo-hero > .wp-block-cover__background').evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(document.documentElement).getPropertyValue('--navy').trim()]);
+    // (blocks.css: background-color var(--navy)): compared with the token resolved beside it, as a colour
+    const ov = await page.locator('.is-style-photo-hero > .wp-block-cover__background').evaluate((el) => {
+      const probe = document.createElement('span');
+      probe.style.backgroundColor = 'var(--navy)';
+      el.parentElement.appendChild(probe);
+      const want = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return [getComputedStyle(el).backgroundColor, want];
+    });
     expect(ov[0]).not.toBe('rgba(0, 0, 0, 0)');
+    expect(ov[0]).toBe(ov[1]);
     expect(errs).toEqual([]);
     // desktop: the mosaic is 3 columns with the first photo spanning 2x2
     await page.setViewportSize({ width: 1280, height: 900 });

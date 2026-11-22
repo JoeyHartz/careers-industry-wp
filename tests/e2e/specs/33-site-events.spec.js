@@ -233,14 +233,13 @@ test.describe('An Event\'s page', () => {
     expect(res.status()).toBe(200);
     await expect(page.locator('h1')).toHaveText(title);
     // the editor's own preview link for it
-    const link = await page.evaluate(async (id) => {
-      const r = await fetch('/wp-json/wp/v2/ci_event/' + id + '?context=edit', { headers: { 'X-WP-Nonce': wpApiSettings.nonce } });
-      return (await r.json()).link;
-    }, ev.id).catch(() => '');
-    if (link) {
-      await page.goto(link + (link.includes('?') ? '&' : '?') + 'preview=true');
-      await expect(page.locator('h1')).toHaveText(title);
-    }
+    const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+    const got = await page.request.get('/wp-json/wp/v2/ci_event/' + ev.id + '?context=edit', { headers: { 'X-WP-Nonce': nonce } });
+    expect(got.status()).toBe(200);
+    const { link } = await got.json();
+    expect(link, 'the editor’s link').toBeTruthy();
+    await page.goto(link + (link.includes('?') ? '&' : '?') + 'preview=true');
+    await expect(page.locator('h1')).toHaveText(title);
     const wsp = await page.goto('/events/workshops/?preview=true');
     expect(wsp.status()).toBe(200);
     await expect(page.locator('#view h1').first()).toContainText('Workshops');

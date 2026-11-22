@@ -66,8 +66,8 @@ test("staff set Beta Co's details, level, Listed and In the Strip, and they stay
   await page.fill('[name="cic_pub[loc]"]', 'Champaign, IL');
   await page.fill('[name="cic_pub[summary]"]', 'We make things.');
   const ind = page.locator('input[name="cic_pub[industries][]"][type=checkbox]').first();
-  const hasInd = (await ind.count()) > 0;
-  if (hasInd) await ind.check();
+  await expect(ind, 'an Industry to tick: the plugin seeds them on activation (seed.php)').toHaveCount(1);
+  await ind.check();
   await page.locator('input[name="cic_pub[majors][]"][type=checkbox]').first().check();
   await page.selectOption('[name="cic_org_level"]', 'Studio Partner');
   await page.check('[name="cic_org_listed"]');
@@ -78,7 +78,7 @@ test("staff set Beta Co's details, level, Listed and In the Strip, and they stay
   await expect(page.locator('[name="cic_pub[site]"]')).toHaveValue('https://beta.example.com');
   await expect(page.locator('[name="cic_pub[loc]"]')).toHaveValue('Champaign, IL');
   await expect(page.locator('[name="cic_pub[summary]"]')).toHaveValue('We make things.');
-  if (hasInd) await expect(page.locator('input[name="cic_pub[industries][]"][type=checkbox]').first()).toBeChecked();
+  await expect(page.locator('input[name="cic_pub[industries][]"][type=checkbox]').first()).toBeChecked();
   await expect(page.locator('input[name="cic_pub[majors][]"][type=checkbox]').first()).toBeChecked();
   await expect(page.locator('[name="cic_org_level"]')).toHaveValue('Studio Partner');
   await expect(page.locator('[name="cic_org_listed"]')).toBeChecked();

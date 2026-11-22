@@ -80,7 +80,9 @@ test('the guides and the home page’s scroll sections work among blocks', async
     await expect(v.locator('#path-list .chapter').first()).toBeAttached();
     // fair tabs switch
     const tabs = v.locator('#fair-tabs [role=tab]');
-    if (await tabs.count() > 1) { await tabs.nth(1).click(); await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true'); }
+    await expect(tabs).toHaveCount(2); // For students, For partners: the fair always draws both (sections/events.js)
+    await tabs.nth(1).click();
+    await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
     expect(errs).toEqual([]);
   } finally {
     await ctx.close();

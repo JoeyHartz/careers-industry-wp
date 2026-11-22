@@ -697,7 +697,8 @@ test('the Program and My Expo pages: under the Expo, published, with their headi
     expect(c.indexOf('"s":"expo.menu","c":true'), view + ': the menu under the heading').toBeGreaterThan(c.indexOf('wp:post-title'));
     for (const f of feats) expect(c.split('<!-- wp:ci/section {"s":"expo.' + f + '","c":true} /-->').length - 1, view + ': ' + f).toBe(1);
     expect(c).not.toMatch(/"s":"[a-z.-]+"(?!,"c":true)[,}]/); // no section that isn't a feature
-    for (const w of show) expect(c, view).toContain('"ciShowTo":"' + w + '"');
+    // exactly its "Show to" groups (none on these two: theme expo-pages.php ci_page_blocks_for())
+    expect([...c.matchAll(/"ciShowTo":"([a-z-]+)"/g)].map((m) => m[1]).sort(), view + ': its Show to groups').toEqual([...show].sort());
     // signed out
     const errs = watchErrors(page);
     await page.goto(path);
