@@ -468,8 +468,9 @@ function cic_expo_mail_context( array $reg ): ?array {
 }
 
 /**
- * Email about one Table Registration: every approved member of its organization, or, for expo_reg_received, only the
- * member of the organization who registered. $extra overrides placeholders (e.g. a note).
+ * Email about one Table Registration: every approved member of its organization, through the mail queue (up to 500
+ * members), or, for expo_reg_received, only the member of the organization who registered, at once. $extra overrides
+ * placeholders (e.g. a note).
  */
 function cic_expo_mail( string $id, array $reg, array $extra = [] ): void {
 	$ctx = cic_expo_mail_context( $reg );
@@ -483,13 +484,14 @@ function cic_expo_mail( string $id, array $reg, array $extra = [] ): void {
 	} else {
 		$reps = cic_org_members( (int) ( $reg['org_id'] ?? 0 ) );
 	}
-	$url = cic_expo_page_url();
+	$url  = cic_expo_page_url();
+	$send = 'expo_reg_received' === $id ? 'cic_email' : 'cic_email_queue'; // not one email per member inside the request
 	foreach ( $reps as $u ) {
 		if ( 'approved' !== cic_user_status( $u->ID ) || ! is_email( $u->user_email ) ) {
 			continue;
 		}
 		$first = trim( (string) get_user_meta( $u->ID, 'first_name', true ) ) ?: (string) $u->display_name;
-		cic_email( $id, $u->user_email, $extra + cic_expo_mail_vars( $reg, $expo, $org_name, $first, $url ) );
+		$send( $id, $u->user_email, $extra + cic_expo_mail_vars( $reg, $expo, $org_name, $first, $url ) );
 	}
 }
 

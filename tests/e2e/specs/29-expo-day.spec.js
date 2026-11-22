@@ -358,6 +358,7 @@ test('Exhibitor members and a Representative’s link see the Exhibitors’ entr
   await clearMail(request);
   expect((await request.post(E2E + 'expo-act?rid=' + reg.body.reg.id + '&action=confirm')).ok()).toBeTruthy();
   expect((await request.post(E2E + 'expo-table?rid=' + reg.body.reg.id + '&tbl=B7')).ok()).toBeTruthy();
+  await flushQueue(request); // a Representative's link goes through the mail queue
   const m = await waitForMail(request, (x) => /^Illinois Design Expo: your table at /.test(x.subject) && x.to.includes('rita.rep@'));
   const q = m.message.match(/[?&](rep=\d+&(?:#038;|amp;)?t=\w{32})/)[1].replace(/&(#038;|amp;)/, '&');
   repQ = q;

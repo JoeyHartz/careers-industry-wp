@@ -2598,5 +2598,11 @@ check( 'P11: the staff lists pass the Representatives and packages they read onc
 $ao11 = fn_body( "$core/expo/admin.php", 'cic_expo_attendees_of' );
 check( 'P11: the Expo Attendees\' accounts are read in one query before the loop', ( $cu11 = strpos( $ao11, 'cache_users(' ) ) !== false && $cu11 < strpos( $ao11, 'get_userdata(' ) );
 
+// P12: an email to every member of an organization, and a Representative's link, go through the mail queue
+$em12 = fn_body( "$core/expo/notify.php", 'cic_expo_mail' );
+check( 'P12: the organization\'s members are emailed through the queue (only who registered hears at once)', false !== strpos( $em12, "\$send = 'expo_reg_received' === \$id ? 'cic_email' : 'cic_email_queue';" ) && false !== strpos( $em12, '$send( $id, $u->user_email,' ) && false === strpos( $em12, 'cic_email( $id' ) );
+$rm12 = fn_body( "$core/expo/reps.php", 'cic_expo_reps_mail' );
+check( 'P12: a Representative\'s link goes through the queue, after the claim', ( $q12 = strpos( $rm12, "cic_email_queue( 'expo_rep_confirmed'" ) ) !== false && $q12 > strpos( $rm12, 'SET sent = 1 WHERE id = %d AND sent = 0' ) && false === strpos( $rm12, "cic_email( 'expo_rep_confirmed'" ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

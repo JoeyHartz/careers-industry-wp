@@ -591,6 +591,7 @@ test.describe('Representative links', () => {
     rid = r.body.reg.id;
     expect((await mail(request)).filter((x) => x.to.includes('nora.nobody@'))).toEqual([]); // nothing before it is confirmed
     expect((await request.post(E2E + 'expo-act?rid=' + rid + '&action=confirm')).ok()).toBeTruthy();
+    await runCron(request, 'cic_acct_mailq'); // a Representative's link goes through the mail queue
     const m = await waitForMail(request, (x) => /^Illinois Design Expo: your table at /.test(x.subject) && x.to.includes('nora.nobody@'));
     link = linkIn(m, /[?&]rep=\d+&t=\w{32}$/);
     expect(m.message).toMatch(/create an account/i);
@@ -634,6 +635,7 @@ test.describe('Representative links', () => {
       ],
     });
     expect(r.status).toBeLessThan(300);
+    await runCron(request, 'cic_acct_mailq'); // a Representative's link goes through the mail queue
     await waitForMail(request, (x) => /^Illinois Design Expo: your table at /.test(x.subject) && x.to.includes('newt@'));
     expect((await mail(request)).filter((x) => /your table at/.test(x.subject) && x.to.includes('nora.nobody@'))).toEqual([]);
   });
@@ -658,6 +660,7 @@ test.describe('Representative links', () => {
     expect(r.status).toBeLessThan(300);
     expect((await mail(request)).filter((x) => x.to.includes('wren@'))).toEqual([]); // not while it waits
     expect((await request.post(E2E + 'expo-act?rid=' + rid + '&action=refuse_withdraw&note=Please+stay')).ok()).toBeTruthy();
+    await runCron(request, 'cic_acct_mailq'); // a Representative's link goes through the mail queue
     await waitForMail(request, (x) => /^Illinois Design Expo: your table at /.test(x.subject) && x.to.includes('wren@'));
     expect((await mail(request)).filter((x) => /your table at/.test(x.subject) && /nora\.nobody@|newt@/.test(x.to))).toEqual([]);
     expect((await api(p, 'GET', 'expo/me')).body.exhibitor).toBe(true);

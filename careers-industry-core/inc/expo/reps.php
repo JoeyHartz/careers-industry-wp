@@ -80,8 +80,8 @@ function cic_expo_rep_front( array $rep ): ?array {
 }
 
 /**
- * Email each Representative of a confirmed Table Registration their link (expo_rep_confirmed), once: those already sent it
- * (the `sent` column) are skipped, so a Representative added by a later save gets it then. Representatives without
+ * Email each Representative of a confirmed Table Registration their link (expo_rep_confirmed, through the mail queue),
+ * once: those already sent it (the `sent` column) are skipped, so a Representative added by a later save gets it then. Representatives without
  * accounts are included; the "create an account" line is only for an address no account uses.
  */
 function cic_expo_reps_mail( array $reg ): void {
@@ -120,7 +120,7 @@ function cic_expo_reps_mail( array $reg ): void {
 		if ( 1 !== (int) $claimed ) {
 			continue;
 		}
-		if ( ! cic_email( 'expo_rep_confirmed', $r['email'], $vars ) ) {
+		if ( false === cic_email_queue( 'expo_rep_confirmed', $r['email'], $vars ) ) { // the queue sends it, and tries again
 			$wpdb->update( $t, [ 'sent' => 0 ], [ 'id' => $rep['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
 		}
 	}

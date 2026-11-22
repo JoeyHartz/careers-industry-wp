@@ -2,7 +2,7 @@
 // registration per Expo, a limited Sponsorship Package can't be oversold, and only an organization's active members
 // see its registration. Serial: later tests rely on the registrations earlier ones make.
 const { test, expect } = require('@playwright/test');
-const { login, waitForMail, clearMail } = require('../helpers');
+const { login, waitForMail, clearMail, runCron } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -209,6 +209,7 @@ test.describe('REST', () => {
     await clearMail(request);
     const d = await request.post('/wp-json/ci-e2e/v1/expo-act?rid=' + me.body.reg.id + '&action=decline&note=' + encodeURIComponent('We are full this year.'));
     expect(d.ok()).toBeTruthy();
+    await runCron(request, 'cic_acct_mailq'); // the organization's members are emailed through the mail queue
     const m = await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: about your table registration' && /employer2@/.test(x.to));
     expect(m.message).toContain('We are full this year.');
     const p = await api(page, 'PATCH', 'expo/registration', { looking: 'Anyone' });
@@ -298,6 +299,7 @@ async function submit(page, locator) {
 
 /** Every email to an Acme Labs member with this subject: both members get one. */
 async function bothAcme(request, subject) {
+  await runCron(request, 'cic_acct_mailq'); // the organization's members are emailed through the mail queue
   for (const who of ['employer2', 'employer3']) {
     await waitForMail(request, (x) => x.subject === subject && x.to.includes(who + '@acme-e2e.example'));
   }
@@ -478,6 +480,7 @@ test.describe('staff screens', () => {
     await row.locator('textarea[name=note]').fill('Sponsor places went fast this year.');
     await submit(admin, row.getByRole('button', { name: /^Decline/ }));
     await expect(admin.locator('.notice-success')).toContainText('Declined');
+    await runCron(request, 'cic_acct_mailq'); // the organization's members are emailed through the mail queue
     const m = await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: about your table registration');
     expect(m.message).toContain('Sponsor places went fast this year.');
     await submit(admin, admin.locator('#expo-filter a', { hasText: 'Declined' }));

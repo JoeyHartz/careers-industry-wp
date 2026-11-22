@@ -5,7 +5,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-const { login, clearMail, watchErrors, waitForMail, linkIn, leaveDashboard } = require('../helpers');
+const { login, clearMail, watchErrors, waitForMail, linkIn, leaveDashboard, runCron } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -345,6 +345,7 @@ test.describe('status, sign-up, attending students, menu and Representative feat
   });
 
   test("a Representative's link shows their table and the Expo; a bad link shows why", async ({ page, request }) => {
+    await runCron(request, 'cic_acct_mailq'); // a Representative's link goes through the mail queue
     const m = await waitForMail(request, (x) => /^Illinois Design Expo: your table at /.test(x.subject) && x.to.includes('nora.nobody@'));
     const q = linkIn(m, /[?&]rep=\d+&t=\w{32}$/).split('?')[1];
     const errs = watchErrors(page);
@@ -434,6 +435,7 @@ test.describe('status, sign-up, attending students, menu and Representative feat
 
   test("on the converted landing, a Representative's link shows their table, and signed-out visitors see their parts", async ({ browser, baseURL }) => {
     test.setTimeout(90000);
+    await runCron(admin.request, 'cic_acct_mailq'); // a Representative's link goes through the mail queue
     const m = await waitForMail(admin.request, (x) => /^Illinois Design Expo: your table at /.test(x.subject) && x.to.includes('nora.nobody@'));
     const link = linkIn(m, /[?&]rep=\d+&t=\w{32}$/);
     expect(new URL(link).pathname).toBe('/events/illinois-design-expo/');
