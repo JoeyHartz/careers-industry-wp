@@ -2775,5 +2775,14 @@ $pf1 = fn_body( "$core/expo/program.php", 'cic_expo_program_front' );
 check( 'P1: the public Program counts Workshop Places in one query, before its loop over items', ( $g1 = strpos( $pf1, "SELECT item_id, COUNT(*) AS n FROM {\$t['choices']} WHERE item_id IN ( \$capped ) AND status = 'place' GROUP BY item_id" ) ) !== false && $g1 < strpos( $pf1, 'foreach ( $items as $it ) {' ) && false === strpos( $pf1, 'cic_expo_places_taken(' ) && false !== strpos( $pf1, "max( 0, \$it['capacity'] - ( \$taken[ \$it['id'] ] ?? 0 ) )" ) );
 check( 'P7: the survey send reads them once, before its loop over people', ( $c7 = strpos( $ss7 = fn_body( "$core/expo/survey.php", 'cic_expo_survey_send' ), 'cic_expo_survey_chosen( (int) $x[\'id\'] )' ) ) !== false && $c7 < strpos( $ss7, 'foreach ( cic_expo_people( (int) $x[\'id\'] ) as $p ) {' ) && false === strpos( fn_body( "$core/expo/survey.php", 'cic_expo_survey_items' ), 'cic_expo_my(' ) );
 
+/* Audit 2026-11-22, plugin core (task 7). */
+// S23: no checksum, no install; the token never follows a redirect; the download goes only to GitHub's asset hosts
+$up7 = (string) file_get_contents( "$core/updater.php" );
+$rel7 = substr( $up7, (int) strpos( $up7, 'public static function release(' ), (int) strpos( $up7, 'private static function update_for(' ) - (int) strpos( $up7, 'public static function release(' ) );
+check( 'S23: the release check follows no redirect', false !== strpos( $rel7, "'redirection' => 0," ) && false !== strpos( $rel7, "'Authorization'        => 'Bearer '" ) );
+check( 'S23: the download host is one of GitHub\'s release asset hosts exactly', false !== strpos( $up7, "const ASSET_HOSTS          = [ 'release-assets.githubusercontent.com', 'objects.githubusercontent.com' ];" ) && false !== strpos( $up7, '! in_array( $host, self::ASSET_HOSTS, true )' ) && false === strpos( $up7, 'githubusercontent\\.com|' ) );
+$ver7 = substr( $up7, (int) strpos( $up7, 'private static function verified(' ), (int) strpos( $up7, 'public static function plugin_info(' ) - (int) strpos( $up7, 'private static function verified(' ) );
+check( 'S23: with no checksum the zip is deleted and an error returned', ( $e7 = strpos( $ver7, "if ( \$want === '' ) {\n\t\t\t\twp_delete_file( \$file );\n\t\t\t\treturn new WP_Error(" ) ) !== false && $e7 < strpos( $ver7, 'hash_equals(' ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
