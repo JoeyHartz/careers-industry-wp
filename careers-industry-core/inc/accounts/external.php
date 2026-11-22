@@ -990,7 +990,7 @@ add_action(
 					$pw    = (string) $q->get_param( 'password' );
 					$bad   = new WP_Error( 'cic_signin', 'That email and password don’t match.', [ 'status' => 401 ] );
 					// Illinois addresses always use NetID; that's said from the address alone, so it doesn't reveal who has an account.
-					if ( preg_match( '/@illinois\.edu$/i', $email ) ) {
+					if ( preg_match( '/@([\w-]+\.)*illinois\.edu$/i', $email ) ) { // as Join refuses them, subdomains included
 						return new WP_Error( 'cic_signin', 'Illinois addresses sign in with NetID. Use “Sign in with Illinois NetID”.', [ 'status' => 400 ] );
 					}
 					$u = $email ? get_user_by( 'email', $email ) : null;

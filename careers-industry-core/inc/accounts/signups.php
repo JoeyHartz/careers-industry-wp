@@ -31,7 +31,8 @@ function cic_test_event_visible() {
 		return false;
 	}
 	$uid = get_current_user_id();
-	return cic_is_admin_user( get_userdata( $uid ) ) || ! get_user_meta( $uid, 'shibboleth_account', true );
+	// Administrators, and site test accounts (made under Users › Add New): not NetID people, partners or alumni
+	return cic_is_admin_user( get_userdata( $uid ) ) || ( ! get_user_meta( $uid, 'shibboleth_account', true ) && ! ( function_exists( 'cic_is_external' ) && cic_is_external( $uid ) ) );
 }
 add_filter(
 	'cic_events_for_site',

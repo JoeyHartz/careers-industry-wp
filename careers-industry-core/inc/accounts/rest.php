@@ -362,6 +362,10 @@ add_action(
 					if ( $kind !== 'pending' ) {
 						return cic_bad( 'Your account is already set up.' );
 					}
+					// partners and alumni chose their kind of account when they joined; this is the NetID first sign-in
+					if ( function_exists( 'cic_is_external' ) && cic_is_external( $uid ) ) {
+						return cic_bad( 'Your account is waiting for Industry Relations to approve it as the kind you asked for when you joined.' );
+					}
 					// suspended and removed accounts also sit in the Pending role; they can't put themselves back in the queue
 					if ( ! in_array( (string) get_user_meta( $uid, 'cic_status', true ), [ '', 'pending', 'declined' ], true ) ) {
 						return cic_bad( 'Your account is on hold. Contact the Careers & Industry office.' );

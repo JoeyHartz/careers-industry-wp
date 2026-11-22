@@ -2329,5 +2329,13 @@ check( 'personal email: the link keeps its address, and a refused send removes t
 check( 'personal email: opening and confirming both compare the address', 2 === substr_count( $cv15, '! cic_pemail_link_matches( $uid )' ) );
 // S16: a bad verify link always says expired
 check( 'verify link: no answer that depends on the account', false === strpos( $ext26, "if ( \$uid && get_user_meta( \$uid, 'cic_email_ok', true ) ) {" ) );
+// Q20: partners and alumni can't use the NetID first sign-in
+$ob20 = (string) substr( (string) file_get_contents( "$core/accounts/rest.php" ), (int) strpos( (string) file_get_contents( "$core/accounts/rest.php" ), "'/me/onboard'" ), 3000 );
+check( 'onboard: refuses external accounts before writing anything', false !== strpos( $ob20, 'cic_is_external( $uid )' ) && false !== strpos( $ob20, "update_user_meta( \$uid, 'cic_req_role'" ) && strpos( $ob20, 'cic_is_external( $uid )' ) < strpos( $ob20, "update_user_meta( \$uid, 'cic_req_role'" ) );
+// Q21: the test event is for Administrators and site test accounts only
+check( 'test event: not for partners and alumni', false !== strpos( fn_body( "$core/accounts/signups.php", 'cic_test_event_visible' ), 'cic_is_external( $uid )' ) );
+// Q26: sign-in turns away every illinois.edu address, subdomains too, as Join does
+check( 'sign-in: illinois.edu subdomains go to NetID too', false !== strpos( $ext26, "if ( preg_match( '/@([\\w-]+\\.)*illinois\\.edu$/i', \$email ) ) {" ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
