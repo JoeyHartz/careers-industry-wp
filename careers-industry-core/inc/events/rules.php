@@ -47,6 +47,9 @@ function cic_event_clean( array $in, DateTimeZone $tz ) {
 			return $err( 'Give the event a start time, or tick All day.' );
 		}
 		if ( '' === trim( (string) $in['to'] ) ) {
+			if ( $last > $first ) { // Q22: an hour from the start would drop the end date without a word
+				return $err( 'Give the event an end time, or clear the end date.' );
+			}
 			$end = $start + HOUR_IN_SECONDS;
 		} else {
 			$end = $at( $last, $in['to'] );

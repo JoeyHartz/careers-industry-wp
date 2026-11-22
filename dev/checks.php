@@ -1054,7 +1054,10 @@ $ad = cic_event_clean( [ 'date' => '2027-03-14', 'allday' => '1' ], $tz ); // cl
 check( 'event: all-day ends at the next local midnight', $ad['allday'] && $ad['start'] === $t( '2027-03-14 00:00' ) && $ad['end'] === $t( '2027-03-15 00:00' ) );
 $run = cic_event_clean( [ 'date' => '2027-03-03', 'end_date' => '2027-04-11', 'allday' => '1' ], $tz );
 check( 'event: a run of days', $run['end'] === $t( '2027-04-12 00:00' ) );
-foreach ( [ 'Give the event a date.' => [ 'date' => '' ] + $ok, 'The end date is before the start date.' => [ 'end_date' => '2027-02-08' ] + $ok, 'Give the event a start time, or tick All day.' => [ 'from' => '' ] + $ok, 'The end time is before the start time.' => [ 'to' => '15:00' ] + $ok ] as $msg => $in ) {
+// Q22: a timed Event over several days keeps its end date; with no end time it is refused, not cut to one hour
+check( 'event: a timed run of days ends on its end date', cic_event_clean( [ 'end_date' => '2027-02-11' ] + $ok, $tz )['end'] === $t( '2027-02-11 17:00' ) );
+check( 'event: an end date the same as the date, with no end time, is still one hour', cic_event_clean( [ 'end_date' => '2027-02-09', 'to' => '' ] + $ok, $tz )['end'] === $t( '2027-02-09 17:00' ) );
+foreach ( [ 'Give the event a date.' => [ 'date' => '' ] + $ok, 'The end date is before the start date.' => [ 'end_date' => '2027-02-08' ] + $ok, 'Give the event a start time, or tick All day.' => [ 'from' => '' ] + $ok, 'The end time is before the start time.' => [ 'to' => '15:00' ] + $ok, 'Give the event an end time, or clear the end date.' => [ 'end_date' => '2027-02-11', 'to' => '' ] + $ok ] as $msg => $in ) {
 	$e = cic_event_clean( $in, $tz );
 	check( "event refused: $msg", is_wp_error( $e ) && $e->get_error_message() === $msg );
 }
