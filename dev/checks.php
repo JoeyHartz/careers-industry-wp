@@ -2500,5 +2500,10 @@ check( 'P14: new Availability is told after the lock is let go', ( $q2 = strpos(
 $ds16 = fn_body( "$core/reviews/admin.php", 'cic_rev_do_settings' );
 check( 'Q16: saving the settings checks the Review Event read again under the lock', ( $q3 = strpos( $ds16, "if ( ! \$row || \$row['id'] !== \$event_id || cic_rev_is_cancelled( \$row ) ) {" ) ) !== false && $q3 < strpos( $ds16, "\$row['settings']['len']" ) && $q3 > strpos( $ds16, 'cic_rev_with_event(' ) );
 
+// Q15: staff's decision on a Reviewer is read again and written under the Review Event's lock, the decline's check with it
+$st15 = fn_body( "$core/reviews/reviewers.php", 'cic_rev_set_status' );
+$st15e = strrpos( $st15, "\t\t}\n\t);" );
+check( 'Q15: the status is checked and written inside cic_rev_with_event(), and the email goes after it', ( $w1 = strpos( $st15, 'cic_rev_with_event(' ) ) !== false && ( $w2 = strpos( $st15, "if ( 'declined' === \$status && cic_rev_reviewer_upcoming( (int) \$r['id'] ) > 0 ) {" ) ) > $w1 && ( $w3 = strpos( $st15, '$wpdb->update(' ) ) > $w2 && $w3 < $st15e && strpos( $st15, 'cic_email_queue(' ) > $st15e && false === strpos( fn_body( "$core/reviews/admin.php", 'cic_rev_do_status' ), 'cic_rev_reviewer_upcoming(' ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

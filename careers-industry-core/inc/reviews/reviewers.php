@@ -432,27 +432,48 @@ function cic_rev_manage_link( array $r, array $row ) {
 }
 
 /**
- * Staff's decision on a sign-up: 'approved', 'declined' or 'pending'. A change to approved or declined emails the
- * Reviewer. Returns true, or a WP_Error.
+ * Staff's decision on a sign-up: 'approved', 'declined' or 'pending'. The status is read again and written under the
+ * event's lock (Q15), so a booking can't land between the check and the write: a Reviewer with a booked review still to
+ * come isn't declined (cic_rev_booked). A change to approved or declined emails the Reviewer, after the lock. Returns
+ * true, or a WP_Error.
  */
 function cic_rev_set_status( $reviewer_id, $status ) {
-	global $wpdb;
 	$r = cic_rev_reviewer( (int) $reviewer_id );
 	if ( ! $r || ! in_array( $status, [ 'approved', 'declined', 'pending' ], true ) ) {
 		return new WP_Error( 'cic_rev_none', 'No such sign-up.', [ 'status' => 404 ] );
 	}
-	if ( $r['status'] === $status ) {
+	$event_id = (string) $r['event_id'];
+	$r        = cic_rev_with_event(
+		$event_id,
+		function () use ( $reviewer_id, $status, $event_id ) {
+			global $wpdb;
+			$r = cic_rev_reviewer( (int) $reviewer_id );
+			if ( ! $r || $r['event_id'] !== $event_id ) {
+				return new WP_Error( 'cic_rev_none', 'No such sign-up.', [ 'status' => 404 ] );
+			}
+			if ( $r['status'] === $status ) {
+				return null; // nothing to change, nobody to tell
+			}
+			if ( 'declined' === $status && cic_rev_reviewer_upcoming( (int) $r['id'] ) > 0 ) {
+				return new WP_Error( 'cic_rev_booked', $r['name'] . ' has reviews booked. Cancel them first, then decline.', [ 'status' => 409 ] );
+			}
+			$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				cic_rev_tables()['reviewers'],
+				[
+					'status'  => $status,
+					'updated' => current_time( 'mysql', true ),
+				],
+				[ 'id' => (int) $r['id'] ]
+			);
+			return $r;
+		}
+	);
+	if ( null === $r ) {
 		return true;
 	}
-	$t = cic_rev_tables()['reviewers'];
-	$wpdb->update(
-		$t,
-		[
-			'status'  => $status,
-			'updated' => current_time( 'mysql', true ),
-		],
-		[ 'id' => (int) $r['id'] ]
-	); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	if ( is_wp_error( $r ) ) {
+		return $r;
+	}
 	$row = cic_rev_event( $r['event_id'] );
 	if ( $row && in_array( $status, [ 'approved', 'declined' ], true ) && function_exists( 'cic_email_queue' ) ) {
 		cic_email_queue(

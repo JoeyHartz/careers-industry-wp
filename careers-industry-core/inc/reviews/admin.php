@@ -331,10 +331,7 @@ function cic_rev_do_status( int $rid, string $what ): array {
 	if ( ! $row || cic_rev_is_cancelled( $row ) ) {
 		return [ false, 'This Review Event was cancelled.' ];
 	}
-	if ( 'decline' === $what ) {
-		if ( cic_rev_reviewer_upcoming( $rid ) > 0 ) {
-			return [ false, $r['name'] . ' has reviews booked. Cancel them first, then decline.' ];
-		}
+	if ( 'decline' === $what ) { // a Reviewer with reviews booked is refused under the event's lock (cic_rev_set_status())
 		$res = cic_rev_set_status( $rid, 'declined' );
 		return is_wp_error( $res ) ? [ false, $res->get_error_message() ] : [ true, 'Declined. They’ve been emailed.' ];
 	}
