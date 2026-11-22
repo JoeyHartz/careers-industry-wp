@@ -88,17 +88,27 @@ function ci_snapshot_posts( $post_id ) {
 	global $wpdb;
 	return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_parent = %d ORDER BY ID DESC", CI_SNAP_TYPE, (int) $post_id ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a page's snapshot posts, when one is stored or deleted
 }
-/** Read the page's snapshot from its post; one still in post meta (stored before P3) is moved there first. */
-function ci_snapshot_load( $post_id ) {
+/** The snapshot in the page's newest snapshot post, or null. */
+function ci_snapshot_read_post( $post_id ) {
 	global $wpdb;
 	$raw = $wpdb->get_var( $wpdb->prepare( "SELECT post_content FROM {$wpdb->posts} WHERE post_type = %s AND post_parent = %d ORDER BY ID DESC LIMIT 1", CI_SNAP_TYPE, (int) $post_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one row, read once per request (ci_snapshot_get)
 	$s   = null !== $raw ? json_decode( (string) $raw, true ) : null;
-	if ( is_array( $s ) && isset( $s['html'], $s['sig'] ) ) {
+	return is_array( $s ) && isset( $s['html'], $s['sig'] ) ? $s : null;
+}
+/** Read the page's snapshot from its post; one still in post meta (stored before P3) is moved there first. */
+function ci_snapshot_load( $post_id ) {
+	$s = ci_snapshot_read_post( $post_id );
+	if ( $s ) {
 		return $s;
 	}
 	$s = get_post_meta( $post_id, CI_SNAP_META, true );
 	if ( ! is_array( $s ) || ! isset( $s['html'], $s['sig'] ) ) {
 		return null;
+	}
+	// a capture may have stored a new snapshot since this request read the old meta: that one wins, never overwritten
+	$now = ci_snapshot_read_post( $post_id );
+	if ( $now ) {
+		return $now;
 	}
 	ci_snapshot_put( $post_id, $s ); // moved: its own post, and the meta deleted
 	return $s;
@@ -133,6 +143,12 @@ function ci_snapshot_put( $post_id, $s ) {
 	clean_post_cache( (int) $id );
 	if ( ! $ok ) {
 		return false;
+	}
+	// two first stores at once each made a post: the older ones go (only older, so two requests never delete each other's)
+	foreach ( ci_snapshot_posts( $post_id ) as $old ) {
+		if ( $old < (int) $id ) {
+			wp_delete_post( $old, true );
+		}
 	}
 	delete_post_meta( $post_id, CI_SNAP_META );
 	$memo             = &ci_snapshot_memo();

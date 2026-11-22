@@ -2953,25 +2953,22 @@ check( 'P20: each done flag is read with ci_flag() and saved autoloaded', $fl8ok
 // Q7: the Portfolio guide's history builds each revision's blocks from its own content (ci_page_blocks() answers [] for a revision)
 $gh8 = fn_body( "$theme/guide-layout.php", 'ci_gl_history' );
 check( 'Q7: guide history reads wording and steps from the revision\'s content', false !== strpos( $gh8, 'foreach ( ci_page_blocks_build( $rv ) as $b ) {' ) && false === strpos( $gh8, 'ci_page_blocks( $rv )' ) );
-// Q32: a converted page keeps its content from before in its own meta, and Restore puts that back (the revision only for a page converted before)
-$ca8 = fn_body( "$theme/convert-admin.php", 'ci_conv_apply' );
-$cr8 = fn_body( "$theme/convert-admin.php", 'ci_conv_restore' );
-$cr8m = strpos( $cr8, "\$before = get_post_meta( \$post_id, CI_CONV_BEFORE, true );" );
-$cr8r = strpos( $cr8, 'wp_restore_post_revision( $rev )' );
-check( 'Q32: converting keeps the content from before in _ci_conv_before', false !== strpos( (string) file_get_contents( "$theme/convert-admin.php" ), "const CI_CONV_BEFORE = '_ci_conv_before';" ) && false !== strpos( $ca8, 'update_post_meta( $post_id, CI_CONV_BEFORE, wp_slash( $post->post_content ) );' ) );
-check( 'Q32: Restore reads the kept content first, then the revision', false !== $cr8m && false !== $cr8r && $cr8m < $cr8r && false !== strpos( $cr8, "'post_content' => wp_slash( \$before )," ) && false !== strpos( $cr8, 'delete_post_meta( $post_id, CI_CONV_BEFORE );' ) );
 // P3: a snapshot's HTML lives in its own post (type ci_snap, a child of the page), not in post meta; one stored in meta moves the first time it's read
 $sn8 = (string) file_get_contents( "$theme/snapshot.php" );
-foreach ( [ 'CI_SNAP_META', 'CI_SNAP_TYPE' ] as $c8 ) {
-	if ( ! defined( $c8 ) && preg_match( '/^const ' . $c8 . ' = (\'[a-z_]+\');/m', $sn8, $cm8 ) ) {
+$cv8 = (string) file_get_contents( "$theme/convert-admin.php" );
+foreach ( [ 'CI_SNAP_META' => $sn8, 'CI_SNAP_TYPE' => $sn8, 'CI_CONV_BEFORE' => $cv8, 'CI_CONV_TYPE' => $cv8 ] as $c8 => $src8 ) {
+	if ( ! defined( $c8 ) && preg_match( '/^const ' . $c8 . '\s+= (\'[a-z_]+\');/m', $src8, $cm8 ) ) {
 		eval( "const $c8 = {$cm8[1]};" );
 	}
 }
 if ( preg_match( '/^function &ci_snapshot_memo\(\) \{.*?^}/ms', $sn8, $mm8 ) && ! function_exists( 'ci_snapshot_memo' ) ) {
 	eval( $mm8[0] );
 }
-foreach ( [ 'ci_snapshot_get', 'ci_snapshot_posts', 'ci_snapshot_load', 'ci_snapshot_put', 'ci_snapshot_delete' ] as $fn8 ) {
+foreach ( [ 'ci_snapshot_get', 'ci_snapshot_posts', 'ci_snapshot_read_post', 'ci_snapshot_load', 'ci_snapshot_put', 'ci_snapshot_delete' ] as $fn8 ) {
 	lift( "$theme/snapshot.php", $fn8 );
+}
+foreach ( [ 'ci_conv_before_posts', 'ci_conv_before_get', 'ci_conv_before_put', 'ci_conv_before_delete' ] as $fn8 ) {
+	lift( "$theme/convert-admin.php", $fn8 );
 }
 if ( ! function_exists( 'delete_post_meta' ) ) {
 	function delete_post_meta( $id, $k ) { unset( $GLOBALS['__meta'][ (int) $id ][ $k ] ); return true; }
@@ -2987,10 +2984,10 @@ if ( ! function_exists( 'wp_delete_post' ) ) {
 }
 $wpdb_before8    = $GLOBALS['wpdb'];
 $GLOBALS['wpdb'] = new class {
-	public $posts = 'wp_posts'; public $rows = []; public $next = 100;
+	public $posts = 'wp_posts'; public $rows = []; public $next = 100; public $onget = null; public $gets = 0;
 	function prepare( $q, ...$a ) { return [ $q, $a ]; }
 	private function match( $q ) { $out = []; foreach ( $this->rows as $id => $r ) { if ( $r['type'] === $q[1][0] && $r['parent'] === $q[1][1] ) $out[ $id ] = $r; } krsort( $out ); return $out; }
-	function get_var( $q ) { $m = $this->match( $q ); return $m && false !== strpos( $q[0], 'SELECT post_content' ) ? reset( $m )['content'] : null; }
+	function get_var( $q ) { ++$this->gets; if ( $this->onget ) ( $this->onget )( $this->gets ); $m = $this->match( $q ); return $m && false !== strpos( $q[0], 'SELECT post_content' ) ? reset( $m )['content'] : null; }
 	function get_col( $q ) { return array_keys( $this->match( $q ) ); }
 	function update( $t, $d, $w ) { if ( ! isset( $this->rows[ $w['ID'] ] ) ) return false; $this->rows[ $w['ID'] ]['content'] = $d['post_content']; return 1; }
 };
@@ -3010,12 +3007,48 @@ check( 'P3: a page with no snapshot has none, and nothing is made for it', null 
 ci_snapshot_delete( 7 );
 $mem8 = [];
 check( 'P3: deleting the snapshot removes its post', [] === $GLOBALS['wpdb']->rows && null === ci_snapshot_get( 7 ) );
+// two first stores at once made two posts: the next store keeps the newest and deletes the older one
+$GLOBALS['wpdb']->rows = [ 201 => [ 'type' => 'ci_snap', 'parent' => 9, 'content' => '', 'status' => 'private' ], 202 => [ 'type' => 'ci_snap', 'parent' => 9, 'content' => '', 'status' => 'private' ], 203 => [ 'type' => 'ci_snap', 'parent' => 10, 'content' => '', 'status' => 'private' ] ];
+check( 'P3 (fix 1): a duplicate snapshot post is deleted once a store succeeds, and only that page\'s', ci_snapshot_put( 9, $old8 ) && [ 202, 203 ] === array_keys( $GLOBALS['wpdb']->rows ) && '' !== $GLOBALS['wpdb']->rows[202]['content'] );
+// a signed-out view read the old meta while a capture stored a new snapshot: the new one is kept, not overwritten
+$GLOBALS['wpdb']->rows = [];
+$mem8                  = [];
+$GLOBALS['__meta'][11]['_ci_snapshot'] = $old8;
+$cap8                  = [ 'sig' => 'NEW' ] + $old8;
+$GLOBALS['wpdb']->gets  = 0;
+$GLOBALS['wpdb']->onget = function ( $n ) use ( $cap8 ) {
+	if ( 2 === $n ) { // after the first read found no post, before the move is written
+		$GLOBALS['wpdb']->rows[300] = [ 'type' => 'ci_snap', 'parent' => 11, 'content' => json_encode( $cap8 ), 'status' => 'private' ];
+	}
+};
+$g8c                    = ci_snapshot_get( 11 );
+$GLOBALS['wpdb']->onget = null;
+check( 'P3 (fix 1): moving an old snapshot never overwrites one a capture stored meanwhile', 'NEW' === ( $g8c['sig'] ?? '' ) && 1 === count( $GLOBALS['wpdb']->rows ) && 'NEW' === json_decode( $GLOBALS['wpdb']->rows[300]['content'], true )['sig'] );
+// Q32: a converted page's content from before is kept in a private post of its own (ci_conv_before), never in meta a menu loads
+$GLOBALS['wpdb']->rows = [];
+$GLOBALS['__meta']     = [];
+$pc8                   = "<!-- wp:ci/section {\"s\":\"home.hero\",\"t\":{\"x\":\"a\\\\u003cb\"}} /-->";
+check( 'Q32: the content from before is kept as is in a ci_conv_before post under the page, and read back', ci_conv_before_put( 5, $pc8 ) && 1 === count( $GLOBALS['wpdb']->rows ) && 'ci_conv_before' === reset( $GLOBALS['wpdb']->rows )['type'] && 5 === reset( $GLOBALS['wpdb']->rows )['parent'] && $pc8 === ci_conv_before_get( 5 ) && [] === ( $GLOBALS['__meta'][5] ?? [] ) );
+check( 'Q32: it is never taken for a snapshot, nor a snapshot for it', null === ci_snapshot_get( 5 ) && 1 === count( $GLOBALS['wpdb']->rows ) && ci_snapshot_put( 5, $old8 ) && $pc8 === ci_conv_before_get( 5 ) );
+ci_conv_before_delete( 5 );
+check( 'Q32: deleting it leaves the snapshot', '' === ci_conv_before_get( 5 ) && 1 === count( $GLOBALS['wpdb']->rows ) && 'ci_snap' === reset( $GLOBALS['wpdb']->rows )['type'] );
+$GLOBALS['wpdb']->rows = [];
+$GLOBALS['__meta'][6]['_ci_conv_before'] = $pc8;
+check( 'Q32: content kept in _ci_conv_before meta at first is read and moved to its post', $pc8 === ci_conv_before_get( 6 ) && ! isset( $GLOBALS['__meta'][6]['_ci_conv_before'] ) && 1 === count( $GLOBALS['wpdb']->rows ) && $pc8 === ci_conv_before_get( 6 ) );
 unset( $mem8 );
 $GLOBALS['wpdb']   = $wpdb_before8;
 $GLOBALS['__meta'] = [];
+$ca8  = fn_body( "$theme/convert-admin.php", 'ci_conv_apply' );
+$cr8  = fn_body( "$theme/convert-admin.php", 'ci_conv_restore' );
+$cr8m = strpos( $cr8, '$before = ci_conv_before_get( $post_id );' );
+$cr8r = strpos( $cr8, 'wp_restore_post_revision( $rev )' );
+check( 'Q32: converting keeps the content from before in its post, not in post meta', false !== strpos( $ca8, 'ci_conv_before_put( $post_id, $post->post_content );' ) && false === strpos( $cv8, 'update_post_meta( $post_id, CI_CONV_BEFORE' ) );
+check( 'Q32: Restore reads the kept content first, then the revision, and removes it after', false !== $cr8m && false !== $cr8r && $cr8m < $cr8r && false !== strpos( $cr8, "'post_content' => wp_slash( \$before )," ) && false !== strpos( $cr8, 'ci_conv_before_delete( $post_id );' ) );
+check( 'Q32: deleting a page deletes it, the post type is private and never queried, and the data wipe removes it', (bool) preg_match( "/'before_delete_post',\s*function \( \\\$post_id \) \{\s*if \( 'page' === get_post_type\( \\\$post_id \) \) \{\s*ci_conv_before_delete\( \\\$post_id \);/", $cv8 ) && (bool) preg_match( "/register_post_type\(\s*CI_CONV_TYPE,\s*\[[^\]]*'public'\s*=> false,[^\]]*'query_var'\s*=> false,/s", $cv8 ) && in_array( 'ci_conv_before', $list( 'CIC_WIPE_POST_TYPES' ), true ) );
 check( 'P3: nothing stores snapshot HTML in post meta any more, and the REST route stores it in its post', false === strpos( $sn8, 'update_post_meta( $id, CI_SNAP_META' ) && false === strpos( $sn8, "update_post_meta(\n\t\t\t\t\t\t\$id,\n\t\t\t\t\t\tCI_SNAP_META" ) && false !== strpos( $sn8, "\$stored = ci_snapshot_put(\n\t\t\t\t\t\t\$id," ) && false !== strpos( fn_body( "$theme/snapshot.php", 'ci_snapshot_mark_stale' ), 'ci_snapshot_put( $id, $s );' ) );
 check( 'P3: deleting a page deletes its snapshot, and the data wipe removes ci_snap posts', (bool) preg_match( "/'before_delete_post',\s*function \( \\\$post_id \) \{\s*if \( 'page' === get_post_type\( \\\$post_id \) \) \{\s*ci_snapshot_delete\( \\\$post_id \);/", $sn8 ) && in_array( 'ci_snap', $list( 'CIC_WIPE_POST_TYPES' ), true ) );
 check( 'P3: the snapshot post type is private and never queried', (bool) preg_match( "/register_post_type\(\s*CI_SNAP_TYPE,\s*\[[^\]]*'public'\s*=> false,[^\]]*'query_var'\s*=> false,/s", $sn8 ) );
+check( 'P3, Q32 (fix 1): the data wipe removes the snapshot record and the old snapshot and content-before meta from pages', ! array_diff( [ '_ci_snapshot_info', '_ci_snapshot', '_ci_conv_before' ], $list( 'CIC_WIPE_PAGE_META' ) ) && false !== strpos( $wipe, "\$wpdb->query( \"DELETE FROM {\$wpdb->postmeta} WHERE meta_key IN ('\" . implode( \"','\", array_map( 'esc_sql', CIC_WIPE_PAGE_META ) ) . \"')\" );" ) && strpos( $wipe, 'CIC_WIPE_PAGE_META ) )' ) > strpos( $wipe, "if ( ! \$dry ) {\n\t\t// revisions and attachments" ) );
 // fix round 1: no screen offers times while the calendar counts as failed, and a move is refused before anything is cancelled
 check( 'Q3: the public times are empty while the calendar counts as failed', false !== strpos( fn_body( "$core/advising.php", 'cic_adv_public' ), "foreach ( \$sl['feed_ok'] ? \$sl['days'] : [] as \$d ) {" ) );
 $mv7 = (string) file_get_contents( "$core/accounts/manage.php" );
