@@ -2259,7 +2259,7 @@ preg_match( '/^function cic_event_view\(.*?^}/ms', (string) file_get_contents( "
 check( 'view: ics is the download address for a Published Event that is not Cancelled or Past, else empty', false !== strpos( $vw8[0] ?? '', "'ics'     => \$ics" ) && false !== strpos( $vw8[0] ?? '', "'published' === \$state" ) );
 $va8 = [ 'state' => 'published', 'ics' => 'https://x.test/events/clinic/?ics=1&x="' ] + $v;
 $ha8 = ci_event_html( $va8, '' );
-check( 'event page: Add to calendar after the outside link, its address escaped', false !== strpos( $ha8, '<a class="btn ghost" href="https://x.test/events/clinic/?ics=1&amp;x=&quot;">Add to calendar</a>' ) && before( $ha8, 'example.org/r', 'Add to calendar' ) );
+check( 'event page: Add to calendar after the outside link, its address escaped (as esc_url() does: & as &#038;, the quote dropped)', false !== strpos( $ha8, '<a class="btn ghost" href="https://x.test/events/clinic/?ics=1&#038;x=">Add to calendar</a>' ) && before( $ha8, 'example.org/r', 'Add to calendar' ) );
 check( 'event page: no Add to calendar without the address', false === strpos( ci_event_html( [ 'ics' => '' ] + $va8, '' ), 'Add to calendar' ) && false === strpos( ci_event_html( $v, '' ), 'Add to calendar' ) );
 $evj8 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/events.js" );
 check( 'Fairs & Events: Subscribe (webcal) and Copy the address end the list, in both forms of the section', 2 === substr_count( $evj8, "' + evSubscribe() + '" ) && false !== strpos( $evj8, "replace(/^https?:\\/\\//, 'webcal://')" ) && false !== strpos( $evj8, "T('Fairs & events|The season › Subscribe', 'Subscribe')" ) && false !== strpos( $evj8, "T('Fairs & events|The season › Copy the address', 'Copy the address')" ) );
