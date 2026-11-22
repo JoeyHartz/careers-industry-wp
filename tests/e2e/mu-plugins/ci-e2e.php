@@ -139,8 +139,18 @@ function ci_e2e_ics_time( $days, $hour, $min = 0 ) {
 }
 
 /**
+ * A helper's direct write to the database failed: a 500 that carries the database's own error, so the spec that asked
+ * for the row fails there and then, not later on a row that was never made.
+ */
+function ci_e2e_db_error() {
+	global $wpdb;
+	return new WP_Error( 'ci_e2e_db', 'The test helper could not write to the database: ' . ( $wpdb->last_error ?: 'no error given' ), [ 'status' => 500 ] );
+}
+
+/**
  * The Review Events the specs book against, made directly (Events no longer come from a calendar feed): Portfolio Review
  * Night in 3 days (in person) and Virtual Portfolio Reviews in 6 and 13 days. A row already there is left as it is.
+ * Returns true, or the WP_Error of a write that failed.
  */
 function ci_e2e_seed_rev_events() {
 	global $wpdb;
@@ -163,7 +173,7 @@ function ci_e2e_seed_rev_events() {
 		if ( $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE id = %s", $id ) ) ) {
 			continue;
 		}
-		$wpdb->insert(
+		if ( false === $wpdb->insert(
 			$t,
 			[
 				'id'       => $id,
@@ -182,10 +192,13 @@ function ci_e2e_seed_rev_events() {
 				'created'  => $stamp,
 				'updated'  => $stamp,
 			]
-		);
+		) ) {
+			return ci_e2e_db_error();
+		}
 	}
 	// phpcs:enable
 	cic_ev_site_bust();
+	return true;
 }
 
 /** The adviser's Outlook calendar: busy tomorrow morning, otherwise free. */
@@ -474,7 +487,7 @@ add_action(
 						]
 					);
 					$now = current_time( 'mysql' );
-					$wpdb->insert(
+					if ( false === $wpdb->insert(
 						$t['signups'],
 						[
 							'event_key'   => md5( 'e2e-' . $n ),
@@ -487,8 +500,10 @@ add_action(
 							'created'     => $now,
 							'updated'     => $now,
 						]
-					);
-					$wpdb->insert(
+					) ) {
+						return ci_e2e_db_error();
+					}
+					if ( false === $wpdb->insert(
 						$t['consent'],
 						[
 							'user_id' => $uid,
@@ -496,8 +511,10 @@ add_action(
 							'version' => '1',
 							'at'      => $now,
 						]
-					);
-					$wpdb->insert(
+					) ) {
+						return ci_e2e_db_error();
+					}
+					if ( false === $wpdb->insert(
 						$t['mailq'],
 						[
 							'to_addr' => $email,
@@ -506,8 +523,10 @@ add_action(
 							'args'    => '{}',
 							'created' => $now,
 						]
-					);
-					$wpdb->insert(
+					) ) {
+						return ci_e2e_db_error();
+					}
+					if ( false === $wpdb->insert(
 						$t['log'],
 						[
 							'at'         => $now,
@@ -516,7 +535,9 @@ add_action(
 							'action'     => 'file_uploaded',
 							'detail'     => 'Resume: Pat-Resume.pdf',
 						]
-					);
+					) ) {
+						return ci_e2e_db_error();
+					}
 					$adv = wp_insert_post(
 						[
 							'post_type'   => 'ci_adv_request',
@@ -653,7 +674,10 @@ add_action(
 					$find = fn() => (string) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE status = 'active' AND start_ts > %d AND uid NOT LIKE 'expo-%%' ORDER BY start_ts LIMIT 1", time() + 2 * DAY_IN_SECONDS ) ); // never the Expo's own (spec 26 makes one) // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					$id   = $find();
 					if ( '' === $id ) {
-						ci_e2e_seed_rev_events();
+						$made = ci_e2e_seed_rev_events();
+						if ( is_wp_error( $made ) ) {
+							return $made;
+						}
 						$id = $find();
 					}
 					return new WP_REST_Response( [ 'id' => $id ] );
@@ -854,7 +878,7 @@ add_action(
 					$grid  = cic_rev_slots( (int) $row['start_ts'], (int) $row['end_ts'], ! empty( $row['allday'] ), (int) $row['settings']['len'], (int) $row['settings']['gap'], cic_ev_tz() );
 					$slots = array_slice( $grid, 0, 3 );
 					// phpcs:disable WordPress.DB.DirectDatabaseQuery -- the plugin's own tables
-					$wpdb->insert(
+					if ( false === $wpdb->insert(
 						$t['reviewers'],
 						[
 							'event_id' => $row['id'],
@@ -868,9 +892,11 @@ add_action(
 							'created'  => $now,
 							'updated'  => $now,
 						]
-					);
+					) ) {
+						return ci_e2e_db_error();
+					}
 					$rid = (int) $wpdb->insert_id;
-					$wpdb->insert(
+					if ( false === $wpdb->insert(
 						$t['sessions'],
 						[
 							'event_id'    => $row['id'],
@@ -884,7 +910,9 @@ add_action(
 							'created'     => $now,
 							'updated'     => $now,
 						]
-					);
+					) ) {
+						return ci_e2e_db_error();
+					}
 					// phpcs:enable
 					$sid = (int) $wpdb->insert_id;
 					return new WP_REST_Response(
@@ -1111,7 +1139,7 @@ add_action(
 							$u   = isset( $row['login'] ) ? get_user_by( 'login', (string) $row['login'] ) : null;
 							$uid = $u ? (int) $u->ID : (int) ( $row['user_id'] ?? 0 );
 							$ts  = (int) ( $row['ts'] ?? $f['start'] );
-							$wpdb->replace( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+							if ( false === $wpdb->replace( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 								$t,
 								[
 									'event_key'   => $key,
@@ -1125,7 +1153,9 @@ add_action(
 									'created'     => $now,
 									'updated'     => $now,
 								]
-							);
+							) ) {
+								return ci_e2e_db_error();
+							}
 						}
 					}
 					wp_cache_delete( $id, 'post_meta' );
@@ -1210,7 +1240,10 @@ add_action(
 				'methods'             => 'POST',
 				'permission_callback' => $open,
 				'callback'            => function () {
-					ci_e2e_seed_rev_events();
+					$made = ci_e2e_seed_rev_events();
+					if ( is_wp_error( $made ) ) {
+						return $made;
+					}
 					return new WP_REST_Response( [ 'ok' => true ] );
 				},
 			]
@@ -1499,7 +1532,7 @@ add_action(
 						if ( $r['leftover'] ) {
 							$u = get_user_by( 'login', (string) $r['leftover'] );
 							if ( $u ) {
-								$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+								if ( false === $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 									$t,
 									[
 										'expo_id'   => $id,
@@ -1508,7 +1541,9 @@ add_action(
 										'grp'       => 'faculty',
 										'sent'      => current_time( 'mysql', true ),
 									]
-								);
+								) ) {
+									return ci_e2e_db_error();
+								}
 							}
 						} elseif ( (int) $r['nth'] > 0 ) {
 							update_option( 'ci_e2e_returns_fail', (int) $r['nth'], false );
@@ -1565,7 +1600,7 @@ add_action(
 					if ( 'POST' === $r->get_method() && null !== $r['make'] ) {
 						$e    = cic_expo_get( (int) $r['expo'] );
 						$sent = (int) ( $e['settings']['survey_sent'] ?? 0 );
-						$wpdb->insert(
+						if ( false === $wpdb->insert(
 							$t,
 							[
 								'expo_id' => (int) $r['expo'],
@@ -1575,7 +1610,9 @@ add_action(
 								'items'   => wp_json_encode( array_map( 'intval', array_filter( explode( ',', (string) $r['items'] ) ) ) ),
 								'sent'    => gmdate( 'Y-m-d H:i:s', $sent ?: time() ),
 							]
-						);
+						) ) {
+							return ci_e2e_db_error();
+						}
 						return new WP_REST_Response( [ 'id' => (int) $wpdb->insert_id ] );
 					}
 					if ( 'POST' === $r->get_method() && null !== $r['unanswer'] ) { // ?unanswer=<id>: its answers go, and it can be answered again
@@ -1803,7 +1840,7 @@ add_action(
 						return is_wp_error( $c1 ) ? $c1 : ( is_wp_error( $c2 ) ? $c2 : $p );
 					}
 					$wpdb->update( cic_expo_tables()['people'], [ 'status' => 'accepted' ], [ 'id' => $p ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-					$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					if ( false === $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 						cic_expo_tables()['pitches'],
 						[
 							'expo_id'      => (int) $e['id'],
@@ -1829,9 +1866,11 @@ add_action(
 							'created'      => $now,
 							'updated'      => $now,
 						]
-					);
+					) ) {
+						return ci_e2e_db_error();
+					}
 					$owner = get_user_by( 'login', 'employer2' );
-					$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					if ( false === $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 						cic_expo_tables()['pitches'],
 						[
 							'expo_id'      => (int) $e['id'],
@@ -1861,7 +1900,9 @@ add_action(
 							'created'      => $now,
 							'updated'      => $now,
 						]
-					);
+					) ) {
+						return ci_e2e_db_error();
+					}
 					$foreign = (int) $wpdb->insert_id;
 					// Expo Survey rows with answers (one is a Program Item rating), a Return Invitation and the opt-out; the waiting
 					// person gets a survey row and a Return Invitation of their own, which erasing must leave alone
@@ -1870,7 +1911,7 @@ add_action(
 						$uid         => $u->user_email,
 						(int) $w->ID => $w->user_email,
 					] as $who => $mail ) {
-						$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						if ( false === $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 							$tt['surveys'],
 							[
 								'expo_id'  => (int) $e['id'],
@@ -1882,13 +1923,15 @@ add_action(
 								'sent'     => $now,
 								'answered' => $now,
 							]
-						);
+						) ) {
+							return ci_e2e_db_error();
+						}
 						$sid = (int) $wpdb->insert_id;
 						foreach ( [
 							[ 'q1', 'How was the day?', 'long', 0, 'Loved the quiet corners ' . $who ],
 							[ 'item', 'Privacy workshop', 'rating', $wk, '5' ],
 						] as [ $qid, $label, $type, $item, $val ] ) {
-							$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+							if ( false === $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 								$tt['answers'],
 								[
 									'expo_id'   => (int) $e['id'],
@@ -1900,9 +1943,11 @@ add_action(
 									'value'     => $val,
 									'at'        => $now,
 								]
-							);
+							) ) {
+								return ci_e2e_db_error();
+							}
 						}
-						$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						if ( false === $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 							$tt['returns'],
 							[
 								'expo_id'   => (int) $e['id'],
@@ -1911,7 +1956,9 @@ add_action(
 								'grp'       => 'alumni',
 								'sent'      => $now,
 							]
-						);
+						) ) {
+							return ci_e2e_db_error();
+						}
 					}
 					update_user_meta( $uid, 'cic_expo_no_invites', 1700000000 );
 					return new WP_REST_Response(
@@ -2493,7 +2540,7 @@ add_action(
 					if ( 'expo' === $what ) {
 						$now = current_time( 'mysql', true );
 						// phpcs:disable WordPress.DB.DirectDatabaseQuery
-						$wpdb->insert(
+						if ( false === $wpdb->insert(
 							cic_expo_tables()['expos'],
 							[
 								'title'    => $key,
@@ -2505,9 +2552,11 @@ add_action(
 								'created'  => $now,
 								'updated'  => $now,
 							]
-						);
+						) ) {
+							return ci_e2e_db_error();
+						}
 						$eid = (int) $wpdb->insert_id;
-						$wpdb->insert(
+						if ( false === $wpdb->insert(
 							cic_expo_tables()['regs'],
 							[
 								'expo_id' => $eid,
@@ -2517,7 +2566,9 @@ add_action(
 								'created' => $now,
 								'updated' => $now,
 							]
-						);
+						) ) {
+							return ci_e2e_db_error();
+						}
 						// phpcs:enable
 						return new WP_REST_Response( [ 'id' => $eid ] );
 					}
@@ -2535,7 +2586,7 @@ add_action(
 						$now = current_time( 'mysql', true );
 						$eid = md5( $key );
 						// phpcs:disable WordPress.DB.DirectDatabaseQuery
-						$wpdb->insert(
+						if ( false === $wpdb->insert(
 							cic_rev_tables()['events'],
 							[
 								'id'       => $eid,
@@ -2551,8 +2602,10 @@ add_action(
 								'created'  => $now,
 								'updated'  => $now,
 							]
-						);
-						$wpdb->insert(
+						) ) {
+							return ci_e2e_db_error();
+						}
+						if ( false === $wpdb->insert(
 							cic_rev_tables()['reviewers'],
 							[
 								'event_id' => $eid,
@@ -2562,7 +2615,9 @@ add_action(
 								'areas'    => '',
 								'slots'    => '',
 							]
-						);
+						) ) {
+							return ci_e2e_db_error();
+						}
 						// phpcs:enable
 						return new WP_REST_Response( [ 'id' => $eid ] );
 					}
@@ -2805,7 +2860,7 @@ add_action(
 					$t  = cic_expo_tables()['attendees'];
 					if ( 'POST' === $r->get_method() && $u ) {
 						$now = current_time( 'mysql', true );
-						$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						if ( false === $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 							$t,
 							[
 								'expo_id' => $id,
@@ -2816,7 +2871,9 @@ add_action(
 								'created' => $now,
 								'updated' => $now,
 							]
-						);
+						) ) {
+							return ci_e2e_db_error();
+						}
 					}
 					return new WP_REST_Response(
 						[
@@ -3387,7 +3444,10 @@ add_action(
 					$rv  = cic_rev_reviewer( (int) $r['reviewer'] );
 					$who = $r['login'] ? get_user_by( 'login', (string) $r['login'] ) : false;
 					$now = current_time( 'mysql', true );
-					$wpdb->insert(
+					if ( ! $rv ) {
+						return new WP_Error( 'ci_e2e', 'No such Reviewer.', [ 'status' => 404 ] );
+					}
+					if ( false === $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 						cic_rev_tables()['sessions'],
 						[
 							'event_id'    => $rv['event_id'],
@@ -3402,7 +3462,9 @@ add_action(
 							'created'     => $now,
 							'updated'     => $now,
 						]
-					); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					) ) {
+						return ci_e2e_db_error();
+					}
 					return new WP_REST_Response( [ 'id' => (int) $wpdb->insert_id ] );
 				},
 			]
@@ -3437,7 +3499,7 @@ add_action(
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
 					global $wpdb;
-					$wpdb->insert(
+					if ( false === $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 						cic_rev_tables()['answers'],
 						[
 							'session_id' => (int) $r['session'],
@@ -3448,7 +3510,9 @@ add_action(
 							'value'      => (string) $r['value'],
 							'at'         => current_time( 'mysql', true ),
 						]
-					); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					) ) {
+						return ci_e2e_db_error();
+					}
 					return new WP_REST_Response( [ 'id' => (int) $wpdb->insert_id ] );
 				},
 			]
@@ -3463,14 +3527,16 @@ add_action(
 				'callback'            => function ( WP_REST_Request $r ) {
 					global $wpdb;
 					$who = $r['login'] ? get_user_by( 'login', (string) $r['login'] ) : false;
-					$wpdb->insert(
+					if ( false === $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 						cic_rev_tables()['waitlist'],
 						[
 							'event_id' => (string) $r['event'],
 							'user_id'  => $who ? (int) $who->ID : (int) $r['student'],
 							'created'  => current_time( 'mysql', true ),
 						]
-					); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					) ) {
+						return ci_e2e_db_error();
+					}
 					return new WP_REST_Response( [ 'id' => (int) $wpdb->insert_id ] );
 				},
 			]
