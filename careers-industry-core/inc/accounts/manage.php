@@ -61,6 +61,9 @@ function cic_me_open_events( $uid ) {
 		if ( empty( $e['signup'] ) || (int) $e['ts'] < time() ) {
 			continue;
 		}
+		if ( count( $out ) >= 30 ) {
+			break; // the first 30 are all that's shown, so the limits and counts are read for those only
+		}
 		$cap   = cic_signup_cap( $e['id'] );
 		$c     = cic_signup_counts( $e['id'], $e['ts'] );
 		$out[] = [
@@ -75,7 +78,7 @@ function cic_me_open_events( $uid ) {
 			'spots' => $cap > 0 ? max( 0, $cap - $c['confirmed'] ) : null,
 		];
 	}
-	return array_slice( $out, 0, 30 );
+	return $out;
 }
 
 cic_email_def(

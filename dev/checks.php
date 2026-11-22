@@ -2398,6 +2398,15 @@ check( 'all accounts: paged with the total', false !== strpos( $aa25, "'paged'  
 check( 'dashboard queue: reads cic_org_name, which sign-up writes', false !== strpos( fn_body( "$core/accounts/dashboard.php", 'cic_dash_queue' ), "get_user_meta( \$u->ID, 'cic_org_name', true )" ) && false === strpos( (string) file_get_contents( "$core/accounts/dashboard.php" ), "'cic_company'" ) );
 $ae26 = fn_body( "$core/accounts/admin.php", 'cic_accounts_actions' );
 check( 'edit details: "—" for Organization unlinks it', false !== strpos( $ae26, '} elseif ( ! $org && $was ) {' ) && false !== strpos( $ae26, "delete_user_meta( \$uid, 'cic_org' );" ) && strpos( $ae26, '} elseif ( ! $org && $was ) {' ) < strpos( $ae26, "delete_user_meta( \$uid, 'cic_org' );" ) );
+// P21: the account's event list reads limits and counts only for the 30 it shows
+$oe21 = fn_body( "$core/accounts/manage.php", 'cic_me_open_events' );
+check( 'open events: stops at 30 before reading a limit or count', false !== strpos( $oe21, 'if ( count( $out ) >= 30 ) {' ) && false !== strpos( $oe21, 'cic_signup_counts(' ) && strpos( $oe21, 'if ( count( $out ) >= 30 ) {' ) < strpos( $oe21, 'cic_signup_counts(' ) && false === strpos( $oe21, 'array_slice(' ) );
+// P16: the staff screens read members in one query, count rather than load, and don't build the review queue twice
+$ms16 = (string) substr( $rp11 = (string) file_get_contents( "$core/accounts/reports.php" ), (int) strpos( $rp11, "case 'measures':" ), 4000 );
+check( 'measures: one query for members, only ID and GD students, only accounts approved in the range', false !== strpos( $ms16, 'cic_members_by_org()' ) && false === strpos( $ms16, 'cic_org_members(' ) && false !== strpos( $ms16, "'value'   => [ 'id', 'gd' ]," ) && false !== strpos( $ms16, "'key'     => 'cic_approved_at'," ) && false === strpos( $ms16, '$users()' ) );
+check( 'organizations tab: members from one query', false !== strpos( fn_body( "$core/accounts/admin.php", 'cic_accounts_orgs' ), "\$mem_by[ \$o['id'] ] ?? []" ) && false === strpos( fn_body( "$core/accounts/admin.php", 'cic_accounts_orgs' ), 'cic_org_members(' ) );
+$db16 = (string) file_get_contents( "$core/accounts/dashboard.php" );
+check( 'dashboard: the review queue is built once, and new accounts are counted', false !== strpos( $db16, "'pendingCount' => count( \$queue )," ) && false === strpos( $db16, 'cic_pending_count()' ) && false !== strpos( fn_body( "$core/accounts/dashboard.php", 'cic_dash_accounts' ), "'count_total'  => true," ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

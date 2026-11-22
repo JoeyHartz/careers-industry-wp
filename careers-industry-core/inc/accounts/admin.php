@@ -61,6 +61,16 @@ function cic_pending_subs( $type ) {
 function cic_pending_count() {
 	return count( cic_pending_users() ) + count( cic_emp_requests() ) + count( cic_pending_subs( 'ci_job_sub' ) ) + count( cic_pending_subs( 'ci_proposal' ) ) + count( cic_org_list_requests() );
 }
+/** Every account linked to an organization, by name: [ org id => [ { ID, display_name }, … ] ], in one query. */
+function cic_members_by_org() {
+	global $wpdb;
+	$out = [];
+	foreach ( (array) $wpdb->get_results( "SELECT um.meta_value AS org, u.ID, u.display_name FROM {$wpdb->usermeta} um JOIN {$wpdb->users} u ON u.ID = um.user_id WHERE um.meta_key = 'cic_org' ORDER BY u.display_name ASC" ) as $r ) {
+		$r->ID                  = (int) $r->ID;
+		$out[ (int) $r->org ][] = $r;
+	}
+	return $out;
+}
 /** How many posts of a type each organization has: [ org id => n ]. */
 function cic_count_by_org( $type ) {
 	global $wpdb;
@@ -908,8 +918,9 @@ function cic_accounts_orgs() {
 	echo '<table class="widefat striped" style="max-width:1100px"><thead><tr><th>Organization</th><th>Type</th><th>Domains</th><th>Members</th><th>Jobs</th><th>Proposals</th><th>Listed</th><th>In the Strip</th></tr></thead><tbody>';
 	$jobs_by  = cic_count_by_org( 'ci_job_sub' );
 	$props_by = cic_count_by_org( 'ci_proposal' ); // two queries for the whole table
+	$mem_by   = cic_members_by_org(); // and one for the members
 	foreach ( $orgs as $o ) {
-		$m     = cic_org_members( $o['id'] );
+		$m     = $mem_by[ $o['id'] ] ?? [];
 		$jobs  = $jobs_by[ $o['id'] ] ?? 0;
 		$props = $props_by[ $o['id'] ] ?? 0;
 		echo '<tr><td><strong><a href="' . esc_url( get_edit_post_link( $o['id'] ) ) . '">' . esc_html( $o['name'] ) . '</a></strong></td><td>' . ( $o['type'] === 'community' ? 'Community' : 'Employer' ) . '</td><td>' . esc_html( $o['domains'] ? implode( ', ', $o['domains'] ) : '— (add one so colleagues can join)' ) . '</td>';

@@ -362,13 +362,19 @@ function cic_report( $key, $a, $b ) {
 			ksort( $m );
 			return [ 'Advising sign-ups by month', 'Appointments in the date range. Advising records are deleted after the retention period in Advising settings.', [ 'Month', 'Requested', 'Confirmed', 'Cancelled', 'Declined or expired' ], array_map( fn( $k, $v ) => array_merge( [ $k ], $v ), array_keys( $m ), $m ) ];
 		case 'measures':
-			$st       = get_users(
+			$idgd     = get_users( // only ID and GD students, not every student
 				[
-					'role'   => 'ci_student',
-					'number' => -1,
+					'role'       => 'ci_student',
+					'number'     => -1,
+					'meta_query' => [
+						[
+							'key'     => 'cic_major',
+							'value'   => [ 'id', 'gd' ],
+							'compare' => 'IN',
+						],
+					],
 				]
 			);
-			$idgd     = array_filter( $st, fn( $u ) => in_array( get_user_meta( $u->ID, 'cic_major', true ), [ 'id', 'gd' ], true ) );
 			$complete = count(
 				array_filter(
 					$idgd,
@@ -380,7 +386,7 @@ function cic_report( $key, $a, $b ) {
 				)
 			);
 			$sharing  = count( array_filter( $idgd, fn( $u ) => function_exists( 'cic_student_shares' ) && cic_student_shares( $u->ID ) ) );
-			$orgs     = function_exists( 'cic_orgs_all' ) ? count( array_filter( cic_orgs_all(), fn( $o ) => (bool) cic_org_members( $o['id'] ) ) ) : 0;
+			$orgs     = function_exists( 'cic_orgs_all' ) ? count( array_intersect_key( cic_members_by_org(), array_flip( array_column( cic_orgs_all(), 'id' ) ) ) ) : 0; // one query for every organization's members
 			$jobs     = count(
 				get_posts(
 					[
@@ -402,7 +408,20 @@ function cic_report( $key, $a, $b ) {
 			);
 			$months   = max( 1, round( ( $b - $a ) / ( 30 * DAY_IN_SECONDS ) ) );
 			$d        = [];
-			foreach ( $users() as $u ) {
+			foreach ( get_users( // only the accounts approved in the range, not every account
+				[
+					'role__in'   => [ 'ci_student', 'ci_faculty', 'ci_employer', 'ci_community', 'ci_alumni', 'ci_pending' ],
+					'number'     => -1,
+					'meta_query' => [
+						[
+							'key'     => 'cic_approved_at',
+							'value'   => [ $a, $b ],
+							'compare' => 'BETWEEN',
+							'type'    => 'NUMERIC',
+						],
+					],
+				]
+			) as $u ) {
 				$ap = (int) get_user_meta( $u->ID, 'cic_approved_at', true );
 				$s0 = (int) get_user_meta( $u->ID, 'cic_onboarded', true ) ?: strtotime( $u->user_registered . ' UTC' );
 				if ( $ap >= $a && $ap <= $b && ! get_user_meta( $u->ID, 'cic_converted', true ) ) {
