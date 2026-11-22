@@ -1276,7 +1276,7 @@
     if (f.id === 'ax-forgot') {
       var fe = val('fg-email'); if (!fe) { showBad(f, { 'fg-email': 'Enter your email.' }); return; }
       busy(btn, true, 'Sending…');
-      api('auth/forgot', { body: { email: fe, turnstile: tsToken('fg'), website: w } }).then(function () { SI.step = 'sent'; SI.msg = 'If <b>' + esc(fe) + '</b> has a partner or alumni account, we’ve emailed it a link to choose a new password. It works for 30 minutes.'; siRender(); }).catch(function (er) { tsReset('fg'); fail(er); });
+      api('auth/forgot', { body: { email: fe, turnstile: tsToken('fg'), website: w } }).then(function () { SI.step = 'sent'; SI.msg = 'If <b>' + esc(fe) + '</b> has a partner or alumni account, we’ve emailed it a link to choose a new password. It can take a few minutes to arrive, and works for 30 minutes.'; siRender(); }).catch(function (er) { tsReset('fg'); fail(er); });
       return;
     }
     if (f.id === 'ax-reset') {
@@ -1301,7 +1301,7 @@
     }
     if (f.id === 'ax-resend') {
       busy(btn, true, 'Sending…');
-      api('auth/resend', { body: { email: JN.done, turnstile: tsToken('rsd'), website: w } }).then(function () { busy(btn, false); toast('<b>Sent.</b> Check your email (and spam folder).'); tsReset('rsd'); }).catch(function (er) { tsReset('rsd'); fail(er); });
+      api('auth/resend', { body: { email: JN.done, turnstile: tsToken('rsd'), website: w } }).then(function () { busy(btn, false); toast('<b>Sent.</b> It can take a few minutes. Check your email (and spam folder).'); tsReset('rsd'); }).catch(function (er) { tsReset('rsd'); fail(er); });
       return;
     }
     /* signed-in forms */
@@ -1379,7 +1379,7 @@
   });
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-ax="resend-verify"]'); if (!a) return;
-    a.disabled = true; api('auth/resend', { body: { email: SI.email, turnstile: tsToken('si') } }).then(function () { SI.msg = 'We sent the confirmation link again. Check your email (and spam folder).'; siRender(); }).catch(function (er) { toast(esc(er.message)); });
+    a.disabled = true; api('auth/resend', { body: { email: SI.email, turnstile: tsToken('si') } }).then(function () { SI.msg = 'We sent the confirmation link again. It can take a few minutes. Check your email (and spam folder).'; siRender(); }).catch(function (er) { toast(esc(er.message)); });
   });
 
   if (page === 'signin') renderSignin(); else if (page === 'join') renderJoin(); else loadAccount();

@@ -452,7 +452,9 @@ function cic_mailq_run() {
 	$n    = max( 1, min( 100, (int) cic_acct_opts()['batch'] ) );
 	$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE sent_at IS NULL AND tries < 3 ORDER BY id ASC LIMIT %d", $n ) );
 	foreach ( (array) $rows as $r ) {
-		$ok = cic_mail( $r->to_addr, $r->subject, $r->body, (array) json_decode( $r->args, true ) );
+		$a = (array) json_decode( $r->args, true );
+		// a sign-in email (a reset or confirmation link) comes from the site's own address, as when it's sent straight away
+		$ok = ! empty( $a['system'] ) && function_exists( 'cic_mail_system' ) ? cic_mail_system( $r->to_addr, $r->subject, $r->body ) : cic_mail( $r->to_addr, $r->subject, $r->body, $a );
 		if ( $ok ) {
 			$wpdb->update(
 				$t,

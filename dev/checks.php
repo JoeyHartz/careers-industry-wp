@@ -2291,5 +2291,10 @@ check( 'code check: counted under a lock', false !== strpos( $ec10, "cic_lock( '
 check( 'sign-in and verify: the lockout is read and counted under the address\'s lock', 2 === substr_count( $ext26, '$lk  = cic_fails_lock(' ) + substr_count( $ext26, '$lk = cic_fails_lock(' ) && 2 === substr_count( $ext26, 'cic_unlock( $lk );' ) );
 // S11: a successful wp-login sign-in doesn't clear the wrong-password count
 check( 'wp-login: the count isn\'t cleared on success', false === strpos( $sec1, 'delete_transient( cic_login_key() )' ) );
+// S12: forgot password keeps a live link, is capped per address and goes through the queue; the queue keeps the site's address
+$fg12 = (string) substr( $ext26, (int) strpos( $ext26, "'/auth/forgot'" ), 2000 );
+check( 'forgot: capped, keeps a live link, queued', false !== strpos( $ext26, "'/auth/forgot'" ) && false !== strpos( $fg12, "cic_send_cap( \$u->user_email, 'forgot' )" ) && false !== strpos( $fg12, "cic_umeta_arr( \$u->ID, 'cic_link_pw' )" ) && false !== strpos( $fg12, "cic_email_queue(\n\t\t\t\t\t\t\t'signin_password_reset'" ) );
+check( 'resend: the confirmation link is queued', false !== strpos( $ext26, 'cic_send_verify_email( $u->ID, true );' ) );
+check( 'mail queue: a system email is sent from the site\'s own address', false !== strpos( fn_body( "$core/accounts/core.php", 'cic_mailq_run' ), "! empty( \$a['system'] ) && function_exists( 'cic_mail_system' ) ? cic_mail_system(" ) );
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

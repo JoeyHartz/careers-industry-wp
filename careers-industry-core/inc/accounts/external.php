@@ -335,7 +335,8 @@ cic_email_def(
 		],
 	]
 );
-function cic_send_verify_email( $uid ) {
+/** Email the confirmation link: now, or through the mail queue ($queue) where sending now would take longer only for an account. */
+function cic_send_verify_email( $uid, $queue = false ) {
 	$u   = get_userdata( $uid );
 	$t   = cic_link_make( $uid, 'verify', DAY_IN_SECONDS );
 	$url = add_query_arg(
@@ -345,7 +346,8 @@ function cic_send_verify_email( $uid ) {
 		],
 		home_url( '/' )
 	);
-	cic_email(
+	call_user_func(
+		$queue ? 'cic_email_queue' : 'cic_email',
 		'signin_confirm_email',
 		$u->user_email,
 		[
@@ -952,9 +954,9 @@ add_action(
 					}
 					$email = sanitize_email( (string) $q->get_param( 'email' ) );
 					$u     = get_user_by( 'email', $email );
-					// same answer either way, but at most 3 resends a day to one address
+					// same answer either way, but at most 3 resends a day to one address; queued, so it takes no longer than for no account
 					if ( $u && cic_is_external( $u ) && ! get_user_meta( $u->ID, 'cic_email_ok', true ) && cic_send_cap( $email, 'resend' ) ) {
-						cic_send_verify_email( $u->ID );
+						cic_send_verify_email( $u->ID, true );
 					}
 					return new WP_REST_Response( [ 'ok' => true ], 200 );
 				},
@@ -1291,9 +1293,12 @@ add_action(
 						return $bot;
 					}
 					$u = get_user_by( 'email', sanitize_email( (string) $q->get_param( 'email' ) ) );
-					if ( $u && cic_is_external( $u ) ) {
+					// A link already sent and still working is kept (asking again doesn't void it), at most 3 a day go to one
+					// address, and the email is queued, so the answer takes no longer than for an email with no account.
+					$live = $u ? cic_umeta_arr( $u->ID, 'cic_link_pw' ) : [];
+					if ( $u && cic_is_external( $u ) && ! ( $live && (int) ( $live['exp'] ?? 0 ) > time() ) && cic_send_cap( $u->user_email, 'forgot' ) ) {
 						$t = cic_link_make( $u->ID, 'pw', 30 * MINUTE_IN_SECONDS );
-						cic_email(
+						cic_email_queue(
 							'signin_password_reset',
 							$u->user_email,
 							[
