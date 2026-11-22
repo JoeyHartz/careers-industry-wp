@@ -336,6 +336,51 @@ test.describe('Addresses', () => {
     }
   });
 
+  test('an Event with a password shows only the password form, is out of the lists, sign-up and booking, and staff still see it on Sign-ups', async ({ browser, baseURL, page, request }) => {
+    const title = 'Locked ' + uniq();
+    const ev = await event(request, workshop(title, { password: 'e2e-door', content: '<!-- wp:paragraph --><p>Behind the door.</p><!-- /wp:paragraph -->' }));
+    expect(ev.error).toBe('');
+    const booked = await event(request, { title: 'Locked reviews ' + uniq(), date: day(14), from: '10:00', to: '14:00', type: 'reviews', loc: 'Art and Design 145', booking: '1', password: 'e2e-door' });
+    expect(booked.error).toBe('');
+    // its page: WordPress's password form, none of its facts or free area (theme event-page.php, cic_event_password_shown())
+    await page.goto(ev.url);
+    await expect(page.locator('#view form.post-password-form')).toHaveCount(1);
+    await expect(page.locator('.ev-facts')).toHaveCount(0);
+    await expect(page.locator('#view')).not.toContainText('Behind the door.');
+    await expect(page.locator('#view')).not.toContainText('Art & Design Building, Room 145');
+    // not in /ci/v1/events, nor in the page data of its type's list (CI.events)
+    expect((await listed(request)).map((e) => e.id)).not.toContain(ev.key);
+    await page.goto('/events/workshops/');
+    expect(await page.evaluate(() => JSON.stringify((window.CI && window.CI.events) || []))).not.toContain(title);
+    const u = await as(browser, baseURL, 'student');
+    try {
+      const h = { 'X-WP-Nonce': (await (await u.page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+      // sign-up gives the closed answer (cic_signup_open_copy(), accounts/signups.php), and writes nothing
+      const start = (await (await request.get('/wp-json/ci-e2e/v1/event-signups?id=' + ev.id)).json()).start;
+      const r = await u.page.request.post('/wp-json/ci/v1/signups', { headers: h, data: { key: ev.key, ts: start } });
+      expect([r.status(), (await r.json()).message]).toEqual([404, 'That event isn’t open for sign-up.']);
+      expect((await (await request.get('/wp-json/ci-e2e/v1/event-signups?id=' + ev.id)).json()).rows).toEqual([]);
+      // its Review Event takes no booking (cic_rev_rest_live(), reviews/rest.php)
+      const er = await (await request.get('/wp-json/ci-e2e/v1/event-rev?id=' + booked.id)).json();
+      expect(er.row, 'the Event has its Review Event').not.toBeNull();
+      expect(er.live).toBe(false); // cic_event_rev_live(): not with a password (events/booking.php)
+      const key = er.key;
+      const b = await u.page.request.post('/wp-json/ci/v1/reviews/' + key + '/book', { headers: h, data: { reviewer: 1, slot: 1 } });
+      expect([b.status(), (await b.json()).code]).toEqual([404, 'cic_rev_none']);
+    } finally {
+      await u.ctx.close();
+    }
+    // staff's Sign-ups screen still lists it, so its people can be checked in
+    const a = await as(browser, baseURL, 'admin');
+    try {
+      await a.page.goto('/wp-admin/admin.php?page=cic-events&tab=signups');
+      await expect(a.page.locator('table.widefat tbody tr', { hasText: title })).toHaveCount(1);
+    } finally {
+      await a.ctx.close();
+    }
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
   test('two Events with the same title on the same day', async ({ request }) => {
     const title = 'Twin session ' + uniq();
     const a = await event(request, workshop(title));

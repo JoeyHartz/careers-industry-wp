@@ -715,7 +715,7 @@ add_action(
 		);
 		// Make an Event, or with id change one (only the keys sent), through the Details box's own save (cic_event_apply).
 		// Body: title, date, from, to, end_date, allday, type, aud, status (publish), loc, desc, signup, cap, booking, content
-		// (and link, link_label; photo: true gives it an Event photo). Returns id, key, url, slug, thumb (its photo's
+		// (and link, link_label; password, the post password; photo: true gives it an Event photo). Returns id, key, url, slug, thumb (its photo's
 		// attachment, 0 for none), and error ('' or what the save refused).
 		register_rest_route(
 			'ci-e2e/v1',
@@ -734,6 +734,7 @@ add_action(
 						'content' => 'post_content',
 						'status'  => 'post_status',
 						'date_gmt' => 'post_date_gmt', // with status future: a scheduled Event
+						'password' => 'post_password', // a password-protected Event ('' takes it off)
 					] as $k => $col ) {
 						if ( array_key_exists( $k, $body ) ) {
 							$fields[ $col ] = (string) $body[ $k ];
