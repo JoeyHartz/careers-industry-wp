@@ -2444,5 +2444,9 @@ check( 'P17: the list reads every photo before its loop', ( $p1 = strpos( $fb17,
 // P5 (lifecycle.php): a save promotes the waitlist under the sign-up lock and emails whoever moved up after it
 check( 'P5: a save promotes through cic_signup_promote_now(), never mailing under the lock itself', false !== strpos( $as, "cic_signup_promote_now( \$key, \$new['start'] );" ) && false === strpos( $as, 'cic_signup_promote( ' ) && false === strpos( $as, 'cic_lock(' ) );
 
+// P10 (reviews): the keys the queries that run need, with the schema version raised so dbDelta adds them once
+$rsc10 = (string) file_get_contents( "$core/reviews/schema.php" );
+check( 'P10: Review Events have a uid key, Reviewers an email key, Review Sessions a status and Slot key; the schema version is 7', false !== strpos( $rsc10, "\t\tKEY uid (uid(191))\n" ) && false !== strpos( $rsc10, "\t\tKEY email (email)\n" ) && false !== strpos( $rsc10, "\t\tKEY status_slot (status,slot_ts)\n" ) && false !== strpos( $rsc10, 'const CIC_REV_DB = 7;' ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

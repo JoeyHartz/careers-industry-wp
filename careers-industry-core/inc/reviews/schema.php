@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const CIC_REV_DB = 6; // bump when a table changes
+const CIC_REV_DB = 7; // bump when a table changes
 
 function cic_rev_tables() {
 	global $wpdb;
@@ -46,7 +46,8 @@ function cic_rev_install_tables() {
 		updated datetime NOT NULL,
 		PRIMARY KEY  (id),
 		UNIQUE KEY slug (slug),
-		KEY start_ts (start_ts)
+		KEY start_ts (start_ts),
+		KEY uid (uid(191))
 	) $c;"
 	);
 	dbDelta(
@@ -73,7 +74,8 @@ function cic_rev_install_tables() {
 		updated datetime NOT NULL,
 		PRIMARY KEY  (id),
 		UNIQUE KEY event_email (event_id,email),
-		KEY user_id (user_id)
+		KEY user_id (user_id),
+		KEY email (email)
 	) $c;"
 	);
 	dbDelta(
@@ -98,7 +100,8 @@ function cic_rev_install_tables() {
 		PRIMARY KEY  (id),
 		KEY reviewer_slot (reviewer_id,slot_ts),
 		KEY student_id (student_id),
-		KEY event_id (event_id)
+		KEY event_id (event_id),
+		KEY status_slot (status,slot_ts)
 	) $c;"
 	);
 	dbDelta(
