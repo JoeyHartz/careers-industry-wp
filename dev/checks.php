@@ -40,6 +40,11 @@ function before( $src, $a, $b ) {
 	$i = strpos( (string) $src, $a ); $j = strpos( (string) $src, $b );
 	return false !== $i && false !== $j && $i < $j;
 }
+/** True when every position is found (none is false) and each comes after the one before: in_order( strrpos( $s, $close ), strpos( $s, $x ) ) is "the first $x after the last $close". */
+function in_order( ...$at ) {
+	foreach ( $at as $k => $p ) if ( false === $p || ( $k && $p <= $at[ $k - 1 ] ) ) return false;
+	return count( $at ) > 1;
+}
 /** From $head in $src through the bracket that closes the first $open at or after it ('' when $head isn't there): one block, call or array, however long. */
 function block( $src, $head, $open = '{' ) {
 	$src = (string) $src; $start = strpos( $src, $head ); $close = [ '{' => '}', '(' => ')', '[' => ']' ][ $open ];
@@ -53,6 +58,7 @@ function block( $src, $head, $open = '{' ) {
 $core = "$ROOT/careers-industry-core/inc";
 $theme = "$ROOT/careers-industry/inc";
 check( 'harness: before() needs both found, the first one first', before( 'a b', 'a', 'b' ) && ! before( 'b a', 'a', 'b' ) && ! before( 'b', 'a', 'b' ) && ! before( 'a', 'a', 'b' ) );
+check( 'harness: in_order() needs every position found and rising', in_order( 0, 3, 7 ) && ! in_order( 0, false, 7 ) && ! in_order( 3, 3 ) && ! in_order( 5, 2 ) && ! in_order( false, 2 ) && ! in_order( 4 ) );
 check( 'harness: block() is the whole block from its head, or nothing', "if ( x ) { a { b } }" === block( "z; if ( x ) { a { b } } c }", 'if ( x )' ) && '' === block( 'z', 'if ( x )' ) && "f( a, ( b ) )" === block( 'f( a, ( b ) ); g()', 'f(', '(' ) );
 
 /* CSV cells can't start a spreadsheet formula. */
@@ -1725,7 +1731,7 @@ check( 'e2e helper: the Event route passes booking through', strpos( (string) fi
 /* Task 1 fix round 1: nothing can be added to a Review Event between the B5 count and the delete. */
 preg_match( '/^function cic_rev_signup\(.*?^}/ms', (string) file_get_contents( "$core/reviews/reviewers.php" ), $rs );
 $rs = $rs[0] ?? '';
-check( 'reviewer sign-up: the event is read and the Reviewer written under the event\'s lock; the hook after it', strpos( $rs, 'cic_rev_with_event(' ) !== false && before( $rs, 'cic_rev_with_event(', 'cic_rev_event( $event_id )' ) && before( $rs, '$wpdb->insert(', "do_action( 'cic_rev_reviewer_added'" ) && false !== strrpos( $rs, '},' ) && false !== strpos( substr( $rs, strrpos( $rs, '},' ) ), "do_action( 'cic_rev_reviewer_added'" ) );
+check( 'reviewer sign-up: the event is read and the Reviewer written under the event\'s lock; the hook after it', strpos( $rs, 'cic_rev_with_event(' ) !== false && before( $rs, 'cic_rev_with_event(', 'cic_rev_event( $event_id )' ) && before( $rs, '$wpdb->insert(', "do_action( 'cic_rev_reviewer_added'" ) && in_order( strrpos( $rs, '},' ), strpos( $rs, "do_action( 'cic_rev_reviewer_added'" ) ) );
 preg_match( '/^function cic_rev_wait_join\(.*?^}/ms', (string) file_get_contents( "$core/reviews/sessions.php" ), $wj );
 $wj = substr( $wj[0] ?? '', (int) strpos( $wj[0] ?? '', 'cic_rev_with_event(' ) );
 check( 'waitlist join: the event is read again inside the lock, before the insert', strpos( $wj, 'cic_rev_event( $event_id )' ) !== false && before( $wj, 'cic_rev_event( $event_id )', 'INSERT IGNORE' ) );
@@ -2533,18 +2539,18 @@ check( 'Q6: the profile is written before the Session Change, so its invites car
 // Q16, P14: what is read again under the lock is checked before use; the waitlist is told after the lock
 $ss16 = fn_body( "$core/reviews/reviewers.php", 'cic_rev_set_slots' );
 check( 'Q16: saving times checks the Reviewer and the Review Event read again under the lock before using them', ( $q1 = strpos( $ss16, "if ( ! \$row || \$row['id'] !== \$event_id ) {" ) ) !== false && before( $ss16, "if ( ! \$row || \$row['id'] !== \$event_id ) {", 'cic_rev_event_slots( $row )' ) && before( $ss16, 'cic_rev_with_event(', "if ( ! \$row || \$row['id'] !== \$event_id ) {" ) );
-check( 'P14: new Availability is told after the lock is let go', false !== strrpos( $ss16, "\t\t}\n\t);" ) && false !== strpos( substr( $ss16, strrpos( $ss16, "\t\t}\n\t);" ) ), "do_action( 'cic_rev_slots_added'" ) );
+check( 'P14: new Availability is told after the lock is let go', in_order( strrpos( $ss16, "\t\t}\n\t);" ), strpos( $ss16, "do_action( 'cic_rev_slots_added'" ) ) );
 $ds16 = fn_body( "$core/reviews/admin.php", 'cic_rev_do_settings' );
 check( 'Q16: saving the settings checks the Review Event read again under the lock', ( $q3 = strpos( $ds16, "if ( ! \$row || \$row['id'] !== \$event_id || cic_rev_is_cancelled( \$row ) ) {" ) ) !== false && before( $ds16, "if ( ! \$row || \$row['id'] !== \$event_id || cic_rev_is_cancelled( \$row ) ) {", "\$row['settings']['len']" ) && before( $ds16, 'cic_rev_with_event(', "if ( ! \$row || \$row['id'] !== \$event_id || cic_rev_is_cancelled( \$row ) ) {" ) );
 
 // Q15: staff's decision on a Reviewer is read again and written under the Review Event's lock, the decline's check with it
 $st15 = fn_body( "$core/reviews/reviewers.php", 'cic_rev_set_status' );
 $st15e = strrpos( $st15, "\t\t}\n\t);" );
-check( 'Q15: the status is checked and written inside cic_rev_with_event(), and the email goes after it', ( $w1 = strpos( $st15, 'cic_rev_with_event(' ) ) !== false && before( $st15, 'cic_rev_with_event(', "if ( 'declined' === \$status && cic_rev_reviewer_upcoming( (int) \$r['id'] ) > 0 ) {" ) && false !== ( $w3 = strpos( $st15, '$wpdb->update(' ) ) && before( $st15, "if ( 'declined' === \$status && cic_rev_reviewer_upcoming( (int) \$r['id'] ) > 0 ) {", '$wpdb->update(' ) && false !== $st15e && $w3 < $st15e && false !== strpos( substr( $st15, $st15e ), 'cic_email_queue(' ) && false === strpos( fn_body( "$core/reviews/admin.php", 'cic_rev_do_status' ), 'cic_rev_reviewer_upcoming(' ) );
+check( 'Q15: the status is checked and written inside cic_rev_with_event(), and the email goes after it', ( $w1 = strpos( $st15, 'cic_rev_with_event(' ) ) !== false && before( $st15, 'cic_rev_with_event(', "if ( 'declined' === \$status && cic_rev_reviewer_upcoming( (int) \$r['id'] ) > 0 ) {" ) && false !== ( $w3 = strpos( $st15, '$wpdb->update(' ) ) && before( $st15, "if ( 'declined' === \$status && cic_rev_reviewer_upcoming( (int) \$r['id'] ) > 0 ) {", '$wpdb->update(' ) && in_order( $w3, $st15e, strpos( $st15, 'cic_email_queue(' ) ) && false === strpos( fn_body( "$core/reviews/admin.php", 'cic_rev_do_status' ), 'cic_rev_reviewer_upcoming(' ) );
 
 // Q14: a Session Change's writes are one transaction: every write is checked, and a failed one rolls them all back
 $cw14 = fn_body( "$core/reviews/change.php", 'cic_rev_change_write' );
-check( 'Q14: the writes are in one transaction, each checked, rolled back on a failure, committed at the end', ( $x1 = strpos( $cw14, "\$wpdb->query( 'START TRANSACTION' );" ) ) !== false && before( $cw14, "\$wpdb->query( 'START TRANSACTION' );", '$wpdb->insert(' ) && 4 === substr_count( $cw14, 'false === $wpdb->update(' ) && false !== strpos( substr( $cw14, (int) strrpos( $cw14, 'false === $wpdb->update(' ) ), "false === \$wpdb->query( 'COMMIT' )" ) && false !== strpos( $cw14, "\$wpdb->query( 'ROLLBACK' );" ) );
+check( 'Q14: the writes are in one transaction, each checked, rolled back on a failure, committed at the end', ( $x1 = strpos( $cw14, "\$wpdb->query( 'START TRANSACTION' );" ) ) !== false && before( $cw14, "\$wpdb->query( 'START TRANSACTION' );", '$wpdb->insert(' ) && 4 === substr_count( $cw14, 'false === $wpdb->update(' ) && in_order( strrpos( $cw14, 'false === $wpdb->update(' ), strrpos( $cw14, "false === \$wpdb->query( 'COMMIT' )" ) ) && false !== strpos( $cw14, "\$wpdb->query( 'ROLLBACK' );" ) );
 
 // Q17: the portfolio link issued from a Reviewer's private link works whether or not the visitor is signed in
 check( 'Q17: the file route asks cic_file_anon_ok for a vouched link, signed in or not', false !== strpos( (string) file_get_contents( "$core/accounts/files.php" ), "\$anon = isset( \$_GET['rs'] ) && apply_filters( 'cic_file_anon_ok'," ) );
@@ -2791,7 +2797,7 @@ check( 'P12: a Program Item\'s people and choosers are read and cached in one go
 lift( "$core/expo/pitches.php", 'cic_expo_pitch_room' );
 check( 'P12: a person may have at most 5 pitches undecided (submitted or changes asked for) per Expo', cic_expo_pitch_room( [] ) && cic_expo_pitch_room( [ 'submitted', 'changes', 'submitted', 'changes', 'approved', 'declined', 'declined' ] ) && ! cic_expo_pitch_room( [ 'submitted', 'changes', 'submitted', 'changes', 'submitted' ] ) && ! cic_expo_pitch_room( array_fill( 0, 6, 'submitted' ) ) );
 $pc12 = fn_body( "$core/expo/pitches.php", 'cic_expo_pitch_create' );
-check( 'P12: the cap is asked before an alum is signed up, and again under the lock before the pitch is written', ( $a12 = strpos( $pc12, 'cic_expo_pitch_full( $uid, (int) $expo[\'id\'] )' ) ) !== false && before( $pc12, 'cic_expo_pitch_full( $uid, (int) $expo[\'id\'] )', "cic_expo_attend( (int) \$expo['id'], \$uid, 'signup' )" ) && false !== ( $k12 = strpos( $pc12, 'cic_expo_locked(' ) ) && before( substr( $pc12, $k12 ), 'cic_expo_pitch_full( $uid, (int) $expo[\'id\'] )', '$wpdb->insert(' ) );
+check( 'P12: the cap is asked before an alum is signed up, and again under the lock before the pitch is written', ( $a12 = strpos( $pc12, 'cic_expo_pitch_full( $uid, (int) $expo[\'id\'] )' ) ) !== false && before( $pc12, 'cic_expo_pitch_full( $uid, (int) $expo[\'id\'] )', "cic_expo_attend( (int) \$expo['id'], \$uid, 'signup' )" ) && in_order( strpos( $pc12, 'cic_expo_locked(' ), strrpos( $pc12, 'cic_expo_pitch_full( $uid, (int) $expo[\'id\'] )' ), strpos( $pc12, '$wpdb->insert(' ) ) );
 check( 'P12: staff\'s pitch alert goes through the mail queue', false !== strpos( $pa12 = fn_body( "$core/expo/notify.php", 'cic_expo_pitch_alert' ), "cic_email_queue( 'expo_alert_pitch', cic_notify_to( 'expo' ), \$vars );" ) && false === strpos( $pa12, "cic_email( 'expo_alert_pitch'" ) );
 // Q24 (Program and Schedule): a failed write is an error, and nothing that follows it (a promotion, an email) runs
 $is24 = fn_body( "$core/expo/program.php", 'cic_expo_item_save' );
