@@ -12,7 +12,14 @@
   var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var ARR = '<span class="arr" aria-hidden="true">→</span>';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function safeUrl(u) { u = String(u == null ? '' : u).trim(); return /^(https?:\/\/|mailto:|tel:|#|\/(?!\/)|\?)/i.test(u) || (u && !/^[a-z][a-z0-9+.-]*:/i.test(u) && u.indexOf('//') !== 0) ? u : ''; }
+  // An address as a browser reads it: tab, newline and CR dropped anywhere, control characters and spaces at the ends, so
+  // 'java<tab>script:' is seen as the scheme it is; any other control character, or two slashes or backslashes in any mix
+  // at the start (another site), and it isn't used.
+  function safeUrl(u) {
+    u = String(u == null ? '' : u).replace(/[\t\n\r]/g, '').replace(/^[\u0000- ]+|[\u0000- ]+$/g, '');
+    if (/[\u0000-\u001f]/.test(u) || /^[\\/][\\/]/.test(u)) return '';
+    return /^(https?:\/\/|mailto:|tel:|#|\/|\?)/i.test(u) || (u && !/^[a-z][a-z0-9+.-]*:/i.test(u)) ? u : '';
+  }
   function api(path, opts) {
     opts = opts || {};
     var h = { 'Accept': 'application/json' }, body;

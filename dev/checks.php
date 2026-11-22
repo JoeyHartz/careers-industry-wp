@@ -3144,8 +3144,44 @@ check( 'Q31: the QR wrapper escapes its aria-label', false === strpos( (string) 
 
 // S22: plain wording put in an attribute is escaped at each sink, and the text section's button link must be a safe address
 $hj9 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/home.js" ) . file_get_contents( "$ROOT/careers-industry/assets/js/sections/jobs.js" ) . file_get_contents( "$ROOT/careers-industry/assets/js/sections/pathways.js" ) . file_get_contents( "$ROOT/careers-industry/assets/js/sections/partners.js" );
-check( 'S22: no wording goes straight into an attribute in the named sections', ! preg_match( "/(placeholder|aria-label|href|class)=\"' \+\s*(T|TR)\(/", $hj9 . $rj9 ) && false !== strpos( $hj9, "href=\"#' + esc(p[4]) + '\"" ) && false !== strpos( $hj9, "'<div class=\"tier ' + esc(t[4]) + '\">" ) );
-check( 'S22: site.js escapes the job filters\' label and the quick-find page, and the text section\'s link goes through safeUrl()', false !== strpos( $sj9, "aria-label=\"' + esc(label) + '\"" ) && false !== strpos( $sj9, "data-r=\"' + esc(it[1]) + '\"" ) && false !== strpos( $sj9, "esc(safeUrl(bh) || '#contact')" ) );
+// S22 fix round 1: safeUrl() sees the address the way a browser parses it (tab, newline and CR anywhere, control characters and
+// spaces at the ends), and a value starting with two slashes or backslashes in any mix falls back; site.js and account.js agree
+$su9_cases = [
+	"java\tscript:alert(1)"   => '',
+	"java\nscript:alert(1)"   => '',
+	"java\rscript:alert(1)"   => '',
+	' javascript:alert(1)'    => '',
+	"\x01javascript:alert(1)" => '',
+	'JaVaScRiPt:alert(1)'     => '',
+	'\\\\evil.test/x'        => '',
+	'/\\evil.test/x'         => '',
+	'\\/evil.test/x'         => '',
+	'//evil.test/x'           => '',
+	'#contact'                => '#contact',
+	'mailto:a@b.c'            => 'mailto:a@b.c',
+	'contact/'                => 'contact/',
+	'/x'                      => '/x',
+	'https://x.test/a?b=1'    => 'https://x.test/a?b=1',
+	' https://x.test/a '      => 'https://x.test/a',
+	''                        => '',
+];
+foreach ( [ 'site.js' => $sj9, 'account.js' => $aj9 ] as $f9 => $src9 ) {
+	$su9 = js_fn_src( $src9, 'safeUrl' );
+	$su9_out = '' === $su9 ? null : js_run( $su9 . "\nprocess.stdout.write(JSON.stringify(" . json_encode( array_map( 'strval', array_keys( $su9_cases ) ) ) . ".map(safeUrl)));\n" );
+	check( "S22: node ran $f9's safeUrl()", is_array( $su9_out ) && count( $su9_out ) === count( $su9_cases ) );
+	foreach ( array_values( $su9_cases ) as $k => $want ) {
+		check( "S22: $f9 safeUrl( " . json_encode( (string) array_keys( $su9_cases )[ $k ] ) . ' ) is ' . json_encode( $want ), is_array( $su9_out ) && ( $su9_out[ $k ] ?? null ) === $want );
+	}
+}
+// attr(): wording put in an attribute is escaped once, whether or not plain() has already turned < and > into entities
+$at9 = js_fn_src( $sj9, 'attr' );
+$es9 = js_fn_src( $sj9, 'esc' );
+$at9_out = '' === $at9 ? null : js_run( $es9 . "\n" . $at9 . "\nconst plain = (v) => v.replace(/</g, '&lt;').replace(/>/g, '&gt;');\nprocess.stdout.write(JSON.stringify([attr('a < b & \"c\"'), attr(plain('a < b & \"c\"')), attr(plain('x > y')), attr(null)]));\n" );
+check( 'S22: attr() escapes a value once, plain() or not', $at9_out === [ 'a &lt; b &amp; &quot;c&quot;', 'a &lt; b &amp; &quot;c&quot;', 'x &gt; y', '' ] );
+$cj9 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/credit.js" );
+check( "S22: credit.js's form links go through attr(safeUrl())", 2 === substr_count( $cj9, "href=\"' + A.attr(A.safeUrl(T('Internship credit|How to apply › " ) && ! preg_match( "/href=\"' \+\s*T\(/", $cj9 ) );
+check( 'S22: no wording goes straight into an attribute in the named sections', ! preg_match( "/(placeholder|aria-label|href|class)=\"' \+\s*(T|TR)\(/", $hj9 . $rj9 ) && ! preg_match( "/(placeholder|aria-label|href|class)=\"' \+\s*(T|TR)\(/", $cj9 ) );
+check( 'S22: the named sinks escape through attr(), not esc() on wording plain() has already escaped', ! preg_match( "/esc\((T|TR)\(/", $hj9 . $rj9 . $cj9 ) && false !== strpos( $hj9, "href=\"#' + attr(p[4]) + '\"" ) && false !== strpos( $hj9, "'<div class=\"tier ' + attr(t[4]) + '\">" ) && false !== strpos( $sj9, "aria-label=\"' + attr(label) + '\"" ) && false !== strpos( $sj9, "data-r=\"' + attr(it[1]) + '\"" ) && false !== strpos( $sj9, "attr(safeUrl(bh) || '#contact')" ) );
 // Q27, Q30, Q8, Q28: the section scripts get initials(); Tab stays in an account dialog; the Session Survey keeps its answers; an unchanged Expo box isn't written
 check( 'Q27: initials() is passed to the section scripts', (bool) preg_match( '/\n\s+initials: initials,/', $sj9 ) );
 check( 'Q30: trapTab() covers the account pages\' dialog', false !== strpos( js_fn_src( $sj9, 'trapTab' ), "\$('#ac-modal [role=dialog]')" ) );

@@ -22,7 +22,16 @@ window.CI_SITE = function (CI_IN) {
   };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   /* Links from feeds and saved content: only web, mail, phone, in-page and same-site addresses (never javascript: or data:). */
-  function safeUrl(u) { u = String(u == null ? '' : u).trim(); return /^(https?:\/\/|mailto:|tel:|#|\/(?!\/)|\?)/i.test(u) || (u && !/^[a-z][a-z0-9+.-]*:/i.test(u) && u.indexOf('//') !== 0) ? u : ''; }
+  // An address as a browser reads it: tab, newline and CR dropped anywhere, control characters and spaces at the ends, so
+  // 'java<tab>script:' is seen as the scheme it is; any other control character, or two slashes or backslashes in any mix
+  // at the start (another site), and it isn't used.
+  function safeUrl(u) {
+    u = String(u == null ? '' : u).replace(/[\t\n\r]/g, '').replace(/^[\u0000- ]+|[\u0000- ]+$/g, '');
+    if (/[\u0000-\u001f]/.test(u) || /^[\\/][\\/]/.test(u)) return '';
+    return /^(https?:\/\/|mailto:|tel:|#|\/|\?)/i.test(u) || (u && !/^[a-z][a-z0-9+.-]*:/i.test(u)) ? u : '';
+  }
+  // Wording put in an attribute, escaped once: plain() (T, TR, TD) has already turned < and > into entities (audit S22).
+  function attr(v) { return esc(String(v == null ? '' : v).replace(/&lt;/g, '<').replace(/&gt;/g, '>')); }
   var ARR = '<span class="arr" aria-hidden="true">→</span>';
   /* WordPress bridge: page URLs, REST endpoints and live data, printed by the theme (ci_front_data() in inc/setup.php). */
   var CI = CI_IN || window.CI || {}, ROUTES = CI.routes || {}, SITE = CI.site || null, REST = CI.rest || '';
@@ -392,7 +401,7 @@ window.CI_SITE = function (CI_IN) {
     var bl = T('Text section|Button label', ''), bh = TR('Text section|Button link', '');
     return split(T('Text section|Eyebrow', 'Section'), T('Text section|Heading', 'A new <i>section</i>'),
       '<div class="lead-p">' + T('Text section|Text', '<p>Write the section’s text here.</p>') + '</div>' +
-      (bl ? '<a class="btn solid magnetic" href="' + esc(safeUrl(bh) || '#contact') + '">' + bl + ' ' + ARR + '</a>' : ''));
+      (bl ? '<a class="btn solid magnetic" href="' + attr(safeUrl(bh) || '#contact') + '">' + bl + ' ' + ARR + '</a>' : ''));
   }, { multiple: true, extra: true });
   /* The pages' sections live in assets/js/sections/<page>.js and load only on pages that show them
      (inc/setup.php, ci_section_files()). Each registers itself (window.CI_SECS) with what it needs from here:
@@ -434,6 +443,7 @@ window.CI_SITE = function (CI_IN) {
     art: art,
     chipRow: chipRow,
     countdownDays: countdownDays,
+    attr: attr,
     esc: esc,
     evRows: evRows,
     hostBlock: hostBlock,
@@ -445,6 +455,7 @@ window.CI_SITE = function (CI_IN) {
     partnerCards: partnerCards,
     restUrl: function (path) { return ciRestUrl(CI.rest, path); },
     rows: rows,
+    safeUrl: safeUrl,
     split: split,
     tsBox: tsBox,
     tsMount: tsMount,
@@ -466,7 +477,7 @@ window.CI_SITE = function (CI_IN) {
   (function () { var sv = store.get('ijb-filters', {}); ['prog', 'level', 'region'].forEach(function (k) { var v = k === 'prog' ? sv.disc : sv[k]; if (v && JF[k].some(function (o) { return o[0] === v; })) S[k] = v; }); if (sv.per != null && PERS.indexOf(+sv.per) > -1) S.per = +sv.per; })();
   function saveFilters() { store.set('ijb-filters', { disc: S.prog, level: S.level, region: S.region, per: S.per }); }
   function chipRow(k, label) {
-    return '<div class="fgroup"><span>' + label + '</span><div class="row" role="group" aria-label="' + esc(label) + '">' + JF[k].map(function (o) { return '<button class="chip" type="button" data-action="jf" data-k="' + k + '" data-v="' + esc(o[0]) + '" aria-pressed="' + (S[k] === o[0]) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div></div>';
+    return '<div class="fgroup"><span>' + label + '</span><div class="row" role="group" aria-label="' + attr(label) + '">' + JF[k].map(function (o) { return '<button class="chip" type="button" data-action="jf" data-k="' + k + '" data-v="' + esc(o[0]) + '" aria-pressed="' + (S[k] === o[0]) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div></div>';
   }
   function matchJob(j, q) {
     if (S.prog !== 'all' && !(j.program === S.prog || (j.program === 'ID + GD' && S.prog !== 'UI/UX & Digital Product'))) return false;
@@ -962,7 +973,7 @@ window.CI_SITE = function (CI_IN) {
     var box = $('#home-chips'); if (!box) return;
     var q = ($('#home-find') || {}).value || '';
     var m = matchIntents(q).slice(0, 6);
-    box.innerHTML = m.length ? m.map(function (it, i) { return '<button class="chip" type="button" style="--i:' + i + '" data-action="intent" data-r="' + esc(it[1]) + '"' + (it[3] ? ' data-interest="' + esc(it[3]) + '"' : '') + '>' + esc(it[0]) + ' →</button>'; }).join('') : '<span class="muted" style="align-self:center">No match. <button class="link" type="button" data-action="intent" data-r="contact">Ask Industry Relations</button></span>';
+    box.innerHTML = m.length ? m.map(function (it, i) { return '<button class="chip" type="button" style="--i:' + i + '" data-action="intent" data-r="' + attr(it[1]) + '"' + (it[3] ? ' data-interest="' + esc(it[3]) + '"' : '') + '>' + esc(it[0]) + ' →</button>'; }).join('') : '<span class="muted" style="align-self:center">No match. <button class="link" type="button" data-action="intent" data-r="contact">Ask Industry Relations</button></span>';
   }
   var pathIO = null, activeCh = -1;
   function setupPath() {

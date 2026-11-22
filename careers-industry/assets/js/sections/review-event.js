@@ -102,13 +102,13 @@
         : '<div class="rev-full"><p>' + (b.none ? T('Review event|None offered', 'Reviewers haven’t offered times yet. Join the list and we’ll email you when times open.') : T('Review event|All taken', 'Every time is taken right now.')) + '</p><button class="btn rev-wait" type="button" data-action="rev-wait">' + T('Review event|Join waitlist', 'Join the waitlist') + '</button><p class="err rev-werr" aria-live="polite"></p></div>';
     }
     var areas = r.areas || [];
-    if (areas.length) h += '<div class="rev-filter" role="group" aria-label="' + esc(T('Review event|Filter label', 'Filter by area')) + '"><p class="small"><b>' + T('Review event|Filter heading', 'What do you want feedback on?') + '</b></p>' +
+    if (areas.length) h += '<div class="rev-filter" role="group" aria-label="' + A.attr(T('Review event|Filter label', 'Filter by area')) + '"><p class="small"><b>' + T('Review event|Filter heading', 'What do you want feedback on?') + '</b></p>' +
       areas.map(function (a) { return '<button class="chip" type="button" data-action="rev-filter" data-v="' + esc(a) + '" aria-pressed="' + (RS.areas.indexOf(a) > -1) + '">' + esc(a) + '</button>'; }).join('') + '</div>';
     return h;
   }
   function timesHtml(p) {
     if (!p.times || !p.times.length) return '';
-    return '<ul class="rev-times" aria-label="' + esc(T('Review event|Times label', 'Open times')) + '">' + p.times.map(function (t) {
+    return '<ul class="rev-times" aria-label="' + A.attr(T('Review event|Times label', 'Open times')) + '">' + p.times.map(function (t) {
       var on = RS.pick && RS.pick.r === p.id && RS.pick.ts === t.ts;
       return '<li><button class="chip rev-time" type="button" data-action="rev-pick" data-r="' + p.id + '" data-ts="' + t.ts + '" aria-pressed="' + !!on + '">' + esc(t.label) + '</button></li>';
     }).join('') + '</ul>';
