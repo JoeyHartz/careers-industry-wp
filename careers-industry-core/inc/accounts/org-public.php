@@ -20,8 +20,9 @@ const CIC_ORG_TICKS = [
 /**
  * Check the details a Member may edit. Only site, loc, summary, focus, industries and majors are read; any other
  * key (level, Listed, ticks, type, domains) is ignored. Focus is kept for community organizations, industries and
- * majors for employers. A website without a scheme gets https://; a website that still isn't one (javascript:, junk,
- * over 200 characters) is an error and is left out of the clean values, so saving them keeps the stored website.
+ * majors for employers. A website without a scheme gets https://; a website that still isn't one (javascript:, junk, a
+ * host with no dot, over 200 characters) is an error and is left out of the clean values, so saving them keeps the
+ * stored website.
  *
  * @param array  $in           Submitted values.
  * @param string $type         'employer' or 'community'.
@@ -39,7 +40,7 @@ function cic_org_clean_details( array $in, string $type, array $industry_ids, ar
 			$site = 'https://' . $site;
 		}
 		$url = '' === $site ? '' : esc_url_raw( $site );
-		if ( '' !== $site && ( ! preg_match( '#^https?://[^\s/]+#i', $url ) || strlen( $url ) > 200 ) ) {
+		if ( '' !== $site && ( ! preg_match( '#^https?://[^\s/]+#i', $url ) || ! preg_match( '/^[a-z0-9\x80-\xff-]+(?:\.[a-z0-9\x80-\xff-]+)+$/i', (string) wp_parse_url( $url, PHP_URL_HOST ) ) || strlen( $url ) > 200 ) ) { // a host with a dot: WordPress makes "not a site" http://not%20a%20site
 			$errors['site'] = 'Enter a web address such as https://example.com';
 		} else {
 			$clean['site'] = $url; // left out on an error, so a saved website is kept

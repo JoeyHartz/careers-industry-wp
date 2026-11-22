@@ -2523,5 +2523,20 @@ check( 'P4: the open count (signed out too) is two queries', false !== strpos( f
 $as15 = fn_body( "$core/reviews/admin.php", 'cic_rev_admin_survey' );
 check( 'P15: the survey answers use the Review Event\'s Reviewers read once and the students cached before the loop', ( $s1 = strpos( $as15, "\$rvs = array_column( cic_rev_reviewers_of( \$row['id'] ), null, 'id' );" ) ) !== false && ( $s2 = strpos( $as15, 'cache_users(' ) ) > $s1 && strpos( $as15, 'foreach ( $rows as $a ) {' ) > $s2 && false === strpos( $as15, 'cic_rev_reviewer(' ) );
 
+/* Audit 2026-11-22, Expo registrations, public data and staff screens (task 5). */
+// T6: a website must have a host with a dot once esc_url_raw() has had it (WordPress gives "not a site" a scheme)
+foreach ( [ 'http://not a site', 'http://not%20a%20site', 'https://intranet', 'https://localhost:8080/x', 'http://.', 'http://acme.', 'https://' ] as $in ) {
+	[ $c, ] = cic_expo_reg_clean( [ 'website' => $in ] + $ok, $pk, [], null );
+	check( "T6: clean website refuses a host with no dot: $in", '' === $c['website'] );
+	[ $c, $e ] = cic_org_clean_details( [ 'site' => $in ], 'employer', [], [] );
+	check( "T6: org details refuse a host with no dot: $in", isset( $e['site'] ) && ! array_key_exists( 'site', $c ) );
+}
+foreach ( [ 'https://acme.com', 'http://www.acme.co.uk/jobs?x=1', 'https://acme.com:8080/', 'https://xn--bcher-kva.de' ] as $in ) {
+	[ $c, ] = cic_expo_reg_clean( [ 'website' => $in ] + $ok, $pk, [], null );
+	check( "T6: clean website keeps $in", $in === $c['website'] );
+	[ $c, $e ] = cic_org_clean_details( [ 'site' => $in ], 'employer', [], [] );
+	check( "T6: org details keep $in", ! $e && $in === $c['site'] );
+}
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

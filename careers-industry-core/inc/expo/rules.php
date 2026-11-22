@@ -157,7 +157,7 @@ function cic_expo_reg_clean( array $in, array $pkgs, array $taken, ?array $was )
 		$site = 'https://' . $site;
 	}
 	$site = esc_url_raw( $site );
-	if ( ! preg_match( '#^https?://#i', $site ) ) {
+	if ( ! preg_match( '#^https?://#i', $site ) || ! preg_match( '/^[a-z0-9\x80-\xff-]+(?:\.[a-z0-9\x80-\xff-]+)+$/i', (string) wp_parse_url( $site, PHP_URL_HOST ) ) ) { // a host with a dot: WordPress makes "not a site" http://not%20a%20site
 		$site = '';
 	}
 	$clean['website'] = $site;
