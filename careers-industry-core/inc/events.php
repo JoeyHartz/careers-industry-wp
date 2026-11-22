@@ -138,7 +138,7 @@ add_action(
 				'permission_callback' => '__return_true',
 				'callback'            => function () {
 					$res = new WP_REST_Response( cic_events_for_lists() );
-					$res->header( 'Cache-Control', 'public, max-age=300' );
+					$res->header( 'Cache-Control', is_user_logged_in() ? 'private, no-store' : 'public, max-age=300' ); // S20: signed in, the list may hold the test event for this person only
 					return $res;
 				},
 			]

@@ -2424,5 +2424,8 @@ $re2 = fn_body( "$ROOT/careers-industry/inc/event-page.php", 'ci_render_event' )
 check( 'S2: the Event\'s page draws the password form before it reads the facts or the free area', ( $r1 = strpos( $re2, 'cic_event_password_shown( $post )' ) ) !== false && ( $r2 = strpos( $re2, 'get_the_password_form( $post )' ) ) > $r1 && ( $r3 = strpos( $re2, 'cic_event_view(' ) ) > $r2 && strpos( $re2, "apply_filters( 'the_content'" ) > $r2 );
 check( 'S2: no description or Review Event details behind the password form', false !== strpos( fn_body( "$ROOT/careers-industry/inc/setup.php", 'ci_meta_description' ), "! ( function_exists( 'cic_event_password_shown' ) && cic_event_password_shown( get_queried_object() ) )" ) && false !== strpos( fn_body( "$core/reviews/events.php", 'cic_rev_front' ), "\$ev && cic_event_password_shown( \$ev ) ? '' : cic_event_view( \$post )['rev']" ) );
 
+// S20: /ci/v1/events is cached in shared caches only when it is the same for everyone (signed out)
+check( 'S20: the Events route is private and not stored for a signed-in person', false !== strpos( (string) file_get_contents( "$core/events.php" ), "\$res->header( 'Cache-Control', is_user_logged_in() ? 'private, no-store' : 'public, max-age=300' );" ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
