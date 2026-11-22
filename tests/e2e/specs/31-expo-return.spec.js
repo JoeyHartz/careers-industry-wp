@@ -5,7 +5,7 @@
 // emailed. Then the early window: while it's on, only invited organizations can register.
 // Serial: later tests rely on what earlier ones make. afterAll puts the accounts back and reseeds the Expo.
 const { test, expect } = require('@playwright/test');
-const { login, clearMail, mail, runCron, watchErrors } = require('../helpers');
+const { login, clearMail, mail, runCron, watchErrors, restNonce } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -32,7 +32,7 @@ async function as(browser, who) {
 
 /** Call a ci/v1 route as the page's signed-in person, with the REST nonce. Returns { status, body }. */
 async function api(page, method, path, body) {
-  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(page);
   const r = await page.request.fetch(REST + path, { method, headers: { 'X-WP-Nonce': nonce }, data: body });
   return { status: r.status(), body: await r.json().catch(() => null) };
 }

@@ -8,7 +8,7 @@
 // invite from the Panel pool; invitees answer by signed link or from their account; only accepted Panelists are shown;
 // one reminder after 5 days. Serial: later tests rely on what earlier ones make.
 const { test, expect } = require('@playwright/test');
-const { login, mail, waitForMail, clearMail, linkIn, runCron } = require('../helpers');
+const { login, mail, waitForMail, clearMail, linkIn, runCron, restNonce } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -36,7 +36,7 @@ async function signedIn(browser, who) {
 
 /** Call a ci/v1 route as the page's signed-in person, with the REST nonce. Returns { status, body }. */
 async function api(page, method, path, body) {
-  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(page);
   const r = await page.request.fetch(REST + path, { method, headers: { 'X-WP-Nonce': nonce }, data: body });
   return { status: r.status(), body: await r.json().catch(() => null) };
 }

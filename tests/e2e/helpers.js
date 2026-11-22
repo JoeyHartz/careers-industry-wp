@@ -138,6 +138,23 @@ async function ourPhpErrors(request) {
   return log.split('\n').filter((l) => /careers-industry|ci-e2e|PHP (Fatal|Parse)/.test(l));
 }
 
+/**
+ * The REST nonce for whoever is signed in where the request goes (a page, a browser context, or a request context):
+ * what the site's own scripts send as X-WP-Nonce. Signed out, it is "0".
+ */
+async function restNonce(on) {
+  const req = on.request || on;
+  return (await (await req.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+}
+
+/** A date n days from today, in Chicago, as YYYY-MM-DD (by calendar day, so a clock change can't skip or repeat one). */
+function day(n) {
+  const [y, m, d] = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }).split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+/** A word no other run has used, so titles and addresses are new each time. */
+const uniq = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
 /** Fail a test on any JavaScript error on the page. */
 function watchErrors(page) {
   const errs = [];
@@ -157,4 +174,4 @@ async function leaveDashboard(browser) {
   }
 }
 
-module.exports = { USERS, login, formLogin, saveLogins, mail, clearMail, waitForMail, linkIn, runCron, ourPhpErrors, watchErrors, leaveDashboard };
+module.exports = { USERS, login, formLogin, saveLogins, mail, clearMail, waitForMail, linkIn, runCron, ourPhpErrors, watchErrors, leaveDashboard, restNonce, day, uniq };

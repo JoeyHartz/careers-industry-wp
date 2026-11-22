@@ -3,7 +3,7 @@
 const { test, expect } = require('@playwright/test');
 const path = require('path');
 const fs = require('fs');
-const { login, clearMail, waitForMail, watchErrors } = require('../helpers');
+const { login, clearMail, waitForMail, watchErrors, restNonce } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -29,12 +29,12 @@ async function signedIn(browser, who) {
 }
 /** Call a ci/v1 route as the page's signed-in person, with the REST nonce. Returns { status, body }. */
 async function api(page, method, p, body) {
-  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(page);
   const r = await page.request.fetch(REST + p, { method, headers: { 'X-WP-Nonce': nonce }, data: body });
   return { status: r.status(), body: await r.json().catch(() => null) };
 }
 async function postLogo(page, name, type, buffer) {
-  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(page);
   const r = await page.request.post(REST + 'me/org/logo', { headers: { 'X-WP-Nonce': nonce }, multipart: { logo: { name, mimeType: type, buffer } } });
   return { status: r.status(), body: await r.json().catch(() => null) };
 }
@@ -364,7 +364,7 @@ test('an alum who is a Member shows the organization’s name, and can’t chang
   const alum = await signedIn(browser, 'alum2');
   const pr = await api(alum, 'POST', 'me/profile', { program: 'id', year: '2020', title: 'Designer', company: 'Own Co' });
   expect(pr.status, JSON.stringify(pr.body)).toBe(200);
-  const nonce = (await (await alum.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(alum);
   const ph = await alum.request.post(REST + 'me/photo', { headers: { 'X-WP-Nonce': nonce }, multipart: { file: { name: 'a.png', mimeType: 'image/png', buffer: LOGO } } });
   expect(ph.ok(), await ph.text()).toBeTruthy();
   const pub = await api(alum, 'POST', 'me/public', { on: true, title: true });
@@ -454,7 +454,7 @@ test('an Exhibitor’s Expo logo shows on the Employers page at once', async ({ 
     const card = page.locator('.pt-card', { hasText: 'Beta Co' });
     await expect(card.locator('.pt-mono')).toBeVisible(); // initials, no logo yet; the site data is cached now
     const emp = await signedIn(browser, 'employer4');
-    const nonce = (await (await emp.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+    const nonce = await restNonce(emp);
     const up = await emp.request.post(REST + 'expo/registration/logo', { headers: { 'X-WP-Nonce': nonce }, multipart: { logo: { name: 'logo.png', mimeType: 'image/png', buffer: LOGO } } });
     expect(up.status(), await up.text()).toBe(200);
     await emp.context().close();

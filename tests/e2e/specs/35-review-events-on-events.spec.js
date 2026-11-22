@@ -1,14 +1,8 @@
 // Portfolio Reviews Events with booking own their Review Event (phase 3). Each test makes its own Events through the test
 // helper (the Details box's own save, cic_event_apply) and reads the Event's Review Event with /event-rev.
 const { test, expect } = require('@playwright/test');
-const { login, mail, clearMail, waitForMail, linkIn, runCron, ourPhpErrors } = require('../helpers');
+const { login, mail, clearMail, waitForMail, linkIn, runCron, ourPhpErrors, restNonce, day, uniq } = require('../helpers');
 
-/** A date n days from today, in Chicago, as YYYY-MM-DD. */
-const day = (n) => {
-  const [y, m, d] = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }).split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
-};
-const uniq = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const E2E = '/wp-json/ci-e2e/v1/';
 
 /** Save an Event (make one, or with id change one); returns the helper's answer, error included. */
@@ -321,7 +315,7 @@ const cancelEvent = async (request, id) => (await request.post(E2E + 'event-canc
 const restoreEvent = async (request, id) => (await request.post(E2E + 'event-restore', { data: { id } })).json();
 /** A REST request as the signed-in browser (with its nonce): { status, body }. */
 async function rest(page, method, path, data) {
-  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(page);
   const r = await page.request.fetch('/wp-json' + path, { method, data, headers: { 'X-WP-Nonce': nonce } });
   return { status: r.status(), body: await r.json() };
 }
@@ -849,7 +843,7 @@ test.describe('Staff screens', () => {
     await clearMail(request);
 
     // a request the screen does not offer, with a valid nonce, is refused: cancel, and Shift of a row marked moved
-    const h = { 'X-WP-Nonce': (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+    const h = { 'X-WP-Nonce': await restNonce(page) };
     const forge = async (what) => {
       const nonce = (await (await page.request.get(E2E + 'nonce?action=cic_rev_' + what, { headers: h })).json()).nonce;
       const res = await page.request.post(screen, { form: { _wpnonce: nonce, cic_rev_do: what, ev: row.id } });

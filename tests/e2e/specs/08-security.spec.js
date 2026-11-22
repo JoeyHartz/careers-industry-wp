@@ -1,7 +1,7 @@
 // Security: who can reach which route, cross-site requests, private files, sign-in and two-step verification,
 // lockouts, acting on someone's behalf, and hostile text in an Event and the contact form.
 const { test, expect, request: pwRequest } = require('@playwright/test');
-const { USERS, login, formLogin, clearMail, waitForMail, linkIn } = require('../helpers');
+const { USERS, login, formLogin, clearMail, waitForMail, linkIn, restNonce } = require('../helpers');
 
 const BASE = process.env.E2E_URL || 'http://localhost:8888';
 const json = async (r) => { try { return await r.json(); } catch (e) { return {}; } };
@@ -9,7 +9,7 @@ const json = async (r) => { try { return await r.json(); } catch (e) { return {}
 /** A signed-in browser's REST nonce (what the site's own scripts send). */
 async function nonceFor(page) {
   await page.goto('/wp-admin/');
-  return (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  return await restNonce(page);
 }
 
 test.describe('who can reach which route', () => {
@@ -66,7 +66,7 @@ test.describe('who can reach which route', () => {
     // and the password is the one it was: it still signs in
     const fresh = await pwRequest.newContext({ baseURL: BASE });
     await fresh.post('/wp-login.php', { form: { log: 'student', pwd: USERS.student[1], testcookie: '1' }, headers: { Cookie: 'wordpress_test_cookie=WP+Cookie+check' } });
-    expect((await (await fresh.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim(), 'the old password signs in').toMatch(/^[0-9a-f]{10}$/);
+    expect(await restNonce(fresh), 'the old password signs in').toMatch(/^[0-9a-f]{10}$/);
     await fresh.dispose();
     // but their own account's meta alone (how the block editor saves its preferences) still saves
     const prefs = await page.request.post('/wp-json/wp/v2/users/me', { headers: h, data: { meta: { persisted_preferences: {} } } });
@@ -193,7 +193,7 @@ test.describe('sign-in', () => {
 
     // signed in, but waiting for review: none of a partner's tools yet
     // (with the REST nonce: without it a signed-in request counts as signed out, and the answer would be a 401)
-    const nonce = (await (await request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+    const nonce = await restNonce(request);
     const meR = await request.get('/wp-json/ci/v1/me', { headers: { 'X-WP-Nonce': nonce } });
     expect(meR.status(), await meR.text()).toBe(200);
     const me = await meR.json();
@@ -226,7 +226,7 @@ test.describe('acting on someone’s behalf', () => {
     await page.locator('button[name=cic_actas_start]').click();
     await page.waitForURL(/account/);
     await expect(page.locator('.cic-actas')).toBeVisible();
-    const h = { 'X-WP-Nonce': (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+    const h = { 'X-WP-Nonce': await restNonce(page) };
     for (const path of ['/ci/v1/me/password', '/ci/v1/ME/Password', '/ci/v1/me/2fa', '/ci/v1/me/delete', '/ci/v1/me/share']) {
       const r = await page.request.post('/wp-json' + path, { headers: h, data: { current: 'x', password: 'New-pass-123!!', confirm: true } });
       expect(r.status(), path).toBe(403);
@@ -265,7 +265,7 @@ test.describe('acting on someone’s behalf', () => {
     await page.goto('/account/');
     await expect(page.locator('.cic-actas')).toContainText('Everything you do is recorded under both your names');
     // and what nobody may do on someone's behalf is still refused
-    const h = { 'X-WP-Nonce': (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+    const h = { 'X-WP-Nonce': await restNonce(page) };
     for (const path of ['/ci/v1/me/password', '/ci/v1/me/2fa', '/ci/v1/me/delete', '/ci/v1/me/share']) {
       const r = await page.request.post('/wp-json' + path, { headers: h, data: { current: 'x', password: 'New-pass-123!!', confirm: true } });
       expect(r.status(), path).toBe(403);

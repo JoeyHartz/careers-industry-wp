@@ -3,7 +3,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
-const { login } = require('../helpers');
+const { login, restNonce } = require('../helpers');
 
 const FIELDS = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../careers-industry/inc/site-text.json'), 'utf8')).fields;
 const def = (k) => FIELDS.find((f) => f.k === k).d;
@@ -11,7 +11,7 @@ const def = (k) => FIELDS.find((f) => f.k === k).d;
 async function admin(page) {
   await login(page, 'admin');
   await page.goto('/wp-admin/');
-  return { 'X-WP-Nonce': (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+  return { 'X-WP-Nonce': await restNonce(page) };
 }
 const pageId = async (request, view) => (await (await request.get('/wp-json/ci-e2e/v1/page/' + view)).json()).id;
 // a block comment's attributes, escaped the way WordPress writes them

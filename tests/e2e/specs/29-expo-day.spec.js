@@ -11,7 +11,7 @@
 // Serial: later tests rely on what earlier ones make.
 const fs = require('fs');
 const { test, expect } = require('@playwright/test');
-const { login, waitForMail, clearMail, mail, runCron, watchErrors, leaveDashboard } = require('../helpers');
+const { login, waitForMail, clearMail, mail, runCron, watchErrors, leaveDashboard, restNonce } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -36,7 +36,7 @@ async function as(browser, who) {
 
 /** Call a ci/v1 route as the page's signed-in person, with the REST nonce. Returns { status, body, headers, text }. */
 async function api(page, method, path, body) {
-  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(page);
   const r = await page.request.fetch(REST + path, { method, headers: { 'X-WP-Nonce': nonce }, data: body });
   const text = await r.text();
   let json = null;
@@ -684,7 +684,7 @@ const MENU_ALL = ['Overview', 'Exhibitors', 'Program', 'For partners', 'For stud
 
 test('the Program and My Expo pages: under the Expo, published, with their heading and features; not on Convert pages', async ({ browser, request }) => {
   const a = await as(browser, 'admin');
-  const hdr = { 'X-WP-Nonce': (await (await a.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+  const hdr = { 'X-WP-Nonce': await restNonce(a) };
   const page = await (await browser.newContext()).newPage();
   for (const [view, path, title, feats, show] of EXPO_PAGES) {
     const id = (await (await request.get(E2E + 'page/' + view)).json()).id;

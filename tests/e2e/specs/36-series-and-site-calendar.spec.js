@@ -3,14 +3,8 @@
 // calendar and Subscribe (S6–S10, S12). Each test makes its own Events through the test helper (the Details box's own
 // save) unless it says otherwise, and duplicates through the real buttons or /event-duplicate (cic_event_duplicate).
 const { test, expect } = require('@playwright/test');
-const { login, ourPhpErrors, watchErrors } = require('../helpers');
+const { login, ourPhpErrors, watchErrors, restNonce, day, uniq } = require('../helpers');
 
-/** A date n days from today, in Chicago, as YYYY-MM-DD (by calendar day, so a clock change can't skip or repeat one). */
-const day = (n) => {
-  const [y, m, d] = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }).split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
-};
-const uniq = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const E2E = '/wp-json/ci-e2e/v1/';
 const ALL = '/wp-admin/admin.php?page=cic-events&tab=events';
 const REVIEWS = '/wp-admin/admin.php?page=cic-events&tab=reviews';
@@ -40,7 +34,7 @@ const rev = async (request, id) => (await request.get(E2E + 'event-rev?id=' + id
 const exists = async (request, id) => (await (await request.get(E2E + 'post-exists?id=' + id)).json()).exists;
 /** A REST request as the signed-in browser (with its nonce): { status, body }. */
 async function rest(page, method, path, data) {
-  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(page);
   const r = await page.request.fetch('/wp-json' + path, { method, data, headers: { 'X-WP-Nonce': nonce } });
   return { status: r.status(), body: await r.json() };
 }
@@ -231,7 +225,7 @@ test.describe('Duplicate and Series', () => {
       // never from a link
       expect((await page.request.get('/wp-admin/admin-post.php?action=cic_event_' + act + '&id=' + a.id)).status()).toBe(405);
       // another Event's nonce does not do
-      const rn = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+      const rn = await restNonce(page);
       const other = (await (await page.request.get(E2E + 'nonce?action=cic_event_' + act + '_' + b.id, { headers: { 'X-WP-Nonce': rn } })).json()).nonce;
       const forged = await page.request.post('/wp-admin/admin-post.php', { form: { action: 'cic_event_' + act, id: String(a.id), _wpnonce: other }, maxRedirects: 0 });
       expect(forged.status()).toBe(403);
@@ -241,7 +235,7 @@ test.describe('Duplicate and Series', () => {
     const ctx = await browser.newContext({ baseURL });
     const student = await ctx.newPage();
     await login(student, 'student');
-    const rn = (await (await student.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+    const rn = await restNonce(student);
     const own = (await (await student.request.get(E2E + 'nonce?action=cic_event_duplicate_' + a.id, { headers: { 'X-WP-Nonce': rn } })).json()).nonce;
     const r = await student.request.post('/wp-admin/admin-post.php', { form: { action: 'cic_event_duplicate', id: String(a.id), _wpnonce: own }, maxRedirects: 0 });
     expect(r.status()).toBe(500); // wp_die

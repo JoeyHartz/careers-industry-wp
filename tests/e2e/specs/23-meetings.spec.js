@@ -1,12 +1,12 @@
 // Who books and sends what: students book career advising; signed in, students and faculty can't send or see inquiries or book meetings, and faculty can't book advising either; employer partners,
 // community partners and alumni send inquiries and book meetings (the advising booker, on the inquiry page), not advising.
 const { test, expect } = require('@playwright/test');
-const { login, clearMail, waitForMail, linkIn, watchErrors } = require('../helpers');
+const { login, clearMail, waitForMail, linkIn, watchErrors, restNonce } = require('../helpers');
 
 /** A signed-in browser's REST nonce (what the site's own scripts send). */
 async function nonceFor(page) {
   await page.goto('/');
-  return (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  return await restNonce(page);
 }
 const post = (page, nonce, path, data) => page.request.post('/wp-json/ci/v1/' + path, { headers: { 'X-WP-Nonce': nonce }, data });
 async function openSlots(request, type) {

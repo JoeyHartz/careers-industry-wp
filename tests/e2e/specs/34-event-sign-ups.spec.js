@@ -2,14 +2,7 @@
 // Each test makes its own Events through the test helper (the Details box's own save) and writes its sign-up rows with
 // /event-signups, so no confirmation email is sent and accounts need no approval.
 const { test, expect } = require('@playwright/test');
-const { login, mail, clearMail, runCron, ourPhpErrors, watchErrors } = require('../helpers');
-
-/** A date n days from today, in Chicago, as YYYY-MM-DD. */
-const day = (n) => {
-  const [y, m, d] = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }).split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
-};
-const uniq = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const { login, mail, clearMail, runCron, ourPhpErrors, watchErrors, restNonce, day, uniq } = require('../helpers');
 
 async function event(request, body) {
   const r = await request.post('/wp-json/ci-e2e/v1/event', { data: body });
@@ -137,7 +130,7 @@ test.describe('Cancel and restore', () => {
     const e = await event(request, { title: 'Guarded cancel ' + uniq(), date: day(6), from: '10:00', to: '11:00' });
     const other = await event(request, { title: 'Other ' + uniq(), date: day(6), from: '10:00', to: '11:00' });
     const nonceOf = async (p, act, id) => {
-      const rn = (await (await p.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+      const rn = await restNonce(p);
       return (await (await p.request.get('/wp-json/ci-e2e/v1/nonce?action=cic_event_' + act + '_' + id, { headers: { 'X-WP-Nonce': rn } })).json()).nonce;
     };
     const post = async (p, act, nonce) => p.request.post('/wp-admin/admin-post.php', { form: { action: 'cic_event_' + act, id: String(e.id), _wpnonce: nonce }, maxRedirects: 0 });
@@ -194,7 +187,7 @@ test.describe('Leaving Published, and deleting for good', () => {
   const P5 = (n) => (n === 1 ? '1 person is' : n + ' people are') + ' signed up for this Event. Cancel it instead, so they are told.';
   /** A REST request as the signed-in browser (with its nonce): { status, body }. */
   async function rest(page, method, path, data) {
-    const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+    const nonce = await restNonce(page);
     const r = await page.request.fetch('/wp-json' + path, { method, data, headers: { 'X-WP-Nonce': nonce } });
     return { status: r.status(), body: await r.json() };
   }
@@ -808,7 +801,7 @@ test.describe('Sign-ups follow the Event itself', () => {
     const u = await ctx.newPage();
     try {
       await login(u, 'student3');
-      const h = { 'X-WP-Nonce': (await (await u.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+      const h = { 'X-WP-Nonce': await restNonce(u) };
       const signUp = (key, ts, more = {}) => u.request.post('/wp-json/ci/v1/signups', { headers: h, data: { key, ts, ...more } });
       // the Cancelled Event, and the start the other Event moved from, take nobody
       for (const [key, ts] of [[gone.key, was.gone.ts], [moved.key, was.moved.ts]]) {

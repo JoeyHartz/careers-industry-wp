@@ -3,7 +3,7 @@
 // no links.
 // Serial (one file, later describes may rely on earlier ones): the whole file must pass on a fresh site.
 const { test, expect } = require('@playwright/test');
-const { login, runCron, watchErrors, waitForMail, mail, clearMail, linkIn } = require('../helpers');
+const { login, runCron, watchErrors, waitForMail, mail, clearMail, linkIn, restNonce } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -247,7 +247,7 @@ test.describe('Review Event pages on a converted Reviews page', () => {
     test.setTimeout(90000);
     await login(page, 'admin');
     await page.goto('/wp-admin/');
-    const h = { 'X-WP-Nonce': (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+    const h = { 'X-WP-Nonce': await restNonce(page) };
     const view = await (await request.get('/wp-json/ci-e2e/v1/page/reviews')).json();
     const id = view.id;
     const before = (await (await page.request.get('/wp-json/wp/v2/pages/' + id + '?context=edit', { headers: h })).json()).content.raw;
@@ -470,7 +470,7 @@ test.describe('Reviewers', () => {
     /** The sign-up as staff read it: its name, status and the times it offers. */
     const signUp = async () => {
       await login(page, 'admin');
-      const n = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+      const n = await restNonce(page);
       const { mine } = await (await page.request.get(url, { headers: { 'X-WP-Nonce': n } })).json();
       return JSON.stringify([mine.name, mine.status, mine.slots]);
     };
@@ -481,7 +481,7 @@ test.describe('Reviewers', () => {
     expect((await request.post(url + '/copy', { data: {} })).status()).toBe(401);
     // another account
     await login(page, 'student');
-    const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+    const nonce = await restNonce(page);
     expect((await page.request.patch(url, { headers: { 'X-WP-Nonce': nonce }, data: { slots: [] } })).status()).toBe(403);
     // and nothing changed
     expect(await signUp()).toBe(before);
@@ -598,7 +598,7 @@ test.describe('Reviewers', () => {
     const url = '/wp-json/ci/v1/reviews/reviewer/' + rid;
     expect([401, 403]).toContain((await request.patch(url, { data: { slots: [] } })).status()); // not yet theirs
     await login(page, 'student');
-    const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+    const nonce = await restNonce(page);
     // signed in with that email: the event page gives them the times to choose, and they may change them
     const pub = await (await page.request.get('/wp-json/ci/v1/reviews/' + ev.slug, { headers: { 'X-WP-Nonce': nonce } })).json();
     expect(pub.mine.grid).toHaveLength(6);
@@ -613,7 +613,7 @@ test.describe('Reviewers', () => {
 
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
 const REST = '/wp-json/ci/v1/';
-const nonceOf = async (page) => (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+const nonceOf = async (page) => await restNonce(page);
 const uploadPortfolio = async (page, h) => expect((await page.request.post(REST + 'me/file', { headers: h, multipart: { slot: 'portfolio', file: { name: 'portfolio.pdf', mimeType: 'application/pdf', buffer: PDF } } })).status()).toBe(200);
 const share = (over) => Object.assign({ areas: ['Packaging'], note: 'Packaging case study', url: '', pdf: true }, over || {});
 

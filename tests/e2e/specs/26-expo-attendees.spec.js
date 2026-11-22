@@ -2,7 +2,7 @@
 // (POST /expo/attend) and get a confirmation with the Expo day's calendar file; they can cancel; after the sign-up
 // deadline only staff can add them. Serial: later tests rely on the sign-ups earlier ones make.
 const { test, expect } = require('@playwright/test');
-const { login, waitForMail, clearMail, mail, runCron, linkIn } = require('../helpers');
+const { login, waitForMail, clearMail, mail, runCron, linkIn, restNonce } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -30,7 +30,7 @@ async function signedIn(browser, who) {
 
 /** Call a ci/v1 route as the page's signed-in person, with the REST nonce. Returns { status, body, cache }. */
 async function api(page, method, path, body) {
-  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(page);
   const r = await page.request.fetch(REST + path, { method, headers: { 'X-WP-Nonce': nonce }, data: body });
   return { status: r.status(), body: await r.json().catch(() => null), cache: r.headers()['cache-control'] || '' };
 }
@@ -495,7 +495,7 @@ test.describe('attending students', () => {
   test('a member of a confirmed Exhibitor whose own permissions leave out the directory is told why', async ({ browser }) => {
     // staff switch "See the student directory" off for employer3 alone (Acme's other member), on their account page
     const admin = await signedIn(browser, 'admin');
-    const nonce = (await (await admin.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+    const nonce = await restNonce(admin);
     const hdr = { 'X-WP-Nonce': nonce };
     const id = (await (await admin.request.get('/wp-json/wp/v2/users?search=employer3&context=edit', { headers: hdr })).json()).find((u) => u.slug === 'employer3').id;
     const setDir = async (v) => {

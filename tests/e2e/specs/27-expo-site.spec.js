@@ -5,7 +5,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-const { login, clearMail, watchErrors, waitForMail, linkIn, leaveDashboard, runCron } = require('../helpers');
+const { login, clearMail, watchErrors, waitForMail, linkIn, leaveDashboard, runCron, restNonce } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -43,7 +43,7 @@ async function signedIn(browser, who) {
 
 /** Call a ci/v1 route as the page's signed-in person, with the REST nonce. Returns { status, body }. */
 async function api(page, method, path, body) {
-  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(page);
   const r = await page.request.fetch(REST + path, { method, headers: { 'X-WP-Nonce': nonce }, data: body });
   return { status: r.status(), body: await r.json().catch(() => null) };
 }
@@ -229,7 +229,7 @@ test.describe('status, sign-up, attending students, menu and Representative feat
     await e4.context().close();
     admin = await signedIn(browser, 'admin');
     await admin.goto('/wp-admin/');
-    hdr = { 'X-WP-Nonce': (await (await admin.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+    hdr = { 'X-WP-Nonce': await restNonce(admin) };
     const content = '<!-- wp:paragraph -->\n<p>The Illinois Design Expo brings students, faculty, alumni and partners together for a day of portfolios, tables and talks.</p>\n<!-- /wp:paragraph -->\n\n' +
       FEATURES.map((f) => '<!-- wp:ci/section {"s":"expo.' + f + '","c":true} /-->').join('\n\n');
     const p = await admin.request.post('/wp-json/wp/v2/pages', { headers: hdr, data: { title: 'ci-e2e expo-page4 ' + Date.now(), status: 'publish', content } });
@@ -541,7 +541,7 @@ test.describe('the Expo pages', () => {
   test.beforeAll(async ({ browser }) => {
     admin = await signedIn(browser, 'admin');
     await admin.goto('/wp-admin/');
-    hdr = { 'X-WP-Nonce': (await (await admin.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+    hdr = { 'X-WP-Nonce': await restNonce(admin) };
   });
   test.afterAll(async () => { await admin.context().close(); });
 
@@ -631,7 +631,7 @@ test.describe('photo patterns', () => {
   test.beforeAll(async ({ browser }) => {
     admin = await signedIn(browser, 'admin');
     await admin.goto('/wp-admin/');
-    hdr = { 'X-WP-Nonce': (await (await admin.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+    hdr = { 'X-WP-Nonce': await restNonce(admin) };
     const all = await (await admin.request.get('/wp-json/wp/v2/block-patterns/patterns', { headers: hdr })).json();
     const content = NAMES.map((n) => {
       const p = all.find((x) => x.name === 'careers-industry/' + n);

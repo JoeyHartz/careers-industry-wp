@@ -2,13 +2,13 @@
 // content) is a feature, the section block with c, and everything around it is ordinary blocks. The features work
 // where they're placed, the blocks around them can be removed, and the editor draws and edits only the live part.
 const { test, expect } = require('@playwright/test');
-const { login, clearMail, waitForMail, watchErrors } = require('../helpers');
+const { login, clearMail, waitForMail, watchErrors, restNonce } = require('../helpers');
 
 const conv = async (request, view) => (await request.get('/wp-json/ci-e2e/v1/convert/' + view)).json();
 async function admin(page) {
   await login(page, 'admin');
   await page.goto('/wp-admin/');
-  return { 'X-WP-Nonce': (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+  return { 'X-WP-Nonce': await restNonce(page) };
 }
 /** A page made from a view's converted blocks (the view's own page isn't touched). */
 async function copyOf(page, h, view, edit) {

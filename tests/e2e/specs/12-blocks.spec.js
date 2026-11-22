@@ -3,12 +3,12 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-const { login } = require('../helpers');
+const { login, restNonce } = require('../helpers');
 
 async function admin(page) {
   await login(page, 'admin');
   await page.goto('/wp-admin/');
-  return { 'X-WP-Nonce': (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+  return { 'X-WP-Nonce': await restNonce(page) };
 }
 async function patterns(page, h) {
   const all = await (await page.request.get('/wp-json/wp/v2/block-patterns/patterns', { headers: h })).json();

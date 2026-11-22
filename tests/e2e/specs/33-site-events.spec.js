@@ -2,15 +2,7 @@
 // Type's page, the lists read them, and the addresses keep working when the title, date or type changes.
 // Each test makes its own Events through the test helper (the Details box's own save) unless it says "in wp-admin".
 const { test, expect } = require('@playwright/test');
-const { login, watchErrors, ourPhpErrors, runCron } = require('../helpers');
-
-/** A date n days from today, in Chicago (where Events are entered and shown), as YYYY-MM-DD. */
-const day = (n) => {
-  const [y, m, d] = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }).split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); // by calendar day, so a clock change can't skip or repeat one
-};
-/** A word no other run of this file has used, so titles and addresses are new each time. */
-const uniq = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const { login, watchErrors, ourPhpErrors, runCron, restNonce, day, uniq } = require('../helpers');
 
 /** Make (or, with id, change) an Event through the helper; returns { id, key, url, slug, error }. */
 async function event(request, body) {
@@ -233,7 +225,7 @@ test.describe('An Event\'s page', () => {
     expect(res.status()).toBe(200);
     await expect(page.locator('h1')).toHaveText(title);
     // the editor's own preview link for it
-    const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+    const nonce = await restNonce(page);
     const got = await page.request.get('/wp-json/wp/v2/ci_event/' + ev.id + '?context=edit', { headers: { 'X-WP-Nonce': nonce } });
     expect(got.status()).toBe(200);
     const { link } = await got.json();
@@ -300,7 +292,7 @@ test.describe('Addresses', () => {
     try {
       const r = u.page.request;
       // the REST nonce makes its REST requests the student's own, not a visitor's
-      const nonce = (await (await r.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+      const nonce = await restNonce(r);
       expect(nonce, 'signed in').toMatch(/^[0-9a-f]{10}$/);
       const me = await (await r.get('/wp-json/wp/v2/users/me', { headers: { 'X-WP-Nonce': nonce } })).json();
       expect(me.slug).toBe('student');
@@ -353,7 +345,7 @@ test.describe('Addresses', () => {
     expect(await page.evaluate(() => JSON.stringify((window.CI && window.CI.events) || []))).not.toContain(title);
     const u = await as(browser, baseURL, 'student');
     try {
-      const h = { 'X-WP-Nonce': (await (await u.page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+      const h = { 'X-WP-Nonce': await restNonce(u.page) };
       // sign-up gives the closed answer (cic_signup_open_copy(), accounts/signups.php), and writes nothing
       const start = (await (await request.get('/wp-json/ci-e2e/v1/event-signups?id=' + ev.id)).json()).start;
       const r = await u.page.request.post('/wp-json/ci/v1/signups', { headers: h, data: { key: ev.key, ts: start } });

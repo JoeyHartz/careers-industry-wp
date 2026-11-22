@@ -4,7 +4,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
-const { login } = require('../helpers');
+const { login, restNonce } = require('../helpers');
 
 const pattern = (n) => fs.readFileSync(path.join(__dirname, '../../../careers-industry/patterns/' + n + '.php'), 'utf8').split('?>').slice(1).join('?>').trim();
 const sec = (s) => '<!-- wp:ci/section {"s":"' + s + '"} /-->';
@@ -31,7 +31,7 @@ test.beforeAll(async ({ browser }) => {
   const page = await browser.newPage();
   await login(page, 'admin');
   await page.goto('/wp-admin/');
-  h = { 'X-WP-Nonce': (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+  h = { 'X-WP-Nonce': await restNonce(page) };
   pg = await (await page.request.post('/wp-json/wp/v2/pages', { headers: h, data: { title: 'Layout ' + Date.now(), status: 'publish', content: CONTENT } })).json();
   await page.close();
 });

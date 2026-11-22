@@ -1,13 +1,13 @@
 // The site's features (job board, events, advising booking, forms, guides, FAQ, fair…) placed on a page built from
 // WordPress blocks: each fills its place among the other blocks and works as on its own page.
 const { test, expect } = require('@playwright/test');
-const { login, clearMail, waitForMail } = require('../helpers');
+const { login, clearMail, waitForMail, restNonce } = require('../helpers');
 
 test.beforeEach(async ({ request }) => { await request.delete('/wp-json/ci-e2e/v1/limits'); });
 async function admin(page) {
   await login(page, 'admin');
   await page.goto('/wp-admin/');
-  return { 'X-WP-Nonce': (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+  return { 'X-WP-Nonce': await restNonce(page) };
 }
 const sec = (s, extra) => '<!-- wp:ci/section ' + JSON.stringify(Object.assign({ s }, extra || {})) + ' /-->';
 const para = (t) => '<!-- wp:paragraph -->\n<p>' + t + '</p>\n<!-- /wp:paragraph -->';

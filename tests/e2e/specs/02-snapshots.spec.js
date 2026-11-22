@@ -1,6 +1,6 @@
 // Page snapshots (inc/snapshot.php): server-rendered content, rebuilt from Appearance › Page snapshots and after editor saves.
 const { test, expect } = require('@playwright/test');
-const { login } = require('../helpers');
+const { login, restNonce } = require('../helpers');
 
 /** The <main> the server sends, read without running any script. */
 async function serverMain(request, path) {
@@ -12,7 +12,7 @@ async function serverMain(request, path) {
 test('rebuilding every snapshot gives visitors real content without JavaScript', async ({ page, request }) => {
   await login(page, 'admin');
   await page.goto('/wp-admin/');
-  const h = { 'X-WP-Nonce': (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+  const h = { 'X-WP-Nonce': await restNonce(page) };
   // a new page made only of sections (before 1.28.0 it drew nothing, and its snapshot failed)
   const mine = await (await page.request.post('/wp-json/wp/v2/pages', { headers: h, data: { title: 'Sections only ' + Date.now(), status: 'publish', content: '<!-- wp:ci/section {"s":"credit.faq"} /-->\n\n<!-- wp:ci/section {"s":"partners.levels"} /-->' } })).json();
   // a page whose only live part draws nothing (no community partners yet), as a converted Community page: before

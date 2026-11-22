@@ -2,7 +2,7 @@
 // script and only the section files it shows, never misses one, and the editor has them all. The placeholder art lives
 // in guides.js (1.28.0): only pages with a guide or the student portfolio grid load it, and they still draw it.
 const { test, expect } = require('@playwright/test');
-const { login } = require('../helpers');
+const { login, restNonce } = require('../helpers');
 
 // the art kinds the editor's picker offered before the art moved into guides.js (1.27.0)
 const ART_KINDS = ["kcw","kdark","kcontext","teardown","swatch","campaign","bottles","ooh","video","email","flow","wire","screen","uikit","context","clutter","hand","bench","rough","sketch2","refined","ortho","mfg","cad","cad2","posmap","mark","lockup","wall","label","msketch","before","cw","dark","phone","ticket","spread","product","render","hmw","portrait","psketch","poster","plan","sketch","model","proto","cmf","market","type","grid","mood","guide","apps","press","pack","map","journey","stake","story","road","workshop"];
@@ -36,7 +36,7 @@ test('each page loads only its own section file, and draws every section', async
 test('a page built from blocks loads the files for the sections placed on it', async ({ page }) => {
   await login(page, 'admin');
   await page.goto('/wp-admin/');
-  const h = { 'X-WP-Nonce': (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+  const h = { 'X-WP-Nonce': await restNonce(page) };
   const content = '<!-- wp:paragraph -->\n<p>Mixed</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:ci/section {"s":"credit.faq"} /-->\n\n<!-- wp:group -->\n<div class="wp-block-group"><!-- wp:ci/section {"s":"expo.posted"} /--></div>\n<!-- /wp:group -->';
   const r = await page.request.post('/wp-json/wp/v2/pages', { headers: h, data: { title: 'Mixed scripts ' + Date.now(), status: 'publish', content } });
   const pg = await r.json();
@@ -62,7 +62,7 @@ test('a page built from blocks loads the files for the sections placed on it', a
 test('the student portfolio grid loads the guides and draws its covers, on its page and placed elsewhere', async ({ page, request }) => {
   await login(page, 'admin');
   await page.goto('/wp-admin/');
-  const h = { 'X-WP-Nonce': (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+  const h = { 'X-WP-Nonce': await restNonce(page) };
   // a student portfolio with no cover image: the grid draws placeholder art for it
   const sp = await (await page.request.post('/wp-json/wp/v2/ci_portfolio', { headers: h, data: { title: 'Art Student ' + Date.now(), status: 'publish' } })).json();
   const content = '<!-- wp:ci/section {"s":"portfolio.students"} /-->';

@@ -4,7 +4,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-const { login } = require('../helpers');
+const { login, restNonce } = require('../helpers');
 
 const VIEWS = ['home', 'jobs', 'credit', 'events', 'portfolio', 'resume', 'advising', 'pathways', 'partners', 'contact', 'expo', 'employers', 'community', 'alumni', 'workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips'];
 const conv = async (request, view) => (await request.get('/wp-json/ci-e2e/v1/convert/' + view)).json();
@@ -71,7 +71,7 @@ test('a converted page looks like the original and its live parts work; Restore 
   test.setTimeout(120000);
   await login(page, 'admin');
   const id = await pageId(request, 'credit');
-  const before = (await (await page.request.get('/wp-json/wp/v2/pages/' + id + '?context=edit', { headers: { 'X-WP-Nonce': (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() } })).json()).content.raw;
+  const before = (await (await page.request.get('/wp-json/wp/v2/pages/' + id + '?context=edit', { headers: { 'X-WP-Nonce': await restNonce(page) } })).json()).content.raw;
   const visitor = await browser.newContext({ baseURL, reducedMotion: 'reduce' });
   const v = await visitor.newPage();
   await v.goto('/internship-credit/');
@@ -134,7 +134,7 @@ test('a converted page looks like the original and its live parts work; Restore 
     await visitor.close();
     await adminForm(page, 'Restore');
   }
-  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(page);
   const after = (await (await page.request.get('/wp-json/wp/v2/pages/' + id + '?context=edit', { headers: { 'X-WP-Nonce': nonce } })).json()).content.raw;
   expect(after).toBe(before);
   expect(await serverMain(request, '/internship-credit/')).not.toContain('ci-native');
@@ -142,7 +142,7 @@ test('a converted page looks like the original and its live parts work; Restore 
 
 test('a draft page made of sections can be previewed converted', async ({ page, request }) => {
   await login(page, 'admin');
-  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(page);
   const credit = (await (await page.request.get('/wp-json/wp/v2/pages/' + await pageId(request, 'credit') + '?context=edit', { headers: { 'X-WP-Nonce': nonce } })).json()).content.raw;
   const r = await page.request.post('/wp-json/wp/v2/pages', { headers: { 'X-WP-Nonce': nonce }, data: { title: 'Draft sections ' + Date.now(), status: 'draft', content: credit } });
   const d = await r.json();

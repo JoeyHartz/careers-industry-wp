@@ -2,12 +2,12 @@
 // header's buttons still work, old "Header & footer" wording moves into them once, and a template customized before
 // 1.24.0 keeps its school band.
 const { test, expect } = require('@playwright/test');
-const { login } = require('../helpers');
+const { login, restNonce } = require('../helpers');
 
 async function admin(page) {
   await login(page, 'admin');
   await page.goto('/wp-admin/');
-  return { 'X-WP-Nonce': (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+  return { 'X-WP-Nonce': await restNonce(page) };
 }
 const PART = (slug) => '/wp-json/wp/v2/template-parts/careers-industry//' + slug;
 const revert = (page, h, slug) => page.request.delete(PART(slug) + '?force=true', { headers: h }); // back to the theme's file

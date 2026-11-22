@@ -2,7 +2,7 @@
 // registration per Expo, a limited Sponsorship Package can't be oversold, and only an organization's active members
 // see its registration. Serial: later tests rely on the registrations earlier ones make.
 const { test, expect } = require('@playwright/test');
-const { login, waitForMail, clearMail, runCron } = require('../helpers');
+const { login, waitForMail, clearMail, runCron, restNonce } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -28,7 +28,7 @@ async function signedIn(browser, who) {
 
 /** Call a ci/v1 route as the page's signed-in person, with the REST nonce. Returns { status, body }. */
 async function api(page, method, path, body) {
-  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(page);
   const r = await page.request.fetch(REST + path, { method, headers: { 'X-WP-Nonce': nonce }, data: body });
   return { status: r.status(), body: await r.json().catch(() => null) };
 }
@@ -259,7 +259,7 @@ const PNG_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGNQaDi
 
 /** POST a multipart logo as the page's signed-in person. */
 async function postLogo(page, name, type, bytes) {
-  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(page);
   const r = await page.request.post(REST + 'expo/registration/logo', {
     headers: { 'X-WP-Nonce': nonce },
     multipart: { logo: { name, mimeType: type, buffer: bytes } },

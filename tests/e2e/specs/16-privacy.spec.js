@@ -2,7 +2,7 @@
 // keeps about a person, by email; deleting an account removes the records that held its email; the privacy policy guide
 // has the plugin's summary; and deleting the plugin removes its data only when that's turned on.
 const { test, expect } = require('@playwright/test');
-const { login, runCron, mail, clearMail, waitForMail } = require('../helpers');
+const { login, runCron, mail, clearMail, waitForMail, restNonce } = require('../helpers');
 
 const setup = async (request, kind) => (await request.post('/wp-json/ci-e2e/v1/privacy/setup' + (kind ? '?kind=' + kind : ''))).json();
 const run = async (request, what, email) => (await request.post('/wp-json/ci-e2e/v1/privacy/run?what=' + what + '&email=' + encodeURIComponent(email || ''))).json();
@@ -285,7 +285,7 @@ test.describe('Illinois Design Expo Table Registrations', () => {
     contexts.push(ctx);
     const page = await ctx.newPage();
     await login(page, who);
-    const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+    const nonce = await restNonce(page);
     const call = async (method, path, data) => {
       const r = await page.request.fetch(REST + path, { method, headers: { 'X-WP-Nonce': nonce }, data });
       return { status: r.status(), body: await r.json().catch(() => null) };
