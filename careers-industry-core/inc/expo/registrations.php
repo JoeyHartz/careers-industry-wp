@@ -68,27 +68,40 @@ function cic_expo_logo_in_use( int $att, int $org_id ): bool {
 
 /** The Representatives of one Table Registration: id, name, email, user_id. */
 function cic_expo_reps( int $rid ): array {
+	return cic_expo_reps_of( [ $rid ] )[ $rid ];
+}
+
+/** The Representatives of several Table Registrations, in one query: registration id => its cic_expo_reps() list. */
+function cic_expo_reps_of( array $rids ): array {
 	global $wpdb;
-	$t = cic_expo_tables()['reps'];
-	return array_map(
-		fn( $r ) => [
+	$out = array_fill_keys( array_map( 'intval', $rids ), [] );
+	if ( ! $out ) {
+		return [];
+	}
+	$t   = cic_expo_tables()['reps'];
+	$ids = implode( ',', array_keys( $out ) );
+	foreach ( (array) $wpdb->get_results( "SELECT id, reg_id, name, email, user_id FROM $t WHERE reg_id IN ($ids) ORDER BY id", ARRAY_A ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table; ids are ints
+		$out[ (int) $r['reg_id'] ][] = [
 			'id'      => (int) $r['id'],
 			'name'    => (string) $r['name'],
 			'email'   => (string) $r['email'],
 			'user_id' => (int) $r['user_id'],
-		],
-		(array) $wpdb->get_results( $wpdb->prepare( "SELECT id, name, email, user_id FROM $t WHERE reg_id = %d ORDER BY id", $rid ), ARRAY_A ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
-	);
+		];
+	}
+	return $out;
 }
 
-/** A stored Table Registration with numbers as ints, disciplines as a list, its Representatives and its package. */
-function cic_expo_reg_row( array $r ): array {
+/**
+ * A stored Table Registration with numbers as ints, disciplines as a list, its Representatives and its package. A list
+ * of registrations passes its Representatives ($reps) and its Expo's packages ($pkgs, cic_expo_packages()) read once.
+ */
+function cic_expo_reg_row( array $r, ?array $reps = null, ?array $pkgs = null ): array {
 	foreach ( [ 'id', 'expo_id', 'org_id', 'package_id', 'created_by' ] as $k ) {
 		$r[ $k ] = (int) $r[ $k ];
 	}
 	$r['disciplines'] = array_values( array_filter( explode( ',', (string) $r['disciplines'] ), 'strlen' ) );
-	$r['reps']        = cic_expo_reps( $r['id'] );
-	$r['package']     = cic_expo_package_get( $r['package_id'] ) ?? [
+	$r['reps']        = $reps ?? cic_expo_reps( $r['id'] );
+	$r['package']     = ( null === $pkgs ? cic_expo_package_get( $r['package_id'] ) : ( $pkgs[ $r['package_id'] ] ?? null ) ) ?? [
 		'id'     => 0,
 		'name'   => '',
 		'price'  => 0,

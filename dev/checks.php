@@ -2578,5 +2578,25 @@ $esc10 = fn_body( "$core/expo/schema.php", 'cic_expo_install_tables' );
 check( 'P10: Expo choices and answers have an expo_id key; the schema version is 6', ( $ch10 = strpos( $esc10, "CREATE TABLE {\$t['choices']}" ) ) !== false && ( $an10 = strpos( $esc10, "CREATE TABLE {\$t['answers']}" ) ) !== false && false !== strpos( substr( $esc10, $ch10, strpos( $esc10, ') $c;', $ch10 ) - $ch10 ), "KEY expo_id (expo_id)" ) && false !== strpos( substr( $esc10, $an10, strpos( $esc10, ') $c;', $an10 ) - $an10 ), "KEY expo_id (expo_id)" ) && false !== strpos( (string) file_get_contents( "$core/expo/schema.php" ), 'const CIC_EXPO_DB = 6;' ) );
 check( 'P10: deleting a package counts its registrations within its Expo', false !== strpos( fn_body( "$core/expo/expos.php", 'cic_expo_package_delete' ), 'WHERE expo_id = %d AND package_id = %d", $pkg[\'expo_id\'], $id )' ) );
 
+// P11: the staff lists read the Representatives of all their registrations in one query, and their packages once
+lift( "$core/expo/schema.php", 'cic_expo_tables' );
+if ( ! defined( 'ARRAY_A' ) ) define( 'ARRAY_A', 'ARRAY_A' );
+foreach ( [ 'cic_expo_reps_of', 'cic_expo_reps', 'cic_expo_reg_row' ] as $f ) lift( "$core/expo/registrations.php", $f );
+$GLOBALS['wpdb'] = new class {
+	public $prefix = 'wp_'; public $asked = [];
+	function prepare( $q, ...$a ) { return [ $q, $a ]; }
+	function get_results( $q, $o = null ) { $this->asked[] = $q; return [ [ 'id' => '2', 'reg_id' => '9', 'name' => 'Bo', 'email' => 'bo@x.test', 'user_id' => '0' ], [ 'id' => '4', 'reg_id' => '7', 'name' => 'Al', 'email' => 'al@x.test', 'user_id' => '5' ], [ 'id' => '6', 'reg_id' => '9', 'name' => 'Cy', 'email' => 'cy@x.test', 'user_id' => '0' ] ]; }
+};
+$ro11 = cic_expo_reps_of( [ 7, '9', 11 ] );
+check( 'P11: the Representatives of three registrations are one query', 1 === count( $GLOBALS['wpdb']->asked ) && false !== strpos( (string) $GLOBALS['wpdb']->asked[0], 'WHERE reg_id IN (7,9,11) ORDER BY id' ) );
+check( 'P11: each registration gets its own Representatives in order, and one with none an empty list', [ 7, 9, 11 ] === array_keys( $ro11 ) && [] === $ro11[11] && [ 'Bo', 'Cy' ] === array_column( $ro11[9], 'name' ) && 5 === $ro11[7][0]['user_id'] );
+$rr11 = cic_expo_reg_row( [ 'id' => '9', 'expo_id' => '1', 'org_id' => '3', 'package_id' => '5', 'created_by' => '0', 'disciplines' => 'gd,id' ], $ro11[9], [ 5 => [ 'id' => 5, 'name' => 'Gold', 'price' => 100, 'tables' => 1 ] ] );
+check( 'P11: a registration row built from what the list read asks nothing more', 1 === count( $GLOBALS['wpdb']->asked ) && 'Gold' === $rr11['package']['name'] && [ 'Bo', 'Cy' ] === array_column( $rr11['reps'], 'name' ) && [ 'gd', 'id' ] === $rr11['disciplines'] );
+check( 'P11: a package the Expo no longer has shows as none', 0 === cic_expo_reg_row( [ 'id' => '9', 'expo_id' => '1', 'org_id' => '3', 'package_id' => '8', 'created_by' => '0', 'disciplines' => '' ], [], [] )['package']['id'] );
+$ro11 = fn_body( "$core/expo/admin.php", 'cic_expo_regs_of' );
+check( 'P11: the staff lists pass the Representatives and packages they read once', false !== strpos( $ro11, 'cic_expo_reps_of( array_column( $rows, \'id\' ) )' ) && false !== strpos( $ro11, 'cic_expo_packages( $expo_id )' ) && false !== strpos( $ro11, 'cic_expo_reg_row( $r, $reps[ (int) $r[\'id\'] ] ?? [], $pkgs )' ) );
+$ao11 = fn_body( "$core/expo/admin.php", 'cic_expo_attendees_of' );
+check( 'P11: the Expo Attendees\' accounts are read in one query before the loop', ( $cu11 = strpos( $ao11, 'cache_users(' ) ) !== false && $cu11 < strpos( $ao11, 'get_userdata(' ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
