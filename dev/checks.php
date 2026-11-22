@@ -2279,6 +2279,16 @@ $inv14 = (object) [ 'role' => 'alumni', 'org_id' => 0, 'email' => 'ada@example.c
 check( 'invite: another address is refused', '' !== cic_invite_allows( $inv14, [ 'role' => 'alumni', 'email' => 'eve@example.com' ] ) );
 check( 'invite: the invited address is allowed, in any letter case', '' === cic_invite_allows( $inv14, [ 'role' => 'alumni', 'email' => 'Ada@Example.com' ] ) );
 check( 'invite: one with no address still checks the role only', '' === cic_invite_allows( (object) [ 'role' => 'alumni', 'org_id' => 0, 'email' => '' ], [ 'role' => 'alumni', 'email' => 'eve@example.com' ] ) && '' !== cic_invite_allows( $inv14, [ 'role' => 'employer', 'email' => 'ada@example.com' ] ) );
+// S26: a two-step key is never stored readable; one stored that way before still reads
+lift( "$core/accounts/external.php", 'cic_seal' );
+lift( "$core/accounts/external.php", 'cic_unseal' );
+$sl = cic_seal( 'JBSWY3DPEHPK3PXP' );
+check( 'seal: an authenticator key is encrypted and reads back', 0 === strpos( $sl, 'g:' ) && 'JBSWY3DPEHPK3PXP' === cic_unseal( $sl ) );
+check( 'seal: a key stored unencrypted before still reads', 'JBSWY3DPEHPK3PXP' === cic_unseal( 'p:' . base64_encode( 'JBSWY3DPEHPK3PXP' ) ) );
+$seal_src = fn_body( "$core/accounts/external.php", 'cic_seal' );
+check( 'seal: without OpenSSL, or when encryption fails, it gives nothing rather than base64', false === strpos( $seal_src, "'p:'" ) && false !== strpos( $seal_src, "! function_exists( 'openssl_encrypt' )" ) && false !== strpos( $seal_src, 'false === $ct' ) );
+$seal_calls = substr_count( $ext26, 'cic_seal( $secret )' );
+check( 'seal: every place that seals an authenticator key refuses when it can\'t be sealed (setting up, switching, and confirming each)', 4 === $seal_calls && $seal_calls === preg_match_all( "/\\\$sealed = cic_seal\\( \\\$secret \\);\\n\\t+if \\( '' === \\\$sealed \\) \\{\\n\\t+return cic_bad\\( CIC_2FA_NO_SEAL \\);/", $ext26 ) );
 // S1: WordPress's users route changes accounts only for people who manage them; an external account's changed email is unconfirmed
 $sec1 = (string) file_get_contents( "$core/security.php" );
 $s1   = (string) substr( $sec1, (int) strpos( $sec1, "'rest_request_before_callbacks'" ), 700 );

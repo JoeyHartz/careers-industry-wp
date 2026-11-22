@@ -140,19 +140,24 @@ function cic_password_problem( $pw, $email = '' ) {
 }
 
 /* ---------- Secrets at rest (2FA keys) ---------- */
+const CIC_2FA_NO_SEAL = 'An authenticator app can’t be set up on this site right now. Use a code by email instead, and let Industry Relations know.';
+/** The key encrypted for storing, or '' when it can't be (no OpenSSL, or encryption failed): it's never stored readable. */
 function cic_seal( $plain ) {
 	if ( ! function_exists( 'openssl_encrypt' ) ) {
-		return 'p:' . base64_encode( $plain );
+		return '';
 	}
 	$key = hash( 'sha256', wp_salt( 'secure_auth' ) . '|cic-2fa', true );
 	$iv  = random_bytes( 12 );
 	$tag = '';
 	$ct  = openssl_encrypt( $plain, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag );
+	if ( false === $ct || strlen( $tag ) !== 16 ) {
+		return '';
+	}
 	return 'g:' . base64_encode( $iv . $tag . $ct );
 }
 function cic_unseal( $sealed ) {
 	$sealed = (string) $sealed;
-	if ( strpos( $sealed, 'p:' ) === 0 ) {
+	if ( strpos( $sealed, 'p:' ) === 0 ) { // stored unencrypted by versions before the audit fixes, on a site without OpenSSL
 		return base64_decode( substr( $sealed, 2 ) );
 	}
 	if ( strpos( $sealed, 'g:' ) !== 0 ) {
@@ -1183,9 +1188,13 @@ add_action(
 							200
 						);
 					}
-					$secret       = cic_b32_encode( random_bytes( 20 ) );
+					$secret = cic_b32_encode( random_bytes( 20 ) );
+					$sealed = cic_seal( $secret );
+					if ( '' === $sealed ) {
+						return cic_bad( CIC_2FA_NO_SEAL );
+					}
 					$c['pending'] = 'app';
-					$c['secret']  = cic_seal( $secret );
+					$c['secret']  = $sealed;
 					cic_lc_put( $c );
 					return new WP_REST_Response(
 						[
@@ -1225,7 +1234,11 @@ add_action(
 						if ( $s === false ) {
 							return cic_bad( 'That code didn’t match. Check the time on your phone is set automatically, then try the newest code.', [ 'code' => 'That code didn’t match.' ] );
 						}
-						update_user_meta( $uid, 'cic_2fa_secret', cic_seal( $secret ) );
+						$sealed = cic_seal( $secret );
+						if ( '' === $sealed ) {
+							return cic_bad( CIC_2FA_NO_SEAL );
+						}
+						update_user_meta( $uid, 'cic_2fa_secret', $sealed );
 						update_user_meta( $uid, 'cic_2fa_step', $s );
 						update_user_meta( $uid, 'cic_2fa', 'app' );
 					} else {
@@ -1441,12 +1454,16 @@ add_action(
 								200
 							); }
 						$secret = cic_b32_encode( random_bytes( 20 ) );
+						$sealed = cic_seal( $secret );
+						if ( '' === $sealed ) {
+							return cic_bad( CIC_2FA_NO_SEAL );
+						}
 						update_user_meta(
 							$u->ID,
 							'cic_2fa_new',
 							[
 								'm'   => 'app',
-								's'   => cic_seal( $secret ),
+								's'   => $sealed,
 								'exp' => time() + 900,
 							]
 						);
@@ -1471,7 +1488,11 @@ add_action(
 						if ( $s === false ) {
 							return cic_bad( 'That code didn’t match.', [ 'code' => 'That code didn’t match.' ] );
 						}
-						update_user_meta( $u->ID, 'cic_2fa_secret', cic_seal( $secret ) );
+						$sealed = cic_seal( $secret );
+						if ( '' === $sealed ) {
+							return cic_bad( CIC_2FA_NO_SEAL );
+						}
+						update_user_meta( $u->ID, 'cic_2fa_secret', $sealed );
 						update_user_meta( $u->ID, 'cic_2fa_step', $s );
 						update_user_meta( $u->ID, 'cic_2fa', 'app' );
 					} else {
