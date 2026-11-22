@@ -238,6 +238,22 @@ add_filter(
 	3
 );
 
+/**
+ * The captured messages, oldest first: all of them, or with $after only those whose index (i) is greater.
+ */
+function ci_e2e_mail_list( $after = null ) {
+	global $wpdb;
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the test mailbox's own options, read in one query
+	$rows = (array) $wpdb->get_col( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name LIKE %s AND CAST( SUBSTRING( option_name, 10 ) AS UNSIGNED ) >= %d ORDER BY CAST( SUBSTRING( option_name, 10 ) AS UNSIGNED )", $wpdb->esc_like( 'ci_e2e_m_' ) . '%', null === $after ? 0 : max( 0, (int) $after + 1 ) ) );
+	return array_values( array_filter( array_map( 'maybe_unserialize', $rows ), 'is_array' ) );
+}
+
+/** Empty the test mailbox (setup.sh and DELETE /ci-e2e/v1/mail). The counter stays, so a message's index is never reused. */
+function ci_e2e_mail_clear() {
+	global $wpdb;
+	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'ci_e2e_m_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+}
+
 /* Email is captured, never sent. */
 add_filter(
 	'pre_wp_mail',
@@ -256,21 +272,29 @@ add_filter(
 				'content' => (string) $a[0],
 			];
 		}
-		// two requests sending at once (two people choosing one Workshop Place) must not lose a message: one at a time
+		// each message is an option of its own (ci_e2e_m_<i>), so a new one never rewrites the others; i comes from a counter
+		// (ci_e2e_mail_next) that clearing the mailbox leaves alone. Two requests sending at once (two people choosing one
+		// Workshop Place) must not take the same i: one at a time
 		global $wpdb;
 		$wpdb->get_var( "SELECT GET_LOCK( 'ci_e2e_mail', 10 )" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		wp_cache_delete( 'ci_e2e_mail', 'options' ); // read afresh: another request may have added one
+		wp_cache_delete( 'ci_e2e_mail_next', 'options' ); // read afresh: another request may have taken one
 		wp_cache_delete( 'notoptions', 'options' );
-		$all   = (array) get_option( 'ci_e2e_mail', [] );
-		$all[] = [
-			'to'          => is_array( $atts['to'] ) ? implode( ',', $atts['to'] ) : (string) $atts['to'],
-			'subject'     => (string) $atts['subject'],
-			'message'     => (string) $atts['message'],
-			'headers'     => array_values( array_filter( (array) ( $atts['headers'] ?? [] ), 'is_string' ) ),
-			'attachments' => $files,
-			'at'          => time(),
-		];
-		update_option( 'ci_e2e_mail', $all, false );
+		$i = (int) get_option( 'ci_e2e_mail_next', 0 );
+		update_option( 'ci_e2e_mail_next', $i + 1, false );
+		add_option(
+			'ci_e2e_m_' . $i,
+			[
+				'i'           => $i,
+				'to'          => is_array( $atts['to'] ) ? implode( ',', $atts['to'] ) : (string) $atts['to'],
+				'subject'     => (string) $atts['subject'],
+				'message'     => (string) $atts['message'],
+				'headers'     => array_values( array_filter( (array) ( $atts['headers'] ?? [] ), 'is_string' ) ),
+				'attachments' => $files,
+				'at'          => time(),
+			],
+			'',
+			false
+		);
 		$wpdb->get_var( "SELECT RELEASE_LOCK( 'ci_e2e_mail' )" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		return true;
 	},
@@ -282,6 +306,7 @@ add_action(
 	'rest_api_init',
 	function () {
 		$open = '__return_true'; // the test site isn't reachable from outside the test run (127.0.0.1 only, and see the top of this file)
+		// The captured mail, oldest first; ?after=<i> only the messages after the one whose i that is (waitForMail polls so).
 		register_rest_route(
 			'ci-e2e/v1',
 			'/mail',
@@ -289,13 +314,13 @@ add_action(
 				[
 					'methods'             => 'GET',
 					'permission_callback' => $open,
-					'callback'            => fn() => new WP_REST_Response( array_values( (array) get_option( 'ci_e2e_mail', [] ) ) ),
+					'callback'            => fn( WP_REST_Request $r ) => new WP_REST_Response( ci_e2e_mail_list( null === $r['after'] ? null : (int) $r['after'] ) ),
 				],
 				[
 					'methods'             => 'DELETE',
 					'permission_callback' => $open,
 					'callback'            => function () {
-						delete_option( 'ci_e2e_mail' );
+						ci_e2e_mail_clear();
 						return new WP_REST_Response( [ 'ok' => true ] );
 					},
 				],

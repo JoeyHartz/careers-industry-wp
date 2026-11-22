@@ -56,6 +56,6 @@ wp user create employer5 employer5@gamma-e2e.example --role=ci_employer --user_p
 wp eval 'foreach ( [ "employer3", "employer4", "employer5" ] as $n ) { $u = get_user_by( "login", $n ); foreach ( [ "cic_onboarded" => time(), "cic_status" => "approved" ] as $k => $v ) update_user_meta( $u->ID, $k, $v ); if ( function_exists( "cic_record_agreement" ) ) cic_record_agreement( $u->ID ); } $acme = cic_org_create( "Acme Labs", "employer" ); $beta = cic_org_create( "Beta Co", "employer" ); $gamma = cic_org_create( "Gamma Studio", "employer" ); foreach ( [ "employer2" => $acme, "employer3" => $acme, "employer4" => $beta, "employer5" => $gamma ] as $n => $o ) cic_org_link( get_user_by( "login", $n )->ID, $o );'
 
 # start the tests with an empty mailbox and debug log
-wp option delete ci_e2e_mail >/dev/null || true
+wp eval 'ci_e2e_mail_clear();' >/dev/null
 docker compose -f docker-compose.yml exec -T wordpress sh -c 'rm -f /var/www/html/wp-content/debug.log'
 echo "Test site ready at $URL"

@@ -34,9 +34,9 @@ async function login(page, who) {
   await expect(page.locator('#login_error')).toHaveCount(0);
 }
 
-/** Captured email (the test site never sends any). */
-async function mail(request) {
-  const r = await request.get('/wp-json/ci-e2e/v1/mail');
+/** Captured email (the test site never sends any), oldest first; with after, only the messages after the one whose i that is. */
+async function mail(request, after) {
+  const r = await request.get('/wp-json/ci-e2e/v1/mail' + (after === undefined ? '' : '?after=' + after));
   return r.json();
 }
 async function clearMail(request) {
@@ -45,8 +45,12 @@ async function clearMail(request) {
 /** Wait for an email whose recipient or subject matches, and return it. */
 async function waitForMail(request, match, timeout = 10000) {
   const end = Date.now() + timeout;
+  const seen = [];
   while (Date.now() < end) {
-    const m = (await mail(request)).find((x) => match(x));
+    // the whole mailbox once, then only what arrived since
+    const more = await mail(request, seen.length ? seen[seen.length - 1].i : undefined);
+    seen.push(...more);
+    const m = more.find((x) => match(x));
     if (m) return m;
     await new Promise((r) => setTimeout(r, 300));
   }
