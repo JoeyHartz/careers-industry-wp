@@ -46,7 +46,13 @@ function cic_events_for_site_build() {
 	$tz  = cic_ev_tz();
 	$now = time();
 	$out = [];
-	foreach ( cic_events_query( [ 'state' => 'upcoming' ] ) as $post ) {
+	$list = cic_events_query( // S2: an Event with a password is in no list, and has no sign-up
+		[
+			'state'  => 'upcoming',
+			'public' => true,
+		]
+	);
+	foreach ( $list as $post ) {
 		$facts = cic_event_facts( (int) $post->ID );
 		if ( $facts['start'] <= 0 || $facts['cancelled'] ) { // P8: a Cancelled Event keeps its page but is not listed
 			continue;

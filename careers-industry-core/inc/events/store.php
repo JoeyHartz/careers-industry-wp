@@ -118,9 +118,9 @@ function cic_event_view( int $id ): array {
 		'ts'  => $facts['start'],
 	] : null;
 	$others = [];
-	foreach ( '' !== $facts['series'] ? cic_event_series_members( $facts['series'], $id ) : [] as $m ) { // S5: Published, not Cancelled, not Past; earliest first
+	foreach ( '' !== $facts['series'] ? cic_event_series_members( $facts['series'], $id ) : [] as $m ) { // S5: Published, not Cancelled, not Past; earliest first; none with a password (S2)
 		$mf = cic_event_facts( (int) $m->ID );
-		if ( 'published' !== cic_event_state( (string) $m->post_status, $mf['end'], $now, (bool) $mf['cancelled'] ) || $mf['start'] <= 0 ) {
+		if ( 'published' !== cic_event_state( (string) $m->post_status, $mf['end'], $now, (bool) $mf['cancelled'] ) || $mf['start'] <= 0 || '' !== (string) $m->post_password ) {
 			continue;
 		}
 		$others[] = [
@@ -151,6 +151,14 @@ function cic_event_view( int $id ): array {
 		'others'  => $others,
 		'ics'     => $ics,
 	];
+}
+
+/**
+ * S2: whether an Event's page shows WordPress's password form in place of its facts, content and booking area: it has a
+ * password the visitor has not given. Staff previewing it see it as before.
+ */
+function cic_event_password_shown( WP_Post $post ): bool {
+	return post_password_required( $post ) && ! ( is_preview() && current_user_can( 'edit_post', $post->ID ) );
 }
 
 /** The sign-up key of an Event (stable, 32 hex). */
@@ -296,7 +304,8 @@ add_filter(
 /**
  * Events as posts. $args: state (upcoming = Published, not Cancelled and not yet over, the default; past = Published, not
  * Cancelled and over; cancelled = Published and Cancelled, over or not; draft; all), type, series (a Series' ID), limit,
- * page (1-based, with limit), peek (true: one row more than limit, to learn whether another page exists).
+ * page (1-based, with limit), peek (true: one row more than limit, to learn whether another page exists), public (true:
+ * none with a password, for the site's lists, S2; the staff screens list them all).
  * Ordered by start, earliest first (past: latest first). Every saved Event has cic_ev_start (0 for a Draft with no date).
  *
  * @return WP_Post[]
@@ -366,6 +375,9 @@ function cic_events_query( array $args = [] ): array {
 	];
 	if ( ! empty( $args['limit'] ) && ! empty( $args['page'] ) && (int) $args['page'] > 1 ) {
 		$q['offset'] = ( (int) $args['page'] - 1 ) * max( 1, (int) $args['limit'] );
+	}
+	if ( ! empty( $args['public'] ) ) {
+		$q['has_password'] = false;
 	}
 	if ( $meta ) {
 		$q['meta_query'] = array_merge( [ 'relation' => 'AND' ], $meta ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query

@@ -292,7 +292,8 @@ function cic_rev_front() {
 	if ( ! $row && is_singular( 'ci_event' ) && function_exists( 'cic_event_view' ) ) {
 		$post = (int) get_queried_object_id();
 		if ( ! array_key_exists( $post, $on_event ) ) { // asked for by the page data, the section scripts and the no-cache check
-			$id                = cic_event_view( $post )['rev'];
+			$ev                = get_post( $post );
+			$id                = $ev && cic_event_password_shown( $ev ) ? '' : cic_event_view( $post )['rev']; // S2: nothing of it behind the password form
 			$on_event[ $post ] = '' !== $id ? cic_rev_event( $id ) : null;
 		}
 		$row = $on_event[ $post ];

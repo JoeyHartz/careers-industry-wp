@@ -2411,5 +2411,18 @@ check( 'organizations tab: members from one query', false !== strpos( fn_body( "
 $db16 = (string) file_get_contents( "$core/accounts/dashboard.php" );
 check( 'dashboard: the review queue is built once, and new accounts are counted', false !== strpos( $db16, "'pendingCount' => count( \$queue )," ) && false === strpos( $db16, 'cic_pending_count()' ) && false !== strpos( fn_body( "$core/accounts/dashboard.php", 'cic_dash_accounts' ), "'count_total'  => true," ) );
 
+/* Audit 2026-11-22, events (task 3). */
+// S2: an Event with a password is in no list and has no sign-up; its page shows the password form in place of the facts
+$fb2 = fn_body( "$core/events.php", 'cic_events_for_site_build' );
+$eq2 = fn_body( "$core/events/store.php", 'cic_events_query' );
+check( 'S2: the site\'s list asks for Events without a password, and the query leaves them out', false !== strpos( $fb2, "'public' => true," ) && 1 === preg_match( "/if \\( ! empty\\( \\\$args\\['public'\\] \\) \\) \\{\\s*\\\$q\\['has_password'\\] = false;/", $eq2 ) && strpos( $eq2, "\$q['has_password'] = false;" ) < strpos( $eq2, 'return get_posts( $q );' ) );
+check( 'S2: the staff screens still list every Event', false === strpos( fn_body( "$core/events/admin.php", 'cic_events_admin_page' ), "'public'" ) );
+check( 'S2: Other dates leave out a Series member with a password', false !== strpos( fn_body( "$core/events/store.php", 'cic_event_view' ), "|| '' !== (string) \$m->post_password ) {" ) );
+$ps2 = fn_body( "$core/events/store.php", 'cic_event_password_shown' );
+check( 'S2: the password form shows until the password is given, except to staff previewing', false !== strpos( $ps2, 'return post_password_required( $post ) && ! ( is_preview() && current_user_can( \'edit_post\', $post->ID ) );' ) );
+$re2 = fn_body( "$ROOT/careers-industry/inc/event-page.php", 'ci_render_event' );
+check( 'S2: the Event\'s page draws the password form before it reads the facts or the free area', ( $r1 = strpos( $re2, 'cic_event_password_shown( $post )' ) ) !== false && ( $r2 = strpos( $re2, 'get_the_password_form( $post )' ) ) > $r1 && ( $r3 = strpos( $re2, 'cic_event_view(' ) ) > $r2 && strpos( $re2, "apply_filters( 'the_content'" ) > $r2 );
+check( 'S2: no description or Review Event details behind the password form', false !== strpos( fn_body( "$ROOT/careers-industry/inc/setup.php", 'ci_meta_description' ), "! ( function_exists( 'cic_event_password_shown' ) && cic_event_password_shown( get_queried_object() ) )" ) && false !== strpos( fn_body( "$core/reviews/events.php", 'cic_rev_front' ), "\$ev && cic_event_password_shown( \$ev ) ? '' : cic_event_view( \$post )['rev']" ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
