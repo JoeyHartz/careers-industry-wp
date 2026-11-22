@@ -594,6 +594,21 @@ function cic_rev_set_profile( $reviewer_id, array $in ) {
 	if ( $errors ) {
 		return cic_bad( 'Check the highlighted fields.', $errors );
 	}
+	$t = cic_rev_tables()['reviewers'];
+	// the profile first, so the invites a change of mode sends carry the new name
+	$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$t,
+		[
+			'name'    => $clean['name'],
+			'org'     => $clean['org'],
+			'title'   => $clean['title'],
+			'bio'     => $clean['bio'],
+			'areas'   => wp_json_encode( $clean['areas'] ),
+			'public'  => $clean['public'] ? 1 : 0,
+			'updated' => current_time( 'mysql', true ),
+		],
+		[ 'id' => (int) $r['id'] ]
+	);
 	if ( $clean['mode'] !== $r['mode'] || ( 'zoom' === $clean['mode'] ) !== ( (int) $r['room'] > 0 ) ) {
 		$ok = cic_rev_change(
 			'reviewer_room_changed',
@@ -609,20 +624,6 @@ function cic_rev_set_profile( $reviewer_id, array $in ) {
 			return $ok;
 		}
 	}
-	$t = cic_rev_tables()['reviewers'];
-	$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$t,
-		[
-			'name'    => $clean['name'],
-			'org'     => $clean['org'],
-			'title'   => $clean['title'],
-			'bio'     => $clean['bio'],
-			'areas'   => wp_json_encode( $clean['areas'] ),
-			'public'  => $clean['public'] ? 1 : 0,
-			'updated' => current_time( 'mysql', true ),
-		],
-		[ 'id' => (int) $r['id'] ]
-	);
 	return true;
 }
 

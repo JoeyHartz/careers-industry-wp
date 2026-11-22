@@ -564,7 +564,7 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 				return $plan;
 			}
 			if ( 'zoom' === ( $set['mode'] ?? '' ) && ! isset( $set['room'] ) ) { // a Reviewer's own move to Zoom (Q6): their room, else the next free one, read under the lock
-				$set['room'] = (int) ( $rv['room'] ?? 0 ) ?: (int) ( $facts['next_room'] ?? 1 );
+				$set['room'] = 'zoom' === ( $rv['mode'] ?? '' ) && (int) ( $rv['room'] ?? 0 ) > 0 ? (int) $rv['room'] : (int) ( $facts['next_room'] ?? 1 ); // a room left on an in-person row is not theirs
 			}
 			$plan['reviewers'][ (int) $rv['id'] ] = $set;
 			if ( cic_rev_where( $row, $set + $rv ) === cic_rev_where( $row, $rv ) ) {
@@ -771,7 +771,7 @@ function cic_rev_change_mail( array $m, array $facts ): void {
 		return;
 	}
 	$hide = 'reviewer' === $m['to'] && $rv && cic_rev_hides_students( $rv ); // S4: their invites carry no student's details
-	$c = $ctx[0] ?? null;
+	$c    = $ctx[0] ?? null;
 	if ( ! empty( $m['was'] ) && $c ) { // the Reviewer a session moved away from: the old Reviewer and time
 		$old = $facts['reviewers'][ $m['was']['reviewer'] ] ?? null;
 		if ( ! $old ) {

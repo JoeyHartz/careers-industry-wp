@@ -550,6 +550,9 @@ $p = cic_rev_change_plan( 'reviewer_room_changed', [ 'reviewer' => 6, 'set' => [
 check( 'Q6: a Reviewer moving to Zoom gets the next free Reviewer Room, read under the lock, and their students an updated invite', ! $p['error'] && [ 'mode' => 'zoom', 'room' => 4 ] === $p['reviewers'][6] && array_keys( $p['sessions'] ) === [ 10 ] && 2 === count( $p['mail'] ) && str_contains( $p['mail'][0]['changed'], 'Where your review happens has changed' ) );
 $p = cic_rev_change_plan( 'reviewer_room_changed', [ 'reviewer' => 3, 'set' => [ 'mode' => 'zoom' ] ], [ 'next_room' => 4 ] + $z, $before );
 check( 'Q6: a Reviewer already on Zoom keeps their room, and no one is told', ! $p['error'] && [ 'mode' => 'zoom', 'room' => 2 ] === $p['reviewers'][3] && ! $p['mail'] && ! $p['sessions'] );
+$x = $z; $x['reviewers'][6]['room'] = 2; // a room left on an in-person row: Reviewer 3 has Reviewer Room 2
+$p = cic_rev_change_plan( 'reviewer_room_changed', [ 'reviewer' => 6, 'set' => [ 'mode' => 'zoom' ] ], [ 'next_room' => 4 ] + $x, $before );
+check( 'Q6: a Reviewer moving to Zoom from the room never keeps a room left on their row, so it cannot collide', ! $p['error'] && 4 === $p['reviewers'][6]['room'] );
 
 /* The Review Event lifecycle: what a Review Event's status allows */
 $row = [ 'id' => 'e1', 'status' => 'active', 'start_ts' => $T, 'end_ts' => $T + 7200, 'new_start' => 0, 'new_end' => 0, 'settings' => [ 'book_days' => 14, 'close_hours' => 24 ] ];
@@ -2494,6 +2497,7 @@ check( 'S4: the schedule email to such a Reviewer lists times and where, and say
 // Q6: a Reviewer's own change of mode is a Session Change, and the room is chosen inside it
 $sp6 = fn_body( "$core/reviews/reviewers.php", 'cic_rev_set_profile' );
 check( 'Q6: the profile save sends mode and room through reviewer_room_changed and writes neither itself', false !== strpos( $sp6, "cic_rev_change(\n\t\t\t'reviewer_room_changed'," ) && false === strpos( $sp6, "'mode'    =>" ) && false === strpos( $sp6, "'room'    =>" ) && false === strpos( $sp6, 'cic_rev_next_room(' ) && false !== strpos( fn_body( "$core/reviews/change.php", 'cic_rev_change_facts' ), "\$facts['next_room'] = cic_rev_next_room( \$event_id );" ) );
+check( 'Q6: the profile is written before the Session Change, so its invites carry the new name', ( $o1 = strpos( $sp6, "'name'    => \$clean['name']," ) ) !== false && $o1 < strpos( $sp6, "cic_rev_change(\n\t\t\t'reviewer_room_changed'," ) );
 
 // Q16, P14: what is read again under the lock is checked before use; the waitlist is told after the lock
 $ss16 = fn_body( "$core/reviews/reviewers.php", 'cic_rev_set_slots' );
