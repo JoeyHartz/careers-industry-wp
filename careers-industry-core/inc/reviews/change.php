@@ -65,7 +65,7 @@ function cic_rev_with_event( string $event_id, callable $fn, array $opts = [] ) 
  * waited for, then gone ahead with.
  *
  * Returns [ 'sessions' => the Review Session IDs it changed ] ([] when there was nothing to do), or a WP_Error that changed
- * nothing: cic_rev_busy (503, try again), cic_rev_none (404), cic_rev_rule (400, data rule), cic_rev_cause (500).
+ * nothing: cic_rev_busy (503, try again), cic_rev_none (404), cic_rev_rule (400, data rule), cic_rev_cause (500), cic_rev_save (500, a write failed and was rolled back).
  */
 function cic_rev_change( string $cause, array $what ) {
 	if ( ! isset( CIC_REV_CAUSES[ $cause ] ) ) {
@@ -664,12 +664,21 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 	return $fail( '', 'Unknown change: ' . $cause, 'cic_rev_cause', 500 );
 }
 
-/** Write a plan (inside the lock). Returns it with a booked session's new ID in place of 0, or a WP_Error when the booking can't be saved. */
+/**
+ * Write a plan (inside the lock), in one transaction (Q14): a write that fails rolls back every one before it, so a Review
+ * Event is never left cancelled with sessions still booked. Returns it with a booked session's new ID in place of 0, or a
+ * WP_Error when it can't be saved (nothing was changed).
+ */
 function cic_rev_change_write( array $plan, array $facts ) {
 	global $wpdb;
 	$t     = cic_rev_tables();
 	$stamp = current_time( 'mysql', true );
+	$undo  = function ( string $message = 'Nothing was changed. Please try again.' ) use ( $wpdb ) {
+		$wpdb->query( 'ROLLBACK' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- ends this change's transaction
+		return new WP_Error( 'cic_rev_save', $message, [ 'status' => 500 ] );
+	};
 	// phpcs:disable WordPress.DB.DirectDatabaseQuery -- the plugin's own tables
+	$wpdb->query( 'START TRANSACTION' );
 	if ( $plan['insert'] ) {
 		if ( ! $wpdb->insert(
 			$t['sessions'],
@@ -678,7 +687,7 @@ function cic_rev_change_write( array $plan, array $facts ) {
 				'updated' => $stamp,
 			]
 		) ) {
-			return new WP_Error( 'cic_rev_save', 'Your booking couldn’t be saved. Please try again.', [ 'status' => 500 ] );
+			return $undo( 'Your booking couldn’t be saved. Please try again.' );
 		}
 		$sid               = (int) $wpdb->insert_id;
 		$plan['changed'][] = $sid;
@@ -688,14 +697,18 @@ function cic_rev_change_write( array $plan, array $facts ) {
 		unset( $m );
 		$plan['log'][2] = 'Review Session #' . $sid . ' at ' . $facts['event']['title'];
 	}
-	if ( $plan['event'] ) {
-		$wpdb->update( $t['events'], $plan['event'] + [ 'updated' => $stamp ], [ 'id' => $facts['event']['id'] ] );
+	if ( $plan['event'] && false === $wpdb->update( $t['events'], $plan['event'] + [ 'updated' => $stamp ], [ 'id' => $facts['event']['id'] ] ) ) {
+		return $undo();
 	}
 	foreach ( $plan['reviewers'] as $rid => $set ) {
-		$wpdb->update( $t['reviewers'], $set + [ 'updated' => $stamp ], [ 'id' => (int) $rid ] );
+		if ( false === $wpdb->update( $t['reviewers'], $set + [ 'updated' => $stamp ], [ 'id' => (int) $rid ] ) ) {
+			return $undo();
+		}
 	}
 	foreach ( $plan['sessions'] as $sid => $set ) {
-		$wpdb->update( $t['sessions'], $set + [ 'updated' => $stamp ], [ 'id' => (int) $sid ] );
+		if ( false === $wpdb->update( $t['sessions'], $set + [ 'updated' => $stamp ], [ 'id' => (int) $sid ] ) ) {
+			return $undo();
+		}
 	}
 	if ( '' !== $plan['rekey'] ) { // a new date is a new ID (ADR 0001): everything that points at the event follows it
 		foreach ( [
@@ -704,8 +717,13 @@ function cic_rev_change_write( array $plan, array $facts ) {
 			'sessions'  => 'event_id',
 			'waitlist'  => 'event_id',
 		] as $table => $col ) {
-			$wpdb->update( $t[ $table ], [ $col => $plan['rekey'] ], [ $col => $facts['event']['id'] ] );
+			if ( false === $wpdb->update( $t[ $table ], [ $col => $plan['rekey'] ], [ $col => $facts['event']['id'] ] ) ) {
+				return $undo();
+			}
 		}
+	}
+	if ( false === $wpdb->query( 'COMMIT' ) ) {
+		return $undo();
 	}
 	// phpcs:enable
 	return $plan;

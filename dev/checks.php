@@ -2505,5 +2505,9 @@ $st15 = fn_body( "$core/reviews/reviewers.php", 'cic_rev_set_status' );
 $st15e = strrpos( $st15, "\t\t}\n\t);" );
 check( 'Q15: the status is checked and written inside cic_rev_with_event(), and the email goes after it', ( $w1 = strpos( $st15, 'cic_rev_with_event(' ) ) !== false && ( $w2 = strpos( $st15, "if ( 'declined' === \$status && cic_rev_reviewer_upcoming( (int) \$r['id'] ) > 0 ) {" ) ) > $w1 && ( $w3 = strpos( $st15, '$wpdb->update(' ) ) > $w2 && $w3 < $st15e && strpos( $st15, 'cic_email_queue(' ) > $st15e && false === strpos( fn_body( "$core/reviews/admin.php", 'cic_rev_do_status' ), 'cic_rev_reviewer_upcoming(' ) );
 
+// Q14: a Session Change's writes are one transaction: every write is checked, and a failed one rolls them all back
+$cw14 = fn_body( "$core/reviews/change.php", 'cic_rev_change_write' );
+check( 'Q14: the writes are in one transaction, each checked, rolled back on a failure, committed at the end', ( $x1 = strpos( $cw14, "\$wpdb->query( 'START TRANSACTION' );" ) ) !== false && $x1 < strpos( $cw14, '$wpdb->insert(' ) && 4 === substr_count( $cw14, 'false === $wpdb->update(' ) && ( $x2 = strrpos( $cw14, "false === \$wpdb->query( 'COMMIT' )" ) ) > strrpos( $cw14, 'false === $wpdb->update(' ) && false !== strpos( $cw14, "\$wpdb->query( 'ROLLBACK' );" ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
