@@ -229,7 +229,17 @@ window.CI_SITE = function (CI_IN) {
     if (st.sync) syncSaved(); // first sign-in: bring the roles saved here while signed out into the account
   })();
   function syncSaved() { if (ME) api('me/saved', { method: 'POST', body: { saved: S.saved } }).catch(function () { toast(TR('Messages|Saved jobs › Couldn’t save', 'Couldn’t save to your account. Try again.')); }); }
-  function signinHref() { return (ACCT.signin || '#') + ((ACCT.signin || '').indexOf('?') > -1 ? '&' : '?') + 'to=' + encodeURIComponent(location.href); }
+  /* The address to come back to after signing in, without a Reviewer's link (?r=&t=) or a Session Survey link's
+     signature (?survey=&w=&t=), so no token travels through the sign-in and NetID redirects (audit S21). */
+  function signinBack(href) {
+    try {
+      var u = new URL(href), keys = ['r', 't', 'survey', 'w'];
+      if (!keys.some(function (k) { return u.searchParams.has(k); })) return href;
+      keys.forEach(function (k) { u.searchParams.delete(k); });
+      return u.href;
+    } catch (e) { return href; }
+  }
+  function signinHref() { return (ACCT.signin || '#') + ((ACCT.signin || '').indexOf('?') > -1 ? '&' : '?') + 'to=' + encodeURIComponent(signinBack(location.href)); }
   function trackHref(key) { var id = ME && ME.trackedIds ? ME.trackedIds[key] : ''; return (ACCT.account || '') + (id ? '#app-' + id : '#apps'); }
   function trackBtn(j, id) { var on = ME && ME.tracked.indexOf(j.key) > -1; return on ? '<a class="btn" href="' + esc(trackHref(j.key)) + '" title="See it in your application tracker">Tracking ✓</a>' : '<button class="btn" type="button" data-action="track" data-id="' + id + '">Track application</button>'; }
   function trackJob(j, btn) {

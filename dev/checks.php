@@ -3068,5 +3068,21 @@ foreach ( $sl9_cases as $k => [ $in, $want ] ) {
 }
 check( 'S6: the page start goes through savedLoad(), and a role saved signed out marks the list as saved signed out', false !== strpos( $sj9, "var was = store.get('ci-saved-roles-who', ''), st = savedLoad(ME ? ME.saved : null, S.saved.filter(Boolean), was);" ) && false !== strpos( $sj9, "if (!ME) store.set('ci-saved-roles-who', 'anon');" ) );
 
+// S21: the sign-in link's way back drops a Reviewer's link (?r=&t=) and a Session Survey link's (?survey=&w=&t=)
+$sb9 = js_fn_src( $sj9, 'signinBack' );
+check( 'S21: signinBack() found in site.js', '' !== $sb9 );
+$sb9_cases = [
+	'https://x.test/events/portfolio-reviews/fall-2027-10-01/?r=12&t=abc' => 'https://x.test/events/portfolio-reviews/fall-2027-10-01/',
+	'https://x.test/r/?survey=3&w=student&t=sig&keep=1#book'              => 'https://x.test/r/?keep=1#book',
+	'https://x.test/jobs/?q=a%20b'                                        => 'https://x.test/jobs/?q=a%20b',
+	'https://x.test/?page_id=4&r=1&t=z'                                   => 'https://x.test/?page_id=4',
+];
+$sb9_out = '' === $sb9 ? null : js_run( $sb9 . "\nprocess.stdout.write(JSON.stringify(" . json_encode( array_keys( $sb9_cases ) ) . ".map(signinBack)));\n" );
+check( 'S21: node ran signinBack()', is_array( $sb9_out ) && count( $sb9_out ) === count( $sb9_cases ) );
+foreach ( array_values( $sb9_cases ) as $k => $want ) {
+	check( 'S21: signinBack( ' . array_keys( $sb9_cases )[ $k ] . " ) is $want", ( $sb9_out[ $k ] ?? null ) === $want );
+}
+check( 'S21: signinHref() carries signinBack( location.href )', false !== strpos( js_fn_src( $sj9, 'signinHref' ), "'to=' + encodeURIComponent(signinBack(location.href))" ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
