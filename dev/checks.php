@@ -1,13 +1,17 @@
 <?php
 /**
- * Pass/fail checks for logic that can run without WordPress. CI runs this (php dev/checks.php); exit code 1 on any failure.
+ * Pass/fail checks for logic that can run without WordPress. CI runs this (php dev/checks.php); exit code 1 on any failure, any PHP warning or notice, or a run that stops before its summary line.
  * Functions are lifted out of the plugin files by name, so a check doesn't have to load a whole module and its dependencies.
  */
 require __DIR__ . '/wp_shim.php';
 define( 'CIC_TESTING', 1 );
 $ROOT = dirname( __DIR__ );
-$fails = 0; $n = 0;
+$fails = 0; $n = 0; $summary = false;
 function check( $label, $ok ) { global $fails, $n; $n++; if ( ! $ok ) { $fails++; echo "FAIL  $label\n"; } }
+// A PHP warning or notice is a failure (one an @ silences is not), and a run that ends before the summary line (an exit or a fatal in a lifted function) exits 1.
+error_reporting( E_ALL );
+set_error_handler( function ( $no, $msg, $file, $line ) { global $fails; if ( ! ( error_reporting() & $no ) ) return false; $fails++; echo "FAIL  PHP: $msg (" . basename( $file ) . ":$line)\n"; return true; } );
+register_shutdown_function( function () { if ( ! $GLOBALS['summary'] ) { echo "\nThe checks stopped before the summary: failed\n"; exit( 1 ); } } );
 
 /** Load one top-level function from a PHP file (brace-matched), unless it already exists. */
 function lift( $file, $fn ) {
@@ -3188,5 +3192,6 @@ check( 'Q30: trapTab() covers the account pages\' dialog', false !== strpos( js_
 check( 'Q8: the Session Survey draws its fields from SS.draft, filled before the answers are checked', false !== strpos( js_fn_src( $rj9, 'svQuestion' ), 'SS.draft[q.id]' ) && false !== strpos( $rj9, "SS.draft[q.id] = v;\n      v = v.trim();" ) );
 check( 'Q28: an Expo box is written only when its HTML changed, keeping focus', false !== strpos( js_fn_src( $xj9, 'drawAll' ), 'if (box.ciHtml !== html) { var fk = focusOf(box); box.innerHTML = html; box.ciHtml = html; focusBack(box, fk); }' ) );
 
+$summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

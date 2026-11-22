@@ -9,7 +9,7 @@ How the theme and plugin fit together, and how to change them. For editing the s
 | `careers-industry/` | Block theme. `templates/` and `parts/` (header, footer), `patterns/`, `inc/` (PHP), `assets/js/site.js` (draws the section blocks), `assets/css/` (`tokens.css`, `site.css`, `blocks.css`). |
 | `careers-industry-core/` | Plugin: the job feed, Events (`inc/events/`), advising, inquiries, accounts, emails, personal data (`inc/privacy.php`), uninstall (`uninstall.php`, `inc/uninstall-wipe.php`). |
 | `tools/` | `build-assets.sh` (minified files), `site-text.js` (wording list), `patterns.py` (block patterns), fonts. |
-| `dev/checks.php` | Pass/fail checks without WordPress, run by CI. |
+| `dev/checks.php` | Pass/fail checks without WordPress, run by CI. A PHP warning or notice, or a run that stops before its summary line, fails it too. |
 | `tests/e2e/` | Playwright tests in a real WordPress (Docker). |
 
 ## The design system
