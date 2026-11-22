@@ -323,16 +323,18 @@ function cic_event_rev_drop( int $event_id, array $old, array $new ): string {
 
 /**
  * PURE. B7: whether a Review Event is open to the public, from its Event (0: the row is not an Event's, the Expo's say)
- * and that Event's post status and whether it is Cancelled. Only a Published Event that is not Cancelled is; a Past one
- * still is (its surveys and people's own sessions stay).
+ * and that Event's post status, whether it is Cancelled and whether it has a password. Only a Published Event that is not
+ * Cancelled and has no password (S2: booking needs a public Event) is; a Past one still is (its surveys and people's own
+ * sessions stay).
  */
-function cic_event_rev_live_for( int $event_id, string $post_status, bool $cancelled ): bool {
-	return $event_id <= 0 || ( 'publish' === $post_status && ! $cancelled );
+function cic_event_rev_live_for( int $event_id, string $post_status, bool $cancelled, bool $password = false ): bool {
+	return $event_id <= 0 || ( 'publish' === $post_status && ! $cancelled && ! $password );
 }
 
 /**
  * B7: whether a Review Event (a row of cic_rev_events) is open to the public. A row that is not an Event's always is; an
- * Event's only while that Event is Published, not Cancelled and not in the Trash (an Event deleted since: never). It is
+ * Event's only while that Event is Published, not Cancelled, has no password and is not in the Trash (an Event deleted
+ * since: never). The password is the Event's own, not whether this visitor gave it: cron and email links ask too. It is
  * computed from the Event each time, so restoring an Event from the Trash, or a Cancelled one, opens its row again.
  */
 function cic_event_rev_live( array $row ): bool {
@@ -344,7 +346,7 @@ function cic_event_rev_live( array $row ): bool {
 	if ( ! $post || 'ci_event' !== $post->post_type ) {
 		return false;
 	}
-	return cic_event_rev_live_for( $event_id, (string) $post->post_status, (int) get_post_meta( $event_id, 'cic_ev_cancelled', true ) > 0 );
+	return cic_event_rev_live_for( $event_id, (string) $post->post_status, (int) get_post_meta( $event_id, 'cic_ev_cancelled', true ) > 0, '' !== (string) $post->post_password );
 }
 
 /**

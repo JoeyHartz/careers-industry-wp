@@ -1755,10 +1755,13 @@ if ( function_exists( 'cic_event_rev_live_for' ) ) {
 	check( 'live: a row that is not an Event\'s', true === cic_event_rev_live_for( 0, '', false ) );
 	check( 'live: a Published Event not Cancelled', true === cic_event_rev_live_for( 7, 'publish', false ) );
 	check( 'live: not a Draft, a trashed or a Cancelled Event', false === cic_event_rev_live_for( 7, 'draft', false ) && false === cic_event_rev_live_for( 7, 'trash', false ) && false === cic_event_rev_live_for( 7, 'publish', true ) && false === cic_event_rev_live_for( 7, 'future', false ) && false === cic_event_rev_live_for( 7, 'pending', false ) );
+	// S2 (audit 2026-11-22): booking needs a public Event, so not one with a password, whoever asks
+	check( 'live: not a Published Event with a password', false === cic_event_rev_live_for( 7, 'publish', false, true ) && true === cic_event_rev_live_for( 7, 'publish', false, false ) && true === cic_event_rev_live_for( 0, '', false, true ) );
 }
 if ( function_exists( 'cic_event_rev_live' ) ) {
 	check( 'live: a row with no Event uid (the Expo\'s) is live without asking WordPress', true === cic_event_rev_live( [ 'uid' => 'expo-3' ] ) && true === cic_event_rev_live( [] ) );
 }
+check( 'live: an Event\'s row asks whether the Event has a password, not whether this visitor gave it (S2)', false !== strpos( (string) file_get_contents( "$core/events/booking.php" ), "> 0, '' !== (string) \$post->post_password );" ) && false === strpos( (string) file_get_contents( "$core/events/booking.php" ), 'post_password_required(' ) );
 
 /* A Reviewer's "Save and copy to the other dates": which Review Events are the other dates of one (cic_rev_other_dates_pick()). */
 try { lift( "$core/reviews/reviewers.php", 'cic_rev_other_dates_pick' ); } catch ( Throwable $e ) { check( 'cic_rev_other_dates_pick exists', false ); }
