@@ -179,7 +179,8 @@ function cic_expo_invalid( array $errors ): WP_Error {
 
 /**
  * Register a table for the person's organization at an Expo (spec points 11 and 12). An organization whose registration
- * was withdrawn registers again on the same row: it's pending again, with the new details, and nothing staff set is kept.
+ * was withdrawn registers again on the same row: it's pending again, with the new details, and nothing staff set is kept
+ * (payment, table label, note, Space, arrival); its Representatives are sent their links again once it's confirmed.
  *
  * @return array|WP_Error The registration.
  */
@@ -226,7 +227,14 @@ function cic_expo_reg_create( int $expo_id, int $uid, array $in ) {
 			];
 			if ( $was ) { // registering again: the withdrawn row starts over, as a new registration by this member
 				$rid = $was['id'];
-				$wpdb->update( cic_expo_tables()['regs'], $row, [ 'id' => $rid ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+				$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+					cic_expo_tables()['regs'],
+					$row + [ // nor its Space or arrival, which staff set
+						'space_id' => 0,
+						'arrived'  => null,
+					],
+					[ 'id' => $rid ]
+				);
 			} else {
 				$sup = $wpdb->suppress_errors( true );
 				$ok  = $wpdb->insert( cic_expo_tables()['regs'], $row ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
@@ -237,6 +245,9 @@ function cic_expo_reg_create( int $expo_id, int $uid, array $in ) {
 				$rid = (int) $wpdb->insert_id;
 			}
 			cic_expo_reps_save( $rid, $clean['reps'] );
+			if ( $was ) { // the Representatives kept from before are sent their link again once it's confirmed
+				$wpdb->update( cic_expo_tables()['reps'], [ 'sent' => 0 ], [ 'reg_id' => $rid ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+			}
 			if ( '' !== $clean['website'] ) {
 				update_post_meta( $org, 'cic_org_site', $clean['website'] );
 				cic_bust_site_data(); // the website is on the public Employers card

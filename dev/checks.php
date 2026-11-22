@@ -2553,5 +2553,10 @@ check( 'S19: who may see the attending students asks with the Expo\'s status', f
 $ls27 = fn_body( "$core/accounts/org-public.php", 'cic_org_logo_store' );
 check( 'S27: the logo upload refuses more than 4000 pixels a side, before media_handle_sideload()', ( $p27 = strpos( $ls27, '(int) $size[0] > 4000 || (int) $size[1] > 4000' ) ) !== false && $p27 < (int) strpos( $ls27, 'media_handle_sideload(' ) );
 
+// Q18: registering again on a withdrawn row clears the Space and arrival staff set, and sends the kept Representatives their links again
+$rc18 = fn_body( "$core/expo/registrations.php", 'cic_expo_reg_create' );
+check( 'Q18: the withdrawn row starts over without its Space or arrival', false !== strpos( $rc18, "'space_id' => 0," ) && false !== strpos( $rc18, "'arrived'  => null," ) );
+check( 'Q18: its kept Representatives are marked unsent, after they are saved', ( $s18 = strpos( $rc18, "\$wpdb->update( cic_expo_tables()['reps'], [ 'sent' => 0 ], [ 'reg_id' => \$rid ] );" ) ) !== false && $s18 > strpos( $rc18, "cic_expo_reps_save( \$rid, \$clean['reps'] );" ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
