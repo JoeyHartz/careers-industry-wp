@@ -85,7 +85,26 @@
   function refresh() {
     rest('expo').then(function (d) { A.CI.expo = d; }).catch(function () {}).then(function () { X.me = null; X.again = true; loadMe(); drawAll(); });
   }
-  /* Fill each feature's box again; a box with nothing left to show hides the heading blocks around it. */
+  /* A box drawn again keeps the field that had focus, and its caret, the way review-event.js does (audit Q28): the field is
+     found again by its id, else its name (and value, for a choice), else its button's data-action and data-id. */
+  function focusOf(box) {
+    var el = document.activeElement;
+    if (!el || el === box || !box.contains(el)) return null;
+    var k = { id: el.id || '', name: el.name || '', value: el.type === 'radio' || el.type === 'checkbox' ? el.value : null, act: el.getAttribute('data-action'), did: el.getAttribute('data-id'), from: null, to: null };
+    try { k.from = el.selectionStart; k.to = el.selectionEnd; } catch (e) {} // a field without a caret
+    return k;
+  }
+  function focusBack(box, k) {
+    if (!k || (!k.id && !k.name && !k.act)) return;
+    var el = Array.prototype.filter.call(box.querySelectorAll('input, textarea, select, button, a'), function (x) {
+      return k.id ? x.id === k.id : k.name ? x.name === k.name && (k.value == null || x.value === k.value) : x.getAttribute('data-action') === k.act && x.getAttribute('data-id') === k.did;
+    })[0];
+    if (!el) return;
+    try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+    try { if (k.from != null) el.setSelectionRange(k.from, k.to); } catch (e) {}
+  }
+  /* Fill each feature's box again; a box with nothing left to show hides the heading blocks around it. A box whose HTML
+     is the same as last time is left as it is, so its live region isn't read out again (Q28). */
   function drawAll(kept) {
     if (kept !== true) keepDraft(); // what's typed in the forms survives the redraw (unless the caller just changed that draft)
     if (kept !== 'pitch') keepPitch();
@@ -94,7 +113,7 @@
       ['.expo-pg-box', progInner], ['.expo-my-box', myInner], ['.expo-pi-box', pitchInner], ['.expo-pn-box', panelInner], ['.expo-sv-box', surveyInner], ['.expo-oo-box', optoutInner]].forEach(function (x) {
       Array.prototype.forEach.call(document.querySelectorAll(x[0]), function (box) {
         var html = x[1]();
-        box.innerHTML = html;
+        if (box.ciHtml !== html) { var fk = focusOf(box); box.innerHTML = html; box.ciHtml = html; focusBack(box, fk); }
         var around = box.closest('[data-ci-core]') && box.closest('.wp-block-group.is-style-section');
         if (around) around.hidden = !html.trim();
         box.hidden = !html.trim();
@@ -1105,7 +1124,7 @@
       rest('expo/pitches/' + (+b.getAttribute('data-id')) + '/withdraw', { method: 'POST' })
         .then(function () { if (PI.edit === +b.getAttribute('data-id')) { PI.edit = 0; PI.draft = null; } PI.saved = T('Illinois Design Expo|Program Pitch › Withdrawn', 'Your pitch is withdrawn.'); })
         .catch(function (er) { PI.err = er.message || 'Please try again.'; })
-        .then(function () { PI.list = null; PI.loadErr = ''; loadPitches(); drawAll(); });
+        .then(function () { b.disabled = false; PI.list = null; PI.loadErr = ''; loadPitches(); drawAll(); });
     }
     else if (a === 'expo-panel-answer') {
       var pq = panelQuery();

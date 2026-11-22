@@ -3091,6 +3091,7 @@ check( 'S22: site.js escapes the job filters\' label and the quick-find page, an
 // Q27, Q30, Q8, Q28: the section scripts get initials(); Tab stays in an account dialog; the Session Survey keeps its answers; an unchanged Expo box isn't written
 check( 'Q27: initials() is passed to the section scripts', (bool) preg_match( '/\n\s+initials: initials,/', $sj9 ) );
 check( 'Q8: the Session Survey draws its fields from SS.draft, filled before the answers are checked', false !== strpos( js_fn_src( $rj9, 'svQuestion' ), 'SS.draft[q.id]' ) && false !== strpos( $rj9, "SS.draft[q.id] = v;\n      v = v.trim();" ) );
+check( 'Q28: an Expo box is written only when its HTML changed, keeping focus', false !== strpos( js_fn_src( $xj9, 'drawAll' ), 'if (box.ciHtml !== html) { var fk = focusOf(box); box.innerHTML = html; box.ciHtml = html; focusBack(box, fk); }' ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
