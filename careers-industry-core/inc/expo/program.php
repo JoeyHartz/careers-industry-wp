@@ -588,6 +588,14 @@ function cic_expo_program_front( int $expo_id ): array {
 			$rep_of[ cic_expo_person_email( $r['email'] ) ] = $rep_of[ cic_expo_person_email( $r['email'] ) ] ?? cic_expo_org_name( (int) $r['org_id'] );
 		}
 	}
+	// the places given out of every Workshop with a capacity, in one count
+	$capped = implode( ',', array_map( fn( $it ) => (int) $it['id'], array_filter( $items, fn( $it ) => 'workshop' === $it['format'] && $it['capacity'] > 0 ) ) );
+	$taken  = [];
+	if ( '' !== $capped ) {
+		foreach ( (array) $wpdb->get_results( "SELECT item_id, COUNT(*) AS n FROM {$t['choices']} WHERE item_id IN ( $capped ) AND status = 'place' GROUP BY item_id", ARRAY_A ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table; ids are ints
+			$taken[ (int) $r['item_id'] ] = (int) $r['n'];
+		}
+	}
 	foreach ( $shown as $p ) {
 		$people[ $p['item_id'] ][] = [
 			'name' => $p['name'],
@@ -607,7 +615,7 @@ function cic_expo_program_front( int $expo_id ): array {
 			'people'   => $people[ $it['id'] ] ?? [],
 			// a Workshop with places: how many, and how many are left (like a package's), so the button says what choosing does
 			'capacity' => 'workshop' === $it['format'] ? $it['capacity'] : 0,
-			'left'     => 'workshop' === $it['format'] && $it['capacity'] > 0 && function_exists( 'cic_expo_places_taken' ) ? max( 0, $it['capacity'] - cic_expo_places_taken( $it['id'] ) ) : null,
+			'left'     => 'workshop' === $it['format'] && $it['capacity'] > 0 ? max( 0, $it['capacity'] - ( $taken[ $it['id'] ] ?? 0 ) ) : null,
 		];
 	}
 	return $out;

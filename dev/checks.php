@@ -2769,6 +2769,9 @@ check( 'Q24: an answer to a Panel invitation that couldn\'t be written is an err
 check( 'Q24: saving a Space checks its update', false !== strpos( fn_body( "$core/expo/schedule.php", 'cic_expo_space_save' ), "if ( false === \$wpdb->update( \$t, \$row, [ 'id' => \$id ] ) ) {" ) );
 $es24 = fn_body( "$core/expo/schedule.php", 'cic_expo_entry_save' );
 check( 'Q24: saving a Schedule Entry checks its update before it promotes anyone', ( $u24 = strpos( $es24, "if ( false === \$wpdb->update( cic_expo_tables()['entries'], \$set, [ 'id' => \$id ] ) ) {" ) ) !== false && $u24 < strpos( $es24, 'cic_expo_promote_locked( $row[\'item_id\'] )' ) );
+// P1 (places): the public Program counts every capped Workshop's places in one GROUP BY, not a COUNT per Workshop
+$pf1 = fn_body( "$core/expo/program.php", 'cic_expo_program_front' );
+check( 'P1: the public Program counts Workshop Places in one query, before its loop over items', ( $g1 = strpos( $pf1, "SELECT item_id, COUNT(*) AS n FROM {\$t['choices']} WHERE item_id IN ( \$capped ) AND status = 'place' GROUP BY item_id" ) ) !== false && $g1 < strpos( $pf1, 'foreach ( $items as $it ) {' ) && false === strpos( $pf1, 'cic_expo_places_taken(' ) && false !== strpos( $pf1, "max( 0, \$it['capacity'] - ( \$taken[ \$it['id'] ] ?? 0 ) )" ) );
 check( 'P7: the survey send reads them once, before its loop over people', ( $c7 = strpos( $ss7 = fn_body( "$core/expo/survey.php", 'cic_expo_survey_send' ), 'cic_expo_survey_chosen( (int) $x[\'id\'] )' ) ) !== false && $c7 < strpos( $ss7, 'foreach ( cic_expo_people( (int) $x[\'id\'] ) as $p ) {' ) && false === strpos( fn_body( "$core/expo/survey.php", 'cic_expo_survey_items' ), 'cic_expo_my(' ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
