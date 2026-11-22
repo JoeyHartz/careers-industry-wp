@@ -2922,6 +2922,12 @@ foreach ( array_merge( glob( "$ROOT/careers-industry/assets/js/*.js" ), glob( "$
 	}
 }
 check( 'Q9: every X-WP-Nonce header is sent only when there is a nonce', $nh8 );
+// P18: the section patterns are registered only for people who can edit
+$sp8  = (string) file_get_contents( "$theme/section-patterns.php" );
+$sp8i = (string) substr( $sp8, (int) strpos( $sp8, "add_action(\n\t'init'," ) );
+$sp8c = strpos( $sp8i, "if ( ! current_user_can( 'edit_posts' ) ) {\n\t\t\treturn;" );
+$sp8p = strpos( $sp8i, 'foreach ( ci_section_patterns() as' );
+check( 'P18: patterns are built and registered only for someone who can edit', false !== strpos( $sp8, "add_action(\n\t'init'," ) && false !== $sp8c && false !== $sp8p && $sp8c < $sp8p );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

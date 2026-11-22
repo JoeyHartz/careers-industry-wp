@@ -85,6 +85,9 @@ add_action(
 		if ( ! is_admin() && ! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) && ! wp_is_json_request() && false === strpos( (string) ( $_SERVER['REQUEST_URI'] ?? '' ), '/wp-json/' ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- compared only
 			return; // patterns are for the editor
 		}
+		if ( ! current_user_can( 'edit_posts' ) ) {
+			return; // and for people who can edit (P18): not a signed-out call to /ci/v1/, which would also rebuild them
+		}
 		$cats = [];
 		foreach ( ci_section_patterns() as $name => $p ) {
 			if ( ! isset( $cats[ $p['category'] ] ) ) {
