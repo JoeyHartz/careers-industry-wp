@@ -322,7 +322,10 @@ function cic_ics_rrule_unsupported( array $e ) {
 
 /**
  * Recurring events that could block time from $from on and whose rule isn't followed (see cic_ics_rrule_unsupported()),
- * as "summary: rule part". Free and cancelled events block nothing, and a series that ended before $from doesn't matter.
+ * as "summary: rule part". Free and cancelled events block nothing, and a series that ended before $from doesn't matter:
+ * one with an UNTIL before it, or one whose COUNT can't reach it. The rule isn't followed, so a COUNT's end is bounded
+ * from above: COUNT times INTERVAL periods of FREQ (a year 366 days, a month 31), eight times over for periods the rule
+ * skips (a 31st, a 29 February). A series that might still reach $from is reported.
  */
 function cic_ics_unsupported( array $events, $from ) {
 	$out = [];
@@ -335,6 +338,19 @@ function cic_ics_unsupported( array $events, $from ) {
 			if ( $u && $u->getTimestamp() < $from ) {
 				continue;
 			}
+		}
+		$unit  = [
+			'SECONDLY' => 1,
+			'MINUTELY' => MINUTE_IN_SECONDS,
+			'HOURLY'   => HOUR_IN_SECONDS,
+			'DAILY'    => DAY_IN_SECONDS,
+			'WEEKLY'   => WEEK_IN_SECONDS,
+			'MONTHLY'  => 31 * DAY_IN_SECONDS,
+			'YEARLY'   => 366 * DAY_IN_SECONDS,
+		][ strtoupper( (string) ( $e['rrule']['FREQ'] ?? '' ) ) ] ?? 0;
+		$count = (int) ( $e['rrule']['COUNT'] ?? 0 );
+		if ( $unit && $count > 0 && $e['start']->getTimestamp() + 8 * $count * max( 1, (int) ( $e['rrule']['INTERVAL'] ?? 1 ) ) * $unit < $from ) {
+			continue;
 		}
 		$why = cic_ics_rrule_unsupported( $e );
 		if ( '' !== $why ) {

@@ -2910,6 +2910,10 @@ foreach ( [ 'FREQ=WEEKLY;COUNT=4;BYDAY=TU', 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU;WKS
 foreach ( [ 'FREQ=YEARLY;BYDAY=1TU;BYMONTH=11', 'FREQ=YEARLY;BYMONTH=12', 'FREQ=MONTHLY;BYSETPOS=-1;BYDAY=MO,TU,WE,TH,FR', 'FREQ=DAILY;BYDAY=MO,TU', 'FREQ=WEEKLY;INTERVAL=2;BYDAY=SU,TU;WKST=SU', 'FREQ=HOURLY', 'FREQ=WEEKLY;BYHOUR=9' ] as $r ) check( "Q26 ics: $r is reported", 1 === count( $un7( $r ) ) && false !== strpos( $un7( $r )[0], 'Staff meeting' ) );
 check( 'Q26 ics: a Free repeating event is never reported (it blocks nothing)', [] === $un7( 'FREQ=YEARLY;BYMONTH=12', 'FREE' ) );
 check( 'Q26 ics: a series that ended before the window is not reported', [] === $un7( 'FREQ=YEARLY;BYMONTH=12;UNTIL=20200101T000000Z', 'BUSY', '20101103T100000' ) );
+// Final review 10: a series ended by COUNT that can't reach the window is not reported either; one that might is
+foreach ( [ 'FREQ=MONTHLY;BYSETPOS=-1;BYDAY=MO;COUNT=3', 'FREQ=HOURLY;COUNT=5', 'FREQ=YEARLY;BYMONTH=12;COUNT=1', 'FREQ=WEEKLY;BYHOUR=9;INTERVAL=2;COUNT=10' ] as $r ) check( "Q26 ics: $r begun in 2010 is long over and not reported", [] === $un7( $r, 'BUSY', '20101103T100000' ) );
+foreach ( [ 'FREQ=MONTHLY;BYSETPOS=-1;BYDAY=MO;COUNT=1000', 'FREQ=YEARLY;BYMONTH=12;COUNT=3' ] as $r ) check( "Q26 ics: $r begun in 2022 may still reach the window and is reported", 1 === count( $un7( $r, 'BUSY', '20220603T100000' ) ) );
+check( 'Q26 ics: a series ended by UNTIL in the window is still reported', 1 === count( $un7( 'FREQ=YEARLY;BYMONTH=12;UNTIL=20301231T000000Z', 'BUSY', '20101103T100000' ) ) );
 // Q26 ics (fix round 1): a week start other than Monday matters only when the days (and DTSTART's) fall on both sides of it
 foreach ( [ 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,TH;WKST=SU', 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TU,WE,TH,FR;WKST=SU', 'FREQ=WEEKLY;INTERVAL=3;BYDAY=TU,FR;WKST=TU' ] as $r ) check( "Q26 ics: $r is read", [] === $un7( $r ) );
 foreach ( [ [ 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH;WKST=WE', '20261103T100000' ], [ 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,TH;WKST=SU', '20261101T100000' ] ] as [ $r, $dt ] ) check( "Q26 ics: $r from $dt is reported", 1 === count( $un7( $r, 'BUSY', $dt ) ) );
