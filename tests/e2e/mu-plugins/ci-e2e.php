@@ -2380,23 +2380,26 @@ add_action(
 						}
 						if ( 'POST' === $r->get_method() ) {
 							$keep = (array) get_option( 'ci_e2e_snap_keep', [] );
+							// the snapshot itself is in its own post (ci_snapshot_put(), P3); its record is post meta
 							if ( $r['restore'] ) {
-								foreach ( [ CI_SNAP_META, CI_SNAP_INFO ] as $k ) {
-									delete_post_meta( $id, $k );
-									if ( isset( $keep[ $id ][ $k ] ) && '' !== $keep[ $id ][ $k ] ) {
-										update_post_meta( $id, $k, wp_slash( $keep[ $id ][ $k ] ) );
-									}
+								ci_snapshot_delete( $id );
+								if ( ! empty( $keep[ $id ]['snap'] ) ) {
+									ci_snapshot_put( $id, $keep[ $id ]['snap'] );
+								}
+								delete_post_meta( $id, CI_SNAP_INFO );
+								if ( isset( $keep[ $id ][ CI_SNAP_INFO ] ) && '' !== $keep[ $id ][ CI_SNAP_INFO ] ) {
+									update_post_meta( $id, CI_SNAP_INFO, wp_slash( $keep[ $id ][ CI_SNAP_INFO ] ) );
 								}
 								unset( $keep[ $id ] );
 							} else {
 								if ( ! isset( $keep[ $id ] ) ) {
 									$keep[ $id ] = [
-										CI_SNAP_META => get_post_meta( $id, CI_SNAP_META, true ),
+										'snap'       => ci_snapshot_get( $id ),
 										CI_SNAP_INFO => get_post_meta( $id, CI_SNAP_INFO, true ),
 									];
 								}
 								$sig = ci_snapshot_sig( $id );
-								update_post_meta( $id, CI_SNAP_META, wp_slash( [ 'html' => '<p>Old cards</p>', 'mounts' => [], 'sig' => $sig, 'v' => CI_THEME_VERSION, 'at' => time() ] ) );
+								ci_snapshot_put( $id, [ 'html' => '<p>Old cards</p>', 'mounts' => [], 'sig' => $sig, 'v' => CI_THEME_VERSION, 'at' => time() ] );
 								update_post_meta( $id, CI_SNAP_INFO, [ 'sig' => $sig, 'v' => CI_THEME_VERSION, 'at' => time() ] );
 							}
 							update_option( 'ci_e2e_snap_keep', $keep, false );

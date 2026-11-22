@@ -6,22 +6,48 @@
  * site.js drew for the page, captured in a browser and stored with the page, so the server can print real content
  * (for search engines, link previews, screen readers and anyone whose script fails). site.js replaces it as soon as it runs.
  *
+ * Where it's kept (P3): its HTML in a private post of its own (type ci_snap, a child of the page, the HTML in its
+ * content), so the page's post meta, which a menu loads for every page it links to, stays small; only its record
+ * (_ci_snapshot_info) is post meta. A snapshot stored in post meta (_ci_snapshot) before then moves the first time
+ * it's read. Deleting the page deletes it; so does the Core plugin's "delete all of its data".
+ *
  * How a snapshot is made: the page is opened (in a hidden frame, by the block editor after a save or by
  * Appearance › Page snapshots) with ?ci_snapshot=<nonce>. The page then renders as an anonymous visitor would see it
  * (no account data, nothing from the browser's storage), and site.js posts the HTML it drew to /ci/v1/snapshot.
  *
  * Trust: only people who may post unfiltered HTML (Administrators and Editors on a single site, Super Admins on a
- * network) can store a snapshot, the same people WordPress already lets put any HTML in a page. A snapshot is printed only while it matches the page's
- * current content; live lists in it (jobs, events, open advising times) show what they were when it was taken.
+ * network) can store a snapshot, the same people WordPress already lets put any HTML in a page. A snapshot is printed
+ * only while it matches the page's current content; live lists in it (jobs, events, open advising times) show what
+ * they were when it was taken.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const CI_SNAP_META = '_ci_snapshot';
+const CI_SNAP_META = '_ci_snapshot'; // where a snapshot was kept before P3: read once, moved to its own post
 const CI_SNAP_INFO = '_ci_snapshot_info'; // [ sig, v, at ]: what the checks need, without the snapshot's HTML
 const CI_SNAP_MAX  = 2 * MB_IN_BYTES;
+const CI_SNAP_TYPE = 'ci_snap'; // the private post holding a page's snapshot (its post_parent is the page)
+
+/* The snapshots' own post type: private, never shown, queried, exported or listed anywhere. */
+add_action(
+	'init',
+	function () {
+		register_post_type(
+			CI_SNAP_TYPE,
+			[
+				'label'            => 'Page snapshots',
+				'public'           => false,
+				'rewrite'          => false,
+				'query_var'        => false,
+				'can_export'       => false,
+				'delete_with_user' => false,
+				'supports'         => false,
+			]
+		);
+	}
+);
 
 /** What a snapshot must match to be printed: the page's content, title and excerpt, and wording it shows from another page. */
 function ci_snapshot_sig( $post ) {
@@ -43,11 +69,94 @@ function ci_snapshot_can( $post_id ) {
 	return current_user_can( 'unfiltered_html' ) && current_user_can( 'edit_post', $post_id );
 }
 
-/** The page's stored snapshot: [ html, sig, v (theme version), at ] or null. */
+/** The page's stored snapshot: [ html, mounts, sig, v (theme version), at ] or null. Read once per request. */
 function ci_snapshot_get( $post_id ) {
-	$s = get_post_meta( $post_id, CI_SNAP_META, true );
-	return is_array( $s ) && isset( $s['html'], $s['sig'] ) ? $s : null;
+	$post_id = (int) $post_id;
+	$memo    = &ci_snapshot_memo();
+	if ( ! array_key_exists( $post_id, $memo ) ) {
+		$memo[ $post_id ] = ci_snapshot_load( $post_id );
+	}
+	return $memo[ $post_id ];
 }
+/** The snapshots read or written in this request: [ page id => snapshot or null ]. */
+function &ci_snapshot_memo() {
+	static $memo = [];
+	return $memo;
+}
+/** The ids of the page's snapshot posts, newest first (one, unless two requests stored its first at once). */
+function ci_snapshot_posts( $post_id ) {
+	global $wpdb;
+	return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_parent = %d ORDER BY ID DESC", CI_SNAP_TYPE, (int) $post_id ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a page's snapshot posts, when one is stored or deleted
+}
+/** Read the page's snapshot from its post; one still in post meta (stored before P3) is moved there first. */
+function ci_snapshot_load( $post_id ) {
+	global $wpdb;
+	$raw = $wpdb->get_var( $wpdb->prepare( "SELECT post_content FROM {$wpdb->posts} WHERE post_type = %s AND post_parent = %d ORDER BY ID DESC LIMIT 1", CI_SNAP_TYPE, (int) $post_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one row, read once per request (ci_snapshot_get)
+	$s   = null !== $raw ? json_decode( (string) $raw, true ) : null;
+	if ( is_array( $s ) && isset( $s['html'], $s['sig'] ) ) {
+		return $s;
+	}
+	$s = get_post_meta( $post_id, CI_SNAP_META, true );
+	if ( ! is_array( $s ) || ! isset( $s['html'], $s['sig'] ) ) {
+		return null;
+	}
+	ci_snapshot_put( $post_id, $s ); // moved: its own post, and the meta deleted
+	return $s;
+}
+/**
+ * Store the page's snapshot ([ html, mounts, sig, v, at ]) in its own post, and drop one left in post meta. The HTML is
+ * written to the post's content directly, so no content filter can change it. True when it was stored.
+ */
+function ci_snapshot_put( $post_id, $s ) {
+	global $wpdb;
+	$post_id = (int) $post_id;
+	$json    = wp_json_encode( $s, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+	if ( ! $post_id || ! is_string( $json ) ) {
+		return false;
+	}
+	$id = ci_snapshot_posts( $post_id )[0] ?? 0;
+	if ( ! $id ) {
+		$id = wp_insert_post(
+			[
+				'post_type'   => CI_SNAP_TYPE,
+				'post_status' => 'private',
+				'post_parent' => $post_id,
+				'post_title'  => 'Snapshot of page ' . $post_id,
+			],
+			true
+		);
+		if ( is_wp_error( $id ) || ! $id ) {
+			return false;
+		}
+	}
+	$ok = false !== $wpdb->update( $wpdb->posts, [ 'post_content' => $json ], [ 'ID' => (int) $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the snapshot's own post, written as is
+	clean_post_cache( (int) $id );
+	if ( ! $ok ) {
+		return false;
+	}
+	delete_post_meta( $post_id, CI_SNAP_META );
+	$memo             = &ci_snapshot_memo();
+	$memo[ $post_id ] = $s;
+	return true;
+}
+/** Delete the page's snapshot: its posts, and one left in post meta. */
+function ci_snapshot_delete( $post_id ) {
+	foreach ( ci_snapshot_posts( $post_id ) as $id ) {
+		wp_delete_post( $id, true );
+	}
+	delete_post_meta( (int) $post_id, CI_SNAP_META );
+	$memo = &ci_snapshot_memo();
+	unset( $memo[ (int) $post_id ] );
+}
+/* A page deleted for good takes its snapshot with it (WordPress deletes only its revisions and meta). */
+add_action(
+	'before_delete_post',
+	function ( $post_id ) {
+		if ( 'page' === get_post_type( $post_id ) ) {
+			ci_snapshot_delete( $post_id );
+		}
+	}
+);
 
 /** fresh, outdated (made by an older theme version: still printed), stale (the page changed since: not printed) or missing. */
 function ci_snapshot_state( $post_id, $info = null ) {
@@ -158,20 +267,19 @@ add_action(
 					if ( ( '' === trim( $html ) && ! $mounts && ! $blocks ) || $size > CI_SNAP_MAX ) {
 						return new WP_Error( 'ci_snapshot', 'The snapshot is empty or too large.', [ 'status' => 400 ] );
 					}
-					// post meta is unslashed on save, so the HTML is slashed to keep its backslashes
-					update_post_meta(
+					$stored = ci_snapshot_put(
 						$id,
-						CI_SNAP_META,
-						wp_slash(
-							[
-								'html'   => $html,
-								'mounts' => $mounts,
-								'sig'    => ci_snapshot_sig( $post ),
-								'v'      => CI_THEME_VERSION,
-								'at'     => time(),
-							]
-						)
+						[
+							'html'   => $html,
+							'mounts' => $mounts,
+							'sig'    => ci_snapshot_sig( $post ),
+							'v'      => CI_THEME_VERSION,
+							'at'     => time(),
+						]
 					);
+					if ( ! $stored ) {
+						return new WP_Error( 'ci_snapshot', 'The snapshot couldn’t be stored.', [ 'status' => 500 ] );
+					}
 					update_post_meta(
 						$id,
 						CI_SNAP_INFO,
@@ -332,8 +440,8 @@ add_action(
 );
 
 /**
- * The small snapshot records of several pages, in one query (reading post meta the usual way would load each page's
- * snapshot HTML too). Pages whose snapshot is older than this record are looked up the usual way.
+ * The small snapshot records of several pages, in one query (reading post meta the usual way would load all of each
+ * page's meta too). Pages whose snapshot is older than this record are looked up the usual way.
  */
 function ci_snapshot_infos( $ids ) {
 	global $wpdb;
@@ -381,7 +489,7 @@ function ci_snapshot_mark_stale( $views ) {
 			continue;
 		}
 		$s['sig'] = 'stale';
-		update_post_meta( $id, CI_SNAP_META, wp_slash( $s ) );
+		ci_snapshot_put( $id, $s );
 		$info        = get_post_meta( $id, CI_SNAP_INFO, true );
 		$info        = is_array( $info ) ? $info : [];
 		$info['sig'] = 'stale';

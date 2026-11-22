@@ -66,6 +66,7 @@ The sample events and job listings in `site.js` are only used when the plugin is
 
 `inc/snapshot.php`. A capture opens the page with `?ci_snapshot=<nonce>`; `site.js` posts what it drew (the whole `<main>`, or each section's place on a page built from blocks, as `mounts`). It's printed only while it matches the page (`ci_snapshot_sig()`).
 
+- **Storage (P3):** the HTML and `mounts` are a private post of type `ci_snap` (`CI_SNAP_TYPE`), a child of the page, as JSON in its `post_content` (written with `$wpdb->update`, so no content filter touches it); only the small record `_ci_snapshot_info` is post meta, so a menu priming its pages' meta never loads snapshot HTML. Read and write through `ci_snapshot_get()`, `ci_snapshot_put()` and `ci_snapshot_delete()`. A snapshot left in the old `_ci_snapshot` meta moves to its post the first time it's read. Deleting a page for good deletes its snapshot (`before_delete_post`); the Core plugin's data wipe removes `ci_snap` posts with its own.
 - A page built from blocks whose sections all draw nothing (a partner list with no partners yet) still gets a snapshot: the server accepts an empty `mounts` (1.32.1).
 
 ## Personal data

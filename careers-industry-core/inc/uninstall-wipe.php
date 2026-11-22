@@ -5,14 +5,15 @@
  * removed with direct queries (the plugin's post types and taxonomy aren't registered then).
  *
  * Not removed: the theme's settings and the site's pages (they're the site's content), and WordPress user accounts
- * (only the plugin's roles go; people with them are given the Subscriber role).
+ * (only the plugin's roles go; people with them are given the Subscriber role). The theme's page snapshots (posts of
+ * type ci_snap, theme inc/snapshot.php) go with the plugin's posts: each is a copy of a drawn page, taken again.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** The plugin's post types, roles, tables and cron hooks. */
-const CIC_WIPE_POST_TYPES = [ 'ci_adv_request', 'ci_inquiry', 'ci_org', 'ci_job_sub', 'ci_proposal', 'ci_portfolio', 'ci_employer', 'ci_community', 'ci_alumni', 'ci_role', 'ci_industry', 'ci_event' ];
+/** The plugin's post types (and the theme's page snapshots, ci_snap), roles, tables and cron hooks. */
+const CIC_WIPE_POST_TYPES = [ 'ci_adv_request', 'ci_inquiry', 'ci_org', 'ci_job_sub', 'ci_proposal', 'ci_portfolio', 'ci_employer', 'ci_community', 'ci_alumni', 'ci_role', 'ci_industry', 'ci_event', 'ci_snap' ];
 const CIC_WIPE_ROLES      = [ 'ci_pending', 'ci_student', 'ci_faculty', 'ci_employer', 'ci_community', 'ci_alumni' ];
 const CIC_WIPE_CAPS       = [ 'cic_manage_accounts', 'cic_events', 'cic_track_jobs', 'cic_submit_jobs', 'cic_propose', 'cic_directory', 'cic_invite' ];
 const CIC_WIPE_TABLES     = [ 'cic_log', 'cic_consent', 'cic_signups', 'cic_mailq', 'cic_invites', 'cic_rev_events', 'cic_rev_reviewers', 'cic_rev_sessions', 'cic_rev_waitlist', 'cic_rev_answers', 'cic_expo_expos', 'cic_expo_packages', 'cic_expo_regs', 'cic_expo_reps', 'cic_expo_attendees', 'cic_expo_spaces', 'cic_expo_entries', 'cic_expo_items', 'cic_expo_people', 'cic_expo_pitches', 'cic_expo_choices', 'cic_expo_surveys', 'cic_expo_answers', 'cic_expo_returns' ];

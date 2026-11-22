@@ -49,7 +49,7 @@ function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }
 function wp_mail( $to, $subj, $body, $h = [] ) { $GLOBALS['__mail'][] = compact( 'to', 'subj', 'body', 'h' ); return true; }
 function get_posts( $a = [] ) { return []; }
 function get_post( $id ) { return null; }
-function get_post_meta() { return ''; }
+function get_post_meta( $id = 0, $k = '', $single = false ) { return $GLOBALS['__meta'][ (int) $id ][ $k ] ?? ''; } // a check may put meta in $GLOBALS['__meta']
 function get_post_status() { return false; }
 function get_permalink() { return ''; }
 function wp_list_pluck( $l, $k ) { return array_column( $l, $k ); }

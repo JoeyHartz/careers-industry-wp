@@ -2955,6 +2955,62 @@ $cr8m = strpos( $cr8, "\$before = get_post_meta( \$post_id, CI_CONV_BEFORE, true
 $cr8r = strpos( $cr8, 'wp_restore_post_revision( $rev )' );
 check( 'Q32: converting keeps the content from before in _ci_conv_before', false !== strpos( (string) file_get_contents( "$theme/convert-admin.php" ), "const CI_CONV_BEFORE = '_ci_conv_before';" ) && false !== strpos( $ca8, 'update_post_meta( $post_id, CI_CONV_BEFORE, wp_slash( $post->post_content ) );' ) );
 check( 'Q32: Restore reads the kept content first, then the revision', false !== $cr8m && false !== $cr8r && $cr8m < $cr8r && false !== strpos( $cr8, "'post_content' => wp_slash( \$before )," ) && false !== strpos( $cr8, 'delete_post_meta( $post_id, CI_CONV_BEFORE );' ) );
+// P3: a snapshot's HTML lives in its own post (type ci_snap, a child of the page), not in post meta; one stored in meta moves the first time it's read
+$sn8 = (string) file_get_contents( "$theme/snapshot.php" );
+foreach ( [ 'CI_SNAP_META', 'CI_SNAP_TYPE' ] as $c8 ) {
+	if ( ! defined( $c8 ) && preg_match( '/^const ' . $c8 . ' = (\'[a-z_]+\');/m', $sn8, $cm8 ) ) {
+		eval( "const $c8 = {$cm8[1]};" );
+	}
+}
+if ( preg_match( '/^function &ci_snapshot_memo\(\) \{.*?^}/ms', $sn8, $mm8 ) && ! function_exists( 'ci_snapshot_memo' ) ) {
+	eval( $mm8[0] );
+}
+foreach ( [ 'ci_snapshot_get', 'ci_snapshot_posts', 'ci_snapshot_load', 'ci_snapshot_put', 'ci_snapshot_delete' ] as $fn8 ) {
+	lift( "$theme/snapshot.php", $fn8 );
+}
+if ( ! function_exists( 'delete_post_meta' ) ) {
+	function delete_post_meta( $id, $k ) { unset( $GLOBALS['__meta'][ (int) $id ][ $k ] ); return true; }
+}
+if ( ! function_exists( 'clean_post_cache' ) ) {
+	function clean_post_cache( $id ) {}
+}
+if ( ! function_exists( 'wp_insert_post' ) ) {
+	function wp_insert_post( $a, $err = false ) { $id = ++$GLOBALS['wpdb']->next; $GLOBALS['wpdb']->rows[ $id ] = [ 'type' => $a['post_type'], 'parent' => (int) $a['post_parent'], 'content' => '', 'status' => $a['post_status'] ]; return $id; }
+}
+if ( ! function_exists( 'wp_delete_post' ) ) {
+	function wp_delete_post( $id, $force = false ) { unset( $GLOBALS['wpdb']->rows[ (int) $id ] ); return true; }
+}
+$wpdb_before8    = $GLOBALS['wpdb'];
+$GLOBALS['wpdb'] = new class {
+	public $posts = 'wp_posts'; public $rows = []; public $next = 100;
+	function prepare( $q, ...$a ) { return [ $q, $a ]; }
+	private function match( $q ) { $out = []; foreach ( $this->rows as $id => $r ) { if ( $r['type'] === $q[1][0] && $r['parent'] === $q[1][1] ) $out[ $id ] = $r; } krsort( $out ); return $out; }
+	function get_var( $q ) { $m = $this->match( $q ); return $m && false !== strpos( $q[0], 'SELECT post_content' ) ? reset( $m )['content'] : null; }
+	function get_col( $q ) { return array_keys( $this->match( $q ) ); }
+	function update( $t, $d, $w ) { if ( ! isset( $this->rows[ $w['ID'] ] ) ) return false; $this->rows[ $w['ID'] ]['content'] = $d['post_content']; return 1; }
+};
+$old8                         = [ 'html' => '<p>a\\b “c”</p>', 'mounts' => [ 2 => '<i>x</i>' ], 'sig' => 'S', 'v' => '1.0', 'at' => 5 ];
+$GLOBALS['__meta'][7]['_ci_snapshot'] = $old8;
+$g8  = ci_snapshot_get( 7 );
+$ps8 = array_values( $GLOBALS['wpdb']->rows );
+check( 'P3: a snapshot in post meta is read, moved to its own private post under the page, and the meta deleted', $g8 === $old8 && 1 === count( $ps8 ) && 'ci_snap' === $ps8[0]['type'] && 7 === $ps8[0]['parent'] && 'private' === $ps8[0]['status'] && ! isset( $GLOBALS['__meta'][7]['_ci_snapshot'] ) );
+$mem8 = &ci_snapshot_memo();
+$mem8 = [];
+$g8b  = ci_snapshot_get( 7 );
+check( 'P3: read back from its post as it was stored (backslashes, quotes, numbered mounts)', $g8b == $old8 && '<p>a\\b “c”</p>' === $g8b['html'] && '<i>x</i>' === ( $g8b['mounts'][2] ?? null ) );
+$new8 = [ 'sig' => 'stale' ] + $old8;
+check( 'P3: storing again updates the same post', ci_snapshot_put( 7, $new8 ) && 1 === count( $GLOBALS['wpdb']->rows ) && 'stale' === ci_snapshot_get( 7 )['sig'] );
+$mem8 = [];
+check( 'P3: a page with no snapshot has none, and nothing is made for it', null === ci_snapshot_get( 8 ) && 1 === count( $GLOBALS['wpdb']->rows ) );
+ci_snapshot_delete( 7 );
+$mem8 = [];
+check( 'P3: deleting the snapshot removes its post', [] === $GLOBALS['wpdb']->rows && null === ci_snapshot_get( 7 ) );
+unset( $mem8 );
+$GLOBALS['wpdb']   = $wpdb_before8;
+$GLOBALS['__meta'] = [];
+check( 'P3: nothing stores snapshot HTML in post meta any more, and the REST route stores it in its post', false === strpos( $sn8, 'update_post_meta( $id, CI_SNAP_META' ) && false === strpos( $sn8, "update_post_meta(\n\t\t\t\t\t\t\$id,\n\t\t\t\t\t\tCI_SNAP_META" ) && false !== strpos( $sn8, "\$stored = ci_snapshot_put(\n\t\t\t\t\t\t\$id," ) && false !== strpos( fn_body( "$theme/snapshot.php", 'ci_snapshot_mark_stale' ), 'ci_snapshot_put( $id, $s );' ) );
+check( 'P3: deleting a page deletes its snapshot, and the data wipe removes ci_snap posts', (bool) preg_match( "/'before_delete_post',\s*function \( \\\$post_id \) \{\s*if \( 'page' === get_post_type\( \\\$post_id \) \) \{\s*ci_snapshot_delete\( \\\$post_id \);/", $sn8 ) && in_array( 'ci_snap', $list( 'CIC_WIPE_POST_TYPES' ), true ) );
+check( 'P3: the snapshot post type is private and never queried', (bool) preg_match( "/register_post_type\(\s*CI_SNAP_TYPE,\s*\[[^\]]*'public'\s*=> false,[^\]]*'query_var'\s*=> false,/s", $sn8 ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
