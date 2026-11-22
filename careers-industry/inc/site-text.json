@@ -2113,6 +2113,14 @@
    }
   },
   {
+   "k": "Event pages|Shared › Next up eyebrow",
+   "d": "Next date"
+  },
+  {
+   "k": "Event pages|Shared › Next up heading",
+   "d": "Next <i>up</i>"
+  },
+  {
    "k": "Event pages|Portfolio reviews › One-on-one box, eyebrow",
    "d": "Can’t make a review night?"
   },
@@ -2127,14 +2135,6 @@
   {
    "k": "Event pages|Portfolio reviews › One-on-one box, button",
    "d": "Book a review"
-  },
-  {
-   "k": "Event pages|Shared › Next up eyebrow",
-   "d": "Next date"
-  },
-  {
-   "k": "Event pages|Shared › Next up heading",
-   "d": "Next <i>up</i>"
   },
   {
    "k": "Event pages|Shared › What to expect eyebrow",
