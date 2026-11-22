@@ -225,10 +225,12 @@ window.CI_SITE = function (CI_IN) {
      when signed out), this browser's list and who saved it; returns the list to use, whether to post it to the account,
      and who it belongs to now. */
   function savedLoad(acct, local, who) {
-    if (!acct) return who === 'acct' ? { saved: [], sync: false, who: '' } : { saved: local, sync: false, who: who };
+    // 'pend': being brought into the account; until syncSaved() succeeds (then 'acct') a signed-in page tries again and a
+    // signed-out one clears it, as for 'acct'
+    if (!acct) return who === 'acct' || who === 'pend' ? { saved: [], sync: false, who: '' } : { saved: local, sync: false, who: who };
     if (acct.length) return { saved: acct.slice(), sync: false, who: 'acct' };
-    var mine = who === 'anon' ? local : [];
-    return { saved: mine, sync: mine.length > 0, who: 'acct' };
+    var mine = who === 'anon' || who === 'pend' ? local : [];
+    return { saved: mine, sync: mine.length > 0, who: mine.length ? 'pend' : 'acct' };
   }
   if (ME) { ME.saved = (ME.saved || []).filter(Boolean); ME.signups = ME.signups || {}; ME.tracked = ME.tracked || []; }
   (function () {
@@ -237,7 +239,7 @@ window.CI_SITE = function (CI_IN) {
     if (ME || st.who !== was) { store.set('ci-saved-roles-v2', S.saved); store.set('ci-saved-roles-who', st.who); }
     if (st.sync) syncSaved(); // first sign-in: bring the roles saved here while signed out into the account
   })();
-  function syncSaved() { if (ME) api('me/saved', { method: 'POST', body: { saved: S.saved } }).catch(function () { toast(TR('Messages|Saved jobs › Couldn’t save', 'Couldn’t save to your account. Try again.')); }); }
+  function syncSaved() { if (ME) api('me/saved', { method: 'POST', body: { saved: S.saved } }).then(function () { store.set('ci-saved-roles-who', 'acct'); }).catch(function () { toast(TR('Messages|Saved jobs › Couldn’t save', 'Couldn’t save to your account. Try again.')); }); }
   /* The address to come back to after signing in, without a Reviewer's link (?r=&t=) or a Session Survey link's
      signature (?survey=&w=&t=), so no token travels through the sign-in and NetID redirects (audit S21). */
   function signinBack(href) {

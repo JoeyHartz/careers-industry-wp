@@ -3089,7 +3089,9 @@ $sl9_cases = [ // [ account's list (null: signed out), this browser's list, who 
 	[ [ null, [ 'a' ], 'anon' ], [ [ 'a' ], false, 'anon' ] ],
 	[ [ null, [ 'a' ], 'acct' ], [ [], false, '' ] ],
 	[ [ [ 'b' ], [ 'a' ], 'anon' ], [ [ 'b' ], false, 'acct' ] ],
-	[ [ [], [ 'a' ], 'anon' ], [ [ 'a' ], true, 'acct' ] ],
+	[ [ [], [ 'a' ], 'anon' ], [ [ 'a' ], true, 'pend' ] ], // 'pend' until syncSaved() has succeeded
+	[ [ [], [ 'a' ], 'pend' ], [ [ 'a' ], true, 'pend' ] ], // the post failed: tried again
+	[ [ null, [ 'a' ], 'pend' ], [ [], false, '' ] ], // signed out before it succeeded: cleared, as for 'acct'
 	[ [ [], [], 'anon' ], [ [], false, 'acct' ] ],
 	[ [ [], [ 'a' ], 'acct' ], [ [], false, 'acct' ] ],
 	[ [ [], [ 'a' ], '' ], [ [], false, 'acct' ] ],
@@ -3099,6 +3101,10 @@ check( 'S6: node ran savedLoad() (node is needed for this check)', is_array( $sl
 foreach ( $sl9_cases as $k => [ $in, $want ] ) {
 	check( 'S6: savedLoad( ' . json_encode( $in[0] ) . ', ' . json_encode( $in[1] ) . ", '{$in[2]}' ) gives " . json_encode( $want ), is_array( $sl9_out ) && ( $sl9_out[ $k ] ?? null ) === $want );
 }
+// fix round 1: the post that brings the roles in fails, so the next signed-in page tries again; once it succeeds the list is the account's
+$sl9_seq = '' === $sl9 ? null : js_run( $sl9 . "\nconst a = savedLoad([], ['a'], 'anon'), b = savedLoad([], a.saved, a.who), c = savedLoad(['a'], b.saved, 'acct'), d = savedLoad(null, c.saved, c.who), e = savedLoad(null, b.saved, b.who);\nprocess.stdout.write(JSON.stringify([a, b, c, d, e].map((r) => [r.saved, r.sync, r.who])));\n" );
+check( 'S6: a failed post into the account is tried again on the next signed-in page; signed out, the list is cleared whether it succeeded or not', $sl9_seq === [ [ [ 'a' ], true, 'pend' ], [ [ 'a' ], true, 'pend' ], [ [ 'a' ], false, 'acct' ], [ [], false, '' ], [ [], false, '' ] ] );
+check( 'S6: the account owns the list only once syncSaved() has succeeded', false !== strpos( js_fn_src( $sj9, 'syncSaved' ), ".then(function () { store.set('ci-saved-roles-who', 'acct'); })" ) );
 check( 'S6: the page start goes through savedLoad(), and a role saved signed out marks the list as saved signed out', false !== strpos( $sj9, "var was = store.get('ci-saved-roles-who', ''), st = savedLoad(ME ? ME.saved : null, S.saved.filter(Boolean), was);" ) && false !== strpos( $sj9, "if (!ME) store.set('ci-saved-roles-who', 'anon');" ) );
 
 // S21: the sign-in link's way back drops a Reviewer's link (?r=&t=) and a Session Survey link's (?survey=&w=&t=)
