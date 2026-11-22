@@ -50,6 +50,25 @@ function cic_expo_pick_current( array $expos, int $now ): ?array {
 }
 
 /**
+ * How long the cached public data (cic_expo_front()) may be kept, in seconds: 10 minutes at most, and never past the
+ * second after an Expo ends, when cic_expo_pick_current() may pick another and an ended Expo lists no Exhibitors. Every
+ * change of what it shows clears it sooner (cic_expo_front_bust()); the 10 minutes bound what changes without one.
+ *
+ * @param array $expos Rows with end_ts.
+ * @param int   $now   Unix timestamp.
+ * @return int
+ */
+function cic_expo_front_ttl( array $expos, int $now ): int {
+	$ttl = 10 * MINUTE_IN_SECONDS;
+	foreach ( $expos as $e ) {
+		if ( (int) $e['end_ts'] >= $now ) {
+			$ttl = min( $ttl, (int) $e['end_ts'] + 1 - $now );
+		}
+	}
+	return $ttl;
+}
+
+/**
  * Default close of Table Registration: 23:59 local time, 21 days before the Expo's start date.
  *
  * @param int          $start_ts Expo start.

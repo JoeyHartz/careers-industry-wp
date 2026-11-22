@@ -12,7 +12,8 @@ const CIC_EXPO_EDITABLE = [ 'pending', 'confirmed', 'withdraw_req' ];
 const CIC_EXPO_PAY      = [ 'none', 'invoiced', 'paid' ];
 
 /**
- * Run $fn holding the Expo's lock. Returns what $fn returns, or cic_expo_busy (503) when the Expo stayed busy.
+ * Run $fn holding the Expo's lock. Returns what $fn returns, or cic_expo_busy (503) when the Expo stayed busy. The Expos
+ * this request remembered are forgotten once the lock is held, so $fn reads them from the table.
  *
  * @param int      $expo_id The Expo.
  * @param callable $fn      The read-then-write.
@@ -24,6 +25,7 @@ function cic_expo_locked( int $expo_id, callable $fn ) {
 		return new WP_Error( 'cic_expo_busy', 'Someone else is changing this Expo right now. Please try again in a moment.', [ 'status' => 503 ] );
 	}
 	try {
+		cic_expo_memo_reset();
 		return $fn();
 	} finally {
 		cic_unlock( $lock );
@@ -280,6 +282,7 @@ function cic_expo_reg_create( int $expo_id, int $uid, array $in ) {
 	if ( is_wp_error( $reg ) ) {
 		return $reg;
 	}
+	cic_expo_front_bust(); // its package has one place fewer
 	cic_log( 'expo_reg_create', $uid, cic_expo_org_name( $reg['org_id'] ) );
 	cic_expo_mail( 'expo_reg_received', $reg );
 	cic_expo_alert( 'expo_alert_new', $reg );
@@ -361,6 +364,7 @@ function cic_expo_reg_update( int $rid, int $uid, array $in ) {
 		}
 	);
 	if ( ! is_wp_error( $out ) ) {
+		cic_expo_front_bust(); // its package, or what an Exhibitor shows
 		cic_log( 'expo_reg_update', $uid, cic_expo_org_name( $out['org_id'] ) );
 		cic_expo_reps_mail( $out ); // a Representative added while confirmed gets their link now
 	}
@@ -418,6 +422,7 @@ function cic_expo_reg_act( int $rid, string $action, bool $staff, string $note =
 	if ( is_wp_error( $out ) ) {
 		return $out;
 	}
+	cic_expo_front_bust(); // places left, and the Exhibitors
 	cic_log( 'expo_reg_' . $action, get_current_user_id(), cic_expo_org_name( $out['org_id'] ) );
 	$why = [ 'note' => '' !== $note ? $note : 'No reason was given.' ];
 	switch ( $action ) {

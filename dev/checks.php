@@ -2604,5 +2604,65 @@ check( 'P12: the organization\'s members are emailed through the queue (only who
 $rm12 = fn_body( "$core/expo/reps.php", 'cic_expo_reps_mail' );
 check( 'P12: a Representative\'s link goes through the queue, after the claim', ( $q12 = strpos( $rm12, "cic_email_queue( 'expo_rep_confirmed'" ) ) !== false && $q12 > strpos( $rm12, 'SET sent = 1 WHERE id = %d AND sent = 0' ) && false === strpos( $rm12, "cic_email( 'expo_rep_confirmed'" ) );
 
+// P1: how long the cached public data may be kept: 10 minutes at most, never past the moment an Expo ends (the current one
+// changes then, and an ended one lists no Exhibitors)
+lift( "$core/expo/rules.php", 'cic_expo_front_ttl' );
+$ex1 = [ [ 'end_ts' => 1300 ], [ 'end_ts' => 1100 ], [ 'end_ts' => 900 ] ];
+check( 'P1: the cache ends the second after the next Expo ends', 101 === cic_expo_front_ttl( $ex1, 1000 ) && 200 === cic_expo_front_ttl( $ex1, 1101 ) );
+check( 'P1: the cache lasts at most 10 minutes', 600 === cic_expo_front_ttl( [ [ 'end_ts' => 100000 ] ], 1000 ) && 600 === cic_expo_front_ttl( [], 1000 ) && 600 === cic_expo_front_ttl( $ex1, 1301 ) );
+check( 'P1: an Expo ending this second still gets a moment', 1 === cic_expo_front_ttl( [ [ 'end_ts' => 1000 ] ], 1000 ) );
+
+// P1: the public data is built once and kept until a write clears it; the two getters are remembered for the request
+foreach ( [ 'cic_expo_memo_reset', 'cic_expo_front_bust', 'cic_expo_front', 'cic_expo_get', 'cic_expo_current', 'cic_expo_row' ] as $f ) lift( "$core/expo/expos.php", $f );
+lift( "$core/expo/rules.php", 'cic_expo_pick_current' );
+$GLOBALS['p1_built'] = 0;
+$GLOBALS['p1_rows']  = [ [ 'id' => '3', 'start_ts' => (string) ( time() + 900 ), 'end_ts' => (string) ( time() + 1800 ), 'status' => 'published', 'settings' => '{}' ] ];
+if ( ! function_exists( 'cic_expo_all' ) ) { function cic_expo_all() { return array_map( 'cic_expo_row', $GLOBALS['p1_rows'] ); } }
+if ( ! function_exists( 'cic_expo_front_build' ) ) { function cic_expo_front_build( $e ) { $GLOBALS['p1_built']++; return $e ? [ 'id' => $e['id'], 'n' => $GLOBALS['p1_built'] ] : null; } }
+unset( $GLOBALS['__tr']['cic_expo_front'] );
+$f1a = cic_expo_front();
+$f1b = cic_expo_front();
+check( 'P1: the public data is built once and then read from the transient', 1 === $GLOBALS['p1_built'] && $f1a === $f1b && 3 === $f1a['id'] );
+cic_expo_front_bust();
+check( 'P1: after cic_expo_front_bust() it is built again', 2 === cic_expo_front()['n'] && 2 === $GLOBALS['p1_built'] );
+$GLOBALS['p1_rows'] = [];
+cic_expo_front_bust();
+check( 'P1: no Expo is kept too (null), not built on every view', null === cic_expo_front() && null === cic_expo_front() && 3 === $GLOBALS['p1_built'] );
+$GLOBALS['wpdb'] = new class {
+	public $prefix = 'wp_'; public $rows = 0;
+	function prepare( $q, ...$a ) { return [ $q, $a ]; }
+	function get_row( $q, $o = null ) { $this->rows++; return [ 'id' => '7', 'start_ts' => '1', 'end_ts' => '2', 'status' => 'draft', 'settings' => '' ]; }
+};
+cic_expo_memo_reset();
+cic_expo_get( 7 );
+cic_expo_get( 7 );
+check( 'P1: cic_expo_get() reads an Expo once a request', 1 === $GLOBALS['wpdb']->rows );
+cic_expo_memo_reset();
+cic_expo_get( 7 );
+check( 'P1: cic_expo_memo_reset() forgets it', 2 === $GLOBALS['wpdb']->rows );
+$GLOBALS['p1_rows'] = [ [ 'id' => '4', 'start_ts' => (string) ( time() + 900 ), 'end_ts' => (string) ( time() + 1800 ), 'status' => 'published', 'settings' => '{}' ] ];
+cic_expo_memo_reset();
+$c1 = cic_expo_current();
+$GLOBALS['p1_rows'] = [];
+check( 'P1: cic_expo_current() is remembered until reset', $c1 === cic_expo_current() && 4 === $c1['id'] );
+cic_expo_front_bust();
+check( 'P1: a bust forgets the current Expo too', null === cic_expo_current() );
+$lk1 = fn_body( "$core/expo/registrations.php", 'cic_expo_locked' );
+check( 'P1: what runs under the Expo\'s lock reads the Expos again', ( $m1 = strpos( $lk1, 'cic_expo_memo_reset();' ) ) !== false && $m1 > strpos( $lk1, 'cic_lock( $lock, 10 )' ) && $m1 < strpos( $lk1, 'return $fn();' ) );
+$ex1s = (string) file_get_contents( "$core/expo/expos.php" );
+foreach ( [ 'delete_transient_cic_ev_site', 'delete_transient_cic_site_data', 'save_post_ci_org', 'set_user_role', 'deleted_user' ] as $h1 ) check( "P1: the public data is cleared on $h1", false !== strpos( $ex1s, "add_action( '$h1', 'cic_expo_front_bust' );" ) );
+check( 'P1: the public data is cleared when an account\'s organization changes', false !== strpos( $ex1s, "foreach ( [ 'added_user_meta', 'updated_user_meta', 'deleted_user_meta' ] as \$cic_hook ) {" ) && false !== strpos( $ex1s, "if ( 'cic_org' === \$key ) {" ) );
+// every writer of what the public data shows clears it: [ file, function, how many calls ]
+foreach ( [
+	[ 'expo/expos.php', 'cic_expo_save', 2 ], [ 'expo/expos.php', 'cic_expo_package_save', 2 ], [ 'expo/expos.php', 'cic_expo_package_delete', 1 ],
+	[ 'expo/registrations.php', 'cic_expo_reg_create', 1 ], [ 'expo/registrations.php', 'cic_expo_reg_update', 1 ], [ 'expo/registrations.php', 'cic_expo_reg_act', 1 ],
+	[ 'expo/review.php', 'cic_expo_review_create', 1 ], [ 'expo/review.php', 'cic_expo_review_move', 1 ], [ 'accounts/org-public.php', 'cic_org_logo_store', 1 ],
+	[ 'expo/program.php', 'cic_expo_item_save', 1 ], [ 'expo/program.php', 'cic_expo_person_add', 1 ], [ 'expo/program.php', 'cic_expo_person_remove', 1 ], [ 'expo/program.php', 'cic_expo_erase_person', 1 ],
+	[ 'expo/program.php', 'cic_expo_person_set_moderator', 1 ], [ 'expo/program.php', 'cic_expo_item_cancel', 1 ], [ 'expo/program.php', 'cic_expo_invite_apply', 1 ],
+	[ 'expo/myexpo.php', 'cic_expo_promote_locked', 1 ], [ 'expo/myexpo.php', 'cic_expo_places_from_choices', 1 ], [ 'expo/myexpo.php', 'cic_expo_choose', 1 ], [ 'expo/myexpo.php', 'cic_expo_unchoose', 1 ], [ 'expo/myexpo.php', 'cic_expo_release_try', 1 ],
+] as [ $f1, $fn1, $k1 ] ) {
+	check( "P1: $fn1 clears the public data", $k1 === substr_count( fn_body( "$core/$f1", $fn1 ), 'cic_expo_front_bust();' ) );
+}
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

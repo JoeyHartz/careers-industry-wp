@@ -221,6 +221,7 @@ function cic_expo_item_save( int $expo_id, array $in, int $id = 0 ) {
 			return $id;
 		}
 	);
+	cic_expo_front_bust(); // the public Program
 	if ( ! is_wp_error( $res ) && ( $promoted || $converted ) && function_exists( 'cic_expo_place_mail' ) ) { // after the lock
 		$item = cic_expo_item( (int) $res );
 		foreach ( $promoted as $who ) {
@@ -371,6 +372,7 @@ function cic_expo_person_add( int $item_id, array $in ) {
 			return (int) $wpdb->insert_id;
 		}
 	);
+	cic_expo_front_bust(); // the public Program
 	if ( ! is_wp_error( $res ) && 'panelist' === $row['role'] && function_exists( 'cic_expo_invite_send' ) ) {
 		cic_expo_invite_send( (int) $res ); // the invitation, after the lock
 	}
@@ -391,6 +393,7 @@ function cic_expo_person_remove( int $id ): bool {
 			return (bool) $wpdb->delete( cic_expo_tables()['people'], [ 'id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
 		}
 	);
+	cic_expo_front_bust(); // the public Program
 	return true === $ok;
 }
 
@@ -504,6 +507,7 @@ function cic_expo_erase_person( string $email, int $uid, bool $must = false ): a
 			}
 		}
 	}
+	cic_expo_front_bust(); // the public Program
 	foreach ( $empty as $item ) { // the locks are released by now
 		if ( function_exists( 'cic_expo_panel_empty_alert' ) ) {
 			cic_expo_panel_empty_alert( $item );
@@ -541,6 +545,7 @@ function cic_expo_person_set_moderator( int $item_id, int $person_id ): bool {
 			return true;
 		}
 	);
+	cic_expo_front_bust(); // the public Program
 	return true === $ok;
 }
 
@@ -744,6 +749,7 @@ function cic_expo_item_cancel( int $id ): void {
 			return $to;
 		}
 	);
+	cic_expo_front_bust(); // the public Program
 	if ( is_array( $to ) && $to ) {
 		cic_expo_item_mail( 'expo_program_cancelled', cic_expo_item( $id ), $to, [] );
 	}
@@ -972,6 +978,7 @@ function cic_expo_invite_apply( array $p, string $do, bool $by_link = false ) {
 				}
 			}
 			$wpdb->update( cic_expo_tables()['people'], $row, [ 'id' => $cur['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+			cic_expo_front_bust(); // the public Program: an accepted Panelist is shown
 			return cic_expo_person_get( $cur['id'] );
 		}
 	);

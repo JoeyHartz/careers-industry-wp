@@ -229,6 +229,7 @@ function cic_expo_promote_locked( int $item_id ): array {
 			continue;
 		}
 		$wpdb->update( cic_expo_tables()['choices'], [ 'status' => 'place' ], [ 'id' => $next ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+		cic_expo_front_bust(); // places left
 		$out[] = $who;
 		++$taken;
 	}
@@ -257,6 +258,7 @@ function cic_expo_places_from_choices( int $item_id ): array {
 		$who    = (int) $r['user_id'];
 		$status = $free > 0 && ! cic_expo_place_clash( $item['expo_id'], $who, $item_id, $entry ) ? 'place' : 'waitlist';
 		$wpdb->update( $t, [ 'status' => $status ], [ 'id' => (int) $r['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+		cic_expo_front_bust(); // places left
 		if ( 'place' === $status ) {
 			--$free;
 		}
@@ -330,6 +332,7 @@ function cic_expo_choose( int $uid, int $item_id ) {
 				return cic_expo_choose_error( 'save', 500, 'Your choice couldn’t be saved. Please try again.' );
 			}
 			$cid = (int) $wpdb->insert_id;
+			cic_expo_front_bust(); // places left
 			if ( 'waitlist' === $status ) {
 				// a free place the first in line can't take (they hold one at that time) goes to the next who can, the chooser included
 				$again    = cic_expo_promote_locked( $item_id );
@@ -394,6 +397,7 @@ function cic_expo_unchoose( int $uid, int $item_id ) {
 				return [ false, [] ];
 			}
 			$wpdb->delete( cic_expo_tables()['choices'], [ 'id' => $mine['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+			cic_expo_front_bust(); // places left
 			if ( 'place' !== $mine['status'] ) {
 				return [ true, [] ];
 			}
@@ -446,6 +450,7 @@ function cic_expo_release_try( int $expo_id, int $uid, bool $force = false ): bo
 		$out = [];
 		foreach ( cic_expo_choices_of( $expo_id, $uid ) as $iid => $c ) {
 			$wpdb->delete( cic_expo_tables()['choices'], [ 'id' => $c['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+			cic_expo_front_bust(); // places left
 			if ( 'place' === $c['status'] ) {
 				foreach ( cic_expo_promote_locked( $iid ) as $who ) {
 					$out[] = [ $who, $iid ];

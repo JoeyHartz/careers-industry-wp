@@ -28,6 +28,32 @@ if ( ! empty( $_SERVER['HTTP_X_CI_HOME_FOLDER'] ) && preg_match( '/^[a-z0-9-]{1,
 }
 
 /**
+ * The Expo's public data (cic_expo_front()) is cached, and the Expos a request reads are remembered. A helper route here
+ * that writes the Expo's tables or a Review Event directly forgets both, as the plugin's own writes do. Only for the
+ * /ci-e2e/ routes, so the specs still catch a plugin write that forgets to.
+ */
+add_filter(
+	'query',
+	function ( $sql ) {
+		static $mine = null, $busy = false;
+		global $wpdb;
+		if ( null === $mine ) {
+			$uri  = rawurldecode( (string) ( $_SERVER['REQUEST_URI'] ?? '' ) );
+			$mine = false !== strpos( $uri, '/ci-e2e/' );
+		}
+		if ( ! $mine || $busy || ! function_exists( 'cic_expo_front_bust' ) || ! preg_match( '/^\s*(INSERT|UPDATE|DELETE|REPLACE)\b/i', $sql ) ) {
+			return $sql;
+		}
+		if ( false !== strpos( $sql, $wpdb->prefix . 'cic_expo_' ) || false !== strpos( $sql, $wpdb->prefix . 'cic_rev_events' ) ) {
+			$busy = true;
+			cic_expo_front_bust();
+			$busy = false;
+		}
+		return $sql;
+	}
+);
+
+/**
  * A forced failure for the Expo Survey's all-or-nothing save: while the option ci_e2e_answers_fail is n > 0, the n-th
  * INSERT into the Expo answers table in a request is broken (it names a column that doesn't exist), so that insert fails.
  * Set and cleared with POST /ci-e2e/v1/expo-survey-fail?nth=<n>.

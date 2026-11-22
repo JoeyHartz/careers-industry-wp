@@ -19,11 +19,57 @@ function cic_expo_row( array $r ): array {
 	return $r;
 }
 
+/**
+ * Forget the Expos this request remembered (cic_expo_get(), cic_expo_current()). Every write of an Expo calls it (through
+ * cic_expo_front_bust()), and so does cic_expo_locked() once it holds the lock, so what is decided under the lock is read
+ * from the table.
+ */
+function cic_expo_memo_reset(): void {
+	$GLOBALS['cic_expo_memo'] = [];
+}
+
+/**
+ * What the public data shows has changed: forget the cached cic_expo_front() and the Expos this request remembered.
+ * Called wherever an Expo, a Table Registration, a Sponsorship Package, a Program Item or its people, a Workshop Place or
+ * a logo changes; the hooks below catch the Review Event and the organizations and accounts the data names.
+ */
+function cic_expo_front_bust(): void {
+	delete_transient( 'cic_expo_front' );
+	cic_expo_memo_reset();
+}
+
+// Changed outside the Expo's tables: the Review Event (cic_ev_site_bust()), an organization's name, logo or details
+// (cic_bust_site_data(), its edit screen), and an account a Program person or Exhibitor is shown by.
+add_action( 'delete_transient_cic_ev_site', 'cic_expo_front_bust' );
+add_action( 'delete_transient_cic_site_data', 'cic_expo_front_bust' );
+add_action( 'save_post_ci_org', 'cic_expo_front_bust' );
+add_action( 'set_user_role', 'cic_expo_front_bust' );
+add_action( 'deleted_user', 'cic_expo_front_bust' );
+foreach ( [ 'added_user_meta', 'updated_user_meta', 'deleted_user_meta' ] as $cic_hook ) {
+	add_action(
+		$cic_hook,
+		function ( $mid, $uid, $key ) {
+			if ( 'cic_org' === $key ) { // the organization a Program person is shown with
+				cic_expo_front_bust();
+			}
+		},
+		10,
+		3
+	);
+}
+
+/** One Expo, remembered for the rest of the request (cic_expo_memo_reset() forgets it). */
 function cic_expo_get( int $id ): ?array {
 	global $wpdb;
+	if ( array_key_exists( $id, $GLOBALS['cic_expo_memo']['get'] ?? [] ) ) {
+		return $GLOBALS['cic_expo_memo']['get'][ $id ];
+	}
 	$t   = cic_expo_tables()['expos'];
 	$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE id = %d", $id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
-	return $row ? cic_expo_row( $row ) : null;
+	$out = $row ? cic_expo_row( $row ) : null;
+
+	$GLOBALS['cic_expo_memo']['get'][ $id ] = $out;
+	return $out;
 }
 
 /** Every Expo, soonest first. */
@@ -33,9 +79,12 @@ function cic_expo_all(): array {
 	return array_map( 'cic_expo_row', (array) $wpdb->get_results( "SELECT * FROM $t ORDER BY start_ts, id", ARRAY_A ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table, nothing to prepare
 }
 
-/** The Expo the pages show now (spec point 2). */
+/** The Expo the pages show now (spec point 2), remembered for the rest of the request (cic_expo_memo_reset() forgets it). */
 function cic_expo_current(): ?array {
-	return cic_expo_pick_current( cic_expo_all(), time() );
+	if ( ! array_key_exists( 'current', $GLOBALS['cic_expo_memo'] ?? [] ) ) {
+		$GLOBALS['cic_expo_memo']['current'] = cic_expo_pick_current( cic_expo_all(), time() );
+	}
+	return $GLOBALS['cic_expo_memo']['current'];
 }
 
 /** When Table Registration closes for this Expo. */
@@ -119,12 +168,14 @@ function cic_expo_save( array $in, int $id = 0 ) {
 		if ( false === $wpdb->update( $t, $row, [ 'id' => $id ] ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
 			return new WP_Error( 'cic_expo_db', 'The Expo couldn’t be saved.', [ 'status' => 500 ] );
 		}
+		cic_expo_front_bust();
 		return $id;
 	}
 	$row['created'] = $now;
 	if ( ! $wpdb->insert( $t, $row ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
 		return new WP_Error( 'cic_expo_db', 'The Expo couldn’t be saved.', [ 'status' => 500 ] );
 	}
+	cic_expo_front_bust();
 	return (int) $wpdb->insert_id;
 }
 
@@ -207,11 +258,13 @@ function cic_expo_package_save( int $expo_id, array $in, int $id = 0 ) {
 		if ( false === $wpdb->update( $t, $row, [ 'id' => $id ] ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
 			return new WP_Error( 'cic_expo_db', 'The package couldn’t be saved.', [ 'status' => 500 ] );
 		}
+		cic_expo_front_bust();
 		return $id;
 	}
 	if ( ! $wpdb->insert( $t, $row ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
 		return new WP_Error( 'cic_expo_db', 'The package couldn’t be saved.', [ 'status' => 500 ] );
 	}
+	cic_expo_front_bust();
 	return (int) $wpdb->insert_id;
 }
 
@@ -237,6 +290,9 @@ function cic_expo_package_delete( int $id ) {
 			return (bool) $wpdb->delete( $t['packages'], [ 'id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
 		}
 	);
+	if ( true === $ok ) {
+		cic_expo_front_bust();
+	}
 	return is_wp_error( $ok ) ? $ok : true === $ok;
 }
 
@@ -269,10 +325,24 @@ function cic_expo_taken( int $expo_id ): array {
 
 /**
  * The public data for the Expo pages (CI.expo and GET /expo): no table labels, and of people only the Program's shown
- * presenters and Panelists by name and organization. Null when there's no Expo.
+ * presenters and Panelists by name and organization. Null when there's no Expo. Kept in the transient cic_expo_front
+ * until cic_expo_front_bust() or cic_expo_front_ttl(): only for showing. What decides a registration or a Workshop Place
+ * reads the tables under the Expo's lock.
  */
 function cic_expo_front(): ?array {
-	$e = cic_expo_current();
+	$hit = get_transient( 'cic_expo_front' );
+	if ( is_array( $hit ) && array_key_exists( 'front', $hit ) ) {
+		return $hit['front'];
+	}
+	$now   = time();
+	$all   = cic_expo_all();
+	$front = cic_expo_front_build( cic_expo_pick_current( $all, $now ) );
+	set_transient( 'cic_expo_front', [ 'front' => $front ], cic_expo_front_ttl( $all, $now ) );
+	return $front;
+}
+
+/** cic_expo_front() built from the tables, for the current Expo $e. */
+function cic_expo_front_build( ?array $e ): ?array {
 	if ( ! $e ) {
 		return null;
 	}

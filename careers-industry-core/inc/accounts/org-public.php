@@ -211,6 +211,9 @@ function cic_org_logo_store( int $org_id, array $file ) {
 		wp_delete_attachment( $old, true );
 	}
 	cic_bust_site_data(); // the logo is on the public Employers and Community cards, from any upload route
+	if ( function_exists( 'cic_expo_front_bust' ) ) {
+		cic_expo_front_bust(); // and on the Expo's Exhibitors
+	}
 	return cic_org_logo( $org_id );
 }
 

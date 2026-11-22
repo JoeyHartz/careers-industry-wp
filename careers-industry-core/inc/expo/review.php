@@ -159,6 +159,7 @@ function cic_expo_review_create( int $expo_id ) {
 	}
 	cic_log( 'expo_review', 0, 'Created the Expo’s portfolio review (Expo #' . $expo_id . ')' );
 	cic_ev_site_bust(); // the Reviews page lists it
+	cic_expo_front_bust(); // and the Expo pages link to it
 	return cic_rev_event( $id );
 }
 
@@ -238,6 +239,7 @@ function cic_expo_review_move( array $row, array $expo, int $start, int $end, bo
 		return $busy . ' (it couldn’t be saved). Save again, or open it in Portfolio reviews and shift every time to match.';
 	}
 	cic_ev_site_bust();
+	cic_expo_front_bust(); // its title on the Expo pages
 	if ( ! $moved ) {
 		return '';
 	}
