@@ -61,7 +61,7 @@ function cic_sub_owner_ok( $pid, $uid ) {
 		return false;
 	}
 	$org = (int) get_post_meta( $pid, 'cic_org', true );
-	if ( $org ) {
+	if ( $org && get_post_type( $org ) === 'ci_org' ) { // an organization since deleted leaves the record to the person who sent it
 		return cic_user_org( $uid ) === $org;
 	}
 	return (int) get_post_meta( $pid, 'cic_by', true ) === (int) $uid;

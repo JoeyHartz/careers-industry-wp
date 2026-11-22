@@ -2358,6 +2358,7 @@ check( 'acting: switching back is a POST with a nonce, and destroys the acting s
 // S7: only an approved account manages a job or proposal, and an organization's only while a member
 $so7 = fn_body( "$core/accounts/submissions.php", 'cic_sub_owner_ok' );
 check( 'submissions: the approved check comes before the submitter or organization match', false !== strpos( $so7, "cic_user_status( \$uid ) !== 'approved'" ) && false !== strpos( $so7, "'cic_by'" ) && before( $so7, "cic_user_status( \$uid ) !== 'approved'", "'cic_by'" ) && false !== strpos( $so7, "'cic_org'" ) && before( $so7, "'cic_org'", "'cic_by'" ) );
+check( 'S7 (final review 9): a record whose organization is gone is managed by its approved submitter, not by nobody', false !== strpos( $so7, "if ( \$org && get_post_type( \$org ) === 'ci_org' ) {" ) && false !== strpos( $so7, "\t\treturn cic_user_org( \$uid ) === \$org;\n\t}\n\treturn (int) get_post_meta( \$pid, 'cic_by', true ) === (int) \$uid;" ) );
 // S10: the emailed code's tries and the sign-in count are taken under a lock
 $ec10 = fn_body( "$core/accounts/external.php", 'cic_email_code_check' );
 check( 'code check: counted under a lock', false !== strpos( $ec10, "cic_lock( '2fa_'" ) && false !== strpos( $ec10, "cic_umeta_arr( \$uid, 'cic_ecode' )" ) && before( $ec10, "cic_lock( '2fa_'", "cic_umeta_arr( \$uid, 'cic_ecode' )" ) && false !== strpos( $ec10, 'cic_unlock(' ) );
