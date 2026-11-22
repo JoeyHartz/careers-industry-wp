@@ -158,7 +158,7 @@ function cic_org_logo( int $org_id ): string {
 
 /**
  * Keep an uploaded logo (a $_FILES entry) as the Partner Organization's thumbnail: PNG, JPEG or WebP, at most 2 MB, a
- * real image. The old logo is deleted if nothing else uses it.
+ * real image of at most 4000 pixels a side. The old logo is deleted if nothing else uses it.
  *
  * @return string|WP_Error The logo's URL (medium size).
  */
@@ -179,8 +179,12 @@ function cic_org_logo_store( int $org_id, array $file ) {
 		'webp'     => 'image/webp',
 	];
 	$type  = wp_check_filetype_and_ext( $file['tmp_name'], (string) ( $file['name'] ?? '' ), $mimes );
-	if ( empty( $type['ext'] ) || empty( $type['type'] ) || ! @getimagesize( $file['tmp_name'] ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+	$size  = empty( $type['ext'] ) || empty( $type['type'] ) ? false : @getimagesize( $file['tmp_name'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+	if ( ! $size ) {
 		return new WP_Error( 'cic_expo_logo_type', 'The logo must be a PNG, JPEG or WebP image.', [ 'status' => 400 ] );
+	}
+	if ( (int) $size[0] > 4000 || (int) $size[1] > 4000 ) { // its sizes are made in this request: a huge image could run it out of memory
+		return new WP_Error( 'cic_expo_logo_px', 'The logo must be at most 4000 pixels wide and 4000 pixels high.', [ 'status' => 400 ] );
 	}
 	require_once ABSPATH . 'wp-admin/includes/file.php';
 	require_once ABSPATH . 'wp-admin/includes/media.php';

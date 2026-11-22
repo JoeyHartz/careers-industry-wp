@@ -2549,5 +2549,9 @@ check( 'S18: GET /expo/rep asks the limiter before it looks at the token', ( $l1
 check( 'S19: a cancelled Expo\'s attending students are over at once', cic_expo_students_over( 1000000, 900000, 'cancelled' ) && ! cic_expo_students_over( 1000000, 900000, 'published' ) && ! cic_expo_students_over( 1000000, 900000 ) );
 check( 'S19: who may see the attending students asks with the Expo\'s status', false !== strpos( fn_body( "$core/expo/attendees.php", 'cic_expo_students_viewer' ), "cic_expo_students_over( (int) \$expo['end_ts'], time(), (string) \$expo['status'] )" ) );
 
+// S27: a logo over 4000 pixels a side is refused before its sizes are made
+$ls27 = fn_body( "$core/accounts/org-public.php", 'cic_org_logo_store' );
+check( 'S27: the logo upload refuses more than 4000 pixels a side, before media_handle_sideload()', ( $p27 = strpos( $ls27, '(int) $size[0] > 4000 || (int) $size[1] > 4000' ) ) !== false && $p27 < (int) strpos( $ls27, 'media_handle_sideload(' ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
