@@ -2702,6 +2702,24 @@ $pl9 = fn_body( "$core/expo/myexpo.php", 'cic_expo_promote_locked' );
 check( 'P9: promotion reads the waitlist and the places once, before its loop, and asks nothing inside it', ( $w9 = strpos( $pl9, '$rows  = cic_expo_waitlist( $item_id );' ) ) !== false && ( $h9 = strpos( $pl9, 'cic_expo_places_held(' ) ) > $w9 && ( $l9 = strpos( $pl9, 'while ( $taken < $item[\'capacity\'] ) {' ) ) > $h9 && 1 === substr_count( $pl9, 'cic_expo_waitlist(' ) && false === strpos( $pl9, 'cic_expo_place_clash(' ) && false !== strpos( substr( $pl9, $l9 ), 'cic_expo_held_clash( $held[ $who ] ?? [], $item_id, $entry )' ) );
 $pc9 = fn_body( "$core/expo/myexpo.php", 'cic_expo_places_from_choices' );
 check( 'P9: an open Workshop given places reads its choosers\' places once, not per chooser', ( $h9 = strpos( $pc9, 'cic_expo_places_held(' ) ) !== false && $h9 < strpos( $pc9, 'foreach ( $rows as $r ) {' ) && false === strpos( $pc9, 'cic_expo_place_clash(' ) );
+// P13: who takes part is worked out once per person and Expo in a request, and again after a change
+$GLOBALS['who13'] = 0;
+function cic_expo_verified_email( $uid ) { return 'p@x.test'; }
+function cic_expo_attendee( $e, $uid ) { $GLOBALS['who13']++; return [ 'status' => 'attending' ]; }
+function cic_expo_member_reg( $uid, $e ) { return null; }
+function cic_expo_roles( $e, $uid, $m ) { return []; }
+function cic_expo_is_reviewer( $e, $uid, $m ) { return false; }
+if ( ! function_exists( 'user_can' ) ) { function user_can( $u, $c ) { return false; } }
+lift( "$core/expo/myexpo.php", 'cic_expo_who' );
+cic_expo_memo_reset();
+$w13 = cic_expo_who( 7, [ 'id' => 2 ] );
+check( 'P13: the second ask for the same person and Expo is remembered', $w13 === cic_expo_who( 7, [ 'id' => 2 ] ) && 1 === $GLOBALS['who13'] && $w13['viewer']['taking_part'] && $w13['attending'] );
+cic_expo_who( 8, [ 'id' => 2 ] );
+cic_expo_who( 7, [ 'id' => 3 ] );
+check( 'P13: another person or another Expo is worked out on its own', 3 === $GLOBALS['who13'] );
+cic_expo_front_bust();
+cic_expo_who( 7, [ 'id' => 2 ] );
+check( 'P13: a change (cic_expo_front_bust(), or the Expo\'s lock taken) forgets it', 4 === $GLOBALS['who13'] );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

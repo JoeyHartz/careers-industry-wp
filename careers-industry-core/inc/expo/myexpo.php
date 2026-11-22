@@ -80,9 +80,14 @@ function cic_expo_is_reviewer( int $expo_id, int $uid, string $email ): bool {
 /**
  * Everything My Expo needs to know about one signed-in person: uid, attending (an Expo Attendee), reg (their
  * organization's registration, when they're an Exhibitor member), roles (cic_expo_roles()) and viewer (the
- * cic_expo_entry_visible() booleans: staff, taking_part, exhibitor_member, presenter, reviewer).
+ * cic_expo_entry_visible() booleans: staff, taking_part, exhibitor_member, presenter, reviewer). Remembered for the rest
+ * of the request by account and Expo; cic_expo_memo_reset() forgets it (every cic_expo_front_bust(), and the Expo's lock
+ * once taken).
  */
 function cic_expo_who( int $uid, array $expo ): array {
+	if ( isset( $GLOBALS['cic_expo_memo']['who'][ (int) $expo['id'] ][ $uid ] ) ) {
+		return $GLOBALS['cic_expo_memo']['who'][ (int) $expo['id'] ][ $uid ];
+	}
 	$expo_id = (int) $expo['id'];
 	$email   = cic_expo_verified_email( $uid );
 	$att     = $uid ? cic_expo_attendee( $expo_id, $uid ) : null;
@@ -98,13 +103,15 @@ function cic_expo_who( int $uid, array $expo ): array {
 	// the Global Constraints' list: an Expo Attendee, an Exhibitor member, a presenter or accepted Panelist, an approved
 	// Reviewer, or staff (a Representative takes part through their link: cic_expo_rep_who())
 	$viewer['taking_part'] = $viewer['staff'] || $on || $viewer['exhibitor_member'] || $viewer['presenter'] || $viewer['reviewer'];
-	return [
+	// remembered for the request
+	$GLOBALS['cic_expo_memo']['who'][ $expo_id ][ $uid ] = [
 		'uid'       => $uid,
 		'attending' => $on,
 		'reg'       => $reg,
 		'roles'     => $roles,
 		'viewer'    => $viewer,
 	];
+	return $GLOBALS['cic_expo_memo']['who'][ $expo_id ][ $uid ];
 }
 
 /** The cic_expo_entry_visible() viewer for a signed-in person: staff, taking_part, exhibitor_member, presenter, reviewer. */
