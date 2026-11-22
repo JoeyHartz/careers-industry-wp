@@ -47,7 +47,7 @@ test.describe('who can reach which route', () => {
     expect(ok.status()).toBe(200);
   });
 
-  test('a signed-in account can’t change its email or password through WordPress’s users route', async ({ page }) => {
+  test('a signed-in account can’t change its email or password through WordPress’s users route, but can save its own preferences', async ({ page }) => {
     await login(page, 'student');
     const h = { 'X-WP-Nonce': await nonceFor(page) };
     const before = await (await page.request.get('/wp-json/wp/v2/users/me?context=edit', { headers: h })).json();
@@ -57,10 +57,15 @@ test.describe('who can reach which route', () => {
       const r = await page.request.fetch('/wp-json' + path, { method: m, headers: h, data: change });
       expect(r.status(), m + ' ' + path).toBe(403);
     }
+    // one field beside meta is enough to be refused
+    expect((await page.request.post('/wp-json/wp/v2/users/me', { headers: h, data: { meta: {}, email: change.email } })).status()).toBe(403);
     // nor inside a batch request
     await page.request.post('/wp-json/batch/v1', { headers: h, data: { requests: [{ method: 'POST', path: '/wp/v2/users/me', body: change }] } });
     const after = await (await page.request.get('/wp-json/wp/v2/users/me?context=edit', { headers: h })).json();
     expect(after.email).toBe(before.email);
+    // but their own account's meta alone (how the block editor saves its preferences) still saves
+    const prefs = await page.request.post('/wp-json/wp/v2/users/me', { headers: h, data: { meta: { persisted_preferences: {} } } });
+    expect(prefs.status(), await prefs.text()).toBe(200);
   });
 
   test('students can’t reach the Administrator, directory, guide-history or snapshot routes', async ({ page, request }) => {

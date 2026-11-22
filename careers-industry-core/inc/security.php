@@ -72,14 +72,23 @@ add_filter(
 	}
 );
 // Only people who manage accounts change them through /wp/v2/users: anyone else could set their own email (which the
-// site treats as theirs) or password there, around the account page's checks. Reading (such as /wp/v2/users/me) still works.
+// site treats as theirs) or password there, around the account page's checks. Reading (such as /wp/v2/users/me) still
+// works, and so does a write to your own account that sends nothing but meta or locale (the block editor saves its
+// preferences that way); any other field, another account, a sub-route or a delete is refused.
 add_filter(
 	'rest_request_before_callbacks',
 	function ( $res, $handler, $req ) {
-		if ( is_wp_error( $res ) || in_array( $req->get_method(), [ 'GET', 'HEAD', 'OPTIONS' ], true ) || strpos( strtolower( (string) $req->get_route() ), '/wp/v2/users' ) !== 0 ) {
+		$route = strtolower( (string) $req->get_route() );
+		if ( is_wp_error( $res ) || in_array( $req->get_method(), [ 'GET', 'HEAD', 'OPTIONS' ], true ) || strpos( $route, '/wp/v2/users' ) !== 0 || current_user_can( 'list_users' ) ) {
 			return $res;
 		}
-		return current_user_can( 'list_users' ) ? $res : new WP_Error( 'rest_forbidden', 'Change your details from your account page.', [ 'status' => 403 ] );
+		$uid  = get_current_user_id();
+		$own  = $uid && in_array( $route, [ '/wp/v2/users/me', '/wp/v2/users/' . $uid ], true ) && 'DELETE' !== $req->get_method();
+		$sent = array_diff( array_keys( (array) $req->get_query_params() + (array) $req->get_body_params() + (array) $req->get_json_params() ), [ '_locale', '_wpnonce', 'context', '_method', '_fields', '_envelope' ] );
+		if ( $own && ! array_diff( $sent, [ 'meta', 'locale' ] ) ) {
+			return $res;
+		}
+		return new WP_Error( 'rest_forbidden', 'Change your details from your account page.', [ 'status' => 403 ] );
 	},
 	10,
 	3
