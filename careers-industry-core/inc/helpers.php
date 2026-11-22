@@ -34,6 +34,17 @@ function cic_http_get( $url, $accept = '*/*', $timeout = 15 ) {
 	);
 }
 
+/**
+ * A feed's last good copy, saved as [ key, time, data ]: its data while it is the copy of this feed's address ($key)
+ * and no more than $max seconds old, otherwise null (past that the feed counts as failed, not as healthy).
+ */
+function cic_feed_copy( $saved, $key, $max, $now ) {
+	if ( ! is_array( $saved ) || ! isset( $saved['key'], $saved['time'] ) || ! is_array( $saved['data'] ?? null ) || $saved['key'] !== $key ) {
+		return null;
+	}
+	return $now - (int) $saved['time'] <= $max ? $saved['data'] : null;
+}
+
 /** HMAC-signed token for single-purpose links (advising confirm/decline/cancel). */
 function cic_sign( $data ) {
 	return hash_hmac( 'sha256', $data, wp_salt( 'auth' ) . '|cic' );

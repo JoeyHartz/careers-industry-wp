@@ -462,12 +462,17 @@ function cic_dashboard_health() {
 	echo '<h2 class="title" style="margin-top:28px">Is everything working?</h2>';
 	$jobs = cic_jobs_fetch();
 	$adv  = cic_adv_fetch();
+	// a feed that failed since its last good read is served from that copy (a day at most for jobs, 6 hours for advising): say so
+	$jerr = get_option( 'cic_jobs_last_error' );
+	$alog = get_option( 'cic_adv_log' );
+	$jnow = is_array( $jerr ) ? ' (the last good copy: the feed failed ' . wp_date( 'M j, g:i a', (int) $jerr['time'] ) . ': ' . $jerr['msg'] . ')' : '';
+	$anow = is_array( $alog ) && empty( $alog['ok'] ) ? ' from the last good copy (the calendar failed ' . wp_date( 'M j, g:i a', (int) $alog['time'] ) . ': ' . $alog['msg'] . ')' : '';
 	echo '<table class="widefat striped" style="max-width:1000px"><tbody>';
 	$row = fn( $label, $url, $line ) => '<tr><td style="width:170px;white-space:nowrap"><a href="' . esc_url( $url ) . '"><b>' . esc_html( $label ) . '</b></a></td><td>' . $line . '</td></tr>';
 	// $row() escapes its label and link; every status comes from cic_status_line(), which escapes its text
 	// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped
-	echo $row( 'Job board feed', cic_admin_url( 'cic-settings', 'jobs' ), is_wp_error( $jobs ) ? cic_status_line( false, $jobs->get_error_message() ) : cic_status_line( true, count( $jobs ) . ' postings' ) );
-	echo $row( 'Advising calendar', cic_admin_url( 'cic-settings', 'advising' ), is_wp_error( $adv ) ? cic_status_line( false, $adv->get_error_message() ) : cic_status_line( true, 'Busy times are being read' ) );
+	echo $row( 'Job board feed', cic_admin_url( 'cic-settings', 'jobs' ), is_wp_error( $jobs ) ? cic_status_line( false, $jobs->get_error_message() ) : cic_status_line( true, count( $jobs ) . ' postings' . $jnow ) );
+	echo $row( 'Advising calendar', cic_admin_url( 'cic-settings', 'advising' ), is_wp_error( $adv ) ? cic_status_line( false, $adv->get_error_message() ) : cic_status_line( true, 'Busy times are being read' . $anow ) );
 	echo $row( 'Email', cic_admin_url( 'cic-settings', 'email' ), cic_smtp_ready() ? cic_status_line( true, 'An SMTP mailer is active' ) : cic_status_line( false, 'No SMTP plugin found; email may not arrive. Install WP Mail SMTP or similar.' ) );
 	if ( class_exists( 'CI_GitHub_Updater' ) ) {
 		[ $uok, $umsg ] = CI_GitHub_Updater::status();

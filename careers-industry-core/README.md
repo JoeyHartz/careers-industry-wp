@@ -22,7 +22,7 @@ Menus are registered in `inc/admin-menu.php`. Old addresses (`page=cic-jobs`, `c
 
 | Settings page | What it reads | Notes |
 |---|---|---|
-| **Job Board** | `postings.json` from `github.com/JoeyHartz/design-job-board-feed` | Accepts a repo link, a GitHub file link, or a direct JSON link. Refreshed every 10 min in the background and cached. Keeps a last good copy if GitHub is down. Served at `/wp-json/ci/v1/jobs`. |
+| **Job Board** | `postings.json` from `github.com/JoeyHartz/design-job-board-feed` | Accepts a repo link, a GitHub file link, or a direct JSON link. Refreshed every 10 min in the background and cached. Keeps a last good copy of the same feed address for up to a day if GitHub is down; after that the feed shows as failed. Served at `/wp-json/ci/v1/jobs`. |
 | **Advising** | Your published Outlook calendar (ICS, busy times only) | See below. |
 
 ## Events
@@ -53,6 +53,8 @@ How it works:
   3. Emails the student that it isn't confirmed yet.
 - **On confirm:** you and the student both get a **calendar invite**. Accept yours so the time shows as busy.
 - **Release:** requests nobody answers are released automatically, after 48 hours or 2 hours before the slot.
+- **One at a time:** an email address can have one request waiting for confirmation; the check runs inside the booking lock, so two sent at once can't both get through. The emails go out once the lock is released.
+- **If the calendar can't be read:** the last good copy of the same calendar address stands in for up to 6 hours; after that (or with none) students see the backup Bookings link and the Overview shows the feed as failed. A repeating event whose rule the reader doesn't follow (for example a yearly event on "the first Tuesday of November", or a monthly one with BYSETPOS) counts as a failed read and is named in the status, rather than being put on the wrong days. A visitor's page never reads the calendar itself; the background task does.
 - **Admin page:** shows a 14-day grid (open / busy / pending / confirmed) and the request list, with Confirm, Decline and Cancel buttons.
 
 **Settings:**
@@ -235,8 +237,8 @@ Every automatic email (118 of them: accounts, sign-in, partners, invitations, jo
 - **Daily at 7 am:** event reminders, senior reminders, the same Portfolio review reminders, the June alumni conversion (once a year), and clearing out old logs.
 
 These run through WordPress Cron, which needs no server setup but only runs when the site gets a visit. The site doesn't rely on it alone:
-- **Feeds:** each feed refreshes itself when its cached copy runs out.
-- **Unanswered requests:** they're also checked whenever Career Advising or the Advising admin page is opened.
+- **Feeds:** each feed refreshes itself when its cached copy runs out (the calendar in the background, never while a visitor waits).
+- **Unanswered requests:** a pending request past its release time stops holding its time at once, and they're also released whenever the Advising admin page is opened.
 
 A quiet stretch never shows visitors out-of-date times or keeps a stale hold.
 

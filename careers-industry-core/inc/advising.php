@@ -144,6 +144,8 @@ add_action(
 );
 
 /* ---------- Calendar feed ---------- */
+/** How long the last good copy of the calendar stands in while the feed fails; past that the feed counts as failed (seconds). */
+const CIC_ADV_STALE_MAX = 6 * HOUR_IN_SECONDS;
 add_action(
 	'cic_adv_refresh',
 	function () {
@@ -164,17 +166,18 @@ return new WP_Error( 'cic_adv_nofeed', 'No calendar link is set.' );
 		if ( ( $c = get_transient( $key ) ) !== false ) {
 return $c;
 		}
-		// Never make a student wait on Outlook: serve the last copy and refresh in the background.
-		$stale = get_option( 'cic_adv_stale' );
-		if ( is_array( $stale ) ) {
+		$stale = cic_feed_copy( get_option( 'cic_adv_stale' ), $key, CIC_ADV_STALE_MAX, time() );
+		// No usable copy and the last try failed: don't retry on every page load.
+		if ( null === $stale && ( $e = get_transient( 'cic_adv_err' ) ) !== false ) {
+return new WP_Error( 'cic_adv_feed', $e );
+		}
+		// Never make a student wait on Outlook: serve the last copy (of this address, up to 6 hours old) and refresh in the
+		// background. A visitor's request never reads the feed itself (a booking checks its slot under the booking lock).
+		if ( null !== $stale || ! is_admin() ) {
 			if ( ! wp_next_scheduled( 'cic_adv_refresh' ) ) {
 wp_schedule_single_event( time(), 'cic_adv_refresh' );
 			}
-			return $stale;
-		}
-		// No copy yet and the last try failed: don't retry on every page load.
-		if ( ( $e = get_transient( 'cic_adv_err' ) ) !== false ) {
-return new WP_Error( 'cic_adv_feed', $e );
+			return $stale ?? new WP_Error( 'cic_adv_feed', 'The calendar hasn\'t been read yet.' );
 		}
 	}
 	$r   = cic_http_get( $url, 'text/calendar, */*', 12 );
@@ -185,6 +188,9 @@ $err = $r->get_error_message();
 $err = 'The calendar returned HTTP ' . $code . '.';
 	} elseif ( strpos( $body = wp_remote_retrieve_body( $r ), 'BEGIN:VCALENDAR' ) === false ) {
 $err = 'The link didn\'t return a calendar file.';
+	} elseif ( $unread = cic_ics_unsupported( $events = cic_ics_parse( $body, $o['tz'] ), time() - DAY_IN_SECONDS ) ) {
+		// a repeating event whose rule isn't read would be put on the wrong days and its real busy time offered: count it as failed
+$err = 'The calendar has a repeating event this site can\'t read: ' . $unread[0] . ( count( $unread ) > 1 ? ' (and ' . ( count( $unread ) - 1 ) . ' more)' : '' ) . '.';
 	}
 	if ( $err ) {
 		update_option(
@@ -196,22 +202,30 @@ $err = 'The link didn\'t return a calendar file.';
 			],
 			false
 		);
-		$stale = get_option( 'cic_adv_stale' );
-		if ( is_array( $stale ) ) {
+		$stale = cic_feed_copy( get_option( 'cic_adv_stale' ), $key, CIC_ADV_STALE_MAX, time() );
+		if ( null !== $stale ) {
 set_transient( $key, $stale, 3 * MINUTE_IN_SECONDS );
 return $stale; }
+		delete_transient( $key ); // a copy from before is past its 6 hours too
 		set_transient( 'cic_adv_err', $err, 5 * MINUTE_IN_SECONDS );
 		return new WP_Error( 'cic_adv_feed', $err );
 	}
-	$events = cic_ics_parse( $body, $o['tz'] );
-	$from   = time() - DAY_IN_SECONDS;
-	$to     = time() + ( (int) $o['window'] + 2 ) * DAY_IN_SECONDS;
-	$busy   = [];
+	$from = time() - DAY_IN_SECONDS;
+	$to   = time() + ( (int) $o['window'] + 2 ) * DAY_IN_SECONDS;
+	$busy = [];
 	foreach ( cic_ics_expand( $events, $from, $to ) as $x ) {
 $busy[] = [ $x['start'], $x['end'], $x['busy'] ];
 	}
 	set_transient( $key, $busy, max( 2, (int) $o['cache'] ) * MINUTE_IN_SECONDS );
-	update_option( 'cic_adv_stale', $busy, false );
+	update_option(
+		'cic_adv_stale',
+		[
+			'key'  => $key,
+			'time' => time(),
+			'data' => $busy,
+		],
+		false
+	);
 	delete_transient( 'cic_adv_err' );
 	update_option(
 		'cic_adv_log',
@@ -303,9 +317,16 @@ function cic_adv_holds() {
 	if ( $q ) {
 update_meta_cache( 'post', $q );
 	}
+	$o   = cic_adv_opts();
 	$out = [];
 	foreach ( $q as $id ) {
-$out[] = [ (int) get_post_meta( $id, 'ci_start', true ), (int) get_post_meta( $id, 'ci_end', true ), get_post_meta( $id, 'ci_status', true ), $id ];
+		$start  = (int) get_post_meta( $id, 'ci_start', true );
+		$status = get_post_meta( $id, 'ci_status', true );
+		// a pending request past its release time holds nothing, though the background task hasn't marked it expired yet
+		if ( 'pending' === $status && cic_adv_past_release( (int) get_post_meta( $id, 'ci_created', true ), $start, $o, time() ) ) {
+			continue;
+		}
+		$out[] = [ $start, (int) get_post_meta( $id, 'ci_end', true ), $status, $id ];
 	}
 	return $out;
 }
@@ -315,7 +336,6 @@ $out[] = [ (int) get_post_meta( $id, 'ci_start', true ), (int) get_post_meta( $i
  * Days with no bookable hours are skipped. Returns [ days => [ [date, label, slots => [ [ts, end, label, status] ] ] ], feed_ok ].
  */
 function cic_adv_slots( $for_admin = false ) {
-	cic_adv_expire_pending_throttled();
 	$o        = cic_adv_opts();
 	$tz       = cic_adv_tz();
 	$busy     = cic_adv_fetch();
@@ -485,7 +505,21 @@ return null;
 
 function cic_adv_when( $r ) {
 	$tz = cic_adv_tz();
-	return wp_date( 'l, F j', $r['start'], $tz ) . ', ' . str_replace( ':00', '', wp_date( 'g:i a', $r['start'], $tz ) ) . '–' . str_replace( ':00', '', wp_date( 'g:i a', $r['end'], $tz ) ) . ' (Central)';
+	return wp_date( 'l, F j', $r['start'], $tz ) . ', ' . str_replace( ':00', '', wp_date( 'g:i a', $r['start'], $tz ) ) . '–' . str_replace( ':00', '', wp_date( 'g:i a', $r['end'], $tz ) ) . ' (' . cic_adv_tz_label( $tz->getName() ) . ')';
+}
+/** The time zone's name for a person: "Central" for the default America/Chicago, else "Tokyo time" (from Settings › Advising). */
+function cic_adv_tz_label( $name ) {
+	$us = [
+		'America/Chicago'     => 'Central',
+		'America/New_York'    => 'Eastern',
+		'America/Denver'      => 'Mountain',
+		'America/Phoenix'     => 'Mountain',
+		'America/Los_Angeles' => 'Pacific',
+	];
+	if ( isset( $us[ $name ] ) || false === strpos( (string) $name, '/' ) ) {
+		return $us[ $name ] ?? (string) $name;
+	}
+	return str_replace( '_', ' ', substr( strrchr( (string) $name, '/' ), 1 ) ) . ' time';
 }
 
 /** Signed action link. $who = adviser | student. */
@@ -509,17 +543,61 @@ function cic_adv_create( $in ) {
 return new WP_Error( 'cic_busy', 'Lots of requests right now. Please try again in a moment.', [ 'status' => 503 ] );
 	}
 	try {
-		return cic_adv_create_locked( $in );
+		$id = cic_adv_create_locked( $in );
 	} finally {
 		cic_unlock( 'adv_book' );
 	}
+	// the emails go once the lock is released, so the next booking doesn't wait on the mail server
+	if ( ! is_wp_error( $id ) ) {
+		cic_adv_mail_new( $id );
+	}
+	return $id;
+}
+
+/** Whether a pending request is past its release: unanswered for the expiry hours, or within the release hours before its time. */
+function cic_adv_past_release( $created, $start, $o, $now ) {
+	return $now > $created + (int) $o['expiry'] * HOUR_IN_SECONDS || $now > $start - (int) $o['release'] * HOUR_IN_SECONDS;
+}
+
+/** The email's open requests: pending ones not yet past their release (for "one open request per email"). */
+function cic_adv_open_for( $email ) {
+	$o   = cic_adv_opts();
+	$ids = get_posts(
+		[
+			'post_type'   => 'ci_adv_request',
+			'post_status' => 'private',
+			'numberposts' => -1,
+			'fields'      => 'ids',
+			'meta_query'  => [
+				'relation' => 'AND',
+				[
+					'key'   => 'ci_email',
+					'value' => $email,
+				],
+				[
+					'key'   => 'ci_status',
+					'value' => 'pending',
+				],
+			],
+		]
+	);
+	return array_values( array_filter( $ids, fn( $id ) => ! cic_adv_past_release( (int) get_post_meta( $id, 'ci_created', true ), (int) get_post_meta( $id, 'ci_start', true ), $o, time() ) ) );
 }
 
 function cic_adv_create_locked( $in ) {
-	$o    = cic_adv_opts();
-	$ts   = (int) ( $in['ts'] ?? 0 );
+	$o  = cic_adv_opts();
+	$ts = (int) ( $in['ts'] ?? 0 );
+	// one open request per email at a time ('one_open', from the booking form), checked under the lock so two at once can't both pass
+	if ( ! empty( $in['one_open'] ) && cic_adv_open_for( $in['email'] ) ) {
+		return new WP_Error( 'cic_dupe', 'You already have a request waiting for confirmation. Check your email, or cancel it there first.', [ 'status' => 409 ] );
+	}
 	$slot = null;
-	foreach ( cic_adv_slots()['days'] as $d ) {
+	$sl   = cic_adv_slots();
+	// without a calendar read (none yet, or the last good copy is past its 6 hours) busy times are unknown: the page offers none
+	if ( ! $sl['feed_ok'] ) {
+		return new WP_Error( 'cic_slot', 'Open times can\'t be checked right now. Please try again in a few minutes.', [ 'status' => 503 ] );
+	}
+	foreach ( $sl['days'] as $d ) {
 foreach ( $d['slots'] as $s ) {
 if ( $s['ts'] === $ts ) {
 $slot = $s;
@@ -532,11 +610,12 @@ return new WP_Error( 'cic_slot', 'That time isn\'t offered. Please pick another.
 	if ( $slot['status'] !== 'open' ) {
 return new WP_Error( 'cic_slot', 'Someone just requested that time, or it\'s no longer free. Please pick another.', [ 'status' => 409 ] );
 	}
-	$id = wp_insert_post(
+	$name = mb_substr( sanitize_text_field( (string) $in['name'] ), 0, 120 );
+	$id   = wp_insert_post(
 		[
 			'post_type'   => 'ci_adv_request',
 			'post_status' => 'private',
-			'post_title'  => ( 'meeting' === ( $in['type'] ?? '' ) ? 'Meeting: ' : '' ) . sanitize_text_field( $in['name'] ) . ' · ' . wp_date( 'M j, g:i a', $ts, cic_adv_tz() ),
+			'post_title'  => ( 'meeting' === ( $in['type'] ?? '' ) ? 'Meeting: ' : '' ) . $name . ' · ' . wp_date( 'M j, g:i a', $ts, cic_adv_tz() ),
 		],
 		true
 	);
@@ -550,11 +629,11 @@ return $id;
 		'created' => time(),
 		'seq'     => 0,
 		'type'    => 'meeting' === ( $in['type'] ?? '' ) ? 'meeting' : 'advising',
-		'name'    => sanitize_text_field( $in['name'] ),
+		'name'    => $name,
 		'email'   => sanitize_email( $in['email'] ),
 		'org'     => mb_substr( sanitize_text_field( (string) ( $in['org'] ?? '' ) ), 0, 160 ),
-		'major'   => sanitize_text_field( $in['major'] ?? '' ),
-		'year'    => sanitize_text_field( $in['year'] ?? '' ),
+		'major'   => mb_substr( sanitize_text_field( (string) ( $in['major'] ?? '' ) ), 0, 120 ),
+		'year'    => mb_substr( sanitize_text_field( (string) ( $in['year'] ?? '' ) ), 0, 40 ),
 		'topic'   => sanitize_text_field( $in['topic'] ?? '' ),
 		'format'  => sanitize_text_field( $in['format'] ?? '' ),
 		'notes'   => mb_substr( sanitize_textarea_field( (string) ( $in['notes'] ?? '' ) ), 0, 2000 ),
@@ -565,7 +644,6 @@ return $id;
 	foreach ( $meta as $k => $v ) {
 update_post_meta( $id, 'ci_' . $k, $v );
 	}
-	cic_adv_mail_new( $id );
 	return $id;
 }
 
@@ -645,7 +723,7 @@ update_meta_cache( 'post', $ids );
 	}
 	foreach ( $ids as $id ) {
 		$r = cic_adv_req( $id );
-		if ( time() > $r['created'] + (int) $o['expiry'] * HOUR_IN_SECONDS || time() > $r['start'] - (int) $o['release'] * HOUR_IN_SECONDS ) {
+		if ( cic_adv_past_release( $r['created'], $r['start'], $o, time() ) ) {
 cic_adv_set_status( $id, 'expired' );
 		}
 	}
@@ -1337,41 +1415,19 @@ add_action(
 			if ( ! cic_send_cap( $email, 'adv', 3, 60 ) ) {
 		return new WP_Error( 'cic_rate', 'That’s a lot of requests for this email today. Please try again tomorrow, or write to us.', [ 'status' => 429 ] );
 			}
-			// one open request per email at a time
-			$dupe = get_posts(
-				[
-					'post_type'   => 'ci_adv_request',
-					'post_status' => 'private',
-					'numberposts' => 1,
-					'fields'      => 'ids',
-					'meta_query'  => [
-						'relation' => 'AND',
-						[
-							'key'   => 'ci_email',
-							'value' => $email,
-						],
-						[
-							'key'   => 'ci_status',
-							'value' => 'pending',
-						],
-					],
-				]
-			);
-			if ( $dupe ) {
-		return new WP_Error( 'cic_dupe', 'You already have a request waiting for confirmation. Check your email, or cancel it there first.', [ 'status' => 409 ] );
-			}
 			$id = cic_adv_create(
 				[
-					'ts'     => (int) $q->get_param( 'ts' ),
-					'type'   => $type,
-					'name'   => $name,
-					'email'  => $email,
-					'org'    => $mtg ? $q->get_param( 'org' ) : '',
-					'major'  => $mtg ? '' : $q->get_param( 'major' ),
-					'year'   => $mtg ? '' : $q->get_param( 'year' ),
-					'topic'  => $q->get_param( 'topic' ),
-					'format' => $q->get_param( 'format' ),
-					'notes'  => $q->get_param( 'notes' ),
+					'ts'       => (int) $q->get_param( 'ts' ),
+					'one_open' => true,
+					'type'     => $type,
+					'name'     => $name,
+					'email'    => $email,
+					'org'      => $mtg ? $q->get_param( 'org' ) : '',
+					'major'    => $mtg ? '' : $q->get_param( 'major' ),
+					'year'     => $mtg ? '' : $q->get_param( 'year' ),
+					'topic'    => $q->get_param( 'topic' ),
+					'format'   => $q->get_param( 'format' ),
+					'notes'    => $q->get_param( 'notes' ),
 				]
 			);
 			if ( is_wp_error( $id ) ) {
@@ -1600,6 +1656,7 @@ function cic_adv_admin_page( $part = '' ) {
 	if ( ! current_user_can( 'manage_options' ) ) {
 return;
 	}
+	cic_adv_expire_pending_throttled(); // unanswered requests are released here too, not on a visitor's page (the background task does it every 5 minutes)
 	$o    = cic_adv_opts();
 $log      = get_option( 'cic_adv_log' );
 $sl       = cic_adv_slots( true );

@@ -2806,6 +2806,56 @@ $GLOBALS['blk7'] = "2026-13-01\n2026-11-25 to 2026-11-27\n2026-02-30 to 2026-03-
 check( 'Q2: blocked dates skip the impossible lines and keep the rest', array_keys( cic_adv_blocked_dates() ) === [ '2026-11-25', '2026-11-26', '2026-11-27', '2026-12-24' ] );
 $adv7 = (string) file_get_contents( "$core/advising.php" );
 check( 'Q2: the settings refuse a line with an impossible date', false !== strpos( $adv7, "if ( array_filter( \$m[0], fn( \$x ) => ! cic_adv_date_ok( \$x ) ) ) {" ) );
+// Q3: a feed's last good copy is used only for the same address and only while it is young enough
+lift( "$core/helpers.php", 'cic_feed_copy' );
+$T7 = 1700000000;
+$cp7 = [ 'key' => 'k1', 'time' => $T7 - 3600, 'data' => [ [ 1, 2, 'BUSY' ] ] ];
+check( 'Q3: a copy for this address within its age is used', cic_feed_copy( $cp7, 'k1', 6 * 3600, $T7 ) === [ [ 1, 2, 'BUSY' ] ] );
+check( 'Q3: a copy of another address is not used', null === cic_feed_copy( $cp7, 'k2', 6 * 3600, $T7 ) );
+check( 'Q3: a copy older than its limit is not used', null === cic_feed_copy( $cp7, 'k1', 3599, $T7 ) );
+check( 'Q3: a copy exactly at its limit is still used', [ [ 1, 2, 'BUSY' ] ] === cic_feed_copy( $cp7, 'k1', 3600, $T7 ) );
+check( 'Q3: a copy saved before 1.x (a bare list, no address or time) is not used', null === cic_feed_copy( [ [ 1, 2, 'BUSY' ] ], 'k1', 6 * 3600, $T7 ) && null === cic_feed_copy( false, 'k1', 6 * 3600, $T7 ) );
+check( 'Q3: an empty calendar is a good copy too', [] === cic_feed_copy( [ 'key' => 'k1', 'time' => $T7, 'data' => [] ], 'k1', 60, $T7 ) );
+// Q26: the time zone named in an appointment's time is the advising setting's
+lift( "$core/advising.php", 'cic_adv_tz_label' );
+check( 'Q26: Chicago is Central, New York Eastern, Los Angeles Pacific', 'Central' === cic_adv_tz_label( 'America/Chicago' ) && 'Eastern' === cic_adv_tz_label( 'America/New_York' ) && 'Pacific' === cic_adv_tz_label( 'America/Los_Angeles' ) );
+check( 'Q26: another zone is named by its city', 'Kuala Lumpur time' === cic_adv_tz_label( 'Asia/Kuala_Lumpur' ) && 'UTC' === cic_adv_tz_label( 'UTC' ) );
+// P6: a pending request past its release time no longer holds its slot, before cron marks it expired
+lift( "$core/advising.php", 'cic_adv_past_release' );
+$ro7 = [ 'expiry' => 48, 'release' => 2 ];
+check( 'P6: a fresh request far from its slot is held', ! cic_adv_past_release( $T7 - 3600, $T7 + 5 * 86400, $ro7, $T7 ) );
+check( 'P6: unanswered for longer than the expiry, it is released', cic_adv_past_release( $T7 - 49 * 3600, $T7 + 5 * 86400, $ro7, $T7 ) );
+check( 'P6: within the release hours before its slot, it is released', cic_adv_past_release( $T7 - 3600, $T7 + 3600, $ro7, $T7 ) );
+// Q26 (ics): a repeating event with a rule part the reader doesn't handle is reported, not placed on the wrong days
+foreach ( [ 'cic_ics_rrule_unsupported', 'cic_ics_unsupported' ] as $fn ) lift( "$core/ics.php", $fn );
+$ics7 = fn( $rule, $busy = 'BUSY', $dt = '20261103T100000' ) => "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:u\r\nSUMMARY:Staff meeting\r\nDTSTART;TZID=Central Standard Time:$dt\r\nDTEND;TZID=Central Standard Time:$dt\r\nRRULE:$rule\r\nX-MICROSOFT-CDO-BUSYSTATUS:$busy\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+$un7 = fn( $rule, $busy = 'BUSY', $dt = '20261103T100000' ) => cic_ics_unsupported( cic_ics_parse( $ics7( $rule, $busy, $dt ) ), $T7 );
+foreach ( [ 'FREQ=WEEKLY;COUNT=4;BYDAY=TU', 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU;WKST=SU', 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TU;WKST=MO', 'FREQ=DAILY;INTERVAL=2', 'FREQ=MONTHLY;BYDAY=2TU', 'FREQ=MONTHLY;BYMONTHDAY=3', 'FREQ=YEARLY', 'FREQ=YEARLY;BYMONTH=11;BYMONTHDAY=3' ] as $r ) check( "Q26 ics: $r is read", [] === $un7( $r ) );
+foreach ( [ 'FREQ=YEARLY;BYDAY=1TU;BYMONTH=11', 'FREQ=YEARLY;BYMONTH=12', 'FREQ=MONTHLY;BYSETPOS=-1;BYDAY=MO,TU,WE,TH,FR', 'FREQ=DAILY;BYDAY=MO,TU', 'FREQ=WEEKLY;INTERVAL=2;BYDAY=SU,TU;WKST=SU', 'FREQ=HOURLY', 'FREQ=WEEKLY;BYHOUR=9' ] as $r ) check( "Q26 ics: $r is reported", 1 === count( $un7( $r ) ) && false !== strpos( $un7( $r )[0], 'Staff meeting' ) );
+check( 'Q26 ics: a Free repeating event is never reported (it blocks nothing)', [] === $un7( 'FREQ=YEARLY;BYMONTH=12', 'FREE' ) );
+check( 'Q26 ics: a series that ended before the window is not reported', [] === $un7( 'FREQ=YEARLY;BYMONTH=12;UNTIL=20200101T000000Z', 'BUSY', '20101103T100000' ) );
+$d7 = cic_ics_rrule_starts( cic_ics_parse( $ics7( 'FREQ=DAILY', 'BUSY', '20101103T100000' ) )[0], ( new DateTime( '2026-11-01', new DateTimeZone( 'America/Chicago' ) ) )->getTimestamp(), ( new DateTime( '2026-11-08', new DateTimeZone( 'America/Chicago' ) ) )->getTimestamp() );
+check( 'Q26 ics: a daily event that began 16 years ago still has this week\'s occurrences', 7 === count( $d7 ) );
+// P6: the booking lock holds no email, no feed fetch and no expiry pass; one open request per email is checked under it
+$cr7 = fn_body( "$core/advising.php", 'cic_adv_create' );
+check( 'P6: a booking\'s emails go after the lock is released', ( $u7 = strpos( $cr7, "cic_unlock( 'adv_book' );" ) ) !== false && ( $m7 = strpos( $cr7, 'cic_adv_mail_new( $id );' ) ) !== false && $u7 < $m7 );
+$cl7 = fn_body( "$core/advising.php", 'cic_adv_create_locked' );
+check( 'P6: nothing is emailed under the lock', '' !== $cl7 && false === strpos( $cl7, 'cic_adv_mail_' ) );
+check( 'P6: one open request per email is checked under the lock, before the request is written', ( $d7 = strpos( $cl7, "! empty( \$in['one_open'] ) && cic_adv_open_for( \$in['email'] )" ) ) !== false && ( $w7 = strpos( $cl7, 'wp_insert_post(' ) ) !== false && $d7 < $w7 && 1 === substr_count( $adv7, "'cic_dupe'" ) && false !== strpos( $adv7, "'one_open' => true," ) );
+check( 'Q3: a booking is refused while the calendar counts as failed (busy times are unknown)', ( $f7 = strpos( $cl7, "if ( ! \$sl['feed_ok'] ) {" ) ) !== false && $f7 < strpos( $cl7, "foreach ( \$sl['days'] as \$d ) {" ) );
+check( 'P6: working out the slots releases nothing (and so sends no expiry email)', '' !== ( $sl7 = fn_body( "$core/advising.php", 'cic_adv_slots' ) ) && false === strpos( $sl7, 'cic_adv_expire_pending' ) );
+check( 'P6: a pending request past its release holds no slot', false !== strpos( fn_body( "$core/advising.php", 'cic_adv_holds' ), "'pending' === \$status && cic_adv_past_release(" ) );
+$fe7 = fn_body( "$core/advising.php", 'cic_adv_fetch' );
+check( 'P6: outside wp-admin the calendar is never fetched while a visitor waits: the background task reads it', ( $a7 = strpos( $fe7, 'if ( null !== $stale || ! is_admin() ) {' ) ) !== false && ( $h7 = strpos( $fe7, 'cic_http_get(' ) ) !== false && $a7 < $h7 && false !== strpos( $fe7, "return \$stale ?? new WP_Error( 'cic_adv_feed'" ) );
+// Q3: both feeds keep their last good copy with its address and time, and use it only within the limit
+check( 'Q3: the calendar\'s copy is saved with its address and time, and read through cic_feed_copy()', 2 === substr_count( $fe7, "cic_feed_copy( get_option( 'cic_adv_stale' ), \$key, CIC_ADV_STALE_MAX, time() )" ) && false !== strpos( $fe7, "'key'  => \$key," ) && false !== strpos( $adv7, 'const CIC_ADV_STALE_MAX = 6 * HOUR_IN_SECONDS;' ) );
+$jf7 = fn_body( "$core/jobs.php", 'cic_jobs_fetch' );
+check( 'Q3: the job feed\'s copy is saved with its address and time, and read through cic_feed_copy()', 2 === substr_count( $jf7, "cic_feed_copy( get_option( 'cic_jobs_stale' ), \$key, CIC_JOBS_STALE_MAX, time() )" ) && false !== strpos( $jf7, "'key'  => \$key," ) && false !== strpos( (string) file_get_contents( "$core/jobs.php" ), 'const CIC_JOBS_STALE_MAX = DAY_IN_SECONDS;' ) );
+check( 'Q3: the health row says when a feed is served from its last good copy', false !== strpos( $hl7 = fn_body( "$core/admin-menu.php", 'cic_dashboard_health' ), "count( \$jobs ) . ' postings' . \$jnow" ) && false !== strpos( $hl7, "'Busy times are being read' . \$anow" ) );
+// Q26 (ics, advising): an unreadable repeating event fails the feed; the time zone name is the setting's
+check( 'Q26 ics: the calendar fetch counts a repeating event it can\'t read as a failed read', false !== strpos( $fe7, '} elseif ( $unread = cic_ics_unsupported( $events = cic_ics_parse( $body, $o[\'tz\'] ), time() - DAY_IN_SECONDS ) ) {' ) );
+check( 'Q26: an appointment\'s time names the advising time zone, not always Central', false === strpos( fn_body( "$core/advising.php", 'cic_adv_when' ), '(Central)' ) && false !== strpos( fn_body( "$core/advising.php", 'cic_adv_when' ), 'cic_adv_tz_label( $tz->getName() )' ) );
+check( 'Q26: a request\'s name, major and year are capped', false !== strpos( $cl7, "\$name = mb_substr( sanitize_text_field( (string) \$in['name'] ), 0, 120 );" ) && false !== strpos( $cl7, "'major'   => mb_substr(" ) && false !== strpos( $cl7, "'year'    => mb_substr(" ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
