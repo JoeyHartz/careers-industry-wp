@@ -293,7 +293,7 @@ function cic_signup_open_copy( string $key, int $ts ) {
 		];
 	} else {
 		$ev = cic_event_by_key( $key );
-		if ( ! $ev ) {
+		if ( ! $ev || '' !== (string) $ev->post_password ) { // S2: an Event with a password takes no sign-ups (its own password, whoever asks)
 			return $closed;
 		}
 		$f   = cic_event_facts( (int) $ev->ID );

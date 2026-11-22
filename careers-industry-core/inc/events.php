@@ -30,26 +30,30 @@ function cic_ev_pages() {
 /**
  * Upcoming Events shaped for the theme (cic_event_row()), soonest first.
  * Built once and kept for 10 minutes (or until an Event changes), not on every page view; the filter runs after,
- * since sign-up details depend on who is looking.
+ * since sign-up details depend on who is looking. $staff: with the Events that have a password (S2), for staff screens.
  */
-function cic_events_for_site() {
-	$out = get_transient( 'cic_ev_site' );
-	if ( ! is_array( $out ) ) {
-		$out = cic_events_for_site_build();
-		set_transient( 'cic_ev_site', $out, 10 * MINUTE_IN_SECONDS );
+function cic_events_for_site( bool $staff = false ) {
+	if ( $staff ) { // S2: staff's Sign-ups screen lists Events with a password too, built each time (never the cached copy)
+		$out = cic_events_for_site_build( false );
+	} else {
+		$out = get_transient( 'cic_ev_site' );
+		if ( ! is_array( $out ) ) {
+			$out = cic_events_for_site_build();
+			set_transient( 'cic_ev_site', $out, 10 * MINUTE_IN_SECONDS );
+		}
 	}
 	return apply_filters( 'cic_events_for_site', cic_event_rows_live( (array) $out, time() ) ); // an Event that ended since the list was cached is not listed
 }
 
-/** The Events list before the cic_events_for_site filter. */
-function cic_events_for_site_build() {
+/** The Events list before the cic_events_for_site filter; $public: none with a password (S2). */
+function cic_events_for_site_build( bool $public = true ) {
 	$tz  = cic_ev_tz();
 	$now = time();
 	$out = [];
 	$list = cic_events_query( // S2: an Event with a password is in no list, and has no sign-up
 		[
 			'state'  => 'upcoming',
-			'public' => true,
+			'public' => $public,
 		]
 	);
 	$prime        = new WP_Query();

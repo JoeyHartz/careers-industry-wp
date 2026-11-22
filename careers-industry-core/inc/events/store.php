@@ -80,9 +80,10 @@ add_action(
 /**
  * What an Event's own page shows, from the record: title, state, when, place, audience, description, photo (the Event's
  * own, else the theme's default for its type), the breadcrumb and the outside link. Plain text throughout: the theme escapes.
- * signup is [ key, ts ] when the Event takes sign-ups now (cic_event_signup_open()), else null; whether the visitor's
- * account may sign up is the page script's to decide. booking is whether the Event has booking on; rev is the ID of its
- * Review Event while that is open to the public (B7) and not Cancelled (B6), else ''; signup is null whenever rev is set.
+ * signup is [ key, ts ] when the Event takes sign-ups now (cic_event_signup_open()) and has no password (S2), else null;
+ * whether the visitor's account may sign up is the page script's to decide. booking is whether the Event has booking on;
+ * rev is the ID of its Review Event while that is open to the public (B7) and not Cancelled (B6), else ''; signup is null
+ * whenever rev is set.
  * ics is the Add to calendar download (S10) for a Published Event that is not Cancelled or Past (no password), else ''.
  */
 function cic_event_view( int $id ): array {
@@ -113,7 +114,7 @@ function cic_event_view( int $id ): array {
 	$state  = cic_event_state( $post ? (string) $post->post_status : 'draft', $facts['end'], $now, (bool) $facts['cancelled'] );
 	$row    = $facts['booking'] ? cic_event_rev( $id ) : null;
 	$rev_id = $row && 'cancelled' !== $row['status'] && cic_event_rev_live( $row ) ? (string) $row['id'] : ''; // B6, B7: no booking area once Cancelled
-	$signup = '' === $rev_id && cic_event_signup_open( $state, $facts['signup'], $facts['start'], $now ) ? [
+	$signup = '' === $rev_id && cic_event_signup_open( $state, $facts['signup'], $facts['start'], $now ) && $post && '' === (string) $post->post_password ? [ // S2: none with a password
 		'key' => '' !== $facts['key'] ? $facts['key'] : cic_event_key( $id ),
 		'ts'  => $facts['start'],
 	] : null;

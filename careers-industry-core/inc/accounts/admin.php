@@ -1077,7 +1077,7 @@ function cic_signups_page() {
 		return;
 	}
 	echo '<p>Upcoming events and who signed up. Set a sign-up limit, or turn sign-up off, for any Event in its Details box, from <a href="' . esc_url( cic_admin_url( 'cic-events', 'events' ) ) . '">All events</a>.</p>';
-	$events = (array) cic_events_for_site();
+	$events = (array) cic_events_for_site( true ); // S2: an Event with a password too, so its people can still be checked in
 	echo '<table class="widefat striped" style="max-width:1000px"><thead><tr><th style="width:140px">Date</th><th>Event</th><th>Signed up</th><th>Waitlist</th><th></th></tr></thead><tbody>';
 	foreach ( $events as $e ) {
 		$c   = cic_signup_counts( $e['id'], $e['ts'] );
