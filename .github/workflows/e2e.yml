@@ -54,7 +54,7 @@ jobs:
             MIN="$(sed -n -E 's/^Requires at least: *([0-9]+\.[0-9]+).*/\1/p' careers-industry/style.css)"
             if ! [[ "$MIN" =~ ^[0-9]+\.[0-9]+$ ]]; then echo "::error::No 'Requires at least' in careers-industry/style.css"; exit 1; fi
             echo "WP_IMAGE=wordpress:$MIN-php8.1-apache" >> "$GITHUB_ENV"
-            echo "CLI_IMAGE=wordpress:cli-php8.1" >> "$GITHUB_ENV"
+            echo "CLI_IMAGE=wordpress:cli-php8.1@sha256:ab5fb76caa861f32c21e1d95a057f52007f4af7130fb16a0f68874dabe0549a4" >> "$GITHUB_ENV" # pinned, as in docker-compose.yml
           fi # newest: the defaults in docker-compose.yml
       - name: Start WordPress, MariaDB and WP-CLI
         run: docker compose -f tests/e2e/docker-compose.yml up -d --wait

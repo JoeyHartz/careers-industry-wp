@@ -15,6 +15,7 @@ x-wp-env: &wp-env
     define( 'DISABLE_WP_CRON', true );
     define( 'WP_ENVIRONMENT_TYPE', 'local' );
     define( 'WP_DEVELOPMENT_MODE', 'theme' ); # the theme's files are mounted live: no cached pattern or theme.json data
+    define( 'DISALLOW_FILE_MODS', true ); # no plugin or theme installs, updates or edits from the dashboard: the theme and plugin folders are this repo's working tree
 
 x-wp-volumes: &wp-volumes
   - wp:/var/www/html
@@ -25,7 +26,9 @@ x-wp-volumes: &wp-volumes
 
 services:
   db:
-    image: mariadb:11.4
+    # pinned by digest, like the CLI image below (the newest WordPress floats on purpose); to move on, take the new digest
+    # from: docker buildx imagetools inspect mariadb:11.4
+    image: mariadb:11.4@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b
     environment:
       MARIADB_DATABASE: wordpress
       MARIADB_USER: wp
@@ -46,13 +49,13 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "8888:80"
+      - "127.0.0.1:8888:80" # this computer only: the site has a known admin password and open helper routes
     environment: *wp-env
     volumes: *wp-volumes
 
   # One-off WP-CLI commands: docker compose -f tests/e2e/docker-compose.yml run --rm cli <command>
   cli:
-    image: ${CLI_IMAGE:-wordpress:cli-php8.3}
+    image: ${CLI_IMAGE:-wordpress:cli-php8.3@sha256:14ad78160eba4c1ee30b33f9edeb44341c0de28a051fc472ee60136c775f0f0f}
     profiles: ["cli"]
     user: "33:33" # the web server's www-data, so files WP-CLI writes are the site's own
     depends_on:

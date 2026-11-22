@@ -12,6 +12,15 @@
 if ( ! defined( 'CI_E2E' ) || ! CI_E2E ) {
 	return;
 }
+// The helpers open the whole site to anyone (mail, the debug log, deleting people, staff actions), so the constant alone
+// is not enough: the site must also say it is a local or development one (docker-compose.yml sets WP_ENVIRONMENT_TYPE)
+// and live at localhost or 127.0.0.1, so a staging site cloned from the test config stays shut. (A site not installed
+// yet has no home address: setup.sh's first commands run before there is one.)
+$ci_e2e_host = strtolower( (string) wp_parse_url( (string) get_option( 'home' ), PHP_URL_HOST ) );
+if ( ! in_array( wp_get_environment_type(), [ 'local', 'development' ], true ) || ( '' !== $ci_e2e_host && ! in_array( $ci_e2e_host, [ 'localhost', '127.0.0.1' ], true ) ) ) {
+	return;
+}
+unset( $ci_e2e_host );
 
 const CI_E2E_FIX = WP_CONTENT_DIR . '/ci-e2e-fixtures/';
 
@@ -259,7 +268,7 @@ add_filter(
 add_action(
 	'rest_api_init',
 	function () {
-		$open = '__return_true'; // the test site isn't reachable from outside the test run
+		$open = '__return_true'; // the test site isn't reachable from outside the test run (127.0.0.1 only, and see the top of this file)
 		register_rest_route(
 			'ci-e2e/v1',
 			'/mail',

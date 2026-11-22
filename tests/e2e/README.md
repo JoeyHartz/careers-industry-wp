@@ -49,7 +49,7 @@ After every run, any PHP notice, warning or error from the theme or plugin in Wo
 
 ## The test site
 
-`docker-compose.yml` runs the official WordPress, MariaDB and WP-CLI images, with the theme and plugin mounted from this repo. `setup.sh` installs WordPress fresh, activates both, and adds test users:
+`docker-compose.yml` runs the official WordPress, MariaDB and WP-CLI images (MariaDB and WP-CLI pinned by digest, the newest WordPress on purpose not), with the theme and plugin mounted from this repo. The site listens on 127.0.0.1 only, and plugin and theme installs, updates and edits from the dashboard are off (`DISALLOW_FILE_MODS`). `setup.sh` installs WordPress fresh, activates both, and adds test users:
 
 | User | Role | Password |
 |---|---|---|
@@ -59,7 +59,7 @@ After every run, any PHP notice, warning or error from the theme or plugin in Wo
 | `student` | Student | `student-e2e-Pass1!` |
 | `reviewer` | Faculty (approved) | `reviewer-e2e-Pass1!` |
 
-`mu-plugins/ci-e2e.php` exists only in the test site and makes it self-contained:
+`mu-plugins/ci-e2e.php` exists only in the test site and makes it self-contained. It does nothing unless the site defines `CI_E2E`, says it is a `local` or `development` one (`WP_ENVIRONMENT_TYPE`) and has its home address at `localhost` or `127.0.0.1`, so `E2E_URL` must point at one of those.
 
 - **Outside requests** (the job feed, Outlook) are answered from `fixtures/` and from busy times dated relative to today. Every other outside host is refused.
 - **Email** is captured instead of sent.
@@ -92,7 +92,7 @@ npm run e2e:start
 npm run e2e
 ```
 
-`npm run e2e:start` starts the site at http://localhost:8888 and sets it up from scratch. It uses the newest WordPress. For another version, set `WP_IMAGE` (and `CLI_IMAGE`) first, e.g. `WP_IMAGE=wordpress:6.6-php8.1-apache CLI_IMAGE=wordpress:cli-php8.1 npm run e2e:start`. Run it again any time for a clean site. `npm run e2e:stop` removes it.
+`npm run e2e:start` starts the site at http://localhost:8888 (this computer only) and sets it up from scratch. It uses the newest WordPress. For another version, set `WP_IMAGE` (and `CLI_IMAGE`) first, e.g. `WP_IMAGE=wordpress:6.6-php8.1-apache CLI_IMAGE=wordpress:cli-php8.1 npm run e2e:start`. Run it again any time for a clean site. `npm run e2e:stop` removes it.
 
 When a test fails, the report, screenshots and a trace are in `e2e-report/` and `e2e-results/`. In CI they're attached to the run as the `e2e-report` artifact. Open a trace with:
 
