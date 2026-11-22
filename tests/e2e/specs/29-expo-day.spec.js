@@ -208,7 +208,7 @@ test('a Workshop Place at the same time as another is refused; an overlapping Ta
   expect((await my(o)).notes).toEqual(t.body.notes);
 });
 
-test('My Expo downloads as one calendar file with a stable UID for each entry', async ({ browser }) => {
+test('My Expo downloads as one calendar file with a stable UID for each entry', async ({ browser, baseURL }) => {
   const p = await as(browser, holder);
   const m = await my(p);
   const timed = m.entries.filter((e) => e.start !== null);
@@ -220,7 +220,7 @@ test('My Expo downloads as one calendar file with a stable UID for each entry', 
   expect(r.text).toContain('METHOD:PUBLISH\r\n');
   expect(r.text.split('\r\n').filter((l) => l === 'BEGIN:VEVENT')).toHaveLength(timed.length);
   const uids = (t) => [...t.matchAll(/^UID:(.+)\r$/gm)].map((x) => x[1]);
-  expect(uids(r.text).sort()).toEqual(timed.map((e) => 'expo-' + PK.id + '-e' + e.id + '@localhost').sort());
+  expect(uids(r.text).sort()).toEqual(timed.map((e) => 'expo-' + PK.id + '-e' + e.id + '@' + new URL(baseURL).hostname).sort());
   expect(r.text).toContain('SUMMARY:Cardboard prototyping');
   expect(r.text).toContain('LOCATION:Room 102\\, Krannert Center');
   expect(uids((await api(p, 'GET', 'expo/my.ics')).text)).toEqual(uids(r.text)); // the same on every download

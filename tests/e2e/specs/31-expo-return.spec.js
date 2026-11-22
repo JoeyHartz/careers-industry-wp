@@ -42,10 +42,15 @@ async function submit(page, locator) {
   await Promise.all([page.waitForNavigation(), locator.click()]);
 }
 
+/** n calendar days from today in Chicago (not 24-hour steps, which a clock change makes skip or repeat a day), as noon UTC that date. */
+const chicagoDay = (n) => {
+  const [y, m, d] = new Date().toLocaleDateString('en-CA', { timeZone: TZ }).split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n, 12));
+};
 /** A date in Chicago, n days from today, as the date fields take it (YYYY-MM-DD). */
-const ymd = (n) => new Date(Date.now() + n * 86400000).toLocaleDateString('en-CA', { timeZone: TZ });
+const ymd = (n) => chicagoDay(n).toISOString().slice(0, 10);
 /** The same day as the site writes it ("November 20"). */
-const monthDay = (n) => new Date(Date.now() + n * 86400000).toLocaleDateString('en-US', { timeZone: TZ, month: 'long', day: 'numeric' });
+const monthDay = (n) => chicagoDay(n).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric' });
 
 const flushQueue = (request) => runCron(request, 'cic_acct_mailq');
 const invites = async (request) => (await mail(request)).filter((x) => x.subject === SUBJECT);
@@ -215,7 +220,7 @@ test('Send is refused with another form’s nonce, and to anyone but staff: noth
   expect(await invites(request)).toEqual([]);
 });
 
-test('Send: once, to the ticked people only, even from two tabs at once or a stale one', async ({ browser, request }) => {
+test('Send: once, to the ticked people only, even from two tabs at once or a stale one', async ({ browser, request, baseURL }) => {
   const tabs = [];
   for (let i = 0; i < 3; i++) {
     const p = await (await browser.newContext()).newPage();
@@ -245,11 +250,11 @@ test('Send: once, to the ticked people only, even from two tabs at once or a sta
   const to = (who) => ms.find((m) => m.to === who).message;
   // R12: Exhibitors to For partners, students to For students, alumni (and faculty) to the Expo page
   expect(to('employer2@acme-e2e.example')).toContain('Register a table');
-  expect(to('employer2@acme-e2e.example')).toContain('href="http://localhost:8888/events/illinois-design-expo/for-partners/"');
+  expect(to('employer2@acme-e2e.example')).toContain('href="' + new URL('/events/illinois-design-expo/for-partners/', baseURL).href + '"');
   expect(to('student@illinois.edu')).toContain('Sign up to attend');
-  expect(to('student@illinois.edu')).toContain('href="http://localhost:8888/events/illinois-design-expo/for-students/"');
+  expect(to('student@illinois.edu')).toContain('href="' + new URL('/events/illinois-design-expo/for-students/', baseURL).href + '"');
   expect(to('student3@illinois.edu')).toContain('Sign up to attend');
-  expect(to('student3@illinois.edu')).toContain('href="http://localhost:8888/events/illinois-design-expo/"');
+  expect(to('student3@illinois.edu')).toContain('href="' + new URL('/events/illinois-design-expo/', baseURL).href + '"');
   for (const m of ms) {
     expect(m.message).toContain('Don’t invite me to future Expos:');
     expect(m.message).toContain('?optout=');
