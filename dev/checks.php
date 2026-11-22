@@ -2544,6 +2544,17 @@ $cm4 = fn_body( "$core/reviews/change.php", 'cic_rev_change_mail' );
 check( 'S4: every invite a Session Change sends such a Reviewer is the hidden one', false !== strpos( $cm4, "\$hide = 'reviewer' === \$m['to'] && \$rv && cic_rev_hides_students( \$rv );" ) && false !== strpos( $cm4, "cic_rev_ical_args( \$c, \$m['method'], \$hide ) : cic_rev_ical_many( \$ctx, \$m['method'], \$hide )" ) );
 $sh4 = fn_body( "$core/reviews/notify.php", 'cic_rev_schedule_html' );
 check( 'S4: the schedule email to such a Reviewer lists times and where, and says to open their link', false !== strpos( fn_body( "$core/reviews/notify.php", 'cic_rev_remind_run' ), 'cic_rev_schedule_html( $list, cic_rev_hides_students( $rv ) )' ) && ( $h1 = strpos( $sh4, 'if ( $hide ) {' ) ) !== false && before( $sh4, 'if ( $hide ) {', 'esc_html( $c[\'stu\']->display_name )' ) && false !== strpos( $sh4, 'CIC_REV_HIDDEN_TOLD' ) );
+// Final review 2: the Session Survey page and its questions name the student to such a Reviewer no more than its email does
+try { lift( "$core/reviews/survey.php", 'cic_rev_survey_other' ); } catch ( Throwable $e ) { check( 'cic_rev_survey_other exists', false ); }
+if ( function_exists( 'cic_rev_survey_other' ) && function_exists( 'cic_rev_hides_students' ) ) {
+	$so2 = [ 'rv' => [ 'user_id' => 0, 'terms' => '', 'name' => 'Jo Reviewer' ], 'stu' => (object) [ 'display_name' => 'Ada Student' ] ];
+	check( 'S4: the survey asks such a Reviewer about "a student"', 'a student' === cic_rev_survey_other( $so2, 'reviewer' ) );
+	check( 'S4: a Reviewer who agreed, or has an account, is asked about the student by name', 'Ada Student' === cic_rev_survey_other( [ 'rv' => [ 'terms' => CIC_STUDENT_TERMS_VERSION ] + $so2['rv'] ] + $so2, 'reviewer' ) && 'Ada Student' === cic_rev_survey_other( [ 'rv' => [ 'user_id' => 5 ] + $so2['rv'] ] + $so2, 'reviewer' ) );
+	check( 'S4: the student is asked about the Reviewer by name', 'Jo Reviewer' === cic_rev_survey_other( $so2, 'student' ) );
+}
+$sv2 = fn_body( "$core/reviews/survey.php", 'cic_rev_survey_view' );
+$ss2 = fn_body( "$core/reviews/survey.php", 'cic_rev_survey_save' );
+check( 'S4: the survey page and its save take the other person\'s name from cic_rev_survey_other()', false !== strpos( $sv2, '$other = $c ? cic_rev_survey_other( $c, $who ) : \'\';' ) && false !== strpos( $ss2, '$other  = cic_rev_survey_other( $c, $who );' ) && false === strpos( $sv2 . $ss2, "'student' === \$who ? (string) \$c['rv']['name']" ) );
 
 // Q6: a Reviewer's own change of mode is a Session Change, and the room is chosen inside it
 $sp6 = fn_body( "$core/reviews/reviewers.php", 'cic_rev_set_profile' );
