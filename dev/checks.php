@@ -2678,5 +2678,30 @@ $nt4 = (string) file_get_contents( "$core/reviews/notify.php" );
 $hb4 = fn_body( "$core/reviews/notify.php", 'cic_rev_hidden_block' );
 check( 'S4: the cancellation and survey emails have the {hidden} block, which says to open their link only to such a Reviewer', 4 === substr_count( $nt4, '\n\n{hidden}\n\n' ) && false !== strpos( $hb4, "if ( ! cic_rev_hides_students( \$rv ) ) {\n\t\treturn cic_email_block( '' );" ) && false !== strpos( $hb4, 'CIC_REV_HIDDEN_WHO' ) && false !== strpos( $hb4, 'cic_rev_manage_link( $rv, $row )' ) );
 
+/* Audit 2026-11-22, Expo Program, My Expo, surveys and mailings (task 6). */
+// P9: waitlist promotion reads the waitlist once, and the waiting people's places and their times in two queries
+foreach ( [ 'cic_expo_held_clash', 'cic_expo_places_held' ] as $f ) lift( "$core/expo/myexpo.php", $f );
+$en9 = [ 'start_ts' => 1000, 'end_ts' => 2000 ];
+check( 'P9: a place at the same time clashes; one that only touches, or has no time, does not', cic_expo_held_clash( [ 5 => [ 1500, 2500 ] ], 9, $en9 ) && ! cic_expo_held_clash( [ 5 => [ 2000, 3000 ] ], 9, $en9 ) && ! cic_expo_held_clash( [ 5 => [ 0, 0 ] ], 9, $en9 ) );
+check( 'P9: the item\'s own place never clashes, and an item with no time clashes with nothing', ! cic_expo_held_clash( [ 9 => [ 1000, 2000 ] ], 9, $en9 ) && ! cic_expo_held_clash( [ 5 => [ 1000, 2000 ] ], 9, [ 'start_ts' => 0, 'end_ts' => 0 ] ) && ! cic_expo_held_clash( [ 5 => [ 1000, 2000 ] ], 9, null ) && ! cic_expo_held_clash( [], 9, $en9 ) );
+$GLOBALS['wpdb'] = new class {
+	public $prefix = 'wp_'; public $asked = [];
+	function prepare( $q, ...$a ) { return vsprintf( str_replace( [ '%d', '%s' ], [ '%d', "'%s'" ], $q ), $a ); }
+	function get_results( $q, $o = null ) {
+		$this->asked[] = $q;
+		if ( false !== strpos( $q, 'wp_cic_expo_choices' ) ) return [ [ 'user_id' => '3', 'item_id' => '5' ], [ 'user_id' => '3', 'item_id' => '6' ], [ 'user_id' => '4', 'item_id' => '5' ], [ 'user_id' => '4', 'item_id' => '8' ] ];
+		return [ [ 'item_id' => '5', 'start_ts' => '1000', 'end_ts' => '2000' ], [ 'item_id' => '6', 'start_ts' => '0', 'end_ts' => '0' ], [ 'item_id' => '5', 'start_ts' => '7000', 'end_ts' => '8000' ] ];
+	}
+};
+$ph9 = cic_expo_places_held( 2, [ 3, '4', 3, 0 ] );
+check( 'P9: the waiting people\'s places and times are two queries, for the Expo, its places and those people', 2 === count( $GLOBALS['wpdb']->asked ) && false !== strpos( $GLOBALS['wpdb']->asked[0], "expo_id = 2 AND status = 'place' AND user_id IN ( 3,4 )" ) && false !== strpos( $GLOBALS['wpdb']->asked[1], "kind = 'item' AND item_id IN ( 5,6,8 ) ORDER BY id" ) );
+check( 'P9: each person gets their places with the item\'s first entry\'s time; a place with no entry is left out', [ 3 => [ 5 => [ 1000, 2000 ], 6 => [ 0, 0 ] ], 4 => [ 5 => [ 1000, 2000 ] ] ] === $ph9 );
+$GLOBALS['wpdb']->asked = [];
+check( 'P9: no one waiting asks nothing', [] === cic_expo_places_held( 2, [] ) && [] === $GLOBALS['wpdb']->asked );
+$pl9 = fn_body( "$core/expo/myexpo.php", 'cic_expo_promote_locked' );
+check( 'P9: promotion reads the waitlist and the places once, before its loop, and asks nothing inside it', ( $w9 = strpos( $pl9, '$rows  = cic_expo_waitlist( $item_id );' ) ) !== false && ( $h9 = strpos( $pl9, 'cic_expo_places_held(' ) ) > $w9 && ( $l9 = strpos( $pl9, 'while ( $taken < $item[\'capacity\'] ) {' ) ) > $h9 && 1 === substr_count( $pl9, 'cic_expo_waitlist(' ) && false === strpos( $pl9, 'cic_expo_place_clash(' ) && false !== strpos( substr( $pl9, $l9 ), 'cic_expo_held_clash( $held[ $who ] ?? [], $item_id, $entry )' ) );
+$pc9 = fn_body( "$core/expo/myexpo.php", 'cic_expo_places_from_choices' );
+check( 'P9: an open Workshop given places reads its choosers\' places once, not per chooser', ( $h9 = strpos( $pc9, 'cic_expo_places_held(' ) ) !== false && $h9 < strpos( $pc9, 'foreach ( $rows as $r ) {' ) && false === strpos( $pc9, 'cic_expo_place_clash(' ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
