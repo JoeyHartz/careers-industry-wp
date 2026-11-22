@@ -2928,6 +2928,12 @@ $sp8i = (string) substr( $sp8, (int) strpos( $sp8, "add_action(\n\t'init'," ) );
 $sp8c = strpos( $sp8i, "if ( ! current_user_can( 'edit_posts' ) ) {\n\t\t\treturn;" );
 $sp8p = strpos( $sp8i, 'foreach ( ci_section_patterns() as' );
 check( 'P18: patterns are built and registered only for someone who can edit', false !== strpos( $sp8, "add_action(\n\t'init'," ) && false !== $sp8c && false !== $sp8p && $sp8c < $sp8p );
+// P19: a page view reads the section keys from their own cache, not the whole site-text.json, and parses the page's blocks once
+$sk8  = fn_body( "$theme/sections.php", 'ci_section_keys' );
+$sk8t = strpos( $sk8, "\$c   = get_transient( 'ci_section_keys' );" );
+$sk8j = strpos( $sk8, "ci_sections_json()['sectionKeys']" );
+check( 'P19: the section keys come from their cache, site-text.json only when it changed', false !== $sk8t && false !== $sk8j && $sk8t < $sk8j && false !== strpos( $sk8, "( \$c['sig'] ?? '' ) === \$sig" ) && false !== strpos( $sk8, "filemtime( CI_THEME_DIR . 'inc/site-text.json' )" ) );
+check( 'P19: the page view\'s block checks share one parse', false !== strpos( fn_body( "$theme/sections.php", 'ci_is_section_page_check' ), 'ci_parsed_blocks( $post )' ) && false !== strpos( fn_body( "$theme/shared-text.php", 'ci_shared_borrowed_check' ), 'ci_parsed_blocks( $post )' ) && false !== strpos( fn_body( "$theme/sections.php", 'ci_parsed_blocks' ), 'static $memo' ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
