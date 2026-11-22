@@ -262,7 +262,9 @@ function cic_expo_admin_survey( array $e ): void {
  * Expo whose milestone is unset and whose rule ($due, given the Expo as read inside the lock) says it's due. $inside runs
  * in the same lock, before the claim is saved, and returns more settings to save with it, or a WP_Error to claim nothing. Of two runs at once, only one
  * claims; a run that finds the Expo busy claims nothing, and the next hourly run tries again. Never call it holding the
- * reviews lock.
+ * reviews lock. What $inside writes (the survey's rows, the emails it queues) and the claim are one transaction: kept
+ * together, or, when $inside or the save fails or the run dies midway, none of it, so a milestone is never claimed with
+ * its emails unqueued (Q5).
  *
  * @return array|null The Expo as claimed (read again after saving), or null.
  */
@@ -270,16 +272,27 @@ function cic_expo_milestone_claim( int $expo_id, string $key, int $now, callable
 	$res = cic_expo_locked(
 		$expo_id,
 		function () use ( $expo_id, $key, $now, $due, $inside ) {
+			global $wpdb;
 			$e = cic_expo_get( $expo_id );
 			if ( ! $e || ! in_array( $e['status'], [ 'published', 'past' ], true ) || (int) ( $e['settings'][ $key ] ?? 0 ) > 0 || ! $due( $e ) ) {
 				return null;
 			}
-			$more = $inside ? $inside( $e ) : [];
-			if ( is_wp_error( $more ) ) {
-				return null; // $inside failed: nothing is claimed, and the next hourly run tries again
+			$ok = false;
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery -- this claim's transaction
+			$wpdb->query( 'START TRANSACTION' );
+			try {
+				$more = $inside ? $inside( $e ) : [];
+				// $inside failed: nothing is claimed, and the next hourly run tries again
+				$saved = is_wp_error( $more ) ? $more : cic_expo_save( [ 'settings' => [ $key => $now ] + (array) $more ], $expo_id );
+				$ok    = ! is_wp_error( $saved ) && false !== $wpdb->query( 'COMMIT' );
+			} finally {
+				if ( ! $ok ) {
+					$wpdb->query( 'ROLLBACK' );
+				}
+				cic_expo_front_bust(); // the save cleared the cache before it committed: read the Expo again either way
 			}
-			$saved = cic_expo_save( [ 'settings' => [ $key => $now ] + (array) $more ], $expo_id );
-			return is_wp_error( $saved ) ? null : cic_expo_get( $expo_id );
+			// phpcs:enable
+			return $ok ? cic_expo_get( $expo_id ) : null;
 		}
 	);
 	return is_array( $res ) ? $res : null;
@@ -392,15 +405,17 @@ function cic_expo_survey_rows( int $expo_id, bool $unanswered = false ): array {
  * the day after, for 7 days), the questions are frozen (settings.survey, the global list when the Expo has none) and one
  * row is made per person cic_expo_people() returns who is in a survey group, with the items they rate ([] when rating is
  * off). If a row can't be written, this attempt's rows are removed and nothing is claimed (the next hourly run tries
- * again). After the lock each row gets one expo_survey through the mail queue. Returns how many were queued.
+ * again). In the same locked step, and the claim's transaction, each row gets one expo_survey through the mail queue, so
+ * the survey is never marked sent with its emails unqueued. Returns how many were queued.
  */
 function cic_expo_survey_send( array $expo, int $now ): int {
+	$n = 0;
 	$e = cic_expo_milestone_claim(
 		(int) $expo['id'],
 		'survey_sent',
 		$now,
 		fn( $x ) => cic_expo_survey_due( $now, (int) $x['end_ts'], cic_ev_tz() ),
-		function ( $x ) use ( $now ) {
+		function ( $x ) use ( $now, &$n ) {
 			global $wpdb;
 			$t    = cic_expo_tables()['surveys'];
 			$rate = cic_expo_survey_rate( $x );
@@ -432,6 +447,11 @@ function cic_expo_survey_send( array $expo, int $now ): int {
 				cic_log( 'expo_survey_failed', 0, 'Expo #' . (int) $x['id'] . ': ' . $fail );
 				return new WP_Error( 'cic_expo_survey_failed', $fail );
 			}
+			$claimed                            = $x;
+			$claimed['settings']['survey_sent'] = $now; // the date the email's closing date counts from
+			foreach ( cic_expo_survey_rows( (int) $x['id'] ) as $row ) {
+				$n += cic_expo_survey_mail( 'expo_survey', $row, $claimed ) ? 1 : 0;
+			}
 			$own = $x['settings']['survey'] ?? null;
 			return is_array( $own ) && $own ? [] : [ 'survey' => cic_expo_survey_global() ];
 		}
@@ -439,27 +459,23 @@ function cic_expo_survey_send( array $expo, int $now ): int {
 	if ( ! $e ) {
 		return 0;
 	}
-	$n = 0;
-	foreach ( cic_expo_survey_rows( (int) $e['id'] ) as $row ) {
-		$n += cic_expo_survey_mail( 'expo_survey', $row, $e ) ? 1 : 0;
-	}
 	cic_log( 'expo_survey_sent', 0, $e['title'] . ' (Expo #' . $e['id'] . '): ' . $n . ' emailed' );
 	return $n;
 }
 
 /**
  * Send the survey's reminder (R9), once, 3 days after it went out: survey_reminded is claimed under the Expo's lock and
- * the rows with no answer are marked reminded; after the lock each gets one expo_survey_reminder through the mail queue.
- * Returns how many were queued.
+ * the rows with no answer are marked reminded; in the same locked step, and the claim's transaction, each gets one
+ * expo_survey_reminder through the mail queue. Returns how many were queued.
  */
 function cic_expo_survey_remind( array $expo, int $now ): int {
-	$rows = [];
-	$e    = cic_expo_milestone_claim(
+	$n = 0;
+	$e = cic_expo_milestone_claim(
 		(int) $expo['id'],
 		'survey_reminded',
 		$now,
 		fn( $x ) => cic_expo_survey_remind_due( $now, (int) ( $x['settings']['survey_sent'] ?? 0 ) ),
-		function ( $x ) use ( $now, &$rows ) {
+		function ( $x ) use ( $now, &$n ) {
 			global $wpdb;
 			$rows = cic_expo_survey_rows( (int) $x['id'], true );
 			if ( $rows ) {
@@ -467,15 +483,14 @@ function cic_expo_survey_remind( array $expo, int $now ): int {
 				$ids = implode( ',', array_map( 'intval', array_column( $rows, 'id' ) ) );
 				$wpdb->query( $wpdb->prepare( "UPDATE $t SET reminded = %s WHERE id IN ( $ids )", gmdate( 'Y-m-d H:i:s', $now ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table; ids are ints
 			}
+			foreach ( $rows as $row ) {
+				$n += cic_expo_survey_mail( 'expo_survey_reminder', $row, $x ) ? 1 : 0;
+			}
 			return [];
 		}
 	);
 	if ( ! $e ) {
 		return 0;
-	}
-	$n = 0;
-	foreach ( $rows as $row ) {
-		$n += cic_expo_survey_mail( 'expo_survey_reminder', $row, $e ) ? 1 : 0;
 	}
 	cic_log( 'expo_survey_reminded', 0, $e['title'] . ' (Expo #' . $e['id'] . '): ' . $n . ' emailed' );
 	return $n;

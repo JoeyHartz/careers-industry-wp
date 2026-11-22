@@ -257,8 +257,9 @@ function cic_expo_return_refusal( ?array $e ): ?WP_Error {
 /**
  * Send the Return Invitations (R12), once. Refused with 409 cic_expo_returns_sent when they were sent already, and with
  * 409 cic_expo_not_open unless the Expo is published and not over. Under the Expo's lock the list is recomputed, only the
- * ticked people ($user_ids) are kept, a cic_expo_returns row is inserted for each and returns_sent is set; after the lock
- * each gets one expo_return_invite through the mail queue. Never call it holding the reviews lock.
+ * ticked people ($user_ids) are kept, a cic_expo_returns row is inserted for each, returns_sent is set and each gets one
+ * expo_return_invite through the mail queue, all in one transaction: the invitations are never marked sent with their
+ * emails unqueued (Q5). Never call it holding the reviews lock.
  *
  * @return int|WP_Error How many were sent.
  */
@@ -286,40 +287,60 @@ function cic_expo_return_send( int $expo_id, array $user_ids ) {
 				return new WP_Error( 'cic_expo_returns_none', 'None of the people you ticked can be invited now.', [ 'status' => 409 ] );
 			}
 			$t = cic_expo_tables()['returns'];
-			// returns_sent is unset, so any row here is left from an attempt that died midway: start clean, or its people
-			// would be skipped as duplicates now and counted as invited
-			$wpdb->query( $wpdb->prepare( "DELETE FROM $t WHERE expo_id = %d", $expo_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
-			$now  = current_time( 'mysql', true );
-			$sent = [];
+			// the rows, returns_sent and the queued emails are kept together or not at all
+			$wpdb->query( 'START TRANSACTION' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- this send's transaction
+			$done = false;
 			$made = []; // the rows this attempt inserted, removed again if it fails
 			$fail = '';
-			$sup  = $wpdb->suppress_errors( true );
-			foreach ( $keep as $p ) {
-				$ok = $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
-					$t,
-					[
-						'expo_id'   => $expo_id,
-						'from_expo' => (int) $list['from']['id'],
-						'user_id'   => $p['user_id'],
-						'org_id'    => $p['org_id'],
-						'grp'       => $p['grp'],
-						'sent'      => $now,
-					]
-				);
-				if ( $ok ) {
-					$sent[] = $p;
-					$made[] = (int) $wpdb->insert_id;
-				} elseif ( false === stripos( (string) $wpdb->last_error, 'Duplicate entry' ) ) { // one per person per Expo: a duplicate is harmless, anything else isn't
-					$fail = (string) $wpdb->last_error;
-					break;
+			try {
+				// returns_sent is unset, so any row here is left from an attempt that died midway: start clean, or its people
+				// would be skipped as duplicates now and counted as invited
+				$wpdb->query( $wpdb->prepare( "DELETE FROM $t WHERE expo_id = %d", $expo_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
+				$now  = current_time( 'mysql', true );
+				$sent = [];
+				$sup  = $wpdb->suppress_errors( true );
+				foreach ( $keep as $p ) {
+					$ok = $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+						$t,
+						[
+							'expo_id'   => $expo_id,
+							'from_expo' => (int) $list['from']['id'],
+							'user_id'   => $p['user_id'],
+							'org_id'    => $p['org_id'],
+							'grp'       => $p['grp'],
+							'sent'      => $now,
+						]
+					);
+					if ( $ok ) {
+						$sent[] = $p;
+						$made[] = (int) $wpdb->insert_id;
+					} elseif ( false === stripos( (string) $wpdb->last_error, 'Duplicate entry' ) ) { // one per person per Expo: a duplicate is harmless, anything else isn't
+						$fail = (string) $wpdb->last_error;
+						break;
+					}
 				}
+				$wpdb->suppress_errors( $sup );
+				$saved = '' === $fail && $sent ? cic_expo_save( [ 'settings' => [ 'returns_sent' => time() ] ], $expo_id ) : null;
+				if ( $saved && ! is_wp_error( $saved ) ) {
+					$e = cic_expo_get( $expo_id );
+					foreach ( $sent as $p ) {
+						$u = get_userdata( $p['user_id'] );
+						if ( $u ) {
+							cic_email_queue( 'expo_return_invite', $u->user_email, cic_expo_return_vars( $u, $p['grp'], $e ), [ 'unsubscribe' => cic_expo_optout_rest_url( (int) $u->ID ) ] );
+						}
+					}
+					$done = false !== $wpdb->query( 'COMMIT' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- this send's transaction
+				}
+			} finally {
+				if ( ! $done ) { // nothing is claimed or queued: staff can send again
+					$wpdb->query( 'ROLLBACK' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- this send's transaction
+					if ( $made ) { // for a table without transactions
+						$wpdb->query( "DELETE FROM $t WHERE id IN ( " . implode( ',', $made ) . ' )' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- own table; the ids are ints
+					}
+				}
+				cic_expo_front_bust(); // the save cleared the cache before it committed: read the Expo again either way
 			}
-			$wpdb->suppress_errors( $sup );
-			$saved = '' === $fail && $sent ? cic_expo_save( [ 'settings' => [ 'returns_sent' => time() ] ], $expo_id ) : null;
-			if ( ! $saved || is_wp_error( $saved ) ) { // nothing is claimed: staff can send again
-				if ( $made ) {
-					$wpdb->query( "DELETE FROM $t WHERE id IN ( " . implode( ',', $made ) . ' )' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- own table; the ids are ints
-				}
+			if ( ! $done ) {
 				cic_log( 'expo_returns_failed', get_current_user_id(), 'Expo #' . $expo_id . ': ' . ( '' !== $fail ? $fail : 'not recorded' ) );
 				return new WP_Error( 'cic_expo_returns_failed', 'The Return Invitations couldn’t be recorded, so none were sent. Please try again.', [ 'status' => 500 ] );
 			}
@@ -330,12 +351,6 @@ function cic_expo_return_send( int $expo_id, array $user_ids ) {
 		return $res;
 	}
 	[ $e, $sent ] = $res;
-	foreach ( $sent as $p ) {
-		$u = get_userdata( $p['user_id'] );
-		if ( $u ) {
-			cic_email_queue( 'expo_return_invite', $u->user_email, cic_expo_return_vars( $u, $p['grp'], $e ), [ 'unsubscribe' => cic_expo_optout_rest_url( (int) $u->ID ) ] );
-		}
-	}
 	cic_log( 'expo_returns_sent', get_current_user_id(), $e['title'] . ' (Expo #' . $e['id'] . '): ' . count( $sent ) . ' invited' );
 	return count( $sent );
 }
