@@ -36,7 +36,9 @@ function _shim_clean_url( $url, $display ) {
 	if ( '/' === $url[0] ) return $url;
 	$p = preg_split( '/:|&#0*58;|&#x0*3a;/i', $url, 2 );
 	$ok = [ 'http', 'https', 'ftp', 'ftps', 'mailto', 'news', 'irc', 'irc6', 'ircs', 'gopher', 'nntp', 'feed', 'telnet', 'mms', 'rtsp', 'sms', 'svn', 'tel', 'fax', 'xmpp', 'webcal', 'urn' ];
-	return isset( $p[1] ) && ! preg_match( '%/\?%', $p[0] ) && ! in_array( strtolower( $p[0] ), $ok, true ) ? '' : $url;
+	if ( ! isset( $p[1] ) || preg_match( '%/\?%', $p[0] ) ) return $url;
+	$good = strtolower( $p[0] ) . ':' . $p[1]; // WordPress writes an allowed scheme back in lower case (HTTP://x is http://x)
+	return in_array( strtolower( $p[0] ), $ok, true ) && strtolower( $good ) === strtolower( $url ) ? $good : '';
 }
 function esc_url( $s ) { return _shim_clean_url( $s, true ); }
 function esc_url_raw( $s ) { return _shim_clean_url( $s, false ); }
