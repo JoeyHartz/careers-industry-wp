@@ -270,8 +270,8 @@ function cic_expo_return_refusal( ?array $e ): ?WP_Error {
 /**
  * Send the Return Invitations (R12), once. Refused with 409 cic_expo_returns_sent when they were sent already, and with
  * 409 cic_expo_not_open unless the Expo is published and not over. Under the Expo's lock the list is recomputed, only the
- * ticked people ($user_ids) are kept, a cic_expo_returns row is inserted for each, returns_sent is set and each gets one
- * expo_return_invite through the mail queue, all in one transaction: the invitations are never marked sent with their
+ * ticked people ($user_ids) are kept, a cic_expo_returns row is inserted for each, each gets one expo_return_invite
+ * through the mail queue and returns_sent is set last, all in one transaction: the invitations are never marked sent with their
  * emails unqueued (Q5). Never call it holding the reviews lock.
  *
  * @return int|WP_Error How many were sent.
@@ -333,9 +333,9 @@ function cic_expo_return_send( int $expo_id, array $user_ids ) {
 					}
 				}
 				$wpdb->suppress_errors( $sup );
-				$saved = '' === $fail && $sent ? cic_expo_save( [ 'settings' => [ 'returns_sent' => time() ] ], $expo_id ) : null;
-				if ( $saved && ! is_wp_error( $saved ) ) {
-					$e = cic_expo_get( $expo_id );
+				// the emails are queued first and returns_sent saved last, as the survey does: the save clears the public data's
+				// transient, and its options row then stays locked only until the commit, not while every invitation is rendered
+				if ( '' === $fail && $sent ) {
 					foreach ( $sent as $p ) {
 						$u = get_userdata( $p['user_id'] );
 						if ( $u && false === cic_email_queue( 'expo_return_invite', $u->user_email, cic_expo_return_vars( $u, $p['grp'], $e ), [ 'unsubscribe' => cic_expo_optout_rest_url( (int) $u->ID ) ] ) ) {
@@ -344,6 +344,7 @@ function cic_expo_return_send( int $expo_id, array $user_ids ) {
 						}
 					}
 				}
+				$saved = '' === $fail && $sent ? cic_expo_save( [ 'settings' => [ 'returns_sent' => time() ] ], $expo_id ) : null;
 				if ( '' === $fail && $saved && ! is_wp_error( $saved ) ) {
 					$done = false !== $wpdb->query( 'COMMIT' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- this send's transaction
 				}
