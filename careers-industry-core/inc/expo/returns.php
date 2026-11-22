@@ -152,14 +152,16 @@ function cic_expo_return_sent_counts( int $expo_id ): array {
 /**
  * Who gets a Return Invitation for this Expo (R11):
  * - from: the previous Expo, or null (then the lists are empty);
- * - people: [ { user_id, name, email, grp, org, org_id } ], sorted by group (CIC_EXPO_RETURN_GROUPS) then name;
+ * - people: [ { user_id, name, email, grp, org, org_id } ], sorted by group (CIC_EXPO_RETURN_GROUPS) then name; [] once
+ *   returns_sent is set (the screen then shows only the counts sent);
  * - orgs_empty: [ { org_id, name, reps: [ { name, email } ] } ], the previous confirmed Exhibitors with no approved
  *   member left, with last year's Representatives;
  * - sent: grp => n from cic_expo_returns once returns_sent is set, else [].
  */
 function cic_expo_return_list( array $expo ): array {
 	global $wpdb;
-	$sent = (int) ( $expo['settings']['returns_sent'] ?? 0 ) > 0 ? cic_expo_return_sent_counts( (int) $expo['id'] ) : [];
+	$done = (int) ( $expo['settings']['returns_sent'] ?? 0 ) > 0;
+	$sent = $done ? cic_expo_return_sent_counts( (int) $expo['id'] ) : [];
 	$from = cic_expo_previous( $expo );
 	$out  = [
 		'from'       => $from,
@@ -173,15 +175,26 @@ function cic_expo_return_list( array $expo ): array {
 	$t = cic_expo_tables();
 	// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own tables
 	$regs  = (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, org_id FROM {$t['regs']} WHERE expo_id = %d AND status = 'confirmed' ORDER BY id", $from['id'] ), ARRAY_A );
-	$atts  = (array) $wpdb->get_results( $wpdb->prepare( "SELECT user_id, kind FROM {$t['attendees']} WHERE expo_id = %d AND status = 'attending' ORDER BY id", $from['id'] ), ARRAY_A );
-	$here  = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT user_id FROM {$t['attendees']} WHERE expo_id = %d AND status = 'attending'", $expo['id'] ) ) );
-	$taken = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT org_id FROM {$t['regs']} WHERE expo_id = %d AND status IN ( 'pending', 'confirmed', 'withdraw_req' )", $expo['id'] ) ) );
+	$atts  = $done ? [] : (array) $wpdb->get_results( $wpdb->prepare( "SELECT user_id, kind FROM {$t['attendees']} WHERE expo_id = %d AND status = 'attending' ORDER BY id", $from['id'] ), ARRAY_A );
+	$here  = $done ? [] : array_flip( array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT user_id FROM {$t['attendees']} WHERE expo_id = %d AND status = 'attending'", $expo['id'] ) ) ) );
+	$taken = $done ? [] : array_flip( array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT org_id FROM {$t['regs']} WHERE expo_id = %d AND status IN ( 'pending', 'confirmed', 'withdraw_req' )", $expo['id'] ) ) ) );
 	// phpcs:enable
+	$members = []; // registration id => its organization's members
+	$ids     = array_map( 'intval', array_column( $atts, 'user_id' ) );
+	foreach ( $regs as $r ) {
+		$members[ (int) $r['id'] ] = cic_org_members( (int) $r['org_id'] );
+		foreach ( $members[ (int) $r['id'] ] as $u ) {
+			$ids[] = (int) $u->ID;
+		}
+	}
+	if ( $ids ) {
+		cache_users( $ids ); // every account and its meta in two queries, not several each
+	}
 	$who = []; // user id => [ org_id (a member), attendee kind ]
 	foreach ( $regs as $r ) {
 		$oid  = (int) $r['org_id'];
 		$left = false;
-		foreach ( cic_org_members( $oid ) as $u ) {
+		foreach ( $members[ (int) $r['id'] ] as $u ) {
 			if ( cic_expo_return_member( (int) $u->ID, $oid, $expo ) ) {
 				$who[ (int) $u->ID ] = [ $oid, $who[ (int) $u->ID ][1] ?? '' ];
 				$left                = true;
@@ -206,7 +219,7 @@ function cic_expo_return_list( array $expo ): array {
 		$uid         = (int) $a['user_id'];
 		$who[ $uid ] = [ $who[ $uid ][0] ?? 0, (string) $a['kind'] ];
 	}
-	foreach ( $who as $uid => [ $oid, $att_kind ] ) {
+	foreach ( $done ? [] : $who as $uid => [ $oid, $att_kind ] ) {
 		$u = get_userdata( $uid );
 		if ( ! $u ) {
 			continue;
@@ -219,7 +232,7 @@ function cic_expo_return_list( array $expo ): array {
 				'opted_out'     => ! cic_expo_invites_on( $uid ),
 				'member'        => $oid > 0,
 				'attendee_kind' => $att_kind,
-				'already'       => in_array( $uid, $here, true ) || ( $org && in_array( $org, $taken, true ) ),
+				'already'       => isset( $here[ $uid ] ) || ( $org && isset( $taken[ $org ] ) ),
 			]
 		);
 		if ( '' === $grp ) {
