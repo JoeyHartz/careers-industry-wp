@@ -2783,6 +2783,17 @@ check( 'S23: the release check follows no redirect', false !== strpos( $rel7, "'
 check( 'S23: the download host is one of GitHub\'s release asset hosts exactly', false !== strpos( $up7, "const ASSET_HOSTS          = [ 'release-assets.githubusercontent.com', 'objects.githubusercontent.com' ];" ) && false !== strpos( $up7, '! in_array( $host, self::ASSET_HOSTS, true )' ) && false === strpos( $up7, 'githubusercontent\\.com|' ) );
 $ver7 = substr( $up7, (int) strpos( $up7, 'private static function verified(' ), (int) strpos( $up7, 'public static function plugin_info(' ) - (int) strpos( $up7, 'private static function verified(' ) );
 check( 'S23: with no checksum the zip is deleted and an error returned', ( $e7 = strpos( $ver7, "if ( \$want === '' ) {\n\t\t\t\twp_delete_file( \$file );\n\t\t\t\treturn new WP_Error(" ) ) !== false && $e7 < strpos( $ver7, 'hash_equals(' ) );
+// Q26 (contact.php): a message keeps its backslashes
+$ct7 = (string) file_get_contents( "$core/contact.php" );
+check( 'Q26: an inquiry is slashed before wp_insert_post(), so its backslashes stay', false !== strpos( $ct7, "wp_insert_post(\n\t\t\t\t\t\twp_slash(\n\t\t\t\t\t\t\t[\n\t\t\t\t\t\t\t\t'post_type'    => 'ci_inquiry'," ) );
+// Q1: ci_user is written by the site's forms only; an Administrator's account deletion takes no inquiries or advising requests
+$rs7 = (string) file_get_contents( "$core/accounts/rest.php" );
+check( 'Q1: no save hook ties an inquiry or advising request to whoever saves it', false === strpos( $rs7, 'save_post_ci_adv_request' ) && false === strpos( $rs7, "'ci_user', get_current_user_id()" ) );
+check( 'Q1: the inquiry form and the booking form tie the record to the signed-in account', false !== strpos( $ct7, "'meta_input'   => is_user_logged_in() ? [ 'ci_user' => get_current_user_id() ] : []," ) && false !== strpos( fn_body( "$core/advising.php", 'cic_adv_create_locked' ), "if ( is_user_logged_in() ) {\n\t\t\$meta['user'] = get_current_user_id();" ) );
+$pv7 = (string) file_get_contents( "$core/privacy.php" );
+check( 'Q1: deleting an Administrator skips the advising and inquiry groups', ( $s7 = strpos( $pv7, "if ( \$admin && in_array( \$id, [ 'cic-advising', 'cic-inquiries' ], true ) ) {" ) ) !== false && false !== strpos( $pv7, "\$admin  = user_can( \$u, 'manage_options' );" ) && $s7 < strpos( $pv7, "\$groups[ \$id ][2]( \$owns ? \$u->user_email : '', \$u, true );" ) );
+// Q13: erasing a person cancels their advising requests still to come (emails and a calendar cancellation) before deleting them
+check( 'Q13: an upcoming advising request is cancelled before it is deleted', ( $c13 = strpos( $pv7, "\$res = cic_adv_set_status( \$p->ID, 'cancelled' );" ) ) !== false && $c13 < strpos( $pv7, '$n += wp_delete_post( $p->ID, true ) ? 1 : 0;' ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

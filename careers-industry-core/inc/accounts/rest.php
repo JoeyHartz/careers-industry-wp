@@ -742,20 +742,14 @@ add_action(
 	}
 );
 
-/* Tie advising requests and inquiries to the signed-in account. */
-add_action(
-	'save_post_ci_adv_request',
-	function ( $id ) {
-		if ( is_user_logged_in() && ! get_post_meta( $id, 'ci_user', true ) ) {
-			update_post_meta( $id, 'ci_user', get_current_user_id() );
-		} }
-);
+/*
+ * An advising request or inquiry is tied to an account (ci_user) only by the site's own form, for whoever is signed in
+ * when they send it (cic_adv_create_locked(), the /inquiry route): never here, so an Administrator who opens one in
+ * wp-admin and saves it doesn't make it theirs (and then take it with them when their account is deleted).
+ */
 add_action(
 	'save_post_ci_inquiry',
 	function ( $id, $post ) {
-		if ( is_user_logged_in() && ! get_post_meta( $id, 'ci_user', true ) ) {
-			update_post_meta( $id, 'ci_user', get_current_user_id() );
-		}
 		if ( ! get_post_meta( $id, 'ci_email', true ) && preg_match( '/^Email: (.+)$/m', (string) $post->post_content, $m ) ) {
 			update_post_meta( $id, 'ci_email', sanitize_email( trim( $m[1] ) ) );
 		}

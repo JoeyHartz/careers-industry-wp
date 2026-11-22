@@ -554,6 +554,9 @@ return $id;
 		'format'  => sanitize_text_field( $in['format'] ?? '' ),
 		'notes'   => mb_substr( sanitize_textarea_field( (string) ( $in['notes'] ?? '' ) ), 0, 2000 ),
 	];
+	if ( is_user_logged_in() ) {
+		$meta['user'] = get_current_user_id(); // the booking form, signed in: the request is this account's (ci_user)
+	}
 	foreach ( $meta as $k => $v ) {
 update_post_meta( $id, 'ci_' . $k, $v );
 	}
