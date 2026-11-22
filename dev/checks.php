@@ -2794,6 +2794,18 @@ $pv7 = (string) file_get_contents( "$core/privacy.php" );
 check( 'Q1: deleting an Administrator skips the advising and inquiry groups', ( $s7 = strpos( $pv7, "if ( \$admin && in_array( \$id, [ 'cic-advising', 'cic-inquiries' ], true ) ) {" ) ) !== false && false !== strpos( $pv7, "\$admin  = user_can( \$u, 'manage_options' );" ) && $s7 < strpos( $pv7, "\$groups[ \$id ][2]( \$owns ? \$u->user_email : '', \$u, true );" ) );
 // Q13: erasing a person cancels their advising requests still to come (emails and a calendar cancellation) before deleting them
 check( 'Q13: an upcoming advising request is cancelled before it is deleted', ( $c13 = strpos( $pv7, "\$res = cic_adv_set_status( \$p->ID, 'cancelled' );" ) ) !== false && $c13 < strpos( $pv7, '$n += wp_delete_post( $p->ID, true ) ? 1 : 0;' ) );
+// Q2: a blocked date must be a real date (2026-13-01 matches the pattern, and parsing it throws)
+lift( "$core/advising.php", 'cic_adv_date_ok' );
+check( 'Q2: real dates pass', cic_adv_date_ok( '2026-11-25' ) && cic_adv_date_ok( '2028-02-29' ) );
+check( 'Q2: impossible dates fail', ! cic_adv_date_ok( '2026-13-01' ) && ! cic_adv_date_ok( '2026-02-30' ) && ! cic_adv_date_ok( '2027-02-29' ) && ! cic_adv_date_ok( '0000-01-01' ) && ! cic_adv_date_ok( '2026-1-1' ) );
+// Q2: a saved line with an impossible date is skipped, not a fatal error on the booking page and the settings screen
+if ( ! function_exists( 'cic_adv_opts' ) ) { function cic_adv_opts() { return [ 'blocked' => $GLOBALS['blk7'] ]; } }
+if ( ! function_exists( 'cic_adv_tz' ) ) { function cic_adv_tz() { return new DateTimeZone( 'America/Chicago' ); } }
+lift( "$core/advising.php", 'cic_adv_blocked_dates' );
+$GLOBALS['blk7'] = "2026-13-01\n2026-11-25 to 2026-11-27\n2026-02-30 to 2026-03-02\n2026-12-24";
+check( 'Q2: blocked dates skip the impossible lines and keep the rest', array_keys( cic_adv_blocked_dates() ) === [ '2026-11-25', '2026-11-26', '2026-11-27', '2026-12-24' ] );
+$adv7 = (string) file_get_contents( "$core/advising.php" );
+check( 'Q2: the settings refuse a line with an impossible date', false !== strpos( $adv7, "if ( array_filter( \$m[0], fn( \$x ) => ! cic_adv_date_ok( \$x ) ) ) {" ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

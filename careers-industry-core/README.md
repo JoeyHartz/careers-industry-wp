@@ -60,7 +60,7 @@ How it works:
 - calendar link and refresh time
 - which statuses block time
 - weekly hours per day, e.g. `9:00-12:00, 1pm-4pm`
-- blocked dates
+- blocked dates (a line with a date that doesn't exist, like `2026-13-01`, isn't saved, and you're told which)
 - length, start interval, buffer, lead time, window, daily limit
 - in-person room, virtual meeting link
 - topics, and whether bookings are limited to @illinois.edu emails

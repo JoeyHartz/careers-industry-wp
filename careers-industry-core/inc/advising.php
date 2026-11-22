@@ -253,12 +253,17 @@ $h = 0;
 	return $h * 60 + $m;
 }
 
+/** Whether "2026-11-25" is a real date: the pattern alone lets "2026-13-01" through, and parsing that throws. */
+function cic_adv_date_ok( $ymd ) {
+	return (bool) preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', (string) $ymd, $m ) && checkdate( (int) $m[2], (int) $m[3], (int) $m[1] );
+}
+
 /** Blocked dates: one per line, "2026-11-25" or "2026-11-25 to 2026-11-29". Returns set of Y-m-d. */
 function cic_adv_blocked_dates() {
 	$set = [];
 	foreach ( preg_split( '/\R/', (string) cic_adv_opts()['blocked'] ) as $line ) {
-		if ( ! preg_match_all( '/\d{4}-\d{2}-\d{2}/', $line, $m ) || ! $m[0] ) {
-continue;
+		if ( ! preg_match_all( '/\d{4}-\d{2}-\d{2}/', $line, $m ) || ! $m[0] || ! cic_adv_date_ok( $m[0][0] ) || ( isset( $m[0][1] ) && ! cic_adv_date_ok( $m[0][1] ) ) ) {
+continue; // a line saved before impossible dates were refused is skipped, not a fatal error
 		}
 		$a = new DateTimeImmutable( $m[0][0], cic_adv_tz() );
 		$b = isset( $m[0][1] ) ? new DateTimeImmutable( $m[0][1], cic_adv_tz() ) : $a;
@@ -1492,7 +1497,21 @@ add_action(
 			for ( $i = 1; $i <= 7; $i++ ) {
 		$out['hours'][ $i ] = sanitize_text_field( $v['hours'][ $i ] ?? '' );
 			}
-			$out['blocked'] = sanitize_textarea_field( $v['blocked'] ?? '' );
+			// a line with an impossible date (2026-13-01) is left out, and the adviser told which
+			$keep = [];
+			$bad  = [];
+			foreach ( preg_split( '/\R/', sanitize_textarea_field( $v['blocked'] ?? '' ) ) as $line ) {
+				preg_match_all( '/\d{4}-\d{2}-\d{2}/', $line, $m );
+				if ( array_filter( $m[0], fn( $x ) => ! cic_adv_date_ok( $x ) ) ) {
+					$bad[] = trim( $line );
+				} else {
+					$keep[] = $line;
+				}
+			}
+			$out['blocked'] = trim( implode( "\n", $keep ) );
+			if ( $bad ) {
+				cic_flash( 'warning', 'Blocked dates: ' . implode( ', ', $bad ) . ( count( $bad ) > 1 ? ' aren’t real dates, so those lines were' : ' isn’t a real date, so that line was' ) . ' left out.' );
+			}
 			$out['topics']  = sanitize_textarea_field( $v['topics'] ?? $d['topics'] );
 			$out['mtopics'] = sanitize_textarea_field( $v['mtopics'] ?? $d['mtopics'] );
 			foreach ( [ 'in_person', 'virtual', 'illinois' ] as $k ) {
