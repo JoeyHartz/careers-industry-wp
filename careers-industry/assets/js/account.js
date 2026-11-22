@@ -1314,7 +1314,7 @@
     if (f.id === 'ax-forgot') {
       var fe = val('fg-email'); if (!fe) { showBad(f, { 'fg-email': 'Enter your email.' }); return; }
       busy(btn, true, 'Sending…');
-      api('auth/forgot', { body: { email: fe, turnstile: tsToken('fg'), website: w } }).then(function () { SI.step = 'sent'; SI.msg = 'If <b>' + esc(fe) + '</b> has a partner or alumni account, we’ve emailed it a link to choose a new password. It can take a few minutes to arrive, and works for 30 minutes.'; siRender(); }).catch(function (er) { tsReset('fg'); fail(er); });
+      api('auth/forgot', { body: { email: fe, turnstile: tsToken('fg'), website: w } }).then(function () { SI.step = 'sent'; SI.msg = 'If <b>' + esc(fe) + '</b> has a partner or alumni account, we’ve emailed it a link to choose a new password. It can take a few minutes to arrive, and works for 2 hours.'; siRender(); }).catch(function (er) { tsReset('fg'); fail(er); });
       return;
     }
     if (f.id === 'ax-reset') {

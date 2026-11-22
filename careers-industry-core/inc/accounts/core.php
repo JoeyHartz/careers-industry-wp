@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const CIC_ACCT_DB    = 7;           // bump when a table changes
+const CIC_ACCT_DB    = 8;           // bump when a table changes
 const CIC_ACCT_ROLES = 3;        // bump when a role or capability changes
 
 /* ---------- Tables ---------- */
@@ -87,6 +87,7 @@ function cic_acct_install_tables() {
 		sent_at datetime NULL DEFAULT NULL,
 		tries tinyint(3) unsigned NOT NULL DEFAULT 0,
 		next_try datetime NULL DEFAULT NULL,
+		sys tinyint(1) unsigned NOT NULL DEFAULT 0,
 		PRIMARY KEY  (id),
 		KEY sent_at (sent_at),
 		KEY to_addr (to_addr(191))
@@ -445,6 +446,7 @@ function cic_mailq_add( $to, $subject, $html, $args = [] ) {
 			'body'    => $html,
 			'args'    => wp_json_encode( $args ),
 			'created' => current_time( 'mysql', true ),
+			'sys'     => empty( $args['system'] ) ? 0 : 1, // a sign-in email (a reset or confirmation link): someone is waiting for it
 		]
 	);
 }
@@ -465,9 +467,10 @@ function cic_mailq_wait( $tries ) {
 
 function cic_mailq_run() {
 	global $wpdb;
+	// sign-in emails first (someone is waiting for the link), then the oldest; a backlog of bulk mail can't hold up a reset
 	$t    = cic_acct_tables()['mailq'];
 	$n    = max( 1, min( 100, (int) cic_acct_opts()['batch'] ) );
-	$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE sent_at IS NULL AND tries < %d AND ( next_try IS NULL OR next_try <= %s ) ORDER BY id ASC LIMIT %d", CIC_MAILQ_TRIES, current_time( 'mysql', true ), $n ) );
+	$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE sent_at IS NULL AND tries < %d AND ( next_try IS NULL OR next_try <= %s ) ORDER BY sys DESC, id ASC LIMIT %d", CIC_MAILQ_TRIES, current_time( 'mysql', true ), $n ) );
 	foreach ( (array) $rows as $r ) {
 		$tries = (int) $r->tries + 1;
 		// Claim the row before sending: only the run whose update changes it sends it. The next try is set now, so a failed

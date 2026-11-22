@@ -2403,6 +2403,20 @@ check( 'mail queue: the table has next_try', false !== strpos( fn_body( "$core/a
 check( 'mail queue: given-up rows are deleted on the sent rows\' 90 days', false !== strpos( fn_body( "$core/accounts/core.php", 'cic_acct_retention' ), 'WHERE sent_at IS NULL AND tries >= %d AND next_try < %s' ) );
 $st4 = fn_body( "$core/accounts/admin.php", 'cic_accounts_settings' );
 check( 'mail queue: the settings screen counts waiting and couldn\'t-be-sent apart', false !== strpos( $st4, 'sent_at IS NULL AND tries < %d' ) && false !== strpos( $st4, 'sent_at IS NULL AND tries >= %d' ) && false !== strpos( $st4, 'couldn’t be sent' ) );
+// Final review 1: a sign-in email (a reset or confirmation link) is sent before the rest of the queue; a reset link lasts 2 hours, and one under 10 minutes old is kept
+check( 'mail queue: the table has sys, added through the accounts schema version 8', false !== strpos( fn_body( "$core/accounts/core.php", 'cic_acct_install_tables' ), "next_try datetime NULL DEFAULT NULL,\n\t\tsys tinyint(1) unsigned NOT NULL DEFAULT 0," ) && (bool) preg_match( '/^const CIC_ACCT_DB\s*=\s*8;/m', $core4 ) );
+check( 'mail queue: a row is marked sys when it is a sign-in email', false !== strpos( fn_body( "$core/accounts/core.php", 'cic_mailq_add' ), "'sys'     => empty( \$args['system'] ) ? 0 : 1," ) );
+check( 'mail queue: sign-in emails are taken first, then the oldest', false !== strpos( $mr4, 'ORDER BY sys DESC, id ASC LIMIT %d' ) && false === strpos( $mr4, 'ORDER BY id ASC' ) );
+if ( ! defined( 'CIC_PW_LINK_TTL' ) && preg_match( '/^const CIC_PW_LINK_TTL\s*=\s*(\d+) \* HOUR_IN_SECONDS;/m', $ext26, $pm1 ) ) define( 'CIC_PW_LINK_TTL', (int) $pm1[1] * HOUR_IN_SECONDS );
+try { lift( "$core/accounts/external.php", 'cic_pw_link_keep' ); } catch ( Throwable $e ) { check( 'cic_pw_link_keep exists', false ); }
+if ( function_exists( 'cic_pw_link_keep' ) && defined( 'CIC_PW_LINK_TTL' ) ) {
+	$T1 = 1700000000;
+	check( 'forgot: a reset link lasts 2 hours', 7200 === CIC_PW_LINK_TTL );
+	check( 'forgot: no link, or a used one: a new one is sent', ! cic_pw_link_keep( [], $T1 ) && ! cic_pw_link_keep( [ 'h' => 'x' ], $T1 ) );
+	check( 'forgot: a link made under 10 minutes ago is kept', cic_pw_link_keep( [ 'exp' => $T1 + CIC_PW_LINK_TTL ], $T1 ) && cic_pw_link_keep( [ 'exp' => $T1 + CIC_PW_LINK_TTL - 9 * 60 ], $T1 ) );
+	check( 'forgot: a link 10 minutes old or more is renewed, as is an expired one', ! cic_pw_link_keep( [ 'exp' => $T1 + CIC_PW_LINK_TTL - 10 * 60 ], $T1 ) && ! cic_pw_link_keep( [ 'exp' => $T1 + 60 ], $T1 ) && ! cic_pw_link_keep( [ 'exp' => $T1 - 1 ], $T1 ) );
+}
+check( 'forgot: keeps a link through cic_pw_link_keep(), and makes a 2-hour one', '' !== $fg12 && false !== strpos( $fg12, '! cic_pw_link_keep( $live, time() ) && cic_send_cap(' ) && false !== strpos( $fg12, "cic_link_make( \$u->ID, 'pw', CIC_PW_LINK_TTL );" ) );
 // P5: sign-up emails go after the sign-up lock is let go
 $sa5 = fn_body( "$core/accounts/signups.php", 'cic_signup_add' );
 $sl5 = fn_body( "$core/accounts/signups.php", 'cic_signup_add_locked' );

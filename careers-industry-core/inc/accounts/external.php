@@ -311,6 +311,17 @@ function cic_link_make( $uid, $purpose, $ttl, $more = [] ) {
 	);
 	return $t;
 }
+/** How long a password reset link works: long enough to arrive through the mail queue behind other mail. */
+const CIC_PW_LINK_TTL = 2 * HOUR_IN_SECONDS;
+/**
+ * PURE. Whether asking for a reset again keeps the link already sent ($live, the stored link, [] when there is none) rather than
+ * sending a new one: only while it was made under 10 minutes ago, so asking again soon can't void a link on its way, and a link
+ * that never arrived (or arrived late) is replaced.
+ */
+function cic_pw_link_keep( $live, $now ) {
+	$exp = (int) ( $live['exp'] ?? 0 );
+	return $exp > $now && $exp - CIC_PW_LINK_TTL > $now - 10 * MINUTE_IN_SECONDS;
+}
 function cic_link_use( $uid, $purpose, $t, $consume = true ) {
 	$l = cic_umeta_arr( $uid, 'cic_link_' . $purpose );
 	if ( ! $l || $l['exp'] < time() || ! hash_equals( $l['h'], hash_hmac( 'sha256', (string) $t, wp_salt( 'auth' ) ) ) ) {
@@ -784,7 +795,7 @@ cic_email_def(
 		'label'    => 'Password reset',
 		'to'       => 'The account’s owner, when they choose “Forgot password”',
 		'subject'  => 'Reset your Careers & Industry password',
-		'body'     => "# Reset your password\n\nChoose a new password for {email}. The link works once, for 30 minutes.\n\n[Choose a new password]({reset_url})\n\n~ If you didn’t ask for this, ignore this email; your password stays the same.",
+		'body'     => "# Reset your password\n\nChoose a new password for {email}. The link works once, for 2 hours.\n\n[Choose a new password]({reset_url})\n\n~ If you didn’t ask for this, ignore this email; your password stays the same.",
 		'vars'     => [
 			'email'     => 'Their email',
 			'reset_url' => 'The one-time reset link',
@@ -1299,7 +1310,7 @@ add_action(
 			]
 		);
 
-		/* Forgot password: email a reset link (30 minutes, works once). Same answer whether or not the email has an account. */
+		/* Forgot password: email a reset link (2 hours, works once). Same answer whether or not the email has an account. */
 		register_rest_route(
 			$ns,
 			'/auth/forgot',
@@ -1312,11 +1323,11 @@ add_action(
 						return $bot;
 					}
 					$u = get_user_by( 'email', sanitize_email( (string) $q->get_param( 'email' ) ) );
-					// A link already sent and still working is kept (asking again doesn't void it), at most 3 a day go to one
-					// address, and the email is queued, so the answer takes no longer than for an email with no account.
+					// A link sent under 10 minutes ago is kept (asking again soon doesn't void it; after that a new one replaces it),
+					// at most 3 a day go to one address, and the email is queued, so the answer takes no longer than for an email with no account.
 					$live = $u ? cic_umeta_arr( $u->ID, 'cic_link_pw' ) : [];
-					if ( $u && cic_is_external( $u ) && ! ( $live && (int) ( $live['exp'] ?? 0 ) > time() ) && cic_send_cap( $u->user_email, 'forgot' ) ) {
-						$t = cic_link_make( $u->ID, 'pw', 30 * MINUTE_IN_SECONDS );
+					if ( $u && cic_is_external( $u ) && ! cic_pw_link_keep( $live, time() ) && cic_send_cap( $u->user_email, 'forgot' ) ) {
+						$t = cic_link_make( $u->ID, 'pw', CIC_PW_LINK_TTL );
 						cic_email_queue(
 							'signin_password_reset',
 							$u->user_email,
