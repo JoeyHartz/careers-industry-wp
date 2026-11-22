@@ -487,15 +487,15 @@ function cic_rev_ics( array $event, array $session, array $reviewer, string $met
 			'note'          => '',
 		] + $session;
 	}
-	$host   = wp_parse_url( home_url(), PHP_URL_HOST ) ?: 'careers.local';
-	$org    = function_exists( 'cic_notify_to' ) ? cic_notify_to( 'reviews' ) : get_option( 'admin_email' );
-	$org    = is_email( $org ) ? $org : 'noreply@' . $host;
-	$start  = (int) $session['slot_ts'];
-	$end    = $start + max( 1, (int) ( $event['settings']['len'] ?? 20 ) ) * 60;
-	$where  = cic_rev_where( $event, $reviewer );
-	$desc   = 'Portfolio review at ' . $event['title'] . "\nReviewer: " . $reviewer['name'] . "\nStudent: " . $session['student_name'] . "\nWhere: " . $where . ( '' !== trim( (string) $session['note'] ) ? "\nNote: " . $session['note'] : '' );
-	$u      = fn( $ts ) => gmdate( 'Ymd\THis\Z', $ts );
-	$lines  = [
+	$host  = wp_parse_url( home_url(), PHP_URL_HOST ) ?: 'careers.local';
+	$org   = function_exists( 'cic_notify_to' ) ? cic_notify_to( 'reviews' ) : get_option( 'admin_email' );
+	$org   = is_email( $org ) ? $org : 'noreply@' . $host;
+	$start = (int) $session['slot_ts'];
+	$end   = $start + max( 1, (int) ( $event['settings']['len'] ?? 20 ) ) * 60;
+	$where = cic_rev_where( $event, $reviewer );
+	$desc  = 'Portfolio review at ' . $event['title'] . "\nReviewer: " . $reviewer['name'] . "\nStudent: " . $session['student_name'] . "\nWhere: " . $where . ( '' !== trim( (string) $session['note'] ) ? "\nNote: " . $session['note'] : '' );
+	$u     = fn( $ts ) => gmdate( 'Ymd\THis\Z', $ts );
+	$lines = [
 		'BEGIN:VCALENDAR',
 		'PRODID:-//Careers & Industry//Portfolio reviews//EN',
 		'VERSION:2.0',

@@ -47,10 +47,10 @@ function cic_events_for_site( bool $staff = false ) {
 
 /** The Events list before the cic_events_for_site filter; $public: none with a password (S2). */
 function cic_events_for_site_build( bool $public = true ) {
-	$tz  = cic_ev_tz();
-	$now = time();
-	$out = [];
-	$list = cic_events_query( // S2: an Event with a password is in no list, and has no sign-up
+	$tz           = cic_ev_tz();
+	$now          = time();
+	$out          = [];
+	$list         = cic_events_query( // S2: an Event with a password is in no list, and has no sign-up
 		[
 			'state'  => 'upcoming',
 			'public' => $public,
