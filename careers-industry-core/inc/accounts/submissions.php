@@ -56,11 +56,15 @@ function cic_sub_owner_ok( $pid, $uid ) {
 	if ( ! $p || ! in_array( $p->post_type, [ 'ci_job_sub', 'ci_proposal' ], true ) ) {
 		return false;
 	}
-	if ( (int) get_post_meta( $pid, 'cic_by', true ) === (int) $uid ) {
-		return true;
+	// a suspended, removed or pending account manages nothing, and one that belongs to an organization only while a member
+	if ( cic_user_status( $uid ) !== 'approved' ) {
+		return false;
 	}
-	$org = cic_user_org( $uid );
-	return $org && (int) get_post_meta( $pid, 'cic_org', true ) === $org && cic_user_status( $uid ) === 'approved';
+	$org = (int) get_post_meta( $pid, 'cic_org', true );
+	if ( $org ) {
+		return cic_user_org( $uid ) === $org;
+	}
+	return (int) get_post_meta( $pid, 'cic_by', true ) === (int) $uid;
 }
 function cic_job_status( $pid ) {
 	$s = get_post_meta( $pid, 'cic_status', true ) ?: 'pending';
