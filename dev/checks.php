@@ -2512,5 +2512,10 @@ check( 'Q14: the writes are in one transaction, each checked, rolled back on a f
 // Q17: the portfolio link issued from a Reviewer's private link works whether or not the visitor is signed in
 check( 'Q17: the file route asks cic_file_anon_ok for a vouched link, signed in or not', false !== strpos( (string) file_get_contents( "$core/accounts/files.php" ), "\$anon = isset( \$_GET['rs'] ) && apply_filters( 'cic_file_anon_ok'," ) );
 
+// P4: a Review Event's page data reads its bookings once, not once per Reviewer
+$vd4 = fn_body( "$core/reviews/reviewers.php", 'cic_rev_viewer_data' );
+check( 'P4: the page data reads the bookings once and counts open and offered times from the same rows', 1 === substr_count( $vd4, 'cic_rev_booked_at(' ) && 1 === substr_count( $vd4, 'cic_rev_approved(' ) && false === strpos( $vd4, 'cic_rev_event_open(' ) && false === strpos( $vd4, 'cic_rev_event_offered(' ) && false !== strpos( $vd4, 'cic_rev_card( $r, $booked )' ) && false !== strpos( $vd4, 'cic_rev_open( $r, $booked )' ) );
+check( 'P4: the open count (signed out too) is two queries', false !== strpos( fn_body( "$core/reviews/reviewers.php", 'cic_rev_event_open' ), "cic_rev_open( \$r, \$by[ (int) \$r['id'] ] ?? [] )" ) && false !== strpos( fn_body( "$core/reviews/reviewers.php", 'cic_rev_open' ), "\$booked ?? cic_rev_booked( (int) \$r['id'] )" ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

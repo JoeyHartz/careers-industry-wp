@@ -255,8 +255,8 @@ function cic_rev_event_areas( $event_id ) {
 	return array_merge( $known, array_values( array_diff( array_keys( $all ), $known ) ) );
 }
 
-/** What a signed-in viewer is shown of a Reviewer (the card). */
-function cic_rev_card( array $r ) {
+/** What a signed-in viewer is shown of a Reviewer (the card). $booked: their booked Slot starts, when already read (cic_rev_booked_at()). */
+function cic_rev_card( array $r, ?array $booked = null ) {
 	return [
 		'id'    => (int) $r['id'],
 		'name'  => $r['name'],
@@ -266,14 +266,14 @@ function cic_rev_card( array $r ) {
 		'areas' => array_values( (array) json_decode( (string) $r['areas'], true ) ),
 		'mode'  => $r['mode'],
 		'room'  => (int) $r['room'],
-		'open'  => count( cic_rev_open( $r ) ),
+		'open'  => count( cic_rev_open( $r, $booked ) ),
 	];
 }
 
-/** The Slots a Reviewer offers that no student has booked (Slot starts). */
-function cic_rev_open( array $r ) {
+/** The Slots a Reviewer offers that no student has booked (Slot starts). $booked: their booked Slot starts, when already read. */
+function cic_rev_open( array $r, ?array $booked = null ) {
 	$offered = cic_rev_offered( $r );
-	return array_values( array_diff( $offered, cic_rev_booked( (int) $r['id'] ) ) );
+	return array_values( array_diff( $offered, $booked ?? cic_rev_booked( (int) $r['id'] ) ) );
 }
 
 /** The Slot starts a Reviewer offers (Availability), sorted. */
@@ -283,11 +283,12 @@ function cic_rev_offered( array $r ) {
 	return $s;
 }
 
-/** How many times are open at a Review Event: the approved Reviewers' offered Slots that aren't booked. */
+/** How many times are open at a Review Event: the approved Reviewers' offered Slots that aren't booked (two queries, P4). */
 function cic_rev_event_open( $event_id ) {
-	$n = 0;
+	$n  = 0;
+	$by = cic_rev_booked_at( (string) $event_id );
 	foreach ( cic_rev_approved( $event_id ) as $r ) {
-		$n += count( cic_rev_open( $r ) );
+		$n += count( cic_rev_open( $r, $by[ (int) $r['id'] ] ?? [] ) );
 	}
 	return $n;
 }
@@ -299,6 +300,18 @@ function cic_rev_event_offered( $event_id ) {
 		$n += count( cic_rev_offered( $r ) );
 	}
 	return $n;
+}
+
+/** The booked Slot starts of every Reviewer at a Review Event, in one query: Reviewer ID => Slot starts (P4). */
+function cic_rev_booked_at( string $event_id ): array {
+	global $wpdb;
+	$t   = cic_rev_tables()['sessions'];
+	$out = [];
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+	foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT reviewer_id, slot_ts FROM $t WHERE event_id = %s AND status = 'booked'", $event_id ), ARRAY_A ) as $x ) {
+		$out[ (int) $x['reviewer_id'] ][] = (int) $x['slot_ts'];
+	}
+	return $out;
 }
 
 /** The Slot starts of a Reviewer that are booked (read straight from the Review Sessions). */
@@ -817,18 +830,24 @@ function cic_rev_viewer_data( array $row, $uid, array $areas = [] ) {
 	$sees_all = user_can( $uid, 'manage_options' ) || $student;
 	$booking  = cic_rev_is_bookable( $row, time() );
 	$list     = [];
+	$by       = cic_rev_booked_at( (string) $row['id'] ); // the approved Reviewers and their bookings are read once (P4)
+	$open     = 0;
+	$offered  = 0;
 	foreach ( cic_rev_approved( $row['id'] ) as $r ) {
+		$booked   = $by[ (int) $r['id'] ] ?? [];
+		$open    += count( cic_rev_open( $r, $booked ) );
+		$offered += count( cic_rev_offered( $r ) );
 		if ( ! $sees_all && ! $r['public'] ) {
 			continue;
 		}
-		$card = cic_rev_card( $r );
+		$card = cic_rev_card( $r, $booked );
 		if ( $student ) {
 			$card['times'] = $booking ? array_map(
 				fn( $ts ) => [
 					'ts'    => $ts,
 					'label' => wp_date( 'g:i a', $ts, cic_ev_tz() ),
 				],
-				cic_rev_open( $r )
+				cic_rev_open( $r, $booked )
 			) : [];
 		}
 		$list[] = $card;
@@ -843,8 +862,8 @@ function cic_rev_viewer_data( array $row, $uid, array $areas = [] ) {
 			'open'      => $booking,
 			'portfolio' => cic_rev_has_portfolio_file( $uid ),
 			'per'       => max( 1, (int) $row['settings']['per_student'] ),
-			'full'      => $booking && 0 === cic_rev_event_open( $row['id'] ) && cic_rev_event_offered( $row['id'] ) > 0, // every offered time is taken
-			'none'      => $booking && 0 === cic_rev_event_offered( $row['id'] ), // no Reviewer has offered a time yet
+			'full'      => $booking && 0 === $open && $offered > 0, // every offered time is taken
+			'none'      => $booking && 0 === $offered, // no Reviewer has offered a time yet
 			'waiting'   => cic_rev_wait_has( $row['id'], $uid ),
 		];
 	}
