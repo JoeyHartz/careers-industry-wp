@@ -363,7 +363,7 @@ function ci_needs_guides() {
 
 /**
  * A "done once" flag (P20), such as ci_menus_seeded: read from the autoloaded options, so checking it on every admin
- * request costs no query. One saved with autoload off (before 2.x) is read once more and switched to autoloaded.
+ * request costs no query. One an earlier version saved with autoload off is read once more and switched to autoloaded.
  */
 function ci_flag( $name ) {
 	$all = wp_load_alloptions();
