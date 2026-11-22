@@ -692,13 +692,9 @@ add_action(
 					$uid = get_current_user_id();
 					$key = preg_replace( '/[^a-f0-9]/', '', (string) $q->get_param( 'key' ) );
 					$ts  = (int) $q->get_param( 'ts' );
-					if ( $q->get_param( 'cancel' ) ) {
-						cic_signup_cancel( $uid, $key, $ts );
-					} else {
-						$res = cic_signup_add( $uid, $key, $ts );
-						if ( is_wp_error( $res ) ) {
-							return $res;
-						}
+					$res = $q->get_param( 'cancel' ) ? cic_signup_cancel( $uid, $key, $ts ) : cic_signup_add( $uid, $key, $ts );
+					if ( is_wp_error( $res ) ) {
+						return $res;
 					}
 					return new WP_REST_Response(
 						[

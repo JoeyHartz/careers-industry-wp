@@ -330,9 +330,9 @@ function cic_priv_groups() {
 			}
 			$freed = $wpdb->get_results( $wpdb->prepare( "SELECT event_key, event_ts FROM {$t['signups']} WHERE user_id = %d AND status = 'confirmed' AND event_ts > %d", $u->ID, time() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			$n     = $wpdb->delete( $t['signups'], [ 'user_id' => $u->ID ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			if ( function_exists( 'cic_signup_promote' ) ) {
+			if ( function_exists( 'cic_signup_promote_now' ) ) {
 				foreach ( (array) $freed as $f ) {
-					cic_signup_promote( $f->event_key, (int) $f->event_ts ); // the next person on the waitlist moves up
+					cic_signup_promote_now( $f->event_key, (int) $f->event_ts ); // the next person on the waitlist moves up, under the sign-up lock
 				}
 			}
 			return [ (bool) $n, false, [] ];

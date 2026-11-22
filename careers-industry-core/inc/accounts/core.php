@@ -559,9 +559,9 @@ function cic_acct_delete_user_data( $uid ) {
 	// Free their places first so the next person on each waitlist moves up.
 	$freed = $wpdb->get_results( $wpdb->prepare( "SELECT event_key, event_ts FROM {$t['signups']} WHERE user_id = %d AND status = 'confirmed' AND event_ts > %d", $uid, time() ) );
 	$wpdb->delete( $t['signups'], [ 'user_id' => $uid ] );
-	if ( function_exists( 'cic_signup_promote' ) ) {
+	if ( function_exists( 'cic_signup_promote_now' ) ) {
 		foreach ( $freed as $f ) {
-			cic_signup_promote( $f->event_key, (int) $f->event_ts );
+			cic_signup_promote_now( $f->event_key, (int) $f->event_ts ); // under the sign-up lock (Q12)
 		}
 	}
 	$wpdb->delete( $t['consent'], [ 'user_id' => $uid ] );

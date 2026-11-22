@@ -2352,6 +2352,28 @@ check( 'mail queue: the table has next_try', false !== strpos( fn_body( "$core/a
 check( 'mail queue: given-up rows are deleted on the sent rows\' 90 days', false !== strpos( fn_body( "$core/accounts/core.php", 'cic_acct_retention' ), 'WHERE sent_at IS NULL AND tries >= %d AND next_try < %s' ) );
 $st4 = fn_body( "$core/accounts/admin.php", 'cic_accounts_settings' );
 check( 'mail queue: the settings screen counts waiting and couldn\'t-be-sent apart', false !== strpos( $st4, 'sent_at IS NULL AND tries < %d' ) && false !== strpos( $st4, 'sent_at IS NULL AND tries >= %d' ) && false !== strpos( $st4, 'couldn’t be sent' ) );
+// P5: sign-up emails go after the sign-up lock is let go
+$sa5 = fn_body( "$core/accounts/signups.php", 'cic_signup_add' );
+$sl5 = fn_body( "$core/accounts/signups.php", 'cic_signup_add_locked' );
+$sc5 = fn_body( "$core/accounts/signups.php", 'cic_signup_cancel' );
+$sp5 = fn_body( "$core/accounts/signups.php", 'cic_signup_promote' );
+$sn5 = fn_body( "$core/accounts/signups.php", 'cic_signup_promote_now' );
+$after_unlock = fn( $b ) => false !== strpos( $b, 'cic_unlock( $lock );' ) && false !== strpos( $b, 'cic_signup_mail( ...' ) && strpos( $b, 'cic_unlock( $lock );' ) < strpos( $b, 'cic_signup_mail( ...' );
+check( 'sign-up: the confirmation is returned from under the lock and sent after it', false === strpos( $sl5, 'cic_signup_mail(' ) && false !== strpos( $sl5, "'mail'     => [" ) && $after_unlock( $sa5 ) );
+check( 'cancel: whoever moves up is emailed after the lock', false !== strpos( $sc5, 'cic_signup_cancel_locked( $uid, $key, $ts, $mails )' ) && $after_unlock( $sc5 ) && false !== strpos( fn_body( "$core/accounts/signups.php", 'cic_signup_cancel_locked' ), 'cic_signup_promote( $key, $ts, $mails );' ) );
+check( 'promote: with a list, the emails are collected, not sent', false !== strpos( $sp5, '$mails[] = [ $next->user_id, (array) $next, \'promoted\' ];' ) && false !== strpos( $sp5, 'if ( null === $mails ) {' ) );
+// Q12: a place freed by deleting or erasing an account is promoted under the sign-up lock
+check( 'promote now: takes the sign-up lock, promotes, lets go, then emails', false !== strpos( $sn5, "\$lock = 'signup_' . md5( \$key . '|' . (int) \$ts );" ) && false !== strpos( $sn5, 'cic_lock( $lock, 10 )' ) && false !== strpos( $sn5, 'cic_signup_promote( $key, (int) $ts, $mails );' ) && strpos( $sn5, 'cic_lock( $lock, 10 )' ) < strpos( $sn5, 'cic_signup_promote( $key, (int) $ts, $mails );' ) && $after_unlock( $sn5 ) );
+$pv12 = (string) file_get_contents( "$core/privacy.php" );
+$du12 = fn_body( "$core/accounts/core.php", 'cic_acct_delete_user_data' );
+check( 'deleting and erasing an account promote under the lock', false !== strpos( $du12, 'cic_signup_promote_now( $f->event_key' ) && false === strpos( $du12, 'cic_signup_promote( ' ) && false !== strpos( $pv12, 'cic_signup_promote_now( $f->event_key' ) && false === strpos( $pv12, 'cic_signup_promote( ' ) );
+// Q24: a sign-up or cancel that isn't written says so, and nobody is emailed or promoted
+check( 'sign-up: a failed write is refused before the log and the email', false !== strpos( $sl5, 'if ( false === $saved ) {' ) && false !== strpos( $sl5, '$saved = $wpdb->insert(' ) && false !== strpos( $sl5, '$saved = $wpdb->update(' ) && strpos( $sl5, 'if ( false === $saved ) {' ) < strpos( $sl5, "cic_log( 'signup'" ) );
+$cl24 = fn_body( "$core/accounts/signups.php", 'cic_signup_cancel_locked' );
+check( 'cancel: a failed write is refused before the promotion', false !== strpos( $cl24, 'if ( false === $done ) {' ) && strpos( $cl24, 'if ( false === $done ) {' ) < strpos( $cl24, 'cic_signup_promote(' ) );
+check( 'promote: a failed write emails nobody', false !== strpos( $sp5, 'if ( false === $done ) {' ) && strpos( $sp5, 'if ( false === $done ) {' ) < strpos( $sp5, "cic_log( 'waitlist_promoted'" ) );
+$rs24 = (string) file_get_contents( "$core/accounts/rest.php" );
+check( 'the sign-up route returns a cancel\'s error too', false !== strpos( $rs24, "\$res = \$q->get_param( 'cancel' ) ? cic_signup_cancel( \$uid, \$key, \$ts ) : cic_signup_add( \$uid, \$key, \$ts );\n\t\t\t\t\tif ( is_wp_error( \$res ) ) {" ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
