@@ -28,6 +28,10 @@ const CI_E2E_FIX = WP_CONTENT_DIR . '/ci-e2e-fixtures/';
 // check runs only for requests that send the header X-CI-Snippet-Check (spec 09 tests it).
 add_filter( 'ci_snippet_required', fn( $on ) => $on && ! empty( $_SERVER['HTTP_X_CI_SNIPPET_CHECK'] ) );
 
+// wp-login.php focuses and selects the username box 200 ms after it loads, which can land in the middle of the tests'
+// typing (helpers.js formLogin): off here, so the form holds exactly what was typed without waiting for it.
+add_filter( 'enable_login_autofocus', '__return_false' );
+
 // A site whose home address is in a folder (https://example.edu/careers/): a request that sends the header
 // X-CI-Home-Folder: <name> sees the home address as http://<host>/<name>, so WordPress reads its path relative to that
 // folder. The web server already hands every unknown path to index.php, so /<name>/events/… reaches WordPress. Only that

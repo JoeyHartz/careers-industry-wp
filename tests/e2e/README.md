@@ -47,6 +47,8 @@ They run twice, on the newest WordPress and on the oldest the theme and plugin s
 
 After every run, any PHP notice, warning or error from the theme or plugin in WordPress's debug log fails the run (`global-teardown.js` throws, which Playwright counts as a failed run).
 
+Each test user signs in through `wp-login.php` once, before the specs (`global-setup.js`), and `login()` in `helpers.js` reuses that sign-in, saved in `e2e-results/.auth/`, ending on the page the form would have. A saved sign-in that no longer works (that person's sessions were ended, say by a suspension) falls back to the form, so `login()` always signs in.
+
 ## The test site
 
 `docker-compose.yml` runs the official WordPress, MariaDB and WP-CLI images (MariaDB and WP-CLI pinned by digest, the newest WordPress on purpose not), with the theme and plugin mounted from this repo. The site listens on 127.0.0.1 only, and plugin and theme installs, updates and edits from the dashboard are off (`DISALLOW_FILE_MODS`). `setup.sh` installs WordPress fresh, activates both, and adds test users:
