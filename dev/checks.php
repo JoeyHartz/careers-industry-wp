@@ -3090,6 +3090,7 @@ check( 'S22: no wording goes straight into an attribute in the named sections', 
 check( 'S22: site.js escapes the job filters\' label and the quick-find page, and the text section\'s link goes through safeUrl()', false !== strpos( $sj9, "aria-label=\"' + esc(label) + '\"" ) && false !== strpos( $sj9, "data-r=\"' + esc(it[1]) + '\"" ) && false !== strpos( $sj9, "esc(safeUrl(bh) || '#contact')" ) );
 // Q27, Q30, Q8, Q28: the section scripts get initials(); Tab stays in an account dialog; the Session Survey keeps its answers; an unchanged Expo box isn't written
 check( 'Q27: initials() is passed to the section scripts', (bool) preg_match( '/\n\s+initials: initials,/', $sj9 ) );
+check( 'Q8: the Session Survey draws its fields from SS.draft, filled before the answers are checked', false !== strpos( js_fn_src( $rj9, 'svQuestion' ), 'SS.draft[q.id]' ) && false !== strpos( $rj9, "SS.draft[q.id] = v;\n      v = v.trim();" ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

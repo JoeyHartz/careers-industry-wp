@@ -392,7 +392,8 @@
   /* The Session Survey: the link in a survey email opens this Review Event's page with ?survey=<session>&w=<student|reviewer>&t=<signature>.
      The questions and answers go through the survey route only; nothing about the session is in the page's HTML. */
   var SV = (function () { try { var q = new URLSearchParams(location.search), s = q.get('survey'), w = q.get('w'), t = q.get('t'); return s && t && /^\d+$/.test(s) && (w === 'student' || w === 'reviewer') ? { sid: s, w: w, t: t } : null; } catch (e) { return null; } })();
-  function freshSurvey() { return { data: null, bad: false, done: false, errs: {}, msg: '', busy: false }; }
+  // what's typed or chosen is kept by question (draft), so a refusal or a failed send draws the form with it (audit Q8)
+  function freshSurvey() { return { data: null, bad: false, done: false, errs: {}, msg: '', busy: false, draft: {} }; }
   var SS = freshSurvey();
   /* Start afresh when the Review Event drawn is another one than last time. */
   function scope(id) {
@@ -401,13 +402,14 @@
   function svPath() { return 'reviews/survey/' + SV.sid + '?w=' + SV.w + '&t=' + encodeURIComponent(SV.t); }
   function svQuestion(q) {
     var id = 'sv-' + esc(q.id), req = q.required ? ' <span class="muted small">' + T('Survey|Required', '(required)') + '</span>' : '', err = SS.errs[q.id] ? '<span class="err" aria-live="polite">' + esc(SS.errs[q.id]) + '</span>' : '';
+    var cur = Object.prototype.hasOwnProperty.call(SS.draft, q.id) ? SS.draft[q.id] : '';
     if (q.type === 'short' || q.type === 'long') {
       return '<div class="field"><label for="' + id + '">' + esc(q.label) + req + '</label>' +
-        (q.type === 'long' ? '<textarea id="' + id + '" name="' + esc(q.id) + '" rows="4" maxlength="3000"></textarea>' : '<input id="' + id + '" name="' + esc(q.id) + '" maxlength="300">') + err + '</div>';
+        (q.type === 'long' ? '<textarea id="' + id + '" name="' + esc(q.id) + '" rows="4" maxlength="3000">' + esc(cur) + '</textarea>' : '<input id="' + id + '" name="' + esc(q.id) + '" maxlength="300" value="' + esc(cur) + '">') + err + '</div>';
     }
     var opts = q.type === 'yesno' ? [['yes', T('Survey|Yes', 'Yes')], ['no', T('Survey|No', 'No')]] : q.type === 'rating' ? [1, 2, 3, 4, 5].map(function (n) { return [String(n), String(n)]; }) : (q.options || []).map(function (o) { return [o, o]; });
     return '<fieldset class="rev-sq"><legend>' + esc(q.label) + req + '</legend>' + (q.type === 'rating' ? '<p class="small muted" style="margin:0">' + T('Survey|Rating hint', '1 is low and 5 is high.') + '</p>' : '') +
-      '<div class="rev-opts">' + opts.map(function (o) { return '<label><input type="radio" name="' + esc(q.id) + '" value="' + esc(o[0]) + '"> ' + esc(o[1]) + '</label>'; }).join('') + '</div>' + err + '</fieldset>';
+      '<div class="rev-opts">' + opts.map(function (o) { return '<label><input type="radio" name="' + esc(q.id) + '" value="' + esc(o[0]) + '"' + (cur !== '' && cur === o[0] ? ' checked' : '') + '> ' + esc(o[1]) + '</label>'; }).join('') + '</div>' + err + '</fieldset>';
   }
   function svHtml() {
     var d = SS.data;
@@ -433,6 +435,7 @@
       var v = '';
       if (q.type === 'short' || q.type === 'long') v = (f.elements[q.id] || {}).value || '';
       else { var c = f.querySelector('input[name="' + q.id + '"]:checked'); v = c ? c.value : ''; }
+      SS.draft[q.id] = v;
       v = v.trim();
       if (v) answers[q.id] = v; else if (q.required) { errs[q.id] = T('Survey|Answer this', 'Please answer this one.'); ok = false; }
     });
