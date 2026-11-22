@@ -218,8 +218,13 @@ function cic_accounts_actions() {
 			}
 			if ( isset( $_POST['org'] ) ) {
 				$org = absint( $_POST['org'] );
-				if ( $org && $org !== cic_user_org( $uid ) && get_post_type( $org ) === 'ci_org' ) {
+				$was = cic_user_org( $uid );
+				if ( $org && $org !== $was && get_post_type( $org ) === 'ci_org' ) {
 					cic_org_link( $uid, $org );
+				} elseif ( ! $org && $was ) { // "—": no organization; the account keeps its role (Remove from organization takes access away)
+					delete_user_meta( $uid, 'cic_org' );
+					cic_org_list_req_drop( (int) $uid, $was );
+					cic_log( 'org_left', $uid, cic_ptitle( $was ) );
 				}
 			}
 			if ( isset( $_POST['title'] ) ) {

@@ -2394,6 +2394,10 @@ check( 'reports: date_query gets the site\'s time, not UTC', 3 === substr_count(
 // Q25: All accounts is paged and counts every account, not the first 500
 $aa25 = fn_body( "$core/accounts/admin.php", 'cic_accounts_all' );
 check( 'all accounts: paged with the total', false !== strpos( $aa25, "'paged'    => \$paged," ) && false !== strpos( $aa25, "'count_total' => true" ) && 2 === substr_count( $aa25, 'cic_list_pager( $total, $per )' ) && false === strpos( $aa25, "'number'   => 500" ) && false === strpos( $aa25, 'count( $users )' ) );
+// Q26: the dashboard's queue shows the organization typed at sign-up; "—" for Organization takes the account out of it
+check( 'dashboard queue: reads cic_org_name, which sign-up writes', false !== strpos( fn_body( "$core/accounts/dashboard.php", 'cic_dash_queue' ), "get_user_meta( \$u->ID, 'cic_org_name', true )" ) && false === strpos( (string) file_get_contents( "$core/accounts/dashboard.php" ), "'cic_company'" ) );
+$ae26 = fn_body( "$core/accounts/admin.php", 'cic_accounts_actions' );
+check( 'edit details: "—" for Organization unlinks it', false !== strpos( $ae26, '} elseif ( ! $org && $was ) {' ) && false !== strpos( $ae26, "delete_user_meta( \$uid, 'cic_org' );" ) && strpos( $ae26, '} elseif ( ! $org && $was ) {' ) < strpos( $ae26, "delete_user_meta( \$uid, 'cic_org' );" ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

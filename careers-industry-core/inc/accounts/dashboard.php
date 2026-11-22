@@ -23,7 +23,7 @@ function cic_dash_queue() {
 	$out = [];
 	foreach ( cic_pending_users() as $u ) {
 		$ext   = cic_is_external( $u );
-		$org   = (string) get_user_meta( $u->ID, 'cic_company', true );
+		$org   = (string) get_user_meta( $u->ID, 'cic_org_name', true ); // the organization they typed at sign-up
 		$out[] = [
 			'type'   => $ext ? 'New partner account' : 'New NetID account',
 			'name'   => $u->display_name,
