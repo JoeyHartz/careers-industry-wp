@@ -2517,5 +2517,9 @@ $vd4 = fn_body( "$core/reviews/reviewers.php", 'cic_rev_viewer_data' );
 check( 'P4: the page data reads the bookings once and counts open and offered times from the same rows', 1 === substr_count( $vd4, 'cic_rev_booked_at(' ) && 1 === substr_count( $vd4, 'cic_rev_approved(' ) && false === strpos( $vd4, 'cic_rev_event_open(' ) && false === strpos( $vd4, 'cic_rev_event_offered(' ) && false !== strpos( $vd4, 'cic_rev_card( $r, $booked )' ) && false !== strpos( $vd4, 'cic_rev_open( $r, $booked )' ) );
 check( 'P4: the open count (signed out too) is two queries', false !== strpos( fn_body( "$core/reviews/reviewers.php", 'cic_rev_event_open' ), "cic_rev_open( \$r, \$by[ (int) \$r['id'] ] ?? [] )" ) && false !== strpos( fn_body( "$core/reviews/reviewers.php", 'cic_rev_open' ), "\$booked ?? cic_rev_booked( (int) \$r['id'] )" ) );
 
+// P15: the survey answers on the staff screen read the Reviewers and students once, not per answer
+$as15 = fn_body( "$core/reviews/admin.php", 'cic_rev_admin_survey' );
+check( 'P15: the survey answers use the Review Event\'s Reviewers read once and the students cached before the loop', ( $s1 = strpos( $as15, "\$rvs = array_column( cic_rev_reviewers_of( \$row['id'] ), null, 'id' );" ) ) !== false && ( $s2 = strpos( $as15, 'cache_users(' ) ) > $s1 && strpos( $as15, 'foreach ( $rows as $a ) {' ) > $s2 && false === strpos( $as15, 'cic_rev_reviewer(' ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

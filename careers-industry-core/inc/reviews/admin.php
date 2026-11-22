@@ -615,9 +615,11 @@ function cic_rev_admin_survey( array $row ) {
 		return;
 	}
 	echo '<table class="widefat striped" style="max-width:960px"><thead><tr><th>Time</th><th>From</th><th>Question</th><th>Answer</th></tr></thead><tbody>';
+	$rvs = array_column( cic_rev_reviewers_of( $row['id'] ), null, 'id' ); // every Reviewer and student once, not per answer (P15)
+	cache_users( array_values( array_unique( array_map( 'intval', array_column( $rows, 'student_id' ) ) ) ) );
 	foreach ( $rows as $a ) {
 		$stu  = get_userdata( (int) $a['student_id'] );
-		$rv   = cic_rev_reviewer( (int) $a['reviewer_id'] );
+		$rv   = $rvs[ (int) $a['reviewer_id'] ] ?? null;
 		$name = 'student' === $a['who'] ? ( $stu ? $stu->display_name : 'A student' ) : ( $rv ? $rv['name'] : 'A Reviewer' );
 		echo '<tr><td>' . esc_html( wp_date( 'D g:i a', (int) $a['slot_ts'], cic_ev_tz() ) ) . '</td><td>' . esc_html( $name ) . ' <span class="description">(' . esc_html( $a['who'] ) . ')</span></td><td>' . esc_html( $a['q_label'] ) . '</td><td style="white-space:pre-wrap">' . esc_html( $a['value'] ) . '</td></tr>';
 	}
@@ -767,6 +769,7 @@ function cic_rev_admin_grid( array $row ) {
 			}
 		}
 	}
+	$names = array_column( $reviewers, 'name', 'id' ); // once, not in every booked cell (P15)
 	$in    = 0;
 	$total = 0;
 	foreach ( $sessions as $by ) {
@@ -815,7 +818,6 @@ function cic_rev_admin_grid( array $row ) {
 					}
 					$opts[ $to_id ] = $free[ $to_id ] ?? [];
 				}
-				$names = array_column( $reviewers, 'name', 'id' );
 				if ( $active && array_filter( $opts ) ) {
 					cic_rev_form( 'move', $id, [ 'id' => (int) $s['id'] ] );
 					echo '<label class="screen-reader-text" for="rev-to-' . (int) $s['id'] . '">Move to</label><select id="rev-to-' . (int) $s['id'] . '" name="to"><option value="">Move to…</option>';
