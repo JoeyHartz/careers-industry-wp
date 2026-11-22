@@ -422,7 +422,17 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 				$mail( 'rev_booked_reviewer', 'reviewer', (int) $rv['id'], [ $sid ], 'REQUEST', [ 'changed' => $told ] );
 			} else {
 				$mail( 'rev_booked_student', 'student', (int) $s['student_id'], [ $sid ], 'REQUEST', [ 'changed' => 'Your reviewer changed: it is now ' . $rv['name'] . ' at ' . $at . ', not ' . $was['name'] . ' at ' . $then . '.' ] );
-				$mail( 'rev_booked_reviewer', 'reviewer', (int) $rv['id'], [ $sid ], 'REQUEST', [ 'changed' => 'This review was moved to you: ' . $s['student_name'] . ' at ' . $at . ' (it was with ' . $was['name'] . ' at ' . $then . ').' ] );
+				$mail(
+					'rev_booked_reviewer',
+					'reviewer',
+					(int) $rv['id'],
+					[ $sid ],
+					'REQUEST',
+					[
+						'changed'        => 'This review was moved to you: ' . $s['student_name'] . ' at ' . $at . ' (it was with ' . $was['name'] . ' at ' . $then . ').',
+						'changed_hidden' => 'This review was moved to you: a student at ' . $at . ' (it was with ' . $was['name'] . ' at ' . $then . ').', // S4: for a Reviewer who may not see the student yet
+					]
+				);
 				// the Reviewer it moved away from: a cancellation of the old time, in their calendar
 				$mail(
 					'rev_cancelled_staff',
@@ -789,24 +799,27 @@ function cic_rev_change_mail( array $m, array $facts ): void {
 		case 'rev_booked_student':
 		case 'rev_booked_reviewer':
 			$vars = ( 'rev_booked_student' === $m['template'] ? cic_rev_vars_student( $c ) : cic_rev_vars_reviewer( $c ) );
-			if ( '' !== $m['changed'] ) {
-				$vars['changed'] = cic_email_note( $m['changed'], true );
+			$said = $hide && isset( $m['changed_hidden'] ) ? (string) $m['changed_hidden'] : $m['changed']; // S4: no student's name to a Reviewer who may not see it yet
+			if ( '' !== $said ) {
+				$vars['changed'] = cic_email_note( $said, true );
 			}
 			break;
 		case 'rev_cancelled_student':
 			$vars += [
-				'student'     => $c['stu']->display_name,
+				'student'     => $hide ? 'A student' : $c['stu']->display_name,
 				'when'        => $c['when'],
 				'event_title' => $row['title'],
+				'hidden'      => $hide ? cic_rev_hidden_block( $rv, $row ) : cic_email_block( '' ),
 			];
 			break;
 		case 'rev_cancelled_reviewer':
 		case 'rev_cancelled_staff':
 			$vars += [
-				'reviewer'    => 'reviewer' === $m['to'] ? $c['stu']->display_name : $c['rv']['name'],
+				'reviewer'    => 'reviewer' === $m['to'] ? ( $hide ? 'a student' : $c['stu']->display_name ) : $c['rv']['name'],
 				'when'        => $c['when'],
 				'event_title' => $row['title'],
 				'rebook_link' => empty( $m['was'] ) ? cic_rev_rebook_url( (int) $c['s']['id'] ) : cic_rev_url( $c['row'] ),
+				'hidden'      => $hide ? cic_rev_hidden_block( $rv, $row ) : cic_email_block( '' ),
 			];
 			break;
 		case 'rev_link_changed':

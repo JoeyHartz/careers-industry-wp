@@ -200,7 +200,8 @@ function cic_rev_survey_done( int $sid, string $who ): bool {
 function cic_rev_survey_mail( array $c, string $who, string $id ): void {
 	$sid   = (int) $c['s']['id'];
 	$to    = 'student' === $who ? (string) $c['stu']->user_email : (string) $c['rv']['email'];
-	$other = 'student' === $who ? (string) $c['rv']['name'] : (string) $c['stu']->display_name;
+	$hide  = 'reviewer' === $who && cic_rev_hides_students( $c['rv'] ); // S4: a Reviewer who may not see the student yet isn't told their name
+	$other = 'student' === $who ? (string) $c['rv']['name'] : ( $hide ? 'a student' : (string) $c['stu']->display_name );
 	if ( ! is_email( $to ) ) {
 		return;
 	}
@@ -213,6 +214,7 @@ function cic_rev_survey_mail( array $c, string $who, string $id ): void {
 			'other'       => $other,
 			'event_title' => $c['row']['title'],
 			'survey_link' => cic_rev_survey_link( $sid, $who ),
+			'hidden'      => $hide ? cic_rev_hidden_block( $c['rv'], $c['row'] ) : cic_email_block( '' ),
 		]
 	);
 }

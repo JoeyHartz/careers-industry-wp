@@ -463,6 +463,7 @@ $p = cic_rev_change_plan( 'staff_moved', [ 'session' => 7, 'reviewer' => 3, 'slo
 check( 'change: staff move a session to another time (after booking closes too): one higher SEQUENCE, both get an updated invite', ! $p['error'] && $p['sessions'][7]['slot_ts'] === $T + 2400 && $p['sessions'][7]['seq'] === 3 && ! isset( $p['sessions'][7]['reminded'] ) && $tpl( $p ) === [ 'rev_booked_student>student:55/REQUEST', 'rev_booked_reviewer>reviewer:3/REQUEST' ] && str_contains( $p['mail'][0]['changed'], 'Your review has moved' ) );
 $p = cic_rev_change_plan( 'staff_moved', [ 'session' => 7, 'reviewer' => 6, 'slot' => $T + 1200 ], $b, $T - 600 );
 check( 'change: moved to another Reviewer: the old one gets a cancellation for the old time, and each side is told what changed', ! $p['error'] && $p['sessions'][7]['reviewer_id'] === 6 && $tpl( $p ) === [ 'rev_booked_student>student:55/REQUEST', 'rev_booked_reviewer>reviewer:6/REQUEST', 'rev_cancelled_staff>reviewer:3/CANCEL' ] && $p['mail'][2]['was'] === [ 'reviewer' => 3, 'slot' => $T ] && str_contains( $p['mail'][0]['changed'], 'Your reviewer changed: it is now Max Mover' ) && str_contains( $p['mail'][1]['changed'], 'This review was moved to you: Pat Student' ) );
+check( 'S4: the Reviewer a session moves to has a version of what changed without the student\'s name, for when they may not see it yet', 'rev_booked_reviewer' === $p['mail'][1]['template'] && str_contains( $p['mail'][1]['changed'], 'Pat Student' ) && isset( $p['mail'][1]['changed_hidden'] ) && ! str_contains( $p['mail'][1]['changed_hidden'], 'Pat' ) && str_contains( $p['mail'][1]['changed_hidden'], 'a student at' ) );
 $p = cic_rev_change_plan( 'staff_moved', [ 'session' => 7, 'reviewer' => 3, 'slot' => $T + 86400 ], $b + [], $T - 600 );
 check( 'change: a session can only move to an offered Slot', 'slot' === $p['error']['rule'] );
 check( 'change: moving to the same cell is refused', 'Pick a different time.' === cic_rev_change_plan( 'staff_moved', [ 'session' => 7, 'reviewer' => 3, 'slot' => $T ], $b, $T - 600 )['error']['message'] );
@@ -2667,6 +2668,15 @@ foreach ( [
 ] as [ $f1, $fn1, $k1 ] ) {
 	check( "P1: $fn1 clears the public data", $k1 === substr_count( fn_body( "$core/$f1", $fn1 ), 'cic_expo_front_bust();' ) );
 }
+
+// S4, fix round 1: every other email to such a Reviewer withholds the student's name and says to open their link
+$cm4b = fn_body( "$core/reviews/change.php", 'cic_rev_change_mail' );
+check( 'S4: the Reviewer\'s copy of a cancellation names no student when they may not see it, and carries their link', false !== strpos( $cm4b, "'student'     => \$hide ? 'A student' : \$c['stu']->display_name," ) && false !== strpos( $cm4b, "'reviewer'    => 'reviewer' === \$m['to'] ? ( \$hide ? 'a student' : \$c['stu']->display_name ) : \$c['rv']['name']," ) && 2 === substr_count( $cm4b, "'hidden'      => \$hide ? cic_rev_hidden_block( \$rv, \$row ) : cic_email_block( '' )," ) && false !== strpos( $cm4b, "\$said = \$hide && isset( \$m['changed_hidden'] )" ) );
+$sm4 = fn_body( "$core/reviews/survey.php", 'cic_rev_survey_mail' );
+check( 'S4: the Session Survey to such a Reviewer names no student and carries their link', false !== strpos( $sm4, "\$hide  = 'reviewer' === \$who && cic_rev_hides_students( \$c['rv'] );" ) && false !== strpos( $sm4, "( \$hide ? 'a student' : (string) \$c['stu']->display_name )" ) && false !== strpos( $sm4, "'hidden'      => \$hide ? cic_rev_hidden_block( \$c['rv'], \$c['row'] ) : cic_email_block( '' )," ) );
+$nt4 = (string) file_get_contents( "$core/reviews/notify.php" );
+$hb4 = fn_body( "$core/reviews/notify.php", 'cic_rev_hidden_block' );
+check( 'S4: the cancellation and survey emails have the {hidden} block, which says to open their link only to such a Reviewer', 4 === substr_count( $nt4, '\n\n{hidden}\n\n' ) && false !== strpos( $hb4, "if ( ! cic_rev_hides_students( \$rv ) ) {\n\t\treturn cic_email_block( '' );" ) && false !== strpos( $hb4, 'CIC_REV_HIDDEN_WHO' ) && false !== strpos( $hb4, 'cic_rev_manage_link( $rv, $row )' ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
