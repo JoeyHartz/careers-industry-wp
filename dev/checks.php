@@ -3023,5 +3023,50 @@ $mv7 = substr( $mv7, (int) strpos( $mv7, "'/me/advising/move'" ), (int) strpos( 
 check( 'Q3: a move is refused while the calendar counts as failed, before the old time is cancelled', ( $f7 = strpos( $mv7, "if ( ! \$sl['feed_ok'] ) {" ) ) !== false && ( $x7 = strpos( $mv7, "cic_adv_set_status( \$id, 'cancelled'" ) ) !== false && $f7 < $x7 );
 check( 'Q3: a move holds the new time before it cancels the old one', ( $n7 = strpos( $mv7, '$new = cic_adv_create(' ) ) !== false && false !== ( $x7 = strpos( $mv7, "cic_adv_set_status( \$id, 'cancelled'" ) ) && $n7 < $x7 );
 
+/* Theme scripts (audit S6, S21, Q31): their pure helpers run with node, the way ciShowMatch() is checked above */
+function js_fn_src( $src, $name ) { // a top-level `function name(` in a script, up to its closing brace (no braces in its strings)
+	if ( ! preg_match( '/^\s*function ' . preg_quote( $name, '/' ) . '\s*\(/m', $src, $m, PREG_OFFSET_CAPTURE ) ) return '';
+	$i = strpos( $src, '{', $m[0][1] ); $depth = 0;
+	for ( $len = strlen( $src ); $i < $len; $i++ ) {
+		if ( $src[ $i ] === '{' ) $depth++;
+		elseif ( $src[ $i ] === '}' && --$depth === 0 ) break;
+	}
+	return trim( substr( $src, $m[0][1], $i - $m[0][1] + 1 ) );
+}
+function js_run( $code ) { // runs $code with node; it prints one JSON value, which comes back decoded (null when node can't run)
+	$proc = @proc_open( [ 'node', '-' ], [ [ 'pipe', 'r' ], [ 'pipe', 'w' ], [ 'pipe', 'w' ] ], $pipes );
+	if ( ! is_resource( $proc ) ) return null;
+	fwrite( $pipes[0], $code );
+	fclose( $pipes[0] );
+	$out = json_decode( (string) stream_get_contents( $pipes[1] ), true );
+	fclose( $pipes[1] ); fclose( $pipes[2] );
+	proc_close( $proc );
+	return $out;
+}
+$sj9 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/site.js" );
+$aj9 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/account.js" );
+$xj9 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/expo-live.js" );
+$rj9 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/review-event.js" );
+
+// S6: a browser's saved roles go into an account only when they were saved signed out; a signed-out page after a signed-in one clears them
+$sl9 = js_fn_src( $sj9, 'savedLoad' );
+check( 'S6: savedLoad() found in site.js', '' !== $sl9 );
+$sl9_cases = [ // [ account's list (null: signed out), this browser's list, who saved it ] => [ list to use, bring it into the account, who now ]
+	[ [ null, [ 'a' ], '' ], [ [ 'a' ], false, '' ] ],
+	[ [ null, [ 'a' ], 'anon' ], [ [ 'a' ], false, 'anon' ] ],
+	[ [ null, [ 'a' ], 'acct' ], [ [], false, '' ] ],
+	[ [ [ 'b' ], [ 'a' ], 'anon' ], [ [ 'b' ], false, 'acct' ] ],
+	[ [ [], [ 'a' ], 'anon' ], [ [ 'a' ], true, 'acct' ] ],
+	[ [ [], [], 'anon' ], [ [], false, 'acct' ] ],
+	[ [ [], [ 'a' ], 'acct' ], [ [], false, 'acct' ] ],
+	[ [ [], [ 'a' ], '' ], [ [], false, 'acct' ] ],
+];
+$sl9_out = '' === $sl9 ? null : js_run( $sl9 . "\nconst cases = " . json_encode( array_column( $sl9_cases, 0 ) ) . ";\nprocess.stdout.write(JSON.stringify(cases.map(([a, l, w]) => { const r = savedLoad(a, l, w); return [r.saved, r.sync, r.who]; })));\n" );
+check( 'S6: node ran savedLoad() (node is needed for this check)', is_array( $sl9_out ) && count( $sl9_out ) === count( $sl9_cases ) );
+foreach ( $sl9_cases as $k => [ $in, $want ] ) {
+	check( 'S6: savedLoad( ' . json_encode( $in[0] ) . ', ' . json_encode( $in[1] ) . ", '{$in[2]}' ) gives " . json_encode( $want ), is_array( $sl9_out ) && ( $sl9_out[ $k ] ?? null ) === $want );
+}
+check( 'S6: the page start goes through savedLoad(), and a role saved signed out marks the list as saved signed out', false !== strpos( $sj9, "var was = store.get('ci-saved-roles-who', ''), st = savedLoad(ME ? ME.saved : null, S.saved.filter(Boolean), was);" ) && false !== strpos( $sj9, "if (!ME) store.set('ci-saved-roles-who', 'anon');" ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

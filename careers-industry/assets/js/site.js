@@ -210,13 +210,24 @@ window.CI_SITE = function (CI_IN) {
   };
   /* Accounts (Core plugin): signed-in people keep saved roles, tracked applications and event sign-ups on their account. */
   var ME = CI.me || null, ACCT = CI.acct || {};
-  if (ME) {
-    ME.saved = (ME.saved || []).filter(Boolean); S.saved = S.saved.filter(Boolean);
-    if (ME.saved.length) S.saved = ME.saved.slice();
-    else if (S.saved.length) syncSaved(); // first sign-in: bring this browser's saved roles into the account
-    store.set('ci-saved-roles-v2', S.saved);
-    ME.signups = ME.signups || {}; ME.tracked = ME.tracked || [];
+  /* Saved roles on a shared computer (audit S6): this browser's list ('ci-saved-roles-v2') goes into an account only when it
+     was saved signed out ('ci-saved-roles-who' is 'anon'); once a signed-in page has used it ('acct'), the next signed-out
+     page clears it, so the next person neither sees it nor carries it into their account. Takes the account's list (null
+     when signed out), this browser's list and who saved it; returns the list to use, whether to post it to the account,
+     and who it belongs to now. */
+  function savedLoad(acct, local, who) {
+    if (!acct) return who === 'acct' ? { saved: [], sync: false, who: '' } : { saved: local, sync: false, who: who };
+    if (acct.length) return { saved: acct.slice(), sync: false, who: 'acct' };
+    var mine = who === 'anon' ? local : [];
+    return { saved: mine, sync: mine.length > 0, who: 'acct' };
   }
+  if (ME) { ME.saved = (ME.saved || []).filter(Boolean); ME.signups = ME.signups || {}; ME.tracked = ME.tracked || []; }
+  (function () {
+    var was = store.get('ci-saved-roles-who', ''), st = savedLoad(ME ? ME.saved : null, S.saved.filter(Boolean), was);
+    S.saved = st.saved;
+    if (ME || st.who !== was) { store.set('ci-saved-roles-v2', S.saved); store.set('ci-saved-roles-who', st.who); }
+    if (st.sync) syncSaved(); // first sign-in: bring the roles saved here while signed out into the account
+  })();
   function syncSaved() { if (ME) api('me/saved', { method: 'POST', body: { saved: S.saved } }).catch(function () { toast(TR('Messages|Saved jobs › Couldn’t save', 'Couldn’t save to your account. Try again.')); }); }
   function signinHref() { return (ACCT.signin || '#') + ((ACCT.signin || '').indexOf('?') > -1 ? '&' : '?') + 'to=' + encodeURIComponent(location.href); }
   function trackHref(key) { var id = ME && ME.trackedIds ? ME.trackedIds[key] : ''; return (ACCT.account || '') + (id ? '#app-' + id : '#apps'); }
@@ -1374,6 +1385,7 @@ window.CI_SITE = function (CI_IN) {
         var ix = S.saved.indexOf(j.key);
         if (ix > -1) { S.saved.splice(ix, 1); toast(TR('Messages|Saved jobs › Removed', 'Removed from saved')); } else { S.saved.push(j.key); toast(TR('Messages|Saved jobs › Saved', '<b>Saved.</b>') + ' ' + esc(j.title)); }
         store.set('ci-saved-roles-v2', S.saved); syncSaved();
+        if (!ME) store.set('ci-saved-roles-who', 'anon');
         $$('[data-action=save][data-id="' + id + '"]').forEach(function (b) { var on = S.saved.indexOf(j.key) > -1; b.setAttribute('aria-pressed', String(on)); if (b.classList.contains('btn')) b.textContent = on ? 'Saved' : 'Save role'; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); });
         var n = $('#saved-n'); if (n) n.textContent = S.saved.length;
         if (S.savedOnly) renderJobs();
