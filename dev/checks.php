@@ -2559,6 +2559,7 @@ check( 'S4: the survey page and its save take the other person\'s name from cic_
 // Q6: a Reviewer's own change of mode is a Session Change, and the room is chosen inside it
 $sp6 = fn_body( "$core/reviews/reviewers.php", 'cic_rev_set_profile' );
 check( 'Q6: the profile save sends mode and room through reviewer_room_changed and writes neither itself', false !== strpos( $sp6, "cic_rev_change(\n\t\t\t'reviewer_room_changed'," ) && false === strpos( $sp6, "'mode'    =>" ) && false === strpos( $sp6, "'room'    =>" ) && false === strpos( $sp6, 'cic_rev_next_room(' ) && false !== strpos( fn_body( "$core/reviews/change.php", 'cic_rev_change_facts' ), "\$facts['next_room'] = cic_rev_next_room( \$event_id );" ) );
+check( 'Q6 (final review 8): a mode change that fails after the details are saved says the details were saved', false !== strpos( block( $sp6, 'if ( is_wp_error( $ok ) ) {' ), "return new WP_Error( \$ok->get_error_code(), 'Your details were saved, but whether you’ll be in the room or on Zoom wasn’t changed. ' . \$ok->get_error_message()" ) && false === strpos( $sp6, "if ( is_wp_error( \$ok ) ) {\n\t\t\treturn \$ok;" ) );
 check( 'Q6: the profile is written before the Session Change, so its invites carry the new name', ( $o1 = strpos( $sp6, "'name'    => \$clean['name']," ) ) !== false && before( $sp6, "'name'    => \$clean['name'],", "cic_rev_change(\n\t\t\t'reviewer_room_changed'," ) );
 
 // Q16, P14: what is read again under the lock is checked before use; the waitlist is told after the lock

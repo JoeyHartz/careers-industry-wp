@@ -620,8 +620,8 @@ function cic_rev_set_profile( $reviewer_id, array $in ) {
 				],
 			]
 		);
-		if ( is_wp_error( $ok ) ) {
-			return $ok;
+		if ( is_wp_error( $ok ) ) { // the details above are saved: say so, so the person isn't told the whole save failed
+			return new WP_Error( $ok->get_error_code(), 'Your details were saved, but whether you’ll be in the room or on Zoom wasn’t changed. ' . $ok->get_error_message(), $ok->get_error_data() );
 		}
 	}
 	return true;
