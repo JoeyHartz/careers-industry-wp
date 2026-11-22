@@ -65,7 +65,7 @@
     var h = { 'Accept': 'application/json' }, CI = A.CI, form = typeof FormData !== 'undefined' && opts.body instanceof FormData;
     if (opts.body && !form) h['Content-Type'] = 'application/json';
     if (CI.nonce) h['X-WP-Nonce'] = CI.nonce;
-    return fetch(CI.rest + path, { method: opts.method || 'GET', headers: h, body: opts.body ? (form ? opts.body : JSON.stringify(opts.body)) : undefined, cache: 'no-store', credentials: 'same-origin' })
+    return fetch(A.restUrl(path), { method: opts.method || 'GET', headers: h, body: opts.body ? (form ? opts.body : JSON.stringify(opts.body)) : undefined, cache: 'no-store', credentials: 'same-origin' })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.message || 'Something went wrong.'); e.data = d; throw e; } return d; }); });
   }
   /* GET /expo/me once per page, shared by these features and "Show to" groups (site.js, ciShow()): A.expoMe() is
@@ -547,7 +547,7 @@
   function saveIcs(path, name) {
     var h = { 'Accept': 'text/calendar' };
     if (A.CI.nonce) h['X-WP-Nonce'] = A.CI.nonce;
-    return fetch(A.CI.rest + path, { headers: h, cache: 'no-store', credentials: 'same-origin' }).then(function (r) {
+    return fetch(A.restUrl(path), { headers: h, cache: 'no-store', credentials: 'same-origin' }).then(function (r) {
       if (!r.ok) return r.json().catch(function () { return {}; }).then(function (d) { throw new Error(d.message || 'Please try again.'); });
       var m = /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') || '');
       return r.blob().then(function (b) {

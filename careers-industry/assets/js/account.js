@@ -18,7 +18,7 @@
     var h = { 'Accept': 'application/json' }, body;
     if (opts.form) body = opts.form; else if (opts.body) { h['Content-Type'] = 'application/json'; body = JSON.stringify(opts.body); }
     if (CI.nonce) h['X-WP-Nonce'] = CI.nonce;
-    return fetch(REST + path, { method: opts.method || (body ? 'POST' : 'GET'), headers: h, body: body, cache: 'no-store', credentials: 'same-origin' })
+    return fetch(window.ciRestUrl(REST, path), { method: opts.method || (body ? 'POST' : 'GET'), headers: h, body: body, cache: 'no-store', credentials: 'same-origin', keepalive: !!opts.keepalive })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.message || ('Something went wrong (' + r.status + ').')); e.data = d.data || {}; e.status = r.status; throw e; } return d; }); });
   }
   var toastT;
@@ -505,7 +505,7 @@
   function movePanel(a) {
     if (MOVE.slots === null) return '<div class="ac-move"><p class="muted" style="margin:0">Loading open times…</p></div>';
     var days = MOVE.slots.filter(function (d) { return d.slots.some(function (s) { return s.ts * 1000 !== a.start * 1000; }); });
-    if (!days.length) return '<div class="ac-move"><p style="margin:0 0 10px">No other times are open right now.</p><button class="btn" type="button" data-ac="adv-move-close">Keep this time</button></div>';
+    if (!days.length) return '<div class="ac-move">' + (MOVE.err ? '<p class="ac-err" role="alert">' + esc(MOVE.err) + '</p>' : '') + '<p style="margin:0 0 10px">No other times are open right now.</p><button class="btn" type="button" data-ac="adv-move-close">Keep this time</button></div>';
     var d0 = MOVE.day || days[0].date, day = days.filter(function (d) { return d.date === d0; })[0] || days[0];
     return '<form class="ac-move" id="ac-move-f" data-id="' + a.id + '" novalidate><p style="margin:0 0 10px"><b>Pick a new time.</b> Your current time is released and the new one goes to Industry Relations to confirm.</p><div class="form-grid">' +
       field('mv-day', 'Day', { options: days.map(function (d) { return [d.date, d.label]; }), value: day.date }) +
@@ -615,11 +615,11 @@
     }
     if (act === 'file-del') {
       if (!window.confirm('Remove this file?')) return;
-      api('me/file/remove', { body: { slot: a.dataset.slot } }).then(function (d) { D = d; toast('File removed.'); renderTab(); });
+      api('me/file/remove', { body: { slot: a.dataset.slot } }).then(function (d) { D = d; toast('File removed.'); renderTab(); }).catch(function (er) { toast(esc(er.message)); });
       return;
     }
     if (act === 'stop-share') {
-      api('me/share', { body: { items: [] } }).then(function (d) { D = d; toast('<b>You’ve stopped sharing.</b> Your profile is private.'); renderTab(); });
+      api('me/share', { body: { items: [] } }).then(function (d) { D = d; toast('<b>You’ve stopped sharing.</b> Your profile is private.'); renderTab(); }).catch(function (er) { toast(esc(er.message)); });
       return;
     }
     if (act === 'ev-join') {
@@ -670,13 +670,24 @@
       api('me/file', { form: fd }).then(function (d) { D = d; toast('<b>Uploaded.</b> ' + esc(file.name)); renderTab(); }).catch(function (er) { busy(lbl, false); t.value = ''; if (err) err.textContent = er.message; });
     }
   });
-  var noteT = {};
+  // tracker notes are saved 700 ms after typing stops, and at once when the page is hidden or closed (audit Q31)
+  var noteT = null, noteV = {};
+  function saveNotes(leaving) {
+    clearTimeout(noteT); noteT = null;
+    var v = noteV; noteV = {};
+    if (!Object.keys(v).length || !D) return;
+    var apps = D.apps.map(function (x) { if (Object.prototype.hasOwnProperty.call(v, x.id)) x.notes = v[x.id]; return x; });
+    if (leaving) { D.apps = apps; api('me/apps', { body: { apps: apps }, keepalive: true }).catch(function () {}); } // the page may be gone before an answer
+    else saveApps(apps);
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') saveNotes(true); });
+  window.addEventListener('pagehide', function () { saveNotes(true); });
   document.addEventListener('input', function (e) {
     var t = e.target;
     if (t.closest && t.closest('.field.bad')) { var f = t.closest('.field'); f.classList.remove('bad'); $('.err', f).textContent = ''; }
     if (t.dataset && t.dataset.note) {
-      var id = t.dataset.note; clearTimeout(noteT[id]);
-      noteT[id] = setTimeout(function () { saveApps(D.apps.map(function (x) { if (x.id === id) x.notes = t.value; return x; })); }, 700);
+      noteV[t.dataset.note] = t.value; clearTimeout(noteT);
+      noteT = setTimeout(function () { saveNotes(false); }, 700);
     }
   });
 
@@ -741,7 +752,7 @@
       var ts = +val('mv-ts'); if (!ts) return;
       busy(btn, true, 'Moving…');
       api('me/advising/move', { body: { id: +f.dataset.id, ts: ts } }).then(function (d) { D = d; MOVE = { id: 0, slots: null, err: '' }; toast('<b>Moved.</b> The new time is held for you until Industry Relations confirms it.'); renderTab(); })
-        .catch(function (er) { MOVE.err = er.message; MOVE.slots = null; renderTab(); api('advising').then(function (d) { MOVE.slots = d.days || []; renderTab(); }); });
+        .catch(function (er) { MOVE.err = er.message; MOVE.slots = null; renderTab(); api('advising').then(function (d) { MOVE.slots = d.days || []; renderTab(); }).catch(function () { MOVE.slots = []; renderTab(); }); });
       return;
     }
     if (f.id === 'ac-fu-f') {
@@ -1245,7 +1256,7 @@
     if (act === 'org-list') { a.disabled = true; api('me/org/listing', { body: { ask: 'list' } }).then(function (d) { D = d; toast('<b>Sent.</b> Industry Relations will email you when they decide.'); renderTab(); }).catch(function (er) { a.disabled = false; toast(esc(er.message)); }); return; }
     if (act === 'org-unlist') { if (!window.confirm('Take your organization off the public page? It comes off right away. You can ask to be listed again later.')) return; a.disabled = true; api('me/org/listing', { body: { ask: 'remove' } }).then(function (d) { D = d; toast('<b>Done.</b> Your organization is no longer listed.'); renderTab(); }).catch(function (er) { a.disabled = false; toast(esc(er.message)); }); return; }
     if (act === 'org-logo-del') { if (!window.confirm('Remove your organization’s logo?')) return; api('me/org/logo', { body: { remove: 1 } }).then(function (d) { D = d; toast('Logo removed.'); renderTab(); }).catch(function (er) { toast(esc(er.message)); }); return; }
-    if (act === 'photo-del') { if (!window.confirm('Remove your photo? Your public profile will be hidden until you add another.')) return; api('me/photo', { body: { remove: 1 } }).then(function (d) { D = d; toast('Photo removed.'); renderTab(); }); return; }
+    if (act === 'photo-del') { if (!window.confirm('Remove your photo? Your public profile will be hidden until you add another.')) return; api('me/photo', { body: { remove: 1 } }).then(function (d) { D = d; toast('Photo removed.'); renderTab(); }).catch(function (er) { toast(esc(er.message)); }); return; }
   });
 
   /* ---- forms ---- */

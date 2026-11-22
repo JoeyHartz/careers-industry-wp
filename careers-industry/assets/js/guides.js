@@ -613,7 +613,7 @@ window.CI_GUIDES = function (X) {
   }
   // a QR code: a real one for an address (when the QR script is on the page), or the drawn placeholder
   function pgQr(url) {
-    if (url && window.CIQR) { try { return '<span class="pd-qrc pd-qrr">' + window.CIQR(String(url), { label: 'QR code: ' + esc(url) }).replace('fill="#000"', 'fill="#13294B"') + '</span>'; } catch (e) {} }
+    if (url && window.CIQR) { try { return '<span class="pd-qrc pd-qrr">' + window.CIQR(String(url), { label: 'QR code: ' + url }).replace('fill="#000"', 'fill="#13294B"') + '</span>'; } catch (e) {} }
     return null;
   }
 

@@ -3084,6 +3084,25 @@ foreach ( array_values( $sb9_cases ) as $k => $want ) {
 }
 check( 'S21: signinHref() carries signinBack( location.href )', false !== strpos( js_fn_src( $sj9, 'signinHref' ), "'to=' + encodeURIComponent(signinBack(location.href))" ) );
 
+// Q31: a REST path with its own query is joined to the REST base, which with plain permalinks has one already (?rest_route=)
+$ru9 = js_fn_src( $sj9, 'ciRestUrl' );
+check( 'Q31: ciRestUrl() found in site.js', '' !== $ru9 );
+$ru9_cases = [
+	[ [ 'https://x.test/wp-json/ci/v1/', 'expo/rep?rep=1&t=2' ], 'https://x.test/wp-json/ci/v1/expo/rep?rep=1&t=2' ],
+	[ [ 'https://x.test/?rest_route=/ci/v1/', 'expo/rep?rep=1&t=2' ], 'https://x.test/?rest_route=/ci/v1/expo/rep&rep=1&t=2' ],
+	[ [ 'https://x.test/?rest_route=/ci/v1/', 'me' ], 'https://x.test/?rest_route=/ci/v1/me' ],
+	[ [ 'https://x.test/wp-json/ci/v1/', 'me' ], 'https://x.test/wp-json/ci/v1/me' ],
+];
+$ru9_out = '' === $ru9 ? null : js_run( $ru9 . "\nprocess.stdout.write(JSON.stringify(" . json_encode( array_column( $ru9_cases, 0 ) ) . ".map(([b, p]) => ciRestUrl(b, p))));\n" );
+check( 'Q31: node ran ciRestUrl()', is_array( $ru9_out ) && count( $ru9_out ) === count( $ru9_cases ) );
+foreach ( $ru9_cases as $k => [ $in, $want ] ) {
+	check( "Q31: ciRestUrl( '{$in[0]}', '{$in[1]}' ) is $want", ( $ru9_out[ $k ] ?? null ) === $want );
+}
+check( 'Q31: every REST call joins its path with ciRestUrl()', false !== strpos( js_fn_src( $sj9, 'api' ), 'fetch(ciRestUrl(REST, path),' ) && false !== strpos( js_fn_src( $aj9, 'api' ), 'fetch(window.ciRestUrl(REST, path),' ) && false !== strpos( js_fn_src( $xj9, 'rest' ), 'fetch(A.restUrl(path),' ) && false !== strpos( js_fn_src( $xj9, 'saveIcs' ), 'fetch(A.restUrl(path),' ) && false !== strpos( js_fn_src( $rj9, 'rest' ), 'fetch(A.restUrl(path),' ) );
+check( 'Q31: no theme script joins a query to CI.rest by hand any more', false === strpos( $sj9 . $aj9 . $xj9 . $rj9, 'REST.indexOf(\'?\')' ) && ! preg_match( '/fetch\((A\.)?CI\.rest \+/', $sj9 . $aj9 . $xj9 . $rj9 ) );
+check( 'Q31: nothing handles the remind and advisor actions nothing draws', false === strpos( $sj9, "case 'remind':" ) && false === strpos( $sj9, "case 'advisor':" ) );
+check( 'Q31: the QR wrapper escapes its aria-label', false === strpos( (string) file_get_contents( "$ROOT/careers-industry/assets/js/qr.js" ), "aria-label=\"'+(opts.label||'QR code')+'\"" ) );
+
 // S22: plain wording put in an attribute is escaped at each sink, and the text section's button link must be a safe address
 $hj9 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/home.js" ) . file_get_contents( "$ROOT/careers-industry/assets/js/sections/jobs.js" ) . file_get_contents( "$ROOT/careers-industry/assets/js/sections/pathways.js" ) . file_get_contents( "$ROOT/careers-industry/assets/js/sections/partners.js" );
 check( 'S22: no wording goes straight into an attribute in the named sections', ! preg_match( "/(placeholder|aria-label|href|class)=\"' \+\s*(T|TR)\(/", $hj9 . $rj9 ) && false !== strpos( $hj9, "href=\"#' + esc(p[4]) + '\"" ) && false !== strpos( $hj9, "'<div class=\"tier ' + esc(t[4]) + '\">" ) );

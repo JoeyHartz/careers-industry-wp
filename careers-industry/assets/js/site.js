@@ -1,5 +1,14 @@
 /*! Careers & Industry theme: site script. Adapted from the Careers & Industry site prototype. */
 
+/* A REST path, which may carry its own query ('expo/rep?rep=1'), joined to the REST base, which with plain permalinks
+   carries one already ('/?rest_route=/ci/v1/'): then the path's '?' becomes '&'. The section scripts reach it as
+   A.restUrl(path), account.js as window.ciRestUrl. */
+function ciRestUrl(base, path) {
+  base = String(base || ''); path = String(path || '');
+  return base.indexOf('?') > -1 ? base + path.replace('?', '&') : base + path;
+}
+window.ciRestUrl = ciRestUrl;
+
 window.CI_SITE = function (CI_IN) {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -28,7 +37,7 @@ window.CI_SITE = function (CI_IN) {
     var h = { 'Accept': 'application/json' };
     if (opts.body) h['Content-Type'] = 'application/json';
     if (CI.nonce) h['X-WP-Nonce'] = CI.nonce;
-    return fetch(REST + path, { method: opts.method || 'GET', headers: h, body: opts.body ? JSON.stringify(opts.body) : undefined, cache: 'no-store', credentials: 'same-origin' })
+    return fetch(ciRestUrl(REST, path), { method: opts.method || 'GET', headers: h, body: opts.body ? JSON.stringify(opts.body) : undefined, cache: 'no-store', credentials: 'same-origin' })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.message || ('HTTP ' + r.status)); e.data = d; e.status = r.status; throw e; } return d; }); });
   }
   /* Site text: wording edited in the block editor (each section block keeps its own edits). T(key, default) for text,
@@ -432,6 +441,7 @@ window.CI_SITE = function (CI_IN) {
     opts: opts,
     pageHead: pageHead,
     partnerCards: partnerCards,
+    restUrl: function (path) { return ciRestUrl(CI.rest, path); },
     rows: rows,
     split: split,
     tsBox: tsBox,
@@ -615,7 +625,7 @@ window.CI_SITE = function (CI_IN) {
     if (ADV && ADV.type !== type) { ADV = null; ADV_SEL = { ts: null, topic: '', format: '' }; }
     ADV_STATE = 'loading'; renderAdv();
     var done = false, slow = setTimeout(function () { if (done) return; done = true; ADV_STATE = 'error'; renderAdv(); }, 15000);
-    api(type === 'meeting' ? 'advising' + (REST.indexOf('?') > -1 ? '&' : '?') + 'type=meeting' : 'advising').then(function (d) { if (done) return; done = true; clearTimeout(slow); ADV = d; ADV_STATE = d && d.feedOk ? 'ok' : 'nofeed'; if (!ADV_SEL.format && d.formats && d.formats.length) ADV_SEL.format = d.formats[0].key; renderAdv(); })
+    api(type === 'meeting' ? 'advising?type=meeting' : 'advising').then(function (d) { if (done) return; done = true; clearTimeout(slow); ADV = d; ADV_STATE = d && d.feedOk ? 'ok' : 'nofeed'; if (!ADV_SEL.format && d.formats && d.formats.length) ADV_SEL.format = d.formats[0].key; renderAdv(); })
       .catch(function (err) { if (done) return; done = true; clearTimeout(slow); if (window.console) console.warn('[Careers & Industry] Advising times failed to load:', err && err.message); ADV_STATE = 'error'; renderAdv(); });
   }
   function opts(list) { return list.map(function (o) { return '<option>' + esc(o) + '</option>'; }).join(''); }
@@ -1413,13 +1423,6 @@ window.CI_SITE = function (CI_IN) {
       }
       case 'fair-tab': S.fairTab = a.dataset.v; renderFairPanel(); break;
       case 'ev-aud': S.evAud = a.dataset.v; $$('[data-action=ev-aud]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === S.evAud)); }); renderEvents(); break;
-      case 'remind': {
-        var eid = +a.dataset.id, k2 = S.remind.indexOf(eid);
-        if (k2 > -1) S.remind.splice(k2, 1); else { S.remind.push(eid); toast(TR('Messages|Events › Reminder set', '<b>Reminder set.</b>') + ' ' + esc(EVENTS[eid].t)); }
-        store.set('ci-remind', S.remind);
-        var on = S.remind.indexOf(eid) > -1; a.setAttribute('aria-pressed', String(on)); a.textContent = on ? '✓ Reminder set' : 'Remind me';
-        break;
-      }
       case 'rg-go': G.rgGo(+a.dataset.i); break;
       case 'rg-ex': S.rgEx = +a.dataset.k; $$('#rg .obb .chip').forEach(function (c) { c.setAttribute('aria-pressed', String(+c.dataset.k === S.rgEx)); }); var nt = $('#obb-note'), ex = G.rgP().ex[S.rgEx]; if (nt) nt.innerHTML = '<b>' + ex[0] + ':</b> ' + esc(ex[2]); G.rgBullet(); requestAnimationFrame(G.rgCamera); break;
       case 'rg-prog': G.rgSetProg(a.dataset.p); break;
@@ -1432,7 +1435,6 @@ window.CI_SITE = function (CI_IN) {
       case 'rg-copy': G.copyText($('#rd-b1 .b1t').textContent).then(function () { toast(TR('Messages|Copy › Resume line copied', '<b>Copied.</b> Paste it into your resume.')); }); break;
       case 'bk-topic': ADV_SEL.topic = a.dataset.v; $$('[data-action=bk-topic]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === ADV_SEL.topic)); }); var tE = $('#bf-topic .err'); if (tE) tE.textContent = ''; break;
       case 'bk-fmt': ADV_SEL.format = a.dataset.v; $$('[data-action=bk-fmt]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === ADV_SEL.format)); }); break;
-      case 'advisor': S.advisor = +a.dataset.i; $$('[data-action=advisor]').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.i === S.advisor)); }); updateSlotSum(); break;
       case 'week': S.week = Math.max(0, S.week + +a.dataset.dir); renderAdv(); break;
       case 'slot': if (!a.disabled) { ADV_SEL.ts = +a.dataset.id; $$('.slot').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.id === ADV_SEL.ts)); }); updateSlotSum(); } break;
 

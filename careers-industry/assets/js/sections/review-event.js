@@ -34,7 +34,7 @@
     var h = { 'Accept': 'application/json' }, CI = A.CI;
     if (opts.body) h['Content-Type'] = 'application/json';
     if (CI.nonce) h['X-WP-Nonce'] = CI.nonce;
-    return fetch(CI.rest + path, { method: opts.method || 'GET', headers: h, body: opts.body ? JSON.stringify(opts.body) : undefined, cache: 'no-store', credentials: 'same-origin' })
+    return fetch(A.restUrl(path), { method: opts.method || 'GET', headers: h, body: opts.body ? JSON.stringify(opts.body) : undefined, cache: 'no-store', credentials: 'same-origin' })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.message || 'Something went wrong.'); e.data = d; throw e; } return d; }); });
   }
   function chips(list) { return list.map(function (a) { return '<span class="rev-area">' + esc(a) + '</span>'; }).join(''); }
