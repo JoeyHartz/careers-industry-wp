@@ -2857,5 +2857,71 @@ check( 'Q26 ics: the calendar fetch counts a repeating event it can\'t read as a
 check( 'Q26: an appointment\'s time names the advising time zone, not always Central', false === strpos( fn_body( "$core/advising.php", 'cic_adv_when' ), '(Central)' ) && false !== strpos( fn_body( "$core/advising.php", 'cic_adv_when' ), 'cic_adv_tz_label( $tz->getName() )' ) );
 check( 'Q26: a request\'s name, major and year are capped', false !== strpos( $cl7, "\$name = mb_substr( sanitize_text_field( (string) \$in['name'] ), 0, 120 );" ) && false !== strpos( $cl7, "'major'   => mb_substr(" ) && false !== strpos( $cl7, "'year'    => mb_substr(" ) );
 
+/* Audit 2026-11-22, theme PHP (task 8). */
+// P2: a page's CI.site holds only the site data its section files read (CI_SECTION_SITE, next to CI_SECTION_FILES)
+$sec8 = (string) file_get_contents( "$theme/sections.php" );
+preg_match( '/const CI_SECTION_SITE = (\[.*?\n\]);/s', $sec8, $cs8 );
+if ( ! defined( 'CI_SECTION_SITE' ) && isset( $cs8[1] ) ) {
+	eval( 'const CI_SECTION_SITE = ' . $cs8[1] . ';' );
+}
+lift( "$theme/sections.php", 'ci_site_keys' );
+check( 'P2: no section file, no site data', [] === ci_site_keys( [] ) && [] === ci_site_keys( [ 'jobs', 'credit', 'events' ] ) );
+check( 'P2: the home page gets the strip only', [ 'strip' ] === ci_site_keys( [ 'home' ] ) );
+check( 'P2: keys from several files, once each', [ 'strip', 'pathways', 'employers' ] === ci_site_keys( [ 'home', 'pathways', 'employers' ] ) );
+// every read of the site data in the scripts is covered: a section file's reads by its own entry, site.js's and the guides' by the files that use them
+$alias8 = [ 'OUTCOMES' => 'pathways', 'PARTNERS' => 'strip', 'marquee' => 'strip', 'EMPLOYERS' => 'employers', 'COMMUNITY' => 'community', 'ALUMNI' => 'alumni', 'INTERESTS' => 'interests', 'HINTS' => 'hints', 'FOLLOWUP' => 'followup' ];
+$cov8   = true;
+$miss8  = [];
+foreach ( glob( "$ROOT/careers-industry/assets/js/sections/*.js" ) as $f8 ) {
+	if ( substr( $f8, -7 ) === '.min.js' ) {
+		continue;
+	}
+	$js8  = (string) file_get_contents( $f8 );
+	$file = basename( $f8, '.js' );
+	$need = [];
+	preg_match_all( '/\bA\.(' . implode( '|', array_keys( $alias8 ) ) . ')\b/', $js8, $am8 );
+	foreach ( $am8[1] as $a8 ) {
+		$need[] = $alias8[ $a8 ];
+	}
+	preg_match_all( '/\b(?:A\.SITE|CI\.site)\.([a-z]+)/', $js8, $sm8 );
+	$need = array_merge( $need, $sm8[1] );
+	if ( false !== strpos( $js8, 'sp-grid' ) ) {
+		$need[] = 'portfolios'; // the student portfolio grid (renderSP() in site.js)
+	}
+	foreach ( array_diff( array_unique( $need ), ci_site_keys( [ $file ] ) ) as $k8 ) {
+		$miss8[] = "$file: $k8";
+	}
+}
+preg_match_all( '/\bCI\.site\.([a-z]+)/', $guides_js, $gm8 );
+foreach ( array_unique( $gm8[1] ) as $k8 ) {
+	foreach ( [ 'resume', 'portfolio' ] as $file ) {
+		if ( ! in_array( $k8, ci_site_keys( [ $file ] ), true ) ) {
+			$miss8[] = "guides.js ($file): $k8";
+		}
+	}
+}
+preg_match_all( '/\bSITE\.([a-z]+)/', $site_js, $ss8 );
+$known8 = array_merge( array_values( $alias8 ), [ 'portfolios' ] );
+foreach ( array_diff( array_unique( $ss8[1] ), $known8 ) as $k8 ) {
+	$miss8[] = "site.js reads SITE.$k8 itself";
+}
+check( 'P2: every site data read in the scripts is in CI_SECTION_SITE (' . implode( ', ', $miss8 ) . ')', ! $miss8 && count( $ss8[1] ) >= 9 );
+check( 'P2: window.CI carries only the site data of the page\'s section files', false !== strpos( fn_body( "$theme/setup.php", 'ci_front_data' ), "array_intersect_key( cic_site_data(), array_flip( ci_site_keys( ci_section_files() ) ) )" ) && false === strpos( fn_body( "$theme/setup.php", 'ci_front_data' ), "\$data['site']    = cic_site_data();" ) );
+// Q9: the REST nonce is printed only for someone signed in, and no script sends X-WP-Nonce without one
+$fd8 = fn_body( "$theme/setup.php", 'ci_front_data' );
+check( 'Q9: window.CI\'s nonce only when signed in', 1 === substr_count( $fd8, "wp_create_nonce( 'wp_rest' )" ) && (bool) preg_match( "/if \( is_user_logged_in\(\) \) \{\s*\\\$data\['nonce'\] = wp_create_nonce\( 'wp_rest' \);\s*\}/", $fd8 ) );
+$nh8 = true;
+foreach ( array_merge( glob( "$ROOT/careers-industry/assets/js/*.js" ), glob( "$ROOT/careers-industry/assets/js/sections/*.js" ) ) as $f8 ) {
+	if ( substr( $f8, -7 ) === '.min.js' ) {
+		continue;
+	}
+	foreach ( file( $f8 ) as $l8 ) {
+		if ( false !== strpos( $l8, "'X-WP-Nonce'" ) && ! preg_match( "/if \((A\.)?CI\.nonce\) h\['X-WP-Nonce'\] = (A\.)?CI\.nonce;/", $l8 ) ) {
+			$nh8 = false;
+		}
+	}
+}
+check( 'Q9: every X-WP-Nonce header is sent only when there is a nonce', $nh8 );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

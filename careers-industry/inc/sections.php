@@ -95,6 +95,31 @@ const CI_SECTION_FILES = [
 	'community'    => [ 'community' ],
 	'alumni'       => [ 'alumni' ],
 ];
+/**
+ * The parts of the Core plugin's site data (cic_site_data()) each section file reads, as site.js shares them (A.SITE,
+ * A.OUTCOMES, A.PARTNERS, A.EMPLOYERS, A.COMMUNITY, A.ALUMNI, A.INTERESTS, A.HINTS, A.FOLLOWUP, A.marquee() and the
+ * student portfolio grid) or as CI.site: a page's CI.site holds only those of the files it loads (ci_site_keys()); the
+ * editor gets all of it. The guides (guides.js, loaded with the resume and portfolio sections) read the email.
+ */
+const CI_SECTION_SITE = [
+	'home'      => [ 'strip' ],
+	'pathways'  => [ 'pathways', 'strip' ],
+	'employers' => [ 'employers', 'pathways' ],
+	'community' => [ 'community' ],
+	'alumni'    => [ 'alumni', 'majors' ],
+	'contact'   => [ 'interests', 'hints', 'followup', 'email' ],
+	'portfolio' => [ 'portfolios', 'email' ],
+	'resume'    => [ 'email' ],
+	'expo-live' => [ 'majors' ],
+];
+/** The site data keys these section files read (CI_SECTION_SITE). */
+function ci_site_keys( $files ) {
+	$out = [];
+	foreach ( (array) $files as $f ) {
+		$out = array_merge( $out, CI_SECTION_SITE[ $f ] ?? [] );
+	}
+	return array_values( array_unique( $out ) );
+}
 /** The section files this page needs: its own view's, and those of every section in its content. */
 function ci_section_files() {
 	$views = [ ci_current_view() ];

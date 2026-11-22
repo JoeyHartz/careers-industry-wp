@@ -465,8 +465,8 @@ test('site data cached before the update is rebuilt, and the home and Pathways p
       await expect(page.locator('#view [data-sec]').first()).toBeAttached();
       await page.waitForTimeout(300);
       expect(errs, path).toEqual([]);
+      if (path === '/') expect(await page.evaluate(() => Array.isArray(window.CI.site.strip))).toBe(true); // a fresh build, not the old cache (the strip is sent where the marquee is drawn)
     }
-    expect(await page.evaluate(() => Array.isArray(window.CI.site.strip))).toBe(true); // a fresh build, not the old cache
   } finally {
     await request.post(R + 'site-data-old', { params: { clear: 1 } });
   }
@@ -484,8 +484,8 @@ test('the pages draw even from site data that has no strip and no Ways engaged',
       await expect(page.locator('#view [data-sec]').first()).toBeAttached();
       await page.waitForTimeout(300);
       expect(errs, path).toEqual([]);
+      if (path === '/') expect(await page.evaluate(() => window.CI.site.strip)).toBeUndefined(); // the old data was what drew (on the home page, which is sent the strip)
     }
-    expect(await page.evaluate(() => window.CI.site.strip)).toBeUndefined(); // the old data was what drew
     await expect(page.locator('.pt-card').first()).toBeVisible();
   } finally {
     await request.post(R + 'site-data-old', { params: { clear: 1 } });

@@ -214,9 +214,13 @@ function ci_front_data() {
 	$data               = [
 		'routes' => $routes,
 		'rest'   => esc_url_raw( rest_url( 'ci/v1/' ) ),
-		'nonce'  => wp_create_nonce( 'wp_rest' ),
 		'home'   => home_url( '/' ),
 	];
+	// the REST nonce only for someone signed in (Q9): a signed-out visitor's calls need none, so a cached page never
+	// carries one that has expired (site.js sends X-WP-Nonce only when there is one)
+	if ( is_user_logged_in() ) {
+		$data['nonce'] = wp_create_nonce( 'wp_rest' );
+	}
 	// Quick find's pages: the main navigation menu's links (the built-in list in site.js when no menu is set)
 	$tree = ci_menu_tree( 'ci-main' );
 	if ( $tree ) {
@@ -254,7 +258,8 @@ function ci_front_data() {
 		];
 	}
 	if ( function_exists( 'cic_site_data' ) ) {
-		$data['site']    = cic_site_data();
+		// only the parts the page's sections read (P2: CI_SECTION_SITE in inc/sections.php); the editor gets all of it
+		$data['site']    = (object) array_intersect_key( cic_site_data(), array_flip( ci_site_keys( ci_section_files() ) ) );
 		$data['feedRaw'] = cic_jobs_feed_url();
 		if ( function_exists( 'cic_adv_opts' ) ) {
 			$data['advisingBackup'] = cic_adv_opts()['backup'];
