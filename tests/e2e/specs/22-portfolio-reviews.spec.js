@@ -404,6 +404,42 @@ test.describe('Reviewers', () => {
     }
   });
 
+  test('a Reviewer without an account: their link stops when declined or withdrawn, and 14 days after the Review Event', async ({ page, request }) => {
+    const ev = await nightEvent(page, request);
+    const shift = async (hours, start) => expect((await request.post('/wp-json/ci-e2e/v1/rev-shift/' + ev.id, { data: { hours, start } })).ok()).toBeTruthy();
+    /** A new approved Reviewer with no account, and the token their email carries. */
+    const signUp = async (name) => {
+      const email = name.toLowerCase().replace(/\W+/g, '.') + '.' + Date.now() + '@example.com';
+      expect((await request.post(ev.route, { data: { name, email, areas: ['Motion'] } })).status()).toBe(201);
+      const rid = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=' + encodeURIComponent(email) + '&event=' + ev.id)).json()).id;
+      expect((await request.post('/wp-json/ci-e2e/v1/rev-approve/' + rid)).ok()).toBeTruthy();
+      await runCron(request, 'cic_acct_mailq');
+      const m = await waitForMail(request, (x) => x.to.includes(email) && /you.re reviewing/i.test(x.subject));
+      return { rid, tok: linkIn(m, /\?r=\d+&t=/).match(/t=([0-9a-f]+)/)[1] };
+    };
+    // a refused link answers a signed-out visitor 401 (cic_rev_rest_can(), reviews/rest.php); it works only while the
+    // sign-up is pending or approved, has no account, and until 14 days after the end (cic_rev_token_live(), reviewers.php)
+    const view = async (u) => (await request.get(REST + 'reviews/reviewer/' + u.rid + '?t=' + u.tok)).status();
+    const a = await signUp('Lia Link');
+    expect(await view(a)).toBe(200);
+    expect((await request.post('/wp-json/ci-e2e/v1/rev-status/' + a.rid + '?status=declined')).ok()).toBeTruthy();
+    expect(await view(a)).toBe(401);
+    expect((await request.post('/wp-json/ci-e2e/v1/rev-status/' + a.rid + '?status=approved')).ok()).toBeTruthy();
+    expect(await view(a)).toBe(200);
+    expect((await request.delete(REST + 'reviews/reviewer/' + a.rid + '?token=' + a.tok)).status()).toBe(200); // withdrawn with the link
+    expect(await view(a)).toBe(401);
+    const b = await signUp('Lou Later');
+    try {
+      await shift(-(13 * 24 + 2)); // it ended 13 days ago (2 hours long): the link still works
+      expect(await view(b)).toBe(200);
+      await shift(-(14 * 24 + 3)); // it ended 14 days and an hour ago
+      expect(await view(b)).toBe(401);
+    } finally {
+      await shift(0, ev.start); // exactly where it was
+    }
+    expect(await view(b)).toBe(200);
+  });
+
   test('a reviewer ticks the times they offer', async ({ page, browser, baseURL, request }) => {
     const ev = await nightEvent(page, request);
     await login(page, 'reviewer');
@@ -787,9 +823,10 @@ test.describe('Booking', () => {
     expect(before.terms.agreed).toBe(false);
     expect(before.terms.html).toContain('student information');
     expect(JSON.stringify(before)).not.toContain('Motion reel');
-    expect([401, 403]).toContain((await request.get(p + '?token=' + tok, { maxRedirects: 0 })).status());
+    // (the portfolio route refuses everyone with 401, signed in or not; the other routes a signed-out visitor with 401: reviews/rest.php)
+    expect((await request.get(p + '?token=' + tok, { maxRedirects: 0 })).status()).toBe(401);
     expect((await request.post(REST + 'reviews/reviewer/' + rid + '/terms', { data: { token: tok } })).status()).toBe(400); // must tick
-    expect([401, 403]).toContain((await request.post(REST + 'reviews/reviewer/' + rid + '/terms', { data: { agree: true, token: 'c'.repeat(64) } })).status());
+    expect((await request.post(REST + 'reviews/reviewer/' + rid + '/terms', { data: { agree: true, token: 'c'.repeat(64) } })).status()).toBe(401);
     // an Administrator's session isn't the Reviewer's agreement: only the private link counts
     await login(page, 'admin');
     expect((await page.request.post(REST + 'reviews/reviewer/' + rid + '/terms', { headers: { 'X-WP-Nonce': await nonceOf(page) }, data: { agree: true } })).status()).toBe(403);
@@ -799,9 +836,9 @@ test.describe('Booking', () => {
     expect(after.terms.agreed).toBe(true);
     expect(after.sessions).toHaveLength(1);
     expect(after.sessions[0].note).toBe('Motion reel');
-    expect([401, 403]).toContain((await request.get(p, { maxRedirects: 0 })).status());
-    expect([401, 403]).toContain((await request.get(p + '?token=' + 'a'.repeat(64), { maxRedirects: 0 })).status());
-    expect([401, 403, 404]).toContain((await loser.page.request.get(p, { maxRedirects: 0 })).status()); // the student can't use it either
+    expect((await request.get(p, { maxRedirects: 0 })).status()).toBe(401);
+    expect((await request.get(p + '?token=' + 'a'.repeat(64), { maxRedirects: 0 })).status()).toBe(401);
+    expect((await loser.page.request.get(p, { maxRedirects: 0 })).status()).toBe(401); // the student can't use it either
     const go = await request.get(p + '?token=' + tok, { maxRedirects: 0 });
     expect(go.status()).toBe(302);
     expect(go.headers()['location']).toContain('cic_file=');
@@ -813,14 +850,15 @@ test.describe('Booking', () => {
     expect((await request.get(plain, { maxRedirects: 0 })).status()).toBe(302);
     // a Reviewer staff decline loses the portfolio at once, link or not
     expect((await request.post('/wp-json/ci-e2e/v1/rev-status/' + rid + '?status=declined')).ok()).toBeTruthy();
-    expect([401, 403]).toContain((await request.get(p + '?token=' + tok, { maxRedirects: 0 })).status());
+    expect((await request.get(p + '?token=' + tok, { maxRedirects: 0 })).status()).toBe(401);
     expect((await request.get(go.headers()['location'], { maxRedirects: 0 })).status()).toBe(302); // the earlier signed link goes to sign-in too
-    expect(JSON.stringify((await (await request.get(REST + 'reviews/reviewer/' + rid + '?t=' + tok)).json()).mine.sessions.map((x) => x.portfolio))).not.toContain('cic_file');
+    // and the private link itself stops working: it works only while the sign-up is pending or approved (S3, cic_rev_token_live())
+    expect((await request.get(REST + 'reviews/reviewer/' + rid + '?t=' + tok)).status()).toBe(401);
     expect((await request.post('/wp-json/ci-e2e/v1/rev-status/' + rid + '?status=approved')).ok()).toBeTruthy();
     // the Reviewer cancels with the token; a wrong token can't
-    expect([401, 403]).toContain((await request.delete(REST + 'reviews/session/' + sid, { data: { token: 'b'.repeat(64) } })).status());
+    expect((await request.delete(REST + 'reviews/session/' + sid, { data: { token: 'b'.repeat(64) } })).status()).toBe(401);
     expect((await request.delete(REST + 'reviews/session/' + sid, { data: { token: tok } })).status()).toBe(200);
-    expect([401, 403, 404, 400]).toContain((await request.get(p + '?token=' + tok, { maxRedirects: 0 })).status()); // a cancelled session shares nothing
+    expect((await request.get(p + '?token=' + tok, { maxRedirects: 0 })).status()).toBe(401); // a cancelled session shares nothing (cic_rev_portfolio_open())
     expect((await request.delete(REST + 'reviews/session/' + sid, { data: { token: tok } })).status()).toBeGreaterThanOrEqual(400); // and can't be cancelled twice
   });
 
