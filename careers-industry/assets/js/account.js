@@ -170,11 +170,30 @@
     if (TAB === 'apps' && FOCUS_APP) { var it = document.getElementById('app-' + FOCUS_APP); FOCUS_APP = ''; if (it) { it.classList.add('ac-flash'); it.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); var sel = $('select', it); if (sel) sel.focus({ preventScroll: true }); } }
     if ((TAB === 'saved' || TAB === 'apps' || TAB === 'overview') && JOBS === null) loadJobs();
   }
-  // Coming back to this tab after booking or signing up elsewhere: refresh quietly (not while a form is open).
+  // Coming back to this tab after booking or signing up elsewhere: refresh quietly (not while a form is open or has
+  // changes not saved yet, audit Q29).
   var LOADED_AT = Date.now();
+  function unsaved() {
+    var body = $('#ac-body');
+    return !!body && $$('input, textarea, select', body).some(function (el) {
+      if (el.dataset.note || el.dataset.stage || el.type === 'file' || el.type === 'search' || el.type === 'hidden' || el.closest('.ax-filters')) return false; // saved as they change, or not an edit
+      if (el.tagName === 'SELECT') { var o = el.options, d = 0; for (var i = 0; i < o.length; i++) if (o[i].defaultSelected) d = i; return o.length > 0 && el.selectedIndex !== d; }
+      if (el.type === 'checkbox' || el.type === 'radio') return el.checked !== el.defaultChecked;
+      return el.value !== el.defaultValue;
+    });
+  }
+  // a form saved without being drawn again: what it holds now is what's saved
+  function markSaved(f) {
+    $$('input, textarea, select', f).forEach(function (el) {
+      if (el.tagName === 'SELECT') Array.prototype.forEach.call(el.options, function (o) { o.defaultSelected = o.selected; });
+      else if (el.type === 'checkbox' || el.type === 'radio') el.defaultChecked = el.checked;
+      else if (el.type !== 'file') el.defaultValue = el.value;
+    });
+  }
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState !== 'visible' || page !== 'account' || !D || Date.now() - LOADED_AT < 20000 || MOVE.id || FU_OPEN || $('#ac-modal')) return;
     if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    if (unsaved() || noteT) return;
     LOADED_AT = Date.now();
     if (D.user.kind === 'admin') loadAdmin(true); // the queue and sign-ups change while you're away
     api('me').then(function (d) { d.saved = (d.saved || []).filter(Boolean); D = d; if (D.user.kind !== 'pending' && !D.user.needsAgreement && $('#ac-body')) renderTab(); else renderAccount(); }).catch(function () {});
@@ -274,7 +293,7 @@
     var t = e.target; if (!t || t.id !== 'f-expo-inv') return;
     var out = t.checked; t.disabled = true;
     api('me/expo-invites', { body: { out: out } }).then(function (d) {
-      D.user.expoInvites = !d.out; t.disabled = false; t.checked = !!d.out;
+      D.user.expoInvites = !d.out; t.disabled = false; t.checked = !!d.out; t.defaultChecked = t.checked; // saved: not a change to keep (Q29)
       toast(d.out ? '<b>Saved.</b> We won’t invite you to future Expos.' : '<b>Saved.</b> We may invite you to future Expos.');
     }).catch(function (er) { t.disabled = false; t.checked = !out; toast('<b>Not saved.</b> ' + esc(er.message)); });
   });
@@ -726,7 +745,7 @@
       var pb = { about: val('about'), experience: val('experience'), education: val('education'), portfolio: val('portfolio'), phone: val('phone'), personal_email: val('personal_email'), major: val('major'), majorOther: val('majorOther'), gradYear: +val('gradYear') };
       busy(btn, true, 'Saving…');
       api('me/profile', { body: pb }).then(function (d) {
-        D = d; busy(btn, false); refreshTabs();
+        D = d; busy(btn, false); refreshTabs(); markSaved(f);
         // a new personal email waits for its owner to confirm it: say so under the field and in the message
         var p = D.profile || {}, pending = !!p.personal_email && p.personal_email_ok === false, h = $('#ff-personal_email .hint');
         if (h) h.textContent = pending ? 'Not confirmed yet: use the link we emailed to it' : (D.user && D.user.senior ? 'Add one before you graduate' : 'Keeps your account after graduation');
