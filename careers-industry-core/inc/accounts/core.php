@@ -436,9 +436,10 @@ function cic_log_label( $action ) {
 }
 
 /* ---------- Mail queue: bulk email in small batches (campus relay limits) ---------- */
+/** Queue one email. Returns whether it was written to the queue. */
 function cic_mailq_add( $to, $subject, $html, $args = [] ) {
 	global $wpdb;
-	$wpdb->insert(
+	return false !== $wpdb->insert(
 		cic_acct_tables()['mailq'],
 		[
 			'to_addr' => $to,

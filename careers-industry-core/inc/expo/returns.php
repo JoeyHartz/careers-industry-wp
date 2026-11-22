@@ -338,10 +338,13 @@ function cic_expo_return_send( int $expo_id, array $user_ids ) {
 					$e = cic_expo_get( $expo_id );
 					foreach ( $sent as $p ) {
 						$u = get_userdata( $p['user_id'] );
-						if ( $u ) {
-							cic_email_queue( 'expo_return_invite', $u->user_email, cic_expo_return_vars( $u, $p['grp'], $e ), [ 'unsubscribe' => cic_expo_optout_rest_url( (int) $u->ID ) ] );
+						if ( $u && false === cic_email_queue( 'expo_return_invite', $u->user_email, cic_expo_return_vars( $u, $p['grp'], $e ), [ 'unsubscribe' => cic_expo_optout_rest_url( (int) $u->ID ) ] ) ) {
+							$fail = 'an invitation couldn’t be queued'; // sent and queued must not differ: none are
+							break;
 						}
 					}
+				}
+				if ( '' === $fail && $saved && ! is_wp_error( $saved ) ) {
 					$done = false !== $wpdb->query( 'COMMIT' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- this send's transaction
 				}
 			} finally {

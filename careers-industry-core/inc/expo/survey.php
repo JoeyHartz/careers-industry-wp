@@ -373,13 +373,13 @@ function cic_expo_survey_first( array $row ): string {
 	return '' !== $first ? $first : 'there';
 }
 
-/** Queue one survey email (expo_survey or expo_survey_reminder) to a survey row. */
-function cic_expo_survey_mail( string $id, array $row, array $expo ): bool {
+/** Queue one survey email (expo_survey or expo_survey_reminder) to a survey row: true, false when the row has no address, null when the queue couldn't take it. */
+function cic_expo_survey_mail( string $id, array $row, array $expo ): ?bool {
 	if ( ! is_email( $row['email'] ) ) {
 		return false;
 	}
 	$sent = (int) ( $expo['settings']['survey_sent'] ?? 0 );
-	cic_email_queue(
+	return false === cic_email_queue(
 		$id,
 		$row['email'],
 		[
@@ -388,8 +388,7 @@ function cic_expo_survey_mail( string $id, array $row, array $expo ): bool {
 			'survey_url' => cic_expo_survey_link( $row ),
 			'closes'     => wp_date( 'l, F j', $sent + 30 * DAY_IN_SECONDS, cic_ev_tz() ),
 		]
-	); // the queue's add returns nothing
-	return true;
+	) ? null : true;
 }
 
 /** An Expo's survey rows: id, user_id, rep_id, email, name. $unanswered: only those with no answer yet. */
@@ -440,16 +439,23 @@ function cic_expo_survey_send( array $expo, int $now ): int {
 				}
 			}
 			$wpdb->suppress_errors( $sup );
+			if ( '' === $fail ) {
+				$claimed                            = $x;
+				$claimed['settings']['survey_sent'] = $now; // the date the email's closing date counts from
+				foreach ( cic_expo_survey_rows( (int) $x['id'] ) as $row ) {
+					$q = cic_expo_survey_mail( 'expo_survey', $row, $claimed );
+					if ( null === $q ) { // an email not queued is a failed send: the transaction takes back the ones queued
+						$fail = 'an email couldn’t be queued';
+						break;
+					}
+					$n += $q ? 1 : 0;
+				}
+			}
 			if ( '' !== $fail ) { // survey_sent isn't claimed: the next hourly run tries again from clean
 				if ( $made ) {
 					$wpdb->query( "DELETE FROM $t WHERE id IN ( " . implode( ',', $made ) . ' )' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- own table; the ids are ints
 				}
 				return new WP_Error( 'cic_expo_survey_failed', $fail );
-			}
-			$claimed                            = $x;
-			$claimed['settings']['survey_sent'] = $now; // the date the email's closing date counts from
-			foreach ( cic_expo_survey_rows( (int) $x['id'] ) as $row ) {
-				$n += cic_expo_survey_mail( 'expo_survey', $row, $claimed ) ? 1 : 0;
 			}
 			$own = $x['settings']['survey'] ?? null;
 			return is_array( $own ) && $own ? [] : [ 'survey' => cic_expo_survey_global() ];
@@ -486,7 +492,11 @@ function cic_expo_survey_remind( array $expo, int $now ): int {
 				$wpdb->query( $wpdb->prepare( "UPDATE $t SET reminded = %s WHERE id IN ( $ids )", gmdate( 'Y-m-d H:i:s', $now ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table; ids are ints
 			}
 			foreach ( $rows as $row ) {
-				$n += cic_expo_survey_mail( 'expo_survey_reminder', $row, $x ) ? 1 : 0;
+				$q = cic_expo_survey_mail( 'expo_survey_reminder', $row, $x );
+				if ( null === $q ) { // not queued: nothing is claimed, and the next hourly run tries again
+					return new WP_Error( 'cic_expo_survey_failed', 'a reminder couldn’t be queued' );
+				}
+				$n += $q ? 1 : 0;
 			}
 			return [];
 		}
