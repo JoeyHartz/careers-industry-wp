@@ -199,14 +199,28 @@ add_action(
 						return cic_bad( $new->get_error_message() . ' Your appointment is unchanged.' );
 					}
 					$tz  = cic_adv_tz();
-					$res = cic_adv_set_status( $id, 'cancelled', 'Moved to ' . wp_date( 'l, F j, g:i a', $ts, $tz ) . ' at your request. You’ll get a separate email about the new time.' );
+					$res  = cic_adv_set_status( $id, 'cancelled', 'Moved to ' . wp_date( 'l, F j, g:i a', $ts, $tz ) . ' at your request. We’ve sent you a separate email about the new time.' );
+					$note = '';
 					if ( is_wp_error( $res ) ) {
-						cic_adv_set_status( $new, 'cancelled' ); // the old one couldn't be cancelled (it was being changed): let go of the new time
-						return cic_bad( $res->get_error_message() . ' Your appointment is unchanged.' );
+						if ( 'cic_busy' === $res->get_error_code() ) { // the old one is being changed right now: let go of the new time
+							$back = cic_adv_set_status( $new, 'cancelled' );
+							if ( is_wp_error( $back ) ) {
+								cic_log( 'advising_move_undo_failed', $uid, 'Request #' . (int) $new . ': ' . $back->get_error_message() );
+							}
+							return cic_bad( $res->get_error_message() . ' Your appointment is unchanged.' );
+						}
+						// the old one had already ended (declined, expired or cancelled): the new time stands, and the answer says so
+						$old  = cic_adv_req( $id );
+						$note = $old ? 'Your earlier appointment was already ' . $old['status'] . ', so there was nothing to cancel.' : 'Your earlier appointment was no longer there, so there was nothing to cancel.';
 					}
 					update_post_meta( $new, 'ci_user', $uid );
 					cic_log( 'advising_moved', $uid, cic_adv_when( $r ) . ' → ' . cic_adv_when( cic_adv_req( $new ) ) );
-					return cic_ok( $uid );
+					if ( '' === $note ) {
+						return cic_ok( $uid );
+					}
+					$out               = cic_me_data( $uid );
+					$out['moved_note'] = $note;
+					return new WP_REST_Response( $out, 200 );
 				},
 			]
 		);

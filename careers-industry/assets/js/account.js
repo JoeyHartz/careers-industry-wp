@@ -777,7 +777,7 @@
     if (f.id === 'ac-move-f') {
       var ts = +val('mv-ts'); if (!ts) return;
       busy(btn, true, 'Moving…');
-      api('me/advising/move', { body: { id: +f.dataset.id, ts: ts } }).then(function (d) { D = d; MOVE = { id: 0, slots: null, err: '' }; toast('<b>Moved.</b> The new time is held for you until Industry Relations confirms it.'); renderTab(); })
+      api('me/advising/move', { body: { id: +f.dataset.id, ts: ts } }).then(function (d) { D = d; MOVE = { id: 0, slots: null, err: '' }; toast('<b>Moved.</b> The new time is held for you until Industry Relations confirms it.' + (d.moved_note ? ' ' + esc(d.moved_note) : '')); renderTab(); })
         .catch(function (er) { MOVE.err = er.message; MOVE.slots = null; renderTab(); api('advising').then(function (d) { MOVE.slots = d.days || []; renderTab(); }).catch(function () { MOVE.slots = []; renderTab(); }); });
       return;
     }
