@@ -47,7 +47,8 @@ function cic_expo_close_ts( array $expo ): int {
 /**
  * Create or change an Expo. $in: title, start_ts, end_ts, venue, address, intro, status, settings (merged over the
  * stored ones; settings.seq is kept here, not taken from $in). A new Expo gets the default registration deadline unless
- * one is given.
+ * one is given. A published Expo can't go back to draft while its Review Event has Reviewers or booked Review Sessions
+ * (cic_expo_review_in_use()): staff cancel it instead.
  *
  * @return int|WP_Error The Expo's id.
  */
@@ -70,6 +71,8 @@ function cic_expo_save( array $in, int $id = 0 ) {
 	}
 	if ( ! in_array( $status, CIC_EXPO_STATUSES, true ) ) {
 		$errors['status'] = 'Choose a status.';
+	} elseif ( $was && 'published' === $was['status'] && 'draft' === $status && function_exists( 'cic_expo_review_in_use' ) && cic_expo_review_in_use( $id ) ) {
+		$errors['status'] = 'Its portfolio review has Reviewers or booked Review Sessions, so the Expo can’t go back to draft. Cancel the Expo instead.';
 	}
 	if ( $errors ) {
 		return new WP_Error(

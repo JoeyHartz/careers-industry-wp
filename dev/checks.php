@@ -2568,5 +2568,10 @@ check( 'Q24: a registration\'s failed insert is "already registered" only when t
 check( 'Q24: changing a registration and moving its status check the update', false !== strpos( fn_body( "$core/expo/registrations.php", 'cic_expo_reg_update' ), "if ( false === \$wpdb->update( cic_expo_tables()['regs'], cic_expo_reg_cols( \$clean ), [ 'id' => \$rid ] ) ) {" ) && false !== strpos( fn_body( "$core/expo/registrations.php", 'cic_expo_reg_act' ), "if ( false === \$wpdb->update( cic_expo_tables()['regs'], \$set, [ 'id' => \$rid ] ) ) {" ) );
 check( 'Q24: the Expo\'s Review Event that couldn\'t be written warns staff', false !== strpos( fn_body( "$core/expo/review.php", 'cic_expo_review_move' ), "if ( false === \$wpdb->update( cic_rev_tables()['events']," ) );
 
+// Q19: a published Expo whose Review Event has Reviewers or booked Review Sessions can't go back to draft
+$iu19 = fn_body( "$core/expo/review.php", 'cic_expo_review_in_use' );
+check( 'Q19: in use means pending or approved Reviewers, or booked Review Sessions, of a Review Event not cancelled', false !== strpos( $iu19, "if ( ! \$row || cic_rev_is_cancelled( \$row ) ) {" ) && false !== strpos( $iu19, "status IN ( 'pending', 'approved' )" ) && false !== strpos( $iu19, "status = 'booked'" ) );
+check( 'Q19: saving a published Expo as a draft is refused while its Review Event is in use, saying to cancel', false !== strpos( fn_body( "$core/expo/expos.php", 'cic_expo_save' ), "\$was && 'published' === \$was['status'] && 'draft' === \$status && function_exists( 'cic_expo_review_in_use' ) && cic_expo_review_in_use( \$id )" ) && false !== strpos( fn_body( "$core/expo/expos.php", 'cic_expo_save' ), 'Cancel the Expo instead.' ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
