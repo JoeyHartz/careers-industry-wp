@@ -2271,6 +2271,14 @@ check( 'rate key: per-person and per-connection buckets never share a key', cic_
 check( 'client address: REMOTE_ADDR, through the cic_client_ip filter', '192.0.2.2' === cic_client_ip() && false !== strpos( fn_body( "$core/helpers.php", 'cic_client_ip' ), "apply_filters( 'cic_client_ip'" ) );
 unset( $_SERVER['REMOTE_ADDR'] );
 check( 'rate limits and the wp-login count read the client address from cic_client_ip()', false !== strpos( fn_body( "$core/helpers.php", 'cic_rate_key' ), 'cic_client_ip()' ) && false !== strpos( fn_body( "$core/security.php", 'cic_login_key' ), 'cic_client_ip()' ) && false === strpos( fn_body( "$core/security.php", 'cic_login_key' ), 'REMOTE_ADDR' ) );
+// S14: an invitation with an address works only for that address
+if ( ! defined( 'CIC_INVITE_ROLE_LABELS' ) ) define( 'CIC_INVITE_ROLE_LABELS', [ 'employer' => 'Employer Partner', 'community' => 'Community Partner', 'alumni' => 'Alumni', 'student' => 'Student' ] );
+lift( "$core/accounts/external.php", 'cic_email_domain' );
+lift( "$core/accounts/invites.php", 'cic_invite_allows' );
+$inv14 = (object) [ 'role' => 'alumni', 'org_id' => 0, 'email' => 'ada@example.com' ];
+check( 'invite: another address is refused', '' !== cic_invite_allows( $inv14, [ 'role' => 'alumni', 'email' => 'eve@example.com' ] ) );
+check( 'invite: the invited address is allowed, in any letter case', '' === cic_invite_allows( $inv14, [ 'role' => 'alumni', 'email' => 'Ada@Example.com' ] ) );
+check( 'invite: one with no address still checks the role only', '' === cic_invite_allows( (object) [ 'role' => 'alumni', 'org_id' => 0, 'email' => '' ], [ 'role' => 'alumni', 'email' => 'eve@example.com' ] ) && '' !== cic_invite_allows( $inv14, [ 'role' => 'employer', 'email' => 'ada@example.com' ] ) );
 // S1: WordPress's users route changes accounts only for people who manage them; an external account's changed email is unconfirmed
 $sec1 = (string) file_get_contents( "$core/security.php" );
 $s1   = (string) substr( $sec1, (int) strpos( $sec1, "'rest_request_before_callbacks'" ), 700 );
@@ -2296,5 +2304,10 @@ $fg12 = (string) substr( $ext26, (int) strpos( $ext26, "'/auth/forgot'" ), 2000 
 check( 'forgot: capped, keeps a live link, queued', false !== strpos( $ext26, "'/auth/forgot'" ) && false !== strpos( $fg12, "cic_send_cap( \$u->user_email, 'forgot' )" ) && false !== strpos( $fg12, "cic_umeta_arr( \$u->ID, 'cic_link_pw' )" ) && false !== strpos( $fg12, "cic_email_queue(\n\t\t\t\t\t\t\t'signin_password_reset'" ) );
 check( 'resend: the confirmation link is queued', false !== strpos( $ext26, 'cic_send_verify_email( $u->ID, true );' ) );
 check( 'mail queue: a system email is sent from the site\'s own address', false !== strpos( fn_body( "$core/accounts/core.php", 'cic_mailq_run' ), "! empty( \$a['system'] ) && function_exists( 'cic_mail_system' ) ? cic_mail_system(" ) );
+// S13: the invite route counts first and doesn't say who has an account
+$is13 = fn_body( "$core/accounts/invites.php", 'cic_invite_send' );
+check( 'invite: counted first, and no "already has an account"', false !== strpos( $is13, "cic_rate_ok( 'invite'" ) && false !== strpos( $is13, "get_user_by( 'email'" ) && strpos( $is13, "cic_rate_ok( 'invite'" ) < strpos( $is13, "get_user_by( 'email'" ) && strpos( $is13, "cic_rate_ok( 'invite'" ) < strpos( $is13, 'cic_invite_roles_for(' ) && false === strpos( $is13, 'already has an account.\'' ) );
+// S14: an invitation is used up by one request
+check( 'invite: claimed with a conditional update, before the account is made', false !== strpos( fn_body( "$core/accounts/invites.php", 'cic_invite_claim' ), "WHERE id = %d AND status = 'sent'" ) && false !== strpos( $ext26, '! cic_invite_claim( $invite->id )' ) && strpos( $ext26, '! cic_invite_claim( $invite->id )' ) < strpos( $ext26, '$uid = cic_ext_create( $d );' ) );
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

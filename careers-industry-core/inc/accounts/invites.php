@@ -44,6 +44,9 @@ function cic_invite_allows( $inv, $d ) {
 	if ( $inv->role !== $d['role'] ) {
 		return 'This invitation is for a ' . ( CIC_INVITE_ROLE_LABELS[ $inv->role ] ?? $inv->role ) . ' account.';
 	}
+	if ( (string) ( $inv->email ?? '' ) !== '' && strtolower( trim( (string) $d['email'] ) ) !== strtolower( trim( (string) $inv->email ) ) ) {
+		return 'This invitation is for ' . esc_html( $inv->email ) . '. Use that email, or ask the person who invited you to send a new invitation.';
+	}
 	if ( $inv->org_id ) {
 		$o = cic_org_get( $inv->org_id );
 		if ( $o && $o['domains'] && ! in_array( cic_email_domain( $d['email'] ), $o['domains'], true ) ) {
@@ -51,6 +54,21 @@ function cic_invite_allows( $inv, $d ) {
 		}
 	}
 	return '';
+}
+/**
+ * Use up an invitation before its account is made: only one request can move it from sent to joined, so parallel
+ * sign-ups with one link can't make several accounts. Returns whether this request got it.
+ */
+function cic_invite_claim( $invite_id ) {
+	global $wpdb;
+	$tb = cic_acct_tables()['invites'];
+	return 1 === (int) $wpdb->query( $wpdb->prepare( "UPDATE $tb SET status = 'joined', updated = %s WHERE id = %d AND status = 'sent'", current_time( 'mysql', true ), (int) $invite_id ) );
+}
+/** Give a claimed invitation back when its account couldn't be made. */
+function cic_invite_unclaim( $invite_id ) {
+	global $wpdb;
+	$tb = cic_acct_tables()['invites'];
+	$wpdb->query( $wpdb->prepare( "UPDATE $tb SET status = 'sent' WHERE id = %d AND status = 'joined' AND user_id = 0", (int) $invite_id ) );
 }
 function cic_invite_attach( $invite_id, $uid ) {
 	global $wpdb;
@@ -203,6 +221,10 @@ function cic_invite_send( $from_uid, $email, $role, $note = '' ) {
 	$role  = sanitize_key( $role );
 	$note  = mb_substr( sanitize_textarea_field( $note ), 0, 1000 );
 	$e     = [];
+	// counted before anything is checked, so the answers below can't be tried without limit
+	if ( ! cic_rate_ok( 'invite', 25, DAY_IN_SECONDS, $from_uid ) ) {
+		return new WP_Error( 'cic_rate', 'That’s a lot of invitations for one day. Try again tomorrow.', [ 'status' => 429 ] );
+	}
 	if ( ! in_array( $role, cic_invite_roles_for( $from_uid ), true ) ) {
 		$e['role'] = 'You can’t send that kind of invitation.';
 	}
@@ -228,15 +250,12 @@ function cic_invite_send( $from_uid, $email, $role, $note = '' ) {
 	if ( ! $e && $role !== 'student' && preg_match( '/@([\w-]+\.)*illinois\.edu$/i', $email ) ) {
 		$e['email'] = 'Use a personal or work email; illinois.edu addresses sign in with NetID.';
 	}
-	if ( ! $e && get_user_by( 'email', $email ) ) {
-		$e['email'] = 'That person already has an account.';
-	}
 	if ( $e ) {
 		return cic_bad( 'Check the highlighted fields.', $e );
 	}
-	if ( ! cic_rate_ok( 'invite' . $from_uid, 25, DAY_IN_SECONDS ) ) {
-		return new WP_Error( 'cic_rate', 'That’s a lot of invitations for one day. Try again tomorrow.', [ 'status' => 429 ] );
-	}
+	// Someone who already has an account gets no email, but the inviter sees what they would for anyone else (as at
+	// Join), so the Invite tab doesn't tell them which addresses have accounts.
+	$has  = (bool) get_user_by( 'email', $email );
 	$tb   = cic_acct_tables()['invites'];
 	$dupe = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $tb WHERE email = %s AND status = 'sent' AND created > %s", $email, gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ) ) );
 	if ( $dupe ) {
@@ -258,6 +277,10 @@ function cic_invite_send( $from_uid, $email, $role, $note = '' ) {
 			'updated'    => $now,
 		]
 	);
+	if ( $has ) {
+		cic_log( 'invite_sent', $from_uid, ( CIC_INVITE_ROLE_LABELS[ $role ] ?? $role ) . ': ' . $email . ' (already has an account, so not emailed)' );
+		return true;
+	}
 	$who   = get_userdata( $from_uid );
 	$label = [
 		'employer'  => 'an employer partner',

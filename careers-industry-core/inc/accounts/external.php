@@ -925,8 +925,15 @@ add_action(
 							201
 						);
 					}
+					// an invitation makes one account: parallel sign-ups with the same link can't both use it
+					if ( $invite && function_exists( 'cic_invite_claim' ) && ! cic_invite_claim( $invite->id ) ) {
+						return new WP_Error( 'cic_invite', 'This invitation has expired or was already used. Ask the person who invited you to send a new one.', [ 'status' => 409 ] );
+					}
 					$uid = cic_ext_create( $d );
 					if ( is_wp_error( $uid ) ) {
+						if ( $invite && function_exists( 'cic_invite_unclaim' ) ) {
+							cic_invite_unclaim( $invite->id );
+						}
 						return cic_bad( 'Your account couldn’t be created. ' . $uid->get_error_message() );
 					}
 					return new WP_REST_Response(
