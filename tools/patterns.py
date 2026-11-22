@@ -4,12 +4,15 @@ Builds the theme's block patterns (careers-industry/patterns/*.php) from small h
 markup is exactly what the block editor saves (tests/e2e/specs/12-blocks.spec.js checks each one is valid).
 
     python3 tools/patterns.py
+    python3 tools/patterns.py --check     (CI: builds them in a temporary folder and fails if a file differs, or has no generator here)
 
 Edit a pattern here, not in its .php file, then run this. Text uses the design system's block styles
 (is-style-eyebrow, is-style-lede, is-style-split…), defined in careers-industry/inc/block-styles.php and assets/css/blocks.css.
 """
-import json, os
-OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'careers-industry', 'patterns')
+import json, os, shutil, sys, tempfile
+DEST=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'careers-industry', 'patterns')
+CHECK='--check' in sys.argv[1:]
+OUT=tempfile.mkdtemp() if CHECK else DEST
 def attrs(a): return (' '+json.dumps(a, ensure_ascii=False, separators=(',',':')).replace('--','\\u002d\\u002d')) if a else ''
 def cls(*c): return ' '.join(x for x in c if x)
 def p(text, style=None, extra=None):
@@ -92,7 +95,7 @@ def pattern(slug, title, desc, cats, content, keywords='', block_types='', inser
 ''' + (f' * Block Types: {block_types}\n' if block_types else '') + (' * Inserter: no\n' if not inserter else '') + ''' */
 ?>
 '''
-    open(os.path.join(OUT, slug+'.php'),'w').write(head+content+'\n')
+    with open(os.path.join(OUT, slug+'.php'), 'w', encoding='utf-8', newline='\n') as f: f.write(head+content+'\n')
 
 PH=group([
  '<!-- wp:ci/breadcrumbs /-->',
@@ -188,4 +191,13 @@ EXPO='\n\n'.join([EXPO_HEAD, EXPO_HERO, fsplit('My Expo','Your <i>day</i>','expo
   show('students',EXPO_STUDENTS), show('signed-out',EXPO_STUDENTS), fsplit('Come along','Sign up to <i>attend</i>','expo.signup'), show('partners',EXPO_PARTNERS), show('signed-out',EXPO_PARTNERS), fsplit('Partners','Register a <i>table</i>','expo.register'),
   fsplit('Students','Who’s <i>attending</i>','expo.attendees'), RECAP, EXPO_FAQ, EXPO_POSTED])
 pattern('page-expo','Illinois Design Expo','The Expo landing page: a photo hero with the date and the viewer’s status, My Expo, the Expo menu, the day, the Exhibitors, parts for students and partners, the sign-up, the attending students, a recap and questions.','careers-industry-pages',EXPO,'page, expo, landing, template, photo','core/post-content')
-print('ok', len(os.listdir(OUT)))
+if CHECK:
+    def read(d, n):
+        with open(os.path.join(d, n), encoding='utf-8') as f: return f.read()
+    built, kept = set(os.listdir(OUT)), {n for n in os.listdir(DEST) if n.endswith('.php')}
+    bad = ['%s: no generator in tools/patterns.py' % n for n in sorted(kept - built)] + ['%s: missing' % n for n in sorted(built - kept)] + ['%s: out of date' % n for n in sorted(built & kept) if read(OUT, n) != read(DEST, n)]
+    shutil.rmtree(OUT)
+    if bad: sys.exit('Patterns differ from tools/patterns.py:\n  ' + '\n  '.join(bad) + '\nRun: python3 tools/patterns.py (and delete a pattern file it no longer makes)')
+    print('Patterns are up to date (%d files).' % len(built))
+else:
+    print('ok', len(os.listdir(OUT)))

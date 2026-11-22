@@ -62,6 +62,8 @@ jobs:
         run: node tools/site-text.js --check
       - name: Portfolio guide layouts
         run: node tools/guide-capture.js --validate
+      - name: Block patterns are current
+        run: python3 tools/patterns.py --check
       - name: Minify builds
         run: bash tools/build-assets.sh
   audit:
