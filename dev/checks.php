@@ -2254,5 +2254,12 @@ check( 'users route: writes to /wp/v2/users need list_users, reads stay open', f
 $man1 = (string) file_get_contents( "$core/accounts/manage.php" );
 $m1   = (string) substr( $man1, (int) strpos( $man1, "'profile_update'" ), 600 );
 check( 'profile_update: a partner\'s or alum\'s new email is no longer confirmed', false !== strpos( $man1, "'profile_update'" ) && false !== strpos( $m1, "delete_user_meta( \$uid, 'cic_email_ok' )" ) && false !== strpos( $m1, 'cic_is_external( $u )' ) && false !== strpos( $m1, '$old->user_email' ) );
+// S5: acting is a tagged, 4-hour session; the guards read the session, not a cookie; switching back is a POST and ends it
+$aa5 = fn_body( "$core/accounts/actas.php", 'cic_acting_admin' );
+$as5 = fn_body( "$core/accounts/actas.php", 'cic_actas_start' );
+$ac5 = (string) file_get_contents( "$core/accounts/actas.php" );
+check( 'acting: read from the current session token, never a cookie', false !== strpos( $aa5, 'wp_get_session_token()' ) && false !== strpos( $aa5, "\$s['cic_actas']" ) && false === strpos( $aa5, '$_COOKIE' ) );
+check( 'acting: the session is tagged and lasts 4 hours', false !== strpos( $as5, "add_filter( 'attach_session_information', \$tag" ) && false !== strpos( $as5, "add_filter( 'auth_cookie_expiration', \$life" ) && false !== strpos( $as5, 'CIC_ACTAS_HOURS * HOUR_IN_SECONDS' ) && strpos( $as5, "add_filter( 'attach_session_information'" ) < strpos( $as5, 'wp_set_auth_cookie(' ) );
+check( 'acting: switching back is a POST with a nonce, and destroys the acting session', false === strpos( $ac5, "\$_GET['cic_switch_back']" ) && false !== strpos( $ac5, "check_admin_referer( 'cic_switch_back' )" ) && false !== strpos( $ac5, '->destroy( wp_get_session_token() )' ) && false !== strpos( $ac5, "wp_nonce_field( 'cic_switch_back'" ) );
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

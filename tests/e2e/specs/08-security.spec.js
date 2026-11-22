@@ -197,7 +197,7 @@ test.describe('sign-in', () => {
 });
 
 test.describe('acting on someone’s behalf', () => {
-  test('an Administrator acting as a student can’t change their password, two-step, sharing or delete them', async ({ page, request }) => {
+  test('an Administrator acting as a student can’t change their password, two-step, sharing or delete them', async ({ page, request, browser }) => {
     const { id } = await (await request.get('/wp-json/ci-e2e/v1/user/student')).json();
     await login(page, 'admin');
     await page.goto('/wp-admin/admin.php?page=cic-accounts&user=' + id);
@@ -209,10 +209,22 @@ test.describe('acting on someone’s behalf', () => {
       const r = await page.request.post('/wp-json' + path, { headers: h, data: { current: 'x', password: 'New-pass-123!!', confirm: true } });
       expect(r.status(), path).toBe(403);
     }
-    // switching back returns to the Administrator
+    // the acting state is the sign-in session itself: no separate cookie to lose, and a GET can't switch back
+    expect((await page.context().cookies()).map((c) => c.name)).not.toContain('cic_actas');
     await page.goto('/?cic_switch_back=1');
+    await expect(page.locator('.cic-actas')).toBeVisible();
+    const acting = await page.context().cookies();
+    // switching back (the banner's button) returns to the Administrator
+    await Promise.all([page.waitForURL(/page=cic-accounts/), page.locator('.cic-actas button[name=cic_switch_back]').click()]);
     await page.goto('/wp-admin/');
     await expect(page.locator('#wpadminbar')).toContainText('admin');
+    // and the acting session is ended, not just left: its cookies no longer sign anyone in
+    const ctx = await browser.newContext({ baseURL: BASE });
+    await ctx.addCookies(acting);
+    const old = await ctx.newPage();
+    await old.goto('/wp-admin/');
+    await expect(old).toHaveURL(/wp-login/);
+    await ctx.close();
   });
 });
 
