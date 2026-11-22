@@ -2573,5 +2573,10 @@ $iu19 = fn_body( "$core/expo/review.php", 'cic_expo_review_in_use' );
 check( 'Q19: in use means pending or approved Reviewers, or booked Review Sessions, of a Review Event not cancelled', false !== strpos( $iu19, "if ( ! \$row || cic_rev_is_cancelled( \$row ) ) {" ) && false !== strpos( $iu19, "status IN ( 'pending', 'approved' )" ) && false !== strpos( $iu19, "status = 'booked'" ) );
 check( 'Q19: saving a published Expo as a draft is refused while its Review Event is in use, saying to cancel', false !== strpos( fn_body( "$core/expo/expos.php", 'cic_expo_save' ), "\$was && 'published' === \$was['status'] && 'draft' === \$status && function_exists( 'cic_expo_review_in_use' ) && cic_expo_review_in_use( \$id )" ) && false !== strpos( fn_body( "$core/expo/expos.php", 'cic_expo_save' ), 'Cancel the Expo instead.' ) );
 
+// P10 (Expo): the expo_id keys on choices and answers, with the schema version raised; a package's count of registrations uses expo_org
+$esc10 = fn_body( "$core/expo/schema.php", 'cic_expo_install_tables' );
+check( 'P10: Expo choices and answers have an expo_id key; the schema version is 6', ( $ch10 = strpos( $esc10, "CREATE TABLE {\$t['choices']}" ) ) !== false && ( $an10 = strpos( $esc10, "CREATE TABLE {\$t['answers']}" ) ) !== false && false !== strpos( substr( $esc10, $ch10, strpos( $esc10, ') $c;', $ch10 ) - $ch10 ), "KEY expo_id (expo_id)" ) && false !== strpos( substr( $esc10, $an10, strpos( $esc10, ') $c;', $an10 ) - $an10 ), "KEY expo_id (expo_id)" ) && false !== strpos( (string) file_get_contents( "$core/expo/schema.php" ), 'const CIC_EXPO_DB = 6;' ) );
+check( 'P10: deleting a package counts its registrations within its Expo', false !== strpos( fn_body( "$core/expo/expos.php", 'cic_expo_package_delete' ), 'WHERE expo_id = %d AND package_id = %d", $pkg[\'expo_id\'], $id )' ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

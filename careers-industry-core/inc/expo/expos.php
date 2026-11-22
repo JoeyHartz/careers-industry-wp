@@ -228,10 +228,10 @@ function cic_expo_package_delete( int $id ) {
 	}
 	$ok = cic_expo_locked(
 		$pkg['expo_id'],
-		function () use ( $id ) {
+		function () use ( $id, $pkg ) {
 			global $wpdb;
 			$t = cic_expo_tables();
-			if ( (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['regs']} WHERE package_id = %d", $id ) ) > 0 ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
+			if ( (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['regs']} WHERE expo_id = %d AND package_id = %d", $pkg['expo_id'], $id ) ) > 0 ) { // the package's own Expo: the expo_org key finds its rows // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
 				return false;
 			}
 			return (bool) $wpdb->delete( $t['packages'], [ 'id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
