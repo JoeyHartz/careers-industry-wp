@@ -443,8 +443,9 @@ function cic_adv_public( $type = 'advising' ) {
 	$o = cic_adv_opts();
 $sl    = cic_adv_slots();
 	// Only open times leave the server: busy, held and too-soon slots (and days with none open) aren't shown or sent.
+	// While the calendar counts as failed its busy times are unknown, so no time is offered (a booking would be refused).
 	$days = [];
-	foreach ( $sl['days'] as $d ) {
+	foreach ( $sl['feed_ok'] ? $sl['days'] : [] as $d ) {
 		$open = array_values( array_filter( $d['slots'], fn( $s ) => $s['status'] === 'open' ) );
 		if ( ! $open ) {
 continue;

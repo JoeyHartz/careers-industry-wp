@@ -163,8 +163,13 @@ add_action(
 					if ( $ts === $r['start'] ) {
 						return cic_bad( 'Pick a different time.', [ 'ts' => 'Pick a different time.' ] );
 					}
+					// while the calendar counts as failed nothing can be booked: say so before anything changes
+					$sl = cic_adv_slots();
+					if ( ! $sl['feed_ok'] ) {
+						return cic_bad( 'Open times can’t be checked right now, so your appointment is unchanged. Please try again in a few minutes.' );
+					}
 					$open = false;
-					foreach ( cic_adv_slots()['days'] as $d ) {
+					foreach ( $sl['days'] as $d ) {
 						foreach ( $d['slots'] as $s ) {
 							if ( $s['ts'] === $ts && $s['status'] === 'open' ) {
 											$open = true;
@@ -174,11 +179,8 @@ add_action(
 					if ( ! $open ) {
 						return cic_bad( 'That time was just taken. Pick another.', [ 'ts' => 'That time was just taken. Pick another.' ] );
 					}
-					$tz  = cic_adv_tz();
-					$res = cic_adv_set_status( $id, 'cancelled', 'Moved to ' . wp_date( 'l, F j, g:i a', $ts, $tz ) . ' at your request. You’ll get a separate email about the new time.' );
-					if ( is_wp_error( $res ) ) {
-						return cic_bad( $res->get_error_message() );
-					}
+					// The new time is held first and the old one cancelled only once it is, so a refusal (the time just taken,
+					// the calendar no longer readable) leaves the old appointment as it was.
 					$new = cic_adv_create(
 						[
 							'ts'     => $ts,
@@ -194,7 +196,13 @@ add_action(
 						]
 					);
 					if ( is_wp_error( $new ) ) {
-						return cic_bad( 'Your old time was cancelled, but the new time couldn’t be held: ' . $new->get_error_message() . ' ' . ( cic_adv_is_meeting( $r ) ? 'Book again on the Start an Inquiry page.' : 'Book again on the Career Advising page.' ) );
+						return cic_bad( $new->get_error_message() . ' Your appointment is unchanged.' );
+					}
+					$tz  = cic_adv_tz();
+					$res = cic_adv_set_status( $id, 'cancelled', 'Moved to ' . wp_date( 'l, F j, g:i a', $ts, $tz ) . ' at your request. You’ll get a separate email about the new time.' );
+					if ( is_wp_error( $res ) ) {
+						cic_adv_set_status( $new, 'cancelled' ); // the old one couldn't be cancelled (it was being changed): let go of the new time
+						return cic_bad( $res->get_error_message() . ' Your appointment is unchanged.' );
 					}
 					update_post_meta( $new, 'ci_user', $uid );
 					cic_log( 'advising_moved', $uid, cic_adv_when( $r ) . ' → ' . cic_adv_when( cic_adv_req( $new ) ) );

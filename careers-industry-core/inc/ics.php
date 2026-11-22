@@ -307,9 +307,15 @@ function cic_ics_rrule_unsupported( array $e ) {
 	if ( isset( $r['BYMONTHDAY'] ) && ( 'MONTHLY' !== $freq || isset( $r['BYDAY'] ) ) ) {
 		return 'BYMONTHDAY=' . $r['BYMONTHDAY'];
 	}
-	// weeks are counted from Monday: with another week start, every other week puts a second day in the wrong week
-	if ( 'WEEKLY' === $freq && (int) ( $r['INTERVAL'] ?? 1 ) > 1 && count( $days ) > 1 && strtoupper( $r['WKST'] ?? 'MO' ) !== 'MO' ) {
-		return 'WKST=' . $r['WKST'];
+	// Weeks are counted from Monday. With another week start (WKST) and every 2nd or later week, the grouping differs
+	// only when the days (with DTSTART's) fall on both sides of it: a WKST week holds the days from WKST to Sunday of one
+	// Monday week and those before WKST of the next (WKST=SU: Sunday with any other day). Otherwise every day is placed right.
+	$wkst = cic_ics_wd( (string) ( $r['WKST'] ?? 'MO' ) );
+	if ( 'WEEKLY' === $freq && (int) ( $r['INTERVAL'] ?? 1 ) > 1 && $wkst && $wkst > 1 ) {
+		$nums = array_merge( array_map( 'cic_ics_wd', array_keys( $days ) ), [ (int) $start->format( 'N' ) ] );
+		if ( min( $nums ) < $wkst && max( $nums ) >= $wkst ) {
+			return 'WKST=' . $r['WKST'];
+		}
 	}
 	return '';
 }

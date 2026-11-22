@@ -2834,6 +2834,11 @@ foreach ( [ 'FREQ=WEEKLY;COUNT=4;BYDAY=TU', 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU;WKS
 foreach ( [ 'FREQ=YEARLY;BYDAY=1TU;BYMONTH=11', 'FREQ=YEARLY;BYMONTH=12', 'FREQ=MONTHLY;BYSETPOS=-1;BYDAY=MO,TU,WE,TH,FR', 'FREQ=DAILY;BYDAY=MO,TU', 'FREQ=WEEKLY;INTERVAL=2;BYDAY=SU,TU;WKST=SU', 'FREQ=HOURLY', 'FREQ=WEEKLY;BYHOUR=9' ] as $r ) check( "Q26 ics: $r is reported", 1 === count( $un7( $r ) ) && false !== strpos( $un7( $r )[0], 'Staff meeting' ) );
 check( 'Q26 ics: a Free repeating event is never reported (it blocks nothing)', [] === $un7( 'FREQ=YEARLY;BYMONTH=12', 'FREE' ) );
 check( 'Q26 ics: a series that ended before the window is not reported', [] === $un7( 'FREQ=YEARLY;BYMONTH=12;UNTIL=20200101T000000Z', 'BUSY', '20101103T100000' ) );
+// Q26 ics (fix round 1): a week start other than Monday matters only when the days (and DTSTART's) fall on both sides of it
+foreach ( [ 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,TH;WKST=SU', 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TU,WE,TH,FR;WKST=SU', 'FREQ=WEEKLY;INTERVAL=3;BYDAY=TU,FR;WKST=TU' ] as $r ) check( "Q26 ics: $r is read", [] === $un7( $r ) );
+foreach ( [ [ 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH;WKST=WE', '20261103T100000' ], [ 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,TH;WKST=SU', '20261101T100000' ] ] as [ $r, $dt ] ) check( "Q26 ics: $r from $dt is reported", 1 === count( $un7( $r, 'BUSY', $dt ) ) );
+$w7 = cic_ics_rrule_starts( cic_ics_parse( $ics7( 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,TH;WKST=SU' ) )[0], ( new DateTime( '2026-11-01', new DateTimeZone( 'America/Chicago' ) ) )->getTimestamp(), ( new DateTime( '2026-11-30', new DateTimeZone( 'America/Chicago' ) ) )->getTimestamp() );
+check( 'Q26 ics: every 2 weeks on Tue and Thu (WKST=SU) falls on Nov 3, 5, 17 and 19', array_map( fn( $t ) => wp_date( 'Y-m-d H:i', $t, new DateTimeZone( 'America/Chicago' ) ), $w7 ) === [ '2026-11-03 10:00', '2026-11-05 10:00', '2026-11-17 10:00', '2026-11-19 10:00' ] );
 $d7 = cic_ics_rrule_starts( cic_ics_parse( $ics7( 'FREQ=DAILY', 'BUSY', '20101103T100000' ) )[0], ( new DateTime( '2026-11-01', new DateTimeZone( 'America/Chicago' ) ) )->getTimestamp(), ( new DateTime( '2026-11-08', new DateTimeZone( 'America/Chicago' ) ) )->getTimestamp() );
 check( 'Q26 ics: a daily event that began 16 years ago still has this week\'s occurrences', 7 === count( $d7 ) );
 // P6: the booking lock holds no email, no feed fetch and no expiry pass; one open request per email is checked under it
@@ -3011,6 +3016,12 @@ $GLOBALS['__meta'] = [];
 check( 'P3: nothing stores snapshot HTML in post meta any more, and the REST route stores it in its post', false === strpos( $sn8, 'update_post_meta( $id, CI_SNAP_META' ) && false === strpos( $sn8, "update_post_meta(\n\t\t\t\t\t\t\$id,\n\t\t\t\t\t\tCI_SNAP_META" ) && false !== strpos( $sn8, "\$stored = ci_snapshot_put(\n\t\t\t\t\t\t\$id," ) && false !== strpos( fn_body( "$theme/snapshot.php", 'ci_snapshot_mark_stale' ), 'ci_snapshot_put( $id, $s );' ) );
 check( 'P3: deleting a page deletes its snapshot, and the data wipe removes ci_snap posts', (bool) preg_match( "/'before_delete_post',\s*function \( \\\$post_id \) \{\s*if \( 'page' === get_post_type\( \\\$post_id \) \) \{\s*ci_snapshot_delete\( \\\$post_id \);/", $sn8 ) && in_array( 'ci_snap', $list( 'CIC_WIPE_POST_TYPES' ), true ) );
 check( 'P3: the snapshot post type is private and never queried', (bool) preg_match( "/register_post_type\(\s*CI_SNAP_TYPE,\s*\[[^\]]*'public'\s*=> false,[^\]]*'query_var'\s*=> false,/s", $sn8 ) );
+// fix round 1: no screen offers times while the calendar counts as failed, and a move is refused before anything is cancelled
+check( 'Q3: the public times are empty while the calendar counts as failed', false !== strpos( fn_body( "$core/advising.php", 'cic_adv_public' ), "foreach ( \$sl['feed_ok'] ? \$sl['days'] : [] as \$d ) {" ) );
+$mv7 = (string) file_get_contents( "$core/accounts/manage.php" );
+$mv7 = substr( $mv7, (int) strpos( $mv7, "'/me/advising/move'" ), (int) strpos( $mv7, "'/me/inquiry/followup'" ) - (int) strpos( $mv7, "'/me/advising/move'" ) );
+check( 'Q3: a move is refused while the calendar counts as failed, before the old time is cancelled', ( $f7 = strpos( $mv7, "if ( ! \$sl['feed_ok'] ) {" ) ) !== false && ( $x7 = strpos( $mv7, "cic_adv_set_status( \$id, 'cancelled'" ) ) !== false && $f7 < $x7 );
+check( 'Q3: a move holds the new time before it cancels the old one', ( $n7 = strpos( $mv7, '$new = cic_adv_create(' ) ) !== false && false !== ( $x7 = strpos( $mv7, "cic_adv_set_status( \$id, 'cancelled'" ) ) && $n7 < $x7 );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
