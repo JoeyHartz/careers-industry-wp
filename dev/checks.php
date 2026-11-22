@@ -3159,28 +3159,31 @@ $rj9 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/re
 // S6: a browser's saved roles go into an account only when they were saved signed out; a signed-out page after a signed-in one clears them
 $sl9 = js_fn_src( $sj9, 'savedLoad' );
 check( 'S6: savedLoad() found in site.js', '' !== $sl9 );
-$sl9_cases = [ // [ account's list (null: signed out), this browser's list, who saved it ] => [ list to use, bring it into the account, who now ]
-	[ [ null, [ 'a' ], '' ], [ [ 'a' ], false, '' ] ],
-	[ [ null, [ 'a' ], 'anon' ], [ [ 'a' ], false, 'anon' ] ],
-	[ [ null, [ 'a' ], 'acct' ], [ [], false, '' ] ],
-	[ [ [ 'b' ], [ 'a' ], 'anon' ], [ [ 'b' ], false, 'acct' ] ],
-	[ [ [], [ 'a' ], 'anon' ], [ [ 'a' ], true, 'pend' ] ], // 'pend' until syncSaved() has succeeded
-	[ [ [], [ 'a' ], 'pend' ], [ [ 'a' ], true, 'pend' ] ], // the post failed: tried again
-	[ [ null, [ 'a' ], 'pend' ], [ [], false, '' ] ], // signed out before it succeeded: cleared, as for 'acct'
-	[ [ [], [], 'anon' ], [ [], false, 'acct' ] ],
-	[ [ [], [ 'a' ], 'acct' ], [ [], false, 'acct' ] ],
-	[ [ [], [ 'a' ], '' ], [ [], false, 'acct' ] ],
+$sl9_cases = [ // [ account's list (null: signed out), this browser's list, who saved it, the account signed in (0: none) ] => [ list to use, bring it into the account, who now ]
+	[ [ null, [ 'a' ], '', 0 ], [ [ 'a' ], false, '' ] ],
+	[ [ null, [ 'a' ], 'anon', 0 ], [ [ 'a' ], false, 'anon' ] ],
+	[ [ null, [ 'a' ], 'acct', 0 ], [ [], false, '' ] ],
+	[ [ [ 'b' ], [ 'a' ], 'anon', 7 ], [ [ 'b' ], false, 'acct' ] ],
+	[ [ [], [ 'a' ], 'anon', 7 ], [ [ 'a' ], true, 'pend:7' ] ], // 'pend:<account>' until syncSaved() has succeeded
+	[ [ [], [ 'a' ], 'pend:7', 7 ], [ [ 'a' ], true, 'pend:7' ] ], // the post failed: the same account tries again
+	[ [ [], [ 'a' ], 'pend:7', 8 ], [ [], false, 'acct' ] ], // final review 5: another account signed in with no signed-out page between: cleared, not imported
+	[ [ [ 'b' ], [ 'a' ], 'pend:7', 8 ], [ [ 'b' ], false, 'acct' ] ],
+	[ [ [], [ 'a' ], 'pend', 7 ], [ [], false, 'acct' ] ], // a marker with no account is nobody's
+	[ [ null, [ 'a' ], 'pend:7', 0 ], [ [], false, '' ] ], // signed out before it succeeded: cleared, as for 'acct'
+	[ [ [], [], 'anon', 7 ], [ [], false, 'acct' ] ],
+	[ [ [], [ 'a' ], 'acct', 7 ], [ [], false, 'acct' ] ],
+	[ [ [], [ 'a' ], '', 7 ], [ [], false, 'acct' ] ],
 ];
-$sl9_out = '' === $sl9 ? null : js_run( $sl9 . "\nconst cases = " . json_encode( array_column( $sl9_cases, 0 ) ) . ";\nprocess.stdout.write(JSON.stringify(cases.map(([a, l, w]) => { const r = savedLoad(a, l, w); return [r.saved, r.sync, r.who]; })));\n" );
+$sl9_out = '' === $sl9 ? null : js_run( $sl9 . "\nconst cases = " . json_encode( array_column( $sl9_cases, 0 ) ) . ";\nprocess.stdout.write(JSON.stringify(cases.map(([a, l, w, id]) => { const r = savedLoad(a, l, w, id); return [r.saved, r.sync, r.who]; })));\n" );
 check( 'S6: node ran savedLoad() (node is needed for this check)', is_array( $sl9_out ) && count( $sl9_out ) === count( $sl9_cases ) );
 foreach ( $sl9_cases as $k => [ $in, $want ] ) {
-	check( 'S6: savedLoad( ' . json_encode( $in[0] ) . ', ' . json_encode( $in[1] ) . ", '{$in[2]}' ) gives " . json_encode( $want ), is_array( $sl9_out ) && ( $sl9_out[ $k ] ?? null ) === $want );
+	check( 'S6: savedLoad( ' . json_encode( $in[0] ) . ', ' . json_encode( $in[1] ) . ", '{$in[2]}', {$in[3]} ) gives " . json_encode( $want ), is_array( $sl9_out ) && ( $sl9_out[ $k ] ?? null ) === $want );
 }
 // fix round 1: the post that brings the roles in fails, so the next signed-in page tries again; once it succeeds the list is the account's
-$sl9_seq = '' === $sl9 ? null : js_run( $sl9 . "\nconst a = savedLoad([], ['a'], 'anon'), b = savedLoad([], a.saved, a.who), c = savedLoad(['a'], b.saved, 'acct'), d = savedLoad(null, c.saved, c.who), e = savedLoad(null, b.saved, b.who);\nprocess.stdout.write(JSON.stringify([a, b, c, d, e].map((r) => [r.saved, r.sync, r.who])));\n" );
-check( 'S6: a failed post into the account is tried again on the next signed-in page; signed out, the list is cleared whether it succeeded or not', $sl9_seq === [ [ [ 'a' ], true, 'pend' ], [ [ 'a' ], true, 'pend' ], [ [ 'a' ], false, 'acct' ], [ [], false, '' ], [ [], false, '' ] ] );
+$sl9_seq = '' === $sl9 ? null : js_run( $sl9 . "\nconst a = savedLoad([], ['a'], 'anon', 7), b = savedLoad([], a.saved, a.who, 7), c = savedLoad(['a'], b.saved, 'acct', 7), d = savedLoad(null, c.saved, c.who, 0), e = savedLoad(null, b.saved, b.who, 0), f = savedLoad([], b.saved, b.who, 8);\nprocess.stdout.write(JSON.stringify([a, b, c, d, e, f].map((r) => [r.saved, r.sync, r.who])));\n" );
+check( 'S6: a failed post into the account is tried again on the same account\'s next signed-in page, and not on another\'s; signed out, the list is cleared whether it succeeded or not', $sl9_seq === [ [ [ 'a' ], true, 'pend:7' ], [ [ 'a' ], true, 'pend:7' ], [ [ 'a' ], false, 'acct' ], [ [], false, '' ], [ [], false, '' ], [ [], false, 'acct' ] ] );
 check( 'S6: the account owns the list only once syncSaved() has succeeded', false !== strpos( js_fn_src( $sj9, 'syncSaved' ), ".then(function () { store.set('ci-saved-roles-who', 'acct'); })" ) );
-check( 'S6: the page start goes through savedLoad(), and a role saved signed out marks the list as saved signed out', false !== strpos( $sj9, "var was = store.get('ci-saved-roles-who', ''), st = savedLoad(ME ? ME.saved : null, S.saved.filter(Boolean), was);" ) && false !== strpos( $sj9, "if (!ME) store.set('ci-saved-roles-who', 'anon');" ) );
+check( 'S6: the page start goes through savedLoad() with the account signed in, and a role saved signed out marks the list as saved signed out', false !== strpos( $sj9, "var was = store.get('ci-saved-roles-who', ''), st = savedLoad(ME ? ME.saved : null, S.saved.filter(Boolean), was, ME ? ME.id : 0);" ) && false !== strpos( $sj9, "if (!ME) store.set('ci-saved-roles-who', 'anon');" ) );
 
 // S21: the sign-in link's way back drops a Reviewer's link (?r=&t=) and a Session Survey link's (?survey=&w=&t=)
 $sb9 = js_fn_src( $sj9, 'signinBack' );

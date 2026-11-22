@@ -229,21 +229,23 @@ window.CI_SITE = function (CI_IN) {
   /* Accounts (Core plugin): signed-in people keep saved roles, tracked applications and event sign-ups on their account. */
   var ME = CI.me || null, ACCT = CI.acct || {};
   /* Saved roles on a shared computer (audit S6): this browser's list ('ci-saved-roles-v2') goes into an account only when it
-     was saved signed out ('ci-saved-roles-who' is 'anon'); once a signed-in page has used it ('acct'), the next signed-out
-     page clears it, so the next person neither sees it nor carries it into their account. Takes the account's list (null
-     when signed out), this browser's list and who saved it; returns the list to use, whether to post it to the account,
-     and who it belongs to now. */
-  function savedLoad(acct, local, who) {
-    // 'pend': being brought into the account; until syncSaved() succeeds (then 'acct') a signed-in page tries again and a
-    // signed-out one clears it, as for 'acct'
-    if (!acct) return who === 'acct' || who === 'pend' ? { saved: [], sync: false, who: '' } : { saved: local, sync: false, who: who };
+     was saved signed out. Who it belongs to ('ci-saved-roles-who') is one of: '' (nobody: a signed-out page keeps it, a
+     signed-in one doesn't take it), 'anon' (saved signed out: the next account to sign in with an empty list takes it),
+     'pend:<id>' (being brought into account <id>: until syncSaved() succeeds, that account's next signed-in page tries again,
+     any other account's clears it, and so does a signed-out page) and 'acct' (an account's: the next signed-out page clears
+     it, so the next person neither sees it nor carries it into their account). Takes the account's list (null when signed
+     out), this browser's list, who saved it and the account signed in (0 when none); returns the list to use, whether to
+     post it to the account, and who it belongs to now. */
+  function savedLoad(acct, local, who, id) {
+    var pend = String(who).indexOf('pend') === 0;
+    if (!acct) return who === 'acct' || pend ? { saved: [], sync: false, who: '' } : { saved: local, sync: false, who: who };
     if (acct.length) return { saved: acct.slice(), sync: false, who: 'acct' };
-    var mine = who === 'anon' || who === 'pend' ? local : [];
-    return { saved: mine, sync: mine.length > 0, who: mine.length ? 'pend' : 'acct' };
+    var mine = who === 'anon' || who === 'pend:' + id ? local : [];
+    return { saved: mine, sync: mine.length > 0, who: mine.length ? 'pend:' + id : 'acct' };
   }
   if (ME) { ME.saved = (ME.saved || []).filter(Boolean); ME.signups = ME.signups || {}; ME.tracked = ME.tracked || []; }
   (function () {
-    var was = store.get('ci-saved-roles-who', ''), st = savedLoad(ME ? ME.saved : null, S.saved.filter(Boolean), was);
+    var was = store.get('ci-saved-roles-who', ''), st = savedLoad(ME ? ME.saved : null, S.saved.filter(Boolean), was, ME ? ME.id : 0);
     S.saved = st.saved;
     if (ME || st.who !== was) { store.set('ci-saved-roles-v2', S.saved); store.set('ci-saved-roles-who', st.who); }
     if (st.sync) syncSaved(); // first sign-in: bring the roles saved here while signed out into the account
