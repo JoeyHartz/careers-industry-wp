@@ -66,18 +66,21 @@ function cic_sub_owner_ok( $pid, $uid ) {
 	}
 	return (int) get_post_meta( $pid, 'cic_by', true ) === (int) $uid;
 }
-/** PURE. When a job's apply-by date (Y-m-d) closes: the last second of that day in $tz, as a Unix time, or null when it isn't a real date. */
-function cic_apply_by_end( string $by, DateTimeZone $tz ) {
-	if ( ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $by, $m ) || ! checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ) {
+/**
+ * PURE. The last second of a Y-m-d day in $tz, as a Unix time, or null when it isn't a real date: when a job's apply-by
+ * date closes, and the end of a report's date range.
+ */
+function cic_day_end( string $ymd, DateTimeZone $tz ) {
+	if ( ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $ymd, $m ) || ! checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ) {
 		return null;
 	}
-	return ( new DateTime( $by . ' 23:59:59', $tz ) )->getTimestamp();
+	return ( new DateTime( $ymd . ' 23:59:59', $tz ) )->getTimestamp();
 }
 function cic_job_status( $pid ) {
 	$s = get_post_meta( $pid, 'cic_status', true ) ?: 'pending';
 	if ( $s === 'live' ) {
 		$by  = get_post_meta( $pid, 'cic_apply_by', true );
-		$end = $by ? cic_apply_by_end( (string) $by, wp_timezone() ) : null; // the last day is open until midnight, site time
+		$end = $by ? cic_day_end( (string) $by, wp_timezone() ) : null; // the last day is open until midnight, site time
 		if ( null !== $end && $end < time() ) {
 			return 'closed';
 		}
@@ -249,7 +252,7 @@ function cic_job_fields( WP_REST_Request $q ) {
 	}
 	$f['link']     = preg_match( '~^(https?://|mailto:)~i', $link ) ? esc_url_raw( $link, [ 'http', 'https', 'mailto' ] ) : '';
 	$by            = (string) $q->get_param( 'applyBy' );
-	$f['apply_by'] = null !== cic_apply_by_end( $by, wp_timezone() ) ? $by : '';
+	$f['apply_by'] = null !== cic_day_end( $by, wp_timezone() ) ? $by : '';
 	$e             = [];
 	foreach ( [
 		'title'    => 'Add the role.',

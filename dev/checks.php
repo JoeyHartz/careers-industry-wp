@@ -2375,17 +2375,22 @@ check( 'promote: a failed write emails nobody', false !== strpos( $sp5, 'if ( fa
 $rs24 = (string) file_get_contents( "$core/accounts/rest.php" );
 check( 'the sign-up route returns a cancel\'s error too', false !== strpos( $rs24, "\$res = \$q->get_param( 'cancel' ) ? cic_signup_cancel( \$uid, \$key, \$ts ) : cic_signup_add( \$uid, \$key, \$ts );\n\t\t\t\t\tif ( is_wp_error( \$res ) ) {" ) );
 // Q10: a job's apply-by date closes at the end of that day in the site's time, and an impossible date is refused
-lift( "$core/accounts/submissions.php", 'cic_apply_by_end' );
+lift( "$core/accounts/submissions.php", 'cic_day_end' );
 $tz10 = new DateTimeZone( 'America/Chicago' );
-$e10  = cic_apply_by_end( '2026-11-22', $tz10 );
+$e10  = cic_day_end( '2026-11-22', $tz10 );
 check( 'apply by: open until 23:59:59 site time on the day', gmdate( 'Y-m-d H:i:s', (int) $e10 ) === '2026-11-23 05:59:59' );
 check( 'apply by: still open at 6 pm Central on the day, closed at midnight', $e10 >= ( new DateTime( '2026-11-22 18:00:00', $tz10 ) )->getTimestamp() && $e10 < ( new DateTime( '2026-11-23 00:00:00', $tz10 ) )->getTimestamp() );
-check( 'apply by: summer time too', gmdate( 'Y-m-d H:i:s', (int) cic_apply_by_end( '2026-06-30', $tz10 ) ) === '2026-07-01 04:59:59' );
-foreach ( [ '2026-99-99', '2026-02-30', '2026-13-01', '2026-00-10', '2026-2-3', 'soon', '' ] as $bad10 ) check( 'apply by: refuses ' . json_encode( $bad10 ), null === cic_apply_by_end( $bad10, $tz10 ) );
-check( 'apply by: a leap day is a real date', null !== cic_apply_by_end( '2028-02-29', $tz10 ) );
+check( 'apply by: summer time too', gmdate( 'Y-m-d H:i:s', (int) cic_day_end( '2026-06-30', $tz10 ) ) === '2026-07-01 04:59:59' );
+foreach ( [ '2026-99-99', '2026-13-45', '2026-02-30', '2026-13-01', '2026-00-10', '2026-2-3', 'soon', '' ] as $bad10 ) check( 'apply by: refuses ' . json_encode( $bad10 ), null === cic_day_end( $bad10, $tz10 ) );
+check( 'apply by: a leap day is a real date', null !== cic_day_end( '2028-02-29', $tz10 ) );
 $js10 = fn_body( "$core/accounts/submissions.php", 'cic_job_status' );
 $jf10 = fn_body( "$core/accounts/submissions.php", 'cic_job_fields' );
-check( 'apply by: the job board and the form use it in the site\'s zone', false !== strpos( $js10, 'cic_apply_by_end( (string) $by, wp_timezone() )' ) && false === strpos( $js10, 'strtotime(' ) && false !== strpos( $jf10, 'cic_apply_by_end( $by, wp_timezone() )' ) );
+check( 'apply by: the job board and the form use it in the site\'s zone', false !== strpos( $js10, 'cic_day_end( (string) $by, wp_timezone() )' ) && false === strpos( $js10, 'strtotime(' ) && false !== strpos( $jf10, 'cic_day_end( $by, wp_timezone() )' ) );
+// Q11: report ranges are days in the site's time, compared with post_date in the site's time; a bad date falls back
+$rp11 = (string) file_get_contents( "$core/accounts/reports.php" );
+$rr11 = fn_body( "$core/accounts/reports.php", 'cic_report_range' );
+check( 'reports: the range is checked with cic_day_end, so an impossible date isn\'t fatal', 2 === substr_count( $rr11, 'if ( null === cic_day_end( $' ) && false === strpos( $rr11, "new DateTime( \$to . ' 23:59:59'" ) && false === strpos( $rr11, 'preg_match(' ) );
+check( 'reports: date_query gets the site\'s time, not UTC', 3 === substr_count( $rp11, "'after'     => wp_date( 'Y-m-d H:i:s', \$a )," ) && 3 === substr_count( $rp11, "'before'    => wp_date( 'Y-m-d H:i:s', \$b )," ) && ! preg_match( "/'(after|before)'\\s+=> gmdate\\(/", $rp11 ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

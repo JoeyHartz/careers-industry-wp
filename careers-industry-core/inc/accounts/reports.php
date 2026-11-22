@@ -138,14 +138,14 @@ function cic_accounts_admins() {
 function cic_report_range() {
 	$to   = sanitize_text_field( wp_unslash( $_GET['to'] ?? '' ) );
 	$from = sanitize_text_field( wp_unslash( $_GET['from'] ?? '' ) );
-	if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $to ) ) {
+	$tz   = wp_timezone();
+	if ( null === cic_day_end( $to, $tz ) ) { // not a real date (2026-13-45 too): today
 		$to = wp_date( 'Y-m-d' );
 	}
-	if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $from ) ) {
+	if ( null === cic_day_end( $from, $tz ) ) {
 		$from = wp_date( 'Y-m-d', strtotime( '-12 months' ) );
 	}
-	$tz = wp_timezone();
-	return [ $from, $to, ( new DateTime( $from . ' 00:00:00', $tz ) )->getTimestamp(), ( new DateTime( $to . ' 23:59:59', $tz ) )->getTimestamp() ];
+	return [ $from, $to, ( new DateTime( $from . ' 00:00:00', $tz ) )->getTimestamp(), cic_day_end( $to, $tz ) ];
 }
 const CIC_KIND_LABELS = [
 	'admin'     => 'Administrator',
@@ -206,8 +206,8 @@ function cic_report( $key, $a, $b ) {
 					'fields'      => 'ids',
 					'date_query'  => [
 						[
-							'after'     => gmdate( 'Y-m-d H:i:s', $a ),
-							'before'    => gmdate( 'Y-m-d H:i:s', $b ),
+							'after'     => wp_date( 'Y-m-d H:i:s', $a ), // post_date is in the site's time
+							'before'    => wp_date( 'Y-m-d H:i:s', $b ),
 							'inclusive' => true,
 						],
 					],
@@ -237,8 +237,8 @@ function cic_report( $key, $a, $b ) {
 					'fields'      => 'ids',
 					'date_query'  => [
 						[
-							'after'     => gmdate( 'Y-m-d H:i:s', $a ),
-							'before'    => gmdate( 'Y-m-d H:i:s', $b ),
+							'after'     => wp_date( 'Y-m-d H:i:s', $a ), // post_date is in the site's time
+							'before'    => wp_date( 'Y-m-d H:i:s', $b ),
 							'inclusive' => true,
 						],
 					],
@@ -392,8 +392,8 @@ function cic_report( $key, $a, $b ) {
 						'meta_compare' => 'EXISTS',
 						'date_query'   => [
 							[
-								'after'     => gmdate( 'Y-m-d H:i:s', $a ),
-								'before'    => gmdate( 'Y-m-d H:i:s', $b ),
+								'after'     => wp_date( 'Y-m-d H:i:s', $a ), // post_date is in the site's time
+								'before'    => wp_date( 'Y-m-d H:i:s', $b ),
 								'inclusive' => true,
 							],
 						],
