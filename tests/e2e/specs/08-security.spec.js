@@ -47,6 +47,22 @@ test.describe('who can reach which route', () => {
     expect(ok.status()).toBe(200);
   });
 
+  test('a signed-in account can’t change its email or password through WordPress’s users route', async ({ page }) => {
+    await login(page, 'student');
+    const h = { 'X-WP-Nonce': await nonceFor(page) };
+    const before = await (await page.request.get('/wp-json/wp/v2/users/me?context=edit', { headers: h })).json();
+    expect(before.email, 'reading /wp/v2/users/me still works').toMatch(/@/);
+    const change = { email: 'someone.else.' + Date.now() + '@example.com', password: 'Taken-over-123!' };
+    for (const [m, path] of [['POST', '/wp/v2/users/me'], ['PUT', '/wp/v2/users/me'], ['PATCH', '/wp/v2/users/' + before.id], ['POST', '/wp/v2/users/me?_method=PATCH'], ['DELETE', '/wp/v2/users/me?force=true&reassign=1']]) {
+      const r = await page.request.fetch('/wp-json' + path, { method: m, headers: h, data: change });
+      expect(r.status(), m + ' ' + path).toBe(403);
+    }
+    // nor inside a batch request
+    await page.request.post('/wp-json/batch/v1', { headers: h, data: { requests: [{ method: 'POST', path: '/wp/v2/users/me', body: change }] } });
+    const after = await (await page.request.get('/wp-json/wp/v2/users/me?context=edit', { headers: h })).json();
+    expect(after.email).toBe(before.email);
+  });
+
   test('students can’t reach the Administrator, directory, guide-history or snapshot routes', async ({ page, request }) => {
     await login(page, 'student');
     const nonce = await nonceFor(page);

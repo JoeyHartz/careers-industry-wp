@@ -383,6 +383,7 @@ function cic_log_label( $action ) {
 		'org_unlisted'        => 'Organization taken off the public page by a Member',
 		'org_move_cut'        => 'Moving an old entry cut or left out details',
 		'email_confirmed'     => 'Confirmed email',
+		'email_changed'       => 'Email changed (to be confirmed again)',
 		'ready_for_review'    => 'Ready for review',
 		'signed_in'           => 'Signed in',
 		'locked'              => 'Locked after failed sign-ins',

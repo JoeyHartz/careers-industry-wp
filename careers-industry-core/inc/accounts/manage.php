@@ -36,6 +36,23 @@ function cic_email_verified( $u ) {
 	return true;
 }
 
+/*
+ * A partner's or alum's email counts as theirs only as confirmed: when it changes in any way other than the site's own
+ * flows (WordPress's profile screen, a plugin), the confirmation goes, so records sent from the new address aren't shown.
+ */
+add_action(
+	'profile_update',
+	function ( $uid, $old ) {
+		$u = get_userdata( $uid );
+		if ( $u && $old instanceof WP_User && strtolower( (string) $u->user_email ) !== strtolower( (string) $old->user_email ) && function_exists( 'cic_is_external' ) && cic_is_external( $u ) ) {
+			delete_user_meta( $uid, 'cic_email_ok' );
+			cic_log( 'email_changed', $uid, 'From ' . $old->user_email );
+		}
+	},
+	10,
+	2
+);
+
 /** Upcoming events with sign-up open, for the Events tab. */
 function cic_me_open_events( $uid ) {
 	$mine = (array) cic_signup_map( $uid );

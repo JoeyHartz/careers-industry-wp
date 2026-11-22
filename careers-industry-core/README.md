@@ -110,7 +110,7 @@ Employers, Community Partners and Alumni are no longer collections. Those pages 
 ## Security
 
 - **Headers** on every page: no framing by other sites, no content-type guessing, a strict referrer policy, camera, microphone and location off, and HSTS on https.
-- **XML-RPC is off**, and anonymous visitors can't list user names (`/wp-json/wp/v2/users`, `?author=`, the user sitemap and oEmbed author fields).
+- **XML-RPC is off**, and anonymous visitors can't list user names (`/wp-json/wp/v2/users`, `?author=`, the user sitemap and oEmbed author fields). Only people who can list users (Administrators) can change an account through `/wp-json/wp/v2/users`; everyone else changes their details on their account page. A partner's or alum's email changed any other way has to be confirmed again.
 - **wp-login.php:** after 10 wrong passwords from one connection, sign-in pauses for 15 minutes; a wrong user name and a wrong password get the same message.
 - **Site sign-in** (partners and alumni) doesn't reveal which emails have accounts: Illinois addresses are sent to NetID from the address alone, and other staff accounts are only told to use the site-account sign-in after the right password.
 - **Public forms** can't be used to flood someone's inbox: the inquiry confirmation goes to one address at most 2 times a day (100 a day site-wide), and advising requests 3 times a day per address (60 site-wide), on top of the per-connection limits.

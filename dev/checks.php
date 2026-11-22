@@ -2241,5 +2241,18 @@ foreach ( $ns9_sites as $f => $want ) {
 }
 check( 'no-store: the survey and Reviewer link check reads survey, or r and t together', false !== strpos( (string) file_get_contents( "$core/reviews/events.php" ), "\$personal = isset( \$_GET['survey'] ) || ( isset( \$_GET['r'], \$_GET['t'] ) );" ) );
 
+/* Audit 2026-11-22, accounts (task 1). */
+/** The body of a top-level function in a file, or '' when it isn't there. */
+function fn_body( $file, $fn ) {
+	return preg_match( '/^function ' . preg_quote( $fn, '/' ) . '\s*\(.*?^}/ms', (string) file_get_contents( $file ), $m ) ? $m[0] : '';
+}
+$ext26 = (string) file_get_contents( "$core/accounts/external.php" );
+// S1: WordPress's users route changes accounts only for people who manage them; an external account's changed email is unconfirmed
+$sec1 = (string) file_get_contents( "$core/security.php" );
+$s1   = (string) substr( $sec1, (int) strpos( $sec1, "'rest_request_before_callbacks'" ), 700 );
+check( 'users route: writes to /wp/v2/users need list_users, reads stay open', false !== strpos( $sec1, "'rest_request_before_callbacks'" ) && false !== strpos( $s1, "current_user_can( 'list_users' )" ) && false !== strpos( $s1, "'/wp/v2/users'" ) && false !== strpos( $s1, "[ 'GET', 'HEAD', 'OPTIONS' ]" ) );
+$man1 = (string) file_get_contents( "$core/accounts/manage.php" );
+$m1   = (string) substr( $man1, (int) strpos( $man1, "'profile_update'" ), 600 );
+check( 'profile_update: a partner\'s or alum\'s new email is no longer confirmed', false !== strpos( $man1, "'profile_update'" ) && false !== strpos( $m1, "delete_user_meta( \$uid, 'cic_email_ok' )" ) && false !== strpos( $m1, 'cic_is_external( $u )' ) && false !== strpos( $m1, '$old->user_email' ) );
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

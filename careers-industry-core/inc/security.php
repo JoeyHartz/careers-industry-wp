@@ -71,6 +71,19 @@ add_filter(
 		return $e;
 	}
 );
+// Only people who manage accounts change them through /wp/v2/users: anyone else could set their own email (which the
+// site treats as theirs) or password there, around the account page's checks. Reading (such as /wp/v2/users/me) still works.
+add_filter(
+	'rest_request_before_callbacks',
+	function ( $res, $handler, $req ) {
+		if ( is_wp_error( $res ) || in_array( $req->get_method(), [ 'GET', 'HEAD', 'OPTIONS' ], true ) || strpos( strtolower( (string) $req->get_route() ), '/wp/v2/users' ) !== 0 ) {
+			return $res;
+		}
+		return current_user_can( 'list_users' ) ? $res : new WP_Error( 'rest_forbidden', 'Change your details from your account page.', [ 'status' => 403 ] );
+	},
+	10,
+	3
+);
 // ?author=1 and /author/name/ would reveal login names too; the site has no author pages.
 add_action(
 	'template_redirect',
