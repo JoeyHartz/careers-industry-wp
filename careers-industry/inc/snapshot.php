@@ -10,8 +10,8 @@
  * Appearance › Page snapshots) with ?ci_snapshot=<nonce>. The page then renders as an anonymous visitor would see it
  * (no account data, nothing from the browser's storage), and site.js posts the HTML it drew to /ci/v1/snapshot.
  *
- * Trust: only people who may post unfiltered HTML (Administrators on a single site) can store a snapshot, the same
- * people WordPress already lets put any HTML in a page. A snapshot is printed only while it matches the page's
+ * Trust: only people who may post unfiltered HTML (Administrators and Editors on a single site, Super Admins on a
+ * network) can store a snapshot, the same people WordPress already lets put any HTML in a page. A snapshot is printed only while it matches the page's
  * current content; live lists in it (jobs, events, open advising times) show what they were when it was taken.
  */
 

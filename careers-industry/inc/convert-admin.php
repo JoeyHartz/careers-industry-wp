@@ -4,14 +4,16 @@
  * one page or all of them, and put a page back the way it was.
  *
  *  Preview  opens the page drawn from its converted blocks, without saving anything (?ci_conv_preview=).
- *  Convert  saves the converted blocks as the page's content. The version before is kept as a revision.
- *  Restore  puts back that revision.
+ *  Convert  saves the converted blocks as the page's content. The content before is kept with the page (its own meta,
+ *           so revision limits can't remove it) and as a revision.
+ *  Restore  puts back that content (or, for a page converted before it was kept, that revision).
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const CI_CONV_FROM = '_ci_conv_from'; // the revision a converted page was converted from
+const CI_CONV_FROM   = '_ci_conv_from'; // the revision a converted page was converted from
+const CI_CONV_BEFORE = '_ci_conv_before'; // its content before it was converted (Q32): what Restore puts back
 
 /**
  * Can this page be converted? A page made of sections, or (1.29.0) a page built from blocks that still holds whole
@@ -138,17 +140,33 @@ function ci_conv_apply( $post_id ) {
 		return $r->get_error_message();
 	}
 	update_post_meta( $post_id, CI_CONV_FROM, (int) $rev );
+	update_post_meta( $post_id, CI_CONV_BEFORE, wp_slash( $post->post_content ) ); // post meta is unslashed on save
 	return true;
 }
 function ci_conv_restore( $post_id ) {
-	$rev = (int) get_post_meta( $post_id, CI_CONV_FROM, true );
-	if ( ! $rev || ! current_user_can( 'edit_page', $post_id ) || (int) wp_get_post_parent_id( $rev ) !== (int) $post_id ) {
+	$rev    = (int) get_post_meta( $post_id, CI_CONV_FROM, true );
+	$before = get_post_meta( $post_id, CI_CONV_BEFORE, true );
+	if ( ! current_user_can( 'edit_page', $post_id ) ) {
 		return 'There’s no version to put back.';
 	}
-	if ( ! wp_restore_post_revision( $rev ) ) {
+	if ( is_string( $before ) && '' !== $before ) { // the content kept when it was converted
+		$r = wp_update_post(
+			[
+				'ID'           => $post_id,
+				'post_content' => wp_slash( $before ),
+			],
+			true
+		);
+		if ( is_wp_error( $r ) ) {
+			return 'The version before couldn’t be restored.';
+		}
+	} elseif ( ! $rev || (int) wp_get_post_parent_id( $rev ) !== (int) $post_id ) { // converted before the content was kept: its revision, if it's still there
+		return 'There’s no version to put back.';
+	} elseif ( ! wp_restore_post_revision( $rev ) ) {
 		return 'The version before couldn’t be restored.';
 	}
 	delete_post_meta( $post_id, CI_CONV_FROM );
+	delete_post_meta( $post_id, CI_CONV_BEFORE );
 	// its owner sections are back: the shared wording kept when it was converted is theirs again
 	$view   = ci_view_for_page( $post_id );
 	$frozen = (array) get_option( 'ci_shared_frozen', [] );

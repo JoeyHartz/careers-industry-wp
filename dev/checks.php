@@ -2948,6 +2948,13 @@ check( 'P20: each done flag is read with ci_flag() and saved autoloaded', $fl8ok
 // Q7: the Portfolio guide's history builds each revision's blocks from its own content (ci_page_blocks() answers [] for a revision)
 $gh8 = fn_body( "$theme/guide-layout.php", 'ci_gl_history' );
 check( 'Q7: guide history reads wording and steps from the revision\'s content', false !== strpos( $gh8, 'foreach ( ci_page_blocks_build( $rv ) as $b ) {' ) && false === strpos( $gh8, 'ci_page_blocks( $rv )' ) );
+// Q32: a converted page keeps its content from before in its own meta, and Restore puts that back (the revision only for a page converted before)
+$ca8 = fn_body( "$theme/convert-admin.php", 'ci_conv_apply' );
+$cr8 = fn_body( "$theme/convert-admin.php", 'ci_conv_restore' );
+$cr8m = strpos( $cr8, "\$before = get_post_meta( \$post_id, CI_CONV_BEFORE, true );" );
+$cr8r = strpos( $cr8, 'wp_restore_post_revision( $rev )' );
+check( 'Q32: converting keeps the content from before in _ci_conv_before', false !== strpos( (string) file_get_contents( "$theme/convert-admin.php" ), "const CI_CONV_BEFORE = '_ci_conv_before';" ) && false !== strpos( $ca8, 'update_post_meta( $post_id, CI_CONV_BEFORE, wp_slash( $post->post_content ) );' ) );
+check( 'Q32: Restore reads the kept content first, then the revision', false !== $cr8m && false !== $cr8r && $cr8m < $cr8r && false !== strpos( $cr8, "'post_content' => wp_slash( \$before )," ) && false !== strpos( $cr8, 'delete_post_meta( $post_id, CI_CONV_BEFORE );' ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
