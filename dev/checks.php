@@ -2452,5 +2452,20 @@ check( 'P10: Review Events have a uid key, Reviewers an email key, Review Sessio
 $su17 = fn_body( "$core/reviews/reviewers.php", 'cic_rev_signup' );
 check( 'S17: one answer for every duplicate sign-up, never one that names a withdrawal', false !== strpos( $su17, "return new WP_Error( 'cic_rev_dupe', CIC_REV_DUPE, [ 'status' => 400 ] );" ) && false === strpos( $su17, "\$dupe['status']" ) && false === stripos( (string) file_get_contents( "$core/reviews/reviewers.php" ), 'You withdrew from this review' ) );
 
+// S3: a Reviewer's private link works only while the sign-up is pending or approved, has no account, and until 14 days after the Review Event
+if ( ! defined( 'CIC_REV_PORTFOLIO_DAYS' ) && preg_match( '/^const CIC_REV_PORTFOLIO_DAYS = (\d+);/m', $rev_sessions_src, $pdm ) ) define( 'CIC_REV_PORTFOLIO_DAYS', (int) $pdm[1] );
+try { lift( "$core/reviews/reviewers.php", 'cic_rev_token_live' ); } catch ( Throwable $e ) { check( 'cic_rev_token_live exists', false ); }
+if ( function_exists( 'cic_rev_token_live' ) ) {
+	$tl = [ 'user_id' => 0, 'status' => 'approved' ];
+	check( 'S3: the link works for an approved or pending sign-up, up to 14 days after the end', cic_rev_token_live( $tl, $T, $T - 86400 ) && cic_rev_token_live( [ 'status' => 'pending' ] + $tl, $T, $T + 14 * 86400 ) );
+	check( 'S3: and not after that', ! cic_rev_token_live( $tl, $T, $T + 14 * 86400 + 1 ) );
+	check( 'S3: not for a declined or withdrawn sign-up', ! cic_rev_token_live( [ 'status' => 'declined' ] + $tl, $T, $T - 86400 ) && ! cic_rev_token_live( [ 'status' => 'withdrawn' ] + $tl, $T, $T - 86400 ) );
+	check( 'S3: not once an account has claimed the sign-up', ! cic_rev_token_live( [ 'user_id' => 9 ] + $tl, $T, $T - 86400 ) );
+}
+$rc3 = fn_body( "$core/reviews/reviewers.php", 'cic_rev_reviewer_can' );
+check( 'S3: the token path asks cic_rev_token_live() with the Review Event\'s end', false !== strpos( $rc3, 'cic_rev_token_ok( $r, (string) $token ) && cic_rev_token_live( $r, cic_rev_token_ends( $row ), time() )' ) );
+$cl3 = fn_body( "$core/reviews/reviewers.php", 'cic_rev_claim' );
+check( 'S3: claiming a sign-up blanks its token', ( $c1 = strpos( $cl3, "'user_id' => (int) \$uid," ) ) !== false && false !== strpos( $cl3, "'token'   => ''," ) && false !== strpos( $cl3, "\$r['token']   = '';" ) );
+
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

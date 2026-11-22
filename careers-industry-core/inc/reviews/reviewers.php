@@ -114,6 +114,21 @@ function cic_rev_token_ok( array $r, string $token ): bool {
 	return '' !== (string) $r['token'] && '' !== $token && hash_equals( (string) $r['token'], $token );
 }
 
+/**
+ * PURE. Whether a sign-up's private link still works at $now (S3): the sign-up has no account (claiming it blanks the
+ * token), is pending or approved, and its Review Event ended ($ends) no more than CIC_REV_PORTFOLIO_DAYS days ago, the
+ * window in which a booked Reviewer can still open a shared portfolio.
+ */
+function cic_rev_token_live( array $r, int $ends, int $now ): bool {
+	return 0 === (int) $r['user_id'] && in_array( (string) $r['status'], [ 'pending', 'approved' ], true ) && $now <= $ends + CIC_REV_PORTFOLIO_DAYS * DAY_IN_SECONDS;
+}
+
+/** When a Review Event ends, for its Reviewers' private links: its end, or the end of its last Slot when that is later. */
+function cic_rev_token_ends( array $row ): int {
+	$slots = cic_rev_event_slots( $row );
+	return max( cic_rev_timing( $row, time() )['ends'], $slots ? cic_rev_session_end( $row, (int) end( $slots ) ) : 0 );
+}
+
 /** PURE. Who is acting on a Review Session: its student, else staff, else its Reviewer (by account or token). */
 function cic_rev_actor( array $s, int $uid, bool $staff ): string {
 	if ( $uid > 0 && (int) $s['student_id'] === $uid ) {
@@ -327,13 +342,17 @@ function cic_rev_claim( array &$r, $uid ) {
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
 	$wpdb->update(
 		$t,
-		[ 'user_id' => (int) $uid ],
+		[
+			'user_id' => (int) $uid,
+			'token'   => '', // S3: from now on the account is how they manage it; the private link stops working
+		],
 		[
 			'id'      => (int) $r['id'],
 			'user_id' => 0,
 		]
 	);
 	$r['user_id'] = (int) $uid;
+	$r['token']   = '';
 	return true;
 }
 
@@ -387,7 +406,7 @@ function cic_rev_event_mail( array $row ) {
 	];
 }
 
-/** Whether a Reviewer may change a sign-up: the owner (by account), whoever holds its token, or staff. */
+/** Whether a Reviewer may change a sign-up: the owner (by account), whoever holds its token while it is live (cic_rev_token_live()), or staff. */
 function cic_rev_reviewer_can( $reviewer_id, $uid, $token ) {
 	$r = cic_rev_reviewer( (int) $reviewer_id );
 	if ( ! $r ) {
@@ -396,7 +415,8 @@ function cic_rev_reviewer_can( $reviewer_id, $uid, $token ) {
 	if ( $uid > 0 && ( user_can( $uid, 'manage_options' ) || (int) $r['user_id'] === (int) $uid || cic_rev_claim( $r, $uid ) ) ) {
 		return true;
 	}
-	return cic_rev_token_ok( $r, (string) $token );
+	$row = cic_rev_event( $r['event_id'] );
+	return $row && cic_rev_token_ok( $r, (string) $token ) && cic_rev_token_live( $r, cic_rev_token_ends( $row ), time() );
 }
 
 /** A Reviewer's own link to choose times: the event's page, and for no-account Reviewers the signed parameters. */
