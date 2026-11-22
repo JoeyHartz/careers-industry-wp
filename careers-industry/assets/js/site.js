@@ -925,15 +925,19 @@ window.CI_SITE = function (CI_IN) {
   function toast(html) { var t = $('#toast'); t.innerHTML = html; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('show'); }, 2600); }
 
   /* home: typewriter + chips + path + stack */
-  var typeT = null;
+  // it pauses while the box is off-screen or the tab is hidden, and goes on when it's back (audit P22)
+  var typeT = null, typeIO = null, typeGo = null;
   function typewriter() {
     var input = $('#home-find'); if (!input) return;
-    clearTimeout(typeT);
+    clearTimeout(typeT); typeT = null; typeGo = null;
+    if (typeIO) { typeIO.disconnect(); typeIO = null; }
     if (RM) { input.placeholder = 'Try “credit”, “portfolio” or “sponsor”'; return; }
     var phrases = ['Try “internship credit”', 'Try “portfolio review”', 'Try “sponsor a studio”', 'Try “career fair”', 'Try “post a job”'];
-    var pi = 0, ci = 0, del = false;
+    var pi = 0, ci = 0, del = false, seen = true;
     function step() {
-      if (!document.body.contains(input)) return;
+      typeT = null;
+      if (!document.body.contains(input)) { if (typeIO) { typeIO.disconnect(); typeIO = null; } typeGo = null; return; }
+      if (document.hidden || !seen) return; // paused: typeGo() starts it again
       if (document.activeElement === input || input.value) { typeT = setTimeout(step, 600); return; }
       var p = phrases[pi];
       ci += del ? -1 : 1;
@@ -943,8 +947,11 @@ window.CI_SITE = function (CI_IN) {
       else if (del && ci <= 4) { del = false; pi = (pi + 1) % phrases.length; wait = 250; }
       typeT = setTimeout(step, wait);
     }
+    typeGo = function () { if (!typeT) step(); };
+    if (window.IntersectionObserver) { typeIO = new IntersectionObserver(function (es) { seen = es[es.length - 1].isIntersecting; if (seen && typeGo) typeGo(); }); typeIO.observe(input); }
     step();
   }
+  on(document, 'visibilitychange', function () { if (!document.hidden && typeGo) typeGo(); });
   function matchIntents(q) {
     var w = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return w.length ? INTENTS.filter(function (it) { var s = (it[0] + ' ' + it[1] + ' ' + it[2]).toLowerCase(); return w.every(function (x) { return s.indexOf(x) > -1; }); }) : INTENTS;
@@ -1031,7 +1038,8 @@ window.CI_SITE = function (CI_IN) {
     });
   }
   on(window, 'scroll', onScroll, { passive: true });
-  on(window, 'resize', function () { moveInd($('#fair-tabs')); onScroll(); });
+  var rzF = 0; // at most once a frame (audit P22)
+  on(window, 'resize', function () { if (!rzF) rzF = requestAnimationFrame(function () { rzF = 0; moveInd($('#fair-tabs')); onScroll(); }); });
 
   /* ================= THEME ================= */
   var ROOT = document.documentElement, DARKQ = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
@@ -1454,9 +1462,10 @@ window.CI_SITE = function (CI_IN) {
     }
   });
   function selectText(el) { try { var r = document.createRange(); r.selectNodeContents(el); var s = getSelection(); s.removeAllRanges(); s.addRange(r); toast(TR('Messages|Copy › Selected', 'Selected. Press Ctrl+C to copy.')); } catch (e) {} }
+  var jqT = null; // the job list is drawn again once typing pauses, not on every keystroke (audit P22)
   on(document, 'input', function (e) {
     var t = e.target;
-    if (t.id === 'job-q') { S.jq = t.value; S.page = 1; renderJobs(); }
+    if (t.id === 'job-q') { S.jq = t.value; S.page = 1; clearTimeout(jqT); jqT = setTimeout(renderJobs, 150); }
     else if (t.id === 'home-find') renderHomeChips();
     else if (t.id === 'pal-q') renderPal();
     else if (t.closest && t.closest('.field')) { t.closest('.field').classList.remove('bad'); var er = $('.err', t.closest('.field')); if (er) er.textContent = ''; }

@@ -955,7 +955,8 @@
     if (t.id === 'f-pk' && $('#ax-prop')) { PROP_KIND = t.value; renderTab(); var k = $('#f-pk'); if (k) k.focus(); }
     if (t.id === 'f-dir-major' || t.id === 'f-dir-year') { DIR.major = val('dir-major'); DIR.year = val('dir-year'); drawDir(); }
   });
-  document.addEventListener('input', function (e) { if (e.target.id === 'f-dir-q') { DIR.q = e.target.value; drawDir(); } });
+  var dirT = null; // the directory is drawn again once typing pauses, not on every keystroke (audit P22)
+  document.addEventListener('input', function (e) { if (e.target.id === 'f-dir-q') { DIR.q = e.target.value; clearTimeout(dirT); dirT = setTimeout(drawDir, 150); } });
   document.addEventListener('change', function (e) {
     var t = e.target; if (!t.dataset || !t.dataset.axPhoto) return;
     var file = t.files && t.files[0]; if (!file) return;
