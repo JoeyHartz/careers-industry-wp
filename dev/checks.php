@@ -2391,6 +2391,9 @@ $rp11 = (string) file_get_contents( "$core/accounts/reports.php" );
 $rr11 = fn_body( "$core/accounts/reports.php", 'cic_report_range' );
 check( 'reports: the range is checked with cic_day_end, so an impossible date isn\'t fatal', 2 === substr_count( $rr11, 'if ( null === cic_day_end( $' ) && false === strpos( $rr11, "new DateTime( \$to . ' 23:59:59'" ) && false === strpos( $rr11, 'preg_match(' ) );
 check( 'reports: date_query gets the site\'s time, not UTC', 3 === substr_count( $rp11, "'after'     => wp_date( 'Y-m-d H:i:s', \$a )," ) && 3 === substr_count( $rp11, "'before'    => wp_date( 'Y-m-d H:i:s', \$b )," ) && ! preg_match( "/'(after|before)'\\s+=> gmdate\\(/", $rp11 ) );
+// Q25: All accounts is paged and counts every account, not the first 500
+$aa25 = fn_body( "$core/accounts/admin.php", 'cic_accounts_all' );
+check( 'all accounts: paged with the total', false !== strpos( $aa25, "'paged'    => \$paged," ) && false !== strpos( $aa25, "'count_total' => true" ) && 2 === substr_count( $aa25, 'cic_list_pager( $total, $per )' ) && false === strpos( $aa25, "'number'   => 500" ) && false === strpos( $aa25, 'count( $users )' ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

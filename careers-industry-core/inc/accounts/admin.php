@@ -564,8 +564,12 @@ function cic_queue_declined() {
 function cic_accounts_all() {
 	$f    = sanitize_key( $_GET['f'] ?? 'all' );
 	$s    = sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) );
-	$args = [
-		'number'   => 500,
+	// 100 a page, with the total (it stopped at 500 before, without saying so)
+	[ $paged ] = cic_list_q();
+	$per       = 100;
+	$args      = [
+		'number'   => $per,
+		'paged'    => $paged,
 		'orderby'  => 'display_name',
 		'role__in' => [ 'ci_student', 'ci_faculty', 'ci_employer', 'ci_community', 'ci_alumni', 'ci_pending', 'administrator' ],
 	];
@@ -581,7 +585,9 @@ function cic_accounts_all() {
 	if ( $s !== '' ) {
 		$args['search']         = '*' . $s . '*';
 		$args['search_columns'] = [ 'user_login', 'user_email', 'display_name' ]; }
-	$users = get_users( $args );
+	$query = new WP_User_Query( $args + [ 'count_total' => true ] );
+	$users = (array) $query->get_results();
+	$total = (int) $query->get_total();
 	echo '<form method="get" class="cic-filter"><input type="hidden" name="page" value="cic-accounts"><input type="hidden" name="tab" value="all">';
 	foreach ( [
 		'all'       => 'All',
@@ -603,7 +609,8 @@ function cic_accounts_all() {
 		) . '">' . esc_html( $l ) . '</a> ';
 	}
 	echo ' <input type="hidden" name="f" value="' . esc_attr( $f ) . '"><input type="search" name="s" value="' . esc_attr( $s ) . '" placeholder="Name, NetID or email"> <button class="button">Search</button></form>';
-	echo '<p class="description">' . count( $users ) . ( count( $users ) === 1 ? ' account' : ' accounts' ) . '. Administrators are managed under Users; to make someone an Administrator, change their role there.</p>';
+	echo '<p class="description">' . (int) $total . ( 1 === $total ? ' account' : ' accounts' ) . '. Administrators are managed under Users; to make someone an Administrator, change their role there.</p>';
+	echo cic_list_pager( $total, $per ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped
 	echo '<table class="widefat striped"><thead><tr><th>Person</th><th>Role</th><th>Major, program or organization</th><th>Class of</th><th>Status</th><th>Joined</th></tr></thead><tbody>';
 	foreach ( $users as $u ) {
 		$k    = cic_user_kind( $u );
@@ -629,6 +636,7 @@ function cic_accounts_all() {
 		echo '<td><span class="cic-st cic-st--' . esc_attr( $st ) . '">' . esc_html( ucfirst( $st ) ) . '</span></td><td>' . esc_html( wp_date( 'M j, Y', strtotime( $u->user_registered . ' UTC' ) ) ) . '</td></tr>';
 	}
 	echo '</tbody></table>';
+	echo cic_list_pager( $total, $per ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped
 }
 
 function cic_accounts_one( $uid ) {
