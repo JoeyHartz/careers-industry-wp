@@ -1234,7 +1234,7 @@ test.describe('Staff', () => {
   /** The Slot cell of a Reviewer and a time in the grid. */
   const cell = (page, reviewer, time) => page.locator('#rev-grid tbody tr').filter({ has: page.locator('th', { hasText: reviewer }) }).locator('td[data-label="' + time + '"]');
 
-  test('the list shows each upcoming Review Event with its counts', async ({ page, request }) => {
+  test('the list shows each upcoming Review Event with its counts', async ({ page, request, browser, baseURL }) => {
     ev = await nightEvent(page, request);
     await login(page, 'admin');
     await page.goto(ADMIN);
@@ -1245,6 +1245,15 @@ test.describe('Staff', () => {
     await expect(page.locator('#rev-events tbody tr', { hasText: 'Virtual Portfolio Reviews' })).toHaveCount(2);
     // only Administrators
     expect((await request.get(ADMIN)).url()).toMatch(/wp-login/);
+    // an Editor, who may use the dashboard, is refused the screen (it needs manage_options: admin-menu.php), and sees none of it
+    const ed = await who(browser, baseURL, 'editor');
+    try {
+      const r = await ed.page.request.get(ADMIN, { maxRedirects: 0 });
+      expect(r.status()).toBe(403);
+      expect(await r.text()).not.toContain('Portfolio Review Night');
+    } finally {
+      await ed.ctx.close();
+    }
   });
 
   test('staff approve a reviewer and the student can book them', async ({ page, browser, baseURL }) => {

@@ -284,7 +284,7 @@ test('on the day, at phone width: find, Check in keeps the search, Undo clears i
   await ctx.close();
 });
 
-test('marking a table arrived, and the CSVs say who checked in and which tables arrived', async ({ page }) => {
+test('marking a table arrived, and the CSVs say who checked in and which tables arrived', async ({ page, browser }) => {
   await login(page, 'admin');
   await page.goto(checkinUrl());
   await page.locator('#expo-find').fill('Acme');
@@ -305,6 +305,14 @@ test('marking a table arrived, and the CSVs say who checked in and which tables 
   expect(al[0]).toMatch(/,"Checked in"\r?$/);
   expect(al.find((l) => l.includes('student2@'))).toMatch(/,"\d{4}-\d\d-\d\d \d\d:\d\d"\r?$/);
   expect(al.find((l) => l.includes('student3@'))).toMatch(/,\r?$/);
+  // neither CSV opens for a student: staff only (expo/admin.php: wp_die 403 before the nonce), and none of it in the answer
+  const stu = await as(browser, 'student');
+  for (const id of ['#expo-csv', '#expo-attend-csv']) {
+    const refused = await stu.request.get(await page.locator(id).getAttribute('href'), { maxRedirects: 0 });
+    expect(refused.status(), id).toBe(403);
+    expect(await refused.text(), id).not.toContain('student2@');
+    expect(await refused.text(), id).not.toContain('Acme Labs');
+  }
 });
 
 test('Add and check in: a walk-in is added and checked in', async ({ page }) => {
@@ -329,7 +337,7 @@ test('the report: groups, interest against check-ins, tables that didn’t arriv
   await expect(talk.locator('td')).toHaveText(['Talk', '1', '0']);
 });
 
-test('the report CSV: four columns, and formulas are defused', async ({ page, request }) => {
+test('the report CSV: four columns, and formulas are defused', async ({ page, request, browser }) => {
   await login(page, 'admin');
   await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
   const href = await page.locator('#expo-report-csv').getAttribute('href');
@@ -344,6 +352,11 @@ test('the report CSV: four columns, and formulas are defused', async ({ page, re
   expect(lines.some((l) => l.startsWith('"Not arrived","Beta Co"'))).toBe(true);
   // signed out, it's refused
   expect((await request.get(href, { maxRedirects: 0 })).status()).not.toBe(200);
+  // nor as a student: staff only (expo/day.php: wp_die 403 before the nonce), and none of it in the answer
+  const stu = await as(browser, 'student');
+  const refused = await stu.request.get(href, { maxRedirects: 0 });
+  expect(refused.status()).toBe(403);
+  expect(await refused.text()).not.toContain('Beta Co');
 });
 
 test('put the Expo’s day back and reseed', async ({ request }) => {
@@ -844,7 +857,7 @@ test('30 days after sending, the link takes no more answers (410)', async ({ req
   expect(await (await request.get(surveyUrl(alum.id, alum.sig))).json()).toMatchObject({ done: false, closed: true, questions: [] });
 });
 
-test('staff see the counts, each question’s summary, the item ratings and every answer; the CSV has a row per answer', async ({ page }) => {
+test('staff see the counts, each question’s summary, the item ratings and every answer; the CSV has a row per answer', async ({ page, browser, request }) => {
   await login(page, 'admin');
   await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
   await expect(page.locator('#expo-survey-status')).toHaveText(/^Sent \w{3}, \w{3} \d{1,2} to 5 · 4 answered · reminder \w{3}, \w{3} \d{1,2}$/);
@@ -869,6 +882,12 @@ test('staff see the counts, each question’s summary, the item ratings and ever
   expect(lines).toHaveLength(9);
   expect(lines.filter((l) => l.includes('Type in motion'))).toHaveLength(3);
   expect(lines.find((l) => l.startsWith('"Rater rater1"') || l.startsWith('Rater rater1'))).toContain('rater1@example.com');
+  // signed out, and as a student, it's refused: staff only (expo/survey.php: wp_die 403 before the nonce)
+  expect((await request.get(href.replace(/&#0?38;|&amp;/g, '&'), { maxRedirects: 0 })).status()).not.toBe(200);
+  const stu = await as(browser, 'student');
+  const refused = await stu.request.get(href.replace(/&#0?38;|&amp;/g, '&'), { maxRedirects: 0 });
+  expect(refused.status()).toBe(403);
+  expect(await refused.text()).not.toContain('rater1@example.com');
 });
 
 // ---------- The Expo Survey on My Expo (R15): the link's page, and a presenter's averages ----------

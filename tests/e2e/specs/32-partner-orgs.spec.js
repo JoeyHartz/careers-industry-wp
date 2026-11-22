@@ -696,7 +696,11 @@ test('the alumni CSV has its header and both entries', async ({ browser, request
   // the link needs its nonce, and an Administrator
   expect((await admin.request.get(href.replace(/_wpnonce=[^&]+/, '_wpnonce=bad'))).status()).toBe(403);
   const ed = await signedIn(browser, 'editor');
-  expect((await ed.request.get(href)).headers()['content-type'] || '').not.toContain('text/csv');
+  // an Editor is refused before the nonce (accounts/org-move.php: wp_die 403), with none of the rows
+  const refused = await ed.request.get(href);
+  expect(refused.status()).toBe(403);
+  expect(refused.headers()['content-type'] || '').not.toContain('text/csv');
+  expect(await refused.text()).not.toContain('Pat Legacy');
 });
 
 test('staff are told on the Dashboard and Careers & Industry screens until the old lists are moved', async ({ browser, request }) => {
@@ -746,7 +750,11 @@ test('the move screen flags what an entry loses, and the entries CSV has every f
     expect(lines.find((l) => l.startsWith('"acme labs"') || l.startsWith('acme labs'))).toContain('Studio Partner');
     expect((await admin.request.get(href.replace(/_wpnonce=[^&]+/, '_wpnonce=bad'))).status()).toBe(403);
     const ed = await signedIn(browser, 'editor');
-    expect((await ed.request.get(href)).headers()['content-type'] || '').not.toContain('text/csv');
+    // an Editor is refused before the nonce (accounts/org-move.php: wp_die 403), with none of the rows
+    const refused = await ed.request.get(href);
+    expect(refused.status()).toBe(403);
+    expect(refused.headers()['content-type'] || '').not.toContain('text/csv');
+    expect(await refused.text()).not.toContain('Food Bank');
   } finally {
     expect((await request.post(R + 'legacy-clean')).ok()).toBeTruthy();
   }

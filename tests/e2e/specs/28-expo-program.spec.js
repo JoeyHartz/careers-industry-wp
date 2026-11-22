@@ -216,7 +216,7 @@ test('the Review Event follows its entry', async ({ browser, request }) => {
   expect(inv.message).toContain('moved with the event');
 });
 
-test('the run of show lists the entries under their Spaces', async ({ request }) => {
+test('the run of show lists the entries under their Spaces', async ({ browser, request }) => {
   await admin.goto(EXPO_ADMIN + '&expo=' + PK.id);
   const href = await admin.locator('#expo-runofshow').getAttribute('href');
   const page = await admin.context().newPage();
@@ -238,9 +238,15 @@ test('the run of show lists the entries under their Spaces', async ({ request })
   await expect(page.getByRole('link', { name: 'The portfolio review’s own run-of-show' })).toHaveCount(1);
   // signed out, it's refused
   expect((await request.get(href, { maxRedirects: 0 })).status()).not.toBe(200);
+  // nor as a student: staff only (expo/schedule.php: wp_die 403 before the nonce), and none of it in the answer
+  const stu = await signedIn(browser, 'student');
+  const refused = await stu.request.get(href, { maxRedirects: 0 });
+  expect(refused.status()).toBe(403);
+  expect(await refused.text()).not.toContain('Workshop A');
+  await stu.context().close();
 });
 
-test('the CSV holds a row for each entry', async ({ request }) => {
+test('the CSV holds a row for each entry', async ({ browser, request }) => {
   await admin.goto(EXPO_ADMIN + '&expo=' + PK.id);
   const href = await admin.locator('#expo-schedule-csv').getAttribute('href');
   const csv = await admin.request.get(href);
@@ -253,6 +259,12 @@ test('the CSV holds a row for each entry', async ({ request }) => {
   expect(text).toMatch(/ 13:00","[^"]+ 14:00","Room 101","Workshop A",Other,"Everyone taking part",No,/);
   expect(text).toContain('"Career fair","Career fair","Everyone taking part",Yes');
   expect((await request.get(href, { maxRedirects: 0 })).status()).not.toBe(200);
+  // nor as a student: staff only (expo/schedule.php: wp_die 403 before the nonce), and none of it in the answer
+  const stu = await signedIn(browser, 'student');
+  const refused = await stu.request.get(href, { maxRedirects: 0 });
+  expect(refused.status()).toBe(403);
+  expect(await refused.text()).not.toContain('Workshop A');
+  await stu.context().close();
 });
 
 test('New Expo copies Spaces and entries', async ({ request }) => {

@@ -449,7 +449,7 @@ test.describe('staff screens', () => {
     }
   });
 
-  test('staff mark Acme Labs invoiced, then paid, and give it table A4', async ({ request }) => {
+  test('staff mark Acme Labs invoiced, then paid, and give it table A4', async ({ browser, request }) => {
     await clearMail(request);
     const pay = async (value) => {
       await acme().locator('select[name=pay]').selectOption(value);
@@ -483,6 +483,12 @@ test.describe('staff screens', () => {
     expect(row).toContain('Emma Ployer <employer2@acme-e2e.example>');
     // signed out, the CSV is refused
     expect((await request.get(await admin.locator('#expo-csv').getAttribute('href'), { maxRedirects: 0 })).status()).not.toBe(200);
+    // nor as a student: staff only (expo/admin.php: wp_die 403 before the nonce), and none of it in the answer
+    const stu = await signedIn(browser, 'student');
+    const refused = await stu.request.get(await admin.locator('#expo-csv').getAttribute('href'), { maxRedirects: 0 });
+    expect(refused.status()).toBe(403);
+    expect(await refused.text()).not.toContain('Acme Labs');
+    await stu.context().close();
   });
 
   test('staff decline a registration with a note, which goes in the email', async ({ request }) => {

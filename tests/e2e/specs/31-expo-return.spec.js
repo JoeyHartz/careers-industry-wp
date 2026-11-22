@@ -188,6 +188,33 @@ test('a Send that can’t be recorded sends nothing and claims nothing, so staff
   expect((await (await request.post(E2E + 'expo-returns-fail?expo=' + NEXT.id + '&leftover=faculty2')).json()).rows).toEqual(['faculty2']);
 });
 
+test('Send is refused with another form’s nonce, and to anyone but staff: nothing is recorded or sent', async ({ page, browser, request }) => {
+  const state = async () => (await request.get(E2E + 'expo-returns-fail?expo=' + NEXT.id)).json();
+  const before = await state(); // the leftover the test before left for the one after
+  await login(page, 'admin');
+  await page.goto(EXPO_ADMIN + '&expo=' + NEXT.id);
+  const f = page.locator('#expo-returns-form');
+  const action = await f.getAttribute('action');
+  const form = await f.evaluate((el) => Object.fromEntries(new FormData(el))); // one u[] (the last ticked): enough to send if it were let through
+  expect(form.cic_expo_do).toBe('returns_send');
+  const other = await page.locator('form:has(input[name=cic_expo_do]:not([value=returns_send])) input[name=_wpnonce]').first().inputValue();
+  // staff with another form's nonce: check_admin_referer() refuses it (403, expo/admin.php cic_expo_admin_actions())
+  expect((await page.request.post(action, { form: { ...form, _wpnonce: other }, maxRedirects: 0 })).status()).toBe(403);
+  // a student with the form as sent: not staff (403 before the nonce); to admin-post.php, which the account page's
+  // redirect for people who aren't staff leaves alone (accounts/signin.php)
+  const ctx = await browser.newContext();
+  try {
+    const stu = await ctx.newPage();
+    await login(stu, 'student');
+    expect((await stu.request.post('/wp-admin/admin-post.php', { form, maxRedirects: 0 })).status()).toBe(403);
+  } finally {
+    await ctx.close();
+  }
+  expect(await state()).toEqual(before);
+  await flushQueue(request);
+  expect(await invites(request)).toEqual([]);
+});
+
 test('Send: once, to the ticked people only, even from two tabs at once or a stale one', async ({ browser, request }) => {
   const tabs = [];
   for (let i = 0; i < 3; i++) {

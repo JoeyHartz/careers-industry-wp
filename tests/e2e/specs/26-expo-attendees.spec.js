@@ -103,7 +103,7 @@ test('faculty and alumni can sign up; partners and staff cannot', async ({ brows
   }
 });
 
-test('staff see counts and the CSV', async ({ page, request }) => {
+test('staff see counts and the CSV', async ({ page, request, browser }) => {
   await login(page, 'admin');
   await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
   const counts = page.locator('#expo-attend-counts');
@@ -125,6 +125,12 @@ test('staff see counts and the CSV', async ({ page, request }) => {
   expect(text).toContain('Fay Culty');
   // signed out, the CSV is refused
   expect((await request.get(href, { maxRedirects: 0 })).status()).not.toBe(200);
+  // nor as a student: staff only (expo/admin.php: wp_die 403 before the nonce), and none of it in the answer
+  const stu = await signedIn(browser, 'student2');
+  const refused = await stu.request.get(href, { maxRedirects: 0 });
+  expect(refused.status()).toBe(403);
+  expect(await refused.text()).not.toContain('Fay Culty');
+  await stu.context().close();
 });
 
 test('cancelling a sign-up', async ({ page, request }) => {
@@ -589,6 +595,7 @@ test.describe('Representative links', () => {
     });
     expect(r.status).toBe(201);
     rid = r.body.reg.id;
+    await runCron(request, 'cic_acct_mailq'); // what is queued goes out first, or "nothing" proves nothing
     expect((await mail(request)).filter((x) => x.to.includes('nora.nobody@'))).toEqual([]); // nothing before it is confirmed
     expect((await request.post(E2E + 'expo-act?rid=' + rid + '&action=confirm')).ok()).toBeTruthy();
     await runCron(request, 'cic_acct_mailq'); // a Representative's link goes through the mail queue
@@ -658,6 +665,7 @@ test.describe('Representative links', () => {
       ],
     });
     expect(r.status).toBeLessThan(300);
+    await runCron(request, 'cic_acct_mailq'); // what is queued goes out first, or "nothing" proves nothing
     expect((await mail(request)).filter((x) => x.to.includes('wren@'))).toEqual([]); // not while it waits
     expect((await request.post(E2E + 'expo-act?rid=' + rid + '&action=refuse_withdraw&note=Please+stay')).ok()).toBeTruthy();
     await runCron(request, 'cic_acct_mailq'); // a Representative's link goes through the mail queue

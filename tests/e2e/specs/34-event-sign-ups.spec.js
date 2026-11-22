@@ -133,6 +133,41 @@ test.describe('Cancel and restore', () => {
     expect((await signups(request, e.id)).cancelled).toBe(true);
   });
 
+  test('Cancel, Restore and Delete permanently need their own Event\'s nonce, and staff', async ({ page, browser, baseURL, request }) => {
+    const e = await event(request, { title: 'Guarded cancel ' + uniq(), date: day(6), from: '10:00', to: '11:00' });
+    const other = await event(request, { title: 'Other ' + uniq(), date: day(6), from: '10:00', to: '11:00' });
+    const nonceOf = async (p, act, id) => {
+      const rn = (await (await p.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+      return (await (await p.request.get('/wp-json/ci-e2e/v1/nonce?action=cic_event_' + act + '_' + id, { headers: { 'X-WP-Nonce': rn } })).json()).nonce;
+    };
+    const post = async (p, act, nonce) => p.request.post('/wp-admin/admin-post.php', { form: { action: 'cic_event_' + act, id: String(e.id), _wpnonce: nonce }, maxRedirects: 0 });
+    const unchanged = async () => {
+      const s = await signups(request, e.id);
+      expect(s.gone).toBeFalsy();
+      expect(s.cancelled).toBe(false);
+      expect(await listed(request)).toContain(e.key);
+    };
+    // staff with another Event's nonce: the nonce check refuses it (403, events/admin.php check_admin_referer())
+    await login(page, 'admin');
+    for (const act of ['cancel', 'restore', 'delete']) expect((await post(page, act, await nonceOf(page, act, other.id))).status(), act).toBe(403);
+    await unchanged();
+    // a student, even with a nonce of their own for this Event, is not staff (wp_die, 500)
+    const ctx = await browser.newContext({ baseURL });
+    const student = await ctx.newPage();
+    try {
+      await login(student, 'student');
+      for (const [act, says] of [['cancel', 'You can’t cancel Events.'], ['restore', 'You can’t restore Events.'], ['delete', 'You can’t delete Events.']]) {
+        const r = await post(student, act, await nonceOf(student, act, e.id));
+        expect(r.status(), act).toBe(500);
+        expect(await r.text(), act).toContain(says);
+      }
+    } finally {
+      await ctx.close();
+    }
+    await unchanged();
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
   test('restoring an Event nobody was told about brings it back to the lists and out of the Cancelled view', async ({ page, request }) => {
     const tag = uniq();
     const title = 'Bring back ' + tag;
