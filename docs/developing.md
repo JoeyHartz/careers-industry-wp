@@ -228,7 +228,7 @@ The source `.ttf` files live in `tools/fonts/src`, outside the theme, so they ar
 - **Leaner head:** the emoji script, feed links, shortlink, oEmbed and API discovery links and the generator tag are removed.
 - **Compression and caching** are written into `.htaccess` by the Core plugin (see its README).
 
-## Audit fixes (November 2026)
+## Audit fixes (1.52.0)
 
 What a developer must now know, from [the audit](audit-2026-11-22.md):
 
