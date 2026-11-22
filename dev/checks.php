@@ -545,6 +545,11 @@ $p = cic_rev_change_plan( 'reviewer_room_changed', [ 'reviewer' => 3, 'set' => [
 check( 'change: a Reviewer\'s room changes: their sessions get an updated invite saying where', ! $p['error'] && $p['reviewers'][3]['room'] === 5 && array_keys( $p['sessions'] ) === [ 7, 8 ] && 4 === count( $p['mail'] ) && str_contains( $p['mail'][0]['changed'], 'Where your review happens has changed' ) );
 $p = cic_rev_change_plan( 'reviewer_room_changed', [ 'reviewer' => 3, 'set' => [ 'public' => 1 ] ], $z, $before );
 check( 'change: a change that isn\'t where tells no one', ! $p['error'] && $p['reviewers'][3]['public'] === 1 && ! $p['mail'] && ! $p['sessions'] );
+// Q6: a Reviewer's own move to Zoom names no room; the room is chosen under the lock (facts next_room), or kept
+$p = cic_rev_change_plan( 'reviewer_room_changed', [ 'reviewer' => 6, 'set' => [ 'mode' => 'zoom' ] ], [ 'next_room' => 4 ] + $z, $before );
+check( 'Q6: a Reviewer moving to Zoom gets the next free Reviewer Room, read under the lock, and their students an updated invite', ! $p['error'] && [ 'mode' => 'zoom', 'room' => 4 ] === $p['reviewers'][6] && array_keys( $p['sessions'] ) === [ 10 ] && 2 === count( $p['mail'] ) && str_contains( $p['mail'][0]['changed'], 'Where your review happens has changed' ) );
+$p = cic_rev_change_plan( 'reviewer_room_changed', [ 'reviewer' => 3, 'set' => [ 'mode' => 'zoom' ] ], [ 'next_room' => 4 ] + $z, $before );
+check( 'Q6: a Reviewer already on Zoom keeps their room, and no one is told', ! $p['error'] && [ 'mode' => 'zoom', 'room' => 2 ] === $p['reviewers'][3] && ! $p['mail'] && ! $p['sessions'] );
 
 /* The Review Event lifecycle: what a Review Event's status allows */
 $row = [ 'id' => 'e1', 'status' => 'active', 'start_ts' => $T, 'end_ts' => $T + 7200, 'new_start' => 0, 'new_end' => 0, 'settings' => [ 'book_days' => 14, 'close_hours' => 24 ] ];
@@ -2483,6 +2488,10 @@ $cm4 = fn_body( "$core/reviews/change.php", 'cic_rev_change_mail' );
 check( 'S4: every invite a Session Change sends such a Reviewer is the hidden one', false !== strpos( $cm4, "\$hide = 'reviewer' === \$m['to'] && \$rv && cic_rev_hides_students( \$rv );" ) && false !== strpos( $cm4, "cic_rev_ical_args( \$c, \$m['method'], \$hide ) : cic_rev_ical_many( \$ctx, \$m['method'], \$hide )" ) );
 $sh4 = fn_body( "$core/reviews/notify.php", 'cic_rev_schedule_html' );
 check( 'S4: the schedule email to such a Reviewer lists times and where, and says to open their link', false !== strpos( fn_body( "$core/reviews/notify.php", 'cic_rev_remind_run' ), 'cic_rev_schedule_html( $list, cic_rev_hides_students( $rv ) )' ) && ( $h1 = strpos( $sh4, 'if ( $hide ) {' ) ) !== false && strpos( $sh4, 'esc_html( $c[\'stu\']->display_name )' ) > $h1 && false !== strpos( $sh4, 'CIC_REV_HIDDEN_TOLD' ) );
+
+// Q6: a Reviewer's own change of mode is a Session Change, and the room is chosen inside it
+$sp6 = fn_body( "$core/reviews/reviewers.php", 'cic_rev_set_profile' );
+check( 'Q6: the profile save sends mode and room through reviewer_room_changed and writes neither itself', false !== strpos( $sp6, "cic_rev_change(\n\t\t\t'reviewer_room_changed'," ) && false === strpos( $sp6, "'mode'    =>" ) && false === strpos( $sp6, "'room'    =>" ) && false === strpos( $sp6, 'cic_rev_next_room(' ) && false !== strpos( fn_body( "$core/reviews/change.php", 'cic_rev_change_facts' ), "\$facts['next_room'] = cic_rev_next_room( \$event_id );" ) );
 
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

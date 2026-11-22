@@ -187,6 +187,9 @@ function cic_rev_change_facts( string $cause, array $what, string $event_id ): a
 			$facts['reviewers'][ (int) $r['id'] ] = $r;
 		}
 	}
+	if ( 'reviewer_room_changed' === $cause ) {
+		$facts['next_room'] = cic_rev_next_room( $event_id ); // inside the lock, so two moves to Zoom at once can't take one room (Q6)
+	}
 	if ( 'event_moved' === $cause && $facts['event'] && (int) $facts['event']['new_start'] > 0 ) {
 		$new_id         = cic_rev_next_id( $facts['event'], (int) $facts['event']['new_start'], $facts['tz'] );
 		$facts['clash'] = $new_id !== $event_id && (bool) cic_rev_event( $new_id );
@@ -559,6 +562,9 @@ function cic_rev_change_plan( string $cause, array $what, array $facts, int $now
 			}
 			if ( ! $set ) {
 				return $plan;
+			}
+			if ( 'zoom' === ( $set['mode'] ?? '' ) && ! isset( $set['room'] ) ) { // a Reviewer's own move to Zoom (Q6): their room, else the next free one, read under the lock
+				$set['room'] = (int) ( $rv['room'] ?? 0 ) ?: (int) ( $facts['next_room'] ?? 1 );
 			}
 			$plan['reviewers'][ (int) $rv['id'] ] = $set;
 			if ( cic_rev_where( $row, $set + $rv ) === cic_rev_where( $row, $rv ) ) {

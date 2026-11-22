@@ -526,7 +526,11 @@ function cic_rev_set_slots( $reviewer_id, array $slots ) {
 	);
 }
 
-/** Change a sign-up's profile (any of name, org, title, bio, areas, public, mode). The email can't change. */
+/**
+ * Change a sign-up's profile (any of name, org, title, bio, areas, public, mode). The email can't change. A new Reviewer
+ * Mode, and the Reviewer Room that comes with it, is a Session Change (reviewer_room_changed, Q6), as staff's is: their
+ * booked students get an updated invite, and the room is chosen under the event's lock.
+ */
 function cic_rev_set_profile( $reviewer_id, array $in ) {
 	global $wpdb;
 	$r   = cic_rev_reviewer( (int) $reviewer_id );
@@ -548,11 +552,20 @@ function cic_rev_set_profile( $reviewer_id, array $in ) {
 	if ( $errors ) {
 		return cic_bad( 'Check the highlighted fields.', $errors );
 	}
-	$room = (int) $r['room'];
-	if ( 'zoom' !== $clean['mode'] ) {
-		$room = 0;
-	} elseif ( ! $room ) {
-		$room = cic_rev_next_room( $r['event_id'] );
+	if ( $clean['mode'] !== $r['mode'] || ( 'zoom' === $clean['mode'] ) !== ( (int) $r['room'] > 0 ) ) {
+		$ok = cic_rev_change(
+			'reviewer_room_changed',
+			[
+				'reviewer' => (int) $r['id'],
+				'set'      => 'zoom' === $clean['mode'] ? [ 'mode' => 'zoom' ] : [
+					'mode' => $clean['mode'],
+					'room' => 0,
+				],
+			]
+		);
+		if ( is_wp_error( $ok ) ) {
+			return $ok;
+		}
 	}
 	$t = cic_rev_tables()['reviewers'];
 	$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
@@ -564,8 +577,6 @@ function cic_rev_set_profile( $reviewer_id, array $in ) {
 			'bio'     => $clean['bio'],
 			'areas'   => wp_json_encode( $clean['areas'] ),
 			'public'  => $clean['public'] ? 1 : 0,
-			'mode'    => $clean['mode'],
-			'room'    => $room,
 			'updated' => current_time( 'mysql', true ),
 		],
 		[ 'id' => (int) $r['id'] ]
