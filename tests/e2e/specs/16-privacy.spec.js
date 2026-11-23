@@ -257,7 +257,10 @@ test('erasing someone while their Review Event is busy changes nothing and asks 
   expect(JSON.stringify((await run(request, 'export', p.email))['rev_sessions'])).toContain('booked');
   expect((await run(request, 'export', email))['rev_reviewers']).toHaveLength(1);
   await runCron(request, 'cic_acct_mailq');
-  expect((await mail(request)).filter((x) => /cancel|staff alert/i.test(x.subject))).toHaveLength(0);
+  // (only the student's advising request still to come is cancelled, as erasing does first (Q13, privacy.php): it isn't the Review Event's)
+  const told = await mail(request);
+  expect(told.filter((x) => /^portfolio review/i.test(x.subject) && /cancel|staff alert/i.test(x.subject))).toHaveLength(0);
+  expect(told.filter((x) => x.to.includes(p.email) && /^cancelled: career advising/i.test(x.subject))).toHaveLength(1);
   // once the event is free, WordPress runs the eraser again and it finishes
   expect((await (await hold).json()).held).toBe(true);
   const again = await run(request, 'erase', p.email);
