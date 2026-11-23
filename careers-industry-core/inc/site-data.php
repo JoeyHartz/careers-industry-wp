@@ -73,7 +73,7 @@ function cic_site_data() {
 	foreach ( cic_q( 'ci_pathway' ) as $p ) {
 		$pw[] = [
 			'id'     => $p->ID,
-			'name'   => $p->post_title,
+			'name'   => cic_pathway_name( $p->post_title ),
 			'majors' => cic_majors_of( $p->ID ),
 			'order'  => (int) $p->menu_order,
 		];

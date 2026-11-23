@@ -2455,6 +2455,177 @@ add_action(
 				},
 			]
 		);
+		// Pathways (spec 37). pathways-old puts the site back as it was before a Pathway was a record: every Role Title
+		// published and carrying the shipped file's labels (ci_area_<major>), no Pathways, neither option.
+		// JSON body, both optional: labels { "<Role Title>": { "<major>": "label" } } overrides labels, status
+		// { "<Role Title>": "draft" | "trash" } moves Role Titles. The next request converts (init), as an update would.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/pathways-old',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$roles = get_posts(
+						[
+							'post_type'   => 'ci_role',
+							'post_status' => [ 'publish', 'draft', 'trash' ],
+							'numberposts' => -1,
+						]
+					);
+					$by    = [];
+					$seed  = []; // each Role Title's labels as the shipped file has them
+					foreach ( cic_seed_data() as $m ) {
+						foreach ( $m['groups'] as $g ) {
+							foreach ( $g['roles'] as $t ) {
+								$seed[ $t ][ $m['major'] ] = $g['area'];
+							}
+						}
+					}
+					foreach ( $roles as $p ) {
+						if ( 'trash' === $p->post_status ) {
+							wp_untrash_post( $p->ID );
+						}
+						if ( 'publish' !== get_post_status( $p->ID ) ) {
+							wp_update_post(
+								[
+									'ID'          => $p->ID,
+									'post_status' => 'publish',
+								]
+							);
+						}
+						$by[ $p->post_title ] = $p->ID;
+						$terms                = [];
+						foreach ( array_keys( CIC_MAJORS ) as $m ) {
+							delete_post_meta( $p->ID, 'ci_pathway_' . $m );
+							if ( isset( $seed[ $p->post_title ][ $m ] ) ) {
+								update_post_meta( $p->ID, 'ci_area_' . $m, $seed[ $p->post_title ][ $m ] );
+								$terms[] = $m;
+							} else {
+								delete_post_meta( $p->ID, 'ci_area_' . $m );
+							}
+						}
+						wp_set_object_terms( $p->ID, $terms, 'ci_major' );
+					}
+					foreach ( get_posts(
+						[
+							'post_type'   => 'ci_pathway',
+							'post_status' => 'any,trash',
+							'numberposts' => -1,
+							'fields'      => 'ids',
+						]
+					) as $id ) {
+						wp_delete_post( $id, true );
+					}
+					delete_option( 'cic_pathways_v' );
+					delete_option( 'cic_pathways_similar' );
+					$body = (array) $r->get_json_params();
+					foreach ( (array) ( $body['labels'] ?? [] ) as $title => $set ) {
+						foreach ( (array) $set as $m => $label ) {
+							update_post_meta( $by[ $title ], 'ci_area_' . sanitize_key( $m ), (string) $label );
+						}
+					}
+					foreach ( (array) ( $body['status'] ?? [] ) as $title => $st ) {
+						if ( 'trash' === $st ) {
+							wp_trash_post( $by[ $title ] );
+						} else {
+							wp_update_post(
+								[
+									'ID'          => $by[ $title ],
+									'post_status' => 'draft',
+								]
+							);
+						}
+					}
+					cic_bust_site_data();
+					return new WP_REST_Response(
+						[
+							'roles'    => count( $roles ),
+							'pathways' => count(
+								get_posts(
+									[
+										'post_type'   => 'ci_pathway',
+										'post_status' => 'any,trash',
+										'numberposts' => -1,
+										'fields'      => 'ids',
+									]
+								)
+							),
+						]
+					);
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/pathways-convert',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => fn() => new WP_REST_Response( cic_pathways_convert() ),
+			]
+		);
+		// The Pathways and where each Role Title points: gd and id are the names of its Pathways (null for none), area_*
+		// the old labels ('' once converted), post its ID.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/pathways-state',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					$terms    = fn( $id ) => array_values( wp_list_pluck( (array) ( get_the_terms( $id, 'ci_major' ) ?: [] ), 'slug' ) );
+					$pathways = [];
+					foreach ( get_posts(
+						[
+							'post_type'   => 'ci_pathway',
+							'post_status' => [ 'publish', 'draft', 'trash' ],
+							'numberposts' => -1,
+							'orderby'     => [
+								'menu_order' => 'ASC',
+								'title'      => 'ASC',
+							],
+						]
+					) as $p ) {
+						$pathways[] = [
+							'id'     => $p->ID,
+							'name'   => cic_pathway_name( $p->post_title ),
+							'status' => $p->post_status,
+							'majors' => $terms( $p->ID ),
+							'order'  => (int) $p->menu_order,
+						];
+					}
+					$roles = [];
+					foreach ( get_posts(
+						[
+							'post_type'   => 'ci_role',
+							'post_status' => [ 'publish', 'draft', 'trash' ],
+							'numberposts' => -1,
+						]
+					) as $p ) {
+						$row = [
+							'post'   => $p->ID,
+							'status' => $p->post_status,
+							'majors' => $terms( $p->ID ),
+						];
+						foreach ( array_keys( CIC_MAJORS ) as $m ) {
+							$pid                 = (int) get_post_meta( $p->ID, 'ci_pathway_' . $m, true );
+							$row[ $m ]           = $pid && get_post( $pid ) ? cic_pathway_name( get_post( $pid )->post_title ) : null;
+							$row[ 'area_' . $m ] = (string) get_post_meta( $p->ID, 'ci_area_' . $m, true );
+						}
+						$roles[ $p->post_title ] = $row;
+					}
+					return new WP_REST_Response(
+						[
+							'v'        => (string) get_option( 'cic_pathways_v', '' ),
+							'similar'  => array_values( (array) get_option( 'cic_pathways_similar', [] ) ),
+							'pathways' => $pathways,
+							'roles'    => $roles,
+						]
+					);
+				},
+			]
+		);
 		// Page snapshots of the pages ?views= (comma-separated ci_pages keys): GET says each one's state; POST gives each a
 		// fresh made-up snapshot, keeping what it had; POST ?restore=1 puts back what they had.
 		register_rest_route(

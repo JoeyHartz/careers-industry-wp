@@ -12,7 +12,7 @@
  *    Settings         accounts & sign-in · permissions · advising hours · inquiries · email · job board feed · personal data
  *
  *  Site Content         (what the pages show)
- *    Overview, Pages, Student Portfolios, Roles, Industries, Majors, Menus, Footer
+ *    Overview, Pages, Student Portfolios, Pathways, Role Titles, Industries, Majors, Menus, Footer
  *
  * Old addresses (page=cic-jobs, cic-signups, cic-site, the Events calendar tab, and the Accounts tabs that moved) redirect to their new place.
  */

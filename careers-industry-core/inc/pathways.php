@@ -18,6 +18,15 @@ function cic_pathway_key( string $label ): string {
 }
 
 /**
+ * A Pathway's name as plain text. WordPress keeps a title as HTML text: saved by someone it cleans the text of (a
+ * visitor's request running the conversion, WP-CLI, an administrator on a multisite) "Brand & identity" is stored as
+ * "Brand &amp; identity". The Pathways page escapes what it is given, so it must be given the plain name.
+ */
+function cic_pathway_name( string $title ): string {
+	return html_entity_decode( $title, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+}
+
+/**
  * The Pathways a set of labelled Role Titles needs, and which one each Role Title points at.
  *
  * $roles: [ [ 'id' => int, 'areas' => [ major key => label ] ], … ] in the Pathways page's order (order, then title).
@@ -123,3 +132,137 @@ function cic_pathway_groups( array $pathways, array $roles, string $major ): arr
 	}
 	return $out;
 }
+
+/**
+ * Once, on a site from before Pathways were records: turns the label typed on each Role Title (ci_area_<major>) into
+ * Pathways and points every Role Title, in any state (drafts and the trash too: one may be published or restored
+ * later), at its own. The Pathways page shows the same afterwards. Safe to run again: an existing Pathway with the
+ * same name is used, not made twice, and a run that couldn't finish leaves the labels it didn't convert for the next
+ * request. Returns [ 'done', 'created', 'roles', 'similar' ].
+ */
+function cic_pathways_convert(): array {
+	$out = [
+		'done'    => true,
+		'created' => 0,
+		'roles'   => 0,
+		'similar' => [],
+	];
+	if ( get_option( 'cic_pathways_v' ) === '1' ) {
+		return $out;
+	}
+	$out['done'] = false;
+	if ( ! post_type_exists( 'ci_pathway' ) || ! cic_lock( 'pathways_convert', 0 ) ) {
+		return $out; // another request is converting: the next one finds it done
+	}
+	wp_cache_delete( 'cic_pathways_v', 'options' ); // the answer as it is now the lock is held, not as this request first read it
+	wp_cache_delete( 'alloptions', 'options' );
+	if ( get_option( 'cic_pathways_v' ) === '1' ) {
+		cic_unlock( 'pathways_convert' );
+		$out['done'] = true;
+		return $out;
+	}
+	$majors = array_keys( CIC_MAJORS );
+	$posts  = get_posts(
+		[
+			'post_type'        => 'ci_role',
+			'post_status'      => [ 'publish', 'future', 'draft', 'pending', 'private', 'trash' ],
+			'numberposts'      => -1,
+			'suppress_filters' => true,
+			'orderby'          => [
+				'menu_order' => 'ASC',
+				'title'      => 'ASC',
+			],
+		]
+	);
+	$roles  = [];
+	foreach ( $posts as $p ) {
+		$areas = [];
+		foreach ( $majors as $m ) {
+			$areas[ $m ] = (string) get_post_meta( $p->ID, 'ci_area_' . $m, true );
+		}
+		$roles[] = [
+			'id'    => $p->ID,
+			'areas' => $areas,
+		];
+	}
+	$plan = cic_pathway_plan( $roles, $majors );
+	$have = [];
+	foreach ( get_posts(
+		[
+			'post_type'        => 'ci_pathway',
+			'post_status'      => [ 'publish', 'future', 'draft', 'pending', 'private', 'trash' ],
+			'numberposts'      => -1,
+			'suppress_filters' => true,
+			'orderby'          => 'ID',
+			'order'            => 'ASC',
+		]
+	) as $p ) {
+		$key          = cic_pathway_key( cic_pathway_name( $p->post_title ) );
+		$have[ $key ] = $have[ $key ] ?? $p->ID;
+	}
+	$ids    = [];
+	$failed = false;
+	foreach ( $plan['pathways'] as $pw ) {
+		$id = (int) ( $have[ $pw['key'] ] ?? 0 );
+		if ( ! $id ) {
+			$id = wp_insert_post(
+				[
+					'post_type'   => 'ci_pathway',
+					'post_title'  => $pw['name'],
+					'post_status' => 'publish',
+					'menu_order'  => $pw['order'],
+				]
+			);
+			if ( ! $id || is_wp_error( $id ) ) {
+				$failed = true;
+				continue;
+			}
+			++$out['created'];
+		}
+		wp_set_object_terms( $id, array_values( array_unique( array_merge( cic_majors_of( $id ), $pw['majors'] ) ) ), 'ci_major' );
+		$ids[ $pw['key'] ] = (int) $id;
+	}
+	foreach ( $roles as $r ) {
+		foreach ( $majors as $m ) {
+			$key = $plan['roles'][ $r['id'] ][ $m ] ?? '';
+			if ( '' !== $key && empty( $ids[ $key ] ) ) {
+				continue; // its Pathway couldn't be made: the label stays for the next request
+			}
+			if ( '' !== $key ) {
+				update_post_meta( $r['id'], 'ci_pathway_' . $m, $ids[ $key ] );
+			}
+			delete_post_meta( $r['id'], 'ci_area_' . $m );
+		}
+		cic_role_sync_majors( $r['id'] );
+		++$out['roles'];
+	}
+	if ( ! $failed ) {
+		$names = [];
+		foreach ( get_posts(
+			[
+				'post_type'        => 'ci_pathway',
+				'post_status'      => [ 'publish', 'future', 'draft', 'pending', 'private' ],
+				'numberposts'      => -1,
+				'suppress_filters' => true,
+				'orderby'          => [
+					'menu_order' => 'ASC',
+					'title'      => 'ASC',
+				],
+			]
+		) as $p ) {
+			$names[] = cic_pathway_name( $p->post_title );
+		}
+		$out['similar'] = cic_pathway_similar( $names );
+		if ( $out['similar'] ) {
+			update_option( 'cic_pathways_similar', $out['similar'], false );
+		} else {
+			delete_option( 'cic_pathways_similar' );
+		}
+		update_option( 'cic_pathways_v', '1', true );
+		$out['done'] = true;
+	}
+	cic_bust_site_data();
+	cic_unlock( 'pathways_convert' );
+	return $out;
+}
+add_action( 'init', 'cic_pathways_convert', 30 ); // after the collections (10) and the majors (20)

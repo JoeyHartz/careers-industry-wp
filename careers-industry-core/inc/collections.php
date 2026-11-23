@@ -1,6 +1,6 @@
 <?php
 /**
- * Content collections: Student Portfolios, Roles, Industries (Partner Organizations are in accounts/orgs.php)
+ * Content collections: Student Portfolios, Pathways, Role Titles, Industries (Partner Organizations are in accounts/orgs.php)
  * (+ private Advising Requests, see advising.php). Each has a simple edit form (no block editor).
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -45,6 +45,13 @@ function cic_fields() {
 				'label' => 'Cover image',
 				'type'  => 'note',
 				'help'  => 'Use Featured image for the cover. ' . $majors_note . ' Publish only once the student has agreed by email.',
+			],
+		],
+		'ci_pathway'   => [
+			'_note' => [
+				'label' => 'Major and order',
+				'type'  => 'note',
+				'help'  => 'Majors: the Major box on the right. Order Pathways with Order (Page Attributes).',
 			],
 		],
 		'ci_role'      => [
@@ -102,7 +109,8 @@ function cic_register_collections() {
 	];
 	$types  = [
 		'ci_portfolio' => [ 'Student Portfolios', 'Student Portfolio', 'Student name' ],
-		'ci_role'      => [ 'Roles', 'Role', 'Role title' ],
+		'ci_pathway'   => [ 'Pathways', 'Pathway', 'Pathway name' ],
+		'ci_role'      => [ 'Role Titles', 'Role Title', 'Role title' ],
 		'ci_industry'  => [ 'Industries', 'Industry', 'Industry name' ],
 	];
 	foreach ( $types as $pt => [ $plural, $single, $title ] ) {
@@ -130,7 +138,7 @@ function cic_register_collections() {
 
 	register_taxonomy(
 		'ci_major',
-		[ 'ci_portfolio', 'ci_role', 'ci_industry' ],
+		[ 'ci_portfolio', 'ci_pathway', 'ci_role', 'ci_industry' ],
 		[
 			'labels'            => [
 				'name'          => 'Majors',
@@ -331,11 +339,11 @@ add_action(
 	2
 );
 
-/** Roles: the Major is whichever Area fields are filled. */
+/** Role Titles: the Major is each major the Role Title has a Pathway for. */
 function cic_role_sync_majors( $post_id ) {
 	$terms = [];
 	foreach ( array_keys( CIC_MAJORS ) as $k ) {
-		if ( trim( (string) get_post_meta( $post_id, 'ci_area_' . $k, true ) ) !== '' ) {
+		if ( (int) get_post_meta( $post_id, 'ci_pathway_' . $k, true ) > 0 ) {
 			$terms[] = $k;
 		}
 	}

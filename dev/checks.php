@@ -3313,6 +3313,9 @@ foreach ( [ 'id', 'gd' ] as $mj ) {
 check( 'pathway plan, shipped data: GD is the file\'s order; ID has Leadership second, as today', array_column( $seedJ[0]['groups'], 'area' ) === $seq( $sp, 'gd' ) && 'Leadership & independent work' === $seq( $sp, 'id' )[1] );
 check( 'pathway similar, shipped data: none', [] === cic_pathway_similar( array_column( $sp['pathways'], 'name' ) ) );
 
+lift( "$core/pathways.php", 'cic_pathway_name' );
+check( 'pathway name: a title WordPress stored as HTML text is the plain name', 'Brand & identity' === cic_pathway_name( 'Brand &amp; identity' ) && 'Brand & identity' === cic_pathway_name( 'Brand & identity' ) && "Kids' goods" === cic_pathway_name( 'Kids&#039; goods' ) );
+check( 'site data gives the Pathways page plain names', str_contains( (string) file_get_contents( "$core/site-data.php" ), "cic_pathway_name( \$p->post_title )" ) );
 lift( "$core/pathways.php", 'cic_pathway_groups' );
 $gp = [ [ 'id' => 9, 'name' => 'Type', 'majors' => [ 'gd' ], 'order' => 1 ], [ 'id' => 7, 'name' => 'Brand', 'majors' => [ 'gd', 'id' ], 'order' => 0 ], [ 'id' => 8, 'name' => 'Empty', 'majors' => [ 'gd' ], 'order' => 2 ] ];
 $gr = [ [ 'title' => 'Typographer', 'pathways' => [ 'gd' => 9 ] ], [ 'title' => 'Brand designer', 'pathways' => [ 'gd' => 7 ] ], [ 'title' => 'Lost', 'pathways' => [ 'gd' => 99 ] ], [ 'title' => 'Wrong major', 'pathways' => [ 'id' => 9 ] ], [ 'title' => 'Strategist', 'pathways' => [ 'gd' => 7, 'id' => 7 ] ] ];
