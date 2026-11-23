@@ -214,8 +214,12 @@ _Avoid_: role (on its own), job, position
 A sector that hires designers (e.g. "Consumer electronics"), maintained by staff. Role Titles and Partner Organizations are linked to the Industries they work in.
 _Avoid_: sector, field, market
 
+**Has a page**:
+A Pathway or Industry whose own page staff have chosen to show. Every Pathway and Industry can be ticked as a Career Interest whether or not it has a page.
+_Avoid_: Published, Draft (those are for Events), live
+
 **Career Interests**:
-The Pathways and Industries a student has ticked as work they want to go into. Staff see every student's; faculty, partners and alumni see them only when the student has chosen to share them.
+The Pathways and Industries a student has ticked as work they want to go into. Only the student changes them. Staff see every student's; faculty, partners and alumni see them only when the student has chosen to share them. When a student becomes an alumnus/alumna they are kept as they were, for staff only.
 _Avoid_: interests (on its own; that is the topic a visitor picks on the contact form), preferences, goals
 
 ## Distinctions
