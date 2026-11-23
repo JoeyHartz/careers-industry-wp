@@ -238,9 +238,13 @@ test('Send: once, to the ticked people only, even from two tabs at once or a sta
   await expect.poll(async () => (await (await request.get(E2E + 'expo-hold/' + NEXT.id)).json()).held, { timeout: 5000 }).toBe(true);
   await Promise.all([send(tabs[0]), send(tabs[1])]);
   expect((await (await hold).json()).held).toBe(true);
-  // one of the two sent, and the other was told they already had been (cic_expo_return_refusal(), expo/returns.php)
-  const told = await Promise.all([tabs[0], tabs[1]].map((p) => p.locator('.notice-error', { hasText: 'Return Invitations were already sent.' }).count()));
-  expect(told.sort()).toEqual([0, 1]);
+  // one of the two sent, and the other was told they already had been (cic_expo_return_refusal(), expo/returns.php). Both
+  // tabs are the same account, whose notice is one slot (cic_flash(), helpers.php): a notice written while the other tab's is
+  // still unread replaces it, so the tabs show both notices or only one of them, but never one twice, and nothing else
+  const notes = (await Promise.all([tabs[0], tabs[1]].map((p) => p.locator('.notice-success p, .notice-error p').allTextContents()))).flat().map((t) => t.trim());
+  expect(notes.length).toBeGreaterThan(0);
+  for (const n of notes) expect(['Sent 4 Return Invitations. They go out over the next few minutes.', 'Return Invitations were already sent.']).toContain(n);
+  expect(new Set(notes).size).toBe(notes.length);
   await send(tabs[2]);
   await expect(tabs[2].locator('.notice-error')).toContainText('Return Invitations were already sent.');
 
