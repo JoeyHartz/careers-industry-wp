@@ -3606,7 +3606,10 @@ add_action(
 				},
 			]
 		);
-		// Staff's decision on a Reviewer sign-up (approved, declined, pending), the way Task 9's screen will make it.
+		// Staff's decision on a Reviewer sign-up (approved, declined, pending), through cic_rev_set_status(): a refusal
+		// (e.g. 409 cic_rev_booked, declining a Reviewer with reviews booked) is answered as that error, not hidden.
+		// ?force=1 writes the status straight to the row instead (no lock, no email), for a state the screens no longer
+		// allow but a Reviewer can still be in: declined with a booked Review Session.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/rev-status/(?P<rid>\d+)',
@@ -3614,7 +3617,13 @@ add_action(
 				'methods'             => 'POST',
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
-					return new WP_REST_Response( [ 'ok' => true === cic_rev_set_status( (int) $r['rid'], (string) $r['status'] ) ] );
+					global $wpdb;
+					if ( $r['force'] ) {
+						$n = $wpdb->update( cic_rev_tables()['reviewers'], [ 'status' => (string) $r['status'] ], [ 'id' => (int) $r['rid'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						return new WP_REST_Response( [ 'ok' => 1 === $n ], 1 === $n ? 200 : 404 );
+					}
+					$ok = cic_rev_set_status( (int) $r['rid'], (string) $r['status'] );
+					return is_wp_error( $ok ) ? $ok : new WP_REST_Response( [ 'ok' => true === $ok ] );
 				},
 			]
 		);

@@ -858,8 +858,12 @@ test.describe('Booking', () => {
     // the link works only for this student's file: a plain signed link (no session) still sends a signed-out visitor to sign in
     const plain = go.headers()['location'].replace(/[&?]rs=\d+/, '').replace(/[&?]rv=[0-9a-f]+/, '');
     expect((await request.get(plain, { maxRedirects: 0 })).status()).toBe(302);
-    // a Reviewer staff decline loses the portfolio at once, link or not
-    expect((await request.post('/wp-json/ci-e2e/v1/rev-status/' + rid + '?status=declined')).ok()).toBeTruthy();
+    // staff can't decline a Reviewer with a review booked: cancel it first (Q15, cic_rev_set_status(), reviewers.php)
+    const refused = await request.post('/wp-json/ci-e2e/v1/rev-status/' + rid + '?status=declined');
+    expect(refused.status()).toBe(409);
+    expect((await refused.json()).code).toBe('cic_rev_booked');
+    // a Reviewer declined all the same (forced: no screen does it now) loses the portfolio at once, link or not
+    expect((await request.post('/wp-json/ci-e2e/v1/rev-status/' + rid + '?status=declined&force=1')).ok()).toBeTruthy();
     expect((await request.get(p + '?token=' + tok, { maxRedirects: 0 })).status()).toBe(401);
     expect((await request.get(go.headers()['location'], { maxRedirects: 0 })).status()).toBe(302); // the earlier signed link goes to sign-in too
     // and the private link itself stops working: it works only while the sign-up is pending or approved (S3, cic_rev_token_live())
