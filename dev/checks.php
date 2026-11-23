@@ -3329,6 +3329,7 @@ foreach ( [ 'id', 'gd' ] as $mj ) {
 	$old = []; foreach ( $sroles as $r ) { $a = trim( (string) ( $r['areas'][ $mj ] ?? '' ) ); if ( '' !== $a ) $old[ $a ][] = $r['title']; }
 	check( "pathway groups, shipped data: $mj is what the page shows today", array_map( null, array_keys( $old ), array_values( $old ) ) === cic_pathway_groups( $np, $nr, $mj ) );
 }
+check( 'site data is not cached while the labels are still being converted', (bool) preg_match( "/if \\( get_option\\( 'cic_pathways_v' \\) === '1' \\) \\{\\s+set_transient\\(\\s*'cic_site_data'/", (string) file_get_contents( "$core/site-data.php" ) ) );
 check( 'site data builds the Pathways groups from records', str_contains( (string) file_get_contents( "$core/site-data.php" ), 'cic_pathway_groups(' ) && ! str_contains( (string) file_get_contents( "$core/site-data.php" ), 'ci_area_' ) );
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";

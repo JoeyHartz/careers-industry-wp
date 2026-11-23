@@ -132,13 +132,17 @@ function cic_site_data() {
 		'followup'   => $site['followup'],
 		'email'      => $site['public_email'],
 	];
-	set_transient(
-		'cic_site_data',
-		[
-			'v'    => CIC_VERSION,
-			'data' => $data,
-		],
-		12 * HOUR_IN_SECONDS
-	);
+	// While another request is still turning labels into Pathways, this one may have read them half done: it shows what
+	// it read, and keeps nothing.
+	if ( get_option( 'cic_pathways_v' ) === '1' ) {
+		set_transient(
+			'cic_site_data',
+			[
+				'v'    => CIC_VERSION,
+				'data' => $data,
+			],
+			12 * HOUR_IN_SECONDS
+		);
+	}
 	return $data;
 }

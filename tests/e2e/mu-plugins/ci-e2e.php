@@ -2457,7 +2457,7 @@ add_action(
 		);
 		// Pathways (spec 37). pathways-old puts the site back as it was before a Pathway was a record: every Role Title
 		// published and carrying the shipped file's labels (ci_area_<major>), no Pathways, neither option.
-		// JSON body, both optional: labels { "<Role Title>": { "<major>": "label" } } overrides labels, status
+		// JSON body, all optional: pathways [ { name, status: "draft" | "trash" } ] makes Pathways first; labels { "<Role Title>": { "<major>": "label" } } overrides labels, status
 		// { "<Role Title>": "draft" | "trash" } moves Role Titles. The next request converts (init), as an update would.
 		register_rest_route(
 			'ci-e2e/v1',
@@ -2520,6 +2520,19 @@ add_action(
 					delete_option( 'cic_pathways_v' );
 					delete_option( 'cic_pathways_similar' );
 					$body = (array) $r->get_json_params();
+					foreach ( (array) ( $body['pathways'] ?? [] ) as $pw ) { // Pathways that exist before the conversion runs
+						$id = wp_insert_post(
+							[
+								'post_type'   => 'ci_pathway',
+								'post_title'  => wp_slash( (string) $pw['name'] ),
+								'post_status' => 'trash' === $pw['status'] ? 'publish' : 'draft',
+							]
+						);
+						wp_set_object_terms( $id, [ 'gd' ], 'ci_major' );
+						if ( 'trash' === $pw['status'] ) {
+							wp_trash_post( $id );
+						}
+					}
 					foreach ( (array) ( $body['labels'] ?? [] ) as $title => $set ) {
 						foreach ( (array) $set as $m => $label ) {
 							update_post_meta( $by[ $title ], 'ci_area_' . sanitize_key( $m ), (string) $label );

@@ -174,7 +174,13 @@ function cic_pathways_convert(): array {
 			],
 		]
 	);
-	$roles  = [];
+	// Only published Role Titles were on the page, so they decide each Pathway's place and spelling; the rest follow,
+	// and a Pathway only they use comes after the ones the page shows.
+	$posts = array_merge(
+		array_filter( $posts, fn( $p ) => $p->post_status === 'publish' ),
+		array_filter( $posts, fn( $p ) => $p->post_status !== 'publish' )
+	);
+	$roles = [];
 	foreach ( $posts as $p ) {
 		$areas = [];
 		foreach ( $majors as $m ) {
@@ -190,7 +196,7 @@ function cic_pathways_convert(): array {
 	foreach ( get_posts(
 		[
 			'post_type'        => 'ci_pathway',
-			'post_status'      => [ 'publish', 'future', 'draft', 'pending', 'private', 'trash' ],
+			'post_status'      => 'publish', // one in draft or in the trash is left alone: a Role Title pointed at it would be off the page, or pointed at nothing
 			'numberposts'      => -1,
 			'suppress_filters' => true,
 			'orderby'          => 'ID',
@@ -230,6 +236,10 @@ function cic_pathways_convert(): array {
 			}
 			if ( '' !== $key ) {
 				update_post_meta( $r['id'], 'ci_pathway_' . $m, $ids[ $key ] );
+				if ( (int) get_post_meta( $r['id'], 'ci_pathway_' . $m, true ) !== $ids[ $key ] ) {
+					$failed = true; // not stored (the field's own cleaning refused it): the label is the only record, so it stays
+					continue;
+				}
 			}
 			delete_post_meta( $r['id'], 'ci_area_' . $m );
 		}

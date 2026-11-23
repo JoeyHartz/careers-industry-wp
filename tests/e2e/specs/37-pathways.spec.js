@@ -78,6 +78,39 @@ test('a Role Title in draft or in the trash is converted too', async ({ request 
   }
 });
 
+test('a draft Role Title decides neither a Pathway\'s place nor its spelling', async ({ page, request }) => {
+  // "Brand designer" is the first Graphic Design Role Title. As a draft it wasn't on the page, so its label (a later
+  // Pathway, in capitals) must not move that Pathway to the front or rename it.
+  await request.post(R + 'pathways-old', { data: { labels: { 'Brand designer': { gd: 'TYPE &  LETTERING' } }, status: { 'Brand designer': 'draft' } } });
+  await request.post(R + 'pathways-convert');
+  const g = await pageGroups(page);
+  expect(g.gd.map((x) => x[0])).toEqual(SEED.find((m) => m.major === 'gd').groups.map((x) => x.area));
+  expect(g.id.map((x) => x[0])).toEqual(ID_ORDER);
+  const s = await state(request);
+  expect(s.pathways).toHaveLength(20);
+  expect(s.roles['Brand designer'].gd).toBe('Type & lettering');
+});
+
+test('a Pathway only a draft Role Title uses comes after the ones on the page', async ({ page, request }) => {
+  await request.post(R + 'pathways-old', { data: { labels: { 'Brand designer': { gd: 'Not on the page yet' } }, status: { 'Brand designer': 'draft' } } });
+  await request.post(R + 'pathways-convert');
+  const s = await state(request);
+  const gd = s.pathways.filter((p) => p.majors.includes('gd')).map((p) => p.name);
+  expect(gd).toEqual([...SEED.find((m) => m.major === 'gd').groups.map((x) => x.area), 'Not on the page yet']);
+  expect((await pageGroups(page)).gd.map((x) => x[0])).toEqual(SEED.find((m) => m.major === 'gd').groups.map((x) => x.area));
+});
+
+test('a Pathway of the same name already in the trash is not used: no Role Title loses its Pathway', async ({ page, request }) => {
+  await request.post(R + 'pathways-old', { data: { pathways: [{ name: 'Type & lettering', status: 'trash' }, { name: 'Brand & identity', status: 'draft' }] } });
+  await request.post(R + 'pathways-convert');
+  const s = await state(request);
+  expect(s.roles['Type designer'].gd).toBe('Type & lettering');
+  expect(s.roles['Type designer'].area_gd).toBe('');
+  expect(Object.values(s.roles).filter((r) => r.gd === null && r.id === null)).toEqual([]);
+  const g = await pageGroups(page);
+  expect(g.gd.map((x) => x[0])).toEqual(SEED.find((m) => m.major === 'gd').groups.map((x) => x.area));
+});
+
 test('running the conversion again, or twice at once, changes nothing', async ({ request }) => {
   await request.post(R + 'pathways-old');
   const [a, b] = await Promise.all([request.post(R + 'pathways-convert'), request.post(R + 'pathways-convert')]);
