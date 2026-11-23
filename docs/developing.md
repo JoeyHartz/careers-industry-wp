@@ -241,6 +241,18 @@ What a developer must now know, from [the audit](audit-2026-11-22.md):
 - **Checks harness:** `dev/checks.php` counts a PHP warning or notice as a failure and exits 1 when a run stops before its summary line. Order checks go through `before()` and `in_order()`, which need every position found.
 - **Teardown gate:** `tests/e2e/global-teardown.js` throws when the theme or plugin logged PHP problems during the tests, so they fail the run.
 
+## Pathways
+
+- A Pathway is a private post type, `ci_pathway`, with the `ci_major` taxonomy (one major or both) and its own order (`menu_order`). A Role Title (`ci_role`) points at one Pathway per major with `ci_pathway_<major key>` meta, a Pathway's post ID or 0. `ci_pathway_id` is the Pathway for Industrial Design, not "the Pathway's ID".
+- `inc/pathways.php` holds the logic as pure functions, checked in `dev/checks.php`: `cic_pathway_key()` (capitals and spacing don't count), `cic_pathway_plan()` (labels to Pathways, with their order), `cic_pathway_similar()`, `cic_pathway_groups()` (one major's groups for the Pathways page) and `cic_pathway_name()`.
+- **Read a Pathway's name with `cic_pathway_name( $post->post_title )`.** WordPress stores a title as HTML text, so "Brand & identity" can be stored as "Brand &amp; identity" (saved by a visitor's request, WP-CLI or a multisite administrator). The Pathways page escapes what it is given.
+- `cic_site_data()['pathways']` keeps the shape it had: only where the groups come from changed.
+- **The one-time conversion:** `cic_pathways_convert()` (on `init`, option `cic_pathways_v`) turns the old `ci_area_<major>` labels into Pathways under the `pathways_convert` lock. It can be removed in a later release, once no site still has `ci_area_` meta. Pairs of similar names it finds are kept in `cic_pathways_similar` for the staff notice.
+- **Order.** The conversion keeps the order the page showed. On a seeded site that is not the order of `data/pathways.json` for Industrial Design: a Role Title in both majors takes its position from Graphic Design, which the file lists first.
+- A `pick` field (`cic_fields()`) is a list of one post type's entries that have a major; `cic_clean_field()` stores 0 for anything else.
+- `pre_trash_post` and `pre_delete_post` refuse a Pathway that `cic_pathway_role_count()` says is in use.
+- Tests: `tests/e2e/specs/37-pathways.spec.js`, with the `pathways-old`, `pathways-convert` and `pathways-state` test routes.
+
 ## Build, test, release
 
 - `npm run build` writes the minified files (the release does this too).

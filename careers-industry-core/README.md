@@ -16,7 +16,7 @@ Everything is under **Careers & Industry** in the WordPress admin menu.
 - **Reports**: Reports (with CSV) · Activity log.
 - **Settings**: Accounts and sign-in · Permissions · Advising (hours, calendar link, booking rules) · Inquiries (recipients, topics, confirmation email) · Email · Job board feed.
 
-**Site Content** (what the pages show): Overview · Pages · Student Portfolios · Roles · Industries · Majors · Menus · Footer.
+**Site Content** (what the pages show): Overview · Pages · Student Portfolios · Pathways · Role Titles · Industries · Majors · Menus · Footer.
 
 Menus are registered in `inc/admin-menu.php`. Old addresses (`page=cic-jobs`, `cic-signups`, `cic-site`, and the Accounts tabs that moved) redirect to the new ones. The header's account menu on the site lists the same tabs as the person's account page (`cic_account_tabs()` in `inc/accounts/rest.php`).
 
@@ -91,12 +91,14 @@ Each collection uses a simple form, not the block editor.
 | Collection | Shows on | Fields |
 |---|---|---|
 | Student Portfolios | Portfolio › Student portfolios | name, Major, year, link, format, length, featured work, cover (featured image) |
-| Roles | Pathways | title, area for ID, area for GD (sets the Major), level, industries |
+| Pathways | Pathways | name, Major (one or both), order |
+| Role Titles | Pathways | title, Pathway for ID, Pathway for GD (these set the Major), level, industries |
 | Industries | Pathways | name, Major, one-line description |
 
 **Starter content:**
 
-- Roles and Industries come pre-filled with the roles and industries from the site.
+- Pathways, Role Titles and Industries come pre-filled with those from the site.
+- A Pathway that still has Role Titles can't be moved to the trash or deleted: move its Role Titles to another Pathway first.
 - The five current partners are added as Partner Organizations that are Listed and In the Strip, with no Members.
 - A sample draft is added for Student Portfolios. Drafts never appear on the site: replace its details, then publish once you have the person's consent by email.
 

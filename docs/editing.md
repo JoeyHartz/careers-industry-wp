@@ -183,6 +183,18 @@ The Employers page, the Community page and the partner strip come from Partner O
 
 **Upgrading to 1.47.0.** On a site that already had content, updating doesn't create any Partner Organizations, and the organizations you have aren't Listed yet. Until you run the move, the Employers and Community pages are empty, the strip on the home and Pathways pages is gone, and the Alumni page shows only Public Alumni Profiles: the old entries stay in the database but don't show. A warning on the Dashboard and the Careers & Industry screens links to the move screen until it's done. Run the move soon after updating.
 
+## Pathways, Role Titles and Industries
+
+Under **Site Content** there are three lists that fill the Pathways page:
+
+- **Pathways:** the kinds of work, such as "Brand & identity". Each has a name, the majors it belongs to (the Major box: Graphic Design, Industrial Design or both) and an Order, which sets where it comes on the page.
+- **Role Titles:** the job titles. Each one picks its Pathway from a list, once for Industrial Design and once for Graphic Design. Leave a list on "—" if the Role Title isn't listed for that major. Its Major is set for you from the two lists.
+- **Industries:** unchanged.
+
+Renaming a Pathway renames it everywhere. A Pathway that still has Role Titles can't be moved to the trash: open each of its Role Titles and pick another Pathway first. A Pathway set to draft, and its Role Titles under it, leave the Pathways page until it is published again.
+
+**Upgrading.** Until now each Role Title had its area typed in as text. Updating turns each different area into a Pathway by itself, the first time anyone opens the site, and the Pathways page looks the same afterwards. Two areas that differed only in capitals or spacing become one Pathway. If two names are nearly the same (a typo, say), a notice on Site Content lists them: if they are meant to be one, move the Role Titles to one of them and delete the other, then press Dismiss.
+
 ## Portfolio reviews
 
 A Portfolio review is a short one-to-one session where a Reviewer (faculty, a partner or an alumnus) gives a student feedback on their portfolio. Each date is a Review Event: the Reviewers, Slots and Review Sessions of one Portfolio Reviews Event (or of the Expo). Staff run them from **Careers & Industry › Events › Portfolio reviews**.

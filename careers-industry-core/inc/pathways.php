@@ -5,8 +5,8 @@
  * meta value per major: ci_pathway_<major key>, a Pathway's post ID (ci_pathway_id is the Pathway for Industrial
  * Design, not "the Pathway's ID").
  *
- * Until 1.53.0 a Role Title carried a typed label per major instead (ci_area_<major key>); cic_pathways_convert()
- * turns those labels into Pathways once.
+ * Before a Pathway was a record, a Role Title carried a typed label per major instead (ci_area_<major key>);
+ * cic_pathways_convert() turns those labels into Pathways once.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
