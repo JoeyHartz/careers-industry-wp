@@ -97,3 +97,29 @@ function cic_pathway_similar( array $names ): array {
 	}
 	return $pairs;
 }
+
+/**
+ * One major's Pathways for the Pathways page: [ [ name, [ Role Titles ] ], … ].
+ *
+ * $pathways: [ [ 'id', 'name', 'majors', 'order' ], … ] in any order. $roles: [ [ 'title', 'pathways' => [ major key => Pathway ID ] ], … ]
+ * in the page's order. Pathways come by order then name, each with the Role Titles that point at it for this major; a
+ * Pathway nothing points at is left out, and so is a Role Title pointing at no Pathway or at one without this major.
+ */
+function cic_pathway_groups( array $pathways, array $roles, string $major ): array {
+	$pathways = array_values( array_filter( $pathways, fn( $p ) => in_array( $major, (array) $p['majors'], true ) ) );
+	usort( $pathways, fn( $a, $b ) => [ (int) $a['order'], (string) $a['name'] ] <=> [ (int) $b['order'], (string) $b['name'] ] );
+	$titles = [];
+	foreach ( $roles as $r ) {
+		$id = (int) ( $r['pathways'][ $major ] ?? 0 );
+		if ( $id ) {
+			$titles[ $id ][] = $r['title'];
+		}
+	}
+	$out = [];
+	foreach ( $pathways as $p ) {
+		if ( ! empty( $titles[ (int) $p['id'] ] ) ) {
+			$out[] = [ $p['name'], $titles[ (int) $p['id'] ] ];
+		}
+	}
+	return $out;
+}

@@ -3313,6 +3313,20 @@ foreach ( [ 'id', 'gd' ] as $mj ) {
 check( 'pathway plan, shipped data: GD is the file\'s order; ID has Leadership second, as today', array_column( $seedJ[0]['groups'], 'area' ) === $seq( $sp, 'gd' ) && 'Leadership & independent work' === $seq( $sp, 'id' )[1] );
 check( 'pathway similar, shipped data: none', [] === cic_pathway_similar( array_column( $sp['pathways'], 'name' ) ) );
 
+lift( "$core/pathways.php", 'cic_pathway_groups' );
+$gp = [ [ 'id' => 9, 'name' => 'Type', 'majors' => [ 'gd' ], 'order' => 1 ], [ 'id' => 7, 'name' => 'Brand', 'majors' => [ 'gd', 'id' ], 'order' => 0 ], [ 'id' => 8, 'name' => 'Empty', 'majors' => [ 'gd' ], 'order' => 2 ] ];
+$gr = [ [ 'title' => 'Typographer', 'pathways' => [ 'gd' => 9 ] ], [ 'title' => 'Brand designer', 'pathways' => [ 'gd' => 7 ] ], [ 'title' => 'Lost', 'pathways' => [ 'gd' => 99 ] ], [ 'title' => 'Wrong major', 'pathways' => [ 'id' => 9 ] ], [ 'title' => 'Strategist', 'pathways' => [ 'gd' => 7, 'id' => 7 ] ] ];
+check( 'pathway groups: by Pathway order, Role Titles in their order, empty ones left out', [ [ 'Brand', [ 'Brand designer', 'Strategist' ] ], [ 'Type', [ 'Typographer' ] ] ] === cic_pathway_groups( $gp, $gr, 'gd' ) );
+check( 'pathway groups: a Pathway without the major shows nothing for it', [ [ 'Brand', [ 'Strategist' ] ] ] === cic_pathway_groups( $gp, $gr, 'id' ) );
+// No visible change: the old grouping (by label, in order of the first Role Title) equals the new one on the shipped data
+$ids = []; foreach ( $sp['pathways'] as $k => $p ) $ids[ $p['key'] ] = 100 + $k;
+$np  = array_map( fn( $p ) => [ 'id' => $ids[ $p['key'] ], 'name' => $p['name'], 'majors' => $p['majors'], 'order' => $p['order'] ], $sp['pathways'] );
+$nr  = array_map( fn( $r ) => [ 'title' => $r['title'], 'pathways' => array_map( fn( $k ) => $ids[ $k ], $sp['roles'][ $r['id'] ] ) ], $sroles );
+foreach ( [ 'id', 'gd' ] as $mj ) {
+	$old = []; foreach ( $sroles as $r ) { $a = trim( (string) ( $r['areas'][ $mj ] ?? '' ) ); if ( '' !== $a ) $old[ $a ][] = $r['title']; }
+	check( "pathway groups, shipped data: $mj is what the page shows today", array_map( null, array_keys( $old ), array_values( $old ) ) === cic_pathway_groups( $np, $nr, $mj ) );
+}
+check( 'site data builds the Pathways groups from records', str_contains( (string) file_get_contents( "$core/site-data.php" ), 'cic_pathway_groups(' ) && ! str_contains( (string) file_get_contents( "$core/site-data.php" ), 'ci_area_' ) );
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
