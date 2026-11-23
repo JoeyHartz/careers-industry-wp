@@ -12,7 +12,7 @@ const CIC_MAJORS = [
 	'gd' => 'Graphic Design',
 ];
 
-/** Field schema per collection. Types: text, url, number, textarea, select, checks, relation, bool. */
+/** Field schema per collection. Types: text, url, number, textarea, select, checks, relation, pick (one entry of post_type that has the major), bool. */
 function cic_fields() {
 	$majors_note = 'Set the Major box on the right.';
 	return [
@@ -55,15 +55,19 @@ function cic_fields() {
 			],
 		],
 		'ci_role'      => [
-			'area_id'    => [
-				'label' => 'Area for Industrial Design',
-				'type'  => 'text',
-				'help'  => 'e.g. "Product & consumer goods". Leave empty if this role isn\'t listed for ID.',
+			'pathway_id' => [
+				'label'     => 'Pathway for Industrial Design',
+				'type'      => 'pick',
+				'post_type' => 'ci_pathway',
+				'major'     => 'id',
+				'help'      => 'Leave empty if this Role Title isn\'t listed for ID.',
 			],
-			'area_gd'    => [
-				'label' => 'Area for Graphic Design',
-				'type'  => 'text',
-				'help'  => 'e.g. "Brand & identity". Leave empty if this role isn\'t listed for GD.',
+			'pathway_gd' => [
+				'label'     => 'Pathway for Graphic Design',
+				'type'      => 'pick',
+				'post_type' => 'ci_pathway',
+				'major'     => 'gd',
+				'help'      => 'Leave empty if this Role Title isn\'t listed for GD.',
 			],
 			'level'      => [
 				'label'   => 'Level',
@@ -78,7 +82,7 @@ function cic_fields() {
 			'_note'      => [
 				'label' => 'Major',
 				'type'  => 'note',
-				'help'  => 'Major is set automatically from the two Area fields. Order roles with Order (Page Attributes).',
+				'help'  => 'Major is set automatically from the two Pathway fields. Order Role Titles with Order (Page Attributes).',
 			],
 		],
 		'ci_industry'  => [
@@ -159,7 +163,7 @@ function cic_register_collections() {
 			if ( $f['type'] === 'note' ) {
 				continue;
 			}
-			$type = in_array( $f['type'], [ 'checks', 'relation' ], true ) ? 'array' : ( in_array( $f['type'], [ 'number', 'bool' ], true ) ? 'integer' : 'string' );
+			$type = in_array( $f['type'], [ 'checks', 'relation' ], true ) ? 'array' : ( in_array( $f['type'], [ 'number', 'bool', 'pick' ], true ) ? 'integer' : 'string' );
 			register_post_meta(
 				$pt,
 				'ci_' . $key,
@@ -260,6 +264,13 @@ function cic_render_field( $post, $key, $f ) {
 		case 'bool':
 			echo '<label><input id="' . esc_attr( $id ) . '" type="checkbox" name="' . esc_attr( $name ) . '" value="1"' . checked( (int) $val, 1, false ) . '> Yes</label>';
 			break;
+		case 'pick':
+			echo '<select id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '"><option value="0">—</option>';
+			foreach ( cic_pick_options( $f ) as $p ) {
+				echo '<option value="' . (int) $p->ID . '"' . selected( (int) $val, $p->ID, false ) . '>' . esc_html( cic_pathway_name( $p->post_title ) . ( $p->post_status === 'publish' ? '' : ' (draft)' ) ) . '</option>';
+			}
+			echo '</select>';
+			break;
 		case 'relation':
 			$val   = array_map( 'intval', (array) $val );
 			$posts = get_posts(
@@ -287,6 +298,22 @@ function cic_render_field( $post, $key, $f ) {
 	echo '</td></tr>';
 }
 
+/** What a pick field offers: the published and draft entries of its post type that have its major, by order then title. */
+function cic_pick_options( $f ) {
+	$posts = get_posts(
+		[
+			'post_type'   => $f['post_type'],
+			'numberposts' => -1,
+			'post_status' => [ 'publish', 'draft' ],
+			'orderby'     => [
+				'menu_order' => 'ASC',
+				'title'      => 'ASC',
+			],
+		]
+	);
+	return array_values( array_filter( $posts, fn( $p ) => in_array( $f['major'], cic_majors_of( $p->ID ), true ) ) );
+}
+
 /** Clean one collection field value by its type. Used by the edit screen and by the REST API. */
 function cic_clean_field( $f, $v ) {
 	switch ( $f['type'] ) {
@@ -302,6 +329,9 @@ function cic_clean_field( $f, $v ) {
 			return array_values( array_intersect( (array) $v, $f['options'] ) );
 		case 'relation':
 			return array_values( array_filter( array_map( 'intval', (array) $v ) ) );
+		case 'pick':
+			$p = get_post( (int) $v );
+			return $p && $p->post_type === $f['post_type'] && $p->post_status !== 'trash' && in_array( $f['major'], cic_majors_of( $p->ID ), true ) ? $p->ID : 0;
 		case 'select':
 			return in_array( (string) $v, $f['options'], true ) ? (string) $v : '';
 		default:
@@ -410,7 +440,7 @@ add_action(
 ); // a deleted major comes back on the next request
 
 /* Admin list columns: show the key fields at a glance. */
-foreach ( [ 'ci_portfolio', 'ci_role', 'ci_industry' ] as $pt ) {
+foreach ( [ 'ci_portfolio', 'ci_pathway', 'ci_role', 'ci_industry' ] as $pt ) {
 	add_filter(
 		"manage_{$pt}_posts_columns",
 		function ( $c ) use ( $pt ) {
@@ -419,9 +449,10 @@ foreach ( [ 'ci_portfolio', 'ci_role', 'ci_industry' ] as $pt ) {
 					'ci_grad_year' => 'Year',
 					'ci_format'    => 'Format',
 				],
+				'ci_pathway'   => [ 'cic_role_count' => 'Role Titles' ],
 				'ci_role'      => [
-					'ci_area_id' => 'ID area',
-					'ci_area_gd' => 'GD area',
+					'ci_pathway_id' => 'ID Pathway',
+					'ci_pathway_gd' => 'GD Pathway',
 				],
 				'ci_industry'  => [ 'ci_blurb' => 'Description' ],
 			][ $pt ];
@@ -438,7 +469,12 @@ foreach ( [ 'ci_portfolio', 'ci_role', 'ci_industry' ] as $pt ) {
 	add_action(
 		"manage_{$pt}_posts_custom_column",
 		function ( $col, $id ) {
-			if ( strpos( $col, 'ci_' ) === 0 ) {
+			if ( $col === 'cic_role_count' ) {
+				echo (int) cic_pathway_role_count( (int) $id );
+			} elseif ( strpos( $col, 'ci_pathway_' ) === 0 ) {
+				$p = get_post( (int) get_post_meta( $id, $col, true ) );
+				echo esc_html( $p && $p->post_type === 'ci_pathway' ? cic_pathway_name( $p->post_title ) : '' );
+			} elseif ( strpos( $col, 'ci_' ) === 0 ) {
 				echo esc_html( (string) get_post_meta( $id, $col, true ) );
 			}
 		},

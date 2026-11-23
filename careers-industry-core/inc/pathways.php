@@ -266,3 +266,26 @@ function cic_pathways_convert(): array {
 	return $out;
 }
 add_action( 'init', 'cic_pathways_convert', 30 ); // after the collections (10) and the majors (20)
+
+/** How many Role Titles, not counting those in the trash, point at a Pathway (one that does for both majors counts once). */
+function cic_pathway_role_count( int $pathway_id ): int {
+	$or = [ 'relation' => 'OR' ];
+	foreach ( array_keys( CIC_MAJORS ) as $m ) {
+		$or[] = [
+			'key'   => 'ci_pathway_' . $m,
+			'value' => $pathway_id,
+			'type'  => 'NUMERIC',
+		];
+	}
+	return count(
+		get_posts(
+			[
+				'post_type'   => 'ci_role',
+				'post_status' => [ 'publish', 'future', 'draft', 'pending', 'private' ],
+				'numberposts' => -1,
+				'fields'      => 'ids',
+				'meta_query'  => $or, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- a staff screen, about a hundred Role Titles
+			]
+		)
+	);
+}
