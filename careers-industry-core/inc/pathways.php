@@ -289,3 +289,83 @@ function cic_pathway_role_count( int $pathway_id ): int {
 		)
 	);
 }
+
+/** Why a Pathway can't be removed yet, or '' when it can: its Role Titles would be left pointing at nothing. */
+function cic_pathway_in_use( $post ): string {
+	$post = get_post( $post );
+	if ( ! $post || $post->post_type !== 'ci_pathway' ) {
+		return '';
+	}
+	$n = cic_pathway_role_count( $post->ID );
+	return $n ? sprintf( 'This Pathway still has %s. Move them to another Pathway first.', $n === 1 ? '1 Role Title' : $n . ' Role Titles' ) : '';
+}
+
+/* A Pathway with Role Titles is neither trashed nor deleted, from any screen or the API; in wp-admin the reason is said. */
+foreach ( [ 'pre_trash_post', 'pre_delete_post' ] as $cic_hook ) {
+	add_filter(
+		$cic_hook,
+		function ( $check, $post ) {
+			$why = cic_pathway_in_use( $post );
+			if ( $why === '' ) {
+				return $check;
+			}
+			if ( is_admin() && ! wp_doing_ajax() ) {
+				wp_die(
+					esc_html( $why ),
+					'',
+					[
+						'response'  => 409,
+						'back_link' => true,
+					]
+				);
+			}
+			return false;
+		},
+		10,
+		2
+	);
+}
+add_filter(
+	'post_row_actions',
+	function ( $actions, $post ) {
+		if ( cic_pathway_in_use( $post ) !== '' ) {
+			unset( $actions['trash'], $actions['delete'] );
+		}
+		return $actions;
+	},
+	10,
+	2
+);
+
+/* After the conversion: Pathways whose names are nearly the same, for staff to look at, until someone dismisses it. */
+add_action(
+	'admin_notices',
+	function () {
+		$pairs  = (array) get_option( 'cic_pathways_similar', [] );
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		$here   = $screen && ( in_array( $screen->post_type, [ 'ci_pathway', 'ci_role' ], true ) || ( isset( $_GET['page'] ) && $_GET['page'] === 'cic-content' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- reading which screen this is
+		if ( ! $pairs || ! $here || ! current_user_can( 'edit_posts' ) ) {
+			return;
+		}
+		$said = [];
+		foreach ( $pairs as $pair ) {
+			if ( is_array( $pair ) && count( $pair ) === 2 ) {
+				$said[] = '“' . $pair[0] . '” and “' . $pair[1] . '”';
+			}
+		}
+		$url = wp_nonce_url( admin_url( 'admin-post.php?action=cic_pathways_similar_dismiss' ), 'cic_pathways_similar_dismiss' );
+		echo '<div class="notice notice-warning"><p>Some Pathways have very similar names. If two are meant to be the same, move the Role Titles to one and delete the other: ' . esc_html( implode( '; ', $said ) ) . '. <a href="' . esc_url( $url ) . '">Dismiss</a></p></div>';
+	}
+);
+add_action(
+	'admin_post_cic_pathways_similar_dismiss',
+	function () {
+		check_admin_referer( 'cic_pathways_similar_dismiss' );
+		if ( ! current_user_can( 'edit_posts' ) ) {
+			wp_die( 'You can’t do that.', '', [ 'response' => 403 ] );
+		}
+		delete_option( 'cic_pathways_similar' );
+		wp_safe_redirect( wp_get_referer() ?: admin_url( 'edit.php?post_type=ci_pathway' ) );
+		exit;
+	}
+);

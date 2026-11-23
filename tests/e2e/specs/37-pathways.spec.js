@@ -182,3 +182,57 @@ test('the lists show Pathway names and counts', async ({ page }) => {
   await page.goto('/wp-admin/edit.php?post_type=ci_pathway&s=Brand');
   await expect(page.locator('td.column-cic_role_count').first()).toHaveText('7');
 });
+
+/* ---------- Site Content, deleting, and the notice about similar names ---------- */
+
+test('Site Content lists Pathways with Role Titles and Industries', async ({ page }) => {
+  await login(page, 'admin');
+  await page.goto('/wp-admin/admin.php?page=cic-content');
+  const row = page.locator('table.widefat tr', { has: page.locator('a[href*="post_type=ci_pathway"]') });
+  await expect(row.locator('td').nth(0)).toHaveText('Pathways');
+  await expect(row.locator('td').nth(1)).toHaveText('20');
+  await expect(row.locator('td').nth(3)).toHaveText('Pathways');
+  await expect(page.locator('table.widefat a[href*="post_type=ci_role"]')).toHaveText('Role Titles');
+  const menu = await page.locator('#adminmenu li.wp-has-current-submenu .wp-submenu a').allInnerTexts();
+  expect(menu.indexOf('Pathways')).toBeGreaterThan(-1);
+  expect(menu.indexOf('Pathways')).toBe(menu.indexOf('Role Titles') - 1);
+  await page.goto('/wp-admin/edit.php?post_type=ci_pathway');
+  await expect(page.locator('#adminmenu li.wp-has-current-submenu > a .wp-menu-name')).toHaveText('Site Content');
+});
+
+test('a Pathway with Role Titles cannot be trashed or deleted; an empty one can', async ({ page, request }) => {
+  await login(page, 'admin');
+  const nonce = await restNonce(page);
+  const pid = await pathwayId(request, 'Brand & identity');
+  for (const force of ['', '?force=true']) {
+    expect((await page.request.delete('/wp-json/wp/v2/ci_pathway/' + pid + force, { headers: { 'X-WP-Nonce': nonce } })).ok(), force).toBeFalsy();
+  }
+  await page.goto('/wp-admin/edit.php?post_type=ci_pathway&s=Brand');
+  await expect(page.locator('#post-' + pid + ' .row-actions .edit')).toHaveCount(1);
+  await expect(page.locator('#post-' + pid + ' .row-actions .trash')).toHaveCount(0);
+  await page.goto('/wp-admin/post.php?action=edit&post=' + pid);
+  await page.locator('#delete-action a').click();
+  await expect(page.locator('body')).toContainText('This Pathway still has 7 Role Titles. Move them to another Pathway first.');
+  expect((await state(request)).pathways.find((p) => p.id === pid).status).toBe('publish');
+  const made = await (await page.request.post('/wp-json/wp/v2/ci_pathway', { headers: { 'X-WP-Nonce': nonce }, data: { title: 'Empty one', status: 'publish' } })).json();
+  await page.goto('/wp-admin/edit.php?post_type=ci_pathway&s=Empty');
+  await expect(page.locator('#post-' + made.id + ' .row-actions .trash')).toHaveCount(1);
+  expect((await page.request.delete('/wp-json/wp/v2/ci_pathway/' + made.id + '?force=true', { headers: { 'X-WP-Nonce': nonce } })).ok()).toBeTruthy();
+  expect((await state(request)).pathways).toHaveLength(20);
+});
+
+test('staff are told about similar Pathway names until they dismiss it', async ({ page, request }) => {
+  await login(page, 'admin');
+  await page.goto('/wp-admin/edit.php?post_type=ci_pathway');
+  await expect(page.locator('.notice', { hasText: 'very similar names' })).toHaveCount(0); // nothing to say on a site whose names are fine
+  await request.post(R + 'pathways-old', { data: { labels: { 'Type designer': { gd: 'Type & letterng' } } } });
+  await request.post(R + 'pathways-convert');
+  for (const url of ['/wp-admin/admin.php?page=cic-content', '/wp-admin/edit.php?post_type=ci_role', '/wp-admin/edit.php?post_type=ci_pathway']) {
+    await page.goto(url);
+    await expect(page.locator('.notice', { hasText: 'very similar names' }), url).toContainText('“Type & letterng” and “Type & lettering”');
+  }
+  await page.locator('.notice', { hasText: 'very similar names' }).getByRole('link', { name: 'Dismiss' }).click();
+  await expect(page).toHaveURL(/post_type=ci_pathway/);
+  await expect(page.locator('.notice', { hasText: 'very similar names' })).toHaveCount(0);
+  expect((await state(request)).similar).toEqual([]);
+});
