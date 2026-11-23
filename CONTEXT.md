@@ -200,7 +200,27 @@ A Review Session that one side missed, as reported in the other side's Session S
 Something that happens to one or more Review Sessions for one cause: a student books or cancels, a Reviewer cancels or withdraws, staff cancel a session or the whole Review Event, the Review Event moves or its place changes, a person's data is erased. The cause decides who is emailed and whether staff are alerted, once per Session Change rather than once per session.
 _Avoid_: update, notification, cancellation (for the whole idea)
 
+## Pathways
+
+**Pathway**:
+A kind of design work a graduate can go into (e.g. "Brand & identity"), maintained by staff. It belongs to Graphic Design, Industrial Design or both, and groups the Role Titles for that work.
+_Avoid_: area, Pathways area, career area, track
+
+**Role Title**:
+A job title a graduate may hold (e.g. "UX designer"). It sits in one Pathway for each major it belongs to, so in one or two Pathways.
+_Avoid_: role (on its own), job, position
+
+**Industry**:
+A sector that hires designers (e.g. "Consumer electronics"), maintained by staff. Role Titles and Partner Organizations are linked to the Industries they work in.
+_Avoid_: sector, field, market
+
+**Career Interests**:
+The Pathways and Industries a student has ticked as work they want to go into. Staff see every student's; faculty, partners and alumni see them only when the student has chosen to share them.
+_Avoid_: interests (on its own; that is the topic a visitor picks on the contact form), preferences, goals
+
 ## Distinctions
+
+- A **Pathway** is not an **Expertise Area**. Pathways describe where graduates work and are what students tick as Career Interests; Expertise Areas are the list Reviewers and students match on at a Review Event.
 
 - The **Expo** is not the **spring fair** (the FAA Spring Career & Internship Fair at the Illini Union, with its own countdown on the events page). The Expo is in Chicago and is run on the site.
 
