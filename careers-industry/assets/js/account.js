@@ -12,13 +12,20 @@
   var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var ARR = '<span class="arr" aria-hidden="true">→</span>';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function safeUrl(u) { u = String(u == null ? '' : u).trim(); return /^(https?:\/\/|mailto:|tel:|#|\/(?!\/)|\?)/i.test(u) || (u && !/^[a-z][a-z0-9+.-]*:/i.test(u) && u.indexOf('//') !== 0) ? u : ''; }
+  // An address as a browser reads it: tab, newline and CR dropped anywhere, control characters and spaces at the ends, so
+  // 'java<tab>script:' is seen as the scheme it is; any other control character, or two slashes or backslashes in any mix
+  // at the start (another site), and it isn't used.
+  function safeUrl(u) {
+    u = String(u == null ? '' : u).replace(/[\t\n\r]/g, '').replace(/^[\u0000- ]+|[\u0000- ]+$/g, '');
+    if (/[\u0000-\u001f]/.test(u) || /^[\\/][\\/]/.test(u)) return '';
+    return /^(https?:\/\/|mailto:|tel:|#|\/|\?)/i.test(u) || (u && !/^[a-z][a-z0-9+.-]*:/i.test(u)) ? u : '';
+  }
   function api(path, opts) {
     opts = opts || {};
     var h = { 'Accept': 'application/json' }, body;
     if (opts.form) body = opts.form; else if (opts.body) { h['Content-Type'] = 'application/json'; body = JSON.stringify(opts.body); }
     if (CI.nonce) h['X-WP-Nonce'] = CI.nonce;
-    return fetch(REST + path, { method: opts.method || (body ? 'POST' : 'GET'), headers: h, body: body, cache: 'no-store', credentials: 'same-origin' })
+    return fetch(window.ciRestUrl(REST, path), { method: opts.method || (body ? 'POST' : 'GET'), headers: h, body: body, cache: 'no-store', credentials: 'same-origin', keepalive: !!opts.keepalive })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.message || ('Something went wrong (' + r.status + ').')); e.data = d.data || {}; e.status = r.status; throw e; } return d; }); });
   }
   var toastT;
@@ -170,11 +177,30 @@
     if (TAB === 'apps' && FOCUS_APP) { var it = document.getElementById('app-' + FOCUS_APP); FOCUS_APP = ''; if (it) { it.classList.add('ac-flash'); it.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); var sel = $('select', it); if (sel) sel.focus({ preventScroll: true }); } }
     if ((TAB === 'saved' || TAB === 'apps' || TAB === 'overview') && JOBS === null) loadJobs();
   }
-  // Coming back to this tab after booking or signing up elsewhere: refresh quietly (not while a form is open).
+  // Coming back to this tab after booking or signing up elsewhere: refresh quietly (not while a form is open or has
+  // changes not saved yet, audit Q29).
   var LOADED_AT = Date.now();
+  function unsaved() {
+    var body = $('#ac-body');
+    return !!body && $$('input, textarea, select', body).some(function (el) {
+      if (el.dataset.note || el.dataset.stage || el.type === 'file' || el.type === 'search' || el.type === 'hidden' || el.closest('.ax-filters')) return false; // saved as they change, or not an edit
+      if (el.tagName === 'SELECT') { var o = el.options, d = 0; for (var i = 0; i < o.length; i++) if (o[i].defaultSelected) d = i; return o.length > 0 && el.selectedIndex !== d; }
+      if (el.type === 'checkbox' || el.type === 'radio') return el.checked !== el.defaultChecked;
+      return el.value !== el.defaultValue;
+    });
+  }
+  // a form saved without being drawn again: what it holds now is what's saved
+  function markSaved(f) {
+    $$('input, textarea, select', f).forEach(function (el) {
+      if (el.tagName === 'SELECT') Array.prototype.forEach.call(el.options, function (o) { o.defaultSelected = o.selected; });
+      else if (el.type === 'checkbox' || el.type === 'radio') el.defaultChecked = el.checked;
+      else if (el.type !== 'file') el.defaultValue = el.value;
+    });
+  }
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState !== 'visible' || page !== 'account' || !D || Date.now() - LOADED_AT < 20000 || MOVE.id || FU_OPEN || $('#ac-modal')) return;
     if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    if (unsaved() || noteT) return;
     LOADED_AT = Date.now();
     if (D.user.kind === 'admin') loadAdmin(true); // the queue and sign-ups change while you're away
     api('me').then(function (d) { d.saved = (d.saved || []).filter(Boolean); D = d; if (D.user.kind !== 'pending' && !D.user.needsAgreement && $('#ac-body')) renderTab(); else renderAccount(); }).catch(function () {});
@@ -274,7 +300,7 @@
     var t = e.target; if (!t || t.id !== 'f-expo-inv') return;
     var out = t.checked; t.disabled = true;
     api('me/expo-invites', { body: { out: out } }).then(function (d) {
-      D.user.expoInvites = !d.out; t.disabled = false; t.checked = !!d.out;
+      D.user.expoInvites = !d.out; t.disabled = false; t.checked = !!d.out; t.defaultChecked = t.checked; // saved: not a change to keep (Q29)
       toast(d.out ? '<b>Saved.</b> We won’t invite you to future Expos.' : '<b>Saved.</b> We may invite you to future Expos.');
     }).catch(function (er) { t.disabled = false; t.checked = !out; toast('<b>Not saved.</b> ' + esc(er.message)); });
   });
@@ -505,7 +531,7 @@
   function movePanel(a) {
     if (MOVE.slots === null) return '<div class="ac-move"><p class="muted" style="margin:0">Loading open times…</p></div>';
     var days = MOVE.slots.filter(function (d) { return d.slots.some(function (s) { return s.ts * 1000 !== a.start * 1000; }); });
-    if (!days.length) return '<div class="ac-move"><p style="margin:0 0 10px">No other times are open right now.</p><button class="btn" type="button" data-ac="adv-move-close">Keep this time</button></div>';
+    if (!days.length) return '<div class="ac-move">' + (MOVE.err ? '<p class="ac-err" role="alert">' + esc(MOVE.err) + '</p>' : '') + '<p style="margin:0 0 10px">No other times are open right now.</p><button class="btn" type="button" data-ac="adv-move-close">Keep this time</button></div>';
     var d0 = MOVE.day || days[0].date, day = days.filter(function (d) { return d.date === d0; })[0] || days[0];
     return '<form class="ac-move" id="ac-move-f" data-id="' + a.id + '" novalidate><p style="margin:0 0 10px"><b>Pick a new time.</b> Your current time is released and the new one goes to Industry Relations to confirm.</p><div class="form-grid">' +
       field('mv-day', 'Day', { options: days.map(function (d) { return [d.date, d.label]; }), value: day.date }) +
@@ -615,11 +641,11 @@
     }
     if (act === 'file-del') {
       if (!window.confirm('Remove this file?')) return;
-      api('me/file/remove', { body: { slot: a.dataset.slot } }).then(function (d) { D = d; toast('File removed.'); renderTab(); });
+      api('me/file/remove', { body: { slot: a.dataset.slot } }).then(function (d) { D = d; toast('File removed.'); renderTab(); }).catch(function (er) { toast(esc(er.message)); });
       return;
     }
     if (act === 'stop-share') {
-      api('me/share', { body: { items: [] } }).then(function (d) { D = d; toast('<b>You’ve stopped sharing.</b> Your profile is private.'); renderTab(); });
+      api('me/share', { body: { items: [] } }).then(function (d) { D = d; toast('<b>You’ve stopped sharing.</b> Your profile is private.'); renderTab(); }).catch(function (er) { toast(esc(er.message)); });
       return;
     }
     if (act === 'ev-join') {
@@ -670,13 +696,24 @@
       api('me/file', { form: fd }).then(function (d) { D = d; toast('<b>Uploaded.</b> ' + esc(file.name)); renderTab(); }).catch(function (er) { busy(lbl, false); t.value = ''; if (err) err.textContent = er.message; });
     }
   });
-  var noteT = {};
+  // tracker notes are saved 700 ms after typing stops, and at once when the page is hidden or closed (audit Q31)
+  var noteT = null, noteV = {};
+  function saveNotes(leaving) {
+    clearTimeout(noteT); noteT = null;
+    var v = noteV; noteV = {};
+    if (!Object.keys(v).length || !D) return;
+    var apps = D.apps.map(function (x) { if (Object.prototype.hasOwnProperty.call(v, x.id)) x.notes = v[x.id]; return x; });
+    if (leaving) { D.apps = apps; api('me/apps', { body: { apps: apps }, keepalive: true }).catch(function () {}); } // the page may be gone before an answer
+    else saveApps(apps);
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') saveNotes(true); });
+  window.addEventListener('pagehide', function () { saveNotes(true); });
   document.addEventListener('input', function (e) {
     var t = e.target;
     if (t.closest && t.closest('.field.bad')) { var f = t.closest('.field'); f.classList.remove('bad'); $('.err', f).textContent = ''; }
     if (t.dataset && t.dataset.note) {
-      var id = t.dataset.note; clearTimeout(noteT[id]);
-      noteT[id] = setTimeout(function () { saveApps(D.apps.map(function (x) { if (x.id === id) x.notes = t.value; return x; })); }, 700);
+      noteV[t.dataset.note] = t.value; clearTimeout(noteT);
+      noteT = setTimeout(function () { saveNotes(false); }, 700);
     }
   });
 
@@ -715,7 +752,7 @@
       var pb = { about: val('about'), experience: val('experience'), education: val('education'), portfolio: val('portfolio'), phone: val('phone'), personal_email: val('personal_email'), major: val('major'), majorOther: val('majorOther'), gradYear: +val('gradYear') };
       busy(btn, true, 'Saving…');
       api('me/profile', { body: pb }).then(function (d) {
-        D = d; busy(btn, false); refreshTabs();
+        D = d; busy(btn, false); refreshTabs(); markSaved(f);
         // a new personal email waits for its owner to confirm it: say so under the field and in the message
         var p = D.profile || {}, pending = !!p.personal_email && p.personal_email_ok === false, h = $('#ff-personal_email .hint');
         if (h) h.textContent = pending ? 'Not confirmed yet: use the link we emailed to it' : (D.user && D.user.senior ? 'Add one before you graduate' : 'Keeps your account after graduation');
@@ -740,8 +777,8 @@
     if (f.id === 'ac-move-f') {
       var ts = +val('mv-ts'); if (!ts) return;
       busy(btn, true, 'Moving…');
-      api('me/advising/move', { body: { id: +f.dataset.id, ts: ts } }).then(function (d) { D = d; MOVE = { id: 0, slots: null, err: '' }; toast('<b>Moved.</b> The new time is held for you until Industry Relations confirms it.'); renderTab(); })
-        .catch(function (er) { MOVE.err = er.message; MOVE.slots = null; renderTab(); api('advising').then(function (d) { MOVE.slots = d.days || []; renderTab(); }); });
+      api('me/advising/move', { body: { id: +f.dataset.id, ts: ts } }).then(function (d) { D = d; MOVE = { id: 0, slots: null, err: '' }; toast('<b>Moved.</b> The new time is held for you until Industry Relations confirms it.' + (d.moved_note ? ' ' + esc(d.moved_note) : '')); renderTab(); })
+        .catch(function (er) { MOVE.err = er.message; MOVE.slots = null; renderTab(); api('advising').then(function (d) { MOVE.slots = d.days || []; renderTab(); }).catch(function () { MOVE.slots = []; renderTab(); }); });
       return;
     }
     if (f.id === 'ac-fu-f') {
@@ -925,7 +962,8 @@
     if (t.id === 'f-pk' && $('#ax-prop')) { PROP_KIND = t.value; renderTab(); var k = $('#f-pk'); if (k) k.focus(); }
     if (t.id === 'f-dir-major' || t.id === 'f-dir-year') { DIR.major = val('dir-major'); DIR.year = val('dir-year'); drawDir(); }
   });
-  document.addEventListener('input', function (e) { if (e.target.id === 'f-dir-q') { DIR.q = e.target.value; drawDir(); } });
+  var dirT = null; // the directory is drawn again once typing pauses, not on every keystroke (audit P22)
+  document.addEventListener('input', function (e) { if (e.target.id === 'f-dir-q') { DIR.q = e.target.value; clearTimeout(dirT); dirT = setTimeout(drawDir, 150); } });
   document.addEventListener('change', function (e) {
     var t = e.target; if (!t.dataset || !t.dataset.axPhoto) return;
     var file = t.files && t.files[0]; if (!file) return;
@@ -1245,7 +1283,7 @@
     if (act === 'org-list') { a.disabled = true; api('me/org/listing', { body: { ask: 'list' } }).then(function (d) { D = d; toast('<b>Sent.</b> Industry Relations will email you when they decide.'); renderTab(); }).catch(function (er) { a.disabled = false; toast(esc(er.message)); }); return; }
     if (act === 'org-unlist') { if (!window.confirm('Take your organization off the public page? It comes off right away. You can ask to be listed again later.')) return; a.disabled = true; api('me/org/listing', { body: { ask: 'remove' } }).then(function (d) { D = d; toast('<b>Done.</b> Your organization is no longer listed.'); renderTab(); }).catch(function (er) { a.disabled = false; toast(esc(er.message)); }); return; }
     if (act === 'org-logo-del') { if (!window.confirm('Remove your organization’s logo?')) return; api('me/org/logo', { body: { remove: 1 } }).then(function (d) { D = d; toast('Logo removed.'); renderTab(); }).catch(function (er) { toast(esc(er.message)); }); return; }
-    if (act === 'photo-del') { if (!window.confirm('Remove your photo? Your public profile will be hidden until you add another.')) return; api('me/photo', { body: { remove: 1 } }).then(function (d) { D = d; toast('Photo removed.'); renderTab(); }); return; }
+    if (act === 'photo-del') { if (!window.confirm('Remove your photo? Your public profile will be hidden until you add another.')) return; api('me/photo', { body: { remove: 1 } }).then(function (d) { D = d; toast('Photo removed.'); renderTab(); }).catch(function (er) { toast(esc(er.message)); }); return; }
   });
 
   /* ---- forms ---- */
@@ -1276,7 +1314,7 @@
     if (f.id === 'ax-forgot') {
       var fe = val('fg-email'); if (!fe) { showBad(f, { 'fg-email': 'Enter your email.' }); return; }
       busy(btn, true, 'Sending…');
-      api('auth/forgot', { body: { email: fe, turnstile: tsToken('fg'), website: w } }).then(function () { SI.step = 'sent'; SI.msg = 'If <b>' + esc(fe) + '</b> has a partner or alumni account, we’ve emailed it a link to choose a new password. It works for 30 minutes.'; siRender(); }).catch(function (er) { tsReset('fg'); fail(er); });
+      api('auth/forgot', { body: { email: fe, turnstile: tsToken('fg'), website: w } }).then(function () { SI.step = 'sent'; SI.msg = 'If <b>' + esc(fe) + '</b> has a partner or alumni account, we’ve emailed it a link to choose a new password. It can take a few minutes to arrive, and works for 2 hours.'; siRender(); }).catch(function (er) { tsReset('fg'); fail(er); });
       return;
     }
     if (f.id === 'ax-reset') {
@@ -1301,7 +1339,7 @@
     }
     if (f.id === 'ax-resend') {
       busy(btn, true, 'Sending…');
-      api('auth/resend', { body: { email: JN.done, turnstile: tsToken('rsd'), website: w } }).then(function () { busy(btn, false); toast('<b>Sent.</b> Check your email (and spam folder).'); tsReset('rsd'); }).catch(function (er) { tsReset('rsd'); fail(er); });
+      api('auth/resend', { body: { email: JN.done, turnstile: tsToken('rsd'), website: w } }).then(function () { busy(btn, false); toast('<b>Sent.</b> It can take a few minutes. Check your email (and spam folder).'); tsReset('rsd'); }).catch(function (er) { tsReset('rsd'); fail(er); });
       return;
     }
     /* signed-in forms */
@@ -1379,7 +1417,7 @@
   });
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-ax="resend-verify"]'); if (!a) return;
-    a.disabled = true; api('auth/resend', { body: { email: SI.email, turnstile: tsToken('si') } }).then(function () { SI.msg = 'We sent the confirmation link again. Check your email (and spam folder).'; siRender(); }).catch(function (er) { toast(esc(er.message)); });
+    a.disabled = true; api('auth/resend', { body: { email: SI.email, turnstile: tsToken('si') } }).then(function () { SI.msg = 'We sent the confirmation link again. It can take a few minutes. Check your email (and spam folder).'; siRender(); }).catch(function (er) { toast(esc(er.message)); });
   });
 
   if (page === 'signin') renderSignin(); else if (page === 'join') renderJoin(); else loadAccount();

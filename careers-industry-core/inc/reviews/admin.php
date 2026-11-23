@@ -232,7 +232,10 @@ function cic_rev_do_settings( string $event_id, array $in ): array {
 	$changed = cic_rev_with_event(
 		$event_id,
 		function () use ( $wpdb, $event_id, $clean ) {
-			$row   = cic_rev_event( $event_id );
+			$row = cic_rev_event( $event_id ); // read again under the lock: it may have gone or been cancelled while this waited (Q16)
+			if ( ! $row || $row['id'] !== $event_id || cic_rev_is_cancelled( $row ) ) {
+				return new WP_Error( 'cic_rev_none', 'This Review Event can’t be changed.' );
+			}
 			$times = (int) $clean['len'] !== (int) $row['settings']['len'] || (int) $clean['gap'] !== (int) $row['settings']['gap'];
 			if ( $times && cic_rev_booked_count( $event_id ) > 0 ) {
 				return new WP_Error( 'cic_rev_booked', 'Sessions are booked, so the Slot length and the gap can’t change: the times would no longer match. Cancel or move the sessions first.' );
@@ -328,10 +331,7 @@ function cic_rev_do_status( int $rid, string $what ): array {
 	if ( ! $row || cic_rev_is_cancelled( $row ) ) {
 		return [ false, 'This Review Event was cancelled.' ];
 	}
-	if ( 'decline' === $what ) {
-		if ( cic_rev_reviewer_upcoming( $rid ) > 0 ) {
-			return [ false, $r['name'] . ' has reviews booked. Cancel them first, then decline.' ];
-		}
+	if ( 'decline' === $what ) { // a Reviewer with reviews booked is refused under the event's lock (cic_rev_set_status())
 		$res = cic_rev_set_status( $rid, 'declined' );
 		return is_wp_error( $res ) ? [ false, $res->get_error_message() ] : [ true, 'Declined. They’ve been emailed.' ];
 	}
@@ -615,9 +615,11 @@ function cic_rev_admin_survey( array $row ) {
 		return;
 	}
 	echo '<table class="widefat striped" style="max-width:960px"><thead><tr><th>Time</th><th>From</th><th>Question</th><th>Answer</th></tr></thead><tbody>';
+	$rvs = array_column( cic_rev_reviewers_of( $row['id'] ), null, 'id' ); // every Reviewer and student once, not per answer (P15)
+	cache_users( array_values( array_unique( array_map( 'intval', array_column( $rows, 'student_id' ) ) ) ) );
 	foreach ( $rows as $a ) {
 		$stu  = get_userdata( (int) $a['student_id'] );
-		$rv   = cic_rev_reviewer( (int) $a['reviewer_id'] );
+		$rv   = $rvs[ (int) $a['reviewer_id'] ] ?? null;
 		$name = 'student' === $a['who'] ? ( $stu ? $stu->display_name : 'A student' ) : ( $rv ? $rv['name'] : 'A Reviewer' );
 		echo '<tr><td>' . esc_html( wp_date( 'D g:i a', (int) $a['slot_ts'], cic_ev_tz() ) ) . '</td><td>' . esc_html( $name ) . ' <span class="description">(' . esc_html( $a['who'] ) . ')</span></td><td>' . esc_html( $a['q_label'] ) . '</td><td style="white-space:pre-wrap">' . esc_html( $a['value'] ) . '</td></tr>';
 	}
@@ -767,6 +769,7 @@ function cic_rev_admin_grid( array $row ) {
 			}
 		}
 	}
+	$names = array_column( $reviewers, 'name', 'id' ); // once, not in every booked cell (P15)
 	$in    = 0;
 	$total = 0;
 	foreach ( $sessions as $by ) {
@@ -815,7 +818,6 @@ function cic_rev_admin_grid( array $row ) {
 					}
 					$opts[ $to_id ] = $free[ $to_id ] ?? [];
 				}
-				$names = array_column( $reviewers, 'name', 'id' );
 				if ( $active && array_filter( $opts ) ) {
 					cic_rev_form( 'move', $id, [ 'id' => (int) $s['id'] ] );
 					echo '<label class="screen-reader-text" for="rev-to-' . (int) $s['id'] . '">Move to</label><select id="rev-to-' . (int) $s['id'] . '" name="to"><option value="">Move to…</option>';

@@ -71,6 +71,24 @@ function cic_expo_pitch_can( int $uid, array $expo ): string {
 	return '';
 }
 
+/**
+ * PURE. Whether a person whose pitches at one Expo have these statuses may pitch another: fewer than 5 of them are
+ * undecided (submitted, or changes asked for).
+ */
+function cic_expo_pitch_room( array $statuses ): bool {
+	return count( array_intersect( $statuses, [ 'submitted', 'changes' ] ) ) < 5;
+}
+
+/** The refusal when this person already has 5 undecided pitches at this Expo (cic_expo_pitch_room()), else null. */
+function cic_expo_pitch_full( int $uid, int $expo_id ): ?WP_Error {
+	global $wpdb;
+	$t = cic_expo_tables()['pitches'];
+	if ( cic_expo_pitch_room( (array) $wpdb->get_col( $wpdb->prepare( "SELECT status FROM $t WHERE expo_id = %d AND user_id = %d", $expo_id, $uid ) ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
+		return null;
+	}
+	return new WP_Error( 'cic_expo_pitch_limit', 'You already have 5 pitches waiting for a decision. Withdraw one, or wait for staff to answer, before you pitch another.', [ 'status' => 409 ] );
+}
+
 /** The error for a cic_expo_pitch_can code. */
 function cic_expo_pitch_refused( string $code ): WP_Error {
 	return new WP_Error(
@@ -138,8 +156,9 @@ function cic_expo_pitch_front( array $p ): array {
 
 /**
  * Pitch a Program Item (spec point 26). An alum who isn't attending is signed up first; if that is refused (sign-up
- * closed, the Expo is over) so is the pitch, with that reason. Emails the pitcher (expo_pitch_received) and staff
- * (expo_alert_pitch).
+ * closed, the Expo is over) so is the pitch, with that reason. A person with 5 undecided pitches at the Expo is refused
+ * (409 cic_expo_pitch_limit), before the sign-up and again under the lock. Emails the pitcher (expo_pitch_received) and
+ * staff (expo_alert_pitch, through the mail queue).
  *
  * @param int   $uid The pitcher.
  * @param array $in  format, title, descr, audience, length, copresenters, needs.
@@ -158,6 +177,10 @@ function cic_expo_pitch_create( int $uid, array $in ) {
 	if ( $errors ) {
 		return cic_expo_invalid( $errors );
 	}
+	$full = cic_expo_pitch_full( $uid, (int) $expo['id'] );
+	if ( $full ) {
+		return $full;
+	}
 	if ( 'alumni' === cic_expo_kind( $uid ) && 'attending' !== ( cic_expo_attendee( (int) $expo['id'], $uid )['status'] ?? '' ) ) {
 		$att = cic_expo_attend( (int) $expo['id'], $uid, 'signup' ); // takes the Expo's lock itself, so before ours
 		if ( is_wp_error( $att ) && 'cic_expo_already' !== $att->get_error_code() ) { // already attending (a second tab, say) is fine
@@ -171,6 +194,10 @@ function cic_expo_pitch_create( int $uid, array $in ) {
 			$code = cic_expo_pitch_can( $uid, $expo );
 			if ( '' !== $code ) {
 				return cic_expo_pitch_refused( $code );
+			}
+			$full = cic_expo_pitch_full( $uid, (int) $expo['id'] ); // again under the lock: two at once can't both be the fifth
+			if ( $full ) {
+				return $full;
 			}
 			$now = current_time( 'mysql', true );
 			$ok  = $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table

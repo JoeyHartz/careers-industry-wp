@@ -8,7 +8,7 @@
 // invite from the Panel pool; invitees answer by signed link or from their account; only accepted Panelists are shown;
 // one reminder after 5 days. Serial: later tests rely on what earlier ones make.
 const { test, expect } = require('@playwright/test');
-const { login, mail, waitForMail, clearMail, linkIn, runCron } = require('../helpers');
+const { login, mail, waitForMail, clearMail, linkIn, runCron, restNonce } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -17,16 +17,26 @@ const E2E = '/wp-json/ci-e2e/v1/';
 const EXPO_ADMIN = '/wp-admin/admin.php?page=cic-events&tab=expo';
 let PK = {};
 
+/** Every browser context this file opens, closed after its last test (a context left open lives as long as the worker). */
+const contexts = [];
+async function newContext(browser) {
+  const ctx = await browser.newContext();
+  contexts.push(ctx);
+  return ctx;
+}
+test.afterAll(async () => {
+  for (const ctx of contexts.splice(0)) await ctx.close();
+});
 /** A signed-in person in a browser context of their own. */
 async function signedIn(browser, who) {
-  const page = await (await browser.newContext()).newPage();
+  const page = await (await newContext(browser)).newPage();
   await login(page, who);
   return page;
 }
 
 /** Call a ci/v1 route as the page's signed-in person, with the REST nonce. Returns { status, body }. */
 async function api(page, method, path, body) {
-  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(page);
   const r = await page.request.fetch(REST + path, { method, headers: { 'X-WP-Nonce': nonce }, data: body });
   return { status: r.status(), body: await r.json().catch(() => null) };
 }
@@ -188,7 +198,7 @@ test('the Review Event follows its entry', async ({ browser, request }) => {
   expect((await (await request.post(E2E + 'rev-session?reviewer=' + RID + '&login=student&slot=' + REV.start_ts)).json()).id).toBeGreaterThan(0);
   // a booking signs the student up (the seam skips that, so they sign up themselves): the session is on their My Expo
   const stu = await signedIn(browser, 'student');
-  expect([200, 201, 409]).toContain((await api(stu, 'POST', 'expo/attend')).status);
+  expect((await api(stu, 'POST', 'expo/attend')).status).toBe(201); // not signed up yet (the seam made the session only)
   const mySession = async () => (await api(stu, 'GET', 'expo/my')).body.entries.find((x) => x.mine === 'review_session');
   expect((await mySession()).title).toMatch(/^Your portfolio review/);
   expect((await mySession()).start).toBe(Number(REV.start_ts));
@@ -216,7 +226,7 @@ test('the Review Event follows its entry', async ({ browser, request }) => {
   expect(inv.message).toContain('moved with the event');
 });
 
-test('the run of show lists the entries under their Spaces', async ({ request }) => {
+test('the run of show lists the entries under their Spaces', async ({ browser, request }) => {
   await admin.goto(EXPO_ADMIN + '&expo=' + PK.id);
   const href = await admin.locator('#expo-runofshow').getAttribute('href');
   const page = await admin.context().newPage();
@@ -238,9 +248,15 @@ test('the run of show lists the entries under their Spaces', async ({ request })
   await expect(page.getByRole('link', { name: 'The portfolio review’s own run-of-show' })).toHaveCount(1);
   // signed out, it's refused
   expect((await request.get(href, { maxRedirects: 0 })).status()).not.toBe(200);
+  // nor as a student: staff only (expo/schedule.php: wp_die 403 before the nonce), and none of it in the answer
+  const stu = await signedIn(browser, 'student');
+  const refused = await stu.request.get(href, { maxRedirects: 0 });
+  expect(refused.status()).toBe(403);
+  expect(await refused.text()).not.toContain('Workshop A');
+  await stu.context().close();
 });
 
-test('the CSV holds a row for each entry', async ({ request }) => {
+test('the CSV holds a row for each entry', async ({ browser, request }) => {
   await admin.goto(EXPO_ADMIN + '&expo=' + PK.id);
   const href = await admin.locator('#expo-schedule-csv').getAttribute('href');
   const csv = await admin.request.get(href);
@@ -253,6 +269,12 @@ test('the CSV holds a row for each entry', async ({ request }) => {
   expect(text).toMatch(/ 13:00","[^"]+ 14:00","Room 101","Workshop A",Other,"Everyone taking part",No,/);
   expect(text).toContain('"Career fair","Career fair","Everyone taking part",Yes');
   expect((await request.get(href, { maxRedirects: 0 })).status()).not.toBe(200);
+  // nor as a student: staff only (expo/schedule.php: wp_die 403 before the nonce), and none of it in the answer
+  const stu = await signedIn(browser, 'student');
+  const refused = await stu.request.get(href, { maxRedirects: 0 });
+  expect(refused.status()).toBe(403);
+  expect(await refused.text()).not.toContain('Workshop A');
+  await stu.context().close();
 });
 
 test('New Expo copies Spaces and entries', async ({ request }) => {
@@ -497,6 +519,7 @@ test('a pitch is checked, then received: the pitcher gets a receipt and staff an
   expect(Object.keys(r.body.pitch).sort()).toEqual(['audience', 'copresenters', 'descr', 'format', 'id', 'length', 'needs', 'note', 'status', 'title', 'withdrawn']);
   const got = await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: we got your pitch' && x.to.includes('employer2@'));
   expect(got.message).toContain(PITCH);
+  await flushQueue(request); // staff's alert goes through the mail queue
   await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: a new pitch, ' + PITCH && !x.to.includes('employer2@'));
 });
 
@@ -544,6 +567,7 @@ test('staff ask for changes, the pitcher resubmits, staff approve: a draft item 
   const re = await api(emma, 'PATCH', 'expo/pitches/' + pitchId, { length: 30 });
   expect(re.status).toBe(200);
   expect(re.body.pitch).toMatchObject({ status: 'submitted', length: 30, note: '', title: PITCH });
+  await flushQueue(request); // staff's alert goes through the mail queue
   await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: a new pitch, ' + PITCH && !x.to.includes('employer2@'));
 
   await clearMail(request);
@@ -669,6 +693,9 @@ test('staff invite Panelists from the pool: Representatives of confirmed Exhibit
   await admin.locator('#expo-panel-pick').selectOption('e:stranger@example.com');
   await submit(admin, admin.getByRole('button', { name: 'Invite Panelist' }));
   await expect(admin.locator('.notice-error')).toContainText('Choose someone from the list.');
+  await flushQueue(request);
+  expect((await mail(request)).filter((x) => x.to.includes('stranger@'))).toEqual([]); // and nobody was invited
+  await expect(admin.locator('#expo-panel-pick option', { hasText: 'Stranger' })).toHaveCount(0); // nor added to the pool
 
   for (const name of ['Rhea Rep', 'Fay Culty', 'Al Umna']) {
     const v = await admin.locator('#expo-panel-pick option', { hasText: name }).getAttribute('value');

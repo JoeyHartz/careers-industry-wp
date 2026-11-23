@@ -2,7 +2,7 @@
 /**
  * iCalendar reader with recurrence expansion, used by the advising scheduler to read a published
  * Outlook calendar. Handles Windows time zone names, all-day events, RRULE (DAILY/WEEKLY/MONTHLY/YEARLY,
- * INTERVAL, COUNT, UNTIL, BYDAY, BYMONTHDAY), EXDATE, RECURRENCE-ID overrides and Outlook busy status.
+ * INTERVAL, COUNT, UNTIL, BYDAY, BYMONTHDAY; a rule with any other part is reported by cic_ics_unsupported()), EXDATE, RECURRENCE-ID overrides and Outlook busy status.
  * Pure PHP with no WordPress calls, so it can be tested on its own.
  */
 if ( ! defined( 'ABSPATH' ) && ! defined( 'CIC_TESTING' ) ) {
@@ -262,6 +262,88 @@ function cic_ics_expand( array $events, $from, $to ) {
 	return $occ;
 }
 
+/**
+ * The part of a recurring event's RRULE that cic_ics_rrule_starts() doesn't follow, or '' when it follows all of it.
+ * Such an event would be put on the wrong days (and its real busy time offered as open), so the feed reports it instead.
+ */
+function cic_ics_rrule_unsupported( array $e ) {
+	$r    = (array) $e['rrule'];
+	$freq = strtoupper( $r['FREQ'] ?? '' );
+	if ( ! in_array( $freq, [ 'DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY' ], true ) ) {
+		return 'FREQ=' . ( $r['FREQ'] ?? '' );
+	}
+	foreach ( [ 'BYSETPOS', 'BYYEARDAY', 'BYWEEKNO', 'BYHOUR', 'BYMINUTE', 'BYSECOND' ] as $k ) {
+		if ( isset( $r[ $k ] ) ) {
+			return $k . '=' . $r[ $k ];
+		}
+	}
+	$days = [];
+	foreach ( isset( $r['BYDAY'] ) ? explode( ',', $r['BYDAY'] ) : [] as $bd ) {
+		if ( ! preg_match( '/^([+-]?\d{1,2})?(MO|TU|WE|TH|FR|SA|SU)$/i', trim( $bd ), $m ) ) {
+			return 'BYDAY=' . $r['BYDAY'];
+		}
+		$days[ strtoupper( $m[2] ) ] = true;
+	}
+	$start = $e['start'];
+	// a yearly rule repeats on DTSTART's date, so its BYMONTH and BYMONTHDAY are only followed when they are that date
+	if ( 'YEARLY' === $freq ) {
+		if ( isset( $r['BYDAY'] ) ) {
+			return 'BYDAY=' . $r['BYDAY'];
+		}
+		if ( isset( $r['BYMONTH'] ) && (string) (int) $r['BYMONTH'] !== $start->format( 'n' ) ) {
+			return 'BYMONTH=' . $r['BYMONTH'];
+		}
+		if ( isset( $r['BYMONTHDAY'] ) && (string) (int) $r['BYMONTHDAY'] !== $start->format( 'j' ) ) {
+			return 'BYMONTHDAY=' . $r['BYMONTHDAY'];
+		}
+		return '';
+	}
+	if ( isset( $r['BYMONTH'] ) ) {
+		return 'BYMONTH=' . $r['BYMONTH'];
+	}
+	if ( 'DAILY' === $freq && isset( $r['BYDAY'] ) ) {
+		return 'BYDAY=' . $r['BYDAY'];
+	}
+	if ( isset( $r['BYMONTHDAY'] ) && ( 'MONTHLY' !== $freq || isset( $r['BYDAY'] ) ) ) {
+		return 'BYMONTHDAY=' . $r['BYMONTHDAY'];
+	}
+	// Weeks are counted from Monday. With another week start (WKST) and every 2nd or later week, the grouping differs
+	// only when the days (with DTSTART's) fall on both sides of it: a WKST week holds the days from WKST to Sunday of one
+	// Monday week and those before WKST of the next (WKST=SU: Sunday with any other day). Otherwise every day is placed right.
+	$wkst = cic_ics_wd( (string) ( $r['WKST'] ?? 'MO' ) );
+	if ( 'WEEKLY' === $freq && (int) ( $r['INTERVAL'] ?? 1 ) > 1 && $wkst && $wkst > 1 ) {
+		$nums = array_merge( array_map( 'cic_ics_wd', array_keys( $days ) ), [ (int) $start->format( 'N' ) ] );
+		if ( min( $nums ) < $wkst && max( $nums ) >= $wkst ) {
+			return 'WKST=' . $r['WKST'];
+		}
+	}
+	return '';
+}
+
+/**
+ * Recurring events that could block time from $from on and whose rule isn't followed (see cic_ics_rrule_unsupported()),
+ * as "summary: rule part". Free and cancelled events block nothing, and a series that ended before $from doesn't matter.
+ */
+function cic_ics_unsupported( array $events, $from ) {
+	$out = [];
+	foreach ( $events as $e ) {
+		if ( empty( $e['rrule'] ) || null !== $e['rid'] || $e['cancelled'] || 'FREE' === $e['busy'] ) {
+			continue;
+		}
+		if ( ! empty( $e['rrule']['UNTIL'] ) ) {
+			[ $u ] = cic_ics_dt( $e['rrule']['UNTIL'], '', $e['start']->getTimezone() );
+			if ( $u && $u->getTimestamp() < $from ) {
+				continue;
+			}
+		}
+		$why = cic_ics_rrule_unsupported( $e );
+		if ( '' !== $why ) {
+			$out[] = ( '' !== $e['summary'] ? $e['summary'] : $e['uid'] ) . ': ' . $why;
+		}
+	}
+	return $out;
+}
+
 /** Generate occurrence start timestamps for a recurring event, from its DTSTART up to $to (only those >= $from are returned). */
 function cic_ics_rrule_starts( array $e, $from, $to ) {
 	$r     = $e['rrule'];
@@ -317,7 +399,7 @@ function cic_ics_rrule_starts( array $e, $from, $to ) {
 	$guard = 0;
 	switch ( $freq ) {
 		case 'DAILY':
-			for ( $d = $start; $guard++ < 5000; $d = $d->modify( '+' . $int . ' day' ) ) {
+			for ( $d = $start; $guard++ < 20000; $d = $d->modify( '+' . $int . ' day' ) ) { // 20,000 days: a daily event begun 54 years ago
 				if ( ! $emit( $d ) ) {
 					break;
 				}

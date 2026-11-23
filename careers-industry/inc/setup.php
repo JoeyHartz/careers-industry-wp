@@ -214,9 +214,13 @@ function ci_front_data() {
 	$data               = [
 		'routes' => $routes,
 		'rest'   => esc_url_raw( rest_url( 'ci/v1/' ) ),
-		'nonce'  => wp_create_nonce( 'wp_rest' ),
 		'home'   => home_url( '/' ),
 	];
+	// the REST nonce only for someone signed in (Q9): a signed-out visitor's calls need none, so a cached page never
+	// carries one that has expired (site.js sends X-WP-Nonce only when there is one)
+	if ( is_user_logged_in() ) {
+		$data['nonce'] = wp_create_nonce( 'wp_rest' );
+	}
 	// Quick find's pages: the main navigation menu's links (the built-in list in site.js when no menu is set)
 	$tree = ci_menu_tree( 'ci-main' );
 	if ( $tree ) {
@@ -254,7 +258,8 @@ function ci_front_data() {
 		];
 	}
 	if ( function_exists( 'cic_site_data' ) ) {
-		$data['site']    = cic_site_data();
+		// only the parts the page's sections read (P2: CI_SECTION_SITE in inc/sections.php); the editor gets all of it
+		$data['site']    = (object) array_intersect_key( cic_site_data(), array_flip( ci_site_keys( ci_section_files() ) ) );
 		$data['feedRaw'] = cic_jobs_feed_url();
 		if ( function_exists( 'cic_adv_opts' ) ) {
 			$data['advisingBackup'] = cic_adv_opts()['backup'];
@@ -307,7 +312,7 @@ function ci_meta_description() {
 	$snip = is_singular() ? trim( (string) get_post_meta( get_queried_object_id(), '_ci_snippet', true ) ) : '';
 	if ( $snip !== '' ) {
 		$d = $snip;
-	} elseif ( is_singular( 'ci_event' ) && function_exists( 'cic_event_view' ) ) {
+	} elseif ( is_singular( 'ci_event' ) && function_exists( 'cic_event_view' ) && ! ( function_exists( 'cic_event_password_shown' ) && cic_event_password_shown( get_queried_object() ) ) ) { // S2: not while its password form shows
 		$d = mb_substr( trim( preg_replace( '/\s+/', ' ', (string) cic_event_view( get_queried_object_id() )['desc'] ) ), 0, 155 ); // the Event's own description
 	} elseif ( is_singular( 'post' ) && has_excerpt() ) {
 		$d = ci_plain( get_the_excerpt() ); // news posts keep their excerpt
@@ -354,6 +359,22 @@ function ci_needs_guides() {
 	$c = (string) get_post_field( 'post_content', get_queried_object_id() );
 	// the student portfolio grid draws its covers with the guides' placeholder art (1.28.0)
 	return strpos( $c, 'resume.guide' ) !== false || strpos( $c, 'portfolio.guide' ) !== false || strpos( $c, 'portfolio.students' ) !== false;
+}
+
+/**
+ * A "done once" flag (P20), such as ci_menus_seeded: read from the autoloaded options, so checking it on every admin
+ * request costs no query. One an earlier version saved with autoload off is read once more and switched to autoloaded.
+ */
+function ci_flag( $name ) {
+	$all = wp_load_alloptions();
+	if ( isset( $all[ $name ] ) ) {
+		return $all[ $name ];
+	}
+	$v = get_option( $name );
+	if ( false !== $v ) {
+		wp_set_option_autoload( $name, true );
+	}
+	return $v;
 }
 
 function ci_plain( $s ) {

@@ -56,17 +56,32 @@ function cic_sub_owner_ok( $pid, $uid ) {
 	if ( ! $p || ! in_array( $p->post_type, [ 'ci_job_sub', 'ci_proposal' ], true ) ) {
 		return false;
 	}
-	if ( (int) get_post_meta( $pid, 'cic_by', true ) === (int) $uid ) {
-		return true;
+	// a suspended, removed or pending account manages nothing, and one that belongs to an organization only while a member
+	if ( cic_user_status( $uid ) !== 'approved' ) {
+		return false;
 	}
-	$org = cic_user_org( $uid );
-	return $org && (int) get_post_meta( $pid, 'cic_org', true ) === $org && cic_user_status( $uid ) === 'approved';
+	$org = (int) get_post_meta( $pid, 'cic_org', true );
+	if ( $org && get_post_type( $org ) === 'ci_org' ) { // an organization since deleted leaves the record to the person who sent it
+		return cic_user_org( $uid ) === $org;
+	}
+	return (int) get_post_meta( $pid, 'cic_by', true ) === (int) $uid;
+}
+/**
+ * PURE. The last second of a Y-m-d day in $tz, as a Unix time, or null when it isn't a real date: when a job's apply-by
+ * date closes, and the end of a report's date range.
+ */
+function cic_day_end( string $ymd, DateTimeZone $tz ) {
+	if ( ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $ymd, $m ) || ! checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ) {
+		return null;
+	}
+	return ( new DateTime( $ymd . ' 23:59:59', $tz ) )->getTimestamp();
 }
 function cic_job_status( $pid ) {
 	$s = get_post_meta( $pid, 'cic_status', true ) ?: 'pending';
 	if ( $s === 'live' ) {
-		$by = get_post_meta( $pid, 'cic_apply_by', true );
-		if ( $by && strtotime( $by . ' 23:59:59' ) < time() ) {
+		$by  = get_post_meta( $pid, 'cic_apply_by', true );
+		$end = $by ? cic_day_end( (string) $by, wp_timezone() ) : null; // the last day is open until midnight, site time
+		if ( null !== $end && $end < time() ) {
 			return 'closed';
 		}
 	}
@@ -237,7 +252,7 @@ function cic_job_fields( WP_REST_Request $q ) {
 	}
 	$f['link']     = preg_match( '~^(https?://|mailto:)~i', $link ) ? esc_url_raw( $link, [ 'http', 'https', 'mailto' ] ) : '';
 	$by            = (string) $q->get_param( 'applyBy' );
-	$f['apply_by'] = preg_match( '/^\d{4}-\d{2}-\d{2}$/', $by ) ? $by : '';
+	$f['apply_by'] = null !== cic_day_end( $by, wp_timezone() ) ? $by : '';
 	$e             = [];
 	foreach ( [
 		'title'    => 'Add the role.',
@@ -260,7 +275,9 @@ function cic_job_fields( WP_REST_Request $q ) {
 	if ( $f['link'] === '' ) {
 		$e['link'] = 'Add the link (or email) where students apply.';
 	}
-	if ( $f['apply_by'] && $f['apply_by'] < wp_date( 'Y-m-d' ) ) {
+	if ( '' !== $by && '' === $f['apply_by'] ) {
+		$e['applyBy'] = 'Pick a real date, or leave it blank.';
+	} elseif ( $f['apply_by'] && $f['apply_by'] < wp_date( 'Y-m-d' ) ) {
 		$e['applyBy'] = 'Pick a date in the future, or leave it blank.';
 	}
 	return [ $f, $e ];
@@ -340,7 +357,7 @@ add_action(
 					if ( $e ) {
 						return cic_bad( 'Check the highlighted fields.', $e );
 					}
-					if ( ! cic_rate_ok( 'job' . $uid, 30, DAY_IN_SECONDS ) ) {
+					if ( ! cic_rate_ok( 'job', 30, DAY_IN_SECONDS, $uid ) ) {
 						return new WP_Error( 'cic_rate', 'That’s a lot of jobs for one day. Try again tomorrow.', [ 'status' => 429 ] );
 					}
 					$pid = wp_insert_post(
@@ -433,7 +450,7 @@ add_action(
 					if ( $e ) {
 						return cic_bad( 'Check the highlighted fields.', $e );
 					}
-					if ( ! cic_rate_ok( 'prop' . $uid, 20, DAY_IN_SECONDS ) ) {
+					if ( ! cic_rate_ok( 'prop', 20, DAY_IN_SECONDS, $uid ) ) {
 						return new WP_Error( 'cic_rate', 'That’s a lot for one day. Try again tomorrow.', [ 'status' => 429 ] );
 					}
 					$pid = wp_insert_post(

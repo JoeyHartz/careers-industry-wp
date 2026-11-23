@@ -32,7 +32,9 @@ test('inquiries show who wrote and about what, and can be marked replied', async
 
 test('an action in wp-admin reports once, and refreshing the page doesn’t repeat it', async ({ page, request }) => {
   const adv = await (await request.get('/wp-json/ci/v1/advising')).json();
-  const slot = adv.days.flatMap((d) => d.slots).filter((s) => s.open)[7];
+  const open = adv.days.flatMap((d) => d.slots).filter((s) => s.open);
+  expect(open.length, 'an open advising time').toBeGreaterThan(0);
+  const slot = open[Math.min(7, open.length - 1)]; // fewer are open late in the week
   const name = 'Rae Refresh ' + Date.now();
   expect((await request.post('/wp-json/ci/v1/advising/request', { data: { ts: slot.ts, name, email: 'rae.' + Date.now() + '@illinois.edu', topic: 'Resume', format: 'in-person' } })).status()).toBe(201);
   await login(page, 'admin');
@@ -104,7 +106,9 @@ test('several partners are approved at once, each with the choices on their row'
 
 test('advising requests can be filtered and searched', async ({ page, request }) => {
   const adv = await (await request.get('/wp-json/ci/v1/advising')).json();
-  const slot = adv.days.flatMap((d) => d.slots).filter((s) => s.open)[9];
+  const open = adv.days.flatMap((d) => d.slots).filter((s) => s.open);
+  expect(open.length, 'an open advising time').toBeGreaterThan(0);
+  const slot = open[Math.min(9, open.length - 1)]; // fewer are open late in the week
   const name = 'Sol Search ' + Date.now();
   expect((await request.post('/wp-json/ci/v1/advising/request', { data: { ts: slot.ts, name, email: 'sol.' + Date.now() + '@illinois.edu', topic: 'Resume', format: 'in-person' } })).status()).toBe(201);
   await login(page, 'admin');

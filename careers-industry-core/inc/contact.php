@@ -158,13 +158,17 @@ add_action(
 					}
 
 					$body = "Interest: {$interest}\nName: {$name}\nOrganization: {$org}\nEmail: {$email}\n\n{$msg}";
+					// slashed, because wp_insert_post() unslashes what it's given (a backslash in a message would go)
 					wp_insert_post(
-						[
-							'post_type'    => 'ci_inquiry',
-							'post_status'  => 'private',
-							'post_title'   => $interest . ': ' . $name . ( $org ? ' (' . $org . ')' : '' ),
-							'post_content' => $body,
-						]
+						wp_slash(
+							[
+								'post_type'    => 'ci_inquiry',
+								'post_status'  => 'private',
+								'post_title'   => $interest . ': ' . $name . ( $org ? ' (' . $org . ')' : '' ),
+								'post_content' => $body,
+								'meta_input'   => is_user_logged_in() ? [ 'ci_user' => get_current_user_id() ] : [], // sent signed in: the account's inquiry
+							]
+						)
 					);
 					$rows = '';
 					foreach ( [

@@ -61,6 +61,16 @@ function cic_pending_subs( $type ) {
 function cic_pending_count() {
 	return count( cic_pending_users() ) + count( cic_emp_requests() ) + count( cic_pending_subs( 'ci_job_sub' ) ) + count( cic_pending_subs( 'ci_proposal' ) ) + count( cic_org_list_requests() );
 }
+/** Every account linked to an organization, by name: [ org id => [ { ID, display_name }, … ] ], in one query. */
+function cic_members_by_org() {
+	global $wpdb;
+	$out = [];
+	foreach ( (array) $wpdb->get_results( "SELECT um.meta_value AS org, u.ID, u.display_name FROM {$wpdb->usermeta} um JOIN {$wpdb->users} u ON u.ID = um.user_id WHERE um.meta_key = 'cic_org' ORDER BY u.display_name ASC" ) as $r ) {
+		$r->ID                  = (int) $r->ID;
+		$out[ (int) $r->org ][] = $r;
+	}
+	return $out;
+}
 /** How many posts of a type each organization has: [ org id => n ]. */
 function cic_count_by_org( $type ) {
 	global $wpdb;
@@ -218,8 +228,13 @@ function cic_accounts_actions() {
 			}
 			if ( isset( $_POST['org'] ) ) {
 				$org = absint( $_POST['org'] );
-				if ( $org && $org !== cic_user_org( $uid ) && get_post_type( $org ) === 'ci_org' ) {
+				$was = cic_user_org( $uid );
+				if ( $org && $org !== $was && get_post_type( $org ) === 'ci_org' ) {
 					cic_org_link( $uid, $org );
+				} elseif ( ! $org && $was ) { // "—": no organization; the account keeps its role (Remove from organization takes access away)
+					delete_user_meta( $uid, 'cic_org' );
+					cic_org_list_req_drop( (int) $uid, $was );
+					cic_log( 'org_left', $uid, cic_ptitle( $was ) );
 				}
 			}
 			if ( isset( $_POST['title'] ) ) {
@@ -562,10 +577,14 @@ function cic_queue_declined() {
 }
 
 function cic_accounts_all() {
-	$f    = sanitize_key( $_GET['f'] ?? 'all' );
-	$s    = sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) );
-	$args = [
-		'number'   => 500,
+	$f = sanitize_key( $_GET['f'] ?? 'all' );
+	$s = sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) );
+	// 100 a page, with the total (it stopped at 500 before, without saying so)
+	[ $paged ] = cic_list_q();
+	$per       = 100;
+	$args      = [
+		'number'   => $per,
+		'paged'    => $paged,
 		'orderby'  => 'display_name',
 		'role__in' => [ 'ci_student', 'ci_faculty', 'ci_employer', 'ci_community', 'ci_alumni', 'ci_pending', 'administrator' ],
 	];
@@ -581,7 +600,9 @@ function cic_accounts_all() {
 	if ( $s !== '' ) {
 		$args['search']         = '*' . $s . '*';
 		$args['search_columns'] = [ 'user_login', 'user_email', 'display_name' ]; }
-	$users = get_users( $args );
+	$query = new WP_User_Query( $args + [ 'count_total' => true ] );
+	$users = (array) $query->get_results();
+	$total = (int) $query->get_total();
 	echo '<form method="get" class="cic-filter"><input type="hidden" name="page" value="cic-accounts"><input type="hidden" name="tab" value="all">';
 	foreach ( [
 		'all'       => 'All',
@@ -603,7 +624,8 @@ function cic_accounts_all() {
 		) . '">' . esc_html( $l ) . '</a> ';
 	}
 	echo ' <input type="hidden" name="f" value="' . esc_attr( $f ) . '"><input type="search" name="s" value="' . esc_attr( $s ) . '" placeholder="Name, NetID or email"> <button class="button">Search</button></form>';
-	echo '<p class="description">' . count( $users ) . ( count( $users ) === 1 ? ' account' : ' accounts' ) . '. Administrators are managed under Users; to make someone an Administrator, change their role there.</p>';
+	echo '<p class="description">' . (int) $total . ( 1 === $total ? ' account' : ' accounts' ) . '. Administrators are managed under Users; to make someone an Administrator, change their role there.</p>';
+	echo cic_list_pager( $total, $per ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped
 	echo '<table class="widefat striped"><thead><tr><th>Person</th><th>Role</th><th>Major, program or organization</th><th>Class of</th><th>Status</th><th>Joined</th></tr></thead><tbody>';
 	foreach ( $users as $u ) {
 		$k    = cic_user_kind( $u );
@@ -629,6 +651,7 @@ function cic_accounts_all() {
 		echo '<td><span class="cic-st cic-st--' . esc_attr( $st ) . '">' . esc_html( ucfirst( $st ) ) . '</span></td><td>' . esc_html( wp_date( 'M j, Y', strtotime( $u->user_registered . ' UTC' ) ) ) . '</td></tr>';
 	}
 	echo '</tbody></table>';
+	echo cic_list_pager( $total, $per ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built escaped
 }
 
 function cic_accounts_one( $uid ) {
@@ -843,14 +866,15 @@ function cic_accounts_activity() {
 function cic_accounts_settings() {
 	global $wpdb;
 	$o      = cic_acct_opts();
-	$q      = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . cic_acct_tables()['mailq'] . ' WHERE sent_at IS NULL AND tries < 3' );
+	$q      = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . cic_acct_tables()['mailq'] . ' WHERE sent_at IS NULL AND tries < %d', CIC_MAILQ_TRIES ) );
+	$gave   = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . cic_acct_tables()['mailq'] . ' WHERE sent_at IS NULL AND tries >= %d', CIC_MAILQ_TRIES ) );
 	$create = function_exists( 'shibboleth_getoption' ) ? shibboleth_getoption( 'shibboleth_create_accounts' ) : null;
 	$dir    = cic_private_dir();
 	echo '<h2 class="title">Setup check</h2><table class="widefat striped" style="max-width:900px"><tbody>';
 	echo '<tr><td style="width:240px"><b>Illinois Login plugin</b></td><td>' . ( cic_shib_active() ? cic_status_line( true, 'Shibboleth plugin is active' ) : cic_status_line( false, 'Install and activate the Shibboleth plugin' ) ) . '</td></tr>';
 	echo '<tr><td><b>Create accounts</b></td><td>' . ( $create ? cic_status_line( true, 'Shibboleth › User › Automatically Create Accounts is on; new NetIDs start as Pending' ) : cic_status_line( false, 'Turn on Settings › Shibboleth › User › Automatically Create Accounts, so new NetIDs can sign in (they start as Pending)' ) ) . '</td></tr>';
 	echo '<tr><td><b>Private file storage</b></td><td>' . ( ! $dir ? cic_status_line( false, 'No writable folder found. Create one next to public_html named cic-private, or define CIC_PRIVATE_DIR in wp-config.php.' ) : ( cic_private_dir_outside_web() ? cic_status_line( true, 'Outside the web root: ' . $dir ) : cic_status_line( true, 'Inside the web root, blocked by the server: ' . $dir ) ) ) . '</td></tr>';
-	echo '<tr><td><b>Email queue</b></td><td>' . esc_html( $q ? $q . ' waiting to send (up to ' . $o['batch'] . ' every 5 minutes)' : 'Nothing waiting' ) . ( $q ? ' <form method="post" style="display:inline">' . wp_nonce_field( 'cic_acct_do', '_wpnonce', true, false ) . '<button class="button button-small" name="cic_acct_do" value="mailq">Send next batch now</button></form>' : '' ) . '</td></tr>';
+	echo '<tr><td><b>Email queue</b></td><td>' . esc_html( $q ? $q . ' waiting to send (up to ' . $o['batch'] . ' every 5 minutes; one that fails is tried again after 5, 30 and 120 minutes)' : 'Nothing waiting' ) . ( $q ? ' <form method="post" style="display:inline">' . wp_nonce_field( 'cic_acct_do', '_wpnonce', true, false ) . '<button class="button button-small" name="cic_acct_do" value="mailq">Send next batch now</button></form>' : '' ) . ( $gave ? '<br>' . cic_status_line( false, $gave . ( 1 === $gave ? ' email' : ' emails' ) . ' couldn’t be sent after ' . CIC_MAILQ_TRIES . ' tries (check the mail relay; they’re deleted after 90 days)' ) : '' ) . '</td></tr>';
 	echo '<tr><td><b>Bot check (Turnstile)</b></td><td>' . ( cic_turnstile_ready() ? cic_status_line( true, 'Secret key found in wp-config.php; sign-up, sign-in and reset forms are checked' ) : cic_status_line( false, 'Add define( \'CI_TURNSTILE_SECRET\', \'…\' ); to wp-config.php. Until then the hidden trap field and attempt limits still apply' ) ) . '</td></tr>';
 	if ( function_exists( 'cic_htaccess_status_html' ) ) {
 		echo '<tr><td><b>Compression and caching</b></td><td>' . cic_htaccess_status_html() . '</td></tr>';
@@ -894,8 +918,9 @@ function cic_accounts_orgs() {
 	echo '<table class="widefat striped" style="max-width:1100px"><thead><tr><th>Organization</th><th>Type</th><th>Domains</th><th>Members</th><th>Jobs</th><th>Proposals</th><th>Listed</th><th>In the Strip</th></tr></thead><tbody>';
 	$jobs_by  = cic_count_by_org( 'ci_job_sub' );
 	$props_by = cic_count_by_org( 'ci_proposal' ); // two queries for the whole table
+	$mem_by   = cic_members_by_org(); // and one for the members
 	foreach ( $orgs as $o ) {
-		$m     = cic_org_members( $o['id'] );
+		$m     = $mem_by[ $o['id'] ] ?? [];
 		$jobs  = $jobs_by[ $o['id'] ] ?? 0;
 		$props = $props_by[ $o['id'] ] ?? 0;
 		echo '<tr><td><strong><a href="' . esc_url( get_edit_post_link( $o['id'] ) ) . '">' . esc_html( $o['name'] ) . '</a></strong></td><td>' . ( $o['type'] === 'community' ? 'Community' : 'Employer' ) . '</td><td>' . esc_html( $o['domains'] ? implode( ', ', $o['domains'] ) : '— (add one so colleagues can join)' ) . '</td>';
@@ -1052,7 +1077,7 @@ function cic_signups_page() {
 		return;
 	}
 	echo '<p>Upcoming events and who signed up. Set a sign-up limit, or turn sign-up off, for any Event in its Details box, from <a href="' . esc_url( cic_admin_url( 'cic-events', 'events' ) ) . '">All events</a>.</p>';
-	$events = (array) cic_events_for_site();
+	$events = (array) cic_events_for_site( true ); // S2: an Event with a password too, so its people can still be checked in
 	echo '<table class="widefat striped" style="max-width:1000px"><thead><tr><th style="width:140px">Date</th><th>Event</th><th>Signed up</th><th>Waitlist</th><th></th></tr></thead><tbody>';
 	foreach ( $events as $e ) {
 		$c   = cic_signup_counts( $e['id'], $e['ts'] );

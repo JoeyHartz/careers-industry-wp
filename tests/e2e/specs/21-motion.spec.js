@@ -2,14 +2,14 @@
 // classes pages converted before 1.32.0 already have): the hero's rising lines, the year-by-year meter, cards that
 // stack on scroll, the drawing timeline, the steps line, counting figures, marquees, floating shapes and drawn art.
 const { test, expect } = require('@playwright/test');
-const { login, watchErrors } = require('../helpers');
+const { login, watchErrors, restNonce } = require('../helpers');
 
 const conv = async (request, view) => (await (await request.get('/wp-json/ci-e2e/v1/convert/' + view)).json()).content;
 let h;
 async function admin(page) {
   await login(page, 'admin');
   await page.goto('/wp-admin/');
-  h = { 'X-WP-Nonce': (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+  h = { 'X-WP-Nonce': await restNonce(page) };
 }
 async function makePage(page, content) {
   return (await page.request.post('/wp-json/wp/v2/pages', { headers: h, data: { title: 'Motion ' + Date.now(), status: 'publish', content } })).json();

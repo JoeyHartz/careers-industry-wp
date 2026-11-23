@@ -411,7 +411,11 @@ function cic_expo_cancel_mail( array $expo, array $p ): void {
 
 /** The Expo's day or hours changed: every Expo Attendee gets the new time and an updated calendar file, through the queue. */
 function cic_expo_attend_moved_mail( int $expo_id ): void {
-	foreach ( cic_expo_attendee_ids( $expo_id ) as $uid ) {
+	$ids = array_map( 'intval', cic_expo_attendee_ids( $expo_id ) );
+	if ( $ids ) {
+		cache_users( $ids ); // their accounts and meta in two queries, not two each, in staff's Save
+	}
+	foreach ( $ids as $uid ) {
 		cic_expo_attend_mail( 'expo_attend_moved', $expo_id, $uid, true );
 	}
 }
@@ -468,8 +472,9 @@ function cic_expo_mail_context( array $reg ): ?array {
 }
 
 /**
- * Email about one Table Registration: every approved member of its organization, or, for expo_reg_received, only the
- * member of the organization who registered. $extra overrides placeholders (e.g. a note).
+ * Email about one Table Registration: every approved member of its organization, through the mail queue (up to 500
+ * members), or, for expo_reg_received, only the member of the organization who registered, at once. $extra overrides
+ * placeholders (e.g. a note).
  */
 function cic_expo_mail( string $id, array $reg, array $extra = [] ): void {
 	$ctx = cic_expo_mail_context( $reg );
@@ -483,13 +488,14 @@ function cic_expo_mail( string $id, array $reg, array $extra = [] ): void {
 	} else {
 		$reps = cic_org_members( (int) ( $reg['org_id'] ?? 0 ) );
 	}
-	$url = cic_expo_page_url();
+	$url  = cic_expo_page_url();
+	$send = 'expo_reg_received' === $id ? 'cic_email' : 'cic_email_queue'; // not one email per member inside the request
 	foreach ( $reps as $u ) {
 		if ( 'approved' !== cic_user_status( $u->ID ) || ! is_email( $u->user_email ) ) {
 			continue;
 		}
 		$first = trim( (string) get_user_meta( $u->ID, 'first_name', true ) ) ?: (string) $u->display_name;
-		cic_email( $id, $u->user_email, $extra + cic_expo_mail_vars( $reg, $expo, $org_name, $first, $url ) );
+		$send( $id, $u->user_email, $extra + cic_expo_mail_vars( $reg, $expo, $org_name, $first, $url ) );
 	}
 }
 
@@ -884,7 +890,7 @@ function cic_expo_pitch_mail( string $id, array $p, array $extra = [] ): void {
 	cic_email( $id, $u->user_email, $extra + cic_expo_pitch_vars( $p, $expo, $first ) );
 }
 
-/** Alert staff to a pitch waiting for them. */
+/** Alert staff to a pitch waiting for them, through the mail queue. */
 function cic_expo_pitch_alert( array $p ): void {
 	$expo = cic_expo_get( $p['expo_id'] );
 	$u    = get_userdata( $p['user_id'] );
@@ -895,7 +901,7 @@ function cic_expo_pitch_alert( array $p ): void {
 	$vars              = cic_expo_pitch_vars( $p, $expo, '' );
 	$vars['who']       = $u->display_name . ( '' !== $org ? ' (' . $org . ')' : '' );
 	$vars['admin_url'] = admin_url( 'admin.php?page=cic-events&tab=expo&expo=' . (int) $p['expo_id'] . '#expo-pitches-h' );
-	cic_email( 'expo_alert_pitch', cic_notify_to( 'expo' ), $vars );
+	cic_email_queue( 'expo_alert_pitch', cic_notify_to( 'expo' ), $vars );
 }
 
 /* ---------- The day before and the Expo Survey (phase 4) ---------- */

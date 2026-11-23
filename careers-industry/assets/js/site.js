@@ -1,5 +1,14 @@
 /*! Careers & Industry theme: site script. Adapted from the Careers & Industry site prototype. */
 
+/* A REST path, which may carry its own query ('expo/rep?rep=1'), joined to the REST base, which with plain permalinks
+   carries one already ('/?rest_route=/ci/v1/'): then the path's '?' becomes '&'. The section scripts reach it as
+   A.restUrl(path), account.js as window.ciRestUrl. */
+function ciRestUrl(base, path) {
+  base = String(base || ''); path = String(path || '');
+  return base.indexOf('?') > -1 ? base + path.replace('?', '&') : base + path;
+}
+window.ciRestUrl = ciRestUrl;
+
 window.CI_SITE = function (CI_IN) {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -13,7 +22,16 @@ window.CI_SITE = function (CI_IN) {
   };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   /* Links from feeds and saved content: only web, mail, phone, in-page and same-site addresses (never javascript: or data:). */
-  function safeUrl(u) { u = String(u == null ? '' : u).trim(); return /^(https?:\/\/|mailto:|tel:|#|\/(?!\/)|\?)/i.test(u) || (u && !/^[a-z][a-z0-9+.-]*:/i.test(u) && u.indexOf('//') !== 0) ? u : ''; }
+  // An address as a browser reads it: tab, newline and CR dropped anywhere, control characters and spaces at the ends, so
+  // 'java<tab>script:' is seen as the scheme it is; any other control character, or two slashes or backslashes in any mix
+  // at the start (another site), and it isn't used.
+  function safeUrl(u) {
+    u = String(u == null ? '' : u).replace(/[\t\n\r]/g, '').replace(/^[\u0000- ]+|[\u0000- ]+$/g, '');
+    if (/[\u0000-\u001f]/.test(u) || /^[\\/][\\/]/.test(u)) return '';
+    return /^(https?:\/\/|mailto:|tel:|#|\/|\?)/i.test(u) || (u && !/^[a-z][a-z0-9+.-]*:/i.test(u)) ? u : '';
+  }
+  // Wording put in an attribute, escaped once: plain() (T, TR, TD) has already turned < and > into entities (audit S22).
+  function attr(v) { return esc(String(v == null ? '' : v).replace(/&lt;/g, '<').replace(/&gt;/g, '>')); }
   var ARR = '<span class="arr" aria-hidden="true">→</span>';
   /* WordPress bridge: page URLs, REST endpoints and live data, printed by the theme (ci_front_data() in inc/setup.php). */
   var CI = CI_IN || window.CI || {}, ROUTES = CI.routes || {}, SITE = CI.site || null, REST = CI.rest || '';
@@ -28,7 +46,7 @@ window.CI_SITE = function (CI_IN) {
     var h = { 'Accept': 'application/json' };
     if (opts.body) h['Content-Type'] = 'application/json';
     if (CI.nonce) h['X-WP-Nonce'] = CI.nonce;
-    return fetch(REST + path, { method: opts.method || 'GET', headers: h, body: opts.body ? JSON.stringify(opts.body) : undefined, cache: 'no-store', credentials: 'same-origin' })
+    return fetch(ciRestUrl(REST, path), { method: opts.method || 'GET', headers: h, body: opts.body ? JSON.stringify(opts.body) : undefined, cache: 'no-store', credentials: 'same-origin' })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.message || ('HTTP ' + r.status)); e.data = d; e.status = r.status; throw e; } return d; }); });
   }
   /* Site text: wording edited in the block editor (each section block keeps its own edits). T(key, default) for text,
@@ -210,15 +228,40 @@ window.CI_SITE = function (CI_IN) {
   };
   /* Accounts (Core plugin): signed-in people keep saved roles, tracked applications and event sign-ups on their account. */
   var ME = CI.me || null, ACCT = CI.acct || {};
-  if (ME) {
-    ME.saved = (ME.saved || []).filter(Boolean); S.saved = S.saved.filter(Boolean);
-    if (ME.saved.length) S.saved = ME.saved.slice();
-    else if (S.saved.length) syncSaved(); // first sign-in: bring this browser's saved roles into the account
-    store.set('ci-saved-roles-v2', S.saved);
-    ME.signups = ME.signups || {}; ME.tracked = ME.tracked || [];
+  /* Saved roles on a shared computer (audit S6): this browser's list ('ci-saved-roles-v2') goes into an account only when it
+     was saved signed out. Who it belongs to ('ci-saved-roles-who') is one of: '' (nobody: a signed-out page keeps it, a
+     signed-in one doesn't take it), 'anon' (saved signed out: the next account to sign in with an empty list takes it),
+     'pend:<id>' (being brought into account <id>: until syncSaved() succeeds, that account's next signed-in page tries again,
+     any other account's clears it, and so does a signed-out page) and 'acct' (an account's: the next signed-out page clears
+     it, so the next person neither sees it nor carries it into their account). Takes the account's list (null when signed
+     out), this browser's list, who saved it and the account signed in (0 when none); returns the list to use, whether to
+     post it to the account, and who it belongs to now. */
+  function savedLoad(acct, local, who, id) {
+    var pend = String(who).indexOf('pend') === 0;
+    if (!acct) return who === 'acct' || pend ? { saved: [], sync: false, who: '' } : { saved: local, sync: false, who: who };
+    if (acct.length) return { saved: acct.slice(), sync: false, who: 'acct' };
+    var mine = who === 'anon' || who === 'pend:' + id ? local : [];
+    return { saved: mine, sync: mine.length > 0, who: mine.length ? 'pend:' + id : 'acct' };
   }
-  function syncSaved() { if (ME) api('me/saved', { method: 'POST', body: { saved: S.saved } }).catch(function () { toast(TR('Messages|Saved jobs › Couldn’t save', 'Couldn’t save to your account. Try again.')); }); }
-  function signinHref() { return (ACCT.signin || '#') + ((ACCT.signin || '').indexOf('?') > -1 ? '&' : '?') + 'to=' + encodeURIComponent(location.href); }
+  if (ME) { ME.saved = (ME.saved || []).filter(Boolean); ME.signups = ME.signups || {}; ME.tracked = ME.tracked || []; }
+  (function () {
+    var was = store.get('ci-saved-roles-who', ''), st = savedLoad(ME ? ME.saved : null, S.saved.filter(Boolean), was, ME ? ME.id : 0);
+    S.saved = st.saved;
+    if (ME || st.who !== was) { store.set('ci-saved-roles-v2', S.saved); store.set('ci-saved-roles-who', st.who); }
+    if (st.sync) syncSaved(); // first sign-in: bring the roles saved here while signed out into the account
+  })();
+  function syncSaved() { if (ME) api('me/saved', { method: 'POST', body: { saved: S.saved } }).then(function () { store.set('ci-saved-roles-who', 'acct'); }).catch(function () { toast(TR('Messages|Saved jobs › Couldn’t save', 'Couldn’t save to your account. Try again.')); }); }
+  /* The address to come back to after signing in, without a Reviewer's link (?r=&t=) or a Session Survey link's
+     signature (?survey=&w=&t=), so no token travels through the sign-in and NetID redirects (audit S21). */
+  function signinBack(href) {
+    try {
+      var u = new URL(href), keys = ['r', 't', 'survey', 'w'];
+      if (!keys.some(function (k) { return u.searchParams.has(k); })) return href;
+      keys.forEach(function (k) { u.searchParams.delete(k); });
+      return u.href;
+    } catch (e) { return href; }
+  }
+  function signinHref() { return (ACCT.signin || '#') + ((ACCT.signin || '').indexOf('?') > -1 ? '&' : '?') + 'to=' + encodeURIComponent(signinBack(location.href)); }
   function trackHref(key) { var id = ME && ME.trackedIds ? ME.trackedIds[key] : ''; return (ACCT.account || '') + (id ? '#app-' + id : '#apps'); }
   function trackBtn(j, id) { var on = ME && ME.tracked.indexOf(j.key) > -1; return on ? '<a class="btn" href="' + esc(trackHref(j.key)) + '" title="See it in your application tracker">Tracking ✓</a>' : '<button class="btn" type="button" data-action="track" data-id="' + id + '">Track application</button>'; }
   function trackJob(j, btn) {
@@ -360,7 +403,7 @@ window.CI_SITE = function (CI_IN) {
     var bl = T('Text section|Button label', ''), bh = TR('Text section|Button link', '');
     return split(T('Text section|Eyebrow', 'Section'), T('Text section|Heading', 'A new <i>section</i>'),
       '<div class="lead-p">' + T('Text section|Text', '<p>Write the section’s text here.</p>') + '</div>' +
-      (bl ? '<a class="btn solid magnetic" href="' + esc(bh || '#contact') + '">' + bl + ' ' + ARR + '</a>' : ''));
+      (bl ? '<a class="btn solid magnetic" href="' + attr(safeUrl(bh) || '#contact') + '">' + bl + ' ' + ARR + '</a>' : ''));
   }, { multiple: true, extra: true });
   /* The pages' sections live in assets/js/sections/<page>.js and load only on pages that show them
      (inc/setup.php, ci_section_files()). Each registers itself (window.CI_SECS) with what it needs from here:
@@ -402,15 +445,19 @@ window.CI_SITE = function (CI_IN) {
     art: art,
     chipRow: chipRow,
     countdownDays: countdownDays,
+    attr: attr,
     esc: esc,
     evRows: evRows,
     hostBlock: hostBlock,
+    initials: initials,
     marquee: marquee,
     nextUp: nextUp,
     opts: opts,
     pageHead: pageHead,
     partnerCards: partnerCards,
+    restUrl: function (path) { return ciRestUrl(CI.rest, path); },
     rows: rows,
+    safeUrl: safeUrl,
     split: split,
     tsBox: tsBox,
     tsMount: tsMount,
@@ -432,7 +479,7 @@ window.CI_SITE = function (CI_IN) {
   (function () { var sv = store.get('ijb-filters', {}); ['prog', 'level', 'region'].forEach(function (k) { var v = k === 'prog' ? sv.disc : sv[k]; if (v && JF[k].some(function (o) { return o[0] === v; })) S[k] = v; }); if (sv.per != null && PERS.indexOf(+sv.per) > -1) S.per = +sv.per; })();
   function saveFilters() { store.set('ijb-filters', { disc: S.prog, level: S.level, region: S.region, per: S.per }); }
   function chipRow(k, label) {
-    return '<div class="fgroup"><span>' + label + '</span><div class="row" role="group" aria-label="' + label + '">' + JF[k].map(function (o) { return '<button class="chip" type="button" data-action="jf" data-k="' + k + '" data-v="' + esc(o[0]) + '" aria-pressed="' + (S[k] === o[0]) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div></div>';
+    return '<div class="fgroup"><span>' + label + '</span><div class="row" role="group" aria-label="' + attr(label) + '">' + JF[k].map(function (o) { return '<button class="chip" type="button" data-action="jf" data-k="' + k + '" data-v="' + esc(o[0]) + '" aria-pressed="' + (S[k] === o[0]) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div></div>';
   }
   function matchJob(j, q) {
     if (S.prog !== 'all' && !(j.program === S.prog || (j.program === 'ID + GD' && S.prog !== 'UI/UX & Digital Product'))) return false;
@@ -593,7 +640,7 @@ window.CI_SITE = function (CI_IN) {
     if (ADV && ADV.type !== type) { ADV = null; ADV_SEL = { ts: null, topic: '', format: '' }; }
     ADV_STATE = 'loading'; renderAdv();
     var done = false, slow = setTimeout(function () { if (done) return; done = true; ADV_STATE = 'error'; renderAdv(); }, 15000);
-    api(type === 'meeting' ? 'advising' + (REST.indexOf('?') > -1 ? '&' : '?') + 'type=meeting' : 'advising').then(function (d) { if (done) return; done = true; clearTimeout(slow); ADV = d; ADV_STATE = d && d.feedOk ? 'ok' : 'nofeed'; if (!ADV_SEL.format && d.formats && d.formats.length) ADV_SEL.format = d.formats[0].key; renderAdv(); })
+    api(type === 'meeting' ? 'advising?type=meeting' : 'advising').then(function (d) { if (done) return; done = true; clearTimeout(slow); ADV = d; ADV_STATE = d && d.feedOk ? 'ok' : 'nofeed'; if (!ADV_SEL.format && d.formats && d.formats.length) ADV_SEL.format = d.formats[0].key; renderAdv(); })
       .catch(function (err) { if (done) return; done = true; clearTimeout(slow); if (window.console) console.warn('[Careers & Industry] Advising times failed to load:', err && err.message); ADV_STATE = 'error'; renderAdv(); });
   }
   function opts(list) { return list.map(function (o) { return '<option>' + esc(o) + '</option>'; }).join(''); }
@@ -893,15 +940,19 @@ window.CI_SITE = function (CI_IN) {
   function toast(html) { var t = $('#toast'); t.innerHTML = html; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('show'); }, 2600); }
 
   /* home: typewriter + chips + path + stack */
-  var typeT = null;
+  // it pauses while the box is off-screen or the tab is hidden, and goes on when it's back (audit P22)
+  var typeT = null, typeIO = null, typeGo = null;
   function typewriter() {
     var input = $('#home-find'); if (!input) return;
-    clearTimeout(typeT);
+    clearTimeout(typeT); typeT = null; typeGo = null;
+    if (typeIO) { typeIO.disconnect(); typeIO = null; }
     if (RM) { input.placeholder = 'Try “credit”, “portfolio” or “sponsor”'; return; }
     var phrases = ['Try “internship credit”', 'Try “portfolio review”', 'Try “sponsor a studio”', 'Try “career fair”', 'Try “post a job”'];
-    var pi = 0, ci = 0, del = false;
+    var pi = 0, ci = 0, del = false, seen = true;
     function step() {
-      if (!document.body.contains(input)) return;
+      typeT = null;
+      if (!document.body.contains(input)) { if (typeIO) { typeIO.disconnect(); typeIO = null; } typeGo = null; return; }
+      if (document.hidden || !seen) return; // paused: typeGo() starts it again
       if (document.activeElement === input || input.value) { typeT = setTimeout(step, 600); return; }
       var p = phrases[pi];
       ci += del ? -1 : 1;
@@ -911,8 +962,11 @@ window.CI_SITE = function (CI_IN) {
       else if (del && ci <= 4) { del = false; pi = (pi + 1) % phrases.length; wait = 250; }
       typeT = setTimeout(step, wait);
     }
+    typeGo = function () { if (!typeT) step(); };
+    if (window.IntersectionObserver) { typeIO = new IntersectionObserver(function (es) { seen = es[es.length - 1].isIntersecting; if (seen && typeGo) typeGo(); }); typeIO.observe(input); }
     step();
   }
+  on(document, 'visibilitychange', function () { if (!document.hidden && typeGo) typeGo(); });
   function matchIntents(q) {
     var w = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return w.length ? INTENTS.filter(function (it) { var s = (it[0] + ' ' + it[1] + ' ' + it[2]).toLowerCase(); return w.every(function (x) { return s.indexOf(x) > -1; }); }) : INTENTS;
@@ -921,7 +975,7 @@ window.CI_SITE = function (CI_IN) {
     var box = $('#home-chips'); if (!box) return;
     var q = ($('#home-find') || {}).value || '';
     var m = matchIntents(q).slice(0, 6);
-    box.innerHTML = m.length ? m.map(function (it, i) { return '<button class="chip" type="button" style="--i:' + i + '" data-action="intent" data-r="' + it[1] + '"' + (it[3] ? ' data-interest="' + esc(it[3]) + '"' : '') + '>' + esc(it[0]) + ' →</button>'; }).join('') : '<span class="muted" style="align-self:center">No match. <button class="link" type="button" data-action="intent" data-r="contact">Ask Industry Relations</button></span>';
+    box.innerHTML = m.length ? m.map(function (it, i) { return '<button class="chip" type="button" style="--i:' + i + '" data-action="intent" data-r="' + attr(it[1]) + '"' + (it[3] ? ' data-interest="' + esc(it[3]) + '"' : '') + '>' + esc(it[0]) + ' →</button>'; }).join('') : '<span class="muted" style="align-self:center">No match. <button class="link" type="button" data-action="intent" data-r="contact">Ask Industry Relations</button></span>';
   }
   var pathIO = null, activeCh = -1;
   function setupPath() {
@@ -999,7 +1053,8 @@ window.CI_SITE = function (CI_IN) {
     });
   }
   on(window, 'scroll', onScroll, { passive: true });
-  on(window, 'resize', function () { moveInd($('#fair-tabs')); onScroll(); });
+  var rzF = 0; // at most once a frame (audit P22)
+  on(window, 'resize', function () { if (!rzF) rzF = requestAnimationFrame(function () { rzF = 0; moveInd($('#fair-tabs')); onScroll(); }); });
 
   /* ================= THEME ================= */
   var ROOT = document.documentElement, DARKQ = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
@@ -1374,6 +1429,7 @@ window.CI_SITE = function (CI_IN) {
         var ix = S.saved.indexOf(j.key);
         if (ix > -1) { S.saved.splice(ix, 1); toast(TR('Messages|Saved jobs › Removed', 'Removed from saved')); } else { S.saved.push(j.key); toast(TR('Messages|Saved jobs › Saved', '<b>Saved.</b>') + ' ' + esc(j.title)); }
         store.set('ci-saved-roles-v2', S.saved); syncSaved();
+        if (!ME) store.set('ci-saved-roles-who', 'anon');
         $$('[data-action=save][data-id="' + id + '"]').forEach(function (b) { var on = S.saved.indexOf(j.key) > -1; b.setAttribute('aria-pressed', String(on)); if (b.classList.contains('btn')) b.textContent = on ? 'Saved' : 'Save role'; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); });
         var n = $('#saved-n'); if (n) n.textContent = S.saved.length;
         if (S.savedOnly) renderJobs();
@@ -1390,13 +1446,6 @@ window.CI_SITE = function (CI_IN) {
       }
       case 'fair-tab': S.fairTab = a.dataset.v; renderFairPanel(); break;
       case 'ev-aud': S.evAud = a.dataset.v; $$('[data-action=ev-aud]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === S.evAud)); }); renderEvents(); break;
-      case 'remind': {
-        var eid = +a.dataset.id, k2 = S.remind.indexOf(eid);
-        if (k2 > -1) S.remind.splice(k2, 1); else { S.remind.push(eid); toast(TR('Messages|Events › Reminder set', '<b>Reminder set.</b>') + ' ' + esc(EVENTS[eid].t)); }
-        store.set('ci-remind', S.remind);
-        var on = S.remind.indexOf(eid) > -1; a.setAttribute('aria-pressed', String(on)); a.textContent = on ? '✓ Reminder set' : 'Remind me';
-        break;
-      }
       case 'rg-go': G.rgGo(+a.dataset.i); break;
       case 'rg-ex': S.rgEx = +a.dataset.k; $$('#rg .obb .chip').forEach(function (c) { c.setAttribute('aria-pressed', String(+c.dataset.k === S.rgEx)); }); var nt = $('#obb-note'), ex = G.rgP().ex[S.rgEx]; if (nt) nt.innerHTML = '<b>' + ex[0] + ':</b> ' + esc(ex[2]); G.rgBullet(); requestAnimationFrame(G.rgCamera); break;
       case 'rg-prog': G.rgSetProg(a.dataset.p); break;
@@ -1409,7 +1458,6 @@ window.CI_SITE = function (CI_IN) {
       case 'rg-copy': G.copyText($('#rd-b1 .b1t').textContent).then(function () { toast(TR('Messages|Copy › Resume line copied', '<b>Copied.</b> Paste it into your resume.')); }); break;
       case 'bk-topic': ADV_SEL.topic = a.dataset.v; $$('[data-action=bk-topic]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === ADV_SEL.topic)); }); var tE = $('#bf-topic .err'); if (tE) tE.textContent = ''; break;
       case 'bk-fmt': ADV_SEL.format = a.dataset.v; $$('[data-action=bk-fmt]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === ADV_SEL.format)); }); break;
-      case 'advisor': S.advisor = +a.dataset.i; $$('[data-action=advisor]').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.i === S.advisor)); }); updateSlotSum(); break;
       case 'week': S.week = Math.max(0, S.week + +a.dataset.dir); renderAdv(); break;
       case 'slot': if (!a.disabled) { ADV_SEL.ts = +a.dataset.id; $$('.slot').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.id === ADV_SEL.ts)); }); updateSlotSum(); } break;
 
@@ -1429,9 +1477,10 @@ window.CI_SITE = function (CI_IN) {
     }
   });
   function selectText(el) { try { var r = document.createRange(); r.selectNodeContents(el); var s = getSelection(); s.removeAllRanges(); s.addRange(r); toast(TR('Messages|Copy › Selected', 'Selected. Press Ctrl+C to copy.')); } catch (e) {} }
+  var jqT = null; // the job list is drawn again once typing pauses, not on every keystroke (audit P22)
   on(document, 'input', function (e) {
     var t = e.target;
-    if (t.id === 'job-q') { S.jq = t.value; S.page = 1; renderJobs(); }
+    if (t.id === 'job-q') { S.jq = t.value; S.page = 1; clearTimeout(jqT); jqT = setTimeout(renderJobs, 150); }
     else if (t.id === 'home-find') renderHomeChips();
     else if (t.id === 'pal-q') renderPal();
     else if (t.closest && t.closest('.field')) { t.closest('.field').classList.remove('bad'); var er = $('.err', t.closest('.field')); if (er) er.textContent = ''; }
@@ -1550,9 +1599,9 @@ window.CI_SITE = function (CI_IN) {
     // focus stays in the search box; screen readers follow the highlighted result through aria-activedescendant
     if (cur) q.setAttribute('aria-activedescendant', cur); else q.removeAttribute('aria-activedescendant');
   }
-  /* Tab and Shift+Tab stay inside an open dialog (job details, quick find) until it's closed. */
+  /* Tab and Shift+Tab stay inside an open dialog (job details, quick find, an account page's dialog) until it's closed. */
   function trapTab(e) {
-    var box = !$('#pal').hidden ? $('#pal .box') : (!$('#drawer').hidden ? $('#drawer-panel') : null);
+    var box = $('#ac-modal [role=dialog]') || (!$('#pal').hidden ? $('#pal .box') : (!$('#drawer').hidden ? $('#drawer-panel') : null));
     if (!box) return;
     var f = $$('a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]', box).filter(function (x) { return x.tabIndex >= 0 && x.offsetParent !== null; });
     if (!f.length) return;

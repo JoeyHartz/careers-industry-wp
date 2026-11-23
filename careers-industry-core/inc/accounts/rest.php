@@ -362,6 +362,10 @@ add_action(
 					if ( $kind !== 'pending' ) {
 						return cic_bad( 'Your account is already set up.' );
 					}
+					// partners and alumni chose their kind of account when they joined; this is the NetID first sign-in
+					if ( function_exists( 'cic_is_external' ) && cic_is_external( $uid ) ) {
+						return cic_bad( 'Your account is waiting for Industry Relations to approve it as the kind you asked for when you joined.' );
+					}
 					// suspended and removed accounts also sit in the Pending role; they can't put themselves back in the queue
 					if ( ! in_array( (string) get_user_meta( $uid, 'cic_status', true ), [ '', 'pending', 'declined' ], true ) ) {
 						return cic_bad( 'Your account is on hold. Contact the Careers & Industry office.' );
@@ -551,7 +555,7 @@ add_action(
 					}
 					$slot  = sanitize_key( (string) $q->get_param( 'slot' ) );
 					$files = $q->get_file_params();
-					if ( ! cic_rate_ok( 'file' . $uid, 30, HOUR_IN_SECONDS ) ) {
+					if ( ! cic_rate_ok( 'file', 30, HOUR_IN_SECONDS, $uid ) ) {
 						return new WP_Error( 'cic_rate', 'Too many uploads. Try again later.', [ 'status' => 429 ] );
 					}
 					$res = cic_file_store( $uid, $slot, $files['file'] ?? [] );
@@ -688,13 +692,9 @@ add_action(
 					$uid = get_current_user_id();
 					$key = preg_replace( '/[^a-f0-9]/', '', (string) $q->get_param( 'key' ) );
 					$ts  = (int) $q->get_param( 'ts' );
-					if ( $q->get_param( 'cancel' ) ) {
-						cic_signup_cancel( $uid, $key, $ts );
-					} else {
-						$res = cic_signup_add( $uid, $key, $ts );
-						if ( is_wp_error( $res ) ) {
-							return $res;
-						}
+					$res = $q->get_param( 'cancel' ) ? cic_signup_cancel( $uid, $key, $ts ) : cic_signup_add( $uid, $key, $ts );
+					if ( is_wp_error( $res ) ) {
+						return $res;
 					}
 					return new WP_REST_Response(
 						[
@@ -742,20 +742,14 @@ add_action(
 	}
 );
 
-/* Tie advising requests and inquiries to the signed-in account. */
-add_action(
-	'save_post_ci_adv_request',
-	function ( $id ) {
-		if ( is_user_logged_in() && ! get_post_meta( $id, 'ci_user', true ) ) {
-			update_post_meta( $id, 'ci_user', get_current_user_id() );
-		} }
-);
+/*
+ * An advising request or inquiry is tied to an account (ci_user) only by the site's own form, for whoever is signed in
+ * when they send it (cic_adv_create_locked(), the /inquiry route): never here, so an Administrator who opens one in
+ * wp-admin and saves it doesn't make it theirs (and then take it with them when their account is deleted).
+ */
 add_action(
 	'save_post_ci_inquiry',
 	function ( $id, $post ) {
-		if ( is_user_logged_in() && ! get_post_meta( $id, 'ci_user', true ) ) {
-			update_post_meta( $id, 'ci_user', get_current_user_id() );
-		}
 		if ( ! get_post_meta( $id, 'ci_email', true ) && preg_match( '/^Email: (.+)$/m', (string) $post->post_content, $m ) ) {
 			update_post_meta( $id, 'ci_email', sanitize_email( trim( $m[1] ) ) );
 		}

@@ -2,25 +2,46 @@
 // registration per Expo, a limited Sponsorship Package can't be oversold, and only an organization's active members
 // see its registration. Serial: later tests rely on the registrations earlier ones make.
 const { test, expect } = require('@playwright/test');
-const { login, waitForMail, clearMail } = require('../helpers');
+const { login, waitForMail, clearMail, runCron, restNonce } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
 const REST = '/wp-json/ci/v1/';
 let PK = {};
 
+/** Every browser context this file opens, closed after its last test (a context left open lives as long as the worker). */
+const contexts = [];
+async function newContext(browser) {
+  const ctx = await browser.newContext();
+  contexts.push(ctx);
+  return ctx;
+}
+test.afterAll(async () => {
+  for (const ctx of contexts.splice(0)) await ctx.close();
+});
 /** A signed-in person in a browser context of their own. */
 async function signedIn(browser, who) {
-  const page = await (await browser.newContext()).newPage();
+  const page = await (await newContext(browser)).newPage();
   await login(page, who);
   return page;
 }
 
 /** Call a ci/v1 route as the page's signed-in person, with the REST nonce. Returns { status, body }. */
 async function api(page, method, path, body) {
-  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(page);
   const r = await page.request.fetch(REST + path, { method, headers: { 'X-WP-Nonce': nonce }, data: body });
   return { status: r.status(), body: await r.json().catch(() => null) };
+}
+
+/**
+ * Hold the Expo's lock (as a registration in progress does) until it is held, and return the hold: requests sent now wait
+ * on it (up to 10 s, cic_expo_locked()) and go ahead together when it is let go, so they overlap however fast the runner is.
+ * Returns { done }, the hold's answer once it lets go (in an object: an async function would wait for a promise it returns).
+ */
+async function holdExpo(request, secs) {
+  const hold = request.post('/wp-json/ci-e2e/v1/expo-hold/' + PK.id + '?secs=' + secs);
+  await expect.poll(async () => (await (await request.get('/wp-json/ci-e2e/v1/expo-hold/' + PK.id)).json()).held, { timeout: 5000 }).toBe(true);
+  return { done: hold };
 }
 
 const form = (pkg, who) => ({ package_id: pkg, looking: 'UX interns', reps: [{ name: 'Emma Ployer', email: who }] });
@@ -36,10 +57,12 @@ test.beforeAll(async ({ request }) => {
 test.describe('storage', () => {
   let winner = '';
 
-  test('two members registering at once make one registration', async ({ browser }) => {
+  test('two members registering at once make one registration', async ({ browser, request }) => {
     const [a, b] = await Promise.all(['employer2', 'employer3'].map((who) => signedIn(browser, who)));
     const body = form(PK.table, 'employer2@acme-e2e.example');
+    const hold = await holdExpo(request, 3);
     const [r1, r2] = await Promise.all([api(a, 'POST', 'expo/registration', body), api(b, 'POST', 'expo/registration', body)]);
+    expect((await (await hold.done).json()).held).toBe(true);
     expect([r1.status, r2.status].sort()).toEqual([201, 409]);
     const lost = r1.status === 409 ? r1 : r2;
     expect(lost.body.code).toBe('cic_expo_exists');
@@ -54,12 +77,14 @@ test.describe('storage', () => {
     await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: Acme Labs registered for a table');
   });
 
-  test('the last limited package goes to one organization', async ({ browser }) => {
+  test('the last limited package goes to one organization', async ({ browser, request }) => {
     const [a, b] = await Promise.all(['employer4', 'employer5'].map((who) => signedIn(browser, who)));
+    const hold = await holdExpo(request, 3);
     const [r1, r2] = await Promise.all([
       api(a, 'POST', 'expo/registration', form(PK.sponsor, 'employer4@beta-e2e.example')),
       api(b, 'POST', 'expo/registration', form(PK.sponsor, 'employer5@gamma-e2e.example')),
     ]);
+    expect((await (await hold.done).json()).held).toBe(true);
     expect([r1.status, r2.status].sort()).toEqual([201, 400]);
     const lost = r1.status === 400 ? r1 : r2;
     expect(lost.body.code).toBe('cic_expo_invalid');
@@ -209,6 +234,7 @@ test.describe('REST', () => {
     await clearMail(request);
     const d = await request.post('/wp-json/ci-e2e/v1/expo-act?rid=' + me.body.reg.id + '&action=decline&note=' + encodeURIComponent('We are full this year.'));
     expect(d.ok()).toBeTruthy();
+    await runCron(request, 'cic_acct_mailq'); // the organization's members are emailed through the mail queue
     const m = await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: about your table registration' && /employer2@/.test(x.to));
     expect(m.message).toContain('We are full this year.');
     const p = await api(page, 'PATCH', 'expo/registration', { looking: 'Anyone' });
@@ -233,7 +259,7 @@ const PNG_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGNQaDi
 
 /** POST a multipart logo as the page's signed-in person. */
 async function postLogo(page, name, type, bytes) {
-  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(page);
   const r = await page.request.post(REST + 'expo/registration/logo', {
     headers: { 'X-WP-Nonce': nonce },
     multipart: { logo: { name, mimeType: type, buffer: bytes } },
@@ -298,6 +324,7 @@ async function submit(page, locator) {
 
 /** Every email to an Acme Labs member with this subject: both members get one. */
 async function bothAcme(request, subject) {
+  await runCron(request, 'cic_acct_mailq'); // the organization's members are emailed through the mail queue
   for (const who of ['employer2', 'employer3']) {
     await waitForMail(request, (x) => x.subject === subject && x.to.includes(who + '@acme-e2e.example'));
   }
@@ -432,7 +459,7 @@ test.describe('staff screens', () => {
     }
   });
 
-  test('staff mark Acme Labs invoiced, then paid, and give it table A4', async ({ request }) => {
+  test('staff mark Acme Labs invoiced, then paid, and give it table A4', async ({ browser, request }) => {
     await clearMail(request);
     const pay = async (value) => {
       await acme().locator('select[name=pay]').selectOption(value);
@@ -466,6 +493,12 @@ test.describe('staff screens', () => {
     expect(row).toContain('Emma Ployer <employer2@acme-e2e.example>');
     // signed out, the CSV is refused
     expect((await request.get(await admin.locator('#expo-csv').getAttribute('href'), { maxRedirects: 0 })).status()).not.toBe(200);
+    // nor as a student: staff only (expo/admin.php: wp_die 403 before the nonce), and none of it in the answer
+    const stu = await signedIn(browser, 'student');
+    const refused = await stu.request.get(await admin.locator('#expo-csv').getAttribute('href'), { maxRedirects: 0 });
+    expect(refused.status()).toBe(403);
+    expect(await refused.text()).not.toContain('Acme Labs');
+    await stu.context().close();
   });
 
   test('staff decline a registration with a note, which goes in the email', async ({ request }) => {
@@ -478,6 +511,7 @@ test.describe('staff screens', () => {
     await row.locator('textarea[name=note]').fill('Sponsor places went fast this year.');
     await submit(admin, row.getByRole('button', { name: /^Decline/ }));
     await expect(admin.locator('.notice-success')).toContainText('Declined');
+    await runCron(request, 'cic_acct_mailq'); // the organization's members are emailed through the mail queue
     const m = await waitForMail(request, (x) => x.subject === 'Illinois Design Expo: about your table registration');
     expect(m.message).toContain('Sponsor places went fast this year.');
     await submit(admin, admin.locator('#expo-filter a', { hasText: 'Declined' }));

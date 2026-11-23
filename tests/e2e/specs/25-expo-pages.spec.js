@@ -3,7 +3,7 @@
 // button, a partner registers through the form, a student sees neither form nor Register buttons. Serial: the partner's
 // registration is checked after it's made.
 const { test, expect } = require('@playwright/test');
-const { login, watchErrors } = require('../helpers');
+const { login, watchErrors, restNonce } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -14,7 +14,7 @@ let LINK = '';
 const PNG_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGNQaDiABzGMSmNDAAgTiYE58p90AAAAAElFTkSuQmCC';
 
 async function api(page, method, path, body) {
-  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(page);
   const r = await page.request.fetch(REST + path, { method, headers: { 'X-WP-Nonce': nonce }, data: body });
   return { status: r.status(), body: await r.json().catch(() => null) };
 }

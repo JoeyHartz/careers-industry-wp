@@ -80,9 +80,10 @@ add_action(
 /**
  * What an Event's own page shows, from the record: title, state, when, place, audience, description, photo (the Event's
  * own, else the theme's default for its type), the breadcrumb and the outside link. Plain text throughout: the theme escapes.
- * signup is [ key, ts ] when the Event takes sign-ups now (cic_event_signup_open()), else null; whether the visitor's
- * account may sign up is the page script's to decide. booking is whether the Event has booking on; rev is the ID of its
- * Review Event while that is open to the public (B7) and not Cancelled (B6), else ''; signup is null whenever rev is set.
+ * signup is [ key, ts ] when the Event takes sign-ups now (cic_event_signup_open()) and has no password (S2), else null;
+ * whether the visitor's account may sign up is the page script's to decide. booking is whether the Event has booking on;
+ * rev is the ID of its Review Event while that is open to the public (B7) and not Cancelled (B6), else ''; signup is null
+ * whenever rev is set.
  * ics is the Add to calendar download (S10) for a Published Event that is not Cancelled or Past (no password), else ''.
  */
 function cic_event_view( int $id ): array {
@@ -113,14 +114,14 @@ function cic_event_view( int $id ): array {
 	$state  = cic_event_state( $post ? (string) $post->post_status : 'draft', $facts['end'], $now, (bool) $facts['cancelled'] );
 	$row    = $facts['booking'] ? cic_event_rev( $id ) : null;
 	$rev_id = $row && 'cancelled' !== $row['status'] && cic_event_rev_live( $row ) ? (string) $row['id'] : ''; // B6, B7: no booking area once Cancelled
-	$signup = '' === $rev_id && cic_event_signup_open( $state, $facts['signup'], $facts['start'], $now ) ? [
+	$signup = '' === $rev_id && cic_event_signup_open( $state, $facts['signup'], $facts['start'], $now ) && $post && '' === (string) $post->post_password ? [ // S2: none with a password
 		'key' => '' !== $facts['key'] ? $facts['key'] : cic_event_key( $id ),
 		'ts'  => $facts['start'],
 	] : null;
 	$others = [];
-	foreach ( '' !== $facts['series'] ? cic_event_series_members( $facts['series'], $id ) : [] as $m ) { // S5: Published, not Cancelled, not Past; earliest first
+	foreach ( '' !== $facts['series'] ? cic_event_series_members( $facts['series'], $id ) : [] as $m ) { // S5: Published, not Cancelled, not Past; earliest first; none with a password (S2)
 		$mf = cic_event_facts( (int) $m->ID );
-		if ( 'published' !== cic_event_state( (string) $m->post_status, $mf['end'], $now, (bool) $mf['cancelled'] ) || $mf['start'] <= 0 ) {
+		if ( 'published' !== cic_event_state( (string) $m->post_status, $mf['end'], $now, (bool) $mf['cancelled'] ) || $mf['start'] <= 0 || '' !== (string) $m->post_password ) {
 			continue;
 		}
 		$others[] = [
@@ -151,6 +152,14 @@ function cic_event_view( int $id ): array {
 		'others'  => $others,
 		'ics'     => $ics,
 	];
+}
+
+/**
+ * S2: whether an Event's page shows WordPress's password form in place of its facts, content and booking area: it has a
+ * password the visitor has not given. Staff previewing it see it as before.
+ */
+function cic_event_password_shown( WP_Post $post ): bool {
+	return post_password_required( $post ) && ! ( is_preview() && current_user_can( 'edit_post', $post->ID ) );
 }
 
 /** The sign-up key of an Event (stable, 32 hex). */
@@ -296,7 +305,8 @@ add_filter(
 /**
  * Events as posts. $args: state (upcoming = Published, not Cancelled and not yet over, the default; past = Published, not
  * Cancelled and over; cancelled = Published and Cancelled, over or not; draft; all), type, series (a Series' ID), limit,
- * page (1-based, with limit), peek (true: one row more than limit, to learn whether another page exists).
+ * page (1-based, with limit), peek (true: one row more than limit, to learn whether another page exists), public (true:
+ * none with a password, for the site's lists, S2; the staff screens list them all).
  * Ordered by start, earliest first (past: latest first). Every saved Event has cic_ev_start (0 for a Draft with no date).
  *
  * @return WP_Post[]
@@ -366,6 +376,9 @@ function cic_events_query( array $args = [] ): array {
 	];
 	if ( ! empty( $args['limit'] ) && ! empty( $args['page'] ) && (int) $args['page'] > 1 ) {
 		$q['offset'] = ( (int) $args['page'] - 1 ) * max( 1, (int) $args['limit'] );
+	}
+	if ( ! empty( $args['public'] ) ) {
+		$q['has_password'] = false;
 	}
 	if ( $meta ) {
 		$q['meta_query'] = array_merge( [ 'relation' => 'AND' ], $meta ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query

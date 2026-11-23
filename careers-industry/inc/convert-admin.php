@@ -4,14 +4,104 @@
  * one page or all of them, and put a page back the way it was.
  *
  *  Preview  opens the page drawn from its converted blocks, without saving anything (?ci_conv_preview=).
- *  Convert  saves the converted blocks as the page's content. The version before is kept as a revision.
- *  Restore  puts back that revision.
+ *  Convert  saves the converted blocks as the page's content. The content before is kept with the page (in a private
+ *           post of its own, ci_conv_before, so revision limits can't remove it) and as a revision.
+ *  Restore  puts back that content (or, for a page converted before it was kept, that revision).
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const CI_CONV_FROM = '_ci_conv_from'; // the revision a converted page was converted from
+const CI_CONV_FROM   = '_ci_conv_from'; // the revision a converted page was converted from
+const CI_CONV_BEFORE = '_ci_conv_before'; // where its content from before was kept at first (Q32): read once, moved to its post
+const CI_CONV_TYPE   = 'ci_conv_before'; // the private post holding a converted page's content from before (post_parent: the page)
+
+/* Its own post type, like the page snapshots' but never one of them: private, never shown, queried, exported or listed. */
+add_action(
+	'init',
+	function () {
+		register_post_type(
+			CI_CONV_TYPE,
+			[
+				'label'            => 'Content before conversion',
+				'public'           => false,
+				'rewrite'          => false,
+				'query_var'        => false,
+				'can_export'       => false,
+				'delete_with_user' => false,
+				'supports'         => false,
+			]
+		);
+	}
+);
+
+/** The ids of the page's content-before posts, newest first. */
+function ci_conv_before_posts( $post_id ) {
+	global $wpdb;
+	return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_parent = %d ORDER BY ID DESC", CI_CONV_TYPE, (int) $post_id ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a page's own record, on Convert and Restore
+}
+/** The page's content from before it was converted, or ''. One kept in post meta at first is moved to its post. */
+function ci_conv_before_get( $post_id ) {
+	global $wpdb;
+	$raw = $wpdb->get_var( $wpdb->prepare( "SELECT post_content FROM {$wpdb->posts} WHERE post_type = %s AND post_parent = %d ORDER BY ID DESC LIMIT 1", CI_CONV_TYPE, (int) $post_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a page's own record, on Restore
+	if ( null !== $raw && '' !== $raw ) {
+		return (string) $raw;
+	}
+	$old = get_post_meta( $post_id, CI_CONV_BEFORE, true );
+	if ( ! is_string( $old ) || '' === $old ) {
+		return '';
+	}
+	ci_conv_before_put( $post_id, $old );
+	return $old;
+}
+/** Keep the page's content from before in its own post (written as is: no content filter), and drop the old meta. */
+function ci_conv_before_put( $post_id, $content ) {
+	global $wpdb;
+	$post_id = (int) $post_id;
+	$id      = ci_conv_before_posts( $post_id )[0] ?? 0;
+	if ( ! $id ) {
+		$id = wp_insert_post(
+			[
+				'post_type'   => CI_CONV_TYPE,
+				'post_status' => 'private',
+				'post_parent' => $post_id,
+				'post_title'  => 'Page ' . $post_id . ' before conversion',
+			],
+			true
+		);
+		if ( is_wp_error( $id ) || ! $id ) {
+			return false;
+		}
+	}
+	$ok = false !== $wpdb->update( $wpdb->posts, [ 'post_content' => (string) $content ], [ 'ID' => (int) $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- its own post, written as is
+	clean_post_cache( (int) $id );
+	if ( ! $ok ) {
+		return false;
+	}
+	foreach ( ci_conv_before_posts( $post_id ) as $other ) {
+		if ( $other < (int) $id ) {
+			wp_delete_post( $other, true );
+		}
+	}
+	delete_post_meta( $post_id, CI_CONV_BEFORE );
+	return true;
+}
+/** Remove the page's content from before (after Restore, or with the page). */
+function ci_conv_before_delete( $post_id ) {
+	foreach ( ci_conv_before_posts( $post_id ) as $id ) {
+		wp_delete_post( $id, true );
+	}
+	delete_post_meta( (int) $post_id, CI_CONV_BEFORE );
+}
+/* A page deleted for good takes it with it. */
+add_action(
+	'before_delete_post',
+	function ( $post_id ) {
+		if ( 'page' === get_post_type( $post_id ) ) {
+			ci_conv_before_delete( $post_id );
+		}
+	}
+);
 
 /**
  * Can this page be converted? A page made of sections, or (1.29.0) a page built from blocks that still holds whole
@@ -138,17 +228,33 @@ function ci_conv_apply( $post_id ) {
 		return $r->get_error_message();
 	}
 	update_post_meta( $post_id, CI_CONV_FROM, (int) $rev );
+	ci_conv_before_put( $post_id, $post->post_content ); // its own post, not post meta a menu would load (Q32)
 	return true;
 }
 function ci_conv_restore( $post_id ) {
-	$rev = (int) get_post_meta( $post_id, CI_CONV_FROM, true );
-	if ( ! $rev || ! current_user_can( 'edit_page', $post_id ) || (int) wp_get_post_parent_id( $rev ) !== (int) $post_id ) {
+	if ( ! current_user_can( 'edit_page', $post_id ) ) {
 		return 'There’s no version to put back.';
 	}
-	if ( ! wp_restore_post_revision( $rev ) ) {
+	$rev    = (int) get_post_meta( $post_id, CI_CONV_FROM, true );
+	$before = ci_conv_before_get( $post_id ); // may move content kept in meta to its post: only for someone who may edit the page
+	if ( is_string( $before ) && '' !== $before ) { // the content kept when it was converted
+		$r = wp_update_post(
+			[
+				'ID'           => $post_id,
+				'post_content' => wp_slash( $before ),
+			],
+			true
+		);
+		if ( is_wp_error( $r ) ) {
+			return 'The version before couldn’t be restored.';
+		}
+	} elseif ( ! $rev || (int) wp_get_post_parent_id( $rev ) !== (int) $post_id ) { // converted before the content was kept: its revision, if it's still there
+		return 'There’s no version to put back.';
+	} elseif ( ! wp_restore_post_revision( $rev ) ) {
 		return 'The version before couldn’t be restored.';
 	}
 	delete_post_meta( $post_id, CI_CONV_FROM );
+	ci_conv_before_delete( $post_id );
 	// its owner sections are back: the shared wording kept when it was converted is theirs again
 	$view   = ci_view_for_page( $post_id );
 	$frozen = (array) get_option( 'ci_shared_frozen', [] );

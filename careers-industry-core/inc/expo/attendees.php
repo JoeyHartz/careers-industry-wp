@@ -201,7 +201,7 @@ function cic_expo_students_viewer( int $uid, int $expo_id ): string {
 	}
 	if ( ! user_can( $uid, 'manage_options' ) ) {
 		$expo = cic_expo_get( $expo_id );
-		if ( $expo && cic_expo_students_over( (int) $expo['end_ts'], time() ) ) {
+		if ( $expo && cic_expo_students_over( (int) $expo['end_ts'], time(), (string) $expo['status'] ) ) { // a cancelled Expo has none to show
 			return 'cic_expo_dir_over';
 		}
 		$att = cic_expo_attendee( $expo_id, $uid );

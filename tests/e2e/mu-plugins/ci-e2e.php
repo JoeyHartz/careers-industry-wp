@@ -12,12 +12,25 @@
 if ( ! defined( 'CI_E2E' ) || ! CI_E2E ) {
 	return;
 }
+// The helpers open the whole site to anyone (mail, the debug log, deleting people, staff actions), so the constant alone
+// is not enough: the site must also say it is a local or development one (docker-compose.yml sets WP_ENVIRONMENT_TYPE)
+// and live at localhost or 127.0.0.1, so a staging site cloned from the test config stays shut. (A site not installed
+// yet has no home address: setup.sh's first commands run before there is one.)
+$ci_e2e_host = strtolower( (string) wp_parse_url( (string) get_option( 'home' ), PHP_URL_HOST ) );
+if ( ! in_array( wp_get_environment_type(), [ 'local', 'development' ], true ) || ( '' !== $ci_e2e_host && ! in_array( $ci_e2e_host, [ 'localhost', '127.0.0.1' ], true ) ) ) {
+	return;
+}
+unset( $ci_e2e_host );
 
 const CI_E2E_FIX = WP_CONTENT_DIR . '/ci-e2e-fixtures/';
 
 // A published page needs a Search snippet (1.46.0). The specs make pages without one all the time, so on this site the
 // check runs only for requests that send the header X-CI-Snippet-Check (spec 09 tests it).
 add_filter( 'ci_snippet_required', fn( $on ) => $on && ! empty( $_SERVER['HTTP_X_CI_SNIPPET_CHECK'] ) );
+
+// wp-login.php focuses and selects the username box 200 ms after it loads, which can land in the middle of the tests'
+// typing (helpers.js formLogin): off here, so the form holds exactly what was typed without waiting for it.
+add_filter( 'enable_login_autofocus', '__return_false' );
 
 // A site whose home address is in a folder (https://example.edu/careers/): a request that sends the header
 // X-CI-Home-Folder: <name> sees the home address as http://<host>/<name>, so WordPress reads its path relative to that
@@ -26,6 +39,32 @@ add_filter( 'ci_snippet_required', fn( $on ) => $on && ! empty( $_SERVER['HTTP_X
 if ( ! empty( $_SERVER['HTTP_X_CI_HOME_FOLDER'] ) && preg_match( '/^[a-z0-9-]{1,40}$/', (string) $_SERVER['HTTP_X_CI_HOME_FOLDER'] ) ) {
 	add_filter( 'option_home', fn( $home ) => untrailingslashit( (string) $home ) . '/' . $_SERVER['HTTP_X_CI_HOME_FOLDER'] );
 }
+
+/**
+ * The Expo's public data (cic_expo_front()) is cached, and the Expos a request reads are remembered. A helper route here
+ * that writes the Expo's tables or a Review Event directly forgets both, as the plugin's own writes do. Only for the
+ * /ci-e2e/ routes, so the specs still catch a plugin write that forgets to.
+ */
+add_filter(
+	'query',
+	function ( $sql ) {
+		static $mine = null, $busy = false;
+		global $wpdb;
+		if ( null === $mine ) {
+			$uri  = rawurldecode( (string) ( $_SERVER['REQUEST_URI'] ?? '' ) );
+			$mine = false !== strpos( $uri, '/ci-e2e/' );
+		}
+		if ( ! $mine || $busy || ! function_exists( 'cic_expo_front_bust' ) || ! preg_match( '/^\s*(INSERT|UPDATE|DELETE|REPLACE)\b/i', $sql ) ) {
+			return $sql;
+		}
+		if ( false !== strpos( $sql, $wpdb->prefix . 'cic_expo_' ) || false !== strpos( $sql, $wpdb->prefix . 'cic_rev_events' ) ) {
+			$busy = true;
+			cic_expo_front_bust();
+			$busy = false;
+		}
+		return $sql;
+	}
+);
 
 /**
  * A forced failure for the Expo Survey's all-or-nothing save: while the option ci_e2e_answers_fail is n > 0, the n-th
@@ -104,8 +143,18 @@ function ci_e2e_ics_time( $days, $hour, $min = 0 ) {
 }
 
 /**
+ * A helper's direct write to the database failed: a 500 that carries the database's own error, so the spec that asked
+ * for the row fails there and then, not later on a row that was never made.
+ */
+function ci_e2e_db_error() {
+	global $wpdb;
+	return new WP_Error( 'ci_e2e_db', 'The test helper could not write to the database: ' . ( $wpdb->last_error ?: 'no error given' ), [ 'status' => 500 ] );
+}
+
+/**
  * The Review Events the specs book against, made directly (Events no longer come from a calendar feed): Portfolio Review
  * Night in 3 days (in person) and Virtual Portfolio Reviews in 6 and 13 days. A row already there is left as it is.
+ * Returns true, or the WP_Error of a write that failed.
  */
 function ci_e2e_seed_rev_events() {
 	global $wpdb;
@@ -128,7 +177,7 @@ function ci_e2e_seed_rev_events() {
 		if ( $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE id = %s", $id ) ) ) {
 			continue;
 		}
-		$wpdb->insert(
+		if ( false === $wpdb->insert(
 			$t,
 			[
 				'id'       => $id,
@@ -147,10 +196,13 @@ function ci_e2e_seed_rev_events() {
 				'created'  => $stamp,
 				'updated'  => $stamp,
 			]
-		);
+		) ) {
+			return ci_e2e_db_error();
+		}
 	}
 	// phpcs:enable
 	cic_ev_site_bust();
+	return true;
 }
 
 /** The adviser's Outlook calendar: busy tomorrow morning, otherwise free. */
@@ -190,6 +242,22 @@ add_filter(
 	3
 );
 
+/**
+ * The captured messages, oldest first: all of them, or with $after only those whose index (i) is greater.
+ */
+function ci_e2e_mail_list( $after = null ) {
+	global $wpdb;
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the test mailbox's own options, read in one query
+	$rows = (array) $wpdb->get_col( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name LIKE %s AND CAST( SUBSTRING( option_name, 10 ) AS UNSIGNED ) >= %d ORDER BY CAST( SUBSTRING( option_name, 10 ) AS UNSIGNED )", $wpdb->esc_like( 'ci_e2e_m_' ) . '%', null === $after ? 0 : max( 0, (int) $after + 1 ) ) );
+	return array_values( array_filter( array_map( 'maybe_unserialize', $rows ), 'is_array' ) );
+}
+
+/** Empty the test mailbox (setup.sh and DELETE /ci-e2e/v1/mail). The counter stays, so a message's index is never reused. */
+function ci_e2e_mail_clear() {
+	global $wpdb;
+	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'ci_e2e_m_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+}
+
 /* Email is captured, never sent. */
 add_filter(
 	'pre_wp_mail',
@@ -208,21 +276,29 @@ add_filter(
 				'content' => (string) $a[0],
 			];
 		}
-		// two requests sending at once (two people choosing one Workshop Place) must not lose a message: one at a time
+		// each message is an option of its own (ci_e2e_m_<i>), so a new one never rewrites the others; i comes from a counter
+		// (ci_e2e_mail_next) that clearing the mailbox leaves alone. Two requests sending at once (two people choosing one
+		// Workshop Place) must not take the same i: one at a time
 		global $wpdb;
 		$wpdb->get_var( "SELECT GET_LOCK( 'ci_e2e_mail', 10 )" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		wp_cache_delete( 'ci_e2e_mail', 'options' ); // read afresh: another request may have added one
+		wp_cache_delete( 'ci_e2e_mail_next', 'options' ); // read afresh: another request may have taken one
 		wp_cache_delete( 'notoptions', 'options' );
-		$all   = (array) get_option( 'ci_e2e_mail', [] );
-		$all[] = [
-			'to'          => is_array( $atts['to'] ) ? implode( ',', $atts['to'] ) : (string) $atts['to'],
-			'subject'     => (string) $atts['subject'],
-			'message'     => (string) $atts['message'],
-			'headers'     => array_values( array_filter( (array) ( $atts['headers'] ?? [] ), 'is_string' ) ),
-			'attachments' => $files,
-			'at'          => time(),
-		];
-		update_option( 'ci_e2e_mail', $all, false );
+		$i = (int) get_option( 'ci_e2e_mail_next', 0 );
+		update_option( 'ci_e2e_mail_next', $i + 1, false );
+		add_option(
+			'ci_e2e_m_' . $i,
+			[
+				'i'           => $i,
+				'to'          => is_array( $atts['to'] ) ? implode( ',', $atts['to'] ) : (string) $atts['to'],
+				'subject'     => (string) $atts['subject'],
+				'message'     => (string) $atts['message'],
+				'headers'     => array_values( array_filter( (array) ( $atts['headers'] ?? [] ), 'is_string' ) ),
+				'attachments' => $files,
+				'at'          => time(),
+			],
+			'',
+			false
+		);
 		$wpdb->get_var( "SELECT RELEASE_LOCK( 'ci_e2e_mail' )" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		return true;
 	},
@@ -233,7 +309,8 @@ add_filter(
 add_action(
 	'rest_api_init',
 	function () {
-		$open = '__return_true'; // the test site isn't reachable from outside the test run
+		$open = '__return_true'; // the test site isn't reachable from outside the test run (127.0.0.1 only, and see the top of this file)
+		// The captured mail, oldest first; ?after=<i> only the messages after the one whose i that is (waitForMail polls so).
 		register_rest_route(
 			'ci-e2e/v1',
 			'/mail',
@@ -241,13 +318,13 @@ add_action(
 				[
 					'methods'             => 'GET',
 					'permission_callback' => $open,
-					'callback'            => fn() => new WP_REST_Response( array_values( (array) get_option( 'ci_e2e_mail', [] ) ) ),
+					'callback'            => fn( WP_REST_Request $r ) => new WP_REST_Response( ci_e2e_mail_list( null === $r['after'] ? null : (int) $r['after'] ) ),
 				],
 				[
 					'methods'             => 'DELETE',
 					'permission_callback' => $open,
 					'callback'            => function () {
-						delete_option( 'ci_e2e_mail' );
+						ci_e2e_mail_clear();
 						return new WP_REST_Response( [ 'ok' => true ] );
 					},
 				],
@@ -439,7 +516,7 @@ add_action(
 						]
 					);
 					$now = current_time( 'mysql' );
-					$wpdb->insert(
+					if ( false === $wpdb->insert(
 						$t['signups'],
 						[
 							'event_key'   => md5( 'e2e-' . $n ),
@@ -452,8 +529,10 @@ add_action(
 							'created'     => $now,
 							'updated'     => $now,
 						]
-					);
-					$wpdb->insert(
+					) ) {
+						return ci_e2e_db_error();
+					}
+					if ( false === $wpdb->insert(
 						$t['consent'],
 						[
 							'user_id' => $uid,
@@ -461,8 +540,10 @@ add_action(
 							'version' => '1',
 							'at'      => $now,
 						]
-					);
-					$wpdb->insert(
+					) ) {
+						return ci_e2e_db_error();
+					}
+					if ( false === $wpdb->insert(
 						$t['mailq'],
 						[
 							'to_addr' => $email,
@@ -471,8 +552,10 @@ add_action(
 							'args'    => '{}',
 							'created' => $now,
 						]
-					);
-					$wpdb->insert(
+					) ) {
+						return ci_e2e_db_error();
+					}
+					if ( false === $wpdb->insert(
 						$t['log'],
 						[
 							'at'         => $now,
@@ -481,7 +564,9 @@ add_action(
 							'action'     => 'file_uploaded',
 							'detail'     => 'Resume: Pat-Resume.pdf',
 						]
-					);
+					) ) {
+						return ci_e2e_db_error();
+					}
 					$adv = wp_insert_post(
 						[
 							'post_type'   => 'ci_adv_request',
@@ -618,7 +703,10 @@ add_action(
 					$find = fn() => (string) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE status = 'active' AND start_ts > %d AND uid NOT LIKE 'expo-%%' ORDER BY start_ts LIMIT 1", time() + 2 * DAY_IN_SECONDS ) ); // never the Expo's own (spec 26 makes one) // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					$id   = $find();
 					if ( '' === $id ) {
-						ci_e2e_seed_rev_events();
+						$made = ci_e2e_seed_rev_events();
+						if ( is_wp_error( $made ) ) {
+							return $made;
+						}
 						$id = $find();
 					}
 					return new WP_REST_Response( [ 'id' => $id ] );
@@ -627,7 +715,7 @@ add_action(
 		);
 		// Make an Event, or with id change one (only the keys sent), through the Details box's own save (cic_event_apply).
 		// Body: title, date, from, to, end_date, allday, type, aud, status (publish), loc, desc, signup, cap, booking, content
-		// (and link, link_label; photo: true gives it an Event photo). Returns id, key, url, slug, thumb (its photo's
+		// (and link, link_label; password, the post password; photo: true gives it an Event photo). Returns id, key, url, slug, thumb (its photo's
 		// attachment, 0 for none), and error ('' or what the save refused).
 		register_rest_route(
 			'ci-e2e/v1',
@@ -646,6 +734,7 @@ add_action(
 						'content' => 'post_content',
 						'status'  => 'post_status',
 						'date_gmt' => 'post_date_gmt', // with status future: a scheduled Event
+						'password' => 'post_password', // a password-protected Event ('' takes it off)
 					] as $k => $col ) {
 						if ( array_key_exists( $k, $body ) ) {
 							$fields[ $col ] = (string) $body[ $k ];
@@ -819,7 +908,7 @@ add_action(
 					$grid  = cic_rev_slots( (int) $row['start_ts'], (int) $row['end_ts'], ! empty( $row['allday'] ), (int) $row['settings']['len'], (int) $row['settings']['gap'], cic_ev_tz() );
 					$slots = array_slice( $grid, 0, 3 );
 					// phpcs:disable WordPress.DB.DirectDatabaseQuery -- the plugin's own tables
-					$wpdb->insert(
+					if ( false === $wpdb->insert(
 						$t['reviewers'],
 						[
 							'event_id' => $row['id'],
@@ -833,9 +922,11 @@ add_action(
 							'created'  => $now,
 							'updated'  => $now,
 						]
-					);
+					) ) {
+						return ci_e2e_db_error();
+					}
 					$rid = (int) $wpdb->insert_id;
-					$wpdb->insert(
+					if ( false === $wpdb->insert(
 						$t['sessions'],
 						[
 							'event_id'    => $row['id'],
@@ -849,7 +940,9 @@ add_action(
 							'created'     => $now,
 							'updated'     => $now,
 						]
-					);
+					) ) {
+						return ci_e2e_db_error();
+					}
 					// phpcs:enable
 					$sid = (int) $wpdb->insert_id;
 					return new WP_REST_Response(
@@ -1045,7 +1138,7 @@ add_action(
 				},
 			]
 		);
-		// An Event's sign-up rows, and whether it is Cancelled: GET ?id= -> { cancelled, mailed, start, rows: [ { user_id,
+		// An Event's sign-up rows, and whether it is Cancelled: GET ?id= -> { cancelled, mailed, start, series, rows: [ { user_id,
 		// status } ], all: [ { user_id, status, ts, reminded } ] } (for an Event deleted since: the rows still under its key,
 		// and gone: true).
 		// POST { id, rows: [ { login | user_id, status, ts } ] } writes rows straight into the table at the Event's start (or
@@ -1076,7 +1169,7 @@ add_action(
 							$u   = isset( $row['login'] ) ? get_user_by( 'login', (string) $row['login'] ) : null;
 							$uid = $u ? (int) $u->ID : (int) ( $row['user_id'] ?? 0 );
 							$ts  = (int) ( $row['ts'] ?? $f['start'] );
-							$wpdb->replace( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+							if ( false === $wpdb->replace( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 								$t,
 								[
 									'event_key'   => $key,
@@ -1090,7 +1183,9 @@ add_action(
 									'created'     => $now,
 									'updated'     => $now,
 								]
-							);
+							) ) {
+								return ci_e2e_db_error();
+							}
 						}
 					}
 					wp_cache_delete( $id, 'post_meta' );
@@ -1101,6 +1196,7 @@ add_action(
 							'cancelled' => ! $test && metadata_exists( 'post', $id, 'cic_ev_cancelled' ),
 							'mailed'    => ! $test && metadata_exists( 'post', $id, 'cic_ev_cancel_mailed' ) ? (int) get_post_meta( $id, 'cic_ev_cancel_mailed', true ) : null,
 							'start'     => $test ? 0 : (int) cic_event_facts( $id )['start'],
+							'series'    => $test ? '' : (string) get_post_meta( $id, 'cic_ev_series', true ), // its Series ID ('' for none)
 							'rows'      => array_map(
 								fn( $x ) => [
 									'user_id' => (int) $x->user_id,
@@ -1175,7 +1271,11 @@ add_action(
 				'methods'             => 'POST',
 				'permission_callback' => $open,
 				'callback'            => function () {
-					ci_e2e_seed_rev_events();
+					delete_option( 'cic_rev_survey' ); // the Session Survey questions go back to the starting ones (spec 22 changes them)
+					$made = ci_e2e_seed_rev_events();
+					if ( is_wp_error( $made ) ) {
+						return $made;
+					}
 					return new WP_REST_Response( [ 'ok' => true ] );
 				},
 			]
@@ -1219,15 +1319,20 @@ add_action(
 				},
 			]
 		);
-		// Hold a Review Event's lock for a few seconds, the way a booking in progress does (the privacy tests erase someone meanwhile): ?secs=<n>
+		// Hold a Review Event's lock for a few seconds, the way a booking in progress does (the privacy tests erase someone meanwhile): POST ?secs=<n>.
+		// GET says whether it's held now (by anyone), so a test can wait for the hold to start instead of sleeping.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/rev-hold/(?P<id>[a-f0-9]{32})',
 			[
-				'methods'             => 'POST',
+				'methods'             => 'GET, POST',
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
 					$lock = 'rev_book_' . (string) $r['id'];
+					if ( 'GET' === $r->get_method() ) { // asks without taking it, so it never gets in the hold's way
+						global $wpdb;
+						return new WP_REST_Response( [ 'held' => null !== $wpdb->get_var( $wpdb->prepare( 'SELECT IS_USED_LOCK(%s)', cic_lock_name( $lock ) ) ) ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					}
 					if ( ! cic_lock( $lock, 0 ) ) {
 						return new WP_REST_Response( [ 'held' => false ] );
 					}
@@ -1464,7 +1569,7 @@ add_action(
 						if ( $r['leftover'] ) {
 							$u = get_user_by( 'login', (string) $r['leftover'] );
 							if ( $u ) {
-								$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+								if ( false === $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 									$t,
 									[
 										'expo_id'   => $id,
@@ -1473,7 +1578,9 @@ add_action(
 										'grp'       => 'faculty',
 										'sent'      => current_time( 'mysql', true ),
 									]
-								);
+								) ) {
+									return ci_e2e_db_error();
+								}
 							}
 						} elseif ( (int) $r['nth'] > 0 ) {
 							update_option( 'ci_e2e_returns_fail', (int) $r['nth'], false );
@@ -1530,7 +1637,7 @@ add_action(
 					if ( 'POST' === $r->get_method() && null !== $r['make'] ) {
 						$e    = cic_expo_get( (int) $r['expo'] );
 						$sent = (int) ( $e['settings']['survey_sent'] ?? 0 );
-						$wpdb->insert(
+						if ( false === $wpdb->insert(
 							$t,
 							[
 								'expo_id' => (int) $r['expo'],
@@ -1540,7 +1647,9 @@ add_action(
 								'items'   => wp_json_encode( array_map( 'intval', array_filter( explode( ',', (string) $r['items'] ) ) ) ),
 								'sent'    => gmdate( 'Y-m-d H:i:s', $sent ?: time() ),
 							]
-						);
+						) ) {
+							return ci_e2e_db_error();
+						}
 						return new WP_REST_Response( [ 'id' => (int) $wpdb->insert_id ] );
 					}
 					if ( 'POST' === $r->get_method() && null !== $r['unanswer'] ) { // ?unanswer=<id>: its answers go, and it can be answered again
@@ -1768,7 +1877,7 @@ add_action(
 						return is_wp_error( $c1 ) ? $c1 : ( is_wp_error( $c2 ) ? $c2 : $p );
 					}
 					$wpdb->update( cic_expo_tables()['people'], [ 'status' => 'accepted' ], [ 'id' => $p ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-					$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					if ( false === $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 						cic_expo_tables()['pitches'],
 						[
 							'expo_id'      => (int) $e['id'],
@@ -1794,9 +1903,11 @@ add_action(
 							'created'      => $now,
 							'updated'      => $now,
 						]
-					);
+					) ) {
+						return ci_e2e_db_error();
+					}
 					$owner = get_user_by( 'login', 'employer2' );
-					$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					if ( false === $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 						cic_expo_tables()['pitches'],
 						[
 							'expo_id'      => (int) $e['id'],
@@ -1826,7 +1937,9 @@ add_action(
 							'created'      => $now,
 							'updated'      => $now,
 						]
-					);
+					) ) {
+						return ci_e2e_db_error();
+					}
 					$foreign = (int) $wpdb->insert_id;
 					// Expo Survey rows with answers (one is a Program Item rating), a Return Invitation and the opt-out; the waiting
 					// person gets a survey row and a Return Invitation of their own, which erasing must leave alone
@@ -1835,7 +1948,7 @@ add_action(
 						$uid         => $u->user_email,
 						(int) $w->ID => $w->user_email,
 					] as $who => $mail ) {
-						$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						if ( false === $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 							$tt['surveys'],
 							[
 								'expo_id'  => (int) $e['id'],
@@ -1847,13 +1960,15 @@ add_action(
 								'sent'     => $now,
 								'answered' => $now,
 							]
-						);
+						) ) {
+							return ci_e2e_db_error();
+						}
 						$sid = (int) $wpdb->insert_id;
 						foreach ( [
 							[ 'q1', 'How was the day?', 'long', 0, 'Loved the quiet corners ' . $who ],
 							[ 'item', 'Privacy workshop', 'rating', $wk, '5' ],
 						] as [ $qid, $label, $type, $item, $val ] ) {
-							$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+							if ( false === $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 								$tt['answers'],
 								[
 									'expo_id'   => (int) $e['id'],
@@ -1865,9 +1980,11 @@ add_action(
 									'value'     => $val,
 									'at'        => $now,
 								]
-							);
+							) ) {
+								return ci_e2e_db_error();
+							}
 						}
-						$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						if ( false === $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 							$tt['returns'],
 							[
 								'expo_id'   => (int) $e['id'],
@@ -1876,7 +1993,9 @@ add_action(
 								'grp'       => 'alumni',
 								'sent'      => $now,
 							]
-						);
+						) ) {
+							return ci_e2e_db_error();
+						}
 					}
 					update_user_meta( $uid, 'cic_expo_no_invites', 1700000000 );
 					return new WP_REST_Response(
@@ -2354,23 +2473,26 @@ add_action(
 						}
 						if ( 'POST' === $r->get_method() ) {
 							$keep = (array) get_option( 'ci_e2e_snap_keep', [] );
+							// the snapshot itself is in its own post (ci_snapshot_put(), P3); its record is post meta
 							if ( $r['restore'] ) {
-								foreach ( [ CI_SNAP_META, CI_SNAP_INFO ] as $k ) {
-									delete_post_meta( $id, $k );
-									if ( isset( $keep[ $id ][ $k ] ) && '' !== $keep[ $id ][ $k ] ) {
-										update_post_meta( $id, $k, wp_slash( $keep[ $id ][ $k ] ) );
-									}
+								ci_snapshot_delete( $id );
+								if ( ! empty( $keep[ $id ]['snap'] ) ) {
+									ci_snapshot_put( $id, $keep[ $id ]['snap'] );
+								}
+								delete_post_meta( $id, CI_SNAP_INFO );
+								if ( isset( $keep[ $id ][ CI_SNAP_INFO ] ) && '' !== $keep[ $id ][ CI_SNAP_INFO ] ) {
+									update_post_meta( $id, CI_SNAP_INFO, wp_slash( $keep[ $id ][ CI_SNAP_INFO ] ) );
 								}
 								unset( $keep[ $id ] );
 							} else {
 								if ( ! isset( $keep[ $id ] ) ) {
 									$keep[ $id ] = [
-										CI_SNAP_META => get_post_meta( $id, CI_SNAP_META, true ),
+										'snap'       => ci_snapshot_get( $id ),
 										CI_SNAP_INFO => get_post_meta( $id, CI_SNAP_INFO, true ),
 									];
 								}
 								$sig = ci_snapshot_sig( $id );
-								update_post_meta( $id, CI_SNAP_META, wp_slash( [ 'html' => '<p>Old cards</p>', 'mounts' => [], 'sig' => $sig, 'v' => CI_THEME_VERSION, 'at' => time() ] ) );
+								ci_snapshot_put( $id, [ 'html' => '<p>Old cards</p>', 'mounts' => [], 'sig' => $sig, 'v' => CI_THEME_VERSION, 'at' => time() ] );
 								update_post_meta( $id, CI_SNAP_INFO, [ 'sig' => $sig, 'v' => CI_THEME_VERSION, 'at' => time() ] );
 							}
 							update_option( 'ci_e2e_snap_keep', $keep, false );
@@ -2455,7 +2577,7 @@ add_action(
 					if ( 'expo' === $what ) {
 						$now = current_time( 'mysql', true );
 						// phpcs:disable WordPress.DB.DirectDatabaseQuery
-						$wpdb->insert(
+						if ( false === $wpdb->insert(
 							cic_expo_tables()['expos'],
 							[
 								'title'    => $key,
@@ -2467,9 +2589,11 @@ add_action(
 								'created'  => $now,
 								'updated'  => $now,
 							]
-						);
+						) ) {
+							return ci_e2e_db_error();
+						}
 						$eid = (int) $wpdb->insert_id;
-						$wpdb->insert(
+						if ( false === $wpdb->insert(
 							cic_expo_tables()['regs'],
 							[
 								'expo_id' => $eid,
@@ -2479,7 +2603,9 @@ add_action(
 								'created' => $now,
 								'updated' => $now,
 							]
-						);
+						) ) {
+							return ci_e2e_db_error();
+						}
 						// phpcs:enable
 						return new WP_REST_Response( [ 'id' => $eid ] );
 					}
@@ -2497,7 +2623,7 @@ add_action(
 						$now = current_time( 'mysql', true );
 						$eid = md5( $key );
 						// phpcs:disable WordPress.DB.DirectDatabaseQuery
-						$wpdb->insert(
+						if ( false === $wpdb->insert(
 							cic_rev_tables()['events'],
 							[
 								'id'       => $eid,
@@ -2513,8 +2639,10 @@ add_action(
 								'created'  => $now,
 								'updated'  => $now,
 							]
-						);
-						$wpdb->insert(
+						) ) {
+							return ci_e2e_db_error();
+						}
+						if ( false === $wpdb->insert(
 							cic_rev_tables()['reviewers'],
 							[
 								'event_id' => $eid,
@@ -2524,7 +2652,9 @@ add_action(
 								'areas'    => '',
 								'slots'    => '',
 							]
-						);
+						) ) {
+							return ci_e2e_db_error();
+						}
 						// phpcs:enable
 						return new WP_REST_Response( [ 'id' => $eid ] );
 					}
@@ -2767,7 +2897,7 @@ add_action(
 					$t  = cic_expo_tables()['attendees'];
 					if ( 'POST' === $r->get_method() && $u ) {
 						$now = current_time( 'mysql', true );
-						$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						if ( false === $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 							$t,
 							[
 								'expo_id' => $id,
@@ -2778,7 +2908,9 @@ add_action(
 								'created' => $now,
 								'updated' => $now,
 							]
-						);
+						) ) {
+							return ci_e2e_db_error();
+						}
 					}
 					return new WP_REST_Response(
 						[
@@ -3349,7 +3481,10 @@ add_action(
 					$rv  = cic_rev_reviewer( (int) $r['reviewer'] );
 					$who = $r['login'] ? get_user_by( 'login', (string) $r['login'] ) : false;
 					$now = current_time( 'mysql', true );
-					$wpdb->insert(
+					if ( ! $rv ) {
+						return new WP_Error( 'ci_e2e', 'No such Reviewer.', [ 'status' => 404 ] );
+					}
+					if ( false === $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 						cic_rev_tables()['sessions'],
 						[
 							'event_id'    => $rv['event_id'],
@@ -3364,7 +3499,9 @@ add_action(
 							'created'     => $now,
 							'updated'     => $now,
 						]
-					); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					) ) {
+						return ci_e2e_db_error();
+					}
 					return new WP_REST_Response( [ 'id' => (int) $wpdb->insert_id ] );
 				},
 			]
@@ -3399,7 +3536,7 @@ add_action(
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
 					global $wpdb;
-					$wpdb->insert(
+					if ( false === $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 						cic_rev_tables()['answers'],
 						[
 							'session_id' => (int) $r['session'],
@@ -3410,7 +3547,9 @@ add_action(
 							'value'      => (string) $r['value'],
 							'at'         => current_time( 'mysql', true ),
 						]
-					); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					) ) {
+						return ci_e2e_db_error();
+					}
 					return new WP_REST_Response( [ 'id' => (int) $wpdb->insert_id ] );
 				},
 			]
@@ -3425,14 +3564,16 @@ add_action(
 				'callback'            => function ( WP_REST_Request $r ) {
 					global $wpdb;
 					$who = $r['login'] ? get_user_by( 'login', (string) $r['login'] ) : false;
-					$wpdb->insert(
+					if ( false === $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 						cic_rev_tables()['waitlist'],
 						[
 							'event_id' => (string) $r['event'],
 							'user_id'  => $who ? (int) $who->ID : (int) $r['student'],
 							'created'  => current_time( 'mysql', true ),
 						]
-					); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					) ) {
+						return ci_e2e_db_error();
+					}
 					return new WP_REST_Response( [ 'id' => (int) $wpdb->insert_id ] );
 				},
 			]
@@ -3465,7 +3606,10 @@ add_action(
 				},
 			]
 		);
-		// Staff's decision on a Reviewer sign-up (approved, declined, pending), the way Task 9's screen will make it.
+		// Staff's decision on a Reviewer sign-up (approved, declined, pending), through cic_rev_set_status(): a refusal
+		// (e.g. 409 cic_rev_booked, declining a Reviewer with reviews booked) is answered as that error, not hidden.
+		// ?force=1 writes the status straight to the row instead (no lock, no email), for a state the screens no longer
+		// allow but a Reviewer can still be in: declined with a booked Review Session.
 		register_rest_route(
 			'ci-e2e/v1',
 			'/rev-status/(?P<rid>\d+)',
@@ -3473,7 +3617,13 @@ add_action(
 				'methods'             => 'POST',
 				'permission_callback' => $open,
 				'callback'            => function ( WP_REST_Request $r ) {
-					return new WP_REST_Response( [ 'ok' => true === cic_rev_set_status( (int) $r['rid'], (string) $r['status'] ) ] );
+					global $wpdb;
+					if ( $r['force'] ) {
+						$n = $wpdb->update( cic_rev_tables()['reviewers'], [ 'status' => (string) $r['status'] ], [ 'id' => (int) $r['rid'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						return new WP_REST_Response( [ 'ok' => 1 === $n ], 1 === $n ? 200 : 404 );
+					}
+					$ok = cic_rev_set_status( (int) $r['rid'], (string) $r['status'] );
+					return is_wp_error( $ok ) ? $ok : new WP_REST_Response( [ 'ok' => true === $ok ] );
 				},
 			]
 		);

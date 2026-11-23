@@ -30,23 +30,36 @@ function cic_ev_pages() {
 /**
  * Upcoming Events shaped for the theme (cic_event_row()), soonest first.
  * Built once and kept for 10 minutes (or until an Event changes), not on every page view; the filter runs after,
- * since sign-up details depend on who is looking.
+ * since sign-up details depend on who is looking. $staff: with the Events that have a password (S2), for staff screens.
  */
-function cic_events_for_site() {
-	$out = get_transient( 'cic_ev_site' );
-	if ( ! is_array( $out ) ) {
-		$out = cic_events_for_site_build();
-		set_transient( 'cic_ev_site', $out, 10 * MINUTE_IN_SECONDS );
+function cic_events_for_site( bool $staff = false ) {
+	if ( $staff ) { // S2: staff's Sign-ups screen lists Events with a password too, built each time (never the cached copy)
+		$out = cic_events_for_site_build( false );
+	} else {
+		$out = get_transient( 'cic_ev_site' );
+		if ( ! is_array( $out ) ) {
+			$out = cic_events_for_site_build();
+			set_transient( 'cic_ev_site', $out, 10 * MINUTE_IN_SECONDS );
+		}
 	}
 	return apply_filters( 'cic_events_for_site', cic_event_rows_live( (array) $out, time() ) ); // an Event that ended since the list was cached is not listed
 }
 
-/** The Events list before the cic_events_for_site filter. */
-function cic_events_for_site_build() {
-	$tz  = cic_ev_tz();
-	$now = time();
-	$out = [];
-	foreach ( cic_events_query( [ 'state' => 'upcoming' ] ) as $post ) {
+/** The Events list before the cic_events_for_site filter; $public: none with a password (S2). */
+function cic_events_for_site_build( bool $public = true ) {
+	$tz           = cic_ev_tz();
+	$now          = time();
+	$out          = [];
+	$list         = cic_events_query( // S2: an Event with a password is in no list, and has no sign-up
+		[
+			'state'  => 'upcoming',
+			'public' => $public,
+		]
+	);
+	$prime        = new WP_Query();
+	$prime->posts = $list;
+	update_post_thumbnail_cache( $prime ); // P17: every photo in one query, not one per Event
+	foreach ( $list as $post ) {
 		$facts = cic_event_facts( (int) $post->ID );
 		if ( $facts['start'] <= 0 || $facts['cancelled'] ) { // P8: a Cancelled Event keeps its page but is not listed
 			continue;
@@ -87,10 +100,11 @@ function cic_events_for_lists() {
 	return cic_event_rows_folded( $rows, cic_ev_tz() );
 }
 
-/** An Event changed: the lists and the Site calendar (calendar.php) are built again. */
+/** An Event changed: the lists and the Site calendar (calendar.php) are built again, and earlier addresses looked up afresh (routes.php). */
 function cic_ev_site_bust() {
 	delete_transient( 'cic_ev_site' );
 	delete_transient( 'cic_ev_cal' );
+	delete_transient( 'cic_ev_old_miss' );
 }
 
 /* An Event saved, published, trashed or deleted, or its photo changed, changes the lists. */
@@ -132,7 +146,7 @@ add_action(
 				'permission_callback' => '__return_true',
 				'callback'            => function () {
 					$res = new WP_REST_Response( cic_events_for_lists() );
-					$res->header( 'Cache-Control', 'public, max-age=300' );
+					$res->header( 'Cache-Control', is_user_logged_in() ? 'private, no-store' : 'public, max-age=300' ); // S20: signed in, the list may hold the test event for this person only
 					return $res;
 				},
 			]

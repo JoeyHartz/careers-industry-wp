@@ -330,9 +330,9 @@ function cic_priv_groups() {
 			}
 			$freed = $wpdb->get_results( $wpdb->prepare( "SELECT event_key, event_ts FROM {$t['signups']} WHERE user_id = %d AND status = 'confirmed' AND event_ts > %d", $u->ID, time() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			$n     = $wpdb->delete( $t['signups'], [ 'user_id' => $u->ID ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			if ( function_exists( 'cic_signup_promote' ) ) {
+			if ( function_exists( 'cic_signup_promote_now' ) ) {
 				foreach ( (array) $freed as $f ) {
-					cic_signup_promote( $f->event_key, (int) $f->event_ts ); // the next person on the waitlist moves up
+					cic_signup_promote_now( $f->event_key, (int) $f->event_ts ); // the next person on the waitlist moves up, under the sign-up lock
 				}
 			}
 			return [ (bool) $n, false, [] ];
@@ -418,12 +418,22 @@ function cic_priv_groups() {
 				}
 				return $items;
 			},
-			function ( $email, $u ) use ( $type ) {
-				$n = 0;
+			function ( $email, $u, $must = false ) use ( $type ) {
+				$n    = 0;
+				$busy = false;
 				foreach ( cic_priv_posts( $type, $email, $u ? $u->ID : 0 ) as $p ) {
+					// an advising request still to come is cancelled first, as the person's own cancellation is: the adviser and
+					// the person are emailed (a confirmed one with a calendar cancellation) and the time is free again
+					if ( 'ci_adv_request' === $type && (int) get_post_meta( $p->ID, 'ci_start', true ) > time() && in_array( get_post_meta( $p->ID, 'ci_status', true ), [ 'pending', 'confirmed' ], true ) ) {
+						$res = cic_adv_set_status( $p->ID, 'cancelled' );
+						if ( is_wp_error( $res ) && 'cic_busy' === $res->get_error_code() && ! $must ) {
+							$busy = true; // left as it was: the eraser runs again
+							continue;
+						}
+					}
 					$n += wp_delete_post( $p->ID, true ) ? 1 : 0;
 				}
-				return [ $n > 0, false, [] ];
+				return $busy ? [ $n > 0, false, [ 'An advising request was being changed, so it is left for the next run.' ], false ] : [ $n > 0, false, [] ];
 			},
 		];
 	}
@@ -1139,7 +1149,12 @@ add_action(
 		$status = (string) get_user_meta( $u->ID, 'cic_status', true );
 		$owns   = function_exists( 'cic_email_verified' ) && cic_email_verified( $u ) && ! in_array( $status, [ 'unverified', 'declined' ], true );
 		$groups = cic_priv_groups();
+		$admin  = user_can( $u, 'manage_options' );
 		foreach ( [ 'cic-advising', 'cic-inquiries', 'cic-invites', 'rev_answers', 'rev_reviewers', 'rev_sessions', 'rev_waitlist', 'cic-expo', 'cic-email', 'cic-submissions' ] as $id ) {
+			// an Administrator's account takes no advising requests or inquiries with it: staff work on other people's in wp-admin
+			if ( $admin && in_array( $id, [ 'cic-advising', 'cic-inquiries' ], true ) ) {
+				continue;
+			}
 			$groups[ $id ][2]( $owns ? $u->user_email : '', $u, true ); // runs once: a busy Review Event is waited for, then gone ahead with
 		}
 	},

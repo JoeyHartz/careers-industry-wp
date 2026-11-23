@@ -75,6 +75,8 @@ jobs:
       actions: read # the earlier run's results
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false # nothing here uses git with the token (gh and the artifact download take it themselves)
       - name: Read version
         id: v
         run: |
@@ -140,7 +142,7 @@ jobs:
           cache: npm
       - name: Install the build tools (versions from package-lock.json)
         if: steps.v.outputs.exists == 'false'
-        run: npm ci
+        run: npm ci --ignore-scripts --no-audit --no-fund # no install scripts while this job can write releases (ci.yml builds the same way)
       - name: Minify scripts and styles
         if: steps.v.outputs.exists == 'false'
         run: bash tools/build-assets.sh

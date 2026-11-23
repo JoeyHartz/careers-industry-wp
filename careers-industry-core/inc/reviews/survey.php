@@ -200,7 +200,8 @@ function cic_rev_survey_done( int $sid, string $who ): bool {
 function cic_rev_survey_mail( array $c, string $who, string $id ): void {
 	$sid   = (int) $c['s']['id'];
 	$to    = 'student' === $who ? (string) $c['stu']->user_email : (string) $c['rv']['email'];
-	$other = 'student' === $who ? (string) $c['rv']['name'] : (string) $c['stu']->display_name;
+	$hide  = 'reviewer' === $who && cic_rev_hides_students( $c['rv'] ); // S4: a Reviewer who may not see the student yet isn't told their name
+	$other = 'student' === $who ? (string) $c['rv']['name'] : ( $hide ? 'a student' : (string) $c['stu']->display_name );
 	if ( ! is_email( $to ) ) {
 		return;
 	}
@@ -213,6 +214,7 @@ function cic_rev_survey_mail( array $c, string $who, string $id ): void {
 			'other'       => $other,
 			'event_title' => $c['row']['title'],
 			'survey_link' => cic_rev_survey_link( $sid, $who ),
+			'hidden'      => $hide ? cic_rev_hidden_block( $c['rv'], $c['row'] ) : cic_email_block( '' ),
 		]
 	);
 }
@@ -322,10 +324,18 @@ function cic_rev_survey_value( array $q, $v ) {
 	}
 }
 
+/** The name the questions use for the other person: the Reviewer's to the student; to a Reviewer who may not see the student yet (S4), "a student", as in the email. */
+function cic_rev_survey_other( array $c, string $who ): string {
+	if ( 'student' === $who ) {
+		return (string) $c['rv']['name'];
+	}
+	return cic_rev_hides_students( $c['rv'] ) ? 'a student' : (string) $c['stu']->display_name;
+}
+
 /** What the survey page needs: who is asking about whom, and the questions (none once this side has answered). */
 function cic_rev_survey_view( int $sid, string $who ): array {
 	$c     = cic_rev_mail_ctx( $sid );
-	$other = $c ? ( 'student' === $who ? (string) $c['rv']['name'] : (string) $c['stu']->display_name ) : '';
+	$other = $c ? cic_rev_survey_other( $c, $who ) : '';
 	$done  = cic_rev_survey_done( $sid, $who );
 	return [
 		'done'      => $done,
@@ -357,7 +367,7 @@ function cic_rev_survey_save( int $sid, string $who, array $in ) {
 		if ( cic_rev_survey_done( $sid, $who ) ) {
 			return new WP_Error( 'cic_rev_survey_done', 'You’ve already sent your answers. Thank you.', [ 'status' => 409 ] );
 		}
-		$other  = 'student' === $who ? (string) $c['rv']['name'] : (string) $c['stu']->display_name;
+		$other  = cic_rev_survey_other( $c, $who );
 		$rows   = [];
 		$fields = [];
 		foreach ( cic_rev_survey_for( $who, $other ) as $q ) {

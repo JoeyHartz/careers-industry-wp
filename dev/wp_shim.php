@@ -22,14 +22,52 @@ function delete_transient( $k ) { unset( $GLOBALS['__tr'][ $k ] ); }
 function wp_parse_args( $a, $d ) { return array_merge( $d, (array) $a ); }
 function esc_html( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
 function esc_attr( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
-function esc_url( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
-function esc_url_raw( $s ) { $s = trim( (string) $s ); return preg_match( '#^(https?|ftp|mailto):#i', $s ) || preg_match( '#^[/\#?]#', $s ) ? $s : ''; }
+// esc_url() and esc_url_raw() as WordPress's: spaces become %20, other unsafe characters go, text with no scheme gets http://, and a scheme it doesn't allow gives ''
+function _shim_clean_url( $url, $display ) {
+	$url = (string) $url;
+	if ( '' === $url ) return '';
+	$url = str_replace( ' ', '%20', ltrim( $url ) );
+	$url = preg_replace( '|[^a-z0-9-~+_.?#=!&;,/:%@$\|*\'()\[\]\x80-\xff]|i', '', $url );
+	if ( '' === $url ) return '';
+	if ( 0 !== stripos( $url, 'mailto:' ) ) { do { $was = $url; $url = str_ireplace( [ '%0d', '%0a' ], '', $url ); } while ( $was !== $url ); }
+	$url = str_replace( ';//', '://', $url );
+	if ( false === strpos( $url, ':' ) && ! in_array( $url[0], [ '/', '#', '?' ], true ) && ! preg_match( '/^[a-z0-9-]+?\.php/i', $url ) ) $url = 'http://' . $url;
+	if ( $display ) $url = str_replace( [ '&amp;', "'" ], [ '&#038;', '&#039;' ], preg_replace( '/&(?![a-z][a-z0-9]{1,7};|#[0-9]{1,7};|#x[0-9a-f]{1,6};)/i', '&#038;', $url ) );
+	if ( '/' === $url[0] ) return $url;
+	$p = preg_split( '/:|&#0*58;|&#x0*3a;/i', $url, 2 );
+	$ok = [ 'http', 'https', 'ftp', 'ftps', 'mailto', 'news', 'irc', 'irc6', 'ircs', 'gopher', 'nntp', 'feed', 'telnet', 'mms', 'rtsp', 'sms', 'svn', 'tel', 'fax', 'xmpp', 'webcal', 'urn' ];
+	if ( ! isset( $p[1] ) || preg_match( '%/\?%', $p[0] ) ) return $url;
+	$good = strtolower( $p[0] ) . ':' . $p[1]; // WordPress writes an allowed scheme back in lower case (HTTP://x is http://x)
+	return in_array( strtolower( $p[0] ), $ok, true ) && strtolower( $good ) === strtolower( $url ) ? $good : '';
+}
+function esc_url( $s ) { return _shim_clean_url( $s, true ); }
+function esc_url_raw( $s ) { return _shim_clean_url( $s, false ); }
 function esc_textarea( $s ) { return htmlspecialchars( (string) $s ); }
 function sanitize_text_field( $s ) { return trim( strip_tags( (string) $s ) ); }
 function sanitize_textarea_field( $s ) { return trim( strip_tags( (string) $s ) ); }
-function sanitize_email( $s ) { return filter_var( trim( (string) $s ), FILTER_VALIDATE_EMAIL ) ?: ''; }
+// sanitize_email() and is_email() as WordPress's: no length limit on the local part, a domain of two or more labels
+function sanitize_email( $email ) {
+	$email = (string) $email;
+	if ( strlen( $email ) < 6 || false === strpos( $email, '@', 1 ) ) return '';
+	[ $local, $domain ] = explode( '@', $email, 2 );
+	$local = preg_replace( '/[^a-zA-Z0-9!#$%&\'*+\/=?^_`{|}~\.-]/', '', $local );
+	$domain = trim( preg_replace( '/\.{2,}/', '', $domain ), " \t\n\r\0\x0B." );
+	if ( '' === $local || '' === $domain ) return '';
+	$subs = [];
+	foreach ( explode( '.', $domain ) as $sub ) { $sub = preg_replace( '/[^a-z0-9-]+/i', '', trim( $sub, " \t\n\r\0\x0B-" ) ); if ( '' !== $sub ) $subs[] = $sub; }
+	return count( $subs ) < 2 ? '' : $local . '@' . implode( '.', $subs );
+}
 function sanitize_key( $s ) { return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $s ) ); }
-function is_email( $s ) { return (bool) filter_var( $s, FILTER_VALIDATE_EMAIL ); }
+function is_email( $email ) {
+	$email = (string) $email;
+	if ( strlen( $email ) < 6 || false === strpos( $email, '@', 1 ) ) return false;
+	[ $local, $domain ] = explode( '@', $email, 2 );
+	if ( ! preg_match( '/^[a-zA-Z0-9!#$%&\'*+\/=?^_`{|}~\.-]+$/', $local ) || preg_match( '/\.{2,}/', $domain ) || trim( $domain, " \t\n\r\0\x0B." ) !== $domain ) return false;
+	$subs = explode( '.', $domain );
+	if ( count( $subs ) < 2 ) return false;
+	foreach ( $subs as $sub ) if ( trim( $sub, " \t\n\r\0\x0B-" ) !== $sub || ! preg_match( '/^[a-z0-9-]+$/i', $sub ) ) return false;
+	return $email;
+}
 function absint( $n ) { return abs( (int) $n ); }
 function wp_unslash( $s ) { return $s; }
 function wp_json_encode( $d, $f = 0 ) { return json_encode( $d, $f ); }
@@ -49,7 +87,7 @@ function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }
 function wp_mail( $to, $subj, $body, $h = [] ) { $GLOBALS['__mail'][] = compact( 'to', 'subj', 'body', 'h' ); return true; }
 function get_posts( $a = [] ) { return []; }
 function get_post( $id ) { return null; }
-function get_post_meta() { return ''; }
+function get_post_meta( $id = 0, $k = '', $single = false ) { return $GLOBALS['__meta'][ (int) $id ][ $k ] ?? ''; } // a check may put meta in $GLOBALS['__meta']
 function get_post_status() { return false; }
 function get_permalink() { return ''; }
 function wp_list_pluck( $l, $k ) { return array_column( $l, $k ); }

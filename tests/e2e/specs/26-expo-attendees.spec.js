@@ -2,7 +2,7 @@
 // (POST /expo/attend) and get a confirmation with the Expo day's calendar file; they can cancel; after the sign-up
 // deadline only staff can add them. Serial: later tests rely on the sign-ups earlier ones make.
 const { test, expect } = require('@playwright/test');
-const { login, waitForMail, clearMail, mail, runCron, linkIn } = require('../helpers');
+const { login, waitForMail, clearMail, mail, runCron, linkIn, restNonce } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -11,16 +11,26 @@ const EXPO_ADMIN = '/wp-admin/admin.php?page=cic-events&tab=expo';
 const E2E = '/wp-json/ci-e2e/v1/';
 let PK = {};
 
+/** Every browser context this file opens, closed after its last test (a context left open lives as long as the worker). */
+const contexts = [];
+async function newContext(browser) {
+  const ctx = await browser.newContext();
+  contexts.push(ctx);
+  return ctx;
+}
+test.afterAll(async () => {
+  for (const ctx of contexts.splice(0)) await ctx.close();
+});
 /** A signed-in person in a browser context of their own. */
 async function signedIn(browser, who) {
-  const page = await (await browser.newContext()).newPage();
+  const page = await (await newContext(browser)).newPage();
   await login(page, who);
   return page;
 }
 
 /** Call a ci/v1 route as the page's signed-in person, with the REST nonce. Returns { status, body, cache }. */
 async function api(page, method, path, body) {
-  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(page);
   const r = await page.request.fetch(REST + path, { method, headers: { 'X-WP-Nonce': nonce }, data: body });
   return { status: r.status(), body: await r.json().catch(() => null), cache: r.headers()['cache-control'] || '' };
 }
@@ -103,7 +113,7 @@ test('faculty and alumni can sign up; partners and staff cannot', async ({ brows
   }
 });
 
-test('staff see counts and the CSV', async ({ page, request }) => {
+test('staff see counts and the CSV', async ({ page, request, browser }) => {
   await login(page, 'admin');
   await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
   const counts = page.locator('#expo-attend-counts');
@@ -125,6 +135,12 @@ test('staff see counts and the CSV', async ({ page, request }) => {
   expect(text).toContain('Fay Culty');
   // signed out, the CSV is refused
   expect((await request.get(href, { maxRedirects: 0 })).status()).not.toBe(200);
+  // nor as a student: staff only (expo/admin.php: wp_die 403 before the nonce), and none of it in the answer
+  const stu = await signedIn(browser, 'student2');
+  const refused = await stu.request.get(href, { maxRedirects: 0 });
+  expect(refused.status()).toBe(403);
+  expect(await refused.text()).not.toContain('Fay Culty');
+  await stu.context().close();
 });
 
 test('cancelling a sign-up', async ({ page, request }) => {
@@ -325,7 +341,7 @@ test('a busy review keeps the move, and staff shift it from Portfolio reviews', 
   await page.fill('#expo-date', prev.toISOString().slice(0, 10));
   // someone else is changing the Review Event (a booking in progress holds its lock) while staff save: held well past the save's wait, so a slow run can't outlast it
   const hold = request.post(E2E + 'rev-hold/' + REV.id + '?secs=20');
-  await page.waitForTimeout(1000);
+  await expect.poll(async () => (await (await request.get(E2E + 'rev-hold/' + REV.id)).json()).held, { timeout: 5000 }).toBe(true);
   await submit(page, page.getByRole('button', { name: 'Save details' }));
   await expect(page.locator('.notice-warning')).toContainText('couldn’t move with it yet');
   expect((await (await hold).json()).held).toBe(true);
@@ -364,7 +380,7 @@ test('a busy Review Event is not "too late": the review stays booked and the wor
   await clearMail(request);
   // someone else is changing the Review Event for longer than the two tries wait
   const hold = request.post(E2E + 'rev-hold/' + REV.id + '?secs=20');
-  await new Promise((r) => setTimeout(r, 1000));
+  await expect.poll(async () => (await (await request.get(E2E + 'rev-hold/' + REV.id)).json()).held, { timeout: 5000 }).toBe(true);
   const r = await api(stu, 'DELETE', 'expo/attend');
   expect(r.status).toBe(200);
   expect(r.body.review_kept.when).toMatch(/ · /);
@@ -479,7 +495,7 @@ test.describe('attending students', () => {
   test('a member of a confirmed Exhibitor whose own permissions leave out the directory is told why', async ({ browser }) => {
     // staff switch "See the student directory" off for employer3 alone (Acme's other member), on their account page
     const admin = await signedIn(browser, 'admin');
-    const nonce = (await (await admin.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+    const nonce = await restNonce(admin);
     const hdr = { 'X-WP-Nonce': nonce };
     const id = (await (await admin.request.get('/wp-json/wp/v2/users?search=employer3&context=edit', { headers: hdr })).json()).find((u) => u.slug === 'employer3').id;
     const setDir = async (v) => {
@@ -589,8 +605,10 @@ test.describe('Representative links', () => {
     });
     expect(r.status).toBe(201);
     rid = r.body.reg.id;
+    await runCron(request, 'cic_acct_mailq'); // what is queued goes out first, or "nothing" proves nothing
     expect((await mail(request)).filter((x) => x.to.includes('nora.nobody@'))).toEqual([]); // nothing before it is confirmed
     expect((await request.post(E2E + 'expo-act?rid=' + rid + '&action=confirm')).ok()).toBeTruthy();
+    await runCron(request, 'cic_acct_mailq'); // a Representative's link goes through the mail queue
     const m = await waitForMail(request, (x) => /^Illinois Design Expo: your table at /.test(x.subject) && x.to.includes('nora.nobody@'));
     link = linkIn(m, /[?&]rep=\d+&t=\w{32}$/);
     expect(m.message).toMatch(/create an account/i);
@@ -633,7 +651,8 @@ test.describe('Representative links', () => {
         { name: 'Newt Newcomer', email: 'newt@rep-e2e.example' },
       ],
     });
-    expect(r.status).toBeLessThan(300);
+    expect(r.status).toBe(200); // PATCH expo/registration answers 200 (expo/rest.php)
+    await runCron(request, 'cic_acct_mailq'); // a Representative's link goes through the mail queue
     await waitForMail(request, (x) => /^Illinois Design Expo: your table at /.test(x.subject) && x.to.includes('newt@'));
     expect((await mail(request)).filter((x) => /your table at/.test(x.subject) && x.to.includes('nora.nobody@'))).toEqual([]);
   });
@@ -641,7 +660,7 @@ test.describe('Representative links', () => {
   test('while a withdrawal waits they are not an Exhibitor, the link still works, and a Representative added meanwhile is mailed once it is refused', async ({ browser, request }) => {
     await clearMail(request);
     const p = await signedIn(browser, 'employer4');
-    expect((await api(p, 'POST', 'expo/registration/withdraw')).status).toBeLessThan(300);
+    expect((await api(p, 'POST', 'expo/registration/withdraw')).status).toBe(200); // expo/rest.php
     const me = (await api(p, 'GET', 'expo/me')).body;
     expect(me.reg.status).toBe('withdraw_req');
     expect(me.exhibitor).toBe(false); // an Exhibitor is confirmed: the same rule as the Exhibitors list
@@ -655,9 +674,11 @@ test.describe('Representative links', () => {
         { name: 'Wren Waiting', email: 'wren@rep-e2e.example' },
       ],
     });
-    expect(r.status).toBeLessThan(300);
+    expect(r.status).toBe(200); // PATCH expo/registration answers 200 (expo/rest.php)
+    await runCron(request, 'cic_acct_mailq'); // what is queued goes out first, or "nothing" proves nothing
     expect((await mail(request)).filter((x) => x.to.includes('wren@'))).toEqual([]); // not while it waits
     expect((await request.post(E2E + 'expo-act?rid=' + rid + '&action=refuse_withdraw&note=Please+stay')).ok()).toBeTruthy();
+    await runCron(request, 'cic_acct_mailq'); // a Representative's link goes through the mail queue
     await waitForMail(request, (x) => /^Illinois Design Expo: your table at /.test(x.subject) && x.to.includes('wren@'));
     expect((await mail(request)).filter((x) => /your table at/.test(x.subject) && /nora\.nobody@|newt@/.test(x.to))).toEqual([]);
     expect((await api(p, 'GET', 'expo/me')).body.exhibitor).toBe(true);
@@ -665,7 +686,7 @@ test.describe('Representative links', () => {
 
   test('after a withdrawal is approved the link gets 403', async ({ browser, request }) => {
     const p = await signedIn(browser, 'employer4');
-    expect((await api(p, 'POST', 'expo/registration/withdraw')).status).toBeLessThan(300);
+    expect((await api(p, 'POST', 'expo/registration/withdraw')).status).toBe(200); // expo/rest.php
     expect((await request.get(REST + 'expo/rep?' + link.split('?')[1])).status()).toBe(200); // a request to withdraw: still theirs
     expect((await request.post(E2E + 'expo-act?rid=' + rid + '&action=approve_withdraw')).ok()).toBeTruthy();
     const r = await request.get(REST + 'expo/rep?' + link.split('?')[1]);

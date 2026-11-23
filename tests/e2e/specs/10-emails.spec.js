@@ -47,7 +47,9 @@ test('an edited email is the one sent; a test goes to you; back to the original 
   // a real request sends the edited wording
   await clearMail(request);
   const adv = await (await request.get('/wp-json/ci/v1/advising')).json();
-  const slot = adv.days.flatMap((d) => d.slots).filter((s) => s.open)[5];
+  const open = adv.days.flatMap((d) => d.slots).filter((s) => s.open);
+  expect(open.length, 'an open advising time').toBeGreaterThan(0);
+  const slot = open[Math.min(5, open.length - 1)]; // fewer are open late in the week
   const email = 'edit.check.' + Date.now() + '@illinois.edu';
   const r = await request.post('/wp-json/ci/v1/advising/request', { data: { ts: slot.ts, name: 'Edie Check', email, topic: 'Resume', format: 'in-person' } });
   expect(r.status()).toBe(201);

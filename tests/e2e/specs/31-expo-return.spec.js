@@ -5,7 +5,7 @@
 // emailed. Then the early window: while it's on, only invited organizations can register.
 // Serial: later tests rely on what earlier ones make. afterAll puts the accounts back and reseeds the Expo.
 const { test, expect } = require('@playwright/test');
-const { login, clearMail, mail, runCron, watchErrors } = require('../helpers');
+const { login, clearMail, mail, runCron, watchErrors, restNonce } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -32,7 +32,7 @@ async function as(browser, who) {
 
 /** Call a ci/v1 route as the page's signed-in person, with the REST nonce. Returns { status, body }. */
 async function api(page, method, path, body) {
-  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(page);
   const r = await page.request.fetch(REST + path, { method, headers: { 'X-WP-Nonce': nonce }, data: body });
   return { status: r.status(), body: await r.json().catch(() => null) };
 }
@@ -42,10 +42,15 @@ async function submit(page, locator) {
   await Promise.all([page.waitForNavigation(), locator.click()]);
 }
 
+/** n calendar days from today in Chicago (not 24-hour steps, which a clock change makes skip or repeat a day), as noon UTC that date. */
+const chicagoDay = (n) => {
+  const [y, m, d] = new Date().toLocaleDateString('en-CA', { timeZone: TZ }).split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n, 12));
+};
 /** A date in Chicago, n days from today, as the date fields take it (YYYY-MM-DD). */
-const ymd = (n) => new Date(Date.now() + n * 86400000).toLocaleDateString('en-CA', { timeZone: TZ });
+const ymd = (n) => chicagoDay(n).toISOString().slice(0, 10);
 /** The same day as the site writes it ("November 20"). */
-const monthDay = (n) => new Date(Date.now() + n * 86400000).toLocaleDateString('en-US', { timeZone: TZ, month: 'long', day: 'numeric' });
+const monthDay = (n) => chicagoDay(n).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric' });
 
 const flushQueue = (request) => runCron(request, 'cic_acct_mailq');
 const invites = async (request) => (await mail(request)).filter((x) => x.subject === SUBJECT);
@@ -188,7 +193,34 @@ test('a Send that can’t be recorded sends nothing and claims nothing, so staff
   expect((await (await request.post(E2E + 'expo-returns-fail?expo=' + NEXT.id + '&leftover=faculty2')).json()).rows).toEqual(['faculty2']);
 });
 
-test('Send: once, to the ticked people only, even from two tabs at once or a stale one', async ({ browser, request }) => {
+test('Send is refused with another form’s nonce, and to anyone but staff: nothing is recorded or sent', async ({ page, browser, request }) => {
+  const state = async () => (await request.get(E2E + 'expo-returns-fail?expo=' + NEXT.id)).json();
+  const before = await state(); // the leftover the test before left for the one after
+  await login(page, 'admin');
+  await page.goto(EXPO_ADMIN + '&expo=' + NEXT.id);
+  const f = page.locator('#expo-returns-form');
+  const action = await f.getAttribute('action');
+  const form = await f.evaluate((el) => Object.fromEntries(new FormData(el))); // one u[] (the last ticked): enough to send if it were let through
+  expect(form.cic_expo_do).toBe('returns_send');
+  const other = await page.locator('form:has(input[name=cic_expo_do]:not([value=returns_send])) input[name=_wpnonce]').first().inputValue();
+  // staff with another form's nonce: check_admin_referer() refuses it (403, expo/admin.php cic_expo_admin_actions())
+  expect((await page.request.post(action, { form: { ...form, _wpnonce: other }, maxRedirects: 0 })).status()).toBe(403);
+  // a student with the form as sent: not staff (403 before the nonce); to admin-post.php, which the account page's
+  // redirect for people who aren't staff leaves alone (accounts/signin.php)
+  const ctx = await browser.newContext();
+  try {
+    const stu = await ctx.newPage();
+    await login(stu, 'student');
+    expect((await stu.request.post('/wp-admin/admin-post.php', { form, maxRedirects: 0 })).status()).toBe(403);
+  } finally {
+    await ctx.close();
+  }
+  expect(await state()).toEqual(before);
+  await flushQueue(request);
+  expect(await invites(request)).toEqual([]);
+});
+
+test('Send: once, to the ticked people only, even from two tabs at once or a stale one', async ({ browser, request, baseURL }) => {
   const tabs = [];
   for (let i = 0; i < 3; i++) {
     const p = await (await browser.newContext()).newPage();
@@ -200,7 +232,19 @@ test('Send: once, to the ticked people only, even from two tabs at once or a sta
     tabs.push(p);
   }
   const send = (p) => submit(p, p.locator('#expo-returns').getByRole('button', { name: /^Send/ }));
+  // both Sends wait on the Expo's lock (held here, as a change in progress does; a Send waits up to 10 s,
+  // cic_expo_locked()) and go ahead together when it is let go, so they overlap however fast the runner is
+  const hold = request.post(E2E + 'expo-hold/' + NEXT.id + '?secs=3');
+  await expect.poll(async () => (await (await request.get(E2E + 'expo-hold/' + NEXT.id)).json()).held, { timeout: 5000 }).toBe(true);
   await Promise.all([send(tabs[0]), send(tabs[1])]);
+  expect((await (await hold).json()).held).toBe(true);
+  // one of the two sent, and the other was told they already had been (cic_expo_return_refusal(), expo/returns.php). Both
+  // tabs are the same account, whose notice is one slot (cic_flash(), helpers.php): a notice written while the other tab's is
+  // still unread replaces it, so the tabs show both notices or only one of them, but never one twice, and nothing else
+  const notes = (await Promise.all([tabs[0], tabs[1]].map((p) => p.locator('.notice-success p, .notice-error p').allTextContents()))).flat().map((t) => t.trim());
+  expect(notes.length).toBeGreaterThan(0);
+  for (const n of notes) expect(['Sent 4 Return Invitations. They go out over the next few minutes.', 'Return Invitations were already sent.']).toContain(n);
+  expect(new Set(notes).size).toBe(notes.length);
   await send(tabs[2]);
   await expect(tabs[2].locator('.notice-error')).toContainText('Return Invitations were already sent.');
 
@@ -210,11 +254,11 @@ test('Send: once, to the ticked people only, even from two tabs at once or a sta
   const to = (who) => ms.find((m) => m.to === who).message;
   // R12: Exhibitors to For partners, students to For students, alumni (and faculty) to the Expo page
   expect(to('employer2@acme-e2e.example')).toContain('Register a table');
-  expect(to('employer2@acme-e2e.example')).toContain('href="http://localhost:8888/events/illinois-design-expo/for-partners/"');
+  expect(to('employer2@acme-e2e.example')).toContain('href="' + new URL('/events/illinois-design-expo/for-partners/', baseURL).href + '"');
   expect(to('student@illinois.edu')).toContain('Sign up to attend');
-  expect(to('student@illinois.edu')).toContain('href="http://localhost:8888/events/illinois-design-expo/for-students/"');
+  expect(to('student@illinois.edu')).toContain('href="' + new URL('/events/illinois-design-expo/for-students/', baseURL).href + '"');
   expect(to('student3@illinois.edu')).toContain('Sign up to attend');
-  expect(to('student3@illinois.edu')).toContain('href="http://localhost:8888/events/illinois-design-expo/"');
+  expect(to('student3@illinois.edu')).toContain('href="' + new URL('/events/illinois-design-expo/', baseURL).href + '"');
   for (const m of ms) {
     expect(m.message).toContain('Don’t invite me to future Expos:');
     expect(m.message).toContain('?optout=');
@@ -295,8 +339,10 @@ test('the account shows the opt-out ticked, unticking turns invitations back on,
   expect((await api(page, 'GET', 'me')).body.user.expoInvites).toBe(false);
   const again = await api(page, 'POST', 'me/expo-invites', { out: false });
   expect(again).toMatchObject({ status: 200, body: { out: false } });
-  // restored: a signed-in POST with no nonce is refused
-  expect((await request.post(REST + 'me/expo-invites', { data: { out: true } })).status()).toBe(401);
+  // restored: a signed-in POST with no nonce is refused (the student's own cookies: WordPress treats a REST request with
+  // no nonce as signed out), and changes nothing
+  expect((await page.request.post(REST + 'me/expo-invites', { data: { out: true } })).status()).toBe(401);
+  expect((await api(page, 'GET', 'me')).body.user.expoInvites).toBe(true); // still on, as { out: false } just put it
 });
 
 test('the account opt-out is saved once however often it is sent', async ({ browser }) => {
@@ -304,6 +350,8 @@ test('the account opt-out is saved once however often it is sent', async ({ brow
   expect((await api(page, 'GET', 'me')).body.user.expoInvites).toBe(false);
   const r = await api(page, 'POST', 'me/expo-invites', { out: true }); // doing it twice changes nothing more
   expect(r.body).toEqual({ out: true });
+  expect((await api(page, 'POST', 'me/expo-invites', { out: true })).body).toEqual({ out: true });
+  expect((await api(page, 'GET', 'me')).body.user.expoInvites).toBe(false);
 });
 
 test('on My Expo, the opt-out link shows the masked email; Stop and Undo work, and the address loses the signature', async ({ browser, request }) => {

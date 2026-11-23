@@ -34,6 +34,17 @@ function cic_http_get( $url, $accept = '*/*', $timeout = 15 ) {
 	);
 }
 
+/**
+ * A feed's last good copy, saved as [ key, time, data ]: its data while it is the copy of this feed's address ($key)
+ * and no more than $max seconds old, otherwise null (past that the feed counts as failed, not as healthy).
+ */
+function cic_feed_copy( $saved, $key, $max, $now ) {
+	if ( ! is_array( $saved ) || ! isset( $saved['key'], $saved['time'] ) || ! is_array( $saved['data'] ?? null ) || $saved['key'] !== $key ) {
+		return null;
+	}
+	return $now - (int) $saved['time'] <= $max ? $saved['data'] : null;
+}
+
 /** HMAC-signed token for single-purpose links (advising confirm/decline/cancel). */
 function cic_sign( $data ) {
 	return hash_hmac( 'sha256', $data, wp_salt( 'auth' ) . '|cic' );
@@ -62,21 +73,41 @@ function cic_status_line( $ok, $text ) {
 	return '<span style="color:' . $color . '">' . $mark . ' ' . esc_html( $text ) . '</span>';
 }
 
-/** The transient that counts a rate-limit bucket's tries from this visitor's IP. */
-function cic_rate_key( $bucket ) {
-	$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'x';
-	return 'cic_rl_' . $bucket . '_' . md5( $ip );
+/**
+ * The visitor's address, for per-connection limits. REMOTE_ADDR: a forwarded header is never trusted on its own.
+ * A site behind a proxy or CDN sets the real address with the cic_client_ip filter (see the plugin's README).
+ */
+function cic_client_ip() {
+	$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+	$ip = (string) apply_filters( 'cic_client_ip', $ip );
+	return $ip !== '' ? $ip : 'x';
 }
 
-/** A short-lived per-IP rate limit. Returns false when the limit is hit. */
-function cic_rate_ok( $bucket, $limit, $window ) {
-	$key = cic_rate_key( $bucket );
-	$n   = (int) get_transient( $key );
-	if ( $n >= $limit ) {
+/** The transient that counts a rate-limit bucket's tries: one account's when $uid is given, else this visitor's address's. */
+function cic_rate_key( $bucket, $uid = 0 ) {
+	return 'cic_rl_' . $bucket . '_' . ( $uid ? 'u' . (int) $uid : md5( cic_client_ip() ) );
+}
+
+/**
+ * A short-lived rate limit, per account when $uid is given, else per connection. Returns false when the limit is hit.
+ * Counted under a lock, so parallel requests can't all read the same count.
+ */
+function cic_rate_ok( $bucket, $limit, $window, $uid = 0 ) {
+	$key  = cic_rate_key( $bucket, $uid );
+	$lock = 'rl_' . md5( $key );
+	if ( ! cic_lock( $lock, 2 ) ) {
 		return false;
 	}
-	set_transient( $key, $n + 1, $window );
-	return true;
+	try {
+		$n = (int) get_transient( $key );
+		if ( $n >= $limit ) {
+			return false;
+		}
+		set_transient( $key, $n + 1, $window );
+		return true;
+	} finally {
+		cic_unlock( $lock );
+	}
 }
 
 /**

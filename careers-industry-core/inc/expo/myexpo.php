@@ -80,9 +80,14 @@ function cic_expo_is_reviewer( int $expo_id, int $uid, string $email ): bool {
 /**
  * Everything My Expo needs to know about one signed-in person: uid, attending (an Expo Attendee), reg (their
  * organization's registration, when they're an Exhibitor member), roles (cic_expo_roles()) and viewer (the
- * cic_expo_entry_visible() booleans: staff, taking_part, exhibitor_member, presenter, reviewer).
+ * cic_expo_entry_visible() booleans: staff, taking_part, exhibitor_member, presenter, reviewer). Remembered for the rest
+ * of the request by account and Expo; cic_expo_memo_reset() forgets it (every cic_expo_front_bust(), and the Expo's lock
+ * once taken).
  */
 function cic_expo_who( int $uid, array $expo ): array {
+	if ( isset( $GLOBALS['cic_expo_memo']['who'][ (int) $expo['id'] ][ $uid ] ) ) {
+		return $GLOBALS['cic_expo_memo']['who'][ (int) $expo['id'] ][ $uid ];
+	}
 	$expo_id = (int) $expo['id'];
 	$email   = cic_expo_verified_email( $uid );
 	$att     = $uid ? cic_expo_attendee( $expo_id, $uid ) : null;
@@ -98,13 +103,15 @@ function cic_expo_who( int $uid, array $expo ): array {
 	// the Global Constraints' list: an Expo Attendee, an Exhibitor member, a presenter or accepted Panelist, an approved
 	// Reviewer, or staff (a Representative takes part through their link: cic_expo_rep_who())
 	$viewer['taking_part'] = $viewer['staff'] || $on || $viewer['exhibitor_member'] || $viewer['presenter'] || $viewer['reviewer'];
-	return [
+	// remembered for the request
+	$GLOBALS['cic_expo_memo']['who'][ $expo_id ][ $uid ] = [
 		'uid'       => $uid,
 		'attending' => $on,
 		'reg'       => $reg,
 		'roles'     => $roles,
 		'viewer'    => $viewer,
 	];
+	return $GLOBALS['cic_expo_memo']['who'][ $expo_id ][ $uid ];
 }
 
 /** The cic_expo_entry_visible() viewer for a signed-in person: staff, taking_part, exhibitor_member, presenter, reviewer. */
@@ -199,8 +206,55 @@ function cic_expo_place_clash( int $expo_id, int $uid, int $item_id, ?array $ent
 }
 
 /**
+ * PURE. Whether a Workshop Place in the item with this entry would be at the same time as one of the person's other
+ * places ($held: item id => [ start_ts, end_ts ], from cic_expo_places_held()). Items with no time yet never clash.
+ */
+function cic_expo_held_clash( array $held, int $item_id, ?array $entry ): bool {
+	if ( ! $entry || (int) $entry['start_ts'] <= 0 ) {
+		return false;
+	}
+	foreach ( $held as $iid => [ $start, $end ] ) {
+		if ( (int) $iid !== $item_id && (int) $start > 0 && cic_expo_overlaps( (int) $entry['start_ts'], (int) $entry['end_ts'], (int) $start, (int) $end ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
+ * The Workshop Places these people hold at an Expo, with the time of each item's Schedule Entry (its first, as
+ * cic_expo_item_entry() reads it): user id => [ item id => [ start_ts, end_ts ] ]. A place on an item with no entry is
+ * left out. Two queries for everyone.
+ */
+function cic_expo_places_held( int $expo_id, array $uids ): array {
+	global $wpdb;
+	$uids = array_values( array_unique( array_filter( array_map( 'intval', $uids ) ) ) );
+	if ( ! $uids ) {
+		return [];
+	}
+	$t    = cic_expo_tables();
+	$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT user_id, item_id FROM {$t['choices']} WHERE expo_id = %d AND status = 'place' AND user_id IN ( " . implode( ',', $uids ) . ' )', $expo_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- own table; the ids are ints
+	if ( ! $rows ) {
+		return [];
+	}
+	$iids = implode( ',', array_unique( array_map( fn( $r ) => (int) $r['item_id'], $rows ) ) );
+	$when = [];
+	foreach ( (array) $wpdb->get_results( "SELECT item_id, start_ts, end_ts FROM {$t['entries']} WHERE kind = 'item' AND item_id IN ( $iids ) ORDER BY id", ARRAY_A ) as $en ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table; the ids are ints
+		$when[ (int) $en['item_id'] ] = $when[ (int) $en['item_id'] ] ?? [ (int) $en['start_ts'], (int) $en['end_ts'] ];
+	}
+	$out = [];
+	foreach ( $rows as $r ) {
+		if ( isset( $when[ (int) $r['item_id'] ] ) ) {
+			$out[ (int) $r['user_id'] ][ (int) $r['item_id'] ] = $when[ (int) $r['item_id'] ];
+		}
+	}
+	return $out;
+}
+
+/**
  * Give an item's free Workshop Places to its waitlist, first come first (cic_expo_promote_next()), skipping anyone who
- * already holds a place at the same time. The caller holds the Expo's lock and emails the people returned after it.
+ * already holds a place at the same time. The waitlist and the waiting people's places are read once: under the lock,
+ * only this loop changes them. The caller holds the Expo's lock and emails the people returned after it.
  *
  * @return int[] The users promoted.
  */
@@ -212,23 +266,26 @@ function cic_expo_promote_locked( int $item_id ): array {
 	}
 	$entry = cic_expo_item_entry( $item_id );
 	$taken = cic_expo_places_taken( $item_id );
+	$rows  = cic_expo_waitlist( $item_id );
+	$held  = $taken < $item['capacity'] && $entry && $entry['start_ts'] > 0 ? cic_expo_places_held( $item['expo_id'], array_column( $rows, 'user_id' ) ) : [];
 	$out   = [];
 	$skip  = [];
 	while ( $taken < $item['capacity'] ) {
-		$rows = array_values( array_filter( cic_expo_waitlist( $item_id ), fn( $r ) => ! isset( $skip[ (int) $r['id'] ] ) ) );
-		$next = cic_expo_promote_next( $rows );
+		$left = array_values( array_filter( $rows, fn( $r ) => ! isset( $skip[ (int) $r['id'] ] ) ) );
+		$next = cic_expo_promote_next( $left );
 		if ( ! $next ) {
 			break;
 		}
-		$who = 0;
-		foreach ( $rows as $r ) {
+		$skip[ $next ] = true; // promoted now, or keeping their turn: not asked again in this loop
+		$who           = 0;
+		foreach ( $left as $r ) {
 			$who = (int) $r['id'] === $next ? (int) $r['user_id'] : $who;
 		}
-		if ( cic_expo_place_clash( $item['expo_id'], $who, $item_id, $entry ) ) {
-			$skip[ $next ] = true; // two Workshop Places never overlap: they keep their turn for when that changes
-			continue;
+		if ( cic_expo_held_clash( $held[ $who ] ?? [], $item_id, $entry ) ) {
+			continue; // two Workshop Places never overlap: they keep their turn for when that changes
 		}
 		$wpdb->update( cic_expo_tables()['choices'], [ 'status' => 'place' ], [ 'id' => $next ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+		cic_expo_front_bust(); // places left
 		$out[] = $who;
 		++$taken;
 	}
@@ -252,11 +309,13 @@ function cic_expo_places_from_choices( int $item_id ): array {
 	$rows  = (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, user_id FROM $t WHERE item_id = %d AND status = 'chosen' ORDER BY created, id", $item_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
 	$entry = cic_expo_item_entry( $item_id );
 	$free  = max( 0, $item['capacity'] - cic_expo_places_taken( $item_id ) );
+	$held  = $free > 0 && $entry && $entry['start_ts'] > 0 ? cic_expo_places_held( $item['expo_id'], array_column( $rows, 'user_id' ) ) : []; // their other places, once
 	$out   = [];
 	foreach ( $rows as $r ) {
 		$who    = (int) $r['user_id'];
-		$status = $free > 0 && ! cic_expo_place_clash( $item['expo_id'], $who, $item_id, $entry ) ? 'place' : 'waitlist';
+		$status = $free > 0 && ! cic_expo_held_clash( $held[ $who ] ?? [], $item_id, $entry ) ? 'place' : 'waitlist';
 		$wpdb->update( $t, [ 'status' => $status ], [ 'id' => (int) $r['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+		cic_expo_front_bust(); // places left
 		if ( 'place' === $status ) {
 			--$free;
 		}
@@ -330,6 +389,7 @@ function cic_expo_choose( int $uid, int $item_id ) {
 				return cic_expo_choose_error( 'save', 500, 'Your choice couldn’t be saved. Please try again.' );
 			}
 			$cid = (int) $wpdb->insert_id;
+			cic_expo_front_bust(); // places left
 			if ( 'waitlist' === $status ) {
 				// a free place the first in line can't take (they hold one at that time) goes to the next who can, the chooser included
 				$again    = cic_expo_promote_locked( $item_id );
@@ -394,6 +454,7 @@ function cic_expo_unchoose( int $uid, int $item_id ) {
 				return [ false, [] ];
 			}
 			$wpdb->delete( cic_expo_tables()['choices'], [ 'id' => $mine['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+			cic_expo_front_bust(); // places left
 			if ( 'place' !== $mine['status'] ) {
 				return [ true, [] ];
 			}
@@ -446,6 +507,7 @@ function cic_expo_release_try( int $expo_id, int $uid, bool $force = false ): bo
 		$out = [];
 		foreach ( cic_expo_choices_of( $expo_id, $uid ) as $iid => $c ) {
 			$wpdb->delete( cic_expo_tables()['choices'], [ 'id' => $c['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+			cic_expo_front_bust(); // places left
 			if ( 'place' === $c['status'] ) {
 				foreach ( cic_expo_promote_locked( $iid ) as $who ) {
 					$out[] = [ $who, $iid ];

@@ -157,7 +157,7 @@ function cic_email( $id, $to, $vars = [], $args = [] ) {
 	}
 	return cic_mail( $to, $subject, $html, $args );
 }
-/** Same, through the mail queue (sent in batches by cron). */
+/** Same, through the mail queue (sent in batches by cron). False when it isn't a known email or couldn't be queued. */
 function cic_email_queue( $id, $to, $vars = [], $args = [] ) {
 	if ( ! isset( cic_email_defs()[ $id ] ) ) {
 		return false;

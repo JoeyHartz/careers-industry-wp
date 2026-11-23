@@ -31,7 +31,8 @@ function cic_test_event_visible() {
 		return false;
 	}
 	$uid = get_current_user_id();
-	return cic_is_admin_user( get_userdata( $uid ) ) || ! get_user_meta( $uid, 'shibboleth_account', true );
+	// Administrators, and site test accounts (made under Users › Add New): not NetID people, partners or alumni
+	return cic_is_admin_user( get_userdata( $uid ) ) || ( ! get_user_meta( $uid, 'shibboleth_account', true ) && ! ( function_exists( 'cic_is_external' ) && cic_is_external( $uid ) ) );
 }
 add_filter(
 	'cic_events_for_site',
@@ -257,10 +258,16 @@ function cic_signup_add( $uid, $key, $ts ) {
 		return new WP_Error( 'cic_signup', 'Lots of sign-ups right now. Please try again in a moment.', [ 'status' => 503 ] );
 	}
 	try {
-		return cic_signup_add_locked( $uid, $key, $ts );
+		$res = cic_signup_add_locked( $uid, $key, $ts );
 	} finally {
 		cic_unlock( $lock );
 	}
+	// the email goes once the lock is let go, so others signing up for the Event don't wait on the mail server (P5)
+	if ( is_array( $res ) && isset( $res['mail'] ) ) {
+		cic_signup_mail( ...$res['mail'] );
+		unset( $res['mail'] );
+	}
+	return $res;
 }
 
 /**
@@ -286,7 +293,7 @@ function cic_signup_open_copy( string $key, int $ts ) {
 		];
 	} else {
 		$ev = cic_event_by_key( $key );
-		if ( ! $ev ) {
+		if ( ! $ev || '' !== (string) $ev->post_password ) { // S2: an Event with a password takes no sign-ups (its own password, whoever asks)
 			return $closed;
 		}
 		$f   = cic_event_facts( (int) $ev->ID );
@@ -339,7 +346,7 @@ function cic_signup_add_locked( $uid, $key, $ts ) {
 		'updated'     => $now,
 	];
 	if ( $cur ) {
-		$wpdb->update(
+		$saved = $wpdb->update(
 			$t,
 			$row + [
 				'created'    => $now,
@@ -348,14 +355,17 @@ function cic_signup_add_locked( $uid, $key, $ts ) {
 			[ 'id' => $cur->id ]
 		);
 	} else {
-		$wpdb->insert( $t, $row + [ 'created' => $now ] );
+		$saved = $wpdb->insert( $t, $row + [ 'created' => $now ] );
+	}
+	if ( false === $saved ) {
+		return new WP_Error( 'cic_signup', 'Your sign-up couldn’t be saved. Please try again.', [ 'status' => 500 ] );
 	}
 	cic_log( 'signup', $uid, $copy['title'] . ' (' . $copy['when'] . ')' . ( $status === 'waitlist' ? ', waitlist' : '' ) );
 	$pos = $status === 'waitlist' ? $c['waitlist'] + 1 : 0;
-	cic_signup_mail( $uid, $row, $status === 'confirmed' ? 'confirmed' : 'waitlist', $pos );
 	return [
 		'status'   => $status,
 		'position' => $pos,
+		'mail'     => [ $uid, $row, $status === 'confirmed' ? 'confirmed' : 'waitlist', $pos ], // cic_signup_add() sends it after the lock
 	];
 }
 
@@ -366,21 +376,27 @@ function cic_signup_cancel( $uid, $key, $ts ) {
 	if ( ! cic_lock( $lock, 10 ) ) {
 		return new WP_Error( 'cic_signup', 'Lots of sign-ups right now. Please try again in a moment.', [ 'status' => 503 ] );
 	}
+	$mails = [];
 	try {
-		return cic_signup_cancel_locked( $uid, $key, $ts );
+		$res = cic_signup_cancel_locked( $uid, $key, $ts, $mails );
 	} finally {
 		cic_unlock( $lock );
 	}
+	foreach ( $mails as $m ) { // whoever moved up is emailed once the lock is let go (P5)
+		cic_signup_mail( ...$m );
+	}
+	return $res;
 }
 
-function cic_signup_cancel_locked( $uid, $key, $ts ) {
+/** Cancel under the sign-up lock; the emails to whoever moved up are added to $mails for the caller to send after it. */
+function cic_signup_cancel_locked( $uid, $key, $ts, array &$mails ) {
 	global $wpdb;
 	$t   = cic_acct_tables()['signups'];
 	$cur = cic_signup_get( $key, $ts, $uid );
 	if ( ! $cur || ! in_array( $cur->status, [ 'confirmed', 'waitlist' ], true ) ) {
 		return true;
 	}
-	$wpdb->update(
+	$done = $wpdb->update(
 		$t,
 		[
 			'status'  => 'cancelled',
@@ -388,14 +404,42 @@ function cic_signup_cancel_locked( $uid, $key, $ts ) {
 		],
 		[ 'id' => $cur->id ]
 	);
+	if ( false === $done ) {
+		return new WP_Error( 'cic_signup', 'Your sign-up couldn’t be cancelled. Please try again.', [ 'status' => 500 ] );
+	}
 	cic_log( 'signup_cancel', $uid, $cur->event_title );
 	if ( $cur->status === 'confirmed' ) {
-		cic_signup_promote( $key, $ts );
+		cic_signup_promote( $key, $ts, $mails );
 	}
 	return true;
 }
 
-function cic_signup_promote( $key, $ts ) {
+/**
+ * Promote from the waitlist of $key at $ts under the sign-up lock a sign-up or a cancel takes (Q12), and email whoever
+ * moved up once it's let go (P5). For a place freed outside the lock (an account deleted or erased). When the lock can't
+ * be had in 10 seconds nothing moves up now; the next cancel or save of the Event promotes.
+ */
+function cic_signup_promote_now( $key, $ts ) {
+	$lock = 'signup_' . md5( $key . '|' . (int) $ts );
+	if ( ! cic_lock( $lock, 10 ) ) {
+		return;
+	}
+	$mails = [];
+	try {
+		cic_signup_promote( $key, (int) $ts, $mails );
+	} finally {
+		cic_unlock( $lock );
+	}
+	foreach ( $mails as $m ) {
+		cic_signup_mail( ...$m );
+	}
+}
+
+/**
+ * Move people up from the waitlist while there's room. Called under the sign-up lock of that start. With $mails, the
+ * "promoted" emails are added to it for the caller to send after the lock; without, they're sent straight away.
+ */
+function cic_signup_promote( $key, $ts, ?array &$mails = null ) {
 	global $wpdb;
 	$t = cic_acct_tables()['signups'];
 	if ( (int) $ts < time() ) {
@@ -408,7 +452,7 @@ function cic_signup_promote( $key, $ts ) {
 		if ( ! $next ) {
 			break;
 		}
-		$wpdb->update(
+		$done = $wpdb->update(
 			$t,
 			[
 				'status'  => 'confirmed',
@@ -416,8 +460,15 @@ function cic_signup_promote( $key, $ts ) {
 			],
 			[ 'id' => $next->id ]
 		);
+		if ( false === $done ) {
+			break; // not moved up, so nobody is told they were
+		}
 		cic_log( 'waitlist_promoted', $next->user_id, $next->event_title );
-		cic_signup_mail( $next->user_id, (array) $next, 'promoted' );
+		if ( null === $mails ) {
+			cic_signup_mail( $next->user_id, (array) $next, 'promoted' );
+		} else {
+			$mails[] = [ $next->user_id, (array) $next, 'promoted' ];
+		}
 		$c['confirmed']++;
 		$c['waitlist']--;
 	}

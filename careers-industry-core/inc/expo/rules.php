@@ -50,6 +50,25 @@ function cic_expo_pick_current( array $expos, int $now ): ?array {
 }
 
 /**
+ * How long the cached public data (cic_expo_front()) may be kept, in seconds: 10 minutes at most, and never past the
+ * second after an Expo ends, when cic_expo_pick_current() may pick another and an ended Expo lists no Exhibitors. Every
+ * change of what it shows clears it sooner (cic_expo_front_bust()); the 10 minutes bound what changes without one.
+ *
+ * @param array $expos Rows with end_ts.
+ * @param int   $now   Unix timestamp.
+ * @return int
+ */
+function cic_expo_front_ttl( array $expos, int $now ): int {
+	$ttl = 10 * MINUTE_IN_SECONDS;
+	foreach ( $expos as $e ) {
+		if ( (int) $e['end_ts'] >= $now ) {
+			$ttl = min( $ttl, (int) $e['end_ts'] + 1 - $now );
+		}
+	}
+	return $ttl;
+}
+
+/**
  * Default close of Table Registration: 23:59 local time, 21 days before the Expo's start date.
  *
  * @param int          $start_ts Expo start.
@@ -157,7 +176,7 @@ function cic_expo_reg_clean( array $in, array $pkgs, array $taken, ?array $was )
 		$site = 'https://' . $site;
 	}
 	$site = esc_url_raw( $site );
-	if ( ! preg_match( '#^https?://#i', $site ) ) {
+	if ( ! preg_match( '#^https?://#i', $site ) || ! preg_match( '/^[a-z0-9\x80-\xff-]+(?:\.[a-z0-9\x80-\xff-]+)+$/i', (string) wp_parse_url( $site, PHP_URL_HOST ) ) ) { // a host with a dot: WordPress makes "not a site" http://not%20a%20site
 		$site = '';
 	}
 	$clean['website'] = $site;
@@ -260,14 +279,29 @@ function cic_expo_signup_close_default( int $start_ts, DateTimeZone $tz ): int {
 }
 
 /**
- * Whether attending students are no longer shown (to anyone but staff): 30 days after the Expo ends.
+ * Whether attending students are no longer shown (to anyone but staff): 30 days after the Expo ends, or once it is
+ * cancelled.
  *
- * @param int $end_ts The Expo's end.
- * @param int $now    The time now.
+ * @param int    $end_ts The Expo's end.
+ * @param int    $now    The time now.
+ * @param string $status The Expo's status ('' when not known).
  * @return bool
  */
-function cic_expo_students_over( int $end_ts, int $now ): bool {
-	return $now > $end_ts + 30 * DAY_IN_SECONDS;
+function cic_expo_students_over( int $end_ts, int $now, string $status = '' ): bool {
+	return 'cancelled' === $status || $now > $end_ts + 30 * DAY_IN_SECONDS;
+}
+
+/**
+ * Whether a Representative's link still works for its Expo: until 7 days after the Expo ends, and never once the Expo is
+ * cancelled.
+ *
+ * @param string $status The Expo's status.
+ * @param int    $end_ts The Expo's end.
+ * @param int    $now    The time now.
+ * @return bool
+ */
+function cic_expo_rep_link_live( string $status, int $end_ts, int $now ): bool {
+	return 'cancelled' !== $status && $now <= $end_ts + 7 * DAY_IN_SECONDS;
 }
 
 /**

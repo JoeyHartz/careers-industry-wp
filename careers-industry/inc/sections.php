@@ -59,7 +59,22 @@ function ci_section_keys() {
 	if ( null !== $memo ) {
 		return $memo;
 	}
-	$k = (array) ( ci_sections_json()['sectionKeys'] ?? [] );
+	// a page view asks for these (its snapshot's signature, P19): kept on their own, so the 200 KB site-text.json is read
+	// only when it changes, not for its 5 KB of section keys on every view
+	$sig = CI_THEME_VERSION . '|' . (int) @filemtime( CI_THEME_DIR . 'inc/site-text.json' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+	$c   = get_transient( 'ci_section_keys' );
+	if ( is_array( $c ) && ( $c['sig'] ?? '' ) === $sig && is_array( $c['keys'] ?? null ) ) {
+		$k = $c['keys'];
+	} else {
+		$k = (array) ( ci_sections_json()['sectionKeys'] ?? [] );
+		set_transient(
+			'ci_section_keys',
+			[
+				'sig'  => $sig,
+				'keys' => $k,
+			]
+		);
+	}
 	foreach ( CI_EVENT_VIEWS as $v => $name ) {
 		$g                  = 'Event pages|' . $name;
 		$k[ "$v.head" ]     = [ $g ];
@@ -95,6 +110,31 @@ const CI_SECTION_FILES = [
 	'community'    => [ 'community' ],
 	'alumni'       => [ 'alumni' ],
 ];
+/**
+ * The parts of the Core plugin's site data (cic_site_data()) each section file reads, as site.js shares them (A.SITE,
+ * A.OUTCOMES, A.PARTNERS, A.EMPLOYERS, A.COMMUNITY, A.ALUMNI, A.INTERESTS, A.HINTS, A.FOLLOWUP, A.marquee() and the
+ * student portfolio grid) or as CI.site: a page's CI.site holds only those of the files it loads (ci_site_keys()); the
+ * editor gets all of it. The guides (guides.js, loaded with the resume and portfolio sections) read the email.
+ */
+const CI_SECTION_SITE = [
+	'home'      => [ 'strip' ],
+	'pathways'  => [ 'pathways', 'strip' ],
+	'employers' => [ 'employers', 'pathways' ],
+	'community' => [ 'community' ],
+	'alumni'    => [ 'alumni', 'majors' ],
+	'contact'   => [ 'interests', 'hints', 'followup', 'email' ],
+	'portfolio' => [ 'portfolios', 'email' ],
+	'resume'    => [ 'email' ],
+	'expo-live' => [ 'majors' ],
+];
+/** The site data keys these section files read (CI_SECTION_SITE). */
+function ci_site_keys( $files ) {
+	$out = [];
+	foreach ( (array) $files as $f ) {
+		$out = array_merge( $out, CI_SECTION_SITE[ $f ] ?? [] );
+	}
+	return array_values( array_unique( $out ) );
+}
 /** The section files this page needs: its own view's, and those of every section in its content. */
 function ci_section_files() {
 	$views = [ ci_current_view() ];
@@ -352,7 +392,7 @@ function ci_is_section_page( $post ) {
 	return $memo[ $key ] = ci_is_section_page_check( $post );
 }
 function ci_is_section_page_check( $post ) {
-	foreach ( parse_blocks( $post->post_content ) as $b ) {
+	foreach ( ci_parsed_blocks( $post ) as $b ) {
 		$name = $b['blockName'] ?? null;
 		if ( $name === null && trim( (string) $b['innerHTML'] ) === '' ) {
 			continue; // whitespace between blocks
@@ -362,6 +402,15 @@ function ci_is_section_page_check( $post ) {
 		}
 	}
 	return true;
+}
+/** The page's blocks, parsed once per request for the checks a page view makes (P19: not once for each of them). */
+function ci_parsed_blocks( $post ) {
+	static $memo = [];
+	$key         = $post->ID . ':' . md5( $post->post_content );
+	if ( ! isset( $memo[ $key ] ) ) {
+		$memo[ $key ] = parse_blocks( $post->post_content );
+	}
+	return $memo[ $key ];
 }
 function ci_page_blocks_build( $post ) {
 	$out = [];

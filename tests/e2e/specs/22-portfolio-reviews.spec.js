@@ -3,7 +3,7 @@
 // no links.
 // Serial (one file, later describes may rely on earlier ones): the whole file must pass on a fresh site.
 const { test, expect } = require('@playwright/test');
-const { login, runCron, watchErrors, waitForMail, mail, clearMail, linkIn } = require('../helpers');
+const { login, runCron, watchErrors, waitForMail, mail, clearMail, linkIn, restNonce } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -247,7 +247,7 @@ test.describe('Review Event pages on a converted Reviews page', () => {
     test.setTimeout(90000);
     await login(page, 'admin');
     await page.goto('/wp-admin/');
-    const h = { 'X-WP-Nonce': (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+    const h = { 'X-WP-Nonce': await restNonce(page) };
     const view = await (await request.get('/wp-json/ci-e2e/v1/page/reviews')).json();
     const id = view.id;
     const before = (await (await page.request.get('/wp-json/wp/v2/pages/' + id + '?context=edit', { headers: h })).json()).content.raw;
@@ -404,6 +404,42 @@ test.describe('Reviewers', () => {
     }
   });
 
+  test('a Reviewer without an account: their link stops when declined or withdrawn, and 14 days after the Review Event', async ({ page, request }) => {
+    const ev = await nightEvent(page, request);
+    const shift = async (hours, start) => expect((await request.post('/wp-json/ci-e2e/v1/rev-shift/' + ev.id, { data: { hours, start } })).ok()).toBeTruthy();
+    /** A new approved Reviewer with no account, and the token their email carries. */
+    const signUp = async (name) => {
+      const email = name.toLowerCase().replace(/\W+/g, '.') + '.' + Date.now() + '@example.com';
+      expect((await request.post(ev.route, { data: { name, email, areas: ['Motion'] } })).status()).toBe(201);
+      const rid = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=' + encodeURIComponent(email) + '&event=' + ev.id)).json()).id;
+      expect((await request.post('/wp-json/ci-e2e/v1/rev-approve/' + rid)).ok()).toBeTruthy();
+      await runCron(request, 'cic_acct_mailq');
+      const m = await waitForMail(request, (x) => x.to.includes(email) && /you.re reviewing/i.test(x.subject));
+      return { rid, tok: linkIn(m, /\?r=\d+&t=/).match(/t=([0-9a-f]+)/)[1] };
+    };
+    // a refused link answers a signed-out visitor 401 (cic_rev_rest_can(), reviews/rest.php); it works only while the
+    // sign-up is pending or approved, has no account, and until 14 days after the end (cic_rev_token_live(), reviewers.php)
+    const view = async (u) => (await request.get(REST + 'reviews/reviewer/' + u.rid + '?t=' + u.tok)).status();
+    const a = await signUp('Lia Link');
+    expect(await view(a)).toBe(200);
+    expect((await request.post('/wp-json/ci-e2e/v1/rev-status/' + a.rid + '?status=declined')).ok()).toBeTruthy();
+    expect(await view(a)).toBe(401);
+    expect((await request.post('/wp-json/ci-e2e/v1/rev-status/' + a.rid + '?status=approved')).ok()).toBeTruthy();
+    expect(await view(a)).toBe(200);
+    expect((await request.delete(REST + 'reviews/reviewer/' + a.rid + '?token=' + a.tok)).status()).toBe(200); // withdrawn with the link
+    expect(await view(a)).toBe(401);
+    const b = await signUp('Lou Later');
+    try {
+      await shift(-(13 * 24 + 2)); // it ended 13 days ago (2 hours long): the link still works
+      expect(await view(b)).toBe(200);
+      await shift(-(14 * 24 + 3)); // it ended 14 days and an hour ago
+      expect(await view(b)).toBe(401);
+    } finally {
+      await shift(0, ev.start); // exactly where it was
+    }
+    expect(await view(b)).toBe(200);
+  });
+
   test('a reviewer ticks the times they offer', async ({ page, browser, baseURL, request }) => {
     const ev = await nightEvent(page, request);
     await login(page, 'reviewer');
@@ -431,14 +467,24 @@ test.describe('Reviewers', () => {
     const rid = (await (await request.get('/wp-json/ci-e2e/v1/rev-reviewer?email=reviewer@illinois.edu&event=' + ev.id)).json()).id;
     expect(rid).toBeGreaterThan(0);
     const url = '/wp-json/ci/v1/reviews/reviewer/' + rid;
-    // anonymous, with no token or a wrong one
-    expect([401, 403]).toContain((await request.patch(url, { data: { slots: [] } })).status());
-    expect([401, 403]).toContain((await request.patch(url, { data: { slots: [], token: 'nope' } })).status());
-    expect([401, 403]).toContain((await request.post(url + '/copy', { data: {} })).status());
+    /** The sign-up as staff read it: its name, status and the times it offers. */
+    const signUp = async () => {
+      await login(page, 'admin');
+      const n = await restNonce(page);
+      const { mine } = await (await page.request.get(url, { headers: { 'X-WP-Nonce': n } })).json();
+      return JSON.stringify([mine.name, mine.status, mine.slots]);
+    };
+    const before = await signUp();
+    // anonymous, with no token or a wrong one: 401 (cic_rev_rest_can(), reviews/rest.php: 403 is for a signed-in person)
+    expect((await request.patch(url, { data: { slots: [] } })).status()).toBe(401);
+    expect((await request.patch(url, { data: { slots: [], token: 'nope' } })).status()).toBe(401);
+    expect((await request.post(url + '/copy', { data: {} })).status()).toBe(401);
     // another account
     await login(page, 'student');
-    const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+    const nonce = await restNonce(page);
     expect((await page.request.patch(url, { headers: { 'X-WP-Nonce': nonce }, data: { slots: [] } })).status()).toBe(403);
+    // and nothing changed
+    expect(await signUp()).toBe(before);
   });
 
   test('copy to the other dates in the series', async ({ page, browser, baseURL }) => {
@@ -552,7 +598,7 @@ test.describe('Reviewers', () => {
     const url = '/wp-json/ci/v1/reviews/reviewer/' + rid;
     expect([401, 403]).toContain((await request.patch(url, { data: { slots: [] } })).status()); // not yet theirs
     await login(page, 'student');
-    const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+    const nonce = await restNonce(page);
     // signed in with that email: the event page gives them the times to choose, and they may change them
     const pub = await (await page.request.get('/wp-json/ci/v1/reviews/' + ev.slug, { headers: { 'X-WP-Nonce': nonce } })).json();
     expect(pub.mine.grid).toHaveLength(6);
@@ -567,7 +613,7 @@ test.describe('Reviewers', () => {
 
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
 const REST = '/wp-json/ci/v1/';
-const nonceOf = async (page) => (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+const nonceOf = async (page) => await restNonce(page);
 const uploadPortfolio = async (page, h) => expect((await page.request.post(REST + 'me/file', { headers: h, multipart: { slot: 'portfolio', file: { name: 'portfolio.pdf', mimeType: 'application/pdf', buffer: PDF } } })).status()).toBe(200);
 const share = (over) => Object.assign({ areas: ['Packaging'], note: 'Packaging case study', url: '', pdf: true }, over || {});
 
@@ -687,7 +733,12 @@ test.describe('Booking', () => {
       const open = (await (await a.page.request.get(REST + 'reviews/' + ev.slug, { headers: a.h })).json()).reviewers.find((r) => r.name === 'Rae Viewer').times;
       const slot = open[open.length - 1].ts; // not the one the first student holds
       const body = share({ reviewer: rae, slot, pdf: false, url: 'https://example.com/portfolio' });
+      // both bookings wait on the Review Event's lock (held here, as a booking in progress does) and go ahead together
+      // when it is let go, so they overlap however fast the runner is (a booking waits up to 10 s: reviews/change.php)
+      const hold = a.page.request.post('/wp-json/ci-e2e/v1/rev-hold/' + ev.id + '?secs=3');
+      await expect.poll(async () => (await (await a.page.request.get('/wp-json/ci-e2e/v1/rev-hold/' + ev.id)).json()).held, { timeout: 5000 }).toBe(true);
       const res = await Promise.all([book(a, body), book(b, body)]);
+      expect((await (await hold).json()).held).toBe(true);
       const codes = res.map((r) => r.status()).sort();
       expect(codes).toEqual([200, 400]);
       const lost = res.find((r) => r.status() === 400);
@@ -782,9 +833,10 @@ test.describe('Booking', () => {
     expect(before.terms.agreed).toBe(false);
     expect(before.terms.html).toContain('student information');
     expect(JSON.stringify(before)).not.toContain('Motion reel');
-    expect([401, 403]).toContain((await request.get(p + '?token=' + tok, { maxRedirects: 0 })).status());
+    // (the portfolio route refuses everyone with 401, signed in or not; the other routes a signed-out visitor with 401: reviews/rest.php)
+    expect((await request.get(p + '?token=' + tok, { maxRedirects: 0 })).status()).toBe(401);
     expect((await request.post(REST + 'reviews/reviewer/' + rid + '/terms', { data: { token: tok } })).status()).toBe(400); // must tick
-    expect([401, 403]).toContain((await request.post(REST + 'reviews/reviewer/' + rid + '/terms', { data: { agree: true, token: 'c'.repeat(64) } })).status());
+    expect((await request.post(REST + 'reviews/reviewer/' + rid + '/terms', { data: { agree: true, token: 'c'.repeat(64) } })).status()).toBe(401);
     // an Administrator's session isn't the Reviewer's agreement: only the private link counts
     await login(page, 'admin');
     expect((await page.request.post(REST + 'reviews/reviewer/' + rid + '/terms', { headers: { 'X-WP-Nonce': await nonceOf(page) }, data: { agree: true } })).status()).toBe(403);
@@ -794,9 +846,9 @@ test.describe('Booking', () => {
     expect(after.terms.agreed).toBe(true);
     expect(after.sessions).toHaveLength(1);
     expect(after.sessions[0].note).toBe('Motion reel');
-    expect([401, 403]).toContain((await request.get(p, { maxRedirects: 0 })).status());
-    expect([401, 403]).toContain((await request.get(p + '?token=' + 'a'.repeat(64), { maxRedirects: 0 })).status());
-    expect([401, 403, 404]).toContain((await loser.page.request.get(p, { maxRedirects: 0 })).status()); // the student can't use it either
+    expect((await request.get(p, { maxRedirects: 0 })).status()).toBe(401);
+    expect((await request.get(p + '?token=' + 'a'.repeat(64), { maxRedirects: 0 })).status()).toBe(401);
+    expect((await loser.page.request.get(p, { maxRedirects: 0 })).status()).toBe(401); // the student can't use it either
     const go = await request.get(p + '?token=' + tok, { maxRedirects: 0 });
     expect(go.status()).toBe(302);
     expect(go.headers()['location']).toContain('cic_file=');
@@ -806,16 +858,21 @@ test.describe('Booking', () => {
     // the link works only for this student's file: a plain signed link (no session) still sends a signed-out visitor to sign in
     const plain = go.headers()['location'].replace(/[&?]rs=\d+/, '').replace(/[&?]rv=[0-9a-f]+/, '');
     expect((await request.get(plain, { maxRedirects: 0 })).status()).toBe(302);
-    // a Reviewer staff decline loses the portfolio at once, link or not
-    expect((await request.post('/wp-json/ci-e2e/v1/rev-status/' + rid + '?status=declined')).ok()).toBeTruthy();
-    expect([401, 403]).toContain((await request.get(p + '?token=' + tok, { maxRedirects: 0 })).status());
+    // staff can't decline a Reviewer with a review booked: cancel it first (Q15, cic_rev_set_status(), reviewers.php)
+    const refused = await request.post('/wp-json/ci-e2e/v1/rev-status/' + rid + '?status=declined');
+    expect(refused.status()).toBe(409);
+    expect((await refused.json()).code).toBe('cic_rev_booked');
+    // a Reviewer declined all the same (forced: no screen does it now) loses the portfolio at once, link or not
+    expect((await request.post('/wp-json/ci-e2e/v1/rev-status/' + rid + '?status=declined&force=1')).ok()).toBeTruthy();
+    expect((await request.get(p + '?token=' + tok, { maxRedirects: 0 })).status()).toBe(401);
     expect((await request.get(go.headers()['location'], { maxRedirects: 0 })).status()).toBe(302); // the earlier signed link goes to sign-in too
-    expect(JSON.stringify((await (await request.get(REST + 'reviews/reviewer/' + rid + '?t=' + tok)).json()).mine.sessions.map((x) => x.portfolio))).not.toContain('cic_file');
+    // and the private link itself stops working: it works only while the sign-up is pending or approved (S3, cic_rev_token_live())
+    expect((await request.get(REST + 'reviews/reviewer/' + rid + '?t=' + tok)).status()).toBe(401);
     expect((await request.post('/wp-json/ci-e2e/v1/rev-status/' + rid + '?status=approved')).ok()).toBeTruthy();
     // the Reviewer cancels with the token; a wrong token can't
-    expect([401, 403]).toContain((await request.delete(REST + 'reviews/session/' + sid, { data: { token: 'b'.repeat(64) } })).status());
+    expect((await request.delete(REST + 'reviews/session/' + sid, { data: { token: 'b'.repeat(64) } })).status()).toBe(401);
     expect((await request.delete(REST + 'reviews/session/' + sid, { data: { token: tok } })).status()).toBe(200);
-    expect([401, 403, 404, 400]).toContain((await request.get(p + '?token=' + tok, { maxRedirects: 0 })).status()); // a cancelled session shares nothing
+    expect((await request.get(p + '?token=' + tok, { maxRedirects: 0 })).status()).toBe(401); // a cancelled session shares nothing (cic_rev_portfolio_open())
     expect((await request.delete(REST + 'reviews/session/' + sid, { data: { token: tok } })).status()).toBeGreaterThanOrEqual(400); // and can't be cancelled twice
   });
 
@@ -1040,62 +1097,66 @@ test.describe('Emails', () => {
     }
   });
 
-  test('the day before, reminders and the reviewer\'s schedule go out, once; a late booking is still in them', async ({ request, browser, baseURL }) => {
-    const shift = async (hours, start) => expect((await request.post('/wp-json/ci-e2e/v1/rev-shift/' + ev.id, { data: { hours, start } })).ok()).toBeTruthy();
-    const move = async (id, ts) => expect((await request.post('/wp-json/ci-e2e/v1/rev-session-move/' + id, { data: { ts } })).ok()).toBeTruthy();
-    const late = await who(browser, baseURL, 'student3');
-    let lateId;
-    // the Slots are tomorrow (by the Chicago calendar) at 10:00 and 10:20: within the 36 hours the reminder looks ahead at
-    // any time of today, the first minutes after midnight and a 25-hour day included (noon and 12:20 were 36 h 20 min
-    // away at 00:00, so the later one was not reminded in the first 20 minutes of the day)
-    const slot = chicagoAt(1, 10, 0);
-    expect(slot + 1200 - Date.now() / 1000).toBeLessThanOrEqual(36 * 3600);
-    try {
-      // booking is still open (the Review Event is 30 hours away; it closes 24 hours before): the 7 am run and the hourly run send nothing
-      await shift(30);
-      await move(sid, slot);
-      await clearMail(request);
-      await runCron(request, 'cic_acct_daily');
-      await runCron(request, 'cic_rev_hourly');
-      await runCron(request, 'cic_acct_mailq');
-      expect(await subjectCount(request, /Your reviews tomorrow/, 'reviewer@illinois.edu')).toBe(0);
-      expect(await subjectCount(request, /tomorrow/i, 'student2@illinois.edu')).toBe(0);
-      // a booking made after those runs (a student booking late in the open window)
-      lateId = (await (await request.post('/wp-json/ci-e2e/v1/rev-session', { data: { reviewer: rae, login: 'student3', slot: slot + 1200 } })).json()).id;
-      // booking closes: the next runs remind both students and send the Reviewer one schedule that has both
-      await shift(20);
-      await move(sid, slot);
-      await move(lateId, slot + 1200);
-      await Promise.all([runCron(request, 'cic_rev_hourly'), runCron(request, 'cic_rev_hourly')]); // two overlapping runs send once
-      await runCron(request, 'cic_acct_daily');
-      await runCron(request, 'cic_acct_mailq');
-      const sched = await waitForMail(request, (x) => x.to.includes('reviewer@illinois.edu') && /Your reviews tomorrow/.test(x.subject));
-      expect(asText(sched)).toContain('Sam student2');
-      expect(asText(sched)).toContain('Sam student3');
-      expect(asText(sched)).toContain(NOTE);
-      expect(linkIn(sched, /example\.com\/portfolio/)).toBe(LINK);
-      const rem = await waitForMail(request, (x) => x.to.includes('student2@illinois.edu') && /tomorrow/i.test(x.subject));
-      expect(asText(rem)).toContain('Rae Viewer');
-      await waitForMail(request, (x) => x.to.includes('student3@illinois.edu') && /tomorrow/i.test(x.subject));
-      // after the overlapping runs: exactly one schedule and one reminder each
-      expect(await subjectCount(request, /Your reviews tomorrow/, 'reviewer@illinois.edu')).toBe(1);
-      expect(await subjectCount(request, /tomorrow/i, 'student2@illinois.edu')).toBe(1);
-      expect(await subjectCount(request, /tomorrow/i, 'student3@illinois.edu')).toBe(1);
-      // another run sends nothing new
-      await runCron(request, 'cic_rev_hourly');
-      await runCron(request, 'cic_acct_daily');
-      await runCron(request, 'cic_acct_mailq');
-      expect(await subjectCount(request, /Your reviews tomorrow/, 'reviewer@illinois.edu')).toBe(1);
-      expect(await subjectCount(request, /tomorrow/i, 'student2@illinois.edu')).toBe(1);
-      expect(await subjectCount(request, /tomorrow/i, 'student3@illinois.edu')).toBe(1);
-    } finally {
-      await shift(0, ev.start); // back to its time
-      if (lateId) {
-        await late.page.request.delete(REST + 'reviews/session/' + lateId, { headers: late.h });
-        await runCron(request, 'cic_acct_mailq'); // its cancellation email is not the next test's
+  // two runs at once, one winner: a retry would hide a missing lock, and there is no hold helper for this one
+  test.describe('Reminders from overlapping runs', () => {
+    test.describe.configure({ retries: 0 });
+    test('the day before, reminders and the reviewer\'s schedule go out, once; a late booking is still in them', async ({ request, browser, baseURL }) => {
+      const shift = async (hours, start) => expect((await request.post('/wp-json/ci-e2e/v1/rev-shift/' + ev.id, { data: { hours, start } })).ok()).toBeTruthy();
+      const move = async (id, ts) => expect((await request.post('/wp-json/ci-e2e/v1/rev-session-move/' + id, { data: { ts } })).ok()).toBeTruthy();
+      const late = await who(browser, baseURL, 'student3');
+      let lateId;
+      // the Slots are tomorrow (by the Chicago calendar) at 10:00 and 10:20: within the 36 hours the reminder looks ahead at
+      // any time of today, the first minutes after midnight and a 25-hour day included (noon and 12:20 were 36 h 20 min
+      // away at 00:00, so the later one was not reminded in the first 20 minutes of the day)
+      const slot = chicagoAt(1, 10, 0);
+      expect(slot + 1200 - Date.now() / 1000).toBeLessThanOrEqual(36 * 3600);
+      try {
+        // booking is still open (the Review Event is 30 hours away; it closes 24 hours before): the 7 am run and the hourly run send nothing
+        await shift(30);
+        await move(sid, slot);
+        await clearMail(request);
+        await runCron(request, 'cic_acct_daily');
+        await runCron(request, 'cic_rev_hourly');
+        await runCron(request, 'cic_acct_mailq');
+        expect(await subjectCount(request, /Your reviews tomorrow/, 'reviewer@illinois.edu')).toBe(0);
+        expect(await subjectCount(request, /tomorrow/i, 'student2@illinois.edu')).toBe(0);
+        // a booking made after those runs (a student booking late in the open window)
+        lateId = (await (await request.post('/wp-json/ci-e2e/v1/rev-session', { data: { reviewer: rae, login: 'student3', slot: slot + 1200 } })).json()).id;
+        // booking closes: the next runs remind both students and send the Reviewer one schedule that has both
+        await shift(20);
+        await move(sid, slot);
+        await move(lateId, slot + 1200);
+        await Promise.all([runCron(request, 'cic_rev_hourly'), runCron(request, 'cic_rev_hourly')]); // two overlapping runs send once
+        await runCron(request, 'cic_acct_daily');
+        await runCron(request, 'cic_acct_mailq');
+        const sched = await waitForMail(request, (x) => x.to.includes('reviewer@illinois.edu') && /Your reviews tomorrow/.test(x.subject));
+        expect(asText(sched)).toContain('Sam student2');
+        expect(asText(sched)).toContain('Sam student3');
+        expect(asText(sched)).toContain(NOTE);
+        expect(linkIn(sched, /example\.com\/portfolio/)).toBe(LINK);
+        const rem = await waitForMail(request, (x) => x.to.includes('student2@illinois.edu') && /tomorrow/i.test(x.subject));
+        expect(asText(rem)).toContain('Rae Viewer');
+        await waitForMail(request, (x) => x.to.includes('student3@illinois.edu') && /tomorrow/i.test(x.subject));
+        // after the overlapping runs: exactly one schedule and one reminder each
+        expect(await subjectCount(request, /Your reviews tomorrow/, 'reviewer@illinois.edu')).toBe(1);
+        expect(await subjectCount(request, /tomorrow/i, 'student2@illinois.edu')).toBe(1);
+        expect(await subjectCount(request, /tomorrow/i, 'student3@illinois.edu')).toBe(1);
+        // another run sends nothing new
+        await runCron(request, 'cic_rev_hourly');
+        await runCron(request, 'cic_acct_daily');
+        await runCron(request, 'cic_acct_mailq');
+        expect(await subjectCount(request, /Your reviews tomorrow/, 'reviewer@illinois.edu')).toBe(1);
+        expect(await subjectCount(request, /tomorrow/i, 'student2@illinois.edu')).toBe(1);
+        expect(await subjectCount(request, /tomorrow/i, 'student3@illinois.edu')).toBe(1);
+      } finally {
+        await shift(0, ev.start); // back to its time
+        if (lateId) {
+          await late.page.request.delete(REST + 'reviews/session/' + lateId, { headers: late.h });
+          await runCron(request, 'cic_acct_mailq'); // its cancellation email is not the next test's
+        }
+        await late.ctx.close();
       }
-      await late.ctx.close();
-    }
+    });
   });
 
   test('a student who cancels tells the Reviewer, with a cancellation for the calendar', async ({ request }) => {
@@ -1187,7 +1248,7 @@ test.describe('Staff', () => {
   /** The Slot cell of a Reviewer and a time in the grid. */
   const cell = (page, reviewer, time) => page.locator('#rev-grid tbody tr').filter({ has: page.locator('th', { hasText: reviewer }) }).locator('td[data-label="' + time + '"]');
 
-  test('the list shows each upcoming Review Event with its counts', async ({ page, request }) => {
+  test('the list shows each upcoming Review Event with its counts', async ({ page, request, browser, baseURL }) => {
     ev = await nightEvent(page, request);
     await login(page, 'admin');
     await page.goto(ADMIN);
@@ -1198,6 +1259,15 @@ test.describe('Staff', () => {
     await expect(page.locator('#rev-events tbody tr', { hasText: 'Virtual Portfolio Reviews' })).toHaveCount(2);
     // only Administrators
     expect((await request.get(ADMIN)).url()).toMatch(/wp-login/);
+    // an Editor, who may use the dashboard, is refused the screen (it needs manage_options: admin-menu.php), and sees none of it
+    const ed = await who(browser, baseURL, 'editor');
+    try {
+      const r = await ed.page.request.get(ADMIN, { maxRedirects: 0 });
+      expect(r.status()).toBe(403);
+      expect(await r.text()).not.toContain('Portfolio Review Night');
+    } finally {
+      await ed.ctx.close();
+    }
   });
 
   test('staff approve a reviewer and the student can book them', async ({ page, browser, baseURL }) => {
@@ -1425,14 +1495,14 @@ test.describe('Staff', () => {
     expect(csv).not.toMatch(/(^|,)"?=HYPERLINK/m);
     // the CSV needs the nonce in its link
     expect((await page.request.get(href.replace(/_wpnonce=[0-9a-f]+/, '_wpnonce=bad'))).status()).toBe(403);
-    // the Reviewer withdraws with their own link; they can't sign up again, and the error says what to do
+    // the Reviewer withdraws with their own link; they can't sign up again, and the error says what to do without saying they withdrew (S17)
     await runCron(request, 'cic_acct_mailq');
     const m = await waitForMail(request, (x) => x.to.includes(email) && /you.re reviewing/i.test(x.subject));
     const token = linkIn(m, /\?r=\d+&t=/).match(/t=([0-9a-f]+)/)[1];
     expect((await request.delete(REST + 'reviews/reviewer/' + rid + '?token=' + token)).status()).toBe(200);
     const again = await request.post(ev.route, { data: { name: 'Again', email, areas: ['Branding'] } });
     expect(again.status()).toBe(400);
-    expect((await again.json()).message).toContain('You withdrew from this review. Ask Careers staff to reinstate you.');
+    expect((await again.json()).message).toBe('That email address can’t sign up again for this event. If you signed up before, use the link in your email, or ask Careers staff.');
     // staff reinstate them
     await page.goto(screen(ev));
     await expect(row()).toContainText('Withdrew');

@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const CIC_EXPO_DB = 5; // bump when a table changes
+const CIC_EXPO_DB = 6; // bump when a table changes (6: the expo_id keys on choices and answers)
 
 function cic_expo_tables() {
 	global $wpdb;
@@ -219,7 +219,8 @@ function cic_expo_install_tables() {
 		created datetime NOT NULL,
 		PRIMARY KEY  (id),
 		UNIQUE KEY item_user (item_id,user_id),
-		KEY user_id (user_id)
+		KEY user_id (user_id),
+		KEY expo_id (expo_id)
 	) $c;"
 	);
 	dbDelta(
@@ -253,7 +254,8 @@ function cic_expo_install_tables() {
 		at datetime NOT NULL,
 		PRIMARY KEY  (id),
 		KEY survey_id (survey_id),
-		KEY item_id (item_id)
+		KEY item_id (item_id),
+		KEY expo_id (expo_id)
 	) $c;"
 	);
 	dbDelta(

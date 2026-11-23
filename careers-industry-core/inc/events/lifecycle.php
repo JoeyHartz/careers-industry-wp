@@ -155,14 +155,7 @@ function cic_event_after_save( int $id, array $old, string $old_title, string $o
 		}
 	}
 	if ( $live && $new['start'] > time() ) {
-		$lock = 'signup_' . md5( $key . '|' . $new['start'] ); // the lock a sign-up or a cancel takes for this start
-		if ( cic_lock( $lock, 10 ) ) {
-			try {
-				cic_signup_promote( $key, $new['start'] );
-			} finally {
-				cic_unlock( $lock );
-			}
-		}
+		cic_signup_promote_now( $key, $new['start'] ); // under the lock a sign-up or a cancel takes for this start; whoever moves up is emailed after it (P5)
 	}
 	if ( ! cic_event_change_mails( $old, $new, $old_state ) ) {
 		return 0;

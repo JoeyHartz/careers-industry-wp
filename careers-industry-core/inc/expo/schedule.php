@@ -127,7 +127,9 @@ function cic_expo_space_save( int $expo_id, array $in, int $id = 0 ) {
 		'sort'     => (int) ( $in['sort'] ?? 0 ),
 	];
 	if ( $was ) {
-		$wpdb->update( $t, $row, [ 'id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+		if ( false === $wpdb->update( $t, $row, [ 'id' => $id ] ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+			return new WP_Error( 'cic_expo_db', 'The Space couldn’t be saved.', [ 'status' => 500 ] );
+		}
 		return $id;
 	}
 	if ( ! $wpdb->insert( $t, $row ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
@@ -324,7 +326,9 @@ function cic_expo_entry_save( int $expo_id, array $in, int $id = 0 ) {
 			if ( $moved ) {
 				$set['seq'] = $was['seq'] + 1;
 			}
-			$wpdb->update( cic_expo_tables()['entries'], $set, [ 'id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+			if ( false === $wpdb->update( cic_expo_tables()['entries'], $set, [ 'id' => $id ] ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+				return new WP_Error( 'cic_expo_db', 'The entry couldn’t be saved.', [ 'status' => 500 ] );
+			}
 			if ( 'item' === $kind && $row['item_id'] && ( $was['start_ts'] !== $row['start_ts'] || $was['end_ts'] !== $row['end_ts'] ) && function_exists( 'cic_expo_promote_locked' ) ) {
 				$promoted = cic_expo_promote_locked( $row['item_id'] ); // a new time: someone waiting may no longer clash
 			}

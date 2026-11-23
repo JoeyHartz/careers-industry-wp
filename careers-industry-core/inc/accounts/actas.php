@@ -9,36 +9,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const CIC_ACTAS_COOKIE = 'cic_actas';
-const CIC_ACTAS_HOURS  = 4;
+const CIC_ACTAS_HOURS = 4;
 
-/** The Administrator acting right now (user id), or 0. Verified against a token stored on the Administrator. */
+/**
+ * The Administrator acting right now (user id), or 0. Read from this browser's sign-in session itself, which
+ * cic_actas_start() tags and gives a 4-hour life, so it holds exactly as long as the session does.
+ */
 function cic_acting_admin() {
-	$c = sanitize_text_field( wp_unslash( $_COOKIE[ CIC_ACTAS_COOKIE ] ?? '' ) );
-	if ( ! preg_match( '/^(\d+)\|([A-Za-z0-9]{40})$/', $c, $m ) ) {
+	$uid   = get_current_user_id();
+	$token = $uid ? wp_get_session_token() : '';
+	if ( ! $token ) {
 		return 0;
 	}
-	$s = get_user_meta( (int) $m[1], 'cic_actas', true );
-	if ( ! is_array( $s ) || $s['exp'] < time() || ! hash_equals( $s['h'], hash_hmac( 'sha256', $m[2], wp_salt( 'auth' ) ) ) ) {
+	$s     = WP_Session_Tokens::get_instance( $uid )->get( $token );
+	$admin = is_array( $s ) ? (int) ( $s['cic_actas'] ?? 0 ) : 0;
+	if ( ! $admin || $admin === $uid || ! user_can( $admin, 'manage_options' ) ) {
 		return 0;
 	}
-	if ( ! user_can( (int) $m[1], 'manage_options' ) || (int) $s['target'] !== get_current_user_id() ) {
-		return 0;
-	}
-	return (int) $m[1];
+	return $admin;
 }
-function cic_actas_cookie( $v, $ttl ) {
-	setcookie(
-		CIC_ACTAS_COOKIE,
-		$v,
-		[
-			'expires'  => $v ? time() + $ttl : time() - 3600,
-			'path'     => COOKIEPATH ?: '/',
-			'secure'   => is_ssl(),
-			'httponly' => true,
-			'samesite' => 'Lax',
-		]
-	); }
 
 /** Start acting as $target. Call from an Administrator request. */
 function cic_actas_start( $target ) {
@@ -47,41 +36,41 @@ function cic_actas_start( $target ) {
 	if ( ! current_user_can( 'manage_options' ) || ! $u || user_can( $u, 'manage_options' ) || $u->ID === $admin ) {
 		return new WP_Error( 'cic_actas', 'You can’t act on behalf of that account.' );
 	}
-	$t = wp_generate_password( 40, false );
-	update_user_meta(
-		$admin,
-		'cic_actas',
-		[
-			'h'      => hash_hmac( 'sha256', $t, wp_salt( 'auth' ) ),
-			'target' => $u->ID,
-			'exp'    => time() + CIC_ACTAS_HOURS * HOUR_IN_SECONDS,
-		]
-	);
 	cic_log( 'acting_start', $u->ID, 'Industry Relations (' . wp_get_current_user()->display_name . ') started acting on their behalf', $admin );
-	cic_actas_cookie( $admin . '|' . $t, CIC_ACTAS_HOURS * HOUR_IN_SECONDS );
 	if ( ! defined( 'CIC_EXT_LOGIN' ) ) {
 		define( 'CIC_EXT_LOGIN', true );
 	}
 	wp_clear_auth_cookie();
 	wp_set_current_user( $u->ID );
+	// the new session is marked as acting, with the Administrator's id, and lasts 4 hours
+	$tag  = function ( $session ) use ( $admin ) {
+		$session['cic_actas'] = $admin;
+		return $session;
+	};
+	$life = fn() => CIC_ACTAS_HOURS * HOUR_IN_SECONDS;
+	add_filter( 'attach_session_information', $tag, PHP_INT_MAX );
+	add_filter( 'auth_cookie_expiration', $life, PHP_INT_MAX );
 	wp_set_auth_cookie( $u->ID, false, is_ssl() );
+	remove_filter( 'attach_session_information', $tag, PHP_INT_MAX );
+	remove_filter( 'auth_cookie_expiration', $life, PHP_INT_MAX );
 	return true;
 }
 
-/* Switch back: ?cic_switch_back=1 */
+/* Switch back: the banner's button (a POST with a nonce). The acting session is ended, not just left. */
 add_action(
 	'init',
 	function () {
-		if ( empty( $_GET['cic_switch_back'] ) ) {
+		if ( empty( $_POST['cic_switch_back'] ) || ! cic_is_post() ) {
 			return;
 		}
+		check_admin_referer( 'cic_switch_back' );
 		$admin  = cic_acting_admin();
 		$target = get_current_user_id();
-		cic_actas_cookie( '', 0 );
 		if ( ! $admin ) {
 			wp_safe_redirect( home_url( '/' ) );
 			exit; }
-		delete_user_meta( $admin, 'cic_actas' );
+		WP_Session_Tokens::get_instance( $target )->destroy( wp_get_session_token() );
+		delete_user_meta( $admin, 'cic_actas' ); // kept by versions before the session was tagged
 		cic_log( 'acting_end', $target, 'Switched back to ' . get_userdata( $admin )->display_name, $admin );
 		wp_clear_auth_cookie();
 		wp_set_current_user( $admin );
@@ -90,15 +79,6 @@ add_action(
 		exit;
 	},
 	1
-);
-add_action(
-	'wp_logout',
-	function () {
-		$a = cic_acting_admin();
-		if ( $a ) {
-			delete_user_meta( $a, 'cic_actas' );
-		} cic_actas_cookie( '', 0 );
-	}
 );
 
 /* Banner while acting. */
@@ -111,8 +91,8 @@ add_action(
 		}
 		$u  = wp_get_current_user();
 		$ad = get_userdata( $a );
-		echo '<div class="cic-actas" role="status"><span><b>You’re acting as ' . esc_html( $u->display_name ) . '.</b> Everything you do is recorded under both your names (' . esc_html( $ad->display_name ) . ').</span><a class="btn hot" href="' . esc_url( add_query_arg( 'cic_switch_back', 1, home_url( '/' ) ) ) . '">Switch back</a></div>';
-		echo '<style>.cic-actas{position:fixed;left:0;right:0;bottom:0;z-index:99;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 18px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--orange,#FF5F05);color:var(--on-bright,#13294B);font:600 15px/1.35 var(--sans,system-ui);box-shadow:0 -6px 20px rgba(0,0,0,.18)}.cic-actas .btn{background:var(--navy,#13294B);border-color:var(--navy,#13294B);color:#fff}body{padding-bottom:64px}</style>';
+		echo '<div class="cic-actas" role="status"><span><b>You’re acting as ' . esc_html( $u->display_name ) . '.</b> Everything you do is recorded under both your names (' . esc_html( $ad->display_name ) . ').</span><form method="post" action="' . esc_url( home_url( '/' ) ) . '">' . wp_nonce_field( 'cic_switch_back', '_wpnonce', false, false ) . '<button class="btn hot" name="cic_switch_back" value="1">Switch back</button></form></div>';
+		echo '<style>.cic-actas{position:fixed;left:0;right:0;bottom:0;z-index:99;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 18px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--orange,#FF5F05);color:var(--on-bright,#13294B);font:600 15px/1.35 var(--sans,system-ui);box-shadow:0 -6px 20px rgba(0,0,0,.18)}.cic-actas form{margin:0}.cic-actas .btn{background:var(--navy,#13294B);border-color:var(--navy,#13294B);color:#fff}body{padding-bottom:64px}</style>';
 	},
 	99
 );

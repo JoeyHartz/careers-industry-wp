@@ -20,8 +20,9 @@ const CIC_ORG_TICKS = [
 /**
  * Check the details a Member may edit. Only site, loc, summary, focus, industries and majors are read; any other
  * key (level, Listed, ticks, type, domains) is ignored. Focus is kept for community organizations, industries and
- * majors for employers. A website without a scheme gets https://; a website that still isn't one (javascript:, junk,
- * over 200 characters) is an error and is left out of the clean values, so saving them keeps the stored website.
+ * majors for employers. A website without a scheme gets https://; a website that still isn't one (javascript:, junk, a
+ * host with no dot, over 200 characters) is an error and is left out of the clean values, so saving them keeps the
+ * stored website.
  *
  * @param array  $in           Submitted values.
  * @param string $type         'employer' or 'community'.
@@ -39,7 +40,7 @@ function cic_org_clean_details( array $in, string $type, array $industry_ids, ar
 			$site = 'https://' . $site;
 		}
 		$url = '' === $site ? '' : esc_url_raw( $site );
-		if ( '' !== $site && ( ! preg_match( '#^https?://[^\s/]+#i', $url ) || strlen( $url ) > 200 ) ) {
+		if ( '' !== $site && ( ! preg_match( '#^https?://[^\s/]+#i', $url ) || ! preg_match( '/^[a-z0-9\x80-\xff-]+(?:\.[a-z0-9\x80-\xff-]+)+$/i', (string) wp_parse_url( $url, PHP_URL_HOST ) ) || strlen( $url ) > 200 ) ) { // a host with a dot: WordPress makes "not a site" http://not%20a%20site
 			$errors['site'] = 'Enter a web address such as https://example.com';
 		} else {
 			$clean['site'] = $url; // left out on an error, so a saved website is kept
@@ -157,7 +158,7 @@ function cic_org_logo( int $org_id ): string {
 
 /**
  * Keep an uploaded logo (a $_FILES entry) as the Partner Organization's thumbnail: PNG, JPEG or WebP, at most 2 MB, a
- * real image. The old logo is deleted if nothing else uses it.
+ * real image of at most 4000 pixels a side. The old logo is deleted if nothing else uses it.
  *
  * @return string|WP_Error The logo's URL (medium size).
  */
@@ -178,8 +179,12 @@ function cic_org_logo_store( int $org_id, array $file ) {
 		'webp'     => 'image/webp',
 	];
 	$type  = wp_check_filetype_and_ext( $file['tmp_name'], (string) ( $file['name'] ?? '' ), $mimes );
-	if ( empty( $type['ext'] ) || empty( $type['type'] ) || ! @getimagesize( $file['tmp_name'] ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+	$size  = empty( $type['ext'] ) || empty( $type['type'] ) ? false : @getimagesize( $file['tmp_name'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+	if ( ! $size ) {
 		return new WP_Error( 'cic_expo_logo_type', 'The logo must be a PNG, JPEG or WebP image.', [ 'status' => 400 ] );
+	}
+	if ( (int) $size[0] > 4000 || (int) $size[1] > 4000 ) { // its sizes are made in this request: a huge image could run it out of memory
+		return new WP_Error( 'cic_expo_logo_px', 'The logo must be at most 4000 pixels wide and 4000 pixels high.', [ 'status' => 400 ] );
 	}
 	require_once ABSPATH . 'wp-admin/includes/file.php';
 	require_once ABSPATH . 'wp-admin/includes/media.php';
@@ -206,6 +211,9 @@ function cic_org_logo_store( int $org_id, array $file ) {
 		wp_delete_attachment( $old, true );
 	}
 	cic_bust_site_data(); // the logo is on the public Employers and Community cards, from any upload route
+	if ( function_exists( 'cic_expo_front_bust' ) ) {
+		cic_expo_front_bust(); // and on the Expo's Exhibitors
+	}
 	return cic_org_logo( $org_id );
 }
 
@@ -733,7 +741,7 @@ add_action(
 						cic_org_logo_remove( $oid );
 						return cic_ok( $uid );
 					}
-					if ( ! cic_rate_ok( 'orglogo' . $uid, 20, HOUR_IN_SECONDS ) ) {
+					if ( ! cic_rate_ok( 'orglogo', 20, HOUR_IN_SECONDS, $uid ) ) {
 						return new WP_Error( 'cic_rate', 'Too many uploads. Try again later.', [ 'status' => 429 ] );
 					}
 					$files = $q->get_file_params();

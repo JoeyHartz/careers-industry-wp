@@ -187,7 +187,9 @@ function cic_expo_regs_of( int $expo_id, string $status = '' ): array {
 		),
 		ARRAY_A
 	);
-	return array_map( 'cic_expo_reg_row', $rows );
+	$reps = cic_expo_reps_of( array_column( $rows, 'id' ) ); // once for the list, not twice per registration
+	$pkgs = cic_expo_packages( $expo_id );
+	return array_map( fn( $r ) => cic_expo_reg_row( $r, $reps[ (int) $r['id'] ] ?? [], $pkgs ), $rows );
 }
 
 /** The start of a form that posts one staff action: its nonce, the action, the Expo, the filter, and any hidden fields. */
@@ -1790,9 +1792,13 @@ function cic_expo_attend_source_label( string $source ): string {
 /** An Expo's attending Expo Attendees, in sign-up order, with their accounts (rows whose account is gone are left out). */
 function cic_expo_attendees_of( int $expo_id ): array {
 	global $wpdb;
-	$t   = cic_expo_tables()['attendees'];
-	$out = [];
-	foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE expo_id = %d AND status = 'attending' ORDER BY id", $expo_id ), ARRAY_A ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
+	$t    = cic_expo_tables()['attendees'];
+	$out  = [];
+	$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE expo_id = %d AND status = 'attending' ORDER BY id", $expo_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
+	if ( $rows ) {
+		cache_users( array_map( 'intval', array_column( $rows, 'user_id' ) ) ); // their accounts in one query, as cic_expo_students() does
+	}
+	foreach ( $rows as $r ) {
 		$u = get_userdata( (int) $r['user_id'] );
 		if ( $u ) {
 			$out[] = cic_expo_attendee_row( $r ) + [ 'user' => $u ];

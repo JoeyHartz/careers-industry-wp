@@ -81,7 +81,7 @@ function cic_turnstile_check( WP_REST_Request $q ) {
 			'body'    => [
 				'secret'   => CI_TURNSTILE_SECRET,
 				'response' => $token,
-				'remoteip' => sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' ) ),
+				'remoteip' => 'x' === cic_client_ip() ? '' : cic_client_ip(),
 			],
 		]
 	);
@@ -140,19 +140,24 @@ function cic_password_problem( $pw, $email = '' ) {
 }
 
 /* ---------- Secrets at rest (2FA keys) ---------- */
+const CIC_2FA_NO_SEAL = 'An authenticator app can’t be set up on this site right now. Use a code by email instead, and let Industry Relations know.';
+/** The key encrypted for storing, or '' when it can't be (no OpenSSL, or encryption failed): it's never stored readable. */
 function cic_seal( $plain ) {
 	if ( ! function_exists( 'openssl_encrypt' ) ) {
-		return 'p:' . base64_encode( $plain );
+		return '';
 	}
 	$key = hash( 'sha256', wp_salt( 'secure_auth' ) . '|cic-2fa', true );
 	$iv  = random_bytes( 12 );
 	$tag = '';
 	$ct  = openssl_encrypt( $plain, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag );
+	if ( false === $ct || strlen( $tag ) !== 16 ) {
+		return '';
+	}
 	return 'g:' . base64_encode( $iv . $tag . $ct );
 }
 function cic_unseal( $sealed ) {
 	$sealed = (string) $sealed;
-	if ( strpos( $sealed, 'p:' ) === 0 ) {
+	if ( strpos( $sealed, 'p:' ) === 0 ) { // stored unencrypted by versions before the audit fixes, on a site without OpenSSL
 		return base64_decode( substr( $sealed, 2 ) );
 	}
 	if ( strpos( $sealed, 'g:' ) !== 0 ) {
@@ -269,23 +274,32 @@ function cic_email_code_send( $uid, $why = 'sign in' ) {
 		[ 'system' => true ]
 	);
 }
+/** Whether $code is the emailed code. Each try is counted under a lock, so parallel tries can't get past the five. */
 function cic_email_code_check( $uid, $code ) {
-	$c = cic_umeta_arr( $uid, 'cic_ecode' );
-	if ( ! $c || $c['exp'] < time() || $c['tries'] >= 5 ) {
+	if ( ! cic_lock( '2fa_' . (int) $uid ) ) {
 		return false;
 	}
-	$c['tries']++;
-	update_user_meta( $uid, 'cic_ecode', $c );
-	$code = preg_replace( '/\D/', '', (string) $code );
-	if ( strlen( $code ) !== 6 || ! wp_check_password( $code, $c['h'] ) ) {
-		return false;
+	try {
+		$c = cic_umeta_arr( $uid, 'cic_ecode' );
+		if ( ! $c || $c['exp'] < time() || $c['tries'] >= 5 ) {
+			return false;
+		}
+		$c['tries']++;
+		update_user_meta( $uid, 'cic_ecode', $c );
+		$code = preg_replace( '/\D/', '', (string) $code );
+		if ( strlen( $code ) !== 6 || ! wp_check_password( $code, $c['h'] ) ) {
+			return false;
+		}
+		delete_user_meta( $uid, 'cic_ecode' );
+		return true;
+	} finally {
+		cic_unlock( '2fa_' . (int) $uid );
 	}
-	delete_user_meta( $uid, 'cic_ecode' );
-	return true;
 }
 
 /* ---------- One-time links (email verification 24 h, 2FA reset 30 min, password reset 30 min) ---------- */
-function cic_link_make( $uid, $purpose, $ttl ) {
+/** A new one-time link's token. $more is kept with it (such as the address a link was sent to). */
+function cic_link_make( $uid, $purpose, $ttl, $more = [] ) {
 	$t = wp_generate_password( 32, false );
 	update_user_meta(
 		$uid,
@@ -293,9 +307,20 @@ function cic_link_make( $uid, $purpose, $ttl ) {
 		[
 			'h'   => hash_hmac( 'sha256', $t, wp_salt( 'auth' ) ),
 			'exp' => time() + $ttl,
-		]
+		] + (array) $more
 	);
 	return $t;
+}
+/** How long a password reset link works: long enough to arrive through the mail queue behind other mail. */
+const CIC_PW_LINK_TTL = 2 * HOUR_IN_SECONDS;
+/**
+ * PURE. Whether asking for a reset again keeps the link already sent ($live, the stored link, [] when there is none) rather than
+ * sending a new one: only while it was made under 10 minutes ago, so asking again soon can't void a link on its way, and a link
+ * that never arrived (or arrived late) is replaced.
+ */
+function cic_pw_link_keep( $live, $now ) {
+	$exp = (int) ( $live['exp'] ?? 0 );
+	return $exp > $now && $exp - CIC_PW_LINK_TTL > $now - 10 * MINUTE_IN_SECONDS;
 }
 function cic_link_use( $uid, $purpose, $t, $consume = true ) {
 	$l = cic_umeta_arr( $uid, 'cic_link_' . $purpose );
@@ -327,7 +352,8 @@ cic_email_def(
 		],
 	]
 );
-function cic_send_verify_email( $uid ) {
+/** Email the confirmation link: now, or through the mail queue ($queue) where sending now would take longer only for an account. */
+function cic_send_verify_email( $uid, $queue = false ) {
 	$u   = get_userdata( $uid );
 	$t   = cic_link_make( $uid, 'verify', DAY_IN_SECONDS );
 	$url = add_query_arg(
@@ -337,7 +363,8 @@ function cic_send_verify_email( $uid ) {
 		],
 		home_url( '/' )
 	);
-	cic_email(
+	call_user_func(
+		$queue ? 'cic_email_queue' : 'cic_email',
 		'signin_confirm_email',
 		$u->user_email,
 		[
@@ -467,9 +494,7 @@ add_action(
 		cic_no_store();
 		$signin = function_exists( 'cic_signin_url' ) ? cic_signin_url() : wp_login_url();
 		if ( ! $uid || ! cic_is_external( $uid ) || ! cic_link_use( $uid, 'verify', $t ) ) {
-			if ( $uid && get_user_meta( $uid, 'cic_email_ok', true ) ) {
-				wp_safe_redirect( add_query_arg( 'm', 'verified', $signin ) );
-				exit; }
+			// the same answer for every bad link, so a link can't be used to learn which accounts are confirmed
 			wp_safe_redirect( add_query_arg( 'm', 'link-expired', $signin ) );
 			exit;
 		}
@@ -667,19 +692,25 @@ function cic_lc_end() {
 	);
 }
 
+/**
+ * The failed-tries record after one more failure at $now. A count starts again once a lock has ended, or after 15
+ * minutes with no failure (as an unknown email's count does at sign-in), so the answers don't tell the two apart.
+ */
+function cic_fails_next( $f, $now ) {
+	$f     = is_array( $f ) ? $f : [];
+	$stale = $f && ( (int) ( $f['n'] ?? 0 ) >= 5 ? (int) ( $f['until'] ?? 0 ) < $now : (int) ( $f['at'] ?? 0 ) < $now - 15 * MINUTE_IN_SECONDS );
+	$n     = $stale ? 1 : (int) ( $f['n'] ?? 0 ) + 1;
+	return [
+		'n'     => $n,
+		'until' => $n >= 5 ? $now + 15 * MINUTE_IN_SECONDS : 0,
+		'at'    => $now,
+	];
+}
 /** Account lockout after repeated failed passwords or codes: 5 tries, then 15 minutes. */
 function cic_lock_hit( $uid ) {
-	$f = cic_umeta_arr( $uid, 'cic_fails' );
-	$f = ( $f && $f['until'] < time() && $f['n'] >= 5 ) ? [] : $f;
-	$n = (int) ( $f['n'] ?? 0 ) + 1;
-	update_user_meta(
-		$uid,
-		'cic_fails',
-		[
-			'n'     => $n,
-			'until' => $n >= 5 ? time() + 15 * MINUTE_IN_SECONDS : 0,
-		]
-	);
+	$f = cic_fails_next( cic_umeta_arr( $uid, 'cic_fails' ), time() );
+	$n = $f['n'];
+	update_user_meta( $uid, 'cic_fails', $f );
 	if ( $n === 5 ) {
 		cic_log( 'locked', $uid, 'Too many failed sign-in attempts', $uid );
 	}
@@ -691,6 +722,10 @@ function cic_dummy_hash() {
 		$h = wp_hash_password( wp_generate_password( 24 ) );
 		update_option( 'cic_dummy_hash', $h, false ); }
 	return $h;
+}
+/** The lock one address's sign-in tries are counted under (by address, so an unknown email waits the same way). */
+function cic_fails_lock( $email ) {
+	return 'fails_' . md5( strtolower( trim( (string) $email ) ) );
 }
 function cic_lock_active( $uid ) {
 	$f = cic_umeta_arr( $uid, 'cic_fails' );
@@ -760,7 +795,7 @@ cic_email_def(
 		'label'    => 'Password reset',
 		'to'       => 'The account’s owner, when they choose “Forgot password”',
 		'subject'  => 'Reset your Careers & Industry password',
-		'body'     => "# Reset your password\n\nChoose a new password for {email}. The link works once, for 30 minutes.\n\n[Choose a new password]({reset_url})\n\n~ If you didn’t ask for this, ignore this email; your password stays the same.",
+		'body'     => "# Reset your password\n\nChoose a new password for {email}. The link works once, for 2 hours.\n\n[Choose a new password]({reset_url})\n\n~ If you didn’t ask for this, ignore this email; your password stays the same.",
 		'vars'     => [
 			'email'     => 'Their email',
 			'reset_url' => 'The one-time reset link',
@@ -905,8 +940,15 @@ add_action(
 							201
 						);
 					}
+					// an invitation makes one account: parallel sign-ups with the same link can't both use it
+					if ( $invite && function_exists( 'cic_invite_claim' ) && ! cic_invite_claim( $invite->id ) ) {
+						return new WP_Error( 'cic_invite', 'This invitation has expired or was already used. Ask the person who invited you to send a new one.', [ 'status' => 409 ] );
+					}
 					$uid = cic_ext_create( $d );
 					if ( is_wp_error( $uid ) ) {
+						if ( $invite && function_exists( 'cic_invite_unclaim' ) ) {
+							cic_invite_unclaim( $invite->id );
+						}
 						return cic_bad( 'Your account couldn’t be created. ' . $uid->get_error_message() );
 					}
 					return new WP_REST_Response(
@@ -934,9 +976,9 @@ add_action(
 					}
 					$email = sanitize_email( (string) $q->get_param( 'email' ) );
 					$u     = get_user_by( 'email', $email );
-					// same answer either way, but at most 3 resends a day to one address
+					// same answer either way, but at most 3 resends a day to one address; queued, so it takes no longer than for no account
 					if ( $u && cic_is_external( $u ) && ! get_user_meta( $u->ID, 'cic_email_ok', true ) && cic_send_cap( $email, 'resend' ) ) {
-						cic_send_verify_email( $u->ID );
+						cic_send_verify_email( $u->ID, true );
 					}
 					return new WP_REST_Response( [ 'ok' => true ], 200 );
 				},
@@ -959,28 +1001,37 @@ add_action(
 					$pw    = (string) $q->get_param( 'password' );
 					$bad   = new WP_Error( 'cic_signin', 'That email and password don’t match.', [ 'status' => 401 ] );
 					// Illinois addresses always use NetID; that's said from the address alone, so it doesn't reveal who has an account.
-					if ( preg_match( '/@illinois\.edu$/i', $email ) ) {
+					if ( preg_match( '/@([\w-]+\.)*illinois\.edu$/i', $email ) ) { // as Join refuses them, subdomains included
 						return new WP_Error( 'cic_signin', 'Illinois addresses sign in with NetID. Use “Sign in with Illinois NetID”.', [ 'status' => 400 ] );
 					}
 					$u = $email ? get_user_by( 'email', $email ) : null;
-					if ( ! $u ) {
-						// An unknown email gets exactly what an account would: the same password check (so the same timing) and,
-						// after five tries, the same "too many tries", so neither answer tells anyone whether the account exists.
-						$k = 'cic_nf_' . md5( strtolower( $email ) );
-						$n = (int) get_transient( $k );
-						if ( $n >= 5 ) {
-							return new WP_Error( 'cic_locked', 'Too many tries. Wait 15 minutes, or reset your password.', [ 'status' => 429 ] );
-						}
-						wp_check_password( $pw, cic_dummy_hash() );
-						set_transient( $k, $n + 1, 15 * MINUTE_IN_SECONDS );
-						return $bad;
-					}
-					if ( cic_lock_active( $u->ID ) ) {
+					// one address's tries are counted one at a time, so parallel guesses can't all read the same count
+					$lk = cic_fails_lock( $email );
+					if ( ! cic_lock( $lk ) ) {
 						return new WP_Error( 'cic_locked', 'Too many tries. Wait 15 minutes, or reset your password.', [ 'status' => 429 ] );
 					}
-					if ( ! wp_check_password( $pw, $u->user_pass, $u->ID ) ) {
-						cic_lock_hit( $u->ID );
-						return $bad; }
+					try {
+						if ( ! $u ) {
+							// An unknown email gets exactly what an account would: the same password check (so the same timing) and,
+							// after five tries, the same "too many tries", so neither answer tells anyone whether the account exists.
+							$k = 'cic_nf_' . md5( strtolower( $email ) );
+							$n = (int) get_transient( $k );
+							if ( $n >= 5 ) {
+								return new WP_Error( 'cic_locked', 'Too many tries. Wait 15 minutes, or reset your password.', [ 'status' => 429 ] );
+							}
+							wp_check_password( $pw, cic_dummy_hash() );
+							set_transient( $k, $n + 1, 15 * MINUTE_IN_SECONDS );
+							return $bad;
+						}
+						if ( cic_lock_active( $u->ID ) ) {
+							return new WP_Error( 'cic_locked', 'Too many tries. Wait 15 minutes, or reset your password.', [ 'status' => 429 ] );
+						}
+						if ( ! wp_check_password( $pw, $u->user_pass, $u->ID ) ) {
+							cic_lock_hit( $u->ID );
+							return $bad; }
+					} finally {
+						cic_unlock( $lk );
+					}
 					// Staff and NetID accounts don't sign in here. Only said after the right password, so it doesn't reveal that the account exists.
 					if ( ! cic_is_external( $u ) ) {
 						return new WP_Error( 'cic_signin', 'Use “Sign in with a site account” at the bottom of this page.', [ 'status' => 400 ] );
@@ -1039,7 +1090,9 @@ add_action(
 						);
 					}
 					$uid = (int) $c['uid'];
-					if ( cic_lock_active( $uid ) ) {
+					$vu  = get_userdata( $uid );
+					$lk  = cic_fails_lock( $vu ? $vu->user_email : (string) $uid );
+					if ( ! cic_lock( $lk ) ) {
 						return new WP_Error(
 							'cic_locked',
 							'Too many tries. Wait 15 minutes and start again.',
@@ -1049,20 +1102,34 @@ add_action(
 							]
 						);
 					}
-					$code = (string) $q->get_param( 'code' );
-					$use  = (string) $q->get_param( 'method' ) === 'email' ? 'email' : cic_2fa_method( $uid );
-					$ok   = false;
-					if ( $use === 'app' ) {
-						$s = cic_totp_check( cic_unseal( get_user_meta( $uid, 'cic_2fa_secret', true ) ), $code, (int) get_user_meta( $uid, 'cic_2fa_step', true ) );
-						if ( $s !== false ) {
-							update_user_meta( $uid, 'cic_2fa_step', $s );
-							$ok = true; }
-					} else {
-						$ok = cic_email_code_check( $uid, $code );
+					try {
+						if ( cic_lock_active( $uid ) ) {
+							return new WP_Error(
+								'cic_locked',
+								'Too many tries. Wait 15 minutes and start again.',
+								[
+									'status'  => 429,
+									'restart' => true,
+								]
+							);
+						}
+						$code = (string) $q->get_param( 'code' );
+						$use  = (string) $q->get_param( 'method' ) === 'email' ? 'email' : cic_2fa_method( $uid );
+						$ok   = false;
+						if ( $use === 'app' ) {
+							$s = cic_totp_check( cic_unseal( get_user_meta( $uid, 'cic_2fa_secret', true ) ), $code, (int) get_user_meta( $uid, 'cic_2fa_step', true ) );
+							if ( $s !== false ) {
+								update_user_meta( $uid, 'cic_2fa_step', $s );
+								$ok = true; }
+						} else {
+							$ok = cic_email_code_check( $uid, $code );
+						}
+						if ( ! $ok ) {
+							cic_lock_hit( $uid );
+							return cic_bad( 'That code didn’t work. Check it and try again.', [ 'code' => 'That code didn’t work.' ] ); }
+					} finally {
+						cic_unlock( $lk );
 					}
-					if ( ! $ok ) {
-						cic_lock_hit( $uid );
-						return cic_bad( 'That code didn’t work. Check it and try again.', [ 'code' => 'That code didn’t work.' ] ); }
 					return cic_ext_signin_done( $uid, ! empty( $c['remember'] ) );
 				},
 			]
@@ -1087,7 +1154,7 @@ add_action(
 							]
 						);
 					}
-					if ( ! cic_rate_ok( 'ecode' . $c['uid'], 5, HOUR_IN_SECONDS ) ) {
+					if ( ! cic_rate_ok( 'ecode', 5, HOUR_IN_SECONDS, (int) $c['uid'] ) ) {
 						return new WP_Error( 'cic_rate', 'Too many codes sent. Try again in an hour.', [ 'status' => 429 ] );
 					}
 					cic_email_code_send( (int) $c['uid'], $c['step'] === 'setup' ? 'set up two-step verification' : 'sign in' );
@@ -1118,7 +1185,7 @@ add_action(
 					$uid = (int) $c['uid'];
 					$u   = get_userdata( $uid );
 					if ( (string) $q->get_param( 'method' ) === 'email' ) {
-						if ( ! cic_rate_ok( 'ecode' . $uid, 5, HOUR_IN_SECONDS ) ) {
+						if ( ! cic_rate_ok( 'ecode', 5, HOUR_IN_SECONDS, $uid ) ) {
 							return new WP_Error( 'cic_rate', 'Too many codes sent. Try again in an hour.', [ 'status' => 429 ] );
 						}
 						$c['pending'] = 'email';
@@ -1132,9 +1199,13 @@ add_action(
 							200
 						);
 					}
-					$secret       = cic_b32_encode( random_bytes( 20 ) );
+					$secret = cic_b32_encode( random_bytes( 20 ) );
+					$sealed = cic_seal( $secret );
+					if ( '' === $sealed ) {
+						return cic_bad( CIC_2FA_NO_SEAL );
+					}
 					$c['pending'] = 'app';
-					$c['secret']  = cic_seal( $secret );
+					$c['secret']  = $sealed;
 					cic_lc_put( $c );
 					return new WP_REST_Response(
 						[
@@ -1174,7 +1245,11 @@ add_action(
 						if ( $s === false ) {
 							return cic_bad( 'That code didn’t match. Check the time on your phone is set automatically, then try the newest code.', [ 'code' => 'That code didn’t match.' ] );
 						}
-						update_user_meta( $uid, 'cic_2fa_secret', cic_seal( $secret ) );
+						$sealed = cic_seal( $secret );
+						if ( '' === $sealed ) {
+							return cic_bad( CIC_2FA_NO_SEAL );
+						}
+						update_user_meta( $uid, 'cic_2fa_secret', $sealed );
 						update_user_meta( $uid, 'cic_2fa_step', $s );
 						update_user_meta( $uid, 'cic_2fa', 'app' );
 					} else {
@@ -1209,7 +1284,7 @@ add_action(
 							]
 						);
 					}
-					if ( ! cic_rate_ok( 'lost2fa' . $c['uid'], 3, HOUR_IN_SECONDS ) ) {
+					if ( ! cic_rate_ok( 'lost2fa', 3, HOUR_IN_SECONDS, (int) $c['uid'] ) ) {
 						return new WP_Error( 'cic_rate', 'A reset link was already sent. Check your email.', [ 'status' => 429 ] );
 					}
 					$u = get_userdata( (int) $c['uid'] );
@@ -1235,7 +1310,7 @@ add_action(
 			]
 		);
 
-		/* Forgot password: email a reset link (30 minutes, works once). Same answer whether or not the email has an account. */
+		/* Forgot password: email a reset link (2 hours, works once). Same answer whether or not the email has an account. */
 		register_rest_route(
 			$ns,
 			'/auth/forgot',
@@ -1248,9 +1323,12 @@ add_action(
 						return $bot;
 					}
 					$u = get_user_by( 'email', sanitize_email( (string) $q->get_param( 'email' ) ) );
-					if ( $u && cic_is_external( $u ) ) {
-						$t = cic_link_make( $u->ID, 'pw', 30 * MINUTE_IN_SECONDS );
-						cic_email(
+					// A link sent under 10 minutes ago is kept (asking again soon doesn't void it; after that a new one replaces it),
+					// at most 3 a day go to one address, and the email is queued, so the answer takes no longer than for an email with no account.
+					$live = $u ? cic_umeta_arr( $u->ID, 'cic_link_pw' ) : [];
+					if ( $u && cic_is_external( $u ) && ! cic_pw_link_keep( $live, time() ) && cic_send_cap( $u->user_email, 'forgot' ) ) {
+						$t = cic_link_make( $u->ID, 'pw', CIC_PW_LINK_TTL );
+						cic_email_queue(
 							'signin_password_reset',
 							$u->user_email,
 							[
@@ -1387,12 +1465,16 @@ add_action(
 								200
 							); }
 						$secret = cic_b32_encode( random_bytes( 20 ) );
+						$sealed = cic_seal( $secret );
+						if ( '' === $sealed ) {
+							return cic_bad( CIC_2FA_NO_SEAL );
+						}
 						update_user_meta(
 							$u->ID,
 							'cic_2fa_new',
 							[
 								'm'   => 'app',
-								's'   => cic_seal( $secret ),
+								's'   => $sealed,
 								'exp' => time() + 900,
 							]
 						);
@@ -1417,7 +1499,11 @@ add_action(
 						if ( $s === false ) {
 							return cic_bad( 'That code didn’t match.', [ 'code' => 'That code didn’t match.' ] );
 						}
-						update_user_meta( $u->ID, 'cic_2fa_secret', cic_seal( $secret ) );
+						$sealed = cic_seal( $secret );
+						if ( '' === $sealed ) {
+							return cic_bad( CIC_2FA_NO_SEAL );
+						}
+						update_user_meta( $u->ID, 'cic_2fa_secret', $sealed );
 						update_user_meta( $u->ID, 'cic_2fa_step', $s );
 						update_user_meta( $u->ID, 'cic_2fa', 'app' );
 					} else {

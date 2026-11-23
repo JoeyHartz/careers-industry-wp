@@ -9,7 +9,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-const { login, clearMail, mail, runCron, watchErrors } = require('../helpers');
+const { login, clearMail, mail, runCron, watchErrors, restNonce } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -37,7 +37,7 @@ async function as(browser, who) {
 
 /** Call a ci/v1 route as the page's signed-in person, with the REST nonce. Returns { status, body }. */
 async function api(page, method, path, body) {
-  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(page);
   const r = await page.request.fetch(REST + path, { method, headers: { 'X-WP-Nonce': nonce }, data: body });
   return { status: r.status(), body: await r.json().catch(() => null) };
 }
@@ -284,7 +284,7 @@ test('on the day, at phone width: find, Check in keeps the search, Undo clears i
   await ctx.close();
 });
 
-test('marking a table arrived, and the CSVs say who checked in and which tables arrived', async ({ page }) => {
+test('marking a table arrived, and the CSVs say who checked in and which tables arrived', async ({ page, browser }) => {
   await login(page, 'admin');
   await page.goto(checkinUrl());
   await page.locator('#expo-find').fill('Acme');
@@ -305,6 +305,14 @@ test('marking a table arrived, and the CSVs say who checked in and which tables 
   expect(al[0]).toMatch(/,"Checked in"\r?$/);
   expect(al.find((l) => l.includes('student2@'))).toMatch(/,"\d{4}-\d\d-\d\d \d\d:\d\d"\r?$/);
   expect(al.find((l) => l.includes('student3@'))).toMatch(/,\r?$/);
+  // neither CSV opens for a student: staff only (expo/admin.php: wp_die 403 before the nonce), and none of it in the answer
+  const stu = await as(browser, 'student');
+  for (const id of ['#expo-csv', '#expo-attend-csv']) {
+    const refused = await stu.request.get(await page.locator(id).getAttribute('href'), { maxRedirects: 0 });
+    expect(refused.status(), id).toBe(403);
+    expect(await refused.text(), id).not.toContain('student2@');
+    expect(await refused.text(), id).not.toContain('Acme Labs');
+  }
 });
 
 test('Add and check in: a walk-in is added and checked in', async ({ page }) => {
@@ -329,7 +337,7 @@ test('the report: groups, interest against check-ins, tables that didn’t arriv
   await expect(talk.locator('td')).toHaveText(['Talk', '1', '0']);
 });
 
-test('the report CSV: four columns, and formulas are defused', async ({ page, request }) => {
+test('the report CSV: four columns, and formulas are defused', async ({ page, request, browser }) => {
   await login(page, 'admin');
   await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
   const href = await page.locator('#expo-report-csv').getAttribute('href');
@@ -344,6 +352,11 @@ test('the report CSV: four columns, and formulas are defused', async ({ page, re
   expect(lines.some((l) => l.startsWith('"Not arrived","Beta Co"'))).toBe(true);
   // signed out, it's refused
   expect((await request.get(href, { maxRedirects: 0 })).status()).not.toBe(200);
+  // nor as a student: staff only (expo/day.php: wp_die 403 before the nonce), and none of it in the answer
+  const stu = await as(browser, 'student');
+  const refused = await stu.request.get(href, { maxRedirects: 0 });
+  expect(refused.status()).toBe(403);
+  expect(await refused.text()).not.toContain('Beta Co');
 });
 
 test('put the Expo’s day back and reseed', async ({ request }) => {
@@ -535,11 +548,17 @@ test('the day before and the survey: a fresh Expo with Attendees, two confirmed 
   await clearMail(request);
 });
 
-test('the day before: nothing at 8:59 Chicago; at 9:05 one run, one email each with the day’s calendar file', async ({ request }) => {
+test('the day before: nothing at 8:59 Chicago; at 9:05 two runs at once, one email each with the day’s calendar file', async ({ request }) => {
   const start = (await schedule(request)).expo.start_ts;
   expect(await tick(request, dayBefore(start, -1))).toEqual({ day_before: 0, survey: 0, reminder: 0 });
   expect((await schedule(request)).expo.settings.day_before_sent).toBeUndefined();
-  expect(await tick(request, dayBefore(start, 5))).toEqual({ day_before: 1, survey: 0, reminder: 0 });
+  // both runs find the milestone unset, then wait on the Expo's lock (held here) to claim it, so they overlap
+  const hold = request.post(E2E + 'expo-hold/' + PK.id + '?secs=3');
+  await expect.poll(async () => (await (await request.get(E2E + 'expo-hold/' + PK.id)).json()).held, { timeout: 5000 }).toBe(true);
+  const both = await Promise.all([tick(request, dayBefore(start, 5)), tick(request, dayBefore(start, 5))]);
+  expect((await (await hold).json()).held).toBe(true);
+  expect(sum(both, 'day_before')).toBe(1);
+  expect(sum(both, 'survey') + sum(both, 'reminder')).toBe(0);
   expect((await schedule(request)).expo.settings.day_before_sent).toBe(dayBefore(start, 5));
   await flushQueue(request);
   const ms = await mailsOf(request, DAY_BEFORE);
@@ -579,7 +598,8 @@ test('saving the details takes the Expo’s lock, and keeps the day-before miles
   await login(page, 'admin');
   await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
   // while something else holds the Expo's lock (longer than a save waits), Save details is refused, not written over it
-  const hold = request.post(E2E + 'expo-hold/' + PK.id + '?secs=13');
+  // 20 s: the save waits 10 s for the lock (cic_expo_locked()), so it is refused however long it takes to reach it
+  const hold = request.post(E2E + 'expo-hold/' + PK.id + '?secs=20');
   await expect.poll(async () => (await (await request.get(E2E + 'expo-hold/' + PK.id)).json()).held, { timeout: 5000 }).toBe(true);
   await submit(page, page.getByRole('button', { name: 'Save details' }));
   await expect(page.locator('.notice-error')).toContainText('Someone else is changing this Expo right now');
@@ -609,7 +629,8 @@ test('moving the Expo to a later day clears the day-before milestone, so the new
   await clearMail(request);
   expect(await tick(request, dayBefore(moved.start_ts, 5))).toEqual({ day_before: 1, survey: 0, reminder: 0 });
   await flushQueue(request);
-  expect((await mailsOf(request, DAY_BEFORE)).length).toBeGreaterThan(0);
+  // the same people as on the first day (the 9:05 test above): one email each
+  expect((await mailsOf(request, DAY_BEFORE)).map((m) => m.to).sort()).toEqual([ALUM2, 'faculty2@illinois.edu', 'rep30@example.com', 'rep40@example.com', 'student2@illinois.edu', 'student3@illinois.edu', 'student@illinois.edu']);
   // back to the first day (an earlier one): the milestone stays, and nothing more is sent
   await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
   await page.fill('#expo-date', day);
@@ -654,7 +675,11 @@ test('the survey: a row that can’t be written claims nothing and leaves no row
 test('the survey: two ticks at once, two days after; one email each to who was there', async ({ request }) => {
   expect((await request.post(E2E + 'expo-end?id=' + PK.id + '&on=1&days_ago=2')).ok()).toBeTruthy();
   await clearMail(request);
+  // both runs find the survey unsent, then wait on the Expo's lock (held here) to claim it, so they overlap
+  const hold = request.post(E2E + 'expo-hold/' + PK.id + '?secs=3');
+  await expect.poll(async () => (await (await request.get(E2E + 'expo-hold/' + PK.id)).json()).held, { timeout: 5000 }).toBe(true);
   const rs = await Promise.all([tick(request), tick(request)]);
+  expect((await (await hold).json()).held).toBe(true);
   expect(sum(rs, 'survey')).toBe(1);
   expect(sum(rs, 'day_before')).toBe(0);
   const s = (await schedule(request)).expo.settings;
@@ -833,7 +858,7 @@ test('30 days after sending, the link takes no more answers (410)', async ({ req
   expect(await (await request.get(surveyUrl(alum.id, alum.sig))).json()).toMatchObject({ done: false, closed: true, questions: [] });
 });
 
-test('staff see the counts, each question’s summary, the item ratings and every answer; the CSV has a row per answer', async ({ page }) => {
+test('staff see the counts, each question’s summary, the item ratings and every answer; the CSV has a row per answer', async ({ page, browser, request }) => {
   await login(page, 'admin');
   await page.goto(EXPO_ADMIN + '&expo=' + PK.id);
   await expect(page.locator('#expo-survey-status')).toHaveText(/^Sent \w{3}, \w{3} \d{1,2} to 5 · 4 answered · reminder \w{3}, \w{3} \d{1,2}$/);
@@ -858,6 +883,12 @@ test('staff see the counts, each question’s summary, the item ratings and ever
   expect(lines).toHaveLength(9);
   expect(lines.filter((l) => l.includes('Type in motion'))).toHaveLength(3);
   expect(lines.find((l) => l.startsWith('"Rater rater1"') || l.startsWith('Rater rater1'))).toContain('rater1@example.com');
+  // signed out, and as a student, it's refused: staff only (expo/survey.php: wp_die 403 before the nonce)
+  expect((await request.get(href.replace(/&#0?38;|&amp;/g, '&'), { maxRedirects: 0 })).status()).not.toBe(200);
+  const stu = await as(browser, 'student');
+  const refused = await stu.request.get(href.replace(/&#0?38;|&amp;/g, '&'), { maxRedirects: 0 });
+  expect(refused.status()).toBe(403);
+  expect(await refused.text()).not.toContain('rater1@example.com');
 });
 
 // ---------- The Expo Survey on My Expo (R15): the link's page, and a presenter's averages ----------

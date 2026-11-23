@@ -39,9 +39,12 @@ function cic_jobs_feed_url( $o = null ) {
 	return $repo;
 }
 
+/** How long the last good copy of the job feed stands in while the feed fails; past that the feed counts as failed (seconds). */
+const CIC_JOBS_STALE_MAX = DAY_IN_SECONDS;
+
 /**
- * Fetch + cache. On failure, returns the last good copy (if any) so the board survives a GitHub outage.
- * Returns array of postings or WP_Error.
+ * Fetch + cache. On failure, returns the last good copy of this address (if any, up to a day old) so the board
+ * survives a GitHub outage. Returns array of postings or WP_Error.
  */
 function cic_jobs_key() {
 	return 'cic_jobs_' . md5( cic_jobs_feed_url( cic_jobs_opts() ) ); }
@@ -57,8 +60,8 @@ function cic_jobs_fetch( $force = false ) {
 		if ( ( $c = get_transient( $key ) ) !== false ) {
 			return $c;
 		}
-		$stale = get_option( 'cic_jobs_stale' );
-		if ( is_array( $stale ) && $stale ) {
+		$stale = cic_feed_copy( get_option( 'cic_jobs_stale' ), $key, CIC_JOBS_STALE_MAX, time() );
+		if ( $stale ) {
 			if ( ! wp_next_scheduled( 'cic_jobs_refresh' ) ) {
 				wp_schedule_single_event( time(), 'cic_jobs_refresh' );
 			}
@@ -91,18 +94,27 @@ function cic_jobs_fetch( $force = false ) {
 			],
 			false
 		);
-		$stale = get_option( 'cic_jobs_stale' );
-		if ( is_array( $stale ) && $stale ) {
+		$stale = cic_feed_copy( get_option( 'cic_jobs_stale' ), $key, CIC_JOBS_STALE_MAX, time() );
+		if ( $stale ) {
 			set_transient( $key, $stale, 5 * MINUTE_IN_SECONDS ); // retry soon
 			return $stale;
 		}
+		delete_transient( $key ); // a copy from before is past its day too
 		set_transient( 'cic_jobs_fail', $err->get_error_message(), 5 * MINUTE_IN_SECONDS );
 		return $err;
 	}
 	delete_transient( 'cic_jobs_fail' );
 	$data = array_values( array_filter( $data, 'is_array' ) );
 	set_transient( $key, $data, max( 1, (int) $o['cache'] ) * MINUTE_IN_SECONDS );
-	update_option( 'cic_jobs_stale', $data, false );
+	update_option(
+		'cic_jobs_stale',
+		[
+			'key'  => $key,
+			'time' => time(),
+			'data' => $data,
+		],
+		false
+	);
 	update_option( 'cic_jobs_last_ok', time(), false );
 	delete_option( 'cic_jobs_last_error' );
 	return $data;

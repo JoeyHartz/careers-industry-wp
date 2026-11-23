@@ -3,7 +3,7 @@
 const { test, expect } = require('@playwright/test');
 const path = require('path');
 const fs = require('fs');
-const { login, clearMail, waitForMail, watchErrors } = require('../helpers');
+const { login, clearMail, waitForMail, watchErrors, restNonce } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -11,20 +11,30 @@ const ORGS = ['Acme Labs', 'Beta Co', 'Gamma Studio'];
 const R = '/wp-json/ci-e2e/v1/';
 const REST = '/wp-json/ci/v1/';
 
+/** Every browser context this file opens, closed after its last test (a context left open lives as long as the worker). */
+const contexts = [];
+async function newContext(browser) {
+  const ctx = await browser.newContext();
+  contexts.push(ctx);
+  return ctx;
+}
+test.afterAll(async () => {
+  for (const ctx of contexts.splice(0)) await ctx.close();
+});
 /** A signed-in person in a browser context of their own. */
 async function signedIn(browser, who) {
-  const page = await (await browser.newContext()).newPage();
+  const page = await (await newContext(browser)).newPage();
   await login(page, who);
   return page;
 }
 /** Call a ci/v1 route as the page's signed-in person, with the REST nonce. Returns { status, body }. */
 async function api(page, method, p, body) {
-  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(page);
   const r = await page.request.fetch(REST + p, { method, headers: { 'X-WP-Nonce': nonce }, data: body });
   return { status: r.status(), body: await r.json().catch(() => null) };
 }
 async function postLogo(page, name, type, buffer) {
-  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(page);
   const r = await page.request.post(REST + 'me/org/logo', { headers: { 'X-WP-Nonce': nonce }, multipart: { logo: { name, mimeType: type, buffer } } });
   return { status: r.status(), body: await r.json().catch(() => null) };
 }
@@ -66,8 +76,8 @@ test("staff set Beta Co's details, level, Listed and In the Strip, and they stay
   await page.fill('[name="cic_pub[loc]"]', 'Champaign, IL');
   await page.fill('[name="cic_pub[summary]"]', 'We make things.');
   const ind = page.locator('input[name="cic_pub[industries][]"][type=checkbox]').first();
-  const hasInd = (await ind.count()) > 0;
-  if (hasInd) await ind.check();
+  await expect(ind, 'an Industry to tick: the plugin seeds them on activation (seed.php)').toHaveCount(1);
+  await ind.check();
   await page.locator('input[name="cic_pub[majors][]"][type=checkbox]').first().check();
   await page.selectOption('[name="cic_org_level"]', 'Studio Partner');
   await page.check('[name="cic_org_listed"]');
@@ -78,7 +88,7 @@ test("staff set Beta Co's details, level, Listed and In the Strip, and they stay
   await expect(page.locator('[name="cic_pub[site]"]')).toHaveValue('https://beta.example.com');
   await expect(page.locator('[name="cic_pub[loc]"]')).toHaveValue('Champaign, IL');
   await expect(page.locator('[name="cic_pub[summary]"]')).toHaveValue('We make things.');
-  if (hasInd) await expect(page.locator('input[name="cic_pub[industries][]"][type=checkbox]').first()).toBeChecked();
+  await expect(page.locator('input[name="cic_pub[industries][]"][type=checkbox]').first()).toBeChecked();
   await expect(page.locator('input[name="cic_pub[majors][]"][type=checkbox]').first()).toBeChecked();
   await expect(page.locator('[name="cic_org_level"]')).toHaveValue('Studio Partner');
   await expect(page.locator('[name="cic_org_listed"]')).toBeChecked();
@@ -201,11 +211,14 @@ test('a removed Member gets 403', async ({ browser, request }) => {
   try {
     expect((await request.post(R + 'expo-unlink?login=employer5')).ok()).toBeTruthy();
     const gone = await signedIn(browser, 'employer5');
+    const meta = async () => (await request.get(R + 'org-meta', { params: { name: 'Gamma Studio' } })).json();
+    const before = await meta();
     const r = await api(gone, 'POST', 'me/org', { loc: 'Nowhere' });
     expect(r.status).toBe(403);
     expect(r.body.code).toBe('cic_org_forbidden');
     expect((await api(gone, 'POST', 'me/org/listing', { ask: 'list' })).status).toBe(403);
     expect((await postLogo(gone, 'logo.png', 'image/png', LOGO)).status).toBe(403);
+    expect(await meta()).toEqual(before); // nothing changed: no new place, no request to be listed, the same logo
   } finally {
     expect((await request.post(R + 'expo-relink?login=employer5&org=' + gamma)).ok()).toBeTruthy();
   }
@@ -351,14 +364,14 @@ test('an alum who is a Member shows the organization’s name, and can’t chang
   const alum = await signedIn(browser, 'alum2');
   const pr = await api(alum, 'POST', 'me/profile', { program: 'id', year: '2020', title: 'Designer', company: 'Own Co' });
   expect(pr.status, JSON.stringify(pr.body)).toBe(200);
-  const nonce = (await (await alum.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(alum);
   const ph = await alum.request.post(REST + 'me/photo', { headers: { 'X-WP-Nonce': nonce }, multipart: { file: { name: 'a.png', mimeType: 'image/png', buffer: LOGO } } });
   expect(ph.ok(), await ph.text()).toBeTruthy();
   const pub = await api(alum, 'POST', 'me/public', { on: true, title: true });
   expect(pub.status, JSON.stringify(pub.body)).toBe(200);
   try {
     await request.post(R + 'expo-alum-employer', { params: { login: 'alum2', status: 'approved', to: 'employer2' } });
-    const pg = await (await browser.newContext()).newPage();
+    const pg = await (await newContext(browser)).newPage();
     await pg.goto('/alumni/');
     await expect(pg.locator('.pt-card', { hasText: 'Designer' })).toContainText('Acme Labs');
     await alum.goto('/account/#profile');
@@ -441,7 +454,7 @@ test('an Exhibitor’s Expo logo shows on the Employers page at once', async ({ 
     const card = page.locator('.pt-card', { hasText: 'Beta Co' });
     await expect(card.locator('.pt-mono')).toBeVisible(); // initials, no logo yet; the site data is cached now
     const emp = await signedIn(browser, 'employer4');
-    const nonce = (await (await emp.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+    const nonce = await restNonce(emp);
     const up = await emp.request.post(REST + 'expo/registration/logo', { headers: { 'X-WP-Nonce': nonce }, multipart: { logo: { name: 'logo.png', mimeType: 'image/png', buffer: LOGO } } });
     expect(up.status(), await up.text()).toBe(200);
     await emp.context().close();
@@ -465,8 +478,8 @@ test('site data cached before the update is rebuilt, and the home and Pathways p
       await expect(page.locator('#view [data-sec]').first()).toBeAttached();
       await page.waitForTimeout(300);
       expect(errs, path).toEqual([]);
+      if (path === '/') expect(await page.evaluate(() => Array.isArray(window.CI.site.strip))).toBe(true); // a fresh build, not the old cache (the strip is sent where the marquee is drawn)
     }
-    expect(await page.evaluate(() => Array.isArray(window.CI.site.strip))).toBe(true); // a fresh build, not the old cache
   } finally {
     await request.post(R + 'site-data-old', { params: { clear: 1 } });
   }
@@ -484,8 +497,8 @@ test('the pages draw even from site data that has no strip and no Ways engaged',
       await expect(page.locator('#view [data-sec]').first()).toBeAttached();
       await page.waitForTimeout(300);
       expect(errs, path).toEqual([]);
+      if (path === '/') expect(await page.evaluate(() => window.CI.site.strip)).toBeUndefined(); // the old data was what drew (on the home page, which is sent the strip)
     }
-    expect(await page.evaluate(() => window.CI.site.strip)).toBeUndefined(); // the old data was what drew
     await expect(page.locator('.pt-card').first()).toBeVisible();
   } finally {
     await request.post(R + 'site-data-old', { params: { clear: 1 } });
@@ -501,15 +514,20 @@ test('Enter in the note never approves a request to be listed', async ({ browser
   const admin = await signedIn(browser, 'admin');
   await admin.goto('/wp-admin/admin.php?page=cic-accounts');
   const row = admin.locator('tr', { hasText: 'Beta Co', has: admin.locator('button[value=list_approve]') });
+  // a form sent by Enter starts its request at once, however slowly the site answers: none may start
+  const sent = [];
+  admin.on('request', (r) => { if (r.isNavigationRequest() && r.method() === 'POST') sent.push(r.url()); });
   await row.locator('input[name=note]').fill('Please add a summary first');
   await row.locator('input[name=note]').press('Enter');
   await admin.waitForTimeout(1500);
+  expect(sent).toEqual([]);
   expect((await api(page, 'GET', 'me')).body.org.details).toMatchObject({ listed: false, request: expect.anything() });
   await admin.goto(`/wp-admin/post.php?post=${id}&action=edit`);
   const box = admin.locator('#cic-org-request');
   await box.locator('input[name=note]').fill('Not yet');
   await box.locator('input[name=note]').press('Enter');
   await admin.waitForTimeout(1500);
+  expect(sent).toEqual([]);
   expect(admin.url()).toContain(`post=${id}`);
   expect((await api(page, 'GET', 'me')).body.org.details).toMatchObject({ listed: false, request: expect.anything() });
   await reset(request, 'Beta Co');
@@ -620,20 +638,24 @@ test('the move proposes matches, staff correct one, and every entry lands once',
   await expect(moveButton(admin)).toHaveCount(0);
 });
 
-test('moving twice does nothing the second time', async ({ browser, request }) => {
-  const beta = await reset(request, 'Beta Co');
-  const ids = await legacySeed(request);
-  expect(await orgIds(request, 'Food Bank')).toHaveLength(0);
-  const admin = await signedIn(browser, 'admin');
-  await admin.goto(MOVE);
-  await admin.selectOption(`select[name="to[${ids.wilson}]"]`, String(beta)); // not the seeded Wilson Sporting Goods
-  await admin.check('[name="alumni_ok"]');
-  const form = await admin.locator('#cic-move-form').evaluate((f) => Object.fromEntries(new FormData(f)));
-  const post = () => admin.request.post(MOVE, { form, maxRedirects: 0 });
-  const rs = await Promise.all([post(), post()]);
-  expect(rs.map((r) => r.status())).toEqual([302, 302]);
-  expect(await orgIds(request, 'Food Bank')).toHaveLength(1);
-  expect(await latest(request, 'ci_community')).toBe(0);
+// two runs at once, one winner: a retry would hide a missing lock, and there is no hold helper for this one
+test.describe('Moving twice', () => {
+  test.describe.configure({ retries: 0 });
+  test('moving twice does nothing the second time', async ({ browser, request }) => {
+    const beta = await reset(request, 'Beta Co');
+    const ids = await legacySeed(request);
+    expect(await orgIds(request, 'Food Bank')).toHaveLength(0);
+    const admin = await signedIn(browser, 'admin');
+    await admin.goto(MOVE);
+    await admin.selectOption(`select[name="to[${ids.wilson}]"]`, String(beta)); // not the seeded Wilson Sporting Goods
+    await admin.check('[name="alumni_ok"]');
+    const form = await admin.locator('#cic-move-form').evaluate((f) => Object.fromEntries(new FormData(f)));
+    const post = () => admin.request.post(MOVE, { form, maxRedirects: 0 });
+    const rs = await Promise.all([post(), post()]);
+    expect(rs.map((r) => r.status())).toEqual([302, 302]);
+    expect(await orgIds(request, 'Food Bank')).toHaveLength(1);
+    expect(await latest(request, 'ci_community')).toBe(0);
+  });
 });
 
 test('legacy-clean puts back every organization a move touched', async ({ browser, request }) => {
@@ -687,7 +709,11 @@ test('the alumni CSV has its header and both entries', async ({ browser, request
   // the link needs its nonce, and an Administrator
   expect((await admin.request.get(href.replace(/_wpnonce=[^&]+/, '_wpnonce=bad'))).status()).toBe(403);
   const ed = await signedIn(browser, 'editor');
-  expect((await ed.request.get(href)).headers()['content-type'] || '').not.toContain('text/csv');
+  // an Editor is refused before the nonce (accounts/org-move.php: wp_die 403), with none of the rows
+  const refused = await ed.request.get(href);
+  expect(refused.status()).toBe(403);
+  expect(refused.headers()['content-type'] || '').not.toContain('text/csv');
+  expect(await refused.text()).not.toContain('Pat Legacy');
 });
 
 test('staff are told on the Dashboard and Careers & Industry screens until the old lists are moved', async ({ browser, request }) => {
@@ -737,7 +763,11 @@ test('the move screen flags what an entry loses, and the entries CSV has every f
     expect(lines.find((l) => l.startsWith('"acme labs"') || l.startsWith('acme labs'))).toContain('Studio Partner');
     expect((await admin.request.get(href.replace(/_wpnonce=[^&]+/, '_wpnonce=bad'))).status()).toBe(403);
     const ed = await signedIn(browser, 'editor');
-    expect((await ed.request.get(href)).headers()['content-type'] || '').not.toContain('text/csv');
+    // an Editor is refused before the nonce (accounts/org-move.php: wp_die 403), with none of the rows
+    const refused = await ed.request.get(href);
+    expect(refused.status()).toBe(403);
+    expect(refused.headers()['content-type'] || '').not.toContain('text/csv');
+    expect(await refused.text()).not.toContain('Food Bank');
   } finally {
     expect((await request.post(R + 'legacy-clean')).ok()).toBeTruthy();
   }
@@ -755,7 +785,7 @@ test('after the move, the Employers, Community and Alumni page snapshots are out
     await Promise.all([admin.waitForNavigation(), moveButton(admin).click()]);
     await expect(admin.locator('.notice-success')).toContainText('Appearance › Page snapshots');
     expect(await (await request.get(SNAP, { params: { views } })).json()).toEqual({ employers: 'stale', community: 'stale', alumni: 'stale' });
-    const pub = await (await browser.newContext()).newPage();
+    const pub = await (await newContext(browser)).newPage();
     const html = await (await pub.request.get('/employers/')).text();
     expect(html).not.toContain('Old cards'); // a stale snapshot isn't printed
   } finally {

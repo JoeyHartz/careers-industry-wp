@@ -23,7 +23,7 @@ function cic_dash_queue() {
 	$out = [];
 	foreach ( cic_pending_users() as $u ) {
 		$ext   = cic_is_external( $u );
-		$org   = (string) get_user_meta( $u->ID, 'cic_company', true );
+		$org   = (string) get_user_meta( $u->ID, 'cic_org_name', true ); // the organization they typed at sign-up
 		$out[] = [
 			'type'   => $ext ? 'New partner account' : 'New NetID account',
 			'name'   => $u->display_name,
@@ -206,19 +206,17 @@ function cic_dash_accounts() {
 	$c     = count_users();
 	$r     = $c['avail_roles'] ?? [];
 	$since = time() - 30 * DAY_IN_SECONDS;
-	$new   = 0;
-	foreach ( get_users(
+	$new   = ( new WP_User_Query( // counted, not loaded
 		[
 			'meta_key'     => 'cic_approved_at',
 			'meta_value'   => $since,
 			'meta_compare' => '>=',
 			'meta_type'    => 'NUMERIC',
 			'fields'       => 'ID',
-			'number'       => -1,
+			'number'       => 1,
+			'count_total'  => true,
 		]
-	) as $id ) {
-		$new++;
-	}
+	) )->get_total();
 	return [
 		'students' => (int) ( $r['ci_student'] ?? 0 ),
 		'faculty'  => (int) ( $r['ci_faculty'] ?? 0 ),
@@ -309,8 +307,9 @@ add_action(
 				'methods'             => 'GET',
 				'permission_callback' => fn() => current_user_can( 'manage_options' ),
 				'callback'            => function () {
+					$queue = cic_dash_queue(); // the same five lists the Review queue tab counts, so they're read once
 					return [
-						'queue'        => cic_dash_queue(),
+						'queue'        => $queue,
 						'advising'     => cic_dash_advising(),
 						'inquiries'    => cic_dash_inquiries(),
 						'events'       => cic_dash_events(),
@@ -318,7 +317,7 @@ add_action(
 						'activity'     => cic_dash_activity(),
 						'measures'     => cic_dash_measures(),
 						'links'        => cic_dash_links(),
-						'pendingCount' => cic_pending_count(),
+						'pendingCount' => count( $queue ),
 					];
 				},
 			]

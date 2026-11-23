@@ -435,7 +435,7 @@ add_action(
 					if ( $e ) {
 						return cic_bad( 'Check the highlighted fields.', $e );
 					}
-					if ( ! cic_rate_ok( 'empreq' . $uid, 5, DAY_IN_SECONDS ) ) {
+					if ( ! cic_rate_ok( 'empreq', 5, DAY_IN_SECONDS, $uid ) ) {
 						return new WP_Error( 'cic_rate', 'Too many requests today. Try again tomorrow.', [ 'status' => 429 ] );
 					}
 					$t = cic_link_make( $uid, 'empmail', DAY_IN_SECONDS );

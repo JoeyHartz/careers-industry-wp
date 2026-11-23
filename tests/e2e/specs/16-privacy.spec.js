@@ -2,7 +2,7 @@
 // keeps about a person, by email; deleting an account removes the records that held its email; the privacy policy guide
 // has the plugin's summary; and deleting the plugin removes its data only when that's turned on.
 const { test, expect } = require('@playwright/test');
-const { login, runCron, mail, clearMail, waitForMail } = require('../helpers');
+const { login, runCron, mail, clearMail, waitForMail, restNonce } = require('../helpers');
 
 const setup = async (request, kind) => (await request.post('/wp-json/ci-e2e/v1/privacy/setup' + (kind ? '?kind=' + kind : ''))).json();
 const run = async (request, what, email) => (await request.post('/wp-json/ci-e2e/v1/privacy/run?what=' + what + '&email=' + encodeURIComponent(email || ''))).json();
@@ -247,7 +247,7 @@ test('erasing someone while their Review Event is busy changes nothing and asks 
   await clearMail(request);
   // someone is booking at this event: its lock is held while the student and the Reviewer are erased
   const hold = request.post('/wp-json/ci-e2e/v1/rev-hold/' + ev.id + '?secs=8');
-  await new Promise((r) => setTimeout(r, 1000));
+  await expect.poll(async () => (await (await request.get('/wp-json/ci-e2e/v1/rev-hold/' + ev.id)).json()).held, { timeout: 5000 }).toBe(true);
   const er = await run(request, 'erase', p.email);
   expect(er['rev_sessions'].done).toBe(false);
   const erR = await run(request, 'erase', email);
@@ -257,7 +257,10 @@ test('erasing someone while their Review Event is busy changes nothing and asks 
   expect(JSON.stringify((await run(request, 'export', p.email))['rev_sessions'])).toContain('booked');
   expect((await run(request, 'export', email))['rev_reviewers']).toHaveLength(1);
   await runCron(request, 'cic_acct_mailq');
-  expect((await mail(request)).filter((x) => /cancel|staff alert/i.test(x.subject))).toHaveLength(0);
+  // (only the student's advising request still to come is cancelled, as erasing does first (Q13, privacy.php): it isn't the Review Event's)
+  const told = await mail(request);
+  expect(told.filter((x) => /^portfolio review/i.test(x.subject) && /cancel|staff alert/i.test(x.subject))).toHaveLength(0);
+  expect(told.filter((x) => x.to.includes(p.email) && /^cancelled: career advising/i.test(x.subject))).toHaveLength(1);
   // once the event is free, WordPress runs the eraser again and it finishes
   expect((await (await hold).json()).held).toBe(true);
   const again = await run(request, 'erase', p.email);
@@ -276,10 +279,16 @@ test('erasing someone while their Review Event is busy changes nothing and asks 
 // employer3 stay as other specs expect them.
 test.describe('Illinois Design Expo Table Registrations', () => {
   const REST = '/wp-json/ci/v1/';
+  const contexts = []; // each register()'s, closed after the last test here
+  test.afterAll(async () => {
+    for (const ctx of contexts.splice(0)) await ctx.close();
+  });
   async function register(browser, who, body) {
-    const page = await (await browser.newContext()).newPage();
+    const ctx = await browser.newContext();
+    contexts.push(ctx);
+    const page = await ctx.newPage();
     await login(page, who);
-    const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+    const nonce = await restNonce(page);
     const call = async (method, path, data) => {
       const r = await page.request.fetch(REST + path, { method, headers: { 'X-WP-Nonce': nonce }, data });
       return { status: r.status(), body: await r.json().catch(() => null) };

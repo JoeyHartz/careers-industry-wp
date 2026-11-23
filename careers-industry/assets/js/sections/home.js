@@ -3,14 +3,14 @@
    draws one section; A is what site.js shares with them (its wording helpers, data and state, read live). */
 (window.CI_SECS = window.CI_SECS || []).push(function (A) {
   'use strict';
-  var HN = A.HN, SECTION = A.SECTION, T = A.T, countdownDays = A.countdownDays, esc = A.esc, marquee = A.marquee;
+  var HN = A.HN, SECTION = A.SECTION, T = A.T, countdownDays = A.countdownDays, esc = A.esc, attr = A.attr, marquee = A.marquee;
 
   // the search box under the hero's heading: the live part of the hero (a feature on a page built from blocks)
   function homeFinder() {
     return '<div class="finder"><label for="home-find">' +
       T('Home|Hero › Finder label', 'What are you working on?') +
       '</label><div class="find-field"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="home-find" type="text" autocomplete="off" placeholder="' +
-      T('Home|Hero › Finder placeholder', 'Try “credit”') +
+      attr(T('Home|Hero › Finder placeholder', 'Try “credit”')) +
       '"></div><div class="find-chips" id="home-chips"></div></div>';
   }
   SECTION('home.hero', 'Hero', function () {
@@ -57,7 +57,7 @@
   });
   SECTION('home.path', 'The path, year by year', function () {
     var chapters = A.PATH.map(function (p, i) {
-      return '<li class="chapter" data-i="' + i + '"><span class="ch-num outline">' + String(i + 1).padStart(2, '0') + '</span><span class="when">' + esc(p[0]) + '</span><h3>' + esc(p[1]) + '</h3><p>' + esc(p[2]) + '</p><a class="btn magnetic" href="#' + p[4] + '" style="align-self:flex-start">' + esc(p[3]) + ' ' + A.ARR + '</a></li>';
+      return '<li class="chapter" data-i="' + i + '"><span class="ch-num outline">' + String(i + 1).padStart(2, '0') + '</span><span class="when">' + esc(p[0]) + '</span><h3>' + esc(p[1]) + '</h3><p>' + esc(p[2]) + '</p><a class="btn magnetic" href="#' + attr(p[4]) + '" style="align-self:flex-start">' + esc(p[3]) + ' ' + A.ARR + '</a></li>';
     }).join('');
     return '<section class="wrap path" aria-labelledby="path-h"><div class="path-aside"><p class="eyebrow">' + HN() + ' — ' +
       T('Home|The path, year by year › Eyebrow', 'For students') +

@@ -260,7 +260,7 @@ add_action(
 					if ( $q->get_param( 'remove' ) ) {
 						cic_photo_remove( $uid );
 						return cic_ok( $uid ); }
-					if ( ! cic_rate_ok( 'photo' . $uid, 20, HOUR_IN_SECONDS ) ) {
+					if ( ! cic_rate_ok( 'photo', 20, HOUR_IN_SECONDS, $uid ) ) {
 						return new WP_Error( 'cic_rate', 'Too many uploads. Try again later.', [ 'status' => 429 ] );
 					}
 					$f = $q->get_file_params()['file'] ?? null;

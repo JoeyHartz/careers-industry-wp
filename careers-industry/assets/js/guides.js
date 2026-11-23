@@ -440,7 +440,8 @@ window.CI_GUIDES = function (X) {
     if (rgTick || !$('#rg')) return; rgTick = true;
     requestAnimationFrame(function () { rgTick = false; if ($('#rg')) rgApply(rgActive()); });
   }, { passive: true });
-  on(window, 'resize', function () { if ($('#rg')) rgApply(rgActive()); });
+  var rgRz = 0; // at most once a frame (audit P22)
+  on(window, 'resize', function () { if (!rgRz) rgRz = requestAnimationFrame(function () { rgRz = 0; if ($('#rg')) rgApply(rgActive()); }); });
   function rgSetProg(k) {
     if (!RGP[k] || k === S.rgProg) return;
     S.rgProg = k; store.set('ci-rg-prog', k);
@@ -613,7 +614,7 @@ window.CI_GUIDES = function (X) {
   }
   // a QR code: a real one for an address (when the QR script is on the page), or the drawn placeholder
   function pgQr(url) {
-    if (url && window.CIQR) { try { return '<span class="pd-qrc pd-qrr">' + window.CIQR(String(url), { label: 'QR code: ' + esc(url) }).replace('fill="#000"', 'fill="#13294B"') + '</span>'; } catch (e) {} }
+    if (url && window.CIQR) { try { return '<span class="pd-qrc pd-qrr">' + window.CIQR(String(url), { label: 'QR code: ' + url }).replace('fill="#000"', 'fill="#13294B"') + '</span>'; } catch (e) {} }
     return null;
   }
 
@@ -1034,7 +1035,8 @@ window.CI_GUIDES = function (X) {
     if (pgTick || !$('#pg')) return; pgTick = true;
     requestAnimationFrame(function () { pgTick = false; if ($('#pg')) pgApply(pgActive()); });
   }, { passive: true });
-  on(window, 'resize', function () { if ($('#pg')) pgApply(pgActive()); });
+  var pgRz = 0; // at most once a frame (audit P22)
+  on(window, 'resize', function () { if (!pgRz) pgRz = requestAnimationFrame(function () { pgRz = 0; if ($('#pg')) pgApply(pgActive()); }); });
 
   return {
     get rgP() { return rgP; },

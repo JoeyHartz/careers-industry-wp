@@ -456,7 +456,8 @@ function ci_gl_history( WP_REST_Request $r ) {
 		$lay   = ci_gl_clean_saved( get_metadata( 'post', $rv->ID, CI_GL_META, true ) );
 		$t     = (object) [];
 		$steps = [];
-		foreach ( ci_page_blocks( $rv ) as $b ) {
+		// built from the revision's own content: ci_page_blocks() answers [] for anything but a page (Q7)
+		foreach ( ci_page_blocks_build( $rv ) as $b ) {
 			if ( $b['s'] === 'portfolio.guide' ) {
 				$t     = $b['t'];
 				$steps = $b['steps'] ?? [];

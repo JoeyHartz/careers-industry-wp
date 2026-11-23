@@ -2,14 +2,7 @@
 // Each test makes its own Events through the test helper (the Details box's own save) and writes its sign-up rows with
 // /event-signups, so no confirmation email is sent and accounts need no approval.
 const { test, expect } = require('@playwright/test');
-const { login, mail, clearMail, runCron, ourPhpErrors, watchErrors } = require('../helpers');
-
-/** A date n days from today, in Chicago, as YYYY-MM-DD. */
-const day = (n) => {
-  const [y, m, d] = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }).split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
-};
-const uniq = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const { login, mail, clearMail, runCron, ourPhpErrors, watchErrors, restNonce, day, uniq } = require('../helpers');
 
 async function event(request, body) {
   const r = await request.post('/wp-json/ci-e2e/v1/event', { data: body });
@@ -133,6 +126,46 @@ test.describe('Cancel and restore', () => {
     expect((await signups(request, e.id)).cancelled).toBe(true);
   });
 
+  test('Cancel, Restore and Delete permanently need their own Event\'s nonce, and staff', async ({ page, browser, baseURL, request }) => {
+    const e = await event(request, { title: 'Guarded cancel ' + uniq(), date: day(6), from: '10:00', to: '11:00' });
+    const other = await event(request, { title: 'Other ' + uniq(), date: day(6), from: '10:00', to: '11:00' });
+    // Delete permanently is tried on an Event in the Trash (no records), which staff could delete: so a delete let through would show
+    const binned = await event(request, { title: 'Guarded delete ' + uniq(), date: day(6), from: '10:00', to: '11:00' });
+    const nonceOf = async (p, act, id) => {
+      const rn = await restNonce(p);
+      return (await (await p.request.get('/wp-json/ci-e2e/v1/nonce?action=cic_event_' + act + '_' + id, { headers: { 'X-WP-Nonce': rn } })).json()).nonce;
+    };
+    const target = (act) => (act === 'delete' ? binned : e);
+    const post = async (p, act, nonce) => p.request.post('/wp-admin/admin-post.php', { form: { action: 'cic_event_' + act, id: String(target(act).id), _wpnonce: nonce }, maxRedirects: 0 });
+    const unchanged = async () => {
+      const s = await signups(request, e.id);
+      expect(s.gone).toBeFalsy();
+      expect(s.cancelled).toBe(false);
+      expect(await listed(request)).toContain(e.key);
+      expect((await signups(request, binned.id)).gone, 'the Event in the Trash is still there').toBeFalsy();
+    };
+    // staff with another Event's nonce: the nonce check refuses it (403, events/admin.php check_admin_referer())
+    await login(page, 'admin');
+    expect((await page.request.delete('/wp-json/wp/v2/ci_event/' + binned.id, { headers: { 'X-WP-Nonce': await restNonce(page) } })).status()).toBe(200); // to the Trash
+    for (const act of ['cancel', 'restore', 'delete']) expect((await post(page, act, await nonceOf(page, act, other.id))).status(), act).toBe(403);
+    await unchanged();
+    // a student, even with a nonce of their own for this Event, is not staff (wp_die, 500)
+    const ctx = await browser.newContext({ baseURL });
+    const student = await ctx.newPage();
+    try {
+      await login(student, 'student');
+      for (const [act, says] of [['cancel', 'You can’t cancel Events.'], ['restore', 'You can’t restore Events.'], ['delete', 'You can’t delete Events.']]) {
+        const r = await post(student, act, await nonceOf(student, act, target(act).id));
+        expect(r.status(), act).toBe(500);
+        expect(await r.text(), act).toContain(says);
+      }
+    } finally {
+      await ctx.close();
+    }
+    await unchanged();
+    expect(await ourPhpErrors(request)).toEqual([]);
+  });
+
   test('restoring an Event nobody was told about brings it back to the lists and out of the Cancelled view', async ({ page, request }) => {
     const tag = uniq();
     const title = 'Bring back ' + tag;
@@ -159,7 +192,7 @@ test.describe('Leaving Published, and deleting for good', () => {
   const P5 = (n) => (n === 1 ? '1 person is' : n + ' people are') + ' signed up for this Event. Cancel it instead, so they are told.';
   /** A REST request as the signed-in browser (with its nonce): { status, body }. */
   async function rest(page, method, path, data) {
-    const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+    const nonce = await restNonce(page);
     const r = await page.request.fetch('/wp-json' + path, { method, data, headers: { 'X-WP-Nonce': nonce } });
     return { status: r.status(), body: await r.json() };
   }
@@ -335,7 +368,10 @@ test.describe('Leaving Published, and deleting for good', () => {
     await trashList(page);
     const nonce = await page.locator('#posts-filter input[name="_wpnonce"]').inputValue();
     const ids = [kept.id, pg.body.id, live.id].map((i) => 'post[]=' + i).join('&');
-    await page.request.get(`/wp-admin/edit.php?post_type=ci_event&post_status=trash&action=delete&${ids}&_wpnonce=${nonce}`);
+    const crafted = await page.request.get(`/wp-admin/edit.php?post_type=ci_event&post_status=trash&action=delete&${ids}&_wpnonce=${nonce}`);
+    // the plugin's own bulk handler answered it (events/lifecycle.php cic_event_kept_says()), not core's loop
+    expect(crafted.status()).toBe(200);
+    expect(await crafted.text()).toContain('1 Event with sign-up or review records was kept. Delete it from its row to confirm.');
     const pgNow = await rest(page, 'GET', '/wp/v2/pages/' + pg.body.id + '?context=edit');
     expect([pgNow.status, pgNow.body.status]).toEqual([200, 'publish']);
     const liveNow = await rest(page, 'GET', '/wp/v2/ci_event/' + live.id + '?context=edit');
@@ -773,7 +809,7 @@ test.describe('Sign-ups follow the Event itself', () => {
     const u = await ctx.newPage();
     try {
       await login(u, 'student3');
-      const h = { 'X-WP-Nonce': (await (await u.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+      const h = { 'X-WP-Nonce': await restNonce(u) };
       const signUp = (key, ts, more = {}) => u.request.post('/wp-json/ci/v1/signups', { headers: h, data: { key, ts, ...more } });
       // the Cancelled Event, and the start the other Event moved from, take nobody
       for (const [key, ts] of [[gone.key, was.gone.ts], [moved.key, was.moved.ts]]) {

@@ -19,6 +19,7 @@ if ( ! class_exists( 'CI_GitHub_Updater' ) ) {
 	class CI_GitHub_Updater {
 		const DEFAULT_REPO         = 'JoeyHartz/careers-industry-wp';
 		const MIN_WP               = '6.6'; // matches "Requires at least" in style.css and the plugin header (the Checks workflow compares them)
+		const ASSET_HOSTS          = [ 'release-assets.githubusercontent.com', 'objects.githubusercontent.com' ]; // where GitHub sends a release asset's download
 		private static $registered = [];
 
 		/** $type 'plugin' (id = plugin basename) or 'theme' (id = stylesheet); $asset = zip file name in the release. */
@@ -62,8 +63,9 @@ if ( ! class_exists( 'CI_GitHub_Updater' ) ) {
 			$r = wp_remote_get(
 				'https://api.github.com/repos/' . self::repo() . '/releases/latest',
 				[
-					'timeout' => 12,
-					'headers' => [
+					'timeout'     => 12,
+					'redirection' => 0, // the token goes to api.github.com only, never on to wherever a redirect points
+					'headers'     => [
 						'Authorization'        => 'Bearer ' . self::token(),
 						'Accept'               => 'application/vnd.github+json',
 						'X-GitHub-Api-Version' => '2022-11-28',
@@ -203,7 +205,7 @@ if ( ! class_exists( 'CI_GitHub_Updater' ) ) {
 					return new WP_Error( 'ci_gh_dl', 'GitHub didn\'t return a download link.' );
 				}
 				$host = strtolower( (string) wp_parse_url( $loc, PHP_URL_HOST ) );
-				if ( wp_parse_url( $loc, PHP_URL_SCHEME ) !== 'https' || ! preg_match( '/(^|\.)(githubusercontent\.com|github\.com)$/', $host ) ) {
+				if ( wp_parse_url( $loc, PHP_URL_SCHEME ) !== 'https' || ! in_array( $host, self::ASSET_HOSTS, true ) ) {
 					return new WP_Error( 'ci_gh_dl', 'GitHub sent the download to an unexpected address (' . $host . ').' );
 				}
 				return self::verified( download_url( $loc, 300 ), $package );
@@ -216,7 +218,11 @@ if ( ! class_exists( 'CI_GitHub_Updater' ) ) {
 			return new WP_Error( 'ci_gh_dl', 'Download from GitHub failed (HTTP ' . $code . ').' );
 		}
 
-		/** The downloaded zip, if its SHA-256 matches what GitHub recorded for the asset; otherwise it's deleted and an error returned. */
+		/**
+		 * The downloaded zip, if its SHA-256 matches what GitHub recorded for the asset; otherwise it's deleted and an error
+		 * returned, which the Updates screen shows. With no recorded digest (the release check failed, a newer release was
+		 * found meanwhile, or GitHub recorded none) nothing is installed.
+		 */
 		private static function verified( $file, $package ) {
 			if ( is_wp_error( $file ) ) {
 				return $file;
@@ -224,7 +230,8 @@ if ( ! class_exists( 'CI_GitHub_Updater' ) ) {
 			$rel  = self::release();
 			$want = is_array( $rel ) ? ( $rel['digests'][ $package ] ?? '' ) : '';
 			if ( $want === '' ) {
-				return $file; // releases from before GitHub recorded digests
+				wp_delete_file( $file );
+				return new WP_Error( 'ci_gh_dl', 'GitHub has no checksum for this update, so it wasn\'t installed. Press Check again on Dashboard › Updates, then update again.' );
 			}
 			if ( ! hash_equals( $want, (string) hash_file( 'sha256', $file ) ) ) {
 				wp_delete_file( $file );

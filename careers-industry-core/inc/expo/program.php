@@ -183,7 +183,9 @@ function cic_expo_item_save( int $expo_id, array $in, int $id = 0 ) {
 						]
 					);
 				}
-				$wpdb->update( $t['items'], $row, [ 'id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+				if ( false === $wpdb->update( $t['items'], $row, [ 'id' => $id ] ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+					return new WP_Error( 'cic_expo_db', 'The Program Item couldn’t be saved.', [ 'status' => 500 ] );
+				}
 				if ( 0 === $row['capacity'] && $cur['capacity'] > 0 ) {
 					// open now: every place and every waiting person simply has it on their My Expo
 					$wpdb->query( $wpdb->prepare( "UPDATE {$t['choices']} SET status = 'chosen' WHERE item_id = %d AND status IN ( 'place', 'waitlist' )", $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
@@ -201,8 +203,8 @@ function cic_expo_item_save( int $expo_id, array $in, int $id = 0 ) {
 				$id = (int) $wpdb->insert_id;
 			}
 			$entry = cic_expo_item_entry( $id );
-			if ( $entry && $entry['title'] !== $row['title'] ) {
-				$wpdb->update( $t['entries'], [ 'title' => $row['title'] ], [ 'id' => $entry['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+			if ( $entry && $entry['title'] !== $row['title'] && false === $wpdb->update( $t['entries'], [ 'title' => $row['title'] ], [ 'id' => $entry['id'] ] ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+				return new WP_Error( 'cic_expo_db', 'The Program Item was saved, but its Schedule Entry kept its old title. Please save it again.', [ 'status' => 500 ] );
 			}
 			if ( ! $entry && 'published' === $row['status'] ) { // staff then set its time and Space in the Expo Schedule
 				cic_expo_entry_put(
@@ -221,8 +223,9 @@ function cic_expo_item_save( int $expo_id, array $in, int $id = 0 ) {
 			return $id;
 		}
 	);
-	if ( ! is_wp_error( $res ) && ( $promoted || $converted ) && function_exists( 'cic_expo_place_mail' ) ) { // after the lock
-		$item = cic_expo_item( (int) $res );
+	cic_expo_front_bust(); // the public Program
+	if ( ( $promoted || $converted ) && function_exists( 'cic_expo_place_mail' ) ) { // after the lock, even when a later write failed: these places are given
+		$item = cic_expo_item( $id );
 		foreach ( $promoted as $who ) {
 			cic_expo_place_mail( 'expo_place_promoted', $who, $item );
 		}
@@ -371,6 +374,7 @@ function cic_expo_person_add( int $item_id, array $in ) {
 			return (int) $wpdb->insert_id;
 		}
 	);
+	cic_expo_front_bust(); // the public Program
 	if ( ! is_wp_error( $res ) && 'panelist' === $row['role'] && function_exists( 'cic_expo_invite_send' ) ) {
 		cic_expo_invite_send( (int) $res ); // the invitation, after the lock
 	}
@@ -391,6 +395,7 @@ function cic_expo_person_remove( int $id ): bool {
 			return (bool) $wpdb->delete( cic_expo_tables()['people'], [ 'id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
 		}
 	);
+	cic_expo_front_bust(); // the public Program
 	return true === $ok;
 }
 
@@ -504,6 +509,7 @@ function cic_expo_erase_person( string $email, int $uid, bool $must = false ): a
 			}
 		}
 	}
+	cic_expo_front_bust(); // the public Program
 	foreach ( $empty as $item ) { // the locks are released by now
 		if ( function_exists( 'cic_expo_panel_empty_alert' ) ) {
 			cic_expo_panel_empty_alert( $item );
@@ -541,6 +547,7 @@ function cic_expo_person_set_moderator( int $item_id, int $person_id ): bool {
 			return true;
 		}
 	);
+	cic_expo_front_bust(); // the public Program
 	return true === $ok;
 }
 
@@ -581,6 +588,14 @@ function cic_expo_program_front( int $expo_id ): array {
 			$rep_of[ cic_expo_person_email( $r['email'] ) ] = $rep_of[ cic_expo_person_email( $r['email'] ) ] ?? cic_expo_org_name( (int) $r['org_id'] );
 		}
 	}
+	// the places given out of every Workshop with a capacity, in one count
+	$capped = implode( ',', array_map( fn( $it ) => (int) $it['id'], array_filter( $items, fn( $it ) => 'workshop' === $it['format'] && $it['capacity'] > 0 ) ) );
+	$taken  = [];
+	if ( '' !== $capped ) {
+		foreach ( (array) $wpdb->get_results( "SELECT item_id, COUNT(*) AS n FROM {$t['choices']} WHERE item_id IN ( $capped ) AND status = 'place' GROUP BY item_id", ARRAY_A ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table; ids are ints
+			$taken[ (int) $r['item_id'] ] = (int) $r['n'];
+		}
+	}
 	foreach ( $shown as $p ) {
 		$people[ $p['item_id'] ][] = [
 			'name' => $p['name'],
@@ -600,7 +615,7 @@ function cic_expo_program_front( int $expo_id ): array {
 			'people'   => $people[ $it['id'] ] ?? [],
 			// a Workshop with places: how many, and how many are left (like a package's), so the button says what choosing does
 			'capacity' => 'workshop' === $it['format'] ? $it['capacity'] : 0,
-			'left'     => 'workshop' === $it['format'] && $it['capacity'] > 0 && function_exists( 'cic_expo_places_taken' ) ? max( 0, $it['capacity'] - cic_expo_places_taken( $it['id'] ) ) : null,
+			'left'     => 'workshop' === $it['format'] && $it['capacity'] > 0 ? max( 0, $it['capacity'] - ( $taken[ $it['id'] ] ?? 0 ) ) : null,
 		];
 	}
 	return $out;
@@ -621,18 +636,26 @@ function cic_expo_item_recipients( int $item_id, bool $choosers = true ): array 
 			$out[ $email ] = [ $email, $first ];
 		}
 	};
-	foreach ( cic_expo_item_people( $item_id, true ) as $p ) {
+	// its shown people and its choosers, with their accounts read in one go
+	$people = cic_expo_item_people( $item_id, true );
+	$chose  = [];
+	if ( $choosers ) {
+		$t     = cic_expo_tables()['choices'];
+		$chose = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT user_id FROM $t WHERE item_id = %d ORDER BY id", $item_id ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
+	}
+	$all = array_filter( array_merge( array_column( $people, 'user_id' ), $chose ) );
+	if ( $all ) {
+		cache_users( $all ); // their accounts and meta in two queries, not two each (a cancel asks this under the lock)
+	}
+	foreach ( $people as $p ) {
 		$u     = $p['user_id'] ? get_userdata( $p['user_id'] ) : null;
 		$first = $u ? ( trim( (string) get_user_meta( $u->ID, 'first_name', true ) ) ?: (string) $u->display_name ) : (string) strtok( trim( $p['name'] ), ' ' );
 		$add( $u ? (string) $u->user_email : $p['email'], $first );
 	}
-	if ( $choosers ) {
-		$t = cic_expo_tables()['choices'];
-		foreach ( (array) $wpdb->get_col( $wpdb->prepare( "SELECT user_id FROM $t WHERE item_id = %d ORDER BY id", $item_id ) ) as $uid ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
-			$u = get_userdata( (int) $uid );
-			if ( $u ) {
-				$add( (string) $u->user_email, trim( (string) get_user_meta( $u->ID, 'first_name', true ) ) ?: (string) $u->display_name );
-			}
+	foreach ( $chose as $uid ) {
+		$u = get_userdata( $uid );
+		if ( $u ) {
+			$add( (string) $u->user_email, trim( (string) get_user_meta( $u->ID, 'first_name', true ) ) ?: (string) $u->display_name );
 		}
 	}
 	return array_values( $out );
@@ -744,6 +767,7 @@ function cic_expo_item_cancel( int $id ): void {
 			return $to;
 		}
 	);
+	cic_expo_front_bust(); // the public Program
 	if ( is_array( $to ) && $to ) {
 		cic_expo_item_mail( 'expo_program_cancelled', cic_expo_item( $id ), $to, [] );
 	}
@@ -971,7 +995,10 @@ function cic_expo_invite_apply( array $p, string $do, bool $by_link = false ) {
 					$row['user_id'] = (int) $u->ID;
 				}
 			}
-			$wpdb->update( cic_expo_tables()['people'], $row, [ 'id' => $cur['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+			if ( false === $wpdb->update( cic_expo_tables()['people'], $row, [ 'id' => $cur['id'] ] ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+				return new WP_Error( 'cic_expo_db', 'Your answer couldn’t be saved. Please try again.', [ 'status' => 500 ] );
+			}
+			cic_expo_front_bust(); // the public Program: an accepted Panelist is shown
 			return cic_expo_person_get( $cur['id'] );
 		}
 	);

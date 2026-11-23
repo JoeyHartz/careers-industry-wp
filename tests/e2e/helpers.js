@@ -1,4 +1,6 @@
 // Shared helpers for the end-to-end specs.
+const fs = require('fs');
+const path = require('path');
 const { expect } = require('@playwright/test');
 
 const USERS = {
@@ -17,26 +19,85 @@ const USERS = {
   alum2: ['alum2', 'alum2-e2e-Pass1!'],
 };
 
-/** Sign in through wp-login.php (NetID people too: Shibboleth can't run in CI). */
-async function login(page, who) {
+// Each fixture user's sign-in, saved by global-setup.js for this run: { landing (where the form's sign-in ended),
+// state (Playwright's storageState: the sign-in cookies) }. In the results folder, which git ignores.
+const AUTH_DIR = path.join(__dirname, '..', '..', 'e2e-results', '.auth');
+
+/** Sign in through the wp-login.php form (NetID people too: Shibboleth can't run in CI). */
+async function formLogin(page, who) {
   const [user, pass] = USERS[who];
   await page.goto('/wp-login.php');
-  // WordPress focuses and selects the username box shortly after the page loads, which can catch a fill midway:
-  // wait for that, then check both boxes hold what they should before submitting
-  await page.waitForLoadState('load');
-  await page.waitForTimeout(300);
-  for (let i = 0; i < 3; i++) {
+  // the test site turns off wp-login.php's own focus-and-select of the username box (mu-plugins/ci-e2e.php), which could
+  // catch a fill midway; still check both boxes hold what they should before submitting
+  let filled = false;
+  for (let i = 0; i < 3 && !filled; i++) {
     await page.fill('#user_login', user);
     await page.fill('#user_pass', pass);
-    if ((await page.inputValue('#user_login')) === user && (await page.inputValue('#user_pass')) === pass) break;
+    filled = (await page.inputValue('#user_login')) === user && (await page.inputValue('#user_pass')) === pass;
   }
+  if (!filled) throw new Error('The sign-in form for ' + who + ' wouldn’t hold the username and password');
   await Promise.all([page.waitForNavigation(), page.click('#wp-submit')]);
   await expect(page.locator('#login_error')).toHaveCount(0);
 }
 
-/** Captured email (the test site never sends any). */
-async function mail(request) {
-  const r = await request.get('/wp-json/ci-e2e/v1/mail');
+/**
+ * Sign in as a fixture user, and end on the page the sign-in form ends on (the dashboard, or the account page). Reuses
+ * the sign-in global-setup.js saved for this run when it still works; when it doesn't (that person's sessions were ended,
+ * say by a suspension, or there is none saved), signs in through the form. Either way this page's context holds only that
+ * person's sign-in cookies after.
+ */
+async function login(page, who) {
+  if (!USERS[who]) throw new Error('No test user ' + who);
+  let saved = null;
+  try {
+    saved = JSON.parse(fs.readFileSync(path.join(AUTH_DIR, who + '.json'), 'utf8'));
+  } catch (e) {
+    saved = null; // none saved (a run without global-setup.js): the form
+  }
+  const ctx = page.context();
+  await ctx.clearCookies({ name: /^wordpress_(?!test_cookie)/ }); // the sign-in cookies only, as the form replaces them
+  if (saved) {
+    await ctx.addCookies(saved.state.cookies);
+    // signed in: admin-ajax.php's rest-nonce answers a nonce; signed out, "0"
+    const r = await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce');
+    if (r.ok() && /^[0-9a-f]{10}$/.test((await r.text()).trim())) {
+      await page.goto(saved.landing);
+      return;
+    }
+    await ctx.clearCookies({ name: /^wordpress_(?!test_cookie)/ });
+  }
+  await formLogin(page, who);
+  await saveLogin(page, who); // the next login() reuses this sign-in, not the dead one
+}
+
+/** Save the sign-in this page's context now holds as who's, for login() to reuse. */
+async function saveLogin(page, who) {
+  fs.mkdirSync(AUTH_DIR, { recursive: true });
+  const u = new URL(page.url());
+  const state = await page.context().storageState();
+  // only who's sign-in cookies: the context may hold other cookies a test set
+  state.cookies = state.cookies.filter((c) => /^wordpress_/.test(c.name));
+  fs.writeFileSync(path.join(AUTH_DIR, who + '.json'), JSON.stringify({ landing: u.pathname + u.search, state }));
+}
+
+/** Sign each fixture user in once through the form and save the sign-in for login() (global-setup.js). */
+async function saveLogins(browser, baseURL) {
+  fs.mkdirSync(AUTH_DIR, { recursive: true });
+  for (const who of Object.keys(USERS)) {
+    const file = path.join(AUTH_DIR, who + '.json');
+    fs.rmSync(file, { force: true }); // never a sign-in left from another run's site
+    const ctx = await browser.newContext({ baseURL });
+    const page = await ctx.newPage();
+    await formLogin(page, who);
+    const u = new URL(page.url());
+    fs.writeFileSync(file, JSON.stringify({ landing: u.pathname + u.search, state: await ctx.storageState() }));
+    await ctx.close();
+  }
+}
+
+/** Captured email (the test site never sends any), oldest first; with after, only the messages after the one whose i that is. */
+async function mail(request, after) {
+  const r = await request.get('/wp-json/ci-e2e/v1/mail' + (after === undefined ? '' : '?after=' + after));
   return r.json();
 }
 async function clearMail(request) {
@@ -45,8 +106,12 @@ async function clearMail(request) {
 /** Wait for an email whose recipient or subject matches, and return it. */
 async function waitForMail(request, match, timeout = 10000) {
   const end = Date.now() + timeout;
+  const seen = [];
   while (Date.now() < end) {
-    const m = (await mail(request)).find((x) => match(x));
+    // the whole mailbox once, then only what arrived since
+    const more = await mail(request, seen.length ? seen[seen.length - 1].i : undefined);
+    seen.push(...more);
+    const m = more.find((x) => match(x));
     if (m) return m;
     await new Promise((r) => setTimeout(r, 300));
   }
@@ -73,6 +138,23 @@ async function ourPhpErrors(request) {
   return log.split('\n').filter((l) => /careers-industry|ci-e2e|PHP (Fatal|Parse)/.test(l));
 }
 
+/**
+ * The REST nonce for whoever is signed in where the request goes (a page, a browser context, or a request context):
+ * what the site's own scripts send as X-WP-Nonce. Signed out, it is "0".
+ */
+async function restNonce(on) {
+  const req = on.request || on;
+  return (await (await req.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+}
+
+/** A date n days from today, in Chicago, as YYYY-MM-DD (by calendar day, so a clock change can't skip or repeat one). */
+function day(n) {
+  const [y, m, d] = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }).split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+/** A word no other run has used, so titles and addresses are new each time. */
+const uniq = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
 /** Fail a test on any JavaScript error on the page. */
 function watchErrors(page) {
   const errs = [];
@@ -92,4 +174,4 @@ async function leaveDashboard(browser) {
   }
 }
 
-module.exports = { USERS, login, mail, clearMail, waitForMail, linkIn, runCron, ourPhpErrors, watchErrors, leaveDashboard };
+module.exports = { USERS, login, formLogin, saveLogins, mail, clearMail, waitForMail, linkIn, runCron, ourPhpErrors, watchErrors, leaveDashboard, restNonce, day, uniq };

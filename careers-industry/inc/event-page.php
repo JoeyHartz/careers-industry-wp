@@ -82,6 +82,9 @@ function ci_render_event( WP_Post $post ): string {
 	if ( ! function_exists( 'cic_event_view' ) ) {
 		return '<main id="view" class="ci-generic" tabindex="-1">' . ci_phead( '', ci_plain( get_the_title( $post ) ) ) . '</main>';
 	}
+	if ( function_exists( 'cic_event_password_shown' ) && cic_event_password_shown( $post ) ) { // S2: WordPress's password form in place of the facts and the free area
+		return '<main id="view" class="ci-generic" tabindex="-1">' . ci_phead( '', ci_plain( get_the_title( $post ) ) ) . '<div class="wrap ci-prose">' . get_the_password_form( $post ) . '</div></main>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ci_phead() escapes; the form is WordPress's own
+	}
 	$html = ci_event_html( cic_event_view( (int) $post->ID ), (string) apply_filters( 'the_content', $post->post_content ) );
 	return '<main id="view" class="ci-native ci-event" tabindex="-1">' . $html . '</main>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built by ci_event_html(), which escapes every fact
 }

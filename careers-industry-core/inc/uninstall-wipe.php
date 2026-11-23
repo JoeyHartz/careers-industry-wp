@@ -5,18 +5,23 @@
  * removed with direct queries (the plugin's post types and taxonomy aren't registered then).
  *
  * Not removed: the theme's settings and the site's pages (they're the site's content), and WordPress user accounts
- * (only the plugin's roles go; people with them are given the Subscriber role).
+ * (only the plugin's roles go; people with them are given the Subscriber role). The theme's page snapshots (posts of
+ * type ci_snap, theme inc/snapshot.php) and a converted page's content from before (ci_conv_before, theme
+ * inc/convert-admin.php) go with the plugin's posts, and their records in the pages' meta (CIC_WIPE_PAGE_META) too:
+ * a snapshot is a copy of a drawn page, taken again, and Restore still has the page's revision.
  */
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** The plugin's post types, roles, tables and cron hooks. */
-const CIC_WIPE_POST_TYPES = [ 'ci_adv_request', 'ci_inquiry', 'ci_org', 'ci_job_sub', 'ci_proposal', 'ci_portfolio', 'ci_employer', 'ci_community', 'ci_alumni', 'ci_role', 'ci_industry', 'ci_event' ];
+/** The plugin's post types (and the theme's page snapshots and content from before conversion), roles, tables and cron hooks. */
+const CIC_WIPE_POST_TYPES = [ 'ci_adv_request', 'ci_inquiry', 'ci_org', 'ci_job_sub', 'ci_proposal', 'ci_portfolio', 'ci_employer', 'ci_community', 'ci_alumni', 'ci_role', 'ci_industry', 'ci_event', 'ci_snap', 'ci_conv_before' ];
 const CIC_WIPE_ROLES      = [ 'ci_pending', 'ci_student', 'ci_faculty', 'ci_employer', 'ci_community', 'ci_alumni' ];
 const CIC_WIPE_CAPS       = [ 'cic_manage_accounts', 'cic_events', 'cic_track_jobs', 'cic_submit_jobs', 'cic_propose', 'cic_directory', 'cic_invite' ];
 const CIC_WIPE_TABLES     = [ 'cic_log', 'cic_consent', 'cic_signups', 'cic_mailq', 'cic_invites', 'cic_rev_events', 'cic_rev_reviewers', 'cic_rev_sessions', 'cic_rev_waitlist', 'cic_rev_answers', 'cic_expo_expos', 'cic_expo_packages', 'cic_expo_regs', 'cic_expo_reps', 'cic_expo_attendees', 'cic_expo_spaces', 'cic_expo_entries', 'cic_expo_items', 'cic_expo_people', 'cic_expo_pitches', 'cic_expo_choices', 'cic_expo_surveys', 'cic_expo_answers', 'cic_expo_returns' ];
 const CIC_WIPE_CRON       = [ 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_mailq', 'cic_acct_daily', 'cic_expo_daily', 'cic_expo_hourly', 'cic_rev_hourly', 'cic_adv_refresh', 'cic_jobs_refresh', 'cic_ev_refresh' ];
+/** The meta those posts leave on the site's pages: a snapshot's record, and the old places of a snapshot and of the content from before. */
+const CIC_WIPE_PAGE_META = [ '_ci_snapshot_info', '_ci_snapshot', '_ci_conv_before' ];
 /** Option names the plugin uses (LIKE patterns, underscores escaped): its settings, its transients, the shared updater's. */
 const CIC_WIPE_OPTION_LIKE = [ 'cic\_%', '\_transient\_cic\_%', '\_transient\_timeout\_cic\_%', '\_site\_transient\_ci\_gh\_%', '\_site\_transient\_timeout\_ci\_gh\_%' ];
 
@@ -106,6 +111,7 @@ function cic_uninstall_wipe( $dry = false ) {
 		$wpdb->query( "DELETE FROM {$wpdb->postmeta} WHERE post_id IN ($ids)" );
 		$wpdb->query( "DELETE FROM {$wpdb->term_relationships} WHERE object_id IN ($ids)" );
 		$wpdb->query( "DELETE FROM {$wpdb->posts} WHERE ID IN ($ids)" );
+		$wpdb->query( "DELETE FROM {$wpdb->postmeta} WHERE meta_key IN ('" . implode( "','", array_map( 'esc_sql', CIC_WIPE_PAGE_META ) ) . "')" );
 		foreach ( $pages as $id ) {
 			wp_delete_post( (int) $id, true ); // ordinary pages: WordPress removes them its own way
 		}

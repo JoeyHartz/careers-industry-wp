@@ -5,7 +5,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-const { login, clearMail, watchErrors, waitForMail, linkIn, leaveDashboard } = require('../helpers');
+const { login, clearMail, watchErrors, waitForMail, linkIn, leaveDashboard, runCron, restNonce } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -43,7 +43,7 @@ async function signedIn(browser, who) {
 
 /** Call a ci/v1 route as the page's signed-in person, with the REST nonce. Returns { status, body }. */
 async function api(page, method, path, body) {
-  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(page);
   const r = await page.request.fetch(REST + path, { method, headers: { 'X-WP-Nonce': nonce }, data: body });
   return { status: r.status(), body: await r.json().catch(() => null) };
 }
@@ -229,7 +229,7 @@ test.describe('status, sign-up, attending students, menu and Representative feat
     await e4.context().close();
     admin = await signedIn(browser, 'admin');
     await admin.goto('/wp-admin/');
-    hdr = { 'X-WP-Nonce': (await (await admin.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+    hdr = { 'X-WP-Nonce': await restNonce(admin) };
     const content = '<!-- wp:paragraph -->\n<p>The Illinois Design Expo brings students, faculty, alumni and partners together for a day of portfolios, tables and talks.</p>\n<!-- /wp:paragraph -->\n\n' +
       FEATURES.map((f) => '<!-- wp:ci/section {"s":"expo.' + f + '","c":true} /-->').join('\n\n');
     const p = await admin.request.post('/wp-json/wp/v2/pages', { headers: hdr, data: { title: 'ci-e2e expo-page4 ' + Date.now(), status: 'publish', content } });
@@ -345,6 +345,7 @@ test.describe('status, sign-up, attending students, menu and Representative feat
   });
 
   test("a Representative's link shows their table and the Expo; a bad link shows why", async ({ page, request }) => {
+    await runCron(request, 'cic_acct_mailq'); // a Representative's link goes through the mail queue
     const m = await waitForMail(request, (x) => /^Illinois Design Expo: your table at /.test(x.subject) && x.to.includes('nora.nobody@'));
     const q = linkIn(m, /[?&]rep=\d+&t=\w{32}$/).split('?')[1];
     const errs = watchErrors(page);
@@ -434,6 +435,7 @@ test.describe('status, sign-up, attending students, menu and Representative feat
 
   test("on the converted landing, a Representative's link shows their table, and signed-out visitors see their parts", async ({ browser, baseURL }) => {
     test.setTimeout(90000);
+    await runCron(admin.request, 'cic_acct_mailq'); // a Representative's link goes through the mail queue
     const m = await waitForMail(admin.request, (x) => /^Illinois Design Expo: your table at /.test(x.subject) && x.to.includes('nora.nobody@'));
     const link = linkIn(m, /[?&]rep=\d+&t=\w{32}$/);
     expect(new URL(link).pathname).toBe('/events/illinois-design-expo/');
@@ -539,7 +541,7 @@ test.describe('the Expo pages', () => {
   test.beforeAll(async ({ browser }) => {
     admin = await signedIn(browser, 'admin');
     await admin.goto('/wp-admin/');
-    hdr = { 'X-WP-Nonce': (await (await admin.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+    hdr = { 'X-WP-Nonce': await restNonce(admin) };
   });
   test.afterAll(async () => { await admin.context().close(); });
 
@@ -629,7 +631,7 @@ test.describe('photo patterns', () => {
   test.beforeAll(async ({ browser }) => {
     admin = await signedIn(browser, 'admin');
     await admin.goto('/wp-admin/');
-    hdr = { 'X-WP-Nonce': (await (await admin.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+    hdr = { 'X-WP-Nonce': await restNonce(admin) };
     const all = await (await admin.request.get('/wp-json/wp/v2/block-patterns/patterns', { headers: hdr })).json();
     const content = NAMES.map((n) => {
       const p = all.find((x) => x.name === 'careers-industry/' + n);
@@ -664,8 +666,17 @@ test.describe('photo patterns', () => {
     expect(strip[0]).toBeGreaterThan(strip[1]);
     expect(strip[2]).toContain('x');
     // the hero overlay is the navy token, not an inline color
-    const ov = await page.locator('.is-style-photo-hero > .wp-block-cover__background').evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(document.documentElement).getPropertyValue('--navy').trim()]);
+    // (blocks.css: background-color var(--navy)): compared with the token resolved beside it, as a colour
+    const ov = await page.locator('.is-style-photo-hero > .wp-block-cover__background').evaluate((el) => {
+      const probe = document.createElement('span');
+      probe.style.backgroundColor = 'var(--navy)';
+      el.parentElement.appendChild(probe);
+      const want = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return [getComputedStyle(el).backgroundColor, want];
+    });
     expect(ov[0]).not.toBe('rgba(0, 0, 0, 0)');
+    expect(ov[0]).toBe(ov[1]);
     expect(errs).toEqual([]);
     // desktop: the mosaic is 3 columns with the first photo spanning 2x2
     await page.setViewportSize({ width: 1280, height: 900 });

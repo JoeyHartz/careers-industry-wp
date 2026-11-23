@@ -36,6 +36,23 @@ function cic_email_verified( $u ) {
 	return true;
 }
 
+/*
+ * A partner's or alum's email counts as theirs only as confirmed: when it changes in any way other than the site's own
+ * flows (WordPress's profile screen, a plugin), the confirmation goes, so records sent from the new address aren't shown.
+ */
+add_action(
+	'profile_update',
+	function ( $uid, $old ) {
+		$u = get_userdata( $uid );
+		if ( $u && $old instanceof WP_User && strtolower( (string) $u->user_email ) !== strtolower( (string) $old->user_email ) && function_exists( 'cic_is_external' ) && cic_is_external( $u ) ) {
+			delete_user_meta( $uid, 'cic_email_ok' );
+			cic_log( 'email_changed', $uid, 'From ' . $old->user_email );
+		}
+	},
+	10,
+	2
+);
+
 /** Upcoming events with sign-up open, for the Events tab. */
 function cic_me_open_events( $uid ) {
 	$mine = (array) cic_signup_map( $uid );
@@ -43,6 +60,9 @@ function cic_me_open_events( $uid ) {
 	foreach ( (array) cic_events_for_site() as $e ) {
 		if ( empty( $e['signup'] ) || (int) $e['ts'] < time() ) {
 			continue;
+		}
+		if ( count( $out ) >= 30 ) {
+			break; // the first 30 are all that's shown, so the limits and counts are read for those only
 		}
 		$cap   = cic_signup_cap( $e['id'] );
 		$c     = cic_signup_counts( $e['id'], $e['ts'] );
@@ -58,7 +78,7 @@ function cic_me_open_events( $uid ) {
 			'spots' => $cap > 0 ? max( 0, $cap - $c['confirmed'] ) : null,
 		];
 	}
-	return array_slice( $out, 0, 30 );
+	return $out;
 }
 
 cic_email_def(
@@ -143,8 +163,13 @@ add_action(
 					if ( $ts === $r['start'] ) {
 						return cic_bad( 'Pick a different time.', [ 'ts' => 'Pick a different time.' ] );
 					}
+					// while the calendar counts as failed nothing can be booked: say so before anything changes
+					$sl = cic_adv_slots();
+					if ( ! $sl['feed_ok'] ) {
+						return cic_bad( 'Open times can’t be checked right now, so your appointment is unchanged. Please try again in a few minutes.' );
+					}
 					$open = false;
-					foreach ( cic_adv_slots()['days'] as $d ) {
+					foreach ( $sl['days'] as $d ) {
 						foreach ( $d['slots'] as $s ) {
 							if ( $s['ts'] === $ts && $s['status'] === 'open' ) {
 											$open = true;
@@ -154,11 +179,8 @@ add_action(
 					if ( ! $open ) {
 						return cic_bad( 'That time was just taken. Pick another.', [ 'ts' => 'That time was just taken. Pick another.' ] );
 					}
-					$tz  = cic_adv_tz();
-					$res = cic_adv_set_status( $id, 'cancelled', 'Moved to ' . wp_date( 'l, F j, g:i a', $ts, $tz ) . ' at your request. You’ll get a separate email about the new time.' );
-					if ( is_wp_error( $res ) ) {
-						return cic_bad( $res->get_error_message() );
-					}
+					// The new time is held first and the old one cancelled only once it is, so a refusal (the time just taken,
+					// the calendar no longer readable) leaves the old appointment as it was.
 					$new = cic_adv_create(
 						[
 							'ts'     => $ts,
@@ -174,11 +196,31 @@ add_action(
 						]
 					);
 					if ( is_wp_error( $new ) ) {
-						return cic_bad( 'Your old time was cancelled, but the new time couldn’t be held: ' . $new->get_error_message() . ' ' . ( cic_adv_is_meeting( $r ) ? 'Book again on the Start an Inquiry page.' : 'Book again on the Career Advising page.' ) );
+						return cic_bad( $new->get_error_message() . ' Your appointment is unchanged.' );
+					}
+					$tz   = cic_adv_tz();
+					$res  = cic_adv_set_status( $id, 'cancelled', 'Moved to ' . wp_date( 'l, F j, g:i a', $ts, $tz ) . ' at your request. We’ve sent you a separate email about the new time.' );
+					$note = '';
+					if ( is_wp_error( $res ) ) {
+						if ( 'cic_busy' === $res->get_error_code() ) { // the old one is being changed right now: let go of the new time
+							$back = cic_adv_set_status( $new, 'cancelled' );
+							if ( is_wp_error( $back ) ) {
+								cic_log( 'advising_move_undo_failed', $uid, 'Request #' . (int) $new . ': ' . $back->get_error_message() );
+							}
+							return cic_bad( $res->get_error_message() . ' Your appointment is unchanged.' );
+						}
+						// the old one had already ended (declined, expired or cancelled): the new time stands, and the answer says so
+						$old  = cic_adv_req( $id );
+						$note = $old ? 'Your earlier appointment was already ' . $old['status'] . ', so there was nothing to cancel.' : 'Your earlier appointment was no longer there, so there was nothing to cancel.';
 					}
 					update_post_meta( $new, 'ci_user', $uid );
 					cic_log( 'advising_moved', $uid, cic_adv_when( $r ) . ' → ' . cic_adv_when( cic_adv_req( $new ) ) );
-					return cic_ok( $uid );
+					if ( '' === $note ) {
+						return cic_ok( $uid );
+					}
+					$out               = cic_me_data( $uid );
+					$out['moved_note'] = $note;
+					return new WP_REST_Response( $out, 200 );
 				},
 			]
 		);
@@ -204,7 +246,7 @@ add_action(
 					if ( mb_strlen( $msg ) > 3000 ) {
 						return cic_bad( 'Keep it under 3,000 characters.', [ 'msg' => 'Keep it under 3,000 characters.' ] );
 					}
-					if ( ! cic_rate_ok( 'fu' . $uid, 10, HOUR_IN_SECONDS ) ) {
+					if ( ! cic_rate_ok( 'fu', 10, HOUR_IN_SECONDS, $uid ) ) {
 						return new WP_Error( 'cic_rate', 'Too many follow-ups. Try again later.', [ 'status' => 429 ] );
 					}
 					$f   = (array) ( get_post_meta( $id, 'ci_followups', true ) ?: [] );

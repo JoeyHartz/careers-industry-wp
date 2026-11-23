@@ -522,7 +522,7 @@ function cic_expo_day_before_send( array $expo, int $now ): int {
 			'ical'        => $ics,
 			'ical_method' => 'PUBLISH',
 		];
-		cic_email_queue( 'expo_day_before', $p['email'], $vars, $args ); // the queue's add returns nothing
+		cic_email_queue( 'expo_day_before', $p['email'], $vars, $args );
 		++$n;
 	}
 	cic_log( 'expo_day_before', 0, $e['title'] . ' (Expo #' . $e['id'] . '): ' . $n . ' emailed' );

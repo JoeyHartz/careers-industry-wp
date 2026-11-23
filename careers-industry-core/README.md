@@ -3,6 +3,8 @@
 This plugin holds the data and logic for the Careers & Industry site. Pair it with the **Careers & Industry** theme.
 Everything is under **Careers & Industry** in the WordPress admin menu.
 
+**Database:** MySQL 5.7 or later, or MariaDB 10.0.2 or later. Some changes, such as moving an Event's sign-ups to a new start, hold more than one named lock at a time (`GET_LOCK`, nested), which older versions can't do.
+
 ## Where things are in WordPress
 
 **Careers & Industry** (running the program)
@@ -22,7 +24,7 @@ Menus are registered in `inc/admin-menu.php`. Old addresses (`page=cic-jobs`, `c
 
 | Settings page | What it reads | Notes |
 |---|---|---|
-| **Job Board** | `postings.json` from `github.com/JoeyHartz/design-job-board-feed` | Accepts a repo link, a GitHub file link, or a direct JSON link. Refreshed every 10 min in the background and cached. Keeps a last good copy if GitHub is down. Served at `/wp-json/ci/v1/jobs`. |
+| **Job Board** | `postings.json` from `github.com/JoeyHartz/design-job-board-feed` | Accepts a repo link, a GitHub file link, or a direct JSON link. Refreshed every 10 min in the background and cached. Keeps a last good copy of the same feed address for up to a day if GitHub is down; after that the feed shows as failed. Served at `/wp-json/ci/v1/jobs`. |
 | **Advising** | Your published Outlook calendar (ICS, busy times only) | See below. |
 
 ## Events
@@ -31,7 +33,7 @@ Events are made and kept on the site (1.48.0); nothing is read from the universi
 
 - **Details:** date (and end date), from and to in Chicago time or all day, place, description, Event Type (Workshops, Guest Speakers, Exhibitions, Portfolio Reviews, Field Trips or none), audience (students, partners or both), sign-up on or off and its limit, booking (a Portfolio Reviews Event only, 1.50.0), and an outside link. Publishing with Details that are refused (no date, an end before the start) keeps the Event a Draft and says why, in the Details box and as an editor notice.
 - **States:** a **Draft** only staff see; **Published** on the lists and its own page; **Past** once it has ended: its page stays, it leaves the lists and takes no sign-ups; **Cancelled** (1.49.0) once staff cancel it: its page stays and says *Cancelled*, it leaves the lists and takes no sign-ups (Cancelled wins over Past). A trashed Event's page is not found; restoring it brings it back as it was.
-- **Lists:** every upcoming Published Event (cached for 10 minutes, and cleared whenever an Event or its photo changes), as the lists show it at `/wp-json/ci/v1/events`: the Events of a Series with the same Event Type and audience as one entry, under the earliest, with its first three dates and how many more; and the current Expo, while it is public and still to come, as one entry linking to its page with no sign-up. Fairs & Events lists them all (the Expo only there); each type page lists its Event Type. An Event's page lists the other dates of its Series that are Published and to come, under *Other dates*. Sign-up, the account page and the staff screens read one row per Event. The Portfolio Reviews page lists the Expo's Review Event first; an Event with booking is listed once, as its Event.
+- **Lists:** every upcoming Published Event without a password (cached for 10 minutes, and cleared whenever an Event or its photo changes), as the lists show it at `/wp-json/ci/v1/events`: the Events of a Series with the same Event Type and audience as one entry, under the earliest, with its first three dates and how many more; and the current Expo, while it is public and still to come, as one entry linking to its page with no sign-up. Fairs & Events lists them all (the Expo only there); each type page lists its Event Type. An Event's page lists the other dates of its Series that are Published, to come and without a password, under *Other dates*. An Event with a password is in no list and has no sign-up, and its page shows WordPress's password form in place of its details until the password is given. Sign-up, the account page and the staff screens read one row per Event. The Portfolio Reviews page lists the Expo's Review Event first; an Event with booking is listed once, as its Event.
 - **Pages and addresses:** `<Event Type's page>/<title>-<YYYY-MM-DD>/` (directly under Fairs & Events with no Event Type); the same title on the same day gets `-2`. A new title, date or Event Type changes the address, and every earlier one redirects to it (301). A real page at that path wins. Without pretty permalinks, `/?ci_event=<address>`.
 - **Sign-up:** any approved account allowed to sign up for events (Settings › Permissions) can sign up from the lists, or on the Event's own page with the same button (1.49.0), until the Event starts; a full Event takes a waitlist.
 - **Changing an Event people signed up for (1.49.0):** for a Published Event that has not passed, the Details box says how many will be emailed. A new date, time, all-day or place on a Published Event that has not passed moves their sign-ups with it and emails each once (*Changed:*, new and old details); a new title or anything else emails nobody, but their account shows it. A Draft, Past or Cancelled Event emails nobody. A higher limit moves the waitlist up; sign-up can't be turned off while people are signed up. An Event that has passed can't be given a date still to come while people are signed up for it (*This Event has passed and people were signed up for it. Make a new Event for the new date.*); with nobody signed up it can. A refused save shows what was typed until a save goes through.
@@ -53,6 +55,8 @@ How it works:
   3. Emails the student that it isn't confirmed yet.
 - **On confirm:** you and the student both get a **calendar invite**. Accept yours so the time shows as busy.
 - **Release:** requests nobody answers are released automatically, after 48 hours or 2 hours before the slot.
+- **One at a time:** an email address can have one request waiting for confirmation; the check runs inside the booking lock, so two sent at once can't both get through. The emails go out once the lock is released.
+- **If the calendar can't be read:** the last good copy of the same calendar address stands in for up to 6 hours; after that (or with none) students see the backup Bookings link and the Overview shows the feed as failed. A repeating event whose rule the reader doesn't follow (for example a yearly event on "the first Tuesday of November", or a monthly one with BYSETPOS) counts as a failed read and is named in the status, rather than being put on the wrong days. A visitor's page never reads the calendar itself; the background task does.
 - **Admin page:** shows a 14-day grid (open / busy / pending / confirmed) and the request list, with Confirm, Decline and Cancel buttons.
 
 **Settings:**
@@ -60,7 +64,7 @@ How it works:
 - calendar link and refresh time
 - which statuses block time
 - weekly hours per day, e.g. `9:00-12:00, 1pm-4pm`
-- blocked dates
+- blocked dates (a line with a date that doesn't exist, like `2026-13-01`, isn't saved, and you're told which)
 - length, start interval, buffer, lead time, window, daily limit
 - in-person room, virtual meeting link
 - topics, and whether bookings are limited to @illinois.edu emails
@@ -110,8 +114,24 @@ Employers, Community Partners and Alumni are no longer collections. Those pages 
 ## Security
 
 - **Headers** on every page: no framing by other sites, no content-type guessing, a strict referrer policy, camera, microphone and location off, and HSTS on https.
-- **XML-RPC is off**, and anonymous visitors can't list user names (`/wp-json/wp/v2/users`, `?author=`, the user sitemap and oEmbed author fields).
-- **wp-login.php:** after 10 wrong passwords from one connection, sign-in pauses for 15 minutes; a wrong user name and a wrong password get the same message.
+- **XML-RPC is off**, and anonymous visitors can't list user names (`/wp-json/wp/v2/users`, `?author=`, the user sitemap and oEmbed author fields). Only people who can list users (Administrators) can change an account through `/wp-json/wp/v2/users`; everyone else changes their details on their account page, and may write only `meta` or `locale` to their own account there (the block editor saves its preferences that way). A partner's or alum's email changed any other way has to be confirmed again.
+- **wp-login.php:** after 10 wrong passwords from one connection, sign-in pauses for 15 minutes (signing in successfully doesn't reset the count); a wrong user name and a wrong password get the same message.
+- **Rate limits** count per account where a person is signed in, and per connection otherwise. A connection is the visitor's address as the web server sees it (`REMOTE_ADDR`); forwarded headers are never trusted on their own. Behind a reverse proxy or CDN every visitor would share the proxy's address, so set the real one in one place with the `cic_client_ip` filter, trusting the header only from your proxy, for example in a small must-use plugin:
+
+  ```php
+  add_filter( 'cic_client_ip', function ( $ip ) {
+  	// Only when the request came through your proxy (its address here). Take the LAST X-Forwarded-For entry: your
+  	// proxy appends the address it saw to whatever the visitor sent, so the earlier entries are the visitor's own
+  	// words and trusting them would give anyone a fresh limit per made-up header. (Behind two proxies, the
+  	// second-to-last; behind a CDN, use the CDN's own header, trusted only from the CDN's addresses.)
+  	if ( $ip === '10.0.0.5' && ! empty( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) {
+  		$hops = array_map( 'trim', explode( ',', $_SERVER['HTTP_X_FORWARDED_FOR'] ) );
+  		return end( $hops );
+  	}
+  	return $ip;
+  } );
+  ```
+  The wp-login.php limit, the sign-up, sign-in and reset limits and the Turnstile check all read it.
 - **Site sign-in** (partners and alumni) doesn't reveal which emails have accounts: Illinois addresses are sent to NetID from the address alone, and other staff accounts are only told to use the site-account sign-in after the right password.
 - **Public forms** can't be used to flood someone's inbox: the inquiry confirmation goes to one address at most 2 times a day (100 a day site-wide), and advising requests 3 times a day per address (60 site-wide), on top of the per-connection limits.
 - **Advising email links:** Confirm, Decline and Cancel each open a page with a button, so a mail scanner opening the link can't act on it.
@@ -142,11 +162,11 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 
 - **Partner and alumni sign-up** (Join page, `/join/`): email and password, then they confirm their email (link works 24 hours), set up two-step verification (an authenticator app, or a code by email), and wait for approval. They always sign in on the Sign in page; wp-login.php refuses them, so 2FA can't be skipped.
 - **Invitation only until you switch it on:** Accounts › Settings › Partner and alumni sign-up. While it's off, the Join page works only from an invitation link.
-- **Bot check:** sign-up, sign-in and password reset use Cloudflare Turnstile once `define( 'CI_TURNSTILE_SECRET', '…' );` is in wp-config.php, plus a hidden trap field and attempt limits. Five wrong passwords or codes lock an account for 15 minutes.
-- **Passwords:** 12+ characters with a capital, a lowercase letter, a number and a symbol (shown as people type). Reset links last 30 minutes; a lost 2FA device is reset by an emailed link (30 minutes, once), and the owner is told.
+- **Bot check:** sign-up, sign-in and password reset use Cloudflare Turnstile once `define( 'CI_TURNSTILE_SECRET', '…' );` is in wp-config.php, plus a hidden trap field and attempt limits. Five wrong passwords or codes within 15 minutes of each other lock an account for 15 minutes.
+- **Passwords:** 12+ characters with a capital, a lowercase letter, a number and a symbol (shown as people type). Reset links last 2 hours and go out through the mail queue ahead of other mail (within a few minutes), at most 3 a day to one address; asking again within 10 minutes of a link sends nothing new, so nobody can void a link on its way, and after that a new link replaces the old one. A lost 2FA device is reset by an emailed link (30 minutes, once), and the owner is told.
 - **Organizations** (Accounts › Organizations): partners belong to one; colleagues must use one of its email domains; every member manages its jobs and proposals; "Left the organization" removes access and keeps what it submitted. Sign-ups with a personal email (Gmail and so on) are linked to an organization by you.
 - **Alumni → Employer Partner:** alumni confirm a work email and you approve it a second time; then they can post jobs and propose sponsored projects.
-- **Invitations:** faculty invite employers, community partners, alumni and students; partners invite colleagues at their domain; alumni invite alumni. The inviter is emailed when the person joins and when they're approved.
+- **Invitations:** faculty invite employers, community partners, alumni and students; partners invite colleagues at their domain; alumni invite alumni. The inviter is emailed when the person joins and when they're approved. A link works once, and only for the address it was sent to. Inviting someone who already has an account looks the same to the inviter, but sends them nothing.
 - **Jobs:** faculty and partners submit jobs; once approved they join the job board feed until their apply-by date or until closed.
 - **Proposals:** upcoming events (faculty), event ideas (everyone but students) and sponsored project ideas (partners). An accepted event still needs making as an Event (Events › All events).
 - **Student directory:** faculty, partners and alumni see only students who chose to share, after agreeing to the student information terms. Opening a profile is logged (Activity › Student profile viewed).
@@ -160,7 +180,7 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 
 - **Public alumni profiles:** alumni upload a photo (cropped square, stored privately) and switch on "Show my profile on the Alumni page" once name, program, graduation year and photo are in. They choose whether to show job title and company, about, and a portfolio link, plus ways they can help. Public profiles appear on the Alumni page. An alum who is a Member of an organization shows the organization's name as their company, and can't change it; the photo is served only while the profile is public.
 - **June conversion** (Accounts › Graduating, Settings › June alumni conversion): on or after June 1 (configurable), every student whose graduation year is this year and who has a personal email becomes an Alumni account. Profile, files, saved jobs and tracker carry over; sharing with partners ends; they're emailed a 14-day link to choose a password, then set up 2FA at first sign-in. Their NetID keeps working through Illinois Login until it expires. Seniors without a personal email stay students. The Graduating tab previews both lists and can convert one person early (for a test) or everyone.
-- **Act on behalf:** "Act as" on any non-Administrator account. A banner shows throughout; the log records the Administrator and the person; password, 2FA, deleting the account and agreeing to the student information terms are blocked; "Switch back" returns to the account page. Sessions end after 4 hours.
+- **Act on behalf:** "Act as" on any non-Administrator account. A banner shows throughout; the log records the Administrator and the person; password, 2FA, deleting the account and agreeing to the student information terms are blocked; "Switch back" (the banner's button) ends the acting sign-in and returns to the account page. The acting sign-in is its own session, marked as acting, and ends after 4 hours.
 - **Administrators** (Accounts › Administrators): make someone an Administrator by NetID (promotes an existing account or pre-creates one that links at first NetID sign-in), or remove one. You can't remove yourself or the last Administrator.
 - **Reports** (Accounts › Reports): measures of success, new accounts and approval time, profiles and sharing by major and year, events and attendance, jobs, proposals, who viewed student profiles (last 90 days), invitations and advising, for any date range, each with a CSV download.
 
@@ -219,17 +239,17 @@ Every automatic email (118 of them: accounts, sign-in, partners, invitations, jo
 - **Daily at 7 am:** event reminders, senior reminders, the same Portfolio review reminders, the June alumni conversion (once a year), and clearing out old logs.
 
 These run through WordPress Cron, which needs no server setup but only runs when the site gets a visit. The site doesn't rely on it alone:
-- **Feeds:** each feed refreshes itself when its cached copy runs out.
-- **Unanswered requests:** they're also checked whenever Career Advising or the Advising admin page is opened.
+- **Feeds:** each feed refreshes itself when its cached copy runs out (the calendar in the background, never while a visitor waits).
+- **Unanswered requests:** a pending request past its release time stops holding its time at once, and they're also released whenever the Advising admin page is opened.
 
 A quiet stretch never shows visitors out-of-date times or keeps a stale hold.
 
-If the site ever gets very little traffic, a server cron job hitting `wp-cron.php` makes the timing exact. It's optional.
+The mail queue, the advising calendar and the jobs feed need WordPress Cron to run: emails wait in the queue, and the calendar and feed go stale, while it doesn't. If `DISABLE_WP_CRON` is set in `wp-config.php`, a server cron job must call `wp-cron.php` every 5 minutes. Otherwise a server cron job is optional, and makes the timing exact on a site that gets very little traffic.
 
 ## Personal data and uninstalling (1.26.0)
 
 - **Export and erase:** WordPress's Tools › Export Personal Data and Erase Personal Data cover everything this plugin keeps about a person, found by email address. That includes the account and profile, files, consent, event sign-ups, saved jobs, advising requests, inquiries, job postings and proposals, invitations, Portfolio review sign-ups, sessions, waitlists and survey answers, emails sent and the activity log. Erasing keeps the account itself; details are in [docs/editing.md](../docs/editing.md#personal-data-and-removing-the-plugin). The code is in `inc/privacy.php`.
-- **Deleting an account** also removes its advising requests, inquiries, invitations, Portfolio review records and queued emails. Upcoming reviews are cancelled first (through the normal cancellation), so the other person is emailed. Job postings stay with their organization, no longer linked to the person.
+- **Deleting an account** also removes its advising requests, inquiries, invitations, Portfolio review records and queued emails. Upcoming reviews and advising requests are cancelled first (through the normal cancellation), so the other person is emailed. An Administrator's account keeps the advising requests and inquiries: an advising request or inquiry belongs to an account only when it was sent from the site's form while signed in, never because staff saved it in wp-admin. Job postings stay with their organization, no longer linked to the person.
 - **Privacy policy guide:** Settings › Privacy › Policy Guide has the plugin's summary.
-- **Uninstall:** deleting the plugin keeps its data unless Settings › **Personal data** › *Also delete all of its data* is on. When it's on, `uninstall.php` removes the plugin's tables, posts, roles, options, files folder, scheduled tasks and `.htaccess` rules (`inc/uninstall-wipe.php`). User accounts and the site's pages stay.
+- **Uninstall:** deleting the plugin keeps its data unless Settings › **Personal data** › *Also delete all of its data* is on. When it's on, `uninstall.php` removes the plugin's tables, posts, roles, options, files folder, scheduled tasks and `.htaccess` rules (`inc/uninstall-wipe.php`), and the theme's page snapshots (taken again from Appearance › Page snapshots). User accounts and the site's pages stay.
 

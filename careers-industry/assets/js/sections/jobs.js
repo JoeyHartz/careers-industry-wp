@@ -17,7 +17,7 @@
       '<div class="fgroup"><label for="job-q" style="display:block;font:700 12px/1 var(--sans);letter-spacing:.12em;margin-bottom:8px">' +
       T('Open roles|Filters › Search', 'SEARCH') +
       '</label><input class="search-in" id="job-q" type="search" placeholder="' +
-      T('Open roles|Filters › Search placeholder', 'Company, title or city') +
+      A.attr(T('Open roles|Filters › Search placeholder', 'Company, title or city')) +
       '" value="' +
       esc(A.S.jq) +
       '"></div>' +

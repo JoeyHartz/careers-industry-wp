@@ -11,7 +11,7 @@
 // Serial: later tests rely on what earlier ones make.
 const fs = require('fs');
 const { test, expect } = require('@playwright/test');
-const { login, waitForMail, clearMail, mail, runCron, watchErrors, leaveDashboard } = require('../helpers');
+const { login, waitForMail, clearMail, mail, runCron, watchErrors, leaveDashboard, restNonce } = require('../helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -36,7 +36,7 @@ async function as(browser, who) {
 
 /** Call a ci/v1 route as the page's signed-in person, with the REST nonce. Returns { status, body, headers, text }. */
 async function api(page, method, path, body) {
-  const nonce = (await (await page.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim();
+  const nonce = await restNonce(page);
   const r = await page.request.fetch(REST + path, { method, headers: { 'X-WP-Nonce': nonce }, data: body });
   const text = await r.text();
   let json = null;
@@ -153,7 +153,12 @@ test('two students choose a one-place Workshop at once: one gets the place, the 
   expect((await api(s2, 'POST', 'expo/attend')).status).toBe(201);
   const s1 = await as(browser, 'student');
   await clearMail(request);
+  // both choices wait on the Expo's lock (held here, as a change in progress does; a choice waits up to 10 s,
+  // cic_expo_locked()) and go ahead together when it is let go, so they overlap however fast the runner is
+  const hold = request.post(E2E + 'expo-hold/' + PK.id + '?secs=3');
+  await expect.poll(async () => (await (await request.get(E2E + 'expo-hold/' + PK.id)).json()).held, { timeout: 5000 }).toBe(true);
   const [a, b] = await Promise.all([api(s1, 'POST', 'expo/choose', { item: IT.cardboard.id }), api(s2, 'POST', 'expo/choose', { item: IT.cardboard.id })]);
+  expect((await (await hold).json()).held).toBe(true);
   expect([a.status, b.status]).toEqual([200, 200]);
   expect([a.body.status, b.body.status].sort()).toEqual(['place', 'waitlist']);
   holder = a.body.status === 'place' ? 'student' : 'student2';
@@ -203,7 +208,7 @@ test('a Workshop Place at the same time as another is refused; an overlapping Ta
   expect((await my(o)).notes).toEqual(t.body.notes);
 });
 
-test('My Expo downloads as one calendar file with a stable UID for each entry', async ({ browser }) => {
+test('My Expo downloads as one calendar file with a stable UID for each entry', async ({ browser, baseURL }) => {
   const p = await as(browser, holder);
   const m = await my(p);
   const timed = m.entries.filter((e) => e.start !== null);
@@ -215,7 +220,7 @@ test('My Expo downloads as one calendar file with a stable UID for each entry', 
   expect(r.text).toContain('METHOD:PUBLISH\r\n');
   expect(r.text.split('\r\n').filter((l) => l === 'BEGIN:VEVENT')).toHaveLength(timed.length);
   const uids = (t) => [...t.matchAll(/^UID:(.+)\r$/gm)].map((x) => x[1]);
-  expect(uids(r.text).sort()).toEqual(timed.map((e) => 'expo-' + PK.id + '-e' + e.id + '@localhost').sort());
+  expect(uids(r.text).sort()).toEqual(timed.map((e) => 'expo-' + PK.id + '-e' + e.id + '@' + new URL(baseURL).hostname).sort());
   expect(r.text).toContain('SUMMARY:Cardboard prototyping');
   expect(r.text).toContain('LOCATION:Room 102\\, Krannert Center');
   expect(uids((await api(p, 'GET', 'expo/my.ics')).text)).toEqual(uids(r.text)); // the same on every download
@@ -358,6 +363,7 @@ test('Exhibitor members and a Representative’s link see the Exhibitors’ entr
   await clearMail(request);
   expect((await request.post(E2E + 'expo-act?rid=' + reg.body.reg.id + '&action=confirm')).ok()).toBeTruthy();
   expect((await request.post(E2E + 'expo-table?rid=' + reg.body.reg.id + '&tbl=B7')).ok()).toBeTruthy();
+  await flushQueue(request); // a Representative's link goes through the mail queue
   const m = await waitForMail(request, (x) => /^Illinois Design Expo: your table at /.test(x.subject) && x.to.includes('rita.rep@'));
   const q = m.message.match(/[?&](rep=\d+&(?:#038;|amp;)?t=\w{32})/)[1].replace(/&(#038;|amp;)/, '&');
   repQ = q;
@@ -678,7 +684,7 @@ const MENU_ALL = ['Overview', 'Exhibitors', 'Program', 'For partners', 'For stud
 
 test('the Program and My Expo pages: under the Expo, published, with their heading and features; not on Convert pages', async ({ browser, request }) => {
   const a = await as(browser, 'admin');
-  const hdr = { 'X-WP-Nonce': (await (await a.request.get('/wp-admin/admin-ajax.php?action=rest-nonce')).text()).trim() };
+  const hdr = { 'X-WP-Nonce': await restNonce(a) };
   const page = await (await browser.newContext()).newPage();
   for (const [view, path, title, feats, show] of EXPO_PAGES) {
     const id = (await (await request.get(E2E + 'page/' + view)).json()).id;
@@ -691,7 +697,8 @@ test('the Program and My Expo pages: under the Expo, published, with their headi
     expect(c.indexOf('"s":"expo.menu","c":true'), view + ': the menu under the heading').toBeGreaterThan(c.indexOf('wp:post-title'));
     for (const f of feats) expect(c.split('<!-- wp:ci/section {"s":"expo.' + f + '","c":true} /-->').length - 1, view + ': ' + f).toBe(1);
     expect(c).not.toMatch(/"s":"[a-z.-]+"(?!,"c":true)[,}]/); // no section that isn't a feature
-    for (const w of show) expect(c, view).toContain('"ciShowTo":"' + w + '"');
+    // exactly its "Show to" groups (none on these two: theme expo-pages.php ci_page_blocks_for())
+    expect([...c.matchAll(/"ciShowTo":"([a-z-]+)"/g)].map((m) => m[1]).sort(), view + ': its Show to groups').toEqual([...show].sort());
     // signed out
     const errs = watchErrors(page);
     await page.goto(path);

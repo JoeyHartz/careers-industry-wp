@@ -12,7 +12,8 @@ const CIC_EXPO_EDITABLE = [ 'pending', 'confirmed', 'withdraw_req' ];
 const CIC_EXPO_PAY      = [ 'none', 'invoiced', 'paid' ];
 
 /**
- * Run $fn holding the Expo's lock. Returns what $fn returns, or cic_expo_busy (503) when the Expo stayed busy.
+ * Run $fn holding the Expo's lock. Returns what $fn returns, or cic_expo_busy (503) when the Expo stayed busy. The Expos
+ * this request remembered are forgotten once the lock is held, so $fn reads them from the table.
  *
  * @param int      $expo_id The Expo.
  * @param callable $fn      The read-then-write.
@@ -24,6 +25,7 @@ function cic_expo_locked( int $expo_id, callable $fn ) {
 		return new WP_Error( 'cic_expo_busy', 'Someone else is changing this Expo right now. Please try again in a moment.', [ 'status' => 503 ] );
 	}
 	try {
+		cic_expo_memo_reset();
 		return $fn();
 	} finally {
 		cic_unlock( $lock );
@@ -68,27 +70,40 @@ function cic_expo_logo_in_use( int $att, int $org_id ): bool {
 
 /** The Representatives of one Table Registration: id, name, email, user_id. */
 function cic_expo_reps( int $rid ): array {
+	return cic_expo_reps_of( [ $rid ] )[ $rid ];
+}
+
+/** The Representatives of several Table Registrations, in one query: registration id => its cic_expo_reps() list. */
+function cic_expo_reps_of( array $rids ): array {
 	global $wpdb;
-	$t = cic_expo_tables()['reps'];
-	return array_map(
-		fn( $r ) => [
+	$out = array_fill_keys( array_map( 'intval', $rids ), [] );
+	if ( ! $out ) {
+		return [];
+	}
+	$t   = cic_expo_tables()['reps'];
+	$ids = implode( ',', array_keys( $out ) );
+	foreach ( (array) $wpdb->get_results( "SELECT id, reg_id, name, email, user_id FROM $t WHERE reg_id IN ($ids) ORDER BY id", ARRAY_A ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table; ids are ints
+		$out[ (int) $r['reg_id'] ][] = [
 			'id'      => (int) $r['id'],
 			'name'    => (string) $r['name'],
 			'email'   => (string) $r['email'],
 			'user_id' => (int) $r['user_id'],
-		],
-		(array) $wpdb->get_results( $wpdb->prepare( "SELECT id, name, email, user_id FROM $t WHERE reg_id = %d ORDER BY id", $rid ), ARRAY_A ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
-	);
+		];
+	}
+	return $out;
 }
 
-/** A stored Table Registration with numbers as ints, disciplines as a list, its Representatives and its package. */
-function cic_expo_reg_row( array $r ): array {
+/**
+ * A stored Table Registration with numbers as ints, disciplines as a list, its Representatives and its package. A list
+ * of registrations passes its Representatives ($reps) and its Expo's packages ($pkgs, cic_expo_packages()) read once.
+ */
+function cic_expo_reg_row( array $r, ?array $reps = null, ?array $pkgs = null ): array {
 	foreach ( [ 'id', 'expo_id', 'org_id', 'package_id', 'created_by' ] as $k ) {
 		$r[ $k ] = (int) $r[ $k ];
 	}
 	$r['disciplines'] = array_values( array_filter( explode( ',', (string) $r['disciplines'] ), 'strlen' ) );
-	$r['reps']        = cic_expo_reps( $r['id'] );
-	$r['package']     = cic_expo_package_get( $r['package_id'] ) ?? [
+	$r['reps']        = $reps ?? cic_expo_reps( $r['id'] );
+	$r['package']     = ( null === $pkgs ? cic_expo_package_get( $r['package_id'] ) : ( $pkgs[ $r['package_id'] ] ?? null ) ) ?? [
 		'id'     => 0,
 		'name'   => '',
 		'price'  => 0,
@@ -179,7 +194,8 @@ function cic_expo_invalid( array $errors ): WP_Error {
 
 /**
  * Register a table for the person's organization at an Expo (spec points 11 and 12). An organization whose registration
- * was withdrawn registers again on the same row: it's pending again, with the new details, and nothing staff set is kept.
+ * was withdrawn registers again on the same row: it's pending again, with the new details, and nothing staff set is kept
+ * (payment, table label, note, Space, arrival); its Representatives are sent their links again once it's confirmed.
  *
  * @return array|WP_Error The registration.
  */
@@ -214,6 +230,9 @@ function cic_expo_reg_create( int $expo_id, int $uid, array $in ) {
 			if ( $errors ) {
 				return cic_expo_invalid( $errors );
 			}
+			if ( $was && ! cic_rate_ok( 'expo_rereg_' . $expo['id'], 3, DAY_IN_SECONDS, $org ) ) { // each time emails staff and every member: the organization's own count, whichever member
+				return new WP_Error( 'cic_expo_slow', 'Your organization has registered again three times today. Try again tomorrow, or contact us.', [ 'status' => 429 ] );
+			}
 			$row = cic_expo_reg_cols( $clean ) + [
 				'expo_id'    => $expo['id'],
 				'org_id'     => $org,
@@ -226,17 +245,33 @@ function cic_expo_reg_create( int $expo_id, int $uid, array $in ) {
 			];
 			if ( $was ) { // registering again: the withdrawn row starts over, as a new registration by this member
 				$rid = $was['id'];
-				$wpdb->update( cic_expo_tables()['regs'], $row, [ 'id' => $rid ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+				$ok  = $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+					cic_expo_tables()['regs'],
+					$row + [ // nor its Space or arrival, which staff set
+						'space_id' => 0,
+						'arrived'  => null,
+					],
+					[ 'id' => $rid ]
+				);
+				if ( false === $ok ) {
+					return new WP_Error( 'cic_expo_db', 'Your registration couldn’t be saved. Please try again.', [ 'status' => 500 ] );
+				}
 			} else {
 				$sup = $wpdb->suppress_errors( true );
 				$ok  = $wpdb->insert( cic_expo_tables()['regs'], $row ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
 				$wpdb->suppress_errors( $sup );
-				if ( ! $ok ) { // the unique key (one per organization per Expo) is the last word
+				if ( ! $ok && cic_expo_reg_for_org( $expo['id'], $org ) ) { // the unique key (one per organization per Expo) is the last word
 					return new WP_Error( 'cic_expo_exists', 'Your organization has already registered for this Expo.', [ 'status' => 409 ] );
+				}
+				if ( ! $ok ) {
+					return new WP_Error( 'cic_expo_db', 'Your registration couldn’t be saved. Please try again.', [ 'status' => 500 ] );
 				}
 				$rid = (int) $wpdb->insert_id;
 			}
 			cic_expo_reps_save( $rid, $clean['reps'] );
+			if ( $was ) { // the Representatives kept from before are sent their link again once it's confirmed
+				$wpdb->update( cic_expo_tables()['reps'], [ 'sent' => 0 ], [ 'reg_id' => $rid ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+			}
 			if ( '' !== $clean['website'] ) {
 				update_post_meta( $org, 'cic_org_site', $clean['website'] );
 				cic_bust_site_data(); // the website is on the public Employers card
@@ -247,6 +282,7 @@ function cic_expo_reg_create( int $expo_id, int $uid, array $in ) {
 	if ( is_wp_error( $reg ) ) {
 		return $reg;
 	}
+	cic_expo_front_bust(); // its package has one place fewer
 	cic_log( 'expo_reg_create', $uid, cic_expo_org_name( $reg['org_id'] ) );
 	cic_expo_mail( 'expo_reg_received', $reg );
 	cic_expo_alert( 'expo_alert_new', $reg );
@@ -316,7 +352,9 @@ function cic_expo_reg_update( int $rid, int $uid, array $in ) {
 			if ( $errors ) {
 				return cic_expo_invalid( $errors );
 			}
-			$wpdb->update( cic_expo_tables()['regs'], cic_expo_reg_cols( $clean ), [ 'id' => $rid ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+			if ( false === $wpdb->update( cic_expo_tables()['regs'], cic_expo_reg_cols( $clean ), [ 'id' => $rid ] ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+				return new WP_Error( 'cic_expo_db', 'Your changes couldn’t be saved. Please try again.', [ 'status' => 500 ] );
+			}
 			cic_expo_reps_save( $rid, $clean['reps'] );
 			if ( '' !== $clean['website'] ) {
 				update_post_meta( $was['org_id'], 'cic_org_site', $clean['website'] );
@@ -326,6 +364,7 @@ function cic_expo_reg_update( int $rid, int $uid, array $in ) {
 		}
 	);
 	if ( ! is_wp_error( $out ) ) {
+		cic_expo_front_bust(); // its package, or what an Exhibitor shows
 		cic_log( 'expo_reg_update', $uid, cic_expo_org_name( $out['org_id'] ) );
 		cic_expo_reps_mail( $out ); // a Representative added while confirmed gets their link now
 	}
@@ -374,13 +413,16 @@ function cic_expo_reg_act( int $rid, string $action, bool $staff, string $note =
 			if ( in_array( $action, [ 'decline', 'refuse_withdraw' ], true ) ) {
 				$set['note'] = $note;
 			}
-			$wpdb->update( cic_expo_tables()['regs'], $set, [ 'id' => $rid ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+			if ( false === $wpdb->update( cic_expo_tables()['regs'], $set, [ 'id' => $rid ] ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+				return new WP_Error( 'cic_expo_db', 'The registration couldn’t be changed. Please try again.', [ 'status' => 500 ] );
+			}
 			return cic_expo_reg_get( $rid );
 		}
 	);
 	if ( is_wp_error( $out ) ) {
 		return $out;
 	}
+	cic_expo_front_bust(); // places left, and the Exhibitors
 	cic_log( 'expo_reg_' . $action, get_current_user_id(), cic_expo_org_name( $out['org_id'] ) );
 	$why = [ 'note' => '' !== $note ? $note : 'No reason was given.' ];
 	switch ( $action ) {

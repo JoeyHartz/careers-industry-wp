@@ -61,6 +61,21 @@ function cic_expo_review( int $expo_id ): ?array {
 	return $id ? cic_rev_event( (string) $id ) : null;
 }
 
+/**
+ * Whether the Expo's Review Event, not cancelled, has Reviewers (pending or approved) or booked Review Sessions: the Expo
+ * can't go back to draft then (cic_expo_save()), as its bookings would be left with no Expo to sign up for.
+ */
+function cic_expo_review_in_use( int $expo_id ): bool {
+	global $wpdb;
+	$row = cic_expo_review( $expo_id );
+	if ( ! $row || cic_rev_is_cancelled( $row ) ) {
+		return false;
+	}
+	$t = cic_rev_tables();
+	return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['reviewers']} WHERE event_id = %s AND status IN ( 'pending', 'approved' )", $row['id'] ) ) > 0 // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+		|| (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t['sessions']} WHERE event_id = %s AND status = 'booked'", $row['id'] ) ) > 0; // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table
+}
+
 /** The Expo's Review Event for the Expo pages ({ url, title }) while it is listed (active, or moved), else null. */
 function cic_expo_review_front( int $expo_id ): ?array {
 	$row = cic_expo_review( $expo_id );
@@ -144,6 +159,7 @@ function cic_expo_review_create( int $expo_id ) {
 	}
 	cic_log( 'expo_review', 0, 'Created the Expo’s portfolio review (Expo #' . $expo_id . ')' );
 	cic_ev_site_bust(); // the Reviews page lists it
+	cic_expo_front_bust(); // and the Expo pages link to it
 	return cic_rev_event( $id );
 }
 
@@ -219,8 +235,11 @@ function cic_expo_review_move( array $row, array $expo, int $start, int $end, bo
 	if ( ! $set ) {
 		return '';
 	}
-	$wpdb->update( cic_rev_tables()['events'], $set + [ 'updated' => current_time( 'mysql', true ) ], [ 'id' => $row['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
+	if ( false === $wpdb->update( cic_rev_tables()['events'], $set + [ 'updated' => current_time( 'mysql', true ) ], [ 'id' => $row['id'] ] ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table
+		return $busy . ' (it couldn’t be saved). Save again, or open it in Portfolio reviews and shift every time to match.';
+	}
 	cic_ev_site_bust();
+	cic_expo_front_bust(); // its title on the Expo pages
 	if ( ! $moved ) {
 		return '';
 	}

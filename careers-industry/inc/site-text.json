@@ -2113,6 +2113,14 @@
    }
   },
   {
+   "k": "Event pages|Shared › Next up eyebrow",
+   "d": "Next date"
+  },
+  {
+   "k": "Event pages|Shared › Next up heading",
+   "d": "Next <i>up</i>"
+  },
+  {
    "k": "Event pages|Portfolio reviews › One-on-one box, eyebrow",
    "d": "Can’t make a review night?"
   },
@@ -2127,14 +2135,6 @@
   {
    "k": "Event pages|Portfolio reviews › One-on-one box, button",
    "d": "Book a review"
-  },
-  {
-   "k": "Event pages|Shared › Next up eyebrow",
-   "d": "Next date"
-  },
-  {
-   "k": "Event pages|Shared › Next up heading",
-   "d": "Next <i>up</i>"
   },
   {
    "k": "Event pages|Shared › What to expect eyebrow",
@@ -2365,8 +2365,16 @@
    "d": "Feedback offered in"
   },
   {
+   "k": "Review event|Link doesn't work",
+   "d": "This link doesn't work."
+  },
+  {
    "k": "Review event|Link, what now",
    "d": "Open the link from your latest email from us again. If it still fails, write to Industry Relations."
+  },
+  {
+   "k": "Review event|Reviewer, you're in",
+   "d": "You're reviewing at this event."
   },
   {
    "k": "Review event|Reviewer, waiting",
@@ -2383,6 +2391,10 @@
   {
    "k": "Review event|Reviewer, not active",
    "d": "Your sign-up for this event isn’t active. Write to Industry Relations if that’s a surprise."
+  },
+  {
+   "k": "Review event|Reviewer, thanks",
+   "d": "Thanks: we'll email you once staff have looked at your sign-up."
   },
   {
    "k": "Review event|Reviewer, create account",
@@ -8219,10 +8231,6 @@
   {
    "k": "Messages|Saved jobs › Saved",
    "d": "<b>Saved.</b>"
-  },
-  {
-   "k": "Messages|Events › Reminder set",
-   "d": "<b>Reminder set.</b>"
   },
   {
    "k": "Messages|Copy › Resume line copied",

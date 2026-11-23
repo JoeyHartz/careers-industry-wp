@@ -44,16 +44,10 @@
   ['workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips'].forEach(function (key) {
     SECTION(key + '.head', 'Page heading', function () {
       var c = EVENT_PAGES[key];
-      var extra = '';
-      if (c.gallery) extra = '<div class="projects" style="margin-top:28px">' + A.PROJECTS.map(function (p) { return '<figure class="proj" style="margin:0">' + art(p[2]) + '<figcaption style="padding-top:10px"><b class="serif" style="display:block;font-size:20px">' + esc(p[0]) + '</b><span class="small muted">' + esc(p[1]) + '</span></figcaption></figure>'; }).join('') + '</div>';
-      if (c.oneOnOne) extra = '<div class="callout"><div><span class="eyebrow">' + T('Event pages|Portfolio reviews › One-on-one box, eyebrow', 'Can’t make a review night?') + '</span><b>' + T('Event pages|Portfolio reviews › One-on-one box, heading', 'Book a one-on-one review') + '</b><span class="muted">' + T('Event pages|Portfolio reviews › One-on-one box, text', 'Pick a reviewer type and a time on Career Advising.') + '</span></div><a class="btn" href="#advising">' + T('Event pages|Portfolio reviews › One-on-one box, button', 'Book a review') + ' ' + A.ARR + '</a></div>';
     return pageHead('Events', c.aud, c.title, c.lede);
     });
     SECTION(key + '.next', 'Next up', function () {
       var c = EVENT_PAGES[key], list = A.EVENTS.filter(function (e) { return e.kind === c.kind; });
-      var extra = '';
-      if (c.gallery) extra = '<div class="projects" style="margin-top:28px">' + A.PROJECTS.map(function (p) { return '<figure class="proj" style="margin:0">' + art(p[2]) + '<figcaption style="padding-top:10px"><b class="serif" style="display:block;font-size:20px">' + esc(p[0]) + '</b><span class="small muted">' + esc(p[1]) + '</span></figcaption></figure>'; }).join('') + '</div>';
-      if (c.oneOnOne) extra = '<div class="callout"><div><span class="eyebrow">' + T('Event pages|Portfolio reviews › One-on-one box, eyebrow', 'Can’t make a review night?') + '</span><b>' + T('Event pages|Portfolio reviews › One-on-one box, heading', 'Book a one-on-one review') + '</b><span class="muted">' + T('Event pages|Portfolio reviews › One-on-one box, text', 'Pick a reviewer type and a time on Career Advising.') + '</span></div><a class="btn" href="#advising">' + T('Event pages|Portfolio reviews › One-on-one box, button', 'Book a review') + ' ' + A.ARR + '</a></div>';
     return split(T('Event pages|Shared › Next up eyebrow', 'Next date'), T('Event pages|Shared › Next up heading', 'Next <i>up</i>'), nextUp(list, c.none));
     });
     SECTION(key + '.expect', 'What to expect', function () {
@@ -67,16 +61,10 @@
       var c = EVENT_PAGES[key], list = A.EVENTS.filter(function (e) { return e.kind === c.kind; });
       // portfolio reviews: one row for each Review Event date (the calendar groups a series), each with its own page
       var revs = key === 'reviews' && A.CI.revs ? A.CI.revs : null;
-      var extra = '';
-      if (c.gallery) extra = '<div class="projects" style="margin-top:28px">' + A.PROJECTS.map(function (p) { return '<figure class="proj" style="margin:0">' + art(p[2]) + '<figcaption style="padding-top:10px"><b class="serif" style="display:block;font-size:20px">' + esc(p[0]) + '</b><span class="small muted">' + esc(p[1]) + '</span></figcaption></figure>'; }).join('') + '</div>';
-      if (c.oneOnOne) extra = '<div class="callout"><div><span class="eyebrow">' + T('Event pages|Portfolio reviews › One-on-one box, eyebrow', 'Can’t make a review night?') + '</span><b>' + T('Event pages|Portfolio reviews › One-on-one box, heading', 'Book a one-on-one review') + '</b><span class="muted">' + T('Event pages|Portfolio reviews › One-on-one box, text', 'Pick a reviewer type and a time on Career Advising.') + '</span></div><a class="btn" href="#advising">' + T('Event pages|Portfolio reviews › One-on-one box, button', 'Book a review') + ' ' + A.ARR + '</a></div>';
     return split(T('Event pages|Shared › This season eyebrow', 'All dates'), T('Event pages|Shared › This season heading', 'This <i>season</i>'), '<div class="ev-list">' + (revs && revs.length ? revRows(revs) + (list.length ? evRows(list) : '') : evRows(list)) + '</div><a class="link see-all" href="#events">' + T('Event pages|Shared › See every event link', 'See every event on the calendar') + '</a>');
     });
     SECTION(key + '.involved', 'Get involved', function () {
       var c = EVENT_PAGES[key];
-      var extra = '';
-      if (c.gallery) extra = '<div class="projects" style="margin-top:28px">' + A.PROJECTS.map(function (p) { return '<figure class="proj" style="margin:0">' + art(p[2]) + '<figcaption style="padding-top:10px"><b class="serif" style="display:block;font-size:20px">' + esc(p[0]) + '</b><span class="small muted">' + esc(p[1]) + '</span></figcaption></figure>'; }).join('') + '</div>';
-      if (c.oneOnOne) extra = '<div class="callout"><div><span class="eyebrow">' + T('Event pages|Portfolio reviews › One-on-one box, eyebrow', 'Can’t make a review night?') + '</span><b>' + T('Event pages|Portfolio reviews › One-on-one box, heading', 'Book a one-on-one review') + '</b><span class="muted">' + T('Event pages|Portfolio reviews › One-on-one box, text', 'Pick a reviewer type and a time on Career Advising.') + '</span></div><a class="btn" href="#advising">' + T('Event pages|Portfolio reviews › One-on-one box, button', 'Book a review') + ' ' + A.ARR + '</a></div>';
     return split(T('Event pages|Shared › Get involved eyebrow', 'Get involved'), c.hostH, hostBlock(c.host[0], c.host[1], c.host[2]));
     });
   });

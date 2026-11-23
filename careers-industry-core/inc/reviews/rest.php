@@ -340,7 +340,7 @@ add_action(
 					$r     = cic_rev_reviewer( (int) $q['rid'] );
 					$token = cic_rev_token( $q );
 					// only the private link counts here (not an Administrator's session): the log line says the Reviewer agreed
-					if ( ! $r || (int) $r['user_id'] > 0 || 'approved' !== $r['status'] || ! cic_rev_token_ok( $r, $token ) ) {
+					if ( ! $r || (int) $r['user_id'] > 0 || 'approved' !== $r['status'] || ! cic_rev_reviewer_can( (int) $r['id'], 0, $token ) ) { // the token, while it is live (S3)
 						return new WP_Error( 'cic_rev_forbidden', 'This link doesn’t work.', [ 'status' => 403 ] );
 					}
 					if ( ! $q->get_param( 'agree' ) ) {

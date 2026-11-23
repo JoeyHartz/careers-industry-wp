@@ -19,9 +19,9 @@ All live data comes from the companion plugin, **Careers & Industry Core**: jobs
    - advising requests and invites
    - inquiries
 4. **Background tasks** use WordPress Cron, so nothing needs setting up on the server. WordPress Cron runs when someone visits the site, so on a quiet day refreshes can wait for the next visit. That's fine, because:
-   - **Feeds:** each feed also refreshes itself when its cached copy is older than its refresh time.
-   - **Advising times:** open times are worked out fresh every time the page loads.
-   - **Unanswered requests:** they're also checked whenever anyone opens Career Advising or the Advising admin page.
+   - **Feeds:** each feed also refreshes itself when its cached copy is older than its refresh time (the calendar in the background, so a visitor never waits on Outlook).
+   - **Advising times:** open times are worked out fresh every time the page loads, and an unanswered request past its release time no longer holds its time.
+   - **Unanswered requests:** they're also released whenever the Advising admin page is opened.
 5. Open **Careers & Industry › Overview** to check that every feed shows ✓.
 
 ## Pages

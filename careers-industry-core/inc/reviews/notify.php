@@ -175,11 +175,11 @@ cic_email_def(
 		'vars'     => [
 			'changed'        => 'What changed, when this is an updated booking (empty for a first booking)',
 			'first'          => 'The Reviewer’s first name',
-			'student'        => 'The student’s name',
+			'student'        => 'The student’s name (“A student” to a Reviewer without an account who hasn’t agreed to the student information terms yet)',
 			'when'           => 'The time booked',
 			'where'          => 'Where it happens (for a Zoom review: the Event Zoom Link and the Reviewer Room)',
-			'note'           => 'The note the student wrote',
-			'portfolio_link' => 'Where to open the student’s portfolio: their link, or your page for the event',
+			'note'           => 'The note the student wrote (to a Reviewer who hasn’t agreed to the terms yet: to open their link to see who they are meeting)',
+			'portfolio_link' => 'Where to open the student’s portfolio: their link, or your page for the event (always that page, before the terms are agreed)',
 			'event_title'    => 'The Review Event’s name',
 		],
 		'required' => [ 'student', 'when', 'note', 'portfolio_link' ],
@@ -203,10 +203,11 @@ cic_email_def(
 		'label'    => 'Review cancelled by the student (to the Reviewer)',
 		'to'       => 'The Reviewer, when a student cancels (with a calendar cancellation)',
 		'subject'  => 'Portfolio review: {student} cancelled',
-		'body'     => "# A review was cancelled.\n\nHi {first}, {student} cancelled their review with you at {when} ({event_title}). The time is open again for other students.\n\n~ A calendar cancellation is attached.",
+		'body'     => "# A review was cancelled.\n\nHi {first}, {student} cancelled their review with you at {when} ({event_title}). The time is open again for other students.\n\n{hidden}\n\n~ A calendar cancellation is attached.",
 		'vars'     => [
 			'first'       => 'The Reviewer’s first name',
-			'student'     => 'The student’s name',
+			'student'     => 'The student’s name (“A student” to a Reviewer without an account who hasn’t agreed to the student information terms yet)',
+			'hidden'      => 'To a Reviewer without an account who hasn’t agreed to the student information terms yet: to open their link to see which student it is (empty otherwise)',
 			'when'        => 'The time that was booked',
 			'event_title' => 'The Review Event’s name',
 		],
@@ -216,6 +217,7 @@ cic_email_def(
 			'student'     => 'Ada Student',
 			'when'        => 'Thu, Dec 3 · 5:20 pm',
 			'event_title' => 'Portfolio Review Night',
+			'hidden'      => '',
 		],
 	]
 );
@@ -227,10 +229,11 @@ cic_email_def(
 		'label'    => 'Review cancelled by staff (to the student and the Reviewer)',
 		'to'       => 'The student and the Reviewer, when staff cancel one review (or move it to another Reviewer, for the one it leaves), with a calendar cancellation',
 		'subject'  => 'Portfolio review: your review with {reviewer} was cancelled',
-		'body'     => "# A review was cancelled.\n\nHi {first}, Careers staff cancelled the portfolio review with {reviewer} at {event_title} ({when}). The time is open again.\n\n[See the Review Event]({rebook_link})\n\n~ A calendar cancellation is attached. Open times can be booked from the Review Event’s page while booking is open.",
+		'body'     => "# A review was cancelled.\n\nHi {first}, Careers staff cancelled the portfolio review with {reviewer} at {event_title} ({when}). The time is open again.\n\n{hidden}\n\n[See the Review Event]({rebook_link})\n\n~ A calendar cancellation is attached. Open times can be booked from the Review Event’s page while booking is open.",
 		'vars'     => [
 			'first'       => 'Their first name',
-			'reviewer'    => 'The other person in the review: the Reviewer’s name for a student, the student’s name for a Reviewer',
+			'reviewer'    => 'The other person in the review: the Reviewer’s name for a student, the student’s name for a Reviewer (“a student” to a Reviewer without an account who hasn’t agreed to the student information terms yet)',
+			'hidden'      => 'To a Reviewer without an account who hasn’t agreed to the student information terms yet: to open their link to see which student it is (empty otherwise)',
 			'when'        => 'The time that was booked',
 			'event_title' => 'The Review Event’s name',
 			'rebook_link' => 'The Review Event’s page, at the times to book',
@@ -242,6 +245,7 @@ cic_email_def(
 			'when'        => 'Thu, Dec 3 · 5:20 pm',
 			'event_title' => 'Portfolio Review Night',
 			'rebook_link' => 'https://example.com/events/portfolio-reviews/2026-12-03-portfolio-review-night/#book',
+			'hidden'      => '',
 		],
 	]
 );
@@ -286,7 +290,7 @@ cic_email_def(
 			'first'       => 'The Reviewer’s first name',
 			'event'       => 'The Review Event’s name, time and place',
 			'event_title' => 'The Review Event’s name',
-			'schedule'    => 'The list of their reviews: time, student, where, note and portfolio link',
+			'schedule'    => 'The list of their reviews: time, student, where, note and portfolio link (for a Reviewer without an account who hasn’t agreed to the student information terms yet: the times and where, and their own link)',
 			'event_link'  => 'The Review Event’s page',
 		],
 		'required' => [ 'event', 'schedule' ],
@@ -379,11 +383,12 @@ cic_email_def(
 		'label'    => 'Session Survey (to the student and the Reviewer)',
 		'to'       => 'Both people, an hour after a Review Session’s Slot ends (not for a cancelled session)',
 		'subject'  => 'How was your portfolio review with {other}?',
-		'body'     => "# How did it go?\n\nHi {first}, thanks for taking part in {event_title}. Your review with {other} was {when}. It takes about a minute to tell us how it went.\n\n[Answer the survey]({survey_link})\n\n~ This link is only for you: please don’t forward it.",
+		'body'     => "# How did it go?\n\nHi {first}, thanks for taking part in {event_title}. Your review with {other} was {when}. It takes about a minute to tell us how it went.\n\n{hidden}\n\n[Answer the survey]({survey_link})\n\n~ This link is only for you: please don’t forward it.",
 		'vars'     => [
 			'first'       => 'Their first name',
 			'when'        => 'The time of the review',
-			'other'       => 'The other person’s name (the Reviewer, for a student; the student, for a Reviewer)',
+			'other'       => 'The other person’s name (the Reviewer, for a student; the student, for a Reviewer, or “a student” to one without an account who hasn’t agreed to the student information terms yet)',
+			'hidden'      => 'To a Reviewer without an account who hasn’t agreed to the student information terms yet: to open their link to see which student it is (empty otherwise)',
 			'event_title' => 'The Review Event’s name',
 			'survey_link' => 'Their own link to the survey',
 		],
@@ -394,6 +399,7 @@ cic_email_def(
 			'other'       => 'Rae Viewer',
 			'event_title' => 'Portfolio Review Night',
 			'survey_link' => 'https://example.com/events/portfolio-reviews/2026-12-03-portfolio-review-night/?survey=12&w=student&t=0123456789abcdef',
+			'hidden'      => '',
 		],
 	]
 );
@@ -405,11 +411,12 @@ cic_email_def(
 		'label'    => 'Session Survey reminder (to whoever hasn’t answered)',
 		'to'       => 'The student or the Reviewer who hasn’t answered, a day after the survey (once)',
 		'subject'  => 'Reminder: how was your portfolio review with {other}?',
-		'body'     => "# A quick reminder.\n\nHi {first}, we haven’t heard how your review with {other} went ({when}, {event_title}). It takes about a minute, and it helps us run better reviews.\n\n[Answer the survey]({survey_link})\n\n~ This is the only reminder we’ll send.",
+		'body'     => "# A quick reminder.\n\nHi {first}, we haven’t heard how your review with {other} went ({when}, {event_title}). It takes about a minute, and it helps us run better reviews.\n\n{hidden}\n\n[Answer the survey]({survey_link})\n\n~ This is the only reminder we’ll send.",
 		'vars'     => [
 			'first'       => 'Their first name',
 			'when'        => 'The time of the review',
-			'other'       => 'The other person’s name',
+			'other'       => 'The other person’s name (“a student” to a Reviewer without an account who hasn’t agreed to the student information terms yet)',
+			'hidden'      => 'To a Reviewer without an account who hasn’t agreed to the student information terms yet: to open their link to see which student it is (empty otherwise)',
 			'event_title' => 'The Review Event’s name',
 			'survey_link' => 'Their own link to the survey',
 		],
@@ -420,6 +427,7 @@ cic_email_def(
 			'other'       => 'Rae Viewer',
 			'event_title' => 'Portfolio Review Night',
 			'survey_link' => 'https://example.com/events/portfolio-reviews/2026-12-03-portfolio-review-night/?survey=12&w=student&t=0123456789abcdef',
+			'hidden'      => '',
 		],
 	]
 );
@@ -475,18 +483,27 @@ function cic_rev_where( array $event, array $reviewer ): string {
  * @param array  $session  The Review Session (id, slot_ts, note, seq) with student_name and student_email.
  * @param array  $reviewer The Reviewer (name, email, mode, room, tbl).
  * @param string $method   'REQUEST' or 'CANCEL'.
+ * @param bool   $hide     For a Reviewer who may not see the student yet (cic_rev_hides_students()): no student's name,
+ *                         email or note (S4).
  */
-function cic_rev_ics( array $event, array $session, array $reviewer, string $method ): string {
+function cic_rev_ics( array $event, array $session, array $reviewer, string $method, bool $hide = false ): string {
 	$cancel = 'CANCEL' === $method;
-	$host   = wp_parse_url( home_url(), PHP_URL_HOST ) ?: 'careers.local';
-	$org    = function_exists( 'cic_notify_to' ) ? cic_notify_to( 'reviews' ) : get_option( 'admin_email' );
-	$org    = is_email( $org ) ? $org : 'noreply@' . $host;
-	$start  = (int) $session['slot_ts'];
-	$end    = $start + max( 1, (int) ( $event['settings']['len'] ?? 20 ) ) * 60;
-	$where  = cic_rev_where( $event, $reviewer );
-	$desc   = 'Portfolio review at ' . $event['title'] . "\nReviewer: " . $reviewer['name'] . "\nStudent: " . $session['student_name'] . "\nWhere: " . $where . ( '' !== trim( (string) $session['note'] ) ? "\nNote: " . $session['note'] : '' );
-	$u      = fn( $ts ) => gmdate( 'Ymd\THis\Z', $ts );
-	$lines  = [
+	if ( $hide ) {
+		$session = [
+			'student_name'  => 'A student',
+			'student_email' => '',
+			'note'          => '',
+		] + $session;
+	}
+	$host  = wp_parse_url( home_url(), PHP_URL_HOST ) ?: 'careers.local';
+	$org   = function_exists( 'cic_notify_to' ) ? cic_notify_to( 'reviews' ) : get_option( 'admin_email' );
+	$org   = is_email( $org ) ? $org : 'noreply@' . $host;
+	$start = (int) $session['slot_ts'];
+	$end   = $start + max( 1, (int) ( $event['settings']['len'] ?? 20 ) ) * 60;
+	$where = cic_rev_where( $event, $reviewer );
+	$desc  = 'Portfolio review at ' . $event['title'] . "\nReviewer: " . $reviewer['name'] . "\nStudent: " . $session['student_name'] . "\nWhere: " . $where . ( '' !== trim( (string) $session['note'] ) ? "\nNote: " . $session['note'] : '' );
+	$u     = fn( $ts ) => gmdate( 'Ymd\THis\Z', $ts );
+	$lines = [
 		'BEGIN:VCALENDAR',
 		'PRODID:-//Careers & Industry//Portfolio reviews//EN',
 		'VERSION:2.0',
@@ -503,16 +520,48 @@ function cic_rev_ics( array $event, array $session, array $reviewer, string $met
 		'DESCRIPTION:' . cic_ics_escape( $desc ),
 		'ORGANIZER;CN=' . cic_ics_param( 'Industry Relations' ) . ':mailto:' . $org,
 		'ATTENDEE;CN=' . cic_ics_param( $reviewer['name'] ) . ';ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:' . $reviewer['email'],
-		'ATTENDEE;CN=' . cic_ics_param( $session['student_name'] ) . ';ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:' . $session['student_email'],
-		'STATUS:' . ( $cancel ? 'CANCELLED' : 'CONFIRMED' ),
-		'TRANSP:OPAQUE',
-		'END:VEVENT',
-		'END:VCALENDAR',
 	];
+	if ( ! $hide ) {
+		$lines[] = 'ATTENDEE;CN=' . cic_ics_param( $session['student_name'] ) . ';ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:' . $session['student_email'];
+	}
+	$lines = array_merge(
+		$lines,
+		[
+			'STATUS:' . ( $cancel ? 'CANCELLED' : 'CONFIRMED' ),
+			'TRANSP:OPAQUE',
+			'END:VEVENT',
+			'END:VCALENDAR',
+		]
+	);
 	return implode( "\r\n", array_map( 'cic_ics_fold', $lines ) ) . "\r\n";
 }
 
 /* ---------- Who and what a Review Session is, for the emails ---------- */
+
+/** What a Reviewer who may not see the student yet is told in place of the student's details (S4). */
+const CIC_REV_HIDDEN_TOLD = 'Open your link to see who you are meeting and what they are sharing. You agree to the student information terms there first.';
+
+/** What such a Reviewer is told, in place of a student's name, in every other email about one Review Session (S4). */
+const CIC_REV_HIDDEN_WHO = 'To see which student this is, open your link and agree to the student information terms there.';
+
+/**
+ * The {hidden} block of an email to a Reviewer (cancellations, the Session Survey): for one who may not see the student
+ * yet, CIC_REV_HIDDEN_WHO and their own link; empty for everyone else.
+ */
+function cic_rev_hidden_block( array $rv, array $row ): array {
+	if ( ! cic_rev_hides_students( $rv ) ) {
+		return cic_email_block( '' );
+	}
+	return cic_email_block( '<p style="margin:0 0 12px;padding:12px 14px;background:#F8F6F2;">' . esc_html( CIC_REV_HIDDEN_WHO ) . ' <a href="' . esc_url( cic_rev_manage_link( $rv, $row ) ) . '" style="color:#C84500;">Open your link</a></p>' );
+}
+
+/**
+ * PURE. Whether a Reviewer may not be told who their students are yet (S4): a Reviewer without an account who has not
+ * agreed to the student information terms, as their page shows no student before that (cic_rev_reviewer_sessions()).
+ */
+function cic_rev_hides_students( array $rv ): bool {
+	return 0 === (int) $rv['user_id'] && ! cic_rev_terms_ok( $rv );
+}
 
 /** A first name for a greeting. */
 function cic_rev_first( $name ): string {
@@ -556,17 +605,17 @@ function cic_rev_mail_ctx( $sid ): ?array {
 	];
 }
 
-/** The mail arguments that attach a calendar invite. */
-function cic_rev_ical_args( array $c, string $method ): array {
+/** The mail arguments that attach a calendar invite ($hide: for a Reviewer who may not see the student yet). */
+function cic_rev_ical_args( array $c, string $method, bool $hide = false ): array {
 	return [
-		'ical'        => cic_rev_ics( $c['row'], $c['s'], $c['rv'], $method ),
+		'ical'        => cic_rev_ics( $c['row'], $c['s'], $c['rv'], $method, $hide ),
 		'ical_method' => $method,
 	];
 }
 
 /** The mail arguments for one email that carries the invites of several Review Sessions (each keeps its own UID). */
-function cic_rev_ical_many( array $contexts, string $method ): array {
-	$ics = array_map( fn( $c ) => cic_rev_ics( $c['row'], $c['s'], $c['rv'], $method ), array_values( $contexts ) );
+function cic_rev_ical_many( array $contexts, string $method, bool $hide = false ): array {
+	$ics = array_map( fn( $c ) => cic_rev_ics( $c['row'], $c['s'], $c['rv'], $method, $hide ), array_values( $contexts ) );
 	return [
 		'ical'        => (string) array_shift( $ics ),
 		'ical_method' => $method,
@@ -587,8 +636,20 @@ function cic_rev_vars_student( array $c ): array {
 	];
 }
 
-/** What the Reviewer's booking email says. */
+/** What the Reviewer's booking email says: for one who may not see the student yet, no name, note or portfolio, only their own link (S4). */
 function cic_rev_vars_reviewer( array $c ): array {
+	if ( cic_rev_hides_students( $c['rv'] ) ) {
+		return [
+			'changed'        => cic_email_block( '' ),
+			'first'          => cic_rev_first( $c['rv']['name'] ),
+			'student'        => 'A student',
+			'when'           => $c['when'],
+			'where'          => $c['where'],
+			'note'           => cic_email_note( CIC_REV_HIDDEN_TOLD ),
+			'portfolio_link' => cic_rev_manage_link( $c['rv'], $c['row'] ),
+			'event_title'    => $c['row']['title'],
+		];
+	}
 	return [
 		'changed'        => cic_email_block( '' ),
 		'first'          => cic_rev_first( $c['rv']['name'] ),
@@ -726,7 +787,7 @@ function cic_rev_remind_run(): void {
 				[
 					'first'      => cic_rev_first( $rv['name'] ),
 					'event_link' => cic_rev_manage_link( $rv, $row ),
-					'schedule'   => cic_email_block( cic_rev_schedule_html( $list ) ),
+					'schedule'   => cic_email_block( cic_rev_schedule_html( $list, cic_rev_hides_students( $rv ) ) ),
 				] + cic_rev_event_mail( $row )
 			);
 		}
@@ -735,9 +796,19 @@ function cic_rev_remind_run(): void {
 
 add_action( 'cic_rev_hourly', 'cic_rev_remind' );
 
-/** One Reviewer's day as an email table: the time, the student, where, their note and portfolio link. */
-function cic_rev_schedule_html( array $list ): string {
+/**
+ * One Reviewer's day as an email table: the time, the student, where, their note and portfolio link. With $hide (a Reviewer
+ * who may not see the students yet, S4): the times and where only, and their own link to see who they are meeting.
+ */
+function cic_rev_schedule_html( array $list, bool $hide = false ): string {
 	$h = '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:0 0 12px;border-top:2px solid #13294B;">';
+	if ( $hide ) {
+		foreach ( $list as $c ) {
+			$h .= '<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid #CDD2DA;vertical-align:top;white-space:nowrap;"><b>' . esc_html( wp_date( 'g:i a', (int) $c['s']['slot_ts'], cic_ev_tz() ) ) . '</b></td><td style="padding:8px 0;border-bottom:1px solid #CDD2DA;">' . esc_html( $c['where'] ) . '</td></tr>';
+		}
+		$link = $list ? cic_rev_manage_link( $list[0]['rv'], $list[0]['row'] ) : '';
+		return $h . '</table><p style="margin:0 0 12px;">' . esc_html( CIC_REV_HIDDEN_TOLD ) . ( '' !== $link ? ' <a href="' . esc_url( $link ) . '" style="color:#C84500;">Open your link</a>' : '' ) . '</p>';
+	}
 	foreach ( $list as $c ) {
 		$time = wp_date( 'g:i a', (int) $c['s']['slot_ts'], cic_ev_tz() );
 		$link = cic_rev_mail_portfolio( $c['s'], $c['rv'], $c['row'] );

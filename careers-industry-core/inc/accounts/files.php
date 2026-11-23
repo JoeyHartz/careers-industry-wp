@@ -205,9 +205,10 @@ add_action(
 			status_header( $code );
 			wp_die( esc_html( $msg ), esc_html( 'Careers & Industry' ), [ 'response' => (int) $code ] );
 		};
-		// A signed-out visitor gets in only with a link another part of the site issued and vouches for (a Reviewer without an
-		// account opening a booked student's portfolio: see cic_rev_portfolio_link()). It still needs the link's own signature below.
-		$anon = ! is_user_logged_in() && isset( $_GET['rs'] ) && apply_filters( 'cic_file_anon_ok', false, $owner, $slot, $exp, absint( $_GET['rs'] ), sanitize_text_field( wp_unslash( $_GET['rv'] ?? '' ) ) );
+		// A visitor without access of their own gets in only with a link another part of the site issued and vouches for (a
+		// Reviewer without an account opening a booked student's portfolio: see cic_rev_portfolio_link()), signed in to an
+		// account or not (Q17). It still needs the link's own signature below.
+		$anon = isset( $_GET['rs'] ) && apply_filters( 'cic_file_anon_ok', false, $owner, $slot, $exp, absint( $_GET['rs'] ), sanitize_text_field( wp_unslash( $_GET['rv'] ?? '' ) ) );
 		if ( ! is_user_logged_in() && ! $anon ) {
 			wp_safe_redirect( add_query_arg( 'to', rawurlencode( home_url( add_query_arg( [] ) ) ), cic_signin_url() ) );
 			exit; }
