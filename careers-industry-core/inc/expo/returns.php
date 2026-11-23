@@ -300,15 +300,16 @@ function cic_expo_return_send( int $expo_id, array $user_ids ) {
 				return new WP_Error( 'cic_expo_returns_none', 'None of the people you ticked can be invited now.', [ 'status' => 409 ] );
 			}
 			$t = cic_expo_tables()['returns'];
+			// returns_sent is unset, so any row here is left from an attempt that died midway: start clean, or its people
+			// would be skipped as duplicates now and counted as invited. Before the transaction, so that this attempt failing
+			// too doesn't roll the leftovers back in.
+			$wpdb->query( $wpdb->prepare( "DELETE FROM $t WHERE expo_id = %d", $expo_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
 			// the rows, returns_sent and the queued emails are kept together or not at all
 			$wpdb->query( 'START TRANSACTION' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- this send's transaction
 			$done = false;
 			$made = []; // the rows this attempt inserted, removed again if it fails
 			$fail = '';
 			try {
-				// returns_sent is unset, so any row here is left from an attempt that died midway: start clean, or its people
-				// would be skipped as duplicates now and counted as invited
-				$wpdb->query( $wpdb->prepare( "DELETE FROM $t WHERE expo_id = %d", $expo_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table
 				$now  = current_time( 'mysql', true );
 				$sent = [];
 				$sup  = $wpdb->suppress_errors( true );
