@@ -3275,6 +3275,44 @@ check( 'Q30: trapTab() covers the account pages\' dialog', false !== strpos( js_
 check( 'Q8: the Session Survey draws its fields from SS.draft, filled before the answers are checked', false !== strpos( js_fn_src( $rj9, 'svQuestion' ), 'SS.draft[q.id]' ) && false !== strpos( $rj9, "SS.draft[q.id] = v;\n      v = v.trim();" ) );
 check( 'Q28: an Expo box is written only when its HTML changed, keeping focus', false !== strpos( js_fn_src( $xj9, 'drawAll' ), 'if (box.ciHtml !== html) { var fk = focusOf(box); box.innerHTML = html; box.ciHtml = html; focusBack(box, fk); }' ) );
 
+/* Pathways: the Pathway record (step 1) */
+foreach ( [ 'cic_pathway_key', 'cic_pathway_plan', 'cic_pathway_similar' ] as $fn ) lift( "$core/pathways.php", $fn );
+check( 'pathway key: capitals and spacing do not matter', 'brand & identity' === cic_pathway_key( "  Brand  &\tIdentity " ) && '' === cic_pathway_key( '   ' ) );
+$pp = cic_pathway_plan( [
+	[ 'id' => 1, 'areas' => [ 'gd' => 'Brand & identity' ] ],
+	[ 'id' => 2, 'areas' => [ 'id' => 'Product design', 'gd' => 'brand &  Identity' ] ],
+	[ 'id' => 3, 'areas' => [ 'id' => 'Leadership', 'gd' => 'Leadership' ] ],
+	[ 'id' => 4, 'areas' => [ 'gd' => 'Type', 'id' => ' ' ] ],
+], [ 'id', 'gd' ] );
+check( 'pathway plan: one Pathway per label, first spelling kept', [ 'Brand & identity', 'Product design', 'Leadership', 'Type' ] === array_column( $pp['pathways'], 'name' ) );
+check( 'pathway plan: order runs from 0', [ 0, 1, 2, 3 ] === array_column( $pp['pathways'], 'order' ) );
+check( 'pathway plan: a label under both majors is one Pathway in both', [ 'id', 'gd' ] === $pp['pathways'][2]['majors'] && [ 'gd' ] === $pp['pathways'][0]['majors'] );
+check( 'pathway plan: each Role Title points at its keys; an empty label is none', [ 'id' => 'product design', 'gd' => 'brand & identity' ] === $pp['roles'][2] && [ 'gd' => 'type' ] === $pp['roles'][4] );
+// Review Focus 1: each major keeps its own order when both can be kept
+$seq = fn( $plan, $m ) => array_values( array_column( array_filter( $plan['pathways'], fn( $p ) => in_array( $m, $p['majors'], true ) ), 'name' ) );
+check( 'pathway plan: ID order kept', [ 'Product design', 'Leadership' ] === $seq( $pp, 'id' ) );
+check( 'pathway plan: GD order kept', [ 'Brand & identity', 'Leadership', 'Type' ] === $seq( $pp, 'gd' ) );
+$cx = cic_pathway_plan( [
+	[ 'id' => 1, 'areas' => [ 'id' => 'A', 'gd' => 'B' ] ],
+	[ 'id' => 2, 'areas' => [ 'id' => 'B', 'gd' => 'A' ] ],
+], [ 'id', 'gd' ] );
+check( 'pathway plan: orders that cannot both be kept: the first major wins', [ 'A', 'B' ] === array_column( $cx['pathways'], 'name' ) );
+check( 'pathway similar: a typo is a pair, different names are not', [ [ 'Brand & identity', 'Brand & identty' ] ] === cic_pathway_similar( [ 'Brand & identity', 'Product design', 'Brand & identty' ] ) );
+check( 'pathway similar: the same name twice is not a pair', [] === cic_pathway_similar( [ 'Type', 'type ' ] ) );
+$seedJ = json_decode( (string) file_get_contents( "$ROOT/careers-industry-core/data/pathways.json" ), true );
+$sr = []; $so = 0; // as cic_seed_pathways() orders Role Titles: by first appearance in the file
+foreach ( $seedJ as $m ) foreach ( $m['groups'] as $g ) foreach ( $g['roles'] as $r ) { $sr[ $r ]['order'] ??= $so++; $sr[ $r ]['areas'][ $m['major'] ] = $g['area']; }
+uasort( $sr, fn( $a, $b ) => $a['order'] <=> $b['order'] );
+$sroles = []; $i = 0; foreach ( $sr as $t => $x ) $sroles[] = [ 'id' => ++$i, 'title' => $t, 'areas' => $x['areas'] ];
+$sp = cic_pathway_plan( $sroles, [ 'id', 'gd' ] );
+check( 'pathway plan, shipped data: 20 Pathways, one in both majors', 20 === count( $sp['pathways'] ) && 1 === count( array_filter( $sp['pathways'], fn( $p ) => 2 === count( $p['majors'] ) ) ) );
+foreach ( [ 'id', 'gd' ] as $mj ) {
+	$today = []; foreach ( $sroles as $r ) { $a = $r['areas'][ $mj ] ?? ''; if ( '' !== $a && ! in_array( $a, $today, true ) ) $today[] = $a; }
+	check( "pathway plan, shipped data: $mj keeps today's order", $today === $seq( $sp, $mj ) );
+}
+check( 'pathway plan, shipped data: GD is the file\'s order; ID has Leadership second, as today', array_column( $seedJ[0]['groups'], 'area' ) === $seq( $sp, 'gd' ) && 'Leadership & independent work' === $seq( $sp, 'id' )[1] );
+check( 'pathway similar, shipped data: none', [] === cic_pathway_similar( array_column( $sp['pathways'], 'name' ) ) );
+
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
