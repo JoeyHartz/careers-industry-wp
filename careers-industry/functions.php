@@ -31,6 +31,7 @@ require_once CI_THEME_DIR . 'inc/section-patterns.php';
 require_once CI_THEME_DIR . 'inc/convert-admin.php';
 require_once CI_THEME_DIR . 'inc/blocks.php';
 require_once CI_THEME_DIR . 'inc/event-page.php';
+require_once CI_THEME_DIR . 'inc/pathway-page.php';
 require_once CI_THEME_DIR . 'inc/setup.php';
 require_once CI_THEME_DIR . 'inc/snapshot.php';
 require_once CI_THEME_DIR . 'inc/updater.php';

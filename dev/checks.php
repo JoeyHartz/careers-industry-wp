@@ -3389,6 +3389,9 @@ check( 'page address: from what was typed, cleaned', 'brand-identity' === cic_pp
 check( 'page address: from the name when nothing usable was typed, and never empty', 'type-lettering' === cic_pp_slug( '', 'Type & lettering', [], [] ) && 'type-lettering' === cic_pp_slug( '!!!', 'Type & lettering', [], [] ) && 'page' === cic_pp_slug( '', '&&', [], [] ) );
 check( 'page address: one that is taken gets a number', 'brand-2' === cic_pp_slug( 'brand', '', [ 'brand' ], [] ) && 'brand-3' === cic_pp_slug( 'brand', '', [ 'brand', 'brand-2' ], [] ) );
 check( 'page address: a Pathway can never be "industries"', 'industries-2' === cic_pp_slug( 'Industries', '', [], [ 'industries' ] ) && 'industries-3' === cic_pp_slug( 'industries', '', [ 'industries-2' ], [ 'industries' ] ) );
+lift( "$core/pathway-pages.php", 'cic_pp_resolve' );
+check( 'page request: a current address is found, an old one is found as moved, anything else is not', [ 'id' => 7, 'moved' => false ] === cic_pp_resolve( 'brand', [ 'brand' => 7 ], [ 'old-brand' => 7 ] ) && [ 'id' => 7, 'moved' => true ] === cic_pp_resolve( 'old-brand', [ 'brand' => 7 ], [ 'old-brand' => 7 ] ) && [ 'id' => 0, 'moved' => false ] === cic_pp_resolve( 'nope', [ 'brand' => 7 ], [ 'old-brand' => 7 ] ) );
+check( 'page request: an address someone has now beats the same address in another\'s past', [ 'id' => 9, 'moved' => false ] === cic_pp_resolve( 'type', [ 'type' => 9 ], [ 'type' => 7 ] ) );
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

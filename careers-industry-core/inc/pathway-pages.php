@@ -139,3 +139,207 @@ add_action(
 	20, // after the Details box's fields are stored (collections.php, 10)
 	2
 );
+
+/* ---------- Serving the addresses ---------- */
+
+add_filter(
+	'query_vars',
+	function ( $v ) {
+		$v[] = 'ci_pw';  // a Pathway's address under the Pathways page
+		$v[] = 'ci_ind'; // an Industry's, under <the Pathways page>/industries/ ('-' for that address alone)
+		return $v;
+	}
+);
+
+// The rules send the addresses to the Pathways page with the slug as ci_pw or ci_ind, as a Review Event's go to the
+// Reviews page. Saved only when the page or its path changes, never on every request.
+add_action(
+	'init',
+	function () {
+		$p = cic_pp_base();
+		if ( $p ) {
+			$at = '^' . preg_quote( $p[1], '#' );
+			add_rewrite_rule( $at . '/industries/?$', 'index.php?page_id=' . $p[0] . '&ci_ind=-', 'top' );
+			add_rewrite_rule( $at . '/industries/([a-z0-9-]+)/?$', 'index.php?page_id=' . $p[0] . '&ci_ind=$matches[1]', 'top' );
+			add_rewrite_rule( $at . '/([a-z0-9-]+)/?$', 'index.php?page_id=' . $p[0] . '&ci_pw=$matches[1]', 'top' );
+		}
+		$sig = $p ? 'v1|' . $p[0] . '|' . $p[1] : '';
+		if ( get_option( 'cic_pp_rewrite' ) !== $sig ) {
+			update_option( 'cic_pp_rewrite', $sig, true );
+			flush_rewrite_rules( false );
+		}
+	},
+	22 // after the Events' and the Reviews page's rules and their flush checks (19 to 21)
+);
+
+/* A real page at the same address (e.g. /pathways/faq/) is that page, not a Pathway's or Industry's. */
+add_filter(
+	'request',
+	function ( $qv ) {
+		$p = cic_pp_base();
+		if ( ! $p || ( empty( $qv['ci_pw'] ) && empty( $qv['ci_ind'] ) ) ) {
+			return $qv;
+		}
+		$path  = ! empty( $qv['ci_pw'] ) ? $qv['ci_pw'] : 'industries' . ( '-' === $qv['ci_ind'] ? '' : '/' . $qv['ci_ind'] );
+		$child = get_page_by_path( $p[1] . '/' . $path );
+		return $child && 'publish' === $child->post_status ? [ 'page_id' => $child->ID ] : $qv;
+	}
+);
+
+/**
+ * Whose page an address is. $current: [ slug => ID ] of the addresses in use; $old: [ slug => ID ] of addresses that
+ * were once someone's. One in use wins; an old one is found as moved; anything else is nobody's.
+ */
+function cic_pp_resolve( string $slug, array $current, array $old ): array {
+	if ( isset( $current[ $slug ] ) ) {
+		return [
+			'id'    => (int) $current[ $slug ],
+			'moved' => false,
+		];
+	}
+	return [
+		'id'    => (int) ( $old[ $slug ] ?? 0 ),
+		'moved' => isset( $old[ $slug ] ),
+	];
+}
+
+/**
+ * The Pathway or Industry this request's address is for: [ kind ('pathways', 'industries' or ''), id, moved (reached by
+ * an old address), preview, found, index ]. found: it has a page, or the viewer can edit Site Content and it is not in
+ * the trash, when preview says the page is not shown to anyone else. index: the address was /industries/ alone.
+ */
+function cic_pp_requested(): array {
+	static $r = null;
+	if ( null !== $r ) {
+		return $r;
+	}
+	$out  = [
+		'kind'    => '',
+		'id'      => 0,
+		'moved'   => false,
+		'preview' => false,
+		'found'   => false,
+		'index'   => false,
+	];
+	$pw   = (string) get_query_var( 'ci_pw' );
+	$ind  = (string) get_query_var( 'ci_ind' );
+	$type = '' !== $pw ? 'ci_pathway' : ( '' !== $ind ? 'ci_industry' : '' );
+	if ( '' === $type ) {
+		if ( did_action( 'wp' ) ) {
+			$r = $out; // the answer for this request; before the request is read, ask again later
+		}
+		return $out;
+	}
+	$out['kind'] = CIC_PP_TYPES[ $type ];
+	if ( '-' === $ind && '' === $pw ) {
+		$out['index'] = true;
+		$r            = $out;
+		return $r;
+	}
+	$current = [];
+	$old     = [];
+	foreach ( get_posts(
+		[
+			'post_type'        => $type,
+			'post_status'      => [ 'publish', 'future', 'draft', 'pending', 'private' ],
+			'numberposts'      => -1,
+			'fields'           => 'ids',
+			'suppress_filters' => true,
+		]
+	) as $id ) {
+		$slug = (string) get_post_meta( $id, 'ci_slug_set', true );
+		if ( '' !== $slug ) {
+			$current[ $slug ] = (int) $id;
+		}
+		foreach ( (array) ( get_post_meta( $id, 'ci_old_slugs', true ) ?: [] ) as $o ) {
+			$old[ (string) $o ] = $old[ (string) $o ] ?? (int) $id;
+		}
+	}
+	$hit = cic_pp_resolve( '' !== $pw ? $pw : $ind, $current, $old );
+	if ( $hit['id'] ) {
+		$has            = cic_pp_has_page( $hit['id'] );
+		$out['id']      = $hit['id'];
+		$out['moved']   = $hit['moved'];
+		$out['found']   = $has || current_user_can( 'edit_posts' );
+		$out['preview'] = ! $has && $out['found'];
+	}
+	$r = $out;
+	return $r;
+}
+
+add_action(
+	'template_redirect',
+	function () {
+		$q = cic_pp_requested();
+		if ( '' === $q['kind'] ) {
+			return;
+		}
+		$base = cic_pp_base();
+		if ( $q['index'] && $base ) { // /industries/ alone: the Industries part of the Pathways page
+			wp_safe_redirect( get_permalink( $base[0] ) . '#pw-industries', 302 );
+			exit;
+		}
+		if ( $q['moved'] && cic_pp_has_page( $q['id'] ) ) {
+			wp_safe_redirect( cic_pp_url( $q['id'] ), 301 );
+			exit;
+		}
+		if ( ! $q['found'] ) { // nobody's address, or a page not shown: the same "not found" either way
+			global $wp_query;
+			$wp_query->set_404();
+			status_header( 404 );
+			cic_no_store();
+		} elseif ( $q['preview'] ) {
+			cic_no_store(); // a staff preview is never kept by a cache
+		}
+	},
+	1
+);
+
+/* The address is the page's own: WordPress must not send it to the Pathways page's, and its canonical link is its own. */
+add_filter(
+	'redirect_canonical',
+	function ( $to ) {
+		return (string) get_query_var( 'ci_pw' ) !== '' || (string) get_query_var( 'ci_ind' ) !== '' ? false : $to;
+	}
+);
+add_filter(
+	'get_canonical_url',
+	function ( $url ) {
+		$q = cic_pp_requested();
+		return $q['id'] && cic_pp_has_page( $q['id'] ) ? cic_pp_url( $q['id'] ) : $url;
+	}
+);
+add_filter(
+	'document_title_parts',
+	function ( $parts ) {
+		$q = cic_pp_requested();
+		if ( $q['id'] && $q['found'] ) {
+			$parts['title'] = cic_pathway_name( get_post( $q['id'] )->post_title );
+		}
+		return $parts;
+	}
+);
+
+/**
+ * What a Pathway's or Industry's page shows (see the theme's inc/pathway-page.php, which draws it): kind, id, name,
+ * url, crumbs [ [ label, url ], … ], preview and edit (the staff bar).
+ */
+function cic_pp_view( int $id ): array {
+	$p    = get_post( $id );
+	$kind = CIC_PP_TYPES[ $p->post_type ];
+	$base = cic_pp_base();
+	$home = $base ? get_permalink( $base[0] ) : home_url( '/' );
+	$v    = [
+		'kind'    => $kind,
+		'id'      => $id,
+		'name'    => cic_pathway_name( $p->post_title ),
+		'url'     => cic_pp_address( $id ),
+		'crumbs'  => [ [ 'Home', home_url( '/' ) ], [ $base ? get_the_title( $base[0] ) : 'Pathways', $home ] ],
+		'preview' => ! cic_pp_has_page( $id ),
+		'edit'    => (string) get_edit_post_link( $id, 'raw' ),
+	];
+	if ( 'industries' === $kind ) {
+		$v['crumbs'][] = [ 'Industries', $home . '#pw-industries' ];
+	}
+	return $v;
+}
