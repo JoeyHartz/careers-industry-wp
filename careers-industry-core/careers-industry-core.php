@@ -25,6 +25,8 @@ require_once CIC_DIR . 'inc/helpers.php';
 require_once CIC_DIR . 'inc/emails.php';
 require_once CIC_DIR . 'inc/ics.php';
 require_once CIC_DIR . 'inc/collections.php';
+require_once CIC_DIR . 'inc/pathways.php';
+require_once CIC_DIR . 'inc/pathway-pages.php';
 require_once CIC_DIR . 'inc/jobs.php';
 require_once CIC_DIR . 'inc/events/rules.php';
 require_once CIC_DIR . 'inc/events.php';
@@ -46,7 +48,7 @@ require_once CIC_DIR . 'inc/admin-help.php';
 require_once CIC_DIR . 'inc/updater.php';
 require_once CIC_DIR . 'inc/security.php';
 require_once CIC_DIR . 'inc/privacy.php';
-foreach ( [ 'core', 'policies', 'signin', 'files', 'signups', 'seniors', 'external', 'orgs', 'org-public', 'org-move', 'perms', 'invites', 'submissions', 'directory', 'alumni', 'convert', 'actas', 'reports', 'rest', 'manage', 'admin', 'dashboard' ] as $cic_part ) {
+foreach ( [ 'core', 'policies', 'signin', 'files', 'signups', 'seniors', 'external', 'orgs', 'org-public', 'org-move', 'perms', 'invites', 'submissions', 'directory', 'career-interests', 'alumni', 'convert', 'actas', 'reports', 'rest', 'manage', 'admin', 'dashboard' ] as $cic_part ) {
 	require_once CIC_DIR . 'inc/accounts/' . $cic_part . '.php';
 }
 foreach ( [ 'schema', 'events', 'sessions', 'notify', 'reviewers', 'change', 'lifecycle', 'survey', 'rest', 'admin' ] as $cic_part ) {

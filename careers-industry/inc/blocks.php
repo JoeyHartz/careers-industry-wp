@@ -146,6 +146,10 @@ function ci_render_page_area() {
 		return '<main id="view" class="ci-generic" tabindex="-1">' . ci_phead( ci_t( 'Not found|Eyebrow', 'Not found' ), ci_t( 'Not found|Heading', 'Page not found' ), ci_t( 'Not found|Text', 'That page moved or never existed. Try one of these instead.' ) )
 			. '<div class="wrap" style="padding-bottom:96px;display:flex;flex-wrap:wrap;gap:10px"><a class="btn hot" href="' . esc_url( ci_page_url( 'jobs' ) ) . '">' . esc_html( ci_t( 'Not found|Button 1', 'Jobs & Internships' ) ) . ' <span class="arr" aria-hidden="true">→</span></a><a class="btn" href="' . esc_url( ci_page_url( 'events' ) ) . '">' . esc_html( ci_t( 'Not found|Button 2', 'Events' ) ) . ' <span class="arr" aria-hidden="true">→</span></a><a class="btn solid" href="' . esc_url( home_url( '/' ) ) . '">' . esc_html( ci_t( 'Not found|Button 3', 'Home' ) ) . '</a></div></main>';
 	}
+	// A Pathway's or an Industry's own page (before the snapshot and page branches: the request is the Pathways page's)
+	if ( function_exists( 'cic_pp_requested' ) && cic_pp_requested()['found'] && cic_pp_requested()['id'] ) {
+		return ci_render_pathway_page();
+	}
 	if ( is_singular() ) {
 		$post = get_queried_object();
 		// An Event (before the snapshot and page branches: they are for pages, so an Event never shows a stale state)

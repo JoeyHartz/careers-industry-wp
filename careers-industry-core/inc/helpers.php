@@ -289,9 +289,10 @@ function cic_flash_back() {
 add_action(
 	'admin_notices',
 	function () {
+		// Shown by the one request whose delete removed it: two screens of the same account loading at once (two tabs)
+		// would otherwise both read it before either deleted it, and show the same notice twice.
 		$f = get_transient( 'cic_flash_' . get_current_user_id() );
-		if ( is_array( $f ) ) {
-			delete_transient( 'cic_flash_' . get_current_user_id() );
+		if ( is_array( $f ) && delete_transient( 'cic_flash_' . get_current_user_id() ) ) {
 			echo '<div class="notice notice-' . esc_attr( $f[0] ) . ' is-dismissible"><p>' . ( ! empty( $f[2] ) ? wp_kses( $f[2], [ 'a' => [ 'href' => [] ] ] ) : esc_html( $f[1] ) ) . '</p></div>';
 		}
 	}

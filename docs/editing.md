@@ -183,6 +183,94 @@ The Employers page, the Community page and the partner strip come from Partner O
 
 **Upgrading to 1.47.0.** On a site that already had content, updating doesn't create any Partner Organizations, and the organizations you have aren't Listed yet. Until you run the move, the Employers and Community pages are empty, the strip on the home and Pathways pages is gone, and the Alumni page shows only Public Alumni Profiles: the old entries stay in the database but don't show. A warning on the Dashboard and the Careers & Industry screens links to the move screen until it's done. Run the move soon after updating.
 
+## Pathways, Role Titles and Industries
+
+Under **Site Content** there are three lists that fill the Pathways page:
+
+- **Pathways:** the kinds of work, such as "Brand & identity". Each has a name, the majors it belongs to (the Major box: Graphic Design, Industrial Design or both) and an Order, which sets where it comes on the page.
+- **Role Titles:** the job titles. Each one picks its Pathway from a list, once for Industrial Design and once for Graphic Design. Leave a list on "—" if the Role Title isn't listed for that major. Its Major is set for you from the two lists.
+- **Industries:** unchanged.
+
+Renaming a Pathway renames it everywhere. A Pathway that still has Role Titles can't be moved to the trash: open each of its Role Titles and pick another Pathway first. A Pathway set to draft, and its Role Titles under it, leave the Pathways page until it is published again.
+
+**Upgrading to 1.53.0.** Until now each Role Title had its area typed in as text. Updating turns each different area into a Pathway by itself, the first time anyone opens the site, and the Pathways page looks the same afterwards. Two areas that differed only in capitals or spacing become one Pathway. If two names are nearly the same (a typo, say), a notice on Site Content lists them: if they are meant to be one, move the Role Titles to one of them and delete the other, then press Dismiss.
+
+### Pathway and Industry pages
+
+Every Pathway and every Industry can have a page of its own, so students get a real picture of the option. Each starts with no page: until you turn one on, it is only a name (and, for students, a tick box) on the Pathways page. You can turn on a few and add the rest over time.
+
+**What you write** (Site Content, then Pathways or Industries, then the entry)
+
+- **A Pathway:** a Summary (one or two sentences; it also shows in search results), What the work is, Skills (one per line), and a photo (Featured image).
+- **An Industry:** the One-line description, a Longer description, and a photo.
+- Type plain text. A blank line starts a new paragraph. Formatting typed in (bold, links, HTML) is not kept.
+
+**What the page adds by itself**
+
+- **A Pathway's page:** its Role Titles, with their level where one is set, and the Industries those Role Titles work in.
+- **An Industry's page:** the Pathways that lead into it, and the Partner Organizations in it.
+- A part with nothing in it is left out, heading and all, so a page never shows an empty section.
+
+**The Industries on a Pathway page, and the Pathways on an Industry page, come from each Role Title's "Related industries".** That box starts empty on every Role Title, so those two parts do not appear until you fill it in. Open a Role Title, pick the Industries it works in, and save.
+
+**Which organizations appear on an Industry page:** Partner Organizations that are Listed and have that Industry chosen (Accounts, Organizations, then the organization; its Members can choose Industries too). Each name links to the Employers or Community page.
+
+**Showing a page**
+
+- Tick **Show its page** and save. The page is public at once, the name becomes a link to it on the Pathways page, in students' "My interests" and in the directory, and the page joins the sitemap.
+- Before that, **Preview the page** (under the title, and under the name on the list) shows it to you alone, with a bar that says only staff can see it. Anyone else who has the address gets "Page not found".
+- Untick it and the page, and every link to it, goes again. What you wrote is kept.
+
+**The page address**
+
+- It is under the Pathways page: `/pathways/brand-identity/` for a Pathway, `/pathways/industries/consumer-electronics/` for an Industry.
+- It is made from the name the first time the page is shown. Renaming the Pathway or Industry later does not change it.
+- You can change the last part in **Page address**. The old address then sends people to the new one, for good.
+- Two entries never get the same address (a number is added), and a real page you make at the same address wins over a Pathway or Industry.
+
+**I'm interested**
+
+A signed-in student sees an "I'm interested" tick at the top of each page. It is the same list as their ticks on the Pathways page.
+
+### Career Interests
+
+Students can tick the Pathways and Industries they want to work in. It is optional, and a student can tick as many or as few as they like.
+
+**Where students tick**
+
+- **After setting up their account**, a new student sees one optional screen, with Save and Skip. It is shown once.
+- **On the Pathways page**, a signed-in student has a tick box beside each Pathway and each Industry, with their own major's program first. Each tick is saved as it is made. Someone signed out sees "Sign in to save your interests" (once accounts are live: while they are in preview, nothing on the public pages invites a sign-in); faculty, partners, alumni and staff see the page as it always was.
+- **In their account**, under Profile, "My interests" lists what they ticked, with a Remove on each and a link to the Pathways page to add more.
+
+**Where you see them**
+
+- **A student's account** (Accounts, then the student): a Career Interests row lists their Pathways and Industries and says whether they share them. Nothing there changes them: only the student can.
+- **Reports › Career Interests**: how many students ticked each Pathway and Industry, by major and class, with a CSV. It counts every approved student, shared or not, and names nobody. It also shows how many students ticked nothing, so a low number isn't read as low interest. Students still waiting for approval are left out. The report is today's picture, so the dates at the top don't apply.
+- **Reports › Profiles and sharing** has a new column, Sharing interests.
+
+**Who else sees them**
+
+Faculty, partners and alumni see a student's Career Interests only if the student ticks a fifth item, **My career interests**, under "Share your profile". It starts off for everyone, including students who already share other things. When it is on, the student's card in the directory shows "Pathways:" and "Industries:", and the directory's Pathway and Industry filters find them. The filters never find a student who hasn't shared their interests, for staff either: use the report or the student's account for that.
+
+**Changing the lists**
+
+- **Renaming** a Pathway or Industry keeps every student's tick.
+- **Moving one to the trash** hides it from students' lists; restoring it brings the ticks back. If students ticked it, you are asked first, with the number.
+- **Deleting one permanently** removes it from every student's list. Nobody is emailed.
+
+**When students become alumni**
+
+At the June conversion a student's Career Interests are kept as they were, for staff only: on their account and, by class, in the report. The alumnus or alumna can't change them, and they aren't shown in the directory or on a Public Alumni Profile.
+
+**Add this to the Privacy Notice by hand**
+
+The plugin never changes a Privacy Notice you have edited, so on this site add these yourself (Pages › Privacy Notice):
+
+1. Under **Who can see it**, after the line about student profiles, add: "**Career interests** a student ticks (the Pathways and Industries they want to work in) are seen by Industry Relations staff, and by faculty, partners and alumni only if the student chooses to share them."
+2. Under **What we collect**, add to the Students row: "the Pathways and Industries you tick as career interests".
+
+Don't press "Ask everyone to agree again" for this: ticking is optional, and nothing about what people already agreed to has changed.
+
 ## Portfolio reviews
 
 A Portfolio review is a short one-to-one session where a Reviewer (faculty, a partner or an alumnus) gives a student feedback on their portfolio. Each date is a Review Event: the Reviewers, Slots and Review Sessions of one Portfolio Reviews Event (or of the Expo). Staff run them from **Careers & Industry › Events › Portfolio reviews**.

@@ -498,6 +498,17 @@ add_action(
 					update_user_meta( $uid, 'cic_major', 'Industrial Design' );
 					update_user_meta( $uid, 'cic_status', 'active' );
 					update_user_meta( $uid, 'cic_saved', [ 'job-abc' ] );
+					if ( function_exists( 'cic_ci_options' ) && cic_ci_options()['pathways'] ) { // a Career Interest, and one that no longer exists
+						update_user_meta(
+							$uid,
+							'cic_career_interests',
+							[
+								'pathways'   => [ (int) cic_ci_options()['pathways'][0]['id'], 999999 ],
+								'industries' => [],
+							]
+						);
+						update_user_meta( $uid, 'cic_ci_asked', time() );
+					}
 					update_user_meta( $uid, 'cic_2fa_secret', 'SECRET-2FA-XYZ' );
 					update_user_meta( $uid, 'cic_agreed_at', time() );
 					$dir = cic_private_dir() . '/' . (int) $uid;
@@ -2452,6 +2463,625 @@ add_action(
 					);
 					set_transient( 'cic_site_data', $r['stamped'] ? [ 'v' => CIC_VERSION, 'data' => $old ] : $old, HOUR_IN_SECONDS );
 					return new WP_REST_Response( [ 'employers' => count( $old['employers'] ) ] );
+				},
+			]
+		);
+		// Pathways (spec 37). pathways-old puts the site back as it was before a Pathway was a record: every Role Title
+		// published and carrying the shipped file's labels (ci_area_<major>), no Pathways, neither option.
+		// JSON body, all optional: pathways [ { name, status: "draft" | "trash" } ] makes Pathways first; labels { "<Role Title>": { "<major>": "label" } } overrides labels, status
+		// { "<Role Title>": "draft" | "trash" } moves Role Titles. The next request converts (init), as an update would.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/pathways-old',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$roles = get_posts(
+						[
+							'post_type'   => 'ci_role',
+							'post_status' => [ 'publish', 'draft', 'trash' ],
+							'numberposts' => -1,
+						]
+					);
+					$by    = [];
+					$seed  = []; // each Role Title's labels as the shipped file has them
+					foreach ( cic_seed_data() as $m ) {
+						foreach ( $m['groups'] as $g ) {
+							foreach ( $g['roles'] as $t ) {
+								$seed[ $t ][ $m['major'] ] = $g['area'];
+							}
+						}
+					}
+					foreach ( $roles as $p ) {
+						if ( 'trash' === $p->post_status ) {
+							wp_untrash_post( $p->ID );
+						}
+						if ( 'publish' !== get_post_status( $p->ID ) ) {
+							wp_update_post(
+								[
+									'ID'          => $p->ID,
+									'post_status' => 'publish',
+								]
+							);
+						}
+						$by[ $p->post_title ] = $p->ID;
+						$terms                = [];
+						foreach ( array_keys( CIC_MAJORS ) as $m ) {
+							delete_post_meta( $p->ID, 'ci_pathway_' . $m );
+							if ( isset( $seed[ $p->post_title ][ $m ] ) ) {
+								update_post_meta( $p->ID, 'ci_area_' . $m, $seed[ $p->post_title ][ $m ] );
+								$terms[] = $m;
+							} else {
+								delete_post_meta( $p->ID, 'ci_area_' . $m );
+							}
+						}
+						wp_set_object_terms( $p->ID, $terms, 'ci_major' );
+					}
+					foreach ( get_posts(
+						[
+							'post_type'   => 'ci_pathway',
+							'post_status' => 'any,trash',
+							'numberposts' => -1,
+							'fields'      => 'ids',
+						]
+					) as $id ) {
+						wp_delete_post( $id, true );
+					}
+					delete_option( 'cic_pathways_v' );
+					delete_option( 'cic_pathways_similar' );
+					$body = (array) $r->get_json_params();
+					foreach ( (array) ( $body['pathways'] ?? [] ) as $pw ) { // Pathways that exist before the conversion runs
+						$id = wp_insert_post(
+							[
+								'post_type'   => 'ci_pathway',
+								'post_title'  => wp_slash( (string) $pw['name'] ),
+								'post_status' => 'trash' === $pw['status'] ? 'publish' : 'draft',
+							]
+						);
+						wp_set_object_terms( $id, [ 'gd' ], 'ci_major' );
+						if ( 'trash' === $pw['status'] ) {
+							wp_trash_post( $id );
+						}
+					}
+					foreach ( (array) ( $body['labels'] ?? [] ) as $title => $set ) {
+						foreach ( (array) $set as $m => $label ) {
+							update_post_meta( $by[ $title ], 'ci_area_' . sanitize_key( $m ), (string) $label );
+						}
+					}
+					foreach ( (array) ( $body['status'] ?? [] ) as $title => $st ) {
+						if ( 'trash' === $st ) {
+							wp_trash_post( $by[ $title ] );
+						} else {
+							wp_update_post(
+								[
+									'ID'          => $by[ $title ],
+									'post_status' => 'draft',
+								]
+							);
+						}
+					}
+					cic_bust_site_data();
+					return new WP_REST_Response(
+						[
+							'roles'    => count( $roles ),
+							'pathways' => count(
+								get_posts(
+									[
+										'post_type'   => 'ci_pathway',
+										'post_status' => 'any,trash',
+										'numberposts' => -1,
+										'fields'      => 'ids',
+									]
+								)
+							),
+						]
+					);
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/pathways-convert',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => fn() => new WP_REST_Response( cic_pathways_convert() ),
+			]
+		);
+		// The Pathways and where each Role Title points: gd and id are the names of its Pathways (null for none), area_*
+		// the old labels ('' once converted), post its ID.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/pathways-state',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					$terms    = fn( $id ) => array_values( wp_list_pluck( (array) ( get_the_terms( $id, 'ci_major' ) ?: [] ), 'slug' ) );
+					$pathways = [];
+					foreach ( get_posts(
+						[
+							'post_type'   => 'ci_pathway',
+							'post_status' => [ 'publish', 'draft', 'trash' ],
+							'numberposts' => -1,
+							'orderby'     => [
+								'menu_order' => 'ASC',
+								'title'      => 'ASC',
+							],
+						]
+					) as $p ) {
+						$pathways[] = [
+							'id'     => $p->ID,
+							'name'   => cic_pathway_name( $p->post_title ),
+							'status' => $p->post_status,
+							'majors' => $terms( $p->ID ),
+							'order'  => (int) $p->menu_order,
+						];
+					}
+					$roles = [];
+					foreach ( get_posts(
+						[
+							'post_type'   => 'ci_role',
+							'post_status' => [ 'publish', 'draft', 'trash' ],
+							'numberposts' => -1,
+						]
+					) as $p ) {
+						$row = [
+							'post'   => $p->ID,
+							'status' => $p->post_status,
+							'majors' => $terms( $p->ID ),
+						];
+						foreach ( array_keys( CIC_MAJORS ) as $m ) {
+							$pid                 = (int) get_post_meta( $p->ID, 'ci_pathway_' . $m, true );
+							$row[ $m ]           = $pid && get_post( $pid ) ? cic_pathway_name( get_post( $pid )->post_title ) : null;
+							$row[ 'area_' . $m ] = (string) get_post_meta( $p->ID, 'ci_area_' . $m, true );
+						}
+						$roles[ $p->post_title ] = $row;
+					}
+					return new WP_REST_Response(
+						[
+							'v'        => (string) get_option( 'cic_pathways_v', '' ),
+							'similar'  => array_values( (array) get_option( 'cic_pathways_similar', [] ) ),
+							'pathways' => $pathways,
+							'roles'    => $roles,
+						]
+					);
+				},
+			]
+		);
+		// Career Interests (spec 38). ci-person: GET ?who=<login> says what the site holds for one person. POST (JSON) makes
+		// or changes one: who (a login, or "new" for a throwaway NetID-style account, deleted by ci-reset), as (student,
+		// pending-student: onboarded and awaiting approval, declined, suspended, alumni: through the real conversion),
+		// major, year, picks { pathways: [names], industries: [names] } and share [items], both written straight to the
+		// account. It answers { id, login, password } (the password only for a throwaway).
+		$ci_state = function ( WP_User $u ) {
+			$stored = (array) get_user_meta( $u->ID, 'cic_career_interests', true );
+			$share  = (array) get_user_meta( $u->ID, 'cic_share', true );
+			return [
+				'id'      => $u->ID,
+				'login'   => $u->user_login,
+				'kind'    => cic_user_kind( $u->ID ),
+				'stored'  => [
+					'pathways'   => array_values( array_map( 'intval', (array) ( $stored['pathways'] ?? [] ) ) ),
+					'industries' => array_values( array_map( 'intval', (array) ( $stored['industries'] ?? [] ) ) ),
+				],
+				'shown'   => function_exists( 'cic_ci_names' ) ? cic_ci_names( $u->ID ) : null,
+				'asked'   => (bool) get_user_meta( $u->ID, 'cic_ci_asked', true ),
+				'share'   => array_values( (array) ( $share['items'] ?? [] ) ),
+				'options' => function_exists( 'cic_ci_options' ) ? cic_ci_options() : null,
+			];
+		};
+		register_rest_route(
+			'ci-e2e/v1',
+			'/ci-person',
+			[
+				'methods'             => [ 'GET', 'POST' ],
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) use ( $ci_state ) {
+					$b    = 'POST' === $r->get_method() ? (array) $r->get_json_params() : [ 'who' => (string) $r['who'] ];
+					$pass = '';
+					if ( 'new' === ( $b['who'] ?? '' ) ) {
+						$login = 'ci-tmp-' . strtolower( wp_generate_password( 8, false ) );
+						$pass  = 'Tmp-' . wp_generate_password( 12, false ) . '-1!';
+						$id    = wp_insert_user(
+							[
+								'user_login'   => $login,
+								'user_email'   => $login . '@illinois.edu',
+								'user_pass'    => $pass,
+								'role'         => 'ci_student',
+								'first_name'   => 'Tmp',
+								'last_name'    => $login,
+								'display_name' => 'Tmp ' . $login,
+							]
+						);
+						if ( is_wp_error( $id ) ) {
+							return $id;
+						}
+						update_user_meta( $id, 'ci_e2e_tmp', 1 );
+						update_user_meta( $id, 'cic_agreed', cic_policy_version() );
+						$u = get_userdata( $id );
+					} else {
+						$u = get_user_by( 'login', (string) ( $b['who'] ?? '' ) );
+					}
+					if ( ! $u ) {
+						return new WP_Error( 'e2e_no_user', 'No such user.', [ 'status' => 404 ] );
+					}
+					if ( 'GET' === $r->get_method() ) {
+						return new WP_REST_Response( $ci_state( $u ) );
+					}
+					if ( isset( $b['major'] ) ) {
+						update_user_meta( $u->ID, 'cic_major', sanitize_key( $b['major'] ) );
+						update_user_meta( $u->ID, 'cic_major_other', 'other' === $b['major'] ? 'Studio Art' : '' );
+					}
+					if ( isset( $b['year'] ) ) {
+						update_user_meta( $u->ID, 'cic_grad_year', (int) $b['year'] );
+					}
+					switch ( (string) ( $b['as'] ?? '' ) ) {
+						case 'student':
+							$u->set_role( 'ci_student' );
+							update_user_meta( $u->ID, 'cic_status', 'approved' );
+							break;
+						case 'pending-student':
+						case 'declined':
+						case 'suspended':
+							$u->set_role( 'ci_pending' );
+							update_user_meta( $u->ID, 'cic_req_role', 'student' );
+							update_user_meta( $u->ID, 'cic_onboarded', time() );
+							update_user_meta( $u->ID, 'cic_status', 'pending-student' === $b['as'] ? 'pending' : $b['as'] );
+							break;
+						case 'alumni':
+							$p                   = cic_profile( $u->ID );
+							$p['personal_email'] = $u->user_login . '@alum-e2e.example';
+							update_user_meta( $u->ID, 'cic_profile', $p );
+							update_user_meta( $u->ID, 'cic_pemail_ok', $p['personal_email'] );
+							$ok = cic_convert_to_alumni( $u->ID, 'e2e' );
+							if ( is_wp_error( $ok ) ) {
+								return $ok;
+							}
+							$pass = 'Alum-' . wp_generate_password( 12, false ) . '-1!';
+							wp_set_password( $pass, $u->ID );
+							update_user_meta( $u->ID, 'cic_email_ok', 1 );
+							delete_user_meta( $u->ID, 'cic_ext' ); // like the fixture alumnus: the specs sign in through wp-login.php, which turns partner and alumni sign-ins away
+							break;
+					}
+					if ( isset( $b['picks'] ) ) {
+						$o    = cic_ci_options();
+						$pick = [];
+						foreach ( [ 'pathways', 'industries' ] as $kind ) {
+							$pick[ $kind ] = [];
+							foreach ( (array) ( $b['picks'][ $kind ] ?? [] ) as $name ) {
+								foreach ( $o[ $kind ] as $x ) {
+									if ( $x['name'] === $name ) {
+										$pick[ $kind ][] = (int) $x['id'];
+									}
+								}
+							}
+						}
+						update_user_meta( $u->ID, 'cic_career_interests', $pick );
+					}
+					if ( isset( $b['share'] ) ) {
+						update_user_meta(
+							$u->ID,
+							'cic_share',
+							[
+								'items'   => array_values( array_map( 'sanitize_key', (array) $b['share'] ) ),
+								'at'      => time(),
+								'version' => CIC_CONSENT_VERSION,
+							]
+						);
+					}
+					clean_user_cache( $u->ID );
+					return new WP_REST_Response(
+						[
+							'id'       => $u->ID,
+							'login'    => $u->user_login,
+							'password' => $pass,
+						]
+					);
+				},
+			]
+		);
+		// Accounts live or in preview (Settings › Accounts): ?on=1 shows account features to signed-out visitors, ?on=0 is
+		// the test site's own state.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/ci-live',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$o         = (array) get_option( 'cic_acct', [] );
+					$o['live'] = (int) $r['on'] ? 1 : 0;
+					update_option( 'cic_acct', $o );
+					return new WP_REST_Response( [ 'live' => $o['live'] ] );
+				},
+			]
+		);
+		// The three fixture students tick nothing, share nothing and were never asked; every throwaway account is deleted.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/ci-reset',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					require_once ABSPATH . 'wp-admin/includes/user.php';
+					foreach ( [ 'student', 'student2', 'student3' ] as $login ) {
+						$u = get_user_by( 'login', $login );
+						if ( $u ) {
+							delete_user_meta( $u->ID, 'cic_career_interests' );
+							delete_user_meta( $u->ID, 'cic_ci_asked' );
+							delete_user_meta( $u->ID, 'cic_share' );
+						}
+					}
+					$gone = 0;
+					foreach ( get_users(
+						[
+							'meta_key' => 'ci_e2e_tmp',
+							'fields'   => 'ID',
+						]
+					) as $id ) {
+						wp_delete_user( (int) $id );
+						++$gone;
+					}
+					return new WP_REST_Response( [ 'deleted' => $gone ] );
+				},
+			]
+		);
+		// Pathway and Industry pages (spec 39). pp-state: every Pathway and Industry with its page switch and address.
+		// pp-set (JSON { kind: "pathways"|"industries", name, fields?, title?, status? }) saves one the way its edit screen
+		// does (each field through cic_clean_field(), then the address step), creating it when the name is new.
+		// pp-reset turns every page off and clears what the tests wrote and made.
+		$pp_type = [
+			'pathways'   => 'ci_pathway',
+			'industries' => 'ci_industry',
+		];
+		$pp_row  = function ( WP_Post $p ) {
+			return [
+				'id'     => $p->ID,
+				'kind'   => 'ci_pathway' === $p->post_type ? 'pathways' : 'industries',
+				'name'   => cic_pathway_name( $p->post_title ),
+				'status' => $p->post_status,
+				'page'   => (bool) get_post_meta( $p->ID, 'ci_page', true ),
+				'slug'   => (string) get_post_meta( $p->ID, 'ci_slug_set', true ),
+				'old'    => array_values( (array) ( get_post_meta( $p->ID, 'ci_old_slugs', true ) ?: [] ) ),
+				'url'    => function_exists( 'cic_pp_url' ) ? cic_pp_url( $p->ID ) : null,
+			];
+		};
+		$pp_all  = fn( $type ) => get_posts(
+			[
+				'post_type'   => $type,
+				'post_status' => [ 'publish', 'draft', 'trash' ],
+				'numberposts' => -1,
+				'orderby'     => [
+					'menu_order' => 'ASC',
+					'title'      => 'ASC',
+				],
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/pp-state',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function () use ( $pp_all, $pp_row ) {
+					return new WP_REST_Response( array_map( $pp_row, array_merge( $pp_all( 'ci_pathway' ), $pp_all( 'ci_industry' ) ) ) );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/pp-set',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) use ( $pp_all, $pp_row, $pp_type ) {
+					$b    = (array) $r->get_json_params();
+					$type = $pp_type[ (string) ( $b['kind'] ?? '' ) ] ?? '';
+					if ( ! $type ) {
+						return new WP_Error( 'e2e_kind', 'kind is pathways or industries.', [ 'status' => 400 ] );
+					}
+					$id = 0;
+					foreach ( $pp_all( $type ) as $p ) {
+						if ( cic_pathway_name( $p->post_title ) === (string) $b['name'] ) {
+							$id = $p->ID;
+						}
+					}
+					if ( ! $id ) {
+						$id = wp_insert_post(
+							[
+								'post_type'   => $type,
+								'post_title'  => wp_slash( (string) $b['name'] ),
+								'post_status' => 'publish',
+								'menu_order'  => 900,
+							]
+						);
+						wp_set_object_terms( $id, [ 'gd' ], 'ci_major' );
+						update_post_meta( $id, 'ci_e2e_pp', 1 );
+					}
+					foreach ( (array) ( $b['fields'] ?? [] ) as $k => $v ) {
+						$f = cic_fields()[ $type ][ $k ] ?? null;
+						if ( $f ) {
+							update_post_meta( $id, 'ci_' . $k, cic_clean_field( $f, $v ) );
+						}
+					}
+					if ( isset( $b['title'] ) ) {
+						wp_update_post(
+							[
+								'ID'         => $id,
+								'post_title' => wp_slash( (string) $b['title'] ),
+							]
+						);
+					}
+					if ( 'trash' === ( $b['status'] ?? '' ) ) {
+						wp_trash_post( $id );
+					} elseif ( isset( $b['status'] ) ) {
+						wp_update_post(
+							[
+								'ID'          => $id,
+								'post_status' => sanitize_key( $b['status'] ),
+							]
+						);
+					}
+					if ( function_exists( 'cic_pp_settle' ) ) {
+						cic_pp_settle( $id );
+					}
+					if ( function_exists( 'cic_pp_links_changed' ) ) {
+						cic_pp_links_changed( $id );
+					}
+					cic_bust_site_data();
+					return new WP_REST_Response( $pp_row( get_post( $id ) ) );
+				},
+			]
+		);
+		// pp-link (JSON { role, industries: [names], level? }): a Role Title's Related industries (and level), which the
+		// shipped data leaves empty. pp-orgs (JSON { industry, clear? }): five Partner Organizations around one Industry,
+		// two that belong on its page and three that must not appear; clear deletes them.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/pp-link',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$b   = (array) $r->get_json_params();
+					$ids = [];
+					foreach ( cic_q( 'ci_industry' ) as $p ) {
+						if ( in_array( $p->post_title, (array) ( $b['industries'] ?? [] ), true ) ) {
+							$ids[] = $p->ID;
+						}
+					}
+					$n = 0;
+					foreach ( cic_q( 'ci_role' ) as $p ) {
+						if ( $p->post_title === (string) $b['role'] ) {
+							update_post_meta( $p->ID, 'ci_industries', $ids );
+							update_post_meta( $p->ID, 'ci_level', (string) ( $b['level'] ?? '' ) );
+							++$n;
+						}
+					}
+					cic_bust_site_data();
+					return new WP_REST_Response(
+						[
+							'roles'      => $n,
+							'industries' => count( $ids ),
+						]
+					);
+				},
+			]
+		);
+		$pp_orgs_clear = function () {
+			foreach ( get_posts(
+				[
+					'post_type'   => 'ci_org',
+					'post_status' => 'any',
+					'numberposts' => -1,
+					'meta_key'    => 'ci_e2e_pp',
+					'fields'      => 'ids',
+				]
+			) as $oid ) {
+				wp_delete_post( $oid, true );
+			}
+		};
+		register_rest_route(
+			'ci-e2e/v1',
+			'/pp-orgs',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) use ( $pp_orgs_clear ) {
+					$b = (array) $r->get_json_params();
+					$pp_orgs_clear();
+					if ( ! empty( $b['clear'] ) ) {
+						cic_bust_site_data();
+						return new WP_REST_Response( [ 'cleared' => true ] );
+					}
+					$in    = 0;
+					$other = 0;
+					foreach ( cic_q( 'ci_industry' ) as $p ) {
+						if ( $p->post_title === (string) $b['industry'] ) {
+							$in = $p->ID;
+						} elseif ( ! $other ) {
+							$other = $p->ID;
+						}
+					}
+					// name => [ Listed, its Industry, published ]
+					foreach ( [
+						'PP Shown B'    => [ true, $in, true ],
+						'PP Shown A'    => [ true, $in, true ],
+						'PP Not listed' => [ false, $in, true ],
+						'PP Draft'      => [ true, $in, false ],
+						'PP Elsewhere'  => [ true, $other, true ],
+					] as $name => [ $listed, $ind, $pub ] ) {
+						$oid = cic_org_create( $name, 'employer' );
+						update_post_meta( $oid, 'ci_e2e_pp', 1 );
+						update_post_meta( $oid, 'cic_org_industries', [ $ind ] );
+						if ( $listed ) {
+							update_post_meta( $oid, 'cic_org_listed', time() );
+						}
+						if ( ! $pub ) {
+							wp_update_post(
+								[
+									'ID'          => $oid,
+									'post_status' => 'draft',
+								]
+							);
+						}
+					}
+					cic_bust_site_data();
+					return new WP_REST_Response(
+						[
+							'shown'  => [ 'PP Shown A', 'PP Shown B' ],
+							'hidden' => [ 'PP Not listed', 'PP Draft', 'PP Elsewhere' ],
+						]
+					);
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/pp-reset',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () use ( $pp_all, $pp_orgs_clear ) {
+					$pp_orgs_clear();
+					$n = 0;
+					foreach ( array_merge( $pp_all( 'ci_pathway' ), $pp_all( 'ci_industry' ) ) as $p ) {
+						if ( get_post_meta( $p->ID, 'ci_e2e_pp', true ) ) {
+							wp_delete_post( $p->ID, true );
+							++$n;
+							continue;
+						}
+						foreach ( [ 'ci_page', 'ci_slug', 'ci_slug_set', 'ci_old_slugs', 'ci_summary', 'ci_work', 'ci_skills', 'ci_about', 'ci_blurb' ] as $k ) {
+							delete_post_meta( $p->ID, $k );
+						}
+						if ( 'publish' !== $p->post_status ) {
+							if ( 'trash' === $p->post_status ) {
+								wp_untrash_post( $p->ID );
+							}
+							wp_update_post(
+								[
+									'ID'          => $p->ID,
+									'post_status' => 'publish',
+								]
+							);
+						}
+					}
+					foreach ( get_posts(
+						[
+							'post_type'   => 'ci_role',
+							'post_status' => 'any',
+							'numberposts' => -1,
+							'fields'      => 'ids',
+						]
+					) as $rid ) {
+						delete_post_meta( $rid, 'ci_industries' );
+						delete_post_meta( $rid, 'ci_level' );
+					}
+					cic_bust_site_data();
+					return new WP_REST_Response( [ 'deleted' => $n ] );
 				},
 			]
 		);

@@ -63,30 +63,41 @@ function cic_site_data() {
 		];
 	}
 
-	/* Pathways: roles grouped by area per major, industries per major (prototype OUTCOMES shape) */
-	$roles      = cic_q( 'ci_role' );
+	/* Pathways: per major, its Pathways with their Role Titles, and its industries (prototype OUTCOMES shape) */
 	$inds       = cic_q( 'ci_industry' );
 	$ind_majors = [];
 	foreach ( $inds as $p ) {
 		$ind_majors[ $p->ID ] = cic_majors_of( $p->ID );
 	}
+	$pw = [];
+	foreach ( cic_q( 'ci_pathway' ) as $p ) {
+		$pw[] = [
+			'id'     => $p->ID,
+			'name'   => cic_pathway_name( $p->post_title ),
+			'majors' => cic_majors_of( $p->ID ),
+			'order'  => (int) $p->menu_order,
+		];
+	}
+	$rl = [];
+	foreach ( cic_q( 'ci_role' ) as $p ) {
+		$at = [];
+		foreach ( array_keys( CIC_MAJORS ) as $slug ) {
+			$at[ $slug ] = (int) get_post_meta( $p->ID, 'ci_pathway_' . $slug, true );
+		}
+		$rl[] = [
+			'title'    => $p->post_title,
+			'pathways' => $at,
+		];
+	}
 	$pathways = [];
 	foreach ( CIC_MAJORS as $slug => $name ) {
-		$groups = [];
-		foreach ( $roles as $p ) {
-			$area = trim( (string) get_post_meta( $p->ID, 'ci_area_' . $slug, true ) );
-			if ( $area === '' ) {
-				continue;
-			}
-			$groups[ $area ][] = $p->post_title;
-		}
 		$ind = [];
 		foreach ( $inds as $p ) {
 			if ( in_array( $slug, $ind_majors[ $p->ID ], true ) ) {
 				$ind[] = $p->post_title;
 			}
 		}
-		$pathways[] = [ $name, $majors[ $slug ]['degree'], $majors[ $slug ]['summary'], array_map( null, array_keys( $groups ), array_values( $groups ) ), $ind, $slug ];
+		$pathways[] = [ $name, $majors[ $slug ]['degree'], $majors[ $slug ]['summary'], cic_pathway_groups( $pw, $rl, $slug ), $ind, $slug ];
 	}
 
 	/* Partners: Partner Organizations that are Listed; the strip is the ones In the Strip; Alumni are public profiles */
@@ -109,25 +120,30 @@ function cic_site_data() {
 
 	$site = cic_site_opts();
 	$data = [
-		'majors'     => $majors,
-		'pathways'   => $pathways,
-		'employers'  => $orgs['employers'],
-		'community'  => $orgs['community'],
-		'strip'      => $orgs['strip'],
-		'alumni'     => function_exists( 'cic_alumni_public' ) ? cic_alumni_public() : [], // alumni who made their account profile public
-		'portfolios' => $portfolios,
-		'interests'  => cic_interests(),
-		'hints'      => cic_interest_map(),
-		'followup'   => $site['followup'],
-		'email'      => $site['public_email'],
+		'majors'      => $majors,
+		'pathways'    => $pathways,
+		'employers'   => $orgs['employers'],
+		'community'   => $orgs['community'],
+		'strip'       => $orgs['strip'],
+		'alumni'      => function_exists( 'cic_alumni_public' ) ? cic_alumni_public() : [], // alumni who made their account profile public
+		'portfolios'  => $portfolios,
+		'pathwayPick' => function_exists( 'cic_ci_options' ) ? cic_ci_options() : null, // each Pathway's and Industry's ID, for ticking Career Interests
+		'interests'   => cic_interests(),
+		'hints'       => cic_interest_map(),
+		'followup'    => $site['followup'],
+		'email'       => $site['public_email'],
 	];
-	set_transient(
-		'cic_site_data',
-		[
-			'v'    => CIC_VERSION,
-			'data' => $data,
-		],
-		12 * HOUR_IN_SECONDS
-	);
+	// While another request is still turning labels into Pathways, this one may have read them half done: it shows what
+	// it read, and keeps nothing.
+	if ( get_option( 'cic_pathways_v' ) === '1' ) {
+		set_transient(
+			'cic_site_data',
+			[
+				'v'    => CIC_VERSION,
+				'data' => $data,
+			],
+			12 * HOUR_IN_SECONDS
+		);
+	}
 	return $data;
 }

@@ -124,6 +124,7 @@
     if (u.kind === 'pending' && ['suspended', 'removed', 'unverified'].indexOf(u.status) > -1) return renderBlocked();
     if (u.kind === 'pending' && u.external) return renderWaiting();
     if (u.kind === 'pending' && (!u.onboarded || EDIT_SETUP)) return renderSetup();
+    if (ciAskNow()) return renderInterestsAsk();
     if (u.kind === 'pending') return renderWaiting();
     if (u.needsAgreement) return renderAgree();
     var tabs = tabsFor(u.kind);
@@ -229,6 +230,66 @@
       '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button class="btn hot big" type="submit" style="min-height:60px">' + (u.onboarded ? 'Save changes' : 'Send for approval') + ' ' + ARR + '</button>' + (u.onboarded ? '<button class="btn" type="button" data-ac="cancel-edit">Cancel</button>' : '') + '<a class="link small" href="' + esc(ACCT.logout) + '">Sign out</a></div>' +
       '</form></div>';
   }
+  /* ---- Career Interests: the Pathways and Industries a student ticks (the plugin's inc/accounts/career-interests.php).
+     D.careerInterests is the student's list (null for anyone else), D.ciOptions what there is to tick; changes go
+     through CI_INTERESTS (interests.js), the piece the Pathways page uses too. ---- */
+  var CII = window.CI_INTERESTS, ciChange = CII ? CII.sender(api) : null;
+  function ciList() { var c = D.careerInterests || {}; return { pathways: (c.pathways || []).slice(), industries: (c.industries || []).slice() }; }
+  /* Straight after setting up, a student still waiting for approval is asked once (they can skip). */
+  function ciAskNow() {
+    var u = D.user;
+    return !!CII && u.kind === 'pending' && !u.external && u.status === 'pending' && u.requestedRole === 'student' && u.onboarded && !EDIT_SETUP && !!D.careerInterests && !D.careerInterests.asked;
+  }
+  function ciBoxes(kind, list) {
+    return list.map(function (x) { return '<label class="ac-check"><input type="checkbox" name="' + kind + '" value="' + x.id + '"><span>' + esc(x.name) + '</span></label>'; }).join('');
+  }
+  /* One major's Pathways and Industries as two groups of boxes. only(x): which of them to list. */
+  function ciGroups(label, only) {
+    var o = D.ciOptions || { pathways: [], industries: [] }, p = o.pathways.filter(only), n = o.industries.filter(only);
+    return (p.length ? '<fieldset class="ac-grp ci-grp"><legend>' + esc(label) + ': Pathways</legend><div class="ci-cols">' + ciBoxes('pathways', p) + '</div></fieldset>' : '') +
+      (n.length ? '<fieldset class="ac-grp ci-grp"><legend>' + esc(label) + ': Industries</legend><div class="ci-cols">' + ciBoxes('industries', n) + '</div></fieldset>' : '');
+  }
+  function renderInterestsAsk() {
+    var m = D.user.major, own = m === 'gd' || m === 'id' ? m : '', other = own === 'gd' ? 'id' : 'gd';
+    var has = function (k) { return function (x) { return x.majors.indexOf(k) > -1; }; };
+    // their own major's first, the other major's one click away; something under both majors is listed once, with their own.
+    // A major of Other has no "own": both are open, Industrial Design first.
+    var lists = own
+      ? ciGroups(MAJORS[own], has(own)) + '<details class="ci-more"><summary>Also see ' + esc(MAJORS[other]) + '</summary><div class="ci-more-in">' + ciGroups(MAJORS[other], function (x) { return x.majors.indexOf(own) < 0; }) + '</div></details>'
+      : ciGroups(MAJORS.id, has('id')) + ciGroups(MAJORS.gd, function (x) { return x.majors.indexOf('id') < 0; });
+    view.innerHTML = phead('One more thing', 'What are you interested in?', 'While you wait for approval, tell us what you’re interested in.') +
+      '<div class="wrap ac-wrap"><form class="ac-form" id="ac-ci-ask" novalidate>' +
+      '<p class="muted" style="margin:0">Tick the Pathways and Industries you’d like to work in. You can skip this, and change it at any time.</p>' +
+      lists +
+      '<p class="small ci-note" id="ac-ci-note" aria-live="polite"></p>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button class="btn hot big" type="submit" style="min-height:60px">Save ' + ARR + '</button><button class="btn" type="button" data-ac="ci-skip">Skip</button></div>' +
+      '</form></div>';
+  }
+  function ciAskPicked(f) {
+    var ids = function (k) { return $$('input[name=' + k + ']:checked', f).map(function (c) { return +c.value; }); };
+    return { pathways: ids('pathways'), industries: ids('industries') };
+  }
+  document.addEventListener('change', function (e) {
+    var f = e.target && e.target.closest ? e.target.closest('#ac-ci-ask') : null; if (!f) return;
+    $('#ac-ci-note').textContent = CII.over(ciAskPicked(f)) ? CII.NOTE : '';
+  });
+  /* "My interests" on the profile: what's ticked, each with a Remove; adding is on the Pathways page. */
+  function ciMine() {
+    var l = ciList(), o = D.ciOptions || { pathways: [], industries: [] };
+    var chips = function (kind, label) {
+      var mine = o[kind].filter(function (x) { return l[kind].indexOf(x.id) > -1; });
+      return mine.length ? '<div class="ci-set"><b>' + label + '</b><ul class="ci-chips">' + mine.map(function (x) {
+        return '<li class="ci-chip">' + (x.url ? '<a href="' + esc(safeUrl(x.url)) + '">' + esc(x.name) + '</a>' : '<span>' + esc(x.name) + '</span>') + '<button type="button" data-ac="ci-remove" data-kind="' + kind + '" data-id="' + x.id + '" aria-label="Remove ' + esc(x.name) + '">×</button></li>';
+      }).join('') + '</ul></div>' : '';
+    };
+    var any = l.pathways.length || l.industries.length, to = esc(ROUTES.pathways || '#');
+    return any
+      ? chips('pathways', 'Pathways') + chips('industries', 'Industries') + (CII.over(l) ? '<p class="small ci-note">' + esc(CII.NOTE) + '</p>' : '') + '<p style="margin:0"><a class="btn" href="' + to + '">Add more on the Pathways page ' + ARR + '</a></p>'
+      : '<p class="muted" style="margin:0">Tick the Pathways and Industries you’re interested in.</p><p style="margin:0"><a class="btn" href="' + to + '">Choose on the Pathways page ' + ARR + '</a></p>';
+  }
+  function ciSection() { return D.careerInterests && CII ? sec('My <i>interests</i>', '', '<div class="ci-mine" id="ac-ci">' + ciMine() + '</div>') : ''; }
+  function ciRedraw() { var el = $('#ac-ci'); if (el) el.innerHTML = ciMine(); } // only this part: what's typed in the profile form stays
+
   function renderWaiting() {
     var u = D.user, declined = u.status === 'declined';
     var chose = u.external ? [u.requestedLabel, u.orgName].filter(Boolean).join(' · ') : u.requestedRole === 'student' ? 'Student · ' + [u.majorLabel, u.gradYear ? 'Class of ' + u.gradYear : ''].filter(Boolean).join(' · ') : 'Faculty';
@@ -588,6 +649,7 @@
       field('personal_email', 'Personal email', { type: 'email', value: p.personal_email, ac: 'email', hint: p.personal_email && p.personal_email_ok === false ? 'Not confirmed yet: use the link we emailed to it' : (u.senior ? 'Add one before you graduate' : 'Keeps your account after graduation'), ph: 'name@gmail.com' }) +
       '<button class="btn solid" type="submit">Save profile</button></form>') +
       sec('Resume and <i>portfolio</i>', 'Stored privately. Only you and Industry Relations can open them, unless you share them below.', '<div style="display:flex;flex-direction:column;gap:12px">' + fileRow('resume') + fileRow('portfolio') + '</div><span class="ac-err" id="file-err" aria-live="polite"></span>') +
+      ciSection() +
       sec('Share your <i>profile</i>', '',
         '<form class="ac-share" id="ac-share"><h3>Share your profile with faculty, partners and alumni</h3>' +
         '<p>Your profile is private until you choose to share it. When you share, these people can see what you select below:</p>' +
@@ -642,6 +704,21 @@
     if (act === 'file-del') {
       if (!window.confirm('Remove this file?')) return;
       api('me/file/remove', { body: { slot: a.dataset.slot } }).then(function (d) { D = d; toast('File removed.'); renderTab(); }).catch(function (er) { toast(esc(er.message)); });
+      return;
+    }
+    if (act === 'ci-skip') {
+      a.disabled = true;
+      api('me/career-interests', { body: { asked: true } }).then(function (d) { D = d; renderAccount(); window.scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); }).catch(function (er) { a.disabled = false; toast(esc(er.message)); });
+      return;
+    }
+    if (act === 'ci-remove') {
+      var cl = CII.toggle(ciList(), a.dataset.kind, +a.dataset.id, false), was = D.careerInterests;
+      D.careerInterests = { pathways: cl.pathways, industries: cl.industries, asked: was.asked, canEdit: was.canEdit }; ciRedraw();
+      // only this one is sent, so ticks made in another tab since this page loaded stay; the answer is the list as it now is
+      var ck = a.dataset.kind, cid = +a.dataset.id;
+      ciChange(ck, cid, false).then(function (d) { if (!ciChange.busy()) { D.careerInterests = d.careerInterests; ciRedraw(); } }, function (er) {
+        var now = CII.toggle(ciList(), ck, cid, true); D.careerInterests = { pathways: now.pathways, industries: now.industries, asked: was.asked, canEdit: was.canEdit }; ciRedraw(); toast('<b>That didn’t save.</b> ' + esc(er.message));
+      });
       return;
     }
     if (act === 'stop-share') {
@@ -741,6 +818,13 @@
       busy(btn, true, 'Sending…');
       api('me/onboard', { body: body }).then(function (d) { D = d; EDIT_SETUP = false; renderAccount(); window.scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); toast('<b>Sent.</b> We’ll email you when your account is approved.'); })
         .catch(function (er) { busy(btn, false); showBad(f, er.data && er.data.fields); if (!er.data || !er.data.fields) toast(esc(er.message)); });
+      return;
+    }
+    if (f.id === 'ac-ci-ask') {
+      var cp = ciAskPicked(f);
+      busy(btn, true, 'Saving…');
+      api('me/career-interests', { body: { pathways: cp.pathways, industries: cp.industries, asked: true } }).then(function (d) { D = d; renderAccount(); window.scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); toast('<b>Saved.</b> You can change these on the Pathways page.'); })
+        .catch(function (er) { busy(btn, false); toast(esc(er.message)); });
       return;
     }
     if (f.id === 'ac-agree') {
@@ -960,7 +1044,7 @@
       var fr = $('#ff-role'); if (fr) { fr.classList.remove('bad'); $('.err', fr).textContent = ''; }
     }
     if (t.id === 'f-pk' && $('#ax-prop')) { PROP_KIND = t.value; renderTab(); var k = $('#f-pk'); if (k) k.focus(); }
-    if (t.id === 'f-dir-major' || t.id === 'f-dir-year') { DIR.major = val('dir-major'); DIR.year = val('dir-year'); drawDir(); }
+    if (['f-dir-major', 'f-dir-year', 'f-dir-pathway', 'f-dir-industry'].indexOf(t.id) > -1) { DIR.major = val('dir-major'); DIR.year = val('dir-year'); DIR.pathway = val('dir-pathway'); DIR.industry = val('dir-industry'); drawDir(); }
   });
   var dirT = null; // the directory is drawn again once typing pauses, not on every keystroke (audit P22)
   document.addEventListener('input', function (e) { if (e.target.id === 'f-dir-q') { DIR.q = e.target.value; clearTimeout(dirT); dirT = setTimeout(drawDir, 150); } });
@@ -1052,7 +1136,7 @@
   }
 
   /* ---- Students (directory) ---- */
-  var DIR = { list: null, q: '', major: '', year: '', err: '' };
+  var DIR = { list: null, q: '', major: '', year: '', pathway: '', industry: '', err: '' };
   function dirCount() { var el = $('[data-dirn]'); if (!el) return; if (!(D.studentTerms && D.studentTerms.agreed) && D.user.kind !== 'admin') { el.textContent = '—'; return; } loadDir(function () { el.textContent = DIR.list ? DIR.list.length : '—'; }); }
   function loadDir(cb) { if (DIR.list) { if (cb) cb(); return; } api('directory').then(function (d) { DIR.list = d; DIR.err = ''; if (cb) cb(); }).catch(function (er) { DIR.err = er.message; DIR.list = null; if (cb) cb(); }); }
   function studentsTab() {
@@ -1063,19 +1147,37 @@
     }
     setTimeout(function () { loadDir(function () { drawDir(); openDeep(); }); }, 0);
     return sec('Students <i>sharing</i>', 'Only students who chose to share appear here, with only what they chose. Opening a profile is recorded.',
-      '<div class="ax-filters">' + field('dir-q', 'Search', { type: 'search', ph: 'Name or words in their profile', value: DIR.q }) + field('dir-major', 'Major', { options: [['', 'Any']].concat(MAJOR_OPTS), value: DIR.major }) + field('dir-year', 'Class of', { options: [['', 'Any']].concat(years(THIS_YEAR - 1, THIS_YEAR + 5)), value: DIR.year }) + '</div>' +
+      '<div class="ax-filters">' + field('dir-q', 'Search', { type: 'search', ph: 'Name or words in their profile', value: DIR.q }) + field('dir-major', 'Major', { options: [['', 'Any']].concat(MAJOR_OPTS), value: DIR.major }) + field('dir-year', 'Class of', { options: [['', 'Any']].concat(years(THIS_YEAR - 1, THIS_YEAR + 5)), value: DIR.year }) +
+      field('dir-pathway', 'Pathway', { options: [['', 'Any']].concat(dirOpts('pathways')), value: DIR.pathway }) + field('dir-industry', 'Industry', { options: [['', 'Any']].concat(dirOpts('industries')), value: DIR.industry }) + '</div>' +
+      '<p class="small muted" style="margin:-6px 0 16px">Pathway and Industry find only students who share their interests.</p>' +
       '<div id="ax-dir"><p class="muted">Loading students…</p></div>');
   }
-  var SHARE_LABEL = { resume: 'Resume', portfolio: 'Portfolio', contact: 'Contact', profile: 'Profile' };
+  /* Career Interests a student shares come on their card as names (pathways, industries) and IDs (pathwayIds,
+     industryIds); a student who doesn't share them has none of the four, so a Pathway or Industry filter never finds them. */
+  function dirOpts(kind) { return ((D.ciOptions || {})[kind] || []).map(function (x) { return [String(x.id), x.name]; }).sort(function (a, b) { return a[1].localeCompare(b[1]); }); }
+  function dirHas(ids, want) { return !want || (ids || []).indexOf(+want) > -1; }
+  /* The names a student shares, each a link to its own page when it has one (the IDs come in the names' order). */
+  function dirNames(kind, names, ids) {
+    var o = (D.ciOptions || {})[kind] || [];
+    return (names || []).map(function (n, i) {
+      var x = o.filter(function (y) { return y.id === (ids || [])[i]; })[0];
+      return x && x.url ? '<a class="link" href="' + esc(safeUrl(x.url)) + '">' + esc(n) + '</a>' : esc(n);
+    }).join(', ');
+  }
+  function dirInterests(s) {
+    return ((s.pathways || []).length ? '<p class="small" style="margin:6px 0 0"><b>Pathways:</b> ' + dirNames('pathways', s.pathways, s.pathwayIds) + '</p>' : '') +
+      ((s.industries || []).length ? '<p class="small" style="margin:4px 0 0"><b>Industries:</b> ' + dirNames('industries', s.industries, s.industryIds) + '</p>' : '');
+  }
+  var SHARE_LABEL = { resume: 'Resume', portfolio: 'Portfolio', contact: 'Contact', profile: 'Profile', career_interests: 'Interests' };
   function drawDir() {
     var box = $('#ax-dir'); if (!box) return;
     if (DIR.err) { box.innerHTML = '<p class="ac-err">' + esc(DIR.err) + '</p>'; return; }
     if (!DIR.list) return;
     var q = DIR.q.toLowerCase();
-    var l = DIR.list.filter(function (s) { return (!DIR.major || s.majorKey === DIR.major) && (!DIR.year || String(s.year) === String(DIR.year)) && (!q || (s.name + ' ' + (s.about || '') + ' ' + s.major).toLowerCase().indexOf(q) > -1); });
+    var l = DIR.list.filter(function (s) { return (!DIR.major || s.majorKey === DIR.major) && (!DIR.year || String(s.year) === String(DIR.year)) && dirHas(s.pathwayIds, DIR.pathway) && dirHas(s.industryIds, DIR.industry) && (!q || (s.name + ' ' + (s.about || '') + ' ' + s.major).toLowerCase().indexOf(q) > -1); });
     box.innerHTML = '<p class="small muted" style="margin:0 0 10px">' + l.length + ' of ' + DIR.list.length + (DIR.list.length === 1 ? ' student' : ' students') + '</p>' +
       (l.length ? '<div class="ac-list">' + l.map(function (s) {
-        return '<div class="ac-item"><div><div class="meta"><b>' + esc(s.major || '—') + '</b>' + (s.year ? '<span class="muted">Class of ' + s.year + '</span>' : '') + '</div><h3>' + esc(s.name) + '</h3>' + (s.about ? '<p class="muted">' + esc(s.about) + '</p>' : '') +
+        return '<div class="ac-item"><div><div class="meta"><b>' + esc(s.major || '—') + '</b>' + (s.year ? '<span class="muted">Class of ' + s.year + '</span>' : '') + '</div><h3>' + esc(s.name) + '</h3>' + (s.about ? '<p class="muted">' + esc(s.about) + '</p>' : '') + dirInterests(s) +
           '<p class="small" style="margin:6px 0 0">' + s.shares.map(function (x) { return '<span class="ac-pill confirmed" style="margin-right:6px">' + esc(SHARE_LABEL[x] || x) + '</span>'; }).join('') + '</p></div>' +
           '<div class="ac-acts"><button class="chip" type="button" data-ax="dir-open" data-id="' + s.id + '">Open profile</button></div></div>';
       }).join('') + '</div>' : empty(DIR.list.length ? 'No students match.' : 'No students are sharing yet.', DIR.list.length ? 'Try fewer filters.' : 'As students choose to share, they appear here.'));
@@ -1095,6 +1197,8 @@
       var rows = [];
       if (s.email) rows.push(['Email', '<a class="link" href="mailto:' + esc(s.email) + '">' + esc(s.email) + '</a>' + (s.personalEmail ? '<br><a class="link" href="mailto:' + esc(s.personalEmail) + '">' + esc(s.personalEmail) + '</a> <span class="small muted">(personal)</span>' : '')]);
       if (s.phone) rows.push(['Phone', esc(s.phone)]);
+      if ((s.pathways || []).length) rows.push(['Pathways', dirNames('pathways', s.pathways, s.pathwayIds)]);
+      if ((s.industries || []).length) rows.push(['Industries', dirNames('industries', s.industries, s.industryIds)]);
       if (s.portfolio) rows.push(['Portfolio', '<a class="link" href="' + esc(s.portfolio) + '" target="_blank" rel="noopener">' + esc(s.portfolio.replace(/^https?:\/\//, '')) + ' ↗</a>']);
       var files = (s.resume ? '<a class="btn solid" href="' + esc(s.resume) + '" target="_blank" rel="noopener">Resume (PDF) ↗</a>' : '') + (s.portfolioFile ? '<a class="btn" href="' + esc(s.portfolioFile) + '" target="_blank" rel="noopener">Portfolio (PDF) ↗</a>' : '');
       modalBody('<p class="eyebrow" style="margin:0">' + esc([s.major, s.year ? 'Class of ' + s.year : ''].filter(Boolean).join(' · ')) + '</p><h2 id="ax-m-h" style="margin:4px 0 14px">' + esc(s.name) + '</h2>' +

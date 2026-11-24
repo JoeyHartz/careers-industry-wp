@@ -1,7 +1,7 @@
 <?php
 /**
  * One-time starter content, run on activation. Each part runs once and never overwrites edits:
- * Majors, Pathways roles + industries (from the site prototype), the five current partners as Partner
+ * Majors, the Pathways with their Role Titles and the Industries (from the site prototype), the five current partners as Partner
  * Organizations (Listed and In the Strip, with no Members), and clearly labelled sample Student Portfolio drafts.
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -76,8 +76,8 @@ function cic_seed_pathways() {
 	foreach ( cic_seed_data() as $m ) {
 		foreach ( $m['groups'] as $g ) {
 			foreach ( $g['roles'] as $r ) {
-				$roles[ $r ]['order']                 = $roles[ $r ]['order'] ?? $order++;
-				$roles[ $r ][ 'area_' . $m['major'] ] = $g['area'];
+				$roles[ $r ]['order']                = $roles[ $r ]['order'] ?? $order++;
+				$roles[ $r ]['areas'][ $m['major'] ] = $g['area'];
 			}
 		}
 		foreach ( $m['industries'] as $i ) {
@@ -88,11 +88,24 @@ function cic_seed_pathways() {
 	foreach ( $inds as $name => $x ) {
 		cic_seed_post( 'ci_industry', $name, [], $x['majors'], 'publish', $x['order'] );
 	}
+	// the Pathways the file's areas make (one per area; an area under both majors is one Pathway), then each Role Title pointing at its own
+	$list = [];
+	foreach ( $roles as $name => $x ) {
+		$list[] = [
+			'id'    => $name,
+			'areas' => $x['areas'],
+		];
+	}
+	$plan = cic_pathway_plan( $list, array_keys( CIC_MAJORS ) );
+	$ids  = [];
+	foreach ( $plan['pathways'] as $p ) {
+		$ids[ $p['key'] ] = cic_seed_post( 'ci_pathway', $p['name'], [], $p['majors'], 'publish', $p['order'] );
+	}
 	foreach ( $roles as $name => $x ) {
 		$meta = [];
-		foreach ( array_keys( CIC_MAJORS ) as $k ) {
-			if ( isset( $x[ 'area_' . $k ] ) ) {
-				$meta[ 'area_' . $k ] = $x[ 'area_' . $k ];
+		foreach ( $plan['roles'][ $name ] ?? [] as $major => $key ) {
+			if ( ! empty( $ids[ $key ] ) ) {
+				$meta[ 'pathway_' . $major ] = $ids[ $key ];
 			}
 		}
 		$id = cic_seed_post( 'ci_role', $name, $meta, [], 'publish', $x['order'] );

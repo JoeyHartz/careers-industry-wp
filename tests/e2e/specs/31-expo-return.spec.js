@@ -244,7 +244,7 @@ test('Send: once, to the ticked people only, even from two tabs at once or a sta
   const notes = (await Promise.all([tabs[0], tabs[1]].map((p) => p.locator('.notice-success p, .notice-error p').allTextContents()))).flat().map((t) => t.trim());
   expect(notes.length).toBeGreaterThan(0);
   for (const n of notes) expect(['Sent 4 Return Invitations. They go out over the next few minutes.', 'Return Invitations were already sent.']).toContain(n);
-  expect(new Set(notes).size).toBe(notes.length);
+  expect(new Set(notes).size, notes.join(' | ')).toBe(notes.length);
   await send(tabs[2]);
   await expect(tabs[2].locator('.notice-error')).toContainText('Return Invitations were already sent.');
 

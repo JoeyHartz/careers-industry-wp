@@ -107,6 +107,21 @@ add_action(
 			wp_script_add_data( 'ci-sec-' . $f, 'strategy', 'defer' );
 			$deps[] = 'ci-sec-' . $f;
 		}
+		// Career Interests (the piece the Pathways page and the account page share): only where ticks are shown
+		// and on a Pathway's or Industry's own page, for its "I'm interested" tick
+		if ( in_array( 'pathways', ci_section_files(), true ) || ci_current_view() === 'account' || ( function_exists( 'cic_pp_requested' ) && cic_pp_requested()['id'] && cic_pp_requested()['found'] ) ) {
+			wp_register_script(
+				'ci-interests',
+				ci_asset( 'assets/js/interests.js' )[0],
+				[],
+				ci_asset( 'assets/js/interests.js' )[1],
+				[
+					'in_footer' => true,
+					'strategy'  => 'defer',
+				]
+			);
+			$deps[] = 'ci-interests';
+		}
 		wp_enqueue_script(
 			'ci-site',
 			ci_asset( 'assets/js/site.js' )[0],
@@ -310,7 +325,12 @@ add_action(
 function ci_meta_description() {
 	// a page's Search snippet (inc/snippet.php), set in the editor's Search snippet panel; never its intro or excerpt (1.46.0)
 	$snip = is_singular() ? trim( (string) get_post_meta( get_queried_object_id(), '_ci_snippet', true ) ) : '';
-	if ( $snip !== '' ) {
+	$pp   = function_exists( 'cic_pp_requested' ) ? cic_pp_requested() : [ 'id' => 0 ];
+	if ( ! empty( $pp['id'] ) && ! empty( $pp['found'] ) ) { // a Pathway's or Industry's own page: its summary or one-line description (the request's page is the Pathways page, whose snippet is not this page's)
+		$ppv = cic_pp_view( (int) $pp['id'] );
+		$d   = (string) ( 'industries' === $ppv['kind'] ? $ppv['blurb'] : $ppv['summary'] );
+		$d   = '' !== trim( $d ) ? $d : get_bloginfo( 'description' );
+	} elseif ( $snip !== '' ) {
 		$d = $snip;
 	} elseif ( is_singular( 'ci_event' ) && function_exists( 'cic_event_view' ) && ! ( function_exists( 'cic_event_password_shown' ) && cic_event_password_shown( get_queried_object() ) ) ) { // S2: not while its password form shows
 		$d = mb_substr( trim( preg_replace( '/\s+/', ' ', (string) cic_event_view( get_queried_object_id() )['desc'] ) ), 0, 155 ); // the Event's own description

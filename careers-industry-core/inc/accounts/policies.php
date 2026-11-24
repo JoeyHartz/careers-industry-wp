@@ -100,7 +100,7 @@ function cic_policy_privacy_html() {
 			[ 'Who', 'What we collect' ],
 			[
 				[ 'Everyone with an account', 'Name, email address, role, sign-in dates, and what you do on the site: saved jobs, event sign-ups, submissions and inquiries' ],
-				[ 'Students', 'NetID, major, expected graduation year, a personal email if you add one, your profile, resume and portfolio files, application tracker notes and advising sign-ups' ],
+				[ 'Students', 'NetID, major, expected graduation year, a personal email if you add one, your profile, resume and portfolio files, application tracker notes and advising sign-ups, and the Pathways and Industries you tick as career interests' ],
 				[ 'Faculty', 'NetID and the jobs, events and invitations you submit' ],
 				[ 'Employer and community partners', 'Organization, title, work email, password (stored only in scrambled form), 2FA settings, and the jobs, proposals and invitations you submit' ],
 				[ 'Alumni', 'Graduation year, program, profile, photo, password (stored only in scrambled form), 2FA settings, and anything you choose to show publicly' ],
@@ -112,6 +112,7 @@ function cic_policy_privacy_html() {
 			[
 				'<strong>Industry Relations staff</strong> (site Administrators) can see all account information so they can run the site, approve accounts and help you.',
 				'<strong>Student profiles</strong> are private. If a student chooses to share, the items they pick are visible to ID and GD faculty and to approved partners and alumni, who have agreed to the student information terms.',
+				'<strong>Career interests</strong> a student ticks (the Pathways and Industries they want to work in) are seen by Industry Relations staff, and by faculty, partners and alumni only if the student chooses to share them.',
 				'<strong>Alumni profiles</strong> are visible to other signed-in users only if the alum chooses, and on the public Alumni page only for the details they switch on.',
 				'<strong>Partner profiles</strong> are never public. Colleagues in the same organization share its jobs, proposals and inquiries.',
 				'We don’t sell your information or use it for advertising.',
@@ -204,10 +205,11 @@ function cic_policy_terms_html() {
 }
 
 /** The student consent wording (version recorded with every sharing choice). */
-const CIC_CONSENT_VERSION = '2026-11-11';
+const CIC_CONSENT_VERSION = '2026-11-24';
 const CIC_SHARE_ITEMS     = [
-	'resume'    => 'My resume',
-	'portfolio' => 'My portfolio and work samples',
-	'contact'   => 'My contact information (email, and phone if I’ve added it)',
-	'profile'   => 'My profile details (about, experience, education)',
+	'resume'           => 'My resume',
+	'portfolio'        => 'My portfolio and work samples',
+	'contact'          => 'My contact information (email, and phone if I’ve added it)',
+	'profile'          => 'My profile details (about, experience, education)',
+	'career_interests' => 'My career interests',
 ];

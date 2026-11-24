@@ -445,6 +445,7 @@ window.CI_SITE = function (CI_IN) {
     art: art,
     chipRow: chipRow,
     countdownDays: countdownDays,
+    api: api,
     attr: attr,
     esc: esc,
     evRows: evRows,
@@ -464,11 +465,38 @@ window.CI_SITE = function (CI_IN) {
     tsReset: tsReset,
     tsToken: tsToken,
     signinHref: signinHref,
+    toast: toast,
     revLabel: revLabel,
     get upcoming() { return upcoming; },
     waysGrid: waysGrid
   };
   (window.CI_SECS || []).forEach(function (f) { f(SEC_API); });
+
+  /* A Pathway's or an Industry's own page (inc/pathway-page.php) leaves an empty place for its tick, the same for every
+     viewer. A student gets "I'm interested", ticked from their Career Interests; each change is sent on its own
+     (interests.js), and one that doesn't save is put back. A signed-out visitor gets the way to sign in, once accounts
+     are live. For anyone else the place is removed. */
+  function pageTicks() {
+    var I = window.CI_INTERESTS, mine = ME ? ME.careerInterests : null;
+    $$('[data-ci-tick]').forEach(function (el) {
+      var kind = el.dataset.kind, id = +el.dataset.id;
+      if (mine && I && mine[kind]) {
+        el.innerHTML = '<label class="pw-lab"><input type="checkbox" class="pw-tick"' + (mine[kind].indexOf(id) > -1 ? ' checked' : '') + '><span>I’m interested</span></label>';
+        var box = $('input', el), change = I.sender(api);
+        on(box, 'change', function () {
+          var want = box.checked;
+          change(kind, id, want).then(function (d) {
+            var c = d && d.careerInterests;
+            if (c && c[kind] && !change.busy()) box.checked = c[kind].indexOf(id) > -1;
+          }, function (er) { box.checked = !want; toast('<b>That didn’t save.</b> ' + esc(er.message)); });
+        });
+      } else if (!ME && ACCT.visible) {
+        el.innerHTML = '<a class="link" href="' + attr(signinHref()) + '">Sign in to save your interests</a>';
+      } else if (el.parentNode) {
+        el.parentNode.removeChild(el);
+      }
+    });
+  }
 
   var JF = {
     prog: [['all', 'All'], ['Industrial Design', 'Industrial'], ['Graphic Design', 'Graphic'], ['UI/UX & Digital Product', 'UI/UX']],
@@ -1705,6 +1733,7 @@ window.CI_SITE = function (CI_IN) {
   if (EDIT) return editorApi();
   if (window.console) console.info('[Careers & Industry] site.js ' + (CI.version || ''));
   mount();
+  pageTicks();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { moveInd($('#fair-tabs')); });
   return null;
 };

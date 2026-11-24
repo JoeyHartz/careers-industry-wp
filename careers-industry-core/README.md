@@ -16,7 +16,7 @@ Everything is under **Careers & Industry** in the WordPress admin menu.
 - **Reports**: Reports (with CSV) · Activity log.
 - **Settings**: Accounts and sign-in · Permissions · Advising (hours, calendar link, booking rules) · Inquiries (recipients, topics, confirmation email) · Email · Job board feed.
 
-**Site Content** (what the pages show): Overview · Pages · Student Portfolios · Roles · Industries · Majors · Menus · Footer.
+**Site Content** (what the pages show): Overview · Pages · Student Portfolios · Pathways · Role Titles · Industries · Majors · Menus · Footer.
 
 Menus are registered in `inc/admin-menu.php`. Old addresses (`page=cic-jobs`, `cic-signups`, `cic-site`, and the Accounts tabs that moved) redirect to the new ones. The header's account menu on the site lists the same tabs as the person's account page (`cic_account_tabs()` in `inc/accounts/rest.php`).
 
@@ -91,12 +91,15 @@ Each collection uses a simple form, not the block editor.
 | Collection | Shows on | Fields |
 |---|---|---|
 | Student Portfolios | Portfolio › Student portfolios | name, Major, year, link, format, length, featured work, cover (featured image) |
-| Roles | Pathways | title, area for ID, area for GD (sets the Major), level, industries |
-| Industries | Pathways | name, Major, one-line description |
+| Pathways | Pathways, and its own page | name, Major (one or both), order; for its page: Show its page, Page address, summary, What the work is, skills, photo |
+| Role Titles | Pathways | title, Pathway for ID, Pathway for GD (these set the Major), level, industries |
+| Industries | Pathways, and its own page | name, Major, one-line description; for its page: Show its page, Page address, longer description, photo |
 
 **Starter content:**
 
-- Roles and Industries come pre-filled with the roles and industries from the site.
+- Pathways, Role Titles and Industries come pre-filled with those from the site.
+- A Pathway that still has Role Titles can't be moved to the trash or deleted: move its Role Titles to another Pathway first.
+- **Pathway and Industry pages:** each can have a public page under the Pathways page, shown once "Show its page" is on. It adds the Role Titles, the linked Industries or Pathways (from each Role Title's Related industries) and, for an Industry, the Listed organizations in it. Names link to the page wherever they appear, and students can tick "I'm interested" on it.
 - The five current partners are added as Partner Organizations that are Listed and In the Strip, with no Members.
 - A sample draft is added for Student Portfolios. Drafts never appear on the site: replace its details, then publish once you have the person's consent by email.
 
@@ -179,10 +182,11 @@ Students and faculty sign in with their NetID through the **Shibboleth** plugin.
 ## Alumni, conversion and reporting (stage 3)
 
 - **Public alumni profiles:** alumni upload a photo (cropped square, stored privately) and switch on "Show my profile on the Alumni page" once name, program, graduation year and photo are in. They choose whether to show job title and company, about, and a portfolio link, plus ways they can help. Public profiles appear on the Alumni page. An alum who is a Member of an organization shows the organization's name as their company, and can't change it; the photo is served only while the profile is public.
+- **Career Interests:** students tick the Pathways and Industries they want to work in (on the Pathways page, in their account, and on one optional screen after setting up). Staff see every student's on the account screen and in Reports; faculty, partners and alumni see them only when the student shares "My career interests". Only the student changes them. At conversion they are kept for staff.
 - **June conversion** (Accounts › Graduating, Settings › June alumni conversion): on or after June 1 (configurable), every student whose graduation year is this year and who has a personal email becomes an Alumni account. Profile, files, saved jobs and tracker carry over; sharing with partners ends; they're emailed a 14-day link to choose a password, then set up 2FA at first sign-in. Their NetID keeps working through Illinois Login until it expires. Seniors without a personal email stay students. The Graduating tab previews both lists and can convert one person early (for a test) or everyone.
 - **Act on behalf:** "Act as" on any non-Administrator account. A banner shows throughout; the log records the Administrator and the person; password, 2FA, deleting the account and agreeing to the student information terms are blocked; "Switch back" (the banner's button) ends the acting sign-in and returns to the account page. The acting sign-in is its own session, marked as acting, and ends after 4 hours.
 - **Administrators** (Accounts › Administrators): make someone an Administrator by NetID (promotes an existing account or pre-creates one that links at first NetID sign-in), or remove one. You can't remove yourself or the last Administrator.
-- **Reports** (Accounts › Reports): measures of success, new accounts and approval time, profiles and sharing by major and year, events and attendance, jobs, proposals, who viewed student profiles (last 90 days), invitations and advising, for any date range, each with a CSV download.
+- **Reports** (Accounts › Reports): measures of success, new accounts and approval time, profiles and sharing by major and year, Career Interests (students per Pathway and Industry, by major and class), events and attendance, jobs, proposals, who viewed student profiles (last 90 days), invitations and advising, for any date range, each with a CSV download.
 
 ## Working in wp-admin
 

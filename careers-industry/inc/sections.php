@@ -118,7 +118,7 @@ const CI_SECTION_FILES = [
  */
 const CI_SECTION_SITE = [
 	'home'      => [ 'strip' ],
-	'pathways'  => [ 'pathways', 'strip' ],
+	'pathways'  => [ 'pathways', 'pathwayPick', 'strip' ],
 	'employers' => [ 'employers', 'pathways' ],
 	'community' => [ 'community' ],
 	'alumni'    => [ 'alumni', 'majors' ],

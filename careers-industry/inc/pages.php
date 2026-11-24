@@ -84,6 +84,11 @@ function ci_current_view() {
 	if ( ! is_singular() ) {
 		return '';
 	}
+	// a Pathway's or Industry's own page is served through the Pathways page, but is not that page's view: the server
+	// draws it (inc/pathway-page.php), so no section script may draw over it
+	if ( function_exists( 'cic_pp_requested' ) && cic_pp_requested()['kind'] !== '' ) {
+		return '';
+	}
 	$post = get_queried_object();
 	if ( $post && function_exists( 'ci_view_for_page' ) && ( $v = ci_view_for_page( $post->ID ) ) ) {
 		return $v;

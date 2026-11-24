@@ -1,6 +1,6 @@
 # Idea: student interests and Pathways area pages
 
-**Status:** idea only. Not designed or planned yet. To be stress-tested ("grilled") before a design doc.
+**Status:** designed on 2026-11-23. See [the design](../superpowers/specs/2026-11-23-pathways-career-interests-design.md), which replaces everything below.
 
 ## What it is
 

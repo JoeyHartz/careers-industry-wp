@@ -12,7 +12,7 @@
  *    Settings         accounts & sign-in · permissions · advising hours · inquiries · email · job board feed · personal data
  *
  *  Site Content         (what the pages show)
- *    Overview, Pages, Student Portfolios, Roles, Industries, Majors, Menus, Footer
+ *    Overview, Pages, Student Portfolios, Pathways, Role Titles, Industries, Majors, Menus, Footer
  *
  * Old addresses (page=cic-jobs, cic-signups, cic-site, the Events calendar tab, and the Accounts tabs that moved) redirect to their new place.
  */
@@ -83,7 +83,7 @@ add_action(
 		global $submenu;
 		$order = [
 			'cic-collections' => [ 'cic-collections', 'cic-accounts', 'cic-advising', 'edit.php?post_type=ci_inquiry', 'cic-events', 'cic-reports', 'cic-settings' ],
-			'cic-content'     => [ 'cic-content', 'edit.php?post_type=page', 'edit.php?post_type=ci_portfolio', 'edit.php?post_type=ci_role', 'edit.php?post_type=ci_industry', 'edit-tags.php?taxonomy=ci_major', 'nav-menus.php', 'ci-footer' ],
+			'cic-content'     => [ 'cic-content', 'edit.php?post_type=page', 'edit.php?post_type=ci_portfolio', 'edit.php?post_type=ci_pathway', 'edit.php?post_type=ci_role', 'edit.php?post_type=ci_industry', 'edit-tags.php?taxonomy=ci_major', 'nav-menus.php', 'ci-footer' ],
 		];
 		foreach ( $order as $parent => $slugs ) {
 			if ( empty( $submenu[ $parent ] ) ) {
@@ -117,7 +117,7 @@ add_filter(
 		if ( $s->taxonomy === 'ci_major' ) {
 			return 'cic-content';
 		}
-		if ( $s->post_type && in_array( $s->post_type, [ 'ci_portfolio', 'ci_role', 'ci_industry' ], true ) ) {
+		if ( $s->post_type && in_array( $s->post_type, [ 'ci_portfolio', 'ci_pathway', 'ci_role', 'ci_industry' ], true ) ) {
 			return 'cic-content';
 		}
 		return $file;
@@ -437,6 +437,7 @@ function cic_content_page() {
 	echo '</div><h2 class="title" style="margin-top:28px">Collections</h2><table class="widefat striped" style="max-width:1000px"><thead><tr><th>Collection</th><th>Published</th><th>Drafts</th><th>Shows on</th></tr></thead><tbody>';
 	foreach ( [
 		'ci_portfolio' => 'Portfolio › Student portfolios',
+		'ci_pathway'   => 'Pathways',
 		'ci_role'      => 'Pathways',
 		'ci_industry'  => 'Pathways',
 	] as $pt => $where ) {

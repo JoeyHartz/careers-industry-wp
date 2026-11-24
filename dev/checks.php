@@ -2949,7 +2949,7 @@ if ( ! defined( 'CI_SECTION_SITE' ) && isset( $cs8[1] ) ) {
 lift( "$theme/sections.php", 'ci_site_keys' );
 check( 'P2: no section file, no site data', [] === ci_site_keys( [] ) && [] === ci_site_keys( [ 'jobs', 'credit', 'events' ] ) );
 check( 'P2: the home page gets the strip only', [ 'strip' ] === ci_site_keys( [ 'home' ] ) );
-check( 'P2: keys from several files, once each', [ 'strip', 'pathways', 'employers' ] === ci_site_keys( [ 'home', 'pathways', 'employers' ] ) );
+check( 'P2: keys from several files, once each', [ 'strip', 'pathways', 'pathwayPick', 'employers' ] === ci_site_keys( [ 'home', 'pathways', 'employers' ] ) );
 // every read of the site data in the scripts is covered: a section file's reads by its own entry, site.js's and the guides' by the files that use them
 $alias8 = [ 'OUTCOMES' => 'pathways', 'PARTNERS' => 'strip', 'marquee' => 'strip', 'EMPLOYERS' => 'employers', 'COMMUNITY' => 'community', 'ALUMNI' => 'alumni', 'INTERESTS' => 'interests', 'HINTS' => 'hints', 'FOLLOWUP' => 'followup' ];
 $cov8   = true;
@@ -2965,7 +2965,7 @@ foreach ( glob( "$ROOT/careers-industry/assets/js/sections/*.js" ) as $f8 ) {
 	foreach ( $am8[1] as $a8 ) {
 		$need[] = $alias8[ $a8 ];
 	}
-	preg_match_all( '/\b(?:A\.SITE|CI\.site)\.([a-z]+)/', $js8, $sm8 );
+	preg_match_all( '/\b(?:A\.SITE|CI\.site)\.([a-zA-Z]+)/', $js8, $sm8 );
 	$need = array_merge( $need, $sm8[1] );
 	if ( false !== strpos( $js8, 'sp-grid' ) ) {
 		$need[] = 'portfolios'; // the student portfolio grid (renderSP() in site.js)
@@ -3274,6 +3274,150 @@ check( 'Q27: initials() is passed to the section scripts', (bool) preg_match( '/
 check( 'Q30: trapTab() covers the account pages\' dialog', false !== strpos( js_fn_src( $sj9, 'trapTab' ), "\$('#ac-modal [role=dialog]')" ) );
 check( 'Q8: the Session Survey draws its fields from SS.draft, filled before the answers are checked', false !== strpos( js_fn_src( $rj9, 'svQuestion' ), 'SS.draft[q.id]' ) && false !== strpos( $rj9, "SS.draft[q.id] = v;\n      v = v.trim();" ) );
 check( 'Q28: an Expo box is written only when its HTML changed, keeping focus', false !== strpos( js_fn_src( $xj9, 'drawAll' ), 'if (box.ciHtml !== html) { var fk = focusOf(box); box.innerHTML = html; box.ciHtml = html; focusBack(box, fk); }' ) );
+
+/* Pathways: the Pathway record (step 1) */
+foreach ( [ 'cic_pathway_key', 'cic_pathway_plan', 'cic_pathway_similar' ] as $fn ) lift( "$core/pathways.php", $fn );
+check( 'pathway key: capitals and spacing do not matter', 'brand & identity' === cic_pathway_key( "  Brand  &\tIdentity " ) && '' === cic_pathway_key( '   ' ) );
+$pp = cic_pathway_plan( [
+	[ 'id' => 1, 'areas' => [ 'gd' => 'Brand & identity' ] ],
+	[ 'id' => 2, 'areas' => [ 'id' => 'Product design', 'gd' => 'brand &  Identity' ] ],
+	[ 'id' => 3, 'areas' => [ 'id' => 'Leadership', 'gd' => 'Leadership' ] ],
+	[ 'id' => 4, 'areas' => [ 'gd' => 'Type', 'id' => ' ' ] ],
+], [ 'id', 'gd' ] );
+check( 'pathway plan: one Pathway per label, first spelling kept', [ 'Brand & identity', 'Product design', 'Leadership', 'Type' ] === array_column( $pp['pathways'], 'name' ) );
+check( 'pathway plan: order runs from 0', [ 0, 1, 2, 3 ] === array_column( $pp['pathways'], 'order' ) );
+check( 'pathway plan: a label under both majors is one Pathway in both', [ 'id', 'gd' ] === $pp['pathways'][2]['majors'] && [ 'gd' ] === $pp['pathways'][0]['majors'] );
+check( 'pathway plan: each Role Title points at its keys; an empty label is none', [ 'id' => 'product design', 'gd' => 'brand & identity' ] === $pp['roles'][2] && [ 'gd' => 'type' ] === $pp['roles'][4] );
+// Review Focus 1: each major keeps its own order when both can be kept
+$seq = fn( $plan, $m ) => array_values( array_column( array_filter( $plan['pathways'], fn( $p ) => in_array( $m, $p['majors'], true ) ), 'name' ) );
+check( 'pathway plan: ID order kept', [ 'Product design', 'Leadership' ] === $seq( $pp, 'id' ) );
+check( 'pathway plan: GD order kept', [ 'Brand & identity', 'Leadership', 'Type' ] === $seq( $pp, 'gd' ) );
+$cx = cic_pathway_plan( [
+	[ 'id' => 1, 'areas' => [ 'id' => 'A', 'gd' => 'B' ] ],
+	[ 'id' => 2, 'areas' => [ 'id' => 'B', 'gd' => 'A' ] ],
+], [ 'id', 'gd' ] );
+check( 'pathway plan: orders that cannot both be kept: the first major wins', [ 'A', 'B' ] === array_column( $cx['pathways'], 'name' ) );
+check( 'pathway similar: a typo is a pair, different names are not', [ [ 'Brand & identity', 'Brand & identty' ] ] === cic_pathway_similar( [ 'Brand & identity', 'Product design', 'Brand & identty' ] ) );
+check( 'pathway similar: the same name twice is not a pair', [] === cic_pathway_similar( [ 'Type', 'type ' ] ) );
+$seedJ = json_decode( (string) file_get_contents( "$ROOT/careers-industry-core/data/pathways.json" ), true );
+$sr = []; $so = 0; // as cic_seed_pathways() orders Role Titles: by first appearance in the file
+foreach ( $seedJ as $m ) foreach ( $m['groups'] as $g ) foreach ( $g['roles'] as $r ) { $sr[ $r ]['order'] ??= $so++; $sr[ $r ]['areas'][ $m['major'] ] = $g['area']; }
+uasort( $sr, fn( $a, $b ) => $a['order'] <=> $b['order'] );
+$sroles = []; $i = 0; foreach ( $sr as $t => $x ) $sroles[] = [ 'id' => ++$i, 'title' => $t, 'areas' => $x['areas'] ];
+$sp = cic_pathway_plan( $sroles, [ 'id', 'gd' ] );
+check( 'pathway plan, shipped data: 20 Pathways, one in both majors', 20 === count( $sp['pathways'] ) && 1 === count( array_filter( $sp['pathways'], fn( $p ) => 2 === count( $p['majors'] ) ) ) );
+foreach ( [ 'id', 'gd' ] as $mj ) {
+	$today = []; foreach ( $sroles as $r ) { $a = $r['areas'][ $mj ] ?? ''; if ( '' !== $a && ! in_array( $a, $today, true ) ) $today[] = $a; }
+	check( "pathway plan, shipped data: $mj keeps today's order", $today === $seq( $sp, $mj ) );
+}
+check( 'pathway plan, shipped data: GD is the file\'s order; ID has Leadership second, as today', array_column( $seedJ[0]['groups'], 'area' ) === $seq( $sp, 'gd' ) && 'Leadership & independent work' === $seq( $sp, 'id' )[1] );
+check( 'pathway similar, shipped data: none', [] === cic_pathway_similar( array_column( $sp['pathways'], 'name' ) ) );
+
+lift( "$core/pathways.php", 'cic_pathway_name' );
+check( 'pathway name: a title WordPress stored as HTML text is the plain name', 'Brand & identity' === cic_pathway_name( 'Brand &amp; identity' ) && 'Brand & identity' === cic_pathway_name( 'Brand & identity' ) && "Kids' goods" === cic_pathway_name( 'Kids&#039; goods' ) );
+check( 'site data gives the Pathways page plain names', str_contains( (string) file_get_contents( "$core/site-data.php" ), "cic_pathway_name( \$p->post_title )" ) );
+lift( "$core/pathways.php", 'cic_pathway_groups' );
+$gp = [ [ 'id' => 9, 'name' => 'Type', 'majors' => [ 'gd' ], 'order' => 1 ], [ 'id' => 7, 'name' => 'Brand', 'majors' => [ 'gd', 'id' ], 'order' => 0 ], [ 'id' => 8, 'name' => 'Empty', 'majors' => [ 'gd' ], 'order' => 2 ] ];
+$gr = [ [ 'title' => 'Typographer', 'pathways' => [ 'gd' => 9 ] ], [ 'title' => 'Brand designer', 'pathways' => [ 'gd' => 7 ] ], [ 'title' => 'Lost', 'pathways' => [ 'gd' => 99 ] ], [ 'title' => 'Wrong major', 'pathways' => [ 'id' => 9 ] ], [ 'title' => 'Strategist', 'pathways' => [ 'gd' => 7, 'id' => 7 ] ] ];
+check( 'pathway groups: by Pathway order, Role Titles in their order, empty ones left out', [ [ 'Brand', [ 'Brand designer', 'Strategist' ] ], [ 'Type', [ 'Typographer' ] ] ] === cic_pathway_groups( $gp, $gr, 'gd' ) );
+check( 'pathway groups: a Pathway without the major shows nothing for it', [ [ 'Brand', [ 'Strategist' ] ] ] === cic_pathway_groups( $gp, $gr, 'id' ) );
+// No visible change: the old grouping (by label, in order of the first Role Title) equals the new one on the shipped data
+$ids = []; foreach ( $sp['pathways'] as $k => $p ) $ids[ $p['key'] ] = 100 + $k;
+$np  = array_map( fn( $p ) => [ 'id' => $ids[ $p['key'] ], 'name' => $p['name'], 'majors' => $p['majors'], 'order' => $p['order'] ], $sp['pathways'] );
+$nr  = array_map( fn( $r ) => [ 'title' => $r['title'], 'pathways' => array_map( fn( $k ) => $ids[ $k ], $sp['roles'][ $r['id'] ] ) ], $sroles );
+foreach ( [ 'id', 'gd' ] as $mj ) {
+	$old = []; foreach ( $sroles as $r ) { $a = trim( (string) ( $r['areas'][ $mj ] ?? '' ) ); if ( '' !== $a ) $old[ $a ][] = $r['title']; }
+	check( "pathway groups, shipped data: $mj is what the page shows today", array_map( null, array_keys( $old ), array_values( $old ) ) === cic_pathway_groups( $np, $nr, $mj ) );
+}
+check( 'site data is not cached while the labels are still being converted', (bool) preg_match( "/if \\( get_option\\( 'cic_pathways_v' \\) === '1' \\) \\{\\s+set_transient\\(\\s*'cic_site_data'/", (string) file_get_contents( "$core/site-data.php" ) ) );
+check( 'the sign-in line on the Pathways page waits for accounts to be live', str_contains( (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/pathways.js" ), '!A.ME && !A.CI.editor && A.ACCT.visible' ) );
+check( 'site data builds the Pathways groups from records', str_contains( (string) file_get_contents( "$core/site-data.php" ), 'cic_pathway_groups(' ) && ! str_contains( (string) file_get_contents( "$core/site-data.php" ), 'ci_area_' ) );
+/* Career Interests (Pathways step 2) */
+lift( "$core/accounts/career-interests.php", 'cic_ci_clean' );
+check( 'career interests: only allowed IDs are kept, once each, in page order', [ 'pathways' => [ 7, 9 ], 'industries' => [ 30 ] ] === cic_ci_clean( [ 'pathways' => [ '9', 7, 9, 99, 30 ], 'industries' => [ 30, 7 ] ], [ 7, 8, 9 ], [ 30, 31 ] ) );
+check( 'career interests: nothing sensible sent is nothing saved', [ 'pathways' => [], 'industries' => [] ] === cic_ci_clean( 'x', [ 7 ], [ 30 ] ) && [ 'pathways' => [], 'industries' => [] ] === cic_ci_clean( [ 'pathways' => [ [ 7 ], 'seven', null ], 'industries' => 30 ], [ 7 ], [ 30 ] ) );
+check( 'career interests: an Industry ID is not a Pathway', [ 'pathways' => [], 'industries' => [] ] === cic_ci_clean( [ 'pathways' => [ 30 ], 'industries' => [ 7 ] ], [ 7 ], [ 30 ] ) );
+$pol = (string) file_get_contents( "$core/accounts/policies.php" );
+check( 'sharing: Career Interests are the fifth item, last, and the consent wording is dated', (bool) preg_match( "/'profile'\\s+=> 'My profile details[^\\n]+\\n\\s+'career_interests' => 'My career interests',\\n\\];/", $pol ) && str_contains( $pol, "const CIC_CONSENT_VERSION = '2026-11-24';" ) );
+check( 'privacy notice: says who sees career interests', str_contains( $pol, '<strong>Career interests</strong> a student ticks (the Pathways and Industries they want to work in) are seen by Industry Relations staff, and by faculty, partners and alumni only if the student chooses to share them.' ) && str_contains( $pol, 'the Pathways and Industries you tick as career interests' ) );
+check( 'privacy notice: nobody is asked to agree again', str_contains( $pol, "get_option( 'cic_policy_version', '2026-11-11' )" ) );
+$ij = (string) @file_get_contents( "$ROOT/careers-industry/assets/js/interests.js" );
+$ci = js_run( 'var window = {}; ' . $ij . '; var I = window.CI_INTERESTS; var a = { pathways: [1], industries: [] };
+  var sent = [], land = []; var api = function (p, o) { sent.push([p, o.method, o.body.kind, o.body.id, o.body.on]); return new Promise(function (ok, no) { land.push([ok, no]); }); };
+  var change = I.sender(api), got = [], early = 0, busy = [];
+  change("pathways", 7, true).then(function (r) { got.push("a:" + r.n); }, function () { got.push("a:failed"); });
+  change("pathways", 8, true).then(function (r) { got.push("b:" + r.n); }, function (e) { got.push("b:failed:" + e.message); });
+  change("industries", 30, false).then(function (r) { got.push("c:" + r.n); }, function () { got.push("c:failed"); });
+  busy.push(change.busy());
+  var step = function (f) { setTimeout(f, 5); };
+  step(function () { early = sent.length; land[0][0]({ n: 1 }); step(function () { busy.push(change.busy()); land[1][1](new Error("no")); step(function () { land[2][0]({ n: 3 }); step(function () {
+    busy.push(change.busy());
+    console.log(JSON.stringify({ limits: I.LIMITS, note: I.NOTE, over: [I.over({ pathways: [1,2,3,4,5], industries: [1,2,3,4,5,6,7,8] }), I.over({ pathways: [1,2,3,4,5,6], industries: [] }), I.over({ pathways: [], industries: [1,2,3,4,5,6,7,8,9] })],
+      on: I.toggle(a, "pathways", 2, true), twice: I.toggle(a, "pathways", 1, true), off: I.toggle(a, "pathways", 1, false), same: a,
+      sent: sent, got: got, early: early, busy: busy, saver: typeof I.saver, order: [I.order([["A",0,0,0,0,"id"],["B",0,0,0,0,"gd"]], "gd").map(function (o) { return o[5]; }), I.order([["A",0,0,0,0,"id"],["B",0,0,0,0,"gd"]], "other").map(function (o) { return o[5]; })] }));
+  }); }); }); });' );
+check( 'interests.js: the limits and the note', [ 'pathways' => 5, 'industries' => 8 ] === ( $ci['limits'] ?? null ) && 'The fewer you pick, the more useful this is to the people helping you.' === ( $ci['note'] ?? '' ) );
+check( 'interests.js: over only above 5 Pathways or 8 Industries', [ false, true, true ] === ( $ci['over'] ?? null ) );
+check( 'interests.js: toggle adds once, removes, and leaves the list it was given alone', [ 1, 2 ] === ( $ci['on']['pathways'] ?? null ) && [ 1 ] === ( $ci['twice']['pathways'] ?? null ) && [] === ( $ci['off']['pathways'] ?? null ) && [ 1 ] === ( $ci['same']['pathways'] ?? null ) );
+check( 'interests.js: each change is sent on its own, as a POST, one at a time and in order', [ [ 'me/career-interests', 'POST', 'pathways', 7, true ], [ 'me/career-interests', 'POST', 'pathways', 8, true ], [ 'me/career-interests', 'POST', 'industries', 30, false ] ] === ( $ci['sent'] ?? null ) && 1 === ( $ci['early'] ?? null ) );
+check( 'interests.js: a change that fails fails alone: the ones before and after it are saved', [ 'a:1', 'b:failed:no', 'c:3' ] === ( $ci['got'] ?? null ) );
+check( 'interests.js: busy() counts the changes not yet answered', [ 3, 2, 0 ] === ( $ci['busy'] ?? null ) );
+check( 'interests.js: nothing sends the whole list any more (a stale page would wipe ticks made elsewhere)', 'undefined' === ( $ci['saver'] ?? '' ) );
+check( 'interests.js: the student\'s own program comes first; Other leaves the order', [ [ 'gd', 'id' ], [ 'id', 'gd' ] ] === ( $ci['order'] ?? null ) );
+lift( "$core/accounts/career-interests.php", 'cic_ci_tally' );
+$tn = [ 'pathways' => [ 7 => 'Brand', 9 => 'Type' ], 'industries' => [ 30 => 'Toys' ] ];
+$tp = [
+	[ 'major' => 'Graphic Design', 'year' => 2027, 'pathways' => [ 9, 7 ], 'industries' => [ 30 ] ],
+	[ 'major' => 'Graphic Design', 'year' => 2027, 'pathways' => [ 7 ], 'industries' => [] ],
+	[ 'major' => 'Graphic Design', 'year' => 2028, 'pathways' => [], 'industries' => [] ],
+	[ 'major' => 'Industrial Design', 'year' => 2027, 'pathways' => [ 404 ], 'industries' => [] ],
+];
+check( 'career interests report: per Pathway and Industry by major and class, then who ticked nothing, then everyone', [
+	[ 'Pathway', 'Brand', 'Graphic Design', 2027, 2 ],
+	[ 'Pathway', 'Type', 'Graphic Design', 2027, 1 ],
+	[ 'Industry', 'Toys', 'Graphic Design', 2027, 1 ],
+	[ 'No interests ticked', '', 'Graphic Design', 2028, 1 ],
+	[ 'No interests ticked', '', 'Industrial Design', 2027, 1 ],
+	[ 'All students', '', 'Graphic Design', 2027, 2 ],
+	[ 'All students', '', 'Graphic Design', 2028, 1 ],
+	[ 'All students', '', 'Industrial Design', 2027, 1 ],
+] === cic_ci_tally( $tp, $tn ) );
+check( 'career interests report: nobody at all is no rows', [] === cic_ci_tally( [], $tn ) );
+/* Pathway and Industry pages (Pathways step 3) */
+lift( "$core/pathway-pages.php", 'cic_pp_slug' );
+check( 'page address: from what was typed, cleaned', 'brand-identity' === cic_pp_slug( ' Brand & Identity ', 'x', [], [] ) && 'cafe-design' === cic_pp_slug( 'Cafe  Design!', '', [], [] ) );
+check( 'page address: from the name when nothing usable was typed, and never empty', 'type-lettering' === cic_pp_slug( '', 'Type & lettering', [], [] ) && 'type-lettering' === cic_pp_slug( '!!!', 'Type & lettering', [], [] ) && 'page' === cic_pp_slug( '', '&&', [], [] ) );
+check( 'page address: one that is taken gets a number', 'brand-2' === cic_pp_slug( 'brand', '', [ 'brand' ], [] ) && 'brand-3' === cic_pp_slug( 'brand', '', [ 'brand', 'brand-2' ], [] ) );
+check( 'page address: a Pathway can never be "industries"', 'industries-2' === cic_pp_slug( 'Industries', '', [], [ 'industries' ] ) && 'industries-3' === cic_pp_slug( 'industries', '', [ 'industries-2' ], [ 'industries' ] ) );
+lift( "$core/pathway-pages.php", 'cic_pp_resolve' );
+check( 'page request: a current address is found, an old one is found as moved, anything else is not', [ 'id' => 7, 'moved' => false ] === cic_pp_resolve( 'brand', [ 'brand' => 7 ], [ 'old-brand' => 7 ] ) && [ 'id' => 7, 'moved' => true ] === cic_pp_resolve( 'old-brand', [ 'brand' => 7 ], [ 'old-brand' => 7 ] ) && [ 'id' => 0, 'moved' => false ] === cic_pp_resolve( 'nope', [ 'brand' => 7 ], [ 'old-brand' => 7 ] ) );
+check( 'page request: an address someone has now beats the same address in another\'s past', [ 'id' => 9, 'moved' => false ] === cic_pp_resolve( 'type', [ 'type' => 9 ], [ 'type' => 7 ] ) );
+foreach ( [ 'cic_pp_links', 'cic_pp_lines', 'cic_pp_paras' ] as $fn ) lift( "$core/pathway-pages.php", $fn );
+$pr = [ [ 'pathways' => [ 'gd' => 7 ], 'industries' => [ 30, 31 ] ], [ 'pathways' => [ 'gd' => 7, 'id' => 8 ], 'industries' => [ 31, 32 ] ], [ 'pathways' => [ 'id' => 9 ], 'industries' => [] ], [ 'pathways' => [ 'gd' => 0 ], 'industries' => [ 33 ] ] ];
+check( 'page links: the Industries a Pathway\'s Role Titles work in, once each', [ 30, 31, 32 ] === cic_pp_links( $pr, 'pathways', 7 ) && [ 31, 32 ] === cic_pp_links( $pr, 'pathways', 8 ) && [] === cic_pp_links( $pr, 'pathways', 9 ) );
+check( 'page links: the Pathways that lead into an Industry', [ 7, 8 ] === cic_pp_links( $pr, 'industries', 31 ) && [ 7 ] === cic_pp_links( $pr, 'industries', 30 ) && [] === cic_pp_links( $pr, 'industries', 33 ) );
+check( 'page text: one per line, blank lines and stray spaces dropped', [ 'Typography', 'Layout & grids' ] === cic_pp_lines( "  Typography \r\n\r\n   \nLayout & grids\n" ) && [] === cic_pp_lines( " \n " ) );
+check( 'page text: blank lines make paragraphs; a single line break is a space', [ 'One line and the next.', 'A second.' ] === cic_pp_paras( "One line\r\nand the next.\n\n \n A second. \n" ) && [] === cic_pp_paras( "\n \n" ) );
+lift( "$theme/pathway-page.php", 'ci_pathway_page_html' );
+$pv = [ 'kind' => 'pathways', 'id' => 7, 'name' => 'Brand & <identity>', 'url' => 'http://x/pathways/brand/', 'home' => 'http://x/pathways/', 'photo' => null, 'crumbs' => [ [ 'Home', 'http://x/' ], [ 'Pathways', 'http://x/pathways/' ] ], 'preview' => false, 'edit' => '',
+	'summary' => 'How <b>brands</b> look.', 'work' => [ 'First & foremost.', '<script>alert(1)</script>' ], 'skills' => [ 'Typography', 'Systems' ],
+	'roles' => [ [ 'Graphic Design', [ [ 'Brand designer', 'Entry' ], [ 'Brand strategist', '' ] ] ] ], 'industries' => [ [ 'Toys', 'http://x/pathways/industries/toys/' ], [ 'Food', '' ] ] ];
+$ph = ci_pathway_page_html( $pv );
+check( 'pathway page: every fact is escaped text', str_contains( $ph, '<h1>Brand &amp; &lt;identity&gt;</h1>' ) && str_contains( $ph, 'How &lt;b&gt;brands&lt;/b&gt; look.' ) && str_contains( $ph, '<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>' ) && ! str_contains( $ph, '<script' ) );
+check( 'pathway page: its parts, in order', in_order( strpos( $ph, '<h1>' ), strpos( $ph, 'class="lede"' ), strpos( $ph, 'data-ci-tick' ), strpos( $ph, '<h2>What the work is</h2>' ), strpos( $ph, '<h2>Skills</h2>' ), strpos( $ph, '<h2>Role titles</h2>' ), strpos( $ph, '<h2>Industries</h2>' ), strpos( $ph, 'class="pp-back"' ) ) );
+check( 'pathway page: the tick names what it is for', str_contains( $ph, 'data-ci-tick data-kind="pathways" data-id="7"' ) );
+check( 'pathway page: a level is shown when set; one major has no major heading', str_contains( $ph, '<li>Brand designer <span class="pp-level">Entry</span></li>' ) && str_contains( $ph, '<li>Brand strategist</li>' ) && ! str_contains( $ph, '<h3>' ) );
+check( 'pathway page: an Industry with a page is a link, one without is its name', str_contains( $ph, '<li><a href="http://x/pathways/industries/toys/">Toys</a></li>' ) && str_contains( $ph, '<li>Food</li>' ) );
+$pe = ci_pathway_page_html( [ 'summary' => '', 'work' => [], 'skills' => [], 'roles' => [], 'industries' => [] ] + $pv );
+check( 'pathway page: a part with nothing in it is left out, heading and all', ! str_contains( $pe, 'class="lede"' ) && ! str_contains( $pe, '<h2>' ) && str_contains( $pe, '<h1>' ) && str_contains( $pe, 'data-ci-tick' ) );
+$pt = ci_pathway_page_html( [ 'roles' => [ [ 'Graphic Design', [ [ 'A', '' ] ] ], [ 'Industrial Design', [ [ 'B', '' ] ] ] ], 'preview' => true, 'edit' => 'http://x/wp-admin/post.php?post=7&action=edit', 'photo' => [ 'http://x/p.jpg', 'A "studio"' ] ] + $pv );
+check( 'pathway page: two majors get a heading each; the preview bar and the photo', str_contains( $pt, '<h3>Graphic Design</h3>' ) && str_contains( $pt, '<h3>Industrial Design</h3>' ) && str_contains( $pt, 'Only staff can see this page.' ) && str_contains( $pt, 'alt="A &quot;studio&quot;"' ) && before( $pt, 'pp-preview', '<h1>' ) );
+$iv = [ 'kind' => 'industries', 'id' => 30, 'name' => 'Toys', 'url' => 'http://x/pathways/industries/toys/', 'home' => 'http://x/pathways/', 'photo' => null, 'crumbs' => [ [ 'Home', 'http://x/' ], [ 'Pathways', 'http://x/pathways/' ], [ 'Industries', 'http://x/pathways/#pw-industries' ] ], 'preview' => false, 'edit' => '',
+	'blurb' => 'Play, made.', 'about' => [ 'Toys & games.' ], 'pathways' => [ [ 'Brand', 'http://x/pathways/brand/' ] ], 'orgs' => [ [ 'Acme & Co', 'http://x/employers/' ] ] ];
+$ih = ci_pathway_page_html( $iv );
+check( 'industry page: its parts, in order', in_order( strpos( $ih, '<h1>Toys</h1>' ), strpos( $ih, 'Play, made.' ), strpos( $ih, 'data-ci-tick data-kind="industries" data-id="30"' ), strpos( $ih, '<h2>About this industry</h2>' ), strpos( $ih, '<h2>Pathways into it</h2>' ), strpos( $ih, '<h2>Who works in it</h2>' ) ) && str_contains( $ih, '<a href="http://x/employers/">Acme &amp; Co</a>' ) );
+check( 'industry page: with no organizations, that part is left out', ! str_contains( ci_pathway_page_html( [ 'orgs' => [] ] + $iv ), 'Who works in it' ) );
+check( 'a one-time notice is taken by one screen only: shown by the request whose delete removed it', (bool) preg_match( "/if \\( is_array\\( \\\$f \\) && delete_transient\\( 'cic_flash_' \\. get_current_user_id\\(\\) \\) \\) \\{\\s+echo '<div class=\"notice/", (string) file_get_contents( "$core/helpers.php" ) ) );
 
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
