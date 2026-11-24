@@ -253,6 +253,19 @@ What a developer must now know, from [the audit](audit-2026-11-22.md):
 - `pre_trash_post` and `pre_delete_post` refuse a Pathway that `cic_pathway_role_count()` says is in use.
 - Tests: `tests/e2e/specs/37-pathways.spec.js`, with the `pathways-old`, `pathways-convert` and `pathways-state` test routes.
 
+## Pathway and Industry pages
+
+- A Pathway or Industry **has a page** when `cic_pp_has_page( $id )`: published, `ci_page` on, and an address. Everything public goes through that one test: the page, `cic_pp_url()` (and so every link), and the sitemap. Code is in `inc/pathway-pages.php`; the theme draws the page in `inc/pathway-page.php`.
+- **Fields** are ordinary `cic_fields()` fields (`ci_page`, `ci_slug`, `ci_summary`, `ci_work`, `ci_skills`; `ci_page`, `ci_slug`, `ci_about` beside `ci_blurb`). Textareas go through `sanitize_textarea_field`, so markup is removed when saved; the theme escapes everything again when it draws.
+- **The address** is its own field, not WordPress's slug (the types are private and have no slug box). `cic_pp_settle()` runs after each save: `ci_slug` is what the field holds, `ci_slug_set` the address as last settled, `ci_old_slugs` the ones it used to have. `cic_pp_slug()` (pure) cleans, falls back to the name, and avoids taken and reserved addresses (`industries` for a Pathway). `cic_pp_address()` is where the page would be, shown or not (the staff preview link); `cic_pp_url()` is `''` unless it has a page.
+- **Serving.** The types stay private. Three rules under the Pathways page's real path (`cic_pp_base()`) send the request to that page with `ci_pw` or `ci_ind`, as a Review Event's go to the Reviews page; the signature is in `cic_pp_rewrite`. A real page at the address wins (`request` filter). `cic_pp_requested()` says whose page it is: `found` is "has a page, or the viewer can edit posts and it is not in the trash", `preview` that it is shown to staff only, `moved` that an old address was used (301 to the current one), `index` that the address was `/industries/` alone (302 to `#pw-industries` on the Pathways page). Anything not found becomes the theme's ordinary 404. The canonical link and the document title are the page's own.
+- **In the theme**, `ci_current_view()` is `''` on these requests, so no section script draws over the server's HTML, and `ci_render_page_area()` hands them to `ci_render_pathway_page()` before its page and snapshot branches. `ci_pathway_page_html( cic_pp_view( $id ) )` is pure and checked in `dev/checks.php`. `ci_meta_description()` uses the summary or the one-line description.
+- **The same HTML for everyone.** The page prints an empty `[data-ci-tick]`; `pageTicks()` in `site.js` fills it for a student (one change at a time through `CI_INTERESTS.sender()`), offers the sign-in to a signed-out visitor once accounts are live, and removes it for anyone else. Only the staff preview differs, and it is sent `no-store`.
+- **Links.** `cic_ci_options()` carries each entry's `url`, so `pathwayPick` (site data) and `ciOptions` (the account) do. On the Pathways page a student's box stands beside a linked name (`aria-label` names the box); with no page the label still wraps the name.
+- **What links a Pathway and an Industry** is the Role Titles' `ci_industries` (`cic_pp_links()`, pure). The shipped data leaves it empty.
+- **Sitemap:** a `pathways` provider (`wp-sitemap-pathways-1.xml`) lists the pages that are shown.
+- Tests: `tests/e2e/specs/39-pathway-pages.spec.js`, with the `pp-state`, `pp-set`, `pp-link`, `pp-orgs` and `pp-reset` test routes.
+
 ## Career Interests
 
 - A student's Career Interests are user meta `cic_career_interests` = `[ 'pathways' => int[], 'industries' => int[] ]` (post IDs, so a rename keeps every tick). `cic_ci_asked` is set once the screen after setting up was saved or skipped. Everything is in `inc/accounts/career-interests.php`.

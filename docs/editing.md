@@ -195,6 +195,43 @@ Renaming a Pathway renames it everywhere. A Pathway that still has Role Titles c
 
 **Upgrading.** Until now each Role Title had its area typed in as text. Updating turns each different area into a Pathway by itself, the first time anyone opens the site, and the Pathways page looks the same afterwards. Two areas that differed only in capitals or spacing become one Pathway. If two names are nearly the same (a typo, say), a notice on Site Content lists them: if they are meant to be one, move the Role Titles to one of them and delete the other, then press Dismiss.
 
+### Pathway and Industry pages
+
+Every Pathway and every Industry can have a page of its own, so students get a real picture of the option. Each starts with no page: until you turn one on, it is only a name (and, for students, a tick box) on the Pathways page. You can turn on a few and add the rest over time.
+
+**What you write** (Site Content, then Pathways or Industries, then the entry)
+
+- **A Pathway:** a Summary (one or two sentences; it also shows in search results), What the work is, Skills (one per line), and a photo (Featured image).
+- **An Industry:** the One-line description, a Longer description, and a photo.
+- Type plain text. A blank line starts a new paragraph. Formatting typed in (bold, links, HTML) is not kept.
+
+**What the page adds by itself**
+
+- **A Pathway's page:** its Role Titles, with their level where one is set, and the Industries those Role Titles work in.
+- **An Industry's page:** the Pathways that lead into it, and the Partner Organizations in it.
+- A part with nothing in it is left out, heading and all, so a page never shows an empty section.
+
+**The Industries on a Pathway page, and the Pathways on an Industry page, come from each Role Title's "Related industries".** That box starts empty on every Role Title, so those two parts do not appear until you fill it in. Open a Role Title, pick the Industries it works in, and save.
+
+**Which organizations appear on an Industry page:** Partner Organizations that are Listed and have that Industry chosen (Accounts, Organizations, then the organization; its Members can choose Industries too). Each name links to the Employers or Community page.
+
+**Showing a page**
+
+- Tick **Show its page** and save. The page is public at once, the name becomes a link to it on the Pathways page, in students' "My interests" and in the directory, and the page joins the sitemap.
+- Before that, **Preview the page** (under the title, and under the name on the list) shows it to you alone, with a bar that says only staff can see it. Anyone else who has the address gets "Page not found".
+- Untick it and the page, and every link to it, goes again. What you wrote is kept.
+
+**The page address**
+
+- It is under the Pathways page: `/pathways/brand-identity/` for a Pathway, `/pathways/industries/consumer-electronics/` for an Industry.
+- It is made from the name the first time the page is shown. Renaming the Pathway or Industry later does not change it.
+- You can change the last part in **Page address**. The old address then sends people to the new one, for good.
+- Two entries never get the same address (a number is added), and a real page you make at the same address wins over a Pathway or Industry.
+
+**I'm interested**
+
+A signed-in student sees an "I'm interested" tick at the top of each page. It is the same list as their ticks on the Pathways page.
+
 ### Career Interests
 
 Students can tick the Pathways and Industries they want to work in. It is optional, and a student can tick as many or as few as they like.

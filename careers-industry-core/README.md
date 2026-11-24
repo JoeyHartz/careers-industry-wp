@@ -91,14 +91,15 @@ Each collection uses a simple form, not the block editor.
 | Collection | Shows on | Fields |
 |---|---|---|
 | Student Portfolios | Portfolio › Student portfolios | name, Major, year, link, format, length, featured work, cover (featured image) |
-| Pathways | Pathways | name, Major (one or both), order |
+| Pathways | Pathways, and its own page | name, Major (one or both), order; for its page: Show its page, Page address, summary, What the work is, skills, photo |
 | Role Titles | Pathways | title, Pathway for ID, Pathway for GD (these set the Major), level, industries |
-| Industries | Pathways | name, Major, one-line description |
+| Industries | Pathways, and its own page | name, Major, one-line description; for its page: Show its page, Page address, longer description, photo |
 
 **Starter content:**
 
 - Pathways, Role Titles and Industries come pre-filled with those from the site.
 - A Pathway that still has Role Titles can't be moved to the trash or deleted: move its Role Titles to another Pathway first.
+- **Pathway and Industry pages:** each can have a public page under the Pathways page, shown once "Show its page" is on. It adds the Role Titles, the linked Industries or Pathways (from each Role Title's Related industries) and, for an Industry, the Listed organizations in it. Names link to the page wherever they appear, and students can tick "I'm interested" on it.
 - The five current partners are added as Partner Organizations that are Listed and In the Strip, with no Members.
 - A sample draft is added for Student Portfolios. Drafts never appear on the site: replace its details, then publish once you have the person's consent by email.
 

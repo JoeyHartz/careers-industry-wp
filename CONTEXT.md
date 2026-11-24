@@ -215,7 +215,7 @@ A sector that hires designers (e.g. "Consumer electronics"), maintained by staff
 _Avoid_: sector, field, market
 
 **Has a page**:
-A Pathway or Industry whose own page staff have chosen to show. Every Pathway and Industry can be ticked as a Career Interest whether or not it has a page.
+A Pathway or Industry whose own page staff have chosen to show. Until then it is a name on the Pathways page and nothing more; anyone but staff asking for its page finds none. Every Pathway and Industry can be ticked as a Career Interest whether or not it has a page.
 _Avoid_: Published, Draft (those are for Events), live
 
 **Career Interests**:
