@@ -362,3 +362,69 @@ test('signed out, the page offers the sign-in only once accounts are live; nobod
     await expect(page.getByText('Sign in to save your interests'), who).toHaveCount(0);
   }
 });
+
+/* ---------- Names link to pages ---------- */
+
+test('on the Pathways page a name is a link when it has a page, for visitors and for students', async ({ page, request }) => {
+  const p = await row(request, 'pathways', 'Brand & identity');
+  const i = (await state(request)).find((x) => x.kind === 'industries' && x.page);
+  await page.context().clearCookies();
+  await page.goto('/pathways/');
+  await expect(page.locator('.pw-g h3').getByRole('link', { name: 'Brand & identity', exact: true })).toHaveAttribute('href', p.url);
+  await expect(page.locator('.pw-g h3', { hasText: 'Advertising & marketing' }).locator('a')).toHaveCount(0);
+  await expect(page.locator('.pw-ind').getByRole('link', { name: i.name, exact: true }).first()).toHaveAttribute('href', i.url);
+  await page.fill('#pw-q', i.name.slice(0, 6).toLowerCase());
+  await expect(page.locator('.pw-ind li:visible', { hasText: i.name }).first()).toBeVisible(); // the search still finds it
+  await login(page, 'student');
+  await request.post(R + 'ci-reset');
+  await page.goto('/pathways/');
+  await expect(page.locator('.pw-g h3').getByRole('link', { name: 'Brand & identity', exact: true })).toHaveAttribute('href', p.url);
+  const box = page.getByRole('checkbox', { name: 'Brand & identity', exact: true });
+  await box.check(); // the box still ticks; the name beside it is the link
+  await expect(box).toBeChecked();
+  await expect.poll(async () => (await ticked(request)).pathways).toEqual(['Brand & identity']);
+  const plain = page.getByRole('checkbox', { name: 'Advertising & marketing', exact: true });
+  await plain.check();
+  await page.locator('.pw-g h3', { hasText: 'Advertising & marketing' }).locator('span').click(); // no page: the name still toggles
+  await expect(plain).not.toBeChecked();
+  await expect(page.locator('.pw-ind').getByRole('checkbox', { name: i.name, exact: true }).first()).toBeVisible(); // an Industry with a page keeps its box
+});
+
+test('My interests and the directory link names that have a page', async ({ page, request }) => {
+  const p = await row(request, 'pathways', 'Brand & identity');
+  await request.post(R + 'ci-person', { data: { who: 'student', as: 'student', picks: { pathways: ['Brand & identity', 'Advertising & marketing'], industries: [] }, share: ['profile', 'career_interests'] } });
+  await login(page, 'student');
+  await page.goto('/account/#profile');
+  const chips = page.locator('.ci-chip');
+  await expect(chips).toHaveCount(2);
+  await expect(chips.getByRole('link', { name: 'Brand & identity' })).toHaveAttribute('href', p.url);
+  await expect(chips.filter({ hasText: 'Advertising & marketing' }).locator('a')).toHaveCount(0);
+  await login(page, 'faculty2');
+  await request.post(R + 'dir-terms?login=faculty2&on=1');
+  await page.goto('/account/#students');
+  const card = page.locator('#ax-dir .ac-item', { has: page.getByRole('heading', { name: 'Ada Student' }) });
+  await expect(card.getByRole('link', { name: 'Brand & identity' })).toHaveAttribute('href', p.url);
+  await expect(card).toContainText('Advertising & marketing');
+  await expect(card.getByRole('link', { name: 'Advertising & marketing' })).toHaveCount(0);
+  await card.getByRole('button', { name: 'Open profile' }).click();
+  await expect(page.locator('#ac-modal').getByRole('link', { name: 'Brand & identity' })).toHaveAttribute('href', p.url);
+  await expect(page.locator('#ac-modal')).toContainText('Advertising & marketing');
+});
+
+test('turning the page off takes the links away everywhere', async ({ page, request }) => {
+  await set(request, { kind: 'pathways', name: 'Brand & identity', fields: { page: 0 } });
+  await page.context().clearCookies();
+  await page.goto('/pathways/');
+  await expect(page.locator('.pw-g h3', { hasText: 'Brand & identity' })).toBeVisible();
+  await expect(page.locator('.pw-g h3', { hasText: 'Brand & identity' }).locator('a')).toHaveCount(0);
+  await login(page, 'student');
+  await page.goto('/account/#profile');
+  await expect(page.locator('.ci-chip', { hasText: 'Brand & identity' })).toBeVisible();
+  await expect(page.locator('.ci-chip a')).toHaveCount(0);
+  const i = (await state(request)).find((x) => x.kind === 'industries' && x.page);
+  await page.context().clearCookies();
+  await page.goto(i.url); // the Industry page listed it as a Pathway into it: now plain text
+  await expect(part(page, 'Pathways into it')).toContainText('Brand & identity');
+  await expect(part(page, 'Pathways into it').locator('a')).toHaveCount(0);
+  await set(request, { kind: 'pathways', name: 'Brand & identity', fields: { page: 1 } });
+});

@@ -279,7 +279,7 @@
     var chips = function (kind, label) {
       var mine = o[kind].filter(function (x) { return l[kind].indexOf(x.id) > -1; });
       return mine.length ? '<div class="ci-set"><b>' + label + '</b><ul class="ci-chips">' + mine.map(function (x) {
-        return '<li class="ci-chip"><span>' + esc(x.name) + '</span><button type="button" data-ac="ci-remove" data-kind="' + kind + '" data-id="' + x.id + '" aria-label="Remove ' + esc(x.name) + '">×</button></li>';
+        return '<li class="ci-chip">' + (x.url ? '<a href="' + esc(safeUrl(x.url)) + '">' + esc(x.name) + '</a>' : '<span>' + esc(x.name) + '</span>') + '<button type="button" data-ac="ci-remove" data-kind="' + kind + '" data-id="' + x.id + '" aria-label="Remove ' + esc(x.name) + '">×</button></li>';
       }).join('') + '</ul></div>' : '';
     };
     var any = l.pathways.length || l.industries.length, to = esc(ROUTES.pathways || '#');
@@ -1156,9 +1156,17 @@
      industryIds); a student who doesn't share them has none of the four, so a Pathway or Industry filter never finds them. */
   function dirOpts(kind) { return ((D.ciOptions || {})[kind] || []).map(function (x) { return [String(x.id), x.name]; }).sort(function (a, b) { return a[1].localeCompare(b[1]); }); }
   function dirHas(ids, want) { return !want || (ids || []).indexOf(+want) > -1; }
+  /* The names a student shares, each a link to its own page when it has one (the IDs come in the names' order). */
+  function dirNames(kind, names, ids) {
+    var o = (D.ciOptions || {})[kind] || [];
+    return (names || []).map(function (n, i) {
+      var x = o.filter(function (y) { return y.id === (ids || [])[i]; })[0];
+      return x && x.url ? '<a class="link" href="' + esc(safeUrl(x.url)) + '">' + esc(n) + '</a>' : esc(n);
+    }).join(', ');
+  }
   function dirInterests(s) {
-    return ((s.pathways || []).length ? '<p class="small" style="margin:6px 0 0"><b>Pathways:</b> ' + esc(s.pathways.join(', ')) + '</p>' : '') +
-      ((s.industries || []).length ? '<p class="small" style="margin:4px 0 0"><b>Industries:</b> ' + esc(s.industries.join(', ')) + '</p>' : '');
+    return ((s.pathways || []).length ? '<p class="small" style="margin:6px 0 0"><b>Pathways:</b> ' + dirNames('pathways', s.pathways, s.pathwayIds) + '</p>' : '') +
+      ((s.industries || []).length ? '<p class="small" style="margin:4px 0 0"><b>Industries:</b> ' + dirNames('industries', s.industries, s.industryIds) + '</p>' : '');
   }
   var SHARE_LABEL = { resume: 'Resume', portfolio: 'Portfolio', contact: 'Contact', profile: 'Profile', career_interests: 'Interests' };
   function drawDir() {
@@ -1189,8 +1197,8 @@
       var rows = [];
       if (s.email) rows.push(['Email', '<a class="link" href="mailto:' + esc(s.email) + '">' + esc(s.email) + '</a>' + (s.personalEmail ? '<br><a class="link" href="mailto:' + esc(s.personalEmail) + '">' + esc(s.personalEmail) + '</a> <span class="small muted">(personal)</span>' : '')]);
       if (s.phone) rows.push(['Phone', esc(s.phone)]);
-      if ((s.pathways || []).length) rows.push(['Pathways', esc(s.pathways.join(', '))]);
-      if ((s.industries || []).length) rows.push(['Industries', esc(s.industries.join(', '))]);
+      if ((s.pathways || []).length) rows.push(['Pathways', dirNames('pathways', s.pathways, s.pathwayIds)]);
+      if ((s.industries || []).length) rows.push(['Industries', dirNames('industries', s.industries, s.industryIds)]);
       if (s.portfolio) rows.push(['Portfolio', '<a class="link" href="' + esc(s.portfolio) + '" target="_blank" rel="noopener">' + esc(s.portfolio.replace(/^https?:\/\//, '')) + ' ↗</a>']);
       var files = (s.resume ? '<a class="btn solid" href="' + esc(s.resume) + '" target="_blank" rel="noopener">Resume (PDF) ↗</a>' : '') + (s.portfolioFile ? '<a class="btn" href="' + esc(s.portfolioFile) + '" target="_blank" rel="noopener">Portfolio (PDF) ↗</a>' : '');
       modalBody('<p class="eyebrow" style="margin:0">' + esc([s.major, s.year ? 'Class of ' + s.year : ''].filter(Boolean).join(' · ')) + '</p><h2 id="ax-m-h" style="margin:4px 0 14px">' + esc(s.name) + '</h2>' +

@@ -27,14 +27,25 @@
      change is answered the page shows the list as the account now has it (ticks made in another tab included). */
   var I = window.CI_INTERESTS, LIST = null, change = I ? I.sender(A.api) : null;
   function mine() { var m = !A.CI.editor && I && A.ME ? A.ME.careerInterests : null; if (m && !LIST) LIST = { pathways: (m.pathways || []).slice(), industries: (m.industries || []).slice() }; return m; }
-  function pickId(kind, name, major) {
+  /* The Pathway or Industry a name on this page is: { id, name, majors, url } from the site's list (url is its own
+     page's address, '' while it has none), or null. */
+  function pickEntry(kind, name, major) {
     var all = (A.SITE.pathwayPick || {})[kind] || [];
-    for (var i = 0; i < all.length; i++) if (all[i].name === name && (kind === 'industries' || all[i].majors.indexOf(major) > -1)) return all[i].id;
-    return 0;
+    for (var i = 0; i < all.length; i++) if (all[i].name === name && (kind === 'industries' || all[i].majors.indexOf(major) > -1)) return all[i];
+    return null;
   }
+  /* A name as it is shown: a link to its page when it has one. */
+  function pickName(kind, name, major) {
+    var x = pickEntry(kind, name, major);
+    return x && x.url ? '<a class="pw-name" href="' + A.attr(A.safeUrl(x.url)) + '">' + esc(name) + '</a>' : esc(name);
+  }
+  /* A student's tick box with the name. With a page, the box stands beside the linked name; with none, the name is part
+     of the box's label, so it toggles the box. Either way the box is named for what it ticks. */
   function pickBox(kind, name, major) {
-    var id = pickId(kind, name, major);
-    return id ? '<label class="pw-lab"><input type="checkbox" class="pw-tick" data-kind="' + kind + '" data-id="' + id + '"' + (LIST[kind].indexOf(id) > -1 ? ' checked' : '') + '><span>' + esc(name) + '</span></label>' : esc(name);
+    var x = pickEntry(kind, name, major);
+    if (!x) return esc(name);
+    var box = '<input type="checkbox" class="pw-tick" data-kind="' + kind + '" data-id="' + x.id + '" aria-label="' + A.attr(name) + '"' + (LIST[kind].indexOf(x.id) > -1 ? ' checked' : '') + '>';
+    return x.url ? '<span class="pw-lab"><label class="pw-box">' + box + '</label>' + pickName(kind, name, major) + '</span>' : '<label class="pw-lab">' + box + '<span>' + esc(name) + '</span></label>';
   }
   function pickLine() {
     var p = LIST.pathways.length, n = LIST.industries.length;
@@ -67,8 +78,8 @@
     var progs = list.map(function (o, i) {
       var n = 0; o[3].forEach(function (g) { n += g[1].length; });
       return '<section class="pw" data-reveal aria-labelledby="pw-h' + i + '"><div class="pw-h"><p class="eyebrow">' + esc(o[1]) + '</p><h2 id="pw-h' + i + '">' + esc(o[0]) + '</h2><p class="muted pw-n" data-n="' + n + '" data-g="' + o[3].length + '">' + n + ' roles across ' + o[3].length + ' areas</p></div>' +
-        '<div class="pw-grid">' + o[3].map(function (g) { return '<div class="pw-g"><h3>' + (m ? pickBox('pathways', g[0], o[5]) : esc(g[0])) + '</h3><ul>' + g[1].map(function (r) { return '<li data-r="' + esc(r.toLowerCase()) + '">' + esc(r) + (count[r] > 1 ? ' <span class="pw-both" title="Open to both majors">ID + GD</span>' : '') + '</li>'; }).join('') + '</ul></div>'; }).join('') + '</div>' +
-        '<div class="pw-ind"' + (i ? '' : ' id="pw-industries"') + '><h3>Industries <span>' + o[4].length + '</span></h3><p class="muted">' + esc(o[0]) + T('Pathways|Industries › Text after the program name', ' graduates work across almost every industry. A few of the places your work could live:') + '</p><ul>' + o[4].map(function (x) { return '<li data-r="' + esc(x.toLowerCase()) + '">' + (m ? pickBox('industries', x, o[5]) : esc(x)) + '</li>'; }).join('') + '</ul></div></section>';
+        '<div class="pw-grid">' + o[3].map(function (g) { return '<div class="pw-g"><h3>' + (m ? pickBox('pathways', g[0], o[5]) : pickName('pathways', g[0], o[5])) + '</h3><ul>' + g[1].map(function (r) { return '<li data-r="' + esc(r.toLowerCase()) + '">' + esc(r) + (count[r] > 1 ? ' <span class="pw-both" title="Open to both majors">ID + GD</span>' : '') + '</li>'; }).join('') + '</ul></div>'; }).join('') + '</div>' +
+        '<div class="pw-ind"' + (i ? '' : ' id="pw-industries"') + '><h3>Industries <span>' + o[4].length + '</span></h3><p class="muted">' + esc(o[0]) + T('Pathways|Industries › Text after the program name', ' graduates work across almost every industry. A few of the places your work could live:') + '</p><ul>' + o[4].map(function (x) { return '<li data-r="' + esc(x.toLowerCase()) + '">' + (m ? pickBox('industries', x, o[5]) : pickName('industries', x, o[5])) + '</li>'; }).join('') + '</ul></div></section>';
     }).join('');
     // above the programs: a student's count of ticks (or the prompt to start); a signed-out visitor's way in, once accounts
     // are live (in preview, nothing on the public pages invites a sign-in); nothing for anyone else

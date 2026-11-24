@@ -223,7 +223,7 @@ test('quick ticks in a row are all saved', async ({ page, request }) => {
   await page.goto('/pathways/');
   const names = ['Brand & identity', 'Advertising & marketing', 'Editorial & publishing', 'Type & lettering', 'Motion, film & media', 'Production & print'];
   await page.evaluate((ns) => {
-    ns.forEach((n) => { [...document.querySelectorAll('.pw-g h3 label')].find((l) => l.textContent.trim() === n).querySelector('input').click(); });
+    ns.forEach((n) => { document.querySelector('.pw-g h3 input.pw-tick[aria-label="' + n + '"]').click(); });
   }, names);
   await expect.poll(async () => (await person(request, 'student')).shown.pathways.length).toBe(6);
   await expect(page.locator('#pw-pick')).toContainText('The fewer you pick, the more useful this is to the people helping you.'); // more than 5 Pathways
@@ -255,7 +255,7 @@ test('one save that fails among several undoes only its own tick', async ({ page
   let n = 0;
   await page.route('**/ci/v1/me/career-interests', (r) => (++n === 2 ? r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"Try again."}' }) : r.continue()));
   await page.evaluate(() => {
-    ['Environmental & experiential', 'Illustration & information'].forEach((name) => { [...document.querySelectorAll('.pw-g h3 label')].find((l) => l.textContent.trim() === name).querySelector('input').click(); });
+    ['Environmental & experiential', 'Illustration & information'].forEach((name) => { document.querySelector('.pw-g h3 input.pw-tick[aria-label="' + name + '"]').click(); });
   });
   await expect(page.locator('#toast')).toContainText('Try again.');
   await expect(tick(page, 'Environmental & experiential')).toBeChecked(); // saved, and still shown as saved

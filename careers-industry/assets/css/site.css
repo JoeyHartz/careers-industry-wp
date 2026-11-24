@@ -260,6 +260,8 @@ i, em { font-style: italic; }
 .pw-pick { margin: 0 0 6px; font: 500 16px/1.45 var(--sans); }
 .pw-also { margin: 0 0 22px; font: 500 15px/1.4 var(--sans); }
 .pw-lab { display: inline-flex; align-items: center; gap: 10px; min-height: 28px; cursor: pointer; }
+.pw-box { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; cursor: pointer; }
+.pw-name { color: inherit; text-underline-offset: 3px; }
 .pw-tick { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--orange-ink); cursor: pointer; }
 .pw-tick:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .pw-both { flex: none; padding: 3px 8px; border-radius: var(--radius-pill); background: var(--tint); color: var(--on-bright); font: 700 10px/1 var(--sans); letter-spacing: .06em; }
