@@ -798,6 +798,9 @@ function cic_accounts_one( $uid ) {
 		}
 		echo '</table>';
 	}
+	if ( function_exists( 'cic_ci_admin_rows' ) ) {
+		cic_ci_admin_rows( (int) $uid ); // a student's (awaiting approval too), or what an alumnus/alumna ticked as a student
+	}
 
 	cic_account_perms_section( $uid );
 	if ( $st === 'approved' || $st === 'pending' ) {

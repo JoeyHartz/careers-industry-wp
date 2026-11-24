@@ -3356,6 +3356,25 @@ check( 'interests.js: toggle adds once, removes, and leaves the list it was give
 check( 'interests.js: saves go out one at a time and the last list wins', [ [ 'me/career-interests', [ 1 ] ], [ 'me/career-interests', [ 1, 2, 3 ] ] ] === ( $ci['sent'] ?? null ) && [ 2, 2, 2 ] === ( $ci['got'] ?? null ) );
 check( 'interests.js: a save is a POST (the site\'s request helper sends GET unless told)', str_contains( $ij, "api('me/career-interests', { method: 'POST', body: body })" ) );
 check( 'interests.js: the student\'s own program comes first; Other leaves the order', [ [ 'gd', 'id' ], [ 'id', 'gd' ] ] === ( $ci['order'] ?? null ) );
+lift( "$core/accounts/career-interests.php", 'cic_ci_tally' );
+$tn = [ 'pathways' => [ 7 => 'Brand', 9 => 'Type' ], 'industries' => [ 30 => 'Toys' ] ];
+$tp = [
+	[ 'major' => 'Graphic Design', 'year' => 2027, 'pathways' => [ 9, 7 ], 'industries' => [ 30 ] ],
+	[ 'major' => 'Graphic Design', 'year' => 2027, 'pathways' => [ 7 ], 'industries' => [] ],
+	[ 'major' => 'Graphic Design', 'year' => 2028, 'pathways' => [], 'industries' => [] ],
+	[ 'major' => 'Industrial Design', 'year' => 2027, 'pathways' => [ 404 ], 'industries' => [] ],
+];
+check( 'career interests report: per Pathway and Industry by major and class, then who ticked nothing, then everyone', [
+	[ 'Pathway', 'Brand', 'Graphic Design', 2027, 2 ],
+	[ 'Pathway', 'Type', 'Graphic Design', 2027, 1 ],
+	[ 'Industry', 'Toys', 'Graphic Design', 2027, 1 ],
+	[ 'No interests ticked', '', 'Graphic Design', 2028, 1 ],
+	[ 'No interests ticked', '', 'Industrial Design', 2027, 1 ],
+	[ 'All students', '', 'Graphic Design', 2027, 2 ],
+	[ 'All students', '', 'Graphic Design', 2028, 1 ],
+	[ 'All students', '', 'Industrial Design', 2027, 1 ],
+] === cic_ci_tally( $tp, $tn ) );
+check( 'career interests report: nobody at all is no rows', [] === cic_ci_tally( [], $tn ) );
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

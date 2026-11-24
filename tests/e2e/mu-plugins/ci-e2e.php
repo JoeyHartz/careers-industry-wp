@@ -2742,6 +2742,7 @@ add_action(
 							$pass = 'Alum-' . wp_generate_password( 12, false ) . '-1!';
 							wp_set_password( $pass, $u->ID );
 							update_user_meta( $u->ID, 'cic_email_ok', 1 );
+							delete_user_meta( $u->ID, 'cic_ext' ); // like the fixture alumnus: the specs sign in through wp-login.php, which turns partner and alumni sign-ins away
 							break;
 					}
 					if ( isset( $b['picks'] ) ) {

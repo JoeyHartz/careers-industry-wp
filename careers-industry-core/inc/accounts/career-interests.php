@@ -127,6 +127,197 @@ add_action(
 	2
 );
 
+/**
+ * The Career Interests report's rows, [ kind, name, major, class, students ]: each Pathway then each Industry that
+ * anyone ticked (page order, then major, then class), then who ticked nothing, then everyone, per major and class.
+ *
+ * $people: [ [ 'major' => label, 'year' => int|string, 'pathways' => int[], 'industries' => int[] ], … ].
+ * $names: [ 'pathways' => [ id => name ], 'industries' => [ id => name ] ] in page order. An ID not in it is ignored,
+ * so someone with only such IDs ticked nothing.
+ */
+function cic_ci_tally( array $people, array $names ): array {
+	$by    = []; // kind => id => "major|year" => n
+	$none  = [];
+	$all   = [];
+	$split = fn( string $k ) => explode( '|', $k, 2 );
+	$class = function ( string $a, string $b ) use ( $split ) {
+		[ $ma, $ya ] = $split( $a );
+		[ $mb, $yb ] = $split( $b );
+		return [ $ma, (int) $ya, $ya ] <=> [ $mb, (int) $yb, $yb ];
+	};
+	foreach ( $people as $p ) {
+		$k         = $p['major'] . '|' . $p['year'];
+		$all[ $k ] = ( $all[ $k ] ?? 0 ) + 1;
+		$any       = false;
+		foreach ( [ 'pathways', 'industries' ] as $kind ) {
+			foreach ( array_unique( array_map( 'intval', (array) ( $p[ $kind ] ?? [] ) ) ) as $id ) {
+				if ( isset( $names[ $kind ][ $id ] ) ) {
+					$by[ $kind ][ $id ][ $k ] = ( $by[ $kind ][ $id ][ $k ] ?? 0 ) + 1;
+					$any                      = true;
+				}
+			}
+		}
+		if ( ! $any ) {
+			$none[ $k ] = ( $none[ $k ] ?? 0 ) + 1;
+		}
+	}
+	$year = fn( string $y ) => ctype_digit( $y ) ? (int) $y : $y;
+	$rows = [];
+	foreach ( [
+		'pathways'   => 'Pathway',
+		'industries' => 'Industry',
+	] as $kind => $label ) {
+		foreach ( $names[ $kind ] ?? [] as $id => $name ) {
+			$g = $by[ $kind ][ $id ] ?? [];
+			uksort( $g, $class );
+			foreach ( $g as $k => $n ) {
+				[ $m, $y ] = $split( (string) $k );
+				$rows[]    = [ $label, $name, $m, $year( $y ), $n ];
+			}
+		}
+	}
+	foreach ( [
+		'No interests ticked' => $none,
+		'All students'        => $all,
+	] as $label => $g ) {
+		uksort( $g, $class );
+		foreach ( $g as $k => $n ) {
+			[ $m, $y ] = $split( (string) $k );
+			$rows[]    = [ $label, '', $m, $year( $y ), $n ];
+		}
+	}
+	return $rows;
+}
+
+/** Reports › Career Interests: [ title, description, headers, rows ]. Approved students, and the classes that became alumni. */
+function cic_ci_report(): array {
+	$o      = cic_ci_options();
+	$names  = [
+		'pathways'   => array_column( $o['pathways'], 'name', 'id' ),
+		'industries' => array_column( $o['industries'], 'name', 'id' ),
+	];
+	$people = [];
+	$ids    = array_merge(
+		get_users(
+			[
+				'role'   => 'ci_student',
+				'fields' => 'ID',
+				'number' => -1,
+			]
+		),
+		get_users(
+			[
+				'role'         => 'ci_alumni',
+				'meta_key'     => 'cic_converted', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- a staff report
+				'meta_compare' => 'EXISTS',
+				'fields'       => 'ID',
+				'number'       => -1,
+			]
+		)
+	);
+	foreach ( array_unique( array_map( 'intval', $ids ) ) as $uid ) {
+		$people[] = [
+			'major' => cic_user_major_label( $uid ) ?: '—',
+			'year'  => (int) get_user_meta( $uid, 'cic_grad_year', true ) ?: '—',
+		] + cic_ci_stored( $uid );
+	}
+	return [
+		'Career Interests',
+		'What students want to go into: students per Pathway and Industry, by major and class. Approved students and past classes; every student counts, shared or not. The dates above don’t apply.',
+		[ 'Kind', 'Name', 'Major', 'Class of', 'Students' ],
+		cic_ci_tally( $people, $names ),
+	];
+}
+
+/** How many people who can still change their list (students, and students awaiting approval) ticked each Pathway and Industry. */
+function cic_ci_counts(): array {
+	$out = [
+		'pathways'   => [],
+		'industries' => [],
+	];
+	foreach ( get_users(
+		[
+			'role__in'     => [ 'ci_student', 'ci_pending' ],
+			'meta_key'     => 'cic_career_interests', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- the Pathways and Industries screens only
+			'meta_compare' => 'EXISTS',
+			'fields'       => 'ID',
+			'number'       => -1,
+		]
+	) as $uid ) {
+		if ( ! cic_ci_can_edit( (int) $uid ) ) {
+			continue;
+		}
+		foreach ( cic_ci_stored( (int) $uid ) as $kind => $ids ) {
+			foreach ( $ids as $id ) {
+				$out[ $kind ][ $id ] = ( $out[ $kind ][ $id ] ?? 0 ) + 1;
+			}
+		}
+	}
+	return $out;
+}
+
+/**
+ * The staff account screen's Career Interests: what a student ticked and whether they share it; for someone who was
+ * converted to alumni, what they had ticked as a student. Nothing here changes them: only the student does.
+ */
+function cic_ci_admin_rows( int $uid ): void {
+	$kind = cic_user_kind( $uid );
+	$alum = $kind === 'alumni' && get_user_meta( $uid, 'cic_converted', true );
+	if ( ! cic_ci_can_edit( $uid ) && ! $alum ) {
+		return;
+	}
+	$n = cic_ci_names( $uid );
+	if ( $alum && ! $n['pathways'] && ! $n['industries'] ) {
+		return;
+	}
+	$said = [];
+	if ( $n['pathways'] ) {
+		$said[] = 'Pathways: ' . implode( ', ', $n['pathways'] );
+	}
+	if ( $n['industries'] ) {
+		$said[] = 'Industries: ' . implode( ', ', $n['industries'] );
+	}
+	$note = $alum ? '(as a student; kept for staff)' : ( $said ? ( in_array( 'career_interests', cic_student_shares( $uid ), true ) ? '(shared)' : '(not shared)' ) : '' );
+	echo '<table class="form-table" role="presentation"><tr><th>Career Interests</th><td>' . ( $said ? implode( '<br>', array_map( 'esc_html', $said ) ) : 'None ticked' ) . ( $note ? ' <span class="description">' . esc_html( $note ) . '</span>' : '' ) . '</td></tr></table>';
+}
+
+/*
+ * Before a Pathway or Industry that students ticked goes to the trash, staff are told how many (WordPress trashes in
+ * one click, with no screen of its own to say it on). An entry nobody ticked is trashed as always.
+ */
+add_action(
+	'admin_footer',
+	function () {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		$kind   = $screen && in_array( $screen->base, [ 'edit', 'post' ], true ) ? ( [
+			'ci_pathway'  => 'pathways',
+			'ci_industry' => 'industries',
+		][ $screen->post_type ] ?? '' ) : '';
+		if ( ! $kind ) {
+			return;
+		}
+		$counts = cic_ci_counts()[ $kind ];
+		if ( ! $counts ) {
+			return;
+		}
+		?>
+		<script>
+		( function () {
+			var n = <?php echo wp_json_encode( (object) $counts ); ?>;
+			document.addEventListener( 'click', function ( e ) {
+				var a = e.target && e.target.closest ? e.target.closest( 'a.submitdelete' ) : null;
+				if ( ! a || ! /[?&]action=trash(&|$)/.test( a.href ) ) { return; }
+				var m = /[?&]post=(\d+)/.exec( a.href ), c = m ? n[ m[1] ] : 0;
+				if ( c && ! window.confirm( ( c === 1 ? '1 student' : c + ' students' ) + ' ticked this as a Career Interest. In the trash it is hidden from their lists and comes back if you restore it. Deleting it permanently removes it from their lists. Move it to the trash?' ) ) {
+					e.preventDefault();
+				}
+			} );
+		} )();
+		</script>
+		<?php
+	}
+);
+
 add_action(
 	'rest_api_init',
 	function () {

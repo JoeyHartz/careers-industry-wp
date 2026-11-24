@@ -278,6 +278,8 @@ function cic_report( $key, $a, $b ) {
 				$rows[] = [ 'By role', $rl, $v[0], '', '', $v[1] ];
 			}
 			return [ 'Event sign-ups and attendance', 'Events in the date range: sign-ups, waitlists, cancellations and check-ins, then totals by role.', [ 'Date', 'Event', 'Signed up', 'Waitlist', 'Cancelled', 'Checked in' ], $rows ];
+		case 'interests':
+			return cic_ci_report();
 		case 'sharing':
 			$g = [];
 			foreach ( get_users(
@@ -469,6 +471,7 @@ const CIC_REPORTS = [
 	'measures'  => 'Measures of success',
 	'accounts'  => 'New accounts',
 	'sharing'   => 'Profiles and sharing',
+	'interests' => 'Career Interests',
 	'events'    => 'Events',
 	'jobs'      => 'Jobs',
 	'proposals' => 'Proposals',

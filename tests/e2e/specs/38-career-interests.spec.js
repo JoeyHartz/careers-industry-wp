@@ -424,3 +424,113 @@ test('staff get the same directory: an unshared tick is not found by the filter'
   await page.selectOption('#f-dir-pathway', { label: 'Brand & identity' });
   await expect(page.locator('#ax-dir .ac-item h3')).toHaveText(['Ada Student']);
 });
+
+/* ---------- Staff: the report, the account screen, conversion to alumni, and trashing ---------- */
+
+const acctUrl = (id) => '/wp-admin/admin.php?page=cic-accounts&user=' + id;
+
+test('the Career Interests report counts approved students and past classes, shared or not', async ({ page, request }) => {
+  const y = new Date().getFullYear();
+  await request.post(R + 'ci-reset');
+  await setPerson(request, { who: 'student', as: 'student', major: 'gd', year: y + 1, picks: { pathways: ['Brand & identity'], industries: [] }, share: [] });
+  await setPerson(request, { who: 'student2', as: 'student', major: 'gd', year: y + 1, picks: { pathways: ['Brand & identity', 'Type & lettering'], industries: [] }, share: ['career_interests'] });
+  await setPerson(request, { who: 'student3', as: 'student', major: 'gd', year: y + 1 });
+  await setPerson(request, { who: 'new', as: 'pending-student', major: 'gd', year: y + 1, picks: { pathways: ['Brand & identity'], industries: [] } }); // not approved: left out
+  const grad = await setPerson(request, { who: 'new', as: 'student', major: 'gd', year: y - 1, picks: { pathways: ['Type & lettering'], industries: [] } });
+  await setPerson(request, { who: grad.login, as: 'alumni' });
+  await login(page, 'admin');
+  await page.goto('/wp-admin/admin.php?page=cic-reports&tab=reports&r=interests');
+  await expect(page.locator('.wrap')).toContainText('every student counts, shared or not');
+  const count = (kind, name, year) => page.locator('table.widefat tbody tr').filter({ has: page.locator('td:nth-child(1)', { hasText: new RegExp('^' + kind + '$') }) })
+    .filter({ has: page.locator('td:nth-child(2)', { hasText: new RegExp('^' + name.replace(/[&]/g, '\\&') + '$') }) })
+    .filter({ has: page.locator('td:nth-child(3)', { hasText: /^Graphic Design$/ }) })
+    .filter({ has: page.locator('td:nth-child(4)', { hasText: new RegExp('^' + year + '$') }) }).locator('td:nth-child(5)');
+  await expect(count('Pathway', 'Brand & identity', y + 1)).toHaveText('2');
+  await expect(count('Pathway', 'Type & lettering', y + 1)).toHaveText('1');
+  await expect(count('Pathway', 'Type & lettering', y - 1)).toHaveText('1'); // the class that graduated
+  await expect(count('No interests ticked', '', y + 1)).toHaveText('1');
+  await expect(count('All students', '', y + 1)).toHaveText('3');
+  await expect(count('All students', '', y - 1)).toHaveText('1');
+  const dl = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Download CSV' }).click();
+  const csv = require('fs').readFileSync(await (await dl).path(), 'utf8');
+  expect(csv).toContain('Kind,Name,Major,"Class of",Students');
+  expect(csv).toContain('Pathway,"Brand & identity","Graphic Design",' + (y + 1) + ',2');
+});
+
+test('after conversion to alumni the ticks are kept for staff only and cannot be changed', async ({ page, request }) => {
+  const p = await setPerson(request, { who: 'new', as: 'student', major: 'id', year: new Date().getFullYear(), picks: { pathways: ['Product design'], industries: [] }, share: ['profile', 'career_interests'] });
+  const a = await setPerson(request, { who: p.login, as: 'alumni' }); // the login and password the alumnus/alumna now has
+  const s = await person(request, a.login);
+  expect(s.kind).toBe('alumni');
+  expect(s.shown.pathways).toEqual(['Product design']);
+  expect(s.share).toEqual([]);
+  await signInAs(page, a);
+  expect((await save(page, { pathways: [], industries: [] })).status()).toBe(400);
+  expect((await person(request, a.login)).shown.pathways).toEqual(['Product design']);
+  expect((await me(page)).careerInterests).toBeNull();
+  await page.goto('/account/#profile');
+  await expect(page.locator('#ac-body')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My interests' })).toHaveCount(0);
+  await page.goto('/pathways/');
+  await expect(page.locator('.pw').first()).toBeVisible();
+  await expect(page.locator('.pw-tick')).toHaveCount(0);
+  await login(page, 'faculty2');
+  expect((await page.request.get(REST + 'directory/' + s.id, { headers: { 'X-WP-Nonce': await restNonce(page) } })).status()).toBe(404);
+  await login(page, 'admin');
+  await page.goto(acctUrl(s.id));
+  const row = page.locator('tr', { has: page.locator('th', { hasText: /^Career Interests$/ }) });
+  await expect(row).toContainText('Pathways: Product design');
+  await expect(row).toContainText('(as a student; kept for staff)');
+});
+
+test('the staff account screen shows a student\'s Career Interests and whether they are shared, with nothing to edit', async ({ page, request }) => {
+  await login(page, 'admin');
+  const row = page.locator('tr', { has: page.locator('th', { hasText: /^Career Interests$/ }) });
+  for (const [who, shared] of [['student', '(not shared)'], ['student2', '(shared)']]) {
+    await page.goto(acctUrl((await person(request, who)).id));
+    await expect(row, who).toContainText('Pathways: Brand & identity');
+    await expect(row, who).toContainText(shared);
+    await expect(row.locator('input, select, button, textarea, a'), who).toHaveCount(0);
+  }
+  await page.goto(acctUrl((await person(request, 'student3')).id));
+  await expect(row).toContainText('None ticked');
+  // faculty and partners have no such row
+  await page.goto(acctUrl((await person(request, 'faculty2')).id));
+  await expect(page.locator('.wrap h1').first()).toBeVisible();
+  await expect(row).toHaveCount(0);
+});
+
+test('trashing a Pathway or Industry students ticked asks first, with the number', async ({ page, request }) => {
+  await login(page, 'admin');
+  const nonce = await restNonce(page);
+  const made = await (await page.request.post('/wp-json/wp/v2/ci_pathway', { headers: { 'X-WP-Nonce': nonce }, data: { title: 'Soon gone', status: 'publish' } })).json();
+  await setPerson(request, { who: 'student', as: 'student', picks: { pathways: ['Soon gone'], industries: [] } });
+  await setPerson(request, { who: 'student2', as: 'student', picks: { pathways: ['Soon gone'], industries: [] } });
+  const status = async () => (await (await request.get(R + 'pathways-state')).json()).pathways.find((p) => p.id === made.id).status;
+  await page.goto('/wp-admin/edit.php?post_type=ci_pathway&s=Soon');
+  let said = '';
+  page.once('dialog', (d) => { said = d.message(); d.dismiss(); });
+  await page.locator('#post-' + made.id).hover();
+  await page.locator('#post-' + made.id + ' .row-actions .trash a').click();
+  expect(said).toBe('2 students ticked this as a Career Interest. In the trash it is hidden from their lists and comes back if you restore it. Deleting it permanently removes it from their lists. Move it to the trash?');
+  expect(await status()).toBe('publish'); // cancelled
+  await page.goto('/wp-admin/post.php?action=edit&post=' + made.id);
+  page.once('dialog', (d) => d.accept());
+  await page.locator('#delete-action a').click();
+  await expect(page).toHaveURL(/edit\.php/);
+  expect(await status()).toBe('trash');
+  expect((await person(request, 'student')).shown.pathways).toEqual([]);
+  expect((await person(request, 'student')).stored.pathways).toEqual([made.id]);
+  // an entry nobody ticked is trashed without a question
+  const quiet = await (await page.request.post('/wp-json/wp/v2/ci_industry', { headers: { 'X-WP-Nonce': nonce }, data: { title: 'Nobody ticked this', status: 'publish' } })).json();
+  await page.goto('/wp-admin/edit.php?post_type=ci_industry&s=Nobody');
+  let asked = false;
+  page.once('dialog', (d) => { asked = true; d.accept(); });
+  await page.locator('#post-' + quiet.id).hover();
+  await page.locator('#post-' + quiet.id + ' .row-actions .trash a').click();
+  await expect(page.locator('#message')).toBeVisible();
+  expect(asked).toBe(false);
+  for (const [type, id] of [['ci_pathway', made.id], ['ci_industry', quiet.id]]) await page.request.delete('/wp-json/wp/v2/' + type + '/' + id + '?force=true', { headers: { 'X-WP-Nonce': nonce } });
+  expect((await person(request, 'student')).stored.pathways).toEqual([]);
+});
