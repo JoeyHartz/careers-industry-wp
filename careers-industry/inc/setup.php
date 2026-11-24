@@ -324,7 +324,12 @@ add_action(
 function ci_meta_description() {
 	// a page's Search snippet (inc/snippet.php), set in the editor's Search snippet panel; never its intro or excerpt (1.46.0)
 	$snip = is_singular() ? trim( (string) get_post_meta( get_queried_object_id(), '_ci_snippet', true ) ) : '';
-	if ( $snip !== '' ) {
+	$pp   = function_exists( 'cic_pp_requested' ) ? cic_pp_requested() : [ 'id' => 0 ];
+	if ( ! empty( $pp['id'] ) && ! empty( $pp['found'] ) ) { // a Pathway's or Industry's own page: its summary or one-line description (the request's page is the Pathways page, whose snippet is not this page's)
+		$ppv = cic_pp_view( (int) $pp['id'] );
+		$d   = (string) ( 'industries' === $ppv['kind'] ? $ppv['blurb'] : $ppv['summary'] );
+		$d   = '' !== trim( $d ) ? $d : get_bloginfo( 'description' );
+	} elseif ( $snip !== '' ) {
 		$d = $snip;
 	} elseif ( is_singular( 'ci_event' ) && function_exists( 'cic_event_view' ) && ! ( function_exists( 'cic_event_password_shown' ) && cic_event_password_shown( get_queried_object() ) ) ) { // S2: not while its password form shows
 		$d = mb_substr( trim( preg_replace( '/\s+/', ' ', (string) cic_event_view( get_queried_object_id() )['desc'] ) ), 0, 155 ); // the Event's own description

@@ -2933,13 +2933,117 @@ add_action(
 				},
 			]
 		);
+		// pp-link (JSON { role, industries: [names], level? }): a Role Title's Related industries (and level), which the
+		// shipped data leaves empty. pp-orgs (JSON { industry, clear? }): five Partner Organizations around one Industry,
+		// two that belong on its page and three that must not appear; clear deletes them.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/pp-link',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$b   = (array) $r->get_json_params();
+					$ids = [];
+					foreach ( cic_q( 'ci_industry' ) as $p ) {
+						if ( in_array( $p->post_title, (array) ( $b['industries'] ?? [] ), true ) ) {
+							$ids[] = $p->ID;
+						}
+					}
+					$n = 0;
+					foreach ( cic_q( 'ci_role' ) as $p ) {
+						if ( $p->post_title === (string) $b['role'] ) {
+							update_post_meta( $p->ID, 'ci_industries', $ids );
+							update_post_meta( $p->ID, 'ci_level', (string) ( $b['level'] ?? '' ) );
+							++$n;
+						}
+					}
+					cic_bust_site_data();
+					return new WP_REST_Response(
+						[
+							'roles'      => $n,
+							'industries' => count( $ids ),
+						]
+					);
+				},
+			]
+		);
+		$pp_orgs_clear = function () {
+			foreach ( get_posts(
+				[
+					'post_type'   => 'ci_org',
+					'post_status' => 'any',
+					'numberposts' => -1,
+					'meta_key'    => 'ci_e2e_pp',
+					'fields'      => 'ids',
+				]
+			) as $oid ) {
+				wp_delete_post( $oid, true );
+			}
+		};
+		register_rest_route(
+			'ci-e2e/v1',
+			'/pp-orgs',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) use ( $pp_orgs_clear ) {
+					$b = (array) $r->get_json_params();
+					$pp_orgs_clear();
+					if ( ! empty( $b['clear'] ) ) {
+						cic_bust_site_data();
+						return new WP_REST_Response( [ 'cleared' => true ] );
+					}
+					$in    = 0;
+					$other = 0;
+					foreach ( cic_q( 'ci_industry' ) as $p ) {
+						if ( $p->post_title === (string) $b['industry'] ) {
+							$in = $p->ID;
+						} elseif ( ! $other ) {
+							$other = $p->ID;
+						}
+					}
+					// name => [ Listed, its Industry, published ]
+					foreach ( [
+						'PP Shown B'    => [ true, $in, true ],
+						'PP Shown A'    => [ true, $in, true ],
+						'PP Not listed' => [ false, $in, true ],
+						'PP Draft'      => [ true, $in, false ],
+						'PP Elsewhere'  => [ true, $other, true ],
+					] as $name => [ $listed, $ind, $pub ] ) {
+						$oid = cic_org_create( $name, 'employer' );
+						update_post_meta( $oid, 'ci_e2e_pp', 1 );
+						update_post_meta( $oid, 'cic_org_industries', [ $ind ] );
+						if ( $listed ) {
+							update_post_meta( $oid, 'cic_org_listed', time() );
+						}
+						if ( ! $pub ) {
+							wp_update_post(
+								[
+									'ID'          => $oid,
+									'post_status' => 'draft',
+								]
+							);
+						}
+					}
+					cic_bust_site_data();
+					return new WP_REST_Response(
+						[
+							'shown'  => [ 'PP Shown A', 'PP Shown B' ],
+							'hidden' => [ 'PP Not listed', 'PP Draft', 'PP Elsewhere' ],
+						]
+					);
+				},
+			]
+		);
 		register_rest_route(
 			'ci-e2e/v1',
 			'/pp-reset',
 			[
 				'methods'             => 'POST',
 				'permission_callback' => $open,
-				'callback'            => function () use ( $pp_all ) {
+				'callback'            => function () use ( $pp_all, $pp_orgs_clear ) {
+					$pp_orgs_clear();
 					$n = 0;
 					foreach ( array_merge( $pp_all( 'ci_pathway' ), $pp_all( 'ci_industry' ) ) as $p ) {
 						if ( get_post_meta( $p->ID, 'ci_e2e_pp', true ) ) {

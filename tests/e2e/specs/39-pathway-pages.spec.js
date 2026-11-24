@@ -216,3 +216,90 @@ test('a real page at the same address wins', async ({ page, request }) => {
   await page.goto('/pathways/brand-identity/');
   await expect(page.locator('h1')).toHaveText('Brand & identity');
 });
+
+/* ---------- What the pages show ---------- */
+
+const part = (page, h) => page.locator('main section.pp-part', { has: page.getByRole('heading', { name: h, level: 2 }) });
+
+test('a Pathway page shows what staff wrote, its Role Titles with levels, and the Industries they work in', async ({ page, request }) => {
+  const ind = (await state(request)).filter((x) => x.kind === 'industries');
+  const withPage = ind.find((x) => x.page), without = ind.find((x) => !x.page);
+  await request.post(R + 'pp-link', { data: { role: 'Brand designer', industries: [without.name, withPage.name], level: 'Entry' } });
+  await request.post(R + 'pp-link', { data: { role: 'Brand strategist', industries: [withPage.name] } });
+  const p = await set(request, { kind: 'pathways', name: 'Brand & identity', fields: { page: 1, summary: 'Shaping how organizations look & sound.', work: 'You give a company its face.\nIt is seen everywhere.\n\n\nThen you keep it consistent & <clear>.', skills: 'Typography\n\n  Systems thinking  \nA <b>bold</b> one\n   ' } });
+  await page.context().clearCookies();
+  const errs = watchErrors(page);
+  await page.goto(p.url);
+  await expect(page.locator('main .lede')).toHaveText('Shaping how organizations look & sound.');
+  await expect(page.locator('meta[name=description]')).toHaveAttribute('content', 'Shaping how organizations look & sound.');
+  // plain text: blank lines make paragraphs, and markup typed in is taken out when it is saved, never run
+  await expect(part(page, 'What the work is').locator('p')).toHaveText(['You give a company its face. It is seen everywhere.', 'Then you keep it consistent & .']);
+  await expect(part(page, 'Skills').locator('li')).toHaveText(['Typography', 'Systems thinking', 'A bold one']);
+  expect(await part(page, 'Skills').innerHTML()).not.toContain('<b>');
+  const roles = part(page, 'Role titles').locator('li');
+  await expect(roles).toHaveCount(7);
+  await expect(roles.filter({ hasText: 'Brand designer' }).locator('.pp-level')).toHaveText('Entry');
+  await expect(roles.filter({ hasText: 'Brand strategist' }).locator('.pp-level')).toHaveCount(0);
+  await expect(part(page, 'Role titles').locator('h3')).toHaveCount(0); // one major
+  await expect(part(page, 'Industries').locator('li')).toHaveText([withPage, without].sort((a, b) => ind.indexOf(a) - ind.indexOf(b)).map((x) => x.name)); // in the Pathways page's order
+  await expect(part(page, 'Industries').getByRole('link', { name: withPage.name, exact: true })).toHaveAttribute('href', withPage.url);
+  await expect(part(page, 'Industries').getByRole('link', { name: without.name, exact: true })).toHaveCount(0);
+  await expect(page.locator('main').getByRole('link', { name: 'All Pathways' })).toHaveAttribute('href', /\/pathways\/$/);
+  await expect(page.locator('main')).not.toContainText(/job|hiring/i);
+  expect(errs).toEqual([]);
+});
+
+test('a Pathway with nothing written and no links shows only its name and Role Titles; one in both majors groups them', async ({ page, request }) => {
+  const bare = await set(request, { kind: 'pathways', name: 'Production & print', fields: { page: 1 } });
+  await page.context().clearCookies();
+  await page.goto(bare.url);
+  await expect(page.locator('main h2')).toHaveText(['Role titles']);
+  await expect(page.locator('main .lede')).toHaveCount(0);
+  await expect(page.locator('main img')).toHaveCount(0);
+  await expect(page.locator('meta[name=description]')).not.toHaveAttribute('content', ''); // the site's own, not an empty one
+  const both = await set(request, { kind: 'pathways', name: 'Leadership & independent work', fields: { page: 1 } });
+  await page.goto(both.url);
+  await expect(page.locator('main h3')).toHaveText(['Industrial Design', 'Graphic Design']);
+});
+
+test('an Industry page shows the Pathways into it and only Listed, published organizations in it', async ({ page, request }) => {
+  const i = (await state(request)).find((x) => x.kind === 'industries' && x.page);
+  await set(request, { kind: 'industries', name: i.name, fields: { page: 1, blurb: 'Where things get made.', about: 'A first paragraph.\n\nA second.' } });
+  const orgs = await (await request.post(R + 'pp-orgs', { data: { industry: i.name } })).json();
+  expect(orgs.shown).toEqual(['PP Shown A', 'PP Shown B']);
+  await page.context().clearCookies();
+  await page.goto(i.url);
+  await expect(page.locator('main .lede')).toHaveText('Where things get made.');
+  await expect(page.locator('meta[name=description]')).toHaveAttribute('content', 'Where things get made.');
+  await expect(part(page, 'About this industry').locator('p')).toHaveText(['A first paragraph.', 'A second.']);
+  await expect(part(page, 'Pathways into it').locator('li')).toHaveText(['Brand & identity']);
+  await expect(part(page, 'Pathways into it').getByRole('link', { name: 'Brand & identity' })).toHaveAttribute('href', /\/pathways\/brand-identity\/$/);
+  await expect(part(page, 'Who works in it').locator('li')).toHaveText(orgs.shown);
+  await expect(part(page, 'Who works in it').locator('a').first()).toHaveAttribute('href', /\/employers\/$/);
+  for (const n of orgs.hidden) await expect(page.locator('main'), n).not.toContainText(n);
+  await request.post(R + 'pp-orgs', { data: { industry: i.name, clear: 1 } });
+  await page.goto(i.url);
+  await expect(page.getByRole('heading', { name: 'Who works in it' })).toHaveCount(0);
+  await expect(part(page, 'Pathways into it')).toHaveCount(1);
+});
+
+test('the pages meet WCAG 2 AA in both themes and fit a phone', async ({ page, request }) => {
+  const AXE = require('fs').readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+  const urls = [(await row(request, 'pathways', 'Brand & identity')).url, (await state(request)).find((x) => x.kind === 'industries' && x.page).url];
+  await page.context().clearCookies();
+  for (const theme of ['light', 'dark']) {
+    await page.addInitScript((t) => { try { localStorage.setItem('ci-theme', JSON.stringify(t)); } catch (e) { /* no storage */ } }, theme);
+    for (const u of urls) {
+      await page.goto(u);
+      await page.waitForTimeout(800);
+      await page.addScriptTag({ content: AXE });
+      const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((x) => x.id + ': ' + x.nodes.slice(0, 3).map((n) => n.target.join(' ')).join('; ')));
+      expect(v, theme + ' ' + u + '\n' + v.join('\n')).toEqual([]);
+    }
+  }
+  await page.setViewportSize({ width: 375, height: 800 });
+  for (const u of urls) {
+    await page.goto(u);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), u).toBe(true);
+  }
+});

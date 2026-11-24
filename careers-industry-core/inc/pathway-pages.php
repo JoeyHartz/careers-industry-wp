@@ -320,26 +320,121 @@ add_filter(
 	}
 );
 
+/* ---------- What a page shows ---------- */
+
 /**
- * What a Pathway's or Industry's page shows (see the theme's inc/pathway-page.php, which draws it): kind, id, name,
- * url, crumbs [ [ label, url ], … ], preview and edit (the staff bar).
+ * What a Pathway and an Industry have to do with each other is their Role Titles: $roles is
+ * [ [ 'pathways' => [ major => Pathway ID ], 'industries' => int[] ], … ]. For $kind 'pathways', the Industries any Role
+ * Title of Pathway $id works in; for 'industries', the Pathways of any Role Title that works in Industry $id. Once each,
+ * in the order first met.
+ */
+function cic_pp_links( array $roles, string $kind, int $id ): array {
+	$out = [];
+	foreach ( $roles as $r ) {
+		$pathways   = array_values( array_filter( array_map( 'intval', (array) ( $r['pathways'] ?? [] ) ) ) );
+		$industries = array_values( array_filter( array_map( 'intval', (array) ( $r['industries'] ?? [] ) ) ) );
+		if ( 'pathways' === $kind && in_array( $id, $pathways, true ) ) {
+			$out = array_merge( $out, $industries );
+		} elseif ( 'industries' === $kind && in_array( $id, $industries, true ) ) {
+			$out = array_merge( $out, $pathways );
+		}
+	}
+	return array_values( array_unique( $out ) );
+}
+
+/** A list staff typed one per line: the lines that hold something, trimmed. */
+function cic_pp_lines( string $text ): array {
+	return array_values( array_filter( array_map( 'trim', (array) preg_split( '/\R/u', $text ) ), fn( $l ) => '' !== $l ) );
+}
+
+/** Text staff typed as paragraphs: a blank line starts a new one; a single line break is a space. */
+function cic_pp_paras( string $text ): array {
+	$out = [];
+	foreach ( (array) preg_split( '/\R\s*\R/u', $text ) as $para ) {
+		$para = trim( (string) preg_replace( '/\s+/u', ' ', (string) $para ) );
+		if ( '' !== $para ) {
+			$out[] = $para;
+		}
+	}
+	return $out;
+}
+
+/**
+ * What a Pathway's or Industry's page shows (the theme's inc/pathway-page.php draws it). Both: kind, id, name, url,
+ * home (the Pathways page), photo ([ url, alt ] or null), crumbs [ [ label, url ], … ], preview and edit (the staff
+ * bar). A Pathway: summary, work (paragraphs), skills (lines), roles [ [ major, [ [ title, level ], … ] ], … ] and
+ * industries [ [ name, url ], … ]. An Industry: blurb, about (paragraphs), pathways [ [ name, url ], … ] and orgs
+ * [ [ name, url ], … ]: the Partner Organizations that are published, Listed and in it. A url is '' for one with no page.
  */
 function cic_pp_view( int $id ): array {
-	$p    = get_post( $id );
-	$kind = CIC_PP_TYPES[ $p->post_type ];
-	$base = cic_pp_base();
-	$home = $base ? get_permalink( $base[0] ) : home_url( '/' );
-	$v    = [
+	$p     = get_post( $id );
+	$kind  = CIC_PP_TYPES[ $p->post_type ];
+	$base  = cic_pp_base();
+	$home  = $base ? get_permalink( $base[0] ) : home_url( '/' );
+	$meta  = fn( string $k ) => (string) get_post_meta( $id, 'ci_' . $k, true );
+	$thumb = get_post_thumbnail_id( $id );
+	$img   = $thumb ? wp_get_attachment_image_url( $thumb, 'large' ) : '';
+	$v     = [
 		'kind'    => $kind,
 		'id'      => $id,
 		'name'    => cic_pathway_name( $p->post_title ),
 		'url'     => cic_pp_address( $id ),
+		'home'    => $home,
+		'photo'   => $img ? [ $img, (string) get_post_meta( $thumb, '_wp_attachment_image_alt', true ) ] : null,
 		'crumbs'  => [ [ 'Home', home_url( '/' ) ], [ $base ? get_the_title( $base[0] ) : 'Pathways', $home ] ],
 		'preview' => ! cic_pp_has_page( $id ),
 		'edit'    => (string) get_edit_post_link( $id, 'raw' ),
 	];
-	if ( 'industries' === $kind ) {
-		$v['crumbs'][] = [ 'Industries', $home . '#pw-industries' ];
+	$roles = [];
+	foreach ( cic_q( 'ci_role' ) as $r ) {
+		$at = [];
+		foreach ( array_keys( CIC_MAJORS ) as $m ) {
+			$at[ $m ] = (int) get_post_meta( $r->ID, 'ci_pathway_' . $m, true );
+		}
+		$roles[] = [
+			'title'      => $r->post_title,
+			'level'      => (string) get_post_meta( $r->ID, 'ci_level', true ),
+			'pathways'   => $at,
+			'industries' => array_map( 'intval', (array) ( get_post_meta( $r->ID, 'ci_industries', true ) ?: [] ) ),
+		];
+	}
+	// the published ones among $ids, in the Pathways page's order, each with its page's address ('' with none)
+	$named = function ( string $type, array $ids ): array {
+		$out = [];
+		foreach ( cic_q( $type ) as $x ) {
+			if ( in_array( $x->ID, $ids, true ) ) {
+				$out[] = [ 'ci_pathway' === $type ? cic_pathway_name( $x->post_title ) : $x->post_title, cic_pp_url( $x->ID ) ];
+			}
+		}
+		return $out;
+	};
+	if ( 'pathways' === $kind ) {
+		$v['summary'] = trim( $meta( 'summary' ) );
+		$v['work']    = cic_pp_paras( $meta( 'work' ) );
+		$v['skills']  = cic_pp_lines( $meta( 'skills' ) );
+		$v['roles']   = [];
+		foreach ( CIC_MAJORS as $m => $label ) {
+			$mine = array_values( array_filter( $roles, fn( $r ) => $r['pathways'][ $m ] === $id ) );
+			if ( $mine && in_array( $m, cic_majors_of( $id ), true ) ) {
+				$v['roles'][] = [ $label, array_map( fn( $r ) => [ $r['title'], $r['level'] ], $mine ) ];
+			}
+		}
+		$v['industries'] = $named( 'ci_industry', cic_pp_links( $roles, 'pathways', $id ) );
+		return $v;
+	}
+	$v['crumbs'][] = [ 'Industries', $home . '#pw-industries' ];
+	$v['blurb']    = trim( $meta( 'blurb' ) );
+	$v['about']    = cic_pp_paras( $meta( 'about' ) );
+	$v['pathways'] = $named( 'ci_pathway', cic_pp_links( $roles, 'industries', $id ) );
+	$v['orgs']     = [];
+	foreach ( cic_orgs_all() as $o ) { // by name
+		if ( ! $o || 'publish' !== get_post_status( (int) $o['id'] ) ) {
+			continue;
+		}
+		$d = cic_org_details( (int) $o['id'] );
+		if ( $d['listed'] && in_array( $id, $d['industries'], true ) ) {
+			$v['orgs'][] = [ (string) $o['name'], cic_org_page_url( (int) $o['id'] ) ];
+		}
 	}
 	return $v;
 }

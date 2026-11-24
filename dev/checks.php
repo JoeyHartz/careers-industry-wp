@@ -3392,6 +3392,31 @@ check( 'page address: a Pathway can never be "industries"', 'industries-2' === c
 lift( "$core/pathway-pages.php", 'cic_pp_resolve' );
 check( 'page request: a current address is found, an old one is found as moved, anything else is not', [ 'id' => 7, 'moved' => false ] === cic_pp_resolve( 'brand', [ 'brand' => 7 ], [ 'old-brand' => 7 ] ) && [ 'id' => 7, 'moved' => true ] === cic_pp_resolve( 'old-brand', [ 'brand' => 7 ], [ 'old-brand' => 7 ] ) && [ 'id' => 0, 'moved' => false ] === cic_pp_resolve( 'nope', [ 'brand' => 7 ], [ 'old-brand' => 7 ] ) );
 check( 'page request: an address someone has now beats the same address in another\'s past', [ 'id' => 9, 'moved' => false ] === cic_pp_resolve( 'type', [ 'type' => 9 ], [ 'type' => 7 ] ) );
+foreach ( [ 'cic_pp_links', 'cic_pp_lines', 'cic_pp_paras' ] as $fn ) lift( "$core/pathway-pages.php", $fn );
+$pr = [ [ 'pathways' => [ 'gd' => 7 ], 'industries' => [ 30, 31 ] ], [ 'pathways' => [ 'gd' => 7, 'id' => 8 ], 'industries' => [ 31, 32 ] ], [ 'pathways' => [ 'id' => 9 ], 'industries' => [] ], [ 'pathways' => [ 'gd' => 0 ], 'industries' => [ 33 ] ] ];
+check( 'page links: the Industries a Pathway\'s Role Titles work in, once each', [ 30, 31, 32 ] === cic_pp_links( $pr, 'pathways', 7 ) && [ 31, 32 ] === cic_pp_links( $pr, 'pathways', 8 ) && [] === cic_pp_links( $pr, 'pathways', 9 ) );
+check( 'page links: the Pathways that lead into an Industry', [ 7, 8 ] === cic_pp_links( $pr, 'industries', 31 ) && [ 7 ] === cic_pp_links( $pr, 'industries', 30 ) && [] === cic_pp_links( $pr, 'industries', 33 ) );
+check( 'page text: one per line, blank lines and stray spaces dropped', [ 'Typography', 'Layout & grids' ] === cic_pp_lines( "  Typography \r\n\r\n   \nLayout & grids\n" ) && [] === cic_pp_lines( " \n " ) );
+check( 'page text: blank lines make paragraphs; a single line break is a space', [ 'One line and the next.', 'A second.' ] === cic_pp_paras( "One line\r\nand the next.\n\n \n A second. \n" ) && [] === cic_pp_paras( "\n \n" ) );
+lift( "$theme/pathway-page.php", 'ci_pathway_page_html' );
+$pv = [ 'kind' => 'pathways', 'id' => 7, 'name' => 'Brand & <identity>', 'url' => 'http://x/pathways/brand/', 'home' => 'http://x/pathways/', 'photo' => null, 'crumbs' => [ [ 'Home', 'http://x/' ], [ 'Pathways', 'http://x/pathways/' ] ], 'preview' => false, 'edit' => '',
+	'summary' => 'How <b>brands</b> look.', 'work' => [ 'First & foremost.', '<script>alert(1)</script>' ], 'skills' => [ 'Typography', 'Systems' ],
+	'roles' => [ [ 'Graphic Design', [ [ 'Brand designer', 'Entry' ], [ 'Brand strategist', '' ] ] ] ], 'industries' => [ [ 'Toys', 'http://x/pathways/industries/toys/' ], [ 'Food', '' ] ] ];
+$ph = ci_pathway_page_html( $pv );
+check( 'pathway page: every fact is escaped text', str_contains( $ph, '<h1>Brand &amp; &lt;identity&gt;</h1>' ) && str_contains( $ph, 'How &lt;b&gt;brands&lt;/b&gt; look.' ) && str_contains( $ph, '<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>' ) && ! str_contains( $ph, '<script' ) );
+check( 'pathway page: its parts, in order', in_order( strpos( $ph, '<h1>' ), strpos( $ph, 'class="lede"' ), strpos( $ph, 'data-ci-tick' ), strpos( $ph, '<h2>What the work is</h2>' ), strpos( $ph, '<h2>Skills</h2>' ), strpos( $ph, '<h2>Role titles</h2>' ), strpos( $ph, '<h2>Industries</h2>' ), strpos( $ph, 'class="pp-back"' ) ) );
+check( 'pathway page: the tick names what it is for', str_contains( $ph, 'data-ci-tick data-kind="pathways" data-id="7"' ) );
+check( 'pathway page: a level is shown when set; one major has no major heading', str_contains( $ph, '<li>Brand designer <span class="pp-level">Entry</span></li>' ) && str_contains( $ph, '<li>Brand strategist</li>' ) && ! str_contains( $ph, '<h3>' ) );
+check( 'pathway page: an Industry with a page is a link, one without is its name', str_contains( $ph, '<li><a href="http://x/pathways/industries/toys/">Toys</a></li>' ) && str_contains( $ph, '<li>Food</li>' ) );
+$pe = ci_pathway_page_html( [ 'summary' => '', 'work' => [], 'skills' => [], 'roles' => [], 'industries' => [] ] + $pv );
+check( 'pathway page: a part with nothing in it is left out, heading and all', ! str_contains( $pe, 'class="lede"' ) && ! str_contains( $pe, '<h2>' ) && str_contains( $pe, '<h1>' ) && str_contains( $pe, 'data-ci-tick' ) );
+$pt = ci_pathway_page_html( [ 'roles' => [ [ 'Graphic Design', [ [ 'A', '' ] ] ], [ 'Industrial Design', [ [ 'B', '' ] ] ] ], 'preview' => true, 'edit' => 'http://x/wp-admin/post.php?post=7&action=edit', 'photo' => [ 'http://x/p.jpg', 'A "studio"' ] ] + $pv );
+check( 'pathway page: two majors get a heading each; the preview bar and the photo', str_contains( $pt, '<h3>Graphic Design</h3>' ) && str_contains( $pt, '<h3>Industrial Design</h3>' ) && str_contains( $pt, 'Only staff can see this page.' ) && str_contains( $pt, 'alt="A &quot;studio&quot;"' ) && before( $pt, 'pp-preview', '<h1>' ) );
+$iv = [ 'kind' => 'industries', 'id' => 30, 'name' => 'Toys', 'url' => 'http://x/pathways/industries/toys/', 'home' => 'http://x/pathways/', 'photo' => null, 'crumbs' => [ [ 'Home', 'http://x/' ], [ 'Pathways', 'http://x/pathways/' ], [ 'Industries', 'http://x/pathways/#pw-industries' ] ], 'preview' => false, 'edit' => '',
+	'blurb' => 'Play, made.', 'about' => [ 'Toys & games.' ], 'pathways' => [ [ 'Brand', 'http://x/pathways/brand/' ] ], 'orgs' => [ [ 'Acme & Co', 'http://x/employers/' ] ] ];
+$ih = ci_pathway_page_html( $iv );
+check( 'industry page: its parts, in order', in_order( strpos( $ih, '<h1>Toys</h1>' ), strpos( $ih, 'Play, made.' ), strpos( $ih, 'data-ci-tick data-kind="industries" data-id="30"' ), strpos( $ih, '<h2>About this industry</h2>' ), strpos( $ih, '<h2>Pathways into it</h2>' ), strpos( $ih, '<h2>Who works in it</h2>' ) ) && str_contains( $ih, '<a href="http://x/employers/">Acme &amp; Co</a>' ) );
+check( 'industry page: with no organizations, that part is left out', ! str_contains( ci_pathway_page_html( [ 'orgs' => [] ] + $iv ), 'Who works in it' ) );
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
