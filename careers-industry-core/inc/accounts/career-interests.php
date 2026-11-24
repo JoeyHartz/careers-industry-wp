@@ -29,7 +29,7 @@ function cic_ci_clean( $in, array $pathway_ids, array $industry_ids ): array {
 	return $out;
 }
 
-/** The published Pathways and Industries, in the Pathways page's order: [ 'pathways' => [ [ id, name, majors ], … ], 'industries' => [ … ] ]. */
+/** The published Pathways and Industries, in the Pathways page's order: [ 'pathways' => [ [ id, name, majors, url ], … ], 'industries' => [ … ] ]. url is its page's address, '' while it has none. */
 function cic_ci_options(): array {
 	$out = [
 		'pathways'   => [],
@@ -44,6 +44,7 @@ function cic_ci_options(): array {
 				'id'     => $p->ID,
 				'name'   => $kind === 'pathways' ? cic_pathway_name( $p->post_title ) : $p->post_title,
 				'majors' => cic_majors_of( $p->ID ),
+				'url'    => function_exists( 'cic_pp_url' ) ? cic_pp_url( $p->ID ) : '',
 			];
 		}
 	}

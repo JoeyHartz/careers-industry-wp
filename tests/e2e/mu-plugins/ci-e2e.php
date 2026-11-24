@@ -2829,6 +2829,155 @@ add_action(
 				},
 			]
 		);
+		// Pathway and Industry pages (spec 39). pp-state: every Pathway and Industry with its page switch and address.
+		// pp-set (JSON { kind: "pathways"|"industries", name, fields?, title?, status? }) saves one the way its edit screen
+		// does (each field through cic_clean_field(), then the address step), creating it when the name is new.
+		// pp-reset turns every page off and clears what the tests wrote and made.
+		$pp_type = [
+			'pathways'   => 'ci_pathway',
+			'industries' => 'ci_industry',
+		];
+		$pp_row  = function ( WP_Post $p ) {
+			return [
+				'id'     => $p->ID,
+				'kind'   => 'ci_pathway' === $p->post_type ? 'pathways' : 'industries',
+				'name'   => cic_pathway_name( $p->post_title ),
+				'status' => $p->post_status,
+				'page'   => (bool) get_post_meta( $p->ID, 'ci_page', true ),
+				'slug'   => (string) get_post_meta( $p->ID, 'ci_slug_set', true ),
+				'old'    => array_values( (array) ( get_post_meta( $p->ID, 'ci_old_slugs', true ) ?: [] ) ),
+				'url'    => function_exists( 'cic_pp_url' ) ? cic_pp_url( $p->ID ) : null,
+			];
+		};
+		$pp_all  = fn( $type ) => get_posts(
+			[
+				'post_type'   => $type,
+				'post_status' => [ 'publish', 'draft', 'trash' ],
+				'numberposts' => -1,
+				'orderby'     => [
+					'menu_order' => 'ASC',
+					'title'      => 'ASC',
+				],
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/pp-state',
+			[
+				'methods'             => 'GET',
+				'permission_callback' => $open,
+				'callback'            => function () use ( $pp_all, $pp_row ) {
+					return new WP_REST_Response( array_map( $pp_row, array_merge( $pp_all( 'ci_pathway' ), $pp_all( 'ci_industry' ) ) ) );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/pp-set',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) use ( $pp_all, $pp_row, $pp_type ) {
+					$b    = (array) $r->get_json_params();
+					$type = $pp_type[ (string) ( $b['kind'] ?? '' ) ] ?? '';
+					if ( ! $type ) {
+						return new WP_Error( 'e2e_kind', 'kind is pathways or industries.', [ 'status' => 400 ] );
+					}
+					$id = 0;
+					foreach ( $pp_all( $type ) as $p ) {
+						if ( cic_pathway_name( $p->post_title ) === (string) $b['name'] ) {
+							$id = $p->ID;
+						}
+					}
+					if ( ! $id ) {
+						$id = wp_insert_post(
+							[
+								'post_type'   => $type,
+								'post_title'  => wp_slash( (string) $b['name'] ),
+								'post_status' => 'publish',
+								'menu_order'  => 900,
+							]
+						);
+						wp_set_object_terms( $id, [ 'gd' ], 'ci_major' );
+						update_post_meta( $id, 'ci_e2e_pp', 1 );
+					}
+					foreach ( (array) ( $b['fields'] ?? [] ) as $k => $v ) {
+						$f = cic_fields()[ $type ][ $k ] ?? null;
+						if ( $f ) {
+							update_post_meta( $id, 'ci_' . $k, cic_clean_field( $f, $v ) );
+						}
+					}
+					if ( isset( $b['title'] ) ) {
+						wp_update_post(
+							[
+								'ID'         => $id,
+								'post_title' => wp_slash( (string) $b['title'] ),
+							]
+						);
+					}
+					if ( 'trash' === ( $b['status'] ?? '' ) ) {
+						wp_trash_post( $id );
+					} elseif ( isset( $b['status'] ) ) {
+						wp_update_post(
+							[
+								'ID'          => $id,
+								'post_status' => sanitize_key( $b['status'] ),
+							]
+						);
+					}
+					if ( function_exists( 'cic_pp_settle' ) ) {
+						cic_pp_settle( $id );
+					}
+					cic_bust_site_data();
+					return new WP_REST_Response( $pp_row( get_post( $id ) ) );
+				},
+			]
+		);
+		register_rest_route(
+			'ci-e2e/v1',
+			'/pp-reset',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () use ( $pp_all ) {
+					$n = 0;
+					foreach ( array_merge( $pp_all( 'ci_pathway' ), $pp_all( 'ci_industry' ) ) as $p ) {
+						if ( get_post_meta( $p->ID, 'ci_e2e_pp', true ) ) {
+							wp_delete_post( $p->ID, true );
+							++$n;
+							continue;
+						}
+						foreach ( [ 'ci_page', 'ci_slug', 'ci_slug_set', 'ci_old_slugs', 'ci_summary', 'ci_work', 'ci_skills', 'ci_about', 'ci_blurb' ] as $k ) {
+							delete_post_meta( $p->ID, $k );
+						}
+						if ( 'publish' !== $p->post_status ) {
+							if ( 'trash' === $p->post_status ) {
+								wp_untrash_post( $p->ID );
+							}
+							wp_update_post(
+								[
+									'ID'          => $p->ID,
+									'post_status' => 'publish',
+								]
+							);
+						}
+					}
+					foreach ( get_posts(
+						[
+							'post_type'   => 'ci_role',
+							'post_status' => 'any',
+							'numberposts' => -1,
+							'fields'      => 'ids',
+						]
+					) as $rid ) {
+						delete_post_meta( $rid, 'ci_industries' );
+						delete_post_meta( $rid, 'ci_level' );
+					}
+					cic_bust_site_data();
+					return new WP_REST_Response( [ 'deleted' => $n ] );
+				},
+			]
+		);
 		// Page snapshots of the pages ?views= (comma-separated ci_pages keys): GET says each one's state; POST gives each a
 		// fresh made-up snapshot, keeping what it had; POST ?restore=1 puts back what they had.
 		register_rest_route(

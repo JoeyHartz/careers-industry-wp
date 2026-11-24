@@ -3383,6 +3383,12 @@ check( 'career interests report: per Pathway and Industry by major and class, th
 	[ 'All students', '', 'Industrial Design', 2027, 1 ],
 ] === cic_ci_tally( $tp, $tn ) );
 check( 'career interests report: nobody at all is no rows', [] === cic_ci_tally( [], $tn ) );
+/* Pathway and Industry pages (Pathways step 3) */
+lift( "$core/pathway-pages.php", 'cic_pp_slug' );
+check( 'page address: from what was typed, cleaned', 'brand-identity' === cic_pp_slug( ' Brand & Identity ', 'x', [], [] ) && 'cafe-design' === cic_pp_slug( 'Cafe  Design!', '', [], [] ) );
+check( 'page address: from the name when nothing usable was typed, and never empty', 'type-lettering' === cic_pp_slug( '', 'Type & lettering', [], [] ) && 'type-lettering' === cic_pp_slug( '!!!', 'Type & lettering', [], [] ) && 'page' === cic_pp_slug( '', '&&', [], [] ) );
+check( 'page address: one that is taken gets a number', 'brand-2' === cic_pp_slug( 'brand', '', [ 'brand' ], [] ) && 'brand-3' === cic_pp_slug( 'brand', '', [ 'brand', 'brand-2' ], [] ) );
+check( 'page address: a Pathway can never be "industries"', 'industries-2' === cic_pp_slug( 'Industries', '', [], [ 'industries' ] ) && 'industries-3' === cic_pp_slug( 'industries', '', [ 'industries-2' ], [ 'industries' ] ) );
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

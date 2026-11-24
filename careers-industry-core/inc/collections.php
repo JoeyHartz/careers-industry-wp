@@ -48,10 +48,34 @@ function cic_fields() {
 			],
 		],
 		'ci_pathway'   => [
-			'_note' => [
-				'label' => 'Major and order',
+			'page'    => [
+				'label' => 'Show its page',
+				'type'  => 'bool',
+				'help'  => 'Off: this Pathway is only a name and a tick box on the Pathways page. Turn on when the page below is ready.',
+			],
+			'slug'    => [
+				'label' => 'Page address',
+				'type'  => 'text',
+				'help'  => 'The last part of the page\'s address. Set from the name the first time the page is shown; change it only if you must: the old address will redirect.',
+			],
+			'summary' => [
+				'label' => 'Summary',
+				'type'  => 'textarea',
+				'help'  => 'One or two sentences. Also used in search results.',
+			],
+			'work'    => [
+				'label' => 'What the work is',
+				'type'  => 'textarea',
+			],
+			'skills'  => [
+				'label' => 'Skills',
+				'type'  => 'textarea',
+				'help'  => 'One per line.',
+			],
+			'_note'   => [
+				'label' => 'Major, order and photo',
 				'type'  => 'note',
-				'help'  => 'Majors: the Major box on the right. Order Pathways with Order (Page Attributes).',
+				'help'  => 'Majors: the Major box on the right. Order Pathways with Order (Page Attributes). Photo: Featured image.',
 			],
 		],
 		'ci_role'      => [
@@ -90,10 +114,24 @@ function cic_fields() {
 				'label' => 'One-line description',
 				'type'  => 'text',
 			],
+			'page'  => [
+				'label' => 'Show its page',
+				'type'  => 'bool',
+				'help'  => 'Off: this Industry is only a name and a tick box on the Pathways page. Turn on when the page below is ready.',
+			],
+			'slug'  => [
+				'label' => 'Page address',
+				'type'  => 'text',
+				'help'  => 'The last part of the page\'s address. Set from the name the first time the page is shown; change it only if you must: the old address will redirect.',
+			],
+			'about' => [
+				'label' => 'Longer description',
+				'type'  => 'textarea',
+			],
 			'_note' => [
-				'label' => 'Major',
+				'label' => 'Major and photo',
 				'type'  => 'note',
-				'help'  => 'Majors: the Major box on the right.',
+				'help'  => 'Majors: the Major box on the right. Photo: Featured image.',
 			],
 		],
 	];
@@ -449,12 +487,18 @@ foreach ( [ 'ci_portfolio', 'ci_pathway', 'ci_role', 'ci_industry' ] as $pt ) {
 					'ci_grad_year' => 'Year',
 					'ci_format'    => 'Format',
 				],
-				'ci_pathway'   => [ 'cic_role_count' => 'Role Titles' ],
+				'ci_pathway'   => [
+					'cic_role_count' => 'Role Titles',
+					'cic_page'       => 'Page',
+				],
 				'ci_role'      => [
 					'ci_pathway_id' => 'ID Pathway',
 					'ci_pathway_gd' => 'GD Pathway',
 				],
-				'ci_industry'  => [ 'ci_blurb' => 'Description' ],
+				'ci_industry'  => [
+					'ci_blurb' => 'Description',
+					'cic_page' => 'Page',
+				],
 			][ $pt ];
 			$out   = [];
 			foreach ( $c as $k => $v ) {
@@ -469,7 +513,10 @@ foreach ( [ 'ci_portfolio', 'ci_pathway', 'ci_role', 'ci_industry' ] as $pt ) {
 	add_action(
 		"manage_{$pt}_posts_custom_column",
 		function ( $col, $id ) {
-			if ( $col === 'cic_role_count' ) {
+			if ( $col === 'cic_page' ) {
+				$url = cic_pp_url( (int) $id );
+				echo $url ? '<a href="' . esc_url( $url ) . '">On</a>' : '—';
+			} elseif ( $col === 'cic_role_count' ) {
 				echo (int) cic_pathway_role_count( (int) $id );
 			} elseif ( strpos( $col, 'ci_pathway_' ) === 0 ) {
 				$p = get_post( (int) get_post_meta( $id, $col, true ) );
