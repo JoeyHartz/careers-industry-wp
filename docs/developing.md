@@ -241,7 +241,7 @@ What a developer must now know, from [the audit](audit-2026-11-22.md):
 - **Checks harness:** `dev/checks.php` counts a PHP warning or notice as a failure and exits 1 when a run stops before its summary line. Order checks go through `before()` and `in_order()`, which need every position found.
 - **Teardown gate:** `tests/e2e/global-teardown.js` throws when the theme or plugin logged PHP problems during the tests, so they fail the run.
 
-## Pathways
+## Pathways (1.53.0)
 
 - A Pathway is a private post type, `ci_pathway`, with the `ci_major` taxonomy (one major or both) and its own order (`menu_order`). A Role Title (`ci_role`) points at one Pathway per major with `ci_pathway_<major key>` meta, a Pathway's post ID or 0. `ci_pathway_id` is the Pathway for Industrial Design, not "the Pathway's ID".
 - `inc/pathways.php` holds the logic as pure functions, checked in `dev/checks.php`: `cic_pathway_key()` (capitals and spacing don't count), `cic_pathway_plan()` (labels to Pathways, with their order), `cic_pathway_similar()`, `cic_pathway_groups()` (one major's groups for the Pathways page) and `cic_pathway_name()`.
@@ -253,7 +253,7 @@ What a developer must now know, from [the audit](audit-2026-11-22.md):
 - `pre_trash_post` and `pre_delete_post` refuse a Pathway that `cic_pathway_role_count()` says is in use.
 - Tests: `tests/e2e/specs/37-pathways.spec.js`, with the `pathways-old`, `pathways-convert` and `pathways-state` test routes.
 
-## Pathway and Industry pages
+## Pathway and Industry pages (1.53.0)
 
 - A Pathway or Industry **has a page** when `cic_pp_has_page( $id )`: published, `ci_page` on, and an address. Everything public goes through that one test: the page, `cic_pp_url()` (and so every link), and the sitemap. Code is in `inc/pathway-pages.php`; the theme draws the page in `inc/pathway-page.php`.
 - **Fields** are ordinary `cic_fields()` fields (`ci_page`, `ci_slug`, `ci_summary`, `ci_work`, `ci_skills`; `ci_page`, `ci_slug`, `ci_about` beside `ci_blurb`). Textareas go through `sanitize_textarea_field`, so markup is removed when saved; the theme escapes everything again when it draws.
@@ -267,7 +267,7 @@ What a developer must now know, from [the audit](audit-2026-11-22.md):
 - **Sitemap:** a `pathways` provider (`wp-sitemap-pathways-1.xml`) lists the pages that are shown.
 - Tests: `tests/e2e/specs/39-pathway-pages.spec.js`, with the `pp-state`, `pp-set`, `pp-link`, `pp-orgs` and `pp-reset` test routes.
 
-## Career Interests
+## Career Interests (1.53.0)
 
 - A student's Career Interests are user meta `cic_career_interests` = `[ 'pathways' => int[], 'industries' => int[] ]` (post IDs, so a rename keeps every tick). `cic_ci_asked` is set once the screen after setting up was saved or skipped. Everything is in `inc/accounts/career-interests.php`.
 - **Read them with `cic_career_interests( $uid )`** (or `cic_ci_names()`): it leaves out anything not published now, so a Pathway or Industry in draft or in the trash hides its ticks and they come back with it. `cic_ci_stored()` is the raw list, for the export and for counting. `deleted_post` calls `cic_ci_forget()`.

@@ -193,7 +193,7 @@ Under **Site Content** there are three lists that fill the Pathways page:
 
 Renaming a Pathway renames it everywhere. A Pathway that still has Role Titles can't be moved to the trash: open each of its Role Titles and pick another Pathway first. A Pathway set to draft, and its Role Titles under it, leave the Pathways page until it is published again.
 
-**Upgrading.** Until now each Role Title had its area typed in as text. Updating turns each different area into a Pathway by itself, the first time anyone opens the site, and the Pathways page looks the same afterwards. Two areas that differed only in capitals or spacing become one Pathway. If two names are nearly the same (a typo, say), a notice on Site Content lists them: if they are meant to be one, move the Role Titles to one of them and delete the other, then press Dismiss.
+**Upgrading to 1.53.0.** Until now each Role Title had its area typed in as text. Updating turns each different area into a Pathway by itself, the first time anyone opens the site, and the Pathways page looks the same afterwards. Two areas that differed only in capitals or spacing become one Pathway. If two names are nearly the same (a typo, say), a notice on Site Content lists them: if they are meant to be one, move the Role Titles to one of them and delete the other, then press Dismiss.
 
 ### Pathway and Industry pages
 
