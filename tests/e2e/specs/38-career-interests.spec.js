@@ -178,3 +178,112 @@ test('Profiles and sharing counts students sharing their interests', async ({ pa
   const n = await page.locator('table.widefat tbody tr').evaluateAll((rows, c) => rows.reduce((t, r) => t + (parseInt(r.children[c].textContent, 10) || 0), 0), col);
   expect(n).toBe(2);
 });
+
+/* ---------- Ticking on the Pathways page ---------- */
+
+const tick = (page, name) => page.getByRole('checkbox', { name, exact: true });
+
+test('a student ticks Pathways and Industries on the Pathways page and they are saved', async ({ page, request }) => {
+  await request.post(R + 'ci-reset');
+  await setPerson(request, { who: 'student', as: 'student', major: 'gd' });
+  await login(page, 'student');
+  const errs = watchErrors(page);
+  await page.goto('/pathways/');
+  await expect(page.locator('#pw-pick')).toHaveText('Tick the Pathways and Industries you’re interested in.');
+  await expect(page.locator('.pw h2').first()).toHaveText('Graphic Design'); // their own major first
+  await expect(page.getByRole('link', { name: 'Also see Industrial Design' })).toBeVisible();
+  await tick(page, 'Brand & identity').check();
+  await page.locator('.pw').first().locator('.pw-ind').getByRole('checkbox').first().check();
+  await expect(page.locator('#pw-pick')).toHaveText('1 Pathway and 1 Industry ticked.');
+  await expect.poll(async () => (await person(request, 'student')).shown.pathways).toEqual(['Brand & identity']);
+  await expect.poll(async () => (await person(request, 'student')).shown.industries.length).toBe(1);
+  await page.reload();
+  await expect(tick(page, 'Brand & identity')).toBeChecked();
+  await expect(page.locator('#pw-pick')).toHaveText('1 Pathway and 1 Industry ticked.');
+  await tick(page, 'Brand & identity').uncheck();
+  await expect.poll(async () => (await person(request, 'student')).shown.pathways).toEqual([]);
+  expect(errs).toEqual([]);
+});
+
+test('a Pathway under both majors is one tick', async ({ page, request }) => {
+  await login(page, 'student');
+  await page.goto('/pathways/');
+  const both = tick(page, 'Leadership & independent work');
+  await expect(both).toHaveCount(2);
+  await both.first().check();
+  await expect(both.nth(1)).toBeChecked();
+  await expect.poll(async () => (await person(request, 'student')).stored.pathways.length).toBe(1);
+  await both.nth(1).uncheck();
+  await expect(both.first()).not.toBeChecked();
+  await expect.poll(async () => (await person(request, 'student')).stored.pathways.length).toBe(0);
+});
+
+test('quick ticks in a row are all saved', async ({ page, request }) => {
+  await login(page, 'student');
+  await page.goto('/pathways/');
+  const names = ['Brand & identity', 'Advertising & marketing', 'Editorial & publishing', 'Type & lettering', 'Motion, film & media', 'Production & print'];
+  await page.evaluate((ns) => {
+    ns.forEach((n) => { [...document.querySelectorAll('.pw-g h3 label')].find((l) => l.textContent.trim() === n).querySelector('input').click(); });
+  }, names);
+  await expect.poll(async () => (await person(request, 'student')).shown.pathways.length).toBe(6);
+  await expect(page.locator('#pw-pick')).toContainText('The fewer you pick, the more useful this is to the people helping you.'); // more than 5 Pathways
+  await tick(page, 'Production & print').uncheck();
+  await expect(page.locator('#pw-pick')).not.toContainText('The fewer you pick');
+  await expect.poll(async () => (await person(request, 'student')).shown.pathways.length).toBe(5);
+});
+
+test('a save that fails puts the box back and says so', async ({ page, request }) => {
+  await login(page, 'student');
+  await page.goto('/pathways/');
+  await page.route('**/ci/v1/me/career-interests', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"Try again."}' }));
+  const box = tick(page, 'Illustration & information');
+  await box.check();
+  await expect(box).not.toBeChecked();
+  await expect(page.locator('#toast')).toContainText('Try again.');
+  await expect(page.locator('#pw-pick')).toHaveText('5 Pathways and 1 Industry ticked.');
+  await page.unroute('**/ci/v1/me/career-interests');
+  expect((await person(request, 'student')).shown.pathways).toHaveLength(5);
+});
+
+test('signed out, the page asks you to sign in; faculty, partners, alumni and staff see no ticks', async ({ page }) => {
+  await page.context().clearCookies();
+  await page.goto('/pathways/');
+  await expect(page.getByRole('link', { name: 'Sign in to save your interests' })).toHaveAttribute('href', /to=.*pathways/);
+  await expect(page.locator('.pw-tick')).toHaveCount(0);
+  await expect(page.locator('.pw h2').first()).toHaveText('Industrial Design'); // the page's own order
+  for (const who of ['faculty2', 'employer2', 'alum2', 'admin']) {
+    await login(page, who);
+    await page.goto('/pathways/');
+    await expect(page.locator('.pw').first(), who).toBeVisible();
+    await expect(page.locator('.pw-tick'), who).toHaveCount(0);
+    await expect(page.locator('#pw-pick'), who).toHaveCount(0);
+    await expect(page.getByText('Sign in to save your interests'), who).toHaveCount(0);
+  }
+});
+
+test('the role search still filters with the tick boxes there', async ({ page }) => {
+  await login(page, 'student');
+  await page.goto('/pathways/');
+  await page.fill('#pw-q', 'packaging');
+  await expect(page.locator('.pw-g li:visible').first()).toContainText(/packaging/i);
+  await expect(page.locator('#pw-count')).toContainText('match');
+  await page.fill('#pw-q', 'zzzz');
+  await expect(page.locator('#pw-empty')).toBeVisible();
+});
+
+test('the Pathways page with a student\'s tick boxes meets WCAG 2 AA, in both themes', async ({ page }) => {
+  const AXE = require('fs').readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+  await login(page, 'student');
+  for (const theme of ['light', 'dark']) {
+    await page.addInitScript((t) => { try { localStorage.setItem('ci-theme', JSON.stringify(t)); } catch (e) { /* no storage */ } }, theme);
+    await page.goto('/pathways/');
+    await page.waitForTimeout(1200);
+    await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 700) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } window.scrollTo(0, 0); });
+    await page.waitForTimeout(900);
+    await expect(page.locator('.pw-tick').first()).toBeVisible();
+    await page.addScriptTag({ content: AXE });
+    const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations
+      .map((x) => x.id + ': ' + x.nodes.slice(0, 3).map((n) => n.target.join(' ') + ' (' + ((n.any[0] || n.all[0] || {}).message || '').slice(0, 110) + ')').join('; ')));
+    expect(v, theme + '\n' + v.join('\n')).toEqual([]);
+  }
+});

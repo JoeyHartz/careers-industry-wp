@@ -107,6 +107,20 @@ add_action(
 			wp_script_add_data( 'ci-sec-' . $f, 'strategy', 'defer' );
 			$deps[] = 'ci-sec-' . $f;
 		}
+		// Career Interests (the piece the Pathways page and the account page share): only where ticks are shown
+		if ( in_array( 'pathways', ci_section_files(), true ) || ci_current_view() === 'account' ) {
+			wp_register_script(
+				'ci-interests',
+				ci_asset( 'assets/js/interests.js' )[0],
+				[],
+				ci_asset( 'assets/js/interests.js' )[1],
+				[
+					'in_footer' => true,
+					'strategy'  => 'defer',
+				]
+			);
+			$deps[] = 'ci-interests';
+		}
 		wp_enqueue_script(
 			'ci-site',
 			ci_asset( 'assets/js/site.js' )[0],

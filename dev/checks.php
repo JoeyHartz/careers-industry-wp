@@ -2965,7 +2965,7 @@ foreach ( glob( "$ROOT/careers-industry/assets/js/sections/*.js" ) as $f8 ) {
 	foreach ( $am8[1] as $a8 ) {
 		$need[] = $alias8[ $a8 ];
 	}
-	preg_match_all( '/\b(?:A\.SITE|CI\.site)\.([a-z]+)/', $js8, $sm8 );
+	preg_match_all( '/\b(?:A\.SITE|CI\.site)\.([a-zA-Z]+)/', $js8, $sm8 );
 	$need = array_merge( $need, $sm8[1] );
 	if ( false !== strpos( $js8, 'sp-grid' ) ) {
 		$need[] = 'portfolios'; // the student portfolio grid (renderSP() in site.js)
@@ -3340,6 +3340,22 @@ $pol = (string) file_get_contents( "$core/accounts/policies.php" );
 check( 'sharing: Career Interests are the fifth item, last, and the consent wording is dated', (bool) preg_match( "/'profile'\\s+=> 'My profile details[^\\n]+\\n\\s+'career_interests' => 'My career interests',\\n\\];/", $pol ) && str_contains( $pol, "const CIC_CONSENT_VERSION = '2026-11-24';" ) );
 check( 'privacy notice: says who sees career interests', str_contains( $pol, '<strong>Career interests</strong> a student ticks (the Pathways and Industries they want to work in) are seen by Industry Relations staff, and by faculty, partners and alumni only if the student chooses to share them.' ) && str_contains( $pol, 'the Pathways and Industries you tick as career interests' ) );
 check( 'privacy notice: nobody is asked to agree again', str_contains( $pol, "get_option( 'cic_policy_version', '2026-11-11' )" ) );
+$ij = (string) @file_get_contents( "$ROOT/careers-industry/assets/js/interests.js" );
+$ci = js_run( 'var window = {}; ' . $ij . '; var I = window.CI_INTERESTS; var a = { pathways: [1], industries: [] };
+  var sent = [], land = []; var api = function (p, o) { sent.push([p, o.body.pathways.slice()]); return new Promise(function (ok) { land.push(function () { ok({ n: sent.length }); }); }); };
+  var save = I.saver(api); var got = [];
+  [[1], [1, 2], [1, 2, 3]].forEach(function (l) { save({ pathways: l, industries: [] }).then(function (r) { got.push(r.n); }); });
+  land[0](); setTimeout(function () { land[1](); setTimeout(function () {
+    console.log(JSON.stringify({ limits: I.LIMITS, note: I.NOTE, over: [I.over({ pathways: [1,2,3,4,5], industries: [1,2,3,4,5,6,7,8] }), I.over({ pathways: [1,2,3,4,5,6], industries: [] }), I.over({ pathways: [], industries: [1,2,3,4,5,6,7,8,9] })],
+      on: I.toggle(a, "pathways", 2, true), twice: I.toggle(a, "pathways", 1, true), off: I.toggle(a, "pathways", 1, false), same: a,
+      sent: sent, got: got, order: [I.order([["A",0,0,0,0,"id"],["B",0,0,0,0,"gd"]], "gd").map(function (o) { return o[5]; }), I.order([["A",0,0,0,0,"id"],["B",0,0,0,0,"gd"]], "other").map(function (o) { return o[5]; })] }));
+  }, 5); }, 5);' );
+check( 'interests.js: the limits and the note', [ 'pathways' => 5, 'industries' => 8 ] === ( $ci['limits'] ?? null ) && 'The fewer you pick, the more useful this is to the people helping you.' === ( $ci['note'] ?? '' ) );
+check( 'interests.js: over only above 5 Pathways or 8 Industries', [ false, true, true ] === ( $ci['over'] ?? null ) );
+check( 'interests.js: toggle adds once, removes, and leaves the list it was given alone', [ 1, 2 ] === ( $ci['on']['pathways'] ?? null ) && [ 1 ] === ( $ci['twice']['pathways'] ?? null ) && [] === ( $ci['off']['pathways'] ?? null ) && [ 1 ] === ( $ci['same']['pathways'] ?? null ) );
+check( 'interests.js: saves go out one at a time and the last list wins', [ [ 'me/career-interests', [ 1 ] ], [ 'me/career-interests', [ 1, 2, 3 ] ] ] === ( $ci['sent'] ?? null ) && [ 2, 2, 2 ] === ( $ci['got'] ?? null ) );
+check( 'interests.js: a save is a POST (the site\'s request helper sends GET unless told)', str_contains( $ij, "api('me/career-interests', { method: 'POST', body: body })" ) );
+check( 'interests.js: the student\'s own program comes first; Other leaves the order', [ [ 'gd', 'id' ], [ 'id', 'gd' ] ] === ( $ci['order'] ?? null ) );
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

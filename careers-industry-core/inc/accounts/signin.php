@@ -181,7 +181,7 @@ function cic_me_front() {
 		'email'           => $u->user_email,
 		// the organization a partner or alum belongs to (prefills the meeting form on the inquiry page)
 		'org'             => in_array( $kind, [ 'employer', 'community', 'alumni' ], true ) ? ( function_exists( 'cic_user_org' ) && cic_user_org( $uid ) ? cic_ptitle( cic_user_org( $uid ) ) : ( (string) get_user_meta( $uid, 'cic_org_name', true ) ?: (string) get_user_meta( $uid, 'cic_alum_company', true ) ) ) : '',
-		'careerInterests' => function_exists( 'cic_ci_can_edit' ) && cic_ci_can_edit( $uid ) ? cic_career_interests( $uid ) : null, // a student's ticks, for the Pathways page
+		'careerInterests' => function_exists( 'cic_ci_can_edit' ) && cic_ci_can_edit( $uid ) ? cic_career_interests( $uid ) + [ 'major' => (string) get_user_meta( $uid, 'cic_major', true ) ] : null, // a student's ticks, for the Pathways page
 		'saved'           => array_values( cic_umeta_arr( $uid, 'cic_saved' ) ),
 		'tracked'         => array_values( array_filter( array_map( fn( $a ) => $a['key'] ?? '', cic_umeta_arr( $uid, 'cic_apps' ) ) ) ),
 		'trackedIds'      => (object) array_column( array_filter( cic_umeta_arr( $uid, 'cic_apps' ), fn( $a ) => ! empty( $a['key'] ) ), 'id', 'key' ),

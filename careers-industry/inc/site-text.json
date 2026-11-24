@@ -1599,8 +1599,20 @@
    "d": "Try “packaging”, “medical” or “director”"
   },
   {
+   "k": "Pathways|Interests › Nothing ticked yet",
+   "d": "Tick the Pathways and Industries you’re interested in."
+  },
+  {
    "k": "Pathways|Industries › Text after the program name",
    "d": " graduates work across almost every industry. A few of the places your work could live:"
+  },
+  {
+   "k": "Pathways|Interests › Link to the other program",
+   "d": "Also see"
+  },
+  {
+   "k": "Pathways|Interests › Signed out",
+   "d": "Sign in to save your interests"
   },
   {
    "k": "Pathways|Search › Nothing found",

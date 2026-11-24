@@ -445,6 +445,7 @@ window.CI_SITE = function (CI_IN) {
     art: art,
     chipRow: chipRow,
     countdownDays: countdownDays,
+    api: api,
     attr: attr,
     esc: esc,
     evRows: evRows,
@@ -464,6 +465,7 @@ window.CI_SITE = function (CI_IN) {
     tsReset: tsReset,
     tsToken: tsToken,
     signinHref: signinHref,
+    toast: toast,
     revLabel: revLabel,
     get upcoming() { return upcoming; },
     waysGrid: waysGrid
