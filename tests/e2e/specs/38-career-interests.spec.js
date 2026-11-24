@@ -287,3 +287,89 @@ test('the Pathways page with a student\'s tick boxes meets WCAG 2 AA, in both th
     expect(v, theme + '\n' + v.join('\n')).toEqual([]);
   }
 });
+
+/* ---------- The account: the screen after setting up, and My interests ---------- */
+
+test('after onboarding, a new student is asked once and can save', async ({ page, request }) => {
+  const p = await setPerson(request, { who: 'new', as: 'pending-student', major: 'gd', year: new Date().getFullYear() + 2 });
+  await signInAs(page, p);
+  await page.goto('/account/');
+  await expect(page.locator('h1')).toHaveText('What are you interested in?');
+  await expect(page.locator('#view')).toContainText('While you wait for approval, tell us what you’re interested in.');
+  const f = page.locator('#ac-ci-ask');
+  await expect(f.locator('input[name=pathways]:visible')).toHaveCount(10); // Graphic Design's ten
+  await expect(f.locator('details')).not.toHaveAttribute('open', '');
+  await expect(f.locator('details summary')).toHaveText('Also see Industrial Design');
+  await f.getByRole('checkbox', { name: 'Brand & identity' }).check();
+  await f.locator('details summary').click();
+  await f.getByRole('checkbox', { name: 'Product design' }).check();
+  await expect(f.getByRole('checkbox', { name: 'Leadership & independent work' })).toHaveCount(1); // once, with their own major
+  await expect(f).not.toContainText(/staff|faculty|partner|Industry Relations/i);
+  await f.getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('h1')).toContainText('Thanks');
+  const s = await person(request, p.login);
+  expect(s.shown.pathways.sort()).toEqual(['Brand & identity', 'Product design']);
+  expect(s.asked).toBe(true);
+  await page.reload();
+  await expect(page.locator('h1')).toContainText('Thanks'); // not asked again
+});
+
+test('Skip saves nothing and is not asked again; a major of Other sees both majors open', async ({ page, request }) => {
+  const p = await setPerson(request, { who: 'new', as: 'pending-student', major: 'other', year: new Date().getFullYear() + 1 });
+  await signInAs(page, p);
+  await page.goto('/account/');
+  const f = page.locator('#ac-ci-ask');
+  await expect(f.locator('details')).toHaveCount(0);
+  await expect(f.locator('input[name=pathways]:visible')).toHaveCount(20);
+  await expect(f.locator('input[name=industries]:visible')).toHaveCount(48);
+  // more than five Pathways: the note, and no limit
+  for (const n of ['Product design', 'Visualization', 'CMF & trends', 'Research & strategy', 'Brand & identity']) await f.getByRole('checkbox', { name: n }).check();
+  await expect(f).not.toContainText('The fewer you pick');
+  await f.getByRole('checkbox', { name: 'Type & lettering' }).check();
+  await expect(f).toContainText('The fewer you pick, the more useful this is to the people helping you.');
+  await f.getByRole('button', { name: 'Skip' }).click();
+  await expect(page.locator('h1')).toContainText('Thanks');
+  const s = await person(request, p.login);
+  expect(s.stored).toEqual({ pathways: [], industries: [] });
+  expect(s.asked).toBe(true);
+});
+
+test('"Change my answers" still opens the set-up form once the interests screen is done', async ({ page, request }) => {
+  const p = await setPerson(request, { who: 'new', as: 'pending-student', major: 'id', year: new Date().getFullYear() + 1 });
+  await signInAs(page, p);
+  await page.goto('/account/');
+  await expect(page.locator('#ac-ci-ask input[name=pathways]:visible')).toHaveCount(11); // Industrial Design's eleven
+  await page.locator('#ac-ci-ask').getByRole('button', { name: 'Skip' }).click();
+  await page.getByRole('button', { name: 'Change my answers' }).click();
+  await expect(page.locator('#ac-setup')).toBeVisible();
+});
+
+test('My interests in the account lists the ticks, removes one, and links to the Pathways page', async ({ page, request }) => {
+  await setPerson(request, { who: 'student', as: 'student', picks: { pathways: ['Brand & identity', 'Type & lettering'], industries: [] } });
+  await login(page, 'student');
+  await page.goto('/account/#profile');
+  const sec = page.locator('.ac-sec', { has: page.getByRole('heading', { name: 'My interests' }) });
+  await expect(sec.locator('.ci-chip')).toHaveText([/Brand & identity/, /Type & lettering/]);
+  await expect(sec.getByRole('link', { name: 'Add more on the Pathways page' })).toHaveAttribute('href', /\/pathways\//);
+  await page.fill('#f-about', 'Typed and not saved yet'); // removing a tick must not throw away what's typed in the profile
+  await sec.getByRole('button', { name: 'Remove Brand & identity' }).click();
+  await expect(sec.locator('.ci-chip')).toHaveText([/Type & lettering/]);
+  await expect.poll(async () => (await person(request, 'student')).shown.pathways).toEqual(['Type & lettering']);
+  await expect(page.locator('#f-about')).toHaveValue('Typed and not saved yet');
+  await sec.getByRole('button', { name: 'Remove Type & lettering' }).click();
+  await expect(sec).toContainText('Tick the Pathways and Industries you’re interested in.');
+  await expect(sec.getByRole('link', { name: 'Choose on the Pathways page' })).toBeVisible();
+  // the section sits before sharing, and says nothing about who sees it
+  const titles = await page.locator('#ac-body .ac-sec h2').allInnerTexts();
+  expect(titles.findIndex((t) => /My interests/.test(t))).toBe(titles.findIndex((t) => /Share your profile/.test(t)) - 1);
+  await expect(sec).not.toContainText(/staff|faculty|partner|Industry Relations/i);
+});
+
+test('faculty, partners and alumni have no My interests section', async ({ page }) => {
+  for (const who of ['faculty2', 'employer2', 'alum2']) {
+    await login(page, who);
+    await page.goto('/account/#profile');
+    await expect(page.locator('#ac-body')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'My interests' }), who).toHaveCount(0);
+  }
+});
