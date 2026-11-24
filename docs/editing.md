@@ -195,6 +195,45 @@ Renaming a Pathway renames it everywhere. A Pathway that still has Role Titles c
 
 **Upgrading.** Until now each Role Title had its area typed in as text. Updating turns each different area into a Pathway by itself, the first time anyone opens the site, and the Pathways page looks the same afterwards. Two areas that differed only in capitals or spacing become one Pathway. If two names are nearly the same (a typo, say), a notice on Site Content lists them: if they are meant to be one, move the Role Titles to one of them and delete the other, then press Dismiss.
 
+### Career Interests
+
+Students can tick the Pathways and Industries they want to work in. It is optional, and a student can tick as many or as few as they like.
+
+**Where students tick**
+
+- **After setting up their account**, a new student sees one optional screen, with Save and Skip. It is shown once.
+- **On the Pathways page**, a signed-in student has a tick box beside each Pathway and each Industry, with their own major's program first. Each tick is saved as it is made. Someone signed out sees "Sign in to save your interests"; faculty, partners, alumni and staff see the page as it always was.
+- **In their account**, under Profile, "My interests" lists what they ticked, with a Remove on each and a link to the Pathways page to add more.
+
+**Where you see them**
+
+- **A student's account** (Accounts, then the student): a Career Interests row lists their Pathways and Industries and says whether they share them. Nothing there changes them: only the student can.
+- **Reports › Career Interests**: how many students ticked each Pathway and Industry, by major and class, with a CSV. It counts every approved student, shared or not, and names nobody. It also shows how many students ticked nothing, so a low number isn't read as low interest. Students still waiting for approval are left out. The report is today's picture, so the dates at the top don't apply.
+- **Reports › Profiles and sharing** has a new column, Sharing interests.
+
+**Who else sees them**
+
+Faculty, partners and alumni see a student's Career Interests only if the student ticks a fifth item, **My career interests**, under "Share your profile". It starts off for everyone, including students who already share other things. When it is on, the student's card in the directory shows "Pathways:" and "Industries:", and the directory's Pathway and Industry filters find them. The filters never find a student who hasn't shared their interests, for staff either: use the report or the student's account for that.
+
+**Changing the lists**
+
+- **Renaming** a Pathway or Industry keeps every student's tick.
+- **Moving one to the trash** hides it from students' lists; restoring it brings the ticks back. If students ticked it, you are asked first, with the number.
+- **Deleting one permanently** removes it from every student's list. Nobody is emailed.
+
+**When students become alumni**
+
+At the June conversion a student's Career Interests are kept as they were, for staff only: on their account and, by class, in the report. The alumnus or alumna can't change them, and they aren't shown in the directory or on a Public Alumni Profile.
+
+**Add this to the Privacy Notice by hand**
+
+The plugin never changes a Privacy Notice you have edited, so on this site add these yourself (Pages › Privacy Notice):
+
+1. Under **Who can see it**, after the line about student profiles, add: "**Career interests** a student ticks (the Pathways and Industries they want to work in) are seen by Industry Relations staff, and by faculty, partners and alumni only if the student chooses to share them."
+2. Under **What we collect**, add to the Students row: "the Pathways and Industries you tick as career interests".
+
+Don't press "Ask everyone to agree again" for this: ticking is optional, and nothing about what people already agreed to has changed.
+
 ## Portfolio reviews
 
 A Portfolio review is a short one-to-one session where a Reviewer (faculty, a partner or an alumnus) gives a student feedback on their portfolio. Each date is a Review Event: the Reviewers, Slots and Review Sessions of one Portfolio Reviews Event (or of the Expo). Staff run them from **Careers & Industry › Events › Portfolio reviews**.

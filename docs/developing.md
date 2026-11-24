@@ -253,6 +253,19 @@ What a developer must now know, from [the audit](audit-2026-11-22.md):
 - `pre_trash_post` and `pre_delete_post` refuse a Pathway that `cic_pathway_role_count()` says is in use.
 - Tests: `tests/e2e/specs/37-pathways.spec.js`, with the `pathways-old`, `pathways-convert` and `pathways-state` test routes.
 
+## Career Interests
+
+- A student's Career Interests are user meta `cic_career_interests` = `[ 'pathways' => int[], 'industries' => int[] ]` (post IDs, so a rename keeps every tick). `cic_ci_asked` is set once the screen after setting up was saved or skipped. Everything is in `inc/accounts/career-interests.php`.
+- **Read them with `cic_career_interests( $uid )`** (or `cic_ci_names()`): it leaves out anything not published now, so a Pathway or Industry in draft or in the trash hides its ticks and they come back with it. `cic_ci_stored()` is the raw list, for the export and for counting. `deleted_post` calls `cic_ci_forget()`.
+- `cic_ci_can_edit( $uid )`: a student, or a student still awaiting approval (not a declined, suspended or removed account, which sits in the same Pending role). Staff, faculty, partners and alumni never. No staff screen writes the meta.
+- `POST /ci/v1/me/career-interests` replaces the whole list (`pathways`, `industries`; `asked` marks the screen done). A save keeps the stored IDs that are hidden at that moment. It writes no log line.
+- The front end gets: `careerInterests` and `ciOptions` in the `/me` payload; `careerInterests` (with the student's major) in `CI.me`; `pathwayPick` in site data, listed in `CI_SECTION_SITE['pathways']`.
+- `assets/js/interests.js` (`window.CI_INTERESTS`) is the one piece the Pathways page and the account page share: the limits and their note, `toggle()`, `order()` and `saver()`. Each change sends the whole list, so `saver()` sends one at a time and lets a newer list replace a waiting one; without that, quick ticks could land out of order and leave an older list saved. `site.js`'s `api()` sends GET unless told, so the saver names POST.
+- Sharing is the item `career_interests` in `CIC_SHARE_ITEMS`; `cic_dir_card()` adds `pathways`, `industries`, `pathwayIds` and `industryIds` only when it is shared, and the directory's filters match on the IDs in the browser. `CIC_CONSENT_VERSION` is the date the list of items last changed.
+- The report is `cic_ci_report()`, its rows the pure `cic_ci_tally()` (checked in `dev/checks.php`). `cic_ci_counts()` feeds the question asked before trashing (an inline script on the Pathways and Industries screens).
+- **"Interests" on its own is the contact form's topics** (`interests` in site data, `cic_interests()`): never use the bare word for this.
+- Tests: `tests/e2e/specs/38-career-interests.spec.js`, with the `ci-person` and `ci-reset` test routes. A student awaiting approval and a conversion to alumni use throwaway accounts the route makes and `ci-reset` deletes.
+
 ## Build, test, release
 
 - `npm run build` writes the minified files (the release does this too).
