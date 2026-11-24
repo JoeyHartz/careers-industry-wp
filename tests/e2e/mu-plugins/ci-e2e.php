@@ -2639,6 +2639,168 @@ add_action(
 				},
 			]
 		);
+		// Career Interests (spec 38). ci-person: GET ?who=<login> says what the site holds for one person. POST (JSON) makes
+		// or changes one: who (a login, or "new" for a throwaway NetID-style account, deleted by ci-reset), as (student,
+		// pending-student: onboarded and awaiting approval, declined, suspended, alumni: through the real conversion),
+		// major, year, picks { pathways: [names], industries: [names] } and share [items], both written straight to the
+		// account. It answers { id, login, password } (the password only for a throwaway).
+		$ci_state = function ( WP_User $u ) {
+			$stored = (array) get_user_meta( $u->ID, 'cic_career_interests', true );
+			$share  = (array) get_user_meta( $u->ID, 'cic_share', true );
+			return [
+				'id'      => $u->ID,
+				'login'   => $u->user_login,
+				'kind'    => cic_user_kind( $u->ID ),
+				'stored'  => [
+					'pathways'   => array_values( array_map( 'intval', (array) ( $stored['pathways'] ?? [] ) ) ),
+					'industries' => array_values( array_map( 'intval', (array) ( $stored['industries'] ?? [] ) ) ),
+				],
+				'shown'   => function_exists( 'cic_ci_names' ) ? cic_ci_names( $u->ID ) : null,
+				'asked'   => (bool) get_user_meta( $u->ID, 'cic_ci_asked', true ),
+				'share'   => array_values( (array) ( $share['items'] ?? [] ) ),
+				'options' => function_exists( 'cic_ci_options' ) ? cic_ci_options() : null,
+			];
+		};
+		register_rest_route(
+			'ci-e2e/v1',
+			'/ci-person',
+			[
+				'methods'             => [ 'GET', 'POST' ],
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) use ( $ci_state ) {
+					$b    = 'POST' === $r->get_method() ? (array) $r->get_json_params() : [ 'who' => (string) $r['who'] ];
+					$pass = '';
+					if ( 'new' === ( $b['who'] ?? '' ) ) {
+						$login = 'ci-tmp-' . strtolower( wp_generate_password( 8, false ) );
+						$pass  = 'Tmp-' . wp_generate_password( 12, false ) . '-1!';
+						$id    = wp_insert_user(
+							[
+								'user_login'   => $login,
+								'user_email'   => $login . '@illinois.edu',
+								'user_pass'    => $pass,
+								'role'         => 'ci_student',
+								'first_name'   => 'Tmp',
+								'last_name'    => $login,
+								'display_name' => 'Tmp ' . $login,
+							]
+						);
+						if ( is_wp_error( $id ) ) {
+							return $id;
+						}
+						update_user_meta( $id, 'ci_e2e_tmp', 1 );
+						update_user_meta( $id, 'cic_agreed', cic_policy_version() );
+						$u = get_userdata( $id );
+					} else {
+						$u = get_user_by( 'login', (string) ( $b['who'] ?? '' ) );
+					}
+					if ( ! $u ) {
+						return new WP_Error( 'e2e_no_user', 'No such user.', [ 'status' => 404 ] );
+					}
+					if ( 'GET' === $r->get_method() ) {
+						return new WP_REST_Response( $ci_state( $u ) );
+					}
+					if ( isset( $b['major'] ) ) {
+						update_user_meta( $u->ID, 'cic_major', sanitize_key( $b['major'] ) );
+						update_user_meta( $u->ID, 'cic_major_other', 'other' === $b['major'] ? 'Studio Art' : '' );
+					}
+					if ( isset( $b['year'] ) ) {
+						update_user_meta( $u->ID, 'cic_grad_year', (int) $b['year'] );
+					}
+					switch ( (string) ( $b['as'] ?? '' ) ) {
+						case 'student':
+							$u->set_role( 'ci_student' );
+							update_user_meta( $u->ID, 'cic_status', 'approved' );
+							break;
+						case 'pending-student':
+						case 'declined':
+						case 'suspended':
+							$u->set_role( 'ci_pending' );
+							update_user_meta( $u->ID, 'cic_req_role', 'student' );
+							update_user_meta( $u->ID, 'cic_onboarded', time() );
+							update_user_meta( $u->ID, 'cic_status', 'pending-student' === $b['as'] ? 'pending' : $b['as'] );
+							break;
+						case 'alumni':
+							$p                   = cic_profile( $u->ID );
+							$p['personal_email'] = $u->user_login . '@alum-e2e.example';
+							update_user_meta( $u->ID, 'cic_profile', $p );
+							update_user_meta( $u->ID, 'cic_pemail_ok', $p['personal_email'] );
+							$ok = cic_convert_to_alumni( $u->ID, 'e2e' );
+							if ( is_wp_error( $ok ) ) {
+								return $ok;
+							}
+							$pass = 'Alum-' . wp_generate_password( 12, false ) . '-1!';
+							wp_set_password( $pass, $u->ID );
+							update_user_meta( $u->ID, 'cic_email_ok', 1 );
+							break;
+					}
+					if ( isset( $b['picks'] ) ) {
+						$o    = cic_ci_options();
+						$pick = [];
+						foreach ( [ 'pathways', 'industries' ] as $kind ) {
+							$pick[ $kind ] = [];
+							foreach ( (array) ( $b['picks'][ $kind ] ?? [] ) as $name ) {
+								foreach ( $o[ $kind ] as $x ) {
+									if ( $x['name'] === $name ) {
+										$pick[ $kind ][] = (int) $x['id'];
+									}
+								}
+							}
+						}
+						update_user_meta( $u->ID, 'cic_career_interests', $pick );
+					}
+					if ( isset( $b['share'] ) ) {
+						update_user_meta(
+							$u->ID,
+							'cic_share',
+							[
+								'items'   => array_values( array_map( 'sanitize_key', (array) $b['share'] ) ),
+								'at'      => time(),
+								'version' => CIC_CONSENT_VERSION,
+							]
+						);
+					}
+					clean_user_cache( $u->ID );
+					return new WP_REST_Response(
+						[
+							'id'       => $u->ID,
+							'login'    => $u->user_login,
+							'password' => $pass,
+						]
+					);
+				},
+			]
+		);
+		// The three fixture students tick nothing, share nothing and were never asked; every throwaway account is deleted.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/ci-reset',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function () {
+					require_once ABSPATH . 'wp-admin/includes/user.php';
+					foreach ( [ 'student', 'student2', 'student3' ] as $login ) {
+						$u = get_user_by( 'login', $login );
+						if ( $u ) {
+							delete_user_meta( $u->ID, 'cic_career_interests' );
+							delete_user_meta( $u->ID, 'cic_ci_asked' );
+							delete_user_meta( $u->ID, 'cic_share' );
+						}
+					}
+					$gone = 0;
+					foreach ( get_users(
+						[
+							'meta_key' => 'ci_e2e_tmp',
+							'fields'   => 'ID',
+						]
+					) as $id ) {
+						wp_delete_user( (int) $id );
+						++$gone;
+					}
+					return new WP_REST_Response( [ 'deleted' => $gone ] );
+				},
+			]
+		);
 		// Page snapshots of the pages ?views= (comma-separated ci_pages keys): GET says each one's state; POST gives each a
 		// fresh made-up snapshot, keeping what it had; POST ?restore=1 puts back what they had.
 		register_rest_route(

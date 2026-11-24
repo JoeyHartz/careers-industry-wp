@@ -2949,7 +2949,7 @@ if ( ! defined( 'CI_SECTION_SITE' ) && isset( $cs8[1] ) ) {
 lift( "$theme/sections.php", 'ci_site_keys' );
 check( 'P2: no section file, no site data', [] === ci_site_keys( [] ) && [] === ci_site_keys( [ 'jobs', 'credit', 'events' ] ) );
 check( 'P2: the home page gets the strip only', [ 'strip' ] === ci_site_keys( [ 'home' ] ) );
-check( 'P2: keys from several files, once each', [ 'strip', 'pathways', 'employers' ] === ci_site_keys( [ 'home', 'pathways', 'employers' ] ) );
+check( 'P2: keys from several files, once each', [ 'strip', 'pathways', 'pathwayPick', 'employers' ] === ci_site_keys( [ 'home', 'pathways', 'employers' ] ) );
 // every read of the site data in the scripts is covered: a section file's reads by its own entry, site.js's and the guides' by the files that use them
 $alias8 = [ 'OUTCOMES' => 'pathways', 'PARTNERS' => 'strip', 'marquee' => 'strip', 'EMPLOYERS' => 'employers', 'COMMUNITY' => 'community', 'ALUMNI' => 'alumni', 'INTERESTS' => 'interests', 'HINTS' => 'hints', 'FOLLOWUP' => 'followup' ];
 $cov8   = true;
@@ -3331,6 +3331,11 @@ foreach ( [ 'id', 'gd' ] as $mj ) {
 }
 check( 'site data is not cached while the labels are still being converted', (bool) preg_match( "/if \\( get_option\\( 'cic_pathways_v' \\) === '1' \\) \\{\\s+set_transient\\(\\s*'cic_site_data'/", (string) file_get_contents( "$core/site-data.php" ) ) );
 check( 'site data builds the Pathways groups from records', str_contains( (string) file_get_contents( "$core/site-data.php" ), 'cic_pathway_groups(' ) && ! str_contains( (string) file_get_contents( "$core/site-data.php" ), 'ci_area_' ) );
+/* Career Interests (Pathways step 2) */
+lift( "$core/accounts/career-interests.php", 'cic_ci_clean' );
+check( 'career interests: only allowed IDs are kept, once each, in page order', [ 'pathways' => [ 7, 9 ], 'industries' => [ 30 ] ] === cic_ci_clean( [ 'pathways' => [ '9', 7, 9, 99, 30 ], 'industries' => [ 30, 7 ] ], [ 7, 8, 9 ], [ 30, 31 ] ) );
+check( 'career interests: nothing sensible sent is nothing saved', [ 'pathways' => [], 'industries' => [] ] === cic_ci_clean( 'x', [ 7 ], [ 30 ] ) && [ 'pathways' => [], 'industries' => [] ] === cic_ci_clean( [ 'pathways' => [ [ 7 ], 'seven', null ], 'industries' => 30 ], [ 7 ], [ 30 ] ) );
+check( 'career interests: an Industry ID is not a Pathway', [ 'pathways' => [], 'industries' => [] ] === cic_ci_clean( [ 'pathways' => [ 30 ], 'industries' => [ 7 ] ], [ 7 ], [ 30 ] ) );
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );

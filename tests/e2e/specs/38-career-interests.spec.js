@@ -1,0 +1,114 @@
+// Career Interests (step 2 of docs/superpowers/specs/2026-11-23-pathways-career-interests-design.md): students tick the
+// Pathways and Industries they want to go into; staff see every student's; faculty, partners and alumni only when the
+// student shares them.
+const { test, expect } = require('@playwright/test');
+const { login, watchErrors, restNonce } = require('../helpers');
+
+test.describe.configure({ mode: 'serial' });
+
+const R = '/wp-json/ci-e2e/v1/';
+const REST = '/wp-json/ci/v1/';
+
+/** What the site holds for one person: { id, kind, stored, shown (names), asked, share, options }. */
+const person = async (request, who) => (await request.get(R + 'ci-person?who=' + encodeURIComponent(who))).json();
+/** Make or change a person the way the tests need (see the ci-person route). */
+const setPerson = async (request, data) => (await request.post(R + 'ci-person', { data })).json();
+/** Sign a throwaway account in through the sign-in form: { login, password } from ci-person. */
+async function signInAs(page, p) {
+  await page.context().clearCookies({ name: /^wordpress_(?!test_cookie)/ });
+  await page.goto('/wp-login.php');
+  await page.fill('#user_login', p.login);
+  await page.fill('#user_pass', p.password);
+  await Promise.all([page.waitForNavigation(), page.click('#wp-submit')]);
+  await expect(page.locator('#login_error')).toHaveCount(0);
+}
+const me = async (page) => (await page.request.get(REST + 'me', { headers: { 'X-WP-Nonce': await restNonce(page) } })).json();
+const save = async (page, body) => page.request.post(REST + 'me/career-interests', { headers: { 'X-WP-Nonce': await restNonce(page) }, data: body });
+
+test.beforeAll(async ({ request }) => {
+  await request.post(R + 'ci-reset');
+});
+// leave the fixture students with nothing ticked and nothing shared, no throwaway accounts, and the 20 Pathways
+test.afterAll(async ({ request }) => {
+  await request.post(R + 'ci-reset');
+  await request.post(R + 'pathways-old');
+  await request.post(R + 'pathways-convert');
+});
+
+/* ---------- Storing and reading ---------- */
+
+test('a student saves Career Interests and reads them back', async ({ page, request }) => {
+  await login(page, 'student');
+  const d = await me(page);
+  expect(d.careerInterests).toEqual({ pathways: [], industries: [], asked: false, canEdit: true });
+  expect(d.ciOptions.pathways).toHaveLength(20);
+  expect(d.ciOptions.industries).toHaveLength(48);
+  const brand = d.ciOptions.pathways.find((p) => p.name === 'Brand & identity');
+  expect(brand.majors).toEqual(['gd']);
+  const type = d.ciOptions.pathways.find((p) => p.name === 'Type & lettering');
+  const ind = d.ciOptions.industries[0];
+  const r = await save(page, { pathways: [type.id, brand.id, brand.id, 999999, ind.id], industries: [ind.id, brand.id] });
+  expect(r.ok(), await r.text()).toBeTruthy();
+  expect((await r.json()).careerInterests.pathways).toEqual([brand.id, type.id]); // page order, once each, nothing that isn't a Pathway
+  expect((await person(request, 'student')).shown).toEqual({ pathways: ['Brand & identity', 'Type & lettering'], industries: [ind.name] });
+});
+
+test('only students can save: faculty, partners, alumni and staff are refused', async ({ page }) => {
+  for (const who of ['faculty2', 'employer2', 'alum2', 'admin']) {
+    await login(page, who);
+    const r = await save(page, { pathways: [], industries: [] });
+    expect(r.status(), who).toBe(400);
+    expect((await r.json()).message, who).toBe('Career interests are for student accounts.');
+    const d = await me(page);
+    expect(d.careerInterests, who).toBeNull();
+    expect(d.ciOptions.pathways, who).toHaveLength(20);
+  }
+});
+
+test('a student awaiting approval can save; a declined or suspended account cannot', async ({ page, request }) => {
+  const first = (await person(request, 'student')).options.pathways[0].id;
+  for (const [as, ok] of [['pending-student', true], ['declined', false], ['suspended', false]]) {
+    const p = await setPerson(request, { who: 'new', as, major: 'gd', year: new Date().getFullYear() + 1 });
+    await signInAs(page, p);
+    const r = await save(page, { pathways: [first], industries: [] });
+    expect(r.ok(), as).toBe(ok);
+    expect((await person(request, p.login)).stored.pathways, as).toEqual(ok ? [first] : []);
+  }
+});
+
+test('a Pathway set to draft or trashed hides the tick, restoring brings it back, deleting removes it', async ({ page, request }) => {
+  await login(page, 'admin');
+  const nonce = await restNonce(page);
+  const made = await (await page.request.post('/wp-json/wp/v2/ci_pathway', { headers: { 'X-WP-Nonce': nonce }, data: { title: 'Passing fancy', status: 'publish' } })).json();
+  await setPerson(request, { who: 'student', as: 'student', picks: { pathways: ['Brand & identity', 'Passing fancy'], industries: [] } });
+  const set = async (data) => expect((await page.request.post('/wp-json/wp/v2/ci_pathway/' + made.id, { headers: { 'X-WP-Nonce': nonce }, data })).ok()).toBeTruthy();
+  await set({ status: 'draft' });
+  expect((await person(request, 'student')).shown.pathways).toEqual(['Brand & identity']);
+  await set({ status: 'publish' });
+  expect((await person(request, 'student')).shown.pathways).toEqual(['Brand & identity', 'Passing fancy']);
+  await page.request.delete('/wp-json/wp/v2/ci_pathway/' + made.id, { headers: { 'X-WP-Nonce': nonce } }); // to the trash
+  let s = await person(request, 'student');
+  expect(s.shown.pathways).toEqual(['Brand & identity']);
+  expect(s.stored.pathways).toContain(made.id); // kept while it can still be restored
+  // a save while it is in the trash doesn't drop the tick for it
+  await login(page, 'student');
+  expect((await save(page, { pathways: s.stored.pathways.filter((x) => x !== made.id), industries: [] })).ok()).toBeTruthy();
+  expect((await person(request, 'student')).stored.pathways).toContain(made.id);
+  await login(page, 'admin');
+  expect((await page.request.delete('/wp-json/wp/v2/ci_pathway/' + made.id + '?force=true', { headers: { 'X-WP-Nonce': await restNonce(page) } })).ok()).toBeTruthy();
+  s = await person(request, 'student');
+  expect(s.stored.pathways).not.toContain(made.id);
+  expect(s.shown.pathways).toEqual(['Brand & identity']);
+});
+
+test('the Pathways page is given what a picker needs, and a signed-in student their ticks', async ({ page }) => {
+  await page.context().clearCookies();
+  await page.goto('/pathways/');
+  expect(await page.evaluate(() => [window.CI.site.pathwayPick.pathways.length, window.CI.site.pathwayPick.industries.length, window.CI.me || null])).toEqual([20, 48, null]);
+  await login(page, 'student');
+  await page.goto('/pathways/');
+  expect(await page.evaluate(() => window.CI.me.careerInterests.pathways.length)).toBe(1);
+  await login(page, 'faculty2');
+  await page.goto('/pathways/');
+  expect(await page.evaluate(() => window.CI.me.careerInterests)).toBeNull();
+});

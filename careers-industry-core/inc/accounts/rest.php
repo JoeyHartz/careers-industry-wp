@@ -106,8 +106,8 @@ function cic_me_data( $uid ) {
 	}
 	$share = cic_umeta_arr( $uid, 'cic_share' );
 	return [
-		'tabs'         => array_map( fn( $x ) => [ $x[0] === '' ? 'overview' : $x[0], $x[1] ], cic_account_tabs( $uid ) ),
-		'user'         => [
+		'tabs'            => array_map( fn( $x ) => [ $x[0] === '' ? 'overview' : $x[0], $x[1] ], cic_account_tabs( $uid ) ),
+		'user'            => [
 			'id'             => $uid,
 			'name'           => $u->display_name,
 			'first'          => $u->first_name ?: explode( ' ', (string) $u->display_name )[0],
@@ -137,24 +137,30 @@ function cic_me_data( $uid ) {
 			'expoInvites'    => ! function_exists( 'cic_expo_invites_on' ) || cic_expo_invites_on( $uid ),
 			'requestedLabel' => defined( 'CIC_EXT_ROLES' ) ? ( CIC_EXT_ROLES[ get_user_meta( $uid, 'cic_req_role', true ) ] ?? '' ) : '',
 		],
-		'profile'      => cic_profile( $uid ) + [ 'personal_email_ok' => cic_pemail_confirmed( $uid ) ],
-		'files'        => (object) $files,
-		'share'        => [
+		'profile'         => cic_profile( $uid ) + [ 'personal_email_ok' => cic_pemail_confirmed( $uid ) ],
+		'files'           => (object) $files,
+		'share'           => [
 			'items' => array_values( (array) ( $share['items'] ?? [] ) ),
 			'at'    => (int) ( $share['at'] ?? 0 ),
 		],
-		'saved'        => array_values( cic_umeta_arr( $uid, 'cic_saved' ) ),
-		'apps'         => array_values( cic_umeta_arr( $uid, 'cic_apps' ) ),
-		'signups'      => cic_signup_list( $uid ),
-		'advising'     => cic_me_advising( $u ),
-		'inquiries'    => cic_me_inquiries( $u ),
-		'events'       => user_can( $uid, 'cic_events' ) || $kind === 'admin' ? cic_me_open_events( $uid ) : [],
-		'reviews'      => [
+		// Career Interests: the student's own (null for anyone who has none to change), and what there is to pick from
+		'careerInterests' => cic_ci_can_edit( $uid ) ? cic_career_interests( $uid ) + [
+			'asked'   => (bool) get_user_meta( $uid, 'cic_ci_asked', true ),
+			'canEdit' => true,
+		] : null,
+		'ciOptions'       => cic_ci_options(),
+		'saved'           => array_values( cic_umeta_arr( $uid, 'cic_saved' ) ),
+		'apps'            => array_values( cic_umeta_arr( $uid, 'cic_apps' ) ),
+		'signups'         => cic_signup_list( $uid ),
+		'advising'        => cic_me_advising( $u ),
+		'inquiries'       => cic_me_inquiries( $u ),
+		'events'          => user_can( $uid, 'cic_events' ) || $kind === 'admin' ? cic_me_open_events( $uid ) : [],
+		'reviews'         => [
 			'reviewing' => function_exists( 'cic_rev_reviewing' ) && cic_rev_account_ok( $uid ) ? cic_rev_reviewing( $uid ) : [],
 			'sessions'  => function_exists( 'cic_rev_student_sessions' ) && 'student' === $kind ? cic_rev_student_sessions( $uid ) : [],
 		],
-		'advTopics'    => function_exists( 'cic_adv_topics' ) ? cic_adv_topics() : [],
-		'can'          => function_exists( 'cic_can_submit' ) ? [
+		'advTopics'       => function_exists( 'cic_adv_topics' ) ? cic_adv_topics() : [],
+		'can'             => function_exists( 'cic_can_submit' ) ? [
 			'job'       => cic_can_submit( $uid, 'job' ),
 			'event'     => cic_can_submit( $uid, 'event' ),
 			'idea'      => cic_can_submit( $uid, 'idea' ),
@@ -164,11 +170,11 @@ function cic_me_data( $uid ) {
 			'directory' => $status === 'approved' && user_can( $uid, 'cic_directory' ),
 			'invite'    => function_exists( 'cic_invite_roles_for' ) ? cic_invite_roles_for( $uid ) : [],
 		] : [],
-		'org'          => function_exists( 'cic_org_front' ) ? cic_org_front( $uid ) : null,
-		'jobs'         => function_exists( 'cic_subs_for' ) && ( cic_can_submit( $uid, 'job' ) || cic_user_org( $uid ) ) ? cic_subs_for( $uid, 'ci_job_sub' ) : [],
-		'proposals'    => function_exists( 'cic_subs_for' ) && user_can( $uid, 'cic_propose' ) ? cic_subs_for( $uid, 'ci_proposal' ) : [],
-		'invites'      => function_exists( 'cic_invites_by' ) && user_can( $uid, 'cic_invite' ) ? cic_invites_by( $uid ) : [],
-		'alumni'       => $kind === 'alumni' && function_exists( 'cic_public_prefs' ) ? [
+		'org'             => function_exists( 'cic_org_front' ) ? cic_org_front( $uid ) : null,
+		'jobs'            => function_exists( 'cic_subs_for' ) && ( cic_can_submit( $uid, 'job' ) || cic_user_org( $uid ) ) ? cic_subs_for( $uid, 'ci_job_sub' ) : [],
+		'proposals'       => function_exists( 'cic_subs_for' ) && user_can( $uid, 'cic_propose' ) ? cic_subs_for( $uid, 'ci_proposal' ) : [],
+		'invites'         => function_exists( 'cic_invites_by' ) && user_can( $uid, 'cic_invite' ) ? cic_invites_by( $uid ) : [],
+		'alumni'          => $kind === 'alumni' && function_exists( 'cic_public_prefs' ) ? [
 			'photo'     => cic_photo_url( $uid ),
 			'public'    => cic_public_prefs( $uid ),
 			'missing'   => cic_alum_missing( $uid ),
@@ -178,12 +184,12 @@ function cic_me_data( $uid ) {
 			'page'      => function_exists( 'ci_page_url' ) ? ci_page_url( 'alumni' ) : home_url( '/alumni/' ),
 			'converted' => (bool) get_user_meta( $uid, 'cic_converted', true ),
 		] : null,
-		'empReq'       => function_exists( 'cic_emp_req' ) && $kind === 'alumni' ? ( cic_emp_req( $uid ) ?: null ) : null,
-		'studentTerms' => function_exists( 'cic_student_terms_ok' ) ? [
+		'empReq'          => function_exists( 'cic_emp_req' ) && $kind === 'alumni' ? ( cic_emp_req( $uid ) ?: null ) : null,
+		'studentTerms'    => function_exists( 'cic_student_terms_ok' ) ? [
 			'agreed' => cic_student_terms_ok( $uid ),
 			'html'   => cic_student_terms_html(),
 		] : null,
-		'opts'         => defined( 'CIC_JOB_PROGRAMS' ) ? [
+		'opts'            => defined( 'CIC_JOB_PROGRAMS' ) ? [
 			'programs'  => CIC_JOB_PROGRAMS,
 			'types'     => CIC_JOB_TYPES,
 			'regions'   => CIC_JOB_REGIONS,
@@ -191,16 +197,16 @@ function cic_me_data( $uid ) {
 			'subLabels' => CIC_SUB_LABELS,
 			'majors'    => CIC_ACCT_MAJORS,
 		] : null,
-		'shareItems'   => CIC_SHARE_ITEMS,
-		'fileSlots'    => array_map(
+		'shareItems'      => CIC_SHARE_ITEMS,
+		'fileSlots'       => array_map(
 			fn( $s ) => [
 				'label' => $s['label'],
 				'max'   => $s['max'],
 			],
 			CIC_FILE_SLOTS
 		),
-		'privacy'      => cic_policy_url( 'privacy' ),
-		'terms'        => cic_policy_url( 'terms' ),
+		'privacy'         => cic_policy_url( 'privacy' ),
+		'terms'           => cic_policy_url( 'terms' ),
 	];
 }
 

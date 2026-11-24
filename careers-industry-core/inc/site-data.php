@@ -120,17 +120,18 @@ function cic_site_data() {
 
 	$site = cic_site_opts();
 	$data = [
-		'majors'     => $majors,
-		'pathways'   => $pathways,
-		'employers'  => $orgs['employers'],
-		'community'  => $orgs['community'],
-		'strip'      => $orgs['strip'],
-		'alumni'     => function_exists( 'cic_alumni_public' ) ? cic_alumni_public() : [], // alumni who made their account profile public
-		'portfolios' => $portfolios,
-		'interests'  => cic_interests(),
-		'hints'      => cic_interest_map(),
-		'followup'   => $site['followup'],
-		'email'      => $site['public_email'],
+		'majors'      => $majors,
+		'pathways'    => $pathways,
+		'employers'   => $orgs['employers'],
+		'community'   => $orgs['community'],
+		'strip'       => $orgs['strip'],
+		'alumni'      => function_exists( 'cic_alumni_public' ) ? cic_alumni_public() : [], // alumni who made their account profile public
+		'portfolios'  => $portfolios,
+		'pathwayPick' => function_exists( 'cic_ci_options' ) ? cic_ci_options() : null, // each Pathway's and Industry's ID, for ticking Career Interests
+		'interests'   => cic_interests(),
+		'hints'       => cic_interest_map(),
+		'followup'    => $site['followup'],
+		'email'       => $site['public_email'],
 	];
 	// While another request is still turning labels into Pathways, this one may have read them half done: it shows what
 	// it read, and keeps nothing.
