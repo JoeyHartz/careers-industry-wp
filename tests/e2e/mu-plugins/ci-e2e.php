@@ -2782,6 +2782,22 @@ add_action(
 				},
 			]
 		);
+		// Accounts live or in preview (Settings › Accounts): ?on=1 shows account features to signed-out visitors, ?on=0 is
+		// the test site's own state.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/ci-live',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$o         = (array) get_option( 'cic_acct', [] );
+					$o['live'] = (int) $r['on'] ? 1 : 0;
+					update_option( 'cic_acct', $o );
+					return new WP_REST_Response( [ 'live' => $o['live'] ] );
+				},
+			]
+		);
 		// The three fixture students tick nothing, share nothing and were never asked; every throwaway account is deleted.
 		register_rest_route(
 			'ci-e2e/v1',

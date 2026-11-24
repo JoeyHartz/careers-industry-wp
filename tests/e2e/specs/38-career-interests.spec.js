@@ -245,8 +245,72 @@ test('a save that fails puts the box back and says so', async ({ page, request }
   expect((await person(request, 'student')).shown.pathways).toHaveLength(5);
 });
 
-test('signed out, the page asks you to sign in; faculty, partners, alumni and staff see no ticks', async ({ page }) => {
+test('one save that fails among several undoes only its own tick', async ({ page, request }) => {
+  await login(page, 'student');
+  await page.goto('/pathways/');
+  const before = (await person(request, 'student')).shown.pathways;
+  expect(before).not.toContain('Environmental & experiential');
+  expect(before).not.toContain('Illustration & information');
+  // the first of the two saves is answered properly, the second is refused
+  let n = 0;
+  await page.route('**/ci/v1/me/career-interests', (r) => (++n === 2 ? r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"Try again."}' }) : r.continue()));
+  await page.evaluate(() => {
+    ['Environmental & experiential', 'Illustration & information'].forEach((name) => { [...document.querySelectorAll('.pw-g h3 label')].find((l) => l.textContent.trim() === name).querySelector('input').click(); });
+  });
+  await expect(page.locator('#toast')).toContainText('Try again.');
+  await expect(tick(page, 'Environmental & experiential')).toBeChecked(); // saved, and still shown as saved
+  await expect(tick(page, 'Illustration & information')).not.toBeChecked();
+  await page.unroute('**/ci/v1/me/career-interests');
+  expect((await person(request, 'student')).shown.pathways).toContain('Environmental & experiential');
+  expect((await person(request, 'student')).shown.pathways).not.toContain('Illustration & information');
+  await tick(page, 'Environmental & experiential').uncheck();
+  await expect.poll(async () => (await person(request, 'student')).shown.pathways).toEqual(before);
+});
+
+test('a page left open does not undo ticks made somewhere else', async ({ page, request, browser }) => {
+  await setPerson(request, { who: 'student', as: 'student', picks: { pathways: ['Brand & identity', 'Type & lettering'], industries: [] } });
+  await login(page, 'student');
+  await page.goto('/account/#profile'); // this tab knows of two
+  const sec = page.locator('.ac-sec', { has: page.getByRole('heading', { name: 'My interests' }) });
+  await expect(sec.locator('.ci-chip')).toHaveCount(2);
+  // meanwhile, on their phone: two more on the Pathways page
+  const ctx = await browser.newContext({ storageState: await page.context().storageState() });
+  const phone = await ctx.newPage();
+  await phone.goto('/pathways/');
+  await tick(phone, 'Editorial & publishing').check();
+  await tick(phone, 'Production & print').check();
+  await expect.poll(async () => (await person(request, 'student')).shown.pathways.length).toBe(4);
+  // back in the first tab, which still shows two: removing one removes one
+  await sec.getByRole('button', { name: 'Remove Brand & identity' }).click();
+  await expect.poll(async () => (await person(request, 'student')).shown.pathways).toEqual(['Editorial & publishing', 'Type & lettering', 'Production & print']);
+  await expect(sec.locator('.ci-chip')).toHaveCount(3); // and the tab catches up with what is saved
+  // the other way round: the Pathways page left open, a tick removed in the account
+  await sec.getByRole('button', { name: 'Remove Production & print' }).click();
+  await expect.poll(async () => (await person(request, 'student')).shown.pathways.length).toBe(2);
+  await tick(phone, 'Motion, film & media').check();
+  await expect.poll(async () => (await person(request, 'student')).shown.pathways).toEqual(['Editorial & publishing', 'Type & lettering', 'Motion, film & media']);
+  await expect(tick(phone, 'Production & print')).not.toBeChecked();
+  await expect(phone.locator('#pw-pick')).toHaveText('3 Pathways and 0 Industries ticked.');
+  await ctx.close();
+});
+
+test('a save must say what it changes: a request with nothing in it changes nothing', async ({ page, request }) => {
+  await login(page, 'student');
+  const before = (await person(request, 'student')).stored;
+  expect(before.pathways.length).toBe(3);
+  for (const body of [{}, { pathways: [] }, { kind: 'nonsense', id: before.pathways[0], on: false }, { kind: 'pathways', id: 999999, on: true }, { kind: 'pathways', id: (await person(request, 'student')).options.industries[0].id, on: true }]) {
+    await save(page, body);
+    expect((await person(request, 'student')).stored, JSON.stringify(body)).toEqual(before);
+  }
+});
+
+test('signed out, the page asks you to sign in; faculty, partners, alumni and staff see no ticks', async ({ page, request }) => {
   await page.context().clearCookies();
+  await page.goto('/pathways/');
+  // accounts are in preview on the test site: nothing invites a visitor to sign in yet
+  await expect(page.locator('.pw').first()).toBeVisible();
+  await expect(page.getByText('Sign in to save your interests')).toHaveCount(0);
+  await request.post(R + 'ci-live?on=1');
   await page.goto('/pathways/');
   await expect(page.getByRole('link', { name: 'Sign in to save your interests' })).toHaveAttribute('href', /to=.*pathways/);
   await expect(page.locator('.pw-tick')).toHaveCount(0);
@@ -259,6 +323,7 @@ test('signed out, the page asks you to sign in; faculty, partners, alumni and st
     await expect(page.locator('#pw-pick'), who).toHaveCount(0);
     await expect(page.getByText('Sign in to save your interests'), who).toHaveCount(0);
   }
+  await request.post(R + 'ci-live?on=0');
 });
 
 test('the role search still filters with the tick boxes there', async ({ page }) => {

@@ -321,7 +321,7 @@ add_action(
 add_action(
 	'rest_api_init',
 	function () {
-		/* The student's whole list, replaced on each change. Nothing is logged: the list as it stands is what matters. */
+		/* A student's Career Interests: one tick or untick at a time, or the whole list from the screen after setting up. Nothing is logged: the list as it stands is what matters. */
 		register_rest_route(
 			'ci/v1',
 			'/me/career-interests',
@@ -333,13 +333,29 @@ add_action(
 					if ( ! cic_ci_can_edit( $uid ) ) {
 						return cic_bad( 'Career interests are for student accounts.' );
 					}
-					if ( $q->has_param( 'pathways' ) || $q->has_param( 'industries' ) || ! $q->get_param( 'asked' ) ) {
-						$o    = cic_ci_options();
-						$now  = [
-							'pathways'   => array_column( $o['pathways'], 'id' ),
-							'industries' => array_column( $o['industries'], 'id' ),
-						];
-						$new  = cic_ci_clean(
+					$o    = cic_ci_options();
+					$now  = [
+						'pathways'   => array_column( $o['pathways'], 'id' ),
+						'industries' => array_column( $o['industries'], 'id' ),
+					];
+					$kept = cic_ci_stored( $uid );
+					$kind = (string) $q->get_param( 'kind' );
+					if ( isset( $now[ $kind ] ) ) {
+						// One tick or untick (the Pathways page, My interests): applied to the list as it is stored now, so a
+						// page that loaded an older list can't undo what was ticked elsewhere since.
+						$id = (int) $q->get_param( 'id' );
+						$on = rest_sanitize_boolean( $q->get_param( 'on' ) );
+						if ( $on && in_array( $id, $now[ $kind ], true ) && ! in_array( $id, $kept[ $kind ], true ) ) {
+							$kept[ $kind ][] = $id;
+							update_user_meta( $uid, 'cic_career_interests', $kept );
+						} elseif ( ! $on && in_array( $id, $kept[ $kind ], true ) ) {
+							$kept[ $kind ] = array_values( array_diff( $kept[ $kind ], [ $id ] ) );
+							update_user_meta( $uid, 'cic_career_interests', $kept );
+						}
+					} elseif ( is_array( $q->get_param( 'pathways' ) ) && is_array( $q->get_param( 'industries' ) ) ) {
+						// The whole list (the screen after setting up): both lists must be sent, so a request with one missing
+						// never empties the other.
+						$new = cic_ci_clean(
 							[
 								'pathways'   => $q->get_param( 'pathways' ),
 								'industries' => $q->get_param( 'industries' ),
@@ -347,10 +363,9 @@ add_action(
 							$now['pathways'],
 							$now['industries']
 						);
-						$kept = cic_ci_stored( $uid );
-						foreach ( $new as $kind => $ids ) {
+						foreach ( $new as $k => $ids ) {
 							// one in draft or in the trash isn't on the page to be unticked: its tick waits for it to come back
-							$new[ $kind ] = array_values( array_merge( $ids, array_diff( $kept[ $kind ], $now[ $kind ] ) ) );
+							$new[ $k ] = array_values( array_merge( $ids, array_diff( $kept[ $k ], $now[ $k ] ) ) );
 						}
 						update_user_meta( $uid, 'cic_career_interests', $new );
 					}

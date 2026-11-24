@@ -202,7 +202,7 @@ Students can tick the Pathways and Industries they want to work in. It is option
 **Where students tick**
 
 - **After setting up their account**, a new student sees one optional screen, with Save and Skip. It is shown once.
-- **On the Pathways page**, a signed-in student has a tick box beside each Pathway and each Industry, with their own major's program first. Each tick is saved as it is made. Someone signed out sees "Sign in to save your interests"; faculty, partners, alumni and staff see the page as it always was.
+- **On the Pathways page**, a signed-in student has a tick box beside each Pathway and each Industry, with their own major's program first. Each tick is saved as it is made. Someone signed out sees "Sign in to save your interests" (once accounts are live: while they are in preview, nothing on the public pages invites a sign-in); faculty, partners, alumni and staff see the page as it always was.
 - **In their account**, under Profile, "My interests" lists what they ticked, with a Remove on each and a link to the Pathways page to add more.
 
 **Where you see them**

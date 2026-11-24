@@ -23,8 +23,9 @@
   });
   /* Career Interests: a student ticks the Pathways and Industries they want to go into (the plugin's
      inc/accounts/career-interests.php). LIST is their list on this page, from the account when the page loads; every
-     change sends the whole list through one saver (interests.js), and a save that fails unticks the box again. */
-  var I = window.CI_INTERESTS, LIST = null, save = I ? I.saver(A.api) : null;
+     change is sent on its own through one sender (interests.js); one that fails undoes only itself, and once every
+     change is answered the page shows the list as the account now has it (ticks made in another tab included). */
+  var I = window.CI_INTERESTS, LIST = null, change = I ? I.sender(A.api) : null;
   function mine() { var m = !A.CI.editor && I && A.ME ? A.ME.careerInterests : null; if (m && !LIST) LIST = { pathways: (m.pathways || []).slice(), industries: (m.industries || []).slice() }; return m; }
   function pickId(kind, name, major) {
     var all = (A.SITE.pathwayPick || {})[kind] || [];
@@ -49,7 +50,10 @@
     if (!b || !b.classList || !b.classList.contains('pw-tick') || !LIST) return;
     var kind = b.dataset.kind, id = +b.dataset.id, on = b.checked;
     LIST = I.toggle(LIST, kind, id, on); pickSync(); // a Pathway under both programs has two boxes: both follow
-    save(LIST).catch(function (er) { LIST = I.toggle(LIST, kind, id, !on); pickSync(); A.toast('<b>That didn’t save.</b> ' + esc(er.message)); });
+    change(kind, id, on).then(function (d) {
+      var c = d && d.careerInterests;
+      if (c && !change.busy()) { LIST = { pathways: c.pathways.slice(), industries: c.industries.slice() }; pickSync(); }
+    }, function (er) { LIST = I.toggle(LIST, kind, id, !on); pickSync(); A.toast('<b>That didn’t save.</b> ' + esc(er.message)); });
   });
   document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest ? e.target.closest('[data-pw-jump]') : null; if (!a) return;
@@ -66,9 +70,10 @@
         '<div class="pw-grid">' + o[3].map(function (g) { return '<div class="pw-g"><h3>' + (m ? pickBox('pathways', g[0], o[5]) : esc(g[0])) + '</h3><ul>' + g[1].map(function (r) { return '<li data-r="' + esc(r.toLowerCase()) + '">' + esc(r) + (count[r] > 1 ? ' <span class="pw-both" title="Open to both majors">ID + GD</span>' : '') + '</li>'; }).join('') + '</ul></div>'; }).join('') + '</div>' +
         '<div class="pw-ind"><h3>Industries <span>' + o[4].length + '</span></h3><p class="muted">' + esc(o[0]) + T('Pathways|Industries › Text after the program name', ' graduates work across almost every industry. A few of the places your work could live:') + '</p><ul>' + o[4].map(function (x) { return '<li data-r="' + esc(x.toLowerCase()) + '">' + (m ? pickBox('industries', x, o[5]) : esc(x)) + '</li>'; }).join('') + '</ul></div></section>';
     }).join('');
-    // above the programs: a student's count of ticks (or the prompt to start), a signed-out visitor's way in; nothing for anyone else
+    // above the programs: a student's count of ticks (or the prompt to start); a signed-out visitor's way in, once accounts
+    // are live (in preview, nothing on the public pages invites a sign-in); nothing for anyone else
     var pick = m ? '<p class="pw-pick" id="pw-pick" aria-live="polite">' + esc(pickLine()) + '</p>' + (list.length > 1 && list[0][5] === m.major ? '<p class="pw-also"><a class="link" href="#pw-h1" data-pw-jump="pw-h1">' + T('Pathways|Interests › Link to the other program', 'Also see') + ' ' + esc(list[1][0]) + '</a></p>' : '')
-      : (!A.ME && !A.CI.editor ? '<p class="pw-pick"><a class="link" href="' + A.attr(A.signinHref()) + '">' + T('Pathways|Interests › Signed out', 'Sign in to save your interests') + '</a></p>' : '');
+      : (!A.ME && !A.CI.editor && A.ACCT.visible ? '<p class="pw-pick"><a class="link" href="' + A.attr(A.signinHref()) + '">' + T('Pathways|Interests › Signed out', 'Sign in to save your interests') + '</a></p>' : '');
     return '<div class="wrap" style="padding-block:8px 24px">' +
       pick +
       progs +

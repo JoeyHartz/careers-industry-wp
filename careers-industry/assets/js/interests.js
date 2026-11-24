@@ -1,6 +1,6 @@
 /*! Careers & Industry: Career Interests, the piece the Pathways page and the account page share. */
 /* A student's Career Interests are the Pathways and Industries they ticked: { pathways: [id…], industries: [id…] }.
-   Both pages change the list with toggle() and send it with one saver(), so they can't drift. Loaded only on pages
+   Both pages change the list with toggle() and send each change with one sender(), so they can't drift. Loaded only on pages
    that show ticks (inc/setup.php). */
 (function () {
   'use strict';
@@ -19,30 +19,23 @@
     return out;
   }
 
-  /* save(list) for one page: each save sends the whole list, so they go out one at a time. While one is on its way,
-     later lists replace a single waiting one, sent when the first lands; a quick run of ticks can't arrive out of order
-     and leave an older list as the saved one. Every call gets the answer to the last list sent (or its error).
-     list.asked (the screen after setting up) is passed on. */
-  function saver(api) {
-    var flying = false, queued = null, waiting = [];
-    function send(list) {
-      flying = true;
-      var body = { pathways: list.pathways, industries: list.industries };
-      if (list.asked) body.asked = true;
-      api('me/career-interests', { method: 'POST', body: body }).then(function (r) { landed(null, r); }, function (e) { landed(e); });
+  /* change(kind, id, on) for one page: each tick or untick is sent on its own, so a page left open (another tab, a
+     phone) can't overwrite ticks made somewhere else with the list it loaded, and a change that fails undoes only
+     itself. They go out one at a time and in order, so ticking and unticking the same box quickly ends as it was
+     left. Each call's promise is that change's own answer: the account as the server now has it, or its error.
+     change.busy() is how many are not answered yet: when it reaches 0 the page can show the server's list. */
+  function sender(api) {
+    var chain = Promise.resolve(), n = 0;
+    function change(kind, id, on) {
+      n++;
+      var p = chain.then(function () { return api('me/career-interests', { method: 'POST', body: { kind: kind, id: id, on: !!on } }); });
+      chain = p.then(function () {}, function () {}); // the next one goes whether this one was saved or not
+      var done = function () { n--; };
+      p.then(done, done);
+      return p;
     }
-    function landed(err, r) {
-      if (queued) { var next = queued; queued = null; send(next); return; } // a newer list is the one that counts
-      flying = false;
-      var w = waiting; waiting = [];
-      w.forEach(function (p) { if (err) p[1](err); else p[0](r); });
-    }
-    return function (list) {
-      return new Promise(function (ok, no) {
-        waiting.push([ok, no]);
-        if (flying) queued = list; else send(list);
-      });
-    };
+    change.busy = function () { return n; };
+    return change;
   }
 
   /* The programs with the student's own major first (programs are the Pathways page's [name, …, slug at 5]). */
@@ -51,5 +44,5 @@
     return mine.length ? mine.concat(programs.filter(function (o) { return o[5] !== major; })) : programs.slice();
   }
 
-  window.CI_INTERESTS = { LIMITS: LIMITS, NOTE: NOTE, over: over, toggle: toggle, saver: saver, order: order };
+  window.CI_INTERESTS = { LIMITS: LIMITS, NOTE: NOTE, over: over, toggle: toggle, sender: sender, order: order };
 })();

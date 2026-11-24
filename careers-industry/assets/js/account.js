@@ -233,7 +233,7 @@
   /* ---- Career Interests: the Pathways and Industries a student ticks (the plugin's inc/accounts/career-interests.php).
      D.careerInterests is the student's list (null for anyone else), D.ciOptions what there is to tick; changes go
      through CI_INTERESTS (interests.js), the piece the Pathways page uses too. ---- */
-  var CII = window.CI_INTERESTS, ciSave = CII ? CII.saver(api) : null;
+  var CII = window.CI_INTERESTS, ciChange = CII ? CII.sender(api) : null;
   function ciList() { var c = D.careerInterests || {}; return { pathways: (c.pathways || []).slice(), industries: (c.industries || []).slice() }; }
   /* Straight after setting up, a student still waiting for approval is asked once (they can skip). */
   function ciAskNow() {
@@ -714,7 +714,11 @@
     if (act === 'ci-remove') {
       var cl = CII.toggle(ciList(), a.dataset.kind, +a.dataset.id, false), was = D.careerInterests;
       D.careerInterests = { pathways: cl.pathways, industries: cl.industries, asked: was.asked, canEdit: was.canEdit }; ciRedraw();
-      ciSave(cl).then(function (d) { D.careerInterests = d.careerInterests; ciRedraw(); }).catch(function (er) { D.careerInterests = was; ciRedraw(); toast('<b>That didn’t save.</b> ' + esc(er.message)); });
+      // only this one is sent, so ticks made in another tab since this page loaded stay; the answer is the list as it now is
+      var ck = a.dataset.kind, cid = +a.dataset.id;
+      ciChange(ck, cid, false).then(function (d) { if (!ciChange.busy()) { D.careerInterests = d.careerInterests; ciRedraw(); } }, function (er) {
+        var now = CII.toggle(ciList(), ck, cid, true); D.careerInterests = { pathways: now.pathways, industries: now.industries, asked: was.asked, canEdit: was.canEdit }; ciRedraw(); toast('<b>That didn’t save.</b> ' + esc(er.message));
+      });
       return;
     }
     if (act === 'stop-share') {

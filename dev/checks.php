@@ -3330,6 +3330,7 @@ foreach ( [ 'id', 'gd' ] as $mj ) {
 	check( "pathway groups, shipped data: $mj is what the page shows today", array_map( null, array_keys( $old ), array_values( $old ) ) === cic_pathway_groups( $np, $nr, $mj ) );
 }
 check( 'site data is not cached while the labels are still being converted', (bool) preg_match( "/if \\( get_option\\( 'cic_pathways_v' \\) === '1' \\) \\{\\s+set_transient\\(\\s*'cic_site_data'/", (string) file_get_contents( "$core/site-data.php" ) ) );
+check( 'the sign-in line on the Pathways page waits for accounts to be live', str_contains( (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/pathways.js" ), '!A.ME && !A.CI.editor && A.ACCT.visible' ) );
 check( 'site data builds the Pathways groups from records', str_contains( (string) file_get_contents( "$core/site-data.php" ), 'cic_pathway_groups(' ) && ! str_contains( (string) file_get_contents( "$core/site-data.php" ), 'ci_area_' ) );
 /* Career Interests (Pathways step 2) */
 lift( "$core/accounts/career-interests.php", 'cic_ci_clean' );
@@ -3342,19 +3343,26 @@ check( 'privacy notice: says who sees career interests', str_contains( $pol, '<s
 check( 'privacy notice: nobody is asked to agree again', str_contains( $pol, "get_option( 'cic_policy_version', '2026-11-11' )" ) );
 $ij = (string) @file_get_contents( "$ROOT/careers-industry/assets/js/interests.js" );
 $ci = js_run( 'var window = {}; ' . $ij . '; var I = window.CI_INTERESTS; var a = { pathways: [1], industries: [] };
-  var sent = [], land = []; var api = function (p, o) { sent.push([p, o.body.pathways.slice()]); return new Promise(function (ok) { land.push(function () { ok({ n: sent.length }); }); }); };
-  var save = I.saver(api); var got = [];
-  [[1], [1, 2], [1, 2, 3]].forEach(function (l) { save({ pathways: l, industries: [] }).then(function (r) { got.push(r.n); }); });
-  land[0](); setTimeout(function () { land[1](); setTimeout(function () {
+  var sent = [], land = []; var api = function (p, o) { sent.push([p, o.method, o.body.kind, o.body.id, o.body.on]); return new Promise(function (ok, no) { land.push([ok, no]); }); };
+  var change = I.sender(api), got = [], early = 0, busy = [];
+  change("pathways", 7, true).then(function (r) { got.push("a:" + r.n); }, function () { got.push("a:failed"); });
+  change("pathways", 8, true).then(function (r) { got.push("b:" + r.n); }, function (e) { got.push("b:failed:" + e.message); });
+  change("industries", 30, false).then(function (r) { got.push("c:" + r.n); }, function () { got.push("c:failed"); });
+  busy.push(change.busy());
+  var step = function (f) { setTimeout(f, 5); };
+  step(function () { early = sent.length; land[0][0]({ n: 1 }); step(function () { busy.push(change.busy()); land[1][1](new Error("no")); step(function () { land[2][0]({ n: 3 }); step(function () {
+    busy.push(change.busy());
     console.log(JSON.stringify({ limits: I.LIMITS, note: I.NOTE, over: [I.over({ pathways: [1,2,3,4,5], industries: [1,2,3,4,5,6,7,8] }), I.over({ pathways: [1,2,3,4,5,6], industries: [] }), I.over({ pathways: [], industries: [1,2,3,4,5,6,7,8,9] })],
       on: I.toggle(a, "pathways", 2, true), twice: I.toggle(a, "pathways", 1, true), off: I.toggle(a, "pathways", 1, false), same: a,
-      sent: sent, got: got, order: [I.order([["A",0,0,0,0,"id"],["B",0,0,0,0,"gd"]], "gd").map(function (o) { return o[5]; }), I.order([["A",0,0,0,0,"id"],["B",0,0,0,0,"gd"]], "other").map(function (o) { return o[5]; })] }));
-  }, 5); }, 5);' );
+      sent: sent, got: got, early: early, busy: busy, saver: typeof I.saver, order: [I.order([["A",0,0,0,0,"id"],["B",0,0,0,0,"gd"]], "gd").map(function (o) { return o[5]; }), I.order([["A",0,0,0,0,"id"],["B",0,0,0,0,"gd"]], "other").map(function (o) { return o[5]; })] }));
+  }); }); }); });' );
 check( 'interests.js: the limits and the note', [ 'pathways' => 5, 'industries' => 8 ] === ( $ci['limits'] ?? null ) && 'The fewer you pick, the more useful this is to the people helping you.' === ( $ci['note'] ?? '' ) );
 check( 'interests.js: over only above 5 Pathways or 8 Industries', [ false, true, true ] === ( $ci['over'] ?? null ) );
 check( 'interests.js: toggle adds once, removes, and leaves the list it was given alone', [ 1, 2 ] === ( $ci['on']['pathways'] ?? null ) && [ 1 ] === ( $ci['twice']['pathways'] ?? null ) && [] === ( $ci['off']['pathways'] ?? null ) && [ 1 ] === ( $ci['same']['pathways'] ?? null ) );
-check( 'interests.js: saves go out one at a time and the last list wins', [ [ 'me/career-interests', [ 1 ] ], [ 'me/career-interests', [ 1, 2, 3 ] ] ] === ( $ci['sent'] ?? null ) && [ 2, 2, 2 ] === ( $ci['got'] ?? null ) );
-check( 'interests.js: a save is a POST (the site\'s request helper sends GET unless told)', str_contains( $ij, "api('me/career-interests', { method: 'POST', body: body })" ) );
+check( 'interests.js: each change is sent on its own, as a POST, one at a time and in order', [ [ 'me/career-interests', 'POST', 'pathways', 7, true ], [ 'me/career-interests', 'POST', 'pathways', 8, true ], [ 'me/career-interests', 'POST', 'industries', 30, false ] ] === ( $ci['sent'] ?? null ) && 1 === ( $ci['early'] ?? null ) );
+check( 'interests.js: a change that fails fails alone: the ones before and after it are saved', [ 'a:1', 'b:failed:no', 'c:3' ] === ( $ci['got'] ?? null ) );
+check( 'interests.js: busy() counts the changes not yet answered', [ 3, 2, 0 ] === ( $ci['busy'] ?? null ) );
+check( 'interests.js: nothing sends the whole list any more (a stale page would wipe ticks made elsewhere)', 'undefined' === ( $ci['saver'] ?? '' ) );
 check( 'interests.js: the student\'s own program comes first; Other leaves the order', [ [ 'gd', 'id' ], [ 'id', 'gd' ] ] === ( $ci['order'] ?? null ) );
 lift( "$core/accounts/career-interests.php", 'cic_ci_tally' );
 $tn = [ 'pathways' => [ 7 => 'Brand', 9 => 'Type' ], 'industries' => [ 30 => 'Toys' ] ];
