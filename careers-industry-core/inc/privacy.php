@@ -180,6 +180,21 @@ function cic_priv_groups() {
 					}
 				}
 			}
+			// Career Interests by name, the ones hidden for now too (their Pathway or Industry is in draft or in the trash)
+			$ci = function_exists( 'cic_ci_stored' ) ? cic_ci_stored( (int) $u->ID ) : [];
+			$by = [];
+			foreach ( [
+				'pathways'   => 'Pathways',
+				'industries' => 'Industries',
+			] as $kind => $label ) {
+				$names = array_filter( array_map( fn( $id ) => get_post( $id ) ? cic_pathway_name( get_post( $id )->post_title ) : '', $ci[ $kind ] ?? [] ) );
+				if ( $names ) {
+					$by[] = $label . ': ' . implode( ', ', $names ) . '.';
+				}
+			}
+			if ( $by ) {
+				$data['Career interests'] = implode( ' ', $by );
+			}
 			$req = get_user_meta( $u->ID, 'cic_emp_req', true );
 			if ( is_array( $req ) && $req ) {
 				$data['Employer account request'] = array_intersect_key( $req, array_flip( [ 'company', 'title', 'email', 'status' ] ) );

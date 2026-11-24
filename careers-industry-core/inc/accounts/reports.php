@@ -290,20 +290,23 @@ function cic_report( $key, $a, $b ) {
 				$p        = cic_profile( $u->ID );
 				$files    = cic_files( $u->ID );
 				$complete = ( $p['about'] || $p['experience'] ) && ! empty( $files['resume'] );
-				$g[ $k ]  = $g[ $k ] ?? [ 0, 0, 0 ];
+				$g[ $k ]  = $g[ $k ] ?? [ 0, 0, 0, 0 ];
 				$g[ $k ][0]++;
 				if ( $complete ) {
 					$g[ $k ][1]++;
 				} if ( function_exists( 'cic_student_shares' ) && cic_student_shares( $u->ID ) ) {
 					$g[ $k ][2]++;
+					if ( in_array( 'career_interests', cic_student_shares( $u->ID ), true ) ) {
+						$g[ $k ][3]++;
+					}
 				}
 			}
 			ksort( $g );
 			$rows = [];
 			foreach ( $g as $k => $v ) {
 				[ $maj, $yr ] = explode( '|', $k );
-				$rows[]       = [ $maj, $yr, $v[0], $v[1], $v[2], $v[0] ? round( 100 * $v[2] / $v[0] ) . '%' : '—' ]; }
-			return [ 'Students: profiles and sharing', 'Today’s numbers, by major and class year. A complete profile has an about or experience section and a resume.', [ 'Major', 'Class of', 'Students', 'Complete profile', 'Sharing', 'Share rate' ], $rows ];
+				$rows[]       = [ $maj, $yr, $v[0], $v[1], $v[2], $v[3], $v[0] ? round( 100 * $v[2] / $v[0] ) . '%' : '—' ]; }
+			return [ 'Students: profiles and sharing', 'Today’s numbers, by major and class year. A complete profile has an about or experience section and a resume.', [ 'Major', 'Class of', 'Students', 'Complete profile', 'Sharing', 'Sharing interests', 'Share rate' ], $rows ];
 		case 'views':
 			$rs   = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$t['log']} WHERE action IN ('profile_viewed','file_viewed') AND at BETWEEN %s AND %s ORDER BY id DESC LIMIT 5000", gmdate( 'Y-m-d H:i:s', $a ), gmdate( 'Y-m-d H:i:s', $b ) ) );
 			$rows = [];

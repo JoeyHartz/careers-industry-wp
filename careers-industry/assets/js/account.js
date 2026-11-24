@@ -1066,7 +1066,7 @@
       '<div class="ax-filters">' + field('dir-q', 'Search', { type: 'search', ph: 'Name or words in their profile', value: DIR.q }) + field('dir-major', 'Major', { options: [['', 'Any']].concat(MAJOR_OPTS), value: DIR.major }) + field('dir-year', 'Class of', { options: [['', 'Any']].concat(years(THIS_YEAR - 1, THIS_YEAR + 5)), value: DIR.year }) + '</div>' +
       '<div id="ax-dir"><p class="muted">Loading students…</p></div>');
   }
-  var SHARE_LABEL = { resume: 'Resume', portfolio: 'Portfolio', contact: 'Contact', profile: 'Profile' };
+  var SHARE_LABEL = { resume: 'Resume', portfolio: 'Portfolio', contact: 'Contact', profile: 'Profile', career_interests: 'Interests' };
   function drawDir() {
     var box = $('#ax-dir'); if (!box) return;
     if (DIR.err) { box.innerHTML = '<p class="ac-err">' + esc(DIR.err) + '</p>'; return; }

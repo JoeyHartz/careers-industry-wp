@@ -112,3 +112,69 @@ test('the Pathways page is given what a picker needs, and a signed-in student th
   await page.goto('/pathways/');
   expect(await page.evaluate(() => window.CI.me.careerInterests)).toBeNull();
 });
+
+/* ---------- Sharing ---------- */
+
+test('Career Interests reach faculty, partners and alumni only when the student shares them', async ({ page, request }) => {
+  await setPerson(request, { who: 'student2', as: 'student', picks: { pathways: ['Type & lettering'], industries: [] }, share: ['profile'] });
+  const id = (await person(request, 'student2')).id;
+  const cards = async (who) => {
+    await login(page, who);
+    await request.post(R + 'dir-terms?login=' + who + '&on=1');
+    const h = { 'X-WP-Nonce': await restNonce(page) };
+    const list = await (await page.request.get(REST + 'directory', { headers: h })).json();
+    return [list.find((c) => c.id === id), await (await page.request.get(REST + 'directory/' + id, { headers: h })).json()];
+  };
+  for (const who of ['faculty2', 'employer2', 'alum2', 'admin']) {
+    for (const c of await cards(who)) {
+      expect(c.name, who).toBe('Sam student2');
+      for (const k of ['pathways', 'industries', 'pathwayIds', 'industryIds']) expect(c, who + ' ' + k).not.toHaveProperty(k);
+    }
+  }
+  await setPerson(request, { who: 'student2', as: 'student', share: ['profile', 'career_interests'] });
+  for (const who of ['faculty2', 'employer2', 'alum2']) {
+    for (const c of await cards(who)) {
+      expect(c.pathways, who).toEqual(['Type & lettering']);
+      expect(c.industries, who).toEqual([]);
+      expect(c.pathwayIds, who).toHaveLength(1);
+      expect(c.industryIds, who).toEqual([]);
+    }
+  }
+});
+
+test('the student turns the fifth sharing item on from their profile, and it is recorded', async ({ page, request }) => {
+  await login(page, 'student3');
+  await page.goto('/account/#profile');
+  const box = page.locator('#ac-share input[name=share][value=career_interests]');
+  await expect(box).not.toBeChecked(); // off to start
+  await expect(page.locator('#ac-share label:has(input[value=career_interests])')).toHaveText('My career interests');
+  await expect(page.locator('#ac-share input[name=share]')).toHaveCount(5);
+  await box.check();
+  await page.locator('#ac-share button[type=submit]').click();
+  await expect.poll(async () => (await person(request, 'student3')).share).toEqual(['career_interests']);
+  await login(page, 'admin');
+  await page.goto('/wp-admin/admin.php?page=cic-accounts&user=' + (await person(request, 'student3')).id);
+  await expect(page.locator('tr', { hasText: 'Sharing' }).first()).toContainText('My career interests');
+  await expect(page.locator('tr', { hasText: 'Consent record' })).toContainText('career_interests');
+  await expect(page.locator('tr', { hasText: 'Consent record' })).toContainText('wording 2026-11-24');
+});
+
+test('someone already sharing does not start sharing Career Interests', async ({ page, request }) => {
+  await setPerson(request, { who: 'student', as: 'student', share: ['resume', 'profile'] });
+  await login(page, 'student');
+  await page.goto('/account/#profile');
+  await expect(page.locator('#ac-share input[name=share][value=profile]')).toBeChecked();
+  await expect(page.locator('#ac-share input[name=share][value=career_interests]')).not.toBeChecked();
+  expect((await person(request, 'student')).share).toEqual(['resume', 'profile']);
+});
+
+test('Profiles and sharing counts students sharing their interests', async ({ page }) => {
+  await login(page, 'admin');
+  await page.goto('/wp-admin/admin.php?page=cic-reports&tab=reports&r=sharing');
+  const heads = await page.locator('table.widefat thead th').allInnerTexts();
+  expect(heads.indexOf('Sharing interests')).toBe(heads.indexOf('Sharing') + 1);
+  // student2 and student3 share their interests (both Graphic Design or unset in the fixtures: one row or two)
+  const col = heads.indexOf('Sharing interests');
+  const n = await page.locator('table.widefat tbody tr').evaluateAll((rows, c) => rows.reduce((t, r) => t + (parseInt(r.children[c].textContent, 10) || 0), 0), col);
+  expect(n).toBe(2);
+});

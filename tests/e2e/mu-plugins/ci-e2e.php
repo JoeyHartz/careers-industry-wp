@@ -498,6 +498,17 @@ add_action(
 					update_user_meta( $uid, 'cic_major', 'Industrial Design' );
 					update_user_meta( $uid, 'cic_status', 'active' );
 					update_user_meta( $uid, 'cic_saved', [ 'job-abc' ] );
+					if ( function_exists( 'cic_ci_options' ) && cic_ci_options()['pathways'] ) { // a Career Interest, and one that no longer exists
+						update_user_meta(
+							$uid,
+							'cic_career_interests',
+							[
+								'pathways'   => [ (int) cic_ci_options()['pathways'][0]['id'], 999999 ],
+								'industries' => [],
+							]
+						);
+						update_user_meta( $uid, 'cic_ci_asked', time() );
+					}
 					update_user_meta( $uid, 'cic_2fa_secret', 'SECRET-2FA-XYZ' );
 					update_user_meta( $uid, 'cic_agreed_at', time() );
 					$dir = cic_private_dir() . '/' . (int) $uid;

@@ -69,6 +69,17 @@ function cic_dir_card( $sid, $full = false ) {
 		'shares'   => $sh,
 		'about'    => in_array( 'profile', $sh, true ) ? wp_trim_words( $p['about'], 30, '…' ) : '',
 	];
+	// Career Interests, only when the student shares them: the names to show and the IDs the directory's filters match
+	if ( in_array( 'career_interests', $sh, true ) ) {
+		$ci    = cic_career_interests( $sid );
+		$names = cic_ci_names( $sid );
+		$c    += [
+			'pathways'    => $names['pathways'],
+			'industries'  => $names['industries'],
+			'pathwayIds'  => $ci['pathways'],
+			'industryIds' => $ci['industries'],
+		];
+	}
 	if ( ! $full ) {
 		return $c;
 	}

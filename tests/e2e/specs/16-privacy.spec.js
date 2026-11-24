@@ -16,6 +16,7 @@ test('export finds everything the plugin keeps about a person, without secrets',
   expect(ex['cic-inquiries'], 'inquiries, the one in the Trash too').toHaveLength(2);
   const all = JSON.stringify(ex);
   for (const s of ['Industrial design student', '217-555-0100', 'Pat-Resume.pdf', 'Portfolio Review Night', 'job-abc', 'Please look at my resume', 'Hello there', 'An older message, in the Trash', 'Your request']) expect(all, s).toContain(s);
+  expect(all, 'Career Interests, by name').toMatch(/Career interests.{1,40}Pathways: Brand & identity\./);
   // secrets are never exported, and files are listed, not copied out
   expect(all).not.toContain('SECRET-2FA-XYZ');
   expect(all).not.toContain('%PDF');
