@@ -428,3 +428,42 @@ test('turning the page off takes the links away everywhere', async ({ page, requ
   await expect(part(page, 'Pathways into it').locator('a')).toHaveCount(0);
   await set(request, { kind: 'pathways', name: 'Brand & identity', fields: { page: 1 } });
 });
+
+/* ---------- The sitemap, and staff's links ---------- */
+
+test('the sitemap lists the pages that are on, and only those', async ({ request }) => {
+  await set(request, { kind: 'pathways', name: 'Production & print', fields: { page: 1 } });
+  const on = (await state(request)).filter((x) => x.url).map((x) => x.url).sort();
+  expect(on.length).toBeGreaterThan(2);
+  const index = await (await request.get('/wp-sitemap.xml')).text();
+  expect(index).toContain('wp-sitemap-pathways-1.xml');
+  const xml = await (await request.get('/wp-sitemap-pathways-1.xml')).text();
+  const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replace(/&amp;/g, '&')).sort();
+  expect(locs).toEqual(on);
+  expect(xml).toMatch(/<lastmod>\d{4}-\d\d-\d\d/);
+  await set(request, { kind: 'pathways', name: 'Production & print', fields: { page: 0 } });
+  const after = await (await request.get('/wp-sitemap-pathways-1.xml')).text();
+  expect(after).not.toContain('production-print');
+  expect(after).toContain('brand-identity');
+});
+
+test('staff have a link to the page, or to its preview, on the edit screen and the list', async ({ page, request }) => {
+  await login(page, 'admin');
+  const on = await row(request, 'pathways', 'Brand & identity');
+  await page.goto('/wp-admin/post.php?action=edit&post=' + on.id);
+  await expect(page.getByRole('link', { name: on.url })).toHaveAttribute('href', on.url);
+  const off = await row(request, 'pathways', 'Production & print'); // has an address, switched off above
+  expect([off.page, off.slug]).toEqual([false, 'production-print']);
+  await page.goto('/wp-admin/post.php?action=edit&post=' + off.id);
+  await page.getByRole('link', { name: 'Preview the page' }).click();
+  await expect(page.locator('h1')).toHaveText('Production & print');
+  await expect(page.locator('.pp-preview')).toBeVisible();
+  const never = await row(request, 'pathways', 'Illustration & information'); // never had a page
+  await page.goto('/wp-admin/post.php?action=edit&post=' + never.id);
+  await expect(page.locator('#titlediv')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Preview the page' })).toHaveCount(0);
+  await page.goto('/wp-admin/edit.php?post_type=ci_pathway');
+  await expect(page.locator('#post-' + on.id + ' .row-actions a', { hasText: 'View page' })).toHaveAttribute('href', on.url);
+  await expect(page.locator('#post-' + off.id + ' .row-actions a', { hasText: 'Preview page' })).toHaveCount(1);
+  await expect(page.locator('#post-' + never.id + ' .row-actions a', { hasText: /page/i })).toHaveCount(0);
+});

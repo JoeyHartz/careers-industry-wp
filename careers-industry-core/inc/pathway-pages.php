@@ -438,3 +438,75 @@ function cic_pp_view( int $id ): array {
 	}
 	return $v;
 }
+
+/* ---------- The sitemap, and staff's links to a page ---------- */
+
+/* The pages that are shown are in the site's sitemap (wp-sitemap-pathways-1.xml), and only those. */
+add_action(
+	'init',
+	function () {
+		if ( ! class_exists( 'WP_Sitemaps_Provider' ) || ! function_exists( 'wp_register_sitemap_provider' ) ) {
+			return;
+		}
+		$provider = new class() extends WP_Sitemaps_Provider {
+			public function __construct() {
+				$this->name        = 'pathways';
+				$this->object_type = 'pathways';
+			}
+			public function get_url_list( $page_num, $object_subtype = '' ) {
+				$out = [];
+				if ( 1 !== (int) $page_num ) {
+					return $out;
+				}
+				foreach ( array_keys( CIC_PP_TYPES ) as $type ) {
+					foreach ( cic_q( $type ) as $p ) {
+						if ( cic_pp_has_page( $p->ID ) ) {
+							$out[] = [
+								'loc'     => cic_pp_url( $p->ID ),
+								'lastmod' => wp_date( DATE_W3C, (int) get_post_modified_time( 'U', true, $p ) ),
+							];
+						}
+					}
+				}
+				return $out;
+			}
+			public function get_max_num_pages( $object_subtype = '' ) {
+				return $this->get_url_list( 1 ) ? 1 : 0;
+			}
+		};
+		wp_register_sitemap_provider( 'pathways', $provider );
+	}
+);
+
+/** For staff: [ label, address ] of a Pathway's or Industry's page ("View page"), or of its preview while it is off; null before it has an address. */
+function cic_pp_staff_link( int $id ): ?array {
+	$at = cic_pp_address( $id );
+	if ( '' === $at || 'trash' === get_post_status( $id ) ) {
+		return null;
+	}
+	return cic_pp_has_page( $id ) ? [ 'View page', $at ] : [ 'Preview page', $at ];
+}
+add_action(
+	'edit_form_after_title',
+	function ( $post ) {
+		$link = isset( CIC_PP_TYPES[ $post->post_type ] ) ? cic_pp_staff_link( (int) $post->ID ) : null;
+		if ( ! $link ) {
+			return;
+		}
+		echo '<p class="cic-pp-link" style="margin:10px 0 0">' . ( 'View page' === $link[0]
+			? 'Page: <a href="' . esc_url( $link[1] ) . '">' . esc_html( $link[1] ) . '</a>'
+			: 'The page is not shown yet. <a href="' . esc_url( $link[1] ) . '">Preview the page</a>' ) . '</p>';
+	}
+);
+add_filter(
+	'post_row_actions',
+	function ( $actions, $post ) {
+		$link = isset( CIC_PP_TYPES[ $post->post_type ] ) ? cic_pp_staff_link( (int) $post->ID ) : null;
+		if ( $link ) {
+			$actions['cic_page'] = '<a href="' . esc_url( $link[1] ) . '">' . esc_html( $link[0] ) . '</a>';
+		}
+		return $actions;
+	},
+	10,
+	2
+);
