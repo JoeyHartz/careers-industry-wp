@@ -134,10 +134,38 @@ add_action(
 		if ( isset( CIC_PP_TYPES[ $post->post_type ] ) && ! ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) ) {
 			cic_pp_settle( (int) $post_id );
 			cic_bust_site_data();
+			cic_pp_links_changed( (int) $post_id );
 		}
 	},
 	20, // after the Details box's fields are stored (collections.php, 10)
 	2
+);
+
+/**
+ * When the address people reach a page by appears, goes or changes (the switch, the address, publishing, a draft, the
+ * trash), the Pathways page's saved snapshot is out of date: it is a copy of the drawn page, links and all, and would go
+ * on linking to a page that is not there. ci_url_shown is the address the links last had.
+ */
+function cic_pp_links_changed( int $id ): void {
+	$p = get_post( $id );
+	if ( ! $p || ! isset( CIC_PP_TYPES[ $p->post_type ] ) ) {
+		return;
+	}
+	$now = cic_pp_url( $id );
+	if ( $now !== (string) get_post_meta( $id, 'ci_url_shown', true ) ) {
+		update_post_meta( $id, 'ci_url_shown', $now );
+		do_action( 'cic_snapshots_stale', [ 'pathways' ] );
+	}
+}
+add_action(
+	'transition_post_status',
+	function ( $new, $old, $post ) {
+		if ( $new !== $old && isset( CIC_PP_TYPES[ $post->post_type ] ) ) {
+			cic_pp_links_changed( (int) $post->ID ); // into or out of the trash, or a draft, without a save of the fields
+		}
+	},
+	20,
+	3
 );
 
 /* ---------- Serving the addresses ---------- */
@@ -167,6 +195,8 @@ add_action(
 		if ( get_option( 'cic_pp_rewrite' ) !== $sig ) {
 			update_option( 'cic_pp_rewrite', $sig, true );
 			flush_rewrite_rules( false );
+			cic_bust_site_data(); // the cached site data holds each page's address under the old path
+			do_action( 'cic_snapshots_stale', [ 'pathways' ] ); // and so does the Pathways page's saved snapshot
 		}
 	},
 	22 // after the Events' and the Reviews page's rules and their flush checks (19 to 21)
@@ -176,11 +206,22 @@ add_action(
 add_filter(
 	'request',
 	function ( $qv ) {
-		$p = cic_pp_base();
-		if ( ! $p || ( empty( $qv['ci_pw'] ) && empty( $qv['ci_ind'] ) ) ) {
+		if ( ! isset( $qv['ci_pw'] ) && ! isset( $qv['ci_ind'] ) ) {
 			return $qv;
 		}
-		$path  = ! empty( $qv['ci_pw'] ) ? $qv['ci_pw'] : 'industries' . ( '-' === $qv['ci_ind'] ? '' : '/' . $qv['ci_ind'] );
+		$p = cic_pp_base();
+		// The variables are an address only as the rules above set them: one of them, a plain slug, on the Pathways
+		// page. Tacked onto any other address (/jobs/?ci_pw=x), or sent as a list, they are dropped, so they can
+		// neither show a Pathway's page somewhere else nor make a real page "not found".
+		$pw  = $qv['ci_pw'] ?? '';
+		$ind = $qv['ci_ind'] ?? '';
+		$ok  = $p && (int) ( $qv['page_id'] ?? 0 ) === $p[0] && is_string( $pw ) && is_string( $ind ) && ( '' === $pw ) !== ( '' === $ind )
+			&& preg_match( '/^[a-z0-9-]+$/', $pw . $ind ) && ! isset( $_GET['ci_pw'] ) && ! isset( $_GET['ci_ind'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only whether the variable was tacked on
+		if ( ! $ok ) {
+			unset( $qv['ci_pw'], $qv['ci_ind'] );
+			return $qv;
+		}
+		$path  = '' !== $pw ? $pw : 'industries' . ( '-' === $ind ? '' : '/' . $ind );
 		$child = get_page_by_path( $p[1] . '/' . $path );
 		return $child && 'publish' === $child->post_status ? [ 'page_id' => $child->ID ] : $qv;
 	}
@@ -205,7 +246,7 @@ function cic_pp_resolve( string $slug, array $current, array $old ): array {
 
 /**
  * The Pathway or Industry this request's address is for: [ kind ('pathways', 'industries' or ''), id, moved (reached by
- * an old address), preview, found, index ]. found: it has a page, or the viewer can edit Site Content and it is not in
+ * an old address), preview, found, index ]. found: it has a page, or the viewer can edit that entry and it is not in
  * the trash, when preview says the page is not shown to anyone else. index: the address was /industries/ alone.
  */
 function cic_pp_requested(): array {
@@ -260,7 +301,7 @@ function cic_pp_requested(): array {
 		$has            = cic_pp_has_page( $hit['id'] );
 		$out['id']      = $hit['id'];
 		$out['moved']   = $hit['moved'];
-		$out['found']   = $has || current_user_can( 'edit_posts' );
+		$out['found']   = $has || current_user_can( 'edit_post', $hit['id'] ); // the preview is for those who can edit this entry
 		$out['preview'] = ! $has && $out['found'];
 	}
 	$r = $out;

@@ -2928,6 +2928,9 @@ add_action(
 					if ( function_exists( 'cic_pp_settle' ) ) {
 						cic_pp_settle( $id );
 					}
+					if ( function_exists( 'cic_pp_links_changed' ) ) {
+						cic_pp_links_changed( $id );
+					}
 					cic_bust_site_data();
 					return new WP_REST_Response( $pp_row( get_post( $id ) ) );
 				},

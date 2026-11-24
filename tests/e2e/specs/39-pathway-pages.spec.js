@@ -467,3 +467,99 @@ test('staff have a link to the page, or to its preview, on the edit screen and t
   await expect(page.locator('#post-' + off.id + ' .row-actions a', { hasText: 'Preview page' })).toHaveCount(1);
   await expect(page.locator('#post-' + never.id + ' .row-actions a', { hasText: /page/i })).toHaveCount(0);
 });
+
+/* ---------- From the final review ---------- */
+
+test('the "not found" for a page that is off gives nothing away: it is the same page as for an address nobody has', async ({ page, request }) => {
+  const off = await row(request, 'pathways', 'Production & print');
+  expect([off.page, off.slug]).toEqual([false, 'production-print']);
+  await page.context().clearCookies();
+  const shape = async (path) => {
+    const r = await page.goto(path);
+    return {
+      status: r.status(),
+      title: await page.title(),
+      scripts: await page.evaluate(() => [...document.querySelectorAll('script[src]')].map((s) => s.src.replace(/\?.*$/, '')).sort()),
+      head: await page.evaluate(() => [...document.head.querySelectorAll('link[rel=canonical], link[rel=shortlink], meta[name=description], meta[name=robots]')].map((e) => e.outerHTML).sort()),
+      cache: r.headers()['cache-control'] || '',
+    };
+  };
+  expect(await shape('/pathways/production-print/')).toEqual(await shape('/pathways/never-existed-at-all/'));
+  // and its old addresses don't redirect to it while it is off
+  await set(request, { kind: 'pathways', name: 'Production & print', fields: { page: 0, slug: 'print-production' } });
+  expect((await page.request.get('/pathways/production-print/', { maxRedirects: 0 })).status()).toBe(404);
+  await set(request, { kind: 'pathways', name: 'Production & print', fields: { page: 0, slug: 'production-print' } });
+});
+
+test('only people who can edit that entry get the preview: a Contributor does not', async ({ page }) => {
+  await login(page, 'contributor');
+  expect((await page.goto('/pathways/production-print/')).status()).toBe(404);
+  await expect(page.locator('.pp-preview')).toHaveCount(0);
+  await login(page, 'editor');
+  expect((await page.goto('/pathways/production-print/')).status()).toBe(200);
+  await expect(page.locator('.pp-preview')).toBeVisible();
+});
+
+test('the address variables mean nothing anywhere but under the Pathways page', async ({ page }) => {
+  await page.context().clearCookies();
+  const errs = watchErrors(page);
+  for (const q of ['?ci_pw=brand-identity', '?ci_pw=never-existed', '?ci_ind=brand-identity', '?ci_pw[]=x&ci_ind[]=y']) {
+    const r = await page.goto('/jobs/' + q);
+    expect(r.status(), q).toBe(200); // the Jobs page, whatever is tacked on
+    await expect(page.locator('main.pp'), q).toHaveCount(0);
+    await expect(page.locator('h1').first(), q).not.toHaveText('Brand & identity');
+  }
+  const home = await page.goto('/?ci_pw=brand-identity');
+  expect(home.status()).toBe(200);
+  await expect(page.locator('main.pp')).toHaveCount(0);
+  // on the Pathways page itself a tacked-on variable is not an address either: its own address is the only way in
+  await page.goto('/pathways/?ci_pw=brand-identity');
+  await expect(page.locator('.pw').first()).toBeVisible();
+  await expect(page.locator('main.pp')).toHaveCount(0);
+  await page.goto('/pathways/brand-identity/');
+  await expect(page.locator('main.pp h1')).toHaveText('Brand & identity');
+  expect(errs).toEqual([]);
+});
+
+test('turning a page on or off marks the Pathways page\'s saved snapshot out of date; other edits do not', async ({ request }) => {
+  const SNAP = R + 'snap-fake';
+  const views = 'pathways';
+  try {
+    expect(await (await request.post(SNAP, { params: { views } })).json()).toEqual({ pathways: 'fresh' });
+    await set(request, { kind: 'pathways', name: 'Brand & identity', fields: { summary: 'A new summary.' } }); // no link changes
+    expect(await (await request.get(SNAP, { params: { views } })).json()).toEqual({ pathways: 'fresh' });
+    await set(request, { kind: 'pathways', name: 'Brand & identity', fields: { page: 0 } }); // the snapshot's link now goes nowhere
+    expect(await (await request.get(SNAP, { params: { views } })).json()).toEqual({ pathways: 'stale' });
+    await request.post(SNAP, { params: { views } });
+    await set(request, { kind: 'pathways', name: 'Brand & identity', fields: { page: 1 } });
+    expect(await (await request.get(SNAP, { params: { views } })).json()).toEqual({ pathways: 'stale' });
+    await request.post(SNAP, { params: { views } });
+    await set(request, { kind: 'pathways', name: 'Brand & identity', status: 'draft' });
+    expect(await (await request.get(SNAP, { params: { views } })).json()).toEqual({ pathways: 'stale' });
+  } finally {
+    await set(request, { kind: 'pathways', name: 'Brand & identity', status: 'publish', fields: { page: 1 } });
+    await request.post(SNAP, { params: { views, restore: 1 } });
+  }
+});
+
+test('when the Pathways page moves, the pages move with it and every link follows at once', async ({ page, request }) => {
+  await login(page, 'admin');
+  const h = { 'X-WP-Nonce': await restNonce(page) };
+  const pw = (await (await page.request.get('/wp-json/wp/v2/pages?slug=pathways', { headers: h })).json())[0];
+  try {
+    await page.goto('/pathways/'); // the site's data is cached with the old addresses
+    expect((await page.request.post('/wp-json/wp/v2/pages/' + pw.id, { headers: h, data: { slug: 'career-paths' } })).ok()).toBeTruthy();
+    const p = await row(request, 'pathways', 'Brand & identity');
+    expect(new URL(p.url).pathname).toBe('/career-paths/brand-identity/');
+    await page.context().clearCookies();
+    await page.goto('/career-paths/');
+    await expect(page.locator('.pw-g h3').getByRole('link', { name: 'Brand & identity', exact: true })).toHaveAttribute('href', p.url);
+    await page.goto(p.url);
+    await expect(page.locator('main.pp h1')).toHaveText('Brand & identity');
+  } finally {
+    await login(page, 'admin');
+    await page.request.post('/wp-json/wp/v2/pages/' + pw.id, { headers: { 'X-WP-Nonce': await restNonce(page) }, data: { slug: 'pathways' } });
+    await page.goto('/pathways/brand-identity/');
+    await expect(page.locator('main.pp h1')).toHaveText('Brand & identity');
+  }
+});
