@@ -373,3 +373,54 @@ test('faculty, partners and alumni have no My interests section', async ({ page 
     await expect(page.getByRole('heading', { name: 'My interests' }), who).toHaveCount(0);
   }
 });
+
+/* ---------- The directory ---------- */
+
+test('the directory shows shared Career Interests and filters by Pathway and Industry', async ({ page, request }) => {
+  const ind = (await person(request, 'student')).options.industries[0].name;
+  await request.post(R + 'ci-reset');
+  await setPerson(request, { who: 'student', as: 'student', picks: { pathways: ['Brand & identity'], industries: [ind] }, share: ['profile', 'career_interests'] });
+  await setPerson(request, { who: 'student2', as: 'student', picks: { pathways: ['Brand & identity'], industries: [] }, share: ['profile'] }); // ticked, not shared
+  await setPerson(request, { who: 'student3', as: 'student', share: ['profile', 'career_interests'] }); // shared, nothing ticked
+  await login(page, 'faculty2');
+  await request.post(R + 'dir-terms?login=faculty2&on=1');
+  await page.goto('/account/#students');
+  const item = (name) => page.locator('#ax-dir .ac-item', { has: page.getByRole('heading', { name }) });
+  await expect(item('Ada Student')).toContainText('Pathways: Brand & identity');
+  await expect(item('Ada Student')).toContainText('Industries: ' + ind);
+  await expect(item('Sam student2')).toBeVisible();
+  await expect(item('Sam student2')).not.toContainText('Pathways:');
+  await expect(item('Sam student3')).not.toContainText('Pathways:');
+  await expect(item('Sam student3')).not.toContainText('Industries:');
+  await expect(page.locator('#ac-body')).toContainText('Pathway and Industry find only students who share their interests.');
+  await expect(page.locator('#f-dir-pathway option')).toHaveCount(21); // Any, and the twenty
+  await page.selectOption('#f-dir-pathway', { label: 'Brand & identity' });
+  await expect(page.locator('#ax-dir .ac-item h3')).toHaveText(['Ada Student']); // not student2, who ticked it without sharing
+  await page.selectOption('#f-dir-pathway', { label: 'Type & lettering' });
+  await expect(page.locator('#ax-dir .ac-item')).toHaveCount(0);
+  await page.selectOption('#f-dir-pathway', '');
+  await expect(item('Sam student3')).toBeVisible();
+  await page.selectOption('#f-dir-industry', { label: ind });
+  await expect(page.locator('#ax-dir .ac-item h3')).toHaveText(['Ada Student']);
+  await page.selectOption('#f-dir-industry', '');
+  await item('Ada Student').getByRole('button', { name: 'Open profile' }).click();
+  await expect(page.locator('#ac-modal')).toContainText('Brand & identity');
+  await expect(page.locator('#ac-modal dt', { hasText: 'Pathways' })).toHaveCount(1);
+  await expect(page.locator('#ac-modal dt', { hasText: 'Industries' })).toHaveCount(1);
+});
+
+test('a profile opened for a student who shares no interests has no Pathways or Industries rows', async ({ page }) => {
+  await login(page, 'faculty2');
+  await page.goto('/account/#students');
+  await page.locator('#ax-dir .ac-item', { has: page.getByRole('heading', { name: 'Sam student3' }) }).getByRole('button', { name: 'Open profile' }).click();
+  await expect(page.locator('#ac-modal h2')).toHaveText('Sam student3');
+  await expect(page.locator('#ac-modal dt', { hasText: 'Pathways' })).toHaveCount(0);
+  await expect(page.locator('#ac-modal dt', { hasText: 'Industries' })).toHaveCount(0);
+});
+
+test('staff get the same directory: an unshared tick is not found by the filter', async ({ page }) => {
+  await login(page, 'admin');
+  await page.goto('/account/#students');
+  await page.selectOption('#f-dir-pathway', { label: 'Brand & identity' });
+  await expect(page.locator('#ax-dir .ac-item h3')).toHaveText(['Ada Student']);
+});

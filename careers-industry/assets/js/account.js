@@ -1040,7 +1040,7 @@
       var fr = $('#ff-role'); if (fr) { fr.classList.remove('bad'); $('.err', fr).textContent = ''; }
     }
     if (t.id === 'f-pk' && $('#ax-prop')) { PROP_KIND = t.value; renderTab(); var k = $('#f-pk'); if (k) k.focus(); }
-    if (t.id === 'f-dir-major' || t.id === 'f-dir-year') { DIR.major = val('dir-major'); DIR.year = val('dir-year'); drawDir(); }
+    if (['f-dir-major', 'f-dir-year', 'f-dir-pathway', 'f-dir-industry'].indexOf(t.id) > -1) { DIR.major = val('dir-major'); DIR.year = val('dir-year'); DIR.pathway = val('dir-pathway'); DIR.industry = val('dir-industry'); drawDir(); }
   });
   var dirT = null; // the directory is drawn again once typing pauses, not on every keystroke (audit P22)
   document.addEventListener('input', function (e) { if (e.target.id === 'f-dir-q') { DIR.q = e.target.value; clearTimeout(dirT); dirT = setTimeout(drawDir, 150); } });
@@ -1132,7 +1132,7 @@
   }
 
   /* ---- Students (directory) ---- */
-  var DIR = { list: null, q: '', major: '', year: '', err: '' };
+  var DIR = { list: null, q: '', major: '', year: '', pathway: '', industry: '', err: '' };
   function dirCount() { var el = $('[data-dirn]'); if (!el) return; if (!(D.studentTerms && D.studentTerms.agreed) && D.user.kind !== 'admin') { el.textContent = '—'; return; } loadDir(function () { el.textContent = DIR.list ? DIR.list.length : '—'; }); }
   function loadDir(cb) { if (DIR.list) { if (cb) cb(); return; } api('directory').then(function (d) { DIR.list = d; DIR.err = ''; if (cb) cb(); }).catch(function (er) { DIR.err = er.message; DIR.list = null; if (cb) cb(); }); }
   function studentsTab() {
@@ -1143,8 +1143,18 @@
     }
     setTimeout(function () { loadDir(function () { drawDir(); openDeep(); }); }, 0);
     return sec('Students <i>sharing</i>', 'Only students who chose to share appear here, with only what they chose. Opening a profile is recorded.',
-      '<div class="ax-filters">' + field('dir-q', 'Search', { type: 'search', ph: 'Name or words in their profile', value: DIR.q }) + field('dir-major', 'Major', { options: [['', 'Any']].concat(MAJOR_OPTS), value: DIR.major }) + field('dir-year', 'Class of', { options: [['', 'Any']].concat(years(THIS_YEAR - 1, THIS_YEAR + 5)), value: DIR.year }) + '</div>' +
+      '<div class="ax-filters">' + field('dir-q', 'Search', { type: 'search', ph: 'Name or words in their profile', value: DIR.q }) + field('dir-major', 'Major', { options: [['', 'Any']].concat(MAJOR_OPTS), value: DIR.major }) + field('dir-year', 'Class of', { options: [['', 'Any']].concat(years(THIS_YEAR - 1, THIS_YEAR + 5)), value: DIR.year }) +
+      field('dir-pathway', 'Pathway', { options: [['', 'Any']].concat(dirOpts('pathways')), value: DIR.pathway }) + field('dir-industry', 'Industry', { options: [['', 'Any']].concat(dirOpts('industries')), value: DIR.industry }) + '</div>' +
+      '<p class="small muted" style="margin:-6px 0 16px">Pathway and Industry find only students who share their interests.</p>' +
       '<div id="ax-dir"><p class="muted">Loading students…</p></div>');
+  }
+  /* Career Interests a student shares come on their card as names (pathways, industries) and IDs (pathwayIds,
+     industryIds); a student who doesn't share them has none of the four, so a Pathway or Industry filter never finds them. */
+  function dirOpts(kind) { return ((D.ciOptions || {})[kind] || []).map(function (x) { return [String(x.id), x.name]; }).sort(function (a, b) { return a[1].localeCompare(b[1]); }); }
+  function dirHas(ids, want) { return !want || (ids || []).indexOf(+want) > -1; }
+  function dirInterests(s) {
+    return ((s.pathways || []).length ? '<p class="small" style="margin:6px 0 0"><b>Pathways:</b> ' + esc(s.pathways.join(', ')) + '</p>' : '') +
+      ((s.industries || []).length ? '<p class="small" style="margin:4px 0 0"><b>Industries:</b> ' + esc(s.industries.join(', ')) + '</p>' : '');
   }
   var SHARE_LABEL = { resume: 'Resume', portfolio: 'Portfolio', contact: 'Contact', profile: 'Profile', career_interests: 'Interests' };
   function drawDir() {
@@ -1152,10 +1162,10 @@
     if (DIR.err) { box.innerHTML = '<p class="ac-err">' + esc(DIR.err) + '</p>'; return; }
     if (!DIR.list) return;
     var q = DIR.q.toLowerCase();
-    var l = DIR.list.filter(function (s) { return (!DIR.major || s.majorKey === DIR.major) && (!DIR.year || String(s.year) === String(DIR.year)) && (!q || (s.name + ' ' + (s.about || '') + ' ' + s.major).toLowerCase().indexOf(q) > -1); });
+    var l = DIR.list.filter(function (s) { return (!DIR.major || s.majorKey === DIR.major) && (!DIR.year || String(s.year) === String(DIR.year)) && dirHas(s.pathwayIds, DIR.pathway) && dirHas(s.industryIds, DIR.industry) && (!q || (s.name + ' ' + (s.about || '') + ' ' + s.major).toLowerCase().indexOf(q) > -1); });
     box.innerHTML = '<p class="small muted" style="margin:0 0 10px">' + l.length + ' of ' + DIR.list.length + (DIR.list.length === 1 ? ' student' : ' students') + '</p>' +
       (l.length ? '<div class="ac-list">' + l.map(function (s) {
-        return '<div class="ac-item"><div><div class="meta"><b>' + esc(s.major || '—') + '</b>' + (s.year ? '<span class="muted">Class of ' + s.year + '</span>' : '') + '</div><h3>' + esc(s.name) + '</h3>' + (s.about ? '<p class="muted">' + esc(s.about) + '</p>' : '') +
+        return '<div class="ac-item"><div><div class="meta"><b>' + esc(s.major || '—') + '</b>' + (s.year ? '<span class="muted">Class of ' + s.year + '</span>' : '') + '</div><h3>' + esc(s.name) + '</h3>' + (s.about ? '<p class="muted">' + esc(s.about) + '</p>' : '') + dirInterests(s) +
           '<p class="small" style="margin:6px 0 0">' + s.shares.map(function (x) { return '<span class="ac-pill confirmed" style="margin-right:6px">' + esc(SHARE_LABEL[x] || x) + '</span>'; }).join('') + '</p></div>' +
           '<div class="ac-acts"><button class="chip" type="button" data-ax="dir-open" data-id="' + s.id + '">Open profile</button></div></div>';
       }).join('') + '</div>' : empty(DIR.list.length ? 'No students match.' : 'No students are sharing yet.', DIR.list.length ? 'Try fewer filters.' : 'As students choose to share, they appear here.'));
@@ -1175,6 +1185,8 @@
       var rows = [];
       if (s.email) rows.push(['Email', '<a class="link" href="mailto:' + esc(s.email) + '">' + esc(s.email) + '</a>' + (s.personalEmail ? '<br><a class="link" href="mailto:' + esc(s.personalEmail) + '">' + esc(s.personalEmail) + '</a> <span class="small muted">(personal)</span>' : '')]);
       if (s.phone) rows.push(['Phone', esc(s.phone)]);
+      if ((s.pathways || []).length) rows.push(['Pathways', esc(s.pathways.join(', '))]);
+      if ((s.industries || []).length) rows.push(['Industries', esc(s.industries.join(', '))]);
       if (s.portfolio) rows.push(['Portfolio', '<a class="link" href="' + esc(s.portfolio) + '" target="_blank" rel="noopener">' + esc(s.portfolio.replace(/^https?:\/\//, '')) + ' ↗</a>']);
       var files = (s.resume ? '<a class="btn solid" href="' + esc(s.resume) + '" target="_blank" rel="noopener">Resume (PDF) ↗</a>' : '') + (s.portfolioFile ? '<a class="btn" href="' + esc(s.portfolioFile) + '" target="_blank" rel="noopener">Portfolio (PDF) ↗</a>' : '');
       modalBody('<p class="eyebrow" style="margin:0">' + esc([s.major, s.year ? 'Class of ' + s.year : ''].filter(Boolean).join(' · ')) + '</p><h2 id="ax-m-h" style="margin:4px 0 14px">' + esc(s.name) + '</h2>' +

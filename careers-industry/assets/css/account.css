@@ -197,7 +197,10 @@ a.chip { display: inline-flex; align-items: center; gap: 4px; text-decoration: n
 .ax-key { font: 600 15px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .06em; padding: 2px 6px; border-radius: 6px; background: var(--paper-2); overflow-wrap: anywhere; }
 .ax-steps { margin: 0; padding-left: 20px; }
 .ax-filters { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin-bottom: 16px; }
-@media (max-width: 700px) { .ax-filters { grid-template-columns: 1fr 1fr; } .ax-filters > :first-child { grid-column: 1 / -1; } }
+/* the Pathway and Industry filters take the row under Search, Major and Class of */
+.ax-filters > :nth-child(4) { grid-column: 1 / 2; }
+.ax-filters > :nth-child(5) { grid-column: 2 / -1; }
+@media (max-width: 700px) { .ax-filters { grid-template-columns: 1fr 1fr; } .ax-filters > :first-child, .ax-filters > :nth-child(4), .ax-filters > :nth-child(5) { grid-column: 1 / -1; } }
 .ax-terms { max-width: 760px; margin: 0 0 18px; padding: 18px 20px; border-radius: var(--radius-md); background: var(--paper-2); }
 .ax-terms ol { margin: 10px 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
 .ax-terms p { margin: 0; }
