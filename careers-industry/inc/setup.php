@@ -108,7 +108,8 @@ add_action(
 			$deps[] = 'ci-sec-' . $f;
 		}
 		// Career Interests (the piece the Pathways page and the account page share): only where ticks are shown
-		if ( in_array( 'pathways', ci_section_files(), true ) || ci_current_view() === 'account' ) {
+		// and on a Pathway's or Industry's own page, for its "I'm interested" tick
+		if ( in_array( 'pathways', ci_section_files(), true ) || ci_current_view() === 'account' || ( function_exists( 'cic_pp_requested' ) && cic_pp_requested()['id'] ) ) {
 			wp_register_script(
 				'ci-interests',
 				ci_asset( 'assets/js/interests.js' )[0],

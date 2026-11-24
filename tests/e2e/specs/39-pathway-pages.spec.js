@@ -303,3 +303,62 @@ test('the pages meet WCAG 2 AA in both themes and fit a phone', async ({ page, r
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), u).toBe(true);
   }
 });
+
+/* ---------- "I'm interested" on the page ---------- */
+
+const ticked = async (request) => (await (await request.get(R + 'ci-person?who=student')).json()).shown;
+
+test('a student ticks "I\'m interested" on a Pathway page and on an Industry page; it is the same list as everywhere', async ({ page, request }) => {
+  await request.post(R + 'ci-reset');
+  const p = await row(request, 'pathways', 'Brand & identity');
+  const i = (await state(request)).find((x) => x.kind === 'industries' && x.page);
+  await login(page, 'student');
+  const errs = watchErrors(page);
+  await page.goto(p.url);
+  const box = page.getByRole('checkbox', { name: 'I’m interested' });
+  await expect(box).not.toBeChecked();
+  await box.check();
+  await expect.poll(async () => (await ticked(request)).pathways).toEqual(['Brand & identity']);
+  await page.goto(i.url);
+  await page.getByRole('checkbox', { name: 'I’m interested' }).check();
+  await expect.poll(async () => (await ticked(request)).industries).toEqual([i.name]);
+  await page.goto('/pathways/');
+  await expect(page.locator('#pw-pick')).toHaveText('1 Pathway and 1 Industry ticked.'); // ticked there too
+  await page.goto(p.url);
+  await expect(page.getByRole('checkbox', { name: 'I’m interested' })).toBeChecked();
+  await page.getByRole('checkbox', { name: 'I’m interested' }).uncheck();
+  await expect.poll(async () => (await ticked(request)).pathways).toEqual([]);
+  expect((await ticked(request)).industries).toEqual([i.name]); // one change, not the whole list
+  await expect(page.locator('.pp-tick')).not.toContainText(/staff|faculty|partner|Industry Relations/i);
+  expect(errs).toEqual([]);
+});
+
+test('a tick that fails to save is put back', async ({ page, request }) => {
+  await login(page, 'student');
+  await page.goto((await row(request, 'pathways', 'Brand & identity')).url);
+  await page.route('**/ci/v1/me/career-interests', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"Try again."}' }));
+  const box = page.getByRole('checkbox', { name: 'I’m interested' });
+  await box.check();
+  await expect(box).not.toBeChecked();
+  await expect(page.locator('#toast')).toContainText('Try again.');
+});
+
+test('signed out, the page offers the sign-in only once accounts are live; nobody else sees a tick', async ({ page, request }) => {
+  const url = (await row(request, 'pathways', 'Brand & identity')).url;
+  await page.context().clearCookies();
+  await page.goto(url);
+  await expect(page.locator('h1')).toBeVisible();
+  await expect(page.locator('[data-ci-tick]')).toHaveCount(0); // the test site's accounts are in preview: nothing is offered
+  await request.post(R + 'ci-live?on=1');
+  await page.goto(url);
+  await expect(page.getByRole('link', { name: 'Sign in to save your interests' })).toHaveAttribute('href', /to=.*brand-identity/);
+  await request.post(R + 'ci-live?on=0');
+  for (const who of ['faculty2', 'employer2', 'alum2', 'admin']) {
+    await login(page, who);
+    await page.goto(url);
+    await expect(page.locator('h1'), who).toBeVisible();
+    await expect(page.locator('main').getByRole('checkbox'), who).toHaveCount(0);
+    await expect(page.locator('[data-ci-tick]'), who).toHaveCount(0);
+    await expect(page.getByText('Sign in to save your interests'), who).toHaveCount(0);
+  }
+});
