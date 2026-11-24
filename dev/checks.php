@@ -3417,6 +3417,8 @@ $iv = [ 'kind' => 'industries', 'id' => 30, 'name' => 'Toys', 'url' => 'http://x
 $ih = ci_pathway_page_html( $iv );
 check( 'industry page: its parts, in order', in_order( strpos( $ih, '<h1>Toys</h1>' ), strpos( $ih, 'Play, made.' ), strpos( $ih, 'data-ci-tick data-kind="industries" data-id="30"' ), strpos( $ih, '<h2>About this industry</h2>' ), strpos( $ih, '<h2>Pathways into it</h2>' ), strpos( $ih, '<h2>Who works in it</h2>' ) ) && str_contains( $ih, '<a href="http://x/employers/">Acme &amp; Co</a>' ) );
 check( 'industry page: with no organizations, that part is left out', ! str_contains( ci_pathway_page_html( [ 'orgs' => [] ] + $iv ), 'Who works in it' ) );
+check( 'a one-time notice is taken by one screen only: shown by the request whose delete removed it', (bool) preg_match( "/if \\( is_array\\( \\\$f \\) && delete_transient\\( 'cic_flash_' \\. get_current_user_id\\(\\) \\) \\) \\{\\s+echo '<div class=\"notice/", (string) file_get_contents( "$core/helpers.php" ) ) );
+
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";
 exit( $fails ? 1 : 0 );
