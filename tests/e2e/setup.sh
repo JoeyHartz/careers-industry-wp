@@ -2,10 +2,16 @@
 # Sets up the end-to-end test site (after `docker compose up`): installs WordPress, activates the theme and plugin
 # (which create the site's pages, tables and roles), points the feeds at the test fixtures and adds test users.
 # Safe to run again: it starts from a fresh install each time.
+#
+# Every WP-CLI command below runs in one WP-CLI container (a container per command took about a minute in all). The
+# site is the one docker compose would pick here: COMPOSE_PROJECT_NAME and E2E_PORT choose another (see
+# docker-compose.yml), and E2E_URL is its address.
 set -euo pipefail
 cd "$(dirname "$0")"
-URL="${E2E_URL:-http://localhost:8888}"
-wp() { docker compose -f docker-compose.yml run --rm -T cli wp "$@"; }
+URL="${E2E_URL:-http://localhost:${E2E_PORT:-8888}}"
+
+docker compose -f docker-compose.yml run --rm -T -e URL="$URL" cli bash -s <<'SETUP'
+set -euo pipefail
 
 # wait for the database and WordPress files
 for i in $(seq 1 60); do
@@ -55,7 +61,10 @@ wp user create employer4 employer4@beta-e2e.example --role=ci_employer --user_pa
 wp user create employer5 employer5@gamma-e2e.example --role=ci_employer --user_pass=employer5-e2e-Pass1! --first_name=Gus --last_name=Five --display_name="Gus Five"
 wp eval 'foreach ( [ "employer3", "employer4", "employer5" ] as $n ) { $u = get_user_by( "login", $n ); foreach ( [ "cic_onboarded" => time(), "cic_status" => "approved" ] as $k => $v ) update_user_meta( $u->ID, $k, $v ); if ( function_exists( "cic_record_agreement" ) ) cic_record_agreement( $u->ID ); } $acme = cic_org_create( "Acme Labs", "employer" ); $beta = cic_org_create( "Beta Co", "employer" ); $gamma = cic_org_create( "Gamma Studio", "employer" ); foreach ( [ "employer2" => $acme, "employer3" => $acme, "employer4" => $beta, "employer5" => $gamma ] as $n => $o ) cic_org_link( get_user_by( "login", $n )->ID, $o );'
 
-# start the tests with an empty mailbox and debug log
+# start the tests with an empty mailbox
 wp eval 'ci_e2e_mail_clear();' >/dev/null
+SETUP
+
+# and an empty debug log
 docker compose -f docker-compose.yml exec -T wordpress sh -c 'rm -f /var/www/html/wp-content/debug.log'
 echo "Test site ready at $URL"

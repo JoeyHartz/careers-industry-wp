@@ -338,7 +338,7 @@ test('a tick that fails to save is put back', async ({ page, request }) => {
   await page.goto((await row(request, 'pathways', 'Brand & identity')).url);
   await page.route('**/ci/v1/me/career-interests', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"Try again."}' }));
   const box = page.getByRole('checkbox', { name: 'I’m interested' });
-  await box.check();
+  await box.click(); // not check(): the refused save can untick the box before check() looks
   await expect(box).not.toBeChecked();
   await expect(page.locator('#toast')).toContainText('Try again.');
 });

@@ -21,7 +21,7 @@ const USERS = {
 
 // Each fixture user's sign-in, saved by global-setup.js for this run: { landing (where the form's sign-in ended),
 // state (Playwright's storageState: the sign-in cookies) }. In the results folder, which git ignores.
-const AUTH_DIR = path.join(__dirname, '..', '..', 'e2e-results', '.auth');
+const AUTH_DIR = path.join(require('./site').results, '.auth');
 
 /** Sign in through the wp-login.php form (NetID people too: Shibboleth can't run in CI). */
 async function formLogin(page, who) {
@@ -126,6 +126,42 @@ function linkIn(m, re) {
   return l;
 }
 
+/**
+ * Waits for a page to go quiet, without a fixed pause: quiet = watchQuiet(page) once (before the page loads anything),
+ * then await quiet(max) wherever a spec would have paused max milliseconds for the page to finish drawing. It returns as
+ * soon as, for a quarter of a second, no request was under way, nothing on the page was added, removed, retexted,
+ * restyled, shown or hidden, and no transition or animation that ends was running (a marquee that loops for ever, or a
+ * placeholder that types itself, doesn't count). A page that never goes quiet gets the whole of max, as the pause gave it.
+ */
+function watchQuiet(page) {
+  const STILL = 250;
+  const open = new Set();
+  let net = 0; // when a request was last under way
+  page.on('request', (r) => { open.add(r); net = Date.now(); });
+  const end = (r) => { if (open.delete(r)) net = Date.now(); };
+  page.on('requestfinished', end);
+  page.on('requestfailed', end);
+  return async function quiet(max) {
+    const until = Date.now() + max;
+    while (Date.now() < until) {
+      // how long the page itself has been still; the watch starts on the first ask of each page load
+      const still = await page.evaluate(() => {
+        const now = performance.now();
+        if (!window.ciE2eQuiet) {
+          window.ciE2eQuiet = { at: now };
+          new MutationObserver(() => { window.ciE2eQuiet.at = performance.now(); })
+            .observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+        }
+        if (document.getAnimations().some((a) => a.playState === 'running' && a.effect && Number.isFinite(a.effect.getComputedTiming().endTime))) window.ciE2eQuiet.at = now;
+        return now - window.ciE2eQuiet.at;
+      }).catch(() => 0); // the page was navigating: not quiet
+      if (open.size) net = Date.now();
+      if (still >= STILL && Date.now() - net >= STILL) return;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  };
+}
+
 /** Run a background task now (the site's WP-Cron is off in tests). */
 async function runCron(request, hook) {
   const r = await request.post('/wp-json/ci-e2e/v1/cron/' + hook);
@@ -174,4 +210,4 @@ async function leaveDashboard(browser) {
   }
 }
 
-module.exports = { USERS, login, formLogin, saveLogins, mail, clearMail, waitForMail, linkIn, runCron, ourPhpErrors, watchErrors, leaveDashboard, restNonce, day, uniq };
+module.exports = { USERS, login, formLogin, saveLogins, mail, clearMail, waitForMail, linkIn, runCron, ourPhpErrors, watchErrors, watchQuiet, leaveDashboard, restNonce, day, uniq };

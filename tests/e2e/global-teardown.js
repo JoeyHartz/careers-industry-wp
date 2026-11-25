@@ -2,7 +2,7 @@
 const { request } = require('@playwright/test');
 
 module.exports = async () => {
-  const ctx = await request.newContext({ baseURL: process.env.E2E_URL || 'http://localhost:8888' });
+  const ctx = await request.newContext({ baseURL: require('./site').base });
   let log;
   try {
     ({ log } = await (await ctx.get('/wp-json/ci-e2e/v1/debug-log')).json());

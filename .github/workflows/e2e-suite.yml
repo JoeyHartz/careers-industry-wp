@@ -1,0 +1,104 @@
+name: End-to-end suite
+# The whole end-to-end suite (tests/e2e) on one WordPress version. The End-to-end workflow (e2e.yml) calls it for the
+# newest WordPress and then for the oldest; it records nothing itself.
+#
+# The suite is four shards (tests/e2e/shard.sh picks their specs), run in two jobs: each job runs two shards side by
+# side, each on its own test site (tests/e2e/sites.sh). Each job leaves a note when its two shards passed, and on which
+# WordPress, for the End-to-end workflow's last job to check.
+on:
+  workflow_call:
+    inputs:
+      wp:
+        description: newest, or oldest (the one "Requires at least" names in careers-industry/style.css)
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  shards:
+    name: e2e (WordPress ${{ inputs.wp }}, ${{ matrix.job }}/2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - job: 1
+            shards: '1 2'
+          - job: 2
+            shards: '3 4'
+    env:
+      SHARDS: ${{ matrix.shards }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Note the code being tested (its git tree, the same for the pull request and its squash-merge on main)
+        run: echo "TREE=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install the test tools (versions from package-lock.json)
+        run: npm ci
+      - name: Minify, as the release does (the site serves the .min files)
+        run: npm run build
+      - name: Pick the WordPress version
+        env:
+          WP: ${{ inputs.wp }}
+        run: |
+          if [ "$WP" = oldest ]; then
+            MIN="$(sed -n -E 's/^Requires at least: *([0-9]+\.[0-9]+).*/\1/p' careers-industry/style.css)"
+            if ! [[ "$MIN" =~ ^[0-9]+\.[0-9]+$ ]]; then echo "::error::No 'Requires at least' in careers-industry/style.css"; exit 1; fi
+            echo "WP_IMAGE=wordpress:$MIN-php8.1-apache" >> "$GITHUB_ENV"
+            echo "CLI_IMAGE=wordpress:cli-php8.1@sha256:ab5fb76caa861f32c21e1d95a057f52007f4af7130fb16a0f68874dabe0549a4" >> "$GITHUB_ENV" # pinned, as in docker-compose.yml
+          elif [ "$WP" != newest ]; then
+            echo "::error::wp must be newest or oldest (got '$WP')"; exit 1
+          fi # newest: the defaults in docker-compose.yml
+      - name: Start a test site for each shard (WordPress, MariaDB and WP-CLI) and set it up
+        run: |
+          echo "This runner has $(nproc) processors"
+          bash tests/e2e/sites.sh start $SHARDS
+      - name: Note the WordPress version
+        run: |
+          docker compose -f tests/e2e/docker-compose.yml run --rm -T cli wp core version | tr -d '\r' | tail -1 > wp-version.txt
+          echo "Testing on WordPress $(cat wp-version.txt)" | tee -a "$GITHUB_STEP_SUMMARY"
+      # the browser is kept between runs (the cache is this pull request's own, or main's); its system packages are
+      # installed each time
+      - name: Find the Playwright version
+        run: echo "PLAYWRIGHT=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_ENV"
+      - name: Keep Chromium between runs
+        id: chromium
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-${{ runner.os }}-${{ runner.arch }}-playwright-${{ env.PLAYWRIGHT }}
+      - name: Install Chromium
+        if: steps.chromium.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
+      - name: Install what Chromium needs from the system
+        run: npx playwright install-deps chromium
+      - name: Run the shards' tests, side by side
+        run: |
+          echo "Shards: $SHARDS" | tee -a "$GITHUB_STEP_SUMMARY"
+          bash tests/e2e/sites.sh test $SHARDS
+      - name: Note that these shards passed, and on which WordPress
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: wp-shard-${{ env.TREE }}-${{ inputs.wp }}-${{ matrix.job }}
+          path: wp-version.txt
+          retention-days: 1
+      - name: Save the WordPress logs
+        if: failure()
+        run: bash tests/e2e/sites.sh logs $SHARDS
+      - name: Keep the reports, screenshots and traces
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-report-${{ inputs.wp }}-${{ matrix.job }}
+          # the second site's folders end in its port (tests/e2e/site.js); not the saved sign-ins (.auth: session cookies)
+          path: |
+            e2e-report*
+            e2e-results*
+            !e2e-results*/.auth
+            wordpress-*.log
+            debug-*.log
+          retention-days: 14

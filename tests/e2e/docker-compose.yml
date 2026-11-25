@@ -49,7 +49,9 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "127.0.0.1:8888:80" # this computer only: the site has a known admin password and open helper routes
+      # this computer only: the site has a known admin password and open helper routes. A second site beside this one
+      # takes another project name and port: COMPOSE_PROJECT_NAME=ci-e2e-2 E2E_PORT=8889 (the same for setup.sh and the tests)
+      - "127.0.0.1:${E2E_PORT:-8888}:80"
     environment: *wp-env
     volumes: *wp-volumes
 
