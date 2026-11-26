@@ -12,7 +12,7 @@ jobs:
   # What this push needs: nothing when its version is already released (a change that isn't a release was tested on
   # its pull request). Otherwise the end-to-end tests, unless a passing run already tested exactly this code: a pull
   # request's run tests the code its squash-merge puts on main, and records that code's git tree. Its run must be this
-  # repository's own (not a fork's), from this workflow or the End-to-end one, and have passed on both WordPress versions.
+  # repository's own (not a fork's), from this workflow or the End-to-end one, and have passed.
   plan:
     runs-on: ubuntu-latest
     permissions:
@@ -43,8 +43,7 @@ jobs:
           for id in $(gh api "repos/$R/actions/artifacts?name=wp-tested-$TREE-newest&per_page=30" --jq '.artifacts[] | select(.expired | not) | .workflow_run.id' | sort -rnu); do
             ok="$(gh api "repos/$R/actions/runs/$id" --jq 'select(.conclusion == "success" and .head_repository.full_name == .repository.full_name and (.path == ".github/workflows/e2e.yml" or .path == ".github/workflows/release.yml")) | .id')"
             [ -n "$ok" ] || continue
-            n="$(gh api "repos/$R/actions/runs/$id/artifacts?per_page=100" --jq "[.artifacts[] | select(.expired | not) | select(.name == \"wp-tested-$TREE-newest\" or .name == \"wp-tested-$TREE-oldest\")] | length")"
-            if [ "$n" = 2 ]; then RUN="$id"; break; fi
+            RUN="$id"; break
           done
           echo "run=$RUN" >> "$GITHUB_OUTPUT"
           if [ -n "$RUN" ]; then
@@ -86,27 +85,23 @@ jobs:
           if gh release view "v$V" >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; echo "v$V is already released; nothing to do."; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
         env:
           GH_TOKEN: ${{ github.token }}
-      - name: Get the WordPress versions the end-to-end tests passed on
+      - name: Get the WordPress version the end-to-end tests passed on
         if: steps.v.outputs.exists == 'false'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           # from this run, or from the earlier run that tested this exact code
-          pattern: wp-tested-${{ needs.plan.outputs.tree }}-*
+          pattern: wp-tested-${{ needs.plan.outputs.tree }}-newest
           run-id: ${{ needs.plan.outputs.run || github.run_id }}
           github-token: ${{ github.token }}
-      - name: Read the tested WordPress versions
+      - name: Read the tested WordPress version
         if: steps.v.outputs.exists == 'false'
         id: wp
         env:
           TREE: ${{ needs.plan.outputs.tree }}
         run: |
           NEW="$(tr -d ' \n\r' < "wp-tested-$TREE-newest/wp-version.txt")"
-          OLD="$(tr -d ' \n\r' < "wp-tested-$TREE-oldest/wp-version.txt")"
-          for x in "$NEW" "$OLD"; do
-            if ! [[ "$x" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then echo "::error::Unexpected WordPress version '$x'"; exit 1; fi
-          done
+          if ! [[ "$NEW" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then echo "::error::Unexpected WordPress version '$NEW'"; exit 1; fi
           echo "newest=$NEW" >> "$GITHUB_OUTPUT"
-          echo "oldest=$OLD" >> "$GITHUB_OUTPUT"
           echo "tested=$(echo "$NEW" | cut -d. -f1,2)" >> "$GITHUB_OUTPUT"
       - name: Stamp version
         if: steps.v.outputs.exists == 'false'
@@ -158,7 +153,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           V: ${{ steps.v.outputs.version }}
           NEW: ${{ steps.wp.outputs.newest }}
-          OLD: ${{ steps.wp.outputs.oldest }}
         # sites check each zip against the SHA-256 GitHub records for the asset (inc/updater.php); SHA256SUMS is for people.
         # The updater reads "Tested with WordPress X" from the notes for the Updates screen's compatibility line.
-        run: gh release create "v$V" careers-industry.zip careers-industry-core.zip SHA256SUMS --target "$GITHUB_SHA" --title "v$V" --notes "Tested with WordPress $NEW and $OLD (the oldest supported)." --generate-notes
+        run: gh release create "v$V" careers-industry.zip careers-industry-core.zip SHA256SUMS --target "$GITHUB_SHA" --title "v$V" --notes "Tested with WordPress $NEW." --generate-notes

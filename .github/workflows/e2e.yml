@@ -4,13 +4,13 @@ name: End-to-end
 # it publishes.
 #
 # It runs once per pull request commit (not again for the branch push), and Run workflow runs it by hand on any
-# branch. A run that passes records the git tree it tested (wp-tested-<tree>-<wp>), so the Release workflow can skip
+# branch. A run that passes records the git tree it tested (wp-tested-<tree>-newest), so the Release workflow can skip
 # testing again when main's code is exactly what passed here. A newer commit cancels the run it replaces.
 #
-# The suite runs on the newest WordPress first, and on the oldest the theme and plugin say they support ("Requires at
-# least" in style.css) only once the newest passed: a run that fails on the newest costs half as much,
-# and a run that passes takes twice as long. Each version's suite is e2e-suite.yml: four shards in two jobs, two test
-# sites to a job. The "e2e" job after them records the result only when every shard passed on both.
+# The suite runs on the newest WordPress only: the one site this theme and plugin run on is kept on it. (e2e-suite.yml
+# can still run the oldest they say they support, "Requires at least" in style.css; nothing calls it for that now.)
+# The suite is e2e-suite.yml: four shards in two jobs, two test sites to a job. The "e2e" job after them records the
+# result only when every shard passed.
 on:
   pull_request:
     paths-ignore: # only words for people: nothing the tests could catch
@@ -29,17 +29,12 @@ jobs:
     uses: ./.github/workflows/e2e-suite.yml
     with:
       wp: newest
-  oldest:
-    needs: newest # only when the newest passed
-    uses: ./.github/workflows/e2e-suite.yml
-    with:
-      wp: oldest
 
-  # the whole suite passed on both WordPress versions: record the code and the versions it passed on (the release stamps
-  # the newest as "Tested up to" and looks for both to skip testing the same code again)
+  # the whole suite passed: record the code and the WordPress version it passed on (the release stamps it as "Tested
+  # up to" and looks for it to skip testing the same code again)
   e2e:
-    name: e2e (both WordPress versions passed)
-    needs: [newest, oldest]
+    name: e2e (passed)
+    needs: newest
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -50,25 +45,17 @@ jobs:
         run: echo "TREE=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: wp-shard-${{ env.TREE }}-*
-      - name: Check both jobs of each WordPress version passed, on the same WordPress
+          pattern: wp-shard-${{ env.TREE }}-newest-*
+      - name: Check both jobs passed, on the same WordPress
         run: |
-          for wp in newest oldest; do
-            for j in 1 2; do f="wp-shard-$TREE-$wp-$j/wp-version.txt"; [ -f "$f" ] || { echo "::error::Job $j on the $wp WordPress has no result"; exit 1; }; done
-            vs="$(cat wp-shard-"$TREE"-"$wp"-*/wp-version.txt | tr -d ' \r' | sort -u)"
-            if [ "$(echo "$vs" | wc -l)" != 1 ]; then echo "::error::The $wp jobs ran on different WordPress versions: $vs"; exit 1; fi
-            mkdir "$wp" && echo "$vs" > "$wp/wp-version.txt"
-            echo "Every shard passed on WordPress $vs ($wp)" | tee -a "$GITHUB_STEP_SUMMARY"
-          done
-      - name: Record the code and the newest WordPress the tests passed on
+          for j in 1 2; do f="wp-shard-$TREE-newest-$j/wp-version.txt"; [ -f "$f" ] || { echo "::error::Job $j has no result"; exit 1; }; done
+          vs="$(cat wp-shard-"$TREE"-newest-*/wp-version.txt | tr -d ' \r' | sort -u)"
+          if [ "$(echo "$vs" | wc -l)" != 1 ]; then echo "::error::The jobs ran on different WordPress versions: $vs"; exit 1; fi
+          echo "$vs" > wp-version.txt
+          echo "Every shard passed on WordPress $vs" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Record the code and the WordPress version the tests passed on
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: wp-tested-${{ env.TREE }}-newest
-          path: newest/wp-version.txt
-          retention-days: 14
-      - name: Record the code and the oldest WordPress the tests passed on
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: wp-tested-${{ env.TREE }}-oldest
-          path: oldest/wp-version.txt
+          path: wp-version.txt
           retention-days: 14

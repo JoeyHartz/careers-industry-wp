@@ -1,6 +1,6 @@
 name: End-to-end suite
 # The whole end-to-end suite (tests/e2e) on one WordPress version. The End-to-end workflow (e2e.yml) calls it for the
-# newest WordPress and then for the oldest; it records nothing itself.
+# newest WordPress (it can run the oldest too, which nothing asks for now); it records nothing itself.
 #
 # The suite is four shards (tests/e2e/shard.sh picks their specs), run in two jobs: each job runs two shards side by
 # side, each on its own test site (tests/e2e/sites.sh). Each job leaves a note when its two shards passed, and on which

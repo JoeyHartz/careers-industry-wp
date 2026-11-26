@@ -43,7 +43,7 @@ services:
       - /var/lib/mysql
 
   wordpress:
-    # the newest WordPress unless WP_IMAGE picks another (the e2e workflow also tests the oldest the theme and plugin support)
+    # the newest WordPress unless WP_IMAGE picks another (the e2e workflow tests the newest only)
     image: ${WP_IMAGE:-wordpress:php8.3-apache}
     depends_on:
       db:
