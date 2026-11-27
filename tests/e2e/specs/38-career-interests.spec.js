@@ -237,7 +237,7 @@ test('a save that fails puts the box back and says so', async ({ page, request }
   await page.goto('/pathways/');
   await page.route('**/ci/v1/me/career-interests', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"Try again."}' }));
   const box = tick(page, 'Illustration & information');
-  await box.check();
+  await box.click(); // not check(): the refused save can untick the box before check() looks, and it then says the click changed nothing
   await expect(box).not.toBeChecked();
   await expect(page.locator('#toast')).toContainText('Try again.');
   await expect(page.locator('#pw-pick')).toHaveText('5 Pathways and 1 Industry ticked.');

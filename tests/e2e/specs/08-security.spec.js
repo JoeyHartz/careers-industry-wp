@@ -3,7 +3,7 @@
 const { test, expect, request: pwRequest } = require('@playwright/test');
 const { USERS, login, formLogin, clearMail, waitForMail, linkIn, restNonce } = require('../helpers');
 
-const BASE = process.env.E2E_URL || 'http://localhost:8888';
+const BASE = require('../site').base;
 const json = async (r) => { try { return await r.json(); } catch (e) { return {}; } };
 
 /** A signed-in browser's REST nonce (what the site's own scripts send). */

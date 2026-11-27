@@ -4,12 +4,13 @@ name: End-to-end
 # it publishes.
 #
 # It runs once per pull request commit (not again for the branch push), and Run workflow runs it by hand on any
-# branch. A run that passes records the git tree it tested (wp-tested-<tree>-<wp>), so the Release workflow can skip
+# branch. A run that passes records the git tree it tested (wp-tested-<tree>-newest), so the Release workflow can skip
 # testing again when main's code is exactly what passed here. A newer commit cancels the run it replaces.
 #
-# Each WordPress version's suite is split across three jobs, each with its own test site (tests/e2e/shard.sh picks
-# their specs), so a run takes about half as long. The "e2e (WordPress …)" job after them records the result only
-# when all three passed.
+# The suite runs on the newest WordPress only: the one site this theme and plugin run on is kept on it. (e2e-suite.yml
+# can still run the oldest they say they support, "Requires at least" in style.css; nothing calls it for that now.)
+# The suite is e2e-suite.yml: four shards, a job and a test site each. The "e2e" job after them records the result
+# only when every shard passed.
 on:
   pull_request:
     paths-ignore: # only words for people: nothing the tests could catch
@@ -24,90 +25,18 @@ concurrency:
   group: e2e-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  shard:
-    # on the newest WordPress and on the oldest the theme and plugin say they support ("Requires at least" in style.css)
-    name: e2e (WordPress ${{ matrix.wp }}, ${{ matrix.shard }}/3)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        wp: [newest, oldest]
-        shard: [1, 2, 3]
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - name: Note the code being tested (its git tree, the same for the pull request and its squash-merge on main)
-        run: echo "TREE=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: '22'
-          cache: npm
-      - name: Install the test tools (versions from package-lock.json)
-        run: npm ci
-      - name: Minify, as the release does (the site serves the .min files)
-        run: npm run build
-      - name: Pick the WordPress version
-        env:
-          WP: ${{ matrix.wp }}
-        run: |
-          if [ "$WP" = oldest ]; then
-            MIN="$(sed -n -E 's/^Requires at least: *([0-9]+\.[0-9]+).*/\1/p' careers-industry/style.css)"
-            if ! [[ "$MIN" =~ ^[0-9]+\.[0-9]+$ ]]; then echo "::error::No 'Requires at least' in careers-industry/style.css"; exit 1; fi
-            echo "WP_IMAGE=wordpress:$MIN-php8.1-apache" >> "$GITHUB_ENV"
-            echo "CLI_IMAGE=wordpress:cli-php8.1@sha256:ab5fb76caa861f32c21e1d95a057f52007f4af7130fb16a0f68874dabe0549a4" >> "$GITHUB_ENV" # pinned, as in docker-compose.yml
-          fi # newest: the defaults in docker-compose.yml
-      - name: Start WordPress, MariaDB and WP-CLI
-        run: docker compose -f tests/e2e/docker-compose.yml up -d --wait
-      - name: Set up the test site
-        run: bash tests/e2e/setup.sh
-      - name: Note the WordPress version
-        run: |
-          docker compose -f tests/e2e/docker-compose.yml run --rm -T cli wp core version | tr -d '\r' | tail -1 > wp-version.txt
-          echo "Testing on WordPress $(cat wp-version.txt)" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-      - name: Run this shard's tests
-        env:
-          SHARD: ${{ matrix.shard }}
-        run: |
-          SPECS="$(bash tests/e2e/shard.sh "$SHARD" | tr '\n' ' ')"
-          echo "Specs: $SPECS" | tee -a "$GITHUB_STEP_SUMMARY"
-          npm run e2e -- $SPECS
-      - name: Note that this shard passed, and on which WordPress
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: wp-shard-${{ env.TREE }}-${{ matrix.wp }}-${{ matrix.shard }}
-          path: wp-version.txt
-          retention-days: 1
-      - name: Save the WordPress log
-        if: failure()
-        run: |
-          docker compose -f tests/e2e/docker-compose.yml logs wordpress > wordpress.log 2>&1 || true
-          docker compose -f tests/e2e/docker-compose.yml exec -T wordpress cat /var/www/html/wp-content/debug.log > debug.log 2>/dev/null || true
-      - name: Keep the report, screenshots and traces
-        if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: e2e-report-${{ matrix.wp }}-${{ matrix.shard }}
-          # not the saved sign-ins (e2e-results/.auth: session cookies)
-          path: |
-            e2e-report
-            e2e-results
-            !e2e-results/.auth
-            wordpress.log
-            debug.log
-          retention-days: 14
+  newest:
+    uses: ./.github/workflows/e2e-suite.yml
+    with:
+      wp: newest
 
-  # the whole suite passed on one WordPress version: record the code and the version it passed on (the release stamps
-  # it as "Tested up to" and looks for it to skip testing the same code again)
+  # the whole suite passed: record the code and the WordPress version it passed on (the release stamps it as "Tested
+  # up to" and looks for it to skip testing the same code again)
   e2e:
-    name: e2e (WordPress ${{ matrix.wp }})
-    needs: shard
+    name: e2e (passed)
+    needs: newest
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    strategy:
-      matrix:
-        wp: [newest, oldest]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -116,19 +45,17 @@ jobs:
         run: echo "TREE=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: wp-shard-${{ env.TREE }}-${{ matrix.wp }}-*
-      - name: Check all three shards passed on the same WordPress
-        env:
-          WP: ${{ matrix.wp }}
+          pattern: wp-shard-${{ env.TREE }}-newest-*
+      - name: Check all four shards passed, on the same WordPress
         run: |
-          n=0; for s in 1 2 3; do f="wp-shard-$TREE-$WP-$s/wp-version.txt"; [ -f "$f" ] || { echo "::error::Shard $s has no result"; exit 1; }; n=$((n + 1)); done
-          vs="$(cat wp-shard-"$TREE"-"$WP"-*/wp-version.txt | tr -d ' \r' | sort -u)"
+          for j in 1 2 3 4; do f="wp-shard-$TREE-newest-$j/wp-version.txt"; [ -f "$f" ] || { echo "::error::Shard $j has no result"; exit 1; }; done
+          vs="$(cat wp-shard-"$TREE"-newest-*/wp-version.txt | tr -d ' \r' | sort -u)"
           if [ "$(echo "$vs" | wc -l)" != 1 ]; then echo "::error::The shards ran on different WordPress versions: $vs"; exit 1; fi
           echo "$vs" > wp-version.txt
-          echo "All $n shards passed on WordPress $vs" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Every shard passed on WordPress $vs" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Record the code and the WordPress version the tests passed on
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: wp-tested-${{ env.TREE }}-${{ matrix.wp }}
+          name: wp-tested-${{ env.TREE }}-newest
           path: wp-version.txt
           retention-days: 14

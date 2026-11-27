@@ -1,5 +1,6 @@
 // End-to-end tests against the real WordPress test site (tests/e2e/docker-compose.yml). See tests/e2e/README.md.
 const { defineConfig } = require('@playwright/test');
+const site = require('./site');
 
 module.exports = defineConfig({
   testDir: './specs',
@@ -12,14 +13,17 @@ module.exports = defineConfig({
   // a test that passes only on its retry fails the run in CI: the race tests (two requests at once, one winner) fail only
   // now and then when a lock is missing, and a retry would report that as flaky and pass
   failOnFlakyTests: !!process.env.CI,
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never', outputFolder: '../../e2e-report' }]] : 'list',
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never', outputFolder: site.report }]] : 'list',
   globalSetup: require.resolve('./global-setup.js'),
   globalTeardown: require.resolve('./global-teardown.js'),
-  outputDir: '../../e2e-results',
+  outputDir: site.results,
   use: {
-    baseURL: process.env.E2E_URL || 'http://localhost:8888',
+    baseURL: site.base,
     viewport: { width: 1280, height: 900 },
-    trace: 'retain-on-failure',
+    // a failed test keeps its trace (every action with the page as it stood, the console and the network), without the
+    // film strip of screenshots: recording those for every test took about a fifth of a run, and screenshot (below)
+    // still keeps the page as it looked when the test failed
+    trace: { mode: 'retain-on-failure', screenshots: false },
     screenshot: 'only-on-failure',
   },
 });

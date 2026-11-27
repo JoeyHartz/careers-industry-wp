@@ -23,6 +23,7 @@ x-wp-volumes: &wp-volumes
   - ../../careers-industry-core:/var/www/html/wp-content/plugins/careers-industry-core
   - ./mu-plugins:/var/www/html/wp-content/mu-plugins:ro # the test helpers (a folder, so edits show up without a restart)
   - ./fixtures:/var/www/html/wp-content/ci-e2e-fixtures:ro
+  - ./apache-e2e.conf:/etc/apache2/conf-enabled/zz-ci-e2e.conf:ro # no kept-alive connections (see the file)
 
 services:
   db:
@@ -43,13 +44,15 @@ services:
       - /var/lib/mysql
 
   wordpress:
-    # the newest WordPress unless WP_IMAGE picks another (the e2e workflow also tests the oldest the theme and plugin support)
+    # the newest WordPress unless WP_IMAGE picks another (the e2e workflow tests the newest only)
     image: ${WP_IMAGE:-wordpress:php8.3-apache}
     depends_on:
       db:
         condition: service_healthy
     ports:
-      - "127.0.0.1:8888:80" # this computer only: the site has a known admin password and open helper routes
+      # this computer only: the site has a known admin password and open helper routes. A second site beside this one
+      # takes another project name and port: COMPOSE_PROJECT_NAME=ci-e2e-2 E2E_PORT=8889 (the same for setup.sh and the tests)
+      - "127.0.0.1:${E2E_PORT:-8888}:80"
     environment: *wp-env
     volumes: *wp-volumes
 
