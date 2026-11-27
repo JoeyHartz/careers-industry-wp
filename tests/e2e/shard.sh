@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
-# Prints the spec files for one of the four end-to-end shards. The End-to-end workflow runs them in two jobs per
-# WordPress version, two shards to a job, side by side, each on its own test site (tests/e2e/sites.sh): 1 with 2, and 3
-# with 4. Shards 1 to 3 list their specs; shard 4 is every other spec, so a new spec is always run.
+# Prints the spec files for one of the four end-to-end shards. The End-to-end workflow runs each in a job of its own,
+# on its own test site. Shards 1 to 3 list their specs; shard 4 is every other spec, so a new spec is always run.
 #
 # The lists are balanced by how long each spec's tests took on a CI runner, one site to a runner (run 45440110466,
-# WordPress 7.1): about 460 seconds each, of about 1,840 in all. Two sites side by side on a runner each take about a
-# quarter longer than that. The slow specs: Review Events on Events (35: about 140), partner organizations (32: about
+# WordPress 7.1): about 460 seconds each, of about 1,840 in all. The slow specs: Review Events on Events (35: about 140), partner organizations (32: about
 # 130), Portfolio reviews (22: about 130), Event sign-ups (34: about 120), Expo Attendees (26) and Expo after (30: about
 # 105 each), the Expo's site (27: about 85), the Expo Program (28: about 80), Series and the Site calendar (36: about
 # 75), accessibility (07: about 70) and Career Interests (38: about 65).

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Runs end-to-end shards side by side on one computer, each on a test site of its own. The End-to-end workflow runs two
-# to a job: a runner sat mostly idle with one site, and two sites share it at about a quarter slower each, so the suite
-# costs about a third less runner time than a job per shard. The first shard named gets the usual site (docker compose
+# Runs end-to-end shards on one computer, each on a test site of its own, side by side when more than one is named. The
+# End-to-end workflow names one to a job: two sites share a two-processor runner badly (up to twice as slow on the
+# newest WordPress, and tests failed on timing); a computer with more processors can take several. The first shard named gets the usual site (docker compose
 # project ci-e2e, http://localhost:8888, results in e2e-results); the second ci-e2e-2 on port 8889 with e2e-results-8889;
 # and so on (see docker-compose.yml and site.js).
 #

@@ -23,6 +23,7 @@ x-wp-volumes: &wp-volumes
   - ../../careers-industry-core:/var/www/html/wp-content/plugins/careers-industry-core
   - ./mu-plugins:/var/www/html/wp-content/mu-plugins:ro # the test helpers (a folder, so edits show up without a restart)
   - ./fixtures:/var/www/html/wp-content/ci-e2e-fixtures:ro
+  - ./apache-e2e.conf:/etc/apache2/conf-enabled/zz-ci-e2e.conf:ro # no kept-alive connections (see the file)
 
 services:
   db:
