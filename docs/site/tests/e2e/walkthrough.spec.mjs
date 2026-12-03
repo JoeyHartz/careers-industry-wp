@@ -1,4 +1,9 @@
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+// cic_event_slug's place in rules.php, from the source index, so the test follows the function when the file changes
+const index = JSON.parse(readFileSync(new URL('../../src/generated/source-index.json', import.meta.url), 'utf8'));
+const SLUG = index.units.find((u) => u.id === 'careers-industry-core/inc/events/rules.php#cic_event_slug');
 
 // The first walkthrough on the Components page steps through cic_event_slug with steps "1", "2" and "3-4".
 const PAGE = '/contributing/components/';
@@ -46,9 +51,9 @@ test('each walkthrough on a page keeps its own step', async ({ page }) => {
 test('code shows the file\'s own line numbers', async ({ page }) => {
   const wt = page.locator('.walkthrough').first();
   const reset = await wt.locator('.code-block').evaluate((el) => getComputedStyle(el).counterReset);
-  expect(reset).toBe('ln 91');
+  expect(reset).toBe(`ln ${SLUG.start - 1}`);
   await expect(wt.locator('.code-file')).toContainText('careers-industry-core/inc/events/rules.php');
-  await expect(wt.locator('.code-file')).toContainText('lines 92–95');
+  await expect(wt.locator('.code-file')).toContainText(`lines ${SLUG.start}–${SLUG.end}`);
 });
 
 test('the Components page has no horizontal scroll at 375px', async ({ page }) => {
