@@ -6,7 +6,7 @@ This file holds the rules of Events: what counts as a good date, what an Event's
 
 Page: `/codebase/careers-industry-core/inc/events/rules/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/events/rules.mdx`)
 
-Documented: 17. With facts: 1.
+Documented: 17. With facts: 17.
 
 ## `cic_event_clean`
 
@@ -15,7 +15,14 @@ Documented: 17. With facts: 1.
 
 Checks and cleans what staff typed into an Event's Details box. It hands back the Event's facts ready to save, or a message saying what to fix.
 
-- Facts: none recorded yet.
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the checks
+- Called by:
+  - `careers-industry-core/inc/events/admin.php#cic_event_apply`
+- Assumes:
+  - `$in` is what the Details box posted (`cic_ev[...]`), as strings; a missing key counts as empty.
+  - The caller stores the result (`cic_event_save_facts`) only when it is not a `WP_Error`; this function writes nothing.
+  - Only a Portfolio Reviews Event (`type` `reviews`) can have `booking`; with it on, `signup` is 0 and `cap` 0.
 
 ## `cic_event_slug`
 
@@ -45,7 +52,22 @@ Known quirks:
 
 Says which of four states an Event is in: `draft`, `published`, `past` or `cancelled`.
 
-- Facts: none recorded yet.
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the checks
+- Called by:
+  - `careers-industry-core/inc/events/admin.php#cic_event_apply`
+  - `careers-industry-core/inc/events/admin.php#cic_event_cancel_screen`
+  - `careers-industry-core/inc/events/admin.php#cic_event_details_box`
+  - `careers-industry-core/inc/events/admin.php#cic_events_admin_page`
+  - `careers-industry-core/inc/events/booking.php#cic_event_rev_ensure`
+  - `careers-industry-core/inc/events/booking.php#cic_event_rev_follow`
+  - `careers-industry-core/inc/events/lifecycle.php#cic_event_cancel`
+  - `careers-industry-core/inc/events/lifecycle.php#cic_event_leave_refusal`
+  - `careers-industry-core/inc/events/series.php#cic_event_series_box`
+  - `careers-industry-core/inc/events/store.php#cic_event_view`
+- Assumes:
+  - Any `post_status` but `publish` (scheduled, private, pending, trash) is `draft`.
+  - `$end` is the stored end; an end of 0 on a Published Event reads as `past` (or `cancelled`).
 
 ## `cic_event_change_mails`
 
@@ -54,7 +76,14 @@ Says which of four states an Event is in: `draft`, `published`, `past` or `cance
 
 Decides whether a save emails the people signed up for an Event: yes only when a Published Event's time or place changed.
 
-- Facts: none recorded yet.
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the checks
+- Called by:
+  - `careers-industry-core/inc/events/lifecycle.php#cic_event_after_save`
+  - `careers-industry-core/inc/events/lifecycle.php#cic_event_move_plan`
+- Assumes:
+  - `$state` is the Event's state before the save (a first publish is passed as `draft`); `cic_event_move_plan` passes `published` to ask only whether the time or place changed.
+  - Only start, end, all-day and the place (trimmed) count; a new title, description or link emails nobody.
 
 ## `cic_event_guard`
 
@@ -63,7 +92,12 @@ Decides whether a save emails the people signed up for an Event: yes only when a
 
 Gives the sentence that stops a Published Event with people signed up from being taken out of Published, or empty text when it may go.
 
-- Facts: none recorded yet.
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the checks
+- Called by:
+  - `careers-industry-core/inc/events/lifecycle.php#cic_event_leave_decision`
+- Assumes:
+  - `$people` is already counted by the caller (`cic_event_people`): live sign-ups plus the Review Event's people.
 
 ## `cic_event_can_restore`
 
@@ -72,7 +106,14 @@ Gives the sentence that stops a Published Event with people signed up from being
 
 Says whether a Cancelled Event can be restored: only when cancelling it emailed nobody.
 
-- Facts: none recorded yet.
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the checks
+- Called by:
+  - `careers-industry-core/inc/events/admin.php#cic_event_details_box`
+  - `careers-industry-core/inc/events/admin.php#cic_events_admin_page`
+  - `careers-industry-core/inc/events/lifecycle.php#cic_event_restore`
+- Assumes:
+  - `$mailed` is the stored `cic_ev_cancel_mailed` count of the cancellation.
 
 ## `cic_event_signup_open`
 
@@ -81,7 +122,12 @@ Says whether a Cancelled Event can be restored: only when cancelling it emailed 
 
 Says whether an Event itself takes sign-ups now: Published, sign-up on, and not yet started.
 
-- Facts: none recorded yet.
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the checks
+- Called by:
+  - `careers-industry-core/inc/events/store.php#cic_event_view`
+- Assumes:
+  - Only the Event's part of P11: whether the visitor's account may sign up, a password (S2) and a Review Event are the caller's to check.
 
 ## `cic_event_redate_refusal`
 
@@ -90,7 +136,12 @@ Says whether an Event itself takes sign-ups now: Published, sign-up on, and not 
 
 Stops staff from giving an Event that has passed a new date still to come while people signed up for it, or were reviewed at it. It hands back the sentence that refuses the save, or empty text.
 
-- Facts: none recorded yet.
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the checks
+- Called by:
+  - `careers-industry-core/inc/events/admin.php#cic_event_apply`
+- Assumes:
+  - `$old_end` is the stored end before the save (0: no date yet), and `$live` and `$reviews` are counted by the caller.
 
 ## `cic_event_signup_refusal`
 
@@ -99,7 +150,11 @@ Stops staff from giving an Event that has passed a new date still to come while 
 
 Says why a sign-up for an Event is refused (`closed`, `started` or `off`), or gives empty text when it may be taken.
 
-- Facts: none recorded yet.
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the checks
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Assumes:
+  - `$state` and `$start` are read from the stored Event by the caller; `$ts` is the start the sign-up asked for.
 
 ## `cic_event_times`
 
@@ -108,7 +163,13 @@ Says why a sign-up for an Event is refused (`closed`, `started` or `off`), or gi
 
 Writes an Event's time of day the short way: `4–5 pm`, `10 am–3:30 pm` or `4 pm`.
 
-- Facts: none recorded yet.
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the checks
+- Called by:
+  - `careers-industry-core/inc/events/rules.php#cic_event_when`
+  - `careers-industry-core/inc/reviews/events.php#cic_rev_time`
+- Assumes:
+  - An end that is not after the start, or 24 hours or more after it, gives the start time alone.
 
 ## `cic_event_when`
 
@@ -117,7 +178,20 @@ Writes an Event's time of day the short way: `4–5 pm`, `10 am–3:30 pm` or `4
 
 Writes when an Event is, as visitors read it, such as `Tue, Mar 16 · 4–5 pm` or `Mar 20 – Apr 11`, and says whether it is happening now.
 
-- Facts: none recorded yet.
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the checks
+- Calls:
+  - `careers-industry-core/inc/events/rules.php#cic_event_times`
+- Called by:
+  - `careers-industry-core/inc/events/admin.php#cic_event_cancel_screen`
+  - `careers-industry-core/inc/events/admin.php#cic_events_admin_page`
+  - `careers-industry-core/inc/events/lifecycle.php#cic_event_cancel`
+  - `careers-industry-core/inc/events/rules.php#cic_event_row`
+  - `careers-industry-core/inc/events/series.php#cic_event_series_box`
+  - `careers-industry-core/inc/events/store.php#cic_event_view`
+- Assumes:
+  - An all-day `$end` is the midnight after the last day; a timed `$end` is the last moment itself, so a timed Event ending at midnight shows as two days.
+  - The year is left out of a date in the same calendar year as `$now` (in `$tz`).
 
 ## `cic_event_path`
 
@@ -126,7 +200,12 @@ Writes when an Event is, as visitors read it, such as `Tue, Mar 16 · 4–5 pm` 
 
 Joins the page an Event sits under and its slug into its path, like `events/workshops/resume-clinic-2027-02-09`.
 
-- Facts: none recorded yet.
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the checks
+- Called by:
+  - `careers-industry-core/inc/events/routes.php#cic_event_url`
+- Assumes:
+  - `$bases` is `cic_event_bases()`'s answer; with neither `$type` nor `''` in it the path is the slug alone, and `cic_event_url` uses the plain `?ci_event=` form before it gets here.
 
 ## `cic_event_form_values`
 
@@ -135,7 +214,14 @@ Joins the page an Event sits under and its slug into its path, like `events/work
 
 Turns an Event's saved start and end back into what the Details box shows: a date, an end date, a from time and a to time.
 
-- Facts: none recorded yet.
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the checks
+  - test `tests/e2e/mu-plugins/ci-e2e.php`: its test-only REST routes
+- Called by:
+  - `careers-industry-core/inc/events/admin.php#cic_event_details_box`
+  - `careers-industry-core/inc/events/series.php#cic_event_duplicate_times`
+- Assumes:
+  - A start of 0 (a Draft with no date) gives four empty strings.
 
 ## `cic_event_row`
 
@@ -144,7 +230,16 @@ Turns an Event's saved start and end back into what the Details box shows: a dat
 
 Shapes one Event into the entry the site's lists read, with the short names the theme's JavaScript expects.
 
-- Facts: none recorded yet.
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the checks
+- Calls:
+  - `careers-industry-core/inc/events/rules.php#cic_event_when`
+- Called by:
+  - `careers-industry-core/inc/events.php#cic_events_for_site_build`
+  - `careers-industry-core/inc/events/lifecycle.php#cic_event_signup_copy`
+  - `careers-industry-core/inc/events/rules.php#cic_event_rows_with_expo`
+- Assumes:
+  - `$ev` holds the facts plus `key`, `title`, `url` and `img`; `type` is always `''` and `rev` always `''` here, set later by the caller (the Expo row, a Review Event).
 
 ## `cic_event_rows_live`
 
@@ -153,7 +248,10 @@ Shapes one Event into the entry the site's lists read, with the short names the 
 
 Drops the entries of Events that have ended since the list was saved, keeping the rest in order.
 
-- Facts: none recorded yet.
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the checks
+- Called by:
+  - `careers-industry-core/inc/events.php#cic_events_for_site`
 
 ## `cic_event_rows_folded`
 
@@ -162,7 +260,12 @@ Drops the entries of Events that have ended since the list was saved, keeping th
 
 Shows each Series once on a list: its Events for the same Event Type and audience become one entry, led by the earliest, with its first three dates.
 
-- Facts: none recorded yet.
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the checks
+- Called by:
+  - `careers-industry-core/inc/events.php#cic_events_for_lists`
+- Assumes:
+  - Each row's `date` is a `Y-m-d` list date (`cic_event_row`); the fold keys on `series`, `page` and `aud` together.
 
 ## `cic_event_rows_with_expo`
 
@@ -171,4 +274,11 @@ Shows each Series once on a list: its Events for the same Event Type and audienc
 
 Adds the current Illinois Design Expo to the list as one entry, in date order, while it is public and not yet over.
 
-- Facts: none recorded yet.
+- Runs when:
+  - test `dev/checks.php`: lifted and run by the checks
+- Calls:
+  - `careers-industry-core/inc/events/rules.php#cic_event_row`
+- Called by:
+  - `careers-industry-core/inc/events.php#cic_events_for_lists`
+- Assumes:
+  - `$rows` are already in start order (`ts`); the Expo's row goes after every row starting at or before its start.

@@ -168,7 +168,7 @@ export function buildAgentDocs({ index, pages, facts, calledBy, notes }) {
   const notesMd = [
     '# Code notes',
     '',
-    'Possible bugs, comments or words that disagree with the code, dead code and other findings, from `docs/site/src/data/code-notes.json`. By status, then file. A note "written for" an older hash was written before the code last changed: check it again.',
+    'Possible bugs, comments or words that disagree with the code, dead code and other findings, from `docs/site/src/data/code-notes.json`. By status, then file. This list holds no hashes: to see which notes the code has changed under since they were written, run `cd docs/site && npm run index && npm run coverage`.',
   ];
   for (const status of STATUS_ORDER) {
     const group = notes.filter((n) => n.status === status);
