@@ -106,19 +106,19 @@ Leave an empty line after `<Summary>…</Summary>` and around each labeled parag
 <Function file="careers-industry-core/inc/events/rules.php" name="cic_event_slug" hash="835ca16d64">
 <Summary>Makes the last part of an event's web address from its title and its start date, like `resume-clinic-2027-02-09`.</Summary>
 
-**When it runs.** When someone publishes an event, the plugin asks this function for the event's address.
+**When it runs.** Each time a Published event is saved, and when an event becomes Published, `cic_event_upkeep_slug` asks this function what the event's address should be.
 
 **What goes in / what comes out.** It is given the event's title, its start time (as a number of seconds), and the time zone to read that time in, which is Chicago. It hands back the address as text: only lowercase letters, numbers and hyphens, then the date.
 
 <Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_slug">
   <Step lines="1">The function's name, the three things it is given, and `: string`, which says it hands back text.</Step>
-  <Step lines="2">WordPress turns the title into a lowercase address. Then two replacements remove the leftover symbols: anything that isn't a letter or a number becomes one hyphen, and `trim` cuts the hyphens off both ends.</Step>
+  <Step lines="2">Read this line from the inside out. WordPress's `sanitize_title` turns the title into a lowercase address, which can still hold underscores and `%` codes for letters of other scripts (like `%e4`). The inner `preg_replace` deletes every `%` code. The outer `preg_replace` turns each run of anything that isn't `a`–`z` or `0`–`9` into one hyphen. Last, `trim` cuts any hyphens off both ends. The result is kept in `$base`.</Step>
   <Step lines="3-4">If nothing is left (a title like `!!!`), it uses `event` instead. Then it adds a hyphen and the start date in Chicago, and hands back the result.</Step>
 </Walkthrough>
 
-**If you changed this.** Every new event would get a different address. Old events keep theirs, so links people have saved still work. The checks in `dev/checks.php` test this function with a few titles: run them after any change.
+**If you changed this.** Published events would get a new address too, not only new events: the next time one is saved, `cic_event_upkeep_slug` works out its address again with your changed function. The address it had is kept in `cic_ev_old_slugs`, so links people have saved still arrive at the event. The checks in `dev/checks.php` test this function with a few titles: run them after any change.
 
-**Related.** It is used when an event is published, in `careers-industry-core/inc/events/store.php`.
+**Related.** `cic_event_upkeep_slug` in `careers-industry-core/inc/events/store.php` is the only place the plugin uses it. The checks in `dev/checks.php` also call it.
 </Function>
 
 ## Summary
