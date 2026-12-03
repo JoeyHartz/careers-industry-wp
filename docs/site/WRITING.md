@@ -153,7 +153,9 @@ Astro then makes the page's address by passing each part of that path through gi
 
 One exception: a folder's own overview page is `<folder>/index.mdx`, which Astro addresses as the folder itself (`/codebase/careers-industry/templates/`). So a **file** whose name comes out as `index` gets the page `index-<its extension>.mdx` instead: `careers-industry/templates/index.html` is explained on `codebase/careers-industry/templates/index-html.mdx`, at `/codebase/careers-industry/templates/index-html/`. `codebasePath` does this too.
 
-A second exception, for the overview page: when a folder has a file beside it with the same name, that file's page already sits at the folder's address. `careers-industry-core/inc/events.php` is explained on `codebase/careers-industry-core/inc/events.mdx`, at `/codebase/careers-industry-core/inc/events/`, the address `inc/events/index.mdx` would have. So that folder's overview page is `<folder>/overview.mdx` instead: `codebase/careers-industry-core/inc/events/overview.mdx`, at `/codebase/careers-industry-core/inc/events/overview/`. Every other folder's overview stays `<folder>/index.mdx`.
+Another exception: when two files in the same folder have the same name once the extension is dropped, both pages keep the extension, joined with a dash. `careers-industry-core/assets/admin.css` and `admin.js` would both be `admin`, so they are explained on `codebase/careers-industry-core/assets/admin-css.mdx` and `admin-js.mdx`, at `/codebase/careers-industry-core/assets/admin-css/` and `/admin-js/`. The same goes for `careers-industry/inc/site-text.json` and `site-text.php`, and for `guide-layout.md` and `guide-layout.php`. `codebasePath` checks every file in the source index for this, so a new file that clashes with an old one changes the old one's address too: move its page.
+
+One more exception, for the overview page: when a folder has a file beside it with the same name, that file's page already sits at the folder's address. `careers-industry-core/inc/events.php` is explained on `codebase/careers-industry-core/inc/events.mdx`, at `/codebase/careers-industry-core/inc/events/`, the address `inc/events/index.mdx` would have. So that folder's overview page is `<folder>/overview.mdx` instead: `codebase/careers-industry-core/inc/events/overview.mdx`, at `/codebase/careers-industry-core/inc/events/overview/`. Every other folder's overview stays `<folder>/index.mdx`.
 
 Examples:
 
@@ -164,6 +166,7 @@ Examples:
 | `tests/e2e/playwright.config.js` | `codebase/checking-and-shipping/tests/e2e/playwright.config.mdx` | `/codebase/checking-and-shipping/tests/e2e/playwrightconfig/` |
 | `.github/workflows/ci.yml` | `codebase/checking-and-shipping/github/workflows/ci.mdx` | `/codebase/checking-and-shipping/github/workflows/ci/` |
 | `careers-industry/templates/index.html` | `codebase/careers-industry/templates/index-html.mdx` | `/codebase/careers-industry/templates/index-html/` |
+| `careers-industry/inc/site-text.json` (beside `site-text.php`) | `codebase/careers-industry/inc/site-text-json.mdx` | `/codebase/careers-industry/inc/site-text-json/` |
 | `careers-industry-core/inc/events/` (the folder, beside `inc/events.php`) | `codebase/careers-industry-core/inc/events/overview.mdx` | `/codebase/careers-industry-core/inc/events/overview/` |
 
 `<Code>` and `<Walkthrough>` link a file's name to that address once the page exists, so put the page exactly there.
@@ -247,8 +250,9 @@ npm run coverage     # list every missing, orphan and stale entry; the last line
 node scripts/stamp.mjs src/content/docs/codebase/careers-industry-core/inc/events/rules.mdx
 ```
 
+- **New file.** The index lists only files git tracks, so `git add` a new file before `npm run index`; until then it has no units, and every `<Function>` for it is an orphan.
 - **New entry.** Write it, check every claim (section 5), then run `stamp.mjs` on the page. It sets each `<Function>`'s `hash` to the function's current one and prints `stamped <page>` (or `unchanged <page>` when they already match).
-- **Stale entry** (`npm run coverage` says the function changed since the entry was written). Read the function again and compare it with the entry, line by line. Update the prose and the walkthrough steps. Only then run `stamp.mjs`. Never stamp without reading: the hash is your promise that the prose matches the code.
+- **Stale entry** (`npm run coverage` says the function changed since the entry was written). Read the function again and compare it with the entry, line by line. Update the prose and the walkthrough steps. Then look for lessons that walk through the same function: `grep -rn 'name="cic_event_slug"' src/content/docs/learn` (with the function's name). A `<Walkthrough>` there counts its steps from the function's first line too, so check each step still points at the lines it describes. Only then run `stamp.mjs`. Never stamp without reading: the hash is your promise that the prose matches the code.
 - **Orphan entry** (its function was renamed or removed). Delete the entry, or point `name` at the new name and check it as a new entry.
 - **Missing.** Write the entry.
 
