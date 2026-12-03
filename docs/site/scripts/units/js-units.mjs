@@ -48,11 +48,11 @@ export function jsUnits(text, file = '(unknown)') {
     });
   }
 
-  function children(node, stack, cls) {
+  function children(node, stack, supp) {
     for (const key of Object.keys(node)) {
       const v = node[key];
-      if (Array.isArray(v)) v.forEach((c) => c && typeof c.type === 'string' && walk(c, stack, cls));
-      else if (v && typeof v.type === 'string') walk(v, stack, cls);
+      if (Array.isArray(v)) v.forEach((c) => c && typeof c.type === 'string' && walk(c, stack, supp));
+      else if (v && typeof v.type === 'string') walk(v, stack, supp);
     }
   }
 
@@ -62,7 +62,8 @@ export function jsUnits(text, file = '(unknown)') {
     children(fn, [...stack, name], false);
   }
 
-  function walk(node, stack, cls) {
+  // supp: inside an object literal passed as a call argument; its function properties are not units.
+  function walk(node, stack, supp) {
     switch (node.type) {
       case 'FunctionDeclaration':
         if (node.id) return named(node, node.id.name, node, stack);
@@ -76,7 +77,7 @@ export function jsUnits(text, file = '(unknown)') {
           if (d.id.type === 'Identifier' && isFn(d.init)) {
             named(d.init, d.id.name, owner, stack);
           } else if (d.id.type === 'Identifier' && d.init && d.init.type === 'ClassExpression' && !d.init.id) {
-            children(d.init, [...stack, d.id.name], true);
+            children(d.init, [...stack, d.id.name], false);
           } else {
             children(d, stack, false);
           }
@@ -88,8 +89,15 @@ export function jsUnits(text, file = '(unknown)') {
         if (name) return named(node.right, name, node, stack);
         break;
       }
+      case 'CallExpression':
+      case 'NewExpression': {
+        walk(node.callee, stack, false);
+        for (const a of node.arguments) walk(a, stack, a.type === 'ObjectExpression');
+        return undefined;
+      }
       case 'Property':
       case 'PropertyDefinition': {
+        if (supp && isFn(node.value)) return children(node.value, stack, false);
         const name = isFn(node.value) ? keyName(node.key, node.computed) : null;
         if (name) return named(node.value, name, node, stack);
         break;
@@ -101,10 +109,10 @@ export function jsUnits(text, file = '(unknown)') {
       }
       case 'ClassDeclaration':
       case 'ClassExpression':
-        return children(node, node.id ? [...stack, node.id.name] : stack, true);
+        return children(node, node.id ? [...stack, node.id.name] : stack, false);
       default:
     }
-    return children(node, stack, cls);
+    return children(node, stack, isFn(node) || node.type === 'FunctionDeclaration' ? false : supp);
   }
 
   walk(ast, [], false);

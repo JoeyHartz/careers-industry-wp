@@ -17,3 +17,12 @@ items.map(() => 2);
 class Box {
   open() {}
 }
+function view() {
+  el('button', { onClick: function () { function inner() {} }, nested: { onX: () => 1 } });
+  const opts = { onClick: function () {} };
+  return { onSave() {} };
+}
+function dup() {
+  const a = { go() {} };
+  const b = { go() {} };
+}

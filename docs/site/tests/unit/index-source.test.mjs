@@ -42,13 +42,20 @@ describe('listUnits', () => {
     expect(names).toContain('arrowTop');
     expect(names).toContain('Box.open');
     // two anonymous callbacks (forEach, map) must not appear
-    expect(names).toHaveLength(10);
+    expect(names).toHaveLength(10 + 7);
   });
 
   it('js: the same name in two scopes gives two ids', () => {
     const text = 'function a(){ function render(){} } function b(){ function render(){} }';
     const ids = listUnits('t.js', text).map((u) => u.id);
     expect(ids).toEqual(['t.js#a', 't.js#a.render', 't.js#b', 't.js#b.render']);
+  });
+
+  it('js: object-literal-as-argument properties are not units; named/returned objects are; repeats get ~2', () => {
+    const names = listUnits('s.js', fx('sample.js')).map((u) => u.name);
+    const view = names.filter((n) => n.startsWith('view'));
+    expect(view).toEqual(['view', 'view.inner', 'view.onClick', 'view.onSave']);
+    expect(names.filter((n) => n.startsWith('dup'))).toEqual(['dup', 'dup.go', 'dup.go~2']);
   });
 
   it('js: a parse failure names the file', () => {
