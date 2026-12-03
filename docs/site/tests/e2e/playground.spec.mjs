@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { PLAYGROUND_HOSTS } from '../../src/lib/playground-hosts.mjs';
 
 // The Playground example on the Components page. playground.wordpress.net is never reached from these tests: every
 // request to it is stubbed, so they pass offline and say nothing about whether the real Playground starts.
@@ -48,6 +49,12 @@ test('the caption says the code runs only in your browser', async ({ page }) => 
   await expect(page.locator('.playground').first().locator('.pg-caption')).toContainText('only in your browser');
 });
 
+test('the caption names every host Playground contacts', async ({ page }) => {
+  await page.goto(PAGE);
+  const caption = page.locator('.playground').first().locator('.pg-caption');
+  for (const { host } of PLAYGROUND_HOSTS) await expect(caption).toContainText(host);
+});
+
 // The one check against the real playground.wordpress.net, run by hand: PLAYGROUND_LIVE=1 npx playwright test playground
 test('the real Playground starts on Events with the three demo Events', async ({ page }) => {
   test.skip(!process.env.PLAYGROUND_LIVE, 'needs playground.wordpress.net; set PLAYGROUND_LIVE=1 to run it');
@@ -75,4 +82,8 @@ test('the real Playground starts on Events with the three demo Events', async ({
   await expect(frame.locator('h1')).toHaveText('Alumni Panel');
   await expect(frame.locator('.ev-notice')).toHaveText('Cancelled');
   console.log('hosts asked:', [...hosts].sort().join(', '));
+  // the caption promises these are the only other hosts: the docs site's own aside, every host asked must be listed
+  const own = new URL(page.url()).host;
+  const named = PLAYGROUND_HOSTS.map((h) => h.host);
+  expect([...hosts].filter((h) => h !== own && !named.includes(h))).toEqual([]);
 });

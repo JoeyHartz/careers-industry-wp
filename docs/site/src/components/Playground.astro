@@ -3,12 +3,16 @@
 // presses the button. Then the two zips and seed.php (made by scripts/build-zips.sh) are fetched from this site, so the
 // Access login cookie goes with them, and Playground boots in a frame from playground.wordpress.net, installs both,
 // runs seed.php and opens `land`. When it cannot start, the box says why in plain words.
+import { PLAYGROUND_HOSTS } from '../lib/playground-hosts.mjs';
+
 interface Props {
   land?: string;
   caption?: string;
 }
 
 const { land = '/', caption } = Astro.props;
+const hosts = PLAYGROUND_HOSTS.map(({ host, what }) => `${host} (${what})`);
+const hostList = `${hosts.slice(0, -1).join(', ')} and ${hosts.at(-1)}`;
 if (!/^\/[^\s]*$/.test(land)) {
   throw new Error(`Playground land must be a path starting with "/", not "${land}" (on page ${Astro.url.pathname})`);
 }
@@ -22,8 +26,8 @@ if (!/^\/[^\s]*$/.test(land)) {
   <figcaption class="pg-caption">
     {caption && <span>{caption} </span>}
     The site runs only in your browser, and what you type into it stays on your computer. To start it, your browser
-    downloads Playground itself from playground.wordpress.net, and Playground fetches WordPress from WordPress.org and
-    GitHub. The site starts empty each time.
+    downloads the theme and plugin from this site, and contacts only these other sites: {hostList}. The site starts
+    empty each time.
   </figcaption>
 </figure>
 
