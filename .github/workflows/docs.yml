@@ -1,0 +1,63 @@
+name: Docs site
+# Builds the Learn site (docs/site) and publishes it to Cloudflare Pages: main goes live, a pull request gets a preview.
+# Setup for the owner: docs/site/DEPLOY.md
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  # one deploy per branch; a newer commit replaces the older run
+  group: docs-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  deploy:
+    # a fork's pull request never gets the secrets, so it is not deployed
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Look for the Cloudflare secrets
+        id: secrets
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "Notice: the Cloudflare secrets are not set, so the docs site was not deployed. See docs/site/DEPLOY.md." >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is empty; skipping the deploy."
+          fi
+      - uses: shivammathur/setup-php@4424c9aab975b57bd706ee5a39c6b4334d6e4f60 # 2.40.0
+        if: steps.secrets.outputs.present == 'true'
+        with:
+          php-version: '8.3'
+          tools: none
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: steps.secrets.outputs.present == 'true'
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: docs/site/package-lock.json
+      - name: Install
+        if: steps.secrets.outputs.present == 'true'
+        run: cd docs/site && npm ci --no-audit --no-fund
+      - name: Build
+        if: steps.secrets.outputs.present == 'true'
+        run: cd docs/site && npm run build
+      - name: Deploy the live site (main)
+        if: steps.secrets.outputs.present == 'true' && github.event_name != 'pull_request'
+        run: cd docs/site && npx wrangler pages deploy dist --project-name=careers-industry-learn --branch=main
+      - name: Deploy a preview (pull request)
+        if: steps.secrets.outputs.present == 'true' && github.event_name == 'pull_request'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          cd docs/site
+          npx wrangler pages deploy dist --project-name=careers-industry-learn --branch="$HEAD_REF"
+          # Pages gives each branch a stable address: the branch name, lowercased, other characters turned into dashes
+          ALIAS="$(printf '%s' "$HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g')"
+          echo "Preview: https://${ALIAS}.careers-industry-learn.pages.dev (sign-in required, see docs/site/DEPLOY.md)" >> "$GITHUB_STEP_SUMMARY"

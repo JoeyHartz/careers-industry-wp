@@ -5,6 +5,7 @@ import starlightLinksValidator from 'starlight-links-validator';
 const group = (label, directory) => ({ label, items: [{ autogenerate: { directory } }] });
 
 export default defineConfig({
+  site: 'https://careers-industry-learn.pages.dev',
   // The Playground client (about 570 kB) is its own chunk, loaded only when a reader starts the live site.
   vite: { build: { chunkSizeWarningLimit: 1024 } },
   integrations: [

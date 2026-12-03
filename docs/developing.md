@@ -280,6 +280,10 @@ What a developer must now know, from [the audit](audit-2026-11-22.md):
 - **"Interests" on its own is the contact form's topics** (`interests` in site data, `cic_interests()`): never use the bare word for this.
 - Tests: `tests/e2e/specs/38-career-interests.spec.js`, with the `ci-person` and `ci-reset` test routes. A student awaiting approval and a conversion to alumni use throwaway accounts the route makes and `ci-reset` deletes.
 
+## Docs site
+
+The Learn site lives in `docs/site/` (see its [README](site/README.md)). Its code tours quote functions from the theme and plugin and store a hash of each one, so a code change can leave a page entry stale. Run `npm run check` in `docs/site` to find them: it names the page, file and function. After you confirm the page's prose still matches the code, `node scripts/stamp.mjs <page.mdx>` refreshes the hashes. CI runs the same check in the `docs` job (coverage problems are warnings for now), and the Docs site workflow deploys it to Cloudflare Pages (setup: [DEPLOY.md](site/DEPLOY.md)).
+
 ## Build, test, release
 
 - `npm run build` writes the minified files (the release does this too).
