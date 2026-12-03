@@ -1,0 +1,220 @@
+{
+ "ci_b_show_to": {
+  "calls": [
+   "careers-industry/inc/convert.php#ci_b_group"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "a wide constrained group block",
+    "note": "returned markup with the block attribute `ciShowTo` set to `$who`"
+   }
+  ],
+  "assumes": [
+   "PURE. `$who` is one of the values in `CI_SHOW_TO`; it is not checked here.",
+   "\"Show to\" only hides a group: its blocks are still in the page's HTML, so callers never put a form in two such groups."
+  ]
+ },
+ "ci_expo_menu_block": {
+  "calls": [
+   "careers-industry/inc/convert.php#ci_b_group",
+   "careers-industry/inc/convert-features.php#ci_b_feature"
+  ],
+  "assumes": [
+   "PURE. An empty `$feature` means a new `expo.menu` feature; the group carries the class `ci-expo-menu-wrap`."
+  ]
+ },
+ "ci_expo_feature_split": {
+  "calls": [
+   "careers-industry/inc/convert.php#ci_b_split"
+  ],
+  "assumes": [
+   "`$w` is a wording lookup (`ci_pat_wording()` or `ci_conv_wording()`) that takes `( key, 'html' )`; the keys are `Illinois Design Expo|<key> › Eyebrow` and `… › Heading`, defined in `careers-industry/inc/site-text.json`."
+  ]
+ },
+ "ci_expo_faq": {
+  "calls": [
+   "careers-industry/inc/convert.php#ci_b_details",
+   "careers-industry/inc/convert.php#ci_b_split"
+  ],
+  "assumes": [
+   "PURE. Questions and answers are plain text: both go through `esc_html`. The eyebrow and heading go in as HTML, unescaped.",
+   "Only the first question starts open."
+  ]
+ },
+ "ci_expo_fact": {
+  "calls": [
+   "careers-industry/inc/convert.php#ci_b_group",
+   "careers-industry/inc/convert.php#ci_b_p"
+  ],
+  "assumes": [
+   "PURE. The three texts are HTML as given: nothing is escaped. Mirrors `fact()` in `tools/patterns.py`."
+  ]
+ },
+ "ci_expo_alts": {
+  "assumes": [
+   "PURE. `$n` is at least 1: `range( 1, 0 )` would give `[ 1, 0 ]`."
+  ]
+ },
+ "ci_expo_recap": {
+  "calls": [
+   "careers-industry/inc/convert.php#ci_b_group",
+   "careers-industry/inc/convert.php#ci_b_p",
+   "careers-industry/inc/convert.php#ci_b_h",
+   "careers-industry/inc/convert-drawn.php#ci_b_gallery",
+   "ci_expo_alts",
+   "careers-industry/inc/convert.php#ci_b_cols",
+   "ci_expo_fact"
+  ],
+  "assumes": [
+   "Its wording and figures are fixed here, not in the site's wording: editors change them on the page once it is converted."
+  ]
+ },
+ "ci_conv_expo_landing": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/27-expo-site.spec.js",
+    "note": "converting the Expo page gives the landing order with its \"Show to\" groups; an edited date feature is kept in the hero"
+   }
+  ],
+  "calls": [
+   "careers-industry/inc/convert-features.php#ci_b_feature",
+   "ci_expo_feature_split",
+   "ci_b_show_to",
+   "ci_expo_menu_block",
+   "ci_expo_recap",
+   "ci_expo_faq"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the landing page's blocks",
+    "note": "returned as a list in landing order, with every block it doesn't place after it"
+   }
+  ],
+  "assumes": [
+   "`$from[ $i ]` describes `$out[ $i ]`: a section id, a feature id followed by `*`, or `''` (as `ci_conv_page` builds them).",
+   "Only the first copy of a landing section or feature is placed. A second copy of a section goes to the end; a second copy of a landing feature is dropped.",
+   "The banner section, when present, holds new `expo.when` and `expo.status` features (`ci_b_feature`), which the page's own copies replace."
+  ]
+ },
+ "ci_page_blocks_for": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/27-expo-site.spec.js",
+    "note": "the five pages exist under the Expo, published, with their heading, features and \"Show to\" groups"
+   }
+  ],
+  "calls": [
+   "careers-industry/inc/pages.php#ci_page_defs",
+   "careers-industry/inc/section-patterns.php#ci_pat_wording",
+   "careers-industry/inc/convert.php#ci_conv_head",
+   "ci_expo_menu_block",
+   "careers-industry/inc/convert.php#ci_b_split",
+   "careers-industry/inc/convert.php#ci_b_p",
+   "careers-industry/inc/convert.php#ci_b_group",
+   "careers-industry/inc/convert-features.php#ci_b_feature",
+   "ci_b_show_to",
+   "careers-industry/inc/convert-sections.php#ci_conv_btns",
+   "careers-industry/inc/pages.php#ci_page_url",
+   "careers-industry/inc/convert.php#ci_b_list",
+   "ci_expo_my_v2_block",
+   "ci_expo_feature_split",
+   "careers-industry/inc/convert.php#ci_b_cols",
+   "careers-industry/inc/convert-drawn.php#ci_b_img",
+   "ci_expo_faq",
+   "careers-industry/inc/convert.php#ci_b_h",
+   "careers-industry/inc/convert-drawn.php#ci_b_gallery",
+   "ci_expo_alts"
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "careers-industry/inc/site-text.json",
+    "note": "the default wording of the feature headings, through `ci_pat_wording`"
+   },
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "through `ci_page_url`, for the links to other pages (the expected address when the page isn't made yet)"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "a new page's content",
+    "note": "returned block markup joined by blank lines; `''` for any view but expo-exhibitors, expo-program, expo-my, expo-partners and expo-students"
+   }
+  ],
+  "assumes": [
+   "`ci_create_pages` calls it only for a page it is about to make, so it never writes over a page that exists."
+  ]
+ },
+ "ci_expo_my_v2_block": {
+  "calls": [
+   "careers-industry/inc/convert.php#ci_b_split",
+   "careers-industry/inc/convert-features.php#ci_b_feature"
+  ],
+  "assumes": [
+   "`$s` is a key of `CI_EXPO_MY_V2` (`expo.survey` or `expo.optout`)."
+  ]
+ },
+ "ci_expo_my_v2": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_init",
+    "note": "through this file's anonymous function, only when the current user can `edit_theme_options`"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/27-expo-site.spec.js",
+    "note": "the two features come back once, in the dashboard only; an editor's removal sticks"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads the source: the first line's check, and the option saved autoloaded with `ci_flag`"
+   }
+  ],
+  "calls": [
+   "careers-industry/inc/setup.php#ci_flag",
+   "ci_expo_my_v2_block"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_expo_my_v2",
+    "note": "through `ci_flag`: set means it has run"
+   },
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "the My Expo page's ID, under `expo-my`"
+   },
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the My Expo page's status and raw `post_content`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "ci_expo_my_v2",
+    "note": "1, autoloaded, saved before the page and only once the page is published"
+   },
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the My Expo page's `post_content`, with each missing feature's section added at its end (`wp_update_post`, which keeps a revision)"
+   }
+  ],
+  "assumes": [
+   "A feature is on the page when its content holds `\"s\":\"expo.survey\"` (or `expo.optout`), as a serialized `ci/section` block writes it.",
+   "It stops unless `is_admin()` or WP-CLI; its only caller is the `admin_init` hook."
+  ]
+ }
+}

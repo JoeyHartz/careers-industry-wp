@@ -1,0 +1,71 @@
+---
+title: schedule.php
+description: The Expo Schedule of the Illinois Design Expo. Its Spaces and Schedule Entries, the default entries a new Expo gets, copying and moving them with the Expo, its clashes, and the run of show and CSV for staff.
+source: careers-industry-core/inc/expo/schedule.php
+sidebar:
+  label: About schedule.php
+  order: 0
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> is the [Expo Schedule](/domain-words/#expo-schedule): the timeline of one [Expo](/domain-words/#expo)'s day. It keeps two kinds of record in the <Term k="plugin">plugin</Term>'s own <Term k="table">tables</Term>:
+
+- **[Spaces](/domain-words/#space)**, the rooms and halls of one Expo, each with a name, an optional capacity and a place in the list. They live in the table `wp_cic_expo_spaces`.
+- **[Schedule Entries](/domain-words/#schedule-entry)**, the blocks of time, in `wp_cic_expo_entries`. Each has a kind (`other`, `fair`, `review` or `item`), a title, a start and an end, a Space (or none), an audience, whether it is a [Fixed Entry](/domain-words/#fixed-entry), and a counter called `seq`.
+
+Every entry lies on the Expo's own date, in Chicago. The career fair's entry and the Expo's [Review Event](/domain-words/#review-event)'s entry can be edited but never deleted, and an entry's kind never changes. A [Program Item](/domain-words/#program-item)'s entry is made by `program.php` when the item is published, with no time until staff place it here.
+
+`seq` goes up by one each time an entry's time or Space changes. The <Term k="calendar-file">calendar files</Term> people download from [My Expo](/domain-words/#my-expo) carry it, so a calendar app knows the newer copy replaces the older one.
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file.
+
+| Page | What it covers |
+|---|---|
+| [Labels, the day and the note](/codebase/careers-industry-core/inc/expo/schedule/labels/) | The two lists of allowed words, the words staff read for each, the Expo's date as a span of time, and the note staff see after a save. |
+| [Spaces](/codebase/careers-industry-core/inc/expo/schedule/spaces/) | Reading, saving and deleting Spaces, and what uses one. |
+| [Schedule Entries](/codebase/careers-industry-core/inc/expo/schedule/entries/) | Reading entries, storing a new one, and [`cic_expo_entry_save`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_save), which checks and saves an entry and tells the people it affects. |
+| [Defaults, copying and moving](/codebase/careers-industry-core/inc/expo/schedule/defaults-and-moving/) | A new Expo's three default entries, filling in an older Expo, copying a schedule to a new Expo, and moving every entry when the Expo changes date. |
+| [Clashes](/codebase/careers-industry-core/inc/expo/schedule/clashes/) | Who is in each entry, and the clashes staff are warned about. |
+| [Run of show and CSV](/codebase/careers-industry-core/inc/expo/schedule/run-of-show/) | The printable grid of Spaces against time, the <Term k="csv">CSV</Term> download, and the two pieces of <Term k="code">code</Term> that answer them. |
+
+## Where it fits
+
+Staff change the Expo Schedule on the Expo's screen in the <Term k="dashboard">dashboard</Term>. Choose Next to follow one change: staff move a Workshop's entry half an hour later.
+
+<Flow title="Staff move a Program Item's entry">
+  <Stage label="Send" who="browser">On the Expo's screen, staff change the start and end of a Workshop's row in the Schedule and press Save. The <Term k="browser">browser</Term> sends the <Term k="form">form</Term> back to the screen, with `cic_expo_do` set to `entry_save`.</Stage>
+  <Stage label="Receive" who="plugin">[`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) in `admin.php` checks the <Term k="nonce">nonce</Term> and that the person is staff. [`cic_expo_do_entry`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_entry) turns the times of day into <Term k="timestamp">timestamps</Term> on the Expo's date.</Stage>
+  <Stage label="Check" who="plugin">[`cic_expo_entry_save`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_save) checks the entry: it ends after it starts, it lies on the Expo's date, and its audience is allowed.</Stage>
+  <Stage label="Write" who="database">Holding the Expo's <Term k="lock">lock</Term>, it reads the entry again, saves the new times in the <Term k="database">database</Term> and adds one to `seq`. The new time may free a Workshop Place, so it asks `myexpo.php` to give places to people on the waitlist.</Stage>
+  <Stage label="Tell" who="plugin">After the lock, the people given a place, and the Workshop's presenters and everyone who chose it, get an <Term k="email">email</Term> through the mail queue.</Stage>
+  <Stage label="Show" who="plugin">`admin.php` says what happened at the top of the screen. When the entry is now outside the Expo's hours, it adds a warning.</Stage>
+</Flow>
+
+The rest of the plugin reaches this file in a few places:
+
+- **`admin.php`** draws the Schedule on the Expo's screen ([`cic_expo_admin_schedule`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_schedule)) and sends staff's Space and entry forms here. When staff save the Expo's details, [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save) asks [`cic_expo_schedule_follow`](/codebase/careers-industry-core/inc/expo/schedule/defaults-and-moving/#fn-cic_expo_schedule_follow) to move the entries to a new date. A new Expo gets its entries from [`cic_expo_do_new`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_new).
+- **`myexpo.php`** reads the entries and Spaces to build each person's day ([`cic_expo_my_for`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_my_for)) and the Program's times ([`cic_expo_program_times`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_program_times)).
+- **`program.php`** and **`review.php`** add the entries of a Program Item and of the Review Event with [`cic_expo_entry_put`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_put).
+- **`registrations.php`** checks a table's Space against [`cic_expo_spaces`](/codebase/careers-industry-core/inc/expo/schedule/spaces/#fn-cic_expo_spaces).
+
+This file uses the Expo's lock, [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked) in `registrations.php`, and two rules from `rules.php`: [`cic_expo_shift_ts`](/codebase/careers-industry-core/inc/expo/rules/pitches-and-invitations/#fn-cic_expo_shift_ts), which moves a time to another date, and [`cic_expo_clashes`](/codebase/careers-industry-core/inc/expo/rules/schedule-and-places/#fn-cic_expo_clashes), which finds clashes. Moving the Review Event's entry asks [`cic_expo_review_follow_entry`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_follow_entry) in `review.php` to move the Review Event too.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term> line by line, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains the dashboard and <Term k="hook">hooks</Term>. [`schema.php`](/codebase/careers-industry-core/inc/expo/schema/) shows the two tables this file writes, and [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/) explains the Expo's lock.
+
+## What runs when the file loads
+
+The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by <Term k="wordpress">WordPress</Term>. Then it sets two <Term k="constant">constants</Term>, `CIC_EXPO_AUDIENCES` and `CIC_EXPO_ENTRY_KINDS`, explained on the [first part's page](/codebase/careers-industry-core/inc/expo/schedule/labels/). Two pieces of code then wait at WordPress's hooks:
+
+- **At the <Term k="action">action</Term> `admin_post_cic_expo_runofshow`**, an <Term k="anonymous-function">anonymous function</Term> prints the run of show.
+- **At the action `admin_post_cic_expo_schedule_csv`**, an anonymous function sends the CSV download.
+
+[Run of show and CSV](/codebase/careers-industry-core/inc/expo/schedule/run-of-show/#what-runs-at-the-hooks) explains both line by line.

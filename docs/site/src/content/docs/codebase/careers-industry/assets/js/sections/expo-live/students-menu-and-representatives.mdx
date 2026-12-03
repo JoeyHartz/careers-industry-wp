@@ -1,0 +1,263 @@
+---
+title: Attending students, menu and Representatives
+description: The fifth part of expo-live.js. The attending students Exhibitors and attending faculty and alumni may see, the Expo menu, and what a Representative's own link shows.
+source: careers-industry/assets/js/sections/expo-live.js
+sidebar:
+  label: Students, menu and Representatives
+  order: 5
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/) draws three features:
+
+- **Attending students** (`expo.attendees`): the students signed up to attend who chose to share their details, each linked to their profile. They are shown to confirmed [Exhibitors](/domain-words/#exhibitor), to faculty and alumni who are attending, and to staff, never to students.
+- **Expo menu** (`expo.menu`): the Expo's pages as a row of chips, the current one marked. Its link to [My Expo](/domain-words/#my-expo) shows only for people taking part.
+- **Representative's table** (`expo.rep`): what a [Representative](/domain-words/#representative)'s own emailed link shows. A Representative may have no account, so the link carries a <Term k="token">token</Term> instead: `?rep=<id>&t=<token>`. The feature shows their name, organization, table number, and the Expo's day and place.
+
+## Where it fits
+
+- The attending students come from `GET /expo/attendees`, which the plugin answers in `careers-industry-core/inc/expo/rest.php` with the rules of `cic_expo_students_viewer` in `inc/expo/attendees.php`. `GET /expo/me` gives the same answer early, as `students`: `''` when this person may see them, or a code saying why not. The feature asks only when the code lets it.
+- The menu's links come with the page, in `CI.expoMenu`, from `ci_expo_menu_front` in `careers-industry/inc/menus.php`: the menu staff build under Appearance › Menus, "Illinois Design Expo menu".
+- A Representative's link is answered by `GET /expo/rep`, in `careers-industry-core/inc/expo/reps.php`. The same link also shows their day on [My Expo](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/), which shares [`repQuery`](#fn-repQuery) and [`loadRep`](#fn-loadRep).
+- [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills `.expo-at-box` and `.expo-rp-box` again. The menu is not drawn again, but `drawAll` shows or hides its My Expo link.
+
+## Before reading this
+
+Read [Shared helpers and drawing again](/codebase/careers-industry/assets/js/sections/expo-live/shared/) first. The part of an address after `?` holds named values, like `?rep=12&t=abc`; JavaScript reads them with `URLSearchParams`.
+
+## Functions
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="SHARES" hash="2a5772f4c9">
+<Summary>Gives the words for what a student shares: Resume, Portfolio, Contact or Profile.</Summary>
+
+**When it runs.** For each tag on an attending student's card.
+
+**What goes in / what comes out.** A key: `resume`, `portfolio`, `contact` or `profile`. It hands back its words from `T`, or the key escaped.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="SHARES">
+  <Step lines="1-3">A <Term k="variable">variable</Term> holding a <Term k="function">function</Term>: an <Term k="object">object</Term> of words, the one asked for, or the key escaped.</Step>
+</Walkthrough>
+
+**If you changed this.** The tags on students' cards would read differently.
+
+**Related.** Called by [`attInner`](#fn-attInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="profileHref" hash="7a2c630d44">
+<Summary>Makes the address of a student's profile, which opens on the account page's Students tab.</Summary>
+
+**When it runs.** For each attending student's card.
+
+**What goes in / what comes out.** The student's ID. It hands back an address like `/account/?student=42#students`, or `''` when the site has no account page.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="profileHref">
+  <Step lines="1-2">The account page's address, from the account's facts.</Step>
+  <Step lines="3">Anything after `#` is cut off, then `student=` and the ID as a number are added, and `#students`, which `account.js` reads to open the tab.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The cards would open the wrong place. `account.js` reads `?student=` to show the profile.
+
+**Related.** Called by [`attInner`](#fn-attInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="loadAtt" hash="e923325d12">
+<Summary>Asks for the attending students once, keeps them or the error, then draws everything again.</Summary>
+
+**When it runs.** From [`attInner`](#fn-attInner), once it knows this person may see them.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It fills `ATT.list` or `ATT.err`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="loadAtt">
+  <Step lines="1-3">Only once: not while asking, nor after an answer or an error.</Step>
+  <Step lines="4">`GET /expo/attendees` through [`rest`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-rest). The answer's `students` go into `ATT.list`.</Step>
+  <Step lines="5">A refusal keeps its `code`, its message, and the terms page's address when the server sent one.</Step>
+  <Step lines="6-7">Either way, it stops loading and draws everything again.</Step>
+</Walkthrough>
+
+**If you changed this.** The list is asked for once per page: a student who signs up while it is open shows on the next visit.
+
+**Related.** Uses [`rest`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-rest) and [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll). Called by [`attInner`](#fn-attInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="attInner" hash="c76fd95d1e">
+<Summary>Draws the attending students for those allowed to see them: a card per student, or why they can't see them yet.</Summary>
+
+**When it runs.** When the feature is drawn ([`attBox`](#fn-attBox)) and each time [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills `.expo-at-box`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back <Term k="html">HTML</Term>, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="attInner">
+  <Step lines="1-3">Nothing in the editor, for visitors, for students, without an Expo, or before `/expo/me` answers.</Step>
+  <Step lines="4-5">`/expo/me`'s `students` code. Not theirs to see, or not signed in: nothing, without asking.</Step>
+  <Step lines="6">Otherwise it asks, with [`loadAtt`](#fn-loadAtt).</Step>
+  <Step lines="7-8">A refusal. "Not yours" draws nothing.</Step>
+  <Step lines="9">The terms page's address, kept when it is a web address or starts with `/`.</Step>
+  <Step lines="10-11">The server's message, escaped. When the reason is that the person hasn't agreed to the students directory's terms (`cic_expo_dir_terms`), a button "Read and agree to the terms".</Step>
+  <Step lines="12-13">Still loading: "Loading…". An empty list: "No attending students are sharing their information yet."</Step>
+  <Step lines="14-15">A card per student. With a profile address the card is a link (`a`), otherwise a plain `div`.</Step>
+  <Step lines="16">Their program and "Class of 2027", leaving out what is missing.</Step>
+  <Step lines="17-19">The name, escaped, the line under it, and a tag per thing they share from [`SHARES`](#fn-SHARES). The card closes with the same tag it opened with.</Step>
+  <Step lines="20-21">The cards joined, and the end.</Step>
+</Walkthrough>
+
+**If you changed this.** Who sees students' names is decided by the server: drawing more here would show nothing more, because `/expo/attendees` refuses anyone else. The end-to-end tests `27-expo-site`, "faculty see attending students once they sign up", "a confirmed Exhibitor sees their table and the attending students who share…" and "an Exhibitor who has not agreed to the terms is told so…", follow it, and "signed out… no student names in the HTML" checks nothing is in the page.
+
+**Related.** Uses [`loadAtt`](#fn-loadAtt), [`profileHref`](#fn-profileHref), [`SHARES`](#fn-SHARES) and shared helpers. Called by [`attBox`](#fn-attBox) and [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="attBox" hash="08ad56dc66">
+<Summary>Draws the attending students' box, or nothing for visitors and students.</Summary>
+
+**When it runs.** When `site.js` draws the `expo.attendees` section, in full or as a feature.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the box `.expo-at-box`, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="attBox">
+  <Step lines="1">The same first check as [`attInner`](#fn-attInner), then [`loadMe`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-loadMe) and the box.</Step>
+</Walkthrough>
+
+**If you changed this.** Visitors and students would get an empty box and the page would ask `/expo/me` for nothing.
+
+**Related.** Uses [`loadMe`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-loadMe), [`box`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-box) and [`attInner`](#fn-attInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="isMyExpo" hash="076ae0bdf8">
+<Summary>Says whether an address is a My Expo page: its path ends in `/my-expo/`.</Summary>
+
+**When it runs.** For each link in the Expo menu.
+
+**What goes in / what comes out.** An address. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="isMyExpo">
+  <Step lines="1">`new URL(u, location.href)` reads the address, a path like `/expo/my-expo/` being read against this page. The <Term k="regular-expression">regular expression</Term> checks the path ends in `/my-expo` with or without a last `/`. An address that can't be read gives `false`.</Step>
+</Walkthrough>
+
+**If you changed this.** A My Expo link under another address would be shown to everyone. The theme makes the My Expo page with the address `my-expo`, under the Expo's page (`careers-industry/inc/pages.php`).
+
+**Related.** Called by [`menuHtml`](#fn-menuHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="menuHtml" hash="d551fa448b">
+<Summary>Draws the Expo menu: a chip per page, the current one marked, and the My Expo link hidden from people not taking part.</Summary>
+
+**When it runs.** When `site.js` draws the `expo.menu` section, in full or as a feature.
+
+**What goes in / what comes out.** Nothing goes in. It reads `CI.expoMenu`. It hands back a `nav`, or `''` when the menu is empty.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="menuHtml">
+  <Step lines="1-3">The links, when `CI.expoMenu` is a list. None: nothing.</Step>
+  <Step lines="4">The `nav`, labelled for a <Term k="screen-reader">screen reader</Term> as "Illinois Design Expo pages", and a list.</Step>
+  <Step lines="5-6">A link is kept only when it is a full web address or a path on this site. `\/(?!\/)` allows `/expo/` but not `//other-site`, which a browser would read as another site.</Step>
+  <Step lines="7-8">The My Expo link starts loading `/expo/me` ([`loadMe`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-loadMe)), since only that answer can say whether to show it.</Step>
+  <Step lines="9">Each item. My Expo's gets the class `expo-menu-my`, and `hidden` until [`takingPart`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-takingPart) is true. The current page's link gets `aria-current="page"`. The address and label are escaped.</Step>
+  <Step lines="10-11">The items joined, and the end.</Step>
+</Walkthrough>
+
+**If you changed this.** The menu is drawn once. Afterwards [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) shows or hides `.expo-menu-my` itself, so a new class here must be changed there too. The end-to-end test `27-expo-site`, "the Expo menu: the Expo menu (Appearance › Menus) as chips, the current page marked", checks it.
+
+**Related.** Uses [`isMyExpo`](#fn-isMyExpo), [`loadMe`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-loadMe), [`takingPart`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-takingPart) and shared helpers.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="repQuery" hash="717d8d0ac2">
+<Summary>Reads a Representative's link from the address once, `?rep=…&t=…`, and keeps it in memory.</Summary>
+
+**When it runs.** Whenever the Representative's table, My Expo or the calendar download needs the link.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `{ rep, t }`, or `null` when the address has no such link.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="repQuery">
+  <Step lines="1-2">Only the first time: `REP_Q`, above it, is still `undefined`.</Step>
+  <Step lines="3-4">`URLSearchParams` reads the address's `?…` part. Both `rep` and `t` are needed, or it keeps `null`.</Step>
+  <Step lines="5-6">Every call hands back what the first one found. That matters: once the server has answered, [`dropRepFromUrl`](#fn-dropRepFromUrl) takes them out of the address, but they are still needed for the calendar download.</Step>
+</Walkthrough>
+
+**If you changed this.** Reading the address afresh each time would lose the link once it is taken out of the address bar. The end-to-end test `29-expo-day`, "a Representative's link shows their day read-only and downloads it, the token only in memory", checks both.
+
+**Related.** Called by [`repInner`](#fn-repInner), [`repBox`](#fn-repBox), [`myInner`](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/#fn-myInner) and the click listener's calendar download.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="dropRepFromUrl" hash="0322cb258c">
+<Summary>Takes `rep` and `t` out of the address bar, so the token stays out of the browser's history and out of the addresses this page sends to others.</Summary>
+
+**When it runs.** Once `GET /expo/rep` has answered, at the end of [`loadRep`](#fn-loadRep).
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="dropRepFromUrl">
+  <Step lines="1-3">This page's address, read into its parts.</Step>
+  <Step lines="4">Nothing to do when neither is there.</Step>
+  <Step lines="5">It deletes both.</Step>
+  <Step lines="6">`history.replaceState` changes the address bar to the cleaned address, without loading the page again and without adding a step to Back.</Step>
+  <Step lines="7-8">Anything that goes wrong leaves the address as it was. Then the end.</Step>
+</Walkthrough>
+
+**If you changed this.** The token would stay in the address bar, where it could be copied or bookmarked, and the browser would send it to this site's other pages as the address a click came from (the `Referer` header). The comment heading this feature in the file says the token stays in the address; this function is why it doesn't.
+
+**Related.** Called by [`loadRep`](#fn-loadRep). [`dropPanelFromUrl`](/codebase/careers-industry/assets/js/sections/expo-live/panel-invitations/#fn-dropPanelFromUrl) and [`dropAfterFromUrl`](/codebase/careers-industry/assets/js/sections/expo-live/expo-survey/#fn-dropAfterFromUrl) do the same for other links.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="loadRep" hash="05a9b4fcde">
+<Summary>Asks the server once what a Representative's link shows, then takes the link out of the address and draws everything again.</Summary>
+
+**When it runs.** From [`repInner`](#fn-repInner) and [`myInner`](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/#fn-myInner), on a page opened from a Representative's link.
+
+**What goes in / what comes out.** The link, `{ rep, t }`. Nothing comes back. It fills `REP.data`, or `REP.err` with the server's message.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="loadRep">
+  <Step lines="1-3">Only once.</Step>
+  <Step lines="4">`GET /expo/rep?rep=…&t=…`, each value written safely for an address by `encodeURIComponent`.</Step>
+  <Step lines="5">A refusal keeps its message, like a link that has stopped working.</Step>
+  <Step lines="6-7">Either way, [`dropRepFromUrl`](#fn-dropRepFromUrl), then everything is drawn again.</Step>
+</Walkthrough>
+
+**If you changed this.** The server limits wrong tokens: after 30 in an hour from one place it answers "Too many tries" for a while. Asking more than once per page would use that up faster.
+
+**Related.** Uses [`rest`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-rest), [`dropRepFromUrl`](#fn-dropRepFromUrl) and [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="repInner" hash="0ac550caaa">
+<Summary>Draws a Representative's table: their name and organization, their table number or a note that it isn't assigned yet, the Expo's day and place, and a Create an account button.</Summary>
+
+**When it runs.** When the feature is drawn ([`repBox`](#fn-repBox)) and each time [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills `.expo-rp-box`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back HTML, or `''` without a link.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="repInner">
+  <Step lines="1-3">The link. Nothing in the editor, without a link, or without a REST address.</Step>
+  <Step lines="4-5">It asks ([`loadRep`](#fn-loadRep)). A refusal shows the server's message, escaped.</Step>
+  <Step lines="6-7">Still waiting: "Loading…".</Step>
+  <Step lines="8">The Expo's part of the answer, and the Join page's address, when it is a web address.</Step>
+  <Step lines="9-11">"Your table at" and the Expo's title. Their name and organization, escaped.</Step>
+  <Step lines="12">"Your table: 12", or "Your table number will be shown here once it's assigned."</Step>
+  <Step lines="13-14">The day and hours from [`dayText`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-dayText), and the venue and address.</Step>
+  <Step lines="15-16">Create an account, only to someone not signed in. Then the end.</Step>
+</Walkthrough>
+
+**If you changed this.** What Representatives see from their email would change. The end-to-end test `27-expo-site`, "a Representative's link shows their table and the Expo; a bad link shows why", follows it.
+
+**Related.** Uses [`repQuery`](#fn-repQuery), [`loadRep`](#fn-loadRep) and shared helpers. Called by [`repBox`](#fn-repBox) and [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="repBox" hash="fd7e4279da">
+<Summary>Draws the Representative's table box, only on a page opened from a Representative's link.</Summary>
+
+**When it runs.** When `site.js` draws the `expo.rep` section, in full or as a feature.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the box `.expo-rp-box`, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="repBox">
+  <Step lines="1">With a link and outside the editor, the box with [`repInner`](#fn-repInner)'s content. Anyone else: nothing, so the feature is hidden.</Step>
+</Walkthrough>
+
+**If you changed this.** The feature would show to everyone, empty.
+
+**Related.** Uses [`repQuery`](#fn-repQuery), [`box`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-box) and [`repInner`](#fn-repInner).
+</Function>

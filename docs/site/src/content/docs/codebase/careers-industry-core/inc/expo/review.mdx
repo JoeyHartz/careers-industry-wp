@@ -1,0 +1,353 @@
+---
+title: review.php
+description: The Expo's own Review Event. Finding and creating it, keeping it on the Expo's day and words, cancelling a student's reviews when they cancel their sign-up, and signing up a student who books a review.
+source: careers-industry-core/inc/expo/review.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+Each [Expo](/domain-words/#expo) can have one [Review Event](/domain-words/#review-event) of its own: portfolio reviews held during the Expo. Staff create it from the Expo's screen. After that it is a Review Event like any other, run from Portfolio reviews, and the code in `careers-industry-core/inc/reviews/` does the booking.
+
+This <Term k="file">file</Term> joins the two. It finds the Expo's Review Event, creates it, and keeps it on the Expo's day with the Expo's title, place and description. When a student cancels their Expo sign-up, it cancels their reviews. When a student books a review, it signs them up to attend the Expo.
+
+The Expo's Review Event is found by its `uid`, the text `expo-` and the Expo's number, and never by its `id`. Its `id` is made from the `uid` and the date, so it would change if the date did. The file's top comment says so.
+
+This file decides what should happen and asks. The changes to [Review Sessions](/domain-words/#review-session) themselves are [Session Changes](/domain-words/#session-change), made by [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change) in `reviews/change.php`, which also sends the <Term k="email">emails</Term>.
+
+## Where it fits
+
+Choose Next to follow what happens when staff move the Expo to another day.
+
+<Flow title="Staff move the Expo">
+  <Stage label="Save" who="browser">On the Expo's screen, staff change the date and press Save. The <Term k="form">form</Term> goes to [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save) in `admin.php`.</Stage>
+  <Stage label="Follow" who="plugin">Once the Expo is saved, `cic_expo_do_save` calls [`cic_expo_review_follow`](#fn-cic_expo_review_follow) with the Expo before and after.</Stage>
+  <Stage label="Decide" who="plugin">The Review Event takes its times from its Schedule Entry when it has one, or from the Expo's hours. [`cic_expo_review_move`](#fn-cic_expo_review_move) compares them with the Review Event's own.</Stage>
+  <Stage label="Mark" who="database">It writes the new words and, for a move, the status `moved` with the new start and end, into the reviews <Term k="table">table</Term>.</Stage>
+  <Stage label="Move" who="plugin">It asks `cic_rev_change` for the Session Change `event_moved`. That moves every [Reviewer](/domain-words/#reviewer)'s times and every booked session, and sends everyone booked an updated invite.</Stage>
+  <Stage label="Warn" who="plugin">If the Review Event was busy, the move waits. Staff see a warning, and saving again finishes it.</Stage>
+</Flow>
+
+Other files reach this one:
+
+- `admin.php` shows the Review Event or its Create button ([`cic_expo_admin_review`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_review)), creates it ([`cic_expo_do_review_create`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_review_create)) and follows a save ([`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save)).
+- [`day.php`](/codebase/careers-industry-core/inc/expo/day/) follows a cancellation of the Expo, and `schedule.php` follows a change to the Review Event's Schedule Entry.
+- [`attendees.php`](/codebase/careers-industry-core/inc/expo/attendees/) cancels a student's reviews when they cancel their sign-up.
+- [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/) refuses to put a Published Expo back to [Draft](/domain-words/#draft) while its Review Event is in use, and links to it from the Expo page.
+- Many files read the Review Event with [`cic_expo_review`](#fn-cic_expo_review): `day.php`, `myexpo.php`, `schedule.php`, and `events/calendar.php`.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. A Review Event's statuses, `active`, `moved` and `cancelled`, are explained on the [`lifecycle.php`](/codebase/careers-industry-core/inc/reviews/lifecycle/) page, and its row on [`reviews/schema.php`](/codebase/careers-industry-core/inc/reviews/schema/). The Expo's <Term k="lock">lock</Term> comes from `cic_expo_locked` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/).
+
+## What runs when the file loads
+
+The file stops if `ABSPATH` isn't defined, which means <Term k="wordpress">WordPress</Term> didn't load it. Its last line adds [`cic_expo_review_booked`](#fn-cic_expo_review_booked) to the <Term k="action">action</Term> `cic_rev_booked`, which the plugin's own `cic_rev_book` fires each time a student books a Review Session.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_uid" hash="406684928b">
+<Summary>Makes the `uid` of an Expo's Review Event: `expo-` and the Expo's number.</Summary>
+
+**When it runs.** Whenever the Review Event is looked up ([`cic_expo_review`](#fn-cic_expo_review)) or created ([`cic_expo_review_create`](#fn-cic_expo_review_create)). `dev/checks.php` and a test-only address in `tests/e2e/mu-plugins/ci-e2e.php` use it too.
+
+**What goes in / what comes out.** The Expo's ID. It returns a <Term k="string">string</Term>, like `expo-7`.
+
+<Walkthrough file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_uid">
+  <Step lines="1">The name, the ID and `: string`.</Step>
+  <Step lines="2-3">The `.` joins `expo-` and the number into one string.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Expo's Review Event made before the change would be lost: none could be found by the new `uid`. [`cic_rev_is_expo_uid`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_is_expo_uid) in `reviews/events.php` recognizes this exact shape, so it would have to change with it. `dev/checks.php` checks that 7 gives `expo-7`, and that the round trip through [`cic_expo_review_expo_id`](#fn-cic_expo_review_expo_id) gives the number back.
+
+**Related.** Called by [`cic_expo_review`](#fn-cic_expo_review) and [`cic_expo_review_create`](#fn-cic_expo_review_create). The reverse is [`cic_expo_review_expo_id`](#fn-cic_expo_review_expo_id).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_expo_id" hash="b4f14245a8">
+<Summary>Reads the Expo's number back out of a Review Event's `uid`, or 0 when the Review Event isn't an Expo's.</Summary>
+
+**When it runs.** In [`cic_expo_review_booked`](#fn-cic_expo_review_booked), to tell whether a booking was at an Expo's Review Event. `dev/checks.php` tests it.
+
+**What goes in / what comes out.** A `uid`. It returns the Expo's ID, or 0.
+
+<Walkthrough file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_expo_id">
+  <Step lines="1">The name, the `uid` and `: int`.</Step>
+  <Step lines="2-3">[`cic_rev_is_expo_uid`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_is_expo_uid) says whether it is `expo-` and digits only, ignoring capitals and spaces at the ends. If so, `trim` cuts the spaces, `substr( …, 5 )` keeps everything after the first five characters, `expo-`, and `(int)` makes it a number.</Step>
+</Walkthrough>
+
+**If you changed this.** A booking at the Expo's Review Event might no longer sign the student up, or a booking elsewhere might. `dev/checks.php` checks that ` EXPO-12 ` gives 12, and that `expo-night@x`, `abc@x`, `expo-3@x` and `expo-` give 0: the `uid`s of [Events](/domain-words/#event) from the Webtools calendar look like those.
+
+**Related.** Uses [`cic_rev_is_expo_uid`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_is_expo_uid). Called by [`cic_expo_review_booked`](#fn-cic_expo_review_booked).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_kept_note" hash="0c9d0f8a7f">
+<Summary>Writes the sentence a student reads when their Expo sign-up is cancelled but a review at a given time stays booked.</Summary>
+
+**When it runs.** In [`cic_expo_attend_cancel`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend_cancel), for the "your sign-up is cancelled" email. `dev/checks.php` tests it.
+
+**What goes in / what comes out.** The review's time as text, and why it stays booked: `closed` (the default: it is too late to cancel online) or `busy` (the Review Event was being changed). It returns the sentence.
+
+<Walkthrough file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_kept_note">
+  <Step lines="1">The name, the two arguments and `: string`. `$why` is `closed` when left out.</Step>
+  <Step lines="2-4">For `busy`: the review couldn't be cancelled online right now. It doesn't say it is too late, because it may not be.</Step>
+  <Step lines="5-6">For anything else: it is too late to cancel online. Both ask the student to write to Industry Relations.</Step>
+</Walkthrough>
+
+**If you changed this.** The cancellation email would say something else. `dev/checks.php` checks both sentences word for word, and the end-to-end test `26-expo-attendees`, "a busy Review Event is not "too late"", checks the busy wording.
+
+**Related.** Called by [`cic_expo_attend_cancel`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend_cancel). Staff's words for the same thing come from [`cic_expo_review_kept_why`](#fn-cic_expo_review_kept_why).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_kept_why" hash="643963a9f3">
+<Summary>Writes the reason staff read in their alert when a review stays booked.</Summary>
+
+**When it runs.** In [`cic_expo_review_kept_alert`](#fn-cic_expo_review_kept_alert). `dev/checks.php` tests it.
+
+**What goes in / what comes out.** `closed` (the default) or `busy`. It returns the words that follow "is still booked:" in the alert.
+
+<Walkthrough file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_kept_why">
+  <Step lines="1">The name, `$why` and `: string`.</Step>
+  <Step lines="2-3">A short `? :` choice: the busy reason for `busy`, else "it was too late to cancel it online".</Step>
+</Walkthrough>
+
+**If you changed this.** Staff's alert would read differently. `dev/checks.php` checks both phrases and that leaving `$why` out is the same as `closed`.
+
+**Related.** Called by [`cic_expo_review_kept_alert`](#fn-cic_expo_review_kept_alert).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_text" hash="b08176786a">
+<Summary>Makes the Review Event's words from the Expo's: its title, place, description and link.</Summary>
+
+**When it runs.** When the Review Event is created ([`cic_expo_review_create`](#fn-cic_expo_review_create)) and each time it follows the Expo ([`cic_expo_review_move`](#fn-cic_expo_review_move)). `dev/checks.php` tests it.
+
+**What goes in / what comes out.** The Expo, of which it reads `title`, `venue` and `intro`, and the Expo page's address. It returns an array with `title`, `loc`, `descr` and `url`, the names of the Review Event's own columns.
+
+<Walkthrough file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_text">
+  <Step lines="1">The name, the Expo, the address and `: array`.</Step>
+  <Step lines="2-7">The title is "Portfolio reviews at " and the Expo's title. The place is the Expo's venue. The description is its introduction. `mb_substr` cuts the title and place to 255 characters and the link to 500, the sizes of those columns.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The next time staff save the Expo, every Expo's Review Event would take the new words, because [`cic_expo_review_move`](#fn-cic_expo_review_move) writes whatever differs. Its address would stay the same: the `slug` is made once, at creation. `dev/checks.php` checks that "Illinois Design Expo 2027" at "Krannert Center" gives the title "Portfolio reviews at Illinois Design Expo 2027".
+
+**Related.** Called by [`cic_expo_review_create`](#fn-cic_expo_review_create) and [`cic_expo_review_move`](#fn-cic_expo_review_move).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/review.php" name="cic_expo_review" hash="e0c8188b0e">
+<Summary>Finds an Expo's Review Event by its `uid`, whatever its status, or nothing when staff haven't created it.</Summary>
+
+**When it runs.** Very often: almost every function in this file starts with it. Outside it, the Expo's screen ([`cic_expo_admin_review`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_review)), `cic_expo_people` in `day.php`, `cic_expo_is_reviewer` and `cic_expo_my_reviews` in `myexpo.php`, three functions in `schedule.php`, `cic_event_cal_expo` in [`events/calendar.php`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_expo), and test-only addresses in `tests/e2e/mu-plugins/ci-e2e.php` call it.
+
+**What goes in / what comes out.** The Expo's ID. It returns the Review Event's row with its settings decoded, as [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event) gives it, or `null`. A cancelled one is still returned: callers check its status themselves.
+
+<Walkthrough file="careers-industry-core/inc/expo/review.php" name="cic_expo_review">
+  <Step lines="1">The name, the ID and `: ?array`, which may be `null`.</Step>
+  <Step lines="2-3">The <Term k="database">database</Term> and the Review Events table's name, from [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables).</Step>
+  <Step lines="4">Asks for the `id` of the row with this `uid`. `ORDER BY start_ts DESC LIMIT 1` takes the latest one, should there ever be two.</Step>
+  <Step lines="5-6">Reads the whole row with [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event), or hands back `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every part of the Expo that knows about its reviews would follow: the staff screen, My Expo, the Expo Schedule, the Site calendar and the follow-ups in this file. Nothing stores the answer, so a change shows at once.
+
+**Related.** Uses [`cic_expo_review_uid`](#fn-cic_expo_review_uid), [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables) and [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event). Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_in_use" hash="44dc8c0e5b">
+<Summary>Says whether the Expo's Review Event, if it isn't cancelled, has Reviewers or booked Review Sessions. While it does, the Expo can't go back to Draft.</Summary>
+
+**When it runs.** Only in `cic_expo_save` in [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_save), when staff try to save a Published Expo as a Draft. `dev/checks.php` reads its <Term k="code">code</Term>.
+
+**What goes in / what comes out.** The Expo's ID. It returns `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_in_use">
+  <Step lines="1">The name, the ID and `: bool`.</Step>
+  <Step lines="2-6">No Review Event, or a cancelled one ([`cic_rev_is_cancelled`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_cancelled)), is not in use.</Step>
+  <Step lines="7-10">Two counts. Any Reviewer who is `pending` or `approved`, or any session that is `booked`, makes it in use. `||` means "or": the second count runs only when the first is 0.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could put an Expo back to Draft while students hold reviews at it. The Expo page would stop showing, and those students would have bookings with no Expo to sign up for. `cic_expo_save` tells staff "Cancel the Expo instead." `dev/checks.php` checks that `cic_expo_save` asks this and says that.
+
+**Related.** Uses [`cic_expo_review`](#fn-cic_expo_review), [`cic_rev_is_cancelled`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_cancelled) and [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables). Called by `cic_expo_save`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_front" hash="89f30d685e">
+<Summary>Gives the Expo pages a link to the Expo's Review Event, while it is listed, or nothing.</Summary>
+
+**When it runs.** In `cic_expo_front_build` in [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_build), which builds the Expo pages' public data. That data is kept in the <Term k="transient">transient</Term> `cic_expo_front`.
+
+**What goes in / what comes out.** The Expo's ID. It returns `{ url, title }`, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_front">
+  <Step lines="1">The name, the ID and `: ?array`.</Step>
+  <Step lines="2-5">No Review Event, or one that isn't listed ([`cic_rev_is_listed`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_listed): only `active` and `moved` are), gives `null`.</Step>
+  <Step lines="6-10">The Review Event's page address, from [`cic_rev_url`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_url), and its title.</Step>
+</Walkthrough>
+
+**If you changed this.** The Expo pages would link to the reviews at other times. Because the result is kept in `cic_expo_front`, a change shows once that transient is deleted. The functions that change the Review Event here delete it with `cic_expo_front_bust`.
+
+**Related.** Uses [`cic_expo_review`](#fn-cic_expo_review), [`cic_rev_is_listed`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_listed) and [`cic_rev_url`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_url). Called by `cic_expo_front_build`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_create" hash="18ed057c66">
+<Summary>Creates the Expo's Review Event at the Expo's hours, place and introduction, with the usual settings, and gives it a Schedule Entry.</Summary>
+
+**When it runs.** When staff press "Create the Expo's portfolio review" on a Published Expo's screen. The form goes to [`cic_expo_do_review_create`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_review_create). A test-only address in `tests/e2e/mu-plugins/ci-e2e.php` calls it too.
+
+**What goes in / what comes out.** The Expo's ID. It returns the new Review Event's row. A refusal is a `WP_Error`: 403 for anyone but staff, 404 when there is no such Expo, 409 when it has one already or the Expo isn't Published or is over, 503 when the Expo is busy, and 500 when the row couldn't be written.
+
+<Walkthrough file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_create">
+  <Step lines="1">The name and the Expo's ID.</Step>
+  <Step lines="2-4">Only someone who may manage the site (`manage_options`) may create it.</Step>
+  <Step lines="5-8">The rest runs under the Expo's lock, so two presses make one Review Event.</Step>
+  <Step lines="9-12">The Expo, read afresh. None: 404.</Step>
+  <Step lines="13-15">One already, cancelled or not: 409 `cic_expo_review_exists`.</Step>
+  <Step lines="16-18">The Expo must be Published and not over. A [Past](/domain-words/#past) Expo, or one whose day has ended, is told "This Expo is over." Any other status is told to publish the Expo first.</Step>
+  <Step lines="19-25">What the row needs: the Chicago time zone, the `uid`, the `id` that [`cic_rev_id`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_id) makes from the `uid` and the Expo's day, the table, the words from [`cic_expo_review_text`](#fn-cic_expo_review_text), every <Term k="slug">slug</Term> already taken, and the time now.</Step>
+  <Step lines="26-41">Writes the row. [`cic_rev_slug`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_slug) makes a free address from the title and day. It starts `active`, at the Expo's hours, with settings `{}`, which means every setting takes its usual value. `+ $text` adds the four words.</Step>
+  <Step lines="42-44">A failed write: 500.</Step>
+  <Step lines="45-57">If the Expo has no `review` Schedule Entry yet, `cic_expo_entry_put` in `schedule.php` adds one: the Expo's hours, meant for Reviewers, and fixed. From then on, that entry decides the Review Event's time.</Step>
+  <Step lines="58-63">Hands the ID out of the locked step. A refusal goes straight back.</Step>
+  <Step lines="64">`cic_log` in `accounts/core.php` writes a line to the plugin's log.</Step>
+  <Step lines="65-66">Deletes two stored copies: [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust), because the reviews page lists it, and `cic_expo_front_bust`, because the Expo pages link to it.</Step>
+  <Step lines="67-68">Hands back the new row, read with [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event).</Step>
+</Walkthrough>
+
+**If you changed this.** A new Expo's Review Event would start differently. Staff then set it up and approve Reviewers on Portfolio reviews. The Create button only shows for a Published Expo that isn't closed, so the "publish first" refusal is mostly a guard. The end-to-end test `26-expo-attendees`, "staff create the Expo's portfolio review and the hourly run leaves it alone", checks it.
+
+**Related.** Uses [`cic_expo_review`](#fn-cic_expo_review), [`cic_expo_review_uid`](#fn-cic_expo_review_uid), [`cic_expo_review_text`](#fn-cic_expo_review_text), [`cic_rev_id`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_id), [`cic_rev_slug`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_slug), [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event), `cic_expo_entry_of_kind` and `cic_expo_entry_put` in `schedule.php`, and `cic_expo_page_url` in `notify.php`. Called by [`cic_expo_do_review_create`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_review_create).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_follow" hash="ee9ac3fe76">
+<Summary>After staff save the Expo, brings its Review Event along: cancels it with a cancelled Expo, or moves it to its new time and words.</Summary>
+
+**When it runs.** After the Expo is saved, in [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save) in `admin.php`, and after staff cancel the Expo, in `cic_expo_do_cancel` in [`day.php`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_do_cancel).
+
+**What goes in / what comes out.** The Expo's row before and after the save. It returns `''` when all is done, or a warning that staff see with the save's message.
+
+<Walkthrough file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_follow">
+  <Step lines="1">The name, the two rows and `: string`.</Step>
+  <Step lines="2-5">No Review Event, or a cancelled one: nothing to do.</Step>
+  <Step lines="6-8">A cancelled Expo cancels it with [`cic_rev_cancel_event`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_cancel_event), the Session Change `event_cancelled`. If that fails, staff are told to cancel it from Portfolio reviews.</Step>
+  <Step lines="9-13">If the Expo has a `review` Schedule Entry, its times win, and the Expo's hours don't count as a move.</Step>
+  <Step lines="14-18">Otherwise the Expo's hours are the times, and a change in them is a move.</Step>
+  <Step lines="19-20">[`cic_expo_review_move`](#fn-cic_expo_review_move) does the rest, with the start of the warning to use if it can't.</Step>
+</Walkthrough>
+
+**If you changed this.** The Expo and its reviews could drift apart. `cic_expo_review_move` compares the times with the Review Event's own, so a move that failed once is made the next time staff save. The end-to-end tests in `26-expo-attendees` check that moving the Expo moves the review and its bookings, that a busy review keeps the move for later, and that cancelling the Expo cancels its review.
+
+**Related.** Uses [`cic_expo_review`](#fn-cic_expo_review), [`cic_rev_is_cancelled`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_cancelled), [`cic_rev_cancel_event`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_cancel_event), `cic_expo_entry_of_kind` in `schedule.php` and [`cic_expo_review_move`](#fn-cic_expo_review_move). Called by [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save) and `cic_expo_do_cancel`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_follow_entry" hash="d554a5713d">
+<Summary>After staff change the Review Event's Schedule Entry, moves the Review Event to the entry's times.</Summary>
+
+**When it runs.** In `cic_expo_entry_save` in `schedule.php`, when staff save the Expo's `review` [Schedule Entry](/domain-words/#schedule-entry).
+
+**What goes in / what comes out.** The entry as saved. It returns `''` or a warning for staff.
+
+<Walkthrough file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_follow_entry">
+  <Step lines="1">The name, the entry and `: string`.</Step>
+  <Step lines="2-3">The entry's Expo, and that Expo's Review Event.</Step>
+  <Step lines="4-6">Nothing to do with no Review Event, a cancelled one, or a cancelled Expo.</Step>
+  <Step lines="7-8">[`cic_expo_review_move`](#fn-cic_expo_review_move) with the entry's start and end, and its own start of a warning.</Step>
+</Walkthrough>
+
+**If you changed this.** Moving the entry on the Expo Schedule might stop moving the reviews, and Reviewers and students would keep the old times. The end-to-end test `28-expo-program`, "the Review Event follows its entry", checks it.
+
+**Related.** Uses `cic_expo_get`, [`cic_expo_review`](#fn-cic_expo_review), [`cic_rev_is_cancelled`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_cancelled) and [`cic_expo_review_move`](#fn-cic_expo_review_move). Called by `cic_expo_entry_save` in `schedule.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_move" hash="8179152290">
+<Summary>Brings the Expo's Review Event to a start, an end and the Expo's words. It writes what changed, then asks for the Session Change that moves every session.</Summary>
+
+**When it runs.** From [`cic_expo_review_follow`](#fn-cic_expo_review_follow) and [`cic_expo_review_follow_entry`](#fn-cic_expo_review_follow_entry). `dev/checks.php` reads its code.
+
+**What goes in / what comes out.** The Review Event's row, the Expo (for its words), the new start and end, `$moved` (true to move even when the times already match) and `$busy`, the start of the warning. It returns `''` or a warning.
+
+<Walkthrough file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_move">
+  <Step lines="1">The name and its six arguments.</Step>
+  <Step lines="2-3">It is a move when the caller said so, or when the row's own times differ from the new ones.</Step>
+  <Step lines="4-5">The words from [`cic_expo_review_text`](#fn-cic_expo_review_text). `array_intersect_key` takes the same four columns from the row, and `array_diff_assoc` keeps only the words that differ. So `$set` holds only what changed.</Step>
+  <Step lines="6-12">For a move, three more columns: the status `moved`, and the new start and end, waiting for the Session Change to apply them.</Step>
+  <Step lines="13-15">Nothing changed: nothing to do.</Step>
+  <Step lines="16-18">Writes the changes and the `updated` time. If the write fails, staff are told to save again or shift the times themselves.</Step>
+  <Step lines="19-20">Deletes the stored copies of the site's lists of Events and the [Site calendar](/domain-words/#site-calendar), and of the Expo pages, which show the title.</Step>
+  <Step lines="21-23">Only the words changed: done.</Step>
+  <Step lines="24-27">Asks [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change) for `event_moved`. It moves the Review Event, every Reviewer's times and every booked session, and sends the emails. If it fails, often because someone else is changing the Review Event, staff get its reason and are told to shift every time in Portfolio reviews.</Step>
+  <Step lines="28-30">Logs the move and hands back `''`.</Step>
+</Walkthrough>
+
+**If you changed this.** The order matters. The status `moved` and the new times are written first, so if the Session Change can't run now, the Review Event shows staff a move waiting to be applied, and the next save tries again. The end-to-end test `26-expo-attendees`, "a busy review keeps the move, and staff shift it from Portfolio reviews", covers that path. `dev/checks.php` checks that a failed write warns staff.
+
+**Related.** Uses [`cic_expo_review_text`](#fn-cic_expo_review_text), [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables), [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust), `cic_expo_front_bust` and [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change). Called by [`cic_expo_review_follow`](#fn-cic_expo_review_follow) and [`cic_expo_review_follow_entry`](#fn-cic_expo_review_follow_entry).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_cancel_for" hash="57f68cd667">
+<Summary>When a student cancels their Expo sign-up, cancels each of their booked reviews still to come at the Expo, as if they had cancelled it themselves. It hands back the ones that stay booked.</Summary>
+
+**When it runs.** Only in [`cic_expo_attend_cancel`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend_cancel), after the Expo's lock is let go.
+
+**What goes in / what comes out.** The Expo's ID and the student's ID. It returns an array: for each review that stays booked, its Slot's start time points to `closed` (too late to cancel online) or `busy`. An empty array means every review was cancelled, or there were none.
+
+<Walkthrough file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_cancel_for">
+  <Step lines="1">The name, the two IDs and `: array`.</Step>
+  <Step lines="2-7">No Review Event, or a cancelled one: nothing to cancel.</Step>
+  <Step lines="8-9">The student's `booked` sessions at it whose Slot hasn't started yet, earliest first.</Step>
+  <Step lines="10">`$busy` starts false.</Step>
+  <Step lines="11-15">Once one session found the Review Event busy, the rest are kept as `busy` without waiting again.</Step>
+  <Step lines="16">Asks [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change) for `student_cancelled`, the same Session Change as a student cancelling on the review's page. Their Reviewer is emailed.</Step>
+  <Step lines="17-21">A refusal keeps that session booked. The code `cic_rev_busy` means busy. Anything else, such as the cancellation rule saying it is too late, counts as `closed`. Each is logged.</Step>
+  <Step lines="22-24">Hands back what stayed booked.</Step>
+</Walkthrough>
+
+**If you changed this.** A student who cancels their Expo sign-up might keep a review they won't come to, and their Reviewer would wait. The caller tells the student and staff about anything kept. The end-to-end tests in `26-expo-attendees` check that cancelling the sign-up cancels the review, that a busy Review Event keeps it with neutral wording, and that a review too close to cancel online stays booked.
+
+**Related.** Uses [`cic_expo_review`](#fn-cic_expo_review), [`cic_rev_is_cancelled`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_cancelled) and [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change). Called by [`cic_expo_attend_cancel`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend_cancel).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_kept_alert" hash="2ebf09a8dc">
+<Summary>Emails staff that a student who cancelled their Expo sign-up still has a review booked, with a link to it.</Summary>
+
+**When it runs.** In [`cic_expo_attend_cancel`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend_cancel), after the student's own email, when a review stayed booked.
+
+**What goes in / what comes out.** The Expo's ID, the student's ID, the review's time as text, and why it stayed (`closed` or `busy`). It returns nothing.
+
+<Walkthrough file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_kept_alert">
+  <Step lines="1">The name, the four arguments and `: void`: it hands back nothing.</Step>
+  <Step lines="2-4">The Expo, its Review Event, and the student's account.</Step>
+  <Step lines="5-7">No Expo or no account: no email.</Step>
+  <Step lines="8-18">Sends the email `expo_alert_review_kept` at once with `cic_email`, to the address `cic_notify_to( 'expo' )` gives (the address set for Illinois Design Expo under Settings › Email › Who gets notified, or the advising address when that is empty). It names the student, the time, the reason from [`cic_expo_review_kept_why`](#fn-cic_expo_review_kept_why), the Expo, and a link to the Review Event's staff screen ([`cic_rev_admin_url`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_admin_url)), or the Expo's screen when there is no Review Event.</Step>
+  <Step lines="19">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would hear differently about reviews that stay booked. The email's subject and body are set in `notify.php`. The end-to-end test "a review too close to cancel online stays booked, and the student and staff are told", in `26-expo-attendees`, checks the alert.
+
+**Related.** Uses [`cic_expo_review`](#fn-cic_expo_review), [`cic_expo_review_kept_why`](#fn-cic_expo_review_kept_why), [`cic_rev_admin_url`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_admin_url), and `cic_email` and `cic_notify_to` in `emails.php`. Called by [`cic_expo_attend_cancel`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend_cancel).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_booked" hash="4a8bc50a71">
+<Summary>When a student books a review at the Expo's Review Event, signs them up to attend the Expo. Already attending is fine.</Summary>
+
+**When it runs.** At the action `cic_rev_booked`, which [`cic_rev_book`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_book) in `sessions.php` fires after every booking, once the Review Event's lock is let go. This file's last line adds it there.
+
+**What goes in / what comes out.** The new session's ID, the student's ID and the Review Event's ID. It returns nothing.
+
+<Walkthrough file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_booked">
+  <Step lines="1">The name and the three things the action passes.</Step>
+  <Step lines="2-3">The Review Event, and the Expo its `uid` names, from [`cic_expo_review_expo_id`](#fn-cic_expo_review_expo_id).</Step>
+  <Step lines="4-6">Not an Expo's Review Event: nothing to do. This is how it ignores the bookings at every other Review Event.</Step>
+  <Step lines="7">Signs the student up with [`cic_expo_attend`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend) and the source `booking`, which skips the sign-up deadline.</Step>
+  <Step lines="8-11">Any refusal but "already signed up" is logged. The booking stands either way.</Step>
+</Walkthrough>
+
+**If you changed this.** Students who book a review at the Expo would stop being Expo Attendees, so they wouldn't get the emails sent to Expo Attendees, such as the one when the Expo moves. A student signed up this way gets the "you're signed up" email. The end-to-end test `26-expo-attendees`, "its page works and a booking signs the student up", checks it.
+
+**Related.** Uses [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event), [`cic_expo_review_expo_id`](#fn-cic_expo_review_expo_id) and [`cic_expo_attend`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend). Fired from [`cic_rev_book`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_book).
+</Function>

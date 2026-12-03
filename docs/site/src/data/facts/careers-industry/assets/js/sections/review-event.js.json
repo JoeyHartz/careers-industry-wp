@@ -1,0 +1,1009 @@
+{
+ "day": {
+  "assumes": [
+   "PURE. `ts` is in seconds; the day is written in America/Chicago, in US English, without the year."
+  ],
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the reviews.event section",
+    "note": "the heading's \"Booking opens\" line, from the section's drawing function"
+   }
+  ]
+ },
+ "fresh": {
+  "assumes": [
+   "PURE. Every part of the booking area's memory starts empty; `id` is the Review Event's ID."
+  ],
+  "triggers": [
+   {
+    "kind": "file-load",
+    "name": "careers-industry/assets/js/sections/review-event.js",
+    "note": "makes the first `RS`, with `id` `''`"
+   }
+  ]
+ },
+ "roleOf": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "A.ME",
+    "note": "the signed-in person from `site.js` (`status`, `kind`), or nothing"
+   },
+   {
+    "kind": "global",
+    "name": "TOK",
+    "note": "a Reviewer's link read from `?r=&t=`"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/22-portfolio-reviews.spec.js",
+    "note": "\"A Review Event page is laid out for who is looking\""
+   }
+  ],
+  "assumes": [
+   "Every approved account that isn't a student's (faculty, partners, alumni, staff) is a `reviewer`; the plugin checks each request again."
+  ]
+ },
+ "mineBase": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "RS.data.mine",
+    "note": "the viewer's own sign-up from the API"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=rev-terms]"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=rev-withdraw]"
+   }
+  ]
+ },
+ "rest": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.restUrl"
+  ],
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action^=rev-]",
+    "note": "terms, withdraw, waitlist and a Reviewer's cancel"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit of #rev-book, #rev-form and form.rev-sv"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.nonce",
+    "note": "through `A.CI`; sent as `X-WP-Nonce` when the page has one"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "/wp-json/ci/v1/…",
+    "note": "`fetch` with `cache: 'no-store'` and `credentials: 'same-origin'`, JSON body when given"
+   }
+  ],
+  "assumes": [
+   "A failed answer throws an `Error` with the plugin's `message` and the whole answer in `e.data` (so `e.data.data.fields` and `e.data.data.status` are the `WP_Error`'s data)."
+  ]
+ },
+ "chips": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "assumes": [
+   "PURE. Each name is escaped."
+  ]
+ },
+ "signupOpen": {
+  "assumes": [
+   "PURE. Uses `r.status` and `r.windows.signup_close` as the page was built, against the browser's clock; the plugin checks again when the sign-up is sent."
+  ]
+ },
+ "timesText": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T"
+  ]
+ },
+ "availHtml": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "RS.ticks",
+    "note": "boxes ticked or unticked since the last save, which win over `m.slots`"
+   },
+   {
+    "kind": "global",
+    "name": "RS.saved",
+    "note": "the message after a save"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "div.rev-avail",
+    "note": "one checkbox per Slot (`value` = the Slot time), Save my times and, with `m.copies`, Save and copy to the other dates"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/22-portfolio-reviews.spec.js",
+    "note": "\"a reviewer ticks the times they offer\", \"a booked time can't be unticked\", \"copy to the other dates in the series\""
+   }
+  ]
+ },
+ "bookedHtml": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc",
+   "chips"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "div.rev-booked",
+    "note": "the booked sessions with the student's name, areas, note, link, portfolio and a cancel button; or, for a Reviewer without an account who hasn't agreed, the terms"
+   }
+  ],
+  "assumes": [
+   "`m.terms.html` comes from the plugin and is inserted as HTML, unescaped. Everything else is escaped."
+  ]
+ },
+ "studentHtml": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc",
+   "day",
+   "careers-industry/assets/js/site.js#window.CI_SITE.attr"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.revEvent",
+    "note": "through `A.CI`: its `windows` and `areas`"
+   },
+   {
+    "kind": "global",
+    "name": "A.ACCT.account",
+    "note": "the account page's address"
+   },
+   {
+    "kind": "global",
+    "name": "RS.areas",
+    "note": "the student's area filter"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the student's side",
+    "note": "their sessions, when booking opens or closes, the waitlist, and the area filter buttons"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/22-portfolio-reviews.spec.js",
+    "note": "one review per student, the waitlist of a full Review Event, rebooking after a Reviewer withdraws"
+   }
+  ]
+ },
+ "timesHtml": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.attr",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "RS.pick",
+    "note": "the chosen Reviewer and time"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "ul.rev-times",
+    "note": "one `[data-action=rev-pick]` button per open time, with `data-r` and `data-ts`"
+   }
+  ]
+ },
+ "bookFormHtml": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "bookFormHtml.bad",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "RS.pick"
+   },
+   {
+    "kind": "global",
+    "name": "RS.data.book",
+    "note": "whether the student has a portfolio PDF"
+   },
+   {
+    "kind": "global",
+    "name": "RS.draft"
+   },
+   {
+    "kind": "global",
+    "name": "RS.bookFields",
+    "note": "the fields the plugin named"
+   },
+   {
+    "kind": "global",
+    "name": "RS.bookErr"
+   },
+   {
+    "kind": "global",
+    "name": "RS.booking"
+   },
+   {
+    "kind": "global",
+    "name": "A.ARR"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "form#rev-book",
+    "note": "the note, the PDF box (only with a PDF) and the link, holding the draft and any errors"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/22-portfolio-reviews.spec.js",
+    "note": "\"booking needs a portfolio and a note\", \"a student with no portfolio PDF books with just a link\""
+   }
+  ]
+ },
+ "bookFormHtml.bad": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "assumes": [
+   "`f` is `RS.bookFields`, read by its enclosing `bookFormHtml`."
+  ]
+ },
+ "reviewersHtml": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc",
+   "chips",
+   "timesText",
+   "timesHtml",
+   "bookFormHtml"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "div.rev-reviewers",
+    "note": "one card per Reviewer, in the order the API gives; with `forStudent`, their times and the booking form"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/22-portfolio-reviews.spec.js",
+    "note": "\"a student filters by area, sees the best match first and books\""
+   }
+  ]
+ },
+ "studentBoxHtml": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "studentHtml",
+   "reviewersHtml"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "RS.data"
+   },
+   {
+    "kind": "global",
+    "name": "RS.failed"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/22-portfolio-reviews.spec.js",
+    "note": "\"a student sees booking first, worded for students, and nothing to volunteer for\""
+   }
+  ]
+ },
+ "reviewerBoxHtml": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "chips",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc",
+   "availHtml",
+   "bookedHtml",
+   "thanksHtml",
+   "volunteerHtml",
+   "reviewersHtml"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.revEvent",
+    "note": "through `A.CI`"
+   },
+   {
+    "kind": "global",
+    "name": "A.ME"
+   },
+   {
+    "kind": "global",
+    "name": "RS.data.mine"
+   },
+   {
+    "kind": "global",
+    "name": "RS.bad"
+   },
+   {
+    "kind": "global",
+    "name": "RS.done"
+   },
+   {
+    "kind": "global",
+    "name": "TOK"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/22-portfolio-reviews.spec.js",
+    "note": "\"a Reviewer sees the volunteer and Availability side, and no booking\"; a Reviewer without an account manages their sign-up from the email link"
+   }
+  ]
+ },
+ "thanksHtml": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "RS.done.email",
+    "note": "the email typed in the volunteer form"
+   },
+   {
+    "kind": "global",
+    "name": "A.ACCT.join",
+    "note": "the join page's address, when there is one"
+   }
+  ]
+ },
+ "volunteerHtml": {
+  "calls": [
+   "signupOpen",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "formHtml"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "RS.form"
+   },
+   {
+    "kind": "global",
+    "name": "A.ARR"
+   }
+  ]
+ },
+ "visitorBoxHtml": {
+  "calls": [
+   "thanksHtml",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc",
+   "careers-industry/assets/js/site.js#window.CI_SITE.signinHref",
+   "volunteerHtml",
+   "formHtml"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.revEvent",
+    "note": "through `A.CI`"
+   },
+   {
+    "kind": "global",
+    "name": "A.ACCT.signin"
+   },
+   {
+    "kind": "global",
+    "name": "RS.done"
+   },
+   {
+    "kind": "global",
+    "name": "RS.form"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/22-portfolio-reviews.spec.js",
+    "note": "\"a signed-out visitor is offered both ways in, side by side\""
+   }
+  ]
+ },
+ "peopleHtml": {
+  "calls": [
+   "roleOf",
+   "studentBoxHtml",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "visitorBoxHtml",
+   "reviewerBoxHtml"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.revEvent",
+    "note": "through `A.CI`"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/22-portfolio-reviews.spec.js",
+    "note": "\"an account that is waiting for approval is told so\""
+   }
+  ]
+ },
+ "formHtml": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.signinHref",
+   "careers-industry/assets/js/site.js#window.CI_SITE.tsBox"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "A.ACCT.signin"
+   },
+   {
+    "kind": "global",
+    "name": "RS.err"
+   },
+   {
+    "kind": "global",
+    "name": "A.ARR"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "form#rev-form",
+    "note": "name, email (read-only when signed in), organization, job title, area chips, the mode for a hybrid Review Event, bio, public; signed out also the `website` trap field and the robot check's box"
+   }
+  ]
+ },
+ "sharePdf": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "RS.data.book.portfolio"
+   },
+   {
+    "kind": "global",
+    "name": "RS.draft.pdf"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit of #rev-book"
+   }
+  ]
+ },
+ "keepDraft": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#rev-book",
+    "note": "its `note`, `url` and `pdf` fields"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "RS.draft"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=rev-pick]"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=rev-unpick]"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit of #rev-book"
+   }
+  ]
+ },
+ "fieldKey": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "a form field",
+    "note": "its tag, `name`, `id`, `type`, `value`, `aria-pressed`, `data-action` and `data-v`"
+   }
+  ],
+  "assumes": [
+   "Each form has an `id`; buttons count only with `aria-pressed` and `data-v`; hidden, submit and button inputs are skipped."
+  ]
+ },
+ "formState": {
+  "calls": [
+   "fieldKey"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#rev-box form[id]",
+    "note": "each field's value, ticked state or pressed state, and `document.activeElement` with its selection"
+   }
+  ]
+ },
+ "putFormState": {
+  "calls": [
+   "fieldKey"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#rev-box form[id]",
+    "note": "values, ticks and `aria-pressed` put back; focus and the text cursor restored"
+   }
+  ]
+ },
+ "draw": {
+  "calls": [
+   "keepDraft",
+   "formState",
+   "peopleHtml",
+   "putFormState",
+   "careers-industry/assets/js/site.js#window.CI_SITE.tsMount"
+  ],
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action^=rev-]",
+    "note": "volunteer, cancel, filter, pick, unpick, and after terms, withdraw and waitlist answers"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit of #rev-book and #rev-form"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "RS.loading"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#rev-box",
+    "note": "`innerHTML` and `aria-busy`"
+   }
+  ]
+ },
+ "load": {
+  "calls": [
+   "rest",
+   "draw"
+  ],
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action^=rev-]",
+    "note": "filter, withdraw, waitlist and a Reviewer's cancel"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit of #rev-book and #rev-form"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "a Reviewer's link and two Review Events' pages one after the other"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.revEvent",
+    "note": "through `A.CI`: `slug` and `id`"
+   },
+   {
+    "kind": "global",
+    "name": "CI.editor"
+   },
+   {
+    "kind": "global",
+    "name": "A.ME"
+   },
+   {
+    "kind": "global",
+    "name": "TOK"
+   },
+   {
+    "kind": "global",
+    "name": "RS.areas"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "RS.data"
+   },
+   {
+    "kind": "global",
+    "name": "RS.failed"
+   },
+   {
+    "kind": "global",
+    "name": "RS.bad"
+   },
+   {
+    "kind": "global",
+    "name": "RS.loading"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/reviews/<slug>",
+    "note": "signed in only, with `areas[]=` for each area in the filter"
+   },
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/reviews/reviewer/<r>?t=<token>",
+    "note": "with a Reviewer's link only"
+   }
+  ],
+  "assumes": [
+   "A Reviewer's link for another Review Event (`mine.event` differs from `CI.revEvent.id`) counts as a broken link."
+  ]
+ },
+ "saveTimes": {
+  "calls": [
+   "mineBase",
+   "rest",
+   "saveTimes.done"
+  ],
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=rev-save]"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=rev-copy]"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/22-portfolio-reviews.spec.js",
+    "note": "saves times, copies them to the series, and a booked time can't be unticked"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#rev-box .rev-slots input:checked"
+   },
+   {
+    "kind": "global",
+    "name": "TOK"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#rev-box .rev-err",
+    "note": "cleared, then the error message"
+   },
+   {
+    "kind": "global",
+    "name": "RS.saved",
+    "note": "cleared on an error"
+   },
+   {
+    "kind": "dom",
+    "name": "the pressed button",
+    "note": "`disabled` while saving; enabled again on an error (a success redraws the area)"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "PATCH /wp-json/ci/v1/reviews/reviewer/<id>",
+    "note": "`{ slots, token? }`"
+   },
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/reviews/reviewer/<id>/copy",
+    "note": "with copy only"
+   }
+  ]
+ },
+ "saveTimes.done": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "draw"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "RS.data.mine"
+   },
+   {
+    "kind": "global",
+    "name": "RS.ticks",
+    "note": "cleared"
+   },
+   {
+    "kind": "global",
+    "name": "RS.saved",
+    "note": "the message"
+   }
+  ]
+ },
+ "badField": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit of #rev-form"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the field's box",
+    "note": "class `bad` and the message in its `.err`"
+   }
+  ]
+ },
+ "q": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit of #rev-form"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#rev-form",
+    "note": "a field's value by name"
+   }
+  ]
+ },
+ "freshSurvey": {
+  "triggers": [
+   {
+    "kind": "file-load",
+    "name": "careers-industry/assets/js/sections/review-event.js",
+    "note": "makes the first `SS`"
+   }
+  ],
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "scope": {
+  "calls": [
+   "fresh",
+   "freshSurvey"
+  ],
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the reviews.event section",
+    "note": "each time it is drawn, from its drawing function, on the Review Event's own page (`site.js` `pageHtml` when `CI.rev` is set), and from its `core`, which `fillEvBooking` draws into `[data-ev-booking]` on an Event's page"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "RS"
+   },
+   {
+    "kind": "global",
+    "name": "SS"
+   }
+  ]
+ },
+ "svPath": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "SV",
+    "note": "the survey link read from `?survey=&w=&t=`"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit of form.rev-sv"
+   }
+  ]
+ },
+ "svQuestion": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "SS.errs"
+   },
+   {
+    "kind": "global",
+    "name": "SS.draft"
+   }
+  ]
+ },
+ "svHtml": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc",
+   "svQuestion"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "SS"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/22-portfolio-reviews.spec.js",
+    "note": "\"Session Survey, answered\": answering from a Reviewer's link, then \"already\" on a second visit"
+   }
+  ]
+ },
+ "svDraw": {
+  "calls": [
+   "svHtml"
+  ],
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit of form.rev-sv"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#rev-survey",
+    "note": "`innerHTML` and `aria-busy`"
+   }
+  ]
+ },
+ "svLoad": {
+  "calls": [
+   "rest",
+   "svPath",
+   "svDraw"
+  ],
+  "triggers": [
+   {
+    "kind": "timer",
+    "name": "setTimeout( svLoad, 0 )",
+    "note": "set by `bookingParts` for a survey link"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "SS.data"
+   },
+   {
+    "kind": "global",
+    "name": "SS.bad"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/reviews/survey/<sid>?w=<side>&t=<signature>"
+   }
+  ]
+ },
+ "bookingParts": {
+  "calls": [
+   "bookingParts.part",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "svHtml",
+   "svLoad",
+   "roleOf",
+   "draw",
+   "load",
+   "peopleHtml"
+  ],
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the reviews.event section",
+    "note": "from its drawing function, on the Review Event's own page (`site.js` `pageHtml` when `CI.rev` is set), and from its `core`, which `fillEvBooking` draws into `[data-ev-booking]` on an Event's page"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "SV"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "{ action, steps }",
+    "note": "the booking area (or the survey alone) and \"How it works\", for the viewer's role"
+   }
+  ],
+  "assumes": [
+   "`draw` and `load` (or `svLoad`) run through `setTimeout( …, 0 )`, after the section's HTML is on the page.",
+   "The steps are staff-editable wording from `T`, inserted as they are."
+  ]
+ },
+ "bookingParts.part": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.split"
+  ],
+  "assumes": [
+   "`onEvent` comes from the enclosing `bookingParts`."
+  ]
+ },
+ "goneHtml": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T"
+  ],
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the reviews.event section",
+    "note": "from its `core`, on an Event's page whose Review Event isn't the mount's `data-rev`, when the address carries a Reviewer's or a survey link"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/35-review-events-on-events.spec.js",
+    "note": "after Cancel, a personal link says it is not available"
+   }
+  ]
+ }
+}

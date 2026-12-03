@@ -1,0 +1,82 @@
+---
+title: The expo folder
+description: What each file in careers-industry-core/inc/expo/ does, and how they call each other when a partner registers a table for the Illinois Design Expo.
+sidebar:
+  label: About this folder
+  order: 0
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+The `careers-industry-core/inc/expo/` <Term k="folder">folder</Term> holds the code for the Illinois Design [Expo](/domain-words/#expo): the yearly day when [Partner Organizations](/domain-words/#partner-organization) take a table at the career fair, students, faculty and alumni come as [Expo Attendees](/domain-words/#expo-attendee), and a [Program](/domain-words/#program) of Workshops, Talks and Panels runs alongside. It covers everything from the first [Table Registration](/domain-words/#table-registration) to the [Expo Survey](/domain-words/#expo-survey) after the day and the [Return Invitations](/domain-words/#return-invitation) for the next one.
+
+Like Portfolio reviews, the Expo keeps its records in <Term k="table">tables</Term> of the <Term k="plugin">plugin</Term>'s own, not in <Term k="wordpress">WordPress</Term> <Term k="post">posts</Term>.
+
+## The files
+
+Each file has one job. The plugin's main file, `careers-industry-core.php`, loads them in this order: `schema.php`, `rules.php`, `expos.php`, `registrations.php`, `attendees.php`, `review.php`, `reps.php`, `schedule.php`, `program.php`, `pitches.php`, `myexpo.php`, `day.php`, `survey.php`, `returns.php`, `notify.php`, `rest.php` and `admin.php`. The table lists them in the same order. The longest ones are each explained on a few pages, from an overview page you reach by the link here.
+
+| File | Its job |
+|---|---|
+| [`schema.php`](/codebase/careers-industry-core/inc/expo/schema/) | The tables (Expos, [Sponsorship Packages](/domain-words/#sponsorship-package), Table Registrations and their [Representatives](/domain-words/#representative), Expo Attendees, the Program, the [Expo Schedule](/domain-words/#expo-schedule), choices, pitches and survey answers), and how the plugin makes them and brings them up to date. |
+| [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/) | The Expo's rules as <Term k="pure-function">pure functions</Term>: which Expo is current, the deadlines, places left, the status tables, the checks on each <Term k="form">form</Term>, who may do what, clashes and waitlists, and when each step after the Expo is due. Most of the other files ask it. |
+| [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/) | Expos and their Sponsorship Packages: reading, saving, copying packages from last year, and the public data every Expo page draws, kept in a cache. |
+| [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/) | Table Registrations and their Representatives: who may register, registering, changing, staff's decisions, and the Expo's <Term k="lock">lock</Term>, which every file that reads and then writes takes. |
+| [`attendees.php`](/codebase/careers-industry-core/inc/expo/attendees/) | Expo Attendees: signing up to attend and cancelling, and which students a partner may see. |
+| [`review.php`](/codebase/careers-industry-core/inc/expo/review/) | The Expo's own portfolio [Review Event](/domain-words/#review-event): making it, and keeping it in step when the Expo moves or is cancelled. |
+| [`reps.php`](/codebase/careers-industry-core/inc/expo/reps/) | A Representative's own link, which shows their table, the Expo's details and their day, even without an account. |
+| [`schedule.php`](/codebase/careers-industry-core/inc/expo/schedule/) | The Expo Schedule: its [Spaces](/domain-words/#space) and [Schedule Entries](/domain-words/#schedule-entry), the defaults, copying and moving it with the Expo, its clashes, and the run-of-show. |
+| [`program.php`](/codebase/careers-industry-core/inc/expo/program/) | The Program: [Program Items](/domain-words/#program-item), their presenters and [Panelists](/domain-words/#panelist), Panel invitations, and the public Program. |
+| [`pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/) | [Program Pitches](/domain-words/#program-pitch): who may pitch, pitching, staff's decisions, and the draft Program Item an approval makes. |
+| [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/) | [My Expo](/domain-words/#my-expo): who takes part, one person's day, choosing Program Items, [Workshop Places](/domain-words/#workshop-place) and their waitlist, and the day as a <Term k="calendar-file">calendar file</Term>. |
+| [`day.php`](/codebase/careers-industry-core/inc/expo/day/) | The day itself: the people taking part, cancelling the Expo, check-in and tables arrived, the report, and the day-before <Term k="email">email</Term>. |
+| [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/) | The Expo Survey: its questions, sending it and its reminder, answering it, and the results. It also runs the hourly task that sends what is due. |
+| [`returns.php`](/codebase/careers-industry-core/inc/expo/returns/) | Return Invitations for the next Expo, the early window for invited organizations, and the links to stop them. |
+| [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/) | The emails to partners, Representatives, Expo Attendees and presenters, and the alerts to staff. |
+| [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/) | The <Term k="rest-api">REST API</Term> addresses under `ci/v1/expo` that the Expo pages and My Expo call, and the checks on who may use each. |
+| [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/) | The staff screens: the list of Expos and each one's details, packages, registrations, attendees, Program, pitches, Schedule, check-in, survey and dashboard. |
+
+## How they call each other
+
+A partner registering a table passes through several of the files. Choose Next to follow it.
+
+<Flow title="A partner registers a table">
+  <Stage label="Page" who="browser">The Expo page was built with the public data from [`cic_expo_front`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front) in `expos.php`, so it shows the packages and the places left. The partner fills in the form and sends it. The <Term k="browser">browser</Term> sends a <Term k="request">request</Term> to the address `ci/v1/expo/registration`.</Stage>
+  <Stage label="rest.php" who="plugin">The route checks the partner is signed in and not sending too fast, finds the current Expo ([`cic_expo_current`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_current) in `expos.php`), and calls [`cic_expo_reg_create`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_create) in `registrations.php`.</Stage>
+  <Stage label="registrations.php" who="plugin">It takes the Expo's lock. Through [`cic_expo_can`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_can) it asks [`cic_expo_can_register`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_can_register) in `rules.php` whether this partner may register, and [`cic_expo_reg_clean`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_reg_clean) whether the form is right, against the packages and the places taken from `expos.php`.</Stage>
+  <Stage label="Write" who="database">The registration and its Representatives are written to the tables that [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables) in `schema.php` names. Then the lock is let go, and the cached public data is cleared ([`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust)), since the package has one place fewer.</Stage>
+  <Stage label="notify.php" who="plugin">After the lock, the partner gets the email `expo_reg_received` and staff get an alert, in the words `notify.php` defines.</Stage>
+  <Stage label="admin.php" who="plugin">Later, staff confirm or decline it on the Expo's screen. Each decision goes back through `registrations.php`, under the lock, and `notify.php` emails the members again.</Stage>
+</Flow>
+
+Every call between the files of this folder, by file. "Uses" means the file calls at least one <Term k="function">function</Term> from that file.
+
+| File | Uses |
+|---|---|
+| `schema.php` | Nothing else in the folder |
+| `rules.php` | Nothing else in the folder |
+| `expos.php` | `schema.php`, `rules.php`, `registrations.php`, `attendees.php`, `review.php`, `program.php`, `pitches.php` |
+| `registrations.php` | `schema.php`, `rules.php`, `expos.php`, `reps.php`, `schedule.php`, `returns.php`, `notify.php` |
+| `attendees.php` | `schema.php`, `rules.php`, `expos.php`, `registrations.php`, `review.php`, `myexpo.php`, `notify.php` |
+| `review.php` | `expos.php`, `registrations.php`, `attendees.php`, `schedule.php`, `notify.php` |
+| `reps.php` | `schema.php`, `rules.php`, `expos.php`, `registrations.php`, `myexpo.php`, `notify.php`, `rest.php` |
+| `schedule.php` | `schema.php`, `rules.php`, `expos.php`, `registrations.php`, `review.php`, `program.php`, `myexpo.php`, `admin.php` |
+| `program.php` | `schema.php`, `rules.php`, `expos.php`, `registrations.php`, `attendees.php`, `schedule.php`, `pitches.php`, `myexpo.php`, `notify.php`, `admin.php` |
+| `pitches.php` | `schema.php`, `rules.php`, `expos.php`, `registrations.php`, `attendees.php`, `program.php`, `notify.php` |
+| `myexpo.php` | `schema.php`, `rules.php`, `expos.php`, `registrations.php`, `attendees.php`, `review.php`, `schedule.php`, `program.php`, `notify.php` |
+| `day.php` | `schema.php`, `rules.php`, `expos.php`, `registrations.php`, `attendees.php`, `review.php`, `reps.php`, `program.php`, `pitches.php`, `myexpo.php`, `survey.php`, `notify.php`, `admin.php` |
+| `survey.php` | `schema.php`, `rules.php`, `expos.php`, `registrations.php`, `program.php`, `myexpo.php`, `day.php`, `notify.php`, `admin.php` |
+| `returns.php` | `schema.php`, `rules.php`, `expos.php`, `registrations.php`, `notify.php`, `admin.php` |
+| `notify.php` | `expos.php`, `registrations.php`, `attendees.php`, `program.php` |
+| `rest.php` | `rules.php`, `expos.php`, `registrations.php`, `attendees.php`, `program.php`, `pitches.php`, `myexpo.php`, `survey.php`, `returns.php`, `admin.php` |
+| `admin.php` | `schema.php`, `rules.php`, `expos.php`, `registrations.php`, `attendees.php`, `review.php`, `schedule.php`, `program.php`, `pitches.php`, `myexpo.php`, `day.php`, `survey.php`, `returns.php`, `notify.php` |
+
+Three things to notice. `schema.php` and `rules.php` use nothing in the folder, and most files use both: one names the tables, the other holds the rules. `registrations.php` is used by almost every file, because the Expo's lock lives there. And the files call each other in both directions, like `program.php` and `pitches.php`. That works because none of them calls another's functions while it is loading: the calls happen later, at WordPress's <Term k="hook">hooks</Term> or when a request arrives, by which time every file has loaded.
+
+The folder also works with code outside it. It takes the Chicago <Term k="time-zone">time zone</Term> from [`events.php`](/codebase/careers-industry-core/inc/events/), and `review.php` makes the Expo's Review Event in the [reviews folder](/codebase/careers-industry-core/inc/reviews/). It uses accounts, organizations and the site's log from `inc/accounts/`, sends its emails through `inc/emails.php`, and takes its locks and signed links from `inc/helpers.php`. The <Term k="theme">theme</Term> draws the Expo pages from the public data and the REST addresses.
+
+## Before reading the files
+
+Start with [`schema.php`](/codebase/careers-industry-core/inc/expo/schema/), which shows what each table holds, then [About rules.php](/codebase/careers-industry-core/inc/expo/rules/) and [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/). [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/) comes next, for the lock. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function line by line, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains hooks.

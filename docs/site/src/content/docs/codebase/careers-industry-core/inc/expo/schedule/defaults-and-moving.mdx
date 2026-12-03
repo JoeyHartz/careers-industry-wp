@@ -1,0 +1,184 @@
+---
+title: Defaults, copying and moving
+description: The fourth part of schedule.php. The three entries a new Expo gets, filling in an Expo made before the Expo Schedule existed, copying a schedule to a new Expo, and moving every entry when the Expo changes date.
+source: careers-industry-core/inc/expo/schedule.php
+sidebar:
+  label: Defaults, copying and moving
+  order: 4
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the fourth part of [`schedule.php`](/codebase/careers-industry-core/inc/expo/schedule/). It deals with whole schedules rather than one [Schedule Entry](/domain-words/#schedule-entry) at a time:
+
+- A new [Expo](/domain-words/#expo) starts with three [Fixed Entries](/domain-words/#fixed-entry) for everyone: Check-in, the Career fair and Lunch.
+- An Expo made before the [Expo Schedule](/domain-words/#expo-schedule) existed gets the same, the next time staff open it.
+- Staff making a new Expo can copy last year's [Spaces](/domain-words/#space) and entries to it.
+- When staff move an Expo to another date, every entry moves with it, to the same time of day.
+
+## Where it fits
+
+All of them are asked by the staff screens in `admin.php`:
+
+- [`cic_expo_do_new`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_new), when staff press Create Expo, calls [`cic_expo_copy_schedule`](#fn-cic_expo_copy_schedule) if they ticked "Copy Spaces and the schedule", and then [`cic_expo_schedule_defaults`](#fn-cic_expo_schedule_defaults) if the new Expo still has no entries.
+- [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo), each time it draws an Expo's screen, calls [`cic_expo_schedule_heal`](#fn-cic_expo_schedule_heal).
+- [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save), after staff save the Expo's details, calls [`cic_expo_schedule_follow`](#fn-cic_expo_schedule_follow) and, when the hours changed, [`cic_expo_schedule_outside`](#fn-cic_expo_schedule_outside).
+
+The times are moved by [`cic_expo_shift_ts`](/codebase/careers-industry-core/inc/expo/rules/pitches-and-invitations/#fn-cic_expo_shift_ts) in `rules.php`, which keeps a time's local time of day and changes only its date.
+
+## Before reading this
+
+[Schedule Entries](/codebase/careers-industry-core/inc/expo/schedule/entries/) explains the entries and [`cic_expo_entry_put`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_put), which stores each new one here. A <Term k="pure-function">pure function</Term> works only from what it is given and changes nothing else, so `dev/checks.php` can <Term k="test">test</Term> it without a site. The first function here is one.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_schedule_default_rows" hash="ea0e4d6309">
+<Summary>Works out a new Expo's three default entries from its hours: Check-in for the first half hour, the Career fair for the whole day, and Lunch from noon to one, when that fits.</Summary>
+
+**When it runs.** In [`cic_expo_schedule_defaults`](#fn-cic_expo_schedule_defaults) for a new Expo and in [`cic_expo_schedule_heal`](#fn-cic_expo_schedule_heal) for an older one. `dev/checks.php` lifts it out of the file and tests it.
+
+**What goes in / what comes out.** The Expo's start and end as <Term k="timestamp">timestamps</Term>, and the <Term k="time-zone">time zone</Term> to find noon in (the callers pass Chicago's). It hands back a list of two or three entries, each with `kind`, `title`, `start_ts`, `end_ts`, `audience` (`everyone`) and `fixed` (1). It stores nothing.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_schedule_default_rows">
+  <Step lines="1">The name and its three <Term k="argument">arguments</Term>. `DateTimeZone` is PHP's own kind of value for a time zone.</Step>
+  <Step lines="2-5">What all three share: for everyone, and fixed.</Step>
+  <Step lines="6-12">Check-in, of kind `other`: from the start until 30 minutes later, or until the end if the Expo is shorter (`min` picks the smaller). `MINUTE_IN_SECONDS` is WordPress's name for 60. `+ $fixed` adds the shared fields.</Step>
+  <Step lines="13-19">The Career fair, of kind `fair`: from the start to the end.</Step>
+  <Step lines="20-22">Noon on the Expo's date in that time zone, as a timestamp.</Step>
+  <Step lines="23-30">Lunch, from noon for an hour (`HOUR_IN_SECONDS`, 3600), only when noon is at or after the start and one o'clock at or before the end.</Step>
+  <Step lines="31-32">The list goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** Every new Expo would start with your entries, and so would an older Expo with no entries at all, the next time staff open it. An older Expo with other entries but no career fair entry would get only your `fair` row. Entries already stored stay as they are. `dev/checks.php` checks it: for an Expo from 10:00 to 16:00 on April 16, 2027, the titles are Check-in, Career fair and Lunch, Check-in ends at 10:30, the second is the `fair`, Lunch starts at noon, and all three are fixed. For one from 13:00 to 16:00 there is no Lunch.
+
+**Related.** Called by [`cic_expo_schedule_defaults`](#fn-cic_expo_schedule_defaults) and [`cic_expo_schedule_heal`](#fn-cic_expo_schedule_heal).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_schedule_defaults" hash="c91e738652">
+<Summary>Gives a new Expo its default entries, but only when it has no entries at all.</Summary>
+
+**When it runs.** In [`cic_expo_do_new`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_new) in `admin.php`, after a new Expo is created, when nothing was copied to it. The end-to-end test helpers call it when they make an Expo.
+
+**What goes in / what comes out.** The Expo's ID. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_schedule_defaults">
+  <Step lines="1">The name, the ID, and `: void`: it hands back nothing.</Step>
+  <Step lines="2-5">The Expo ([`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get)). None found ends it.</Step>
+  <Step lines="6-8">The rest runs holding the Expo's <Term k="lock">lock</Term> ([`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked)).</Step>
+  <Step lines="9-11">Under the lock, any entry already there ([`cic_expo_entries`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entries)) ends it, so two requests can't both add the defaults.</Step>
+  <Step lines="12-14">Each row from [`cic_expo_schedule_default_rows`](#fn-cic_expo_schedule_default_rows), with the Expo's hours and Chicago's time zone, is stored with [`cic_expo_entry_put`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_put).</Step>
+  <Step lines="15-17">The end of the locked step and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** When the lock can't be had, or a row can't be written, nothing says so: the Expo is left with fewer entries. [`cic_expo_schedule_heal`](#fn-cic_expo_schedule_heal) adds what is missing the next time staff open the Expo, as long as the career fair's entry is the one missing.
+
+**Related.** Uses `cic_expo_get`, `cic_expo_locked`, `cic_ev_tz`, [`cic_expo_entries`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entries), [`cic_expo_schedule_default_rows`](#fn-cic_expo_schedule_default_rows) and [`cic_expo_entry_put`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_put). Called by `cic_expo_do_new` in `admin.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_schedule_heal" hash="18598da989">
+<Summary>Gives an Expo made before the Expo Schedule existed what a new one gets: the default entries when it has no career fair entry, and an entry for its Review Event when that has none.</Summary>
+
+**When it runs.** Each time staff open an Expo's screen: [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo) in `admin.php` calls it before drawing anything.
+
+**What goes in / what comes out.** The Expo's ID. It hands back how many entries it added, often 0.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_schedule_heal">
+  <Step lines="1">The name, the ID, and `: int`.</Step>
+  <Step lines="2-5">An Expo that isn't there, is `past`, or has ended (`end_ts` before now, `time()`) is left alone, and the answer is 0.</Step>
+  <Step lines="6-9">The rest runs holding the Expo's lock. `$n` counts what is added.</Step>
+  <Step lines="10-17">With no career fair entry ([`cic_expo_entry_of_kind`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_of_kind)): an Expo with no entries at all gets all the default rows, and one with other entries gets only the `fair` row. Each row written adds one to `$n`.</Step>
+  <Step lines="18-31">The Expo's [Review Event](/domain-words/#review-event) ([`cic_expo_review`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review), if `review.php` is loaded). If there is one and the Schedule has no `review` entry, it adds one at the Review Event's own times, for Reviewers, fixed, with the Review Event's title.</Step>
+  <Step lines="32-34">The step hands back the count.</Step>
+  <Step lines="35-36">A busy Expo makes `cic_expo_locked` hand back an error, which counts as 0: nothing was added, and the next visit to the screen tries again.</Step>
+</Walkthrough>
+
+**If you changed this.** It runs on every visit to an Expo's screen, so it must stay quick and safe to run again: it adds only what is missing. The end-to-end test "the Expo screen gives an Expo with no career fair entry, or no review entry, what a new one gets, once" in `tests/e2e/specs/28-expo-program.spec.js` checks it adds them once.
+
+**Related.** Uses `cic_expo_get`, `cic_expo_locked`, `cic_ev_tz`, [`cic_expo_entry_of_kind`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_of_kind), [`cic_expo_entries`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entries), [`cic_expo_schedule_default_rows`](#fn-cic_expo_schedule_default_rows), [`cic_expo_entry_put`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_put) and `cic_expo_review` in `review.php`. Called by `cic_expo_admin_expo` in `admin.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_copy_schedule" hash="93953b7689">
+<Summary>Copies one Expo's Spaces, and its career fair entry and staff's own entries, to another Expo, each moved to the new date at the same time of day.</Summary>
+
+**When it runs.** When staff create a new Expo with "Copy Spaces and the schedule" ticked: [`cic_expo_do_new`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_new) in `admin.php` calls it right after the new Expo is made.
+
+**What goes in / what comes out.** The ID of the Expo to copy from and the ID of the one to copy to. It hands back two counts: Spaces copied, then entries copied. `admin.php` puts both in its message ("Copied 1 Space and 5 Schedule Entries from …").
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_copy_schedule">
+  <Step lines="1">The name, the two IDs, and `: array`.</Step>
+  <Step lines="2-6">Both Expos. If either is missing, nothing is copied.</Step>
+  <Step lines="7-13">Each Space is saved again for the new Expo with its name, capacity and order ([`cic_expo_space_save`](/codebase/careers-industry-core/inc/expo/schedule/spaces/#fn-cic_expo_space_save)). `array_intersect_key` keeps only those three fields. `$map` remembers which new Space each old one became.</Step>
+  <Step lines="14-16">Chicago's time zone, a count, and whether the new Expo has a career fair entry already.</Step>
+  <Step lines="17-20">For each entry: anything but `other` and `fair` is skipped, so Program Items' entries and the Review Event's stay behind. A second career fair entry is skipped too.</Step>
+  <Step lines="21-32">The copy, stored with [`cic_expo_entry_put`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_put). Its times move by the days between the two Expos' start dates ([`cic_expo_shift_ts`](/codebase/careers-industry-core/inc/expo/rules/pitches-and-invitations/#fn-cic_expo_shift_ts)). Its Space is the new one from `$map`, or none when that Space couldn't be copied. The title, audience and whether it is fixed are kept. `seq` starts at 0.</Step>
+  <Step lines="33-35">Each entry written adds one. Once a career fair entry is copied, `$has` stops a second.</Step>
+  <Step lines="36-37">The number of Spaces copied (the size of `$map`) and of entries.</Step>
+</Walkthrough>
+
+**If you changed this.** A new Expo would start with a different schedule. Copied times keep their time of day even when the new Expo has other hours, so staff may need to move some. It doesn't take the Expo's lock, though [`cic_expo_entry_put`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_put) says its caller holds it. The new Expo was created a moment before, in the same request. The end-to-end test "New Expo copies Spaces and entries" checks the copy leaves the Review Event's entry behind and keeps each entry's time of day.
+
+**Related.** Uses `cic_expo_get`, [`cic_expo_spaces`](/codebase/careers-industry-core/inc/expo/schedule/spaces/#fn-cic_expo_spaces), [`cic_expo_space_save`](/codebase/careers-industry-core/inc/expo/schedule/spaces/#fn-cic_expo_space_save), `cic_ev_tz`, [`cic_expo_entry_of_kind`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_of_kind), [`cic_expo_entries`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entries), `cic_expo_shift_ts` and `cic_expo_entry_put`. Called by `cic_expo_do_new` in `admin.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_same_date" hash="03e0bf2170">
+<Summary>Says whether two moments fall on the same date in Chicago.</Summary>
+
+**When it runs.** Twice for each entry in [`cic_expo_schedule_follow`](#fn-cic_expo_schedule_follow).
+
+**What goes in / what comes out.** Two timestamps. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_same_date">
+  <Step lines="1">The name, the two moments, and `: bool`.</Step>
+  <Step lines="2-3">WordPress's `wp_date` writes each as year-month-day in Chicago, and `===` compares the two <Term k="string">strings</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** `cic_expo_schedule_follow` decides with it which entries need moving. The same idea is in [`cic_rev_same_day`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_same_day) in the reviews code, which is given its time zone instead of looking it up.
+
+**Related.** Uses `cic_ev_tz`. Called by [`cic_expo_schedule_follow`](#fn-cic_expo_schedule_follow).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_schedule_follow" hash="b2c80cb642">
+<Summary>After staff save an Expo, moves every entry that isn't on the Expo's new date to it, at the same time of day, and raises each one's `seq`.</Summary>
+
+**When it runs.** In [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save) in `admin.php`, after every save of an Expo's details, whether or not the date changed.
+
+**What goes in / what comes out.** The Expo's row before the save and after it. It hands back how many entries it moved. `admin.php` says "5 Schedule Entries moved to the new date." with it. New hours on the same date move nothing.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_schedule_follow">
+  <Step lines="1-2">The name, the two rows, and the new start.</Step>
+  <Step lines="3-8">The rest runs holding the Expo's lock, with Chicago's time zone and a count.</Step>
+  <Step lines="9-12">For each entry ([`cic_expo_entries`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entries)): one with no time, or already on the new date ([`cic_expo_same_date`](#fn-cic_expo_same_date)), is skipped.</Step>
+  <Step lines="13">Where to move it from. An entry on the old date moves by the days between the old start and the new one. An entry on some other date, left by a move that couldn't be made before, moves from its own date. Either way it lands on the new date.</Step>
+  <Step lines="14-24">The `update`: the new start and end from [`cic_expo_shift_ts`](/codebase/careers-industry-core/inc/expo/rules/pitches-and-invitations/#fn-cic_expo_shift_ts), `seq` one higher, and `updated` now. Each adds one to the count. The `update`'s result isn't checked.</Step>
+  <Step lines="25-28">The step hands back the count.</Step>
+  <Step lines="29-32">When the Expo was too busy, nothing moved. A note for staff is kept in [`cic_expo_schedule_note`](/codebase/careers-industry-core/inc/expo/schedule/labels/#fn-cic_expo_schedule_note): "The Expo Schedule couldn’t move to the new date yet (someone else was changing the Expo): save the details again." Saving again works, because entries still on the old date are moved then.</Step>
+  <Step lines="33-34">The count goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** Every person's day on [My Expo](/domain-words/#my-expo), and the calendar files they download, follow the entries, so a new date reaches them the next time they look. The raised `seq` tells their calendar app the new copy replaces the old. The entries are moved under the lock, but the emails about the move are sent by `admin.php` afterwards. The [Review Event](/domain-words/#review-event)'s own times are moved separately, by `cic_expo_review_follow` in `review.php`. The end-to-end test "moving the Expo by 7 days moves every entry to the same time of day" checks each entry keeps its time of day and Space and that `seq` goes up by one.
+
+**Related.** Uses `cic_expo_locked`, `cic_ev_tz`, [`cic_expo_entries`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entries), [`cic_expo_same_date`](#fn-cic_expo_same_date), `cic_expo_shift_ts`, `cic_expo_tables` and [`cic_expo_schedule_note`](/codebase/careers-industry-core/inc/expo/schedule/labels/#fn-cic_expo_schedule_note). Called by `cic_expo_do_save` in `admin.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_schedule_outside" hash="be02a23514">
+<Summary>Lists an Expo's entries that fall outside its hours: starting before the doors open, or ending after they close.</Summary>
+
+**When it runs.** In [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save) in `admin.php`, after staff change the Expo's start or end, so it can warn them.
+
+**What goes in / what comes out.** The Expo's row. It hands back a list of entries. An entry with no time is never in it.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_schedule_outside">
+  <Step lines="1">The name, the row, and `: array`.</Step>
+  <Step lines="2-3">Every entry ([`cic_expo_entries`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entries)), keeping those with a time that start before `start_ts` or end after `end_ts`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the warning would change: "These Schedule Entries are now outside the Expo’s hours: Career fair (10:00 am–4:00 pm)…". Nothing moves an entry because of it. The end-to-end test "new hours leave the entries where they are and warn about those outside" checks the warning and that the career fair kept its end.
+
+**Related.** Uses [`cic_expo_entries`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entries). Called by `cic_expo_do_save` in `admin.php`.
+</Function>

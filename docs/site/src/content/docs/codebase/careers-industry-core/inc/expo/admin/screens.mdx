@@ -1,0 +1,258 @@
+---
+title: The Expo screens
+description: The fourth part of the Expo's admin.php. The Illinois Design Expo tab, the list of Expos, New Expo, the details form, one Expo's screen, its Portfolio review section, and the Expo Schedule with its Spaces and Schedule Entries.
+source: careers-industry-core/inc/expo/admin.php
+sidebar:
+  label: The Expo screens
+  order: 4
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part draws what staff see under **Events › Illinois Design Expo** in the <Term k="dashboard">dashboard</Term>. In the file its heading is "Events › Illinois Design Expo".
+
+- **The list of Expos**, the current one first, with how many [Table Registrations](/domain-words/#table-registration) wait for staff.
+- **New Expo**, a form for next year's [Expo](/domain-words/#expo), which can copy last year's packages and schedule.
+- **One Expo's screen**: its heading and buttons, its details (a form, or read-only once it is closed), and then every section in turn.
+- Two of those sections: the **Portfolio review** and the **[Expo Schedule](/domain-words/#expo-schedule)**.
+
+The other sections of one Expo's screen are on the next page, [The Program and the other sections](/codebase/careers-industry-core/inc/expo/admin/program/), and in `survey.php` and `returns.php`.
+
+## Where it fits
+
+`careers-industry-core/inc/admin-menu.php` makes the Events page with its tabs, and names [`cic_expo_admin_page`](#fn-cic_expo_admin_page) as the `expo` tab. Each button the screens draw sends a <Term k="form">form</Term> to [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions), which comes back to the same screen.
+
+The Expo Schedule's tables put each row's boxes in a form that sits in the row's last cell. The boxes join it with <Term k="html">HTML</Term>'s `form` <Term k="attribute">attribute</Term>, because a form can't wrap a whole table row.
+
+## Before reading this
+
+Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/) and [Small helpers](/codebase/careers-industry-core/inc/expo/admin/helpers/). The Portfolio reviews tab next to this one is explained on [The Portfolio reviews screens](/codebase/careers-industry-core/inc/reviews/admin/screens/).
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_page" hash="36477ae1fb">
+<Summary>Draws the Illinois Design Expo tab: the Expo Survey questions, New Expo, one Expo's check-in screen, one Expo, or the list, depending on the address.</Summary>
+
+**When it runs.** When staff open Events › Illinois Design Expo. `admin-menu.php` names it as that tab's function.
+
+**What goes in / what comes out.** Nothing directly: it reads the address. It prints the tab's HTML and hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_page">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2-4">Anyone who may not manage the site sees nothing.</Step>
+  <Step lines="5">The page's wrapper and its heading.</Step>
+  <Step lines="6-10">It reads `expo` (an ID), `new` and `survey` from the address. The `phpcs` comments tell the code checker that no <Term k="nonce">nonce</Term> is needed to choose which screen to show.</Step>
+  <Step lines="11-15">`?survey=1` with no Expo: the global Expo Survey questions, drawn by `cic_expo_admin_survey_global` in `survey.php`.</Step>
+  <Step lines="16-20">`?new=1`: the New Expo form, [`cic_expo_admin_new`](#fn-cic_expo_admin_new).</Step>
+  <Step lines="21-27">With an Expo's ID, it reads the Expo. With `checkin` too, the check-in screen, [`cic_expo_admin_checkin`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_admin_checkin).</Step>
+  <Step lines="28-32">Otherwise that Expo's screen, [`cic_expo_admin_expo`](#fn-cic_expo_admin_expo).</Step>
+  <Step lines="33-34">An ID with no Expo gets "That Expo wasn’t found." and then the list.</Step>
+  <Step lines="35-37">The list, [`cic_expo_admin_list`](#fn-cic_expo_admin_list), and the wrapper's end.</Step>
+</Walkthrough>
+
+**If you changed this.** Every screen on the tab is reached from here, so a change to which address shows what would break the links the other screens make. The links come from [`cic_expo_admin_url`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_admin_url) and [`cic_expo_checkin_url`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_checkin_url).
+
+**Related.** Calls [`cic_expo_admin_new`](#fn-cic_expo_admin_new), [`cic_expo_admin_expo`](#fn-cic_expo_admin_expo), [`cic_expo_admin_list`](#fn-cic_expo_admin_list), [`cic_expo_admin_checkin`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_admin_checkin) and `cic_expo_admin_survey_global`. The Portfolio reviews tab's version is [`cic_rev_admin_page`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_page).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_list" hash="69d6cdf469">
+<Summary>Draws the list of Expos: the current one first, then the rest, latest first. Each row shows the date and hours, the title and venue, the status, and how many Table Registrations are confirmed and how many wait.</Summary>
+
+**When it runs.** From [`cic_expo_admin_page`](#fn-cic_expo_admin_page), when the address names no Expo, or names one that isn't there.
+
+**What goes in / what comes out.** Nothing. It prints the list.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_list">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2-4">The current Expo, the one the Expo page shows (`cic_expo_current` in `expos.php`), and every Expo with the latest first (`array_reverse` turns round the soonest-first list). The current one goes first, and `array_filter` takes it out of the rest.</Step>
+  <Step lines="5-6">A sentence on how the Expo page picks its Expo, the New Expo button, and the Expo Survey questions button.</Step>
+  <Step lines="7">The <Term k="table">table</Term>'s headings.</Step>
+  <Step lines="8-11">For each Expo: its counts from [`cic_expo_reg_counts`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_reg_counts), how many wait (waiting to confirm plus asking to withdraw), and whether it is the current one.</Step>
+  <Step lines="12-15">The cells: date and hours, title and venue, status with a Current tag, and "5 confirmed, 2 to confirm".</Step>
+  <Step lines="16-20">An Edit button, blue when something waits, with the title for <Term k="screen-reader">screen readers</Term>. The current Expo also gets Open the Expo page, when that page exists (`cic_expo_page_url` in `notify.php`).</Step>
+  <Step lines="21-25">The row ends. With no Expos, one row says to use New Expo.</Step>
+  <Step lines="26-27">The table ends.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would find Expos differently. It asks the database for counts once per Expo, which stays small since there is one Expo a year.
+
+**Related.** Uses [`cic_expo_reg_counts`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_reg_counts), [`cic_expo_hours`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_hours), [`cic_expo_status_label`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_status_label) and [`cic_expo_admin_url`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_admin_url). Called by [`cic_expo_admin_page`](#fn-cic_expo_admin_page).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_details_rows" hash="8d4ac9d3d9">
+<Summary>Prints the rows of the details form, shared by New Expo and an Expo's own screen: title, date, doors, venue, address, intro, status, the three deadlines and the early window, each with what it means.</Summary>
+
+**When it runs.** In [`cic_expo_admin_new`](#fn-cic_expo_admin_new), with no Expo, and in [`cic_expo_admin_expo`](#fn-cic_expo_admin_expo) while the Expo is open.
+
+**What goes in / what comes out.** The Expo's row, or `null` for a new one. It prints the rows and hands back nothing. The caller opens and closes the form.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_details_rows">
+  <Step lines="1">The name and the row it is given, or `null`.</Step>
+  <Step lines="2-4">The <Term k="time-zone">time zone</Term>, the start (0 for a new Expo), and the status (Draft for a new one).</Step>
+  <Step lines="5">The table that holds the rows.</Step>
+  <Step lines="6">Title. Its placeholder is "Illinois Design Expo" and the year it will be in about 180 days, since an empty title gets that name when saved.</Step>
+  <Step lines="7">Date, filled from the start in Chicago.</Step>
+  <Step lines="8">Doors open and close, 10:00 and 16:00 for a new Expo.</Step>
+  <Step lines="9-11">Venue, address and intro, each <Term k="escape">escaped</Term> for its place in the HTML.</Step>
+  <Step lines="12-16">Status: every status but Cancelled, which has its own button.</Step>
+  <Step lines="17-19">Table registration closes, with the default (21 days before) and its date beside it, and how the default moves with the date.</Step>
+  <Step lines="20-22">Attendee sign-up closes, with its default (the day before).</Step>
+  <Step lines="23-25">Pitches close, with its default (30 days before).</Step>
+  <Step lines="26-29">Invited organizations only: the two dates of the early window, and what it does.</Step>
+  <Step lines="30-31">The table ends.</Step>
+</Walkthrough>
+
+**If you changed this.** Both forms would change. Each box's `name` must match what [`cic_expo_details_in`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_details_in) reads, and the end-to-end tests fill the boxes by their `id`, like `#expo-date`.
+
+**Related.** Uses [`cic_expo_status_label`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_status_label) and the deadline functions in `rules.php`, `expos.php`, `attendees.php` and `pitches.php`. Called by [`cic_expo_admin_new`](#fn-cic_expo_admin_new) and [`cic_expo_admin_expo`](#fn-cic_expo_admin_expo).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_new" hash="e88e479a29">
+<Summary>Draws the New Expo form: the details, and two ticked boxes to copy the Sponsorship Packages and the schedule of the Expo with the latest date.</Summary>
+
+**When it runs.** From [`cic_expo_admin_page`](#fn-cic_expo_admin_page), when the address has `new=1`: after New Expo on the list, or when Create Expo failed.
+
+**What goes in / what comes out.** Nothing. It prints the form.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_new">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2-3">Every Expo, soonest first, and the last one: the one with the latest date. `end` gives an array's last item.</Step>
+  <Step lines="4">A link back to All Expos, and the heading.</Step>
+  <Step lines="5-6">The form, started by [`cic_expo_form`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_form) for `new_expo`, and the details rows for a new Expo.</Step>
+  <Step lines="7-11">When there is an Expo to copy, its ID in a hidden field, and the two boxes, both ticked: Copy Sponsorship Packages, and Copy Spaces and the schedule, with what that copies.</Step>
+  <Step lines="12-13">The Create Expo button, and the form's end.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would start a year differently. [`cic_expo_do_new`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_new) reads the `copy`, `copy_schedule` and `copy_from` fields this form sends.
+
+**Related.** Uses [`cic_expo_form`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_form) and [`cic_expo_details_rows`](#fn-cic_expo_details_rows). Called by [`cic_expo_admin_page`](#fn-cic_expo_admin_page).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_expo" hash="4cb46f385e">
+<Summary>Draws one Expo's screen: its heading and buttons, the Report once the day has started, its details (a form, or read-only once it is closed) with Cancel this Expo, and then each section in turn.</Summary>
+
+**When it runs.** From [`cic_expo_admin_page`](#fn-cic_expo_admin_page), when the address names an Expo that exists.
+
+**What goes in / what comes out.** The Expo's row. It prints the screen.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_expo">
+  <Step lines="1">The name and the row it is given.</Step>
+  <Step lines="2">`cic_expo_schedule_heal`, in `schedule.php`, adds a missing career fair entry (and the other defaults too when the Expo has no entries at all) and a missing entry for its Review Event. It checks on every view, and leaves alone an Expo that is Past or whose day has ended.</Step>
+  <Step lines="3-12">The Download CSV address: `admin-post.php` with `action=cic_expo_csv` and the Expo's ID, and a <Term k="nonce">nonce</Term> added by WordPress's `wp_nonce_url`.</Step>
+  <Step lines="13-15">The Expo page's address, a link back to All Expos, and the heading: the title, then the day, the hours, the venue and the status.</Step>
+  <Step lines="16-17">The buttons: Open the Expo page (when the page exists), Download CSV, and Check-in for a Published or Past Expo.</Step>
+  <Step lines="18-20">From the moment the doors open, the Report, [`cic_expo_admin_report`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_admin_report).</Step>
+  <Step lines="21-25">The Details heading. A Cancelled Expo gets a notice saying when it was cancelled, and that a new Expo is the way to hold it after all.</Step>
+  <Step lines="26-36">For a closed Expo that isn't Cancelled: a notice that it is over, and that payments and table labels can still change. If it was marked Past before its day ended, a button to set it back to Published.</Step>
+  <Step lines="37-49">For any closed Expo, the details as plain text: venue and address, intro, status, the three deadlines and the early window.</Step>
+  <Step lines="50-57">For an open Expo, the details form with Save details, and a separate form with Cancel this Expo. That button asks "Cancel this Expo?…" in the <Term k="browser">browser</Term> first, through `confirm`, and a sentence says who is emailed.</Step>
+  <Step lines="58-67">Then every section, in order: Portfolio review, Program, Program Pitches, Expo Schedule, Sponsorship Packages, Table Registrations, Expo Attendees, the Expo Survey (`survey.php`) and Return Invitations (`returns.php`).</Step>
+</Walkthrough>
+
+**If you changed this.** This is the screen staff use most. The end-to-end test `25-expo-pages`, "once the Expo is over… staff see it read-only", checks the closed screen, and `30-expo-after` presses Cancel this Expo.
+
+**Related.** Calls [`cic_expo_details_rows`](#fn-cic_expo_details_rows), [`cic_expo_admin_review`](#fn-cic_expo_admin_review), [`cic_expo_admin_schedule`](#fn-cic_expo_admin_schedule), the sections on [The Program and the other sections](/codebase/careers-industry-core/inc/expo/admin/program/), [`cic_expo_admin_report`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_admin_report), `cic_expo_admin_survey` and `cic_expo_admin_returns`. Called by [`cic_expo_admin_page`](#fn-cic_expo_admin_page).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_review" hash="15106845eb">
+<Summary>Draws the Portfolio review section: a link to the Expo's Review Event on Portfolio reviews, or the button that creates it.</Summary>
+
+**When it runs.** From [`cic_expo_admin_expo`](#fn-cic_expo_admin_expo), first of the sections.
+
+**What goes in / what comes out.** The Expo's row. It prints the section.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_review">
+  <Step lines="1">The name and the row it is given.</Step>
+  <Step lines="2-3">The Expo's [Review Event](/domain-words/#review-event), from `cic_expo_review` in `review.php`, and the section's heading.</Step>
+  <Step lines="4-7">With one: a link to its screen, through [`cic_rev_admin_url`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_admin_url), and "(cancelled)" or its status when it isn't listed ([`cic_rev_is_cancelled`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_cancelled), [`cic_rev_is_listed`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_listed)). A sentence says its time is its entry in the Expo Schedule.</Step>
+  <Step lines="8-9">A Draft Expo: "Publish the Expo to set up its portfolio review."</Step>
+  <Step lines="10-13">An open Expo: the Create button, in a form for `review_create`.</Step>
+  <Step lines="14-18">A closed Expo with none: "Portfolio review: none."</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would reach the Review Event differently. Its own screen is in [`reviews/admin.php`](/codebase/careers-industry-core/inc/reviews/admin/).
+
+**Related.** Uses [`cic_expo_form`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_form) and [`cic_expo_is_closed`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_is_closed). Its button is answered by [`cic_expo_do_review_create`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_review_create). Called by [`cic_expo_admin_expo`](#fn-cic_expo_admin_expo).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_schedule" hash="8081bf29f5">
+<Summary>Draws the Expo Schedule section: what it means, links to the run of show and its CSV, any clashes, the Spaces table and the Schedule Entries table, each with a row to add one while the Expo is open.</Summary>
+
+**When it runs.** From [`cic_expo_admin_expo`](#fn-cic_expo_admin_expo), after Program Pitches.
+
+**What goes in / what comes out.** The Expo's row. It prints the section.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_schedule">
+  <Step lines="1">The name and the row it is given.</Step>
+  <Step lines="2-5">The time zone, whether the Expo is closed, its [Spaces](/domain-words/#space) and its [Schedule Entries](/domain-words/#schedule-entry), from `schedule.php`.</Step>
+  <Step lines="6-15">`$link` is a small function, written with `fn`, that makes an `admin-post.php` address for an action, with its nonce.</Step>
+  <Step lines="16-18">The heading, a sentence on how the schedule works, and the Run of show and Download schedule CSV buttons. `schedule.php` answers both.</Step>
+  <Step lines="19-27">Any clashes `cic_expo_schedule_clashes` finds (two entries in one Space at once, a person in two places, a Workshop larger than its Space), as a list in a warning.</Step>
+  <Step lines="28-29">The Spaces heading and its table's headings.</Step>
+  <Step lines="30-35">One row per Space from [`cic_expo_space_row_html`](#fn-cic_expo_space_row_html), or "No Spaces yet."</Step>
+  <Step lines="36-49">While the Expo is open, an empty row to add one, next in order. The table ends.</Step>
+  <Step lines="50-51">The Schedule Entries heading and its table's headings. The table can scroll sideways on a narrow screen.</Step>
+  <Step lines="52-57">One row per entry from [`cic_expo_entry_row_html`](#fn-cic_expo_entry_row_html), or "No Schedule Entries yet."</Step>
+  <Step lines="58-76">While the Expo is open, an empty row for a new entry, for everyone taking part and not fixed. The tables end.</Step>
+</Walkthrough>
+
+**If you changed this.** The Expo Schedule is the one place staff set when the career fair, the Review Event and each Program Item happen. The end-to-end tests in `28-expo-program` use these tables, by their `id`s like `#expo-spaces` and `#expo-entries`.
+
+**Related.** Calls [`cic_expo_space_row_html`](#fn-cic_expo_space_row_html), [`cic_expo_entry_row_html`](#fn-cic_expo_entry_row_html) and functions in `schedule.php`. Its rows are answered by [`cic_expo_do_space`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_space) and [`cic_expo_do_entry`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_entry). Called by [`cic_expo_admin_expo`](#fn-cic_expo_admin_expo).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_space_row_html" hash="726022f32c">
+<Summary>Prints one row of the Spaces table: name, capacity and order as boxes, with Save and Delete, or as plain text once the Expo is closed.</Summary>
+
+**When it runs.** In [`cic_expo_admin_schedule`](#fn-cic_expo_admin_schedule), once per Space and once for the empty row.
+
+**What goes in / what comes out.** The Expo's ID, the Space's row (ID 0 for the new row) and whether the Expo is closed. It prints the row.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_space_row_html">
+  <Step lines="1">The name and the three things it is given.</Step>
+  <Step lines="2-5">The Space's ID, the form's `id` (`expo-space-3`, or `expo-space-new`), the `form` attribute every box carries, and the words screen readers hear for it.</Step>
+  <Step lines="6">The row, with its own `id`.</Step>
+  <Step lines="7-10">Closed: the name, the capacity and the order as text, and the row ends.</Step>
+  <Step lines="11-13">The three boxes. Each has `form="expo-space-…"`, so it belongs to the form in the last cell, and an `aria-label` such as "Capacity of Hall B" for screen readers.</Step>
+  <Step lines="14-15">The form for `space_save` with the Space's ID, and its button: Save, or Add Space.</Step>
+  <Step lines="16-22">A saved Space also gets a Delete button in a second form. The cell and the row end.</Step>
+</Walkthrough>
+
+**If you changed this.** A box without the `form` attribute would not be sent when staff press Save.
+
+**Related.** Uses [`cic_expo_form`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_form). Called by [`cic_expo_admin_schedule`](#fn-cic_expo_admin_schedule). Its buttons are answered by [`cic_expo_do_space`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_space) and [`cic_expo_do_space_delete`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_space_delete).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_entry_row_html" hash="c71656f08d">
+<Summary>Prints one row of the Schedule Entries table: title, kind, start, end, Space, who it is for and Fixed, with Save and Delete. A Program Item's title links to the item, and the portfolio review's entry keeps its audience and Fixed locked.</Summary>
+
+**When it runs.** In [`cic_expo_admin_schedule`](#fn-cic_expo_admin_schedule), once per entry and once for the empty row.
+
+**What goes in / what comes out.** The Expo's ID, the entry's row, the Expo's Spaces (keyed by ID) and whether the Expo is closed. It prints the row.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_entry_row_html">
+  <Step lines="1">The name and the four things it is given.</Step>
+  <Step lines="2-8">The time zone, the entry's ID, the form's `id` and attribute, the words screen readers hear, a small function that writes a time as `H:i` for a time box, and the Space's name.</Step>
+  <Step lines="9-10">`$ro` locks Fixed for the portfolio review's entry, and `$ra` locks who it is for on that entry and on a Program Item's. Both are the word ` disabled`, or nothing.</Step>
+  <Step lines="11">The row, with `data-kind`, and `data-item` for a Program Item's entry.</Step>
+  <Step lines="12-15">Closed: every cell as text, and the row ends.</Step>
+  <Step lines="16-20">The title: a link to the Program Item (with "Give it a time." when it has none), or a box.</Step>
+  <Step lines="21">The kind, as text: Other, Career fair, Portfolio review or Program Item.</Step>
+  <Step lines="22-23">Start and end, as time boxes.</Step>
+  <Step lines="24-27">The Space, a list of the Expo's Spaces with No Space first.</Step>
+  <Step lines="28-32">Who it is for, a list of `CIC_EXPO_AUDIENCES` with their labels.</Step>
+  <Step lines="33">Fixed, a checkbox.</Step>
+  <Step lines="34-35">The form for `entry_save` and its button: Save, or Add entry.</Step>
+  <Step lines="36-42">A Delete button only for an entry staff added: never for the career fair's, the portfolio review's or a Program Item's. The row ends.</Step>
+</Walkthrough>
+
+**If you changed this.** A box that is `disabled` is not sent with the form, so the locked fields arrive empty. That is safe: `cic_expo_entry_save`, in `schedule.php`, sets the portfolio review's entry to Reviewers and fixed, and a Program Item's to everyone, whatever arrives.
+
+**Related.** Uses [`cic_expo_form`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_form), [`cic_expo_item_admin_url`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_item_admin_url), `cic_expo_entry_kind_label` and `cic_expo_audience_label`. Called by [`cic_expo_admin_schedule`](#fn-cic_expo_admin_schedule). Its buttons are answered by [`cic_expo_do_entry`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_entry) and [`cic_expo_do_entry_delete`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_entry_delete).
+</Function>

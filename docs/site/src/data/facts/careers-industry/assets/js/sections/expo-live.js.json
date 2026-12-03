@@ -1,0 +1,3031 @@
+{
+ "disciplines": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.site.majors",
+    "note": "through `A.CI.site`; the program list, as `CIC_MAJORS`"
+   }
+  ]
+ },
+ "discLabel": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ]
+ },
+ "expo": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.expo",
+    "note": "through `A.CI.expo`; set by `ci_front_data` from `cic_expo_front()`"
+   }
+  ]
+ },
+ "now": {
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the clock",
+    "note": "`Date.now()`"
+   }
+  ]
+ },
+ "isPast": {
+  "calls": [
+   "now"
+  ],
+  "assumes": [
+   "A missing, unpublished (draft or cancelled) Expo counts as past, as does one whose `end` has gone by."
+  ]
+ },
+ "isCancelled": {},
+ "cancelledNotice": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T"
+  ]
+ },
+ "cancelledClosed": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "p.expo-line.expo-closed",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "attr": {},
+ "webUrl": {},
+ "host": {},
+ "initials": {},
+ "invoiceNote": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "p.expo-invoice",
+    "note": "returned HTML; `''` when every package is free"
+   }
+  ]
+ },
+ "money": {},
+ "tablesText": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T"
+  ]
+ },
+ "contactHref": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.routes.contact",
+    "note": "through `A.CI.routes`; `/contact/` when missing"
+   }
+  ]
+ },
+ "signinHref": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.signinHref"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI_SITE.ACCT.signin",
+    "note": "the sign-in page"
+   },
+   {
+    "kind": "request",
+    "name": "the page address",
+    "note": "its query, to drop `rep`, `t`, `panel`, `do`, `sig`, `survey` and `optout`"
+   }
+  ]
+ },
+ "signinLink": {
+  "calls": [
+   "signinHref",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI_SITE.ACCT.signin"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "a.expo-signin",
+    "note": "returned HTML; `''` without a sign-in page"
+   }
+  ]
+ },
+ "kind": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI_SITE.ME",
+    "note": "the signed-in person from `site.js`, or empty when signed out"
+   }
+  ]
+ },
+ "neverPartner": {
+  "calls": [
+   "kind"
+  ]
+ },
+ "rest": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=expo-attend], [data-action=expo-unattend], [data-action=expo-choose], [data-action=expo-unchoose], [data-action=expo-pitch-withdraw], [data-action=expo-panel-answer], [data-action=expo-inv], [data-action=expo-optout], [data-action=expo-optout-undo], [data-action=expo-withdraw]"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit of #expo-reg-form",
+    "note": "`POST`/`PATCH expo/registration`, then `POST expo/registration/logo`, and `GET expo` when the logo fails"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.restUrl"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.nonce",
+    "note": "through `A.CI.nonce`; sent as `X-WP-Nonce`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "the REST API, ci/v1",
+    "note": "`fetch` with `cache: no-store` and same-origin credentials; JSON body, or a `FormData` as it is"
+   }
+  ],
+  "assumes": [
+   "A failed answer rejects with an `Error` whose message is the server's `message` (or \"Something went wrong.\") and whose `data` is the whole answer. A network failure rejects with the browser's own error."
+  ]
+ },
+ "A.expoMe": {
+  "calls": [
+   "expo",
+   "rest"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI_SITE.ME",
+    "note": "the signed-in person from `site.js`, or empty when signed out"
+   },
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   },
+   {
+    "kind": "global",
+    "name": "CI.rest"
+   },
+   {
+    "kind": "global",
+    "name": "CI.expo",
+    "note": "through `A.CI.expo`; set by `ci_front_data` from `cic_expo_front()`"
+   },
+   {
+    "kind": "global",
+    "name": "ME_ONCE",
+    "note": "the one shared promise"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "ME_ONCE"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET ci/v1/expo/me",
+    "note": "once per page"
+   }
+  ],
+  "assumes": [
+   "`site.js` calls it, through its own `expoMe`, for the \"Show to\" groups when this file is on the page, so they share one request.",
+   "Signed out, in the editor, with no Expo or no REST address, it hands back a rejected promise, and keeps handing back the same one."
+  ]
+ },
+ "loadMe": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the expo.packages section",
+    "note": "each time `site.js` draws it, in its full and its `core` (feature) version"
+   },
+   {
+    "kind": "page-load",
+    "name": "the expo.exhibitors section",
+    "note": "each time `site.js` draws it, in its full and its `core` (feature) version"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=expo-attend], [data-action=expo-unattend]",
+    "note": "after signing up or cancelling, with `X.me` emptied"
+   }
+  ],
+  "calls": [
+   "expo",
+   "rest",
+   "A.expoMe",
+   "drawAll"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "X.me",
+    "note": "this file's copy of the `GET /expo/me` answer"
+   },
+   {
+    "kind": "global",
+    "name": "X.loading"
+   },
+   {
+    "kind": "global",
+    "name": "X.again"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.ME",
+    "note": "the signed-in person from `site.js`, or empty when signed out"
+   },
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   },
+   {
+    "kind": "global",
+    "name": "CI.rest"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "X.me",
+    "note": "this file's copy of the `GET /expo/me` answer"
+   },
+   {
+    "kind": "global",
+    "name": "X.loading"
+   },
+   {
+    "kind": "global",
+    "name": "X.failed"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET ci/v1/expo/me",
+    "note": "a new request when `X.again` is set, else the shared one from `A.expoMe`"
+   }
+  ],
+  "assumes": [
+   "It does not look at `X.failed`: after a failed answer, the next `drawAll` calls it again (see the code note)."
+  ]
+ },
+ "refresh": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=expo-withdraw]",
+    "note": "once the withdrawal is sent"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit of #expo-reg-form",
+    "note": "once the registration (and its logo) is saved"
+   }
+  ],
+  "calls": [
+   "rest",
+   "loadMe",
+   "drawAll"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "CI.expo",
+    "note": "through `A.CI.expo`, with the fresh `GET /expo` answer"
+   },
+   {
+    "kind": "global",
+    "name": "X.me",
+    "note": "this file's copy of the `GET /expo/me` answer"
+   },
+   {
+    "kind": "global",
+    "name": "X.again"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET ci/v1/expo"
+   }
+  ]
+ },
+ "focusOf": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "document.activeElement",
+    "note": "only when it is inside the box"
+   }
+  ],
+  "assumes": [
+   "It records the field's `id`, `name`, value (for a choice), `data-action`, `data-id` and caret; other `data-` attributes are not recorded."
+  ]
+ },
+ "focusBack": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "input, textarea, select, button, a",
+    "note": "inside the box"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "focus and caret",
+    "note": "on the first match"
+   }
+  ]
+ },
+ "drawAll": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=expo-filter], [data-action=expo-pick], [data-action=expo-rep-add], [data-action=expo-rep-rm], [data-action=expo-again], [data-action=expo-edit], [data-action=expo-logo-clear], [data-action=expo-cancel], [data-action=expo-attend], [data-action=expo-unattend], [data-action=expo-pfilter], [data-action=expo-choose], [data-action=expo-unchoose], [data-action=expo-ics], [data-action=expo-rep-ics], [data-action=expo-cp-add], [data-action=expo-cp-rm], [data-action=expo-pitch-edit], [data-action=expo-pitch-cancel], [data-action=expo-pitch-withdraw], [data-action=expo-panel-answer], [data-action=expo-inv], [data-action=expo-optout], [data-action=expo-optout-undo], [data-action=expo-withdraw]"
+   },
+   {
+    "kind": "js-event",
+    "name": "change on #expo-logo"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit of #expo-reg-form"
+   }
+  ],
+  "calls": [
+   "focusOf",
+   "focusBack",
+   "keepDraft",
+   "takingPart",
+   "keepPitch",
+   "keepSurvey",
+   "regInner",
+   "pkgsInner",
+   "exInner",
+   "statusInner",
+   "signupInner",
+   "attInner",
+   "repInner",
+   "progInner",
+   "myInner",
+   "pitchInner",
+   "panelInner",
+   "surveyInner",
+   "optoutInner"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".expo-reg-box, .expo-pk-box, .expo-ex-box, .expo-st-box, .expo-su-box, .expo-at-box, .expo-rp-box, .expo-pg-box, .expo-my-box, .expo-pi-box, .expo-pn-box, .expo-sv-box, .expo-oo-box"
+   },
+   {
+    "kind": "dom",
+    "name": "box.ciHtml",
+    "note": "the HTML last drawn in each box"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "each box's innerHTML and hidden",
+    "note": "only when the HTML changed"
+   },
+   {
+    "kind": "dom",
+    "name": ".wp-block-group.is-style-section hidden",
+    "note": "around a box inside `[data-ci-core]`"
+   },
+   {
+    "kind": "dom",
+    "name": ".expo-menu-my hidden"
+   }
+  ],
+  "assumes": [
+   "`kept === true` skips reading the registration form, and `kept === 'pitch'` the pitch form, because the caller just changed that draft."
+  ]
+ },
+ "tick": {
+  "triggers": [
+   {
+    "kind": "timer",
+    "name": "setTimeout 0, then setInterval every 1000 ms",
+    "note": "started by `whenHtml`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".expo-cd [data-at]"
+   },
+   {
+    "kind": "other",
+    "name": "the clock"
+   },
+   {
+    "kind": "global",
+    "name": "cdTimer"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": ".expo-cd [data-u]",
+    "note": "the days, hours, minutes and seconds"
+   },
+   {
+    "kind": "global",
+    "name": "cdTimer",
+    "note": "cleared when no countdown is left"
+   }
+  ]
+ },
+ "whenHtml": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the expo.when section",
+    "note": "each time `site.js` draws it, in its full and its `core` (feature) version"
+   }
+  ],
+  "calls": [
+   "expo",
+   "isPast",
+   "isCancelled",
+   "cancelledNotice",
+   "attr",
+   "tick",
+   "whenHtml.t",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.expo",
+    "note": "through `A.CI.expo`; set by `ci_front_data` from `cic_expo_front()`"
+   },
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   },
+   {
+    "kind": "global",
+    "name": "cdTimer"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "cdTimer"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "div.expo-when",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "whenHtml.t": {},
+ "pkgButton": {
+  "calls": [
+   "expo",
+   "now",
+   "signinLink",
+   "editing",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "X.me",
+    "note": "this file's copy of the `GET /expo/me` answer"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.ME",
+    "note": "the signed-in person from `site.js`, or empty when signed out"
+   },
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the package's button",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "pkgsInner": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the expo.packages section",
+    "note": "each time `site.js` draws it, in its full and its `core` (feature) version"
+   }
+  ],
+  "calls": [
+   "expo",
+   "isPast",
+   "invoiceNote",
+   "money",
+   "tablesText",
+   "pkgButton",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.expo",
+    "note": "through `A.CI.expo`; set by `ci_front_data` from `cic_expo_front()`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Sponsorship Packages",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "STATUS": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ]
+ },
+ "PAY": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ]
+ },
+ "editing": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit of #expo-reg-form",
+    "note": "PATCH when there is a registration to change"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "X.me",
+    "note": "this file's copy of the `GET /expo/me` answer"
+   }
+  ]
+ },
+ "canAgain": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=expo-pick]"
+   }
+  ],
+  "calls": [
+   "expo",
+   "isPast"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.expo",
+    "note": "through `A.CI.expo`; set by `ci_front_data` from `cic_expo_front()`"
+   }
+  ]
+ },
+ "contactLink": {
+  "calls": [
+   "contactHref",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "a link to the contact page",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "freshDraft": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=expo-pick], [data-action=expo-again], [data-action=expo-edit]"
+   }
+  ],
+  "calls": [
+   "expo"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "X.me",
+    "note": "this file's copy of the `GET /expo/me` answer"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.ME",
+    "note": "the signed-in person from `site.js`, or empty when signed out"
+   }
+  ]
+ },
+ "keepDraft": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=expo-pick], [data-action=expo-rep-add], [data-action=expo-rep-rm]"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit of #expo-reg-form"
+   }
+  ],
+  "calls": [
+   "editing"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#expo-reg-form",
+    "note": "its fields"
+   },
+   {
+    "kind": "global",
+    "name": "X.draft"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "X.draft"
+   }
+  ]
+ },
+ "bad": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "X.fields"
+   }
+  ]
+ },
+ "formHtml": {
+  "calls": [
+   "disciplines",
+   "expo",
+   "webUrl",
+   "invoiceNote",
+   "money",
+   "tablesText",
+   "editing",
+   "bad",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "X.draft"
+   },
+   {
+    "kind": "global",
+    "name": "X.me",
+    "note": "this file's copy of the `GET /expo/me` answer"
+   },
+   {
+    "kind": "global",
+    "name": "X.fields"
+   },
+   {
+    "kind": "global",
+    "name": "X.logo"
+   },
+   {
+    "kind": "global",
+    "name": "X.err"
+   },
+   {
+    "kind": "global",
+    "name": "X.busy"
+   },
+   {
+    "kind": "global",
+    "name": "CI.expo",
+    "note": "through `A.CI.expo`; set by `ci_front_data` from `cic_expo_front()`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "form#expo-reg-form",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "summaryHtml": {
+  "calls": [
+   "disciplines",
+   "expo",
+   "isPast",
+   "webUrl",
+   "host",
+   "invoiceNote",
+   "money",
+   "tablesText",
+   "STATUS",
+   "PAY",
+   "canAgain",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "X.saved"
+   },
+   {
+    "kind": "global",
+    "name": "X.err"
+   },
+   {
+    "kind": "global",
+    "name": "CI.expo",
+    "note": "through `A.CI.expo`; set by `ci_front_data` from `cic_expo_front()`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "div.expo-sum",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "regInner": {
+  "calls": [
+   "expo",
+   "isPast",
+   "isCancelled",
+   "cancelledClosed",
+   "contactHref",
+   "signinLink",
+   "neverPartner",
+   "canAgain",
+   "contactLink",
+   "freshDraft",
+   "formHtml",
+   "summaryHtml",
+   "earlyText",
+   "contactUs",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.expo",
+    "note": "through `A.CI.expo`; set by `ci_front_data` from `cic_expo_front()`"
+   },
+   {
+    "kind": "global",
+    "name": "X.me",
+    "note": "this file's copy of the `GET /expo/me` answer"
+   },
+   {
+    "kind": "global",
+    "name": "X.failed"
+   },
+   {
+    "kind": "global",
+    "name": "X.edit"
+   },
+   {
+    "kind": "global",
+    "name": "X.draft"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.ME",
+    "note": "the signed-in person from `site.js`, or empty when signed out"
+   },
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "X.draft",
+    "note": "a fresh one when the form opens with none"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "Table Registration",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "earlyText": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ]
+ },
+ "regBox": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the expo.register section",
+    "note": "each time `site.js` draws it, in its full and its `core` (feature) version"
+   }
+  ],
+  "calls": [
+   "loadMe",
+   "regInner"
+  ]
+ },
+ "exInner": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the expo.exhibitors section",
+    "note": "each time `site.js` draws it, in its full and its `core` (feature) version"
+   }
+  ],
+  "calls": [
+   "disciplines",
+   "discLabel",
+   "expo",
+   "isPast",
+   "attr",
+   "webUrl",
+   "host",
+   "initials",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.expo",
+    "note": "through `A.CI.expo`; set by `ci_front_data` from `cic_expo_front()`"
+   },
+   {
+    "kind": "global",
+    "name": "X.me",
+    "note": "this file's copy of the `GET /expo/me` answer"
+   },
+   {
+    "kind": "global",
+    "name": "X.filter"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Exhibitors",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "box": {},
+ "line": {},
+ "acts": {},
+ "dayText": {
+  "calls": [
+   "dayText.t"
+  ]
+ },
+ "dayText.t": {},
+ "isAttendeeKind": {
+  "calls": [
+   "kind"
+  ]
+ },
+ "attendWhy": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T"
+  ]
+ },
+ "contactUs": {
+  "calls": [
+   "contactHref",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ]
+ },
+ "attendButton": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "X.attBusy"
+   }
+  ]
+ },
+ "reviewButton": {
+  "calls": [
+   "expo",
+   "webUrl",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ]
+ },
+ "statusInner": {
+  "calls": [
+   "expo",
+   "isPast",
+   "isCancelled",
+   "cancelledNotice",
+   "contactHref",
+   "signinLink",
+   "kind",
+   "contactLink",
+   "line",
+   "acts",
+   "attendWhy",
+   "contactUs",
+   "attendButton",
+   "reviewButton",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.expo",
+    "note": "through `A.CI.expo`; set by `ci_front_data` from `cic_expo_front()`"
+   },
+   {
+    "kind": "global",
+    "name": "X.me",
+    "note": "this file's copy of the `GET /expo/me` answer"
+   },
+   {
+    "kind": "global",
+    "name": "X.failed"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.ME",
+    "note": "the signed-in person from `site.js`, or empty when signed out"
+   },
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   },
+   {
+    "kind": "global",
+    "name": "CI.routes"
+   },
+   {
+    "kind": "dom",
+    "name": "[data-ci-sec=\"expo.register\"]",
+    "note": "whether the Table registration feature is on this page, for the Register button"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the status",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "statusBox": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the expo.status section",
+    "note": "each time `site.js` draws it, in its full and its `core` (feature) version"
+   }
+  ],
+  "calls": [
+   "loadMe",
+   "box",
+   "statusInner"
+  ]
+ },
+ "signupInner": {
+  "calls": [
+   "expo",
+   "isPast",
+   "isCancelled",
+   "cancelledClosed",
+   "signinLink",
+   "kind",
+   "line",
+   "acts",
+   "isAttendeeKind",
+   "attendWhy",
+   "contactUs",
+   "attendButton",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.expo",
+    "note": "through `A.CI.expo`; set by `ci_front_data` from `cic_expo_front()`"
+   },
+   {
+    "kind": "global",
+    "name": "X.me",
+    "note": "this file's copy of the `GET /expo/me` answer"
+   },
+   {
+    "kind": "global",
+    "name": "X.failed"
+   },
+   {
+    "kind": "global",
+    "name": "X.attErr"
+   },
+   {
+    "kind": "global",
+    "name": "X.attNote"
+   },
+   {
+    "kind": "global",
+    "name": "X.attBusy"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.ME",
+    "note": "the signed-in person from `site.js`, or empty when signed out"
+   },
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the sign-up",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "signupBox": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the expo.signup section",
+    "note": "each time `site.js` draws it, in its full and its `core` (feature) version"
+   }
+  ],
+  "calls": [
+   "kind",
+   "loadMe",
+   "box",
+   "isAttendeeKind",
+   "signupInner"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI_SITE.ME",
+    "note": "the signed-in person from `site.js`, or empty when signed out"
+   },
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   }
+  ]
+ },
+ "SHARES": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ]
+ },
+ "profileHref": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI_SITE.ACCT.account",
+    "note": "the account page"
+   }
+  ]
+ },
+ "loadAtt": {
+  "calls": [
+   "rest",
+   "drawAll"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "ATT"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "ATT.list"
+   },
+   {
+    "kind": "global",
+    "name": "ATT.err",
+    "note": "with the code, message and terms link"
+   },
+   {
+    "kind": "global",
+    "name": "ATT.loading"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET ci/v1/expo/attendees"
+   }
+  ]
+ },
+ "attInner": {
+  "calls": [
+   "expo",
+   "webUrl",
+   "kind",
+   "acts",
+   "SHARES",
+   "profileHref",
+   "loadAtt",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.expo",
+    "note": "through `A.CI.expo`; set by `ci_front_data` from `cic_expo_front()`"
+   },
+   {
+    "kind": "global",
+    "name": "X.me",
+    "note": "this file's copy of the `GET /expo/me` answer"
+   },
+   {
+    "kind": "global",
+    "name": "ATT"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.ME",
+    "note": "the signed-in person from `site.js`, or empty when signed out"
+   },
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the attending students",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "attBox": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the expo.attendees section",
+    "note": "each time `site.js` draws it, in its full and its `core` (feature) version"
+   }
+  ],
+  "calls": [
+   "expo",
+   "kind",
+   "loadMe",
+   "box",
+   "attInner"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI_SITE.ME",
+    "note": "the signed-in person from `site.js`, or empty when signed out"
+   },
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   }
+  ]
+ },
+ "isMyExpo": {
+  "assumes": [
+   "A path ending `/my-expo` or `/my-expo/` is the My Expo page (its slug in `careers-industry/inc/pages.php`)."
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "the page address",
+    "note": "`location.href`, to read a relative link against"
+   }
+  ]
+ },
+ "menuHtml": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the expo.menu section",
+    "note": "each time `site.js` draws it, in its full and its `core` (feature) version"
+   }
+  ],
+  "calls": [
+   "attr",
+   "loadMe",
+   "isMyExpo",
+   "takingPart",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.expoMenu",
+    "note": "the Expo menu's links"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "nav of chips",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "repQuery": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=expo-ics], [data-action=expo-rep-ics]"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "rep, t",
+    "note": "from the page address, the first time only"
+   },
+   {
+    "kind": "global",
+    "name": "REP_Q"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "REP_Q"
+   }
+  ]
+ },
+ "dropRepFromUrl": {
+  "reads": [
+   {
+    "kind": "request",
+    "name": "the page address"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the address bar and history entry",
+    "note": "`history.replaceState` without `rep` and `t`"
+   }
+  ]
+ },
+ "loadRep": {
+  "calls": [
+   "rest",
+   "drawAll",
+   "dropRepFromUrl"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "REP"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "REP.data"
+   },
+   {
+    "kind": "global",
+    "name": "REP.err"
+   },
+   {
+    "kind": "global",
+    "name": "REP.loading"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET ci/v1/expo/rep?rep=…&t=…"
+   }
+  ]
+ },
+ "repInner": {
+  "calls": [
+   "webUrl",
+   "acts",
+   "dayText",
+   "repQuery",
+   "loadRep",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "REP"
+   },
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   },
+   {
+    "kind": "global",
+    "name": "CI.rest"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.ME",
+    "note": "the signed-in person from `site.js`, or empty when signed out"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.ACCT.join"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Representative's table",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "repBox": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the expo.rep section",
+    "note": "each time `site.js` draws it, in its full and its `core` (feature) version"
+   }
+  ],
+  "calls": [
+   "box",
+   "repQuery",
+   "repInner"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   }
+  ]
+ },
+ "hm": {},
+ "slotText": {
+  "calls": [
+   "hm"
+  ]
+ },
+ "fmtLabel": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ]
+ },
+ "textHtml": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ]
+ },
+ "takingPart": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "X.me",
+    "note": "this file's copy of the `GET /expo/me` answer"
+   }
+  ]
+ },
+ "canChoose": {
+  "calls": [
+   "expo",
+   "isPast"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "X.me",
+    "note": "this file's copy of the `GET /expo/me` answer"
+   },
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   },
+   {
+    "kind": "global",
+    "name": "CI.expo",
+    "note": "through `A.CI.expo`; set by `ci_front_data` from `cic_expo_front()`"
+   }
+  ]
+ },
+ "loadMy": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=expo-choose], [data-action=expo-unchoose], [data-action=expo-inv]",
+    "note": "again (`loadMy(true)`) once the answer is in"
+   }
+  ],
+  "calls": [
+   "rest",
+   "drawAll",
+   "takingPart"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "MY"
+   },
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "MY.data"
+   },
+   {
+    "kind": "global",
+    "name": "MY.err"
+   },
+   {
+    "kind": "global",
+    "name": "MY.loading"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET ci/v1/expo/my"
+   }
+  ]
+ },
+ "reMe": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=expo-choose], [data-action=expo-unchoose]",
+    "note": "on an error"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=expo-inv]",
+    "note": "after accepting"
+   }
+  ],
+  "calls": [
+   "rest",
+   "drawAll"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "X.me",
+    "note": "this file's copy of the `GET /expo/me` answer"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET ci/v1/expo/me"
+   }
+  ]
+ },
+ "myEntry": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "MY.data"
+   }
+  ]
+ },
+ "saveIcs": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=expo-ics], [data-action=expo-rep-ics]"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.restUrl"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.nonce"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "a hidden a[download]",
+    "note": "added, clicked and removed"
+   },
+   {
+    "kind": "other",
+    "name": "a Blob URL",
+    "note": "revoked after 10 seconds"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET a calendar file from the REST API",
+    "note": "`expo/my.ics`, or `expo/rep?rep=…&t=…&ics=1`"
+   }
+  ]
+ },
+ "loadTimes": {
+  "calls": [
+   "rest",
+   "drawAll",
+   "takingPart"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PG"
+   },
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "PG.times"
+   },
+   {
+    "kind": "global",
+    "name": "PG.failed"
+   },
+   {
+    "kind": "global",
+    "name": "PG.loading"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET ci/v1/expo/program-times"
+   }
+  ]
+ },
+ "itemState": {
+  "calls": [
+   "myEntry",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "X.me",
+    "note": "this file's copy of the `GET /expo/me` answer"
+   },
+   {
+    "kind": "global",
+    "name": "PG.pos"
+   }
+  ]
+ },
+ "itemButton": {
+  "calls": [
+   "expo",
+   "isPast",
+   "signinHref",
+   "canChoose",
+   "myEntry",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "X.me",
+    "note": "this file's copy of the `GET /expo/me` answer"
+   },
+   {
+    "kind": "global",
+    "name": "PG.busy"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.ME",
+    "note": "the signed-in person from `site.js`, or empty when signed out"
+   },
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   },
+   {
+    "kind": "global",
+    "name": "CI.expo",
+    "note": "through `A.CI.expo`; set by `ci_front_data` from `cic_expo_front()`"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.ACCT.signin",
+    "note": "the sign-in page; no link without it"
+   }
+  ]
+ },
+ "itemCard": {
+  "calls": [
+   "webUrl",
+   "acts",
+   "slotText",
+   "fmtLabel",
+   "textHtml",
+   "takingPart",
+   "itemState",
+   "itemButton",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PG.times"
+   },
+   {
+    "kind": "global",
+    "name": "PG.notes"
+   },
+   {
+    "kind": "global",
+    "name": "PG.err"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "article.expo-item",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "progInner": {
+  "calls": [
+   "expo",
+   "isPast",
+   "attr",
+   "loadMe",
+   "acts",
+   "attendButton",
+   "loadMy",
+   "loadTimes",
+   "itemCard",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.expo",
+    "note": "through `A.CI.expo`; set by `ci_front_data` from `cic_expo_front()`"
+   },
+   {
+    "kind": "global",
+    "name": "X.me",
+    "note": "this file's copy of the `GET /expo/me` answer"
+   },
+   {
+    "kind": "global",
+    "name": "PG.filter"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.ME",
+    "note": "the signed-in person from `site.js`, or empty when signed out"
+   },
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "PG.times"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Program",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "progBox": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the expo.program section",
+    "note": "each time `site.js` draws it, in its full and its `core` (feature) version"
+   }
+  ],
+  "calls": [
+   "box",
+   "progInner"
+  ]
+ },
+ "mineChip": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ]
+ },
+ "dayList": {
+  "calls": [
+   "expo",
+   "isPast",
+   "slotText",
+   "fmtLabel",
+   "mineChip",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.expo",
+    "note": "through `A.CI.expo`; set by `ci_front_data` from `cic_expo_front()`"
+   },
+   {
+    "kind": "global",
+    "name": "PG.busy"
+   },
+   {
+    "kind": "global",
+    "name": "PG.err"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the day's list",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "icsButton": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "ICS"
+   }
+  ]
+ },
+ "onLanding": {
+  "calls": [
+   "samePage"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.routes.expo"
+   },
+   {
+    "kind": "request",
+    "name": "the page address"
+   }
+  ]
+ },
+ "myInner": {
+  "calls": [
+   "expo",
+   "isPast",
+   "isCancelled",
+   "cancelledClosed",
+   "signinLink",
+   "loadMe",
+   "line",
+   "acts",
+   "attendButton",
+   "repQuery",
+   "loadRep",
+   "loadMy",
+   "dayList",
+   "icsButton",
+   "onLanding",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.expo",
+    "note": "through `A.CI.expo`; set by `ci_front_data` from `cic_expo_front()`"
+   },
+   {
+    "kind": "global",
+    "name": "X.me",
+    "note": "this file's copy of the `GET /expo/me` answer"
+   },
+   {
+    "kind": "global",
+    "name": "X.failed"
+   },
+   {
+    "kind": "global",
+    "name": "MY"
+   },
+   {
+    "kind": "global",
+    "name": "REP"
+   },
+   {
+    "kind": "global",
+    "name": "AFTER_Q"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.ME",
+    "note": "the signed-in person from `site.js`, or empty when signed out"
+   },
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   },
+   {
+    "kind": "global",
+    "name": "CI.rest"
+   },
+   {
+    "kind": "global",
+    "name": "CI.routes"
+   },
+   {
+    "kind": "dom",
+    "name": "[data-ci-sec=\"expo.register\"]",
+    "note": "whether the Table registration feature is on this page, for the Register button"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "My Expo",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "myBox": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the expo.my section",
+    "note": "each time `site.js` draws it, in its full and its `core` (feature) version"
+   }
+  ],
+  "calls": [
+   "box",
+   "myInner"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   }
+  ]
+ },
+ "loadPitches": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=expo-pitch-withdraw]",
+    "note": "after the withdrawal, with the list emptied"
+   }
+  ],
+  "calls": [
+   "rest",
+   "drawAll"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PI.loading"
+   },
+   {
+    "kind": "global",
+    "name": "PI.list"
+   },
+   {
+    "kind": "global",
+    "name": "PI.loadErr"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "PI.list"
+   },
+   {
+    "kind": "global",
+    "name": "PI.loadErr"
+   },
+   {
+    "kind": "global",
+    "name": "PI.loading"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET ci/v1/expo/pitches"
+   }
+  ]
+ },
+ "blankPitch": {},
+ "keepPitch": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=expo-cp-add], [data-action=expo-cp-rm]"
+   }
+  ],
+  "calls": [
+   "keepPitch.v"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#expo-pitch-form",
+    "note": "its fields"
+   },
+   {
+    "kind": "global",
+    "name": "PI.draft"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "PI.draft"
+   }
+  ]
+ },
+ "keepPitch.v": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#expo-pitch-form [name=…]"
+   }
+  ]
+ },
+ "pbad": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PI.fields"
+   }
+  ]
+ },
+ "pfield": {
+  "calls": [
+   "pbad"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PI.fields"
+   }
+  ]
+ },
+ "pitchForm": {
+  "calls": [
+   "kind",
+   "acts",
+   "contactUs",
+   "fmtLabel",
+   "pbad",
+   "pfield",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PI"
+   },
+   {
+    "kind": "global",
+    "name": "X.me",
+    "note": "this file's copy of the `GET /expo/me` answer"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.ME",
+    "note": "the signed-in person from `site.js`, or empty when signed out"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "form#expo-pitch-form",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "pitchStatus": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ]
+ },
+ "pitchList": {
+  "calls": [
+   "acts",
+   "fmtLabel",
+   "pitchStatus",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PI.list"
+   },
+   {
+    "kind": "global",
+    "name": "PI.edit"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "ul.expo-pitches",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "pitchInner": {
+  "calls": [
+   "expo",
+   "isPast",
+   "isCancelled",
+   "cancelledClosed",
+   "loadMe",
+   "line",
+   "acts",
+   "contactUs",
+   "loadPitches",
+   "blankPitch",
+   "pitchForm",
+   "pitchList",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.expo",
+    "note": "through `A.CI.expo`; set by `ci_front_data` from `cic_expo_front()`"
+   },
+   {
+    "kind": "global",
+    "name": "X.me",
+    "note": "this file's copy of the `GET /expo/me` answer"
+   },
+   {
+    "kind": "global",
+    "name": "PI"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.ME",
+    "note": "the signed-in person from `site.js`, or empty when signed out"
+   },
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "PI.draft",
+    "note": "a blank one when there is none, while pitches are open"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "Program Pitch",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "pitchBox": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the expo.pitch section",
+    "note": "each time `site.js` draws it, in its full and its `core` (feature) version"
+   }
+  ],
+  "calls": [
+   "box",
+   "pitchInner"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI_SITE.ME",
+    "note": "the signed-in person from `site.js`, or empty when signed out"
+   },
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   }
+  ]
+ },
+ "panelQuery": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=expo-panel-answer]"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "panel, do, sig",
+    "note": "from the page address, the first time only"
+   },
+   {
+    "kind": "global",
+    "name": "PN_Q"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "PN_Q"
+   }
+  ]
+ },
+ "dropPanelFromUrl": {
+  "reads": [
+   {
+    "kind": "request",
+    "name": "the page address"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the address bar and history entry",
+    "note": "`history.replaceState` without `panel`, `do` and `sig`"
+   }
+  ]
+ },
+ "loadPanel": {
+  "calls": [
+   "rest",
+   "drawAll",
+   "dropPanelFromUrl"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PN"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "PN.data"
+   },
+   {
+    "kind": "global",
+    "name": "PN.err"
+   },
+   {
+    "kind": "global",
+    "name": "PN.loading"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET ci/v1/expo/panel?panel=…&do=…&sig=…"
+   }
+  ]
+ },
+ "answerLine": {
+  "calls": [
+   "line",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T"
+  ]
+ },
+ "panelLink": {
+  "calls": [
+   "acts",
+   "dayText",
+   "fmtLabel",
+   "loadPanel",
+   "answerLine",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PN"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "div.expo-invite",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "panelMine": {
+  "calls": [
+   "acts",
+   "loadMy",
+   "answerLine",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "X.me",
+    "note": "this file's copy of the `GET /expo/me` answer"
+   },
+   {
+    "kind": "global",
+    "name": "MY.data",
+    "note": "its `invitations`"
+   },
+   {
+    "kind": "global",
+    "name": "PN.inv"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "ul.expo-invites",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "panelInner": {
+  "calls": [
+   "expo",
+   "isCancelled",
+   "cancelledClosed",
+   "loadMe",
+   "panelQuery",
+   "panelLink",
+   "panelMine"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.expo",
+    "note": "through `A.CI.expo`; set by `ci_front_data` from `cic_expo_front()`"
+   },
+   {
+    "kind": "global",
+    "name": "X.me",
+    "note": "this file's copy of the `GET /expo/me` answer"
+   },
+   {
+    "kind": "global",
+    "name": "AFTER_Q"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.ME",
+    "note": "the signed-in person from `site.js`, or empty when signed out"
+   },
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   },
+   {
+    "kind": "global",
+    "name": "CI.rest"
+   }
+  ]
+ },
+ "panelBox": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the expo.panel section",
+    "note": "each time `site.js` draws it, in its full and its `core` (feature) version"
+   }
+  ],
+  "calls": [
+   "box",
+   "panelInner"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   }
+  ]
+ },
+ "dropAfterFromUrl": {
+  "reads": [
+   {
+    "kind": "request",
+    "name": "the page address"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the address bar and history entry",
+    "note": "`history.replaceState` without `survey`, `optout` and `sig`"
+   }
+  ]
+ },
+ "sub": {},
+ "svQ": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "AFTER_Q",
+    "note": "read from `survey` and `sig` in the address when the file starts"
+   }
+  ]
+ },
+ "svPath": {
+  "calls": [
+   "svQ"
+  ]
+ },
+ "loadSurvey": {
+  "calls": [
+   "rest",
+   "drawAll",
+   "dropAfterFromUrl",
+   "svPath"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "SV"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "SV.data"
+   },
+   {
+    "kind": "global",
+    "name": "SV.bad"
+   },
+   {
+    "kind": "global",
+    "name": "SV.err"
+   },
+   {
+    "kind": "global",
+    "name": "SV.loading"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET ci/v1/expo/survey?survey=…&sig=…"
+   }
+  ]
+ },
+ "fieldsNamed": {},
+ "keepSurvey": {
+  "calls": [
+   "fieldsNamed"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#expo-sv-form",
+    "note": "its fields"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "SV.draft"
+   }
+  ]
+ },
+ "svRadios": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "SV.draft"
+   }
+  ]
+ },
+ "svHint": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T"
+  ]
+ },
+ "svQuestion": {
+  "calls": [
+   "svRadios",
+   "svHint",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "SV.errs"
+   },
+   {
+    "kind": "global",
+    "name": "SV.draft"
+   }
+  ]
+ },
+ "svItem": {
+  "calls": [
+   "fmtLabel",
+   "svRadios",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ]
+ },
+ "surveyForm": {
+  "calls": [
+   "sub",
+   "svHint",
+   "svQuestion",
+   "svItem",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "SV.msg"
+   },
+   {
+    "kind": "global",
+    "name": "SV.busy"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "form#expo-sv-form",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "loadRates": {
+  "calls": [
+   "rest",
+   "drawAll"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "SV.rates"
+   },
+   {
+    "kind": "global",
+    "name": "SV.rLoading"
+   },
+   {
+    "kind": "global",
+    "name": "SV.rFailed"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "SV.rates"
+   },
+   {
+    "kind": "global",
+    "name": "SV.rFailed"
+   },
+   {
+    "kind": "global",
+    "name": "SV.rLoading"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET ci/v1/expo/survey/ratings"
+   }
+  ]
+ },
+ "ratingsHtml": {
+  "calls": [
+   "expo",
+   "isPast",
+   "isCancelled",
+   "fmtLabel",
+   "sub",
+   "loadRates",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.expo",
+    "note": "through `A.CI.expo`; set by `ci_front_data` from `cic_expo_front()`"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITE.ME",
+    "note": "the signed-in person from `site.js`, or empty when signed out"
+   },
+   {
+    "kind": "global",
+    "name": "SV.rates"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "ul.expo-ratings",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "surveyInner": {
+  "calls": [
+   "svQ",
+   "loadSurvey",
+   "surveyForm",
+   "ratingsHtml",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "SV"
+   },
+   {
+    "kind": "global",
+    "name": "AFTER_Q"
+   },
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   },
+   {
+    "kind": "global",
+    "name": "CI.rest"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Expo Survey",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "sendSurvey": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit of #expo-sv-form"
+   }
+  ],
+  "calls": [
+   "rest",
+   "drawAll",
+   "svQ",
+   "svPath",
+   "keepSurvey"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "SV.data"
+   },
+   {
+    "kind": "global",
+    "name": "SV.draft"
+   },
+   {
+    "kind": "global",
+    "name": "SV.busy"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "SV.busy"
+   },
+   {
+    "kind": "global",
+    "name": "SV.msg"
+   },
+   {
+    "kind": "global",
+    "name": "SV.errs"
+   },
+   {
+    "kind": "global",
+    "name": "SV.data"
+   },
+   {
+    "kind": "global",
+    "name": "SV.thanks"
+   },
+   {
+    "kind": "global",
+    "name": "SV.bad"
+   },
+   {
+    "kind": "dom",
+    "name": "focus",
+    "note": "the first refused field, or the line that took the form's place; `tabindex=\"-1\"` on a line"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST ci/v1/expo/survey?survey=…&sig=…",
+    "note": "`{ answers, ratings }`"
+   }
+  ]
+ },
+ "surveyBox": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the expo.survey section",
+    "note": "each time `site.js` draws it, in its full and its `core` (feature) version"
+   }
+  ],
+  "calls": [
+   "box",
+   "surveyInner"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   }
+  ]
+ },
+ "ooQ": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=expo-optout], [data-action=expo-optout-undo]"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "AFTER_Q",
+    "note": "read from `optout` and `sig` in the address when the file starts"
+   }
+  ]
+ },
+ "ooPath": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=expo-optout], [data-action=expo-optout-undo]",
+    "note": "`ooPath(true)` for Undo"
+   }
+  ],
+  "calls": [
+   "ooQ"
+  ]
+ },
+ "loadOptout": {
+  "calls": [
+   "rest",
+   "drawAll",
+   "dropAfterFromUrl",
+   "ooPath"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "OO"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "OO.data"
+   },
+   {
+    "kind": "global",
+    "name": "OO.bad"
+   },
+   {
+    "kind": "global",
+    "name": "OO.err"
+   },
+   {
+    "kind": "global",
+    "name": "OO.loading"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET ci/v1/expo/optout?u=…&sig=…"
+   }
+  ]
+ },
+ "optoutInner": {
+  "calls": [
+   "acts",
+   "sub",
+   "ooQ",
+   "loadOptout",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "OO"
+   },
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   },
+   {
+    "kind": "global",
+    "name": "CI.rest"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the opt-out",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "optoutBox": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the expo.optout section",
+    "note": "each time `site.js` draws it, in its full and its `core` (feature) version"
+   }
+  ],
+  "calls": [
+   "box",
+   "optoutInner"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   }
+  ]
+ },
+ "samePage": {
+  "reads": [
+   {
+    "kind": "request",
+    "name": "the page address",
+    "note": "to read relative links"
+   }
+  ]
+ },
+ "reviewLinks": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "DOMContentLoaded",
+    "note": "when the page is still loading as the file starts"
+   },
+   {
+    "kind": "file-load",
+    "name": "careers-industry/assets/js/sections/expo-live.js",
+    "note": "at once, when the page has been read already"
+   }
+  ],
+  "calls": [
+   "expo",
+   "webUrl",
+   "samePage"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.expo",
+    "note": "through `A.CI.expo`; set by `ci_front_data` from `cic_expo_front()`"
+   },
+   {
+    "kind": "global",
+    "name": "CI.routes.reviews",
+    "note": "the Portfolio Reviews page"
+   },
+   {
+    "kind": "global",
+    "name": "CI.editor",
+    "note": "true in the block editor"
+   },
+   {
+    "kind": "dom",
+    "name": ".ci-expo-review a.wp-block-button__link"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": ".ci-expo-review a.wp-block-button__link href",
+    "note": "only on buttons that go to the Portfolio Reviews page"
+   }
+  ]
+ },
+ "showErrors": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit of #expo-reg-form",
+    "note": "when sending fails"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "X.fields"
+   },
+   {
+    "kind": "global",
+    "name": "X.err"
+   }
+  ]
+ },
+ "sendPitch": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "submit of #expo-pitch-form"
+   }
+  ],
+  "calls": [
+   "rest",
+   "drawAll",
+   "reMe",
+   "loadPitches",
+   "keepPitch",
+   "careers-industry/assets/js/site.js#window.CI_SITE.T"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PI.busy"
+   },
+   {
+    "kind": "global",
+    "name": "PI.draft"
+   },
+   {
+    "kind": "global",
+    "name": "PI.edit"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "PI"
+   },
+   {
+    "kind": "dom",
+    "name": "focus",
+    "note": "the first refused field"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST ci/v1/expo/pitches, or PATCH ci/v1/expo/pitches/<id>"
+   }
+  ]
+ }
+}

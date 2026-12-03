@@ -1,0 +1,165 @@
+---
+title: The editor
+description: The second part of survey.php. The rows of the Expo Survey's question editor, the edits a failed save keeps, the global questions screen, and the Expo Survey section of an Expo's screen.
+source: careers-industry-core/inc/expo/survey.php
+sidebar:
+  label: The editor
+  order: 2
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/) draws the screens where staff edit the [Expo Survey](/domain-words/#expo-survey)'s questions in the <Term k="dashboard">dashboard</Term>:
+
+- **Expo › Expo Survey questions**, the global list every new [Expo](/domain-words/#expo) copies.
+- **The Expo Survey section** at the bottom of one Expo's screen. Before the survey goes out, it holds that Expo's editor. Afterwards it shows the questions, frozen, and the results.
+
+Each question is one row of a list. Staff change its wording, type, groups and choices, drag it or use Move up and Move down, and delete it. The rows are <Term k="html">HTML</Term> built here in <Term k="php">PHP</Term>. The dragging, the buttons and Add question are <Term k="javascript">JavaScript</Term> in `careers-industry-core/assets/admin.js`, which drives these rows the same way it drives the portfolio reviews' survey editor.
+
+## Where it fits
+
+- [`cic_expo_admin_page`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_page) in `admin.php` draws the global screen when the address has `survey=1` and no Expo, and [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo) draws an Expo's section last but one, before the Return Invitations.
+- Each <Term k="form">form</Term> starts with [`cic_expo_form`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_form) in `admin.php`, and its save goes to [`cic_expo_do_survey_global`](/codebase/careers-industry-core/inc/expo/survey/questions/#fn-cic_expo_do_survey_global) or [`cic_expo_do_survey_expo`](/codebase/careers-industry-core/inc/expo/survey/questions/#fn-cic_expo_do_survey_expo).
+- Once the survey is sent, the section draws the [results](/codebase/careers-industry-core/inc/expo/survey/results/).
+
+## Before reading this
+
+Read [The questions](/codebase/careers-industry-core/inc/expo/survey/questions/) first: it explains the two lists and what one question holds.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_group_label" hash="efe93acee9">
+<Summary>Gives the name staff read for each of the five survey groups, like "Exhibitors" for `exhibitor`.</Summary>
+
+**When it runs.** For each group checkbox of an editor row ([`cic_expo_survey_row`](#fn-cic_expo_survey_row)), and wherever a list of groups is written out ([`cic_expo_survey_groups_text`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_survey_groups_text)).
+
+**What goes in / what comes out.** A group's short name. It returns the name staff read.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_group_label">
+  <Step lines="1">The name, the group and `: string`.</Step>
+  <Step lines="2-9">An <Term k="array">array</Term> of the five groups and their names, and `[ $g ]` picks one. A group it doesn't know gets `ucfirst`, the same text with a capital first letter.</Step>
+</Walkthrough>
+
+**If you changed this.** The editor's checkboxes, the frozen list of questions, the results table and the <Term k="csv">CSV</Term> would all show the new names. What is stored stays the short name.
+
+**Related.** Called by [`cic_expo_survey_row`](#fn-cic_expo_survey_row) and [`cic_expo_survey_groups_text`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_survey_groups_text).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_row" hash="e4bc7f9787">
+<Summary>Builds the HTML of one question's row in the editor: its wording, type, Required box, groups, choices and buttons.</Summary>
+
+**When it runs.** In [`cic_expo_survey_list_html`](#fn-cic_expo_survey_list_html), once per question and once more for the blank row Add question copies.
+
+**What goes in / what comes out.** The row's key and the question. It returns the row as a <Term k="string">string</Term> of HTML, without printing it.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_row">
+  <Step lines="1">The name, the key, the question and `: string`.</Step>
+  <Step lines="2">`$n` is the start of every field's name, like `q[r0]`. When the form is sent, PHP gathers all the fields of a row under that key.</Step>
+  <Step lines="3-9">The five types and the words shown for them in the Type list.</Step>
+  <Step lines="10-11">The row starts. A hidden field keeps the question's `id`, so its answers stay tied to it after it is reworded. `esc_attr` <Term k="escape">escapes</Term> each value before it goes inside an <Term k="attribute">attribute</Term>.</Step>
+  <Step lines="12">The handle for dragging. `aria-hidden` keeps a <Term k="screen-reader">screen reader</Term> from reading it out, since the Move buttons do the same job.</Step>
+  <Step lines="13">The wording, at most 255 characters.</Step>
+  <Step lines="14-18">The Type list. `selected` marks the question's own type.</Step>
+  <Step lines="19">The Required box, ticked by `checked` when the question is required.</Step>
+  <Step lines="20-24">"Asked of": one checkbox per group, with the name from [`cic_expo_survey_group_label`](#fn-cic_expo_survey_group_label), ticked for the question's groups. `[groups][]` makes the ticked ones arrive as a list.</Step>
+  <Step lines="25">The choices box, one choice on each line. It is `hidden` unless the type is `choice`. `admin.js` shows it when staff pick that type.</Step>
+  <Step lines="26-27">Move up, Move down and Delete. Each `aria-label` names the question, so a screen reader says which one the button moves.</Step>
+  <Step lines="28-29">Closes the row and hands it back.</Step>
+</Walkthrough>
+
+**If you changed this.** `admin.js` finds the parts of a row by their `data-` attributes, such as `data-cic-sv-row` and `data-sv="label"`. Renaming one would break dragging or Add question without an error on the server. A field renamed here must be renamed in [`cic_expo_survey_from_post`](/codebase/careers-industry-core/inc/expo/survey/questions/#fn-cic_expo_survey_from_post) too, or its value is lost on save.
+
+**Related.** Uses [`cic_expo_survey_group_label`](#fn-cic_expo_survey_group_label). Called by [`cic_expo_survey_list_html`](#fn-cic_expo_survey_list_html). The portfolio reviews' editor builds its rows the same way, in `cic_rev_survey_row`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_list_html" hash="23aef0c812">
+<Summary>Prints the editor's list of rows, and a hidden blank row that Add question copies.</Summary>
+
+**When it runs.** On both editor screens: [`cic_expo_admin_survey_global`](#fn-cic_expo_admin_survey_global) and [`cic_expo_admin_survey`](#fn-cic_expo_admin_survey).
+
+**What goes in / what comes out.** The list of questions. It returns nothing: it prints.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_list_html">
+  <Step lines="1">The name, the list and `: void`.</Step>
+  <Step lines="2-6">An ordered list, `<ol>`, with one row per question, keyed `r0`, `r1` and so on.</Step>
+  <Step lines="7-14">A blank question: no wording, Short answer, not required, and asked of every group.</Step>
+  <Step lines="15-16">The blank row, keyed `__K__`, inside a `<template>`. A browser doesn't show what is in a template. `admin.js` copies it when staff press Add question.</Step>
+</Walkthrough>
+
+**If you changed this.** A new question would start differently. The blank row asks every group, so a question staff add without thinking about groups reaches everyone.
+
+**Related.** Uses [`cic_expo_survey_row`](#fn-cic_expo_survey_row). Called by [`cic_expo_admin_survey_global`](#fn-cic_expo_admin_survey_global) and [`cic_expo_admin_survey`](#fn-cic_expo_admin_survey).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_draft" hash="77aa1d05eb">
+<Summary>Reads back the edits a failed save kept, once, and forgets them.</Summary>
+
+**When it runs.** When either editor screen is drawn: [`cic_expo_admin_survey_global`](#fn-cic_expo_admin_survey_global) and [`cic_expo_admin_survey`](#fn-cic_expo_admin_survey).
+
+**What goes in / what comes out.** The Expo's ID, or 0 for the global list. It returns a pair, the list and the rating choice, or `null` when nothing was kept.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_draft">
+  <Step lines="1">The name, the ID and `: ?array`.</Step>
+  <Step lines="2-3">The <Term k="transient">transient</Term>'s name from [`cic_expo_survey_draft_key`](/codebase/careers-industry-core/inc/expo/survey/questions/#fn-cic_expo_survey_draft_key), and what it holds.</Step>
+  <Step lines="4-6">Nothing kept, or gone after its 10 minutes: `null`.</Step>
+  <Step lines="7">Deletes it, so a second visit shows the saved list again.</Step>
+  <Step lines="8-9">Hands back the list and the rating choice as true or false, or `null` when the list isn't there.</Step>
+</Walkthrough>
+
+**If you changed this.** Without it, a failed save would throw staff's edits away and show the old list, with only the error to go on. The end-to-end test "a choice question with one choice is refused and the edit is kept", in `30-expo-after`, checks that the edit comes back.
+
+**Related.** Uses [`cic_expo_survey_draft_key`](/codebase/careers-industry-core/inc/expo/survey/questions/#fn-cic_expo_survey_draft_key). Called by [`cic_expo_admin_survey_global`](#fn-cic_expo_admin_survey_global) and [`cic_expo_admin_survey`](#fn-cic_expo_admin_survey).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_admin_survey_global" hash="eb3cb5249c">
+<Summary>Draws the Expo Survey questions screen, where staff edit the global list new Expos start with.</Summary>
+
+**When it runs.** When staff open Events › Illinois Design Expo with `survey=1` in the address and no Expo. [`cic_expo_admin_page`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_page) calls it. The list of Expos links here.
+
+**What goes in / what comes out.** Nothing goes in, and it returns nothing: it prints the screen.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_admin_survey_global">
+  <Step lines="1">The name and `: void`.</Step>
+  <Step lines="2-3">The edits a failed save kept, or else the global list from [`cic_expo_survey_global`](/codebase/careers-industry-core/inc/expo/survey/questions/#fn-cic_expo_survey_global).</Step>
+  <Step lines="4-5">A link back to All Expos, the heading, and a description. It says each Expo keeps its own copy, and that answers keep the wording they were given under.</Step>
+  <Step lines="6">The form's start, from [`cic_expo_form`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_form), for the action `survey_global` with Expo 0. The last `true` adds `data-cic-survey`, which `admin.js` looks for.</Step>
+  <Step lines="7">The list, from [`cic_expo_survey_list_html`](#fn-cic_expo_survey_list_html).</Step>
+  <Step lines="8-9">Add question, Save survey, and the end of the form.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different screen for the global list. The end-to-end test "the global editor shows the six starting questions, linked from the Expo list", in `30-expo-after`, opens it.
+
+**Related.** Uses [`cic_expo_survey_draft`](#fn-cic_expo_survey_draft), [`cic_expo_survey_global`](/codebase/careers-industry-core/inc/expo/survey/questions/#fn-cic_expo_survey_global), [`cic_expo_admin_url`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_admin_url), [`cic_expo_form`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_form) and [`cic_expo_survey_list_html`](#fn-cic_expo_survey_list_html). Called by [`cic_expo_admin_page`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_page).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_admin_survey" hash="1e0ffdad85">
+<Summary>Draws the Expo Survey section of an Expo's screen: its status, then either the editor or, once it is sent, the frozen questions and the results.</Summary>
+
+**When it runs.** Each time an Expo's screen is drawn, from [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo).
+
+**What goes in / what comes out.** The Expo. It returns nothing: it prints the section.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_admin_survey">
+  <Step lines="1">The name, the Expo and `: void`.</Step>
+  <Step lines="2-5">When it was sent (0 when not yet), the rating choice, the questions, and the results, read only when it has been sent ([`cic_expo_survey_results`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_survey_results)).</Step>
+  <Step lines="6">The heading and the start of the section.</Step>
+  <Step lines="7-9">The status line from [`cic_expo_survey_status`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_survey_status), unless the Expo is [Cancelled](/domain-words/#cancelled).</Step>
+  <Step lines="10-12">Sent, or cancelled: a notice says why the questions can't change.</Step>
+  <Step lines="13-17">Whether Program Items are rated, then each question as a line: its wording, type, whether it is required, and its groups ([`cic_expo_survey_groups_text`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_survey_groups_text)).</Step>
+  <Step lines="18-23">When it was sent, the results tables ([`cic_expo_admin_survey_results`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_admin_survey_results)). Then the section ends and so does the function.</Step>
+  <Step lines="24-27">Not sent yet: the edits a failed save kept, if any, take the place of the list and the rating choice.</Step>
+  <Step lines="28">A description: who it goes to, and that staff can change it until then.</Step>
+  <Step lines="29-30">The form, for the action `survey_save`, and the rating checkbox.</Step>
+  <Step lines="31-33">The list, the buttons, and the end of the form and section.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see the survey differently on each Expo's screen. Read-only after sending is a promise the save keeps too: [`cic_expo_do_survey_expo`](/codebase/careers-industry-core/inc/expo/survey/questions/#fn-cic_expo_do_survey_expo) refuses a forced save, so showing the editor again wouldn't let staff change a sent survey. The end-to-end tests in `30-expo-after` check the read-only section and the results.
+
+**Related.** Uses [`cic_expo_survey_rate`](/codebase/careers-industry-core/inc/expo/survey/questions/#fn-cic_expo_survey_rate), [`cic_expo_survey_questions`](/codebase/careers-industry-core/inc/expo/survey/questions/#fn-cic_expo_survey_questions), [`cic_expo_survey_draft`](#fn-cic_expo_survey_draft), [`cic_expo_form`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_form), [`cic_expo_survey_list_html`](#fn-cic_expo_survey_list_html) and the results functions. Called by [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo).
+</Function>

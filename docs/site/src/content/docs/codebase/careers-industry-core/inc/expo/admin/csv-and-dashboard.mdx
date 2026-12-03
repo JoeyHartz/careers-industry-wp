@@ -1,0 +1,103 @@
+---
+title: CSV downloads and the dashboard
+description: The last part of the Expo's admin.php. The two CSV downloads, of an Expo's Table Registrations and of its Expo Attendees, the two hooks that answer them, and what the dashboard shows of the Expo.
+source: careers-industry-core/inc/expo/admin.php
+sidebar:
+  label: CSV downloads and the dashboard
+  order: 7
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+Staff can download two spreadsheets of an [Expo](/domain-words/#expo): one row per [Table Registration](/domain-words/#table-registration) (the Download CSV button at the top of the Expo's screen) and one row per [Expo Attendee](/domain-words/#expo-attendee) (the button in the Expo Attendees section). Each is a <Term k="csv">CSV</Term> file. A third, the report CSV, comes from `day.php`.
+
+The last <Term k="function">function</Term> gives the plugin's dashboard its Illinois Design Expo card.
+
+## Where it fits
+
+Each button links to `admin-post.php` with an `action` and a <Term k="nonce">nonce</Term>. WordPress turns `action=cic_expo_csv` into the <Term k="hook">hook</Term> `admin_post_cic_expo_csv`, and this file hooks an <Term k="anonymous-function">anonymous function</Term> to each of the two:
+
+1. It stops anyone who isn't staff (the `manage_options` capability) with `wp_die` and the <Term k="status-code">status code</Term> 403, before looking at the nonce.
+2. `check_admin_referer` checks the nonce, so a link from somewhere else can't start the download.
+3. The Expo's ID comes from `expo` in the address. An Expo that doesn't exist gets "No such Expo." and 404.
+4. It calls [`cic_expo_csv`](#fn-cic_expo_csv) or [`cic_expo_attend_csv`](#fn-cic_expo_attend_csv), then `exit`, so nothing else is printed after the file.
+
+These two hooks have no name of their own, so they have no entry below.
+
+The dashboard's cards are drawn by `admin-menu.php`, which calls [`cic_expo_dash`](#fn-cic_expo_dash) for this one.
+
+## Before reading this
+
+Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/) and [Small helpers](/codebase/careers-industry-core/inc/expo/admin/helpers/).
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_csv" hash="bf62ae853a">
+<Summary>Sends the browser a CSV file of an Expo's Table Registrations, one row each, with organization, package, status, payment, table, what it is looking for, disciplines, website, [Representatives](/domain-words/#representative), who registered it and when, and when it arrived.</Summary>
+
+**When it runs.** From the `admin_post_cic_expo_csv` hook, when staff press Download CSV.
+
+**What goes in / what comes out.** The Expo's ID. It hands back nothing: it sends <Term k="header">headers</Term> and prints the file. The file is named after the Expo's date, like `illinois-design-expo-2027-04-16.csv`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_csv">
+  <Step lines="1">The name, the ID it is given, and `: void`.</Step>
+  <Step lines="2-5">No such Expo: nothing is sent.</Step>
+  <Step lines="6-9">The time zone. `nocache_headers` tells the browser not to keep a copy, and two headers say it is a CSV file to download, with its name.</Step>
+  <Step lines="10-12">`php://output` lets `fputcsv` write straight to what is sent. The first three bytes mark the file as UTF-8, so a spreadsheet shows accents and curly quotes. Then the row of column names.</Step>
+  <Step lines="13-14">For every registration of any status, from [`cic_expo_regs_of`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_regs_of), the account that registered it.</Step>
+  <Step lines="15-37">One row. Every cell goes through `cic_csv_safe`, in `helpers.php`, which puts `'` before a text cell starting with `=`, `+`, `-`, `@`, a tab or a carriage return, so a spreadsheet won't run it as a formula. Plain numbers pass through. Times are in Chicago; Arrived is empty for a table that hasn't.</Step>
+  <Step lines="38-39">The output is closed.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff open this in a spreadsheet, so a new column goes in both the names and each row. The end-to-end test `24-expo-registrations` reads the columns and checks that a student is refused with 403; `30-expo-after`, "marking a table arrived, and the CSVs say who checked in and which tables arrived", reads Arrived.
+
+**Related.** Uses [`cic_expo_regs_of`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_regs_of), [`cic_expo_reg_status_label`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_reg_status_label), [`cic_expo_pay_label`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_pay_label), `cic_expo_org_name`, `cic_expo_discipline_labels` and `cic_csv_safe`. Its button is drawn by [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_attend_csv" hash="f18bd64ec6">
+<Summary>Sends the browser a CSV file of an Expo's Expo Attendees, one row each, with name, email, group, how they signed up, when, and when they checked in.</Summary>
+
+**When it runs.** From the `admin_post_cic_expo_attend_csv` hook, when staff press Download Expo Attendees CSV.
+
+**What goes in / what comes out.** The Expo's ID. It hands back nothing: it sends headers and prints the file, named like `illinois-design-expo-attendees-2027-04-16.csv`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_attend_csv">
+  <Step lines="1">The name, the ID it is given, and `: void`.</Step>
+  <Step lines="2-5">No such Expo: nothing is sent.</Step>
+  <Step lines="6-9">The time zone, no copy kept, and the two headers.</Step>
+  <Step lines="10-12">The output, the UTF-8 mark, and the column names.</Step>
+  <Step lines="13-28">One row per attending Expo Attendee, from [`cic_expo_attendees_of`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_attendees_of), each cell through `cic_csv_safe`. Signed up at is the row's `updated` time; Checked in is empty for someone who hasn't.</Step>
+  <Step lines="29-30">The output is closed.</Step>
+</Walkthrough>
+
+**If you changed this.** The end-to-end tests `26-expo-attendees`, "staff see counts and the CSV", and `30-expo-after` read it.
+
+**Related.** Uses [`cic_expo_attendees_of`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_attendees_of), [`cic_expo_attend_group_label`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_attend_group_label), [`cic_expo_attend_source_label`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_attend_source_label) and `cic_csv_safe`. Its button is drawn by [`cic_expo_admin_attendees`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_attendees).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_dash" hash="7e8b79e097">
+<Summary>Says what the dashboard shows of the Expo: which Expo is current, and how many Table Registrations wait for staff, those waiting to be confirmed and those asking to withdraw.</Summary>
+
+**When it runs.** When staff open the plugin's dashboard. `admin-menu.php` calls it, and draws the Illinois Design Expo card only when there is a current Expo.
+
+**What goes in / what comes out.** Nothing. It hands back `[ 'expo' => ID, 'need' => count ]`, both 0 with no current Expo.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_dash">
+  <Step lines="1">The name, and `: array`.</Step>
+  <Step lines="2">The current Expo, the one the site shows now, from `cic_expo_current` in `expos.php`.</Step>
+  <Step lines="3-8">None: both 0.</Step>
+  <Step lines="9">Its counts by status, from [`cic_expo_reg_counts`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_reg_counts).</Step>
+  <Step lines="10-13">Its ID, and the pending ones plus the ones asking to withdraw.</Step>
+  <Step lines="14">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The card's number, like "1 table registration to confirm", would follow. The end-to-end test `24-expo-registrations`, "the dashboard counts the Table Registrations waiting for staff", checks it.
+
+**Related.** Uses `cic_expo_current` and [`cic_expo_reg_counts`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_reg_counts). Called by `cic_dashboard_page` in `admin-menu.php`.
+</Function>

@@ -1,0 +1,280 @@
+---
+title: People on Program Items
+description: The third part of program.php. The presenters and Panelists of Program Items, who is shown, adding and removing them, the moderator, erasing a person's Program data, and the public Program.
+source: careers-industry-core/inc/expo/program.php
+sidebar:
+  label: People and the public Program
+  order: 3
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+Each [Program Item](/domain-words/#program-item) has people. A Workshop or a Talk has presenters, who are added already accepted. A Panel has [Panelists](/domain-words/#panelist), who are invited and then accept or decline, and one of them may be the moderator. All of them are rows in one <Term k="table">table</Term>, the people table, each with a `role` and a `status`.
+
+This part of [`program.php`](/codebase/careers-industry-core/inc/expo/program/) reads those rows, decides who is shown in public, adds and removes people, chooses a Panel's moderator, and erases a person's Program data when they ask or their account is deleted. It ends with [`cic_expo_program_front`](#fn-cic_expo_program_front), which builds the [Program](/domain-words/#program) everyone can see.
+
+Two rules run through it. Only presenters and accepted Panelists are shown. And the public Program never shows a time, a [Space](/domain-words/#space) or an email address: those are for signed-in people taking part.
+
+## Where it fits
+
+- Staff add, remove and choose the moderator on a Program Item's screen in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/): `cic_expo_do_person_add`, `cic_expo_do_person_remove` and `cic_expo_do_person_moderator` call the functions here.
+- Approving a [Program Pitch](/domain-words/#program-pitch) adds its pitcher and co-presenters as presenters, through `cic_expo_pitch_make_item` in [`pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/).
+- Adding a Panelist sends their invitation with [`cic_expo_invite_send`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_send), on the [Panels and their invitations](/codebase/careers-industry-core/inc/expo/program/panels/) page.
+- The privacy eraser in `inc/privacy.php` and account deletion in `inc/accounts/core.php` call [`cic_expo_erase_person`](#fn-cic_expo_erase_person).
+- The Expo's public data, `cic_expo_front_build` in [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/), takes its `program` from [`cic_expo_program_front`](#fn-cic_expo_program_front).
+
+## Before reading this
+
+Read [About program.php](/codebase/careers-industry-core/inc/expo/program/) and [Program Items](/codebase/careers-industry-core/inc/expo/program/items/) first. The people table's columns are on the [`schema.php`](/codebase/careers-industry-core/inc/expo/schema/) page.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_person_row" hash="464bb298c1">
+<Summary>Takes a person's row as the database gave it and turns its number columns into whole numbers.</Summary>
+
+**When it runs.** Each time people are read: in [`cic_expo_item_people`](#fn-cic_expo_item_people), [`cic_expo_person_get`](#fn-cic_expo_person_get) and [`cic_expo_program_front`](#fn-cic_expo_program_front).
+
+**What goes in / what comes out.** One row, as an <Term k="array">array</Term>. It hands back the same array, with `id`, `item_id`, `user_id` and `reminded` as numbers.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_person_row">
+  <Step lines="1">The <Term k="function">function</Term>'s name, the row, and `: array`.</Step>
+  <Step lines="2-4">A <Term k="loop">loop</Term> over the four number columns, turning each into a whole number with `(int)`.</Step>
+  <Step lines="5-6">It hands back the row.</Step>
+</Walkthrough>
+
+**If you changed this.** Checks such as `$p['item_id'] !== $item_id` in [`cic_expo_person_set_moderator`](#fn-cic_expo_person_set_moderator) compare with `!==`, which also compares the kind of value. A column left as text would make them fail every time.
+
+**Related.** Called by [`cic_expo_item_people`](#fn-cic_expo_item_people), [`cic_expo_person_get`](#fn-cic_expo_person_get) and [`cic_expo_program_front`](#fn-cic_expo_program_front).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_person_shown" hash="34793c385c">
+<Summary>Says whether a person on a Program Item is shown: every presenter, and a Panelist or moderator only once they accepted.</Summary>
+
+**When it runs.** When the shown people are picked out: in [`cic_expo_item_people`](#fn-cic_expo_item_people) when asked for only the shown ones, in [`cic_expo_program_front`](#fn-cic_expo_program_front), and in staff's Program list, `cic_expo_admin_program` in `admin.php`.
+
+**What goes in / what comes out.** One person's row. It hands back `true` or `false`, a <Term k="boolean">boolean</Term>.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_person_shown">
+  <Step lines="1">The name, the row, and `: bool`.</Step>
+  <Step lines="2-3">A presenter is always shown. Otherwise the role must be `panelist` or `moderator` and the status `accepted`. `||` means "or" and `&&` means "and".</Step>
+</Walkthrough>
+
+**If you changed this.** The public Program, the "who hears about a change" list in [`cic_expo_item_recipients`](/codebase/careers-industry-core/inc/expo/program/changes/#fn-cic_expo_item_recipients) and the alerts after an erasure would all follow. Showing invited Panelists would show people who never agreed to be named.
+
+**Related.** Called by [`cic_expo_item_people`](#fn-cic_expo_item_people), [`cic_expo_program_front`](#fn-cic_expo_program_front) and `cic_expo_admin_program` in `admin.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_item_people" hash="29b78c70e6">
+<Summary>Reads a Program Item's people, presenters first, then the moderator, then Panelists. It can keep only the shown ones.</Summary>
+
+**When it runs.** In this file: [`cic_expo_person_add`](#fn-cic_expo_person_add) looks for someone already on the item, [`cic_expo_erase_person`](#fn-cic_expo_erase_person) checks whether an item is left with nobody shown, [`cic_expo_item_recipients`](/codebase/careers-industry-core/inc/expo/program/changes/#fn-cic_expo_item_recipients) lists who hears about a change, and [`cic_expo_panel_pool`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_panel_pool) leaves out who is already on a Panel. On the staff screens, `cic_expo_admin_program` and `cic_expo_admin_item` in `admin.php`.
+
+**What goes in / what comes out.** The item's ID, and `$shown_only`, `true` for only the shown people (`false` unless given). It hands back a list of people's rows.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_item_people">
+  <Step lines="1-3">The name and what it is given. The table's name comes from [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables).</Step>
+  <Step lines="4">It reads every row for the item, sorted by role in the order presenter, moderator, panelist, then by ID, the order they were added. Each row goes through [`cic_expo_person_row`](#fn-cic_expo_person_row).</Step>
+  <Step lines="5-6">With `$shown_only`, `array_filter` keeps the rows [`cic_expo_person_shown`](#fn-cic_expo_person_shown) says yes to, and `array_values` numbers them again from 0.</Step>
+</Walkthrough>
+
+**If you changed this.** The order of names on staff's screens would change. The public Program reads people with its own query, in the same order, so it wouldn't.
+
+**Related.** Uses [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), [`cic_expo_person_row`](#fn-cic_expo_person_row) and [`cic_expo_person_shown`](#fn-cic_expo_person_shown). Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_person_get" hash="9933367e73">
+<Summary>Reads one person's row on a Program Item by its ID, or gives nothing.</Summary>
+
+**When it runs.** Before anything is done to one person: in this file, [`cic_expo_person_remove`](#fn-cic_expo_person_remove), [`cic_expo_person_set_moderator`](#fn-cic_expo_person_set_moderator), and the invitation functions on the [Panels](/codebase/careers-industry-core/inc/expo/program/panels/) page. On the staff screens, `cic_expo_do_person_add`, `cic_expo_do_person_resend`, `cic_expo_do_person_remove` and `cic_expo_do_person_moderator` in `admin.php`.
+
+**What goes in / what comes out.** The row's ID. It hands back the row as an array, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_person_get">
+  <Step lines="1-3">The name, the ID, and `?array`. It finds the table's name.</Step>
+  <Step lines="4">It reads the one row with that ID.</Step>
+  <Step lines="5-6">A row goes through [`cic_expo_person_row`](#fn-cic_expo_person_row); no row gives `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every action on one person, staff's and the Panelist's own, would follow. Nothing caches it.
+
+**Related.** Uses [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables) and [`cic_expo_person_row`](#fn-cic_expo_person_row). Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_account_for" hash="d20ede0e2b">
+<Summary>Finds the account that owns an email address, but only one whose address is verified, so nobody can claim someone else's place by typing their address.</Summary>
+
+**When it runs.** When a person is added without an account ([`cic_expo_person_add`](#fn-cic_expo_person_add)), when the Panel pool is listed ([`cic_expo_panel_pool`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_panel_pool)), and when a Panelist without an account accepts ([`cic_expo_invite_apply`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_apply)).
+
+**What goes in / what comes out.** An email address as a <Term k="string">string</Term>. It hands back the account, a `WP_User`, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_account_for">
+  <Step lines="1">The name, the address, and `?WP_User`: an account or `null`.</Step>
+  <Step lines="2">If it is an email address (`is_email`), WordPress's `get_user_by` looks for the account that uses it.</Step>
+  <Step lines="3-4">`cic_email_verified`, in `inc/accounts/manage.php`, must say the account's address is verified. Otherwise `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** Dropping the verified check would let someone make an account with a presenter's address and become that presenter on the site, with their My Expo. `myexpo.php` trusts addresses the same way, as its own comment says.
+
+**Related.** Uses `cic_email_verified` in `inc/accounts/manage.php`. Called by [`cic_expo_person_add`](#fn-cic_expo_person_add), [`cic_expo_panel_pool`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_panel_pool) and [`cic_expo_invite_apply`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_apply).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_person_add" hash="2b0afe1ed3">
+<Summary>Adds a person to a Program Item: a presenter to a Workshop or Talk, already accepted, or a Panelist to a Panel, invited and sent their invitation.</Summary>
+
+**When it runs.** When staff add a presenter or invite a Panelist on a Program Item's screen, through `cic_expo_do_person_add` in `admin.php`, which takes a Panelist only from the Panel pool. When staff approve a Program Pitch, `cic_expo_pitch_make_item` in `pitches.php` adds the pitcher and each co-presenter with the pool `pitch`. The test helpers in `ci-e2e.php` call it too.
+
+**What goes in / what comes out.** The item's ID, and `$in`: `role`, and either `user_id` or `email`, with `name` for someone without an account and `pool` for a Panelist (`rep`, `alumni` or `faculty`). It hands back the new row's ID, or a `WP_Error`.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_person_add">
+  <Step lines="1-8">It reads the item. No item: 404. A cancelled item: 409, with "This Program Item is cancelled."</Step>
+  <Step lines="9-14">The role, and the account if an ID was given. An ID with no account behind it: "No such account." with 404.</Step>
+  <Step lines="15-18">The email is the account's, or the one typed in, cleaned and in lowercase. With no account given, [`cic_expo_account_for`](#fn-cic_expo_account_for) looks for a verified account that owns that address.</Step>
+  <Step lines="19-20">The name is the account's display name, or the one typed in, cut to 190 characters. Then the pool.</Step>
+  <Step lines="21-24">The role must fit the format: a Panel takes only `panelist`, and anything else only `presenter`. The message names the format, like "A Workshop has presenters, not Panelists." using [`cic_expo_format_label`](/codebase/careers-industry-core/inc/expo/program/labels/#fn-cic_expo_format_label).</Step>
+  <Step lines="25-43">An email address and a name are needed, and a Panelist's pool must be `rep`, `alumni`, `faculty` or empty. Any error: 400, with each field's message.</Step>
+  <Step lines="44-56">The row. Its email goes through `cic_expo_person_email`, in `rules.php`, which trims it and makes it lowercase, so later matches by email are exact. A presenter is `accepted` and answered now; a Panelist is `invited` now. A presenter's pool is kept only when it is `pitch`, for one who came from an approved Program Pitch.</Step>
+  <Step lines="57-66">Under the Expo's <Term k="lock">lock</Term>, it looks through the item's people. Someone with the same account, or the same email, is already there: "… is already on this Program Item." with 409. `cic_expo_person_key`, in `schedule.php`, makes the comparison key: `u:` and the account's ID, or `e:` and the email.</Step>
+  <Step lines="67-71">It adds the row. A refusal from the database is a 500. Otherwise the new row's ID.</Step>
+  <Step lines="72-73">After the lock, it clears the cached public data with [`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust).</Step>
+  <Step lines="74-78">For a new Panelist, [`cic_expo_invite_send`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_send) emails the invitation now, after the lock. What it hands back isn't checked, so a Panelist whose invitation couldn't go is still added. Then it hands back the ID or the error.</Step>
+</Walkthrough>
+
+**If you changed this.** A new presenter shows on the public Program at once, since the cache is cleared. A new Panelist is shown only once they accept. With no Expo page published, no invitation can be linked, and staff's screen says to use Send again once it is. `dev/checks.php` checks that this is the only place that adds rows to the people table, and that it stores the email through `cic_expo_person_email`. The end-to-end tests in `28-expo-program` add presenters, invite Panelists from the pool, and check a Panel holds no places.
+
+**Related.** Uses [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item), [`cic_expo_account_for`](#fn-cic_expo_account_for), [`cic_expo_format_label`](/codebase/careers-industry-core/inc/expo/program/labels/#fn-cic_expo_format_label), [`cic_expo_item_people`](#fn-cic_expo_item_people), [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), [`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust), [`cic_expo_invite_send`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_send), `cic_expo_person_email` in `rules.php` and `cic_expo_person_key` in `schedule.php`. Called by `cic_expo_do_person_add` in `admin.php` and `cic_expo_pitch_make_item` in `pitches.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_person_remove" hash="79321dd611">
+<Summary>Takes a person off a Program Item.</Summary>
+
+**When it runs.** When staff press Remove beside a person on a Program Item's screen, through `cic_expo_do_person_remove` in `admin.php`.
+
+**What goes in / what comes out.** The row's ID. It hands back `true` when the row was deleted, and `false` when there was no such person or item, the Expo stayed busy, or nothing was deleted.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_person_remove">
+  <Step lines="1-6">It reads the person ([`cic_expo_person_get`](#fn-cic_expo_person_get)) and their item. If either is missing: `false`.</Step>
+  <Step lines="7-13">Under the Expo's lock, it deletes the row. `(bool)` turns the count of deleted rows into `true` or `false`.</Step>
+  <Step lines="14-16">It clears the cached public data, then hands back `true` only if the work under the lock said `true`. `cic_expo_locked` hands back a `WP_Error` when the Expo stays busy, and `true === $ok` is false for that too.</Step>
+</Walkthrough>
+
+**If you changed this.** The person disappears from the public Program at once. Nobody is emailed, and nothing checks whether the item is left with no presenters: only an erasure ([`cic_expo_erase_person`](#fn-cic_expo_erase_person)) alerts staff about that, since staff removing someone already know. When this hands back `false`, staff's screen always says "Someone else is changing this Expo right now".
+
+**Related.** Uses [`cic_expo_person_get`](#fn-cic_expo_person_get), [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item), [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables) and [`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust). Called by `cic_expo_do_person_remove` in `admin.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_copresenter_pitches" hash="0baf056eb0">
+<Summary>Finds the Program Pitches that name one of these email addresses as a co-presenter, and which entries in each pitch's list match.</Summary>
+
+**When it runs.** When a person's data is erased, in [`cic_expo_erase_person`](#fn-cic_expo_erase_person), twice: once to find the Expos involved and once for each Expo. When a person's data is exported, in `cic_priv_groups` in `inc/privacy.php`.
+
+**What goes in / what comes out.** A list of email addresses, already lowercase, and an Expo's ID (0, the default, means every Expo). It hands back a list, one entry per pitch, each with `pitch` (the pitch's row) and `hits` (the positions of the matching co-presenters in its list).
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_copresenter_pitches">
+  <Step lines="1-4">The name and what it is given, the pitches table, and an empty result.</Step>
+  <Step lines="5-6">For each address that isn't empty, a first, rough search: the co-presenters are stored as <Term k="json">JSON</Term> text, so `LIKE` looks for the address anywhere inside it. `esc_like` stops a `%` or `_` in the address from acting as a wildcard. `( %d = 0 OR expo_id = %d )` keeps every Expo for 0, or one Expo.</Step>
+  <Step lines="7-13">Then the exact check. `cic_expo_pitch_row`, in [`pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_row), reads the JSON back into a list. Each co-presenter whose email, made lowercase with `cic_expo_person_email`, is one of the addresses is a hit, by its position.</Step>
+  <Step lines="14-21">A pitch with hits is kept, under its ID, so a pitch found by two of the addresses is listed once.</Step>
+  <Step lines="22-23">`array_values` hands back the list without the IDs as keys.</Step>
+</Walkthrough>
+
+**If you changed this.** An erasure or an export would find more or fewer pitches. The rough search comes first because a database can't look inside JSON cheaply. It finds the address as the JSON text holds it, so a character JSON writes differently, like `/` (written `\/`), would be missed.
+
+**Related.** Uses [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), [`cic_expo_pitch_row`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_row) and `cic_expo_person_email` in `rules.php`. Called by [`cic_expo_erase_person`](#fn-cic_expo_erase_person) and `cic_priv_groups` in `inc/privacy.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_erase_person" hash="b9526ddd11">
+<Summary>Erases one person's Program data at every Expo: their Program Pitches, their rows on Program Items, their name on other people's pitches, and their choices, whose Workshop Places go to the waitlists.</Summary>
+
+**When it runs.** From the privacy eraser in `inc/privacy.php` (inside `cic_priv_groups`), when staff erase a person's data through WordPress's privacy tools, and from `cic_acct_delete_user_data` in `inc/accounts/core.php`, when an account is deleted. Account deletion passes `$must` as `true`.
+
+**What goes in / what comes out.** The person's email, their account's ID (0 if none), and `$must`. With `$must`, a busy Expo doesn't stop it. It hands back a pair: whether anything was removed, and whether an Expo was busy and left as it was.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_erase_person">
+  <Step lines="1-3">The name and what it is given, and the table names.</Step>
+  <Step lines="4">The addresses to match: the one given and the account's own, each lowercase, without repeats or empty ones.</Step>
+  <Step lines="5-6">`$mails` is the same list, or `['']` when it is empty, because SQL's `IN ( … )` can't be empty. `$in` is one `%s` for each address, like `%s,%s`, for `prepare` to fill.</Step>
+  <Step lines="7-14">The Expos involved, from three places: where the account has pitches or choices, where a pitch names them as a co-presenter ([`cic_expo_copresenter_pitches`](#fn-cic_expo_copresenter_pitches)), and where they are on a Program Item, by account or by address.</Step>
+  <Step lines="15-18">Four things to keep track of: whether anything was removed, whether an Expo was busy, and the Panels and the Workshops or Talks left with nobody shown.</Step>
+  <Step lines="19-29">For each Expo, first the choices. `cic_expo_release_try`, in `myexpo.php`, releases them, and gives their Workshop Places to the waitlists. It takes the Expo's lock itself, so it must run before this function takes it. If the Expo stays busy: with `$must`, staff are alerted at once (`cic_expo_places_busy_alert`) and the rest goes ahead, and the code's comment says the daily task releases what's left (`cic_expo_release_stale` only looks at the current, published Expo); without it, this Expo is left as it was.</Step>
+  <Step lines="30-39">The work to do under the lock, kept in `$work` so it can run twice if needed. First, the person's own pitches at this Expo.</Step>
+  <Step lines="40-42">Their rows on this Expo's Program Items, by account or by address, each deleted.</Step>
+  <Step lines="43-48">A presenter removed from a published Workshop or Talk that now shows nobody: that item goes on the list for staff.</Step>
+  <Step lines="49-55">An accepted Panelist removed from a published Panel that now shows nobody: that Panel goes on the other list.</Step>
+  <Step lines="56-61">On other people's pitches at this Expo, the matching co-presenters are taken out of the list, and the rest saved back as JSON. `array_diff_key` keeps the entries whose positions aren't hits.</Step>
+  <Step lines="62-70">It runs `$work` under the Expo's lock. If the Expo stays busy: with `$must`, it runs `$work` anyway without the lock, since an account is deleted only once; without it, `$busy` is set, and the privacy eraser reports "An Illinois Design Expo was busy, so its part is left for the next run."</Step>
+  <Step lines="71">It clears the cached public data.</Step>
+  <Step lines="72-81">After every lock is released, one email to staff for each item on the two lists: `cic_expo_panel_empty_alert` and `cic_expo_item_no_presenter_alert`, in `notify.php`.</Step>
+  <Step lines="82-83">It hands back the pair.</Step>
+</Walkthrough>
+
+**If you changed this.** A Program Item an approved pitch made isn't deleted: it is staff's content, and only the person's row on it goes. An erased presenter vanishes from the public Program at once, and staff hear if nobody is left. The end-to-end tests in `16-privacy` check that pitches, Program roles and choices are exported and erased, that a Workshop Place goes to the waitlist, and that a Panel left empty alerts staff once.
+
+**Related.** Uses [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), `cic_expo_person_email` in `rules.php`, [`cic_expo_copresenter_pitches`](#fn-cic_expo_copresenter_pitches), `cic_expo_choices_of`, `cic_expo_release_try` and `cic_expo_places_busy_alert` in `myexpo.php`, [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item), [`cic_expo_item_people`](#fn-cic_expo_item_people), [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), [`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust), and `cic_expo_panel_empty_alert` and `cic_expo_item_no_presenter_alert` in `notify.php`. Called by `cic_priv_groups` in `inc/privacy.php` and `cic_acct_delete_user_data` in `inc/accounts/core.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_person_set_moderator" hash="3c90cede42">
+<Summary>Makes one of a Panel's Panelists its moderator. The one before goes back to Panelist. Given 0, the Panel has no moderator.</Summary>
+
+**When it runs.** When staff press "Make moderator" or "Not the moderator" beside a Panelist on a Panel's screen, through `cic_expo_do_person_moderator` in `admin.php`.
+
+**What goes in / what comes out.** The Panel's ID and the person's ID, or 0. It hands back `true` when it changed the roles, and `false` otherwise.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_person_set_moderator">
+  <Step lines="1-5">It reads the item. Only a Panel has a moderator: anything else is `false`.</Step>
+  <Step lines="6-16">Under the Expo's lock, a person given must be on this Panel and be a Panelist or the moderator. Their status isn't checked, so an invited or declined Panelist can be made the moderator too.</Step>
+  <Step lines="17">Whoever is the moderator now goes back to `panelist`.</Step>
+  <Step lines="18-21">The chosen person becomes `moderator`, then `true`. Neither write's result is checked.</Step>
+  <Step lines="22-26">It clears the cached public data, and hands back `true` only if the work under the lock said so. A busy Expo gives `false` too.</Step>
+</Walkthrough>
+
+**If you changed this.** An accepted moderator is shown on the public Program as a moderator. One who isn't accepted isn't shown at all. When this hands back `false`, staff's screen always says "Only a Panel’s Panelists can moderate it.", even when the Expo was busy. If a moderator declines, [`cic_expo_invite_apply`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_apply) makes them a Panelist again.
+
+**Related.** Uses [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item), [`cic_expo_person_get`](#fn-cic_expo_person_get), [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables) and [`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust). Called by `cic_expo_do_person_moderator` in `admin.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_person_org" hash="e3a388dea4">
+<Summary>Says what to show beside a shown person's name in public: their organization's name, or "Alum" or "Faculty", or nothing.</Summary>
+
+**When it runs.** For each shown person with an account, in [`cic_expo_program_front`](#fn-cic_expo_program_front).
+
+**What goes in / what comes out.** One person's row. It hands back a string, which may be `''`.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_person_org">
+  <Step lines="1-5">Someone without an account: `''`. [`cic_expo_program_front`](#fn-cic_expo_program_front) labels a Representative without one itself.</Step>
+  <Step lines="6-10">`cic_user_org` and `cic_org_get`, in `inc/accounts/orgs.php`, find the account's organization. If it has a name, that is the label. `function_exists` checks first that those functions are loaded.</Step>
+  <Step lines="11-15">Otherwise the kind of account, from `cic_expo_kind` in `registrations.php`: `Alum` for an alum, `Faculty` for a faculty member, and `''` for anyone else.</Step>
+</Walkthrough>
+
+**If you changed this.** The words under each presenter's and Panelist's name on the Expo page would change, after the cached public data next expires or is cleared.
+
+**Related.** Uses `cic_user_org` and `cic_org_get` in `inc/accounts/orgs.php`, and `cic_expo_kind` in `registrations.php`. Called by [`cic_expo_program_front`](#fn-cic_expo_program_front).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_program_front" hash="3c0e5f16bc">
+<Summary>Builds the public Program of an Expo: its published Program Items, with their shown people and a Workshop's places left. Never a time, a Space or an email address.</Summary>
+
+**When it runs.** When the Expo's public data is built, in `cic_expo_front_build` in `expos.php`. That data is cached in the <Term k="transient">transient</Term> `cic_expo_front` for up to 10 minutes, and every change in this file clears it.
+
+**What goes in / what comes out.** The Expo's ID. It hands back a list of items, each with `id`, `format`, `title`, `descr`, `audience`, `image` (an address), `people` (each with `name`, `org` and `role`), `capacity` and `left`.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_program_front">
+  <Step lines="1-6">It reads the published items with [`cic_expo_items`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_items). None: an empty list.</Step>
+  <Step lines="7-9">All the items' people in one query, by their IDs joined with commas, sorted the same way as [`cic_expo_item_people`](#fn-cic_expo_item_people). Only the shown ones are kept. The IDs are whole numbers, so they can go into the SQL without `prepare`.</Step>
+  <Step lines="10-19">A Representative without an account is labeled with their Exhibitor's name. The addresses of all such people go into one query that finds their Representative rows on this Expo's confirmed Table Registrations. The first organization found for each address wins.</Step>
+  <Step lines="20-27">The places taken of every Workshop with a capacity, in one count: choices whose status is `place`, grouped by item. `dev/checks.php` checks it is one query, before the loop over items.</Step>
+  <Step lines="28-34">Each shown person under their item: their name, their label ([`cic_expo_person_org`](#fn-cic_expo_person_org) for an account, the Exhibitor's name for a Representative without one, else `''`), and their role.</Step>
+  <Step lines="35-44">Each item: the fields people may see, the image's medium-size address from the Media Library, and its people.</Step>
+  <Step lines="45-47">A Workshop's `capacity`, and `left`: places still free, never below 0. Anything that isn't a capped Workshop has `left` as `null`, so the page knows it has no places.</Step>
+  <Step lines="48-51">It hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** Everything here is shown to anyone, signed in or not, so a field added here is public. The end-to-end test `28-expo-program`, "GET /expo lists the published Workshop with its presenters, and no time or Space", checks what comes out.
+
+**Related.** Uses [`cic_expo_items`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_items), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), [`cic_expo_person_row`](#fn-cic_expo_person_row), [`cic_expo_person_shown`](#fn-cic_expo_person_shown), `cic_expo_person_email` in `rules.php`, `cic_expo_org_name` in `registrations.php` and [`cic_expo_person_org`](#fn-cic_expo_person_org). Called by `cic_expo_front_build` in `expos.php`.
+</Function>

@@ -1,0 +1,884 @@
+{
+ "cic_expo_locked": {
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_memo_reset",
+   "careers-industry-core/inc/helpers.php#cic_unlock"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "expo_<id>",
+    "note": "a MySQL `GET_LOCK`, waited for up to 10 seconds, released in `finally` (or the `cic_lock_<md5>` option where `GET_LOCK` is missing)"
+   },
+   {
+    "kind": "global",
+    "name": "$GLOBALS['cic_expo_memo']",
+    "note": "emptied once the lock is held, through `cic_expo_memo_reset`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "what `$fn` returns, or a WP_Error",
+    "note": "503 `cic_expo_busy` when the lock wasn't free in 10 seconds"
+   }
+  ],
+  "assumes": [
+   "`$fn` must not take the same Expo's lock again, and should send no email: the callers email after it returns.",
+   "Variables `$fn` captured before the lock (an Expo row, say) are not read again: only what `$fn` reads itself is fresh."
+  ]
+ },
+ "cic_expo_kind": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/me",
+    "note": "for whether the person may sign up to attend"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "the account's roles, through `cic_user_kind`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_prev_role, cic_req_role",
+    "note": "only for an account with the Pending role"
+   }
+  ],
+  "assumes": [
+   "A Pending account counts as the role it had (`cic_prev_role`, without its `ci_`), else the one it asked for (`cic_req_role`); anything else stays `pending`.",
+   "An Administrator is `admin`, which no Expo rule treats as a partner or an attendee."
+  ]
+ },
+ "cic_expo_alum_employer": {
+  "calls": [
+   "cic_expo_kind",
+   "careers-industry-core/inc/accounts/orgs.php#cic_emp_req"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_emp_req",
+    "note": "its `status` must be `approved`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_prev_role, cic_req_role",
+    "note": "through `cic_expo_kind`"
+   }
+  ]
+ },
+ "cic_expo_can": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/me",
+    "note": "as `can`, and to decide whether the person sees their organization's registration"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/expo/registration/logo",
+    "note": "only `''` or `closed` may upload"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/rules.php#cic_expo_can_register",
+   "cic_expo_kind",
+   "careers-industry-core/inc/accounts/core.php#cic_user_status",
+   "cic_expo_alum_employer",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_close_ts"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "the account's roles"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_status, cic_prev_role, cic_req_role, cic_emp_req"
+   }
+  ],
+  "assumes": [
+   "`$org_id` is the person's own organization: the function does not check it belongs to them.",
+   "`closed` means Table Registration has closed, from `settings.reg_close` or the default; many callers treat `''` and `closed` alike, as an active partner with an organization."
+  ]
+ },
+ "cic_expo_open_for_changes": {
+  "assumes": [
+   "PURE but for the clock. True while the Expo is `published` and its `end_ts` hasn't passed."
+  ]
+ },
+ "cic_expo_logo_in_use": {
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_postmeta",
+    "note": "`_thumbnail_id` rows naming the attachment, on any post but `$org_id`"
+   }
+  ]
+ },
+ "cic_expo_reps": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted by the P11 checks"
+   }
+  ],
+  "calls": [
+   "cic_expo_reps_of"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_reps",
+    "note": "through `cic_expo_reps_of`"
+   }
+  ]
+ },
+ "cic_expo_reps_of": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the P11 checks against a stand-in `$wpdb`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_reps",
+    "note": "one query for every registration asked for, by `id`"
+   }
+  ],
+  "assumes": [
+   "The ids are made whole numbers before they go into the SQL, so the `IN (…)` list is safe without `prepare`.",
+   "The token and `sent` columns are not read: the result never carries a Representative's link."
+  ]
+ },
+ "cic_expo_reg_row": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the P11 checks"
+   }
+  ],
+  "calls": [
+   "cic_expo_reps",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_package_get"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_reps",
+    "note": "only when `$reps` isn't passed"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_packages",
+    "note": "only when `$pkgs` isn't passed"
+   }
+  ],
+  "assumes": [
+   "A package that no longer exists becomes `{ id 0, name '', price 0, tables 1 }`, with no `qty`."
+  ]
+ },
+ "cic_expo_reg_get": {
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "cic_expo_reg_row"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "the row by `id`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_reps"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_packages"
+   }
+  ]
+ },
+ "cic_expo_reg_for_org": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/me",
+    "note": "the person's own organization's registration, when `cic_expo_can` allows it"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "cic_expo_reg_row"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "the row by `expo_id` and `org_id`, any status"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_reps"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_packages"
+   }
+  ]
+ },
+ "cic_expo_org_name": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/me",
+    "note": "the person's own organization's name"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_get"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "the title, through `cic_org_get`; `''` for anything that isn't a Partner Organization"
+   }
+  ]
+ },
+ "cic_expo_reps_save": {
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "cic_expo_reps"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_reps",
+    "note": "the registration's Representatives now"
+   },
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "an account with a new Representative's email, through `get_user_by`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_reps",
+    "note": "a kept row's `name` updated; a new row with `user_id` and a 32-character `token`; a row whose email is gone deleted"
+   }
+  ],
+  "assumes": [
+   "The caller holds the Expo's lock and passes `$reps` cleaned by `cic_expo_reg_clean` (no repeated email).",
+   "Emails are matched ignoring case; a kept row keeps its stored email spelling, its `user_id`, its token and its `sent`."
+  ]
+ },
+ "cic_expo_reg_cols": {
+  "assumes": [
+   "PURE but for the clock (`updated`). `looking` is cut to 400 characters and `website` to 255; `disciplines` is stored comma-separated."
+  ]
+ },
+ "cic_expo_invalid": {
+  "assumes": [
+   "PURE. The REST API answers 400, with each field's message under `data.fields`."
+  ]
+ },
+ "cic_expo_reg_create": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/expo/registration",
+    "note": "for the signed-in person and the current Expo, after the write routes' limit; answers 201 with `cic_expo_reg_front`"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by the Q18, S9, Q24 and P1 checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "cic_expo_can_message",
+   "cic_expo_locked",
+   "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
+   "cic_expo_can",
+   "cic_expo_reg_for_org",
+   "careers-industry-core/inc/expo/returns.php#cic_expo_early_on",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_reg_clean",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_packages",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_taken",
+   "cic_expo_invalid",
+   "careers-industry-core/inc/helpers.php#cic_rate_ok",
+   "cic_expo_reg_cols",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "cic_expo_reps_save",
+   "careers-industry-core/inc/site-data.php#cic_bust_site_data",
+   "cic_expo_reg_get",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_front_bust",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "cic_expo_org_name",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_mail",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_alert"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "the Expo, before the lock only: `status`, `end_ts`, `settings` (`reg_close`, `early_from`, `early_to`)"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_org",
+    "note": "the person's organization"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "the organization's registration, and the places taken in each package"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_packages",
+    "note": "the Expo's packages"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_returns",
+    "note": "whether the organization was invited, during the early window, through `cic_expo_early_on`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_site",
+    "note": "to fill in a website the form left empty"
+   },
+   {
+    "kind": "request",
+    "name": "package_id, looking, disciplines, website, reps",
+    "note": "the form's fields, cleaned by `cic_expo_reg_clean`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_rl_expo_rereg_<Expo id>_u<organization id>",
+    "note": "only when registering again, through `cic_rate_ok`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "expo_<id>",
+    "note": "the Expo's lock, through `cic_expo_locked`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "a new `pending` row; or the organization's `withdrawn` row started over, with `pay` `none`, `tbl`, `note`, `space_id` and `arrived` cleared"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_reps",
+    "note": "through `cic_expo_reps_save`; when registering again, every row's `sent` set to 0"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_rl_expo_rereg_<Expo id>_u<organization id>",
+    "note": "one more registration again, for a day"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_site",
+    "note": "the organization's website, when one was given"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_site_data",
+    "note": "deleted with the website, through `cic_bust_site_data`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_expo_front",
+    "note": "deleted after the lock, through `cic_expo_front_bust`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "an `expo_reg_create` line with the organization's name"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "expo_reg_received",
+    "note": "sent at once to the member who registered (`created_by`), after the lock"
+   },
+   {
+    "kind": "email",
+    "name": "expo_alert_new",
+    "note": "sent at once to staff (`cic_notify_to( 'expo' )`)"
+   },
+   {
+    "kind": "response",
+    "name": "the registration, or a WP_Error",
+    "note": "404 `cic_expo_none`; 409 `cic_expo_closed` or `cic_expo_exists`; 403 a `cic_expo_can` code or `cic_expo_early`; 400 `cic_expo_invalid`; 429 `cic_expo_slow`; 500 `cic_expo_db`; 503 `cic_expo_busy`"
+   }
+  ],
+  "assumes": [
+   "The Expo's status and end are checked before the lock, and the Expo row used under it is the one read before it.",
+   "A declined registration blocks registering again; only staff reopen it."
+  ]
+ },
+ "cic_expo_can_message": {
+  "calls": [
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "assumes": [
+   "PURE but for the time zone. An unknown code gets \"You can’t register a table.\"; `early` names the day the window ends, in Chicago, when `$until` is given."
+  ],
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/expo/registration/logo",
+    "note": "the refusal for a `cic_expo_can` code other than `''` or `closed`"
+   }
+  ]
+ },
+ "cic_expo_reg_update": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "PATCH /ci/v1/expo/registration",
+    "note": "for the signed-in person's organization's registration at the current Expo, after the write routes' limit"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by the Q24 and P1 checks"
+   }
+  ],
+  "calls": [
+   "cic_expo_reg_get",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
+   "cic_expo_can",
+   "cic_expo_locked",
+   "cic_expo_open_for_changes",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_reg_clean",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_packages",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_taken",
+   "cic_expo_invalid",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "cic_expo_reg_cols",
+   "cic_expo_reps_save",
+   "careers-industry-core/inc/site-data.php#cic_bust_site_data",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_front_bust",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "cic_expo_org_name",
+   "careers-industry-core/inc/expo/reps.php#cic_expo_reps_mail"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "the registration, before the lock and again under it; the places taken in each package"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "the Expo, before the lock and again under it"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_packages"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_org",
+    "note": "the person must belong to the registration's organization"
+   },
+   {
+    "kind": "request",
+    "name": "package_id, looking, disciplines, website, reps",
+    "note": "only these; a field not sent keeps what is stored"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "expo_<id>",
+    "note": "the Expo's lock, through `cic_expo_locked`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "`package_id`, `looking`, `disciplines`, `website` and `updated`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_reps",
+    "note": "through `cic_expo_reps_save`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_site",
+    "note": "when the website isn't empty"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_site_data",
+    "note": "deleted with the website"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_expo_front",
+    "note": "deleted after the lock"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "an `expo_reg_update` line"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "expo_rep_confirmed",
+    "note": "queued for each new Representative of a `confirmed` registration, through `cic_expo_reps_mail`"
+   },
+   {
+    "kind": "response",
+    "name": "the registration, or a WP_Error",
+    "note": "404 `cic_expo_none`; 403 `cic_expo_forbidden`; 409 `cic_expo_locked`; 400 `cic_expo_invalid`; 500 `cic_expo_db`; 503 `cic_expo_busy`"
+   }
+  ],
+  "assumes": [
+   "Membership and `cic_expo_can` are checked before the lock; the status and the Expo's date again under it."
+  ]
+ },
+ "cic_expo_reg_act": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/expo/registration/withdraw",
+    "note": "the partner's `withdraw`, with `$staff` false, after the write routes' limit"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "its test-only REST routes, acting as staff"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by the Q24 and P1 checks"
+   }
+  ],
+  "calls": [
+   "cic_expo_reg_get",
+   "cic_expo_locked",
+   "cic_expo_open_for_changes",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_reg_next",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_counts_toward_limit",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_taken",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_front_bust",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "cic_expo_org_name",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_mail",
+   "careers-industry-core/inc/expo/reps.php#cic_expo_reps_mail",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_alert"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "the registration, before the lock and again under it; the places taken, for a reopen"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "for the partner only: published and not over"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_packages",
+    "note": "the package's `qty`, for a reopen"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "expo_<id>",
+    "note": "the Expo's lock, through `cic_expo_locked`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "`status` and `updated`; `note` too for `decline` and `refuse_withdraw`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_expo_front",
+    "note": "deleted after the lock"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "an `expo_reg_<action>` line, by the signed-in person"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "expo_reg_confirmed, expo_reg_declined, expo_reg_withdrawn, expo_reg_withdraw_refused",
+    "note": "queued to the organization's approved members, by action; `decline` and `refuse_withdraw` carry `note` (\"No reason was given.\" when empty)"
+   },
+   {
+    "kind": "email",
+    "name": "expo_rep_confirmed",
+    "note": "on `confirm` and `refuse_withdraw`, through `cic_expo_reps_mail`"
+   },
+   {
+    "kind": "email",
+    "name": "expo_alert_withdraw",
+    "note": "to staff, when a partner's `withdraw` leaves it `withdraw_req`"
+   },
+   {
+    "kind": "response",
+    "name": "the registration, or a WP_Error",
+    "note": "404 `cic_expo_none`; 409 `cic_expo_over`, `cic_expo_bad_move` or `cic_expo_sold_out`; 500 `cic_expo_db`; 503 `cic_expo_busy`"
+   }
+  ],
+  "assumes": [
+   "The caller has checked who may act: `$staff` true is trusted as staff, and the partner route has matched the organization.",
+   "`reopen` sends no email.",
+   "Staff are not stopped by the Expo's date here; `cic_expo_do_act` refuses a closed Expo before calling it."
+  ]
+ },
+ "cic_expo_reg_set_pay": {
+  "calls": [
+   "cic_expo_reg_get",
+   "cic_expo_locked",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "cic_expo_org_name",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_mail"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "before the lock and again under it"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "expo_<id>",
+    "note": "the Expo's lock, through `cic_expo_locked`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "`pay` and `updated`, when it changes"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "an `expo_reg_pay_<pay>` line"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "expo_reg_invoiced, expo_reg_paid",
+    "note": "queued to the organization's approved members when `pay` becomes `invoiced` or `paid`"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the person is staff and that the registration is confirmed (or awaiting a withdrawal).",
+   "The result of `$wpdb->update` is not checked: a failed write still logs, emails and answers true.",
+   "False means an unknown `$pay`, no registration, or any WP_Error from the lock (busy, or the row gone under it)."
+  ]
+ },
+ "cic_expo_reg_set_table": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "its test-only REST routes"
+   }
+  ],
+  "calls": [
+   "cic_expo_reg_get",
+   "careers-industry-core/inc/expo/schedule.php#cic_expo_spaces",
+   "cic_expo_locked",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "before the lock and again under it"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_spaces",
+    "note": "the Expo's Spaces, when a Space is given"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "expo_<id>",
+    "note": "the Expo's lock, through `cic_expo_locked`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "`tbl` (cut to 20 characters), `space_id` when given, and `updated`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "true, false or a WP_Error",
+    "note": "400 `cic_expo_space` for a Space not the Expo's; 503 `cic_expo_busy`"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the person is staff. Nobody is emailed, and the public data (`cic_expo_front`) is not cleared."
+  ]
+ },
+ "cic_expo_discipline_labels": {
+  "assumes": [
+   "PURE. Keys not in `CIC_MAJORS` are dropped."
+  ]
+ },
+ "cic_expo_exhibitors": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/me",
+    "note": "with table labels, for staff and Exhibitors (`tables`)"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "cic_expo_org_name",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_logo",
+   "cic_expo_discipline_labels"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "the Expo's `confirmed` rows"
+   },
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "each organization's name"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_thumbnail_id",
+    "note": "each organization's logo, through `cic_org_logo`"
+   }
+  ],
+  "assumes": [
+   "Sorted by organization name, ignoring case. Table labels only with `$with_tables`."
+  ]
+ },
+ "cic_expo_is_exhibitor": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/me",
+    "note": "as `exhibitor`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
+   "cic_expo_can",
+   "cic_expo_reg_for_org"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_org"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "the organization's registration; only `confirmed` counts"
+   }
+  ]
+ },
+ "cic_expo_reg_front": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/me",
+    "note": "as `reg`"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/expo/registration",
+    "note": "the answer, with 201"
+   },
+   {
+    "kind": "rest",
+    "name": "PATCH /ci/v1/expo/registration"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/expo/registration/withdraw"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_logo",
+   "cic_expo_open_for_changes"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "for `can_edit` and `can_withdraw`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_thumbnail_id",
+    "note": "the organization's logo, through `cic_org_logo`"
+   }
+  ],
+  "assumes": [
+   "The caller shows it only to the organization's members: it carries the Representatives' emails and staff's `note`.",
+   "It leaves out `created_by`, the Space, the arrival and every Representative's token."
+  ]
+ }
+}

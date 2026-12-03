@@ -1,0 +1,193 @@
+---
+title: Attending, and who sees what
+description: The second part of rules.php. Who may sign up to attend the Expo and until when, how long attending students and a Representative's link stay visible, the words people read when they can't sign up, and the "Show to" rule of the Expo page.
+source: careers-industry-core/inc/expo/rules.php
+sidebar:
+  label: Attending, and who sees what
+  order: 2
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the second part of [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/), the <Term k="file">file</Term> of the [Expo](/domain-words/#expo)'s rules. Its <Term k="function">functions</Term> are about [Expo Attendees](/domain-words/#expo-attendee): the students, faculty and alumni who sign up to come.
+
+- Who may sign up, when sign-up closes by default, and what a sign-up or a cancel leads to.
+- What the page tells someone who can't sign up, in the order the sign-up itself checks.
+- How long things stay visible after the Expo: the list of attending students, and a [Representative](/domain-words/#representative)'s own link.
+- The "Show to" rule, which decides which parts of the Expo page a visitor sees.
+
+Each one is a <Term k="pure-function">pure function</Term>: it is handed its facts and hands back an answer.
+
+## Where it fits
+
+- [`attendees.php`](/codebase/careers-industry-core/inc/expo/attendees/) asks [`cic_expo_attend_kind`](#fn-cic_expo_attend_kind), [`cic_expo_attend_next`](#fn-cic_expo_attend_next) and [`cic_expo_attend_message`](#fn-cic_expo_attend_message) when someone signs up or cancels, and [`cic_expo_students_over`](#fn-cic_expo_students_over) before it shows the attending students.
+- The address `GET /ci/v1/expo/me`, in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/), asks [`cic_expo_attend_why`](#fn-cic_expo_attend_why) what to say on the page.
+- [`reps.php`](/codebase/careers-industry-core/inc/expo/reps/) asks [`cic_expo_rep_link_live`](#fn-cic_expo_rep_link_live) before it opens a Representative's page.
+- [`cic_expo_show_match`](#fn-cic_expo_show_match) is the written-down form of a rule that runs in the visitor's <Term k="browser">browser</Term>, in the <Term k="theme">theme</Term>'s `site.js`.
+
+## Before reading this
+
+Read [About rules.php](/codebase/careers-industry-core/inc/expo/rules/) first, for the whole file. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function line by line.
+
+An account has a kind (`student`, `faculty`, `alumni`, `employer`, `community` or `admin`) and a status (`approved` once staff have let it in). An Expo Attendee's row has the status `attending` or `cancelled`.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_attend_kind" hash="1039e44c36">
+<Summary>Says whether a person's account may sign up to attend: an empty <Term k="string">string</Term> when it may, or `signin`, `not_attendee` or `inactive`.</Summary>
+
+**When it runs.** Under the Expo's <Term k="lock">lock</Term> in [`cic_expo_attend`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend), first of its checks, each time someone signs up. The address `GET /ci/v1/expo/me` asks it too, and hands the answer to [`cic_expo_attend_why`](#fn-cic_expo_attend_why).
+
+**What goes in / what comes out.** The account's kind (empty when signed out; for an account still waiting, the kind it asked for, from `cic_expo_kind`) and its status. It hands back `''`, `signin`, `not_attendee` or `inactive`.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_attend_kind">
+  <Step lines="1">The name, the kind and the status, and `: string`.</Step>
+  <Step lines="2-4">Signed out: `signin`.</Step>
+  <Step lines="5-7">Only a student, a faculty member or an alum can attend. Anyone else, staff included, gets `not_attendee`.</Step>
+  <Step lines="8-9">One of those three with an `approved` account may sign up (`''`); a waiting one gets `inactive`.</Step>
+</Walkthrough>
+
+**If you changed this.** Other kinds of account could sign up, or fewer could. The page's sign-up button follows the same answer through `GET /ci/v1/expo/me`. `dev/checks.php` <Term k="test">tests</Term> seven cases: signed out, an approved student and alum, a waiting faculty member, an employer, staff, and a waiting account with no role.
+
+**Related.** Called by [`cic_expo_attend`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend) and the `GET /ci/v1/expo/me` route in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_signup_close_default" hash="e8efe62c77">
+<Summary>Works out when sign-up to attend closes if staff don't choose a date: 11:59 pm on the day before the Expo starts.</Summary>
+
+**When it runs.** When [`cic_expo_signup_close_ts`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_signup_close_ts) finds no `settings.signup_close` saved. On the staff screens, [`cic_expo_details_rows`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_details_rows) shows it as the default, and [`cic_expo_details_in`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_details_in) passes its name to `cic_expo_deadline_pick`, which uses it when staff leave the date empty.
+
+**What goes in / what comes out.** The Expo's start, as a <Term k="timestamp">timestamp</Term>, and the <Term k="time-zone">time zone</Term> to count days in. It hands back the deadline as a timestamp.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_signup_close_default">
+  <Step lines="1">The name, the start and the time zone.</Step>
+  <Step lines="2-3">The start as a PHP `DateTime`, read on Chicago's clock.</Step>
+  <Step lines="4-5">Back one calendar day, then the clock set to 23:59.</Step>
+  <Step lines="6-7">Hands back that moment as a timestamp.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Expo with no sign-up date saved would close at your new time, on the page and in `cic_expo_attend`. A booking at the Expo's [Review Event](/domain-words/#review-event), or staff adding someone, may still sign people up after it. `dev/checks.php` checks that an Expo on April 16, 2027 closes on April 15 at 11:59 pm, and one on April 4 on April 3, across the change of clocks.
+
+**Related.** Called by [`cic_expo_signup_close_ts`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_signup_close_ts), [`cic_expo_details_in`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_details_in) and [`cic_expo_details_rows`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_details_rows).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_students_over" hash="89b1fc511a">
+<Summary>Says whether the list of attending students is no longer shown to anyone but staff: once the Expo is cancelled, or 30 days after it ends.</Summary>
+
+**When it runs.** In [`cic_expo_students_viewer`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_students_viewer), which decides who may see the attending students, before it looks at the person.
+
+**What goes in / what comes out.** The Expo's end as a timestamp, the time now, and the Expo's status (empty when not known). It hands back `true` when the list is over.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_students_over">
+  <Step lines="1">The name, the three arguments, and `: bool`. `$status = ''` gives the status a default, so a caller may leave it out.</Step>
+  <Step lines="2-3">Over when the status is `cancelled`, or when now is more than 30 days after the end. `DAY_IN_SECONDS` is WordPress's <Term k="constant">constant</Term> for 86400.</Step>
+</Walkthrough>
+
+**If you changed this.** [Exhibitors](/domain-words/#exhibitor) and faculty and alumni attendees would see the students for longer or shorter. Staff always see them. `dev/checks.php` checks the 30th day and the second after it, and that `cic_expo_students_viewer` passes the Expo's status.
+
+**Related.** Called by [`cic_expo_students_viewer`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_students_viewer).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_rep_link_live" hash="3c2237183c">
+<Summary>Says whether a Representative's own link still works: until 7 days after the Expo ends, and never once it is cancelled.</Summary>
+
+**When it runs.** In [`cic_expo_rep_context`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_rep_context), each time a Representative opens their link.
+
+**What goes in / what comes out.** The Expo's status, its end and the time now. It hands back `true` while the link works.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_rep_link_live">
+  <Step lines="1">The name, the three arguments, and `: bool`.</Step>
+  <Step lines="2-3">Live when the Expo isn't `cancelled` and now is no more than 7 days after its end.</Step>
+</Walkthrough>
+
+**If you changed this.** Representatives could open their table, the Expo's details and their read-only [My Expo](/domain-words/#my-expo) for a longer or shorter time. A link that has stopped working gets the same answer as a wrong one: "That link isn’t valid any more. Ask your organization for a new one." `dev/checks.php` checks the day of the Expo, the 7th day after and the second after that, and that a cancelled Expo's links stop at once.
+
+**Related.** Called by [`cic_expo_rep_context`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_rep_context).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_attend_next" hash="467cd1ea64">
+<Summary>The status table of an Expo Attendee: signing up leads to `attending`, cancelling to `cancelled`, and any other move is `null` (PHP's word for "nothing"), not allowed.</Summary>
+
+**When it runs.** Under the Expo's lock, in [`cic_expo_attend`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend) (with `attend`) and [`cic_expo_attend_cancel`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend_cancel) (with `cancel`).
+
+**What goes in / what comes out.** The person's status for this Expo, or `null` when they have never signed up, and the action: `attend` or `cancel`. It hands back the next status, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_attend_next">
+  <Step lines="1">The name. `?string` before `$status` means it may be text or `null`.</Step>
+  <Step lines="2-4">Someone never signed up, or who cancelled, may sign up: `attending`.</Step>
+  <Step lines="5-7">Someone attending may cancel: `cancelled`.</Step>
+  <Step lines="8-9">Anything else, like signing up twice, is `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** `cic_expo_attend` answers "You’re already signed up." when this gives `null`, and `cic_expo_attend_cancel` "You’re not signed up.", so a change here changes what people may do twice. `dev/checks.php` checks five moves.
+
+**Related.** Called by [`cic_expo_attend`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend) and [`cic_expo_attend_cancel`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend_cancel).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_attend_why" hash="cfa44aefef">
+<Summary>Says what the Expo page should tell a person about signing up: nothing when they may sign up or already have, or why not, in the same order the sign-up itself checks.</Summary>
+
+**When it runs.** When the Expo page asks `GET /ci/v1/expo/me` in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/). The route puts the answer in the <Term k="response">response</Term> as `attend`.
+
+**What goes in / what comes out.** [`cic_expo_attend_kind`](#fn-cic_expo_attend_kind)'s answer, whether they are attending, whether the Expo is open (published and its day not over), the time now and the sign-up deadline. It hands back `''`, one of `cic_expo_attend_kind`'s codes, `over` or `closed`.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_attend_why">
+  <Step lines="1">The name and the five facts.</Step>
+  <Step lines="2-4">Someone already attending is never refused: `''`, so the page can show "You're signed up".</Step>
+  <Step lines="5-7">The account comes first: `signin`, `not_attendee` or `inactive`.</Step>
+  <Step lines="8-10">An Expo that isn't open: `over`.</Step>
+  <Step lines="11-12">After the deadline, `closed`; otherwise `''`.</Step>
+</Walkthrough>
+
+**If you changed this.** The page would show a different reason, or offer the button when the sign-up would refuse. The order matters: it is the order [`cic_expo_attend`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend) checks in, so the page names the same reason the sign-up would give. `dev/checks.php` checks that attending is never refused, that the account comes first, and that "over" comes before "closed".
+
+**Related.** Uses the answer of [`cic_expo_attend_kind`](#fn-cic_expo_attend_kind). Called by the `GET /ci/v1/expo/me` route in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_attend_message" hash="205c4dfca4">
+<Summary>Turns a refusal code about signing up or cancelling into the sentence a person reads, like "Sign-up has closed. Contact us and we’ll add you."</Summary>
+
+**When it runs.** Whenever a sign-up or cancel is refused: in [`cic_expo_attend`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend) and [`cic_expo_attend_cancel`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend_cancel), and in `cic_expo_choose` in `myexpo.php` when someone chooses a [Program Item](/domain-words/#program-item) after the Expo is over.
+
+**What goes in / what comes out.** A code without its `cic_expo_` start, like `closed`. It hands back one sentence.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_attend_message">
+  <Step lines="1">The name, the code, and `: string`.</Step>
+  <Step lines="2-9">A list of seven codes, each with its sentence.</Step>
+  <Step lines="10-11">It looks the code up with `[ $code ]`. A code that isn't in the list gets "That didn’t work. Please try again." `??` gives that when the lookup finds nothing.</Step>
+</Walkthrough>
+
+**If you changed this.** The words in the error the sign-up address answers with would change. The theme's `expo-live.js` keeps its own copy of three of these sentences for the page, so change them there too. Its "over" sentence already differs by a full stop. `dev/checks.php` checks that each code has its own sentence and the exact words for `closed`.
+
+**Related.** Called by [`cic_expo_attend`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend), [`cic_expo_attend_cancel`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend_cancel) and `cic_expo_choose` in [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_show_match" hash="13dcb5ee8a">
+<Summary>The "Show to" rule of the Expo page: whether a Group <Term k="block">block</Term> meant for one audience, like students or partners, is shown to this visitor.</Summary>
+
+**When it runs.** Only in `dev/checks.php`. No code of the <Term k="plugin">plugin</Term> or the theme calls it. The rule that really runs is `ciShowMatch` in the theme's `site.js`, in the visitor's browser, and `dev/checks.php` runs both with the same cases to prove they give the same answers.
+
+**What goes in / what comes out.** The group's "Show to" value (empty for everyone, or `signed-out`, `students`, `faculty`, `alumni`, `partners`, `exhibitors`, `attendees` or `presenters`) and the facts about the visitor: signed in, kind, approved, an alum with employer status, an Exhibitor, attending, a presenter. It hands back `true` to show the group.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_show_match">
+  <Step lines="1">The name, the value and the visitor.</Step>
+  <Step lines="2-3">Whether they are signed in, and their kind.</Step>
+  <Step lines="4-6">Everyone sees a group with no audience, and staff (kind `admin`) see every group.</Step>
+  <Step lines="7-9">`signed-out` is shown only to someone who isn't signed in.</Step>
+  <Step lines="10-12">Every other audience needs a signed-in, approved account. An account still waiting sees only the groups for everyone.</Step>
+  <Step lines="13-19">`switch` picks the case that matches the value. Students, faculty and alumni each see their own.</Step>
+  <Step lines="20-21">Partners: employers, community partners, and alumni with employer status.</Step>
+  <Step lines="22-27">Exhibitors, attendees and presenters, from the facts the page fetched.</Step>
+  <Step lines="28-30">A value it doesn't know is shown to nobody.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing on the site would change, because nothing calls it. `dev/checks.php` would fail, since its cases and `ciShowMatch` would no longer agree. To change what visitors see, change `ciShowMatch` in `site.js` and this function together. Either way it is page tailoring, not a lock: the hidden groups are still in the page.
+
+**Related.** Mirrored by `ciShowMatch` in the theme's `careers-industry/assets/js/site.js`. Called only by `dev/checks.php`.
+</Function>

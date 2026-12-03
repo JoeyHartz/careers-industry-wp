@@ -1,0 +1,193 @@
+---
+title: The Schedule, Workshop Places and My Expo
+description: The third part of rules.php. When two times overlap, the clashes staff see in the Expo Schedule, what choosing a Workshop gives, who on a waitlist goes next and where each person stands, how a person's email is stored, and the notes on My Expo.
+source: careers-industry-core/inc/expo/rules.php
+sidebar:
+  label: Schedule, places and My Expo
+  order: 3
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the third part of [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/), the <Term k="file">file</Term> of the [Expo](/domain-words/#expo)'s rules. Its <Term k="function">functions</Term> are about time and places on the Expo's day:
+
+- **Overlaps and clashes.** When two times overlap, and which [Schedule Entries](/domain-words/#schedule-entry) clash in the [Expo Schedule](/domain-words/#expo-schedule): two in one [Space](/domain-words/#space) at once, one person in two at once, or a Workshop bigger than its room.
+- **[Workshop Places](/domain-words/#workshop-place).** Whether choosing a Workshop gives a place or a spot on its waitlist, who on the waitlist goes next, each person's place in the queue, and what staff are told when a Workshop now holds more people than its capacity.
+- **[My Expo](/domain-words/#my-expo).** The notes that warn a person when two of their own things overlap.
+- **Emails on the Program.** The one way a person's email is stored on a [Program Item](/domain-words/#program-item), so matching by email is exact.
+
+Each one is a <Term k="pure-function">pure function</Term>: it is handed its facts and hands back an answer.
+
+## Where it fits
+
+- `schedule.php` asks [`cic_expo_clashes`](#fn-cic_expo_clashes) for the warnings on the Expo Schedule screen.
+- `myexpo.php` asks [`cic_expo_place_decide`](#fn-cic_expo_place_decide), [`cic_expo_promote_next`](#fn-cic_expo_promote_next), [`cic_expo_wait_position`](#fn-cic_expo_wait_position) and [`cic_expo_my_notes`](#fn-cic_expo_my_notes) when someone chooses a Workshop, when the waitlist moves up, and when it draws a person's day.
+- [`program.php`](/codebase/careers-industry-core/inc/expo/program/), [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/), `myexpo.php` and `inc/privacy.php` store and compare emails through [`cic_expo_person_email`](#fn-cic_expo_person_email).
+- The staff screens in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/) show [`cic_expo_capacity_note`](#fn-cic_expo_capacity_note) after a Workshop is saved.
+
+## Before reading this
+
+Read [About rules.php](/codebase/careers-industry-core/inc/expo/rules/) first, for the whole file. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function line by line.
+
+A person's choice of a Program Item is one row with a status: `chosen` (a Talk, a Panel or a Workshop with no capacity), `place` (a Workshop Place) or `waitlist`.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_overlaps" hash="976bdd659a">
+<Summary>Says whether two stretches of time overlap. Two that only touch, one ending as the other starts, don't.</Summary>
+
+**When it runs.** Inside [`cic_expo_clashes`](#fn-cic_expo_clashes) and [`cic_expo_my_notes`](#fn-cic_expo_my_notes) in this file, and in `cic_expo_place_clash` and `cic_expo_held_clash` in `myexpo.php`, which stop a person holding two Workshop Places at the same time.
+
+**What goes in / what comes out.** The start and end of the first stretch, then of the second, each as a <Term k="timestamp">timestamp</Term>. It hands back `true` when they overlap.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_overlaps">
+  <Step lines="1">The name and the four times, and `: bool`: it hands back true or false.</Step>
+  <Step lines="2-3">They overlap when each one starts before the other ends. `<` rather than `<=` is what lets two stretches touch: a Talk ending at 11:00 and a Workshop starting at 11:00 don't overlap.</Step>
+</Walkthrough>
+
+**If you changed this.** Every overlap rule of the Expo would change at once: staff's clash warnings, the notes on My Expo, and whether someone may hold two Workshop Places back to back. An entry with no time yet has a start and end of 0, which never overlaps anything here. `dev/checks.php` <Term k="test">tests</Term> two touching stretches (no overlap) and one inside another (overlap).
+
+**Related.** Called by [`cic_expo_clashes`](#fn-cic_expo_clashes), [`cic_expo_my_notes`](#fn-cic_expo_my_notes), and `cic_expo_place_clash` and `cic_expo_held_clash` in [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_clashes" hash="8230f83938">
+<Summary>Finds the clashes in an Expo Schedule: two entries in one Space at once, one person in two entries at once, and a Workshop whose capacity is more than its Space holds.</Summary>
+
+**When it runs.** When `cic_expo_schedule_clashes` in `schedule.php` builds the warnings staff see on the Expo Schedule. It reads the entries, the Workshops' capacities, the Spaces and the people of each entry, hands them here, and writes a sentence for each clash.
+
+**What goes in / what comes out.** The entries, each with an `id`, its times, its Space, its `capacity` (a Workshop's, else 0) and its Space's capacity; and, for each entry's ID, the people in it, each as a key like `u:12` (an account) or `e:` and an email. It hands back a list of clashes, each with a `type` (`space`, `person` or `capacity`), the two entries `a` and `b` (`b` is 0 for a capacity clash) and `who` (the person's key, for a person clash).
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_clashes">
+  <Step lines="1">The name, the two arguments, and `: array`.</Step>
+  <Step lines="2-8">It keeps only real rows and sorts them by ID with `usort`, which takes an <Term k="anonymous-function">anonymous function</Term> to compare two rows. `<=>` answers -1, 0 or 1. Sorting first means the same Schedule always gives its clashes in the same order.</Step>
+  <Step lines="9-15">An empty list for the answer, and a loop over every entry. For each one it notes its ID, its capacity and its Space's capacity.</Step>
+  <Step lines="16-23">A capacity clash: both capacities are set and the Workshop's is bigger.</Step>
+  <Step lines="24-29">A second loop over the entries after this one, so each pair is looked at once. A pair that doesn't overlap ([`cic_expo_overlaps`](#fn-cic_expo_overlaps)) is skipped.</Step>
+  <Step lines="30-38">A Space clash: both are in the same Space. An entry with no Space (0) never clashes this way.</Step>
+  <Step lines="39-50">A person clash: for each person in the first entry, once each, who is also in the second. Each such person is one clash.</Step>
+  <Step lines="51-54">The loops end and it hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see other warnings on the Expo Schedule. The warnings only inform: nothing here stops staff saving an entry. `dev/checks.php` checks one of each kind: two overlapping entries in Space 7, one person `u:5` in two entries at once, and a Workshop of 40 in a Space of 30.
+
+**Related.** Uses [`cic_expo_overlaps`](#fn-cic_expo_overlaps). Called by `cic_expo_schedule_clashes` in [`schedule.php`](/codebase/careers-industry-core/inc/expo/schedule/).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_place_decide" hash="287614d773">
+<Summary>Says what choosing a Workshop gives: a plain choice when it holds no places, a Workshop Place when one is free and nobody is waiting, or a spot on its waitlist.</Summary>
+
+**When it runs.** Under the Expo's <Term k="lock">lock</Term>, when an [Expo Attendee](/domain-words/#expo-attendee) adds a Program Item to My Expo, in `cic_expo_choose` in `myexpo.php`. That function passes a capacity of 0 for anything that isn't a Workshop with a capacity.
+
+**What goes in / what comes out.** The Workshop's capacity (0 for no limit), the places already taken, and how many are waiting (0 when left out). It hands back `chosen`, `place` or `waitlist`.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_place_decide">
+  <Step lines="1">The name and its three arguments. `$waiting = 0` gives the last one a default.</Step>
+  <Step lines="2-4">No capacity: a plain `chosen`, which holds nothing.</Step>
+  <Step lines="5-6">A place when one is free and nobody is waiting. Anyone waiting keeps their turn, so a new chooser joins the back of the line even if a place is free; the waitlist then moves up in order.</Step>
+</Walkthrough>
+
+**If you changed this.** Who gets a place would change. A new chooser who joins the waitlist while a place is free is not left waiting long: `cic_expo_choose` moves the waitlist up at once, in order, and the chooser may get the place in turn. `dev/checks.php` checks an open Workshop, room, full, and room with someone waiting.
+
+**Related.** Called by `cic_expo_choose` in [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_promote_next" hash="ddbe901d7d">
+<Summary>Picks who on a Workshop's waitlist goes next: the one who joined first, and of two who joined at the same moment, the lower ID.</Summary>
+
+**When it runs.** In `cic_expo_promote_locked` in `myexpo.php`, once for each free place, under the Expo's lock. That function runs whenever places may have come free: a Workshop given more places, someone choosing or removing a Workshop, a place released.
+
+**What goes in / what comes out.** The waitlist's rows, each with an `id` and the time it was `created`. It hands back the ID of the row to promote, or 0 when there is none.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_promote_next">
+  <Step lines="1">The name, the rows, and `: int`.</Step>
+  <Step lines="2-6">No best row yet. It goes through the rows, skipping anything that isn't a row.</Step>
+  <Step lines="7-10">PHP compares two small <Term k="array">arrays</Term> item by item: first the time joined, then the ID. The smaller pair wins, so the earliest row is kept.</Step>
+  <Step lines="11-12">Hands back the best row's ID, or 0.</Step>
+</Walkthrough>
+
+**If you changed this.** People would be promoted in another order, and their email "a place opened up" would go to someone else. `cic_expo_promote_locked` may skip the row this picks, when that person already holds a place at the same time; they keep their turn for later. `dev/checks.php` checks that of two rows the earlier one wins.
+
+**Related.** Called by `cic_expo_promote_locked` in [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_person_email" hash="b50d88030b">
+<Summary>Writes an email the one way the Program stores it: no spaces around it, all lowercase, and at most 190 characters.</Summary>
+
+**When it runs.** Wherever a person on the Program is stored or looked up by email: [`cic_expo_person_add`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_add), the only place a person's row is added, and the code that matches people by email in `program.php`, `myexpo.php`, `survey.php` and a person's export and erasure in `inc/privacy.php`.
+
+**What goes in / what comes out.** An email address as text. It hands back the stored form.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_person_email">
+  <Step lines="1">The name, the email, and `: string`.</Step>
+  <Step lines="2-3">`trim` removes the spaces, `mb_strtolower` lowercases every letter, accented ones included, and `mb_substr` keeps the first 190 characters, all the column holds.</Step>
+</Walkthrough>
+
+**If you changed this.** Rows already stored would keep the old form, and lookups with the new form could miss them: a presenter might stop seeing their own Program Item. That is why there is one function for both sides. `dev/checks.php` checks that `ÉLAN@X.COM` becomes `élan@x.com`, that spaces and a line break are trimmed, that a long address is cut to 190, and that the only insert of a person's row goes through this function.
+
+**Related.** Called by [`cic_expo_person_add`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_add) and the other functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_capacity_note" hash="667c6e2b78">
+<Summary>Writes what staff are told after saving a Workshop whose capacity is now below the places already held, or nothing.</Summary>
+
+**When it runs.** In [`cic_expo_do_item`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_do_item), after staff save a Program Item.
+
+**What goes in / what comes out.** The Workshop's capacity and the places held. It hands back a sentence, or an empty <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_capacity_note">
+  <Step lines="1">The name and the two numbers.</Step>
+  <Step lines="2-4">No capacity, or no more places held than it allows: nothing to say.</Step>
+  <Step lines="5-6">Otherwise, for example, "3 places are held, more than its capacity of 2; nobody is bumped — new choosers join the waitlist."</Step>
+</Walkthrough>
+
+**If you changed this.** Only the message staff read would change. Lowering a capacity never takes places away from people: the sentence says so, and that is what the code does. `dev/checks.php` checks the exact sentence for 3 places and a capacity of 2, and that 2 and 2, or no capacity, give nothing.
+
+**Related.** Called by [`cic_expo_do_item`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_do_item).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_wait_position" hash="0850372a8c">
+<Summary>Says where one row stands on a Workshop's waitlist: 1 for the first in line, 0 when it isn't on the list.</Summary>
+
+**When it runs.** When a person joins a waitlist (`cic_expo_choose` in `myexpo.php`), when their day is drawn (`cic_expo_my_for`), when a Workshop given a capacity puts people on its waitlist ([`cic_expo_item_save`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_save)), and in a person's export in `inc/privacy.php`.
+
+**What goes in / what comes out.** The waitlist's rows and the ID of one row. It hands back its place in the queue.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_wait_position">
+  <Step lines="1">The name, the rows and the ID.</Step>
+  <Step lines="2-7">It finds the row with that ID.</Step>
+  <Step lines="8-10">Not there: 0.</Step>
+  <Step lines="11-17">It counts the rows ahead of it: joined earlier, or at the same moment with a lower ID, the same order [`cic_expo_promote_next`](#fn-cic_expo_promote_next) uses. It starts at 1, so the first in line is 1.</Step>
+  <Step lines="18-19">Hands back the place.</Step>
+</Walkthrough>
+
+**If you changed this.** People would read another number on My Expo and in their email. It must keep the same order as `cic_expo_promote_next`, or the person told "you're first" might not be promoted first. `dev/checks.php` checks three rows: two that joined on the same day are 1 and 2 by ID, the later one is 3, and a missing ID is 0.
+
+**Related.** Called by [`cic_expo_item_save`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_save), `cic_expo_choose` and `cic_expo_my_for` in [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/), and `cic_priv_groups` in `inc/privacy.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_my_notes" hash="45abfb3aaf">
+<Summary>Writes the notes on one person's My Expo: two of their own things at the same time, or anything at the same time as their portfolio review.</Summary>
+
+**When it runs.** In `cic_expo_my_for` in `myexpo.php`, each time a person's day is built: for My Expo, for a [Representative](/domain-words/#representative)'s page, and for the day's <Term k="calendar-file">calendar file</Term>.
+
+**What goes in / what comes out.** The person's day, each entry with a `key`, a `title`, a `start` and `end` (`null`, PHP's word for "nothing", when it has no time yet), and `mine`, which says why it is theirs. It hands back a list of notes, each with a `type`, the keys of the two entries, and the sentence.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_my_notes">
+  <Step lines="1">The name, the day, and `: array`.</Step>
+  <Step lines="2-8">Only the person's own things count: what they chose, a place, a waitlist, what they present, the [Review Event](/domain-words/#review-event) they review at, and their own [Review Session](/domain-words/#review-session). [Fixed Entries](/domain-words/#fixed-entry) (`fixed`) and the career fair where they hold a table (`table`) are left out, because the fair spans the day. An entry with no time is left out too.</Step>
+  <Step lines="9-17">Each pair is looked at once. A pair that doesn't overlap is skipped.</Step>
+  <Step lines="18-21">If one of the two is their Review Session, the note is `review_overlap`, and the other entry goes first, so the sentence reads "Panel overlaps your portfolio review."</Step>
+  <Step lines="22-27">The note: its type, the two keys, and the sentence, either that sentence or "Talk and Panel overlap."</Step>
+  <Step lines="28-31">The loops end and it hands back the notes.</Step>
+</Walkthrough>
+
+**If you changed this.** People would see other warnings on My Expo. The notes only warn: two Talks at the same time are allowed. Two Workshop Places at the same time are stopped elsewhere, in `myexpo.php`. `dev/checks.php` checks a day with the career fair, a Talk, a Panel, a review and an untimed item: the Talk and Panel overlap, the Panel overlaps the review, and the fair and the untimed item make no note.
+
+**Related.** Uses [`cic_expo_overlaps`](#fn-cic_expo_overlaps). Called by `cic_expo_my_for` in [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/).
+</Function>

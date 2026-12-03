@@ -1,0 +1,263 @@
+---
+title: attendees.php
+description: Expo Attendees. Signing up to attend the Expo and cancelling, who attends and how many, and who may see the attending students.
+source: careers-industry-core/inc/expo/attendees.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+An [Expo Attendee](/domain-words/#expo-attendee) is a student, faculty member or alum who signed up to attend an [Expo](/domain-words/#expo). This <Term k="file">file</Term> of the <Term k="plugin">plugin</Term> keeps their sign-ups. It signs a person up, cancels a sign-up, lists who attends, counts them for staff, and decides who may see the attending students' cards.
+
+Each sign-up is one row in the attendees <Term k="table">table</Term>, one per person and Expo. Cancelling never deletes the row: it sets its status to `cancelled`, and signing up again sets it back to `attending`.
+
+## Where it fits
+
+Choose Next to follow a student who signs up and later cancels.
+
+<Flow title="A student signs up, then cancels">
+  <Stage label="Sign up" who="browser">On the Expo page, the student presses the sign-up button. The page's <Term k="javascript">JavaScript</Term> sends a POST <Term k="request">request</Term> to the <Term k="rest-api">REST API</Term> address `/wp-json/ci/v1/expo/attend`.</Stage>
+  <Stage label="Check" who="plugin">The address's code in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/) calls [`cic_expo_attend`](#fn-cic_expo_attend). Holding the Expo's <Term k="lock">lock</Term>, it checks the account, the Expo and the deadline, then writes the row.</Stage>
+  <Stage label="Confirm" who="plugin">After the lock, the student gets the "you're signed up" <Term k="email">email</Term>, with a <Term k="calendar-file">calendar file</Term> for the day.</Stage>
+  <Stage label="Cancel" who="browser">Later, the student cancels. The page sends DELETE to the same address, and [`cic_expo_attend_cancel`](#fn-cic_expo_attend_cancel) marks the row `cancelled`.</Stage>
+  <Stage label="Tidy up" who="database">Their [Workshop Places](/domain-words/#workshop-place) go to the next people waiting, and their booked [Review Sessions](/domain-words/#review-session) at the Expo's [Review Event](/domain-words/#review-event) are cancelled, through [`review.php`](/codebase/careers-industry-core/inc/expo/review/).</Stage>
+  <Stage label="Tell" who="plugin">The student gets the "your sign-up is cancelled" email. If a review couldn't be cancelled, the email says so, and staff get an alert.</Stage>
+</Flow>
+
+Other files use this one:
+
+- [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/) answers the sign-up, the cancel, the signed-in person's Expo facts and the list of attending students with the functions here.
+- Staff add an Expo Attendee from the Expo's screen ([`cic_expo_do_attend_add`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_attend_add)) and see the counts there ([`cic_expo_admin_attendees`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_attendees)).
+- Booking a review at the Expo's Review Event signs the student up, through [`cic_expo_review_booked`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_booked). An alum's [Program Pitch](/domain-words/#program-pitch) signs them up too ([`pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/)).
+- [`day.php`](/codebase/careers-industry-core/inc/expo/day/), `myexpo.php`, `program.php` and `notify.php` read who attends.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. The Expo's tables are on the [`schema.php`](/codebase/careers-industry-core/inc/expo/schema/) page. The Expo's lock comes from `cic_expo_locked` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/): it lets only one request at a time change one Expo, so two clicks can't both pass a check and both write.
+
+## What runs when the file loads
+
+Only the usual first lines: the file stops if `ABSPATH` isn't defined, which means <Term k="wordpress">WordPress</Term> didn't load it. Everything else is a function, run when other code calls it.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/attendees.php" name="cic_expo_attendee_row" hash="9cd09f373c">
+<Summary>Tidies one row read from the attendees table: its three ID numbers become real whole numbers.</Summary>
+
+**When it runs.** Each time [`cic_expo_attendee`](#fn-cic_expo_attendee) reads a row, and in [`cic_expo_attendees_of`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_attendees_of), which lists an Expo's attendees for staff.
+
+**What goes in / what comes out.** One row as an <Term k="array">array</Term>, as the <Term k="database">database</Term> gives it. The database hands every value back as text, a <Term k="string">string</Term>. It returns the same row with `id`, `expo_id` and `user_id` as <Term k="number">numbers</Term>.
+
+<Walkthrough file="careers-industry-core/inc/expo/attendees.php" name="cic_expo_attendee_row">
+  <Step lines="1">The name, the row it is given, and `: array`: it hands back an array.</Step>
+  <Step lines="2-4">A <Term k="loop">loop</Term> over the three ID columns. `(int)` turns each one from text into a whole number.</Step>
+  <Step lines="5-6">Hands back the row. Every other column is left as it was.</Step>
+</Walkthrough>
+
+**If you changed this.** Code that compares these IDs with `===`, which is true only when two values are the same kind of thing as well as equal, would start to disagree. `'5' === 5` is false, so a check like "is this my row?" could fail without an error.
+
+**Related.** Called by [`cic_expo_attendee`](#fn-cic_expo_attendee) and [`cic_expo_attendees_of`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_attendees_of).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/attendees.php" name="cic_expo_attendee" hash="118a9d05b7">
+<Summary>Finds one person's sign-up row for one Expo, whatever its status, or nothing.</Summary>
+
+**When it runs.** Whenever code needs to know whether someone attends. [`cic_expo_attend`](#fn-cic_expo_attend) and [`cic_expo_attend_cancel`](#fn-cic_expo_attend_cancel) read the row before and after they change it. [`cic_expo_students_viewer`](#fn-cic_expo_students_viewer) asks whether the viewer attends. The address `/wp-json/ci/v1/expo/me` in `rest.php` asks for the signed-in person, and so do code in `day.php`, `pitches.php` and `myexpo.php`.
+
+**What goes in / what comes out.** The Expo's ID and the person's ID. It returns the row, or `null`, which means nothing, when the person never signed up. A cancelled sign-up still has a row, with status `cancelled`.
+
+<Walkthrough file="careers-industry-core/inc/expo/attendees.php" name="cic_expo_attendee">
+  <Step lines="1">The name, the two IDs, and `: ?array`. The `?` means it may hand back `null` instead of an array.</Step>
+  <Step lines="2-3">`$wpdb` is WordPress's way into the database. `$t` is the attendees table's name, from `cic_expo_tables` in `schema.php`.</Step>
+  <Step lines="4">Asks the database for the row with this Expo and this person. `prepare` puts the two numbers into the <Term k="sql">SQL</Term> safely. `ARRAY_A` asks for the row as an array with column names.</Step>
+  <Step lines="5-6">A row is tidied by [`cic_expo_attendee_row`](#fn-cic_expo_attendee_row). No row gives `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every check of "does this person attend?" would follow, from the sign-up button on the Expo page to who may see the attending students. The table allows only one row per Expo and person, so there is never more than one to find.
+
+**Related.** Uses [`cic_expo_attendee_row`](#fn-cic_expo_attendee_row) and `cic_expo_tables` in [`schema.php`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables). Called by [`cic_expo_attend`](#fn-cic_expo_attend), [`cic_expo_attend_cancel`](#fn-cic_expo_attend_cancel), [`cic_expo_students_viewer`](#fn-cic_expo_students_viewer) and the files named above.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/attendees.php" name="cic_expo_signup_close_ts" hash="99992fe077">
+<Summary>Works out when sign-up closes for an Expo: the date staff chose, or else 11:59 pm Chicago time on the day before the Expo.</Summary>
+
+**When it runs.** In [`cic_expo_attend`](#fn-cic_expo_attend), before it signs someone up. The address `/wp-json/ci/v1/expo/me` uses it to say whether sign-up is open, and `cic_expo_front_build` in [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_build) puts it in the Expo page's data. The Expo's screen shows it in four places, from the details form to the Expo Attendees section.
+
+**What goes in / what comes out.** The Expo as an array. It returns the closing time as a <Term k="timestamp">timestamp</Term>.
+
+<Walkthrough file="careers-industry-core/inc/expo/attendees.php" name="cic_expo_signup_close_ts">
+  <Step lines="1">The name, the Expo, and `: int`: it hands back a whole number.</Step>
+  <Step lines="2">Reads `signup_close` from the Expo's settings. `?? 0` gives 0 when there is none.</Step>
+  <Step lines="3-4">A date staff chose wins. Otherwise `cic_expo_signup_close_default` in `rules.php` works out 11:59 pm on the day before the Expo starts, in the Chicago <Term k="time-zone">time zone</Term> that `cic_ev_tz` gives.</Step>
+</Walkthrough>
+
+**If you changed this.** Students, faculty and alumni could sign up later or earlier, and the Expo page and the staff screen would show the new date. Staff adding someone, and a student booking a review, aren't stopped by it. The end-to-end <Term k="test">test</Term> `26-expo-attendees`, "after the sign-up deadline a student cannot sign up but staff can add them", checks it.
+
+**Related.** Uses `cic_expo_signup_close_default` in [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/) and [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz). Called by [`cic_expo_attend`](#fn-cic_expo_attend) and the places named above.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/attendees.php" name="cic_expo_attend" hash="91f41e5149">
+<Summary>Signs a person up to attend an Expo, under the Expo's lock, then emails them the confirmation with a calendar file.</Summary>
+
+**When it runs.** In four ways. A student, faculty member or alum presses sign-up on the Expo page, which sends POST to `/wp-json/ci/v1/expo/attend`. Staff add someone on the Expo's screen ([`cic_expo_do_attend_add`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_attend_add)). A student books a review at the Expo's Review Event ([`cic_expo_review_booked`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_booked)). An alum sends a Program Pitch (`cic_expo_pitch_create` in [`pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_create)).
+
+**What goes in / what comes out.** The Expo's ID, the person's ID, the `source` (`signup`, or `booking` for a review booking) and `$by_staff`, which is <Term k="boolean">true</Term> when staff add them. It returns the row with `created` set to true. If the sign-up is refused, it returns a `WP_Error`, WordPress's way of handing back a problem instead of a result. Each error has a code, a sentence and an HTTP <Term k="status-code">status code</Term>.
+
+<Walkthrough file="careers-industry-core/inc/expo/attendees.php" name="cic_expo_attend">
+  <Step lines="1">The name and its four <Term k="argument">arguments</Term>. The last two have default values, so most callers give only the first two.</Step>
+  <Step lines="2">`$err` is a small <Term k="anonymous-function">anonymous function</Term> that makes a `WP_Error`. Its code is `cic_expo_` and the short code, its sentence comes from `cic_expo_attend_message` in `rules.php`, and its status is the number given.</Step>
+  <Step lines="3-5">Everything up to the closing `);` runs inside `cic_expo_locked`, holding the Expo's lock. If someone else holds it for 10 seconds, the answer is 503 `cic_expo_busy`.</Step>
+  <Step lines="6-10">Who may attend. `cic_expo_kind` gives the account's kind, and `cic_expo_attend_kind` says why not, if they may not: `signin`, `inactive` (an account that isn't approved) or `not_attendee` (a partner, say). Any reason is refused with 403, which means forbidden.</Step>
+  <Step lines="11-14">The Expo, read afresh. It must exist, be [Published](/domain-words/#published), and not have ended. Otherwise: 409 `cic_expo_over`. 409 means the request clashes with how things are now.</Step>
+  <Step lines="15-17">The deadline from [`cic_expo_signup_close_ts`](#fn-cic_expo_signup_close_ts). It counts only for an ordinary sign-up: a review booking and staff skip it.</Step>
+  <Step lines="18-21">The person's row now. `cic_expo_attend_next` in `rules.php` says what the status becomes. Signing up is allowed only from no row or a cancelled one, so someone already attending gets 409 `cic_expo_already`.</Step>
+  <Step lines="22-24">Ready to write. `current_time( 'mysql', true )` is the time now in the world's shared clock, UTC, written the way the database stores dates.</Step>
+  <Step lines="25-36">A cancelled row is set back to `attending`, with the person's kind and source now.</Step>
+  <Step lines="37-49">Otherwise, with no row, a new one is added: the Expo, the person, their kind, the source, `attending`, and the time twice.</Step>
+  <Step lines="50-53">Reads the row back. If the write failed, or the row can't be read, the answer is 500 `cic_expo_save`. 500 means something went wrong on the <Term k="server">server</Term>.</Step>
+  <Step lines="54-57">Marks the row `created` and hands it out of the locked step.</Step>
+  <Step lines="58-60">After the lock, if nothing went wrong, `cic_expo_attend_mail` in `notify.php` sends the email `expo_attend_confirmed` at once, with the calendar file. It is sent after the lock because sending can be slow.</Step>
+  <Step lines="61-62">Hands back the row, or the error.</Step>
+</Walkthrough>
+
+**If you changed this.** Who can attend and when would change on the Expo page, the staff screen and the review booking together. Be careful with the order: the checks run under the lock, so two quick clicks can't make two rows, and the email goes out after it. A changed sentence for a refusal belongs in `cic_expo_attend_message`. The end-to-end tests in `26-expo-attendees` cover signing up with a calendar file, signing up twice, who may attend, the deadline, and a booking that signs a student up.
+
+**Related.** Uses [`cic_expo_attendee`](#fn-cic_expo_attendee), [`cic_expo_signup_close_ts`](#fn-cic_expo_signup_close_ts), `cic_expo_locked` and `cic_expo_kind` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/), `cic_expo_get` in [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get), the rules in [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/) and `cic_expo_attend_mail` in [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/). Called by the four places under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/expo/attendees.php" name="cic_expo_attend_cancel" hash="c8e2de9ec9">
+<Summary>Cancels a person's sign-up, then gives up their Workshop Places, cancels their reviews at the Expo, and emails them.</Summary>
+
+**When it runs.** When a signed-in Expo Attendee cancels on the Expo page, which sends DELETE to `/wp-json/ci/v1/expo/attend`. That address is the only caller.
+
+**What goes in / what comes out.** The Expo's ID and the person's ID. It returns the row, now `cancelled`, with one more entry, `review_kept`. That is `{ when }` when a review stays booked, and `null` otherwise. A refusal is a `WP_Error`: 409 `cic_expo_over` once the Expo isn't Published or its day has ended, and 409 `cic_expo_not_attending` for someone not signed up.
+
+<Walkthrough file="careers-industry-core/inc/expo/attendees.php" name="cic_expo_attend_cancel">
+  <Step lines="1">The name and the two IDs.</Step>
+  <Step lines="2-4">The first part runs under the Expo's lock, as signing up does.</Step>
+  <Step lines="5-8">The Expo must exist, be Published and not have ended. A sign-up can't be cancelled after the day.</Step>
+  <Step lines="9-12">The row now. `cic_expo_attend_next` allows cancelling only an `attending` row.</Step>
+  <Step lines="13-21">Sets the row's status to `cancelled` and its `updated` time.</Step>
+  <Step lines="22-24">`$wpdb->update` gives `false` when the write failed. Then the answer is 500 `cic_expo_save`.</Step>
+  <Step lines="25-27">Hands the row, read again, out of the locked step.</Step>
+  <Step lines="28-30">A refusal goes straight back. Nothing else happens.</Step>
+  <Step lines="31-34">After the lock, `cic_expo_release_places` in `myexpo.php` takes their Program Items off their [My Expo](/domain-words/#my-expo) and passes their Workshop Places to the waitlists. It takes the lock again itself. `function_exists` checks that file is loaded first.</Step>
+  <Step lines="35-36">[`cic_expo_review_cancel_for`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_cancel_for) cancels their booked reviews still to come. It hands back the ones it couldn't cancel, each with why: `closed` (too late to cancel online) or `busy`.</Step>
+  <Step lines="37-40">If any stayed booked, the earliest one is the one named. `cic_rev_slot_label` in `sessions.php` writes its time as a short line, like "Thu, Dec 3 · 5:20 pm". `review_kept` gets that time, or `null`.</Step>
+  <Step lines="41-43">Sends the email `expo_attend_cancelled` at once. When a review stayed booked, [`cic_expo_review_kept_note`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_kept_note) adds a sentence saying so.</Step>
+  <Step lines="44-46">And staff are told, through [`cic_expo_review_kept_alert`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_kept_alert).</Step>
+  <Step lines="47-48">Hands back the row.</Step>
+</Walkthrough>
+
+**If you changed this.** A cancelled student would keep, or lose, more than their sign-up. Moving the Workshop Places or the reviews inside the lock would hold the Expo's lock while other locks are taken, which the code avoids on purpose. The end-to-end tests in `26-expo-attendees` check cancelling, that it is refused after the Expo, that a booked review is cancelled, and the wording when a review stays booked because it is too late or the Review Event was busy.
+
+**Related.** Uses [`cic_expo_attendee`](#fn-cic_expo_attendee), `cic_expo_locked`, `cic_expo_release_places` in `myexpo.php`, [`cic_expo_review_cancel_for`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_cancel_for), [`cic_expo_review_kept_note`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_kept_note), [`cic_expo_review_kept_alert`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_kept_alert), [`cic_rev_slot_label`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_slot_label) and `cic_expo_attend_mail`. Called by the DELETE address in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/attendees.php" name="cic_expo_attendee_ids" hash="60be88f12e">
+<Summary>Lists the IDs of the people attending an Expo, in the order they signed up, all of them or one kind.</Summary>
+
+**When it runs.** [`cic_expo_students`](#fn-cic_expo_students) asks for the students. `cic_expo_panel_pool` in `program.php` asks for faculty and alumni: with Exhibitors' Representatives, they are the people staff may invite as [Panelists](/domain-words/#panelist). `cic_expo_attend_moved_mail` in `notify.php` asks for everyone, to email them when the Expo moves.
+
+**What goes in / what comes out.** The Expo's ID and a kind: `student`, `faculty`, `alumni`, or `''` for everyone. It returns a list of whole numbers.
+
+<Walkthrough file="careers-industry-core/inc/expo/attendees.php" name="cic_expo_attendee_ids">
+  <Step lines="1">The name, the ID, the kind (`''` when left out) and `: array`.</Step>
+  <Step lines="2-3">The database and the attendees table's name.</Step>
+  <Step lines="4-8">Two questions for the database, the same but for the kind. Both keep only rows that are `attending`, and `ORDER BY id` puts them in sign-up order. `get_col` hands back one column, the `user_id`.</Step>
+  <Step lines="9-10">`array_map( 'intval', … )` turns each ID into a whole number.</Step>
+</Walkthrough>
+
+**If you changed this.** The list of students others may see, the people staff can invite to a Panel, and who is emailed when the Expo moves would all change. Cancelled sign-ups are left out, so a person who cancelled is no longer emailed about a move.
+
+**Related.** Uses `cic_expo_tables`. Called by [`cic_expo_students`](#fn-cic_expo_students), and by functions in `program.php` and `notify.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/attendees.php" name="cic_expo_attend_counts" hash="42636e9152">
+<Summary>Counts how many students, faculty and alumni attend an Expo. Only staff see these numbers.</Summary>
+
+**When it runs.** On the Expo's screen, in [`cic_expo_admin_attendees`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_attendees). A test-only address in `tests/e2e/mu-plugins/ci-e2e.php` reads it too.
+
+**What goes in / what comes out.** The Expo's ID. It returns an array with three counts: `student`, `faculty` and `alumni`, each 0 when nobody of that kind attends.
+
+<Walkthrough file="careers-industry-core/inc/expo/attendees.php" name="cic_expo_attend_counts">
+  <Step lines="1">The name, the ID and `: array`.</Step>
+  <Step lines="2-8">The database, the table's name, and the three counts, each starting at 0.</Step>
+  <Step lines="9">One question for the database. `COUNT(*)` with `GROUP BY kind` counts the `attending` rows of each kind in one go.</Step>
+  <Step lines="10-14">Copies each count into the array, as a whole number. A kind that isn't one of the three is skipped.</Step>
+  <Step lines="15-16">Hands back the three counts.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see other numbers on the Expo's screen. The file's comment says these counts are never public: nothing on the Expo page asks for them, so keep it that way. The end-to-end test "staff see counts and the CSV" in `26-expo-attendees` checks them.
+
+**Related.** Uses `cic_expo_tables`. Called by [`cic_expo_admin_attendees`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_attendees).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/attendees.php" name="cic_expo_students_viewer" hash="efd6a145a8">
+<Summary>Decides whether a person may see the attending students' cards. It hands back `''` for yes, or a code that says why not.</Summary>
+
+**When it runs.** Twice in `rest.php`. `/wp-json/ci/v1/expo/me` sends its code to the Expo page as `students`, so the page knows whether to offer the cards. `/wp-json/ci/v1/expo/attendees` asks it again before it sends any card, and refuses with 403 and [`cic_expo_students_message`](#fn-cic_expo_students_message) when the code isn't `''`.
+
+**What goes in / what comes out.** The viewer's ID (0 when signed out) and the Expo's ID. It returns `''`, or one of five codes: `cic_expo_dir_signin`, `cic_expo_dir_over`, `cic_expo_dir_not_yours`, `cic_expo_dir_perm` and `cic_expo_dir_terms`.
+
+<Walkthrough file="careers-industry-core/inc/expo/attendees.php" name="cic_expo_students_viewer">
+  <Step lines="1">The name, the two IDs, and `: string`.</Step>
+  <Step lines="2-4">Signed out: sign in first.</Step>
+  <Step lines="5">The next checks are skipped for staff: `user_can( $uid, 'manage_options' )` is true for an Administrator.</Step>
+  <Step lines="6-9">`cic_expo_students_over` in `rules.php` says the cards are gone 30 days after the Expo ends, or at once when the Expo is [Cancelled](/domain-words/#cancelled). Either way the code is `cic_expo_dir_over`.</Step>
+  <Step lines="10-12">Who may look: a member of an [Exhibitor](/domain-words/#exhibitor) (`cic_expo_is_exhibitor` in `registrations.php`), or an approved faculty member or alum who is attending.</Step>
+  <Step lines="13-16">Anyone else, students included, gets `cic_expo_dir_not_yours`.</Step>
+  <Step lines="17-19">Everyone, staff too, must be allowed to use the student directory. `cic_dir_viewer` in `accounts/directory.php`, asked with `false`, checks that part without the terms.</Step>
+  <Step lines="20-21">Then asked again with the terms: someone who hasn't agreed to the student information terms gets `cic_expo_dir_terms`. Otherwise, `''`.</Step>
+</Walkthrough>
+
+**If you changed this.** You would change who sees students' names and what they share, which is private information. Both addresses ask this function, so the page and the data can't disagree. The end-to-end tests in `26-expo-attendees` check each case: an Exhibitor who agreed to the terms, a pending registration, a member without the directory permission, faculty, alumni and staff, and the 30 days. `dev/checks.php` checks that the Expo's status is passed in.
+
+**Related.** Uses [`cic_expo_attendee`](#fn-cic_expo_attendee), `cic_expo_students_over` in `rules.php`, `cic_expo_is_exhibitor` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_is_exhibitor), `cic_user_status` in `accounts/core.php` and `cic_dir_viewer` in `accounts/directory.php`. Its codes are worded by [`cic_expo_students_message`](#fn-cic_expo_students_message).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/attendees.php" name="cic_expo_students_message" hash="b662dcee8a">
+<Summary>Gives the sentence a person reads for each code [`cic_expo_students_viewer`](#fn-cic_expo_students_viewer) can hand back.</Summary>
+
+**When it runs.** In `/wp-json/ci/v1/expo/attendees`, when the viewer may not see the students. The sentence goes out with the 403.
+
+**What goes in / what comes out.** A code. It returns its sentence, or `''` for a code it doesn't know.
+
+<Walkthrough file="careers-industry-core/inc/expo/attendees.php" name="cic_expo_students_message">
+  <Step lines="1">The name, the code and `: string`.</Step>
+  <Step lines="2-8">An array of the five codes and their sentences. `[ $code ]` picks the one asked for, and `?? ''` gives `''` when there is none.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** People turned away from the attending students would read the new words on the Expo page. The page shows `ATT.err.message`, except for `cic_expo_dir_not_yours` and `cic_expo_dir_signin`, which it hides. Note that `cic_expo_dir_over` is also the code for a Cancelled Expo, whose sentence still talks about 30 days.
+
+**Related.** Words the codes of [`cic_expo_students_viewer`](#fn-cic_expo_students_viewer).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/attendees.php" name="cic_expo_students" hash="22647292cc">
+<Summary>Makes the cards of the attending students who share something, sorted by name. Students who share nothing are left out without a trace.</Summary>
+
+**When it runs.** In `/wp-json/ci/v1/expo/attendees`, once [`cic_expo_students_viewer`](#fn-cic_expo_students_viewer) has said yes.
+
+**What goes in / what comes out.** The Expo's ID. It returns a list of cards, each made by `cic_dir_card` in `accounts/directory.php`, the same card the student directory shows: name, major, year and what the student chose to share.
+
+<Walkthrough file="careers-industry-core/inc/expo/attendees.php" name="cic_expo_students">
+  <Step lines="1">The name, the ID and `: array`.</Step>
+  <Step lines="2">The attending students' IDs, from [`cic_expo_attendee_ids`](#fn-cic_expo_attendee_ids).</Step>
+  <Step lines="3-5">WordPress's `cache_users` reads all their accounts in one go, so the loop below doesn't ask the database once per student.</Step>
+  <Step lines="6-11">A card only for a student who shares something now (`cic_student_shares` hands back what they share).</Step>
+  <Step lines="12">`usort` sorts the cards. `strcasecmp` compares two names, ignoring capital letters.</Step>
+  <Step lines="13-14">Hands back the cards.</Step>
+</Walkthrough>
+
+**If you changed this.** Exhibitors, faculty and alumni would see other students on the Expo page. The function's comment promises it never counts or hints at the students who share nothing, so no change should add a count. The end-to-end test "a confirmed Exhibitor who agreed to the terms sees only attending students who share", in `26-expo-attendees`, checks it.
+
+**Related.** Uses [`cic_expo_attendee_ids`](#fn-cic_expo_attendee_ids), and `cic_student_shares` and `cic_dir_card` in `accounts/directory.php`.
+</Function>

@@ -1,0 +1,911 @@
+---
+title: review-event.js
+description: A Review Event's booking area, drawn in the browser. Students book a Review Session, Reviewers volunteer and set their times, and both answer the Session Survey, on the Expo's Review Event page and on an Event's own page.
+source: careers-industry/assets/js/sections/review-event.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+A [Review Event](/domain-words/#review-event) is a set of portfolio reviews: [Reviewers](/domain-words/#reviewer) offer times, and students book them. This <Term k="file">file</Term> draws the part of the page where that happens, the booking area, in the <Term k="browser">browser</Term>, with the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>.
+
+What the area shows depends on who is looking. A student sees the Reviewers, best match first, with their free times and a booking <Term k="form">form</Term>. Faculty, partners, alumni and staff see a Volunteer to review button, and once they have signed up, their own times to tick and the [Review Sessions](/domain-words/#review-session) booked with them. A signed-out visitor is offered both ways in, side by side. A Reviewer without an account arrives from a link in their <Term k="email">email</Term>, and sees their own sign-up.
+
+The same area also shows the [Session Survey](/domain-words/#session-survey), when someone follows the link in a survey email.
+
+It is drawn in two places. The Expo's Review Event has a page of its own, under Portfolio Reviews, and this file draws the whole page: heading, booking area, "About" and "How it works". An [Event](/domain-words/#event)'s Review Event lives on the Event's own page, which draws its own heading and description, so this file draws only the booking area there.
+
+Two rules run through the file. Nothing about a person is in the page's <Term k="html">HTML</Term>: the page carries only the Review Event's public details, and the people come afterward from the plugin's <Term k="rest-api">REST API</Term>, asked for by the person's own browser. And everything a person typed is <Term k="escape">escaped</Term>, so it is drawn as text, never as HTML.
+
+## Where it fits
+
+- The theme's `assets/js/site.js` runs the site's pages. `ci_section_files` in `careers-industry/inc/sections.php` loads this file with the Portfolio Reviews page (it is `review-event` in the list `CI_SECTION_FILES`), and on an Event's page that has booking. `careers-industry/inc/setup.php` loads it before `site.js`.
+- The file adds one <Term k="function">function</Term> to the <Term k="array">array</Term> `window.CI_SECS`. When `site.js` starts, it calls it with `SEC_API`, its shared toolbox, called `A` here. This file takes `SECTION`, the wording helper `T`, `esc` and `attr` (which escape text), `split` (a section with its heading beside its body), `restUrl`, `signinHref`, and the robot check's helpers `tsBox`, `tsMount`, `tsToken` and `tsReset`. It reads the site's facts through `A` too: `A.CI`, the page's facts; `A.ME`, the signed-in person, or nothing; `A.ACCT`, the account pages' addresses; and `A.ARR`, the arrow after a button's label.
+- The Review Event's public details are `CI.revEvent`, from the plugin's `cic_rev_front` in `careers-industry-core/inc/reviews/events.php`, which `ci_front_data` in `inc/setup.php` puts in the page. On the Review Event's own page, `CI.rev` holds its slug too (the last part of its address), and `site.js`'s `pageHtml` then draws only this file's section. On an Event's page `CI.rev` stays empty.
+- On an Event's page, [`ci_event_html`](/codebase/careers-industry/inc/event-page/#fn-ci_event_html) in `inc/event-page.php` leaves an empty place marked `data-ev-booking`. `site.js`'s `fillEvBooking` asks this file's section for its `core`, the booking area alone, and puts it there.
+- Everything personal comes from the plugin's REST API at `ci/v1/reviews/…`: most routes are in [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/), the Reviewer sign-up in [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/), and the survey in [`survey.php`](/codebase/careers-industry-core/inc/reviews/survey/).
+
+Here is one booking, from the page opening to the time being taken. Choose Next to follow it.
+
+<Flow title="A student books a Review Session">
+  <Stage label="Draw" who="browser">The page opens. `site.js` draws the `reviews.event` section, and [`bookingParts`](#fn-bookingParts) writes the booking area with "Loading…" inside the empty box `#rev-box`.</Stage>
+  <Stage label="Ask" who="plugin">Straight after, [`load`](#fn-load) asks `GET /ci/v1/reviews/<slug>`. Because the student is signed in, the answer holds the Reviewers with their open times, the student's own sessions and what they may book.</Stage>
+  <Stage label="Pick" who="browser">[`draw`](#fn-draw) fills the box. The student presses an [Expertise Area](/domain-words/#expertise-area) to filter, which asks again with the areas, then a time. [`bookFormHtml`](#fn-bookFormHtml) opens the form under that Reviewer.</Stage>
+  <Stage label="Book" who="browser">The student writes a note and presses Book this time. The `submit` listener sends `POST /ci/v1/reviews/<id>/book` through [`rest`](#fn-rest).</Stage>
+  <Stage label="Save" who="database">The plugin books the [Slot](/domain-words/#slot) as a [Session Change](/domain-words/#session-change), saves it in its own <Term k="table">table</Term> in the <Term k="database">database</Term>, and emails both people.</Stage>
+  <Stage label="Show" who="browser">The answer carries the student's sessions. The box is drawn again with "Your review", and [`load`](#fn-load) asks for fresh counts.</Stage>
+</Flow>
+
+## Before reading this
+
+Read [`events.js`](/codebase/careers-industry/assets/js/sections/events/) first: it explains section files with a smaller example. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function, and [The browser and the server](/learn/00-foundations/02-browser-and-server/) explains the <Term k="request">requests</Term> this file sends. [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/) explains the addresses it sends them to. Part 2, JavaScript, will cover the language in depth.
+
+Many functions here end in `Html`. Each one writes a piece of the page as a <Term k="string">string</Term> of HTML and hands it back. Nothing appears until [`draw`](#fn-draw) puts the whole string in the page.
+
+## What runs when the file loads
+
+The whole file is one <Term k="anonymous-function">anonymous function</Term>, added to `window.CI_SECS`. When `site.js` calls it, it does these things in order.
+
+**It sets up what the page remembers.** These live only in the browser's memory, so a reload starts afresh:
+
+- `TZ`, the Chicago <Term k="time-zone">time zone</Term> that dates are shown in.
+- `RS`, everything the booking area holds for one Review Event, made by [`fresh`](#fn-fresh): the API's answer, whether the volunteer form is open, the chosen time, the draft of the booking form, and more. [`scope`](#fn-scope) makes a fresh one when another Review Event is drawn.
+- `TOK`, read once from the address. A Reviewer's link looks like `?r=12&t=…`: `r` is their sign-up's number and `t` a secret <Term k="token">token</Term>. When both are there and `r` is all digits, `TOK` holds them; otherwise it is `null`. The token stays in the address and in each request, and is never written into the page.
+- `SV`, read once from the address for a survey link, `?survey=…&w=…&t=…`: the session's number, `w` for which side (`student` or `reviewer`) and `t` the link's <Term k="signature">signature</Term>. `SS` holds the survey's state, made by [`freshSurvey`](#fn-freshSurvey).
+
+**It adds three <Term k="event-listener">event listeners</Term>** to the whole page, so they catch clicks and sends from parts drawn later.
+
+- **Clicks.** It looks for the nearest element whose `data-action` starts with `rev-`, and acts on its name:
+  - `rev-area` presses or unpresses an area chip in the volunteer form.
+  - `rev-volunteer` opens the volunteer form and moves the keyboard into its Name box. `rev-cancel` closes it.
+  - `rev-save` and `rev-copy` save the ticked times with [`saveTimes`](#fn-saveTimes).
+  - `rev-filter` adds or removes an area from the student's filter, forgets the chosen time, and asks the API again with [`load`](#fn-load), so the Reviewers come back best match first.
+  - `rev-pick` chooses a time and opens the booking form under its Reviewer, keeping what was typed ([`keepDraft`](#fn-keepDraft)). `rev-unpick` closes it.
+  - `rev-terms` sends a Reviewer's agreement to the student information terms (`POST …/reviewer/<id>/terms`), once its box is ticked.
+  - `rev-withdraw` asks "Withdraw from this event?" and, on yes, sends `DELETE …/reviewer/<id>`.
+  - `rev-wait` and `rev-wait-leave` join or leave the waitlist (`POST` or `DELETE …/reviews/<id>/waitlist`).
+  - `rev-rcancel` asks "Cancel this review?" and, on yes, sends `DELETE …/reviews/session/<id>` for one booked session.
+
+  Each button that sends something is turned off until the answer comes, and an error's message is written into the nearest error line.
+- **Changes.** When a time's box is ticked or unticked in `#rev-box .rev-slots`, it is kept in `RS.ticks`, so a redraw before Save never loses it.
+- **Sends.** For the booking form `#rev-book`, it stops the browser's own send, keeps the draft, and sends `POST …/reviews/<id>/book` with the Reviewer, the Slot, the areas, the note, the link and whether to share the portfolio PDF ([`sharePdf`](#fn-sharePdf)). On success it forgets the draft and draws the student's new sessions. On an error it keeps the draft, shows the message, and marks the fields the plugin names. For the volunteer form `#rev-form`, it checks the name, an email shaped like `name@company.com`, at least one area, the [Reviewer Mode](/domain-words/#reviewer-mode) for a hybrid Review Event, and the robot check for someone signed out. Each problem is marked with [`badField`](#fn-badField). Then it sends `POST …/reviews/<id>/reviewers`. A signed-in person sees their new sign-up; someone signed out sees the thanks.
+
+  A fourth listener, for the survey form, is added further down (see below).
+
+**It adds the survey's functions and its own `submit` listener.** For a form with the class `rev-sv`, and only when `SV` is set, it reads each answer, keeps it in `SS.draft`, and marks each required question left empty. If any is, it draws the form again with "Please answer the questions marked required." Otherwise it sends `POST …/reviews/survey/<sid>` with the answers. A refusal with the <Term k="status-code">status code</Term> 409 is taken to mean the answers were sent before: the form gives way to "You've already sent your answers." Any other refusal shows its message and the fields the plugin names.
+
+**It registers one section, `reviews.event`, with `SECTION`.** It is `extra`, so it is in no page's own list of sections: `site.js` draws it only when asked. Its drawing function is anonymous:
+
+- It reads `CI.revEvent`, and draws nothing without one. It calls [`scope`](#fn-scope) with its ID.
+- It writes the heading: breadcrumbs, the title, the date and time, the [Event Format](/domain-words/#event-format) ("In person", "On Zoom" or "In person and on Zoom"), the place, and either "Booking opens …" or how many times are open.
+- It asks [`bookingParts`](#fn-bookingParts) for the booking area and "How it works". For a survey link, the page is the heading and the survey only. Otherwise it adds an "About this review" section, made from the Review Event's description, one paragraph per line, with each line escaped.
+
+Its `core` version is for an Event's page. `b.rev` is the ID the empty place on the page names. When that isn't the Review Event this page has, it draws nothing, or [`goneHtml`](#fn-goneHtml)'s message for someone who arrived from a personal link. Otherwise it draws the booking area and "How it works" inside `div.rev-on-event`, each part with a plain heading.
+
+## Functions
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="day" hash="c62c3ebf2e">
+<Summary>Writes a moment as a day in Chicago, like "Tuesday, March 16".</Summary>
+
+**When it runs.** When booking hasn't opened yet: [`studentHtml`](#fn-studentHtml) and the section's heading both say "Booking opens" and the day.
+
+**What goes in / what comes out.** `ts`, a <Term k="timestamp">timestamp</Term> in seconds. It hands back the day as text.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="day">
+  <Step lines="1">`new Date` counts in thousandths of a second, so the seconds are times 1000. `toLocaleDateString` writes the date in US English in the Chicago time zone: the day of the week, the month's name and the day's number, with no year.</Step>
+</Walkthrough>
+
+**If you changed this.** "Booking opens" would show a different day or form. Because it uses Chicago's time zone, every visitor sees the same day, wherever they are.
+
+**Related.** Called by [`studentHtml`](#fn-studentHtml) and the section's drawing function.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="fresh" hash="748c58c9cb">
+<Summary>Makes an empty memory for one Review Event's booking area.</Summary>
+
+**When it runs.** Once when the file loads, for `RS`, and in [`scope`](#fn-scope) whenever another Review Event is drawn.
+
+**What goes in / what comes out.** `id`, the Review Event's ID. It hands back an <Term k="object">object</Term> with every part at its starting value.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="fresh">
+  <Step lines="1">One line of parts. `data` is the API's answer. `form` is whether the volunteer form is open, `done` the thanks after signing up, `loading` and `failed` the state of the request, and `err`, `saved` and `bad` messages. `areas` is the student's filter, `pick` the chosen time, `draft` what the student typed, `bookErr` and `bookFields` the booking's errors, `booking` whether it is being sent, and `ticks` the times ticked since the last save.</Step>
+</Walkthrough>
+
+**If you changed this.** A part left out here would carry over from one Review Event's page to the next one drawn. The end-to-end test `35-review-events-on-events` visits two Review Events' pages one after the other and checks each shows its own Reviewers and Slots.
+
+**Related.** Called by [`scope`](#fn-scope).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="roleOf" hash="99f2ae5123">
+<Summary>Decides which layout the booking area gets: a student's, a Reviewer's, a visitor's, or a message for an account that isn't approved.</Summary>
+
+**When it runs.** In [`peopleHtml`](#fn-peopleHtml) and [`bookingParts`](#fn-bookingParts), each time the area is drawn.
+
+**What goes in / what comes out.** Nothing goes in: it reads `A.ME` and `TOK`. It hands back one of `student`, `reviewer`, `visitor`, `pending` or `inactive`.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="roleOf">
+  <Step lines="1-2">`me` is the signed-in person, from `site.js`.</Step>
+  <Step lines="3">Signed out: someone with a Reviewer's link is a `reviewer`, anyone else a `visitor`.</Step>
+  <Step lines="4">An account that was declined, suspended or removed is `inactive`.</Step>
+  <Step lines="5">Any other account that isn't `approved` is still waiting: `pending`.</Step>
+  <Step lines="6-7">An approved student is a `student`. Every other approved account (faculty, partners, alumni, staff) is a `reviewer`.</Step>
+</Walkthrough>
+
+**If you changed this.** The whole layout would change for those people. The plugin checks again on every request, so a layout shown to the wrong person can't book for them. The end-to-end test `22-portfolio-reviews`, under "A Review Event page is laid out for who is looking", checks each layout.
+
+**Related.** Called by [`peopleHtml`](#fn-peopleHtml) and [`bookingParts`](#fn-bookingParts).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="mineBase" hash="a2fb745c52">
+<Summary>Gives the start of the address for the viewer's own sign-up, like `reviews/reviewer/12`, or nothing when they have none.</Summary>
+
+**When it runs.** In [`saveTimes`](#fn-saveTimes), and in the click listener for the terms (`rev-terms`) and withdrawing (`rev-withdraw`).
+
+**What goes in / what comes out.** Nothing goes in: it reads `RS.data.mine`. It hands back the address's start, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="mineBase">
+  <Step lines="1">`(RS.data || {})` uses an empty object when nothing has loaded, so reading `.mine` can't fail. With a sign-up that has an `id`, it joins it onto `reviews/reviewer/`.</Step>
+</Walkthrough>
+
+**If you changed this.** Saving times, agreeing to the terms and withdrawing would go to another address. The routes are in [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/).
+
+**Related.** Called by [`saveTimes`](#fn-saveTimes) and the click listener.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="rest" hash="90c1803d86">
+<Summary>Sends one request to the plugin's REST API and hands back its answer, or fails with the plugin's message.</Summary>
+
+**When it runs.** For every request this file sends: [`load`](#fn-load), [`saveTimes`](#fn-saveTimes), [`svLoad`](#fn-svLoad), and the click and send listeners.
+
+**What goes in / what comes out.** `path`, the address after `/wp-json/ci/v1/`, like `reviews/survey/5?w=student&t=…`. `opts` may hold a `method` (`GET` when left out) and a `body`. It hands back a <Term k="promise">promise</Term>: a value that arrives later, the answer as an object.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="rest">
+  <Step lines="1-2">The name. `opts || {}` gives an empty object when nothing is passed.</Step>
+  <Step lines="3-5">The request's <Term k="header">headers</Term>: it asks for <Term k="json">JSON</Term>, says it sends JSON when there is a body, and adds the signed-in person's <Term k="nonce">nonce</Term> from `CI.nonce` when the page has one.</Step>
+  <Step lines="6">`fetch` sends the request to the address `A.restUrl` builds. The body is turned into JSON text. `cache: 'no-store'` makes the browser ask afresh each time, and `credentials: 'same-origin'` sends the site's sign-in <Term k="cookie">cookie</Term> with it.</Step>
+  <Step lines="7">When the answer arrives, it is read as JSON, or as an empty object if it isn't JSON. When the status code says it failed, it throws an error with the plugin's `message` and keeps the whole answer in `e.data`, so the caller can read the fields to fix.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every request of the booking area would change. Leaving out the nonce would make the plugin treat a signed-in person as signed out. Leaving out `no-store` could let a browser show an old answer, like times already booked.
+
+**Related.** Uses `restUrl` from `site.js`, which calls `ciRestUrl`. Called by [`load`](#fn-load), [`saveTimes`](#fn-saveTimes), [`svLoad`](#fn-svLoad) and the listeners.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="chips" hash="d66e42d49c">
+<Summary>Writes a list of areas as small labels.</Summary>
+
+**When it runs.** For a Reviewer's areas on their card ([`reviewersHtml`](#fn-reviewersHtml)) and their own sign-up ([`reviewerBoxHtml`](#fn-reviewerBoxHtml)), and for a student's areas on a booked session ([`bookedHtml`](#fn-bookedHtml)).
+
+**What goes in / what comes out.** `list`, an array of area names. It hands back HTML.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="chips">
+  <Step lines="1">`map` wraps each name, escaped, in `<span class="rev-area">`, and `join('')` runs them together.</Step>
+</Walkthrough>
+
+**If you changed this.** Every list of areas in the booking area would change. Dropping `esc` would let a name with `<` in it be read as HTML.
+
+**Related.** Called by [`bookedHtml`](#fn-bookedHtml), [`reviewersHtml`](#fn-reviewersHtml) and [`reviewerBoxHtml`](#fn-reviewerBoxHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="signupOpen" hash="43555ad571">
+<Summary>Says whether Reviewers may still sign up for this Review Event.</Summary>
+
+**When it runs.** In [`volunteerHtml`](#fn-volunteerHtml), before it offers the Volunteer button.
+
+**What goes in / what comes out.** `r`, the Review Event's public details. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="signupOpen">
+  <Step lines="1">True when the Review Event is `active` and now, in seconds, is before `windows.signup_close`. That time comes from [`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing), and is when booking closes too.</Step>
+</Walkthrough>
+
+**If you changed this.** The button would show or hide at another time. The plugin refuses a late sign-up itself, so the form would only meet an error. The end-to-end test `22-portfolio-reviews` checks that sign-up is closed in the last 24 hours.
+
+**Related.** Called by [`volunteerHtml`](#fn-volunteerHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="timesText" hash="bd30c912f4">
+<Summary>Says how many times a Reviewer has open: "1 time open" or "3 times open".</Summary>
+
+**When it runs.** On each Reviewer's card, in [`reviewersHtml`](#fn-reviewersHtml).
+
+**What goes in / what comes out.** `n`, a number. It hands back the text.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="timesText">
+  <Step lines="1">It picks the wording for one or for many, with `T`, so staff can change both.</Step>
+</Walkthrough>
+
+**If you changed this.** The count on each card would read differently. The section's heading writes the same count for the whole Review Event with its own copy of this logic.
+
+**Related.** Called by [`reviewersHtml`](#fn-reviewersHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="availHtml" hash="f604aac9a1">
+<Summary>Draws a Reviewer's [Availability](/domain-words/#availability): every Slot of the Review Event as a box to tick, with Save buttons.</Summary>
+
+**When it runs.** In [`reviewerBoxHtml`](#fn-reviewerBoxHtml), for a Reviewer whose sign-up is approved or waiting.
+
+**What goes in / what comes out.** `m`, the Reviewer's own sign-up from the API. `m.grid` lists the Slots, each with its time `ts`, its `label` and whether it is `booked`. `m.slots` lists the times they offer. `m.copies` says whether the series has other dates. It hands back HTML, or `''` without a grid.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="availHtml">
+  <Step lines="1-2">The name. With no grid, there is nothing to draw.</Step>
+  <Step lines="3-4">`on` marks each offered time. `n` counts them.</Step>
+  <Step lines="5">Times ticked or unticked since the last save, from `RS.ticks`, win over what was saved, so a redraw keeps them.</Step>
+  <Step lines="6-7">The heading, the hint and the count of times offered.</Step>
+  <Step lines="8">A Review Event with no Slots yet says so.</Step>
+  <Step lines="9-11">One box per Slot, ticked when `on`, with its label escaped and "(booked)" after a booked one.</Step>
+  <Step lines="12">An empty error line, and "Saved." (or another message) after a save. `aria-live` and `role="status"` make a <Term k="screen-reader">screen reader</Term> read them out when they change.</Step>
+  <Step lines="13-14">Save my times, and Save and copy to the other dates when the series has any.</Step>
+  <Step lines="15-16">It hands back the HTML.</Step>
+</Walkthrough>
+
+**If you changed this.** Reviewers would see their times differently. The boxes' values are what [`saveTimes`](#fn-saveTimes) sends, so they must stay the Slot times. The end-to-end test `22-portfolio-reviews` ticks times, saves and copies them to the series, and checks a booked time can't be unticked.
+
+**Related.** Called by [`reviewerBoxHtml`](#fn-reviewerBoxHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="bookedHtml" hash="deed9b4447">
+<Summary>Draws the Review Sessions booked with a Reviewer, or the terms they must agree to first.</Summary>
+
+**When it runs.** In [`reviewerBoxHtml`](#fn-reviewerBoxHtml), under [`availHtml`](#fn-availHtml).
+
+**What goes in / what comes out.** `m`, the Reviewer's own sign-up. `m.sessions` lists their sessions; `m.terms` is there for a Reviewer without an account. It hands back HTML, or `''` without a grid.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="bookedHtml">
+  <Step lines="1-3">The name and the list. With no grid, nothing.</Step>
+  <Step lines="4-8">A Reviewer without an account who hasn't agreed to the student information terms sees the terms, a box to tick and an Agree and continue button, and no student. The terms' HTML comes from the plugin and goes in as it is.</Step>
+  <Step lines="9-10">The heading, and "No one has booked a time with you yet." when the list is empty.</Step>
+  <Step lines="11-13">For each session: its time and the student's name, the areas they chose, and their note. Every piece is escaped.</Step>
+  <Step lines="14-15">The student's link, which opens in a new tab, and the portfolio PDF when the plugin has given its address.</Step>
+  <Step lines="16">When the Reviewer must first agree to the terms in their account, a line says so.</Step>
+  <Step lines="17">Cancel this review, when the plugin allows it. `data-sid` holds the session's number for the click listener.</Step>
+  <Step lines="18-20">An error line under the list, and the HTML is handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** Reviewers would see their students differently. What each session carries is decided by the plugin, in [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view). The end-to-end test `22-portfolio-reviews` opens a student's portfolio as their Reviewer, and cancels with a Reviewer's link.
+
+**Related.** Uses [`chips`](#fn-chips). Called by [`reviewerBoxHtml`](#fn-reviewerBoxHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="studentHtml" hash="585c5e803a">
+<Summary>Draws a student's side of the area: their own sessions, a word about when booking opens or closes, the waitlist, and the area filter.</Summary>
+
+**When it runs.** In [`studentBoxHtml`](#fn-studentBoxHtml), when the API's answer has `book`, which it has only for a student.
+
+**What goes in / what comes out.** `d`, the API's answer. `d.sessions` is the student's sessions, and `d.book` what they may do: `open`, `per` (how many they may hold), `full`, `none` and `waiting`. It hands back HTML.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="studentHtml">
+  <Step lines="1-3">The name, and the pieces it reads: `b`, the booking facts; `r`, the Review Event; `w`, its windows. `held` will count the sessions the student still has.</Step>
+  <Step lines="4-8">For each session the Reviewer cancelled: "Cancelled by the reviewer", who and when, and "Pick another time below." `return` moves on to the next session.</Step>
+  <Step lines="9-12">Each other session counts toward `held`, and shows "Your review" with who, when and where, and a link to change or cancel it in their account.</Step>
+  <Step lines="13">A student who holds as many as they may sees only that: their booking is the page.</Step>
+  <Step lines="14-17">When booking isn't open: "Booking opens" and the day ([`day`](#fn-day)), or "Booking for this event has closed."</Step>
+  <Step lines="18-22">When booking is open but every time is taken, or no Reviewer has offered one: the waitlist. On it, the student sees "You're on the waitlist." and Leave the waitlist. Off it, they see why and Join the waitlist.</Step>
+  <Step lines="23-25">When the Review Event has areas, one button per area, pressed (`aria-pressed`) when it is in the filter.</Step>
+  <Step lines="26-27">It hands back the HTML.</Step>
+</Walkthrough>
+
+**If you changed this.** Students would see their booking or the waitlist differently. The end-to-end test `22-portfolio-reviews` checks one review per student by default, the waitlist of a full Review Event, and what a student sees after a Reviewer withdraws.
+
+**Related.** Uses [`day`](#fn-day). Called by [`studentBoxHtml`](#fn-studentBoxHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="timesHtml" hash="4ec9d5b33d">
+<Summary>Draws a Reviewer's open times as buttons a student presses to choose one.</Summary>
+
+**When it runs.** On each Reviewer's card for a student, in [`reviewersHtml`](#fn-reviewersHtml).
+
+**What goes in / what comes out.** `p`, one Reviewer's card, with `p.times`, each a time `ts` and its `label`. It hands back HTML, or `''` with no times.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="timesHtml">
+  <Step lines="1-2">The name. No times, nothing to draw.</Step>
+  <Step lines="3">A list, labeled "Open times" for a screen reader.</Step>
+  <Step lines="4-5">For each time, whether it is the chosen one (`RS.pick` names this Reviewer and this time), and a button with `data-action="rev-pick"`, the Reviewer's number, the time, and `aria-pressed` for the chosen one.</Step>
+  <Step lines="6-7">The list closes, and the HTML is handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** Choosing a time would change. The click listener reads `data-r` and `data-ts` to make `RS.pick`, so they must stay.
+
+**Related.** Called by [`reviewersHtml`](#fn-reviewersHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="bookFormHtml" hash="99a82c426c">
+<Summary>Draws the booking form under the Reviewer whose time the student chose, with what they typed and any errors.</Summary>
+
+**When it runs.** On each Reviewer's card for a student, in [`reviewersHtml`](#fn-reviewersHtml). It draws only on the chosen Reviewer's card.
+
+**What goes in / what comes out.** `p`, one Reviewer's card. It hands back the form's HTML, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="bookFormHtml">
+  <Step lines="1-2">The name. No chosen time, or one with another Reviewer, means no form here.</Step>
+  <Step lines="3">`b` is the booking facts, `dr` the draft, `f` the fields the plugin said were wrong.</Step>
+  <Step lines="4">A student with a portfolio PDF gets a box, Use my portfolio PDF, ticked unless they unticked it. One without gets a line pointing to their account page.</Step>
+  <Step lines="5">[`bad`](#fn-bookFormHtml-bad), a small function that writes a field's error.</Step>
+  <Step lines="6">The form, `#rev-book`, starts with the chosen time. `novalidate` turns off the browser's own checks: the plugin's are shown instead.</Step>
+  <Step lines="7">The note, 1,000 characters at most, holding the draft, marked `bad` when the plugin named it.</Step>
+  <Step lines="8">The PDF box and its two possible errors.</Step>
+  <Step lines="9">A link to the portfolio, 500 characters at most.</Step>
+  <Step lines="10">The error line, holding the booking's message.</Step>
+  <Step lines="11-12">Book this time, turned off while the booking is being sent, and Cancel.</Step>
+</Walkthrough>
+
+**If you changed this.** The booking form would change. Its field names (`note`, `url`, `pdf`) are what [`keepDraft`](#fn-keepDraft) reads, and the error keys are the plugin's. The end-to-end test `22-portfolio-reviews` checks that booking needs a portfolio and a note, and that a student with no PDF can book with a link.
+
+**Related.** Uses [`bookFormHtml.bad`](#fn-bookFormHtml-bad). Called by [`reviewersHtml`](#fn-reviewersHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="bookFormHtml.bad" hash="35d2c53133">
+<Summary>Writes one field's error message under it, when the plugin named that field.</Summary>
+
+**When it runs.** Four times in [`bookFormHtml`](#fn-bookFormHtml), for the note, the PDF, the portfolio and the link.
+
+**What goes in / what comes out.** `k`, the field's key. It hands back the error's HTML, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="bookFormHtml.bad">
+  <Step lines="1">When `f`, the plugin's list of fields to fix, has this key, it writes its message escaped, in a line a screen reader reads out.</Step>
+</Walkthrough>
+
+**If you changed this.** Students would see the errors elsewhere, or not at all.
+
+**Related.** Called by [`bookFormHtml`](#fn-bookFormHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="reviewersHtml" hash="1fed5d7aab">
+<Summary>Draws the Reviewers as cards. For a student, each card also has its open times and, once one is chosen, the booking form.</Summary>
+
+**When it runs.** In [`studentBoxHtml`](#fn-studentBoxHtml) for a student, and in [`reviewerBoxHtml`](#fn-reviewerBoxHtml) for someone else signed in.
+
+**What goes in / what comes out.** `d`, the API's answer, and `forStudent`, whether to add the times and the form. It hands back HTML.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="reviewersHtml">
+  <Step lines="1-2">The heading: "Reviewers, best match first" for a student, "Who's reviewing" for others.</Step>
+  <Step lines="3">"No one has signed up yet." when the list is empty.</Step>
+  <Step lines="4-6">For each Reviewer: the name, title and organization, the bio, the areas ([`chips`](#fn-chips)), the count of open times ([`timesText`](#fn-timesText)) and whether they meet "On Zoom" or "In the room". For a student, then [`timesHtml`](#fn-timesHtml) and [`bookFormHtml`](#fn-bookFormHtml).</Step>
+  <Step lines="7-8">The list closes, and the HTML is handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** The cards would change for everyone signed in. The order is the plugin's: [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data) ranks them by the student's filter, and lists only Reviewers who chose to be public, except to staff and students. The end-to-end test `22-portfolio-reviews` filters by area and checks the best match comes first.
+
+**Related.** Uses [`chips`](#fn-chips), [`timesText`](#fn-timesText), [`timesHtml`](#fn-timesHtml) and [`bookFormHtml`](#fn-bookFormHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="studentBoxHtml" hash="c8603bba41">
+<Summary>Draws everything a student sees in the booking area.</Summary>
+
+**When it runs.** In [`peopleHtml`](#fn-peopleHtml), for a student.
+
+**What goes in / what comes out.** Nothing goes in: it reads `RS`. It hands back HTML.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="studentBoxHtml">
+  <Step lines="1-2">The name, and the API's answer.</Step>
+  <Step lines="3">Before an answer: "Loading…", or, when the request failed, "This page's times couldn't be loaded. Reload to try again."</Step>
+  <Step lines="4">The student's side from [`studentHtml`](#fn-studentHtml), and `held`, their sessions that aren't cancelled.</Step>
+  <Step lines="5">The Reviewers' cards, unless the student already holds as many sessions as they may.</Step>
+  <Step lines="6-7">It hands back the HTML.</Step>
+</Walkthrough>
+
+**If you changed this.** A student's whole area would change. The end-to-end test `22-portfolio-reviews` checks a student sees booking first, worded for students, and nothing to volunteer for.
+
+**Related.** Uses [`studentHtml`](#fn-studentHtml) and [`reviewersHtml`](#fn-reviewersHtml). Called by [`peopleHtml`](#fn-peopleHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="reviewerBoxHtml" hash="dcfd8f5e94">
+<Summary>Draws everything a Reviewer, or someone who could become one, sees: their sign-up and its state, their times and sessions, or the way to volunteer.</Summary>
+
+**When it runs.** In [`peopleHtml`](#fn-peopleHtml), for an approved account that isn't a student's, and for someone with a Reviewer's link.
+
+**What goes in / what comes out.** Nothing goes in: it reads `CI.revEvent`, `A.ME`, `RS` and `TOK`. It hands back HTML.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="reviewerBoxHtml">
+  <Step lines="1-2">The name. `mine` is the viewer's own sign-up, from the API.</Step>
+  <Step lines="3">The areas the Review Event offers feedback in.</Step>
+  <Step lines="4">A Reviewer's link that didn't work (`RS.bad`): "This link doesn't work.", with what to do.</Step>
+  <Step lines="5-8">An approved or waiting sign-up: "You're reviewing at this event." or "Thanks for signing up…", their name and areas, [`availHtml`](#fn-availHtml), [`bookedHtml`](#fn-bookedHtml), and Withdraw from this event.</Step>
+  <Step lines="9-10">A withdrawn sign-up says that students who had booked were told.</Step>
+  <Step lines="11-13">Any other state says the sign-up isn't active.</Step>
+  <Step lines="14">Straight after signing up without an account, the thanks ([`thanksHtml`](#fn-thanksHtml)).</Step>
+  <Step lines="15">With no sign-up, no thanks, no broken link and no Reviewer's link: the way to volunteer ([`volunteerHtml`](#fn-volunteerHtml)).</Step>
+  <Step lines="16">Someone signed in also sees who else is reviewing.</Step>
+  <Step lines="17-18">It hands back the HTML.</Step>
+</Walkthrough>
+
+**If you changed this.** Reviewers would see their own page differently. The end-to-end test `22-portfolio-reviews` checks a Reviewer sees the volunteer and Availability side and no booking, and that a Reviewer without an account manages their sign-up from the email link.
+
+**Related.** Uses [`chips`](#fn-chips), [`availHtml`](#fn-availHtml), [`bookedHtml`](#fn-bookedHtml), [`thanksHtml`](#fn-thanksHtml), [`volunteerHtml`](#fn-volunteerHtml) and [`reviewersHtml`](#fn-reviewersHtml). Called by [`peopleHtml`](#fn-peopleHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="thanksHtml" hash="6b2ed8386d">
+<Summary>Thanks someone who signed up to review without an account, and offers to make one.</Summary>
+
+**When it runs.** In [`reviewerBoxHtml`](#fn-reviewerBoxHtml) and [`visitorBoxHtml`](#fn-visitorBoxHtml), once `RS.done` is set by a sign-up sent while signed out.
+
+**What goes in / what comes out.** Nothing goes in. It hands back HTML.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="thanksHtml">
+  <Step lines="1-3">"Thanks: we'll email you once staff have looked at your sign-up.", the email address they gave, escaped, and, when the site has a page to join, a Create an account link.</Step>
+</Walkthrough>
+
+**If you changed this.** The message after signing up would change. The email address shown is the one typed, so a typo shows here.
+
+**Related.** Called by [`reviewerBoxHtml`](#fn-reviewerBoxHtml) and [`visitorBoxHtml`](#fn-visitorBoxHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="volunteerHtml" hash="6a8fe11c21">
+<Summary>Offers the way to volunteer: the Volunteer to review button, the form once it is pressed, or a line saying sign-up has closed.</Summary>
+
+**When it runs.** In [`reviewerBoxHtml`](#fn-reviewerBoxHtml) and [`visitorBoxHtml`](#fn-visitorBoxHtml).
+
+**What goes in / what comes out.** `r`, the Review Event, and `me`, the signed-in person or `null`. It hands back HTML.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="volunteerHtml">
+  <Step lines="1-2">The name. When [`signupOpen`](#fn-signupOpen) says no: "Reviewer sign-up for this event has closed."</Step>
+  <Step lines="3">When the form is open, the form ([`formHtml`](#fn-formHtml)).</Step>
+  <Step lines="4-5">Otherwise the button, which the click listener answers.</Step>
+</Walkthrough>
+
+**If you changed this.** People would be offered the form differently. The end-to-end test `22-portfolio-reviews` checks an approved faculty member signs up in one click.
+
+**Related.** Uses [`signupOpen`](#fn-signupOpen) and [`formHtml`](#fn-formHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="visitorBoxHtml" hash="b73b24a3a7">
+<Summary>Draws what a signed-out visitor sees: two ways in, side by side, one for students and one for Reviewers.</Summary>
+
+**When it runs.** In [`peopleHtml`](#fn-peopleHtml), for someone signed out without a Reviewer's link.
+
+**What goes in / what comes out.** Nothing goes in. It hands back HTML.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="visitorBoxHtml">
+  <Step lines="1-2">The name. `signin` is the sign-in page's address, when the site has one.</Step>
+  <Step lines="3">Straight after signing up, only the thanks.</Step>
+  <Step lines="4-5">For students: "Sign in with your Illinois NetID to pick a reviewer and a time." and a sign-in button whose address brings them back here (`A.signinHref()`).</Step>
+  <Step lines="6-7">For faculty, partners and alumni: a line, and the Volunteer to review button, unless the form is open.</Step>
+  <Step lines="8">The two side by side, and the open form under both.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A signed-out visitor's area would change. The end-to-end test `22-portfolio-reviews` checks they are offered both ways in, side by side.
+
+**Related.** Uses [`thanksHtml`](#fn-thanksHtml), [`volunteerHtml`](#fn-volunteerHtml), [`formHtml`](#fn-formHtml) and `signinHref` from `site.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="peopleHtml" hash="ed5890edbf">
+<Summary>Picks which box to draw in the booking area, by who is looking.</Summary>
+
+**When it runs.** In [`bookingParts`](#fn-bookingParts), for the first drawing, and in [`draw`](#fn-draw) each time the area is drawn again.
+
+**What goes in / what comes out.** Nothing goes in. It hands back HTML.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="peopleHtml">
+  <Step lines="1-2">The name. With no Review Event on the page, nothing.</Step>
+  <Step lines="3">The role, from [`roleOf`](#fn-roleOf).</Step>
+  <Step lines="4">A student: [`studentBoxHtml`](#fn-studentBoxHtml).</Step>
+  <Step lines="5-6">An account waiting for approval, or one that isn't active, gets a message.</Step>
+  <Step lines="7-9">A visitor: [`visitorBoxHtml`](#fn-visitorBoxHtml). Anyone else: [`reviewerBoxHtml`](#fn-reviewerBoxHtml).</Step>
+</Walkthrough>
+
+**If you changed this.** People would get another layout. The end-to-end test `22-portfolio-reviews` checks an account waiting for approval is told so.
+
+**Related.** Uses [`roleOf`](#fn-roleOf), [`studentBoxHtml`](#fn-studentBoxHtml), [`visitorBoxHtml`](#fn-visitorBoxHtml) and [`reviewerBoxHtml`](#fn-reviewerBoxHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="formHtml" hash="a19e3fe920">
+<Summary>Draws the volunteer form: name, email, organization, job title, areas, where they will be, a bio, and whether to list their name.</Summary>
+
+**When it runs.** In [`volunteerHtml`](#fn-volunteerHtml) and [`visitorBoxHtml`](#fn-visitorBoxHtml), once Volunteer to review is pressed.
+
+**What goes in / what comes out.** `r`, the Review Event, and `me`, the signed-in person or `null`. It hands back the form's HTML.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="formHtml">
+  <Step lines="1-2">One button per area the site offers (`r.choices`), each starting unpressed.</Step>
+  <Step lines="3">For a hybrid Review Event only, a choice of In the room or On Zoom.</Step>
+  <Step lines="4">The form, `#rev-form`. Someone signed out, on a site with a sign-in page, is offered "Have an account? Sign in".</Step>
+  <Step lines="5-6">Name and Email, filled in for someone signed in. Their email is `readonly`: it is the account's.</Step>
+  <Step lines="7-8">Organization and Job title.</Step>
+  <Step lines="9">The area buttons, then the mode choice.</Step>
+  <Step lines="10-11">A short bio of 600 characters at most, and List my name publicly, ticked.</Step>
+  <Step lines="12">For someone signed out, a hidden field, `website`, that people never see or reach with Tab. A program that fills in every field fills it. The plugin then answers as if the sign-up worked, and saves nothing.</Step>
+  <Step lines="13">For someone signed out, the robot check's box (`A.tsBox`), then the error line.</Step>
+  <Step lines="14-15">Sign up and Cancel.</Step>
+</Walkthrough>
+
+**If you changed this.** The sign-up form would change. The field names are what the `submit` listener reads. The end-to-end test `22-portfolio-reviews` checks that a bad sign-up reports its fields and the hidden field is ignored.
+
+**Related.** Uses `signinHref` and `tsBox` from `site.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="sharePdf" hash="2af3a791f8">
+<Summary>Says whether a booking shares the student's portfolio PDF: only when they have one and didn't untick it.</Summary>
+
+**When it runs.** In the `submit` listener, as it sends a booking.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="sharePdf">
+  <Step lines="1">True when the booking facts say the student has a PDF and the draft's `pdf` isn't `false`. `!!` turns the answer into a plain `true` or `false`.</Step>
+</Walkthrough>
+
+**If you changed this.** Reviewers would get students' PDFs in other cases. The plugin decides who may open a PDF, so this only sets what the student asked for.
+
+**Related.** Called by the `submit` listener.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="keepDraft" hash="b582198c99">
+<Summary>Copies what the student typed in the booking form into `RS.draft`, so a redraw puts it back.</Summary>
+
+**When it runs.** At the start of [`draw`](#fn-draw), and in the click listener before a time is chosen or the form is closed, and in the `submit` listener before a booking is sent.
+
+**What goes in / what comes out.** Nothing goes in or comes out. It changes `RS.draft`.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="keepDraft">
+  <Step lines="1-3">It finds the form `#rev-book`, and stops when it isn't on the page.</Step>
+  <Step lines="4">It keeps the note, the link and whether the PDF box is ticked. The box exists only for a student with a PDF, so without it the last value is kept.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A student could lose their note when the page is drawn again, for instance after a filter.
+
+**Related.** Called by [`draw`](#fn-draw) and the listeners.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="fieldKey" hash="5fb39eec95">
+<Summary>Gives a field in one of the area's forms a name that stays the same when the form is drawn again.</Summary>
+
+**When it runs.** For every field, in [`formState`](#fn-formState) and [`putFormState`](#fn-putFormState).
+
+**What goes in / what comes out.** `f`, the form, and `el`, one of its fields. It hands back a key like `rev-form|name` or `rev-form|mode|zoom`, or `''` for a field it skips.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="fieldKey">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">A button counts only when it can be pressed (`aria-pressed`) and has a value (`data-v`), like an area chip. Its key holds the form, the word `chip`, its action and its value.</Step>
+  <Step lines="3-4">Other fields use their name, or their ID. Hidden fields, submit buttons and plain buttons are skipped.</Step>
+  <Step lines="5-6">The key is the form's ID and the field's name. A radio button or box adds its value, since several share one name.</Step>
+</Walkthrough>
+
+**If you changed this.** Two fields could end up with one key, and a redraw would put one's value in the other.
+
+**Related.** Called by [`formState`](#fn-formState) and [`putFormState`](#fn-putFormState).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="formState" hash="31b5cdb96a">
+<Summary>Reads what is typed and chosen in the area's open forms, and which field the keyboard is in, right before the area is drawn again.</Summary>
+
+**When it runs.** In [`draw`](#fn-draw), before the box's HTML is replaced.
+
+**What goes in / what comes out.** `box`, the booking area. It hands back an object: `fields`, each field's value by its key, and `focus`, the field the keyboard was in and where its text cursor was.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="formState">
+  <Step lines="1-2">The name, and an empty result.</Step>
+  <Step lines="3-4">For each form with an ID in the box, and each of its fields. `Array.prototype.forEach.call` runs `forEach` on lists that aren't arrays.</Step>
+  <Step lines="5-7">The field's key from [`fieldKey`](#fn-fieldKey). A chip keeps whether it is pressed, a box or radio button whether it is ticked, and any other field its text.</Step>
+  <Step lines="8-11">For the field the keyboard is in (`document.activeElement`), it keeps the key and the text cursor's place. `try` catches the error a field without a cursor gives.</Step>
+  <Step lines="12-15">It hands back the result.</Step>
+</Walkthrough>
+
+**If you changed this.** A late answer from the server, a filter or a refresh of the times could wipe what someone was typing, or take the keyboard away in the middle of a word.
+
+**Related.** Uses [`fieldKey`](#fn-fieldKey). Called by [`draw`](#fn-draw). `expo-live.js` gives the keyboard back the same way after a redraw, with [`focusOf`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-focusOf) and [`focusBack`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-focusBack).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="putFormState" hash="5a759e48f2">
+<Summary>Puts what [`formState`](#fn-formState) read back into the forms once the area is drawn again, and the keyboard back where it was.</Summary>
+
+**When it runs.** In [`draw`](#fn-draw), after the box's HTML is replaced.
+
+**What goes in / what comes out.** `box`, the booking area, and `s`, what [`formState`](#fn-formState) handed back. Nothing comes out.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="putFormState">
+  <Step lines="1-2">The name. `focus` will hold the field to give the keyboard back to.</Step>
+  <Step lines="3-6">For each field of each form in the box, its key and what was kept for it. A field with nothing kept is left as drawn, so a form drawn for the first time starts empty.</Step>
+  <Step lines="7-9">It presses the chip, ticks the box, or puts the text back.</Step>
+  <Step lines="10">The field that had the keyboard is remembered.</Step>
+  <Step lines="11-13">When no such field is drawn now, it stops.</Step>
+  <Step lines="14">It gives the field the keyboard again. `preventScroll` keeps the page from jumping; an older browser that doesn't know it gets plain `focus()`.</Step>
+  <Step lines="15-16">It puts the text cursor back where it was.</Step>
+</Walkthrough>
+
+**If you changed this.** Someone typing would lose their place when the area is drawn again.
+
+**Related.** Uses [`fieldKey`](#fn-fieldKey). Called by [`draw`](#fn-draw).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="draw" hash="8cd9d0f788">
+<Summary>Draws the booking area again from what the page holds now, keeping what was typed.</Summary>
+
+**When it runs.** After every change: once the page has drawn ([`bookingParts`](#fn-bookingParts)), after each API answer ([`load`](#fn-load)), after a save ([`saveTimes`](#fn-saveTimes)), and from the click and send listeners.
+
+**What goes in / what comes out.** Nothing goes in or comes out. It replaces the box `#rev-box`.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="draw">
+  <Step lines="1-3">It finds the box, and stops when it isn't on the page.</Step>
+  <Step lines="4-5">It keeps the booking draft ([`keepDraft`](#fn-keepDraft)) and everything in the open forms ([`formState`](#fn-formState)).</Step>
+  <Step lines="6">The box gets new HTML from [`peopleHtml`](#fn-peopleHtml).</Step>
+  <Step lines="7">The forms get back what was in them ([`putFormState`](#fn-putFormState)).</Step>
+  <Step lines="8">`aria-busy` tells a screen reader whether the box is still loading.</Step>
+  <Step lines="9-10">`A.tsMount` draws the robot check into its box, if the form has one.</Step>
+</Walkthrough>
+
+**If you changed this.** Every redraw of the booking area would change. Everything shown comes from `RS`, so each change to the page is a change to `RS` followed by `draw()`.
+
+**Related.** Uses [`keepDraft`](#fn-keepDraft), [`formState`](#fn-formState), [`peopleHtml`](#fn-peopleHtml), [`putFormState`](#fn-putFormState) and `tsMount` from `site.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="load" hash="9b07f3e126">
+<Summary>Asks the API for the people: the Reviewers and the viewer's own part for someone signed in, and the sign-up for someone with a Reviewer's link. Then it draws the area.</Summary>
+
+**When it runs.** Once the page has drawn ([`bookingParts`](#fn-bookingParts)), and again after a filter, a booking (sent or refused), a signed-in sign-up, a withdrawal, a waitlist change or a cancelled session.
+
+**What goes in / what comes out.** Nothing goes in or comes out. It fills `RS.data`.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="load">
+  <Step lines="1-2">The name, and the Review Event.</Step>
+  <Step lines="3-4">It stops with no Review Event, while a request is already out, in the <Term k="block-editor">block editor</Term>, or for someone signed out with no Reviewer's link, who has nothing personal to ask for.</Step>
+  <Step lines="5-7">`st` is `RS` as it is now. If another Review Event is drawn before the answers arrive, `RS` will be a new object and the answers go to the old one. `jobs` will hold the requests.</Step>
+  <Step lines="8">Signed in: `GET reviews/<slug>`, with `areas[]=…` for each area in the filter. The answer becomes `st.data`. A failure sets `failed`.</Step>
+  <Step lines="9-12">With a Reviewer's link: `GET reviews/reviewer/<r>?t=<token>`. When the sign-up isn't for this Review Event (a link for another date), it counts as a failure, and `bad` is set. Otherwise its `mine` is kept.</Step>
+  <Step lines="13-14">`Promise.all` waits for the requests sent, one or both. Then `loading` ends, and the area is drawn if `RS` is still this Review Event's. A caller that sets `loading` back to `false` first, like a filter click, can start a second request while one is still out, and whichever answer lands last is the one kept.</Step>
+</Walkthrough>
+
+**If you changed this.** What people see after the page loads would change. The answer to `GET reviews/<slug>` is personal for someone signed in, so the plugin sends it with `Cache-Control: no-store, private`. The end-to-end tests `22-portfolio-reviews` and `35-review-events-on-events` check booking, the filter, and a Reviewer's link on both kinds of page.
+
+**Related.** Uses [`rest`](#fn-rest) and [`draw`](#fn-draw). The routes are in [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="saveTimes" hash="677c28b1d0">
+<Summary>Saves the times a Reviewer ticked, and with copy, offers the same times on the series' other dates.</Summary>
+
+**When it runs.** When a Reviewer presses Save my times (`rev-save`) or Save and copy to the other dates (`rev-copy`).
+
+**What goes in / what comes out.** `copy`, whether to copy too, and `btn`, the button pressed. Nothing comes out.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="saveTimes">
+  <Step lines="1-3">The sign-up's address ([`mineBase`](#fn-mineBase)) and the box. Without either, it stops.</Step>
+  <Step lines="4">It reads every ticked box's value, and `+` turns each into a number.</Step>
+  <Step lines="5">The body holds the times, and the token for someone with a Reviewer's link.</Step>
+  <Step lines="6-7">It clears the error line and turns the button off.</Step>
+  <Step lines="8">[`done`](#fn-saveTimes-done), what to do once it is saved.</Step>
+  <Step lines="9-10">`PATCH reviews/reviewer/<id>` with the times. Without copy, that is all.</Step>
+  <Step lines="11">With copy, `POST …/copy` next, and its answer says how many dates were `added`.</Step>
+  <Step lines="12-13">On a failure, the button comes back and the plugin's message goes in the error line.</Step>
+</Walkthrough>
+
+**If you changed this.** Saving a Reviewer's Availability would change. The plugin refuses to untick a booked time, and its message shows in the error line. The end-to-end test `22-portfolio-reviews` saves, copies to the series, and checks only the owner can change a sign-up.
+
+**Related.** Uses [`mineBase`](#fn-mineBase), [`rest`](#fn-rest) and [`saveTimes.done`](#fn-saveTimes-done).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="saveTimes.done" hash="b6ebe44d44">
+<Summary>Takes the saved sign-up into the page and says "Saved.", or how many other dates it was copied to.</Summary>
+
+**When it runs.** In [`saveTimes`](#fn-saveTimes), once the save, and the copy if asked, have answered.
+
+**What goes in / what comes out.** `d`, the answer with the sign-up as saved, and `added`, how many dates it was copied to. Nothing comes out.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="saveTimes.done">
+  <Step lines="1">It keeps the new sign-up, forgets the unsaved ticks, and picks the message: "Saved.", "Saved. You're also signed up for 2 other dates.", or "Saved. There are no other dates to copy to." Then it draws the area.</Step>
+</Walkthrough>
+
+**If you changed this.** The message after a save would change.
+
+**Related.** Uses [`draw`](#fn-draw). Called by [`saveTimes`](#fn-saveTimes).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="badField" hash="ea763d9dec">
+<Summary>Marks one field of the volunteer form as wrong and writes why under it.</Summary>
+
+**When it runs.** In the `submit` listener for the volunteer form, for each check that fails there and for each field the plugin names.
+
+**What goes in / what comes out.** `id`, the field's box (`f-name`, `f-email`, `f-areas`, `f-mode` or `tsf-rev`), and `msg`, the message. Nothing comes out.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="badField">
+  <Step lines="1">It finds the box, adds the class `bad`, which colors it, and writes the message in its error line.</Step>
+</Walkthrough>
+
+**If you changed this.** People would see their mistakes differently. The listener takes `bad` off every field before it checks again.
+
+**Related.** Called by the `submit` listener.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="q" hash="9be77d4e8e">
+<Summary>Reads one field's text from the volunteer form, or `''` when it has no such field.</Summary>
+
+**When it runs.** In the `submit` listener for the volunteer form, for each field it checks and sends.
+
+**What goes in / what comes out.** `n`, the field's name. It hands back its text.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="q">
+  <Step lines="1">`f.elements[n]` finds the field by name in the form being sent. A missing field, like `website` for someone signed in, gives `''`.</Step>
+</Walkthrough>
+
+**If you changed this.** The sign-up would send other values.
+
+**Related.** Defined inside the `submit` listener.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="freshSurvey" hash="26ff1756b8">
+<Summary>Makes an empty memory for the Session Survey.</Summary>
+
+**When it runs.** Once when the file loads, for `SS`, and in [`scope`](#fn-scope).
+
+**What goes in / what comes out.** Nothing goes in. It hands back an object: the questions (`data`), whether the link failed (`bad`), whether the answers are in (`done`), errors, a message, whether it is sending (`busy`), and `draft`, the answers typed so far.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="freshSurvey">
+  <Step lines="1">One line, every part at its starting value. Keeping the draft by question means a refusal draws the form again with every answer in it.</Step>
+</Walkthrough>
+
+**If you changed this.** A survey's answers could carry over to another Review Event's page.
+
+**Related.** Called by [`scope`](#fn-scope).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="scope" hash="6b749a9465">
+<Summary>Starts the page's memory afresh when the Review Event drawn is another one than last time.</Summary>
+
+**When it runs.** Each time the `reviews.event` section is drawn, in full or as its `core`.
+
+**What goes in / what comes out.** `id`, the Review Event's ID. Nothing comes out.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="scope">
+  <Step lines="1-3">When `RS` belongs to another ID, `RS` and `SS` are made again by [`fresh`](#fn-fresh) and [`freshSurvey`](#fn-freshSurvey). The same Review Event drawn again keeps everything.</Step>
+</Walkthrough>
+
+**If you changed this.** One Event's Reviewers could show on the next Event's page. The end-to-end test `35-review-events-on-events` visits two pages one after the other and checks each shows its own.
+
+**Related.** Uses [`fresh`](#fn-fresh) and [`freshSurvey`](#fn-freshSurvey).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="svPath" hash="327b2ac633">
+<Summary>Gives the survey's address with the link's parts on it.</Summary>
+
+**When it runs.** In [`svLoad`](#fn-svLoad) and the survey's `submit` listener.
+
+**What goes in / what comes out.** Nothing goes in: it reads `SV`. It hands back `reviews/survey/<sid>?w=<side>&t=<signature>`.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="svPath">
+  <Step lines="1">It joins the parts. Only the signature is encoded with `encodeURIComponent`, because the other two were checked when `SV` was read: the session is all digits and the side is `student` or `reviewer`.</Step>
+</Walkthrough>
+
+**If you changed this.** The survey would be asked for at another address. The plugin checks the signature itself, in [`cic_rev_survey_ok`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_ok).
+
+**Related.** Called by [`svLoad`](#fn-svLoad) and the survey's listener.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="svQuestion" hash="392ff42db7">
+<Summary>Draws one survey question: a box to type in, or a set of choices.</Summary>
+
+**When it runs.** For each question, in [`svHtml`](#fn-svHtml).
+
+**What goes in / what comes out.** `q`, one question from the API: its `id`, `label`, `type`, `required` and, for a choice, its `options`. It hands back HTML.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="svQuestion">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The field's ID, "(required)" for a required question, and the error the last send gave for it.</Step>
+  <Step lines="3">`cur`, the answer typed before, from `SS.draft`. `hasOwnProperty` asks whether the draft has this question at all.</Step>
+  <Step lines="4-7">A `short` question gets a one-line box of 300 characters; a `long` one a larger box of 3,000. Both hold the draft.</Step>
+  <Step lines="8">The choices: Yes and No for `yesno`, 1 to 5 for `rating`, or the question's own options.</Step>
+  <Step lines="9-11">A group of radio buttons named after the question, with "1 is low and 5 is high." for a rating. The one matching the draft is ticked.</Step>
+</Walkthrough>
+
+**If you changed this.** The survey's questions would look different. The plugin decides the questions and checks each answer in [`cic_rev_survey_save`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_save).
+
+**Related.** Called by [`svHtml`](#fn-svHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="svHtml" hash="4e1fe3b6b2">
+<Summary>Draws the Session Survey: the form, or a message for a broken link, loading, thanks, or answers already sent.</Summary>
+
+**When it runs.** In [`bookingParts`](#fn-bookingParts), for the first drawing, and in [`svDraw`](#fn-svDraw).
+
+**What goes in / what comes out.** Nothing goes in: it reads `SS`. It hands back HTML.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="svHtml">
+  <Step lines="1-2">The name, and the questions from the API.</Step>
+  <Step lines="3">A link that didn't work.</Step>
+  <Step lines="4">"Loading…" until the questions arrive.</Step>
+  <Step lines="5-6">"Thank you. Your answers are in." after sending, or "You've already sent your answers." when the API says this side has.</Step>
+  <Step lines="7-9">The form, `rev-sv`: "Your review with" the other person and when, each question from [`svQuestion`](#fn-svQuestion), the message line and Send answers, turned off while sending.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** People answering the survey would see it differently. The end-to-end test `22-portfolio-reviews`, under "Session Survey, answered", answers from a Reviewer's link, sees "Thank you", and sees "already" on a second visit.
+
+**Related.** Uses [`svQuestion`](#fn-svQuestion).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="svDraw" hash="924fac685f">
+<Summary>Draws the survey again in its box.</Summary>
+
+**When it runs.** In [`svLoad`](#fn-svLoad) once the questions arrive, and in the survey's `submit` listener.
+
+**What goes in / what comes out.** Nothing goes in or comes out. It replaces `#rev-survey`.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="svDraw">
+  <Step lines="1">It finds the box, fills it with [`svHtml`](#fn-svHtml), and sets `aria-busy` to `true` until there are questions or the link has failed.</Step>
+</Walkthrough>
+
+**If you changed this.** The survey would not update after it loads or is sent.
+
+**Related.** Uses [`svHtml`](#fn-svHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="svLoad" hash="0149ba7599">
+<Summary>Asks the API for the survey's questions, then draws it.</Summary>
+
+**When it runs.** Straight after the section is drawn with a survey link: [`bookingParts`](#fn-bookingParts) sets it off with `setTimeout( svLoad, 0 )`, which runs it once the page has drawn.
+
+**What goes in / what comes out.** Nothing goes in or comes out. It fills `SS.data`, or sets `SS.bad`.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="svLoad">
+  <Step lines="1-2">`st` is `SS` now, so a late answer for another Review Event goes to the old one.</Step>
+  <Step lines="3-4">`GET` at [`svPath`](#fn-svPath). The answer becomes `st.data`; a failure sets `bad`. Either way the survey is drawn, if `SS` is still the same.</Step>
+</Walkthrough>
+
+**If you changed this.** The survey would load differently. The plugin answers with `Cache-Control: no-store, private`, through `cic_rev_private`, and the end-to-end test `22-portfolio-reviews` checks a survey link can't be reused or forged.
+
+**Related.** Uses [`rest`](#fn-rest), [`svPath`](#fn-svPath) and [`svDraw`](#fn-svDraw).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="bookingParts" hash="075811bb7f">
+<Summary>Writes the booking area and "How it works" for who is looking, or the survey alone for a survey link, and sets off the requests that fill them.</Summary>
+
+**When it runs.** Each time the section is drawn: from its drawing function on the Review Event's own page, and from its `core` on an Event's page.
+
+**What goes in / what comes out.** `onEvent`, whether this is an Event's page. It hands back an object with two pieces of HTML: `action`, the booking area or the survey, and `steps`, "How it works" (`''` for a survey).
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="bookingParts">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">[`part`](#fn-bookingParts-part), how each piece is laid out.</Step>
+  <Step lines="3-6">With a survey link: the survey, with "Session Survey" and "How did it go?" above it, and nothing else. `setTimeout( svLoad, 0 )` asks for the questions once the page has drawn.</Step>
+  <Step lines="7">The role, from [`roleOf`](#fn-roleOf).</Step>
+  <Step lines="8-14">"How it works" for a student: six steps, from signing in to the survey afterward.</Step>
+  <Step lines="15-20">For a Reviewer: five steps, from volunteering to adding notes for the student.</Step>
+  <Step lines="21-26">For anyone else: four steps that describe both sides.</Step>
+  <Step lines="27">Once the page has drawn, [`draw`](#fn-draw) and then [`load`](#fn-load), because the people come from the API.</Step>
+  <Step lines="28">The box `#rev-box`, holding [`peopleHtml`](#fn-peopleHtml) for now. `aria-live` makes a screen reader read what changes in it. The empty `#sec-book` before it is used by nothing in the theme.</Step>
+  <Step lines="29-33">The booking area's eyebrow and heading for each role: "Book your review" for a student, "Waiting for approval", "Not active", "Book or volunteer" for a visitor, and "Review portfolios" for Reviewers.</Step>
+  <Step lines="34-35">It hands back both pieces. Each step is wording staff can change, and goes in as it is.</Step>
+</Walkthrough>
+
+**If you changed this.** The layout of the booking area, and its order with "How it works", would change on both kinds of page. The end-to-end test `22-portfolio-reviews` checks a student sees booking before How it works.
+
+**Related.** Uses [`bookingParts.part`](#fn-bookingParts-part), [`svHtml`](#fn-svHtml), [`svLoad`](#fn-svLoad), [`roleOf`](#fn-roleOf), [`peopleHtml`](#fn-peopleHtml), [`draw`](#fn-draw) and [`load`](#fn-load).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="bookingParts.part" hash="fd0e2990e0">
+<Summary>Lays out one piece of the booking area: a section with its heading beside it, or, on an Event's page, a plain heading over it.</Summary>
+
+**When it runs.** In [`bookingParts`](#fn-bookingParts), for each piece.
+
+**What goes in / what comes out.** An eyebrow, a heading and the body's HTML. It hands back HTML.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="bookingParts.part">
+  <Step lines="1">On an Event's page, a `div.ev-book-part` with the heading as an `h2` and no eyebrow, so it sits inside the Event's text. Otherwise `split` from `site.js`, the site's usual section.</Step>
+</Walkthrough>
+
+**If you changed this.** The booking area would look different on one kind of page. The stylesheet spaces `.ev-book-part` pieces apart.
+
+**Related.** Uses `split` from `site.js`. Called by [`bookingParts`](#fn-bookingParts).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/review-event.js" name="goneHtml" hash="22f1c81d1a">
+<Summary>Says "This portfolio review isn't available." to someone whose personal link leads to an Event's page without its Review Event.</Summary>
+
+**When it runs.** In the section's `core`, on an Event's page, when the page has no Review Event, or not the one its booking place names, and the address carries a Reviewer's link or a survey link.
+
+**What goes in / what comes out.** Nothing goes in. It hands back HTML.
+
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="goneHtml">
+  <Step lines="1-3">A message with `role="status"`, and "It may have been cancelled. Write to Industry Relations if that's a surprise."</Step>
+</Walkthrough>
+
+**If you changed this.** People following an old link would see your message. The end-to-end test `35-review-events-on-events` cancels an Event and checks that a personal link to its page says it isn't available.
+
+**Related.** Called by the section's `core`.
+</Function>

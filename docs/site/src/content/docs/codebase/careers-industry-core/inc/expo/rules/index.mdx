@@ -1,0 +1,62 @@
+---
+title: rules.php
+description: The rules of the Illinois Design Expo as pure functions. Which Expo is current, the deadlines, places left, the status tables, the checks on each form, who may do what, and when each step after the Expo is due.
+source: careers-industry-core/inc/expo/rules.php
+sidebar:
+  label: About rules.php
+  order: 0
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the rules of the [Expo](/domain-words/#expo), written so they can be checked on their own. Nearly every <Term k="function">function</Term> in it is a <Term k="pure-function">pure function</Term>: it is handed every fact it needs, like the time now or an account's kind, and it hands back an answer. None of them reads the <Term k="database">database</Term>, looks at the clock or sends anything. The one exception to "pure" is `cic_expo_survey_clean`, which makes up a random ID for a question that needs one.
+
+That is why it exists. The other Expo files read the facts, ask this file what they mean, and then act. Because the rules take plain values, `dev/checks.php` can <Term k="test">test</Term> every one of them with made-up values, without a <Term k="wordpress">WordPress</Term> site.
+
+The rules cover:
+
+- which Expo the pages show, and how long the cached public data may be kept;
+- the default deadlines, the places left in a [Sponsorship Package](/domain-words/#sponsorship-package), and what each step of a [Table Registration](/domain-words/#table-registration) may lead to;
+- who may register a table, sign up as an [Expo Attendee](/domain-words/#expo-attendee) or pitch, and what they are told when they can't;
+- clashes in the [Expo Schedule](/domain-words/#expo-schedule), [Workshop Places](/domain-words/#workshop-place) and their waitlist, and the notes on a person's [My Expo](/domain-words/#my-expo);
+- the status tables of a [Program Pitch](/domain-words/#program-pitch) and of a [Panelist](/domain-words/#panelist)'s invitation;
+- when check-in, the day-before email, the [Expo Survey](/domain-words/#expo-survey) and its reminder are due, and who gets a [Return Invitation](/domain-words/#return-invitation).
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file.
+
+| Page | What it covers |
+|---|---|
+| [Which Expo, and Table Registrations](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/) | The current Expo, how long its public data is kept, the registration deadline, places left, a registration's statuses, its form, and who may register. |
+| [Attending, and who sees what](/codebase/careers-industry-core/inc/expo/rules/attending/) | Who may sign up to attend and when, how long attending students and a [Representative](/domain-words/#representative)'s link stay visible, the words people read when they can't, and the "Show to" rule of the page. |
+| [The Schedule, Workshop Places and My Expo](/codebase/careers-industry-core/inc/expo/rules/schedule-and-places/) | Overlapping times, clashes, Workshop Places and their waitlist, how a person's email is stored, and the notes on My Expo. |
+| [Pitches, invitations and moving times](/codebase/careers-industry-core/inc/expo/rules/pitches-and-invitations/) | The status tables of a Program Pitch and a Panel invitation, who sees a [Schedule Entry](/domain-words/#schedule-entry), moving times with the Expo, and the pitch form. |
+| [Check-in, the Expo Survey and Return Invitations](/codebase/careers-industry-core/inc/expo/rules/after-the-expo/) | When check-in is open, when the day-before email and the survey are due, the survey's groups and questions, ratings, Return Invitations and the early window. |
+
+## Where it fits
+
+Choose Next to follow one rule from the request to the answer: a partner asks to register a table.
+
+<Flow title="A rule from this file at work">
+  <Stage label="Ask" who="browser">A member of a [Partner Organization](/domain-words/#partner-organization) sends the registration <Term k="form">form</Term>. The <Term k="browser">browser</Term> sends it to the <Term k="rest-api">REST API</Term> address `ci/v1/expo/registration`.</Stage>
+  <Stage label="Facts" who="plugin">[`cic_expo_reg_create`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_create) in `registrations.php` takes the Expo's <Term k="lock">lock</Term>. `cic_expo_can` reads the facts: the account's kind and status, its organization, the time now and the registration deadline.</Stage>
+  <Stage label="Rule" who="plugin">It hands them to [`cic_expo_can_register`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_can_register) in this file, which answers `''` (allowed) or a short code such as `closed`. Then [`cic_expo_reg_clean`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_reg_clean) checks the form against the packages and the places taken.</Stage>
+  <Stage label="Act" who="database">With no refusal and no errors, `registrations.php` writes the registration to its <Term k="table">table</Term>, lets the lock go and sends the <Term k="email">emails</Term>. This file did none of that: it only answered.</Stage>
+</Flow>
+
+Most of the other Expo files ask this one: [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/), `registrations.php`, [`attendees.php`](/codebase/careers-industry-core/inc/expo/attendees/), [`reps.php`](/codebase/careers-industry-core/inc/expo/reps/), `schedule.php`, [`program.php`](/codebase/careers-industry-core/inc/expo/program/), [`pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/), `myexpo.php`, [`day.php`](/codebase/careers-industry-core/inc/expo/day/), [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/), `returns.php`, `rest.php` and [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/). So does `inc/privacy.php`, for a person's data. `schema.php`, `review.php` and `notify.php` don't. This file asks none of them. It calls only its own functions and PHP's and WordPress's.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function, line by line. [The Expo overview](/codebase/careers-industry-core/inc/expo/) explains what each Expo file does.
+
+Many rules here count time. Every time is a <Term k="timestamp">timestamp</Term>, a count of seconds, and a day in the code is 86400 seconds. When a rule needs a calendar day, like "the day before the Expo", it is handed a <Term k="time-zone">time zone</Term>; every caller passes Chicago's, from `cic_ev_tz`.
+
+## What runs when the file loads
+
+The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. The <Term k="plugin">plugin</Term> loads it second, after `schema.php`, so every later Expo file can use its rules. Near the end it sets two <Term k="constant">constants</Term>, `CIC_EXPO_SURVEY_GROUPS` and `CIC_EXPO_SURVEY_TYPES`, which the [last part](/codebase/careers-industry-core/inc/expo/rules/after-the-expo/) explains. Everything else is a function, run when other code calls it.

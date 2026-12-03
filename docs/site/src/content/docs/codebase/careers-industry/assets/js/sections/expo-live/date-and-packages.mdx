@@ -1,0 +1,141 @@
+---
+title: Date and Sponsorship Packages
+description: The second part of expo-live.js. The Expo's date with its countdown, and the Sponsorship Packages with their Register buttons.
+source: careers-industry/assets/js/sections/expo-live.js
+sidebar:
+  label: Date and packages
+  order: 2
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/) draws two features:
+
+- **Expo date and countdown** (`expo.when`): the [Expo](/domain-words/#expo)'s day, hours and place, and a countdown of days, hours, minutes and seconds to its start. Any page may hold it, not only the Expo's.
+- **Sponsorship packages** (`expo.packages`): each [Sponsorship Package](/domain-words/#sponsorship-package) with its price, tables, places left and benefits, and a Register button for the partners who may register now.
+
+## Where it fits
+
+- `site.js` draws each feature when the page opens, by calling the section's `core` <Term k="function">function</Term> registered here with `SECTION`. The full version, with the heading `split` adds, is used only when a section <Term k="block">block</Term> is not marked as a feature.
+- The date is drawn once. The countdown's numbers are then changed every second by [`tick`](#fn-tick), straight on the page.
+- The packages are drawn again by [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) (their box is `.expo-pk-box`), so a Register button appears once the server says the person may register.
+- Pressing Register is handled by the click listener on [What people do](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/): it opens the [Table Registration](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/) form with that package chosen.
+
+## Before reading this
+
+Read [Shared helpers and drawing again](/codebase/careers-industry/assets/js/sections/expo-live/shared/) first: these functions use its helpers. Every time here is a <Term k="timestamp">timestamp</Term>, a count of seconds, shown in the Chicago <Term k="time-zone">time zone</Term>.
+
+## Functions
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="tick" hash="fd8fc89667">
+<Summary>Moves every countdown on the page on by one second, and stops itself when no countdown is left.</Summary>
+
+**When it runs.** Once at the start, then every second. [`whenHtml`](#fn-whenHtml) starts it with `setTimeout` and `setInterval` the first time it draws a countdown.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It reads each countdown's `data-at`, the start in thousandths of a second, and writes the numbers.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="tick">
+  <Step lines="1-2">Every <Term k="element">element</Term> with the class `expo-cd` on the page.</Step>
+  <Step lines="3">None left, for example after the page changed: `clearInterval` stops the repeat, and `cdTimer` is emptied so a later countdown can start a new one.</Step>
+  <Step lines="4-5">For each countdown, the time left in thousandths of a second. `Math.max(0, …)` keeps it at 0 once the Expo has started, instead of counting below zero.</Step>
+  <Step lines="6">Days, hours, minutes and seconds. `Math.floor` rounds down, and `%` keeps only what is left over: `% 24` gives the hours past the whole days.</Step>
+  <Step lines="7">Each place marked `data-u` (`d`, `h`, `m` or `s`) gets its number. Every number except the days is written with two digits, `05`, by `padStart`.</Step>
+  <Step lines="8-9">The end of the loop and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The countdown would count differently on every page that holds the date feature. It is not saved anywhere: each page counts from its own `data-at`.
+
+**Related.** Started by [`whenHtml`](#fn-whenHtml). `site.js` has its own countdown for the spring fair on Fairs & Events.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="whenHtml" hash="40f21d662c">
+<Summary>Draws the Expo's date: its day, hours and place with a countdown, "Date to be announced" when there is none ahead, or the cancelled notice.</Summary>
+
+**When it runs.** When `site.js` draws the `expo.when` section, in full or as a feature. It is not drawn again afterwards.
+
+**What goes in / what comes out.** Nothing goes in. It reads the Expo from the page's facts. It hands back the <Term k="html">HTML</Term> as a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="whenHtml">
+  <Step lines="1-2">The name, and the Expo from [`expo`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-expo).</Step>
+  <Step lines="3">A [Cancelled](/domain-words/#cancelled) Expo: the notice "This year's Expo is cancelled", with the Expo's title under it. `esc` <Term k="escape">escapes</Term> the title.</Step>
+  <Step lines="4">No Expo ahead ([`isPast`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-isPast)): "Date to be announced".</Step>
+  <Step lines="5">The start and end as JavaScript `Date` values. The server sends seconds, and `Date` counts thousandths, so each is multiplied by 1000.</Step>
+  <Step lines="6">The day in words, like "Thursday, March 4, 2027", always in Chicago time whatever the visitor's computer is set to.</Step>
+  <Step lines="7">`t`, a small function of its own ([`whenHtml.t`](#fn-whenHtml-t)), writes a clock time like "10:00 AM".</Step>
+  <Step lines="8">The first time, and not in the editor, it starts the countdown. `setTimeout(…, 0)` waits until the HTML is on the page, runs [`tick`](#fn-tick) once, then `setInterval` repeats it every second. `cdTimer` keeps a second countdown from starting another repeat.</Step>
+  <Step lines="9-11">The day, inside a `<time>` element whose `datetime` holds the exact moment for machines. Then the hours, start to end.</Step>
+  <Step lines="12">The venue in bold and the address under it, either or both, when the Expo has them.</Step>
+  <Step lines="13">The countdown: `role="timer"` and an `aria-label` tell a <Term k="screen-reader">screen reader</Term> what it is, and `data-at` holds the start for [`tick`](#fn-tick).</Step>
+  <Step lines="14-15">Four places marked `data-u`, starting at 0, each with its label (DAYS, HOURS, MINUTES, SECONDS), which staff can change.</Step>
+  <Step lines="16">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every page with the date feature would change, the Expo's landing page among them. `CI.expo` comes from the plugin's `cic_expo_front`, which keeps a copy in the <Term k="transient">transient</Term> `cic_expo_front`, so a change of date reaches the page once that copy is renewed. The end-to-end test `25-expo-pages`, "signed out: the date, the packages with a sign-in button…", checks the date is shown.
+
+**Related.** Uses [`expo`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-expo), [`isCancelled`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-isCancelled), [`cancelledNotice`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-cancelledNotice), [`isPast`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-isPast), [`attr`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-attr), [`whenHtml.t`](#fn-whenHtml-t) and [`tick`](#fn-tick).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="whenHtml.t" hash="d2b199494e">
+<Summary>Writes one moment as a Chicago clock time, like "10:00 AM".</Summary>
+
+**When it runs.** Twice in [`whenHtml`](#fn-whenHtml): for the start and the end.
+
+**What goes in / what comes out.** A JavaScript `Date`. It hands back the time as text.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="whenHtml.t">
+  <Step lines="1">`toLocaleTimeString` writes the time in US English, in the time zone `TZ`, `America/Chicago`, with the hour as a plain number and the minutes as two digits.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the date feature's hours would change. [`dayText`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-dayText) has its own copy, [`dayText.t`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-dayText-t).
+
+**Related.** Called by [`whenHtml`](#fn-whenHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="pkgButton" hash="552de2e618">
+<Summary>Draws a package's button: Sign in to register for visitors, Register for a partner who may register now, or nothing.</Summary>
+
+**When it runs.** For each package, as [`pkgsInner`](#fn-pkgsInner) draws it.
+
+**What goes in / what comes out.** One package. It hands back a link or a button as HTML, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="pkgButton">
+  <Step lines="1-2">The name, the package, and the Expo.</Step>
+  <Step lines="3">No button when the package is sold out (`left` is 0), registration has closed (now is past `reg_close`), or the page is in the editor.</Step>
+  <Step lines="4">Signed out: a sign-in button, from [`signinLink`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-signinLink).</Step>
+  <Step lines="5-6">Signed in, it waits for the `/expo/me` answer. Only when `can` is `''` (this person may register now) and their organization has no registration it is changing ([`editing`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-editing)) does a button appear, so it never flashes up for someone it isn't for.</Step>
+  <Step lines="7">The Register button. `data-action="expo-pick"` tells the click listener what it is, and `data-pkg` which package. `+p.id` makes the ID a number, so nothing else can get into the attribute.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Partners could be offered a button the server refuses, or lose the quick way into the form. The end-to-end tests `25-expo-pages` check that a student sees no Register buttons and that signed-out visitors see a sign-in button.
+
+**Related.** Uses [`expo`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-expo), [`now`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-now), [`signinLink`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-signinLink) and [`editing`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-editing). Called by [`pkgsInner`](#fn-pkgsInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="pkgsInner" hash="539c5fbad1">
+<Summary>Draws the Sponsorship Packages: a card for each with its name, price, tables, places left, benefits and button, then the invoice note.</Summary>
+
+**When it runs.** When `site.js` draws the `expo.packages` section, and each time [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills `.expo-pk-box` again.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the cards as HTML, or `''` when the Expo is past or has no packages, which hides the feature.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="pkgsInner">
+  <Step lines="1-3">The Expo. Nothing for a past or cancelled Expo, or one with no packages.</Step>
+  <Step lines="4">The cards' wrapper, then one card for each package with `map`.</Step>
+  <Step lines="5-6">The places-left chip: "Sold out" when `left` is 0, "1 place left" or "3 places left" when there is a limit, and nothing when there is no limit (`left` is `null`).</Step>
+  <Step lines="7-8">The card, marked `is-sold` when sold out: the package's name, its price from [`money`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-money), its tables from [`tablesText`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-tablesText), and the chip. Staff typed the name, so `esc` escapes it.</Step>
+  <Step lines="9">Each benefit on its own line, escaped, then the button from [`pkgButton`](#fn-pkgButton).</Step>
+  <Step lines="10">The cards joined together, then the note from [`invoiceNote`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-invoiceNote).</Step>
+  <Step lines="11">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** What partners see before they register would change. The places left come from the server: they are up to date when the page opens and after [`refresh`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-refresh), not live. The end-to-end test `24-expo-registrations`, "anyone sees the Expo and its packages, and no people", checks what the server sends.
+
+**Related.** Uses [`pkgButton`](#fn-pkgButton) and the helpers named in the steps. Called by [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll).
+</Function>

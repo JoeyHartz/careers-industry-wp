@@ -1,0 +1,197 @@
+---
+title: Panel invitations
+description: The ninth part of expo-live.js. A Panel invitation opened from its emailed link, and a signed-in invitee's open invitations, each with Accept and Decline.
+source: careers-industry/assets/js/sections/expo-live.js
+sidebar:
+  label: Panel invitations
+  order: 9
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/) draws **Panel invitations** (`expo.panel`). Staff invite people to be a [Panelist](/domain-words/#panelist) on a Panel at the [Expo](/domain-words/#expo). The invitation email carries signed links, one to accept and one to decline, that work without signing in: `?panel=<id>&do=accept&sig=…`. Opened on the page, the feature shows the invitation and one button that answers it. A signed-in invitee who is taking part in the Expo sees their open invitations here too, each with Accept and Decline.
+
+## Where it fits
+
+- The link is read by `GET /expo/panel`, which shows the invitation and changes nothing. Pressing the button sends `POST /expo/panel`. A signed-in invitee's buttons send `POST /expo/panel/mine`. The routes are in `careers-industry-core/inc/expo/rest.php`; the link's signature is checked by `cic_expo_invite_check` in `careers-industry-core/inc/expo/program.php`.
+- The open invitations come from `GET /expo/my`, loaded by [`loadMy`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-loadMy), as `invitations`.
+- The buttons are handled by the click listener on [What people do](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/).
+- When the page was opened from an [Expo Survey](/domain-words/#expo-survey) or opt-out link, this feature draws nothing: see [How the link is read](/codebase/careers-industry/assets/js/sections/expo-live/expo-survey/#how-the-link-is-read).
+- [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills `.expo-pn-box` again.
+
+## Before reading this
+
+The link's three values are read from the address once and kept in memory (`PN_Q`). Once `GET /expo/panel` has answered, they are taken out of the address, so a copied or bookmarked address doesn't carry the signature. The Representative's link on [Students, menu and Representatives](/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/) works the same way. The state is kept in `PN`: the invitation from the link (`data`), an error, `busy`, `done` (the answer given on this page), `note` (the server's message when it had an answer already), and `inv`, the signed-in invitee's answers, one per invitation.
+
+## Functions
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="panelQuery" hash="47ef79e58f">
+<Summary>Reads the Panel invitation link's `panel`, `do` and `sig` from the address, once, and keeps them.</Summary>
+
+**When it runs.** In [`panelInner`](#fn-panelInner), and when the invitation's button is pressed.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="object">object</Term> with the three values, or `null` when any is missing.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="panelQuery">
+  <Step lines="1-2">Only the first time: after that `PN_Q` holds the answer, even once the address has lost the values.</Step>
+  <Step lines="3">All three values, or `null`. A browser that can't read the address gets `null`.</Step>
+  <Step lines="4-6">It hands back what it kept.</Step>
+</Walkthrough>
+
+**If you changed this.** Reading the address each time would lose the link as soon as [`dropPanelFromUrl`](#fn-dropPanelFromUrl) has run, and the button would stop working.
+
+**Related.** Called by [`panelInner`](#fn-panelInner) and the click listener's `expo-panel-answer`.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="dropPanelFromUrl" hash="70fefbb3f1">
+<Summary>Takes `panel`, `do` and `sig` out of the address without loading the page again.</Summary>
+
+**When it runs.** Once `GET /expo/panel` has answered, whether it worked or not.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It changes the address in the browser's bar and its history entry.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="dropPanelFromUrl">
+  <Step lines="1-4">The address, and nothing to do when none of the three is there.</Step>
+  <Step lines="5">It removes the three, leaving the rest of the address.</Step>
+  <Step lines="6">`history.replaceState` puts the shorter address in the bar, in place of the current one, so Back doesn't bring the link back.</Step>
+  <Step lines="7-8">When the browser refuses, the address keeps them.</Step>
+</Walkthrough>
+
+**If you changed this.** The signature would stay in the address, where it can be copied, bookmarked or sent on. The end-to-end test `29-expo-day`, "a Panelist accepts through the invitation link; the link leaves the address; …", checks it is gone.
+
+**Related.** Called by [`loadPanel`](#fn-loadPanel). Like [`dropRepFromUrl`](/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/#fn-dropRepFromUrl).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="loadPanel" hash="7b967ac488">
+<Summary>Asks the server, once, what the Panel invitation link is for, then takes the link out of the address and draws everything again.</Summary>
+
+**When it runs.** From [`panelLink`](#fn-panelLink).
+
+**What goes in / what comes out.** The link's values. Nothing comes back. It fills `PN.data`, or `PN.err` with the server's message.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="loadPanel">
+  <Step lines="1-3">Only once: not while asking, nor with an answer or an error.</Step>
+  <Step lines="4">`GET /expo/panel?panel=…&do=…&sig=…` through [`rest`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-rest). The answer holds the Expo, the Panel, who the invitation is for, its status and what the link does.</Step>
+  <Step lines="5">A wrong link gets the server's message.</Step>
+  <Step lines="6-7">Either way, it takes the link out of the address and draws everything again.</Step>
+</Walkthrough>
+
+**If you changed this.** The end-to-end test `28-expo-program`, "an invitation link shows the invitation and changes nothing; a wrong link gets 403", checks the server side.
+
+**Related.** Uses [`rest`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-rest), [`dropPanelFromUrl`](#fn-dropPanelFromUrl) and [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll). Called by [`panelLink`](#fn-panelLink).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="answerLine" hash="86e1181f6e">
+<Summary>Gives the line that says how an invitation was answered: accepted or declined.</Summary>
+
+**When it runs.** In [`panelLink`](#fn-panelLink) when there is no button to show, and for each invitation the signed-in invitee answered.
+
+**What goes in / what comes out.** The status. It hands back the line, or `''` for any other status.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="answerLine">
+  <Step lines="1-2">"You've accepted. Thank you for joining the Panel."</Step>
+  <Step lines="3">"You've declined. Thank you for letting us know."</Step>
+  <Step lines="4-5">Anything else, such as `invited`: nothing.</Step>
+</Walkthrough>
+
+**If you changed this.** Both places would change together.
+
+**Related.** Uses [`line`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-line). Called by [`panelLink`](#fn-panelLink) and [`panelMine`](#fn-panelMine).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="panelLink" hash="f127dabcb3">
+<Summary>Draws the invitation from its link: who it is for, the Panel, the Expo's day and place, and the one button the link offers, or the answer that stands.</Summary>
+
+**When it runs.** In [`panelInner`](#fn-panelInner), when the page was opened from an invitation link.
+
+**What goes in / what comes out.** The link's values. It hands back <Term k="html">HTML</Term>.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="panelLink">
+  <Step lines="1-2">It starts loading the invitation.</Step>
+  <Step lines="3">An error: only its message.</Step>
+  <Step lines="4-5">Until the server answers: "Loading…".</Step>
+  <Step lines="6">The Expo, the Panel and the status.</Step>
+  <Step lines="7">A button only when nothing was answered here yet, and the invitation is still open, or it was accepted and this is the decline link.</Step>
+  <Step lines="8-9">Its words: "Accept the invitation", "Drop out of the Panel" (accepted, decline link) or "Decline the invitation".</Step>
+  <Step lines="10-11">The button, highlighted for accepting, disabled while sending.</Step>
+  <Step lines="12-13">The box and "Your invitation to be a Panelist".</Step>
+  <Step lines="14">"For" and the invitee's name, when the server sends it.</Step>
+  <Step lines="15">The format chip (Panel unless the server says otherwise) and the title.</Step>
+  <Step lines="16">The Expo's title, its day from [`dayText`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-dayText), and its venue.</Step>
+  <Step lines="17">The server's message when the invitation was already answered.</Step>
+  <Step lines="18-19">The button, or the line from [`answerLine`](#fn-answerLine).</Step>
+</Walkthrough>
+
+**If you changed this.** When answering fails with an error that carries no answer, the click listener sets `PN.err`, so the third step shows only that error: the invitation and its button are gone, and the link was already taken out of the address. See the code note. The end-to-end test `29-expo-day`, "a Panelist accepts through the invitation link; …", presses the button.
+
+**Related.** Uses [`loadPanel`](#fn-loadPanel), [`answerLine`](#fn-answerLine), [`fmtLabel`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-fmtLabel), [`dayText`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-dayText) and shared helpers. Called by [`panelInner`](#fn-panelInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="panelMine" hash="81965ba8c3">
+<Summary>Draws a signed-in invitee's open Panel invitations, each with Accept and Decline, and the ones they answered on this page.</Summary>
+
+**When it runs.** In [`panelInner`](#fn-panelInner), for a signed-in person with no invitation link.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="panelMine">
+  <Step lines="1-2">Only for people taking part in the Expo, by `taking_part` from `GET /expo/me`.</Step>
+  <Step lines="3">It starts loading My Expo, which carries the open invitations.</Step>
+  <Step lines="4">The open invitations, and those answered here (`PN.inv`).</Step>
+  <Step lines="5">Neither: nothing.</Step>
+  <Step lines="6">First, each one answered here: its title and [`answerLine`](#fn-answerLine).</Step>
+  <Step lines="7-8">Then each open one not answered here yet, with its own state: busy, or an error.</Step>
+  <Step lines="9">"You're invited to be a Panelist on" and the title.</Step>
+  <Step lines="10-11">Accept and Decline, disabled while sending. The invitation's ID goes in `data-id` and the answer in `data-do`.</Step>
+  <Step lines="12">The error, when answering failed.</Step>
+  <Step lines="13-14">The end of the list.</Step>
+</Walkthrough>
+
+**If you changed this.** The end-to-end test `29-expo-day`, "a signed-in invitee answers from Panel invitations, and the Panel joins My Expo", presses Accept.
+
+**Related.** Uses [`loadMy`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-loadMy), [`answerLine`](#fn-answerLine), [`acts`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-acts) and shared helpers. Called by [`panelInner`](#fn-panelInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="panelInner" hash="cde51051ce">
+<Summary>Decides what Panel invitations shows: nothing, the cancelled notice, the invitation from a link, or a signed-in invitee's invitations.</Summary>
+
+**When it runs.** When the feature is drawn ([`panelBox`](#fn-panelBox)) and each time [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills `.expo-pn-box`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back HTML, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="panelInner">
+  <Step lines="1-2">Nothing in the editor, with no Expo, with no address for the REST API, or on an Expo Survey or opt-out link (`AFTER_Q`).</Step>
+  <Step lines="3">The invitation link, if there is one.</Step>
+  <Step lines="4-5">A [Cancelled](/domain-words/#cancelled) Expo: the closed notice for an invitation link.</Step>
+  <Step lines="6-8">Otherwise only to signed-in people taking part. It starts loading `/expo/me` to know.</Step>
+  <Step lines="9">The end of the cancelled case.</Step>
+  <Step lines="10">An invitation link: [`panelLink`](#fn-panelLink).</Step>
+  <Step lines="11-14">Signed in: [`panelMine`](#fn-panelMine), once `/expo/me` is loading. Visitors: nothing.</Step>
+</Walkthrough>
+
+**If you changed this.** An invitation link works for anyone, signed in or not, because the signature is the proof. The end-to-end test `30-expo-after`, "the Expo pages show the cancellation, not last year's Expo, and no forms", covers the cancelled case.
+
+**Related.** Uses [`panelQuery`](#fn-panelQuery), [`panelLink`](#fn-panelLink), [`panelMine`](#fn-panelMine), [`loadMe`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-loadMe), [`cancelledClosed`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-cancelledClosed) and shared helpers. Called by [`panelBox`](#fn-panelBox) and [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="panelBox" hash="f057bf7264">
+<Summary>Draws Panel invitations' box, outside the editor.</Summary>
+
+**When it runs.** When `site.js` draws the `expo.panel` section, in full or as a feature.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the box `.expo-pn-box`, or `''` in the editor.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="panelBox">
+  <Step lines="1">[`panelInner`](#fn-panelInner)'s content in a box, hidden when empty. Unlike [`pitchBox`](/codebase/careers-industry/assets/js/sections/expo-live/program-pitch/#fn-pitchBox), it is drawn for visitors too, since an invitation link works without signing in.</Step>
+</Walkthrough>
+
+**If you changed this.** Hiding it from visitors would break the emailed links for anyone not signed in.
+
+**Related.** Uses [`box`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-box) and [`panelInner`](#fn-panelInner).
+</Function>

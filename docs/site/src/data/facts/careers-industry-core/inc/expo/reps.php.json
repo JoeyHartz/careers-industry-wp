@@ -1,0 +1,187 @@
+{
+ "cic_expo_rep_by_token": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/rep",
+    "note": "from the route callback in this file"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_reps",
+    "note": "the row by its id: id, reg_id, user_id, name, email, token"
+   }
+  ],
+  "assumes": [
+   "Null for an id below 1, an empty token, a missing row, a row with an empty token, or a token that `hash_equals` finds different."
+  ]
+ },
+ "cic_expo_rep_link": {
+  "calls": [
+   "careers-industry-core/inc/expo/notify.php#cic_expo_page_url"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "the Expo page",
+    "note": "its permalink, through `cic_expo_page_url`"
+   }
+  ],
+  "assumes": [
+   "It appends `?rep=<id>&t=<token>` to the page's permalink as text, so a permalink that already has a query string (plain permalinks) gets a second `?`.",
+   "An empty string when there is no Expo page."
+  ]
+ },
+ "cic_expo_rep_context": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/rep",
+    "note": "from the route callback in this file"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_reg_get",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_rep_link_live"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "the Representative's Table Registration, through `cic_expo_reg_get`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "its Expo, through `cic_expo_get`"
+   }
+  ],
+  "assumes": [
+   "Only a registration that is `confirmed` or `withdraw_req` counts.",
+   "Null once `cic_expo_rep_link_live` says the link is over for the Expo (cancelled, or ended more than 7 days ago)."
+  ]
+ },
+ "cic_expo_rep_front": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/rep",
+    "note": "from the route callback in this file"
+   }
+  ],
+  "calls": [
+   "cic_expo_rep_context",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_org_name",
+   "careers-industry-core/inc/expo/myexpo.php#cic_expo_my_for",
+   "careers-industry-core/inc/expo/myexpo.php#cic_expo_rep_who"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "through `cic_expo_rep_context`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "through `cic_expo_rep_context`"
+   },
+   {
+    "kind": "other",
+    "name": "Partner Organization",
+    "note": "its name, through `cic_expo_org_name`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_entries",
+    "note": "the read-only My Expo, through `cic_expo_my_for`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_people",
+    "note": "the Program Items they present or accepted a Panel on, matched by account or email, through `cic_expo_rep_who`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_items",
+    "note": "published items, through `cic_expo_rep_who` and `cic_expo_my_for`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_spaces",
+    "note": "through `cic_expo_my_for`"
+   }
+  ],
+  "assumes": [
+   "It hands back name, org, table, the Expo's title, start, end, venue and address, the registration's status, and `my`; no student, other Representative or email address."
+  ]
+ },
+ "cic_expo_reps_mail": {
+  "calls": [
+   "careers-industry-core/inc/expo/notify.php#cic_expo_mail_context",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "cic_expo_rep_link",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_mail_vars",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_page_url",
+   "careers-industry-core/inc/accounts/external.php#cic_join_url",
+   "careers-industry-core/inc/emails.php#cic_email_queue"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_reps",
+    "note": "the registration's Representatives with `sent = 0`"
+   },
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "whether an account uses each address, through `get_user_by`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "through `cic_expo_mail_context`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "the organization name, through `cic_expo_mail_context`"
+   },
+   {
+    "kind": "post",
+    "name": "the Expo page",
+    "note": "through `cic_expo_rep_link` and `cic_expo_page_url`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_reps",
+    "note": "`sent` set to 1 to claim each row before queueing, and back to 0 when the queue refused it"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_mailq",
+    "note": "the queued email, through `cic_email_queue`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "expo_rep_confirmed",
+    "note": "queued, once to each Representative with a valid address, with their link; the account line and join link only when no account uses the address"
+   }
+  ],
+  "assumes": [
+   "Nothing for a registration that isn't `confirmed`, or when `cic_expo_mail_context` finds no Expo.",
+   "A Representative is left unsent when there is no Expo page, so a later save sends it.",
+   "Of two saves at once, only the one whose claim changes the row queues the email."
+  ]
+ }
+}

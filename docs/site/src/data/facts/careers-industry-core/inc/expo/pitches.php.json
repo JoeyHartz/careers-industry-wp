@@ -1,0 +1,528 @@
+{
+ "cic_expo_pitch_status_label": {
+  "assumes": [
+   "PURE. The four statuses have labels; any other is shown with a capital first letter. `cic_expo_report_pitch_label` gives \"Withdrawn\" itself."
+  ]
+ },
+ "cic_expo_pitch_close_ts": {
+  "calls": [
+   "careers-industry-core/inc/expo/rules.php#cic_expo_pitch_close_default",
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "assumes": [
+   "`settings.pitch_close` is a timestamp staff set; 0 or missing means the default, 23:59 Chicago 30 days before the Expo starts."
+  ]
+ },
+ "cic_expo_pitch_message": {
+  "assumes": [
+   "PURE. One sentence for `signin`, `inactive`, `not_pitcher` and `closed`; any other code gets \"You can’t pitch a Program Item.\" The page has its own words in expo-live.js."
+  ]
+ },
+ "cic_expo_pitch_can": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/me",
+    "note": "from the route callback, as `pitch` in its answer"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_kind",
+   "careers-industry-core/inc/accounts/core.php#cic_user_status",
+   "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_can",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_reg_for_org",
+   "cic_expo_pitch_close_ts"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "the account's roles, through `cic_expo_kind` and `cic_user_status`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_status, cic_prev_role, cic_req_role, cic_emp_req",
+    "note": "through `cic_expo_kind`, `cic_user_status` and `cic_expo_can`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_org",
+    "note": "the account's organization, through `cic_user_org`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "the organization's Table Registration, through `cic_expo_reg_for_org`"
+   }
+  ],
+  "assumes": [
+   "`$uid` 0 is signed out. An alum needs no organization; anyone else must pass `cic_expo_can` (`''` or `closed`) and have a registration that isn't declined or withdrawn.",
+   "`closed` covers an Expo that isn't Published, one past its end, and one past its Pitches close date. The time now is `time()`."
+  ]
+ },
+ "cic_expo_pitch_room": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. Room while fewer than 5 of the statuses are `submitted` or `changes`."
+  ]
+ },
+ "cic_expo_pitch_full": {
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "cic_expo_pitch_room"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_pitches",
+    "note": "the statuses of this person's pitches at this Expo"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "WP_Error cic_expo_pitch_limit 409",
+    "note": "or `null` when there is room"
+   }
+  ]
+ },
+ "cic_expo_pitch_refused": {
+  "calls": [
+   "cic_expo_pitch_message"
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "WP_Error cic_expo_<code>",
+    "note": "401 for signin, 409 for closed, 403 otherwise"
+   }
+  ]
+ },
+ "cic_expo_pitch_row": {
+  "assumes": [
+   "PURE. `id`, `expo_id`, `user_id`, `org_id`, `length` and `item_id` become whole numbers; `copresenters` is decoded from JSON, an empty list when bad."
+  ]
+ },
+ "cic_expo_pitch_get": {
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "cic_expo_pitch_row"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_pitches",
+    "note": "one row by `id`"
+   }
+  ],
+  "assumes": [
+   "It doesn't check who asks: `cic_expo_rest_my_pitch` and `cic_expo_do_pitch` do."
+  ]
+ },
+ "cic_expo_pitches": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/pitches",
+    "note": "from the route callback, for the signed-in person's own"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "cic_expo_pitch_row"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_pitches",
+    "note": "the Expo's rows, newest first; one person's when `$uid` isn't 0"
+   }
+  ]
+ },
+ "cic_expo_pitch_front": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/pitches",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/expo/pitches",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "PATCH /ci/v1/expo/pitches/(?P<id>\\d+)",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/expo/pitches/(?P<id>\\d+)/withdraw",
+    "note": "from the route callback"
+   }
+  ],
+  "assumes": [
+   "PURE. The owner's view: no `user_id`, `org_id`, `item_id` or dates. The note shows only for `changes` or `declined`, never `(withdrawn)`; `withdrawn` is true for a declined pitch whose note is `CIC_EXPO_PITCH_WITHDRAWN`."
+  ]
+ },
+ "cic_expo_pitch_create": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/expo/pitches",
+    "note": "from the route callback, after its rate limit"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_current",
+   "cic_expo_pitch_can",
+   "cic_expo_pitch_refused",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_pitch_clean",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_invalid",
+   "cic_expo_pitch_full",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_kind",
+   "careers-industry-core/inc/expo/attendees.php#cic_expo_attendee",
+   "careers-industry-core/inc/expo/attendees.php#cic_expo_attend",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
+   "cic_expo_pitch_get",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_pitch_mail",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_pitch_alert"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "format, title, descr, audience, length, copresenters, needs",
+    "note": "the form, through the route"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_pitches",
+    "note": "the person's waiting pitches, before and under the lock, and the new row"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_attendees",
+    "note": "whether an alum attends, through `cic_expo_attendee`"
+   },
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "the account's roles, through `cic_expo_kind` and `cic_user_status`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_status, cic_prev_role, cic_req_role, cic_emp_req",
+    "note": "through `cic_expo_kind`, `cic_user_status` and `cic_expo_can`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_org",
+    "note": "the account's organization, through `cic_user_org`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "expo_<id>",
+    "note": "the Expo's lock, through `cic_expo_locked`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_pitches",
+    "note": "the new pitch, `submitted`, under the Expo's lock"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_attendees",
+    "note": "an alum's sign-up, through `cic_expo_attend`, before the lock"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`expo_pitch_create`, through `cic_log`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_mailq",
+    "note": "staff's alert, queued through `cic_expo_pitch_alert`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "expo_pitch_received",
+    "note": "to the pitcher, through `cic_expo_pitch_mail`"
+   },
+   {
+    "kind": "email",
+    "name": "expo_attend_confirmed",
+    "note": "to an alum signed up here, through `cic_expo_attend`"
+   },
+   {
+    "kind": "email",
+    "name": "expo_alert_pitch",
+    "note": "to staff, queued through `cic_expo_pitch_alert`"
+   },
+   {
+    "kind": "response",
+    "name": "the pitch, or WP_Error cic_expo_none 404, a refusal, cic_expo_invalid 400, cic_expo_pitch_limit 409, cic_expo_busy or cic_expo_db 500"
+   }
+  ],
+  "assumes": [
+   "The alum's sign-up takes the Expo's lock itself, so it runs before this function's lock; `cic_expo_already` from it is fine. If the pitch is then refused under the lock, the sign-up stays.",
+   "Emails go out after the lock."
+  ]
+ },
+ "cic_expo_pitch_update": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "PATCH /ci/v1/expo/pitches/(?P<id>\\d+)",
+    "note": "from the route callback, after its rate limit and `cic_expo_rest_my_pitch`"
+   }
+  ],
+  "calls": [
+   "cic_expo_pitch_get",
+   "cic_expo_pitch_can",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "cic_expo_pitch_refused",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_pitch_clean",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_invalid",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_pitch_next",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_pitch_alert"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "format, title, descr, audience, length, copresenters, needs",
+    "note": "only the fields sent; the rest come from the stored pitch"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_pitches",
+    "note": "the pitch, before and under the lock"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "its Expo, through `cic_expo_get`"
+   },
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "the account's roles, through `cic_expo_kind` and `cic_user_status`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_status, cic_prev_role, cic_req_role, cic_emp_req",
+    "note": "through `cic_expo_kind`, `cic_user_status` and `cic_expo_can`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_org",
+    "note": "the account's organization, through `cic_user_org`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "expo_<id>",
+    "note": "the Expo's lock, through `cic_expo_locked`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_pitches",
+    "note": "the form, status `submitted`, note emptied; the result isn't checked"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`expo_pitch_resubmit`, through `cic_log`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_mailq",
+    "note": "staff's alert, queued through `cic_expo_pitch_alert`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "expo_alert_pitch",
+    "note": "to staff, queued through `cic_expo_pitch_alert`; the pitcher gets none"
+   },
+   {
+    "kind": "response",
+    "name": "the pitch, or WP_Error cic_expo_none 404, a refusal, cic_expo_invalid 400, cic_expo_over 409, cic_expo_bad_move 409 or cic_expo_busy"
+   }
+  ],
+  "assumes": [
+   "`closed` from `cic_expo_pitch_can` is allowed, so a pitch staff asked to change may be sent again after the Pitches close date, and also to an Expo that isn't Published; only the Expo's end stops it, under the lock.",
+   "A failed write isn't noticed: the unchanged pitch comes back as if saved, and staff are alerted."
+  ]
+ },
+ "cic_expo_pitch_item_discard": {
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_people",
+    "note": "the item's people deleted"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_items",
+    "note": "the item deleted"
+   }
+  ],
+  "assumes": [
+   "The item is a draft nobody else has seen: it deletes without the Expo's lock and without clearing the public data."
+  ]
+ },
+ "cic_expo_pitch_make_item": {
+  "calls": [
+   "careers-industry-core/inc/expo/program.php#cic_expo_item_save",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "careers-industry-core/inc/expo/program.php#cic_expo_person_add",
+   "cic_expo_pitch_item_discard"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_users",
+    "note": "the pitcher's name and email, through `get_userdata`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "expo_<id>",
+    "note": "the Expo's lock, taken by `cic_expo_item_save` and `cic_expo_person_add` in turn"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_items",
+    "note": "a new draft item, through `cic_expo_item_save`, then its `pitch_id`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_people",
+    "note": "the pitcher and co-presenters as presenters from the `pitch` pool, through `cic_expo_person_add`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_expo_front",
+    "note": "deleted, through `cic_expo_item_save` and `cic_expo_person_add`"
+   }
+  ],
+  "assumes": [
+   "`cic_expo_item_save` and `cic_expo_person_add` take the Expo's lock themselves, so the caller doesn't hold it.",
+   "`cic_expo_person_exists` (the pitcher listed again) is skipped; any other error deletes the item. The pitch's length and needs aren't copied."
+  ]
+ },
+ "cic_expo_pitch_act": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/expo/pitches/(?P<id>\\d+)/withdraw",
+    "note": "from the route callback, after `cic_expo_rest_my_pitch`"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the test site's helper routes"
+   }
+  ],
+  "calls": [
+   "cic_expo_pitch_get",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_pitch_next",
+   "cic_expo_pitch_make_item",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "cic_expo_pitch_item_discard",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_pitch_mail"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_pitches",
+    "note": "the pitch, before and under the lock"
+   },
+   {
+    "kind": "table",
+    "name": "wp_users",
+    "note": "an approval's pitcher, through `cic_expo_pitch_make_item`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "expo_<id>",
+    "note": "the Expo's lock, through `cic_expo_locked`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_pitches",
+    "note": "the status, the time, the note (staff's, or `(withdrawn)`) and an approval's `item_id`; the result isn't checked"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_items",
+    "note": "an approval's draft item, through `cic_expo_pitch_make_item`, deleted again if the move lost a race"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_people",
+    "note": "its presenters, likewise"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`expo_pitch_` and the action, by the signed-in user, through `cic_log`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "expo_pitch_approved",
+    "note": "to the pitcher, through `cic_expo_pitch_mail`"
+   },
+   {
+    "kind": "email",
+    "name": "expo_pitch_declined",
+    "note": "with the note, or \"No reason was given.\""
+   },
+   {
+    "kind": "email",
+    "name": "expo_pitch_changes",
+    "note": "with the note, or \"No reason was given.\""
+   },
+   {
+    "kind": "response",
+    "name": "the pitch, or WP_Error cic_expo_none 404, cic_expo_bad_move 409, the item's error or cic_expo_busy"
+   }
+  ],
+  "assumes": [
+   "The caller checked who acts: `cic_expo_do_pitch` for staff, the withdraw route for the owner. A withdrawal sends no email.",
+   "A failed write isn't noticed: the log line and the email still go out, and an approval's draft item stays with the pitch's `item_id` unset.",
+   "The owner may withdraw whatever the Expo's state: nothing here checks that the Expo is Published or not over (the withdraw route only checks the pitch is in the current Expo)."
+  ]
+ }
+}

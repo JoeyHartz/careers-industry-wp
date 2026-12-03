@@ -1,0 +1,201 @@
+---
+title: Which Expo, and Table Registrations
+description: The first part of rules.php. Which Expo the pages show, how long its public data is kept, the registration deadline, the places left in a package, a Table Registration's statuses, its form, and who may register.
+source: careers-industry-core/inc/expo/rules.php
+sidebar:
+  label: Which Expo, and tables
+  order: 1
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/), the <Term k="file">file</Term> of the [Expo](/domain-words/#expo)'s rules. Its eight <Term k="function">functions</Term> answer two kinds of question:
+
+- **Which Expo, and for how long.** Of all the Expos staff have made, which one the pages show, and how long the saved copy of its public data may be kept.
+- **Tables.** When [Table Registration](/domain-words/#table-registration) closes by default, how many places a [Sponsorship Package](/domain-words/#sponsorship-package) has left, which status a registration moves to, whether its <Term k="form">form</Term> is filled in right, and whether a person may register at all.
+
+Each one is a <Term k="pure-function">pure function</Term>: it is handed its facts and hands back an answer.
+
+## Where it fits
+
+- [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/) asks [`cic_expo_pick_current`](#fn-cic_expo_pick_current) and [`cic_expo_front_ttl`](#fn-cic_expo_front_ttl) when it builds the public data, and [`cic_expo_pkg_left`](#fn-cic_expo_pkg_left) and [`cic_expo_counts_toward_limit`](#fn-cic_expo_counts_toward_limit) when it counts places.
+- [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/) asks [`cic_expo_can_register`](#fn-cic_expo_can_register), [`cic_expo_reg_clean`](#fn-cic_expo_reg_clean) and [`cic_expo_reg_next`](#fn-cic_expo_reg_next) before it writes a registration.
+- The staff screens in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/) show the default deadline from [`cic_expo_reg_close_default`](#fn-cic_expo_reg_close_default).
+
+## Before reading this
+
+Read [About rules.php](/codebase/careers-industry-core/inc/expo/rules/) first, for the whole file. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function line by line.
+
+An Expo's status is one of four words, stored as text: `draft`, `published`, `cancelled` and `past`. A Table Registration's status is one of `pending`, `confirmed`, `declined`, `withdraw_req` (a withdrawal waiting for staff) and `withdrawn`.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_pick_current" hash="532c719adb">
+<Summary>Picks the one Expo the site's pages show now, out of every Expo staff have made.</Summary>
+
+**When it runs.** Each time the plugin needs "the current Expo". [`cic_expo_current`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_current) asks it once a <Term k="request">request</Term> and remembers the answer, and [`cic_expo_front`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front) asks it when it builds the public data.
+
+**What goes in / what comes out.** It is given every Expo, as a list of rows, and the time now as a <Term k="timestamp">timestamp</Term>. Each row has a `status`, a `start_ts` and an `end_ts`, and its `settings`. It hands back one row, or `null` (PHP's word for "nothing") when no Expo may be shown.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_pick_current">
+  <Step lines="1">The name, the two <Term k="argument">arguments</Term>, and `?array`: it hands back a row or `null`.</Step>
+  <Step lines="2-9">Four empty places for the best row found so far: the next `published` and the next `cancelled` Expo still to come, and the latest `past` and latest `cancelled` Expo that has ended.</Step>
+  <Step lines="10-14">It goes through every row. A `draft`, or any status it doesn't know, is skipped: a draft is never shown.</Step>
+  <Step lines="15-17">A cancelled Expo is skipped too unless its `settings.cancelled_from` is `published`. Only an Expo that was once on the pages may stay on them to say it is cancelled.</Step>
+  <Step lines="18-23">An Expo that isn't `past` and hasn't ended yet (its end is now or later) is a candidate for "next". It keeps the one that starts soonest, one for each status.</Step>
+  <Step lines="24-27">Everything else has ended. A `published` Expo whose day is over counts as past here. It keeps the one that ended latest, with cancelled ones kept apart.</Step>
+  <Step lines="28-30">The answer, in order of preference: the next published Expo, else the next cancelled one, else the latest past one, else the latest cancelled one. `??` takes the first that isn't `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Expo page, the Expo's line in the lists of [Events](/domain-words/#event), its place in the [Site calendar](/domain-words/#site-calendar), and every Expo <Term k="rest-api">REST API</Term> address would follow your new choice, because they all ask `cic_expo_current`. The public data is kept in a <Term k="transient">transient</Term> for up to 10 minutes, so the pages could show the old choice until it runs out or something clears it. `dev/checks.php` <Term k="test">tests</Term> this function with four Expos: before the next one it picks the published one; a cancelled one stays on the pages until its day ends, then gives way to last year's; and a cancelled draft is never shown.
+
+**Related.** Called by [`cic_expo_current`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_current) and [`cic_expo_front`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_front_ttl" hash="1a3bd3845b">
+<Summary>Works out how many seconds the saved copy of the Expo's public data may be kept: 10 minutes at most, and never past the moment an Expo ends.</Summary>
+
+**When it runs.** When [`cic_expo_front`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front) has built the public data and saves it in the transient `cic_expo_front`.
+
+**What goes in / what comes out.** Every Expo's row (only `end_ts` is read) and the time now. It hands back a whole <Term k="number">number</Term> of seconds.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_front_ttl">
+  <Step lines="1">The name, the two arguments, and `: int`: it hands back a whole number.</Step>
+  <Step lines="2">It starts at 10 minutes. `MINUTE_IN_SECONDS` is WordPress's <Term k="constant">constant</Term> for 60.</Step>
+  <Step lines="3-7">For each Expo that hasn't ended, the copy must run out the second after that Expo ends, so it keeps the smaller of the two. An ended Expo changes nothing.</Step>
+  <Step lines="8-9">Hands back the result.</Step>
+</Walkthrough>
+
+**If you changed this.** The pages could show an old copy for longer. The second after an Expo ends, [`cic_expo_pick_current`](#fn-cic_expo_pick_current) may choose another Expo, and an ended Expo lists no [Exhibitors](/domain-words/#exhibitor), so a copy kept past that moment would be wrong. Every change the plugin makes to what the data shows clears the copy at once, through [`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust); this limit is for what changes without one. `dev/checks.php` checks that the copy ends the second after the next Expo ends, lasts at most 10 minutes, and still lasts 1 second for an Expo ending this second.
+
+**Related.** Called by [`cic_expo_front`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_reg_close_default" hash="199523b0c8">
+<Summary>Works out when Table Registration closes if staff don't choose a date: 11:59 pm, 21 days before the day the Expo starts.</Summary>
+
+**When it runs.** When [`cic_expo_close_ts`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_close_ts) finds no deadline saved, and when [`cic_expo_save`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_save) creates a new Expo without one. On the staff screens, [`cic_expo_details_rows`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_details_rows) shows it as the default, and [`cic_expo_deadline_pick`](/codebase/careers-industry-core/inc/expo/admin/dates/#fn-cic_expo_deadline_pick) uses it when staff leave the date empty.
+
+**What goes in / what comes out.** The Expo's start, as a timestamp, and the <Term k="time-zone">time zone</Term> to count days in. It hands back the deadline as a timestamp.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_reg_close_default">
+  <Step lines="1">The name, the start and the time zone. `DateTimeZone` is PHP's own kind of value for a time zone.</Step>
+  <Step lines="2-3">PHP's `DateTime` holds a moment. `'@' . $start_ts` makes one from the timestamp, and `setTimezone` reads it on Chicago's clock.</Step>
+  <Step lines="4-5">Back 21 calendar days, then the clock set to 23:59 on that day.</Step>
+  <Step lines="6-7">Hands back the moment as a timestamp.</Step>
+</Walkthrough>
+
+**If you changed this.** New Expos, and Expos with no deadline saved, would close at your new time. An Expo that already has `settings.reg_close` keeps it. Because the days are counted on Chicago's calendar, the deadline is 11:59 pm even across a change of clocks: `dev/checks.php` checks that an Expo on April 16, 2027 closes on March 26 at 11:59 pm, and one on April 4 closes on March 14, the day the clocks change.
+
+**Related.** Called by [`cic_expo_close_ts`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_close_ts), [`cic_expo_save`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_save), [`cic_expo_deadline_pick`](/codebase/careers-industry-core/inc/expo/admin/dates/#fn-cic_expo_deadline_pick) and [`cic_expo_details_rows`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_details_rows).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_pkg_left" hash="1368e08128">
+<Summary>Says how many places a Sponsorship Package has left, or `null` when it has no limit.</Summary>
+
+**When it runs.** When [`cic_expo_front_build`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_build) lists the packages for the Expo page, so the page can say how many are left or that one is sold out.
+
+**What goes in / what comes out.** The package's row (only `qty`, its limit, is read; `0` means no limit) and how many registrations hold a place in it. It hands back a number, never below 0, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_pkg_left">
+  <Step lines="1">The name, the package and the count. `?int` means a whole number or `null`.</Step>
+  <Step lines="2-4">A limit of 0 gives `null`. Otherwise the limit minus the places taken, and `max( 0, … )` makes a package that somehow has more registrations than places read 0, not a negative number.</Step>
+</Walkthrough>
+
+**If you changed this.** The places shown on the Expo page would change. The real check that stops a registration when a package is full is in [`cic_expo_reg_clean`](#fn-cic_expo_reg_clean), under the Expo's <Term k="lock">lock</Term>, so this number is only shown. `dev/checks.php` checks that no limit gives `null`, 5 places with 3 taken gives 2, and 2 places with 3 taken gives 0.
+
+**Related.** Called by [`cic_expo_front_build`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_build).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_reg_next" hash="33318774b2">
+<Summary>The status table of a Table Registration: given its status, an action and who acts, it says which status comes next, or `null` when that move isn't allowed.</Summary>
+
+**When it runs.** When staff confirm, decline, reopen, or approve or refuse a withdrawal, and when a partner withdraws, `cic_expo_reg_act` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_act) asks it under the Expo's lock.
+
+**What goes in / what comes out.** The registration's status, the action's name, and a <Term k="boolean">boolean</Term>: `true` when staff act, `false` for a member of the organization. It hands back the next status, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_reg_next">
+  <Step lines="1">The name and its three arguments.</Step>
+  <Step lines="2-11">The whole table, as an <Term k="array">array</Term> whose keys are "status, action, who" joined with `|` (`1` for staff, `0` for the partner). Staff confirm or decline a pending one. A partner withdraws a pending one at once, but a confirmed one only asks (`withdraw_req`), and staff then approve or refuse. Staff may reopen a declined or withdrawn one as pending.</Step>
+  <Step lines="12-13">It builds the key from what it was given and looks it up. A key that isn't in the table gives `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** Partners and staff would get new moves, or lose some. A move this allows still has to pass the rest of `cic_expo_reg_act`, which also counts places again when a registration comes back to `pending`. `dev/checks.php` checks six moves, among them that a partner can't confirm and a withdrawn registration can't be confirmed.
+
+**Related.** Called by `cic_expo_reg_act` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_act).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_counts_toward_limit" hash="cfb60471ae">
+<Summary>Says whether a Table Registration in a given status holds a place in its package.</Summary>
+
+**When it runs.** When [`cic_expo_taken`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_taken) counts the places taken in each package, and when `cic_expo_reg_act` in `registrations.php` reopens a registration and must check a place is free.
+
+**What goes in / what comes out.** The status. It hands back `true` for `pending`, `confirmed` and `withdraw_req`.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_counts_toward_limit">
+  <Step lines="1">The name, the status, and `: bool`: it hands back true or false.</Step>
+  <Step lines="2-3">PHP's `in_array` asks whether the status is one of the three. The `true` at its end makes it compare exactly.</Step>
+</Walkthrough>
+
+**If you changed this.** The places left on the Expo page, the "sold out" check and staff's counts would all change together. A registration waiting on a withdrawal keeps its place until staff approve it. `dev/checks.php` checks that `withdraw_req` holds a place and `declined` doesn't.
+
+**Related.** Called by [`cic_expo_taken`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_taken) and `cic_expo_reg_act` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_act).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_reg_clean" hash="f2c8bda80e">
+<Summary>Checks and cleans a Table Registration form: the package, what the organization is looking for, its disciplines, its website and its [Representatives](/domain-words/#representative).</Summary>
+
+**When it runs.** Under the Expo's lock, when a partner registers (`cic_expo_reg_create`) and when they change their registration (`cic_expo_reg_update`), both in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/).
+
+**What goes in / what comes out.** Four things: what the form sent; the Expo's packages, keyed by ID; how many places each package has taken; and the saved registration when it is being changed (`null` for a new one). It hands back two arrays, the cleaned values and the errors, each error keyed by the field it belongs to. No errors means the form may be saved.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_reg_clean">
+  <Step lines="1-4">The name, the four arguments, and two empty arrays for the answer.</Step>
+  <Step lines="5-9">The package's ID. `$locked` is true for a saved registration that isn't `pending` any more. If such a one sends no package, it keeps the one it has, which may since have been switched off.</Step>
+  <Step lines="10-12">It finds the package and notes whether it is the one the registration already has (`$same`).</Step>
+  <Step lines="13-15">Once staff have confirmed a registration, only staff may change its package: a partner who tries is told to contact the office.</Step>
+  <Step lines="16-17">No such package, or a package switched off (`active` empty) that isn't already theirs: "Choose a Sponsorship Package."</Step>
+  <Step lines="18-24">A new choice of package with a limit must have a place left. If every place is taken: "That package is sold out." Keeping the same package never counts, so a registration never blocks itself.</Step>
+  <Step lines="25-31">"What you are looking for": tags removed by WordPress's `wp_strip_all_tags`, spaces trimmed, and between 1 and 400 characters long. `mb_strlen` counts characters, not bytes, so an accented letter counts once.</Step>
+  <Step lines="32-34">The disciplines: only values that are keys of `CIC_MAJORS`, the plugin's list of majors, are kept, in that list's order.</Step>
+  <Step lines="35-38">The website. If it looks like a bare address, like `acme.com`, it gets `https://` in front. The pattern is a <Term k="regular-expression">regular expression</Term>.</Step>
+  <Step lines="39-44">WordPress's `esc_url_raw` cleans it. Anything that isn't `http` or `https`, or whose host has no dot in it, becomes empty: a website is not required, so a bad one is dropped, not refused.</Step>
+  <Step lines="45-50">The Representatives. It goes through each row sent, skipping anything that isn't a row.</Step>
+  <Step lines="51-56">Each name loses its tags, each email its spaces. A row with neither is an empty line of the form, and is skipped.</Step>
+  <Step lines="57-60">A name of 1 to 190 characters and an address WordPress's `is_email` accepts are both needed, or the form gets "Each Representative needs a name and a valid email."</Step>
+  <Step lines="61-69">The same address twice, in any letter case, is kept once. Each kept Representative is a name and an email.</Step>
+  <Step lines="70-76">At least one Representative, and no more than 6.</Step>
+  <Step lines="77-78">Hands back the cleaned values and the errors.</Step>
+</Walkthrough>
+
+**If you changed this.** Partners would see new errors on the registration form, or none. Because places are checked here under the Expo's lock, a change to the sold-out check decides whether two organizations can both take the last place. The checks do not limit a Representative's email to 190 characters, which is all its column holds; see the Known quirk. `dev/checks.php` tests this function at length: a full package is sold out but never for the registration already in it, an inactive package is refused, a `javascript:` website is dropped, tags are removed from "looking", and a duplicate Representative is kept once.
+
+**Related.** Called by `cic_expo_reg_create` and `cic_expo_reg_update` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/). Their places come from [`cic_expo_taken`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_taken) and their packages from [`cic_expo_packages`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_packages).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_can_register" hash="7290466805">
+<Summary>Says whether a person may register a table now: an empty <Term k="string">string</Term> when they may, or a short code saying why not.</Summary>
+
+**When it runs.** Through `cic_expo_can` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_can), which reads the facts about a person and asks this function. Many places ask `cic_expo_can`: registering and changing a registration, the address `GET /ci/v1/expo/me` deciding what the page offers, `cic_expo_is_exhibitor` deciding who is an Exhibitor, [My Expo](/domain-words/#my-expo), [Return Invitations](/domain-words/#return-invitation), and [`cic_expo_pitch_can`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_can) for pitches. Several of them treat `closed` as "a partner with an organization", not as a refusal.
+
+**What goes in / what comes out.** Six facts: the account's kind (empty when signed out), its status, whether an alum has employer status, the ID of their organization (0 for none), the time now, and the registration deadline. It hands back `''`, `signin`, `not_partner`, `inactive`, `no_org` or `closed`.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_can_register">
+  <Step lines="1">The name, the six facts, and `: string`.</Step>
+  <Step lines="2-4">Signed out: `signin`.</Step>
+  <Step lines="5-9">Only an employer, a community partner, or an alum with employer status can ever register. Anyone else gets `not_partner`, checked before their status, so a student whose account is still waiting is never told "not active yet", as if a table would come.</Step>
+  <Step lines="10-12">A partner whose account isn't `approved`: `inactive`.</Step>
+  <Step lines="13-15">No organization: `no_org`.</Step>
+  <Step lines="16-17">After the deadline, `closed`; otherwise `''`, allowed.</Step>
+</Walkthrough>
+
+**If you changed this.** The Expo page would offer the table form to other people, and the registration address would accept or refuse them, since both ask `cic_expo_can`. Program Pitches would change too: `cic_expo_pitch_can` lets a partner pitch when this answers `''` or `closed`. `dev/checks.php` checks ten cases, among them that a pending student is `not_partner` and a pending community partner is `inactive`.
+
+**Related.** Called by `cic_expo_can` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_can).
+</Function>

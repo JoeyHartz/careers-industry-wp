@@ -1,0 +1,288 @@
+---
+title: Small helpers
+description: The second part of the Expo's admin.php. Labels for statuses, the rules for when an Expo is closed to changes, the screen's address and filter, counts and lists of Table Registrations, and the start of every staff form.
+source: careers-industry-core/inc/expo/admin.php
+sidebar:
+  label: Small helpers
+  order: 2
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+These are the small pieces the rest of [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/) leans on:
+
+- **Labels**: how a [Table Registration](/domain-words/#table-registration)'s status and payment, and an [Expo](/domain-words/#expo)'s status, read on screen.
+- **Closed or open**: when an Expo can no longer be changed, and the sentence staff see when they try.
+- **Addresses and the filter**: the address of the staff screen, and which status the Table Registrations list is showing.
+- **Counts and lists**: how many Table Registrations are in each status, and the list itself, read from the <Term k="database">database</Term>.
+- **The start of every form**: [`cic_expo_form`](#fn-cic_expo_form), which every button on the screen goes through.
+
+The file also keeps two sentences here as <Term k="constant">constants</Term>, so every screen says them the same way. `CIC_EXPO_OVER` is "This Expo is over; its details are kept for reports." `CIC_EXPO_CANCELLED` is "This Expo is cancelled; its details are kept as they were." `careers-industry-core/inc/expo/day.php` and `survey.php` use them too.
+
+## Where it fits
+
+Almost every function on the [Staff actions](/codebase/careers-industry-core/inc/expo/admin/actions/) and [screens](/codebase/careers-industry-core/inc/expo/admin/screens/) pages calls something here. A few are reached from outside the file:
+
+- `careers-industry-core/inc/expo/rest.php` gives staff a link to an Expo's screen with [`cic_expo_admin_url`](#fn-cic_expo_admin_url), and `survey.php` uses it for its back link.
+- `survey.php` and `returns.php` start their own forms on the Expo's screen with [`cic_expo_form`](#fn-cic_expo_form).
+- `schedule.php`'s printed run of show uses [`cic_expo_hours`](#fn-cic_expo_hours).
+- `day.php` and `program.php` ask [`cic_expo_is_over`](#fn-cic_expo_is_over).
+
+## Before reading this
+
+Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/) first. [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains the <Term k="dashboard">dashboard</Term>.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_reg_status_label" hash="88b932f931">
+<Summary>Turns a Table Registration's stored status, like `withdraw_req`, into the words staff read, like "Asked to withdraw".</Summary>
+
+**When it runs.** Wherever a Table Registration's status is shown to staff: the filter links and each row of the Table Registrations list, and the CSV download.
+
+**What goes in / what comes out.** The status as stored. It hands back the label as a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_reg_status_label">
+  <Step lines="1">The name, the status it is given, and `: string`.</Step>
+  <Step lines="2-7">A list that pairs each stored status with its label: `pending` is "Waiting to confirm", `confirmed` is "Confirmed", `withdraw_req` is "Asked to withdraw", `declined` is "Declined" and `withdrawn` is "Withdrawn". In <Term k="php">PHP</Term> such a list is an <Term k="array">array</Term> with keys.</Step>
+  <Step lines="8">`[ $status ]` looks the status up in the list. If it isn't there, `??` falls back to the status itself with its first letter in capitals (`ucfirst`).</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The words would change on the screen and in the CSV's Status column together. Nothing stores the label, so the change shows at once.
+
+**Related.** Called by [`cic_expo_admin_regs`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_regs) and [`cic_expo_csv`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_csv).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_pay_label" hash="0aa6c46050">
+<Summary>Turns a Table Registration's stored payment (`none`, `invoiced` or `paid`) into the words staff read: "Not invoiced", "Invoiced" or "Paid".</Summary>
+
+**When it runs.** In the Payment column of the Table Registrations list (in its drop-down, or as plain text before a registration is confirmed) and in the CSV download.
+
+**What goes in / what comes out.** The payment as stored. It hands back the label.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_pay_label">
+  <Step lines="1">The name, the payment it is given, and `: string`.</Step>
+  <Step lines="2-5">The three stored values and their labels.</Step>
+  <Step lines="6">The lookup, with the value itself in capitals for anything unknown.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The drop-down and the CSV would show the new words. What is stored stays `none`, `invoiced` or `paid`.
+
+**Related.** Called by [`cic_expo_admin_regs`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_regs) and [`cic_expo_csv`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_csv).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_status_label" hash="53f0d90f9b">
+<Summary>Turns an Expo's stored status into the words staff read. A Draft reads "Draft (not on the site)", so staff know a Draft isn't shown yet.</Summary>
+
+**When it runs.** In the list of Expos, in the Status drop-down of the details form, and in one Expo's heading and read-only details.
+
+**What goes in / what comes out.** The status: `draft`, `published`, `cancelled` or `past`. It hands back the label.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_status_label">
+  <Step lines="1">The name, the status it is given, and `: string`.</Step>
+  <Step lines="2-6">The four statuses and their labels: "Draft (not on the site)", "Published", "Cancelled" and "Past".</Step>
+  <Step lines="7">The lookup, with the status itself in capitals for anything unknown.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The words would change everywhere staff see an Expo's status. The [Draft](/domain-words/#draft), [Published](/domain-words/#published), [Cancelled](/domain-words/#cancelled) and [Past](/domain-words/#past) words are the careers office's own, so keep them.
+
+**Related.** Called by [`cic_expo_admin_list`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_list), [`cic_expo_details_rows`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_details_rows) and [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_is_over" hash="d462526fc4">
+<Summary>Says whether an Expo is over: marked Past, or its day has ended. An Expo that is over keeps its details and Sponsorship Packages as they are, for reports.</Summary>
+
+**When it runs.** Through [`cic_expo_is_closed`](#fn-cic_expo_is_closed), before nearly every staff action. `careers-industry-core/inc/expo/day.php` and `program.php` also ask it directly.
+
+**What goes in / what comes out.** The Expo's row. It hands back a boolean.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_is_over">
+  <Step lines="1">The name, the row it is given, and `: bool`.</Step>
+  <Step lines="2">True when the status is `past`, or (`||`) when the doors' closing time is before now. `time()` is PHP's current time as a <Term k="timestamp">timestamp</Term>.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The moment the Expo's screen turns read-only would move. The end-to-end test `24-expo-registrations`, "an Expo that is over keeps its details and packages, but payment and tables can still change", checks the read-only screen.
+
+**Related.** Called by [`cic_expo_is_closed`](#fn-cic_expo_is_closed). [`cic_expo_date_passed`](/codebase/careers-industry-core/inc/expo/admin/dates/#fn-cic_expo_date_passed) stops staff saving a date that would make it true by mistake.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_is_closed" hash="5803a41fd0">
+<Summary>Says whether an Expo is closed to changes: over, or Cancelled. A closed Expo's screen is read-only.</Summary>
+
+**When it runs.** Before staff change an Expo's details, Sponsorship Packages, Spaces, Schedule Entries, Program Items or Program Pitches, before Table Registration actions and adding an Expo Attendee, and as each section of its screen decides whether to show forms or plain text.
+
+**What goes in / what comes out.** The Expo's row. It hands back a boolean.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_is_closed">
+  <Step lines="1">The name, the row it is given, and `: bool`.</Step>
+  <Step lines="2">True when the status is `cancelled`, or when [`cic_expo_is_over`](#fn-cic_expo_is_over) says it is over. `$e['status'] ?? ''` reads the status, or an empty string if the row has none.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every section of the Expo's screen and every staff action that asks it would follow. Payments and table labels never ask it, so they can still change on a closed Expo.
+
+**Related.** Uses [`cic_expo_is_over`](#fn-cic_expo_is_over). Called by [`cic_expo_closed_why`](#fn-cic_expo_closed_why) and most of the Staff actions and screens.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_closed_text" hash="6cb9a585be">
+<Summary>Gives the sentence staff see when they try to change a closed Expo: the Cancelled one, or else the "over" one.</Summary>
+
+**When it runs.** After a staff action has found the Expo closed, to say why.
+
+**What goes in / what comes out.** The Expo's row. It hands back `CIC_EXPO_CANCELLED` for a Cancelled Expo and `CIC_EXPO_OVER` for anything else.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_closed_text">
+  <Step lines="1">The name, the row it is given, and `: string`.</Step>
+  <Step lines="2">`? :` picks one of two values: the Cancelled sentence when the status is `cancelled`, else the over sentence.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would read a different refusal. The two sentences themselves are the constants at the top of this part.
+
+**Related.** Called by [`cic_expo_closed_why`](#fn-cic_expo_closed_why) and many Staff actions, such as [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_closed_why" hash="8b7bfc06b9">
+<Summary>Reads an Expo by its ID and says why it can't be changed now, or gives an empty string while it is open.</Summary>
+
+**When it runs.** In the delete actions, in cancelling a Program Item, and in the Program Item's people actions, which have the Expo's ID but not its row.
+
+**What goes in / what comes out.** The Expo's ID. It hands back the refusal sentence, or `''`. A missing Expo also gives `''`: the caller checks that it exists.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_closed_why">
+  <Step lines="1">The name, the ID it is given, and `: string`.</Step>
+  <Step lines="2">`cic_expo_get`, in `careers-industry-core/inc/expo/expos.php`, reads the Expo's row, or `null` if there is none.</Step>
+  <Step lines="3">If there is a row and it is closed, the sentence from [`cic_expo_closed_text`](#fn-cic_expo_closed_text). Otherwise `''`.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The delete buttons and the people buttons would follow. `cic_expo_get` remembers each row for the rest of the <Term k="request">request</Term>, so calling it again here costs nothing extra.
+
+**Related.** Uses [`cic_expo_is_closed`](#fn-cic_expo_is_closed) and [`cic_expo_closed_text`](#fn-cic_expo_closed_text). Called by [`cic_expo_do_package_delete`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_package_delete), [`cic_expo_do_space_delete`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_space_delete), [`cic_expo_do_entry_delete`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_entry_delete) and the Program's people actions.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_url" hash="96f5da0a99">
+<Summary>Makes the address of the Illinois Design Expo screen: the list of Expos, or one Expo, with any extra settings added.</Summary>
+
+**When it runs.** Wherever this file links to the screen or sends staff back to it. `rest.php` and `survey.php` use it too.
+
+**What goes in / what comes out.** The Expo's ID (0, the default, for the list) and an array of extra settings for the address, like `[ 'status' => 'pending' ]`. It hands back the address, like `…/wp-admin/admin.php?page=cic-events&tab=expo&expo=3`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_url">
+  <Step lines="1">The name, the two things it is given (both with defaults), and `: string`.</Step>
+  <Step lines="2">`cic_admin_url`, in `careers-industry-core/inc/admin-menu.php`, builds the address of the Events page's `expo` tab. The settings are `expo` when there is an ID, then (`+`) the extra ones.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every link and every <Term k="redirect">redirect</Term> to the screen would follow, so they always agree. The tab itself is named in `admin-menu.php`.
+
+**Related.** Uses `cic_admin_url`. Called by [`cic_expo_form`](#fn-cic_expo_form), [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions), [`cic_expo_item_admin_url`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_item_admin_url), [`cic_expo_checkin_url`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_checkin_url) and the screens.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_get_view" hash="27bed09fea">
+<Summary>Reads which Table Registration status the screen is filtered by, from the address. It gives `''` for all of them.</Summary>
+
+**When it runs.** As the Table Registrations list is drawn, and in every staff form, which carries the filter in a hidden field so staff come back to the same view.
+
+**What goes in / what comes out.** Nothing. It hands back one of the statuses in `CIC_EXPO_REG_STATUSES` (the list at the top of the file), or `''`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_get_view">
+  <Step lines="1">The name and `: string`.</Step>
+  <Step lines="2">Reads `status` from the address. `wp_unslash` undoes WordPress's added backslashes, and `sanitize_key` keeps only lowercase letters, digits, dashes and underscores. The `phpcs:ignore` comment tells the code checker that no <Term k="nonce">nonce</Term> is needed: it only chooses which rows to show.</Step>
+  <Step lines="3">It keeps the value only if it is one of the known statuses. Anything else means all.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The filter links above the Table Registrations list would stop working, or staff would lose their filter after each action.
+
+**Related.** Called by [`cic_expo_form`](#fn-cic_expo_form) and [`cic_expo_admin_regs`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_regs).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_hours" hash="34f23b027a">
+<Summary>Writes an Expo's opening hours in Chicago time, like "10:00 am – 4:00 pm".</Summary>
+
+**When it runs.** In the list of Expos, in one Expo's heading, in the warning for a Schedule Entry outside the hours, and on the printed run of show in `schedule.php`.
+
+**What goes in / what comes out.** The Expo's row. It hands back the hours as text.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_hours">
+  <Step lines="1">The name, the row it is given, and `: string`.</Step>
+  <Step lines="2">WordPress's `wp_date` writes each time as `g:i a` (hour, minutes, am or pm) in the zone `cic_ev_tz` gives, Chicago. An en dash with a space each side joins them.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every place staff read an Expo's hours would follow, the printed run of show included.
+
+**Related.** Uses `cic_ev_tz` in `careers-industry-core/inc/events.php`. Called by [`cic_expo_admin_list`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_list), [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo) and [`cic_expo_do_entry`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_entry).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_reg_counts" hash="a82caea337">
+<Summary>Counts an Expo's Table Registrations in each status, in one question to the database.</Summary>
+
+**When it runs.** For each Expo in the list, for the filter links above one Expo's Table Registrations, and for the dashboard's Illinois Design Expo card.
+
+**What goes in / what comes out.** The Expo's ID. It hands back an array of status and count, like `[ 'pending' => 2, 'confirmed' => 5 ]`. A status with none is missing, not 0.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_reg_counts">
+  <Step lines="1">The name, the ID it is given, and `: array`.</Step>
+  <Step lines="2">`global $wpdb` brings in WordPress's database helper.</Step>
+  <Step lines="3-4">The name of the Table Registrations <Term k="table">table</Term>, from `cic_expo_tables` in `schema.php`, and an empty result.</Step>
+  <Step lines="5-7">One <Term k="sql">SQL</Term> <Term k="query">query</Term>: `GROUP BY status` with `COUNT(*)` gives one row per status with how many there are. `$wpdb->prepare` puts the ID in safely. The <Term k="loop">loop</Term> copies each row into the result.</Step>
+  <Step lines="8-9">It hands back the counts.</Step>
+</Walkthrough>
+
+**If you changed this.** The list, the filter links and the dashboard card would count differently. The end-to-end test `24-expo-registrations`, "the dashboard counts the Table Registrations waiting for staff", reads the card.
+
+**Related.** Called by [`cic_expo_admin_list`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_list), [`cic_expo_admin_regs`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_regs) and [`cic_expo_dash`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_dash).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_regs_of" hash="0de63cd70b">
+<Summary>Reads an Expo's Table Registrations, all of them or those of one status: the ones waiting for staff first, then by organization. Each comes with its Representatives and its Sponsorship Package.</Summary>
+
+**When it runs.** For the Table Registrations list, for the tables on the check-in screen, and for the CSV download.
+
+**What goes in / what comes out.** The Expo's ID and a status (`''`, the default, for all). It hands back a list of registrations, each made whole by `cic_expo_reg_row` in `registrations.php`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_regs_of">
+  <Step lines="1">The name, the two things it is given, and `: array`.</Step>
+  <Step lines="2-3">WordPress's database helper, and the Table Registrations table's name.</Step>
+  <Step lines="4-12">One query. `LEFT JOIN` links each registration to its organization's post, so the rows can be sorted by the organization's title. `( %s = '' OR r.status = %s )` keeps every row when no status is given, else only that status. `ORDER BY FIELD(…)` puts the statuses in the order staff deal with them: waiting to confirm, asked to withdraw, confirmed, declined, withdrawn.</Step>
+  <Step lines="13">The Representatives of every row, read in one query by `cic_expo_reps_of`, not once per registration.</Step>
+  <Step lines="14">The Expo's Sponsorship Packages, read once, from `cic_expo_packages` in `expos.php`.</Step>
+  <Step lines="15-16">`array_map` builds each row with its own Representatives (or none) and its package, and hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** The list on the screen, the check-in screen and the CSV would change together. `dev/checks.php`'s `P11` check reads this function's code and expects the Representatives and packages to be passed in as they are now, so the page asks the database a fixed number of times however many registrations there are.
+
+**Related.** Called by [`cic_expo_admin_regs`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_regs), [`cic_expo_admin_checkin`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_admin_checkin) and [`cic_expo_csv`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_csv).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_form" hash="0f8b2977d3">
+<Summary>Prints the start of a form that sends one staff action: the opening `<form>` tag, its nonce, the action's name, the Expo, the screen's filter and any hidden fields. The caller prints the rest.</Summary>
+
+**When it runs.** For every button on the Expo screens that changes something. `survey.php` and `returns.php` use it for their forms on the same screen.
+
+**What goes in / what comes out.** The action's name (`$do`, like `save_expo`), the Expo's ID, hidden fields as an array of name and value, and an optional CSS class, an `id` for the form, and whether it is a survey form. It prints <Term k="html">HTML</Term> and hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_form">
+  <Step lines="1">The name and its six things, all but the first two with defaults.</Step>
+  <Step lines="2">Where the form sends to: the Expo's screen, with `survey=1` added for the global Expo Survey questions so staff come back to that screen.</Step>
+  <Step lines="3">The opening tag: `method="post"`, the address (<Term k="escape">escaped</Term> with `esc_url`), then the `id`, the class and `data-cic-survey` only when given. `novalidate` asks the <Term k="browser">browser</Term> not to check the fields itself, so the server's own messages are the ones staff see.</Step>
+  <Step lines="4">A hidden `_wpnonce`, made by WordPress's `wp_create_nonce` for `cic_expo_` and the action's name. Each action has its own nonce.</Step>
+  <Step lines="5">Hidden fields for the action (`cic_expo_do`), the Expo (`expo`), and the filter (`view`, from [`cic_expo_get_view`](#fn-cic_expo_get_view)).</Step>
+  <Step lines="6-9">One hidden field for each name and value in `$hidden`, both escaped.</Step>
+</Walkthrough>
+
+**If you changed this.** Every staff form would change at once. The nonce's name here must match the one [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) checks (`cic_expo_` and the action), or every button would be refused.
+
+**Related.** Uses [`cic_expo_admin_url`](#fn-cic_expo_admin_url) and [`cic_expo_get_view`](#fn-cic_expo_get_view). Called by every screen in this file that has a button, and by `survey.php` and `returns.php`.
+</Function>

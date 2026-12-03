@@ -1,0 +1,401 @@
+---
+title: Panels and invitations
+description: The last part of program.php. Who staff may invite to a Panel, the signed Accept and Decline links, answering an invitation, the reminder after 5 days, and the Expo's daily task.
+source: careers-industry-core/inc/expo/program.php
+sidebar:
+  label: Panels and invitations
+  order: 5
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this part is for
+
+A Panel is the one [Program Format](/domain-words/#program-format) whose people are invited rather than added. Staff pick each [Panelist](/domain-words/#panelist) from a pool, the person gets an <Term k="email">email</Term> with Accept and Decline links, and they answer, from the link or from their own account. This part of [`program.php`](/codebase/careers-industry-core/inc/expo/program/) holds all of it:
+
+- the pool of people staff may invite, and its labels;
+- the signed links, and how a link is checked;
+- answering, under the [Expo](/domain-words/#expo)'s <Term k="lock">lock</Term>, with an alert to staff when someone declines;
+- the email itself, sending it again, and the one reminder after `CIC_EXPO_INVITE_REMIND_DAYS` (5) days;
+- the Expo's daily task, which runs the reminders.
+
+An invitation link carries a <Term k="signature">signature</Term> made from the answer, the person's row and the moment they were invited. Inviting someone again changes that moment, so their old links stop working.
+
+## Where it fits
+
+- Staff add a Panelist on a Program Item's screen in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/): `cic_expo_admin_panel_invite` lists the pool, and `cic_expo_do_person_add` takes the pick and adds the person through [`cic_expo_person_add`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_add), which sends the invitation. Send again calls [`cic_expo_invite_resend`](#fn-cic_expo_invite_resend).
+- The links open the [My Expo](/domain-words/#my-expo) page. The <Term k="theme">theme</Term> asks the <Term k="rest-api">REST API</Term> routes in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/): `GET /ci/v1/expo/panel` shows the invitation, `POST /ci/v1/expo/panel` answers it through the link, and `POST /ci/v1/expo/panel/mine` answers it for a signed-in person.
+- The rules for which answer may follow which are `cic_expo_invite_next`, in [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/).
+
+Follow one invitation from staff to the Program. Choose Next to go through each stage.
+
+<Flow title="A Panelist accepts an invitation">
+  <Stage label="Invite" who="plugin">Staff pick a person from [`cic_expo_panel_pool`](#fn-cic_expo_panel_pool). [`cic_expo_person_add`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_add) adds them as `invited` and [`cic_expo_invite_send`](#fn-cic_expo_invite_send) emails them at once, with links from [`cic_expo_invite_link`](#fn-cic_expo_invite_link).</Stage>
+  <Stage label="Open" who="browser">The person opens Accept. The My Expo page asks `GET /ci/v1/expo/panel`, and [`cic_expo_invite_check`](#fn-cic_expo_invite_check) checks the link. Nothing changes yet: the page asks them to confirm.</Stage>
+  <Stage label="Answer" who="browser">They confirm. The page sends `POST /ci/v1/expo/panel`, and [`cic_expo_invite_answer`](#fn-cic_expo_invite_answer) checks the link again.</Stage>
+  <Stage label="Save" who="plugin">[`cic_expo_invite_apply`](#fn-cic_expo_invite_apply) saves `accepted` under the Expo's lock and clears the cached public data.</Stage>
+  <Stage label="Show" who="browser">The public Program now shows them on the Panel.</Stage>
+  <Stage label="Remind" who="server">Had they not answered in 5 days, the daily task's [`cic_expo_invite_remind`](#fn-cic_expo_invite_remind) would have queued one reminder.</Stage>
+</Flow>
+
+## Before reading this
+
+Read [About program.php](/codebase/careers-industry-core/inc/expo/program/) and [People on Program Items](/codebase/careers-industry-core/inc/expo/program/people/) first: a Panelist is a row in the people <Term k="table">table</Term>, with the role `panelist` or `moderator` and the status `invited`, `accepted` or `declined`. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term> line by line.
+
+## What runs at the hooks
+
+- `add_action( 'cic_expo_daily', 'cic_expo_daily' )`: the daily <Term k="cron">cron</Term> task runs [`cic_expo_daily`](#fn-cic_expo_daily).
+- An <Term k="anonymous-function">anonymous function</Term> on `init` schedules that task when it isn't scheduled: first at 9:00 am Chicago time, today if it is still before 9, else tomorrow, then once a day. WordPress repeats it every 24 hours, which is not always 9:00 in Chicago (after the clocks change, for example), so it can drift from 9:00. The <Term k="plugin">plugin</Term>'s deactivation, in `careers-industry-core.php`, and `uninstall-wipe.php` clear it.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_pool_label" hash="b99c79b540">
+<Summary>Turns a Panelist pool's stored name, like `rep`, into the words staff read, like `Representatives of Exhibitors`.</Summary>
+
+**When it runs.** For the group headings of the person menu in `cic_expo_admin_panel_invite`, in `admin.php`.
+
+**What goes in / what comes out.** The pool's name as a <Term k="string">string</Term>: `rep`, `alumni` or `faculty`. It hands back the label.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_pool_label">
+  <Step lines="1">The name, the pool, and `: string`.</Step>
+  <Step lines="2-5">The three pools and their labels, in the order the menu lists them.</Step>
+  <Step lines="6-7">The lookup, with `ucfirst` for a pool the list doesn't have.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the menu's group headings would change.
+
+**Related.** Called by `cic_expo_admin_panel_invite` in `admin.php`. [`cic_expo_panel_pool`](#fn-cic_expo_panel_pool) gives each person their pool.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_panel_pool" hash="d8451da556">
+<Summary>Lists the people staff may invite to a Panel: the [Representatives](/domain-words/#representative) of the Expo's confirmed [Exhibitors](/domain-words/#exhibitor), then its attending alumni and faculty [Expo Attendees](/domain-words/#expo-attendee). Each person once, and nobody already on the Panel.</Summary>
+
+**When it runs.** When staff open the invite form, in `cic_expo_admin_panel_invite`, and again when they submit it, in `cic_expo_do_person_add`, which only takes a pick that is still in the pool.
+
+**What goes in / what comes out.** The Expo's ID and, if given, the Panel's ID. It hands back a list, each with a `key` (`u:` and an account ID, or `e:` and an email address), name, email, account ID, pool, and `org`: the Exhibitor's name, or "Alum" or "Faculty".
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_panel_pool">
+  <Step lines="1-4">The name, the tables, and `$on`, who is already on the Panel.</Step>
+  <Step lines="5-8">With a Panel, each of its people, whatever their status, goes into `$on` twice: by their key from `cic_expo_person_key`, in `schedule.php`, and by their email address. So someone added by email is left out even if they now have an account.</Step>
+  <Step lines="9-17">`$add` is an anonymous function that adds one person. It tidies the email address with `cic_expo_person_email`, in `rules.php`, and finds their account: by its ID, or by the address through [`cic_expo_account_for`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_account_for). With an account, the account's address and display name win.</Step>
+  <Step lines="18-21">It skips someone with no valid address or no name, someone already listed (the first pool wins), and anyone on the Panel.</Step>
+  <Step lines="22-30">Otherwise it adds them.</Step>
+  <Step lines="31-34">One query reads every Representative of a confirmed [Table Registration](/domain-words/#table-registration) for this Expo, with the [Partner Organization](/domain-words/#partner-organization) behind it, named with `cic_expo_org_name` in `registrations.php`.</Step>
+  <Step lines="35-45">Then the attending alumni, and then the attending faculty, from `cic_expo_attendee_ids` in `attendees.php`, each by their account.</Step>
+  <Step lines="46-49">It sorts by pool, Representatives first, then by name, ignoring capitals, and hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could invite different people. Students are never in the pool. Since `cic_expo_do_person_add` checks the pick against this list again, a person who left the pool between opening the form and submitting it can't be added.
+
+**Related.** Uses [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), [`cic_expo_item_people`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_item_people), `cic_expo_person_key` in `schedule.php`, `cic_expo_person_email` in `rules.php`, [`cic_expo_account_for`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_account_for), [`cic_expo_org_name`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_org_name) and `cic_expo_attendee_ids` in `attendees.php`. Called by `cic_expo_admin_panel_invite` and `cic_expo_do_person_add` in `admin.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_data" hash="8126aef8e1">
+<Summary>The text an invitation link signs: `expo-panel`, the answer, the person's row and when they were invited.</Summary>
+
+**When it runs.** When a link is made, in [`cic_expo_invite_link`](#fn-cic_expo_invite_link), and when one is checked, in [`cic_expo_invite_check`](#fn-cic_expo_invite_check). The test helpers in `tests/e2e/mu-plugins/ci-e2e.php` call it too, to make links.
+
+**What goes in / what comes out.** The row's ID, the answer (`accept` or `decline`) and the invited time as stored. It hands back one string, the parts joined by `|`.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_data">
+  <Step lines="1-3">It joins the four parts. The `expo-panel` at the start keeps this signature from matching one made for anything else in the plugin.</Step>
+</Walkthrough>
+
+**If you changed this.** Every invitation link already sent would stop working. Because the answer is part of it, an Accept link's signature can't be used to decline.
+
+**Related.** Called by [`cic_expo_invite_link`](#fn-cic_expo_invite_link) and [`cic_expo_invite_check`](#fn-cic_expo_invite_check).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_link" hash="b8d103e2a3">
+<Summary>Makes a Panelist's Accept or Decline link: the My Expo page, with `?panel=`, `do=` and `sig=` added.</Summary>
+
+**When it runs.** For the `accept_url` and `decline_url` of the invitation and the reminder, in [`cic_expo_invite_vars`](#fn-cic_expo_invite_vars).
+
+**What goes in / what comes out.** The person's row and the answer. It hands back the <Term k="url">URL</Term>, or an empty string when there is no My Expo page or the answer isn't `accept` or `decline`.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_link">
+  <Step lines="1-5">The My Expo page's address, from `cic_expo_my_page_url` in `notify.php`. No page, or another answer: an empty string.</Step>
+  <Step lines="6-13">WordPress's `add_query_arg` adds the three parts to the address, with the right `?` or `&`. The signature comes from `cic_sign`, in `careers-industry-core/inc/helpers.php`, over [`cic_expo_invite_data`](#fn-cic_expo_invite_data).</Step>
+  <Step lines="14">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The emails would send people somewhere else. The My Expo page is the one that knows to show an invitation from these parts.
+
+**Related.** Uses `cic_expo_my_page_url` in `notify.php`, `cic_sign` in `helpers.php` and [`cic_expo_invite_data`](#fn-cic_expo_invite_data). Called by [`cic_expo_invite_vars`](#fn-cic_expo_invite_vars).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_check" hash="0eed0c294c">
+<Summary>Checks a signed invitation link and hands back the invitation it is for, or `null`. Every failure counts against the visitor's address, for a limit of 30 an hour.</Summary>
+
+**When it runs.** When the My Expo page shows an invitation, through `GET /ci/v1/expo/panel` in `rest.php`, and when someone answers through a link, in [`cic_expo_invite_answer`](#fn-cic_expo_invite_answer).
+
+**What goes in / what comes out.** The row's ID, the answer and the signature from the link. It hands back the person's row, or `null`. A wrong signature, a wrong answer, a row that is no longer a Panelist, and a link from before a later invitation all get the same `null`, so a link can't be used to learn which part is wrong.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_check">
+  <Step lines="1-2">With a real ID and an answer of `accept` or `decline`, it reads the row with [`cic_expo_person_get`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_get).</Step>
+  <Step lines="3-5">A row that is a Panelist or moderator, has an invited time, and whose signature `cic_verify` in `helpers.php` accepts: that row comes back. A good link always works, however many bad ones came before.</Step>
+  <Step lines="6-7">Otherwise `cic_rate_ok`, in `helpers.php`, counts one failure for this visitor's IP address in the `expo_panel_bad` bucket, and [`cic_expo_invite_slow`](#fn-cic_expo_invite_slow) remembers whether that was over the limit. `null`.</Step>
+  <Step lines="8">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Who may see and answer an invitation would change. `cic_rate_ok` also answers "over the limit" when it can't take its own lock, so a failure at a busy moment can get the 429 message once. The end-to-end test `28-expo-program`, "an invitation link shows the invitation and changes nothing; a wrong link gets 403", checks it.
+
+**Related.** Uses [`cic_expo_person_get`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_get), [`cic_expo_invite_data`](#fn-cic_expo_invite_data), `cic_verify` and `cic_rate_ok` in `helpers.php`, and [`cic_expo_invite_slow`](#fn-cic_expo_invite_slow). Called by the `GET /ci/v1/expo/panel` route and [`cic_expo_invite_answer`](#fn-cic_expo_invite_answer).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_slow" hash="230befe956">
+<Summary>Remembers, for the rest of this request, whether the last failed link check found the visitor over their limit.</Summary>
+
+**When it runs.** [`cic_expo_invite_check`](#fn-cic_expo_invite_check) sets it after a failure, and [`cic_expo_invite_bad`](#fn-cic_expo_invite_bad) reads it.
+
+**What goes in / what comes out.** `true` or `false` to set it, or nothing to read it. It hands back the value, a <Term k="boolean">boolean</Term>.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_slow">
+  <Step lines="1-2">`static` keeps `$slow` between calls in the same request. It starts `false`.</Step>
+  <Step lines="3-5">Given a value, it keeps it.</Step>
+  <Step lines="6-7">It hands back what it holds.</Step>
+</Walkthrough>
+
+**If you changed this.** This is how the check tells the error what to say without changing what the check hands back. Nothing is kept after the request ends.
+
+**Related.** Called by [`cic_expo_invite_check`](#fn-cic_expo_invite_check) and [`cic_expo_invite_bad`](#fn-cic_expo_invite_bad).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_bad" hash="6d15b246ec">
+<Summary>The one error every bad invitation link gets: a 403, or a 429 once the visitor is over their limit.</Summary>
+
+**When it runs.** After a failed check, in the `GET /ci/v1/expo/panel` route and [`cic_expo_invite_answer`](#fn-cic_expo_invite_answer), and in [`cic_expo_invite_apply`](#fn-cic_expo_invite_apply) when, under the lock, the link turns out to be for an invitation that has since changed.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a `WP_Error`.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_bad">
+  <Step lines="1-4">Over the limit: `cic_expo_slow`, "Too many tries. Try again later.", <Term k="status-code">status code</Term> 429.</Step>
+  <Step lines="5-6">Otherwise `cic_expo_panel_bad`, "That link isn’t valid any more. Write to Industry Relations for a new one.", 403.</Step>
+</Walkthrough>
+
+**If you changed this.** Every bad link would show the new wording on the My Expo page.
+
+**Related.** Uses [`cic_expo_invite_slow`](#fn-cic_expo_invite_slow). Called by the `GET /ci/v1/expo/panel` route, [`cic_expo_invite_answer`](#fn-cic_expo_invite_answer) and [`cic_expo_invite_apply`](#fn-cic_expo_invite_apply).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_front" hash="5619d9df85">
+<Summary>What the invitee's page is told about their invitation: the item, the Expo, their name, their answer so far and the answer the link gives.</Summary>
+
+**When it runs.** For the `GET /ci/v1/expo/panel` route, and at the end of a good answer in [`cic_expo_invite_apply`](#fn-cic_expo_invite_apply).
+
+**What goes in / what comes out.** The person's row and the answer. It hands back an <Term k="array">array</Term>, which the route sends as <Term k="json">JSON</Term>.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_front">
+  <Step lines="1-3">It reads the item with [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item) and its Expo with [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get).</Step>
+  <Step lines="4-18">The item's title and format; the Expo's title, start, end and venue; the person's name and status; and the answer. A missing item or Expo gives empty values.</Step>
+  <Step lines="19">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The My Expo page would get different details. Only someone holding a good link, or the invitee signed in, gets this.
+
+**Related.** Uses [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item) and [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get). Called by the `GET /ci/v1/expo/panel` route and [`cic_expo_invite_apply`](#fn-cic_expo_invite_apply).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_gone" hash="236502fa36">
+<Summary>The error for an answer to an invitation once its Expo is cancelled: 410.</Summary>
+
+**When it runs.** In [`cic_expo_invite_apply`](#fn-cic_expo_invite_apply), before the lock and again under it.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a `WP_Error`, `cic_expo_cancelled`, with status code 410.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_gone">
+  <Step lines="1-3">"This Expo is cancelled, so the invitation can’t be answered any more."</Step>
+</Walkthrough>
+
+**If you changed this.** The page shows this message for both checks.
+
+**Related.** Called by [`cic_expo_invite_apply`](#fn-cic_expo_invite_apply).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_answer" hash="9b5e89c999">
+<Summary>Answers an invitation through its signed link: checks the link, then applies the answer.</Summary>
+
+**When it runs.** When someone presses Accept or Decline on the My Expo page after opening a link, through `POST /ci/v1/expo/panel` in `rest.php`.
+
+**What goes in / what comes out.** The row's ID, the answer and the signature. It hands back what [`cic_expo_invite_apply`](#fn-cic_expo_invite_apply) does, or the error from [`cic_expo_invite_bad`](#fn-cic_expo_invite_bad).
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_answer">
+  <Step lines="1-2">It checks the link with [`cic_expo_invite_check`](#fn-cic_expo_invite_check).</Step>
+  <Step lines="3-4">A good link: the answer is applied, with `$by_link` set, so the invitation must still be the one the link was made for. A bad one: the 403 or 429.</Step>
+</Walkthrough>
+
+**If you changed this.** Opening a link changes nothing: only this, after the person confirms on the page, does. The end-to-end test `28-expo-program`, "accepting through the link shows the Panelist on the Program; a second answer gets 409", checks it.
+
+**Related.** Uses [`cic_expo_invite_check`](#fn-cic_expo_invite_check), [`cic_expo_invite_apply`](#fn-cic_expo_invite_apply) and [`cic_expo_invite_bad`](#fn-cic_expo_invite_bad). Called by the `POST /ci/v1/expo/panel` route.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_apply" hash="2f7297bad2">
+<Summary>Accepts or declines an invitation under the Expo's lock. Accepting can link the invitee's account; declining takes away a moderator's role and alerts staff.</Summary>
+
+**When it runs.** From [`cic_expo_invite_answer`](#fn-cic_expo_invite_answer), for a link, and from `POST /ci/v1/expo/panel/mine` in `rest.php`, for a signed-in invitee, once [`cic_expo_invite_mine`](#fn-cic_expo_invite_mine) has found the invitation is theirs.
+
+**What goes in / what comes out.** The person's row, the answer, and `$by_link`. It hands back [`cic_expo_invite_front`](#fn-cic_expo_invite_front) after the answer, or a `WP_Error`:
+
+| Code | Status | When |
+|---|---|---|
+| `cic_expo_invalid` | 400 | The answer isn't `accept` or `decline`. |
+| `cic_expo_none` | 404 | No item or Expo, or, signed in, the row is no longer a Panelist. |
+| `cic_expo_cancelled` | 410 | The Expo is cancelled. |
+| `cic_expo_over` | 409 | The Expo is over. |
+| `cic_expo_item_cancelled` | 409 | The Panel is cancelled. |
+| `cic_expo_answered` | 409 | This answer can't follow the one so far, with the answer so far in `data.answer`. |
+| `cic_expo_db` | 500 | The database didn't save it. |
+| `cic_expo_busy` | 503 | The Expo was busy. |
+
+By link, a row that changed gets the 403 from [`cic_expo_invite_bad`](#fn-cic_expo_invite_bad) instead of the 404.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_apply">
+  <Step lines="1-3">It reads the item and its Expo.</Step>
+  <Step lines="4-6">An answer that isn't `accept` or `decline`: 400.</Step>
+  <Step lines="7-9">No item or Expo: 404.</Step>
+  <Step lines="10-12">A cancelled Expo: 410, from [`cic_expo_invite_gone`](#fn-cic_expo_invite_gone).</Step>
+  <Step lines="13-15">An Expo that is over, by `cic_expo_is_over` in `admin.php`: 409.</Step>
+  <Step lines="16-18">A cancelled Panel: 409.</Step>
+  <Step lines="19-22">The rest runs under the Expo's lock, through [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked).</Step>
+  <Step lines="23-25">It reads the Expo again: cancelled meanwhile, 410. It doesn't read the item again, so a Panel cancelled between the check above and the lock still takes the answer.</Step>
+  <Step lines="26-29">It reads the row again. Gone, no longer a Panelist or moderator, or, by link, invited again since the link was made: the 403 by link, else 404.</Step>
+  <Step lines="30-40">`cic_expo_invite_next`, in `rules.php`, says what the new status is. Accept works only from `invited`; Decline works from `invited` or `accepted`. Anything else is the 409 `cic_expo_answered`, "You’ve already accepted this invitation." or "You’ve already declined this invitation."</Step>
+  <Step lines="41-44">The change: the new status and the time of the answer.</Step>
+  <Step lines="45-47">A moderator who declines goes back to `panelist`, so the Panel has no moderator who isn't coming.</Step>
+  <Step lines="48-53">Someone added by email who accepts, and who now has an account with that address, found by [`cic_expo_account_for`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_account_for), is linked to it.</Step>
+  <Step lines="54-56">It saves the change. If the database refuses, 500, "Your answer couldn’t be saved. Please try again."</Step>
+  <Step lines="57">It clears the cached public data with [`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust): an accepted Panelist now shows on the [Program](/domain-words/#program).</Step>
+  <Step lines="58-60">The work hands back the row as it is now.</Step>
+  <Step lines="61-63">Any error, including a busy Expo's 503, goes back as it is.</Step>
+  <Step lines="64-75">After the lock, a decline sends `expo_alert_panel_declined` at once through `cic_email`, in `emails.php`, to the Expo's staff address from `cic_notify_to( 'expo' )`, with a link to the Panel's staff screen from `cic_expo_item_admin_url` in `admin.php`.</Step>
+  <Step lines="76-77">It hands back [`cic_expo_invite_front`](#fn-cic_expo_invite_front) for the row as it is now.</Step>
+</Walkthrough>
+
+**If you changed this.** Who can answer, and when, would change, and with it who shows on the public Program. A Panelist who accepted can still decline later, and staff hear of it either way. The end-to-end tests in `28-expo-program` check a second answer (409), a signed-in decline with its staff alert, and an answer after the Expo is over (409).
+
+**Related.** Uses [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item), [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get), [`cic_expo_invite_gone`](#fn-cic_expo_invite_gone), `cic_expo_is_over` in `admin.php`, [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), [`cic_expo_person_get`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_get), [`cic_expo_invite_bad`](#fn-cic_expo_invite_bad), `cic_expo_invite_next` in `rules.php`, [`cic_expo_account_for`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_account_for), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), [`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust), `cic_email` and `cic_notify_to` in `emails.php`, `cic_expo_item_admin_url` in `admin.php` and [`cic_expo_invite_front`](#fn-cic_expo_invite_front). Called by [`cic_expo_invite_answer`](#fn-cic_expo_invite_answer) and the `POST /ci/v1/expo/panel/mine` route.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_mine" hash="d20faeed96">
+<Summary>Finds the invitation a signed-in person may answer from their account: theirs by their account, or by their verified email address on a row with no account.</Summary>
+
+**When it runs.** For `POST /ci/v1/expo/panel/mine` in `rest.php`, before [`cic_expo_invite_apply`](#fn-cic_expo_invite_apply).
+
+**What goes in / what comes out.** The signed-in account's ID and the row's ID. It hands back the row, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_mine">
+  <Step lines="1-3">It reads the account and, if there is one and the ID is real, the row.</Step>
+  <Step lines="4-6">No row, or one that isn't a Panelist or moderator: `null`.</Step>
+  <Step lines="7-9">A row with an account is theirs only if it is this account. A row without one is theirs if its address is the account's address and `cic_email_verified`, in `careers-industry-core/inc/accounts/manage.php`, says the account has proved it owns that address.</Step>
+</Walkthrough>
+
+**If you changed this.** Someone could answer an invitation that isn't theirs. The verified check stops a person who signs up with someone else's address from answering for them.
+
+**Related.** Uses [`cic_expo_person_get`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_get), `cic_expo_person_email` in `rules.php` and `cic_email_verified` in `accounts/manage.php`. Called by the `POST /ci/v1/expo/panel/mine` route.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_vars" hash="9d1fd14c60">
+<Summary>The placeholders of an invitation or its reminder: the two links, the Panel's title, and the Expo's details.</Summary>
+
+**When it runs.** In [`cic_expo_invite_send`](#fn-cic_expo_invite_send), for both emails.
+
+**What goes in / what comes out.** The person's row, the item and the Expo. It hands back an array of placeholders.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_vars">
+  <Step lines="1-3">The first name to greet them by: their account's first name, or its display name; without an account, the first word of the name on their row.</Step>
+  <Step lines="4-9">`accept_url` and `decline_url` from [`cic_expo_invite_link`](#fn-cic_expo_invite_link), the Panel's `title`, and, from `cic_expo_attend_vars` in `notify.php`, `first`, `expo`, `expo_when`, `venue`, the Expo page's address as `expo_url`, and an empty `review_note`.</Step>
+</Walkthrough>
+
+**If you changed this.** Both emails would get the new placeholders. The emails' wording, in `notify.php`, uses `{first}`, `{title}`, `{expo}`, `{expo_when}`, `{venue}`, `{accept_url}`, `{decline_url}` and `{expo_url}`.
+
+**Related.** Uses [`cic_expo_invite_link`](#fn-cic_expo_invite_link), `cic_expo_attend_vars` and `cic_expo_page_url` in `notify.php`. Called by [`cic_expo_invite_send`](#fn-cic_expo_invite_send).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_send" hash="3bb6ea810b">
+<Summary>Emails a Panelist their invitation, at once, or its reminder, through the mail queue, with Accept and Decline links.</Summary>
+
+**When it runs.** When a Panelist is added, from [`cic_expo_person_add`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_add); after Send again, from [`cic_expo_invite_resend`](#fn-cic_expo_invite_resend); and for the reminder, from [`cic_expo_invite_remind`](#fn-cic_expo_invite_remind).
+
+**What goes in / what comes out.** The row's ID and `$reminder`. It hands back `true` when it sent or queued, `false` when there was nothing to send.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_send">
+  <Step lines="1-4">It reads the row, its item and its Expo.</Step>
+  <Step lines="5-7">Nothing to send: no Expo, a cancelled Panel, an invitation not waiting for an answer, a row that isn't a Panelist, or no Expo page to link to.</Step>
+  <Step lines="8-12">The address: the account's, or the one on the row. Not a valid address: `false`.</Step>
+  <Step lines="13">The placeholders, from [`cic_expo_invite_vars`](#fn-cic_expo_invite_vars).</Step>
+  <Step lines="14-17">A reminder goes into the queue with `cic_email_queue`, in `emails.php`, as `expo_panel_reminder`, "Illinois Design Expo: a reminder about the Panel …". It hands back `true` whatever `cic_email_queue` answers: the comment says the queue says nothing back, but it hands back `false` when the email couldn't be queued.</Step>
+  <Step lines="18-19">The invitation goes at once with `cic_email`, as `expo_panel_invite`, "Illinois Design Expo: will you be a Panelist on …?", and it hands back whether that worked.</Step>
+</Walkthrough>
+
+**If you changed this.** The invitation goes at once, not through the queue, so it arrives while staff are still on the Panel's screen. `cic_expo_do_person_add` doesn't report what this hands back: it only warns staff when there is no Expo page to link to. A reminder that couldn't be queued still counts as sent, so it isn't tried again.
+
+**Related.** Uses [`cic_expo_person_get`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_get), [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item), [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get), `cic_expo_page_url` in `notify.php`, [`cic_expo_invite_vars`](#fn-cic_expo_invite_vars), and `cic_email_queue` and `cic_email` in `emails.php`. Called by [`cic_expo_person_add`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_add), [`cic_expo_invite_resend`](#fn-cic_expo_invite_resend) and [`cic_expo_invite_remind`](#fn-cic_expo_invite_remind).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_resend" hash="718f2cb79e">
+<Summary>Staff's Send again: marks a waiting or declined invitation as invited now, which voids its old links and makes its reminder due again, then sends the invitation.</Summary>
+
+**When it runs.** When staff press Send again next to a Panelist, through `cic_expo_do_person_resend` in `admin.php`.
+
+**What goes in / what comes out.** The row's ID. It hands back `true` only if the row was changed and the invitation sent.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_resend">
+  <Step lines="1-3">It reads the row and its item.</Step>
+  <Step lines="4-6">No item, a cancelled Panel, or no Expo page to link to: `false`, and nothing changes.</Step>
+  <Step lines="7-10">The rest runs under the Expo's lock.</Step>
+  <Step lines="11-14">It reads the row again. Not a Panelist or moderator, or neither `invited` nor `declined` (someone who accepted isn't asked again): `false`.</Step>
+  <Step lines="15-18">The new invited time is now. If now is the same second as the last invitation, it adds a second, so the signature, and so the links, still change.</Step>
+  <Step lines="19-30">It sets the status to `invited`, the new time, no answer, and `reminded` back to 0. What the database answers isn't checked.</Step>
+  <Step lines="31-33">Only if the work handed back `true` (not a busy Expo's error), [`cic_expo_invite_send`](#fn-cic_expo_invite_send) sends the invitation.</Step>
+</Walkthrough>
+
+**If you changed this.** Old links from before Send again stop working, by design, so only the newest email answers. If the row's update failed, the invitation still goes, with links made from the old time, which still work.
+
+**Related.** Uses [`cic_expo_person_get`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_get), [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item), `cic_expo_page_url` in `notify.php`, [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables) and [`cic_expo_invite_send`](#fn-cic_expo_invite_send). Called by `cic_expo_do_person_resend` in `admin.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_remind" hash="5043268428">
+<Summary>Reminds, once, each invitation still waiting 5 days after it was sent, on a published Panel of a published Expo that isn't over. Each row is claimed first, so two runs at once remind it once.</Summary>
+
+**When it runs.** In the Expo's daily task, [`cic_expo_daily`](#fn-cic_expo_daily).
+
+**What goes in / what comes out.** Nothing goes in. It hands back how many reminders went.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_remind">
+  <Step lines="1-4">The tables, and the cut-off: now less `CIC_EXPO_INVITE_REMIND_DAYS` days, as a UTC time.</Step>
+  <Step lines="5">One query finds the rows: a Panelist or moderator, `invited`, not reminded yet, invited on or before the cut-off, on a published item of a published Expo whose end hasn't passed.</Step>
+  <Step lines="6-7">A count, and a loop over the IDs.</Step>
+  <Step lines="8-11">It claims the row: it sets `reminded = 1` only where it is still 0 and the status still `invited`. If that didn't change exactly one row, another run has it, or the person answered, so it moves on.</Step>
+  <Step lines="12-16">It sends the reminder with [`cic_expo_invite_send`](#fn-cic_expo_invite_send). If that hands back `false`, it sets `reminded` back to 0, to try again tomorrow. The comment names the missing Expo page, but an invalid address does the same, so that row is claimed and freed every day.</Step>
+  <Step lines="17-19">It hands back the count.</Step>
+</Walkthrough>
+
+**If you changed this.** People would be reminded at a different time or more than once. Send again sets `reminded` back to 0, so a new invitation gets its own reminder 5 days later. The end-to-end test `28-expo-program`, "an invitation not answered in 5 days is reminded once, with links that work", checks it.
+
+**Related.** Uses [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables) and [`cic_expo_invite_send`](#fn-cic_expo_invite_send). Called by [`cic_expo_daily`](#fn-cic_expo_daily).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_daily" hash="e183e01d2e">
+<Summary>The Expo's daily task: the Panel invitation reminders, then the release of stale Workshop Places.</Summary>
+
+**When it runs.** Once a day, from the `cic_expo_daily` cron task scheduled on `init` (see [What runs at the hooks](#what-runs-at-the-hooks)). The test helpers in `tests/e2e/mu-plugins/ci-e2e.php` can run it on demand.
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_daily">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The reminders, [`cic_expo_invite_remind`](#fn-cic_expo_invite_remind).</Step>
+  <Step lines="3-5">If [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/) is loaded, `cic_expo_release_stale`, which takes back the [Workshop Places](/domain-words/#workshop-place) of people who are no longer attending and offers them to the waitlist.</Step>
+  <Step lines="6">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Anything added here runs once a day for the Expo. The task's name is listed in the plugin's deactivation and in `uninstall-wipe.php`, so a new task name would need adding there too.
+
+**Related.** Uses [`cic_expo_invite_remind`](#fn-cic_expo_invite_remind) and `cic_expo_release_stale` in `myexpo.php`.
+</Function>

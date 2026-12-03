@@ -1,0 +1,89 @@
+---
+title: Formats, statuses and labels
+description: The first part of program.php. The three Program Formats, a Program Item's statuses, and the words people read for each, and for a person's role.
+source: careers-industry-core/inc/expo/program.php
+sidebar:
+  label: Formats and labels
+  order: 1
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`program.php`](/codebase/careers-industry-core/inc/expo/program/), the <Term k="file">file</Term> behind the [Program](/domain-words/#program) of the [Expo](/domain-words/#expo). Before any <Term k="function">function</Term>, it sets two <Term k="constant">constants</Term>:
+
+- `CIC_EXPO_FORMATS` lists the three [Program Formats](/domain-words/#program-format) as the code stores them: `workshop`, `talk` and `panel`. [`cic_expo_item_save`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_save) refuses any other, and the staff form in `admin.php` offers these three.
+- `CIC_EXPO_ITEM_STATUSES` lists a [Program Item](/domain-words/#program-item)'s three statuses: `draft`, `published` and `cancelled`. Nothing in the <Term k="plugin">plugin</Term> reads this list: each function that checks a status writes the words out itself.
+
+Then come three small functions that turn the stored words into the words people read.
+
+## Where it fits
+
+- The staff screens in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/) show all three labels in the Program list and on a Program Item's screen.
+- The Program <Term k="email">emails</Term> put the format's label in their wording, through [`cic_expo_item_mail`](/codebase/careers-industry-core/inc/expo/program/changes/#fn-cic_expo_item_mail) in this file, `cic_expo_place_mail` in `myexpo.php` and `cic_expo_pitch_vars` in `notify.php`.
+- A person's export of their own data, in `inc/privacy.php`, writes the format of each of their [Program Pitches](/domain-words/#program-pitch) with it.
+
+## Before reading this
+
+Read [About program.php](/codebase/careers-industry-core/inc/expo/program/) first, for the whole file. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function line by line.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_format_label" hash="61aa949bb4">
+<Summary>Turns a stored Program Format, like `workshop`, into the word people read, like `Workshop`.</Summary>
+
+**When it runs.** Wherever a Program Item's or a Program Pitch's format is shown or written into an email: the staff screens in `admin.php` (`cic_expo_admin_program`, `cic_expo_admin_pitches`, `cic_expo_item_rows`, `cic_expo_admin_item`, `cic_expo_admin_report`), [`cic_expo_item_mail`](/codebase/careers-industry-core/inc/expo/program/changes/#fn-cic_expo_item_mail), the error message in [`cic_expo_person_add`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_add), `cic_expo_place_mail` in `myexpo.php`, `cic_expo_pitch_vars` in `notify.php`, and `cic_priv_groups` in `inc/privacy.php`.
+
+**What goes in / what comes out.** One <Term k="string">string</Term>, the stored format. It hands back the readable word as a string.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_format_label">
+  <Step lines="1">The function's name, the format it is given, and `: string`: it hands back text.</Step>
+  <Step lines="2-5">An <Term k="array">array</Term> made on the spot, with each stored word as a key and its label as the value.</Step>
+  <Step lines="6-7">`[ $f ]` looks the format up in that array. `??` means "or, if there is nothing there": a word the list doesn't have gets `ucfirst`, which makes its first letter a capital. So an unexpected `lecture` would read `Lecture`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every staff screen that names a format would change at once, and so would every Program email written after your change. An email already waiting in the mail queue keeps the old word, because it is written when it joins the queue. The public Program on the site wouldn't change: it sends the stored word to the <Term k="browser">browser</Term>, and the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>, in `expo-live.js`, labels it itself.
+
+**Related.** Called by [`cic_expo_person_add`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_add), [`cic_expo_item_mail`](/codebase/careers-industry-core/inc/expo/program/changes/#fn-cic_expo_item_mail) and the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_item_status_label" hash="8c43f69735">
+<Summary>Turns a Program Item's stored status into the words staff read, like `Draft (not on the site)`.</Summary>
+
+**When it runs.** Only on the staff screens in `admin.php`: the Program list (`cic_expo_admin_program`), the Status menu of a Program Item's form (`cic_expo_item_rows`, which offers only `draft` and `published`), and the top of a Program Item's screen (`cic_expo_admin_item`).
+
+**What goes in / what comes out.** The stored status as a string. It hands back the label as a string.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_item_status_label">
+  <Step lines="1">The name, the status, and `: string`.</Step>
+  <Step lines="2-5">The three statuses and their labels. Only the draft's label says more than the word: "Draft (not on the site)", so staff know a draft is hidden.</Step>
+  <Step lines="6-7">The lookup, with `ucfirst` for a status the list doesn't have.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see the new words on the Program list, in the Status menu and on each item's screen. Nothing else reads it. The word `Cancelled` is the code's own spelling of a [Cancelled](/domain-words/#cancelled) status, so keep it.
+
+**Related.** Called by `cic_expo_admin_program`, `cic_expo_item_rows` and `cic_expo_admin_item` in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_person_role_label" hash="fba6f91116">
+<Summary>Turns a person's stored role on a Program Item, like `moderator`, into the word staff read, like `Moderator`.</Summary>
+
+**When it runs.** Only in the table of people on a Program Item's staff screen, `cic_expo_admin_item` in `admin.php`.
+
+**What goes in / what comes out.** The stored role as a string: `presenter`, `panelist` or `moderator`. It hands back the label.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_person_role_label">
+  <Step lines="1">The name, the role, and `: string`.</Step>
+  <Step lines="2-5">The three roles and their labels. A moderator is one of a Panel's [Panelists](/domain-words/#panelist), stored with its own role.</Step>
+  <Step lines="6-7">The lookup, with `ucfirst` for a role the list doesn't have.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the Role column on a Program Item's staff screen would change. The public Program sends the stored role to the browser, and `expo-live.js` adds "(moderator)" after a moderator's name itself.
+
+**Related.** Called by `cic_expo_admin_item` in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/).
+</Function>

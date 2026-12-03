@@ -1,0 +1,1075 @@
+{
+ "cic_expo_verified_email": {
+  "calls": [
+   "careers-industry-core/inc/accounts/manage.php#cic_email_verified",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_person_email"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "the account's `user_email`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_email_ok",
+    "note": "for a partner or alum account, through `cic_email_verified`"
+   }
+  ],
+  "assumes": [
+   "An account is `cic_email_verified` unless it is external (a partner or alum) without `cic_email_ok`; the address comes back trimmed, lowercased and cut to 190 characters, as Program Item people rows store it."
+  ]
+ },
+ "cic_expo_member_reg": {
+  "calls": [
+   "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_can",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_reg_for_org"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_org",
+    "note": "through `cic_user_org`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "the organization's registration for this Expo, through `cic_expo_reg_for_org`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_reps",
+    "note": "its Representatives, read with it"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_packages",
+    "note": "its package, read with it"
+   }
+  ],
+  "assumes": [
+   "`CIC_EXPO_MEMBER_STATUSES` (pending, confirmed, withdraw_req) decides: a pending registration is enough to make its members Exhibitor members here.",
+   "The account must still pass `cic_expo_can` with `''` or `closed`: an approved partner (or alum with employer status) linked to the organization."
+  ]
+ },
+ "cic_expo_roles": {
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_people",
+    "note": "presenters, and Panelists and moderators whose `status` is `accepted`, matched by `user_id`, or by `email` on a row whose `user_id` is 0 or this account"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_items",
+    "note": "only the Expo's `published` Program Items"
+   }
+  ],
+  "assumes": [
+   "The caller passes an email only when it is verified, or a Representative's own; the function does not check it.",
+   "With two rows for one item, the first by `p.id` gives the role."
+  ]
+ },
+ "cic_expo_is_reviewer": {
+  "calls": [
+   "careers-industry-core/inc/expo/review.php#cic_expo_review",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "the Expo's Review Event, through `cic_expo_review`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "an `approved` row for this account, or for this email on a row with `user_id` 0"
+   }
+  ],
+  "assumes": [
+   "Signed out (`$uid` 0) is never a Reviewer, whatever the email.",
+   "It does not look at whether the Review Event is cancelled."
+  ]
+ },
+ "cic_expo_who": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/me",
+    "note": "for `taking_part`, `presenter` and `reviewer`"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the P13 checks, with stand-ins for what it asks"
+   }
+  ],
+  "calls": [
+   "cic_expo_verified_email",
+   "careers-industry-core/inc/expo/attendees.php#cic_expo_attendee",
+   "cic_expo_member_reg",
+   "cic_expo_roles",
+   "cic_expo_is_reviewer"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['cic_expo_memo']['who']",
+    "note": "the answer remembered for this Expo and account"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_attendees",
+    "note": "through `cic_expo_attendee`"
+   },
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "the account's capability `manage_options`, through `user_can`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_org",
+    "note": "the person's organization, through `cic_expo_member_reg`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "their organization's Table Registration, through `cic_expo_member_reg`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_people",
+    "note": "their roles on published Program Items, through `cic_expo_roles`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "whether they are an approved Reviewer, through `cic_expo_is_reviewer`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['cic_expo_memo']['who']",
+    "note": "remembered for the rest of the request; `cic_expo_memo_reset` forgets it"
+   }
+  ],
+  "assumes": [
+   "`taking_part` is staff, an `attending` Expo Attendee, an Exhibitor member (pending is enough), a presenter or accepted Panelist, or an approved Reviewer.",
+   "A remembered answer can be out of date within one request until something calls `cic_expo_front_bust` or takes the Expo's lock."
+  ]
+ },
+ "cic_expo_viewer": {
+  "calls": [
+   "cic_expo_who"
+  ],
+  "assumes": [
+   "Nothing in the repository calls it."
+  ]
+ },
+ "cic_expo_taking_part": {
+  "calls": [
+   "cic_expo_who"
+  ]
+ },
+ "cic_expo_rep_who": {
+  "calls": [
+   "cic_expo_roles",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_person_email"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_people",
+    "note": "through `cic_expo_roles`, by the Representative's account or email"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_items",
+    "note": "through `cic_expo_roles`"
+   }
+  ],
+  "assumes": [
+   "The caller has already matched the Representative's token: anyone with the link is an Exhibitor member taking part.",
+   "`uid` 0 means no choices and no Review Session in `cic_expo_my_for`."
+  ]
+ },
+ "cic_expo_choices_of": {
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_choices",
+    "note": "this person's rows at this Expo, any status"
+   }
+  ],
+  "assumes": [
+   "One row per item and person: a second row for the same item would replace the first in the result."
+  ]
+ },
+ "cic_expo_waitlist": {
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_choices",
+    "note": "the item's `waitlist` rows, by `created`, then `id`"
+   }
+  ]
+ },
+ "cic_expo_places_taken": {
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_choices",
+    "note": "a count of the item's `place` rows"
+   }
+  ]
+ },
+ "cic_expo_place_clash": {
+  "calls": [
+   "cic_expo_choices_of",
+   "careers-industry-core/inc/expo/program.php#cic_expo_item_entry",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_overlaps",
+   "careers-industry-core/inc/expo/program.php#cic_expo_item"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_choices",
+    "note": "the person's choices"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_entries",
+    "note": "each held place's first Schedule Entry"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_items",
+    "note": "the clashing item's title"
+   }
+  ],
+  "assumes": [
+   "An item with no time (`start_ts` 0) never clashes; two times that only touch do not overlap (`cic_expo_overlaps`)."
+  ]
+ },
+ "cic_expo_held_clash": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the P9 checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/rules.php#cic_expo_overlaps"
+  ],
+  "assumes": [
+   "PURE. `$held` is one person's places from `cic_expo_places_held`; the item's own place and any place with no time never clash."
+  ]
+ },
+ "cic_expo_places_held": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the P9 checks against a stand-in `$wpdb`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_choices",
+    "note": "the `place` rows of these people at this Expo"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_entries",
+    "note": "the `item` entries of those items; the first by `id` gives each item's time"
+   }
+  ],
+  "assumes": [
+   "The ids are made whole numbers before they go into the SQL, so the two `IN ( … )` lists are safe without `prepare`.",
+   "A place whose item has no Schedule Entry is left out; one whose entry has no time is kept with `[ 0, 0 ]`."
+  ]
+ },
+ "cic_expo_promote_locked": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by the P1 and P9 checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/program.php#cic_expo_item",
+   "careers-industry-core/inc/expo/program.php#cic_expo_item_entry",
+   "cic_expo_places_taken",
+   "cic_expo_waitlist",
+   "cic_expo_places_held",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_promote_next",
+   "cic_expo_held_clash",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_front_bust"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_items",
+    "note": "the item's `status`, `capacity` and `expo_id`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_entries",
+    "note": "the item's time, and the waiting people's other places' times"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_choices",
+    "note": "the places taken, the waitlist, and the waiting people's places"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_choices",
+    "note": "each promoted row's `status` from `waitlist` to `place`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_expo_front",
+    "note": "deleted after each promotion, through `cic_expo_front_bust`"
+   }
+  ],
+  "assumes": [
+   "The caller holds the Expo's lock and emails the people returned, after it.",
+   "It never checks the Expo's status or date: only that the item is `published` with a capacity above 0.",
+   "Someone waiting whose other place clashes is skipped and keeps their turn.",
+   "The result of `$wpdb->update` is not checked: a failed write still counts as a promotion."
+  ]
+ },
+ "cic_expo_places_from_choices": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by the P1 and P9 checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/program.php#cic_expo_item",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "careers-industry-core/inc/expo/program.php#cic_expo_item_entry",
+   "cic_expo_places_taken",
+   "cic_expo_places_held",
+   "cic_expo_held_clash",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_front_bust"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_items",
+    "note": "the item's `format` and `capacity`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_choices",
+    "note": "its `chosen` rows by `created`, then `id`; the places taken; the choosers' other places"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_entries",
+    "note": "the item's time and the other places' times"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_choices",
+    "note": "each `chosen` row set to `place` or `waitlist`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_expo_front",
+    "note": "deleted after each row, through `cic_expo_front_bust`"
+   }
+  ],
+  "assumes": [
+   "The caller holds the Expo's lock and has saved the new capacity; it emails the people returned after the lock.",
+   "Only a Workshop with a capacity above 0 is changed; it does not check that the item is published."
+  ]
+ },
+ "cic_expo_choose_error": {
+  "assumes": [
+   "PURE. The error code is `cic_expo_` followed by `$code`, and the REST API answers with `$status`."
+  ]
+ },
+ "cic_expo_choose": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/expo/choose",
+    "note": "for the signed-in person and an item of the current Expo, after the route's own limit of 60 changes an hour"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "its test-only REST routes, one after the other, to set up choices for two people"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by the P1 checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/program.php#cic_expo_item",
+   "cic_expo_choose_error",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_attend_message",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
+   "careers-industry-core/inc/expo/attendees.php#cic_expo_attendee",
+   "cic_expo_promote_locked",
+   "cic_expo_choices_of",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_place_decide",
+   "cic_expo_places_taken",
+   "cic_expo_waitlist",
+   "cic_expo_place_clash",
+   "careers-industry-core/inc/expo/program.php#cic_expo_item_entry",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_front_bust",
+   "cic_expo_place_mail",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_wait_position",
+   "cic_expo_my"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_items",
+    "note": "the item, before the lock and again under it"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "the Expo's `status` and `end_ts`, before the lock only"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_attendees",
+    "note": "the person must be `attending`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_choices",
+    "note": "their choices, the places taken and the waitlist"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_entries",
+    "note": "for a clash and for My Expo's notes"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "expo_<id>",
+    "note": "the Expo's lock, through `cic_expo_locked`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_choices",
+    "note": "a new row: `chosen`, `place` or `waitlist`, with `created`; waiting rows promoted to `place`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_expo_front",
+    "note": "deleted, through `cic_expo_front_bust`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "expo_place_promoted",
+    "note": "queued to each person the waitlist promoted, after the lock, even when the answer is an error"
+   },
+   {
+    "kind": "email",
+    "name": "expo_place_reserved, expo_place_waitlisted",
+    "note": "to the chooser, sent at once, only for a new place or waitlist row"
+   },
+   {
+    "kind": "response",
+    "name": "{ status, position, notes }, or a WP_Error",
+    "note": "404 `cic_expo_none`; 409 `cic_expo_over` or `cic_expo_place_clash`; 403 `cic_expo_not_attending`; 503 `cic_expo_busy`; 500 `cic_expo_save`"
+   }
+  ],
+  "assumes": [
+   "Choosing an item already chosen changes nothing and sends no email to the chooser.",
+   "The Expo's status and date are checked before the lock only."
+  ]
+ },
+ "cic_expo_unchoose": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "DELETE /ci/v1/expo/choose",
+    "note": "for the signed-in person and an item of the current Expo, after the route's own limit of 60 changes an hour"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by the P1 checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/program.php#cic_expo_item",
+   "cic_expo_choose_error",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
+   "cic_expo_choices_of",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_front_bust",
+   "cic_expo_promote_locked",
+   "cic_expo_place_mail"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_items",
+    "note": "the item, and each item whose waitlist moved"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_choices",
+    "note": "the person's choices"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "expo_<id>",
+    "note": "the Expo's lock, through `cic_expo_locked`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_choices",
+    "note": "the person's row for the item deleted; waiting rows promoted to `place`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_expo_front",
+    "note": "deleted, through `cic_expo_front_bust`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "expo_place_promoted",
+    "note": "queued to each person promoted, after the lock"
+   },
+   {
+    "kind": "response",
+    "name": "{ removed }, or a WP_Error",
+    "note": "404 `cic_expo_none`; 503 `cic_expo_busy`"
+   }
+  ],
+  "assumes": [
+   "It does not check the Expo's status or date, nor that the item is still published.",
+   "Only a removed Workshop Place moves waitlists: then the item's own, and every waitlist the person is on."
+  ]
+ },
+ "cic_expo_release_places": {
+  "calls": [
+   "cic_expo_release_try",
+   "cic_expo_places_busy_alert"
+  ],
+  "assumes": [
+   "The caller does not hold the Expo's lock: `cic_expo_release_try` takes it."
+  ]
+ },
+ "cic_expo_release_try": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by the P1 checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/attendees.php#cic_expo_attendee",
+   "cic_expo_choices_of",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_front_bust",
+   "cic_expo_promote_locked",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/expo/program.php#cic_expo_item",
+   "cic_expo_place_mail"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_attendees",
+    "note": "under the lock: attending again means nothing is released, unless `$force`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_choices",
+    "note": "the person's choices at this Expo"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "expo_<id>",
+    "note": "the Expo's lock, tried twice, through `cic_expo_locked`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_choices",
+    "note": "every row of the person at this Expo deleted; waiting rows promoted to `place`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_expo_front",
+    "note": "deleted after each row, through `cic_expo_front_bust`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "an `expo_places` line when the Expo stayed busy both times"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "expo_place_promoted",
+    "note": "queued to each person promoted, after the lock"
+   }
+  ],
+  "assumes": [
+   "The caller does not hold the Expo's lock.",
+   "It does not check the Expo's status or date before promoting people."
+  ]
+ },
+ "cic_expo_release_stale": {
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_current",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "cic_expo_release_try",
+   "cic_expo_places_busy_alert"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "the current Expo, through `cic_expo_current`; only a `published` one goes on"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_choices",
+    "note": "people with choices at that Expo and no `attending` row"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_attendees",
+    "note": "joined to find who is no longer attending"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_choices",
+    "note": "their rows deleted and waitlists promoted, through `cic_expo_release_try`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "expo_place_promoted",
+    "note": "through `cic_expo_release_try`"
+   },
+   {
+    "kind": "email",
+    "name": "expo_alert_places_busy",
+    "note": "at most one, naming everyone whose release found the Expo busy"
+   }
+  ],
+  "assumes": [
+   "A published current Expo whose day has ended still goes on: the check is on `status` only."
+  ]
+ },
+ "cic_expo_places_busy_alert": {
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "careers-industry-core/inc/emails.php#cic_notify_to"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "the Expo's title"
+   },
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "each account's display name and email address"
+   },
+   {
+    "kind": "option",
+    "name": "cic_notify",
+    "note": "the `expo` address, through `cic_notify_to`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "expo_alert_places_busy",
+    "note": "sent at once to staff, with `people`, `expo` and `admin_url` (the Expo's Program in wp-admin)"
+   }
+  ]
+ },
+ "cic_expo_place_mail": {
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/expo/program.php#cic_expo_item_entry",
+   "careers-industry-core/inc/expo/program.php#cic_expo_format_label",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_page_url",
+   "careers-industry-core/inc/expo/program.php#cic_expo_entry_when",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "careers-industry-core/inc/emails.php#cic_email_queue"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "the account's email address and display name"
+   },
+   {
+    "kind": "user-meta",
+    "name": "first_name"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "the Expo's title"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_entries",
+    "note": "the item's first Schedule Entry, for `when`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_spaces",
+    "note": "the entry's Space, through `cic_expo_entry_when`"
+   },
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "the Expo page, through `cic_expo_page_url`, for `expo_url`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_mailq",
+    "note": "a queued email, unless `$now`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "expo_place_promoted, expo_place_reserved, expo_place_waitlisted",
+    "note": "whichever `$id` names, with `first`, `title`, `format`, `expo`, `expo_url`, `when` and `position` (at least 1); queued, or sent at once with `$now`"
+   }
+  ],
+  "assumes": [
+   "Nothing is sent when the account, the Expo or a valid email address is missing."
+  ]
+ },
+ "cic_expo_interest": {
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_choices",
+    "note": "counts by item and status, for one Expo"
+   }
+  ],
+  "assumes": [
+   "`chosen` counts every row, places and waitlist included."
+  ]
+ },
+ "cic_expo_my_reviews": {
+  "calls": [
+   "careers-industry-core/inc/expo/review.php#cic_expo_review",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_cancelled",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_session_end"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "the Expo's Review Event, through `cic_expo_review`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "the student's `booked` sessions there, by `slot_ts`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "each session's Reviewer's `name`"
+   }
+  ],
+  "assumes": [
+   "Nothing for `$uid` 0, for an Expo without a Review Event, or for a cancelled one."
+  ]
+ },
+ "cic_expo_my_for": {
+  "calls": [
+   "careers-industry-core/inc/expo/schedule.php#cic_expo_spaces",
+   "careers-industry-core/inc/expo/program.php#cic_expo_items",
+   "cic_expo_choices_of",
+   "careers-industry-core/inc/expo/schedule.php#cic_expo_entries",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_entry_visible",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_wait_position",
+   "cic_expo_waitlist",
+   "careers-industry-core/inc/expo/schedule.php#cic_expo_entry_of_kind",
+   "cic_expo_my_reviews",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_my_notes"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_spaces",
+    "note": "the Spaces' names"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_items",
+    "note": "the Expo's `published` Program Items"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_entries",
+    "note": "every Schedule Entry, and the `review` and `fair` entries"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_choices",
+    "note": "the person's choices, and the waitlist of each item they wait for"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "their booked Review Sessions, through `cic_expo_my_reviews`"
+   }
+  ],
+  "assumes": [
+   "`$who` comes from `cic_expo_who` or `cic_expo_rep_who`; the table shows only for a registration that is `confirmed` or `withdraw_req`.",
+   "Draft and cancelled Program Items never show; a non-fixed entry that is not the person's own is left out."
+  ]
+ },
+ "cic_expo_my": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/my",
+    "note": "for the signed-in person, once they take part in the current Expo; answered with `cic_expo_private`"
+   }
+  ],
+  "calls": [
+   "cic_expo_my_for",
+   "cic_expo_who"
+  ]
+ },
+ "cic_expo_program_status": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/me",
+    "note": "as `program`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/program.php#cic_expo_items",
+   "cic_expo_choices_of"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_items",
+    "note": "the Expo's `published` Program Items"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_choices",
+    "note": "the person's choices"
+   }
+  ]
+ },
+ "cic_expo_program_times": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/program-times",
+    "note": "only for a signed-in person who takes part in the current Expo"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/schedule.php#cic_expo_spaces",
+   "careers-industry-core/inc/expo/program.php#cic_expo_items",
+   "careers-industry-core/inc/expo/schedule.php#cic_expo_entries"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_spaces"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_items",
+    "note": "the Expo's `published` Program Items"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_entries",
+    "note": "each item's first entry with a time"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the person takes part: it hands back times and Spaces to anyone it is asked for."
+  ]
+ },
+ "cic_expo_my_invitations": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/my",
+    "note": "as `invitations`"
+   }
+  ],
+  "calls": [
+   "cic_expo_verified_email",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_people",
+    "note": "`invited` Panelist and moderator rows, by account, or by verified email on a row with `user_id` 0"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_items",
+    "note": "items of this Expo that are not `cancelled`, for the title"
+   }
+  ],
+  "assumes": [
+   "A draft Panel's invitations are listed too: only `cancelled` items are left out."
+  ]
+ },
+ "cic_expo_my_ics": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/rep",
+    "note": "with `ics=1`, for a Representative's day"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/notify.php#cic_expo_page_url",
+   "careers-industry-core/inc/advising.php#cic_ics_escape",
+   "careers-industry-core/inc/advising.php#cic_ics_fold"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "home",
+    "note": "the site's host, for each UID, through `home_url`"
+   },
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "the Expo page, through `cic_expo_page_url`, for URL"
+   }
+  ],
+  "assumes": [
+   "PURE but for the clock (DTSTAMP), the site's address and the Expo page's address.",
+   "Entries with no time are left out; notes (the table) are not events.",
+   "Times are written in UTC (`…Z`)."
+  ]
+ },
+ "cic_expo_day_ics": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/my.ics",
+    "note": "for the signed-in person, once they take part in the current Expo"
+   }
+  ],
+  "calls": [
+   "cic_expo_my_ics",
+   "cic_expo_my"
+  ]
+ },
+ "cic_expo_ics_response": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/my.ics"
+   },
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/rep",
+    "note": "with `ics=1`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "200 text/calendar",
+    "note": "the calendar file as the body, sent as it is by this file's `rest_pre_serve_request` filter"
+   },
+   {
+    "kind": "header",
+    "name": "Content-Type: text/calendar; charset=utf-8"
+   },
+   {
+    "kind": "header",
+    "name": "Content-Disposition: attachment",
+    "note": "file name `illinois-design-expo-<the Expo's start date in Chicago>.ics`"
+   },
+   {
+    "kind": "header",
+    "name": "Cache-Control: no-store, private"
+   }
+  ]
+ }
+}

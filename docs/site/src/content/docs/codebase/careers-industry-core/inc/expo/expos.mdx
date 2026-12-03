@@ -1,0 +1,384 @@
+---
+title: expos.php
+description: Where Expos and their Sponsorship Packages are stored and read, how one Expo's packages are copied to the next, and the public data every Expo page draws, kept in a cache until something it shows changes.
+source: careers-industry-core/inc/expo/expos.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> stores the [Expo](/domain-words/#expo) itself. It has three jobs:
+
+- **Expos.** Reading one Expo, every Expo, or the current one, and saving an Expo's details: its title, date and times, venue, introduction, status and settings.
+- **[Sponsorship Packages](/domain-words/#sponsorship-package).** Reading, saving and deleting an Expo's packages, copying them from last year's Expo, and counting the places each one has taken.
+- **The public data.** One list of what any visitor may see about the current Expo: its dates, deadlines, packages and places left, its [Exhibitors](/domain-words/#exhibitor) and its [Program](/domain-words/#program). Every Expo page draws from it. It names no people except the Program's presenters and [Panelists](/domain-words/#panelist), and never a table's label.
+
+Expos live in the <Term k="table">table</Term> `wp_cic_expo_expos` and packages in `wp_cic_expo_packages`. The rules, like which Expo is current, are in [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/); this file reads the tables and asks those rules.
+
+## Where it fits
+
+Choose Next to follow the public data from a page to the <Term k="database">database</Term> and back.
+
+<Flow title="The public data, cached">
+  <Stage label="Ask" who="browser">A visitor opens an Expo page. The <Term k="theme">theme</Term> puts the public data in the page for its features, or the <Term k="browser">browser</Term> asks the <Term k="rest-api">REST API</Term> for it at `ci/v1/expo`.</Stage>
+  <Stage label="Cache" who="plugin">[`cic_expo_front`](#fn-cic_expo_front) looks for the <Term k="transient">transient</Term> `cic_expo_front`, a saved copy. If it is there, that copy is the answer.</Stage>
+  <Stage label="Build" who="database">If not, [`cic_expo_front_build`](#fn-cic_expo_front_build) reads the Expo, its packages and places taken, its Exhibitors and its Program, and the copy is saved for up to 10 minutes.</Stage>
+  <Stage label="Change" who="plugin">When anything it shows changes, the code that changed it calls [`cic_expo_front_bust`](#fn-cic_expo_front_bust), which deletes the copy. The next visitor gets a fresh one.</Stage>
+</Flow>
+
+Almost every Expo file reads an Expo through [`cic_expo_get`](#fn-cic_expo_get) or [`cic_expo_current`](#fn-cic_expo_current), and almost every file that writes calls `cic_expo_front_bust`. The staff screens in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/) save Expos and packages here. `registrations.php` counts places with [`cic_expo_taken`](#fn-cic_expo_taken) under the Expo's <Term k="lock">lock</Term> before it gives a place in a package. Outside the Expo files, the Events lists and the [Site calendar](/domain-words/#site-calendar) show the current Expo, and the theme's `inc/setup.php` puts the public data on every page.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function line by line. [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. [The Expo overview](/codebase/careers-industry-core/inc/expo/) explains what each Expo file does.
+
+Two words matter here:
+
+- **Remembered.** `cic_expo_get` and `cic_expo_current` keep what they read in a <Term k="variable">variable</Term> for the rest of the <Term k="request">request</Term>, so reading the same Expo ten times reads the table once. [`cic_expo_memo_reset`](#fn-cic_expo_memo_reset) forgets them.
+- **The lock.** Code that reads an Expo and then changes something holds the Expo's lock, through [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked) in `registrations.php`, so two people can't change it at once. Taking the lock forgets the remembered Expos, so what is decided under it is read fresh.
+
+## What runs when the file loads
+
+The file stops if `ABSPATH` isn't defined, meaning it was opened on its own rather than loaded by <Term k="wordpress">WordPress</Term>.
+
+It sets the <Term k="constant">constant</Term> `CIC_EXPO_STATUSES`, the four statuses an Expo may have: `draft`, `published` ([Published](/domain-words/#published)), `cancelled` ([Cancelled](/domain-words/#cancelled)) and `past` ([Past](/domain-words/#past)).
+
+Then it hooks [`cic_expo_front_bust`](#fn-cic_expo_front_bust) to the changes made outside the Expo's tables that the public data shows:
+
+- `delete_transient_cic_ev_site`: the Events' cached data was cleared, which happens when the Expo's [Review Event](/domain-words/#review-event) changes.
+- `delete_transient_cic_site_data`: the site's cached data about organizations was cleared.
+- `save_post_ci_org`: an organization was saved.
+- `set_user_role` and `deleted_user`: an account changed kind or was deleted.
+- `added_user_meta`, `updated_user_meta` and `deleted_user_meta`, through one small <Term k="anonymous-function">anonymous function</Term> each, which clears the data only when the field changed is `cic_org`, the organization a person belongs to.
+
+`dev/checks.php` checks that each of these hooks is there.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/expos.php" name="cic_expo_row" hash="efdc109a62">
+<Summary>Turns an Expo row as the database hands it back into the form the code uses: numbers as numbers, and its settings decoded.</Summary>
+
+**When it runs.** Each time an Expo is read, in [`cic_expo_get`](#fn-cic_expo_get) and [`cic_expo_all`](#fn-cic_expo_all).
+
+**What goes in / what comes out.** One row of `wp_cic_expo_expos`. It hands back the same row with `id`, `start_ts` and `end_ts` as whole numbers, and `settings` as a list.
+
+<Walkthrough file="careers-industry-core/inc/expo/expos.php" name="cic_expo_row">
+  <Step lines="1">The name and the row.</Step>
+  <Step lines="2-4">The database hands every column back as text. These three become numbers, so comparing them with `===` works.</Step>
+  <Step lines="5-6">The settings are stored as <Term k="json">JSON</Term>. They are decoded, and anything that isn't a list, such as an empty column, becomes an empty list.</Step>
+  <Step lines="7-8">Hands back the row.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Expo the code reads would change shape. The settings hold the deadlines, the milestones like `survey_sent`, the survey's questions and more, so a missing setting must read as nothing rather than break.
+
+**Related.** Called by [`cic_expo_get`](#fn-cic_expo_get) and [`cic_expo_all`](#fn-cic_expo_all).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/expos.php" name="cic_expo_memo_reset" hash="086deb853f">
+<Summary>Forgets the Expos this request remembered, so the next read goes to the table.</Summary>
+
+**When it runs.** In [`cic_expo_front_bust`](#fn-cic_expo_front_bust), so after every write of what an Expo page shows, and in [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked) in `registrations.php`, as soon as it holds the Expo's lock.
+
+**What goes in / what comes out.** Nothing in, nothing out.
+
+<Walkthrough file="careers-industry-core/inc/expo/expos.php" name="cic_expo_memo_reset">
+  <Step lines="1-3">It empties the global variable `cic_expo_memo`, where [`cic_expo_get`](#fn-cic_expo_get) and [`cic_expo_current`](#fn-cic_expo_current) keep what they read.</Step>
+</Walkthrough>
+
+**If you changed this.** If it stopped being called under the lock, code there could decide with a copy of the Expo read before someone else changed it. `dev/checks.php` checks that a reset makes `cic_expo_get` read again, and that `cic_expo_locked` resets after it takes the lock and before it runs its work.
+
+**Related.** Called by [`cic_expo_front_bust`](#fn-cic_expo_front_bust) and [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked) in `registrations.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/expos.php" name="cic_expo_front_bust" hash="4a98986f7c">
+<Summary>Clears the cached public data and the remembered Expos, after something the Expo pages show has changed.</Summary>
+
+**When it runs.** After every write of something the public data shows: an Expo or a package saved here, a Table Registration, a Program Item or its people, a Workshop Place, a Review Event, a logo, a milestone such as the survey being sent. It is also hooked to the changes outside the Expo's tables listed under "What runs when the file loads". The <Term k="test">test</Term> site's helper plugin calls it after the tests write to the tables directly.
+
+**What goes in / what comes out.** Nothing in, nothing out. The hooks hand it <Term k="argument">arguments</Term>, which it ignores.
+
+<Walkthrough file="careers-industry-core/inc/expo/expos.php" name="cic_expo_front_bust">
+  <Step lines="1-2">It deletes the transient `cic_expo_front`.</Step>
+  <Step lines="3-4">It forgets the remembered Expos too ([`cic_expo_memo_reset`](#fn-cic_expo_memo_reset)), so a page built later in the same request reads fresh.</Step>
+</Walkthrough>
+
+**If you changed this.** Anything that stops calling it leaves visitors with old data for up to 10 minutes: a package that looks open when it is full, an Exhibitor missing. That is only for showing: what decides a registration or a place reads the tables under the lock. `dev/checks.php` lists the functions that write what the data shows and checks each one calls this.
+
+**Related.** Calls [`cic_expo_memo_reset`](#fn-cic_expo_memo_reset). Clears what [`cic_expo_front`](#fn-cic_expo_front) keeps.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/expos.php" name="cic_expo_get" hash="9fc03ba3aa">
+<Summary>Reads one Expo by its ID, and remembers it for the rest of the request.</Summary>
+
+**When it runs.** Nearly everywhere: in almost every Expo file, in the staff screens, in the survey and Return Invitation code, and in `inc/privacy.php`. Code under the Expo's lock calls it again to read the Expo fresh.
+
+**What goes in / what comes out.** The Expo's ID. It hands back the Expo, or `null`, PHP's word for "nothing", when there is no such Expo.
+
+<Walkthrough file="careers-industry-core/inc/expo/expos.php" name="cic_expo_get">
+  <Step lines="1-2">The name and the ID. `$wpdb` is WordPress's connection to the database.</Step>
+  <Step lines="3-5">If this request already read this ID, it hands that back. `array_key_exists` also finds an ID remembered as `null`, so a missing Expo isn't looked up twice.</Step>
+  <Step lines="6-8">It reads the row by ID, with `prepare` putting the number safely into the <Term k="sql">SQL</Term>, and shapes it with [`cic_expo_row`](#fn-cic_expo_row).</Step>
+  <Step lines="9-12">It remembers the answer and hands it back.</Step>
+</Walkthrough>
+
+**If you changed this.** Every read of an Expo goes through here. If it stopped remembering, a page would read the same row many times; if it stopped being forgotten, code would act on old data. `dev/checks.php` checks that two reads make one query and that a reset makes another.
+
+**Related.** Uses [`cic_expo_row`](#fn-cic_expo_row) and [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables). [`cic_expo_memo_reset`](#fn-cic_expo_memo_reset) forgets what it remembers.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/expos.php" name="cic_expo_all" hash="bbf99830ed">
+<Summary>Reads every Expo, soonest first.</Summary>
+
+**When it runs.** When the current Expo is picked ([`cic_expo_current`](#fn-cic_expo_current) and [`cic_expo_front`](#fn-cic_expo_front)), in the hourly task in `survey.php`, which looks at every Expo for what is due, in `returns.php` to find the Expo before this one, and on the staff screens that list Expos.
+
+**What goes in / what comes out.** Nothing in. It hands back every Expo, each shaped by [`cic_expo_row`](#fn-cic_expo_row).
+
+<Walkthrough file="careers-industry-core/inc/expo/expos.php" name="cic_expo_all">
+  <Step lines="1-3">The name, the database connection and the table's name.</Step>
+  <Step lines="4-5">It reads every row ordered by start, then ID, and shapes each one. There is nothing to put into the SQL, so there is no `prepare`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every caller gets the Expos in this order, and the staff list shows them that way. Unlike [`cic_expo_get`](#fn-cic_expo_get), its answer isn't remembered, so each call reads the table.
+
+**Related.** Uses [`cic_expo_row`](#fn-cic_expo_row).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/expos.php" name="cic_expo_current" hash="cd149a1ec9">
+<Summary>The Expo the pages show now, remembered for the rest of the request.</Summary>
+
+**When it runs.** Whenever code needs "the" Expo: most routes in `rest.php` (a person's registration, pitches, attending and My Expo), [`cic_expo_pitch_create`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_create), the Events lists ([`cic_events_for_lists`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_lists)) and the Site calendar ([`cic_event_cal_expo`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_expo)), `myexpo.php`, and the staff list and dashboard.
+
+**What goes in / what comes out.** Nothing in. It hands back the current Expo, or `null` when there is none.
+
+<Walkthrough file="careers-industry-core/inc/expo/expos.php" name="cic_expo_current">
+  <Step lines="1">The name. `?array` means it hands back an Expo or `null`.</Step>
+  <Step lines="2-4">If this request hasn't picked one yet, it reads every Expo and asks [`cic_expo_pick_current`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_pick_current), with the time now, and remembers the answer, even `null`.</Step>
+  <Step lines="5-6">Hands back what it remembered.</Step>
+</Walkthrough>
+
+**If you changed this.** Every page and route about "the Expo" would follow. The rule itself is in `rules.php`. `dev/checks.php` checks that the answer is remembered until a reset, and that [`cic_expo_front_bust`](#fn-cic_expo_front_bust) forgets it.
+
+**Related.** Uses [`cic_expo_all`](#fn-cic_expo_all) and [`cic_expo_pick_current`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_pick_current).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/expos.php" name="cic_expo_close_ts" hash="d425a8daff">
+<Summary>When [Table Registration](/domain-words/#table-registration) closes for an Expo: the time staff set, or the default.</Summary>
+
+**When it runs.** When [`cic_expo_can`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_can) in `registrations.php` decides whether a partner may still register, in the public data ([`cic_expo_front_build`](#fn-cic_expo_front_build)), and on the staff screens ([`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save), [`cic_expo_details_rows`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_details_rows) and [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo)).
+
+**What goes in / what comes out.** The Expo. It hands back a <Term k="timestamp">timestamp</Term>.
+
+<Walkthrough file="careers-industry-core/inc/expo/expos.php" name="cic_expo_close_ts">
+  <Step lines="1-2">The name, and the setting `reg_close`, 0 when it isn't set.</Step>
+  <Step lines="3-4">That time if it is set, else [`cic_expo_reg_close_default`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_reg_close_default) for the Expo's start, in Chicago's <Term k="time-zone">time zone</Term> from `cic_ev_tz`.</Step>
+</Walkthrough>
+
+**If you changed this.** Registration would close at another time everywhere at once, the page and the check alike. A new Expo stores the default when it is created ([`cic_expo_save`](#fn-cic_expo_save)), so the fallback here matters mostly for an older Expo with none stored.
+
+**Related.** The other deadlines are `cic_expo_signup_close_ts` in [`attendees.php`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_signup_close_ts) and [`cic_expo_pitch_close_ts`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_close_ts).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/expos.php" name="cic_expo_save" hash="1ff46c8f67">
+<Summary>Creates an Expo or changes one: it checks the date, times and status, fills in what was left out, and writes the row.</Summary>
+
+**When it runs.** When staff create, change or set back an Expo ([`cic_expo_do_new`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_new), [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save) and [`cic_expo_do_unpast`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_unpast)), when staff cancel it ([`cic_expo_cancel`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_cancel)), when staff save its survey questions ([`cic_expo_do_survey_expo`](/codebase/careers-industry-core/inc/expo/survey/questions/#fn-cic_expo_do_survey_expo)), and to record a milestone such as the survey being sent ([`cic_expo_milestone_claim`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_milestone_claim)) or Return Invitations sent (`cic_expo_return_send` in `returns.php`). This function takes no lock: every caller that changes an existing Expo holds the Expo's lock.
+
+**What goes in / what comes out.** The fields to set, and the Expo's ID (0, the default, makes a new one). Settings are merged over the stored ones, so a caller sends only the settings it changes. It hands back the Expo's ID, or a `WP_Error`, WordPress's way of handing back an error: `cic_expo_none` (404), `cic_expo_invalid` (400, with each field's message) or `cic_expo_db` (500).
+
+<Walkthrough file="careers-industry-core/inc/expo/expos.php" name="cic_expo_save">
+  <Step lines="1-7">The name and the arguments. It reads the Expo as it is now; an ID with no Expo is `cic_expo_none`.</Step>
+  <Step lines="8-11">The start, end and status: each from the fields given, else the stored value, else nothing (`draft` for a new status). A list for the errors.</Step>
+  <Step lines="12-17">The start must be set, and the end can't be before it.</Step>
+  <Step lines="18-22">The status must be one of `CIC_EXPO_STATUSES`. A Published Expo can't go back to `draft` while its Review Event is in use ([`cic_expo_review_in_use`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_in_use)): staff are told to cancel it instead.</Step>
+  <Step lines="23-32">Any error hands them all back at once, so the form can mark every field.</Step>
+  <Step lines="33-36">The title, cleaned. An empty one becomes "Illinois Design Expo" and the start's year.</Step>
+  <Step lines="37-40">The settings given are merged over the stored ones. A new Expo with no registration deadline gets the default ([`cic_expo_reg_close_default`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_reg_close_default)).</Step>
+  <Step lines="41-49">The three deadlines, when set, are stored as whole numbers.</Step>
+  <Step lines="50-51">`seq` goes up by one each time the start or end changes. The <Term k="calendar-file">calendar files</Term> people downloaded carry it, so a calendar app knows the newer file replaces the older one. It is never taken from the fields given.</Step>
+  <Step lines="52-63">The row: the title, the venue and address cleaned and cut to their columns' lengths, the introduction with its line breaks kept, the status, the settings as JSON, and the time it changed.</Step>
+  <Step lines="64-70">For an existing Expo: it updates the row. `false` means the write failed, and that is an error; otherwise it clears the public data and hands back the ID.</Step>
+  <Step lines="71-77">For a new Expo: it adds the time created and inserts the row. A failed insert is an error; otherwise it clears the public data and hands back the new ID.</Step>
+</Walkthrough>
+
+**If you changed this.** Every change to an Expo goes through here: the staff form, cancelling, and every milestone. Because milestones save only their own setting and the settings are merged, a staff save and a milestone don't wipe each other out, as long as the caller read the Expo under the lock. `dev/checks.php` checks that its update is checked, that the draft rule is there, and that both writes clear the public data.
+
+**Related.** Uses [`cic_expo_get`](#fn-cic_expo_get), [`cic_expo_front_bust`](#fn-cic_expo_front_bust), [`cic_expo_reg_close_default`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_reg_close_default) and [`cic_expo_review_in_use`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_in_use).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/expos.php" name="cic_expo_pkg_row" hash="5e66d4accf">
+<Summary>Turns a Sponsorship Package row as the database hands it back into numbers where they belong.</Summary>
+
+**When it runs.** Each time a package is read, in [`cic_expo_packages`](#fn-cic_expo_packages) and [`cic_expo_package_get`](#fn-cic_expo_package_get).
+
+**What goes in / what comes out.** One row of `wp_cic_expo_packages`. It hands back the row with `id`, `expo_id`, `price`, `tables`, `qty`, `sort` and `active` as whole numbers.
+
+<Walkthrough file="careers-industry-core/inc/expo/expos.php" name="cic_expo_pkg_row">
+  <Step lines="1-4">For each of the seven columns, the text becomes a number.</Step>
+  <Step lines="5-6">Hands back the row.</Step>
+</Walkthrough>
+
+**If you changed this.** Code compares these with `===`, like a package's `expo_id` with an Expo's ID; left as text, those comparisons would fail.
+
+**Related.** Called by [`cic_expo_packages`](#fn-cic_expo_packages) and [`cic_expo_package_get`](#fn-cic_expo_package_get).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/expos.php" name="cic_expo_packages" hash="d234c04f64">
+<Summary>Reads one Expo's Sponsorship Packages in their order, keyed by ID, optionally only the active ones.</Summary>
+
+**When it runs.** In the public data (active only), when copying packages, when a registration is made or changed in `registrations.php`, on the staff screens ([`cic_expo_admin_packages`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_packages) and [`cic_expo_regs_of`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_regs_of)), and in the test site's helper plugin.
+
+**What goes in / what comes out.** The Expo's ID, and `true` for active packages only. It hands back the packages, each keyed by its ID.
+
+<Walkthrough file="careers-industry-core/inc/expo/expos.php" name="cic_expo_packages">
+  <Step lines="1-4">The name, the arguments, and the read: the Expo's packages, with `AND active = 1` added when asked, ordered by `sort` and then ID.</Step>
+  <Step lines="5-9">Each row is shaped by [`cic_expo_pkg_row`](#fn-cic_expo_pkg_row) and kept under its ID, so code can find a package by its ID at once.</Step>
+  <Step lines="10-11">Hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** The order is the order partners see on the page and staff see on their screen.
+
+**Related.** Uses [`cic_expo_pkg_row`](#fn-cic_expo_pkg_row).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/expos.php" name="cic_expo_package_get" hash="1e2023dd4b">
+<Summary>Reads one Sponsorship Package by its ID.</Summary>
+
+**When it runs.** Before a package is saved or deleted (here and in [`cic_expo_do_package`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_package) and [`cic_expo_do_package_delete`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_package_delete)), when a registration is shaped in `registrations.php` to show its package, in a person's export in `inc/privacy.php`, and in the test site's helper plugin.
+
+**What goes in / what comes out.** The package's ID. It hands back the package, or `null` when there is none.
+
+<Walkthrough file="careers-industry-core/inc/expo/expos.php" name="cic_expo_package_get">
+  <Step lines="1-4">The name, and the read of one row by ID.</Step>
+  <Step lines="5-6">It hands back the row shaped by [`cic_expo_pkg_row`](#fn-cic_expo_pkg_row), or `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** It is a plain read; it isn't remembered, so it always reads the table.
+
+**Related.** Uses [`cic_expo_pkg_row`](#fn-cic_expo_pkg_row).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/expos.php" name="cic_expo_package_save" hash="2b1b6e5b82">
+<Summary>Creates a Sponsorship Package or changes one: its name, price, benefits, tables, how many there are, its order and whether it is active.</Summary>
+
+**When it runs.** When staff save a package ([`cic_expo_do_package`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_package)), for each package copied ([`cic_expo_copy_packages`](#fn-cic_expo_copy_packages)), and in the test site's helper plugin.
+
+**What goes in / what comes out.** The Expo's ID, the fields, and the package's ID (0, the default, makes a new one). The price is in whole dollars, the benefits are text with one on each line, `tables` is the tables a package gives, and `qty` how many of the package there are (0 for no limit). It hands back the package's ID, or a `WP_Error`: `cic_expo_none` (404), `cic_expo_invalid` (400) or `cic_expo_db` (500).
+
+<Walkthrough file="careers-industry-core/inc/expo/expos.php" name="cic_expo_package_save">
+  <Step lines="1-4">The name and arguments, and the package as it is now.</Step>
+  <Step lines="5-7">An ID with no package, a package of another Expo, or an Expo that doesn't exist, is `cic_expo_none`.</Step>
+  <Step lines="8">`+=` fills every field not given from the stored package, so a change can send only what it changes.</Step>
+  <Step lines="9-13">The name, cleaned and cut to 120 characters, must not be empty.</Step>
+  <Step lines="14-21">A small anonymous function for the whole numbers. It takes the field, or a default, and makes sure it is a whole number at least as big as a minimum. `"2.5"` fails, because 2 isn't equal to 2.5. A failure notes the error and uses the minimum.</Step>
+  <Step lines="22-31">The row: the price (at least 0), the benefits with their line breaks kept, the tables (at least 1), the number of packages (at least 0), the order, and `active`. A package is active unless `active` was sent and empty, so a new package is active by default.</Step>
+  <Step lines="32-41">Any error hands them all back.</Step>
+  <Step lines="42-48">For an existing package: it updates the row, and a failed write is an error. Otherwise it clears the public data and hands back the ID.</Step>
+  <Step lines="49-54">For a new one: it inserts the row, and a failed insert is an error. Otherwise it clears the public data and hands back the new ID.</Step>
+</Walkthrough>
+
+**If you changed this.** What partners can choose, and what they pay, would change. Lowering `qty` below the places taken doesn't take any away: [`cic_expo_pkg_left`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_pkg_left) shows none left. This function doesn't hold the lock. `dev/checks.php` checks that its update is checked and that both writes clear the public data.
+
+**Related.** Uses [`cic_expo_package_get`](#fn-cic_expo_package_get), [`cic_expo_get`](#fn-cic_expo_get) and [`cic_expo_front_bust`](#fn-cic_expo_front_bust).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/expos.php" name="cic_expo_package_delete" hash="ca891c7cb4">
+<Summary>Deletes a Sponsorship Package, but only when no Table Registration of its Expo uses it.</Summary>
+
+**When it runs.** When staff delete a package ([`cic_expo_do_package_delete`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_package_delete)). When it says no, that function tells staff to untick Active instead.
+
+**What goes in / what comes out.** The package's ID. It hands back `true` when it deleted it, `false` when it is in use, not found, or the delete failed, and a `WP_Error`, `cic_expo_busy`, when the Expo stayed locked by someone else.
+
+<Walkthrough file="careers-industry-core/inc/expo/expos.php" name="cic_expo_package_delete">
+  <Step lines="1-5">The name and the ID. No such package: `false`.</Step>
+  <Step lines="6-10">Under the Expo's lock ([`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked) in `registrations.php`), so a registration made at the same moment can't be left with no package.</Step>
+  <Step lines="11-13">It counts this Expo's registrations that use the package, in any status, even declined or withdrawn ones. Any at all: `false`.</Step>
+  <Step lines="14-16">Otherwise it deletes the package, and the answer is whether a row went.</Step>
+  <Step lines="17-19">After a delete, it clears the public data.</Step>
+  <Step lines="20-21">It hands back the busy error as it is, else whether the delete happened.</Step>
+</Walkthrough>
+
+**If you changed this.** A registration whose package was deleted would show no package to its partner or to staff. The comment above the function says a package in use "is deactivated instead", but the function does no such thing: it only answers `false`, and staff untick Active themselves. `dev/checks.php` checks that it counts registrations within its own Expo, and that it clears the public data.
+
+**Related.** Uses [`cic_expo_package_get`](#fn-cic_expo_package_get), [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked) in `registrations.php` and [`cic_expo_front_bust`](#fn-cic_expo_front_bust).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/expos.php" name="cic_expo_copy_packages" hash="e267a17f5c">
+<Summary>Copies every Sponsorship Package of one Expo to another, and says how many were copied.</Summary>
+
+**When it runs.** When staff create an Expo and tick "copy from" an earlier one ([`cic_expo_do_new`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_new)), and in the test site's helper plugin.
+
+**What goes in / what comes out.** The ID of the Expo to copy from and of the one to copy to. It hands back the number copied.
+
+<Walkthrough file="careers-industry-core/inc/expo/expos.php" name="cic_expo_copy_packages">
+  <Step lines="1-2">The name, the two IDs, and a count at 0.</Step>
+  <Step lines="3-8">For each package of the first Expo, inactive ones too, it drops its ID and Expo and saves it as a new package of the second ([`cic_expo_package_save`](#fn-cic_expo_package_save)). Each one saved adds one to the count.</Step>
+  <Step lines="9-10">Hands back the count.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff's message after creating an Expo says how many were copied. A package that fails to save is skipped without a message of its own: the count shows it.
+
+**Related.** Uses [`cic_expo_packages`](#fn-cic_expo_packages) and [`cic_expo_package_save`](#fn-cic_expo_package_save).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/expos.php" name="cic_expo_taken" hash="c288314cba">
+<Summary>Counts, for each Sponsorship Package of an Expo, the Table Registrations that hold one of its places.</Summary>
+
+**When it runs.** Under the Expo's lock in `registrations.php`, before a registration is made, changed or moved to a status that holds a place, and in the public data and on the staff packages screen ([`cic_expo_admin_packages`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_packages)).
+
+**What goes in / what comes out.** The Expo's ID. It hands back, for each package's ID, the places taken.
+
+<Walkthrough file="careers-industry-core/inc/expo/expos.php" name="cic_expo_taken">
+  <Step lines="1-4">The name and the read: one count for each package and status, so the database does the counting.</Step>
+  <Step lines="5-11">It adds up the counts of the statuses that hold a place, which [`cic_expo_counts_toward_limit`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_counts_toward_limit) decides.</Step>
+  <Step lines="12-13">Hands back the counts.</Step>
+</Walkthrough>
+
+**If you changed this.** Packages could be oversold, or look full when they aren't. Which statuses count is the rule's to say, not this function's.
+
+**Related.** Uses [`cic_expo_counts_toward_limit`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_counts_toward_limit). [`cic_expo_pkg_left`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_pkg_left) turns its counts into places left.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/expos.php" name="cic_expo_front" hash="ad03a970b6">
+<Summary>The public data for the Expo pages, from the cache when it is there, otherwise built and saved for next time.</Summary>
+
+**When it runs.** On every page the theme builds, in `ci_front_data` in the theme's `inc/setup.php`, which hands it to the page's <Term k="javascript">JavaScript</Term> as `CI.expo`. In the <Term k="block-editor">block editor</Term>, through the theme's `inc/sections.php`, so the Expo features show the real Expo. And when the browser asks for `GET /ci/v1/expo`, as the live Expo features do; that route answers 404, "There’s no Expo right now.", when this hands back `null`.
+
+**What goes in / what comes out.** Nothing in. It hands back the public data, or `null` when there is no current Expo.
+
+<Walkthrough file="careers-industry-core/inc/expo/expos.php" name="cic_expo_front">
+  <Step lines="1-5">The name, and the cache. The transient holds a list with one item, `front`, so a saved `null` ("no Expo") is still a hit and isn't rebuilt on every view.</Step>
+  <Step lines="6-8">Otherwise it reads every Expo, picks the current one with [`cic_expo_pick_current`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_pick_current), and builds its data ([`cic_expo_front_build`](#fn-cic_expo_front_build)).</Step>
+  <Step lines="9">It saves the data for as long as [`cic_expo_front_ttl`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_front_ttl) says: at most 10 minutes, and never past the moment an Expo ends.</Step>
+  <Step lines="10-11">Hands back the data.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Expo page would follow. The data is only for showing: a registration or a Workshop Place is decided from the tables under the lock, never from this copy. `dev/checks.php` checks that it is built once and then read from the transient, built again after a bust, and that "no Expo" is kept too.
+
+**Related.** Uses [`cic_expo_all`](#fn-cic_expo_all), [`cic_expo_front_build`](#fn-cic_expo_front_build), [`cic_expo_pick_current`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_pick_current) and [`cic_expo_front_ttl`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_front_ttl). [`cic_expo_front_bust`](#fn-cic_expo_front_bust) clears it.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/expos.php" name="cic_expo_front_build" hash="9ae16ac51b">
+<Summary>Builds the public data of one Expo from the tables: its details, deadlines, Review Event, active packages with places left, Exhibitors and Program.</Summary>
+
+**When it runs.** In [`cic_expo_front`](#fn-cic_expo_front), when the cache is empty.
+
+**What goes in / what comes out.** The current Expo, or `null`. It hands back the data, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/expo/expos.php" name="cic_expo_front_build">
+  <Step lines="1-4">The name. No Expo: `null`.</Step>
+  <Step lines="5-6">The places taken in each package ([`cic_expo_taken`](#fn-cic_expo_taken)). The Expo counts as over when it isn't Published or its end has passed.</Step>
+  <Step lines="7-17">For each active package: its ID, name and price, its benefits split into lines with empty ones dropped, its tables, and the places left ([`cic_expo_pkg_left`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_pkg_left)).</Step>
+  <Step lines="18-35">The data: the Expo's ID, title, start, end, venue, address, introduction and status; the three deadlines ([`cic_expo_close_ts`](#fn-cic_expo_close_ts), [`cic_expo_signup_close_ts`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_signup_close_ts) and [`cic_expo_pitch_close_ts`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_close_ts)); its Review Event while it is listed ([`cic_expo_review_front`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_front)); the packages; the Exhibitors, none once it is over ([`cic_expo_exhibitors`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_exhibitors) in `registrations.php`); and the Program ([`cic_expo_program_front`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_program_front)), which has no times, rooms or emails.</Step>
+</Walkthrough>
+
+**If you changed this.** Anything added here is shown to every visitor, signed in or not, and copied into every page. Keep people's details out: times and rooms are only for people taking part, and come from My Expo's own routes.
+
+**Related.** Uses [`cic_expo_taken`](#fn-cic_expo_taken), [`cic_expo_packages`](#fn-cic_expo_packages) and [`cic_expo_close_ts`](#fn-cic_expo_close_ts), and the functions named in the walkthrough.
+</Function>

@@ -1,0 +1,360 @@
+---
+title: Expo Survey
+description: The tenth part of expo-live.js. The Expo Survey opened from its emailed link, with its questions and the Program Items to rate, and a presenter's averages.
+source: careers-industry/assets/js/sections/expo-live.js
+sidebar:
+  label: Expo Survey
+  order: 10
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/) draws the **Expo Survey** feature (`expo.survey`) on the My Expo page. After the [Expo](/domain-words/#expo), the [Expo Survey](/domain-words/#expo-survey) is emailed to the people who were there, with a signed link: `?survey=<id>&sig=…`. Opened on the page, the feature shows a <Term k="form">form</Term> with the person's questions and the [Program Items](/domain-words/#program-item) they went to, each rated 1 to 5. Without a link, a signed-in presenter sees how people rated what they presented, once the survey has gone out.
+
+## Where it fits
+
+- The link is read by `GET /expo/survey`, and the answers are sent with `POST /expo/survey`, to the same address. A presenter's averages come from `GET /expo/survey/ratings`. The routes are in `careers-industry-core/inc/expo/rest.php`; the survey is kept by `careers-industry-core/inc/expo/survey.php`.
+- Every bad link gets the same 403 with the code `cic_expo_survey_bad`. After 30 bad tries in an hour from one address, the server answers 429 instead, with its own message.
+- The form uses the same markup as the [Session Survey](/domain-words/#session-survey) that follows a [Review Session](/domain-words/#review-session) (`rev-sq`, `rev-opts`), so it looks the same.
+- Sending the form is handled by [`sendSurvey`](#fn-sendSurvey), called by the `submit` listener on [What people do](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/).
+- [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills `.expo-sv-box` again, and reads the answers with [`keepSurvey`](#fn-keepSurvey) first, each time.
+
+## How the link is read
+
+When the file starts, a small <Term k="function">function</Term> that runs at once reads the address and keeps what it finds in `AFTER_Q`:
+
+- With `survey`: `{ survey, sig }`.
+- Otherwise, with `optout`: `{ optout, sig }`, the [Return Invitation](/domain-words/#return-invitation) opt-out on [Opt-out and review band](/codebase/careers-industry/assets/js/sections/expo-live/opt-out-and-review-band/).
+- Otherwise, or if the browser can't read the address, `null`.
+
+It is read only this once. Once the link has been loaded, [`dropAfterFromUrl`](#fn-dropAfterFromUrl) takes it out of the address, but `AFTER_Q` keeps it in memory, so the form can still be sent. While `AFTER_Q` holds either link, My Expo and Panel invitations draw nothing, so the page shows only what the link is for.
+
+## Functions
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="dropAfterFromUrl" hash="f5f036854d">
+<Summary>Takes `survey`, `optout` and `sig` out of the address without loading the page again.</Summary>
+
+**When it runs.** Once `GET /expo/survey` or `GET /expo/optout` has answered, whether it worked or not.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It changes the address in the browser's bar and its history entry.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="dropAfterFromUrl">
+  <Step lines="1-3">The address, and `had`, whether anything was taken out.</Step>
+  <Step lines="4">It removes each of the three that is there.</Step>
+  <Step lines="5">When one was, `history.replaceState` puts the shorter address in place of the current one.</Step>
+  <Step lines="6-7">When the browser refuses, the address keeps them.</Step>
+</Walkthrough>
+
+**If you changed this.** The signature would stay in the address, where it can be copied or sent on. The end-to-end tests `30-expo-after`, "on My Expo, the student's link shows the Expo Survey and not My Expo; answering it says thank you, and the address loses the signature", and `31-expo-return`, "on My Expo, the opt-out link shows the masked email; Stop and Undo work, and the address loses the signature", check it.
+
+**Related.** Called by [`loadSurvey`](#fn-loadSurvey) and [`loadOptout`](/codebase/careers-industry/assets/js/sections/expo-live/opt-out-and-review-band/#fn-loadOptout). Like [`dropPanelFromUrl`](/codebase/careers-industry/assets/js/sections/expo-live/panel-invitations/#fn-dropPanelFromUrl).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="sub" hash="c418bbb0fb">
+<Summary>Puts values into a wording's `{name}` places, like `{expo}` and `{email}`.</Summary>
+
+**When it runs.** For the survey's greeting, a presenter's averages, and the opt-out question.
+
+**What goes in / what comes out.** The wording and an <Term k="object">object</Term> of values. It hands back the wording with each `{key}` replaced, every time it appears.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="sub">
+  <Step lines="1">For each key, splitting at `{key}` and joining with the value replaces all of them. The values are put in as they are, so callers escape them first.</Step>
+</Walkthrough>
+
+**If you changed this.** The places staff can use in these wordings would change. A value not escaped by its caller would go into the page as <Term k="html">HTML</Term>.
+
+**Related.** Called by [`surveyForm`](#fn-surveyForm), [`ratingsHtml`](#fn-ratingsHtml) and [`optoutInner`](/codebase/careers-industry/assets/js/sections/expo-live/opt-out-and-review-band/#fn-optoutInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="svQ" hash="9dcf5d8f0b">
+<Summary>Gives the Expo Survey link, or `null` when the page wasn't opened from one.</Summary>
+
+**When it runs.** Whenever the survey needs to know if there is a link.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `AFTER_Q` when it holds a survey link, otherwise `null`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="svQ">
+  <Step lines="1">A survey link is one with `survey` in it, even empty.</Step>
+</Walkthrough>
+
+**If you changed this.** An opt-out link could be taken for a survey link.
+
+**Related.** Called by [`svPath`](#fn-svPath), [`surveyInner`](#fn-surveyInner) and [`sendSurvey`](#fn-sendSurvey).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="svPath" hash="750188c61c">
+<Summary>Makes the REST address for the survey link: `expo/survey?survey=…&sig=…`.</Summary>
+
+**When it runs.** When the survey is loaded and when it is sent.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the address, made from the link kept in memory.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="svPath">
+  <Step lines="1">`URLSearchParams` encodes both values for the address.</Step>
+</Walkthrough>
+
+**If you changed this.** Both the load and the send use it, so they always name the same survey.
+
+**Related.** Uses [`svQ`](#fn-svQ). Called by [`loadSurvey`](#fn-loadSurvey) and [`sendSurvey`](#fn-sendSurvey).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="loadSurvey" hash="2506452b46">
+<Summary>Asks the server, once, for the survey the link is for, then takes the link out of the address and draws everything again.</Summary>
+
+**When it runs.** From [`surveyInner`](#fn-surveyInner), when there is a survey link.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It fills `SV.data`, or sets `SV.bad` for a bad link, or `SV.err` with any other message.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="loadSurvey">
+  <Step lines="1-3">Only once: not while asking, nor with an answer, a bad link or an error.</Step>
+  <Step lines="4">`GET /expo/survey?…` through [`rest`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-rest).</Step>
+  <Step lines="5">`cic_expo_survey_bad` marks the link bad. Anything else, such as 429 after too many bad tries, keeps the server's message.</Step>
+  <Step lines="6-7">Either way, it takes the link out of the address and draws everything again.</Step>
+</Walkthrough>
+
+**If you changed this.** The end-to-end test `30-expo-after`, "the survey link: the student sees their questions and the Talk to rate, never cached", checks what the server sends.
+
+**Related.** Uses [`rest`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-rest), [`svPath`](#fn-svPath), [`dropAfterFromUrl`](#fn-dropAfterFromUrl) and [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll). Called by [`surveyInner`](#fn-surveyInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="fieldsNamed" hash="7ced460e0f">
+<Summary>Finds every field of a form with a given name, such as all the radio buttons of one question.</Summary>
+
+**When it runs.** In [`keepSurvey`](#fn-keepSurvey), once for each name.
+
+**What goes in / what comes out.** The form and the name. It hands back a list of fields.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="fieldsNamed">
+  <Step lines="1">It goes through `f.elements` and keeps those whose `name` matches, so a name made by the server never goes into a selector.</Step>
+</Walkthrough>
+
+**If you changed this.** Reading by `f.elements[name]` would give a single field or a group depending on how many there are.
+
+**Related.** Called by [`keepSurvey`](#fn-keepSurvey).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="keepSurvey" hash="76b53e9452">
+<Summary>Reads every answer in the survey form into `SV.draft`, by field name, so drawing the form again keeps them.</Summary>
+
+**When it runs.** At the start of each [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll), and before the answers are sent.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It replaces `SV.draft` when the form is on the page.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="keepSurvey">
+  <Step lines="1-4">The form; nothing to read when it isn't there. `d` starts empty.</Step>
+  <Step lines="5-6">Each field once per name: fields without a name, like the button, and names already read are skipped.</Step>
+  <Step lines="7-8">For radio buttons, the value of the ticked one, or `''`. For the rest, what is typed.</Step>
+  <Step lines="9-11">The answers become the draft.</Step>
+</Walkthrough>
+
+**If you changed this.** An answer not kept here would be wiped by any redraw, such as the page drawing again when `GET /expo/me` answers.
+
+**Related.** Uses [`fieldsNamed`](#fn-fieldsNamed). Called by [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) and [`sendSurvey`](#fn-sendSurvey).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="svRadios" hash="d120a03a04">
+<Summary>Draws one row of radio buttons, ticking the one in the draft.</Summary>
+
+**When it runs.** For each choice, yes/no and rating question, and for each Program Item to rate.
+
+**What goes in / what comes out.** The field's name and its options, each a value and its words. It hands back the row.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="svRadios">
+  <Step lines="1-2">What the draft holds for this name.</Step>
+  <Step lines="3-4">A labelled radio button per option, name, value and words all escaped.</Step>
+</Walkthrough>
+
+**If you changed this.** Every set of choices in the survey would change together.
+
+**Related.** Called by [`svQuestion`](#fn-svQuestion) and [`svItem`](#fn-svItem).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="svHint" hash="5500430222">
+<Summary>Draws the hint under a rating: "1 is low and 5 is high."</Summary>
+
+**When it runs.** Above each rating question, and once above the Program Items.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the hint.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="svHint">
+  <Step lines="1">Its wording is the Session Survey's (`Survey|Rating hint`), so staff change both at once.</Step>
+</Walkthrough>
+
+**If you changed this.** The hint would change in both places.
+
+**Related.** Called by [`svQuestion`](#fn-svQuestion) and [`surveyForm`](#fn-surveyForm).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="svQuestion" hash="b96d4b087e">
+<Summary>Draws one survey question: a text box for short and long answers, or a row of choices for yes/no, rating and choice questions, with "(required)" and its error.</Summary>
+
+**When it runs.** For each question, in [`surveyForm`](#fn-surveyForm).
+
+**What goes in / what comes out.** The question: `id`, `type`, `label`, `required` and, for a choice, `options`. It hands back the question.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="svQuestion">
+  <Step lines="1-2">The field's name, `q-` and the ID; the input's `id`; and the server's error for it.</Step>
+  <Step lines="3">"(required)" after the label of a required question.</Step>
+  <Step lines="4">The error, when the server refused it.</Step>
+  <Step lines="5-6">A short or long answer, from the draft.</Step>
+  <Step lines="7-9">Its label, and a box of at most 3,000 characters for long answers or an input of at most 300 for short ones.</Step>
+  <Step lines="10">Otherwise the choices: Yes and No; 1 to 5; or the question's own options.</Step>
+  <Step lines="11-12">A group with the label as its legend, the hint for a rating, the choices and the error.</Step>
+</Walkthrough>
+
+**If you changed this.** The server checks each answer again (`cic_rev_survey_value`). The end-to-end test `30-expo-after`, "a required question left out gets 400 with the field, and stores nothing", checks the error.
+
+**Related.** Uses [`svHint`](#fn-svHint), [`svRadios`](#fn-svRadios) and `T`/`esc` from `site.js`. Called by [`surveyForm`](#fn-surveyForm).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="svItem" hash="465ea1cc49">
+<Summary>Draws one Program Item to rate, 1 to 5, with its title and format.</Summary>
+
+**When it runs.** For each item the person went to, in [`surveyForm`](#fn-surveyForm).
+
+**What goes in / what comes out.** The item. It hands back a group named `item-` and its ID.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="svItem">
+  <Step lines="1-3">The title and format as the legend, then five choices, not marked required. An item left unrated is not sent.</Step>
+</Walkthrough>
+
+**If you changed this.** The server keeps ratings only for the items it sent for that person.
+
+**Related.** Uses [`svRadios`](#fn-svRadios) and [`fmtLabel`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-fmtLabel). Called by [`surveyForm`](#fn-surveyForm).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="surveyForm" hash="0cbcfa8152">
+<Summary>Draws the survey form: a greeting, the questions, the Program Items to rate, the form's error and Send answers.</Summary>
+
+**When it runs.** In [`surveyInner`](#fn-surveyInner), when the survey is open and not yet answered.
+
+**What goes in / what comes out.** The survey the server sent. It hands back the form `#expo-sv-form`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="surveyForm">
+  <Step lines="1-2">The items to rate.</Step>
+  <Step lines="3-4">"Hi `{name}`, a few questions about `{expo}`", or without the name when there is none.</Step>
+  <Step lines="5">The form, with `novalidate`, and the greeting.</Step>
+  <Step lines="6">The questions.</Step>
+  <Step lines="7">"Rate what you went to", the hint and the items, when there are any.</Step>
+  <Step lines="8">The form's error.</Step>
+  <Step lines="9-10">Send answers, disabled while sending.</Step>
+</Walkthrough>
+
+**If you changed this.** The end-to-end test `30-expo-after`, "on My Expo, the student's link shows the Expo Survey and not My Expo; …", fills it in.
+
+**Related.** Uses [`sub`](#fn-sub), [`svQuestion`](#fn-svQuestion), [`svItem`](#fn-svItem) and [`svHint`](#fn-svHint). Called by [`surveyInner`](#fn-surveyInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="loadRates" hash="f7fbca7fc0">
+<Summary>Loads a presenter's averages once, then draws everything again.</Summary>
+
+**When it runs.** From [`ratingsHtml`](#fn-ratingsHtml).
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It fills `SV.rates`, or sets `SV.rFailed`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="loadRates">
+  <Step lines="1-3">Only once.</Step>
+  <Step lines="4">`GET /expo/survey/ratings`. The server sends an empty list until the survey has gone out, and to anyone who presented nothing. A failure shows nothing.</Step>
+  <Step lines="5-6">Either way, it draws everything again.</Step>
+</Walkthrough>
+
+**If you changed this.** A failure would loop if it didn't set `SV.rFailed`, since each redraw would ask again.
+
+**Related.** Uses [`rest`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-rest) and [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll). Called by [`ratingsHtml`](#fn-ratingsHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="ratingsHtml" hash="de0c4a0c7b">
+<Summary>Draws "How people rated what you presented": each item a signed-in presenter presented, with its average and how many ratings.</Summary>
+
+**When it runs.** In [`surveyInner`](#fn-surveyInner), for a signed-in person with no link.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the list, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="ratingsHtml">
+  <Step lines="1-3">Only signed in, and only once the Expo is over and not [Cancelled](/domain-words/#cancelled).</Step>
+  <Step lines="4-5">It loads the averages; nothing while there are none.</Step>
+  <Step lines="6">The heading and the list.</Step>
+  <Step lines="7-8">"Not enough ratings yet" when the server sends no average (it needs three), or "`{average}` average from `{count}` ratings", with one decimal.</Step>
+  <Step lines="9-11">The title, the format chip and the average.</Step>
+</Walkthrough>
+
+**If you changed this.** The end-to-end tests `30-expo-after`, "faculty2 sees the Talk's average only from three ratings" and "on My Expo, a presenter sees how people rated what they presented; nobody else does", check it.
+
+**Related.** Uses [`loadRates`](#fn-loadRates), [`sub`](#fn-sub), [`fmtLabel`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-fmtLabel) and shared helpers. Called by [`surveyInner`](#fn-surveyInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="surveyInner" hash="c495376cfb">
+<Summary>Decides what the Expo Survey feature shows: a presenter's averages, the link's error, Loading, thanks, already answered, closed, or the form.</Summary>
+
+**When it runs.** When the feature is drawn ([`surveyBox`](#fn-surveyBox)) and each time [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills `.expo-sv-box`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back HTML, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="surveyInner">
+  <Step lines="1-2">Nothing in the editor or with no address for the REST API.</Step>
+  <Step lines="3">No survey link: nothing on an opt-out link, otherwise the averages.</Step>
+  <Step lines="4">It starts loading the survey.</Step>
+  <Step lines="5">A bad link: "This survey link doesn't work. Open the whole link from your email, or ask Careers staff for help."</Step>
+  <Step lines="6">Any other error: the server's message.</Step>
+  <Step lines="7-8">Until the server answers: "Loading…".</Step>
+  <Step lines="9">Right after sending: "Thank you. Your answers are in."</Step>
+  <Step lines="10">Sent before: "You've already sent your answers. Thank you."</Step>
+  <Step lines="11">Closed, or nothing to ask: "This survey has closed."</Step>
+  <Step lines="12-13">Otherwise the form.</Step>
+</Walkthrough>
+
+**If you changed this.** The end-to-end test `30-expo-after`, "on My Expo, a link more than 30 days after sending says the survey has closed", checks step 11.
+
+**Related.** Uses [`svQ`](#fn-svQ), [`ratingsHtml`](#fn-ratingsHtml), [`loadSurvey`](#fn-loadSurvey) and [`surveyForm`](#fn-surveyForm). Called by [`surveyBox`](#fn-surveyBox) and [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="sendSurvey" hash="46d5a832c3">
+<Summary>Sends the survey's answers and ratings, then shows thanks, or what the server said, and moves <Term k="focus">focus</Term> to it.</Summary>
+
+**When it runs.** On `submit` of `#expo-sv-form`, from the listener on [What people do](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/).
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It sends `POST /expo/survey?survey=…&sig=…` with `{ answers, ratings }`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="sendSurvey">
+  <Step lines="1-2">Not while sending, nor without the survey or its link.</Step>
+  <Step lines="3">It reads the form into the draft.</Step>
+  <Step lines="4-5">An answer for each question with something in it, trimmed; empty ones are left out.</Step>
+  <Step lines="6">A rating, as a number, for each item rated.</Step>
+  <Step lines="7">It clears the messages and draws the button disabled.</Step>
+  <Step lines="8">It sends them. On success the server's answer replaces the survey, and `thanks` is set.</Step>
+  <Step lines="9-10">On an error, the server's code says what to show.</Step>
+  <Step lines="11">`cic_expo_survey_done`: already answered.</Step>
+  <Step lines="12">`cic_expo_survey_closed`: closed.</Step>
+  <Step lines="13">`cic_expo_survey_bad`: the bad link line.</Step>
+  <Step lines="14-15">Anything else: the field errors and the message.</Step>
+  <Step lines="16-17">Either way, it draws everything again.</Step>
+  <Step lines="18">Where focus goes: the first refused field, or else the thanks or the line that took the form's place. When the form is still there with no refused field, as after a network error, this finds the greeting instead, since it is an `expo-line` too.</Step>
+  <Step lines="19-21">A line can't take focus by itself, so it gets `tabindex="-1"` first.</Step>
+</Walkthrough>
+
+**If you changed this.** The end-to-end test `30-expo-after`, "a full answer is stored with its wording, ratings only for the row's own items; a second answer gets 409", checks the server side.
+
+**Related.** Uses [`svQ`](#fn-svQ), [`svPath`](#fn-svPath), [`keepSurvey`](#fn-keepSurvey), [`rest`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-rest) and [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="surveyBox" hash="3909e1732b">
+<Summary>Draws the Expo Survey's box, outside the editor.</Summary>
+
+**When it runs.** When `site.js` draws the `expo.survey` section, in full or as a feature.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the box `.expo-sv-box`, hidden when empty, or `''` in the editor.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="surveyBox">
+  <Step lines="1">[`surveyInner`](#fn-surveyInner)'s content in a box. It is drawn for visitors too, since the link works without signing in.</Step>
+</Walkthrough>
+
+**If you changed this.** Hiding it from visitors would break the emailed links for anyone not signed in. `dev/checks.php` checks the section is there.
+
+**Related.** Uses [`box`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-box) and [`surveyInner`](#fn-surveyInner).
+</Function>

@@ -1,0 +1,70 @@
+---
+title: The day before, the Expo Survey and Return Invitations
+description: The last part of notify.php. The "see you tomorrow" email, the Expo Survey and its reminder, and the Return Invitation, with the function that writes the two survey emails' definitions.
+source: careers-industry-core/inc/expo/notify.php
+sidebar:
+  label: The day before and after
+  order: 5
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+The last four <Term k="email">emails</Term> of the [Expo](/domain-words/#expo) go out around its day, not because someone pressed a button:
+
+- **The day before**, everyone taking part gets "see you tomorrow", with a <Term k="calendar-file">calendar file</Term> of their own day.
+- **The day after**, the people who came get the [Expo Survey](/domain-words/#expo-survey), and three days later a reminder if they haven't answered.
+- **The next year**, staff can send a [Return Invitation](/domain-words/#return-invitation) to the people who took part last time.
+
+This part of [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/) holds their wording, in two short parts of the file, and one <Term k="function">function</Term> that writes most of the two survey emails' definitions.
+
+## Before reading this
+
+Read [About notify.php](/codebase/careers-industry-core/inc/expo/notify/) and [Table Registration emails](/codebase/careers-industry-core/inc/expo/notify/table-registrations/), which explains what a definition holds. The day-before email is sent from [`day.php`](/codebase/careers-industry-core/inc/expo/day/), which explains who gets it.
+
+## The emails, and what sends them
+
+| Email | Who gets it, and when | Sent by |
+|---|---|---|
+| `expo_day_before` | Each person taking part who gets one (see [`cic_expo_day_before_for`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_day_before_for)), once, through the mail queue, from 9:00 in Chicago the day before. | [`cic_expo_day_before_send`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_day_before_send) in `day.php` |
+| `expo_survey` | Each Expo Attendee who checked in and each [Representative](/domain-words/#representative) of a table that arrived, once, the day after. | `cic_expo_survey_send` in [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/) |
+| `expo_survey_reminder` | The same people, three days on, if they haven't answered. | `cic_expo_survey_remind` in `survey.php` |
+| `expo_return_invite` | Each person from last year's Expo whom staff choose to invite, once. | `cic_expo_return_send` in [`returns.php`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_return_send) |
+
+`expo_day_before` and `expo_return_invite` are written in full. The two survey emails are made with [`cic_expo_survey_def`](#fn-cic_expo_survey_def).
+
+## What to notice
+
+**The day-before email's second button can be missing.** Its body ends with two links, `[See your day]({my_url})` and `[Your table, as a Representative]({rep_url})`. A paragraph of only links becomes buttons, and a link whose address comes out empty gets no button. So a person whose `{rep_url}` is empty sees one button.
+
+**Some gaps can't be removed.** Both survey emails list `survey_url` under `required`, and the Return Invitation lists `action_url` and `optout_url`. Staff who take one of them out of the wording in Settings › Email can't save: the email would be useless without its link, and a Return Invitation must always carry its way to stop them.
+
+**A line starting with `~ ` is small print.** The survey emails end with "~ The survey is open until `{closes}`.", and the Return Invitation with its opt-out link the same way, set in small, quiet type.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_survey_def" hash="928d3b5016">
+<Summary>Writes an Expo Survey email's definition: who it goes to, its four gaps with their help and samples, and the one gap staff may not remove, the survey link.</Summary>
+
+**When it runs.** While the file loads, from the `cic_email_def` calls for `expo_survey` and `expo_survey_reminder`.
+
+**What goes in / what comes out.** The label, subject and body. It hands back the definition as an <Term k="array">array</Term>, with the gaps `first`, `expo`, `survey_url` and `closes`, and `required` set to `survey_url`.
+
+<Walkthrough file="careers-industry-core/inc/expo/notify.php" name="cic_expo_survey_def">
+  <Step lines="1">The name, the three pieces of text, and `: array`.</Step>
+  <Step lines="2-7">The group, the label, who it goes to ("Each Expo Attendee who checked in and each Representative of a table that arrived, once"), the subject and the body.</Step>
+  <Step lines="8-13">The help for the four gaps. `closes` is the last day the survey takes answers, 30 days after it was sent.</Step>
+  <Step lines="14">`required`: Settings › Email refuses an edit that leaves out `{survey_url}`.</Step>
+  <Step lines="15-20">The samples, such as a survey link to the My Expo page with `survey=` and `sig=`.</Step>
+  <Step lines="21-22">The end of the array and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The two survey emails' help, samples and recipients line in Settings › Email would change, and so would which gap staff can't remove. The gaps' values are filled by `cic_expo_survey_mail` in `survey.php`.
+
+**Related.** Called by the top-level code of this file. The emails go on to `cic_email_def` in `careers-industry-core/inc/emails.php`, and `cic_email_check` there enforces `required`.
+</Function>

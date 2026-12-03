@@ -1,0 +1,110 @@
+---
+title: Dates
+description: The first part of the Expo's admin.php. Four pure functions that turn the dates and times staff type into timestamps, work out each deadline, and check them.
+source: careers-industry-core/inc/expo/admin.php
+sidebar:
+  label: Dates
+  order: 1
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+When staff fill in an [Expo](/domain-words/#expo)'s details, they type a date, the time the doors open and close, and up to three deadlines: when Table Registration closes, when Expo Attendee sign-up closes, and when Program Pitches close. This part of [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/) turns that text into <Term k="timestamp">timestamps</Term> and checks it.
+
+All four <Term k="function">functions</Term> are <Term k="pure-function">pure functions</Term>: they read nothing and change nothing, so `dev/checks.php` runs each one with real inputs.
+
+## Where it fits
+
+[`cic_expo_details_in`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_details_in), in the Staff actions part, uses all four when staff save the details form or make a New Expo. [`cic_expo_early_in`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_early_in) and [`cic_expo_do_entry`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_entry) use [`cic_expo_local_ts`](#fn-cic_expo_local_ts) too. The default for each deadline comes from [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/).
+
+## Before reading this
+
+Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/) first. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function's first line.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_local_ts" hash="83c6adc724">
+<Summary>Turns a date like `2027-04-16` and a time like `10:00`, read as Chicago time, into a timestamp. It gives 0 when either one isn't a real date or time.</Summary>
+
+**When it runs.** Whenever the details form is read, for the doors opening and closing and for each deadline. The Expo Schedule's form uses it for each Schedule Entry's start and end.
+
+**What goes in / what comes out.** The date as a date box sends it (`Y-m-d`), the time as a time box sends it (`H:i`), and the <Term k="time-zone">time zone</Term> to read them in. It hands back a timestamp, a whole number of seconds, or 0.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_local_ts">
+  <Step lines="1">The name, the three things it is given, and `: int`, which says it hands back a whole number.</Step>
+  <Step lines="2-3">`trim` cuts any spaces off both ends of the date and the time.</Step>
+  <Step lines="4-6">Two <Term k="regular-expression">regular expressions</Term> check the shape: four digits, a dash, two digits, a dash, two digits for the date, and two digits, a colon, two digits for the time. Anything else, an empty box included, gives 0.</Step>
+  <Step lines="7">PHP's `DateTime::createFromFormat` reads the two together in the time zone. The `!` at the start sets every part not given, like the seconds, to zero.</Step>
+  <Step lines="8-10">PHP quietly rolls an impossible date forward: 30 February becomes 2 March, and `25:00` becomes 1 am the next day. So the function writes the result back out and compares it with what was typed. If they differ, the date or time wasn't real, and it gives 0.</Step>
+  <Step lines="11-12">Otherwise it hands back the timestamp.</Step>
+</Walkthrough>
+
+**If you changed this.** Every date staff type for an Expo goes through here, so a mistake would move the Expo, its deadlines or its Schedule Entries. The checks in `dev/checks.php` cover it: `cic_expo_local_ts( '2027-04-16', '10:00', $tz )` is 10 am Chicago on that day, and `2027-02-30`, `25:00` and an empty date each give 0.
+
+**Related.** Called by [`cic_expo_deadline_pick`](#fn-cic_expo_deadline_pick), [`cic_expo_details_in`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_details_in), [`cic_expo_early_in`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_early_in) and [`cic_expo_do_entry`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_entry).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_deadline_pick" hash="fecbe74fb0">
+<Summary>Works out when one deadline falls, from what staff typed in its box. An empty box means the default. A box still holding the old date's default moves with the Expo when its date changes.</Summary>
+
+**When it runs.** In [`cic_expo_details_in`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_details_in), three times: for Table registration closes, Attendee sign-up closes and Pitches close.
+
+**What goes in / what comes out.** The deadline's box (a date; the deadline is 11:59 pm that day), the Expo's start before this save (0 for a new Expo), its start now, the time zone, and the name of the function that gives the default. It hands back the deadline as a timestamp, or 0 when the box isn't a date.
+
+The name of the default function is a <Term k="string">string</Term>, and PHP can call a function from a string that holds its name. It is `cic_expo_reg_close_default` (21 days before) unless the caller passes another: `cic_expo_signup_close_default` (the day before) or `cic_expo_pitch_close_default` (30 days before). All three are in [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/).
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_deadline_pick">
+  <Step lines="1">The name and its five <Term k="argument">arguments</Term>. The last one has a default value, so a caller can leave it out.</Step>
+  <Step lines="2">`$default_of( $new_start, $tz )` calls the function named in `$default_of`, which gives the default deadline for the new start.</Step>
+  <Step lines="3-5">An empty box gets the default.</Step>
+  <Step lines="6">Otherwise the typed date, at 23:59, through [`cic_expo_local_ts`](#fn-cic_expo_local_ts).</Step>
+  <Step lines="7-9">If the date was real, the Expo had a start before (`$old_start > 0`), the start changed, and the typed date is exactly the old start's default, staff never chose it: it was the default the form showed. So it hands back the new default, and the deadline moves with the Expo.</Step>
+  <Step lines="10-11">In every other case it keeps what staff typed, or 0 when it wasn't a date.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see deadlines stay behind when they move an Expo, or move when they shouldn't. The checks in `dev/checks.php` cover each case with an Expo on 16 April 2027 at 10 am: an empty box gives 26 March at 11:59 pm; `2027-03-26` moves to 2 April when the Expo moves to the 23rd; `2027-03-20` stays when it moves; `soon` gives 0. The sign-up checks show the sign-up default is the day before, and that the table default is not mistaken for it.
+
+**Related.** Uses [`cic_expo_local_ts`](#fn-cic_expo_local_ts) and the default functions in `rules.php`. Called by [`cic_expo_details_in`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_details_in).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_date_passed" hash="ed04a849b5">
+<Summary>Says whether the details form gives a day that has already ended, without marking the Expo Past. Saving that would make the Expo read-only at once, so a mistyped year could never be put right.</Summary>
+
+**When it runs.** In [`cic_expo_details_in`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_details_in), once the doors' times are known to be real.
+
+**What goes in / what comes out.** When the doors close (a timestamp), the status staff chose, and the time now. It hands back `true` or `false`, a <Term k="boolean">boolean</Term>.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_date_passed">
+  <Step lines="1">The name, the three things it is given, and `: bool`.</Step>
+  <Step lines="2">True only when all three hold: there is a closing time, it is before now, and the status isn't `past`. `&&` means "and".</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could save an Expo dated last year by mistake, and its screen would lock at once. The end-to-end <Term k="test">test</Term> `24-expo-registrations`, "an Expo dated in the past by mistake is refused, so it never becomes read-only", checks the message. `dev/checks.php` checks that a day that ended is refused for a Published or Draft Expo, and allowed when marked Past or still to come.
+
+**Related.** Called by [`cic_expo_details_in`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_details_in). [`cic_expo_is_over`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_is_over) is the rule it protects against.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_deadline_ok" hash="add882916e">
+<Summary>Says whether a deadline falls before the Expo starts. A deadline on or after the start would let partners register, and change their minds, while the Expo is on.</Summary>
+
+**When it runs.** In [`cic_expo_details_in`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_details_in), for each of the three deadlines.
+
+**What goes in / what comes out.** The deadline and when the doors open, both timestamps. It hands back a boolean.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_deadline_ok">
+  <Step lines="1">The name, the two numbers it is given, and `: bool`.</Step>
+  <Step lines="2">True when there is a deadline (not 0) and it is earlier than the start.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The details form would accept a deadline on the day of the Expo or after it. `dev/checks.php` checks that a deadline one second before the start is fine, and that one at the start, a day after it, or 0 is refused. The sign-up check shows that a sign-up deadline typed as the Expo's own date (11:59 pm that day) is refused.
+
+**Related.** Called by [`cic_expo_details_in`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_details_in).
+</Function>

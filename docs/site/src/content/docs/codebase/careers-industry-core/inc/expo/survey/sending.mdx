@@ -1,0 +1,242 @@
+---
+title: Sending
+description: The third part of survey.php. Claiming one of an Expo's one-off milestones under its lock, what each person rates, the survey's link and emails, and sending the Expo Survey and its reminder.
+source: careers-industry-core/inc/expo/survey.php
+sidebar:
+  label: Sending
+  order: 3
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this part is for
+
+This part of [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/) sends the [Expo Survey](/domain-words/#expo-survey) once, and its reminder once.
+
+The hard part is "once". The hourly job can run twice at the same moment, and an email that leaves can't be called back. So each send is a **milestone** in the [Expo](/domain-words/#expo)'s settings: `survey_sent` and `survey_reminded`, each the time it happened, or missing. Only one run can **claim** a milestone, under the Expo's <Term k="lock">lock</Term>. The claim, the survey's rows and the queued <Term k="email">emails</Term> are one <Term k="transaction">transaction</Term>: the database keeps all of them, or none.
+
+The emails don't leave here. They go into the plugin's mail queue, a <Term k="table">table</Term> that another cron job sends from in batches. A queued email is a row in a table, so the transaction can take it back.
+
+## Where it fits
+
+Choose Next to follow one hourly run that sends the survey.
+
+<Flow title="The survey goes out">
+  <Stage label="Due" who="plugin">[`cic_expo_hourly_tick`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_hourly_tick) sees an Expo whose survey is due and not sent, and calls [`cic_expo_survey_send`](#fn-cic_expo_survey_send).</Stage>
+  <Stage label="Lock" who="plugin">[`cic_expo_milestone_claim`](#fn-cic_expo_milestone_claim) takes the Expo's lock, reads the Expo again, and checks once more that `survey_sent` is unset and due. A second run at the same moment waits, then finds it set and stops.</Stage>
+  <Stage label="Rows" who="database">Inside a transaction, one row per person in a survey group goes into the surveys table, with the Program Items they rate.</Stage>
+  <Stage label="Queue" who="database">Each row with an email address gets one `expo_survey` in the mail queue.</Stage>
+  <Stage label="Claim" who="database">`survey_sent` is saved as the time now, with the frozen questions, and the transaction is committed. If anything failed, it is rolled back instead, and the next hourly run tries again from clean.</Stage>
+</Flow>
+
+The groups and who is in them come from `cic_expo_people` in [`day.php`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_people) and `cic_expo_survey_groups` in `rules.php`. The dates come from `cic_expo_survey_due` and `cic_expo_survey_remind_due` in `rules.php`. The day-before email in `day.php` claims its own milestone with [`cic_expo_milestone_claim`](#fn-cic_expo_milestone_claim) too.
+
+## Before reading this
+
+Read [About survey.php](/codebase/careers-industry-core/inc/expo/survey/) and [The questions](/codebase/careers-industry-core/inc/expo/survey/questions/) first. The surveys table's columns are on the [`schema.php`](/codebase/careers-industry-core/inc/expo/schema/) page.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_milestone_claim" hash="f96fa739ff">
+<Summary>Claims one of an Expo's one-off milestones under its lock, so only one run does the work. The work and the claim are kept together, or neither is.</Summary>
+
+**When it runs.** In [`cic_expo_survey_send`](#fn-cic_expo_survey_send) and [`cic_expo_survey_remind`](#fn-cic_expo_survey_remind), and in `cic_expo_day_before_send` in [`day.php`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_day_before_send). `dev/checks.php` reads its <Term k="code">code</Term>.
+
+**What goes in / what comes out.** The Expo's ID; `$key`, the milestone's name in the settings; `$now`, the time to save; `$due`, a <Term k="function">function</Term> that says whether the milestone is due for the Expo as read under the lock; and `$inside`, an optional function that does the work. `$inside` hands back more settings to save with the claim, or a `WP_Error` to claim nothing. It returns the Expo as claimed, read again, or `null` when nothing was claimed.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_milestone_claim">
+  <Step lines="1">The name and its five <Term k="argument">arguments</Term>. `callable` means "a function you can call". The `?` and `= null` make `$inside` optional.</Step>
+  <Step lines="2-5">The rest runs inside `cic_expo_locked`, holding the Expo's lock. A run that finds the Expo busy gets an error back and claims nothing.</Step>
+  <Step lines="6-9">The Expo, read afresh. Nothing is claimed unless it exists, is [Published](/domain-words/#published) or [Past](/domain-words/#past), has no value for this milestone yet, and `$due` says yes.</Step>
+  <Step lines="10-13">`$ok` starts false. `START TRANSACTION` tells the <Term k="database">database</Term> that what follows is one piece of work.</Step>
+  <Step lines="14-15">Runs `$inside` with the Expo, or uses `[]` when there is none.</Step>
+  <Step lines="16">If `$inside` failed, its error is the result. Otherwise `cic_expo_save` saves the milestone, `$now`, with whatever `$inside` handed back.</Step>
+  <Step lines="17">The claim holds only if the save worked and `COMMIT` did too. `COMMIT` makes the whole transaction permanent.</Step>
+  <Step lines="18-21">`finally` runs whatever happened, even an error in `$inside`. If the claim didn't hold, `ROLLBACK` undoes everything since `START TRANSACTION`.</Step>
+  <Step lines="22-24">`cic_expo_front_bust` forgets every stored copy of the Expo. The save cleared them before the transaction ended, so a copy read in between could be wrong either way.</Step>
+  <Step lines="25-27">The Expo as it is now, or `null`. This leaves the locked step.</Step>
+  <Step lines="28-29">An array is the claimed Expo. Anything else, `null` or the busy error, becomes `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every one-off email of the Expo depends on this: the day before, the survey and the reminder. Move the queueing outside the transaction and a failed claim could leave emails queued, so people get two. Check the milestone outside the lock and two runs at once could both send. The end-to-end tests in `30-expo-after` run two hourly ticks at once and check each person gets one email, and that a row that can't be written claims nothing. `dev/checks.php` checks the order of the steps in the code.
+
+**Related.** Uses `cic_expo_locked` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), and [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get), [`cic_expo_save`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_save) and [`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust) in `expos.php`. Called by [`cic_expo_survey_send`](#fn-cic_expo_survey_send), [`cic_expo_survey_remind`](#fn-cic_expo_survey_remind) and `cic_expo_day_before_send`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_chosen" hash="0425c237e6">
+<Summary>Works out, for the whole Expo at once, which Program Items each person rates: the published ones they chose or hold a Workshop Place in, but not the ones they present.</Summary>
+
+**When it runs.** Once per survey send, in [`cic_expo_survey_send`](#fn-cic_expo_survey_send), when rating is on. `dev/checks.php` tests it with a stand-in database.
+
+**What goes in / what comes out.** The Expo's ID. It returns a list keyed by person: for each account ID, the IDs of the [Program Items](/domain-words/#program-item) they rate, in the order of their [My Expo](/domain-words/#my-expo).
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_chosen">
+  <Step lines="1">The name, the ID and `: array`.</Step>
+  <Step lines="2-4">The database and the Expo's table names.</Step>
+  <Step lines="5">The first <Term k="query">query</Term>: every choice that is `chosen`, or `place` (a [Workshop Place](/domain-words/#workshop-place)), of a published item that has a Schedule Entry. It is sorted by the entry's start and end, the order My Expo shows. Waitlisted choices are left out.</Step>
+  <Step lines="6">The second: who presents each published item. That is presenters, and [Panelists](/domain-words/#panelist) and moderators who accepted.</Step>
+  <Step lines="7-16">Sorts the presenters into two lists: those with an account, by account, and the rest by their email address, lowercased.</Step>
+  <Step lines="17-21">A loop over the choices, one person and one item at a time.</Step>
+  <Step lines="22-24">They present it with their account: skip it. Nobody rates their own Program Item.</Step>
+  <Step lines="25-30">They present it under their email address, on a row with no account: skip it too. `cic_expo_verified_email` in `myexpo.php` gives the account's address only once it is verified, and it is read once per person, only when such rows exist.</Step>
+  <Step lines="31-32">Keeps the item. Using the item's ID as the key means an item with two entries is kept once.</Step>
+  <Step lines="33-34">`array_values` turns each person's items into a plain list.</Step>
+</Walkthrough>
+
+**If you changed this.** People would be asked to rate other Program Items, and presenters' averages would change with them. Two queries serve the whole Expo, rather than building each person's My Expo. `dev/checks.php` checks both queries, that each item is kept once, and that a presenter is left out by account and by verified email. The end-to-end test "items: the student rates the Talk they chose, not the Workshop they were waitlisted for", in `30-expo-after`, checks it on a real site.
+
+**Related.** Uses `cic_expo_tables`, `cic_expo_person_email` in `rules.php`, and `cic_expo_verified_email` in `myexpo.php`. Called by [`cic_expo_survey_send`](#fn-cic_expo_survey_send). A person's own list is picked out by [`cic_expo_survey_items`](#fn-cic_expo_survey_items).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_items" hash="db61c569f3">
+<Summary>Picks one person's Program Items to rate out of the whole Expo's list. A Representative without an account rates none.</Summary>
+
+**When it runs.** In [`cic_expo_survey_send`](#fn-cic_expo_survey_send), for each person's survey row. `dev/checks.php` tests it.
+
+**What goes in / what comes out.** One person, as `cic_expo_people` gives them, and the whole Expo's list from [`cic_expo_survey_chosen`](#fn-cic_expo_survey_chosen). It returns a list of item IDs.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_items">
+  <Step lines="1">The name, the two arrays and `: array`.</Step>
+  <Step lines="2-3">No account: `[]`. Otherwise their own list, or `[]` when they chose nothing.</Step>
+</Walkthrough>
+
+**If you changed this.** The list is kept in each survey row when it is sent, so a change reaches only surveys sent afterwards. `dev/checks.php` checks that person 3 gets `[ 5 ]`, and that a person with nothing and a person with no account get `[]`.
+
+**Related.** Called by [`cic_expo_survey_send`](#fn-cic_expo_survey_send).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_link" hash="fec5578bcf">
+<Summary>Makes a survey row's own link: the My Expo page with the row's number and a signature that proves the link came from the site.</Summary>
+
+**When it runs.** In [`cic_expo_survey_mail`](#fn-cic_expo_survey_mail), for each survey and reminder email.
+
+**What goes in / what comes out.** A survey row, of which it uses `id` and `email`. It returns the address as a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_link">
+  <Step lines="1">The name, the row and `: string`.</Step>
+  <Step lines="2">The row's number.</Step>
+  <Step lines="3-10">WordPress's `add_query_arg` adds `survey=` and `sig=` to the end of the My Expo page's address (`cic_expo_my_page_url` in `notify.php`). `cic_sign` in `helpers.php` makes the <Term k="signature">signature</Term> from `expo-survey|`, the number and the email, with a secret only the site knows.</Step>
+</Walkthrough>
+
+**If you changed this.** Every link already emailed would stop working, because [`cic_expo_survey_find`](/codebase/careers-industry-core/inc/expo/survey/answering/#fn-cic_expo_survey_find) checks the signature over exactly the same text. Nobody signs in to answer: the signature is the only key, so it must cover the row's number.
+
+**Related.** Uses `cic_sign` in `helpers.php` and `cic_expo_my_page_url` in [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/). Called by [`cic_expo_survey_mail`](#fn-cic_expo_survey_mail). The check is [`cic_expo_survey_find`](/codebase/careers-industry-core/inc/expo/survey/answering/#fn-cic_expo_survey_find).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_first" hash="2ce3fb853c">
+<Summary>Picks the first name a survey email greets: the account's first name, or the first word of the name given, or "there".</Summary>
+
+**When it runs.** In [`cic_expo_survey_mail`](#fn-cic_expo_survey_mail).
+
+**What goes in / what comes out.** A survey row. It returns a name.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_first">
+  <Step lines="1">The name, the row and `: string`.</Step>
+  <Step lines="2">The account, when the row has one.</Step>
+  <Step lines="3-5">With an account: the `first_name` WordPress keeps with the account (its user meta), or its display name when that is empty. `?:` picks the right side when the left is empty.</Step>
+  <Step lines="6">Without: `strtok` takes the name given up to its first space.</Step>
+  <Step lines="7-8">That word, or "there", so the email can read "Hi there".</Step>
+</Walkthrough>
+
+**If you changed this.** The greeting of both survey emails would change. A [Representative](/domain-words/#representative) without an account is greeted by the first word of the name on their Table Registration.
+
+**Related.** Called by [`cic_expo_survey_mail`](#fn-cic_expo_survey_mail).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_mail" hash="6dabeb040e">
+<Summary>Puts one survey email, or one reminder, into the mail queue for a survey row.</Summary>
+
+**When it runs.** Inside the locked step of [`cic_expo_survey_send`](#fn-cic_expo_survey_send) (the email `expo_survey`) and [`cic_expo_survey_remind`](#fn-cic_expo_survey_remind) (`expo_survey_reminder`). `dev/checks.php` reads its code.
+
+**What goes in / what comes out.** The email's ID, the survey row and the Expo. It returns `true` when queued, `false` when the row has no email address, and `null` when the queue couldn't take it. The callers treat `null` as a failure.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_mail">
+  <Step lines="1">The name, the three arguments, and `: ?bool`: true, false or `null`.</Step>
+  <Step lines="2-4">WordPress's `is_email` checks the address. None: `false`, which isn't a failure.</Step>
+  <Step lines="5">When the survey was sent.</Step>
+  <Step lines="6-15">`cic_email_queue` in `emails.php` builds the email and queues it. It fills in the first name ([`cic_expo_survey_first`](#fn-cic_expo_survey_first)), the Expo's title, the link ([`cic_expo_survey_link`](#fn-cic_expo_survey_link)), and `closes`: 30 days after sending, written like "Saturday, May 22" in Chicago time. `cic_email_queue` gives `false` when it couldn't queue, which becomes `null`.</Step>
+  <Step lines="16">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Sending the email at once, instead of queueing it, would take it out of the transaction: a rolled-back claim couldn't take it back. The email's words are in `notify.php`. `dev/checks.php` checks it queues.
+
+**Related.** Uses `cic_email_queue` in `emails.php`, [`cic_expo_survey_first`](#fn-cic_expo_survey_first), [`cic_expo_survey_link`](#fn-cic_expo_survey_link) and [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz). Called by [`cic_expo_survey_send`](#fn-cic_expo_survey_send) and [`cic_expo_survey_remind`](#fn-cic_expo_survey_remind).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_rows" hash="c0b24335d4">
+<Summary>Reads an Expo's survey rows: every one, or only those with no answer yet.</Summary>
+
+**When it runs.** In [`cic_expo_survey_send`](#fn-cic_expo_survey_send), to email every row, and in [`cic_expo_survey_remind`](#fn-cic_expo_survey_remind), for the unanswered ones.
+
+**What goes in / what comes out.** The Expo's ID, and `$unanswered`. It returns a list of rows, each with `id`, `user_id`, `rep_id`, `email` and `name`, in the order they were made.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_rows">
+  <Step lines="1">The name, the two arguments and `: array`.</Step>
+  <Step lines="2-4">The database and the surveys table's name. The third line is a note for the code checker, PHPCS.</Step>
+  <Step lines="5-6">One query. With `$unanswered`, `answered IS NULL` keeps only rows nobody has answered.</Step>
+</Walkthrough>
+
+**If you changed this.** Who gets the survey and who gets the reminder would change together.
+
+**Related.** Uses `cic_expo_tables`. Called by [`cic_expo_survey_send`](#fn-cic_expo_survey_send) and [`cic_expo_survey_remind`](#fn-cic_expo_survey_remind).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_send" hash="e8e5e8d0b8">
+<Summary>Sends the Expo Survey, once. Under the Expo's lock it makes one survey row per person in a survey group, queues one email to each, freezes the questions and marks the survey sent, all in one transaction.</Summary>
+
+**When it runs.** From [`cic_expo_hourly_tick`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_hourly_tick), for a Published or Past Expo whose survey is due and unsent. It is due from 9:00 Chicago time on the day after the Expo ends, for 7 days.
+
+**What goes in / what comes out.** The Expo and the time now. It returns how many emails were queued, or 0 when nothing was claimed.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_send">
+  <Step lines="1">The name, the Expo, the time and `: int`.</Step>
+  <Step lines="2-3">The count of emails, and `$fail`, why this attempt failed, logged after the rollback.</Step>
+  <Step lines="4-8">[`cic_expo_milestone_claim`](#fn-cic_expo_milestone_claim) for `survey_sent`. Its `$due` asks `cic_expo_survey_due` in `rules.php` again, under the lock.</Step>
+  <Step lines="9-14">The work, `$inside`. `&$n` and `&$fail` let it change the two <Term k="variable">variables</Term> outside. `$made` will hold the rows this attempt adds. `suppress_errors` stops the database's errors from being printed: they are handled here.</Step>
+  <Step lines="15-16">What each person rates, read once for everyone, or nothing when rating is off.</Step>
+  <Step lines="17-21">A loop over everyone who took part, from `cic_expo_people` in `day.php`. `cic_expo_survey_groups` in `rules.php` says which groups they are in. Someone in none is skipped.</Step>
+  <Step lines="22-23">One row per person. `INSERT IGNORE` skips a row whose address is already there for this Expo, because the table allows one row per Expo and address. It stores their account, Representative and address, their name, their groups, the items they rate as <Term k="json">JSON</Term>, and the time sent.</Step>
+  <Step lines="24-27">`false` means the write failed: keep why and stop.</Step>
+  <Step lines="28-31">A row that was added is remembered, so it can be removed if a later step fails.</Step>
+  <Step lines="32">Database errors are shown again as before.</Step>
+  <Step lines="33-35">With every row written, a copy of the Expo with `survey_sent` set to now, which the emails' closing date counts from.</Step>
+  <Step lines="36-44">One email per row, through [`cic_expo_survey_mail`](#fn-cic_expo_survey_mail). An email the queue couldn't take is a failed send. `$n` counts only the emails queued.</Step>
+  <Step lines="45-50">On any failure, this attempt's rows are deleted by hand, for a table that doesn't take part in transactions, and the error makes the claim roll back.</Step>
+  <Step lines="51-54">On success, the questions are frozen: an Expo with no list of its own saves the global list as `settings.survey`, with the claim.</Step>
+  <Step lines="55-60">Nothing claimed: log why if this attempt failed, and hand back 0. A busy Expo or one not due logs nothing.</Step>
+  <Step lines="61-63">Logs `expo_survey_sent` with the count, and hands it back.</Step>
+</Walkthrough>
+
+**If you changed this.** Each person gets one email, whatever the timing. The end-to-end tests in `30-expo-after` check that two ticks at once send one each, to the people who were there, that a person in several groups gets one survey, that a row that can't be written claims nothing and leaves no rows, that an Expo that ended eight days ago is never surveyed, and that a [Cancelled](/domain-words/#cancelled) one gets none. `dev/checks.php` checks the order of the steps.
+
+**Related.** Uses [`cic_expo_milestone_claim`](#fn-cic_expo_milestone_claim), [`cic_expo_survey_rate`](/codebase/careers-industry-core/inc/expo/survey/questions/#fn-cic_expo_survey_rate), [`cic_expo_survey_chosen`](#fn-cic_expo_survey_chosen), [`cic_expo_survey_items`](#fn-cic_expo_survey_items), [`cic_expo_survey_rows`](#fn-cic_expo_survey_rows), [`cic_expo_survey_mail`](#fn-cic_expo_survey_mail), [`cic_expo_survey_global`](/codebase/careers-industry-core/inc/expo/survey/questions/#fn-cic_expo_survey_global), `cic_expo_people` in [`day.php`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_people), the rules in `rules.php`, and `cic_log`. Called by [`cic_expo_hourly_tick`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_hourly_tick).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_remind" hash="7bd58ed888">
+<Summary>Sends the survey's one reminder, three days after it went out, to everyone who hasn't answered. Like the survey, it is claimed once under the Expo's lock.</Summary>
+
+**When it runs.** From [`cic_expo_hourly_tick`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_hourly_tick), once the survey was sent, the reminder wasn't, and `cic_expo_survey_remind_due` in `rules.php` says yes: three days after sending, while the survey still takes answers.
+
+**What goes in / what comes out.** The Expo and the time now. It returns how many reminders were queued.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_remind">
+  <Step lines="1">The name, the Expo, the time and `: int`.</Step>
+  <Step lines="2-7">The count, and the claim for `survey_reminded`, due by the same rule, asked again under the lock.</Step>
+  <Step lines="8-10">The work. The rows with no answer yet, from [`cic_expo_survey_rows`](#fn-cic_expo_survey_rows).</Step>
+  <Step lines="11-15">Sets `reminded` on all of them in one `UPDATE`. The IDs are whole numbers, so they can go into the <Term k="sql">SQL</Term> as they are.</Step>
+  <Step lines="16-22">One reminder per row. An email the queue couldn't take returns an error, so nothing is claimed and the next hourly run tries again.</Step>
+  <Step lines="23-25">No more settings to save: `[]`.</Step>
+  <Step lines="26-28">Nothing claimed: 0.</Step>
+  <Step lines="29-31">Logs `expo_survey_reminded` with the count, and hands it back.</Step>
+</Walkthrough>
+
+**If you changed this.** People who haven't answered would hear again at another time, or more than once. The `reminded` marks and the emails are in the claim's transaction, so a failure leaves neither. The end-to-end test "the reminder: three days on, once, only to those who haven't answered", in `30-expo-after`, checks it.
+
+**Related.** Uses [`cic_expo_milestone_claim`](#fn-cic_expo_milestone_claim), [`cic_expo_survey_rows`](#fn-cic_expo_survey_rows), [`cic_expo_survey_mail`](#fn-cic_expo_survey_mail), `cic_expo_survey_remind_due` in `rules.php` and `cic_log`. Called by [`cic_expo_hourly_tick`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_hourly_tick).
+</Function>

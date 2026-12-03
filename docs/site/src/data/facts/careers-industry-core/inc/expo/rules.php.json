@@ -1,0 +1,567 @@
+{
+ "cic_expo_pick_current": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. `$expos` are rows with `status`, `start_ts`, `end_ts` and decoded `settings`, as `cic_expo_row` shapes them; `$now` is the time now, passed in.",
+   "The order of choice: the soonest Published Expo not over, else the soonest cancelled one not over, else the latest past (or ended Published) one, else the latest cancelled one. Drafts never count, and a cancelled Expo counts only when `settings.cancelled_from` is `published`."
+  ]
+ },
+ "cic_expo_front_ttl": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. `$expos` are rows with `end_ts`; the answer is at most 600 seconds (`10 * MINUTE_IN_SECONDS`), and never past the second after the next Expo end still to come.",
+   "Every change the public data shows is expected to clear the cache sooner, through `cic_expo_front_bust`."
+  ]
+ },
+ "cic_expo_reg_close_default": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. 23:59 in `$tz`, 21 calendar days before the start date; callers pass `cic_ev_tz()` (America/Chicago)."
+  ]
+ },
+ "cic_expo_pkg_left": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. `qty` 0 means no limit, answered as `null`; otherwise never below 0, even when more places are taken than `qty`."
+  ]
+ },
+ "cic_expo_reg_next": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. The Table Registration status table: pending → confirmed or declined (staff) or withdrawn (partner); confirmed → withdraw_req (partner); withdraw_req → withdrawn or confirmed (staff); declined or withdrawn → pending (staff, reopen). Anything else is `null`."
+  ]
+ },
+ "cic_expo_counts_toward_limit": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. `pending`, `confirmed` and `withdraw_req` hold a place in their package; `declined` and `withdrawn` don't."
+  ]
+ },
+ "cic_expo_reg_clean": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE but for WordPress's text functions (`wp_strip_all_tags`, `esc_url_raw`, `wp_parse_url`, `is_email`) and the constant `CIC_MAJORS`, the disciplines a registration may name.",
+   "`$pkgs` are the Expo's packages by ID (with `qty` and `active`), `$taken` the places taken by package ID (`cic_expo_taken`), and `$was` the stored registration being changed, or `null`.",
+   "Only a pending registration may change its package; a package unchanged may be inactive now. Between 1 and 6 Representatives, each with a name of up to 190 characters and an email `is_email` accepts; a repeated email is dropped. The email's length isn't capped here, though the Representatives' column holds 190."
+  ]
+ },
+ "cic_expo_can_register": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. The codes come in this order: `signin`, `not_partner` (not an employer or community partner, nor an alum with employer status), `inactive` (not approved), `no_org`, `closed` (after `$close`); `''` when allowed.",
+   "`cic_expo_can` in registrations.php gathers the facts; `$close` is `cic_expo_close_ts`."
+  ]
+ },
+ "cic_expo_attend_kind": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/me",
+    "note": "from the route callback, whose answer it hands to `cic_expo_attend_why`"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. `''` for an approved student, faculty member or alum; `signin`, `not_attendee` or `inactive` otherwise. A pending account's kind is the one it asked for, from `cic_expo_kind`."
+  ]
+ },
+ "cic_expo_signup_close_default": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. 23:59 in `$tz` on the calendar day before the start date; callers pass `cic_ev_tz()`."
+  ]
+ },
+ "cic_expo_students_over": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. True once the Expo is cancelled or 30 days (`30 * DAY_IN_SECONDS`) after it ends."
+  ]
+ },
+ "cic_expo_rep_link_live": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. A Representative's link works until 7 days (`7 * DAY_IN_SECONDS`) after the Expo ends, and never once it is cancelled."
+  ]
+ },
+ "cic_expo_attend_next": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. `attend` from no row (`null`) or `cancelled` gives `attending`; `cancel` from `attending` gives `cancelled`; anything else is `null`."
+  ]
+ },
+ "cic_expo_attend_why": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/me",
+    "note": "from the route callback, as `attend` in its answer"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. `''` when already attending; else the kind code from `cic_expo_attend_kind`, then `over` when the Expo isn't open, then `closed` after `$close`.",
+   "It answers in the same order `cic_expo_attend` checks, so the page and the sign-up agree."
+  ]
+ },
+ "cic_expo_attend_message": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. One sentence for each code without its `cic_expo_` prefix; an unknown code gets \"That didn’t work. Please try again.\"",
+   "The theme's expo-live.js has its own copy of \"This Expo is over\", without the full stop."
+  ]
+ },
+ "cic_expo_show_match": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks, as the reference for site.js `ciShowMatch`"
+   }
+  ],
+  "assumes": [
+   "PURE. `$viewer` has `signed_in`, `kind`, `approved`, `alum_employer`, `exhibitor`, `attending` and `presenter`. Staff (`admin`) see every group; a pending account matches only `''`.",
+   "No plugin or theme code calls it: it is the PHP copy of `ciShowMatch` in the theme's site.js, which does the showing, and `dev/checks.php` compares the two."
+  ]
+ },
+ "cic_expo_overlaps": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. Half-open ranges: two that only touch at an end don't overlap; a range of 0 to 0 never overlaps another."
+  ]
+ },
+ "cic_expo_clashes": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "calls": [
+   "cic_expo_overlaps"
+  ],
+  "assumes": [
+   "PURE. `$entries` have `id`, `start_ts`, `end_ts`, `space_id`, `capacity` (a Workshop's, else 0) and `space_capacity`; `$people_by_entry` maps an entry ID to its people as keys like `u:12` or `e:` and an email.",
+   "Each clash is listed once, in ID order: `capacity` (b 0), `space` (Space 0 never clashes) and `person` (with `who`). The caller, `cic_expo_schedule_clashes`, turns them into sentences."
+  ]
+ },
+ "cic_expo_place_decide": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. Capacity 0 gives `chosen`; a place only when one is free and nobody is waiting, else `waitlist`. The caller passes capacity 0 for anything but a Workshop with a capacity, and promotes the waitlist after."
+  ]
+ },
+ "cic_expo_promote_next": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. The earliest `created` wins, then the lower `id`; `created` is compared as text, which orders MySQL's `Y-m-d H:i:s` times correctly. 0 when there is no row.",
+   "It must keep the same order as `cic_expo_wait_position`."
+  ]
+ },
+ "cic_expo_person_email": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. Trimmed, lowercased with `mb_strtolower` (accented letters too) and cut to 190 characters, the length of `wp_cic_expo_people.email`.",
+   "Both sides of every match by email use it, so the stored and the looked-up forms are the same."
+  ]
+ },
+ "cic_expo_capacity_note": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. Nothing when the capacity is 0 or the places held fit; otherwise the one sentence, which says nobody is bumped. Nothing here bumps anyone."
+  ]
+ },
+ "cic_expo_wait_position": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. 1 plus the rows ahead (earlier `created`, then lower `id`), the order of `cic_expo_promote_next`; 0 when the ID isn't on the list."
+  ]
+ },
+ "cic_expo_my_notes": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "calls": [
+   "cic_expo_overlaps"
+  ],
+  "assumes": [
+   "PURE. Only entries whose `mine` is `chosen`, `place`, `waitlist`, `presenting`, `reviewing` or `review_session`, with both `start` and `end`, count; `fixed` and `table` (the career fair) never make a note.",
+   "A pair with the person's Review Session is `review_overlap`, the other entry first; any other pair is `overlaps`. Each pair is listed once."
+  ]
+ },
+ "cic_expo_pitch_next": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. Staff: from `submitted` or `changes`, `approve` → approved, `decline` → declined, `changes` → changes (not from `changes`). Owner: `resubmit` from `changes` → submitted; `withdraw` from `submitted` or `changes` → declined. Anything else is `null`: approved and declined are final."
+  ]
+ },
+ "cic_expo_invite_next": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. `accept` from `invited` → accepted; `decline` from `invited` or `accepted` → declined; anything else, a second answer included, is `null`."
+  ]
+ },
+ "cic_expo_entry_visible": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. Staff see every entry; anyone not `taking_part` sees none; otherwise `everyone`, or the matching flag for `exhibitors`, `presenters` and `reviewers`. A missing audience counts as `everyone`; `staff` and anything else are hidden from non-staff."
+  ]
+ },
+ "cic_expo_shift_ts": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. The days are counted between the two start dates at noon in `$tz`, rounded, so a change of clocks in between doesn't shift the result; the time keeps its local time of day."
+  ]
+ },
+ "cic_expo_pitch_close_default": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. 23:59 in `$tz`, 30 calendar days before the start date; callers pass `cic_ev_tz()`."
+  ]
+ },
+ "cic_expo_pitch_clean": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE but for WordPress's `wp_strip_all_tags` and `is_email`.",
+   "Format `workshop` or `talk`; title 1 to 190 characters on one line; description 1 to 2000; audience up to 190; length 30, 45, 60 or 90 given as a whole number or digits; up to 4 co-presenters, each with a name and a valid email of up to 190; needs up to 1000. Control characters are removed; a co-presenter repeated in other capitals is dropped.",
+   "Co-presenters' emails are kept as typed; `cic_expo_person_add` lowercases them when an approval stores them."
+  ]
+ },
+ "cic_expo_local_at": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted, and tested through the deadline rules"
+   }
+  ],
+  "assumes": [
+   "PURE. Midnight in `$tz` on the date of `$ts`, moved by `$days` calendar days, then set to `$hour`:00."
+  ]
+ },
+ "cic_expo_checkin_open": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "calls": [
+   "cic_expo_local_at"
+  ],
+  "assumes": [
+   "PURE. Open from midnight in `$tz` on the start date; `$survey_sent` 0 means the survey hasn't gone out, else check-in closes at that time."
+  ]
+ },
+ "cic_expo_day_before_due": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "calls": [
+   "cic_expo_local_at"
+  ],
+  "assumes": [
+   "PURE. From 09:00 in `$tz` the calendar day before the start, until the start. Whether it was already sent is the caller's to check (`settings.day_before_sent`)."
+  ]
+ },
+ "cic_expo_day_before_reset": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "calls": [
+   "cic_expo_local_at"
+  ],
+  "assumes": [
+   "PURE. True when the new start is still to come and on a later local date than the old one; the caller then clears `settings.day_before_sent`."
+  ]
+ },
+ "cic_expo_survey_due": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "calls": [
+   "cic_expo_local_at"
+  ],
+  "assumes": [
+   "PURE. From 09:00 in `$tz` the day after the end, for 7 days (`7 * 86400` seconds). Whether it was already sent is the caller's to check."
+  ]
+ },
+ "cic_expo_survey_remind_due": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "calls": [
+   "cic_expo_survey_open"
+  ],
+  "assumes": [
+   "PURE. `$sent` 0 means not sent. Due from 3 days after sending, only while `cic_expo_survey_open` says the survey takes answers."
+  ]
+ },
+ "cic_expo_survey_open": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. Open from sending until 30 days (`30 * 86400` seconds) after; `$sent` 0 is never open."
+  ]
+ },
+ "cic_expo_survey_groups": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE but for the constant `CIC_EXPO_SURVEY_GROUPS`, whose order the answer keeps.",
+   "`$p` has `attendee_kind` ('' when not attending), `checked_in`, `rep`, `arrived` and `presenter`. A presenter counts only on top of another group; no group means no survey."
+  ]
+ },
+ "cic_expo_survey_clean": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "Not quite pure: a question with a bad, repeated or reserved ID gets a random one from `random_bytes`. It also uses WordPress's `sanitize_text_field` and the constants `CIC_EXPO_SURVEY_GROUPS` and `CIC_EXPO_SURVEY_TYPES`.",
+   "Questions of an unknown type are dropped; at most 40 are kept. A question with a problem is kept and the problem listed, so the editor can show it again; long wording or choices are reported, never cut.",
+   "The ID `item` is kept for a Program Item's rating and never given to a question."
+  ]
+ },
+ "cic_expo_survey_for": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. A question is kept when its `groups` meet any of `$groups`; the questions' order is kept and each is listed once."
+  ]
+ },
+ "cic_expo_rating_summary": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. Only a single digit 1 to 5 counts. The average, to one decimal, is `null` below `$min` ratings (never below 1); presenters' callers pass 3, staff's results 1."
+  ]
+ },
+ "cic_expo_return_group": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. `$f` has `kind`, `status`, `opted_out`, `member`, `attendee_kind` and `already`. Never for an account not approved, opted out, already taking part, or staff (`admin`).",
+   "A member of a Partner Organization is `exhibitor`; someone who attended is invited by their account's kind now, if that is student, faculty or alumni."
+  ]
+ },
+ "cic_expo_early_blocks": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. `$from` 0 means there is no early window; inside `$from` ≤ now < `$to` an organization not invited is blocked. The caller asks first with `$invited` false, and looks the organization up only when the window is on."
+  ]
+ }
+}

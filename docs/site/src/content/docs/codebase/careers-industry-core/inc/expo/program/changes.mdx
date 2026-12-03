@@ -1,0 +1,155 @@
+---
+title: Changes and cancelling
+description: The fourth part of program.php. Who hears about a change to a Program Item, how its time is written in an email, the moved emails, and cancelling an item.
+source: careers-industry-core/inc/expo/program.php
+sidebar:
+  label: Changes and cancelling
+  order: 4
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+Once a [Program Item](/domain-words/#program-item) is published, people count on it: its presenters and accepted [Panelists](/domain-words/#panelist), and everyone who chose it for their [My Expo](/domain-words/#my-expo). This part of [`program.php`](/codebase/careers-industry-core/inc/expo/program/) tells them when it changes.
+
+- A new time or [Space](/domain-words/#space) for its [Schedule Entry](/domain-words/#schedule-entry) sends the <Term k="email">email</Term> `expo_program_changed`, "Illinois Design Expo: … has moved", to its people and everyone who chose it.
+- When the whole [Expo](/domain-words/#expo) moves to a new date, the same email goes to the people of each item that moved with it.
+- Cancelling an item sends `expo_program_cancelled`, "Illinois Design Expo: … is cancelled", and takes it off the [Program](/domain-words/#program) and every My Expo.
+
+Every one of these emails goes through the plugin's mail queue, a <Term k="table">table</Term> of emails waiting, which a <Term k="cron">cron</Term> task sends in batches. And every one is queued after the Expo's <Term k="lock">lock</Term> is released, so writing a hundred emails never keeps the Expo busy.
+
+## Where it fits
+
+- `cic_expo_entry_save`, in [`schedule.php`](/codebase/careers-industry-core/inc/expo/schedule/), saves an entry's new time or Space and then calls [`cic_expo_item_changed_mail`](#fn-cic_expo_item_changed_mail).
+- `cic_expo_do_save`'s move of the Expo, in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/), calls [`cic_expo_items_moved_mail`](#fn-cic_expo_items_moved_mail) with the items whose times changed. Everyone who chose one already gets the Expo's own moved email, so that one goes only to the item's people.
+- Staff's Cancel button, `cic_expo_do_item_cancel` in `admin.php`, calls [`cic_expo_item_cancel`](#fn-cic_expo_item_cancel).
+- `cic_expo_place_mail`, in [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/), writes a [Workshop Place](/domain-words/#workshop-place)'s time with [`cic_expo_entry_when`](#fn-cic_expo_entry_when) too.
+
+## Before reading this
+
+Read [About program.php](/codebase/careers-industry-core/inc/expo/program/) and [People on Program Items](/codebase/careers-industry-core/inc/expo/program/people/) first, for who is shown. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term> line by line.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_item_recipients" hash="9ca0fd8e4d">
+<Summary>Lists who hears about a change to a Program Item: its shown people and, unless told not to, everyone who chose it. One entry per email address.</Summary>
+
+**When it runs.** For a moved item ([`cic_expo_item_changed_mail`](#fn-cic_expo_item_changed_mail)), an item moved with the Expo ([`cic_expo_items_moved_mail`](#fn-cic_expo_items_moved_mail), without the choosers), and a cancelled one ([`cic_expo_item_cancel`](#fn-cic_expo_item_cancel), under the lock).
+
+**What goes in / what comes out.** The item's ID, and `$choosers`, `true` unless given. It hands back a list of pairs: an email address and the first name to greet them by.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_item_recipients">
+  <Step lines="1-3">The name and what it is given, and an empty list kept by address.</Step>
+  <Step lines="4-9">`$add` is a small <Term k="anonymous-function">anonymous function</Term> that adds one person: it makes the address lowercase and adds it only if it is an email address and isn't on the list yet. So someone who presents and also chose the item hears once.</Step>
+  <Step lines="10-16">The shown people, from [`cic_expo_item_people`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_item_people). With `$choosers`, the account of everyone who has a choice of this item, whatever its status: a plain choice, a Workshop Place or a place on the waitlist.</Step>
+  <Step lines="17-20">WordPress's `cache_users` reads all those accounts and their details in two queries, instead of two for each person. A cancel asks this under the lock, so it matters that it is quick. `dev/checks.php` checks this comes before the loops.</Step>
+  <Step lines="21-25">Each shown person: with an account, their account's address and its first name, or its display name when it has none; without one, the address on their row and the first word of their name.</Step>
+  <Step lines="26-31">Each chooser who still has an account, the same way.</Step>
+  <Step lines="32-33">`array_values` hands back the list without the addresses as keys.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Program email would go to the new list. A presenter with an account is written to at the account's current address, not the one on their row.
+
+**Related.** Uses [`cic_expo_item_people`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_item_people) and [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables). Called by [`cic_expo_item_changed_mail`](#fn-cic_expo_item_changed_mail), [`cic_expo_items_moved_mail`](#fn-cic_expo_items_moved_mail) and [`cic_expo_item_cancel`](#fn-cic_expo_item_cancel).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_entry_when" hash="d602675a41">
+<Summary>Writes when and where a Schedule Entry is, as an email says it: "Thursday, April 22, 1:00 – 2:00 pm, Room 101".</Summary>
+
+**When it runs.** For the `{when}` and `{was}` of the moved emails, in [`cic_expo_item_changed_mail`](#fn-cic_expo_item_changed_mail) and [`cic_expo_items_moved_mail`](#fn-cic_expo_items_moved_mail), and for a Workshop Place's email in `cic_expo_place_mail` in `myexpo.php`.
+
+**What goes in / what comes out.** The entry, as an <Term k="array">array</Term>. It hands back a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_entry_when">
+  <Step lines="1-4">An entry with no start yet (0) gives "not set yet".</Step>
+  <Step lines="5-6">The Chicago <Term k="time-zone">time zone</Term>, from [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), and the entry's Space, if it has one, from `cic_expo_space_get` in `schedule.php`.</Step>
+  <Step lines="7-8">WordPress's `wp_date` writes the day (`l, F j`, like "Thursday, April 22"), the start's hour and minutes (`g:i`, like "1:00"), and the end's with am or pm (`g:i a`, like "2:00 pm"). The Space's name comes last, after a comma.</Step>
+</Walkthrough>
+
+**If you changed this.** Every moved email, and the Workshop Place emails, would read the new way. Only the end carries am or pm, so an entry from 11:00 in the morning to noon reads "11:00 – 12:00 pm", which looks as if it starts at 11 at night. The sample for the `expo_program_changed` email, in `notify.php`, shows that very text.
+
+**Related.** Uses [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz) and `cic_expo_space_get` in `schedule.php`. Called by [`cic_expo_item_changed_mail`](#fn-cic_expo_item_changed_mail), [`cic_expo_items_moved_mail`](#fn-cic_expo_items_moved_mail) and `cic_expo_place_mail` in `myexpo.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_item_mail" hash="becea75cab">
+<Summary>Puts one Program email in the mail queue for each person on a list, with the item's and the Expo's details filled in.</Summary>
+
+**When it runs.** From the three senders on this page: [`cic_expo_item_changed_mail`](#fn-cic_expo_item_changed_mail), [`cic_expo_items_moved_mail`](#fn-cic_expo_items_moved_mail) and [`cic_expo_item_cancel`](#fn-cic_expo_item_cancel).
+
+**What goes in / what comes out.** The email's ID, the item, the list of people from [`cic_expo_item_recipients`](#fn-cic_expo_item_recipients), and extra placeholders. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_item_mail">
+  <Step lines="1-5">It reads the item's Expo with [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get). No Expo: nothing is sent.</Step>
+  <Step lines="6-9">For each person, `cic_email_queue`, in `careers-industry-core/inc/emails.php`, writes the email and adds it to the queue.</Step>
+  <Step lines="10-16">The placeholders every Program email has: the reader's first name, the item's title, its format as a word from [`cic_expo_format_label`](/codebase/careers-industry-core/inc/expo/program/labels/#fn-cic_expo_format_label), the Expo's title, and the Expo page's address from `cic_expo_page_url` in `notify.php`. `+ $vars` adds the caller's own, like `when` and `was`.</Step>
+  <Step lines="17-19">The end of the loop and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Program email would change together. Because they are queued, each is written now, with the wording and details as they are at this moment, and sent on the queue's next run. What `cic_email_queue` hands back isn't checked, so an email that couldn't be queued is dropped without a word.
+
+**Related.** Uses [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get), `cic_email_queue` in `emails.php`, [`cic_expo_format_label`](/codebase/careers-industry-core/inc/expo/program/labels/#fn-cic_expo_format_label) and `cic_expo_page_url` in `notify.php`. Called by [`cic_expo_item_changed_mail`](#fn-cic_expo_item_changed_mail), [`cic_expo_items_moved_mail`](#fn-cic_expo_items_moved_mail) and [`cic_expo_item_cancel`](#fn-cic_expo_item_cancel).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_item_changed_mail" hash="f7d88ad61b">
+<Summary>Tells a published Program Item's people and everyone who chose it that its time or Space changed. An entry given its first time tells no one.</Summary>
+
+**When it runs.** After the Expo's lock, at the end of `cic_expo_entry_save` in `schedule.php`, when a Program Item's entry was saved with a new time or Space.
+
+**What goes in / what comes out.** The entry as it was and as it is now. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_item_changed_mail">
+  <Step lines="1-2">It reads the entry's item with [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item).</Step>
+  <Step lines="3-5">No item, an item that isn't published, an entry with no time now, or an entry that had no time before: nobody is told. A first time isn't a move: the item appears on My Expo from then on.</Step>
+  <Step lines="6-15">[`cic_expo_item_mail`](#fn-cic_expo_item_mail) queues `expo_program_changed` for everyone [`cic_expo_item_recipients`](#fn-cic_expo_item_recipients) lists. `when` is the new time and Space, and `was` is "It was" and the old ones, both from [`cic_expo_entry_when`](#fn-cic_expo_entry_when).</Step>
+</Walkthrough>
+
+**If you changed this.** People would hear about more or fewer moves. Their My Expo and <Term k="calendar-file">calendar file</Term> show the new time whether or not they are emailed, as the email itself says. The end-to-end test `28-expo-program`, "moving its entry emails the presenters", checks the email.
+
+**Related.** Uses [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item), [`cic_expo_item_mail`](#fn-cic_expo_item_mail), [`cic_expo_item_recipients`](#fn-cic_expo_item_recipients) and [`cic_expo_entry_when`](#fn-cic_expo_entry_when). Called by `cic_expo_entry_save` in `schedule.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_items_moved_mail" hash="9106e06247">
+<Summary>The Expo moved to a new date, and these Program Items moved with it: tells each one's people.</Summary>
+
+**When it runs.** When staff save an Expo with a new date, in `admin.php`, after the Schedule Entries have followed it. It is given the items whose times changed.
+
+**What goes in / what comes out.** The Expo's ID and a list of item IDs. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_items_moved_mail">
+  <Step lines="1-2">A <Term k="loop">loop</Term> over the IDs, each made a whole number and without repeats.</Step>
+  <Step lines="3-7">It reads each item and its entry. It skips an item that is missing, has no entry, belongs to another Expo, isn't published, or has no time.</Step>
+  <Step lines="8-18">It queues `expo_program_changed` for the item's shown people only, because [`cic_expo_item_recipients`](#fn-cic_expo_item_recipients) is told `false`. Everyone who chose an item is an [Expo Attendee](/domain-words/#expo-attendee) and gets the Expo's own moved email, `expo_attend_moved`. `was` says "The Expo moved to a new date."</Step>
+</Walkthrough>
+
+**If you changed this.** Presenters and Panelists would hear differently about a move of the whole Expo. The end-to-end test `28-expo-program`, "moving the Expo to a new date emails the presenters of its Program Items", checks it.
+
+**Related.** Uses [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item), [`cic_expo_item_entry`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_entry), [`cic_expo_item_mail`](#fn-cic_expo_item_mail), [`cic_expo_item_recipients`](#fn-cic_expo_item_recipients) and [`cic_expo_entry_when`](#fn-cic_expo_entry_when). Called from `admin.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_item_cancel" hash="2c990a5a7b">
+<Summary>Cancels a Program Item: marks it cancelled, deletes its Schedule Entry and its choices, which releases its Workshop Places, and tells its people and everyone who chose it.</Summary>
+
+**When it runs.** When staff press Cancel on a Program Item, through `cic_expo_do_item_cancel` in `admin.php`. The test helpers in `tests/e2e/mu-plugins/ci-e2e.php` call it too.
+
+**What goes in / what comes out.** The item's ID. Nothing comes back, so `cic_expo_do_item_cancel` reads the item again afterwards and reports the Expo as busy if it isn't cancelled.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_item_cancel">
+  <Step lines="1-5">No such item, or one already cancelled: nothing to do.</Step>
+  <Step lines="6-14">Under the Expo's lock, it reads the item again. If it was cancelled meanwhile, `null`.</Step>
+  <Step lines="15">For a published item, it lists who to tell now, before the choices are deleted. A draft was never on the site, so nobody is told.</Step>
+  <Step lines="16-23">It sets the status to `cancelled`. What the database answers isn't checked.</Step>
+  <Step lines="24-25">It deletes the item's Schedule Entry and every choice of it. Nobody is left to promote from the waitlist, so its places are gone too.</Step>
+  <Step lines="26-28">The list of people is what the work under the lock hands back.</Step>
+  <Step lines="29">It clears the cached public data with [`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust).</Step>
+  <Step lines="30-33">Only if the work gave a list with people on it (`is_array` is false for a busy Expo's `WP_Error`), it queues `expo_program_cancelled` for them, after the lock.</Step>
+</Walkthrough>
+
+**If you changed this.** The item leaves the public Program and everyone's My Expo at once. A cancelled item can't be changed again ([`cic_expo_item_save`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_save) refuses it), and its people stay on it as rows. The end-to-end test `28-expo-program`, "cancelling the item emails its presenters and takes it off the Program", checks it.
+
+**Related.** Uses [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item), [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), [`cic_expo_item_recipients`](#fn-cic_expo_item_recipients), [`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust) and [`cic_expo_item_mail`](#fn-cic_expo_item_mail). Called by `cic_expo_do_item_cancel` in `admin.php`.
+</Function>

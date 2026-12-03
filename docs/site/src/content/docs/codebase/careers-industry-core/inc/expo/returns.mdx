@@ -1,0 +1,476 @@
+---
+title: returns.php
+description: Return Invitations for the next Illinois Design Expo. Who is invited from the Expo before, sending them once, the early window for invited organizations, opting out, and the staff section that shows and sends them.
+source: careers-industry-core/inc/expo/returns.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+A [Return Invitation](/domain-words/#return-invitation) is an <Term k="email">email</Term> that invites the people of last year's [Expo](/domain-words/#expo) to this year's. This <Term k="file">file</Term> does four things with them:
+
+- **Works out who is invited.** They come from the Expo before this one: the approved current [Members](/domain-words/#member) of each organization that was an [Exhibitor](/domain-words/#exhibitor) there, and its [Expo Attendees](/domain-words/#expo-attendee), grouped by the kind of account they have now. Anyone who opted out, isn't approved, is an Administrator, or is already registered or attending this Expo is left out.
+- **Sends them, once.** Staff see the list, untick anyone they don't want, and press Send. Each person invited gets a row in the <Term k="table">table</Term> `wp_cic_expo_returns` and one email, and the Expo's settings record when they went. A second Send is refused.
+- **Runs the early window.** Staff can set dates when only organizations sent a Return Invitation as Exhibitors may make a [Table Registration](/domain-words/#table-registration).
+- **Lets people opt out.** Each email carries a signed link to stop Return Invitations, and the account page has the same choice. The choice is kept in the <Term k="user-meta">user meta</Term> `cic_expo_no_invites`.
+
+## Where it fits
+
+Choose Next to follow staff sending the Return Invitations.
+
+<Flow title="Staff send the Return Invitations">
+  <Stage label="See" who="plugin">On the new Expo's screen, [`cic_expo_admin_returns`](#fn-cic_expo_admin_returns) lists who would be invited, grouped, each ticked, from [`cic_expo_return_list`](#fn-cic_expo_return_list).</Stage>
+  <Stage label="Send" who="browser">Staff press Send and confirm. The <Term k="browser">browser</Term> sends the <Term k="form">form</Term> with the ticked people's IDs.</Stage>
+  <Stage label="Receive" who="plugin">[`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) in `admin.php` checks the <Term k="nonce">nonce</Term> and that the person is staff, and calls [`cic_expo_do_returns_send`](#fn-cic_expo_do_returns_send).</Stage>
+  <Stage label="Claim" who="database">[`cic_expo_return_send`](#fn-cic_expo_return_send) takes the Expo's <Term k="lock">lock</Term>, works out the list again, and keeps only the ticked people still on it. In one <Term k="transaction">transaction</Term>, it writes a row for each, puts each email in the mail queue, and saves when they were sent.</Stage>
+  <Stage label="Deliver" who="server">The queue sends the emails in batches over the next few minutes. Each has a link to register or sign up, and a link to stop Return Invitations.</Stage>
+</Flow>
+
+The rest of the plugin reaches this file in a few places:
+
+- [`cic_expo_reg_create`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_create) in `registrations.php` asks [`cic_expo_early_on`](#fn-cic_expo_early_on) before a Table Registration, and refuses an organization the early window keeps out. `GET /expo/me` in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/) asks it too, to tell the partner before they fill in the form.
+- The opt-out addresses in `rest.php` (`/expo/optout` and `/me/expo-invites`) use [`cic_expo_optout_find`](#fn-cic_expo_optout_find), [`cic_expo_optout_view`](#fn-cic_expo_optout_view), [`cic_expo_set_invites`](#fn-cic_expo_set_invites) and [`cic_expo_invites_on`](#fn-cic_expo_invites_on). The account's data, in `careers-industry-core/inc/accounts/rest.php`, reads `cic_expo_invites_on` to tick the box on the account page.
+- The rules of who is invited and of the early window are <Term k="pure-function">pure functions</Term> in `rules.php`: [`cic_expo_return_group`](/codebase/careers-industry-core/inc/expo/rules/after-the-expo/#fn-cic_expo_return_group) and [`cic_expo_early_blocks`](/codebase/careers-industry-core/inc/expo/rules/after-the-expo/#fn-cic_expo_early_blocks).
+- The email's words are `expo_return_invite`, defined in `notify.php`.
+
+## Before reading this
+
+[`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/) explains the Expo's lock and who may register, and [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/) explains an Expo's row and its `settings`. A signed link carries a <Term k="signature">signature</Term>: a code made from the link's own data and a secret only the site knows, so a changed link no longer matches. `cic_sign` and `cic_verify` in `careers-industry-core/inc/helpers.php` make and check them.
+
+## What runs when the file loads
+
+The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by <Term k="wordpress">WordPress</Term>. Then it sets one <Term k="constant">constant</Term>, `CIC_EXPO_RETURN_GROUPS`: the four groups, `exhibitor`, `student`, `faculty` and `alumni`, in the order they are listed and counted. Everything else is a <Term k="function">function</Term>, run when other code calls it.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/returns.php" name="cic_expo_previous" hash="e4e73f3107">
+<Summary>Finds the Expo a new one's Return Invitations come from: the latest one before it that was Published or is Past.</Summary>
+
+**When it runs.** In [`cic_expo_return_list`](#fn-cic_expo_return_list), each time the list is worked out.
+
+**What goes in / what comes out.** The new Expo's row. It hands back the earlier Expo's row, or `null` when there is none.
+
+<Walkthrough file="careers-industry-core/inc/expo/returns.php" name="cic_expo_previous">
+  <Step lines="1">The name, the Expo, and `: ?array`.</Step>
+  <Step lines="2-3">Every Expo ([`cic_expo_all`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_all)) goes to [`cic_expo_previous_of`](#fn-cic_expo_previous_of), which makes the choice.</Step>
+</Walkthrough>
+
+**If you changed this.** Return Invitations would come from another Expo. It reads every Expo each time, which is a short list: one a year.
+
+**Related.** Uses `cic_expo_all` in `expos.php` and [`cic_expo_previous_of`](#fn-cic_expo_previous_of). Called by [`cic_expo_return_list`](#fn-cic_expo_return_list).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/returns.php" name="cic_expo_previous_of" hash="829aa30ff0">
+<Summary>From a list of Expos, picks the latest one that starts before the given Expo and is `published` or `past`. A draft or cancelled Expo is skipped.</Summary>
+
+**When it runs.** In [`cic_expo_previous`](#fn-cic_expo_previous). `dev/checks.php` lifts it out of the file and tests it, because it is a pure function.
+
+**What goes in / what comes out.** A list of Expos (each needs `id`, `start_ts` and `status`) and the Expo to look before. It hands back one Expo from the list, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/expo/returns.php" name="cic_expo_previous_of">
+  <Step lines="1-3">The name, the list and the Expo. `$prev` starts empty, and each Expo is looked at in turn.</Step>
+  <Step lines="4-6">The Expo itself, and any whose status isn't `published` or `past`, are skipped.</Step>
+  <Step lines="7">"Before" compares two pairs: start, then ID. PHP compares <Term k="array">arrays</Term> item by item, so two Expos with the same start are ordered by ID.</Step>
+  <Step lines="8-11">Of those before it, the latest by the same pair is kept.</Step>
+  <Step lines="12-13">The one kept, or `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** `dev/checks.php` checks three cases: for Expo 5 in a list of six, it picks Expo 2, skipping a cancelled one and a draft in between; the first Expo has none before it; and of two Expos with the same start, the lower ID comes first.
+
+**Related.** Called by [`cic_expo_previous`](#fn-cic_expo_previous).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/returns.php" name="cic_expo_view_url" hash="d932d6faaf">
+<Summary>Gives the address of one of the Expo's pages, like For partners or For students, falling back to the Expo page.</Summary>
+
+**When it runs.** In [`cic_expo_return_vars`](#fn-cic_expo_return_vars), for the button in each Return Invitation.
+
+**What goes in / what comes out.** The page's name in the <Term k="theme">theme</Term>'s page list, like `expo-partners`. It hands back a <Term k="url">web address</Term>.
+
+<Walkthrough file="careers-industry-core/inc/expo/returns.php" name="cic_expo_view_url">
+  <Step lines="1">The name, the page's name, and `: string`.</Step>
+  <Step lines="2-3">The <Term k="option">option</Term> `ci_pages`, where the theme keeps the ID of each page it made, and the ID under this name.</Step>
+  <Step lines="4-6">If that page exists and is published, its address (`get_permalink`).</Step>
+  <Step lines="7-8">Otherwise the Expo page's address ([`cic_expo_page_url`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_page_url)), which is empty when that page is missing too.</Step>
+</Walkthrough>
+
+**If you changed this.** The buttons in Return Invitations would lead somewhere else. The address is written into the email when it is queued, so emails already queued keep the old one.
+
+**Related.** Uses `cic_expo_page_url` in `notify.php`. Called by [`cic_expo_return_vars`](#fn-cic_expo_return_vars).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/returns.php" name="cic_expo_optout_link" hash="0428d72bb3">
+<Summary>Makes the opt-out link written in each Return Invitation: the [My Expo](/domain-words/#my-expo) page with the person's ID and a signature.</Summary>
+
+**When it runs.** In [`cic_expo_return_vars`](#fn-cic_expo_return_vars), for the email's `{optout_url}`.
+
+**What goes in / what comes out.** The person's account ID. It hands back an address like the My Expo page with `?optout=42&sig=…` added.
+
+<Walkthrough file="careers-industry-core/inc/expo/returns.php" name="cic_expo_optout_link">
+  <Step lines="1">The name and the ID.</Step>
+  <Step lines="2-6">WordPress's `add_query_arg` adds `optout`, the ID, and `sig`, the signature of the text `expo-optout|` and the ID (`cic_sign`).</Step>
+  <Step lines="7-9">They are added to the My Expo page's address ([`cic_expo_my_page_url`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_my_page_url)).</Step>
+</Walkthrough>
+
+**If you changed this.** The signature is made from `expo-optout|` and the ID, and [`cic_expo_optout_find`](#fn-cic_expo_optout_find) checks the same text, so both must change together or every link already sent stops working. The link never expires. On the page, the theme's script `careers-industry/assets/js/sections/expo-live.js` reads the two values and calls the `/expo/optout` address. The end-to-end test "on My Expo, the opt-out link shows the masked email; Stop and Undo work, and the address loses the signature" in `tests/e2e/specs/31-expo-return.spec.js` follows it.
+
+**Related.** Uses `cic_sign` in `helpers.php` and `cic_expo_my_page_url` in `notify.php`. Called by [`cic_expo_return_vars`](#fn-cic_expo_return_vars).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/returns.php" name="cic_expo_optout_rest_url" hash="7e2d9d7646">
+<Summary>Makes the same opt-out as an address of the <Term k="rest-api">REST API</Term>, for the email's one-click unsubscribe header.</Summary>
+
+**When it runs.** In [`cic_expo_return_send`](#fn-cic_expo_return_send), for each email queued. It goes in the email's `unsubscribe` setting, which `careers-industry-core/inc/helpers.php` turns into the `List-Unsubscribe` <Term k="header">headers</Term> when the address starts with `https`. Mail apps use them to show their own Unsubscribe button.
+
+**What goes in / what comes out.** The person's account ID. It hands back the address `/wp-json/ci/v1/expo/optout?u=42&sig=…`.
+
+<Walkthrough file="careers-industry-core/inc/expo/returns.php" name="cic_expo_optout_rest_url">
+  <Step lines="1">The name and the ID.</Step>
+  <Step lines="2-6">`u`, the ID, and `sig`, the same signature as the link in the email's text.</Step>
+  <Step lines="7-9">Added to the REST address WordPress's `rest_url` gives for `ci/v1/expo/optout`.</Step>
+</Walkthrough>
+
+**If you changed this.** A mail app's one-click unsubscribe sends a POST to this address with no `on` in it, and the route in `rest.php` opts the person out. The end-to-end test "the opt-out link in the email works for one click without signing in, and a changed signature is refused" checks it.
+
+**Related.** Uses `cic_sign` in `helpers.php`. Called by [`cic_expo_return_send`](#fn-cic_expo_return_send).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/returns.php" name="cic_expo_invites_on" hash="cdacb41c46">
+<Summary>Says whether a person still wants Return Invitations: yes, unless they opted out.</Summary>
+
+**When it runs.** When the list is worked out ([`cic_expo_return_list`](#fn-cic_expo_return_list)), in [`cic_expo_set_invites`](#fn-cic_expo_set_invites) and [`cic_expo_optout_view`](#fn-cic_expo_optout_view), in the `/me/expo-invites` address in `rest.php`, and in `cic_me_data` in `careers-industry-core/inc/accounts/rest.php`, which fills in the account page.
+
+**What goes in / what comes out.** The account ID. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/expo/returns.php" name="cic_expo_invites_on">
+  <Step lines="1">The name, the ID, and `: bool`.</Step>
+  <Step lines="2-3">The user meta `cic_expo_no_invites` holds the moment they opted out. `!` makes "nothing stored" into `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** The list, the opt-out page and the account page all ask this, so a change shows in all three at once.
+
+**Related.** Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/expo/returns.php" name="cic_expo_set_invites" hash="d98e4450ed">
+<Summary>Turns a person's Return Invitations on or off, and writes a line in the site's log when that changes anything.</Summary>
+
+**When it runs.** In `rest.php`: the `POST /expo/optout` address, from the signed link or a mail app's one-click unsubscribe, and the `POST /me/expo-invites` address, from the box on the account page.
+
+**What goes in / what comes out.** The account ID and `true` for on or `false` for off. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/expo/returns.php" name="cic_expo_set_invites">
+  <Step lines="1">The name, the ID, the choice, and `: void`.</Step>
+  <Step lines="2-4">Already as asked ([`cic_expo_invites_on`](#fn-cic_expo_invites_on)): nothing to do.</Step>
+  <Step lines="5-9">On: the user meta is deleted. Off: it is set to now (`time()`).</Step>
+  <Step lines="10-11">A line in the site's log (`cic_log` in `careers-industry-core/inc/accounts/core.php`), with the action `expo_optout`.</Step>
+</Walkthrough>
+
+**If you changed this.** The next time staff look at the list, the person is in or out of it. Return Invitations already sent stay sent. The end-to-end test "the account opt-out is saved once however often it is sent" sends the same choice twice and checks the answer stays the same.
+
+**Related.** Uses [`cic_expo_invites_on`](#fn-cic_expo_invites_on) and `cic_log`. Called from the two addresses in `rest.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/returns.php" name="cic_expo_optout_view" hash="d0dbdb6dc7">
+<Summary>Gives what the opt-out page shows: the person's email, hidden but for its first letter and its domain, and whether they are opted out.</Summary>
+
+**When it runs.** In both methods of the `/expo/optout` address in `rest.php`: GET, to show the page, and POST, to show it after the change.
+
+**What goes in / what comes out.** The account ID. It hands back an array with `email`, like `a•••@example.com`, and `out`, `true` when they are opted out.
+
+<Walkthrough file="careers-industry-core/inc/expo/returns.php" name="cic_expo_optout_view">
+  <Step lines="1">The name, the ID, and `: array`.</Step>
+  <Step lines="2-4">The account (`get_userdata`), its email, and where its last `@` is (`strrpos`).</Step>
+  <Step lines="5-9">The first letter, three dots and everything from the `@` on, or an empty string when there is no `@`. Then whether they are out.</Step>
+</Walkthrough>
+
+**If you changed this.** Anyone holding the link sees this answer, without signing in, so it shows only enough for the person to know it is their address. Showing the whole email would give it to whoever the email was forwarded to.
+
+**Related.** Uses [`cic_expo_invites_on`](#fn-cic_expo_invites_on). Called from the `/expo/optout` address in `rest.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/returns.php" name="cic_expo_optout_find" hash="587b514a3d">
+<Summary>Checks a signed opt-out link and gives the person it is for, or the same refusal whatever was wrong with it.</Summary>
+
+**When it runs.** In both methods of the `/expo/optout` address in `rest.php`, before anything else.
+
+**What goes in / what comes out.** The account ID and the signature from the link. It hands back the ID, or a `WP_Error`: 403 "That link isn’t valid. Use the link in your email.", or 429 "Too many tries. Try again later." once this connection has had 30 bad links in an hour.
+
+<Walkthrough file="careers-industry-core/inc/expo/returns.php" name="cic_expo_optout_find">
+  <Step lines="1">The name, the ID and the signature. No return type: it hands back a number or an error.</Step>
+  <Step lines="2-4">A real account whose signature matches (`cic_verify`) is the answer. A link that works always works, however many bad ones came before.</Step>
+  <Step lines="5-7">A bad link counts against this connection (`cic_rate_ok` with `expo_optout_bad`, 30 an hour, counted by the connection's IP address in a <Term k="transient">transient</Term>). Over the limit, the answer is 429.</Step>
+  <Step lines="8-9">Otherwise 403, the same for a missing account and a wrong signature, so nobody learns which accounts exist.</Step>
+</Walkthrough>
+
+**If you changed this.** The limit slows anyone guessing links. Giving different answers for "no such account" and "wrong signature" would let someone find which account IDs exist. The end-to-end test "the opt-out link in the email works for one click without signing in, and a changed signature is refused" checks the 403.
+
+**Related.** Uses `cic_verify` and `cic_rate_ok` in `helpers.php`. Called from the `/expo/optout` address in `rest.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/returns.php" name="cic_expo_return_group_label" hash="d01e8e30f9">
+<Summary>Gives a group's name as staff read it, one or many: "Exhibitor" or "Exhibitors", "alum" or "alumni".</Summary>
+
+**When it runs.** In [`cic_expo_admin_returns`](#fn-cic_expo_admin_returns): for the heading over each group, and in the line that says how many went to each.
+
+**What goes in / what comes out.** The group, and how many there are (2 when left out). It hands back the word for one when the count is 1, and for many otherwise.
+
+<Walkthrough file="careers-industry-core/inc/expo/returns.php" name="cic_expo_return_group_label">
+  <Step lines="1">The name, the group, and the count.</Step>
+  <Step lines="2-13">The word for one of each group, and the word for many. `faculty` is the same for both.</Step>
+  <Step lines="14-15">The right word, or the group itself when it isn't one of the four.</Step>
+</Walkthrough>
+
+**If you changed this.** Only staff's screen would change, as in "Sent Dec 3, 2026: 4 Exhibitors, 12 students, 0 faculty, 1 alum."
+
+**Related.** Called by [`cic_expo_admin_returns`](#fn-cic_expo_admin_returns).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/returns.php" name="cic_expo_return_member" hash="157789fe95">
+<Summary>Says whether an account is an approved current Member of an organization: linked to it now, and a partner the Expo's rules would let register for it.</Summary>
+
+**When it runs.** In [`cic_expo_return_list`](#fn-cic_expo_return_list), for each Member of each organization that exhibited last time.
+
+**What goes in / what comes out.** The account ID, the organization's ID, and the new Expo's row. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/expo/returns.php" name="cic_expo_return_member">
+  <Step lines="1">The name, the three values, and `: bool`.</Step>
+  <Step lines="2-3">Three things must hold: an organization was given, the account is linked to that same organization now (`cic_user_org` in `careers-industry-core/inc/accounts/orgs.php`), and [`cic_expo_can`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_can) says `''` (may register) or `closed` (could, but registration has closed). Any other answer, like `inactive` or `not_partner`, is no.</Step>
+</Walkthrough>
+
+**If you changed this.** Someone who left the organization, or whose account is no longer an approved partner, would be invited, or someone who is would be left out. An organization with no such Member left is listed for staff to follow up by hand.
+
+**Related.** Uses `cic_user_org` and `cic_expo_can` in `registrations.php`. Called by [`cic_expo_return_list`](#fn-cic_expo_return_list).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/returns.php" name="cic_expo_return_sent_counts" hash="a7344be9a4">
+<Summary>Counts how many Return Invitations went to each group for one Expo.</Summary>
+
+**When it runs.** In [`cic_expo_return_list`](#fn-cic_expo_return_list), once they have been sent.
+
+**What goes in / what comes out.** The Expo's ID. It hands back the four groups, each with its count, 0 for a group nobody was in.
+
+<Walkthrough file="careers-industry-core/inc/expo/returns.php" name="cic_expo_return_sent_counts">
+  <Step lines="1">The name, the ID, and `: array`.</Step>
+  <Step lines="2-4">The table's name, and every group set to 0 (`array_fill_keys`).</Step>
+  <Step lines="5-7">One <Term k="query">query</Term> counts the Expo's rows by group (`GROUP BY grp`), and each count replaces its 0.</Step>
+  <Step lines="8-9">The counts go back.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the "Sent …" line on staff's screen reads it.
+
+**Related.** Uses `cic_expo_tables` in `schema.php`. Called by [`cic_expo_return_list`](#fn-cic_expo_return_list).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/returns.php" name="cic_expo_return_list" hash="dda58e1665">
+<Summary>Works out who gets a Return Invitation for this Expo, by group, and which organizations that exhibited last time have no Member left to invite. Once they were sent, it gives only the counts.</Summary>
+
+**When it runs.** Each time staff open the Expo's screen ([`cic_expo_admin_returns`](#fn-cic_expo_admin_returns)), and again under the lock when staff press Send ([`cic_expo_return_send`](#fn-cic_expo_return_send)).
+
+**What goes in / what comes out.** The new Expo's row. It hands back an array with four parts:
+
+- `from`: the Expo before ([`cic_expo_previous`](#fn-cic_expo_previous)), or `null`, and then every list is empty.
+- `people`: each person to invite, with `user_id`, `name`, `email`, `grp`, and for an Exhibitor the organization's `org` and `org_id`. Sorted by group, then name. Empty once sent.
+- `orgs_empty`: each organization that exhibited last time with no approved Member left, with its name and last year's [Representatives](/domain-words/#representative).
+- `sent`: the counts by group once sent, else empty.
+
+<Walkthrough file="careers-industry-core/inc/expo/returns.php" name="cic_expo_return_list">
+  <Step lines="1-5">The name and the Expo. `$done` is whether they were sent (`settings.returns_sent` is set). If so, the counts ([`cic_expo_return_sent_counts`](#fn-cic_expo_return_sent_counts)). Then the Expo before.</Step>
+  <Step lines="6-14">The answer, empty to begin with. With no Expo before, it goes back as it is.</Step>
+  <Step lines="15-21">Four queries. Last time's `confirmed` Table Registrations. Unless sent, last time's `attending` Expo Attendees with their kind, this Expo's attending people, and the organizations already registered this time (`pending`, `confirmed` or asking to withdraw). `array_flip` turns the last two lists into keys, so checking one is a quick lookup.</Step>
+  <Step lines="22-29">For each registration, the organization's Members (`cic_org_members` in `careers-industry-core/inc/accounts/orgs.php`), and every account ID to look at.</Step>
+  <Step lines="30-33">WordPress's `cache_users` reads all those accounts and their meta in two queries, rather than several for each person later. `$who` will hold, for each account, its organization and its Expo Attendee kind.</Step>
+  <Step lines="34-42">For each organization, each Member that [`cic_expo_return_member`](#fn-cic_expo_return_member) approves goes into `$who` with the organization.</Step>
+  <Step lines="43-57">An organization with none left goes in `orgs_empty`, with its name ([`cic_expo_org_name`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_org_name), or "Organization #" and its ID) and the name and email of each of last year's Representatives ([`cic_expo_reps`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reps)).</Step>
+  <Step lines="58-61">Each Expo Attendee from last time goes into `$who` with their kind, keeping an organization already found for them.</Step>
+  <Step lines="62-67">Unless sent, each person in `$who`: their account, skipped if gone, and their organization now.</Step>
+  <Step lines="68-80">[`cic_expo_return_group`](/codebase/careers-industry-core/inc/expo/rules/after-the-expo/#fn-cic_expo_return_group) in `rules.php` decides their group from their kind and status now, whether they opted out ([`cic_expo_invites_on`](#fn-cic_expo_invites_on)), whether they are a Member, their attendee kind, and whether they or their organization are already in this Expo. An empty group means "not invited".</Step>
+  <Step lines="81-89">The person is added. Only an Exhibitor carries the organization.</Step>
+  <Step lines="90-92">People sorted by the groups' order, then by name in lowercase, then by ID. Organizations sorted by name, ignoring case (`strcasecmp`).</Step>
+  <Step lines="93-94">The answer goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different list, and the next Send would invite those people: `cic_expo_return_send` works the list out again and sends only to the ticked people still on it. A Member who is also an Expo Attendee is invited once, as an Exhibitor, because `cic_expo_return_group` puts Members first. `dev/checks.php` checks that the accounts are read in one go before the loops, that "already in this Expo" is a key lookup, and that nobody is worked out once they were sent (the checks named "P8"). The end-to-end test "staff see who gets a Return Invitation, grouped, and the organizations with no members left" checks the list on the screen.
+
+**Related.** Uses the functions named in the walkthrough, and `cic_user_org`, `cic_user_kind` and `cic_user_status` in `careers-industry-core/inc/accounts/`. Called by [`cic_expo_admin_returns`](#fn-cic_expo_admin_returns) and [`cic_expo_return_send`](#fn-cic_expo_return_send).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/returns.php" name="cic_expo_return_refusal" hash="1be6c2645f">
+<Summary>Says why Return Invitations can't be sent for this Expo now, or nothing when they can.</Summary>
+
+**When it runs.** In [`cic_expo_return_send`](#fn-cic_expo_return_send), before the lock and again under it, and in [`cic_expo_admin_returns`](#fn-cic_expo_admin_returns), which shows the reason in place of the Send button.
+
+**What goes in / what comes out.** The Expo's row, or `null`. It hands back a `WP_Error`, or `null` when sending is allowed.
+
+<Walkthrough file="careers-industry-core/inc/expo/returns.php" name="cic_expo_return_refusal">
+  <Step lines="1">The name, and `: ?WP_Error`.</Step>
+  <Step lines="2-4">No Expo: 404 "No such Expo."</Step>
+  <Step lines="5-7">Already sent: 409 "Return Invitations were already sent."</Step>
+  <Step lines="8-10">Not Published, or already over: 409 "Return Invitations can only be sent for a published Expo that isn’t over."</Step>
+  <Step lines="11-12">Otherwise `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff's screen and the Send itself would follow the new rule, because both ask here. The end-to-end test "Send: once, to the ticked people only, even from two tabs at once or a stale one" relies on the second check under the lock: one of two Sends at once goes through, and the other is told they already were.
+
+**Related.** Called by [`cic_expo_return_send`](#fn-cic_expo_return_send) and [`cic_expo_admin_returns`](#fn-cic_expo_admin_returns).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/returns.php" name="cic_expo_return_send" hash="606efae466">
+<Summary>Sends the Return Invitations, once: under the Expo's lock it works the list out again, keeps the ticked people still on it, and in one transaction writes a row for each, queues each email, and records that they were sent.</Summary>
+
+**When it runs.** When staff press Send: [`cic_expo_do_returns_send`](#fn-cic_expo_do_returns_send) calls it.
+
+**What goes in / what comes out.** The Expo's ID and the IDs staff ticked. It hands back how many were invited, or a `WP_Error`: 404 or 409 from [`cic_expo_return_refusal`](#fn-cic_expo_return_refusal), 400 "Tick at least one person to invite.", 409 "None of the people you ticked can be invited now.", 500 when they couldn't be recorded, or 503 when the Expo stayed busy.
+
+<Walkthrough file="careers-industry-core/inc/expo/returns.php" name="cic_expo_return_send">
+  <Step lines="1-2">The name and the two values. The IDs are made whole numbers (`absint`), with zeros and repeats dropped.</Step>
+  <Step lines="3-9">A refusal, or nobody ticked, stops here.</Step>
+  <Step lines="10-13">The rest runs holding the Expo's lock ([`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked)).</Step>
+  <Step lines="14-18">Under the lock, the Expo is read again and asked again: another tab may have sent them a moment ago.</Step>
+  <Step lines="19-23">The list again ([`cic_expo_return_list`](#fn-cic_expo_return_list)), keeping only the people who were ticked. None left is 409.</Step>
+  <Step lines="24-28">Any row already in the table for this Expo is left from an attempt that failed halfway, since `returns_sent` isn't set. It is deleted first, before the transaction, so a failure now can't bring it back.</Step>
+  <Step lines="29-33">`START TRANSACTION` begins a transaction: the writes that follow are kept together, or all undone. `$done`, `$made` (the rows written) and `$fail` (what went wrong) start empty.</Step>
+  <Step lines="34-37">`try` begins the part that a `finally` will close, whatever happens. `$now` is the time for every row, in UTC. Errors from the <Term k="database">database</Term> are kept quiet for the loop, because a duplicate is expected.</Step>
+  <Step lines="38-49">One row per person: the Expo, the Expo they come from, the person, their organization, their group, and now.</Step>
+  <Step lines="50-58">A row written is remembered. A "Duplicate entry" (one person can have one row per Expo) is skipped. Any other error stops the loop. Then errors are shown again.</Step>
+  <Step lines="59-69">With no failure, each person's email `expo_return_invite` is queued (`cic_email_queue` in `careers-industry-core/inc/emails.php`), with the words from [`cic_expo_return_vars`](#fn-cic_expo_return_vars) and the one-click address from [`cic_expo_optout_rest_url`](#fn-cic_expo_optout_rest_url). One that can't be queued fails the whole Send.</Step>
+  <Step lines="70-73">Last, [`cic_expo_save`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_save) records `returns_sent` as now. Only if that worked does `COMMIT` keep everything, and `$done` is whether it did.</Step>
+  <Step lines="74-82">The `finally` part always runs. If not done, `ROLLBACK` undoes the transaction, and the rows written are deleted by ID as well, in case the table doesn't take part in transactions. Either way, the cached public data is cleared ([`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust)), since the save cleared it before the commit.</Step>
+  <Step lines="83-86">A failure is written to the site's log, after the rollback so the line is kept, and staff are told 500: "none were sent. Please try again."</Step>
+  <Step lines="87-89">Done: the Expo as saved, and who was invited. The lock is let go.</Step>
+  <Step lines="90-92">Any error from the locked step goes back.</Step>
+  <Step lines="93-96">A line in the log says how many were invited, and the count goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** People would get their invitation over the next few minutes, as the mail queue sends in batches. The order inside the transaction matters: rows, then emails, then `returns_sent` last, so the invitations are never marked sent with their emails unqueued, and a failure leaves staff free to send again. `dev/checks.php` checks this order, the delete before the transaction and the log after the rollback (the checks named "Q5"), and that the cached data is cleared in the `finally` after the rollback ("P1"). The end-to-end tests "a Send that can’t be recorded sends nothing and claims nothing, so staff can send again" and "Send: once, to the ticked people only, even from two tabs at once or a stale one" in `tests/e2e/specs/31-expo-return.spec.js` check it from the screen.
+
+**Related.** Uses the functions named in the walkthrough, and `cic_log`. Called by [`cic_expo_do_returns_send`](#fn-cic_expo_do_returns_send).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/returns.php" name="cic_expo_return_vars" hash="40a0a62dda">
+<Summary>Fills in the words of one person's Return Invitation: their first name, the Expo, when and where, a button for their group, and the opt-out link.</Summary>
+
+**When it runs.** In [`cic_expo_return_send`](#fn-cic_expo_return_send), for each email queued.
+
+**What goes in / what comes out.** The person's account, their group, and the Expo's row. It hands back the email's placeholders: `first`, `expo`, `expo_when`, `venue`, `action`, `action_url` and `optout_url`.
+
+<Walkthrough file="careers-industry-core/inc/expo/returns.php" name="cic_expo_return_vars">
+  <Step lines="1">The name, the account (`WP_User` is WordPress's kind of value for one), the group and the Expo.</Step>
+  <Step lines="2-3">Their first name from the user meta `first_name`, or their display name. [`cic_expo_attend_vars`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_attend_vars) in `notify.php` writes the Expo's title, its day and hours in Chicago, and its venue and address.</Step>
+  <Step lines="4-7">The button: an Exhibitor gets "Register a table" on the For partners page, a student "Sign up to attend" on the For students page, and faculty and alumni "Sign up to attend" on the Expo page.</Step>
+  <Step lines="8-17">The placeholders, with the page's address ([`cic_expo_view_url`](#fn-cic_expo_view_url)) and the opt-out link ([`cic_expo_optout_link`](#fn-cic_expo_optout_link)).</Step>
+</Walkthrough>
+
+**If you changed this.** The email reads "Hi `{first}`, …" and fills `{action}` and `{action_url}` into its button. Staff can change the email's words in the dashboard, but the placeholders come from here.
+
+**Related.** Uses `cic_expo_attend_vars` in `notify.php`, [`cic_expo_view_url`](#fn-cic_expo_view_url) and [`cic_expo_optout_link`](#fn-cic_expo_optout_link). Called by [`cic_expo_return_send`](#fn-cic_expo_return_send).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/returns.php" name="cic_expo_org_invited" hash="9f1d51e2df">
+<Summary>Says whether an organization was sent a Return Invitation as an Exhibitor for this Expo.</Summary>
+
+**When it runs.** In [`cic_expo_early_on`](#fn-cic_expo_early_on), only while the early window is on.
+
+**What goes in / what comes out.** The Expo's ID and the organization's ID. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/expo/returns.php" name="cic_expo_org_invited">
+  <Step lines="1">The name, the two IDs, and `: bool`.</Step>
+  <Step lines="2-3">The returns table's name.</Step>
+  <Step lines="4-5">An organization ID of 0 is never invited. Otherwise a count of this Expo's rows for the organization in the `exhibitor` group, and more than none is `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** It decides which organizations may register during the early window. An organization counts as invited when any one of its Members was.
+
+**Related.** Uses `cic_expo_tables`. Called by [`cic_expo_early_on`](#fn-cic_expo_early_on).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/returns.php" name="cic_expo_early_on" hash="cce7e33ed4">
+<Summary>Says whether the early window keeps this organization from registering now: the window is on, and the organization wasn't invited.</Summary>
+
+**When it runs.** In [`cic_expo_reg_create`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_create) in `registrations.php`, before a Table Registration is made, and in the `GET /expo/me` address in `rest.php`, to tell a partner before they start.
+
+**What goes in / what comes out.** The Expo's row and the organization's ID. It hands back `true` when the organization must wait.
+
+<Walkthrough file="careers-industry-core/inc/expo/returns.php" name="cic_expo_early_on">
+  <Step lines="1">The name, the Expo and the organization.</Step>
+  <Step lines="2-4">Now, and the window's two dates from the Expo's settings, `early_from` and `early_to` (0 when not set).</Step>
+  <Step lines="5">[`cic_expo_early_blocks`](/codebase/careers-industry-core/inc/expo/rules/after-the-expo/#fn-cic_expo_early_blocks) asked as if nobody were invited: is the window on now?</Step>
+  <Step lines="6-7">Asked again, with whether the organization was invited ([`cic_expo_org_invited`](#fn-cic_expo_org_invited)). `&&` asks that only when the window is on, so most of the year no query runs.</Step>
+</Walkthrough>
+
+**If you changed this.** Partners would be let in or kept out on another rule. The window is on from `early_from` up to, but not including, `early_to`. The end-to-end tests "while the early window is on, only invited organizations can register" and "once the early window ends, everyone can register" check both sides.
+
+**Related.** Uses `cic_expo_early_blocks` in `rules.php` and [`cic_expo_org_invited`](#fn-cic_expo_org_invited). Called by `cic_expo_reg_create` in `registrations.php` and the `GET /expo/me` address in `rest.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/returns.php" name="cic_expo_do_returns_send" hash="9cbe9f68e3">
+<Summary>Runs staff's Send and gives back the message they see: how many went, or why none did.</Summary>
+
+**When it runs.** In [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) in `admin.php`, for the form action `returns_send`, after the nonce and the person are checked.
+
+**What goes in / what comes out.** The Expo's ID and the ticked IDs from the form's `u[]`. It hands back a pair: whether it worked, and the message.
+
+<Walkthrough file="careers-industry-core/inc/expo/returns.php" name="cic_expo_do_returns_send">
+  <Step lines="1">The name, the Expo, the IDs, and `: array`.</Step>
+  <Step lines="2">[`cic_expo_return_send`](#fn-cic_expo_return_send) does the work.</Step>
+  <Step lines="3-5">An error's own message, as a failure.</Step>
+  <Step lines="6-7">Otherwise "Sent one Return Invitation." or "Sent 12 Return Invitations.", with "They go out over the next few minutes."</Step>
+</Walkthrough>
+
+**If you changed this.** Only the message at the top of staff's screen would change. `admin.php` then sends staff back to the Return Invitations section of the Expo's screen.
+
+**Related.** Uses [`cic_expo_return_send`](#fn-cic_expo_return_send). Called by `cic_expo_admin_actions` in `admin.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/returns.php" name="cic_expo_returns_button" hash="32f09d7f41">
+<Summary>Writes the Send button's words: "Send 12 Return Invitations", or "Send 1 Return Invitation".</Summary>
+
+**When it runs.** In [`cic_expo_admin_returns`](#fn-cic_expo_admin_returns), when it draws the button.
+
+**What goes in / what comes out.** A count. It hands back the words.
+
+<Walkthrough file="careers-industry-core/inc/expo/returns.php" name="cic_expo_returns_button">
+  <Step lines="1">The name, the count, and `: string`.</Step>
+  <Step lines="2-3">"Send", the count, and "Return Invitation", with an "s" unless the count is 1.</Step>
+</Walkthrough>
+
+**If you changed this.** The button is drawn with everyone ticked. A script in `careers-industry-core/assets/admin.js` rewrites the same words as boxes are ticked and unticked, and disables the button at 0, so a change here should be made there too.
+
+**Related.** Called by [`cic_expo_admin_returns`](#fn-cic_expo_admin_returns).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/returns.php" name="cic_expo_admin_returns" hash="b7ef9ca923">
+<Summary>Draws the Return Invitations section of an Expo's staff screen: a warning about the early window, who would be invited by group with a box each and Send, or, once sent, when and how many, and the organizations with no Member left.</Summary>
+
+**When it runs.** Each time staff open an Expo's screen: [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo) in `admin.php` calls it.
+
+**What goes in / what comes out.** The Expo's row. It hands back nothing: it prints <Term k="html">HTML</Term>.
+
+<Walkthrough file="careers-industry-core/inc/expo/returns.php" name="cic_expo_admin_returns">
+  <Step lines="1-8">The name and the Expo. Chicago's time zone, when they were sent (0 if not), the early window's dates, the list ([`cic_expo_return_list`](#fn-cic_expo_return_list)), the Expo before, and how many people.</Step>
+  <Step lines="9-12">The heading. If an early window is set and not over, and nothing was sent, a warning: only invited organizations can register in those dates, but none is invited yet.</Step>
+  <Step lines="13-16">No Expo before: "There’s no earlier Expo to invite people from." and the section ends.</Step>
+  <Step lines="17">A line saying where the list comes from, and who is left out.</Step>
+  <Step lines="18-24">Once sent: "Sent", the date, and the count for each group ([`cic_expo_return_group_label`](#fn-cic_expo_return_group_label)).</Step>
+  <Step lines="25-28">Not sent: the reason it can't be sent now, if any ([`cic_expo_return_refusal`](#fn-cic_expo_return_refusal)). With nobody to invite, "No one to invite."</Step>
+  <Step lines="29-34">A reason is shown in place of a form. Otherwise the form starts ([`cic_expo_form`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_form) with the action `returns_send` and the ID `expo-returns-form`).</Step>
+  <Step lines="35-39">For each group with anyone in it, in the groups' order.</Step>
+  <Step lines="40-43">A box around the group, headed by its name and count, and a Tick all / none button when it can be sent.</Step>
+  <Step lines="44-50">Each person: name, email and, for an Exhibitor, the organization. When it can be sent, each has a ticked box named `u[]` holding their ID.</Step>
+  <Step lines="51-55">The Send button, with the words from [`cic_expo_returns_button`](#fn-cic_expo_returns_button). Its `onclick` asks, with the browser's `confirm` box, "Send the Return Invitations to everyone ticked? They can only be sent once." (kept in `data-confirm`) before the form goes. Then the form ends.</Step>
+  <Step lines="56-58">"Organizations with no members left". With none: "None: every Exhibitor from … still has a member to invite."</Step>
+  <Step lines="59-67">Otherwise a list for staff to follow up by hand: each organization, linked to its edit screen, and last year's Representatives with their emails, or "No Representatives".</Step>
+  <Step lines="68-69">The section ends.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different section. The names and emails shown are staff-only, and each passes through `esc_html` so a name can't become part of the page. The script in `careers-industry-core/assets/admin.js` finds the form by its ID `expo-returns-form` and the buttons by `data-cic-ret-all` and `data-cic-ret-send`, so those must stay. The end-to-end tests "staff see who gets a Return Invitation, grouped, and the organizations with no members left" and "the early window: both dates or neither, before the registration deadline; staff are warned while nothing is sent" check it.
+
+**Related.** Uses [`cic_expo_return_list`](#fn-cic_expo_return_list), [`cic_expo_return_refusal`](#fn-cic_expo_return_refusal), [`cic_expo_return_group_label`](#fn-cic_expo_return_group_label), [`cic_expo_returns_button`](#fn-cic_expo_returns_button), `cic_expo_form` in `admin.php` and `cic_ev_tz`. Called by `cic_expo_admin_expo` in `admin.php`.
+</Function>

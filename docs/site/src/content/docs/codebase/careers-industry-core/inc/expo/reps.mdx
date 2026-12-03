@@ -1,0 +1,169 @@
+---
+title: reps.php
+description: A Representative's own link. Who a link belongs to, what it shows, the email that sends it, and the address that answers it.
+source: careers-industry-core/inc/expo/reps.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+A [Representative](/domain-words/#representative) is a person named on a [Table Registration](/domain-words/#table-registration) as staffing the organization's table at the [Expo](/domain-words/#expo). Many of them have no account on the site, so they can't sign in to see their day.
+
+So each Representative gets a link of their own instead. The link carries a <Term k="token">token</Term>, a long random code only they were sent. Opening it shows their name, their organization, their table, the Expo's details and a read-only [My Expo](/domain-words/#my-expo). Adding `ics=1` gives the same day as a <Term k="calendar-file">calendar file</Term>.
+
+This <Term k="file">file</Term> holds everything about that link: finding the Representative a token belongs to, making the link, deciding what it shows, emailing it, and answering it.
+
+## Where it fits
+
+Follow a Representative from the email to their table. Choose Next to go through each stage.
+
+<Flow title="A Representative opens their link">
+  <Stage label="Confirm" who="plugin">Staff confirm a Table Registration. `cic_expo_reg_act`, in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/), calls [`cic_expo_reps_mail`](#fn-cic_expo_reps_mail), which puts one <Term k="email">email</Term> for each Representative in the plugin's mail queue, a <Term k="table">table</Term> of emails waiting to be sent.</Stage>
+  <Stage label="Email" who="server">A <Term k="cron">cron</Term> task sends the queue in batches. The email, "Illinois Design Expo: your table at …", carries the link [`cic_expo_rep_link`](#fn-cic_expo_rep_link) made: the Expo page's address with `?rep=` (their ID) and `&t=` (their token).</Stage>
+  <Stage label="Open" who="browser">The Representative opens the link. The <Term k="theme">theme</Term> draws the Expo page, and the code at `template_redirect` below tells the <Term k="browser">browser</Term> never to keep a copy of it.</Stage>
+  <Stage label="Ask" who="browser">The page's <Term k="javascript">JavaScript</Term> asks the address `GET /ci/v1/expo/rep` with the same `rep` and `t`.</Stage>
+  <Stage label="Check" who="plugin">The route below checks the limit on wrong tries, then [`cic_expo_rep_by_token`](#fn-cic_expo_rep_by_token) finds the Representative and [`cic_expo_rep_front`](#fn-cic_expo_rep_front) builds what they may see.</Stage>
+  <Stage label="Show" who="browser">The page shows their table and their day. Nothing in the answer names a student, another Representative or an email address.</Stage>
+</Flow>
+
+The other files it leans on:
+
+- [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/) reads the Table Registration (`cic_expo_reg_get`) and the organization's name (`cic_expo_org_name`), and calls [`cic_expo_reps_mail`](#fn-cic_expo_reps_mail) whenever a registration is confirmed, confirmed again, or changed while confirmed.
+- [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/) says how long a link keeps working (`cic_expo_rep_link_live`).
+- [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/) builds the read-only My Expo and the calendar file.
+- [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/) finds the Expo page and fills in the email.
+- [`day.php`](/codebase/careers-industry-core/inc/expo/day/) puts the same link in a Representative's day-before email.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. The Representatives table and its columns are on the [`schema.php`](/codebase/careers-industry-core/inc/expo/schema/) page.
+
+## What runs when the file loads
+
+The file first stops if <Term k="wordpress">WordPress</Term> didn't load it (`ABSPATH` is set only by WordPress). Then two <Term k="anonymous-function">anonymous functions</Term> wait at WordPress's hooks. They have no names, so they have no entries of their own below.
+
+**The address `GET /ci/v1/expo/rep`, at the <Term k="action">action</Term> `rest_api_init`.** WordPress fires `rest_api_init` when it gets ready to answer the site's <Term k="rest-api">REST API</Term>, and the function adds one route there.
+
+- Anyone may ask (`'__return_true'`): the token is the key. Three things can come with the <Term k="request">request</Term>: `rep`, made a whole number by `absint`; `t`, the token, cleaned by `sanitize_text_field`; and `ics`, also a whole number.
+- First it looks at the count of wrong tries from this visitor's connection, kept in a <Term k="transient">transient</Term> named by `cic_rate_key( 'expo_rep_bad' )`. At 30 or more, the answer is "Too many tries. Try again later." with the <Term k="status-code">status code</Term> 429, which means too many requests. It asks this before it looks at the token, so after 30 wrong tries even a right token waits. `dev/checks.php` checks that order.
+- Then [`cic_expo_rep_by_token`](#fn-cic_expo_rep_by_token) finds the Representative and [`cic_expo_rep_front`](#fn-cic_expo_rep_front) builds what they see.
+- If either gives nothing, `cic_rate_ok` adds one to the count, which lasts an hour. If that try was over the limit, the answer is the same 429. Otherwise it is "That link isn’t valid any more. Ask your organization for a new one." with the code 403, which means forbidden. A wrong token, a missing one, someone else's ID and a link that has stopped working all get this same answer, so a stranger learns nothing from it.
+- With `ics=1`, it reads the Expo again with [`cic_expo_rep_context`](#fn-cic_expo_rep_context) and answers with the calendar file, made by `cic_expo_my_ics` and sent by `cic_expo_ics_response`, both in `myexpo.php`.
+- Otherwise it answers with what `cic_expo_rep_front` built, through `cic_expo_private` in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/), which adds the <Term k="header">header</Term> `Cache-Control: no-store, private`, so no browser or <Term k="server">server</Term> along the way keeps a copy.
+
+**No copy of the Expo page, at the action `template_redirect`.** WordPress fires `template_redirect` right before it draws a page. The `1` at the end makes this function one of the first there.
+
+- It does nothing unless the address has `rep`, `panel` or `sig`, and WordPress is drawing a page. `rep` is in a Representative's link. `panel` and `sig` are in a [Panelist](/domain-words/#panelist)'s invitation link, made by `cic_expo_invite_link` in [`program.php`](/codebase/careers-industry-core/inc/expo/program/).
+- It finds the Expo page with `cic_expo_page`, in `notify.php`. If the page being drawn is the Expo page, or a page under it (the My Expo page is one), it calls `cic_no_store`, in `careers-industry-core/inc/helpers.php`. That sends headers telling every browser and <Term k="cache">cache</Term> not to store the page, because its address holds a personal link.
+
+The end-to-end <Term k="test">tests</Term> in `26-expo-attendees`, under "Representative links", follow a Representative with no account from the email to the link, check the answer has only `expo`, `my`, `name`, `org`, `status` and `table` and no `email` or `token`, check the page isn't stored, and check that a changed token, a missing one and someone else's ID get 403. `29-expo-day` downloads the calendar file and checks a wrong token gets no calendar.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/reps.php" name="cic_expo_rep_by_token" hash="70d5c4f5cd">
+<Summary>Finds the Representative a link belongs to, from the ID and token in it. A wrong token, or an ID that isn't there, gives nothing.</Summary>
+
+**When it runs.** Each time someone asks `GET /ci/v1/expo/rep`, from the route above, after the check on wrong tries.
+
+**What goes in / what comes out.** Two <Term k="argument">arguments</Term>: the Representative's ID and the token, both as the link carried them. It hands back the Representative as an <Term k="array">array</Term> (`id`, `reg_id`, `user_id`, `name`, `email` and `token`), or `null`.
+
+<Walkthrough file="careers-industry-core/inc/expo/reps.php" name="cic_expo_rep_by_token">
+  <Step lines="1-2">The function's name and what it is given. `?array` says it hands back an array or `null`. `global $wpdb` lets it use WordPress's <Term k="database">database</Term> helper.</Step>
+  <Step lines="3-5">An ID below 1, or an empty token, can't be anyone's: `null` at once, without asking the database.</Step>
+  <Step lines="6-7">It reads the one row with that ID from the Representatives table, named by [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables). `prepare` puts the ID into the <Term k="sql">SQL</Term> safely, as a number.</Step>
+  <Step lines="8-10">No row, a row with no token, or a token that doesn't match: `null`. PHP's `hash_equals` compares the two tokens in a way that takes the same time wherever they differ, so timing a wrong guess reveals nothing about the right one.</Step>
+  <Step lines="11-19">The row, with its numbers turned into whole numbers (`(int)`) and the rest into <Term k="string">strings</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Representative's link would follow your new rule at once, since nothing stores the answer. The tests in `26-expo-attendees` check that a token with one character changed, a missing token, and the right token with another ID all get 403.
+
+**Related.** Uses [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables). Called by the route at `rest_api_init` in this file. What it finds goes to [`cic_expo_rep_front`](#fn-cic_expo_rep_front).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/reps.php" name="cic_expo_rep_link" hash="37c78ca7e0">
+<Summary>Makes a Representative's own link: the Expo page's address with their ID and token added.</Summary>
+
+**When it runs.** When their link is emailed, in [`cic_expo_reps_mail`](#fn-cic_expo_reps_mail), and when a Representative's day-before email is built, in `cic_expo_day_before_for` in [`day.php`](/codebase/careers-industry-core/inc/expo/day/).
+
+**What goes in / what comes out.** The Representative, as an array with at least `id` and `token`. It hands back the link as a string, like `…/events/illinois-design-expo/?rep=12&t=` and the 32-character token, or `''` when there is no Expo page.
+
+<Walkthrough file="careers-industry-core/inc/expo/reps.php" name="cic_expo_rep_link">
+  <Step lines="1-2">The name, the Representative it is given, and `: string`. `cic_expo_page_url`, in `notify.php`, gives the Expo page's address, or `''` when the page isn't there.</Step>
+  <Step lines="3-4">No page: `''`. Otherwise the address, then `?rep=` and the ID, then `&t=` and the token, joined with `.`.</Step>
+</Walkthrough>
+
+**If you changed this.** Links already emailed would keep the old form, so the route would have to read both. The link adds its `?` by hand. That works with the site's usual addresses, which have no `?` of their own, but an address that already had one would get a second `?`, and the link would break. `cic_expo_invite_link` in `program.php` adds its parts with WordPress's `add_query_arg`, which handles both.
+
+**Related.** Uses `cic_expo_page_url` in `notify.php`. Called by [`cic_expo_reps_mail`](#fn-cic_expo_reps_mail) and `cic_expo_day_before_for` in `day.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/reps.php" name="cic_expo_rep_context" hash="d20d794c35">
+<Summary>Finds a Representative's Table Registration and its Expo, while the link still works. Otherwise gives nothing.</Summary>
+
+**When it runs.** Inside [`cic_expo_rep_front`](#fn-cic_expo_rep_front), on every visit to the link, and again in the route above when the link asks for the calendar file.
+
+**What goes in / what comes out.** The Representative, as [`cic_expo_rep_by_token`](#fn-cic_expo_rep_by_token) found them. It hands back a pair, the registration and the Expo, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/expo/reps.php" name="cic_expo_rep_context">
+  <Step lines="1-2">The name, the Representative, and `?array`. `cic_expo_reg_get`, in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/), reads their Table Registration.</Step>
+  <Step lines="3-5">The registration must be `confirmed`, or `withdraw_req`: the organization has asked to withdraw and staff haven't decided yet. Any other status, or no registration at all: `null`. So once staff approve a withdrawal, the link stops working.</Step>
+  <Step lines="6-8">It reads the Expo with [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get). `cic_expo_rep_link_live`, in `rules.php`, decides whether the link still works: never once the Expo is cancelled, and otherwise until 7 days after it ends. Then it hands back the pair, or `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** Representatives would see their table for a longer or shorter time, or after a withdrawal. `dev/checks.php` checks that this function asks `cic_expo_rep_link_live` with the Expo's status, its end and the time now, and tests `cic_expo_rep_link_live` itself: a link works on the day and through 7 days after, and stops at once when the Expo is cancelled. The tests in `26-expo-attendees` check that a link still works while a withdrawal waits and gets 403 once it is approved.
+
+**Related.** Uses `cic_expo_reg_get` in `registrations.php`, [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get) and `cic_expo_rep_link_live` in `rules.php`. Called by [`cic_expo_rep_front`](#fn-cic_expo_rep_front) and the route at `rest_api_init`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/reps.php" name="cic_expo_rep_front" hash="baea3c1fdc">
+<Summary>Builds what a Representative's link shows: their name, the organization, the table, the Expo's details, the registration's status and a read-only My Expo. Nothing else.</Summary>
+
+**When it runs.** Each time someone asks `GET /ci/v1/expo/rep` with a token that matched, from the route above.
+
+**What goes in / what comes out.** The Representative. It hands back an array with six parts, `name`, `org`, `table`, `expo`, `status` and `my`, or `null` when [`cic_expo_rep_context`](#fn-cic_expo_rep_context) says the link no longer works.
+
+<Walkthrough file="careers-industry-core/inc/expo/reps.php" name="cic_expo_rep_front">
+  <Step lines="1-5">It asks [`cic_expo_rep_context`](#fn-cic_expo_rep_context) for the registration and the Expo. Nothing there: `null`, which the route turns into the 403.</Step>
+  <Step lines="6">`[ $reg, $expo ] = $ctx;` takes the pair apart into two <Term k="variable">variables</Term> at once.</Step>
+  <Step lines="7-10">The Representative's name, the organization's name from `cic_expo_org_name` in `registrations.php`, and the table label staff gave the registration, like `B7`.</Step>
+  <Step lines="11-17">Five facts about the Expo: its title, start, end, venue and address.</Step>
+  <Step lines="18">The registration's status: `confirmed`, or `withdraw_req` while a withdrawal waits.</Step>
+  <Step lines="19">Their day. `cic_expo_rep_who`, in `myexpo.php`, describes the Representative as a person taking part: a member of an Exhibitor, with no choices and no Review Session of their own, plus any Panel they accepted or item they present, matched by their email or their account. `cic_expo_my_for` then builds that person's My Expo: the [Fixed Entries](/domain-words/#fixed-entry) for [Exhibitors](/domain-words/#exhibitor), their table, and what they present.</Step>
+  <Step lines="20-21">The end of the array and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Anyone who has the link sees what this hands back, and the email says so ("anyone who has it can open it"). So adding a field adds it for everyone holding a forwarded link. The tests in `26-expo-attendees` check that the answer has exactly these six parts, that `expo` has exactly its five, and that no `email`, `reps`, `students` or `token` appears anywhere in it.
+
+**Related.** Uses [`cic_expo_rep_context`](#fn-cic_expo_rep_context), `cic_expo_org_name` in `registrations.php`, and `cic_expo_rep_who` and `cic_expo_my_for` in `myexpo.php`. Called by the route at `rest_api_init`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/reps.php" name="cic_expo_reps_mail" hash="e74c16159f">
+<Summary>Emails each Representative of a confirmed Table Registration their own link, once each. A Representative added later gets theirs the next time it runs.</Summary>
+
+**When it runs.** From three places in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/): when staff confirm a registration (`cic_expo_reg_act`), when they refuse a request to withdraw so it is confirmed again (also `cic_expo_reg_act`), and after any change to a registration (`cic_expo_reg_update`), so a Representative added while it is confirmed gets their link.
+
+**What goes in / what comes out.** The Table Registration, as an array. Nothing comes back. What it does is put emails in the mail queue and mark each Representative as sent.
+
+<Walkthrough file="careers-industry-core/inc/expo/reps.php" name="cic_expo_reps_mail">
+  <Step lines="1-5">The name, the registration, and `: void`: it hands nothing back. Anything but a `confirmed` registration is left alone. The `?? ''` gives `''` when the array has no `status`.</Step>
+  <Step lines="6-10">`cic_expo_mail_context`, in `notify.php`, reads the Expo and the organization's name. No Expo: nothing to send.</Step>
+  <Step lines="11-12">It reads the registration's Representatives whose `sent` is still 0, in the order they were added.</Step>
+  <Step lines="13-16">A <Term k="loop">loop</Term> over them. One with no working email address is skipped, and stays unsent.</Step>
+  <Step lines="17-24">It makes their link with [`cic_expo_rep_link`](#fn-cic_expo_rep_link). With no Expo page there is nothing to link to, so it skips them and leaves them unsent: a later run sends it.</Step>
+  <Step lines="25-26">Their first name is the first word of their name: `strtok` cuts the name at the first space. Then `get_user_by` asks whether any account uses their email address.</Step>
+  <Step lines="27-31">The email's placeholders. `cic_expo_mail_vars`, in `notify.php`, gives the common ones (their first name, the organization, the Expo and its date, the package). Then three more: their link, and for an address no account uses, the line "Want to see more of the Expo? You can create an account with this email address." and the address of the join page from `cic_join_url`. For an address with an account both are `''`, and the email leaves out that line and its button.</Step>
+  <Step lines="32-36">It claims the Representative before sending: `sent = 1`, but only where `sent` is still 0. If two saves run at the same moment, only one of them changes the row, and the other skips it. So nobody gets the email twice.</Step>
+  <Step lines="37-41">`cic_email_queue`, in `careers-industry-core/inc/emails.php`, adds the email `expo_rep_confirmed` to the queue. If it couldn't be added, `sent` goes back to 0, so the next run tries again.</Step>
+</Walkthrough>
+
+**If you changed this.** The subject is "Illinois Design Expo: your table at" and the Expo's name and date. Because of `sent`, a change reaches only Representatives who haven't been emailed yet: everyone already sent keeps the email they got. Registering again after a withdrawal sets `sent` back to 0 for the kept Representatives (in `cic_expo_reg_create`), so they get their links again once it is confirmed. `dev/checks.php` checks that the email goes through the queue, never straight out, and only after the claim. The tests in `26-expo-attendees` check that nothing is sent before staff confirm, that a Representative with no account gets the "create an account" line and the join link, and that a Representative added later is emailed once while the others are not emailed again.
+
+**Related.** Uses `cic_expo_mail_context` and `cic_expo_mail_vars` in `notify.php`, [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), [`cic_expo_rep_link`](#fn-cic_expo_rep_link), `cic_join_url` in `inc/accounts/external.php`, and `cic_email_queue` in `emails.php`. Called by `cic_expo_reg_act` and `cic_expo_reg_update` in `registrations.php`.
+</Function>

@@ -1,0 +1,422 @@
+{
+ "cic_expo_review_uid": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the `expo review` checks"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "a test-only route counts an Expo's Review Events by it"
+   }
+  ],
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "cic_expo_review_expo_id": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the `expo review` checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/events.php#cic_rev_is_expo_uid"
+  ],
+  "assumes": [
+   "PURE. Letter case and spaces around the uid don't matter; anything but `expo-` and digits gives 0."
+  ]
+ },
+ "cic_expo_review_kept_note": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the `expo review` checks"
+   }
+  ],
+  "assumes": [
+   "PURE. Any `$why` but `busy` gets the too-late wording."
+  ]
+ },
+ "cic_expo_review_kept_why": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the `expo review` checks"
+   }
+  ],
+  "assumes": [
+   "PURE. Any `$why` but `busy` gets the too-late wording."
+  ]
+ },
+ "cic_expo_review_text": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the `expo review` checks"
+   }
+  ],
+  "assumes": [
+   "PURE. The title, place and link are cut to the Review Event table's column sizes (255, 255 and 500 characters)."
+  ]
+ },
+ "cic_expo_review": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "test-only routes read the Expo's Review Event"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "cic_expo_review_uid",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "the row with uid `expo-<id>` and the latest start, whatever its status"
+   }
+  ]
+ },
+ "cic_expo_review_in_use": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by a Q19 check"
+   }
+  ],
+  "calls": [
+   "cic_expo_review",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_cancelled",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "a count of the `pending` and `approved` ones"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "a count of the `booked` ones"
+   }
+  ]
+ },
+ "cic_expo_review_front": {
+  "calls": [
+   "cic_expo_review",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_listed",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_url"
+  ]
+ },
+ "cic_expo_review_create": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "a test-only route creates it"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "named in a list the checks read the source of"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "cic_expo_review",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "cic_expo_review_uid",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_id",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "cic_expo_review_text",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_page_url",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_slug",
+   "careers-industry-core/inc/expo/schedule.php#cic_expo_entry_of_kind",
+   "careers-industry-core/inc/expo/schedule.php#cic_expo_entry_put",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/events.php#cic_ev_site_bust",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_front_bust",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "the Expo under its lock"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "whether it exists already, and every slug in use"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_entries",
+    "note": "whether the Expo has a `review` entry"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "expo_<id>",
+    "note": "the Expo's lock, through `cic_expo_locked`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "the new row: id from the uid and the Expo's day, uid `expo-<id>`, a free slug, the Expo's hours, status `active`, settings `{}`, and the title, place, description and link"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_entries",
+    "note": "a `review` Schedule Entry at the Expo's hours, for Reviewers, fixed, when there is none"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`expo_review`, actor the person, subject 0"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_ev_site, cic_ev_cal, cic_ev_old_miss",
+    "note": "deleted by `cic_ev_site_bust`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_expo_front",
+    "note": "deleted by `cic_expo_front_bust`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "the new Review Event, or a WP_Error",
+    "note": "403 `cic_expo_forbidden`, 404 `cic_expo_none`, 409 `cic_expo_review_exists` or `cic_expo_review_closed`, 503 `cic_expo_busy`, 500 `cic_expo_db`"
+   }
+  ]
+ },
+ "cic_expo_review_follow": {
+  "calls": [
+   "cic_expo_review",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_cancelled",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_cancel_event",
+   "careers-industry-core/inc/expo/schedule.php#cic_expo_entry_of_kind",
+   "cic_expo_review_move"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_entries",
+    "note": "the Expo's `review` entry, whose times win over the Expo's"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "cancelled (the `event_cancelled` Session Change) when the Expo is, else through `cic_expo_review_move`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "every session still to come cancelled by `event_cancelled` when the Expo is cancelled; moved by `event_moved` through `cic_expo_review_move`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "the `event_cancelled` or `event_moved` Session Change's emails",
+    "note": "sent by `cic_rev_change`, through `cic_rev_cancel_event` or `cic_expo_review_move`"
+   },
+   {
+    "kind": "response",
+    "name": "'' or a warning for staff",
+    "note": "the caller adds it to staff's message"
+   }
+  ]
+ },
+ "cic_expo_review_follow_entry": {
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "cic_expo_review",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_cancelled",
+   "cic_expo_review_move"
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "'' or a warning for staff",
+    "note": "the caller keeps it for staff's message"
+   }
+  ]
+ },
+ "cic_expo_review_move": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by a Q24 check and a list the checks read"
+   }
+  ],
+  "calls": [
+   "cic_expo_review_text",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_page_url",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/events.php#cic_ev_site_bust",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_front_bust",
+   "careers-industry-core/inc/reviews/change.php#cic_rev_change",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "only the words that differ (`title`, `loc`, `descr`, `url`) and, for a move, `status` `moved`, `new_start` and `new_end`; with `updated`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "moved by the `event_moved` Session Change (`cic_rev_change`), which also moves Reviewers' times and sends updated invites"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`rev_shift` once the move is done"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_ev_site, cic_ev_cal, cic_ev_old_miss, cic_expo_front",
+    "note": "deleted after any change"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "the `event_moved` Session Change's emails",
+    "note": "sent by `cic_rev_change`: everyone booked gets an updated invite"
+   },
+   {
+    "kind": "response",
+    "name": "'' or a warning for staff",
+    "note": "`$busy` plus why, and to shift every time in Portfolio reviews"
+   }
+  ]
+ },
+ "cic_expo_review_cancel_for": {
+  "calls": [
+   "cic_expo_review",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_cancelled",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/reviews/change.php#cic_rev_change",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "the student's `booked` sessions at the Expo's Review Event whose Slot is still to come"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "each cancelled by a `student_cancelled` Session Change"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`expo_review` for each session that stays booked, with why"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "the `student_cancelled` Session Change's emails",
+    "note": "sent by `cic_rev_change`: the Reviewer is told"
+   }
+  ]
+ },
+ "cic_expo_review_kept_alert": {
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "cic_expo_review",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "careers-industry-core/inc/emails.php#cic_notify_to",
+   "cic_expo_review_kept_why",
+   "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_url"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "the Expo's title, through `cic_expo_get`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "the Review Event, for its staff link, through `cic_expo_review`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_notify",
+    "note": "who gets the Illinois Design Expo alerts, through `cic_notify_to( 'expo' )`; the advising address when it is empty"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "Expo sign-up cancelled with a review still booked (to staff)",
+    "note": "`expo_alert_review_kept`, sent at once with `student`, `when`, `why`, `expo` and `admin_url`"
+   }
+  ]
+ },
+ "cic_expo_review_booked": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "cic_rev_booked",
+    "note": "fired by `cic_rev_book` after the Review Event's lock, with the session id, the student and the Review Event's id"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+   "cic_expo_review_expo_id",
+   "careers-industry-core/inc/expo/attendees.php#cic_expo_attend",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_attendees",
+    "note": "the student signed up with `source` `booking`, through `cic_expo_attend`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`expo_review` when the sign-up failed for any reason but already attending"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "Expo Attendee signed up",
+    "note": "through `cic_expo_attend`, when the sign-up is new or reopened"
+   }
+  ]
+ }
+}

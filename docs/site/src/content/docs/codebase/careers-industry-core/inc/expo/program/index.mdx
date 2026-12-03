@@ -1,0 +1,69 @@
+---
+title: program.php
+description: The Program of the Illinois Design Expo. Program Items and their people, the Panel invitations, the emails when an item moves or is cancelled, and the Expo's daily task.
+source: careers-industry-core/inc/expo/program.php
+sidebar:
+  label: About program.php
+  order: 0
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> is the [Program](/domain-words/#program) of the [Expo](/domain-words/#expo): the Workshops, Talks and Panels that happen alongside the tables.
+
+- A [Program Item](/domain-words/#program-item) has a [Program Format](/domain-words/#program-format), a title, a description, who it is for, an optional image and, for a Workshop, a capacity (0 means open to all). It is a draft, published or [Cancelled](/domain-words/#cancelled). Only a published item is ever on the site.
+- Its people are presenters, added as accepted, and, on a Panel, [Panelists](/domain-words/#panelist), who are invited and accept or decline. One Panelist may be the moderator. Only presenters and accepted Panelists are shown.
+- A published item gets one [Schedule Entry](/domain-words/#schedule-entry), with no time until staff place it in the [Expo Schedule](/domain-words/#expo-schedule). The Expo Schedule is the one place its time and [Space](/domain-words/#space) are set.
+- When a published item moves or is cancelled, its people and everyone who chose it for their [My Expo](/domain-words/#my-expo) get an <Term k="email">email</Term>. Cancelling also releases its [Workshop Places](/domain-words/#workshop-place).
+
+Every change runs under the Expo's <Term k="lock">lock</Term>, so two staff members, or a staff member and an invitee, can't change the same Expo at the same moment. Emails to many people go through the mail queue after the lock is released.
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file.
+
+| Page | What it covers |
+|---|---|
+| [Formats, statuses and labels](/codebase/careers-industry-core/inc/expo/program/labels/) | The two lists of formats and statuses, and the words people read for a format, a status and a role. |
+| [Program Items](/codebase/careers-industry-core/inc/expo/program/items/) | Reading an Expo's items and their entries, and saving an item, with what a new capacity does to its Workshop Places. |
+| [People on Program Items](/codebase/careers-industry-core/inc/expo/program/people/) | Adding and removing presenters and Panelists, the moderator, erasing a person's part, and the public Program. |
+| [Changes and cancelling](/codebase/careers-industry-core/inc/expo/program/changes/) | Who hears about a change, the moved emails, and cancelling an item. |
+| [Panels and invitations](/codebase/careers-industry-core/inc/expo/program/panels/) | The pool of people staff may invite, the signed links, answering, the reminder, and the Expo's daily task. |
+
+## Where it fits
+
+Choose Next to follow a Program Item from a draft to the Program.
+
+<Flow title="A Program Item reaches the Program">
+  <Stage label="Draft" who="plugin">Staff add a Talk on the Program screen in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/). [`cic_expo_item_save`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_save) saves it as a draft.</Stage>
+  <Stage label="People" who="plugin">Staff add its presenter with [`cic_expo_person_add`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_add).</Stage>
+  <Stage label="Publish" who="plugin">Staff publish it. `cic_expo_item_save` gives it a Schedule Entry with no time yet.</Stage>
+  <Stage label="Place" who="plugin">On the Expo Schedule, staff give the entry a time and a Space, through `cic_expo_entry_save` in [`schedule.php`](/codebase/careers-industry-core/inc/expo/schedule/).</Stage>
+  <Stage label="Show" who="browser">The Expo page asks for the public data, and [`cic_expo_program_front`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_program_front) lists the item with its presenter. Students choose it for their My Expo.</Stage>
+  <Stage label="Move" who="server">Staff move it to another hour. [`cic_expo_item_changed_mail`](/codebase/careers-industry-core/inc/expo/program/changes/#fn-cic_expo_item_changed_mail) queues "has moved" for the presenter and everyone who chose it, and a <Term k="cron">cron</Term> task sends the queue.</Stage>
+</Flow>
+
+The rest of the <Term k="plugin">plugin</Term> reaches this file in a few places:
+
+- The public data built in [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/) takes its Program from `cic_expo_program_front`.
+- [`pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/) turns an approved [Program Pitch](/domain-words/#program-pitch) into a Program Item through `cic_expo_item_save` and `cic_expo_person_add`.
+- [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/) reads the items and entries people choose, and the Program emails' wording lives in [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/).
+- The Panel invitation <Term k="rest-api">REST API</Term> routes are in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/).
+- A person's export and erasure, in `inc/privacy.php`, and deleting an account, in `inc/accounts/core.php`, reach their part of the Program through [`cic_expo_erase_person`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_erase_person).
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. The tables this file reads and writes are set up in [`schema.php`](/codebase/careers-industry-core/inc/expo/schema/), and the Expo's lock is [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), in `registrations.php`. The Expo folder's own page is [the Expo overview](/codebase/careers-industry-core/inc/expo/).
+
+## What runs when the file loads
+
+The plugin's main file, `careers-industry-core.php`, loads this file among the Expo's parts, after `schedule.php` and before `pitches.php`. The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it sets three <Term k="constant">constants</Term>, `CIC_EXPO_FORMATS`, `CIC_EXPO_ITEM_STATUSES` and `CIC_EXPO_INVITE_REMIND_DAYS`, and two pieces of code wait at WordPress's <Term k="hook">hooks</Term>:
+
+- **At the action `cic_expo_daily`**, the Expo's daily cron task, [`cic_expo_daily`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_daily) runs.
+- **At the action `init`**, an <Term k="anonymous-function">anonymous function</Term> schedules that task if it isn't scheduled.
+
+[Panels and invitations](/codebase/careers-industry-core/inc/expo/program/panels/#what-runs-at-the-hooks) explains both.

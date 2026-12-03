@@ -1,0 +1,168 @@
+---
+title: Pitches, invitations and moving times
+description: The fourth part of rules.php. The status tables of a Program Pitch and of a Panelist's invitation, who may see a Schedule Entry, how times move when the Expo moves, the default close of pitches, and the checks on the pitch form.
+source: careers-industry-core/inc/expo/rules.php
+sidebar:
+  label: Pitches and invitations
+  order: 4
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the fourth part of [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/), the <Term k="file">file</Term> of the [Expo](/domain-words/#expo)'s rules. Its <Term k="function">functions</Term> cover:
+
+- **Two status tables.** Where an action takes a [Program Pitch](/domain-words/#program-pitch), and where an answer takes an invitation to be a [Panelist](/domain-words/#panelist). A status table lists every allowed move; anything not listed is refused.
+- **Who sees a [Schedule Entry](/domain-words/#schedule-entry).** Each entry of the [Expo Schedule](/domain-words/#expo-schedule) has an audience.
+- **Moving times.** When staff move the Expo to another day, every time on its Schedule moves with it.
+- **The pitch form.** Its default closing date, and the checks on what a pitcher types.
+
+Each one is a <Term k="pure-function">pure function</Term>: it is handed its facts and hands back an answer.
+
+## Where it fits
+
+- [`pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/) asks [`cic_expo_pitch_next`](#fn-cic_expo_pitch_next) before any change to a pitch, [`cic_expo_pitch_clean`](#fn-cic_expo_pitch_clean) for every pitch sent or sent again, and [`cic_expo_pitch_close_default`](#fn-cic_expo_pitch_close_default) for the closing date when staff set none.
+- [`program.php`](/codebase/careers-industry-core/inc/expo/program/) asks [`cic_expo_invite_next`](#fn-cic_expo_invite_next) when a Panelist answers.
+- `myexpo.php` asks [`cic_expo_entry_visible`](#fn-cic_expo_entry_visible) when it draws a person's day.
+- `schedule.php` moves times with [`cic_expo_shift_ts`](#fn-cic_expo_shift_ts).
+- The staff screens in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/) ask the pitch table which buttons to show, and use the default close on the Expo's settings.
+
+## Before reading this
+
+Read [About rules.php](/codebase/careers-industry-core/inc/expo/rules/) first. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function line by line.
+
+A Program Pitch has one of four statuses: `submitted` (waiting for staff), `changes` (staff asked for changes), `approved` and `declined`. An invitation has three: `invited`, `accepted` and `declined`.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_pitch_next" hash="738738d211">
+<Summary>The status table of a Program Pitch: given its status, an action, and whether staff are acting, it says the new status, or `null` when the move isn't allowed.</Summary>
+
+**When it runs.** Before every change to a pitch: in [`cic_expo_pitch_update`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_update) when the owner sends it again, twice in [`cic_expo_pitch_act`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_act) (once before and once under the Expo's <Term k="lock">lock</Term>), and in [`cic_expo_admin_pitches`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_pitches), which shows staff only the buttons that are allowed.
+
+**What goes in / what comes out.** The status, the action (`approve`, `decline`, `changes`, `resubmit` or `withdraw`) and a <Term k="boolean">boolean</Term>, `true` when staff act. It hands back the new status, or `null`, PHP's word for "nothing".
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_pitch_next">
+  <Step lines="1">The name and the three <Term k="argument">arguments</Term>. `?string` means it hands back a string or `null`.</Step>
+  <Step lines="2-15">Staff act only on a pitch that is `submitted` or `changes`. A small table turns `approve` into `approved`, `decline` into `declined` and `changes` into `changes`. Asking again for changes on a pitch already in `changes` is refused. Any other action, and any other status, is `null`: an approved or declined pitch is final.</Step>
+  <Step lines="16-18">The owner may send a pitch again only when staff asked for changes. It goes back to `submitted`.</Step>
+  <Step lines="19-21">The owner may withdraw a pitch that is still open, `submitted` or `changes`. A withdrawn pitch becomes `declined`.</Step>
+  <Step lines="22-23">Anything else the owner tries, such as approving their own pitch, is `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every pitch move would change at once: what pitchers may do on the site, what staff may do, and which buttons staff see, because all of them ask this table. `dev/checks.php` <Term k="test">tests</Term> that staff can approve, that an owner can't, and that an owner can send a pitch again after changes.
+
+**Related.** Called by [`cic_expo_pitch_update`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_update), [`cic_expo_pitch_act`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_act) and [`cic_expo_admin_pitches`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_pitches).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_invite_next" hash="bf70bdce0d">
+<Summary>The status table of an invitation to be a Panelist: an invitation can be accepted once, and declined while it is invited or accepted.</Summary>
+
+**When it runs.** In [`cic_expo_invite_apply`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_apply), under the Expo's lock, when an invited person answers from their email or from [My Expo](/domain-words/#my-expo).
+
+**What goes in / what comes out.** The invitation's status and the answer (`accept` or `decline`). It hands back the new status, or `null` when the answer isn't allowed.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_invite_next">
+  <Step lines="1">The name and the two arguments.</Step>
+  <Step lines="2-4">An open invitation can be accepted.</Step>
+  <Step lines="5-7">An open or accepted invitation can be declined, so a Panelist who said yes can still step down.</Step>
+  <Step lines="8-9">Anything else, such as accepting twice or answering after declining, is `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** What a Panelist may answer would change. `cic_expo_invite_apply` turns a `null` into a message, so a second click on the same email link is told "You’ve already accepted this invitation." or "You’ve already declined this invitation.", and nothing changes. `dev/checks.php` checks accepting, accepting twice, and answering after declining.
+
+**Related.** Called by [`cic_expo_invite_apply`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_apply).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_entry_visible" hash="8586657d4d">
+<Summary>Says whether a viewer may see a Schedule Entry: staff see every entry; anyone else must be taking part in the Expo and in the entry's audience.</Summary>
+
+**When it runs.** In `cic_expo_my_for` in `myexpo.php`, for each [Fixed Entry](/domain-words/#fixed-entry) of the Expo Schedule, when it builds a person's day. The viewer comes from the same file.
+
+**What goes in / what comes out.** The entry, with its `audience` (`everyone`, `exhibitors`, `presenters`, `reviewers` or `staff`), and the viewer: five booleans, `staff`, `taking_part`, `exhibitor_member`, `presenter` and `reviewer`. It hands back `true` when the viewer may see it.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_entry_visible">
+  <Step lines="1">The name, the entry and the viewer, and `: bool`.</Step>
+  <Step lines="2-4">Staff see every entry.</Step>
+  <Step lines="5-7">Anyone not taking part sees none.</Step>
+  <Step lines="8-17">A `switch` picks the case that matches the audience, `everyone` when it is missing. Everyone taking part sees an `everyone` entry. The other three need the matching boolean: a member of an [Exhibitor](/domain-words/#exhibitor), a presenter, or a [Reviewer](/domain-words/#reviewer).</Step>
+  <Step lines="18-19">Any other audience, `staff` among them, is hidden from everyone who isn't staff.</Step>
+</Walkthrough>
+
+**If you changed this.** People would see other entries on My Expo and in their <Term k="calendar-file">calendar file</Term>: for example, the exhibitors' setup time could reach students. `dev/checks.php` checks an `everyone` entry, a viewer not taking part, an `exhibitors` entry, and a `staff` entry seen by staff but not by a presenter.
+
+**Related.** Called by `cic_expo_my_for` in [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_shift_ts" hash="c06814c0cc">
+<Summary>Moves one time with the Expo's start: by the same number of calendar days, keeping its local time of day, even across a change to or from daylight saving time.</Summary>
+
+**When it runs.** When staff copy a Schedule from an earlier Expo (`cic_expo_copy_schedule` in `schedule.php`), and when a Schedule follows its Expo to a new date (`cic_expo_schedule_follow`). Both move each entry's start and end.
+
+**What goes in / what comes out.** The time to move, the Expo's old start, its new start, and the <Term k="time-zone">time zone</Term>. Each time is a <Term k="timestamp">timestamp</Term>. It hands back the moved time.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_shift_ts">
+  <Step lines="1">The name and the four arguments.</Step>
+  <Step lines="2-5">It turns the two starts into dates in the time zone and sets each to noon. Noon is far from midnight, so the difference is a whole number of days even when the clocks changed in between.</Step>
+  <Step lines="6">The number of days between the two dates, rounded, because a day across a clock change is 23 or 25 hours.</Step>
+  <Step lines="7-9">It puts the time to move into the time zone and adds that many days, or takes them away. Adding days in a time zone keeps the local time of day.</Step>
+  <Step lines="10-11">Hands back the moved time.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Schedule copied or moved with its Expo would land at other times. Adding 86400 seconds a day instead would put entries an hour off after a clock change. `dev/checks.php` moves a noon entry from March 10, 2027 to March 17, 2027, across the change to daylight saving time, and checks it is still at noon.
+
+**Related.** Called by `cic_expo_copy_schedule` and `cic_expo_schedule_follow` in [`schedule.php`](/codebase/careers-industry-core/inc/expo/schedule/).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_pitch_close_default" hash="760a882b68">
+<Summary>The default close of Program Pitches: 23:59, local time, 30 days before the day the Expo starts.</Summary>
+
+**When it runs.** In [`cic_expo_pitch_close_ts`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_close_ts) when the Expo has no closing time of its own, and on the staff screens: [`cic_expo_details_in`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_details_in) when staff save the Expo's settings, and [`cic_expo_details_rows`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_details_rows), which shows the default.
+
+**What goes in / what comes out.** The Expo's start and the time zone. It hands back a timestamp.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_pitch_close_default">
+  <Step lines="1">The name and the two arguments.</Step>
+  <Step lines="2-3">The start, as a date in the time zone.</Step>
+  <Step lines="4">30 days earlier, at 23:59.</Step>
+  <Step lines="5-6">Hands back that time.</Step>
+</Walkthrough>
+
+**If you changed this.** Expos with no closing time of their own would close to pitches on another day, and the date in their emails and on the page would change with it. `dev/checks.php` checks that an Expo starting on April 16, 2027 closes at 23:59 on March 17.
+
+**Related.** Called by [`cic_expo_pitch_close_ts`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_close_ts), [`cic_expo_details_in`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_details_in) and [`cic_expo_details_rows`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_details_rows). The other default deadlines are [`cic_expo_reg_close_default`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_reg_close_default) and [`cic_expo_signup_close_default`](/codebase/careers-industry-core/inc/expo/rules/attending/#fn-cic_expo_signup_close_default).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_pitch_clean" hash="5b098d7e1a">
+<Summary>Checks and cleans the pitch <Term k="form">form</Term>: the format, title, description, audience, length, up to four co-presenters, and what the pitcher needs.</Summary>
+
+**When it runs.** In [`cic_expo_pitch_create`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_create) when someone sends a pitch, and in [`cic_expo_pitch_update`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_update) when they send it again after staff asked for changes.
+
+**What goes in / what comes out.** The form's fields. It hands back two lists: the clean values, and the errors, each keyed by its field, so the page can show each message by its field.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_pitch_clean">
+  <Step lines="1-3">The name, the form, and two empty lists for the clean values and the errors.</Step>
+  <Step lines="4-10">A small <Term k="anonymous-function">anonymous function</Term> for the text fields. It takes the field only if it is plain text, removes any <Term k="html">HTML</Term> tags and the spaces around it, turns line breaks and tabs into spaces unless the field may have several lines, and removes control characters, invisible codes that never belong in a pitch.</Step>
+  <Step lines="11-14">The format must be `workshop` or `talk`. A Panel is never pitched: staff make Panels.</Step>
+  <Step lines="15-18">The title, on one line, between 1 and 190 characters.</Step>
+  <Step lines="19-22">The description, which may have several lines, between 1 and 2000 characters.</Step>
+  <Step lines="23-26">Who it is for, on one line, at most 190 characters; it may be empty.</Step>
+  <Step lines="27-32">The length must be a whole number, or text of digits only, and one of 30, 45, 60 or 90 minutes. Anything else, like `60abc` or 45.9, becomes 0 and fails.</Step>
+  <Step lines="33-35">Two empty lists, for the co-presenters kept and the emails already seen, and a loop over the co-presenters sent.</Step>
+  <Step lines="36-44">A row that isn't a list is skipped. It cleans the name and trims the email, and an empty row, with neither, is skipped too.</Step>
+  <Step lines="45-48">Each co-presenter needs a name of up to 190 characters and a valid email of up to 190, checked by WordPress's `is_email`. A bad row sets the error and is left out.</Step>
+  <Step lines="49-57">An email already listed, in any mix of capitals, is left out once. Otherwise the co-presenter is kept, with the email as typed.</Step>
+  <Step lines="58-61">More than four co-presenters is an error. The kept list is stored.</Step>
+  <Step lines="62-66">What the pitcher needs, several lines, at most 1000 characters; it may be empty.</Step>
+  <Step lines="67-68">Hands back the clean values and the errors.</Step>
+</Walkthrough>
+
+**If you changed this.** What pitchers may send would change. Whatever the page's form checks first, this function is the check that counts, so the page's messages should match it. Every co-presenter is later stored with [`cic_expo_person_email`](/codebase/careers-industry-core/inc/expo/rules/schedule-and-places/#fn-cic_expo_person_email), which lowercases the email. `dev/checks.php` checks a form full of errors, a repeated co-presenter in other capitals, every allowed and many refused lengths, control characters removed, and an email longer than 190 characters refused.
+
+**Related.** Called by [`cic_expo_pitch_create`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_create) and [`cic_expo_pitch_update`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_update). The form for a [Table Registration](/domain-words/#table-registration) is checked by [`cic_expo_reg_clean`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_reg_clean).
+</Function>

@@ -1,0 +1,206 @@
+---
+title: Schedule Entries
+description: The third part of schedule.php. Reading an Expo's Schedule Entries, storing a new one, saving one with every check and what follows it, and deleting one.
+source: careers-industry-core/inc/expo/schedule.php
+sidebar:
+  label: Schedule Entries
+  order: 3
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the third part of [`schedule.php`](/codebase/careers-industry-core/inc/expo/schedule/). A [Schedule Entry](/domain-words/#schedule-entry) is one row of the <Term k="table">table</Term> `wp_cic_expo_entries`. Its fields are:
+
+- `kind`: `other`, `fair`, `review` or `item` ([the first part](/codebase/careers-industry-core/inc/expo/schedule/labels/) explains each), and `item_id`, the [Program Item](/domain-words/#program-item) of an `item` entry.
+- `title`, and `start_ts` and `end_ts`, the start and end as <Term k="timestamp">timestamps</Term>. A Program Item's entry starts with both times at 0: it has no time until staff set one.
+- `space_id`, its [Space](/domain-words/#space), or 0 for none.
+- `audience`, who it is for, and `fixed`, 1 for a [Fixed Entry](/domain-words/#fixed-entry).
+- `seq`, one higher each time its time or Space changes, and the times it was `created` and `updated`.
+
+An [Expo](/domain-words/#expo) has at most one career fair entry and one [Review Event](/domain-words/#review-event) entry, and neither can be deleted.
+
+## Where it fits
+
+- Staff add, change and delete entries on the Expo's screen. [`cic_expo_do_entry`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_entry) and [`cic_expo_do_entry_delete`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_entry_delete) in `admin.php` call [`cic_expo_entry_save`](#fn-cic_expo_entry_save) and [`cic_expo_entry_delete`](#fn-cic_expo_entry_delete). The end-to-end test helpers in `tests/e2e/mu-plugins/ci-e2e.php` call `cic_expo_entry_save` too.
+- New entries that need no checks are stored by [`cic_expo_entry_put`](#fn-cic_expo_entry_put): the defaults and copies on [Defaults, copying and moving](/codebase/careers-industry-core/inc/expo/schedule/defaults-and-moving/), a published Program Item's entry ([`cic_expo_item_save`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_save) in `program.php`), and the Review Event's ([`cic_expo_review_create`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_create) in `review.php`).
+- [`cic_expo_entries`](#fn-cic_expo_entries) is read across the Expo's code: [My Expo](/domain-words/#my-expo) in `myexpo.php`, the staff screens in `admin.php`, and the rest of this file.
+- After a save, `cic_expo_entry_save` reaches into other files: [`cic_expo_promote_locked`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_promote_locked) and [`cic_expo_place_mail`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_place_mail) in `myexpo.php` for [Workshop Places](/domain-words/#workshop-place), [`cic_expo_item_changed_mail`](/codebase/careers-industry-core/inc/expo/program/changes/#fn-cic_expo_item_changed_mail) in `program.php`, and [`cic_expo_review_follow_entry`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_follow_entry) in `review.php`.
+
+## Before reading this
+
+Read [Spaces](/codebase/careers-industry-core/inc/expo/schedule/spaces/) first: it explains how this file reads and writes the <Term k="database">database</Term>. The Expo's <Term k="lock">lock</Term> is explained on [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked) in `registrations.php`. While one <Term k="request">request</Term> holds it, any other request that asks for it waits, so two people can't read and change the same Expo at once.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_entry_row" hash="7ace559cf8">
+<Summary>Tidies one stored Schedule Entry: its numbers come out of the database as text, and this turns them back into numbers.</Summary>
+
+**When it runs.** Each time an entry is read: by [`cic_expo_entries`](#fn-cic_expo_entries), [`cic_expo_entry_get`](#fn-cic_expo_entry_get) and [`cic_expo_entry_of_kind`](#fn-cic_expo_entry_of_kind) here, and by [`cic_expo_item_entry`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_entry) in `program.php`.
+
+**What goes in / what comes out.** One row as an <Term k="array">array</Term>. It hands back the row with `id`, `expo_id`, `item_id`, `start_ts`, `end_ts`, `space_id`, `fixed` and `seq` as whole numbers.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_entry_row">
+  <Step lines="1">The name and the row.</Step>
+  <Step lines="2-4">For each of the eight fields, `(int)` turns the text into a number.</Step>
+  <Step lines="5-6">The tidied row goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** [`cic_expo_entry_save`](#fn-cic_expo_entry_save) decides whether an entry moved by comparing these numbers with `!==`, which also compares their kind. Left as text, a stored time would never equal the number staff sent, so every save would count as a move: `seq` would go up and people would be emailed about a move that didn't happen.
+
+**Related.** Called by the four functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_timed" hash="3bbe001913">
+<Summary>Keeps only the entries that have a time. A published Program Item's entry has none until staff set it.</Summary>
+
+**When it runs.** Before entries are compared or drawn by time: in [`cic_expo_schedule_clashes`](/codebase/careers-industry-core/inc/expo/schedule/clashes/#fn-cic_expo_schedule_clashes) and [`cic_expo_runofshow`](/codebase/careers-industry-core/inc/expo/schedule/run-of-show/#fn-cic_expo_runofshow).
+
+**What goes in / what comes out.** A list of entries. It hands back a new list of those whose `start_ts` is more than 0.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_timed">
+  <Step lines="1">The name and the list.</Step>
+  <Step lines="2-3">PHP's `array_filter` keeps each entry the short function `fn( $en ) => …` says yes to. `array_values` numbers the kept ones from 0 again.</Step>
+</Walkthrough>
+
+**If you changed this.** An entry with no time would reach the clash check and the run of show as starting at the very first second counted (1970), which would stretch the run of show's grid across decades. Nothing stores the result.
+
+**Related.** Called by [`cic_expo_schedule_clashes`](/codebase/careers-industry-core/inc/expo/schedule/clashes/#fn-cic_expo_schedule_clashes) and [`cic_expo_runofshow`](/codebase/careers-industry-core/inc/expo/schedule/run-of-show/#fn-cic_expo_runofshow).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_entries" hash="03d5f58b5d">
+<Summary>Reads all of one Expo's Schedule Entries, by start, then end, then ID. Those with no time yet come first.</Summary>
+
+**When it runs.** Very often. In this file: [`cic_expo_schedule_defaults`](/codebase/careers-industry-core/inc/expo/schedule/defaults-and-moving/#fn-cic_expo_schedule_defaults) and [`cic_expo_schedule_heal`](/codebase/careers-industry-core/inc/expo/schedule/defaults-and-moving/#fn-cic_expo_schedule_heal) to see whether any exist, [`cic_expo_copy_schedule`](/codebase/careers-industry-core/inc/expo/schedule/defaults-and-moving/#fn-cic_expo_copy_schedule), [`cic_expo_schedule_follow`](/codebase/careers-industry-core/inc/expo/schedule/defaults-and-moving/#fn-cic_expo_schedule_follow), [`cic_expo_schedule_outside`](/codebase/careers-industry-core/inc/expo/schedule/defaults-and-moving/#fn-cic_expo_schedule_outside), the clashes, the run of show and the <Term k="csv">CSV</Term>. Elsewhere: [`cic_expo_my_for`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_my_for) and [`cic_expo_program_times`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_program_times) in `myexpo.php`, three functions in `admin.php`, and the end-to-end test helpers.
+
+**What goes in / what comes out.** The Expo's ID. It hands back a list of tidied entries, or an empty list.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_entries">
+  <Step lines="1">The name, the Expo's ID, and `: array`.</Step>
+  <Step lines="2-3">The database object and the table's name.</Step>
+  <Step lines="4-5">One <Term k="query">query</Term> reads every row of the Expo, sorted by `ORDER BY start_ts, end_ts, id`. An entry with no time has `start_ts` 0, the smallest, so it sorts first. `array_map` tidies each row with [`cic_expo_entry_row`](#fn-cic_expo_entry_row).</Step>
+</Walkthrough>
+
+**If you changed this.** This order is the order of the Schedule's rows on the staff screen and of the CSV's rows, and My Expo builds each person's day from it. Nothing stores the list.
+
+**Related.** Uses [`cic_expo_entry_row`](#fn-cic_expo_entry_row). Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_entry_get" hash="7c0dd10299">
+<Summary>Reads one Schedule Entry by its ID, or gives `null` when there is no such entry.</Summary>
+
+**When it runs.** In [`cic_expo_entry_save`](#fn-cic_expo_entry_save) three times (before the lock, again under it, and after it), and in [`cic_expo_entry_delete`](#fn-cic_expo_entry_delete). In `admin.php`, [`cic_expo_do_entry`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_entry) and [`cic_expo_do_entry_delete`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_entry_delete) read the entry staff named.
+
+**What goes in / what comes out.** An entry's ID. It hands back the tidied row, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_entry_get">
+  <Step lines="1">The name, the ID, and `: ?array`.</Step>
+  <Step lines="2-4">One query for the row with that ID.</Step>
+  <Step lines="5-6">A row found is tidied. No row gives `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** Like [`cic_expo_space_get`](/codebase/careers-industry-core/inc/expo/schedule/spaces/#fn-cic_expo_space_get), it doesn't check which Expo the entry belongs to, so each caller checks `expo_id` itself.
+
+**Related.** Uses [`cic_expo_entry_row`](#fn-cic_expo_entry_row). Called by [`cic_expo_entry_save`](#fn-cic_expo_entry_save), [`cic_expo_entry_delete`](#fn-cic_expo_entry_delete), and two functions in `admin.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_entry_of_kind" hash="a60ab2c4a6">
+<Summary>Finds an Expo's entry of one kind, the career fair's or the Review Event's, or gives `null` when it has none.</Summary>
+
+**When it runs.** Before one of those entries is added, so there is never a second: in [`cic_expo_entry_save`](#fn-cic_expo_entry_save), [`cic_expo_schedule_heal`](/codebase/careers-industry-core/inc/expo/schedule/defaults-and-moving/#fn-cic_expo_schedule_heal), [`cic_expo_copy_schedule`](/codebase/careers-industry-core/inc/expo/schedule/defaults-and-moving/#fn-cic_expo_copy_schedule) and [`cic_expo_review_create`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_create). [`cic_expo_review_follow`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_follow) in `review.php` reads the Review Event's entry when the Expo moves, and [`cic_expo_my_for`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_my_for) in `myexpo.php` reads both to say which Space a person's [Review Session](/domain-words/#review-session) and their organization's table are in.
+
+**What goes in / what comes out.** The Expo's ID and a kind, like `fair`. It hands back the first such entry (the lowest ID), or `null`.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_entry_of_kind">
+  <Step lines="1">The name, the Expo's ID and the kind.</Step>
+  <Step lines="2-4">One query: the Expo's rows of that kind, lowest ID first, `LIMIT 1` to take only the first.</Step>
+  <Step lines="5-6">The tidied row, or `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** The rule "one career fair entry and one Review Event entry" rests on the callers asking this before they add one. The table itself would take a second.
+
+**Related.** Uses [`cic_expo_entry_row`](#fn-cic_expo_entry_row). Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_entry_put" hash="853155801f">
+<Summary>Stores a new Schedule Entry as it is given, with no checks: the caller has already checked it.</Summary>
+
+**When it runs.** Whenever code adds an entry: [`cic_expo_entry_save`](#fn-cic_expo_entry_save) for staff's new entries, [`cic_expo_schedule_defaults`](/codebase/careers-industry-core/inc/expo/schedule/defaults-and-moving/#fn-cic_expo_schedule_defaults), [`cic_expo_schedule_heal`](/codebase/careers-industry-core/inc/expo/schedule/defaults-and-moving/#fn-cic_expo_schedule_heal) and [`cic_expo_copy_schedule`](/codebase/careers-industry-core/inc/expo/schedule/defaults-and-moving/#fn-cic_expo_copy_schedule) here, [`cic_expo_item_save`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_save) in `program.php` when a Program Item is published, and [`cic_expo_review_create`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_create) in `review.php`.
+
+**What goes in / what comes out.** The Expo's ID and the fields as an array. `start_ts` and `end_ts` must be there. The others have defaults: kind `other`, no Program Item, an empty title, no Space, audience `everyone`, not fixed, `seq` 0. It hands back the new entry's ID, or 0 when the database refused it.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_entry_put">
+  <Step lines="1">The name, the Expo's ID and the fields, and `: int`.</Step>
+  <Step lines="2-3">The database object, and now in <Term k="wordpress">WordPress</Term>'s database format (`current_time( 'mysql', true )` gives a UTC date and time like `2027-04-16 15:00:00`).</Step>
+  <Step lines="4-6">`$wpdb->insert` writes one row to the entries table, with the fields that follow.</Step>
+  <Step lines="7-18">Each field, from what was given or its default. The title is cut to 190 letters, the most the column holds. `fixed` becomes 1 or 0. `created` and `updated` are both now.</Step>
+  <Step lines="19-22">A row written hands back its new ID (`$wpdb->insert_id`). A refused one hands back 0.</Step>
+</Walkthrough>
+
+**If you changed this.** Every new entry would change, whoever made it. It doesn't check the kind, the audience or the times, and it doesn't take the Expo's <Term k="lock">lock</Term>: its comment says the caller holds it. Most callers do. [`cic_expo_copy_schedule`](/codebase/careers-industry-core/inc/expo/schedule/defaults-and-moving/#fn-cic_expo_copy_schedule) does not, because it fills an Expo created a moment before.
+
+**Related.** Called by the six functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_entry_save" hash="fd20822696">
+<Summary>Adds or changes a Schedule Entry after checking it, then tells the people the change affects: Workshop Places given out, a Program Item's people emailed, and the Review Event moved with its entry.</Summary>
+
+**When it runs.** When staff press Add entry or Save on a row of the Schedule: [`cic_expo_do_entry`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_entry) in `admin.php` turns the form's times of day into timestamps and calls it. The end-to-end test helpers call it to set up entries.
+
+**What goes in / what comes out.** The Expo's ID, the fields as an array, and the entry's ID (0, or left out, for a new one). The fields are `kind` (read only for a new entry: the kind never changes), `title`, `start_ts`, `end_ts`, `space_id`, `audience`, `fixed` and `item_id`. It hands back the entry's ID, or a `WP_Error`: 404 when the Expo or the entry isn't there, 400 with a message per bad field, 409 when a second career fair or Review Event entry is asked for, 500 when the database refused the write, or 503 when the Expo stayed busy.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_entry_save">
+  <Step lines="1">The name and its three <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2-6">The Expo ([`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get)) and, for a change, the entry as it is now ([`cic_expo_entry_get`](#fn-cic_expo_entry_get)). No Expo, or an entry that isn't there or belongs to another Expo, is 404.</Step>
+  <Step lines="7-8">The kind: the stored one for a change, else the one given (`other` when none). Then `$in += $was` fills any field left out with its stored value.</Step>
+  <Step lines="9-12">The title is cleaned and cut to 190 letters. The times and the Space become whole numbers.</Step>
+  <Step lines="13-16">The audience. A `review` entry is always for `reviewers`, and an `item` entry always for `everyone`, whatever was sent. Any other kind takes the one given.</Step>
+  <Step lines="17-18">The Expo's date as a span ([`cic_expo_day_bounds`](/codebase/careers-industry-core/inc/expo/schedule/labels/#fn-cic_expo_day_bounds)), and an empty list of errors.</Step>
+  <Step lines="19-24">The kind must be one of `CIC_EXPO_ENTRY_KINDS`. Every kind but `item` needs a title: a Program Item's entry is titled by its item.</Step>
+  <Step lines="25-31">The times, checked in turn: both given, the end after the start, and both on the Expo's date. The last message names the date, like "Friday, April 16".</Step>
+  <Step lines="32-34">The audience must be one of `CIC_EXPO_AUDIENCES`.</Step>
+  <Step lines="35-44">Any error stops here with 400 and the messages under each field's name.</Step>
+  <Step lines="45-53">The fields to write. A `review` entry is always fixed. `item_id` is the stored one for a change, so an entry's Program Item never changes.</Step>
+  <Step lines="54-58">Two values the locked step will fill: whether the entry moved, and who was given a Workshop Place. The `&` in `use ( … &$was, &$moved, &$promoted )` lets the step change them for the code after it. Then the step starts under [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked).</Step>
+  <Step lines="59-69">Under the lock, a Space must be one of this Expo's ([`cic_expo_spaces`](/codebase/careers-industry-core/inc/expo/schedule/spaces/#fn-cic_expo_spaces)). Checking it here means [`cic_expo_space_delete`](/codebase/careers-industry-core/inc/expo/schedule/spaces/#fn-cic_expo_space_delete), which holds the same lock, can't take it away meanwhile.</Step>
+  <Step lines="70-76">For a change, the entry is read again, so the move is judged against what is stored now, not what was read before the lock. It moved if its start, end or Space differs.</Step>
+  <Step lines="77-83">A new entry: a second career fair or Review Event entry is refused with 409 ([`cic_expo_entry_of_kind`](#fn-cic_expo_entry_of_kind)). Otherwise [`cic_expo_entry_put`](#fn-cic_expo_entry_put) stores it with its kind, and its ID is the answer.</Step>
+  <Step lines="84-87">A change: the fields, `updated` set to now, and, when it moved, `seq` one higher.</Step>
+  <Step lines="88-90">The `update`. `false` means the database refused it, and nothing after this runs.</Step>
+  <Step lines="91-93">A Program Item's entry with a new start or end: someone on its waitlist may no longer clash with a place they hold, so [`cic_expo_promote_locked`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_promote_locked) gives out any free places and returns who got one. A change of Space alone frees nothing.</Step>
+  <Step lines="94-96">The step hands back the ID, and the lock is let go.</Step>
+  <Step lines="97-99">Any error from the step goes back as it is.</Step>
+  <Step lines="100-104">After the lock, the entry as saved. Each person given a place gets the email `expo_place_promoted` through the mail queue ([`cic_expo_place_mail`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_place_mail)).</Step>
+  <Step lines="105-107">A Program Item's entry that moved: [`cic_expo_item_changed_mail`](/codebase/careers-industry-core/inc/expo/program/changes/#fn-cic_expo_item_changed_mail) emails its people and everyone who chose it. That function itself sends nothing when the entry had no time before, or the item isn't published. `function_exists` asks first whether `program.php` is loaded.</Step>
+  <Step lines="108-110">The Review Event's entry, new or with a new start or end: [`cic_expo_review_follow_entry`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_follow_entry) moves the Review Event to the entry's times. What it couldn't do is kept in [`cic_expo_schedule_note`](/codebase/careers-industry-core/inc/expo/schedule/labels/#fn-cic_expo_schedule_note) for staff.</Step>
+  <Step lines="111-112">The entry's ID goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** This is the one place staff set when anything happens at the Expo, so a change here reaches every person's day. My Expo, the Program's times and the calendar files all read the stored entry, and they show your change the next time they are asked. A calendar app keeps the copy with the highest `seq`, so a move that didn't raise `seq` could leave old times in people's calendars. Emails go after the lock, through the queue, because sending can be slow. `dev/checks.php` checks that the `update`'s result is tested before anyone is promoted ("Q24: saving a Schedule Entry checks its update before it promotes anyone"). The end-to-end tests "staff add a Space and an entry", "the Review Event follows its entry" and "moving its entry emails the presenters" in `tests/e2e/specs/28-expo-program.spec.js` follow it through the staff screen.
+
+**Related.** Uses the functions named in the walkthrough. Called by [`cic_expo_do_entry`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_entry) in `admin.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_entry_delete" hash="5f48028dde">
+<Summary>Deletes a Schedule Entry, unless it is the career fair's or the Review Event's.</Summary>
+
+**When it runs.** When staff press Delete on a row of the Schedule: [`cic_expo_do_entry_delete`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_entry_delete) in `admin.php` calls it, after refusing the career fair's and Review Event's entries and a Program Item's entry with its own messages.
+
+**What goes in / what comes out.** The entry's ID. It hands back `true` when the entry was deleted, and `false` when there is no such entry, it is the career fair's or Review Event's, the Expo was too busy to lock, or the database deleted nothing.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_entry_delete">
+  <Step lines="1">The name, the ID, and `: bool`.</Step>
+  <Step lines="2-5">The entry. None found, or a `fair` or `review` entry, is `false`.</Step>
+  <Step lines="6-12">Holding the Expo's lock ([`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked)), it deletes the row. `(bool)` turns the number of rows deleted into `true` or `false`.</Step>
+  <Step lines="13-14">`true === $ok` counts only a real `true`, so the lock's error counts as `false`.</Step>
+</Walkthrough>
+
+**If you changed this.** A deleted entry leaves My Expo and the run of show at once. A deleted Program Item's entry would leave its item with no time and nowhere to set one, which is why `admin.php` refuses it before this runs, and why cancelling a Program Item, in `program.php`, is the way its entry goes. The end-to-end test "two entries in one Space show a clash warning" deletes an entry and checks it is gone.
+
+**Related.** Uses [`cic_expo_entry_get`](#fn-cic_expo_entry_get), `cic_expo_locked` in `registrations.php` and `cic_expo_tables` in `schema.php`. Called by `cic_expo_do_entry_delete` in `admin.php`.
+</Function>

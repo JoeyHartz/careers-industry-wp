@@ -1,0 +1,78 @@
+---
+title: myexpo.php
+description: My Expo, one person's day at the Expo. Who takes part, choosing Program Items, Workshop Places with their waitlist, the day in time order, and the day as one calendar file.
+source: careers-industry-core/inc/expo/myexpo.php
+sidebar:
+  label: About myexpo.php
+  order: 0
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+[My Expo](/domain-words/#my-expo) is one person's own day at the [Expo](/domain-words/#expo): the [Fixed Entries](/domain-words/#fixed-entry) meant for them, the [Program Items](/domain-words/#program-item) they chose, their [Workshop Places](/domain-words/#workshop-place), their [Review Session](/domain-words/#review-session), their table, and what they present.
+
+This <Term k="file">file</Term> builds that day, and everything it needs:
+
+- **Who takes part.** Only people taking part in an Expo see the times and rooms of its [Program](/domain-words/#program). The file works out who they are: an [Expo Attendee](/domain-words/#expo-attendee), a [Member](/domain-words/#member) of an organization with a table, a presenter or [Panelist](/domain-words/#panelist), a [Reviewer](/domain-words/#reviewer), or staff.
+- **Choices.** An Expo Attendee adds Program Items to their My Expo. A Workshop with a capacity hands out Workshop Places, first come, first served, and keeps a waitlist. When a place opens, the first in line gets it and is emailed.
+- **The day.** Everything that is theirs, in time order, with notes when two things overlap.
+- **The calendar file.** The same day as one file to add to a calendar app.
+
+Each choice is one row in the choices <Term k="table">table</Term>, with one of three statuses: `chosen` (a Talk, a Panel, or a Workshop with no capacity), `place` (a Workshop Place) or `waitlist`.
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file.
+
+| Page | What it covers |
+|---|---|
+| [Who takes part](/codebase/careers-industry-core/inc/expo/myexpo/who-takes-part/) | A person's verified email, their organization's table, their roles in the Program, whether they review, and [`cic_expo_who`](/codebase/careers-industry-core/inc/expo/myexpo/who-takes-part/#fn-cic_expo_who), which puts it all together. |
+| [Choices and Workshop Places](/codebase/careers-industry-core/inc/expo/myexpo/choices/) | Reading choices and waitlists, clashes between places, promotion from the waitlist, choosing and removing, releasing a person's places, the emails, and the counts staff see. |
+| [The day](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/) | Building one person's day, their Review Sessions, the Program's times, and their Panel invitations. |
+| [The calendar file](/codebase/careers-industry-core/inc/expo/myexpo/calendar-file/) | The day as a <Term k="calendar-file">calendar file</Term>, and the answer that downloads it. |
+
+## Where it fits
+
+Choose Next to follow an Expo Attendee who adds a full Workshop to their My Expo.
+
+<Flow title="An Expo Attendee chooses a full Workshop">
+  <Stage label="Press" who="browser">On the Program page, a student who signed up to attend presses Add to My Expo on a Workshop. The <Term k="browser">browser</Term> sends `POST /ci/v1/expo/choose` with the item's ID.</Stage>
+  <Stage label="Route" who="plugin">The route in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/) checks the person is signed in and hasn't made 60 changes this hour, checks the item belongs to the current Expo, and calls [`cic_expo_choose`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_choose).</Stage>
+  <Stage label="Lock" who="database">`cic_expo_choose` takes the Expo's <Term k="lock">lock</Term> with [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), so two people can't both take the last place.</Stage>
+  <Stage label="Decide" who="plugin">Under the lock, it checks the student is still attending, gives any free place to those already waiting, then decides: the Workshop is full, so the student joins the back of its waitlist.</Stage>
+  <Stage label="Save" who="database">A new row with the status `waitlist` goes into the choices table. Then the lock is let go.</Stage>
+  <Stage label="Tell" who="plugin">The student is emailed at once: "you’re on the waitlist", with their number in line. The browser gets back the status, the number, and any note about an overlap.</Stage>
+</Flow>
+
+Later, when someone with a place removes it, [`cic_expo_unchoose`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_unchoose) gives it to the first person in line who can take it, and they get the email "a place opened up".
+
+The rest of the <Term k="plugin">plugin</Term> reaches this file in a few places:
+
+- [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/) answers the signed-in person's addresses: `GET /ci/v1/expo/me`, `GET /ci/v1/expo/my`, `GET /ci/v1/expo/my.ics`, `GET /ci/v1/expo/program-times` and `POST` or `DELETE /ci/v1/expo/choose`.
+- [`reps.php`](/codebase/careers-industry-core/inc/expo/reps/) shows a [Representative](/domain-words/#representative)'s day, read-only, through [`cic_expo_rep_who`](/codebase/careers-industry-core/inc/expo/myexpo/who-takes-part/#fn-cic_expo_rep_who) and [`cic_expo_my_for`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_my_for), and [`day.php`](/codebase/careers-industry-core/inc/expo/day/) attaches the day's calendar file to the email the day before.
+- [`attendees.php`](/codebase/careers-industry-core/inc/expo/attendees/) releases a person's places when they cancel their sign-up, and [`program.php`](/codebase/careers-industry-core/inc/expo/program/) moves waitlists when staff give a Workshop more places, releases places when a person's data is erased, and runs the daily task that tidies up.
+- `schedule.php` moves a Workshop's waitlist when its time changes, since someone waiting may no longer clash.
+- The staff screens in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/) show how many people chose each item, from [`cic_expo_interest`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_interest).
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. The tables are on the [`schema.php`](/codebase/careers-industry-core/inc/expo/schema/) page. The small rules this file leans on, like who goes first on a waitlist and when two times overlap, are in [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/). Every change here holds the Expo's lock from [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), and every email goes after the lock is let go.
+
+## What runs when the file loads
+
+The file first stops if <Term k="wordpress">WordPress</Term> didn't load it (`ABSPATH` is set only by WordPress). Then two things happen at the top level.
+
+**A <Term k="constant">constant</Term>.** `CIC_EXPO_MEMBER_STATUSES` lists `pending`, `confirmed` and `withdraw_req`: the [Table Registration](/domain-words/#table-registration) statuses whose organization's Members take part. A pending registration is enough. [`cic_expo_member_reg`](/codebase/careers-industry-core/inc/expo/myexpo/who-takes-part/#fn-cic_expo_member_reg) reads it, and so does `cic_expo_people` in [`day.php`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_people).
+
+**A <Term k="filter">filter</Term> on `rest_pre_serve_request`, at the end of the file.** The <Term k="rest-api">REST API</Term> normally turns every answer into <Term k="json">JSON</Term>, so a calendar file would arrive wrapped in quotes, with its line breaks written as `\r\n`. WordPress runs this filter right before it prints an answer, and an <Term k="anonymous-function">anonymous function</Term> waits there. It has no name, so it has no entry of its own.
+
+- If something has already printed the answer, it changes nothing.
+- It goes on only for an answer that is a `WP_REST_Response`, with the <Term k="status-code">status code</Term> 200, whose data is plain text, and whose `Content-Type` <Term k="header">header</Term> starts with `text/calendar`. [`cic_expo_ics_response`](/codebase/careers-industry-core/inc/expo/myexpo/calendar-file/#fn-cic_expo_ics_response) makes exactly such answers.
+- Then it prints the text as it is and hands back `true`, which tells WordPress the answer is already sent. WordPress has sent the headers before this filter runs.
+- The `20` is its place in line among the filter's <Term k="callback">callbacks</Term>, and the `2` says it wants two values: whether the answer is served yet, and the answer.
+
+It matches any calendar answer from any route, not only this file's. Today the only ones are `GET /ci/v1/expo/my.ics` and `GET /ci/v1/expo/rep` with `ics=1`. The end-to-end test `29-expo-day` downloads the day and checks that it is a real calendar file.

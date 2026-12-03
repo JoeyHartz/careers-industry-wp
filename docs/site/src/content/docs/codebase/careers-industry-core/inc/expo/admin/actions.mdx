@@ -1,0 +1,467 @@
+---
+title: Staff actions
+description: The third part of the Expo's admin.php. Reading the details form, each staff action's own function, and cic_expo_admin_actions, which receives every staff form, checks it, runs the action and sends staff back with the result.
+source: careers-industry-core/inc/expo/admin.php
+sidebar:
+  label: Staff actions
+  order: 3
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+Every button on an [Expo](/domain-words/#expo)'s screen sends a <Term k="form">form</Term>. This part of [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/) receives them all. [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions), at the end of the part, checks who is asking and that the form is genuine, then hands it to the action's own <Term k="function">function</Term>:
+
+- **The Expo itself**: save its details, set it back from Past, make a New Expo.
+- **[Sponsorship Packages](/domain-words/#sponsorship-package)**: add, change, delete.
+- **[Table Registrations](/domain-words/#table-registration)**: confirm, decline, answer a withdrawal, reopen, mark invoiced or paid, give a table.
+- **[Expo Attendees](/domain-words/#expo-attendee)** and the Expo's portfolio [Review Event](/domain-words/#review-event): add an Expo Attendee by email, create the Review Event.
+- **The [Expo Schedule](/domain-words/#expo-schedule)**: add, change and delete [Spaces](/domain-words/#space) and [Schedule Entries](/domain-words/#schedule-entry).
+
+Each action function hands back two things in an <Term k="array">array</Term>: whether it worked (`true`, `false`, or `'warning'` when it worked but staff have something left to do) and the sentence to show. The actions for the [Program](/domain-words/#program) and for check-in are in the [Program](/codebase/careers-industry-core/inc/expo/admin/program/) and [Check-in and the report](/codebase/careers-industry-core/inc/expo/admin/check-in/) parts, and a few live in other files of `careers-industry-core/inc/expo/`.
+
+## Where it fits
+
+[About admin.php](/codebase/careers-industry-core/inc/expo/admin/) follows one action from the button to the message. Right after [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions), the file adds it to <Term k="wordpress">WordPress</Term>'s `admin_init` <Term k="action">action</Term>, which runs early on every <Term k="dashboard">dashboard</Term> page, before anything is drawn.
+
+The actions mostly decide what to say. The changes themselves are made by functions in the other Expo files, such as `cic_expo_save` in [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/), `cic_expo_reg_act` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/) and `cic_expo_entry_save` in [`schedule.php`](/codebase/careers-industry-core/inc/expo/schedule/). Those also send the <Term k="email">emails</Term>.
+
+## Before reading this
+
+Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/), [Dates](/codebase/careers-industry-core/inc/expo/admin/dates/) and [Small helpers](/codebase/careers-industry-core/inc/expo/admin/helpers/). The Portfolio reviews side works the same way: see [Staff actions](/codebase/careers-industry-core/inc/reviews/admin/actions/) for `reviews/admin.php`.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_details_in" hash="884ab074f7">
+<Summary>Reads the details form (date, doors, status, the three deadlines and the early window) and checks it. It hands back the Expo's new details, ready to save, or every problem at once in one message.</Summary>
+
+**When it runs.** In [`cic_expo_do_save`](#fn-cic_expo_do_save), when staff press Save details, and in [`cic_expo_do_new`](#fn-cic_expo_do_new), when they press Create Expo.
+
+**What goes in / what comes out.** The form's fields as an array, and the Expo as it was before this save (`null` for a new one). It hands back an array of the details in the shape `cic_expo_save` takes, or a `WP_Error`, WordPress's way of handing back a problem, holding every message joined into one sentence.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_details_in">
+  <Step lines="1">The name and its two things. `?array` means an array or `null`.</Step>
+  <Step lines="2-7">Chicago's <Term k="time-zone">time zone</Term>, the date, the doors opening and closing as <Term k="timestamp">timestamps</Term> through [`cic_expo_local_ts`](/codebase/careers-industry-core/inc/expo/admin/dates/#fn-cic_expo_local_ts), the status cleaned with `sanitize_key`, and an empty list of errors.</Step>
+  <Step lines="8-16">Checks the times in order and keeps the first problem: no date or opening time, no closing time, closing before opening, or a day already over without marking it Past ([`cic_expo_date_passed`](/codebase/careers-industry-core/inc/expo/admin/dates/#fn-cic_expo_date_passed)).</Step>
+  <Step lines="17-21">Checks the status. Cancelled can't be chosen here ("Use Cancel this Expo below."), and anything not in `CIC_EXPO_STATUSES` gets "Choose a status."</Step>
+  <Step lines="22-27">The table registration deadline, from [`cic_expo_deadline_pick`](/codebase/careers-industry-core/inc/expo/admin/dates/#fn-cic_expo_deadline_pick) with the old start, so a default moves with the date. It must be a date and before the Expo ([`cic_expo_deadline_ok`](/codebase/careers-industry-core/inc/expo/admin/dates/#fn-cic_expo_deadline_ok)). With no start, there is nothing to check it against, so it is left at 0.</Step>
+  <Step lines="28-33">The same for Attendee sign-up, with the sign-up default.</Step>
+  <Step lines="34-39">The same for Program Pitches, with the pitch default.</Step>
+  <Step lines="40-43">The early window, from [`cic_expo_early_in`](#fn-cic_expo_early_in). The square brackets on the left unpack its three answers into three <Term k="variable">variables</Term>.</Step>
+  <Step lines="44-46">If anything went wrong, one `WP_Error` with every message joined by spaces.</Step>
+  <Step lines="47-63">Otherwise the details: title, times, venue, address, intro and status, and the deadlines and window under `settings`. The text fields are passed on as typed: `cic_expo_save` cleans them.</Step>
+</Walkthrough>
+
+**If you changed this.** Both Save details and Create Expo would accept or refuse different forms. The end-to-end <Term k="test">tests</Term> in `24-expo-registrations` ("an Expo dated in the past by mistake is refused") and `26-expo-attendees` ("the sign-up deadline must be before the Expo") post this form.
+
+**Related.** Uses the four functions on [Dates](/codebase/careers-industry-core/inc/expo/admin/dates/) and [`cic_expo_early_in`](#fn-cic_expo_early_in). Called by [`cic_expo_do_save`](#fn-cic_expo_do_save) and [`cic_expo_do_new`](#fn-cic_expo_do_new).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_early_in" hash="3309df9a14">
+<Summary>Reads the "Invited organizations only" window: two dates during which only organizations sent a [Return Invitation](/domain-words/#return-invitation) can register a table. Both empty turns it off.</Summary>
+
+**When it runs.** In [`cic_expo_details_in`](#fn-cic_expo_details_in), after the table registration deadline is known.
+
+**What goes in / what comes out.** The from and until boxes, the table registration deadline, and the time zone. It hands back three things: the start and end as timestamps (each at 00:00 Chicago), and an error (`''` when fine).
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_early_in">
+  <Step lines="1">The name, the four things it is given, and `: array`.</Step>
+  <Step lines="2-3">Spaces are trimmed off both boxes.</Step>
+  <Step lines="4-6">Both empty: no window, and no error.</Step>
+  <Step lines="7-9">Only one filled: "Give both dates for invited organizations only, or neither."</Step>
+  <Step lines="10-11">Each date at midnight, through [`cic_expo_local_ts`](/codebase/careers-industry-core/inc/expo/admin/dates/#fn-cic_expo_local_ts).</Step>
+  <Step lines="12-14">Either one not a real date: "Invited organizations only needs two dates."</Step>
+  <Step lines="15-17">The end not after the start is refused.</Step>
+  <Step lines="18-20">An end after the table registration deadline is refused. When the deadline is 0 (it couldn't be worked out), this check is skipped.</Step>
+  <Step lines="21-22">Otherwise the two timestamps and no error.</Step>
+</Walkthrough>
+
+**If you changed this.** The window partners see on the Expo page would change: `returns.php` reads `early_from` and `early_to` to decide who may register. The end-to-end test `31-expo-return` checks the last two messages.
+
+**Related.** Uses [`cic_expo_local_ts`](/codebase/careers-industry-core/inc/expo/admin/dates/#fn-cic_expo_local_ts). Called by [`cic_expo_details_in`](#fn-cic_expo_details_in).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_error_text" hash="634217b4fc">
+<Summary>Turns a `WP_Error` from one of the save functions into one sentence for staff: the messages for each field when it has them, else its main message.</Summary>
+
+**When it runs.** Whenever a save in another Expo file refuses what staff sent: the Expo, a Space, a Schedule Entry, a Program Item, a person or a pitch. `survey.php` uses it too.
+
+**What goes in / what comes out.** The `WP_Error`. It hands back a string.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_error_text">
+  <Step lines="1">The name, the error it is given, and `: string`.</Step>
+  <Step lines="2">The save functions put a message for each field in the error's data under `fields`. This reads them, or an empty array.</Step>
+  <Step lines="3-4">With field messages, they are joined by spaces, like "Give the entry a title. The entry must end after it starts." Otherwise the error's own message.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see the general "Check the highlighted fields." instead of what to fix, since this screen highlights nothing.
+
+**Related.** Called by most of the actions in this file, and by `cic_expo_do_survey_global` in `survey.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_item_times" hash="25059e402c">
+<Summary>Lists when each of an Expo's [Program Items](/domain-words/#program-item) starts, from their Schedule Entries: item ID and start (0 when it has no time yet).</Summary>
+
+**When it runs.** In [`cic_expo_do_save`](#fn-cic_expo_do_save), twice: before and after the Expo Schedule follows a new date. The difference says which items moved.
+
+**What goes in / what comes out.** The Expo's ID. It hands back an array of item ID and start.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_item_times">
+  <Step lines="1">The name, the ID it is given, and `: array`.</Step>
+  <Step lines="2">An empty result.</Step>
+  <Step lines="3-7">A <Term k="loop">loop</Term> over the Expo's Schedule Entries from `cic_expo_entries` in `schedule.php`. A Program Item's entry has kind `item` and the item's ID; its start is kept under that ID. Other entries are skipped.</Step>
+  <Step lines="8-9">It hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** The presenters and [Panelists](/domain-words/#panelist) of moved items might not be emailed. The end-to-end test `28-expo-program`, "moving the Expo to a new date emails the presenters of its Program Items", checks it.
+
+**Related.** Called by [`cic_expo_do_save`](#fn-cic_expo_do_save).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_save" hash="21197dc1c5">
+<Summary>Saves an Expo's details, then makes everything that depends on them follow: the Expo Schedule moves to a new date, its Review Event follows, and the people affected are emailed. It tells staff what moved and which deadlines changed.</Summary>
+
+**When it runs.** When staff press Save details on one Expo's screen: [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions) calls it for `save_expo`.
+
+**What goes in / what comes out.** The Expo's ID and the form's fields. It hands back `[ ok, message ]`: `true` and "Saved." with notes, `'warning'` when something couldn't follow yet, or `false` and why not.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_save">
+  <Step lines="1">The name, the ID and fields it is given, and `: array`.</Step>
+  <Step lines="2-5">The Expo as it is now, from `cic_expo_get`. None: "That Expo wasn’t found."</Step>
+  <Step lines="6-8">A closed Expo can't change: the sentence from [`cic_expo_closed_text`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_closed_text).</Step>
+  <Step lines="9-12">The form, read and checked by [`cic_expo_details_in`](#fn-cic_expo_details_in). Any problem goes straight back to staff.</Step>
+  <Step lines="13-21">`cic_expo_locked`, in `registrations.php`, runs the <Term k="anonymous-function">anonymous function</Term> while holding the Expo's <Term k="lock">lock</Term>, so no one else changes it meanwhile. `&$was` lets the function change `$was` outside it. Inside, the Expo is read again, fresh from the <Term k="database">database</Term>, so a milestone or a cancellation made a moment ago isn't overwritten with an old copy.</Step>
+  <Step lines="22-24">If it was closed meanwhile, the save is refused.</Step>
+  <Step lines="25-27">The Expo's day-before email may already be sent. If the new date is a later day still to come (`cic_expo_day_before_reset` in `rules.php`), the milestone is cleared, so the new day gets its own.</Step>
+  <Step lines="28-31">`$was` becomes the fresh copy, for the comparisons below, and `cic_expo_save` writes the details.</Step>
+  <Step lines="32-34">A refusal from the save (a busy lock, a bad value) is told to staff in one sentence by [`cic_expo_error_text`](#fn-cic_expo_error_text).</Step>
+  <Step lines="35-37">The saved Expo, and each Program Item's start before anything moves. `cic_expo_schedule_follow`, in `schedule.php`, moves every Schedule Entry to the same time of day on a new date, and says how many moved.</Step>
+  <Step lines="38-41">The Program Items whose start changed: `array_diff_assoc` compares the starts after with the starts before. Their presenters and Panelists are emailed by `cic_expo_items_moved_mail`, in `program.php`.</Step>
+  <Step lines="42">Two warnings, joined: any note the schedule left (`cic_expo_schedule_note`), and anything the Review Event couldn't do yet, from `cic_expo_review_follow` in `review.php`, which moves or cancels the Review Event with its Expo.</Step>
+  <Step lines="43-49">If the day or the hours changed, any Schedule Entries now outside the Expo's hours are listed by title and time, with a reminder to move them in the Expo Schedule if they should.</Step>
+  <Step lines="50-52">If the Expo is Published and its day or hours changed, every Expo Attendee is emailed the new time with an updated calendar file, by `cic_expo_attend_moved_mail` in `notify.php`.</Step>
+  <Step lines="53-59">The message's notes: how many Schedule Entries moved, and each deadline that changed, with its new date at 11:59 pm.</Step>
+  <Step lines="60-61">"Saved." with the notes, as a warning when there is one.</Step>
+</Walkthrough>
+
+**If you changed this.** Saving the details is the riskiest button on the screen: it can move the whole day, its Review Event and its bookings, and email everyone. The end-to-end tests in `28-expo-program` ("moving the Expo by 7 days moves every entry to the same time of day", "new hours leave the entries where they are and warn about those outside"), `26-expo-attendees` ("moving the Expo moves the review and its bookings") and `30-expo-after` ("saving the details takes the Expo’s lock, and keeps the day-before milestone") cover it.
+
+**Related.** Uses [`cic_expo_details_in`](#fn-cic_expo_details_in), [`cic_expo_item_times`](#fn-cic_expo_item_times), [`cic_expo_error_text`](#fn-cic_expo_error_text) and functions in `expos.php`, `schedule.php`, `program.php`, `review.php`, `notify.php`, `attendees.php` and `pitches.php`. Called by [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_unpast" hash="5c32d2e6c8">
+<Summary>Sets an Expo that staff marked Past back to Published, as long as its day hasn't ended. Its details and Sponsorship Packages can then be changed again.</Summary>
+
+**When it runs.** When staff press "This Expo isn’t over yet — set it back to published", which the screen shows only for an Expo marked Past before its day ended. [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions) calls it for `unpast`.
+
+**What goes in / what comes out.** The Expo's ID. It hands back `[ ok, message ]`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_unpast">
+  <Step lines="1">The name, the ID it is given, and `: array`.</Step>
+  <Step lines="2-5">Only an Expo marked `past` whose closing time is still to come. Otherwise it says the Expo is over (when its day has ended) or "Nothing was done."</Step>
+  <Step lines="6-12">Under the Expo's lock it reads the Expo again and checks the same thing, in case it changed meanwhile.</Step>
+  <Step lines="13-15">`cic_expo_save` with only the status: everything else stays as it was.</Step>
+  <Step lines="16-17">Any refusal in one sentence, else "Set back to published."</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could reopen an Expo whose day is over, which would let its reports change. `cic_expo_save` also clears the cached public Expo data (`cic_expo_front_bust`). No email is sent.
+
+**Related.** Uses `cic_expo_get`, `cic_expo_locked`, `cic_expo_save` and [`cic_expo_error_text`](#fn-cic_expo_error_text). Called by [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_new" hash="21af99c881">
+<Summary>Creates a new Expo from the New Expo form. When asked, it copies the Sponsorship Packages, the Spaces and the Schedule Entries of another Expo; with no entries copied, it adds Check-in and Career fair, and Lunch when 12:00 to 13:00 falls within the Expo's hours.</Summary>
+
+**When it runs.** When staff press Create Expo. [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions) calls it for `new_expo`.
+
+**What goes in / what comes out.** The form's fields. It hands back `[ ok, message, the new Expo's ID ]` (0 when it failed).
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_new">
+  <Step lines="1">The name, the fields it is given, and `: array`.</Step>
+  <Step lines="2-5">The details, read and checked by [`cic_expo_details_in`](#fn-cic_expo_details_in) with no Expo before.</Step>
+  <Step lines="6-7">The new Expo gets its own copy of the global [Expo Survey](/domain-words/#expo-survey) questions, from `cic_expo_survey_global` in `survey.php`, with Program Item ratings on.</Step>
+  <Step lines="8-11">`cic_expo_save` with no ID makes a new row and hands back its ID.</Step>
+  <Step lines="12-13">The new Expo is read back, and the message starts "Created" and its title.</Step>
+  <Step lines="14-18">With Copy Sponsorship Packages ticked, the packages of the Expo in `copy_from` are copied by `cic_expo_copy_packages`, and the message says how many.</Step>
+  <Step lines="19-23">With Copy Spaces and the schedule ticked, `cic_expo_copy_schedule`, in `schedule.php`, copies the Spaces and the entries that aren't Program Items or the Review Event, at the same times on the new date.</Step>
+  <Step lines="24-26">If the Expo still has no entries, `cic_expo_schedule_defaults`, in `schedule.php`, adds the defaults: Check-in and Career fair, and Lunch only when 12:00 to 13:00 falls within the hours. The comment on this line names all three.</Step>
+  <Step lines="27-29">A Draft gets a reminder that it isn't on the site yet.</Step>
+  <Step lines="30-31">It hands back the result and the new ID.</Step>
+</Walkthrough>
+
+**If you changed this.** Each year's Expo starts from here. The end-to-end tests `24-expo-registrations` ("staff create an Expo, copying last year’s packages…"), `28-expo-program` ("a new Expo has three Fixed Entries", "New Expo copies Spaces and entries") and `30-expo-after` ("a new Expo copies the list…") cover it.
+
+**Related.** Uses [`cic_expo_details_in`](#fn-cic_expo_details_in), [`cic_expo_error_text`](#fn-cic_expo_error_text) and functions in `expos.php`, `schedule.php` and `survey.php`. Called by [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_package" hash="4d6bea204a">
+<Summary>Adds a Sponsorship Package or saves changes to one, from one row of the packages table. Its messages name the column at fault, like "Price: use a whole number of at least 0."</Summary>
+
+**When it runs.** When staff press Add package or Save on a row. [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions) calls it for `save_package`.
+
+**What goes in / what comes out.** The Expo's ID, the package's ID (0 for a new one) and the row's fields. It hands back `[ ok, message ]`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_package">
+  <Step lines="1">The name, the three things it is given, and `: array`.</Step>
+  <Step lines="2-5">A closed Expo's packages can't change. A missing Expo is left to the save, which refuses it.</Step>
+  <Step lines="6">The Limit box, trimmed.</Step>
+  <Step lines="7-19">`cic_expo_package_save`, in `expos.php`, saves the row. An empty Limit becomes 0, which means no limit, and Active is 1 only when its box is ticked.</Step>
+  <Step lines="20-32">A refusal: each field's message gets the column's name in front (Price, Tables, Limit), with its first letter made small by `lcfirst`. A field without a name, like the package's name, keeps its own message.</Step>
+  <Step lines="33-35">The saved package is read back: "Added" or "Saved" and its name.</Step>
+</Walkthrough>
+
+**If you changed this.** What partners can choose from on the Expo page would change as soon as a package is saved. The end-to-end test `24-expo-registrations`, "staff create an Expo…, move its date and add a package", adds one.
+
+**Related.** Uses [`cic_expo_is_closed`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_is_closed), `cic_expo_package_save` and `cic_expo_package_get`. Called by [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_package_delete" hash="32b9b2aba1">
+<Summary>Deletes a Sponsorship Package that no one has registered with. One that is in use stays, and staff are told to untick Active instead.</Summary>
+
+**When it runs.** When staff press Delete on a package's row. [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions) calls it for `delete_package`.
+
+**What goes in / what comes out.** The Expo's ID and the package's ID. It hands back `[ ok, message ]`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_package_delete">
+  <Step lines="1">The name, the two IDs it is given, and `: array`.</Step>
+  <Step lines="2-5">The package must exist and belong to this Expo.</Step>
+  <Step lines="6-9">A closed Expo's packages stay, through [`cic_expo_closed_why`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_closed_why).</Step>
+  <Step lines="10-13">`cic_expo_package_delete`, in `expos.php`, deletes it under the Expo's lock. A busy lock comes back as an error.</Step>
+  <Step lines="14-16">False means a Table Registration uses it: "…has Table Registrations, so it can’t be deleted. Untick Active to stop offering it."</Step>
+  <Step lines="17-18">"Deleted" and its name.</Step>
+</Walkthrough>
+
+**If you changed this.** A registration could be left pointing at a package that no longer exists. The real guard is in `cic_expo_package_delete`, which counts the registrations under the lock.
+
+**Related.** Uses `cic_expo_package_get`, [`cic_expo_closed_why`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_closed_why) and `cic_expo_package_delete`. Called by [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_act" hash="19b8b11567">
+<Summary>Moves a Table Registration on: confirm, decline, approve or refuse a withdrawal, or reopen. After a confirm, it reminds staff if the [Partner Organization](/domain-words/#partner-organization) isn't [Listed](/domain-words/#listed) yet, with a link to list it.</Summary>
+
+**When it runs.** When staff press one of the buttons in a registration's last column. [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions) calls it for `reg_act`.
+
+**What goes in / what comes out.** The registration's ID, the action, and staff's note. It hands back `[ ok, message ]`, and after a confirm for an organization that isn't Listed, also `'html'`: the same message as safe HTML with a link.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_act">
+  <Step lines="1">The name, the three things it is given, and `: array`.</Step>
+  <Step lines="2-8">The five actions and what staff are told for each. `%s` is where the organization's name goes.</Step>
+  <Step lines="9-11">Any other action: "Nothing was done."</Step>
+  <Step lines="12-16">The registration and its Expo. A closed Expo's registrations keep their status.</Step>
+  <Step lines="17">`cic_expo_reg_act`, in `registrations.php`, makes the change as staff (`true`) and emails the organization's [Members](/domain-words/#member). Only a decline and a refused withdrawal pass the note on; the others send `''`.</Step>
+  <Step lines="18-21">A refusal from it (like a sold-out package on reopen) is shown as it is. Otherwise `sprintf` puts the organization's name into the message.</Step>
+  <Step lines="22-31">After a confirm, if the organization is a `ci_org` post whose `cic_org_listed` <Term k="post-meta">post meta</Term> isn't set, the message adds that it isn't Listed on the Employers page yet. The `html` copy turns "List it" into a link to the organization's edit screen, escaped with `esc_html` and `esc_url`.</Step>
+  <Step lines="32-33">The message.</Step>
+</Walkthrough>
+
+**If you changed this.** Partners' registrations move on these buttons, and every move but a reopen emails them. The end-to-end tests in `24-expo-registrations` ("staff reopen and confirm Acme Labs: both members are emailed…", "staff decline a registration with a note…") press them.
+
+**Related.** Uses `cic_expo_reg_get`, `cic_expo_reg_act` and `cic_expo_org_name` in `registrations.php`. Called by [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_pay" hash="e6ead29b07">
+<Summary>Marks a confirmed Table Registration not invoiced, invoiced or paid. Invoiced and paid email the organization's Members.</Summary>
+
+**When it runs.** When staff choose a payment and press Save in a registration's Payment column. [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions) calls it for `reg_pay`.
+
+**What goes in / what comes out.** The registration's ID and the payment. It hands back `[ ok, message ]`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_pay">
+  <Step lines="1">The name, the two things it is given, and `: array`.</Step>
+  <Step lines="2-5">The registration must exist, and the payment must be one of `CIC_EXPO_PAY` (`none`, `invoiced`, `paid`).</Step>
+  <Step lines="6-8">Only a confirmed registration, or one asking to withdraw (still confirmed until staff answer), can be invoiced or paid.</Step>
+  <Step lines="9-11">The same payment again changes nothing.</Step>
+  <Step lines="12-14">`cic_expo_reg_set_pay`, in `registrations.php`, saves it under the Expo's lock and emails the Members. False means the lock stayed busy.</Step>
+  <Step lines="15-17">"Marked … as not invoiced." or "Marked … as invoiced. Its members were emailed."</Step>
+</Walkthrough>
+
+**If you changed this.** The organization's Members get an email for each change to invoiced or paid. It never asks whether the Expo is over or Cancelled, so payments can be recorded afterwards. The end-to-end test `24-expo-registrations`, "staff mark Acme Labs invoiced, then paid, and give it table A4", checks both emails.
+
+**Related.** Uses `cic_expo_reg_get`, `cic_expo_reg_set_pay` and `cic_expo_org_name`. Called by [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_table" hash="a046838558">
+<Summary>Gives a Table Registration its table label, like `A4`, and, when the Expo has Spaces, the Space its table is in.</Summary>
+
+**When it runs.** When staff press Save in a registration's Table column. [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions) calls it for `reg_table`.
+
+**What goes in / what comes out.** The registration's ID, the label (`''` clears it), and the Space's ID, or `null` when the form had no Space list. It hands back `[ ok, message ]`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_table">
+  <Step lines="1">The name, the three things it is given, and `: array`. `?int $space_id = null` means a number or nothing.</Step>
+  <Step lines="2-3">The registration, then `cic_expo_reg_set_table` in `registrations.php`, which saves under the Expo's lock.</Step>
+  <Step lines="4-9">An error (a Space from another Expo, a busy lock) is shown; false means nothing was saved (no such registration, or the update failed).</Step>
+  <Step lines="10-13">The registration read back, the organization's name, and its Space's name if it has one.</Step>
+  <Step lines="14-15">One of three messages: "… is at table A4 in Hall B.", "…’s table is in Hall B, with no label." or "Cleared …’s table."</Step>
+</Walkthrough>
+
+**If you changed this.** Exhibitors see their table label on the Expo page and on My Expo, so the change shows there. Like payments, it works on an Expo that is over.
+
+**Related.** Uses `cic_expo_reg_get`, `cic_expo_reg_set_table`, `cic_expo_org_name` and `cic_expo_space_get`. Called by [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_attend_add" hash="15ae11f397">
+<Summary>Adds someone as an Expo Attendee by their account's email address, even after the sign-up deadline. They are emailed as if they had signed up themselves.</Summary>
+
+**When it runs.** When staff press Add under "Add an Expo Attendee". [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions) calls it for `attend_add`, and `cic_expo_checkin_add`, in `day.php`, calls it for a walk-in.
+
+**What goes in / what comes out.** The Expo's ID and the email address. It hands back `[ ok, message ]`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_attend_add">
+  <Step lines="1">The name, the two things it is given, and `: array`.</Step>
+  <Step lines="2-6">The address is cleaned, and WordPress's `get_user_by` finds the account. No account: "Give the email address of their account." for an empty box, else "No account uses …".</Step>
+  <Step lines="7-8">`cic_expo_attend`, in `attendees.php`, signs them up as staff (`true`), so the deadline doesn't apply. It sends the confirmation email itself.</Step>
+  <Step lines="9-11">Success: "Added … as an Expo Attendee. They were emailed."</Step>
+  <Step lines="12-13">A refusal's code, like `cic_expo_over`, with `cic_expo_` cut off the front, and the Expo.</Step>
+  <Step lines="14-19">"Over" has two other causes: a Cancelled Expo gets the Cancelled sentence, and a Draft gets "Publish the Expo before adding Expo Attendees."</Step>
+  <Step lines="20-28">The other codes, each with its message: an account that can't sign up, one that isn't a student, faculty member or alum, one waiting for approval, one already attending, and the Expo being over. An unknown code keeps the error's own message.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff and the check-in screen's walk-ins would both follow. The end-to-end tests in `26-expo-attendees` ("after the sign-up deadline a student cannot sign up but staff can add them", "adding an Expo Attendee to a draft Expo says to publish it first") check two of the messages.
+
+**Related.** Uses `cic_expo_attend` and `cic_expo_get`. Called by [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions) and by `cic_expo_checkin_add` in `day.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_review_create" hash="fe9ab31a72">
+<Summary>Creates the Expo's portfolio Review Event, at the Expo's hours and place. Staff then set it up on Portfolio reviews.</Summary>
+
+**When it runs.** When staff press "Create the Expo’s portfolio review". [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions) calls it for `review_create`.
+
+**What goes in / what comes out.** The Expo's ID. It hands back `[ ok, message ]`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_review_create">
+  <Step lines="1">The name, the ID it is given, and `: array`.</Step>
+  <Step lines="2">`cic_expo_review_create`, in `review.php`, makes it. It refuses any Expo that isn't Published (a Draft, a Cancelled Expo, or one marked Past), one whose day has ended, and one that already has its Review Event.</Step>
+  <Step lines="3-5">A refusal is shown as it is.</Step>
+  <Step lines="6-7">"Created" and its title, with a pointer to Portfolio reviews.</Step>
+</Walkthrough>
+
+**If you changed this.** Students can book a [Review Session](/domain-words/#review-session) at the Expo once its Review Event is set up there. The end-to-end test `26-expo-attendees`, "staff create the Expo's portfolio review…", presses the button.
+
+**Related.** Uses `cic_expo_review_create`. Called by [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions). The Review Event's own screen is drawn by [`cic_rev_admin_event`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_event).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_space" hash="3c45c6155f">
+<Summary>Adds a Space, or saves changes to one, from one row of the Spaces table.</Summary>
+
+**When it runs.** When staff press Add Space or Save on a row. [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions) calls it for `space_save`.
+
+**What goes in / what comes out.** The Expo's ID, the Space's ID (0 for a new one) and the row's fields. It hands back `[ ok, message ]`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_space">
+  <Step lines="1">The name, the three things it is given, and `: array`.</Step>
+  <Step lines="2-8">The Expo must exist and be open.</Step>
+  <Step lines="9-17">`cic_expo_space_save`, in `schedule.php`, saves the name, the capacity and the order.</Step>
+  <Step lines="18-20">A refusal in one sentence.</Step>
+  <Step lines="21-22">"Added" or "Saved" and the Space's name, read back.</Step>
+</Walkthrough>
+
+**If you changed this.** The Spaces staff can pick for Schedule Entries and tables would change. The end-to-end test `28-expo-program`, "staff add a Space and an entry", adds one.
+
+**Related.** Uses `cic_expo_space_save`, `cic_expo_space_get` and [`cic_expo_error_text`](#fn-cic_expo_error_text). Called by [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_space_delete" hash="4271980a7c">
+<Summary>Deletes a Space that nothing uses. While a Schedule Entry or a table is in it, staff are told how many, and to move them first.</Summary>
+
+**When it runs.** When staff press Delete on a Space's row. [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions) calls it for `space_delete`.
+
+**What goes in / what comes out.** The Expo's ID and the Space's ID. It hands back `[ ok, message ]`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_space_delete">
+  <Step lines="1">The name, the two IDs it is given, and `: array`.</Step>
+  <Step lines="2-5">The Space must exist and belong to this Expo.</Step>
+  <Step lines="6-9">A closed Expo's Spaces stay.</Step>
+  <Step lines="10-14">`cic_expo_space_uses`, in `schedule.php`, counts its Schedule Entries and tables. If either is more than 0, the message names both, like "(2 Schedule Entries and 1 table)". `array_filter` drops the empty one.</Step>
+  <Step lines="15-17">`cic_expo_space_delete` deletes it under the Expo's lock, checking again. False here means it was busy or came into use.</Step>
+  <Step lines="18-19">"Deleted" and its name.</Step>
+</Walkthrough>
+
+**If you changed this.** An entry or a table could be left in a Space that no longer exists. The check is made twice: here for the message, and under the lock for safety.
+
+**Related.** Uses `cic_expo_space_get`, `cic_expo_space_uses`, `cic_expo_space_delete` and [`cic_expo_closed_why`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_closed_why). Called by [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_entry" hash="01e8989ee0">
+<Summary>Adds a Schedule Entry or saves changes to one, from one row of the Schedule Entries table. Staff type times of day; the date is always the Expo's own. It warns when the entry falls outside the Expo's hours.</Summary>
+
+**When it runs.** When staff press Add entry or Save on a row. [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions) calls it for `entry_save`.
+
+**What goes in / what comes out.** The Expo's ID, the entry's ID (0 for a new one) and the row's fields. It hands back `[ ok, message ]`, as a warning when there is something to check.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_entry">
+  <Step lines="1">The name, the three things it is given, and `: array`.</Step>
+  <Step lines="2-8">The Expo must exist and be open.</Step>
+  <Step lines="9-14">For a change, the entry must exist and belong to this Expo.</Step>
+  <Step lines="15-16">The time zone, and the Expo's date as text.</Step>
+  <Step lines="17-24">The row: the title, the start and end (each time of day put on the Expo's date by [`cic_expo_local_ts`](/codebase/careers-industry-core/inc/expo/admin/dates/#fn-cic_expo_local_ts)), the Space, who it is for, and whether it is a [Fixed Entry](/domain-words/#fixed-entry).</Step>
+  <Step lines="25-29">A new entry is always of kind `other`. A Program Item's entry keeps its item's title, so the title isn't sent.</Step>
+  <Step lines="30-33">`cic_expo_entry_save`, in `schedule.php`, checks and saves it. It also keeps the Review Event's entry for Reviewers and fixed, emails a moved Program Item's people, and moves the Review Event with its entry.</Step>
+  <Step lines="34-35">"Added" or "Saved" and the title (or "the entry").</Step>
+  <Step lines="36-39">Any note the save left, and a warning if the entry starts before the doors open or ends after they close.</Step>
+  <Step lines="40-41">The message, as a warning when there is one.</Step>
+</Walkthrough>
+
+**If you changed this.** Every person's My Expo and calendar file reads these entries. The end-to-end tests in `28-expo-program` ("staff add a Space and an entry", "the Review Event follows its entry", "moving its entry emails the presenters") cover it.
+
+**Related.** Uses `cic_expo_entry_get`, `cic_expo_entry_save`, `cic_expo_schedule_note`, [`cic_expo_hours`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_hours) and [`cic_expo_error_text`](#fn-cic_expo_error_text). Called by [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_entry_delete" hash="9222b36c7f">
+<Summary>Deletes a Schedule Entry that staff added. The career fair's and the portfolio review's entries can't be deleted, and a Program Item's goes only when the item is cancelled.</Summary>
+
+**When it runs.** When staff press Delete on an entry's row. [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions) calls it for `entry_delete`.
+
+**What goes in / what comes out.** The Expo's ID and the entry's ID. It hands back `[ ok, message ]`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_entry_delete">
+  <Step lines="1">The name, the two IDs it is given, and `: array`.</Step>
+  <Step lines="2-5">The entry must exist and belong to this Expo.</Step>
+  <Step lines="6-9">A closed Expo's entries stay.</Step>
+  <Step lines="10-12">The career fair's or the portfolio review's entry: "The career fair entry can’t be deleted; change its time instead." The kind's label comes from `cic_expo_entry_kind_label`, in lowercase.</Step>
+  <Step lines="13-15">A Program Item's entry: cancel the item instead.</Step>
+  <Step lines="16-18">`cic_expo_entry_delete`, in `schedule.php`, deletes it under the Expo's lock. False means it stayed busy.</Step>
+  <Step lines="19-20">"Deleted" and the title.</Step>
+</Walkthrough>
+
+**If you changed this.** The entry would leave everyone's My Expo. The screen hides the Delete button on the protected kinds as well, so these checks matter for a form sent by hand.
+
+**Related.** Uses `cic_expo_entry_get`, `cic_expo_entry_kind_label`, `cic_expo_entry_delete` and [`cic_expo_closed_why`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_closed_why). Called by [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_actions" hash="9507b5de34">
+<Summary>Receives every staff form the Expo screens send. It checks that the person may manage the site and that the form's nonce is right, runs the action, keeps the result as a message for the next screen, and sends staff back to where they were.</Summary>
+
+**When it runs.** On every dashboard page, at WordPress's `admin_init` action, which the file sets with `add_action` right after the function. It does nothing unless the form sent `cic_expo_do`.
+
+**What goes in / what comes out.** Nothing directly: it reads the posted form. It never returns: it sends a <Term k="redirect">redirect</Term> and stops.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_actions">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2-4">No `cic_expo_do` in the posted form: not one of these forms, so it stops at once.</Step>
+  <Step lines="5-7">Only someone who may manage the site (`manage_options`) goes on. Anyone else gets "Not allowed." with the <Term k="status-code">status code</Term> 403, which means forbidden.</Step>
+  <Step lines="8-9">The action's name, cleaned. WordPress's `check_admin_referer` checks the form's <Term k="nonce">nonce</Term> was made for `cic_expo_` and this action, and stops the request if not.</Step>
+  <Step lines="10-14">The whole form, the Expo's ID, the row's ID, and the filter, kept for the way back only if it is a real status.</Step>
+  <Step lines="15-18">For a registration's action (`reg_…`), the Expo is the registration's own, whatever the form said, so staff go back to the right Expo.</Step>
+  <Step lines="19-20">Where to go back to: the Expo's screen with its filter, unless an action changes it. `switch` then picks the action by its name.</Step>
+  <Step lines="21-29">Save the details ([`cic_expo_do_save`](#fn-cic_expo_do_save)), set it back from Past ([`cic_expo_do_unpast`](#fn-cic_expo_do_unpast)), or cancel the Expo (`cic_expo_do_cancel` in `day.php`).</Step>
+  <Step lines="30-41">The global Expo Survey questions and one Expo's questions (both in `survey.php`), and the Return Invitations (`returns.php`). The global questions go back to their own screen (`?survey=1`); the others go back to their own section, like `#expo-survey-h`.</Step>
+  <Step lines="42-45">A New Expo goes to the new Expo's screen, or back to New Expo if it failed.</Step>
+  <Step lines="46-63">The Sponsorship Packages, the Table Registrations (act, payment, table) and adding an Expo Attendee.</Step>
+  <Step lines="64-78">Creating the Review Event, and the Spaces and Schedule Entries.</Step>
+  <Step lines="79-82">A Program Pitch, which goes back to the Program Pitches section.</Step>
+  <Step lines="83-106">The Program Items and their people. Each goes back to the item it was about, through [`cic_expo_item_admin_url`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_item_admin_url); a new item goes to its own new ID.</Step>
+  <Step lines="107-116">The three check-in actions share one function. For `arrived` the Expo is the registration's own. Staff go back to the check-in screen with their search kept.</Step>
+  <Step lines="117-119">Any other name: "Nothing was done."</Step>
+  <Step lines="120-123">`cic_flash`, in `careers-industry-core/inc/helpers.php`, keeps the message in a <Term k="transient">transient</Term> for the next screen, with its HTML copy when there is one. `wp_safe_redirect` sends the browser back, and `exit` stops here. Refreshing the next page can't send the form again.</Step>
+</Walkthrough>
+
+**If you changed this.** Every staff button on the Expo screens passes through here. A new action needs a `case` here, a form made with [`cic_expo_form`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_form) using the same name, and a function that hands back `[ ok, message ]`. End-to-end tests such as `24-expo-registrations` and `28-expo-program` post these forms.
+
+**Related.** Calls every `cic_expo_do_…` function in this file, `cic_expo_do_cancel` in `day.php`, the survey and Return Invitation actions, [`cic_expo_admin_url`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_admin_url), [`cic_expo_item_admin_url`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_item_admin_url), [`cic_expo_checkin_url`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_checkin_url) and `cic_flash`. The Portfolio reviews version is [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions).
+</Function>

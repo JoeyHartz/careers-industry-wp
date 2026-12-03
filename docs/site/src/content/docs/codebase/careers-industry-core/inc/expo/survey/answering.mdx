@@ -1,0 +1,269 @@
+---
+title: Answering
+description: The fourth part of survey.php. Reading a survey row, checking its signed link, what the survey page shows, saving the answers once, and the averages a presenter sees.
+source: careers-industry-core/inc/expo/survey.php
+sidebar:
+  label: Answering
+  order: 4
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this part is for
+
+Nobody signs in to answer the [Expo Survey](/domain-words/#expo-survey). Each email carries a link with the survey row's number and a <Term k="signature">signature</Term>, and the signature is the only key. This part of [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/) checks that key, says what the survey page shows, and saves the answers, once.
+
+It also gives a presenter the averages of the [Program Items](/domain-words/#program-item) they presented. That one is for someone signed in.
+
+## Where it fits
+
+Choose Next to follow one person answering.
+
+<Flow title="One answer">
+  <Stage label="Open" who="browser">The link opens the [My Expo](/domain-words/#my-expo) page. Its <Term k="javascript">JavaScript</Term>, in `expo-live.js`, asks `GET /wp-json/ci/v1/expo/survey` with the `survey` and `sig` from the address.</Stage>
+  <Stage label="Check" who="plugin">The route in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/) calls [`cic_expo_survey_find`](#fn-cic_expo_survey_find). A bad link gets 403, and too many bad links from one connection get 429.</Stage>
+  <Stage label="Show" who="plugin">[`cic_expo_survey_view`](#fn-cic_expo_survey_view) gives back the person's questions and the items they rate, never stored by a <Term k="cache">cache</Term>.</Stage>
+  <Stage label="Send" who="browser">The person sends `POST` to the same address, with their answers and ratings.</Stage>
+  <Stage label="Save" who="database">[`cic_expo_survey_save`](#fn-cic_expo_survey_save), under the row's <Term k="lock">lock</Term>, checks the answers and writes them, and marks the row answered, in one <Term k="transaction">transaction</Term>. The route answers with the view again, now done.</Stage>
+</Flow>
+
+The rules for whether the survey is open, which questions fit which groups, and averages are <Term k="pure-function">pure functions</Term> in `rules.php`: `cic_expo_survey_open`, `cic_expo_survey_for` and `cic_expo_rating_summary`. Each answer is checked by [`cic_rev_survey_value`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_value), from the portfolio reviews' survey.
+
+## Before reading this
+
+Read [Sending](/codebase/careers-industry-core/inc/expo/survey/sending/) first: it makes the rows and the links. The answers table's columns are on the [`schema.php`](/codebase/careers-industry-core/inc/expo/schema/) page.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_row_get" hash="61391dc5e3">
+<Summary>Reads one survey row from the database and tidies it: numbers as numbers, groups in their fixed order, the items to rate as a list, and the three times as Unix times.</Summary>
+
+**When it runs.** In [`cic_expo_survey_find`](#fn-cic_expo_survey_find), in [`cic_expo_survey_save`](#fn-cic_expo_survey_save) to read the row again under its lock, and in the `POST` route of `/ci/v1/expo/survey`, to show the row after saving.
+
+**What goes in / what comes out.** The row's number. It returns the row with `id`, `expo_id`, `user_id`, `rep_id`, `email`, `name`, `groups`, `items`, `sent`, `reminded` and `answered`, or `null` when there is none. A time not set yet is 0.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_row_get">
+  <Step lines="1">The name, the number and `: ?array`: an array or `null`.</Step>
+  <Step lines="2-3">The <Term k="database">database</Term> and the surveys <Term k="table">table</Term>'s name.</Step>
+  <Step lines="4">One <Term k="query">query</Term> for the row.</Step>
+  <Step lines="5-7">No such row: `null`.</Step>
+  <Step lines="8">A small <Term k="function">function</Term>, `$ts`, that turns the database's date and time, kept in UTC, into a <Term k="timestamp">timestamp</Term>, or 0 when it is empty.</Step>
+  <Step lines="9">The items to rate were kept as <Term k="json">JSON</Term>. `json_decode` reads them back.</Step>
+  <Step lines="10-16">The row's numbers and words.</Step>
+  <Step lines="17">The groups, kept as words with commas. `array_intersect` with `CIC_EXPO_SURVEY_GROUPS`, in `rules.php`, keeps only real groups, in that <Term k="constant">constant</Term>'s order.</Step>
+  <Step lines="18">The items as whole numbers, or `[]` when the JSON was not a list.</Step>
+  <Step lines="19-21">The three times, through `$ts`.</Step>
+  <Step lines="22-23">The end of the list and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Everything that answers a survey reads its row here. The questions a person is asked follow `groups`, and the items they rate follow `items`.
+
+**Related.** Uses `cic_expo_tables`. Called by [`cic_expo_survey_find`](#fn-cic_expo_survey_find) and [`cic_expo_survey_save`](#fn-cic_expo_survey_save), and by the `POST` route in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_find" hash="f7ac444c7b">
+<Summary>Finds the survey row a signed link is for. An unknown number and a wrong signature get the same 403, so a guess learns nothing. After 30 bad links in an hour from one connection, the answer is 429.</Summary>
+
+**When it runs.** First, in both routes of `/ci/v1/expo/survey` in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/): `GET` to show the survey and `POST` to answer it. The routes take the `survey` and `sig` parts of the request.
+
+**What goes in / what comes out.** The row's number and the signature. It returns the row, or a `WP_Error`: `cic_expo_survey_bad` (403) or `cic_expo_slow` (429).
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_find">
+  <Step lines="1">The name and the two <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">The row, when the number is above 0.</Step>
+  <Step lines="3-5">`cic_verify` in `helpers.php` checks the signature against the same text [`cic_expo_survey_link`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_link) signed: `expo-survey|`, the number and the email. A good link always works, however many bad ones came before.</Step>
+  <Step lines="6">A bad link. `cic_rate_ok` in `helpers.php` counts it against this connection, in a <Term k="transient">transient</Term> that lasts an hour. It says no once 30 were counted, and then the answer is the slow one. So the 31st bad try in an hour gets 429.</Step>
+  <Step lines="7">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Telling "no such survey" apart from "wrong signature" would let someone find which numbers exist. The end-to-end test "a changed id or signature gets the same 403; the 31st bad try in an hour gets 429", in `30-expo-after`, checks both.
+
+**Related.** Uses [`cic_expo_survey_row_get`](#fn-cic_expo_survey_row_get), [`cic_expo_survey_bad`](#fn-cic_expo_survey_bad), and `cic_verify` and `cic_rate_ok` in `helpers.php`. Called by the two routes in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/), and by [`cic_expo_survey_check`](#fn-cic_expo_survey_check).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_check" hash="1cd20b2842">
+<Summary>The same as cic_expo_survey_find, but `null` in place of the error. Nothing in the plugin or the theme calls it.</Summary>
+
+**When it runs.** Never, as the code is now. The routes in `rest.php` call [`cic_expo_survey_find`](#fn-cic_expo_survey_find) themselves.
+
+**What goes in / what comes out.** The row's number and the signature. It returns the row, or `null`. A bad link would still count against the connection.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_check">
+  <Step lines="1">The name, the two arguments and `: ?array`.</Step>
+  <Step lines="2-4">Asks [`cic_expo_survey_find`](#fn-cic_expo_survey_find), and turns an error into `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing would change, because nothing calls it.
+
+**Related.** Uses [`cic_expo_survey_find`](#fn-cic_expo_survey_find). Nothing calls it.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_bad" hash="8e83808522">
+<Summary>The error a bad survey link gets: 403 with "That survey link isn't valid. Use the link in your email.", or 429 with "Too many tries. Try again later."</Summary>
+
+**When it runs.** In [`cic_expo_survey_find`](#fn-cic_expo_survey_find), for a bad link, and in [`cic_expo_survey_save`](#fn-cic_expo_survey_save), when the row or its Expo is gone by the time the lock is held.
+
+**What goes in / what comes out.** `$slow`, false unless the tries are used up. It returns a `WP_Error` with its <Term k="status-code">status code</Term>.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_bad">
+  <Step lines="1">The name, `$slow` (false when left out) and `: WP_Error`.</Step>
+  <Step lines="2-4">Too many tries: `cic_expo_slow`, 429.</Step>
+  <Step lines="5-6">Otherwise `cic_expo_survey_bad`, 403.</Step>
+</Walkthrough>
+
+**If you changed this.** The words of the 429 reach the person: `expo-live.js` shows the message it is given. The 403's words don't. For `cic_expo_survey_bad`, the survey page shows its own sentence, "This survey link doesn't work. Open the whole link from your email, or ask Careers staff for help.", so a new 403 sentence would be read only by someone calling the address directly. Changing the code `cic_expo_survey_bad` would break that check.
+
+**Related.** Called by [`cic_expo_survey_find`](#fn-cic_expo_survey_find) and [`cic_expo_survey_save`](#fn-cic_expo_survey_save).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_row_items" hash="3c5eb67d8a">
+<Summary>The Program Items a survey row rates, as they are now: only those still published in its Expo, each with its title and format.</Summary>
+
+**When it runs.** In [`cic_expo_survey_view`](#fn-cic_expo_survey_view), to show them, and in [`cic_expo_survey_save`](#fn-cic_expo_survey_save), to keep only ratings of these items.
+
+**What goes in / what comes out.** A survey row. It returns a list of `{ id, title, format }`.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_row_items">
+  <Step lines="1">The name, the row and `: array`.</Step>
+  <Step lines="2">The list starts empty.</Step>
+  <Step lines="3-4">For each item the row was sent with, [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item) reads it as it is now.</Step>
+  <Step lines="5-11">Kept only if it exists, is in the row's Expo and is still published. An item taken down after the survey went out is not rated.</Step>
+  <Step lines="12-14">The list.</Step>
+</Walkthrough>
+
+**If you changed this.** Ratings are stored only for what this gives back, so a rating sent for another item is dropped. The end-to-end test "a full answer is stored with its wording, ratings only for the row's own items; a second answer gets 409" checks it.
+
+**Related.** Uses [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item). Called by [`cic_expo_survey_view`](#fn-cic_expo_survey_view) and [`cic_expo_survey_save`](#fn-cic_expo_survey_save).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_row_questions" hash="a18c9185de">
+<Summary>The questions one survey row is asked: those of its Expo's frozen list that are meant for any of its groups, each once.</Summary>
+
+**When it runs.** In [`cic_expo_survey_view`](#fn-cic_expo_survey_view) and [`cic_expo_survey_save`](#fn-cic_expo_survey_save).
+
+**What goes in / what comes out.** The row and its Expo. It returns a list of questions.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_row_questions">
+  <Step lines="1">The name, the two arrays and `: array`.</Step>
+  <Step lines="2-3">[`cic_expo_survey_questions`](/codebase/careers-industry-core/inc/expo/survey/questions/#fn-cic_expo_survey_questions) gives the Expo's list. `cic_expo_survey_for` in `rules.php` keeps each question that shares a group with the row, in the list's order. A question for two of the person's groups is kept once.</Step>
+</Walkthrough>
+
+**If you changed this.** The questions shown and the questions checked when saving would change together. The end-to-end test "alum2's link: alumni, exhibitor and presenter questions, each once, and no item to rate" checks a person in three groups.
+
+**Related.** Uses [`cic_expo_survey_questions`](/codebase/careers-industry-core/inc/expo/survey/questions/#fn-cic_expo_survey_questions) and `cic_expo_survey_for` in `rules.php`. Called by [`cic_expo_survey_view`](#fn-cic_expo_survey_view) and [`cic_expo_survey_save`](#fn-cic_expo_survey_save).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_view" hash="ee94a0bc11">
+<Summary>What the survey page needs: the Expo's title, the person's name, whether they have answered, whether the survey has closed, and, while it is open, their questions and the items they rate.</Summary>
+
+**When it runs.** In both routes of `/ci/v1/expo/survey`: for `GET`, and for `POST` after a save. It changes nothing.
+
+**What goes in / what comes out.** A survey row. It returns `expo`, `name`, `done`, `closed`, `questions` and `items`. The route sends it with `Cache-Control: no-store, private`, through `cic_expo_private_any` in `rest.php`, so nothing keeps a copy.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_view">
+  <Step lines="1">The name, the row and `: array`.</Step>
+  <Step lines="2">The Expo, through [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get).</Step>
+  <Step lines="3">`done`: the row has an answer time.</Step>
+  <Step lines="4">`closed`: `cic_expo_survey_open` in `rules.php` says no. A survey is open for 30 days after it was sent.</Step>
+  <Step lines="5">`$open`: the Expo still exists, and the survey is neither done nor closed.</Step>
+  <Step lines="6-10">The title (empty when the Expo is gone), the name and the two flags.</Step>
+  <Step lines="11-20">While it is open, the person's questions from [`cic_expo_survey_row_questions`](#fn-cic_expo_survey_row_questions), each cut down to `id`, `type`, `label`, `options` and `required`. The groups a question is for are not sent. Otherwise `[]`.</Step>
+  <Step lines="21">While it is open, the items to rate. Otherwise `[]`.</Step>
+  <Step lines="22-23">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** `expo-live.js` draws the survey from this. It shows "You've already sent your answers. Thank you." when `done` is true, and "This survey has closed." when `closed` is, or when there is nothing to answer. The end-to-end tests "the survey link: the student sees their questions and the Talk to rate, never cached" and "30 days after sending, the link takes no more answers (410)" check it.
+
+**Related.** Uses [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get), `cic_expo_survey_open` in `rules.php`, [`cic_expo_survey_row_questions`](#fn-cic_expo_survey_row_questions) and [`cic_expo_survey_row_items`](#fn-cic_expo_survey_row_items). Called by the two routes in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_save" hash="d501042a93">
+<Summary>Saves one person's answers, once. Under the row's lock it checks each answer, then writes one answers row per question answered and one per item rated, and marks the survey answered, all in one transaction.</Summary>
+
+**When it runs.** In the `POST` route of `/ci/v1/expo/survey`, after [`cic_expo_survey_find`](#fn-cic_expo_survey_find) accepted the link. The route passes `answers` and `ratings` from the request's body, or `[]` for either one that isn't a list.
+
+**What goes in / what comes out.** The row, the answers (question ID to value) and the ratings (item ID to 1 to 5). It returns `true`, or a `WP_Error`:
+
+| Code | Status | When |
+|---|---|---|
+| `cic_expo_busy` | 503 | The row's lock stayed busy for 5 seconds. |
+| `cic_expo_survey_bad` | 403 | The row or its Expo is gone. |
+| `cic_expo_survey_done` | 409 | The survey was already answered. |
+| `cic_expo_survey_closed` | 410 | 30 days have passed since it was sent. |
+| `cic_invalid` | 400 | A required question was left out. `fields` names each one. |
+| `cic_expo_survey_failed` | 500 | A write failed. Nothing is kept, and the person can send again. |
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_save">
+  <Step lines="1">The name and the three arrays.</Step>
+  <Step lines="2">The database.</Step>
+  <Step lines="3">The lock's name: `expo_survey_` and the row's number.</Step>
+  <Step lines="4-6">`cic_lock` in `helpers.php` waits up to 5 seconds for it. Busy: 503. Two sends of the same survey at once take turns.</Step>
+  <Step lines="7">`try`, so the lock is let go at the end, whatever happens.</Step>
+  <Step lines="8-12">The row read again, now that the lock is held, and its Expo. Either one gone: the 403 from [`cic_expo_survey_bad`](#fn-cic_expo_survey_bad).</Step>
+  <Step lines="13-15">Answered already: 409. This is what stops a second send.</Step>
+  <Step lines="16-18">Closed: 410.</Step>
+  <Step lines="19-20">`$keep` will hold the answers to write, and `$fields` the required questions left out.</Step>
+  <Step lines="21-30">For each of the person's questions, [`cic_rev_survey_value`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_value) checks the answer against the question's type, and gives `null` for no answer or one that doesn't fit. A missing required one is noted with "Please answer this one.". A good one is kept with the question's ID, its wording and type as they are now, and item 0.</Step>
+  <Step lines="31-33">Any required question missing: `cic_bad` in `accounts/rest.php` makes the 400, and nothing is written.</Step>
+  <Step lines="34-39">For each item the row rates, the rating is checked as a `rating` question, 1 to 5. A good one is kept with `item` as its question ID, the item's title as its wording, and the item's ID. Ratings of other items are never looked at.</Step>
+  <Step lines="40-41">A note: all or nothing.</Step>
+  <Step lines="42-45">The table names, the time now in UTC, a note for the code checker, and `START TRANSACTION`.</Step>
+  <Step lines="46-47">An inner `try`, and `$ok`.</Step>
+  <Step lines="48-65">One answers row per kept answer. The question's ID is cut to 24 characters and its wording to 255. A write that fails stops the loop.</Step>
+  <Step lines="66">Marks the row answered, only where it isn't yet. It must change exactly one row.</Step>
+  <Step lines="67-69">`catch ( Throwable $ex )` catches anything that went wrong on the way, and counts it as a failed save.</Step>
+  <Step lines="70-74">A failure: `ROLLBACK`, then every answers row of this survey is deleted by hand, for a table that doesn't take part in transactions. Until now the row was unanswered, so every such row is this attempt's. Then the 500.</Step>
+  <Step lines="75-77">Success: `COMMIT`, and `true`.</Step>
+  <Step lines="78-81">`finally` lets the lock go.</Step>
+</Walkthrough>
+
+**If you changed this.** A person could answer twice, or leave half their answers. The wording is stored with each answer so the results still read right after a question changes. The end-to-end tests in `30-expo-after` check that a required question left out gets 400 with the field and stores nothing, that a full answer keeps its wording and only the row's own ratings, and that a second answer gets 409.
+
+**Related.** Uses `cic_lock` and `cic_unlock` in `helpers.php`, [`cic_expo_survey_row_get`](#fn-cic_expo_survey_row_get), [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get), [`cic_expo_survey_bad`](#fn-cic_expo_survey_bad), `cic_expo_survey_open` in `rules.php`, [`cic_expo_survey_row_questions`](#fn-cic_expo_survey_row_questions), [`cic_expo_survey_row_items`](#fn-cic_expo_survey_row_items), [`cic_rev_survey_value`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_value), `cic_bad` and `cic_expo_tables`. Called by the `POST` route in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_item_ratings" hash="93e34169f9">
+<Summary>Every 1 to 5 rating one Program Item was given in its Expo's survey.</Summary>
+
+**When it runs.** In [`cic_expo_presenter_ratings`](#fn-cic_expo_presenter_ratings), once per item.
+
+**What goes in / what comes out.** The Expo's ID and the item's ID. It returns the values, as they are stored.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_item_ratings">
+  <Step lines="1">The name, the two IDs and `: array`.</Step>
+  <Step lines="2-3">The database and the answers table's name.</Step>
+  <Step lines="4-5">One query: the values of the answers whose question ID is `item`, for this item.</Step>
+</Walkthrough>
+
+**If you changed this.** Only presenters' averages read this. Staff's results count the ratings in [`cic_expo_survey_results`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_survey_results) instead.
+
+**Related.** Uses `cic_expo_tables`. Called by [`cic_expo_presenter_ratings`](#fn-cic_expo_presenter_ratings).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_presenter_ratings" hash="c9eaffc216">
+<Summary>A presenter's averages: each published Program Item they present, with how many rated it and its average, shown only from 3 ratings. Nothing until the survey has gone out.</Summary>
+
+**When it runs.** In the route `GET /ci/v1/expo/survey/ratings` in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/), for the signed-in person and the current Expo. My Expo asks for it.
+
+**What goes in / what comes out.** The person's account ID and the Expo. It returns a list of `{ id, title, format, count, average }`. `average` is `null` below 3 ratings.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_presenter_ratings">
+  <Step lines="1">The name, the ID, the Expo and `: array`.</Step>
+  <Step lines="2-4">No account, or no survey sent yet: `[]`.</Step>
+  <Step lines="5">The list starts empty.</Step>
+  <Step lines="6">`cic_expo_roles` in `myexpo.php` gives the published items they present, as presenters, or [Panelists](/domain-words/#panelist) and moderators who accepted. It matches by account, and by their verified email address on a row with no account.</Step>
+  <Step lines="7">Each item as it is now.</Step>
+  <Step lines="8-15">Its ID, title and format, with `count` and `average` from `cic_expo_rating_summary` in `rules.php`. That counts only values from 1 to 5, and gives the average to one decimal place once there are at least 3.</Step>
+  <Step lines="16-17">The list.</Step>
+</Walkthrough>
+
+**If you changed this.** Lowering the 3 would let a presenter work out one person's rating. The end-to-end tests "faculty2 sees the Talk's average only from three ratings" and "on My Expo, a presenter sees how people rated what they presented; nobody else does" check it.
+
+**Related.** Uses `cic_expo_roles` and `cic_expo_verified_email` in `myexpo.php`, [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item), `cic_expo_rating_summary` in `rules.php` and [`cic_expo_item_ratings`](#fn-cic_expo_item_ratings). Called by the route in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/).
+</Function>

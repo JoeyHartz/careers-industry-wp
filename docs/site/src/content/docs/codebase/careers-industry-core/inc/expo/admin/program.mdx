@@ -1,0 +1,524 @@
+---
+title: The Program and the other sections
+description: The fifth part of the Expo's admin.php. The Program and its Program Items with their people, Program Pitches, and the Sponsorship Packages, Table Registrations and Expo Attendees sections of one Expo's screen, with the actions behind the Program's buttons.
+source: careers-industry-core/inc/expo/admin.php
+sidebar:
+  label: The Program and the other sections
+  order: 5
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+In the file, this part's heading is "The Program", but it holds more than that. It draws most of the sections of one [Expo](/domain-words/#expo)'s screen, in the order the file has them:
+
+- **The [Program](/domain-words/#program)**: its [Program Items](/domain-words/#program-item) (each a Workshop, Talk or Panel), one item's form and people, and the actions behind their buttons: save an item, cancel it, add a presenter, invite a [Panelist](/domain-words/#panelist), send an invitation again, remove someone, choose a moderator.
+- **[Program Pitches](/domain-words/#program-pitch)**: each pitch with what staff can do with it, and the action behind those buttons.
+- **[Sponsorship Packages](/domain-words/#sponsorship-package)**: one <Term k="form">form</Term> per row, and a row to add one.
+- **[Table Registrations](/domain-words/#table-registration)**: the list, filtered by status, with payment, table and actions for each.
+- **[Expo Attendees](/domain-words/#expo-attendee)**: counts by group, the list, a box to add someone, and the <Term k="csv">CSV</Term> download.
+
+## Where it fits
+
+[`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo) draws these sections one after another. Their buttons go to [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions), which hands the Program's to the action functions on this page and the rest to the [Staff actions](/codebase/careers-industry-core/inc/expo/admin/actions/).
+
+The data and the rules live in the other Expo files: Program Items and their people in [`program.php`](/codebase/careers-industry-core/inc/expo/program/), pitches in [`pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/), packages in [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/), registrations in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/) and Expo Attendees in [`attendees.php`](/codebase/careers-industry-core/inc/expo/attendees/).
+
+## Before reading this
+
+Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/), [Small helpers](/codebase/careers-industry-core/inc/expo/admin/helpers/) and [The Expo screens](/codebase/careers-industry-core/inc/expo/admin/screens/).
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_item_admin_url" hash="585e6c1356">
+<Summary>Makes the address of one Program Item on the Expo's screen, scrolled to the Program section. With no item, the address of the section itself.</Summary>
+
+**When it runs.** For every link and redirect to a Program Item. `program.php` puts it in the alert staff get when a Panelist declines.
+
+**What goes in / what comes out.** The Expo's ID and the item's ID (0, the default, for none). It hands back the address, ending `#expo-program-h`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_item_admin_url">
+  <Step lines="1">The name, the two IDs it is given, and `: string`.</Step>
+  <Step lines="2">The Expo's screen from [`cic_expo_admin_url`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_admin_url), with `item` when there is one, and `#expo-program-h`, the `id` of the Program's heading, so the <Term k="browser">browser</Term> scrolls to it.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would land somewhere else after each Program action, and the link in staff's alert email about a declined Panelist would follow.
+
+**Related.** Uses [`cic_expo_admin_url`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_admin_url). Called by [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions), the Program's screens and [`cic_expo_entry_row_html`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_entry_row_html).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_item_of" hash="ed78a3fd3d">
+<Summary>Reads a Program Item, but only if it belongs to the given Expo. Otherwise `null`.</Summary>
+
+**When it runs.** Before every Program action, and when the Program section opens the item named in the address.
+
+**What goes in / what comes out.** The Expo's ID and the item's ID. It hands back the item's row, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_item_of">
+  <Step lines="1">The name, the two IDs it is given, and `: ?array`, an array or `null`.</Step>
+  <Step lines="2">The item, from `cic_expo_item` in `program.php`, when an ID is given.</Step>
+  <Step lines="3-4">It is handed back only if its `expo_id` is this Expo's.</Step>
+</Walkthrough>
+
+**If you changed this.** A form edited by hand could change another Expo's item. This is the check that stops it.
+
+**Related.** Uses `cic_expo_item`. Called by the Program actions on this page and by [`cic_expo_admin_program`](#fn-cic_expo_admin_program).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_item" hash="3fd9fef1da">
+<Summary>Adds a Program Item or saves changes to one. It tells staff what is next: a newly Published item needs a time and a Space in the Expo Schedule, and a Draft isn't on the site yet.</Summary>
+
+**When it runs.** When staff press Add Program Item or Save Program Item. [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) calls it for `item_save`.
+
+**What goes in / what comes out.** The Expo's ID, the item's ID (0 for a new one) and the form's fields. It hands back `[ ok, message, the item's ID ]`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_item">
+  <Step lines="1">The name, the three things it is given, and `: array`.</Step>
+  <Step lines="2-8">The Expo must exist and be open.</Step>
+  <Step lines="9-11">For a change, the item must belong to this Expo, through [`cic_expo_item_of`](#fn-cic_expo_item_of).</Step>
+  <Step lines="12">The item as it was, to see below whether it has been Published.</Step>
+  <Step lines="13-25">`cic_expo_item_save`, in `program.php`, checks and saves the format, title, description, who it's for, capacity, image and status. It gives a newly Published item its Schedule Entry, and moves Workshop Places when the capacity changes.</Step>
+  <Step lines="26-28">A refusal in one sentence.</Step>
+  <Step lines="29-30">The item read back: "Added" or "Saved" and its title.</Step>
+  <Step lines="31-36">Newly Published: it is in the Program, and if its entry has no time yet, staff are told to give it a time and a Space. A Draft: it isn't on the site yet.</Step>
+  <Step lines="37-38">`cic_expo_capacity_note`, in `rules.php`, adds a note when a Workshop now holds more places than its new capacity. Nobody is bumped.</Step>
+  <Step lines="39-40">It hands back the result and the item's ID.</Step>
+</Walkthrough>
+
+**If you changed this.** What the public Program shows would follow at once. The end-to-end test `28-expo-program`, "staff create a Workshop with presenters, publish it and give it a time", and `29-expo-day`, "staff giving a Workshop more places promote its waitlist…", cover it.
+
+**Related.** Uses [`cic_expo_item_of`](#fn-cic_expo_item_of), `cic_expo_item_save`, `cic_expo_item_entry` and `cic_expo_places_taken`. Called by [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_item_cancel" hash="5e46ecac4c">
+<Summary>Cancels a Program Item. It leaves the Program and the Expo Schedule, its Workshop Places are released, and for a Published item its people and everyone who chose it are emailed.</Summary>
+
+**When it runs.** When staff press "Cancel this Program Item" and agree in the box that asks first. [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) calls it for `item_cancel`.
+
+**What goes in / what comes out.** The Expo's ID and the item's ID. It hands back `[ ok, message ]`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_item_cancel">
+  <Step lines="1">The name, the two IDs it is given, and `: array`.</Step>
+  <Step lines="2-5">The item must belong to this Expo.</Step>
+  <Step lines="6-9">A closed Expo's items stay.</Step>
+  <Step lines="10">`cic_expo_item_cancel`, in `program.php`, cancels it under the Expo's <Term k="lock">lock</Term> and puts the emails in the queue. It hands back nothing.</Step>
+  <Step lines="11-13">So the item is read again: if it isn't cancelled, the lock was busy.</Step>
+  <Step lines="14-15">"Cancelled" and its title, adding that people are being emailed if it was Published.</Step>
+</Walkthrough>
+
+**If you changed this.** The item would stay on people's My Expo, or they wouldn't hear. The end-to-end test `28-expo-program`, "cancelling the item emails its presenters and takes it off the Program", checks it.
+
+**Related.** Uses [`cic_expo_item_of`](#fn-cic_expo_item_of), [`cic_expo_closed_why`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_closed_why), `cic_expo_item_cancel` and `cic_expo_item`. Called by [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_person_add" hash="d8b490886c">
+<Summary>Adds a presenter to a Workshop or Talk, or invites a Panelist to a Panel. A Panelist is always chosen from the Panel pool, never typed in.</Summary>
+
+**When it runs.** When staff press Add presenter or Invite Panelist on a Program Item. [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) calls it for `person_add`.
+
+**What goes in / what comes out.** The Expo's ID, the item's ID and the form's fields. It hands back `[ ok, message ]`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_person_add">
+  <Step lines="1">The name, the three things it is given, and `: array`.</Step>
+  <Step lines="2-5">The item must belong to this Expo.</Step>
+  <Step lines="6-9">A closed Expo's people stay.</Step>
+  <Step lines="10">Whether the item is a Panel.</Step>
+  <Step lines="11-23">For a Panel, the chosen `key` is looked up in the Panel pool from `cic_expo_panel_pool` in `program.php`: the [Representatives](/domain-words/#representative) of confirmed [Exhibitors](/domain-words/#exhibitor), and the alumni and faculty Expo Attendees. `current` takes the first match. No match: "Choose someone from the list." The match's account, email, name and pool replace whatever the form sent.</Step>
+  <Step lines="24-33">`cic_expo_person_add`, in `program.php`, adds them as a Panelist or a presenter. It links an email to its account when there is one, and sends a Panelist's invitation.</Step>
+  <Step lines="34-36">A refusal (already on the item, no name) in one sentence.</Step>
+  <Step lines="37-40">A presenter: "Added … as a presenter."</Step>
+  <Step lines="41-42">A Panelist: "Invited … to be a Panelist." When the Expo page isn't published, the invitation has nowhere to link to, so none was emailed, and staff are told to use Send again later.</Step>
+</Walkthrough>
+
+**If you changed this.** Typing a Panelist's address would skip the pool's rule about who may be invited. The end-to-end tests in `28-expo-program` ("staff create a Panel… its Panelists come only from the Panel pool", "staff invite Panelists from the pool…") check it.
+
+**Related.** Uses [`cic_expo_item_of`](#fn-cic_expo_item_of), `cic_expo_panel_pool`, `cic_expo_person_add`, `cic_expo_person_get` and `cic_expo_page_url`. Called by [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_person_resend" hash="08ce700658">
+<Summary>Sends a Panelist's invitation again, with new links. The links in earlier emails stop working.</Summary>
+
+**When it runs.** When staff press Send again beside a Panelist whose invitation is waiting or declined. [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) calls it for `person_resend`.
+
+**What goes in / what comes out.** The Expo's ID, the item's ID and the person's ID. It hands back `[ ok, message ]`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_person_resend">
+  <Step lines="1">The name, the three IDs it is given, and `: array`.</Step>
+  <Step lines="2-5">The person must exist and be on this Expo's item.</Step>
+  <Step lines="6-9">A closed Expo sends nothing.</Step>
+  <Step lines="10-12">With no published Expo page, nothing is sent: the invitation needs somewhere to link to.</Step>
+  <Step lines="13-15">`cic_expo_invite_resend`, in `program.php`, marks the invitation sent now, which voids its old links, and sends it. False means nothing was sent: the invitation wasn't waiting or declined, the item is cancelled, the Expo was busy, or the email failed.</Step>
+  <Step lines="16-17">"Sent the invitation to … again."</Step>
+</Walkthrough>
+
+**If you changed this.** A Panelist who lost the email would have no way in. The end-to-end test `28-expo-program`, "an invitation link shows the invitation and changes nothing; a wrong link gets 403", covers the links.
+
+**Related.** Uses `cic_expo_person_get`, [`cic_expo_item_of`](#fn-cic_expo_item_of), `cic_expo_page_url` and `cic_expo_invite_resend`. Called by [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_person_remove" hash="184f35360e">
+<Summary>Takes a presenter or a Panelist off a Program Item.</Summary>
+
+**When it runs.** When staff press Remove beside someone. [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) calls it for `person_remove`.
+
+**What goes in / what comes out.** The Expo's ID, the item's ID and the person's ID. It hands back `[ ok, message ]`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_person_remove">
+  <Step lines="1">The name, the three IDs it is given, and `: array`.</Step>
+  <Step lines="2-5">The person must exist and be on this Expo's item.</Step>
+  <Step lines="6-9">A closed Expo's people stay.</Step>
+  <Step lines="10-12">`cic_expo_person_remove`, in `program.php`, removes them. False means the Expo was busy.</Step>
+  <Step lines="13-14">"Removed" and their name.</Step>
+</Walkthrough>
+
+**If you changed this.** The person would leave the public Program at once. Nobody is emailed.
+
+**Related.** Uses `cic_expo_person_get`, [`cic_expo_item_of`](#fn-cic_expo_item_of) and `cic_expo_person_remove`. Called by [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_person_moderator" hash="e9068957cb">
+<Summary>Makes one of a Panel's Panelists its moderator, or, given 0, leaves the Panel with no moderator.</Summary>
+
+**When it runs.** When staff press Make moderator, or Not the moderator. [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) calls it for `person_moderator`.
+
+**What goes in / what comes out.** The Expo's ID, the item's ID and the person's ID (0 for none). It hands back `[ ok, message ]`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_person_moderator">
+  <Step lines="1">The name, the three IDs it is given, and `: array`.</Step>
+  <Step lines="2">The person, when one is named.</Step>
+  <Step lines="3-5">The item must belong to this Expo, and a named person must be on it.</Step>
+  <Step lines="6-9">A closed Expo's people stay.</Step>
+  <Step lines="10-12">`cic_expo_person_set_moderator`, in `program.php`, makes the change; the moderator before goes back to Panelist. False means it isn't a Panel's Panelist.</Step>
+  <Step lines="13-14">"… is the moderator." or "The Panel has no moderator now."</Step>
+</Walkthrough>
+
+**If you changed this.** The Program shows the moderator, so the change shows there once they have accepted.
+
+**Related.** Uses `cic_expo_person_get`, [`cic_expo_item_of`](#fn-cic_expo_item_of) and `cic_expo_person_set_moderator`. Called by [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_interest_text" hash="dc1688cbf8">
+<Summary>Writes how much interest a Program Item has, like "12 chose", or for a Workshop with places "12 chose · 8 places of 10 · 2 waiting".</Summary>
+
+**When it runs.** In the Interest column of the Program's table.
+
+**What goes in / what comes out.** The item's row and its counts from `cic_expo_interest`, in `myexpo.php`. It hands back the text.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_interest_text">
+  <Step lines="1">The name, the two things it is given, and `: string`.</Step>
+  <Step lines="2-4">How many chose it, how many hold a [Workshop Place](/domain-words/#workshop-place), and how many wait, each 0 when missing.</Step>
+  <Step lines="5">"n chose", and for a Workshop with a capacity, the places of its capacity and the waitlist. "place" or "places" follows the number.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the Program's table would change. The end-to-end test `29-expo-day`, "staff see the interest in each item", reads it.
+
+**Related.** Called by [`cic_expo_admin_program`](#fn-cic_expo_admin_program).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_program" hash="2e4b13c0fb">
+<Summary>Draws the Program section: a table of its Program Items with their format, status, people, time and interest, then either one item's box or the form to add one.</Summary>
+
+**When it runs.** From [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo), after the Portfolio review section.
+
+**What goes in / what comes out.** The Expo's row. It prints the section.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_program">
+  <Step lines="1">The name and the row it is given.</Step>
+  <Step lines="2-7">The time zone, whether the Expo is closed, its items, the interest in each, its Spaces, and the item named by `item` in the address, if it belongs to this Expo.</Step>
+  <Step lines="8-10">The heading, a sentence on what the Program is and who sees what, and the table's headings.</Step>
+  <Step lines="11-16">For each item: its people; the ones shown (presenters, and Panelists who accepted, through `cic_expo_person_shown`); how many invitations wait; its Schedule Entry (none for a cancelled item); and its time and Space, or "No time yet".</Step>
+  <Step lines="17-20">The cells: format, title, status, people with how many are invited, time, interest from [`cic_expo_interest_text`](#fn-cic_expo_interest_text), and Edit (or View when it can't change).</Step>
+  <Step lines="21-25">With no items, one row says so. The table ends.</Step>
+  <Step lines="26-27">With an item open, its box, [`cic_expo_admin_item`](#fn-cic_expo_admin_item).</Step>
+  <Step lines="28-43">Otherwise, while the Expo is open, Add a Program Item: a form for `item_save` with an empty Workshop in Draft.</Step>
+  <Step lines="44-45">The section ends.</Step>
+</Walkthrough>
+
+**If you changed this.** It reads the people and the entry once per item, so a long Program asks the database more often. The end-to-end tests in `28-expo-program` and `29-expo-day` read this table.
+
+**Related.** Calls [`cic_expo_item_of`](#fn-cic_expo_item_of), [`cic_expo_interest_text`](#fn-cic_expo_interest_text), [`cic_expo_admin_item`](#fn-cic_expo_admin_item), [`cic_expo_item_rows`](#fn-cic_expo_item_rows) and functions in `program.php`, `myexpo.php` and `schedule.php`. Called by [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_pitch" hash="9c451e9e10">
+<Summary>Approves a Program Pitch, declines it, or asks for changes. Approving makes a Draft Program Item with its presenters. The pitcher is emailed each time.</Summary>
+
+**When it runs.** When staff press Approve, Ask for changes or Decline beside a pitch. [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) calls it for `pitch_act`.
+
+**What goes in / what comes out.** The Expo's ID, the pitch's ID, the action and staff's note. It hands back `[ ok, message ]`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_pitch">
+  <Step lines="1">The name, the four things it is given, and `: array`.</Step>
+  <Step lines="2-6">The Expo and the pitch must exist, and the pitch must be this Expo's.</Step>
+  <Step lines="7-9">A closed Expo's pitches stay.</Step>
+  <Step lines="10-14">The three actions and what staff are told for each, `%s` being the pitch's title.</Step>
+  <Step lines="15-17">Any other action: "Nothing was done."</Step>
+  <Step lines="18-20">`cic_expo_pitch_act`, in `pitches.php`, makes the move as staff with the note, and emails the pitcher. A refusal in one sentence, or the message with the title.</Step>
+</Walkthrough>
+
+**If you changed this.** Pitchers would hear differently. The end-to-end test `28-expo-program`, "staff ask for changes, the pitcher resubmits, staff approve: a draft item with its presenters", covers it.
+
+**Related.** Uses `cic_expo_pitch_get`, `cic_expo_pitch_act` and [`cic_expo_error_text`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_error_text). Called by [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_pitches" hash="636fcfe2c5">
+<Summary>Draws the Program Pitches section: each pitch with its title, format, description, co-presenters and needs, who pitched and when, its length and status, and the buttons its status allows.</Summary>
+
+**When it runs.** From [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo), after the Program.
+
+**What goes in / what comes out.** The Expo's row. It prints the section.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_pitches">
+  <Step lines="1">The name and the row it is given.</Step>
+  <Step lines="2-4">The time zone, whether the Expo is closed, and its pitches, newest first.</Step>
+  <Step lines="5-7">The heading, a sentence on what happens to a pitch with the date pitches close, and the table's headings.</Step>
+  <Step lines="8-11">For each pitch: the pitcher's account, their organization's name if they pitched for one, and the Program Item it became, if any.</Step>
+  <Step lines="12">The first cell: the title, the format and who it's for, and the description.</Step>
+  <Step lines="13-18">Any co-presenters, with their addresses, and what the pitch needs.</Step>
+  <Step lines="19">Who pitched, their organization, and when, in Chicago time.</Step>
+  <Step lines="20">The length in minutes, and the status. A pitch the pitcher withdrew holds the note `CIC_EXPO_PITCH_WITHDRAWN`: once declined it shows "Withdrawn by the pitcher", and otherwise that note shows nothing. Any other note is shown.</Step>
+  <Step lines="21-23">A pitch that became an item gets Open the Program Item.</Step>
+  <Step lines="24-28">The three buttons, unless the Expo is closed: each has its action, label, whether it is the main button, and whether it carries a note.</Step>
+  <Step lines="29-46">Each button is drawn only if `cic_expo_pitch_next`, in `rules.php`, allows that move from the pitch's status. Its form is for `pitch_act`, and Ask for changes and Decline each get a note box.</Step>
+  <Step lines="47-53">The row ends. With no pitches, one row says so. The section ends.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see only the moves `rules.php` allows, so a new move needs a change there too. The end-to-end tests in `28-expo-program` and `29-expo-day` press these buttons.
+
+**Related.** Uses [`cic_expo_form`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_form), [`cic_expo_item_admin_url`](#fn-cic_expo_item_admin_url), `cic_expo_pitch_next` and functions in `pitches.php` and `program.php`. Its buttons are answered by [`cic_expo_do_pitch`](#fn-cic_expo_do_pitch). Called by [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_item_rows" hash="2055d91478">
+<Summary>Prints the rows of a Program Item's form: [Program Format](/domain-words/#program-format), title, description, who it's for, capacity, image and status.</Summary>
+
+**When it runs.** In [`cic_expo_admin_program`](#fn-cic_expo_admin_program), for Add a Program Item, and in [`cic_expo_admin_item`](#fn-cic_expo_admin_item), for an item that can still change.
+
+**What goes in / what comes out.** The item's row (an empty Workshop for a new one). It prints the rows. The caller opens and closes the form.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_item_rows">
+  <Step lines="1">The name and the row it is given.</Step>
+  <Step lines="2-3">The image's address at the medium size, from WordPress's `wp_get_attachment_image_url`, or `''`. The table starts.</Step>
+  <Step lines="4-8">Program Format: Workshop, Talk or Panel, from `CIC_EXPO_FORMATS`.</Step>
+  <Step lines="9-10">Title and description.</Step>
+  <Step lines="11-12">Who it's for, in a few words, and the capacity, which only a Workshop uses (empty for an open Workshop).</Step>
+  <Step lines="13-15">The image: a preview, the Media Library ID, and Choose image and Remove buttons. `careers-industry-core/assets/admin.js` opens the Media Library for the box marked `data-cic-photo`.</Step>
+  <Step lines="16-21">Status: Draft or Published. Cancelling has its own button.</Step>
+</Walkthrough>
+
+**If you changed this.** Each box's `name` must match what [`cic_expo_do_item`](#fn-cic_expo_do_item) reads.
+
+**Related.** Uses `cic_expo_format_label` and `cic_expo_item_status_label`. Called by [`cic_expo_admin_program`](#fn-cic_expo_admin_program) and [`cic_expo_admin_item`](#fn-cic_expo_admin_item).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_item" hash="b6fdec8c5c">
+<Summary>Draws one Program Item's box: its form and Cancel, or its details when it can't change, then its people with their buttons, and a way to add someone.</Summary>
+
+**When it runs.** From [`cic_expo_admin_program`](#fn-cic_expo_admin_program), when the address names one of the Expo's items.
+
+**What goes in / what comes out.** The Expo's row and the item's row. It prints the box.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_item">
+  <Step lines="1">The name and the two rows it is given.</Step>
+  <Step lines="2-5">`$fixed` is true when the Expo is closed or the item is cancelled. Whether it is a Panel. The box starts, with its heading and a Close link.</Step>
+  <Step lines="6-7">Fixed: its status, who it's for and its places as text, and its description.</Step>
+  <Step lines="8-14">Otherwise, its form for `item_save` with Save Program Item, and a second form with Cancel this Program Item, which asks first through `confirm`.</Step>
+  <Step lines="15-17">Its people, and the heading Panelists or Presenters, and the table's headings.</Step>
+  <Step lines="18-19">For each person: name, email, role, and status. A Panelist still invited shows when the invitation went and whether it was reminded.</Step>
+  <Step lines="20-31">While it can change, a Panel's people get Make moderator, or Not the moderator for the one who is.</Step>
+  <Step lines="32-44">A Panelist whose invitation waits or was declined also gets Send again.</Step>
+  <Step lines="45-55">Everyone gets Remove.</Step>
+  <Step lines="56-61">The row ends. With no people, one row says so. The table ends.</Step>
+  <Step lines="62-65">Fixed: the box ends here.</Step>
+  <Step lines="66-70">A Panel: Invite a Panelist, [`cic_expo_admin_panel_invite`](#fn-cic_expo_admin_panel_invite).</Step>
+  <Step lines="71-75">A Workshop or Talk: an Email and a Name box and Add presenter. Someone with an account is linked to it.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff manage presenters and Panelists only here. The end-to-end tests in `28-expo-program` use it by its `id`s, like `#expo-people`.
+
+**Related.** Calls [`cic_expo_item_rows`](#fn-cic_expo_item_rows), [`cic_expo_admin_panel_invite`](#fn-cic_expo_admin_panel_invite), [`cic_expo_form`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_form) and functions in `program.php`. Its buttons are answered by the Program actions on this page. Called by [`cic_expo_admin_program`](#fn-cic_expo_admin_program).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_panel_invite" hash="a6e280f51e">
+<Summary>Draws Invite a Panelist: a list of the people in the Panel pool, grouped by where they come from, and the Invite Panelist button.</Summary>
+
+**When it runs.** In [`cic_expo_admin_item`](#fn-cic_expo_admin_item), for a Panel that can still change.
+
+**What goes in / what comes out.** The Expo's row and the Panel's row. It prints the form.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_panel_invite">
+  <Step lines="1">The name and the two rows it is given.</Step>
+  <Step lines="2-3">The pool from `cic_expo_panel_pool`, leaving out anyone already on this Panel, and the heading.</Step>
+  <Step lines="4-7">An empty pool: a sentence on where Panelists come from, and nothing more.</Step>
+  <Step lines="8-9">The form for `person_add`, and the start of the list.</Step>
+  <Step lines="10-20">One group per pool, in order (Representatives, alumni, faculty), each skipped when empty. Each option's value is the person's `key`; its text is the name, the organization for a Representative, and the email.</Step>
+  <Step lines="21-23">The button, and a sentence on what the invitation does: accept and decline links, and a reminder after 5 days.</Step>
+</Walkthrough>
+
+**If you changed this.** Only someone in the list can be invited, because [`cic_expo_do_person_add`](#fn-cic_expo_do_person_add) looks the key up in the same pool.
+
+**Related.** Uses `cic_expo_panel_pool`, `cic_expo_pool_label` and [`cic_expo_form`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_form). Called by [`cic_expo_admin_item`](#fn-cic_expo_admin_item).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_packages" hash="438eb9a715">
+<Summary>Draws the Sponsorship Packages section: one row per package with how many are sold, and a row to add one. Once the Expo is closed, the same table as plain text.</Summary>
+
+**When it runs.** From [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo), after the Expo Schedule.
+
+**What goes in / what comes out.** The Expo's row. It prints the section.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_packages">
+  <Step lines="1">The name and the row it is given.</Step>
+  <Step lines="2-3">How many Table Registrations hold each package (`cic_expo_taken`), and the packages, both from `expos.php`.</Step>
+  <Step lines="4-15">Closed: a plain table of name, price (or "No charge"), benefits, tables, active and "Sold 3 of 5" or "Sold 3 (no limit)". `number_format` adds commas to the price. Then it stops.</Step>
+  <Step lines="16-17">Open: the heading, a sentence on how packages work, and the table's headings.</Step>
+  <Step lines="18-24">One row per package from [`cic_expo_package_row`](#fn-cic_expo_package_row), with its sold text, or a row saying there are none.</Step>
+  <Step lines="25-40">The row to add one: one table, no limit, next in order, and active. The table ends.</Step>
+</Walkthrough>
+
+**If you changed this.** What partners can choose would follow the rows staff save. The end-to-end test `24-expo-registrations`, "an Expo that is over keeps its details and packages…", checks the plain table.
+
+**Related.** Calls [`cic_expo_package_row`](#fn-cic_expo_package_row). Its rows are answered by [`cic_expo_do_package`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_package) and [`cic_expo_do_package_delete`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_package_delete). Called by [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_package_row" hash="618e4af7d0">
+<Summary>Prints one row of the packages table: name, price, benefits, tables, limit, order and active as boxes, how many are sold, and Save and Delete.</Summary>
+
+**When it runs.** In [`cic_expo_admin_packages`](#fn-cic_expo_admin_packages), once per package and once for the empty row.
+
+**What goes in / what comes out.** The Expo's ID, the package's row (ID 0 for the new one) and its sold text. It prints the row.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_package_row">
+  <Step lines="1">The name and the three things it is given.</Step>
+  <Step lines="2-5">The package's ID, the form's `id` (`expo-pkg-4`, or `expo-pkg-new`), the `form` <Term k="attribute">attribute</Term> every box carries, and the words screen readers hear for it.</Step>
+  <Step lines="6">The row, with its own `id`.</Step>
+  <Step lines="7-13">The seven boxes, each tied to the form in the last cell and labelled for screen readers. An empty Limit shows "No limit".</Step>
+  <Step lines="14">How many are sold.</Step>
+  <Step lines="15-16">The form for `save_package` with the package's ID, and Save or Add package.</Step>
+  <Step lines="17-23">A saved package also gets Delete, in its own form. The row ends.</Step>
+</Walkthrough>
+
+**If you changed this.** A box without the `form` attribute would not be sent with Save.
+
+**Related.** Uses [`cic_expo_form`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_form). Called by [`cic_expo_admin_packages`](#fn-cic_expo_admin_packages).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_regs" hash="6aa4b1bcf0">
+<Summary>Draws the Table Registrations section: filter links with counts, then one row per registration with its organization, package, status, payment, table, what it is looking for, disciplines, website, Representatives, who registered it, and the buttons its status allows.</Summary>
+
+**When it runs.** From [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo), after Sponsorship Packages.
+
+**What goes in / what comes out.** The Expo's row. It prints the section.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_regs">
+  <Step lines="1">The name and the row it is given.</Step>
+  <Step lines="2-5">The filter, the counts, the registrations of that status, and the Expo's Spaces.</Step>
+  <Step lines="6">The heading, and a sentence on when the organization's Members are emailed.</Step>
+  <Step lines="7-16">The filter links: All with the total (`array_sum`), then each status with its count. The one shown is marked current. `implode` joins them with a bar.</Step>
+  <Step lines="17">The table's headings.</Step>
+  <Step lines="18">`$entries = null;` is set and never used.</Step>
+  <Step lines="19-24">For each registration: its ID, the organization's name and logo, and the account that registered it. The row starts.</Step>
+  <Step lines="25-27">Organization with its logo, package with its price and tables, and status with any note.</Step>
+  <Step lines="28-38">Payment: for a confirmed registration (or one asking to withdraw), a drop-down and Save, in a form for `reg_pay`. Otherwise the label as text.</Step>
+  <Step lines="39-48">Table: a box for the label, and a drop-down of Spaces when the Expo has any, with Save, in a form for `reg_table`.</Step>
+  <Step lines="49-51">What it is looking for, its disciplines by name, and its website as a link without `https://`.</Step>
+  <Step lines="52-53">Its Representatives with their addresses, each <Term k="escape">escaped</Term>, and who registered it and when.</Step>
+  <Step lines="54-59">The buttons each status allows: Confirm and Decline for one waiting, Approve and Refuse withdrawal for one asking, Reopen for one declined or withdrawn.</Step>
+  <Step lines="60-62">None at all once the Expo is closed.</Step>
+  <Step lines="63-77">Each button in its own form for `reg_act`. Decline and Refuse withdrawal each get a box for a note to the organization.</Step>
+  <Step lines="78-84">The row ends. With none, one row says so, in words that fit the filter. The table ends.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff confirm partners here. The end-to-end tests in `24-expo-registrations` (the `staff screens` group) press these buttons and read the rows by `id`, like `#expo-reg-3`. Payment and table stay open on a closed Expo, since they never ask whether it is closed.
+
+**Related.** Uses [`cic_expo_get_view`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_get_view), [`cic_expo_reg_counts`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_reg_counts), [`cic_expo_regs_of`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_regs_of), the labels, [`cic_expo_form`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_form) and `cic_org_logo`. Its buttons are answered by [`cic_expo_do_act`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_act), [`cic_expo_do_pay`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_pay) and [`cic_expo_do_table`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_table). Called by [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_attend_group_label" hash="cff8a34982">
+<Summary>Turns an Expo Attendee's group (`student`, `faculty`, `alumni`) into the words staff read: Students, Faculty, Alumni.</Summary>
+
+**When it runs.** In the Expo Attendees counts and list, on the check-in screen, in the Report, in the attendees CSV, and in the report CSV in `day.php`.
+
+**What goes in / what comes out.** The group. It hands back the label.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_attend_group_label">
+  <Step lines="1">The name, the group it is given, and `: string`.</Step>
+  <Step lines="2-5">The three groups and their labels.</Step>
+  <Step lines="6">The lookup, with the group itself in capitals for anything unknown.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every staff screen and CSV that names a group would follow.
+
+**Related.** Called by [`cic_expo_admin_attendees`](#fn-cic_expo_admin_attendees), [`cic_expo_admin_checkin`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_admin_checkin), [`cic_expo_admin_report`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_admin_report), [`cic_expo_attend_csv`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_attend_csv) and code in `day.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_attend_source_label" hash="ee7522e38e">
+<Summary>Says how an Expo Attendee came to attend: "Signed up", or "Booked a Review Session" for a student signed up by booking at the Expo's Review Event.</Summary>
+
+**When it runs.** In the Source column of the Expo Attendees list, and in the attendees CSV.
+
+**What goes in / what comes out.** The source (`signup` or `booking`). It hands back the label.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_attend_source_label">
+  <Step lines="1">The name, the source it is given, and `: string`.</Step>
+  <Step lines="2-4">The two sources and their labels.</Step>
+  <Step lines="5">The lookup, with the source itself in capitals for anything unknown.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The list and the CSV would follow. Someone staff added shows "Signed up", since [`cic_expo_do_attend_add`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_attend_add) signs them up with that source.
+
+**Related.** Called by [`cic_expo_admin_attendees`](#fn-cic_expo_admin_attendees) and [`cic_expo_attend_csv`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_attend_csv).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_attendees_of" hash="2dc3fd9f97">
+<Summary>Reads an Expo's attending Expo Attendees in the order they signed up, each with their account. A row whose account is gone is left out.</Summary>
+
+**When it runs.** For the Expo Attendees list, the check-in screen, and the attendees CSV.
+
+**What goes in / what comes out.** The Expo's ID. It hands back a list of rows, each with its account under `user`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_attendees_of">
+  <Step lines="1">The name, the ID it is given, and `: array`.</Step>
+  <Step lines="2-4">WordPress's database helper, the Expo Attendees table's name, and an empty result.</Step>
+  <Step lines="5">One query for the rows with status `attending`, in the order they were made (`ORDER BY id`).</Step>
+  <Step lines="6-8">WordPress's `cache_users` reads all their accounts in one go, so the loop below asks the database nothing more.</Step>
+  <Step lines="9-14">For each row, its account from `get_userdata`. A row with an account gets it added; one without is skipped.</Step>
+  <Step lines="15-16">It hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** The list, check-in and the CSV would change together. `dev/checks.php`'s `P11` check reads this function's code and expects `cache_users(` before `get_userdata(`, so the accounts stay one query.
+
+**Related.** Uses `cic_expo_tables`, and `cic_expo_attendee_row` in `attendees.php`. Called by [`cic_expo_admin_attendees`](#fn-cic_expo_admin_attendees), [`cic_expo_admin_checkin`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_admin_checkin) and [`cic_expo_attend_csv`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_attend_csv).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_attendees" hash="7fe4f28eac">
+<Summary>Draws the Expo Attendees section: how many students, faculty and alumni attend, the CSV download, a box to add someone by email while the Expo is open, and the list.</Summary>
+
+**When it runs.** From [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo), after Table Registrations.
+
+**What goes in / what comes out.** The Expo's row. It prints the section.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_attendees">
+  <Step lines="1">The name and the row it is given.</Step>
+  <Step lines="2-3">The counts by group (`cic_expo_attend_counts` in `attendees.php`) and the rows from [`cic_expo_attendees_of`](#fn-cic_expo_attendees_of).</Step>
+  <Step lines="4-13">The CSV's address: `admin-post.php` with `action=cic_expo_attend_csv` and a nonce.</Step>
+  <Step lines="14-15">The time zone, and the heading with a sentence that gives the sign-up deadline.</Step>
+  <Step lines="16-20">The counts, one per group.</Step>
+  <Step lines="21">The Download Expo Attendees CSV button.</Step>
+  <Step lines="22-26">While the Expo is open, Add an Expo Attendee: an email box in a form for `attend_add`.</Step>
+  <Step lines="27">The table's headings: Name, Group, Source, Signed up at.</Step>
+  <Step lines="28-32">One row each: name and email, group, source, and the row's `updated` time in Chicago as when they signed up.</Step>
+  <Step lines="33-37">With none, one row says so. The table ends.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see attendance differently. The end-to-end test `26-expo-attendees`, "staff see counts and the CSV", reads it.
+
+**Related.** Uses [`cic_expo_attendees_of`](#fn-cic_expo_attendees_of), the two labels, [`cic_expo_form`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_form) and `cic_expo_signup_close_ts`. Its form is answered by [`cic_expo_do_attend_add`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_attend_add). Called by [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo).
+</Function>

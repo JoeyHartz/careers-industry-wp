@@ -1,0 +1,121 @@
+---
+title: Clashes
+description: The fifth part of schedule.php. Who is in each Schedule Entry, the clashes staff are warned about, and the names of each Program Item's presenters.
+source: careers-industry-core/inc/expo/schedule.php
+sidebar:
+  label: Clashes
+  order: 5
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the fifth part of [`schedule.php`](/codebase/careers-industry-core/inc/expo/schedule/). Several [Schedule Entries](/domain-words/#schedule-entry) may run at the same time, and that is often right: the career fair runs all day while Workshops run beside it. Three kinds of overlap are mistakes, and staff are warned about each:
+
+- **A Space clash:** two entries in the same [Space](/domain-words/#space) at once.
+- **A person clash:** one person in two entries at once. The people of an entry are the presenters and accepted [Panelists](/domain-words/#panelist) of a [Program Item](/domain-words/#program-item), and the approved [Reviewers](/domain-words/#reviewer) of the [Expo](/domain-words/#expo)'s [Review Event](/domain-words/#review-event).
+- **A capacity clash:** a Workshop that holds more people than its Space.
+
+The rule that finds them, [`cic_expo_clashes`](/codebase/careers-industry-core/inc/expo/rules/schedule-and-places/#fn-cic_expo_clashes), lives in `rules.php` as a <Term k="pure-function">pure function</Term>. This part reads what it needs from the <Term k="database">database</Term>, hands it over, and writes each clash in words.
+
+## Where it fits
+
+- [`cic_expo_admin_schedule`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_schedule) in `admin.php` lists the clashes above the Schedule on the Expo's screen.
+- The run of show and the <Term k="csv">CSV</Term> ([Run of show and CSV](/codebase/careers-industry-core/inc/expo/schedule/run-of-show/)) name each entry's presenters with [`cic_expo_schedule_presenters`](#fn-cic_expo_schedule_presenters).
+- `program.php` uses [`cic_expo_person_key`](#fn-cic_expo_person_key) to tell people apart when it adds a person to a Program Item and when it lists who staff may invite to a Panel.
+
+## Before reading this
+
+[Schedule Entries](/codebase/careers-industry-core/inc/expo/schedule/entries/) explains the entries. The people of a Program Item are rows of the <Term k="table">table</Term> `wp_cic_expo_people`, explained on [`program.php`](/codebase/careers-industry-core/inc/expo/program/). Reviewers are rows of `wp_cic_rev_reviewers`, explained on the reviews folder's [`schema.php`](/codebase/careers-industry-core/inc/reviews/schema/).
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_person_key" hash="8f796f3085">
+<Summary>Makes one short key for a person, so the same person is recognized in two places: `u:` and their account's ID, or `e:` and their email when they have no account.</Summary>
+
+**When it runs.** In [`cic_expo_schedule_people`](#fn-cic_expo_schedule_people) for each presenter, Panelist and Reviewer. In `program.php`, [`cic_expo_person_add`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_add) uses it to refuse adding the same person to a Program Item twice, and [`cic_expo_panel_pool`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_panel_pool) uses it to list each person staff may invite to a Panel once.
+
+**What goes in / what comes out.** An account ID (0 for none) and an email. It hands back `u:42`, or `e:` with the email trimmed and in lowercase, or an empty string when there is neither.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_person_key">
+  <Step lines="1">The name, the two values, and `: string`.</Step>
+  <Step lines="2-3">An account wins. Otherwise a non-empty email, trimmed and lowercased with `strtolower`, so `Ana@Example.com` and `ana@example.com ` are the same key. Otherwise an empty string.</Step>
+</Walkthrough>
+
+**If you changed this.** Someone who is in one entry by account and in another by email alone gets two different keys, so a clash between those two isn't found. Lowercasing matters: without it, one email typed two ways would be two people.
+
+**Related.** Called by [`cic_expo_schedule_people`](#fn-cic_expo_schedule_people), and by `cic_expo_person_add` and `cic_expo_panel_pool` in `program.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_schedule_people" hash="daac0cf7a3">
+<Summary>Works out who is in each entry: the presenters and accepted Panelists of each Program Item's entry, and the approved Reviewers on the Review Event's entry, with a name to show for each.</Summary>
+
+**When it runs.** In [`cic_expo_schedule_clashes`](#fn-cic_expo_schedule_clashes) for every entry with a time, and in [`cic_expo_schedule_presenters`](#fn-cic_expo_schedule_presenters) for the Program Items' entries only.
+
+**What goes in / what comes out.** The Expo's ID and a list of its entries. It hands back two <Term k="array">arrays</Term>: for each entry ID, the list of person keys in it; and for each person key, the name to show.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_schedule_people">
+  <Step lines="1">The name, the Expo and the entries, and `: array`.</Step>
+  <Step lines="2-6">The database object, the tables' names, and three empty arrays: people by entry, names by key, and entries by Program Item.</Step>
+  <Step lines="7-11">For each `item` entry, its Program Item's ID points to the entry's ID.</Step>
+  <Step lines="12-14">If there are any, one <Term k="query">query</Term> reads their people: every `presenter`, and each `panelist` or `moderator` whose status is `accepted`. The IDs are joined into the <Term k="sql">SQL</Term> as whole numbers (`intval`), so nothing else can get in.</Step>
+  <Step lines="15-19">Each person gets a key ([`cic_expo_person_key`](#fn-cic_expo_person_key)). Someone with neither an account nor an email is skipped.</Step>
+  <Step lines="20-25">The first name seen for a key is kept, or the email when the name is empty. Then the key is added to each entry of that Program Item.</Step>
+  <Step lines="26-29">If one of the entries is the Review Event's, the Expo's Review Event is read ([`cic_expo_review`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review)) and, if it exists, a query reads its `approved` Reviewers from the reviews code's table ([`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables)).</Step>
+  <Step lines="30-37">Each Reviewer with a key gets a name the same way, and is added to the first Review Event entry in the list.</Step>
+  <Step lines="38-39">Both arrays go back.</Step>
+</Walkthrough>
+
+**If you changed this.** The clash warnings on the Expo's screen, and the names on the run of show and in the CSV, follow who is counted here. Invited Panelists who haven't answered, and declined ones, are not counted, so they never cause a clash.
+
+**Related.** Uses [`cic_expo_person_key`](#fn-cic_expo_person_key), `cic_expo_tables` in `schema.php`, `cic_expo_review` in `review.php` and `cic_rev_tables` in the reviews code. Called by [`cic_expo_schedule_clashes`](#fn-cic_expo_schedule_clashes) and [`cic_expo_schedule_presenters`](#fn-cic_expo_schedule_presenters).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_schedule_clashes" hash="77da61fef4">
+<Summary>Finds the clashes in an Expo's Schedule and writes each one as a sentence staff can read, like "Room 101: Workshop A and Talk B overlap."</Summary>
+
+**When it runs.** Each time staff open an Expo's screen: [`cic_expo_admin_schedule`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_schedule) in `admin.php` lists what it finds.
+
+**What goes in / what comes out.** The Expo's ID. It hands back a list of clashes. Each has a `type` (`space`, `person` or `capacity`), the two entries' IDs `a` and `b` (`b` is 0 for a capacity clash), `who` (the person's key, for a person clash), and `text`, the sentence.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_schedule_clashes">
+  <Step lines="1">The name, the Expo's ID, and `: array`.</Step>
+  <Step lines="2-6">The entries that have a time ([`cic_expo_timed`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_timed)), the Spaces ([`cic_expo_spaces`](/codebase/careers-industry-core/inc/expo/schedule/spaces/#fn-cic_expo_spaces)), the tables' names, and an empty list of capacities.</Step>
+  <Step lines="7-13">The Program Items of those entries. One query reads the capacity of each one that is a Workshop, so Talks and Panels have none.</Step>
+  <Step lines="14-26">The rows `cic_expo_clashes` needs: each entry's ID, times and Space, its Workshop's capacity (0 for anything else), and its Space's capacity. `$byid` keeps each entry under its ID for the sentences later.</Step>
+  <Step lines="27-29">Who is in each entry ([`cic_expo_schedule_people`](#fn-cic_expo_schedule_people)), then each clash [`cic_expo_clashes`](/codebase/careers-industry-core/inc/expo/rules/schedule-and-places/#fn-cic_expo_clashes) finds.</Step>
+  <Step lines="30-33">For each clash: its two entries, a short function that gives an entry's title (or "Entry #" and its ID when it has none), and the name of the first entry's Space.</Step>
+  <Step lines="34-35">A Space clash: "Room 101: Workshop A and Talk B overlap."</Step>
+  <Step lines="36-38">A person clash: the person's name, or their key without its `u:` or `e:`, then "is in … and … at the same time."</Step>
+  <Step lines="39-41">A capacity clash: "Workshop A holds 40 people, more than Room 101’s 30."</Step>
+  <Step lines="42-45">Each clash keeps its own fields and gains its `text`. The list goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see different warnings above the Schedule. The warnings never stop a save: staff may decide a clash is fine. Two entries with no Space never clash by Space, and entries that only touch, one ending as the next starts, don't overlap. The end-to-end test "two entries in one Space show a clash warning" expects "Room 101: Workshop A and Talk B overlap." and only one clash after an entry with no Space is added at the same time.
+
+**Related.** Uses [`cic_expo_timed`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_timed), [`cic_expo_entries`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entries), [`cic_expo_spaces`](/codebase/careers-industry-core/inc/expo/schedule/spaces/#fn-cic_expo_spaces), `cic_expo_tables`, [`cic_expo_schedule_people`](#fn-cic_expo_schedule_people) and `cic_expo_clashes` in `rules.php`. Called by `cic_expo_admin_schedule` in `admin.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_schedule_presenters" hash="7444eff54f">
+<Summary>Lists the names of the presenters and accepted Panelists of each Program Item's entry.</Summary>
+
+**When it runs.** In [`cic_expo_runofshow`](/codebase/careers-industry-core/inc/expo/schedule/run-of-show/#fn-cic_expo_runofshow) and [`cic_expo_schedule_csv`](/codebase/careers-industry-core/inc/expo/schedule/run-of-show/#fn-cic_expo_schedule_csv), which show them beside each entry.
+
+**What goes in / what comes out.** The Expo's ID and its entries. It hands back, for each Program Item's entry ID, a list of names, each once.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_schedule_presenters">
+  <Step lines="1">The name, the Expo and the entries.</Step>
+  <Step lines="2">Only the `item` entries go to [`cic_expo_schedule_people`](#fn-cic_expo_schedule_people), so Reviewers are never listed as presenters.</Step>
+  <Step lines="3-6">For each entry, its keys become names. `array_unique` drops a name that appears twice, and `array_values` numbers the list from 0 again.</Step>
+  <Step lines="7-8">The names go back.</Step>
+</Walkthrough>
+
+**If you changed this.** The run of show and the CSV would name different people. Nothing stores the names.
+
+**Related.** Uses [`cic_expo_schedule_people`](#fn-cic_expo_schedule_people). Called by [`cic_expo_runofshow`](/codebase/careers-industry-core/inc/expo/schedule/run-of-show/#fn-cic_expo_runofshow) and [`cic_expo_schedule_csv`](/codebase/careers-industry-core/inc/expo/schedule/run-of-show/#fn-cic_expo_schedule_csv).
+</Function>

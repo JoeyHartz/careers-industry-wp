@@ -1,0 +1,366 @@
+---
+title: pitches.php
+description: Program Pitches, from who may pitch to what an approval makes. A partner with a table, or an alum, pitches a Workshop or a Talk; staff approve it, decline it or ask for changes; an approved pitch becomes a draft Program Item with its presenters.
+source: careers-industry-core/inc/expo/pitches.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+A [Program Pitch](/domain-words/#program-pitch) is someone's proposal of a Workshop or a Talk for the [Expo](/domain-words/#expo)'s [Program](/domain-words/#program). This <Term k="file">file</Term> holds the whole life of one:
+
+- **Who may pitch.** A member of a [Partner Organization](/domain-words/#partner-organization) whose Table Registration isn't declined or withdrawn (waiting is enough), or an alum. Both need an approved account, and the Expo must be Published, not over, and before its Pitches close date. Nobody may have more than 5 pitches waiting at one Expo.
+- **Pitching.** The form is checked, an alum who isn't attending yet is signed up as an [Expo Attendee](/domain-words/#expo-attendee), the pitch is stored, the pitcher gets a receipt and staff an alert.
+- **Changes and decisions.** Staff approve, decline or ask for changes, with a note. When staff ask for changes, the pitcher edits and sends it again. The pitcher may withdraw a pitch still waiting.
+- **Approval.** An approved pitch becomes a draft [Program Item](/domain-words/#program-item), with the pitcher and their co-presenters as its presenters. Staff publish it and give it a time from there.
+
+Pitches live in the <Term k="table">table</Term> `wp_cic_expo_pitches`. They are personal data: a pitcher sees only their own, through the routes in `rest.php`, and staff see them all on the Expo's Pitches screen.
+
+## Where it fits
+
+Choose Next to follow a pitch from the form to staff's decision.
+
+<Flow title="A pitch, from sending to approval">
+  <Stage label="Send" who="browser">A signed-in partner or alum sends the pitch <Term k="form">form</Term>. The <Term k="browser">browser</Term> sends it to the <Term k="rest-api">REST API</Term> at `POST /ci/v1/expo/pitches`.</Stage>
+  <Stage label="Check" who="plugin">[`cic_expo_pitch_create`](#fn-cic_expo_pitch_create) asks [`cic_expo_pitch_can`](#fn-cic_expo_pitch_can) whether they may pitch, cleans the form with `cic_expo_pitch_clean` in [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/pitches-and-invitations/#fn-cic_expo_pitch_clean), and counts their waiting pitches.</Stage>
+  <Stage label="Store" who="database">Under the Expo's <Term k="lock">lock</Term> it checks again and writes the pitch as `submitted`. After the lock, the pitcher gets the <Term k="email">email</Term> `expo_pitch_received` and staff get `expo_alert_pitch`.</Stage>
+  <Stage label="Decide" who="plugin">On the staff screen, [`cic_expo_pitch_act`](#fn-cic_expo_pitch_act) moves the pitch by the status table in `rules.php`. An approval first makes a draft Program Item ([`cic_expo_pitch_make_item`](#fn-cic_expo_pitch_make_item)), then the pitcher is emailed.</Stage>
+</Flow>
+
+The status table, [`cic_expo_pitch_next`](/codebase/careers-industry-core/inc/expo/rules/pitches-and-invitations/#fn-cic_expo_pitch_next), and the form's checks are in `rules.php`. The emails are written in [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/panels-and-pitches/). The draft item and its people are made by [`program.php`](/codebase/careers-industry-core/inc/expo/program/). The staff screen and its buttons are in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/program/).
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function line by line. [About rules.php](/codebase/careers-industry-core/inc/expo/rules/) explains why the rules live in their own file.
+
+A pitch has one of four statuses: `submitted` (waiting for staff), `changes` (staff asked for changes), `approved` and `declined`. A pitch the pitcher withdrew is `declined`, with `(withdrawn)` as its note.
+
+Code that reads and then writes a pitch holds the Expo's lock, through `cic_expo_locked` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), so two people can't change one pitch at once. Emails go out after the lock.
+
+## What runs when the file loads
+
+The file stops if `ABSPATH` isn't defined, meaning it was opened on its own rather than loaded by <Term k="wordpress">WordPress</Term>. Then it sets two <Term k="constant">constants</Term>:
+
+- `CIC_EXPO_PITCH_WITHDRAWN` is `(withdrawn)`, the note a withdrawal leaves, so the pitch reads as the pitcher's own act and never as a staff note. `day.php` reads it too, to report withdrawn pitches apart from declined ones.
+- `CIC_EXPO_PITCH_STATUSES` lists the four statuses. No code reads it: the statuses are written out where they are needed.
+
+Everything else is a function, run when other code calls it.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_status_label" hash="7e9f8188e3">
+<Summary>A pitch's status in the words people read: "Waiting for staff", "Changes asked for", "Approved" or "Declined".</Summary>
+
+**When it runs.** On staff's Pitches screen ([`cic_expo_admin_pitches`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_pitches)), in the Expo's report ([`cic_expo_report_pitch_label`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_report_pitch_label)), and in a person's data export (`cic_priv_groups` in `inc/privacy.php`).
+
+**What goes in / what comes out.** The status. It hands back the label.
+
+<Walkthrough file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_status_label">
+  <Step lines="1">The name and the status.</Step>
+  <Step lines="2-7">A small list of the four labels. Any other status is shown with its first letter made a capital.</Step>
+  <Step lines="8">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff and people downloading their data would read the new words. The pitcher's own page has its own labels in the theme's <Term k="javascript">JavaScript</Term>.
+
+**Related.** Called by [`cic_expo_admin_pitches`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_pitches), [`cic_expo_report_pitch_label`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_report_pitch_label) and `cic_priv_groups`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_close_ts" hash="46be9220e3">
+<Summary>When Program Pitches close for an Expo: the time staff set, or the default.</Summary>
+
+**When it runs.** In [`cic_expo_pitch_can`](#fn-cic_expo_pitch_can), in the public data (`cic_expo_front_build` in [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_build)), and on the staff screens: [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save), which tells staff when a move of the Expo moves the date, [`cic_expo_details_rows`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_details_rows), [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo) and [`cic_expo_admin_pitches`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_pitches).
+
+**What goes in / what comes out.** The Expo. It hands back a <Term k="timestamp">timestamp</Term>.
+
+<Walkthrough file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_close_ts">
+  <Step lines="1-2">The name, and the setting `pitch_close`, 0 when it isn't set.</Step>
+  <Step lines="3-4">That time if it is set, else the default, 23:59 thirty days before the Expo ([`cic_expo_pitch_close_default`](/codebase/careers-industry-core/inc/expo/rules/pitches-and-invitations/#fn-cic_expo_pitch_close_default)), in Chicago's <Term k="time-zone">time zone</Term> from `cic_ev_tz`.</Step>
+</Walkthrough>
+
+**If you changed this.** Pitches would close at another time, on the page and in the check alike. The end-to-end test "after the Pitches close date, a pitch is closed; the date follows the form" covers it.
+
+**Related.** The other deadlines are [`cic_expo_close_ts`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_close_ts) and [`cic_expo_signup_close_ts`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_signup_close_ts).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_message" hash="02666ed06d">
+<Summary>What to tell someone who can't pitch, for each reason [`cic_expo_pitch_can`](#fn-cic_expo_pitch_can) gives.</Summary>
+
+**When it runs.** In [`cic_expo_pitch_refused`](#fn-cic_expo_pitch_refused), which makes the error a route hands back.
+
+**What goes in / what comes out.** The reason's code. It hands back a sentence.
+
+<Walkthrough file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_message">
+  <Step lines="1">The name and the code.</Step>
+  <Step lines="2-7">`signin`: "Sign in to pitch a Program Item." `inactive`: "Your account isn’t active." `not_pitcher`: "Program Pitches are for organizations with a table at the Expo, and for alumni." `closed`: "Program Pitches are closed." Any other code: "You can’t pitch a Program Item."</Step>
+  <Step lines="8">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** People refused by the routes would read the new words. The page decides what to show before anyone sends the form, from the code that `GET /ci/v1/expo/me` hands it, and has its own words for that.
+
+**Related.** Called by [`cic_expo_pitch_refused`](#fn-cic_expo_pitch_refused).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_can" hash="866832022b">
+<Summary>Says whether a person may pitch to an Expo now: `''` when they may, else `signin`, `inactive`, `not_pitcher` or `closed`.</Summary>
+
+**When it runs.** When a pitch is sent ([`cic_expo_pitch_create`](#fn-cic_expo_pitch_create), twice: before and under the lock), when one is sent again ([`cic_expo_pitch_update`](#fn-cic_expo_pitch_update)), and in the `GET /ci/v1/expo/me` route in `rest.php`, which tells the page whether to show the pitch form.
+
+**What goes in / what comes out.** The account's ID (0 when signed out) and the Expo. It hands back the code.
+
+<Walkthrough file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_can">
+  <Step lines="1-5">The name, and the account's kind as the Expo's rules see it ([`cic_expo_kind`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_kind)). No account: `signin`.</Step>
+  <Step lines="6-8">An account that isn't approved (`cic_user_status`): `inactive`.</Step>
+  <Step lines="9-14">Anyone but an alum must be a partner: the same check as registering a table ([`cic_expo_can`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_can)), for their organization (`cic_user_org`). `''` and `closed` both pass, since a closed registration still leaves them a partner. `inactive` stays `inactive`; anything else is `not_pitcher`.</Step>
+  <Step lines="15-19">Their organization must have a Table Registration ([`cic_expo_reg_for_org`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_for_org)) that isn't declined or withdrawn. A waiting one is enough.</Step>
+  <Step lines="20-22">For everyone: the Expo must be Published, not over, and before the Pitches close date ([`cic_expo_pitch_close_ts`](#fn-cic_expo_pitch_close_ts)). Otherwise: `closed`.</Step>
+  <Step lines="23-24">All checks passed: `''`.</Step>
+</Walkthrough>
+
+**If you changed this.** Who may pitch would change on the page and in the routes together. Students, faculty and other partners without a table are `not_pitcher`. The end-to-end test "who may pitch: a partner with a table and an alum, not a student" covers it.
+
+**Related.** Uses [`cic_expo_kind`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_kind), [`cic_expo_can`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_can), [`cic_expo_reg_for_org`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_for_org) and [`cic_expo_pitch_close_ts`](#fn-cic_expo_pitch_close_ts). [`cic_expo_pitch_message`](#fn-cic_expo_pitch_message) turns its codes into words.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_room" hash="8a76e5f066">
+<Summary>Says whether a person has room for another pitch: fewer than 5 of their pitches at the Expo are waiting (`submitted` or `changes`).</Summary>
+
+**When it runs.** In [`cic_expo_pitch_full`](#fn-cic_expo_pitch_full).
+
+**What goes in / what comes out.** The statuses of the person's pitches at one Expo. It hands back `true` when there is room. It is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_room">
+  <Step lines="1-3">It counts the statuses that are `submitted` or `changes`. Fewer than 5: room. Decided pitches don't count, so a person can pitch again once staff answer.</Step>
+</Walkthrough>
+
+**If you changed this.** The limit would change. `dev/checks.php` <Term k="test">tests</Term> it with no pitches, with four waiting among decided ones (room), and with five or six waiting (no room).
+
+**Related.** Called by [`cic_expo_pitch_full`](#fn-cic_expo_pitch_full).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_full" hash="c9d3b997b5">
+<Summary>Reads a person's pitches at an Expo and hands back the refusal when they already have 5 waiting, or nothing.</Summary>
+
+**When it runs.** In [`cic_expo_pitch_create`](#fn-cic_expo_pitch_create), twice: before an alum is signed up to attend, and again under the lock, so two pitches sent at once can't both be the fifth.
+
+**What goes in / what comes out.** The account's ID and the Expo's ID. It hands back `null` when there is room, else a `WP_Error`, WordPress's way of handing back an error: `cic_expo_pitch_limit` (409).
+
+<Walkthrough file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_full">
+  <Step lines="1-3">The name and arguments, the <Term k="database">database</Term> connection and the table.</Step>
+  <Step lines="4-6">It reads the statuses of this person's pitches at this Expo and asks [`cic_expo_pitch_room`](#fn-cic_expo_pitch_room). Room: `null`.</Step>
+  <Step lines="7-8">Otherwise: "You already have 5 pitches waiting for a decision. Withdraw one, or wait for staff to answer, before you pitch another."</Step>
+</Walkthrough>
+
+**If you changed this.** `dev/checks.php` checks that the limit is asked before the sign-up and again under the lock before the pitch is written.
+
+**Related.** Uses [`cic_expo_pitch_room`](#fn-cic_expo_pitch_room) and [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_refused" hash="55a1a25420">
+<Summary>Makes the error a route hands back when [`cic_expo_pitch_can`](#fn-cic_expo_pitch_can) says no.</Summary>
+
+**When it runs.** In [`cic_expo_pitch_create`](#fn-cic_expo_pitch_create) and [`cic_expo_pitch_update`](#fn-cic_expo_pitch_update), when the person may not pitch.
+
+**What goes in / what comes out.** The code. It hands back a `WP_Error` named `cic_expo_` and the code, with the sentence from [`cic_expo_pitch_message`](#fn-cic_expo_pitch_message) and a <Term k="status-code">status code</Term>.
+
+<Walkthrough file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_refused">
+  <Step lines="1-11">The status code is 401 (not signed in) for `signin`, 409 (conflict) for `closed`, and 403 (forbidden) for anything else.</Step>
+  <Step lines="12">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The routes hand this error to the browser as it is: its name, its sentence and its status code.
+
+**Related.** Uses [`cic_expo_pitch_message`](#fn-cic_expo_pitch_message).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_row" hash="81ca036a85">
+<Summary>Turns a pitch row as the database hands it back into the form the code uses: numbers as numbers, and the co-presenters as a list.</Summary>
+
+**When it runs.** Each time a pitch is read: in [`cic_expo_pitch_get`](#fn-cic_expo_pitch_get) and [`cic_expo_pitches`](#fn-cic_expo_pitches), and in [`cic_expo_copresenter_pitches`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_copresenter_pitches) in `program.php`.
+
+**What goes in / what comes out.** One row of `wp_cic_expo_pitches`. It hands back the row shaped.
+
+<Walkthrough file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_row">
+  <Step lines="1-4">Six columns become whole numbers: the IDs, the length and the item made from it.</Step>
+  <Step lines="5-6">The co-presenters are stored as <Term k="json">JSON</Term>. They are decoded, and anything that isn't a list becomes an empty one.</Step>
+  <Step lines="7-8">Hands back the row.</Step>
+</Walkthrough>
+
+**If you changed this.** Code compares these with `===`, like a pitch's `user_id` with the person asking; left as text, nobody would ever own their pitch.
+
+**Related.** Called by [`cic_expo_pitch_get`](#fn-cic_expo_pitch_get), [`cic_expo_pitches`](#fn-cic_expo_pitches) and [`cic_expo_copresenter_pitches`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_copresenter_pitches).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_get" hash="e899c359f2">
+<Summary>Reads one pitch by its ID.</Summary>
+
+**When it runs.** Throughout this file, and in `cic_expo_rest_my_pitch` in `rest.php`, which hands a route the caller's own pitch, and [`cic_expo_do_pitch`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_do_pitch) on the staff screen.
+
+**What goes in / what comes out.** The pitch's ID. It hands back the pitch, or `null`, PHP's word for "nothing", when there is none.
+
+<Walkthrough file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_get">
+  <Step lines="1-4">The name, and the read of one row by ID.</Step>
+  <Step lines="5-6">It hands back the row shaped by [`cic_expo_pitch_row`](#fn-cic_expo_pitch_row), or `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** It doesn't check who is asking: its callers do. `rest.php` answers 404, "No such pitch.", for a pitch that isn't the caller's, so nobody learns another person's pitch exists.
+
+**Related.** Uses [`cic_expo_pitch_row`](#fn-cic_expo_pitch_row).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitches" hash="960a28772f">
+<Summary>Reads an Expo's pitches, newest first; only one person's when their ID is given.</Summary>
+
+**When it runs.** In the `GET /ci/v1/expo/pitches` route in `rest.php`, for the signed-in person's own pitches, and on staff's Pitches screen ([`cic_expo_admin_pitches`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_pitches)), for all of them.
+
+**What goes in / what comes out.** The Expo's ID, and an account's ID (0, the default, for everyone's). It hands back the pitches.
+
+<Walkthrough file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitches">
+  <Step lines="1-3">The name, the database connection and the table.</Step>
+  <Step lines="4-11">One read: `( %d = 0 OR user_id = %d )` keeps every pitch when the ID is 0, else only that person's. Newest first, each shaped by [`cic_expo_pitch_row`](#fn-cic_expo_pitch_row).</Step>
+</Walkthrough>
+
+**If you changed this.** A wrong filter here would show a person someone else's pitches. The end-to-end test "only the owner sees and changes a pitch" covers it.
+
+**Related.** Uses [`cic_expo_pitch_row`](#fn-cic_expo_pitch_row). The route shapes each pitch with [`cic_expo_pitch_front`](#fn-cic_expo_pitch_front).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_front" hash="4b040d6527">
+<Summary>A pitch as its owner sees it: their form, its status, staff's note when there is one for them, and whether they withdrew it.</Summary>
+
+**When it runs.** In every pitch route of `rest.php`: the list, a new pitch, a pitch sent again, and a withdrawal.
+
+**What goes in / what comes out.** A pitch. It hands back the fields the owner may see. Who pitched, the organization, the dates and the item made from it are left out.
+
+<Walkthrough file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_front">
+  <Step lines="1-11">The ID and what the pitcher sent: the format, title, description, audience, length, co-presenters and needs. And the status.</Step>
+  <Step lines="12">Staff's note, only when staff asked for changes or declined, and never the withdrawal's `(withdrawn)`.</Step>
+  <Step lines="13-15">`withdrawn` is true for a declined pitch whose note is `(withdrawn)`, so the page says "Withdrawn" rather than "Declined".</Step>
+</Walkthrough>
+
+**If you changed this.** Anything added here goes to the pitcher's browser. The end-to-end tests check a decline shows its note and a withdrawal shows `withdrawn` with no note.
+
+**Related.** Called by the pitch routes in `rest.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_create" hash="5320952533">
+<Summary>Sends a new pitch: it checks the person, the form and their waiting pitches, signs an alum up to attend if needed, stores the pitch under the Expo's lock, and emails the pitcher and staff.</Summary>
+
+**When it runs.** When the browser sends `POST /ci/v1/expo/pitches`, from the route in `rest.php`, after the route's rate limit.
+
+**What goes in / what comes out.** The pitcher's account ID and the form. It hands back the stored pitch, or a `WP_Error`: `cic_expo_none` (404, no Expo), a refusal from [`cic_expo_pitch_refused`](#fn-cic_expo_pitch_refused), `cic_expo_invalid` (400) with each field's message, `cic_expo_pitch_limit` (409), a sign-up's own error, `cic_expo_busy` when the Expo stayed locked, or `cic_expo_db` (500).
+
+<Walkthrough file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_create">
+  <Step lines="1-5">The name and arguments. A pitch is always for the current Expo ([`cic_expo_current`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_current)); there being none is `cic_expo_none`.</Step>
+  <Step lines="6-9">May they pitch ([`cic_expo_pitch_can`](#fn-cic_expo_pitch_can))? If not, the refusal.</Step>
+  <Step lines="10-13">The form is cleaned (`cic_expo_pitch_clean` in [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/pitches-and-invitations/#fn-cic_expo_pitch_clean)); any errors go back together ([`cic_expo_invalid`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_invalid)).</Step>
+  <Step lines="14-17">5 waiting pitches already ([`cic_expo_pitch_full`](#fn-cic_expo_pitch_full)): refused.</Step>
+  <Step lines="18-23">An alum who isn't attending is signed up first ([`cic_expo_attend`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend)), which sends its own confirmation email. It takes the Expo's lock itself, so it runs before this function takes it. A refused sign-up, like one after sign-ups closed, refuses the pitch with that reason; "already attending" is fine.</Step>
+  <Step lines="24-35">Under the lock it asks both checks again, since things may have changed: may they pitch, and is there room.</Step>
+  <Step lines="36-57">It writes the pitch: the Expo, the pitcher, their organization (`cic_user_org`), the cleaned form, status `submitted`, no note, no item, and the time. It hands back the stored pitch, or `cic_expo_db` if the write failed.</Step>
+  <Step lines="58-62">After the lock, any error goes back.</Step>
+  <Step lines="63-65">It writes `expo_pitch_create` to the site's log (`cic_log`), emails the pitcher `expo_pitch_received` ([`cic_expo_pitch_mail`](/codebase/careers-industry-core/inc/expo/notify/panels-and-pitches/#fn-cic_expo_pitch_mail)) and queues staff's alert `expo_alert_pitch` ([`cic_expo_pitch_alert`](/codebase/careers-industry-core/inc/expo/notify/panels-and-pitches/#fn-cic_expo_pitch_alert)).</Step>
+  <Step lines="66-67">Hands back the pitch.</Step>
+</Walkthrough>
+
+**If you changed this.** Keep the order: the sign-up must come before this function's lock, because the lock can't be taken twice, and the emails after it. One gap: an alum signed up here stays signed up if the pitch is then refused under the lock, for example by a fifth pitch sent at the same moment. The end-to-end tests "a pitch is checked, then received" and "an alum who pitches is signed up to attend" cover it.
+
+**Related.** Uses the functions named in the walkthrough. [`cic_expo_pitch_update`](#fn-cic_expo_pitch_update) sends a pitch again.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_update" hash="c82e2e10fb">
+<Summary>Sends a pitch again after staff asked for changes: only its owner, only in status `changes`, and only until the Expo is over, even after the Pitches close date.</Summary>
+
+**When it runs.** When the browser sends `PATCH /ci/v1/expo/pitches/(?P<id>\d+)`, from the route in `rest.php`, after the route's rate limit and its check that the pitch is the caller's.
+
+**What goes in / what comes out.** The pitch's ID, the owner's account ID and the changed fields; fields not sent keep what is stored. It hands back the pitch, or a `WP_Error`: `cic_expo_none` (404), a refusal, `cic_expo_invalid` (400), `cic_expo_over` (409, "This Expo is over."), `cic_expo_bad_move` (409, "This pitch can only be changed when staff have asked for changes.") or `cic_expo_busy`.
+
+<Walkthrough file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_update">
+  <Step lines="1-5">The name and arguments. A pitch that isn't there, or isn't theirs, is "No such pitch."</Step>
+  <Step lines="6-9">May they pitch ([`cic_expo_pitch_can`](#fn-cic_expo_pitch_can))? `closed` passes here: staff asked for changes, so the deadline doesn't stop the answer.</Step>
+  <Step lines="10">It keeps only the seven form fields sent, and fills the rest from the stored pitch.</Step>
+  <Step lines="11-14">The form is cleaned again; errors go back.</Step>
+  <Step lines="15-23">Under the lock it reads the pitch and its Expo again.</Step>
+  <Step lines="24-26">Past the Expo's end: "This Expo is over."</Step>
+  <Step lines="27-29">The status table must allow `resubmit` ([`cic_expo_pitch_next`](/codebase/careers-industry-core/inc/expo/rules/pitches-and-invitations/#fn-cic_expo_pitch_next)), which it does only from `changes`.</Step>
+  <Step lines="30-46">It writes the cleaned form, status `submitted`, an empty note and the time, and hands back the pitch as read again. The write's result isn't checked.</Step>
+  <Step lines="47-52">After the lock, if all went well, it logs `expo_pitch_resubmit` and queues staff's alert again. The pitcher gets no email.</Step>
+  <Step lines="53-54">Hands back the pitch or the error.</Step>
+</Walkthrough>
+
+**If you changed this.** Two things to know. A failed write isn't noticed: the pitch comes back unchanged as if saved, and staff are alerted. And `closed` covers more than the deadline: it also passes an Expo that isn't Published, such as a cancelled one, so a pitcher can send again to a cancelled Expo that staff can no longer act on. The end-to-end test "staff ask for changes, the pitcher resubmits, staff approve" covers the usual path.
+
+**Related.** Uses the functions named in the walkthrough, and [`cic_expo_pitch_alert`](/codebase/careers-industry-core/inc/expo/notify/panels-and-pitches/#fn-cic_expo_pitch_alert).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_item_discard" hash="12a93317ff">
+<Summary>Deletes the draft Program Item, and its people, that an approval made but couldn't keep.</Summary>
+
+**When it runs.** In [`cic_expo_pitch_make_item`](#fn-cic_expo_pitch_make_item) when a presenter can't be added, and in [`cic_expo_pitch_act`](#fn-cic_expo_pitch_act) when the approval lost a race: two staff approving at once, or the pitch's status moved meanwhile.
+
+**What goes in / what comes out.** The item's ID. Nothing comes out.
+
+<Walkthrough file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_item_discard">
+  <Step lines="1-3">The name, the database connection and the tables.</Step>
+  <Step lines="4-5">It deletes the item's people from `wp_cic_expo_people`, then the item from `wp_cic_expo_items`.</Step>
+  <Step lines="6">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** It deletes directly, without the lock and without clearing the public data. That is safe only because the item is a draft nobody else has seen.
+
+**Related.** Called by [`cic_expo_pitch_make_item`](#fn-cic_expo_pitch_make_item) and [`cic_expo_pitch_act`](#fn-cic_expo_pitch_act).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_make_item" hash="64e2e34b89">
+<Summary>Makes the draft Program Item an approved pitch becomes, with the pitcher and each co-presenter as its presenters.</Summary>
+
+**When it runs.** In [`cic_expo_pitch_act`](#fn-cic_expo_pitch_act), when staff approve, before the pitch's status moves.
+
+**What goes in / what comes out.** The pitch. It hands back the new item's ID, or the `WP_Error` that stopped it.
+
+<Walkthrough file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_make_item">
+  <Step lines="1-11">It saves a new Program Item ([`cic_expo_item_save`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_save)) with the pitch's format, title, description and audience, as a `draft`.</Step>
+  <Step lines="12-14">If that failed, the error goes back.</Step>
+  <Step lines="15-16">It notes on the item which pitch it came from (`pitch_id`).</Step>
+  <Step lines="17-23">The pitcher, from their account (`get_userdata`): ID, name and email, if the account still exists. The list of presenters is the pitcher first, then the co-presenters.</Step>
+  <Step lines="24-36">Each is added as a `presenter` from the `pitch` pool ([`cic_expo_person_add`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_add)). One already on the item (the pitcher listed again as a co-presenter) is skipped. Any other error deletes the item ([`cic_expo_pitch_item_discard`](#fn-cic_expo_pitch_item_discard)) and goes back.</Step>
+  <Step lines="37-38">Hands back the item's ID.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff find the new item on the Program screen as a draft, publish it and give it a time. The pitch's length isn't copied; staff set the time in the Expo Schedule. The end-to-end test "staff ask for changes, the pitcher resubmits, staff approve: a draft item with its presenters" covers it.
+
+**Related.** Uses [`cic_expo_item_save`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_save), [`cic_expo_person_add`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_add) and [`cic_expo_pitch_item_discard`](#fn-cic_expo_pitch_item_discard).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_act" hash="6f36acc8fc">
+<Summary>Moves a pitch to its next status: staff approve, decline or ask for changes, with a note, or the owner withdraws it. An approval makes the draft Program Item first. The pitcher is emailed, except on a withdrawal.</Summary>
+
+**When it runs.** When staff act on the Pitches screen ([`cic_expo_do_pitch`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_do_pitch)), and when the browser sends `POST /ci/v1/expo/pitches/(?P<id>\d+)/withdraw`, from the route in `rest.php`, which checks the pitch is the caller's.
+
+**What goes in / what comes out.** The pitch's ID, the action (`approve`, `decline`, `changes` or `withdraw`), whether staff act, and the note. It hands back the pitch as it is now, or a `WP_Error`: `cic_expo_none` (404), `cic_expo_bad_move` (409, "That can’t be done to this pitch now."), the item's error, or `cic_expo_busy`.
+
+<Walkthrough file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_act">
+  <Step lines="1-5">The name and arguments. No such pitch: `cic_expo_none`.</Step>
+  <Step lines="6-7">The note, cleaned, line breaks kept, at most 1000 characters. And the error for a move that isn't allowed.</Step>
+  <Step lines="8-10">The status table ([`cic_expo_pitch_next`](/codebase/careers-industry-core/inc/expo/rules/pitches-and-invitations/#fn-cic_expo_pitch_next)) must allow it.</Step>
+  <Step lines="11-17">An approval makes the draft item first ([`cic_expo_pitch_make_item`](#fn-cic_expo_pitch_make_item)), because saving an item takes the lock itself. If that failed, the error goes back.</Step>
+  <Step lines="18-26">Under the lock it reads the pitch again and asks the table again. If the move is no longer allowed, or an approval finds the pitch already has an item, it hands back `null`.</Step>
+  <Step lines="27-36">The change: the new status and the time; for a decline or changes, staff's note; for a withdrawal, `(withdrawn)`; for an approval, the item's ID.</Step>
+  <Step lines="37-38">It writes the change, without checking the result, and hands back the pitch read again.</Step>
+  <Step lines="39-52">After the lock: on an error, or on `null`, the draft item, if one was made, is deleted ([`cic_expo_pitch_item_discard`](#fn-cic_expo_pitch_item_discard)), and the error, or "That can’t be done to this pitch now.", goes back.</Step>
+  <Step lines="53-54">It logs `expo_pitch_` and the action, by whoever is signed in. The reason for the email is the note, or "No reason was given."</Step>
+  <Step lines="55-65">The pitcher's email ([`cic_expo_pitch_mail`](/codebase/careers-industry-core/inc/expo/notify/panels-and-pitches/#fn-cic_expo_pitch_mail)): `expo_pitch_approved`, `expo_pitch_declined` with the reason, or `expo_pitch_changes` with it. A withdrawal sends nothing.</Step>
+  <Step lines="66-67">Hands back the pitch.</Step>
+</Walkthrough>
+
+**If you changed this.** Every decision on a pitch goes through here. It never looks at the Expo itself: staff's screen refuses to act once the Expo is over or cancelled, but the withdraw route doesn't, so an owner can still withdraw a waiting pitch then, while that Expo is the current one. A failed write isn't noticed: the log line and the email would still go out, and an approval's draft item would stay, not linked to the pitch. The end-to-end tests cover asking for changes and approving, a decline with and without a note, and a withdrawal.
+
+**Related.** Uses the functions named in the walkthrough. The staff buttons ask the same status table ([`cic_expo_admin_pitches`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_pitches)).
+</Function>

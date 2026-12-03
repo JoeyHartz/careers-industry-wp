@@ -1,0 +1,324 @@
+{
+ "cic_expo_attendee_row": {
+  "assumes": [
+   "PURE. The row has `id`, `expo_id` and `user_id`; every other column stays as the database gave it."
+  ]
+ },
+ "cic_expo_attendee": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/me",
+    "note": "for whether the signed-in person attends"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "cic_expo_attendee_row"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_attendees",
+    "note": "the one row for this Expo and person, whatever its status"
+   }
+  ]
+ },
+ "cic_expo_signup_close_ts": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/me",
+    "note": "to say whether sign-up is still open"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/rules.php#cic_expo_signup_close_default",
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "assumes": [
+   "`settings.signup_close` is a timestamp staff set; 0 or missing means the default, 11:59 pm Chicago the day before the Expo starts."
+  ]
+ },
+ "cic_expo_attend": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/expo/attend",
+    "note": "for the signed-in person and the current Expo, after the route's rate limit; answers 201 with the row"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "test-only routes sign people up as staff would"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/rules.php#cic_expo_attend_message",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_kind",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_attend_kind",
+   "careers-industry-core/inc/accounts/core.php#cic_user_status",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "cic_expo_signup_close_ts",
+   "cic_expo_attendee",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_attend_next",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_attend_mail"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "the Expo under its lock: `status`, `end_ts`, `settings.signup_close`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_attendees",
+    "note": "the person's row under the lock, through `cic_expo_attendee`, before and after the write"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_prev_role, cic_req_role",
+    "note": "for a pending account's kind, through `cic_expo_kind`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "first_name",
+    "note": "for the email's greeting, through `cic_expo_attend_mail`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "expo_<id>",
+    "note": "the Expo's lock, through `cic_expo_locked`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_attendees",
+    "note": "a new row, or a cancelled row set back to `attending`, with `kind`, `source` and `updated`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "Expo Attendee signed up",
+    "note": "`expo_attend_confirmed`, sent at once after the lock with the Expo day's calendar file"
+   },
+   {
+    "kind": "response",
+    "name": "the row with created true, or a WP_Error",
+    "note": "403 `cic_expo_signin`, `cic_expo_inactive` or `cic_expo_not_attendee`; 409 `cic_expo_over`, `cic_expo_closed` or `cic_expo_already`; 503 `cic_expo_busy`; 500 `cic_expo_save`"
+   }
+  ],
+  "assumes": [
+   "`source` `booking` and `$by_staff` skip only the sign-up deadline: the person must still be an approved student, faculty member or alum, and the Expo published and not over."
+  ]
+ },
+ "cic_expo_attend_cancel": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "DELETE /ci/v1/expo/attend",
+    "note": "for the signed-in person and the current Expo, after the route's rate limit; the route adds `review_kept` to its answer"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_attend_message",
+   "cic_expo_attendee",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_attend_next",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "careers-industry-core/inc/expo/myexpo.php#cic_expo_release_places",
+   "careers-industry-core/inc/expo/review.php#cic_expo_review_cancel_for",
+   "careers-industry-core/inc/reviews/sessions.php#cic_rev_slot_label",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_attend_mail",
+   "careers-industry-core/inc/expo/review.php#cic_expo_review_kept_note",
+   "careers-industry-core/inc/expo/review.php#cic_expo_review_kept_alert"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "the Expo under its lock: `status` and `end_ts`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_attendees",
+    "note": "the person's row, under the lock"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "expo_<id>",
+    "note": "the Expo's lock, through `cic_expo_locked`; let go before the Workshop Places and reviews are dealt with"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_attendees",
+    "note": "`status` `cancelled` and `updated`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_choices",
+    "note": "their Program Items taken off My Expo and Workshop Places passed on, through `cic_expo_release_places`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "their booked Review Sessions still to come at the Expo's Review Event cancelled, through `cic_expo_review_cancel_for`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`expo_review` for each review that stays booked, through `cic_expo_review_cancel_for`; `expo_places` when the Workshop Places stayed busy, through `cic_expo_release_places`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "Expo Attendee sign-up cancelled",
+    "note": "`expo_attend_cancelled`, sent at once, with a `review_note` when a review stays booked"
+   },
+   {
+    "kind": "email",
+    "name": "Expo sign-up cancelled with a review still booked (to staff)",
+    "note": "through `cic_expo_review_kept_alert`, only when a review stays booked"
+   },
+   {
+    "kind": "email",
+    "name": "the `student_cancelled` Session Change's emails",
+    "note": "through `cic_expo_review_cancel_for` and `cic_rev_change`: each cancelled review's Reviewer is told"
+   },
+   {
+    "kind": "email",
+    "name": "expo_place_promoted",
+    "note": "through `cic_expo_release_places`, to each person a released Workshop Place passes to"
+   },
+   {
+    "kind": "response",
+    "name": "the row with review_kept, or a WP_Error",
+    "note": "`review_kept` is `{ when }` for the earliest review that stays booked, else null; 409 `cic_expo_over` or `cic_expo_not_attending`, 503 `cic_expo_busy`, 500 `cic_expo_save`"
+   }
+  ]
+ },
+ "cic_expo_attendee_ids": {
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_attendees",
+    "note": "`user_id` of the rows `attending`, of one `kind` or all, in id order"
+   }
+  ]
+ },
+ "cic_expo_attend_counts": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "a test-only route reads the counts"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_attendees",
+    "note": "a count of the rows `attending`, grouped by `kind`"
+   }
+  ]
+ },
+ "cic_expo_students_viewer": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/me",
+    "note": "its code goes out as `students`"
+   },
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/attendees",
+    "note": "a code other than `''` is refused with 403 and `cic_expo_students_message`"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by an S19 check"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_students_over",
+   "cic_expo_attendee",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_is_exhibitor",
+   "careers-industry-core/inc/accounts/core.php#cic_user_status",
+   "careers-industry-core/inc/accounts/directory.php#cic_dir_viewer"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "the Expo's `end_ts` and `status`, for anyone but staff"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_attendees",
+    "note": "the viewer's own row"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "whether the viewer's organization is a confirmed Exhibitor, through `cic_expo_is_exhibitor`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_student_terms",
+    "note": "whether the viewer agreed to the student information terms, through `cic_dir_viewer`"
+   }
+  ]
+ },
+ "cic_expo_students_message": {
+  "assumes": [
+   "PURE. An unknown code gives `''`."
+  ],
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/attendees",
+    "note": "the route sends its sentence with the 403 when `cic_expo_students_viewer` says no"
+   }
+  ]
+ },
+ "cic_expo_students": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/attendees",
+    "note": "once `cic_expo_students_viewer` said yes; sent as `students`, not cached"
+   }
+  ],
+  "calls": [
+   "cic_expo_attendee_ids",
+   "careers-industry-core/inc/accounts/directory.php#cic_student_shares",
+   "careers-industry-core/inc/accounts/directory.php#cic_dir_card"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_share",
+    "note": "what each attending student shares, through `cic_student_shares`"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the viewer may see students (`cic_expo_students_viewer`)."
+  ]
+ }
+}
