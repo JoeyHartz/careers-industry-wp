@@ -1,6 +1,6 @@
 ---
 title: Components
-description: How to show real code from the repository on a page, the template for a function's entry, and how to explain a technical word.
+description: How to show real code from the repository on a page, the template for a function's entry, how to explain a technical word, and the interactive components (sandboxes, flows and quizzes).
 ---
 
 import Code from '../../../components/Code.astro';
@@ -184,18 +184,18 @@ Keep each definition true in general, and add one example from this repository w
 
 The preview runs in its own frame that has no way to reach the rest of the page, so whatever the reader types cannot harm the site. The panes are plain text boxes: Tab indents, and Escape then Tab moves on to the next control.
 
-In MDX, pass the text as a template literal, so the quotes and line breaks need no care:
+In <Term k="mdx">MDX</Term>, pass the text as a <Term k="template-literal">template literal</Term>, so the quotes and line breaks need no care:
 
 ```mdx
 <Sandbox
   html={`<h1>Hello</h1>\n<button class="chip">Hi</button>`}
   css={`h1 { color: rebeccapurple; }`}
-  js={`document.querySelector('.chip').onclick = () => alert('Hi');`}
+  js={`document.querySelector('.chip').onclick = () => document.body.append(' Hi!');`}
   height="10rem"
 />
 ```
 
-To start the CSS pane with a rule from the <Term k="repository">repository</Term>, give a `from` <Term k="file">file</Term> and the rule's selector as `css-rule`. The pane then holds that rule's real text, and anything you pass in `css` comes after it. The build finds the first rule whose selector is exactly the one you give, and stops if the file has none:
+To start the CSS pane with a rule from the <Term k="repository">repository</Term>, give a `from` <Term k="file">file</Term> and the rule's <Term k="selector">selector</Term> as `css-rule`. The pane then holds that rule's real text, and anything you pass in `css` comes after it. The build finds the first rule whose selector is exactly the one you give, and stops if the file has none:
 
 ```text
 Sandbox: careers-industry/assets/css/site.css has no rule with the selector ".chipp" (on page /contributing/components/)
@@ -217,7 +217,7 @@ Try it. Change `border-radius` or the colors, then press Reset.
 
 ## Flow and Stage: follow a request step by step
 
-`<Flow>` shows a journey as boxes joined by arrows, one `<Stage>` per box. Next and Back light one box at a time, and under the boxes the reader sees only the text of the lit stage. Without scripts, every stage's text is shown. A screen reader hears "Stage 2 of 4" each time the stage changes.
+`<Flow>` shows a journey as boxes joined by arrows, one `<Stage>` per box. Next and Back light one box at a time, and under the boxes the reader sees only the text of the lit stage. Without scripts, every stage's text is shown. A <Term k="screen-reader">screen reader</Term> hears "Stage 2 of 4" each time the stage changes.
 
 `who` says which part of the system acts in that stage: `browser`, `server`, `wordpress`, `plugin`, `theme` or `database`. Each has its own color and shape, and its name is always printed in the box, so color is never the only clue.
 
@@ -245,6 +245,8 @@ Try it. Change `border-radius` or the colors, then press Reset.
   <Choice correct>JavaScript<span slot="why">Yes: the browser runs it after the page arrives.</span></Choice>
 </Quiz>
 ```
+
+The next question is about <Term k="php">PHP</Term>.
 
 <Quiz question="Where does PHP code run?">
   <Choice>In the reader's browser<span slot="why">The browser runs JavaScript. PHP never reaches it: only the page PHP builds does.</span></Choice>

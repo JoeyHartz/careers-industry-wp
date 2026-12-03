@@ -42,7 +42,7 @@ test('Flow Next lights stage 2 and shows its text', async ({ page }) => {
   await expect(flow.locator('.flow-box').nth(0)).not.toHaveAttribute('aria-current', 'step');
   await expect(flow.locator('.flow-stage:visible')).toHaveCount(1);
   await expect(flow.locator('.flow-stage:visible')).toContainText('looks up which page');
-  await expect(flow.locator('.flow-status')).toHaveText('Stage 2 of 4');
+  await expect(flow.locator('.flow-status')).toHaveText('Stage 2 of 4: Look up');
 });
 
 test('choosing a wrong answer shows its explanation and allows another try', async ({ page }) => {

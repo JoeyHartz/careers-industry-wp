@@ -634,5 +634,31 @@
       "json",
       "frontmatter"
     ]
+  },
+  "template-literal": {
+    "term": "template literal",
+    "short": "A piece of text written between backticks that can run over several lines and hold any kind of quote.",
+    "long": "In [[javascript|JavaScript]], text between backticks can span several lines and holds both `'` and `\"` without care. On this site, [[mdx|MDX]] pages pass code to a Sandbox as a template literal for that reason.",
+    "see": [
+      "javascript",
+      "mdx"
+    ]
+  },
+  "selector": {
+    "term": "selector",
+    "short": "The part of a style rule that says which parts of a page the rule applies to.",
+    "long": "In [[css|CSS]], the selector comes before the braces. `.chip` picks every part of the [[html|HTML]] that has the class `chip`, and `h1` picks every top heading.",
+    "see": [
+      "css",
+      "html"
+    ]
+  },
+  "screen-reader": {
+    "term": "screen reader",
+    "short": "Software that reads a page aloud, or shows it in braille, for people who cannot see the screen.",
+    "long": "A screen reader tells its user what is on the page and announces changes. A page works with one only if its controls have names and its changes are announced, which is why the interactive [[component|components]] on this site announce each step.",
+    "see": [
+      "component"
+    ]
   }
 }

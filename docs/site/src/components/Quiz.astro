@@ -24,7 +24,7 @@ if (!html.includes('quiz-choice')) throw new Error(`Quiz "${question}" has no <C
       btn.addEventListener('click', () => {
         const right = btn.dataset.correct === 'true';
         btn.dataset.state = right ? 'right' : 'wrong';
-        mark.textContent = right ? 'Correct. ' : 'Not quite. ';
+        mark.textContent = right ? '✓ Correct. ' : '✗ Not quite. ';
         why.hidden = false;
         why.id ||= `quiz-why-${quizNo}-${n}`;
         btn.setAttribute('aria-describedby', why.id);
@@ -49,10 +49,10 @@ if (!html.includes('quiz-choice')) throw new Error(`Quiz "${question}" has no <C
   .quiz .quiz-choice:hover { border-color: var(--sl-color-accent); }
   .quiz .quiz-choice:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
   .quiz .quiz-choice[data-state='right'] {
-    border: 2px solid var(--sl-color-green); background: color-mix(in srgb, var(--sl-color-green) 14%, var(--sl-color-bg));
+    border: 3px solid var(--ink); background: var(--tint);
   }
   .quiz .quiz-choice[data-state='wrong'] {
-    border: 2px solid var(--sl-color-red); background: color-mix(in srgb, var(--sl-color-red) 14%, var(--sl-color-bg));
+    border: 3px dashed var(--orange-ink); background: var(--sl-color-bg);
   }
   .quiz .quiz-mark { font-weight: 700; }
   .quiz .quiz-why { margin: 0.25rem 0 0; padding: 0 0.75rem; font-size: var(--sl-text-sm); }

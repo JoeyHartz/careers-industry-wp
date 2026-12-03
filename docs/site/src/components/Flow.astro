@@ -47,21 +47,9 @@ if (!stages.length) throw new Error(`Flow "${title}" has no <Stage> inside it (o
       back.disabled = n === 0;
       next.disabled = n === stages.length - 1;
       const label = boxes[n].querySelector('.flow-label')?.textContent ?? '';
-      status.textContent = `Stage ${n + 1} of ${stages.length}`;
-      status.setAttribute('aria-label', `Stage ${n + 1} of ${stages.length}: ${label}`);
+      status.textContent = `Stage ${n + 1} of ${stages.length}: ${label}`;
     }
 
-    // Clicking a box jumps to it; the boxes are buttons only once the script is ready.
-    boxes.forEach((box, i) => {
-      box.tabIndex = 0;
-      box.addEventListener('click', () => choose(i));
-      box.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          choose(i);
-        }
-      });
-    });
     back.addEventListener('click', () => current > 0 && choose(current - 1));
     next.addEventListener('click', () => current < stages.length - 1 && choose(current + 1));
     flow.classList.add('is-ready');
@@ -77,20 +65,18 @@ if (!stages.length) throw new Error(`Flow "${title}" has no <Stage> inside it (o
   .flow ol { list-style: none; padding: 0; margin: 0; }
   .flow .flow-boxes { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; }
   .flow .flow-box {
-    --who: var(--sl-color-gray-3);
+    --who: var(--slate);
     position: relative; margin: 0; padding: 0.5rem 0.75rem; min-width: 7rem; border-radius: 0.5rem;
     border: 2px solid var(--who); background: color-mix(in srgb, var(--who) 12%, var(--sl-color-bg));
     opacity: 0.7;
   }
-  .flow.is-ready .flow-box { cursor: pointer; }
   .flow .flow-box[aria-current='step'] { opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, var(--who) 40%, transparent); }
-  .flow .flow-box:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
-  .flow .flow-box[data-who='browser'] { --who: var(--sl-color-blue); }
-  .flow .flow-box[data-who='server'] { --who: var(--sl-color-green); }
-  .flow .flow-box[data-who='wordpress'] { --who: var(--sl-color-purple); }
-  .flow .flow-box[data-who='plugin'] { --who: var(--sl-color-orange); }
-  .flow .flow-box[data-who='theme'] { --who: var(--sl-color-red); }
-  .flow .flow-box[data-who='database'] { --who: var(--sl-color-gray-2); }
+  .flow .flow-box[data-who='browser'] { --who: var(--orange-ink); }
+  .flow .flow-box[data-who='server'] { --who: var(--ink); }
+  .flow .flow-box[data-who='wordpress'] { --who: var(--navy-2); }
+  .flow .flow-box[data-who='plugin'] { --who: var(--orange); }
+  .flow .flow-box[data-who='theme'] { --who: var(--slate); }
+  .flow .flow-box[data-who='database'] { --who: var(--navy); }
   .flow .flow-who {
     display: flex; align-items: center; gap: 0.35rem; font-size: var(--sl-text-xs); font-weight: 700;
     text-transform: uppercase; letter-spacing: 0.06em; color: var(--sl-color-text);
