@@ -4,7 +4,7 @@ This page is for the repository owner. You do not need to write code. You will c
 
 What you end up with:
 
-- The site lives at `https://careers-industry-learn.pages.dev`.
+- The site lives at `https://careers-industry-learn.pages.dev` (step 1 explains what to do if Cloudflare gives you a different address).
 - Each pull request gets its own preview address.
 - Only people who sign in can see any of it: anyone with an `@illinois.edu` email, plus you.
 
@@ -16,7 +16,8 @@ You need a Cloudflare account (the free plan is enough) and admin access to the 
 2. In the left menu, click **Workers & Pages**.
 3. Click **Create**, then the **Pages** tab, then **Upload your static files** (this is called Direct Upload).
 4. For the project name, type exactly `careers-industry-learn`.
-5. Click **Create project**. Cloudflare asks for files to upload. Skip that: GitHub does the uploading from now on. If the page insists on a file, drag in any small empty folder, and click **Deploy site**.
+5. Click **Create project**. Cloudflare shows the project's address, ending in `.pages.dev`. Copy it. It should be `careers-industry-learn.pages.dev`; if that name was already taken, Cloudflare adds letters or numbers to it. If yours differs, use your address everywhere this page says `careers-industry-learn.pages.dev`, and ask the developer to update `site` in `docs/site/astro.config.mjs` and `PAGES_HOST` in `.github/workflows/docs.yml`.
+   Next, Cloudflare asks for files to upload. Skip that: GitHub does the uploading from now on. If the page insists on a file, drag in any small empty folder, and click **Deploy site**.
 
 ## 2. Make an API token
 
@@ -50,8 +51,8 @@ Until both secrets exist, the "Docs site" workflow still runs and shows a green 
 2. Click **Access controls**, then **Applications**, then **Add an application**, then **Self-hosted**.
 3. Name it `Learn site`.
 4. Under **Public hostname**, add two entries:
-   - `careers-industry-learn.pages.dev` (the live site)
-   - `*.careers-industry-learn.pages.dev` (the previews)
+   - `careers-industry-learn.pages.dev` (the live site; use your own address from step 1 if it differs)
+   - `*.careers-industry-learn.pages.dev` (the previews; the same address with `*.` in front)
 5. Add a policy. Name it `Illinois and owner`, with action **Allow**.
 6. Under **Include**, add a rule: **Emails ending in**, with the value `@illinois.edu`.
 7. Add a second Include rule: **Emails**, with your own email address. Type it here in the dashboard only. Do not put it in the repository.

@@ -82,6 +82,7 @@ jobs:
   docs:
     # the Learn site in docs/site: index, coverage (warnings only for now), build, unit and browser tests
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: shivammathur/setup-php@4424c9aab975b57bd706ee5a39c6b4334d6e4f60 # 2.40.0
