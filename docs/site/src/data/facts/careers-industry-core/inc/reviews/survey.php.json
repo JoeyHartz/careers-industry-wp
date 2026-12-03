@@ -1,0 +1,504 @@
+{
+ "cic_rev_survey_defaults": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the survey editor checks"
+   }
+  ],
+  "assumes": [
+   "Seven questions; three are built in: `attend_student` and `attend_reviewer` (yes/no, required) and `notes` (long, the Reviewer's Review Notes). Each built-in question's `id` equals its `builtin`."
+  ]
+ },
+ "cic_rev_survey_questions": {
+  "calls": [
+   "cic_rev_survey_defaults"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_rev_survey",
+    "note": "the saved list; the defaults when it is missing, empty or not a list"
+   }
+  ],
+  "assumes": [
+   "The two attendance questions come back required whatever was saved, because the No-show counts depend on them."
+  ]
+ },
+ "cic_rev_survey_clean": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the survey editor checks"
+   }
+  ],
+  "assumes": [
+   "`$old` is the list now in use, with `builtin` on every question: it decides which IDs are built in.",
+   "A built-in question keeps its `id`, `who`, `type` and `builtin` whatever is posted; only its wording, place and (for `notes`) required can change. One left out is put back at its old place, with an error.",
+   "A new question gets a random `q` + 6 hex ID when its posted ID is empty, repeated or a built-in one; `who` not student, reviewer or both becomes both; an unknown `type` drops the question with no error.",
+   "Returns `[ list, errors ]`; errors cover missing wording, a choice question without 2 to 10 choices, a deleted built-in, and more than 40 questions."
+  ]
+ },
+ "cic_rev_survey_from_post": {
+  "assumes": [
+   "`$rows` is the editor's posted `q[key][field]` array; anything not an array gives `[]`, and each row's `options` stays one text with a line per choice."
+  ]
+ },
+ "cic_rev_do_survey": {
+  "calls": [
+   "cic_rev_survey_questions",
+   "cic_rev_survey_clean",
+   "cic_rev_survey_from_post",
+   "cic_rev_survey_defaults"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_rev_survey",
+    "note": "the list now in use, through `cic_rev_survey_questions`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "cic_rev_survey",
+    "note": "the clean list, not autoloaded; deleted instead when the list is exactly the defaults"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_rev_survey_draft_<user id>",
+    "note": "the cleaned rows for 10 minutes when there are errors, so the editor shows them again; nothing is saved then"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "[ ok, message ]",
+    "note": "`[ true, 'Saved. N questions.' ]` or `[ false, 'Not saved. ' + the errors ]`"
+   }
+  ],
+  "assumes": [
+   "The caller (`cic_rev_admin_actions`) has checked the nonce and the capability."
+  ]
+ },
+ "cic_rev_builtin_id": {
+  "calls": [
+   "cic_rev_survey_questions"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_rev_survey",
+    "note": "through `cic_rev_survey_questions`"
+   }
+  ],
+  "assumes": [
+   "Returns the name itself when no question in use has that `builtin`."
+  ]
+ },
+ "cic_rev_survey_link": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "a test-only route returns the student's survey link"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/sessions.php#cic_rev_session",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_url",
+   "careers-industry-core/inc/helpers.php#cic_sign"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "through `cic_rev_session`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "through `cic_rev_event`; `/events/portfolio-reviews/` when the event is gone"
+   }
+  ],
+  "assumes": [
+   "The link carries `survey`, `w` and `t` = an HMAC of `rev-survey|<sid>|<who>`; it never expires."
+  ]
+ },
+ "cic_rev_survey_done": {
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_answers",
+    "note": "whether any row exists for the session and side"
+   }
+  ]
+ },
+ "cic_rev_survey_mail": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by an S4 check"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/notify.php#cic_rev_hides_students",
+   "careers-industry-core/inc/emails.php#cic_email_queue",
+   "careers-industry-core/inc/reviews/notify.php#cic_rev_first",
+   "cic_rev_survey_link",
+   "careers-industry-core/inc/reviews/notify.php#cic_rev_hidden_block",
+   "careers-industry-core/inc/emails.php#cic_email_block"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_mailq",
+    "note": "the queued email, through `cic_email_queue`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "Session Survey (to the student and the Reviewer)",
+    "note": "`rev_survey`, or `rev_survey_reminder` (Session Survey reminder), whichever `$id` names; queued only when the address is an email"
+   }
+  ],
+  "assumes": [
+   "`$c` is from `cic_rev_mail_ctx`, so the Reviewer's `email` is already a working address or `''`.",
+   "To a Reviewer who may not see the student (S4), `other` is `a student` and `hidden` is their link block."
+  ]
+ },
+ "cic_rev_survey_tick": {
+  "triggers": [
+   {
+    "kind": "cron",
+    "name": "cic_rev_hourly",
+    "note": "a closure added in this file calls it with `time()`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/reviews/sessions.php#cic_rev_session",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_cancelled",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_session_end",
+   "careers-industry-core/inc/reviews/notify.php#cic_rev_mail_ctx",
+   "cic_rev_survey_mail",
+   "cic_rev_survey_done"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "up to 500 booked sessions with `survey = 0` whose Slot started at least 65 minutes ago, by ID; then up to 500 booked with `survey = 1` and `updated` a day or more ago"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "each session's event, through `cic_rev_event`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_answers",
+    "note": "whether each side has answered, through `cic_rev_survey_done`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "`survey` 0 to 1 (an hour after the Slot ends, event not cancelled) and later 1 to 2, each claimed in one `UPDATE` that also sets `updated`; only the run whose claim worked sends"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_mailq",
+    "note": "the queued emails, through `cic_rev_survey_mail`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "Session Survey (to the student and the Reviewer)",
+    "note": "`rev_survey` to both sides"
+   },
+   {
+    "kind": "email",
+    "name": "Session Survey reminder (to whoever hasn’t answered)",
+    "note": "`rev_survey_reminder`, once, to each side with no answers yet"
+   }
+  ],
+  "assumes": [
+   "Does nothing when `cic_email_queue` is not loaded. It does not look at the `reminders` setting and takes no lock: the claims stop double sends.",
+   "A session not yet due, or at a cancelled or missing event, is skipped without being claimed and is looked at again next hour."
+  ]
+ },
+ "cic_rev_str": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET, POST /ci/v1/reviews/survey/(?P<sid>\\d+)",
+    "note": "the route's permission check and callback, for `w` and `t`"
+   },
+   {
+    "kind": "rest",
+    "name": "GET, POST /ci/v1/expo/survey",
+    "note": "the `sig` parameter (expo/rest.php)"
+   },
+   {
+    "kind": "rest",
+    "name": "GET, POST /ci/v1/expo/optout",
+    "note": "the `sig` parameter (expo/rest.php)"
+   }
+  ]
+ },
+ "cic_rev_survey_ok": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET, POST /ci/v1/reviews/survey/(?P<sid>\\d+)",
+    "note": "the permission check: false gives 403 `cic_rev_forbidden`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/sessions.php#cic_rev_session",
+   "careers-industry-core/inc/helpers.php#cic_verify"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "the session must exist and be `booked`"
+   },
+   {
+    "kind": "request",
+    "name": "w",
+    "note": "passed in as `$who`: `student` or `reviewer`"
+   },
+   {
+    "kind": "request",
+    "name": "t",
+    "note": "passed in as `$t`, the signature"
+   }
+  ],
+  "assumes": [
+   "It does not check whether the survey was sent yet or whether the session's Slot has passed; the signature is the whole permission."
+  ]
+ },
+ "cic_rev_survey_for": {
+  "calls": [
+   "cic_rev_survey_questions"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_rev_survey",
+    "note": "through `cic_rev_survey_questions`"
+   }
+  ],
+  "assumes": [
+   "`{other}` in a label is replaced with `$other` as given; questions for `both` are asked of either side."
+  ]
+ },
+ "cic_rev_survey_value": {
+  "assumes": [
+   "`rating` takes 1 to 5, `yesno` yes or no, `choice` one of the options exactly; `short` is cleaned with `sanitize_text_field` and cut to 300 bytes with `substr` (which can split a multibyte character); anything else is a long answer, cleaned with `sanitize_textarea_field` and cut to 3000 characters. A list, or a blank, is null.",
+   "Used by both the Session Survey (`cic_rev_survey_save`) and the Expo Survey (`cic_expo_survey_save`)."
+  ]
+ },
+ "cic_rev_survey_other": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the S4 checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/notify.php#cic_rev_hides_students"
+  ],
+  "assumes": [
+   "`$c` is from `cic_rev_mail_ctx`; any `$who` but `student` is treated as the Reviewer."
+  ]
+ },
+ "cic_rev_survey_view": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET, POST /ci/v1/reviews/survey/(?P<sid>\\d+)",
+    "note": "what the route answers (after a POST's save too)"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by an S4 check"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/notify.php#cic_rev_mail_ctx",
+   "cic_rev_survey_other",
+   "cic_rev_survey_done",
+   "cic_rev_survey_for"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_answers",
+    "note": "through `cic_rev_survey_done`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_rev_survey",
+    "note": "through `cic_rev_survey_for`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "{ done, who, other, event, when, questions }",
+    "note": "the route sends it with `ok: true` and `Cache-Control: no-store, private` (`cic_rev_private`); `questions` (id, type, label, options, required) is empty once this side has answered"
+   }
+  ],
+  "assumes": [
+   "The route's permission check (`cic_rev_survey_ok`) has run. When the context is gone, `other`, `event` and `when` are empty but the questions are still listed."
+  ]
+ },
+ "cic_rev_survey_save": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/reviews/survey/(?P<sid>\\d+)",
+    "note": "with `answers` from the JSON or form body (`[]` when it is not a list)"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by an S4 check"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/notify.php#cic_rev_mail_ctx",
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "cic_rev_survey_done",
+   "cic_rev_survey_other",
+   "cic_rev_survey_for",
+   "cic_rev_survey_value",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/emails.php#cic_email_queue",
+   "careers-industry-core/inc/reviews/notify.php#cic_rev_first",
+   "careers-industry-core/inc/accounts/signin.php#cic_account_url",
+   "careers-industry-core/inc/helpers.php#cic_unlock"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "answers",
+    "note": "passed in as `$in`, keyed by question ID"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "the session, its event, Reviewer and student, through `cic_rev_mail_ctx`; 403 when any is gone"
+   },
+   {
+    "kind": "option",
+    "name": "cic_rev_survey",
+    "note": "the questions this side is asked, through `cic_rev_survey_for`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_answers",
+    "note": "whether this side has answered, through `cic_rev_survey_done`, under the lock"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "rev_survey_<sid><who>",
+    "note": "a lock through `cic_lock`, waiting up to 5 seconds; let go in `finally`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_answers",
+    "note": "one row per answered question: session, side, `q_id` (cut to 24 characters), the wording and kind as they are now, the value, and the time in UTC"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_mailq",
+    "note": "through `cic_email_queue`, for the notes email"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "Review Notes ready (to the student)",
+    "note": "`rev_notes_ready`, queued, when the Reviewer answered the built-in `notes` question and the student's email is an email"
+   },
+   {
+    "kind": "response",
+    "name": "true or WP_Error",
+    "note": "403 `cic_rev_forbidden` (context gone), 409 `cic_rev_busy` (lock not got), 409 `cic_rev_survey_done`, 400 through `cic_bad` with a message for each required question left blank"
+   }
+  ],
+  "assumes": [
+   "The route's permission check (`cic_rev_survey_ok`) has run; `$who` is `student` or `reviewer`.",
+   "The inserts are not in a transaction and their results are not checked."
+  ]
+ },
+ "cic_rev_notes_for": {
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "cic_rev_builtin_id"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_answers",
+    "note": "the Reviewer's answers to the built-in `notes` question for the given sessions; the last one per session wins"
+   },
+   {
+    "kind": "option",
+    "name": "cic_rev_survey",
+    "note": "the `notes` question's ID, through `cic_rev_builtin_id`"
+   }
+  ],
+  "assumes": [
+   "The caller shows these only to the session's own student: it does not check who is asking (`cic_rev_student_sessions` skips it for staff acting as the student)."
+  ]
+ },
+ "cic_rev_noshows": {
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "cic_rev_builtin_id",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_person_where"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_answers",
+    "note": "`no` answers to the two attendance questions, joined to `wp_cic_rev_sessions` and `wp_cic_rev_reviewers`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_rev_survey",
+    "note": "the attendance questions' IDs, through `cic_rev_builtin_id`"
+   },
+   {
+    "kind": "other",
+    "name": "user by email",
+    "note": "`get_user_by( 'email' )`, when the filter has an email and no user ID"
+   }
+  ],
+  "assumes": [
+   "`$filter` has one of `event_id`, `user_id` or `email`; with `event_id` both counts are for that event, otherwise the student count is by account and the Reviewer count by `cic_rev_person_where`.",
+   "Each `no` answer counts once; it does not look at the session's status."
+  ]
+ }
+}

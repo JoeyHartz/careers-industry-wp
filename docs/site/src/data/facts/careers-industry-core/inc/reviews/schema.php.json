@@ -1,0 +1,69 @@
+{
+ "cic_rev_tables": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "its test-only REST routes"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$wpdb",
+    "note": "its table prefix"
+   }
+  ],
+  "assumes": [
+   "Each name is `$wpdb->prefix` plus `cic_rev_events`, `cic_rev_reviewers`, `cic_rev_sessions`, `cic_rev_waitlist` or `cic_rev_answers`, keyed `events`, `reviewers`, `sessions`, `waitlist`, `answers`; it does not check that the tables exist."
+  ]
+ },
+ "cic_rev_install_tables": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "plugins_loaded",
+    "note": "priority 5, through a closure in this file, only while the option `cic_rev_db` is below `CIC_REV_DB` (7)"
+   }
+  ],
+  "calls": [
+   "cic_rev_tables"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "created or brought up to date by `dbDelta`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "created or brought up to date by `dbDelta`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "created or brought up to date by `dbDelta`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_waitlist",
+    "note": "created or brought up to date by `dbDelta`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_answers",
+    "note": "created or brought up to date by `dbDelta`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_rev_db",
+    "note": "set to `CIC_REV_DB`, autoloaded"
+   }
+  ],
+  "assumes": [
+   "`dbDelta` adds and widens columns and keys but never drops one, so a column taken out of a `CREATE TABLE` here stays in the database.",
+   "It records the new version whether or not every `dbDelta` worked."
+  ]
+ }
+}

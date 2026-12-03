@@ -1,0 +1,105 @@
+{
+ "cic_ev_tz": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" },
+   { "kind": "test", "name": "tests/e2e/mu-plugins/ci-e2e.php", "note": "its test-only REST routes" },
+   { "kind": "call", "name": "careers-industry-core/inc/events/calendar.php", "note": "the `template_redirect` code that sends one Event's `?ics=1` download" },
+   { "kind": "call", "name": "careers-industry-core/inc/reviews/admin.php", "note": "the `admin_post_cic_rev_csv` download's file name" },
+   { "kind": "call", "name": "careers-industry-core/inc/accounts/signups.php", "note": "its `cic_events_for_site` filter, which adds the test event's row" }
+  ],
+  "writes": [
+   { "kind": "global", "name": "static $tz", "note": "the one `DateTimeZone` object, made on the first call" }
+  ],
+  "assumes": [
+   "Events are entered and shown in `America/Chicago`, whatever the WordPress site's own time zone is."
+  ]
+ },
+ "cic_ev_pages": {
+  "assumes": [
+   "The five keys (`workshops`, `speakers`, `exhibitions`, `reviews`, `field-trips`) are the same list `cic_event_clean` accepts as an Event Type, and the keys of the theme's `ci_pages` option for those pages; the list is written out separately in each place."
+  ]
+ },
+ "cic_events_for_site": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/mu-plugins/ci-e2e.php", "note": "its test-only REST routes for the cached list" },
+   { "kind": "call", "name": "careers-industry/inc/sections.php", "note": "the `enqueue_block_editor_assets` code, only when `cic_events_for_lists` does not exist" }
+  ],
+  "calls": [
+   "cic_events_for_site_build",
+   "careers-industry-core/inc/events/rules.php#cic_event_rows_live"
+  ],
+  "reads": [
+   { "kind": "transient", "name": "cic_ev_site", "note": "the cached list; not read when `$staff` is true" }
+  ],
+  "writes": [
+   { "kind": "transient", "name": "cic_ev_site", "note": "for 10 minutes, when it was missing or not an array; never when `$staff` is true" }
+  ],
+  "sends": [
+   { "kind": "event", "name": "cic_events_for_site", "note": "a WordPress filter, applied to every call after rows whose `end` has passed are dropped; `accounts/signups.php` adds the test event's row through it" }
+  ],
+  "assumes": [
+   "`cic_ev_site_bust` deletes `cic_ev_site` whenever an Event or a base page changes; otherwise the cached rows can be up to 10 minutes old (only rows that have ended are dropped at read time)."
+  ]
+ },
+ "cic_events_for_site_build": {
+  "calls": [
+   "cic_ev_tz",
+   "careers-industry-core/inc/events/store.php#cic_events_query",
+   "careers-industry-core/inc/events/store.php#cic_event_facts",
+   "careers-industry-core/inc/events/store.php#cic_event_key",
+   "careers-industry-core/inc/events/rules.php#cic_event_row",
+   "careers-industry-core/inc/events/routes.php#cic_event_url",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev_live",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_format"
+  ],
+  "reads": [
+   { "kind": "post", "name": "ci_event", "note": "Published Events not yet over and not Cancelled (`cic_events_query` state `upcoming`); with `$public` true (the default), none with a password" },
+   { "kind": "post-meta", "name": "_thumbnail_id", "note": "every Event's photo, primed in one query by `update_post_thumbnail_cache`, read at size `large`" },
+   { "kind": "table", "name": "wp_cic_rev_events", "note": "through `cic_event_rev`, for an Event with booking on" }
+  ],
+  "sends": [
+   { "kind": "event", "name": "cic_event_default_img", "note": "a WordPress filter, for an Event with no photo, given its Event Type" }
+  ],
+  "assumes": [
+   "An Event with booking on whose Review Event is live and not Cancelled is listed with `rev` (its own address) and `format` added."
+  ]
+ },
+ "cic_events_for_lists": {
+  "triggers": [
+   { "kind": "rest", "name": "GET /ci/v1/events", "note": "public; the answer carries `Cache-Control: private, no-store` when signed in, else `public, max-age=300`" },
+   { "kind": "call", "name": "careers-industry/inc/sections.php", "note": "the `enqueue_block_editor_assets` code, for the block editor's copy of the lists" }
+  ],
+  "calls": [
+   "cic_events_for_site",
+   "cic_ev_tz",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_current",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_page_url",
+   "careers-industry-core/inc/events/rules.php#cic_event_rows_with_expo",
+   "careers-industry-core/inc/events/rules.php#cic_event_rows_folded"
+  ],
+  "assumes": [
+   "The Expo functions may be missing: it checks `function_exists` for `cic_expo_current` and `cic_expo_page_url` and then lists no Expo."
+  ]
+ },
+ "cic_ev_site_bust": {
+  "triggers": [
+   { "kind": "hook", "name": "save_post_ci_event", "note": "priority 99, after the Details box has saved the facts" },
+   { "kind": "hook", "name": "deleted_post", "note": "only for a `ci_event` post" },
+   { "kind": "hook", "name": "trashed_post", "note": "only for a `ci_event` post" },
+   { "kind": "hook", "name": "untrashed_post", "note": "only for a `ci_event` post" },
+   { "kind": "hook", "name": "added_post_meta", "note": "only `_thumbnail_id` of a `ci_event` post (its photo)" },
+   { "kind": "hook", "name": "updated_post_meta", "note": "only `_thumbnail_id` of a `ci_event` post" },
+   { "kind": "hook", "name": "deleted_post_meta", "note": "only `_thumbnail_id` of a `ci_event` post" },
+   { "kind": "hook", "name": "init", "note": "priority 21 (`routes.php`), when the signature of the base pages in the option `cic_event_rewrite` changes" },
+   { "kind": "call", "name": "careers-industry-core/inc/events/lifecycle.php", "note": "the `before_delete_post` code, after an Event's sign-ups and Review Event are deleted" },
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" },
+   { "kind": "test", "name": "tests/e2e/mu-plugins/ci-e2e.php", "note": "its test-only REST routes" }
+  ],
+  "writes": [
+   { "kind": "transient", "name": "cic_ev_site", "note": "deleted: the cached lists" },
+   { "kind": "transient", "name": "cic_ev_cal", "note": "deleted: the cached Site calendar" },
+   { "kind": "transient", "name": "cic_ev_old_miss", "note": "deleted: the old addresses remembered as unknown" }
+  ]
+ }
+}

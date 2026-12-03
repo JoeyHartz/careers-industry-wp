@@ -1,0 +1,409 @@
+{
+ "cic_event_preset": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_details_box": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "the Details meta box on the ci_event editor",
+    "note": "added at `add_meta_boxes_ci_event`"
+   }
+  ],
+  "calls": [
+   "cic_event_preset",
+   "careers-industry-core/inc/events/store.php#cic_event_facts",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/events/rules.php#cic_event_state",
+   "careers-industry-core/inc/events/rules.php#cic_event_form_values",
+   "cic_event_form_typed",
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url",
+   "cic_event_flash_show",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev",
+   "careers-industry-core/inc/events/lifecycle.php#cic_event_change_notice_rev",
+   "careers-industry-core/inc/events/lifecycle.php#cic_event_change_notice",
+   "careers-industry-core/inc/events/store.php#cic_event_people",
+   "careers-industry-core/inc/events/lifecycle.php#cic_event_mailed_says",
+   "careers-industry-core/inc/events/rules.php#cic_event_can_restore",
+   "careers-industry-core/inc/events/series.php#cic_event_series_box",
+   "careers-industry-core/inc/events.php#cic_ev_pages",
+   "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_url"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "cic_new",
+    "note": "from the query string: `review` presets a new Event"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_cic_ev_refused_in"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_cic_ev_refused"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['cic_event_restore_form']",
+    "note": "when the Restore button is shown"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Details box",
+    "note": "its fields post as `cic_ev[...]`, with the `cic_event_details` nonce in `cic_event_nonce`"
+   }
+  ]
+ },
+ "cic_event_form_typed": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_apply": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "save_post_ci_event",
+    "note": "only when the request carries a valid `cic_event_nonce` and the user may manage options; not an autosave or revision"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the `/ci-e2e/v1/event` helper route of the end-to-end tests"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/events/store.php#cic_event_facts",
+   "careers-industry-core/inc/events/rules.php#cic_event_state",
+   "careers-industry-core/inc/events/rules.php#cic_event_clean",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/accounts/signups.php#cic_signup_live",
+   "careers-industry-core/inc/events/store.php#cic_event_key",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev_counts",
+   "careers-industry-core/inc/events/booking.php#cic_event_booking_refusal",
+   "careers-industry-core/inc/events/rules.php#cic_event_redate_refusal",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev_drop",
+   "cic_event_refusal",
+   "careers-industry-core/inc/events/store.php#cic_event_upkeep_slug",
+   "careers-industry-core/inc/events/store.php#cic_event_save_facts",
+   "careers-industry-core/inc/events/lifecycle.php#cic_event_after_save",
+   "careers-industry-core/inc/events/lifecycle.php#cic_event_moved_says",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev_ensure",
+   "careers-industry-core/inc/events/lifecycle.php#cic_event_held",
+   "careers-industry-core/inc/events/series.php#cic_event_duplicate_form",
+   "careers-industry-core/inc/events/series.php#cic_event_duplicate_times",
+   "careers-industry-core/inc/events.php#cic_ev_site_bust"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_event"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_cic_ev_first",
+    "note": "whether this is its first publish"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_key"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_posts",
+    "note": "`post_status` set to `draft` directly, on a refused first publish or a refused scheduled Event"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_cic_ev_first",
+    "note": "deleted"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_key",
+    "note": "set when empty"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_cic_ev_refused",
+    "note": "set on a refusal, or to the P5 hold; deleted otherwise"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_cic_ev_refused_in",
+    "note": "what was typed, on a refusal; a dateless Draft's times; deleted otherwise"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the nonce and the user's rights (the `save_post_ci_event` hook does)."
+  ]
+ },
+ "cic_event_refusal": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_signup_cell": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_booking_cell": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_page_window": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_events_admin_page": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Events › All events",
+    "note": "the `events` tab of the `cic-events` hub (`cic_events_hub` in `admin-menu.php`)"
+   }
+  ],
+  "calls": [
+   "cic_event_cancel_screen",
+   "cic_event_delete_screen",
+   "careers-industry-core/inc/events.php#cic_ev_pages",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/events/store.php#cic_events_query",
+   "cic_event_page_window",
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url",
+   "cic_event_flash_show",
+   "careers-industry-core/inc/events/store.php#cic_event_facts",
+   "careers-industry-core/inc/events/rules.php#cic_event_state",
+   "careers-industry-core/inc/events/rules.php#cic_event_when",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev",
+   "careers-industry-core/inc/reviews/admin.php#cic_rev_stats",
+   "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_url",
+   "cic_event_booking_cell",
+   "cic_event_signup_cell",
+   "careers-industry-core/inc/accounts/signups.php#cic_signup_counts",
+   "careers-industry-core/inc/events/store.php#cic_event_key",
+   "careers-industry-core/inc/events/routes.php#cic_event_url",
+   "careers-industry-core/inc/events/rules.php#cic_event_can_restore",
+   "cic_event_restore_button",
+   "careers-industry-core/inc/events/series.php#cic_event_duplicate_button",
+   "careers-industry-core/inc/events/series.php#cic_event_series_members",
+   "careers-industry-core/inc/events/series.php#cic_event_series_cell"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "cancel"
+   },
+   {
+    "kind": "request",
+    "name": "delete"
+   },
+   {
+    "kind": "request",
+    "name": "view"
+   },
+   {
+    "kind": "request",
+    "name": "type"
+   },
+   {
+    "kind": "request",
+    "name": "series"
+   },
+   {
+    "kind": "request",
+    "name": "paged"
+   },
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "the Trash count, through `wp_count_posts`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the All events list"
+   }
+  ]
+ },
+ "cic_event_cancel_screen": {
+  "calls": [
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url",
+   "careers-industry-core/inc/events/store.php#cic_event_facts",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/events/rules.php#cic_event_state",
+   "careers-industry-core/inc/events/rules.php#cic_event_when",
+   "careers-industry-core/inc/events/lifecycle.php#cic_event_cancel_sentence",
+   "careers-industry-core/inc/events/store.php#cic_event_people",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "cancel",
+    "note": "the Event's ID"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the cancel confirmation",
+    "note": "a form posting `cic_event_cancel` to admin-post.php with the `cic_event_cancel_<ID>` nonce"
+   }
+  ]
+ },
+ "cic_event_delete_screen": {
+  "calls": [
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url",
+   "careers-industry-core/inc/events/lifecycle.php#cic_event_delete_counts",
+   "careers-industry-core/inc/events/lifecycle.php#cic_event_delete_says"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "delete",
+    "note": "the Event's ID"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the permanent delete confirmation",
+    "note": "a form posting `cic_event_delete` to admin-post.php with the `cic_event_delete_<ID>` nonce"
+   }
+  ]
+ },
+ "cic_event_restore_fields": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_footer",
+    "note": "the Details box's Restore form (from a hook in `admin.php`)"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "hidden fields",
+    "note": "action `cic_event_restore`, id and a `cic_event_restore_<ID>` nonce"
+   }
+  ]
+ },
+ "cic_event_restore_button": {
+  "calls": [
+   "cic_event_restore_fields"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "a Restore form"
+   }
+  ]
+ },
+ "cic_event_flash": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_event_cancel",
+    "note": "from a hook in `admin.php`"
+   },
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_event_restore",
+    "note": "from a hook in `admin.php`"
+   },
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_event_delete",
+    "note": "from a hook in `admin.php`"
+   },
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_event_duplicate",
+    "note": "from a hook in `series.php`"
+   },
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_event_unlink",
+    "note": "from a hook in `series.php`"
+   },
+   {
+    "kind": "hook",
+    "name": "admin_init",
+    "note": "a refused trash, on the way to All events (from a hook in `admin.php`)"
+   },
+   {
+    "kind": "hook",
+    "name": "load-edit.php",
+    "note": "Empty Trash that kept some Events (from a hook in `lifecycle.php`)"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_ev_flash_<user ID>",
+    "note": "msg, ok and for, for 5 minutes"
+   }
+  ]
+ },
+ "cic_event_flash_show": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_notices",
+    "note": "on the Trash list screen, `edit-ci_event` (from a hook in `admin.php`)"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "transient",
+    "name": "cic_ev_flash_<user ID>"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_ev_flash_<user ID>",
+    "note": "deleted once shown, only when its `for` matches"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "a notice"
+   }
+  ]
+ }
+}

@@ -1,0 +1,330 @@
+{
+ "cic_rev_with_event": {
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "rev_book_<event id>",
+    "note": "the event's lock, through `cic_lock`: a MySQL `GET_LOCK`, or an option `cic_lock_<md5>` where `GET_LOCK` is missing; let go in `finally`, only when it was got"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "cic_rev_busy",
+    "note": "a `WP_Error` (503) with the `busy` message, when the lock was not got within `wait` seconds (default 10) and `force` is off; `$fn` is not run"
+   }
+  ],
+  "assumes": [
+   "`$fn` reads again, inside, everything it acts on.",
+   "With `force`, `$fn` runs without the lock after the wait, and the lock is not let go (it was never got)."
+  ]
+ },
+ "cic_rev_change": {
+  "calls": [
+   "cic_rev_change_event_id",
+   "cic_rev_change_none",
+   "cic_rev_with_event",
+   "cic_rev_change_facts",
+   "cic_rev_change_plan",
+   "cic_rev_change_write",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+   "cic_rev_change_tell"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "the event again after the lock, when the plan changed it (its new ID after a rekey), so the emails show it as it is now"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "through `cic_rev_change_write`, under the event's lock"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "through `cic_rev_change_write`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "through `cic_rev_change_write`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_waitlist",
+    "note": "its `event_id` on a rekey, through `cic_rev_change_write`; a booking student's row is deleted through `cic_rev_change_tell`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "the plan's `log` line, after the lock, through `cic_rev_change_tell`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_ev_site",
+    "note": "deleted with `cic_ev_cal` and `cic_ev_old_miss` when the plan changed the event row, through `cic_rev_change_tell`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "[ sessions, event ]",
+    "note": "the changed Review Session IDs and the event's ID (its new one after a rekey); or a `WP_Error`: `cic_rev_cause` (500), `cic_rev_none` (404), `cic_rev_busy` (503), the plan's own error (`cic_rev_rule` 400 with `rule` and `fields`, or `cic_rev_none`), `cic_rev_save` (500)"
+   },
+   {
+    "kind": "email",
+    "name": "the plan's emails",
+    "note": "after the lock, through `cic_rev_change_tell` → `cic_rev_change_mail`; also `rev_staff_alert` when the plan has an `alert`, and `rev_slot_open` to the waitlist when a time opened"
+   }
+  ],
+  "assumes": [
+   "The caller has checked permission: the change trusts it. Rules (too late, already started, already cancelled) are the planner's.",
+   "The erase causes wait 3 seconds for the lock unless `force` is set; every other cause waits 10."
+  ]
+ },
+ "cic_rev_change_event_id": {
+  "calls": [
+   "careers-industry-core/inc/reviews/sessions.php#cic_rev_session",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "for a session cause"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "for a reviewer cause"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "for an event cause (by ID or slug)"
+   }
+  ],
+  "assumes": [
+   "`$cause` is a key of `CIC_REV_CAUSES`; it is read before the lock, so the facts are read again inside it."
+  ]
+ },
+ "cic_rev_change_none": {
+  "assumes": [
+   "`$cause` is a key of `CIC_REV_CAUSES` (`cic_rev_change` checks it first)."
+  ]
+ },
+ "cic_rev_change_facts": {
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer",
+   "careers-industry-core/inc/reviews/admin.php#cic_rev_reviewers_of",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_next_room",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_next_id",
+   "careers-industry-core/inc/reviews/sessions.php#cic_rev_student_slots"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "the event, and for `event_moved` whether another row has the new date's ID (`clash`)"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "by cause: the one session; for `staff_moved` also the target Reviewer's booked ones; a Reviewer's or an erased student's booked ones; for the other event causes every booked one; and the student's booked Slot starts at the event (`cic_rev_student_slots`), for `student_booked` or a session cause"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "the Reviewers of those sessions; for the event causes every Reviewer of the event; for `reviewer_room_changed` the next free room"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_waitlist",
+    "note": "the user IDs waiting, for every event cause except `student_erased` (only `event_cancelled` uses them)"
+   },
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "each session's student's `display_name` (`get_userdata`), else `A student`"
+   }
+  ],
+  "assumes": [
+   "It runs inside the event's lock (`cic_rev_change`), so what it reads is what the plan acts on."
+  ]
+ },
+ "cic_rev_change_plan": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_timing",
+   "careers-industry-core/inc/reviews/sessions.php#cic_rev_slot_label",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_takes_changes",
+   "careers-industry-core/inc/reviews/sessions.php#cic_rev_book_check",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_offered",
+   "careers-industry-core/inc/reviews/sessions.php#cic_rev_book_message",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_same_day",
+   "careers-industry-core/inc/reviews/sessions.php#cic_rev_slots",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_next_id",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_cancelled",
+   "careers-industry-core/inc/reviews/notify.php#cic_rev_where"
+  ],
+  "assumes": [
+   "PURE: it reads only `$cause`, `$what`, `$facts` and `$now`, and writes nothing; `cic_rev_change_write` and `cic_rev_change_tell` carry out what it returns.",
+   "`$facts` is from `cic_rev_change_facts`, read under the event's lock.",
+   "A cancellation and every updated invite raise the session's `seq` by one; a move to another day sets `reminded` back to 0."
+  ]
+ },
+ "cic_rev_change_write": {
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "the plan's new booking (insert, with `created` and `updated`) and its session columns, each with `updated`; on a rekey `event_id`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "the plan's event columns with `updated`; on a rekey its `id`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "the plan's Reviewer columns with `updated`; on a rekey `event_id`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_waitlist",
+    "note": "`event_id`, on a rekey"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "cic_rev_save",
+    "note": "a `WP_Error` (500) after `ROLLBACK`, when the insert, an update (returning `false`) or the `COMMIT` fails"
+   }
+  ],
+  "assumes": [
+   "It runs inside the event's lock, in one `START TRANSACTION` … `COMMIT`; the tables support transactions (the result of `START TRANSACTION` is not checked).",
+   "An update that matches no row (returns 0) counts as success."
+  ]
+ },
+ "cic_rev_change_tell": {
+  "calls": [
+   "cic_rev_change_mail",
+   "careers-industry-core/inc/reviews/notify.php#cic_rev_staff_alert",
+   "careers-industry-core/inc/reviews/sessions.php#cic_rev_wait_leave",
+   "careers-industry-core/inc/reviews/sessions.php#cic_rev_slot_opened",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/events.php#cic_ev_site_bust"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_waitlist",
+    "note": "the booking student's row deleted (`wait.leave`), through `cic_rev_wait_leave`; when a time opened (`wait.opened`), the waiting students it tells get `notified` stamped, through `cic_rev_slot_opened`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "the plan's `log` line"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_ev_site",
+    "note": "deleted with `cic_ev_cal` and `cic_ev_old_miss` (`cic_ev_site_bust`), when the plan changed the event row"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "rev_staff_alert",
+    "note": "queued, through `cic_rev_staff_alert`, when the plan has an `alert`"
+   },
+   {
+    "kind": "email",
+    "name": "the plan's emails",
+    "note": "one `cic_rev_change_mail` per entry of `mail`"
+   },
+   {
+    "kind": "email",
+    "name": "rev_slot_open",
+    "note": "to waiting students, through `cic_rev_slot_opened` and its `cic_rev_notify_wait` action, when a time opened (`wait.opened`) and booking is open"
+   },
+   {
+    "kind": "event",
+    "name": "cic_rev_notify_wait",
+    "note": "through `cic_rev_slot_opened`, when a time opened, booking is open and someone waiting has not been told in the last hour"
+   }
+  ],
+  "assumes": [
+   "It runs after the lock was let go and after the writes committed."
+  ]
+ },
+ "cic_rev_change_mail": {
+  "calls": [
+   "careers-industry-core/inc/reviews/notify.php#cic_rev_mail_ctx",
+   "careers-industry-core/inc/reviews/notify.php#cic_rev_reviewer_email",
+   "careers-industry-core/inc/reviews/notify.php#cic_rev_first",
+   "careers-industry-core/inc/reviews/notify.php#cic_rev_hides_students",
+   "careers-industry-core/inc/reviews/sessions.php#cic_rev_slot_label",
+   "careers-industry-core/inc/reviews/notify.php#cic_rev_vars_student",
+   "careers-industry-core/inc/reviews/notify.php#cic_rev_vars_reviewer",
+   "careers-industry-core/inc/emails.php#cic_email_note",
+   "careers-industry-core/inc/reviews/notify.php#cic_rev_hidden_block",
+   "careers-industry-core/inc/emails.php#cic_email_block",
+   "careers-industry-core/inc/reviews/sessions.php#cic_rev_rebook_url",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_url",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_event_mail",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_time",
+   "careers-industry-core/inc/reviews/notify.php#cic_rev_ical_args",
+   "careers-industry-core/inc/reviews/notify.php#cic_rev_ical_many",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "careers-industry-core/inc/emails.php#cic_email_queue"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "each of the email's sessions again, through `cic_rev_mail_ctx` (with its event, Reviewer and student)"
+   },
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "a student's or waiting user's email and `display_name` (`get_userdata`)"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "rev_booked_student, rev_booked_reviewer, rev_cancelled_student, rev_cancelled_reviewer, rev_cancelled_staff, rev_link_changed, rev_event_cancelled",
+    "note": "the template the plan names, sent at once (`send` `now`, a booking) or queued, with a calendar invite or cancellation per session when `method` is set"
+   }
+  ],
+  "assumes": [
+   "Nothing is sent when `cic_email_queue` does not exist, when the address is not an email, or when the email names sessions and none of them can be read any more.",
+   "A Reviewer who may not see students yet (`cic_rev_hides_students`) gets no student's name in the words or the invite."
+  ]
+ }
+}
