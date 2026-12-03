@@ -71,6 +71,15 @@ describe('listUnits', () => {
     ]);
   });
 
+  it('php: methods and functions named with reserved words are units', () => {
+    const units = listUnits('q.php', '<?php\nclass Q { private function match(){} }\nfunction after(){}\n$f = function () {};\n');
+    expect(units.map((u) => u.name)).toEqual(['Q::match', 'after']);
+  });
+
+  it('yml: malformed YAML fails naming the file', () => {
+    expect(() => listUnits('bad/ci.yml', 'jobs:\n  a: [1, 2\n  b: : :\n')).toThrow(/Cannot parse bad\/ci\.yml/);
+  });
+
   it('sh: name() { functions', () => {
     const units = listUnits('s.sh', fx('sample.sh'));
     expect(brief(units)).toEqual([

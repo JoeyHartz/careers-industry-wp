@@ -4,6 +4,7 @@ import { LineCounter, parseDocument, isMap, isScalar } from 'yaml';
 export function ymlUnits(text) {
   const lc = new LineCounter();
   const doc = parseDocument(text, { lineCounter: lc });
+  if (doc.errors.length) throw new Error(doc.errors[0].message);
   const root = doc.contents;
   if (!isMap(root)) return [];
   const jobsPair = root.items.find((p) => isScalar(p.key) && p.key.value === 'jobs');

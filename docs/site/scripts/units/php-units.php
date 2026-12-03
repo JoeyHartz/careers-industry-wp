@@ -41,7 +41,7 @@ for ( $i = 0; $i < $n; $i++ ) {
 		if ( '&' === $nt ) {
 			list( $j, $nt ) = next_sig( $tokens, $j, $n );
 		}
-		if ( is_array( $nt ) && T_STRING === $nt[0] ) {
+		if ( is_array( $nt ) && preg_match( '/^[A-Za-z_]\w*$/', $nt[1] ) ) {
 			$cls = null;
 			for ( $k = count( $stack ) - 1; $k >= 0; $k-- ) {
 				if ( 'block' === $stack[ $k ]['type'] ) {
