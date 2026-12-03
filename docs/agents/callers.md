@@ -24,6 +24,24 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/events/lifecycle.php#cic_event_cancel`
 - `careers-industry-core/inc/events/lifecycle.php#cic_event_restore`
 - `careers-industry-core/inc/events/series.php#cic_event_duplicate`
+- `careers-industry-core/inc/expo/day.php#cic_expo_day_before_send`
+- `careers-industry-core/inc/expo/day.php#cic_expo_do_cancel`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_release_try`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_act`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_create`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_update`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_act`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_set_pay`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_send`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_set_invites`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_booked`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_cancel_for`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_move`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_remind`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
 - `careers-industry-core/inc/reviews/change.php#cic_rev_change_tell`
 - `careers-industry-core/inc/reviews/lifecycle.php#cic_rev_shift`
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_agree_terms`
@@ -31,13 +49,33 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/accounts/core.php#cic_user_kind`
 
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_kind`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok`
 - `careers-industry-core/inc/reviews/sessions.php#cic_rev_is_student`
 
 ## `careers-industry-core/inc/accounts/core.php#cic_user_status`
 
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attend`
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_students_viewer`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_mail`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_can`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_can`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok`
 - `careers-industry-core/inc/reviews/sessions.php#cic_rev_is_student`
+
+## `careers-industry-core/inc/accounts/directory.php#cic_dir_card`
+
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_students`
+
+## `careers-industry-core/inc/accounts/directory.php#cic_dir_viewer`
+
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_students_viewer`
+
+## `careers-industry-core/inc/accounts/directory.php#cic_student_shares`
+
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_students`
 
 ## `careers-industry-core/inc/accounts/directory.php#cic_student_terms_html`
 
@@ -48,6 +86,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/reviews/sessions.php#cic_rev_can_view_portfolio`
 - `careers-industry-core/inc/reviews/sessions.php#cic_rev_reviewer_sessions`
 - `careers-industry-core/inc/reviews/sessions.php#cic_rev_terms_ok`
+
+## `careers-industry-core/inc/accounts/external.php#cic_join_url`
+
+- `careers-industry-core/inc/expo/reps.php#cic_expo_reps_mail`
 
 ## `careers-industry-core/inc/accounts/files.php#cic_file_url`
 
@@ -60,10 +102,50 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/accounts/manage.php#cic_email_verified`
 
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_verified_email`
+- `careers-industry-core/inc/expo/program.php#cic_expo_account_for`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_mine`
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_claim`
+
+## `careers-industry-core/inc/accounts/org-public.php#cic_org_logo`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_regs`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_exhibitors`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_front`
+
+## `careers-industry-core/inc/accounts/orgs.php#cic_emp_req`
+
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_alum_employer`
+
+## `careers-industry-core/inc/accounts/orgs.php#cic_org_get`
+
+- `careers-industry-core/inc/expo/notify.php#cic_expo_mail_context`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_org`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_org_name`
+
+## `careers-industry-core/inc/accounts/orgs.php#cic_org_members`
+
+- `careers-industry-core/inc/expo/day.php#cic_expo_people`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_mail`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
+
+## `careers-industry-core/inc/accounts/orgs.php#cic_user_org`
+
+- `careers-industry-core/inc/expo/day.php#cic_expo_people`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_member_reg`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_can`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_create`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_org`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_is_exhibitor`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
+- `careers-industry-core/inc/expo/rest.php#cic_expo_rest_my_reg`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_member`
 
 ## `careers-industry-core/inc/accounts/rest.php#cic_bad`
 
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_set_profile`
 - `careers-industry-core/inc/reviews/sessions.php#cic_rev_book`
 - `careers-industry-core/inc/reviews/sessions.php#cic_rev_session_update`
@@ -114,6 +196,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/events/admin.php#cic_event_delete_screen`
 - `careers-industry-core/inc/events/admin.php#cic_event_details_box`
 - `careers-industry-core/inc/events/admin.php#cic_events_admin_page`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_url`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_list`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_url`
@@ -125,19 +208,35 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/events/calendar.php#cic_event_cal_entry`
 - `careers-industry-core/inc/events/calendar.php#cic_event_cal_text`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_ics`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_ics`
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_ics`
 
 ## `careers-industry-core/inc/advising.php#cic_ics_fold`
 
 - `careers-industry-core/inc/events/calendar.php#cic_event_cal_text`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_ics`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_ics`
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_ics`
 
 ## `careers-industry-core/inc/advising.php#cic_ics_param`
 
+- `careers-industry-core/inc/expo/notify.php#cic_expo_ics`
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_ics`
 
 ## `careers-industry-core/inc/emails.php#cic_email`
 
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_place_mail`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_places_busy_alert`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_alert`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_attend_mail`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_item_no_presenter_alert`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_mail`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_panel_empty_alert`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_pitch_mail`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_apply`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_send`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_kept_alert`
 - `careers-industry-core/inc/reviews/change.php#cic_rev_change_mail`
 
 ## `careers-industry-core/inc/emails.php#cic_email_block`
@@ -158,6 +257,17 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/events/lifecycle.php#cic_event_after_save`
 - `careers-industry-core/inc/events/lifecycle.php#cic_event_cancel`
+- `careers-industry-core/inc/expo/day.php#cic_expo_day_before_send`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_place_mail`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_attend_mail`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_cancel_mail`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_mail`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_pitch_alert`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_send`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_mail`
+- `careers-industry-core/inc/expo/reps.php#cic_expo_reps_mail`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_send`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_mail`
 - `careers-industry-core/inc/reviews/change.php#cic_rev_change_mail`
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_remind_run`
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_staff_alert`
@@ -167,6 +277,14 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/emails.php#cic_notify_to`
 
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_places_busy_alert`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_alert`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_ics`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_item_no_presenter_alert`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_panel_empty_alert`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_pitch_alert`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_apply`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_kept_alert`
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_ics`
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_staff_alert`
 
@@ -189,6 +307,9 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/events/series.php#cic_event_duplicate`
 - `careers-industry-core/inc/events/series.php#cic_event_series_unlink`
 - `careers-industry-core/inc/events/store.php#cic_events_v3_reslug`
+- `careers-industry-core/inc/expo/day.php#cic_expo_do_cancel`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_move`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_settings`
 - `careers-industry-core/inc/reviews/change.php#cic_rev_change_tell`
 
@@ -208,6 +329,52 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/events/store.php#cic_event_upkeep_slug`
 - `careers-industry-core/inc/events/store.php#cic_event_view`
 - `careers-industry-core/inc/events/store.php#cic_events_v3_reslug`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_attendees`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_checkin`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_item`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_list`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_pitches`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_program`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_regs`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_schedule`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_attend_csv`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_csv`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_details_in`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_details_rows`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_entry`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_entry_row_html`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_hours`
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_signup_close_ts`
+- `careers-industry-core/inc/expo/day.php#cic_expo_checkin_ok`
+- `careers-industry-core/inc/expo/day.php#cic_expo_day_before_send`
+- `careers-industry-core/inc/expo/day.php#cic_expo_report_csv`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_close_ts`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_save`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_ics_response`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_attend_vars`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_mail_vars`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_close_ts`
+- `careers-industry-core/inc/expo/program.php#cic_expo_entry_when`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_can_message`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_admin_returns`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_copy_schedule`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_day_bounds`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_save`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_runofshow`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_same_date`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_csv`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_defaults`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_follow`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_heal`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey_results`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_hourly_tick`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_csv`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_mail`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_status`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_alert`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_event`
@@ -728,34 +895,2317 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/events/store.php#cic_events_v3_reslug`
 
+## `careers-industry-core/inc/expo/admin.php#cic_expo_admin_attendees`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_admin_checkin`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_page`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_page`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_admin_item`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_program`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_admin_list`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_page`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_admin_new`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_page`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_admin_packages`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_admin_panel_invite`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_item`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_admin_pitches`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_admin_program`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_admin_regs`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_admin_report`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_admin_review`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_admin_schedule`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_admin_url`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_checkin`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_list`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_new`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_regs`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_checkin_url`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_form`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_item_admin_url`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey_global`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_attend_group_label`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_attendees`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_checkin`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_report`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_attend_csv`
+- `careers-industry-core/inc/expo/day.php#cic_expo_report_csv`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_attend_source_label`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_attendees`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_attend_csv`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_attendees_of`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_attendees`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_checkin`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_attend_csv`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_checkin_url`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_closed_text`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_closed_why`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_act`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_entry`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_item`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_package`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_pitch`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_space`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_closed_why`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_entry_delete`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_item_cancel`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_package_delete`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_add`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_moderator`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_remove`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_resend`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_space_delete`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_date_passed`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_details_in`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_deadline_ok`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_details_in`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_deadline_pick`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_details_in`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_details_in`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_new`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_details_rows`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_new`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_do_act`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_do_attend_add`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+- `careers-industry-core/inc/expo/day.php#cic_expo_checkin_add`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_do_checkin`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_do_entry`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_do_entry_delete`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_do_item`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_do_item_cancel`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_do_new`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_do_package`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_do_package_delete`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_do_pay`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_add`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_moderator`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_remove`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_resend`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_do_pitch`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_do_review_create`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_do_space`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_do_space_delete`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_do_table`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_do_unpast`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_early_in`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_details_in`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_entry_row_html`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_schedule`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_error_text`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_entry`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_item`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_new`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_add`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_pitch`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_space`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_unpast`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_do_survey_expo`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_find_hit`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_checkin`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_form`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_attendees`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_checkin`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_item`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_new`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_panel_invite`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_pitches`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_program`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_regs`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_review`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_entry_row_html`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_package_row`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_space_row_html`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_admin_returns`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey_global`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_get_view`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_regs`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_form`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_hours`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_list`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_entry`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_runofshow`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_interest_text`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_program`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_is_closed`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_attendees`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_item`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_packages`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_pitches`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_program`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_regs`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_review`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_schedule`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_closed_why`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_act`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_entry`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_item`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_package`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_pitch`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_space`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_is_over`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_is_closed`
+- `careers-industry-core/inc/expo/day.php#cic_expo_cancel`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_apply`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_item_admin_url`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_item`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_pitches`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_program`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_entry_row_html`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_apply`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_item_of`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_program`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_item`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_item_cancel`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_add`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_moderator`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_remove`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_resend`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_item_rows`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_item`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_program`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_item_times`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_local_ts`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_deadline_pick`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_details_in`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_entry`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_early_in`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_package_row`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_packages`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_pay_label`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_regs`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_csv`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_reg_counts`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_list`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_regs`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_dash`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_reg_status_label`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_regs`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_csv`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_regs_of`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_checkin`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_regs`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_csv`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_space_row_html`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_schedule`
+
+## `careers-industry-core/inc/expo/admin.php#cic_expo_status_label`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_list`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_details_rows`
+
+## `careers-industry-core/inc/expo/attendees.php#cic_expo_attend`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_attend_add`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_create`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_booked`
+
+## `careers-industry-core/inc/expo/attendees.php#cic_expo_attend_counts`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_attendees`
+
+## `careers-industry-core/inc/expo/attendees.php#cic_expo_attendee`
+
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attend`
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attend_cancel`
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_students_viewer`
+- `careers-industry-core/inc/expo/day.php#cic_expo_checkin_add`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_release_try`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_who`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_create`
+
+## `careers-industry-core/inc/expo/attendees.php#cic_expo_attendee_ids`
+
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_students`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_attend_moved_mail`
+- `careers-industry-core/inc/expo/program.php#cic_expo_panel_pool`
+
+## `careers-industry-core/inc/expo/attendees.php#cic_expo_attendee_row`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_attendees_of`
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attendee`
+
+## `careers-industry-core/inc/expo/attendees.php#cic_expo_signup_close_ts`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_attendees`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_details_rows`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attend`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_front_build`
+
+## `careers-industry-core/inc/expo/day.php#cic_expo_arrived`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_checkin`
+
+## `careers-industry-core/inc/expo/day.php#cic_expo_cancel`
+
+- `careers-industry-core/inc/expo/day.php#cic_expo_do_cancel`
+
+## `careers-industry-core/inc/expo/day.php#cic_expo_cancel_recipients`
+
+- `careers-industry-core/inc/expo/day.php#cic_expo_cancel`
+
+## `careers-industry-core/inc/expo/day.php#cic_expo_checkin`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_checkin`
+- `careers-industry-core/inc/expo/day.php#cic_expo_checkin_add`
+
+## `careers-industry-core/inc/expo/day.php#cic_expo_checkin_add`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_checkin`
+
+## `careers-industry-core/inc/expo/day.php#cic_expo_checkin_closed`
+
+- `careers-industry-core/inc/expo/day.php#cic_expo_arrived`
+- `careers-industry-core/inc/expo/day.php#cic_expo_checkin`
+
+## `careers-industry-core/inc/expo/day.php#cic_expo_checkin_ok`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_checkin`
+- `careers-industry-core/inc/expo/day.php#cic_expo_arrived`
+- `careers-industry-core/inc/expo/day.php#cic_expo_checkin`
+- `careers-industry-core/inc/expo/day.php#cic_expo_checkin_add`
+
+## `careers-industry-core/inc/expo/day.php#cic_expo_day_before_for`
+
+- `careers-industry-core/inc/expo/day.php#cic_expo_day_before_send`
+
+## `careers-industry-core/inc/expo/day.php#cic_expo_day_before_send`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_hourly_tick`
+
+## `careers-industry-core/inc/expo/day.php#cic_expo_do_cancel`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/day.php#cic_expo_people`
+
+- `careers-industry-core/inc/expo/day.php#cic_expo_cancel`
+- `careers-industry-core/inc/expo/day.php#cic_expo_day_before_send`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
+
+## `careers-industry-core/inc/expo/day.php#cic_expo_people_blank`
+
+- `careers-industry-core/inc/expo/day.php#cic_expo_people`
+
+## `careers-industry-core/inc/expo/day.php#cic_expo_rep_row`
+
+- `careers-industry-core/inc/expo/day.php#cic_expo_day_before_for`
+
+## `careers-industry-core/inc/expo/day.php#cic_expo_report`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_report`
+- `careers-industry-core/inc/expo/day.php#cic_expo_report_csv`
+
+## `careers-industry-core/inc/expo/day.php#cic_expo_report_pitch_label`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_report`
+- `careers-industry-core/inc/expo/day.php#cic_expo_report_csv`
+
+## `careers-industry-core/inc/expo/expos.php#cic_expo_all`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_list`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_new`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_current`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_front`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_previous`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_hourly_tick`
+
+## `careers-industry-core/inc/expo/expos.php#cic_expo_close_ts`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_details_rows`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_front_build`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_can`
+
+## `careers-industry-core/inc/expo/expos.php#cic_expo_copy_packages`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_new`
+
 ## `careers-industry-core/inc/expo/expos.php#cic_expo_current`
 
 - `careers-industry-core/inc/events.php#cic_events_for_lists`
 - `careers-industry-core/inc/events/calendar.php#cic_event_cal_expo`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_list`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_dash`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_release_stale`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_create`
+- `careers-industry-core/inc/expo/rest.php#cic_expo_rest_my_pitch`
+- `careers-industry-core/inc/expo/rest.php#cic_expo_rest_my_reg`
+- `careers-industry-core/inc/expo/rest.php#cic_expo_rest_taking_part`
+
+## `careers-industry-core/inc/expo/expos.php#cic_expo_front_build`
+
+- `careers-industry-core/inc/expo/expos.php#cic_expo_front`
+
+## `careers-industry-core/inc/expo/expos.php#cic_expo_front_bust`
+
+- `careers-industry-core/inc/expo/expos.php#cic_expo_package_delete`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_package_save`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_save`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_places_from_choices`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_promote_locked`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_release_try`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_unchoose`
+- `careers-industry-core/inc/expo/program.php#cic_expo_erase_person`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_apply`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_cancel`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_save`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_add`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_remove`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_set_moderator`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_act`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_send`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_move`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_milestone_claim`
+
+## `careers-industry-core/inc/expo/expos.php#cic_expo_get`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_page`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_attend_csv`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_closed_why`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_csv`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_act`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_attend_add`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_entry`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_item`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_new`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_package`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_pitch`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_space`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_unpast`
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attend`
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attend_cancel`
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_students_viewer`
+- `careers-industry-core/inc/expo/day.php#cic_expo_arrived`
+- `careers-industry-core/inc/expo/day.php#cic_expo_cancel`
+- `careers-industry-core/inc/expo/day.php#cic_expo_checkin`
+- `careers-industry-core/inc/expo/day.php#cic_expo_checkin_add`
+- `careers-industry-core/inc/expo/day.php#cic_expo_people`
+- `careers-industry-core/inc/expo/day.php#cic_expo_report_csv`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_package_save`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_save`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_place_mail`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_places_busy_alert`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_attend_mail`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_item_no_presenter_alert`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_mail_context`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_panel_empty_alert`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_pitch_alert`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_pitch_mail`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_update`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_apply`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_front`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_send`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_mail`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_save`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_is_exhibitor`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_act`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_front`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
+- `careers-industry-core/inc/expo/reps.php#cic_expo_rep_context`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_send`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_follow_entry`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_kept_alert`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_copy_schedule`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_save`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_runofshow`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_csv`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_defaults`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_heal`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_space_save`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_do_survey_expo`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_milestone_claim`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_csv`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_results`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_view`
+
+## `careers-industry-core/inc/expo/expos.php#cic_expo_memo_reset`
+
+- `careers-industry-core/inc/expo/expos.php#cic_expo_front_bust`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_locked`
+
+## `careers-industry-core/inc/expo/expos.php#cic_expo_package_delete`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_package_delete`
+
+## `careers-industry-core/inc/expo/expos.php#cic_expo_package_get`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_package`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_package_delete`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_package_delete`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_package_save`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_row`
+
+## `careers-industry-core/inc/expo/expos.php#cic_expo_package_save`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_package`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_copy_packages`
+
+## `careers-industry-core/inc/expo/expos.php#cic_expo_packages`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_packages`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_regs_of`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_copy_packages`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_front_build`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
+
+## `careers-industry-core/inc/expo/expos.php#cic_expo_pkg_row`
+
+- `careers-industry-core/inc/expo/expos.php#cic_expo_package_get`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_packages`
+
+## `careers-industry-core/inc/expo/expos.php#cic_expo_row`
+
+- `careers-industry-core/inc/expo/expos.php#cic_expo_all`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_get`
+
+## `careers-industry-core/inc/expo/expos.php#cic_expo_save`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_new`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_unpast`
+- `careers-industry-core/inc/expo/day.php#cic_expo_cancel`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_send`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_do_survey_expo`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_milestone_claim`
+
+## `careers-industry-core/inc/expo/expos.php#cic_expo_taken`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_packages`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_front_build`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_act`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_choices_of`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_for`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_place_clash`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_program_status`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_release_try`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_unchoose`
+- `careers-industry-core/inc/expo/program.php#cic_expo_erase_person`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose_error`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_unchoose`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_day_ics`
+
+- `careers-industry-core/inc/expo/day.php#cic_expo_day_before_for`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_held_clash`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_places_from_choices`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_promote_locked`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_interest`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_program`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_is_reviewer`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_who`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_member_reg`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_who`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_my`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_day_ics`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_for`
+
+- `careers-industry-core/inc/expo/day.php#cic_expo_day_before_for`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_my`
+- `careers-industry-core/inc/expo/reps.php#cic_expo_rep_front`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_ics`
+
+- `careers-industry-core/inc/expo/day.php#cic_expo_day_before_for`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_day_ics`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_reviews`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_for`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_place_clash`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_place_mail`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_release_try`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_unchoose`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_save`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_save`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_places_busy_alert`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_release_places`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_release_stale`
+- `careers-industry-core/inc/expo/program.php#cic_expo_erase_person`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_places_from_choices`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_save`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_places_held`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_places_from_choices`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_promote_locked`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_places_taken`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_item`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_places_from_choices`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_promote_locked`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_promote_locked`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_release_try`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_unchoose`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_save`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_save`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_release_places`
+
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attend_cancel`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_release_stale`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_daily`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_release_try`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_release_places`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_release_stale`
+- `careers-industry-core/inc/expo/program.php#cic_expo_erase_person`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_rep_who`
+
+- `careers-industry-core/inc/expo/day.php#cic_expo_day_before_for`
+- `careers-industry-core/inc/expo/reps.php#cic_expo_rep_front`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_roles`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_rep_who`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_who`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_presenter_ratings`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_taking_part`
+
+- `careers-industry-core/inc/expo/rest.php#cic_expo_rest_taking_part`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_verified_email`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_invitations`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_who`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_presenter_ratings`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_chosen`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_waitlist`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_for`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_promote_locked`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_save`
+
+## `careers-industry-core/inc/expo/myexpo.php#cic_expo_who`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_my`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_taking_part`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_viewer`
+
+## `careers-industry-core/inc/expo/notify.php#cic_expo_alert`
+
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_act`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
+
+## `careers-industry-core/inc/expo/notify.php#cic_expo_attend_def`
+
+- `careers-industry-core/inc/expo/notify.php#cic_expo_panel_def`
+
+## `careers-industry-core/inc/expo/notify.php#cic_expo_attend_mail`
+
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attend`
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attend_cancel`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_attend_moved_mail`
+
+## `careers-industry-core/inc/expo/notify.php#cic_expo_attend_moved_mail`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`
+
+## `careers-industry-core/inc/expo/notify.php#cic_expo_attend_vars`
+
+- `careers-industry-core/inc/expo/day.php#cic_expo_day_before_send`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_attend_mail`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_cancel_mail`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_vars`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_vars`
+
+## `careers-industry-core/inc/expo/notify.php#cic_expo_cancel_mail`
+
+- `careers-industry-core/inc/expo/day.php#cic_expo_do_cancel`
+
+## `careers-industry-core/inc/expo/notify.php#cic_expo_ics`
+
+- `careers-industry-core/inc/expo/notify.php#cic_expo_attend_mail`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_cancel_mail`
+
+## `careers-industry-core/inc/expo/notify.php#cic_expo_item_no_presenter_alert`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_erase_person`
+
+## `careers-industry-core/inc/expo/notify.php#cic_expo_mail`
+
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_act`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_set_pay`
+
+## `careers-industry-core/inc/expo/notify.php#cic_expo_mail_context`
+
+- `careers-industry-core/inc/expo/notify.php#cic_expo_alert`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_mail`
+- `careers-industry-core/inc/expo/reps.php#cic_expo_reps_mail`
+
+## `careers-industry-core/inc/expo/notify.php#cic_expo_mail_vars`
+
+- `careers-industry-core/inc/expo/notify.php#cic_expo_alert`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_mail`
+- `careers-industry-core/inc/expo/reps.php#cic_expo_reps_mail`
+
+## `careers-industry-core/inc/expo/notify.php#cic_expo_my_page_url`
+
+- `careers-industry-core/inc/expo/day.php#cic_expo_day_before_for`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_link`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_optout_link`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_link`
+
+## `careers-industry-core/inc/expo/notify.php#cic_expo_page`
+
+- `careers-industry-core/inc/expo/notify.php#cic_expo_page_url`
 
 ## `careers-industry-core/inc/expo/notify.php#cic_expo_page_url`
 
 - `careers-industry-core/inc/events.php#cic_events_for_lists`
 - `careers-industry-core/inc/events/calendar.php#cic_event_cal_expo`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_list`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_add`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_resend`
+- `careers-industry-core/inc/expo/day.php#cic_expo_day_before_send`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_ics`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_place_mail`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_alert`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_attend_mail`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_cancel_mail`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_ics`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_mail`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_my_page_url`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_pitch_vars`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_resend`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_send`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_vars`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_mail`
+- `careers-industry-core/inc/expo/reps.php#cic_expo_rep_link`
+- `careers-industry-core/inc/expo/reps.php#cic_expo_reps_mail`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_view_url`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_move`
+
+## `careers-industry-core/inc/expo/notify.php#cic_expo_panel_empty_alert`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_erase_person`
+
+## `careers-industry-core/inc/expo/notify.php#cic_expo_pitch_alert`
+
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_create`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_update`
+
+## `careers-industry-core/inc/expo/notify.php#cic_expo_pitch_mail`
+
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_act`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_create`
+
+## `careers-industry-core/inc/expo/notify.php#cic_expo_pitch_vars`
+
+- `careers-industry-core/inc/expo/notify.php#cic_expo_pitch_alert`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_pitch_mail`
+
+## `careers-industry-core/inc/expo/notify.php#cic_expo_program_def`
+
+- `careers-industry-core/inc/expo/notify.php#cic_expo_place_def`
+
+## `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_act`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_pitch`
+
+## `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_can`
+
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_create`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_update`
+
+## `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_close_ts`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_pitches`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_details_rows`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_front_build`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_can`
+
+## `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_full`
+
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_create`
+
+## `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_get`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_pitch`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_act`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_create`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_update`
+- `careers-industry-core/inc/expo/rest.php#cic_expo_rest_my_pitch`
+
+## `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_item_discard`
+
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_act`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_make_item`
+
+## `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_make_item`
+
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_act`
+
+## `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_message`
+
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_refused`
+
+## `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_refused`
+
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_create`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_update`
+
+## `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_room`
+
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_full`
+
+## `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_row`
+
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_get`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitches`
+- `careers-industry-core/inc/expo/program.php#cic_expo_copresenter_pitches`
+
+## `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_status_label`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_pitches`
+- `careers-industry-core/inc/expo/day.php#cic_expo_report_pitch_label`
+
+## `careers-industry-core/inc/expo/pitches.php#cic_expo_pitches`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_pitches`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_account_for`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_apply`
+- `careers-industry-core/inc/expo/program.php#cic_expo_panel_pool`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_add`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_copresenter_pitches`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_erase_person`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_entry_when`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_place_mail`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_changed_mail`
+- `careers-industry-core/inc/expo/program.php#cic_expo_items_moved_mail`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_format_label`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_item`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_pitches`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_program`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_report`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_item_rows`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_place_mail`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_pitch_vars`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_mail`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_add`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_invite_apply`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_answer`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_invite_bad`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_answer`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_apply`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_invite_check`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_answer`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_invite_data`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_check`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_link`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_invite_front`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_apply`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_invite_gone`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_apply`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_invite_link`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_vars`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_invite_remind`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_daily`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_invite_resend`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_resend`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_invite_send`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_remind`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_resend`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_add`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_invite_slow`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_bad`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_check`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_invite_vars`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_send`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_item`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_pitches`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_item`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_item_cancel`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_item_of`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_place_clash`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_places_from_choices`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_promote_locked`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_release_try`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_unchoose`
+- `careers-industry-core/inc/expo/program.php#cic_expo_erase_person`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_apply`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_front`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_resend`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_send`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_cancel`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_changed_mail`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_save`
+- `careers-industry-core/inc/expo/program.php#cic_expo_items_moved_mail`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_add`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_remove`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_set_moderator`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_save`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_presenter_ratings`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_results`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_row_items`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_item_cancel`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_item_cancel`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_item_change_refused`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_save`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_item_changed_mail`
+
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_save`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_item_entry`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_program`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_item`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_place_clash`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_place_mail`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_places_from_choices`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_promote_locked`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_save`
+- `careers-industry-core/inc/expo/program.php#cic_expo_items_moved_mail`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_item_mail`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_cancel`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_changed_mail`
+- `careers-industry-core/inc/expo/program.php#cic_expo_items_moved_mail`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_item_people`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_item`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_program`
+- `careers-industry-core/inc/expo/program.php#cic_expo_erase_person`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_recipients`
+- `careers-industry-core/inc/expo/program.php#cic_expo_panel_pool`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_add`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_item_recipients`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_cancel`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_changed_mail`
+- `careers-industry-core/inc/expo/program.php#cic_expo_items_moved_mail`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_item_row`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_item`
+- `careers-industry-core/inc/expo/program.php#cic_expo_items`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_item_save`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_item`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_make_item`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_item_status_label`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_item`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_program`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_item_rows`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_items`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_program`
+- `careers-industry-core/inc/expo/day.php#cic_expo_report`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_for`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_program_status`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_program_times`
+- `careers-industry-core/inc/expo/program.php#cic_expo_program_front`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_items_moved_mail`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_panel_pool`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_panel_invite`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_add`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_person_add`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_add`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_make_item`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_person_get`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_add`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_moderator`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_remove`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_resend`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_apply`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_check`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_mine`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_resend`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_send`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_remove`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_set_moderator`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_person_org`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_program_front`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_person_remove`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_remove`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_person_role_label`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_item`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_person_row`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_people`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_get`
+- `careers-industry-core/inc/expo/program.php#cic_expo_program_front`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_person_set_moderator`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_person_moderator`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_person_shown`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_program`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_people`
+- `careers-industry-core/inc/expo/program.php#cic_expo_program_front`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_pool_label`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_panel_invite`
+
+## `careers-industry-core/inc/expo/program.php#cic_expo_program_front`
+
+- `careers-industry-core/inc/expo/expos.php#cic_expo_front_build`
+
+## `careers-industry-core/inc/expo/registrations.php#cic_expo_alum_employer`
+
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_can`
+
+## `careers-industry-core/inc/expo/registrations.php#cic_expo_can`
+
+- `careers-industry-core/inc/expo/day.php#cic_expo_people`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_member_reg`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_can`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_is_exhibitor`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
+- `careers-industry-core/inc/expo/rest.php#cic_expo_rest_my_reg`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_member`
+
+## `careers-industry-core/inc/expo/registrations.php#cic_expo_can_message`
+
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
+- `careers-industry-core/inc/expo/rest.php#cic_expo_rest_my_reg`
+
+## `careers-industry-core/inc/expo/registrations.php#cic_expo_discipline_labels`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_regs`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_csv`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_exhibitors`
+
+## `careers-industry-core/inc/expo/registrations.php#cic_expo_exhibitors`
+
+- `careers-industry-core/inc/expo/expos.php#cic_expo_front_build`
+
+## `careers-industry-core/inc/expo/registrations.php#cic_expo_invalid`
+
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_create`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_update`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
+
+## `careers-industry-core/inc/expo/registrations.php#cic_expo_is_exhibitor`
+
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_students_viewer`
+
+## `careers-industry-core/inc/expo/registrations.php#cic_expo_kind`
+
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attend`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_can`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_create`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_org`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_alum_employer`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_can`
+
+## `careers-industry-core/inc/expo/registrations.php#cic_expo_locked`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_unpast`
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attend`
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attend_cancel`
+- `careers-industry-core/inc/expo/day.php#cic_expo_arrived`
+- `careers-industry-core/inc/expo/day.php#cic_expo_cancel`
+- `careers-industry-core/inc/expo/day.php#cic_expo_checkin`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_package_delete`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_release_try`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_unchoose`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_act`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_create`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_update`
+- `careers-industry-core/inc/expo/program.php#cic_expo_erase_person`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_apply`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_resend`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_cancel`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_save`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_add`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_remove`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_set_moderator`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_act`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_set_pay`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_set_table`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_send`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_delete`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_save`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_defaults`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_follow`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_heal`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_space_delete`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_do_survey_expo`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_erase_after`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_milestone_claim`
+
+## `careers-industry-core/inc/expo/registrations.php#cic_expo_open_for_changes`
+
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_act`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_front`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
+
+## `careers-industry-core/inc/expo/registrations.php#cic_expo_org_name`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_checkin`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_pitches`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_regs`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_csv`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_act`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_checkin`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_pay`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_table`
+- `careers-industry-core/inc/expo/day.php#cic_expo_report`
+- `careers-industry-core/inc/expo/notify.php#cic_expo_pitch_alert`
+- `careers-industry-core/inc/expo/program.php#cic_expo_panel_pool`
+- `careers-industry-core/inc/expo/program.php#cic_expo_program_front`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_exhibitors`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_act`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_set_pay`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
+- `careers-industry-core/inc/expo/reps.php#cic_expo_rep_front`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
+
+## `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_act`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_act`
+
+## `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_cols`
+
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
+
+## `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_for_org`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_member_reg`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_can`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_is_exhibitor`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
+- `careers-industry-core/inc/expo/rest.php#cic_expo_rest_my_reg`
+
+## `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_get`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_act`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_checkin`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_pay`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_table`
+- `careers-industry-core/inc/expo/day.php#cic_expo_arrived`
+- `careers-industry-core/inc/expo/day.php#cic_expo_day_before_for`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_act`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_set_pay`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_set_table`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
+- `careers-industry-core/inc/expo/reps.php#cic_expo_rep_context`
+
+## `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_row`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_regs_of`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_for_org`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_get`
+
+## `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_set_pay`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_pay`
+
+## `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_set_table`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_table`
+
+## `careers-industry-core/inc/expo/registrations.php#cic_expo_reps`
+
+- `careers-industry-core/inc/expo/day.php#cic_expo_people`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_row`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reps_save`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
+
+## `careers-industry-core/inc/expo/registrations.php#cic_expo_reps_of`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_regs_of`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reps`
+
+## `careers-industry-core/inc/expo/registrations.php#cic_expo_reps_save`
+
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
+
+## `careers-industry-core/inc/expo/reps.php#cic_expo_rep_context`
+
+- `careers-industry-core/inc/expo/reps.php#cic_expo_rep_front`
+
+## `careers-industry-core/inc/expo/reps.php#cic_expo_rep_link`
+
+- `careers-industry-core/inc/expo/day.php#cic_expo_day_before_for`
+- `careers-industry-core/inc/expo/reps.php#cic_expo_reps_mail`
+
+## `careers-industry-core/inc/expo/reps.php#cic_expo_reps_mail`
+
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_act`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
+
+## `careers-industry-core/inc/expo/rest.php#cic_expo_private`
+
+- `careers-industry-core/inc/expo/rest.php#cic_expo_private_any`
+
+## `careers-industry-core/inc/expo/returns.php#cic_expo_admin_returns`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+
+## `careers-industry-core/inc/expo/returns.php#cic_expo_do_returns_send`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/returns.php#cic_expo_early_on`
+
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
+
+## `careers-industry-core/inc/expo/returns.php#cic_expo_invites_on`
+
+- `careers-industry-core/inc/expo/returns.php#cic_expo_optout_view`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_set_invites`
+
+## `careers-industry-core/inc/expo/returns.php#cic_expo_optout_link`
+
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_vars`
+
+## `careers-industry-core/inc/expo/returns.php#cic_expo_optout_rest_url`
+
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_send`
+
+## `careers-industry-core/inc/expo/returns.php#cic_expo_org_invited`
+
+- `careers-industry-core/inc/expo/returns.php#cic_expo_early_on`
+
+## `careers-industry-core/inc/expo/returns.php#cic_expo_previous`
+
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
+
+## `careers-industry-core/inc/expo/returns.php#cic_expo_previous_of`
+
+- `careers-industry-core/inc/expo/returns.php#cic_expo_previous`
+
+## `careers-industry-core/inc/expo/returns.php#cic_expo_return_group_label`
+
+- `careers-industry-core/inc/expo/returns.php#cic_expo_admin_returns`
+
+## `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
+
+- `careers-industry-core/inc/expo/returns.php#cic_expo_admin_returns`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_send`
+
+## `careers-industry-core/inc/expo/returns.php#cic_expo_return_member`
+
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
+
+## `careers-industry-core/inc/expo/returns.php#cic_expo_return_refusal`
+
+- `careers-industry-core/inc/expo/returns.php#cic_expo_admin_returns`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_send`
+
+## `careers-industry-core/inc/expo/returns.php#cic_expo_return_send`
+
+- `careers-industry-core/inc/expo/returns.php#cic_expo_do_returns_send`
+
+## `careers-industry-core/inc/expo/returns.php#cic_expo_return_sent_counts`
+
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
+
+## `careers-industry-core/inc/expo/returns.php#cic_expo_return_vars`
+
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_send`
+
+## `careers-industry-core/inc/expo/returns.php#cic_expo_returns_button`
+
+- `careers-industry-core/inc/expo/returns.php#cic_expo_admin_returns`
+
+## `careers-industry-core/inc/expo/returns.php#cic_expo_view_url`
+
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_vars`
 
 ## `careers-industry-core/inc/expo/review.php#cic_expo_review`
 
 - `careers-industry-core/inc/events/calendar.php#cic_event_cal_expo`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_review`
+- `careers-industry-core/inc/expo/day.php#cic_expo_people`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_is_reviewer`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_reviews`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_cancel_for`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_follow`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_follow_entry`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_front`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_in_use`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_kept_alert`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_runofshow`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_heal`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_people`
+
+## `careers-industry-core/inc/expo/review.php#cic_expo_review_cancel_for`
+
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attend_cancel`
+
+## `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_review_create`
+
+## `careers-industry-core/inc/expo/review.php#cic_expo_review_expo_id`
+
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_booked`
+
+## `careers-industry-core/inc/expo/review.php#cic_expo_review_follow`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`
+- `careers-industry-core/inc/expo/day.php#cic_expo_do_cancel`
+
+## `careers-industry-core/inc/expo/review.php#cic_expo_review_follow_entry`
+
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_save`
+
+## `careers-industry-core/inc/expo/review.php#cic_expo_review_front`
+
+- `careers-industry-core/inc/expo/expos.php#cic_expo_front_build`
+
+## `careers-industry-core/inc/expo/review.php#cic_expo_review_in_use`
+
+- `careers-industry-core/inc/expo/expos.php#cic_expo_save`
+
+## `careers-industry-core/inc/expo/review.php#cic_expo_review_kept_alert`
+
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attend_cancel`
+
+## `careers-industry-core/inc/expo/review.php#cic_expo_review_kept_note`
+
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attend_cancel`
+
+## `careers-industry-core/inc/expo/review.php#cic_expo_review_kept_why`
+
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_kept_alert`
+
+## `careers-industry-core/inc/expo/review.php#cic_expo_review_move`
+
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_follow`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_follow_entry`
+
+## `careers-industry-core/inc/expo/review.php#cic_expo_review_text`
+
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_move`
+
+## `careers-industry-core/inc/expo/review.php#cic_expo_review_uid`
+
+- `careers-industry-core/inc/expo/review.php#cic_expo_review`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_attend_kind`
+
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attend`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_attend_message`
+
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attend`
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attend_cancel`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_attend_next`
+
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attend`
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attend_cancel`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_can_register`
+
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_can`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_capacity_note`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_item`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_checkin_open`
+
+- `careers-industry-core/inc/expo/day.php#cic_expo_checkin_ok`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_clashes`
+
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_clashes`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_counts_toward_limit`
+
+- `careers-industry-core/inc/expo/expos.php#cic_expo_taken`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_act`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_day_before_due`
+
+- `careers-industry-core/inc/expo/day.php#cic_expo_day_before_send`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_hourly_tick`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_day_before_reset`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_early_blocks`
+
+- `careers-industry-core/inc/expo/returns.php#cic_expo_early_on`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_entry_visible`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_for`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_front_ttl`
+
+- `careers-industry-core/inc/expo/expos.php#cic_expo_front`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_invite_next`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_apply`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_local_at`
+
+- `careers-industry-core/inc/expo/rules.php#cic_expo_checkin_open`
+- `careers-industry-core/inc/expo/rules.php#cic_expo_day_before_due`
+- `careers-industry-core/inc/expo/rules.php#cic_expo_day_before_reset`
+- `careers-industry-core/inc/expo/rules.php#cic_expo_survey_due`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_status`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_my_notes`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_for`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_overlaps`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_held_clash`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_place_clash`
+- `careers-industry-core/inc/expo/rules.php#cic_expo_clashes`
+- `careers-industry-core/inc/expo/rules.php#cic_expo_my_notes`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_person_email`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_rep_who`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_verified_email`
+- `careers-industry-core/inc/expo/program.php#cic_expo_copresenter_pitches`
+- `careers-industry-core/inc/expo/program.php#cic_expo_erase_person`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_mine`
+- `careers-industry-core/inc/expo/program.php#cic_expo_panel_pool`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_add`
+- `careers-industry-core/inc/expo/program.php#cic_expo_program_front`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_erase_after`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_chosen`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_pick_current`
+
+- `careers-industry-core/inc/expo/expos.php#cic_expo_current`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_front`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_pitch_clean`
+
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_create`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_update`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_pitch_close_default`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_deadline_pick`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_details_in`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_details_rows`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_close_ts`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_pitch_next`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_pitches`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_act`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_update`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_pkg_left`
+
+- `careers-industry-core/inc/expo/expos.php#cic_expo_front_build`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_place_decide`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_promote_next`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_promote_locked`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_rating_summary`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_presenter_ratings`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_results`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_summary`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_reg_clean`
+
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_reg_close_default`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_deadline_pick`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_details_rows`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_close_ts`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_save`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_reg_next`
+
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_act`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_rep_link_live`
+
+- `careers-industry-core/inc/expo/reps.php#cic_expo_rep_context`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_return_group`
+
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_shift_ts`
+
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_copy_schedule`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_follow`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_signup_close_default`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_deadline_pick`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_details_in`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_details_rows`
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_signup_close_ts`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_students_over`
+
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_students_viewer`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_survey_clean`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_rows_check`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_survey_due`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_hourly_tick`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_survey_for`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_row_questions`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_survey_groups`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_survey_open`
+
+- `careers-industry-core/inc/expo/rules.php#cic_expo_survey_remind_due`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_view`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_survey_remind_due`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_hourly_tick`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_remind`
+
+## `careers-industry-core/inc/expo/rules.php#cic_expo_wait_position`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_for`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_save`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_audience_label`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_entry_row_html`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_runofshow`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_csv`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_copy_schedule`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_new`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_day_bounds`
+
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_save`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_entries`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_schedule`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_new`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_item_times`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_for`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_program_times`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_copy_schedule`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_runofshow`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_clashes`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_csv`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_defaults`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_follow`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_heal`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_outside`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_delete`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_entry_delete`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_get`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_entry`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_entry_delete`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_delete`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_save`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_kind_label`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_entry_delete`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_entry_row_html`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_save`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_runofshow`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_csv`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_of_kind`
+
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_for`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_follow`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_copy_schedule`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_save`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_heal`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_put`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_save`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_copy_schedule`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_save`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_defaults`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_heal`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_row`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_entry`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_get`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_of_kind`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_save`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_entry`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_person_key`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_panel_pool`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_add`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_people`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_runofshow_grid`
+
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_runofshow`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_same_date`
+
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_follow`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_clashes`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_schedule`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_default_rows`
+
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_defaults`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_heal`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_defaults`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_new`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_follow`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_heal`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_note`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_entry`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_save`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_follow`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_outside`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_people`
+
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_clashes`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_presenters`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_presenters`
+
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_runofshow`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_csv`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_space_delete`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_space_delete`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_space_get`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_space`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_space_delete`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_table`
+- `careers-industry-core/inc/expo/program.php#cic_expo_entry_when`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_space_delete`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_space_save`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_space_row`
+
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_space_get`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_spaces`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_space_save`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_space`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_copy_schedule`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_space_uses`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_space_delete`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_space_delete`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_spaces`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_program`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_regs`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_schedule`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_for`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_program_times`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_set_table`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_copy_schedule`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_save`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_runofshow`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_clashes`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_csv`
+
+## `careers-industry-core/inc/expo/schedule.php#cic_expo_timed`
+
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_runofshow`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_clashes`
+
+## `careers-industry-core/inc/expo/schema.php#cic_expo_tables`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_attendees_of`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_reg_counts`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_regs_of`
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attend`
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attend_cancel`
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attend_counts`
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attendee`
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attendee_ids`
+- `careers-industry-core/inc/expo/day.php#cic_expo_arrived`
+- `careers-industry-core/inc/expo/day.php#cic_expo_checkin`
+- `careers-industry-core/inc/expo/day.php#cic_expo_people`
+- `careers-industry-core/inc/expo/day.php#cic_expo_rep_row`
+- `careers-industry-core/inc/expo/day.php#cic_expo_report`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_all`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_get`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_package_delete`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_package_get`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_package_save`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_packages`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_save`
+- `careers-industry-core/inc/expo/expos.php#cic_expo_taken`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_choices_of`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_interest`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_invitations`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_places_from_choices`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_places_held`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_places_taken`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_promote_locked`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_release_stale`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_release_try`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_roles`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_unchoose`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_waitlist`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_act`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_create`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_full`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_get`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_item_discard`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_make_item`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_update`
+- `careers-industry-core/inc/expo/pitches.php#cic_expo_pitches`
+- `careers-industry-core/inc/expo/program.php#cic_expo_copresenter_pitches`
+- `careers-industry-core/inc/expo/program.php#cic_expo_erase_person`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_apply`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_remind`
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_resend`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_cancel`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_change_refused`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_entry`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_people`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_recipients`
+- `careers-industry-core/inc/expo/program.php#cic_expo_item_save`
+- `careers-industry-core/inc/expo/program.php#cic_expo_items`
+- `careers-industry-core/inc/expo/program.php#cic_expo_panel_pool`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_add`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_get`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_remove`
+- `careers-industry-core/inc/expo/program.php#cic_expo_person_set_moderator`
+- `careers-industry-core/inc/expo/program.php#cic_expo_program_front`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_exhibitors`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_act`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_for_org`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_get`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_set_pay`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_set_table`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reps_of`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reps_save`
+- `careers-industry-core/inc/expo/reps.php#cic_expo_rep_by_token`
+- `careers-industry-core/inc/expo/reps.php#cic_expo_reps_mail`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_org_invited`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_send`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_return_sent_counts`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entries`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_delete`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_get`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_of_kind`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_put`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_save`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_clashes`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_follow`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_people`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_space_delete`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_space_get`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_space_save`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_space_uses`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_spaces`
+- `careers-industry-core/inc/expo/schema.php#cic_expo_install_tables`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_erase_after`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_item_ratings`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_chosen`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_remind`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_results`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_row_get`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_rows`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey_global`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_page`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey_results`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_do_survey_expo`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_do_survey_global`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_hourly_tick`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_hourly`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_item_ratings`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_presenter_ratings`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_milestone_claim`
+
+- `careers-industry-core/inc/expo/day.php#cic_expo_day_before_send`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_remind`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_bad`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_find`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_chosen`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_defaults`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_do_survey_global`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_global`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_draft`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey_global`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_draft_key`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_do_survey_expo`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_do_survey_global`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_draft`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_find`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_check`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_first`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_mail`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_from_post`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_rows_check`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_global`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_do_new`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey_global`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_questions`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_group_label`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_groups_text`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_row`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_groups_text`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey_results`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_csv`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_items`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_link`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_mail`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_list_html`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey_global`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_mail`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_remind`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_questions`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_results`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_row_questions`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_rate`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_remind`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_hourly_tick`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_results`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_csv`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_status`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_row`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_list_html`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_row_get`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_find`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_row_items`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_view`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_row_questions`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_view`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_rows`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_remind`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_rows_check`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_do_survey_expo`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_do_survey_global`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_hourly_tick`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_status`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_summary`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_results`
+
+## `careers-industry-core/inc/expo/survey.php#cic_expo_survey_summary_text`
+
+- `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey_results`
+
+## `careers-industry-core/inc/helpers.php#cic_csv_safe`
+
+- `careers-industry-core/inc/expo/admin.php#cic_expo_attend_csv`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_csv`
+- `careers-industry-core/inc/expo/day.php#cic_expo_report_csv`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_csv`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_csv`
 
 ## `careers-industry-core/inc/helpers.php#cic_flash`
 
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
 
 ## `careers-industry-core/inc/helpers.php#cic_lock`
 
 - `careers-industry-core/inc/events/lifecycle.php#cic_event_cancel`
 - `careers-industry-core/inc/events/lifecycle.php#cic_event_restore`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_locked`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
 - `careers-industry-core/inc/reviews/change.php#cic_rev_with_event`
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_remind`
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save`
 
+## `careers-industry-core/inc/helpers.php#cic_rate_ok`
+
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_check`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
+- `careers-industry-core/inc/expo/rest.php#cic_expo_rest_rate`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_optout_find`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_find`
+
 ## `careers-industry-core/inc/helpers.php#cic_sign`
 
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_link`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_optout_link`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_optout_rest_url`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_link`
 - `careers-industry-core/inc/reviews/sessions.php#cic_rev_portfolio_link`
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_link`
 
@@ -763,12 +3213,17 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/events/lifecycle.php#cic_event_cancel`
 - `careers-industry-core/inc/events/lifecycle.php#cic_event_restore`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_locked`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
 - `careers-industry-core/inc/reviews/change.php#cic_rev_with_event`
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_remind`
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save`
 
 ## `careers-industry-core/inc/helpers.php#cic_verify`
 
+- `careers-industry-core/inc/expo/program.php#cic_expo_invite_check`
+- `careers-industry-core/inc/expo/returns.php#cic_expo_optout_find`
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_find`
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_ok`
 
 ## `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_alert`
@@ -814,6 +3269,9 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/events/admin.php#cic_event_details_box`
 - `careers-industry-core/inc/events/admin.php#cic_events_admin_page`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_review`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_kept_alert`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_runofshow`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_event`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_list`
@@ -933,6 +3391,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/events/booking.php#cic_event_rev_follow`
 - `careers-industry-core/inc/events/lifecycle.php#cic_event_cancel`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_cancel_for`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_move`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_reviewer`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_settings`
 - `careers-industry-core/inc/reviews/lifecycle.php#cic_rev_cancel_event`
@@ -989,6 +3449,9 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/events/booking.php#cic_event_rev`
 - `careers-industry-core/inc/events/booking.php#cic_event_rev_follow`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_booked`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_page`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_reviewer`
@@ -1039,10 +3502,12 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/reviews/events.php#cic_rev_id`
 
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
 - `careers-industry-core/inc/reviews/events.php#cic_rev_next_id`
 
 ## `careers-industry-core/inc/reviews/events.php#cic_rev_is_expo_uid`
 
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_expo_id`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_alert`
 
 ## `careers-industry-core/inc/reviews/events.php#cic_rev_next_id`
@@ -1073,6 +3538,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/reviews/events.php#cic_rev_slug`
 
 - `careers-industry-core/inc/events/store.php#cic_events_v3_slugs`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
 
 ## `careers-industry-core/inc/reviews/events.php#cic_rev_time`
 
@@ -1093,6 +3559,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/reviews/events.php#cic_rev_url`
 
 - `careers-industry-core/inc/events/calendar.php#cic_event_cal_expo`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_front`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_event`
 - `careers-industry-core/inc/reviews/change.php#cic_rev_change_mail`
 - `careers-industry-core/inc/reviews/events.php#cic_rev_for_site`
@@ -1107,6 +3574,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/reviews/lifecycle.php#cic_rev_cancel_event`
 
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_follow`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
 
 ## `careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_bookable`
@@ -1120,6 +3588,12 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/events/booking.php#cic_event_rev_follow`
 - `careers-industry-core/inc/events/calendar.php#cic_event_cal_expo`
 - `careers-industry-core/inc/events/lifecycle.php#cic_event_restore`
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_review`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_reviews`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_cancel_for`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_follow`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_follow_entry`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_in_use`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_event`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_settings`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_status`
@@ -1128,6 +3602,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_listed`
 
+- `careers-industry-core/inc/expo/admin.php#cic_expo_admin_review`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_front`
 - `careers-industry-core/inc/reviews/events.php#cic_rev_upcoming_rows`
 
 ## `careers-industry-core/inc/reviews/lifecycle.php#cic_rev_same_day`
@@ -1136,6 +3612,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/reviews/lifecycle.php#cic_rev_session_end`
 
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_reviews`
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_token_ends`
 - `careers-industry-core/inc/reviews/sessions.php#cic_rev_portfolio_open`
 - `careers-industry-core/inc/reviews/sessions.php#cic_rev_student_sessions`
@@ -1485,6 +3962,15 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/events/lifecycle.php#cic_event_restore`
 - `careers-industry-core/inc/events/store.php#cic_events_v2_clear`
 - `careers-industry-core/inc/events/store.php#cic_events_v3_reslug`
+- `careers-industry-core/inc/expo/day.php#cic_expo_people`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_is_reviewer`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_reviews`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_cancel_for`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_in_use`
+- `careers-industry-core/inc/expo/review.php#cic_expo_review_move`
+- `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_people`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_list`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_booked_count`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_checkin`
@@ -1605,6 +4091,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/reviews/sessions.php#cic_rev_slot_label`
 
+- `careers-industry-core/inc/expo/attendees.php#cic_expo_attend_cancel`
 - `careers-industry-core/inc/reviews/change.php#cic_rev_change_mail`
 - `careers-industry-core/inc/reviews/change.php#cic_rev_change_plan`
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_mail_ctx`
@@ -1722,36 +4209,1151 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_value`
 
+- `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save`
+
+## `careers-industry-core/inc/site-data.php#cic_bust_site_data`
+
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
+- `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
+
+## `careers-industry/assets/js/sections/expo-live.js#A.expoMe`
+
+- `careers-industry/assets/js/sections/expo-live.js#loadMe`
+
+## `careers-industry/assets/js/sections/expo-live.js#PAY`
+
+- `careers-industry/assets/js/sections/expo-live.js#summaryHtml`
+
+## `careers-industry/assets/js/sections/expo-live.js#SHARES`
+
+- `careers-industry/assets/js/sections/expo-live.js#attInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#STATUS`
+
+- `careers-industry/assets/js/sections/expo-live.js#summaryHtml`
+
+## `careers-industry/assets/js/sections/expo-live.js#acts`
+
+- `careers-industry/assets/js/sections/expo-live.js#attInner`
+- `careers-industry/assets/js/sections/expo-live.js#itemCard`
+- `careers-industry/assets/js/sections/expo-live.js#myInner`
+- `careers-industry/assets/js/sections/expo-live.js#optoutInner`
+- `careers-industry/assets/js/sections/expo-live.js#panelLink`
+- `careers-industry/assets/js/sections/expo-live.js#panelMine`
+- `careers-industry/assets/js/sections/expo-live.js#pitchForm`
+- `careers-industry/assets/js/sections/expo-live.js#pitchInner`
+- `careers-industry/assets/js/sections/expo-live.js#pitchList`
+- `careers-industry/assets/js/sections/expo-live.js#progInner`
+- `careers-industry/assets/js/sections/expo-live.js#repInner`
+- `careers-industry/assets/js/sections/expo-live.js#signupInner`
+- `careers-industry/assets/js/sections/expo-live.js#statusInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#answerLine`
+
+- `careers-industry/assets/js/sections/expo-live.js#panelLink`
+- `careers-industry/assets/js/sections/expo-live.js#panelMine`
+
+## `careers-industry/assets/js/sections/expo-live.js#attInner`
+
+- `careers-industry/assets/js/sections/expo-live.js#attBox`
+- `careers-industry/assets/js/sections/expo-live.js#drawAll`
+
+## `careers-industry/assets/js/sections/expo-live.js#attendButton`
+
+- `careers-industry/assets/js/sections/expo-live.js#myInner`
+- `careers-industry/assets/js/sections/expo-live.js#progInner`
+- `careers-industry/assets/js/sections/expo-live.js#signupInner`
+- `careers-industry/assets/js/sections/expo-live.js#statusInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#attendWhy`
+
+- `careers-industry/assets/js/sections/expo-live.js#signupInner`
+- `careers-industry/assets/js/sections/expo-live.js#statusInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#attr`
+
+- `careers-industry/assets/js/sections/expo-live.js#exInner`
+- `careers-industry/assets/js/sections/expo-live.js#menuHtml`
+- `careers-industry/assets/js/sections/expo-live.js#progInner`
+- `careers-industry/assets/js/sections/expo-live.js#whenHtml`
+
+## `careers-industry/assets/js/sections/expo-live.js#bad`
+
+- `careers-industry/assets/js/sections/expo-live.js#formHtml`
+
+## `careers-industry/assets/js/sections/expo-live.js#blankPitch`
+
+- `careers-industry/assets/js/sections/expo-live.js#pitchInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#box`
+
+- `careers-industry/assets/js/sections/expo-live.js#attBox`
+- `careers-industry/assets/js/sections/expo-live.js#myBox`
+- `careers-industry/assets/js/sections/expo-live.js#optoutBox`
+- `careers-industry/assets/js/sections/expo-live.js#panelBox`
+- `careers-industry/assets/js/sections/expo-live.js#pitchBox`
+- `careers-industry/assets/js/sections/expo-live.js#progBox`
+- `careers-industry/assets/js/sections/expo-live.js#repBox`
+- `careers-industry/assets/js/sections/expo-live.js#signupBox`
+- `careers-industry/assets/js/sections/expo-live.js#statusBox`
+- `careers-industry/assets/js/sections/expo-live.js#surveyBox`
+
+## `careers-industry/assets/js/sections/expo-live.js#canAgain`
+
+- `careers-industry/assets/js/sections/expo-live.js#regInner`
+- `careers-industry/assets/js/sections/expo-live.js#summaryHtml`
+
+## `careers-industry/assets/js/sections/expo-live.js#canChoose`
+
+- `careers-industry/assets/js/sections/expo-live.js#itemButton`
+
+## `careers-industry/assets/js/sections/expo-live.js#cancelledClosed`
+
+- `careers-industry/assets/js/sections/expo-live.js#myInner`
+- `careers-industry/assets/js/sections/expo-live.js#panelInner`
+- `careers-industry/assets/js/sections/expo-live.js#pitchInner`
+- `careers-industry/assets/js/sections/expo-live.js#regInner`
+- `careers-industry/assets/js/sections/expo-live.js#signupInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#cancelledNotice`
+
+- `careers-industry/assets/js/sections/expo-live.js#statusInner`
+- `careers-industry/assets/js/sections/expo-live.js#whenHtml`
+
+## `careers-industry/assets/js/sections/expo-live.js#contactHref`
+
+- `careers-industry/assets/js/sections/expo-live.js#contactLink`
+- `careers-industry/assets/js/sections/expo-live.js#contactUs`
+- `careers-industry/assets/js/sections/expo-live.js#regInner`
+- `careers-industry/assets/js/sections/expo-live.js#statusInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#contactLink`
+
+- `careers-industry/assets/js/sections/expo-live.js#regInner`
+- `careers-industry/assets/js/sections/expo-live.js#statusInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#contactUs`
+
+- `careers-industry/assets/js/sections/expo-live.js#pitchForm`
+- `careers-industry/assets/js/sections/expo-live.js#pitchInner`
+- `careers-industry/assets/js/sections/expo-live.js#regInner`
+- `careers-industry/assets/js/sections/expo-live.js#signupInner`
+- `careers-industry/assets/js/sections/expo-live.js#statusInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#dayList`
+
+- `careers-industry/assets/js/sections/expo-live.js#myInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#dayText`
+
+- `careers-industry/assets/js/sections/expo-live.js#panelLink`
+- `careers-industry/assets/js/sections/expo-live.js#repInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#dayText.t`
+
+- `careers-industry/assets/js/sections/expo-live.js#dayText`
+
+## `careers-industry/assets/js/sections/expo-live.js#discLabel`
+
+- `careers-industry/assets/js/sections/expo-live.js#exInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#disciplines`
+
+- `careers-industry/assets/js/sections/expo-live.js#exInner`
+- `careers-industry/assets/js/sections/expo-live.js#formHtml`
+- `careers-industry/assets/js/sections/expo-live.js#summaryHtml`
+
+## `careers-industry/assets/js/sections/expo-live.js#drawAll`
+
+- `careers-industry/assets/js/sections/expo-live.js#loadAtt`
+- `careers-industry/assets/js/sections/expo-live.js#loadMe`
+- `careers-industry/assets/js/sections/expo-live.js#loadMy`
+- `careers-industry/assets/js/sections/expo-live.js#loadOptout`
+- `careers-industry/assets/js/sections/expo-live.js#loadPanel`
+- `careers-industry/assets/js/sections/expo-live.js#loadPitches`
+- `careers-industry/assets/js/sections/expo-live.js#loadRates`
+- `careers-industry/assets/js/sections/expo-live.js#loadRep`
+- `careers-industry/assets/js/sections/expo-live.js#loadSurvey`
+- `careers-industry/assets/js/sections/expo-live.js#loadTimes`
+- `careers-industry/assets/js/sections/expo-live.js#reMe`
+- `careers-industry/assets/js/sections/expo-live.js#refresh`
+- `careers-industry/assets/js/sections/expo-live.js#sendPitch`
+- `careers-industry/assets/js/sections/expo-live.js#sendSurvey`
+
+## `careers-industry/assets/js/sections/expo-live.js#dropAfterFromUrl`
+
+- `careers-industry/assets/js/sections/expo-live.js#loadOptout`
+- `careers-industry/assets/js/sections/expo-live.js#loadSurvey`
+
+## `careers-industry/assets/js/sections/expo-live.js#dropPanelFromUrl`
+
+- `careers-industry/assets/js/sections/expo-live.js#loadPanel`
+
+## `careers-industry/assets/js/sections/expo-live.js#dropRepFromUrl`
+
+- `careers-industry/assets/js/sections/expo-live.js#loadRep`
+
+## `careers-industry/assets/js/sections/expo-live.js#earlyText`
+
+- `careers-industry/assets/js/sections/expo-live.js#regInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#editing`
+
+- `careers-industry/assets/js/sections/expo-live.js#formHtml`
+- `careers-industry/assets/js/sections/expo-live.js#keepDraft`
+- `careers-industry/assets/js/sections/expo-live.js#pkgButton`
+
+## `careers-industry/assets/js/sections/expo-live.js#exInner`
+
+- `careers-industry/assets/js/sections/expo-live.js#drawAll`
+
+## `careers-industry/assets/js/sections/expo-live.js#expo`
+
+- `careers-industry/assets/js/sections/expo-live.js#A.expoMe`
+- `careers-industry/assets/js/sections/expo-live.js#attBox`
+- `careers-industry/assets/js/sections/expo-live.js#attInner`
+- `careers-industry/assets/js/sections/expo-live.js#canAgain`
+- `careers-industry/assets/js/sections/expo-live.js#canChoose`
+- `careers-industry/assets/js/sections/expo-live.js#dayList`
+- `careers-industry/assets/js/sections/expo-live.js#exInner`
+- `careers-industry/assets/js/sections/expo-live.js#formHtml`
+- `careers-industry/assets/js/sections/expo-live.js#freshDraft`
+- `careers-industry/assets/js/sections/expo-live.js#itemButton`
+- `careers-industry/assets/js/sections/expo-live.js#loadMe`
+- `careers-industry/assets/js/sections/expo-live.js#myInner`
+- `careers-industry/assets/js/sections/expo-live.js#panelInner`
+- `careers-industry/assets/js/sections/expo-live.js#pitchInner`
+- `careers-industry/assets/js/sections/expo-live.js#pkgButton`
+- `careers-industry/assets/js/sections/expo-live.js#pkgsInner`
+- `careers-industry/assets/js/sections/expo-live.js#progInner`
+- `careers-industry/assets/js/sections/expo-live.js#ratingsHtml`
+- `careers-industry/assets/js/sections/expo-live.js#regInner`
+- `careers-industry/assets/js/sections/expo-live.js#reviewButton`
+- `careers-industry/assets/js/sections/expo-live.js#reviewLinks`
+- `careers-industry/assets/js/sections/expo-live.js#signupInner`
+- `careers-industry/assets/js/sections/expo-live.js#statusInner`
+- `careers-industry/assets/js/sections/expo-live.js#summaryHtml`
+- `careers-industry/assets/js/sections/expo-live.js#whenHtml`
+
+## `careers-industry/assets/js/sections/expo-live.js#fieldsNamed`
+
+- `careers-industry/assets/js/sections/expo-live.js#keepSurvey`
+
+## `careers-industry/assets/js/sections/expo-live.js#fmtLabel`
+
+- `careers-industry/assets/js/sections/expo-live.js#dayList`
+- `careers-industry/assets/js/sections/expo-live.js#itemCard`
+- `careers-industry/assets/js/sections/expo-live.js#panelLink`
+- `careers-industry/assets/js/sections/expo-live.js#pitchForm`
+- `careers-industry/assets/js/sections/expo-live.js#pitchList`
+- `careers-industry/assets/js/sections/expo-live.js#ratingsHtml`
+- `careers-industry/assets/js/sections/expo-live.js#svItem`
+
+## `careers-industry/assets/js/sections/expo-live.js#focusBack`
+
+- `careers-industry/assets/js/sections/expo-live.js#drawAll`
+
+## `careers-industry/assets/js/sections/expo-live.js#focusOf`
+
+- `careers-industry/assets/js/sections/expo-live.js#drawAll`
+
+## `careers-industry/assets/js/sections/expo-live.js#formHtml`
+
+- `careers-industry/assets/js/sections/expo-live.js#regInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#freshDraft`
+
+- `careers-industry/assets/js/sections/expo-live.js#regInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#hm`
+
+- `careers-industry/assets/js/sections/expo-live.js#slotText`
+
+## `careers-industry/assets/js/sections/expo-live.js#host`
+
+- `careers-industry/assets/js/sections/expo-live.js#exInner`
+- `careers-industry/assets/js/sections/expo-live.js#summaryHtml`
+
+## `careers-industry/assets/js/sections/expo-live.js#icsButton`
+
+- `careers-industry/assets/js/sections/expo-live.js#myInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#initials`
+
+- `careers-industry/assets/js/sections/expo-live.js#exInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#invoiceNote`
+
+- `careers-industry/assets/js/sections/expo-live.js#formHtml`
+- `careers-industry/assets/js/sections/expo-live.js#pkgsInner`
+- `careers-industry/assets/js/sections/expo-live.js#summaryHtml`
+
+## `careers-industry/assets/js/sections/expo-live.js#isAttendeeKind`
+
+- `careers-industry/assets/js/sections/expo-live.js#signupBox`
+- `careers-industry/assets/js/sections/expo-live.js#signupInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#isCancelled`
+
+- `careers-industry/assets/js/sections/expo-live.js#myInner`
+- `careers-industry/assets/js/sections/expo-live.js#panelInner`
+- `careers-industry/assets/js/sections/expo-live.js#pitchInner`
+- `careers-industry/assets/js/sections/expo-live.js#ratingsHtml`
+- `careers-industry/assets/js/sections/expo-live.js#regInner`
+- `careers-industry/assets/js/sections/expo-live.js#signupInner`
+- `careers-industry/assets/js/sections/expo-live.js#statusInner`
+- `careers-industry/assets/js/sections/expo-live.js#whenHtml`
+
+## `careers-industry/assets/js/sections/expo-live.js#isMyExpo`
+
+- `careers-industry/assets/js/sections/expo-live.js#menuHtml`
+
+## `careers-industry/assets/js/sections/expo-live.js#isPast`
+
+- `careers-industry/assets/js/sections/expo-live.js#canAgain`
+- `careers-industry/assets/js/sections/expo-live.js#canChoose`
+- `careers-industry/assets/js/sections/expo-live.js#dayList`
+- `careers-industry/assets/js/sections/expo-live.js#exInner`
+- `careers-industry/assets/js/sections/expo-live.js#itemButton`
+- `careers-industry/assets/js/sections/expo-live.js#myInner`
+- `careers-industry/assets/js/sections/expo-live.js#pitchInner`
+- `careers-industry/assets/js/sections/expo-live.js#pkgsInner`
+- `careers-industry/assets/js/sections/expo-live.js#progInner`
+- `careers-industry/assets/js/sections/expo-live.js#ratingsHtml`
+- `careers-industry/assets/js/sections/expo-live.js#regInner`
+- `careers-industry/assets/js/sections/expo-live.js#signupInner`
+- `careers-industry/assets/js/sections/expo-live.js#statusInner`
+- `careers-industry/assets/js/sections/expo-live.js#summaryHtml`
+- `careers-industry/assets/js/sections/expo-live.js#whenHtml`
+
+## `careers-industry/assets/js/sections/expo-live.js#itemButton`
+
+- `careers-industry/assets/js/sections/expo-live.js#itemCard`
+
+## `careers-industry/assets/js/sections/expo-live.js#itemCard`
+
+- `careers-industry/assets/js/sections/expo-live.js#progInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#itemState`
+
+- `careers-industry/assets/js/sections/expo-live.js#itemCard`
+
+## `careers-industry/assets/js/sections/expo-live.js#keepDraft`
+
+- `careers-industry/assets/js/sections/expo-live.js#drawAll`
+
+## `careers-industry/assets/js/sections/expo-live.js#keepPitch`
+
+- `careers-industry/assets/js/sections/expo-live.js#drawAll`
+- `careers-industry/assets/js/sections/expo-live.js#sendPitch`
+
+## `careers-industry/assets/js/sections/expo-live.js#keepPitch.v`
+
+- `careers-industry/assets/js/sections/expo-live.js#keepPitch`
+
+## `careers-industry/assets/js/sections/expo-live.js#keepSurvey`
+
+- `careers-industry/assets/js/sections/expo-live.js#drawAll`
+- `careers-industry/assets/js/sections/expo-live.js#sendSurvey`
+
+## `careers-industry/assets/js/sections/expo-live.js#kind`
+
+- `careers-industry/assets/js/sections/expo-live.js#attBox`
+- `careers-industry/assets/js/sections/expo-live.js#attInner`
+- `careers-industry/assets/js/sections/expo-live.js#isAttendeeKind`
+- `careers-industry/assets/js/sections/expo-live.js#neverPartner`
+- `careers-industry/assets/js/sections/expo-live.js#pitchForm`
+- `careers-industry/assets/js/sections/expo-live.js#signupBox`
+- `careers-industry/assets/js/sections/expo-live.js#signupInner`
+- `careers-industry/assets/js/sections/expo-live.js#statusInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#line`
+
+- `careers-industry/assets/js/sections/expo-live.js#answerLine`
+- `careers-industry/assets/js/sections/expo-live.js#myInner`
+- `careers-industry/assets/js/sections/expo-live.js#pitchInner`
+- `careers-industry/assets/js/sections/expo-live.js#signupInner`
+- `careers-industry/assets/js/sections/expo-live.js#statusInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#loadAtt`
+
+- `careers-industry/assets/js/sections/expo-live.js#attInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#loadMe`
+
+- `careers-industry/assets/js/sections/expo-live.js#attBox`
+- `careers-industry/assets/js/sections/expo-live.js#menuHtml`
+- `careers-industry/assets/js/sections/expo-live.js#myInner`
+- `careers-industry/assets/js/sections/expo-live.js#panelInner`
+- `careers-industry/assets/js/sections/expo-live.js#pitchInner`
+- `careers-industry/assets/js/sections/expo-live.js#progInner`
+- `careers-industry/assets/js/sections/expo-live.js#refresh`
+- `careers-industry/assets/js/sections/expo-live.js#regBox`
+- `careers-industry/assets/js/sections/expo-live.js#signupBox`
+- `careers-industry/assets/js/sections/expo-live.js#statusBox`
+
+## `careers-industry/assets/js/sections/expo-live.js#loadMy`
+
+- `careers-industry/assets/js/sections/expo-live.js#myInner`
+- `careers-industry/assets/js/sections/expo-live.js#panelMine`
+- `careers-industry/assets/js/sections/expo-live.js#progInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#loadOptout`
+
+- `careers-industry/assets/js/sections/expo-live.js#optoutInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#loadPanel`
+
+- `careers-industry/assets/js/sections/expo-live.js#panelLink`
+
+## `careers-industry/assets/js/sections/expo-live.js#loadPitches`
+
+- `careers-industry/assets/js/sections/expo-live.js#pitchInner`
+- `careers-industry/assets/js/sections/expo-live.js#sendPitch`
+
+## `careers-industry/assets/js/sections/expo-live.js#loadRates`
+
+- `careers-industry/assets/js/sections/expo-live.js#ratingsHtml`
+
+## `careers-industry/assets/js/sections/expo-live.js#loadRep`
+
+- `careers-industry/assets/js/sections/expo-live.js#myInner`
+- `careers-industry/assets/js/sections/expo-live.js#repInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#loadSurvey`
+
+- `careers-industry/assets/js/sections/expo-live.js#surveyInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#loadTimes`
+
+- `careers-industry/assets/js/sections/expo-live.js#progInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#mineChip`
+
+- `careers-industry/assets/js/sections/expo-live.js#dayList`
+
+## `careers-industry/assets/js/sections/expo-live.js#money`
+
+- `careers-industry/assets/js/sections/expo-live.js#formHtml`
+- `careers-industry/assets/js/sections/expo-live.js#pkgsInner`
+- `careers-industry/assets/js/sections/expo-live.js#summaryHtml`
+
+## `careers-industry/assets/js/sections/expo-live.js#myEntry`
+
+- `careers-industry/assets/js/sections/expo-live.js#itemButton`
+- `careers-industry/assets/js/sections/expo-live.js#itemState`
+
+## `careers-industry/assets/js/sections/expo-live.js#myInner`
+
+- `careers-industry/assets/js/sections/expo-live.js#drawAll`
+- `careers-industry/assets/js/sections/expo-live.js#myBox`
+
+## `careers-industry/assets/js/sections/expo-live.js#neverPartner`
+
+- `careers-industry/assets/js/sections/expo-live.js#regInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#now`
+
+- `careers-industry/assets/js/sections/expo-live.js#isPast`
+- `careers-industry/assets/js/sections/expo-live.js#pkgButton`
+
+## `careers-industry/assets/js/sections/expo-live.js#onLanding`
+
+- `careers-industry/assets/js/sections/expo-live.js#myInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#ooPath`
+
+- `careers-industry/assets/js/sections/expo-live.js#loadOptout`
+
+## `careers-industry/assets/js/sections/expo-live.js#ooQ`
+
+- `careers-industry/assets/js/sections/expo-live.js#ooPath`
+- `careers-industry/assets/js/sections/expo-live.js#optoutInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#optoutInner`
+
+- `careers-industry/assets/js/sections/expo-live.js#drawAll`
+- `careers-industry/assets/js/sections/expo-live.js#optoutBox`
+
+## `careers-industry/assets/js/sections/expo-live.js#panelInner`
+
+- `careers-industry/assets/js/sections/expo-live.js#drawAll`
+- `careers-industry/assets/js/sections/expo-live.js#panelBox`
+
+## `careers-industry/assets/js/sections/expo-live.js#panelLink`
+
+- `careers-industry/assets/js/sections/expo-live.js#panelInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#panelMine`
+
+- `careers-industry/assets/js/sections/expo-live.js#panelInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#panelQuery`
+
+- `careers-industry/assets/js/sections/expo-live.js#panelInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#pbad`
+
+- `careers-industry/assets/js/sections/expo-live.js#pfield`
+- `careers-industry/assets/js/sections/expo-live.js#pitchForm`
+
+## `careers-industry/assets/js/sections/expo-live.js#pfield`
+
+- `careers-industry/assets/js/sections/expo-live.js#pitchForm`
+
+## `careers-industry/assets/js/sections/expo-live.js#pitchForm`
+
+- `careers-industry/assets/js/sections/expo-live.js#pitchInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#pitchInner`
+
+- `careers-industry/assets/js/sections/expo-live.js#drawAll`
+- `careers-industry/assets/js/sections/expo-live.js#pitchBox`
+
+## `careers-industry/assets/js/sections/expo-live.js#pitchList`
+
+- `careers-industry/assets/js/sections/expo-live.js#pitchInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#pitchStatus`
+
+- `careers-industry/assets/js/sections/expo-live.js#pitchList`
+
+## `careers-industry/assets/js/sections/expo-live.js#pkgButton`
+
+- `careers-industry/assets/js/sections/expo-live.js#pkgsInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#pkgsInner`
+
+- `careers-industry/assets/js/sections/expo-live.js#drawAll`
+
+## `careers-industry/assets/js/sections/expo-live.js#profileHref`
+
+- `careers-industry/assets/js/sections/expo-live.js#attInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#progInner`
+
+- `careers-industry/assets/js/sections/expo-live.js#drawAll`
+- `careers-industry/assets/js/sections/expo-live.js#progBox`
+
+## `careers-industry/assets/js/sections/expo-live.js#ratingsHtml`
+
+- `careers-industry/assets/js/sections/expo-live.js#surveyInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#reMe`
+
+- `careers-industry/assets/js/sections/expo-live.js#sendPitch`
+
+## `careers-industry/assets/js/sections/expo-live.js#regInner`
+
+- `careers-industry/assets/js/sections/expo-live.js#drawAll`
+- `careers-industry/assets/js/sections/expo-live.js#regBox`
+
+## `careers-industry/assets/js/sections/expo-live.js#repInner`
+
+- `careers-industry/assets/js/sections/expo-live.js#drawAll`
+- `careers-industry/assets/js/sections/expo-live.js#repBox`
+
+## `careers-industry/assets/js/sections/expo-live.js#repQuery`
+
+- `careers-industry/assets/js/sections/expo-live.js#myInner`
+- `careers-industry/assets/js/sections/expo-live.js#repBox`
+- `careers-industry/assets/js/sections/expo-live.js#repInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#rest`
+
+- `careers-industry/assets/js/sections/expo-live.js#A.expoMe`
+- `careers-industry/assets/js/sections/expo-live.js#loadAtt`
+- `careers-industry/assets/js/sections/expo-live.js#loadMe`
+- `careers-industry/assets/js/sections/expo-live.js#loadMy`
+- `careers-industry/assets/js/sections/expo-live.js#loadOptout`
+- `careers-industry/assets/js/sections/expo-live.js#loadPanel`
+- `careers-industry/assets/js/sections/expo-live.js#loadPitches`
+- `careers-industry/assets/js/sections/expo-live.js#loadRates`
+- `careers-industry/assets/js/sections/expo-live.js#loadRep`
+- `careers-industry/assets/js/sections/expo-live.js#loadSurvey`
+- `careers-industry/assets/js/sections/expo-live.js#loadTimes`
+- `careers-industry/assets/js/sections/expo-live.js#reMe`
+- `careers-industry/assets/js/sections/expo-live.js#refresh`
+- `careers-industry/assets/js/sections/expo-live.js#sendPitch`
+- `careers-industry/assets/js/sections/expo-live.js#sendSurvey`
+
+## `careers-industry/assets/js/sections/expo-live.js#reviewButton`
+
+- `careers-industry/assets/js/sections/expo-live.js#statusInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#samePage`
+
+- `careers-industry/assets/js/sections/expo-live.js#onLanding`
+- `careers-industry/assets/js/sections/expo-live.js#reviewLinks`
+
+## `careers-industry/assets/js/sections/expo-live.js#signinHref`
+
+- `careers-industry/assets/js/sections/expo-live.js#itemButton`
+- `careers-industry/assets/js/sections/expo-live.js#signinLink`
+
+## `careers-industry/assets/js/sections/expo-live.js#signinLink`
+
+- `careers-industry/assets/js/sections/expo-live.js#myInner`
+- `careers-industry/assets/js/sections/expo-live.js#pkgButton`
+- `careers-industry/assets/js/sections/expo-live.js#regInner`
+- `careers-industry/assets/js/sections/expo-live.js#signupInner`
+- `careers-industry/assets/js/sections/expo-live.js#statusInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#signupInner`
+
+- `careers-industry/assets/js/sections/expo-live.js#drawAll`
+- `careers-industry/assets/js/sections/expo-live.js#signupBox`
+
+## `careers-industry/assets/js/sections/expo-live.js#slotText`
+
+- `careers-industry/assets/js/sections/expo-live.js#dayList`
+- `careers-industry/assets/js/sections/expo-live.js#itemCard`
+
+## `careers-industry/assets/js/sections/expo-live.js#statusInner`
+
+- `careers-industry/assets/js/sections/expo-live.js#drawAll`
+- `careers-industry/assets/js/sections/expo-live.js#statusBox`
+
+## `careers-industry/assets/js/sections/expo-live.js#sub`
+
+- `careers-industry/assets/js/sections/expo-live.js#optoutInner`
+- `careers-industry/assets/js/sections/expo-live.js#ratingsHtml`
+- `careers-industry/assets/js/sections/expo-live.js#surveyForm`
+
+## `careers-industry/assets/js/sections/expo-live.js#summaryHtml`
+
+- `careers-industry/assets/js/sections/expo-live.js#regInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#surveyForm`
+
+- `careers-industry/assets/js/sections/expo-live.js#surveyInner`
+
+## `careers-industry/assets/js/sections/expo-live.js#surveyInner`
+
+- `careers-industry/assets/js/sections/expo-live.js#drawAll`
+- `careers-industry/assets/js/sections/expo-live.js#surveyBox`
+
+## `careers-industry/assets/js/sections/expo-live.js#svHint`
+
+- `careers-industry/assets/js/sections/expo-live.js#surveyForm`
+- `careers-industry/assets/js/sections/expo-live.js#svQuestion`
+
+## `careers-industry/assets/js/sections/expo-live.js#svItem`
+
+- `careers-industry/assets/js/sections/expo-live.js#surveyForm`
+
+## `careers-industry/assets/js/sections/expo-live.js#svPath`
+
+- `careers-industry/assets/js/sections/expo-live.js#loadSurvey`
+- `careers-industry/assets/js/sections/expo-live.js#sendSurvey`
+
+## `careers-industry/assets/js/sections/expo-live.js#svQ`
+
+- `careers-industry/assets/js/sections/expo-live.js#sendSurvey`
+- `careers-industry/assets/js/sections/expo-live.js#surveyInner`
+- `careers-industry/assets/js/sections/expo-live.js#svPath`
+
+## `careers-industry/assets/js/sections/expo-live.js#svQuestion`
+
+- `careers-industry/assets/js/sections/expo-live.js#surveyForm`
+
+## `careers-industry/assets/js/sections/expo-live.js#svRadios`
+
+- `careers-industry/assets/js/sections/expo-live.js#svItem`
+- `careers-industry/assets/js/sections/expo-live.js#svQuestion`
+
+## `careers-industry/assets/js/sections/expo-live.js#tablesText`
+
+- `careers-industry/assets/js/sections/expo-live.js#formHtml`
+- `careers-industry/assets/js/sections/expo-live.js#pkgsInner`
+- `careers-industry/assets/js/sections/expo-live.js#summaryHtml`
+
+## `careers-industry/assets/js/sections/expo-live.js#takingPart`
+
+- `careers-industry/assets/js/sections/expo-live.js#drawAll`
+- `careers-industry/assets/js/sections/expo-live.js#itemCard`
+- `careers-industry/assets/js/sections/expo-live.js#loadMy`
+- `careers-industry/assets/js/sections/expo-live.js#loadTimes`
+- `careers-industry/assets/js/sections/expo-live.js#menuHtml`
+
+## `careers-industry/assets/js/sections/expo-live.js#textHtml`
+
+- `careers-industry/assets/js/sections/expo-live.js#itemCard`
+
+## `careers-industry/assets/js/sections/expo-live.js#tick`
+
+- `careers-industry/assets/js/sections/expo-live.js#whenHtml`
+
+## `careers-industry/assets/js/sections/expo-live.js#webUrl`
+
+- `careers-industry/assets/js/sections/expo-live.js#attInner`
+- `careers-industry/assets/js/sections/expo-live.js#exInner`
+- `careers-industry/assets/js/sections/expo-live.js#formHtml`
+- `careers-industry/assets/js/sections/expo-live.js#itemCard`
+- `careers-industry/assets/js/sections/expo-live.js#repInner`
+- `careers-industry/assets/js/sections/expo-live.js#reviewButton`
+- `careers-industry/assets/js/sections/expo-live.js#reviewLinks`
+- `careers-industry/assets/js/sections/expo-live.js#summaryHtml`
+
+## `careers-industry/assets/js/sections/expo-live.js#whenHtml.t`
+
+- `careers-industry/assets/js/sections/expo-live.js#whenHtml`
+
+## `careers-industry/assets/js/sections/review-event.js#availHtml`
+
+- `careers-industry/assets/js/sections/review-event.js#reviewerBoxHtml`
+
+## `careers-industry/assets/js/sections/review-event.js#bookFormHtml`
+
+- `careers-industry/assets/js/sections/review-event.js#reviewersHtml`
+
+## `careers-industry/assets/js/sections/review-event.js#bookFormHtml.bad`
+
+- `careers-industry/assets/js/sections/review-event.js#bookFormHtml`
+
+## `careers-industry/assets/js/sections/review-event.js#bookedHtml`
+
+- `careers-industry/assets/js/sections/review-event.js#reviewerBoxHtml`
+
+## `careers-industry/assets/js/sections/review-event.js#bookingParts.part`
+
+- `careers-industry/assets/js/sections/review-event.js#bookingParts`
+
+## `careers-industry/assets/js/sections/review-event.js#chips`
+
+- `careers-industry/assets/js/sections/review-event.js#bookedHtml`
+- `careers-industry/assets/js/sections/review-event.js#reviewerBoxHtml`
+- `careers-industry/assets/js/sections/review-event.js#reviewersHtml`
+
+## `careers-industry/assets/js/sections/review-event.js#day`
+
+- `careers-industry/assets/js/sections/review-event.js#studentHtml`
+
+## `careers-industry/assets/js/sections/review-event.js#draw`
+
+- `careers-industry/assets/js/sections/review-event.js#bookingParts`
+- `careers-industry/assets/js/sections/review-event.js#load`
+- `careers-industry/assets/js/sections/review-event.js#saveTimes.done`
+
+## `careers-industry/assets/js/sections/review-event.js#fieldKey`
+
+- `careers-industry/assets/js/sections/review-event.js#formState`
+- `careers-industry/assets/js/sections/review-event.js#putFormState`
+
+## `careers-industry/assets/js/sections/review-event.js#formHtml`
+
+- `careers-industry/assets/js/sections/review-event.js#visitorBoxHtml`
+- `careers-industry/assets/js/sections/review-event.js#volunteerHtml`
+
+## `careers-industry/assets/js/sections/review-event.js#formState`
+
+- `careers-industry/assets/js/sections/review-event.js#draw`
+
+## `careers-industry/assets/js/sections/review-event.js#fresh`
+
+- `careers-industry/assets/js/sections/review-event.js#scope`
+
+## `careers-industry/assets/js/sections/review-event.js#freshSurvey`
+
+- `careers-industry/assets/js/sections/review-event.js#scope`
+
+## `careers-industry/assets/js/sections/review-event.js#keepDraft`
+
+- `careers-industry/assets/js/sections/review-event.js#draw`
+
+## `careers-industry/assets/js/sections/review-event.js#load`
+
+- `careers-industry/assets/js/sections/review-event.js#bookingParts`
+
+## `careers-industry/assets/js/sections/review-event.js#mineBase`
+
+- `careers-industry/assets/js/sections/review-event.js#saveTimes`
+
+## `careers-industry/assets/js/sections/review-event.js#peopleHtml`
+
+- `careers-industry/assets/js/sections/review-event.js#bookingParts`
+- `careers-industry/assets/js/sections/review-event.js#draw`
+
+## `careers-industry/assets/js/sections/review-event.js#putFormState`
+
+- `careers-industry/assets/js/sections/review-event.js#draw`
+
+## `careers-industry/assets/js/sections/review-event.js#rest`
+
+- `careers-industry/assets/js/sections/review-event.js#load`
+- `careers-industry/assets/js/sections/review-event.js#saveTimes`
+- `careers-industry/assets/js/sections/review-event.js#svLoad`
+
+## `careers-industry/assets/js/sections/review-event.js#reviewerBoxHtml`
+
+- `careers-industry/assets/js/sections/review-event.js#peopleHtml`
+
+## `careers-industry/assets/js/sections/review-event.js#reviewersHtml`
+
+- `careers-industry/assets/js/sections/review-event.js#reviewerBoxHtml`
+- `careers-industry/assets/js/sections/review-event.js#studentBoxHtml`
+
+## `careers-industry/assets/js/sections/review-event.js#roleOf`
+
+- `careers-industry/assets/js/sections/review-event.js#bookingParts`
+- `careers-industry/assets/js/sections/review-event.js#peopleHtml`
+
+## `careers-industry/assets/js/sections/review-event.js#saveTimes.done`
+
+- `careers-industry/assets/js/sections/review-event.js#saveTimes`
+
+## `careers-industry/assets/js/sections/review-event.js#signupOpen`
+
+- `careers-industry/assets/js/sections/review-event.js#volunteerHtml`
+
+## `careers-industry/assets/js/sections/review-event.js#studentBoxHtml`
+
+- `careers-industry/assets/js/sections/review-event.js#peopleHtml`
+
+## `careers-industry/assets/js/sections/review-event.js#studentHtml`
+
+- `careers-industry/assets/js/sections/review-event.js#studentBoxHtml`
+
+## `careers-industry/assets/js/sections/review-event.js#svDraw`
+
+- `careers-industry/assets/js/sections/review-event.js#svLoad`
+
+## `careers-industry/assets/js/sections/review-event.js#svHtml`
+
+- `careers-industry/assets/js/sections/review-event.js#bookingParts`
+- `careers-industry/assets/js/sections/review-event.js#svDraw`
+
+## `careers-industry/assets/js/sections/review-event.js#svLoad`
+
+- `careers-industry/assets/js/sections/review-event.js#bookingParts`
+
+## `careers-industry/assets/js/sections/review-event.js#svPath`
+
+- `careers-industry/assets/js/sections/review-event.js#svLoad`
+
+## `careers-industry/assets/js/sections/review-event.js#svQuestion`
+
+- `careers-industry/assets/js/sections/review-event.js#svHtml`
+
+## `careers-industry/assets/js/sections/review-event.js#thanksHtml`
+
+- `careers-industry/assets/js/sections/review-event.js#reviewerBoxHtml`
+- `careers-industry/assets/js/sections/review-event.js#visitorBoxHtml`
+
+## `careers-industry/assets/js/sections/review-event.js#timesHtml`
+
+- `careers-industry/assets/js/sections/review-event.js#reviewersHtml`
+
+## `careers-industry/assets/js/sections/review-event.js#timesText`
+
+- `careers-industry/assets/js/sections/review-event.js#reviewersHtml`
+
+## `careers-industry/assets/js/sections/review-event.js#visitorBoxHtml`
+
+- `careers-industry/assets/js/sections/review-event.js#peopleHtml`
+
+## `careers-industry/assets/js/sections/review-event.js#volunteerHtml`
+
+- `careers-industry/assets/js/sections/review-event.js#reviewerBoxHtml`
+- `careers-industry/assets/js/sections/review-event.js#visitorBoxHtml`
 
 ## `careers-industry/assets/js/site.js#window.CI_SITE.T`
 
 - `careers-industry/assets/js/sections/events.js#evSubscribe`
+- `careers-industry/assets/js/sections/expo-live.js#PAY`
+- `careers-industry/assets/js/sections/expo-live.js#SHARES`
+- `careers-industry/assets/js/sections/expo-live.js#STATUS`
+- `careers-industry/assets/js/sections/expo-live.js#answerLine`
+- `careers-industry/assets/js/sections/expo-live.js#attInner`
+- `careers-industry/assets/js/sections/expo-live.js#attendButton`
+- `careers-industry/assets/js/sections/expo-live.js#attendWhy`
+- `careers-industry/assets/js/sections/expo-live.js#cancelledClosed`
+- `careers-industry/assets/js/sections/expo-live.js#cancelledNotice`
+- `careers-industry/assets/js/sections/expo-live.js#contactLink`
+- `careers-industry/assets/js/sections/expo-live.js#contactUs`
+- `careers-industry/assets/js/sections/expo-live.js#dayList`
+- `careers-industry/assets/js/sections/expo-live.js#earlyText`
+- `careers-industry/assets/js/sections/expo-live.js#exInner`
+- `careers-industry/assets/js/sections/expo-live.js#fmtLabel`
+- `careers-industry/assets/js/sections/expo-live.js#formHtml`
+- `careers-industry/assets/js/sections/expo-live.js#icsButton`
+- `careers-industry/assets/js/sections/expo-live.js#invoiceNote`
+- `careers-industry/assets/js/sections/expo-live.js#itemButton`
+- `careers-industry/assets/js/sections/expo-live.js#itemCard`
+- `careers-industry/assets/js/sections/expo-live.js#itemState`
+- `careers-industry/assets/js/sections/expo-live.js#menuHtml`
+- `careers-industry/assets/js/sections/expo-live.js#mineChip`
+- `careers-industry/assets/js/sections/expo-live.js#myInner`
+- `careers-industry/assets/js/sections/expo-live.js#optoutInner`
+- `careers-industry/assets/js/sections/expo-live.js#panelLink`
+- `careers-industry/assets/js/sections/expo-live.js#panelMine`
+- `careers-industry/assets/js/sections/expo-live.js#pitchForm`
+- `careers-industry/assets/js/sections/expo-live.js#pitchInner`
+- `careers-industry/assets/js/sections/expo-live.js#pitchList`
+- `careers-industry/assets/js/sections/expo-live.js#pitchStatus`
+- `careers-industry/assets/js/sections/expo-live.js#pkgButton`
+- `careers-industry/assets/js/sections/expo-live.js#pkgsInner`
+- `careers-industry/assets/js/sections/expo-live.js#progInner`
+- `careers-industry/assets/js/sections/expo-live.js#ratingsHtml`
+- `careers-industry/assets/js/sections/expo-live.js#regInner`
+- `careers-industry/assets/js/sections/expo-live.js#repInner`
+- `careers-industry/assets/js/sections/expo-live.js#reviewButton`
+- `careers-industry/assets/js/sections/expo-live.js#sendPitch`
+- `careers-industry/assets/js/sections/expo-live.js#signupInner`
+- `careers-industry/assets/js/sections/expo-live.js#statusInner`
+- `careers-industry/assets/js/sections/expo-live.js#summaryHtml`
+- `careers-industry/assets/js/sections/expo-live.js#surveyForm`
+- `careers-industry/assets/js/sections/expo-live.js#surveyInner`
+- `careers-industry/assets/js/sections/expo-live.js#svHint`
+- `careers-industry/assets/js/sections/expo-live.js#svQuestion`
+- `careers-industry/assets/js/sections/expo-live.js#tablesText`
+- `careers-industry/assets/js/sections/expo-live.js#whenHtml`
+- `careers-industry/assets/js/sections/review-event.js#availHtml`
+- `careers-industry/assets/js/sections/review-event.js#bookFormHtml`
+- `careers-industry/assets/js/sections/review-event.js#bookedHtml`
+- `careers-industry/assets/js/sections/review-event.js#bookingParts`
+- `careers-industry/assets/js/sections/review-event.js#formHtml`
+- `careers-industry/assets/js/sections/review-event.js#goneHtml`
+- `careers-industry/assets/js/sections/review-event.js#peopleHtml`
+- `careers-industry/assets/js/sections/review-event.js#reviewerBoxHtml`
+- `careers-industry/assets/js/sections/review-event.js#reviewersHtml`
+- `careers-industry/assets/js/sections/review-event.js#saveTimes.done`
+- `careers-industry/assets/js/sections/review-event.js#studentBoxHtml`
+- `careers-industry/assets/js/sections/review-event.js#studentHtml`
+- `careers-industry/assets/js/sections/review-event.js#svHtml`
+- `careers-industry/assets/js/sections/review-event.js#svQuestion`
+- `careers-industry/assets/js/sections/review-event.js#thanksHtml`
+- `careers-industry/assets/js/sections/review-event.js#timesHtml`
+- `careers-industry/assets/js/sections/review-event.js#timesText`
+- `careers-industry/assets/js/sections/review-event.js#visitorBoxHtml`
+- `careers-industry/assets/js/sections/review-event.js#volunteerHtml`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.attr`
+
+- `careers-industry/assets/js/sections/review-event.js#studentHtml`
+- `careers-industry/assets/js/sections/review-event.js#timesHtml`
 
 ## `careers-industry/assets/js/site.js#window.CI_SITE.esc`
 
 - `careers-industry/assets/js/sections/event-pages.js#revRows`
 - `careers-industry/assets/js/sections/events.js#evSubscribe`
+- `careers-industry/assets/js/sections/expo-live.js#PAY`
+- `careers-industry/assets/js/sections/expo-live.js#SHARES`
+- `careers-industry/assets/js/sections/expo-live.js#STATUS`
+- `careers-industry/assets/js/sections/expo-live.js#attInner`
+- `careers-industry/assets/js/sections/expo-live.js#bad`
+- `careers-industry/assets/js/sections/expo-live.js#contactLink`
+- `careers-industry/assets/js/sections/expo-live.js#contactUs`
+- `careers-industry/assets/js/sections/expo-live.js#dayList`
+- `careers-industry/assets/js/sections/expo-live.js#discLabel`
+- `careers-industry/assets/js/sections/expo-live.js#disciplines`
+- `careers-industry/assets/js/sections/expo-live.js#earlyText`
+- `careers-industry/assets/js/sections/expo-live.js#exInner`
+- `careers-industry/assets/js/sections/expo-live.js#fmtLabel`
+- `careers-industry/assets/js/sections/expo-live.js#formHtml`
+- `careers-industry/assets/js/sections/expo-live.js#icsButton`
+- `careers-industry/assets/js/sections/expo-live.js#itemButton`
+- `careers-industry/assets/js/sections/expo-live.js#itemCard`
+- `careers-industry/assets/js/sections/expo-live.js#menuHtml`
+- `careers-industry/assets/js/sections/expo-live.js#mineChip`
+- `careers-industry/assets/js/sections/expo-live.js#myInner`
+- `careers-industry/assets/js/sections/expo-live.js#optoutInner`
+- `careers-industry/assets/js/sections/expo-live.js#panelLink`
+- `careers-industry/assets/js/sections/expo-live.js#panelMine`
+- `careers-industry/assets/js/sections/expo-live.js#pbad`
+- `careers-industry/assets/js/sections/expo-live.js#pitchForm`
+- `careers-industry/assets/js/sections/expo-live.js#pitchInner`
+- `careers-industry/assets/js/sections/expo-live.js#pitchList`
+- `careers-industry/assets/js/sections/expo-live.js#pitchStatus`
+- `careers-industry/assets/js/sections/expo-live.js#pkgsInner`
+- `careers-industry/assets/js/sections/expo-live.js#ratingsHtml`
+- `careers-industry/assets/js/sections/expo-live.js#regInner`
+- `careers-industry/assets/js/sections/expo-live.js#repInner`
+- `careers-industry/assets/js/sections/expo-live.js#reviewButton`
+- `careers-industry/assets/js/sections/expo-live.js#signinLink`
+- `careers-industry/assets/js/sections/expo-live.js#signupInner`
+- `careers-industry/assets/js/sections/expo-live.js#statusInner`
+- `careers-industry/assets/js/sections/expo-live.js#summaryHtml`
+- `careers-industry/assets/js/sections/expo-live.js#surveyForm`
+- `careers-industry/assets/js/sections/expo-live.js#surveyInner`
+- `careers-industry/assets/js/sections/expo-live.js#svItem`
+- `careers-industry/assets/js/sections/expo-live.js#svQuestion`
+- `careers-industry/assets/js/sections/expo-live.js#svRadios`
+- `careers-industry/assets/js/sections/expo-live.js#textHtml`
+- `careers-industry/assets/js/sections/expo-live.js#whenHtml`
+- `careers-industry/assets/js/sections/review-event.js#availHtml`
+- `careers-industry/assets/js/sections/review-event.js#bookFormHtml`
+- `careers-industry/assets/js/sections/review-event.js#bookFormHtml.bad`
+- `careers-industry/assets/js/sections/review-event.js#bookedHtml`
+- `careers-industry/assets/js/sections/review-event.js#chips`
+- `careers-industry/assets/js/sections/review-event.js#formHtml`
+- `careers-industry/assets/js/sections/review-event.js#reviewerBoxHtml`
+- `careers-industry/assets/js/sections/review-event.js#reviewersHtml`
+- `careers-industry/assets/js/sections/review-event.js#studentHtml`
+- `careers-industry/assets/js/sections/review-event.js#svHtml`
+- `careers-industry/assets/js/sections/review-event.js#svQuestion`
+- `careers-industry/assets/js/sections/review-event.js#thanksHtml`
+- `careers-industry/assets/js/sections/review-event.js#timesHtml`
+- `careers-industry/assets/js/sections/review-event.js#visitorBoxHtml`
 
 ## `careers-industry/assets/js/site.js#window.CI_SITE.evRows`
 
 - `careers-industry/assets/js/sections/event-pages.js#revRows`
 
+## `careers-industry/assets/js/site.js#window.CI_SITE.restUrl`
+
+- `careers-industry/assets/js/sections/expo-live.js#rest`
+- `careers-industry/assets/js/sections/expo-live.js#saveIcs`
+- `careers-industry/assets/js/sections/review-event.js#rest`
+
 ## `careers-industry/assets/js/site.js#window.CI_SITE.revLabel`
 
 - `careers-industry/assets/js/sections/event-pages.js#revRows`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.signinHref`
+
+- `careers-industry/assets/js/sections/expo-live.js#signinHref`
+- `careers-industry/assets/js/sections/review-event.js#formHtml`
+- `careers-industry/assets/js/sections/review-event.js#visitorBoxHtml`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.split`
+
+- `careers-industry/assets/js/sections/review-event.js#bookingParts.part`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.tsBox`
+
+- `careers-industry/assets/js/sections/review-event.js#formHtml`
+
+## `careers-industry/assets/js/site.js#window.CI_SITE.tsMount`
+
+- `careers-industry/assets/js/sections/review-event.js#draw`
 
 ## `careers-industry/inc/blocks.php#ci_phead`
 
 - `careers-industry/inc/event-page.php#ci_render_event`
 
+## `careers-industry/inc/convert-drawn.php#ci_b_gallery`
+
+- `careers-industry/inc/expo-pages.php#ci_expo_recap`
+- `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
+## `careers-industry/inc/convert-drawn.php#ci_b_img`
+
+- `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
+## `careers-industry/inc/convert-features.php#ci_b_feature`
+
+- `careers-industry/inc/expo-pages.php#ci_conv_expo_landing`
+- `careers-industry/inc/expo-pages.php#ci_expo_menu_block`
+- `careers-industry/inc/expo-pages.php#ci_expo_my_v2_block`
+- `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
+## `careers-industry/inc/convert-sections.php#ci_conv_btns`
+
+- `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
+## `careers-industry/inc/convert.php#ci_b_cols`
+
+- `careers-industry/inc/expo-pages.php#ci_expo_recap`
+- `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
+## `careers-industry/inc/convert.php#ci_b_details`
+
+- `careers-industry/inc/expo-pages.php#ci_expo_faq`
+
+## `careers-industry/inc/convert.php#ci_b_group`
+
+- `careers-industry/inc/expo-pages.php#ci_b_show_to`
+- `careers-industry/inc/expo-pages.php#ci_expo_fact`
+- `careers-industry/inc/expo-pages.php#ci_expo_menu_block`
+- `careers-industry/inc/expo-pages.php#ci_expo_recap`
+- `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
+## `careers-industry/inc/convert.php#ci_b_h`
+
+- `careers-industry/inc/expo-pages.php#ci_expo_recap`
+- `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
+## `careers-industry/inc/convert.php#ci_b_list`
+
+- `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
+## `careers-industry/inc/convert.php#ci_b_p`
+
+- `careers-industry/inc/expo-pages.php#ci_expo_fact`
+- `careers-industry/inc/expo-pages.php#ci_expo_recap`
+- `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
+## `careers-industry/inc/convert.php#ci_b_split`
+
+- `careers-industry/inc/expo-pages.php#ci_expo_faq`
+- `careers-industry/inc/expo-pages.php#ci_expo_feature_split`
+- `careers-industry/inc/expo-pages.php#ci_expo_my_v2_block`
+- `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
+## `careers-industry/inc/convert.php#ci_conv_head`
+
+- `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
 ## `careers-industry/inc/event-page.php#ci_event_html`
 
 - `careers-industry/inc/event-page.php#ci_render_event`
 
+## `careers-industry/inc/expo-pages.php#ci_b_show_to`
+
+- `careers-industry/inc/expo-pages.php#ci_conv_expo_landing`
+- `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
+## `careers-industry/inc/expo-pages.php#ci_expo_alts`
+
+- `careers-industry/inc/expo-pages.php#ci_expo_recap`
+- `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
+## `careers-industry/inc/expo-pages.php#ci_expo_fact`
+
+- `careers-industry/inc/expo-pages.php#ci_expo_recap`
+
+## `careers-industry/inc/expo-pages.php#ci_expo_faq`
+
+- `careers-industry/inc/expo-pages.php#ci_conv_expo_landing`
+- `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
+## `careers-industry/inc/expo-pages.php#ci_expo_feature_split`
+
+- `careers-industry/inc/expo-pages.php#ci_conv_expo_landing`
+- `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
+## `careers-industry/inc/expo-pages.php#ci_expo_menu_block`
+
+- `careers-industry/inc/expo-pages.php#ci_conv_expo_landing`
+- `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
+## `careers-industry/inc/expo-pages.php#ci_expo_my_v2_block`
+
+- `careers-industry/inc/expo-pages.php#ci_expo_my_v2`
+- `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
+## `careers-industry/inc/expo-pages.php#ci_expo_recap`
+
+- `careers-industry/inc/expo-pages.php#ci_conv_expo_landing`
+
+## `careers-industry/inc/pages.php#ci_page_defs`
+
+- `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
 ## `careers-industry/inc/pages.php#ci_page_url`
 
 - `careers-industry-core/inc/reviews/events.php#cic_rev_url`
+- `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
+## `careers-industry/inc/section-patterns.php#ci_pat_wording`
+
+- `careers-industry/inc/expo-pages.php#ci_page_blocks_for`
+
+## `careers-industry/inc/setup.php#ci_flag`
+
+- `careers-industry/inc/expo-pages.php#ci_expo_my_v2`
 
 ## `careers-industry/inc/setup.php#ci_plain`
 

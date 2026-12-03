@@ -467,6 +467,7 @@ Writes a Slot's start as a short line in Chicago time, like `Thu, Dec 3 · 5:20 
 - Calls:
   - `careers-industry-core/inc/events.php#cic_ev_tz`
 - Called by:
+  - `careers-industry-core/inc/expo/attendees.php#cic_expo_attend_cancel`
   - `careers-industry-core/inc/reviews/change.php#cic_rev_change_mail`
   - `careers-industry-core/inc/reviews/change.php#cic_rev_change_plan`
   - `careers-industry-core/inc/reviews/notify.php#cic_rev_mail_ctx`

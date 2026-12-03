@@ -18,6 +18,7 @@ Makes the ID of a new Review Event that isn't an Event's, from where it came fro
 - Runs when:
   - test `dev/checks.php`: lifted and run by the checks
 - Called by:
+  - `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
   - `careers-industry-core/inc/reviews/events.php#cic_rev_next_id`
 - Assumes:
   - The ID is `md5( strtolower( trim( $uid ) ) . '|' . <local date Y-m-d in $tz> )`: the same UID on the same local day gives the same ID at any time of day.
@@ -52,6 +53,7 @@ Says whether a Review Event's `uid` is the kind the site makes for the Expo: `ex
 - Runs when:
   - test `dev/checks.php`: lifted and run by the checks
 - Called by:
+  - `careers-industry-core/inc/expo/review.php#cic_expo_review_expo_id`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_alert`
 - Assumes:
   - Only `expo-<digits>` counts, in any case and with spaces around it.
@@ -67,6 +69,7 @@ Makes the address of a Review Event's page under Portfolio Reviews: its title, t
   - test `dev/checks.php`: lifted and run by the checks
 - Called by:
   - `careers-industry-core/inc/events/store.php#cic_events_v3_slugs`
+  - `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
 - Assumes:
   - `$taken` holds every slug already used by another Review Event (the slug column is UNIQUE); the result is the first of `<title>-<date>`, `-2`, `-3`… not in it.
   - The title part is `sanitize_title` cut to 119 bytes with hyphens trimmed, so the date always fits; a title that cleans to nothing gives the date alone.
@@ -113,6 +116,9 @@ Reads one Review Event from the database, by its ID or its address, with its set
 - Called by:
   - `careers-industry-core/inc/events/booking.php#cic_event_rev`
   - `careers-industry-core/inc/events/booking.php#cic_event_rev_follow`
+  - `careers-industry-core/inc/expo/review.php#cic_expo_review`
+  - `careers-industry-core/inc/expo/review.php#cic_expo_review_booked`
+  - `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_page`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_reviewer`
@@ -190,6 +196,7 @@ The full web address of a Review Event's page: an Event's is the Event's own pag
   - `careers-industry-core/inc/reviews/events.php#cic_rev_page`
 - Called by:
   - `careers-industry-core/inc/events/calendar.php#cic_event_cal_expo`
+  - `careers-industry-core/inc/expo/review.php#cic_expo_review_front`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_event`
   - `careers-industry-core/inc/reviews/change.php#cic_rev_change_mail`
   - `careers-industry-core/inc/reviews/events.php#cic_rev_for_site`

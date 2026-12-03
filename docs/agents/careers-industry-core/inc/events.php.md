@@ -36,6 +36,52 @@ Hands back the time zone every Event is entered and shown in: Chicago.
   - `careers-industry-core/inc/events/store.php#cic_event_upkeep_slug`
   - `careers-industry-core/inc/events/store.php#cic_event_view`
   - `careers-industry-core/inc/events/store.php#cic_events_v3_reslug`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_attendees`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_checkin`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_item`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_list`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_pitches`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_program`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_regs`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_schedule`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_attend_csv`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_csv`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_details_in`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_details_rows`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_do_entry`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_do_save`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_entry_row_html`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_hours`
+  - `careers-industry-core/inc/expo/attendees.php#cic_expo_signup_close_ts`
+  - `careers-industry-core/inc/expo/day.php#cic_expo_checkin_ok`
+  - `careers-industry-core/inc/expo/day.php#cic_expo_day_before_send`
+  - `careers-industry-core/inc/expo/day.php#cic_expo_report_csv`
+  - `careers-industry-core/inc/expo/expos.php#cic_expo_close_ts`
+  - `careers-industry-core/inc/expo/expos.php#cic_expo_save`
+  - `careers-industry-core/inc/expo/myexpo.php#cic_expo_ics_response`
+  - `careers-industry-core/inc/expo/notify.php#cic_expo_attend_vars`
+  - `careers-industry-core/inc/expo/notify.php#cic_expo_mail_vars`
+  - `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_close_ts`
+  - `careers-industry-core/inc/expo/program.php#cic_expo_entry_when`
+  - `careers-industry-core/inc/expo/registrations.php#cic_expo_can_message`
+  - `careers-industry-core/inc/expo/returns.php#cic_expo_admin_returns`
+  - `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
+  - `careers-industry-core/inc/expo/schedule.php#cic_expo_copy_schedule`
+  - `careers-industry-core/inc/expo/schedule.php#cic_expo_day_bounds`
+  - `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_save`
+  - `careers-industry-core/inc/expo/schedule.php#cic_expo_runofshow`
+  - `careers-industry-core/inc/expo/schedule.php#cic_expo_same_date`
+  - `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_csv`
+  - `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_defaults`
+  - `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_follow`
+  - `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_heal`
+  - `careers-industry-core/inc/expo/survey.php#cic_expo_admin_survey_results`
+  - `careers-industry-core/inc/expo/survey.php#cic_expo_hourly_tick`
+  - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_csv`
+  - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_mail`
+  - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_send`
+  - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_status`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_alert`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_event`
@@ -182,6 +228,9 @@ Throws away three saved copies after an Event changes: the list of Events, the S
   - `careers-industry-core/inc/events/series.php#cic_event_duplicate`
   - `careers-industry-core/inc/events/series.php#cic_event_series_unlink`
   - `careers-industry-core/inc/events/store.php#cic_events_v3_reslug`
+  - `careers-industry-core/inc/expo/day.php#cic_expo_do_cancel`
+  - `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
+  - `careers-industry-core/inc/expo/review.php#cic_expo_review_move`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_settings`
   - `careers-industry-core/inc/reviews/change.php#cic_rev_change_tell`
 - Writes:

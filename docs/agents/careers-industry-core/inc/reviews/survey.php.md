@@ -276,6 +276,7 @@ Picks the questions one side is asked, with `{other}` in their wording replaced 
 Cleans one answer to one question. It hands back the answer, or nothing when it is blank or not an answer that kind of question allows.
 
 - Called by:
+  - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
   - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save`
 - Assumes:
   - `rating` takes 1 to 5, `yesno` yes or no, `choice` one of the options exactly; `short` is cleaned with `sanitize_text_field` and cut to 300 bytes with `substr` (which can split a multibyte character); anything else is a long answer, cleaned with `sanitize_textarea_field` and cut to 3000 characters. A list, or a blank, is null.
@@ -369,6 +370,14 @@ Saves one side's answers: one row per question answered, with the question's wor
 - Assumes:
   - The route's permission check (`cic_rev_survey_ok`) has run; `$who` is `student` or `reviewer`.
   - The inserts are not in a transaction and their results are not checked.
+
+Known quirks:
+
+- **bug, open** (`rev-survey-busy-409-reads-as-answered`, found batch 2 (Expo)): A busy survey lock answers 409, the same status as "already answered", and the survey page treats every 409 as answered: it can show "You've already sent your answers" when nothing was saved.
+
+  `cic_rev_survey_save` returns `cic_rev_busy` with status 409 when `cic_lock( 'rev_survey_' . $sid . $who, 5 )` fails, and `cic_rev_survey_done` with status 409 when the side has answered. The survey `submit` listener in `review-event.js` checks only `er.data.data.status === 409`, then sets `SS.data.done = true` and empties the questions, so the person sees the "already sent" message and has no form left. This happens when the same side's answers are sent twice at once (two tabs, or a double send) and the send holding the lock then ends without saving, for example refused for a missing required answer: the second send was told "already sent" although nothing is saved.
+
+  Evidence: careers-industry-core/inc/reviews/survey.php:363-369; careers-industry/assets/js/sections/review-event.js:445-449.
 
 ## `cic_rev_notes_for`
 

@@ -26,6 +26,15 @@ Gives the full names of the five Portfolio reviews tables, each under a short la
   - `careers-industry-core/inc/events/lifecycle.php#cic_event_restore`
   - `careers-industry-core/inc/events/store.php#cic_events_v2_clear`
   - `careers-industry-core/inc/events/store.php#cic_events_v3_reslug`
+  - `careers-industry-core/inc/expo/day.php#cic_expo_people`
+  - `careers-industry-core/inc/expo/myexpo.php#cic_expo_is_reviewer`
+  - `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_reviews`
+  - `careers-industry-core/inc/expo/review.php#cic_expo_review`
+  - `careers-industry-core/inc/expo/review.php#cic_expo_review_cancel_for`
+  - `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
+  - `careers-industry-core/inc/expo/review.php#cic_expo_review_in_use`
+  - `careers-industry-core/inc/expo/review.php#cic_expo_review_move`
+  - `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_people`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_list`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_booked_count`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_checkin`

@@ -56,6 +56,8 @@ Carries out one Session Change from start to end: finds the Review Event, takes 
 - Called by:
   - `careers-industry-core/inc/events/booking.php#cic_event_rev_follow`
   - `careers-industry-core/inc/events/lifecycle.php#cic_event_cancel`
+  - `careers-industry-core/inc/expo/review.php#cic_expo_review_cancel_for`
+  - `careers-industry-core/inc/expo/review.php#cic_expo_review_move`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_reviewer`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_settings`
   - `careers-industry-core/inc/reviews/lifecycle.php#cic_rev_cancel_event`

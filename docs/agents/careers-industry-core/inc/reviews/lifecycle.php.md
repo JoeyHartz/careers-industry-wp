@@ -43,6 +43,7 @@ Works out when a Review Session ends: one Slot after it starts.
 - Runs when:
   - test `dev/checks.php`: lifted and run by the checks
 - Called by:
+  - `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_reviews`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_token_ends`
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_portfolio_open`
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_student_sessions`
@@ -122,6 +123,8 @@ Says whether a Review Event shows in the lists: while it is `active` or waiting 
 - Calls:
   - `careers-industry-core/inc/events/booking.php#cic_event_rev_live`
 - Called by:
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_review`
+  - `careers-industry-core/inc/expo/review.php#cic_expo_review_front`
   - `careers-industry-core/inc/reviews/events.php#cic_rev_upcoming_rows`
 - Reads:
   - post `ci_event`: through `cic_event_rev_live`, for an Event's Review Event
@@ -141,6 +144,12 @@ Says whether staff cancelled a Review Event.
   - `careers-industry-core/inc/events/booking.php#cic_event_rev_follow`
   - `careers-industry-core/inc/events/calendar.php#cic_event_cal_expo`
   - `careers-industry-core/inc/events/lifecycle.php#cic_event_restore`
+  - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_review`
+  - `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_reviews`
+  - `careers-industry-core/inc/expo/review.php#cic_expo_review_cancel_for`
+  - `careers-industry-core/inc/expo/review.php#cic_expo_review_follow`
+  - `careers-industry-core/inc/expo/review.php#cic_expo_review_follow_entry`
+  - `careers-industry-core/inc/expo/review.php#cic_expo_review_in_use`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_event`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_settings`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_status`
@@ -211,6 +220,7 @@ Staff cancel a whole Review Event, through the Session Change `event_cancelled`:
 - Calls:
   - `careers-industry-core/inc/reviews/change.php#cic_rev_change`
 - Called by:
+  - `careers-industry-core/inc/expo/review.php#cic_expo_review_follow`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
 - Writes:
   - table `wp_cic_rev_events`: status `cancelled`, through the Session Change `event_cancelled` (and every session still to come)
