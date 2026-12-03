@@ -48,6 +48,10 @@ describe('codebasePath', () => {
     expect(codebasePath('careers-industry/assets/js/sections/event-pages.js')).toBe('/codebase/careers-industry/assets/js/sections/event-pages/');
     expect(codebasePath('careers-industry/inc/site-text.json')).toBe('/codebase/careers-industry/inc/site-text/');
   });
+  it('gives a file named index the page index-<ext>, since <dir>/index belongs to the folder', () => {
+    expect(codebasePath('careers-industry/templates/index.html')).toBe('/codebase/careers-industry/templates/index-html/');
+    expect(codebasePath('tests/e2e/index.js')).toBe('/codebase/checking-and-shipping/tests/e2e/index-js/');
+  });
   it('puts theme and plugin files under /codebase/<path>/', () => {
     expect(codebasePath('careers-industry-core/inc/events/rules.php')).toBe('/codebase/careers-industry-core/inc/events/rules/');
     expect(codebasePath('careers-industry/style.css')).toBe('/codebase/careers-industry/style/');

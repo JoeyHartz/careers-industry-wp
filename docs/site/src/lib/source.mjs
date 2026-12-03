@@ -57,14 +57,18 @@ export function fnAnchor(name) {
 const PACKAGES = ['careers-industry/', 'careers-industry-core/'];
 
 /**
- * The Codebase page path for a file: exactly the id Starlight gives the page that explains it. The page's own path is
- * the file's path without its extension, under codebase/ for theme and plugin files and under
- * codebase/checking-and-shipping/ for everything else, with a leading dot dropped from each segment
- * (.github/workflows/ci.yml → checking-and-shipping/github/workflows/ci.mdx). Astro then passes each segment through
- * github-slugger's slug (lowercase, dots and most punctuation removed), so that is done here too.
+ * The Codebase page address for a file: the id Starlight gives the page that explains it. The page's own path is the
+ * file's path without its extension, under codebase/ for theme and plugin files and under codebase/checking-and-shipping/
+ * for everything else, with a leading dot dropped from each segment (.github/workflows/ci.yml →
+ * checking-and-shipping/github/workflows/ci.mdx). Astro passes each segment through github-slugger's slug (lowercase,
+ * dots and most punctuation removed), so that is done here too. A folder's own overview page is <dir>/index.mdx, which
+ * Astro addresses as <dir>/, so a file whose name slugs to "index" gets the page <dir>/index-<ext>.mdx instead
+ * (templates/index.html → templates/index-html/).
  */
 export function codebasePath(file) {
-  const segs = file.replace(/(.)\.[^./]+$/, '$1').split('/').map((seg) => seg.replace(/^\./, ''));
+  const ext = /.\.([^./]+)$/.exec(file.split('/').pop())?.[1];
+  const segs = file.replace(/(.)\.[^./]+$/, '$1').split('/').map((seg) => slug(seg.replace(/^\./, '')));
+  if (segs.at(-1) === 'index') segs[segs.length - 1] = ext ? `index-${slug(ext)}` : 'index-file';
   const base = PACKAGES.some((p) => file.startsWith(p)) ? 'codebase' : 'codebase/checking-and-shipping';
-  return `/${base}/${segs.map((seg) => slug(seg)).join('/')}/`;
+  return `/${base}/${segs.join('/')}/`;
 }

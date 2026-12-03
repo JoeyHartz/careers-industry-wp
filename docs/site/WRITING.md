@@ -149,7 +149,11 @@ The rule, in one place (`codebasePath` in `src/lib/source.mjs`). A page's file p
 - Theme and plugin files (`careers-industry/…`, `careers-industry-core/…`) go under `src/content/docs/codebase/`.
 - Everything else (`tests/`, `tools/`, `dev/`, `.github/workflows/` and the root files) goes under `src/content/docs/codebase/checking-and-shipping/`, with a leading dot dropped from each part of the path.
 
-Astro then makes the page's address by passing each part of that path through github-slugger's `slug` rule: lowercase, with dots and most punctuation removed. `codebasePath` applies the same rule, so its link always matches the page:
+Astro then makes the page's address by passing each part of that path through github-slugger's `slug` rule: lowercase, with dots and most punctuation removed. `codebasePath` applies the same rule, so its link matches the page.
+
+One exception: a folder's own overview page is `<folder>/index.mdx`, which Astro addresses as the folder itself (`/codebase/careers-industry/templates/`). So a **file** whose name comes out as `index` gets the page `index-<its extension>.mdx` instead: `careers-industry/templates/index.html` is explained on `codebase/careers-industry/templates/index-html.mdx`, at `/codebase/careers-industry/templates/index-html/`. `codebasePath` does this too.
+
+Examples:
 
 | Source file | Page file | Address |
 |---|---|---|
@@ -157,6 +161,7 @@ Astro then makes the page's address by passing each part of that path through gi
 | `.phpcs.xml.dist` | `codebase/checking-and-shipping/phpcs.xml.mdx` | `/codebase/checking-and-shipping/phpcsxml/` |
 | `tests/e2e/playwright.config.js` | `codebase/checking-and-shipping/tests/e2e/playwright.config.mdx` | `/codebase/checking-and-shipping/tests/e2e/playwrightconfig/` |
 | `.github/workflows/ci.yml` | `codebase/checking-and-shipping/github/workflows/ci.mdx` | `/codebase/checking-and-shipping/github/workflows/ci/` |
+| `careers-industry/templates/index.html` | `codebase/careers-industry/templates/index-html.mdx` | `/codebase/careers-industry/templates/index-html/` |
 
 `<Code>` and `<Walkthrough>` link a file's name to that address once the page exists, so put the page exactly there.
 
