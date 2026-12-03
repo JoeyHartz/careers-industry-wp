@@ -8,12 +8,13 @@ import { buildIndex } from './index-source.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-/** The notes with the named ones' hashes refreshed, a line of output per id, and whether any id failed. */
+/** The notes with the named ones' hashes refreshed, a line of output per id, whether any changed, and whether any id failed. */
 export function stampNotes(notes, ids, index) {
   const hashes = new Map(index.units.map((u) => [u.id, u.hash]));
   const out = notes.map((n) => ({ ...n }));
   const lines = [];
   let failed = false;
+  let changed = false;
   for (const id of ids) {
     const note = out.find((n) => n.id === id);
     if (!note) {
@@ -28,10 +29,11 @@ export function stampNotes(notes, ids, index) {
     } else if (now === note.hash) lines.push(`unchanged ${id} (${note.unit})`);
     else {
       note.hash = now;
+      changed = true;
       lines.push(`stamped ${id} (${note.unit})`);
     }
   }
-  return { notes: out, lines, failed };
+  return { notes: out, lines, changed, failed };
 }
 
 function main() {
@@ -42,7 +44,7 @@ function main() {
   }
   const file = resolve(here, '../src/data/code-notes.json');
   const r = stampNotes(JSON.parse(readFileSync(file, 'utf8')), ids, buildIndex());
-  writeFileSync(file, `${JSON.stringify(r.notes, null, 1)}\n`);
+  if (r.changed) writeFileSync(file, `${JSON.stringify(r.notes, null, 1)}\n`);
   for (const l of r.lines) console.log(l);
   if (r.failed) process.exit(1);
 }

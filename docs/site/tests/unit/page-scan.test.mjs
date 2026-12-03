@@ -15,6 +15,12 @@ describe('plainText', () => {
   });
 });
 
+describe('plainText and inline code', () => {
+  it('keeps tags and brackets inside inline code', () => {
+    expect(plainText('Draws the `<main>` of the page, then **[x](/y)** and `a**b**`.')).toBe('Draws the `<main>` of the page, then x and `a**b**`.');
+  });
+});
+
 describe('findFunctionBlocks', () => {
   it("returns each real entry's attributes and the text inside it", () => {
     const blocks = findFunctionBlocks(fixture);

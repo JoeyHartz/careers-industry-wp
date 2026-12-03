@@ -47,7 +47,10 @@ export function findFunctionTags(text) {
  * inline code stays in backticks, and runs of white space become one space.
  */
 export function plainText(mdx) {
-  return mdx
+  // Inline code is set aside first, so a tag or a bracket inside it (`<main>`) stays as written.
+  const codes = [];
+  const masked = mdx.replace(/(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/g, (m) => `\u0000${codes.push(m) - 1}\u0000`);
+  return masked
     .replace(/<Term\b[^>]*>([\s\S]*?)<\/Term>/g, '$1')
     .replace(/<\/?[A-Za-z][^>]*>/g, ' ')
     .replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, ' ')
@@ -55,7 +58,8 @@ export function plainText(mdx) {
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/\s+/g, ' ')
     .replace(/ ([.,;:!?)])/g, '$1')
-    .trim();
+    .trim()
+    .replace(/\u0000(\d+)\u0000/g, (_, i) => codes[Number(i)].replace(/\s+/g, ' '));
 }
 
 /** Each real <Function> entry: its file, name and hash, the text inside it, and its <Summary> as plain text. */
